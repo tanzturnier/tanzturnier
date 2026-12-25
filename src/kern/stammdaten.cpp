@@ -359,6 +359,7 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
         kopie.titel += " (Kopie)";
     kopie.runden.clear();
     kopie.siegerehrungIst = {};
+    kopie.ablauf.gerichtswechsel.clear();
     if (mitMeldungen) {
         for (Meldung &m : kopie.meldungen) {
             m.anwesenheit = Anwesenheit::Offen;
@@ -767,6 +768,33 @@ bool wertungsrichterHatGewertet(const Veranstaltung &v, int id)
     return false;
 }
 
+void vermerkeWertungsrichterangaben(Veranstaltung &v, const Wertungsrichter &alt, const Wertungsrichter &neu, const std::string &jetzt)
+{
+    auto verein = [](const Wertungsrichter &w) {
+        std::string s = w.verein.name;
+        for (const std::string &x : {w.verein.ltv, w.verein.nation})
+            if (!x.empty())
+                s += (s.empty() ? "" : ", ") + x;
+        return s.empty() ? satz("ohne Angabe") : s;
+    };
+    const std::string wer = neu.kennung + " " + (alt.name.empty() ? neu.name : alt.name);
+    std::vector<std::string> texte;
+    if (alt.name != neu.name)
+        texte.push_back(satz("Name des Wertungsrichters %1 geändert: %2 → %3", neu.kennung,
+                             alt.name.empty() ? satz("ohne Angabe") : alt.name, neu.name.empty() ? satz("ohne Angabe") : neu.name));
+    if (verein(alt) != verein(neu))
+        texte.push_back(satz("Verein des Wertungsrichters %1 geändert: %2 → %3", wer, verein(alt), verein(neu)));
+    for (Turnier &t : v.turniere) {
+        const std::vector<int> frueher = ehemaligeWertungsrichter(t);
+        if (!turnierHatBegonnen(t)
+            || (std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), neu.id) == t.wertungsrichterIds.end()
+                && std::find(frueher.begin(), frueher.end(), neu.id) == frueher.end()))
+            continue;
+        for (const std::string &x : texte)
+            t.ablauf.vermerke.push_back({jetzt, "Wertungsgericht", x});
+    }
+}
+
 bool entferneWertungsrichter(Veranstaltung &v, int id)
 {
     if (wertungsrichterHatGewertet(v, id))
@@ -788,6 +816,8 @@ bool entferneWertungsrichter(Veranstaltung &v, int id)
                 g.wertungsrichterIds = ohne(g.wertungsrichterIds);
         }
         setzeWertungsrichter(t, ohne(t.wertungsrichterIds));
+        // Ein Wechsel, an dem er beteiligt war, lässt sich nicht mehr zurücknehmen.
+        std::erase_if(t.ablauf.gerichtswechsel, [&](const Gerichtswechsel &w) { return ohne(w.vorher) != w.vorher || ohne(w.nachher) != w.nachher; });
     }
     for (Panel &p : v.panels)
         p.wertungsrichterIds = ohne(p.wertungsrichterIds);

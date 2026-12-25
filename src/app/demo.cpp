@@ -47,6 +47,7 @@
 #include <QDateEdit>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QRadioButton>
 #include <QDate>
 #include <QDir>
 #include <QElapsedTimer>
@@ -2024,23 +2025,94 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             const bool text = a->wrAusfallKnopf()->isVisibleTo(a)
                               && a->gerichtswechselText().contains(QStringLiteral("ab dieser Runde (%1)").arg(name));
             QString imDialog;
+            const bool genug = tm.wertungsrichterIds.size() > 3;
+            bool leer = false, regelgerecht = false;
             QTimer::singleShot(0, a, [&] {
                 if (QWidget *d = QApplication::activeModalWidget()) {
                     for (QLabel *l : d->findChildren<QLabel *>())
                         if (l->objectName() == QStringLiteral("ablaufstatus"))
                             imDialog = l->text();
+                    // Niemand vorgewählt, OK gesperrt; Weiterwerten nur, wenn drei bleiben, sonst Ersatz bzw. nur Vermerk.
+                    auto *wer = d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"));
+                    auto *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                    auto *weiterOhne = d->findChild<QRadioButton *>(QStringLiteral("wrAusfallWeiter"));
+                    const QList<QLabel *> texte = d->findChildren<QLabel *>();
+                    leer = wer->currentIndex() < 0 && !ok->isEnabled();
+                    regelgerecht = weiterOhne->isEnabled() == genug && weiterOhne->isChecked() == genug
+                                   && weiterOhne->text().contains(QStringLiteral("gesperrt")) != genug
+                                   && std::none_of(texte.begin(), texte.end(), [&](QLabel *l) {
+                                          return !genug && l->text().contains(QStringLiteral("Weiterwerten mit den übrigen ist möglich"));
+                                      });
                     if (ri > 0 && !bildPfad.isEmpty())
                         d->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-%1-wr-ausfall.png").arg(paare)));
                     d->close();
                 }
             });
             a->wrAusfallKnopf()->click();
+            pruefe(leer && regelgerecht,
+                   QStringLiteral("Wertungsrichter fällt aus: niemand vorgewählt, OK gesperrt; Weiterwerten bei %1 Wertungsrichtern %2")
+                       .arg(t.wertungsrichterIds.size()).arg(genug ? QStringLiteral("vorgewählt") : QStringLiteral("gesperrt mit Grund")));
             const int weg = t.wertungsrichterIds.front();
-            a->wertungsrichterFaelltAus(weg, QStringLiteral("Selbsttest"), true);
+            if (genug) {
+                // Über den Dialog: ohne Begründung kein OK, danach Rückfrage mit Name, Runde und Wirkung.
+                QString gefragt, gemeldet;
+                a->setzeRueckfrage([&](const QString &, const QString &x) { gefragt = x; return true; });
+                a->setzeMeldung([&](const QString &, const QString &x) { gemeldet = x; });
+                QTimer::singleShot(0, a, [&] {
+                    if (QWidget *d = QApplication::activeModalWidget()) {
+                        d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"))->setCurrentIndex(0);
+                        auto *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                        ok->click();
+                        d->findChild<QLineEdit *>(QStringLiteral("wrAusfallGrund"))->setText(QStringLiteral("Selbsttest"));
+                        ok->click();
+                    }
+                });
+                a->wrAusfallKnopf()->click();
+                const Wertungsrichter *w = findeWertungsrichter(f.veranstaltung(), weg);
+                pruefe(gemeldet.contains(QStringLiteral("Begründung")) && w && gefragt.contains(QString::fromStdString(w->name)) && gefragt.contains(name)
+                           && gefragt.contains(QStringLiteral("Es werten weiter")),
+                       QStringLiteral("Wertungsrichter fällt aus: Begründung ist Pflicht, Rückfrage nennt Name, Runde und Wirkung (%1)").arg(gefragt));
+                a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+                a->setzeMeldung([](const QString &, const QString &x) { qInfo("Ablauf: %s", qPrintable(x)); });
+            } else {
+                const bool abgelehnt = !a->wertungsrichterFaelltAus(weg, QStringLiteral("Selbsttest"), true);
+                pruefe(abgelehnt && t.wertungsrichterIds == vorher.wertungsrichterIds && t.ablauf.vermerke.size() == vorher.ablauf.vermerke.size(),
+                       QStringLiteral("Wertungsrichter fällt aus: Weiterwerten mit weniger als drei abgelehnt"));
+            }
             const auto &ids = effektiveWertungsrichter(t, t.runden[static_cast<size_t>(ri)]);
-            const bool gilt = ids.size() + 1 == vorher.wertungsrichterIds.size() && std::find(ids.begin(), ids.end(), weg) == ids.end()
+            const bool gilt = !genug
+                              || (ids.size() + 1 == vorher.wertungsrichterIds.size() && std::find(ids.begin(), ids.end(), weg) == ids.end()
                               && t.ablauf.vermerke.back().text.find("Ab dieser Runde") != std::string::npos
-                              && (ri == 0 || effektiveWertungsrichter(t, t.runden[0]) == effektiveWertungsrichter(vorher, vorher.runden[0]));
+                              && (ri == 0 || effektiveWertungsrichter(t, t.runden[0]) == effektiveWertungsrichter(vorher, vorher.runden[0])));
+            if (genug) {
+                // Zurücknehmen im selben Dialog; mit einer Erfassung gesperrt, mit Grund.
+                bool frei = false, zu = false;
+                auto imDialogZurueck = [&](bool klick) {
+                    QTimer::singleShot(0, a, [&, klick] {
+                        if (QWidget *d = QApplication::activeModalWidget()) {
+                            auto *z = d->findChild<QPushButton *>(QStringLiteral("wrAusfallZurueck"));
+                            (klick ? frei : zu) = z && z->isEnabled() == klick;
+                            if (klick && !bildPfad.isEmpty())
+                                d->grab().save(QFileInfo(bildPfad).dir().filePath(
+                                    QStringLiteral("oberflaeche-ablauf-%1-wr-ausfall-zurueck.png").arg(paare)));
+                            if (klick && z)
+                                z->click();
+                            else
+                                d->close();
+                        }
+                    });
+                    a->wrAusfallKnopf()->click();
+                };
+                tm.runden[static_cast<size_t>(ri)].erfassteZettel = {t.wertungsrichterIds.front()};
+                imDialogZurueck(false);
+                const bool gesperrt = !a->nimmWrWechselZurueck();
+                tm.runden[static_cast<size_t>(ri)].erfassteZettel.clear();
+                imDialogZurueck(true);
+                pruefe(zu && gesperrt && frei && t.wertungsrichterIds == vorher.wertungsrichterIds
+                           && effektiveWertungsrichter(t, t.runden[static_cast<size_t>(ri)]) == vorher.wertungsrichterIds
+                           && t.ablauf.vermerke.back().text.find("zurückgenommen") != std::string::npos,
+                       QStringLiteral("Wertungsrichter fällt aus: im Dialog zurückgenommen, mit Erfassung gesperrt"));
+            }
             tm = vorher;
             a->zeige(0);
             pruefe(text && gilt && imDialog == a->gerichtswechselText(),
@@ -2601,7 +2673,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     fest = fest && ts->wertungsrichterTabelle()->item(z, 0)->checkState() == stand;
                 }
                 pruefe(fest && t.wertungsrichterIds == vorher && erfassteWertungen(t.runden.front()) == wertungen,
-                       QStringLiteral("Zuteilung: nach der ersten Wertung gesperrt, Grund und Weg über „Sonderfall …“ sichtbar"));
+                       QStringLiteral("Zuteilung: nach der ersten Wertung gesperrt, Grund und Weg über „Wertungsrichter fällt aus …“ sichtbar"));
                 if (!bildPfad.isEmpty())
                     foto(f, QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-%1-zuteilung-gesperrt.png").arg(paare)));
             }

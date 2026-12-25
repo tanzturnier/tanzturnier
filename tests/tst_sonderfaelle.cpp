@@ -384,6 +384,10 @@ private slots:
         QCOMPARE(fehlerZahl(h), 0);
         QCOMPARE(h.size(), std::size_t(2)); // D 8.2 + Genehmigung
         QCOMPARE(fehlerZahl(pruefeWertungsrichterAusfall(3, 1, 3)), 1);
+        // Unter drei: kein Weiterwerten, auch nicht im Hinweistext; vier sind möglich, mit Warnung.
+        QVERIFY(!enthaelt({pruefeWertungsrichterAusfall(3, 1, 3)[0].text}, "ist möglich"));
+        QVERIFY(enthaelt({pruefeWertungsrichterAusfall(3, 1, 3)[1].text}, "gesperrt"));
+        QVERIFY(enthaelt({pruefeWertungsrichterAusfall(5, 1, 5)[0].text}, "ist möglich"));
         QVERIFY(enthaelt({pruefeWertungsrichterAusfall(7, 2, 7)[0].text}, "D 8.2"));
         // Unter der Sollzahl: Hinweis auf die Genehmigung D 8.1.8; Turnierbericht je Fassung.
         QVERIFY(enthaelt({pruefeWertungsrichterAusfall(7, 2, 7)[1].text}, "D 8.1.8"));

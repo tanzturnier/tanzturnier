@@ -131,9 +131,13 @@ struct Wertungsgerichtslage {
 
 std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage);
 
+// Mit weniger Wertungsrichtern ist keine Wertung gültig (D 8.1.5): sperrt den Start und das
+// Weiterwerten mit den übrigen nach einem Ausfall.
+inline constexpr int kMindestWertungsrichter = 3;
+
 // Ein Wertungsrichter fällt während des Turniers aus. Die TSO erlaubt keinen
 // Austausch während des Turniers (D 8.2) und regelt den Ausfall selbst nicht;
-// Weiterwerten mit den übrigen bleibt möglich. Die Hinweise beschreiben die
+// Weiterwerten mit den übrigen bleibt möglich, solange mindestens drei bleiben. Die Hinweise beschreiben die
 // Lage: Rest unter drei, gerade Zahl (D 8.1 nennt nur ungerade Zahlen für
 // Einzelwettbewerbe) oder unter der Sollzahl (D 8.1.8). Vermerk im
 // Turnierbericht (C 16.3.2). `regeln` für Fundstellen und Zuständigkeiten.

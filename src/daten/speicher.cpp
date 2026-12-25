@@ -721,7 +721,7 @@ QJsonObject json(const Turnierablauf &a)
     QJsonArray vermerke;
     for (const auto &v : a.vermerke)
         vermerke.append(QJsonObject{{"zeitpunkt", q(v.zeitpunkt)}, {"art", q(v.art)}, {"text", q(v.text)}});
-    return {{"zustand", kZustand[static_cast<int>(a.zustand)]},
+    QJsonObject o{{"zustand", kZustand[static_cast<int>(a.zustand)]},
             {"schritt", kSchritt[static_cast<int>(a.schritt)]},
             {"runde", a.runde},
             {"beginn", q(a.beginn)},
@@ -739,6 +739,28 @@ QJsonObject json(const Turnierablauf &a)
             {"ergebnislisteErstellt", a.ergebnislisteErstellt},
             {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
             {"vermerke", vermerke}};
+    if (!a.gerichtswechsel.empty()) { // Rücknahme von Ausfall und Ersatz (additiv 2026-12-25)
+        auto listen = [](const std::vector<std::vector<int>> &l) {
+            QJsonArray x;
+            for (const auto &g : l)
+                x.append(json(g));
+            return x;
+        };
+        QJsonArray wechsel;
+        for (const Gerichtswechsel &w : a.gerichtswechsel) {
+            QJsonArray gruppen;
+            for (const auto &g : w.gruppen)
+                gruppen.append(QJsonObject{{"runde", g.runde}, {"ajs", listen(g.ajs)}, {"wr", listen(g.wr)}});
+            wechsel.append(QJsonObject{{"alt", w.altId},
+                                       {"neu", w.neuId},
+                                       {"abRunde", w.abRunde},
+                                       {"vorher", json(w.vorher)},
+                                       {"nachher", json(w.nachher)},
+                                       {"gruppen", gruppen}});
+        }
+        o["gerichtswechsel"] = wechsel;
+    }
+    return o;
 }
 Turnierablauf ablauf(const QJsonValue &v)
 {
@@ -766,6 +788,19 @@ Turnierablauf ablauf(const QJsonValue &v)
     for (const auto &e : o["vermerke"].toArray()) {
         const auto j = e.toObject();
         a.vermerke.push_back({s(j["zeitpunkt"]), s(j["art"]), s(j["text"])});
+    }
+    for (const auto &e : o["gerichtswechsel"].toArray()) {
+        const auto j = e.toObject();
+        auto listen = [](const QJsonValue &l) {
+            std::vector<std::vector<int>> x;
+            for (const auto &g : l.toArray())
+                x.push_back(zahlen(g));
+            return x;
+        };
+        Gerichtswechsel w{j["alt"].toInt(), j["neu"].toInt(), std::max(0, j["abRunde"].toInt()), zahlen(j["vorher"]), zahlen(j["nachher"]), {}};
+        for (const auto &g : j["gruppen"].toArray())
+            w.gruppen.push_back({g.toObject()["runde"].toInt(), listen(g.toObject()["ajs"]), listen(g.toObject()["wr"])});
+        a.gerichtswechsel.push_back(std::move(w));
     }
     return a;
 }

@@ -288,6 +288,44 @@ private slots:
         QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{11, 12, 13}));
     }
 
+    // Verein oder Name eines eingesetzten Wertungsrichters geändert: Vermerk in jedem begonnenen Turnier.
+    void angabenDerWertungsrichterVermerkt()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &t = v.turniere[0];
+        t.taenze = {"LW"};
+        t.wertungsrichterIds = {11, 12};
+        t.runden.clear();
+        t.ablauf = {};
+        Wertungsrichter alt = *findeWertungsrichter(v, 11);
+        alt.kennung = "A";
+        alt.name = "Anna Ahorn";
+        alt.verein = {};
+        alt.verein.name = "TSC Alt";
+        Wertungsrichter neu = alt;
+        neu.verein.name = "TSC Neu";
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QVERIFY(t.ablauf.vermerke.empty()); // noch nicht begonnen
+        Runde r;
+        r.startnummern = {1, 2};
+        t.runden = {r};
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        normalisiere(t);
+        vermerkeWertungsrichterangaben(v, alt, alt, "2027-03-01T20:00:00");
+        QVERIFY(t.ablauf.vermerke.empty()); // unverändert
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(1));
+        QCOMPARE(t.ablauf.vermerke[0].text, std::string("Verein des Wertungsrichters A Anna Ahorn geändert: TSC Alt → TSC Neu"));
+        neu.name = "Anna Birke";
+        neu.id = 13; // nicht eingesetzt
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(1));
+        t.runden[0].wertungsrichterIds = {13, 12}; // nur noch in einer früheren Runde
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(3));
+        QCOMPARE(t.ablauf.vermerke[1].text, std::string("Name des Wertungsrichters A geändert: Anna Ahorn → Anna Birke"));
+    }
+
     // Ankreuzen in den Turnierdaten: frei, bis in einer Runde etwas erfasst ist, danach abgelehnt.
     void zuteilungNachErsterWertungGesperrt()
     {

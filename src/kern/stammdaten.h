@@ -181,6 +181,9 @@ std::vector<int> ehemaligeWertungsrichter(const Turnier &t);
 void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren);
 // Steht er im Wertungsgericht einer Runde oder Stichrunde, in der schon etwas erfasst ist?
 bool wertungsrichterHatGewertet(const Veranstaltung &v, int id);
+// Name, Verein, Landesverband oder Nation geändert: Vermerk „alt → neu“ in jedem begonnenen
+// Turnier, in dem er eingesetzt ist oder war (die Angaben entscheiden über TSO D 8.3.3).
+void vermerkeWertungsrichterangaben(Veranstaltung &v, const Wertungsrichter &alt, const Wertungsrichter &neu, const std::string &jetzt);
 // Entfernt einen Wertungsrichter aus der zentralen Liste und allen Zuteilungen;
 // false (nichts geändert), wenn er schon gewertet hat.
 bool entferneWertungsrichter(Veranstaltung &v, int id);

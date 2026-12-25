@@ -1092,7 +1092,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     wrKopf->addWidget(kopieren);
     wrLayout->addLayout(wrKopf);
     m_wrGesperrt = new QLabel(tr("Nur Anzeige: Es sind schon Wertungen erfasst, das Wertungsgericht bleibt.\n"
-                                 "Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“. "
+                                 "Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“ "
+                                 "(Knopf in der Rundenermittlung, in „Wertungen erfassen“ unter „Sonderfall …“). "
                                  "Name, Verein und Kennung lassen sich in der Liste links „Wertungsrichter“ weiter berichtigen."),
                               wrSeite);
     m_wrGesperrt->setObjectName(QStringLiteral("ablaufstatus"));
@@ -1484,8 +1485,9 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
     if (turnierHatBegonnen(*t)) {
         const QString titel = tr("Zuteilung berichtigen");
         const QString text = tr("Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch "
-                                "berichtigen. Ausfall oder Ersatz eines Wertungsrichters bitte im Turnierfenster unter „Ablauf“ über "
-                                "„Sonderfall … → Wertungsrichter fällt aus …“ vermerken.\n\nBegründung für den Turnierbericht:");
+                                "berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.\n\n"
+                                "Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.\n\n"
+                                "Begründung für den Turnierbericht:");
         const QString grund = (m_abfrage ? m_abfrage(titel, text) : QInputDialog::getText(this, titel, text)).trimmed();
         if (grund.isEmpty()) {
             zuruecksetzen();
@@ -1493,8 +1495,10 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
         }
         const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
         const std::string wer = w ? w->kennung + " " + w->name : std::to_string(id);
-        vermerk = (an ? satz("Zuteilung vor der ersten Wertung berichtigt: %1 zugeteilt", wer)
-                      : satz("Zuteilung vor der ersten Wertung berichtigt: %1 abgewählt", wer))
+        const std::string fs = tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter);
+        const std::string kein = fs.empty() ? satz("kein Austausch") : satz("kein Austausch, %1", fs);
+        vermerk = (an ? satz("Zuteilung vor der ersten Erfassung berichtigt (%1): %2 zugeteilt", kein, wer)
+                      : satz("Zuteilung vor der ersten Erfassung berichtigt (%1): %2 abgewählt", kein, wer))
                   + satz(". Begründung: %1", grund.toStdString());
     }
     // Neue Zuteilung in der Reihenfolge der zentralen Liste.
@@ -1551,7 +1555,7 @@ void TurnierSeite::panelMenue()
                          [this, id] { uebernehmePanel(id); })
             ->setEnabled(!begonnen);
     }
-    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“.")
+    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.")
                                       : tr("Wertungsrichter eines WR-Panels der Veranstaltung übernehmen"));
 }
 
@@ -1589,7 +1593,7 @@ void TurnierSeite::kopierenDialog()
         item->setCheckState(Qt::Unchecked);
         item->setData(Qt::UserRole, i);
         if (begonnen)
-            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“."));
+            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“."));
     }
     l->addWidget(liste);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);

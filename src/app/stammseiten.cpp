@@ -8,6 +8,7 @@
 #include "kern/doppelstart.h"
 #include "systemmeldung.h"
 
+#include <QDateTime>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
@@ -212,6 +213,7 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     if (m_fuellt || item->row() >= static_cast<int>(pool.size()))
         return;
     Wertungsrichter &w = pool[static_cast<size_t>(item->row())];
+    const Wertungsrichter vorher = w;
     const std::string text = ss(item->text());
     switch (item->column()) {
     case 0: {
@@ -246,6 +248,7 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     case 8: w.wdsfId = ss(item->text().trimmed()); break;
     default: return;
     }
+    vermerkeWertungsrichterangaben(*m_k.v, vorher, w, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
     zeigeNationssprache(item->row());
     m_k.geaendert();
 }
@@ -273,7 +276,9 @@ void WertungsrichterSeite::pruefeEsv(int personId)
         if (p == pool.end() || qs(p->verbandsId) != dtvId)
             return; // inzwischen entfernt oder die ID geändert
         const int z = static_cast<int>(p - pool.begin());
+        const Wertungsrichter vorher = *p;
         const bool neu = e.gefunden && ergaenzeEsvStammdaten<Wertungsrichter>(*p, e.daten, &uebernimmEsvStammdaten);
+        vermerkeWertungsrichterangaben(*m_k.v, vorher, *p, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         const bool gemerkt = e.merke(p->esvLizenzen);
         if (z < m_tabelle->rowCount()) {
             m_fuellt = true;

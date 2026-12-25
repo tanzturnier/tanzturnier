@@ -762,6 +762,27 @@ std::string gleichstandPlatzEinsVermerk(const Regelwerk &fassung)
     return satz("Der Turnierleiter hat bei Gleichstand um Platz 1 den geteilten Platz gewählt.");
 }
 
+// Wechsel ab gerichtswechselAbRunde, gemerkt für die Rücknahme.
+static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<int> &neu)
+{
+    Gerichtswechsel w;
+    w.altId = altId;
+    w.neuId = neuId;
+    w.abRunde = gerichtswechselAbRunde(t);
+    w.vorher = t.wertungsrichterIds;
+    w.nachher = neu;
+    for (int i = w.abRunde; i < static_cast<int>(t.runden.size()); ++i) {
+        const Runde &r = t.runden[static_cast<std::size_t>(i)];
+        Gerichtswechsel::Gruppen g{i, r.ajs.gruppen, {}};
+        for (const Wrgruppe &x : r.wrGruppen)
+            g.wr.push_back(x.wertungsrichterIds);
+        if (!g.ajs.empty() || !g.wr.empty())
+            w.gruppen.push_back(std::move(g));
+    }
+    setzeWertungsrichter(t, neu);
+    t.ablauf.gerichtswechsel.push_back(std::move(w));
+}
+
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId)
 {
     const auto &ids = t.wertungsrichterIds;
@@ -770,7 +791,69 @@ bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId)
         return false;
     std::vector<int> neu = ids;
     neu[static_cast<std::size_t>(alt - ids.begin())] = neuId;
-    setzeWertungsrichter(t, neu);
+    wechsleGericht(t, altId, neuId, neu);
+    return true;
+}
+
+bool nimmWertungsrichterHeraus(Turnier &t, int id)
+{
+    std::vector<int> neu = t.wertungsrichterIds;
+    if (std::erase(neu, id) == 0 || neu.size() < static_cast<std::size_t>(kMindestWertungsrichter))
+        return false;
+    wechsleGericht(t, id, 0, neu);
+    return true;
+}
+
+const Gerichtswechsel *letzterGerichtswechsel(const Turnier &t)
+{
+    const auto &l = t.ablauf.gerichtswechsel;
+    return !l.empty() && l.back().nachher == t.wertungsrichterIds ? &l.back() : nullptr;
+}
+
+std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t)
+{
+    const Gerichtswechsel *w = letzterGerichtswechsel(t);
+    if (!w)
+        return satz("Es gibt keinen Ausfall oder Ersatz, der sich zurücknehmen lässt.");
+    if (gerichtswechselAbRunde(t) > w->abRunde)
+        return satz("Rücknahme gesperrt: Mit dem geänderten Wertungsgericht ist schon etwas erfasst (%1).",
+                    rundenName(t, w->abRunde));
+    for (const Stichrunde &s : t.stichrunden)
+        if (stichrundeGewertet(s) && richterDerStichrunde(t, s) == w->nachher)
+            return satz("Rücknahme gesperrt: Mit dem geänderten Wertungsgericht ist schon etwas erfasst (%1).", stichrundenName(s));
+    return {};
+}
+
+bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt)
+{
+    if (!gerichtswechselRuecknahmeGesperrt(t).empty())
+        return false;
+    const Gerichtswechsel w = t.ablauf.gerichtswechsel.back();
+    t.ablauf.gerichtswechsel.pop_back();
+    setzeWertungsrichter(t, w.vorher);
+    for (int i = w.abRunde; i < static_cast<int>(t.runden.size()); ++i) {
+        Runde &r = t.runden[static_cast<std::size_t>(i)];
+        const auto g = std::find_if(w.gruppen.begin(), w.gruppen.end(), [i](const Gerichtswechsel::Gruppen &x) { return x.runde == i; });
+        if (g != w.gruppen.end()) {
+            if (r.ajs.gruppen.size() == g->ajs.size())
+                r.ajs.gruppen = g->ajs;
+            if (r.wrGruppen.size() == g->wr.size())
+                for (std::size_t k = 0; k < g->wr.size(); ++k)
+                    r.wrGruppen[k].wertungsrichterIds = g->wr[k];
+        } else if (i > 0) { // erst nach dem Wechsel angelegt: Einteilung der Vorgängerrunde, wie beim Anlegen
+            const Runde &davor = t.runden[static_cast<std::size_t>(i) - 1];
+            if (!r.ajs.gruppen.empty() && davor.ajs.gruppen.size() == r.ajs.gruppen.size())
+                r.ajs.gruppen = ajsGruppenImGericht(davor.ajs.gruppen, effektiveWertungsrichter(t, davor), w.vorher);
+        }
+    }
+    auto name = [&v](int id) {
+        const Wertungsrichter *x = findeWertungsrichter(v, id);
+        return x ? x->kennung + " " + x->name : std::to_string(id);
+    };
+    vermerke(t, jetzt, "Wertungsgericht",
+             w.neuId ? satz("Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder.",
+                            name(w.altId), name(w.neuId))
+                     : satz("Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder.", name(w.altId)));
     return true;
 }
 
@@ -878,7 +961,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         // Regel-Engine Schritt 5: nur Abläufe, die startbar und ausführbar sind.
         if (const std::string m = ablaufsperre(t, regelnDesTurniers(v, t)); !m.empty())
             return blockiert(m);
-        if (t.wertungsrichterIds.size() < 3)
+        if (t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter))
             return blockiert(satz("Es braucht mindestens drei Wertungsrichter."));
         if (t.taenze.empty())
             return blockiert(satz("Keine Tänze festgelegt."));
@@ -1089,7 +1172,7 @@ std::vector<Pruefhinweis> gerichtshinweise(const Veranstaltung &v, const Turnier
         l.abweichungGenehmigt = true;
     std::vector<Pruefhinweis> h;
     for (auto &p : pruefeWertungsgericht(l))
-        if (!(p.zahl && t.wertungsrichterIds.size() < 3))
+        if (!(p.zahl && t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter)))
             h.push_back(std::move(p));
     return h;
 }

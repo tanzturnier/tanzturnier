@@ -279,13 +279,19 @@ std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefall
 {
     std::vector<Pruefhinweis> h;
     const int rest = vorher - ausgefallen;
-    h.push_back(warnung(satz("Austausch von Wertungsrichtern während des Turniers ist nicht zulässig (%1); Weiterwerten mit den "
-                             "übrigen ist möglich, Vermerk im Turnierbericht (%2)",
-                             tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter),
-                             fundstelle(fassung, Fundstelle::Turnierbericht))));
-    if (rest < 3)
-        h.push_back(
-            fehler(satz("Nur noch %1 Wertungsrichter: keine gültige Wertung möglich (mindestens drei, D 8.1.5)", zahl(rest))));
+    const std::string kein = tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter);
+    const std::string bericht = fundstelle(fassung, Fundstelle::Turnierbericht);
+    h.push_back(warnung(
+        rest < kMindestWertungsrichter
+            ? satz("Austausch von Wertungsrichtern während des Turniers ist nicht zulässig (%1); Vermerk im Turnierbericht (%2)", kein,
+                   bericht)
+            : satz("Austausch von Wertungsrichtern während des Turniers ist nicht zulässig (%1); Weiterwerten mit den "
+                   "übrigen ist möglich, Vermerk im Turnierbericht (%2)",
+                   kein, bericht)));
+    if (rest < kMindestWertungsrichter)
+        h.push_back(fehler(satz("Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens drei, D 8.1.5): "
+                                "Weiterwerten mit den übrigen ist gesperrt",
+                                zahl(rest))));
     else if (rest % 2 == 0)
         h.push_back(fehler(satz("Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO "
                                 "sieht für Einzelwettbewerbe nur ungerade Zahlen vor (%2, %3)",
@@ -329,7 +335,7 @@ Ersatzpruefung pruefeWertungsrichterErsatz(bool begonnen, bool chairperson, cons
         e.regel = Ersatzregel::Gesperrt;
         e.text = (kein.empty() ? "" : kein + " ")
                  + satz("Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den "
-                        "verbliebenen Wertungsrichtern weiterzuwerten.",
+                        "verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.",
                         fundstelle(fassung, Fundstelle::ErsatzDurchChairperson));
     }
     return e;

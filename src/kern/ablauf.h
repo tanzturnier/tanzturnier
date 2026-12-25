@@ -147,6 +147,17 @@ void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
 // pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
 // `neuId` schon darin.
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId);
+// Ausfall ohne Ersatz, gleicher Geltungsbeginn. false (nichts geändert): `id` nicht im
+// Wertungsgericht oder es blieben weniger als kMindestWertungsrichter.
+bool nimmWertungsrichterHeraus(Turnier &t, int id);
+// Letzter Ausfall oder Ersatz, der noch das heutige Wertungsgericht bestimmt; sonst nullptr.
+const Gerichtswechsel *letzterGerichtswechsel(const Turnier &t);
+// Leer = Rücknahme möglich, sonst der Grund: In einer Runde oder Stichrunde ist mit dem
+// geänderten Wertungsgericht schon etwas erfasst (oder es gibt keinen Wechsel).
+std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t);
+// Stellt das Wertungsgericht vor dem letzten Wechsel wieder her, samt Spalten, AJS- und
+// WR-Gruppen, und vermerkt es unter „Wertungsgericht“. false = gesperrt.
+bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt);
 // Regelverstöße des Wertungsgerichts nach diesem Ersatz (D 8.3.3 u. a.), wie in
 // der Prüfung vor dem Start; leer = keine oder Ersatz nicht möglich.
 std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k, int altId, int neuId);

@@ -929,6 +929,22 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 10, 6, 7, 8}));
         QCOMPARE(ajsGruppeVon(t.runden[1].ajs, 10), gruppe);
         QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
+        // Rücknahme: wieder 5 in seiner Gruppe; ebenso nach einem Ausfall, der die Gruppen neu bildet.
+        {
+            Veranstaltung leer;
+            Turnier x = t;
+            const auto davor = x.runden[1].ajs.gruppen;
+            QVERIFY(nimmWertungsrichterHeraus(x, davor[0][0]) && nimmWertungsrichterHeraus(x, davor[0][1]));
+            QVERIFY(x.runden[1].ajs.gruppen != davor);
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, "") && nimmGerichtswechselZurueck(leer, x, ""));
+            QCOMPARE(x.runden[1].ajs.gruppen, davor);
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, ""));
+            QCOMPARE(effektiveWertungsrichter(x, x.runden[1]), (std::vector<int>{1, 2, 9, 4, 5, 6, 7, 8}));
+            QCOMPARE(ajsGruppeVon(x.runden[1].ajs, 5), gruppe);
+            // Der Ersatz 9 für 3 stand vor dem Anlegen der Runde fest: Einteilung der Vorgängerrunde.
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, ""));
+            QCOMPARE(x.runden[1].ajs.gruppen, gruppen);
+        }
         // Ab dem ersten AJS-Wert (auch aus einem Digi-Bogen) bleibt das Gericht der Runde samt Gruppen.
         setzeAjsWertung(t.runden[1].ajs, 0, 2, 10, 700);
         const auto fest = t.runden[1].ajs.gruppen;

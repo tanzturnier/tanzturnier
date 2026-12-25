@@ -381,6 +381,73 @@ private slots:
         QVERIFY(werteEndrundeImTurnier(t, t.runden[1]).auswertbar);
     }
 
+    // Weiterwerten mit den übrigen nur, wenn mindestens drei bleiben (D 8.1.5).
+    void weiterwertenNurMitDreiWertungsrichtern()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        QVERIFY(!nimmWertungsrichterHeraus(t, 9)); // nicht im Wertungsgericht
+        QVERIFY(nimmWertungsrichterHeraus(t, 5));  // vier: gerade, aber möglich
+        QVERIFY(nimmWertungsrichterHeraus(t, 4));
+        QVERIFY(!nimmWertungsrichterHeraus(t, 3)); // 3 minus 1
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 3}));
+        QCOMPARE(t.ablauf.gerichtswechsel.size(), size_t(2));
+    }
+
+    // Ausfall und Ersatz zurücknehmen, solange mit dem geänderten Gericht nichts erfasst ist.
+    void gerichtswechselZuruecknehmen()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        const std::vector<int> alle{1, 2, 3, 4, 5};
+        QVERIFY(!letzterGerichtswechsel(t) && !gerichtswechselRuecknahmeGesperrt(t).empty() && !nimmGerichtswechselZurueck(v, t, "x"));
+        QVERIFY(legeErsteRundeAn(t, false));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        kreuze(t, 0, 6);
+        const auto wertungen = t.runden[0].wertungen;
+        // Während der Vorrunde gemeldet, gilt ab der Endrunde; zurück vor und nach dem Anlegen.
+        QVERIFY(nimmWertungsrichterHeraus(t, 1));
+        QVERIFY(gerichtswechselRuecknahmeGesperrt(t).empty());
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00"));
+        QCOMPARE(t.wertungsrichterIds, alle);
+        QCOMPARE(t.ablauf.vermerke.back().art, std::string("Wertungsgericht"));
+        QVERIFY(t.ablauf.vermerke.back().text.find("Ausfall von Wertungsrichter") == 0);
+        QVERIFY(nimmWertungsrichterHeraus(t, 1));
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        t.ablauf.runde = 1;
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6)); // zweiter Wechsel, einzeln rückwärts
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{2, 6, 4, 5}));
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:01:00"));
+        QVERIFY(t.ablauf.vermerke.back().text.find("Ersatz von Wertungsrichter") == 0);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{2, 3, 4, 5}));
+        // Mit dem geänderten Gericht erfasst: gesperrt mit Grund, nach dem Löschen wieder frei.
+        t.runden[1].wertungen[0][0][0] = 1;
+        const Turnier vorher = t;
+        QVERIFY(gerichtswechselRuecknahmeGesperrt(t).find("schon etwas erfasst (" + rundenName(t, 1)) != std::string::npos);
+        QVERIFY(!nimmGerichtswechselZurueck(v, t, "2027-03-01T20:02:00"));
+        QVERIFY(t.wertungsrichterIds == vorher.wertungsrichterIds && t.runden[1].wertungen == vorher.runden[1].wertungen);
+        t.runden[1].wertungen[0][0][0] = 0;
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:03:00"));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), alle);
+        QCOMPARE(t.runden[1].wertungen[0][0].size(), size_t(5));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), alle);
+        QVERIFY(t.runden[0].wertungen == wertungen);
+        QVERIFY(!letzterGerichtswechsel(t));
+        // Anders geändertes Gericht: der alte Wechsel passt nicht mehr und wird nicht angeboten.
+        QVERIFY(setzeErsatzwertungsrichter(t, 1, 6));
+        setzeWertungsrichter(t, {1, 2, 3});
+        QVERIFY(!letzterGerichtswechsel(t));
+        // Wer aus der Liste gelöscht ist, kommt nicht über die Rücknahme zurück.
+        setzeWertungsrichter(t, alle);
+        t.ablauf.gerichtswechsel.clear();
+        t.runden.clear();
+        QVERIFY(nimmWertungsrichterHeraus(t, 1));
+        QVERIFY(entferneWertungsrichter(v, 1) && !letzterGerichtswechsel(t));
+    }
+
     // Verstöße des Wertungsgerichts im Klartext: vor dem Einsetzen und am Turnierende.
     void verstossImWertungsgerichtImKlartext()
     {

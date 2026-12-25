@@ -3375,10 +3375,6 @@
         <translation>Adjudicators must not be replaced during the competition (%1); marking can continue with the others, note in the competition report (%2)</translation>
     </message>
     <message>
-        <source>Nur noch %1 Wertungsrichter: keine gültige Wertung möglich (mindestens drei, D 8.1.5)</source>
-        <translation>Only %1 adjudicators left: no valid marking possible (at least three, D 8.1.5)</translation>
-    </message>
-    <message>
         <source>Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO sieht für Einzelwettbewerbe nur ungerade Zahlen vor (%2, %3)</source>
         <translation>Only %1 adjudicators left (even number): majorities can remain undecided; the TSO provides only for odd numbers in couple competitions (%2, %3)</translation>
     </message>
@@ -3401,10 +3397,6 @@
     <message>
         <source>Einen Ersatzwertungsrichter kann nur die Chairperson einsetzen (%1); ihre Entscheidung wird mit Begründung im Turnierbericht vermerkt (%2, %3).</source>
         <translation>Only the Chairperson can appoint a replacement adjudicator (%1); the decision is recorded in the competition report with its reason (%2, %3).</translation>
-    </message>
-    <message>
-        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten.</source>
-        <translation>No Chairperson is named who could appoint a replacement (%1). The only option is to continue with the remaining adjudicators.</translation>
     </message>
     <message>
         <source>%1: vorgesehen sind %2 (%3). Eine andere ungerade Zahl ist nur in Ausnahmefällen mit Genehmigung des LTV-Sportwarts oder der Chairperson zulässig (%4).</source>
@@ -4795,12 +4787,60 @@
         <translation>. From this round on, judging continues with the remaining %1 adjudicators (no substitution during the competition, %2).</translation>
     </message>
     <message>
-        <source>Zuteilung vor der ersten Wertung berichtigt: %1 zugeteilt</source>
-        <translation>Assignment corrected before the first marks: %1 assigned</translation>
+        <source>Zuteilung vor der ersten Erfassung berichtigt (%1): %2 zugeteilt</source>
+        <translation>Assignment corrected before the first entry (%1): %2 assigned</translation>
     </message>
     <message>
-        <source>Zuteilung vor der ersten Wertung berichtigt: %1 abgewählt</source>
-        <translation>Assignment corrected before the first marks: %1 removed</translation>
+        <source>Zuteilung vor der ersten Erfassung berichtigt (%1): %2 abgewählt</source>
+        <translation>Assignment corrected before the first entry (%1): %2 removed</translation>
+    </message>
+    <message>
+        <source>Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens drei, D 8.1.5): Weiterwerten mit den übrigen ist gesperrt</source>
+        <translation>With only %1 adjudicators left no valid marking is possible (at least three, D 8.1.5): continuing with the others is locked</translation>
+    </message>
+    <message>
+        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.</source>
+        <translation>No Chairperson has been named who could appoint a replacement (%1). The only option is to continue with the remaining adjudicators, provided at least three remain.</translation>
+    </message>
+    <message>
+        <source>kein Austausch</source>
+        <translation>no replacement</translation>
+    </message>
+    <message>
+        <source>kein Austausch, %1</source>
+        <translation>no replacement, %1</translation>
+    </message>
+    <message>
+        <source>Austausch von Wertungsrichtern während des Turniers ist nicht zulässig (%1); Vermerk im Turnierbericht (%2)</source>
+        <translation>Adjudicators must not be replaced during the competition (%1); note in the competition report (%2)</translation>
+    </message>
+    <message>
+        <source>Es gibt keinen Ausfall oder Ersatz, der sich zurücknehmen lässt.</source>
+        <translation>There is no dropout or substitution that can be undone.</translation>
+    </message>
+    <message>
+        <source>Rücknahme gesperrt: Mit dem geänderten Wertungsgericht ist schon etwas erfasst (%1).</source>
+        <translation>Undo locked: something has already been entered with the changed panel of adjudicators (%1).</translation>
+    </message>
+    <message>
+        <source>Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder.</source>
+        <translation>Substitution of adjudicator %1 by %2 undone; the previous panel of adjudicators applies again.</translation>
+    </message>
+    <message>
+        <source>Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder.</source>
+        <translation>Dropout of adjudicator %1 undone; the previous panel of adjudicators applies again.</translation>
+    </message>
+    <message>
+        <source>ohne Angabe</source>
+        <translation>not specified</translation>
+    </message>
+    <message>
+        <source>Name des Wertungsrichters %1 geändert: %2 → %3</source>
+        <translation>Name of adjudicator %1 changed: %2 → %3</translation>
+    </message>
+    <message>
+        <source>Verein des Wertungsrichters %1 geändert: %2 → %3</source>
+        <translation>Club of adjudicator %1 changed: %2 → %3</translation>
     </message>
 </context>
 <context>
@@ -7866,10 +7906,6 @@ Appoint anyway? The violation will be recorded in the competition report.</trans
         <translation>View panel of adjudicators …</translation>
     </message>
     <message>
-        <source>Ausfall vermerken, mit den übrigen weiterwerten oder einen Ersatz einsetzen</source>
-        <translation>Record the absence, continue with the others or appoint a substitute</translation>
-    </message>
-    <message>
         <source>Der Wechsel gilt ab dieser Runde (%1); in ihr ist noch nichts erfasst.
 Schon gedruckte Zettel dieser Runde neu drucken. Ist sie schon an Digis freigegeben, neu freigeben.</source>
         <translation>The change applies from this round (%1); nothing has been entered in it yet.
@@ -7882,6 +7918,88 @@ Reprint any sheets already printed for this round. If it has already been releas
     <message>
         <source>Angaben der Wertungsrichter …</source>
         <translation>Adjudicator details …</translation>
+    </message>
+    <message>
+        <source>%1
+
+Das bisherige Wertungsgericht gilt wieder: %2.
+Schon gedruckte Zettel neu drucken; ist die Runde schon an Digis freigegeben, neu freigeben.
+
+Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
+        <translation>%1
+
+The previous panel of adjudicators applies again: %2.
+Reprint sheets that have already been printed; if the round has already been released to devices, release it again.
+
+This is recorded in the competition report. Continue?</translation>
+    </message>
+    <message>
+        <source>%1 wird aus dem Wertungsgericht genommen, %2 wertet dafür.
+%3
+
+Fortfahren?</source>
+        <translation>%1 is removed from the panel of adjudicators, %2 judges instead.
+%3
+
+Continue?</translation>
+    </message>
+    <message>
+        <source>%1 wird aus dem Wertungsgericht genommen.
+%2
+
+Es werten weiter: %3.
+
+Fortfahren?</source>
+        <translation>%1 is removed from the panel of adjudicators.
+%2
+
+Judging continues with: %3.
+
+Continue?</translation>
+    </message>
+    <message>
+        <source>Ausfall eines Wertungsrichters zurücknehmen</source>
+        <translation>Undo dropout of an adjudicator</translation>
+    </message>
+    <message>
+        <source>Ausfall eines Wertungsrichters zurücknehmen …</source>
+        <translation>Undo dropout of an adjudicator …</translation>
+    </message>
+    <message>
+        <source>Ausfall vermerken, mit den übrigen weiterwerten, einen Ersatz einsetzen oder das wieder zurücknehmen</source>
+        <translation>Record the dropout, continue with the others, appoint a substitute or undo this again</translation>
+    </message>
+    <message>
+        <source>Bitte eine Begründung angeben, sie steht im Turnierbericht.</source>
+        <translation>Please give a reason; it appears in the competition report.</translation>
+    </message>
+    <message>
+        <source>Mit den verbliebenen weiterwerten: gesperrt, nur noch %1 (mindestens %2)</source>
+        <translation>Continue with the remaining ones: locked, only %1 left (at least %2)</translation>
+    </message>
+    <message>
+        <source>Weiterwerten mit den verbliebenen Wertungsrichtern ist nicht möglich: Es braucht mindestens %1.</source>
+        <translation>Judging cannot continue with the remaining adjudicators: at least %1 are needed.</translation>
+    </message>
+    <message>
+        <source>Zuletzt geändert: %1 fällt aus, ohne Ersatz (ab: %2).</source>
+        <translation>Last change: %1 drops out, no substitute (from: %2).</translation>
+    </message>
+    <message>
+        <source>Zuletzt geändert: %1 wertet für %2 (ab: %3).</source>
+        <translation>Last change: %1 judges for %2 (from: %3).</translation>
+    </message>
+    <message>
+        <source>Zurücknehmen …</source>
+        <translation>Undo …</translation>
+    </message>
+    <message>
+        <source>bitte wählen</source>
+        <translation>please select</translation>
+    </message>
+    <message>
+        <source>nächste Runde</source>
+        <translation>next round</translation>
     </message>
 </context>
 <context>
@@ -15906,26 +16024,30 @@ Differences:
         <translation>“Update from WDSF” uses this number to fetch officials, start list and results. A WDSF competition in Germany additionally has a DTV competition number.</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“.</source>
-        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, “Procedure”, “Special case … → Adjudicator drops out …”.</translation>
-    </message>
-    <message>
-        <source>Nur Anzeige: Es sind schon Wertungen erfasst, das Wertungsgericht bleibt.
-Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“. Name, Verein und Kennung lassen sich in der Liste links „Wertungsrichter“ weiter berichtigen.</source>
-        <translation>Display only: marks have already been entered, the panel of adjudicators stays as it is.
-Absence or substitute: competition window, “Procedure”, “Special case … → Adjudicator drops out …”. Name, club and code letter can still be corrected in the list “Adjudicators” on the left.</translation>
-    </message>
-    <message>
         <source>Zuteilung berichtigen</source>
         <translation>Correct assignment</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz eines Wertungsrichters bitte im Turnierfenster unter „Ablauf“ über „Sonderfall … → Wertungsrichter fällt aus …“ vermerken.
+        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.
+
+Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.
 
 Begründung für den Turnierbericht:</source>
-        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Please record the absence or substitution of an adjudicator in the competition window under “Procedure” via “Special case … → Adjudicator drops out …”.
+        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …”.
+
+OK confirms: the entry was wrong and is being corrected, nobody is being replaced.
 
 Reason for the competition report:</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.</source>
+        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>Nur Anzeige: Es sind schon Wertungen erfasst, das Wertungsgericht bleibt.
+Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“ (Knopf in der Rundenermittlung, in „Wertungen erfassen“ unter „Sonderfall …“). Name, Verein und Kennung lassen sich in der Liste links „Wertungsrichter“ weiter berichtigen.</source>
+        <translation>Display only: marks have already been entered, the panel of adjudicators stays as it is.
+Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …” (button in the round setup, under “Special case …” when entering marks). Name, club and code letter can still be corrected in the list “Adjudicators” on the left.</translation>
     </message>
 </context>
 <context>
