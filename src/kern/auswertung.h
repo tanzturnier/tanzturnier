@@ -60,6 +60,13 @@ struct Zettelmangel : Platzmaengel {
     int tanz = 0;
 };
 std::vector<Zettelmangel> zettelmaengel(const Turnier &t, const Runde &r, int wertungsrichterId);
+// Kreuzrunde mit Einzelkreuzen: Tänze, in denen der Zettel nicht so viele Kreuze hat wie
+// verlangt (gezählt wie in der Auswertung, ohne Ausfälle).
+struct Kreuzabweichung {
+    int tanz = 0;
+    int kreuze = 0;
+};
+std::vector<Kreuzabweichung> kreuzabweichungen(const Turnier &t, const Runde &r, int wertungsrichterId);
 // Alle Zettel der Runde: „Zettel C, Tango – Platz 3 doppelt, Platz 4 fehlt“; bei mehreren
 // Stellen nur, wo sie sind. Leer ohne Mängel.
 std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Runde &r);

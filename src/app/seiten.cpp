@@ -10,6 +10,7 @@
 #include "daten/regelwerkdatei.h"
 #include "nativ/formspiegel.h"
 
+#include "kern/auslosung.h"
 #include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/ablauf.h"
@@ -249,6 +250,8 @@ QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool erst
         text += QStringLiteral(" ") + (ersteRunde ? QObject::tr("Die erste Runde wird neu aus der Startliste angelegt.")
                                                   : runden == 1 ? QObject::tr("Sie wird neu angelegt.")
                                                                 : QObject::tr("Sie werden neu angelegt."));
+    if (std::any_of(t.runden.begin() + ab, t.runden.end(), [](const Runde &r) { return hatAuslosung(r); }))
+        text += QStringLiteral(" ") + QObject::tr("Die Auslosung geht verloren; schon gedruckte Zettel und Listen gelten nicht mehr.");
     if (wertungen > 0)
         text += QStringLiteral("\n\n") + sicherungVorErsetzenText(k);
     return text + QStringLiteral("\n\n") + QObject::tr("Fortfahren?");
