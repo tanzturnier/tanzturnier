@@ -4842,6 +4842,10 @@
         <source>Verein des Wertungsrichters %1 geändert: %2 → %3</source>
         <translation>Club of adjudicator %1 changed: %2 → %3</translation>
     </message>
+    <message>
+        <source>%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.</source>
+        <translation>%1: existing round kept unchanged despite a different field.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -5270,6 +5274,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Runden ersetzen</source>
         <translation>Replace rounds</translation>
+    </message>
+    <message>
+        <source>Die Auslosung geht verloren; schon gedruckte Zettel und Listen gelten nicht mehr.</source>
+        <translation>The draw is lost; sheets and lists already printed are no longer valid.</translation>
     </message>
 </context>
 <context>
@@ -6510,10 +6518,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>eliminated</translation>
     </message>
     <message>
-        <source>%1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
-        <translation>%1Enter = sheet done, next adjudicator · Page Up/Down = browse sheets · %1→ = Next</translation>
-    </message>
-    <message>
         <source>Wertungsrichter zuteilen …</source>
         <translation>Assign adjudicators …</translation>
     </message>
@@ -7326,10 +7330,6 @@ Add to the round? The decision is recorded in the competition report.</translati
         <translation>All sheets have been entered. Continue with “%1” (%2→).</translation>
     </message>
     <message>
-        <source>Letztes Feld dieses Zettels. Ist er vollständig: %1Eingabe vermerkt ihn und wechselt zum nächsten Wertungsrichter.</source>
-        <translation>Last field of this sheet. If it is complete, %1Enter records it and moves on to the next adjudicator.</translation>
-    </message>
-    <message>
         <source>Ausfall / Disqualifikation</source>
         <translation>Withdrawal / disqualification</translation>
     </message>
@@ -7724,12 +7724,6 @@ This is recorded in the competition report. Continue?</translation>
         <translation>Please click the note in the list first.</translation>
     </message>
     <message>
-        <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht
-(A) = Ausfall, wird bei der Auswertung eingesetzt</source>
-        <translation>Places 1 to %1 per dance · L = lift (counts as the worst mark) · Del clears
-(A) = withdrawal, filled in during calculation</translation>
-    </message>
-    <message>
         <source>Sonderfall …</source>
         <translation>Special case …</translation>
     </message>
@@ -8042,12 +8036,6 @@ Has %2 ordered a dance-off?</translation>
         <translation>Add</translation>
     </message>
     <message>
-        <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz
-Eingabe = nächstes Feld ohne Änderung · Pfeiltasten bewegen frei</source>
-        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark
-Enter = next field without change · arrow keys move freely</translation>
-    </message>
-    <message>
         <source>Aus dem Gericht nehmen</source>
         <translation>Remove from panel</translation>
     </message>
@@ -8066,6 +8054,78 @@ Enter = next field without change · arrow keys move freely</translation>
     <message>
         <source>&amp;Platz bleibt geteilt</source>
         <translation>&amp;Place stays tied</translation>
+    </message>
+    <message>
+        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
+        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
+    </message>
+    <message>
+        <source>Seite des gedruckten Zettels (15 Startnummern je Seite)</source>
+        <translation>Page of the printed sheet (15 start numbers per page)</translation>
+    </message>
+    <message>
+        <source>Kreuzsummen der Paare</source>
+        <translation>Mark totals of the couples</translation>
+    </message>
+    <message>
+        <source>Keine gültige Kreuzsumme: erlaubt sind 0 bis %1.</source>
+        <translation>Not a valid mark total: 0 to %1 is allowed.</translation>
+    </message>
+    <message>
+        <source>Nr. %1:</source>
+        <translation>No. %1:</translation>
+    </message>
+    <message>
+        <source>Rundenunterlagen (alles)</source>
+        <translation>Round documents (all)</translation>
+    </message>
+    <message>
+        <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · Rücktaste = letzte Eingabe zurück
+Eingabe = nächstes Feld ohne Änderung · Pfeiltasten bewegen frei</source>
+        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark · Backspace = undo last entry
+Enter = next field without change · arrow keys move freely</translation>
+    </message>
+    <message>
+        <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht · Rücktaste = letzte Eingabe zurück
+(A) = Ausfall, wird bei der Auswertung eingesetzt</source>
+        <translation>Places 1 to %1 per dance · L = lift (counts as the lowest mark) · Del clears · Backspace = undo last entry
+(A) = withdrawn, filled in when the round is calculated</translation>
+    </message>
+    <message>
+        <source>Seite %1 von %2</source>
+        <translation>Page %1 of %2</translation>
+    </message>
+    <message>
+        <source>Alle Kreuze zusammen: %1 von %2 (%3 Wertungsrichter × %4 Tänze × %5 Kreuze)</source>
+        <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
+    </message>
+    <message>
+        <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht.</source>
+        <translation>. Please check the totals unless a sheet deviates.</translation>
+    </message>
+    <message>
+        <source>%1 %2 statt %3</source>
+        <translation>%1 %2 instead of %3</translation>
+    </message>
+    <message>
+        <source>⚠ Noch nicht übernommen, Kreuzzahl weicht ab: %1. Steht es so auf dem Papier, übernimmt %2Eingabe den Zettel.</source>
+        <translation>⚠ Not accepted yet, number of marks differs: %1. If the paper says the same, %2Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Schnitt prüfen</source>
+        <translation>Check the cut</translation>
+    </message>
+    <message>
+        <source>Die Wertungen haben sich geändert. Gewählt sind %1 Paare für die nächste Runde, der Vorschlag ist jetzt %2.</source>
+        <translation>The marks have changed. %1 couples are selected for the next round; the suggestion is now %2.</translation>
+    </message>
+    <message>
+        <source>Mit der schon angelegten Runde unverändert weitermachen? Starterfeld, Auslosung und Wertungen bleiben, wie sie sind. Das wird im Turnierbericht vermerkt.</source>
+        <translation>Continue with the existing round unchanged? Field, draw and marks stay as they are. This is noted in the competition report.</translation>
+    </message>
+    <message>
+        <source>Runde behalten</source>
+        <translation>Keep the round</translation>
     </message>
 </context>
 <context>
@@ -8388,8 +8448,16 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>Only %1 qualify</translation>
     </message>
     <message>
-        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile.</source>
-        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next line.</translation>
+        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile, am Ende zum nächsten offenen Zettel; Bild ab/auf blättert.</source>
+        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row and, at the end, to the next open sheet; Page down/up browses.</translation>
+    </message>
+    <message>
+        <source>Alle Zettel dieser Runde sind vollständig.</source>
+        <translation>All sheets of this round are complete.</translation>
+    </message>
+    <message>
+        <source>Die seit dem Öffnen erfassten Wertungen werden verworfen. Fortfahren?</source>
+        <translation>The marks entered since opening will be discarded. Continue?</translation>
     </message>
 </context>
 <context>
@@ -11160,20 +11228,8 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Set or remove a mark, move to the next field</translation>
     </message>
     <message>
-        <source>Entf, Rücktaste</source>
-        <translation>Del, Backspace</translation>
-    </message>
-    <message>
-        <source>Eintrag löschen</source>
-        <translation>Delete entry</translation>
-    </message>
-    <message>
         <source>Eingabe</source>
         <translation>Entry</translation>
-    </message>
-    <message>
-        <source>weiter zum nächsten Feld; am letzten Feld eines als vollständig vermerkten Zettels: zum nächsten Wertungsrichter</source>
-        <translation>move to the next field; on the last field of a sheet recorded as complete: to the next adjudicator</translation>
     </message>
     <message>
         <source>Ziffern</source>
@@ -11382,6 +11438,26 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>&amp;Zugangsdaten DTV/WDSF …</source>
         <translation>&amp;DTV/WDSF credentials …</translation>
+    </message>
+    <message>
+        <source>Entf</source>
+        <translation>Del</translation>
+    </message>
+    <message>
+        <source>Eintrag löschen, weiter zum nächsten Feld</source>
+        <translation>Clear the entry, move to the next field</translation>
+    </message>
+    <message>
+        <source>Rücktaste</source>
+        <translation>Backspace</translation>
+    </message>
+    <message>
+        <source>Ablauf: letzte Eingabe zurücknehmen und dorthin zurück</source>
+        <translation>Procedure: undo the last entry and go back to it</translation>
+    </message>
+    <message>
+        <source>weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl bzw. Plätze stimmen, und zum nächsten Wertungsrichter</source>
+        <translation>next field; in the last field: accept the sheet if the marks or places are correct, and go to the next adjudicator</translation>
     </message>
 </context>
 <context>

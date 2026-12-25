@@ -3367,9 +3367,10 @@ QString Hauptfenster::tastenkuerzelText() const
     QString html = tr("<h3>Menüs</h3>") + QStringLiteral("<table>") + zeilen.join(QString()) + QStringLiteral("</table>");
     html += tr("<h3>Wertungszettel erfassen</h3>") + QStringLiteral("<table>")
             + zeile(tr("Leertaste, X"), tr("Kreuz setzen bzw. entfernen, weiter zum nächsten Feld"))
-            + zeile(tr("Entf, Rücktaste"), tr("Eintrag löschen"))
-            + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld eines als vollständig "
-                                      "vermerkten Zettels: zum nächsten Wertungsrichter"))
+            + zeile(tr("Entf"), tr("Eintrag löschen, weiter zum nächsten Feld"))
+            + zeile(tr("Rücktaste"), tr("Ablauf: letzte Eingabe zurücknehmen und dorthin zurück"))
+            + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl "
+                                      "bzw. Plätze stimmen, und zum nächsten Wertungsrichter"))
             + zeile(tr("Ziffern"), tr("Endrunde: Platz eintragen (ab 10 Paaren zweistellig)"))
             + zeile(tr("L"), tr("Endrunde, Zettel eines Wertungsrichters: Liftwertung eintragen"))
             + zeile(strgPlus() + tr("Eingabe"), tr("Ablauf: Zettel als vollständig vermerken, weiter zum nächsten "
