@@ -293,14 +293,14 @@ zurücknehmen, der Vorgänger läuft dann weiter.
 |---|---|
 | Runde mit digitaler Wertung | Freigabe der Runde an die Wertungsrichter |
 | AJS-Runde | Freigabe je Tanz; liefert auch den Fortschritt |
-| Runde auf Papier | Knopf „Runde läuft“, sonst geschätzt (siehe unten) |
+| Runde auf Papier | Knopf „Start der Runde melden“, sonst geschätzt (siehe unten) |
 | Tanzblock einer aufgeteilten Runde | läuft nach seiner Dauer von selbst weiter; Knopf „nächster Tanz“ korrigiert |
 | freier Block | von Hand oder von selbst nach dem Vorgänger |
 | Siegerehrung | von Hand; „Turnier abgeschlossen“ beendet sie spätestens |
 
 Papier: Es gibt kein sauberes Signal. Die Auslosung liegt Minuten vor dem
-ersten Tanz, der erste erfasste Zettel danach. Deshalb gibt es den Knopf „Runde
-läuft“ im Turnierfenster und „Läuft jetzt“ auf der Seite „Zeitplan“; auf dem
+ersten Tanz, der erste erfasste Zettel danach. Deshalb gibt es den Knopf „Start der
+Runde melden“ im Turnierfenster und „Start melden“ auf der Seite „Zeitplan“; auf dem
 Tablet der Turnierleitung kommt er mit Schritt 4. Fehlt der Klick, wird der
 Beginn geschätzt, sobald die Runde beendet ist: Rundenende minus geplante
 Dauer, nicht vor dem Ende des Blocks davor auf der Fläche und nicht vor dem
@@ -505,8 +505,8 @@ Hinweise zu Zeitgrenzen (siehe „Offen“).
   Vorrat (Pause, Ehrung, Eintanzen). Turniertitel und eigene Titel bleiben.
 - Saalmonitor: Bildschirmart `zeitplan`, nur wenn sie in `listen=` steht;
   bestehende Rotationen ändern sich nicht.
-- Tablet der Turnierleitung: Ansicht „Zeitplan“ mit „Läuft jetzt“ und „Start
-  zurücknehmen“, im Turnier „Runde läuft“. Es gelten die Prüfungen der Seite
+- Tablet der Turnierleitung: Ansicht „Zeitplan“ und im Turnier mit „Start melden“ und
+  „Start zurücknehmen“. Es gelten die Prüfungen der Seite
   „Zeitplan“. Freie Blöcke beendet weiter der Turnierrechner.
 - HTML-Export: Seite `zeitplan.html`, am Turniertag mit voraussichtlicher Zeit
   und „Stand 14:35 Uhr“. Sie entsteht bei jedem Export neu, automatisch also

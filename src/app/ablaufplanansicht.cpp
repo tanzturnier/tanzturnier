@@ -1,4 +1,5 @@
 #include "ablaufplanansicht.h"
+#include "systemfarben.h"
 #include "anzeigenamen.h"
 
 #include "druck/druck.h"
@@ -143,6 +144,7 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
     minus->setAccessibleName(tr("Verkleinern"));
     plus->setAccessibleName(tr("Vergrößern"));
     auto *drucken = new QPushButton(tr("Drucken …"), this);
+    setzeDrucksymbol(drucken);
     drucken->setToolTip(tr("Vorschau öffnen; dort drucken oder als PDF speichern (Sprache wie in den Druckeinstellungen)"));
     auto *schliessen = new QPushButton(tr("Schließen"), this);
     unten->addWidget(minus);

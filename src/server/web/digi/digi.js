@@ -9,8 +9,8 @@ const TEXTE = {
   de: {
     titel: "Digitale Wertung",
     verbunden: "verbunden",
-    uebertragung: "noch nicht bestätigt",
-    gesichert: "am Rechner gesichert",
+    uebertragung: "↻ sendet",
+    gesichert: "✓ gesichert",
     getrennt: "keine Verbindung",
     nichtAngemeldet: "nicht angemeldet",
     ungesendet: "offline – {0} ungesendet",
@@ -79,6 +79,7 @@ const TEXTE = {
     dunkel: "Dunkel",
     schliessen: "Schließen",
     abmelden: "Abmelden",
+    abmeldenFrage: "Vom Gerät abmelden? Zum Weiterwerten ist die PIN erneut nötig.",
     wachHinweis: "Bildschirm-Wachhalten ist ohne https nicht verfügbar. Bitte die automatische Bildschirmsperre am Gerät verlängern.",
     akku: "Akku: {0} %",
     fehlerAllgemein: "Fehler: {0}",
@@ -100,8 +101,8 @@ const TEXTE = {
   en: {
     titel: "Digital judging",
     verbunden: "connected",
-    uebertragung: "not confirmed",
-    gesichert: "saved",
+    uebertragung: "↻ sending",
+    gesichert: "✓ saved",
     getrennt: "no connection",
     nichtAngemeldet: "not signed in",
     ungesendet: "offline – {0} unsent",
@@ -170,6 +171,7 @@ const TEXTE = {
     dunkel: "Dark",
     schliessen: "Close",
     abmelden: "Sign out",
+    abmeldenFrage: "Sign out on this device? You will need the PIN again to continue judging.",
     wachHinweis: "Keeping the screen awake is not available without https. Please extend the automatic screen lock on the device.",
     akku: "Battery: {0} %",
     fehlerAllgemein: "Error: {0}",
@@ -746,6 +748,11 @@ function ansichtRunde(runde) {
     else if (runde.art === "kreuze" && kreuzStand(runde, b.werte[i]).v && kreuzStand(runde, b.werte[i]).n > kreuzStand(runde, b.werte[i]).v) klasse += " abweichend"; // nur „zu viele“ markieren
     reiter.appendChild(knopf(bezeichne(tz, "name"), klasse, () => { Z.tanz = i; zeichne(); window.scrollTo(0, 0); }));
   });
+  // Nach dem Einhängen: Der gewählte Tanz muss auch auf schmalen Geräten zu sehen sein.
+  requestAnimationFrame(() => {
+    const aktiv = reiter.querySelector(".aktiv");
+    if (aktiv) reiter.scrollLeft = aktiv.offsetLeft - reiter.offsetLeft - (reiter.clientWidth - aktiv.offsetWidth) / 2;
+  });
   box.appendChild(reiter);
   const tanz = runde.taenze[Z.tanz];
   const kopfzeile = el("div", "tanzkopf");
@@ -935,6 +942,7 @@ function ansichtUebersicht(runde, b) {
     const zeile = el("tr", klasse);
     zeile.appendChild(el("td", "", bezeichne(tz, "name")));
     zeile.appendChild(el("td", "stand", stand));
+    zeile.appendChild(el("td", "pfeil", "›"));
     zeile.addEventListener("click", () => { Z.tanz = i; Z.ansicht = "wertung"; zeichne(); });
     koerper.appendChild(zeile);
   });
@@ -967,8 +975,9 @@ function frageAbsenden(runde) {
 function zeigeAbweichung(runde, liste) {
   const ul = el("ul"); liste.forEach((f) => ul.appendChild(el("li", "", f)));
   zeigeDialog(t("abweichungTitel"), [el("p", "", t("abweichungText")), ul, el("p", "hinweis", t("absendenText"))], [
-    [t("zurWertung"), "knopf haupt breit", () => {}],
+    // „Zurück“ unten: dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
     [t("trotzdem"), "knopf gefahr breit", () => starteAbsenden(runde, true)],
+    [t("zurWertung"), "knopf haupt breit", () => {}],
   ]);
 }
 
@@ -1000,15 +1009,23 @@ function ansichtAbgesendet(runde, b) {
 }
 
 // --- Dialoge und Einstellungen -------------------------------------------------
+// Ein Doppeltipp auf den Knopf, der den Dialog öffnet, darf dort nichts auslösen:
+// Die Dialogknöpfe wirken erst nach einer kurzen Pause.
+const DIALOG_SPERRE_MS = 500;
 function zeigeDialog(titel, inhalt, knoepfe) {
+  const frei = performance.now() + DIALOG_SPERRE_MS;
   $("dialogTitel").textContent = titel;
   $("dialogInhalt").replaceChildren(...inhalt);
   const leiste = $("dialogKnoepfe");
   leiste.replaceChildren();
   for (const [text, klasse, aktion] of knoepfe)
-    leiste.appendChild(knopf(text, klasse, () => { $("dialog").hidden = true; aktion(); }));
+    leiste.appendChild(knopf(text, klasse, () => {
+      if (performance.now() < frei) return;
+      $("dialog").hidden = true;
+      aktion();
+    }));
   $("dialog").hidden = false;
-  const erster = leiste.querySelector("button");
+  const erster = leiste.querySelector(".haupt") || leiste.querySelector("button");
   if (erster) erster.focus();
 }
 
@@ -1055,10 +1072,13 @@ function zeigeEinstellungen() {
   if (!("wakeLock" in navigator)) inhalt.push(el("p", "hinweis", t("wachHinweis")));
   if (Z.akku !== null) inhalt.push(el("p", "hinweis", t("akku", Math.round(Z.akku * 100))));
   const knoepfe = [[t("schliessen"), "knopf haupt breit", () => {}]];
-  if (Z.sitzung) knoepfe.push([t("abmelden"), "knopf gefahr breit", async () => {
-    await api("POST", "/api/digi/v1/abmelden");
-    Z.sitzung = null; speicher.weg("tz-digi-sitzung"); Z.auftrag = null; setzeSprachwahl(null); zeichne();
-  }]);
+  if (Z.sitzung) knoepfe.push([t("abmelden"), "knopf gefahr breit", () => zeigeDialog(t("abmelden"), [el("p", "", t("abmeldenFrage"))], [
+    [t("abmelden"), "knopf gefahr breit", async () => {
+      await api("POST", "/api/digi/v1/abmelden");
+      Z.sitzung = null; speicher.weg("tz-digi-sitzung"); Z.auftrag = null; setzeSprachwahl(null); zeichne();
+    }],
+    [t("abbrechen"), "knopf haupt breit", () => {}],
+  ])]);
   zeigeDialog(t("einstellungen"), inhalt, knoepfe);
 }
 
