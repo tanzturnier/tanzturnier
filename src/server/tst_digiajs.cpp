@@ -129,6 +129,68 @@ private slots:
         QCOMPARE(geladen->pruefsumme, b->pruefsumme);
     }
 
+    // Handbook 4.1: nur der laufende Heat, bestätigte Werte sind fest, Unterschrift nach dem letzten Tanz.
+    void heatsBestaetigungUnterschrift()
+    {
+        DigiDienst d;
+        qint64 zeit = 1'800'000'000'000;
+        d.setzeUhr([&] { return zeit; });
+        Veranstaltung v = ajsVeranstaltung();
+        Runde &r = v.turniere[0].runden[0];
+        v.turniere[0].taenze = r.taenze = {"Langsamer Walzer", "Tango"};
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+        r.auslosung.herkunft = Losherkunft::VonHand;
+        r.auslosung.gruppen = {{{12}, {11}}, {{11}, {12}}};
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString erster = d.gibTanzFrei(7, 0, 0, &fehler);
+        QVERIFY2(!erster.isEmpty(), qPrintable(fehler));
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        const auto auftrag = [&](int i) { return d.auftrag(s, -1, -1).inhalt["runden"].toArray().at(i).toObject(); };
+        QJsonObject o = auftrag(0);
+        QCOMPARE(o["taenze"].toArray().at(0).toObject()["gruppen"].toArray(), (QJsonArray{QJsonValue(zeile({12})), QJsonValue(zeile({11}))}));
+        QCOMPARE(o["ajs"].toObject()["komponentenNamen"].toArray().at(0).toArray().at(0).toObject()["name"].toString(), QStringLiteral("Technical"));
+        QVERIFY(!o["unterschrift"].toBool()); // erst beim letzten Tanz
+        // Heat 1 (Nr. 12) bestätigt: danach nur noch Nr. 11 änderbar, auch mit höherer Revision.
+        const auto anfrage = [&](int a, int b, QJsonArray fest, int rev) {
+            return QJsonObject{{"werte", QJsonArray{QJsonValue(zeile({a, b}))}}, {"werte2", QJsonArray()}, {"fest", fest}, {"revision", rev}};
+        };
+        QCOMPARE(d.speichereEntwurf(s, erster, anfrage(-1, 875, zeile({0, 1}), 1)).status, 200);
+        QCOMPARE(d.speichereEntwurf(s, erster, anfrage(700, 900, zeile({0, 1}), 2)).inhalt["fehler"].toString(), QStringLiteral("tanz_bestaetigt"));
+        QCOMPARE(d.speichereEntwurf(s, erster, anfrage(700, 875, {}, 3)).status, 200); // die Bestätigung bleibt
+        QCOMPARE(auftrag(0)["bogen"].toObject()["fest"].toArray(), zeile({0, 1}));
+        auto h = d.sendeAb(s, erster, anfrage(700, 875, zeile({1, 1}), 4));
+        QCOMPARE(h.status, 200);
+        QCOMPARE(h.inhalt["wdsf"].toInt(), -1); // Runde noch nicht vollständig
+        // Letzter Tanz: mit Unterschrift, danach Prüfsumme der Runde auf beiden Bögen.
+        const QString zweiter = d.gibTanzFrei(7, 0, 1, &fehler);
+        QVERIFY(auftrag(1)["unterschrift"].toBool());
+        QJsonObject letzte = anfrage(800, 850, zeile({1, 1}), 1);
+        letzte["unterschrift"] = QJsonArray{QJsonValue(zeile({10, 20, 1001, 5}))};
+        QCOMPARE(d.sendeAb(s, zweiter, letzte).status, 422);
+        letzte["unterschrift"] = QJsonArray{QJsonValue(zeile({10, 20, 400, 50}))};
+        h = d.sendeAb(s, zweiter, letzte);
+        QCOMPARE(h.status, 200);
+        const int soll = wdsfPruefsumme({{"Waltz", "117128.75"}, {"Tango", "118128.5"}});
+        QCOMPARE(h.inhalt["wdsf"].toInt(), soll);
+        QCOMPARE(d.bogen(7, 0, 1, 0)->wdsfPruefsumme, soll);
+        QCOMPARE(d.bogen(7, 0, 1, 1)->unterschrift, (std::vector<std::vector<int>>{{10, 20, 400, 50}}));
+        // Korrektur des ersten Tanzes: offen, neu zu unterschreiben, Prüfsumme gilt nicht mehr.
+        QVERIFY(d.entsperreBogen(7, 0, 1, QStringLiteral("Tippfehler"), QStringLiteral("TL"), 0));
+        QVERIFY(auftrag(0)["unterschrift"].toBool() && auftrag(0)["bogen"].toObject()["fest"].toArray().isEmpty());
+        QCOMPARE(d.bogen(7, 0, 1, 1)->wdsfPruefsumme, -1);
+        QCOMPARE(d.sendeAb(s, erster, anfrage(725, 875, zeile({1, 1}), 5)).status, 200);
+        QCOMPARE(d.bogen(7, 0, 1, 1)->wdsfPruefsumme, wdsfPruefsumme({{"Waltz", "117.25128.75"}, {"Tango", "118128.5"}}));
+        // Countdown: Restzeit im Auftrag, kurz nach dem Ende verschwindet er.
+        QVERIFY(!d.starteUhr(7, 0, 1, 2) && !d.starteUhr(7, 0, 5, 60) && d.starteUhr(7, 0, 1, 105));
+        zeit += 95000;
+        QCOMPARE(auftrag(1)["uhr"].toObject()["restMs"].toInt(), 10000);
+        QVERIFY(!auftrag(0).contains("uhr"));
+        zeit += 31000;
+        QVERIFY(!auftrag(1).contains("uhr"));
+        QCOMPARE(ajsMusikdauer(d.veranstaltung().turniere[0].runden[0], 0), 105);
+    }
+
     // Ersatz in der absoluten Wertung: Die übrigen werten mit ihrer Freigabe und ihrem Entwurf weiter.
     void ersatzLaesstEntwuerfeStehen()
     {

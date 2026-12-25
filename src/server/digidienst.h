@@ -33,8 +33,10 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 class QTimer;
@@ -96,6 +98,15 @@ struct DigiBogen {
     bool uebernommen = false;       // laut Oberfläche ins Veranstaltungsmodell übernommen
     int verworfen = 0;              // Zähler „Entwurf am Turnierrechner verworfen“
     std::string ajsAbdruck;         // AJS-Festlegung, unter der die Werte erfasst wurden
+    // --- WDSF-Gerätevorgaben (additiv 2026-12-25, docs/anforderungen-wdsf.md Abschnitt 7) ---
+    // Vom Wertungsrichter bestätigt und damit fest. Kreuze/Plätze: je Tanz der
+    // Stand der Runde bei der Bestätigung (festStand), 0 = offen; ändert sich der
+    // Stand (Ausfall, andere Kreuzzahl), ist der Tanz wieder offen. AJS: je
+    // Startnummer 1/0, damit eine geänderte Heat-Einteilung nichts verschiebt.
+    std::vector<int> fest;
+    // Unterschrift am Gerät: je Strich x0,y0,x1,y1 … im Feld 1000 × 300; leer = keine.
+    std::vector<std::vector<int>> unterschrift;
+    int wdsfPruefsumme = -1;        // 0..9999 beim Absenden, -1 = keine (AJS: erst mit dem letzten Tanz)
 };
 
 // Stand einer freigegebenen Runde für „alle Bögen da“ und die Weiterleitung
@@ -113,6 +124,18 @@ struct DigiRundenstand {
 // SHA-256-Prüfsumme ("sha256:<hex>"), Alphabet ohne 0/O, 1/I/L, 5/S, 8/B
 // ("K7MQ-3RXT-9WAE-4PZC"). Leer bei leerer oder ungültiger Eingabe.
 QString kurzePruefsumme(const QString &pruefsumme);
+
+// Prüfsumme der WDSF („Scoring checksum“): je Tanz SHA-1 über den Text der
+// Wertung, dann SHA-1 über die Einzelwerte in der Reihenfolge der englischen
+// Tanznamen; die letzten zwei Byte modulo 10000. `taenze`: Tanzname → Text.
+int wdsfPruefsumme(std::vector<std::pair<std::string, std::string>> taenze);
+// Text eines Tanzes dafür: angekreuzte Startnummern aufsteigend, Startnummern
+// nach vergebenem Platz bzw. (AJS) aufsteigend je Startnummer und Wert(e).
+std::string wdsfTextKreuze(const std::vector<int> &startnummern, const std::vector<int> &werte);
+std::string wdsfTextPlaetze(const std::vector<int> &startnummern, const std::vector<int> &werte);
+std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<int> &wert1, const std::vector<int> &wert2);
+// Musikdauer eines AJS-Tanzes in Sekunden (WDSF Chairpersons’ Handbook 3.0, 4.2).
+int ajsMusikdauer(const Runde &r, int tanz);
 
 // Fingerabdruck der AJS-Festlegung einer Runde (leer, wenn keine AJS-Runde).
 std::string digiAjsAbdruck(const Runde &r);
@@ -237,6 +260,14 @@ public:
     // Auswertung gewechselt ist (sonst warum nicht).
     void meldeAlleBoegenDa(int turnierId, int rundenIndex, bool weitergeleitet, const QString &grund);
 
+    // --- Countdown der Musik (AJS) ------------------------------------------
+    // Läuft auf allen Geräten des Tanzes gleich, die letzten 15 s rot. Nur
+    // Anzeige: Gewertet und bestätigt werden kann immer. Nicht gespeichert.
+    bool starteUhr(int turnierId, int rundenIndex, int tanz, int sekunden);
+    void stoppeUhr(int turnierId, int rundenIndex, int tanz);
+    // Rest in ms (kann kurz unter 0 liegen); leer, wenn keine Uhr läuft.
+    std::optional<qint64> uhrRest(int turnierId, int rundenIndex, int tanz) const;
+
     // --- Einzelnes Gerät (Turnierrechner, alles mit `wer` im Protokoll) -----
     // Sitzung beenden: das Gerät muss sich neu anmelden, Entwürfe bleiben.
     bool beendeSitzung(int wertungsrichterId, const QString &wer);
@@ -257,7 +288,8 @@ public:
     QString geraetename(int wertungsrichterId) const { return m_bindungen.value(wertungsrichterId).name; }
     // Verwaltungsseite: {aktion, wertungsrichterId, turnierId, runde, tanz,
     // name, wer, begruendung} mit aktion = sitzung_beenden | neue_pin |
-    // entwurf_verwerfen | binden | loesen | geraetename | tanz_freigeben.
+    // entwurf_verwerfen | binden | loesen | geraetename | tanz_freigeben |
+    // uhr_starten (sekunden) | uhr_stoppen.
     Antwort verwaltungsAktion(const QJsonObject &anfrage);
 
     // --- PIN-Freigabe je Turnier (Digi-App) ---------------------------------
@@ -380,6 +412,10 @@ private:
     bool leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, const QJsonObject &anfrage,
                       std::vector<int> *w1, std::vector<int> *w2, QString *fehler) const;
     Antwort sendeAbAjs(Sitzung &s, const DigiFreigabe &f, const QJsonObject &anfrage, bool nurEntwurf);
+    // Kennzahl des Tanzes für DigiBogen::fest: ändert sich mit Vorgabe und Ausfällen.
+    int festStand(const DigiFreigabe &f, int tanz) const;
+    bool leseUnterschrift(const QJsonObject &anfrage, std::vector<std::vector<int>> *ziel) const;
+    int wdsfPruefsummeDerRunde(const DigiFreigabe &f, int wertungsrichterId) const;
     int fehlendeAjsWerte(const DigiFreigabe &f, const DigiBogen &b) const;
     QString pruefsummeVon(const DigiBogen &b, QJsonObject *bogenJson) const;
     QString geraetText(int wertungsrichterId, const QString &geraet) const;
@@ -421,6 +457,11 @@ private:
     QHash<QString, int> m_beendet;    // vom Turnierrechner beendete Sitzung → WR-ID
     QHash<int, Bindung> m_bindungen;  // WR-ID → gebundenes Gerät
     QHash<QString, std::pair<int, qint64>> m_fehlversuche; // Adresse → Anzahl, Sperre bis
+    struct Countdown {
+        qint64 ende = 0;
+        qint64 dauer = 0;
+    };
+    std::map<std::tuple<int, int, int>, Countdown> m_countdowns; // Turnier, Runde, Tanz
     QHash<QString, std::pair<int, qint64>> m_pinFragen;    // ebenso für fragePin (Anzahl seit m_pinFrageSeit)
     QHash<QString, qint64> m_pinFrageSeit;                 // Adresse → Beginn der Zählung
     QHash<QString, Schein> m_scheine;                      // nur im Speicher

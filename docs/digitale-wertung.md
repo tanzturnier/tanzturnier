@@ -14,6 +14,10 @@ Für eine Korrektur die Zeile auswählen, **Name am Turnierrechner** und **Begr�
 
 **WR-PIN-Liste drucken …** öffnet die Vorschau: je Wertungsrichter eine Karte zum Ausschneiden mit Kürzel, Name, PIN und persönlichem QR-Code (gewählte Adresse + Einmal-Token; nach einer Anmeldung gilt nur noch die PIN). **Protokoll …** zeigt das Protokoll der digitalen Wertung mit Filter nach Wertungsrichter und Runde, das Ergebnis der Kettenprüfung und **Drucken …** („Protokoll der digitalen Wertung“ je Runde, über die Vorschau).
 
+**Wertungsbögen drucken …** druckt die digital abgegebenen Bögen der laufenden Runde: je Wertungsrichter die Wertungen, die Uhrzeit der Abgabe, die WDSF-Prüfsumme und die am Gerät geleistete Unterschrift über der Linie. Ohne Unterschrift bleibt die Linie leer und kann von Hand unterschrieben werden.
+
+**Countdown (nur AJS):** Unter der Tanzwahl die Sekunden prüfen und mit der Musik **Starten** drücken. Vorbelegt ist die Musikdauer nach dem Handbuch der WDSF: 1:50, bis 14 Paare 1:45, im Finale Solo 1:05 und Gruppe 1:45. Alle Geräte zeigen dieselbe Restzeit, die letzten 15 Sekunden rot. Der Countdown ist nur eine Anzeige: Er sperrt keine Eingabe und wird nicht gespeichert.
+
 ### Dauerhafter Zustand und Neustart (R4)
 
 Sobald die Veranstaltung in einer Datei liegt, schreibt der Turnierrechner den Digi-Zustand daneben:
@@ -65,14 +69,14 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
 5. Der Turnierrechner gibt eine Runde frei. Das Gerät fragt alle 3 s nach und zeigt sie an.
    - Bei mehreren freigegebenen Runden zeigt es eine Auswahl.
 6. Kreuzrunde:
-   - je Tanz ein Reiter, die Paare gruppenweise (gespeicherte Auslosung, sonst eine Gruppe nach Nummern) als große Felder,
-   - Zähler „4 von 6 Kreuzen“, „Weiter“ zum nächsten Tanz, dann die Übersicht.
+   - je Tanz ein Reiter, je Gruppe eine Seite (gespeicherte Auslosung, sonst eine Gruppe nach Nummern) mit großen Feldern; innerhalb des Tanzes geht es frei vor und zurück,
+   - Zahl der Paare und der Weiterkommenden, Zähler „4 von 6 Kreuzen“.
+   - **Tanz bestätigen** macht den Tanz fest, danach geht es nicht mehr zurück. Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem bestätigen“ (Entscheidung des Nutzers: „warnen, trotzdem werten“).
 7. Endrunde:
    - je Paar eine Zeile mit den Platzfeldern 1…n,
-   - doppelt vergebene Plätze werden rot markiert, fehlende im Zähler genannt.
-8. Absenden mit Rückfrage.
-   - Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem absenden“ (Entscheidung des Nutzers: „warnen, trotzdem werten“).
-   - Endrunde: jeder Platz genau einmal, sonst kein Absenden.
+   - doppelt vergebene Plätze werden rot markiert, fehlende im Zähler genannt; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist.
+8. Sind alle Tänze bestätigt, folgt die Übersicht. Der Wertungsrichter unterschreibt mit dem Finger und sendet ab. Die Quittung zeigt die WDSF-Prüfsumme der Runde; frühere stehen unter „Aa“.
+   - AJS: je Tanz eine Abgabe. Die Komponente steht groß über den Paaren, vor dem Finale bei CP mit „nur Presentation“. Zu sehen ist nur die laufende Gruppe, ein Zurück gibt es nicht. Bestätigen geht erst mit einem Wert für jedes Paar. Unterschrieben wird mit dem letzten Tanz.
 9. Nach dem Absenden ist der Bogen gesperrt. Nur der Turnierrechner kann ihn zur Korrektur freigeben.
 10. Der Server trägt den Bogen in seine Kopie der Veranstaltung ein (`Runde::wertungen`, Spalte des Wertungsrichters, `erfassteZettel`) und meldet `bogenAbgesendet`. Das Hauptfenster übernimmt den einzelnen Bogen mit `trageBogenEin` und stößt die übliche Speicherung an.
 
@@ -142,6 +146,17 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 
 - Schreibende Aufrufe brauchen zusätzlich den Kopf `X-Tz-Verwaltung: 1`. Das erzwingt bei fremden Webseiten im Browser des Rechners eine CORS-Vorabprüfung, die der Server nie beantwortet.
 - Der WebSocket auf Port P+1 meldet nur `{"ereignis":"geaendert"}` und `{"ereignis":"leitung"}`. Der Gerätestatus geht dort nicht hinaus, weil ihn jeder im Netz lesen könnte.
+
+#### Gerätevorgaben der WDSF (additiv seit 2026-12-25)
+
+Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte ohne diese Felder arbeiten weiter.
+
+- `bogen.fest`: bestätigte Wertungen. Kreuze und Plätze: je Tanz der bestätigte Stand `taenze[i].stand`, 0 = offen. Der Stand ändert sich, wenn ein Paar ausfällt oder die Kreuzzahl neu gesetzt wird; dann ist der Tanz wieder offen. AJS: je Startnummer 1 oder 0.
+- Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`. Eine Freigabe zur Korrektur öffnet alles wieder.
+- `unterschrift` im Auftrag: Das Gerät soll unterschreiben lassen. In der Abgabe: Liste von Strichen `[x0,y0,x1,y1,…]` in einem Feld von 1000 × 300.
+- `wdsf` in Bogen, Quittung und Status: Prüfsumme der Runde, −1 = noch keine. Das Gerät rechnet sie selbst aus seinen Daten. Im AJS-Solotanz stehen beide Werte hintereinander; dafür gibt es keine Vorgabe der WDSF, das ist eine eigene Festlegung.
+- AJS: `gruppen` nennt die Gruppen der Auslosung, `ajs.komponentenNamen` die Namen der Komponenten, `ajs.nurPraesentation` den Hinweis bei CP, `uhr: {restMs, dauerMs}` den laufenden Countdown.
+- Verwaltungsaktionen `uhr_starten` (mit `sekunden`, 5 bis 600) und `uhr_stoppen`.
 
 Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderungen nur mit neuer Version; v1 bleibt dann eine Zeit lang parallel.
 
@@ -246,7 +261,6 @@ Annahmen des Machbarkeitsnachweises:
 
 Für den Echtbetrieb fehlt:
 - TLS für den Browserweg (eigenes Zertifikat bzw. lokale CA). Erst damit gibt es dort Wake Lock, Akkustand und `crypto.randomUUID`. In der App ist TLS gebaut.
-- Prüfsumme je Wertungsrichter und Runde nach WDSF („scoring checksum“, Q-CHK in `anforderungen-wdsf.md`), Signatur des Wertungsrichters nach jeder Runde (WDSF 7.3/7.4), Druck auf den Wertungsbögen.
 - Helpmarks (WDSF 7.6/7.7), Lifts („L“) in der Endrunde, Behandlung ausgefallener Paare in der Endrunde (zurzeit nur markiert).
 - Signatur oder externe Verankerung des Protokolls (die Hash-Kette erkennt Änderungen, verhindert aber kein vollständiges Neuschreiben beider Begleitdateien).
 - Vorsitzenden-/Chairman-Funktionen (Freigabe, Korrektur, Einsicht) und die Rechte dazu.
@@ -255,7 +269,7 @@ Für den Echtbetrieb fehlt:
 ## Abgrenzung Browser ↔ App
 
 - Die App (`mobil/`, `digi-app.md`) zeigt dieselbe Seite und nutzt dieselbe Schnittstelle v1. Die Seite erkennt sie an `TanzturnierDigi/` in der Browserkennung; den Akkustand meldet sie über `setzeAkku(stand, laedt)`.
-- Was die App zusätzlich kann: Turnierrechner selbst finden, mehrere Säle zugleich, TLS mit angeheftetem Zertifikat, feste Bindung und Zuordnung, Bildschirm wach halten, Akkustand, Sperre gegen Verlassen. Offen: Signatur.
+- Was die App zusätzlich kann: Turnierrechner selbst finden, mehrere Säle zugleich, TLS mit angeheftetem Zertifikat, feste Bindung und Zuordnung, Bildschirm wach halten, Akkustand, Sperre gegen Verlassen.
 - Die Weboberfläche bleibt als Rückfall für fremde Geräte.
 
 ## Tests und Prüfungen
@@ -275,7 +289,8 @@ Für den Echtbetrieb fehlt:
 - `tst_digilisten`: WR-PIN-Liste (8 Karten je Blatt, PIN, QR-Code je Wertungsrichter, PDF) und Protokolldruck.
 - `tests/digi-live.mjs`: zusätzlich Neustart des Rechners mit verlorener Quittung (Gerät sendet erneut).
 - Selbsttest „Digi-Ablage“: Öffnen → Freigabe/Entwurf/Abgabe → PIN-Liste und Protokoll über die Vorschau → Schließen/Öffnen mit gleichem Zustand → Absturzfall nachgeholt.
-- `digi_testserver [port]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
+- `tests/digi-regeln.json`: gemeinsame Fälle für die Wertungsregeln (Kreuzzahl, Plätze, Bestätigung, Gruppen, Unterschrift, Prüfsumme samt den Beispielen der WDSF). `tests/digi-live.mjs` prüft damit die Webseite, die Apps nutzen dieselbe Datei.
+- `digi_testserver [port] [wdsf] [ajs]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
 
 ## Offene Punkte
 
@@ -283,13 +298,6 @@ Für den Echtbetrieb fehlt:
 - Die automatische Weiterleitung zum Ergebnis ist offen. Der Ablauf bleibt zur Kontrolle bei der Wertung.
 - „Direkt zum Ergebnis“: automatisch weiter, sobald alle Bögen da sind. Noch nicht gebaut.
 
-## AJS (Entwurf, nicht gebaut, 2026-12-20)
+## AJS auf dem Gerät
 
-Schnittstelle und Datenformat für die absolute Wertung auf dem Tablet. Gebaut ist nur die Erfassung von Papierzetteln (`src/app/ajsdialog.*`).
-
-- **Freigabe:** je AJS-Runde, Tanz und WR; der WR sieht nur die Komponenten seiner Gruppe (`ajsKomponentenDerGruppe`). Die Freigabe trägt Fassung und Verfahren (`ajs.regeln.fassung`, `verfahren`), Wertebereich und Raster, damit das Tablet nichts außerhalb des Rasters zulässt.
-- **Abruf** `GET /api/ajs/<turnier>/<runde>/<tanz>` (mit Sitzungs-Token wie bei Kreuzen): `{"fassung":"3.0","verfahren":"ajs-3","art":"gruppe|solo","komponenten":["TQ","PS"],"werte":{"min":100,"max":1000,"schritt":25},"paare":[101,102,…],"entwurf":{…}}`.
-- **Absenden** `POST` desselben Pfads: `{"wertungen":[[nr,w1(,w2)],…],"entwurfsnummer":n}` – Werte in Hundertsteln, `w2` nur im Solotanz. Der Server prüft Vollständigkeit und Raster (`pruefeAjsWert`) und übernimmt über `setzeAjsWertung` (gleiches Format wie die Speicherung `ajs.wertungen` = `[tanz, nr, wr, w1(, w2)]`).
-- **Korrektur, Protokoll, Übernahme:** wie bei Kreuzrunden (Digi-Ablage, verkettetes Protokoll); Ereignistyp `ajs-abgesendet` mit Prüfsumme der Werte.
-- **Nicht gezeigt:** Ergebnisse anderer WR, Mediane, Toleranz (keine Beeinflussung).
-- Offen: Bedienung für 2 Werte je Paar im Solotanz im Stehen; Zifferntastatur mit Raster 0,25.
+Je Tanz eine Freigabe. Der Wertungsrichter sieht nur die Komponenten seiner Gruppe, nie Werte anderer, Mediane oder die Toleranz. Eingegeben wird mit zwei Tippern (ganze Zahl, dann ,00 ,25 ,50 ,75), danach springt die Auswahl zum nächsten Paar. Gleiche Werte sind erlaubt, die volle Skala bleibt offen. Im Solotanz hat jedes Paar zwei Felder, je Komponente eines. Der Server prüft Vollständigkeit und Raster (`pruefeAjsWert`) und übernimmt über `setzeAjsWertung`.

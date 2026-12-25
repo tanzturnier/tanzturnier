@@ -2,6 +2,7 @@
 #include "seiten.h"
 
 class QCheckBox;
+class QSpinBox;
 class QComboBox;
 class QTimer;
 
@@ -22,6 +23,7 @@ private:
     void aktualisiere();
     void pruefeAutomatischeWeiterleitung();
     void hideEvent(QHideEvent *e) override;
+    void druckeBoegen();
     void stelleBrowserUm(bool an);
     void zeigeBrowserweg();
     int m_id;
@@ -36,6 +38,12 @@ private:
     QLabel *m_tanzText;
     bool m_tanzVonHand = false;
     int gewaehlterTanz() const;
+    // Countdown auf den Geräten (nur AJS): Start mit der Musik, Vorgabe nach WDSF je Runde und Tanz.
+    QWidget *m_uhrZeile;
+    QSpinBox *m_uhrDauer;
+    QPushButton *m_uhrKnopf;
+    QLabel *m_uhrRest;
+    std::pair<int, int> m_uhrFuer{-1, -1};
     QCheckBox *m_pins;
     QCheckBox *m_autoWeiter;
     QCheckBox *m_browser; // gilt für den ganzen Rechner, nicht nur für dieses Turnier

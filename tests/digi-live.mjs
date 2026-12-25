@@ -10,7 +10,7 @@ const daten = new Map(), anfragen = [];
 const text = {};
 const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, anmelden, window } = runInNewContext(
   code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, anmelden, window });"), {
-    window: {}, crypto: webcrypto, AbortController, setTimeout, clearTimeout,
+    window: {}, crypto: webcrypto, AbortController, setTimeout, clearTimeout, performance,
     localStorage: {
       getItem: k => daten.get(k) ?? null, setItem: (k, v) => daten.set(k, v), removeItem: k => daten.delete(k),
       get length() { return daten.size; }, key: i => [...daten.keys()][i],
@@ -35,7 +35,7 @@ tippe(0);
 assert.equal(anfragen.length, 1);
 anfragen.shift().antwort({ revision: 1 });
 await setImmediate();
-assert.deepEqual(anfragen[0].body, { revision: 3, werte: [[0, 1]], werte2: [], verworfen: 0 });
+assert.deepEqual(anfragen[0].body, { revision: 3, werte: [[0, 1]], werte2: [], verworfen: 0, fest: [] });
 assert.equal(text.textContent, "↻ sendet");
 anfragen.shift().reject(new Error("offline"));
 await setImmediate();
@@ -72,6 +72,28 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
   assert.equal(daten.size, 0, tag);
 }
 
+// Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
+{
+  const f = runInNewContext(code.replace(/start\(\);\s*$/,
+    "({ Z, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
+  });
+  const pruefe = {
+    pruefsumme: (x) => f.wdsfSumme(x.runde, x.bogen),
+    pruefsummeAjs: (x) => f.wdsfPruefsumme(x.runden.map((r, i) => [r.taenze[0].nameEn, f.wdsfText(r, x.boegen[i], 0)])),
+    kreuzStand: (x) => { const { n, v, ok } = f.kreuzStand(x.runde, x.bogen.werte[x.tanz]); return { n, v, ok }; },
+    platzStand: (x) => f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz),
+    fest: (x) => x.runde.taenze.map((_, i) => f.istFest(x.runde, x.bogen, i)),
+    offenerTanz: (x) => f.offenerTanz(x.runde, x.bogen, x.ab),
+    ajsHeat: (x) => f.ajsHeat(x.runde, x.bogen),
+    ajsOffen: (x) => f.ajsOffen(x.runde, x.bogen, f.heats(x.runde, 0)[x.heat]).map((o) => [o.nr, o.zweiter ? 2 : 1]),
+    ajsTeile: (x) => f.ajsTeile(x.runde.ajs),
+    unterschrift: (x) => f.unterschriftGueltig(x.striche),
+  };
+  const { faelle } = JSON.parse(readFileSync(new URL("digi-regeln.json", import.meta.url), "utf8"));
+  for (const x of faelle) assert.deepEqual(JSON.parse(JSON.stringify(pruefe[x.op](x))), x.erwartet, x.op + ": " + x.name);
+  console.log("Digi-Regeln bestanden: " + faelle.length);
+}
 // Rundenende in der App: erst wenn der Turnierrechner die Runde fertig meldet,
 // nichts mehr ungesendet ist und in dieser Sitzung abgesendet wurde.
 {
@@ -115,7 +137,7 @@ console.log("Rundenende bestanden");
   const auftrag = bogen => ({ veranstaltungskennung: "v", runden: [{ ...runde, bogen }] });
   const neuesDigi = () => { daten.clear(); anfragen.length = 0; Object.assign(Z, { wr: { id: 1 }, sitzung: "s", auftrag: null, aktiv: null, tanz: 0, hinweise: {}, gesendeteRunde: null }); };
   const hole = async bogen => { const a = abgleich(); anfragen.shift().antwort(auftrag(bogen)); await setImmediate(); return a; };
-  const stand = werte => ({ revision: 6, werte, abgesendet: false, eigen: false });
+  const stand = werte => ({ revision: 6, werte, fest: [1, 0], abgesendet: false, eigen: false }); // erster Tanz bestätigt
 
   const gleich = (a, b, text) => assert.equal(JSON.stringify(a), JSON.stringify(b), text);
 

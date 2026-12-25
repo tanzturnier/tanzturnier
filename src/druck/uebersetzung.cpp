@@ -488,6 +488,10 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"nicht geprüft", "not checked"},
         {"Protokolldatei: %1 (vollständige Bögen mit Prüfsumme)", "Log file: %1 (complete sheets with checksum)"},
         {"Ereignis", "Event"},
+        {"Wertungsbögen der digitalen Wertung", "Adjudicators’ sheets of the digital judging"},
+        {"Abgegeben: %1 · WDSF-Prüfsumme: %2", "Submitted: %1 · WDSF checksum: %2"},
+        {"Unterschrift: %1", "Signature: %1"},
+        {"Am Gerät unterschrieben: %1", "Signed on the device: %1"},
         {"Beschreibung", "Description"},
         {"Keine Einträge für diese Auswahl.", "No entries for this selection."},
         {"Jede Zeile der Protokolldatei trägt den SHA-256-Hash ihrer Vorzeile; nachträgliche Änderungen unterbrechen die "

@@ -4305,6 +4305,24 @@ void digiAjsTest(Hauptfenster &f)
                && zelle(0).contains(QStringLiteral("vollständig")) && zelle(1).contains(QStringLiteral("offen")),
            QStringLiteral("Digis (AJS): Bogen steht im Veranstaltungsmodell, der Stand im Ablauf folgt (%1, %2, %3)")
                .arg(status).arg(zelle(0), zelle(1)));
+    // Countdown im Reiter „Digis“: Vorgabe der WDSF, Start und Stopp mit demselben Knopf.
+    auto *uhr = tf->findChild<QPushButton *>(QStringLiteral("digiUhr"));
+    auto *dauer = tf->findChild<QSpinBox *>(QStringLiteral("digiUhrDauer"));
+    if (uhr) {
+        QWidget *vorher = tf->reiter()->currentWidget();
+        for (int i = 0; i < tf->reiter()->count(); ++i)
+            if (tf->reiter()->widget(i)->isAncestorOf(uhr))
+                tf->reiter()->setCurrentIndex(i);
+        warteMs(50);
+        uhr->click();
+        const auto rest = d.uhrRest(t.id, 0, 0);
+        uhr->click();
+        pruefe(dauer && dauer->value() == ajsMusikdauer(r, 0) && rest && *rest > 60000 && !d.uhrRest(t.id, 0, 0),
+               QStringLiteral("Digis (AJS): Countdown mit Vorgabe %1 s startet und stoppt").arg(dauer ? dauer->value() : -1));
+        tf->reiter()->setCurrentWidget(vorher);
+    } else {
+        pruefe(false, QStringLiteral("Digis (AJS): Knopf für den Countdown vorhanden"));
+    }
     const bool auf = d.entsperreBogen(t.id, 0, a, QStringLiteral("Selbsttest"), QStringLiteral("Selbsttest"), 0);
     const int leer = ajsZettelstand(f.veranstaltung().turniere.front(), r, a, 0).ist;
     const int neu = d.sendeAb(sa, id, anfrage(2)).status;

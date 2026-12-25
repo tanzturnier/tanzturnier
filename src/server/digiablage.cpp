@@ -258,6 +258,9 @@ QJsonObject DigiDienst::zustandAlsJson() const
                                   {"pruefsumme", b.pruefsumme},
                                   {"uebernommen", b.uebernommen},
                                   {"verworfen", b.verworfen},
+                                  {"fest", zahlen(b.fest)},
+                                  {"unterschrift", zahlen(b.unterschrift)},
+                                  {"wdsf", b.wdsfPruefsumme},
                                   {"ajsAbdruck", QString::fromStdString(b.ajsAbdruck)}});
     }
     QJsonArray pinTurniere;
@@ -376,12 +379,18 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
         b.uebernommen = v["uebernommen"].toBool();
         b.verworfen = v["verworfen"].toInt();
         b.ajsAbdruck = v["ajsAbdruck"].toString().toStdString();
+        b.fest = zahlenAus(v["fest"]); // additiv 2026-12-25
+        for (const QJsonValue &z : v["unterschrift"].toArray())
+            b.unterschrift.push_back(zahlenAus(z));
+        b.wdsfPruefsumme = v["wdsf"].toInt(-1);
         // Form gegen Tänze × Startnummern prüfen; Anzeige und Eintragen
         // greifen sonst ungeprüft zu.
         const bool formOk = (b.tanz >= 0 ? b.werte.size() == 1 : b.werte.size() == b.taenze.size())
                             && std::all_of(b.werte.begin(), b.werte.end(), [&](const std::vector<int> &z) {
                                    return z.size() == b.startnummern.size();
                                });
+        if (b.fest.size() != (b.tanz >= 0 ? b.startnummern.size() : b.taenze.size()))
+            b.fest.clear();
         if (!formOk) {
             if (verworfen)
                 *verworfen << QSATZ("%1, %2: Bogen mit unpassender Form verworfen")

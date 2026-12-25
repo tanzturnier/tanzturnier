@@ -36,6 +36,7 @@
 #include <QDateTime>
 #include <QSettings>
 #include <QSplitter>
+#include <QSpinBox>
 #include <QFont>
 #include <QHBoxLayout>
 #include <QTableWidget>
@@ -404,6 +405,24 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     tanzZeile->addWidget(m_tanzText);
     tanzZeile->addWidget(m_tanz, 1);
     bogen->addLayout(tanzZeile);
+    m_uhrZeile = new QWidget;
+    auto *uhr = new QHBoxLayout(m_uhrZeile);
+    uhr->setContentsMargins(0, 0, 0, 0);
+    auto *uhrText = new QLabel(tr("Countdown (s):"));
+    m_uhrDauer = new QSpinBox;
+    m_uhrDauer->setObjectName(QStringLiteral("digiUhrDauer"));
+    m_uhrDauer->setRange(5, 600);
+    m_uhrDauer->setToolTip(tr("Musikdauer in Sekunden. Vorgabe nach dem Handbuch der WDSF für die Runde."));
+    uhrText->setBuddy(m_uhrDauer);
+    m_uhrKnopf = new QPushButton;
+    m_uhrKnopf->setObjectName(QStringLiteral("digiUhr"));
+    m_uhrKnopf->setToolTip(tr("Mit der Musik starten. Alle Geräte zeigen dieselbe Restzeit, die letzten 15 Sekunden rot."));
+    m_uhrRest = new QLabel;
+    uhr->addWidget(uhrText);
+    uhr->addWidget(m_uhrDauer);
+    uhr->addWidget(m_uhrKnopf);
+    uhr->addWidget(m_uhrRest, 1);
+    bogen->addWidget(m_uhrZeile);
     m_stand = new QLabel;
     m_stand->setTextFormat(Qt::PlainText);
     m_stand->setWordWrap(true);
@@ -438,6 +457,12 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
     setzeDrucksymbol(pinListe);
     auto *protokoll = new QPushButton(tr("Protokoll …"));
+    auto *boegen = new QPushButton(tr("Wertungsbögen drucken …"));
+    boegen->setObjectName(QStringLiteral("digiBoegen"));
+    boegen->setToolTip(tr("Digital abgegebene Bögen der Runde mit WDSF-Prüfsumme und Unterschrift"));
+    setzeDrucksymbol(boegen);
+    unten->addWidget(boegen);
+    connect(boegen, &QPushButton::clicked, this, &DigiSeite::druckeBoegen);
     unten->addWidget(pinListe);
     unten->addWidget(protokoll);
     unten->addStretch();
@@ -489,6 +514,18 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     connect(m_liste, &QTableWidget::currentCellChanged, this, &DigiSeite::aktualisiere);
     connect(m_tanz, &QComboBox::activated, this, [this] {
         m_tanzVonHand = true;
+        aktualisiere();
+    });
+    connect(m_uhrKnopf, &QPushButton::clicked, this, [this] {
+        const Turnier *t = turnier();
+        if (!t || t->id != m_id)
+            return;
+        auto &d = m_k.server->digi();
+        const int ri = t->ablauf.runde, tanz = gewaehlterTanz();
+        if (d.uhrRest(m_id, ri, tanz))
+            d.stoppeUhr(m_id, ri, tanz);
+        else
+            d.starteUhr(m_id, ri, tanz, m_uhrDauer->value());
         aktualisiere();
     });
     connect(&k.server->digi(), &DigiDienst::entwurfGeaendert, this, [this](int id, int, int) {
@@ -592,6 +629,57 @@ void DigiSeite::hideEvent(QHideEvent *e)
 int DigiSeite::gewaehlterTanz() const
 {
     return !m_tanz->isHidden() && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1;
+}
+
+void DigiSeite::druckeBoegen()
+{
+    const Turnier *t = turnier();
+    if (!t || t->id != m_id || t->ablauf.runde < 0 || t->ablauf.runde >= static_cast<int>(t->runden.size()))
+        return;
+    const int ri = t->ablauf.runde;
+    const Runde &r = t->runden[static_cast<size_t>(ri)];
+    const auto taenze = effektiveTaenze(*t, r);
+    const bool ajs = istAjsRunde(r);
+    QList<DigiWertungsbogen> liste;
+    for (const int id : effektiveWertungsrichter(*t, r)) {
+        DigiWertungsbogen b;
+        b.art = ajs ? DigiWertungsbogen::Art::Absolut
+                    : istPlatzierungsrunde(r) ? DigiWertungsbogen::Art::Plaetze : DigiWertungsbogen::Art::Kreuze;
+        if (const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id))
+            b.wertungsrichter = QString::fromStdString(w->kennung + "  " + w->name);
+        for (const int nr : r.startnummern)
+            b.startnummern << nr;
+        qint64 zeit = 0;
+        for (int i = 0; i < static_cast<int>(taenze.size()); ++i) {
+            const DigiBogen *bogen = m_k.server->digi().bogen(m_id, ri, id, ajs ? i : -1);
+            b.taenze << QString::fromStdString(taenze[static_cast<size_t>(i)]);
+            b.werte << QStringList();
+            const size_t zeile = ajs ? 0 : static_cast<size_t>(i);
+            if (!bogen || !bogen->abgesendet || bogen->startnummern != r.startnummern || zeile >= bogen->werte.size())
+                continue;
+            for (size_t s = 0; s < bogen->werte[zeile].size(); ++s) {
+                const int wert = bogen->werte[zeile][s];
+                QString text = ajs ? (wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert)))
+                                   : wert ? QString::number(wert) : QString();
+                if (ajs && !bogen->werte2.empty() && s < bogen->werte2[0].size() && bogen->werte2[0][s] >= 0)
+                    text += QStringLiteral(" / ") + QString::fromStdString(ajsWertText(bogen->werte2[0][s]));
+                b.werte.last() << text;
+            }
+            zeit = std::max(zeit, bogen->zeitpunkt);
+            b.pruefsumme = std::max(b.pruefsumme, bogen->wdsfPruefsumme);
+            if (!bogen->unterschrift.empty())
+                b.unterschrift = bogen->unterschrift;
+        }
+        if (!zeit)
+            continue;
+        b.abgegeben = QDateTime::fromMSecsSinceEpoch(zeit).toString(QStringLiteral("HH:mm:ss"));
+        liste << b;
+    }
+    if (liste.isEmpty()) {
+        Systemmeldung::information(this, tr("Wertungsbögen"), tr("Für diese Runde ist noch kein Bogen digital abgegeben."));
+        return;
+    }
+    zeigeVorschau({digiWertungsboegen(*m_k.v, QString::fromStdString(t->titel), QString::fromStdString(rundenName(*t, ri)), liste, druckSprache())}, this);
 }
 
 void DigiSeite::zeigeBrowserweg()
@@ -760,10 +848,27 @@ void DigiSeite::aktualisiere()
     if (auswahl) {
         const auto zeit = QDateTime::fromMSecsSinceEpoch(auswahl->zeitpunkt).toString("HH:mm:ss");
         beschriftung += "\n" + (auswahl->abgesendet ? tr("Digi-Abgabe · %1") : tr("Entwurf am Rechner · %1")).arg(zeit);
+        if (auswahl->abgesendet && auswahl->wdsfPruefsumme >= 0)
+            beschriftung += tr(" · WDSF-Prüfsumme %1").arg(auswahl->wdsfPruefsumme, 4, 10, QLatin1Char('0'));
+        if (auswahl->abgesendet && !auswahl->unterschrift.empty())
+            beschriftung += tr(" · unterschrieben");
     } else {
         beschriftung += tr("\nNoch keine Digi-Eingabe");
     }
     m_stand->setText(beschriftung);
+    m_uhrZeile->setVisible(ajs);
+    if (ajs) {
+        if (m_uhrFuer != std::pair{ri, tanz}) {
+            m_uhrFuer = {ri, tanz};
+            m_uhrDauer->setValue(ajsMusikdauer(*r, tanz));
+        }
+        const auto rest = d.uhrRest(m_id, ri, tanz);
+        const int s = rest ? static_cast<int>(std::max<qint64>(0, (*rest + 999) / 1000)) : 0;
+        m_uhrKnopf->setText(rest ? tr("Stoppen") : tr("Starten"));
+        m_uhrKnopf->setEnabled(rest || frei);
+        m_uhrDauer->setEnabled(!rest);
+        m_uhrRest->setText(rest ? QStringLiteral("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0')) : QString());
+    }
     m_vorschau->setRowCount(auswahl ? static_cast<int>(auswahl->startnummern.size()) : 0);
     // AJS: ein Bogen je Tanz mit einem Wert je Paar, im Solotanz zwei.
     const bool zweiWerte = ajs && auswahl && ajsTanzart(*r, tanz) == AjsTanzart::Solo;

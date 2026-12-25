@@ -79,6 +79,8 @@ struct Abschnitt {
     QList<Zeile> zeilen;
     QStringList hinweise;             // Fußnoten unter der Tabelle
     QStringList unterschriften;       // je Eintrag eine Unterschriftslinie mit Beschriftung
+    // Am Gerät geleistete Unterschrift über der ersten Linie: Striche x0,y0,x1,y1 … im Feld 1000 × 300.
+    std::vector<std::vector<int>> unterschriftStriche;
     bool zusammenhalten = false;      // passt er noch auf eine Seite, nicht umbrechen
     bool neueSeite = false;           // beginnt immer auf einer neuen Seite
     bool gitter = false;              // Zellen umrandet (Formular zum Ausfüllen)

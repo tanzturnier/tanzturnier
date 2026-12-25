@@ -102,6 +102,64 @@ class TestDigiAblage : public QObject {
     Q_OBJECT
 
 private slots:
+    // WDSF 7: je Tanz bestätigt und dann fest, Unterschrift je Runde, Prüfsumme; übersteht den Neustart.
+    void bestaetigungUnterschriftPruefsumme()
+    {
+        QCOMPARE(wdsfPruefsumme({{"Waltz", wdsfTextKreuze({138, 100, 127, 5}, {1, 1, 1, 0})},
+                                 {"Tango", wdsfTextKreuze({111, 102, 175}, {1, 1, 1})},
+                                 {"Quickstep", wdsfTextKreuze({171, 198, 187}, {1, 1, 1})}}), 74); // Beispiele der WDSF
+        QCOMPARE(wdsfPruefsumme({{"Waltz", wdsfTextPlaetze({100, 127, 138}, {1, 3, 2})},
+                                 {"Tango", wdsfTextPlaetze({102, 111, 175}, {2, 1, 3})},
+                                 {"Quickstep", wdsfTextPlaetze({171, 187, 198}, {1, 3, 2})}}), 2776);
+        QCOMPARE(wdsfPruefsumme({{"Waltz", wdsfTextAjs({100, 187, 171}, {875, 750, 900}, {})},
+                                 {"Tango", wdsfTextAjs({100, 187, 171}, {850, 950, 725}, {})},
+                                 {"Quickstep", wdsfTextAjs({100, 187, 171}, {750, 900, 625}, {})}}), 6206);
+
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath("ball.json");
+        Veranstaltung v = erfunden();
+        DigiDienst d;
+        d.setzeVeranstaltung(v);
+        d.setzeAblage(pfad);
+        const QString id = d.gibFrei(7, 0), s = sitzungVon(d, 1, "g");
+        const auto runde = [&](DigiDienst &x) { return x.auftrag(s, -1, -1).inhalt["runden"].toArray().at(0).toObject(); };
+        const auto stand = [&](DigiDienst &x, int i) { return runde(x)["taenze"].toArray().at(i).toObject()["stand"].toInt(); };
+        QVERIFY(runde(d)["unterschrift"].toBool() && stand(d, 0) == 4);
+        const auto a = werte({{1, 1, 1, 0, 0, 0}, {0, 0, 0, 0, 0, 0}}), b = werte({{0, 1, 1, 1, 0, 0}, {0, 0, 0, 0, 0, 0}}),
+                   c = werte({{1, 1, 1, 0, 0, 0}, {0, 0, 0, 1, 1, 1}});
+        QCOMPARE(d.speichereEntwurf(s, id, {{"werte", a}, {"fest", QJsonArray{4, 0}}, {"revision", 1}}).status, 200);
+        QCOMPARE(d.speichereEntwurf(s, id, {{"werte", b}, {"fest", QJsonArray{4, 0}}, {"revision", 2}}).inhalt["fehler"].toString(),
+                 QStringLiteral("tanz_bestaetigt"));
+        QCOMPARE(d.sendeAb(s, id, {{"werte", b}, {"bestaetigt", true}, {"revision", 2}}).status, 409);
+        QVERIFY(d.speichereAblage());
+        DigiDienst neu;
+        neu.setzeVeranstaltung(v);
+        neu.setzeAblage(pfad);
+        QCOMPARE(runde(neu)["bogen"].toObject()["fest"].toArray(), (QJsonArray{4, 0}));
+        const QJsonArray strich{QJsonValue(QJsonArray{0, 0, 500, 300})};
+        const auto h = neu.sendeAb(s, id, {{"werte", c}, {"fest", QJsonArray{4, 4}}, {"unterschrift", strich}, {"revision", 3}});
+        QCOMPARE(h.status, 200);
+        QCOMPARE(h.inhalt["wdsf"].toInt(), wdsfPruefsumme({{"Waltz", "111213"}, {"Quickstep", "141516"}}));
+        const auto zeile = neu.status()["freigaben"].toArray().at(0).toObject()["wertungsrichter"].toArray().at(0).toObject();
+        QVERIFY(zeile["unterschrieben"].toBool() && zeile["wdsf"].toInt() == h.inhalt["wdsf"].toInt());
+        DigiDienst dritter;
+        dritter.setzeVeranstaltung(v);
+        dritter.setzeAblage(pfad);
+        QCOMPARE(dritter.bogen(7, 0, 1)->unterschrift, (std::vector<std::vector<int>>{{0, 0, 500, 300}}));
+        QCOMPARE(dritter.bogen(7, 0, 1)->wdsfPruefsumme, h.inhalt["wdsf"].toInt());
+        // Korrektur: wieder offen und ohne Unterschrift.
+        QVERIFY(dritter.entsperreBogen(7, 0, 1, QStringLiteral("Grund"), QStringLiteral("TL")));
+        QVERIFY(dritter.bogen(7, 0, 1)->fest.empty() && dritter.bogen(7, 0, 1)->unterschrift.empty());
+        // Ausfall ab dem zweiten Tanz: Der erste bleibt fest, der zweite ist wieder offen.
+        QCOMPARE(dritter.speichereEntwurf(s, id, {{"werte", c}, {"fest", QJsonArray{4, 4}}, {"revision", 4}}).status, 200);
+        v.turniere[0].runden[0].ausfaelle.push_back({14, 1});
+        dritter.setzeVeranstaltung(v);
+        QVERIFY(stand(dritter, 0) == 4 && stand(dritter, 1) == 1004);
+        const auto e = werte({{1, 1, 1, 0, 0, 0}, {1, 0, 0, 0, 1, 1}});
+        QCOMPARE(dritter.speichereEntwurf(s, id, {{"werte", e}, {"fest", QJsonArray{4, 0}}, {"revision", 5}}).status, 200);
+        QCOMPARE(dritter.speichereEntwurf(s, id, {{"werte", b}, {"fest", QJsonArray{4, 0}}, {"revision", 6}}).status, 409);
+    }
+
     void begleitdateien()
     {
         // begleitdatei() macht den Pfad absolut; unter Windows wird "/x" dabei

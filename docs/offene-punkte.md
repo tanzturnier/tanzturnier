@@ -104,7 +104,8 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
 Details in `digitale-wertung.md`.
 - Reiter „Digis“ im Turnierfenster ist eingebunden. Die lokale Verwaltungsseite bleibt verfügbar.
 - Digi-Zustand (PINs, abgesendete Bögen) nur im Speicher. Für die WR-PIN-Liste im Druck und nach einem Neustart fehlt ein Platz im Modell bzw. in der Datei.
-- Echtbetrieb: TLS, WDSF-Prüfsumme je WR/Runde, Signatur, Protokoll, Vorsitzenden-Funktionen, Helpmarks, Lifts.
+- Echtbetrieb: TLS im Browser, Vorsitzenden-Funktionen, Lifts.
+- WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: Helpmarks, Remember points, mehrere Paare auf dem letzten Platz, Paar am Gerät nachtragen, zentrale Weiterschaltung der AJS-Gruppen, Vereinbarung der Prüfsummen als Ausdruck.
 - Echte Geräte ungeprüft.
 
 ## Antworten des Nutzers vom 2026-12-20
@@ -122,7 +123,7 @@ Details in `digitale-wertung.md`.
   - GrandSlam, Kontinentalmeisterschaft, Super Grand Prix sind in `wdsf-2027.json` keine Turnierformen; Geltung dort ergänzen, sobald die Formen angelegt sind.
   - Dateiformatversion bleibt 2: ein älteres Programm liest eine AJS-Runde als Kreuzrunde (ohne Wertungen). Formatversion anheben? **Erledigt 2026-12-21** (Regel-Engine Schritt 6): Format 3, ein älterer Stand lehnt die Datei ab; im Netz Protokollversion 3.
   - Rückzug oder Disqualifikation eines Paares mitten in einer AJS-Runde ist nicht eigens behandelt.
-- Nicht gebaut: AJS in der digitalen Wertung (Tablet), nur Entwurf in `docs/digitale-wertung.md`; Export der Einzelwertungen an die WDSF.
+- AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
 
 ## Antworten des Nutzers vom 2026-12-20 (AJS)
 

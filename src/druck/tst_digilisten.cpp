@@ -78,6 +78,32 @@ private slots:
         QVERIFY(speicherePdf(d, dir.filePath("prot.pdf")) >= 1);
         QCOMPARE(digiProtokollListe(v, {}, {}, {}, {}, {}).abschnitte[0].zeilen.size(), 1);
     }
+
+    void wertungsboegen()
+    {
+        Veranstaltung v;
+        v.titel = "Testball";
+        DigiWertungsbogen k{DigiWertungsbogen::Art::Kreuze, "A  Anna Probe", {"Tango"}, {}, {{}}, "20:15:00", 74, {{0, 0, 1000, 300, 500, 20}}};
+        for (int nr = 1; nr <= 20; ++nr) {
+            k.startnummern << nr;
+            k.werte[0] << (nr <= 18 ? "x" : "");
+        }
+        const DigiWertungsbogen p{DigiWertungsbogen::Art::Absolut, "B  Bernd Beispiel", {"Tango", "Quickstep"}, {11, 12},
+                                  {{"8,25", "7,50"}, {"8,00", "9,75"}}, "20:16:00", -1, {}};
+        const Dokument d = digiWertungsboegen(v, "Hgr. C Standard", "Vorrunde", {k, p});
+        QVERIFY(d.fehler.isEmpty());
+        QCOMPARE(d.abschnitte.size(), 2);
+        QCOMPARE(d.abschnitte[0].zeilen.size(), 2); // 18 Kreuze in zwei Zeilen
+        QCOMPARE(d.abschnitte[0].zeilen[0].zellen[1], QStringLiteral("18"));
+        QVERIFY(d.abschnitte[0].zeilen[1].zellen[2].endsWith("18") && d.abschnitte[0].kopfzeilen[0].contains("0074"));
+        QCOMPARE(d.abschnitte[0].unterschriftStriche.size(), size_t(1));
+        QCOMPARE(d.abschnitte[1].zeilen[1].zellen, (QStringList{"12", "7,50", "9,75"}));
+        QTemporaryDir dir;
+        QCOMPARE(speicherePdf(d, dir.filePath("boegen.pdf")), 1);
+        if (const QString ziel = qEnvironmentVariable("TZ_PROBEDRUCK"); !ziel.isEmpty())
+            speicherePdf(d, ziel);
+        QVERIFY(!digiWertungsboegen(v, {}, {}, {}).fehler.isEmpty());
+    }
 };
 
 QTEST_MAIN(TestDigiListen)

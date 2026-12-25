@@ -131,6 +131,14 @@ Quelle: Q-REQ. „Alle“ = alle Turnierarten, sofern nichts anderes steht. Das 
 70. 7.22 Prüfsumme einer Runde am Gerät berechnen und anzeigen, nur aus lokal gespeicherten Daten. Pflicht.
 71. 7.23 Bei geteilten Geräten alle Rundenprüfsummen jederzeit abrufbar; auf einem Server mit dem Richterpasswort verschlüsselt gespeichert. Should.
 
+**Umsetzungsstand (2026-12-25), gilt für Kreuze, Plätze und AJS, auch bei DTV-Turnieren:**
+
+- Umgesetzt: 7.1, 7.2, 7.3, 7.4, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13 (Beschreibung in `digitale-wertung.md`), 7.14, 7.15, 7.16, 7.19, 7.22 und 7.23 bis auf die verschlüsselte Ablage auf einem Server.
+- 7.15 gilt nicht für AJS: Dort zeigt das Gerät nach dem Handbuch nur die laufende Gruppe.
+- Abweichend: 7.18. Eine falsche Kreuzzahl führt zu einer Warnung, das Bestätigen bleibt möglich (Entscheidung des Nutzers, TSO).
+- Offen: 7.6 und 7.7 Helpmarks, 7.17 Remember points, 7.20 mehrere Paare auf dem letzten Platz, 7.21 Paar am Gerät nachtragen, 7.5 qualifizierte digitale Signatur, 3.14 Vereinbarung der Prüfsummen als Ausdruck.
+- Aus dem Chairpersons’ Handbook 4.1 umgesetzt: Komponente groß, Hinweis „nur Presentation“, Countdown mit roten letzten 15 Sekunden, Bestätigen erst mit allen Paaren. Offen: Der Turnierrechner schaltet die Gruppen nicht zentral weiter.
+
 ## Prüfsumme (Scoring checksum)
 
 Quelle: Q-CHK
@@ -196,7 +204,6 @@ Abgedeckt oder nahe dran:
 - 3.1, 3.2, 3.4, 3.12 teilweise über Start-/Ergebnisliste und Wertungstabelle; Rundenauslosung und Wertungsbögen fehlen oder unklar.
 - Vor-/Zwischenrunden mit Kreuzen (3.4, 5.9 teilweise); freie Kreuzzahl je Runde prüfen.
 - Eine Datei je Veranstaltung, offline: günstig für Sicherung (1.4), aber keine Sperrfreiheit geprüft.
-- Eingebauter Server mit Tablets: Basis für die PDA-Anforderungen (Abschnitt 7), aber nichts davon umgesetzt.
 
 Fehlt (vermutlich):
 - 4.1/4.3 WDSF-API-Anbindung (Pflicht); bisher nie gegen echte Server getestet, kein Zugang.
@@ -208,8 +215,7 @@ Fehlt (vermutlich):
 - 5.1–5.3 Auslosungsvarianten (je Tanz zufällig / gleich / feste Heats); „Auslosung“ steht in den nächsten Schritten.
 - 5.4/5.12 Tanzreihenfolge im Finale ändern (Solo).
 - 5.10 englische Oberfläche; 5.11 Status missing/excused; 5.14 Richterkennzeichen-Abgleich.
-- 3.14, 7.22, 7.23 Prüfsumme (SHA-1-Verfahren), PDA-Anzeige, Vereinbarungsdruck.
-- 7.x komplette PDA-/Tablet-Wertung inkl. Bestätigung, Absturzrettung, Signatur, Helpmarks.
+- 3.14 Vereinbarungsdruck der Prüfsummen; 7.x siehe Umsetzungsstand unter Abschnitt 7.
 - 4.2 HTML-Export.
 
 ## Offene Fragen

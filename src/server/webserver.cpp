@@ -455,7 +455,8 @@ void Webserver::routenDigi()
                                        Status::UnprocessableEntity);
         const QString wer = k["wer"].toString().trimmed().left(100);
         const bool ok = m_digi.entsperreBogen(k["turnierId"].toInt(), k["runde"].toInt(), k["wertungsrichterId"].toInt(),
-                                              begruendung, wer.isEmpty() ? QSATZ("Verwaltungsseite (lokal)") : wer);
+                                              begruendung, wer.isEmpty() ? QSATZ("Verwaltungsseite (lokal)") : wer,
+                                              k["tanz"].toInt(-1));
         return HttpAntwort(QJsonObject{{"entsperrt", ok}}, ok ? Status::Ok : Status::NotFound);
     });
     m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins/neu"), Methode::Post, [this](const HttpAnfrage &a) {

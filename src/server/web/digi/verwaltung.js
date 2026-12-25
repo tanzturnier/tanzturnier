@@ -37,6 +37,10 @@ const EN = {
   "Sperren": "Lock",
   "Nächsten Tanz freigeben": "Release next dance",
   "Freigeben": "Release",
+  "Countdown starten ({0})": "Start countdown ({0})",
+  "Countdown stoppen ({0})": "Stop countdown ({0})",
+  "WDSF-Prüfsumme {0}": "WDSF checksum {0}",
+  "unterschrieben": "signed",
   "Tanz freigeben": "Release dance",
   "Name der Turnierleitung:": "Name of the official:",
   "Fehler {0}": "Error {0}",
@@ -180,7 +184,7 @@ function zeichneRunden(runden) {
     const zeile = el("tr");
     zeile.appendChild(el("td", "", r.turnier));
     zeile.appendChild(el("td", "", r.rundenName));
-    zeile.appendChild(el("td", "", r.art === "plaetze" ? T("Plätze") : T("Kreuze")));
+    zeile.appendChild(el("td", "", r.art === "ajs" ? "AJS" : r.art === "plaetze" ? T("Plätze") : T("Kreuze")));
     // Starterbezeichnung der Wettbewerbsart (nur gesendet, wenn nicht „Paare“):
     // Spaltenkopf bleibt, die Zelle nennt sie („8 Formationen“), über textContent.
     zeile.appendChild(el("td", "zahl", typeof r.starter === "string" && r.starter ? r.paare + " " + r.starter : r.paare));
@@ -205,6 +209,17 @@ async function aktionRunde(r, aktion) {
   const a = await api("POST", "/api/digi/v1/verwaltung/aktion", {
     aktion, turnierId: r.turnierId, runde: r.runde, tanz: r.tanz === undefined ? -1 : r.tanz,
     wer: (window.prompt(T("Name der Turnierleitung:")) || "Verwaltungsseite (lokal)").trim(),
+  });
+  if (a.status !== 200) window.alert(a.json.text || a.json.fehler || T("Fehler {0}", a.status));
+  aktualisiere();
+}
+
+const minuten = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+
+// Countdown des Tanzes (nur AJS); Vorgabe ist die Musikdauer der WDSF.
+async function setzeUhr(f, an) {
+  const a = await api("POST", "/api/digi/v1/verwaltung/aktion", {
+    aktion: an ? "uhr_starten" : "uhr_stoppen", turnierId: f.turnierId, runde: f.runde, tanz: f.tanz, sekunden: f.dauer,
   });
   if (a.status !== 200) window.alert(a.json.text || a.json.fehler || T("Fehler {0}", a.status));
   aktualisiere();
@@ -249,7 +264,12 @@ function zeichneGeraete(status) {
   }
   for (const f of status.freigaben) {
     box.appendChild(el("h3", "", (f.turnier || T("Turnier {0}", f.turnierId)) + " · " + (f.rundenName || T("Runde {0}", f.runde + 1))
-      + (f.passt ? "" : T(" (geändert)"))));
+      + (f.tanzName ? " · " + f.tanzName : "") + (f.passt ? "" : T(" (geändert)"))));
+    if (f.dauer && f.passt) {
+      const laeuft = f.uhrRestMs !== null && f.uhrRestMs !== undefined;
+      box.appendChild(knopf(laeuft ? T("Countdown stoppen ({0})", minuten(Math.max(0, Math.ceil(f.uhrRestMs / 1000))))
+        : T("Countdown starten ({0})", minuten(f.dauer)), "knopf", () => setzeUhr(f, !laeuft)));
+    }
     const tabelle = el("table", "liste");
     const kopf = el("tr");
     for (const k of ["WR", "Name", "Verbindung", "Letzter Kontakt", "Akku", "Fortschritt", "Abgesendet", ""]) kopf.appendChild(el("th", "", k && T(k)));
@@ -268,7 +288,9 @@ function zeichneGeraete(status) {
       z.appendChild(el("td", "", w.angemeldet ? seit(w.sekundenSeitKontakt) : ""));
       z.appendChild(el("td", "zahl", w.akku === null || w.akku === undefined ? "–" : w.akku + " %" + (w.laedt ? " ⚡" : "")));
       z.appendChild(el("td", "zahl", w.fertig + " / " + w.taenze));
-      z.appendChild(el("td", w.abgesendet ? "gut-text" : "", w.abgesendet ? "✓" + (w.warnungBestaetigt ? T(" (Kreuzzahl abweichend bestätigt)") : "") : "–"));
+      z.appendChild(el("td", w.abgesendet ? "gut-text" : "", w.abgesendet ? "✓" + (w.unterschrieben ? " " + T("unterschrieben") : "")
+        + (w.wdsf >= 0 ? " · " + T("WDSF-Prüfsumme {0}", String(w.wdsf).padStart(4, "0")) : "")
+        + (w.warnungBestaetigt ? T(" (Kreuzzahl abweichend bestätigt)") : "") : "–"));
       const aktion = el("td");
       if (w.angemeldet) {
         aktion.appendChild(knopf(T("Sitzung beenden"), "knopf", () => aktionGeraet(w, "sitzung_beenden")));
@@ -288,7 +310,7 @@ function zeichneGeraete(status) {
           const begruendung = (window.prompt(T("Begründung für die Korrektur (Pflicht, steht im Protokoll):")) || "").trim();
           if (!begruendung) return;
           const wer = (window.prompt(T("Ihr Name (Turnierleitung/Protokoll):")) || "").trim();
-          await api("POST", "/api/digi/v1/verwaltung/entsperren", { turnierId: f.turnierId, runde: f.runde, wertungsrichterId: w.id, begruendung, wer });
+          await api("POST", "/api/digi/v1/verwaltung/entsperren", { turnierId: f.turnierId, runde: f.runde, tanz: f.tanz, wertungsrichterId: w.id, begruendung, wer });
           aktualisiere();
         }));
       z.appendChild(aktion);

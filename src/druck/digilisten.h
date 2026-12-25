@@ -40,4 +40,21 @@ Dokument digiProtokollListe(const Veranstaltung &v, const QString &turnierTitel,
                             const QList<DigiProtokollZeile> &zeilen, const QString &pruefung, const QString &datei,
                             DruckSprache sprache = DruckSprache::Deutsch);
 
+// Digital abgegebener Wertungsbogen eines Wertungsrichters für eine Runde.
+struct DigiWertungsbogen {
+    enum class Art { Kreuze, Plaetze, Absolut } art = Art::Kreuze;
+    QString wertungsrichter;                  // „A  Anna Probe“
+    QStringList taenze;
+    QList<int> startnummern;
+    // [Tanz][Starter]; Kreuze: nicht leer = angekreuzt, sonst der gedruckte Wert.
+    QList<QStringList> werte;
+    QString abgegeben;                        // Uhrzeit der (letzten) Abgabe
+    int pruefsumme = -1;                      // WDSF-Prüfsumme der Runde, -1 = keine
+    std::vector<std::vector<int>> unterschrift; // wie Abschnitt::unterschriftStriche
+};
+
+// Je Wertungsrichter ein Block mit Wertungen, WDSF-Prüfsumme und Unterschrift.
+Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel, const QString &runde,
+                            const QList<DigiWertungsbogen> &boegen, DruckSprache sprache = DruckSprache::Deutsch);
+
 } // namespace tz

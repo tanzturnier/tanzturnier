@@ -5494,6 +5494,14 @@
         <source>%1 von %2 Paaren anwesend, %3 offen</source>
         <translation>%1 of %2 couples present, %3 open</translation>
     </message>
+    <message>
+        <source>Bestätigung oder Unterschrift ist ungültig.</source>
+        <translation>Confirmation or signature is invalid.</translation>
+    </message>
+    <message>
+        <source>Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner.</source>
+        <translation>Confirmed marks are final. Changes only after release on the competition computer.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10355,6 +10363,50 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
         <translation>Pair a tablet for the officials (Tournament Director, Assessors): show address and pairing code, revoke paired devices</translation>
+    </message>
+    <message>
+        <source>Countdown (s):</source>
+        <translation>Countdown (s):</translation>
+    </message>
+    <message>
+        <source>Musikdauer in Sekunden. Vorgabe nach dem Handbuch der WDSF für die Runde.</source>
+        <translation>Length of the music in seconds. Default for the round from the WDSF handbook.</translation>
+    </message>
+    <message>
+        <source>Mit der Musik starten. Alle Geräte zeigen dieselbe Restzeit, die letzten 15 Sekunden rot.</source>
+        <translation>Start with the music. All devices show the same time left, the last 15 seconds in red.</translation>
+    </message>
+    <message>
+        <source>Wertungsbögen drucken …</source>
+        <translation>Print adjudicators’ sheets …</translation>
+    </message>
+    <message>
+        <source>Digital abgegebene Bögen der Runde mit WDSF-Prüfsumme und Unterschrift</source>
+        <translation>Sheets of the round submitted digitally, with WDSF checksum and signature</translation>
+    </message>
+    <message>
+        <source>Wertungsbögen</source>
+        <translation>Adjudicators’ sheets</translation>
+    </message>
+    <message>
+        <source>Für diese Runde ist noch kein Bogen digital abgegeben.</source>
+        <translation>No sheet has been submitted digitally for this round yet.</translation>
+    </message>
+    <message>
+        <source> · WDSF-Prüfsumme %1</source>
+        <translation> · WDSF checksum %1</translation>
+    </message>
+    <message>
+        <source> · unterschrieben</source>
+        <translation> · signed</translation>
+    </message>
+    <message>
+        <source>Stoppen</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Starten</source>
+        <translation>Start</translation>
     </message>
 </context>
 <context>

@@ -545,6 +545,16 @@ private:
                 text(fussSchrift, QRectF(x0, linieY + 0.5 * mm, w, hinweisHoehe), Qt::AlignLeft,
                      a.unterschriften[i]);
             }
+            if (painter && !a.unterschriftStriche.empty()) {
+                const double mass = std::min(w / 1000, (linieY - y) / 300);
+                painter->setPen(QPen(Qt::black, 0.3 * mm, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                for (const std::vector<int> &strich : a.unterschriftStriche) {
+                    QPolygonF zug;
+                    for (size_t k = 0; k + 1 < strich.size(); k += 2)
+                        zug << QPointF(strich[k] * mass, y + strich[k + 1] * mass);
+                    painter->drawPolyline(zug);
+                }
+            }
             y += unterschriftHoehe;
         }
         y += 5 * mm;

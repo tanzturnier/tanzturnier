@@ -1,13 +1,16 @@
 // Testserver für die digitale Wertung mit erfundener Veranstaltung: startet
 // den Webserver, gibt Vor- und Endrunde frei und schreibt PINs und
 // Anmelde-Adressen auf die Standardausgabe. Nur für Prüfungen mit Browser und App.
-//   digi_testserver [port] [wdsf] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
+//   digi_testserver [port] [wdsf] [ajs] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
 //     wdsf: WDSF-Turnier (Anmelde- und Verwaltungsseite englisch); zu: noch nichts freigegeben
+//     ajs: stattdessen AJS-Halbfinale (zwei Gruppen) und AJS-Finale mit Solotanz
 //     suche: im Netz per Bonjour antworten (UDP 5353, echte Digis finden den Testserver); ohne: nur über die Adresse
 // Befehle über die Standardeingabe (zeilenweise), <digi> = Kurzform wie K7M4:
 //   digis | pins an|aus | frei <runde> | sperre <runde> | binde <digi> | wr <digi> <kennung>
-//   loese <digi> | name <digi> <text> | korrektur <runde> <kennung> | bogen <runde> <kennung> | ende
+//   loese <digi> | name <digi> <text> | korrektur <runde> <kennung> [<tanz>] | bogen <runde> <kennung> [<tanz>]
+//   uhr <runde> <tanz> <sekunden> | ausfall <runde> <nr> <tanz> | ende
 // Sprachen: A ohne Angabe, B Nation GER, C Nation ITA, D ITA mit hinterlegtem Deutsch.
+#include "kern/verfahren.h"
 #include "server/digisuche.h"
 #include "server/webserver.h"
 
@@ -22,6 +25,30 @@
 using namespace tz;
 
 namespace {
+
+// Halbfinale: ein Wert je Gruppe, Finale: zweiter Tanz solo. Festlegung wie in regelwerk/wdsf-2027.json.
+void stelleAufAjs(Turnier &t)
+{
+    for (Runde &r : t.runden) {
+        r.taenze = t.taenze;
+        r.wertungsrichterIds = t.wertungsrichterIds;
+        r.verfahren = Wertungsverfahren::Ajs;
+        AjsRegeln &g = r.ajs.regeln;
+        g.vorhanden = true;
+        g.fassung = "3.0";
+        g.verfahren = "ajs-3";
+        g.wertMin = 100;
+        g.wertMax = 1000;
+        g.schritt = 25;
+        g.gruppen = {"TQ+PS", "MM+CP"};
+        g.komponenten = {{"TQ", "Technical Qualities", 1000, 0, 0}, {"MM", "Movement to Music", 1000, 1, 0},
+                         {"PS", "Partnering Skills", 1000, 0, 1}, {"CP", "Choreography and Presentation", 1000, 1, 1}};
+        g.wertungsrichter = {4};
+        r.ajs.gruppen = {{1, 3}, {2, 4}};
+        r.ajs.toleranz = 150;
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, istPlatzierungsrunde(r) ? AjsTanzart::Solo : AjsTanzart::Gruppe};
+    }
+}
 
 void befehl(Webserver &server, const QString &zeile)
 {
@@ -66,10 +93,22 @@ void befehl(Webserver &server, const QString &zeile)
     } else if (b == "name") {
         v.benenne(geraet(x), w.mid(2).join(QLatin1Char(' ')), wer);
     } else if (b == "korrektur") {
-        aus << (d.entsperreBogen(1, x.toInt(), wr(w.value(2)), "Test", wer) ? "offen" : "nicht möglich") << "\n";
+        aus << (d.entsperreBogen(1, x.toInt(), wr(w.value(2)), "Test", wer, w.value(3, "-1").toInt()) ? "offen" : "nicht möglich") << "\n";
     } else if (b == "bogen") {
-        const DigiBogen *g = d.bogen(1, x.toInt(), wr(w.value(2)));
-        aus << (!g ? "keiner" : g->abgesendet ? "abgesendet" : "Entwurf") << "\n";
+        const DigiBogen *g = d.bogen(1, x.toInt(), wr(w.value(2)), w.value(3, "-1").toInt());
+        aus << (!g ? "keiner" : g->abgesendet ? "abgesendet" : "Entwurf");
+        for (const auto &tanz : g ? g->werte : std::vector<std::vector<int>>{}) {
+            aus << " |";
+            for (const int wert : tanz)
+                aus << " " << wert;
+        }
+        aus << (g && !g->unterschrift.empty() ? " unterschrieben" : "") << " wdsf=" << (g ? g->wdsfPruefsumme : -1) << "\n";
+    } else if (b == "uhr") {
+        aus << d.starteUhr(1, x.toInt(), w.value(2).toInt(), w.value(3).toInt()) << "\n";
+    } else if (b == "ausfall") {
+        Veranstaltung v2 = d.veranstaltung();
+        v2.turniere[0].runden[static_cast<size_t>(x.toInt())].ausfaelle.push_back({w.value(2).toInt(), w.value(3).toInt()});
+        server.setzeVeranstaltung(v2);
     } else if (b == "browser") {
         server.setzeBrowserwertung(x == QLatin1String("an"));
     } else if (b == "ende") {
@@ -86,11 +125,12 @@ int main(int argc, char **argv)
     const quint16 port = argc > 1 ? static_cast<quint16>(QString::fromLatin1(argv[1]).toUInt()) : 8090;
 
     QString name, titel;
-    bool wdsf = false, zu = false;
+    bool wdsf = false, zu = false, ajs = false;
     quint16 suchPort = 0;
     for (const QString &a : app.arguments().mid(2)) {
         wdsf = wdsf || a == "wdsf";
         zu = zu || a == "zu";
+        ajs = ajs || a == "ajs";
         if (a == "suche")
             suchPort = kMdnsPort;
         if (a.startsWith("suche="))
@@ -146,7 +186,18 @@ int main(int argc, char **argv)
     end.art = Rundenart::Endrunde;
     end.eingabe = Eingabeweg::Digital;
     end.startnummern = {101, 103, 104, 107, 110, 112};
+    if (ajs) {
+        t.titel = "World Open Standard";
+        t.taenze = {"Langsamer Walzer", "Tango"};
+        t.wertungsrichterIds = {1, 2, 3, 4};
+        vor.art = Rundenart::Zwischenrunde;
+        vor.startnummern.pop_back();
+        vor.auslosung.gruppen = {{{101, 104, 105, 107, 110, 112}, {102, 103, 106, 108, 109, 111}},
+                                 {{102, 104, 106, 108, 110, 112}, {101, 103, 105, 107, 109, 111}}};
+    }
     t.runden = {vor, end};
+    if (ajs)
+        stelleAufAjs(t);
     v.turniere = {t};
 
     Webserver server;
@@ -165,12 +216,14 @@ int main(int argc, char **argv)
         QTextStream(stderr) << "Digi-App nicht verfügbar: " << fehler << "\n";
     else if (suchPort && !suche.starte(server.appPort(), server.kennung(), suchPort))
         QTextStream(stderr) << "Digi-Suche nicht verfügbar\n";
-    if (!zu) {
-        server.digi().gibFrei(1, 0);
-        server.digi().gibFrei(1, 1);
-    }
-
     QTextStream aus(stdout);
+    for (int runde : {0, 1})
+        for (int n = 0; n < (zu ? 0 : ajs ? 2 : 1); ++n) {
+            if (server.digi().gibFrei(1, runde, &fehler).isEmpty())
+                aus << "Nicht freigegeben: " << fehler << "\n";
+        }
+    if (ajs && !zu)
+        server.digi().starteUhr(1, 0, 0, 105);
     const QStringList adressen = digiAdressen(port);
     aus << "Adressen: " << adressen.join(QStringLiteral(", ")) << "\n";
     for (const QJsonValue &p : server.digi().pinListe()) {
