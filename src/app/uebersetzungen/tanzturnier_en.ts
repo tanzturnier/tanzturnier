@@ -13001,8 +13001,34 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
         <translation>Fixed output (settings below)</translation>
     </message>
     <message>
-        <source>Feste Ausgabe</source>
-        <translation>Fixed output</translation>
+        <source>Feste Vorlage oder ein im Designer gestaltetes Layout.
+WDSF Kinder ist bei Juvenile I und II und Junior I Pflicht, WDSF Standard gilt ab Junior II.</source>
+        <translation>Fixed template or a layout made in the designer.
+WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard applies from Junior II.</translation>
+    </message>
+    <message>
+        <source>Standard – A5 quer, bis vier Ziffern</source>
+        <translation>Standard – A5 landscape, up to four digits</translation>
+    </message>
+    <message>
+        <source>WDSF Standard – A5 quer, zwei bis drei Ziffern</source>
+        <translation>WDSF Standard – A5 landscape, two to three digits</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder – 17 × 13 cm, zwei bis drei Ziffern</source>
+        <translation>WDSF Children – 17 × 13 cm, two to three digits</translation>
+    </message>
+    <message>
+        <source>Formatfüllend – A5 oder A4 quer</source>
+        <translation>Full size – A5 or A4 landscape</translation>
+    </message>
+    <message>
+        <source>WDSF Standard mit Werbefläche – 21 × 18 cm</source>
+        <translation>WDSF Standard with advertising area – 21 × 18 cm</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder mit Werbefläche – 17 × 15 cm</source>
+        <translation>WDSF Children with advertising area – 17 × 15 cm</translation>
     </message>
 </context>
 <context>
@@ -16254,6 +16280,62 @@ Differences:
     <message>
         <source>%1 Startnummern auf %2 Blatt</source>
         <translation>%1 start numbers on %2 sheets</translation>
+    </message>
+    <message>
+        <source>zwei je A4-Blatt</source>
+        <translation>two per A4 sheet</translation>
+    </message>
+    <message>
+        <source>einzeln, Blatt in Kartengröße</source>
+        <translation>single, sheet in card size</translation>
+    </message>
+    <message>
+        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1</source>
+        <translation>WDSF: start numbers have two to three digits. Not permitted: %1</translation>
+    </message>
+    <message>
+        <source>%1 und %2 weitere</source>
+        <translation>%1 and %2 more</translation>
+    </message>
+    <message>
+        <source>Logo oder Banner für die Werbefläche der WDSF-Karten. Es wird ohne Verzerrung eingepasst und mit der Veranstaltung gespeichert.</source>
+        <translation>Logo or banner for the advertising area of the WDSF cards. It is fitted without distortion and saved with the event.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Werbebild</source>
+        <translation>Advertising image</translation>
+    </message>
+    <message>
+        <source>Bild wählen</source>
+        <translation>Choose image</translation>
+    </message>
+    <message>
+        <source>Bilder (*.png *.jpg *.jpeg)</source>
+        <translation>Images (*.png *.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <source>Das Bild lässt sich nicht lesen.</source>
+        <translation>The image cannot be read.</translation>
+    </message>
+    <message>
+        <source>eine je A4-Blatt</source>
+        <translation>one per A4 sheet</translation>
+    </message>
+    <message>
+        <source>Werbetext</source>
+        <translation>Advertising text</translation>
+    </message>
+    <message>
+        <source>Anderes Bild …</source>
+        <translation>Other image …</translation>
+    </message>
+    <message>
+        <source>Bild wählen …</source>
+        <translation>Choose image …</translation>
     </message>
 </context>
 <context>
