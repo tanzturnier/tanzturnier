@@ -596,7 +596,7 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
     }
     auto *nichtSenden = new QLabel(
         tr("„Datei speichern“ legt die Datei nur ab, es wird dabei <b>nichts gesendet</b>. „An die ESV senden“ überträgt "
-           "dieselben Daten mit dem Zugang aus Turnier → ESV-Zugang … an den Verband, nach einer Rückfrage."),
+           "dieselben Daten mit dem Zugang aus Turnier → Zugangsdaten DTV/WDSF … an den Verband, nach einer Rückfrage."),
         this);
     nichtSenden->setObjectName(QStringLiteral("hinweis"));
     nichtSenden->setWordWrap(true);
@@ -1106,6 +1106,7 @@ bool EsvDialog::sende()
     const auto fertig = [this, bytes](const EsvErgebnis<EsvAntwort> &e) {
         m_sendet = false;
         m_gesendet = e.ok();
+        m_angenommen = m_angenommen || e.ok();
         if (e.ok()) {
             m_status->setText(esc(tr("Von der ESV angenommen (%1 Bytes, Code %2).").arg(bytes).arg(e.wert.code)));
         } else {
@@ -1145,10 +1146,11 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
     EsvDialog d(v, turnierIndex, art, eltern);
     d.setzeKorrekturMoeglich(static_cast<bool>(korrigieren));
     fuehreAus(d);
-    const bool gespeichert = !d.gespeichert().isEmpty();
+    // Gespeichert oder von der ESV angenommen: Beides erledigt den Punkt der Abschlussliste und hält die Endzeit fest.
+    const bool abgegeben = !d.gespeichert().isEmpty() || d.angenommen();
     if (korrigieren && d.korrektur() != EsvDialog::Korrektur::Keine)
         korrigieren(d.korrektur());
-    return gespeichert;
+    return abgegeben;
 }
 
 } // namespace tz

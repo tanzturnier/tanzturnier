@@ -50,7 +50,7 @@ struct Befund {
 struct Optionen {
     Version version = Version::V2_0_0;
     // Endergebnis (Turnier beendet). Leer = aus dem Turnierzustand
-    // (turnierstand(): abgeschlossen).
+    // (endergebnisFuerUnterlagen).
     std::optional<bool> endergebnis;
 };
 

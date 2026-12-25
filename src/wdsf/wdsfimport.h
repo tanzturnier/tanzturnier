@@ -55,9 +55,12 @@ struct WdsfImportbericht {
     // Ergebnisse (uebernimmWdsfErgebnisse)
     int runden = 0;    // übernommene Runden
     int turniereMitErgebnissen = 0;
+    int abgeschlossen = 0; // davon mit Endergebnis als abgeschlossen übernommen
     int rundenVerworfen = 0; // Runden des Turniers, die der Übernahme weichen mussten
     int rundenRoh = 0; // davon abweichend vom Rundenplan des Regelwerks angelegt
     int plaetzeVerglichen = 0, plaetzeGleich = 0; // Plätze des Programms gegen die der WDSF
+    QString ohneEndergebnis; // Endrunde erwartet, aber kein vollständiges Ergebnis: der Grund
+    QString nichtZugeordnet; // Starter oder Wertungsrichter mit Wertungen, die das Programm nicht zuordnen kann
     // Zuordnung des letzten Laufs von uebernimmWdsfWettbewerb, für die Ergebnisse:
     QHash<int, int> starterZuTeilnehmer;  // Teilnehmer-ID der WDSF → Starter-ID
     QHash<int, int> richterZuOffiziellem; // Offiziellen-ID der WDSF → Wertungsrichter-ID
@@ -89,7 +92,10 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 // haben. Die Runden entstehen über den Ablauf des Programms (kern/ablauf.h);
 // führt die WDSF eine Runde anders als der Rundenplan des Regelwerks, steht sie
 // wie bei der WDSF und der Bericht nennt es. Der Ablauf steht danach an der
-// letzten Runde bei der Wertung. `jetzt`: ISO 8601, Beginn des Turniers im
+// letzten Runde bei der Wertung. Liegt das Endergebnis vor und ist der
+// Wettbewerb vorbei (bei der WDSF „Closed“ oder Turniertag vor `jetzt`), ist das
+// Turnier abgeschlossen, ohne erfundene Beginn- und Endzeit. Am Turniertag
+// selbst bleibt der Abschluss von Hand: Er gibt das Ergebnis im Saal frei. `jetzt`: ISO 8601, Beginn des Turniers im
 // Programm. false = nichts übernommen.
 struct Regelwerk;
 bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const Regelwerk &regeln,
@@ -97,7 +103,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 
 // Alles nach `was` in einem Zug, für die Dialoge: mit `rundenErsetzen` fallen
 // zuerst die Runden des Turniers weg (nur wenn die WDSF mindestens so viele
-// Runden hat wie das Turnier), dann Offizielle und Startliste, dann die Ergebnisse. Das Regelwerk
+// Runden, die Wertungen, das Endergebnis und den Abschluss hat wie das Turnier), dann Offizielle und Startliste, dann die Ergebnisse. Das Regelwerk
 // ist das des Turniers (regelnDesTurniers).
 int wdsfRundenzahl(const WdsfWettbewerbsdaten &d); // Runden, zu denen die WDSF Wertungen hat
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &bericht,

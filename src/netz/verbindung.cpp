@@ -1,10 +1,10 @@
 #include "netz/verbindung.h"
 #include "kern/qsatz.h"
 
+#include <QNetworkProxy>
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QNetworkProxy>
 #include <QPointer>
 #include <QSet>
 #include <QSslCipher>
@@ -580,7 +580,7 @@ void ArbeitsplatzVerbindung::neuVerbinden()
     if (m_adresse.isEmpty() || m_port == 0)
         return;
     m_ws = new QWebSocket(QString(), QWebSocketProtocol::VersionLatest, this);
-    m_ws->setProxy(QNetworkProxy::NoProxy); // lokales Netz: ein System-Proxy erreicht den Hauptrechner nicht
+    m_ws->setProxy(QNetworkProxy::NoProxy); // Saalnetz: nie über den Internet-Proxy des Rechners
     m_ws->setMaxAllowedIncomingMessageSize(kMaxNachricht);
     m_ws->setSslConfiguration(tlsGrundlage());
     m_fpAktuell.clear();

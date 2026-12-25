@@ -10,6 +10,7 @@
 #include "daten/regelwerkdatei.h"
 #include "nativ/formspiegel.h"
 
+#include "kern/auslosung.h"
 #include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/ablauf.h"
@@ -144,6 +145,22 @@ QString anzeigeTitel(const Turnier &t, int index)
     return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
 }
 
+QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index)
+{
+    const QString titel = anzeigeTitel(t, index);
+    if (verbandDesTurniers(t) != Verband::WDSF || t.turnierform.empty())
+        return titel;
+    QString form = qs(t.turnierform);
+    for (const Wettbewerbsart &w : regelnDesTurniers(v, t).wettbewerbsarten)
+        if (const Turnierform *f = w.name == t.wettbewerbsart ? w.turnierform(t.turnierform) : nullptr)
+            form = qs(f->name);
+    QString kurz = form;
+    if (kurz.startsWith(QStringLiteral("WDSF ")))
+        kurz.remove(0, 5);
+    const bool genannt = titel.contains(kurz, Qt::CaseInsensitive) || titel.contains(qs(t.turnierform), Qt::CaseInsensitive);
+    return genannt ? titel : titel + QStringLiteral(" (%1)").arg(form);
+}
+
 QString paarName(const Starter &s)
 {
     const QString name = qs(anzeigename(s));
@@ -249,6 +266,8 @@ QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool erst
         text += QStringLiteral(" ") + (ersteRunde ? QObject::tr("Die erste Runde wird neu aus der Startliste angelegt.")
                                                   : runden == 1 ? QObject::tr("Sie wird neu angelegt.")
                                                                 : QObject::tr("Sie werden neu angelegt."));
+    if (std::any_of(t.runden.begin() + ab, t.runden.end(), [](const Runde &r) { return hatAuslosung(r); }))
+        text += QStringLiteral(" ") + QObject::tr("Die Auslosung geht verloren; schon gedruckte Zettel und Listen gelten nicht mehr.");
     if (wertungen > 0)
         text += QStringLiteral("\n\n") + sicherungVorErsetzenText(k);
     return text + QStringLiteral("\n\n") + QObject::tr("Fortfahren?");

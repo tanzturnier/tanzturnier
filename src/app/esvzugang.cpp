@@ -7,7 +7,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QJsonDocument>
@@ -79,23 +78,22 @@ bool richteEsvEin(EsvClient &client, bool rueckfrage, QString *grund)
     };
     const QString adresse = esvAdresse();
     if (adresse.isEmpty())
-        return nein(EsvZugangDialog::tr("Die Adresse der ESV ist noch nicht eingetragen (Turnier → ESV-Zugang …)."));
+        return nein(EsvZugangSeite::tr("Die Adresse der ESV ist noch nicht eingetragen (Turnier → Zugangsdaten DTV/WDSF …)."));
     QString warum;
     const QUrl basis = esvBasis(adresse, &warum);
     if (!basis.isValid() || !client.setzeBasis(basis))
         return nein(warum);
     const EsvZugang zugang = ladeEsvZugang(rueckfrage);
     if (!zugang.vollstaendig())
-        return nein(EsvZugangDialog::tr("Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → ESV-Zugang …)."));
+        return nein(EsvZugangSeite::tr("Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → Zugangsdaten DTV/WDSF …)."));
     client.setzeVersion(esvFassung());
     client.setzeKennung(esvKennung());
     client.setzeZugang(zugang);
     return true;
 }
 
-EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
+EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
 {
-    setWindowTitle(tr("ESV-Zugang"));
     auto *layout = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Mit diesem Zugang liest das Programm bei der ESV des DTV Veranstaltungen, Startlisten und "
                               "Lizenzträger und sendet auf Knopfdruck Ergebnisse und Ausfallmeldungen. Von selbst wird nichts gesendet."),
@@ -178,17 +176,13 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
     f->addRow(QString(), m_pruefen);
     f->addRow(QString(), m_entfernen);
     layout->addWidget(kasten);
+    setFocusProxy(m_benutzer);
 
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
     m_meldung->hide();
     layout->addWidget(m_meldung);
     layout->addStretch(1);
-
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    connect(knoepfe, &QDialogButtonBox::accepted, this, &EsvZugangDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(knoepfe);
 
     connect(m_pruefen, &QPushButton::clicked, this, [this] {
         QString grund;
@@ -239,9 +233,9 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
     aktualisiere();
 }
 
-QString EsvZugangDialog::adresse() const { return m_adresse->text(); }
+QString EsvZugangSeite::adresse() const { return m_adresse->text(); }
 
-void EsvZugangDialog::setzeEingabe(const QString &adresse, const QString &benutzer, const QString &kennwort, const QString &token) const
+void EsvZugangSeite::setzeEingabe(const QString &adresse, const QString &benutzer, const QString &kennwort, const QString &token) const
 {
     m_adresse->setText(adresse);
     m_benutzer->setText(benutzer);
@@ -250,7 +244,7 @@ void EsvZugangDialog::setzeEingabe(const QString &adresse, const QString &benutz
 }
 
 // Leere Felder = die gespeicherten Angaben.
-EsvZugang EsvZugangDialog::eingabe(bool rueckfrage) const
+EsvZugang EsvZugangSeite::eingabe(bool rueckfrage) const
 {
     EsvZugang z{m_benutzer->text().trimmed(), m_kennwort->text(), m_token->text().trimmed()};
     if (m_entfernt || z.vollstaendig())
@@ -265,7 +259,7 @@ EsvZugang EsvZugangDialog::eingabe(bool rueckfrage) const
     return z;
 }
 
-void EsvZugangDialog::aktualisiere()
+void EsvZugangSeite::aktualisiere()
 {
     const bool da = !m_entfernt && geheimspeicher().lies(kKonto, false).has_value();
     const QString platz = da ? tr("gespeichert, leer lassen, um es zu behalten") : QString();
@@ -274,14 +268,14 @@ void EsvZugangDialog::aktualisiere()
     m_entfernen->setEnabled(da);
 }
 
-void EsvZugangDialog::zeigeMeldung(bool ok, const QString &text)
+void EsvZugangSeite::zeigeMeldung(bool ok, const QString &text)
 {
     m_meldung->setText(text);
     setzeTextrolle(m_meldung, ok ? Farbrolle::Erfolg : Farbrolle::Fehler);
     m_meldung->show();
 }
 
-void EsvZugangDialog::accept()
+bool EsvZugangSeite::speichere()
 {
     const QString adresse = m_adresse->text().trimmed();
     if (!adresse.isEmpty()) {
@@ -289,20 +283,25 @@ void EsvZugangDialog::accept()
         if (!esvBasis(adresse, &grund).isValid()) {
             zeigeMeldung(false, grund);
             m_adresse->setFocus();
-            return;
+            return false;
         }
     }
+    const bool neu = !m_kennwort->text().isEmpty() || !m_token->text().trimmed().isEmpty()
+                     || m_benutzer->text().trimmed() != ladeEsvZugang(false).benutzer;
+    const QString kennung = m_kennung->text().trimmed().isEmpty() ? esvKennungVorgabe() : m_kennung->text().trimmed();
+    // Wer nur das Token der WDSF einträgt, soll die vorgeschlagene Adresse nicht nebenbei speichern.
+    if (esvAdresse().isEmpty() && adresse == kEsvArbeitssystem && !neu && !m_entfernt && kennung == esvKennung()
+        && m_fassung->currentIndex() == (esvFassung() == esv::Version::V2_0_0 ? 1 : 0))
+        return true;
     QSettings s;
     s.setValue(kAdresse, adresse);
     s.setValue(kFassung, m_fassung->currentData().toString());
     // Die Vorgabe nicht festschreiben: Sie soll der Programmversion folgen.
-    if (const QString k = m_kennung->text().trimmed(); k.isEmpty() || k == esvKennungVorgabe())
+    if (kennung == esvKennungVorgabe())
         s.remove(kKennung);
     else
-        s.setValue(kKennung, k);
+        s.setValue(kKennung, kennung);
 
-    const bool neu = !m_kennwort->text().isEmpty() || !m_token->text().trimmed().isEmpty()
-                     || m_benutzer->text().trimmed() != ladeEsvZugang(false).benutzer;
     if (m_entfernt && !neu) {
         geheimspeicher().entferne(kKonto);
     } else if (neu) {
@@ -312,10 +311,10 @@ void EsvZugangDialog::accept()
             zeigeMeldung(false, tr("Die Zugangsdaten ließen sich nicht im %1 speichern (%2). Sie gelten nur, bis das Programm endet.")
                                     .arg(kernText(geheimspeicher().name()), kernText(fehler)));
             m_merken->setChecked(false);
-            return;
+            return false;
         }
     }
-    QDialog::accept();
+    return true;
 }
 
 } // namespace tz

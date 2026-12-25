@@ -401,7 +401,7 @@ private slots:
         Veranstaltung v = veranstaltung(8);
         Turnier &t = v.turniere[0];
         const std::vector<int> alle{1, 2, 3, 4, 5};
-        QVERIFY(!letzterGerichtswechsel(t) && !gerichtswechselRuecknahmeGesperrt(t).empty() && !nimmGerichtswechselZurueck(v, t, "x"));
+        QVERIFY(!letzterGerichtswechsel(t) && !gerichtswechselRuecknahmeGesperrt(t).empty() && !nimmGerichtswechselZurueck(v, t, "x", "Irrtum"));
         QVERIFY(legeErsteRundeAn(t, false));
         t.ablauf.zustand = Ablaufzustand::Laeuft;
         t.ablauf.schritt = Ablaufschritt::Wertung;
@@ -411,26 +411,31 @@ private slots:
         // Während der Vorrunde gemeldet, gilt ab der Endrunde; zurück vor und nach dem Anlegen.
         QVERIFY(nimmWertungsrichterHeraus(t, 1));
         QVERIFY(gerichtswechselRuecknahmeGesperrt(t).empty());
-        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00"));
+        QVERIFY(!nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00", " ")); // Begründung ist Pflicht
+        QVERIFY(t.wertungsrichterIds != alle && t.ablauf.vermerke.empty());
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00", "Irrtum"));
         QCOMPARE(t.wertungsrichterIds, alle);
         QCOMPARE(t.ablauf.vermerke.back().art, std::string("Wertungsgericht"));
         QVERIFY(t.ablauf.vermerke.back().text.find("Ausfall von Wertungsrichter") == 0);
+        QVERIFY(t.ablauf.vermerke.back().text.ends_with("gilt wieder. Begründung: Irrtum"));
         QVERIFY(nimmWertungsrichterHeraus(t, 1));
         QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
         t.ablauf.runde = 1;
-        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6)); // zweiter Wechsel, einzeln rückwärts
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6, "Bernd Ahlers")); // zweiter Wechsel, einzeln rückwärts
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{2, 6, 4, 5}));
-        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:01:00"));
+        QVERIFY(!nimmGerichtswechselZurueck(v, t, "2027-03-01T20:01:00", "Irrtum")); // Chairperson hat eingesetzt: wer nimmt zurück?
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:01:00", "Irrtum", "Kim Muster"));
         QVERIFY(t.ablauf.vermerke.back().text.find("Ersatz von Wertungsrichter") == 0);
+        QVERIFY(t.ablauf.vermerke.back().text.ends_with("Entschieden von: Kim Muster. Begründung: Irrtum"));
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{2, 3, 4, 5}));
         // Mit dem geänderten Gericht erfasst: gesperrt mit Grund, nach dem Löschen wieder frei.
         t.runden[1].wertungen[0][0][0] = 1;
         const Turnier vorher = t;
         QVERIFY(gerichtswechselRuecknahmeGesperrt(t).find("schon etwas erfasst (" + rundenName(t, 1)) != std::string::npos);
-        QVERIFY(!nimmGerichtswechselZurueck(v, t, "2027-03-01T20:02:00"));
+        QVERIFY(!nimmGerichtswechselZurueck(v, t, "2027-03-01T20:02:00", "Irrtum"));
         QVERIFY(t.wertungsrichterIds == vorher.wertungsrichterIds && t.runden[1].wertungen == vorher.runden[1].wertungen);
         t.runden[1].wertungen[0][0][0] = 0;
-        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:03:00"));
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:03:00", "Irrtum"));
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), alle);
         QCOMPARE(t.runden[1].wertungen[0][0].size(), size_t(5));
         QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), alle);
@@ -445,7 +450,43 @@ private slots:
         t.ablauf.gerichtswechsel.clear();
         t.runden.clear();
         QVERIFY(nimmWertungsrichterHeraus(t, 1));
+        QVERIFY(!entferneWertungsrichter(v, 1) && letzterGerichtswechsel(t)); // erst zurücknehmen
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
         QVERIFY(entferneWertungsrichter(v, 1) && !letzterGerichtswechsel(t));
+    }
+
+    // Gericht A, B, C; Vorrunde gewertet; Z ersetzt C für die leere Endrunde: Z lässt sich nicht aus der Liste löschen.
+    void eingesetzterErsatzNichtLoeschbar()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        setzeWertungsrichter(t, {1, 2, 3});
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 1;
+        const auto liste = v.wertungsrichter.size();
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 4));
+        QVERIFY(wertungsrichterEntfernenGesperrt(v, 4).find("den Wechsel zurücknehmen") != std::string::npos);
+        QVERIFY(!entferneWertungsrichter(v, 4));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 4}));
+        QVERIFY(letzterGerichtswechsel(t) && v.wertungsrichter.size() == liste);
+        QVERIFY(wertungsrichterEntfernenGesperrt(v, 1).find("schon Wertungen erfasst") != std::string::npos);
+        // Nach der Rücknahme gehört er zu keinem Gericht mehr.
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00", "Irrtum"));
+        QVERIFY(wertungsrichterEntfernenGesperrt(v, 4).empty());
+        QVERIFY(entferneWertungsrichter(v, 4));
+        // Begonnen, ohne Wertung und ohne Wechsel: das Gericht bleibt vollständig; nach dem Turnier frei.
+        t.runden.clear();
+        QVERIFY(legeErsteRundeAn(t, false));
+        t.ablauf.runde = 0;
+        QVERIFY(turnierHatBegonnen(t) && !wertungsrichterHatGewertet(v, 2));
+        QVERIFY(wertungsrichterEntfernenGesperrt(v, 2).find("des laufenden Turniers") != std::string::npos);
+        QVERIFY(!entferneWertungsrichter(v, 2));
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(entferneWertungsrichter(v, 2));
     }
 
     // Verstöße des Wertungsgerichts im Klartext: vor dem Einsetzen und am Turnierende.
@@ -937,7 +978,10 @@ private slots:
         QCOMPARE(t.runden.size(), size_t(2));
         schliesseTurnierAb(t, "2026-12-19T15:00:00");
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen);
+        t.ablauf.esvErstellt = t.ablauf.berichtErstellt = t.ablauf.ergebnislisteErstellt = true;
         oeffneTurnierWieder(t, "2026-12-19T15:05:00", "Tippfehler");
+        // Nach der Korrektur gelten die alten Unterlagen nicht mehr.
+        QVERIFY(!t.ablauf.esvErstellt && !t.ablauf.berichtErstellt && !t.ablauf.ergebnislisteErstellt);
         QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
         QCOMPARE(t.ablauf.vermerke.back().art, std::string("Korrektur"));
     }

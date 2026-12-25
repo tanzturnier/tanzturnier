@@ -162,12 +162,14 @@ public:
     // Dateiwahl (bzw. Ersatz). false: abgebrochen, gesperrt oder Schreibfehler.
     bool speichere(const QString &pfad = {});
     QString gespeichert() const { return m_gespeichert; }
-    // Sendet dieselben Bytes an die ESV (Zugang unter Turnier → ESV-Zugang …),
+    // Sendet dieselben Bytes an die ESV (Zugang unter Turnier → Zugangsdaten DTV/WDSF …),
     // nach einer Rückfrage. false: gesperrt, kein Zugang, abgelehnt oder schon
     // unterwegs; das Ergebnis steht später im Status (gesendet()).
     bool sende();
     bool sendet() const { return m_sendet; }
     bool gesendet() const { return m_gesendet; }
+    // Die ESV hat in diesem Dialog etwas angenommen; bleibt auch nach einem weiteren, gescheiterten Versuch.
+    bool angenommen() const { return m_angenommen; }
     QString statusText() const;
     QPushButton *sendeKnopf() const { return m_senden; }
     QString pruefsumme() const { return m_pruefsumme; }
@@ -208,7 +210,7 @@ private:
     QString m_gespeichert, m_pruefsumme, m_regelwerkWarnung;
     EsvClient *m_client = nullptr; // erst beim Senden angelegt
     QPushButton *m_senden = nullptr;
-    bool m_sendet = false, m_gesendet = false;
+    bool m_sendet = false, m_gesendet = false, m_angenommen = false;
     QComboBox *m_version;
     QListWidget *m_liste;
     QCheckBox *m_trotzdem;

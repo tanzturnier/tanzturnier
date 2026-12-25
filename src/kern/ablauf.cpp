@@ -263,10 +263,19 @@ bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std:
     return true;
 }
 
+namespace {
+// Es geht zurück an die Wertungen: Was aus dem bisherigen Ergebnis erstellt ist, gilt nicht mehr.
+void verwirfUnterlagenmerker(Turnier &t)
+{
+    t.ablauf.berichtErstellt = t.ablauf.ergebnislisteErstellt = t.ablauf.esvErstellt = t.ablauf.unterschrieben = false;
+}
+} // namespace
+
 void oeffneTurnierWieder(Turnier &t, const std::string &jetzt, const std::string &grund)
 {
     t.ablauf.zustand = Ablaufzustand::Laeuft;
     t.ablauf.schritt = Ablaufschritt::Turnierende;
+    verwirfUnterlagenmerker(t);
     vermerke(t, jetzt, "Korrektur", grund.empty() ? satz("Turnier zur Korrektur wieder geöffnet.")
                                                   : satz("Turnier zur Korrektur wieder geöffnet: %1", grund));
 }
@@ -763,7 +772,7 @@ std::string gleichstandPlatzEinsVermerk(const Regelwerk &fassung)
 }
 
 // Wechsel ab gerichtswechselAbRunde, gemerkt für die Rücknahme.
-static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<int> &neu)
+static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<int> &neu, const std::string &entschiedenVon = {})
 {
     Gerichtswechsel w;
     w.altId = altId;
@@ -771,6 +780,7 @@ static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<i
     w.abRunde = gerichtswechselAbRunde(t);
     w.vorher = t.wertungsrichterIds;
     w.nachher = neu;
+    w.entschiedenVon = entschiedenVon;
     for (int i = w.abRunde; i < static_cast<int>(t.runden.size()); ++i) {
         const Runde &r = t.runden[static_cast<std::size_t>(i)];
         Gerichtswechsel::Gruppen g{i, r.ajs.gruppen, {}};
@@ -783,7 +793,7 @@ static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<i
     t.ablauf.gerichtswechsel.push_back(std::move(w));
 }
 
-bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId)
+bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::string &entschiedenVon)
 {
     const auto &ids = t.wertungsrichterIds;
     const auto alt = std::find(ids.begin(), ids.end(), altId);
@@ -791,7 +801,7 @@ bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId)
         return false;
     std::vector<int> neu = ids;
     neu[static_cast<std::size_t>(alt - ids.begin())] = neuId;
-    wechsleGericht(t, altId, neuId, neu);
+    wechsleGericht(t, altId, neuId, neu, entschiedenVon);
     return true;
 }
 
@@ -824,9 +834,12 @@ std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t)
     return {};
 }
 
-bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt)
+bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt, const std::string &begruendung,
+                                const std::string &entschiedenVon)
 {
-    if (!gerichtswechselRuecknahmeGesperrt(t).empty())
+    const auto leer = [](const std::string &s) { return s.find_first_not_of(" \t\n") == std::string::npos; };
+    if (!gerichtswechselRuecknahmeGesperrt(t).empty() || leer(begruendung)
+        || (!t.ablauf.gerichtswechsel.back().entschiedenVon.empty() && leer(entschiedenVon)))
         return false;
     const Gerichtswechsel w = t.ablauf.gerichtswechsel.back();
     t.ablauf.gerichtswechsel.pop_back();
@@ -850,10 +863,12 @@ bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::s
         const Wertungsrichter *x = findeWertungsrichter(v, id);
         return x ? x->kennung + " " + x->name : std::to_string(id);
     };
-    vermerke(t, jetzt, "Wertungsgericht",
-             w.neuId ? satz("Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder.",
-                            name(w.altId), name(w.neuId))
-                     : satz("Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder.", name(w.altId)));
+    std::string text = w.neuId ? satz("Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder",
+                                      name(w.altId), name(w.neuId))
+                               : satz("Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder", name(w.altId));
+    if (!leer(entschiedenVon))
+        text += satz(". Entschieden von: %1", entschiedenVon);
+    vermerke(t, jetzt, "Wertungsgericht", text + satz(". Begründung: %1", begruendung));
     return true;
 }
 
@@ -1587,7 +1602,10 @@ void schrittZurueck(Turnier &t)
         break;
     case Ablaufschritt::Wertung: a.schritt = Ablaufschritt::Rundenermittlung; break;
     case Ablaufschritt::Qualifikation: a.schritt = Ablaufschritt::Wertung; break;
-    case Ablaufschritt::Endrundenergebnis: a.schritt = Ablaufschritt::Wertung; break;
+    case Ablaufschritt::Endrundenergebnis:
+        a.schritt = Ablaufschritt::Wertung;
+        verwirfUnterlagenmerker(t);
+        break;
     case Ablaufschritt::Turnierende: a.schritt = Ablaufschritt::Endrundenergebnis; break;
     }
 }

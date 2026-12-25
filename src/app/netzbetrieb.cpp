@@ -9,6 +9,7 @@
 #include "kern/startgeld.h"
 #include "kern/zeitplan.h"
 
+#include <QNetworkProxy>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -18,7 +19,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkInterface>
-#include <QNetworkProxy>
 #include <QSaveFile>
 #include <QSslConfiguration>
 #include <QStandardPaths>
@@ -1179,8 +1179,8 @@ void Netzbetrieb::sondieren(const QString &adresse, quint16 port)
     if (m_sonde)
         m_sonde->deleteLater();
     auto *ws = new QWebSocket(QString(), QWebSocketProtocol::VersionLatest, this);
+    ws->setProxy(QNetworkProxy::NoProxy); // Saalnetz: nie über den Internet-Proxy des Rechners
     m_sonde = ws;
-    ws->setProxy(QNetworkProxy::NoProxy); // lokales Netz, wie die echte Verbindung
     protokolliere(QStringLiteral("Sondiere %1:%2").arg(adresse).arg(port));
     auto fertig = std::make_shared<bool>(false);
     // Selbstsigniertes Zertifikat: hier nur lesen (Kennung, Fingerabdruck);
