@@ -183,8 +183,11 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
                                    "läuft. Ausgeschaltet erscheint das Ergebnis, sobald die Endrunde ausgewertet ist."));
     m_suchmaschinen = new QCheckBox(tr("In Suchmaschinen auffindbar"), inhalt);
     m_suchmaschinen->setToolTip(tr("Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von "
-                                   "Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf."));
-    for (QCheckBox *c : {m_nachAbschluss, m_suchmaschinen, m_wertungen, m_vereine, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
+                                   "Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf. Textdateien (.txt) können diese "
+                                   "Bitte nicht enthalten; die Seiten verlinken sie nicht."));
+    m_paarlisten = new QCheckBox(tr("Verzeichnisse „Alle Paare A–Z“ und „Nach Vereinen“"), inhalt);
+    m_paarlisten->setToolTip(tr("Zwei Seiten, auf denen Paare und Angehörige ihr Turnier und ihren Platz am schnellsten finden."));
+    for (QCheckBox *c : {m_nachAbschluss, m_suchmaschinen, m_wertungen, m_vereine, m_paarlisten, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
         il->addWidget(c);
     l->addWidget(inhalt);
 
@@ -195,7 +198,8 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     m_live->setToolTip(tr("Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen "
                           "und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem "
                           "Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein "
-                          "Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner."));
+                          "Export von Hand nicht auch zeigen würde: Wer weiterkommt, steht im Netz, sobald Sie die nächste "
+                          "Runde anlegen, der Sieger, sobald Sie das Turnier abschließen. Gilt für diese Veranstaltung auf diesem Rechner."));
     m_liveStand = new QLabel(auto_);
     m_liveStand->setWordWrap(true);
     setzeTextrolle(m_liveStand, Farbrolle::Gedaempft);
@@ -220,8 +224,9 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     m_abbrechen = knoepfe->addButton(tr("Abbrechen"), QDialogButtonBox::ActionRole);
     m_abbrechen->setVisible(false);
     m_ordnerOeffnen = knoepfe->addButton(tr("Ordner öffnen"), QDialogButtonBox::ActionRole);
-    m_browser = knoepfe->addButton(tr("Im Browser öffnen"), QDialogButtonBox::ActionRole);
+    m_browser = knoepfe->addButton(tr("Lokale Kopie ansehen"), QDialogButtonBox::ActionRole);
     knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+    m_browser->setToolTip(tr("Zeigt die Seiten aus dem Zielordner auf diesem Rechner, nicht die im Internet."));
     m_ordnerOeffnen->setEnabled(false);
     m_browser->setEnabled(false);
     haupt->addWidget(knoepfe);
@@ -266,6 +271,11 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
         merkeKennwort();
         if (m_hochladen->isChecked())
             merkeZugang(zugang());
+        // Ein neuer Zielordner für den automatischen Export braucht dieselbe
+        // Zustimmung wie beim Export von Hand; sonst bleibt der alte.
+        if (const auto e = ladeExportEinstellungen(m_v);
+            m_live->isChecked() && e && e->ordner != zielordner() && !ordnerErlaubt(zielordner()))
+            m_ordner->setText(e->ordner);
         merkeJeVeranstaltung();
     });
     connect(m_hochladen, &QGroupBox::toggled, this, &HtmlExportDialog::aktualisiereExportKnopf);
@@ -287,6 +297,11 @@ void HtmlExportDialog::reject()
                           "unvollständiger Stand, bis erneut hochgeladen wird."),
                        tr("Trotzdem schließen")))
         return;
+    if (m_laedtHoch) {
+        HtmlExportErgebnis lauf = m_ergebnis;
+        lauf.ok = false;
+        merkeExport(m_v.kennung, lauf, tr("Hochladen abgebrochen"));
+    }
     QDialog::reject();
 }
 
@@ -402,6 +417,7 @@ HtmlExportOptionen HtmlExportDialog::optionen() const
     o.wertungenJeWertungsrichter = m_wertungen->isChecked();
     o.ergebnisErstNachAbschluss = m_nachAbschluss->isChecked();
     o.suchmaschinen = m_suchmaschinen->isChecked();
+    o.paarlisten = m_paarlisten->isChecked();
     o.vereine = m_vereine->isChecked();
     o.umfang = static_cast<HtmlUmfang>(m_umfang->currentData().toInt());
     if (o.umfang == HtmlUmfang::Tag)
@@ -447,6 +463,7 @@ void HtmlExportDialog::ladeEinstellungen()
     m_vereine->setChecked(wert("vereine", true).toBool());
     m_nachAbschluss->setChecked(true); // Abweichung nur je Veranstaltung
     m_suchmaschinen->setChecked(wert("suchmaschinen", false).toBool());
+    m_paarlisten->setChecked(wert("paarlisten", true).toBool());
     m_nichtDurchgefuehrt->setChecked(wert("nichtDurchgefuehrtAusgefallen", false).toBool());
     m_ausgefalleneWeg->setChecked(wert("ausgefalleneWeglassen", false).toBool());
     m_formatHtml->setChecked(wert("formatHtml", true).toBool());
@@ -477,6 +494,7 @@ void HtmlExportDialog::ladeEinstellungen()
         m_vereine->setChecked(o.vereine);
         m_nachAbschluss->setChecked(o.ergebnisErstNachAbschluss);
         m_suchmaschinen->setChecked(o.suchmaschinen);
+        m_paarlisten->setChecked(o.paarlisten);
         m_nichtDurchgefuehrt->setChecked(o.nichtDurchgefuehrteAlsAusgefallen);
         m_ausgefalleneWeg->setChecked(o.ausgefalleneNichtExportieren);
         m_formatHtml->setChecked(o.html);
@@ -540,6 +558,7 @@ void HtmlExportDialog::merkeEinstellungen() const
     setze("wertungen", m_wertungen->isChecked());
     setze("vereine", m_vereine->isChecked());
     setze("suchmaschinen", m_suchmaschinen->isChecked());
+    setze("paarlisten", m_paarlisten->isChecked());
     setze("nichtDurchgefuehrtAusgefallen", m_nichtDurchgefuehrt->isChecked());
     setze("ausgefalleneWeglassen", m_ausgefalleneWeg->isChecked());
     setze("formatHtml", m_formatHtml->isChecked());

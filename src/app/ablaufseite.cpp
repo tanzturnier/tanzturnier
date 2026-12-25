@@ -1,4 +1,5 @@
 #include "ablaufseite.h"
+#include "app/liveexport.h"
 
 #include "anzeigenamen.h"
 #include "sprache.h"
@@ -1476,6 +1477,14 @@ bool AblaufSeite::frage(const QString &titel, const QString &text, const QString
     auto *eltern = const_cast<AblaufSeite *>(this);
     return verb.isEmpty() ? Systemmeldung::question(eltern, titel, text) == QMessageBox::Yes
                           : Systemmeldung::bestaetige(eltern, titel, text, verb);
+}
+
+QString AblaufSeite::netzhinweis() const
+{
+    const auto e = m_k.v ? ladeExportEinstellungen(*m_k.v) : std::nullopt;
+    if (!e || !e->live || !e->hochladen)
+        return {};
+    return QStringLiteral("\n\n") + tr("Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.");
 }
 
 AblaufSeite::Gleichstandwahl AblaufSeite::frageGleichstand(const QString &titel, const QString &text) const
@@ -4330,7 +4339,7 @@ bool AblaufSeite::weiter()
         break;
     case Ablaufschritt::Turnierende:
         if (!frage(tr("Turnier abschließen"), tr("Das Turnier abschließen? Korrekturen sind danach nur über "
-                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk)."), tr("Turnier abschließen")))
+                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk).") + netzhinweis(), tr("Turnier abschließen")))
             return false;
         schliesseTurnierAb(*t, jetzt());
         vermerke(*t, jetzt(), "Abschluss", satz("Turnier abgeschlossen."));
@@ -4356,7 +4365,7 @@ bool AblaufSeite::schliesseTrotzdemAb(const QString &begruendung)
                (offen.size() == 1 ? tr("1 Punkt ist noch offen.") : tr("%1 Punkte sind noch offen.").arg(offen.size()))
                    + QStringLiteral(" ")
                    + tr("Das Turnier trotzdem abschließen? Die offenen Punkte und die Begründung werden im "
-                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“."),
+                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“.") + netzhinweis(),
                tr("Trotzdem abschließen")))
         return false;
     if (!schliesseTurnierTrotzdemAb(*t, jetzt(), begruendung.toStdString(), offen))

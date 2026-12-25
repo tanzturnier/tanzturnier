@@ -347,6 +347,7 @@ private:
     QToolButton *m_webStatus = nullptr; // Stand der Webseiten im Netz, mit Menü
     void zeigeWebStand();
     LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
+    bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;
 

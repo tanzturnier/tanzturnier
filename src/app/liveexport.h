@@ -80,9 +80,14 @@ struct Exportstand {
     bool ok = true;     // letzter Lauf vollständig
     bool server = false; // ging auf einen Server
     QDateTime zuletztOk; // letzter vollständiger Lauf (ungültig = noch keiner)
+    QDateTime imNetz;    // letztes vollständiges Hochladen, das noch im Netz steht
 };
 Exportstand letzterExport(const Veranstaltung &v);
 void merkeExport(const std::string &kennung, const HtmlExportErgebnis &erg, const QString &text);
+// Nach „Vom Server nehmen“: im Netz steht nichts mehr.
+void merkeZurueckgezogen(const std::string &kennung, const QString &text);
+// Unterverzeichnis nach dem ersten Hochladen festhalten (UploadZugang::unterverzeichnis).
+void merkeUnterverzeichnis(const Veranstaltung &v);
 
 class LiveExport : public QObject {
     Q_OBJECT
@@ -107,7 +112,10 @@ public:
     void warteBedienbar(QWidget *eltern);
     // Vor dem Schließen der Veranstaltung: holt eine anstehende Änderung nach
     // und wartet bedienbar, bis alles geschrieben und hochgeladen ist.
-    void schliesseAb(QWidget *eltern);
+    // true: ein vorübergehend gescheitertes Hochladen steht noch aus.
+    bool schliesseAb(QWidget *eltern);
+    // Vorgemerktes und Neuversuche verwerfen (automatischer Export ausgeschaltet).
+    void verwirf();
     // Bricht einen laufenden Export ab (Hochladen endet binnen etwa einer Sekunde).
     void abbrechen();
     // Während eines Exports von Hand: Auslöser nur vormerken, danach nachholen.

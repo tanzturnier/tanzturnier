@@ -173,9 +173,11 @@ QWidget *HtmlExportDialog::baueHochladen()
     ef->addRow(tr("Port"), m_port);
     ef->addRow(tr("Schlüsseldatei"), m_schluesselZeile);
     ef->addRow(tr("Identität"), hostZeile);
-    m_vomServer = new QPushButton(tr("Vom Server nehmen …"), m_erweitert);
-    m_vomServer->setToolTip(tr("Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server."));
-    ef->addRow(QString(), m_vomServer);
+    m_unterverzeichnis = new QLineEdit(m_erweitert);
+    m_unterverzeichnis->setToolTip(tr("Name des eigenen Unterverzeichnisses. Nach dem ersten Hochladen bleibt er fest, auch wenn "
+                                      "sich der Titel der Veranstaltung ändert: Links und QR-Codes gelten weiter. Vor einer "
+                                      "Änderung die alten Seiten vom Server nehmen."));
+    ef->addRow(tr("Unterverzeichnis"), m_unterverzeichnis);
     m_erweitert->setVisible(false);
     form->addRow(m_erweitert);
     connect(mehr, &QToolButton::toggled, this, [this, mehr](bool an) {
@@ -183,11 +185,19 @@ QWidget *HtmlExportDialog::baueHochladen()
         mehr->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
     });
     l->addWidget(m_hochladen);
+    // Außerhalb der Gruppe: auch erreichbar, wenn das Hochladen schon ausgeschaltet ist.
+    auto *vomServerZeile = new QHBoxLayout;
+    m_vomServer = new QPushButton(tr("Seiten wieder vom Server nehmen …"), w);
+    m_vomServer->setToolTip(tr("Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server."));
+    vomServerZeile->addWidget(m_vomServer);
+    vomServerZeile->addStretch();
+    l->addLayout(vomServerZeile);
 
     QString grund;
     if (!hochladenVerfuegbar(&grund)) {
         m_hochladen->setChecked(false);
         m_hochladen->setEnabled(false);
+        m_vomServer->setEnabled(false);
         auto *fehlt = new QLabel(grund, w);
         fehlt->setWordWrap(true);
         setzeTextrolle(fehlt, Farbrolle::Fehler);
@@ -210,7 +220,7 @@ QWidget *HtmlExportDialog::baueHochladen()
     });
     connect(m_webadresse, &QLineEdit::textChanged, this, &HtmlExportDialog::aktualisiereHochladen);
     connect(m_vomServer, &QPushButton::clicked, this, &HtmlExportDialog::nimmVomServer);
-    for (QLineEdit *e : {m_server, m_benutzer, m_verzeichnis, m_schluessel})
+    for (QLineEdit *e : {m_server, m_benutzer, m_verzeichnis, m_schluessel, m_unterverzeichnis})
         connect(e, &QLineEdit::editingFinished, this, &HtmlExportDialog::aktualisiereHochladen);
     connect(m_protokoll, &QComboBox::currentIndexChanged, this, &HtmlExportDialog::aktualisiereHochladen);
     connect(m_port, &QSpinBox::editingFinished, this, &HtmlExportDialog::aktualisiereHochladen);
@@ -253,6 +263,7 @@ void HtmlExportDialog::ladeHochladen(bool, bool an, const UploadZugang &z)
     m_verzeichnis->setText(z.verzeichnis);
     m_anhaengen->setChecked(z.veranstaltungAnhaengen);
     m_schluessel->setText(z.schluesseldatei);
+    m_unterverzeichnis->setText(z.unterverzeichnis);
     m_webadresse->setText(z.webadresse);
 }
 
@@ -265,6 +276,7 @@ UploadZugang HtmlExportDialog::zugang() const
     z.benutzer = m_benutzer->text().trimmed();
     z.verzeichnis = m_verzeichnis->text().trimmed();
     z.veranstaltungAnhaengen = m_anhaengen->isChecked();
+    z.unterverzeichnis = m_unterverzeichnis->text().trimmed();
     z.webadresse = m_webadresse->text().trimmed();
     if (z.protokoll == UploadProtokoll::Sftp)
         z.schluesseldatei = m_schluessel->text().trimmed();
@@ -300,11 +312,14 @@ void HtmlExportDialog::aktualisiereHochladen()
                                               : tr("Ziel: %1 %2:%3")
                                                     .arg(uploadProtokollName(z.protokoll), z.server,
                                                          ziel.isEmpty() ? tr("(Anmeldeverzeichnis)") : ziel));
+    m_unterverzeichnis->setPlaceholderText(uploadVerzeichnisName(QString::fromStdString(m_v.titel)));
+    m_unterverzeichnis->setEnabled(z.veranstaltungAnhaengen);
     const QString adresse = uploadWebadresse(z, QString::fromStdString(m_v.titel));
     m_ansehen->setEnabled(!adresse.isEmpty());
     m_linkKopieren->setEnabled(!adresse.isEmpty());
-    m_ansehen->setToolTip(adresse);
-    m_linkKopieren->setToolTip(adresse);
+    const QString tipp = !adresse.isEmpty() ? adresse : tr("Bitte zuerst die Adresse im Internet eintragen.");
+    m_ansehen->setToolTip(tipp);
+    m_linkKopieren->setToolTip(tipp);
     zeigeHostschluessel();
 }
 
@@ -386,7 +401,7 @@ void HtmlExportDialog::holeUndBestaetigeHostschluessel(const QString &alter, std
             setzeBeschaeftigt(false, {});
             const QString &fp = r.first;
             if (fp.isEmpty()) {
-                m_bericht->setHtml(rot(r.second.text));
+                m_bericht->setHtml(rot(kernText(r.second.text)));
                 return;
             }
             const QString anzeige = hostschluesselAnzeige(fp);
@@ -495,7 +510,8 @@ void HtmlExportDialog::nimmVomServer()
         return;
     const QString titel = tr("Vom Server nehmen");
     const QString text = tr("Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien "
-                            "im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.");
+                            "im Zielordner auf diesem Rechner bleiben. Das Hochladen und das automatische Aktualisieren werden "
+                            "ausgeschaltet.");
     if (exportErsatz().rueckfrage ? !exportErsatz().rueckfrage(titel, text)
                                   : Systemmeldung::question(this, titel, text) != QMessageBox::Yes)
         return;
@@ -505,6 +521,7 @@ void HtmlExportDialog::nimmVomServer()
     e.ordner = zielordner();
     e.hochladen = true;
     e.upload = zugang();
+    m_hochladen->setChecked(false); // sonst stellte der nächste Export sie wieder ins Netz
     const std::shared_ptr<ServerZiel> ziel = std::dynamic_pointer_cast<ServerZiel>(exportZiel(m_v, e));
     if (!ziel)
         return;
@@ -516,9 +533,17 @@ void HtmlExportDialog::nimmVomServer()
                       if (a.fehler)
                           m_bericht->setHtml(rot(tr("Entfernen gescheitert: %1").arg(kernText(a.fehler.text))));
                       else if (a.entfernt.isEmpty())
-                          m_bericht->setHtml(normal(tr("Von hier aus wurde dort noch nichts hochgeladen.")));
-                      else
-                          m_bericht->setHtml(normal(tr("%1 Dateien von %2 entfernt.").arg(a.entfernt.size()).arg(ziel->beschreibung())));
+                          m_bericht->setHtml(normal(tr("Aus diesem Zielordner wurde nach %1 noch nichts hochgeladen, "
+                                                      "deshalb wurde dort nichts entfernt. Stammen die Seiten von einem anderen "
+                                                      "Rechner oder Zielordner, bitte dort entfernen; sonst das Verzeichnis über die "
+                                                      "Verwaltung des Anbieters löschen.")
+                                                       .arg(ziel->beschreibung())));
+                      else {
+                          const QString text = tr("%1 Dateien von %2 entfernt.").arg(a.entfernt.size()).arg(ziel->beschreibung());
+                          merkeZurueckgezogen(m_v.kennung, text);
+                          zeigeLiveStand();
+                          m_bericht->setHtml(normal(text));
+                      }
                   });
 }
 
@@ -560,12 +585,19 @@ void HtmlExportDialog::starteHochladen(const QString &ordner, bool ueberschreibe
                                            : tr("von Hand hochgeladen nach %1").arg(ziel->beschreibung()));
                       zeigeLiveStand();
                       if (!a.fehler) {
+                          if (m_unterverzeichnis->text().isEmpty() && m_anhaengen->isChecked())
+                              m_unterverzeichnis->setText(uploadVerzeichnisName(QString::fromStdString(m_v.titel)));
                           m_hochladenStand->setText(tr("Hochgeladen."));
                           m_bericht->append(normal(tr("Hochgeladen nach %1: %2 Dateien übertragen, %3 auf dem Server "
                                                       "entfernt.")
                                                        .arg(ziel->beschreibung())
                                                        .arg(a.hochgeladen.size())
                                                        .arg(a.entfernt.size())));
+                          const QString adresse = uploadWebadresse(zugang(), QString::fromStdString(m_v.titel));
+                          m_bericht->append(adresse.isEmpty()
+                                                ? normal(tr("Ob die Seiten im Internet zu sehen sind, zeigt nur der Browser: Tragen Sie unter "
+                                                            "„Hochladen“ die Adresse im Internet ein und wählen Sie „Ansehen“."))
+                                                : QStringLiteral("<p>%1 <a href=\"%2\">%2</a></p>").arg(tr("Im Internet:").toHtmlEscaped(), adresse.toHtmlEscaped()));
                           return;
                       }
                       m_hochladenStand->setText(tr("Hochladen gescheitert."));

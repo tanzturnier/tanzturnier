@@ -443,6 +443,11 @@ bool CurlTransport::entferne(const QString &pfad, UploadFehler &fehler)
     }
     if (d->anmeldeverzeichnis.isEmpty() && !pfad.startsWith(QLatin1Char('/')) && !verbinde(fehler))
         return false;
+    if (d->anmeldeverzeichnis.isEmpty() && !pfad.startsWith(QLatin1Char('/'))) {
+        // Nie raten: ein falscher absoluter Pfad träfe eine andere Datei.
+        fehler = {UploadFehler::Art::Datei, QSATZ("Der Server nennt sein Anmeldeverzeichnis nicht; bitte das Zielverzeichnis mit „/“ am Anfang angeben."), {}};
+        return false;
+    }
     curl_easy_reset(d->curl);
     d->grundeinstellungen(d->curl, &m_abbruch, false, nullptr);
     const QByteArray u = url(d->zugang, QString(), true);
