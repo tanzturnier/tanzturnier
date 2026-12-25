@@ -23,6 +23,13 @@ bool istTestveranstaltung(const Veranstaltung &v);
 // Rückgabe: Zahl der ergänzten Wertungen und neu vermerkten Zettel (0 = nichts war offen).
 int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert);
 
+// Zahl der Weiterkommenden, die der Testmodus nach der AJS-Runde `ri` ansetzt:
+// Vorschlag des Ablaufs, sonst die üblichen Feldgrößen (24, 12, Finale).
+int ajsTestziel(const Turnier &t, int ri, const Regelwerk &regeln);
+// Lassen die Wertungen der Runde `ri` eine zulässige Zahl von Weiterkommenden zu?
+// Bei Gleichstand am Schnitt manchmal nicht; dann würfelt der Testmodus neu.
+bool testrundeHatSchnitt(const Turnier &t, int ri, const Regelwerk &regeln);
+
 // Welche Starter das Turnier braucht: aus `teilnehmer` der Wettbewerbsart in der
 // Regeldatei (Schema 2). Kennt die Regeldatei die Art nicht (z. B. Import), nach
 // dem Namen: Formation/Mannschaft/Team/Gruppe → Team, Solo → Einzel, sonst Paar.

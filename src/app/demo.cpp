@@ -82,6 +82,7 @@
 #include <QTextBrowser>
 
 #include <algorithm>
+#include <map>
 #include <functional>
 #include <utility>
 
@@ -3177,6 +3178,160 @@ void wdsfCheckinTest()
            QStringLiteral("WDSF-Check-in: erste Runde mit 196 anwesenden Paaren (über der Open-Tabelle) und manueller Kreuzvorgabe"));
 }
 
+// Startnummern, die nach der Auswahlrunde weiterkommen müssen: die `anzahl` besten, bei
+// Gleichstand an der Grenze alle (E.8.1.2); ins Finale höchstens sieben, sonst keine der
+// Gleichstehenden (F.7.4). Eigene Rechnung aus den Punkten, unabhängig vom Schnitt im Kern.
+std::vector<int> erwartetesFeld(const Turnier &t, const Runde &r, int anzahl, bool zumFinale)
+{
+    std::vector<std::pair<int, int>> punkte; // höchste zuerst
+    for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
+        punkte.push_back({-p.gesamt, p.startnummer});
+    std::sort(punkte.begin(), punkte.end());
+    std::size_t n = std::min(static_cast<std::size_t>(anzahl), punkte.size());
+    if (n < punkte.size() && punkte[n].first == punkte[n - 1].first) {
+        const int grenze = punkte[n].first;
+        while (n < punkte.size() && punkte[n].first == grenze)
+            ++n;
+        if (zumFinale && n > 7)
+            while (n > 0 && punkte[n - 1].first == grenze)
+                --n;
+    }
+    std::vector<int> feld;
+    for (std::size_t i = 0; i < n; ++i)
+        feld.push_back(punkte[i].second);
+    std::sort(feld.begin(), feld.end());
+    return feld;
+}
+
+// Formations-WM im Testmodus: geführt vom Check-in bis zum Finale, absolute Wertung in jeder
+// Runde. Gleichstände an der Grenze ändern die Feldgröße (bei 8 Formationen in 2 %, bei 13 in
+// 7 % der Läufe); geprüft wird deshalb jedes Feld gegen die Punkte, nicht gegen feste Zahlen.
+void formationTestlauf(const Veranstaltung &vorlage)
+{
+    const auto formation = [&vorlage](int teams) {
+        Veranstaltung w = vorlage;
+        w.datumVon = w.datumBis = "2027-12-04";
+        w.regelwerk = {};
+        w.regelwerk.wdsf = "2027";
+        w.starter.clear();
+        w.wertungsrichter.clear();
+        Turnier &x = w.turniere[0];
+        x.meldungen.clear();
+        x.runden.clear();
+        x.ablauf = {};
+        x.wettbewerbsart = "Formation";
+        x.turnierform = "WDSF WM";
+        x.zulassung = "WDSF";
+        x.datum = "2027-12-04";
+        x.taenze = {"Vortrag"};
+        x.wertungsrichterIds.clear();
+        for (int i = 1; i <= 10; ++i) {
+            Wertungsrichter r;
+            r.id = i;
+            r.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            r.name = "Adjudicator " + r.kennung;
+            w.wertungsrichter.push_back(r);
+            x.wertungsrichterIds.push_back(i);
+        }
+        legeTeststarterAn(w, 0, teams, StarterArt::Team);
+        return w;
+    };
+    // Ohne Gleichstand: 8, 8, 6 bzw. 13, 9, 6 bzw. 5, 5 Formationen.
+    // Zu den Startwerten 1 bis 20 kommen solche, die mit libstdc++ einen Gleichstand ergeben, auch vom 6. bis 8.
+    // Platz. Andere Standardbibliotheken würfeln anders (std::normal_distribution); geprüft wird dort genauso.
+    struct Fall {
+        int teams;
+        std::vector<int> ziele;
+        std::vector<unsigned> gleichstaende;
+    };
+    for (const auto &[teams, ziele, gleichstaende] :
+         {Fall{8, {8, 6}, {96, 161, 243, 7800, 9365}}, Fall{13, {9, 6}, {58, 81, 127, 156, 1227, 1458, 1664, 3826, 16429}}, Fall{5, {5}, {}}}) {
+        QStringList fehler;
+        std::map<QString, int> verlauf;
+        std::vector<unsigned> startwerte = gleichstaende;
+        for (unsigned i = 1; i <= 20; ++i)
+            startwerte.push_back(i);
+        for (const unsigned startwert : startwerte) {
+            Veranstaltung w = formation(teams);
+            const Turnier &x = w.turniere[0];
+            Kontext kw;
+            kw.v = &w;
+            kw.geaendert = [] {};
+            AblaufSeite s(kw, nullptr);
+            QStringList text;
+            s.setzeRueckfrage([](const QString &, const QString &) { return true; });
+            s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+            s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
+            s.setzeStartwert(startwert);
+            s.zeige(0);
+            bool gut = s.laufeBisEndrunde() && x.runden.size() == ziele.size() + 1
+                       && static_cast<int>(x.runden.front().startnummern.size()) == teams && istPlatzierungsrunde(x.runden.back());
+            QStringList felder;
+            for (std::size_t i = 0; i < x.runden.size(); ++i) {
+                const Runde &r = x.runden[i];
+                felder << QString::number(r.startnummern.size());
+                gut = gut && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2
+                      && (i == 0 || r.startnummern == erwartetesFeld(x, x.runden[i - 1], ziele[i - 1], i == ziele.size()));
+            }
+            ++verlauf[felder.join(u'/')];
+            if (!gut)
+                fehler << QStringLiteral("Startwert %1: %2 %3").arg(startwert).arg(felder.join(u'/'), text.join(QStringLiteral(" | ")));
+        }
+        QStringList felder;
+        for (const auto &[feld, zahl] : verlauf)
+            felder << QStringLiteral("%1: %2×").arg(feld).arg(zahl);
+        pruefe(fehler.isEmpty(),
+               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (%2) %3")
+                   .arg(teams).arg(felder.join(QStringLiteral(", ")), fehler.join(QStringLiteral("; "))));
+    }
+    // Gleichstand vom 6. bis 8. Platz, hier mit gesetzten Punkten: Acht sind im Finale zu viele.
+    Veranstaltung w = formation(8);
+    Turnier &x = w.turniere[0];
+    const Regelwerk &regeln = regelnDesTurniers(w, x);
+    std::string grund;
+    const auto werte = [&x](std::size_t ri, const std::vector<int> &punkte) {
+        Runde &r = x.runden[ri];
+        r.ajs.toleranz = 100;
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+            for (int id : x.wertungsrichterIds)
+                setzeAjsWertung(r.ajs, 0, r.startnummern[i], id, punkte[i], punkte[i]);
+    };
+    bool bereit = legeErsteRundeAn(x, false, regeln, &grund);
+    if (bereit) {
+        werte(0, {900, 875, 850, 825, 800, 775, 750, 725});
+        bereit = legeFolgerundeNachAjsAn(x, 0, 8, Rundenart::Zwischenrunde, regeln, &grund);
+    }
+    if (!bereit) {
+        pruefe(false, QStringLiteral("WDSF-Formation: Runden für den Gleichstand angelegt %1").arg(QString::fromStdString(grund)));
+        return;
+    }
+    werte(1, {900, 875, 850, 825, 800, 775, 775, 775});
+    AjsRundenDialog automatisch(w, x, 1, regeln);
+    pruefe(automatisch.legeFolgerundeAn(6, 1) && automatisch.turnier().runden.back().startnummern.size() == 5,
+           QStringLiteral("WDSF-Formation: Gleichstand vom 6. bis 8. Platz, fünf ins Finale statt acht (F.7.4)"));
+    AjsRundenDialog gefragt(w, x, 1, regeln);
+    QStringList knoepfe;
+    QTimer::singleShot(0, &gefragt, [&knoepfe] {
+        auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!m)
+            return;
+        QAbstractButton *nur = nullptr;
+        for (QAbstractButton *k : m->buttons()) {
+            knoepfe << k->text();
+            if (m->buttonRole(k) == QMessageBox::RejectRole && k != m->button(QMessageBox::Cancel))
+                nur = k;
+        }
+        if (nur)
+            nur->click();
+        else
+            m->reject();
+    });
+    const bool angelegt = gefragt.legeFolgerundeAn(6); // füllt knoepfe, deshalb vor dem Text unten
+    pruefe(angelegt && gefragt.turnier().runden.back().startnummern.size() == 5
+               && knoepfe.contains(QStringLiteral("Nur 5 weiter")) && !knoepfe.contains(QStringLiteral("Alle 8 weiter")),
+           QStringLiteral("WDSF-Formation: Rückfrage bietet nur die zulässige Zahl an (%1)").arg(knoepfe.join(QStringLiteral(", "))));
+}
+
 // Testmodus („Test: …“): Turnier mit 48 Paaren nur mit dem Zufallsknopf bis zum
 // Endrundenergebnis durchspielen; ohne das Präfix gibt es den Knopf nicht.
 void testmodusTest(const QString &bildPfad)
@@ -3215,53 +3370,7 @@ void testmodusTest(const QString &bildPfad)
                    && teams.tabelle()->item(0, 1)->text() == QStringLiteral("Team Test-1") && teams.tabelle()->item(0, 2)->text().isEmpty(),
                QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
     }
-    // Formations-WM: geführt vom Check-in bis zum Finale, absolute Wertung in jeder Runde.
-    for (const auto &[teams, felder] : {std::pair(8, std::vector<int>{8, 8, 6}), std::pair(13, std::vector<int>{13, 9, 6}),
-                                        std::pair(5, std::vector<int>{5, 5})}) {
-        Veranstaltung w = v;
-        w.datumVon = w.datumBis = "2027-12-04";
-        w.regelwerk = {};
-        w.regelwerk.wdsf = "2027";
-        w.starter.clear();
-        w.wertungsrichter.clear();
-        Turnier &x = w.turniere[0];
-        x.meldungen.clear();
-        x.runden.clear();
-        x.ablauf = {};
-        x.wettbewerbsart = "Formation";
-        x.turnierform = "WDSF WM";
-        x.zulassung = "WDSF";
-        x.datum = "2027-12-04";
-        x.taenze = {"Vortrag"};
-        x.wertungsrichterIds.clear();
-        for (int i = 1; i <= 10; ++i) {
-            Wertungsrichter r;
-            r.id = i;
-            r.kennung = std::string(1, static_cast<char>('A' + i - 1));
-            r.name = "Adjudicator " + r.kennung;
-            w.wertungsrichter.push_back(r);
-            x.wertungsrichterIds.push_back(i);
-        }
-        legeTeststarterAn(w, 0, teams, StarterArt::Team);
-        Kontext kw;
-        kw.v = &w;
-        kw.geaendert = [] {};
-        AblaufSeite s(kw, nullptr);
-        QStringList text;
-        s.setzeRueckfrage([](const QString &, const QString &) { return true; });
-        s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
-        s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
-        s.zeige(0);
-        const bool durch = s.laufeBisEndrunde();
-        std::vector<int> ist;
-        bool ajs = true;
-        for (const Runde &r : x.runden) {
-            ist.push_back(static_cast<int>(r.startnummern.size()));
-            ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
-        }
-        pruefe(durch && ist == felder && ajs && istPlatzierungsrunde(x.runden.back()),
-               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet %2").arg(teams).arg(text.join(QStringLiteral(" | "))));
-    }
+    formationTestlauf(v);
     if (!bildPfad.isEmpty()) {
         liste.resize(1200, 500);
         liste.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-startliste.png")));

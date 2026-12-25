@@ -305,6 +305,34 @@ std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int a
     return {};
 }
 
+Punkteschnittwahl punkteschnittWahl(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    Punkteschnittwahl x;
+    const Phase *p = punkteschnittphase(t, ri, regeln);
+    if (!p)
+        return x;
+    const AjsAuswertung e = werteAjsRunde(t, t.runden[static_cast<std::size_t>(ri)]);
+    if (!e.auswertbar)
+        return x;
+    Schrittanfrage anfrage;
+    anfrage.runde = ri;
+    anfrage.paare = anzahl;
+    const Engineschritt schritt = naechsterSchritt(t, regeln, anfrage);
+    const bool zumFinale = !schritt.ziele.empty() && schritt.ziele.front().typ == Phasentyp::Platzierung;
+    const AjsAuswahl w = ajsWeiterkommende(e, anzahl, zumFinale);
+    x.hindernis = punkteschnittHindernis(*p, e, w.mitAllen);
+    if (x.hindernis.empty())
+        x.alle = w.mitAllen;
+    if (w.wahl) {
+        const std::string h = punkteschnittHindernis(*p, e, w.ohne);
+        if (h.empty())
+            x.ohne = w.ohne;
+        else if (x.hindernis.empty())
+            x.hindernis = h;
+    }
+    return x;
+}
+
 // --- Startfolge, WR-Gruppen ----------------------------------------------------
 
 void loseStartfolge(Turnier &t, int ri, std::uint64_t startwert, const std::string &zeitpunkt)

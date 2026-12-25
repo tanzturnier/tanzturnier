@@ -4,6 +4,7 @@
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
+#include "kern/formation.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -191,6 +192,33 @@ int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert)
         }
     }
     return neu;
+}
+
+int ajsTestziel(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    const int n = static_cast<int>(t.runden.at(static_cast<std::size_t>(ri)).startnummern.size());
+    const Phase *schnitt = punkteschnittphase(t, ri, regeln);
+    // Übliche Feldgrößen (ajsRundentyp): 24, 12, sonst Finale.
+    return std::min(n, schnitt ? punkteschnittVorschlag(*schnitt, n) : n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare);
+}
+
+bool testrundeHatSchnitt(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    const Runde &r = t.runden.at(static_cast<std::size_t>(ri));
+    if (istPlatzierungsrunde(r))
+        return true;
+    const Erfassungsart art = erfassungsart(r);
+    if (art == Erfassungsart::AjsWerte) {
+        if (!punkteschnittphase(t, ri, regeln))
+            return true;
+        const Punkteschnittwahl w = punkteschnittWahl(t, ri, ajsTestziel(t, ri, regeln), regeln);
+        return w.alle > 0 || w.ohne > 0;
+    }
+    if (art != Erfassungsart::Kreuze)
+        return true;
+    const Schnittanalyse a = schnittanalyse(t, ri, regeln);
+    return std::any_of(a.optionen.begin(), a.optionen.end(),
+                       [](const Schnittoption &o) { return o.paare >= 2 && o.zulaessigkeit != Zulaessigkeit::Unzulaessig; });
 }
 
 StarterArt starterartDesTurniers(const Turnier &t, const Regelwerk &regeln)

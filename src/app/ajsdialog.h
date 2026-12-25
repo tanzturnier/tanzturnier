@@ -47,6 +47,7 @@ public:
     void tippe(int zeile, int spalte, const QString &text);
     // Folgerunde: `alleGleichstehenden` entscheidet einen Gleichstand an der
     // Grenze ohne Rückfrage (0 = keines, 1 = alle, -1 = fragen).
+    // Mit 1 kommt keines weiter, wenn alle zusammen zu viele fürs Finale sind (F.7.4).
     bool legeFolgerundeAn(int anzahl, int alleGleichstehenden = -1);
     // Rückzug bzw. Disqualifikation eines Paares in dieser Runde (Chairperson's
     // Handbook 1.22, 1.2/1.11): abTanz 0 = vor der Runde, sonst ab diesem Tanz.
