@@ -3419,10 +3419,11 @@ bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
     Netzbetrieb *nb = aktiverNetzbetrieb();
     QString b = nb ? seitenBereich() : QString();
     if (m_stapel && m_stapel->currentWidget() == m_starter) {
-        // Starterseite: Ansicht umschalten ist frei; gesperrt wird nur die
+        // Starterseite: Ansicht umschalten, Suche und Auswahl sind frei; gesperrt wird nur die
         // eingebettete Startliste („nach Turnieren“), der Rest bleibt ohne Sperre.
         auto in = [w](QWidget *x) { return x && w && (w == x || x->isAncestorOf(w)); };
-        if (in(m_starter->turnierWahl()) || in(m_starter->knopfAlle()) || in(m_starter->knopfTurniere()))
+        if (in(m_starter->turnierWahl()) || in(m_starter->knopfAlle()) || in(m_starter->knopfTurniere())
+            || in(m_starter->filterleiste()))
             return false;
         if (!in(m_starter->startliste()))
             b.clear();

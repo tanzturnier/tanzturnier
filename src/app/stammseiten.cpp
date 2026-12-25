@@ -30,6 +30,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
+#include <set>
 
 namespace tz {
 
@@ -626,15 +628,33 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     auto *links = new QWidget(split);
     auto *ll = new QVBoxLayout(links);
     ll->setContentsMargins(0, 0, 8, 0);
+    m_filterleiste = new QWidget(links);
+    auto *fl = new QVBoxLayout(m_filterleiste);
+    fl->setContentsMargins(0, 0, 0, 0);
+    auto *arten = new QHBoxLayout;
+    arten->setSpacing(4);
+    m_artFilter = new QButtonGroup(this);
+    for (int i = 0; i < 4; ++i) { // Beschriftung mit Anzahl: zaehleArten()
+        auto *b = knopf(QString(), m_filterleiste);
+        b->setCheckable(true);
+        b->setObjectName(QStringLiteral("umschalter"));
+        m_artFilter->addButton(b, i);
+        arten->addWidget(b);
+    }
+    m_artFilter->button(0)->setChecked(true);
+    arten->addStretch();
+    fl->addLayout(arten);
     auto *filter = new QHBoxLayout;
-    m_suche = new QLineEdit(links);
+    m_suche = new QLineEdit(m_filterleiste);
     m_suche->setPlaceholderText(tr("Suchen nach Name, Verein oder Nummer"));
     m_suche->setClearButtonEnabled(true);
-    m_artFilter = new QComboBox(links);
-    m_artFilter->addItems({tr("alle"), tr("Paare"), tr("Einzel/Solo"), tr("Teams/Formationen")});
+    m_disziplin = new QComboBox(m_filterleiste);
+    m_disziplin->setToolTip(tr("Nur Starter zeigen, die in einem Turnier dieser Disziplin gemeldet sind"));
+    m_disziplin->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     filter->addWidget(m_suche, 1);
-    filter->addWidget(m_artFilter);
-    ll->addLayout(filter);
+    filter->addWidget(m_disziplin);
+    fl->addLayout(filter);
+    ll->addWidget(m_filterleiste);
     m_liste = neueTabelle(links, {tr("Nr."), tr("Name"), tr("Verein"), tr("Turniere")});
     m_liste->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_liste->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
@@ -741,7 +761,8 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     split->setStretchFactor(1, 2);
 
     connect(m_suche, &QLineEdit::textChanged, this, &StarterSeite::filtere);
-    connect(m_artFilter, &QComboBox::activated, this, &StarterSeite::filtere);
+    connect(m_artFilter, &QButtonGroup::idClicked, this, &StarterSeite::filterGewaehlt);
+    connect(m_disziplin, &QComboBox::activated, this, &StarterSeite::filterGewaehlt);
     connect(m_liste, &QTableWidget::itemSelectionChanged, this, [this] {
         if (m_fuellt)
             return;
@@ -751,7 +772,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     });
     connect(plus, &QPushButton::clicked, this, [this] {
         neuerStarter();
-        m_herrVor->setFocus();
+        (starter()->art == StarterArt::Team ? m_team : m_herrVor)->setFocus();
     });
     connect(minus, &QPushButton::clicked, this, &StarterSeite::loesche);
 }
@@ -764,9 +785,9 @@ Starter *StarterSeite::starter() const
 void StarterSeite::zeige(int)
 {
     m_turnier = -1;
-    if (!starter())
-        m_starter = m_k.v->starter.empty() ? 0 : m_k.v->starter.front().id;
     fuelleListe();
+    if (!starter())
+        waehleSichtbaren();
     zeigeDetail();
     fuelleTurnierWahl();
     if (nachTurnieren())
@@ -904,10 +925,12 @@ int StarterSeite::neuerStarter()
 {
     Starter s;
     s.id = naechsteId(m_k.v->starter);
+    if (artFilter() >= 0) // unter „Formationen“ entsteht eine Formation
+        s.art = static_cast<StarterArt>(artFilter());
     m_k.v->starter.push_back(s);
     m_starter = s.id;
     m_suche->clear();
-    m_artFilter->setCurrentIndex(0);
+    m_disziplin->setCurrentIndex(0); // noch nirgends gemeldet
     fuelleListe();
     zeigeDetail();
     m_k.geaendert();
@@ -918,6 +941,10 @@ void StarterSeite::waehleStarter(int id)
 {
     m_starter = id;
     fuelleListe();
+    if (const int z = m_liste->currentRow(); z >= 0 && m_liste->isRowHidden(z)) {
+        filterAufheben();
+        m_liste->scrollToItem(m_liste->item(z, 0));
+    }
     zeigeDetail();
 }
 
@@ -933,7 +960,125 @@ QString listenName(const Veranstaltung &v, const Starter &s)
         n += QCoreApplication::translate("tz::StarterSeite", " (Doppelstart)");
     return n;
 }
+
+const QString kOhneMeldung = QStringLiteral("-");
+
+// Disziplin eines Turniers, z. B. „Latein“ oder „Formation Latein“; „Einzel“ ist in den
+// Regelwerken die gewöhnliche Wettbewerbsart der Paare und bleibt deshalb weg.
+QString disziplin(const Turnier &t)
+{
+    QStringList teile;
+    if (!t.wettbewerbsart.empty() && t.wettbewerbsart != "Einzel")
+        teile << qs(t.wettbewerbsart);
+    if (!t.turnierart.empty())
+        teile << qs(t.turnierart);
+    return teile.join(u' ');
+}
+
+// Starter der gewählten Disziplin; `schluessel` = kOhneMeldung: in keinem Turnier gemeldet.
+std::set<int> starterDerDisziplin(const Veranstaltung &v, const QString &schluessel)
+{
+    std::set<int> gemeldet;
+    for (const Turnier &t : v.turniere)
+        if (schluessel == kOhneMeldung || disziplin(t) == schluessel)
+            for (const Meldung &m : t.meldungen)
+                gemeldet.insert(m.starterId);
+    if (schluessel != kOhneMeldung)
+        return gemeldet;
+    std::set<int> ohne;
+    for (const Starter &s : v.starter)
+        if (!gemeldet.contains(s.id))
+            ohne.insert(s.id);
+    return ohne;
+}
 } // namespace
+
+int StarterSeite::artFilter() const
+{
+    return m_artFilter->checkedId() - 1;
+}
+
+QPushButton *StarterSeite::artKnopf(int art) const
+{
+    return qobject_cast<QPushButton *>(m_artFilter->button(art + 1));
+}
+
+// Disziplinen der angelegten Turniere, je mit der Zahl der gemeldeten Starter. Gibt es
+// nichts zu unterscheiden, bleibt die Auswahl verborgen.
+void StarterSeite::fuelleDisziplinen()
+{
+    const Veranstaltung &v = *m_k.v;
+    const QString vorher = m_disziplin->currentData().toString();
+    QStringList paare, uebrige;
+    for (const Turnier &t : v.turniere) {
+        const QString d = disziplin(t);
+        QStringList &ziel = t.wettbewerbsart.empty() || t.wettbewerbsart == "Einzel" ? paare : uebrige;
+        if (!d.isEmpty() && !paare.contains(d) && !uebrige.contains(d))
+            ziel << d;
+    }
+    const QSignalBlocker b(m_disziplin);
+    m_disziplin->clear();
+    m_disziplin->addItem(tr("Alle Disziplinen"));
+    for (const QString &d : paare + uebrige)
+        m_disziplin->addItem(QStringLiteral("%1 (%2)").arg(anzeigeBezeichnung(d)).arg(starterDerDisziplin(v, d).size()), d);
+    if (const auto ohne = starterDerDisziplin(v, kOhneMeldung).size(); ohne > 0 && ohne < v.starter.size())
+        m_disziplin->addItem(tr("Ohne Meldung (%1)").arg(ohne), kOhneMeldung);
+    m_disziplin->setCurrentIndex(vorher.isEmpty() ? 0 : std::max(0, m_disziplin->findData(vorher)));
+    m_disziplin->setVisible(m_disziplin->count() > 2);
+    if (m_disziplin->count() <= 2)
+        m_disziplin->setCurrentIndex(0); // nie nach etwas Unsichtbarem filtern
+}
+
+// Anzahl je Art in der gewählten Disziplin, unabhängig von der Suche.
+void StarterSeite::zaehleArten()
+{
+    const QString d = m_disziplin->currentData().toString();
+    const std::set<int> erlaubt = d.isEmpty() ? std::set<int>() : starterDerDisziplin(*m_k.v, d);
+    std::array<int, 4> n{};
+    for (const Starter &s : m_k.v->starter)
+        if (d.isEmpty() || erlaubt.contains(s.id)) {
+            ++n[0];
+            ++n[static_cast<size_t>(s.art) + 1];
+        }
+    const QString namen[] = {tr("Alle"), tr("Paare"), tr("Einzel/Solo"), tr("Formationen/Teams")};
+    for (int i = 0; i < 4; ++i)
+        m_artFilter->button(i)->setText(QStringLiteral("%1 (%2)").arg(namen[i]).arg(n[static_cast<size_t>(i)]));
+}
+
+void StarterSeite::filterAufheben()
+{
+    const QSignalBlocker b(m_suche);
+    m_suche->clear();
+    m_artFilter->button(0)->setChecked(true);
+    m_disziplin->setCurrentIndex(0);
+    filtere();
+}
+
+void StarterSeite::filterGewaehlt()
+{
+    filtere();
+    // Sonst ließe sich rechts ein Starter ändern oder löschen, den die Liste nicht zeigt.
+    const int z = m_liste->currentRow();
+    if (z < 0 || m_liste->isRowHidden(z)) {
+        waehleSichtbaren();
+        zeigeDetail();
+    }
+}
+
+// Erster sichtbarer Starter; ohne Treffer keiner.
+void StarterSeite::waehleSichtbaren()
+{
+    const QSignalBlocker b(m_liste);
+    m_starter = 0;
+    m_liste->setCurrentItem(nullptr);
+    m_liste->clearSelection();
+    for (int z = 0; z < m_liste->rowCount() && !m_starter; ++z)
+        if (!m_liste->isRowHidden(z)) {
+            m_starter = m_liste->item(z, 0)->data(Qt::UserRole).toInt();
+            m_liste->selectRow(z);
+            m_liste->scrollToItem(m_liste->item(z, 0));
+        }
+}
 
 void StarterSeite::fuelleListe()
 {
@@ -973,17 +1118,21 @@ void StarterSeite::fuelleListe()
     if (auswahl >= 0)
         m_liste->selectRow(auswahl);
     m_fuellt = false;
+    fuelleDisziplinen();
     filtere();
 }
 
 void StarterSeite::filtere()
 {
     const QString text = m_suche->text().trimmed();
-    const int art = m_artFilter->currentIndex() - 1; // -1 = alle
+    const int art = artFilter();
+    const QString d = m_disziplin->currentData().toString();
+    const std::set<int> erlaubt = d.isEmpty() ? std::set<int>() : starterDerDisziplin(*m_k.v, d);
+    zaehleArten();
     int sichtbar = 0;
     for (int z = 0; z < m_liste->rowCount(); ++z) {
         const Starter *s = findeStarter(*m_k.v, m_liste->item(z, 0)->data(Qt::UserRole).toInt());
-        bool zeigen = s && (art < 0 || static_cast<int>(s->art) == art);
+        bool zeigen = s && (art < 0 || static_cast<int>(s->art) == art) && (d.isEmpty() || erlaubt.contains(s->id));
         if (zeigen && !text.isEmpty())
             zeigen = m_liste->item(z, 0)->text() == text
                      || m_liste->item(z, 1)->text().contains(text, Qt::CaseInsensitive)
@@ -1098,6 +1247,7 @@ void StarterSeite::detailGeaendert()
             return;
         }
         s->art = art;
+        zaehleArten(); // die Zeile bleibt bis zum nächsten Aufbau stehen
     }
     s->partner.vorname = ss(m_herrVor->text());
     s->partner.nachname = ss(m_herrNach->text());

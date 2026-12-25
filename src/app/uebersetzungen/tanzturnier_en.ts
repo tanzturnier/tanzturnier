@@ -16527,20 +16527,12 @@ Differences:
         <translation>Search by name, club or number</translation>
     </message>
     <message>
-        <source>alle</source>
-        <translation>all</translation>
-    </message>
-    <message>
         <source>Paare</source>
         <translation>Couples</translation>
     </message>
     <message>
         <source>Einzel/Solo</source>
         <translation>Single/solo</translation>
-    </message>
-    <message>
-        <source>Teams/Formationen</source>
-        <translation>Teams/formations</translation>
     </message>
     <message>
         <source>Nr.</source>
@@ -16789,6 +16781,26 @@ Differences:
     <message>
         <source>Teilnahme an den Turnieren</source>
         <translation>Participation in the competitions</translation>
+    </message>
+    <message>
+        <source>Nur Starter zeigen, die in einem Turnier dieser Disziplin gemeldet sind</source>
+        <translation>Show only entrants entered in a competition of this discipline</translation>
+    </message>
+    <message>
+        <source>Alle Disziplinen</source>
+        <translation>All disciplines</translation>
+    </message>
+    <message>
+        <source>Ohne Meldung (%1)</source>
+        <translation>Not entered (%1)</translation>
+    </message>
+    <message>
+        <source>Alle</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>Formationen/Teams</source>
+        <translation>Formations/teams</translation>
     </message>
 </context>
 <context>
