@@ -99,7 +99,13 @@ struct Turnierstand {
     // „ER: 6“); noch nicht begonnen die Anwesenheit („20 von 21 anw.“), sobald
     // jemand als anwesend vermerkt ist; sonst leer.
     std::string kurz;
+    // Nur aus anzeigestand: Das Endergebnis liegt vor, das Turnierende ist noch
+    // nicht gesetzt. zustand ist dann Abgeschlossen, das Wort dafür „fertig“.
+    bool endeOffen = false;
 };
+// „fertig“, solange das Turnierende offen ist, sonst zustandText. „abgeschlossen“
+// heißt damit überall: Turnierende gesetzt, freigegeben, gesperrt.
+const char *standText(const Turnierstand &st);
 // Ist Turnier::ablauf.zustand gesetzt, gilt er (ausgefallen, abgeschlossen;
 // „läuft“ auch bei fertiger Endrunde, bis das Turnierende gesetzt ist).
 // Sonst: abgeschlossen = letzte Runde ist eine vollständig gewertete Endrunde.
@@ -108,11 +114,18 @@ Turnierstand turnierstand(const Turnier &t);
 // (platzierungAusgewertet), keine Stichrunde um Platz 1 offen.
 bool endergebnisSteht(const Turnier &t);
 // Stand für Listen und Übersichten (Navigation, Turniermenü, Turniertabelle):
-// Mit dem Endergebnis gilt ein Turnier als abgeschlossen, auch wenn das
-// Turnierende noch nicht gesetzt ist; der Kurzstand sagt dann „Turnierende offen“.
+// Mit dem Endergebnis ist ein Turnier fertig und zählt als erledigt, auch wenn
+// das Turnierende noch nicht gesetzt ist (endeOffen); der Kurzstand sagt dann
+// „Turnierende offen“, bei Gleichstand ohne Stichrunde „Platz 1 geteilt“.
 // Alles mit Folgen (Freigabe an Digis, Veröffentlichung, Saalmonitor, Tablet
-// der Turnierleitung, ESV, Korrektursperre) fragt weiter turnierstand bzw. ablauf.zustand.
+// der Turnierleitung, Korrektursperre) fragt weiter turnierstand bzw. ablauf.zustand.
 Turnierstand anzeigestand(const Turnier &t);
+// Ebenso; ein mitgeführtes Turnier einer Kombination zeigt den Stand des
+// führenden, Kurzstand „kombiniert“.
+Turnierstand anzeigestand(const Veranstaltung &v, const Turnier &t);
+// Endergebnis im Sinne von Unterlagen und ESV: abgeschlossen, oder im Schritt
+// Turnierende mit feststehendem Ergebnis (die Unterlagen entstehen vor dem Abschluss).
+bool endergebnisFuerUnterlagen(const Turnier &t);
 // Turnier-Indizes nach Veranstaltungstagen (ISO-Datum, "" = ohne Datum am
 // Ende), je Tag in Ablaufreihenfolge (Uhrzeit, sonst Position).
 std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v);

@@ -480,6 +480,8 @@ Turnierstand turnierstand(const Turnier &t)
     return st;
 }
 
+const char *standText(const Turnierstand &st) { return st.endeOffen ? "fertig" : zustandText(st.zustand); }
+
 bool endergebnisSteht(const Turnier &t) { return platzierungAusgewertet(t) && !stichrundeUmPlatzEinsOffen(t); }
 
 Turnierstand anzeigestand(const Turnier &t)
@@ -487,9 +489,32 @@ Turnierstand anzeigestand(const Turnier &t)
     Turnierstand st = turnierstand(t);
     if (st.zustand == Turnierzustand::Laeuft && endergebnisSteht(t)) {
         st.zustand = Turnierzustand::Abgeschlossen;
-        st.kurz = "Turnierende offen";
+        st.endeOffen = true;
+        // Ob eine Stichrunde getanzt wird, entscheidet ein Mensch: Das Ergebnis steht, der Gleichstand wird genannt.
+        const bool ohneStichrunde = std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
+                                                 [](const Stichrunde &s) { return s.zweck == Stichrundenzweck::PlatzEins; });
+        const Gesamtergebnis g = ohneStichrunde ? gesamtergebnisImTurnier(t) : Gesamtergebnis{};
+        const bool geteilt = std::any_of(g.zeilen.begin(), g.zeilen.end(),
+                                         [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
+        st.kurz = geteilt ? "Platz 1 geteilt" : "Turnierende offen";
     }
     return st;
+}
+
+Turnierstand anzeigestand(const Veranstaltung &v, const Turnier &t)
+{
+    Turnierstand st = anzeigestand(t);
+    if (const Turnier *f = fuehrendesTurnier(v, t)) {
+        st = anzeigestand(*f);
+        st.kurz = "kombiniert";
+    }
+    return st;
+}
+
+bool endergebnisFuerUnterlagen(const Turnier &t)
+{
+    return turnierstand(t).zustand == Turnierzustand::Abgeschlossen
+           || (t.ablauf.zustand == Ablaufzustand::Laeuft && t.ablauf.schritt == Ablaufschritt::Turnierende && endergebnisSteht(t));
 }
 
 std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v)

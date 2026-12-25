@@ -493,7 +493,9 @@ int wdsfRundenzahl(const WdsfWettbewerbsdaten &d)
     return static_cast<int>(namen.size());
 }
 
-void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &b,
+namespace {
+
+void fuehreUebernahmeAus(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &b,
                    const std::function<QString(const QString &)> &nation, const std::string &jetzt)
 {
     const bool hatErgebnisse = std::any_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return !p.runden.isEmpty(); });
@@ -531,6 +533,32 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
             ++b.abgeschlossen;
         }
     }
+}
+
+} // namespace
+
+void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &b,
+                   const std::function<QString(const QString &)> &nation, const std::string &jetzt)
+{
+    // „Ersetzen“ erst an einer Kopie: Was hier steht, weicht nur einem Stand der WDSF, der mindestens so weit ist.
+    const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return &t == &turnier; });
+    if (was.ergebnisse && was.rundenErsetzen && !turnier.runden.empty() && it != v.turniere.end()
+        && static_cast<int>(turnier.runden.size()) <= wdsfRundenzahl(d)) {
+        Veranstaltung probe = v;
+        Turnier &p = probe.turniere[static_cast<std::size_t>(it - v.turniere.begin())];
+        WdsfImportbericht pb;
+        fuehreUebernahmeAus(probe, p, d, was, pb, nation, jetzt);
+        const bool abgeschlossenVerloren =
+            turnier.ablauf.zustand == Ablaufzustand::Abgeschlossen && p.ablauf.zustand != Ablaufzustand::Abgeschlossen;
+        if (p.runden.size() < turnier.runden.size() || (endergebnisSteht(turnier) && !endergebnisSteht(p)) || abgeschlossenVerloren) {
+            was.ergebnisse = false;
+            b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und "
+                                                      "das Ergebnis hier bleiben, wie sie sind.")
+                              .arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart),
+                                   pb.hinweise.isEmpty() ? WdsfVeranstaltungslader::tr("Wertungen fehlen") : pb.hinweise.last());
+        }
+    }
+    fuehreUebernahmeAus(v, turnier, d, was, b, nation, jetzt);
 }
 
 Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const QString &titel, WdsfImportbericht *bericht,
@@ -679,6 +707,11 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
         m_daten.wettbewerbe << WdsfWettbewerbsdaten{w, {}, {}};
     // Je Wettbewerb zwei Listen; die Teilnehmer kommen dazu, sobald ihre Zahl feststeht.
     m_offen = m_gesamt = (int(was.offizielle) + int(was.startliste)) * static_cast<int>(wettbewerbe.size());
+    // Ob ein Wettbewerb geschlossen ist, entscheidet bei Ergebnissen über den Abschluss; „WDSF aktualisieren“ kennt nur die Nummer.
+    const auto brauchtStatus = [&was](const WdsfWettbewerb &w) { return was.ergebnisse && w.status.isEmpty(); };
+    const int statusabrufe = static_cast<int>(std::count_if(wettbewerbe.begin(), wettbewerbe.end(), brauchtStatus));
+    m_offen += statusabrufe;
+    m_gesamt += statusabrufe;
     if (m_gesamt == 0) {
         QMetaObject::invokeMethod(this, [this, lauf] {
             if (lauf == m_lauf)
@@ -688,6 +721,16 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
     }
     for (qsizetype i = 0; i < wettbewerbe.size(); ++i) {
         const int id = wettbewerbe.at(i).id;
+        if (brauchtStatus(wettbewerbe.at(i)))
+            m_client.wettbewerb(id, [this, lauf, i](const WdsfErgebnis<WdsfWettbewerb> &e) {
+                if (lauf != m_lauf)
+                    return;
+                if (!e.ok())
+                    return fehler(e.fehler);
+                m_daten.wettbewerbe[i].wettbewerb.status = e.wert.status;
+                --m_offen;
+                schritt();
+            });
         if (was.offizielle)
             m_client.offizielleGanz(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfOffizieller>> &e) {
             if (lauf != m_lauf)

@@ -200,7 +200,7 @@ void TurnierFenster::aktualisiereStand()
     const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
     const QString veranstaltung = QString::fromStdString(m_k.v->titel);
     setWindowTitle(veranstaltung.isEmpty() ? titel() : tr("%1 – %2").arg(titel(), veranstaltung));
-    const Turnierstand st = anzeigestand(t);
+    const Turnierstand st = anzeigestand(*m_k.v, t);
     const QString zeichen = zustandsZeichen(st.zustand); // dieselben Zeichen wie Turnierliste und Druckdialog
     QString zustand;
     switch (st.zustand) {
@@ -209,7 +209,7 @@ void TurnierFenster::aktualisiereStand()
     case Turnierzustand::Abgeschlossen: zustand = QStringLiteral("erledigt"); break;
     case Turnierzustand::Ausgefallen: zustand = QStringLiteral("ausgefallen"); break;
     }
-    const QString kern = zeichen + QLatin1Char(' ') + kernText(zustandText(st.zustand));
+    const QString kern = zeichen + QLatin1Char(' ') + kernText(tz::standText(st));
     const QString kurz = st.kurz.empty() ? QString() : QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
     QString sperre;
     if (m_sperrInhaber.isEmpty() && m_netzbetrieb && !m_netzbetrieb->haeltSperre(m_id))
@@ -218,9 +218,8 @@ void TurnierFenster::aktualisiereStand()
         sperre = tr(" · wird an Rechner „%1“ bearbeitet").arg(m_sperrInhaber);
     m_standText = kern + kurz + sperre;
     // Im Reiter „Ablauf“ stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuskasten.
-    // „Turnierende offen“ steht auch dort: sonst widerspräche „abgeschlossen“ den offenen Punkten darunter.
-    const bool endeOffen = st.zustand == Turnierzustand::Abgeschlossen;
-    m_stand->setText(m_reiter->currentWidget() == m_ablauf && !endeOffen ? kern + sperre : m_standText);
+    // Der Zusatz zu „fertig“ steht auch dort: Darunter folgen noch offene Punkte.
+    m_stand->setText(m_reiter->currentWidget() == m_ablauf && !st.endeOffen ? kern + sperre : m_standText);
     if (m_stand->property("zustand").toString() != zustand) {
         m_stand->setProperty("zustand", zustand);
         m_stand->style()->unpolish(m_stand);

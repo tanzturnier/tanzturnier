@@ -937,7 +937,10 @@ private slots:
         QCOMPARE(t.runden.size(), size_t(2));
         schliesseTurnierAb(t, "2026-12-19T15:00:00");
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen);
+        t.ablauf.esvErstellt = t.ablauf.berichtErstellt = t.ablauf.ergebnislisteErstellt = true;
         oeffneTurnierWieder(t, "2026-12-19T15:05:00", "Tippfehler");
+        // Nach der Korrektur gelten die alten Unterlagen nicht mehr.
+        QVERIFY(!t.ablauf.esvErstellt && !t.ablauf.berichtErstellt && !t.ablauf.ergebnislisteErstellt);
         QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
         QCOMPARE(t.ablauf.vermerke.back().art, std::string("Korrektur"));
     }

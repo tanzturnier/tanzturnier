@@ -323,8 +323,16 @@
         <translation>cancelled</translation>
     </message>
     <message>
+        <source>fertig</source>
+        <translation>finished</translation>
+    </message>
+    <message>
+        <source>Platz 1 geteilt</source>
+        <translation>1st place shared</translation>
+    </message>
+    <message>
         <source>Turnierende offen</source>
-        <translation>not yet closed</translation>
+        <translation>to be completed</translation>
     </message>
     <message>
         <source>kombiniert</source>
@@ -1623,7 +1631,7 @@
         <translation>All items before completion are done</translation>
     </message>
     <message>
-        <source>%1 %2 vor dem Turnierende offen</source>
+        <source>%1 %2 vor dem Abschluss offen</source>
         <translation>%1 %2 open before completion</translation>
     </message>
     <message>
@@ -10800,8 +10808,8 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>No competitions yet</translation>
     </message>
     <message>
-        <source>%1  (%2 von %3 abgeschlossen)</source>
-        <translation>%1  (%2 of %3 completed)</translation>
+        <source>%1  (%2 von %3 erledigt)</source>
+        <translation>%1  (%2 of %3 done)</translation>
     </message>
     <message>
         <source>Webserver: http://%1:%2/</source>
@@ -16559,6 +16567,18 @@ Click opens “%2”</translation>
         <translation>marks received</translation>
     </message>
     <message>
+        <source>%1 ohne Turnierende</source>
+        <translation>%1 not yet closed</translation>
+    </message>
+    <message>
+        <source>Turnierende offen</source>
+        <translation>not yet closed</translation>
+    </message>
+    <message>
+        <source>Alle Turniere haben ein Ergebnis; Turnierende noch offen.</source>
+        <translation>All competitions have a result; some are not yet closed.</translation>
+    </message>
+    <message>
         <source>Gerade läuft kein Turnier.</source>
         <translation>No competition is in progress.</translation>
     </message>
@@ -20047,6 +20067,34 @@ On air it only applies from the next graphic.</translation>
 </context>
 <context>
     <name>tz::WdsfVeranstaltungslader</name>
+    <message>
+        <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
+        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
+    </message>
+    <message>
+        <source>die WDSF führt keine Endrunde</source>
+        <translation>the WDSF has no final</translation>
+    </message>
+    <message>
+        <source>die Endrunde ist nicht übernommen</source>
+        <translation>the final was not imported</translation>
+    </message>
+    <message>
+        <source>in der Endrunde fehlen Wertungen</source>
+        <translation>marks are missing in the final</translation>
+    </message>
+    <message>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Fehlende Wertungen bitte im Reiter „Ablauf“ ergänzen und das Turnier dort abschließen.</source>
+        <translation>No complete final result (%1); the competition stays open. Please add the missing marks on the “Procedure” tab and complete the competition there.</translation>
+    </message>
+    <message>
+        <source>Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
+        <translation>The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+    </message>
+    <message>
+        <source>%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und das Ergebnis hier bleiben, wie sie sind.</source>
+        <translation>%1 %2: The data of the WDSF cannot be imported completely (%3). The rounds and the result here stay as they are.</translation>
+    </message>
     <message>
         <source>Disziplin „%1“ führt das Programm nicht.</source>
         <translation>The program does not handle the discipline “%1”.</translation>

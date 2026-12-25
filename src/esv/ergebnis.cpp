@@ -423,7 +423,7 @@ public:
     Erzeuger(const Veranstaltung &v, const Turnier &t, const Optionen &o, const Turnier *ursprung = nullptr)
         : v_(v), t_(t), u_(ursprung ? *ursprung : t), kombiniert_(ursprung != nullptr), l2_(o.version == Version::V2_0_0)
     {
-        endergebnis_ = o.endergebnis ? *o.endergebnis : turnierstand(t).zustand == Turnierzustand::Abgeschlossen;
+        endergebnis_ = o.endergebnis ? *o.endergebnis : endergebnisFuerUnterlagen(t);
     }
 
     Ergebnisdatei erzeuge(Version version);
