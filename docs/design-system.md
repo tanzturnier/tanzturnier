@@ -121,7 +121,7 @@ WARTET
 3 Punkte vor dem Abschluss offen
 Offen: Ergebnisliste nicht erstellt (TSO D 5.5.5)        [Ergebnisliste anzeigen …]
 Offen: Turnierbericht fehlt (TSO C 16.3.2)               [Turnierbericht anzeigen …]
-                                [Turnier abschließen] [Trotzdem abschließen …]
+                                [Trotzdem abschließen …] [Turnier abschließen]
 ```
 
 Fehlende Unterlagen sind am Turnierende normale Restarbeit (`Wartet`, gelb), kein zweiter roter Kasten. Nur ein Fehler (z. B. im Wertungsgericht, mit Knopf „Wertungsgericht prüfen …“) macht den Stand `Blockiert`.
@@ -142,6 +142,11 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Eine primäre Aktion pro Bereich, gefüllt in der Akzentfarbe (`setzeHauptaktion` in `src/app/systemfarben.h`); gesperrt ohne Füllung.
 - Sekundäre Aktionen als normale Buttons.
 - Potenziell folgenreiche Aktionen mit Verb und Konsequenz benennen: `Neu auslosen …`, `Turnier abschließen`.
+- Fachliche Aktionen tragen immer Text (`Neu auslosen …`, `Runde freigeben`). Für sie gibt es kein Symbol, das unter Zeitdruck sicher gelesen wird. Einzige Zugabe: ein Drucker vor dem Text an jedem Knopf, der druckt oder eine Druckvorschau öffnet (`setzeDrucksymbol` in `src/app/systemfarben.h`); „anzeigen …“ in der Liste der offenen Punkte und `Vorschau …` im Druckdialog bleiben ohne.
+- Nur Symbol: allein bei allgemein bekannten Werkzeugen (`?`, `−`, `+`), immer mit Tooltip und zugänglichem Namen.
+- Ein Knopf klingt nie wie ein Zustand: `Start der Runde melden` statt `Runde läuft`. Ein Knopf, der nur einen sichtbaren Reiter öffnet, entfällt.
+- Rückfragen im Ablauf antworten mit dem Verb der Aktion (`Neu auslosen` / `Abbrechen`), nicht mit Ja/Nein; Vorgabe ist der Abbruch. Ja/Nein bleibt nur bei echten Wissensfragen.
+- Ganz rechts unten steht immer die Hauptaktion; Ausnahmewege (`Trotzdem abschließen …`) stehen links daneben.
 - Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.
 - Drucken: je Liste ein eigener Knopf, der direkt die Vorschau öffnet (Spalte „Unterlagen“ im Ablauf, Zeilen im Dialog „Listen drucken“). Keine Auswahl in einer Liste mit gemeinsamem Knopf darunter; nur mehrere Listen zusammen laufen über Haken und „Angehakte zusammen …“.
 

@@ -1,6 +1,8 @@
 #include "systemfarben.h"
 
+#include <QAbstractButton>
 #include <QEvent>
+#include <QIconEngine>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QApplication>
@@ -205,6 +207,58 @@ QIcon farbpunkt(Farbrolle r, bool hohl)
     const QIcon icon(bild);
     cache.insert(schluessel, icon);
     return icon;
+}
+
+namespace {
+// Gezeichnet statt Bilddatei: folgt so der Textfarbe (hell, dunkel, gesperrt) und jeder Auflösung.
+class Druckermaler : public QIconEngine {
+public:
+    void paint(QPainter *p, const QRect &rect, QIcon::Mode mode, QIcon::State) override
+    {
+        const QColor c = QApplication::palette().color(mode == QIcon::Disabled ? QPalette::Disabled : QPalette::Active,
+                                                       QPalette::ButtonText);
+        const qreal seite = std::min(rect.width(), rect.height());
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->translate(rect.center().x() + 0.5 - seite / 2, rect.center().y() + 0.5 - seite / 2);
+        p->scale(seite / 16, seite / 16);
+        p->setPen(QPen(c, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p->setBrush(Qt::NoBrush);
+        p->drawPolyline(QPolygonF({{4.5, 5.5}, {4.5, 1.7}, {11.5, 1.7}, {11.5, 5.5}}));         // Papier oben
+        p->drawPolyline(QPolygonF({{4.5, 11.5}, {1.7, 11.5}, {1.7, 5.5}, {14.3, 5.5}, {14.3, 11.5}, {11.5, 11.5}})); // Gehäuse
+        p->drawRect(QRectF(4.5, 9, 7, 5.3));                                                    // Ausdruck
+        p->restore();
+    }
+    QPixmap pixmap(const QSize &groesse, QIcon::Mode mode, QIcon::State state) override
+    {
+        QPixmap bild(groesse);
+        bild.fill(Qt::transparent);
+        QPainter p(&bild);
+        paint(&p, QRect(QPoint(0, 0), groesse), mode, state);
+        return bild;
+    }
+    QIconEngine *clone() const override { return new Druckermaler(*this); }
+};
+} // namespace
+
+void setzeDrucksymbol(QAbstractButton *knopf)
+{
+    knopf->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::DocumentPrint, QIcon(new Druckermaler)));
+}
+
+QString statuszeichen(const QString &schluessel)
+{
+    if (schluessel == QLatin1String("bereit"))
+        return QStringLiteral("○ ");
+    if (schluessel == QLatin1String("wartet"))
+        return QStringLiteral("◷ ");
+    if (schluessel == QLatin1String("blockiert"))
+        return QStringLiteral("! ");
+    if (schluessel == QLatin1String("erledigt"))
+        return QStringLiteral("✓ ");
+    if (schluessel == QLatin1String("hinweis"))
+        return QStringLiteral("⊘ ");
+    return {};
 }
 
 void setzeTextrolle(QWidget *w, Farbrolle r, bool fett)

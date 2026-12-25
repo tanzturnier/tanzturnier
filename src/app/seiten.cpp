@@ -337,6 +337,7 @@ QLabel *Seite::ueberschrift(const QString &text)
 QPushButton *Seite::druckKnopf(const QString &text, Liste liste)
 {
     auto *b = knopf(text, this);
+    setzeDrucksymbol(b);
     b->setToolTip(tr("Öffnet die Druckvorschau; von dort drucken oder als PDF speichern."));
     b->setProperty("druckListe", static_cast<int>(liste));
     connect(b, &QPushButton::clicked, this, [this, liste] {
@@ -1771,7 +1772,9 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
 
     auto *knoepfe = new QHBoxLayout;
     auto *plus = knopf(tr("Starter hinzufügen …"), this);
-    auto *minus = knopf(tr("Aus dem Turnier nehmen"), this);
+    auto *minus = knopf(tr("Aus dem Turnier nehmen …"), this);
+    minus->setToolTip(tr("Streicht die Meldung aus diesem Turnier, samt schon erfassten Wertungen (mit Rückfrage). "
+                         "Für eine Abmeldung die Spalte „Meldung“ benutzen."));
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
     // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.

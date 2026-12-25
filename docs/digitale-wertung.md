@@ -5,7 +5,7 @@ Später soll eine eigene Android-App dieselbe Schnittstelle nutzen.
 
 ## Im Turnierfenster
 
-Unter **Ablauf → Wertungen erfassen → Digis …** oder über den Reiter **Digis** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Verlassen des Reiters werden sie ausgeblendet.
+Im Turnierfenster im Reiter **Digis** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Verlassen des Reiters werden sie ausgeblendet.
 
 **Runde freigeben** öffnet die aktuelle Wertung für die eingeteilten Wertungsrichter. Kreuzrunden benötigen Einzelkreuze. Der erste übernommene Bogen markiert die Runde als digital. Bereits manuell ausgefüllte Zettel sind vor Überschreiben geschützt. Die Tabelle zeigt Verbindung, Kontakt, Akku, Tanzfortschritt und erfasste Bögen. Über **Runde sperren** lässt sich die Annahme unterbrechen.
 

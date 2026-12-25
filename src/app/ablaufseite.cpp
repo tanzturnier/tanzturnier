@@ -368,7 +368,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     // Zeitplan: Startsignal der Runde bzw. der Siegerehrung. Nur sichtbar, wenn
     // sie für heute eingeplant ist.
     m_laufText = new QLabel(this);
-    m_laeuft = knopf(tr("Runde läuft"), this);
+    m_laeuft = knopf(tr("Start der Runde melden"), this);
     m_laeuftZurueck = knopf(tr("Start zurücknehmen"), this);
     auto *laufZeile = new QHBoxLayout;
     laufZeile->addWidget(m_laeuft);
@@ -479,8 +479,8 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     unten->addWidget(m_durchlauf);
     connect(m_durchlauf, &QPushButton::clicked, this, [this] { laufeBisEndrunde(); });
     unten->addWidget(m_grund, 1);
+    unten->addWidget(m_trotzdem); // links: der gewohnte Platz ganz rechts bleibt die Hauptaktion
     unten->addWidget(m_weiter);
-    unten->addWidget(m_trotzdem);
     l->addLayout(unten);
 
     m_weiter->installEventFilter(new Wiederholsperre(this));
@@ -535,8 +535,8 @@ QWidget *AblaufSeite::bauePruefung()
     });
     knoepfe->addWidget(bearbeiten);
     knoepfe->addWidget(m_kombiOeffnen);
-    knoepfe->addWidget(m_ausfall);
     knoepfe->addStretch();
+    knoepfe->addWidget(m_ausfall); // abgesetzt von den harmlosen Knöpfen
     // F1 (TSO D 8.1.8): Prüfpunkt Genehmigung bei zu wenigen Wertungsrichtern.
     m_genehmigungBox = new QGroupBox(tr("Genehmigung der Wertungsrichterzahl"), w);
     auto *gl = new QFormLayout(m_genehmigungBox);
@@ -620,7 +620,7 @@ QWidget *AblaufSeite::bauePruefung()
                                                              tr("Grund (für den Turnierbericht):"));
         if (grund.isNull())
             return;
-        if (!frage(tr("Turnier fällt aus"), tr("Das Turnier wird als ausgefallen vermerkt. Fortfahren?")))
+        if (!frage(tr("Turnier fällt aus"), tr("Das Turnier wird als ausgefallen vermerkt. Fortfahren?"), tr("Als ausgefallen vermerken")))
             return;
         lasseTurnierAusfallen(*t, jetzt(), grund.toStdString());
         geaendert();
@@ -646,10 +646,11 @@ QWidget *AblaufSeite::baueCheckin()
     auto *knoepfe = new QHBoxLayout;
     auto *alle = m_alleAnwesend = knopf(tr("Alle offenen anwesend"), w);
     auto *nach = knopf(tr("Paar nachmelden …"), w);
-    auto *suchen = knopf(tr("Paar suchen …"), w);
+    auto *suchen = knopf(tr("Check-in öffnen …"), w);
+    suchen->setToolTip(tr("Öffnet das Check-in-Fenster für dieses Turnier: suchen, scannen, einchecken"));
     m_nachmeldenKnopf = nach;
-    m_suchenKnopf = suchen;
     auto *nummern = knopf(tr("Startnummern drucken …"), w);
+    setzeDrucksymbol(nummern);
     knoepfe->addWidget(alle);
     knoepfe->addWidget(nach);
     knoepfe->addWidget(suchen);
@@ -666,7 +667,8 @@ QWidget *AblaufSeite::baueCheckin()
             return m.status != Meldestatus::Abgemeldet && m.anwesenheit == Anwesenheit::Offen;
         });
         if (n > 0 && frage(tr("Alle offenen anwesend"), n == 1 ? starterText(*m_k.v, *t, tr("1 Paar als anwesend vermerken?"))
-                                                               : starterText(*m_k.v, *t, tr("%1 Paare als anwesend vermerken?")).arg(n)))
+                                                               : starterText(*m_k.v, *t, tr("%1 Paare als anwesend vermerken?")).arg(n),
+                           tr("Als anwesend vermerken")))
             alleAnwesend();
     });
     connect(nach, &QPushButton::clicked, this, &AblaufSeite::nachmeldeDialog);
@@ -724,7 +726,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_gruppen->setToolTip(tr("Zahl der Gruppen für das nächste Auslosen"));
     m_losen = knopf(tr("Auslosen"), los);
     m_losen->setAutoDefault(true); // Eingabetaste löst aus: der Knopf hat nach dem Schrittwechsel den Fokus
-    m_extern = knopf(tr("Externe Auslosung übernehmen …"), los);
+    m_extern = knopf(tr("Auslosung eingeben …"), los);
     lz->addWidget(m_gruppen);
     lz->addWidget(m_losen);
     lz->addWidget(m_extern);
@@ -781,7 +783,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
         if (neu == r->eingabeart)
             return;
         if ((!ohneWertungen(*r) || std::any_of(r->kreuzsummen.begin(), r->kreuzsummen.end(), [](int x) { return x >= 0; }))
-            && !frage(tr("Eingabe umstellen"), tr("Bereits erfasste Kreuze dieser Runde werden verworfen. Umstellen?"))) {
+            && !frage(tr("Eingabe umstellen"), tr("Bereits erfasste Kreuze dieser Runde werden verworfen. Umstellen?"), tr("Umstellen"))) {
             fuelleRundenermittlung();
             return;
         }
@@ -839,10 +841,8 @@ QWidget *AblaufSeite::baueWertung()
     m_ajsErfassen->setObjectName(QStringLiteral("ajsErfassen"));
     m_ajsErfassen->setToolTip(tr("Öffnet den ersten offenen Zettel"));
     m_ajsErfassen->setMinimumSize(m_ajsErfassen->sizeHint() + QSize(32, 10));
-    auto *ajsDigis = knopf(tr("Digis …"), m_ajsWertung);
     auto *aktionen = new QHBoxLayout;
     aktionen->addWidget(m_ajsErfassen);
-    aktionen->addWidget(ajsDigis);
     aktionen->addStretch();
     m_ajsKopf = new QLabel(m_ajsWertung);
     m_ajsKopf->setWordWrap(true);
@@ -868,7 +868,6 @@ QWidget *AblaufSeite::baueWertung()
         const int wr = i->data(Qt::UserRole).toInt();
         ajsDialog(AjsDialogSeite::Erfassung, wr, spalte);
     });
-    connect(ajsDigis, &QPushButton::clicked, this, &AblaufSeite::digisOeffnen);
     m_wertungStapel = new QStackedWidget(w);
     // Zettel je Wertungsrichter
     auto *zw = new QWidget(w);
@@ -903,9 +902,6 @@ QWidget *AblaufSeite::baueWertung()
     connect(m_tastenhilfe, &QPushButton::clicked, this, [this] {
         QToolTip::showText(m_tastenhilfe->mapToGlobal(QPoint(0, m_tastenhilfe->height())), m_tastenhilfe->toolTip(), m_tastenhilfe);
     });
-    auto *digis = knopf(tr("Digis …"), zw);
-    kopf->addWidget(digis);
-    connect(digis, &QPushButton::clicked, this, &AblaufSeite::digisOeffnen);
     m_zettel = new ZettelTabelle(zw);
     m_zettel->setAccessibleName(tr("Wertungszettel des ausgewählten Wertungsrichters"));
     m_zettelStand = new QLabel(zw);
@@ -954,7 +950,7 @@ QWidget *AblaufSeite::baueWertung()
         m_wrWechselZurueck->setToolTip(sperre.isEmpty() ? wrWechselText() : sperre);
     });
     sonderfall->setMenu(menue);
-    auto *weg = m_vermerkWeg = knopf(tr("Vermerk entfernen"), w);
+    auto *weg = m_vermerkWeg = knopf(tr("Vermerk entfernen …"), w);
     knoepfe->addWidget(sonderfall);
     knoepfe->addWidget(weg);
     knoepfe->addStretch();
@@ -1030,8 +1026,14 @@ QWidget *AblaufSeite::baueWertung()
         }
         const int na = static_cast<int>(r->ausfaelle.size());
         if (z >= na) { // Zeilen nach den Ausfällen: Schrittvermerke
-            if (z - na < static_cast<int>(r->schrittvermerke.size()))
-                entferneSchrittvermerkFuer(r->schrittvermerke[static_cast<size_t>(z - na)].startnummer);
+            if (z - na < static_cast<int>(r->schrittvermerke.size())) {
+                const int nr = r->schrittvermerke[static_cast<size_t>(z - na)].startnummer;
+                if (frage(tr("Vermerk entfernen"),
+                          tr("Der Vermerk wegen Schrittbegrenzung für Nr. %1 wird entfernt.").arg(nr)
+                              + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
+                          tr("Entfernen")))
+                    entferneSchrittvermerkFuer(nr);
+            }
             return;
         }
         // Rücknahme mit Rückfrage und Vermerk: Die Zeile im Turnierbericht verschwindet mit dem
@@ -1043,7 +1045,8 @@ QWidget *AblaufSeite::baueWertung()
                          (dq ? tr("Die Disqualifikation von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet.")
                              : tr("Der Ausfall von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet."))
                                  .arg(weg.startnummer)
-                             + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?")))
+                             + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
+                         tr("Zurücknehmen")))
             return;
         r->ausfaelle.erase(r->ausfaelle.begin() + z);
         vermerke(*t, jetzt(), "Ausfall",
@@ -1194,14 +1197,16 @@ void AblaufSeite::stichrunde(bool platzEins)
         std::string durch;
         if (pflicht) {
             if (!frage(titel, tr("Platz %1 ist geteilt (Nr. %2). Das Regelwerk sieht dafür eine Stichrunde vor. Jetzt ansetzen?")
-                                  .arg(qs(platzText(a.platz)), nr.join(QStringLiteral(", ")))))
+                                  .arg(qs(platzText(a.platz)), nr.join(QStringLiteral(", "))),
+                       tr("Stichrunde ansetzen")))
                 return;
             durch = "Regelwerk";
         } else if (platzEins) {
             const QString wer = qs(zustaendigFuerPlatzEins(regeln));
             if (!frage(titel, tr("Platz 1 ist auch nach Regel 11 geteilt (Nr. %1).\n\nÜber Stichrunde oder geteilten Platz "
-                                 "entscheidet: %2 (%3).\n\nHat %2 eine Stichrunde angeordnet? Nein = der Platz bleibt geteilt.")
-                                  .arg(nr.join(QStringLiteral(", ")), wer, qs(tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins))))) {
+                                 "entscheidet: %2 (%3).\n\nHat %2 eine Stichrunde angeordnet?")
+                                  .arg(nr.join(QStringLiteral(", ")), wer, qs(tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins))),
+                       tr("Stichrunde ansetzen"), tr("Platz bleibt geteilt"))) {
                 vermerke(*t, jetzt(), "Stichrunde", gleichstandPlatzEinsVermerk(regeln));
                 geaendert();
                 aktualisiereStatus();
@@ -1212,7 +1217,8 @@ void AblaufSeite::stichrunde(bool platzEins)
                                     "Die Stichrunde ist Pflicht (%4). Jetzt ansetzen?")
                                      .arg(nr.join(QStringLiteral(", ")), qs(platzText(a.platz)))
                                      .arg(a.freiePlaetze)
-                                     .arg(qs(tsoFundstelle(regeln, Fundstelle::StichrundePflicht))))) {
+                                     .arg(qs(tsoFundstelle(regeln, Fundstelle::StichrundePflicht))),
+                          tr("Stichrunde ansetzen"))) {
             return;
         }
         std::string fehler;
@@ -1334,7 +1340,7 @@ QWidget *AblaufSeite::baueEnde()
     m_offen->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_offen->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_wiederOeffnen = knopf(tr("Korrektur: Turnier wieder öffnen …"), w);
-    // B20: „Trotzdem abschließen …“ rechts neben dem (gesperrten) Hauptknopf; sichtbar nur
+    // B20: „Trotzdem abschließen …“ links neben dem (gesperrten) Hauptknopf; sichtbar nur
     // am Turnierende mit offenen Punkten. Ein normaler Knopf, damit der Weg zu finden ist,
     // aber weder Hauptaktion noch Standardknopf; der Abschluss verlangt eine Begründung.
     m_trotzdem = new QPushButton(tr("Trotzdem abschließen …"), this); // sitzt in der unteren Leiste (Konstruktor)
@@ -1461,11 +1467,16 @@ std::string AblaufSeite::jetzt() const
     return QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
 }
 
-bool AblaufSeite::frage(const QString &titel, const QString &text) const
+bool AblaufSeite::frage(const QString &titel, const QString &text, const QString &ja, const QString &nein) const
 {
     if (m_frage)
         return m_frage(titel, text);
-    return Systemmeldung::question(const_cast<AblaufSeite *>(this), titel, text) == QMessageBox::Yes;
+    QMessageBox box(QMessageBox::Question, titel, text, QMessageBox::Yes | QMessageBox::No, const_cast<AblaufSeite *>(this));
+    if (!ja.isEmpty()) { // Knöpfe sagen, was geschieht; Vorgabe bleibt der Abbruch
+        box.button(QMessageBox::Yes)->setText(ja);
+        box.button(QMessageBox::No)->setText(nein.isEmpty() ? tr("Abbrechen") : nein);
+    }
+    return Systemmeldung::zeige(box, titel) == QMessageBox::Yes;
 }
 
 void AblaufSeite::meldung(const QString &titel, const QString &text) const
@@ -1602,7 +1613,7 @@ void AblaufSeite::aktualisiereStart()
     if (!startbar && !laeuft)
         return;
     const QString was = ehrung ? tr("Siegerehrung") : tr("Runde");
-    m_laeuft->setText(tr("%1 läuft").arg(was));
+    m_laeuft->setText(ehrung ? tr("Start der Siegerehrung melden") : tr("Start der Runde melden"));
     m_laeuft->setToolTip(ehrung ? tr("Beginn der Siegerehrung für den Zeitplan festhalten")
                                 : tr("Beim ersten Tanz drücken: hält den Beginn für den Zeitplan fest. Bei digitaler Wertung "
                                      "geschieht das mit der Freigabe von selbst."));
@@ -1677,7 +1688,7 @@ void AblaufSeite::aktualisiereStatus()
     const bool zu = t->ablauf.zustand == Ablaufzustand::Abgeschlossen;
     m_zurueck->setEnabled(t->ablauf.schritt != Ablaufschritt::Pruefung && !zu);
     m_zurueck->setToolTip(zu ? tr("Das Turnier ist abgeschlossen. Zum Ändern zuerst „Korrektur: Turnier wieder öffnen …“.")
-                             : QString());
+                             : tr("Blättert einen Schritt zurück. Auslosung und Wertungen bleiben erhalten."));
     m_ausfall->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("Ausfall zurücknehmen …")
                                                                       : tr("Turnier fällt aus …"));
     switch (t->ablauf.schritt) {
@@ -1745,7 +1756,7 @@ void AblaufSeite::aktualisiereStatus()
             status = tr("<b>NÄCHSTER SCHRITT</b><br>%1").arg(aktion.toHtmlEscaped());
         }
     }
-    m_status->setText(status);
+    m_status->setText(statuszeichen(statusZustand) + status);
     m_status->setAccessibleDescription(QString(status).remove(QRegularExpression(QStringLiteral("<[^>]*>"))));
     m_status->setProperty("zustand", statusZustand);
     m_status->style()->unpolish(m_status);
@@ -1936,10 +1947,15 @@ void AblaufSeite::fuelleUnterlagen()
     auto *felder = static_cast<QVBoxLayout *>(m_unterlagenFeld->layout());
     for (const Unterlage &u : std::as_const(m_unterlagen)) {
         auto *b = knopf(u.name, m_unterlagenFeld);
-        b->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::DocumentPrintPreview));
+        setzeDrucksymbol(b);
         b->setToolTip(tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
         // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
         connect(b, &QPushButton::clicked, this, [this, u] { druckeUnterlage(u); }, Qt::QueuedConnection);
+        if (u.code == kPaket || u.code == kRundenpaket) { // das Übliche hebt sich vom Einzelnen darunter ab
+            QFont f = b->font();
+            f.setBold(true);
+            b->setFont(f);
+        }
         felder->insertWidget(felder->count() - 1, b);
         b->show();
     }
@@ -2159,7 +2175,7 @@ void AblaufSeite::kombinieren()
         frageText += tr("Die Meldungen von „%1“ werden in dieses Turnier übernommen und behalten ihre Zugehörigkeit. "
                         "Kombinieren?")
                          .arg(titelVon(v, *p));
-        if (!frage(tr("Kombiniertes Turnier"), frageText))
+        if (!frage(tr("Kombiniertes Turnier"), frageText, tr("Kombinieren")))
             return;
     }
     const std::string f = kombiniere(v, t->id, partner, m_kombiVon->text().trimmed().toStdString(),
@@ -2181,7 +2197,7 @@ void AblaufSeite::kombinationLoesen()
         meldung(tr("Kombiniertes Turnier"), kernText(grund));
         return;
     }
-    if (!frage(tr("Kombiniertes Turnier"), tr("Kombination lösen? Die Meldungen gehen zurück in ihre Turniere.")))
+    if (!frage(tr("Kombiniertes Turnier"), tr("Kombination lösen? Die Meldungen gehen zurück in ihre Turniere."), tr("Kombination lösen")))
         return;
     if (const std::string f = loeseKombination(*m_k.v, t->id); !f.empty()) {
         meldung(tr("Kombiniertes Turnier"), kernText(f));
@@ -2236,7 +2252,6 @@ void AblaufSeite::fuelleCheckin()
     m_checkin->horizontalHeaderItem(1)->setText(starterText(*m_k.v, *t, tr("Paar")));
     m_checkin->setAccessibleName(starterText(*m_k.v, *t, tr("Check-in-Liste der gemeldeten Paare")));
     m_nachmeldenKnopf->setText(starterText(*m_k.v, *t, tr("Paar nachmelden …")));
-    m_suchenKnopf->setText(starterText(*m_k.v, *t, tr("Paar suchen …")));
     for (int z = 0; z < static_cast<int>(ms.size()); ++z) {
         const Meldung &m = *ms[static_cast<size_t>(z)];
         const Starter *s = findeStarter(*m_k.v, m.starterId);
@@ -2559,7 +2574,7 @@ bool AblaufSeite::lose(int gruppen)
     // Liegt schon eine Auslosung vor, wird nie stillschweigend neu gelost.
     if (hatAuslosung(*r)
         && !frage(tr("Neu auslosen"), tr("Für diese Runde liegt bereits eine Auslosung vor. Sie wird ersetzt; bereits "
-                                         "gedruckte Zettel und Listen werden ungültig.\n\nWirklich neu auslosen?")))
+                                         "gedruckte Zettel und Listen werden ungültig.\n\nWirklich neu auslosen?"), tr("Neu auslosen")))
         return false;
     const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
     const auto startwert = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
@@ -2668,7 +2683,7 @@ void AblaufSeite::nachrueckDialog()
     }
     if (!frage(tr("Nachrücken"), starterText(*m_k.v, *t, tr("Nächstplatzierte ausgeschiedene Paare:\n%1\n\nIn die Runde aufnehmen? Die "
                                                             "Entscheidung wird im Turnierbericht vermerkt."))
-                                     .arg(namen.join(QLatin1Char('\n')))))
+                                     .arg(namen.join(QLatin1Char('\n'))), tr("Aufnehmen")))
         return;
     rueckeNachAn(k);
 }
@@ -2908,8 +2923,8 @@ void AblaufSeite::fuelleZettel()
             kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
         }
         m_zettelStand->setText(QString()); // die Abweichung steht im Statuskasten und in den Hinweisen unten
-        m_tastenhilfe->setToolTip(tr("x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · "
-                                     "Rücktaste = letzte Eingabe zurück") + QStringLiteral("\n")
+        m_tastenhilfe->setToolTip(tr("x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · Rücktaste = letzte Eingabe zurück\n"
+                                     "Eingabe = nächstes Feld ohne Änderung · Pfeiltasten bewegen frei") + QStringLiteral("\n")
                                   + zettelKuerzel());
     } else {
         QStringList maengel;
@@ -3642,7 +3657,8 @@ bool AblaufSeite::nimmWrWechselZurueck()
         wer << wrName(id);
     if (!frage(titel, tr("%1\n\nDas bisherige Wertungsgericht gilt wieder: %2.\nSchon gedruckte Zettel neu drucken; ist die Runde schon "
                          "an Digis freigegeben, neu freigeben.\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?")
-                          .arg(wrWechselText(), wer.join(QStringLiteral(", ")))))
+                          .arg(wrWechselText(), wer.join(QStringLiteral(", "))),
+               tr("Zurücknehmen")))
         return false;
     if (!nimmGerichtswechselZurueck(*m_k.v, *t, jetzt())) // während der Rückfrage erfasst, z. B. über ein Digi
         return false;
@@ -3797,11 +3813,12 @@ void AblaufSeite::wrAusfallDialog()
             if (id != wr->currentData().toInt())
                 bleiben << wrName(id);
         if (!frage(tr("Wertungsrichter fällt aus"), tr("%1 wird aus dem Wertungsgericht genommen.\n%2\n\nEs werten weiter: %3.\n\nFortfahren?")
-                                                        .arg(wr->currentText(), gerichtswechselText(), bleiben.join(QStringLiteral(", ")))))
+                                                        .arg(wr->currentText(), gerichtswechselText(), bleiben.join(QStringLiteral(", "))),
+                   tr("Aus dem Gericht nehmen")))
             return;
     } else if (ersetzen->isChecked()
                && !frage(tr("Ersatzwertungsrichter"), tr("%1 wird aus dem Wertungsgericht genommen, %2 wertet dafür.\n%3\n\nFortfahren?")
-                                                          .arg(wr->currentText(), kandidat->currentText(), gerichtswechselText()))) {
+                                                          .arg(wr->currentText(), kandidat->currentText(), gerichtswechselText()), tr("Ersatz einsetzen"))) {
         return;
     }
     if (ersetzen->isChecked())
@@ -3852,7 +3869,7 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
     if (!verstoesse.empty()
         && !frage(tr("Ersatzwertungsrichter"), tr("Mit diesem Ersatz passt das Wertungsgericht nicht zu den Regeln:\n\n%1\n\n"
                                                   "Trotzdem einsetzen? Der Verstoß wird im Turnierbericht vermerkt.")
-                                                   .arg(zeilen.join(u'\n'))))
+                                                   .arg(zeilen.join(u'\n')), tr("Trotzdem einsetzen")))
         return false;
     const bool begonnen = turnierHatBegonnen(*t);
     const bool abDieser = gerichtswechselAbDieserRunde();
@@ -4041,10 +4058,10 @@ void AblaufSeite::fuelleEnde()
     const auto offen = offeneAbschlusspunkte(lage);
     const bool zu = t->ablauf.zustand == Ablaufzustand::Abgeschlossen;
     if (zu) {
-        m_abschlussStatus->setText(tr("<b>ABGESCHLOSSEN</b><br>Korrekturen nur über „Turnier wieder öffnen“ (mit Vermerk)."));
+        m_abschlussStatus->setText(statuszeichen(QStringLiteral("erledigt")) + tr("<b>ABGESCHLOSSEN</b><br>Korrekturen nur über „Turnier wieder öffnen“ (mit Vermerk)."));
         m_abschlussStatus->setProperty("zustand", QStringLiteral("erledigt"));
     } else if (offen.empty()) {
-        m_abschlussStatus->setText(tr("<b>ABSCHLUSS BEREIT</b><br>Alle erforderlichen Unterlagen und Prüfungen sind erledigt."));
+        m_abschlussStatus->setText(statuszeichen(QStringLiteral("erledigt")) + tr("<b>ABSCHLUSS BEREIT</b><br>Alle erforderlichen Unterlagen und Prüfungen sind erledigt."));
         m_abschlussStatus->setProperty("zustand", QStringLiteral("erledigt"));
     } else {
         // B19: kein zweiter roter Kasten; der Stand steht im Banner oben.
@@ -4219,7 +4236,7 @@ bool AblaufSeite::weiter()
                                           m_meldung)) {
                 // Ohne diese Wahl gäbe es keinen Weg zurück in die laufende Runde (z. B. nach einem Nachrücken).
                 if (!frage(tr("Nächste Runde"), tr("Mit der schon angelegten Runde unverändert weitermachen? Starterfeld, Auslosung und Wertungen "
-                                                   "bleiben, wie sie sind. Das wird im Turnierbericht vermerkt.")))
+                                                   "bleiben, wie sie sind. Das wird im Turnierbericht vermerkt."), tr("Runde behalten"), tr("Zurück zur Qualifikation")))
                     return false;
                 vermerke(*t, jetzt(), "Schnitt", satz("%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.",
                                                       rundenName(*t, ri + 1)));
@@ -4258,7 +4275,7 @@ bool AblaufSeite::weiter()
         break;
     case Ablaufschritt::Turnierende:
         if (!frage(tr("Turnier abschließen"), tr("Das Turnier abschließen? Korrekturen sind danach nur über "
-                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk).")))
+                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk)."), tr("Turnier abschließen")))
             return false;
         schliesseTurnierAb(*t, jetzt());
         vermerke(*t, jetzt(), "Abschluss", satz("Turnier abgeschlossen."));
@@ -4284,7 +4301,8 @@ bool AblaufSeite::schliesseTrotzdemAb(const QString &begruendung)
                (offen.size() == 1 ? tr("1 Punkt ist noch offen.") : tr("%1 Punkte sind noch offen.").arg(offen.size()))
                    + QStringLiteral(" ")
                    + tr("Das Turnier trotzdem abschließen? Die offenen Punkte und die Begründung werden im "
-                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“.")))
+                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“."),
+               tr("Trotzdem abschließen")))
         return false;
     if (!schliesseTurnierTrotzdemAb(*t, jetzt(), begruendung.toStdString(), offen))
         return false;

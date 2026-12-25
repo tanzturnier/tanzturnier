@@ -115,7 +115,7 @@ void ZettelLeiste::beschrifte(int index)
                             : e.zustand == Zettelzustand::Fehlerhaft ? tr("Plätze doppelt oder fehlend, bitte korrigieren")
                                                                      : tr("Zettel vollständig, Kreuzzahl weicht vom Soll ab");
     const QString text = (e.kennung + QLatin1Char(' ') + e.name).trimmed() + QStringLiteral(": ") + zustand;
-    k->setToolTip(text);
+    k->setToolTip(text + QLatin1Char('\n') + tr("Bild ab/auf = Zettel blättern"));
     k->setAccessibleName(text);
     k->setProperty("zustand", QString::fromLatin1(schluessel(e.zustand)));
     k->style()->unpolish(k);
