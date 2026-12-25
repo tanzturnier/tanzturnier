@@ -94,6 +94,8 @@ struct Kontext {
     // einheitliche Startnummern) hier nicht geändert werden dürfen – am
     // Arbeitsplatz gehören sie dem Hauptrechner. Leer = erlaubt.
     std::function<QString()> starterGesperrt;
+    // Ebenso für neue Einträge in der Wertungsrichterliste. Leer = erlaubt.
+    std::function<QString()> wertungsrichterGesperrt;
     std::function<bool(QString *fehler)> sichereVorErsetzen;
 };
 

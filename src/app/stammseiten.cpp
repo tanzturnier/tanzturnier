@@ -142,16 +142,7 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
 int WertungsrichterSeite::fuegeHinzu()
 {
     auto &pool = m_k.v->wertungsrichter;
-    Wertungsrichter w;
-    w.id = naechsteId(pool);
-    // Nächste noch freie Kennung.
-    for (int i = 0;; ++i) {
-        const std::string k = wrKennung(i);
-        if (std::none_of(pool.begin(), pool.end(), [&](const Wertungsrichter &x) { return x.kennung == k; })) {
-            w.kennung = k;
-            break;
-        }
-    }
+    const Wertungsrichter w = neuerWertungsrichter(*m_k.v);
     pool.push_back(w);
     zeige(-1);
     m_k.geaendert();

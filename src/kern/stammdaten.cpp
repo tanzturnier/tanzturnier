@@ -523,6 +523,17 @@ std::string wrKennung(int index)
     return k;
 }
 
+Wertungsrichter neuerWertungsrichter(const Veranstaltung &v)
+{
+    const auto &pool = v.wertungsrichter;
+    Wertungsrichter w;
+    w.id = naechsteId(pool);
+    for (int i = 0; w.kennung.empty(); ++i)
+        if (const std::string k = wrKennung(i); std::none_of(pool.begin(), pool.end(), [&](const Wertungsrichter &x) { return x.kennung == k; }))
+            w.kennung = k;
+    return w;
+}
+
 void vergebeKennungen(Veranstaltung &v)
 {
     for (size_t i = 0; i < v.wertungsrichter.size(); ++i)

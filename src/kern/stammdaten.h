@@ -145,6 +145,8 @@ bool wendePanelAn(const Veranstaltung &v, Turnier &t, int panelId);
 
 // A … Z, AA, AB, … (wie Tabellenspalten); index ab 0.
 std::string wrKennung(int index);
+// Neuer Eintrag mit nächster ID und erster freier Kennung (noch nicht in der Liste).
+Wertungsrichter neuerWertungsrichter(const Veranstaltung &v);
 // Vergibt die Kennungen der zentralen Liste fortlaufend in ihrer Reihenfolge.
 void vergebeKennungen(Veranstaltung &v);
 // Setzt die Tänze des Turniers; vorhandene Wertungen der Runden, die die

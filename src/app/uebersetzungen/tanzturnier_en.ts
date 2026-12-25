@@ -8977,6 +8977,38 @@ Jetzt neu anzeigen und drucken?</source>
 
 Show and print it now?</translation>
     </message>
+    <message>
+        <source>Neue Person eintragen …</source>
+        <translation>Enter new person …</translation>
+    </message>
+    <message>
+        <source>Vorname Nachname</source>
+        <translation>First name Last name</translation>
+    </message>
+    <message>
+        <source>LTV</source>
+        <translation>LTV</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Nation</translation>
+    </message>
+    <message>
+        <source>Ohne Verein wird die Vereinsregel nicht geprüft. Lizenz und Verbandsnummer später unter „Wertungsrichter“ ergänzen.</source>
+        <translation>Without a club, the club rule is not checked. Add licence and association number later under “Adjudicators”.</translation>
+    </message>
+    <message>
+        <source>Neue Person</source>
+        <translation>New person</translation>
+    </message>
+    <message>
+        <source>%1 gehört schon zum Wertungsgericht dieses Turniers.</source>
+        <translation>%1 is already on the adjudicating panel of this competition.</translation>
+    </message>
+    <message>
+        <source>%1 steht schon in der Liste und ist jetzt ausgewählt.</source>
+        <translation>%1 is already in the list and is now selected.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -12564,6 +12596,10 @@ Replace the pages with the contents of the open file and update from it in futur
     <message>
         <source>Ablauf: Zettel dieses Wertungsrichters öffnen</source>
         <translation>Procedure: open this adjudicator’s sheet</translation>
+    </message>
+    <message>
+        <source>Steht die Person nicht in der Liste, trägt sie der Hauptrechner unter „Wertungsrichter“ ein.</source>
+        <translation>If the person is not in the list, the main computer adds them under “Adjudicators”.</translation>
     </message>
 </context>
 <context>

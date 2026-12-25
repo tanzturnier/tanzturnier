@@ -639,6 +639,9 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                                  "Starterliste); hier nur Meldungen dieses Turniers.")
                             : QString();
     };
+    m_kontext.wertungsrichterGesperrt = [this] {
+        return m_nurAnsicht ? tr("Steht die Person nicht in der Liste, trägt sie der Hauptrechner unter „Wertungsrichter“ ein.") : QString();
+    };
     m_kontext.turnierlisteHalten = [this] { return turnierlisteHalten(); };
     m_kontext.turnierlisteLoslassen = [this] { turnierlisteLoslassen(); };
     m_kontext.turnierBearbeitetVon = [this](int turnierId) {
