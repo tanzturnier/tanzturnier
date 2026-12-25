@@ -91,7 +91,15 @@ protected:
             wertBreite = std::max(wertBreite, fm.horizontalAdvance(z.wert));
             balken = balken || z.gesamt > 0;
         }
-        const int textBreite = balken ? static_cast<int>(width() * 0.46) : width() - wertBreite - 12;
+        // Lange Titel (z. B. „Adult Latein (WDSF World Championship)“) bekommen Platz vom Balken,
+        // solange diesem eine brauchbare Mindestbreite bleibt; erst danach wird gekürzt.
+        int textBedarf = 0;
+        for (const Balkenzeile &z : m_zeilen)
+            textBedarf = std::max({textBedarf, fm.horizontalAdvance(z.text), QFontMetrics(klein).horizontalAdvance(z.zusatz)});
+        const int mindestBalken = std::max(110, static_cast<int>(width() * 0.2));
+        const int textGrenze = width() - wertBreite - 20 - mindestBalken;
+        const int textBreite = balken ? std::max(std::min(textBedarf + 22, textGrenze), std::min(static_cast<int>(width() * 0.46), textGrenze))
+                                      : width() - wertBreite - 12;
         for (int i = 0; i < static_cast<int>(m_zeilen.size()); ++i) {
             const Balkenzeile &z = m_zeilen[static_cast<size_t>(i)];
             const QRect r(0, i * hoehe(), width(), hoehe());
@@ -417,7 +425,7 @@ void UebersichtSeite::baue()
         u.jeTag = alle.jeTag;
         for (const Standgruppe &g : alle.jeTag)
             if (!g.tag.empty() && g.tag < aktuell)
-                m_reste += g.offen + g.laufen;
+                m_reste += g.offen + g.laufen + g.ohneTurnierende;
     }
     const bool getrennt = m_verbunden && !m_verbunden();
     QString zeile = !m_turniertag          ? tr("Vorbereitung")
@@ -611,6 +619,8 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         }
     }
     QStringList stand{laufenText(u.laufen), tr("%1 offen").arg(u.offen)};
+    if (!u.ohneTurnierende.empty())
+        stand << tr("%1 ohne Turnierende").arg(u.ohneTurnierende.size());
     if (u.ausgefallen)
         stand << tr("%1 ausgefallen").arg(u.ausgefallen);
     const Checkinstand &da = u.eingecheckt;
@@ -646,7 +656,10 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     QVBoxLayout *k = nullptr;
     QFrame *laeuft = karte(tr("Läuft jetzt · erfasste Wertungen"), &k);
     std::vector<Balkenzeile> zeilen;
-    for (int i : u.laufende) {
+    // Danach die mit Ergebnis, denen das Turnierende fehlt: Siegerehrung, Unterlagen, Freigabe im Saal.
+    std::vector<int> imGang = u.laufende;
+    imGang.insert(imGang.end(), u.ohneTurnierende.begin(), u.ohneTurnierende.end());
+    for (int i : imGang) {
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
         const Wertungsstand a = wertungsStand(t);
         using Art = Wertungsstand::Art;
@@ -654,13 +667,17 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         z.text = anzeigeTitelMitForm(*m_k.v, t, i);
         const int letzte = static_cast<int>(t.runden.size()) - 1;
         QStringList zusatz;
+        const bool ohneEnde = std::find(u.ohneTurnierende.begin(), u.ohneTurnierende.end(), i) != u.ohneTurnierende.end();
         // Nächster Schritt, wenn die Wertungen da sind.
         const Ablaufschritt schritt = t.ablauf.schritt;
         if (a.vollstaendig() && a.art != Art::Stichrunde)
             zusatz << (schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
                        : schritt == Ablaufschritt::Endrundenergebnis ? tr("Ergebnis prüfen")
+                       : ohneEnde                                    ? tr("Turnierende offen")
                        : schritt == Ablaufschritt::Qualifikation     ? tr("nächste Runde festlegen")
                                                                      : tr("bereit zum Auswerten"));
+        else if (ohneEnde)
+            zusatz << tr("Turnierende offen");
         if (t.datum != m_tag && !t.datum.empty())
             zusatz << anzeigeLocale().toString(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate), datumsmuster(QStringLiteral("ddd dd.MM.")));
         if (a.art == Art::Stichrunde)
@@ -728,6 +745,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     }
     k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(u.laufen        ? tr("Alle Turniere sind begonnen.")
                                                                       : anzahl == 0 ? tr("Keine Turniere.")
+                                                                      : !u.ohneTurnierende.empty() ? tr("Alle Turniere haben ein Ergebnis; Turnierende noch offen.")
                                                                                     : tr("Alle Turniere sind erledigt."), 1, false, true))
                                 : new Balkenliste(std::move(zeilen)));
     if (u.naechste.size() > 6)
