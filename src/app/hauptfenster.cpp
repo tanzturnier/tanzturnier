@@ -30,6 +30,7 @@
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
 #include "wdsflizenzen.h"
+#include "wdsfhochladen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
@@ -1124,6 +1125,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
+    // Abgeschaltet (2026-12-25): Vorerst wird bei der WDSF nur abgerufen. Das Hochladen ist gebaut, aber nur gegen
+    // den Nachbau erprobt; freigegeben wird es erst nach einem abgesprochenen Versuch (docs/schnittstelle-wdsf.md).
+    if (kWdsfHochladenFreigegeben)
+        turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
     turnier->addSeparator();
     QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
@@ -2878,6 +2883,26 @@ void Hauptfenster::wdsfLizenzen()
     if (geaendert > 0)
         m_kontext.struktur(gewaehltesTurnier());
     statusBar()->showMessage(tr("MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.").arg(geaendert), 10000);
+}
+
+void Hauptfenster::wdsfHochladen()
+{
+    if (!kWdsfHochladenFreigegeben || zeigtAuswahl() || m_nurAnsicht)
+        return;
+    const int index = gewaehltesTurnier();
+    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
+        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen."));
+        return;
+    }
+    QString token = ladeWdsfToken(true);
+    if (token.isEmpty()) {
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
+            return;
+        token = ladeWdsfToken(false);
+        if (token.isEmpty())
+            return;
+    }
+    WdsfHochladenDialog(token, m_veranstaltung, index, this).exec();
 }
 
 void Hauptfenster::wdsfRangliste()

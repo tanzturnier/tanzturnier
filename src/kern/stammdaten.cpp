@@ -216,11 +216,14 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
         kopie.titel += " (Kopie)";
     kopie.runden.clear();
     kopie.siegerehrungIst = {};
+    // Die Kopie ist ein anderes Turnier: Sie darf nicht die Teilnehmer des Originals bei der WDSF ändern.
+    kopie.wdsfZuordnung = {};
     kopie.ablauf.gerichtswechsel.clear();
     if (mitMeldungen) {
         for (Meldung &m : kopie.meldungen) {
             m.anwesenheit = Anwesenheit::Offen;
             m.gesetztFuerRunde = 0;
+            m.wdsfTeilnehmer = 0;
         }
     } else {
         kopie.meldungen.clear();

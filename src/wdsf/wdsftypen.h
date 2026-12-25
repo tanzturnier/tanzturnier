@@ -1,5 +1,6 @@
-// Daten der WDSF-API v2, so wie die lesenden Aufrufe sie liefern
-// (docs/schnittstelle-wdsf.md, Abschnitt 7). Reine Ablage ohne Logik.
+// Daten der WDSF-API v2, so wie die lesenden Aufrufe sie liefern und die
+// schreibenden sie brauchen (docs/schnittstelle-wdsf.md, Abschnitt 7). Reine
+// Ablage ohne Logik.
 //
 // Bezeichner der API (Altersgruppe, Disziplin, Division, Land, Status) bleiben
 // Text in der Schreibweise der WDSF: Die Listen wachsen ohne Ankündigung, eine
@@ -14,6 +15,8 @@
 #include <QMap>
 #include <QString>
 #include <QStringList>
+
+#include <optional>
 
 namespace tz {
 
@@ -189,6 +192,43 @@ struct WdsfRanglistenplatz {
     int minHerr = 0, minDame = 0;
     int min = 0;
     QString team;
+};
+
+// --- Schreiben ----------------------------------------------------------------
+
+// Neue Meldung eines Teilnehmers (POST participant). Je nach `art` gilt
+// `paarId` („rls-…“, „wdsf-…“), `team` oder `min`.
+struct WdsfNeuerTeilnehmer {
+    WdsfTeilnehmerart art = WdsfTeilnehmerart::Paar;
+    int wettbewerb = 0;
+    QString paarId;
+    int team = 0;
+    int min = 0;
+    int startnummer = 0; // 0 = noch keine
+    QString status;      // leer: die WDSF nimmt „Present“ an
+};
+
+// Änderung eines gemeldeten Teilnehmers (PUT participant/{id}). Was nicht
+// belegt ist, wird nicht gesendet und bleibt bei der WDSF, wie es ist.
+struct WdsfTeilnehmeraenderung {
+    WdsfTeilnehmerart art = WdsfTeilnehmerart::Paar;
+    int id = 0;
+    // Geht immer mit: Die WDSF weist die Änderung ab (Meldung 1003), wenn der
+    // Teilnehmer zu einem anderen Wettbewerb gehört.
+    int wettbewerb = 0;
+    int startnummer = 0;      // 0 = nicht senden
+    QString status;           // leer = nicht senden; alles außer „Present“ löscht bei der WDSF Platz und Wertungen
+    std::optional<int> platz; // 0 löscht den Platz
+    // Ersetzt alle Wertungen des Teilnehmers: immer alle Runden mit allen Tänzen.
+    std::optional<QList<WdsfRunde>> runden;
+};
+
+// Neuer Offizieller (POST official).
+struct WdsfNeuerOffizieller {
+    int wettbewerb = 0;
+    int min = 0;
+    QString aufgabe; // Adjudicator, Chairperson, Scrutiny, …
+    QString kennung; // Buchstabe, höchstens zwei Zeichen; leer = keiner
 };
 
 } // namespace tz

@@ -196,11 +196,18 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         if (turnier.turnierNummer == turnier.wdsfNummer)
             turnier.turnierNummer.clear();
     }
+    // Kennungen der WDSF am Turnier festhalten; das Hochladen braucht sie. Die eines anderen Wettbewerbs verfallen.
+    if (d.wettbewerb.id > 0 && turnier.wdsfZuordnung.wettbewerb != d.wettbewerb.id) {
+        turnier.wdsfZuordnung = {d.wettbewerb.id, {}};
+        for (Meldung &m : turnier.meldungen)
+            m.wdsfTeilnehmer = 0;
+    }
 
     if (was.offizielle) {
         // Wertungsrichter nach Buchstabe, Chairperson als Rolle. Erkannt wird eine
         // Person an der MIN, ohne MIN am Namen.
         QList<WdsfOffizieller> richter;
+        std::vector<WdsfOffizielleneintrag> kennungen;
         for (const WdsfOffizieller &o : d.offizielle) {
             const QString aufgabe = o.aufgabe.simplified().toLower();
             if (aufgabe == QLatin1String("adjudicator")) {
@@ -230,6 +237,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                     ergaenze(f->wdsfId, min);
                 ergaenze(f->verein.nation, herkunft(o.land).nation);
             }
+            kennungen.push_back({o.id, 0, f->id});
             if (chair && turnier.rollen.chairmanId != f->id) {
                 if (turnier.rollen.chairmanId == 0 || !begonnen)
                     turnier.rollen.chairmanId = f->id;
@@ -255,8 +263,10 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             for (const WdsfOffizieller &o : richter) {
                 const Wertungsrichter *r = finde(o);
                 neuePerson |= !r;
-                if (r)
+                if (r) {
                     b.richterZuOffiziellem.insert(o.id, r->id);
+                    kennungen.push_back({o.id, r->id, 0});
+                }
                 gericht.push_back(r ? r->id : 0);
             }
             if (!richter.isEmpty() && (neuePerson || gericht != turnier.wertungsrichterIds))
@@ -293,6 +303,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                 }
                 gericht.push_back(r->id);
                 b.richterZuOffiziellem.insert(o.id, r->id);
+                kennungen.push_back({o.id, r->id, 0});
             }
             // Das Programm führt einen Buchstaben je Person für die ganze Veranstaltung, die
             // WDSF einen je Wettbewerb: eine Zeile je Turnier, nicht eine je Person.
@@ -305,6 +316,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                 b.gerichtGesetzt = true;
             }
         }
+        if (d.wettbewerb.id > 0 && !kennungen.empty())
+            turnier.wdsfZuordnung.offizielle = kennungen;
     }
 
     if (!was.startliste)
@@ -497,6 +510,13 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     }
     for (const WdsfTeilnehmer *p : spaeter)
         uebernimm(*p, true);
+    if (d.wettbewerb.id > 0 && !d.teilnehmer.isEmpty()) {
+        for (Meldung &m : turnier.meldungen) // wer bei der WDSF nicht mehr steht, hat dort auch keine Kennung
+            m.wdsfTeilnehmer = 0;
+        for (auto it = b.starterZuTeilnehmer.cbegin(); it != b.starterZuTeilnehmer.cend(); ++it)
+            if (Meldung *m = meldungVon(turnier, it.value()))
+                m->wdsfTeilnehmer = it.key();
+    }
     if (!nichtGemeldet.isEmpty())
         b.hinweise << L::tr("%1: Das Turnier läuft schon; nicht nachgemeldet: %2.").arg(kurz, nichtGemeldet.join(QStringLiteral("; ")));
     // Wer im Programm gemeldet ist, bei der WDSF aber nicht, bleibt gemeldet und wird genannt.
