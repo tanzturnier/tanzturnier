@@ -1,5 +1,7 @@
 #include "esvveranstaltung.h"
 
+#include "exportdialoge.h"
+
 #include "esvzugang.h"
 #include "sprache.h"
 #include "systemfarben.h"
@@ -33,6 +35,13 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
                                   this);
     erklaerung->setWordWrap(true);
     layout->addWidget(erklaerung);
+    if (const QString h = esvHerunterladenHinweis(); !h.isEmpty()) {
+        auto *lizenz = new QLabel(h, this);
+        lizenz->setObjectName(QStringLiteral("programmlizenzHinweis"));
+        lizenz->setWordWrap(true);
+        setzeTextrolle(lizenz, Farbrolle::Gedaempft);
+        layout->addWidget(lizenz);
+    }
 
     auto *zeile = new QHBoxLayout;
     m_laden = new QPushButton(tr("Liste neu laden"), this);

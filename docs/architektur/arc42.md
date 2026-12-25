@@ -1130,17 +1130,17 @@ flowchart LR
 
 ### ADR-26: EUPL 1.2, Verbandsanbindung mit Lizenzschlüssel
 
-- **Status:** angenommen 2026-12-24. Lizenztext liegt bei, Lizenzprüfung ist gebaut (ADR-28), Verbandsanbindung ist [geplant].
+- **Status:** angenommen 2026-12-24. Lizenztext liegt bei, Lizenzprüfung ist gebaut (ADR-28). Geändert 2026-12-25: Herunterladen ist frei, nur der Versand braucht eine Lizenz; für die ESV gebaut, Versand an die WDSF [geplant].
 - **Kontext:** Das Programm soll Open Source sein und trotzdem Einnahmen ermöglichen. Breitensport und freie Turniere brauchen keine Verbindung zu einem Verband, Verbandsturniere schon.
 - **Entscheidung:**
   - Der gesamte Quelltext steht unter der EUPL 1.2, auch Verbandsanbindung und Lizenzprüfung. Es gibt kein getrenntes Zusatzprogramm.
-  - Abruf und Versand (ESV, WDSF-API) sind in den offiziellen Paketen nur mit gültigem Lizenzschlüssel freigeschaltet. Alles andere läuft ohne Schlüssel, auch das Erzeugen der ESV-Ergebnisdatei.
+  - Der Versand (ESV, WDSF-API) ist in den offiziellen Paketen nur mit gültigem Lizenzschlüssel freigeschaltet. Alles andere läuft ohne Schlüssel, auch der Abruf und das Erzeugen der ESV-Ergebnisdatei. So lässt sich das Programm mit den eigenen Turnierdaten ausprobieren.
   - Der Lizenzschlüssel ist eine signierte Angabe (Inhaber, Umfang, Ablauf). Das Programm enthält nur den öffentlichen Schlüssel und prüft ohne Internet.
   - Der ESV-Kennschlüssel des Programms kommt erst beim Bau der offiziellen Pakete aus den Geheimnissen der Bauumgebung hinein. Er steht nie im Repository oder in Bauprotokollen. Ein selbst gebautes Programm hat keinen.
   - Support gibt es nur mit gültiger Lizenz.
 - **Folgen:**
   - Die Sperre lässt sich im Quelltext entfernen und der Kennschlüssel aus einem Paket auslesen. Das ist bewusst in Kauf genommen. Vor dem Einbau mit der ESV klären, ob ein eingebauter Kennschlüssel zulässig ist und wie er bei Missbrauch getauscht wird.
-  - Eine abgelaufene Lizenz darf ein laufendes Turnier nicht blockieren: Sie sperrt nur Abruf und Versand, nie Wertung oder Ergebnis.
+  - Eine abgelaufene Lizenz darf ein laufendes Turnier nicht blockieren: Sie sperrt nur den Versand, nie Wertung oder Ergebnis.
   - Qt HTTP Server steht nur unter GPL 3 oder kommerzieller Lizenz und ist deshalb ersetzt (ADR-27).
 
 ### ADR-27: Eigene HTTP-Schicht statt Qt HTTP Server
@@ -1156,7 +1156,7 @@ flowchart LR
 
 ### ADR-28: Kurze Lizenzschlüssel mit eingebautem Geheimnis, Prüfung ohne Internet
 
-- **Status:** angenommen 2026-12-24, gebaut. Eine Funktion, die ein Modul braucht, gibt es noch nicht.
+- **Status:** angenommen 2026-12-24, gebaut. Das Modul DTV gibt den Versand an die ESV frei (`EsvDialog::sende`), das Modul WDSF noch nichts.
 - **Kontext:** Lizenzen gelten für einen Namen oder Verein, haben eine freie Laufzeit und schalten einzelne Module frei (DTV, WDSF, weitere). In Hallen fehlt oft das Internet. Der Schlüssel soll abtippbar sein (höchstens 32 Zeichen), der Name wird getrennt eingetragen.
 - **Entscheidung:**
   - 25 Zeichen Crockford-Base32 in Fünfergruppen (29 mit Strichen). Darin: Fassung, Module (10 Bit), Beginn und Laufzeit in Tagen, 78 Bit HMAC-SHA-256 über Angaben und Namen, CRC-5 gegen Tippfehler. Die Angaben sind mit dem Geheimnis überdeckt.
@@ -1269,3 +1269,4 @@ flowchart LR
 | 2026-12-24 | Eigene HTTP-Schicht `src/http` statt Qt HTTP Server (5.1, 2.1, ADR-27), Test `tst_http` | Lizenz (ADR-26), Nutzerauftrag |
 | 2026-12-24 | Lizenzprüfung und Lizenzgenerator `src/lizenz` (5.1, ADR-28), Dialog „Lizenz“ im Menü „Hilfe“, Tests `tst_lizenz`, Selbsttest. Schlüssel 25 Zeichen, Name getrennt | Nutzerauftrag |
 | 2026-12-24 | Urkunden- und Startnummerndesigner im Menü „Drucken → Gestaltung“ (`Hauptfenster::oeffneDesigner`); das gewählte Layout bleibt, gewählt wird im Druckdialog; Selbsttest | Nutzerauftrag |
+| 2026-12-25 | Lizenzmodell (ADR-26, ADR-28): Herunterladen von ESV und WDSF frei, Versand an die ESV nur mit Programmlizenz (Modul DTV) für den Turniertag; Hinweise beim Herunterladen, in der Statuszeile und beim Senden; Selbsttest | Nutzerauftrag |

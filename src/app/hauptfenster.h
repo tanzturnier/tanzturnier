@@ -211,6 +211,9 @@ public:
     void wdsfRangliste();     // Weltrangliste und Sternpaare zum gewählten Turnier
     void zeigeWdsfKnopf();
     QPushButton *m_wdsfKnopf = nullptr;
+    void zeigeLizenz();         // Hilfe → Programmlizenz …
+    void zeigeLizenzhinweis();  // Statuszeile: ESV-Turniere, aber keine Programmlizenz zum Senden
+    QPushButton *m_lizenzKnopf = nullptr;
     QString turnierlisteHalten();
     void turnierlisteLoslassen();
     // Menü „Hilfe“: Liste der Tastenkürzel (aus den Menüs gelesen); öffentlich für den Selbsttest.

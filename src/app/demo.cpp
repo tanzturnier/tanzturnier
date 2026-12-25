@@ -1685,6 +1685,27 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
     }
     esvNetzTest(f.veranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
 
+    // Statuszeile: Turnier mit ESV-Nummer, aber keine Programmlizenz zum Senden
+    {
+        const auto alteLizenz = exportErsatz().lizenz;
+        bool frei = false;
+        exportErsatz().lizenz = [&](const QDate &) {
+            return frei ? Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), {QStringLiteral("dtv")}, QDate(2026, 1, 1), {}}}
+                        : Lizenzpruefung{};
+        };
+        auto *knopf = f.findChild<QPushButton *>(QStringLiteral("programmlizenzKnopf"));
+        Veranstaltung va = demoVeranstaltung();
+        f.setzeVeranstaltung(va);
+        const bool ohneNummer = knopf && knopf->isHidden();
+        va.turniere[1].turnierNummer = "5102";
+        f.setzeVeranstaltung(va);
+        const bool fehlt = knopf && !knopf->isHidden();
+        frei = true;
+        f.setzeVeranstaltung(va);
+        pruefe(ohneNummer && fehlt && knopf->isHidden(), QStringLiteral("Programmlizenz: Hinweis in der Statuszeile nur bei ESV-Nummer ohne Lizenz"));
+        exportErsatz().lizenz = alteLizenz;
+    }
+
     // ESV-Ausfallmeldung
     {
         Veranstaltung va = demoVeranstaltung();

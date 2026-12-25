@@ -95,7 +95,7 @@ ctest --preset windows
 
 Tanzturnier steht unter der European Union Public Licence, Version 1.2 (EUPL-1.2), siehe `LICENSE`. Alle Sprachfassungen der EUPL sind gleichermaßen gültig, die deutsche steht unter https://eupl.eu/1.2/de/. Das Programm darf frei genutzt, verändert und weitergegeben werden. Turniere vorbereiten, Wertungen erfassen, auswerten, drucken und die ESV-Ergebnisdatei erzeugen geht ohne Lizenz, für Breitensport und jedes andere Turnier.
 
-Eine Lizenz braucht nur, wer Verbandsturniere mit der Anbindung an die Verbände durchführt: Datenaustausch mit der ESV (Modul DTV) und mit der WDSF (Modul WDSF). Beides ist in Vorbereitung, derzeit sperrt die Lizenz noch keine Funktion. Eine Lizenz wird auf einen Namen oder Verein ausgestellt und hat eine feste Laufzeit. Eingetragen wird sie unter „Hilfe → Lizenz …“ mit dem Namen und einem Schlüssel aus 25 Zeichen, geprüft wird ohne Internet. Nur die offiziellen Pakete nehmen Lizenzen an, ein selbst gebautes Programm nicht. Aufbau, Generator und Bau: `docs/lizenzschluessel.md`.
+Eine Lizenz braucht nur, wer Daten an einen Verband sendet: an die ESV (Modul DTV) und, in Vorbereitung, an die WDSF (Modul WDSF). Das Herunterladen von beiden geht ohne Lizenz. Eine Lizenz wird auf einen Namen oder Verein ausgestellt und hat eine feste Laufzeit. Eingetragen wird sie unter „Hilfe → Programmlizenz …“ mit dem Namen und einem Schlüssel aus 25 Zeichen, geprüft wird ohne Internet. Nur die offiziellen Pakete nehmen Lizenzen an, ein selbst gebautes Programm nicht. Aufbau, Generator und Bau: `docs/lizenzschluessel.md`.
 
 Unterstützung gibt es für Inhaber einer gültigen Lizenz. Lizenzen und Unterstützung: Johannes Rudolph, johannes.rudolph@gmx.com.
 

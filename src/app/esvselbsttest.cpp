@@ -7,6 +7,8 @@
 #include "stammseiten.h"
 #include "esvzugang.h"
 #include "exportdialoge.h"
+#include "druckoptionen.h"
+#include "lizenzdialog.h"
 
 #include "http/httpserver.h"
 #include "upload/zugangsdaten.h"
@@ -17,6 +19,7 @@
 #include <QDate>
 #include <QTemporaryDir>
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -34,6 +37,17 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     QSettings einst;
     const QVariant adresseVorher = einst.value(QStringLiteral("esvNetz/adresse")), fassungVorher = einst.value(QStringLiteral("esvNetz/fassung"));
     einst.remove(QStringLiteral("esvNetz"));
+
+    // Herunterladen geht ohne Programmlizenz; nur das Senden braucht eine.
+    const auto alteLizenz = exportErsatz().lizenz;
+    const auto alteWahl = exportErsatz().lizenzwahl;
+    const auto mitLizenz = [](const QStringList &module) {
+        return [module](const QDate &) {
+            return Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), module, QDate(2026, 1, 1), {}}};
+        };
+    };
+    const auto ohneLizenz = [](const QDate &) { return Lizenzpruefung{}; };
+    exportErsatz().lizenz = ohneLizenz;
 
     HttpServer http;
     int anfragen = 0, schreibend = 0;
@@ -180,7 +194,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     // Veranstaltung aus der ESV
     {
         EsvVeranstaltungDialog d;
-        const bool anfangs = !d.anlegeKnopf()->isEnabled();
+        const bool anfangs = !d.anlegeKnopf()->isEnabled() && d.findChild<QLabel *>(QStringLiteral("programmlizenzHinweis"));
         const bool geladen = warte([&] { return d.turnierliste()->topLevelItemCount() == 2; }) && d.veranstaltungsliste()->rowCount() == 1;
         // Auch die Formation lässt sich übernehmen; hier bleibt sie abgewählt.
         const bool wahl = geladen && d.turnierliste()->topLevelItem(0)->checkState(0) == Qt::Checked
@@ -210,6 +224,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     if (!fertig.turniere.empty()) {
         Veranstaltung v = fertig;
         v.turniere[0].turnierNummer = "9001";
+        exportErsatz().lizenz = mitLizenz({QStringLiteral("dtv")});
         const auto alteFrage = exportErsatz().rueckfrage;
         for (const esv::Version version : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
             const bool alt = version == esv::Version::V1_6_2;
@@ -250,6 +265,79 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             pruefe(fehler && !ohne.sende() && schreibend == vorher && ohne.statusText().contains(QStringLiteral("Turniernummer")),
                    QStringLiteral("ESV senden: Ablehnung der ESV steht im Status, ohne ESV-Turniernummer geht nichts hinaus"));
         }
+        // Ohne Programmlizenz: nichts geht hinaus, auch keine Rückfrage; die Datei geht trotzdem.
+        {
+            v = fertig;
+            v.titel = "Lizenzprobe";
+            v.turniere.resize(1);
+            v.turniere[0].turnierNummer = "9001";
+            v.turniere[0].datum = "2027-03-13";
+            v.turniere[0].ablauf.esvErstellt = false;
+            QList<QDate> gefragt;
+            QString text;
+            int fragen = 0;
+            QTemporaryDir ordner;
+            const QString ziel = ordner.filePath(QStringLiteral("ergebnis.json"));
+            const auto alteDatei = exportErsatz().dateiwahl;
+            exportErsatz().dateiwahl = [&](const QString &) { return ziel; };
+            exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return true; };
+            Lizenzwahl wahl = Lizenzwahl::Abbrechen;
+            exportErsatz().lizenzwahl = [&](const QString &t) { text = t; return wahl; };
+            exportErsatz().lizenz = [&](const QDate &tag) { gefragt << tag; return Lizenzpruefung{}; };
+            const int vorher = schreibend, anfragenVorher = anfragen;
+            EsvDialog d(v, 0, EsvDialog::Art::Ergebnis);
+            d.setzeTrotzdem(true);
+            const bool ohne = d.sendeKnopf()->isEnabled() && !d.sende() && d.statusText().contains(QStringLiteral("Programmlizenz"))
+                              && gefragt.contains(QDate(2027, 3, 13)) && text.contains(QStringLiteral("13.03.2027"));
+            wahl = Lizenzwahl::DateiSpeichern;
+            const bool datei = !d.sende() && d.gespeichert() == ziel && QFileInfo::exists(ziel);
+            exportErsatz().lizenz = mitLizenz({QStringLiteral("wdsf")});
+            const bool falschesModul = !d.sende() && text.contains(QStringLiteral("Modul DTV nicht"));
+            EsvDialog ausfall(v, 0, EsvDialog::Art::Ausfall);
+            ausfall.setzeTrotzdem(true);
+            const bool auchAusfall = !ausfall.sende();
+            pruefe(ohne && datei && falschesModul && auchAusfall && fragen == 0 && schreibend == vorher && anfragen == anfragenVorher,
+                   QStringLiteral("ESV senden: ohne Programmlizenz für den Turniertag geht nichts hinaus, die Datei lässt sich speichern"));
+
+            // Eintragen und gleich weiter: danach kommt die Rückfrage und es wird gesendet.
+            exportErsatz().lizenz = ohneLizenz;
+            const auto abfangen = druckoptionenAbfangen();
+            bool lizenzdialog = false;
+            druckoptionenAbfangen() = [&](QDialog &q) {
+                lizenzdialog = dynamic_cast<LizenzDialog *>(&q) != nullptr;
+                exportErsatz().lizenz = mitLizenz({QStringLiteral("dtv")});
+                return true;
+            };
+            wahl = Lizenzwahl::Eintragen;
+            EsvDialog e(v, 0, EsvDialog::Art::Ergebnis);
+            e.setzeTrotzdem(true);
+            const bool los = e.sende() && lizenzdialog && fragen == 1;
+            druckoptionenAbfangen() = abfangen;
+            pruefe(los && warte([&] { return !e.sendet(); }) && e.gesendet() && schreibend == vorher + 1,
+                   QStringLiteral("ESV senden: Lizenz aus dem Hinweis eingetragen, danach Rückfrage und Versand"));
+
+            // Hinweis vor dem Turnier: nur mit ESV-Nummer, nicht im Testmodus, nicht nach gespeicherter Datei
+            const bool mit = !esvVersandlizenzFehlt(v) && esvHerunterladenHinweis().isEmpty();
+            exportErsatz().lizenz = ohneLizenz;
+            const bool fehlt = esvVersandlizenzFehlt(v) && !esvHerunterladenHinweis().isEmpty();
+            Veranstaltung w = v;
+            w.titel = "Test: Lizenzprobe";
+            const bool test = !esvVersandlizenzFehlt(w);
+            w = v;
+            w.turniere[0].turnierNummer.clear();
+            const bool ohneNummer = !esvVersandlizenzFehlt(w);
+            w = v;
+            w.turniere[0].ablauf.esvErstellt = true;
+            // Die Lizenz muss am Turniertag gelten, nicht heute.
+            exportErsatz().lizenz = [&](const QDate &tag) {
+                return tag == QDate(2027, 3, 13) ? mitLizenz({QStringLiteral("dtv")})(tag) : Lizenzpruefung{Lizenzbefund::Abgelaufen, {}};
+            };
+            pruefe(mit && fehlt && test && ohneNummer && !esvVersandlizenzFehlt(w) && !esvVersandlizenzFehlt(v),
+                   QStringLiteral("Programmlizenz: Hinweis nur bei Turnieren mit ESV-Nummer ohne Lizenz am Turniertag"));
+            exportErsatz().dateiwahl = alteDatei;
+            exportErsatz().lizenzwahl = alteWahl;
+        }
+        exportErsatz().lizenz = ohneLizenz; // Abrufe wieder ohne
         exportErsatz().rueckfrage = alteFrage;
     }
 
@@ -390,6 +478,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         pruefe(anfragen == n && !seite.esvLaeuft() && seite.esvMeldung()->isHidden() && v.funktionaere[0].verbandsId == "DE100000007",
                QStringLiteral("ESV-Prüfung von selbst: ohne hinterlegten Zugang keine Anfrage und keine Meldung"));
     }
+    exportErsatz().lizenz = alteLizenz;
     setzeGeheimspeicher(nullptr);
     einst.remove(QStringLiteral("esvNetz"));
     if (adresseVorher.isValid())

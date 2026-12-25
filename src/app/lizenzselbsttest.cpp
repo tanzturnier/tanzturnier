@@ -37,6 +37,11 @@ void lizenzTest(const std::function<void(bool, const QString &)> &pruefe)
         d.eingabe()->setText(abgelaufen);
         pruefe(ohneName && falscherName && tippfehler && !d.eintragen()->isEnabled(),
                QStringLiteral("Lizenz: ohne oder mit falschem Namen, Tippfehler und abgelaufene abgelehnt"));
+        // Für ein Turnier aus der Laufzeit geht die abgelaufene noch.
+        d.setzeTurniertag(pruefeLizenz(name, abgelaufen, {geheimnis}, QDate::currentDate()).lizenz.bis);
+        const bool nachtraeglich = d.eintragen()->isEnabled();
+        d.setzeTurniertag({});
+        pruefe(nachtraeglich && !d.eintragen()->isEnabled(), QStringLiteral("Lizenz: abgelaufene nur für ein Turnier aus der Laufzeit eintragbar"));
         d.name()->setText(QStringLiteral("tsc musterstadt ev"));
         d.eingabe()->setText(gueltig.toLower().remove(QLatin1Char('-')));
         d.eintragen()->click();

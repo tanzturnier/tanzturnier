@@ -81,12 +81,25 @@ QString lizenzablaufHinweis(const Lizenzpruefung &p, const QDate &heute)
                        : LizenzDialog::tr("läuft in %1 Tagen ab").arg(tage);
 }
 
+QString lizenzmangel(const Lizenzpruefung &p, Lizenzmodul modul)
+{
+    if (p.erlaubt(modul))
+        return {};
+    if (p.befund != Lizenzbefund::Gueltig)
+        return befundtext(p);
+    for (const Lizenzmodulinfo &i : lizenzmodule())
+        if (i.modul == modul)
+            return LizenzDialog::tr("Die eingetragene Lizenz enthält das Modul %1 nicht.").arg(i.name);
+    return befundtext(p);
+}
+
 LizenzDialog::LizenzDialog(QWidget *eltern, const QList<QByteArray> &geheimnisse) : QDialog(eltern), m_geheimnisse(geheimnisse)
 {
-    setWindowTitle(tr("Lizenz"));
+    setWindowTitle(tr("Programmlizenz"));
     auto *l = new QVBoxLayout(this);
-    auto *was = new QLabel(tr("Turniere vorbereiten, auswerten und drucken geht ohne Lizenz. Eine Lizenz schaltet die Anbindung an "
-                              "Verbände frei (in Vorbereitung) und gibt Anspruch auf Unterstützung. Geprüft wird ohne Internet."),
+    auto *was = new QLabel(tr("Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und "
+                              "der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF "
+                              "(Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet."),
                            this);
     was->setWordWrap(true);
     l->addWidget(was);
@@ -161,6 +174,12 @@ LizenzDialog::LizenzDialog(QWidget *eltern, const QList<QByteArray> &geheimnisse
     pruefeEingabe();
 }
 
+void LizenzDialog::setzeTurniertag(const QDate &tag)
+{
+    m_turniertag = tag;
+    pruefeEingabe();
+}
+
 QString LizenzDialog::standText() const
 {
     return m_stand->text() + QLatin1Char('\n') + m_module->text();
@@ -192,7 +211,9 @@ void LizenzDialog::zeigeStand()
 void LizenzDialog::pruefeEingabe()
 {
     const Lizenzpruefung p = pruefeLizenz(m_name->text(), m_eingabe->text(), m_geheimnisse, QDate::currentDate());
-    const bool brauchbar = p.befund == Lizenzbefund::Gueltig || p.befund == Lizenzbefund::NochNicht;
+    const bool brauchbar = p.befund == Lizenzbefund::Gueltig || p.befund == Lizenzbefund::NochNicht
+                           || (m_turniertag.isValid()
+                               && pruefeLizenz(m_name->text(), m_eingabe->text(), m_geheimnisse, m_turniertag).befund == Lizenzbefund::Gueltig);
     m_eintragen->setEnabled(brauchbar);
     // Noch beim Tippen des Schlüssels nicht meckern
     const QString roh = QString(m_eingabe->text()).remove(QRegularExpression(QStringLiteral("[\\s\\-]")));
