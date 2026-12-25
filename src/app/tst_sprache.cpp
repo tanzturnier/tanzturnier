@@ -102,6 +102,10 @@ private slots:
                  QStringLiteral("No. 12: Double entry Adult → Senior I allowed (TSO F I 5.3)"));
         QCOMPARE(kernText(satz("Hinweis: %1", satz("Teiler %1 ohne Platzgleichheit (TSO F I 6.5.4.6, 6.7.3)", 12))),
                  QStringLiteral("Note: Divisor 12 without a tie (TSO F I 6.5.4.6, 6.7.3)"));
+        // Offene AJS-Zettel: Tänze mit und ohne Wertungsrichter.
+        QCOMPARE(kernText(satz("%1: %2 erfasst. Offen: %3.", "2. Zwischenrunde", satz("%1 von %2 Zetteln", 23, 60),
+                               "Langsamer Walzer (C, F), Tango, Wiener Walzer")),
+                 QStringLiteral("Intermediate round 2: 23 of 60 sheets entered. Open: Waltz (C, F), Tango, Viennese Waltz."));
         // Aufzählung mehrerer Meldungen.
         QCOMPARE(kernText(satz("Keine Endrunde.") + "\n" + satz("Kein Beisitzer benannt.")),
                  QStringLiteral("No final.\nNo Assessor named."));

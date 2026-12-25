@@ -730,6 +730,97 @@ private slots:
         return a;
     }
 
+    void zettelstandJeWertungsrichterUndTanz()
+    {
+        // 10 Wertungsrichter, 3 Paare, 2 Tänze, der zweite solo.
+        Veranstaltung v;
+        Turnier t;
+        t.taenze = {"Langsamer Walzer", "Tango"};
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.startnummern = {1, 2, 3};
+        r.ajs.regeln = wdsf().regeln.ajs;
+        r.ajs.toleranz = 150;
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Solo};
+        r.ajs.gruppen.resize(2);
+        for (int id = 1; id <= 10; ++id) {
+            Wertungsrichter w;
+            w.id = id;
+            w.kennung = std::string(1, static_cast<char>('A' + id - 1));
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(id);
+            r.ajs.gruppen[static_cast<std::size_t>((id - 1) % 2)].push_back(id);
+        }
+        Runde vorrunde;
+        vorrunde.art = Rundenart::Vorrunde;
+        t.runden = {vorrunde, r};
+        t.ablauf.runde = 1;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        Runde &x = t.runden[1];
+        auto stand = [&](int id, int tanz) {
+            const AjsZettelstand z = ajsZettelstand(t, x, id, tanz);
+            return std::pair(z.ist, z.soll);
+        };
+        auto grund = [&] { return weiterHindernis(v, t, {}); };
+        QCOMPARE(stand(1, 0), std::pair(0, 3));
+        QCOMPARE(stand(1, 1), std::pair(0, 6)); // solo: zwei Werte je Paar
+        QCOMPARE(stand(99, 0), std::pair(0, 0));
+        QCOMPARE(stand(1, 2), std::pair(0, 0));
+        // Die Meldung nennt die Runde, nicht die Endrunde.
+        QCOMPARE(grund().text, std::string("1. Zwischenrunde: 0 von 20 Zetteln erfasst. Offen: Langsamer Walzer, Tango."));
+        QCOMPARE(grund().art, Hindernisart::Wartet);
+        for (int id = 1; id <= 10; ++id)
+            for (int nr = 1; nr <= 3; ++nr) {
+                setzeAjsWertung(x.ajs, 0, nr, id, 800);
+                setzeAjsWertung(x.ajs, 1, nr, id, 800, 800);
+            }
+        QVERIFY(grund().text.empty());
+        QCOMPARE(grund().stand, std::string("20 von 20 Zetteln erfasst"));
+        setzeAjsWertung(x.ajs, 1, 2, 3, 800, -1);
+        setzeAjsWertung(x.ajs, 1, 2, 6, -1, -1); // geleerte Felder zählen nicht
+        QCOMPARE(stand(3, 1), std::pair(5, 6));
+        QCOMPARE(stand(6, 1), std::pair(4, 6));
+        QCOMPARE(grund().text, std::string("1. Zwischenrunde: 18 von 20 Zetteln erfasst. Offen: Tango (C, F)."));
+        // Paar 2 zieht ab dem zweiten Tanz zurück: dort nichts mehr verlangt, wie in der Auswertung.
+        x.ausfaelle.push_back({2, 1, Ausfallart::Aufgabe, false, {}});
+        QCOMPARE(stand(3, 1), std::pair(4, 4));
+        QCOMPARE(stand(3, 0), std::pair(3, 3));
+        QVERIFY(werteAjsRunde(t, x).auswertbar);
+        QVERIFY(grund().text.empty());
+        // Ausgefallener Wertungsrichter: keine Zettel.
+        x.ausfaelle.clear();
+        setzeAjsAusgefallen(x.ajs, 3, true);
+        QCOMPARE(stand(3, 1), std::pair(0, 0));
+        QCOMPARE(grund().text, std::string("1. Zwischenrunde: 17 von 18 Zetteln erfasst. Offen: Tango (F)."));
+        // Ohne Toleranz ist die Festlegung das Hindernis.
+        x.ajs.toleranz = 0;
+        QVERIFY(grund().text.find("AJS-Festlegung unvollständig: Toleranz") == 0);
+        QCOMPARE(grund().art, Hindernisart::Wartet);
+    }
+
+    void eingetroffeneWertungenBeimBearbeiten()
+    {
+        AjsRunde beginn;
+        setzeAjsWertung(beginn, 0, 1, 1, 700);
+        setzeAjsWertung(beginn, 0, 2, 1, 700);
+        setzeAjsWertung(beginn, 0, 3, 1, 700);
+        AjsRunde dialog = beginn, aktuell = beginn;
+        setzeAjsWertung(dialog, 0, 1, 1, 750);  // von Hand geändert
+        setzeAjsWertung(dialog, 0, 1, 3, 650);  // von Hand neu
+        setzeAjsWertung(aktuell, 0, 1, 1, 800); // Digi auf demselben Feld: Hand bleibt
+        setzeAjsWertung(aktuell, 0, 2, 1, 825);
+        setzeAjsWertung(aktuell, 0, 1, 2, 900, 925);
+        std::erase_if(aktuell.wertungen, [](const AjsEintrag &e) { return e.startnummer == 3; }); // zur Korrektur geöffnet
+        uebernehmeAjsWertungen(dialog, beginn, aktuell);
+        QCOMPARE(ajsWertung(dialog, 0, 1, 1)->wert1, 750);
+        QCOMPARE(ajsWertung(dialog, 0, 2, 1)->wert1, 825);
+        QCOMPARE(ajsWertung(dialog, 0, 1, 2)->wert2, 925);
+        QCOMPARE(ajsWertung(dialog, 0, 1, 3)->wert1, 650);
+        QCOMPARE(ajsWertung(dialog, 0, 3, 1)->wert1, -1);
+    }
+
     void rueckzugUndDisqualifikation()
     {
         AjsRunde a = vierPaare();

@@ -458,6 +458,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             if (ids != f.wertungsrichterIds || effektiveTaenze(t, *r) != f.taenze || r->startnummern != f.startnummern)
                 return tr("Die Runde wurde geändert. Bitte neu freigeben.");
             const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
+            if (f.tanz >= 0) { // AJS: ein Bogen je Tanz
+                if (std::ranges::any_of(r->ajs.wertungen, [&](const AjsEintrag &e) {
+                        return e.tanz == f.tanz && e.wertungsrichterId == wr && (e.wert1 >= 0 || e.wert2 >= 0);
+                    }))
+                    return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
+                continue;
+            }
             if (std::ranges::count(r->erfassteZettel, wr)
                 || std::ranges::any_of(r->lifts, [wr](const auto &l) { return l.wertungsrichterId == wr; }))
                 return tr("Für diesen Zettel liegt bereits eine Wertung vor.");
@@ -468,11 +475,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
         return {};
     };
-    connect(&digi, &DigiDienst::bogenAbgesendet, this, [this, aktuelleRunde](int id, int ri, int wr) {
-        const auto *b = m_server.digi().bogen(id, ri, wr);
+    connect(&digi, &DigiDienst::bogenAbgesendet, this, [this, aktuelleRunde](int id, int ri, int wr, int tanz) {
+        const auto *b = m_server.digi().bogen(id, ri, wr, tanz);
         auto *r = aktuelleRunde(id, ri);
         const bool uebernommen = r && b && trageBogenEin(m_veranstaltung, *b);
-        m_server.digi().meldeUebernahme(id, ri, wr, uebernommen); // Protokoll der digitalen Wertung
+        m_server.digi().meldeUebernahme(id, ri, wr, uebernommen, tanz); // Protokoll der digitalen Wertung
         if (uebernommen) {
             // Bei Importen ist „läuft“ zunächst nur aus der Runde abgeleitet.
             // Auch nach dem letzten Finalbogen muss die Korrektur möglich bleiben.
@@ -531,6 +538,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         // Nur den unveränderten Originalbogen zur Korrektur zurückgeben.
         const auto &ts = m_veranstaltung.turniere;
         const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
+        if (b.tanz >= 0)
+            return effektiveTaenze(*t, *r) == b.taenze && ajsBogenStehtImModell(*r, b);
         if (r->startnummern != b.startnummern || effektiveTaenze(*t, *r) != b.taenze
             || r->wertungen.size() != b.werte.size()
             || !std::ranges::count(r->erfassteZettel, b.wertungsrichterId)
@@ -549,7 +558,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
         return true;
     };
-    connect(&digi, &DigiDienst::bogenEntsperrt, this, [this, aktuelleRunde](int id, int ri, int wr) {
+    connect(&digi, &DigiDienst::bogenEntsperrt, this, [this, aktuelleRunde](int id, int ri, int wr, int tanz) {
         auto *r = aktuelleRunde(id, ri);
         if (!r)
             return;
@@ -560,11 +569,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
             if (j == static_cast<int>(ids.size()))
                 return;
-            for (auto &tanz : r->wertungen)
-                for (auto &paar : tanz)
-                    if (j < static_cast<int>(paar.size()))
-                        paar[j] = 0;
-            std::erase(r->erfassteZettel, wr);
+            if (tanz >= 0) {
+                entferneAjsDigiWerte(*r, wr, tanz);
+            } else {
+                for (auto &zeilen : r->wertungen)
+                    for (auto &paar : zeilen)
+                        if (j < static_cast<int>(paar.size()))
+                            paar[j] = 0;
+                std::erase(r->erfassteZettel, wr);
+            }
             bearbeitet();
             m_abgleichQuellen.clear();
             navigationGewaehlt();

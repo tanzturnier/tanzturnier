@@ -61,7 +61,7 @@ QTableWidgetItem *festesItem(const QString &text)
 
 AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int ri, const Regelwerk &regeln,
                                  QWidget *eltern, AjsDialogSeite seite)
-    : QDialog(eltern), m_v(v), m_regeln(regeln), m_t(t), m_ri(ri)
+    : QDialog(eltern), m_v(v), m_regeln(regeln), m_t(t), m_ri(ri), m_beginn(ri)
 {
     setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(t, ri)));
     resize(900, 620);
@@ -194,6 +194,11 @@ QString AjsRundenDialog::wrName(int id) const
         if (w.id == id)
             return w.kennung.empty() ? qs(w.name) : qs(w.kennung) + QStringLiteral(" – ") + qs(w.name);
     return tr("WR %1").arg(id);
+}
+
+void AjsRundenDialog::uebernehmeEingetroffene(const AjsRunde &beginn, const AjsRunde &aktuell)
+{
+    uebernehmeAjsWertungen(m_t.runden[static_cast<std::size_t>(m_beginn)].ajs, beginn, aktuell);
 }
 
 void AjsRundenDialog::setzeToleranz(int h)

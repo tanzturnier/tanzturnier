@@ -707,16 +707,39 @@ QWidget *AblaufSeite::baueWertung()
     m_ajsWertung = new QWidget(w);
     auto *ajsLayout = new QVBoxLayout(m_ajsWertung);
     ajsLayout->setContentsMargins(0, 0, 0, 0);
-    auto *erfassen = knopf(tr("Wertungen erfassen …"), m_ajsWertung);
+    m_ajsErfassen = knopf(tr("Wertungen erfassen …"), m_ajsWertung); // Hauptaktion des Schritts
+    m_ajsErfassen->setObjectName(QStringLiteral("ajsErfassen"));
+    m_ajsErfassen->setToolTip(tr("Öffnet den ersten offenen Zettel"));
+    m_ajsErfassen->setMinimumSize(m_ajsErfassen->sizeHint() + QSize(32, 10));
     auto *ajsDigis = knopf(tr("Digis …"), m_ajsWertung);
     auto *aktionen = new QHBoxLayout;
-    aktionen->addWidget(erfassen);
+    aktionen->addWidget(m_ajsErfassen);
     aktionen->addWidget(ajsDigis);
     aktionen->addStretch();
+    m_ajsKopf = new QLabel(m_ajsWertung);
+    m_ajsKopf->setWordWrap(true);
+    m_ajsStand = new QTableWidget(m_ajsWertung);
+    m_ajsStand->setObjectName(QStringLiteral("ajsStand"));
+    m_ajsStand->setAccessibleName(tr("Stand der Zettel je Wertungsrichter und Tanz"));
+    m_ajsStand->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_ajsStand->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_ajsStand->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_ajsStand->horizontalHeader()->setSectionsClickable(false);
+    m_ajsStand->verticalHeader()->setSectionsClickable(false);
     ajsLayout->addLayout(aktionen);
+    ajsLayout->addWidget(m_ajsKopf);
+    ajsLayout->addWidget(m_ajsStand, 1);
     ajsLayout->addStretch();
     seite->addWidget(m_ajsWertung, 1);
-    connect(erfassen, &QPushButton::clicked, this, [this] { ajsDialog(AjsDialogSeite::Erfassung); });
+    connect(m_ajsErfassen, &QPushButton::clicked, this, [this] { ajsDialog(AjsDialogSeite::Erfassung); });
+    // Doppelklick oder Eingabe; bei fremder Bearbeitungssperre ist der Knopf gesperrt, dann auch hier nichts.
+    connect(m_ajsStand, &QTableWidget::cellActivated, this, [this](int zeile, int spalte) {
+        const QTableWidgetItem *i = m_ajsStand->item(zeile, spalte);
+        if (!i || !m_ajsErfassen->isEnabled())
+            return;
+        const int wr = i->data(Qt::UserRole).toInt();
+        ajsDialog(AjsDialogSeite::Erfassung, wr, spalte);
+    });
     connect(ajsDigis, &QPushButton::clicked, this, &AblaufSeite::digisOeffnen);
     m_wertungStapel = new QStackedWidget(w);
     // Zettel je Wertungsrichter
@@ -1034,7 +1057,7 @@ void AblaufSeite::stichrunde(bool platzEins)
     aktualisiere();
 }
 
-bool AblaufSeite::ajsDialog(AjsDialogSeite seite)
+bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tanz)
 {
     Turnier *t = turnier();
     const Runde *r = runde();
@@ -1043,7 +1066,27 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite)
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const int ri = t->ablauf.runde;
     AjsRundenDialog d(*m_k.v, *t, ri, regeln, this, seite);
-    return fuehreAus(d) && uebernehmeAjs(d);
+    if (seite == AjsDialogSeite::Erfassung) {
+        // Tanz für Tanz, wie die Zettel hereinkommen: der erste, auf dem noch etwas fehlt.
+        const int taenze = static_cast<int>(effektiveTaenze(*t, *r).size());
+        for (int i = 0; i < taenze && wertungsrichterId == 0; ++i)
+            for (int id : effektiveWertungsrichter(*t, *r))
+                if (!ajsZettelstand(*t, *r, id, i).vollstaendig()) {
+                    wertungsrichterId = id;
+                    tanz = i;
+                    break;
+                }
+        if (wertungsrichterId != 0)
+            d.waehleZettel(wertungsrichterId, tanz);
+    }
+    const AjsRunde beginn = r->ajs;
+    if (!fuehreAus(d))
+        return false;
+    // Der Dialog arbeitet auf einer Kopie: Digi-Bögen, die inzwischen eintrafen, nicht überschreiben.
+    t = turnier();
+    if (t && ri < static_cast<int>(t->runden.size()))
+        d.uebernehmeEingetroffene(beginn, t->runden[static_cast<std::size_t>(ri)].ajs);
+    return uebernehmeAjs(d);
 }
 
 bool AblaufSeite::uebernehmeAjs(const AjsRundenDialog &d)
@@ -1304,6 +1347,8 @@ void AblaufSeite::auffrischen()
         if (frei && !m_genehmigungDurch->isReadOnly())
             m_genehmigungDurch->setText(durch);
     }
+    if (t->ablauf.schritt == Ablaufschritt::Wertung)
+        fuelleAjsStand();
     aktualisiereStatus();
 }
 
@@ -2422,8 +2467,10 @@ void AblaufSeite::fuelleWertung()
     const bool ajs = istAjsRunde(*r);
     m_klassischeWertung->setVisible(!ajs);
     m_ajsWertung->setVisible(ajs);
-    if (ajs)
+    if (ajs) {
+        fuelleAjsStand();
         return;
+    }
     const bool summe = erfassungsart(*r) == Erfassungsart::Kreuze && r->eingabeart == Eingabeart::Kreuzsumme; // AJS oben
     m_wertungStapel->setCurrentIndex(summe ? 1 : 0);
     m_fuellt = true;
@@ -2480,6 +2527,79 @@ void AblaufSeite::fuelleWertung()
     m_fuellt = false;
     if (!summe)
         fuelleZettel();
+}
+
+void AblaufSeite::fuelleAjsStand()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || !istAjsRunde(*r))
+        return;
+    const auto richter = richterDerRunde(*m_k.v, *t, *r);
+    const auto &ids = effektiveWertungsrichter(*t, *r);
+    const auto &taenze = effektiveTaenze(*t, *r);
+    QStringList kopf{r->ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r->ajs.toleranz)))
+                                         : tr("Toleranz noch nicht gewählt")};
+    for (std::size_t g = 0; g < r->ajs.gruppen.size() && g < r->ajs.regeln.gruppen.size(); ++g) {
+        QStringList wer;
+        for (std::size_t i = 0; i < ids.size(); ++i)
+            if (ajsGruppeVon(r->ajs, ids[i]) == static_cast<int>(g))
+                wer << kennungText(richter, static_cast<int>(i));
+        kopf << tr("Gruppe %1: %2").arg(qs(r->ajs.regeln.gruppen[g]), wer.join(QStringLiteral(", ")));
+    }
+    m_ajsKopf->setText(kopf.join(QStringLiteral("  ·  ")));
+
+    m_ajsStand->setRowCount(static_cast<int>(ids.size()));
+    m_ajsStand->setColumnCount(static_cast<int>(taenze.size()));
+    QStringList spalten, zeilen;
+    for (std::size_t d = 0; d < taenze.size(); ++d)
+        spalten << anzeigeTanz(taenze[d]) + (istAjsSolotanz(*r, static_cast<int>(d)) ? tr(" (Solo)") : QString());
+    bool allesDa = true;
+    for (int z = 0; z < m_ajsStand->rowCount(); ++z) {
+        const int id = ids[static_cast<std::size_t>(z)];
+        const QString name = (kennungText(richter, z) + QLatin1Char(' ') + richterName(richter, z)).trimmed();
+        zeilen << name;
+        for (int d = 0; d < m_ajsStand->columnCount(); ++d) {
+            const AjsZettelstand s = ajsZettelstand(*t, *r, id, d);
+            allesDa = allesDa && s.vollstaendig();
+            QString text;
+            Farbrolle rolle = Farbrolle::Gedaempft;
+            if (ajsAusgefallen(r->ajs, id)) {
+                text = tr("– ausgefallen");
+            } else if (ajsGruppeVon(r->ajs, id) < 0) {
+                text = tr("⚠ ohne Gruppe");
+                rolle = Farbrolle::Fehler;
+            } else if (s.soll == 0) {
+                text = QStringLiteral("–");
+            } else if (s.vollstaendig()) {
+                text = tr("✓ vollständig");
+                rolle = Farbrolle::Erfolg;
+            } else if (s.ist > 0) {
+                text = tr("◐ %1 von %2").arg(s.ist).arg(s.soll);
+                rolle = Farbrolle::Wartet;
+            } else {
+                text = tr("○ offen");
+                rolle = Farbrolle::Keine;
+            }
+            auto *i = fest(text, Qt::AlignCenter);
+            i->setData(Qt::UserRole, id);
+            i->setForeground(farbe(rolle));
+            if (rolle == Farbrolle::Erfolg || rolle == Farbrolle::Wartet)
+                i->setBackground(flaechenfarbe(rolle));
+            i->setToolTip(tr("%1, %2: %3 von %4 Werten. Doppelklick öffnet den Zettel.")
+                              .arg(name, spalten.value(d)).arg(s.ist).arg(s.soll));
+            m_ajsStand->setItem(z, d, i);
+        }
+    }
+    m_ajsStand->setHorizontalHeaderLabels(spalten);
+    for (int d = 0; d < m_ajsStand->columnCount(); ++d) // über den mittig stehenden Zuständen
+        m_ajsStand->horizontalHeaderItem(d)->setTextAlignment(Qt::AlignCenter);
+    m_ajsStand->setVerticalHeaderLabels(zeilen);
+    // So hoch wie die Zeilen, sonst bliebe darunter eine leere weiße Fläche.
+    m_ajsStand->setMaximumHeight(m_ajsStand->horizontalHeader()->sizeHint().height() + m_ajsStand->verticalHeader()->length()
+                                 + 2 * m_ajsStand->frameWidth() + 2);
+    // Hauptaktion ist die Erfassung, bis alles da ist; dann „Auswertung anzeigen“.
+    m_ajsErfassen->setDefault(!allesDa);
 }
 
 void AblaufSeite::fuelleZettel()

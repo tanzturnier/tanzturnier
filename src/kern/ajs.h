@@ -109,6 +109,18 @@ int ajsAbzug(const AjsRunde &a, int tanz, int startnummer);
 void setzeAjsAbzug(AjsRunde &a, int tanz, int startnummer, int tausendstel, const std::string &grund = {});
 void setzeAjsAusgefallen(AjsRunde &a, int wertungsrichterId, bool ausgefallen);
 bool ajsAusgefallen(const AjsRunde &a, int wertungsrichterId);
+// Stand eines Zettels (Wertungsrichter und Tanz), gezählt in Werten wie bei der
+// Auswertung: Solotanz zwei je Paar, ausgefallene Paare ab ihrem Tanz keine.
+// soll 0: nichts zu werten (Wertungsrichter ausgefallen oder ohne Gruppe, alle Paare ausgefallen).
+struct AjsZettelstand {
+    int ist = 0, soll = 0;
+    bool vollstaendig() const { return ist >= soll; }
+};
+AjsZettelstand ajsZettelstand(const Turnier &t, const Runde &r, int wertungsrichterId, int tanz);
+// Wertungen, die während einer Bearbeitung von `ziel` (begonnen mit dem Stand
+// `beginn`) in `aktuell` dazukamen oder sich änderten (Digi-Bögen), nach `ziel`
+// übernehmen. Was in `ziel` selbst geändert wurde, bleibt.
+void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRunde &aktuell);
 
 // --- Auswertung ----------------------------------------------------------
 struct AjsKomponentenergebnis {

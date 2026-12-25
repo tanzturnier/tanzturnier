@@ -31,6 +31,8 @@ public:
     const Turnier &turnier() const { return m_t; }
     int rundenIndex() const { return m_ri; }
     std::vector<std::string> vermerke() const { return m_vermerke; }
+    // Digi-Bögen, die während der Bearbeitung eintrafen, in die Kopie des Dialogs nehmen.
+    void uebernehmeEingetroffene(const AjsRunde &beginn, const AjsRunde &aktuell);
 
     // Für Selbsttest und Tastatur
     void setzeToleranz(int hundertstel);
@@ -72,6 +74,7 @@ private:
     const Regelwerk &m_regeln;
     Turnier m_t;
     int m_ri = 0;
+    int m_beginn = 0; // Runde beim Öffnen (m_ri wechselt mit der Folgerunde)
     std::vector<std::string> m_vermerke;
     bool m_fuellt = false;
     QTabWidget *m_tabs = nullptr;

@@ -753,6 +753,32 @@ void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t
         ist += zettelErfasst(t, r, id);
 }
 
+// AJS: ein Zettel je Wertungsrichter und Tanz. `offen` nennt die Tänze mit offenen
+// Zetteln, bei wenigen auch die Wertungsrichter: „Tango (C, F), Slowfox“.
+void ajsZettelstandDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r, std::size_t &ist, std::size_t &soll,
+                            std::string &offen)
+{
+    const auto &taenze = effektiveTaenze(t, r);
+    const auto &ids = effektiveWertungsrichter(t, r);
+    for (std::size_t d = 0; d < taenze.size(); ++d) {
+        std::size_t hier = 0, fehlen = 0;
+        std::string wer;
+        for (std::size_t j = 0; j < ids.size(); ++j) {
+            const AjsZettelstand z = ajsZettelstand(t, r, ids[j], static_cast<int>(d));
+            hier += z.soll > 0;
+            if (z.vollstaendig())
+                continue;
+            ++fehlen;
+            const Wertungsrichter *x = findeWertungsrichter(v, ids[j]);
+            wer += (wer.empty() ? "" : ", ") + (x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1));
+        }
+        soll += hier;
+        ist += hier - fehlen;
+        if (fehlen > 0)
+            offen += (offen.empty() ? "" : ", ") + taenze[d] + (fehlen < hier && fehlen <= 4 ? " (" + wer + ")" : "");
+    }
+}
+
 } // namespace
 
 Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
@@ -876,6 +902,22 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return h;
         }
         const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
+        if (istAjsRunde(*r)) { // auch Zwischenrunden
+            ist = soll = 0;
+            std::string offen;
+            ajsZettelstandDerRunde(v, t, *r, ist, soll, offen);
+            if (e.auswertbar) {
+                h.stand = satz("%1 erfasst", vonText(ist, soll, false));
+                return h;
+            }
+            h.stand.clear(); // steht im Grund
+            if (!e.vollstaendig) {
+                if (const auto maengel = pruefeAjsFestlegung(t, *r); !maengel.empty())
+                    return wartet(satz("AJS-Festlegung unvollständig: %1", maengel.front()));
+                return wartet(satz("%1: %2 erfasst. Offen: %3.", rundenName(t, ri), vonText(ist, soll, false), offen));
+            }
+            return blockiert(e.fehler.empty() ? satz("%1: Wertungen unvollständig", rundenName(t, ri)) : e.fehler.front());
+        }
         if (e.auswertbar)
             return h;
         if (!e.vollstaendig && erfassungsart(*r) == Erfassungsart::Plaetze && ist < soll)

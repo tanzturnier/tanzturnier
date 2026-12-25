@@ -3004,6 +3004,52 @@ void ajsTest()
            QStringLiteral("AJS: Ab Rundenermittlung ohne Kreuzvorgabe zur AJS-Wertung"));
     if (!ajs)
         return;
+    // Stand je Wertungsrichter und Tanz im Ablauf; Zelle und Hauptknopf öffnen den passenden Zettel.
+    {
+        Runde &r = v.turniere[0].runden[0];
+        const AjsRunde vorher = r.ajs;
+        QTableWidget *stand = ablauf.ajsStand();
+        auto text = [&](int z, int s) { return stand->item(z, s) ? stand->item(z, s)->text() : QString(); };
+        auto *status = ablauf.findChild<QLabel *>(QStringLiteral("ablaufstatus"));
+        pruefe(stand->isVisibleTo(&ablauf) && stand->rowCount() == 10 && stand->columnCount() == 5 && text(9, 4).contains(QStringLiteral("offen"))
+                   && ablauf.ajsKopf()->text().contains(QStringLiteral("Toleranz 1,5"))
+                   && ablauf.ajsKopf()->text().contains(QStringLiteral("A, C, E, G, I")) && ablauf.ajsErfassenKnopf()->isDefault()
+                   && ablauf.zufallKnopf()->isHidden() == false,
+               QStringLiteral("AJS-Wertung: Stand je Wertungsrichter und Tanz, Kopfzeile mit Toleranz und Gruppen"));
+        pruefe(status && status->text().contains(QStringLiteral("0 von 50 Zetteln")) && !status->text().contains(QStringLiteral("Endrunde")),
+               QStringLiteral("AJS-Wertung: Statuskasten nennt Runde und offene Zettel, nicht die Endrunde"));
+        QString gewaehlt;
+        // Zettel von A im ersten Tanz füllen; „währenddessen“ trifft ein Digi-Wert von B ein.
+        druckoptionenAbfangen() = [&](QDialog &x) {
+            auto *a = qobject_cast<AjsRundenDialog *>(&x);
+            if (!a)
+                return false;
+            for (int z = 0; z < 8; ++z)
+                a->tippe(z, 1, QStringLiteral("800"));
+            setzeAjsWertung(r.ajs, 0, 101, 2, 725);
+            return true;
+        };
+        ablauf.ajsErfassenKnopf()->click();
+        pruefe(text(0, 0).contains(QStringLiteral("vollständig")) && text(1, 0).contains(QStringLiteral("1 von 8")) && text(2, 0).contains(QStringLiteral("offen")),
+               QStringLiteral("AJS-Wertung: nach dem Dialog neuer Stand, inzwischen eingetroffener Digi-Wert bleibt (%1 | %2 | %3)")
+                   .arg(text(0, 0), text(1, 0), text(2, 0)));
+        // Doppelklick auf C / Slowfox und danach der Knopf: erster offener Zettel ist B / erster Tanz.
+        druckoptionenAbfangen() = [&](QDialog &x) {
+            for (auto *c : x.findChildren<QComboBox *>())
+                if (c->isVisibleTo(&x))
+                    gewaehlt += c->currentText() + QLatin1Char('|');
+            return false;
+        };
+        emit stand->cellActivated(2, 3);
+        const QString zelle = std::exchange(gewaehlt, QString());
+        ablauf.ajsErfassenKnopf()->click();
+        druckoptionenAbfangen() = nullptr;
+        pruefe(zelle.startsWith(QStringLiteral("C – ")) && zelle.contains(QStringLiteral("Slowfox")) && gewaehlt.startsWith(QStringLiteral("B – "))
+                   && gewaehlt.contains(QStringLiteral("Langsamer Walzer")),
+               QStringLiteral("AJS-Wertung: Doppelklick öffnet den Zettel, der Knopf den ersten offenen (%1 / %2)").arg(zelle, gewaehlt));
+        r.ajs = vorher;
+        ablauf.zeige(0);
+    }
     // Reiter „Digis“ am Hauptrechner: AJS wird Tanz für Tanz freigegeben; Stand, Bogen und
     // Korrektur gelten für den gewählten Tanz.
     {
@@ -3133,6 +3179,90 @@ void ajsTest()
            QStringLiteral("AJS: Runden samt Fassung, Gruppen, Toleranz und Wertungen gespeichert und geladen"));
 }
 
+// AJS-Bögen der Digis kommen im Hauptfenster an: Wertung im Modell und im Ablauf,
+// Korrektur nur des geöffneten Tanzes, kein Überschreiben von Papierzetteln.
+void digiAjsTest(Hauptfenster &f)
+{
+    const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+    if (!wdsf || !wdsf->regeln.ajs.vorhanden)
+        return;
+    Veranstaltung v = wdsfOpenMitMeldungen(12, 12, 0);
+    v.titel = "AJS-Digis (erfunden)";
+    Turnier &t = v.turniere.front();
+    beginneTurnier(t, "2027-06-01T10:00:00");
+    while (t.wertungsrichterIds.size() < 10) {
+        Wertungsrichter j;
+        j.id = naechsteId(v.wertungsrichter);
+        v.wertungsrichter.push_back(j);
+        t.wertungsrichterIds.push_back(j.id);
+    }
+    t.wertungsrichterIds.resize(10);
+    if (t.runden.empty()) {
+        Runde r;
+        r.art = Rundenart::Vorrunde;
+        for (const Meldung &m : t.meldungen)
+            r.startnummern.push_back(m.startnummer);
+        t.runden.push_back(r);
+    }
+    normalisiere(t);
+    std::string grund;
+    if (!istAjsRunde(t.runden[0]) && !stelleRundeAufAjsUm(t, 0, *wdsf, &grund)) {
+        pruefe(false, QStringLiteral("Digis (AJS) im Hauptfenster: Runde vorbereitet %1").arg(QString::fromStdString(grund)));
+        return;
+    }
+    t.runden[0].ajs.toleranz = 150;
+    t.runden[0].ajs.gruppen = schlageAjsGruppenVor(t.wertungsrichterIds, 2);
+    t.ablauf.runde = 0;
+    t.ablauf.schritt = Ablaufschritt::Wertung;
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    f.setzeVeranstaltung(v);
+    TurnierFenster *tf = f.oeffneTurnierfenster(0);
+    tf->reiter()->setCurrentWidget(tf->ablauf());
+    auto &d = f.server().digi();
+    const Runde &r = f.veranstaltung().turniere.front().runden.front();
+    const int n = static_cast<int>(r.startnummern.size()), a = t.wertungsrichterIds[0], b = t.wertungsrichterIds[1];
+    QJsonArray zeile;
+    for (int i = 0; i < n; ++i)
+        zeile.append(700 + 25 * (i % 5));
+    auto anfrage = [&](int revision) { return QJsonObject{{"werte", QJsonArray{QJsonValue(zeile)}}, {"revision", revision}}; };
+    const QString id = d.gibFrei(t.id, 0);
+    auto sitzung = [&](int wr) {
+        return d.anmelden({{"pin", d.pin(wr)}, {"geraet", "Test"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+    };
+    const QString sa = sitzung(a), sb = sitzung(b);
+    const int status = d.sendeAb(sa, id, anfrage(1)).status;
+    warteMs(400); // Abgleich der Fenster ist entprellt
+    auto zelle = [&](int z) {
+        const QTableWidgetItem *i = tf->ablauf()->ajsStand()->item(z, 0);
+        return i ? i->text() : QString();
+    };
+    const DigiBogen *bogen = d.bogen(t.id, 0, a, 0);
+    pruefe(status == 200 && ajsZettelstand(f.veranstaltung().turniere.front(), r, a, 0).ist == n && bogen && bogen->uebernommen
+               && zelle(0).contains(QStringLiteral("vollständig")) && zelle(1).contains(QStringLiteral("offen")),
+           QStringLiteral("Digis (AJS): Bogen steht im Veranstaltungsmodell, der Stand im Ablauf folgt (%1, %2, %3)")
+               .arg(status).arg(zelle(0), zelle(1)));
+    const bool auf = d.entsperreBogen(t.id, 0, a, QStringLiteral("Selbsttest"), QStringLiteral("Selbsttest"), 0);
+    const int leer = ajsZettelstand(f.veranstaltung().turniere.front(), r, a, 0).ist;
+    const int neu = d.sendeAb(sa, id, anfrage(2)).status;
+    pruefe(auf && leer == 0 && neu == 200 && ajsZettelstand(f.veranstaltung().turniere.front(), r, a, 0).ist == n,
+           QStringLiteral("Digis (AJS): Korrektur öffnet den Zettel und nimmt ihn neu an"));
+    // Papierzettel von B über den Dialog (der erste offene Zettel), dann sendet das Digi von B.
+    druckoptionenAbfangen() = [](QDialog &x) {
+        auto *dialog = qobject_cast<AjsRundenDialog *>(&x);
+        if (dialog)
+            dialog->tippe(0, 1, QStringLiteral("650"));
+        return dialog != nullptr;
+    };
+    tf->ablauf()->ajsErfassenKnopf()->click();
+    druckoptionenAbfangen() = nullptr;
+    const int papier = d.sendeAb(sb, id, anfrage(1)).status;
+    const AjsEintrag *hand = ajsWertung(r.ajs, 0, r.startnummern.front(), b);
+    pruefe(papier == 409 && hand && hand->wert1 == 650,
+           QStringLiteral("Digis (AJS): von Hand erfasster Zettel wird nicht überschrieben"));
+    f.schliesseTurnierfenster();
+    f.setzeVeranstaltung(Veranstaltung{});
+}
+
 } // namespace
 
 int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
@@ -3180,6 +3310,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     wdsfCheckinTest();
     exportTest(f, bildPfad);
     digiAblageTest(f);
+    digiAjsTest(f);
     ajsTest();
     testmodusTest(bildPfad);
 

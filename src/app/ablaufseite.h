@@ -184,6 +184,9 @@ public:
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
+    QPushButton *ajsErfassenKnopf() const { return m_ajsErfassen; }
+    QTableWidget *ajsStand() const { return m_ajsStand; }
+    QLabel *ajsKopf() const { return m_ajsKopf; }
     ZettelLeiste *zettelLeiste() const { return m_zettelLeiste; }
     QLabel *zettelName() const { return m_zettelName; }
     ZettelTabelle *zettel() const { return m_zettel; }
@@ -230,8 +233,10 @@ private:
     void fuelleRundenermittlung();
     QString auslosungHtml(const Turnier &t, const Runde &r) const;
     void waehleWertungsverfahren();
-    bool ajsDialog(AjsDialogSeite seite);
+    // Erfassung ab dem Zettel des Wertungsrichters im Tanz; 0 = erster offener Zettel.
+    bool ajsDialog(AjsDialogSeite seite, int wertungsrichterId = 0, int tanz = 0);
     bool uebernehmeAjs(const AjsRundenDialog &d); // Ergebnis des Dialogs ins Turnier
+    void fuelleAjsStand();     // Stand je Wertungsrichter und Tanz
     bool testWertung();        // Testmodus: Wertungen füllen, bis ein Schnitt möglich ist
     void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
     bool testAjsFolgerunde();  // Testmodus: Folgerunde einer AJS-Runde ohne Dialog
@@ -319,6 +324,9 @@ private:
     // Wertung
     QStackedWidget *m_wertungStapel;
     QWidget *m_klassischeWertung, *m_ajsWertung;
+    QPushButton *m_ajsErfassen;
+    QLabel *m_ajsKopf;       // Toleranz und Gruppen
+    QTableWidget *m_ajsStand; // nur lesend; Doppelklick oder Eingabe öffnet den Zettel
     QWidget *m_testleiste = nullptr;
     QPushButton *m_zufall = nullptr;
     QPushButton *m_durchlauf = nullptr;

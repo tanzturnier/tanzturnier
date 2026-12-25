@@ -580,6 +580,48 @@ void setzeAjsAusgefallen(AjsRunde &a, int id, bool aus)
 
 bool ajsAusgefallen(const AjsRunde &a, int id) { return enthaeltZahl(a.ausgefallen, id); }
 
+AjsZettelstand ajsZettelstand(const Turnier &t, const Runde &r, int id, int tanz)
+{
+    AjsZettelstand z;
+    if (tanz < 0 || tanz >= static_cast<int>(effektiveTaenze(t, r).size()) || ajsGruppeVon(r.ajs, id) < 0
+        || ajsAusgefallen(r.ajs, id))
+        return z;
+    const bool solo = ajsTanzart(r, tanz) == AjsTanzart::Solo;
+    for (int nr : r.startnummern) {
+        if (std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
+                        [&](const Rundenausfall &x) { return x.startnummer == nr && tanz >= x.abTanz; }))
+            continue;
+        const AjsEintrag *e = ajsWertung(r.ajs, tanz, nr, id);
+        z.soll += solo ? 2 : 1;
+        z.ist += (e && e->wert1 >= 0) + (solo && e && e->wert2 >= 0);
+    }
+    return z;
+}
+
+void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRunde &aktuell)
+{
+    using Schluessel = std::tuple<int, int, int>;
+    using Werte = std::pair<int, int>;
+    auto werte = [](const AjsRunde &a) {
+        std::map<Schluessel, Werte> m;
+        for (const AjsEintrag &e : a.wertungen)
+            m[{e.tanz, e.startnummer, e.wertungsrichterId}] = {e.wert1, e.wert2};
+        return m;
+    };
+    auto wert = [](const std::map<Schluessel, Werte> &m, const Schluessel &s) {
+        const auto it = m.find(s);
+        return it == m.end() ? Werte{-1, -1} : it->second;
+    };
+    const auto z = werte(ziel), b = werte(beginn), a = werte(aktuell);
+    std::set<Schluessel> alle;
+    for (const auto *m : {&a, &b})
+        for (const auto &x : *m)
+            alle.insert(x.first);
+    for (const Schluessel &s : alle)
+        if (const Werte neu = wert(a, s); neu != wert(b, s) && wert(z, s) == wert(b, s))
+            setzeAjsWertung(ziel, std::get<0>(s), std::get<1>(s), std::get<2>(s), neu.first, neu.second);
+}
+
 AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int anzahlTaenze,
                        const std::vector<Rundenausfall> &ausfaelle)
 {

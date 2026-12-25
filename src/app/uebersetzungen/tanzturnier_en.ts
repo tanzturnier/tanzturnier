@@ -4742,6 +4742,10 @@
         <source>Ausfall von Nr. %1 zurückgenommen.</source>
         <translation>Withdrawal of no. %1 revoked.</translation>
     </message>
+    <message>
+        <source>%1: %2 erfasst. Offen: %3.</source>
+        <translation>%1: %2 entered. Open: %3.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7716,6 +7720,50 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>Zahl der Gruppen für das nächste Auslosen</source>
         <translation>Number of heats for the next draw</translation>
+    </message>
+    <message>
+        <source>Öffnet den ersten offenen Zettel</source>
+        <translation>Opens the first open sheet</translation>
+    </message>
+    <message>
+        <source>Stand der Zettel je Wertungsrichter und Tanz</source>
+        <translation>Status of the sheets per adjudicator and dance</translation>
+    </message>
+    <message>
+        <source>Toleranz %1</source>
+        <translation>Tolerance %1</translation>
+    </message>
+    <message>
+        <source>Toleranz noch nicht gewählt</source>
+        <translation>Tolerance not chosen yet</translation>
+    </message>
+    <message>
+        <source> (Solo)</source>
+        <translation> (solo)</translation>
+    </message>
+    <message>
+        <source>– ausgefallen</source>
+        <translation>– withdrawn</translation>
+    </message>
+    <message>
+        <source>⚠ ohne Gruppe</source>
+        <translation>⚠ no group</translation>
+    </message>
+    <message>
+        <source>✓ vollständig</source>
+        <translation>✓ complete</translation>
+    </message>
+    <message>
+        <source>◐ %1 von %2</source>
+        <translation>◐ %1 of %2</translation>
+    </message>
+    <message>
+        <source>○ offen</source>
+        <translation>○ open</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3 von %4 Werten. Doppelklick öffnet den Zettel.</source>
+        <translation>%1, %2: %3 of %4 marks. Double-click opens the sheet.</translation>
     </message>
 </context>
 <context>
