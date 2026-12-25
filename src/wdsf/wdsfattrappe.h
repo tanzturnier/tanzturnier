@@ -23,7 +23,8 @@ public:
     explicit WdsfAttrappe(const QByteArray &token);
     bool starte(quint16 port = 0);
     quint16 port() const { return m_http.port(); }
-    QString basis() const { return QStringLiteral("http://localhost:%1/api/2").arg(port()); }
+    // Nicht „localhost“: Windows versucht erst ::1 und verliert je Verbindung Sekunden.
+    QString basis() const { return QStringLiteral("http://127.0.0.1:%1/api/2").arg(port()); }
 
     // Stellschrauben
     Seiten seiten = Seiten::AbNull;

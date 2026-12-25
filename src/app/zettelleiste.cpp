@@ -132,6 +132,8 @@ void ZettelLeiste::miss()
         for (const Zettelzustand z : {Zettelzustand::Offen, Zettelzustand::Fertig, Zettelzustand::Abweichend})
             breite = std::max(breite, fm.horizontalAdvance(zeichen(z) + QLatin1Char(' ') + e.kennung));
     m_mass = QSize(breite + 14, fm.height() + 10);
+    for (const QPushButton *k : m_knoepfe)
+        m_mass = m_mass.expandedTo(k->minimumSize()); // Windows: mindestens 32 Pixel hoch (tabellenoptik.cpp)
     updateGeometry();
     ordne();
 }
@@ -168,6 +170,12 @@ void ZettelLeiste::resizeEvent(QResizeEvent *e)
 {
     QWidget::resizeEvent(e);
     ordne();
+}
+
+void ZettelLeiste::showEvent(QShowEvent *e)
+{
+    QWidget::showEvent(e);
+    miss(); // die Mindestgröße der Knöpfe steht erst fest, wenn sie gezeigt werden
 }
 
 void ZettelLeiste::changeEvent(QEvent *e)

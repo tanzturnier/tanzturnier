@@ -114,6 +114,9 @@ private slots:
 
     void rumpfInStuecken()
     {
+        HttpGrenzen g = klein();
+        g.anfrageMs = 5000; // qWait(1) dauert unter Windows rund 15 ms, vierzigmal also mehr als 300 ms
+        m_server->setzeGrenzen(g);
         auto s = verbinde();
         const QByteArray rumpf(150'000, 'r'); // größer als der Lesepuffer
         const QByteArray alles = "POST /echo HTTP/1.1\r\nX-Probe: ja\r\ncontent-length: 150000\r\nConnection: close\r\n\r\n" + rumpf;
@@ -177,6 +180,9 @@ private slots:
     }
     void kaputteAnfragen()
     {
+        HttpGrenzen g = klein();
+        g.nachlaufMs = 500; // danach trennt der Server hart; Windows verwirft dabei noch nicht Gelesenes
+        m_server->setzeGrenzen(g);
         QFETCH(QByteArray, roh);
         QFETCH(int, status);
         const QByteArray a = frage(roh + get("/")); // was folgt, darf nicht mehr zählen

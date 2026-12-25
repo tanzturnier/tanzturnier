@@ -265,7 +265,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
         i = j;
     }
     std::sort(ohnePlatz.begin(), ohnePlatz.end(), [](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
-        return a.kreuze != b.kreuze ? a.kreuze > b.kreuze : a.startnummer < b.startnummer;
+        return a.startnummer < b.startnummer; // untereinander gleich, gleich wie viele Kreuze
     });
     aus.insert(aus.end(), ohnePlatz.begin(), ohnePlatz.end());
     if (!ohneKreuze)

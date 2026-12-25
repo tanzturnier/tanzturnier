@@ -11,6 +11,8 @@
 #include <QSignalSpy>
 #include <QTest>
 
+#include <ctime>
+
 using namespace tz;
 
 namespace {
@@ -43,7 +45,15 @@ QJsonObject block(const QJsonObject &o, int i) { return o["bloecke"][i].toObject
 class TstOnline : public QObject {
     Q_OBJECT
 private slots:
-    void initTestCase() { qputenv("TZ", "Europe/Berlin"); }
+    void initTestCase()
+    {
+#ifdef Q_OS_WIN
+        qputenv("TZ", "CET-1CEST"); // die Laufzeit kennt keine IANA-Namen und nähme UTC
+        _tzset();
+#else
+        qputenv("TZ", "Europe/Berlin");
+#endif
+    }
 
     void inhalt()
     {

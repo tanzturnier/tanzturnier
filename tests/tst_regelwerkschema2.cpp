@@ -118,7 +118,8 @@ private slots:
                 o.write(ist);
                 continue;
             }
-            QCOMPARE(QString::fromUtf8(ist), QString::fromUtf8(lies(refPfad)));
+            // ohne \r: Checkout mit CRLF
+            QCOMPARE(QString::fromUtf8(ist), QString::fromUtf8(lies(refPfad)).remove(u'\r'));
         }
     }
 
