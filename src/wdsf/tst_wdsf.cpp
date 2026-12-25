@@ -1282,12 +1282,30 @@ private slots:
         b = hole(ohneGericht, "2027-03-06T15:30:00");
         QCOMPARE(t.runden[0].wertungen, kreuze);
         QCOMPARE(b.rundenVerworfen, 0);
+        QVERIFY2(b.hinweise.join('\n').contains(QStringLiteral("Wertungsrichter fehlen")), qPrintable(b.hinweise.join('\n')));
         // Eine Korrektur bei der WDSF mit weniger Kreuzen kommt dagegen an.
         WdsfWettbewerbsdaten korrigiert = halb;
         korrigiert.teilnehmer[0].runden[0].taenze[0].wertungen.removeFirst();
         b = hole(korrigiert, "2027-03-06T15:40:00");
         QCOMPARE(b.rundenVerworfen, 1);
         QCOMPARE(t.runden[0].wertungen[0][0][0], 0);
+
+        // Die WDSF hat einen Wertungsrichter samt Wertungen herausgenommen und das Finale vollständig: Das gilt, auch
+        // gegen ein hier vorhandenes Ergebnis.
+        WdsfWettbewerbsdaten ohneRichter = ganz;
+        ohneRichter.offizielle.removeLast();
+        for (WdsfTeilnehmer &p : ohneRichter.teilnehmer)
+            for (WdsfRunde &r : p.runden)
+                for (WdsfTanz &tanz : r.taenze)
+                    tanz.wertungen.removeIf([](const WdsfWertung &w) { return w.wertungsrichter == 106; });
+        for (const WdsfWettbewerbsdaten &vorherig : {halb, ganz}) {
+            v = basis;
+            hole(vorherig, "2027-03-06T15:00:00");
+            b = hole(ohneRichter, "2027-05-03T10:00:00");
+            QVERIFY2(b.rundenVerworfen > 0, qPrintable(b.hinweise.join('\n')));
+            QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+            QCOMPARE(t.runden[1].wertungen[0][0].size(), size_t(6));
+        }
 
         // Hier schon von Hand abgeschlossen: keine Aufforderung mehr, es zu tun.
         v = basis;

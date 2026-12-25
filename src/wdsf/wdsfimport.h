@@ -60,6 +60,7 @@ struct WdsfImportbericht {
     int rundenRoh = 0; // davon abweichend vom Rundenplan des Regelwerks angelegt
     int plaetzeVerglichen = 0, plaetzeGleich = 0; // Plätze des Programms gegen die der WDSF
     QString ohneEndergebnis; // Endrunde erwartet, aber kein vollständiges Ergebnis: der Grund
+    QString nichtZugeordnet; // Starter oder Wertungsrichter mit Wertungen, die das Programm nicht zuordnen kann
     // Zuordnung des letzten Laufs von uebernimmWdsfWettbewerb, für die Ergebnisse:
     QHash<int, int> starterZuTeilnehmer;  // Teilnehmer-ID der WDSF → Starter-ID
     QHash<int, int> richterZuOffiziellem; // Offiziellen-ID der WDSF → Wertungsrichter-ID

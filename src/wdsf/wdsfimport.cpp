@@ -580,8 +580,11 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
         fuehreUebernahmeAus(probe, p, d, was, pb, nation, jetzt);
         const bool abgeschlossenVerloren =
             turnier.ablauf.zustand == Ablaufzustand::Abgeschlossen && p.ablauf.zustand != Ablaufzustand::Abgeschlossen;
+        // Weniger Wertungen zählen nur als Lücke, solange der Stand der WDSF kein vollständiges Endergebnis ist oder ihr
+        // Wertungsrichter fehlen. Sonst ist es eine Korrektur, etwa ein herausgenommener Wertungsrichter.
+        const bool lueckenhaft = !endergebnisSteht(p) || !pb.nichtZugeordnet.isEmpty();
         bool wenigerWertungen = false;
-        for (std::size_t i = 0; i < turnier.runden.size() && i < p.runden.size(); ++i)
+        for (std::size_t i = 0; lueckenhaft && i < turnier.runden.size() && i < p.runden.size(); ++i)
             wenigerWertungen = wenigerWertungen
                                || (turnier.runden[i].verfahren == p.runden[i].verfahren
                                    && wertungsumfang(p.runden[i]) < wertungsumfang(turnier.runden[i]) - 1e-9);
@@ -590,7 +593,9 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
             b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und "
                                                       "das Ergebnis hier bleiben, wie sie sind.")
                               .arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart),
-                                   pb.ohneEndergebnis.isEmpty() ? WdsfVeranstaltungslader::tr("es fehlen Runden oder Wertungen") : pb.ohneEndergebnis);
+                                   !pb.nichtZugeordnet.isEmpty()   ? pb.nichtZugeordnet
+                                   : !pb.ohneEndergebnis.isEmpty() ? pb.ohneEndergebnis
+                                                                   : WdsfVeranstaltungslader::tr("es fehlen Runden oder Wertungen"));
         }
     }
     fuehreUebernahmeAus(v, turnier, d, was, b, nation, jetzt);
