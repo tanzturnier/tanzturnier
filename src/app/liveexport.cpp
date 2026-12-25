@@ -7,6 +7,7 @@
 #include "upload/curltransport.h"
 #endif
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QEventLoop>
 #include <QProgressDialog>
@@ -15,6 +16,7 @@
 #include <QLocale>
 #include <QSettings>
 #include <QTime>
+#include <QUuid>
 
 #include <algorithm>
 
@@ -28,6 +30,33 @@ QString praefix(const std::string &kennung)
 }
 QString praefix(const Veranstaltung &v) { return praefix(v.kennung); }
 
+constexpr int kRuhe = 20 * 1000;        // nach der letzten Änderung
+constexpr int kNeuversuch = 60 * 1000;  // erster Neuversuch, danach länger
+constexpr int kNeuversuchMax = 10 * 60 * 1000;
+
+HtmlExportOptionen optionenFuerAlles(HtmlExportOptionen o)
+{
+    o.umfang = HtmlUmfang::Veranstaltung;
+    o.turnierId = 0;
+    o.tag.clear();
+    o.nurGeaenderte = true;
+    o.zeitstempel = QDateTime();
+    return o;
+}
+
+// Zufällige Kennung dieses Rechners (nur als Prüfwert auf dem Server).
+QString rechnerkennung()
+{
+    QSettings s;
+    const QString schluessel = QStringLiteral("htmlExport/upload/rechner");
+    QString k = s.value(schluessel).toString();
+    if (k.isEmpty()) {
+        k = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        s.setValue(schluessel, k);
+    }
+    return k;
+}
+
 // Übertragung, die sofort mit einem festen Fehler endet (kein Kennwort,
 // Programm ohne Hochladen): der Export meldet das Hochladen dann als gescheitert.
 class FehlerTransport final : public UploadTransport {
@@ -36,6 +65,7 @@ public:
     bool verbinde(UploadFehler &f) override { f = m_f; return false; }
     bool legeAb(const QString &, const QByteArray &, UploadFehler &f) override { f = m_f; return false; }
     bool entferne(const QString &, UploadFehler &f) override { f = m_f; return false; }
+    bool lies(const QString &, QByteArray &, bool &, UploadFehler &f) override { f = m_f; return false; }
     void abbrechen() override {}
 
 private:
@@ -56,7 +86,8 @@ void ladeZugang(const QSettings &s, const QString &p, UploadZugang &z)
     z.port = s.value(p + QStringLiteral("port"), 0).toInt();
     z.benutzer = s.value(p + QStringLiteral("benutzer")).toString();
     z.verzeichnis = s.value(p + QStringLiteral("verzeichnis")).toString();
-    z.veranstaltungAnhaengen = s.value(p + QStringLiteral("veranstaltungAnhaengen"), false).toBool();
+    z.veranstaltungAnhaengen = s.value(p + QStringLiteral("veranstaltungAnhaengen"), true).toBool();
+    z.webadresse = s.value(p + QStringLiteral("webadresse")).toString();
     z.schluesseldatei = s.value(p + QStringLiteral("schluesseldatei")).toString();
 }
 
@@ -68,6 +99,7 @@ void speichereZugang(QSettings &s, const QString &p, const UploadZugang &z)
     s.setValue(p + QStringLiteral("benutzer"), z.benutzer.trimmed());
     s.setValue(p + QStringLiteral("verzeichnis"), z.verzeichnis.trimmed());
     s.setValue(p + QStringLiteral("veranstaltungAnhaengen"), z.veranstaltungAnhaengen);
+    s.setValue(p + QStringLiteral("webadresse"), z.webadresse.trimmed());
     s.setValue(p + QStringLiteral("schluesseldatei"), z.schluesseldatei.trimmed());
 }
 
@@ -95,6 +127,8 @@ std::optional<ExportEinstellungen> ladeExportEinstellungen(const Veranstaltung &
     o.farbe = wert("farbe", o.farbe).toString();
     o.wertungenJeWertungsrichter = wert("wertungen", true).toBool();
     o.vereine = wert("vereine", true).toBool();
+    o.ergebnisErstNachAbschluss = wert("ergebnisErstNachAbschluss", true).toBool();
+    o.suchmaschinen = wert("suchmaschinen", false).toBool();
     o.zwischenstaende = wert("zwischenstaende", true).toBool();
     o.nichtDurchgefuehrteAlsAusgefallen = wert("nichtDurchgefuehrtAusgefallen", false).toBool();
     o.ausgefalleneNichtExportieren = wert("ausgefalleneWeglassen", false).toBool();
@@ -128,6 +162,8 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     setze("farbe", o.farbe);
     setze("wertungen", o.wertungenJeWertungsrichter);
     setze("vereine", o.vereine);
+    setze("ergebnisErstNachAbschluss", o.ergebnisErstNachAbschluss);
+    setze("suchmaschinen", o.suchmaschinen);
     setze("zwischenstaende", o.zwischenstaende);
     setze("nichtDurchgefuehrtAusgefallen", o.nichtDurchgefuehrteAlsAusgefallen);
     setze("ausgefalleneWeglassen", o.ausgefalleneNichtExportieren);
@@ -176,36 +212,117 @@ std::shared_ptr<ExportZiel> exportZiel(const Veranstaltung &v, const ExportEinst
                                       ? bestaetigterHostschluessel(z.server, z.portOderVorgabe())
                                       : QString();
     const QString titel = QString::fromStdString(v.titel);
+    const auto ziel = [&](UploadTransportFabrik fabrik) {
+        auto s = std::make_shared<ServerZiel>(z, fingerabdruck, titel, std::move(fabrik));
+        s->setzeHerkunft(v.kennung.empty() ? titel : QString::fromStdString(v.kennung), rechnerkennung());
+        return s;
+    };
     QString grund;
     if (!hochladenVerfuegbar(&grund))
-        return std::make_shared<ServerZiel>(z, fingerabdruck, titel, fehlerFabrik(grund));
+        return ziel(fehlerFabrik(grund));
 #ifdef TANZTURNIER_MIT_UPLOAD
     const bool mitSchluessel = z.protokoll == UploadProtokoll::Sftp && !z.schluesseldatei.trimmed().isEmpty();
     // Nie eine Rückfrage des Systems mitten im Turnier: nur, was schon freigegeben ist.
     const std::optional<QString> kennwort = z.vollstaendig() ? geheimspeicher().lies(z.konto(), false) : std::nullopt;
     if (!kennwort && !mitSchluessel)
-        return std::make_shared<ServerZiel>(
-            z, fingerabdruck, titel,
+        return ziel(
             fehlerFabrik(QObject::tr("Kein Kennwort für %1 vorhanden. Bitte im Exportdialog (Reiter „Hochladen“) "
                                      "eingeben und „Verbindung testen“ wählen.")
                              .arg(z.server.trimmed())));
-    return std::make_shared<ServerZiel>(z, fingerabdruck, titel,
-                                        curlTransportFabrik(z, kennwort.value_or(QString()), fingerabdruck));
+    return ziel(curlTransportFabrik(z, kennwort.value_or(QString()), fingerabdruck));
 #else
-    return std::make_shared<ServerZiel>(z, fingerabdruck, titel, fehlerFabrik(grund));
+    return ziel(fehlerFabrik(grund));
 #endif
 }
 
-QString letzterLiveExport(const Veranstaltung &v)
+Exportstand letzterExport(const Veranstaltung &v)
 {
+    Exportstand e;
     if (!exportEinstellungenMoeglich(v))
-        return {};
-    return QSettings().value(praefix(v) + QStringLiteral("letzterLauf")).toString();
+        return e;
+    const QSettings s;
+    const QString p = praefix(v);
+    e.text = s.value(p + QStringLiteral("letzterLauf")).toString();
+    e.ok = s.value(p + QStringLiteral("letzterLaufOk"), true).toBool();
+    e.server = s.value(p + QStringLiteral("letzterLaufServer"), false).toBool();
+    e.zuletztOk = s.value(p + QStringLiteral("zuletztOk")).toDateTime();
+    return e;
+}
+
+void merkeExport(const std::string &kennung, const HtmlExportErgebnis &erg, const QString &text)
+{
+    // Unter der Veranstaltung des Laufs, und nur, wenn ihre Einstellungen noch bestehen.
+    QSettings s;
+    const QString p = praefix(kennung);
+    if (kennung.empty() || !s.contains(p + QStringLiteral("ordner")))
+        return;
+    s.setValue(p + QStringLiteral("letzterLauf"),
+               QLocale().toString(QDateTime::currentDateTime(), QLocale::ShortFormat) + QStringLiteral(": ") + text);
+    s.setValue(p + QStringLiteral("letzterLaufOk"), erg.ok);
+    s.setValue(p + QStringLiteral("letzterLaufServer"), !erg.server.isEmpty());
+    if (erg.ok)
+        s.setValue(p + QStringLiteral("zuletztOk"), QDateTime::currentDateTime());
+}
+
+bool uebernimmExportEinstellungen(const std::string &alteKennung, const std::string &neueKennung)
+{
+    if (alteKennung.empty() || neueKennung.empty() || alteKennung == neueKennung)
+        return false;
+    QSettings s;
+    const QString alt = praefix(alteKennung), neu = praefix(neueKennung);
+    s.beginGroup(alt.chopped(1));
+    const QStringList namen = s.allKeys();
+    s.endGroup();
+    for (const QString &n : namen)
+        if (!n.startsWith(QStringLiteral("letzter")) && !n.startsWith(QStringLiteral("zuletzt")))
+            s.setValue(neu + n, s.value(alt + n));
+    const bool live = s.value(alt + QStringLiteral("live"), false).toBool();
+    if (!namen.isEmpty())
+        s.setValue(neu + QStringLiteral("live"), false);
+    return live;
 }
 
 LiveExport::LiveExport(const Veranstaltung &v, QObject *eltern) : QObject(eltern), m_v(v)
 {
     m_pool.setMaxThreadCount(1);
+    m_takt.setSingleShot(true);
+    m_takt.setInterval(kRuhe);
+    connect(&m_takt, &QTimer::timeout, this, [this] { aktualisiere(true); });
+    m_neuversuch.setSingleShot(true);
+    connect(&m_neuversuch, &QTimer::timeout, this, [this] { aktualisiere(false); });
+}
+
+void LiveExport::aenderung()
+{
+    if (const auto e = ladeExportEinstellungen(m_v); e && e->live && !e->ordner.trimmed().isEmpty())
+        m_takt.start(); // beginnt bei jeder Änderung neu
+    else
+        m_takt.stop();
+}
+
+bool LiveExport::aktualisiere(bool nurBeiAenderung)
+{
+    m_takt.stop();
+    const auto e = ladeExportEinstellungen(m_v);
+    if (!e || e->ordner.trimmed().isEmpty() || (!e->live && nurBeiAenderung))
+        return false;
+    if (nurBeiAenderung) {
+        // Abdruck aller Seiten mit festem Zeitstempel: nur ein geänderter Inhalt zählt.
+        HtmlExportOptionen o = optionenFuerAlles(e->optionen);
+        o.nurGeaenderte = false;
+        o.zeitstempel = QDateTime(QDate(2000, 1, 1), QTime(0, 0));
+        QCryptographicHash h(QCryptographicHash::Sha256);
+        for (const auto &[name, inhalt] : planeHtmlExport(m_v, e->ordner, o).dateien) {
+            h.addData(name.toUtf8());
+            h.addData(inhalt);
+        }
+        const QByteArray abdruck = h.result();
+        if (abdruck == m_abdruck && m_abdruckKennung == m_v.kennung)
+            return false;
+        m_abdruck = abdruck;
+        m_abdruckKennung = m_v.kennung;
+    }
+    return ausloesen(0);
 }
 
 LiveExport::~LiveExport()
@@ -220,7 +337,7 @@ LiveExport::~LiveExport()
 bool LiveExport::ausloesen(int turnierId)
 {
     const auto e = ladeExportEinstellungen(m_v);
-    if (!e || !e->live)
+    if (!e || (!e->live && turnierId != 0))
         return false;
     if (e->ordner.trimmed().isEmpty()) {
         emit meldung(tr("Automatischer Webseiten-Export: kein Zielordner eingestellt."), true);
@@ -235,8 +352,9 @@ bool LiveExport::ausloesen(int turnierId)
     // Inhalte hier erzeugen (Modell, Kern-Kataloge), nur das Schreiben im Arbeits-Thread.
     // Der Plan liest das Verzeichnis des Zielordners; deshalb erst planen, wenn
     // der vorige Schreibvorgang fertig ist.
-    HtmlExportPlan plan = planeHtmlExport(m_v, e->ordner, liveExportOptionen(e->optionen, turnierId));
+    HtmlExportPlan plan = planeHtmlExport(m_v, e->ordner, turnierId ? liveExportOptionen(e->optionen, turnierId) : optionenFuerAlles(e->optionen));
     m_laeuft = true;
+    m_neuversuch.stop();
     emit gestartet(turnierId);
     const QString ordner = e->ordner;
     const std::string kennung = m_v.kennung;
@@ -248,6 +366,7 @@ bool LiveExport::ausloesen(int turnierId)
             this, [this, kennung, turnierId, ordner, erg] { abgeschlossen(kennung, turnierId, ordner, erg); },
             Qt::QueuedConnection);
     });
+    emit zustandGeaendert();
     return true;
 }
 
@@ -261,23 +380,44 @@ void LiveExport::abbrechen()
 
 void LiveExport::warteBedienbar(QWidget *eltern)
 {
-    if (!m_laeuft)
-        return;
+    if (m_laeuft)
+        warteSchleife(eltern, tr("Der automatische Webseiten-Export läuft noch …"), false);
+}
+
+void LiveExport::schliesseAb(QWidget *eltern)
+{
+    if (m_takt.isActive())
+        aktualisiere(true);
+    if (!untaetig())
+        warteSchleife(eltern, tr("Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz."), true);
+    m_takt.stop();
+    m_neuversuch.stop();
+    m_fehlversuche = 0;
+}
+
+void LiveExport::warteSchleife(QWidget *eltern, const QString &text, bool alles)
+{
+    const auto fertigGewartet = [this, alles] { return alles ? untaetig() : !m_laeuft; };
     QEventLoop schleife;
-    connect(this, &LiveExport::fertig, &schleife, &QEventLoop::quit);
-    QProgressDialog anzeige(tr("Der automatische Webseiten-Export läuft noch …"), tr("Abbrechen"), 0, 0, eltern);
+    if (!alles)
+        connect(this, &LiveExport::fertig, &schleife, &QEventLoop::quit);
+    QProgressDialog anzeige(text, tr("Abbrechen"), 0, 0, eltern);
     anzeige.setWindowTitle(tr("Webseiten-Export"));
     anzeige.setWindowModality(Qt::WindowModal);
     anzeige.setMinimumDuration(500);
-    connect(&anzeige, &QProgressDialog::canceled, this, &LiveExport::abbrechen);
+    connect(&anzeige, &QProgressDialog::canceled, this, [this, alles] {
+        if (alles)
+            m_warteschlange.clear();
+        abbrechen();
+    });
     // Rückfallebene, falls die Rückmeldung schon vor dem Verbinden zugestellt war.
     QTimer pruefen;
-    connect(&pruefen, &QTimer::timeout, &schleife, [this, &schleife] {
-        if (!m_laeuft)
+    connect(&pruefen, &QTimer::timeout, &schleife, [fertigGewartet, &schleife] {
+        if (fertigGewartet())
             schleife.quit();
     });
     pruefen.start(200);
-    if (m_laeuft)
+    if (!fertigGewartet())
         schleife.exec();
 }
 
@@ -302,7 +442,7 @@ void LiveExport::abgeschlossen(const std::string &kennung, int turnierId, const 
 {
     m_laeuft = false;
     m_aktiv.reset();
-    QString name = tr("Turnier %1").arg(turnierId);
+    QString name = turnierId ? tr("Turnier %1").arg(turnierId) : tr("ganze Veranstaltung");
     for (std::size_t i = 0; kennung == m_v.kennung && i < m_v.turniere.size(); ++i)
         if (m_v.turniere[i].id == turnierId)
             name = anzeigeTitel(m_v.turniere[i], static_cast<int>(i));
@@ -326,10 +466,17 @@ void LiveExport::abgeschlossen(const std::string &kennung, int turnierId, const 
     else
         text = tr("Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3")
                    .arg(name, zeit, kernText(erg.fehler.value(0, tr("unbekannter Fehler"))));
-    // Unter der Veranstaltung des Laufs, und nur, wenn ihre Einstellungen noch bestehen.
-    if (QSettings einst; !kennung.empty() && einst.contains(praefix(kennung) + QStringLiteral("ordner")))
-        einst.setValue(praefix(kennung) + QStringLiteral("letzterLauf"), text);
+    if (erg.ok) {
+        m_fehlversuche = 0;
+    } else if (erg.erneutVersuchen && kennung == m_v.kennung) {
+        const int wartezeit = std::min(kNeuversuch << std::min(m_fehlversuche, 4), kNeuversuchMax);
+        ++m_fehlversuche;
+        m_neuversuch.start(wartezeit);
+        text += QLatin1Char(' ') + tr("Neuer Versuch in %1 min.").arg(wartezeit / 60000);
+    }
+    merkeExport(kennung, erg, text);
     emit meldung(text, !erg.ok);
+    emit zustandGeaendert();
     emit fertig(erg);
     if (!m_pause)
         naechsterAusSchlange();
