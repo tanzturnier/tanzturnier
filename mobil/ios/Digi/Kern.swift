@@ -26,9 +26,6 @@ struct Rechner: Hashable {
     /// Derselbe Rechner unter mehreren Adressen (Kabel und WLAN) bleibt einer.
     var schluessel: String { "\(k):\(p)" }
     var ursprung: String { "https://\(adresse):\(p)" }
-    /// `lauf` macht die Adresse einmalig: sonst wäre ein neuer Schein nur ein Sprung in der offenen Seite.
-    func seite(_ lauf: Int64, _ schein: String?) -> String { "\(ursprung)/digi?app=\(lauf)" + (schein.map { "#s=\($0)" } ?? "") }
-    func gehoertDazu(_ url: String) -> Bool { url == ursprung || url.hasPrefix(ursprung + "/") }
 }
 
 /// Notlösung im Menü der Turnierleitung, falls das Netz die Suche nicht durchlässt: nur IPv4-Adressen des Hallennetzes.

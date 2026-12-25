@@ -1,0 +1,311 @@
+// Regeln einer Wertung ohne UIKit und ohne Netz: Runde und Bogen wie in /api/digi/v1/auftrag, gültige Kreuzzahl, Plätze,
+// Bestätigung, AJS, Unterschrift, Prüfsumme (docs/digitale-wertung.md). Vorlage: src/server/web/digi/digi.js.
+// Gegenstück: mobil/android/…/Regeln.kt, gleiche Regeln; gemeinsame Testfälle: tests/digi-regeln.json.
+import CryptoKit
+import Foundation
+
+/// Ein eingesetzter Wert: Zahl, Text oder selbst wieder ein Satz.
+enum Wert: Equatable {
+    case zahl(Int), wort(String)
+    indirect case satz(Satz)
+}
+
+/// Ein Text der Wertungsmaske: Schlüssel aus mobil/gemeinsam/wertung.json, eingesetzte Werte, davor bei Bedarf der Tanz.
+struct Satz: Equatable {
+    let schluessel: String
+    let werte: [Wert]
+    var tanz: Tanz?
+    init(_ schluessel: String, _ werte: Wert...) { self.schluessel = schluessel; self.werte = werte }
+    init(_ schluessel: String, _ zahlen: Int...) { self.schluessel = schluessel; werte = zahlen.map { .zahl($0) } }
+    init(_ schluessel: String) { self.schluessel = schluessel; werte = [] }
+    func bei(_ t: Tanz) -> Satz { var s = self; s.tanz = t; return s }
+}
+
+// Lesen von JSON: Was fehlt oder nicht passt, wird leer.
+func zahl(_ x: Any?) -> Int? { (x as? NSNumber)?.intValue ?? x as? Int }
+func wort(_ x: Any?) -> String { x as? String ?? "" }
+func liste(_ x: Any?) -> [Any] { x as? [Any] ?? [] }
+func zahlen(_ x: Any?) -> [Int] { liste(x).compactMap { zahl($0) } }
+func tafel(_ x: Any?) -> [[Int]] { liste(x).map { zahlen($0) } }
+func karte(_ x: Any?) -> Nachricht? { x as? Nachricht }
+func wahr(_ x: Any?) -> Bool { x as? Bool ?? false }
+/// Gleicher Inhalt ergibt gleiche Daten.
+func jsonDaten(_ n: Nachricht) -> Data? { JSONSerialization.isValidJSONObject(n) ? try? JSONSerialization.data(withJSONObject: n, options: .sortedKeys) : nil }
+
+struct Tanz: Equatable {
+    let name: String
+    let nameEn: String
+    let gruppen: [[Int]]
+    let ausgefallen: Set<Int>
+    let stand: Int?
+    init(_ n: Nachricht) {
+        name = wort(n["name"]); nameEn = wort(n["nameEn"]); gruppen = tafel(n["gruppen"]); ausgefallen = Set(zahlen(n["ausgefallen"])); stand = zahl(n["stand"])
+    }
+}
+
+struct AjsVorgabe {
+    struct Komponente { let kuerzel: String; let name: String }
+    let verfahren: String
+    let min: Int
+    let max: Int
+    let schritt: Int
+    let solo: Bool
+    let nurPraesentation: Bool
+    /// Je Wert die Komponenten, die er umfasst.
+    let komponenten: [[Komponente]]
+    init(_ n: Nachricht) {
+        verfahren = wort(n["verfahren"]); min = zahl(n["min"]) ?? 0; max = zahl(n["max"]) ?? 0; schritt = zahl(n["schritt"]) ?? 0
+        solo = wahr(n["solo"]); nurPraesentation = wahr(n["nurPraesentation"])
+        let k = liste(n["komponentenNamen"]).map { w in liste(w).compactMap { karte($0) }.map { Komponente(kuerzel: wort($0["kuerzel"]), name: wort($0["name"])) } }
+        komponenten = k.isEmpty ? liste(n["komponenten"]).map { [Komponente(kuerzel: wort($0), name: "")] } : k
+    }
+}
+
+/// Eine freigegebene Runde, bei absoluter Wertung ein einzelner Tanz.
+final class Runde {
+    let freigabe: String, turnierId: Int, runde: Int, tanz: Int?
+    let passt: Bool, fertig: Bool, art: String
+    let turnier: String, turnierEn: String, name: String, nameEn: String, starter: String, starterEn: String
+    let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
+    /// Stand des Bogens am Turnierrechner.
+    let bogen: Nachricht?
+
+    init(_ n: Nachricht) {
+        freigabe = wort(n["freigabe"]); turnierId = zahl(n["turnierId"]) ?? 0; runde = zahl(n["runde"]) ?? 0; tanz = zahl(n["tanz"])
+        passt = wahr(n["passt"]); fertig = wahr(n["rundeFertig"]); art = wort(n["art"])
+        turnier = wort(n["turnier"]); turnierEn = wort(n["turnierEn"]); name = wort(n["rundenName"]); nameEn = wort(n["rundenNameEn"])
+        starter = wort(n["starter"]); starterEn = wort(n["starterEn"])
+        startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
+        kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
+        taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
+    }
+
+    var istAjs: Bool { art == "ajs" }
+    var istPlaetze: Bool { art == "plaetze" }
+    var istKreuze: Bool { art == "kreuze" }
+
+    /// false: Diese Fassung der App kann die Runde nicht richtig anzeigen und zeigt sie deshalb gar nicht.
+    var bekannt: Bool {
+        guard !startnummern.isEmpty, !taenze.isEmpty else { return false }
+        if istAjs, let ajs { return ajs.verfahren == "ajs-3" && ajs.max > ajs.min && taenze.count == 1 }
+        return istKreuze || istPlaetze
+    }
+
+    /// Dieselben Starter und Tänze in derselben Reihenfolge?
+    var abdruck: String { "\(art)|\(startnummern.map(String.init).joined(separator: ","))|\(taenze.map(\.name).joined(separator: ","))" }
+    func spalte(_ nr: Int) -> Int { startnummern.firstIndex(of: nr) ?? 0 }
+    func leererBogen() -> Bogen {
+        func leer(_ n: Int) -> [[Int]] { Array(repeating: Array(repeating: istAjs ? -1 : 0, count: startnummern.count), count: n) }
+        return Bogen(leer(istAjs ? 1 : taenze.count), leer(ajs?.solo == true ? 1 : 0))
+    }
+}
+
+/// Die eigene Wertung einer Runde, wie sie auf dem Gerät liegt.
+final class Bogen {
+    var werte: [[Int]]
+    var werte2: [[Int]]
+    var revision = 0
+    var gesendet = 0            // zuletzt quittierte Revision
+    var abgesendet = false      // vom Turnierrechner quittiert
+    var ausstehend = false      // abgesendet, Quittung fehlt noch
+    var bestaetigt = false      // trotz abweichender Kreuzzahl
+    var verworfen = 0
+    var fest: [Int] = []        // Kreuze, Plätze: je Tanz der bestätigte Stand; AJS: je Starter 1
+    var unterschrift: [[Int]] = []
+    var kurz = ""
+    var wdsf: Int?              // Prüfsumme des Turnierrechners
+    // Zu welcher Runde er gehört, falls sie unter neuer Kennung wiederkommt.
+    var turnierId = 0
+    var runde = 0
+    var tanz: Int?
+    var abdruck = ""
+
+    init(_ werte: [[Int]], _ werte2: [[Int]]) { self.werte = werte; self.werte2 = werte2 }
+
+    init(_ n: Nachricht) {
+        werte = tafel(n["werte"]); werte2 = tafel(n["werte2"]); revision = zahl(n["revision"]) ?? 0; gesendet = zahl(n["gesendet"]) ?? 0
+        abgesendet = wahr(n["abgesendet"]); ausstehend = wahr(n["ausstehend"]); bestaetigt = wahr(n["bestaetigt"]); verworfen = zahl(n["verworfen"]) ?? 0
+        fest = zahlen(n["fest"]); unterschrift = tafel(n["unterschrift"]); kurz = wort(n["kurz"]); wdsf = zahl(n["wdsf"])
+        turnierId = zahl(n["turnierId"]) ?? 0; runde = zahl(n["runde"]) ?? 0; tanz = zahl(n["tanz"]); abdruck = wort(n["abdruck"])
+    }
+
+    var alsJson: Nachricht {
+        var n: Nachricht = [
+            "werte": werte, "werte2": werte2, "revision": revision, "gesendet": gesendet, "abgesendet": abgesendet, "ausstehend": ausstehend,
+            "bestaetigt": bestaetigt, "verworfen": verworfen, "fest": fest, "unterschrift": unterschrift, "kurz": kurz,
+            "turnierId": turnierId, "runde": runde, "abdruck": abdruck,
+        ]
+        if let wdsf { n["wdsf"] = wdsf }
+        if let tanz { n["tanz"] = tanz }
+        return n
+    }
+
+    /// Etwas, das der Turnierrechner noch nicht hat.
+    var offen: Bool { ausstehend || (!abgesendet && revision > gesendet) }
+
+    func gehoertZu(_ r: Runde) { turnierId = r.turnierId; runde = r.runde; tanz = r.tanz; abdruck = r.abdruck }
+    func passtZu(_ r: Runde) -> Bool {
+        func gleich(_ t: [[Int]], _ zeilen: Int) -> Bool { t.count == zeilen && t.allSatisfy { $0.count == r.startnummern.count } }
+        return gleich(werte, r.istAjs ? 1 : r.taenze.count) && (r.ajs?.solo != true || gleich(werte2, 1))
+    }
+
+    /// Gleicht mit dem Stand des Turnierrechners ab. true: Er hat den abgesendeten Bogen zur Korrektur geöffnet.
+    /// Was hier neuer ist oder gerade abgesendet wird, bleibt.
+    func gleicheAb(_ r: Runde) -> Bool {
+        let sRevision = zahl(r.bogen?["revision"]) ?? 0
+        // Der Rechner weiß weniger, als er quittiert hat (Neustart, bevor der Stand auf der Platte war): noch einmal senden.
+        if !abgesendet && !ausstehend && gesendet > sRevision { gesendet = sRevision }
+        guard let s = r.bogen, !ausstehend else { return false }
+        let neu = Bogen(s), leer = r.leererBogen()
+        func nimm() {
+            let passt = neu.passtZu(r)
+            werte = passt ? neu.werte : leer.werte // ohne Bogen schickt der Rechner bei AJS eine leere Zeile
+            werte2 = passt && !neu.werte2.isEmpty ? neu.werte2 : leer.werte2
+            revision = sRevision
+            gesendet = sRevision
+        }
+        if sRevision >= revision || neu.abgesendet { nimm(); if s["fest"] != nil { fest = neu.fest } }
+        if neu.verworfen > verworfen { nimm(); fest = []; verworfen = neu.verworfen }
+        if neu.abgesendet { abgesendet = true; return false }
+        if !abgesendet { return false }
+        abgesendet = false // alles wieder offen, danach neu unterschreiben
+        fest = []
+        unterschrift = []
+        return true
+    }
+}
+
+struct Kreuzstand {
+    let n: Int
+    let v: Int
+    var ok: Bool { v > 0 ? n == v : n > 0 }
+    var zuViele: Bool { v > 0 && n > v }
+}
+struct Platzstand {
+    let n: Int
+    let vergeben: Int
+    let doppelt: [Int]
+    let fehlt: [Int]
+    var ok: Bool { doppelt.isEmpty && fehlt.isEmpty }
+}
+/// Ein Eingabefeld der absoluten Wertung; `zweiter` = zweite Komponente im Solotanz.
+struct AjsFeld: Equatable {
+    let nr: Int
+    var zweiter = false
+}
+
+enum Regeln {
+    static let feldB = 1000 // Unterschriftsfeld wie am Turnierrechner geprüft
+    static let feldH = 300
+    static let maxStriche = 150
+    static let maxZahlen = 7000
+
+    static func kreuzStand(_ r: Runde, _ b: Bogen, _ i: Int) -> Kreuzstand { Kreuzstand(n: b.werte[i].filter { $0 == 1 }.count, v: r.kreuzvorgabe) }
+
+    /// Ausgefallene bekommen keinen Platz; die übrigen teilen sich 1 bis n (wie am Turnierrechner).
+    static func platzStand(_ r: Runde, _ b: Bogen, _ i: Int) -> Platzstand {
+        let aus = r.taenze[i].ausgefallen
+        let werte = zip(r.startnummern, b.werte[i]).filter { !aus.contains($0.0) }.map(\.1)
+        let alle = Array(1...max(1, r.startnummern.count))
+        return Platzstand(n: werte.count, vergeben: werte.filter { $0 > 0 }.count, doppelt: alle.filter { p in werte.filter { $0 == p }.count > 1 },
+                          fehlt: alle.filter { $0 <= werte.count && !werte.contains($0) })
+    }
+
+    /// Bestätigte Tänze sind fest. Ändert sich der Stand des Tanzes am Rechner (Ausfall, andere Kreuzzahl), ist er wieder offen.
+    static func istFest(_ r: Runde, _ b: Bogen, _ i: Int) -> Bool {
+        let f = i < b.fest.count ? b.fest[i] : 0
+        return f != 0 && (r.taenze[i].stand == nil || f == r.taenze[i].stand)
+    }
+    /// Nächster offener Tanz ab `ab`, von vorn weiter; -1 = alle bestätigt.
+    static func offenerTanz(_ r: Runde, _ b: Bogen, _ ab: Int) -> Int {
+        r.taenze.indices.map { (ab + $0) % r.taenze.count }.first { !istFest(r, b, $0) } ?? -1
+    }
+
+    static func heats(_ r: Runde, _ i: Int) -> [[Int]] {
+        let g = r.taenze[i].gruppen.map { $0.filter { r.startnummern.contains($0) } }.filter { !$0.isEmpty }
+        return g.isEmpty ? [r.startnummern] : g
+    }
+
+    /// AJS: Paare, die in diesem Heat noch unbestätigt sind.
+    static func ajsHeatOffen(_ r: Runde, _ b: Bogen, _ heat: [Int]) -> Bool {
+        heat.contains { nr in
+            let s = r.spalte(nr)
+            return !r.taenze[0].ausgefallen.contains(nr) && (s < b.fest.count ? b.fest[s] : 0) == 0
+        }
+    }
+    static func ajsHeat(_ r: Runde, _ b: Bogen) -> Int { heats(r, 0).firstIndex { ajsHeatOffen(r, b, $0) } ?? -1 }
+    /// Leere Felder eines Heats in Zeilenreihenfolge.
+    static func ajsOffen(_ r: Runde, _ b: Bogen, _ heat: [Int]) -> [AjsFeld] {
+        heat.filter { !r.taenze[0].ausgefallen.contains($0) }.flatMap { nr -> [AjsFeld] in
+            let s = r.spalte(nr)
+            return (b.werte[0][s] < 0 ? [AjsFeld(nr: nr)] : []) + (r.ajs?.solo == true && b.werte2[0][s] < 0 ? [AjsFeld(nr: nr, zweiter: true)] : [])
+        }
+    }
+    /// Bruchteile der AJS-Tastatur (0, 25, 50, 75), leer = Raster passt nicht zu zwei Tippern.
+    static func ajsTeile(_ a: AjsVorgabe) -> [Int] {
+        a.schritt <= 0 || 100 % a.schritt != 0 || a.min % a.schritt != 0 || 100 / a.schritt > 10 ? [] : (0..<100 / a.schritt).map { $0 * a.schritt }
+    }
+
+    static func allesBestaetigt(_ r: Runde, _ b: Bogen) -> Bool { (r.istAjs ? ajsHeat(r, b) : offenerTanz(r, b, 0)) < 0 }
+
+    /// Was dem Absenden entgegensteht.
+    static func maengel(_ r: Runde, _ b: Bogen) -> [Satz] {
+        if r.istAjs {
+            let n = ajsOffen(r, b, r.startnummern).count
+            return n > 0 ? [Satz("ajsFehlend", n)] : []
+        }
+        if !r.istPlaetze { return [] }
+        return r.taenze.enumerated().flatMap { i, t -> [Satz] in
+            let st = platzStand(r, b, i)
+            return st.doppelt.map { Satz("platzDoppelt", $0).bei(t) } + st.fehlt.map { Satz("platzFehlt", $0).bei(t) }
+        }
+    }
+    /// Tänze, deren Kreuzzahl von der Vorgabe abweicht: Warnung, kein Hindernis.
+    static func abweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {
+        if !r.istKreuze { return [] }
+        return r.taenze.enumerated().compactMap { i, t in
+            let st = kreuzStand(r, b, i)
+            return st.ok ? nil : kreuzsatz(st).bei(t)
+        }
+    }
+    static func kreuzsatz(_ st: Kreuzstand) -> Satz { st.v > 0 ? Satz("kreuze", st.n, st.v) : Satz("kreuzeOhneVorgabe", st.n) }
+
+    /// Ein einzelner Tipper ist keine Unterschrift.
+    static func unterschriftGueltig(_ striche: [[Int]]) -> Bool {
+        var laenge = 0.0
+        for s in striche {
+            for i in stride(from: 2, to: s.count - 1, by: 2) { laenge += hypot(Double(s[i] - s[i - 2]), Double(s[i + 1] - s[i - 1])) }
+        }
+        return laenge >= 150
+    }
+
+    // MARK: WDSF-Prüfsumme
+
+    /// „Scoring checksum“: je Tanz SHA-1 über den Text der Wertung, dann SHA-1 darüber in der Reihenfolge der englischen Tanznamen.
+    private static func pruefsumme(_ taenze: [(name: String, text: String)]) -> Int {
+        // Stabil sortieren: Gleichnamige Tänze behalten ihre Reihenfolge.
+        let sortiert = taenze.enumerated().sorted { $0.element.name == $1.element.name ? $0.offset < $1.offset : $0.element.name.utf8.lexicographicallyPrecedes($1.element.name.utf8) }
+        let h = Array(Insecure.SHA1.hash(data: sortiert.reduce(into: Data()) { $0.append(contentsOf: Insecure.SHA1.hash(data: Data($1.element.text.utf8))) }))
+        return (Int(h[18]) * 256 + Int(h[19])) % 10000
+    }
+    /// 875 wird „8.75“, 850 „8.5“, 900 „9“: so schreibt es das Beispiel der WDSF.
+    private static func ajsText(_ v: Int) -> String {
+        let rest = v % 100
+        return "\(v / 100)" + (rest == 0 ? "" : rest % 10 == 0 ? ".\(rest / 10)" : rest < 10 ? ".0\(rest)" : ".\(rest)")
+    }
+    private static func textDesTanzes(_ r: Runde, _ b: Bogen, _ i: Int) -> String {
+        let spalten = r.startnummern.indices.sorted { r.startnummern[$0] < r.startnummern[$1] }
+        let w = b.werte[i]
+        if r.istPlaetze { return spalten.filter { w[$0] > 0 }.sorted { (w[$0], r.startnummern[$0]) < (w[$1], r.startnummern[$1]) }.map { "\(r.startnummern[$0])" }.joined() }
+        if r.istKreuze { return spalten.filter { w[$0] == 1 }.map { "\(r.startnummern[$0])" }.joined() }
+        return spalten.filter { w[$0] >= 0 && !r.taenze[0].ausgefallen.contains(r.startnummern[$0]) }.map { s in
+            let zweiter = i < b.werte2.count && s < b.werte2[i].count ? b.werte2[i][s] : -1
+            return "\(r.startnummern[s])\(ajsText(w[s]))\(zweiter >= 0 ? ajsText(zweiter) : "")"
+        }.joined()
+    }
+    /// Prüfsumme der Runde; nil, solange nicht alles abgesendet ist. AJS: `boegen` aller Tänze, jeder eine eigene Freigabe.
+    static func pruefsumme(_ boegen: [(Runde, Bogen)]) -> Int? {
+        guard let r = boegen.first?.0, boegen.allSatisfy({ $0.1.abgesendet }), !r.istAjs || boegen.count == r.taenzeGesamt else { return nil }
+        return pruefsumme(boegen.flatMap { x, b in x.taenze.enumerated().map { i, t in (name: t.nameEn.isEmpty ? t.name : t.nameEn, text: textDesTanzes(x, b, i)) } })
+    }
+}

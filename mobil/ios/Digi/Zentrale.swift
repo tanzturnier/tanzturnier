@@ -107,7 +107,7 @@ protocol Umgebung: AnyObject {
     func merkeBindung(_ b: Besitzer?, _ geloest: Set<String>)
     func merkeName(_ name: String)
     func merkeWertung(_ r: Rechner?)
-    func oeffneSeite(_ r: Rechner, _ schein: String?)
+    func oeffneWertung(_ r: Rechner, _ schein: String?)
     func zeigeStart()
     func holeAuftrag()
     func pinErgebnis(_ e: PinErgebnis)
@@ -161,10 +161,8 @@ final class Zentrale {
 
     private func verbindung(_ r: Rechner) -> Verbindung? { v.first { $0.s == r.schluessel }?.x }
     var verbunden: Bool { v.contains { $0.x.offen } }
-    func rechnername(_ r: Rechner) -> String {
-        let n = verbindung(r)?.name ?? ""
-        return n.isEmpty ? r.adresse : n
-    }
+    /// Unter welcher Adresse derselbe Rechner gerade antwortet.
+    func aktuell(_ r: Rechner) -> Rechner { verbindung(r)?.rechner ?? r }
 
     // MARK: Suche
 
@@ -361,7 +359,7 @@ final class Zentrale {
             beende(s, y)
         }
         meldeStand(jetzt)
-        u.oeffneSeite(t.rechner, t.schein)
+        u.oeffneWertung(t.rechner, t.schein)
     }
 
     /// Die Seite ist fertig (oder die Turnierleitung verlässt sie): wieder mit allen sprechen.

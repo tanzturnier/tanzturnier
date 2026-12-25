@@ -21,12 +21,7 @@ final class KernTests: XCTestCase {
     func testRechner() throws {
         let k = String(repeating: "ab", count: 32)
         let r = try XCTUnwrap(Rechner.lies(k, 8190, "10.0.0.2"))
-        XCTAssertEqual(r.seite(7, "ABC"), "https://10.0.0.2:8190/digi?app=7#s=ABC")
-        XCTAssertEqual(r.seite(7, nil), "https://10.0.0.2:8190/digi?app=7")
-        XCTAssertTrue(r.gehoertDazu("https://10.0.0.2:8190/digi?app=7"))
-        XCTAssertFalse(r.gehoertDazu("https://10.0.0.2:81901/digi"))
-        XCTAssertFalse(r.gehoertDazu("https://10.0.0.2:8190.example.org/"))
-        XCTAssertFalse(r.gehoertDazu("http://10.0.0.2:8190/digi"))
+        XCTAssertEqual(r.ursprung, "https://10.0.0.2:8190")
         XCTAssertEqual(Rechner.ausText(r.alsText), r)
         XCTAssertNil(Rechner.ausText("kaputt"))
         XCTAssertNil(Rechner.lies(k.uppercased(), 8190, "10.0.0.2"))

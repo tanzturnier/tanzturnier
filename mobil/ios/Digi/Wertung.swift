@@ -1,0 +1,751 @@
+// Ablauf einer Wertung ohne UIKit und ohne Netz: Anmelden, Auftrag, Eingaben, Entwurf, Abgleich, Absenden, Korrektur,
+// Ende der Runde (docs/digitale-wertung.md, „Verhalten des Geräts“). Vorlage: src/server/web/digi/digi.js.
+// Gegenstück: mobil/android/…/Wertung.kt, gleiche Regeln; gemeinsame Testfälle: tests/digi-ablauf.json. Zeiten in Sekunden.
+import Foundation
+
+/// Schnittstelle /api/digi/v<N>, die diese App spricht. Meldet der Turnierrechner eine andere, ist eine Seite zu alt.
+let schnittstelle = 1
+private let abgleichZeit = 3.0
+private let kontaktZeit = 9.0       // so lange gilt die Verbindung nach der letzten Antwort als da
+private let rueckkehrZeit = 10.0    // von der Quittung zur Startseite
+private let doppeltippZeit = 0.6
+
+/// Antwort des Turnierrechners; Status 0 = keine. `fremd` = Zertifikat passt nicht zum Fingerabdruck.
+struct Antwort {
+    let status: Int
+    var json: Nachricht = [:]
+    var fremd = false
+    var fehler: String { wort(json["fehler"]) }
+    /// Später noch einmal: keine Antwort oder der Rechner ist gerade nicht in der Lage.
+    var spaeter: Bool { status == 0 || status >= 500 }
+}
+
+/// Rückfrage oder Hinweis über der Maske.
+struct Rueckfrage {
+    enum Art { case haupt, normal, gefahr }
+    struct Knopf {
+        let text: Satz
+        let art: Art
+        let tu: () -> Void
+        init(_ text: Satz, _ art: Art, _ tu: @escaping () -> Void = {}) { self.text = text; self.art = art; self.tu = tu }
+    }
+    let titel: Satz
+    let zeilen: [Satz]
+    let knoepfe: [Knopf]
+    init(_ titel: Satz, _ zeilen: [Satz], _ knoepfe: [Knopf]) { self.titel = titel; self.zeilen = zeilen; self.knoepfe = knoepfe }
+}
+
+/// Dauerhafter Speicher; jeder Eintrag ist nach der Rückkehr geschrieben. false = ging nicht.
+protocol Ablage: AnyObject {
+    func lies(_ name: String) -> Nachricht?
+    func schreib(_ name: String, _ n: Nachricht) -> Bool
+    func weg(_ name: String)
+    func namen(_ praefix: String) -> [String]
+}
+
+protocol Wertungsumgebung: AnyObject {
+    var jetzt: Double { get }
+    func anfrage(_ methode: String, _ pfad: String, _ koerper: Nachricht?, _ sitzung: String?, _ fertig: @escaping (Antwort) -> Void)
+    func zeichne()
+    func frage(_ f: Rueckfrage)
+    /// Diese Wertung ist zu Ende; das Objekt tut danach nichts mehr.
+    func zurStartseite(_ text: Satz?)
+}
+
+struct Wertungsrichter: Equatable {
+    let id: Int
+    let kennung: String
+    let name: String
+    let sprache: String
+    init(_ n: Nachricht) { id = zahl(n["id"]) ?? 0; kennung = wort(n["kennung"]); name = wort(n["name"]); sprache = wort(n["sprache"]) }
+    var alsJson: Nachricht { ["id": id, "kennung": kennung, "name": name, "sprache": sprache] }
+}
+
+struct Summe: Equatable {
+    let turnierId: Int
+    let runde: Int
+    let zahl: Int
+    let turnier: String
+    let turnierEn: String
+    let name: String
+    let nameEn: String
+    init(_ r: Runde, _ zahl: Int) {
+        turnierId = r.turnierId; runde = r.runde; self.zahl = zahl; turnier = r.turnier; turnierEn = r.turnierEn; name = r.name; nameEn = r.nameEn
+    }
+    init(_ n: Nachricht) {
+        func z(_ k: String) -> Int { Digi.zahl(n[k]) ?? 0 }
+        turnierId = z("turnierId"); runde = z("runde"); zahl = z("zahl")
+        turnier = wort(n["turnier"]); turnierEn = wort(n["turnierEn"]); name = wort(n["name"]); nameEn = wort(n["nameEn"])
+    }
+    var alsJson: Nachricht { ["turnierId": turnierId, "runde": runde, "zahl": zahl, "turnier": turnier, "turnierEn": turnierEn, "name": name, "nameEn": nameEn] }
+}
+
+/// Was die Maske zeigt.
+enum Ansicht: String { case verbindet, anmeldung, verdraengt, version, warten, auswahl, geaendert, unbekannt, kreuze, plaetze, ajs, uebersicht, abgesendet }
+enum Verbindungsstand { case an, aus, unklar }
+struct Uhr {
+    let sekunden: Int
+    var text: String { "\(sekunden / 60):\(sekunden % 60 < 10 ? "0" : "")\(sekunden % 60)" }
+    var rot: Bool { sekunden <= 15 }
+    var bestaetigen: Bool { sekunden <= 10 }
+}
+
+/// Eine Wertung an einem Turnierrechner, vom Schein bis zur Rückkehr zur Startseite.
+/// `rechner` trennt den Speicher: der Fingerabdruck, damit eine neue Adresse oder ein neuer Port nichts ändert.
+final class Wertung {
+    static let sprachen = ["de", "en"]
+    private unowned let u: Wertungsumgebung
+    private let ablage: Ablage
+    private let rechner: String
+    private let geraet: String
+    private let geraetesprache: String
+
+    private var sitzung: String?
+    private(set) var wr: Wertungsrichter?
+    private(set) var veranstaltung = ""
+    private var kennung = ""                    // der Veranstaltung; trennt gleiche Nummern verschiedener Turniere
+    private(set) var runden: [Runde] = []
+    private var auftrag: Data?                  // wie gespeichert
+    private var boegen: [String: Bogen] = [:]
+    private var aktiv: String?                  // Freigabe der gewählten Runde
+    private var gesendet: (turnierId: Int, runde: Int, freigabe: String)? // zuletzt in dieser Sitzung abgesendet
+    private var sprachwahl: (fuer: String, sprache: String)?
+    private(set) var tanz = 0
+    private(set) var heat = 0
+    private var uebersicht = false
+    private(set) var feld: AjsFeld?             // darein schreibt die AJS-Tastatur
+    private(set) var striche: [[Int]] = []
+    private var hinweise: [String: String] = [:]
+    private var uhren: [String: Double] = [:]
+    private var rueckkehr: Double?
+    private var verdraengt = false
+    private var meldetAn = false
+    private(set) var meldung: Satz?             // auf der Anmeldeseite
+    private(set) var pin = ""
+    private var versionsfehler: String?
+    private(set) var fremd = false
+    private(set) var speicherfehler = false
+    private var online = false
+    private var gescheitert = false             // letzte Anfrage blieb ohne Antwort
+    private var kontakt = 0.0
+    private var naechster = 0.0
+    private var zu = false
+    private var letzterTipp = -doppeltippZeit
+    var akku: (prozent: Int, laedt: Bool)?
+
+    init(_ u: Wertungsumgebung, _ ablage: Ablage, rechner: String, geraet: String, geraetesprache: String) {
+        self.u = u; self.ablage = ablage; self.rechner = rechner; self.geraet = geraet; self.geraetesprache = geraetesprache
+    }
+
+    // MARK: Beginn und Ende
+
+    /// Mit `schein` neu anmelden, sonst dort weiter, wo die App zuletzt war: auch ohne Turnierrechner.
+    func starte(_ schein: String?) {
+        if let schein { melde(["schein": schein], ersetzen: false); return }
+        let s = ablage.lies("\(rechner)/sitzung") ?? [:]
+        func nichtLeer(_ k: String) -> String? { let w = wort(s[k]); return w.isEmpty ? nil : w }
+        sitzung = nichtLeer("sitzung")
+        wr = karte(s["wr"]).map { Wertungsrichter($0) }
+        aktiv = nichtLeer("aktiv")
+        gesendet = karte(s["gesendet"]).map { (zahl($0["turnierId"]) ?? 0, zahl($0["runde"]) ?? 0, wort($0["freigabe"])) }
+        sprachwahl = karte(s["sprachwahl"]).map { (wort($0["fuer"]), wort($0["sprache"])) }
+        verdraengt = wahr(s["verdraengt"])
+        if let wr, let a = ablage.lies("\(rechner)/\(wr.id)/auftrag") { setzeAuftrag(a); auftrag = jsonDaten(a) }
+        zeige()
+        gleicheAb()
+    }
+
+    /// Die Turnierleitung verlässt die Wertung. Alles bleibt gespeichert.
+    func schliesse() { zu = true }
+
+    private func merkeSitzung() {
+        var n: Nachricht = ["verdraengt": verdraengt]
+        if let sitzung { n["sitzung"] = sitzung }
+        if let wr { n["wr"] = wr.alsJson }
+        if let aktiv { n["aktiv"] = aktiv }
+        if let g = gesendet { n["gesendet"] = ["turnierId": g.turnierId, "runde": g.runde, "freigabe": g.freigabe] as Nachricht }
+        if let s = sprachwahl { n["sprachwahl"] = ["fuer": s.fuer, "sprache": s.sprache] }
+        schreib("\(rechner)/sitzung", n)
+    }
+    private func schreib(_ name: String, _ n: Nachricht) { speicherfehler = !ablage.schreib(name, n) }
+
+    func takt() {
+        if zu { return }
+        if u.jetzt >= naechster { gleicheAb() }
+        pruefeRueckkehr()
+    }
+
+    // MARK: Bögen
+
+    private func ort(_ freigabe: String) -> String { "\(rechner)/\(wr?.id ?? 0)/bogen/\(kennung)/\(freigabe)" }
+    func bogen(_ r: Runde) -> Bogen {
+        if let b = boegen[r.freigabe] { return b }
+        let alt = ablage.lies(ort(r.freigabe)).map { Bogen($0) }
+        let b = alt?.passtZu(r) == true ? alt! : r.leererBogen()
+        boegen[r.freigabe] = b
+        return b
+    }
+    private func speichere(_ r: Runde, _ b: Bogen) { b.gehoertZu(r); schreib(ort(r.freigabe), b.alsJson) }
+
+    /// Neu freigegeben, während hier noch etwas zu übertragen war: Der Bogen zieht zur neuen Kennung um.
+    private func uebernimmAlte() {
+        for name in ablage.namen(ort("")) where !runden.contains(where: { ort($0.freigabe) == name }) {
+            guard let alt = ablage.lies(name).map({ Bogen($0) }), alt.ausstehend || alt.abgesendet || alt.revision > 0,
+                  let neu = runden.first(where: { $0.passt && $0.turnierId == alt.turnierId && $0.runde == alt.runde && $0.tanz == alt.tanz }),
+                  ablage.lies(ort(neu.freigabe)) == nil else { continue }
+            if alt.abdruck == neu.abdruck {
+                if !alt.offen { continue }
+                alt.gesendet = 0
+                boegen[neu.freigabe] = alt
+                speichere(neu, alt)
+            } else { hinweise[neu.freigabe] = "nichtUebertragen" }
+            ablage.weg(name)
+        }
+    }
+
+    private var aktiveRunde: Runde? { runden.first { $0.freigabe == aktiv } }
+    private var wertbareRunde: Runde? { aktiveRunde.flatMap { $0.passt && $0.bekannt ? $0 : nil } }
+    private var wertbar: [Runde] { runden.filter { $0.passt && $0.bekannt } }
+    private var ungesendet: Int { wertbar.filter { bogen($0).offen }.count }
+    /// Etwas, das nur dieses Gerät noch loswird. Freigaben, die es am Turnierrechner nicht mehr gibt, halten niemanden fest; ihr Bogen bleibt liegen.
+    private var haeltFest: Bool { wr != nil && ungesendet > 0 }
+
+    // MARK: Anmelden und abmelden
+
+    private func melde(_ daten: Nachricht, ersetzen: Bool) {
+        meldetAn = true
+        meldung = Satz("pruefe")
+        zeige()
+        u.anfrage("POST", "anmelden", daten.merging(["geraet": geraet, "ersetzen": ersetzen]) { _, b in b }, nil) { [weak self] a in
+            guard let self, !self.zu else { return }
+            self.netz(a)
+            let neu = karte(a.json["wertungsrichter"]).map { Wertungsrichter($0) }
+            if a.status == 200, let neu {
+                self.meldetAn = false
+                self.meldung = nil
+                self.pin = ""
+                self.verdraengt = false
+                self.versionsfehler = nil
+                if self.wr?.id != neu.id {
+                    let s = self.ablage.lies("\(self.rechner)/sitzung")
+                    let zuletzt = wort(s?["aktiv"])
+                    self.aktiv = zahl(karte(s?["wr"])?["id"]) == neu.id && !zuletzt.isEmpty ? zuletzt : nil
+                    self.boegen = [:]
+                    self.runden = []
+                    self.auftrag = nil
+                }
+                self.wr = neu
+                self.sitzung = wort(a.json["sitzung"])
+                self.gesendet = nil
+                self.sprachwahl = nil
+                self.merkeSitzung()
+                self.zeige()
+                self.gleicheAb()
+                return
+            }
+            if a.fehler == "bereits_angemeldet" {
+                self.meldung = nil
+                let w = [neu?.kennung ?? "", neu?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " – ")
+                self.u.frage(Rueckfrage(
+                    Satz("uebernehmenTitel"), [Satz("uebernehmenText", .wort(w))] + (wahr(a.json["andererVerbunden"]) ? [Satz("uebernehmenAnderes")] : []),
+                    [.init(Satz("uebernehmen"), .haupt) { [weak self] in self?.melde(daten, ersetzen: true) },
+                     .init(Satz("abbrechen"), .normal) { [weak self] in self?.meldetAn = false; self?.zeige() }]))
+                self.zeige()
+                return
+            }
+            self.meldetAn = false
+            self.pin = ""
+            if a.fremd { self.meldung = Satz("fremd") }
+            else if a.status == 0 { self.meldung = Satz("keinServer") }
+            else if self.pruefeVersion(a) { self.meldung = self.versionsfehler.map { Satz($0) }; self.versionsfehler = nil }
+            else {
+                switch a.fehler {
+                case "pin_falsch": self.meldung = Satz("pinFalsch")
+                case "schein_ungueltig": self.meldung = Satz("scheinUngueltig")
+                case "zu_viele_versuche": self.meldung = Satz("zuViele", zahl(a.json["sekunden"]) ?? 30)
+                case "geraet_gebunden": self.meldung = Satz("f_geraet_gebunden")
+                default: self.meldung = Satz("fehlerAllgemein", a.status)
+                }
+            }
+            self.zeige()
+        }
+    }
+
+    func ziffer(_ z: Int) {
+        if meldetAn || pin.count >= 6 { return }
+        pin += "\(z)"
+        meldung = nil
+        if pin.count == 6 { melde(["pin": pin], ersetzen: false) } else { zeige() }
+    }
+    func loescheZiffer(alle: Bool) { pin = alle ? "" : String(pin.dropLast()); zeige() }
+    func neuAnmelden() { verdraengt = false; merkeSitzung(); zeige() }
+
+    func abmelden() {
+        guard let s = sitzung else { return }
+        u.anfrage("POST", "abmelden", nil, s) { _ in } // kommt es nicht an, beendet die Meldung der App die Sitzung
+        sitzung = nil
+        sprachwahl = nil
+        rueckkehr = nil
+        merkeSitzung()
+        zeige()
+    }
+
+    private func sitzungVerloren(_ a: Antwort) {
+        sitzung = nil
+        verdraengt = a.fehler == "verdraengt"
+        merkeSitzung()
+        zeige()
+    }
+
+    // MARK: Netz
+
+    private func netz(_ a: Antwort) {
+        gescheitert = a.status == 0
+        online = !gescheitert
+        fremd = a.fremd
+        if online { kontakt = u.jetzt }
+    }
+
+    /// true: App und Turnierrechner sprechen nicht dieselbe Schnittstelle.
+    private func pruefeVersion(_ a: Antwort) -> Bool {
+        if a.status != 200 && a.fehler != "version" && a.status != 404 { return false }
+        guard let v = zahl(a.json["version"]) ?? (a.status == 200 || a.fehler.isEmpty ? 0 : nil) else { return false }
+        versionsfehler = v == schnittstelle ? nil : v > schnittstelle ? "versionApp" : "versionRechner"
+        return versionsfehler != nil
+    }
+
+    private var laeuft = false
+    private var nochmal = false
+
+    /// Holt den Auftrag und sendet Entwürfe und Abgaben nach. Läuft alle drei Sekunden und bei jeder Meldung über den WebSocket.
+    func gleicheAb() {
+        if zu { return }
+        naechster = u.jetzt + abgleichZeit
+        guard let s = sitzung else { return }
+        if laeuft { nochmal = true; return }
+        laeuft = true
+        let stand = akku.map { "?akku=\($0.prozent)&laedt=\($0.laedt ? 1 : 0)" } ?? ""
+        u.anfrage("GET", "auftrag\(stand)", nil, s) { [weak self] a in
+            guard let self, !self.zu else { return }
+            self.netz(a)
+            if s != self.sitzung { self.fertig() }
+            else if a.status == 401 { self.sitzungVerloren(a); self.fertig() }
+            else if self.pruefeVersion(a) || a.status != 200 { self.zeige(); self.fertig() }
+            else {
+                self.uebernimm(a.json)
+                self.sendeNach(self.wertbar.filter { self.bogen($0).offen }[...], s) { [weak self] in self?.pruefeRueckkehr(); self?.fertig() }
+            }
+        }
+    }
+    private func fertig() {
+        laeuft = false
+        if nochmal { nochmal = false; gleicheAb() }
+    }
+
+    private func sendeNach(_ offen: ArraySlice<Runde>, _ s: String, _ danach: @escaping () -> Void) {
+        guard let r = offen.first else { danach(); return }
+        let weiter: (Bool) -> Void = { [weak self] gut in
+            guard let self else { return }
+            if gut && self.sitzung == s { self.sendeNach(offen.dropFirst(), s, danach) } else { danach() }
+        }
+        if bogen(r).ausstehend { sendeAb(r, weiter) } else { sendeEntwurf(r); weiter(true) }
+    }
+
+    /// Runden und Namen aus einem Auftrag, frisch geholt oder gespeichert.
+    private func setzeAuftrag(_ n: Nachricht) {
+        let k = wort(n["veranstaltungskennung"])
+        if k != kennung { boegen = [:] }
+        kennung = k
+        veranstaltung = wort(n["veranstaltung"])
+        runden = liste(n["runden"]).compactMap { karte($0) }.map { Runde($0) }
+        for r in runden where boegen[r.freigabe]?.passtZu(r) == false { boegen[r.freigabe] = nil }
+        ordne()
+    }
+
+    private func uebernimm(_ n: Nachricht) {
+        if let neu = karte(n["wertungsrichter"]).map({ Wertungsrichter($0) }), neu.id == wr?.id, neu != wr { wr = neu; merkeSitzung() }
+        // Restzeit und Bogen ändern sich ständig; nach einem Neustart zählt der Bogen auf dem Gerät.
+        var bleibt = n
+        bleibt["runden"] = liste(n["runden"]).compactMap { karte($0) }.map { $0.filter { $0.key != "uhr" && $0.key != "bogen" } }
+        setzeAuftrag(n)
+        let daten = jsonDaten(bleibt) ?? Data()
+        if daten != auftrag || speicherfehler { schreib("\(rechner)/\(wr?.id ?? 0)/auftrag", bleibt) }
+        auftrag = daten
+        uebernimmAlte()
+        for r in runden {
+            merkeUhr(r)
+            if !r.passt { hinweise[r.freigabe] = "rundeGeaendert"; continue }
+            if hinweise[r.freigabe] == "rundeGeaendert" { hinweise[r.freigabe] = nil }
+            if !r.bekannt { continue }
+            let b = bogen(r)
+            let alt = jsonDaten(b.alsJson)
+            if b.gleicheAb(r) {
+                hinweise[r.freigabe] = "korrektur"
+                if r.freigabe == aktiv { striche = []; tanz = 0; heat = 0; uebersicht = false }
+            }
+            if jsonDaten(b.alsJson) != alt { speichere(r, b) }
+            if b.abgesendet { merkeSumme(r) }
+        }
+        waehleSelbst()
+        zeige()
+    }
+
+    /// Welche Runde dran ist, wenn es nur eine Antwort gibt.
+    private func waehleSelbst() {
+        // AJS: Ist der nächste Tanz freigegeben, geht es nach dem Absenden von selbst weiter.
+        if let j = wertbareRunde, j.istAjs, bogen(j).abgesendet,
+           let n = wertbar.first(where: { $0.istAjs && $0.turnierId == j.turnierId && $0.runde == j.runde && ($0.tanz ?? 0) > (j.tanz ?? 0) && !bogen($0).abgesendet }) {
+            waehle(n.freigabe)
+        }
+        if aktiveRunde == nil {
+            let offen = wertbar.filter { !bogen($0).abgesendet }
+            if offen.count == 1 { waehle(offen[0].freigabe) } else if runden.count == 1 { waehle(runden[0].freigabe) }
+        }
+    }
+
+    private func sendeAb(_ r: Runde, _ danach: @escaping (Bool) -> Void) {
+        guard let s = sitzung else { danach(false); return }
+        let b = bogen(r)
+        u.anfrage("POST", "runde/\(r.freigabe)/absenden", [
+            "revision": b.revision, "werte": b.werte, "werte2": b.werte2, "verworfen": b.verworfen, "bestaetigt": b.bestaetigt, "fest": b.fest,
+            "unterschrift": b.unterschrift,
+        ], s) { [weak self] a in
+            guard let self, !self.zu else { return }
+            self.netz(a)
+            if self.sitzung != s { danach(false); return }
+            if a.spaeter { self.zeige(); danach(false); return }
+            if a.status == 401 { self.sitzungVerloren(a); danach(false); return }
+            b.ausstehend = false
+            if a.status == 200 || a.fehler == "abgesendet" {
+                b.abgesendet = true
+                if a.status == 200 {
+                    b.gesendet = b.revision
+                    b.kurz = wort(a.json["kurz"])
+                    b.wdsf = zahl(a.json["wdsf"])
+                }
+                self.gesendet = (r.turnierId, r.runde, r.freigabe)
+                self.merkeSitzung()
+                self.striche = []
+                self.nochmal = true // ist damit die Runde fertig?
+            } else if a.fehler == "entwurf_verworfen" {
+                let leer = r.leererBogen()
+                b.werte = leer.werte
+                b.werte2 = leer.werte2
+                b.verworfen += 1
+                b.fest = []
+            } else if a.fehler == "warnung" {
+                let selbst = Regeln.abweichungen(r, b)
+                self.frageAbweichung(r, selbst.isEmpty ? liste(a.json["warnungen"]).map { Satz("roh", .wort(wort($0))) } : selbst)
+            } else {
+                if a.fehler == "tanz_bestaetigt" { b.revision = 0; b.gesendet = 0 } // der bestätigte Stand am Turnierrechner gilt, der nächste Abgleich holt ihn
+                let selbst = Regeln.maengel(r, b)
+                self.u.frage(Rueckfrage(Satz("fehlerAllgemein", .satz(self.ablehnung(a))), selbst.isEmpty ? liste(a.json["meldungen"]).map { Satz("roh", .wort(wort($0))) } : selbst,
+                                        [.init(Satz("zurWertung"), .haupt)]))
+            }
+            self.speichere(r, b)
+            if b.abgesendet { self.merkeSumme(r) }
+            self.zeige()
+            danach(true)
+        }
+    }
+    /// Text zum Fehlercode; kennt die App ihn nicht, der deutsche Text des Turnierrechners.
+    private func ablehnung(_ a: Antwort) -> Satz {
+        let t = wort(a.json["text"])
+        return Satz("f_\(a.fehler)", .wort(t.isEmpty ? "\(a.status)" : t))
+    }
+
+    // Je Runde nur eine Übertragung gleichzeitig; nach der Quittung folgt sofort der jüngste Stand.
+    private var laufend: Set<String> = []
+    private func sendeEntwurf(_ r: Runde) {
+        guard let s = sitzung else { return }
+        let b = bogen(r)
+        guard !b.abgesendet, !b.ausstehend, b.revision > b.gesendet, laufend.insert("\(s):\(r.freigabe)").inserted else { return }
+        let revision = b.revision
+        u.anfrage("PUT", "runde/\(r.freigabe)/entwurf", ["revision": revision, "werte": b.werte, "werte2": b.werte2, "verworfen": b.verworfen, "fest": b.fest], s) { [weak self] a in
+            guard let self else { return }
+            self.laufend.remove("\(s):\(r.freigabe)")
+            if self.zu { return }
+            self.netz(a)
+            if self.sitzung != s { return }
+            if a.status == 401 { self.sitzungVerloren(a); return }
+            let jetziger = self.bogen(r)
+            if a.fehler == "tanz_bestaetigt" { jetziger.revision = 0; jetziger.gesendet = 0; self.speichere(r, jetziger) } // Stand des Turnierrechners gilt
+            // Nur eine echte Quittung zählt. Ging sie verloren, bestätigt der nächste Auftrag den Stand.
+            if a.status == 200 && !wahr(a.json["veraltet"]) && zahl(a.json["revision"]) == revision {
+                jetziger.gesendet = max(jetziger.gesendet, revision)
+                self.speichere(r, jetziger)
+                self.sendeEntwurf(r)
+            }
+            self.zeige()
+        }
+    }
+
+    // MARK: Eingaben
+
+    /// Ändert den Bogen der gewählten Runde, speichert und sendet ihn.
+    private func aendere(_ tu: (Runde, Bogen) -> Void) {
+        guard let r = wertbareRunde, sitzung != nil else { return }
+        let b = bogen(r)
+        if b.abgesendet || b.ausstehend { return }
+        tu(r, b)
+        b.revision += 1
+        speichere(r, b)
+        sendeEntwurf(r)
+        zeige()
+    }
+
+    func kreuz(_ nr: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = 1 - b.werte[tanz][r.spalte(nr)] } }
+    func platz(_ nr: Int, _ p: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = b.werte[tanz][r.spalte(nr)] == p ? 0 : p } }
+    func waehleFeld(_ f: AjsFeld) { feld = f; zeige() }
+    /// `weiter`: Der Wert ist vollständig, es geht zum nächsten offenen Feld.
+    func ajs(_ wert: Int, weiter: Bool) {
+        guard let f = feld else { return }
+        aendere { r, b in
+            if f.zweiter { b.werte2[0][r.spalte(f.nr)] = wert } else { b.werte[0][r.spalte(f.nr)] = wert }
+            if !weiter { return }
+            let h = Regeln.heats(r, 0)[heat]
+            func ort(_ x: AjsFeld) -> Int { (h.firstIndex(of: x.nr) ?? -1) * 2 + (x.zweiter ? 1 : 0) }
+            let offen = Regeln.ajsOffen(r, b, h)
+            if let n = offen.first(where: { ort($0) > ort(f) }) ?? offen.first { feld = n }
+        }
+    }
+    func waehleTanz(_ i: Int) { tanz = i; heat = 0; uebersicht = false; zeige() }
+    func waehleHeat(_ h: Int) { heat = h; zeige() }
+    func zeigeWertung() { uebersicht = false; zeige() }
+    func waehleRunde(_ freigabe: String) { waehle(freigabe); zeige() }
+    func naechsteRunde() { aktiv = nil; merkeSitzung(); zeige() }
+    private func waehle(_ freigabe: String) {
+        aktiv = freigabe
+        merkeSitzung()
+        tanz = 0
+        heat = 0
+        uebersicht = false
+        feld = nil
+        striche = []
+    }
+
+    /// Ein Doppeltipp auf „Bestätigen“ darf nicht gleich den nächsten Tanz bestätigen.
+    private func tippFrei() -> Bool {
+        if u.jetzt - letzterTipp < doppeltippZeit { return false }
+        letzterTipp = u.jetzt
+        return true
+    }
+
+    func bestaetige() {
+        guard let r = wertbareRunde, kannBestaetigen, tippFrei() else { return }
+        if r.istAjs {
+            let h = Regeln.heats(r, 0)[heat]
+            let letzter = letzterHeat
+            aendere { _, x in
+                x.fest = r.startnummern.enumerated().map { s, nr in h.contains(nr) || (s < x.fest.count && x.fest[s] != 0) ? 1 : 0 }
+                feld = nil
+            }
+            if letzter && !r.unterschrift { sendeAb(bestaetigt: false) }
+            return
+        }
+        let i = tanz
+        let st = Regeln.kreuzStand(r, bogen(r), i)
+        if r.istPlaetze || st.ok { bestaetigeTanz(i); return }
+        u.frage(Rueckfrage(Satz("abweichungTitel"), [Satz("abweichungText"), Regeln.kreuzsatz(st).bei(r.taenze[i]), Satz("bestaetigenText")], [
+            .init(Satz("trotzdemBestaetigen"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.bestaetigeTanz(i) } },
+            .init(Satz("zurWertung"), .haupt),
+        ]))
+    }
+    private func bestaetigeTanz(_ i: Int) {
+        aendere { r, b in
+            b.fest = r.taenze.enumerated().map { n, t in n == i ? (t.stand ?? 0 != 0 ? t.stand! : 1) : n < b.fest.count ? b.fest[n] : 0 }
+            let offen = Regeln.offenerTanz(r, b, i)
+            if offen < 0 { uebersicht = true } else { tanz = offen }
+            heat = 0
+        }
+    }
+    var kannBestaetigen: Bool {
+        guard let r = wertbareRunde else { return false }
+        if r.istAjs { return Regeln.ajsOffen(r, bogen(r), Regeln.heats(r, 0)[heat]).isEmpty }
+        return r.istPlaetze ? Regeln.platzStand(r, bogen(r), tanz).ok : true
+    }
+    /// AJS: Danach ist kein Heat mehr offen.
+    var letzterHeat: Bool {
+        guard let r = wertbareRunde else { return false }
+        return !Regeln.heats(r, 0).dropFirst(heat + 1).contains { Regeln.ajsHeatOffen(r, bogen(r), $0) }
+    }
+
+    // MARK: Übersicht, Unterschrift, Absenden
+
+    func unterschreibe(_ neu: [[Int]]) { striche = neu; zeige() }
+    var unterschriftFehlt: Bool { aktiveRunde?.unterschrift == true && !Regeln.unterschriftGueltig(striche) }
+    var kannAbsenden: Bool { wertbareRunde.map { Regeln.allesBestaetigt($0, bogen($0)) } == true && !unterschriftFehlt }
+
+    func frageAbsenden() {
+        guard let r = wertbareRunde, kannAbsenden else { return }
+        let b = bogen(r)
+        let maengel = Regeln.maengel(r, b)
+        if !maengel.isEmpty {
+            u.frage(Rueckfrage(Satz("absendenTitel"), (r.istPlaetze ? [Satz("plaetzeUnvollstaendig")] : []) + maengel, [.init(Satz("zurWertung"), .haupt)]))
+            return
+        }
+        // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt.
+        let bestaetigt = !Regeln.abweichungen(r, b).isEmpty
+        if r.unterschrift { sendeAb(bestaetigt: bestaetigt); return } // die Unterschrift ist die Rückfrage
+        u.frage(Rueckfrage(Satz("absendenTitel"), [Satz("absendenText")], [
+            .init(Satz("absenden"), .haupt) { [weak self] in self?.sendeAb(bestaetigt: bestaetigt) },
+            .init(Satz("abbrechen"), .normal),
+        ]))
+    }
+    private func frageAbweichung(_ r: Runde, _ liste: [Satz]) {
+        u.frage(Rueckfrage(Satz("abweichungTitel"), [Satz("abweichungText")] + liste + [Satz("absendenText")], [
+            // „Zurück“ unten: Dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
+            .init(Satz("trotzdem"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.sendeAb(bestaetigt: true) } },
+            .init(Satz("zurWertung"), .haupt),
+        ]))
+    }
+    private func sendeAb(bestaetigt: Bool) {
+        guard let r = wertbareRunde else { return }
+        let b = bogen(r)
+        if b.abgesendet || b.ausstehend { return }
+        b.ausstehend = true
+        b.bestaetigt = bestaetigt
+        if r.unterschrift && !striche.isEmpty { b.unterschrift = striche }
+        speichere(r, b)
+        zeige()
+        gleicheAb()
+    }
+
+    // MARK: Ende der Runde
+
+    /// Die abgesendete Runde, wenn sie laut Turnierrechner fertig ist und hier nichts Ungesendetes liegt.
+    private func fertigeRunde() -> Runde? {
+        guard let g = gesendet, sitzung != nil, !haeltFest else { return nil }
+        let diese = runden.filter { $0.turnierId == g.turnierId && $0.runde == g.runde && $0.fertig }
+        return diese.first { $0.freigabe == g.freigabe } ?? diese.first
+    }
+    private func pruefeRueckkehr() {
+        if zu { return }
+        let war = rueckkehr
+        if fertigeRunde() == nil { rueckkehr = nil }
+        else if let r = rueckkehr { if u.jetzt >= r { kehreZurueck(); return } }
+        else { rueckkehr = u.jetzt + rueckkehrZeit }
+        if war != nil || rueckkehr != nil { zeige() }
+    }
+    /// Sekunden bis zur Rückkehr zur Startseite; nil = noch nicht fertig.
+    var restBisRueckkehr: Int? { rueckkehr.map { aufgerundet($0 - u.jetzt) } }
+    func kehreZurueck() {
+        if fertigeRunde() == nil { return }
+        gesendet = nil
+        aktiv = nil
+        abmelden()
+    }
+    /// Volle Sekunden, auf die Millisekunde genau gerechnet.
+    private func aufgerundet(_ s: Double) -> Int { max(0, Int((s * 1000).rounded() + 999) / 1000) }
+
+    // MARK: Prüfsummen
+
+    func summe(_ r: Runde) -> Int? {
+        Regeln.pruefsumme((r.istAjs ? wertbar.filter { $0.istAjs && $0.turnierId == r.turnierId && $0.runde == r.runde } : [r]).map { ($0, bogen($0)) })
+    }
+    private var summenort: String { "\(rechner)/\(wr?.id ?? 0)/summen/\(kennung)" }
+    /// Bleiben bis zum Ende der Veranstaltung auf dem Gerät, zum Abgleich mit dem Ausdruck.
+    var summen: [Summe] { wr == nil ? [] : liste(ablage.lies(summenort)?["summen"]).compactMap { karte($0) }.map { Summe($0) } }
+    private func merkeSumme(_ r: Runde) {
+        guard let neu = summe(r).map({ Summe(r, $0) }) else { return }
+        var alle = summen
+        if alle.contains(neu) { return }
+        if let i = alle.firstIndex(where: { $0.turnierId == r.turnierId && $0.runde == r.runde }) { alle[i] = neu } else { alle.append(neu) }
+        schreib(summenort, ["summen": alle.map(\.alsJson)])
+    }
+
+    // MARK: Countdown der Musik (AJS)
+
+    /// Der Turnierrechner schickt die Restzeit; das Gerät zählt selbst weiter, auch ohne Verbindung.
+    private func merkeUhr(_ r: Runde) {
+        guard let rest = r.uhrRest else { uhren[r.freigabe] = nil; return }
+        let ende = u.jetzt + Double(rest) / 1000
+        if let alt = uhren[r.freigabe], abs(alt - ende) <= 0.4 { return } // sonst springt die Anzeige
+        uhren[r.freigabe] = ende
+    }
+    var uhr: Uhr? {
+        guard let ende = aktiv.flatMap({ uhren[$0] }), ende - u.jetzt >= -20 else { return nil }
+        return Uhr(sekunden: aufgerundet(ende - u.jetzt))
+    }
+
+    // MARK: Anzeige
+
+    private var sprachlage: (fuer: String, vorgabe: String) {
+        if let w = wr, Self.sprachen.contains(w.sprache) { return ("wr\(w.id):\(w.sprache)", w.sprache) }
+        let vorgabe = Self.sprachen.contains(geraetesprache) ? geraetesprache : "de"
+        return ("anmeldung:\(vorgabe)", vorgabe)
+    }
+    /// Sprache des Wertungsrichters; wer am Gerät umstellt, behält seine Wahl bis zur nächsten Anmeldung oder bis der Rechner eine andere schickt.
+    var sprache: String {
+        get { let l = sprachlage; return sprachwahl?.fuer == l.fuer ? sprachwahl!.sprache : l.vorgabe }
+        set { sprachwahl = (sprachlage.fuer, newValue); merkeSitzung(); zeige() }
+    }
+
+    /// Rückt die Auswahl zurecht: bestätigte Tänze und Heats sind nicht mehr wählbar.
+    private func ordne() {
+        guard let r = wertbareRunde else { return }
+        let b = bogen(r)
+        if r.istAjs {
+            heat = max(0, Regeln.ajsHeat(r, b))
+            let h = Regeln.heats(r, 0)[heat]
+            let aus = r.taenze[0].ausgefallen
+            if let f = feld, h.contains(f.nr), !aus.contains(f.nr), !f.zweiter || r.ajs?.solo == true { return }
+            feld = Regeln.ajsOffen(r, b, h).first ?? h.first { !aus.contains($0) }.map { AjsFeld(nr: $0) }
+            return
+        }
+        tanz = min(max(0, tanz), r.taenze.count - 1)
+        if Regeln.istFest(r, b, tanz) { let offen = Regeln.offenerTanz(r, b, tanz); if offen >= 0 { tanz = offen; heat = 0 } }
+        heat = min(max(0, heat), Regeln.heats(r, tanz).count - 1)
+    }
+
+    /// Die gezeigte Runde: bei der Rückkehr die fertige, sonst die gewählte.
+    var gezeigteRunde: Runde? { (rueckkehr != nil ? fertigeRunde() : nil) ?? aktiveRunde }
+
+    var ansicht: Ansicht {
+        if sitzung == nil { return verdraengt ? .verdraengt : meldetAn ? .verbindet : .anmeldung }
+        if versionsfehler != nil { return .version }
+        if auftrag == nil { return .verbindet }
+        guard let r = gezeigteRunde else { return runden.count > 1 ? .auswahl : .warten }
+        if !r.passt { return .geaendert }
+        if !r.bekannt { return .unbekannt }
+        let b = bogen(r)
+        if b.abgesendet || b.ausstehend { return .abgesendet }
+        if uebersicht || Regeln.allesBestaetigt(r, b) { return .uebersicht }
+        return r.istAjs ? .ajs : r.istPlaetze ? .plaetze : .kreuze
+    }
+    var kannAbmelden: Bool { sitzung != nil }
+    var versionstext: Satz? { versionsfehler.map { Satz($0) } }
+    var andereRunden: Bool { runden.contains { $0.passt && $0.freigabe != gezeigteRunde?.freigabe } }
+    func hinweis(_ r: Runde) -> Satz? { hinweise[r.freigabe].map { Satz($0) } }
+
+    /// Was über der Maske steht, weil es alle Eingaben betrifft.
+    var warnung: Satz? {
+        if speicherfehler { return Satz("speicherVoll") }
+        if fremd { return Satz("fremd") }
+        return verbindung == .aus && [.kreuze, .plaetze, .ajs, .uebersicht, .verbindet].contains(ansicht) ? Satz("ohneVerbindung") : nil
+    }
+    var verbindung: Verbindungsstand {
+        if online && u.jetzt - kontakt < kontaktZeit { return .an }
+        return !online && !gescheitert ? .unklar : .aus // noch keine Antwort und kein Fehler
+    }
+    var verbindungstext: Satz {
+        switch verbindung {
+        case .unklar: return Satz("verbindet")
+        case .aus: return wr != nil && ungesendet > 0 ? Satz("ungesendet", ungesendet) : Satz("getrennt")
+        case .an:
+            guard sitzung != nil, let b = wertbareRunde.map({ bogen($0) }), b.revision > 0, !b.abgesendet else { return Satz("verbunden") }
+            return Satz(b.gesendet < b.revision ? "uebertragung" : "gesichert")
+        }
+    }
+
+    private func zeige() {
+        if zu { return }
+        if sitzung == nil && !verdraengt && !meldetAn && !haeltFest {
+            zu = true
+            u.zurStartseite(meldung)
+            return
+        }
+        ordne()
+        u.zeichne()
+    }
+}

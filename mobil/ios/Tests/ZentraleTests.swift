@@ -15,7 +15,7 @@ private final class Zettel: Umgebung {
     func merkeBindung(_ b: Besitzer?, _ geloest: Set<String>) { besitzer = b; self.geloest = geloest }
     func merkeName(_ name: String) { log.append("name \(name)") }
     func merkeWertung(_ r: Rechner?) { wertung = r }
-    func oeffneSeite(_ r: Rechner, _ schein: String?) { log.append("seite \(r.adresse) \(schein ?? "-")") }
+    func oeffneWertung(_ r: Rechner, _ schein: String?) { log.append("seite \(r.adresse) \(schein ?? "-")") }
     func zeigeStart() {}
     func holeAuftrag() { log.append("auftrag") }
     func pinErgebnis(_ e: PinErgebnis) { pin = e }
