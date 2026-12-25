@@ -51,12 +51,13 @@ struct Feld {
 
 quint64 stand(const Knoten *k) { return k->protokoll()->position().nummer; }
 
-bool folgt(const Knoten *w, const QString &hr)
+// Ohne die Ampel: Die wird mit den kurzen Zeiten hier schon nach 150 ms ohne Antwort gelb.
+bool haengtAn(const Knoten *w, const QString &hr)
 {
     const auto h = w->automat()->gefolgterHauptrechner();
-    return w->rolle() == Rolle::Arbeitsplatz && h && h->rechner == hr
-        && w->ampel() == Ampelfarbe::Gruen && w->verbindung() && w->verbindung()->angemeldet();
+    return w->rolle() == Rolle::Arbeitsplatz && h && h->rechner == hr && w->verbindung() && w->verbindung()->angemeldet();
 }
+bool folgt(const Knoten *w, const QString &hr) { return haengtAn(w, hr) && w->ampel() == Ampelfarbe::Gruen; }
 } // namespace
 
 class TestNetzverbindung : public QObject {
@@ -252,9 +253,10 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(m->rolle() == Rolle::Konflikt && m->automat()->abgeloest(), 3000);
         QCOMPARE(m->ampel(), Ampelfarbe::Rot);
         QTest::qWait(300);
-        QVERIFY(folgt(w2, QStringLiteral("W1")));
-        QVERIFY(folgt(w3, QStringLiteral("W1")));
+        QVERIFY(haengtAn(w2, QStringLiteral("W1")));
+        QVERIFY(haengtAn(w3, QStringLiteral("W1")));
         QCOMPARE(w1->rolle(), Rolle::Hauptrechner);
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w2, QStringLiteral("W1")) && folgt(w3, QStringLiteral("W1")), 3000);
         QSignalSpy abgelehnt(m, &Knoten::auftragAbgelehnt);
         m->auftrag(QStringLiteral("veranstaltung"), "im Konflikt");
         QCOMPARE(abgelehnt.count(), 1);

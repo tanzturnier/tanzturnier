@@ -25,6 +25,16 @@ class TstHttp : public QObject {
         g.rumpfBytes = 200'000;
         g.verbindungen = 6;
         g.verbindungenJeAdresse = 4;
+        // Reichlich, damit ein Ruckler des Rechners nichts trennt; kurz nur, wo die Fristen geprüft werden.
+        g.anfrageMs = 5000;
+        g.leerlaufMs = 5000;
+        g.sendenMs = 5000;
+        g.nachlaufMs = 500;
+        return g;
+    }
+    static HttpGrenzen kurz()
+    {
+        HttpGrenzen g = klein();
         g.anfrageMs = 300;
         g.leerlaufMs = 300;
         g.sendenMs = 300;
@@ -114,9 +124,6 @@ private slots:
 
     void rumpfInStuecken()
     {
-        HttpGrenzen g = klein();
-        g.anfrageMs = 5000; // qWait(1) dauert unter Windows rund 15 ms, vierzigmal also mehr als 300 ms
-        m_server->setzeGrenzen(g);
         auto s = verbinde();
         const QByteArray rumpf(150'000, 'r'); // größer als der Lesepuffer
         const QByteArray alles = "POST /echo HTTP/1.1\r\nX-Probe: ja\r\ncontent-length: 150000\r\nConnection: close\r\n\r\n" + rumpf;
@@ -180,9 +187,6 @@ private slots:
     }
     void kaputteAnfragen()
     {
-        HttpGrenzen g = klein();
-        g.nachlaufMs = 500; // danach trennt der Server hart; Windows verwirft dabei noch nicht Gelesenes
-        m_server->setzeGrenzen(g);
         QFETCH(QByteArray, roh);
         QFETCH(int, status);
         const QByteArray a = frage(roh + get("/")); // was folgt, darf nicht mehr zählen
@@ -194,6 +198,7 @@ private slots:
 
     void fristen()
     {
+        m_server->setzeGrenzen(kurz());
         auto still = verbinde();
         QCOMPARE(lies(*still, {}, 2000), QByteArray()); // offen ohne Anfrage: wortlos getrennt
         QCOMPARE(still->state(), QAbstractSocket::UnconnectedState);
@@ -214,6 +219,7 @@ private slots:
 
     void langsamerLeser()
     {
+        m_server->setzeGrenzen(kurz());
         auto s = verbinde();
         s->setReadBufferSize(1000);
         s->write("GET /gross HTTP/1.1\r\n\r\n");
@@ -221,6 +227,7 @@ private slots:
         QTest::qWait(1200); // nimmt nichts mehr ab
         QCOMPARE(m_server->children().size(), 1); // nur noch der horchende Server
         // Wer liest, bekommt alles.
+        m_server->setzeGrenzen(klein());
         QVERIFY(frage(get("/gross")).endsWith(QByteArray(1000, 'g')));
     }
 
@@ -276,6 +283,9 @@ private slots:
     {
         QFETCH(QString, was);
         int tiefe = 0, hoechstens = 0, fertig = 0;
+        HttpGrenzen g = kurz();
+        g.leerlaufMs = 5000; // läuft schon vor der Anfrage
+        m_server->setzeGrenzen(g);
         auto s = verbinde();
         m_server->route("/warte", HttpMethode::Get, [&, was] {
             hoechstens = qMax(hoechstens, ++tiefe);
