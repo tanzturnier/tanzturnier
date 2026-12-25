@@ -11,6 +11,8 @@
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
+class QFormLayout;
+class QGridLayout;
 class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
@@ -83,6 +85,12 @@ public:
     QLineEdit *suche() const { return m_suche; }
     QListWidget *teilnahme() const { return m_teilnahme; }
     QCheckBox *equality() const { return m_equality; }
+    QComboBox *artWahl() const { return m_art; }
+    QLineEdit *nachname() const { return m_herrNach; }
+    QLineEdit *nachnamePartnerin() const { return m_dameNach; }
+    QLineEdit *teamname() const { return m_team; }
+    QLineEdit *musikthema() const { return m_musik; }
+    QLineEdit *trainer() const { return m_trainer; }
     QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
     void waehleStarter(int id); // hebt die Auswahl auf, wenn sie den Starter ausblendet
     int gewaehlterStarter() const { return m_starter; }
@@ -140,6 +148,11 @@ private:
     QCheckBox *m_equality;
     QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis;
     void zeigeZulassung(const Starter *s);
+    // Nur die Felder, die zur Art des Starters gehören (Paar, Einzel, Team).
+    void zeigeFelder(const Starter &s);
+    QFormLayout *m_formular;
+    QGridLayout *m_zeilePartner, *m_zeilePartnerin;
+    QLabel *m_beschriftungId;
     QSpinBox *m_nummer;
     QLabel *m_nummerHinweis;
     QListWidget *m_teilnahme;

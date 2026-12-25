@@ -667,7 +667,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     m_detail = new QWidget(split);
     auto *rl = new QVBoxLayout(m_detail);
     rl->setContentsMargins(8, 0, 0, 0);
-    auto *form = new QFormLayout;
+    auto *form = m_formular = new QFormLayout;
     form->setLabelAlignment(Qt::AlignRight);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_art = new QComboBox(m_detail);
@@ -694,10 +694,12 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
             e->setMinimumHeight(std::max(e->minimumHeight(), e->sizeHint().height()));
         return z;
     };
-    m_beschriftungPartner = new QLabel(tr("Partner / Person"), m_detail);
+    m_beschriftungPartner = new QLabel(tr("Partner"), m_detail);
     m_beschriftungPartnerin = new QLabel(tr("Partnerin"), m_detail);
-    form->addRow(m_beschriftungPartner, personZeile(m_herrVor, m_herrNach, m_herrDtv, m_herrWdsf));
-    form->addRow(m_beschriftungPartnerin, personZeile(m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf));
+    m_zeilePartner = personZeile(m_herrVor, m_herrNach, m_herrDtv, m_herrWdsf);
+    m_zeilePartnerin = personZeile(m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf);
+    form->addRow(m_beschriftungPartner, m_zeilePartner);
+    form->addRow(m_beschriftungPartnerin, m_zeilePartnerin);
     m_team = feld(tr("Name des Teams / der Formation"));
     form->addRow(tr("Teamname"), m_team);
     m_musik = feld(tr("erscheint in der Videoausgabe"));
@@ -715,7 +717,8 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     verein->addWidget(m_nation);
     form->addRow(tr("Verein"), verein);
     m_paarId = feld(tr("optional"));
-    form->addRow(tr("Paar-/Team-ID"), m_paarId);
+    m_beschriftungId = new QLabel(tr("Paar-ID"), m_detail);
+    form->addRow(m_beschriftungId, m_paarId);
     m_equality = new QCheckBox(tr("Equality-Paar (DVET-Zulassung)"), m_detail);
     m_equality->setToolTip(tr("Gleichgeschlechtliches oder geschlechtsunabhängiges Paar mit DVET-Zulassung (Pilot, TSO Anhang 8): "
                               "startet ohne Aufstiegswertung; Startberechtigung je Turnier wird als Hinweis geprüft."));
@@ -1155,11 +1158,7 @@ void StarterSeite::zeigeDetail()
         e->setText(qs(wert));
         e->setCursorPosition(0);
     }
-    const bool paar = x.art == StarterArt::Paar;
-    for (QLineEdit *e : {m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf})
-        e->setEnabled(paar);
-    for (QLineEdit *e : {m_team, m_musik, m_trainer})
-        e->setEnabled(x.art == StarterArt::Team);
+    zeigeFelder(x);
     m_equality->setChecked(istEquality(x));
 
     const bool einheitlich = m_k.v->startnummernModus == StartnummernModus::Einheitlich;
@@ -1188,6 +1187,20 @@ void StarterSeite::zeigeDetail()
     m_fuellt = false;
 }
 
+void StarterSeite::zeigeFelder(const Starter &s)
+{
+    const bool paar = s.art == StarterArt::Paar, team = s.art == StarterArt::Team;
+    // Eine Person beim Team kennt nur die Datei (früher eintragbar): zeigen, wenn sie dasteht.
+    const Person &p = s.partner;
+    const bool person = !team || !p.vorname.empty() || !p.nachname.empty() || !p.dtvId.empty() || !p.wdsfId.empty();
+    m_formular->setRowVisible(m_zeilePartner, person);
+    m_formular->setRowVisible(m_zeilePartnerin, paar);
+    for (QLineEdit *e : {m_team, m_musik, m_trainer})
+        m_formular->setRowVisible(e, team);
+    m_formular->setRowVisible(m_equality, paar || istEquality(s));
+    m_beschriftungId->setText(team ? tr("Team-ID") : paar ? tr("Paar-ID") : tr("Starter-ID"));
+}
+
 // Equality-Paar: neutrale Beschriftung „Partner/in“ und die Zulassungshinweise
 // der gemeldeten Turniere (Hinweis, keine Sperre; TSO 2027 Anhang 8).
 // Doppelstart (TSO F I 5.3): je gemeldetem Turnier mit abweichender Startgruppe.
@@ -1195,7 +1208,7 @@ void StarterSeite::zeigeZulassung(const Starter *s)
 {
     const bool eq = s && istEquality(*s);
     m_equality->setEnabled(!s || s->art == StarterArt::Paar || eq);
-    m_beschriftungPartner->setText(eq ? tr("Partner/in") : tr("Partner / Person"));
+    m_beschriftungPartner->setText(s && s->art != StarterArt::Paar ? tr("Person") : eq ? tr("Partner/in") : tr("Partner"));
     m_beschriftungPartnerin->setText(eq ? tr("Partner/in") : tr("Partnerin"));
     QStringList zeilen;
     const Turnier *erstes = nullptr;
@@ -1238,6 +1251,7 @@ void StarterSeite::detailGeaendert()
             return;
         }
         s->art = art;
+        zeigeFelder(*s);
         zaehleArten(); // die Zeile bleibt bis zum nächsten Aufbau stehen
     }
     s->partner.vorname = ss(m_herrVor->text());
@@ -1257,11 +1271,6 @@ void StarterSeite::detailGeaendert()
     s->paarId = ss(m_paarId->text());
     s->zulassung = m_equality->isChecked() ? Startzulassung::DvetEquality : Startzulassung::Regulaer;
     zeigeZulassung(s);
-    const bool paar = s->art == StarterArt::Paar;
-    for (QLineEdit *e : {m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf})
-        e->setEnabled(paar);
-    for (QLineEdit *e : {m_team, m_musik, m_trainer})
-        e->setEnabled(s->art == StarterArt::Team);
     // Nur die Zeile in der Liste nachziehen, das Eingabefeld behält den Fokus.
     for (int z = 0; z < m_liste->rowCount(); ++z)
         if (m_liste->item(z, 0)->data(Qt::UserRole).toInt() == s->id)

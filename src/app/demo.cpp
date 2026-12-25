@@ -898,6 +898,27 @@ void starterauswahlTest()
     const Starter *n = findeStarter(v, neu);
     pruefe(bleibt && aufgehoben && n && n->art == StarterArt::Team && sichtbar() == Ids({team, neu}),
            QStringLiteral("Starterauswahl: bleibt beim Abgleich, neuer Starter unter „Formationen“ ist eine Formation"));
+
+    // Rechts nur die Felder der Art: Person, Partnerin, Equality, Teamname, Musikthema, Trainer/in.
+    const auto felder = [&] {
+        QString da;
+        for (const QWidget *w : std::initializer_list<const QWidget *>{s.nachname(), s.nachnamePartnerin(), s.equality(), s.teamname(),
+                                                                       s.musikthema(), s.trainer()})
+            da += w->isHidden() ? u'-' : u'x';
+        return da;
+    };
+    s.waehleStarter(p1);
+    const QString paar = felder();
+    s.waehleStarter(solo);
+    const QString person = felder();
+    s.waehleStarter(team);
+    const QString formationsfelder = felder();
+    s.artWahl()->setCurrentIndex(static_cast<int>(StarterArt::Paar)); // Art umstellen zieht die Felder nach
+    emit s.artWahl()->activated(static_cast<int>(StarterArt::Paar));
+    const QString umgestellt = felder();
+    pruefe(paar == QStringLiteral("xxx---") && person == QStringLiteral("x-----") && formationsfelder == QStringLiteral("---xxx")
+               && umgestellt == paar && findeStarter(v, team)->teamname == "Formation Nord",
+           QStringLiteral("Starterangaben: nur die Felder der Art (Paar %1, Einzel %2, Team %3)").arg(paar, person, formationsfelder));
 }
 
 // Veranstaltungsordner (in einem temporären Ordner): neu anlegen, Liste,
