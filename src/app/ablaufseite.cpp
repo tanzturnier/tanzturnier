@@ -3505,8 +3505,13 @@ bool AblaufSeite::testAjsFolgerunde()
     // Übliche Feldgrößen (ajsRundentyp): 24, 12, sonst Finale.
     const Phase *schnitt = punkteschnittphase(*t, t->ablauf.runde, regeln);
     const int ziel = schnitt ? punkteschnittVorschlag(*schnitt, n) : n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare;
-    AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
-    return d.legeFolgerundeAn(std::min(ziel, n), 1) && uebernehmeAjs(d);
+    // Gleichstand an der Grenze: alle weiter; sprengt das die Höchstzahl im Finale, keines der gleichstehenden Paare.
+    for (const int alle : {1, 0}) {
+        AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
+        if (d.legeFolgerundeAn(std::min(ziel, n), alle))
+            return uebernehmeAjs(d);
+    }
+    return false;
 }
 
 bool AblaufSeite::laufeBisEndrunde()
@@ -3544,8 +3549,14 @@ bool AblaufSeite::laufeBisEndrunde()
         case Ablaufschritt::Wertung:
             testWertung();
             r = runde();
-            if (r && istAjsRunde(*r) && weiterGesperrt(*m_k.v, *turnier(), kontext()).empty())
+            if (r && istAjsRunde(*r) && istAuswahlrunde(*r) && weiterGesperrt(*m_k.v, *turnier(), kontext()).empty()) {
                 weitergegangen = testAjsFolgerunde();
+                if (!weitergegangen) { // „Weiter“ öffnete hier den AJS-Dialog mitten im Durchlauf
+                    meldung(tr("Testmodus"), tr("Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. "
+                                                "Bitte die nächste Runde von Hand anlegen."));
+                    return false;
+                }
+            }
             break;
         case Ablaufschritt::Qualifikation:
             testSchnitt();

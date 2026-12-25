@@ -8390,6 +8390,10 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
     </message>
     <message>
+        <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
+        <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
+    </message>
+    <message>
         <source>%1 %2 statt %3</source>
         <translation>%1 %2 instead of %3</translation>
     </message>
@@ -11956,6 +11960,26 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.</source>
         <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
+        <translation>TV graphics export failed: %1</translation>
+    </message>
+    <message>
+        <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
+        <translation>Set TV &amp;graphics export folder …</translation>
+    </message>
+    <message>
+        <source>Bitte die Veranstaltung zuerst speichern.</source>
+        <translation>Please save the event first.</translation>
+    </message>
+    <message>
+        <source>Ordner für den TV-Grafik-Export</source>
+        <translation>Folder for the TV graphics export</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
+        <translation>TV graphics export folder set: %1</translation>
     </message>
     <message>
         <source>Senden an die ESV: Programmlizenz fehlt</source>
