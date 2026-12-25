@@ -7,7 +7,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QNetworkProxy>
 #include <QNetworkReply>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTest>
@@ -115,6 +117,30 @@ private slots:
         }
         QVERIFY(m_port != 0);
         m_server.setzeVeranstaltung(erfunden());
+    }
+
+    // Der eigene Server lauscht auch dann am Rechner selbst, wenn ein (hier
+    // nicht erreichbarer) SOCKS-Proxy eingestellt ist.
+    void lauschtOhneProxy()
+    {
+        const QNetworkProxy vorher = QNetworkProxy::applicationProxy();
+        const bool system = QNetworkProxyFactory::usesSystemConfiguration();
+        const auto zurueck = qScopeGuard([&] {
+            QNetworkProxy::setApplicationProxy(vorher);
+            QNetworkProxyFactory::setUseSystemConfiguration(system);
+        });
+        QNetworkProxy::setApplicationProxy({QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"), 1});
+        Webserver s;
+        bool ok = false;
+        for (int versuch = 0; versuch < 20 && !ok; ++versuch) {
+            QTcpServer probe; // Loopback: Qt umgeht den Proxy hier selbst
+            if (probe.listen(QHostAddress::LocalHost, 0)) {
+                const quint16 p = probe.serverPort();
+                probe.close();
+                ok = s.starte(p);
+            }
+        }
+        QVERIFY(ok);
     }
 
     void veranstaltung()
