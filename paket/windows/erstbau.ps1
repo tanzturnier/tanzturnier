@@ -112,6 +112,11 @@ if ($vsPfad) {
 if ($cmake) { Sag ("CMake: {0} ({1})" -f $cmake, ((& $cmake --version | Select-Object -First 1))) }
 else { Sag 'CMake: NICHT GEFUNDEN'; $fehlt += 'CMake >= 3.21 (winget install Kitware.CMake, oder Qt-Installer > Tools)' }
 
+# Git: die Versionsnummer ist der Zeitpunkt des Commits (cmake/Version.cmake)
+$git = (Get-Command git -ErrorAction SilentlyContinue).Source
+if ($git) { Sag "Git: $git" }
+else { Sag 'Git: NICHT GEFUNDEN'; $fehlt += 'Git fuer die Versionsnummer (winget install --exact --id Git.Git)' }
+
 # Qt: neuestes MSVC-Kit unter C:\Qt
 if (-not $QtRoot) {
     $QtRoot = Get-ChildItem 'C:\Qt' -Directory -ErrorAction SilentlyContinue |

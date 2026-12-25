@@ -6,6 +6,7 @@
 #   1. Visual Studio 2022 Build Tools mit C++ (ueber winget, Quelle Microsoft)
 #   2. CMake (ueber winget, Quelle Kitware)
 #   2b. NSIS fuer den Installer (ueber winget, Quelle NSIS-Projekt)
+#   2c. Git fuer die Versionsnummer (ueber winget, Quelle Git-Projekt)
 #   3. Qt: der Online-Installer der Qt Company wird von download.qt.io geladen, seine
 #      Signatur geprueft und dann GESTARTET. Die Auswahl der Bausteine und die Anmeldung
 #      mit dem Qt-Konto machst du selbst im Installer (siehe Liste, die das Skript ausgibt).
@@ -86,6 +87,16 @@ if ($nsis) { Write-Host "vorhanden: $nsis" -ForegroundColor Green }
 elseif ($NurPruefen) { Write-Host 'FEHLT' -ForegroundColor Yellow }
 elseif ($winget) {
     & $winget install --exact --id NSIS.NSIS --source winget
+    Write-Host "winget-Exitcode: $LASTEXITCODE"
+}
+
+# ---------- 2c. Git ----------
+Titel '2c. Git (Versionsnummer)'
+$git = (Get-Command git -ErrorAction SilentlyContinue).Source
+if ($git) { Write-Host "vorhanden: $git" -ForegroundColor Green }
+elseif ($NurPruefen) { Write-Host 'FEHLT' -ForegroundColor Yellow }
+elseif ($winget) {
+    & $winget install --exact --id Git.Git --source winget
     Write-Host "winget-Exitcode: $LASTEXITCODE"
 }
 

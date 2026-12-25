@@ -7,6 +7,7 @@
 #     Qt Core/Gui/Widgets/PrintSupport/Network sowie den Zusatzmodulen
 #     "Qt WebSockets"
 #   - CMake >= 3.21 und Ninja (beides auch im Qt-Installer unter "Tools" oder per winget)
+#   - Git im Suchpfad (Versionsnummer = Zeitpunkt des Commits)
 #   - fuer das Hochladen (SFTP/FTPES): libcurl mit libssh2 aus vcpkg,
 #     vcpkg install curl[ssh,ssl]:x64-windows  (nur zum MSVC-Kit passend;
 #     ohne -CurlRoot bzw. VCPKG_ROOT wird ohne Hochladen gebaut)

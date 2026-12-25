@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stand | 2026-12-20 |
-| Programmversion | Zeitpunkt des Konfigurierens, Schema JJ.MMTT.HHMM (`string(TIMESTAMP …)` vor `project()` in `CMakeLists.txt`); jeder Paketbau konfiguriert neu |
+| Programmversion | Zeitpunkt des Git-Commits in MEZ, Schema JJ.MMTT.HHMM (`cmake/Version.cmake`, vor `project()` eingebunden); gleicher Commit = gleiche Nummer auf allen Systemen; jeder Paketbau konfiguriert neu |
 | Vorlage | arc42, alle 12 Abschnitte |
 | Arbeitstitel | „Tanzturnier" (endgültiger Name offen) |
 
