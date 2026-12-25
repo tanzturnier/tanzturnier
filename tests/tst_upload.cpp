@@ -7,6 +7,7 @@
 #endif
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QSettings>
@@ -391,6 +392,88 @@ private slots:
         s.dateien[kPfad + "turnier-1.html"] = "fremd";
         QVERIFY(ziel(s)->uebernimm(plan(d.path(), {{"index.html", "i"}}, {}, {"turnier-1.html"})).ok);
         QCOMPARE(s.dateien[kPfad + "turnier-1.html"], QByteArray("fremd"));
+    }
+
+    // Andere Startseiten und gleichnamige Dateien schützen ebenso wie index.html.
+    void fremdeStartseiten()
+    {
+        for (const char *name : {"index.php", "index.htm", "default.html", "ergebnisse.css"}) {
+            QTemporaryDir d;
+            Server s;
+            s.dateien[kPfad + name] = "Verein";
+            const auto vorher = s.dateien;
+            const HtmlExportErgebnis erg = ziel(s)->uebernimm(plan(d.path(), {{"index.html", "i"}, {"ergebnisse.css", "c"}}));
+            QVERIFY2(!erg.ok && s.dateien == vorher, name);
+            QVERIFY(erg.fehler.join(QLatin1Char(' ')).contains(QString::fromLatin1(name)));
+        }
+    }
+
+    // Übernahme von einem anderen Rechner: der eigene Abgleichstand gilt nicht
+    // mehr, alles geht neu hinaus, auch nach einem Abbruch mittendrin.
+    void uebernahmeUebertraegtAlles()
+    {
+        QTemporaryDir d1, d2;
+        Server s;
+        auto a = ziel(s);
+        a->setzeHerkunft(QStringLiteral("A"), QStringLiteral("r1"));
+        QVERIFY(a->uebernimm(plan(d1.path(), {{"index.html", "1"}, {"turnier-1.html", "1"}})).ok);
+        auto b = ziel(s);
+        b->setzeHerkunft(QStringLiteral("A"), QStringLiteral("r2"));
+        b->setzeUeberschreiben(true);
+        QVERIFY(b->uebernimm(plan(d2.path(), {{"index.html", "2"}, {"turnier-1.html", "2"}})).ok);
+        // Der erste holt zurück; turnier-1 ist bei ihm unverändert, auf dem Server aber nicht.
+        auto a2 = ziel(s);
+        a2->setzeHerkunft(QStringLiteral("A"), QStringLiteral("r1"));
+        a2->setzeUeberschreiben(true);
+        s.dateiScheitert = kPfad + "turnier-1.html";
+        QVERIFY(!a2->uebernimm(plan(d1.path(), {{"index.html", "3"}}, {"turnier-1.html"})).ok);
+        s.dateiScheitert.clear();
+        auto a3 = ziel(s);
+        a3->setzeHerkunft(QStringLiteral("A"), QStringLiteral("r1"));
+        QVERIFY(a3->uebernimm(plan(d1.path(), {{"index.html", "3"}}, {"turnier-1.html"})).ok);
+        QCOMPARE(s.dateien[kPfad + "turnier-1.html"], QByteArray("1"));
+        QCOMPARE(s.dateien[kPfad + "index.html"], QByteArray("3"));
+    }
+
+    // Kennung der ersten Fassung, abgerissene Kennung, vom Verein neu belegtes Verzeichnis.
+    void kennungUndNeueBelegung()
+    {
+        QTemporaryDir d;
+        Server s;
+        const auto lauf = [&](const char *inhalt) {
+            auto z = ziel(s);
+            z->setzeHerkunft(QStringLiteral("A"), QStringLiteral("r1"));
+            return z->uebernimm(plan(d.path(), {{"index.html", QByteArray("<header class=\"kopf\">") + inhalt}, {"ergebnisse.css", "c"}}));
+        };
+        const QString k = kPfad + "tanzturnier-kennung.txt";
+        QVERIFY(lauf("1").ok);
+        const QByteArray richtig = s.dateien[k];
+        s.ablauf.clear();
+        QVERIFY(lauf("2").ok);
+        QVERIFY(!s.ablauf.contains(QStringLiteral("lege ") + k)); // liegt schon richtig dort
+        const auto prefix = richtig.left(richtig.indexOf("rechner ") + 8);
+        const auto alt = QCryptographicHash::hash("rechner|r1", QCryptographicHash::Sha256).toHex().left(32);
+        for (const QByteArray &x : {QByteArray(), richtig.left(30), prefix + alt + '\n'}) {
+            s.dateien[k] = x;
+            QVERIFY2(lauf(("3" + x.toHex()).constData()).ok, x.constData());
+            QCOMPARE(s.dateien[k], richtig);
+        }
+        s.dateien.clear();
+        s.dateien[kPfad + "ergebnisse.css"] = "Verein";
+        const auto vorher = s.dateien;
+        QVERIFY(!lauf("4").ok);
+        QVERIFY(s.dateien == vorher);
+    }
+
+    // Umbenannte Veranstaltung: die einmal veröffentlichte Adresse bleibt.
+    void unterverzeichnisBleibt()
+    {
+        UploadZugang z = zugang();
+        z.veranstaltungAnhaengen = true;
+        z.webadresse = QStringLiteral("https://www.verein.example/ergebnisse");
+        z.unterverzeichnis = uploadVerzeichnisName(QStringLiteral("Herbstpokal"));
+        QCOMPARE(uploadZielverzeichnis(z, QStringLiteral("Herbstpokal 2026")), QStringLiteral("htdocs/ergebnisse/herbstpokal"));
+        QCOMPARE(uploadWebadresse(z, QStringLiteral("Herbstpokal 2026")), QStringLiteral("https://www.verein.example/ergebnisse/herbstpokal/"));
     }
 
     void geleerterServerUndVomServerNehmen()

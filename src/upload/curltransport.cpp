@@ -212,7 +212,10 @@ UploadFehler fehlerAus(CURLcode code, const char *puffer, const UploadZugang &z,
                        .arg(detail);
         }
         break;
-    case CURLE_SSL_CONNECT_ERROR:
+    case CURLE_SSL_CONNECT_ERROR: // Handschlag abgerissen (WLAN), das Zertifikat selbst meldet sich oben
+        art = A::Verbindung;
+        text = QSATZ("Sichere Verbindung (TLS) gescheitert (%1).").arg(detail);
+        break;
     case CURLE_SSL_CACERT_BADFILE:
     case CURLE_SSL_CERTPROBLEM:
     case CURLE_SSL_ISSUER_ERROR:
@@ -443,6 +446,11 @@ bool CurlTransport::entferne(const QString &pfad, UploadFehler &fehler)
     }
     if (d->anmeldeverzeichnis.isEmpty() && !pfad.startsWith(QLatin1Char('/')) && !verbinde(fehler))
         return false;
+    if (d->anmeldeverzeichnis.isEmpty() && !pfad.startsWith(QLatin1Char('/'))) {
+        // Nie raten: ein falscher absoluter Pfad träfe eine andere Datei.
+        fehler = {UploadFehler::Art::Datei, QSATZ("Der Server nennt sein Anmeldeverzeichnis nicht; bitte das Zielverzeichnis mit „/“ am Anfang angeben."), {}};
+        return false;
+    }
     curl_easy_reset(d->curl);
     d->grundeinstellungen(d->curl, &m_abbruch, false, nullptr);
     const QByteArray u = url(d->zugang, QString(), true);

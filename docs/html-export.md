@@ -29,13 +29,7 @@ tz::HtmlExportErgebnis e = ziel.uebernimm(plan);                             // 
 - `ExportZiel::uebernimm(plan)` berührt nur Dateien und darf in einem Arbeits-Thread laufen. Umsetzung heute: `LokalerOrdner` (Zielordner auf diesem Rechner, auch Netzlaufwerk oder USB-Stick): schreibt atomar je Datei (`QSaveFile`), entfernt `plan.veraltet` (nur Namen nach dem eigenen Muster), schreibt das Verzeichnis.
 - **Hochladen** (seit 2026-12-21): `ServerZiel` (`src/upload/upload.h`) ist eine weitere Umsetzung von `ExportZiel`. Sie lässt zuerst `LokalerOrdner` schreiben und gleicht dann den Server mit dem lokalen Ordner ab (Abschnitt „Hochladen“). `ExportZiel::abbrechen()` darf aus einem anderen Thread kommen.
 
-Oberfläche (eingebunden, `src/app/exportdialoge.*`): „Datei → Ergebnisse als Webseiten exportieren …“, dazu im Ablauf-Schritt Turnierende „Webseiten für dieses Turnier …“. Im Dialog außerdem: Formate (Webseiten, Textdateien), Reiter „Eigenes Layout“ und der Schalter „Webseiten automatisch aktuell halten“ (`src/app/liveexport.*`). Ursprünglicher Vorschlag: Menüpunkt „Datei → Ergebnisse
-als Webseiten exportieren …“ öffnet einen Dialog mit Zielordner (QFileDialog,
-zuletzt gewählten Ordner merken), Titel/Untertitel, Logo-Datei, Farbe,
-Häkchen für „Wertungen je Wertungsrichter“, „Vereine“, „auch laufende Turniere
-(Zwischenstand)“ und Sprache; danach Ergebnis anzeigen und „Ordner öffnen“
-anbieten (`QDesktopServices::openUrl`). Der Export ist schnell und kann
-synchron laufen.
+Oberfläche (eingebunden, `src/app/exportdialoge.*`): „Datei → Ergebnisse als Webseiten exportieren …“, dazu im Ablauf-Schritt Turnierende „Webseiten für dieses Turnier …“. Im Dialog außerdem: Formate (Webseiten, Textdateien), Reiter „Eigenes Layout“ und der Schalter „Webseiten automatisch aktuell halten“ (`src/app/liveexport.*`).
 
 ## Optionen (`HtmlExportOptionen`)
 
@@ -49,6 +43,7 @@ synchron laufen.
 | `ergebnisErstNachAbschluss` | ja | Endergebnis, Sieger und Wertungstabelle erst, wenn das Turnier im Ablauf abgeschlossen ist (nach der Siegerehrung); gilt auch beim Export von Hand. nein: sobald die Endrunde ausgewertet ist |
 | `suchmaschinen` | nein | nein: jede Seite trägt `robots noindex`; ja: ohne diese Angabe |
 | `vereine` | ja | Verein unter dem Paar und bei den Offiziellen |
+| `paarlisten` | ja | Verzeichnisse `paare.html` (A–Z) und `vereine.html` (nach Vereinen, nur mit `vereine`) |
 | `zwischenstaende` | ja | nein: nur abgeschlossene (und ausgefallene) Turniere bekommen Seiten, die übrigen stehen ohne Link auf der Startseite |
 | `phasen` | siehe unten | welche Inhalte vor dem Start, während und nach dem Ende erscheinen |
 | `umfang`, `tag`, `turnierId` | ganze Veranstaltung | ein Turnier, ein Turniertag (ISO-Datum) oder alles; Seiten anderer Turniere bleiben unverändert stehen, die Übersicht wird immer neu geschrieben |
@@ -105,7 +100,10 @@ unverändert:
 Zwei Regeln verhindern, dass das Netz schneller ist als der Saal:
 
 - **Kreuze** einer Runde erscheinen erst, wenn die nächste Runde angelegt ist (`rundeEntschieden`). Sind schon alle Zettel eingegeben, der Schnitt aber noch nicht entschieden, steht auf der Seite nur, dass die Runde läuft.
-- **Das Endergebnis** erscheint erst mit dem Abschluss des Turniers. Vorher sind die Seiten vor und nach der Auswertung der Endrunde Byte für Byte gleich; niemand kann am geänderten Zustand ablesen, dass das Ergebnis feststeht.
+- **Das Endergebnis** erscheint erst mit dem Abschluss des Turniers. Vorher ändert die Auswertung der Endrunde an den Seiten nichts außer dem Zeitstempel; niemand kann am geänderten Zustand ablesen, dass das Ergebnis feststeht.
+- **Kleines und Großes Finale** gelten zusammen als eine offene Runde. Die Plätze des Kleinen stehen auch dann erst nach dem Abschluss im Netz, wenn es längst gewertet ist.
+- **Vermerke** (Aufgabe, Disqualifikation) aus der offenen Runde erscheinen erst mit ihrer Entscheidung, „Aufstieg durch Beschluss“ nur neben dem Endergebnis: er nennt sonst die Treppchenplätze.
+- **Vor dem Beginn:** Ist die erste Runde ausgelost, aber laut Zeitplan (sonst laut Ausschreibung) noch nicht dran, steht „Beginn voraussichtlich … Uhr“ statt „läuft“. Maßgeblich ist die Uhrzeit des Exports.
 
 Plätze stehen überall aus derselben Rangliste (`rangliste`), auch auf den Rundenseiten: Rücken Paare nach einer Disqualifikation auf, zeigen beide Seiten denselben Platz.
 
@@ -175,7 +173,7 @@ Export wieder (eigene Dateien).
 Schalter im Exportdialog: „Webseiten automatisch aktuell halten“.
 
 - **Auslöser** (`Kontext::rundeAbgeschlossen`, gesetzt vom Hauptfenster, aufgerufen in `AblaufSeite`): „Weiter“ aus dem Schritt Qualifikation (Runde entschieden, nächste Runde angelegt), aus dem Schritt Endrundenergebnis, beim Abschluss des Turniers (auch „trotzdem abschließen“) und wenn der AJS-Dialog die nächste Runde anlegt. Nicht schon nach der Eingabe der Wertungen: dann stünde der Schnitt noch nicht fest.
-- **Weitere Änderungen** (`LiveExport::aenderung`): Korrekturen, „Zurück“, „Turnier wieder öffnen“, Ausfall, neue und geänderte Meldungen. 20 s nach der letzten Änderung vergleicht das Programm einen Abdruck aller Seiten (mit festem Zeitstempel) mit dem letzten; nur wenn sich ein Inhalt geändert hat, wird die ganze Veranstaltung mit „nur geänderte“ exportiert. Dasselbe geschieht beim Schließen des Exportdialogs, also auch gleich nach dem Einschalten: Startlisten und Zeitplan stehen dann schon vor der ersten Runde im Netz.
+- **Weitere Änderungen** (`LiveExport::aenderung`): Korrekturen, „Zurück“, „Turnier wieder öffnen“, Ausfall, neue und geänderte Meldungen. 20 s nach der letzten Änderung vergleicht das Programm einen Abdruck aller Seiten (mit festem Zeitstempel) mit dem letzten; nur wenn sich ein Inhalt geändert hat, wird die ganze Veranstaltung mit „nur geänderte“ exportiert. Dasselbe geschieht beim Schließen des Exportdialogs, also auch gleich nach dem Einschalten: Startlisten und Zeitplan stehen dann schon vor der ersten Runde im Netz. Das Öffnen einer Datei gilt nicht als Änderung. Der Abdruck enthält auch das Ziel und wird nach einem Fehlschlag verworfen.
 - **Neuversuch:** Scheitert das Hochladen vorübergehend (Netz weg, einzelne Datei abgelehnt), versucht es das Programm nach 1, 2, 4, 8 und dann alle 10 Minuten erneut. Nicht nach abgelehnter Anmeldung, geändertem Hostschlüssel oder fremdem Inhalt: da muss jemand entscheiden.
 - **Schließen der Veranstaltung** wartet auf einen laufenden Export und holt eine anstehende Änderung nach (mit „Abbrechen“).
 - **„Speichern unter“** übernimmt die Einstellungen für die Kopie, schaltet das automatische Aktualisieren dort aber aus.
@@ -192,7 +190,12 @@ Nach dem Export (von Hand oder automatisch nach jeder Runde) auf den Webserver d
 
 - **Abgleich statt Dateiliste:** Was tatsächlich auf dem Server liegt, steht je Server und Verzeichnis in `.tanzturnier-hochgeladen` im lokalen Exportordner (Name→SHA-256; Schlüssel ist ein Hash aus Konto und Verzeichnis, Server und Benutzer stehen nicht im Klartext darin). Hochgeladen wird jede eigene Datei (`dateien` ∪ `behalten`), deren Inhalt davon abweicht; entfernt wird, was im Abgleichstand steht, aber nicht mehr erzeugt wird. Scheitert ein Lauf (Netz weg, Datei abgelehnt), holt der nächste das Fehlende nach – auch beim automatischen Export mit „nur geänderte“, der die alten Seiten lokal nicht neu schreibt. Wechsel von Server oder Verzeichnis lädt dort alles hoch.
 - **Schutz fremder Inhalte:** Im Zielverzeichnis liegt `tanzturnier-kennung.txt` mit je einem Prüfwert der Veranstaltungskennung und einer zufälligen Rechnerkennung. Vor jeder Übertragung wird sie gelesen. Gehört das Verzeichnis einer anderen Veranstaltung oder füllt es ein anderer Rechner, oder liegt dort eine index.html ohne Kennung und ohne Abgleichstand, wird nichts übertragen und nichts entfernt. „Trotzdem überschreiben“ gibt es nur im Dialog. Übernimmt ein Ersatzrechner das Turnier, dort einmal von Hand exportieren und bestätigen; der erste Rechner lädt danach nicht mehr hoch.
-- **Geleerter Server:** Fehlen dort Kennung und Übersicht, überträgt der nächste Lauf alles neu.
+- **Weitere Startseiten:** Auch `index.php`, `index.htm`, `default.html`, `default.htm` und gleichnamige Dateien des Exports (etwa `ergebnisse.css`) schützen ein Verzeichnis ohne Kennung.
+- **Geleerter Server, Übernahme:** Fehlen dort Kennung und Übersicht oder übernimmt ein anderer Rechner, gilt der Abgleichstand nicht mehr. Er wird verworfen, bevor die Kennung geschrieben ist; bricht der Lauf danach ab, überträgt der nächste trotzdem alles.
+- **Ersatzrechner:** Er kennt die Dateiliste des ersten nicht. Seiten, die nur dieser erzeugt hat, bleiben nach der Übernahme über alte Links erreichbar und sind über die Verwaltung des Anbieters zu löschen.
+- **Kopie oder Sicherung geöffnet:** Kommt die geöffnete Datei nicht von dort, woher die Seiten bisher kamen, und gibt es jene Datei noch, hält der automatische Export an („Webseiten: angehalten“), bis „Jetzt aktualisieren“ bestätigt ist.
+- **Unterverzeichnis:** Der Name entsteht beim ersten vollständigen Hochladen aus dem Titel und bleibt dann fest („Erweitert“, Feld „Unterverzeichnis“). Ein geänderter Titel ändert die Adresse nicht mehr.
+- **Vom Server nehmen** schaltet Hochladen und automatisches Aktualisieren aus und verwirft vorgemerkte Neuversuche.
 - **Entfernen** wirkt nur auf Dateien im Abgleichstand. Der Pfad ist immer absolut (Anmeldeverzeichnis aus `CURLINFO_FTP_ENTRY_PATH`), und ein abgelehntes Löschen ist ein Fehler, außer die Datei fehlt schon. Bis 2026-12-24 blieb Entfernen bei relativem Zielverzeichnis wirkungslos und meldete trotzdem Erfolg.
 - **Reihenfolge:** Übersicht `index.*` zuletzt; entfernt wird erst, wenn alles hochgeladen ist. Fehlende Verzeichnisse werden angelegt (SFTP 0755, Dateien 0644). Fremde Dateien auf dem Server bleiben unberührt; es werden nur flache, eigene Dateinamen übertragen. Dateien werden nicht atomar ersetzt (SFTP v3 kann nicht überschreibend umbenennen); bei den kleinen Seiten ist das Fenster kurz.
 - **Ergebnis:** Lokal geschrieben und hochgeladen = ok. Lokal geschrieben, Hochladen gescheitert = Fehler „Hochladen: …“ (Statuszeile bzw. Bericht im Dialog), der Turnierablauf läuft weiter. `HtmlExportErgebnis::server`, `hochgeladen`, `serverEntfernt`.
@@ -233,12 +236,13 @@ Flacher Ordner, nur relative Links, keine Skripte, keine externen Verweise,
 UTF-8:
 
 - `index.html` – Veranstaltung (Turnierstätte, Veranstalter, Ausrichter), Links zu Zeitplan, „Alle Paare A–Z“ und den Tagen, Turniere je Tag mit Uhrzeit, Zustand („abgeschlossen“, „läuft – Endrunde“, „fällt aus“, „noch nicht begonnen“), Zahl der Paare und nach dem Abschluss dem Sieger.
-- `paare.html` – alle Paare nach Nachname mit Startnummer und Links zu ihren Turnieren (Zeile in der Rangliste, vor dem Start in der Startliste). Abgemeldete fehlen. Wie die Übersicht bei jedem Export neu.
+- `paare.html` – alle Paare nach Nachname, jedes unter beiden Namen, mit Startnummer, Link zu jedem Turnier (Zeile in der Rangliste, vor dem Start in der Startliste) und Stand (Platz, „noch im Turnier“, Beginn). Abgemeldete fehlen. Wie die Übersicht bei jedem Export neu.
+- `vereine.html` – dieselben Paare nach Vereinen.
 - `turnier-<id>.html` – Kopf (Zustand, „Als Nächstes“ aus dem veröffentlichten Zeitplan, Datum, Turnierform, Tänze, Paare), Navigation zu den Unterseiten, Rangliste gegliedert nach erreichter Runde (Platz/Platzbereich, Nr., Paar/Verein, Vermerk, geschlagene Paare nach C 16.2.2), Endrunde mit Summe und Plätzen je Tanz, Erklärung zum Aufklappen, Turnierleitung und Wertungsrichter, Regelwerk. Bei „fällt aus“ nur Kopf und Hinweis.
 - `turnier-<id>-startliste.html` – Nr., Paar/Verein, Vermerk („nicht am Start“, nachgemeldet). Bleibt nach dem Start stehen, damit alte Links gelten.
 - `turnier-<id>-wertungen.html` – je Paar alle Runden auf einen Blick: Kreuze je Tanz mit den Kennungen der Wertungsrichter, in der Endrunde Tanzplatz und Einzelplätze. Nur mit `wertungenJeWertungsrichter`, nie für AJS-Runden, nur entschiedene Runden. Die Paare der Rangliste verlinken dorthin.
 - `turnier-<id>-runde-<n>.html` – je Vor-/Zwischenrunde: Paarzahl, Kreuzvorgabe, wie viele weiterkommen (auch gesetzte Paare) und ab wie vielen Kreuzen; eine Tabelle mit Summe, Platz bzw. „weiter“ und Kreuzen je Tanz, getrennt in weiter und ausgeschieden; optional Einzelkreuze je Wertungsrichter mit Spaltensummen. AJS: Punkte statt Kreuze.
-- `turnier-<id>-endrunde.html` – optional: je Tanz Wertungen aller Wertungsrichter, Tanzplatz, Skating-Zwischenwerte (1, 1–2, … mit Summe bei gleicher Mehrheit); Gesamttabelle mit Platz, Summe und entscheidender Regel (R10/R11, geteilt), bei gleicher Summe mit den Zahlen nach Regel 10 in Worten.
+- `turnier-<id>-endrunde.html` – optional: je Tanz Wertungen aller Wertungsrichter, Tanzplatz, Skating-Zwischenwerte (1, 1–2, …) bis zur entscheidenden Spalte, die Summe in Klammern nur bei gleicher Mehrheit, danach ein Punkt; Gesamttabelle mit Platz, Summe und entscheidender Regel (R10/R11, geteilt), bei gleicher Summe mit den Zahlen nach Regel 10 in Worten. Gibt es zwei Finals, heißt die Seite des Kleinen `turnier-<id>-endrunde-<runde>.html`.
 - `ergebnisse.css` – eine Stildatei; `logo.*` falls gewählt; `eigenes.css` und `vorlage-*` bei eigenem Layout.
 - `*.txt` – Textfassung jeder Seite, falls gewählt.
 - `.tanzturnier-html` – Verzeichnis der eigenen Dateien (Zeilen `datei <name>`) und des Inhalts-Hashes je Turnier (`hash <id> <sha256>`). Beim nächsten Export werden nur dort genannte und zum Namensmuster passende Dateien entfernt, wenn sie nicht mehr erzeugt und nicht bewusst behalten werden (Umfang, nur geänderte). Fremde Dateien im Ordner bleiben unberührt. Gleiche Daten und gleicher Zeitstempel ergeben byte-gleiche Dateien.
@@ -292,7 +296,7 @@ Bewusst so gestaltet:
 
 - Oberfläche: eingebunden; die Logo-Datei ist im Dialog noch nicht einstellbar.
 - Hochladen: siehe Abschnitt „Hochladen“, offene Punkte dort.
-- Automatischer Export im Netzbetrieb: löst nur auf dem Rechner aus, auf dem die Runde entschieden wird, und nur, wenn dort der Schalter für die Veranstaltung an ist.
+- Automatischer Export im Netzbetrieb: sofort auf dem Rechner, auf dem die Runde entschieden wird, sonst 20 s nach der übernommenen Änderung am Hauptrechner; nur, wenn dort der Schalter für die Veranstaltung an ist.
 - Weitere Exportarten (Pressebericht, XML) – nicht gebaut, siehe docs/offene-punkte.md. Text (UTF-8) ist gebaut.
 - Vorlage je Sprache (eigene Kopfzeile für englische Seiten) – heute eine Vorlage, `{{sprache}}` als Platzhalter.
 - Foto der Endrunde.

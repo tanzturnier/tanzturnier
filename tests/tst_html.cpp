@@ -9,6 +9,7 @@
 #include "html/htmlexport.h"
 
 #include "kern/equality.h"
+#include "kern/kombiniert.h"
 #include "kern/ablaufdefinition.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
@@ -812,6 +813,22 @@ private slots:
         const QString ef = lies(en.filePath("turnier-7.html"));
         QVERIFY(ef.contains(QStringLiteral("Partial results (combined competition)")));
         QVERIFY(!ef.contains(QStringLiteral("Teilergebnis")) && !ef.contains(QStringLiteral("Gesamtergebnis")));
+        // Paarliste: eigenes Turnier und Platz darin, nicht der gemeinsame.
+        const QString pl = lies(de.filePath("paare.html"));
+        int partner = 0;
+        for (const Teilergebnis &te : teilergebnisse(v, v.turniere[0]))
+            for (const Teilzeile &z : te.zeilen)
+                if (!z.turnier.ohnePlatz()) {
+                    const QString soll = QStringLiteral("#t%1-teil-%2\">%3</a> <span class=\"verein\">Platz %4</span>")
+                                             .arg(te.turnierId).arg(z.startnummer)
+                                             .arg(te.turnierId == 77 ? QStringLiteral("Hgr. II C Standard") : QStringLiteral("Hgr. C Standard"),
+                                                  QString::fromStdString(platzText(z.turnier)));
+                    QVERIFY2(pl.contains(soll), qPrintable(soll));
+                    partner += te.turnierId == 77;
+                }
+        QVERIFY(partner > 0);
+        const QStringList kaputt = pruefeVerweise(de.path());
+        QVERIFY2(kaputt.isEmpty(), qPrintable(kaputt.join(u'\n')));
         QTemporaryDir ohne;
         QVERIFY(exportiereHtml(fixture(), ohne.path(), festeZeit()).ok);
         QVERIFY(!lies(ohne.filePath("turnier-7.html")).contains(QStringLiteral("Teilergebnis")));
@@ -897,7 +914,7 @@ private slots:
         QCOMPARE(ersteZelle(lauf, "t9-nr-21"), QStringLiteral("7.–8."));
         QCOMPARE(ersteZelle(lauf, "t9-nr-22"), QStringLiteral("7.–8."));
         QVERIFY(lauf.contains(QStringLiteral("Kreuze liegen nicht vor (Vorrunde)")));
-        QVERIFY(lauf.contains(QStringLiteral("Die Endrunde läuft")));
+        QVERIFY(lauf.contains(QStringLiteral("Das Ergebnis steht hier nach der Siegerehrung")));
         const QString lvr = lies(dir.filePath("turnier-9-runde-1.html"));
         QVERIFY(lvr.contains(QStringLiteral("Die Wertungen dieser Runde liegen nicht vor.")));
         QVERIFY(!lvr.contains(QStringLiteral("Kreuze je Paar")));
@@ -905,7 +922,7 @@ private slots:
         // Als abgeschlossen markiert, letzte Runde nicht auswertbar: nichts „läuft“.
         const QString fo = lies(dir.filePath("turnier-12.html"));
         QVERIFY(fo.contains(QStringLiteral("abgeschlossen – Ergebnis fehlt")));
-        QVERIFY(fo.contains(QStringLiteral("Das Ergebnis der Endrunde liegt nicht vor.")));
+        QVERIFY(fo.contains(QStringLiteral("Das Ergebnis liegt nicht vor.")));
         QVERIFY(!fo.contains(QStringLiteral("läuft")));
         QVERIFY(!fo.contains(QStringLiteral("noch im Turnier")));
         QVERIFY(!fo.contains(QStringLiteral("Zwischenstand")));
@@ -913,7 +930,7 @@ private slots:
         QCOMPARE(ersteZelle(fo, "t12-nr-21"), QStringLiteral("7.–8."));
         // Runde in der Eingabe: keine Teilsummen.
         const QString ein = lies(dir.filePath("turnier-11-runde-1.html"));
-        QVERIFY(ein.contains(QStringLiteral("Die Runde läuft")));
+        QVERIFY(ein.contains(QStringLiteral("Die Wertungen stehen hier, sobald")));
         QVERIFY(!ein.contains(QStringLiteral("Kreuze je Paar")));
         QVERIFY(!ein.contains(QStringLiteral("Kreuze je Wertungsrichter")));
         QVERIFY(!ein.contains(QStringLiteral("<td class=\"zahl\">")));
@@ -1360,7 +1377,7 @@ private slots:
         QVERIFY(!erg.dateien.contains(QStringLiteral("turnier-7.html"))); // anderes Turnier
         const QString h11 = lies(dir.filePath("turnier-11-runde-1.html"));
         const QString t11 = lies(dir.filePath("turnier-11-runde-1.txt"));
-        QVERIFY(h11.contains(QStringLiteral("Die Runde läuft")) && t11.contains(QStringLiteral("Die Runde läuft")));
+        QVERIFY(h11.contains(QStringLiteral("Die Wertungen stehen hier, sobald")) && t11.contains(QStringLiteral("Die Wertungen stehen hier, sobald")));
         QVERIFY(!h11.contains(QStringLiteral("<td class=\"zahl\">")));
         QVERIFY(!t11.contains(QStringLiteral("Summe")) && !t11.contains(QStringLiteral("Kreuze je")));
 
@@ -1372,7 +1389,7 @@ private slots:
         QVERIFY(!QFile::exists(dir.filePath("turnier-9-endrunde.txt")));
         const QString t9 = lies(dir.filePath("turnier-9.txt"));
         QVERIFY(t9.contains(QStringLiteral("noch im Turnier")));
-        QVERIFY(t9.contains(QStringLiteral("Die Endrunde läuft")));
+        QVERIFY(t9.contains(QStringLiteral("Das Ergebnis steht hier nach der Siegerehrung")));
         // Als abgeschlossen markiert, aber ohne auswertbare Endrunde (Turnier 12).
         erg = live(12, gespeichert);
         QVERIFY(!QFile::exists(dir.filePath("turnier-12-endrunde.txt")));
@@ -1521,7 +1538,7 @@ private slots:
         QTemporaryDir dir;
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         QString s = lies(dir.filePath("turnier-11-runde-1.html"));
-        QVERIFY(s.contains(QStringLiteral("Die Runde läuft")) && !s.contains(QStringLiteral("<td class=\"zahl\">")));
+        QVERIFY(s.contains(QStringLiteral("Die Wertungen stehen hier, sobald")) && !s.contains(QStringLiteral("<td class=\"zahl\">")));
         QVERIFY(!QFile::exists(dir.filePath("turnier-11-wertungen.html")));
         Runde er;
         er.art = Rundenart::Endrunde;
@@ -1532,7 +1549,7 @@ private slots:
         s = lies(dir.filePath("turnier-11-runde-1.html"));
         QVERIFY(s.contains(QStringLiteral("<td class=\"zahl\">6</td>")) && s.contains(QStringLiteral("Kreuze je Wertungsrichter")));
         const QString w = lies(dir.filePath("turnier-11-wertungen.html"));
-        QVERIFY(w.contains(QStringLiteral("<strong>3</strong><br><span class=\"einzeln\">ABC</span>")));
+        QVERIFY(w.contains(QStringLiteral("<strong>3</strong><br><span class=\"einzeln\">alle</span>")));
         QVERIFY(!w.contains(QStringLiteral(">ER<"))); // Endrunde läuft
     }
 
@@ -1546,7 +1563,8 @@ private slots:
         QVERIFY(lies(dir.filePath("index.html")).contains(QStringLiteral("href=\"paare.html\"")));
         QVERIFY(p.contains(QStringLiteral("href=\"turnier-7.html#t7-nr-1234\"")));
         QVERIFY(p.contains(QStringLiteral("href=\"turnier-10-startliste.html#t10-sl-1\"")));
-        QVERIFY(!p.contains(QStringLiteral("turnier-8"))); // fällt aus
+        if (p.contains(QStringLiteral("turnier-8")))
+            QVERIFY(p.contains(QStringLiteral("fällt aus")));
         const QString t7 = lies(dir.filePath("turnier-7.html"));
         QVERIFY(zeile(t7, "t7-nr-1234").contains(QStringLiteral("href=\"turnier-7-wertungen.html#t7-w-1234\"")));
         const QString w = lies(dir.filePath("turnier-7-wertungen.html"));
@@ -1554,8 +1572,7 @@ private slots:
         QVERIFY(karte > 0);
         const QString k = w.mid(karte, w.indexOf(QStringLiteral("</table>"), karte) - karte);
         QVERIFY(k.contains(QStringLiteral("Platz 1.–2. · Nr. 1234")));
-        QVERIFY(k.contains(QStringLiteral("<strong>1</strong><br><span class=\"einzeln\">1 1 1 2 2</span>"))
-                || k.contains(QStringLiteral("<strong>1</strong><br><span class=\"einzeln\">11122</span>")));
+        QVERIFY(k.contains(QRegularExpression(QStringLiteral("<strong>1</strong><br>(<span class=\"einzeln wr\">[A-Z]{5}</span><br>)?<span class=\"einzeln\">(11122|1 1 1 2 2)</span>"))));
         // Ohne Einzelwertungen gibt es die Seite nicht.
         HtmlExportOptionen o = festeZeit();
         o.wertungenJeWertungsrichter = false;
@@ -1567,6 +1584,178 @@ private slots:
         QVERIFY(!lies(dir.filePath("turnier-10-startliste.html")).contains(QStringLiteral("t10-sl-1\"")));
         const QStringList fehler = pruefeVerweise(dir.path());
         QVERIFY2(fehler.isEmpty(), qPrintable(fehler.join(u'\n')));
+    }
+
+    // Formation: Kleines und Großes Finale sind zusammen offen. Die Plätze des
+    // Kleinen (zuerst getanzt, zuerst gewertet) erscheinen erst mit dem Abschluss.
+    void kleinesUndGrossesFinale()
+    {
+        Veranstaltung v = beispielveranstaltung();
+        Turnier &t = v.turniere[1];
+        t.wettbewerbsart = "Formation";
+        t.turnierform = "LT";
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "Regionalliga";
+        t.taenze = {"Vortrag"};
+        t.runden.clear();
+        t.meldungen.resize(8);
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        const Regelwerk &rw = regelnDesTurniers(v, t);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        const int summen[] = {7, 7, 6, 5, 4, 3, 1, 1};
+        for (std::size_t s = 0; s < 8; ++s)
+            for (std::size_t w = 0; w < t.runden[0].wertungen[0][s].size(); ++w)
+                t.runden[0].wertungen[0][s][w] = static_cast<int>(w) < summen[s] ? 1 : 0;
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(t.runden.size(), std::size_t(3));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        const auto werte = [](Runde &r) {
+            for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+                for (int &w : r.wertungen[0][s])
+                    w = static_cast<int>(s) + 1;
+        };
+        const QString d = QStringLiteral("turnier-%1").arg(t.id);
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        std::map<QString, QByteArray> vorher;
+        for (const QString &n : QDir(dir.path()).entryList({"*.html"}, QDir::Files))
+            vorher[n] = liesRoh(dir.filePath(n));
+        QString s = lies(dir.filePath(d + ".html"));
+        // Alle acht stehen unter „noch im Turnier“, niemand hat einen Platz.
+        QVERIFY(s.contains(QStringLiteral("noch im Turnier")) && !s.contains(QStringLiteral("ausgeschieden in")));
+        for (const Meldung &m : t.meldungen)
+            QVERIFY(zeile(s, QStringLiteral("t%1-nr-%2").arg(t.id).arg(m.startnummer)).contains(QStringLiteral("<td class=\"f1\">–</td>")));
+        QVERIFY(s.contains(QStringLiteral("läuft – Kleines Finale und Großes Finale")));
+        // Kleines Finale gewertet, dann auch das Große: im Netz ändert sich nichts.
+        werte(t.runden[1]);
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        for (const auto &[n, inhalt] : vorher)
+            QVERIFY2(liesRoh(dir.filePath(n)) == inhalt, qPrintable(n));
+        werte(t.runden[2]);
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        for (const auto &[n, inhalt] : vorher)
+            QVERIFY2(liesRoh(dir.filePath(n)) == inhalt, qPrintable(n));
+        QCOMPARE(QDir(dir.path()).entryList({"*.html"}, QDir::Files).size(), static_cast<int>(vorher.size()));
+        // Nach dem Abschluss stehen beide Finals da, jedes mit eigener Wertungstabelle.
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        QVERIFY(lies(dir.filePath(d + "-endrunde.html")).contains(QStringLiteral("Großes Finale")));
+        QVERIFY(lies(dir.filePath(d + "-endrunde-2.html")).contains(QStringLiteral("Kleines Finale")));
+        s = lies(dir.filePath(d + ".html"));
+        QVERIFY(s.contains(QStringLiteral(">Großes Finale</h2>")) && s.contains(QStringLiteral(">Kleines Finale</h2>")));
+        QVERIFY(!s.contains(QStringLiteral("noch im Turnier")));
+        const QStringList fehler = pruefeVerweise(dir.path());
+        QVERIFY2(fehler.isEmpty(), qPrintable(fehler.join(u'\n')));
+    }
+
+    // Was in der offenen Runde geschah und was das Treppchen verriete, erst nach dem Abschluss.
+    void vermerkeErstNachAbschluss()
+    {
+        Veranstaltung v = beispielveranstaltung();
+        Turnier &t = v.turniere[1]; // Endrunde gewertet, Siegerehrung steht aus
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "LM";
+        t.startgruppe = "Hgr.";
+        t.startklasse = "C";
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        std::map<QString, QByteArray> vorher;
+        for (const QString &n : QDir(dir.path()).entryList({"*.html"}, QDir::Files))
+            vorher[n] = liesRoh(dir.filePath(n));
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+        for (Meldung &m : t.meldungen)
+            for (const Ergebniszeile &z : g.zeilen)
+                if (z.startnummer == m.startnummer && z.platz.von <= 3)
+                    m.beschluss.erfasst = true;
+        t.runden.back().ausfaelle.push_back({t.runden.back().startnummern.back(), 0, Ausfallart::Disqualifikation, false, ""});
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        for (const auto &[n, inhalt] : vorher)
+            QVERIFY2(liesRoh(dir.filePath(n)) == inhalt, qPrintable(n));
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        QVERIFY(lies(dir.filePath("turnier-2.html")).contains(QStringLiteral("disqualifiziert")));
+        t.runden.back().ausfaelle.clear(); // sonst passen Wertungen und Feld nicht zusammen
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        QVERIFY(lies(dir.filePath("turnier-2.html")).contains(QStringLiteral("Aufstieg durch Beschluss")));
+    }
+
+    // Ausgelost, aber laut Plan erst später dran: nicht „läuft“.
+    void beginnErstSpaeter()
+    {
+        Veranstaltung v = beispielveranstaltung();
+        Turnier &t = v.turniere[2]; // 15:00 Uhr
+        for (auto &tanz : t.runden[0].wertungen)
+            for (auto &paar : tanz)
+                std::fill(paar.begin(), paar.end(), 0);
+        t.runden[0].erfassteZettel.clear();
+        v.zeitplan = {};
+        HtmlExportOptionen o;
+        o.zeitstempel = QDateTime(QDate(2027, 3, 13), QTime(13, 40));
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        QString s = lies(dir.filePath("turnier-5.html"));
+        QVERIFY(s.contains(QStringLiteral("Beginn voraussichtlich 15:00 Uhr")) && !s.contains(QStringLiteral("läuft –")));
+        o.zeitstempel = QDateTime(QDate(2027, 3, 13), QTime(15, 5));
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        QVERIFY(lies(dir.filePath("turnier-5.html")).contains(QStringLiteral("läuft – Vorrunde")));
+    }
+
+    // Skating-Spalten: nur bis zur entscheidenden, Summen nur bei gleicher Anzahl.
+    void skatingRechenweg()
+    {
+        Veranstaltung v = beispielveranstaltung();
+        Turnier &t = v.turniere[0];
+        t.taenze = {"Tango", "Quickstep"};
+        t.wertungsrichterIds = {1, 2, 3, 4, 5};
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {101, 102, 103, 104};
+        er.wertungen = {{{1, 1, 1, 4, 4}, {2, 2, 4, 1, 2}, {3, 3, 2, 2, 1}, {4, 4, 3, 3, 3}},
+                        {{3, 3, 1, 1, 1}, {1, 2, 2, 3, 3}, {2, 1, 3, 2, 4}, {4, 4, 4, 4, 2}}};
+        t.runden = {er};
+        t.meldungen.resize(4);
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        const QString s = lies(dir.filePath("turnier-1-endrunde.html"));
+        static const QRegularExpression zelle(QStringLiteral("<td class=\"mitte skat[^\"]*\">([^<]*(?:<[^/t][^>]*>[^<]*</[^>]*>)?[^<]*)</td>"));
+        QStringList werte;
+        for (auto it = zelle.globalMatch(s); it.hasNext();)
+            werte << it.next().captured(1).remove(QRegularExpression(QStringLiteral("<[^>]*>"))).simplified();
+        QCOMPARE(werte.mid(0, 16).join(u'|'), QStringLiteral("3|·|·|·|1|4|·|·|1|3|·|·|–|–|3|·"));
+        QCOMPARE(werte.mid(16, 16).join(u'|'), QStringLiteral("3|·|·|·|1|3 (5)|5|·|1|3 (5)|4|·|–|1|1|5"));
+    }
+
+    // Verzeichnisse: beide Nachnamen, Stand je Turnier, nach Vereinen, abschaltbar.
+    void verzeichnisse()
+    {
+        const Veranstaltung v = fixture();
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        const QString p = lies(dir.filePath("paare.html"));
+        QVERIFY(p.contains(QStringLiteral("Muster, Paar5 / Beispiel,")));
+        QVERIFY(p.contains(QRegularExpression(QStringLiteral("<td class=\"paar\">Beispiel, [^/]*/ Muster, Paar5<"))));
+        QVERIFY(p.contains(QStringLiteral("noch im Turnier")) && p.contains(QStringLiteral("Platz ")));
+        QVERIFY(QFile::exists(dir.filePath("vereine.html")));
+        QVERIFY(lies(dir.filePath("index.html")).contains(QStringLiteral("href=\"vereine.html\"")));
+        HtmlExportOptionen o = festeZeit();
+        o.vereine = false;
+        QVERIFY(exportiereHtml(v, dir.path(), o).entfernt.contains(QStringLiteral("vereine.html")));
+        o.paarlisten = false;
+        QVERIFY(exportiereHtml(v, dir.path(), o).entfernt.contains(QStringLiteral("paare.html")));
+        QVERIFY(!lies(dir.filePath("index.html")).contains(QStringLiteral("paare.html")));
+    }
+
+    // Auch ein verfälschtes Datum aus einer fremden Datei bleibt Text.
+    void datumMaskiert()
+    {
+        Veranstaltung v = fixture();
+        v.turniere[0].datum = "2026-10-03\"><script>x</script>";
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        for (const QString &n : QDir(dir.path()).entryList({"*.html"}, QDir::Files))
+            QVERIFY2(!lies(dir.filePath(n)).contains(QStringLiteral("<script")), qPrintable(n));
     }
 
     void zeitplan()

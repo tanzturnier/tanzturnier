@@ -260,6 +260,8 @@ private:
     // verb = Beschriftung des bestätigenden Knopfs, z. B. „Neu auslosen“ (daneben „Abbrechen“);
     // leer = Ja/Nein, nur für echte Wissensfragen.
     bool frage(const QString &titel, const QString &text, const QString &verb = {}) const;
+    // Zusatz zur Rückfrage beim Abschließen, wenn das Ergebnis damit von selbst ins Netz geht.
+    QString netzhinweis() const;
     // Gleichstand um Platz 1: beide Entscheidungen werden vermerkt, Abbruch nicht.
     enum class Gleichstandwahl { Abbruch, Stichrunde, Geteilt };
     Gleichstandwahl frageGleichstand(const QString &titel, const QString &text) const;

@@ -52,6 +52,9 @@ struct UploadZugang {
     QString benutzer;
     QString verzeichnis;              // Zielverzeichnis auf dem Server ("" = Anmeldeverzeichnis)
     bool veranstaltungAnhaengen = true; // Unterverzeichnis mit dem Veranstaltungsnamen
+    // Name dieses Unterverzeichnisses; leer = aus dem Titel. Nach dem ersten
+    // Hochladen festgehalten, damit ein geänderter Titel die Adresse nicht ändert.
+    QString unterverzeichnis;
     QString webadresse;               // Adresse des Zielverzeichnisses im Internet ("" = unbekannt, nur für Anzeige und Link)
     QString schluesseldatei;          // nur SFTP: privater SSH-Schlüssel statt Kennwort
 
@@ -170,11 +173,16 @@ public:
 
 private:
     UploadAbgleich gleicheAb(const QString &zielordner, const HtmlExportErgebnis &lokal, bool raeumen);
-    bool pruefeInhalt(UploadTransport &transport, bool &leer, bool eigenerStand, bool raeumen, UploadFehler &fehler);
+    // Wie viel vom Abgleichstand noch gilt, nach dem Inhalt des Zielverzeichnisses.
+    enum class Dort { Unveraendert, AllesNeu, StandUngueltig };
+    bool pruefeInhalt(UploadTransport &transport, const QStringList &eigene, const std::map<QString, QString> &stand, Dort &dort, UploadFehler &fehler);
+    QByteArray kennung() const;
     UploadZugang m_zugang;
     QString m_fingerabdruck;
     QString m_verzeichnis;
     QByteArray m_veranstaltung, m_rechner; // Prüfwerte für die Kennungsdatei
+    bool m_kennungAktuell = false;         // liegt schon richtig dort, nicht neu schreiben
+    QByteArray m_rechnerAlt;               // Prüfwert der ersten Fassung (ohne Veranstaltung), gilt weiter als eigener
     bool m_ueberschreiben = false;
     UploadTransportFabrik m_fabrik;
     std::atomic<bool> m_abbruch{false};

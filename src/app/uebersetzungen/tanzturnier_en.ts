@@ -5115,8 +5115,16 @@
         <translation>The target directory contains another event. Nothing was transferred, so that it is preserved. Please choose a separate directory.</translation>
     </message>
     <message>
-        <source>Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
-        <translation>The target directory already contains an index.html that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
+        <source>Eine Seite im Zielordner ließ sich nicht lesen.</source>
+        <translation>A page in the target folder could not be read.</translation>
+    </message>
+    <message>
+        <source>Der Server nennt sein Anmeldeverzeichnis nicht; bitte das Zielverzeichnis mit „/“ am Anfang angeben.</source>
+        <translation>The server does not report its login directory; please enter the target directory with a leading “/”.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt schon eine Datei %1, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory already contains a file %1 that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
     </message>
 </context>
 <context>
@@ -8520,6 +8528,10 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     <message>
         <source>Ohne Begründung bleibt es bei der Qualifikation.</source>
         <translation>Without a reason the qualification step stays open.</translation>
+    </message>
+    <message>
+        <source>Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.</source>
+        <translation>This publishes the final result on the internet. Please wait until after the award ceremony.</translation>
     </message>
 </context>
 <context>
@@ -11982,6 +11994,62 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>TV graphics export folder set: %1</translation>
     </message>
     <message>
+        <source>Andere Datei</source>
+        <translation>Different file</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus einer anderen Datei:
+%1
+
+Geöffnet ist:
+%2
+
+Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr aktualisieren?</source>
+        <translation>So far the web pages came from a different file:
+%1
+
+Currently open:
+%2
+
+Replace the pages with the contents of the open file and update from it in future?</translation>
+    </message>
+    <message>
+        <source>Seiten ersetzen</source>
+        <translation>Replace pages</translation>
+    </message>
+    <message>
+        <source>Webseiten: angehalten (andere Datei)</source>
+        <translation>Web pages: paused (different file)</translation>
+    </message>
+    <message>
+        <source>Webseiten: noch nicht im Netz</source>
+        <translation>Web pages: not online yet</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt aktualisieren“ ins Netz.</source>
+        <translation>So far the web pages came from %1. From this file they only go online after “Update now”.</translation>
+    </message>
+    <message>
+        <source>Webseiten nicht aktuell</source>
+        <translation>Web pages not up to date</translation>
+    </message>
+    <message>
+        <source>Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert.</source>
+        <translation>The last upload failed; the old version is still online. The program will only catch up by itself once this event is open again and something changes.</translation>
+    </message>
+    <message>
+        <source>Erneut versuchen</source>
+        <translation>Try again</translation>
+    </message>
+    <message>
+        <source>Trotzdem schließen</source>
+        <translation>Close anyway</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
         <source>Senden an die ESV: Programmlizenz fehlt</source>
         <translation>Sending to the ESV: program licence missing</translation>
     </message>
@@ -12231,10 +12299,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Ordner öffnen</source>
         <translation>Open folder</translation>
-    </message>
-    <message>
-        <source>Im Browser öffnen</source>
-        <translation>Open in browser</translation>
     </message>
     <message>
         <source>Schließen</source>
@@ -12611,16 +12675,8 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Can be found in search engines</translation>
     </message>
     <message>
-        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf.</source>
-        <translation>When switched off, the pages ask search engines not to index them, so couples’ names do not stay in search results.</translation>
-    </message>
-    <message>
         <source>Webseiten automatisch aktuell halten</source>
         <translation>Keep web pages up to date automatically</translation>
-    </message>
-    <message>
-        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Exports after every decided round and when the competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is switched on, they go online right away. Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
     </message>
     <message>
         <source>Exportieren und hochladen</source>
@@ -12691,10 +12747,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Advanced</translation>
     </message>
     <message>
-        <source>Vom Server nehmen …</source>
-        <translation>Remove from server …</translation>
-    </message>
-    <message>
         <source>Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server.</source>
         <translation>Removes the pages of this event that were uploaded from here from the server.</translation>
     </message>
@@ -12719,20 +12771,12 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Remove from server</translation>
     </message>
     <message>
-        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.</source>
-        <translation>Remove the pages of this event from the server? Old links will no longer work. The files in the target folder on this computer remain. Automatic updating is switched off.</translation>
-    </message>
-    <message>
         <source>Entferne die Seiten von %1 …</source>
         <translation>Removing the pages from %1 …</translation>
     </message>
     <message>
         <source>Entfernen gescheitert: %1</source>
         <translation>Removal failed: %1</translation>
-    </message>
-    <message>
-        <source>Von hier aus wurde dort noch nichts hochgeladen.</source>
-        <translation>Nothing has been uploaded there from here yet.</translation>
     </message>
     <message>
         <source>%1 Dateien von %2 entfernt.</source>
@@ -12753,6 +12797,78 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Trotzdem überschreiben</source>
         <translation>Overwrite anyway</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf. Textdateien (.txt) können diese Bitte nicht enthalten; die Seiten verlinken sie nicht.</source>
+        <translation>When off, the pages ask search engines not to index them, so couples’ names do not stay in search results. Text files (.txt) cannot carry this request; the pages do not link to them.</translation>
+    </message>
+    <message>
+        <source>Verzeichnisse „Alle Paare A–Z“ und „Nach Vereinen“</source>
+        <translation>Lists “All couples A–Z” and “By club”</translation>
+    </message>
+    <message>
+        <source>Zwei Seiten, auf denen Paare und Angehörige ihr Turnier und ihren Platz am schnellsten finden.</source>
+        <translation>Two pages where couples and their families find their competition and place most quickly.</translation>
+    </message>
+    <message>
+        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde: Wer weiterkommt, steht im Netz, sobald Sie die nächste Runde anlegen, der Sieger, sobald Sie das Turnier abschließen. Gilt für diese Veranstaltung auf diesem Rechner.</source>
+        <translation>Exports after every decided round and when a competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is on, they go online immediately. Nothing appears that a manual export would not show: who advances is online as soon as you create the next round, the winner as soon as you close the competition. Applies to this event on this computer.</translation>
+    </message>
+    <message>
+        <source>Lokale Kopie ansehen</source>
+        <translation>View local copy</translation>
+    </message>
+    <message>
+        <source>Zeigt die Seiten aus dem Zielordner auf diesem Rechner, nicht die im Internet.</source>
+        <translation>Shows the pages from the target folder on this computer, not those on the internet.</translation>
+    </message>
+    <message>
+        <source>Entfernen läuft</source>
+        <translation>Removal in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch vom Server entfernt. Schließen bricht das ab; der Rest bleibt über alte Links erreichbar.</source>
+        <translation>The pages are still being removed from the server. Closing cancels this; the rest stays reachable through old links.</translation>
+    </message>
+    <message>
+        <source>Hochladen abgebrochen</source>
+        <translation>Upload cancelled</translation>
+    </message>
+    <message>
+        <source>Name des eigenen Unterverzeichnisses. Nach dem ersten Hochladen bleibt er fest, auch wenn sich der Titel der Veranstaltung ändert: Links und QR-Codes gelten weiter. Vor einer Änderung die alten Seiten vom Server nehmen.</source>
+        <translation>Name of the separate subdirectory. It stays fixed after the first upload even if the event title changes, so links and QR codes remain valid. Remove the old pages from the server before changing it.</translation>
+    </message>
+    <message>
+        <source>Unterverzeichnis</source>
+        <translation>Subdirectory</translation>
+    </message>
+    <message>
+        <source>Seiten wieder vom Server nehmen …</source>
+        <translation>Remove pages from the server …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst die Adresse im Internet eintragen.</source>
+        <translation>Please enter the web address first.</translation>
+    </message>
+    <message>
+        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das Hochladen und das automatische Aktualisieren werden ausgeschaltet.</source>
+        <translation>Remove this event’s pages from the server? Old links will then lead nowhere. The files in the target folder on this computer remain. Uploading and automatic updating will be switched off.</translation>
+    </message>
+    <message>
+        <source>Es stehen noch Seiten im Netz. Bitte erneut versuchen.</source>
+        <translation>Some pages are still online. Please try again.</translation>
+    </message>
+    <message>
+        <source>Aus diesem Zielordner wurde nach %1 noch nichts hochgeladen, deshalb wurde dort nichts entfernt. Stammen die Seiten von einem anderen Rechner oder Zielordner, bitte dort entfernen; sonst das Verzeichnis über die Verwaltung des Anbieters löschen.</source>
+        <translation>Nothing has been uploaded from this target folder to %1 yet, so nothing was removed there. If the pages come from another computer or target folder, please remove them there; otherwise delete the directory using your provider’s administration.</translation>
+    </message>
+    <message>
+        <source>Ob die Seiten im Internet zu sehen sind, zeigt nur der Browser: Tragen Sie unter „Hochladen“ die Adresse im Internet ein und wählen Sie „Ansehen“.</source>
+        <translation>Only the browser shows whether the pages are visible on the internet: enter the web address under “Upload” and choose “View”.</translation>
+    </message>
+    <message>
+        <source>Im Internet:</source>
+        <translation>On the internet:</translation>
     </message>
 </context>
 <context>
