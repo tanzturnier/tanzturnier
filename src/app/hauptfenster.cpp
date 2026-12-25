@@ -671,7 +671,9 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(m_liveExport, &LiveExport::meldung, this,
             [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
     connect(this, &Hauptfenster::standGeaendert, m_liveExport, [this] {
-        if (!m_nurAnsicht)
+        // Bloßes Öffnen ist keine Änderung: Wer eine alte oder kopierte Datei nur
+        // ansieht, soll damit nicht die Seiten im Netz ersetzen.
+        if (!m_nurAnsicht && !m_wirdGeladen)
             m_liveExport->aenderung();
         zeigeWebStand();
     });
@@ -1284,7 +1286,9 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     // einem Absturz fehlende abgesendete Bögen ins Modell nachholen.
     m_server.digi().setzeAblage(m_pfad);
     m_server.digi().meldeAbgesendeteNach();
+    m_wirdGeladen = true;
     emit standGeaendert();
+    m_wirdGeladen = false;
 }
 
 void Hauptfenster::bearbeitet()
@@ -2515,7 +2519,7 @@ void Hauptfenster::zeigeWebStand()
         m_webStatus->hide();
         return;
     }
-    const QDateTime &wann = stand.zuletztOk;
+    const QDateTime &wann = e->hochladen ? stand.imNetz : stand.zuletztOk;
     const QString zeit = !wann.isValid() ? QString()
                          : wann.date() == QDate::currentDate() ? QLocale().toString(wann.time(), QLocale::ShortFormat)
                                                                : QLocale().toString(wann, QLocale::ShortFormat);
@@ -2528,7 +2532,7 @@ void Hauptfenster::zeigeWebStand()
                : zeit.isEmpty() ? tr("Webseiten: nicht im Netz!")
                                 : tr("Webseiten: im Netz noch Stand %1!").arg(zeit);
     else if (zeit.isEmpty())
-        text = tr("Webseiten: noch kein Export");
+        text = e->hochladen ? tr("Webseiten: noch nicht im Netz") : tr("Webseiten: noch kein Export");
     else
         text = e->hochladen ? tr("Im Netz: Stand %1").arg(zeit) : tr("Webseiten: Stand %1").arg(zeit);
     m_webStatus->setText(text);
@@ -2540,8 +2544,23 @@ void Hauptfenster::zeigeWebStand()
 bool Hauptfenster::verlasseVeranstaltung()
 {
     // Webseiten zu Ende bringen, solange die Veranstaltung noch geladen ist.
-    if (!m_nurAnsicht)
-        m_liveExport->schliesseAb(this);
+    while (!m_nurAnsicht && m_liveExport->schliesseAb(this)) {
+        QMessageBox box(QMessageBox::Warning, tr("Webseiten nicht aktuell"),
+                        tr("Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm "
+                           "das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert."),
+                        QMessageBox::NoButton, this);
+        QPushButton *nochmal = box.addButton(tr("Erneut versuchen"), QMessageBox::AcceptRole);
+        QPushButton *schliessen = box.addButton(tr("Trotzdem schließen"), QMessageBox::DestructiveRole);
+        QPushButton *abbrechen = box.addButton(tr("Abbrechen"), QMessageBox::RejectRole);
+        box.setDefaultButton(nochmal);
+        box.setEscapeButton(abbrechen);
+        Systemmeldung::zeige(box, tr("Webseiten nicht aktuell"));
+        if (box.clickedButton() == schliessen)
+            break;
+        if (box.clickedButton() != nochmal)
+            return false;
+        m_liveExport->aktualisiere();
+    }
     seitenBereichAbgeben();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
@@ -2840,6 +2859,8 @@ void Hauptfenster::oeffneHtmlExport(int turnier)
     m_liveExport->pausiere(true);
     m_liveExport->warteBedienbar(this);
     zeigeHtmlExport(m_veranstaltung, turnier, QApplication::activeWindow() ? QApplication::activeWindow() : this);
+    if (const auto e = ladeExportEinstellungen(m_veranstaltung); !e || !e->live)
+        m_liveExport->verwirf();
     m_liveExport->pausiere(false);
     m_liveExport->aktualisiere(true); // eben eingeschaltet oder Einstellungen geändert
     zeigeWebStand();
