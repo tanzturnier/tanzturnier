@@ -11,6 +11,8 @@
 #include <QCoreApplication>
 #include <QRegularExpression>
 
+#include <algorithm>
+
 namespace tz {
 
 namespace {
@@ -186,10 +188,10 @@ QString anzeigeRundenname(const QString &deutsch)
     return englisch() ? q(englischerRundenname(deutsch.toStdString())) : deutsch;
 }
 
-QString anzeigeRundeMitArtikel(const std::string &name)
+QString anzeigeRundeMitArtikel(const std::string &name, bool dativ)
 {
     if (!englisch())
-        return q(rundeMitArtikel(name));
+        return q(rundeMitArtikel(name, dativ));
     const QString e = anzeigeRundenname(q(name));
     return !e.isEmpty() && e.back().isDigit() ? e : QStringLiteral("the ") + e; // „Round 2“ ohne Artikel
 }
@@ -197,6 +199,12 @@ QString anzeigeRundeMitArtikel(const std::string &name)
 QString anzeigeRunde(const Turnier &t, int runde)
 {
     return anzeigeRundenname(q(rundenName(t, runde)));
+}
+
+QString anzeigePlanrunde(const Veranstaltung &v, int turnierId, const std::string &kennung, bool generalLook)
+{
+    const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == turnierId; });
+    return t == v.turniere.end() ? anzeigePlanrunde(kennung, generalLook) : q(programmrundenName(v, *t, kennung, generalLook, englisch()));
 }
 
 QString anzeigePlanrunde(const std::string &kennung, bool generalLook)
@@ -232,6 +240,8 @@ QString anzeigeKurzstand(const std::string &kurz)
     s.replace(anwesend, QStringLiteral("\\1 of \\2 present"));
     s.replace(QStringLiteral("VR"), QStringLiteral("R1"));
     s.replace(QStringLiteral("HR"), QStringLiteral("RD"));
+    s.replace(QStringLiteral("VF"), QStringLiteral("QF"));
+    s.replace(QStringLiteral("HF"), QStringLiteral("SF"));
     s.replace(QStringLiteral("ER"), QStringLiteral("F"));
     return kernText(s);
 }

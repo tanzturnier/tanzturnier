@@ -71,6 +71,11 @@ private slots:
         QCOMPARE(anzeigeTanz("Eigener Tanz"), QStringLiteral("Eigener Tanz"));
         QCOMPARE(anzeigeTanzkuerzel("Langsamer Walzer"), QStringLiteral("W"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("2. Zwischenrunde")), QStringLiteral("Intermediate round 2"));
+        QCOMPARE(anzeigeRundenname(QStringLiteral("Halbfinale")), QStringLiteral("Semi-final"));
+        QCOMPARE(anzeigeRundeMitArtikel("Viertelfinale"), QStringLiteral("the Quarter-final"));
+        QCOMPARE(kernText(satz("%1: Wertungen unvollständig", "Halbfinale")), QStringLiteral("Semi-final: marks incomplete"));
+        QCOMPARE(kernText(satz("Qualifiziert für %1", "das Halbfinale")), QStringLiteral("Qualified for the Semi-final"));
+        QCOMPARE(anzeigeKurzstand("HF: 12"), QStringLiteral("SF: 12"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("1. Runde")), QStringLiteral("Round 1"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("Finale")), QStringLiteral("Final"));
         QCOMPARE(anzeigeRundeMitArtikel("2. Runde"), QStringLiteral("Round 2"));
