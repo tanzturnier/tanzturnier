@@ -55,6 +55,7 @@ struct WdsfImportbericht {
     // Ergebnisse (uebernimmWdsfErgebnisse)
     int runden = 0;    // übernommene Runden
     int turniereMitErgebnissen = 0;
+    int abgeschlossen = 0; // davon mit Endergebnis als abgeschlossen übernommen
     int rundenVerworfen = 0; // Runden des Turniers, die der Übernahme weichen mussten
     int rundenRoh = 0; // davon abweichend vom Rundenplan des Regelwerks angelegt
     int plaetzeVerglichen = 0, plaetzeGleich = 0; // Plätze des Programms gegen die der WDSF
@@ -89,7 +90,10 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 // haben. Die Runden entstehen über den Ablauf des Programms (kern/ablauf.h);
 // führt die WDSF eine Runde anders als der Rundenplan des Regelwerks, steht sie
 // wie bei der WDSF und der Bericht nennt es. Der Ablauf steht danach an der
-// letzten Runde bei der Wertung. `jetzt`: ISO 8601, Beginn des Turniers im
+// letzten Runde bei der Wertung. Liegt das Endergebnis vor und ist der
+// Wettbewerb vorbei (bei der WDSF „Closed“ oder Turniertag vor `jetzt`), ist das
+// Turnier abgeschlossen, ohne erfundene Beginn- und Endzeit. Am Turniertag
+// selbst bleibt der Abschluss von Hand: Er gibt das Ergebnis im Saal frei. `jetzt`: ISO 8601, Beginn des Turniers im
 // Programm. false = nichts übernommen.
 struct Regelwerk;
 bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const Regelwerk &regeln,
