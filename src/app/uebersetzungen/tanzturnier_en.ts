@@ -11540,6 +11540,54 @@ It stays unchanged in the file. Without loaded rules the program does not contin
 <context>
     <name>tz::HtmlExportDialog</name>
     <message>
+        <source>Vor dem Start</source>
+        <translation>Before the start</translation>
+    </message>
+    <message>
+        <source>Nach dem Start</source>
+        <translation>After the start</translation>
+    </message>
+    <message>
+        <source>Nach dem Ende</source>
+        <translation>After the end</translation>
+    </message>
+    <message>
+        <source>Turnierleitung und Wertungsrichter</source>
+        <translation>Officials and adjudicators</translation>
+    </message>
+    <message>
+        <source>Startliste</source>
+        <translation>Start list</translation>
+    </message>
+    <message>
+        <source>Zwischenstand und Ergebnis</source>
+        <translation>Standings and result</translation>
+    </message>
+    <message>
+        <source>Vor- und Zwischenrunden mit Kreuzen</source>
+        <translation>First and intermediate rounds with marks</translation>
+    </message>
+    <message>
+        <source>Wertungstabelle der Endrunde</source>
+        <translation>Marks table of the final</translation>
+    </message>
+    <message>
+        <source>sobald die Endrunde vollständig gewertet ist</source>
+        <translation>as soon as the final is completely judged</translation>
+    </message>
+    <message>
+        <source>erst mit „Turnier abschließen“ (nach der Siegerehrung)</source>
+        <translation>only with “Complete competition” (after the prize-giving)</translation>
+    </message>
+    <message>
+        <source>Bis dahin steht das Turnier online wie während der Endrunde, auch bei einem Export der ganzen Veranstaltung.</source>
+        <translation>Until then the competition appears online as during the final, also when the whole event is exported.</translation>
+    </message>
+    <message>
+        <source>Das Ende gilt</source>
+        <translation>The end applies</translation>
+    </message>
+    <message>
         <source>Ergebnisse als Webseiten exportieren</source>
         <translation>Export results as web pages</translation>
     </message>

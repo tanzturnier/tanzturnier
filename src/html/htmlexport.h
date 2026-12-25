@@ -60,6 +60,11 @@ struct HtmlPhasen {
     std::array<bool, 3> endrundentabelle{false, false, true}; // Wertungstabelle der Endrunde (Skating)
 };
 
+// Phasen für die Einstellungen: je Inhalt drei Ziffern („111/100/011/011/001“,
+// Reihenfolge wie in HtmlPhasen). Unlesbar oder leer: Vorgabe.
+QString htmlPhasenText(const HtmlPhasen &p);
+HtmlPhasen htmlPhasenAusText(const QString &text);
+
 // Eigene Vorlage des Nutzers (docs/html-export.md, „Eigenes Layout“). Die
 // Schnipsel und das CSS werden ungeprüft und unmaskiert eingesetzt – sie
 // stammen vom Nutzer selbst; Platzhalter darin werden durch maskierte Werte
@@ -88,6 +93,9 @@ struct HtmlExportOptionen {
     bool vereine = true;                      // Spalte Verein
     bool zwischenstaende = true;              // false: nur abgeschlossene Turniere bekommen Seiten
     HtmlPhasen phasen;
+    // Ab wann ein Turnier als beendet gilt und das Endergebnis erscheint. false: sobald die Endrunde
+    // vollständig gewertet ist; true: erst mit „Turnier abschließen“ (nach der Siegerehrung).
+    bool endergebnisErstNachAbschluss = false;
     HtmlUmfang umfang = HtmlUmfang::Veranstaltung;
     QString tag;                              // HtmlUmfang::Tag: ISO-Datum "2026-10-03"
     int turnierId = 0;                        // HtmlUmfang::Turnier

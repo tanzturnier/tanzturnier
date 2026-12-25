@@ -477,7 +477,8 @@ private:
     // --- Lage des Turniers ----------------------------------------------------
     struct Lage {
         Turnierzustand zustand = Turnierzustand::NichtBegonnen;
-        bool ergebnisFertig = false; // letzte Runde ist eine auswertbare Endrunde
+        bool ergebnisFertig = false; // letzte Runde ist eine auswertbare Endrunde (und nicht zurückgehalten)
+        bool zurueckgehalten = false; // Endergebnis da, erscheint aber erst nach „Turnier abschließen“
         int laufend = -1;            // Index der noch nicht entschiedenen letzten Runde
         bool seite = false;          // bekommt eine eigene Seite
         bool sichtbar = true;        // steht auf der Übersicht
@@ -500,6 +501,10 @@ private:
             l.zustand = Turnierzustand::Ausgefallen;
         if (!t.runden.empty()) {
             l.ergebnisFertig = platzierungAusgewertet(t);
+            // Zurückgehalten steht das Turnier da wie während der Endrunde.
+            l.zurueckgehalten = l.ergebnisFertig && o_.endergebnisErstNachAbschluss && l.zustand != Turnierzustand::Abgeschlossen;
+            if (l.zurueckgehalten)
+                l.ergebnisFertig = false;
             if (!l.ergebnisFertig)
                 l.laufend = static_cast<int>(t.runden.size()) - 1;
         }
@@ -515,7 +520,7 @@ private:
     bool endrundentabelleZeigen(const Turnier &t, const Lage &l, const Runde &r) const
     {
         // AJS: keine Einzelwertungen veröffentlichen (Rules E.8.6.3, Annahme AJS-A6).
-        return o_.wertungenJeWertungsrichter && !istAjsRunde(r) && zeigt(l, o_.phasen.endrundentabelle)
+        return o_.wertungenJeWertungsrichter && !l.zurueckgehalten && !istAjsRunde(r) && zeigt(l, o_.phasen.endrundentabelle)
                && werteRunde(t, r).auswertbar;
     }
     QString zustandsText(const Turnier &t, const Lage &l) const
@@ -1171,6 +1176,11 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         if (!istPlatzierungsrunde(r))
             continue;
         s += QStringLiteral("<section aria-labelledby=\"endrunde\">\n<h2 id=\"endrunde\">%1</h2>\n").arg(T("Endrunde", "Final"));
+        if (l.zurueckgehalten) {
+            s += QStringLiteral("<p class=\"hinweis\">%1</p>\n</section>\n")
+                     .arg(T("Das Ergebnis der Endrunde folgt nach dem Turnierende.", "The result of the final follows after the end of the competition."));
+            break;
+        }
         const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
         if (!e.auswertbar) {
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n</section>\n")
@@ -1824,6 +1834,38 @@ std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
 }
 
 } // namespace
+
+namespace {
+template <class P> auto phasenzeilen(P &p) { return std::array{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle}; }
+} // namespace
+
+QString htmlPhasenText(const HtmlPhasen &p)
+{
+    QStringList l;
+    for (const auto *zeile : phasenzeilen(p)) {
+        QString s;
+        for (bool an : *zeile)
+            s += an ? u'1' : u'0';
+        l << s;
+    }
+    return l.join(u'/');
+}
+
+HtmlPhasen htmlPhasenAusText(const QString &text)
+{
+    static const QRegularExpression muster(QStringLiteral("^[01]{3}(/[01]{3}){4}$"));
+    HtmlPhasen p;
+    if (!muster.match(text).hasMatch())
+        return p;
+    const QStringList l = text.split(u'/');
+    qsizetype z = 0;
+    for (auto *zeile : phasenzeilen(p)) {
+        for (std::size_t i = 0; i < 3; ++i)
+            (*zeile)[i] = l.at(z).at(static_cast<qsizetype>(i)) == u'1';
+        ++z;
+    }
+    return p;
+}
 
 QString htmlTurnierDatei(const Turnier &t) { return QStringLiteral("turnier-%1.html").arg(t.id); }
 

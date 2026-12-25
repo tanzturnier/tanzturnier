@@ -96,6 +96,8 @@ std::optional<ExportEinstellungen> ladeExportEinstellungen(const Veranstaltung &
     o.wertungenJeWertungsrichter = wert("wertungen", true).toBool();
     o.vereine = wert("vereine", true).toBool();
     o.zwischenstaende = wert("zwischenstaende", true).toBool();
+    o.phasen = htmlPhasenAusText(wert("phasen", QString()).toString());
+    o.endergebnisErstNachAbschluss = wert("endergebnisErstNachAbschluss", false).toBool();
     o.nichtDurchgefuehrteAlsAusgefallen = wert("nichtDurchgefuehrtAusgefallen", false).toBool();
     o.ausgefalleneNichtExportieren = wert("ausgefalleneWeglassen", false).toBool();
     o.sprache = static_cast<HtmlSprache>(wert("sprache", static_cast<int>(HtmlSprache::Deutsch)).toInt());
@@ -129,6 +131,8 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     setze("wertungen", o.wertungenJeWertungsrichter);
     setze("vereine", o.vereine);
     setze("zwischenstaende", o.zwischenstaende);
+    setze("phasen", htmlPhasenText(o.phasen));
+    setze("endergebnisErstNachAbschluss", o.endergebnisErstNachAbschluss);
     setze("nichtDurchgefuehrtAusgefallen", o.nichtDurchgefuehrteAlsAusgefallen);
     setze("ausgefalleneWeglassen", o.ausgefalleneNichtExportieren);
     setze("sprache", static_cast<int>(o.sprache));

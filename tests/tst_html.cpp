@@ -1210,6 +1210,29 @@ private slots:
         QVERIFY(erg.ok);
         QVERIFY(erg.dateien.contains(QStringLiteral("turnier-9-endrunde.txt")));
         QVERIFY(lies(dir.filePath("turnier-9.txt")).contains(QStringLiteral("Ergebnis")));
+        // Endergebnis erst mit „Turnier abschließen“: bis dahin wie während der Endrunde, auch beim Export von Hand.
+        HtmlExportOptionen spaeter = gespeichert;
+        spaeter.endergebnisErstNachAbschluss = true;
+        QVERIFY(spaeter.phasen.ergebnis[1]);
+        v.turniere[2].ablauf.zustand = Ablaufzustand::Laeuft;
+        for (const bool vonHand : {false, true}) {
+            erg = vonHand ? exportiereHtml(v, dir.path(), spaeter) : live(9, spaeter);
+            QVERIFY(erg.ok);
+            QVERIFY(!QFile::exists(dir.filePath("turnier-9-endrunde.html")));
+            const QString s = lies(dir.filePath("turnier-9.txt"));
+            QVERIFY(s.contains(QStringLiteral("noch im Turnier")) && !s.contains(QStringLiteral("Plätze je Tanz")));
+            QVERIFY(s.contains(QStringLiteral("folgt nach dem Turnierende")));
+            QVERIFY(!lies(dir.filePath("index.txt")).contains(QStringLiteral("Ergebnis der Endrunde liegt vor")));
+        }
+        v.turniere[2].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        erg = live(9, spaeter);
+        QVERIFY(QFile::exists(dir.filePath("turnier-9-endrunde.html")));
+        QVERIFY(lies(dir.filePath("turnier-9.txt")).contains(QStringLiteral("Plätze je Tanz")));
+        // Einstellungen: hin und zurück, Unlesbares ergibt die Vorgabe.
+        QCOMPARE(htmlPhasenText({}), QStringLiteral("111/100/011/011/001"));
+        QCOMPARE(htmlPhasenText(htmlPhasenAusText(QStringLiteral("100/111/001/001/000"))), QStringLiteral("100/111/001/001/000"));
+        QCOMPARE(htmlPhasenText(htmlPhasenAusText(QStringLiteral("quatsch"))), htmlPhasenText({}));
+        erg = live(9, gespeichert);
         // Unverändert: ein zweiter Lauf schreibt das Turnier nicht neu.
         erg = live(9, gespeichert);
         QVERIFY(!erg.dateien.contains(QStringLiteral("turnier-9.html")));

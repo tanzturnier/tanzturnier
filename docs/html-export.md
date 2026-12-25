@@ -73,6 +73,17 @@ ausgewertet). Vorgabe:
 | Kreuzrunden-Seiten | – | ja | ja |
 | Wertungstabelle Endrunde | – | – | ja |
 
+Einstellbar im Exportdialog (Gruppe „Inhalt“, Tabelle nach Turnierphase, 2026-12-25); gemerkt
+allgemein und je Veranstaltung (`phasen` als „111/100/011/011/001“, `htmlPhasenText`). Der Export
+von Hand und der automatische Export nach jeder Runde nutzen dieselbe Tabelle. Der automatische
+Export schreibt nur das auslösende Turnier neu: Nach einer Änderung der Tabelle einmal die ganze
+Veranstaltung exportieren.
+
+„Das Ende gilt“ (`endergebnisErstNachAbschluss`): sobald die Endrunde vollständig gewertet ist
+(Vorgabe, wie bisher) oder erst mit „Turnier abschließen“. Im zweiten Fall steht das Turnier bis
+dahin da wie während der Endrunde: keine Plätze der Endrunde, keine Wertungstabelle, Hinweis „folgt
+nach dem Turnierende“. Das gilt auch für einen Export der ganzen Veranstaltung vor der Siegerehrung.
+
 Die Turnierseite mit Kopf und Zustand gibt es immer; vor dem Start verweist
 sie auf die Startliste. Die Übersicht (`index.html`, „Aufrufseite“) zeigt je
 Turnier den Zustand: noch nicht begonnen, läuft mit Zwischenstand,
@@ -260,7 +271,7 @@ Bewusst so gestaltet:
 
 ## Offene Punkte
 
-- Oberfläche: eingebunden; Logo-Datei und Phasen-Schalter sind im Dialog noch nicht einstellbar.
+- Oberfläche: eingebunden; die Logo-Datei ist im Dialog noch nicht einstellbar.
 - Hochladen: siehe Abschnitt „Hochladen“, offene Punkte dort.
 - Automatischer Export im Netzbetrieb: löst nur auf dem Rechner aus, auf dem die Runde entschieden wird, und nur, wenn dort der Schalter für die Veranstaltung an ist.
 - Automatischer Export auch „vor jeder Runde“ – nicht gebaut; heute nach entschiedener Runde, Endrundenergebnis und Abschluss.

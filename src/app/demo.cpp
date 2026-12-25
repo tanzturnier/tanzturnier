@@ -1562,6 +1562,27 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         pruefe(h->bericht()->toPlainText().contains(QStringLiteral("Export abgeschlossen")),
                QStringLiteral("HTML-Export: Ergebnis im Dialog angezeigt"));
         foto(*h, QStringLiteral("oberflaeche-html-export.png"));
+        // „Was erscheint wann“: Schalter wirken auf den Export und werden je Veranstaltung gemerkt.
+        QCheckBox *startlisteLaufend = h->phasenSchalter(1, 1);
+        pruefe(startlisteLaufend && !h->phasenSchalter(2, 0) && !h->phasenSchalter(4, 1)
+                   && htmlPhasenText(h->optionen().phasen) == htmlPhasenText({}) && !h->optionen().endergebnisErstNachAbschluss,
+               QStringLiteral("HTML-Export: Tabelle „was erscheint wann“ mit den Vorgaben"));
+        startlisteLaufend->setChecked(true);
+        h->endeWahl()->setCurrentIndex(1);
+        {
+            Veranstaltung kopie = f.veranstaltung();
+            kopie.kennung = "selbsttest-phasen-" + std::to_string(QCoreApplication::applicationPid());
+            ExportEinstellungen e;
+            e.ordner = htmlOrdner;
+            e.optionen = h->optionen();
+            speichereExportEinstellungen(kopie, e);
+            const HtmlExportDialog wieder(kopie, -1);
+            const HtmlExportOptionen o = wieder.optionen();
+            pruefe(o.phasen.startliste[1] && o.endergebnisErstNachAbschluss, QStringLiteral("HTML-Export: Inhalte je Phase bleiben gemerkt"));
+            QSettings().remove(QStringLiteral("htmlExport/veranstaltung/%1").arg(QString::fromStdString(kopie.kennung)));
+        }
+        startlisteLaufend->setChecked(false);
+        h->endeWahl()->setCurrentIndex(0);
         return true;
     };
     f.oeffneHtmlExport(-1);

@@ -24,6 +24,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -180,6 +181,7 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     m_ausgefalleneWeg = new QCheckBox(tr("Ausgefallene Turniere nicht exportieren"), inhalt);
     for (QCheckBox *c : {m_wertungen, m_vereine, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
         il->addWidget(c);
+    il->insertWidget(0, bauePhasen(inhalt));
     l->addWidget(inhalt);
 
     auto *auto_ = new QGroupBox(tr("Automatisch"), seite1);
@@ -238,6 +240,9 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
         m_umfang->setCurrentIndex(m_umfang->findData(static_cast<int>(HtmlUmfang::Turnier)));
     fuelleAuswahl();
     m_farbe->setEnabled(m_farbschema->currentData().toInt() == static_cast<int>(HtmlFarbschema::Eigene));
+    // Ohne Einzelwertungen gibt es keine Wertungstabelle.
+    m_phasen[4][2]->setEnabled(m_wertungen->isChecked());
+    connect(m_wertungen, &QCheckBox::toggled, m_phasen[4][2], &QWidget::setEnabled);
     zeigeLiveStand();
     // Umschalten wirkt sofort: die aktuellen Einstellungen gelten dann für den
     // automatischen Export dieser Veranstaltung.
@@ -258,6 +263,69 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
             merkeJeVeranstaltung();
     });
     resize(640, 700);
+}
+
+QWidget *HtmlExportDialog::bauePhasen(QWidget *eltern)
+{
+    auto *w = new QWidget(eltern);
+    auto *g = new QGridLayout(w);
+    g->setContentsMargins(0, 0, 0, 0);
+    const std::array spalten{tr("Vor dem Start"), tr("Nach dem Start"), tr("Nach dem Ende")};
+    for (int p = 0; p < 3; ++p)
+        g->addWidget(new QLabel(spalten[static_cast<std::size_t>(p)], w), 0, p + 1, Qt::AlignHCenter);
+    struct Zeile {
+        QString text;
+        std::array<bool, 3> moeglich; // ein Ergebnis gibt es nicht vor dem Start, die Wertungstabelle erst am Ende
+    };
+    const std::array<Zeile, 5> zeilen{{{tr("Turnierleitung und Wertungsrichter"), {true, true, true}},
+                                       {tr("Startliste"), {true, true, true}},
+                                       {tr("Zwischenstand und Ergebnis"), {false, true, true}},
+                                       {tr("Vor- und Zwischenrunden mit Kreuzen"), {false, true, true}},
+                                       {tr("Wertungstabelle der Endrunde"), {false, false, true}}}};
+    for (std::size_t z = 0; z < zeilen.size(); ++z) {
+        const int reihe = static_cast<int>(z) + 1;
+        g->addWidget(new QLabel(zeilen[z].text, w), reihe, 0);
+        for (std::size_t p = 0; p < 3; ++p) {
+            if (!zeilen[z].moeglich[p])
+                continue;
+            auto *c = new QCheckBox(w);
+            c->setAccessibleName(QStringLiteral("%1: %2").arg(zeilen[z].text, spalten[p]));
+            c->setToolTip(c->accessibleName());
+            g->addWidget(c, reihe, static_cast<int>(p) + 1, Qt::AlignHCenter);
+            m_phasen[z][p] = c;
+        }
+    }
+    m_ende = new QComboBox(w);
+    m_ende->setObjectName(QStringLiteral("turnierendeOnline"));
+    m_ende->addItem(tr("sobald die Endrunde vollständig gewertet ist"), false);
+    m_ende->addItem(tr("erst mit „Turnier abschließen“ (nach der Siegerehrung)"), true);
+    m_ende->setToolTip(tr("Bis dahin steht das Turnier online wie während der Endrunde, auch bei einem Export der ganzen Veranstaltung."));
+    auto *endeText = new QLabel(tr("Das Ende gilt"), w);
+    endeText->setBuddy(m_ende);
+    g->addWidget(endeText, 6, 0);
+    g->addWidget(m_ende, 6, 1, 1, 3);
+    g->setColumnStretch(0, 1);
+    return w;
+}
+
+void HtmlExportDialog::setzePhasen(const HtmlPhasen &p, bool erstNachAbschluss)
+{
+    const std::array zeilen{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle};
+    for (std::size_t z = 0; z < zeilen.size(); ++z)
+        for (std::size_t i = 0; i < 3; ++i)
+            if (m_phasen[z][i])
+                m_phasen[z][i]->setChecked((*zeilen[z])[i]);
+    m_ende->setCurrentIndex(m_ende->findData(erstNachAbschluss));
+}
+
+HtmlPhasen HtmlExportDialog::phasen() const
+{
+    HtmlPhasen p;
+    const std::array zeilen{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle};
+    for (std::size_t z = 0; z < zeilen.size(); ++z)
+        for (std::size_t i = 0; i < 3; ++i)
+            (*zeilen[z])[i] = m_phasen[z][i] && m_phasen[z][i]->isChecked();
+    return p;
 }
 
 QWidget *HtmlExportDialog::baueVorlage()
@@ -358,6 +426,8 @@ HtmlExportOptionen HtmlExportDialog::optionen() const
     o.farbe = m_farbe->text().trimmed();
     o.wertungenJeWertungsrichter = m_wertungen->isChecked();
     o.vereine = m_vereine->isChecked();
+    o.phasen = phasen();
+    o.endergebnisErstNachAbschluss = m_ende->currentData().toBool();
     o.umfang = static_cast<HtmlUmfang>(m_umfang->currentData().toInt());
     if (o.umfang == HtmlUmfang::Tag)
         o.tag = m_auswahl->currentData().toString();
@@ -400,6 +470,7 @@ void HtmlExportDialog::ladeEinstellungen()
     m_nurGeaenderte->setChecked(wert("nurGeaenderte", false).toBool());
     m_wertungen->setChecked(wert("wertungen", true).toBool());
     m_vereine->setChecked(wert("vereine", true).toBool());
+    setzePhasen(htmlPhasenAusText(wert("phasen", QString()).toString()), wert("endergebnisErstNachAbschluss", false).toBool());
     m_nichtDurchgefuehrt->setChecked(wert("nichtDurchgefuehrtAusgefallen", false).toBool());
     m_ausgefalleneWeg->setChecked(wert("ausgefalleneWeglassen", false).toBool());
     m_formatHtml->setChecked(wert("formatHtml", true).toBool());
@@ -428,6 +499,7 @@ void HtmlExportDialog::ladeEinstellungen()
         m_farbe->setText(o.farbe);
         m_wertungen->setChecked(o.wertungenJeWertungsrichter);
         m_vereine->setChecked(o.vereine);
+        setzePhasen(o.phasen, o.endergebnisErstNachAbschluss);
         m_nichtDurchgefuehrt->setChecked(o.nichtDurchgefuehrteAlsAusgefallen);
         m_ausgefalleneWeg->setChecked(o.ausgefalleneNichtExportieren);
         m_formatHtml->setChecked(o.html);
@@ -488,6 +560,8 @@ void HtmlExportDialog::merkeEinstellungen() const
     setze("nurGeaenderte", m_nurGeaenderte->isChecked());
     setze("wertungen", m_wertungen->isChecked());
     setze("vereine", m_vereine->isChecked());
+    setze("phasen", htmlPhasenText(phasen()));
+    setze("endergebnisErstNachAbschluss", m_ende->currentData());
     setze("nichtDurchgefuehrtAusgefallen", m_nichtDurchgefuehrt->isChecked());
     setze("ausgefalleneWeglassen", m_ausgefalleneWeg->isChecked());
     setze("formatHtml", m_formatHtml->isChecked());
