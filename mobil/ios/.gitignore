@@ -1,0 +1,7 @@
+build/
+xcuserdata/
+*.ipa
+# Zertifikate und Profile gehören nie ins Repository
+*.p12
+*.p8
+*.mobileprovision

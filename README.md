@@ -33,6 +33,7 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 | `src/lizenz` | Lizenzschlüssel prüfen und ausstellen, `lizenzgenerator` (`docs/lizenzschluessel.md`) | Qt Core, OpenSSL |
 | `src/online` | Zeitplan an das Online-Tool schicken (`docs/online-tool.md`), Testserver `online_testserver` | kern, server, Qt Network |
 | `src/wdsf` | WDSF-API v2, nur lesend (`docs/schnittstelle-wdsf.md` Abschnitt 7), Nachbau `wdsf_testserver`, Abfragen `wdsf_abfrage` | Qt Network |
+| `mobil` | Digi-App für Wertungsrichter, Android und iOS (`docs/digi-app.md`), eigener Bau ohne CMake | `src/server` (nur über HTTP) |
 | `src/app` | Fenster für Turnierbüro und Check-in | alle inneren Schichten, Qt Widgets |
 
 Regel: Abhängigkeiten zeigen nur nach innen. `kern` kennt keine andere Schicht und kein Qt.

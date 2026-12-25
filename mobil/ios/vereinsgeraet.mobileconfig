@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Nur für betreute (supervised) Geräte: erlaubt der App, sich selbst zu sperren und zu lösen. Siehe docs/digi-app.md. -->
+<plist version="1.0">
+<dict>
+	<key>PayloadType</key><string>Configuration</string>
+	<key>PayloadVersion</key><integer>1</integer>
+	<key>PayloadIdentifier</key><string>de.tanzturnier.digi.vereinsgeraet</string>
+	<key>PayloadUUID</key><string>6E0B6C52-3C5B-4C0E-9B0B-6E6D5B1F4A10</string>
+	<key>PayloadDisplayName</key><string>Digi-Wertung: Vereinsgerät</string>
+	<key>PayloadDescription</key><string>Erlaubt der App Digi-Wertung, das Gerät während der Wertung auf sich zu beschränken.</string>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadType</key><string>com.apple.applicationaccess</string>
+			<key>PayloadVersion</key><integer>1</integer>
+			<key>PayloadIdentifier</key><string>de.tanzturnier.digi.vereinsgeraet.einzelapp</string>
+			<key>PayloadUUID</key><string>B2C9A7E4-1F7D-4B7E-8A53-0D5C3F2E9A11</string>
+			<key>autonomousSingleAppModePermittedAppIDs</key>
+			<array><string>de.tanzturnier.digi</string></array>
+		</dict>
+	</array>
+</dict>
+</plist>
