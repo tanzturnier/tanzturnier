@@ -82,7 +82,7 @@ public:
     QLabel *auslosungInfo() const { return m_losInfo; }
     QPushButton *losKnopf() const { return m_losen; }
     QPushButton *anpassenKnopf() const { return m_anpassen; }
-    // Dialog „Externe Auslosung übernehmen“ für die gezeigte Runde.
+    // Dialog „Auslosung eingeben“ für die gezeigte Runde.
     void externKnopf();
 
     // Für den Selbsttest.

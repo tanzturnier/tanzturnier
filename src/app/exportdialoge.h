@@ -162,7 +162,7 @@ public:
     // Dateiwahl (bzw. Ersatz). false: abgebrochen, gesperrt oder Schreibfehler.
     bool speichere(const QString &pfad = {});
     QString gespeichert() const { return m_gespeichert; }
-    // Sendet dieselben Bytes an die ESV (Zugang unter Turnier → ESV-Zugang …),
+    // Sendet dieselben Bytes an die ESV (Zugang unter Turnier → Zugangsdaten DTV/WDSF …),
     // nach einer Rückfrage. false: gesperrt, kein Zugang, abgelehnt oder schon
     // unterwegs; das Ergebnis steht später im Status (gesendet()).
     bool sende();

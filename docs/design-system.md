@@ -145,7 +145,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Fachliche Aktionen tragen immer Text (`Neu auslosen …`, `Runde freigeben`). Für sie gibt es kein Symbol, das unter Zeitdruck sicher gelesen wird. Einzige Zugabe: ein Drucker vor dem Text an jedem Knopf, der druckt oder eine Druckvorschau öffnet (`setzeDrucksymbol` in `src/app/systemfarben.h`); „anzeigen …“ in der Liste der offenen Punkte und `Vorschau …` im Druckdialog bleiben ohne.
 - Nur Symbol: allein bei allgemein bekannten Werkzeugen (`?`, `−`, `+`), immer mit Tooltip und zugänglichem Namen.
 - Ein Knopf klingt nie wie ein Zustand: `Start der Runde melden` statt `Runde läuft`. Ein Knopf, der nur einen sichtbaren Reiter öffnet, entfällt.
-- Rückfragen im Ablauf antworten mit dem Verb der Aktion (`Neu auslosen` / `Abbrechen`), nicht mit Ja/Nein; Vorgabe ist der Abbruch. Ja/Nein bleibt nur bei echten Wissensfragen.
+- Rückfragen im Ablauf antworten mit dem Verb der Aktion (`Neu auslosen` / `Abbrechen`), nicht mit Ja/Nein (`Systemmeldung::bestaetige`); Vorgabe und Esc sind der Abbruch, und der Abbruch ändert und vermerkt nichts. Ja/Nein bleibt nur bei echten Wissensfragen.
 - Ganz rechts unten steht immer die Hauptaktion; Ausnahmewege (`Trotzdem abschließen …`) stehen links daneben.
 - Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.
 - Drucken: je Liste ein eigener Knopf, der direkt die Vorschau öffnet (Spalte „Unterlagen“ im Ablauf, Zeilen im Dialog „Listen drucken“). Keine Auswahl in einer Liste mit gemeinsamem Knopf darunter; nur mehrere Listen zusammen laufen über Haken und „Angehakte zusammen …“.

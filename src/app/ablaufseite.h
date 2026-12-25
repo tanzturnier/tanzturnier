@@ -8,9 +8,11 @@
 // im Turnier (Turnier::ablauf) und wird mit der Veranstaltung gespeichert.
 #pragma once
 
+#include "eingabetabelle.h"
 #include "kern/ablauf.h"
 #include "seiten.h"
 
+#include <QElapsedTimer>
 #include <QTableWidget>
 
 #include <functional>
@@ -41,9 +43,14 @@ enum class AjsDialogSeite;
 // Kreuzrunde: x, 1, + oder Leertaste setzen das Kreuz, -, 0, / oder Entf
 // löschen es. Endrunde: Ziffern tragen den Platz ein (ab 10 Paaren zwei
 // Ziffern oder Eingabetaste), L = Lift, Entf löscht; einen Platz, den es
-// nicht gibt, nimmt die Tabelle nicht an. Danach geht es zum
-// nächsten Paar, nach dem letzten Paar zum ersten des nächsten Tanzes; am
+// nicht gibt, nimmt die Tabelle nicht an. Danach geht es zum nächsten Paar,
+// nach dem letzten Paar zum ersten des nächsten Tanzes. Der gedruckte Zettel
+// hat 15 Paare je Seite (druck.h, zettelFelder): Bei mehr Paaren läuft die
+// Eingabe Seite für Seite, erst alle Tänze der Seite, dann die nächste. Am
 // letzten Feld des Zettels bleibt die Auswahl stehen.
+// Rücktaste gleich nach einer Eingabe nimmt diese zurück und geht dorthin;
+// sonst leert sie das gewählte Feld. Tasten ohne Bedeutung piepen, damit beim
+// Abtippen mit Blick aufs Papier keine Eingabe unbemerkt fehlt.
 // B5: Strg+Eingabe = Zettel fertig, nächster Wertungsrichter (fertigUndWeiter);
 // Bild ab/auf = nächster/voriger Wertungsrichter (blaettern); Eingabe am
 // letzten Feld meldet amZettelende.
@@ -52,6 +59,10 @@ class ZettelTabelle : public QTableWidget {
 public:
     explicit ZettelTabelle(QWidget *eltern = nullptr);
     void setzeModus(bool platz, int paare) { m_platz = platz; m_paare = paare; }
+    // Zeilen in dieser Folge zeigen und durchlaufen (Startfolge bei Einzelvorträgen, wie gedruckt); leer: von oben.
+    void setzeZeilenfolge(const std::vector<int> &zeilen);
+    int zettelseite() const;  // Seite des gedruckten Zettels, auf der das gewählte Feld steht (ab 0)
+    int zettelseiten() const;
     // Für Tastatur und Selbsttest: Wert eintragen (-1 = Lift, 0 = leer).
     void trageEin(int zeile, int spalte, int wert);
     // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen.
@@ -66,13 +77,19 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent *e) override;
+    void paintEvent(QPaintEvent *e) override; // Trennlinie zwischen den Zettelseiten
 
 private:
+    // Feld nach (richtung 1) oder vor (-1) dem gewählten in Zettelfolge; {-1, -1}: keins.
+    std::pair<int, int> nachbar(int richtung) const;
     void weiter();
-    bool amLetztenFeld() const;
+    void eingetragen(int wert); // Wert ins gewählte Feld, dann weiter; Rücktaste nimmt ihn zurück
+    bool amLetztenFeld() const { return nachbar(1).first < 0; }
     bool m_platz = false;
     int m_paare = 0;
-    int m_puffer = 0;
+    int m_puffer = 0;                       // erste Ziffer eines zweistelligen Platzes, steht schon im Feld
+    std::pair<int, int> m_pufferFeld{-1, -1};
+    std::pair<int, int> m_nachEingabe{-1, -1}; // Feld, in das die letzte Eingabe weitergesprungen ist
 };
 
 class AblaufSeite : public Seite {
@@ -203,6 +220,8 @@ public:
     QLabel *zettelStand() const { return m_zettelStand; }
     QCheckBox *genehmigtNachweis() const { return m_genehmigt; }
     QTableWidget *kreuzsummen() const { return m_summen; }
+    QLabel *zettelseite() const { return m_zettelSeite; }
+    QLabel *summenStand() const { return m_summenStand; }
     QComboBox *eingabeart() const { return m_eingabeart; }
     QComboBox *schnittWahl() const { return m_schnittWahl; }
     QLineEdit *begruendung() const { return m_begruendung; }
@@ -220,8 +239,12 @@ public:
 private:
     Ablaufkontext kontext() const;
     std::string jetzt() const;
-    // ja/nein = Beschriftung der Knöpfe, z. B. „Neu auslosen“ / „Abbrechen“; leer = Ja/Nein.
-    bool frage(const QString &titel, const QString &text, const QString &ja = {}, const QString &nein = {}) const;
+    // verb = Beschriftung des bestätigenden Knopfs, z. B. „Neu auslosen“ (daneben „Abbrechen“);
+    // leer = Ja/Nein, nur für echte Wissensfragen.
+    bool frage(const QString &titel, const QString &text, const QString &verb = {}) const;
+    // Gleichstand um Platz 1: beide Entscheidungen werden vermerkt, Abbruch nicht.
+    enum class Gleichstandwahl { Abbruch, Stichrunde, Geteilt };
+    Gleichstandwahl frageGleichstand(const QString &titel, const QString &text) const;
     void meldung(const QString &titel, const QString &text) const;
     Runde *runde() const;
 
@@ -260,6 +283,14 @@ private:
 
     void zettelWert(int zeile, int spalte, int wert);
     void zettelEnde();
+    void zeigeZettelseite();
+    void zeigeSummenstand(); // Kontrolle: alle Kreuze gegen Wertungsrichter × Tänze × Vorgabe
+    void summeWeiter(int zeile); // Kreuzsummen: nächstes Paar, nach dem letzten das erste offene oder „Weiter“
+    // Nach einer geänderten Wertung: gedruckte Ergebnisliste und Bericht gelten nicht mehr als erstellt.
+    void wertungGeaendert();
+    int schnittvorschlag() const; // Paare des Vorschlags, 0 = keiner
+    // Nach dem Schrittwechsel: Fokus auf die nächste Hauptaktion; ein zweiter Druck im selben Zug gilt nicht.
+    void fokusNachSchritt();
     void waehleWertungsrichter(int index);
     void ausfallDialog();
     void schrittDialog();
@@ -353,9 +384,13 @@ private:
     ZettelTabelle *m_zettel;
     QCheckBox *m_zettelFertig;
     QLabel *m_zettelTasten = nullptr; // Platzierungsrunde: Strg+Eingabe, sonst am Haken
+    QElapsedTimer m_schrittUhr; // seit dem letzten Schrittwechsel, gegen doppeltes Enter
+    int m_vorschlagVorher = 0;  // Schnittvorschlag beim Eintritt in die Erfassung
     std::pair<int, int> m_erfasst{-1, -1}; // Turnier und Runde, deren Erfassung begonnen ist
     QLabel *m_zettelStand;
-    QTableWidget *m_summen;
+    EingabeTabelle *m_summen;
+    QLabel *m_summenStand = nullptr;
+    QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_schritt = nullptr;       // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
