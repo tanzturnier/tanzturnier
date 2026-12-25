@@ -81,6 +81,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     entscheidungsdialog.cpp
     druckoptionen.h
     druckoptionen.cpp
+    startnummerndialog.h
+    startnummerndialog.cpp
     designer.h
     designer.cpp
     designerselbsttest.cpp

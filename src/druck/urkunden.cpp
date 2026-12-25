@@ -10,7 +10,9 @@
 #include "kern/stammdaten.h"
 
 #include <algorithm>
+#include <map>
 #include <set>
+#include <tuple>
 
 namespace tz {
 
@@ -259,12 +261,12 @@ QHash<QString, QString> urkundenWerte(const Veranstaltung &v, int turnierIndex, 
 }
 
 QHash<QString, QString> startnummernWerte(const Veranstaltung &v, int turnierIndex, int nummer, const QString &kopf,
-                                          const QString &fuss, DruckSprache sprache)
+                                          const QString &fuss, DruckSprache sprache, int starterId)
 {
     const Sprachrahmen rahmen(sprache);
     const Bezeichnungsrahmen bezeichnungsrahmen(v, turnierIndex);
     QHash<QString, QString> w;
-    starterWerte(w, starterZurNummer(v, turnierIndex, nummer), nummer);
+    starterWerte(w, starterId > 0 ? findeStarter(v, starterId) : starterZurNummer(v, turnierIndex, nummer), nummer);
     w[QStringLiteral("kopf")] = kopf;
     w[QStringLiteral("fuss")] = fuss;
     w[QStringLiteral("veranstaltung")] = q(v.titel);
@@ -278,31 +280,86 @@ QHash<QString, QString> startnummernWerte(const Veranstaltung &v, int turnierInd
     return w;
 }
 
-std::vector<int> startnummernFuer(const Veranstaltung &v, const Startnummernauftrag &a)
+namespace {
+
+// Ein Blatt je Nummer und Starter. Veranstaltungsweit können Paar und Solist dieselbe
+// Nummer tragen (getrennte Nummernkreise): dann zwei Blätter, erst alle Paare, dann die
+// Einzelstarter, dann die Teams, bei Nummern je Turniertag nach Tagen.
+struct Nummernblatt {
+    int nummer = 0;
+    int starterId = 0;
+    QString vermerk; // Tag und Starterart, wo die Nummer allein nicht eindeutig ist
+};
+std::vector<Nummernblatt> nummernblaetter(const Veranstaltung &v, const Startnummernauftrag &a)
 {
-    std::set<int> n;
+    std::map<std::tuple<std::string, int, int, int>, Nummernblatt> n;
+    const bool alleTurniere = a.turnierIndex < 0;
+    const bool jeTag = v.startnummernModus == StartnummernModus::JeTag;
+    const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
+    // Je Turnier vergeben und alle gewählt: ein Blatt je Meldung, nach Turnieren.
+    const auto kreis = [&](const Turnier &t) {
+        return jeTurnier ? QStringLiteral("%1").arg(&t - v.turniere.data(), 5, 10, QLatin1Char('0')).toStdString()
+                         : jeTag ? nummerntag(v, t) : std::string();
+    };
+    // Welche Starterarten tragen die Nummer (am Tag)?
+    std::map<std::pair<std::string, int>, std::set<StarterArt>> arten;
+    if (v.startnummernModus != StartnummernModus::JeTurnier)
+        for (const Turnier &t : v.turniere)
+            for (const Meldung &m : t.meldungen)
+                if (const Starter *s = findeStarter(v, m.starterId); s && m.status != Meldestatus::Abgemeldet)
+                    arten[{jeTag ? nummerntag(v, t) : std::string(), m.startnummer}].insert(s->art);
+    const auto blatt = [&](const Turnier &t, const Meldung &m) {
+        QStringList vermerk;
+        const std::string tag = jeTag ? nummerntag(v, t) : std::string();
+        if (jeTag)
+            vermerk << datum(tag);
+        if (jeTurnier && alleTurniere)
+            vermerk << kurzTitel(t, static_cast<int>(&t - v.turniere.data()));
+        const Starter *s = findeStarter(v, m.starterId);
+        if (const auto x = arten.find({tag, m.startnummer}); s && x != arten.end() && x->second.size() > 1)
+            vermerk << (s->art == StarterArt::Paar ? tx("Paar") : s->art == StarterArt::Einzel ? tx("Einzel") : tx("Team"));
+        return Nummernblatt{m.startnummer, m.starterId, vermerk.join(QStringLiteral(" · "))};
+    };
     auto nimm = [&](const Turnier &t) {
         for (const Meldung &m : t.meldungen) {
             if (m.startnummer <= 0 || m.status == Meldestatus::Abgemeldet)
                 continue;
             if (a.auswahl == Startnummernauftrag::Auswahl::NurAnwesende && m.anwesenheit != Anwesenheit::Anwesend)
                 continue;
-            n.insert(m.startnummer);
+            if (a.auswahl == Startnummernauftrag::Auswahl::Bereich && (m.startnummer < a.von || m.startnummer > a.bis))
+                continue;
+            if (a.auswahl == Startnummernauftrag::Auswahl::Einzeln && m.startnummer != a.nummer)
+                continue;
+            if (!alleTurniere) {
+                n.emplace(std::tuple(std::string(), 0, m.startnummer, 0), blatt(t, m));
+                continue;
+            }
+            const Starter *s = findeStarter(v, m.starterId);
+            n.emplace(std::tuple(kreis(t), s ? static_cast<int>(s->art) : 0, m.startnummer,
+                                 m.starterId),
+                      blatt(t, m));
         }
     };
-    if (a.turnierIndex >= 0 && a.turnierIndex < static_cast<int>(v.turniere.size()))
+    if (alleTurniere)
+        for (const Turnier &t : v.turniere) {
+            if (a.tag.empty() || nummerntag(v, t) == a.tag)
+                nimm(t);
+        }
+    else if (a.turnierIndex < static_cast<int>(v.turniere.size()))
         nimm(v.turniere[static_cast<std::size_t>(a.turnierIndex)]);
-    else if (a.turnierIndex < 0)
-        for (const Turnier &t : v.turniere)
-            nimm(t);
+    std::vector<Nummernblatt> l;
+    for (const auto &[schluessel, b] : n)
+        l.push_back(b);
+    return l;
+}
+
+} // namespace
+
+std::vector<int> startnummernFuer(const Veranstaltung &v, const Startnummernauftrag &a)
+{
     std::vector<int> l;
-    for (int x : n) {
-        if (a.auswahl == Startnummernauftrag::Auswahl::Bereich && (x < a.von || x > a.bis))
-            continue;
-        if (a.auswahl == Startnummernauftrag::Auswahl::Einzeln && x != a.nummer)
-            continue;
-        l.push_back(x);
-    }
+    for (const Nummernblatt &b : nummernblaetter(v, a))
+        l.push_back(b.nummer);
     return l;
 }
 
@@ -325,21 +382,20 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
     if (a.turnierIndex < 0) {
         d.fehler.clear();
         d.turnier.clear();
-        if (v.startnummernModus == StartnummernModus::JeTurnier) {
-            d.fehler = QStringLiteral("Die Startnummern werden je Turnier vergeben – bitte ein Turnier wählen.");
-            return d;
-        }
     }
     if (!d.fehler.isEmpty())
         return d;
-    std::vector<int> nummern;
-    for (int nr : startnummernFuer(v, a))
+    std::vector<Nummernblatt> nummern;
+    for (const Nummernblatt &b : nummernblaetter(v, a))
         for (int k = 0; k < std::max(1, a.kopien); ++k)
-            nummern.push_back(nr);
+            nummern.push_back(b);
     if (nummern.empty()) {
         d.fehler = QStringLiteral("Keine Startnummern für diese Auswahl.");
         return d;
     }
+    const auto fuss = [&](const Nummernblatt &b) {
+        return a.fuss.isEmpty() || b.vermerk.isEmpty() ? a.fuss + b.vermerk : a.fuss + QStringLiteral(" · ") + b.vermerk;
+    };
     d.kennung = a.a5 ? QStringLiteral("startnummern-a5") : QStringLiteral("startnummern-a4");
     const std::string wahl = startnummernWahl(v, a);
     if (istStartnummernVorlage(wahl)) {
@@ -351,9 +407,9 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
             d.seiteBreiteMm = vl.breite;
             d.seiteHoeheMm = vl.hoehe;
             d.querformat = true;
-            for (int nr : nummern) {
+            for (const Nummernblatt &b : nummern) {
                 FreieSeite s;
-                vorlagenFelder(s, vl, 0, 0, vl.hoehe, nr, a.kopf, a.fuss, werbebild);
+                vorlagenFelder(s, vl, 0, 0, vl.hoehe, b.nummer, a.kopf, fuss(b), werbebild);
                 d.freieSeiten << s;
             }
             return d;
@@ -362,7 +418,7 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
         d.querformat = false;
         const bool halbesBlatt = vl.breite > kA4Breite - 1;
         if (vl.werbung > 0) { // zwei übereinander sind höher als A4: eine je Blatt
-            for (int nr : nummern) {
+            for (const Nummernblatt &b : nummern) {
                 FreieSeite s;
                 const double y = halbesBlatt ? 0 : (kA4Hoehe - vl.hoehe) / 2;
                 if (halbesBlatt) {
@@ -370,7 +426,7 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
                 } else {
                     s.felder << schnittrahmen((kA4Breite - vl.breite) / 2, y, vl.breite, vl.hoehe);
                 }
-                vorlagenFelder(s, vl, (kA4Breite - vl.breite) / 2, y, vl.hoehe, nr, a.kopf, a.fuss, werbebild);
+                vorlagenFelder(s, vl, (kA4Breite - vl.breite) / 2, y, vl.hoehe, b.nummer, a.kopf, fuss(b), werbebild);
                 d.freieSeiten << s;
             }
             return d;
@@ -386,7 +442,7 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
                 } else if (k > i) {
                     s.felder << linie(0, kA4Hoehe / 2 + 0.5, kA4Breite); // Schnittkante
                 }
-                vorlagenFelder(s, vl, x, y, hoehe, nummern[k], a.kopf, a.fuss, werbebild);
+                vorlagenFelder(s, vl, x, y, hoehe, nummern[k].nummer, a.kopf, fuss(nummern[k]), werbebild);
             }
             d.freieSeiten << s;
         }
@@ -395,9 +451,9 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
     if (const Layout *l = gewaehltesLayout(v, QString::fromStdString(wahl), {}, LayoutArt::Startnummer)) {
         double lb = 0, lh = 0;
         layoutSeitenmass(*l, lb, lh);
-        auto blatt = [&](int nr) {
-            return layoutSeite(*l, v.layoutBilder, startnummernWerte(v, a.turnierIndex, nr, a.kopf, a.fuss, a.sprache),
-                               a.sprache);
+        auto blatt = [&](const Nummernblatt &b) {
+            return layoutSeite(*l, v.layoutBilder,
+                               startnummernWerte(v, a.turnierIndex, b.nummer, a.kopf, fuss(b), a.sprache, b.starterId), a.sprache);
         };
         // Halbes A4 (A5 quer) mit „zwei je Blatt“: oben und unten auf A4 hoch, Schnittkante dazwischen.
         if (a.a5 && lb <= kA4Breite + 0.01 && lh <= kA4Hoehe / 2 + 0.01) {
@@ -429,8 +485,8 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
             }
         } else {
             setzeBlatt(d, *l);
-            for (int nr : nummern)
-                d.freieSeiten << blatt(nr);
+            for (const Nummernblatt &b : nummern)
+                d.freieSeiten << blatt(b);
         }
         return d;
     }
@@ -438,17 +494,17 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
     if (a.a5) {
         for (std::size_t i = 0; i < nummern.size(); i += 2) {
             FreieSeite s;
-            startnummernFelder(s, 0, kA4Breite, kA4Hoehe / 2, nummern[i], a.kopf, a.fuss);
+            startnummernFelder(s, 0, kA4Breite, kA4Hoehe / 2, nummern[i].nummer, a.kopf, fuss(nummern[i]));
             if (i + 1 < nummern.size()) {
                 s.felder << linie(0, kA4Hoehe / 2 + 0.5, kA4Breite); // Schnittkante
-                startnummernFelder(s, kA4Hoehe / 2, kA4Breite, kA4Hoehe / 2, nummern[i + 1], a.kopf, a.fuss);
+                startnummernFelder(s, kA4Hoehe / 2, kA4Breite, kA4Hoehe / 2, nummern[i + 1].nummer, a.kopf, fuss(nummern[i + 1]));
             }
             d.freieSeiten << s;
         }
     } else {
-        for (int nr : nummern) {
+        for (const Nummernblatt &b : nummern) {
             FreieSeite s;
-            startnummernFelder(s, 0, kA4Hoehe, kA4Breite, nr, a.kopf, a.fuss);
+            startnummernFelder(s, 0, kA4Hoehe, kA4Breite, b.nummer, a.kopf, fuss(b));
             d.freieSeiten << s;
         }
     }

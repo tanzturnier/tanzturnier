@@ -649,7 +649,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     };
     m_kontext.zeigeTurnier = [this](int turnier) { oeffneTurnierfenster(turnier); };
     m_kontext.starterGesperrt = [this] {
-        return m_nurAnsicht ? tr("Starterdaten und einheitliche Startnummern ändert nur der Hauptrechner (zentrale "
+        return m_nurAnsicht ? tr("Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale "
                                  "Starterliste); hier nur Meldungen dieses Turniers.")
                             : QString();
     };
@@ -658,6 +658,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.turnierBearbeitetVon = [this](int turnierId) {
         Netzbetrieb *nb = aktiverNetzbetrieb();
         return nb ? nb->sperreBei(turnierId) : QString();
+    };
+    m_kontext.verteile = [this] {
+        if (Netzbetrieb *nb = aktiverNetzbetrieb(); nb && nb->modus() == Netzbetrieb::Modus::Hauptrechner)
+            nb->standJetztSenden();
     };
     m_kontext.drucken = [this](Liste liste, int turnier) { druckeListe(liste, turnier); };
     m_kontext.druckDialog = [this](int turnier, int runde) { oeffneDruckDialog(turnier, runde); };
@@ -1549,9 +1553,16 @@ CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
         return nullptr;
     }
     if (!m_checkin) {
-        m_checkin = new CheckinFenster(m_veranstaltung, m_kontext.geaendert, m_kontext.vorschau, this);
+        m_checkin = new CheckinFenster(
+            m_veranstaltung,
+            [this] {
+                m_kontext.geaendert();
+                m_kontext.verteile();
+            },
+            m_kontext.vorschau, this);
         m_checkin->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
+        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
         // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
         m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
                                     Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
@@ -3222,7 +3233,8 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
 {
     const QString name = kernText(listenName(liste));
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
-    if (!veranstaltungsweit && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
+    const bool alleTurniere = liste == Liste::Startnummern && turnier < 0; // Auswahl im Dialog
+    if (!veranstaltungsweit && !alleTurniere && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
         Systemmeldung::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));
         return;
     }

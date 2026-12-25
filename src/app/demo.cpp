@@ -20,6 +20,7 @@
 #include "druckdialog.h"
 #include "vorschau.h"
 #include "displaysdialog.h"
+#include "startnummerndialog.h"
 #include "zeitplanseite.h"
 #include "sicherungsdialog.h"
 #include <QJsonObject>
@@ -575,7 +576,7 @@ void kombiniertTest(Hauptfenster &f)
 
 // Zentrale Listen: Paar in zwei Turnieren, Startnummern in beiden Modi,
 // Wertungsrichter ankreuzen und Zuteilung kopieren, Speichern/Laden v2.
-void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &verzeichnis)
+void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &verzeichnis, const QString &bildPfad)
 {
     f.setzeVeranstaltung(demo);
     const Veranstaltung &v = f.veranstaltung();
@@ -663,6 +664,78 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
                && findeStarter(f.veranstaltung(), 1)->globaleNummer == 11
                && findeStarter(f.veranstaltung(), 12)->globaleNummer == 22,
            QStringLiteral("Startnummern-Modus: je Turnier und zurück zu einheitlich übernimmt die Nummern"));
+
+    // Startnummern vergeben: dreistellige zuerst für das WDSF-Turnier, Rest ab 1000.
+    {
+        Veranstaltung w = demo;
+        w.turniere[1].turnierform = "WDSF Open";
+        for (Turnier &t : w.turniere) {
+            t.runden.clear();
+            for (Meldung &m : t.meldungen)
+                m.anwesenheit = Anwesenheit::Offen;
+        }
+        f.setzeVeranstaltung(w);
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        warte();
+        VeranstaltungSeite *vs = f.veranstaltungSeite();
+        const bool ohneNot = !vs->wdsfZuerstWahl()->isHidden() && !vs->wdsfZuerstWahl()->isChecked() && !vs->uebrigeAbFeld()->isEnabled();
+        vs->wdsfZuerstWahl()->setChecked(true);
+        const bool eingestellt = f.veranstaltung().startnummernWdsfZuerst && vs->uebrigeAbFeld()->isEnabled();
+        const QDir ordner = QFileInfo(bildPfad).dir();
+        if (!bildPfad.isEmpty())
+            f.grab().save(ordner.filePath(QStringLiteral("oberflaeche-veranstaltung-startnummern.png")));
+        StartnummernvergabeDialog d(f.veranstaltung(), QString());
+        const bool vorschau = eingestellt && d.vorschau()->text().contains(QStringLiteral("mit WDSF-Turnier (Nr. 10–"))
+                              && d.vorschau()->text().contains(QStringLiteral("(Nr. 1000")) && !d.vergebenKnopf()->isDefault();
+        f.zeigeSeite(Seitenart::Starter);
+        warte();
+        const bool ok = f.starterSeite()->vergebeNummern();
+        warte();
+        if (!bildPfad.isEmpty()) {
+            d.grab().save(ordner.filePath(QStringLiteral("oberflaeche-startnummern-vergeben.png")));
+            f.grab().save(ordner.filePath(QStringLiteral("oberflaeche-starter-startnummern.png")));
+        }
+        const Veranstaltung &n = f.veranstaltung();
+        pruefe(ohneNot && vorschau && ok && n.startnummernWdsfZuerst
+                   && std::all_of(n.turniere[1].meldungen.begin(), n.turniere[1].meldungen.end(),
+                                  [](const Meldung &m) { return m.startnummer >= 10 && m.startnummer <= 999; })
+                   && std::any_of(n.turniere[0].meldungen.begin(), n.turniere[0].meldungen.end(),
+                                  [](const Meldung &m) { return m.startnummer >= 1000; }),
+               QStringLiteral("Startnummern vergeben: WDSF-Turnier dreistellig, übrige ab 1000, Vorschau nennt beides"));
+        pruefe(!f.starterSeite()->nummernHinweisText()->isHidden()
+                   && f.starterSeite()->nummernHinweisText()->text().contains(QStringLiteral("Startnummern vergeben")),
+               QStringLiteral("Startnummern vergeben: Starterseite meldet das Ergebnis"));
+        // Vierstellige Nummer in der Startliste: Der Hinweis oben kommt sofort und verschwindet nach der Korrektur.
+        {
+            StarterSeite *st = f.starterSeite();
+            st->startliste()->zeige(1);
+            QTableWidget *tab = st->startliste()->tabelle();
+            const QString vorher = tab->item(0, 0)->text();
+            tab->item(0, 0)->setText(QStringLiteral("1500"));
+            const bool kommt = st->nummernHinweisText()->text().contains(QStringLiteral("1500"));
+            tab->item(0, 0)->setText(vorher);
+            const bool geht = !st->nummernHinweisText()->text().contains(QStringLiteral("1500"));
+            pruefe(kommt && geht, QStringLiteral("Startnummern: Hinweis der Starterseite folgt der Änderung in der Startliste"));
+        }
+        // Mehrere Starter mit vierstelliger Nummer im WDSF-Turnier werden gemeinsam umgestellt.
+        {
+            Veranstaltung x = f.veranstaltung();
+            std::vector<int> neu;
+            for (const Meldung &m : x.turniere[0].meldungen)
+                if (m.startnummer >= 1000 && neu.size() < 3)
+                    neu.push_back(m.starterId);
+            for (int id : neu)
+                melde(x, x.turniere[1], id);
+            QStringList zeilen;
+            const int n = stelleWdsfNummernUm(x, x.turniere[1], neu, &zeilen);
+            pruefe(n == 3 && zeilen.size() == 3 && zeilen.front().startsWith(QStringLiteral("1000 → "))
+                       && nummernHinweise(x).isEmpty(),
+                   QStringLiteral("Startnummern: drei Nachgemeldete auf freie WDSF-Nummern umgestellt (%1)").arg(zeilen.join(QStringLiteral("; "))));
+        }
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        f.veranstaltungSeite()->modusGewaehlt(static_cast<int>(StartnummernModus::JeTag));
+        pruefe(f.veranstaltung().startnummernModus == StartnummernModus::JeTag, QStringLiteral("Startnummern-Modus je Turniertag gewählt"));
+    }
 
     // Wertungsrichter: ankreuzen und Zuteilung kopieren.
     f.setzeVeranstaltung(demo);
@@ -4280,7 +4353,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                && endrunde(*gt) && endrunde(*gt)->wertungen == demoRunde.wertungen,
            QStringLiteral("Speichern/Laden erhält Veranstaltung, Startliste, Wertungsrichter, Vor- und Endrunde"));
 
-    stammdatenTest(f, demo, dir.path());
+    stammdatenTest(f, demo, dir.path(), bildPfad);
     equalityTest(f, dir.path());
     doppelstartTest(f);
     kombiniertTest(f);

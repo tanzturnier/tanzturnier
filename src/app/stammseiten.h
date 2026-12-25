@@ -85,6 +85,12 @@ public:
     void waehleStarter(int id);
     int gewaehlterStarter() const { return m_starter; }
     int neuerStarter();
+    // Startnummern an alle Gemeldeten nach den Einstellungen der Veranstaltung: Dialog mit
+    // Vorschau bzw. ohne Dialog (Selbsttest). Vorher Sicherung; bei Fehlschlag bleibt alles.
+    void oeffneNummernvergabe();
+    bool vergebeNummern(QString *fehler = nullptr);
+    QPushButton *nummernKnopf() const { return m_nummernKnopf; }
+    QLabel *nummernHinweisText() const { return m_nummernHinweise; }
     // Ansicht „alle Starter“ bzw. „nach Turnieren“ (mit Turnier-Index).
     void zeigeAlle();
     void zeigeNachTurnieren(int turnier);
@@ -122,6 +128,10 @@ private:
     QSpinBox *m_nummer;
     QLabel *m_nummerHinweis;
     QListWidget *m_teilnahme;
+    QPushButton *m_nummernKnopf;
+    QLabel *m_nummernHinweise;
+    void zeigeNummernHinweise(const QString &meldung = {});
+    QString nummernvergabeGesperrt() const; // Grund oder leer
     QPushButton *m_knopfAlle, *m_knopfTurniere;
     QStackedWidget *m_ansichten;
     QComboBox *m_turnierWahl;

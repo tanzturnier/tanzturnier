@@ -19,6 +19,7 @@
 #include <functional>
 #include <vector>
 
+class QCheckBox;
 class QComboBox;
 class QDateEdit;
 class QTimeEdit;
@@ -77,6 +78,8 @@ struct Kontext {
     // Netzbetrieb (2026-12-21): Rechnername, wenn ein anderer Rechner das
     // Turnier (ID) gerade bearbeitet – dann darf es nicht gelöscht werden.
     std::function<QString(int turnierId)> turnierBearbeitetVon;
+    // Hauptrechner: Änderungen sofort an die Arbeitsplätze geben, nicht erst mit dem nächsten Takt.
+    std::function<void()> verteile;
     // Adresse des Webservers für Displays („http://…:8090“, leer = läuft nicht)
     // und: Logo oder Sponsoren der Displays neu gewählt.
     std::function<QString()> webadresse;
@@ -178,8 +181,9 @@ class VeranstaltungSeite : public Seite {
 public:
     explicit VeranstaltungSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
-    // Startnummern-Modus umschalten; „einheitlich“ wird abgelehnt (mit Meldung),
-    // wenn die vergebenen Nummern nicht dazu passen. Öffentlich für den Selbsttest.
+    // Reichweite der Startnummern. Passen die vergebenen Nummern nicht dazu, mit Rückfrage;
+    // abgelehnt, wenn auch eine neue Vergabe nicht ginge. Vergeben wird auf der Seite
+    // „Starter“. Öffentlich für den Selbsttest.
     void modusGewaehlt(int index);
     // Regelwerksfassung (ADR 2026-12-19). Öffentlich für den Selbsttest.
     QComboBox *tsoWahl() const { return m_tso; }
@@ -189,6 +193,9 @@ public:
     QLabel *datumHinweis() const { return m_datumHinweis; }
     void fassungGewaehlt();
     // Eigene Regelwerke (ADR „Regelwerk als Daten“); öffentlich für den Selbsttest.
+    QCheckBox *wdsfZuerstWahl() const { return m_wdsfZuerst; }
+    QLineEdit *uebrigeAbFeld() const { return m_uebrigeAb; }
+    QLabel *nummernHinweis() const { return m_nummernHinweis; }
     bool spieleRegelwerkEin(const QString &pfad);
     bool exportiereRegelwerk(const QString &pfad);
     QLabel *fassungInfo() const { return m_fassungInfo; }
@@ -197,7 +204,7 @@ public:
     void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
 
 private:
-    bool frage(const QString &titel, const QString &text);
+    bool frage(const QString &titel, const QString &text, const QString &verb = {});
     std::function<bool(const QString &, const QString &)> m_frage;
     QComboBox *m_tso = nullptr, *m_wdsf = nullptr;
     QLabel *m_fassungInfo = nullptr, *m_fassungListe = nullptr;
@@ -212,6 +219,11 @@ private:
     QLineEdit *m_veranstalter, *m_veranstalterLtv, *m_ausrichter, *m_ausrichterLtv;
     QDateEdit *m_von, *m_bis;
     QComboBox *m_modus;
+    QCheckBox *m_wdsfZuerst = nullptr;
+    QLineEdit *m_uebrigeAb = nullptr;
+    QLabel *m_uebrigeAbText = nullptr, *m_nummernHinweis = nullptr;
+    void nummernEinstellungGeaendert();
+    void zeigeNummernEinstellung();
     QLabel *m_zusammenfassung;
     FormSpiegel *m_spiegel = nullptr; // Anzeige in Systemelementen, sonst Qt-Felder
 };
@@ -257,6 +269,8 @@ private:
     void kopierenDialog();
     void panelMenue();
     void beginnUebernehmen();
+    void zeigeNummernHinweis();
+    QLabel *m_nummernHinweis = nullptr;
     void startgeldUebernehmen();
     static QString startgeldHinweisText();
     const Wettbewerbsart *wettbewerbsart() const;
@@ -281,6 +295,10 @@ private:
     bool m_fuellt = false;
 };
 
+// Ein anderer Rechner bearbeitet ein Turnier, in dem sich mit der Nummer des Starters auch
+// die Meldung in `t` ändern würde: Text mit Turnier und Rechner, sonst leer.
+QString nummerGesperrt(const Kontext &k, const Turnier &t, int starterId);
+
 // Startliste eines Turniers = seine Meldungen. Namen und Verein gehören dem
 // Starter der zentralen Liste; Bearbeiten wirkt in allen Turnieren.
 class StartlisteSeite : public Seite {
@@ -300,8 +318,10 @@ public:
     QTableWidget *tabelle() const { return m_tabelle; }
     // Innerhalb der Starter-Seite: ohne eigene Überschrift und Ränder.
     void setzeEingebettet();
+    std::function<void()> beiAenderung; // zusätzlich zu Kontext::geaendert, für die umgebende Seite
 
 private:
+    void geaendert();
     void zelleGeaendert(QTableWidgetItem *item);
     void fuegeHinzu();
     void entferne();

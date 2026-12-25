@@ -71,6 +71,8 @@ QString feldName(const QString &f)
         {QStringLiteral("veranstalter"), QT_TRANSLATE_NOOP("tz", "Veranstalter")},
         {QStringLiteral("ausrichter"), QT_TRANSLATE_NOOP("tz", "Ausrichter")},
         {QStringLiteral("startnummernModus"), QT_TRANSLATE_NOOP("tz", "Startnummern")},
+        {QStringLiteral("startnummernWdsfZuerst"), QT_TRANSLATE_NOOP("tz", "Dreistellige Startnummern für WDSF")},
+        {QStringLiteral("startnummernUebrigeAb"), QT_TRANSLATE_NOOP("tz", "Übrige Startnummern ab")},
         {QStringLiteral("aufstiegBerechnen"), QT_TRANSLATE_NOOP("tz", "Aufstieg berechnen")},
         {QStringLiteral("regelwerk"), QT_TRANSLATE_NOOP("tz", "Regelwerk")},
         {QStringLiteral("flaechen"), QT_TRANSLATE_NOOP("tz", "Fläche")},

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <set>
+#include <tuple>
 
 namespace tz {
 
@@ -132,6 +133,16 @@ Checkincode leseCheckincode(const std::string &eingabe)
     return {art, id};
 }
 
+void sortiereTreffer(const Veranstaltung &v, std::vector<Checkintreffer> &treffer)
+{
+    const auto schluessel = [&](const Checkintreffer &t) {
+        const Starter *s = findeStarter(v, t.starterId);
+        return std::tuple(t.startnummern.empty() ? 0 : t.startnummern.front(), s ? static_cast<int>(s->art) : 0, t.starterId);
+    };
+    std::sort(treffer.begin(), treffer.end(),
+              [&](const Checkintreffer &a, const Checkintreffer &b) { return schluessel(a) < schluessel(b); });
+}
+
 std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checkinbereich &b, const std::string &eingabe)
 {
     std::vector<Checkintreffer> treffer;
@@ -195,8 +206,7 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
         tr.startnummern.erase(std::unique(tr.startnummern.begin(), tr.startnummern.end()), tr.startnummern.end());
         treffer.push_back(tr);
     }
-    std::sort(treffer.begin(), treffer.end(),
-              [](const Checkintreffer &a, const Checkintreffer &c) { return a.startnummern.front() < c.startnummern.front(); });
+    sortiereTreffer(v, treffer);
     return treffer;
 }
 

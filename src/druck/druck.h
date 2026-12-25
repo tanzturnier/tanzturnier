@@ -340,7 +340,8 @@ Dokument medaillenspiegel(const Veranstaltung &v, DruckSprache sprache = DruckSp
 // --- Startnummern und Urkunden (urkunden.cpp) ---------------------------------
 
 struct Startnummernauftrag {
-    int turnierIndex = -1;            // -1: alle Starter der Veranstaltung (nur bei einheitlichen Nummern)
+    int turnierIndex = -1;            // -1: alle Starter der Veranstaltung (nicht bei Nummern je Turnier)
+    std::string tag;                  // nur bei turnierIndex -1: Turniere dieses Tages (ISO 8601); leer = alle
     bool a5 = true;                   // A5 quer, zwei je A4-Blatt; sonst A4 quer
     QString kopf;                     // kleine Kopfzeile, z. B. Veranstaltung
     QString fuss;                     // kleine Fußzeile, z. B. Sponsor
@@ -362,8 +363,11 @@ struct Startnummernauftrag {
 // Wert für Startnummern-/Urkundenauftrag::layout: feste Ausgabe ohne Layout.
 inline const QString kFesteAusgabe = QStringLiteral("-");
 // Je Startnummer genau ein Blatt (bzw. eine A5-Hälfte); die Nummer so groß wie möglich.
+// Gilt eine Nummer nur an einem Tag oder tragen sie zwei Starter verschiedener Art, stehen
+// Tag bzw. „Paar“, „Einzel“, „Team“ in der Fußzeile, damit niemand das falsche Blatt bekommt.
 Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a);
-// Die Startnummern, die der Auftrag drucken würde (aufsteigend, ohne Doppel).
+// Die Startnummern, die der Auftrag drucken würde: je Turnier aufsteigend ohne Doppel, veranstaltungsweit
+// nach Tag (Nummern je Turniertag), Starterart und Nummer, eine je Starter.
 std::vector<int> startnummernFuer(const Veranstaltung &v, const Startnummernauftrag &a);
 // Nummern des Auftrags, die eine WDSF-Vorlage nicht zulässt (Rule D.4.5: zwei
 // bis drei Ziffern); leer bei anderen Vorlagen.
@@ -403,9 +407,10 @@ QHash<QString, QString> beispielWerte(LayoutArt art, DruckSprache sprache);
 // Endrunde, sonst ohne Platz); person 0 = Paar, 1 = Partner, 2 = Partnerin.
 QHash<QString, QString> urkundenWerte(const Veranstaltung &v, int turnierIndex, int startnummer, int person,
                                       DruckSprache sprache);
-// Werte für eine Startnummer (turnierIndex < 0: veranstaltungsweit).
+// Werte für eine Startnummer (turnierIndex < 0: veranstaltungsweit; dort kann eine Nummer einem Paar
+// und einem Solisten gehören, `starterId` sagt, wem).
 QHash<QString, QString> startnummernWerte(const Veranstaltung &v, int turnierIndex, int nummer, const QString &kopf,
-                                          const QString &fuss, DruckSprache sprache);
+                                          const QString &fuss, DruckSprache sprache, int starterId = 0);
 // Ein Blatt nach Layout. Feste Texte (`uebersetzbar`) in der Sprache;
 // Hintergrund nur, wenn er mitgedruckt wird oder `mitHintergrund` (Designer).
 FreieSeite layoutSeite(const Layout &l, const std::vector<LayoutBild> &bilder, const QHash<QString, QString> &werte,

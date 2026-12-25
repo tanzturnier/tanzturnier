@@ -5,6 +5,7 @@
 #include "pruefliste.h"
 
 #include "daten/speicher.h"
+#include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 #include "netz/ankuendigung.h"
 
@@ -397,6 +398,50 @@ private slots:
         // Die Sperrmeldung kommt über das Signal. Der Status zeigt wieder die Verbindung.
         QTRY_COMPARE_WITH_TIMEOUT(a1.b->ampel(), netz::Ampelfarbe::Gruen, 3000);
         QVERIFY(a1.b->statusText().contains(QStringLiteral("Hauptrechner „HR“")));
+    }
+
+    // Sperre verfallen, am Hauptrechner Startnummern neu vergeben, Arbeitsplatz kommt zurück und
+    // bearbeitet weiter: Die neuen Nummern bleiben, eine offene Eingabe ist gesichert.
+    void rueckkehrNachNummernvergabe()
+    {
+        for (const bool mitEingabe : {false, true}) {
+            Feld f;
+            Platz hr, a1, a2;
+            QVERIFY(aufbau(f, hr, a1, a2, probe2b(mitEingabe ? "kennung-n2" : "kennung-n1")));
+            QVERIFY(a1.sperre(1));
+            QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren);
+            QSignalSpy abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
+            a1.b->knoten()->setzeNetzUnterbrochen(true);
+            QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 4000);
+            hr.v.startnummernModus = StartnummernModus::JeTag;
+            hr.v.startnummernWdsfZuerst = true;
+            QVERIFY(vergebeStartnummern(hr.v).fehler.empty());
+            const int neu = hr.turnier(1)->meldungen[0].startnummer;
+            QVERIFY(neu != 101);
+            hr.b->standGeaendert();
+            hr.b->standJetztSenden();
+            if (mitEingabe) {
+                a1.turnier(1)->titel = "ohne Netz";
+                a1.b->turnierBearbeitet(1);
+                a1.b->standJetztSenden();
+            }
+            a1.b->knoten()->setzeNetzUnterbrochen(false);
+            QTRY_COMPARE_WITH_TIMEOUT(verloren.size() + abgelehnt.size(), 1, 5000);
+            QVERIFY(!a1.b->haeltSperre(1));
+            if (mitEingabe)
+                QVERIFY(QFile::exists((abgelehnt.isEmpty() ? verloren : abgelehnt).first().at(2).toString()));
+            QTRY_COMPARE_WITH_TIMEOUT(a1.b->empfangen()->turniere[0].meldungen[0].startnummer, neu, 3000);
+            QVERIFY(a1.b->empfangen()->startnummernModus == StartnummernModus::JeTag);
+            QVERIFY(a1.b->empfangen()->startnummernWdsfZuerst);
+            // Neu geholt: weiter mit dem Stand des Hauptrechners.
+            QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 3000);
+            a1.v = *a1.b->empfangen();
+            QVERIFY(a1.sperre(1));
+            a1.turnier(1)->titel = "danach";
+            a1.b->turnierBearbeitet(1);
+            QTRY_VERIFY_WITH_TIMEOUT(hr.turnier(1)->titel == "danach", 5000);
+            QCOMPARE(hr.turnier(1)->meldungen[0].startnummer, neu);
+        }
     }
 
     void sperreAmHauptrechnerAufheben()

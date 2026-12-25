@@ -845,7 +845,7 @@ private slots:
         Turnier &turnier = v.turniere[0];
         melde(v, turnier, 1);
         melde(v, turnier, 2);
-        QCOMPARE(meldungVon(turnier, 1)->startnummer, 1);
+        QCOMPARE(meldungVon(turnier, 1)->startnummer, 10); // WDSF: zweistellig ab 10
 
         WdsfWettbewerbsdaten d;
         d.wettbewerb.id = 65310;
@@ -883,7 +883,7 @@ private slots:
         QCOMPARE(turnier.meldungen.size(), size_t(3));
         QString alles = b.hinweise.join(QLatin1Char('|'));
         QVERIFY2(alles.contains(QStringLiteral("Person 1 A (X)")), qPrintable(alles));
-        QVERIFY2(alles.contains(QStringLiteral("nicht in der Startliste der WDSF: 2 ")), qPrintable(alles));
+        QVERIFY2(alles.contains(QStringLiteral("nicht in der Startliste der WDSF: 11 ")), qPrintable(alles));
 
         // Zweiter Lauf: nichts Neues.
         WdsfImportbericht b2;
@@ -893,6 +893,32 @@ private slots:
         QCOMPARE(v.starter.size(), size_t(3));
         QCOMPARE(v.wertungsrichter.size(), size_t(2));
 
+        // Die WDSF führt die Nummern im Ring vertauscht: alle angeglichen, ohne Hinweis. Ein eingechecktes
+        // Paar behält seine Nummer; wer sie bekommen sollte, bleibt ebenfalls und steht im Bericht.
+        for (const bool eingecheckt : {false, true}) {
+            Veranstaltung vt = v;
+            Turnier &tt = vt.turniere[0];
+            WdsfWettbewerbsdaten dt = d;
+            dt.teilnehmer << paar(9, QStringLiteral("c"), 300, QStringLiteral("Rita"), QStringLiteral("Ring"));
+            WdsfImportbericht bt;
+            uebernimmWdsfWettbewerb(vt, tt, dt, {false, true, false}, bt, nation);
+            const int dritter = vt.starter.back().id;
+            QCOMPARE(meldungVon(tt, dritter)->startnummer, 9);
+            dt.teilnehmer[0].startnummer = 8;
+            dt.teilnehmer[1].startnummer = 9;
+            dt.teilnehmer[2].startnummer = 7;
+            if (eingecheckt)
+                meldungVon(tt, 1)->anwesenheit = Anwesenheit::Anwesend; // hat Nr. 7
+            WdsfImportbericht br;
+            uebernimmWdsfWettbewerb(vt, tt, dt, {false, true, false}, br, nation);
+            const QString text = br.hinweise.join(QLatin1Char('|'));
+            QCOMPARE(br.nummernGeaendert, eingecheckt ? 0 : 3);
+            QCOMPARE(meldungVon(tt, 1)->startnummer, eingecheckt ? 7 : 8);
+            QCOMPARE(meldungVon(tt, 3)->startnummer, eingecheckt ? 8 : 9);
+            QCOMPARE(meldungVon(tt, dritter)->startnummer, eingecheckt ? 9 : 7);
+            QCOMPARE(text.count(QStringLiteral("nicht geändert")), eingecheckt ? 3 : 0);
+        }
+
         // Nur die Startliste: die Offiziellen bleiben unberührt.
         WdsfWettbewerbsdaten nurListe = d;
         nurListe.offizielle = {offizieller(5, QStringLiteral("Adjudicator"), QStringLiteral("A"))};
@@ -900,6 +926,24 @@ private slots:
         uebernimmWdsfWettbewerb(v, turnier, nurListe, {false, true}, b3, nation);
         QCOMPARE(v.wertungsrichter.size(), size_t(2));
         QCOMPARE(turnier.wertungsrichterIds, (std::vector<int>{1, 2}));
+
+        // Eingecheckt oder vierstellig: Die Nummer der WDSF gilt nicht, der Bericht sagt es.
+        {
+            Veranstaltung w = v;
+            Turnier &wt = w.turniere.front();
+            meldungVon(wt, 1)->anwesenheit = Anwesenheit::Anwesend;
+            WdsfWettbewerbsdaten neu = nurListe;
+            neu.teilnehmer = {paar(77, QStringLiteral("a"), 100, QStringLiteral("Max"), QStringLiteral("Muster")),
+                              paar(2500, QStringLiteral("z"), 900, QStringLiteral("Vera"), QStringLiteral("Vierstellig"))};
+            WdsfImportbericht bw;
+            uebernimmWdsfWettbewerb(w, wt, neu, {false, true}, bw, nation);
+            QCOMPARE(meldungVon(wt, 1)->startnummer, 7);
+            QCOMPARE(bw.nummernGeaendert, 0);
+            QVERIFY(wt.meldungen.back().startnummer <= 999);
+            const QString text = bw.hinweise.join(QLatin1Char('|'));
+            QVERIFY2(text.contains(QStringLiteral("Startnummer 77, im Programm 7; nicht geändert")), qPrintable(text));
+            QVERIFY2(text.contains(QStringLiteral("Startnummer 2500 von")), qPrintable(text));
+        }
 
         // Läuft das Turnier, ändert sich nichts mehr; der Bericht nennt die Abweichungen.
         turnier.runden.push_back(Runde{});

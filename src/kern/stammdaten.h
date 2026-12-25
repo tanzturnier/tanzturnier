@@ -4,6 +4,7 @@
 #pragma once
 
 #include "modell.h"
+#include "startnummern.h"
 
 #include <string>
 #include <vector>
@@ -45,29 +46,6 @@ std::string anzeigename(const Starter &s);
 
 // Startet in einer Runde: nicht abgemeldet, nicht als fehlend vermerkt.
 bool startet(const Meldung &m);
-
-// --- Startnummern -----------------------------------------------------------
-// Einheitlich: Ein Starter trägt in allen Turnieren dieselbe Nummer, und keine
-// Nummer gehört zwei Startern. Je Turnier: eindeutig nur innerhalb des Turniers.
-
-// Darf `starterId` im Turnier die Nummer `nummer` tragen?
-bool startnummerFrei(const Veranstaltung &v, const Turnier &t, int nummer, int starterId);
-// Nummer, die der Starter im Turnier bekäme: einheitlich die schon
-// vergebene (globale) Nummer, sonst die nächste freie der Veranstaltung;
-// je Turnier die nächste freie im Turnier.
-int naechsteStartnummer(const Veranstaltung &v, const Turnier &t, int starterId);
-// Meldet den Starter zum Turnier (falls noch nicht gemeldet) und vergibt die
-// Startnummer. Liefert die Meldung.
-Meldung &melde(Veranstaltung &v, Turnier &t, int starterId);
-// Setzt die Nummer einer Meldung (einheitlich: in allen Meldungen des
-// Starters und als globale Nummer) und zieht die Runden nach. false, wenn die
-// Nummer nicht frei ist.
-bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer);
-// Nimmt die Meldung zurück; Startnummer verschwindet auch aus den Runden.
-void entferneMeldung(Turnier &t, int starterId);
-// Erfüllen die vorhandenen Meldungen den Modus „einheitlich“ (jeder Starter
-// überall dieselbe Nummer, keine Nummer bei zwei Startern)?
-bool einheitlichMoeglich(const Veranstaltung &v);
 
 // --- Löschen aus den zentralen Listen (mit allen Verweisen) -----------------
 void entferneStarter(Veranstaltung &v, int id);

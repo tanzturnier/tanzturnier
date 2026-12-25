@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
+#include <tuple>
 
 namespace tz::druckintern {
 
@@ -184,13 +186,23 @@ Dokument gesamteStartliste(const Veranstaltung &v)
         int nummer;
         QStringList turniere;
     };
-    std::map<int, Eintrag> nachStarter;
+    // Eine Nummer kann als Paar und als Solist vergeben sein, bei Nummern je Turniertag auch an
+    // jedem Tag anders: je Tag und Starterart ein eigener Abschnitt, damit keine Nummer doppelt steht.
+    const bool jeTag = v.startnummernModus == StartnummernModus::JeTag;
+    std::map<std::tuple<std::string, StarterArt, int>, Eintrag> nachStarter;
+    std::set<int> starter;
+    std::set<StarterArt> arten;
     for (std::size_t ti = 0; ti < v.turniere.size(); ++ti)
         for (const auto &m : v.turniere[ti].meldungen) {
             const Starter *s = findeStarter(v, m.starterId);
             if (!s)
                 continue;
-            auto &e = nachStarter.try_emplace(s->id, Eintrag{s, m.startnummer, {}}).first->second;
+            starter.insert(s->id);
+            arten.insert(s->art);
+            const std::string tag = jeTag ? nummerntag(v, v.turniere[ti]) : std::string();
+            const int nummer = v.startnummernModus == StartnummernModus::Einheitlich && s->globaleNummer > 0 ? s->globaleNummer
+                                                                                                            : m.startnummer;
+            auto &e = nachStarter.try_emplace(std::tuple(tag, s->art, s->id), Eintrag{s, nummer, {}}).first->second;
             QString t = QString::number(ti + 1);
             if (m.startnummer != e.nummer)
                 t += tx(" (Nr. %1)").arg(m.startnummer);
@@ -202,25 +214,31 @@ Dokument gesamteStartliste(const Veranstaltung &v)
         d.fehler = QStringLiteral("Zu keinem Turnier ist ein Paar gemeldet.");
         return d;
     }
-    std::vector<Eintrag> liste;
-    for (auto &[id, e] : nachStarter) {
-        if (e.s->globaleNummer > 0)
-            e.nummer = e.s->globaleNummer;
-        liste.push_back(e);
+    std::map<std::pair<std::string, StarterArt>, std::vector<Eintrag>> gruppen;
+    for (const auto &[schluessel, e] : nachStarter)
+        gruppen[{std::get<0>(schluessel), std::get<1>(schluessel)}].push_back(e);
+    for (auto &[schluessel, liste] : gruppen) {
+        const auto &[tag, art] = schluessel;
+        std::stable_sort(liste.begin(), liste.end(), [](const Eintrag &a, const Eintrag &b) { return a.nummer < b.nummer; });
+        Abschnitt a;
+        QStringList titel;
+        if (jeTag)
+            titel << datum(tag);
+        if (arten.size() > 1)
+            titel << (art == StarterArt::Paar ? tx("Paare") : art == StarterArt::Einzel ? tx("Einzelstarter") : tx("Teams"));
+        a.ueberschrift = titel.join(QStringLiteral(" – "));
+        a.spalten = {{tx("Nr."), 0.7, true},
+                     {arten.size() < 2 || art == StarterArt::Paar ? tx("Paar") : art == StarterArt::Einzel ? tx("Name") : tx("Team"), 5},
+                     {tx("Verein"), 3.6},
+                     {tx("LTV"), 0.9},
+                     {tx("Turniere"), 2.4}};
+        for (const auto &e : liste)
+            a.zeilen.append({{QString::number(e.nummer), paar(*e.s), q(e.s->verein.name), q(e.s->verein.ltv),
+                              e.turniere.join(QStringLiteral(", "))}});
+        d.abschnitte << a;
     }
-    std::sort(liste.begin(), liste.end(), [](const Eintrag &a, const Eintrag &b) { return a.nummer < b.nummer; });
-    Abschnitt a;
-    a.spalten = {{tx("Nr."), 0.7, true},
-                 {tx("Paar"), 5},
-                 {tx("Verein"), 3.6},
-                 {tx("LTV"), 0.9},
-                 {tx("Turniere"), 2.4}};
-    for (const auto &e : liste)
-        a.zeilen.append({{QString::number(e.nummer), paar(*e.s), q(e.s->verein.name), q(e.s->verein.ltv),
-                          e.turniere.join(QStringLiteral(", "))}});
-    a.hinweise << tx("%1 Starter.").arg(liste.size());
-    a.hinweise << tx("Turniere: ") + turnierLegende(v).join(QStringLiteral("; "));
-    d.abschnitte << a;
+    d.abschnitte.last().hinweise << tx("%1 Starter.").arg(starter.size());
+    d.abschnitte.last().hinweise << tx("Turniere: ") + turnierLegende(v).join(QStringLiteral("; "));
     return d;
 }
 
