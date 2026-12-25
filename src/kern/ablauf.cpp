@@ -1305,9 +1305,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return blockiert(
                 std::any_of(offen.begin(), offen.end(), [](const Abschlusspunkt &p) { return p.fehler && p.korrigierbar; })
                     ? satz("%1, davon %2 Fehler – erst korrigieren.", h.stand, fehler)
-                    : satz("%1, davon %2 Fehler (nicht mehr korrigierbar) – Angaben der Wertungsrichter (Verein, Kennung) prüfen, "
-                           "sonst mit Begründung über „Trotzdem abschließen …“.",
-                           h.stand, fehler));
+                    : satz("%1, davon %2 Fehler (nicht mehr korrigierbar).", h.stand, fehler));
         return wartet(h.stand);
     }
     }
@@ -1471,7 +1469,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         for (const std::string &x : doppelstarthinweiseImTurnier(v, t)) // Doppelstart (F I 5.3)
             h.push_back(x);
         if (offen && anwesend) // ist noch niemand da, sperrt der Schritt und sagt es selbst
-            h.push_back(satz("Noch offen und damit nicht in der ersten Runde: %1.", offen));
+            h.push_back(satz("Paare noch offen (nicht in der ersten Runde): %1.", offen));
         // Sternchenpaare (DM/RLT, F I 4.2.4, 4.4.4): nicht in der ersten Runde;
         // sie müssen erst vor dem Anlegen ihrer Zwischenrunde eingecheckt sein.
         if (const auto sterne = sternchenpaare(t, regelnDesTurniers(v, t), true, true); t.runden.empty() && !sterne.empty()) {

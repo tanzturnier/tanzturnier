@@ -1827,8 +1827,8 @@
         <translation>No Assessor named.</translation>
     </message>
     <message>
-        <source>Noch offen und damit nicht in der ersten Runde: %1.</source>
-        <translation>Still open and therefore not in the first round: %1.</translation>
+        <source>Paare noch offen (nicht in der ersten Runde): %1.</source>
+        <translation>Couples still open (not in the first round): %1.</translation>
     </message>
     <message>
         <source>Paar ist</source>
@@ -2029,10 +2029,6 @@
     <message>
         <source>Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)</source>
         <translation>Signatures of Tournament Director and Assessor on the competition documents missing (TSO D 7.2)</translation>
-    </message>
-    <message>
-        <source>ESV-Ergebnisdatei nicht erstellt – nach dem Hochladen signieren Turnierleiter und Beisitzer in der ESV digital (TSO D 7.2)</source>
-        <translation>ESV result file not created – after the upload the Tournament Director and the Assessor sign digitally in the ESV (TSO D 7.2)</translation>
     </message>
     <message>
         <source>Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)</source>
@@ -4935,10 +4931,6 @@
         <translation>. Appointed despite a rule violation – %1</translation>
     </message>
     <message>
-        <source>%1, davon %2 Fehler (nicht mehr korrigierbar) – Angaben der Wertungsrichter (Verein, Kennung) prüfen, sonst mit Begründung über „Trotzdem abschließen …“.</source>
-        <translation>%1, of which %2 errors (can no longer be corrected) – check the adjudicators’ details (club, code letter), otherwise close with a reason via “Complete anyway …”.</translation>
-    </message>
-    <message>
         <source>Empfohlen ab %1 Uhr (Pause %2 Minuten, %3).</source>
         <translation>Recommended from %1 (break %2 minutes, %3).</translation>
     </message>
@@ -5381,6 +5373,14 @@
     <message>
         <source>Höchstens %1 Paare können weiterkommen: Die übrigen sind zurückgezogen oder disqualifiziert.</source>
         <translation>At most %1 couples can advance: the others have withdrawn or been disqualified.</translation>
+    </message>
+    <message>
+        <source>%1, davon %2 Fehler (nicht mehr korrigierbar).</source>
+        <translation>%1, including %2 errors (can no longer be corrected).</translation>
+    </message>
+    <message>
+        <source>ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)</source>
+        <translation>ESV result file not created (TSO D 7.2)</translation>
     </message>
 </context>
 <context>
@@ -8044,10 +8044,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Running order and adjudicator groups</translation>
     </message>
     <message>
-        <source>Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder übernehmen.</source>
-        <translation>The running order no longer matches the field of entrants – please draw again or accept it.</translation>
-    </message>
-    <message>
         <source>WR-Gruppe „%1“%2: %3</source>
         <translation>Adjudicator group “%1”%2: %3</translation>
     </message>
@@ -8132,10 +8128,6 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>Neu auslosen …</source>
         <translation>Draw again …</translation>
-    </message>
-    <message>
-        <source>Passt nicht mehr zum Starterfeld – bitte neu auslosen oder übernehmen.</source>
-        <translation>No longer matches the field – please draw again or use an external draw.</translation>
     </message>
     <message>
         <source>Startnummern: %1</source>
@@ -8568,10 +8560,6 @@ Replace it with “%3”? This is recorded in the competition report.</translati
         <translation>✓ No. %1 withdrawn</translation>
     </message>
     <message>
-        <source>Zum Nachrücken stehen mehrere gleich platziert (Nr. %1). Danach „%2“ wählen.</source>
-        <translation>Several couples are tied for moving up (No. %1). Choose “%2” afterwards.</translation>
-    </message>
-    <message>
         <source>Nr. %1 tritt doch an und bekommt den Platz in der Auslosung zurück. Nr. %2 ist nicht mehr dabei.
 
 Schon gedruckte Listen neu drucken. Das wird im Turnierbericht vermerkt.</source>
@@ -8844,6 +8832,22 @@ Show and print it now?</translation>
     <message>
         <source>Offene Felder: %1</source>
         <translation>Open fields: %1</translation>
+    </message>
+    <message>
+        <source>Abgeschlossen · ESV-Datei hochladen und in der ESV signieren</source>
+        <translation>Completed · upload the ESV file and sign it in the ESV</translation>
+    </message>
+    <message>
+        <source>Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder unter „Sonderfall …“ eingeben.</source>
+        <translation>The starting order no longer matches the starting field – please draw again or enter it under “Special case …”.</translation>
+    </message>
+    <message>
+        <source>Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben.</source>
+        <translation>No longer matches the starting field – please draw again or enter it under “Special case …”.</translation>
+    </message>
+    <message>
+        <source>Zum Nachrücken stehen mehrere gleich platziert (Nr. %1). Danach „Sonderfall …“, „%2“ wählen.</source>
+        <translation>Several couples are tied for moving up (No. %1). Then choose “Special case …”, “%2”.</translation>
     </message>
 </context>
 <context>
@@ -10596,8 +10600,8 @@ It is created from all entered and present couples in the start list.</translati
         <translation>&lt;b&gt;DO&lt;/b&gt; = decided by dance-off</translation>
     </message>
     <message>
-        <source>Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst</source>
-        <translation>Skating rule applied: 9 = total of dance places, 10/11 = tie resolved</translation>
+        <source>Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst, SR = durch Stichrunde entschieden</source>
+        <translation>Skating rule applied: 9 = total of dance places, 10/11 = tie resolved, DO = decided by dance-off</translation>
     </message>
 </context>
 <context>
@@ -17777,10 +17781,8 @@ Reason for the competition report:</translation>
         <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …”.</translation>
     </message>
     <message>
-        <source>Nur Anzeige: Es sind schon Wertungen erfasst, das Wertungsgericht bleibt.
-Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“ (Knopf in der Rundenermittlung, in „Wertungen erfassen“ unter „Sonderfall …“). Name, Verein und Kennung lassen sich in der Liste links „Wertungsrichter“ weiter berichtigen.</source>
-        <translation>Display only: marks have already been entered, the panel of adjudicators stays as it is.
-Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …” (button in the round setup, under “Special case …” when entering marks). Name, club and code letter can still be corrected in the list “Adjudicators” on the left.</translation>
+        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter „Ablauf“, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
+        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab “Procedure”, “Special case …”, “Adjudicator drops out …”.</translation>
     </message>
 </context>
 <context>

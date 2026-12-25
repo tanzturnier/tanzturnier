@@ -431,7 +431,6 @@ private:
     QPushButton *m_alleAnwesend = nullptr;
     QPushButton *m_nachmeldenKnopf = nullptr; // Text mit Starterbezeichnung
     QLabel *m_begruendungZeile = nullptr; // nur sichtbar, wo eine Begründung nötig oder eingetragen ist
-    QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung
     QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText;
     QSpinBox *m_vorgabe, *m_gruppen;
@@ -478,6 +477,8 @@ private:
     QAction *m_stichWeg = nullptr;
     QLabel *m_stichStand = nullptr;
     QLabel *m_teilErgebnis = nullptr; // kombiniertes Turnier: Teilergebnisse je Ursprungsturnier
+    QAction *m_ausfallmeldung = nullptr;
+    QPushButton *m_beschlussKnopf = nullptr;
     QAction *m_beschluss = nullptr; // Endrundenergebnis und Turnierende (Rücknahme bis zur Übermittlung)
     // Ende
     QSpinBox *m_zuschauer;

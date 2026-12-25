@@ -82,8 +82,7 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
         neu((wdsf ? satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen") : satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)")),
             Abschlussaktion::Unterschriften);
     if (l.esvNoetig && !l.esvErstellt)
-        neu(satz("ESV-Ergebnisdatei nicht erstellt – nach dem Hochladen signieren Turnierleiter und Beisitzer in der ESV digital "
-                 "(TSO D 7.2)"),
+        neu(satz("ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)"),
             Abschlussaktion::EsvDatei);
     if (!l.wertungszettelZurEinsendung)
         neu((wdsf ? satz("Wertungszettel zur Einsendung nicht vorbereitet") : satz("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)",

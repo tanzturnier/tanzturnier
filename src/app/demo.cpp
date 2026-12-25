@@ -2868,8 +2868,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     for (int i = 0; i < ol->count(); ++i)
                         klartext |= ol->item(i)->text().startsWith(QStringLiteral("Wertungsgericht: "))
                                     && ol->item(i)->text().contains(QStringLiteral("D 8.3.3"));
-                    pruefe(klartext && text.contains(QStringLiteral("nicht mehr korrigierbar"))
-                               && text.contains(QStringLiteral("Angaben der Wertungsrichter (Verein, Kennung) prüfen")) && !text.contains(QStringLiteral("erst korrigieren")),
+                    pruefe(klartext && text.contains(QStringLiteral("nicht mehr korrigierbar")) && !text.contains(QStringLiteral("erst korrigieren")),
                            QStringLiteral("Turnierende: Verstoß im Wertungsgericht im Klartext, nach gewerteten Runden nicht „erst korrigieren“ (%1)").arg(text));
                 }
             }
@@ -2921,6 +2920,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 pruefe(!ankreuzbar && ordnung && !widerspruch && knoepfe >= 2 && a->trotzdemKnopf()->isVisibleTo(tf),
                        QStringLiteral("Turnierende: offene Punkte ohne Haken, zuerst, mit %1 Aktionsknöpfen; "
                                       "„Trotzdem abschließen …“ sichtbar").arg(knoepfe));
+                pruefe(!a->sonderfallKnopf()->isVisibleTo(tf), QStringLiteral("Turnierende: kein leeres Menü „Sonderfall …“"));
                 bild(QStringLiteral("abschluss-offen"));
                 auto alteVorschau = vorschauAbfangen();
                 QList<QList<Dokument>> gezeigt;

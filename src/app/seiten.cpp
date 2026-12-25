@@ -1247,10 +1247,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     auto *kopieren = knopf(tr("Zuteilung in andere Turniere kopieren …"), wrSeite);
     wrKopf->addWidget(kopieren);
     wrLayout->addLayout(wrKopf);
-    m_wrGesperrt = new QLabel(tr("Nur Anzeige: Es sind schon Wertungen erfasst, das Wertungsgericht bleibt.\n"
-                                 "Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“ "
-                                 "(Knopf in der Rundenermittlung, in „Wertungen erfassen“ unter „Sonderfall …“). "
-                                 "Name, Verein und Kennung lassen sich in der Liste links „Wertungsrichter“ weiter berichtigen."),
+    m_wrGesperrt = new QLabel(tr("Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter „Ablauf“, „Sonderfall …“, "
+                                 "„Wertungsrichter fällt aus …“."),
                               wrSeite);
     m_wrGesperrt->setObjectName(QStringLiteral("ablaufstatus"));
     m_wrGesperrt->setProperty("zustand", QStringLiteral("hinweis"));
@@ -2521,7 +2519,7 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     for (int i = 0; i < nt; ++i)
         horizontalHeaderItem(3 + i)->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(i)]));
     horizontalHeaderItem(3 + nt)->setToolTip(tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
-    horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst"));
+    horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst, SR = durch Stichrunde entschieden"));
     horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))));
     haengeAn(v, t, *r, a);
     for (const Runde &x : t.runden)
