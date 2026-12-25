@@ -471,6 +471,10 @@
         <source>%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.</source>
         <translation>%1: start number %2 of %3 is above %4 and not allowed in WDSF competitions; the couple has number %5.</translation>
     </message>
+    <message>
+        <source>%1: Startnummern an die WDSF angeglichen: %2. Schon gedruckte Startnummern austauschen.</source>
+        <translation>%1: Start numbers matched to the WDSF: %2. Replace start numbers already printed.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>
@@ -15338,6 +15342,14 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <source>Startnummer für WDSF-Turnier</source>
         <translation>Start number for WDSF competition</translation>
     </message>
+    <message>
+        <source>Nr. %1 passt nicht auf die gewählte WDSF-Karte (nur zwei bis drei Ziffern). Die Vorlage lässt sich unter „Startnummern drucken“ wechseln.</source>
+        <translation>No. %1 does not fit the selected WDSF card (two to three digits only). The template can be changed under “Print start numbers”.</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Mit der neuen Nummer lässt sich erst speichern, wenn dort die Seite verlassen ist.</source>
+        <translation>“%1” is being edited on %2. With the new number you can only save once the page has been left there.</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -16311,10 +16323,6 @@ Differences:
         <translation>… and %1 more; see “By competition”.</translation>
     </message>
     <message>
-        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
-        <translation>“%1” is being edited on %2; close it there first.</translation>
-    </message>
-    <message>
         <source>Startnummern vergeben</source>
         <translation>Assign start numbers</translation>
     </message>
@@ -16349,6 +16357,14 @@ Differences:
     <message>
         <source>Teilnahme an den Turnieren</source>
         <translation>Participation in the competitions</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und hier noch einmal versuchen.</source>
+        <translation>“%1” is being edited on %2. Please leave the page there and try again here.</translation>
+    </message>
+    <message>
+        <source>Das Wiederherstellen setzt die ganze Veranstaltung auf diesen Stand zurück, auch alles, was danach eingegeben wurde.</source>
+        <translation>Restoring resets the whole event to that state, including everything entered afterwards.</translation>
     </message>
 </context>
 <context>
@@ -16779,12 +16795,12 @@ Differences:
         <translation>Deletes the entry from this competition, including marks already entered (with confirmation). To withdraw an entry, use the “Entry” column.</translation>
     </message>
     <message>
-        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
-        <translation>“%1” is being edited on %2; close it there first.</translation>
-    </message>
-    <message>
         <source>Startnummer %1 ist an diesem Turniertag schon vergeben.</source>
         <translation>Start number %1 is already taken on this competition day.</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und hier noch einmal versuchen.</source>
+        <translation>“%1” is being edited on %2. Please leave the page there and try again here.</translation>
     </message>
 </context>
 <context>
@@ -16886,10 +16902,6 @@ Differences:
         <translation>single, sheet in card size</translation>
     </message>
     <message>
-        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1</source>
-        <translation>WDSF: start numbers have two to three digits. Not permitted: %1</translation>
-    </message>
-    <message>
         <source>%1 und %2 weitere</source>
         <translation>%1 and %2 more</translation>
     </message>
@@ -16944,6 +16956,10 @@ Differences:
     <message>
         <source>Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile.</source>
         <translation>No. %1 is worn by several entrants (couple and solo dancer, on different days or in different competitions). One sheet is printed for each, told apart in the footer.</translation>
+    </message>
+    <message>
+        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1. Für diese Starter eine andere Vorlage wählen.</source>
+        <translation>WDSF: start numbers have two to three digits. Not permitted: %1. Choose another template for these entrants.</translation>
     </message>
 </context>
 <context>
