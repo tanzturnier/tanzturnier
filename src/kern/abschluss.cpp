@@ -11,10 +11,10 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
 {
     std::vector<Abschlusspunkt> o;
     auto neu = [&](std::string text, Abschlussaktion aktion = Abschlussaktion::Keine) {
-        o.push_back({std::move(text), aktion, false});
+        o.push_back({std::move(text), aktion, false, true});
     };
     auto fehler = [&](std::string text, Abschlussaktion aktion = Abschlussaktion::Keine) {
-        o.push_back({std::move(text), aktion, true});
+        o.push_back({std::move(text), aktion, true, true});
     };
     auto anzahl = [](int n, const std::string &was) { return std::to_string(n) + " " + was; };
     auto fs = [&](Fundstelle f) { return fundstelle(l.regeln, f); };
@@ -23,8 +23,10 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
         neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"));
     if (!l.beisitzerBenannt)
         neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"));
-    if (l.wertungsgerichtFehler > 0)
-        fehler(anzahl(l.wertungsgerichtFehler, satz("Fehler im Wertungsgericht (TSO D 8)")), Abschlussaktion::Wertungsgericht);
+    for (const std::string &f : l.wertungsgerichtFehler) {
+        fehler(satz("Wertungsgericht: ") + f, Abschlussaktion::Wertungsgericht);
+        o.back().korrigierbar = !l.wertungsgerichtFest;
+    }
 
     if (l.runden.empty())
         fehler(satz("Keine Runde getanzt"));

@@ -275,11 +275,112 @@ private slots:
         for (auto &tanz : t.runden[0].wertungen)
             for (auto &zeile : tanz)
                 zeile = {11, 12, 13};
-        setzeWertungsrichter(t, {13, 11, 14});
-        QCOMPARE(t.runden[0].wertungen[1][0], (std::vector<int>{13, 11, 0}));
+        // Die gewertete Runde behält Gericht und Spalten, eine leere folgt dem Turnier.
+        t.runden.push_back(r);
+        normalisiere(t);
+        setzeWertungsrichter(t, {13, 14});
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{11, 12, 13}));
+        QCOMPARE(t.runden[0].wertungen[1][0], (std::vector<int>{11, 12, 13}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{13, 14}));
+        QCOMPARE(t.runden[1].wertungen[1][0], (std::vector<int>{0, 0}));
         setzeTaenze(t, {"TG"});
         QCOMPARE(t.runden[0].wertungen.size(), size_t(1));
-        QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{13, 11, 0}));
+        QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{11, 12, 13}));
+    }
+
+    // Verein oder Name eines eingesetzten Wertungsrichters geändert: Vermerk in jedem begonnenen Turnier.
+    void angabenDerWertungsrichterVermerkt()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &t = v.turniere[0];
+        t.taenze = {"LW"};
+        t.wertungsrichterIds = {11, 12};
+        t.runden.clear();
+        t.ablauf = {};
+        Wertungsrichter alt = *findeWertungsrichter(v, 11);
+        alt.kennung = "A";
+        alt.name = "Anna Ahorn";
+        alt.verein = {};
+        alt.verein.name = "TSC Alt";
+        Wertungsrichter neu = alt;
+        neu.verein.name = "TSC Neu";
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QVERIFY(t.ablauf.vermerke.empty()); // noch nicht begonnen
+        Runde r;
+        r.startnummern = {1, 2};
+        t.runden = {r};
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        normalisiere(t);
+        vermerkeWertungsrichterangaben(v, alt, alt, "2027-03-01T20:00:00");
+        QVERIFY(t.ablauf.vermerke.empty()); // unverändert
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(1));
+        QCOMPARE(t.ablauf.vermerke[0].text, std::string("Verein des Wertungsrichters A Anna Ahorn geändert: TSC Alt → TSC Neu"));
+        neu.name = "Anna Birke";
+        neu.id = 13; // nicht eingesetzt
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(1));
+        t.runden[0].wertungsrichterIds = {13, 12}; // nur noch in einer früheren Runde
+        vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(3));
+        QCOMPARE(t.ablauf.vermerke[1].text, std::string("Name des Wertungsrichters A geändert: Anna Ahorn → Anna Birke"));
+        Wertungsrichter kennung = neu;
+        kennung.kennung = "K";
+        vermerkeWertungsrichterangaben(v, neu, kennung, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(4));
+        QCOMPARE(t.ablauf.vermerke[3].text, std::string("Kennung des Wertungsrichters Anna Birke geändert: A → K"));
+    }
+
+    // Ankreuzen in den Turnierdaten: frei, bis in einer Runde etwas erfasst ist, danach abgelehnt.
+    void zuteilungNachErsterWertungGesperrt()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &t = v.turniere[0];
+        t.taenze = {"LW"};
+        t.wertungsrichterIds = {11, 12};
+        Runde r;
+        r.art = Rundenart::Vorrunde;
+        r.startnummern = {1, 2};
+        t.runden = {r, r};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        normalisiere(t);
+        QVERIFY(turnierHatBegonnen(t));
+        // Falsch zugeteilt, noch nichts erfasst: berichtigen geht.
+        QVERIFY(!wertungsgerichtGesperrt(t));
+        QVERIFY(aendereZuteilung(t, {11, 13}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{11, 13}));
+        QVERIFY(!wertungsrichterHatGewertet(v, 13));
+        // Jede Art der Erfassung sperrt.
+        const Turnier leer = t;
+        auto gesperrt = [&](auto erfasse) {
+            t = leer;
+            erfasse(t.runden[0]);
+            const auto wertungen = t.runden[0].wertungen;
+            const bool abgelehnt = wertungsgerichtGesperrt(t) && !aendereZuteilung(t, {11}) && !aendereZuteilung(t, {11, 12, 13})
+                                   && aendereZuteilung(t, {11, 13}); // unverändert ist erlaubt
+            const bool bleibt = !entferneWertungsrichter(v, 13) && v.wertungsrichter.size() == 3;
+            t.ablauf.schritt = Ablaufschritt::Checkin; // auch nach „Zurück“
+            const bool begonnen = turnierHatBegonnen(t) && gerichtswechselAbRunde(t) == 1;
+            setzeWertungsrichter(t, {12});
+            return abgelehnt && bleibt && begonnen && t.runden[0].wertungen == wertungen
+                   && effektiveWertungsrichter(t, t.runden[0]) == std::vector<int>{11, 13}
+                   && effektiveWertungsrichter(t, t.runden[1]) == std::vector<int>{12};
+        };
+        QVERIFY(gesperrt([](Runde &x) { x.wertungen[0][1][1] = 1; }));
+        QVERIFY(gesperrt([](Runde &x) { x.erfassteZettel = {11}; }));
+        QVERIFY(gesperrt([](Runde &x) { x.kreuzsummen = {-1, 0}; }));
+        QVERIFY(gesperrt([](Runde &x) { x.lifts.push_back({1, "LW", 11}); }));
+        QVERIFY(gesperrt([](Runde &x) { x.beendet = "2027-03-01T20:00:00"; }));
+        // Kreuzsummenrunde ohne Eintrag ist noch leer.
+        t = leer;
+        t.runden[0].kreuzsummen = {-1, -1};
+        QVERIFY(!wertungsgerichtGesperrt(t));
+        QVERIFY(!entferneWertungsrichter(v, 13)); // gehört zum Gericht des laufenden Turniers
+        QVERIFY(aendereZuteilung(t, {11}));
+        QVERIFY(entferneWertungsrichter(v, 13));
+        QCOMPARE(t.wertungsrichterIds, std::vector<int>{11});
     }
 
     void zuteilungKopieren()
@@ -415,6 +516,60 @@ private slots:
                 for (int &w : tanz[s])
                     w = static_cast<int>(s) + 1;
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen);
+
+        // Geführter Ablauf: Mit dem Endergebnis zeigen die Listen „abgeschlossen“,
+        // die Folgen (Digis, Saalmonitor, ESV) warten auf das Turnierende.
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
+        QVERIFY(endergebnisSteht(t));
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+        QCOMPARE(anzeigestand(t).kurz, std::string("Turnierende offen"));
+        QCOMPARE(standText(anzeigestand(t)), "fertig");
+        QCOMPARE(standText(turnierstand(t)), "läuft");
+        QCOMPARE(zustandImAblauf(v, t), Turnierzustand::Abgeschlossen);
+        // Unterlagen: ab dem Schritt Turnierende ist es das Endergebnis, vorher ein Zwischenstand.
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        QVERIFY(!endergebnisFuerUnterlagen(t));
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        QVERIFY(endergebnisFuerUnterlagen(t));
+        // Die Übersicht zählt es als erledigt und nennt das offene Turnierende.
+        const int index = static_cast<int>(&t - v.turniere.data());
+        QCOMPARE(berechneUebersicht(v).ohneTurnierende, (std::vector<int>{index}));
+        // Mitgeführt in einer Kombination: Stand des führenden.
+        Veranstaltung komb;
+        komb.turniere = {t, Turnier{}};
+        komb.turniere[0].id = 1;
+        komb.turniere[1].id = 2;
+        komb.turniere[0].kombination.mitTurnierIds = {2};
+        QCOMPARE(standText(anzeigestand(komb, komb.turniere[1])), "fertig");
+        QCOMPARE(anzeigestand(komb, komb.turniere[1]).kurz, std::string("kombiniert"));
+        QCOMPARE(berechneUebersicht(komb).ohneTurnierende, (std::vector<int>{0}));
+        // Gleichstand um Platz 1 ohne Stichrunde: fertig, der Gleichstand wird genannt.
+        Turnier gleich = t;
+        const size_t tanzzahl = gleich.runden.back().wertungen.size();
+        if (tanzzahl % 2 == 0) {
+            for (size_t k = 0; k < tanzzahl; k += 2)
+                for (auto &zeile : gleich.runden.back().wertungen[k])
+                    for (int &platz : zeile)
+                        platz = 3 - platz;
+            QCOMPARE(standText(anzeigestand(gleich)), "fertig");
+            QCOMPARE(anzeigestand(gleich).kurz, std::string("Platz 1 geteilt"));
+        }
+        // Eine Wertung fehlt oder ein Platz ist doppelt vergeben: kein Ergebnis, das Turnier läuft.
+        int &w = t.runden.back().wertungen[0][0][0];
+        for (int falsch : {0, 2}) {
+            w = falsch;
+            QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Laeuft);
+            QCOMPARE(anzeigestand(t).kurz, std::string("ER: 2"));
+        }
+        w = 1;
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+        QCOMPARE(anzeigestand(t).kurz, std::string());
+        QCOMPARE(standText(anzeigestand(t)), "abgeschlossen");
+        QVERIFY(berechneUebersicht(v).ohneTurnierende.empty());
+        t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Ausgefallen);
     }
 
     void nachTagen()

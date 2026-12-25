@@ -91,6 +91,10 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
 bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler = nullptr);
 // Vorschlag: WR abwechselnd auf die Gruppen verteilen (A, B, A, B …).
 std::vector<std::vector<int>> schlageAjsGruppenVor(const std::vector<int> &wertungsrichterIds, int gruppen);
+// Gruppen nach einem Wechsel des Wertungsgerichts von `alt` zu `neu`: Ein Ersatz
+// übernimmt den Platz; passen die Gruppen dann nicht mehr, ein neuer Vorschlag.
+std::vector<std::vector<int>> ajsGruppenImGericht(const std::vector<std::vector<int>> &gruppen, const std::vector<int> &alt,
+                                                  const std::vector<int> &neu);
 // Blockierende Mängel der Festlegung (Toleranz, Gruppen, WR-Zahl); leer = in Ordnung.
 std::vector<std::string> pruefeAjsFestlegung(const Turnier &t, const Runde &r);
 bool istAjsRunde(const Runde &r);
@@ -109,6 +113,20 @@ int ajsAbzug(const AjsRunde &a, int tanz, int startnummer);
 void setzeAjsAbzug(AjsRunde &a, int tanz, int startnummer, int tausendstel, const std::string &grund = {});
 void setzeAjsAusgefallen(AjsRunde &a, int wertungsrichterId, bool ausgefallen);
 bool ajsAusgefallen(const AjsRunde &a, int wertungsrichterId);
+// Stand eines Zettels (Wertungsrichter und Tanz), gezählt in Werten wie bei der
+// Auswertung: Solotanz zwei je Paar, ausgefallene Paare ab ihrem Tanz keine.
+// soll 0: nichts zu werten (Wertungsrichter ausgefallen oder ohne Gruppe, alle Paare ausgefallen).
+struct AjsZettelstand {
+    int ist = 0, soll = 0;
+    bool vollstaendig() const { return ist >= soll; }
+};
+AjsZettelstand ajsZettelstand(const Turnier &t, const Runde &r, int wertungsrichterId, int tanz);
+// Zettel der Runde (je Wertungsrichter und Tanz einer): vollständige und verlangte.
+AjsZettelstand ajsZettelstandDerRunde(const Turnier &t, const Runde &r);
+// Wertungen, die während einer Bearbeitung von `ziel` (begonnen mit dem Stand
+// `beginn`) in `aktuell` dazukamen oder sich änderten (Digi-Bögen), nach `ziel`
+// übernehmen. Was in `ziel` selbst geändert wurde, bleibt.
+void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRunde &aktuell);
 
 // --- Auswertung ----------------------------------------------------------
 struct AjsKomponentenergebnis {

@@ -92,6 +92,28 @@ bool legeNaechsteRundeNachEntscheidungAn(Turnier &t, int ri, int anzahl, const s
 // der Reihenfolge, dazu WDSF-Freilose und Sternchenpaare (aufsteigend). Feld
 // „gewaehlte“ des Bausteins einzel-tso-schnitt@1 (kern/engine.h).
 std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
+// Anzeige der Qualifikation nach Kreuzrunde `ri`, wenn die ersten `anzahl` Paare
+// weiterkommen (< 2 = Schnitt noch offen). Rechnet keine Plätze selbst: die der
+// Ausgeschiedenen kommen aus ausgeschiedenePaare (wie Druck und HTML), die der
+// übrigen sind die in der Runde; gleiche Kreuzzahl = geteilter Platz.
+struct Qualifikationszeile {
+    int startnummer = 0;
+    int kreuze = 0;
+    Platzbereich platz;
+    enum class Lage {
+        Offen,         // Schnitt noch nicht gewählt
+        Weiter,        // in der Folgerunde
+        AndereRunde,   // nicht gewählt, tanzt aber in `runde` weiter (z. B. Kleines Finale)
+        Ausgeschieden,
+    } lage = Lage::Offen;
+    std::string runde;                 // nur AndereRunde: Name der Phase
+    // Steht mit gleicher Kreuzzahl über den Teiler hinweg (F I 6.5.4.3); nicht
+    // bei Auswahl nach Mehrheit der Kreuze, dort gibt es keinen Teiler.
+    bool gleichstandAmSchnitt = false;
+    int gleichstehende = 0;            // Paare mit dieser Kreuzzahl
+};
+// Meiste Kreuze zuerst; leer, wenn `ri` keine Kreuzrunde ist.
+std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
 // Würde die Folgerunde von `ri` mit `anzahl` Paaren ein anderes Starterfeld
 // ergeben als die vorhandene? (false, wenn es keine Folgerunde gibt.)
 bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
@@ -119,12 +141,29 @@ void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std
                                  const Regelwerk &regeln);
 void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
 
-// F2: Ersatzwertungsrichter `neuId` für `altId` ab der nächsten Runde
-// (Spalte bleibt gleich); vorhandene Runden behalten ihr Wertungsgericht.
+// F2: Ersatzwertungsrichter `neuId` für `altId` ab gerichtswechselAbRunde
+// (Spalte bleibt gleich); Runden mit Wertungen behalten ihr Wertungsgericht.
 // Prüft nur die Ids; ob der Ersatz zulässig ist, entscheidet vorher
 // pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
-// `neuId` schon darin.
-bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId);
+// `neuId` schon darin. `entschiedenVon`: Chairperson, die den Ersatz nach
+// Turnierbeginn einsetzt; dann nennt auch die Rücknahme, wer entschieden hat.
+bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::string &entschiedenVon = {});
+// Ausfall ohne Ersatz, gleicher Geltungsbeginn. false (nichts geändert): `id` nicht im
+// Wertungsgericht oder es blieben weniger als kMindestWertungsrichter.
+bool nimmWertungsrichterHeraus(Turnier &t, int id);
+// Letzter Ausfall oder Ersatz, der noch das heutige Wertungsgericht bestimmt; sonst nullptr.
+const Gerichtswechsel *letzterGerichtswechsel(const Turnier &t);
+// Leer = Rücknahme möglich, sonst der Grund: In einer Runde oder Stichrunde ist mit dem
+// geänderten Wertungsgericht schon etwas erfasst (oder es gibt keinen Wechsel).
+std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t);
+// Stellt das Wertungsgericht vor dem letzten Wechsel wieder her, samt Spalten, AJS- und
+// WR-Gruppen, und vermerkt es samt Begründung unter „Wertungsgericht“. false (nichts geändert):
+// gesperrt, ohne Begründung oder bei einem Ersatz durch die Chairperson ohne `entschiedenVon`.
+bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt, const std::string &begruendung,
+                                const std::string &entschiedenVon = {});
+// Regelverstöße des Wertungsgerichts nach diesem Ersatz (D 8.3.3 u. a.), wie in
+// der Prüfung vor dem Start; leer = keine oder Ersatz nicht möglich.
+std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k, int altId, int neuId);
 
 // F7a: Gleichstand um Platz 1 nach Skating. TSO 2027: der Veranstalter
 // entscheidet über Stichrunde oder geteilten Platz (Anhang 2 Regel 11); TSO
@@ -144,7 +183,9 @@ enum class Hindernisart {
 struct Hindernis {
     Hindernisart art = Hindernisart::Keins;
     std::string text;  // Grund; leer bei Keins
-    std::string stand; // Stand mit Zahlen, z. B. „3 von 5 Zetteln erfasst“ (auch bei Keins; leer = keiner)
+    // Stand des Schritts, z. B. „5 von 5 Zetteln erfasst“ (auch bei Keins; leer = keiner). Runde und
+    // Paarzahl gehören nicht hinein: sie stehen in der Überschrift des Reiters „Ablauf“.
+    std::string stand;
 };
 
 // Hindernis vor „Weiter“ mit Art und Stand. Die Art kommt aus der Prüfung selbst.

@@ -71,6 +71,11 @@ private slots:
         QCOMPARE(anzeigeTanz("Eigener Tanz"), QStringLiteral("Eigener Tanz"));
         QCOMPARE(anzeigeTanzkuerzel("Langsamer Walzer"), QStringLiteral("W"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("2. Zwischenrunde")), QStringLiteral("Intermediate round 2"));
+        QCOMPARE(anzeigeRundenname(QStringLiteral("Halbfinale")), QStringLiteral("Semi-final"));
+        QCOMPARE(anzeigeRundeMitArtikel("Viertelfinale"), QStringLiteral("the Quarter-final"));
+        QCOMPARE(kernText(satz("%1: Wertungen unvollständig", "Halbfinale")), QStringLiteral("Semi-final: marks incomplete"));
+        QCOMPARE(kernText(satz("Qualifiziert für %1", "das Halbfinale")), QStringLiteral("Qualified for the Semi-final"));
+        QCOMPARE(anzeigeKurzstand("HF: 12"), QStringLiteral("SF: 12"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("1. Runde")), QStringLiteral("Round 1"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("Finale")), QStringLiteral("Final"));
         QCOMPARE(anzeigeRundeMitArtikel("2. Runde"), QStringLiteral("Round 2"));
@@ -94,6 +99,13 @@ private slots:
         QCOMPARE(kernText(wartet), QStringLiteral("4 von 7 Zetteln erfasst – 3 fehlen noch."));
         richteSpracheEin(Oberflaechensprache::Englisch);
         QCOMPARE(kernText(wartet), QStringLiteral("4 of 7 sheets entered – 3 still missing."));
+        // Endrunde mit fehlerhaften Plätzen (zettelmaengelText)
+        QCOMPARE(kernText("4 von 5 Zetteln erfasst. Zettel C, Langsamer Walzer – Platz 3 doppelt, Platz 4 fehlt."),
+                 QStringLiteral("4 of 5 sheets entered. Sheet C, Waltz – place 3 duplicated, place 4 missing."));
+        QCOMPARE(kernText("3 von 5 Zetteln erfasst. Plätze doppelt oder fehlend auf Zettel C (Langsamer Walzer, Tango), E (Tango)."),
+                 QStringLiteral("3 of 5 sheets entered. Places duplicated or missing on sheet C (Waltz, Tango), E (Tango)."));
+        QCOMPARE(kernText("5 von 5 Zetteln erfasst · 2 davon mit abweichender Kreuzzahl"),
+                 QStringLiteral("5 of 5 sheets entered · 2 of them with a different number of marks"));
         // Runde und Tanz als Wert, Anführungszeichen, Bruchstücke davor und dahinter.
         QCOMPARE(kernText(satz("%1: Wertungen unvollständig", "2. Zwischenrunde")),
                  QStringLiteral("Intermediate round 2: marks incomplete"));
@@ -102,6 +114,10 @@ private slots:
                  QStringLiteral("No. 12: Double entry Adult → Senior I allowed (TSO F I 5.3)"));
         QCOMPARE(kernText(satz("Hinweis: %1", satz("Teiler %1 ohne Platzgleichheit (TSO F I 6.5.4.6, 6.7.3)", 12))),
                  QStringLiteral("Note: Divisor 12 without a tie (TSO F I 6.5.4.6, 6.7.3)"));
+        // Offene AJS-Zettel: Tänze mit und ohne Wertungsrichter.
+        QCOMPARE(kernText(satz("%1: %2 erfasst. Offen: %3.", "2. Zwischenrunde", satz("%1 von %2 Zetteln", 23, 60),
+                               "Langsamer Walzer (C, F), Tango, Wiener Walzer")),
+                 QStringLiteral("Intermediate round 2: 23 of 60 sheets entered. Open: Waltz (C, F), Tango, Viennese Waltz."));
         // Aufzählung mehrerer Meldungen.
         QCOMPARE(kernText(satz("Keine Endrunde.") + "\n" + satz("Kein Beisitzer benannt.")),
                  QStringLiteral("No final.\nNo Assessor named."));
@@ -111,10 +127,10 @@ private slots:
         QCOMPARE(kernText("zulässig (" + satz("%1 und %2 aufeinanderfolgend, gleiche Startklasse (%3)", "Jug", "Jun II", "TSO F I 6.2.4") + ")."),
                  QStringLiteral("allowed (Youth and Junior II adjacent, same class (TSO F I 6.2.4))."));
         // Benachbarte Werte: die Grenze liegt hinter „Pause mindestens“.
-        QVERIFY(kernText(satz("Seit dem Ende der vorigen Runde sind erst %1 Minuten vergangen (%2 %3 Minuten, %4).", 0,
+        QVERIFY(kernText(satz("Diese Runde frühestens ab %1 Uhr (%2 %3 Minuten seit dem Ende der vorigen Runde, %4).", "14:05",
                               satz("Pause mindestens"), 10, "TSO F I 6.5.1.4"))
                     .contains(QStringLiteral("(break of at least 10 minutes")));
-        QCOMPARE(kernText("1 " + satz("Fehler im Wertungsgericht (TSO D 8)")), QStringLiteral("1 error(s) in the panel of adjudicators (TSO D 8)"));
+        QCOMPARE(kernText("1 " + satz("Ausfall-Vermerk(e) unvollständig")), QStringLiteral("1 Withdrawal note(s) incomplete"));
         // Runde im Satz (rundeMitArtikel) und Vermerke des Turnierberichts.
         QCOMPARE(kernText(satz("Qualifiziert für %1", "die Endrunde")), QStringLiteral("Qualified for the Final"));
         QCOMPARE(kernText(satz("Qualifiziert für %1", "das Große Finale")), QStringLiteral("Qualified for the A final"));

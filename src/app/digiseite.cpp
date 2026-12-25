@@ -6,6 +6,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/auswertung.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 #include "server/webserver.h"
@@ -106,6 +107,7 @@ public:
         l->addWidget(m_tabelle, 1);
         auto *knoepfe = new QHBoxLayout;
         auto *drucken = new QPushButton(tr("Drucken …"));
+        setzeDrucksymbol(drucken);
         auto *zu = new QPushButton(tr("Schließen"));
         knoepfe->addStretch();
         knoepfe->addWidget(drucken);
@@ -353,12 +355,6 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     aktionen->addWidget(m_frei);
     aktionen->addWidget(m_sperren);
     aktionen->addStretch();
-    auto *tablet = new QPushButton(tr("Tablet der Turnierleitung …"));
-    aktionen->addWidget(tablet);
-    connect(tablet, &QPushButton::clicked, this, [this] {
-        if (m_k.server)
-            zeigeTabletDialog(*m_k.server, this);
-    });
     info->addLayout(aktionen);
     oben->addLayout(info, 1);
     l->addLayout(oben);
@@ -404,9 +400,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     teilung->setChildrenCollapsible(false);
     l->addWidget(teilung, 1);
     auto *unten = new QHBoxLayout;
-    m_korrektur = new QPushButton(tr("Ausgewählten Bogen korrigieren …"));
+    m_korrektur = new QPushButton(tr("Bogen korrigieren …"));
     unten->addWidget(m_korrektur);
     auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
+    setzeDrucksymbol(pinListe);
     auto *protokoll = new QPushButton(tr("Protokoll …"));
     unten->addWidget(pinListe);
     unten->addWidget(protokoll);
@@ -662,7 +659,7 @@ void DigiSeite::aktualisiere()
         if (!r || (b && (b->startnummern != r->startnummern || b->taenze != taenze)))
             b = nullptr;
         // AJS kennt keinen Zettel je Runde: erfasst ist der Tanz, wenn sein Bogen übernommen wurde.
-        const bool fertig = ajs ? b && b->abgesendet && b->uebernommen : r && std::ranges::count(r->erfassteZettel, id);
+        const bool fertig = ajs ? b && b->abgesendet && b->uebernommen : r && zettelzustand(*t, *r, id) != Zettelzustand::Offen;
         anzahl += fertig;
         feld(6, fertig ? (w["warnungBestaetigt"].toBool() ? tr("Abweichung bestätigt") : tr("Erfasst"))
                        : b && !b->abgesendet ? tr("Entwurf") : ajs && b ? tr("Abgesendet") : tr("Offen"));

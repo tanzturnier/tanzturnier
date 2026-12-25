@@ -54,6 +54,17 @@ struct Endrundenausfall {
     int abTanz = 0;
 };
 
+// Plätze eines Wertungsrichters in einem Tanz, ohne ausgefallene Paare und Lifts:
+// m Paare tragen 1..m je einmal; geteilte Plätze gibt es auf dem Zettel nicht.
+struct Platzmaengel {
+    int paare = 0; // m
+    std::vector<int> ausserhalb, doppelt, fehlt;
+    bool leer() const { return ausserhalb.empty() && doppelt.empty() && fehlt.empty(); }
+    bool operator==(const Platzmaengel &) const = default;
+};
+Platzmaengel pruefePlaetze(const std::vector<int> &plaetze);
+std::string platzmaengelText(const Platzmaengel &m); // „Platz 3 doppelt, Platz 4 fehlt“, leer ohne Mängel
+
 // Wie pruefeEndrunde, aber mit ausgefallenen Paaren: In jedem Tanz und je
 // Wertungsrichter haben die ausgefallenen Paare die schlechteste Wertung n,
 // die übrigen genau die Plätze 1..(n − Zahl der Ausgefallenen) je einmal.
@@ -120,9 +131,13 @@ struct Wertungsgerichtslage {
 
 std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage);
 
+// Mit weniger Wertungsrichtern ist keine Wertung gültig (D 8.1.5): sperrt den Start und das
+// Weiterwerten mit den übrigen nach einem Ausfall.
+inline constexpr int kMindestWertungsrichter = 3;
+
 // Ein Wertungsrichter fällt während des Turniers aus. Die TSO erlaubt keinen
 // Austausch während des Turniers (D 8.2) und regelt den Ausfall selbst nicht;
-// Weiterwerten mit den übrigen bleibt möglich. Die Hinweise beschreiben die
+// Weiterwerten mit den übrigen bleibt möglich, solange mindestens drei bleiben. Die Hinweise beschreiben die
 // Lage: Rest unter drei, gerade Zahl (D 8.1 nennt nur ungerade Zahlen für
 // Einzelwettbewerbe) oder unter der Sollzahl (D 8.1.8). Vermerk im
 // Turnierbericht (C 16.3.2). `regeln` für Fundstellen und Zuständigkeiten.

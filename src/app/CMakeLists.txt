@@ -75,6 +75,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufplanansicht.h ablaufplanansicht.cpp
     ablaufseite.h
     ablaufseite.cpp
+    zettelleiste.h
+    zettelleiste.cpp
     entscheidungsdialog.h
     entscheidungsdialog.cpp
     druckoptionen.h
@@ -91,6 +93,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     checkin.h
     checkin.cpp
     checkinselbsttest.cpp
+    erfassungsselbsttest.cpp
+    eingabetabelle.h
+    eingabetabelle.cpp
     startgeld.h
     startgeld.cpp
     exportdialoge.h
@@ -109,6 +114,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     esvselbsttest.cpp
     wdsfdialog.h
     wdsfdialog.cpp
+    zugangsdialog.h
+    zugangsdialog.cpp
     wdsfselbsttest.cpp
     wdsfturnier.h
     wdsfturnier.cpp
@@ -199,7 +206,7 @@ if(BUILD_TESTING)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
-    add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
+    add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(tst_ajsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")

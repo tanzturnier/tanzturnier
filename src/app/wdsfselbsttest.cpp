@@ -49,7 +49,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
     });
     http.oeffne(QHostAddress::LocalHost, 0);
     const QUrl basis(QStringLiteral("http://localhost:%1/api/2").arg(http.port()));
-    const auto pruefeToken = [&](WdsfDialog &d) {
+    const auto pruefeToken = [&](WdsfZugangSeite &d) {
         d.meldung()->clear();
         d.pruefKnopf()->click();
         QElapsedTimer uhr;
@@ -59,7 +59,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         return d.meldung()->text();
     };
     {
-        WdsfDialog d;
+        WdsfZugangSeite d;
         d.setzeBasis(basis);
         const bool ohne = pruefeToken(d).contains(QStringLiteral("eintragen")) && anfragen == 0;
         d.setzeEingabe(QStringLiteral("falsch"));
@@ -68,7 +68,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         const bool richtig = pruefeToken(d).startsWith(QStringLiteral("Verbunden"));
         pruefe(ohne && falsch && richtig && !d.entfernKnopf()->isEnabled(),
                QStringLiteral("WDSF-Zugang: ohne Token keine Anfrage, falsches abgelehnt, richtiges angenommen"));
-        d.accept();
+        d.speichere();
     }
     QSettings einst;
     einst.sync();
@@ -78,12 +78,12 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
     pruefe(ladeWdsfToken(false) == QStringLiteral("nur-im-speicher") && !imKlartext,
            QStringLiteral("WDSF-Zugang: Token gespeichert, nicht in den Einstellungen"));
     {
-        WdsfDialog d;
+        WdsfZugangSeite d;
         d.setzeBasis(basis);
         const bool gespeichertes = pruefeToken(d).startsWith(QStringLiteral("Verbunden")); // leeres Feld = das gespeicherte
         d.entfernKnopf()->click();
         const bool nochDa = ladeWdsfToken(false) == QStringLiteral("nur-im-speicher"); // erst mit OK
-        d.accept();
+        d.speichere();
         pruefe(gespeichertes && nochDa && ladeWdsfToken(false).isEmpty(), QStringLiteral("WDSF-Zugang: gespeichertes Token geprüft und entfernt"));
     }
     setzeGeheimspeicher(nullptr);

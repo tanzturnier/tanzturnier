@@ -17,6 +17,8 @@
 
 class QWidget;
 
+class QAbstractButton;
+
 namespace tz {
 
 enum class Farbrolle {
@@ -40,6 +42,16 @@ QColor flaechenfarbe(Farbrolle r);
 QColor randfarbe(Farbrolle r);
 // Akzentfarbe des Systems: nur für Streifen, Rahmen, Füllungen, nicht als Text.
 QColor akzentfarbe();
+// Füllung und Schrift der Hauptaktion (Knopf mit der Eigenschaft „hauptaktion“): Akzentfarbe,
+// so weit abgedunkelt, dass weiße Schrift 4,5:1 erreicht; helle Akzente bekommen dunkle Schrift.
+struct Knopffarben {
+    QColor flaeche, schrift;
+};
+Knopffarben hauptaktionsfarben(const QColor &akzent);
+// WCAG-Kontrast zweier deckender Farben, 1 … 21.
+double kontrast(const QColor &a, const QColor &b);
+// Knopf als Hauptaktion auszeichnen (Stylesheet hauptStil im Hauptfenster).
+void setzeHauptaktion(QWidget *knopf, bool an);
 // Farbe der Rolle mit Deckkraft, für Zellhintergründe in Tabellen.
 QColor markierung(Farbrolle r, int alpha);
 // Akzent mit Deckkraft (Auswahlkreuze in Tabellen).
@@ -48,6 +60,12 @@ QColor akzentMarkierung(int alpha);
 QString htmlFarbe(Farbrolle r);
 // Farbiger Punkt als Symbol (statt gefärbter Knopfschrift); hohl = Ring.
 QIcon farbpunkt(Farbrolle r, bool hohl = false);
+// Drucker als Symbol vor dem Text, an jedem Knopf, der etwas druckt oder dessen Vorschau
+// öffnet (docs/design-system.md, Buttons). Systemsymbol, sonst selbst gezeichnet.
+void setzeDrucksymbol(QAbstractButton *knopf);
+// Zeichen vor dem Zustandswort im Statuskasten (Zustandsmodell im Design-System).
+// schluessel = Eigenschaft „zustand“ des Kastens; unbekannt = leer.
+QString statuszeichen(const QString &schluessel);
 
 // Textfarbe einer Beschriftung über die Tabelle (Stylesheet nur am QLabel, nie
 // an Knöpfen). Rolle Keine entfernt Farbe und Fettdruck wieder.

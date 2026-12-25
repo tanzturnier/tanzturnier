@@ -387,7 +387,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_losen = knopf(tr("Auslosen"), los);
     m_anpassen = knopf(tr("Anpassen …"), los);
     m_anpassen->setToolTip(tr("Entfallene Paare streichen, neue Paare anhängen; die übrige Einteilung bleibt."));
-    m_extern = knopf(tr("Externe Auslosung übernehmen …"), los);
+    m_extern = knopf(tr("Auslosung eingeben …"), los);
     m_extern->setToolTip(tr("Gruppeneinteilung oder Startreihenfolge, die außerhalb des Programms festgelegt "
                             "wurde (z. B. bei Formationen), von Hand eingeben oder einfügen."));
     lz->addWidget(m_losen);
@@ -413,11 +413,12 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     connect(m_anpassen, &QPushButton::clicked, this, [this] { passeAuslosungAn(); });
     connect(m_extern, &QPushButton::clicked, this, &RundenSeite::externKnopf);
     m_frage = [this](const QString &titel, const QString &text) {
-        QMessageBox box(QMessageBox::Warning, titel, text, QMessageBox::Ok | QMessageBox::Cancel, this);
-        box.button(QMessageBox::Ok)->setText(tr("Ersetzen"));
-        box.button(QMessageBox::Cancel)->setText(tr("Abbrechen"));
-        box.setDefaultButton(QMessageBox::Cancel);
-        return Systemmeldung::zeige(box, titel) == QMessageBox::Ok;
+        // Der Titel ist schon das Verb des gedrückten Knopfs; nur wo er das Ersetzen
+        // oder Löschen verschweigt, nennt es der bestätigende Knopf.
+        const QString verb = titel == tr("Auslosung eingeben") ? tr("Ersetzen")
+                             : titel == tr("Neu beginnen")     ? tr("Löschen und neu beginnen")
+                                                               : titel;
+        return Systemmeldung::bestaetige(this, titel, text, verb, QMessageBox::Warning);
     };
     m_inhalt->addWidget(m_kreuzAnsicht);
 
@@ -501,9 +502,7 @@ void RundenSeite::zeigePlan()
                         : vorrunde ? rundenName(Rundenart::Vorrunde) : rundenName(Rundenart::Endrunde);
     const bool gewertet = std::any_of(t->runden.begin(), t->runden.end(), hatWertungen);
     m_erste->setText(t->runden.empty() ? starterText(*m_k.v, *t, tr("%1 aus Startliste anlegen (%2 Paare)")).arg(art).arg(startend)
-                                       : tr("Neu beginnen …"));
-    // Laufendes Turnier (Wertungen vorhanden): nicht als Hauptaktion zeigen.
-    m_erste->setFlat(gewertet);
+                                       : tr("Alle Runden löschen und neu beginnen …"));
     m_erste->setToolTip(gewertet ? tr("Löscht alle Runden samt ihren Wertungen und legt die erste Runde neu an "
                                       "(mit Rückfrage).")
                                  : starterText(*m_k.v, *t, tr("Legt die erste Runde aus allen gemeldeten und anwesenden Paaren an; "
@@ -973,7 +972,7 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
         return false;
     }
     if (hatAuslosung(*r)
-        && !(m_frage && m_frage(tr("Externe Auslosung übernehmen"),
+        && !(m_frage && m_frage(tr("Auslosung eingeben"),
                                 tr("Die bestehende Auslosung wird durch die eingegebene ersetzt; bereits gedruckte "
                                    "Zettel werden ungültig.\n\nÜbernehmen?"))))
         return false;
@@ -1003,7 +1002,7 @@ void RundenSeite::externKnopf()
         return;
     const auto &taenze = effektiveTaenze(*t, *r);
     QDialog dialog(this);
-    dialog.setWindowTitle(tr("Externe Auslosung übernehmen"));
+    dialog.setWindowTitle(tr("Auslosung eingeben"));
     auto *l = new QVBoxLayout(&dialog);
     auto *erkl = new QLabel(tr("Je Zeile eine Gruppe (Startnummern durch Leerzeichen oder Komma getrennt) – oder "
                                "für eine Startreihenfolge je Zeile eine Startnummer. Jede Startnummer der Runde "
@@ -1149,10 +1148,10 @@ void RundenSeite::naechsteRundeKnopf_()
     if (!t || !r || abgeschlossen())
         return;
     if (!m_abweichung->text().isEmpty()
-        && Systemmeldung::question(this, tr("Nächste Runde anlegen"),
+        && !Systemmeldung::bestaetige(this, tr("Nächste Runde anlegen"),
                                  tr("Nicht alle Wertungsrichter haben die vorgegebene Zahl an Kreuzen gesetzt. "
-                                    "Trotzdem auswerten und die nächste Runde anlegen?"))
-               != QMessageBox::Yes)
+                                    "Trotzdem auswerten und die nächste Runde anlegen?"),
+                                      tr("Trotzdem anlegen")))
         return;
     const bool spaeter = m_runde + 1 < static_cast<int>(t->runden.size());
     if (spaeter && !bestaetigeErsetzen(tr("Nächste Runde anlegen"), m_runde + 1, false))

@@ -27,8 +27,8 @@
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
-#include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "zugangsdialog.h"
 #include "wdsflizenzen.h"
 #include "wdsfhochladen.h"
 #include "wdsfrangliste.h"
@@ -203,7 +203,8 @@ enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleZusatz, RolleTag, Rolle
 
 // Programmweites Stylesheet (vom Hauptfenster gesetzt), aus der Farbtabelle (systemfarben.h)
 // erzeugt und bei jedem Wechsel des Farbschemas neu gesetzt. Nur Beschriftungen,
-// Listen und Kästen – keine Knöpfe (die zeichnet der native Stil).
+// Listen und Kästen. Knöpfe zeichnet der native Stil; Ausnahmen sind die Zettelwahl
+// und die eine Hauptaktion eines Schritts (setzeHauptaktion).
 QString hauptStil()
 {
     const QPalette p = QApplication::palette();
@@ -227,7 +228,7 @@ QString hauptStil()
                         "QLineEdit#filter { margin: 2px 8px 4px 8px; }\n");
     s += QStringLiteral("QLabel#ueberschrift { font-size: %1; font-weight: 600; padding: 2px 0 8px 0; }\n").arg(pt(1.5));
     s += QStringLiteral("QLabel#marke { font-size: %1; font-weight: 600; padding: 10px 8px 6px 10px; }\n").arg(pt(1.15));
-    s += QStringLiteral("QLabel#warnung { color: %1; }\n").arg(f(Farbrolle::Fehler));
+    s += QStringLiteral("QLabel#warnung { color: %1; }\nQLabel#erfolg { color: %2; }\n").arg(f(Farbrolle::Fehler), f(Farbrolle::Erfolg));
     s += QStringLiteral("QLabel#abschnitt { font-size: %1; font-weight: 700; letter-spacing: 0.4px; color: %2; "
                         "background: %3; border-top: 1px solid %4; "
                         "padding: 9px 10px 4px 10px; margin-top: 6px; }\n")
@@ -259,6 +260,27 @@ QString hauptStil()
     s += QStringLiteral("QLabel#turnierstand { font-size: %4; font-weight: 600; border: 1px solid %1; border-radius: 4px; "
                         "padding: 3px 10px; margin-right: 6px; background: %2; color: %3; }\n")
              .arg(rand, flaeche, text, pt(1.1));
+    // Zettel je Wertungsrichter (zettelleiste.h): gewählt = fett mit kräftigem Rahmen.
+    s += QStringLiteral("QPushButton#zettelwahl { background: %1; border: 1px solid %2; border-radius: 4px; padding: 0; color: %3; }\n")
+             .arg(flaeche, rand, text);
+    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"fertig\"] { background: %1; border-color: %2; color: %3; }\n")
+             .arg(fl(Farbrolle::Erfolg), rd(Farbrolle::Erfolg), f(Farbrolle::Erfolg));
+    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"abweichend\"], QPushButton#zettelwahl[zustand=\"fehlerhaft\"] { background: %1; border-color: %2; color: %3; }\n")
+             .arg(fl(Farbrolle::Fehler), rd(Farbrolle::Fehler), f(Farbrolle::Fehler));
+    s += QStringLiteral("QPushButton#zettelwahl:hover, QPushButton#zettelwahl:focus { border-color: %1; }\n"
+                        "QPushButton#zettelwahl:checked { border: 2px solid %1; font-weight: 700; }\n"
+                        "QLabel#zettelname { font-weight: 600; }\n")
+             .arg(akzent);
+    // Hauptaktion: gefüllt und größer; gesperrt ohne Füllung. Der Tastaturfokus ist ein Rahmen in Textfarbe.
+    const QString haupt = QStringLiteral("QPushButton[hauptaktion=\"true\"]");
+    const Knopffarben kn = hauptaktionsfarben(akzentfarbe());
+    s += QStringLiteral("%1 { background: %2; color: %3; border: 2px solid %2; border-radius: 6px; "
+                        "padding: 6px 16px; font-weight: 600; }\n")
+             .arg(haupt, kn.flaeche.name(), kn.schrift.name());
+    s += QStringLiteral("%1:hover { background: %2; }\n%1:pressed { background: %3; }\n%1:focus { border-color: %4; }\n")
+             .arg(haupt, kn.flaeche.darker(110).name(), kn.flaeche.darker(125).name(), text);
+    s += QStringLiteral("%1:disabled { background: %2; border: 2px solid %3; color: %4; }\n")
+             .arg(haupt, flaeche, rand, p.color(QPalette::Disabled, QPalette::ButtonText).name());
     auto stand = [&](const char *zustand, Farbrolle flaechenrolle, Farbrolle textrolle) {
         s += QStringLiteral("QLabel#turnierstand[zustand=\"%1\"] { background: %2; border-color: %3; color: %4; }\n")
                  .arg(QLatin1String(zustand), fl(flaechenrolle), rd(flaechenrolle), f(textrolle));
@@ -324,12 +346,8 @@ QString turnierSuchtext(const Turnier &t, int i)
 void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i, bool turniertag)
 {
     const Turnier &t = v.turniere[static_cast<size_t>(i)];
-    Turnierstand st = turnierstand(t);
+    const Turnierstand st = anzeigestand(v, t);
     const Turnier *fuehrend = fuehrendesTurnier(v, t);
-    if (fuehrend) {
-        st.zustand = zustandImAblauf(v, t);
-        st.kurz = "kombiniert";
-    }
     item->setText(0, turnierNavigationsTitel(t, i));
     item->setIcon(0, zustandsSymbol(st.zustand));
     // Noch nicht begonnen: Startzeit, dazu die Anwesenheit kurz („14:30 · 20/21“).
@@ -344,7 +362,12 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     item->setText(1, rechts);
     item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
     item->setForeground(1, farbe(Farbrolle::Gedaempft));
-    QString hinweis = kernText(zustandText(st.zustand));
+    // Die Leiste ist schmal: „fertig“ genügt, was noch offen ist, steht im Tooltip.
+    QString hinweis = kernText(standText(st));
+    if (st.endeOffen && !fuehrend) {
+        item->setText(1, hinweis);
+        hinweis += QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
+    }
     if (fuehrend) {
         hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(anzeigeBezeichnung(QString::fromStdString(fuehrend->titel)));
     } else if (st.zustand == Turnierzustand::Laeuft && !t.runden.empty()) {
@@ -448,6 +471,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             if (ids != f.wertungsrichterIds || effektiveTaenze(t, *r) != f.taenze || r->startnummern != f.startnummern)
                 return tr("Die Runde wurde geändert. Bitte neu freigeben.");
             const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
+            if (f.tanz >= 0) { // AJS: ein Bogen je Tanz
+                if (std::ranges::any_of(r->ajs.wertungen, [&](const AjsEintrag &e) {
+                        return e.tanz == f.tanz && e.wertungsrichterId == wr && (e.wert1 >= 0 || e.wert2 >= 0);
+                    }))
+                    return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
+                continue;
+            }
             if (std::ranges::count(r->erfassteZettel, wr)
                 || std::ranges::any_of(r->lifts, [wr](const auto &l) { return l.wertungsrichterId == wr; }))
                 return tr("Für diesen Zettel liegt bereits eine Wertung vor.");
@@ -458,11 +488,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
         return {};
     };
-    connect(&digi, &DigiDienst::bogenAbgesendet, this, [this, aktuelleRunde](int id, int ri, int wr) {
-        const auto *b = m_server.digi().bogen(id, ri, wr);
+    connect(&digi, &DigiDienst::bogenAbgesendet, this, [this, aktuelleRunde](int id, int ri, int wr, int tanz) {
+        const auto *b = m_server.digi().bogen(id, ri, wr, tanz);
         auto *r = aktuelleRunde(id, ri);
         const bool uebernommen = r && b && trageBogenEin(m_veranstaltung, *b);
-        m_server.digi().meldeUebernahme(id, ri, wr, uebernommen); // Protokoll der digitalen Wertung
+        m_server.digi().meldeUebernahme(id, ri, wr, uebernommen, tanz); // Protokoll der digitalen Wertung
         if (uebernommen) {
             // Bei Importen ist „läuft“ zunächst nur aus der Runde abgeleitet.
             // Auch nach dem letzten Finalbogen muss die Korrektur möglich bleiben.
@@ -521,6 +551,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         // Nur den unveränderten Originalbogen zur Korrektur zurückgeben.
         const auto &ts = m_veranstaltung.turniere;
         const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
+        if (b.tanz >= 0)
+            return effektiveTaenze(*t, *r) == b.taenze && ajsBogenStehtImModell(*r, b);
         if (r->startnummern != b.startnummern || effektiveTaenze(*t, *r) != b.taenze
             || r->wertungen.size() != b.werte.size()
             || !std::ranges::count(r->erfassteZettel, b.wertungsrichterId)
@@ -539,7 +571,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
         return true;
     };
-    connect(&digi, &DigiDienst::bogenEntsperrt, this, [this, aktuelleRunde](int id, int ri, int wr) {
+    connect(&digi, &DigiDienst::bogenEntsperrt, this, [this, aktuelleRunde](int id, int ri, int wr, int tanz) {
         auto *r = aktuelleRunde(id, ri);
         if (!r)
             return;
@@ -550,11 +582,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
             if (j == static_cast<int>(ids.size()))
                 return;
-            for (auto &tanz : r->wertungen)
-                for (auto &paar : tanz)
-                    if (j < static_cast<int>(paar.size()))
-                        paar[j] = 0;
-            std::erase(r->erfassteZettel, wr);
+            if (tanz >= 0) {
+                entferneAjsDigiWerte(*r, wr, tanz);
+            } else {
+                for (auto &zeilen : r->wertungen)
+                    for (auto &paar : zeilen)
+                        if (j < static_cast<int>(paar.size()))
+                            paar[j] = 0;
+                std::erase(r->erfassteZettel, wr);
+            }
             bearbeitet();
             m_abgleichQuellen.clear();
             navigationGewaehlt();
@@ -610,6 +646,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         zeigeSeite(Seitenart::Turnier, turnier);
         if (m_turnierSeite)
             m_turnierSeite->zeigeWertungsrichter();
+        show();
+        raise();
+        activateWindow();
+    };
+    m_kontext.wertungsrichterStammdaten = [this](int) {
+        zeigeSeite(Seitenart::Wertungsrichter);
         show();
         raise();
         activateWindow();
@@ -1039,16 +1081,18 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, &Hauptfenster::wdsfUebernehmen);
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
-    turnier->addAction(tr("ES&V-Zugang …"), this, [this] { EsvZugangDialog(this).exec(); });
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
     turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
-    turnier->addAction(tr("&WDSF-Zugang …"), this, [this] { WdsfDialog(this).exec(); });
+    turnier->addSeparator();
+    QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
+                                               [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
     for (QAction *a : turnier->actions())
         // Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && !a->isSeparator())
+        // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten beide wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion;
@@ -1701,7 +1745,7 @@ void Hauptfenster::fuelleOffeneListe()
         i->setToolTip(f->standText());
         // B24: Zustandszeichen wie in der Navigation.
         if (index >= 0 && index < static_cast<int>(m_veranstaltung.turniere.size()))
-            i->setIcon(zustandsSymbol(turnierstand(m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
+            i->setIcon(zustandsSymbol(anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
     }
     const int zeile = std::max(m_offeneListe->sizeHintForRow(0), 22);
     m_offeneListe->setFixedHeight(std::min<int>(static_cast<int>(alle.size()), 5) * zeile + 6);
@@ -1721,9 +1765,9 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
         const QDate d = QDate::fromString(QString::fromStdString(tag), Qt::ISODate);
         int fertig = 0;
         for (int i : indizes)
-            fertig += turnierstand(m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
+            fertig += anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
         QAction *kopf = menue->addAction(
-            tr("%1  (%2 von %3 abgeschlossen)")
+            tr("%1  (%2 von %3 erledigt)")
                 .arg(d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy"))) : tr("Ohne Datum"))
                 .arg(fertig)
                 .arg(indizes.size()));
@@ -1733,7 +1777,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
         kopf->setEnabled(false);
         for (int i : indizes) {
             const Turnier &t = m_veranstaltung.turniere[static_cast<size_t>(i)];
-            const Turnierstand st = turnierstand(t);
+            const Turnierstand st = anzeigestand(m_veranstaltung, t);
             QString text = QStringLiteral("%1   %2").arg(zustandsZeichen(st.zustand), turnierNavigationsTitel(t, i));
             if (!t.uhrzeit.empty())
                 text = QString::fromStdString(t.uhrzeit) + QStringLiteral("   ") + text;
@@ -2647,11 +2691,31 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         raise();
         activateWindow();
     };
+    // Mit feststehendem Ergebnis im Schritt Turnierende ist die Datei das Endergebnis und
+    // braucht eine Endzeit; ohne Speichern bleibt sie offen.
+    const auto zuId = [this](int id) -> Turnier * {
+        const auto it = std::find_if(m_veranstaltung.turniere.begin(), m_veranstaltung.turniere.end(),
+                                     [id](const Turnier &x) { return x.id == id; });
+        return it == m_veranstaltung.turniere.end() ? nullptr : &*it;
+    };
+    Turnier *t = turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
+                     ? &m_veranstaltung.turniere[static_cast<std::size_t>(turnier)] : nullptr;
+    if (t)
+        if (const Turnier *f = fuehrendesTurnier(m_veranstaltung, *t))
+            t = zuId(f->id);
+    const bool endergebnis = t && !ausfall && endergebnisFuerUnterlagen(*t);
+    const int endeId = endergebnis && t->ablauf.ende.empty() && t->ablauf.zustand == Ablaufzustand::Laeuft ? t->id : 0;
+    if (endeId)
+        t->ablauf.ende = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     const bool gespeichert =
         zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
                       QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren);
+    if (Turnier *x = endeId && !gespeichert ? zuId(endeId) : nullptr;
+        x && x->ablauf.zustand == Ablaufzustand::Laeuft)
+        x->ablauf.ende.clear();
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
-    if (gespeichert && !ausfall && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
+    // Ein Zwischenstand erledigt den Punkt nicht.
+    if (gespeichert && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
         && !m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt) {
         m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
         bearbeitet();
@@ -2671,7 +2735,7 @@ void Hauptfenster::wdsfUebernehmen()
     const int turnierId = m_veranstaltung.turniere[index].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2741,7 +2805,7 @@ void Hauptfenster::wdsfHochladen()
     }
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2762,7 +2826,7 @@ void Hauptfenster::wdsfRangliste()
     const int turnierId = m_veranstaltung.turniere[static_cast<size_t>(index)].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2811,7 +2875,7 @@ void Hauptfenster::wdsfAktualisieren()
     }
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2852,6 +2916,7 @@ void Hauptfenster::wdsfAktualisieren()
             uebernimmWdsf(m_veranstaltung, *t, p.daten, was, b, [&dialog](const QString &land) { return dialog.kuerzel(land); }, jetzt);
             ++gesamt.turniere;
             gesamt.runden += b.runden;
+            gesamt.abgeschlossen += b.abgeschlossen;
             gesamt.rundenRoh += b.rundenRoh;
             gesamt.plaetzeVerglichen += b.plaetzeVerglichen;
             gesamt.plaetzeGleich += b.plaetzeGleich;
@@ -3346,9 +3411,10 @@ QString Hauptfenster::tastenkuerzelText() const
     QString html = tr("<h3>Menüs</h3>") + QStringLiteral("<table>") + zeilen.join(QString()) + QStringLiteral("</table>");
     html += tr("<h3>Wertungszettel erfassen</h3>") + QStringLiteral("<table>")
             + zeile(tr("Leertaste, X"), tr("Kreuz setzen bzw. entfernen, weiter zum nächsten Feld"))
-            + zeile(tr("Entf, Rücktaste"), tr("Eintrag löschen"))
-            + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld eines als vollständig "
-                                      "vermerkten Zettels: zum nächsten Wertungsrichter"))
+            + zeile(tr("Entf"), tr("Eintrag löschen, weiter zum nächsten Feld"))
+            + zeile(tr("Rücktaste"), tr("Ablauf: letzte Eingabe zurücknehmen und dorthin zurück"))
+            + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl "
+                                      "bzw. Plätze stimmen, und zum nächsten Wertungsrichter"))
             + zeile(tr("Ziffern"), tr("Endrunde: Platz eintragen (ab 10 Paaren zweistellig)"))
             + zeile(tr("L"), tr("Endrunde, Zettel eines Wertungsrichters: Liftwertung eintragen"))
             + zeile(strgPlus() + tr("Eingabe"), tr("Ablauf: Zettel als vollständig vermerken, weiter zum nächsten "

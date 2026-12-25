@@ -8,13 +8,16 @@
 // im Turnier (Turnier::ablauf) und wird mit der Veranstaltung gespeichert.
 #pragma once
 
+#include "eingabetabelle.h"
 #include "kern/ablauf.h"
 #include "seiten.h"
 
+#include <QElapsedTimer>
 #include <QTableWidget>
 
 #include <functional>
 #include <string>
+#include <utility>
 
 class QCheckBox;
 class QComboBox;
@@ -32,15 +35,22 @@ class QTimer;
 namespace tz {
 
 class RundenSeite;
+class ZettelLeiste;
 class AjsRundenDialog;
 enum class AjsDialogSeite;
 
 // Eingabe eines Wertungszettels: Zeilen = Paare, Spalten = Tänze.
 // Kreuzrunde: x, 1, + oder Leertaste setzen das Kreuz, -, 0, / oder Entf
 // löschen es. Endrunde: Ziffern tragen den Platz ein (ab 10 Paaren zwei
-// Ziffern oder Eingabetaste), L = Lift, Entf löscht. Danach geht es zum
-// nächsten Paar, nach dem letzten Paar zum ersten des nächsten Tanzes; am
+// Ziffern oder Eingabetaste), L = Lift, Entf löscht; einen Platz, den es
+// nicht gibt, nimmt die Tabelle nicht an. Danach geht es zum nächsten Paar,
+// nach dem letzten Paar zum ersten des nächsten Tanzes. Der gedruckte Zettel
+// hat 15 Paare je Seite (druck.h, zettelFelder): Bei mehr Paaren läuft die
+// Eingabe Seite für Seite, erst alle Tänze der Seite, dann die nächste. Am
 // letzten Feld des Zettels bleibt die Auswahl stehen.
+// Rücktaste gleich nach einer Eingabe nimmt diese zurück und geht dorthin;
+// sonst leert sie das gewählte Feld. Tasten ohne Bedeutung piepen, damit beim
+// Abtippen mit Blick aufs Papier keine Eingabe unbemerkt fehlt.
 // B5: Strg+Eingabe = Zettel fertig, nächster Wertungsrichter (fertigUndWeiter);
 // Bild ab/auf = nächster/voriger Wertungsrichter (blaettern); Eingabe am
 // letzten Feld meldet amZettelende.
@@ -49,6 +59,10 @@ class ZettelTabelle : public QTableWidget {
 public:
     explicit ZettelTabelle(QWidget *eltern = nullptr);
     void setzeModus(bool platz, int paare) { m_platz = platz; m_paare = paare; }
+    // Zeilen in dieser Folge zeigen und durchlaufen (Startfolge bei Einzelvorträgen, wie gedruckt); leer: von oben.
+    void setzeZeilenfolge(const std::vector<int> &zeilen);
+    int zettelseite() const;  // Seite des gedruckten Zettels, auf der das gewählte Feld steht (ab 0)
+    int zettelseiten() const;
     // Für Tastatur und Selbsttest: Wert eintragen (-1 = Lift, 0 = leer).
     void trageEin(int zeile, int spalte, int wert);
     // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen.
@@ -59,16 +73,23 @@ signals:
     void fertigUndWeiter();
     void blaettern(int richtung);
     void amZettelende();
+    void ungueltigerPlatz(int platz); // nichts eingetragen, die Marke bleibt stehen
 
 protected:
     void keyPressEvent(QKeyEvent *e) override;
+    void paintEvent(QPaintEvent *e) override; // Trennlinie zwischen den Zettelseiten
 
 private:
+    // Feld nach (richtung 1) oder vor (-1) dem gewählten in Zettelfolge; {-1, -1}: keins.
+    std::pair<int, int> nachbar(int richtung) const;
     void weiter();
-    bool amLetztenFeld() const;
+    void eingetragen(int wert); // Wert ins gewählte Feld, dann weiter; Rücktaste nimmt ihn zurück
+    bool amLetztenFeld() const { return nachbar(1).first < 0; }
     bool m_platz = false;
     int m_paare = 0;
-    int m_puffer = 0;
+    int m_puffer = 0;                       // erste Ziffer eines zweistelligen Platzes, steht schon im Feld
+    std::pair<int, int> m_pufferFeld{-1, -1};
+    std::pair<int, int> m_nachEingabe{-1, -1}; // Feld, in das die letzte Eingabe weitergesprungen ist
 };
 
 class AblaufSeite : public Seite {
@@ -77,7 +98,6 @@ public:
     AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
 
-    Q_SIGNAL void digisOeffnen();
 
     // „Weiter“ mit allen Übergängen (Turnier beginnen, Runden anlegen,
     // abschließen); false, wenn gesperrt oder abgelehnt.
@@ -111,11 +131,17 @@ public:
     void trageSchrittvermerkEin(int startnummer, bool disqualifikation);
     void entferneSchrittvermerkFuer(int startnummer);
     bool schrittkontrolleFreigegeben() const;
-    void wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool abNaechsterRundeOhne);
+    // weiterOhne: mit den übrigen weiterwerten; false, wenn dafür zu wenige bleiben (Meldung).
+    bool wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne);
+    // Letzten Ausfall oder Ersatz zurücknehmen, mit Rückfrage und Vermerk; false = gesperrt (Meldung) oder verneint.
+    bool nimmWrWechselZurueck();
     // F2: Ersatzwertungsrichter nach pruefeWertungsrichterErsatz (vor Beginn
     // Turnierleiter, danach nur mit bestätigter Entscheidung der Chairperson
     // und Begründung; ohne Chairperson gesperrt). false = abgelehnt (Meldung).
     bool ersetzeWertungsrichter(int altId, int neuId, const QString &begruendung, bool chairpersonBestaetigt);
+    // Ab welcher Runde ein Ausfall oder Ersatz jetzt gilt, wie im Dialog „Wertungsrichter fällt aus“.
+    QString gerichtswechselText() const;
+    QPushButton *wrAusfallKnopf() const { return m_wrAusfall; }
     // F1: Genehmigung nach TSO D 8.1.8 bestätigen (wer/wann); false bei leerem Text.
     bool bestaetigeGenehmigung(const QString &durch);
     // B5: Zettel des gewählten Wertungsrichters als vollständig vermerken und zum
@@ -167,6 +193,13 @@ public:
     QPushButton *wrZuteilenKnopf() const { return m_wrZuteilen; }
     QPushButton *trotzdemKnopf() const { return m_trotzdem; }
     QLabel *hinweise() const { return m_hinweise; }
+    QLabel *rundenHinweise() const { return m_rundenHinweise; }
+    QLabel *losText() const { return m_losText; }
+    QLabel *wertungstext() const { return m_wertungstext; }
+    QSpinBox *gruppenFeld() const { return m_gruppen; }
+    QPushButton *losKnopf() const { return m_losen; }
+    QPushButton *externKnopf() const { return m_extern; }
+    QPushButton *nachrueckKnopf() const { return m_nachruecken; }
     QPushButton *weiterKnopf() const { return m_weiter; }
     QPushButton *zurueckKnopf() const { return m_zurueck; }
     QPushButton *laeuftKnopf() const { return m_laeuft; } // Startsignal für den Zeitplan
@@ -176,12 +209,19 @@ public:
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
-    QComboBox *wrWahl() const { return m_wrWahl; }
+    QPushButton *ajsErfassenKnopf() const { return m_ajsErfassen; }
+    QTableWidget *ajsStand() const { return m_ajsStand; }
+    QLabel *ajsKopf() const { return m_ajsKopf; }
+    ZettelLeiste *zettelLeiste() const { return m_zettelLeiste; }
+    QLabel *zettelName() const { return m_zettelName; }
     ZettelTabelle *zettel() const { return m_zettel; }
+    QPushButton *alleAnwesendKnopf() const { return m_alleAnwesend; }
     QCheckBox *zettelFertig() const { return m_zettelFertig; }
     QLabel *zettelStand() const { return m_zettelStand; }
     QCheckBox *genehmigtNachweis() const { return m_genehmigt; }
     QTableWidget *kreuzsummen() const { return m_summen; }
+    QLabel *zettelseite() const { return m_zettelSeite; }
+    QLabel *summenStand() const { return m_summenStand; }
     QComboBox *eingabeart() const { return m_eingabeart; }
     QComboBox *schnittWahl() const { return m_schnittWahl; }
     QLineEdit *begruendung() const { return m_begruendung; }
@@ -199,7 +239,12 @@ public:
 private:
     Ablaufkontext kontext() const;
     std::string jetzt() const;
-    bool frage(const QString &titel, const QString &text) const;
+    // verb = Beschriftung des bestätigenden Knopfs, z. B. „Neu auslosen“ (daneben „Abbrechen“);
+    // leer = Ja/Nein, nur für echte Wissensfragen.
+    bool frage(const QString &titel, const QString &text, const QString &verb = {}) const;
+    // Gleichstand um Platz 1: beide Entscheidungen werden vermerkt, Abbruch nicht.
+    enum class Gleichstandwahl { Abbruch, Stichrunde, Geteilt };
+    Gleichstandwahl frageGleichstand(const QString &titel, const QString &text) const;
     void meldung(const QString &titel, const QString &text) const;
     Runde *runde() const;
 
@@ -212,33 +257,48 @@ private:
     QWidget *baueEnde();
 
     void aktualisiere();       // alles neu aus dem Modell
-    void aktualisiereStart();  // „Runde läuft“ (docs/zeitplan.md)
+    void aktualisiereStart();  // „Start der Runde melden“ (docs/zeitplan.md)
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
     void fuelleSchritt();
     void fuelleUnterlagen();
     void fuellePruefung();
     void fuelleCheckin();
     void fuelleRundenermittlung();
+    QString auslosungHtml(const Turnier &t, const Runde &r) const;
     void waehleWertungsverfahren();
-    bool ajsDialog(AjsDialogSeite seite);
+    // Erfassung ab dem Zettel des Wertungsrichters im Tanz; 0 = erster offener Zettel.
+    bool ajsDialog(AjsDialogSeite seite, int wertungsrichterId = 0, int tanz = 0);
     bool uebernehmeAjs(const AjsRundenDialog &d); // Ergebnis des Dialogs ins Turnier
+    void fuelleAjsStand();     // Stand je Wertungsrichter und Tanz
     bool testWertung();        // Testmodus: Wertungen füllen, bis ein Schnitt möglich ist
     void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
     bool testAjsFolgerunde();  // Testmodus: Folgerunde einer AJS-Runde ohne Dialog
     void fuelleWertung();
+    void beginneErfassung(); // Eintritt in den Schritt: erster offener Zettel, Fokus in die Tabelle
     void fuelleZettel();
+    bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
     void fuelleEnde();
     void geaendert();
 
     void zettelWert(int zeile, int spalte, int wert);
     void zettelEnde();
+    void zeigeZettelseite();
+    void zeigeSummenstand(); // Kontrolle: alle Kreuze gegen Wertungsrichter × Tänze × Vorgabe
+    void summeWeiter(int zeile); // Kreuzsummen: nächstes Paar, nach dem letzten das erste offene oder „Weiter“
+    // Nach einer geänderten Wertung: gedruckte Ergebnisliste und Bericht gelten nicht mehr als erstellt.
+    void wertungGeaendert();
+    int schnittvorschlag() const; // Paare des Vorschlags, 0 = keiner
+    // Nach dem Schrittwechsel: Fokus auf die nächste Hauptaktion; ein zweiter Druck im selben Zug gilt nicht.
+    void fokusNachSchritt();
     void waehleWertungsrichter(int index);
     void ausfallDialog();
     void schrittDialog();
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereBeschlussKnoepfe();
     void wrAusfallDialog();
+    bool gerichtswechselAbDieserRunde() const;
+    QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
     void nachrueckDialog();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
@@ -246,6 +306,7 @@ private:
     void rolleGewaehlt(bool beisitzer);
 
     RundenSeite *m_runden;
+    QObject *m_radsperre; // Mausrad verstellt keine Felder in rollenden Listen und Seiten
     bool m_fuellt = false;
     std::function<bool(const QString &, const QString &)> m_frage;
     std::function<QString(const QString &, const QString &)> m_text;
@@ -263,6 +324,8 @@ private:
     void pulse(bool an);
     QLabel *m_warnung;
     QPushButton *m_wrEinchecken, *m_wrPruefen;
+    QAction *m_wrWechselZurueck = nullptr; // Menü „Sonderfall …“
+    QPushButton *m_wrAusfall = nullptr; // Schritt „Rundenermittlung“
     QTimer *m_pulsUhr;
     int m_pulse = 0;
     QString m_warnungAlt;
@@ -293,11 +356,13 @@ private:
     void fuelleKombination();
     // Check-in
     QTableWidget *m_checkin;
-    QLabel *m_checkinZahl;
-    QPushButton *m_nachmeldenKnopf = nullptr, *m_suchenKnopf = nullptr; // Texte mit Starterbezeichnung
+    QLabel *m_checkinRegel;
+    QPushButton *m_alleAnwesend = nullptr;
+    QPushButton *m_nachmeldenKnopf = nullptr; // Text mit Starterbezeichnung
+    QLabel *m_begruendungZeile = nullptr; // nur sichtbar, wo eine Begründung nötig oder eingetragen ist
     QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung
-    QLabel *m_rundeInfo, *m_losText;
+    QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText, *m_wertungstext;
     QSpinBox *m_vorgabe, *m_gruppen;
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
@@ -308,14 +373,24 @@ private:
     // Wertung
     QStackedWidget *m_wertungStapel;
     QWidget *m_klassischeWertung, *m_ajsWertung;
+    QPushButton *m_ajsErfassen;
+    QLabel *m_ajsKopf;       // Toleranz und Gruppen
+    QTableWidget *m_ajsStand; // nur lesend; Doppelklick oder Eingabe öffnet den Zettel
     QWidget *m_testleiste = nullptr;
     QPushButton *m_zufall = nullptr;
     QPushButton *m_durchlauf = nullptr;
-    QComboBox *m_wrWahl;
+    ZettelLeiste *m_zettelLeiste; // Wahl und Zustand der Zettel
+    QLabel *m_zettelName;         // gewählter Wertungsrichter
     ZettelTabelle *m_zettel;
     QCheckBox *m_zettelFertig;
+    QLabel *m_zettelTasten = nullptr; // Platzierungsrunde: Strg+Eingabe, sonst am Haken
+    QElapsedTimer m_schrittUhr; // seit dem letzten Schrittwechsel, gegen doppeltes Enter
+    int m_vorschlagVorher = 0;  // Schnittvorschlag beim Eintritt in die Erfassung
+    std::pair<int, int> m_erfasst{-1, -1}; // Turnier und Runde, deren Erfassung begonnen ist
     QLabel *m_zettelStand;
-    QTableWidget *m_summen;
+    EingabeTabelle *m_summen;
+    QLabel *m_summenStand = nullptr;
+    QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_schritt = nullptr;       // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt

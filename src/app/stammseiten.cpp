@@ -8,6 +8,7 @@
 #include "kern/doppelstart.h"
 #include "systemmeldung.h"
 
+#include <QDateTime>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
@@ -61,11 +62,6 @@ QLabel *hinweis(const QString &text, QWidget *eltern)
     l->setObjectName(QStringLiteral("hinweis"));
     l->setWordWrap(true);
     return l;
-}
-
-bool hatWertungen(const Turnier &t)
-{
-    return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !ohneWertungen(r); });
 }
 
 } // namespace
@@ -217,6 +213,7 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     if (m_fuellt || item->row() >= static_cast<int>(pool.size()))
         return;
     Wertungsrichter &w = pool[static_cast<size_t>(item->row())];
+    const Wertungsrichter vorher = w;
     const std::string text = ss(item->text());
     switch (item->column()) {
     case 0: {
@@ -251,6 +248,7 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     case 8: w.wdsfId = ss(item->text().trimmed()); break;
     default: return;
     }
+    vermerkeWertungsrichterangaben(*m_k.v, vorher, w, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
     zeigeNationssprache(item->row());
     m_k.geaendert();
 }
@@ -278,7 +276,9 @@ void WertungsrichterSeite::pruefeEsv(int personId)
         if (p == pool.end() || qs(p->verbandsId) != dtvId)
             return; // inzwischen entfernt oder die ID geändert
         const int z = static_cast<int>(p - pool.begin());
+        const Wertungsrichter vorher = *p;
         const bool neu = e.gefunden && ergaenzeEsvStammdaten<Wertungsrichter>(*p, e.daten, &uebernimmEsvStammdaten);
+        vermerkeWertungsrichterangaben(*m_k.v, vorher, *p, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         const bool gemerkt = e.merke(p->esvLizenzen);
         if (z < m_tabelle->rowCount()) {
             m_fuellt = true;
@@ -333,20 +333,21 @@ void WertungsrichterSeite::entferne()
     if (z < 0 || z >= static_cast<int>(pool.size()))
         return;
     const Wertungsrichter &w = pool[static_cast<size_t>(z)];
+    // Laufende Turniere und gewertete Runden behalten ihr Wertungsgericht, auch gegen das Löschen aus der Liste.
+    if (const std::string sperre = wertungsrichterEntfernenGesperrt(*m_k.v, w.id); !sperre.empty()) {
+        Systemmeldung::information(this, tr("Wertungsrichter entfernen"), kernText(sperre));
+        return;
+    }
     QStringList turniere;
-    bool gewertet = false;
     for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
         if (std::count(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id)) {
             turniere << anzeigeTitel(t, i);
-            gewertet = gewertet || hatWertungen(t);
         }
     }
     QString frage = tr("„%1“ aus der Liste der Veranstaltung entfernen?").arg(qs(w.name));
     if (!turniere.isEmpty())
         frage += QLatin1Char('\n') + tr("Zugeteilt in: %1.").arg(turniere.join(QStringLiteral(", ")));
-    if (gewertet)
-        frage += QLatin1Char('\n') + tr("Seine Wertungen gehen dabei verloren.");
     if (Systemmeldung::question(this, tr("Wertungsrichter entfernen"), frage) != QMessageBox::Yes)
         return;
     entferneWertungsrichter(*m_k.v, w.id);

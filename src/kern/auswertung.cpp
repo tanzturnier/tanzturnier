@@ -226,6 +226,104 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
     return e;
 }
 
+// --- Zettel je Wertungsrichter ------------------------------------------------
+
+Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto spalte = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wertungsrichterId) - wr.begin());
+    if (spalte == wr.size())
+        return Zettelzustand::Offen;
+    if (erfassungsart(r) == Erfassungsart::Plaetze) {
+        if (r.startnummern.empty() || r.wertungen.empty() || r.wertungen.size() != effektiveTaenze(t, r).size())
+            return Zettelzustand::Offen;
+        if (!zettelmaengel(t, r, wertungsrichterId).empty())
+            return Zettelzustand::Fehlerhaft;
+        bool offen = false;
+        for (std::size_t d = 0; d < r.wertungen.size(); ++d) {
+            if (r.wertungen[d].size() != r.startnummern.size())
+                return Zettelzustand::Offen;
+            for (std::size_t s = 0; s < r.wertungen[d].size(); ++s) {
+                const auto &zeile = r.wertungen[d][s];
+                if ((spalte >= zeile.size() || zeile[spalte] == 0) && !feldDurchAusfall(r, static_cast<int>(d), static_cast<int>(s))
+                    && !feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(spalte)))
+                    offen = true;
+            }
+        }
+        return offen ? Zettelzustand::Offen : Zettelzustand::Fertig;
+    }
+    if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), wertungsrichterId) == r.erfassteZettel.end())
+        return Zettelzustand::Offen;
+    return kreuzabweichungen(t, r, wertungsrichterId).empty() ? Zettelzustand::Fertig : Zettelzustand::Abweichend;
+}
+
+std::vector<Kreuzabweichung> kreuzabweichungen(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    std::vector<Kreuzabweichung> l;
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto spalte = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wertungsrichterId) - wr.begin());
+    if (spalte == wr.size() || erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze)
+        return l;
+    int d = 0;
+    for (const auto &tanz : effektiveKreuze(r)) {
+        int kreuze = 0;
+        for (const auto &zeile : tanz)
+            kreuze += spalte < zeile.size() && zeile[spalte] ? 1 : 0;
+        if (kreuze != r.zuQualifizieren)
+            l.push_back({d, kreuze});
+        ++d;
+    }
+    return l;
+}
+
+std::vector<Zettelmangel> zettelmaengel(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    std::vector<Zettelmangel> l;
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto spalte = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wertungsrichterId) - wr.begin());
+    if (spalte == wr.size() || erfassungsart(r) != Erfassungsart::Plaetze)
+        return l;
+    for (std::size_t d = 0; d < r.wertungen.size(); ++d) {
+        if (r.wertungen[d].size() != r.startnummern.size())
+            continue;
+        std::vector<int> plaetze;
+        for (std::size_t s = 0; s < r.wertungen[d].size(); ++s) {
+            const auto &zeile = r.wertungen[d][s];
+            if (!feldDurchAusfall(r, static_cast<int>(d), static_cast<int>(s))
+                && !feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(spalte)))
+                plaetze.push_back(spalte < zeile.size() ? zeile[spalte] : 0);
+        }
+        if (std::find(plaetze.begin(), plaetze.end(), 0) != plaetze.end())
+            continue; // Tanz noch in Arbeit
+        if (const Platzmaengel m = pruefePlaetze(plaetze); !m.leer())
+            l.push_back({m, static_cast<int>(d)});
+    }
+    return l;
+}
+
+std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto &taenze = effektiveTaenze(t, r);
+    std::string einzeln, liste;
+    int stellen = 0;
+    for (std::size_t j = 0; j < wr.size(); ++j) {
+        const Wertungsrichter *x = findeWertungsrichter(v, wr[j]);
+        const std::string kennung = x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1);
+        std::string wo;
+        for (const Zettelmangel &m : zettelmaengel(t, r, wr[j])) {
+            const auto d = static_cast<std::size_t>(m.tanz);
+            const std::string tanz = d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
+            wo += (wo.empty() ? "" : ", ") + tanz;
+            if (++stellen == 1)
+                einzeln = satz("Zettel %1, %2 – %3", kennung, tanz, platzmaengelText(m));
+        }
+        if (!wo.empty())
+            liste += (liste.empty() ? "" : ", ") + kennung + " (" + wo + ")";
+    }
+    return stellen > 1 ? satz("Plätze doppelt oder fehlend auf Zettel %1", liste) : einzeln;
+}
+
 // --- Kreuzrunde ---------------------------------------------------------------
 
 std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r)
@@ -608,6 +706,9 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
             const Rundenergebnis e = werteRunde(t, r);
             s.wertungenVollstaendig = e.vollstaendig;
             s.pruefhinweise = e.fehler;
+            // Mit der Kennung des Wertungsrichters statt der Spaltennummer.
+            if (const std::string m = zettelmaengelText(v, t, r); !m.empty() && !e.fehler.empty())
+                s.pruefhinweise = {m};
             if (erfassungsart(r) == Erfassungsart::AjsWerte)
                 s.naechsteRundeFestgelegt = s.endrunde || i + 1 < t.runden.size();
         }
@@ -624,7 +725,9 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
     for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
-        l.wertungsgerichtFehler += h.schwere == Pruefhinweis::Schwere::Fehler;
+        if (h.schwere == Pruefhinweis::Schwere::Fehler)
+            l.wertungsgerichtFehler.push_back(h.text);
+    l.wertungsgerichtFest = wertungsgerichtGesperrt(t);
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         if (istPlatzierungsrunde(r))
@@ -766,13 +869,8 @@ bool turnierHatBegonnen(const Turnier &t)
         || t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
         return true;
     for (const Runde &r : t.runden) {
-        if (!r.beendet.empty())
+        if (rundeGewertet(r))
             return true;
-        for (const auto &tanz : r.wertungen)
-            for (const auto &starter : tanz)
-                for (int w : starter)
-                    if (w != 0)
-                        return true;
     }
     return false;
 }

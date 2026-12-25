@@ -68,6 +68,8 @@ struct Kontext {
     std::function<void(int turnier, bool ausfall)> esvDatei;
     // Turnierseite im Hauptfenster mit dem Reiter „Wertungsrichter“ (Zuteilung zum Turnier).
     std::function<void(int turnier)> wertungsrichterZuteilen;
+    // Zentrale Liste der Wertungsrichter (Name, Verein, Kennung).
+    std::function<void(int turnier)> wertungsrichterStammdaten;
     // R13: Sicherung vor dem Ersetzen von Runden. kannSichern: Sicherung
     // eingeschaltet und Veranstaltung gespeichert. sichereVorErsetzen legt die
     // Sicherung des aktuellen Stands an; false mit Grund in `fehler`.
@@ -100,6 +102,9 @@ Runde *endrunde(Turnier &t);
 const Runde *endrunde(const Turnier &t);
 // Anzeigename: Titel oder aus Startgruppe/Klasse/Art gebildet.
 QString anzeigeTitel(const Turnier &t, int index);
+// Dazu bei WDSF-Turnieren die Turnierform aus dem Regelwerk, wenn der Titel sie nicht
+// schon nennt: „Adult Standard (WDSF World Open)“.
+QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index);
 // Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
 QString tagFilterText(const std::string &iso);
 QString flaechenFilterText(const Flaeche &f);
@@ -227,7 +232,9 @@ public:
     // Fläche zuordnen (0 = keine).
     void setzeFlaeche(int flaecheId);
     QPushButton *panelKnopf() const { return m_panelKnopf; }
-    // Ersatz für die Begründungsabfrage beim Leitungswechsel (Selbsttest).
+    // Grund, warum die Zuteilung nur angezeigt wird (nach der ersten Wertung).
+    QLabel *zuteilungGesperrt() const { return m_wrGesperrt; }
+    // Ersatz für die Begründungsabfrage bei Leitungswechsel und Korrektur der Zuteilung (Selbsttest).
     void setzeBegruendungsabfrage(std::function<QString(const QString &, const QString &)> f) { m_abfrage = std::move(f); }
     QComboBox *turnierleiterWahl() const { return m_turnierleiter; }
     // Reiter „Wertungsrichter“ (Zuteilung zum Turnier) zeigen.
@@ -255,6 +262,7 @@ private:
     const Wettbewerbsart *wettbewerbsart() const;
 
     QLabel *m_kopf;
+    QLabel *m_wrGesperrt = nullptr;
     QTabWidget *m_reiter;
     QLineEdit *m_titel, *m_nummer, *m_wdsfNummer, *m_kuerzel, *m_zulassung;
     QDateEdit *m_datum;
@@ -338,9 +346,12 @@ public:
     // Wertet die Endrunde aus; false, wenn sie (noch) nicht auswertbar ist. Ohne
     // `nur` stehen weitere Finals (Kleines Finale) mit ihren Plätzen darunter.
     bool zeige(const Veranstaltung &v, const Turnier &t, QString *grund = nullptr, const Runde *nur = nullptr);
+    // Erklärung der Spalten nach `zeige`; „SR“ nur, wenn es in der Tabelle steht.
+    QString legende(const Veranstaltung &v, const Turnier &t) const;
 
 private:
     void haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &r, const Endrundenauswertung &a);
+    bool m_mitStichrunde = false;
 };
 
 class EndrundeSeite : public Seite {

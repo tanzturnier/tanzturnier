@@ -272,7 +272,7 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     case 405:
         return f(Art::ZuFrueh, tr("Die ESV nimmt das Ergebnis erst ab Turnierbeginn an."));
     case 406:
-        return f(Art::Medientyp, tr("Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter ESV-Zugang die andere "
+        return f(Art::Medientyp, tr("Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter Zugangsdaten DTV/WDSF die andere "
                                     "Fassung wählen."));
     case 415:
         return f(Art::ProgrammVeraltet, tr("Die ESV verlangt eine neuere Version des Programms."));

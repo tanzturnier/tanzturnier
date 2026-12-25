@@ -143,7 +143,7 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal);
 QString kurzTitel(const Turnier &t, int index);
 // Grund, warum die Skating-Endrunde noch kein Ergebnis hat; leer = auswertbar
 // (listen.cpp, dieselbe Prüfung wie Ergebnisliste und Wertungstabelle).
-QString endrundeOffen(const Turnier &t);
+QString endrundeOffen(const Veranstaltung &v, const Turnier &t);
 
 // --- Vom Kern als Daten gelieferte Sätze (uebersetzung.cpp) ----------
 // Hinweise zur Schrittbegrenzung (kern/auswertung.h, schritthinweise).

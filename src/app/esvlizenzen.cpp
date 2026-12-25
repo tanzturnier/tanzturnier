@@ -6,6 +6,7 @@
 #include "systemfarben.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QLabel>
@@ -288,7 +289,9 @@ void EsvLizenzDialog::uebernimm()
         if (zeile.richter) {
             for (Wertungsrichter &w : m_v.wertungsrichter)
                 if (w.id == zeile.id) {
+                    const Wertungsrichter vorher = w;
                     neu = uebernimmEsvStammdaten(w, zeile.daten);
+                    vermerkeWertungsrichterangaben(m_v, vorher, w, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
                     name = qs(w.name);
                 }
         } else {

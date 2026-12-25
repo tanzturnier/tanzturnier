@@ -414,6 +414,8 @@ private:
             return T("Endrunde", "Final");
         if (index == 0)
             return T("Vorrunde", "First round");
+        if (const std::string w = tz::rundenName(t, index); w == "Halbfinale" || w == "Viertelfinale") // WDSF
+            return q(en_ ? englischerRundenname(w) : w);
         int nr = 0;
         for (int i = 1; i <= index; ++i)
             nr += istAuswahlrunde(t.runden[static_cast<std::size_t>(i)]) ? 1 : 0;
@@ -522,7 +524,9 @@ private:
         case Turnierzustand::Ausgefallen: return T("fällt aus", "cancelled");
         case Turnierzustand::Abgeschlossen:
             if (l.laufend >= 0)
-                return T("abgeschlossen – Ergebnis der %1 liegt nicht vor", "finished – no result for the %1")
+                return T(rundenName(t, l.laufend).endsWith(QStringLiteral("finale")) ? "abgeschlossen – Ergebnis des %1s liegt nicht vor"
+                                                                                     : "abgeschlossen – Ergebnis der %1 liegt nicht vor",
+                         "finished – no result for the %1")
                     .arg(rundenName(t, l.laufend));
             return T("abgeschlossen", "finished");
         case Turnierzustand::NichtBegonnen:
@@ -959,6 +963,12 @@ QString Exporter::offizielle(const Turnier &t) const
                   .arg(h(w->kennung.empty() ? wrKennung(static_cast<int>(i)) : w->kennung), td(h(w->name)),
                        o_.vereine ? td(h(w->verein.name)) : QString());
     }
+    // Ersetzte und ausgefallene: ihre Kennung steht noch in den Tabellen der früheren Runden.
+    for (int id : ehemaligeWertungsrichter(t))
+        if (const Wertungsrichter *w = findeWertungsrichter(v_, id))
+            wr += QStringLiteral("<tr><th scope=\"row\">%1</th>%2%3</tr>\n")
+                      .arg(h(w->kennung), td(T("%1 (ausgefallen)", "%1 (withdrawn)").arg(h(w->name))),
+                           o_.vereine ? td(h(w->verein.name)) : QString());
     if (!wr.isEmpty())
         s += tabelle(T("Wertungsrichter", "Adjudicators"),
                      QStringLiteral("<tr>%1%2%3</tr>\n").arg(th(T("Kennung", "Code")), th(T("Name", "Name")),
@@ -1126,7 +1136,9 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += tabelle(T("Rangliste", "Ranking"), kopf, rumpf);
         if (zwischenstand)
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
-                     .arg(beendet ? h(T("Für die %1 liegt kein auswertbares Ergebnis vor; ihre Paare stehen ohne Platz.",
+                     .arg(beendet ? h(T(rundenName(t, l.laufend).endsWith(QStringLiteral("finale"))
+                                            ? "Für das %1 liegt kein auswertbares Ergebnis vor; seine Paare stehen ohne Platz."
+                                            : "Für die %1 liegt kein auswertbares Ergebnis vor; ihre Paare stehen ohne Platz.",
                                         "No valid result is available for the %1; its couples are listed without a rank.")
                                           .arg(rundenName(t, l.laufend)))
                                   : T("Vorläufig: Paare ohne Platz tanzen noch.", "Provisional: couples without a rank are still competing."));
@@ -1431,7 +1443,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
                              QStringLiteral("zahl")));
         s += QStringLiteral("<section aria-labelledby=\"ausgeschieden\">\n<h2 id=\"ausgeschieden\">%1</h2>\n")
                  .arg(T("Ausgeschiedene Paare", "Eliminated couples"));
-        s += tabelle(T("Ausgeschieden in der %1", "Eliminated in the %1").arg(titel), k, b);
+        s += tabelle(T(titel.endsWith(QStringLiteral("finale")) ? "Ausgeschieden im %1" : "Ausgeschieden in der %1", "Eliminated in the %1").arg(titel), k, b);
         if (aus.front().ohneKreuze)
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                      .arg(T("Kreuze liegen nicht vor; angegeben ist der gemeinsame Platzbereich der Runde.",

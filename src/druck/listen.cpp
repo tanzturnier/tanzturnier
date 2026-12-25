@@ -239,7 +239,7 @@ struct Endrunde {
     QString fehler;
 };
 
-Endrunde pruefeEndrunde_(const Turnier &t, const Runde *r)
+Endrunde pruefeEndrunde_(const Veranstaltung &v, const Turnier &t, const Runde *r)
 {
     Endrunde e;
     e.runde = r;
@@ -259,8 +259,12 @@ Endrunde pruefeEndrunde_(const Turnier &t, const Runde *r)
     const Endrundenauswertung a = werteEndrundeImTurnier(t, *r);
     if (!a.auswertbar) {
         QStringList h;
-        for (const auto &s : a.fehler)
-            h << q(s);
+        // Mit der Kennung des Wertungsrichters statt der Spaltennummer.
+        if (const std::string m = zettelmaengelText(v, t, *r); !m.empty())
+            h << q(m);
+        else
+            for (const auto &s : a.fehler)
+                h << q(s);
         e.fehler = QStringLiteral("Endrunde unvollständig: ")
                    + (a.vollstaendig ? h.join(QStringLiteral("; ")) : QStringLiteral("Wertungen fehlen."));
         return e;
@@ -269,16 +273,16 @@ Endrunde pruefeEndrunde_(const Turnier &t, const Runde *r)
     return e;
 }
 
-Endrunde letzteEndrunde(const Turnier &t)
+Endrunde letzteEndrunde(const Veranstaltung &v, const Turnier &t)
 {
-    return pruefeEndrunde_(t, platzierungsrunde(t));
+    return pruefeEndrunde_(v, t, platzierungsrunde(t));
 }
 
 } // namespace
 
 // Grund, warum die Endrunde (Skating) noch kein Ergebnis hat; leer = auswertbar.
 // Dieselbe Prüfung wie Ergebnisliste und Wertungstabelle.
-QString druckintern::endrundeOffen(const Turnier &t) { return letzteEndrunde(t).fehler; }
+QString druckintern::endrundeOffen(const Veranstaltung &v, const Turnier &t) { return letzteEndrunde(v, t).fehler; }
 
 namespace {
 
@@ -1182,7 +1186,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     if (!r)
         return d;
     if (istPlatzierungsrunde(*r)) {
-        const Endrunde e = pruefeEndrunde_(t, r);
+        const Endrunde e = pruefeEndrunde_(v, t, r);
         if (!e.fehler.isEmpty()) {
             d.fehler = e.fehler;
             return d;
@@ -1679,7 +1683,7 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
     // Partnerturnier eines kombinierten Turniers: nur seine Teilliste.
     if (const Turnier *f = fuehrendesTurnier(v, t)) {
-        if (const QString offen = letzteEndrunde(*f).fehler; !offen.isEmpty()) {
+        if (const QString offen = letzteEndrunde(v, *f).fehler; !offen.isEmpty()) {
             d.fehler = tx("Kombiniert mit „%1“: das Teilergebnis gibt es erst nach dessen Endrunde.").arg(druckName(v, f->id));
             return d;
         }
@@ -1692,7 +1696,7 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
         }
         return d;
     }
-    const Endrunde e = letzteEndrunde(t);
+    const Endrunde e = letzteEndrunde(v, t);
     if (!e.fehler.isEmpty()) {
         d.fehler = e.fehler;
         return d;
@@ -1805,7 +1809,7 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
     for (const Runde &weitere : t.runden) { // Kleines Finale: Plätze hinter dem Großen
         if (&weitere == e.runde || !istPlatzierungsrunde(weitere))
             continue;
-        Endrunde k = pruefeEndrunde_(t, &weitere);
+        Endrunde k = pruefeEndrunde_(v, t, &weitere);
         if (!k.fehler.isEmpty())
             continue;
         for (Endplatz &p : k.ergebnis.plaetze)
@@ -1886,7 +1890,7 @@ Dokument wertungstabelle(const Veranstaltung &v, int turnierIndex, DruckSprache 
     if (!d.fehler.isEmpty())
         return d;
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
-    const Endrunde e = letzteEndrunde(t);
+    const Endrunde e = letzteEndrunde(v, t);
     if (!e.fehler.isEmpty()) {
         d.fehler = e.fehler;
         return d;

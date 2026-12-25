@@ -523,6 +523,24 @@ struct Vermerk {
     std::string text;
 };
 
+// Ausfall oder Ersatz eines Wertungsrichters im Ablauf (additiv 2026-12-25), gemerkt für die
+// Rücknahme (kern/ablauf.h, nimmGerichtswechselZurueck). Reihenfolge = Eingabe.
+struct Gerichtswechsel {
+    int altId = 0;
+    int neuId = 0;   // 0 = ohne Ersatz
+    int abRunde = 0; // Index der ersten Runde, für die der Wechsel gilt
+    std::vector<int> vorher, nachher; // Wertungsgericht des Turniers
+    // Gruppen der schon angelegten Runden ab abRunde vor dem Wechsel (AJS bzw. WR-Gruppen, nur die Ids).
+    struct Gruppen {
+        int runde = 0;
+        std::vector<std::vector<int>> ajs, wr;
+        bool operator==(const Gruppen &) const = default;
+    };
+    std::vector<Gruppen> gruppen;
+    std::string entschiedenVon; // Ersatz nach Turnierbeginn: Chairperson, die ihn eingesetzt hat; sonst leer
+    bool operator==(const Gerichtswechsel &) const = default;
+};
+
 struct Turnierablauf {
     Ablaufzustand zustand = Ablaufzustand::Unbestimmt;
     Ablaufschritt schritt = Ablaufschritt::Pruefung;
@@ -544,6 +562,7 @@ struct Turnierablauf {
     bool ergebnislisteErstellt = false;
     std::vector<std::string> bestaetigtePunkte; // veraltet: früher abgehakte Abschlusspunkte; nur noch gelesen/geschrieben, wirkt nicht mehr
     std::vector<Vermerk> vermerke;
+    std::vector<Gerichtswechsel> gerichtswechsel;
 };
 
 // Kombiniertes Turnier (TSO F I 6.1/6.2; additiv 2026-12-21): steht nur am

@@ -110,6 +110,8 @@ private:
     QPushButton *m_zurueck;
     QPushButton *m_quittung;
     QTableWidget *m_tabelle;
+    // Objektname der Meldung: "warnung" (rot), "erfolg" (gebucht), "hinweis" (nur übertragen).
+    void melde(const QString &text, const char *art = "warnung");
     QLabel *m_meldung;
 };
 

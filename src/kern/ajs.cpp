@@ -447,6 +447,25 @@ static std::vector<AjsTanzart> tanzartenFuer(const AjsRegeln &g, bool finale, st
     return l;
 }
 
+std::vector<std::vector<int>> ajsGruppenImGericht(const std::vector<std::vector<int>> &gruppen, const std::vector<int> &alt,
+                                                  const std::vector<int> &neu)
+{
+    if (gruppen.empty() || alt == neu)
+        return gruppen;
+    std::vector<std::vector<int>> l;
+    std::size_t zahl = 0, kleinste = neu.size(), groesste = 0;
+    for (const auto &g : gruppen) {
+        l.push_back(gruppeImNeuenGericht(g, alt, neu));
+        zahl += l.back().size();
+        kleinste = std::min(kleinste, l.back().size());
+        groesste = std::max(groesste, l.back().size());
+    }
+    // Jemand ohne Gruppe oder ungleiche Gruppen, die sich ausgleichen lassen: neuer Vorschlag.
+    return zahl == neu.size() && groesste - std::min(kleinste, groesste) <= 1
+               ? l
+               : schlageAjsGruppenVor(neu, static_cast<int>(gruppen.size()));
+}
+
 void belegeAjsVor(Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (ajsVorgesehen(regeln, t, ri).vorgesehen)
@@ -579,6 +598,60 @@ void setzeAjsAusgefallen(AjsRunde &a, int id, bool aus)
 }
 
 bool ajsAusgefallen(const AjsRunde &a, int id) { return enthaeltZahl(a.ausgefallen, id); }
+
+AjsZettelstand ajsZettelstand(const Turnier &t, const Runde &r, int id, int tanz)
+{
+    AjsZettelstand z;
+    if (tanz < 0 || tanz >= static_cast<int>(effektiveTaenze(t, r).size()) || ajsGruppeVon(r.ajs, id) < 0
+        || ajsAusgefallen(r.ajs, id))
+        return z;
+    const bool solo = ajsTanzart(r, tanz) == AjsTanzart::Solo;
+    for (int nr : r.startnummern) {
+        if (std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
+                        [&](const Rundenausfall &x) { return x.startnummer == nr && tanz >= x.abTanz; }))
+            continue;
+        const AjsEintrag *e = ajsWertung(r.ajs, tanz, nr, id);
+        z.soll += solo ? 2 : 1;
+        z.ist += (e && e->wert1 >= 0) + (solo && e && e->wert2 >= 0);
+    }
+    return z;
+}
+
+AjsZettelstand ajsZettelstandDerRunde(const Turnier &t, const Runde &r)
+{
+    AjsZettelstand a;
+    for (int d = 0; d < static_cast<int>(effektiveTaenze(t, r).size()); ++d)
+        for (int id : effektiveWertungsrichter(t, r)) {
+            const AjsZettelstand z = ajsZettelstand(t, r, id, d);
+            a.soll += z.soll > 0;
+            a.ist += z.soll > 0 && z.vollstaendig();
+        }
+    return a;
+}
+
+void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRunde &aktuell)
+{
+    using Schluessel = std::tuple<int, int, int>;
+    using Werte = std::pair<int, int>;
+    auto werte = [](const AjsRunde &a) {
+        std::map<Schluessel, Werte> m;
+        for (const AjsEintrag &e : a.wertungen)
+            m[{e.tanz, e.startnummer, e.wertungsrichterId}] = {e.wert1, e.wert2};
+        return m;
+    };
+    auto wert = [](const std::map<Schluessel, Werte> &m, const Schluessel &s) {
+        const auto it = m.find(s);
+        return it == m.end() ? Werte{-1, -1} : it->second;
+    };
+    const auto z = werte(ziel), b = werte(beginn), a = werte(aktuell);
+    std::set<Schluessel> alle;
+    for (const auto *m : {&a, &b})
+        for (const auto &x : *m)
+            alle.insert(x.first);
+    for (const Schluessel &s : alle)
+        if (const Werte neu = wert(a, s); neu != wert(b, s) && wert(z, s) == wert(b, s))
+            setzeAjsWertung(ziel, std::get<0>(s), std::get<1>(s), std::get<2>(s), neu.first, neu.second);
+}
 
 AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int anzahlTaenze,
                        const std::vector<Rundenausfall> &ausfaelle)
@@ -875,7 +948,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     Runde neu;
     neu.art = rang ? rundenartDesTyps(zielphase.typ, false) : art;
     neu.taenze = alt.taenze;
-    neu.wertungsrichterIds = alt.wertungsrichterIds;
+    // Wertungsgericht des Turniers (leere Liste), nicht das der alten Runde: Ersatz
+    // und Ausfall gelten damit auch hier (setzeWertungsrichter).
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         neu.startnummern.push_back(e.paare[e.rangfolge[i]].startnummer);
     std::sort(neu.startnummern.begin(), neu.startnummern.end());
@@ -884,7 +958,7 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     const AjsRegeln &g = geladen.vorhanden && geladen.fassung == alt.ajs.regeln.fassung ? geladen : alt.ajs.regeln;
     neu.ajs.regeln = g;
     neu.ajs.regelwerk = alt.ajs.regelwerk;
-    neu.ajs.gruppen = alt.ajs.gruppen;
+    neu.ajs.gruppen = ajsGruppenImGericht(alt.ajs.gruppen, effektiveWertungsrichter(t, alt), t.wertungsrichterIds);
     neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, alt).size());
     setzePhase(neu, zielphase, ri);
     setzeRundenangaben(neu, t, regeln);

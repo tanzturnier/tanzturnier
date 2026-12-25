@@ -1,6 +1,7 @@
 #include "uebersicht.h"
 
 #include "ajs.h"
+#include "auswertung.h"
 #include "kombiniert.h"
 #include "stammdaten.h"
 #include "startgeld.h"
@@ -51,8 +52,11 @@ Wertungsstand wertungsStand(const Turnier &t)
     const Runde &r = t.runden.back();
     if (istAjsRunde(r)) {
         a.art = Art::Ajs;
-        a.gesamt = 1;
-        a.fertig = werteAjsRunde(t, r).vollstaendig ? 1 : 0;
+        if (pruefeAjsFestlegung(t, r).empty()) { // sonst ist die Zahl der Zettel noch offen
+            const AjsZettelstand z = ajsZettelstandDerRunde(t, r);
+            a.gesamt = z.soll;
+            a.fertig = z.ist;
+        }
         return a;
     }
     if (r.eingabeart == Eingabeart::Kreuzsumme && erfassungsart(r) == Erfassungsart::Kreuze) {
@@ -61,6 +65,13 @@ Wertungsstand wertungsStand(const Turnier &t)
         a.fertig = 0;
         for (size_t i = 0; i < r.startnummern.size(); ++i)
             a.fertig += i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0 ? 1 : 0;
+        return a;
+    }
+    if (erfassungsart(r) == Erfassungsart::Plaetze) { // folgt aus den Plätzen, kein Vermerk nötig
+        const auto &wr = effektiveWertungsrichter(t, r);
+        a.art = Art::Zettel;
+        a.gesamt = static_cast<int>(wr.size());
+        a.fertig = static_cast<int>(std::count_if(wr.begin(), wr.end(), [&](int id) { return zettelErfasst(t, r, id); }));
         return a;
     }
     zettel(Art::Zettel, effektiveWertungsrichter(t, r), r.erfassteZettel);
@@ -139,6 +150,10 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
             const bool mitgefuehrt = fuehrendesTurnier(v, t) != nullptr; // getanzt wird im führenden
             if (z == Turnierzustand::Abgeschlossen) {
                 ++u.erledigt, ++fs.erledigt, ++tagesstand.erledigt;
+                if (!mitgefuehrt && turnierstand(t).zustand == Turnierzustand::Laeuft) {
+                    ++fs.ohneTurnierende, ++tagesstand.ohneTurnierende;
+                    u.ohneTurnierende.push_back(i);
+                }
             } else if (z == Turnierzustand::Laeuft) {
                 ++u.laufen, ++fs.laufen, ++tagesstand.laufen;
                 if (!mitgefuehrt)

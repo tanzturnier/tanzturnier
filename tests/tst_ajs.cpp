@@ -10,6 +10,7 @@
 #include "kern/ajs.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/uebersicht.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -730,6 +731,103 @@ private slots:
         return a;
     }
 
+    void zettelstandJeWertungsrichterUndTanz()
+    {
+        // 10 Wertungsrichter, 3 Paare, 2 Tänze, der zweite solo.
+        Veranstaltung v;
+        Turnier t;
+        t.taenze = {"Langsamer Walzer", "Tango"};
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.startnummern = {1, 2, 3};
+        r.ajs.regeln = wdsf().regeln.ajs;
+        r.ajs.toleranz = 150;
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Solo};
+        r.ajs.gruppen.resize(2);
+        for (int id = 1; id <= 10; ++id) {
+            Wertungsrichter w;
+            w.id = id;
+            w.kennung = std::string(1, static_cast<char>('A' + id - 1));
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(id);
+            r.ajs.gruppen[static_cast<std::size_t>((id - 1) % 2)].push_back(id);
+        }
+        Runde vorrunde;
+        vorrunde.art = Rundenart::Vorrunde;
+        t.runden = {vorrunde, r};
+        t.ablauf.runde = 1;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        Runde &x = t.runden[1];
+        auto stand = [&](int id, int tanz) {
+            const AjsZettelstand z = ajsZettelstand(t, x, id, tanz);
+            return std::pair(z.ist, z.soll);
+        };
+        auto grund = [&] { return weiterHindernis(v, t, {}); };
+        QCOMPARE(stand(1, 0), std::pair(0, 3));
+        QCOMPARE(stand(1, 1), std::pair(0, 6)); // solo: zwei Werte je Paar
+        QCOMPARE(stand(99, 0), std::pair(0, 0));
+        QCOMPARE(stand(1, 2), std::pair(0, 0));
+        // Die Meldung nennt die Runde, nicht die Endrunde.
+        QCOMPARE(grund().text, std::string("1. Zwischenrunde: 0 von 20 Zetteln erfasst. Offen: Langsamer Walzer, Tango."));
+        QCOMPARE(grund().art, Hindernisart::Wartet);
+        for (int id = 1; id <= 10; ++id)
+            for (int nr = 1; nr <= 3; ++nr) {
+                setzeAjsWertung(x.ajs, 0, nr, id, 800);
+                setzeAjsWertung(x.ajs, 1, nr, id, 800, 800);
+            }
+        QVERIFY(grund().text.empty());
+        QCOMPARE(grund().stand, std::string("20 von 20 Zetteln erfasst"));
+        setzeAjsWertung(x.ajs, 1, 2, 3, 800, -1);
+        setzeAjsWertung(x.ajs, 1, 2, 6, -1, -1); // geleerte Felder zählen nicht
+        QCOMPARE(stand(3, 1), std::pair(5, 6));
+        QCOMPARE(stand(6, 1), std::pair(4, 6));
+        QCOMPARE(grund().text, std::string("1. Zwischenrunde: 18 von 20 Zetteln erfasst. Offen: Tango (C, F)."));
+        // Übersicht zählt wie der Ablauf.
+        QCOMPARE(wertungsStand(t).art, Wertungsstand::Art::Ajs);
+        QCOMPARE(wertungsStand(t).fertig, 18);
+        QCOMPARE(wertungsStand(t).gesamt, 20);
+        // Paar 2 zieht ab dem zweiten Tanz zurück: dort nichts mehr verlangt, wie in der Auswertung.
+        x.ausfaelle.push_back({2, 1, Ausfallart::Aufgabe, false, {}});
+        QCOMPARE(stand(3, 1), std::pair(4, 4));
+        QCOMPARE(stand(3, 0), std::pair(3, 3));
+        QVERIFY(werteAjsRunde(t, x).auswertbar);
+        QVERIFY(grund().text.empty());
+        // Ausgefallener Wertungsrichter: keine Zettel.
+        x.ausfaelle.clear();
+        setzeAjsAusgefallen(x.ajs, 3, true);
+        QCOMPARE(stand(3, 1), std::pair(0, 0));
+        QCOMPARE(grund().text, std::string("1. Zwischenrunde: 17 von 18 Zetteln erfasst. Offen: Tango (F)."));
+        // Ohne Toleranz ist die Festlegung das Hindernis.
+        x.ajs.toleranz = 0;
+        QVERIFY(grund().text.find("AJS-Festlegung unvollständig: Toleranz") == 0);
+        QCOMPARE(wertungsStand(t).gesamt, 0);
+        QVERIFY(!wertungsStand(t).vollstaendig());
+        QCOMPARE(grund().art, Hindernisart::Wartet);
+    }
+
+    void eingetroffeneWertungenBeimBearbeiten()
+    {
+        AjsRunde beginn;
+        setzeAjsWertung(beginn, 0, 1, 1, 700);
+        setzeAjsWertung(beginn, 0, 2, 1, 700);
+        setzeAjsWertung(beginn, 0, 3, 1, 700);
+        AjsRunde dialog = beginn, aktuell = beginn;
+        setzeAjsWertung(dialog, 0, 1, 1, 750);  // von Hand geändert
+        setzeAjsWertung(dialog, 0, 1, 3, 650);  // von Hand neu
+        setzeAjsWertung(aktuell, 0, 1, 1, 800); // Digi auf demselben Feld: Hand bleibt
+        setzeAjsWertung(aktuell, 0, 2, 1, 825);
+        setzeAjsWertung(aktuell, 0, 1, 2, 900, 925);
+        std::erase_if(aktuell.wertungen, [](const AjsEintrag &e) { return e.startnummer == 3; }); // zur Korrektur geöffnet
+        uebernehmeAjsWertungen(dialog, beginn, aktuell);
+        QCOMPARE(ajsWertung(dialog, 0, 1, 1)->wert1, 750);
+        QCOMPARE(ajsWertung(dialog, 0, 2, 1)->wert1, 825);
+        QCOMPARE(ajsWertung(dialog, 0, 1, 2)->wert2, 925);
+        QCOMPARE(ajsWertung(dialog, 0, 1, 3)->wert1, 650);
+        QCOMPARE(ajsWertung(dialog, 0, 3, 1)->wert1, -1);
+    }
+
     void rueckzugUndDisqualifikation()
     {
         AjsRunde a = vierPaare();
@@ -792,6 +890,76 @@ private slots:
         QCOMPARE(fin.ausfaelle[0].startnummer, 4);
         QCOMPARE(fin.ausfaelle[0].abTanz, 0);
         QCOMPARE(fin.ajs.toleranz, 100); // WM Finale (HB 4.2)
+    }
+
+    // Ersatz und Ausfall eines Wertungsrichters gelten ab der Folgerunde, auch in den AJS-Gruppen.
+    void ersatzUndAusfallInDerFolgerunde()
+    {
+        Turnier t;
+        t.turnierform = "WDSF WM";
+        t.startgruppe = "Adult";
+        t.taenze = {"Samba", "Cha-Cha-Cha"};
+        for (int i = 1; i <= 8; ++i)
+            t.wertungsrichterIds.push_back(i);
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.startnummern = {1, 2, 3, 4};
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs = vierPaare();
+        r.ajs.toleranz = 120;
+        t.runden.push_back(r);
+        normalisiere(t);
+        const auto gruppen = t.runden[0].ajs.gruppen;
+        Turnier ohne = t;
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 9));
+        std::string fehler;
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 3, Rundenart::Endrunde, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8}));
+        QCOMPARE(t.runden[0].ajs.gruppen, gruppen);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 5, 6, 7, 8}));
+        QCOMPARE(ajsGruppeVon(t.runden[1].ajs, 9), ajsGruppeVon(t.runden[0].ajs, 3)); // übernimmt den Platz
+        QVERIFY(ajsGruppeVon(t.runden[1].ajs, 3) < 0);
+        QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
+        // Wechsel in der Pause: Die angelegte Runde ist leer, der Ersatz gilt schon in ihr.
+        t.ablauf.runde = 1;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        QCOMPARE(gerichtswechselAbRunde(t), 1);
+        const int gruppe = ajsGruppeVon(t.runden[1].ajs, 5);
+        QVERIFY(setzeErsatzwertungsrichter(t, 5, 10));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 10, 6, 7, 8}));
+        QCOMPARE(ajsGruppeVon(t.runden[1].ajs, 10), gruppe);
+        QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
+        // Rücknahme: wieder 5 in seiner Gruppe; ebenso nach einem Ausfall, der die Gruppen neu bildet.
+        {
+            Veranstaltung leer;
+            Turnier x = t;
+            const auto davor = x.runden[1].ajs.gruppen;
+            QVERIFY(nimmWertungsrichterHeraus(x, davor[0][0]) && nimmWertungsrichterHeraus(x, davor[0][1]));
+            QVERIFY(x.runden[1].ajs.gruppen != davor);
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test") && nimmGerichtswechselZurueck(leer, x, "", "Test"));
+            QCOMPARE(x.runden[1].ajs.gruppen, davor);
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test"));
+            QCOMPARE(effektiveWertungsrichter(x, x.runden[1]), (std::vector<int>{1, 2, 9, 4, 5, 6, 7, 8}));
+            QCOMPARE(ajsGruppeVon(x.runden[1].ajs, 5), gruppe);
+            // Der Ersatz 9 für 3 stand vor dem Anlegen der Runde fest: Einteilung der Vorgängerrunde.
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test"));
+            QCOMPARE(x.runden[1].ajs.gruppen, gruppen);
+        }
+        // Ab dem ersten AJS-Wert (auch aus einem Digi-Bogen) bleibt das Gericht der Runde samt Gruppen.
+        setzeAjsWertung(t.runden[1].ajs, 0, 2, 10, 700);
+        const auto fest = t.runden[1].ajs.gruppen;
+        QVERIFY(setzeErsatzwertungsrichter(t, 6, 11));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 10, 6, 7, 8}));
+        QCOMPARE(t.runden[1].ajs.gruppen, fest);
+        // Zwei fallen aus derselben Gruppe aus: neuer Vorschlag mit gleich großen Gruppen.
+        std::vector<int> rest = ohne.wertungsrichterIds;
+        std::erase(rest, gruppen[0][0]);
+        std::erase(rest, gruppen[0][1]);
+        setzeWertungsrichter(ohne, rest);
+        QVERIFY2(legeFolgerundeNachAjsAn(ohne, 0, 3, Rundenart::Endrunde, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(effektiveWertungsrichter(ohne, ohne.runden[1]), rest);
+        QCOMPARE(ohne.runden[1].ajs.gruppen[0].size(), std::size_t(3));
+        QCOMPARE(ohne.runden[1].ajs.gruppen[1].size(), std::size_t(3));
     }
 
     // Kleinfund 5a (Schritt 8): Ausgeschiedene einer AJS-Auswahlrunde mit DQ nach

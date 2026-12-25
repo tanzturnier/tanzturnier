@@ -48,6 +48,57 @@ class TstAjsDialog : public QObject {
     }
 
 private slots:
+    // Papierzettel nur mit der Tastatur: Eingabetaste übernimmt, geht weiter und öffnet den nächsten offenen Zettel.
+    void nurMitTastatur()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf && wdsf->regeln.ajs.vorhanden);
+        Veranstaltung v = beispiel();
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
+        d.setzeToleranz(100);
+        d.waehleZettel(1, 0);
+        d.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        d.activateWindow();
+        d.erfassung()->setCurrentCell(0, 1);
+        d.erfassung()->setFocus();
+        auto tippe = [&d](const char *zahl) {
+            for (const char *c = zahl; *c; ++c) // die erste Ziffer öffnet das Eingabefeld, die übrigen gehen hinein
+                QTest::keyClick(d.focusWidget(), *c);
+            QTest::keyClick(d.focusWidget(), Qt::Key_Enter, Qt::KeypadModifier);
+            QCoreApplication::processEvents(); // Qt übernimmt die Eingabe eingereiht
+        };
+        for (int z = 0; z < 8; ++z) {
+            QCOMPARE(d.erfassung()->currentRow(), z);
+            if (z == 2) { // unzulässig: bleibt stehen
+                tippe("830");
+                QCOMPARE(d.erfassung()->currentRow(), z);
+                QVERIFY(!ajsWertung(d.turnier().runden[0].ajs, 0, 203, 1));
+            }
+            tippe("875");
+        }
+        const AjsRunde &a = d.turnier().runden[0].ajs;
+        for (int z = 0; z < 8; ++z)
+            QCOMPARE(ajsWertung(a, 0, 201 + z, 1)->wert1, 875);
+        QVERIFY(d.isVisible()); // die Eingabetaste schließt den Dialog nicht
+        QCOMPARE(d.erfassung()->currentRow(), 0);
+        tippe("9"); // schon auf dem Zettel des nächsten Wertungsrichters
+        QVERIFY(ajsWertung(a, 0, 201, 2));
+        // Lücke: am Ende des Zettels geht es zum fehlenden Feld.
+        d.erfassung()->setCurrentCell(7, 1);
+        tippe("9");
+        QCOMPARE(d.erfassung()->currentRow(), 1);
+        // Esc verwirft Erfasstes nur nach Rückfrage.
+        int gefragt = 0;
+        d.setzeRueckfrage([&gefragt] { return ++gefragt > 1; });
+        d.reject();
+        QVERIFY(d.isVisible());
+        d.reject();
+        QVERIFY(!d.isVisible() && gefragt == 2);
+    }
+
     void tippenOhneAbsturz()
     {
         meldeTestRegelwerkeAn();

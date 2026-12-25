@@ -1,6 +1,8 @@
 #include "systemfarben.h"
 
+#include <QAbstractButton>
 #include <QEvent>
+#include <QIconEngine>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QApplication>
@@ -10,8 +12,12 @@
 #include <QPalette>
 #include <QPixmap>
 #include <QStyleHints>
+#include <QStyle>
 #include <QTimer>
 #include <QWidget>
+
+#include <algorithm>
+#include <cmath>
 
 namespace tz {
 
@@ -126,6 +132,37 @@ QColor akzentfarbe()
     return dunkelModus() ? QColor(0x6c, 0xb4, 0xee) : QColor(0x17, 0x69, 0xaa);
 }
 
+double kontrast(const QColor &a, const QColor &b)
+{
+    auto helligkeit = [](const QColor &c) {
+        auto linear = [](double x) { return x <= 0.04045 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * linear(c.redF()) + 0.7152 * linear(c.greenF()) + 0.0722 * linear(c.blueF());
+    };
+    const double x = helligkeit(a), y = helligkeit(b);
+    return (std::max(x, y) + 0.05) / (std::min(x, y) + 0.05);
+}
+
+Knopffarben hauptaktionsfarben(const QColor &akzent)
+{
+    const QColor weiss(Qt::white), dunkel(0x1b, 0x1f, 0x24);
+    if (kontrast(akzent, weiss) < 2.5) // Gelb, Hellblau: abgedunkelt wäre es eine andere Farbe
+        return {akzent, dunkel};
+    QColor flaeche = akzent;
+    for (int i = 0; i < 20 && kontrast(flaeche, weiss) < 4.5; ++i)
+        flaeche = mische(flaeche, QColor(Qt::black), 0.05);
+    return {flaeche, weiss};
+}
+
+void setzeHauptaktion(QWidget *knopf, bool an)
+{
+    if (knopf->property("hauptaktion").toBool() == an)
+        return;
+    knopf->setProperty("hauptaktion", an);
+    knopf->style()->unpolish(knopf);
+    knopf->style()->polish(knopf);
+    knopf->updateGeometry();
+}
+
 QColor markierung(Farbrolle r, int alpha)
 {
     QColor c = farbe(r);
@@ -170,6 +207,58 @@ QIcon farbpunkt(Farbrolle r, bool hohl)
     const QIcon icon(bild);
     cache.insert(schluessel, icon);
     return icon;
+}
+
+namespace {
+// Gezeichnet statt Bilddatei: folgt so der Textfarbe (hell, dunkel, gesperrt) und jeder Auflösung.
+class Druckermaler : public QIconEngine {
+public:
+    void paint(QPainter *p, const QRect &rect, QIcon::Mode mode, QIcon::State) override
+    {
+        const QColor c = QApplication::palette().color(mode == QIcon::Disabled ? QPalette::Disabled : QPalette::Active,
+                                                       QPalette::ButtonText);
+        const qreal seite = std::min(rect.width(), rect.height());
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->translate(rect.center().x() + 0.5 - seite / 2, rect.center().y() + 0.5 - seite / 2);
+        p->scale(seite / 16, seite / 16);
+        p->setPen(QPen(c, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p->setBrush(Qt::NoBrush);
+        p->drawPolyline(QPolygonF({{4.5, 5.5}, {4.5, 1.7}, {11.5, 1.7}, {11.5, 5.5}}));         // Papier oben
+        p->drawPolyline(QPolygonF({{4.5, 11.5}, {1.7, 11.5}, {1.7, 5.5}, {14.3, 5.5}, {14.3, 11.5}, {11.5, 11.5}})); // Gehäuse
+        p->drawRect(QRectF(4.5, 9, 7, 5.3));                                                    // Ausdruck
+        p->restore();
+    }
+    QPixmap pixmap(const QSize &groesse, QIcon::Mode mode, QIcon::State state) override
+    {
+        QPixmap bild(groesse);
+        bild.fill(Qt::transparent);
+        QPainter p(&bild);
+        paint(&p, QRect(QPoint(0, 0), groesse), mode, state);
+        return bild;
+    }
+    QIconEngine *clone() const override { return new Druckermaler(*this); }
+};
+} // namespace
+
+void setzeDrucksymbol(QAbstractButton *knopf)
+{
+    knopf->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::DocumentPrint, QIcon(new Druckermaler)));
+}
+
+QString statuszeichen(const QString &schluessel)
+{
+    if (schluessel == QLatin1String("bereit"))
+        return QStringLiteral("○ ");
+    if (schluessel == QLatin1String("wartet"))
+        return QStringLiteral("◷ ");
+    if (schluessel == QLatin1String("blockiert"))
+        return QStringLiteral("⚠ ");
+    if (schluessel == QLatin1String("erledigt"))
+        return QStringLiteral("✓ ");
+    if (schluessel == QLatin1String("hinweis"))
+        return QStringLiteral("⊘ ");
+    return {};
 }
 
 void setzeTextrolle(QWidget *w, Farbrolle r, bool fett)

@@ -61,7 +61,6 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_reiter->addTab(m_ergebnis, tr("Ergebnis"));
     auto *digis = new DigiSeite(m_k, m_id);
     m_reiter->addTab(digis, tr("Digis"));
-    connect(m_ablauf, &AblaufSeite::digisOeffnen, this, [this, digis] { m_reiter->setCurrentWidget(digis); });
     connect(digis, &DigiSeite::zumAblauf, this, [this] { m_reiter->setCurrentWidget(m_ablauf); });
     // Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
     // Turnier und der gezeigten Runde). B18: nicht mehr in der Eckzone der Reiterleiste,
@@ -85,9 +84,9 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     el->addStretch(1);
     // B6: Kopplung des Tablets der Turnierleitung auch hier, nicht nur im Reiter „Digis“
     // (wird auch bei Papierwertung gebraucht). Derselbe Dialog wie dort.
-    m_tablet = new QPushButton(tr("Tablet der Turnierleitung …"), ecke);
+    m_tablet = new QPushButton(tr("Tablet koppeln …"), ecke);
     m_tablet->setObjectName(QStringLiteral("tabletKnopf"));
-    m_tablet->setToolTip(tr("Tablet für Turnierleiter und Beisitzer koppeln: Adresse und Kopplungscode anzeigen, "
+    m_tablet->setToolTip(tr("Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, "
                             "gekoppelte Geräte widerrufen"));
     m_tablet->setVisible(m_k.server != nullptr);
     el->addWidget(m_tablet);
@@ -96,6 +95,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
             zeigeTabletDialog(*m_k.server, this);
     });
     m_drucken = new QPushButton(tr("Drucken …"), ecke);
+    setzeDrucksymbol(m_drucken);
     m_drucken->setToolTip(tr("Listen dieses Turniers drucken (mit Vorschau)"));
     el->addWidget(m_drucken);
     layout->addWidget(ecke);
@@ -180,7 +180,7 @@ int TurnierFenster::turnierIndex() const
 QString TurnierFenster::titel() const
 {
     const int i = turnierIndex();
-    return i < 0 ? QString() : anzeigeTitel(m_k.v->turniere[static_cast<size_t>(i)], i);
+    return i < 0 ? QString() : anzeigeTitelMitForm(*m_k.v, m_k.v->turniere[static_cast<size_t>(i)], i);
 }
 
 bool TurnierFenster::aktualisiere()
@@ -188,8 +188,7 @@ bool TurnierFenster::aktualisiere()
     const int i = turnierIndex();
     if (i < 0)
         return false;
-    aktualisiereStand();
-    zeigeReiter();
+    zeigeReiter(); // auch der Stand
     return true;
 }
 
@@ -201,7 +200,7 @@ void TurnierFenster::aktualisiereStand()
     const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
     const QString veranstaltung = QString::fromStdString(m_k.v->titel);
     setWindowTitle(veranstaltung.isEmpty() ? titel() : tr("%1 – %2").arg(titel(), veranstaltung));
-    const Turnierstand st = turnierstand(t);
+    const Turnierstand st = anzeigestand(*m_k.v, t);
     const QString zeichen = zustandsZeichen(st.zustand); // dieselben Zeichen wie Turnierliste und Druckdialog
     QString zustand;
     switch (st.zustand) {
@@ -210,14 +209,17 @@ void TurnierFenster::aktualisiereStand()
     case Turnierzustand::Abgeschlossen: zustand = QStringLiteral("erledigt"); break;
     case Turnierzustand::Ausgefallen: zustand = QStringLiteral("ausgefallen"); break;
     }
-    QString text = zeichen + QLatin1Char(' ') + kernText(zustandText(st.zustand));
-    if (!st.kurz.empty())
-        text += QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
+    const QString kern = zeichen + QLatin1Char(' ') + kernText(tz::standText(st));
+    const QString kurz = st.kurz.empty() ? QString() : QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
+    QString sperre;
     if (m_sperrInhaber.isEmpty() && m_netzbetrieb && !m_netzbetrieb->haeltSperre(m_id))
         m_sperrInhaber = m_netzbetrieb->sperreBei(m_id);
     if (!m_sperrInhaber.isEmpty())
-        text += tr(" · wird an Rechner „%1“ bearbeitet").arg(m_sperrInhaber);
-    m_stand->setText(text);
+        sperre = tr(" · wird an Rechner „%1“ bearbeitet").arg(m_sperrInhaber);
+    m_standText = kern + kurz + sperre;
+    // Im Reiter „Ablauf“ stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuskasten.
+    // Der Zusatz zu „fertig“ steht auch dort: Darunter folgen noch offene Punkte.
+    m_stand->setText(m_reiter->currentWidget() == m_ablauf && !st.endeOffen ? kern + sperre : m_standText);
     if (m_stand->property("zustand").toString() != zustand) {
         m_stand->setProperty("zustand", zustand);
         m_stand->style()->unpolish(m_stand);
@@ -227,7 +229,7 @@ void TurnierFenster::aktualisiereStand()
 
 QString TurnierFenster::standText() const
 {
-    return m_stand->text().trimmed();
+    return m_standText.trimmed();
 }
 
 void TurnierFenster::waehleReiter(int index)
@@ -241,6 +243,7 @@ void TurnierFenster::zeigeReiter()
     const int i = turnierIndex();
     if (i < 0)
         return;
+    aktualisiereStand(); // Kurzstand nur außerhalb des Reiters „Ablauf“
     if (auto *s = dynamic_cast<Seite *>(m_reiter->currentWidget()))
         s->zeige(i);
 }

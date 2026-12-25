@@ -37,6 +37,40 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r);
 bool feldDurchAusfall(const Runde &r, int tanz, int starter);
 bool feldIstLift(const Turnier &t, const Runde &r, int tanz, int starter, int spalte);
 
+// --- Zettel je Wertungsrichter ------------------------------------------------
+
+// Kreuzrunde: vollständig ist der als erfasst vermerkte Zettel (ob ein leeres
+// Feld „kein Kreuz“ heißt, weiß nur, wer eingibt); Abweichend = vermerkt, aber
+// in einem Tanz nicht so viele Kreuze wie verlangt. Platzierungsrunde: folgt
+// aus den Plätzen (jedes Feld mit Platz, Lift oder Ausfall), derselbe Maßstab
+// wie Endrundenauswertung::vollstaendig; ein Vermerk ist nicht nötig.
+// Fehlerhaft (nur Platzierungsrunde) = ein fertig ausgefüllter Tanz hat doppelte
+// oder fehlende Plätze, auch wenn andere Tänze noch offen sind. Solch ein Zettel
+// zählt nicht als erfasst.
+enum class Zettelzustand { Offen, Fertig, Abweichend, Fehlerhaft };
+Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichterId);
+inline bool zettelErfasst(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    const Zettelzustand z = zettelzustand(t, r, wertungsrichterId);
+    return z == Zettelzustand::Fertig || z == Zettelzustand::Abweichend;
+}
+// Platzierungsrunde: ganz ausgefüllte Tänze des Zettels mit doppelten oder fehlenden
+// Plätzen (Ausfälle und Lifts ausgenommen, wie pruefeEndrundeMitAusfaellen).
+struct Zettelmangel : Platzmaengel {
+    int tanz = 0;
+};
+std::vector<Zettelmangel> zettelmaengel(const Turnier &t, const Runde &r, int wertungsrichterId);
+// Kreuzrunde mit Einzelkreuzen: Tänze, in denen der Zettel nicht so viele Kreuze hat wie
+// verlangt (gezählt wie in der Auswertung, ohne Ausfälle).
+struct Kreuzabweichung {
+    int tanz = 0;
+    int kreuze = 0;
+};
+std::vector<Kreuzabweichung> kreuzabweichungen(const Turnier &t, const Runde &r, int wertungsrichterId);
+// Alle Zettel der Runde: „Zettel C, Tango – Platz 3 doppelt, Platz 4 fehlt“; bei mehreren
+// Stellen nur, wo sie sind. Leer ohne Mängel.
+std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Runde &r);
+
 // --- Kreuzrunde ---------------------------------------------------------------
 
 // Sind alle Eingaben der Kreuzrunde gemacht? Einzelkreuze: jeder Zettel der
