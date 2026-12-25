@@ -10,8 +10,8 @@
 // `Veranstaltung::layoutBilder` und werden über ihre Kennung (Prüfsumme)
 // angesprochen, damit kopierte Layouts das Bild nicht verdoppeln.
 //
-// Ohne gewähltes Layout druckt das Programm die feste Ausgabe wie bisher
-// (Urkundeneinstellung). Rein fachlich, ohne Qt (ADR-03).
+// Ohne gewähltes Layout druckt das Programm Urkunden in der festen Ausgabe
+// (Urkundeneinstellung) und Startnummern nach der Standardvorlage. Rein fachlich, ohne Qt (ADR-03).
 #pragma once
 
 #include <string>
@@ -69,12 +69,31 @@ struct LayoutBild {
     std::string daten;                   // Base64
 };
 
+// Startnummern ohne Designer-Layout: feste Vorlagen (Maße in druck/urkunden.cpp)
+// und die formatfüllende feste Ausgabe. Die Werte stehen wie eine
+// Layout-Kennung in Veranstaltung::startnummernLayout; leer = kNummerStandard.
+constexpr const char *kNummerStandard = "vorlage:standard";       // A5 quer, bis vier Ziffern
+constexpr const char *kNummerWdsf = "vorlage:wdsf";               // WDSF „large“, A5 quer
+constexpr const char *kNummerWdsfKinder = "vorlage:wdsf-kinder";  // WDSF „small“, 17 × 13 cm
+// Dieselben Karten mit Werbefläche darüber (WDSF: 21 × 18 bzw. 17 × 15 cm).
+constexpr const char *kNummerWdsfWerbung = "vorlage:wdsf-werbung";
+constexpr const char *kNummerWdsfKinderWerbung = "vorlage:wdsf-kinder-werbung";
+constexpr const char *kNummerFest = "-";                          // wie kFesteAusgabe (druck.h)
+bool istStartnummernVorlage(const std::string &kennung);
+bool istWdsfVorlage(const std::string &kennung);
+bool hatWerbeflaeche(const std::string &kennung);
+
 // Blattgröße in mm (ausgerichtet: bei quer Breite > Höhe).
 void layoutSeitenmass(const Layout &l, double &breite, double &hoehe);
 // Layout mit der Kennung oder nullptr.
 const Layout *findeLayout(const std::vector<Layout> &layouts, const std::string &kennung);
+// Lässt sich die gespeicherte Startnummernwahl drucken (Vorlage, feste Ausgabe
+// oder vorhandenes Startnummern-Layout)?
+bool gueltigeStartnummernWahl(const std::vector<Layout> &layouts, const std::string &kennung);
 const LayoutBild *findeLayoutBild(const std::vector<LayoutBild> &bilder, const std::string &kennung);
-// Nur die Bilder, auf die eines der Layouts verweist (beim Speichern).
-std::vector<LayoutBild> benutzteLayoutBilder(const std::vector<Layout> &layouts, const std::vector<LayoutBild> &bilder);
+// Nur die Bilder, auf die eines der Layouts verweist (beim Speichern), dazu das
+// Werbebild der Startnummern (Veranstaltung::startnummernWerbebild).
+std::vector<LayoutBild> benutzteLayoutBilder(const std::vector<Layout> &layouts, const std::vector<LayoutBild> &bilder,
+                                             const std::string &werbebild = {});
 
 } // namespace tz

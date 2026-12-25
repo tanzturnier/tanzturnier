@@ -3216,8 +3216,11 @@ void testmodusTest(const QString &bildPfad)
                QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
     }
     // Formations-WM: geführt vom Check-in bis zum Finale, absolute Wertung in jeder Runde.
-    for (const auto &[teams, felder] : {std::pair(8, std::vector<int>{8, 8, 6}), std::pair(13, std::vector<int>{13, 9, 6}),
-                                        std::pair(5, std::vector<int>{5, 5})}) {
+    // Die Wertungen sind zufällig: stehen an der Grenze mehrere gleich, kommen alle weiter
+    // (HB 3.11), das Feld ist dann größer als die Vorgabe. Erwartet wird deshalb je Runde,
+    // wer in der Runde davor mindestens so viele Punkte hat wie der letzte Platz der Vorgabe.
+    for (const auto &[teams, vorgabe] : {std::pair(8, std::vector<int>{8, 8, 6}), std::pair(13, std::vector<int>{13, 9, 6}),
+                                         std::pair(5, std::vector<int>{5, 5})}) {
         Veranstaltung w = v;
         w.datumVon = w.datumBis = "2027-12-04";
         w.regelwerk = {};
@@ -3253,26 +3256,35 @@ void testmodusTest(const QString &bildPfad)
         s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
         s.zeige(0);
         const bool durch = s.laufeBisEndrunde();
-        // `felder` gilt ohne Punktgleichheit. Die Wertungen sind gewürfelt: Stehen an der Grenze
-        // mehrere gleich, kommen alle weiter; ins Finale höchstens 7, sonst keines von ihnen.
-        std::vector<int> ist, soll{felder.front()};
+        std::vector<int> ist, felder = vorgabe;
         bool ajs = true;
         for (std::size_t i = 0; i < x.runden.size(); ++i) {
             const Runde &r = x.runden[i];
             ist.push_back(static_cast<int>(r.startnummern.size()));
-            ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
-            if (i + 1 < felder.size()) {
-                const bool insFinale = i + 2 == felder.size();
-                const AjsAuswahl a = ajsWeiterkommende(werteAjsRunde(x, r), felder[i + 1], insFinale);
-                soll.push_back(insFinale && a.mitAllen > 7 ? a.ohne : a.mitAllen);
+            if (i > 0 && i < felder.size()) {
+                std::vector<int> punkte;
+                for (const AjsPaarergebnis &p : werteAjsRunde(x, x.runden[i - 1]).paare)
+                    punkte.push_back(p.gesamt);
+                std::sort(punkte.rbegin(), punkte.rend());
+                if (const auto platz = static_cast<std::size_t>(vorgabe[i]); platz <= punkte.size())
+                    felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
+                                                               [grenze = punkte[platz - 1]](int p) { return p >= grenze; }));
+                // Ins Finale höchstens 7 (WDSF F.7): sonst kommt keine der gleichstehenden weiter.
+                if (i + 1 == felder.size() && felder[i] > 7)
+                    felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
+                                                               [grenze = punkte[static_cast<std::size_t>(vorgabe[i]) - 1]](int p) { return p > grenze; }));
             }
+            ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
         }
-        QStringList groessen;
-        for (int n : ist)
-            groessen << QString::number(n);
-        pruefe(durch && ist == soll && ajs && istPlatzierungsrunde(x.runden.back()),
-               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (Felder %2) %3")
-                   .arg(teams).arg(groessen.join(QStringLiteral(", ")), text.join(QStringLiteral(" | "))));
+        const auto alsText = [](const std::vector<int> &z) {
+            QStringList l;
+            for (int n : z)
+                l << QString::number(n);
+            return l.join(QStringLiteral(", "));
+        };
+        pruefe(durch && ist == felder && ajs && istPlatzierungsrunde(x.runden.back()),
+               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (Felder %2, erwartet %3, Vorgabe %4) %5")
+                   .arg(teams).arg(alsText(ist), alsText(felder), alsText(vorgabe), text.join(QStringLiteral(" | "))));
         if (teams != 8 || x.runden.size() < 2)
             continue;
         // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = nichts

@@ -117,6 +117,7 @@ HauptrechnerDienst::HauptrechnerDienst(QString veranstaltung, QString ich, QStri
       m_server(QStringLiteral("tanzturnier-hauptrechner"), QWebSocketServer::SecureMode)
 {
     setzeIdentitaet(identitaet);
+    m_server.setProxy(QNetworkProxy::NoProxy); // lokales Netz: nie über einen System-Proxy lauschen
     m_server.setMaxPendingConnections(64);
     connect(&m_server, &QWebSocketServer::newConnection, this, &HauptrechnerDienst::neueVerbindung);
     // Diagnose: jeder TLS-/Handshake-Fehler ins Protokoll und als Signal.
