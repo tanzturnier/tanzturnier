@@ -69,7 +69,7 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 
 - Prüfung bei jedem Start, abschaltbar unter „Hilfe → Beim Start nach Updates suchen“. Ohne Internet oder ohne Neues erscheint nichts.
 - Von Hand: „Hilfe → Nach Updates suchen …“, auf dem Mac im Menü „Tanzturnier“.
-- Auf Wunsch lädt das Programm das Update, prüft es, installiert es und startet neu.
+- Auf Wunsch lädt das Programm das Update, prüft es, installiert es und startet neu. Beim Herunterladen zeigt es geladene und gesamte Datenmenge, Tempo (Mittel der letzten 5 Sekunden) und Restzeit.
 - **Nie während einer Veranstaltung:** Ist eine offen, gibt es nur einen Hinweis. Im Mehrplatzbetrieb sollen alle Rechner dieselbe Version haben.
 - Übertragen werden Version und System (`User-Agent`), wie bei jedem Abruf auch die Internetadresse.
 - Entwicklungsbauten prüfen, installieren aber nicht (`TANZTURNIER_PAKET` setzen nur die Paketskripte).

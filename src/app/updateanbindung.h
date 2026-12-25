@@ -8,8 +8,10 @@
 
 #include "update/update.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
+#include <QTimer>
 
 class QMenu;
 class QProgressDialog;
@@ -36,6 +38,7 @@ private:
     void geprueft(const Updateauskunft &a);
     void biete(const Updateangebot &a);
     void lade(const Updateangebot &a);
+    void zeigeLadestand();
     void installiere();
     void gescheitert(const QString &fehler);
     bool veranstaltungOffen() const;
@@ -44,6 +47,12 @@ private:
     Updatedienst m_dienst;
     QPointer<Updateinstallation> m_installation;
     QPointer<QProgressDialog> m_fortschritt;
+    // Download: Takt der Anzeige, Messung und letzter Stand
+    QTimer m_takt;
+    QElapsedTimer m_uhr;
+    Ladetempo m_tempo;
+    QString m_ladeversion;
+    qint64 m_geladen = 0, m_gesamt = 0;
     bool m_vonHand = false;
 };
 

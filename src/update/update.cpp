@@ -21,6 +21,8 @@ namespace {
 constexpr char kSchluessel[] = "098c6a0be899e81761c8652cdc702cd4508311a50f5d3c58b4ef3354230747c7";
 constexpr qint64 kVerzeichnisMax = 256 * 1024;
 constexpr qint64 kPaketMax = qint64(1) << 30;
+constexpr qint64 kTempoFenster = 5000; // ms, über die das Tempo gemittelt wird
+constexpr qint64 kTempoMindestens = 1000;
 
 bool unterschriftGilt(const QByteArray &daten, const QByteArray &signatur, const QByteArray &schluessel)
 {
@@ -95,6 +97,30 @@ QByteArray unterschreibeVerzeichnis(const QByteArray &daten, const QByteArray &p
         return {};
     return QJsonDocument(QJsonObject{{QStringLiteral("daten"), QString::fromLatin1(daten.toBase64())},
                                      {QStringLiteral("signatur"), QString::fromLatin1(s.toBase64())}}).toJson();
+}
+
+void Ladetempo::melde(qint64 ms, qint64 bytes)
+{
+    m_messungen.push_back({ms, bytes});
+    while (m_messungen.size() > 2 && ms - m_messungen[1].ms >= kTempoFenster)
+        m_messungen.pop_front();
+}
+
+qint64 Ladetempo::bytesJeSekunde() const
+{
+    if (m_messungen.empty())
+        return -1;
+    const qint64 ms = m_messungen.back().ms - m_messungen.front().ms;
+    return ms < kTempoMindestens ? -1 : (m_messungen.back().bytes - m_messungen.front().bytes) * 1000 / ms;
+}
+
+qint64 Ladetempo::restSekunden(qint64 gesamt) const
+{
+    const qint64 tempo = bytesJeSekunde();
+    if (tempo <= 0)
+        return -1;
+    const qint64 rest = qMax<qint64>(0, gesamt - m_messungen.back().bytes);
+    return (rest + tempo - 1) / tempo;
 }
 
 Updatedienst::Updatedienst(QObject *eltern) : QObject(eltern) {}
