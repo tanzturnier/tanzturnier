@@ -355,6 +355,13 @@ private:
     // Ergebnissatz einer Stichrunde (leer ohne Ergebnis). Deutsch genau
     // stichrundenText; Englisch derselbe Wortlaut wie der Druck
     // (druck/uebersetzung.cpp, stichrundenSatz), Plätze ohne Ordnungspunkt.
+    // Gehört die Stichrunde zum Finale `ri`? Solche aus der Qualifikation stehen beim letzten.
+    static bool zurRunde(const Turnier &t, const Stichrunde &st, int ri)
+    {
+        const int letzte = static_cast<int>(t.runden.size()) - 1;
+        const bool finale = st.nachRunde >= 0 && st.nachRunde <= letzte && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(st.nachRunde)]);
+        return finale ? st.nachRunde == ri : ri == letzte;
+    }
     QString stichrundenVermerk(const Turnier &t, const Stichrunde &st) const
     {
         const Regelwerk &regeln = regelnDesTurniers(v_, t);
@@ -513,7 +520,7 @@ private:
             || (s->art != StarterArt::Einzel && s->partnerin.nachname.empty()))
             return q(anzeigename(*s));
         return s->art == StarterArt::Einzel ? q(s->partner.nachname)
-                                            : q(s->partner.nachname) + QStringLiteral(" / ") + q(s->partnerin.nachname);
+                                            : q(s->partner.nachname) + QStringLiteral("\u00a0/ ") + q(s->partnerin.nachname);
     }
     // Startnummer mit Nachnamen in einer stehenbleibenden Spalte.
     QString nummerMitName(const Turnier &t, int nr) const
@@ -874,6 +881,7 @@ private:
     QString zeitplanseite() const;
     QString paareseite(const std::map<int, Lage> &lagen, bool nachVereinen) const;
     QString wertungenseite(const Turnier &t, const Lage &l) const;
+    QString naechsteRundeText(const Turnier &t) const;
     QString naechsteRunde(const Turnier &t) const;
     QString regelwerkZeile(const Turnier &t) const;
     QString turnierseite(const Turnier &t, const Lage &l) const;
@@ -1155,7 +1163,7 @@ QString Exporter::paarVerweis(const Turnier &t, const Lage &l, int nr) const
 
 // Nächster Punkt des veröffentlichten Zeitplans („Endrunde, voraussichtlich
 // 14:35 Uhr“); leer ohne veröffentlichten Zeitplan.
-QString Exporter::naechsteRunde(const Turnier &t) const
+QString Exporter::naechsteRundeText(const Turnier &t) const
 {
     const auto tage = programmtage(v_);
     if (t.datum.empty() || std::find(tage.begin(), tage.end(), t.datum) == tage.end())
@@ -1170,9 +1178,15 @@ QString Exporter::naechsteRunde(const Turnier &t) const
     if (!naechster)
         return {};
     const QString uhr = q(naechster->start.substr(11, 5));
-    return h(q(naechster->text) + QStringLiteral(", ")
-             + (p.prognose ? T("voraussichtlich %1 Uhr", "expected at %1") : T("geplant %1 Uhr", "scheduled for %1")).arg(uhr))
-           + QStringLiteral(" (<a href=\"") + kZeitplan + QStringLiteral("\">") + T("Zeitplan", "Schedule") + QStringLiteral("</a>)");
+    return q(naechster->text) + QStringLiteral(", ")
+           + (p.prognose ? T("voraussichtlich %1 Uhr", "expected at %1") : T("geplant %1 Uhr", "scheduled for %1")).arg(uhr);
+}
+
+QString Exporter::naechsteRunde(const Turnier &t) const
+{
+    const QString text = naechsteRundeText(t);
+    return text.isEmpty() ? QString()
+                          : h(text) + QStringLiteral(" (<a href=\"") + kZeitplan + QStringLiteral("\">") + T("Zeitplan", "Schedule") + QStringLiteral("</a>)");
 }
 
 QString Exporter::kopfangaben(const Turnier &t, const Lage &l) const
@@ -1206,8 +1220,13 @@ QString Exporter::kopfangaben(const Turnier &t, const Lage &l) const
         taenze << q(d);
     zeile(T("Tänze", "Dances"), h(taenze.join(QStringLiteral(", "))));
     int gemeldet = 0;
+    // Kombination: Die Meldungen des mitgeführten Turniers liegen beim führenden.
+    const Turnier *fuehrend = fuehrendesTurnier(v_, t);
     for (const auto &m : t.meldungen)
         gemeldet += m.status != Meldestatus::Abgemeldet ? 1 : 0;
+    if (fuehrend)
+        for (const auto &m : fuehrend->meldungen)
+            gemeldet += m.ursprungTurnierId == t.id && m.status != Meldestatus::Abgemeldet ? 1 : 0;
     QString paare = gemeldet ? QString::number(gemeldet) : QString();
     if (!t.runden.empty())
         paare = T("%1 gemeldet, %2 gestartet", "%1 entered, %2 started").arg(gemeldet).arg(t.runden.front().startnummern.size());
@@ -1373,29 +1392,51 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
     for (std::size_t i = 0; i < v_.turniere.size(); ++i) {
         const Turnier &t = v_.turniere[i];
         const Lage &l = lagen.at(static_cast<int>(i));
-        if (!mitSeite_.count(t.id) || !l.sichtbar || l.zustand == Turnierzustand::Ausgefallen
-            || (l.phase == 0 && !zeigt(l, o_.phasen.startliste)))
+        const bool faelltAus = l.zustand == Turnierzustand::Ausgefallen;
+        if (!mitSeite_.count(t.id) || !l.sichtbar
+            || (!faelltAus && l.phase == 0 && !zeigt(l, o_.phasen.startliste)))
             continue;
         // Stand je Paar aus derselben Rangliste wie die Turnierseite.
         std::map<int, QString> stand;
         const Turnier *f = fuehrendesTurnier(v_, t);
+        const bool kombiniert = !t.kombination.mitTurnierIds.empty();
+        const QString naechste = l.zustand == Turnierzustand::Abgeschlossen || faelltAus || !l.beginn.empty() ? QString() : naechsteRundeText(t);
+        const QString nochDabei = T("noch im Turnier", "still competing") + (naechste.isEmpty() ? QString() : QStringLiteral(": ") + naechste);
+        // Kombination: Die Paare aller Teile sind im führenden gemeldet; ihr Platz
+        // ist der in ihrem eigenen Turnier, nicht der gemeinsame.
+        std::map<int, const Turnier *> herkunft;
+        if (kombiniert)
+            for (const Meldung &m : t.meldungen)
+                for (const Turnier &x : v_.turniere)
+                    if (x.id == (m.ursprungTurnierId ? m.ursprungTurnierId : t.id))
+                        herkunft[m.startnummer] = &x;
         if (!f && zeigt(l, o_.phasen.ergebnis) && ranglisteVorhanden(t, l)) {
             const std::vector<int> offen = nochImTurnier(t, l);
             for (const Ergebniszeile &z : rangliste(t, l).zeilen) {
                 const bool noch = std::find(offen.begin(), offen.end(), z.startnummer) != offen.end();
-                stand[z.startnummer] = noch ? (l.zustand == Turnierzustand::Abgeschlossen ? QString() : T("noch im Turnier", "still competing"))
+                stand[z.startnummer] = noch ? (l.zustand == Turnierzustand::Abgeschlossen ? QString() : nochDabei)
                                        : z.platz.ohnePlatz() ? QString()
+                                       : kombiniert          ? T("gemeinsam Platz %1", "joint rank %1").arg(q(platzText(z.platz)))
                                                              : T("Platz %1", "Rank %1").arg(q(platzText(z.platz)));
             }
-        } else if (f && zeigt(l, o_.phasen.ergebnis) && l.ergebnisFertig) {
-            for (const Teilergebnis &te : teilergebnisse(v_, *f))
+        }
+        if (kombiniert && zeigt(l, o_.phasen.ergebnis) && l.ergebnisFertig) {
+            for (const Teilergebnis &te : teilergebnisse(v_, t))
                 for (const Teilzeile &z : te.zeilen)
-                    if (te.turnierId == t.id && !z.turnier.ohnePlatz())
+                    if (!z.turnier.ohnePlatz())
                         stand[z.startnummer] = T("Platz %1", "Rank %1").arg(q(platzText(z.turnier)));
         }
-        const QString sonst = !l.beginn.empty() ? zustandsText(t, l)
+        // „läuft – Vorrunde, geplant 15:00 Uhr“ statt die Runde zweimal zu nennen.
+        const auto mitNaechster = [](const QString &zustand, const QString &n) {
+            const QString runde = n.section(QStringLiteral(", "), 0, 0);
+            return n.isEmpty()              ? zustand
+                   : zustand.endsWith(runde) ? zustand + n.mid(runde.size())
+                                             : zustand + QStringLiteral(" (") + n + u')';
+        };
+        const QString sonst = faelltAus             ? T("fällt aus", "cancelled")
+                              : !l.beginn.empty() ? zustandsText(t, l)
                               : l.phase == 0    ? wann(t)
-                              : l.phase == 1    ? zustandsText(t, l)
+                              : l.phase == 1    ? mitNaechster(zustandsText(t, l), naechste)
                                                 : QString();
         for (const Meldung &m : t.meldungen) {
             const Starter *s = m.status == Meldestatus::Abgemeldet ? nullptr : starterMitNummer(v_, t, m.startnummer);
@@ -1405,8 +1446,13 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
             e.s = s;
             const auto it = stand.find(m.startnummer);
             const QString text = it == stand.end() ? sonst : it->second;
+            const auto her = herkunft.find(m.startnummer);
+            const Turnier &eigenes = her == herkunft.end() ? t : *her->second;
+            QString verweis = faelltAus ? htmlTurnierDatei(t) : paarVerweis(t, l, m.startnummer);
+            if (kombiniert && l.ergebnisFertig && zeigt(l, o_.phasen.ergebnis))
+                verweis = htmlTurnierDatei(mitSeite_.count(eigenes.id) ? eigenes : t) + QStringLiteral("#t%1-teil-%2").arg(eigenes.id).arg(m.startnummer);
             e.turniere << QStringLiteral("<strong>") + QString::number(m.startnummer) + QStringLiteral("</strong> <a href=\"")
-                              + paarVerweis(t, l, m.startnummer) + QStringLiteral("\">") + h(turnierName(t)) + QStringLiteral("</a>")
+                              + verweis + QStringLiteral("\">") + h(turnierName(eigenes)) + QStringLiteral("</a>")
                               + (text.isEmpty() ? QString() : QStringLiteral(" <span class=\"verein\">") + h(text) + QStringLiteral("</span>"));
         }
     }
@@ -1697,7 +1743,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         // Stichrunden (kern/stichrunde.h): Ergebnis als Vermerk. Deutsch der Satz
         // des Kerns (unverändert), Englisch aus stichrundenBericht wie im Druck.
         for (const Stichrunde &st : t.stichrunden)
-            if (const QString x = stichrundenVermerk(t, st); !x.isEmpty())
+            if (const QString x = zurRunde(t, st, ri) ? stichrundenVermerk(t, st) : QString(); !x.isEmpty())
                 s += QStringLiteral("<p class=\"hinweis\">%1</p>\n").arg(h(x));
         s += QStringLiteral("</section>\n");
     }
@@ -2004,6 +2050,9 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
         const QString lang = rundenName(t, ri);
         const bool finale = istPlatzierungsrunde(t.runden[static_cast<std::size_t>(ri)]);
         const QString nr = lang.section(u'.', 0, 0);
+        QString anfang; // „Semi-final“ → „SF“
+        for (const QString &wort : lang.split(QRegularExpression(QStringLiteral("[ -]")), Qt::SkipEmptyParts))
+            anfang += wort.at(0).toUpper();
         return lang == T("Endrunde", "Final")                                    ? T("ER", "F")
                : ri == 0 && !finale                                              ? T("VR", "1R")
                : lang.endsWith(QStringLiteral(". Zwischenrunde"))                ? nr + QStringLiteral(". ZR")
@@ -2014,6 +2063,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                : lang == QStringLiteral("Hoffnungsrunde")                        ? QStringLiteral("HR")
                : lang == QStringLiteral("Kleines Finale")                        ? QStringLiteral("KF")
                : lang == QStringLiteral("Großes Finale")                         ? QStringLiteral("GF")
+               : en_                                                             ? anfang
                                                                                  : lang.left(6);
     };
     auto kurzeRunde = [&](int ri) {
@@ -2032,9 +2082,9 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
         return grenze;
     };
     s += hinweis(T("Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). "
-                   "Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.",
+                   "Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.",
                    "Preliminary rounds: number of marks, below the adjudicators who marked the couple (“all” = every one). Final: place in the dance, below "
-                   "the places given by the adjudicators in the order of their codes."));
+                   "the adjudicators and the places they gave. Marks: more is better. Places: a lower total is better."));
     // Wer hinter den Kennungen steht: alle Wertungsrichter, auch ersetzte.
     QStringList wr;
     std::vector<int> ids = t.wertungsrichterIds;
@@ -2069,6 +2119,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
             // Nur mehrstellige Angaben brauchen einen Abstand (spart Breite).
             const bool lang = x.endrunde ? r.startnummern.size() > 9
                                          : std::any_of(x.kennung.begin(), x.kennung.end(), [](const QString &k) { return k.size() > 1; });
+            const bool einKennzeichen = std::all_of(x.kennung.begin(), x.kennung.end(), [](const QString &k) { return k.size() == 1; });
             for (const auto &tanz : taenze) {
                 const auto d = static_cast<std::size_t>(std::find(rt.begin(), rt.end(), tanz) - rt.begin());
                 if (d >= x.w.size() || i >= x.w[d].size()) {
@@ -2088,11 +2139,17 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                 }
                 const bool alle = !x.endrunde && kreuze > 1 && kreuze == static_cast<int>(x.w[d][i].size());
                 zeile += td(QStringLiteral("<strong>") + (x.endrunde ? h(zahl(x.e.ergebnis.tanzplaetze[d][i])) : QString::number(kreuze))
-                                + QStringLiteral("</strong><br><span class=\"einzeln\">") + (alle ? T("alle", "all") : h(einzeln.join(lang ? QStringLiteral(" ") : QString())))
+                                + QStringLiteral("</strong><br>")
+                                + (x.endrunde && !lang && einKennzeichen ? QStringLiteral("<span class=\"einzeln wr\">") + h(x.kennung.join(QString()))
+                                                                               + QStringLiteral("</span><br>")
+                                                                         : QString())
+                                + QStringLiteral("<span class=\"einzeln\">") + (alle ? T("alle", "all") : h(einzeln.join(lang ? QStringLiteral(" ") : QString())))
                                 + QStringLiteral("</span>"),
                             QStringLiteral("mitte"));
             }
-            zeile += td(x.endrunde ? h(zahl(x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0), QStringLiteral("zahl"));
+            zeile += td((x.endrunde ? h(zahl(x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0))
+                            + QStringLiteral("<br><span class=\"einzeln\">") + (x.endrunde ? T("Plätze", "places") : T("Kreuze", "marks")) + QStringLiteral("</span>"),
+                        QStringLiteral("zahl"));
             rumpf += zeile + QStringLiteral("</tr>\n");
             const int summe = i < x.summen.size() ? x.summen[i] : 0;
             if (const int grenze = noch || z.letzteRunde != x.ri ? -1 : noetig(x); grenze > summe)
@@ -2295,7 +2352,7 @@ QString Exporter::endrundenseite(const Turnier &t, const Lage &l, int ri) const
         s += hinweis(h(x));
     }
     for (const Stichrunde &st : t.stichrunden)
-        if (const QString x = stichrundenVermerk(t, st); !x.isEmpty())
+        if (const QString x = zurRunde(t, st, ri) ? stichrundenVermerk(t, st) : QString(); !x.isEmpty())
             s += hinweis(h(x));
     QStringList liste;
     for (int x = 0; x < wr; ++x)
@@ -2409,12 +2466,12 @@ QString Exporter::stil() const
                // Stehenbleibende Spalten müssen decken, sonst scheint der Inhalt durch.
                "tbody .f1,tbody .f2{background-color:#fff}\n"
                "tbody tr:nth-child(even)>.f1,tbody tr:nth-child(even)>.f2{background-color:var(--zebra)}\n"
-               ".kurz{font-weight:400;font-size:.85em;overflow-wrap:anywhere}\n"
+               ".kurz{font-weight:400;font-size:.85em;hyphens:auto}\n"
                "th.nr .kurz{display:block;color:var(--leise);line-height:1.25}\n"
                "td.kurz,th.kurz{min-width:6rem}th.kurz{font-weight:600;font-size:1em}\n"
                "td.paar,th.paar{min-width:9.5rem}\n"
                "td.paar a{display:inline-block;padding:.15rem 0}\n"
-               "td.ziele{line-height:2}td.ziele a{padding:.4rem 0}td.ziele .verein{white-space:nowrap}\n"
+               "td.ziele{line-height:2}td.ziele a{padding:.4rem 0}\n"
                "tbody tr.gruppe>th{background-color:var(--kopf);font-size:.9rem;padding-top:.5rem;border-top:1px solid var(--rand)}\n"
                "tr.gruppe span{position:sticky;left:.55rem}\n"
                "tr.weiter>*{font-weight:600}tr.weiter .verein{font-weight:400}\n"
@@ -2426,7 +2483,7 @@ QString Exporter::stil() const
                "table.karte{width:100%;table-layout:fixed;margin:0 0 1rem;border:1px solid var(--rand);border-radius:.3rem;scroll-margin-top:.5rem}\n"
                "table.karte th,table.karte td{padding:.3rem .3rem}table.karte caption{border-radius:.3rem .3rem 0 0}\n"
                "table.karte .verein,table.karte .vermerk{font-weight:400}table.karte:target caption{background:#fff1a8}\n"
-               ".einzeln{font-size:.68rem;color:var(--leise);overflow-wrap:anywhere;white-space:normal}\n"
+               ".einzeln{font-size:.68rem;color:var(--leise);overflow-wrap:anywhere;white-space:normal;font-family:ui-monospace,Menlo,Consolas,\"DejaVu Sans Mono\",monospace}.einzeln.wr{opacity:.75}\n"
                ".verein{color:var(--leise);font-size:.9em}\n"
                ".vermerk{font-size:.9em;color:#8a4b00}\n"
                "abbr{text-decoration:none}\n"

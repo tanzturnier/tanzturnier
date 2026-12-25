@@ -192,6 +192,8 @@ Nach dem Export (von Hand oder automatisch nach jeder Runde) auf den Webserver d
 - **Schutz fremder Inhalte:** Im Zielverzeichnis liegt `tanzturnier-kennung.txt` mit je einem Prüfwert der Veranstaltungskennung und einer zufälligen Rechnerkennung. Vor jeder Übertragung wird sie gelesen. Gehört das Verzeichnis einer anderen Veranstaltung oder füllt es ein anderer Rechner, oder liegt dort eine index.html ohne Kennung und ohne Abgleichstand, wird nichts übertragen und nichts entfernt. „Trotzdem überschreiben“ gibt es nur im Dialog. Übernimmt ein Ersatzrechner das Turnier, dort einmal von Hand exportieren und bestätigen; der erste Rechner lädt danach nicht mehr hoch.
 - **Weitere Startseiten:** Auch `index.php`, `index.htm`, `default.html`, `default.htm` und gleichnamige Dateien des Exports (etwa `ergebnisse.css`) schützen ein Verzeichnis ohne Kennung.
 - **Geleerter Server, Übernahme:** Fehlen dort Kennung und Übersicht oder übernimmt ein anderer Rechner, gilt der Abgleichstand nicht mehr. Er wird verworfen, bevor die Kennung geschrieben ist; bricht der Lauf danach ab, überträgt der nächste trotzdem alles.
+- **Ersatzrechner:** Er kennt die Dateiliste des ersten nicht. Seiten, die nur dieser erzeugt hat, bleiben nach der Übernahme über alte Links erreichbar und sind über die Verwaltung des Anbieters zu löschen.
+- **Kopie oder Sicherung geöffnet:** Kommt die geöffnete Datei nicht von dort, woher die Seiten bisher kamen, und gibt es jene Datei noch, hält der automatische Export an („Webseiten: angehalten“), bis „Jetzt aktualisieren“ bestätigt ist.
 - **Unterverzeichnis:** Der Name entsteht beim ersten vollständigen Hochladen aus dem Titel und bleibt dann fest („Erweitert“, Feld „Unterverzeichnis“). Ein geänderter Titel ändert die Adresse nicht mehr.
 - **Vom Server nehmen** schaltet Hochladen und automatisches Aktualisieren aus und verwirft vorgemerkte Neuversuche.
 - **Entfernen** wirkt nur auf Dateien im Abgleichstand. Der Pfad ist immer absolut (Anmeldeverzeichnis aus `CURLINFO_FTP_ENTRY_PATH`), und ein abgelehntes Löschen ist ein Fehler, außer die Datei fehlt schon. Bis 2026-12-24 blieb Entfernen bei relativem Zielverzeichnis wirkungslos und meldete trotzdem Erfolg.
@@ -294,7 +296,7 @@ Bewusst so gestaltet:
 
 - Oberfläche: eingebunden; die Logo-Datei ist im Dialog noch nicht einstellbar.
 - Hochladen: siehe Abschnitt „Hochladen“, offene Punkte dort.
-- Automatischer Export im Netzbetrieb: löst nur auf dem Rechner aus, auf dem die Runde entschieden wird, und nur, wenn dort der Schalter für die Veranstaltung an ist.
+- Automatischer Export im Netzbetrieb: sofort auf dem Rechner, auf dem die Runde entschieden wird, sonst 20 s nach der übernommenen Änderung am Hauptrechner; nur, wenn dort der Schalter für die Veranstaltung an ist.
 - Weitere Exportarten (Pressebericht, XML) – nicht gebaut, siehe docs/offene-punkte.md. Text (UTF-8) ist gebaut.
 - Vorlage je Sprache (eigene Kopfzeile für englische Seiten) – heute eine Vorlage, `{{sprache}}` als Platzhalter.
 - Foto der Endrunde.

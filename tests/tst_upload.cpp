@@ -7,6 +7,7 @@
 #endif
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QSettings>
@@ -432,6 +433,36 @@ private slots:
         QVERIFY(a3->uebernimm(plan(d1.path(), {{"index.html", "3"}}, {"turnier-1.html"})).ok);
         QCOMPARE(s.dateien[kPfad + "turnier-1.html"], QByteArray("1"));
         QCOMPARE(s.dateien[kPfad + "index.html"], QByteArray("3"));
+    }
+
+    // Kennung der ersten Fassung, abgerissene Kennung, vom Verein neu belegtes Verzeichnis.
+    void kennungUndNeueBelegung()
+    {
+        QTemporaryDir d;
+        Server s;
+        const auto lauf = [&](const char *inhalt) {
+            auto z = ziel(s);
+            z->setzeHerkunft(QStringLiteral("A"), QStringLiteral("r1"));
+            return z->uebernimm(plan(d.path(), {{"index.html", QByteArray("<header class=\"kopf\">") + inhalt}, {"ergebnisse.css", "c"}}));
+        };
+        const QString k = kPfad + "tanzturnier-kennung.txt";
+        QVERIFY(lauf("1").ok);
+        const QByteArray richtig = s.dateien[k];
+        s.ablauf.clear();
+        QVERIFY(lauf("2").ok);
+        QVERIFY(!s.ablauf.contains(QStringLiteral("lege ") + k)); // liegt schon richtig dort
+        const auto prefix = richtig.left(richtig.indexOf("rechner ") + 8);
+        const auto alt = QCryptographicHash::hash("rechner|r1", QCryptographicHash::Sha256).toHex().left(32);
+        for (const QByteArray &x : {QByteArray(), richtig.left(30), prefix + alt + '\n'}) {
+            s.dateien[k] = x;
+            QVERIFY2(lauf(("3" + x.toHex()).constData()).ok, x.constData());
+            QCOMPARE(s.dateien[k], richtig);
+        }
+        s.dateien.clear();
+        s.dateien[kPfad + "ergebnisse.css"] = "Verein";
+        const auto vorher = s.dateien;
+        QVERIFY(!lauf("4").ok);
+        QVERIFY(s.dateien == vorher);
     }
 
     // Umbenannte Veranstaltung: die einmal veröffentlichte Adresse bleibt.

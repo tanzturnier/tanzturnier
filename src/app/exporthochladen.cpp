@@ -526,12 +526,15 @@ void HtmlExportDialog::nimmVomServer()
     if (!ziel)
         return;
     setzeBeschaeftigt(true, tr("Entferne die Seiten von %1 …").arg(ziel->beschreibung()));
+    m_entfernt = true;
     m_abbrechenAktion = [ziel] { ziel->abbrechen(); };
     imHintergrund([ziel, ordner = e.ordner] { return ziel->nimmVomServer(ordner); },
                   [this, ziel](const UploadAbgleich &a) {
+                      m_entfernt = false;
                       setzeBeschaeftigt(false, {});
                       if (a.fehler)
-                          m_bericht->setHtml(rot(tr("Entfernen gescheitert: %1").arg(kernText(a.fehler.text))));
+                          m_bericht->setHtml(rot(tr("Entfernen gescheitert: %1").arg(kernText(a.fehler.text)) + QLatin1Char(' ')
+                                                 + tr("Es stehen noch Seiten im Netz. Bitte erneut versuchen.")));
                       else if (a.entfernt.isEmpty())
                           m_bericht->setHtml(normal(tr("Aus diesem Zielordner wurde nach %1 noch nichts hochgeladen, "
                                                       "deshalb wurde dort nichts entfernt. Stammen die Seiten von einem anderen "

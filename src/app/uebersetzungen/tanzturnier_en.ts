@@ -5122,6 +5122,10 @@
         <source>Im Zielverzeichnis liegt schon eine Datei %1, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
         <translation>The target directory already contains a file %1 that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
     </message>
+    <message>
+        <source>Eine Seite im Zielordner ließ sich nicht lesen.</source>
+        <translation>A page in the target folder could not be read.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11965,6 +11969,38 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>Abbrechen</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <source>Andere Datei</source>
+        <translation>Different file</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus einer anderen Datei:
+%1
+
+Geöffnet ist:
+%2
+
+Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr aktualisieren?</source>
+        <translation>So far the web pages came from a different file:
+%1
+
+Currently open:
+%2
+
+Replace the pages with the contents of the open file and update from it in future?</translation>
+    </message>
+    <message>
+        <source>Seiten ersetzen</source>
+        <translation>Replace pages</translation>
+    </message>
+    <message>
+        <source>Webseiten: angehalten (andere Datei)</source>
+        <translation>Web pages: paused (different file)</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt aktualisieren“ ins Netz.</source>
+        <translation>So far the web pages came from %1. From this file they only go online after “Update now”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -12757,6 +12793,18 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Im Internet:</source>
         <translation>On the internet:</translation>
+    </message>
+    <message>
+        <source>Entfernen läuft</source>
+        <translation>Removal in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch vom Server entfernt. Schließen bricht das ab; der Rest bleibt über alte Links erreichbar.</source>
+        <translation>The pages are still being removed from the server. Closing cancels this; the rest stays reachable through old links.</translation>
+    </message>
+    <message>
+        <source>Es stehen noch Seiten im Netz. Bitte erneut versuchen.</source>
+        <translation>Some pages are still online. Please try again.</translation>
     </message>
 </context>
 <context>

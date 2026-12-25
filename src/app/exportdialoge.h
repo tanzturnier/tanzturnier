@@ -145,7 +145,7 @@ private:
     QWidget *m_schluesselZeile = nullptr;
     QWidget *m_erweitert = nullptr; // Port, Schlüsseldatei, Identität
     QPushButton *m_ansehen = nullptr, *m_linkKopieren = nullptr, *m_vomServer = nullptr;
-    bool m_laedtHoch = false;
+    bool m_laedtHoch = false, m_entfernt = false; // Hochladen bzw. „Vom Server nehmen“ läuft
     QPushButton *m_testen = nullptr, *m_hostVergessen = nullptr, *m_abbrechen = nullptr;
     QThreadPool m_pool;              // ein Thread für Netzarbeit, nie im Thread der Oberfläche
     std::atomic<bool> m_abbruch{false};

@@ -309,6 +309,12 @@ void HtmlExportDialog::reject()
                           "unvollständiger Stand, bis erneut hochgeladen wird."),
                        tr("Trotzdem schließen")))
         return;
+    if (m_entfernt
+        && !rueckfrage(this, tr("Entfernen läuft"),
+                       tr("Die Seiten werden noch vom Server entfernt. Schließen bricht das ab; der Rest bleibt über alte Links "
+                          "erreichbar."),
+                       tr("Trotzdem schließen")))
+        return;
     if (m_laedtHoch) {
         HtmlExportErgebnis lauf = m_ergebnis;
         lauf.ok = false;

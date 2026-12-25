@@ -212,7 +212,10 @@ UploadFehler fehlerAus(CURLcode code, const char *puffer, const UploadZugang &z,
                        .arg(detail);
         }
         break;
-    case CURLE_SSL_CONNECT_ERROR:
+    case CURLE_SSL_CONNECT_ERROR: // Handschlag abgerissen (WLAN), das Zertifikat selbst meldet sich oben
+        art = A::Verbindung;
+        text = QSATZ("Sichere Verbindung (TLS) gescheitert (%1).").arg(detail);
+        break;
     case CURLE_SSL_CACERT_BADFILE:
     case CURLE_SSL_CERTPROBLEM:
     case CURLE_SSL_ISSUER_ERROR:
