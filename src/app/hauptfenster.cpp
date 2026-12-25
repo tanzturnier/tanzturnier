@@ -266,6 +266,7 @@ QString hauptStil()
                         "QLabel#hinweis { color: palette(placeholder-text); }\n"
                         "QLineEdit#filter { margin: 2px 8px 4px 8px; }\n");
     s += QStringLiteral("QLabel#ueberschrift { font-size: %1; font-weight: 600; padding: 2px 0 8px 0; }\n").arg(pt(1.5));
+    s += QStringLiteral("QLabel#version { font-size: %1; font-weight: 600; padding: 2px 0 8px 0; }\n").arg(pt(1.15));
     s += QStringLiteral("QLabel#marke { font-size: %1; font-weight: 600; padding: 10px 8px 6px 10px; }\n").arg(pt(1.15));
     s += QStringLiteral("QLabel#warnung { color: %1; }\nQLabel#erfolg { color: %2; }\n").arg(f(Farbrolle::Fehler), f(Farbrolle::Erfolg));
     s += QStringLiteral("QLabel#abschnitt { font-size: %1; font-weight: 700; letter-spacing: 0.4px; color: %2; "

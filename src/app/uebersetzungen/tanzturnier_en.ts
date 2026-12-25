@@ -9461,6 +9461,10 @@ Show and print it now?</translation>
         <translation>Choose event</translation>
     </message>
     <message>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
         <source>Ordner ändern …</source>
         <translation>Change folder …</translation>
     </message>

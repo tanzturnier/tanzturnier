@@ -16,6 +16,7 @@
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 
+#include <QCoreApplication>
 #include <QDate>
 #include <QDateEdit>
 #include <QDialog>
@@ -79,7 +80,14 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
 
     auto *kopf = new QLabel(tr("Veranstaltung wählen"), spalte);
     kopf->setObjectName(QStringLiteral("ueberschrift"));
-    layout->addWidget(kopf);
+    // Die Version steht in der Seite selbst: Der Fenstertitel ist unter macOS nicht zu sehen.
+    auto *version = new QLabel(tr("Version %1").arg(QCoreApplication::applicationVersion()), spalte);
+    version->setObjectName(QStringLiteral("version"));
+    version->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    auto *kopfZeile = new QHBoxLayout;
+    kopfZeile->addWidget(kopf, 1);
+    kopfZeile->addWidget(version);
+    layout->addLayout(kopfZeile);
 
     auto *ordnerZeile = new QHBoxLayout;
     m_ordnerText = new QLabel(spalte);
