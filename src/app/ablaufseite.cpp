@@ -490,8 +490,8 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_wrPruefen = knopf(tr("Wertungsgericht ändern …"), this);
     m_wrPruefen->setToolTip(m_wrZuteilen->toolTip());
     auto *warnKnoepfe = new QVBoxLayout;
+    warnKnoepfe->addWidget(m_wrPruefen); // behebt den Verstoß, steht deshalb oben
     warnKnoepfe->addWidget(m_wrEinchecken);
-    warnKnoepfe->addWidget(m_wrPruefen);
     auto *warnZeile = new QHBoxLayout;
     warnZeile->addWidget(m_warnung, 1);
     warnZeile->addLayout(warnKnoepfe);
@@ -1990,9 +1990,16 @@ void AblaufSeite::aktualisiereStatus()
     }
     setzeHauptaktion(m_trotzdem, nurMitBegruendung);
     m_weiter->setVisible(!nurMitBegruendung && !ende);
-    // Blau ist nur, was jetzt dran ist: Beim Check-in erst, wenn kein Paar mehr offen ist.
-    setzeHauptaktion(m_weiter, !(t->ablauf.schritt == Ablaufschritt::Checkin && t->runden.empty() && annahmen().nurAnwesendeInErsteRunde
-                                 && offeneAnwesenheiten(*t, regelnDesTurniers(*m_k.v, *t)) > 0));
+    // Blau ist nur, was jetzt dran ist: nicht der Weg an einem roten Kasten, an offenen Paaren oder an
+    // Kreuzsummen vorbei, die nicht aufgehen.
+    const bool startfehler = t->ablauf.schritt == Ablaufschritt::Pruefung
+                             && std::any_of(warnungen.begin(), warnungen.end(),
+                                            [](const Startwarnung &w) { return w.schwere == Pruefhinweis::Schwere::Fehler; });
+    const bool paareOffen = t->ablauf.schritt == Ablaufschritt::Checkin && t->runden.empty() && annahmen().nurAnwesendeInErsteRunde
+                            && offeneAnwesenheiten(*t, regelnDesTurniers(*m_k.v, *t)) > 0;
+    const bool summenFalsch = t->ablauf.schritt == Ablaufschritt::Wertung && runde() && erfassungsart(*runde()) == Erfassungsart::Kreuze
+                              && runde()->eingabeart == Eingabeart::Kreuzsumme && summenWeichenAb();
+    setzeHauptaktion(m_weiter, !startfehler && !paareOffen && !summenFalsch);
     // Abgeschlossen: Zurück führte in die Erfassung, Änderungen blieben ohne Vermerk (TSO C 16.3.2).
     const bool zu = t->ablauf.zustand == Ablaufzustand::Abgeschlossen;
     m_zurueck->setEnabled(t->ablauf.schritt != Ablaufschritt::Pruefung && !zu && !m_nurAnsicht);
@@ -2001,13 +2008,10 @@ void AblaufSeite::aktualisiereStatus()
     m_ausfall->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("Ausfall zurücknehmen …")
                                                                       : tr("Turnier fällt aus …"));
     switch (t->ablauf.schritt) {
-    case Ablaufschritt::Pruefung: m_weiter->setText(std::any_of(warnungen.begin(), warnungen.end(),
-                                                                [](const Startwarnung &w) { return w.schwere == Pruefhinweis::Schwere::Fehler; })
-                                                        ? tr("Trotzdem beginnen ›")
-                                                        : tr("Turnier beginnen ›")); break;
+    case Ablaufschritt::Pruefung: m_weiter->setText(startfehler ? tr("Trotzdem beginnen ›") : tr("Turnier beginnen ›")); break;
     case Ablaufschritt::Checkin: m_weiter->setText(tr("Erste Runde festlegen ›")); break;
     case Ablaufschritt::Rundenermittlung: m_weiter->setText(tr("Wertungen erfassen ›")); break;
-    case Ablaufschritt::Wertung: m_weiter->setText(tr("Auswertung anzeigen ›")); break;
+    case Ablaufschritt::Wertung: m_weiter->setText(summenFalsch ? tr("Trotzdem auswerten ›") : tr("Auswertung anzeigen ›")); break;
     case Ablaufschritt::Qualifikation: m_weiter->setText(folgerundenText(*t)); break;
     case Ablaufschritt::Endrundenergebnis: {
         // Danach noch das Große Finale (Formation)? Dann dorthin.
@@ -2045,8 +2049,14 @@ void AblaufSeite::aktualisiereStatus()
         wort = tr("Erledigt");
         // Die gespeicherte Datei ist noch nicht übermittelt; das sagt sonst nichts mehr.
         const Abschlusslage lage = abschlusslageImTurnier(*m_k.v, *t, kontext().abschluss);
-        status = lage.esvNoetig ? tr("Abgeschlossen · ESV-Datei hochladen und in der ESV signieren")
-                                : tr("Das Turnier ist abgeschlossen.");
+        if (lage.esvNoetig && !lage.esvErstellt) {
+            statusZustand = QStringLiteral("wartet");
+            wort = tr("Wartet");
+            status = tr("Abgeschlossen · ESV-Ergebnisdatei noch nicht gespeichert");
+        } else {
+            status = lage.esvNoetig ? tr("Abgeschlossen · ESV-Datei hochladen und in der ESV signieren")
+                                    : tr("Das Turnier ist abgeschlossen.");
+        }
     } else if (t->ablauf.zustand == Ablaufzustand::Ausgefallen) {
         statusZustand = QStringLiteral("hinweis");
         wort = tr("Ausgefallen");
@@ -2066,6 +2076,19 @@ void AblaufSeite::aktualisiereStatus()
         if (t->ablauf.schritt == Ablaufschritt::Checkin || t->ablauf.schritt == Ablaufschritt::Wertung
             || t->ablauf.schritt == Ablaufschritt::Turnierende)
             status = kernText(hindernis.stand);
+        if (paareOffen || summenFalsch) { // geht weiter, ist aber noch nicht fertig
+            statusZustand = QStringLiteral("wartet");
+            wort = tr("Wartet");
+        }
+        if (summenFalsch) {
+            const Summenkontrolle s = kreuzsummenkontrolle(*t, *runde());
+            status = tr("Kreuze: %1 von %2").arg(s.summe).arg(s.soll);
+        }
+    }
+    if (t->ablauf.schritt == Ablaufschritt::Wertung && !m_zettelAbweichung.isEmpty() && !zu) {
+        statusZustand = QStringLiteral("wartet");
+        wort = tr("Wartet");
+        status = m_zettelAbweichung;
     }
     m_status->setText(status.isEmpty() ? QString()
                                           : (statusZustand == QStringLiteral("bereit") ? QString() : statuszeichen(statusZustand))
@@ -2164,6 +2187,13 @@ void AblaufSeite::zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen
                                    return w.thema == Startwarnung::Thema::Wertungsgericht
                                           || (w.thema == Startwarnung::Thema::Anwesenheit && w.schwere == Pruefhinweis::Schwere::Fehler);
                                }));
+    // Roter Kasten vor dem Start: Blau ist die Abhilfe, „Trotzdem beginnen“ bleibt ein normaler Knopf.
+    const bool vorStart = fehler && turnier() && turnier()->ablauf.schritt == Ablaufschritt::Pruefung;
+    const bool gericht = gibt([](const Startwarnung &w) {
+        return w.thema == Startwarnung::Thema::Wertungsgericht && w.schwere == Pruefhinweis::Schwere::Fehler;
+    });
+    setzeHauptaktion(m_wrPruefen, vorStart && gericht);
+    setzeHauptaktion(m_wrEinchecken, vorStart && !gericht);
     QStringList zeilen;
     for (const Startwarnung &w : warnungen)
         zeilen << kernText(w.text).toHtmlEscaped();
@@ -2243,6 +2273,9 @@ void AblaufSeite::fuelleSchritt()
         QStringList stand;
         for (const Stichrunde &st : t->stichrunden) {
             const std::string x = stichrundenText(*t, st, regeln);
+            // Angesetzt, aber noch leer: das sagen Knopf und Statuszeile.
+            if (x.empty() && st.erfassteZettel.empty() && !stichrundeUeberholt(*t, st))
+                continue;
             stand << kernText(x.empty() ? stichrundeUnvollstaendig(*t, st, regeln) : x);
         }
         m_stichStand->setText(stand.join(QStringLiteral("\n")));
@@ -3340,6 +3373,7 @@ void AblaufSeite::fuelleWertung()
         // Platz für den längsten Namen, damit die Leiste beim Blättern nicht wandert.
         QFont fett = m_zettelName->font();
         fett.setBold(true);
+        fett.setPointSizeF(font().pointSizeF() * 1.2); // wie #zettelname (hauptfenster.cpp)
         int breite = 0;
         for (const auto &z : zettel)
             breite = std::max(breite, QFontMetrics(fett).horizontalAdvance(z.kennung + QLatin1Char(' ') + z.name));
@@ -3541,13 +3575,20 @@ void AblaufSeite::fuelleZettel()
                 kopfzelle->setForeground(farbe(Farbrolle::Fehler));
             }
         }
-        m_zettelStand->setText(maengel.isEmpty() ? QString() : QStringLiteral("⚠ ") + maengel.join(QStringLiteral(" · ")));
+        // Die einzige Stelle der Runde nennt schon die Statuszeile; bei mehreren stehen dort nur Zettel und Tänze.
+        int stellen = 0;
+        for (int id : ids)
+            stellen += static_cast<int>(zettelmaengel(*t, *r, id).size());
+        m_zettelStand->setText(stellen < 2 ? QString() : QStringLiteral("⚠ ") + maengel.join(QStringLiteral(" · ")));
+        if (maengel.isEmpty())
+            m_zettelStand->clear();
         m_tastenhilfe->setToolTip(tr("Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht · Rücktaste = letzte Eingabe zurück\n"
                                      "(A) = Ausfall, wird bei der Auswertung eingesetzt")
                                       .arg(r->startnummern.size())
                                   + QStringLiteral("\n") + zettelKuerzel());
     }
     m_zettelStand->setVisible(!m_zettelStand->text().isEmpty());
+    setzeZettelAbweichung({});
     if (m_zettel->currentRow() < 0 && m_zettel->rowCount())
         m_zettel->setCurrentCell(0, 0);
     m_fuellt = false;
@@ -3556,7 +3597,7 @@ void AblaufSeite::fuelleZettel()
 void AblaufSeite::zeigeZettelseite()
 {
     m_zettelSeite->setVisible(m_zettel->zettelseiten() > 1);
-    m_zettelSeite->setText(tr("Seite %1 von %2").arg(m_zettel->zettelseite() + 1).arg(m_zettel->zettelseiten()));
+    m_zettelSeite->setText(tr("Papierseite %1 von %2").arg(m_zettel->zettelseite() + 1).arg(m_zettel->zettelseiten()));
 }
 
 void AblaufSeite::wertungGeaendert()
@@ -3620,10 +3661,9 @@ void AblaufSeite::zeigeSummenstand()
         if (a.abTanz > 0 && a.abTanz < static_cast<int>(namen.size()))
             ausfall << tr("Nr. %1: Kreuze ab %2 nicht mitzählen.").arg(a.startnummer).arg(anzeigeTanz(namen[static_cast<std::size_t>(a.abTanz)]));
     // Kontrolle gegen Tippfehler; mit Ausfällen oder abweichenden Zetteln kann die Summe zu Recht anders sein.
-    m_summenStand->setText((falsch ? QStringLiteral("⚠ ") : QString())
-                           + tr("Kreuze: %1 von %2").arg(summe).arg(soll)
-                           + (falsch ? tr(" · Summen nachsehen · %1→ geht trotzdem weiter").arg(strgPlus()) : QString())
-                           + (ausfall.isEmpty() ? QString() : QLatin1Char('\n') + ausfall.join(QLatin1Char('\n'))));
+    if (!falsch) // sonst steht die Zahl in der Statuszeile
+        ausfall.prepend(tr("Kreuze: %1 von %2").arg(summe).arg(soll));
+    m_summenStand->setText(ausfall.join(QLatin1Char('\n')));
 }
 
 bool AblaufSeite::summenWeichenAb() const
@@ -3930,10 +3970,18 @@ void AblaufSeite::pruefeNachEingabe(int spalte)
     for (const Kreuzabweichung &x : kreuzabweichungen(*t, *r, m_zettelLeiste->gewaehlteId()))
         if (auto *kopfzelle = m_zettel->horizontalHeaderItem(x.tanz))
             kopfzelle->setForeground(farbe(Farbrolle::Wartet));
-    m_zettelStand->setText(wo.isEmpty() ? tr("✓ Kreuzzahl stimmt · Eingabe übernimmt")
-                                        : tr("⚠ Noch nicht übernommen: %1 · %2Eingabe übernimmt trotzdem")
-                                              .arg(wo.join(QStringLiteral(" · ")), strgPlus()));
-    m_zettelStand->setVisible(true);
+    m_zettelStand->setText(wo.isEmpty() ? tr("✓ Kreuzzahl stimmt · Eingabe übernimmt") : QString());
+    m_zettelStand->setVisible(wo.isEmpty());
+    setzeZettelAbweichung(wo.isEmpty() ? QString()
+                                       : tr("Zettel %1: %2 · %3Eingabe übernimmt trotzdem")
+                                             .arg(m_zettelLeiste->gewaehlterName().section(QLatin1Char(' '), 0, 0), wo.join(QStringLiteral(" · ")), strgPlus()));
+}
+
+// Abweichung auf dem gerade getippten Zettel: steht in der Statuszeile, solange er nicht übernommen ist.
+void AblaufSeite::setzeZettelAbweichung(const QString &text)
+{
+    if (std::exchange(m_zettelAbweichung, text) != text)
+        aktualisiereStatus();
 }
 
 void AblaufSeite::fuelleZufaellig()
@@ -4168,7 +4216,11 @@ void AblaufSeite::zettelFertigUndWeiter()
         for (int i = 0; i < m_zettelLeiste->anzahl(); ++i)
             offen += zettelErfasst(*t, *r, m_zettelLeiste->id(i)) ? 0 : 1;
         if (offen > 1)
-            m_zettelStand->setText(m_zettelStand->text() + QLatin1Char(' ') + tr("· %1Eingabe legt den Zettel zurück").arg(strgPlus()));
+            {
+            const QString weg = tr("%1Eingabe legt den Zettel zurück").arg(strgPlus());
+            m_zettelStand->setText(m_zettelStand->text().isEmpty() ? weg : m_zettelStand->text() + QStringLiteral(" · ") + weg);
+            m_zettelStand->setVisible(true);
+        }
         return;
     }
     // Nächster noch nicht erfasster Zettel, ab dem gewählten im Kreis.
@@ -5310,7 +5362,7 @@ void AblaufSeite::fuelleEnde()
     const bool zu = t->ablauf.zustand == Ablaufzustand::Abgeschlossen;
     // Die ESV-Datei steht als offener Punkt mit Knopf in der Liste; der Knopf unten kommt
     // erst danach (erneut speichern), sonst stünde er doppelt da.
-    const bool esvOffen = !zu && std::any_of(offen.begin(), offen.end(), [](const Abschlusspunkt &p) {
+    const bool esvOffen = std::any_of(offen.begin(), offen.end(), [](const Abschlusspunkt &p) {
         return p.aktion == Abschlussaktion::EsvDatei;
     });
     m_esvDatei->setVisible(!esvOffen && !wdsf);
@@ -5321,8 +5373,8 @@ void AblaufSeite::fuelleEnde()
         i->setData(Qt::UserRole, static_cast<int>(p.aktion));
         QString aktion;
         switch (p.aktion) {
-        case Abschlussaktion::Ergebnisliste: aktion = tr("Ergebnisliste anzeigen …"); break;
-        case Abschlussaktion::Turnierbericht: aktion = tr("Turnierbericht anzeigen …"); break;
+        case Abschlussaktion::Ergebnisliste: aktion = tr("Ergebnisliste erstellen …"); break;
+        case Abschlussaktion::Turnierbericht: aktion = tr("Turnierbericht erstellen …"); break;
         case Abschlussaktion::Unterschriften: aktion = tr("Als unterschrieben vermerken"); break;
         case Abschlussaktion::Wertungszettel: aktion = tr("Als bereitgelegt vermerken"); break;
         case Abschlussaktion::EsvDatei: aktion = tr("ESV-Ergebnisdatei speichern …"); break;
@@ -5333,7 +5385,7 @@ void AblaufSeite::fuelleEnde()
             break;
         case Abschlussaktion::Keine: break;
         }
-        if (aktion.isEmpty() || zu)
+        if (aktion.isEmpty() || (zu && p.aktion != Abschlussaktion::EsvDatei)) // die Datei lässt sich auch danach speichern
             continue;
         // Text und Knopf in einer deckenden Zeile: der Text bricht um, statt unter dem Knopf
         // zu verschwinden (der Eintrag behält seinen Text für Vorlesehilfen).
@@ -5348,6 +5400,7 @@ void AblaufSeite::fuelleEnde()
         zl->addWidget(text, 1);
         auto *b = knopf(aktion, zeile);
         b->setAccessibleDescription(kernText(p.text));
+        setzeHauptaktion(b, zu); // nach dem Abschluss das Einzige, was noch fehlt
         zl->addWidget(b);
         const int breite = std::max(300, (m_offen->viewport()->width() > 100 ? m_offen->viewport()->width() : 800)
                                              - b->sizeHint().width() - 24);

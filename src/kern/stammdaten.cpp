@@ -364,12 +364,31 @@ Turnierstand anzeigestand(const Turnier &t)
     return st;
 }
 
-Turnierstand anzeigestand(const Veranstaltung &v, const Turnier &t)
+namespace {
+
+// Mit den Regeln des Turniers: Vor der Entscheidung über eine mögliche Stichrunde ist nichts „fertig“.
+Turnierstand anzeigestandMitRegeln(const Veranstaltung &v, const Turnier &t)
 {
     Turnierstand st = anzeigestand(t);
+    if (!st.endeOffen || t.ablauf.zustand != Ablaufzustand::Laeuft)
+        return st;
+    if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)); a.moeglich && !bleibtGeteilt(t, a)) {
+        st.zustand = Turnierzustand::Laeuft;
+        st.endeOffen = false;
+        st.gleichstandOffen = true;
+        st.kurz = a.platz.von == 1 ? "Platz 1 geteilt" : "";
+    }
+    return st;
+}
+
+} // namespace
+
+Turnierstand anzeigestand(const Veranstaltung &v, const Turnier &t)
+{
+    Turnierstand st = anzeigestandMitRegeln(v, t);
     // Ein ausgefallenes mitgeführtes bleibt ausgefallen, wie in zustandImAblauf.
     if (const Turnier *f = fuehrendesTurnier(v, t); f && st.zustand != Turnierzustand::Ausgefallen) {
-        st = anzeigestand(*f);
+        st = anzeigestandMitRegeln(v, *f);
         st.kurz = "kombiniert";
     }
     return st;
@@ -438,11 +457,7 @@ bool istTurniertag(const Veranstaltung &v)
 
 Turnierzustand zustandImAblauf(const Veranstaltung &v, const Turnier &t)
 {
-    const Turnierzustand z = anzeigestand(t).zustand;
-    if (z == Turnierzustand::Ausgefallen)
-        return z;
-    const Turnier *f = fuehrendesTurnier(v, t);
-    return f ? anzeigestand(*f).zustand : z;
+    return anzeigestand(v, t).zustand;
 }
 
 std::string aktuellerTag(const Veranstaltung &v, const std::string &heute)

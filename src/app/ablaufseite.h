@@ -392,6 +392,7 @@ private:
     QList<Unterlage> m_unterlagen;
     QWidget *m_unterlagenFeld;
     // Startwarnungen: Kasten mit Reparaturaktionen; pulst dreimal, wenn etwas neu auffällt.
+    void setzeZettelAbweichung(const QString &text);
     QString folgerundenText(const Turnier &t) const; // Knopf „Weiter“ in der Qualifikation
     void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
     void pulse(bool an);
@@ -461,6 +462,7 @@ private:
     QLabel *m_zettelStand;
     EingabeTabelle *m_summen;
     QLabel *m_summenStand = nullptr;
+    QString m_zettelAbweichung; // für die Statuszeile, leer = keine
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr; // im Menü „Sonderfall …“

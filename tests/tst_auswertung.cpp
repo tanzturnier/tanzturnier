@@ -279,7 +279,8 @@ private slots:
             const auto h = schrittHinweise(v, t, {}, "2027-03-01T20:10:00");
             return std::any_of(h.begin(), h.end(), [&](const std::string &x) { return x.find(text) != std::string::npos; });
         };
-        QVERIFY(hat("die Stichrunde ist angesetzt"));
+        QVERIFY(weiterGesperrt(v, t, {}).find("noch nicht gewertet") != std::string::npos);
+        QVERIFY(!hat("Platz 1 ist geteilt")); // der Stand steht nur einmal
         for (auto &tanz : t.stichrunden[0].wertungen)
             for (std::size_t s = 0; s < 2; ++s)
                 for (int &x : tanz[s])
@@ -353,7 +354,6 @@ private slots:
         const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw);
         QCOMPARE(a.startnummern.size(), size_t(3));
         QVERIFY(legeStichrundeAn(t, a, "2027-03-01T20:00:00", "Veranstalter", rw));
-        QVERIFY(enthaelt(h(), "die Stichrunde ist angesetzt"));
         QVERIFY(t.ablauf.platzGeteilt.empty()); // die Ansetzung ersetzt die Entscheidung
         QVERIFY(weiterGesperrt(v, t, {}).find("noch nicht gewertet") != std::string::npos);
         for (auto &tanz : t.stichrunden[0].wertungen)
@@ -1056,7 +1056,7 @@ private slots:
         t.meldungen[0].anwesenheit = Anwesenheit::Anwesend;
         t.meldungen[1].anwesenheit = Anwesenheit::Anwesend;
         QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Keins);
-        QCOMPARE(weiterHindernis(v, t, k).stand, std::string("2 von 5 Paaren anwesend"));
+        QCOMPARE(weiterHindernis(v, t, k).stand, std::string("2 von 5 Paaren anwesend, 3 offen"));
 
         // B19 Turnierende: fehlende Unterlagen sind Restarbeit (Wartet), ein Fehler im
         // Wertungsgericht sperrt (Blockiert).

@@ -1827,10 +1827,6 @@
         <translation>No Assessor named.</translation>
     </message>
     <message>
-        <source>Paare noch offen (nicht in der ersten Runde): %1.</source>
-        <translation>Couples still open (not in the first round): %1.</translation>
-    </message>
-    <message>
         <source>Paar ist</source>
         <translation>couple is</translation>
     </message>
@@ -4915,10 +4911,6 @@
         <translation>No earlier than %1 (%2 %3 minutes, %4).</translation>
     </message>
     <message>
-        <source>Platz %1 war geteilt; die Stichrunde ist angesetzt.</source>
-        <translation>Place %1 was tied; the dance-off is scheduled.</translation>
-    </message>
-    <message>
         <source>Platz %1 bleibt auch nach der Stichrunde geteilt.</source>
         <translation>Place %1 remains tied even after the dance-off.</translation>
     </message>
@@ -5393,6 +5385,10 @@
     <message>
         <source>Die Stichrunde ist noch nicht gewertet.</source>
         <translation>The dance-off has not been judged yet.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Paaren anwesend, %3 offen</source>
+        <translation>%1 of %2 couples present, %3 open</translation>
     </message>
 </context>
 <context>
@@ -7948,10 +7944,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Save ESV cancellation notice …</translation>
     </message>
     <message>
-        <source>Ergebnisliste anzeigen …</source>
-        <translation>Show result list …</translation>
-    </message>
-    <message>
         <source>Turnierbericht anzeigen …</source>
         <translation>Show competition report …</translation>
     </message>
@@ -8432,10 +8424,6 @@ Enter = next field without change · arrow keys move freely</translation>
 (A) = withdrawn, filled in when the round is calculated</translation>
     </message>
     <message>
-        <source>Seite %1 von %2</source>
-        <translation>Page %1 of %2</translation>
-    </message>
-    <message>
         <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
         <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
     </message>
@@ -8794,10 +8782,6 @@ Show and print it now?</translation>
         <translation>Marks: %1 of %2</translation>
     </message>
     <message>
-        <source> · Summen nachsehen · %1→ geht trotzdem weiter</source>
-        <translation> · check the totals · %1→ continues anyway</translation>
-    </message>
-    <message>
         <source>Nr. %1 ohne Summe · Pfeil ab lässt sie offen</source>
         <translation>No. %1 without total · arrow down leaves it open</translation>
     </message>
@@ -8814,20 +8798,12 @@ Show and print it now?</translation>
         <translation>✓ Number of marks correct · Enter accepts</translation>
     </message>
     <message>
-        <source>⚠ Noch nicht übernommen: %1 · %2Eingabe übernimmt trotzdem</source>
-        <translation>⚠ Not accepted yet: %1 · %2Enter accepts anyway</translation>
-    </message>
-    <message>
         <source>Zettel ausgefüllt · Eingabe übernimmt</source>
         <translation>Sheet filled in · Enter accepts</translation>
     </message>
     <message>
         <source>Angefangener Zettel, weiter bei Nr. %1, %2</source>
         <translation>Sheet in progress, continue at No. %1, %2</translation>
-    </message>
-    <message>
-        <source>· %1Eingabe legt den Zettel zurück</source>
-        <translation>· %1Enter puts the sheet back</translation>
     </message>
     <message>
         <source>Offene Felder: %1</source>
@@ -8912,6 +8888,34 @@ Show and print it now?</translation>
     <message>
         <source>Runde anlegen</source>
         <translation>Create round</translation>
+    </message>
+    <message>
+        <source>Trotzdem auswerten ›</source>
+        <translation>Evaluate anyway ›</translation>
+    </message>
+    <message>
+        <source>Abgeschlossen · ESV-Ergebnisdatei noch nicht gespeichert</source>
+        <translation>Closed · ESV result file not saved yet</translation>
+    </message>
+    <message>
+        <source>Papierseite %1 von %2</source>
+        <translation>Paper page %1 of %2</translation>
+    </message>
+    <message>
+        <source>Zettel %1: %2 · %3Eingabe übernimmt trotzdem</source>
+        <translation>Sheet %1: %2 · %3Enter accepts anyway</translation>
+    </message>
+    <message>
+        <source>%1Eingabe legt den Zettel zurück</source>
+        <translation>%1Enter puts the sheet back</translation>
+    </message>
+    <message>
+        <source>Ergebnisliste erstellen …</source>
+        <translation>Create result list …</translation>
+    </message>
+    <message>
+        <source>Turnierbericht erstellen …</source>
+        <translation>Create competition report …</translation>
     </message>
 </context>
 <context>
@@ -10604,10 +10608,6 @@ It is created from all entered and present couples in the start list.</translati
         <translation>Rule</translation>
     </message>
     <message>
-        <source>Geschl.</source>
-        <translation>Beaten</translation>
-    </message>
-    <message>
         <source>Platz im Endergebnis; D = disqualifiziert</source>
         <translation>Place in the final result; D = disqualified</translation>
     </message>
@@ -10666,6 +10666,10 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst, SR = durch Stichrunde entschieden</source>
         <translation>Skating rule applied: 9 = total of dance places, 10/11 = tie resolved, DO = decided by dance-off</translation>
+    </message>
+    <message>
+        <source>Geschlagen</source>
+        <translation>Beaten</translation>
     </message>
 </context>
 <context>

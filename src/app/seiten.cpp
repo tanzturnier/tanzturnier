@@ -2508,7 +2508,7 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     QStringList kopf{tr("Platz"), tr("Nr."), starterText(v, t, tr("Paar"))};
     for (const auto &tanz : taenze)
         kopf << tanzKuerzel(tanz);
-    kopf << tr("Summe") << tr("Regel") << tr("Geschl.");
+    kopf << tr("Summe") << tr("Regel") << tr("Geschlagen");
     setColumnCount(static_cast<int>(kopf.size()));
     setHorizontalHeaderLabels(kopf);
     horizontalHeaderItem(0)->setToolTip(tr("Platz im Endergebnis; D = disqualifiziert"));
@@ -2520,7 +2520,8 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
         horizontalHeaderItem(3 + i)->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(i)]));
     horizontalHeaderItem(3 + nt)->setToolTip(tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
     horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst, SR = durch Stichrunde entschieden"));
-    horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))));
+    // Der Satz beginnt mit der Abkürzung der gedruckten Spalte („Geschl. = …“).
+    horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))).section(QStringLiteral(" = "), 1));
     haengeAn(v, t, *r, a);
     for (const Runde &x : t.runden)
         if (!nur && &x != r && istPlatzierungsrunde(x) && effektiveTaenze(t, x).size() == taenze.size())

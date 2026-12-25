@@ -1976,6 +1976,14 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
                && text().contains(QStringLiteral("Noch nicht als anwesend eingecheckt"))
                && !a->hinweise()->text().contains(QStringLiteral("D 8.3.3")) && a->weiterKnopf()->isEnabled(),
            QStringLiteral("Startwarnung: fehlender WR und zwei WR eines Vereins rot, einmal, ohne Sperre (%1)").arg(text()));
+    {
+        const auto gericht = a->findChildren<QPushButton *>();
+        const bool abhilfe = std::any_of(gericht.begin(), gericht.end(), [](const QPushButton *b) {
+            return b->text() == QStringLiteral("Wertungsgericht ändern …") && b->property("hauptaktion").toBool();
+        });
+        pruefe(abhilfe && !a->weiterKnopf()->property("hauptaktion").toBool() && a->weiterKnopf()->text() == QStringLiteral("Trotzdem beginnen ›"),
+               QStringLiteral("Startwarnung: bei einem Verstoß ist „Wertungsgericht ändern …“ die Hauptaktion, nicht „Trotzdem beginnen“"));
+    }
     bild(QStringLiteral("startwarnung"));
     v.wertungsrichter = alteWr;
     checkeWrEin(v, t.wertungsrichterIds[0], t.datum, WrAnwesenheit::Anwesend, "2026-12-19T09:00:00");
@@ -2219,6 +2227,9 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         pruefe(a->weiterKnopf()->isEnabled() && !a->weiterKnopf()->property("hauptaktion").toBool() && !a->weiter() && t.runden.empty()
                    && offenGefragt == QStringLiteral("%1 Paare sind noch offen. Runde mit 4 Paaren anlegen?").arg(paare - 4),
                QStringLiteral("Check-in: mit offenen Paaren erst nach Rückfrage weiter (%1)").arg(offenGefragt));
+        pruefe(a->statusZeile()->property("zustand").toString() == QStringLiteral("wartet")
+                   && a->statusZeile()->text().contains(QStringLiteral("4 von %1 Paaren anwesend, %2 offen").arg(paare).arg(paare - 4)),
+               QStringLiteral("Check-in: offene Paare gelb in der Statuszeile (%1)").arg(a->statusZeile()->text()));
         bild(QStringLiteral("checkin-teilweise"));
         meldungen = vorCheckin;
         a->zeige(0);
@@ -2443,7 +2454,15 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             auto rot = [z] { return z->horizontalHeaderItem(0)->foreground().style() != Qt::NoBrush; };
             const int zahl = z->rowCount(), soll = r.zuQualifizieren;
             const bool leer = !rot();
-            bild(QStringLiteral("runde-%1-wertung-leer").arg(ri));
+            {
+                // Bild wie beim Eintritt: erster Zettel, erstes Feld (die Prüfungen davor haben geblättert).
+                const int vorher = a->zettelLeiste()->index();
+                a->zettelLeiste()->waehle(0);
+                z->setCurrentCell(0, 0);
+                bild(QStringLiteral("runde-%1-wertung-leer").arg(ri));
+                a->zettelLeiste()->waehle(vorher);
+                z->setCurrentCell(1, 0);
+            }
             for (int i = 0; i < std::min(zahl, soll + 1); ++i)
                 z->trageEin(i, 0, 1);
             const bool zuViel = zahl <= soll || rot();
@@ -2495,14 +2514,14 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             z->setCurrentCell(letzteZeile, letzteSpalte);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"));
             const bool bleibt = a->zettelLeiste()->index() == 0 && !erfasst(id0) && z->currentRow() == 0
-                                && a->zettelStand()->text().contains(QStringLiteral("Noch nicht übernommen"));
+                                && a->statusZeile()->text().contains(QStringLiteral("übernimmt trotzdem"));
             tasteCode(z, Qt::Key_PageDown);
             const bool bildAb = a->zettelLeiste()->index() == 1 && amAnfang();
             tasteCode(z, Qt::Key_PageUp);
             const bool bildAuf = a->zettelLeiste()->index() == 0 && z->currentRow() == 1 && z->currentColumn() == 0; // angefangen: hinter dem Kreuz
             z->setCurrentCell(2, 0);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier); // meldet
-            const bool gemeldet = !erfasst(id0) && a->zettelStand()->text().contains(QStringLiteral("Noch nicht übernommen"));
+            const bool gemeldet = !erfasst(id0) && a->statusZeile()->text().contains(QStringLiteral("übernimmt trotzdem"));
             z->setCurrentCell(0, 0);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier); // übernimmt wie abgegeben
             const bool strgEingabe = leerBleibt && gemeldet && erfasst(id0) && a->zettelLeiste()->index() == 1 && amAnfang();
@@ -2571,8 +2590,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                                   && leiste->knopf(letzter)->toolTip().contains(QStringLiteral("doppelt"))
                                   && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + tanz
                                   && !z->horizontalHeaderItem(0)->text().contains(QStringLiteral("⚠"))
-                                  && a->zettelStand()->isVisibleTo(a)
-                                  && a->zettelStand()->text().contains(tanz + QStringLiteral(": Platz 2 doppelt, Platz 1 fehlt"));
+                                  && !a->zettelStand()->isVisibleTo(a); // steht einmal, in der Statuszeile
             const QString kasten = a->statusZeile()->text();
             const bool gesperrt = !a->weiterKnopf()->isEnabled() && a->statusZeile()->property("zustand").toString() == QStringLiteral("blockiert")
                                   && kasten.contains(QStringLiteral("%1 von %2 Zetteln erfasst").arg(letzter).arg(letzter + 1))
@@ -2909,6 +2927,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                            && a->statusZeile()->property("zustand").toString() == QStringLiteral("wartet"),
                        QStringLiteral("Ablauf: offener Gleichstand um Platz 1 hält „Weiter“ auf, die Stichrunde ist die Hauptaktion"));
                 tf->aktualisiereStand();
+                pruefe(tf->standFeld()->text().contains(QStringLiteral("läuft · Platz 1 geteilt")),
+                       QStringLiteral("Ablauf: vor der Entscheidung über den Gleichstand nicht „fertig“ (%1)").arg(tf->standFeld()->text()));
                 bild(QStringLiteral("gleichstand"));
                 {
                     // Echte Rückfrage: Esc und Eingabe brechen ab und vermerken nichts; erst der Knopf
@@ -3140,19 +3160,19 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                                     return b;
                     return nullptr;
                 };
-                QPushButton *erg = zeilenknopf(QStringLiteral("Ergebnisliste anzeigen …"));
+                QPushButton *erg = zeilenknopf(QStringLiteral("Ergebnisliste erstellen …"));
                 if (erg)
                     erg->click();
                 warte();
                 const bool perKnopf = erg && t.ablauf.ergebnislisteErstellt && gezeigt.size() == 1;
-                if (QPushButton *ber = zeilenknopf(QStringLiteral("Turnierbericht anzeigen …")))
+                if (QPushButton *ber = zeilenknopf(QStringLiteral("Turnierbericht erstellen …")))
                     ber->click();
                 warte();
                 if (!t.ablauf.berichtErstellt)
                     a->zeigeListe(Liste::Turnierbericht);
                 vorschauAbfangen() = alteVorschau;
                 pruefe(perKnopf && gezeigt.size() == 2 && t.ablauf.ergebnislisteErstellt && t.ablauf.berichtErstellt
-                           && !zeilenknopf(QStringLiteral("Ergebnisliste anzeigen …")),
+                           && !zeilenknopf(QStringLiteral("Ergebnisliste erstellen …")),
                        QStringLiteral("Turnierende: Zeilenknöpfe öffnen Ergebnisliste/Turnierbericht in der Vorschau und erledigen den Punkt"));
             }
             a->zettelEingesandt()->setChecked(true);

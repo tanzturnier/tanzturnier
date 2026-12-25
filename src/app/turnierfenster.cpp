@@ -253,7 +253,7 @@ void TurnierFenster::aktualisiereStand()
     m_standText = kern + kurz + sperre;
     // Im Reiter „Ablauf“ stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuszeile.
     // Der Zusatz zu „fertig“ steht auch dort: Darunter folgen noch offene Punkte.
-    m_stand->setText(m_reiter->currentWidget() == m_ablauf && !st.endeOffen ? kern + sperre : m_standText);
+    m_stand->setText(m_reiter->currentWidget() == m_ablauf && !st.endeOffen && !st.gleichstandOffen ? kern + sperre : m_standText);
     if (m_stand->property("zustand").toString() != zustand) {
         m_stand->setProperty("zustand", zustand);
         m_stand->style()->unpolish(m_stand);

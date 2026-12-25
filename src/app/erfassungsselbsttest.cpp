@@ -133,7 +133,7 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     tippe(kreuz);
     const double jeTaste = static_cast<double>(uhr.elapsed()) / tasten;
     qInfo("  %d Tasten je Zettel, %.1f ms je Taste, langsamste %.1f ms", tasten + 1, jeTaste, static_cast<double>(langsamste) / 1e6);
-    pruefe(stimmt(0) && a->zettelseite()->text() == QStringLiteral("Seite 4 von 4"),
+    pruefe(stimmt(0) && a->zettelseite()->text() == QStringLiteral("Papierseite 4 von 4"),
            QStringLiteral("Papierzettel: %1 Paare in der Folge des Ausdrucks getippt (15 je Seite, Tanz für Tanz)").arg(paare));
     bild(QStringLiteral("zettel-getippt"));
     ziffer(fenster, kreuz(taenze - 1, paare - 1) ? 0 : 1); // eine Taste zu viel
@@ -195,8 +195,9 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     z->setCurrentCell(0, 0);
     tippe([&](int d, int p) { return kreuz(d, p) && !(d == 1 && p == 0); });
     eingabe(fenster);
-    const bool haelt = !erfasst(1) && leiste->index() == 1 && z->currentColumn() == 1 && a->zettelStand()->isVisibleTo(a)
-                       && a->zettelStand()->text().contains(QStringLiteral("%1 statt %2").arg(soll - 1).arg(soll));
+    const bool haelt = !erfasst(1) && leiste->index() == 1 && z->currentColumn() == 1 && !a->zettelStand()->isVisibleTo(a)
+                       && a->statusZeile()->property("zustand").toString() == QStringLiteral("wartet")
+                       && a->statusZeile()->text().contains(QStringLiteral("%1 statt %2").arg(soll - 1).arg(soll));
     bild(QStringLiteral("kreuz-fehlt"));
     druecke(fenster, Qt::Key_Enter, QStringLiteral("\r"), Qt::ControlModifier | Qt::KeypadModifier, true); // gehalten
     const bool gehalten = !erfasst(1);
@@ -347,7 +348,8 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         summe(p % 2 ? 12 : 9);
     bild(QStringLiteral("kreuzsummen"));
     pruefe(fokus && ungueltig && runde(1).kreuzsummen.front() == 9 && runde(1).kreuzsummen[1] == 12
-               && a->summenStand()->text().contains(QStringLiteral("Summen nachsehen"))
+               && a->statusZeile()->text().contains(QStringLiteral("Kreuze: "))
+               && a->weiterKnopf()->text() == QStringLiteral("Trotzdem auswerten ›") && !a->weiterKnopf()->property("hauptaktion").toBool()
                && std::none_of(runde(1).kreuzsummen.begin(), runde(1).kreuzsummen.end(), [](int n) { return n < 0; })
                && fenster->focusWidget() == s,
            QStringLiteral("Papierzettel: Kreuzsummen nur mit Ziffernblock, unmögliche Summe wird nicht übernommen"));

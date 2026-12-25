@@ -80,6 +80,9 @@ struct Turnierstand {
     // Nur aus anzeigestand: Das Endergebnis liegt vor, das Turnierende ist noch
     // nicht gesetzt. zustand ist dann Abgeschlossen, das Wort dafür „fertig“.
     bool endeOffen = false;
+    // Nur aus anzeigestand(v, t): Über den geteilten Platz ist noch nicht entschieden (Stichrunde
+    // möglich). Das Turnier läuft dann noch.
+    bool gleichstandOffen = false;
 };
 // „fertig“, solange das Turnierende offen ist, sonst zustandText. „abgeschlossen“
 // heißt damit überall: Turnierende gesetzt, freigegeben, gesperrt.

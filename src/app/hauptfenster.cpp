@@ -308,8 +308,8 @@ QString hauptStil()
              .arg(fl(Farbrolle::Fehler), rd(Farbrolle::Fehler), f(Farbrolle::Fehler));
     s += QStringLiteral("QPushButton#zettelwahl:hover, QPushButton#zettelwahl:focus { border-color: %1; }\n"
                         "QPushButton#zettelwahl:checked { border: 2px solid %1; font-weight: 700; }\n"
-                        "QLabel#zettelname { font-weight: 600; }\n")
-             .arg(akzent);
+                        "QLabel#zettelname { font-weight: 700; font-size: %2; }\n")
+             .arg(akzent, pt(1.2));
     // Hauptaktion: gefüllt und größer; gesperrt ohne Füllung. Der Tastaturfokus ist ein Rahmen in Textfarbe.
     const QString haupt = QStringLiteral("QPushButton[hauptaktion=\"true\"]");
     const Knopffarben kn = hauptaktionsfarben(akzentfarbe());

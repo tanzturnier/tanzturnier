@@ -99,6 +99,7 @@ Zielgruppe des Reiters „Ablauf“ ist, wer Turniere kennt (Entscheidung 2026-1
 - Unterlagen: jede Liste des Schritts hat ihre Zeile: links der Name, rechts bündig ein quadratischer Knopf nur mit Druckersymbol (32 px, Name als Tooltip und für Vorlesehilfen). Keine wandert in ein Menü (Entscheidung 2026-12-25).
 - Seltene Aktionen stehen im Menü „Sonderfall …“ neben „‹ Zurück“ und nur in den Schritten, in denen sie möglich sind (`aktualisiereSonderfaelle` in `src/app/ablaufseite.cpp`).
 - Blau ist nur der nächste Handgriff: beim Check-in „Erste Runde festlegen“ erst, wenn kein Paar mehr offen ist (vorher mit Rückfrage); bei offenem Gleichstand um Platz 1 „Stichrunde …“, „Weiter“ wartet auf die Entscheidung; am Turnierende „Trotzdem abschließen …“, wenn kein offener Punkt mehr zu beheben ist (Entscheidung 2026-12-25).
+- Gelbe Statuszeile und kein blaues „Weiter“, wenn es zwar weitergeht, aber etwas nicht aufgeht: offene Paare beim Check-in, Kreuzsummen neben dem Soll („Trotzdem auswerten“).
 - Der Knopf nennt das Ziel: „Endrunde anlegen“, „Zwischenrunde anlegen“, „Wertungen erfassen“.
 - Rückfragen vor Folgenreichem bleiben ausführlich: dort wird entschieden, nicht erklärt.
 
@@ -129,8 +130,8 @@ WARTET AUF EINGABE
 ```
 
 ```text
-Ergebnisliste nicht erstellt (TSO D 5.5.5)               [Ergebnisliste anzeigen …]
-Turnierbericht fehlt (TSO C 16.3.2)                      [Turnierbericht anzeigen …]
+Ergebnisliste nicht erstellt (TSO D 5.5.5)               [Ergebnisliste erstellen …]
+Turnierbericht fehlt (TSO C 16.3.2)                      [Turnierbericht erstellen …]
 [‹ Zurück]  2 Punkte vor dem Abschluss offen  [Trotzdem abschließen …] [Turnier abschließen]
 ```
 
@@ -142,7 +143,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 
 - Voll rot, ohne Überschrift: Regelverstoß im Wertungsgericht, z. B. zwei Wertungsrichter eines Vereins, für den ein Paar startet (TSO D 8.3.3), oder Wertungsrichter, die am Turniertag nicht eingecheckt sind.
 - Gelb, ohne Puls: am Turniertag ist noch gar kein Wertungsrichter eingecheckt. Wer den Check-in der Wertungsrichter nicht nutzt, bekommt keinen roten Kasten.
-- Beim roten Kasten heißt der Startknopf „Trotzdem beginnen“.
+- Beim roten Kasten ist die Abhilfe blau (`Wertungsgericht ändern …`, sonst `Wertungsrichter einchecken …`); der Startknopf heißt „Trotzdem beginnen“ und ist nicht hervorgehoben.
 - Der rote Kasten pulst dreimal im Sekundentakt, wenn er auftaucht oder sich sein Inhalt ändert, und bleibt dann ruhig stehen. Kein Dauerblinken.
 - Daneben die Reparaturaktion: „Wertungsrichter einchecken …“ bzw. „Wertungsgericht ändern …“. Der Text steht nicht noch einmal in den Hinweisen unten.
 
@@ -153,7 +154,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Eine primäre Aktion pro Bereich, gefüllt in der Akzentfarbe (`setzeHauptaktion` in `src/app/systemfarben.h`); gesperrt ohne Füllung.
 - Sekundäre Aktionen als normale Buttons.
 - Potenziell folgenreiche Aktionen mit Verb und Konsequenz benennen: `Neu auslosen …`, `Turnier abschließen`.
-- Fachliche Aktionen tragen immer Text (`Neu auslosen …`, `Runde freigeben`). Für sie gibt es kein Symbol, das unter Zeitdruck sicher gelesen wird. Einzige Zugabe: ein Drucker vor dem Text an jedem Knopf, der druckt oder eine Druckvorschau öffnet (`setzeDrucksymbol` in `src/app/systemfarben.h`); „anzeigen …“ in der Liste der offenen Punkte und `Vorschau …` im Druckdialog bleiben ohne.
+- Fachliche Aktionen tragen immer Text (`Neu auslosen …`, `Runde freigeben`). Für sie gibt es kein Symbol, das unter Zeitdruck sicher gelesen wird. Einzige Zugabe: ein Drucker vor dem Text an jedem Knopf, der druckt oder eine Druckvorschau öffnet (`setzeDrucksymbol` in `src/app/systemfarben.h`); „erstellen …“ in der Liste der offenen Punkte und `Vorschau …` im Druckdialog bleiben ohne.
 - Nur Symbol: allein bei allgemein bekannten Werkzeugen (`?`, `−`, `+`) und beim Drucker in der Spalte „Unterlagen“, dort mit dem Namen der Liste davor; immer mit Tooltip und zugänglichem Namen.
 - Ein Knopf klingt nie wie ein Zustand: `Start der Runde melden` statt `Runde läuft`. Ein Knopf, der nur einen sichtbaren Reiter öffnet, entfällt.
 - Rückfragen im Ablauf antworten mit dem Verb der Aktion (`Neu auslosen` / `Abbrechen`), nicht mit Ja/Nein (`Systemmeldung::bestaetige`); Vorgabe und Esc sind der Abbruch, und der Abbruch ändert und vermerkt nichts. Ja/Nein bleibt nur bei echten Wissensfragen.
@@ -179,7 +180,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 
 - Nur offene Punkte zeigen; Erledigtes verschwindet aus der Liste.
 - Checkboxen nicht als Statusanzeige verwenden, wenn sie nicht vom Nutzer aktiv bearbeitet werden.
-- Offene Punkte werden nicht abgehakt. Je Zeile die passende Aktion (z. B. „Ergebnisliste anzeigen …“); Abschluss trotz offener Punkte nur über „Trotzdem abschließen …“ mit Pflicht-Begründung, die mit den offenen Punkten als Vermerk in den Turnierbericht geht.
+- Offene Punkte werden nicht abgehakt. Je Zeile die passende Aktion (z. B. „Ergebnisliste erstellen …“); Abschluss trotz offener Punkte nur über „Trotzdem abschließen …“ mit Pflicht-Begründung, die mit den offenen Punkten als Vermerk in den Turnierbericht geht.
 
 ## Prozessmuster für die Hauptabläufe
 

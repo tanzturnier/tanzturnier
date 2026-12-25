@@ -1160,6 +1160,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return blockiert(satz("Weniger als zwei gemeldete Paare."));
         if (nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2)
             return wartet(satz("%1 – mindestens zwei anwesende Paare nötig.", h.stand));
+        if (const int offen = offeneAnwesenheiten(t, regelnDesTurniers(v, t)); offen > 0)
+            h.stand = satz("%1 von %2 Paaren anwesend, %3 offen", anwesend, gemeldet, offen);
         return h;
     }
     case Ablaufschritt::Rundenermittlung:
@@ -1408,8 +1410,8 @@ std::vector<std::string> stichrundenhinweise(const Turnier &t, const Regelwerk &
         const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
         const auto &rang = a.ergebnis.rang;
         if (!a.auswertbar || stichrundeUeberholt(t, s))
-            l.push_back(satz("Platz %1 war geteilt; die Stichrunde ist angesetzt.", platz));
-        else if (std::any_of(rang.begin(), rang.end(), [](const Platzbereich &p) { return p.von == 1 && p.bis > 1; }))
+            continue; // hält „Weiter“ auf und steht dort (weiterHindernis)
+        if (std::any_of(rang.begin(), rang.end(), [](const Platzbereich &p) { return p.von == 1 && p.bis > 1; }))
             l.push_back(satz("Platz %1 bleibt auch nach der Stichrunde geteilt.", platz));
         else
             l.push_back(satz("Platz %1 war geteilt; durch Stichrunde entschieden.", platz));
@@ -1476,9 +1478,6 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         break;
     }
     case Ablaufschritt::Checkin: {
-        const int offen = offeneAnwesenheiten(t, regelnDesTurniers(v, t));
-        const bool anwesend = std::any_of(t.meldungen.begin(), t.meldungen.end(),
-                                          [](const Meldung &m) { return startet(m) && m.anwesenheit == Anwesenheit::Anwesend; });
         for (const std::string &x : sonderstartDoppelmeldungen(v, t))
             h.push_back(x);
         for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})
@@ -1488,8 +1487,6 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             h.push_back(x);
         for (const std::string &x : doppelstarthinweiseImTurnier(v, t)) // Doppelstart (F I 5.3)
             h.push_back(x);
-        if (offen && anwesend) // ist noch niemand da, sperrt der Schritt und sagt es selbst
-            h.push_back(satz("Paare noch offen (nicht in der ersten Runde): %1.", offen));
         // Sternchenpaare (DM/RLT, F I 4.2.4, 4.4.4): nicht in der ersten Runde;
         // sie müssen erst vor dem Anlegen ihrer Zwischenrunde eingecheckt sein.
         if (const auto sterne = sternchenpaare(t, regelnDesTurniers(v, t), true, true); t.runden.empty() && !sterne.empty()) {
@@ -1645,7 +1642,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                 h.push_back(satz("Platz %1 ist geteilt: Das Regelwerk sieht eine Stichrunde vor.", platzText(a.platz)));
             else if (const auto st = stichrundenhinweise(t, rw); !st.empty())
                 h.insert(h.end(), st.begin(), st.end());
-            else if (std::any_of(e.ergebnis.plaetze.begin(), e.ergebnis.plaetze.end(), [](const Endplatz &p) { return p.geteilt; }))
+            else if (stichrundeIndex(t, Stichrundenzweck::PlatzEins) < 0
+                     && std::any_of(e.ergebnis.plaetze.begin(), e.ergebnis.plaetze.end(), [](const Endplatz &p) { return p.geteilt; }))
                 h.push_back(satz("Mindestens ein Platz bleibt geteilt; eine Stichrunde sieht das Regelwerk dafür nicht vor."));
             break;
         }
@@ -1656,7 +1654,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             else if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw); a.moeglich) {
                 if (bleibtGeteilt(t, a)) // sonst sagt es das Hindernis vor „Weiter“
                     h.push_back(satz("Platz 1 bleibt geteilt."));
-            } else
+            } else if (stichrundeIndex(t, Stichrundenzweck::PlatzEins) < 0) // sonst steht der Stand vor „Weiter“
                 h.push_back(satz("Platz 1 ist geteilt. %1", gleichstandPlatzEinsHinweis(rw)));
         }
         for (const Ergebniszeile &z : ohneStich.zeilen)
