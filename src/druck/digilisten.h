@@ -23,9 +23,10 @@ struct WrPinEintrag {
 
 // Je Wertungsrichter eine Karte zum Ausschneiden (8 je A4-Blatt): Kürzel,
 // Name, PIN und persönlicher QR-Code. `adresse`: Adresse für die Eingabe von
-// Hand (z. B. "http://192.168.1.20:8080/digi").
+// Hand (z. B. "http://192.168.1.20:8080/digi"). `nurApp`: Werten im Browser ist
+// aus; Karten ohne QR-Code, `adresse` dann für das Menü der Turnierleitung am Digi.
 Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege, const QString &adresse,
-                    DruckSprache sprache = DruckSprache::Deutsch);
+                    DruckSprache sprache = DruckSprache::Deutsch, bool nurApp = false);
 
 struct DigiProtokollZeile {
     QString nr, zeit, art, wertungsrichter, text;

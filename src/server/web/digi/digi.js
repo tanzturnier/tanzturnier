@@ -68,6 +68,9 @@ const TEXTE = {
     gesendet: "Wertung abgesendet",
     ausstehend: "Wird abgesendet, sobald die Verbindung steht …",
     nichtGespeichert: "Der Turnierrechner kann die Wertung gerade nicht speichern. Bitte die Turnierleitung holen. Dieses Gerät sendet von selbst weiter.",
+    nurApp: "Bitte die Digi-App benutzen",
+    nurAppText: "Dieser Turnierrechner nimmt Wertungen nur noch aus der Digi-App an. Die PIN bleibt dieselbe.",
+    nurAppOffen: "Auf diesem Gerät liegen Eingaben, die der Turnierrechner noch nicht hat. Sie bleiben gespeichert. Bitte die Turnierleitung holen und diese Seite nicht schließen.",
     anderesGeraet: "Auf einem anderen Gerät wurde weitergewertet. Dessen Stand gilt; nicht gesendete Eingaben von diesem Gerät wurden ersetzt. Bitte prüfen.",
     fertig: "Fertig",
     zurueckIn: "Zurück zur Startseite in {0} s",
@@ -166,6 +169,9 @@ const TEXTE = {
     gesendet: "Marks submitted",
     ausstehend: "Will be submitted as soon as the connection is back …",
     nichtGespeichert: "The competition computer cannot save your marks at the moment. Please call the organisers. This device keeps trying.",
+    nurApp: "Please use the Digi app",
+    nurAppText: "This competition computer now only accepts marks from the Digi app. Your PIN stays the same.",
+    nurAppOffen: "This device holds entries that the competition computer does not have yet. They remain saved. Please call the organisers and do not close this page.",
     anderesGeraet: "Judging continued on another device. Those marks apply; unsent entries from this device have been replaced. Please check.",
     fertig: "Done",
     zurueckIn: "Back to the start screen in {0} s",
@@ -277,6 +283,7 @@ const Z = {
   sprachwahl: speicher.lies("tz-digi-sprache", null), // {fuer, sprache}: Wahl am Gerät, siehe sprachlage()
   hinweise: {},           // Freigabe-ID → Textschlüssel (korrektur, rundeGeaendert, anderesGeraet)
   serverFehler: false,    // Turnierrechner erreichbar, nimmt die Abgabe aber nicht an (5xx)
+  nurApp: false,          // Turnierrechner nimmt über den Browser nichts mehr an
   gesendeteRunde: speicher.lies("tz-digi-gesendet", null), // {turnierId, runde, freigabe}: zuletzt in dieser Sitzung abgesendet
   rueckkehr: 0,           // nur in der App: Zeitpunkt der Rückkehr zur Startseite nach dem Rundenende
   ajsFokus: null,         // zuletzt fokussiertes AJS-Feld für die Gerätezifferntastatur
@@ -375,7 +382,7 @@ function setzeSprachwahl(w) {
 // --- Netz ---------------------------------------------------------------------
 async function api(methode, pfad, koerper) {
   const kopf = { "Content-Type": "application/json" };
-  if (Z.sitzung) kopf.Authorization = "Bearer " + Z.sitzung;
+  if (Z.sitzung && !Z.nurApp) kopf.Authorization = "Bearer " + Z.sitzung;
   const abbruch = new AbortController();
   const frist = setTimeout(() => abbruch.abort(), 6000);
   let antwort;
@@ -393,6 +400,16 @@ async function api(methode, pfad, koerper) {
   setzeOnline(true);
   let json = {};
   try { json = await antwort.json(); } catch (e) { /* leer */ }
+  // Browserweg am Turnierrechner ausgeschaltet: keine Ablehnung der Wertung, sondern
+  // wie kein Netz. Alles bleibt hier liegen und geht hinaus, sobald er wieder an ist.
+  const nurApp = antwort.status === 403 && json.fehler === "nur_app";
+  if (nurApp && bekannteSprache(json.sprache)) Z.grundsprache = json.sprache;
+  if (nurApp !== Z.nurApp) {
+    Z.nurApp = nurApp;
+    $("dialog").hidden = true;
+    zeichne();
+  }
+  if (nurApp) return { netz: true, status: 0, json: {} };
   return { status: antwort.status, json };
 }
 
@@ -403,7 +420,7 @@ function setzeOnline(an) {
 }
 function zeigeVerbindung() {
   const v = $("verbindung");
-  const an = Z.online && Date.now() - Z.letzterKontakt < 9000;
+  const an = Z.online && !Z.nurApp && Date.now() - Z.letzterKontakt < 9000;
   // Vor der Anmeldung neutral: rot nur, wenn eine Anfrage wirklich gescheitert ist.
   const neutral = !Z.sitzung && !Z.netzFehler;
   v.classList.toggle("an", an && !!Z.sitzung);
@@ -475,6 +492,7 @@ async function anmelden(daten, ersetzen) {
   Z.meldung = { art: "", text: () => t("pruefe") };
   zeichne();
   const a = await api("POST", "/api/digi/v1/anmelden", Object.assign({ geraet: Z.geraet, ersetzen: !!ersetzen }, daten));
+  if (a.netz && Z.nurApp) { Z.anmeldung = false; Z.meldung = null; Z.pin = ""; zeichne(); return; }
   if (a.netz) { Z.anmeldung = false; Z.meldung = { art: "fehler", text: () => t("keinServer") }; zeichne(); return; }
   if (a.status === 200) {
     Z.anmeldung = false;
@@ -536,6 +554,8 @@ let abgleichNochmal = false;
 // Wiederholt wird nur bei Netzfehlern; Ablehnungen (4xx) beenden den Versuch.
 async function abgleich() {
   if (!Z.sitzung) { pruefeErreichbar(); return; }
+  // Ohne Browserweg nur nachfragen, ohne die Sitzungskennung zu verschicken.
+  if (Z.nurApp) { await pruefeErreichbar(); if (Z.nurApp) return; }
   if (abgleichLaeuft) { abgleichNochmal = true; return; }
   abgleichLaeuft = true;
   try {
@@ -776,7 +796,11 @@ function zeichne() {
   }
   const w = $("wurzel");
   const teile = [];
-  if (!Z.sitzung) {
+  if (Z.nurApp) {
+    kopf(t("titel"), Z.sitzung && Z.wr ? t("angemeldetAls", Z.wr.kennung, Z.wr.name) : "");
+    fuss(null);
+    teile.push(ansichtNurApp());
+  } else if (!Z.sitzung) {
     kopf(t("titel"), "");
     fuss(null);
     teile.push(Z.verdraengt ? ansichtVerdraengt() : ansichtAnmeldung());
@@ -794,6 +818,14 @@ function zeichne() {
   }
   w.replaceChildren(...teile);
   zeigeVerbindung();
+}
+
+function ansichtNurApp() {
+  const box = el("section", "anmeldung");
+  box.appendChild(el("h1", "", t("nurApp")));
+  box.appendChild(el("p", "", t("nurAppText")));
+  if (Z.wr && ungesendet()) box.appendChild(el("div", "meldung warn", t("nurAppOffen")));
+  return box;
 }
 
 function ansichtAnmeldung() {

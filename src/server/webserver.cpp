@@ -292,6 +292,9 @@ QJsonObject koerper(const HttpAnfrage &anfrage)
     return QJsonDocument::fromJson(anfrage.body()).object();
 }
 
+// Seite meldet sich alle 3 s; so lange nach dem letzten Kontakt gilt sie als verbunden.
+constexpr int kBrowserKontaktMs = 30'000;
+
 // Verwaltung nur vom Turnierrechner selbst; schreibende Aufrufe zusätzlich
 // mit eigenem Kopf (erzwingt bei fremden Webseiten eine Vorabprüfung, die
 // dieser Server nie beantwortet).
@@ -303,6 +306,23 @@ bool verwaltungErlaubt(const HttpAnfrage &anfrage, bool schreibend)
 }
 
 } // namespace
+
+void Webserver::setzeBrowserwertung(bool an)
+{
+    if (m_browserwertung == an)
+        return;
+    m_browserwertung = an;
+    if (!an) // ihre Kennungen gingen offen durchs WLAN und würden sonst auch über TLS noch gelten
+        for (auto it = m_browserSitzungen.cbegin(); it != m_browserSitzungen.cend(); ++it)
+            m_digi.abmelden(it.key());
+    m_browserSitzungen.clear();
+}
+
+int Webserver::browserDigis() const
+{
+    return static_cast<int>(std::count_if(m_browserSitzungen.cbegin(), m_browserSitzungen.cend(),
+                                          [](const QDeadlineTimer &t) { return !t.hasExpired(); }));
+}
 
 void Webserver::routenDigi()
 {
@@ -320,7 +340,9 @@ void Webserver::routenDigi()
     const char *html = "text/html; charset=utf-8";
     m_http.route(QStringLiteral("/digi"), Methode::Get, [=] { return datei("digi.html", html); });
     // Ohne Anmeldung: Sprache der Anmeldeseite; prüft zugleich die Erreichbarkeit.
-    m_http.route(QStringLiteral("/api/digi/v1/start"), Methode::Get, [this] {
+    m_http.route(QStringLiteral("/api/digi/v1/start"), Methode::Get, [this](const HttpAnfrage &a) {
+        if (!m_browserwertung && !a.verschluesselt())
+            return HttpAntwort(QJsonObject{{"fehler", "nur_app"}, {"sprache", m_digi.spracheVorAnmeldung()}}, Status::Forbidden);
         return jsonAntwort({200, QJsonObject{{"version", kDigiSchnittstelle}, {"sprache", m_digi.spracheVorAnmeldung()}}});
     });
     m_http.route(QStringLiteral("/digi/digi.css"), Methode::Get, [=] { return datei("digi.css", "text/css; charset=utf-8"); });
@@ -334,25 +356,46 @@ void Webserver::routenDigi()
                                            : HttpAntwort(Status::Forbidden);
     });
 
-    // Geräte
-    m_http.route(QStringLiteral("/api/digi/v1/anmelden"), Methode::Post, [this](const HttpAnfrage &a) {
-        return jsonAntwort(m_digi.anmelden(koerper(a), a.remoteAddress()));
+    // Geräte. Ohne Browserweg nur verschlüsselt: PINs, Sitzungen und Wertungen
+    // sollen dann nicht mehr offen durchs WLAN gehen.
+    const auto gesperrt = [this](const HttpAnfrage &a) { return !m_browserwertung && !a.verschluesselt(); };
+    m_http.route(QStringLiteral("/api/digi/v1/anmelden"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
+        const QJsonObject k = koerper(a);
+        // Einmal-Tokens stehen nur in QR-Codes für den Browser. Ein alter Ausdruck
+        // schickt sie offen durchs Netz, also gelten sie dann auch über TLS nicht.
+        if (gesperrt(a) || (!m_browserwertung && k.contains(QStringLiteral("token"))))
+            return jsonFehler(Status::Forbidden, "nur_app");
+        return jsonAntwort(m_digi.anmelden(k, a.remoteAddress()));
     });
     m_http.route(QStringLiteral("/api/digi/v1/abmelden"), Methode::Post,
-                 [this](const HttpAnfrage &a) { return jsonAntwort(m_digi.abmelden(sitzungAus(a))); });
-    m_http.route(QStringLiteral("/api/digi/v1/auftrag"), Methode::Get, [this](const HttpAnfrage &a) {
+                 [this](const HttpAnfrage &a) {
+                     m_browserSitzungen.remove(sitzungAus(a));
+                     return jsonAntwort(m_digi.abmelden(sitzungAus(a)));
+                 });
+    m_http.route(QStringLiteral("/api/digi/v1/auftrag"), Methode::Get, [this, gesperrt](const HttpAnfrage &a) {
+        if (gesperrt(a))
+            return jsonFehler(Status::Forbidden, "nur_app");
         const QUrlQuery q = a.query();
         bool ok1 = false, ok2 = false;
         const int akku = q.queryItemValue(QStringLiteral("akku")).toInt(&ok1);
         const int laedt = q.queryItemValue(QStringLiteral("laedt")).toInt(&ok2);
-        return jsonAntwort(m_digi.auftrag(sitzungAus(a), ok1 ? akku : -1, ok2 ? laedt : -1));
+        const DigiDienst::Antwort e = m_digi.auftrag(sitzungAus(a), ok1 ? akku : -1, ok2 ? laedt : -1);
+        if (e.status == 401)
+            m_browserSitzungen.remove(sitzungAus(a)); // abgemeldet oder von einem anderen Gerät verdrängt
+        else if (!a.verschluesselt())
+            m_browserSitzungen.insert(sitzungAus(a), QDeadlineTimer(kBrowserKontaktMs));
+        return jsonAntwort(e);
     });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/entwurf"), Methode::Put,
-                 [this](const QString &freigabe, const HttpAnfrage &a) {
+                 [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
+                     if (gesperrt(a))
+                         return jsonFehler(Status::Forbidden, "nur_app");
                      return jsonAntwort(m_digi.speichereEntwurf(sitzungAus(a), freigabe, koerper(a)));
                  });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/absenden"), Methode::Post,
-                 [this](const QString &freigabe, const HttpAnfrage &a) {
+                 [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
+                     if (gesperrt(a))
+                         return jsonFehler(Status::Forbidden, "nur_app");
                      QJsonObject k = koerper(a);
                      k.remove(QStringLiteral("_entwurf"));
                      return jsonAntwort(m_digi.sendeAb(sitzungAus(a), freigabe, k));
@@ -363,11 +406,13 @@ void Webserver::routenDigi()
         if (!verwaltungErlaubt(a, false))
             return jsonFehler(Status::Forbidden, "nur_lokal");
         QJsonArray adressen;
-        for (const QString &url : digiAdressen(m_port))
-            adressen.append(url);
+        if (m_browserwertung)
+            for (const QString &url : digiAdressen(m_port))
+                adressen.append(url);
         return antwortFuer(a, QJsonObject{{"status", m_digi.status()},
                                           {"runden", m_digi.rundenUebersicht()},
                                           {"sprache", m_sprache},
+                                          {"browser", m_browserwertung},
                                           {"adressen", adressen}});
     });
     m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins"), Methode::Get, [this](const HttpAnfrage &a) {
@@ -378,7 +423,8 @@ void Webserver::routenDigi()
         QJsonArray liste = m_digi.pinListe();
         for (int i = 0; i < liste.size(); ++i) {
             QJsonObject o = liste[i].toObject();
-            o["anmeldeUrl"] = basis + QStringLiteral("#t=") + m_digi.anmeldeToken(o["id"].toInt());
+            if (m_browserwertung)
+                o["anmeldeUrl"] = basis + QStringLiteral("#t=") + m_digi.anmeldeToken(o["id"].toInt());
             liste[i] = o;
         }
         return HttpAntwort(QJsonObject{{"pins", liste}});

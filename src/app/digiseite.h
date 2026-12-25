@@ -22,8 +22,10 @@ private:
     void aktualisiere();
     void pruefeAutomatischeWeiterleitung();
     void hideEvent(QHideEvent *e) override;
+    void stelleBrowserUm(bool an);
+    void zeigeBrowserweg();
     int m_id;
-    QLabel *m_titel, *m_qr, *m_hinweis;
+    QLabel *m_titel, *m_qr, *m_info, *m_hinweis;
     QTableWidget *m_liste, *m_vorschau;
     QLabel *m_stand;
     QComboBox *m_adresse;
@@ -36,6 +38,7 @@ private:
     int gewaehlterTanz() const;
     QCheckBox *m_pins;
     QCheckBox *m_autoWeiter;
+    QCheckBox *m_browser; // gilt für den ganzen Rechner, nicht nur für dieses Turnier
     QPushButton *m_pinFrei, *m_frei, *m_sperren, *m_korrektur;
     QTimer *m_takt;
 };

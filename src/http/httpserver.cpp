@@ -451,6 +451,7 @@ HttpVerbindung::Gelesen HttpVerbindung::liesKopf()
 
     HttpAnfrage a;
     a.m_gegenstelle = m_gegenstelle;
+    a.m_verschluesselt = qobject_cast<QSslSocket *>(m_socket) != nullptr;
     for (const QByteArray &zeile : std::as_const(zeilen)) {
         const qsizetype p = zeile.indexOf(':');
         // Fortsetzungszeilen und Leerzeichen vor dem Doppelpunkt fallen hier durch.

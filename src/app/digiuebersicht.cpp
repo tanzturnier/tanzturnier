@@ -179,7 +179,8 @@ private:
     {
         const quint16 port = m_server.appPort();
         const QStringList adressen = digiAdressen(port);
-        m_adresse->setText(!port ? tr("Die Digi-App ist gerade nicht erreichbar. Werten im Browser geht weiter.")
+        m_adresse->setText(!port ? (m_server.browserwertung() ? tr("Die Digi-App ist gerade nicht erreichbar. Werten im Browser geht weiter.")
+                                                              : tr("Die Digi-App ist gerade nicht erreichbar, und Werten im Browser ist ausgeschaltet."))
                                  : tr("Findet ein Digi diesen Rechner nicht, im Menü der Turnierleitung am Digi eintragen: %1")
                                        .arg(adressen.isEmpty() ? QString::number(port) : QUrl(adressen.first()).authority()));
         setzeTextrolle(m_adresse, port ? Farbrolle::Keine : Farbrolle::Fehler);

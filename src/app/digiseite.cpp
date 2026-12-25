@@ -30,6 +30,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
+#include <QUrl>
 #include <QPushButton>
 #include <QTimer>
 #include <QDateTime>
@@ -344,11 +345,17 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_qr = new QLabel;
     oben->addWidget(m_qr);
     auto *info = new QVBoxLayout;
-    info->addWidget(new QLabel(tr("Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs "
-                                   "freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden.")));
-    qobject_cast<QLabel *>(info->itemAt(0)->widget())->setWordWrap(true);
+    m_info = new QLabel;
+    m_info->setWordWrap(true);
+    info->addWidget(m_info);
     m_adresse = new QComboBox;
     info->addWidget(m_adresse);
+    m_browser = new QCheckBox(tr("Werten im Browser erlauben (unverschlüsselt)"));
+    m_browser->setObjectName(QStringLiteral("digiBrowser"));
+    m_browser->setToolTip(tr("Im Browser kann jeder im selben WLAN PINs und Wertungen mitlesen. Ausgeschaltet wertet nur noch die "
+                             "Digi-App, sie verschlüsselt. Gilt für alle Turniere an diesem Rechner."));
+    connect(m_browser, &QCheckBox::clicked, this, &DigiSeite::stelleBrowserUm);
+    info->addWidget(m_browser);
     m_pins = new QCheckBox(tr("PINs anzeigen"));
     info->addWidget(m_pins);
     m_autoWeiter = new QCheckBox(tr("Nach vollständiger Digi-Abgabe automatisch zur Auswertung weitergehen"));
@@ -442,7 +449,8 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         // Persönlicher QR-Code je Wertungsrichter: Adresse mit Einmal-Token.
         auto &d = m_k.server->digi();
         d.setzeVeranstaltung(*m_k.v);
-        const QString basis = m_adresse->currentText().isEmpty()
+        const bool browser = m_k.server->browserwertung();
+        const QString basis = !browser ? QString() : m_adresse->currentText().isEmpty()
                                   ? (m_k.server->port() ? QStringLiteral("http://localhost:%1/digi").arg(m_k.server->port())
                                                         : QString())
                                   : m_adresse->currentText();
@@ -458,7 +466,9 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
             liste << e;
         }
         d.speichereAblage(); // Tokens der gedruckten QR-Codes sofort sichern
-        zeigeVorschau({wrPinListe(*m_k.v, liste, basis, druckSprache())}, this);
+        const QStringList app = browser ? QStringList() : digiAdressen(m_k.server->appPort());
+        const QString adresse = app.isEmpty() ? basis : QUrl(app.first()).authority();
+        zeigeVorschau({wrPinListe(*m_k.v, liste, adresse, druckSprache(), !browser)}, this);
     });
     connect(protokoll, &QPushButton::clicked, this, [this] {
         const Turnier *t = turnier();
@@ -584,8 +594,42 @@ int DigiSeite::gewaehlterTanz() const
     return !m_tanz->isHidden() && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1;
 }
 
+void DigiSeite::zeigeBrowserweg()
+{
+    const bool an = m_k.server->browserwertung();
+    m_browser->setChecked(an);
+    m_qr->setVisible(an);
+    m_adresse->setVisible(an);
+    // Beides aus: digital wertet niemand mehr, das muss auffallen.
+    const bool nichts = !an && m_k.server->port() && !m_k.server->appPort();
+    m_info->setText(nichts ? tr("Die Digi-App ist gerade nicht erreichbar, und Werten im Browser ist ausgeschaltet. Digital werten geht so nicht.")
+                    : an   ? tr("Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs "
+                                "freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden.")
+                           : tr("Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs "
+                                "freigegeben sind."));
+    setzeTextrolle(m_info, nichts ? Farbrolle::Fehler : Farbrolle::Keine);
+}
+
+void DigiSeite::stelleBrowserUm(bool an)
+{
+    auto &server = *m_k.server;
+    if (const int n = server.browserDigis(); !an && n > 0
+        && Systemmeldung::question(this, windowTitle(),
+                                   tr("Im Browser angemeldete Geräte: %1. Sie werden abgemeldet, weiter geht es dort nur in der Digi-App. Was ein "
+                                      "Gerät noch nicht gesendet hat, bleibt auf ihm liegen, bis Sie das Werten im Browser wieder erlauben und "
+                                      "der Wertungsrichter sich dort neu anmeldet.\n\nWerten im Browser jetzt ausschalten?").arg(n))
+               != QMessageBox::Yes) {
+        zeigeBrowserweg();
+        return;
+    }
+    server.setzeBrowserwertung(an);
+    QSettings().setValue(QStringLiteral("digi/browserwertung"), an);
+    zeigeBrowserweg();
+}
+
 void DigiSeite::aktualisiere()
 {
+    zeigeBrowserweg();
     const Turnier *t = turnier();
     m_frei->setEnabled(false);
     m_sperren->setEnabled(false);

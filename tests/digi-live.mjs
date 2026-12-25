@@ -17,7 +17,7 @@ const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereB
     },
     document: { getElementById: () => ({ classList: { toggle() {} }, querySelector: () => text }) },
     fetch: (url, opts) => new Promise((resolve, reject) => anfragen.push({
-      url, body: opts.body && JSON.parse(opts.body), reject,
+      url, kopf: opts.headers, body: opts.body && JSON.parse(opts.body), reject,
       antwort: (json, status = 200) => resolve({ status, json: async () => json }),
     })),
   });
@@ -169,6 +169,50 @@ console.log("Rundenende bestanden");
   assert.equal(Z.auftrag, null);
   anfragen.shift().reject(new Error("offline"));
   await setImmediate();
+}
+
+// Browserweg am Turnierrechner ausgeschaltet: keine Ablehnung. Abgabe und Entwurf
+// bleiben liegen, und die Kennung geht nicht mehr offen durchs Netz.
+{
+  const r2 = { freigabe: "nurapp", passt: true, taenze: [{}], startnummern: [1, 2] };
+  const daten2 = { runden: [r2] };
+  Object.assign(Z, { wr: { id: 1 }, sitzung: "alt", aktiv: r2.freigabe, auftrag: daten2, hinweise: {} });
+  speichereBogen(r2, { werte: [[1, 0]], werte2: [], revision: 4, gesendet: 3, abgesendet: false, ausstehend: true });
+  let lauf = abgleich();
+  anfragen.shift().antwort(daten2);
+  await setImmediate();
+  assert.ok(anfragen[0].url.endsWith("/absenden"));
+  anfragen.shift().antwort({ fehler: "nur_app" }, 403);
+  await lauf;
+  assert.equal(Z.nurApp, true);
+  assert.equal(bogenVon(r2).ausstehend, true, "Abgabe bleibt ausstehend");
+  assert.equal(bogenVon(r2).revision, 4);
+
+  lauf = abgleich();
+  assert.ok(anfragen[0].url.endsWith("/start"));
+  assert.equal(anfragen[0].kopf.Authorization, undefined);
+  anfragen.shift().antwort({ fehler: "nur_app", sprache: "de" }, 403);
+  await lauf;
+  assert.equal(anfragen.length, 0);
+
+  // Wieder erlaubt: neu anmelden, dann geht die Abgabe hinaus.
+  lauf = abgleich();
+  anfragen.shift().antwort({ version: 1, sprache: "de" });
+  await setImmediate();
+  assert.equal(anfragen[0].kopf.Authorization, "Bearer alt");
+  anfragen.shift().antwort({ fehler: "sitzung" }, 401);
+  await lauf;
+  assert.equal(Z.sitzung, null);
+  const an = anmelden({ pin: "1" });
+  anfragen.shift().antwort({ sitzung: "neu", wertungsrichter: { id: 1 } });
+  await an;
+  anfragen.shift().antwort(daten2);
+  await setImmediate();
+  assert.ok(anfragen[0].url.endsWith("/absenden"));
+  assert.deepEqual(anfragen[0].body.werte, [[1, 0]]);
+  anfragen.shift().antwort({ abgesendet: true, revision: 4 });
+  await setImmediate();
+  assert.equal(bogenVon(r2).abgesendet, true);
 }
 console.log("Tausch und Nachsenden bestanden");
 

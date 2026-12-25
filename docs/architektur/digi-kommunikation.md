@@ -29,7 +29,7 @@ Es gibt zwei Wege. Im Browser öffnet der Wertungsrichter die Adresse des Turnie
 | 2 | Keine Wertung landet falsch | Das Gerät bestimmt nie selbst, für wen es wertet. Eine geänderte Runde nimmt keine alten Bögen mehr an. |
 | 3 | Nachvollziehbarkeit | Anmeldung, Entwurf, Abgabe und Korrektur stehen in einem verketteten Protokoll. |
 | 4 | Betrieb ohne Internet und ohne Einrichtung | Weder Cloud noch Namensauflösung noch Zertifizierungsstelle werden gebraucht. |
-| 5 | Vertraulichkeit | PINs und Wertungen sind im WLAN nicht mitlesbar. In der App erfüllt, im Browser nicht. |
+| 5 | Vertraulichkeit | PINs und Wertungen sind im WLAN nicht mitlesbar. In der App erfüllt, im Browser nicht; der Browserweg lässt sich ausschalten (6.3). |
 
 ### 1.3 Stakeholder
 
@@ -235,7 +235,13 @@ Ist das Digi einem Wertungsrichter fest zugeordnet, schickt die App statt der PI
 
 Der persönliche QR-Code enthält hinter `#t=` ein Einmal-Token. Dieser Teil der Adresse geht nicht an den Server; die Seite liest ihn aus, löscht ihn aus der Adresszeile und schickt das Token mit `anmelden`. Der allgemeine QR-Code führt nur zur Seite, dort folgt die PIN. Nach der Anmeldung ist das Token verbraucht, die PIN gilt weiter.
 
-Die PIN-Freigabe je Turnier betrifft nur die App. Im Browser nimmt der Rechner eine gültige PIN jederzeit an.
+Die PIN-Freigabe je Turnier betrifft nur die App. Im Browser nimmt der Rechner eine gültige PIN jederzeit an, solange der Browserweg eingeschaltet ist.
+
+Ausschalten lässt er sich im Reiter „Digis“ mit „Werten im Browser erlauben (unverschlüsselt)“. Die Wahl gilt für den ganzen Rechner, bleibt nach einem Neustart erhalten und steht ab Werk auf an. Ist sie aus, beantwortet der HTTP-Port jede Anfrage der Geräteschnittstelle mit 403 `nur_app`; ausgenommen ist nur das Abmelden. Über TLS ändert sich für die App nichts. Einmal-Tokens aus älteren QR-Codes gelten dann auf keinem Weg mehr, und QR-Codes und Browseradressen verschwinden aus dem Reiter, der PIN-Liste und der Verwaltungsseite.
+
+Mit dem Ausschalten enden alle Sitzungen, die seit dem Programmstart über HTTP gearbeitet haben. Sind gerade solche Geräte verbunden, fragt das Programm vorher nach. Die Wertungsseite behandelt `nur_app` wie einen Netzausfall: Entwürfe und ausstehende Abgaben bleiben auf dem Gerät, sie fragt nur noch ohne Sitzungskennung nach. Wird der Weg wieder eingeschaltet, meldet sich der Wertungsrichter neu an und die Seite sendet nach. Die offene Seite `/digi` bleibt erreichbar, damit sie auf die App verweisen kann.
+
+Eine PIN, die vor dem Ausschalten mitgelesen wurde, gilt weiter. Dagegen helfen nur neue PINs (Verwaltungsseite); das beendet alle Sitzungen, auch die der App.
 
 ### 6.4 Werten und absenden [gebaut]
 
@@ -444,7 +450,7 @@ Ist ein Bogen abgesendet, ändert ihn kein Gerät mehr. Vor der Quittung prüft 
 
 ### 8.6 Sicherheit
 
-In der App läuft alles nach der Suche über TLS. Sie vergleicht das Zertifikat des Rechners mit dem Fingerabdruck, sowohl beim WebSocket als auch beim Laden der Seite; fremde Seiten blockt die Hülle. Im Browser gibt es keine Verschlüsselung, dort sind PIN, Sitzung und Wertung mitlesbar.
+In der App läuft alles nach der Suche über TLS. Sie vergleicht das Zertifikat des Rechners mit dem Fingerabdruck, sowohl beim WebSocket als auch beim Laden der Seite; fremde Seiten blockt die Hülle. Im Browser gibt es keine Verschlüsselung, dort sind PIN, Sitzung und Wertung mitlesbar. Wer das nicht will, schaltet den Browserweg aus (6.3).
 
 PIN-Liste, Verwaltungsseite und QR-Codes gibt der Server nur an Loopback-Adressen heraus. Schreibende Aufrufe der Verwaltung brauchen zusätzlich den Kopf `X-Tz-Verwaltung: 1`. Eine fremde Webseite im Browser des Turnierrechners löst damit eine Vorabprüfung aus, die der Server nie beantwortet.
 
@@ -496,7 +502,7 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 | DK-Q5 | Startnummern ändern sich nach der Freigabe | Kein Wert gelangt in eine falsche Zelle | [gebaut], `tst_digi` |
 | DK-Q6 | Zwei Säle im selben Netz | Eine PIN-Eingabe führt zum richtigen Rechner | [teilweise], im iOS-Simulator geprüft |
 | DK-Q7 | Jemand probiert PINs durch | Pause nach 5 Fehlern bei der Anmeldung, nach 10 bei der PIN-Frage | [gebaut], `tst_digi`, `tst_digiverbindungen` |
-| DK-Q8 | Jemand liest im WLAN mit | PIN und Wertung bleiben geheim | App [gebaut], Browser nicht erfüllt |
+| DK-Q8 | Jemand liest im WLAN mit | PIN und Wertung bleiben geheim | App [gebaut]; Browser nicht erfüllt, aber abschaltbar [gebaut], `tst_digi`, `tst_digiverbindungen`, `digi_live` |
 | DK-Q10 | Turnierrechner kann nicht speichern | Keine Quittung, das Gerät sendet weiter | [gebaut], `tst_digiablage`, `digi_live` |
 | DK-Q9 | Viele Digis gleichzeitig | Bis zu 300 App-Verbindungen je Rechner sind zugelassen | [offen], kein Lasttest belegt |
 
@@ -506,7 +512,7 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 
 | Nr. | Risiko | Auswirkung | Gegenmittel |
 |---|---|---|---|
-| R5 | Kein TLS im Browser; mDNS-Antworten sind nicht unterschrieben | Mitlesen im Browserweg. Ein falscher Turnierrechner kann eingegebene PINs abgreifen. | App nutzen, Zugang zum WLAN beschränken |
+| R5 | Kein TLS im Browser; mDNS-Antworten sind nicht unterschrieben | Mitlesen im Browserweg. Ein falscher Turnierrechner kann eingegebene PINs abgreifen. | Werten im Browser ausschalten (6.3), Zugang zum WLAN beschränken |
 | R6 | Auf echten Geräten kaum geprüft | Unerwartetes Verhalten von Suche und Energiesparen | Probe im Hallen-WLAN vor dem Turnier |
 | R22 | Geheimnisse im Klartext in `<name>.digi` | Wer die Datei hat, kann sich anmelden | Begleitdateien nicht weitergeben, danach neue PINs |
 | DK-1 | Die App schickte ihr Geheimnis an jeden gefundenen Rechner; ein falscher Turnierrechner hätte sich damit als dieses Digi ausgeben können | Behoben 2026-12-25 | Jeder Rechner bekommt eine andere Kennung, abgeleitet aus Geheimnis und Fingerabdruck. Nach der Aktualisierung der App feste Bindungen einmal neu zuordnen |
@@ -540,5 +546,6 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 
 | Datum | Änderung | Anlass |
 |---|---|---|
+| 2026-12-25 | Werten im Browser abschaltbar (6.3, 8.6, DK-Q8, R5) | Nutzerauftrag |
 | 2026-12-25 | DK-1 bis DK-3 behoben: Kennung je Rechner, kein Gerätestatus auf P+1, Quittung erst nach dem Speichern; Rückkehr eines getauschten Digis (3.2, 6.4 bis 6.6, 6.10, 8) | Nutzerauftrag |
 | 2026-12-25 | Erstfassung, aus Quelltext und Fachdokumenten abgeleitet | Nutzerauftrag |

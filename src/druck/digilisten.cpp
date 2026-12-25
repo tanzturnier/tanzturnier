@@ -37,7 +37,7 @@ QString pinGruppiert(const QString &pin)
 } // namespace
 
 Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege, const QString &adresse,
-                    DruckSprache sprache)
+                    DruckSprache sprache, bool nurApp)
 {
     const Sprachrahmen sprachrahmen(sprache);
     Dokument d;
@@ -58,11 +58,13 @@ Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege
         FreieSeite seite;
         seite.felder << feld(kLinks, 10, 186, 9, tr("WR-PIN-Liste · %1").arg(d.veranstaltung), 15, true)
                      << feld(kLinks, 19, 186, 5,
-                             tr("Vertraulich: Karten ausschneiden, persönlich übergeben, Restliste einsammeln. "
-                                "Der QR-Code meldet einmal an, danach gilt die PIN."),
+                             nurApp ? tr("Vertraulich: Karten ausschneiden, persönlich übergeben, Restliste einsammeln.")
+                                    : tr("Vertraulich: Karten ausschneiden, persönlich übergeben, Restliste einsammeln. "
+                                         "Der QR-Code meldet einmal an, danach gilt die PIN."),
                              8)
                      << feld(kLinks, 24, 186, 5,
-                             adresse.isEmpty() ? tr("Adresse: siehe Turnierrechner, Reiter „Digis“")
+                             nurApp ? (adresse.isEmpty() ? QString() : tr("Findet die Digi-App den Turnierrechner nicht: %1").arg(adresse))
+                             : adresse.isEmpty() ? tr("Adresse: siehe Turnierrechner, Reiter „Digis“")
                                                : tr("Adresse für die Eingabe von Hand: %1").arg(adresse),
                              8)
                      << feld(kLinks, 284, 186, 5,
@@ -79,13 +81,15 @@ Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege
             seite.felder << rahmen << feld(x + 4, y + 3, 44, 15, e.kuerzel, 0, true)
                          << feld(x + 4, y + 19, 46, 8, e.name, 10) << feld(x + 4, y + 30, 46, 5, tr("PIN"), 8)
                          << feld(x + 4, y + 35, 46, 13, pinGruppiert(e.pin), 0, true);
-            if (!e.qr.empty()) {
+            if (!nurApp && !e.qr.empty()) {
                 FreiesFeld code = feld(x + 52, y + 4, 35, 35, {}, 0);
                 code.module = e.qr;
                 seite.felder << code << feld(x + 52, y + 40, 35, 5, tr("QR: einmalige Anmeldung"), 6, false, 0x0084);
             }
-            seite.felder << feld(x + 4, y + 50, 82, 7, tr("Gerät mit dem Turnier-WLAN verbinden, QR-Code scannen oder "
-                                                          "Adresse öffnen und PIN eingeben."),
+            seite.felder << feld(x + 4, y + 50, 82, 7,
+                                 nurApp ? tr("Gerät mit dem Turnier-WLAN verbinden, in der Digi-App das Turnier wählen und PIN eingeben.")
+                                        : tr("Gerät mit dem Turnier-WLAN verbinden, QR-Code scannen oder "
+                                             "Adresse öffnen und PIN eingeben."),
                                  6);
         }
         d.freieSeiten << seite;

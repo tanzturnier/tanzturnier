@@ -10285,6 +10285,30 @@ No input from the device yet</translation>
         <translation>Dance:</translation>
     </message>
     <message>
+        <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind.</source>
+        <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself once the PINs are released.</translation>
+    </message>
+    <message>
+        <source>Die Digi-App ist gerade nicht erreichbar, und Werten im Browser ist ausgeschaltet. Digital werten geht so nicht.</source>
+        <translation>The Digi app is currently unavailable and judging in the browser is switched off. Digital judging is not possible like this.</translation>
+    </message>
+    <message>
+        <source>Werten im Browser erlauben (unverschlüsselt)</source>
+        <translation>Allow judging in the browser (unencrypted)</translation>
+    </message>
+    <message>
+        <source>Im Browser kann jeder im selben WLAN PINs und Wertungen mitlesen. Ausgeschaltet wertet nur noch die Digi-App, sie verschlüsselt. Gilt für alle Turniere an diesem Rechner.</source>
+        <translation>In the browser, anyone on the same Wi-Fi can read PINs and marks. When switched off, only the Digi app can be used for judging; it encrypts. Applies to all competitions on this computer.</translation>
+    </message>
+    <message>
+        <source>Im Browser angemeldete Geräte: %1. Sie werden abgemeldet, weiter geht es dort nur in der Digi-App. Was ein Gerät noch nicht gesendet hat, bleibt auf ihm liegen, bis Sie das Werten im Browser wieder erlauben und der Wertungsrichter sich dort neu anmeldet.
+
+Werten im Browser jetzt ausschalten?</source>
+        <translation>Devices signed in in the browser: %1. They will be signed out and can then only continue in the Digi app. Anything a device has not sent yet stays on it until you allow judging in the browser again and the adjudicator signs in there again.
+
+Switch off judging in the browser now?</translation>
+    </message>
+    <message>
         <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden.</source>
         <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself once the PINs are released. In a browser: scan the QR code and sign in with the PIN.</translation>
     </message>
@@ -10434,6 +10458,10 @@ No input from the device yet</translation>
     <message>
         <source>Fest zugeordnet bei %1. Lösen geht nur dort oder am Digi selbst.</source>
         <translation>Assigned to %1. It can only be released there or on the Digi itself.</translation>
+    </message>
+    <message>
+        <source>Die Digi-App ist gerade nicht erreichbar, und Werten im Browser ist ausgeschaltet.</source>
+        <translation>The Digi app is currently unavailable, and judging in the browser is switched off.</translation>
     </message>
     <message>
         <source>Die Digi-App ist gerade nicht erreichbar. Werten im Browser geht weiter.</source>

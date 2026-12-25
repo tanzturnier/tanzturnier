@@ -70,6 +70,8 @@ void befehl(Webserver &server, const QString &zeile)
     } else if (b == "bogen") {
         const DigiBogen *g = d.bogen(1, x.toInt(), wr(w.value(2)));
         aus << (!g ? "keiner" : g->abgesendet ? "abgesendet" : "Entwurf") << "\n";
+    } else if (b == "browser") {
+        server.setzeBrowserwertung(x == QLatin1String("an"));
     } else if (b == "ende") {
         QCoreApplication::quit();
     }

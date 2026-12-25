@@ -316,6 +316,25 @@ private slots:
         QVERIFY(!melde(r, s2, true).isEmpty());
     }
 
+    // Browserweg aus: Die App wertet weiter, auch wer schon angemeldet war.
+    void appWertetOhneBrowserweg()
+    {
+        Rechner r("Saal 1");
+        App a;
+        QVERIFY(a.verbinde(r));
+        r.dienst().setzePinFreigabe(7, true, "Test");
+        const QString vorher = melde(r, a.fragePin(r.dienst().pin(1))["schein"].toString());
+        QCOMPARE(https(r, "GET", "/api/digi/v1/auftrag", {}, vorher).status, 200);
+        QCOMPARE(r.server.browserDigis(), 0);
+        const QString token = r.dienst().anmeldeToken(2);
+        r.server.setzeBrowserwertung(false);
+        QCOMPARE(https(r, "GET", "/api/digi/v1/start").status, 200);
+        QCOMPARE(https(r, "GET", "/api/digi/v1/auftrag", {}, vorher).status, 200);
+        QVERIFY(!melde(r, a.fragePin(r.dienst().pin(1))["schein"].toString(), true).isEmpty());
+        // Das Einmal-Token aus einem alten QR-Code gilt auch verschlüsselt nicht mehr.
+        QCOMPARE(https(r, "POST", "/api/digi/v1/anmelden", {{"token", token}, {"geraet", "x"}}).status, 403);
+    }
+
     void durchprobierenWirdGebremst()
     {
         Rechner r("Saal 1");

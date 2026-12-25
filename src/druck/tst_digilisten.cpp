@@ -45,6 +45,17 @@ private slots:
         QCOMPARE(codes, 9);
         QVERIFY(kuerzel && name);
 
+        // Nur Digi-App: keine QR-Codes, kein Hinweis darauf.
+        const Dokument app = wrPinListe(v, liste, "192.168.1.20:8190", DruckSprache::Deutsch, true);
+        bool adresse = false;
+        for (const FreieSeite &s : app.freieSeiten)
+            for (const FreiesFeld &f : s.felder) {
+                QVERIFY(f.module.empty());
+                QVERIFY(!f.text.contains("QR"));
+                adresse = adresse || f.text.contains("192.168.1.20:8190");
+            }
+        QVERIFY(adresse);
+
         QTemporaryDir dir;
         QString fehler;
         QCOMPARE(speicherePdf(d, dir.filePath("pins.pdf"), &fehler), 2);

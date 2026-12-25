@@ -27,6 +27,7 @@ const EN = {
   "Server läuft": "Server running",
   "Server nicht erreichbar": "Server not reachable",
   "QR-Code: {0}": "QR code: {0}",
+  "Werten im Browser ist ausgeschaltet. Die Digi-App findet diesen Rechner selbst.": "Judging in the browser is switched off. The Digi app finds this computer by itself.",
   "Keine Netzwerkadresse gefunden. Ist der Rechner mit dem WLAN verbunden?": "No network address found. Is the computer connected to the Wi-Fi?",
   " (bevorzugt)": " (preferred)",
   "Plätze": "Places",
@@ -146,12 +147,18 @@ function zeigeDialog(titel, inhalt, knoepfe) {
   $("dialog").hidden = false;
 }
 
-function zeichneAdressen(adressen) {
-  const schluessel = adressen.join("|");
+function zeichneAdressen(adressen, browser) {
+  const schluessel = browser ? adressen.join("|") : "aus";
   if (schluessel === letzteAdressen) return; // Bilder nicht ständig neu laden
   letzteAdressen = schluessel;
   const box = $("adressen");
   box.replaceChildren();
+  $("adressHinweis").hidden = !browser;
+  $("pinHinweis").hidden = !browser;
+  if (!browser) {
+    box.appendChild(el("p", "meldung", T("Werten im Browser ist ausgeschaltet. Die Digi-App findet diesen Rechner selbst.")));
+    return;
+  }
   if (!adressen.length) {
     box.appendChild(el("p", "meldung warn", T("Keine Netzwerkadresse gefunden. Ist der Rechner mit dem WLAN verbunden?")));
     return;
@@ -303,7 +310,7 @@ async function zeigePins() {
     z.appendChild(el("td", "", p.name));
     z.appendChild(el("td", "pin", p.pin));
     const q = el("td");
-    q.appendChild(qrBild(p.anmeldeUrl, 120));
+    if (p.anmeldeUrl) q.appendChild(qrBild(p.anmeldeUrl, 120));
     z.appendChild(q);
     tb.appendChild(z);
   }
@@ -314,7 +321,7 @@ async function aktualisiere() {
   const a = await api("GET", "/api/digi/v1/verwaltung/status");
   if (a.status !== 200) return;
   if ((a.json.sprache === "en") !== englisch) { setzeSprache(a.json.sprache === "en"); aktualisiere(); return; }
-  zeichneAdressen(a.json.adressen || []);
+  zeichneAdressen(a.json.adressen || [], a.json.browser !== false);
   zeichneRunden(a.json.runden || []);
   zeichneGeraete(a.json.status);
 }

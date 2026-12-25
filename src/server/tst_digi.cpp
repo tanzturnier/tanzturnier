@@ -614,6 +614,51 @@ private slots:
             QCOMPARE(n.first().toString(), QString("{\"ereignis\":\"geaendert\"}"));
     }
 
+    // Browserweg aus: unverschlüsselt geht nichts mehr, und die Sitzung endet,
+    // weil ihre Kennung offen durchs Netz ging. Gesendetes bleibt am Rechner.
+    void browserwegAusgeschaltet()
+    {
+        const QString freigabe = freigeben(0);
+        const QString s = anmelden(1, "gX");
+        const QString pfad = "/api/digi/v1/runde/" + freigabe;
+        const int davor = m_server.browserDigis(); // aus den Tests davor
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, s).status, 200);
+        QCOMPARE(m_server.browserDigis(), davor + 1);
+        const QString neu = anmelden(1, "gZ"); // verdrängt gX
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, s).status, 401);
+        QCOMPARE(m_server.browserDigis(), davor);
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, neu).status, 200);
+        const QString token = m_server.digi().anmeldeToken(2);
+        const DigiBogen *vorher = m_server.digi().bogen(7, 0, 1);
+        const int revision = vorher ? vorher->revision : 0;
+
+        m_server.setzeBrowserwertung(false);
+        QCOMPARE(m_server.browserDigis(), 0);
+        const Http start = sende("GET", "/api/digi/v1/start");
+        QCOMPARE(start.status, 403);
+        QCOMPARE(start.json["fehler"].toString(), QString("nur_app"));
+        QVERIFY(!start.json["sprache"].toString().isEmpty());
+        for (const auto &[methode, ziel] : {std::pair{"GET", QString("/api/digi/v1/auftrag")}, std::pair{"PUT", pfad + "/entwurf"},
+                                            std::pair{"POST", pfad + "/absenden"}, std::pair{"POST", QString("/api/digi/v1/anmelden")}}) {
+            const Http h = sende(methode, ziel, {{"pin", m_server.digi().pin(1)}, {"geraet", "gX"}, {"revision", 99}}, neu);
+            QCOMPARE(h.status, 403);
+            QCOMPARE(h.json["fehler"].toString(), QString("nur_app"));
+        }
+        const DigiBogen *danach = m_server.digi().bogen(7, 0, 1);
+        QCOMPARE(danach ? danach->revision : 0, revision);
+        QCOMPARE(m_server.digi().auftrag(neu, -1, -1).status, 401);
+        const QJsonObject status = sende("GET", "/api/digi/v1/verwaltung/status").json;
+        QCOMPARE(status["browser"].toBool(true), false);
+        QVERIFY(status["adressen"].toArray().isEmpty());
+        for (const QJsonValue &p : sende("GET", "/api/digi/v1/verwaltung/pins").json["pins"].toArray())
+            QVERIFY(!p.toObject().contains("anmeldeUrl"));
+
+        m_server.setzeBrowserwertung(true);
+        QCOMPARE(sende("GET", "/api/digi/v1/start").status, 200);
+        QVERIFY(!anmelden(1, "gX").isEmpty());
+        QCOMPARE(sende("POST", "/api/digi/v1/anmelden", {{"token", token}, {"geraet", "gY"}, {"ersetzen", true}}).status, 200);
+    }
+
     // Ohne HTTP, mit gestellter Uhr: Verbindungsabbruch und Neuverbinden.
     void verbindungUndUhr()
     {

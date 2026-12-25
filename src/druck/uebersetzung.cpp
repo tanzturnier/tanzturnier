@@ -472,6 +472,11 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "danach gilt die PIN.",
          "Confidential: cut out the cards, hand them over in person, collect the rest of the list. The QR code signs in "
          "once, after that the PIN applies."},
+        {"Vertraulich: Karten ausschneiden, persönlich übergeben, Restliste einsammeln.",
+         "Confidential: cut out the cards, hand them over in person, collect the rest of the list."},
+        {"Findet die Digi-App den Turnierrechner nicht: %1", "If the Digi app does not find the competition computer: %1"},
+        {"Gerät mit dem Turnier-WLAN verbinden, in der Digi-App das Turnier wählen und PIN eingeben.",
+         "Connect the device to the competition Wi-Fi, choose the competition in the Digi app and enter the PIN."},
         {"Adresse: siehe Turnierrechner, Reiter „Digis“", "Address: see the competition computer, tab “Digis”"},
         {"Adresse für die Eingabe von Hand: %1", "Address for manual entry: %1"},
         {"Seite %1 von %2 · gedruckt %3", "Page %1 of %2 · printed %3"},

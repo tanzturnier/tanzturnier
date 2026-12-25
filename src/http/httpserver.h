@@ -57,6 +57,7 @@ public:
     QUrlQuery query() const { return m_query; }
     const QByteArray &body() const { return m_rumpf; }
     QHostAddress remoteAddress() const { return m_gegenstelle; }
+    bool verschluesselt() const { return m_verschluesselt; } // kam über den TLS-Zugang
     // Erster Kopf dieses Namens (Groß-/Kleinschreibung egal), sonst leer.
     QByteArray value(QByteArrayView name) const;
 
@@ -69,6 +70,7 @@ private:
     HttpKoepfe m_koepfe;
     QByteArray m_rumpf;
     QHostAddress m_gegenstelle;
+    bool m_verschluesselt = false;
 };
 
 class HttpAntwort {

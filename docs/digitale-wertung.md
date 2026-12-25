@@ -133,8 +133,8 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 | Methode | Pfad | Inhalt |
 |---|---|---|
 | GET | `/verwaltung/digis` | Verwaltungsseite |
-| GET | `/api/digi/v1/verwaltung/status` | `{status, runden, adressen}` |
-| GET | `/api/digi/v1/verwaltung/pins` | `{pins:[{id,kennung,name,pin,anmeldeUrl}]}` |
+| GET | `/api/digi/v1/verwaltung/status` | `{status, runden, browser, adressen}`; `browser`: Werten im Browser erlaubt, sonst `adressen` leer |
+| GET | `/api/digi/v1/verwaltung/pins` | `{pins:[{id,kennung,name,pin,anmeldeUrl}]}`; ohne `anmeldeUrl`, wenn der Browserweg aus ist |
 | POST | `/api/digi/v1/verwaltung/freigabe` | `{turnierId, runde, frei}` → `{freigabe}` bzw. 422 mit `text` |
 | POST | `/api/digi/v1/verwaltung/entsperren` | `{turnierId, runde, wertungsrichterId, begruendung, wer}`; ohne `begruendung` 422 `begruendung_fehlt` |
 | POST | `/api/digi/v1/verwaltung/pins/neu` | neue PINs, alle Sitzungen enden |
@@ -147,7 +147,7 @@ Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderung
 
 ## Digi-App: Suche und Verbindung
 
-Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt.
+Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt. Er lässt sich im Reiter „Digis“ ausschalten; über http antwortet die Schnittstelle dann 403 `nur_app` (`architektur/digi-kommunikation.md`, 6.3).
 
 ### Suche
 
@@ -237,7 +237,7 @@ Kreuzsummen-Runden (`Eingabeart::Kreuzsumme`) lassen sich nicht freigeben.
 ## Sicherheitsannahmen und was für den Echtbetrieb fehlt
 
 Annahmen des Machbarkeitsnachweises:
-- Geschlossenes lokales Netz (eigenes WLAN des Turniers). Browser: unverschlüsseltes HTTP, wer mitlauscht, sieht PINs, Sitzungen und Wertungen. App: alles über TLS.
+- Geschlossenes lokales Netz (eigenes WLAN des Turniers). Browser: unverschlüsseltes HTTP, wer mitlauscht, sieht PINs, Sitzungen und Wertungen; der Weg ist abschaltbar. App: alles über TLS.
 - Die Antworten der Suche sind nicht unterschrieben. Wer im Netz einen falschen Turnierrechner ausgibt, bekäme eingegebene PINs zu sehen. Den Zugang zum Netz regelt der Veranstalter; fest gebundene Digis fragen nur ihren Rechner, erkannt am Fingerabdruck.
 - PIN: 6 Ziffern je Wertungsrichter, zufällig je Veranstaltung. Nach 5 Fehlversuchen je Adresse 30 s Sperre.
 - QR-Token: einmal gültig, steht im Adressteil hinter `#` und wird deshalb nicht in Server-Anfragen mitgeschickt. Die Seite entfernt es nach dem Lesen.

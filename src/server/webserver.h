@@ -10,6 +10,8 @@
 
 #include <QByteArray>
 #include <QDateTime>
+#include <QDeadlineTimer>
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
@@ -54,6 +56,13 @@ public:
     DigiDienst &digi() { return m_digi; }
     const DigiDienst &digi() const { return m_digi; }
 
+    // Werten im Browser über das unverschlüsselte HTTP. Aus: Nur die Digi-App
+    // (TLS) wertet noch; die Geräteschnittstelle antwortet sonst 403 `nur_app`.
+    // Beim Ausschalten enden die Sitzungen im Browser.
+    void setzeBrowserwertung(bool an);
+    bool browserwertung() const { return m_browserwertung; }
+    int browserDigis() const; // Sitzungen, die zuletzt über den Browserweg Kontakt hatten
+
     // Zugang der Turnierleitung zur Tablet-Seite (Kopplungscode, Sitzungen).
     Leitungszugang &leitung() { return m_leitung; }
 
@@ -84,6 +93,8 @@ private:
     Veranstaltung m_veranstaltung;
     DigiDienst m_digi;
     DigiVerbindungen m_verbindungen{m_digi};
+    bool m_browserwertung = true;
+    QHash<QString, QDeadlineTimer> m_browserSitzungen; // Kennung → gilt so lange als verbunden
     Leitungszugang m_leitung;
     HttpServer m_http;
     QWebSocketServer m_ws;

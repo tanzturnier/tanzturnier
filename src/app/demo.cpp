@@ -1362,6 +1362,20 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                QStringLiteral("Tablet-Dialog zeigt Adresse, Kopplungscode und Sitzungstabelle"));
         if (dialog)
             dialog->close();
+        // Browserweg: Schalter wirkt sofort am Server; die Adresse für Browser verschwindet.
+        auto *browser = seite->findChild<QCheckBox *>(QStringLiteral("digiBrowser"));
+        const QVariant gespeichert = QSettings().value(QStringLiteral("digi/browserwertung"));
+        const bool erst = browser && browser->isChecked() && f.server().browserwertung();
+        if (browser)
+            browser->click();
+        const bool aus = browser && !browser->isChecked() && !f.server().browserwertung();
+        if (browser)
+            browser->click();
+        pruefe(erst && aus && f.server().browserwertung(), QStringLiteral("Werten im Browser aus- und wieder einschalten"));
+        if (gespeichert.isValid())
+            QSettings().setValue(QStringLiteral("digi/browserwertung"), gespeichert);
+        else
+            QSettings().remove(QStringLiteral("digi/browserwertung"));
         // Digi-Übersicht: ein gebundenes Digi steht da, auch wenn es sich noch nicht gemeldet hat.
         auto &digi = f.server().digi();
         digi.bindeDigi(QStringLiteral("K7M4-test"), QStringLiteral("K7M4"), QStringLiteral("Selbsttest"));
