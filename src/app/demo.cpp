@@ -83,6 +83,7 @@
 #include <QTextBrowser>
 
 #include <algorithm>
+#include <map>
 #include <functional>
 #include <utility>
 
@@ -3306,51 +3307,38 @@ void wdsfCheckinTest()
            QStringLiteral("WDSF-Check-in: erste Runde mit 196 anwesenden Paaren (über der Open-Tabelle) und manueller Kreuzvorgabe"));
 }
 
-// Testmodus („Test: …“): Turnier mit 48 Paaren nur mit dem Zufallsknopf bis zum
-// Endrundenergebnis durchspielen; ohne das Präfix gibt es den Knopf nicht.
-void testmodusTest(const QString &bildPfad)
+// Startnummern, die nach der Auswahlrunde weiterkommen müssen: die `anzahl` besten, bei
+// Gleichstand an der Grenze alle (E.8.1.2); ins Finale höchstens sieben, sonst keine der
+// Gleichstehenden (F.7.4). Eigene Rechnung aus den Punkten, unabhängig vom Schnitt im Kern.
+std::vector<int> erwartetesFeld(const Turnier &t, const Runde &r, int anzahl, bool zumFinale)
 {
-    Veranstaltung v = demoVeranstaltung();
-    v.turniere.resize(1);
-    Turnier &t = v.turniere.front();
-    t.runden.clear();
-    t.meldungen.clear();
-    t.ablauf = {};
-    v.starter.clear();
-    Kontext kontext;
-    kontext.v = &v;
-    kontext.geaendert = [] {};
-    StartlisteSeite liste(kontext);
-    liste.zeige(0);
-    const bool ohneKnopf = !liste.teststarterKnopf()->isVisibleTo(&liste) && liste.legeTeststarterAn(3) == 0;
-    const std::string name = v.titel;
-    v.titel = "Test: " + name;
-    liste.zeige(0);
-    pruefe(ohneKnopf && liste.teststarterKnopf()->isVisibleTo(&liste) && liste.legeTeststarterAn(48) == 48
-               && t.meldungen.size() == 48 && liste.tabelle()->rowCount() == 48,
-           QStringLiteral("Testmodus: 48 Testpaare in der Startliste angelegt, Knopf nur bei „Test: …“"));
-    {
-        Veranstaltung w = v;
-        w.starter.clear();
-        w.turniere[0].meldungen.clear();
-        w.turniere[0].wettbewerbsart = "Formation";
-        Kontext kw;
-        kw.v = &w;
-        kw.geaendert = [] {};
-        StartlisteSeite teams(kw);
-        teams.zeige(0);
-        pruefe(teams.teststarterKnopf()->text().startsWith(QStringLiteral("Testteams")) && teams.legeTeststarterAn(8) == 8
-                   && w.starter[0].art == StarterArt::Team
-                   && teams.tabelle()->item(0, 1)->text() == QStringLiteral("Team Test-1") && teams.tabelle()->item(0, 2)->text().isEmpty(),
-               QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
+    std::vector<std::pair<int, int>> punkte; // höchste zuerst
+    for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
+        punkte.push_back({-p.gesamt, p.startnummer});
+    std::sort(punkte.begin(), punkte.end());
+    std::size_t n = std::min(static_cast<std::size_t>(anzahl), punkte.size());
+    if (n < punkte.size() && punkte[n].first == punkte[n - 1].first) {
+        const int grenze = punkte[n].first;
+        while (n < punkte.size() && punkte[n].first == grenze)
+            ++n;
+        if (zumFinale && n > 7)
+            while (n > 0 && punkte[n - 1].first == grenze)
+                --n;
     }
-    // Formations-WM: geführt vom Check-in bis zum Finale, absolute Wertung in jeder Runde.
-    // Die Wertungen sind zufällig: stehen an der Grenze mehrere gleich, kommen alle weiter
-    // (HB 3.11), das Feld ist dann größer als die Vorgabe. Erwartet wird deshalb je Runde,
-    // wer in der Runde davor mindestens so viele Punkte hat wie der letzte Platz der Vorgabe.
-    for (const auto &[teams, vorgabe] : {std::pair(8, std::vector<int>{8, 8, 6}), std::pair(13, std::vector<int>{13, 9, 6}),
-                                         std::pair(5, std::vector<int>{5, 5})}) {
-        Veranstaltung w = v;
+    std::vector<int> feld;
+    for (std::size_t i = 0; i < n; ++i)
+        feld.push_back(punkte[i].second);
+    std::sort(feld.begin(), feld.end());
+    return feld;
+}
+
+// Formations-WM im Testmodus: geführt vom Check-in bis zum Finale, absolute Wertung in jeder
+// Runde. Gleichstände an der Grenze ändern die Feldgröße (bei 8 Formationen in 2 %, bei 13 in
+// 7 % der Läufe); geprüft wird deshalb jedes Feld gegen die Punkte, nicht gegen feste Zahlen.
+void formationTestlauf(const Veranstaltung &vorlage)
+{
+    const auto formation = [&vorlage](int teams) {
+        Veranstaltung w = vorlage;
         w.datumVon = w.datumBis = "2027-12-04";
         w.regelwerk = {};
         w.regelwerk.wdsf = "2027";
@@ -3375,6 +3363,60 @@ void testmodusTest(const QString &bildPfad)
             x.wertungsrichterIds.push_back(i);
         }
         legeTeststarterAn(w, 0, teams, StarterArt::Team);
+        return w;
+    };
+    // Ohne Gleichstand: 8, 8, 6 bzw. 13, 9, 6 bzw. 5, 5 Formationen.
+    // Zu den Startwerten 1 bis 20 kommen solche, die mit libstdc++ einen Gleichstand ergeben, auch vom 6. bis 8.
+    // Platz. Andere Standardbibliotheken würfeln anders (std::normal_distribution); geprüft wird dort genauso.
+    struct Fall {
+        int teams;
+        std::vector<int> ziele;
+        std::vector<unsigned> gleichstaende;
+    };
+    for (const auto &[teams, ziele, gleichstaende] :
+         {Fall{8, {8, 6}, {96, 161, 243, 7800, 9365}}, Fall{13, {9, 6}, {58, 81, 127, 156, 1227, 1458, 1664, 3826, 16429}}, Fall{5, {5}, {}}}) {
+        QStringList fehler;
+        std::map<QString, int> verlauf;
+        std::vector<unsigned> startwerte = gleichstaende;
+        for (unsigned i = 1; i <= 20; ++i)
+            startwerte.push_back(i);
+        for (const unsigned startwert : startwerte) {
+            Veranstaltung w = formation(teams);
+            const Turnier &x = w.turniere[0];
+            Kontext kw;
+            kw.v = &w;
+            kw.geaendert = [] {};
+            AblaufSeite s(kw, nullptr);
+            QStringList text;
+            s.setzeRueckfrage([](const QString &, const QString &) { return true; });
+            s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+            s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
+            s.setzeStartwert(startwert);
+            s.zeige(0);
+            bool gut = s.laufeBisEndrunde() && x.runden.size() == ziele.size() + 1
+                       && static_cast<int>(x.runden.front().startnummern.size()) == teams && istPlatzierungsrunde(x.runden.back());
+            QStringList felder;
+            for (std::size_t i = 0; i < x.runden.size(); ++i) {
+                const Runde &r = x.runden[i];
+                felder << QString::number(r.startnummern.size());
+                gut = gut && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2
+                      && (i == 0 || r.startnummern == erwartetesFeld(x, x.runden[i - 1], ziele[i - 1], i == ziele.size()));
+            }
+            ++verlauf[felder.join(u'/')];
+            if (!gut)
+                fehler << QStringLiteral("Startwert %1: %2 %3").arg(startwert).arg(felder.join(u'/'), text.join(QStringLiteral(" | ")));
+        }
+        QStringList felder;
+        for (const auto &[feld, zahl] : verlauf)
+            felder << QStringLiteral("%1: %2×").arg(feld).arg(zahl);
+        pruefe(fehler.isEmpty(),
+               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (%2) %3")
+                   .arg(teams).arg(felder.join(QStringLiteral(", ")), fehler.join(QStringLiteral("; "))));
+    }
+    // Dieselben Fälle im Durchlauf, mit schon eingetragenen Wertungen.
+    {
+        Veranstaltung w = formation(8);
+        Turnier &x = w.turniere[0];
         Kontext kw;
         kw.v = &w;
         kw.geaendert = [] {};
@@ -3383,39 +3425,9 @@ void testmodusTest(const QString &bildPfad)
         s.setzeRueckfrage([](const QString &, const QString &) { return true; });
         s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
         s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
+        s.setzeStartwert(1);
         s.zeige(0);
-        const bool durch = s.laufeBisEndrunde();
-        std::vector<int> ist, felder = vorgabe;
-        bool ajs = true;
-        for (std::size_t i = 0; i < x.runden.size(); ++i) {
-            const Runde &r = x.runden[i];
-            ist.push_back(static_cast<int>(r.startnummern.size()));
-            if (i > 0 && i < felder.size()) {
-                std::vector<int> punkte;
-                for (const AjsPaarergebnis &p : werteAjsRunde(x, x.runden[i - 1]).paare)
-                    punkte.push_back(p.gesamt);
-                std::sort(punkte.rbegin(), punkte.rend());
-                if (const auto platz = static_cast<std::size_t>(vorgabe[i]); platz <= punkte.size())
-                    felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
-                                                               [grenze = punkte[platz - 1]](int p) { return p >= grenze; }));
-                // Ins Finale höchstens 7 (WDSF F.7): sonst kommt keine der gleichstehenden weiter.
-                if (i + 1 == felder.size() && felder[i] > 7)
-                    felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
-                                                               [grenze = punkte[static_cast<std::size_t>(vorgabe[i]) - 1]](int p) { return p > grenze; }));
-            }
-            ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
-        }
-        const auto alsText = [](const std::vector<int> &z) {
-            QStringList l;
-            for (int n : z)
-                l << QString::number(n);
-            return l.join(QStringLiteral(", "));
-        };
-        pruefe(durch && ist == felder && ajs && istPlatzierungsrunde(x.runden.back()),
-               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (Felder %2, erwartet %3, Vorgabe %4) %5")
-                   .arg(teams).arg(alsText(ist), alsText(felder), alsText(vorgabe), text.join(QStringLiteral(" | "))));
-        if (teams != 8 || x.runden.size() < 2)
-            continue;
+        s.laufeBisEndrunde();
         // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = nichts
         // davon zulässig. Nie darf dabei ein Dialog aufgehen: Er hielte den Durchlauf an.
         const Turnier fertig = x;
@@ -3455,6 +3467,93 @@ void testmodusTest(const QString &bildPfad)
         }
         druckoptionenAbfangen() = alterErsatz;
     }
+    // Gleichstand vom 6. bis 8. Platz, hier mit gesetzten Punkten: Acht sind im Finale zu viele.
+    Veranstaltung w = formation(8);
+    Turnier &x = w.turniere[0];
+    const Regelwerk &regeln = regelnDesTurniers(w, x);
+    std::string grund;
+    const auto werte = [&x](std::size_t ri, const std::vector<int> &punkte) {
+        Runde &r = x.runden[ri];
+        r.ajs.toleranz = 100;
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+            for (int id : x.wertungsrichterIds)
+                setzeAjsWertung(r.ajs, 0, r.startnummern[i], id, punkte[i], punkte[i]);
+    };
+    bool bereit = legeErsteRundeAn(x, false, regeln, &grund);
+    if (bereit) {
+        werte(0, {900, 875, 850, 825, 800, 775, 750, 725});
+        bereit = legeFolgerundeNachAjsAn(x, 0, 8, Rundenart::Zwischenrunde, regeln, &grund);
+    }
+    if (!bereit) {
+        pruefe(false, QStringLiteral("WDSF-Formation: Runden für den Gleichstand angelegt %1").arg(QString::fromStdString(grund)));
+        return;
+    }
+    werte(1, {900, 875, 850, 825, 800, 775, 775, 775});
+    AjsRundenDialog automatisch(w, x, 1, regeln);
+    pruefe(automatisch.legeFolgerundeAn(6, 1) && automatisch.turnier().runden.back().startnummern.size() == 5,
+           QStringLiteral("WDSF-Formation: Gleichstand vom 6. bis 8. Platz, fünf ins Finale statt acht (F.7.4)"));
+    AjsRundenDialog gefragt(w, x, 1, regeln);
+    QStringList knoepfe;
+    QTimer::singleShot(0, &gefragt, [&knoepfe] {
+        auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!m)
+            return;
+        QAbstractButton *nur = nullptr;
+        for (QAbstractButton *k : m->buttons()) {
+            knoepfe << k->text();
+            if (m->buttonRole(k) == QMessageBox::RejectRole && k != m->button(QMessageBox::Cancel))
+                nur = k;
+        }
+        if (nur)
+            nur->click();
+        else
+            m->reject();
+    });
+    const bool angelegt = gefragt.legeFolgerundeAn(6); // füllt knoepfe, deshalb vor dem Text unten
+    pruefe(angelegt && gefragt.turnier().runden.back().startnummern.size() == 5
+               && knoepfe.contains(QStringLiteral("Nur 5 weiter")) && !knoepfe.contains(QStringLiteral("Alle 8 weiter")),
+           QStringLiteral("WDSF-Formation: Rückfrage bietet nur die zulässige Zahl an (%1)").arg(knoepfe.join(QStringLiteral(", "))));
+}
+
+// Testmodus („Test: …“): Turnier mit 48 Paaren nur mit dem Zufallsknopf bis zum
+// Endrundenergebnis durchspielen; ohne das Präfix gibt es den Knopf nicht.
+void testmodusTest(const QString &bildPfad)
+{
+    Veranstaltung v = demoVeranstaltung();
+    v.turniere.resize(1);
+    Turnier &t = v.turniere.front();
+    t.runden.clear();
+    t.meldungen.clear();
+    t.ablauf = {};
+    v.starter.clear();
+    Kontext kontext;
+    kontext.v = &v;
+    kontext.geaendert = [] {};
+    StartlisteSeite liste(kontext);
+    liste.zeige(0);
+    const bool ohneKnopf = !liste.teststarterKnopf()->isVisibleTo(&liste) && liste.legeTeststarterAn(3) == 0;
+    const std::string name = v.titel;
+    v.titel = "Test: " + name;
+    liste.zeige(0);
+    pruefe(ohneKnopf && liste.teststarterKnopf()->isVisibleTo(&liste) && liste.legeTeststarterAn(48) == 48
+               && t.meldungen.size() == 48 && liste.tabelle()->rowCount() == 48,
+           QStringLiteral("Testmodus: 48 Testpaare in der Startliste angelegt, Knopf nur bei „Test: …“"));
+    {
+        Veranstaltung w = v;
+        w.starter.clear();
+        w.turniere[0].meldungen.clear();
+        w.turniere[0].wettbewerbsart = "Formation";
+        Kontext kw;
+        kw.v = &w;
+        kw.geaendert = [] {};
+        StartlisteSeite teams(kw);
+        teams.zeige(0);
+        pruefe(teams.teststarterKnopf()->text().startsWith(QStringLiteral("Testteams")) && teams.legeTeststarterAn(8) == 8
+                   && w.starter[0].art == StarterArt::Team
+                   && teams.tabelle()->item(0, 1)->text() == QStringLiteral("Team Test-1") && teams.tabelle()->item(0, 2)->text().isEmpty(),
+               QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
+    }
+    formationTestlauf(v);
     if (!bildPfad.isEmpty()) {
         liste.resize(1200, 500);
         liste.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-startliste.png")));

@@ -61,7 +61,6 @@
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
-#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QRadioButton>
 #include <QShortcut>
@@ -2850,7 +2849,7 @@ bool AblaufSeite::lose(int gruppen)
                                          "gedruckte Zettel und Listen werden ungültig.\n\nWirklich neu auslosen?"), tr("Neu auslosen")))
         return false;
     const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
-    const auto startwert = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    const auto startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
     if (r->einzelvortrag) {
         loseStartfolge(*t, t->ablauf.runde, startwert, jetzt());
         loseWrGruppen(*t, t->ablauf.runde, startwert);
@@ -3604,7 +3603,7 @@ void AblaufSeite::fuelleZufaellig()
     if (!t || !runde() || !istTestveranstaltung(*m_k.v) || t->ablauf.schritt != Ablaufschritt::Wertung)
         return;
     const int ri = t->ablauf.runde;
-    if (fuelleRundeZufaellig(*t, ri, QRandomGenerator::global()->generate()) == 0) {
+    if (fuelleRundeZufaellig(*t, ri, static_cast<unsigned>(m_startwerte())) == 0) {
         meldung(tr("Testmodus"), tr("In dieser Runde sind keine Wertungen mehr offen."));
         return;
     }
@@ -3624,16 +3623,12 @@ bool AblaufSeite::testWertung()
         return false;
     const int ri = t->ablauf.runde;
     const Runde vorher = *r;
-    // Bei Kreuzgleichheit am Schnitt ist manchmal keine Paarzahl zulässig: dann neu würfeln.
+    // Bei Gleichstand am Schnitt ist manchmal keine Paarzahl zulässig: dann neu würfeln.
     for (int versuch = 0; versuch < 20; ++versuch) {
         *r = vorher;
-        if (fuelleRundeZufaellig(*t, ri, QRandomGenerator::global()->generate()) == 0)
+        if (fuelleRundeZufaellig(*t, ri, static_cast<unsigned>(m_startwerte())) == 0)
             return true; // schon vollständig von Hand
-        if (erfassungsart(*r) != Erfassungsart::Kreuze)
-            break;
-        const Schnittanalyse a = schnittanalyse(*t, ri, regelnDesTurniers(*m_k.v, *t));
-        if (std::any_of(a.optionen.begin(), a.optionen.end(),
-                        [](const Schnittoption &o) { return o.paare >= 2 && o.zulaessigkeit != Zulaessigkeit::Unzulaessig; }))
+        if (testrundeHatSchnitt(*t, ri, regelnDesTurniers(*m_k.v, *t)))
             break;
     }
     vermerke(*t, jetzt(), "Testmodus", satz("%1: offene Wertungen zufällig ausgefüllt.", rundenName(*t, ri)));
@@ -3676,21 +3671,11 @@ void AblaufSeite::testSchnitt()
 bool AblaufSeite::testAjsFolgerunde()
 {
     Turnier *t = turnier();
-    const Runde *r = runde();
-    if (!t || !r)
+    if (!t || !runde())
         return false;
-    const int n = static_cast<int>(r->startnummern.size());
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
-    // Übliche Feldgrößen (ajsRundentyp): 24, 12, sonst Finale.
-    const Phase *schnitt = punkteschnittphase(*t, t->ablauf.runde, regeln);
-    const int ziel = schnitt ? punkteschnittVorschlag(*schnitt, n) : n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare;
-    // Gleichstand an der Grenze: alle weiter; sprengt das die Höchstzahl im Finale, keines der gleichstehenden Paare.
-    for (const int alle : {1, 0}) {
-        AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
-        if (d.legeFolgerundeAn(std::min(ziel, n), alle))
-            return uebernehmeAjs(d);
-    }
-    return false;
+    AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
+    return d.legeFolgerundeAn(ajsTestziel(*t, t->ablauf.runde, regeln), 1) && uebernehmeAjs(d);
 }
 
 bool AblaufSeite::laufeBisEndrunde()

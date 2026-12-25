@@ -65,6 +65,18 @@ int punkteschnittVorschlag(const Phase &p, int starter);
 // als die Höchstzahl (F.7.4; bei Gleichstand an der Grenze hoechstensBeiGleichstand).
 std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int anzahl);
 
+// Was bei `anzahl` angesetzten Weiterkommenden nach Gleichstand an der Grenze
+// zulässig ist. Regel ist „alle Gleichstehenden weiter“ (E.8.1.2); beim Schnitt
+// ins Finale geht auch „keines“, und wenn alle zusammen mehr als sieben wären,
+// nur das (F.7.4). 0 = diese Möglichkeit gibt es nicht.
+struct Punkteschnittwahl {
+    int alle = 0;          // Zahl mit allen Gleichstehenden; ohne Gleichstand = anzahl
+    int ohne = 0;          // Zahl ohne sie, nur ins Finale
+    std::string hindernis; // warum eine der beiden Zahlen ausscheidet
+};
+// Nur für Runden mit punkteschnittphase().
+Punkteschnittwahl punkteschnittWahl(const Turnier &t, int rundenIndex, int anzahl, const Regelwerk &regeln);
+
 // --- Startfolge und WR-Gruppen (vor jeder Runde gelost, G I 15.2, 18.1) --------
 
 // Lost die Startfolge: Gruppen zu je einem Starter, gleich für alle Tänze.

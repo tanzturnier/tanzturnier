@@ -13,9 +13,12 @@
 #include "seiten.h"
 
 #include <QElapsedTimer>
+#include <QRandomGenerator>
 #include <QTableWidget>
 
 #include <functional>
+#include <optional>
+#include <random>
 #include <string>
 #include <utility>
 
@@ -182,6 +185,14 @@ public:
     // Auslosung, Wertungen, Schnitt); die Endrunde selbst bleibt offen. Hält an,
     // wo eine Angabe fehlt, und nennt den Grund. true = Endrunde erreicht.
     bool laufeBisEndrunde();
+    // Startwert für Zufallswertungen und Auslosung: gleicher Wert, gleicher Durchlauf (Selbsttest).
+    // Sonst sind die Wertungen zufällig und die Auslosung richtet sich nach der Uhrzeit. Auch die
+    // Auslosung zählt: Die Einteilung der Wertungsrichter in Gruppen ändert die Punkte.
+    void setzeStartwert(unsigned startwert)
+    {
+        m_startwerte.seed(startwert);
+        m_losung.emplace(startwert);
+    }
     QPushButton *durchlaufKnopf() const { return m_durchlauf; }
     void blaettereWertungsrichter(int richtung);
     QGroupBox *genehmigungBox() const { return m_genehmigungBox; }
@@ -358,6 +369,8 @@ private:
     std::function<QString(const QString &, const QString &)> m_text;
     std::function<void(const QString &, const QString &)> m_meldung;
     std::function<std::string()> m_uhr;
+    std::mt19937 m_startwerte{QRandomGenerator::global()->generate()}; // Testmodus
+    std::optional<std::mt19937> m_losung; // nur mit setzeStartwert
 
     QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise, *m_grund;
     QPushButton *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“

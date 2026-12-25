@@ -11,6 +11,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
+#include "kern/testmodus.h"
 #include "kern/verfahren.h"
 #include "testregelwerk.h"
 
@@ -478,6 +479,62 @@ private slots:
         punkte(t, 1, {900, 875, 850, 825, 800, 775, 775, 725});
         QVERIFY2(legeFolgerundeNachAjsAn(t, 1, 7, Rundenart::Endrunde, rw, &f), f.c_str());
         QCOMPARE(int(t.runden[2].startnummern.size()), 7);
+    }
+
+    // F.7.3, F.7.4: welche Zahlen nach Gleichstand an der Grenze zum Finale bleiben (0 = keine).
+    void wdsfGleichstandAnGrenze_data()
+    {
+        QTest::addColumn<std::vector<int>>("werte");
+        QTest::addColumn<int>("alle");
+        QTest::addColumn<int>("ohne");
+        QTest::newRow("kein Gleichstand") << std::vector{900, 875, 850, 825, 800, 775, 750, 725} << 6 << 0;
+        QTest::newRow("6. und 7. gleich") << std::vector{900, 875, 850, 825, 800, 775, 775, 725} << 7 << 5;
+        QTest::newRow("6. bis 8. gleich: acht sind zu viele") << std::vector{900, 875, 850, 825, 800, 775, 775, 775} << 0 << 5;
+        QTest::newRow("4. bis 7. gleich: drei sind zu wenige") << std::vector{900, 875, 850, 800, 800, 800, 800, 725} << 7 << 0;
+        QTest::newRow("4. bis 8. gleich: beides unzulässig") << std::vector{900, 875, 850, 800, 800, 800, 800, 800} << 0 << 0;
+    }
+    void wdsfGleichstandAnGrenze()
+    {
+        QFETCH(std::vector<int>, werte);
+        QFETCH(int, alle);
+        QFETCH(int, ohne);
+        const Regelwerk &rw = wdsf();
+        Turnier t = turnier(8, 10, "WDSF WM");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, rw, &f), f.c_str());
+        punkte(t, 0, {900, 875, 850, 825, 800, 775, 750, 725});
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 8, Rundenart::Zwischenrunde, rw, &f), f.c_str());
+        punkte(t, 1, werte);
+        QCOMPARE(ajsTestziel(t, 1, rw), 6);
+        const Punkteschnittwahl w = punkteschnittWahl(t, 1, 6, rw);
+        QCOMPARE(w.alle, alle);
+        QCOMPARE(w.ohne, ohne);
+        const bool gleich = werte[5] == werte[6];
+        QCOMPARE(w.hindernis.empty(), !gleich || (alle > 0 && ohne > 0));
+        QCOMPARE(testrundeHatSchnitt(t, 1, rw), alle > 0 || ohne > 0);
+        // Was die Wahl nennt, legt der Ablauf auch an, und um die Grenze nur das
+        // (vier wären ein eigener Schnitt weiter oben, F.7.3).
+        for (int k = 5; k <= 8; ++k) {
+            Turnier u = t;
+            const bool geht = legeFolgerundeNachAjsAn(u, 1, k, Rundenart::Endrunde, rw, &f);
+            if (k == alle || k == ohne)
+                QVERIFY2(geht, f.c_str());
+            else if (gleich)
+                QVERIFY(!geht);
+        }
+    }
+
+    // Vor der zweiten Runde kommen bei Gleichstand immer alle weiter (E.8.1.2).
+    void wdsfGleichstandVorZweiterRunde()
+    {
+        const Regelwerk &rw = wdsf();
+        Turnier t = turnier(13, 10, "WDSF WM");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, rw, &f), f.c_str());
+        punkte(t, 0, {950, 925, 900, 875, 850, 825, 800, 775, 750, 750, 700, 675, 650});
+        const Punkteschnittwahl w = punkteschnittWahl(t, 0, ajsTestziel(t, 0, rw), rw);
+        QCOMPARE(w.alle, 10);
+        QCOMPARE(w.ohne, 0);
     }
 
     // Bis fünf Formationen folgt auf die erste Runde das Finale.

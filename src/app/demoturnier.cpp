@@ -527,14 +527,11 @@ bool Turniertag::fuelle(Turnier &t, int ri)
 {
     Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const Runde vorher = r;
-    // Bei Kreuzgleichheit am Schnitt ist manchmal keine Paarzahl zulässig: dann anders würfeln.
+    // Bei Gleichstand am Schnitt ist manchmal keine Paarzahl zulässig: dann anders würfeln.
     for (unsigned versuch = 0; versuch < 20; ++versuch) {
         r = vorher;
         fuelleRundeZufaellig(t, ri, static_cast<unsigned>(7919 * t.id + 131 * ri + 17 * versuch + 1));
-        if (erfassungsart(r) != Erfassungsart::Kreuze || istPlatzierungsrunde(r))
-            break;
-        const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(m_v, t));
-        if (std::ranges::any_of(a.optionen, [](const Schnittoption &o) { return o.paare >= 2 && o.zulaessigkeit != Zulaessigkeit::Unzulaessig; }))
+        if (testrundeHatSchnitt(t, ri, regelnDesTurniers(m_v, t)))
             break;
     }
     // Steht im Turnierbericht: die Wertungen stammen nicht von Wertungsrichtern.
@@ -581,11 +578,8 @@ bool Turniertag::schliesseRundeAb(Turnier &t, int ri, const QDateTime &ende)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     if (istAjsRunde(r) && istAuswahlrunde(r)) {
         const Regelwerk &regeln = regelnDesTurniers(m_v, t);
-        const int n = static_cast<int>(r.startnummern.size());
-        const Phase *schnitt = punkteschnittphase(t, ri, regeln);
-        const int ziel = schnitt ? punkteschnittVorschlag(*schnitt, n) : n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare;
         AjsRundenDialog d(m_v, t, ri, regeln); // wird nicht angezeigt
-        if (!d.legeFolgerundeAn(std::min(ziel, n), 1)) {
+        if (!d.legeFolgerundeAn(ajsTestziel(t, ri, regeln), 1)) {
             melde(QStringLiteral("Turnier %1: Folgerunde nach absoluter Wertung nicht angelegt").arg(t.id));
             return false;
         }

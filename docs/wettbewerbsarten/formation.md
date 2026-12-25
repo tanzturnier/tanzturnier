@@ -379,7 +379,7 @@ Aus diesen Wertungen abgelesen: zehn Wertungsrichter in zwei Gruppen zu fünf, j
 | F-W2 | Die Toleranz legt die Chairperson fest. In den Wertungen: erste Runde 1,5 (einmal 2,0), zweite 1,2 (einmal 1,5), Finale 0,8 oder 1,0. | HB 4.2 nennt für WM im Einzel 1,2 und 1,0 |
 | F-W3 | Vorschlag für die zweite Runde: bis 12 Formationen alle, darüber zwei Drittel, höchstens 12. Die Chairperson darf davon abweichen, aber nicht unter die Hälfte. | F.7.3 |
 | F-W4 | Bis 5 Formationen folgt auf die erste Runde das Finale. F.7.1 verlangt zugleich ein Semifinale; der Widerspruch steht in den Regeln. | F.7.1, F.7.2 |
-| F-W5 | Sieben im Finale nur, wenn an der Grenze Punktgleichheit besteht. | F.7.4 |
+| F-W5 | Sieben im Finale nur, wenn an der Grenze Punktgleichheit besteht. Wären es mit allen Gleichstehenden mehr als sieben, kommt keine von ihnen weiter, sofern mindestens die Hälfte bleibt. | F.7.4 |
 | F-W6 | Gleiche Summe teilt den Platz, wie bei der WM Latein 2025 (Platz 5 zweimal). | keine Regel |
 | F-W7 | 8, 10 oder 12 Wertungsrichter bei absoluter Wertung, Vorgabe 10. | F.7.7 |
 | F-W8 | Punkte erscheinen in der Videoausgabe nur im Finale, nie die Noten einzelner Wertungsrichter. | E.8.6.3 |

@@ -870,16 +870,27 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
             Systemmeldung::information(this, windowTitle(), starterText(m_v, m_t, kernText(w.hinweis)));
         vermerke(satz("AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (%1 Paare, HB 3.11)", n));
     } else if (w.gleichstandAnGrenze) {
+        // Der eigene Ablauf begrenzt das Finale (F.7.3, F.7.4): dann bleibt manchmal nur eine der
+        // beiden Zahlen. Geht keine, lehnt das Anlegen unten mit Grund ab.
+        const Punkteschnittwahl z = eigener ? punkteschnittWahl(m_t, m_ri, anzahl, m_regeln)
+                                            : Punkteschnittwahl{w.mitAllen, w.ohne, {}};
+        if (z.alle == 0 && z.ohne == 0)
+            alle = 1;
+        else if (alle == 1 && z.alle == 0)
+            alle = 0;
         if (alle < 0) {
-            QMessageBox m(QMessageBox::Question, windowTitle(), starterText(m_v, m_t, kernText(w.hinweis)), QMessageBox::NoButton, this);
-            auto *ja = m.addButton(tr("Alle %1 weiter").arg(w.mitAllen), QMessageBox::AcceptRole);
-            auto *nein = m.addButton(tr("Nur %1 weiter").arg(w.ohne), QMessageBox::RejectRole);
+            QString frage = starterText(m_v, m_t, kernText(w.hinweis));
+            if (!z.hindernis.empty())
+                frage += QStringLiteral("\n\n") + starterText(m_v, m_t, kernText(z.hindernis));
+            QMessageBox m(QMessageBox::Question, windowTitle(), frage, QMessageBox::NoButton, this);
+            const QAbstractButton *ja = z.alle ? m.addButton(tr("Alle %1 weiter").arg(w.mitAllen), QMessageBox::AcceptRole) : nullptr;
+            const QAbstractButton *nein = z.ohne ? m.addButton(tr("Nur %1 weiter").arg(w.ohne), QMessageBox::RejectRole) : nullptr;
             m.addButton(QMessageBox::Cancel);
             alsSheet(&m); // macOS: Sheet am AJS-Dialog
             Systemmeldung::zeige(m, windowTitle());
-            if (m.clickedButton() == ja)
+            if (ja && m.clickedButton() == ja)
                 alle = 1;
-            else if (m.clickedButton() == nein)
+            else if (nein && m.clickedButton() == nein)
                 alle = 0;
             else
                 return false;
