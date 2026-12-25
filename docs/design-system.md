@@ -96,7 +96,7 @@ Zielgruppe des Reiters „Ablauf“ ist, wer Turniere kennt (Entscheidung 2026-1
 
 - Kein Text, der wiederholt, was Knopf, Überschrift oder Tabelle schon sagen. Erklärungen gehören in den Tooltip, Tasten in die Hilfe hinter `?`.
 - Sichtbar bleibt, was den nächsten Schritt sperrt, ein Regelverstoß oder eine Eingabe, die nicht stimmt, mit Zahl, Stelle und Fundstelle.
-- Unterlagen: jede Liste des Schritts hat ihren sichtbaren Druckknopf, keine wandert in ein Menü (Entscheidung 2026-12-25).
+- Unterlagen: jede Liste des Schritts hat ihre Zeile: links der Name, rechts bündig ein quadratischer Knopf nur mit Druckersymbol (32 px, Name als Tooltip und für Vorlesehilfen). Keine wandert in ein Menü (Entscheidung 2026-12-25).
 - Seltene Aktionen stehen im Menü „Sonderfall …“ neben „‹ Zurück“ und nur in den Schritten, in denen sie möglich sind (`aktualisiereSonderfaelle` in `src/app/ablaufseite.cpp`).
 - Rückfragen vor Folgenreichem bleiben ausführlich: dort wird entschieden, nicht erklärt.
 
@@ -151,7 +151,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Sekundäre Aktionen als normale Buttons.
 - Potenziell folgenreiche Aktionen mit Verb und Konsequenz benennen: `Neu auslosen …`, `Turnier abschließen`.
 - Fachliche Aktionen tragen immer Text (`Neu auslosen …`, `Runde freigeben`). Für sie gibt es kein Symbol, das unter Zeitdruck sicher gelesen wird. Einzige Zugabe: ein Drucker vor dem Text an jedem Knopf, der druckt oder eine Druckvorschau öffnet (`setzeDrucksymbol` in `src/app/systemfarben.h`); „anzeigen …“ in der Liste der offenen Punkte und `Vorschau …` im Druckdialog bleiben ohne.
-- Nur Symbol: allein bei allgemein bekannten Werkzeugen (`?`, `−`, `+`), immer mit Tooltip und zugänglichem Namen.
+- Nur Symbol: allein bei allgemein bekannten Werkzeugen (`?`, `−`, `+`) und beim Drucker in der Spalte „Unterlagen“, dort mit dem Namen der Liste davor; immer mit Tooltip und zugänglichem Namen.
 - Ein Knopf klingt nie wie ein Zustand: `Start der Runde melden` statt `Runde läuft`. Ein Knopf, der nur einen sichtbaren Reiter öffnet, entfällt.
 - Rückfragen im Ablauf antworten mit dem Verb der Aktion (`Neu auslosen` / `Abbrechen`), nicht mit Ja/Nein (`Systemmeldung::bestaetige`); Vorgabe und Esc sind der Abbruch, und der Abbruch ändert und vermerkt nichts. Ja/Nein bleibt nur bei echten Wissensfragen.
 - Ganz rechts unten steht immer die Hauptaktion; Ausnahmewege (`Trotzdem abschließen …`) stehen links daneben.

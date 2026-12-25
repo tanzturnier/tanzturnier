@@ -1885,6 +1885,9 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
     warte();
     vorschauAbfangen() = vorher;
     pruefe(knoepfe.size() == a->unterlagen().size() && gezeigt.size() == 1
+               && std::all_of(knoepfe.begin(), knoepfe.end(), [&](const QPushButton *b) {
+                      return b->text().isEmpty() && !b->accessibleName().isEmpty() && b->width() == b->height() && b->x() == knoepfe.first()->x();
+                  })
                && gezeigt.first().liste == listenName(Liste::Startliste),
            QStringLiteral("Ablauf: alle %1 Unterlagen als Knopf, Klick öffnet die Vorschau").arg(knoepfe.size()));
 }

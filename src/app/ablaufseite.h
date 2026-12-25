@@ -22,6 +22,7 @@
 #include <string>
 #include <utility>
 
+class QGridLayout;
 class QCheckBox;
 class QComboBox;
 class QFormLayout;
@@ -211,7 +212,7 @@ public:
     void stichrundeEntfernen();
     void rueckeNachAn(const std::vector<int> &nummern);
     void waehleSchnitt(int paare);
-    // Unterlage des Schritts: je Eintrag ein Knopf, der direkt die Vorschau öffnet.
+    // Unterlage des Schritts: je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet.
     struct Unterlage {
         QString name;
         int code = 0;   // Liste oder Sonderfall (Startnummern, Urkunden, Paket)
@@ -383,6 +384,7 @@ private:
 
     QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise;
     QPushButton *m_sonderfall = nullptr, *m_ablaufplan = nullptr, *m_webseiten = nullptr;
+    QGridLayout *m_druckRaster = nullptr;
     QMenu *m_sonderMenue = nullptr;
     QAction *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
     QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)

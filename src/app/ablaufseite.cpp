@@ -49,6 +49,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -527,6 +528,10 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     auto *felder = new QVBoxLayout(m_unterlagenFeld);
     felder->setContentsMargins(0, 0, 0, 0);
     // Unter den Listen: Ansicht und Export, kein Druck des Schritts.
+    m_druckRaster = new QGridLayout; // links die Liste, rechts bündig der Druckknopf
+    m_druckRaster->setColumnStretch(0, 1);
+    m_druckRaster->setVerticalSpacing(4);
+    felder->addLayout(m_druckRaster);
     felder->addSpacing(12);
     m_ablaufplan = knopf(tr("Ablaufplan …"), m_unterlagenFeld);
     m_ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
@@ -2284,25 +2289,35 @@ void AblaufSeite::fuelleUnterlagen()
     if (neu == m_unterlagen)
         return; // Knöpfe stehen lassen (Tastaturfokus)
     m_unterlagen = neu;
-    for (QPushButton *b : unterlagenKnoepfe()) {
-        b->hide();
-        b->setParent(nullptr);
-        b->deleteLater();
+    QList<QWidget *> alt = m_unterlagenFeld->findChildren<QWidget *>(QStringLiteral("unterlageText"), Qt::FindDirectChildrenOnly);
+    for (QPushButton *b : unterlagenKnoepfe())
+        alt << b;
+    for (QWidget *w : std::as_const(alt)) {
+        w->hide();
+        w->setParent(nullptr);
+        w->deleteLater();
     }
-    auto *felder = static_cast<QVBoxLayout *>(m_unterlagenFeld->layout());
-    int stelle = 0;
+    int zeile = 0;
     for (const Unterlage &u : std::as_const(m_unterlagen)) {
-        auto *b = knopf(u.name, m_unterlagenFeld);
+        auto *text = new QLabel(u.name, m_unterlagenFeld);
+        text->setObjectName(QStringLiteral("unterlageText"));
+        text->setTextFormat(Qt::PlainText);
+        text->setWordWrap(true);
+        auto *b = knopf(QString(), m_unterlagenFeld);
         setzeDrucksymbol(b);
-        b->setToolTip(tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
+        b->setFixedSize(32, 32);
+        b->setAccessibleName(u.name);
+        b->setToolTip(u.name + QLatin1Char('\n') + tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
         // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
         connect(b, &QPushButton::clicked, this, [this, u] { druckeUnterlage(u); }, Qt::QueuedConnection);
         if (u.code == kPaket || u.code == kRundenpaket) { // das Übliche hebt sich vom Einzelnen darunter ab
-            QFont f = b->font();
+            QFont f = text->font();
             f.setBold(true);
-            b->setFont(f);
+            text->setFont(f);
         }
-        felder->insertWidget(stelle++, b);
+        m_druckRaster->addWidget(text, zeile, 0);
+        m_druckRaster->addWidget(b, zeile++, 1);
+        text->show();
         b->show();
     }
 }
