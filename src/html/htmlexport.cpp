@@ -419,19 +419,19 @@ private:
             teile << QStringLiteral("(%1)").arg(q(t.turnierform));
         return teile.isEmpty() ? T("Turnier %1", "Competition %1").arg(t.id) : teile.join(u' ');
     }
-    // Name nach der Lage im Turnier: erste Kreuzrunde = Vorrunde, jede weitere Zwischenrunde.
+    // Rundenname des Kerns („Vorrunde“, „Halbfinale“, „Kleines Finale“).
     QString rundenName(const Turnier &t, int index) const
     {
-        if (index < 0 || index >= static_cast<int>(t.runden.size()))
-            return {};
-        if (istPlatzierungsrunde(t.runden[static_cast<std::size_t>(index)]))
-            return T("Endrunde", "Final");
-        if (index == 0)
-            return T("Vorrunde", "First round");
-        int nr = 0;
-        for (int i = 1; i <= index; ++i)
-            nr += istAuswahlrunde(t.runden[static_cast<std::size_t>(i)]) ? 1 : 0;
-        return T("%1. Zwischenrunde", "Intermediate round %1").arg(nr);
+        const std::string name = tz::rundenName(t, index);
+        return q(en_ ? englischerRundenname(name) : name);
+    }
+    // „in der Vorrunde“, „im Halbfinale“, „im Großen Finale“.
+    QString inRunde(const Turnier &t, int index) const
+    {
+        if (en_)
+            return QStringLiteral("in the ") + rundenName(t, index);
+        QString s = QStringLiteral("in ") + QString::fromStdString(rundeMitArtikel(tz::rundenName(t, index), true));
+        return s.startsWith(QStringLiteral("in dem ")) ? QStringLiteral("im ") + s.mid(7) : s;
     }
     QString paarName(const Turnier &t, int nr) const
     {
@@ -1426,7 +1426,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             const bool noch = imTurnier && std::find(imTurnier->begin(), imTurnier->end(), z.startnummer) != imTurnier->end();
             const bool endrunde = z.letzteRunde >= 0 && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
             const QString titel = !noch ? (endrunde ? rundenName(t, z.letzteRunde)
-                                                    : T("ausgeschieden in der %1", "eliminated in the %1").arg(rundenName(t, z.letzteRunde)))
+                                                    : T("ausgeschieden %1", "eliminated %1").arg(inRunde(t, z.letzteRunde)))
                                   : beendet ? T("%1 ohne Ergebnis", "%1 without result").arg(rundenName(t, l.laufend))
                                             : T("noch im Turnier", "still competing");
             if (titel != gruppe)
@@ -1449,7 +1449,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += tabelle(T("Rangliste", "Ranking"), kopf, rumpf);
         if (zwischenstand)
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
-                     .arg(beendet ? h(T("Für die %1 liegt kein auswertbares Ergebnis vor; ihre Paare stehen ohne Platz.",
+                     .arg(beendet ? h(T("%1: Es liegt kein auswertbares Ergebnis vor; die Paare stehen ohne Platz.",
                                         "No valid result is available for the %1; its couples are listed without a rank.")
                                           .arg(rundenName(t, l.laufend)))
                                   : T("Vorläufig: Paare ohne Platz tanzen noch.", "Provisional: couples without a rank are still competing."));
@@ -1470,7 +1470,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             s += teilTabellen(t, 0);
     } else if (l.laufend == 0) {
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
-                 .arg(beendet ? h(T("Für die %1 liegt kein auswertbares Ergebnis vor.", "No valid result is available for the %1.").arg(rundenName(t, 0)))
+                 .arg(beendet ? h(T("%1: Es liegt kein auswertbares Ergebnis vor.", "No valid result is available for the %1.").arg(rundenName(t, 0)))
                               : h(T("%1 läuft; ein Zwischenstand liegt noch nicht vor.", "%1 in progress; no standings yet.").arg(rundenName(t, 0))));
     } else if (t.runden.empty()) {
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n").arg(T("Das Turnier hat noch nicht begonnen.", "The competition has not started yet."));

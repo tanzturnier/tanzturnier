@@ -563,6 +563,10 @@ private slots:
         QCOMPARE(kennungen(planrunden(v, v.turniere[0])),
                  (std::vector<std::string>{"vorrunde", "zwischenrunde-1", "zwischenrunde-2", "endrunde"}));
         QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        // Anzeige nach WDSF, die Kennung bleibt.
+        QCOMPARE(planrundenName(v, v.turniere[0], "zwischenrunde-1"), std::string("Viertelfinale"));
+        QCOMPARE(planrundenName(v, v.turniere[0], "zwischenrunde-2"), std::string("Halbfinale"));
+        QCOMPARE(planrundenName(v, v.turniere[0], "endrunde"), std::string("Endrunde"));
         const auto e = berechneZeitplan(v);
         QCOMPARE(e.zeit(idVon(v, "1:endrunde"))->dauer, 10 * 150 + 1200);
         QCOMPARE(zaehleBefunde(pruefePlanregeln(v)).verstoesse, 0);
