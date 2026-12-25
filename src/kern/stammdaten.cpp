@@ -361,7 +361,8 @@ Turnierstand anzeigestand(const Turnier &t)
 Turnierstand anzeigestand(const Veranstaltung &v, const Turnier &t)
 {
     Turnierstand st = anzeigestand(t);
-    if (const Turnier *f = fuehrendesTurnier(v, t)) {
+    // Ein ausgefallenes mitgeführtes bleibt ausgefallen, wie in zustandImAblauf.
+    if (const Turnier *f = fuehrendesTurnier(v, t); f && st.zustand != Turnierzustand::Ausgefallen) {
         st = anzeigestand(*f);
         st.kurz = "kombiniert";
     }

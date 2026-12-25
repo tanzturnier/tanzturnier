@@ -2690,7 +2690,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         activateWindow();
     };
     // Mit feststehendem Ergebnis im Schritt Turnierende ist die Datei das Endergebnis und
-    // braucht eine Endzeit; ohne Speichern bleibt sie offen.
+    // braucht eine Endzeit; ohne Speichern oder Senden bleibt sie offen.
     const auto zuId = [this](int id) -> Turnier * {
         const auto it = std::find_if(m_veranstaltung.turniere.begin(), m_veranstaltung.turniere.end(),
                                      [id](const Turnier &x) { return x.id == id; });
@@ -2705,15 +2705,15 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     const int endeId = endergebnis && t->ablauf.ende.empty() && t->ablauf.zustand == Ablaufzustand::Laeuft ? t->id : 0;
     if (endeId)
         t->ablauf.ende = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-    const bool gespeichert =
+    const bool abgegeben = // gespeichert oder gesendet
         zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
                       QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren);
-    if (Turnier *x = endeId && !gespeichert ? zuId(endeId) : nullptr;
+    if (Turnier *x = endeId && !abgegeben ? zuId(endeId) : nullptr;
         x && x->ablauf.zustand == Ablaufzustand::Laeuft)
         x->ablauf.ende.clear();
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
     // Ein Zwischenstand erledigt den Punkt nicht.
-    if (gespeichert && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
+    if (abgegeben && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
         && !m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt) {
         m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
         bearbeitet();

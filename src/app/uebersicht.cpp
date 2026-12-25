@@ -667,15 +667,17 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         z.text = anzeigeTitelMitForm(*m_k.v, t, i);
         const int letzte = static_cast<int>(t.runden.size()) - 1;
         QStringList zusatz;
-        if (std::find(u.ohneTurnierende.begin(), u.ohneTurnierende.end(), i) != u.ohneTurnierende.end())
-            zusatz << tr("Turnierende offen");
+        const bool ohneEnde = std::find(u.ohneTurnierende.begin(), u.ohneTurnierende.end(), i) != u.ohneTurnierende.end();
         // Nächster Schritt, wenn die Wertungen da sind.
         const Ablaufschritt schritt = t.ablauf.schritt;
         if (a.vollstaendig() && a.art != Art::Stichrunde)
             zusatz << (schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
                        : schritt == Ablaufschritt::Endrundenergebnis ? tr("Ergebnis prüfen")
+                       : ohneEnde                                    ? tr("Turnierende offen")
                        : schritt == Ablaufschritt::Qualifikation     ? tr("nächste Runde festlegen")
                                                                      : tr("bereit zum Auswerten"));
+        else if (ohneEnde)
+            zusatz << tr("Turnierende offen");
         if (t.datum != m_tag && !t.datum.empty())
             zusatz << anzeigeLocale().toString(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate), datumsmuster(QStringLiteral("ddd dd.MM.")));
         if (a.art == Art::Stichrunde)
