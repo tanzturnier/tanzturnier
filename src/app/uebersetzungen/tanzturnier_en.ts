@@ -5115,16 +5115,16 @@
         <translation>The target directory contains another event. Nothing was transferred, so that it is preserved. Please choose a separate directory.</translation>
     </message>
     <message>
+        <source>Eine Seite im Zielordner ließ sich nicht lesen.</source>
+        <translation>A page in the target folder could not be read.</translation>
+    </message>
+    <message>
         <source>Der Server nennt sein Anmeldeverzeichnis nicht; bitte das Zielverzeichnis mit „/“ am Anfang angeben.</source>
         <translation>The server does not report its login directory; please enter the target directory with a leading “/”.</translation>
     </message>
     <message>
         <source>Im Zielverzeichnis liegt schon eine Datei %1, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
         <translation>The target directory already contains a file %1 that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
-    </message>
-    <message>
-        <source>Eine Seite im Zielordner ließ sich nicht lesen.</source>
-        <translation>A page in the target folder could not be read.</translation>
     </message>
 </context>
 <context>
@@ -8396,6 +8396,10 @@ Enter = next field without change · arrow keys move freely</translation>
     <message>
         <source>Alle Kreuze zusammen: %1 von %2 (%3 Wertungsrichter × %4 Tänze × %5 Kreuze)</source>
         <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
+    </message>
+    <message>
+        <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
+        <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
     </message>
     <message>
         <source>%1 %2 statt %3</source>
@@ -11946,28 +11950,24 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
     </message>
     <message>
-        <source>Webseiten: noch nicht im Netz</source>
-        <translation>Web pages: not online yet</translation>
+        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
+        <translation>TV graphics export failed: %1</translation>
     </message>
     <message>
-        <source>Webseiten nicht aktuell</source>
-        <translation>Web pages not up to date</translation>
+        <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
+        <translation>Set TV &amp;graphics export folder …</translation>
     </message>
     <message>
-        <source>Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert.</source>
-        <translation>The last upload failed; the old version is still online. The program will only catch up by itself once this event is open again and something changes.</translation>
+        <source>Bitte die Veranstaltung zuerst speichern.</source>
+        <translation>Please save the event first.</translation>
     </message>
     <message>
-        <source>Erneut versuchen</source>
-        <translation>Try again</translation>
+        <source>Ordner für den TV-Grafik-Export</source>
+        <translation>Folder for the TV graphics export</translation>
     </message>
     <message>
-        <source>Trotzdem schließen</source>
-        <translation>Close anyway</translation>
-    </message>
-    <message>
-        <source>Abbrechen</source>
-        <translation>Cancel</translation>
+        <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
+        <translation>TV graphics export folder set: %1</translation>
     </message>
     <message>
         <source>Andere Datei</source>
@@ -11998,28 +11998,32 @@ Replace the pages with the contents of the open file and update from it in futur
         <translation>Web pages: paused (different file)</translation>
     </message>
     <message>
+        <source>Webseiten: noch nicht im Netz</source>
+        <translation>Web pages: not online yet</translation>
+    </message>
+    <message>
         <source>Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt aktualisieren“ ins Netz.</source>
         <translation>So far the web pages came from %1. From this file they only go online after “Update now”.</translation>
     </message>
     <message>
-        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
-        <translation>TV graphics export failed: %1</translation>
+        <source>Webseiten nicht aktuell</source>
+        <translation>Web pages not up to date</translation>
     </message>
     <message>
-        <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
-        <translation>Set TV &amp;graphics export folder …</translation>
+        <source>Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert.</source>
+        <translation>The last upload failed; the old version is still online. The program will only catch up by itself once this event is open again and something changes.</translation>
     </message>
     <message>
-        <source>Bitte die Veranstaltung zuerst speichern.</source>
-        <translation>Please save the event first.</translation>
+        <source>Erneut versuchen</source>
+        <translation>Try again</translation>
     </message>
     <message>
-        <source>Ordner für den TV-Grafik-Export</source>
-        <translation>Folder for the TV graphics export</translation>
+        <source>Trotzdem schließen</source>
+        <translation>Close anyway</translation>
     </message>
     <message>
-        <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
-        <translation>TV graphics export folder set: %1</translation>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
@@ -12779,6 +12783,14 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Shows the pages from the target folder on this computer, not those on the internet.</translation>
     </message>
     <message>
+        <source>Entfernen läuft</source>
+        <translation>Removal in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch vom Server entfernt. Schließen bricht das ab; der Rest bleibt über alte Links erreichbar.</source>
+        <translation>The pages are still being removed from the server. Closing cancels this; the rest stays reachable through old links.</translation>
+    </message>
+    <message>
         <source>Hochladen abgebrochen</source>
         <translation>Upload cancelled</translation>
     </message>
@@ -12803,6 +12815,10 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Remove this event’s pages from the server? Old links will then lead nowhere. The files in the target folder on this computer remain. Uploading and automatic updating will be switched off.</translation>
     </message>
     <message>
+        <source>Es stehen noch Seiten im Netz. Bitte erneut versuchen.</source>
+        <translation>Some pages are still online. Please try again.</translation>
+    </message>
+    <message>
         <source>Aus diesem Zielordner wurde nach %1 noch nichts hochgeladen, deshalb wurde dort nichts entfernt. Stammen die Seiten von einem anderen Rechner oder Zielordner, bitte dort entfernen; sonst das Verzeichnis über die Verwaltung des Anbieters löschen.</source>
         <translation>Nothing has been uploaded from this target folder to %1 yet, so nothing was removed there. If the pages come from another computer or target folder, please remove them there; otherwise delete the directory using your provider’s administration.</translation>
     </message>
@@ -12813,18 +12829,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Im Internet:</source>
         <translation>On the internet:</translation>
-    </message>
-    <message>
-        <source>Entfernen läuft</source>
-        <translation>Removal in progress</translation>
-    </message>
-    <message>
-        <source>Die Seiten werden noch vom Server entfernt. Schließen bricht das ab; der Rest bleibt über alte Links erreichbar.</source>
-        <translation>The pages are still being removed from the server. Closing cancels this; the rest stays reachable through old links.</translation>
-    </message>
-    <message>
-        <source>Es stehen noch Seiten im Netz. Bitte erneut versuchen.</source>
-        <translation>Some pages are still online. Please try again.</translation>
     </message>
 </context>
 <context>

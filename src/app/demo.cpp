@@ -3304,6 +3304,10 @@ void testmodusTest(const QString &bildPfad)
                 if (const auto platz = static_cast<std::size_t>(vorgabe[i]); platz <= punkte.size())
                     felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
                                                                [grenze = punkte[platz - 1]](int p) { return p >= grenze; }));
+                // Ins Finale höchstens 7 (WDSF F.7): sonst kommt keine der gleichstehenden weiter.
+                if (i + 1 == felder.size() && felder[i] > 7)
+                    felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
+                                                               [grenze = punkte[static_cast<std::size_t>(vorgabe[i]) - 1]](int p) { return p > grenze; }));
             }
             ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
         }
@@ -3316,6 +3320,46 @@ void testmodusTest(const QString &bildPfad)
         pruefe(durch && ist == felder && ajs && istPlatzierungsrunde(x.runden.back()),
                QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (Felder %2, erwartet %3, Vorgabe %4) %5")
                    .arg(teams).arg(alsText(ist), alsText(felder), alsText(vorgabe), text.join(QStringLiteral(" | "))));
+        if (teams != 8 || x.runden.size() < 2)
+            continue;
+        // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = nichts
+        // davon zulässig. Nie darf dabei ein Dialog aufgehen: Er hielte den Durchlauf an.
+        const Turnier fertig = x;
+        const auto alterErsatz = druckoptionenAbfangen();
+        int dialoge = 0;
+        druckoptionenAbfangen() = [&dialoge](QDialog &) {
+            ++dialoge;
+            return false;
+        };
+        for (const auto &[besser, gleich, finale] : {std::tuple(5, 2, 7), std::tuple(5, 3, 5), std::tuple(2, 6, 0)}) {
+            x = fertig;
+            x.runden.resize(2);
+            x.ablauf.runde = 1;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            Runde &r = x.runden[1];
+            r.beendet.clear();
+            r.schnitt = 0;
+            r.ajs.wertungen.clear();
+            const AjsRegeln &g = r.ajs.regeln;
+            for (int d = 0; d < static_cast<int>(effektiveTaenze(x, r).size()); ++d)
+                for (int id : effektiveWertungsrichter(x, r))
+                    for (int i = 0; i < static_cast<int>(r.startnummern.size()); ++i) {
+                        // Stufe 0 ist die beste; die Gleichen teilen sich eine Stufe.
+                        const int stufe = i < besser ? i : i < besser + gleich ? besser : i;
+                        const int wert = g.wertMax - (stufe + 1) * 2 * g.schritt;
+                        setzeAjsWertung(r.ajs, d, r.startnummern[static_cast<std::size_t>(i)], id, wert,
+                                        ajsTanzart(r, d) == AjsTanzart::Solo ? wert : -1);
+                    }
+            text.clear();
+            dialoge = 0;
+            s.zeige(0);
+            const bool lief = s.laufeBisEndrunde();
+            const int imFinale = x.runden.size() == 3 ? static_cast<int>(x.runden[2].startnummern.size()) : 0;
+            pruefe(dialoge == 0 && lief == (finale > 0) && imFinale == finale && text.isEmpty() == (finale > 0),
+                   QStringLiteral("WDSF-Formation: %1 Gleiche an der Finalgrenze, %2 im Finale, %3 Dialoge %4")
+                       .arg(gleich).arg(imFinale).arg(dialoge).arg(text.join(QStringLiteral(" | "))));
+        }
+        druckoptionenAbfangen() = alterErsatz;
     }
     if (!bildPfad.isEmpty()) {
         liste.resize(1200, 500);
