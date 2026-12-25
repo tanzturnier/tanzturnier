@@ -68,6 +68,9 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &anlass, const std::st
 // Eine Stichrunde um Platz 1, deren Feld nach einer Korrektur der Endrunde nicht
 // mehr genau die Gleichplatzierten sind. Sie zählt nicht und gehört entfernt.
 bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s);
+// Eine angesetzte Stichrunde um Platz 1 ist noch nicht entschieden, und der
+// Gleichstand besteht noch: das Endergebnis liegt nicht vor.
+bool stichrundeUmPlatzEinsOffen(const Turnier &t);
 // Entfernt die Stichrunde `index` (Vermerk mit Grund).
 bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const std::string &grund);
 

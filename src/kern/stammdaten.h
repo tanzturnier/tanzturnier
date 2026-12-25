@@ -104,6 +104,15 @@ struct Turnierstand {
 // „läuft“ auch bei fertiger Endrunde, bis das Turnierende gesetzt ist).
 // Sonst: abgeschlossen = letzte Runde ist eine vollständig gewertete Endrunde.
 Turnierstand turnierstand(const Turnier &t);
+// Das Endergebnis liegt vor: Endrunde vollständig und fehlerfrei gewertet
+// (platzierungAusgewertet), keine Stichrunde um Platz 1 offen.
+bool endergebnisSteht(const Turnier &t);
+// Stand für Listen und Übersichten (Navigation, Turniermenü, Turniertabelle):
+// Mit dem Endergebnis gilt ein Turnier als abgeschlossen, auch wenn das
+// Turnierende noch nicht gesetzt ist; der Kurzstand sagt dann „Turnierende offen“.
+// Alles mit Folgen (Freigabe an Digis, Veröffentlichung, Saalmonitor, Tablet
+// der Turnierleitung, ESV, Korrektursperre) fragt weiter turnierstand bzw. ablauf.zustand.
+Turnierstand anzeigestand(const Turnier &t);
 // Turnier-Indizes nach Veranstaltungstagen (ISO-Datum, "" = ohne Datum am
 // Ende), je Tag in Ablaufreihenfolge (Uhrzeit, sonst Position).
 std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v);
@@ -118,7 +127,7 @@ struct Turniergruppe {
 // Turniertag: Es geht los, also ist das erste Paar eingecheckt oder ein Turnier
 // hat begonnen (läuft oder abgeschlossen).
 bool istTurniertag(const Veranstaltung &v);
-// Wie turnierstand(t).zustand; ein mitgeführtes Turnier einer Kombination hat
+// Wie anzeigestand(t).zustand; ein mitgeführtes Turnier einer Kombination hat
 // den Stand des führenden.
 Turnierzustand zustandImAblauf(const Veranstaltung &v, const Turnier &t);
 // `heute` (ISO), falls es dort Turniere gibt; sonst der erste Tag mit

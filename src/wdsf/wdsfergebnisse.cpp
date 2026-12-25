@@ -402,13 +402,25 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         hinweis(L::tr("Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der "
                       "nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen."));
     // Der Ablauf steht an der letzten Runde bei der Wertung: von dort geht es im Programm weiter.
+    const std::string beginnVorher = t.ablauf.beginn;
     beginneTurnier(t, jetzt);
     t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
     t.ablauf.schritt = Ablaufschritt::Wertung;
     begrenzeSchritt(t);
 
+    // Vorbei und mit Endergebnis: abgeschlossen. Beginn und Ende kennt die WDSF nicht, sie bleiben leer.
+    const bool endrundeDa = static_cast<qsizetype>(t.runden.size()) == quelle.size() && lage(quelle.last().name) >= 1000;
+    const bool vorbei = d.wettbewerb.status.compare(QLatin1String("Closed"), Qt::CaseInsensitive) == 0
+                        || (!t.datum.empty() && t.datum.substr(0, 10) < jetzt.substr(0, 10));
+    if (endrundeDa && vorbei && endergebnisSteht(t)) {
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.beginn = beginnVorher;
+        ++b.abgeschlossen;
+    }
+
     // Plätze des Programms gegen die der WDSF, soweit das Turnier dort zu Ende ist.
-    if (static_cast<qsizetype>(t.runden.size()) == quelle.size() && lage(quelle.last().name) >= 1000) {
+    if (endrundeDa) {
         const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
         QStringList anders;
         int verglichen = 0;

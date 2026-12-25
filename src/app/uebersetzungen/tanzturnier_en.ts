@@ -323,6 +323,10 @@
         <translation>cancelled</translation>
     </message>
     <message>
+        <source>Turnierende offen</source>
+        <translation>not yet closed</translation>
+    </message>
+    <message>
         <source>kombiniert</source>
         <translation>combined</translation>
     </message>
@@ -1619,7 +1623,7 @@
         <translation>All items before completion are done</translation>
     </message>
     <message>
-        <source>%1 %2 vor dem Abschluss offen</source>
+        <source>%1 %2 vor dem Turnierende offen</source>
         <translation>%1 %2 open before completion</translation>
     </message>
     <message>
@@ -19860,6 +19864,13 @@ On air it only applies from the next graphic.</translation>
         <translation>
             <numerusform>%n of them deviates from the round plan of the rules.</numerusform>
             <numerusform>%n of them deviate from the round plan of the rules.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Turnier(e) mit Endergebnis als abgeschlossen übernommen.</source>
+        <translation>
+            <numerusform>%n competition with a final result imported as finished.</numerusform>
+            <numerusform>%n competitions with a final result imported as finished.</numerusform>
         </translation>
     </message>
     <message>

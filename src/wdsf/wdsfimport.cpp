@@ -497,6 +497,7 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
                    const std::function<QString(const QString &)> &nation, const std::string &jetzt)
 {
     const bool hatErgebnisse = std::any_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return !p.runden.isEmpty(); });
+    const bool warAbgeschlossen = turnier.ablauf.zustand == Ablaufzustand::Abgeschlossen;
     if (was.ergebnisse) {
         was.offizielle = was.startliste = true; // ohne Paare und Gericht keine Wertungen
         if (!hatErgebnisse) {
@@ -513,6 +514,8 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
             turnier.stichrunden.clear();
             turnier.ablauf.runde = -1;
             turnier.ablauf.schritt = Ablaufschritt::Checkin;
+            if (turnier.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+                turnier.ablauf.zustand = Ablaufzustand::Laeuft; // sonst wäre das Wertungsgericht gesperrt
         }
     }
     uebernimmWdsfWettbewerb(v, turnier, d, was, b, nation);
@@ -520,6 +523,13 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
         const int vorher = b.runden;
         uebernimmWdsfErgebnisse(v, turnier, d, regelnDesTurniers(v, turnier), b, jetzt);
         b.turniereMitErgebnissen += b.runden > vorher;
+        // Hier schon abgeschlossen: Das Auffrischen öffnet das Turnier nicht wieder.
+        if (warAbgeschlossen && b.rundenVerworfen > 0 && endergebnisSteht(turnier)
+            && turnier.ablauf.zustand != Ablaufzustand::Abgeschlossen) {
+            turnier.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+            turnier.ablauf.schritt = Ablaufschritt::Turnierende;
+            ++b.abgeschlossen;
+        }
     }
 }
 

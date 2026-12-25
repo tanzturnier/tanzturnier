@@ -2,6 +2,7 @@
 // Störungen. Gegenstelle ist der Nachbau (wdsfattrappe). Daten erfunden.
 #include "wdsf/wdsfattrappe.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -1167,6 +1168,56 @@ private slots:
         WdsfImportbericht b5;
         uebernimmWdsf(v, t, ergebnisdaten(9, 7), was, b5, {}, "2027-03-06T17:00:00");
         QCOMPARE(t.runden.size(), size_t(2));
+    }
+
+    void ergebnisseAbgeschlossen()
+    {
+        // Turniertag 2027-03-06. Vorbei und mit Endrunde: abgeschlossen, ohne erfundene Zeiten.
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten halb = ergebnisdaten(9, 7);
+        kreuzrunde(halb, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        WdsfWettbewerbsdaten ganz = halb;
+        endrunde(ganz, {3, 0, 1, 2, 4, 5});
+        WdsfVeranstaltungsdaten leer;
+        leer.wettbewerbe = {ergebnisdaten(9, 7)};
+        const Veranstaltung basis = veranstaltungAusWdsf(leer, QStringLiteral("Probe"));
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        const auto hole = [&](Veranstaltung &v, const WdsfWettbewerbsdaten &d, const char *jetzt) {
+            WdsfImportbericht b;
+            uebernimmWdsf(v, v.turniere[0], d, was, b, {}, jetzt);
+            return b.abgeschlossen;
+        };
+
+        Veranstaltung v = basis;
+        const Turnier &t = v.turniere[0];
+        // Nur die Vorrunde: läuft, auch am Tag danach.
+        QCOMPARE(hole(v, halb, "2027-03-07T09:00:00"), 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+
+        // Am Turniertag: Ergebnis steht, der Abschluss (Freigabe im Saal) bleibt von Hand.
+        v = basis;
+        QCOMPARE(hole(v, ganz, "2027-03-06T20:00:00"), 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+
+        // Von Hand abgeschlossen, dann noch einmal geholt: bleibt abgeschlossen, das Gericht steht.
+        schliesseTurnierAb(v.turniere[0], "2027-03-06T20:30:00");
+        QCOMPARE(hole(v, ganz, "2027-03-06T21:00:00"), 1);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QCOMPARE(t.ablauf.ende, std::string("2027-03-06T20:30:00"));
+        QCOMPARE(t.wertungsrichterIds.size(), size_t(7));
+
+        // Am Tag danach, und am selben Tag, sobald die WDSF den Wettbewerb geschlossen hat.
+        v = basis;
+        QCOMPARE(hole(v, ganz, "2027-03-07T09:00:00"), 1);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Turnierende);
+        QVERIFY(t.ablauf.beginn.empty() && t.ablauf.ende.empty());
+        v = basis;
+        ganz.wettbewerb.status = QStringLiteral("Closed");
+        QCOMPARE(hole(v, ganz, "2027-03-06T20:00:00"), 1);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
     }
 
     void ergebnisseGesetztePaare()

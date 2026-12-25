@@ -345,7 +345,7 @@ QString turnierSuchtext(const Turnier &t, int i)
 void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i, bool turniertag)
 {
     const Turnier &t = v.turniere[static_cast<size_t>(i)];
-    Turnierstand st = turnierstand(t);
+    Turnierstand st = anzeigestand(t);
     const Turnier *fuehrend = fuehrendesTurnier(v, t);
     if (fuehrend) {
         st.zustand = zustandImAblauf(v, t);
@@ -1740,7 +1740,7 @@ void Hauptfenster::fuelleOffeneListe()
         i->setToolTip(f->standText());
         // B24: Zustandszeichen wie in der Navigation.
         if (index >= 0 && index < static_cast<int>(m_veranstaltung.turniere.size()))
-            i->setIcon(zustandsSymbol(turnierstand(m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
+            i->setIcon(zustandsSymbol(anzeigestand(m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
     }
     const int zeile = std::max(m_offeneListe->sizeHintForRow(0), 22);
     m_offeneListe->setFixedHeight(std::min<int>(static_cast<int>(alle.size()), 5) * zeile + 6);
@@ -1760,7 +1760,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
         const QDate d = QDate::fromString(QString::fromStdString(tag), Qt::ISODate);
         int fertig = 0;
         for (int i : indizes)
-            fertig += turnierstand(m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
+            fertig += anzeigestand(m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
         QAction *kopf = menue->addAction(
             tr("%1  (%2 von %3 abgeschlossen)")
                 .arg(d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy"))) : tr("Ohne Datum"))
@@ -1772,7 +1772,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
         kopf->setEnabled(false);
         for (int i : indizes) {
             const Turnier &t = m_veranstaltung.turniere[static_cast<size_t>(i)];
-            const Turnierstand st = turnierstand(t);
+            const Turnierstand st = anzeigestand(t);
             QString text = QStringLiteral("%1   %2").arg(zustandsZeichen(st.zustand), turnierNavigationsTitel(t, i));
             if (!t.uhrzeit.empty())
                 text = QString::fromStdString(t.uhrzeit) + QStringLiteral("   ") + text;

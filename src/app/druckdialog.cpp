@@ -264,11 +264,11 @@ void DruckDialog::fuelleTurniere()
         QString titel = anzeigeBezeichnung(turnierBezeichnung(t));
         if (titel.isEmpty())
             titel = tr("Turnier %1").arg(i + 1);
-        auto *item = new QListWidgetItem(QStringLiteral("%1  %2%3").arg(zustandsZeichen(turnierstand(t).zustand), titel,
+        auto *item = new QListWidgetItem(QStringLiteral("%1  %2%3").arg(zustandsZeichen(anzeigestand(t).zustand), titel,
                                                                         datum.isEmpty() ? QString()
                                                                                         : QStringLiteral("  ·  ") + datum),
                                          m_turniere);
-        const Turnierstand st = turnierstand(t);
+        const Turnierstand st = anzeigestand(t);
         item->setToolTip(kernText(zustandText(st.zustand))
                          + (st.kurz.empty() ? QString() : QStringLiteral(" · ") + anzeigeKurzstand(st.kurz)));
     }

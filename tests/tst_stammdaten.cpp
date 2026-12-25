@@ -509,6 +509,28 @@ private slots:
                 for (int &w : tanz[s])
                     w = static_cast<int>(s) + 1;
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen);
+
+        // Geführter Ablauf: Mit dem Endergebnis zeigen die Listen „abgeschlossen“,
+        // die Folgen (Digis, Saalmonitor, ESV) warten auf das Turnierende.
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
+        QVERIFY(endergebnisSteht(t));
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+        QCOMPARE(anzeigestand(t).kurz, std::string("Turnierende offen"));
+        QCOMPARE(zustandImAblauf(v, t), Turnierzustand::Abgeschlossen);
+        // Eine Wertung fehlt oder ein Platz ist doppelt vergeben: kein Ergebnis, das Turnier läuft.
+        int &w = t.runden.back().wertungen[0][0][0];
+        for (int falsch : {0, 2}) {
+            w = falsch;
+            QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Laeuft);
+            QCOMPARE(anzeigestand(t).kurz, std::string("ER: 2"));
+        }
+        w = 1;
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+        QCOMPARE(anzeigestand(t).kurz, std::string());
+        t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Ausgefallen);
     }
 
     void nachTagen()

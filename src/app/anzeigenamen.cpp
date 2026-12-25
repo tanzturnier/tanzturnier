@@ -23,6 +23,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "abgeschlossen"),
     QT_TRANSLATE_NOOP("Kern", "ausgefallen"),
     QT_TRANSLATE_NOOP("Kern", "kombiniert"),
+    QT_TRANSLATE_NOOP("Kern", "Turnierende offen"),
     // schrittName
     QT_TRANSLATE_NOOP("Kern", "Prüfung vor dem Start"),
     QT_TRANSLATE_NOOP("Kern", "Check-in"),

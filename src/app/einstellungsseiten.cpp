@@ -178,7 +178,7 @@ void TurniereSeite::fuelle()
         m_tabelle->setItem(z, 7, festesItem(t.runden.empty() ? QStringLiteral("–") : QString::number(t.runden.size()),
                                             Qt::AlignCenter));
         // B24: Zustandszeichen und Kurzstand wie in der Navigation („● läuft · VR: 36“).
-        const Turnierstand st = turnierstand(t);
+        const Turnierstand st = anzeigestand(t);
         const QString zustand = kernText(zustandText(st.zustand));
         auto *stand = festesItem(st.kurz.empty() ? zustand : QStringLiteral("%1 · %2").arg(zustand, anzeigeKurzstand(st.kurz)));
         stand->setIcon(zustandsSymbol(st.zustand));

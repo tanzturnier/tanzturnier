@@ -2569,8 +2569,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             }
             bild(QStringLiteral("ergebnis"));
             pruefe(a->statusKasten()->text().contains(QStringLiteral("BEREIT")) && !a->statusKasten()->text().contains(QStringLiteral("Endrunde"))
-                       && !tf->standFeld()->text().contains(QStringLiteral("ER:")) && tf->standText().contains(QStringLiteral("ER:")),
-                   QStringLiteral("Ablauf: Runde nur in der Überschrift, Kurzstand der Plakette nur in anderen Reitern"));
+                       && !tf->standFeld()->text().contains(QStringLiteral("ER:"))
+                       && tf->standFeld()->text().contains(QStringLiteral("abgeschlossen · Turnierende offen"))
+                       && t.ablauf.zustand == Ablaufzustand::Laeuft,
+                   QStringLiteral("Ablauf: mit dem Endergebnis „abgeschlossen · Turnierende offen“, der Ablauf läuft weiter (%1)").arg(tf->standFeld()->text()));
             if (!schritt(QStringLiteral("zum Turnierende")))
                 return;
             pruefe(!a->weiter(), QStringLiteral("Ablauf: offene Unterlagen verhindern Abschluss"));

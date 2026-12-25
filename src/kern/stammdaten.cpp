@@ -6,6 +6,7 @@
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "kern/engine.h"
 #include "kern/zeitplan.h"
@@ -479,6 +480,18 @@ Turnierstand turnierstand(const Turnier &t)
     return st;
 }
 
+bool endergebnisSteht(const Turnier &t) { return platzierungAusgewertet(t) && !stichrundeUmPlatzEinsOffen(t); }
+
+Turnierstand anzeigestand(const Turnier &t)
+{
+    Turnierstand st = turnierstand(t);
+    if (st.zustand == Turnierzustand::Laeuft && endergebnisSteht(t)) {
+        st.zustand = Turnierzustand::Abgeschlossen;
+        st.kurz = "Turnierende offen";
+    }
+    return st;
+}
+
 std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v)
 {
     auto turnierDatum = [&v](const Turnier &t) {
@@ -536,11 +549,11 @@ bool istTurniertag(const Veranstaltung &v)
 
 Turnierzustand zustandImAblauf(const Veranstaltung &v, const Turnier &t)
 {
-    const Turnierzustand z = turnierstand(t).zustand;
+    const Turnierzustand z = anzeigestand(t).zustand;
     if (z == Turnierzustand::Ausgefallen)
         return z;
     const Turnier *f = fuehrendesTurnier(v, t);
-    return f ? turnierstand(*f).zustand : z;
+    return f ? anzeigestand(*f).zustand : z;
 }
 
 std::string aktuellerTag(const Veranstaltung &v, const std::string &heute)
