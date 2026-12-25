@@ -1,23 +1,31 @@
 #!/usr/bin/env bash
 # Baut und prüft Tanzturnier unter Linux in einem Docker-Container (Debian 13, Qt 6.8).
-# Der Quellbaum wird nur lesend eingehängt; Build-Dateien liegen im Docker-Volume
-# "tanzturnier-linux-build" (Neuaufruf baut inkrementell).
+# Der Quellbaum wird nur lesend eingehängt; Build-Dateien liegen je Architektur im
+# Docker-Volume "tanzturnier-linux-build-<arch>" (Neuaufruf baut inkrementell).
 #
-# Aufruf (vom Projektordner):  paket/linux/pruefen.sh [bauen|test|selbsttest|paket|alles]
+# Aufruf (vom Projektordner):
+#   paket/linux/pruefen.sh [bauen|test|selbsttest|paket|alles] [arm64|amd64]
+# Ohne zweite Angabe: Architektur dieses Rechners. Die andere läuft emuliert (langsam).
 # Ergebnis des Pakets: build/plattform-linux/tanzturnier-*-linux-*.tar.gz
 set -euo pipefail
 
 WURZEL=$(cd "$(dirname "$0")/../.." && pwd)
 SCHRITT=${1:-alles}
-IMAGE=tanzturnier-linux
-VOLUME=tanzturnier-linux-build
+case "${2:-$(uname -m)}" in
+arm64|aarch64) ARCH=arm64 ;;
+amd64|x86_64)  ARCH=amd64 ;;
+*) echo "Unbekannte Architektur: ${2:-$(uname -m)} (arm64 oder amd64)" >&2; exit 2 ;;
+esac
+PLATTFORM=linux/$ARCH
+IMAGE=tanzturnier-linux-$ARCH
+VOLUME=tanzturnier-linux-build-$ARCH
 
-docker build -q -t "$IMAGE" -f "$WURZEL/paket/linux/Dockerfile" "$WURZEL/paket/linux" >/dev/null
+docker build --platform "$PLATTFORM" -q -t "$IMAGE" -f "$WURZEL/paket/linux/Dockerfile" "$WURZEL/paket/linux" >/dev/null
 docker volume inspect "$VOLUME" >/dev/null 2>&1 || docker volume create "$VOLUME" >/dev/null
 mkdir -p "$WURZEL/build/plattform-linux"
 
 lauf() {
-    docker run --rm -e TANZTURNIER_LIZENZ_GEHEIMNIS -v "$WURZEL":/src:ro -v "$VOLUME":/build \
+    docker run --rm --platform "$PLATTFORM" -e TANZTURNIER_LIZENZ_GEHEIMNIS -v "$WURZEL":/src:ro -v "$VOLUME":/build \
         -v "$WURZEL/build/plattform-linux":/out "$IMAGE" bash -euo pipefail -c "$1"
 }
 
