@@ -88,7 +88,7 @@ Regel: Hinweise, die eine Entscheidung verhindern, dürfen nicht kleiner oder ko
 | `Erledigt` | Haken | „Runde abgeschlossen“ | `success` |
 | `Hinweis` | Info | „Nach TSO werden 6 Paare weitergenommen“ | `info` |
 
-Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst (`weiterHindernis` in `src/kern/ablauf.h`), nicht aus dem Text. `Wartet` = normaler Arbeitsstand, es fehlt noch eine Eingabe (Anwesenheit, Zettel, Auslosung, Begründung, Turnierleiter; am Turnierende fehlende Unterlagen wie Ergebnisliste, Turnierbericht, Bereitlegen der Zettel: „WARTET – 5 Punkte vor dem Abschluss offen“). `Blockiert` = Fehler oder Regelverstoß (z. B. zu wenige Wertungsrichter ohne Genehmigung, Auslosung passt nicht, Endrunde nicht auswertbar; am Turnierende Fehler im Wertungsgericht, Eingabefehler, keine Endrunde). Ist nichts offen, nennt der Kasten den Stand („2 von 5 Paaren anwesend“) statt den Knopftext zu wiederholen. Der Grund steht nur im Kasten; neben dem gesperrten Knopf steht ein kurzer Verweis.
+Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst (`weiterHindernis` in `src/kern/ablauf.h`), nicht aus dem Text. `Wartet` = normaler Arbeitsstand, es fehlt noch eine Eingabe (Anwesenheit, Zettel, Auslosung, Begründung, Turnierleiter; am Turnierende fehlende Unterlagen wie Ergebnisliste, Turnierbericht, Bereitlegen der Zettel: „WARTET – 5 Punkte vor dem Abschluss offen“). `Blockiert` = Fehler oder Regelverstoß (z. B. zu wenige Wertungsrichter ohne Genehmigung, Auslosung passt nicht, Endrunde nicht auswertbar; am Turnierende Fehler im Wertungsgericht, Eingabefehler, keine Endrunde). Ist nichts offen, nennt der Kasten den Stand („2 von 5 Paaren anwesend“) statt den Knopftext zu wiederholen. Turnier, Runde und Paarzahl stehen nur in der Überschrift, nicht im Kasten. Der Grund steht nur im Kasten; neben dem gesperrten Knopf steht ein kurzer Verweis.
 
 ## Kernkomponente: Nächster Schritt / Blocker
 
@@ -121,7 +121,7 @@ WARTET
 3 Punkte vor dem Abschluss offen
 Offen: Ergebnisliste nicht erstellt (TSO D 5.5.5)        [Ergebnisliste anzeigen …]
 Offen: Turnierbericht fehlt (TSO C 16.3.2)               [Turnierbericht anzeigen …]
-                                [Turnier abschließen] Trotzdem abschließen …
+                                [Turnier abschließen] [Trotzdem abschließen …]
 ```
 
 Fehlende Unterlagen sind am Turnierende normale Restarbeit (`Wartet`, gelb), kein zweiter roter Kasten. Nur ein Fehler (z. B. im Wertungsgericht, mit Knopf „Wertungsgericht prüfen …“) macht den Stand `Blockiert`.
@@ -139,7 +139,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 
 ### Buttons
 
-- Eine primäre Aktion pro Bereich.
+- Eine primäre Aktion pro Bereich, gefüllt in der Akzentfarbe (`setzeHauptaktion` in `src/app/systemfarben.h`); gesperrt ohne Füllung.
 - Sekundäre Aktionen als normale Buttons.
 - Potenziell folgenreiche Aktionen mit Verb und Konsequenz benennen: `Neu auslosen …`, `Turnier abschließen`.
 - Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.

@@ -805,7 +805,6 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Pruefung: {
         const std::size_t gemeldet = nummernErsteRunde(t, false).size();
-        h.stand = satz("%1 Paare gemeldet · %2 Wertungsrichter", gemeldet, t.wertungsrichterIds.size());
         if (const std::string m = regelwerkFehlt(v, t); !m.empty())
             return blockiert(m);
         // Regel-Engine Schritt 5: nur Abläufe, die startbar und ausführbar sind.
@@ -826,6 +825,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         // Eingabe auf dieser Seite, kein Fehler: zuletzt, damit echte Fehler vorgehen.
         if (!t.rollen.turnierleiterId || !findeFunktionaer(v, t.rollen.turnierleiterId))
             return wartet(satz("Kein Turnierleiter benannt."));
+        h.stand = satz("Wertungsrichter, Tänze und Turnierleiter sind festgelegt");
         return h;
     }
     case Ablaufschritt::Checkin: {
@@ -845,13 +845,11 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
     case Ablaufschritt::Rundenermittlung:
         if (!r)
             return blockiert(satz("Die Runde ist noch nicht angelegt."));
-        h.stand = satz("%1 Paare in der Runde", r->startnummern.size());
         if (effektiveTaenze(t, *r).empty())
             return blockiert(satz("Die Runde hat keine Tänze."));
         if (effektiveWertungsrichter(t, *r).empty())
             return blockiert(satz("Die Runde hat keine Wertungsrichter."));
         if (istKreuzrunde(*r)) {
-            h.stand += hatAuslosung(*r) ? satz(" · Auslosung liegt vor") : satz(" · noch nicht ausgelost");
             if (r->zuQualifizieren <= 0)
                 return wartet(satz("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht."));
             if (r->zuQualifizieren >= static_cast<int>(r->startnummern.size()))
@@ -862,7 +860,6 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 return blockiert(satz("Die Auslosung passt nicht zum Starterfeld."));
         } else if (r->einzelvortrag) {
             // Vorträge: die Startfolge wird auch in Platzierungsrunden gelost.
-            h.stand += hatAuslosung(*r) ? satz(" · Startfolge liegt vor") : satz(" · Startfolge noch nicht gelost");
             if (!hatAuslosung(*r))
                 return wartet(satz("Die Startfolge ist noch nicht gelost."));
             if (!auslosungPasst(t, *r))
@@ -870,6 +867,9 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         }
         if (const std::string m = wrGruppenHindernis(t, *r); !m.empty())
             return wartet(m);
+        h.stand = hatAuslosung(*r)       ? (r->einzelvortrag ? satz("Startfolge liegt vor") : satz("Auslosung liegt vor"))
+                  : istAuswahlrunde(*r) ? satz("Noch nicht ausgelost")
+                                        : satz("Keine Auslosung nötig");
         return h;
     case Ablaufschritt::Wertung: {
         if (!r)
@@ -931,7 +931,6 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return blockiert(satz("Keine Kreuzrunde."));
         if (r->schnitt < 2)
             return wartet(satz("Die Paarzahl der nächsten Runde ist nicht gewählt."));
-        h.stand = satz("%1 von %2 Paaren kommen weiter", r->schnitt, r->startnummern.size());
         const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
         const Kreuzauswertung ka = werteKreuzrunde(t, ri, regelnDesTurniers(v, t));
         const auto &mog = a.basis.moeglicheSchnitte.empty() || !nachMehrheit(t, ri, regelnDesTurniers(v, t))
@@ -956,6 +955,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         }
         if (schnittBrauchtBegruendung(a, r->schnitt) && r->schnittBegruendung.empty())
             return wartet(satz("Die Entscheidung braucht eine Begründung für den Turnierbericht."));
+        h.stand = satz("%1 Paare kommen weiter", r->schnitt);
         return h;
     }
     case Ablaufschritt::Endrundenergebnis:
@@ -963,6 +963,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return blockiert(satz("Keine Endrunde."));
         if (!werteEndrundeImTurnier(t, *r).auswertbar)
             return blockiert(satz("Die Endrunde ist nicht auswertbar."));
+        h.stand = satz("Das Ergebnis liegt vor");
         return h;
     case Ablaufschritt::Turnierende: {
         if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen)

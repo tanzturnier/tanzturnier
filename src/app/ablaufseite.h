@@ -309,7 +309,7 @@ private:
     void fuelleKombination();
     // Check-in
     QTableWidget *m_checkin;
-    QLabel *m_checkinZahl;
+    QLabel *m_checkinRegel;
     QPushButton *m_nachmeldenKnopf = nullptr, *m_suchenKnopf = nullptr; // Texte mit Starterbezeichnung
     QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung

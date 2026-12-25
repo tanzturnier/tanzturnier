@@ -40,6 +40,16 @@ QColor flaechenfarbe(Farbrolle r);
 QColor randfarbe(Farbrolle r);
 // Akzentfarbe des Systems: nur für Streifen, Rahmen, Füllungen, nicht als Text.
 QColor akzentfarbe();
+// Füllung und Schrift der Hauptaktion (Knopf mit der Eigenschaft „hauptaktion“): Akzentfarbe,
+// so weit abgedunkelt, dass weiße Schrift 4,5:1 erreicht; helle Akzente bekommen dunkle Schrift.
+struct Knopffarben {
+    QColor flaeche, schrift;
+};
+Knopffarben hauptaktionsfarben(const QColor &akzent);
+// WCAG-Kontrast zweier deckender Farben, 1 … 21.
+double kontrast(const QColor &a, const QColor &b);
+// Knopf als Hauptaktion auszeichnen (Stylesheet hauptStil im Hauptfenster).
+void setzeHauptaktion(QWidget *knopf, bool an);
 // Farbe der Rolle mit Deckkraft, für Zellhintergründe in Tabellen.
 QColor markierung(Farbrolle r, int alpha);
 // Akzent mit Deckkraft (Auswahlkreuze in Tabellen).

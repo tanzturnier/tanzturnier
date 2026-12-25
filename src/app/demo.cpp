@@ -26,6 +26,7 @@
 #include <QScrollBar>
 #include <QTreeWidget>
 #include "hauptfenster.h"
+#include "systemfarben.h"
 #include "systemmeldung.h"
 #include "uebersicht.h"
 #include "zettelleiste.h"
@@ -1909,6 +1910,22 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                QStringLiteral("Ablauf: 3 statt 5 WR beim OT sperren den Start bis zur bestätigten Genehmigung (TSO D 8.1.8)"));
     }
     startwarnungTest(f, a, bild);
+    {
+        // Paarzahl nur in der Überschrift, nicht noch einmal in Kasten, Prüfinfo und Plakette.
+        const QString zahl = QStringLiteral("%1 Paare").arg(paare);
+        const QList<QLabel *> labels = tf->findChildren<QLabel *>();
+        const auto n = std::count_if(labels.begin(), labels.end(),
+                                     [&](QLabel *l) { return l->isVisibleTo(tf) && l->text().contains(zahl); });
+        pruefe(n == 1 && a->kopf()->text().contains(zahl), QStringLiteral("Prüfung: „%1“ steht nur in der Überschrift (%2×)").arg(zahl).arg(n));
+        // Hauptaktion lesbar in jedem Akzent, auch in hellen Systemfarben.
+        bool lesbar = true;
+        for (const QColor &c : {akzentfarbe(), QColor(0x30, 0x8c, 0xc6), QColor(0xff, 0xc6, 0x00), QColor(0x6c, 0xb4, 0xee),
+                                QColor(0xe8, 0x11, 0x23), QColor(0x8c, 0x8c, 0x8c), QColor(Qt::black)}) {
+            const Knopffarben k = hauptaktionsfarben(c);
+            lesbar = lesbar && kontrast(k.flaeche, k.schrift) >= 4.5;
+        }
+        pruefe(lesbar, QStringLiteral("Hauptaktion: Schrift auf der Akzentfarbe mindestens 4,5:1"));
+    }
     if (!schritt(QStringLiteral("Turnier beginnen")))
         return;
     for (auto *b : a->findChildren<QPushButton *>())
@@ -2285,6 +2302,9 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 a->zeige(ti);
             }
             bild(QStringLiteral("ergebnis"));
+            pruefe(a->statusKasten()->text().contains(QStringLiteral("BEREIT")) && !a->statusKasten()->text().contains(QStringLiteral("Endrunde"))
+                       && !tf->standFeld()->text().contains(QStringLiteral("ER:")) && tf->standText().contains(QStringLiteral("ER:")),
+                   QStringLiteral("Ablauf: Runde nur in der Überschrift, Kurzstand der Plakette nur in anderen Reitern"));
             if (!schritt(QStringLiteral("zum Turnierende")))
                 return;
             pruefe(!a->weiter(), QStringLiteral("Ablauf: offene Unterlagen verhindern Abschluss"));
@@ -2335,11 +2355,13 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     zeilen += ol->visualItemRect(ol->item(i)).height();
                 pruefe(ol->verticalScrollBarPolicy() == Qt::ScrollBarAlwaysOff && ol->height() >= zeilen,
                        QStringLiteral("Turnierende: Liste der offenen Punkte ohne Scrollen (%1 Zeilen)").arg(ol->count()));
-                // B20: „Trotzdem abschließen …“ klein und flach rechts neben dem Hauptknopf.
+                // B20: „Trotzdem abschließen …“ als normaler Knopf rechts neben dem Hauptknopf,
+                // aber weder Hauptaktion noch Standardknopf.
                 QPushButton *tz = a->trotzdemKnopf();
-                pruefe(tz->isFlat() && !tz->autoDefault() && tz->parentWidget() == a->weiterKnopf()->parentWidget()
+                pruefe(!tz->isFlat() && !tz->isDefault() && !tz->autoDefault() && !tz->property("hauptaktion").toBool()
+                           && a->weiterKnopf()->property("hauptaktion").toBool() && tz->parentWidget() == a->weiterKnopf()->parentWidget()
                            && tz->geometry().left() >= a->weiterKnopf()->geometry().right(),
-                       QStringLiteral("Turnierende: „Trotzdem abschließen …“ als flacher Textknopf rechts neben dem Hauptknopf"));
+                       QStringLiteral("Turnierende: „Trotzdem abschließen …“ als normaler Knopf rechts neben dem Hauptknopf, nicht als Hauptaktion"));
                 // B20: Fehler im Wertungsgericht mit Knopf „Wertungsgericht prüfen …“.
                 const bool wgFehler = std::any_of(punkte.begin(), punkte.end(), [](const Abschlusspunkt &p) {
                     return p.aktion == Abschlussaktion::Wertungsgericht;
@@ -3016,8 +3038,8 @@ void ajsTest()
                    && ablauf.ajsKopf()->text().contains(QStringLiteral("A, C, E, G, I")) && ablauf.ajsErfassenKnopf()->isDefault()
                    && ablauf.zufallKnopf()->isHidden() == false,
                QStringLiteral("AJS-Wertung: Stand je Wertungsrichter und Tanz, Kopfzeile mit Toleranz und Gruppen"));
-        pruefe(status && status->text().contains(QStringLiteral("0 von 50 Zetteln")) && !status->text().contains(QStringLiteral("Endrunde")),
-               QStringLiteral("AJS-Wertung: Statuskasten nennt Runde und offene Zettel, nicht die Endrunde"));
+        pruefe(status && status->text().contains(QStringLiteral("0 von 50 Zetteln")) && !status->text().contains(QStringLiteral("runde")),
+               QStringLiteral("AJS-Wertung: Statuskasten nennt offene Zettel, nicht die Runde"));
         QString gewaehlt;
         // Zettel von A im ersten Tanz füllen; „währenddessen“ trifft ein Digi-Wert von B ein.
         druckoptionenAbfangen() = [&](QDialog &x) {

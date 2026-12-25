@@ -61,6 +61,7 @@ private:
     Kontext m_k;
     int m_id;
     QLabel *m_stand;
+    QString m_standText; // vollständiger Stand (die Plakette kürzt ihn im Reiter „Ablauf“)
     QLabel *m_sperrHinweis;
     QTabWidget *m_reiter;
     AblaufSeite *m_ablauf;

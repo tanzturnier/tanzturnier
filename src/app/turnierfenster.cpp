@@ -188,8 +188,7 @@ bool TurnierFenster::aktualisiere()
     const int i = turnierIndex();
     if (i < 0)
         return false;
-    aktualisiereStand();
-    zeigeReiter();
+    zeigeReiter(); // auch der Stand
     return true;
 }
 
@@ -210,14 +209,16 @@ void TurnierFenster::aktualisiereStand()
     case Turnierzustand::Abgeschlossen: zustand = QStringLiteral("erledigt"); break;
     case Turnierzustand::Ausgefallen: zustand = QStringLiteral("ausgefallen"); break;
     }
-    QString text = zeichen + QLatin1Char(' ') + kernText(zustandText(st.zustand));
-    if (!st.kurz.empty())
-        text += QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
+    const QString kern = zeichen + QLatin1Char(' ') + kernText(zustandText(st.zustand));
+    const QString kurz = st.kurz.empty() ? QString() : QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
+    QString sperre;
     if (m_sperrInhaber.isEmpty() && m_netzbetrieb && !m_netzbetrieb->haeltSperre(m_id))
         m_sperrInhaber = m_netzbetrieb->sperreBei(m_id);
     if (!m_sperrInhaber.isEmpty())
-        text += tr(" · wird an Rechner „%1“ bearbeitet").arg(m_sperrInhaber);
-    m_stand->setText(text);
+        sperre = tr(" · wird an Rechner „%1“ bearbeitet").arg(m_sperrInhaber);
+    m_standText = kern + kurz + sperre;
+    // Im Reiter „Ablauf“ stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuskasten.
+    m_stand->setText(m_reiter->currentWidget() == m_ablauf ? kern + sperre : m_standText);
     if (m_stand->property("zustand").toString() != zustand) {
         m_stand->setProperty("zustand", zustand);
         m_stand->style()->unpolish(m_stand);
@@ -227,7 +228,7 @@ void TurnierFenster::aktualisiereStand()
 
 QString TurnierFenster::standText() const
 {
-    return m_stand->text().trimmed();
+    return m_standText.trimmed();
 }
 
 void TurnierFenster::waehleReiter(int index)
@@ -241,6 +242,7 @@ void TurnierFenster::zeigeReiter()
     const int i = turnierIndex();
     if (i < 0)
         return;
+    aktualisiereStand(); // Kurzstand nur außerhalb des Reiters „Ablauf“
     if (auto *s = dynamic_cast<Seite *>(m_reiter->currentWidget()))
         s->zeige(i);
 }

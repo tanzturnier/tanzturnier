@@ -1451,8 +1451,8 @@
         <translation>Combined with “%1”: danced together there, the places come from the partial result.</translation>
     </message>
     <message>
-        <source>%1 Paare gemeldet · %2 Wertungsrichter</source>
-        <translation>%1 couples entered · %2 adjudicators</translation>
+        <source>Wertungsrichter, Tänze und Turnierleiter sind festgelegt</source>
+        <translation>Adjudicators, dances and Tournament Director are set</translation>
     </message>
     <message>
         <source>Es braucht mindestens drei Wertungsrichter.</source>
@@ -1487,8 +1487,8 @@
         <translation>The round has not been created yet.</translation>
     </message>
     <message>
-        <source>%1 Paare in der Runde</source>
-        <translation>%1 couples in the round</translation>
+        <source>Das Ergebnis liegt vor</source>
+        <translation>The result is available</translation>
     </message>
     <message>
         <source>Die Runde hat keine Tänze.</source>
@@ -1499,12 +1499,12 @@
         <translation>The round has no adjudicators.</translation>
     </message>
     <message>
-        <source> · Auslosung liegt vor</source>
-        <translation> · draw done</translation>
+        <source>Auslosung liegt vor</source>
+        <translation>Draw done</translation>
     </message>
     <message>
-        <source> · noch nicht ausgelost</source>
-        <translation> · not drawn yet</translation>
+        <source>Noch nicht ausgelost</source>
+        <translation>Not drawn yet</translation>
     </message>
     <message>
         <source>Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht.</source>
@@ -1519,12 +1519,12 @@
         <translation>The draw does not match the field of entrants.</translation>
     </message>
     <message>
-        <source> · Startfolge liegt vor</source>
-        <translation> · running order drawn</translation>
+        <source>Startfolge liegt vor</source>
+        <translation>Running order drawn</translation>
     </message>
     <message>
-        <source> · Startfolge noch nicht gelost</source>
-        <translation> · running order not drawn yet</translation>
+        <source>Keine Auslosung nötig</source>
+        <translation>No draw needed</translation>
     </message>
     <message>
         <source>Die Startfolge ist noch nicht gelost.</source>
@@ -1575,8 +1575,8 @@
         <translation>The number of couples for the next round has not been chosen.</translation>
     </message>
     <message>
-        <source>%1 von %2 Paaren kommen weiter</source>
-        <translation>%1 of %2 couples go through</translation>
+        <source>%1 Paare kommen weiter</source>
+        <translation>%1 couples go through</translation>
     </message>
     <message>
         <source>%1 Paare sind wegen Kreuzgleichheit nicht möglich.</source>
@@ -6934,14 +6934,6 @@ Has %2 ordered a dance-off? No = the place remains shared.</translation>
         <translation> (%1 couples entered)</translation>
     </message>
     <message>
-        <source>  ·  abgeschlossen</source>
-        <translation>  ·  completed</translation>
-    </message>
-    <message>
-        <source>  ·  fällt aus</source>
-        <translation>  ·  cancelled</translation>
-    </message>
-    <message>
         <source>Wartet – siehe Stand oben.</source>
         <translation>Waiting – see status above.</translation>
     </message>
@@ -7042,8 +7034,8 @@ Has %2 ordered a dance-off? No = the place remains shared.</translation>
         <translation>Opens the preview; print or save as PDF there.</translation>
     </message>
     <message>
-        <source>&lt;p&gt;&lt;b&gt;Angesetzt:&lt;/b&gt; %1 %2&lt;br&gt;&lt;b&gt;Gemeldet:&lt;/b&gt; %3 Paare&lt;br&gt;&lt;b&gt;Tänze:&lt;/b&gt; %4&lt;br&gt;&lt;b&gt;Wertungsgericht (%5):&lt;/b&gt; %6&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;Scheduled:&lt;/b&gt; %1 %2&lt;br&gt;&lt;b&gt;Entered:&lt;/b&gt; %3 couples&lt;br&gt;&lt;b&gt;Dances:&lt;/b&gt; %4&lt;br&gt;&lt;b&gt;Adjudicator panel (%5):&lt;/b&gt; %6&lt;/p&gt;</translation>
+        <source>&lt;p&gt;&lt;b&gt;Angesetzt:&lt;/b&gt; %1 %2&lt;br&gt;&lt;b&gt;Tänze:&lt;/b&gt; %3&lt;br&gt;&lt;b&gt;Wertungsgericht (%4):&lt;/b&gt; %5&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Scheduled:&lt;/b&gt; %1 %2&lt;br&gt;&lt;b&gt;Dances:&lt;/b&gt; %3&lt;br&gt;&lt;b&gt;Adjudicator panel (%4):&lt;/b&gt; %5&lt;/p&gt;</translation>
     </message>
     <message>
         <source>–</source>
@@ -7116,8 +7108,8 @@ Confirmed.</translation>
         <translation> (late entry)</translation>
     </message>
     <message>
-        <source>%1 von %2 Paaren anwesend. In die erste Runde gehen nur als anwesend vermerkte Paare.</source>
-        <translation>%1 of %2 couples present. Only couples marked as present go into the first round.</translation>
+        <source>In die erste Runde gehen nur als anwesend vermerkte Paare.</source>
+        <translation>Only couples marked as present go into the first round.</translation>
     </message>
     <message>
         <source>Paar nachmelden</source>

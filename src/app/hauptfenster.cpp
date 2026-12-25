@@ -202,7 +202,8 @@ enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleZusatz, RolleTag, Rolle
 
 // Programmweites Stylesheet (vom Hauptfenster gesetzt), aus der Farbtabelle (systemfarben.h)
 // erzeugt und bei jedem Wechsel des Farbschemas neu gesetzt. Nur Beschriftungen,
-// Listen und Kästen – keine Knöpfe (die zeichnet der native Stil).
+// Listen und Kästen. Knöpfe zeichnet der native Stil; Ausnahmen sind die Zettelwahl
+// und die eine Hauptaktion eines Schritts (setzeHauptaktion).
 QString hauptStil()
 {
     const QPalette p = QApplication::palette();
@@ -269,6 +270,16 @@ QString hauptStil()
                         "QPushButton#zettelwahl:checked { border: 2px solid %1; font-weight: 700; }\n"
                         "QLabel#zettelname { font-weight: 600; }\n")
              .arg(akzent);
+    // Hauptaktion: gefüllt und größer; gesperrt ohne Füllung. Der Tastaturfokus ist ein Rahmen in Textfarbe.
+    const QString haupt = QStringLiteral("QPushButton[hauptaktion=\"true\"]");
+    const Knopffarben kn = hauptaktionsfarben(akzentfarbe());
+    s += QStringLiteral("%1 { background: %2; color: %3; border: 2px solid %2; border-radius: 6px; "
+                        "padding: 6px 16px; font-weight: 600; }\n")
+             .arg(haupt, kn.flaeche.name(), kn.schrift.name());
+    s += QStringLiteral("%1:hover { background: %2; }\n%1:pressed { background: %3; }\n%1:focus { border-color: %4; }\n")
+             .arg(haupt, kn.flaeche.darker(110).name(), kn.flaeche.darker(125).name(), text);
+    s += QStringLiteral("%1:disabled { background: %2; border: 2px solid %3; color: %4; }\n")
+             .arg(haupt, flaeche, rand, p.color(QPalette::Disabled, QPalette::ButtonText).name());
     auto stand = [&](const char *zustand, Farbrolle flaechenrolle, Farbrolle textrolle) {
         s += QStringLiteral("QLabel#turnierstand[zustand=\"%1\"] { background: %2; border-color: %3; color: %4; }\n")
                  .arg(QLatin1String(zustand), fl(flaechenrolle), rd(flaechenrolle), f(textrolle));

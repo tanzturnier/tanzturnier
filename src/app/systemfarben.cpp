@@ -10,8 +10,12 @@
 #include <QPalette>
 #include <QPixmap>
 #include <QStyleHints>
+#include <QStyle>
 #include <QTimer>
 #include <QWidget>
+
+#include <algorithm>
+#include <cmath>
 
 namespace tz {
 
@@ -124,6 +128,37 @@ QColor akzentfarbe()
     if (a.isValid() && a.alpha() > 0)
         return a;
     return dunkelModus() ? QColor(0x6c, 0xb4, 0xee) : QColor(0x17, 0x69, 0xaa);
+}
+
+double kontrast(const QColor &a, const QColor &b)
+{
+    auto helligkeit = [](const QColor &c) {
+        auto linear = [](double x) { return x <= 0.04045 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * linear(c.redF()) + 0.7152 * linear(c.greenF()) + 0.0722 * linear(c.blueF());
+    };
+    const double x = helligkeit(a), y = helligkeit(b);
+    return (std::max(x, y) + 0.05) / (std::min(x, y) + 0.05);
+}
+
+Knopffarben hauptaktionsfarben(const QColor &akzent)
+{
+    const QColor weiss(Qt::white), dunkel(0x1b, 0x1f, 0x24);
+    if (kontrast(akzent, weiss) < 2.5) // Gelb, Hellblau: abgedunkelt wäre es eine andere Farbe
+        return {akzent, dunkel};
+    QColor flaeche = akzent;
+    for (int i = 0; i < 20 && kontrast(flaeche, weiss) < 4.5; ++i)
+        flaeche = mische(flaeche, QColor(Qt::black), 0.05);
+    return {flaeche, weiss};
+}
+
+void setzeHauptaktion(QWidget *knopf, bool an)
+{
+    if (knopf->property("hauptaktion").toBool() == an)
+        return;
+    knopf->setProperty("hauptaktion", an);
+    knopf->style()->unpolish(knopf);
+    knopf->style()->polish(knopf);
+    knopf->updateGeometry();
 }
 
 QColor markierung(Farbrolle r, int alpha)

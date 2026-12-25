@@ -374,6 +374,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_weiter = knopf(tr("Weiter ›"), this);
     m_weiter->setAccessibleName(tr("Nächsten Ablaufsschritt ausführen"));
     m_weiter->setDefault(true);
+    setzeHauptaktion(m_weiter, true);
     unten->addWidget(m_zurueck);
     // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.
     m_durchlauf = knopf(tr("Test: bis zur Endrunde durchlaufen"), this);
@@ -528,7 +529,7 @@ QWidget *AblaufSeite::baueCheckin()
 {
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
-    m_checkinZahl = new QLabel(w);
+    m_checkinRegel = new QLabel(w);
     m_checkin = new QTableWidget(w);
     m_checkin->setAccessibleName(tr("Check-in-Liste der gemeldeten Paare"));
     m_checkin->setColumnCount(4);
@@ -550,7 +551,7 @@ QWidget *AblaufSeite::baueCheckin()
     knoepfe->addWidget(suchen);
     knoepfe->addStretch();
     knoepfe->addWidget(nummern);
-    l->addWidget(m_checkinZahl);
+    l->addWidget(m_checkinRegel);
     l->addWidget(m_checkin, 1);
     l->addLayout(knoepfe);
     connect(alle, &QPushButton::clicked, this, &AblaufSeite::alleAnwesend);
@@ -1154,15 +1155,13 @@ QWidget *AblaufSeite::baueEnde()
     m_offen->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_offen->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_wiederOeffnen = knopf(tr("Korrektur: Turnier wieder öffnen …"), w);
-    // B20: „Trotzdem abschließen …“ als unauffälliger flacher Knopf rechts neben dem
-    // (gesperrten) Hauptknopf; sichtbar nur am Turnierende mit offenen Punkten.
+    // B20: „Trotzdem abschließen …“ rechts neben dem (gesperrten) Hauptknopf; sichtbar nur
+    // am Turnierende mit offenen Punkten. Ein normaler Knopf, damit der Weg zu finden ist,
+    // aber weder Hauptaktion noch Standardknopf; der Abschluss verlangt eine Begründung.
     m_trotzdem = new QPushButton(tr("Trotzdem abschließen …"), this); // sitzt in der unteren Leiste (Konstruktor)
     m_trotzdem->setObjectName(QStringLiteral("trotzdemAbschliessen"));
-    m_trotzdem->setFlat(true);
     m_trotzdem->setAutoDefault(false);
     m_trotzdem->setDefault(false);
-    m_trotzdem->setCursor(Qt::PointingHandCursor);
-    // Kein Stylesheet: der flache Knopf bleibt nativ gezeichnet (macOS/Windows 11).
     m_trotzdem->setToolTip(tr("Abschluss trotz offener Punkte. Verlangt eine Begründung; sie steht mit den "
                               "offenen Punkten im Turnierbericht."));
     m_trotzdem->setVisible(false);
@@ -1424,12 +1423,7 @@ void AblaufSeite::aktualisiereStatus()
                                                            : QStringLiteral("<span style='color:%1'>%2</span>")
                                                                  .arg(htmlFarbe(Farbrolle::Gedaempft), name.toHtmlEscaped()));
     }
-    QString zustand;
-    if (t->ablauf.zustand == Ablaufzustand::Abgeschlossen)
-        zustand = tr("  ·  abgeschlossen");
-    else if (t->ablauf.zustand == Ablaufzustand::Ausgefallen)
-        zustand = tr("  ·  fällt aus");
-    m_leiste->setText(teile.join(QStringLiteral(" › ")) + zustand);
+    m_leiste->setText(teile.join(QStringLiteral(" › "))); // abgeschlossen/ausgefallen sagt der Kasten darunter
     const std::vector<Startwarnung> warnungen = startwarnungen(*m_k.v, *t, k);
     QStringList h;
     for (const auto &x : schrittHinweise(*m_k.v, *t, k, jetzt())) {
@@ -1497,6 +1491,10 @@ void AblaufSeite::aktualisiereStatus()
 
     QString status;
     QString statusZustand;
+    // Die Überschrift nennt die Runde schon („Vorrunde: 3 von 50 Zetteln …“ → „3 von 50 Zetteln …“).
+    QString grundText = kernText(grund);
+    if (const QString vorn = anzeigeRunde(*t, t->ablauf.runde) + QStringLiteral(": "); runde() && grundText.startsWith(vorn))
+        grundText = grundText.mid(vorn.size());
     const QString stand = kernText(hindernis.stand).toHtmlEscaped();
     if (t->ablauf.zustand == Ablaufzustand::Abgeschlossen) {
         statusZustand = QStringLiteral("erledigt");
@@ -1508,11 +1506,11 @@ void AblaufSeite::aktualisiereStatus()
         statusZustand = QStringLiteral("wartet");
         // Der Grund nennt den Stand oft schon (z. B. „2 von 5 Paaren anwesend …“).
         const bool standImGrund = stand.isEmpty() || qs(grund).startsWith(qs(hindernis.stand));
-        status = tr("<b>WARTET</b><br>%1").arg(kernText(grund).toHtmlEscaped())
+        status = tr("<b>WARTET</b><br>%1").arg(grundText.toHtmlEscaped())
                  + (standImGrund ? QString() : QStringLiteral("<br>") + stand);
     } else if (hindernis.art == Hindernisart::Blockiert) {
         statusZustand = QStringLiteral("blockiert");
-        status = tr("<b>BLOCKIERT</b><br>%1").arg(kernText(grund).toHtmlEscaped());
+        status = tr("<b>BLOCKIERT</b><br>%1").arg(grundText.toHtmlEscaped());
     } else {
         statusZustand = QStringLiteral("bereit");
         if (!stand.isEmpty() && !warnungen.empty()) {
@@ -1733,13 +1731,13 @@ void AblaufSeite::fuellePruefung()
     QStringList taenze;
     for (const auto &x : t->taenze)
         taenze << anzeigeTanz(x).toHtmlEscaped();
-    m_pruefInfo->setText(starterText(v, *t, tr("<p><b>Angesetzt:</b> %1 %2<br><b>Gemeldet:</b> %3 Paare<br><b>Tänze:</b> %4<br>"
-                            "<b>Wertungsgericht (%5):</b> %6</p>"))
+    // Die Zahl der gemeldeten Paare steht in der Überschrift.
+    m_pruefInfo->setText(tr("<p><b>Angesetzt:</b> %1 %2<br><b>Tänze:</b> %3<br>"
+                            "<b>Wertungsgericht (%4):</b> %5</p>")
                              .arg(QDate::fromString(qs(t->datum), Qt::ISODate).isValid()
                                       ? QDate::fromString(qs(t->datum), Qt::ISODate).toString(datumsmuster(QStringLiteral("dd.MM.yyyy")))
                                       : qs(t->datum),
                                   qs(t->uhrzeit))
-                             .arg(nummernErsteRunde(*t, false).size())
                              .arg(taenze.isEmpty() ? tr("–") : taenze.join(QStringLiteral(", ")))
                              .arg(wr.size())
                              .arg(wr.isEmpty() ? tr("–") : wr.join(QStringLiteral(", "))));
@@ -2008,7 +2006,6 @@ void AblaufSeite::fuelleCheckin()
     m_checkin->setAccessibleName(starterText(*m_k.v, *t, tr("Check-in-Liste der gemeldeten Paare")));
     m_nachmeldenKnopf->setText(starterText(*m_k.v, *t, tr("Paar nachmelden …")));
     m_suchenKnopf->setText(starterText(*m_k.v, *t, tr("Paar suchen …")));
-    int anwesend = 0;
     for (int z = 0; z < static_cast<int>(ms.size()); ++z) {
         const Meldung &m = *ms[static_cast<size_t>(z)];
         const Starter *s = findeStarter(*m_k.v, m.starterId);
@@ -2026,11 +2023,9 @@ void AblaufSeite::fuelleCheckin()
         connect(box, &QComboBox::activated, this,
                 [this, box, nr] { setzeAnwesenheit(nr, static_cast<Anwesenheit>(box->currentData().toInt())); });
         m_checkin->setCellWidget(z, 3, box);
-        anwesend += m.anwesenheit == Anwesenheit::Anwesend;
     }
-    m_checkinZahl->setText(starterText(*m_k.v, *t, tr("%1 von %2 Paaren anwesend. In die erste Runde gehen nur als anwesend vermerkte Paare."))
-                               .arg(anwesend)
-                               .arg(ms.size()));
+    // Wie viele anwesend sind, sagt der Statuskasten.
+    m_checkinRegel->setText(starterText(*m_k.v, *t, tr("In die erste Runde gehen nur als anwesend vermerkte Paare.")));
     m_fuellt = false;
 }
 
@@ -2600,6 +2595,7 @@ void AblaufSeite::fuelleAjsStand()
                                  + 2 * m_ajsStand->frameWidth() + 2);
     // Hauptaktion ist die Erfassung, bis alles da ist; dann „Auswertung anzeigen“.
     m_ajsErfassen->setDefault(!allesDa);
+    setzeHauptaktion(m_ajsErfassen, !allesDa);
 }
 
 void AblaufSeite::fuelleZettel()

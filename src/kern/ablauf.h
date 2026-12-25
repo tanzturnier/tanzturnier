@@ -144,7 +144,9 @@ enum class Hindernisart {
 struct Hindernis {
     Hindernisart art = Hindernisart::Keins;
     std::string text;  // Grund; leer bei Keins
-    std::string stand; // Stand mit Zahlen, z. B. „3 von 5 Zetteln erfasst“ (auch bei Keins; leer = keiner)
+    // Stand des Schritts, z. B. „5 von 5 Zetteln erfasst“ (auch bei Keins; leer = keiner). Runde und
+    // Paarzahl gehören nicht hinein: sie stehen in der Überschrift des Reiters „Ablauf“.
+    std::string stand;
 };
 
 // Hindernis vor „Weiter“ mit Art und Stand. Die Art kommt aus der Prüfung selbst.

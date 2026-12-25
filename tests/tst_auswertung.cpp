@@ -633,10 +633,10 @@ private slots:
         Turnier &t = v.turniere[0];
         Ablaufkontext k;
         QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Keins);
-        QCOMPARE(weiterHindernis(v, t, k).stand, std::string("5 Paare gemeldet · ") + std::to_string(t.wertungsrichterIds.size())
-                                                     + " Wertungsrichter");
+        QCOMPARE(weiterHindernis(v, t, k).stand, std::string("Wertungsrichter, Tänze und Turnierleiter sind festgelegt"));
         t.rollen.turnierleiterId = 0;
         QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Wartet); // Eingabe fehlt, kein Fehler
+        QCOMPARE(weiterHindernis(v, t, k).stand, std::string());      // was fehlt, steht im Grund
         t.rollen.turnierleiterId = 1;
         const auto wr = t.wertungsrichterIds;
         t.wertungsrichterIds = {wr.front()};
