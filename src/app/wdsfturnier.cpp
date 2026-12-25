@@ -34,6 +34,8 @@ QString wdsfErgebnisText(const WdsfImportbericht &b)
     QString text = WdsfTurnierDialog::tr("Ergebnisse: %n Runde(n) mit Wertungen übernommen.", nullptr, b.runden);
     if (b.rundenRoh > 0)
         text += QLatin1Char(' ') + WdsfTurnierDialog::tr("%n davon weichen vom Rundenplan des Regelwerks ab.", nullptr, b.rundenRoh);
+    if (b.abgeschlossen > 0)
+        text += QLatin1Char(' ') + WdsfTurnierDialog::tr("%n Turnier(e) mit Endergebnis als abgeschlossen übernommen.", nullptr, b.abgeschlossen);
     if (b.plaetzeVerglichen > 0)
         text += QLatin1Char(' ') + WdsfTurnierDialog::tr("Plätze nachgerechnet: %1 von %2 wie bei der WDSF.").arg(b.plaetzeGleich).arg(b.plaetzeVerglichen);
     return text;

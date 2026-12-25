@@ -150,6 +150,10 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
             const bool mitgefuehrt = fuehrendesTurnier(v, t) != nullptr; // getanzt wird im führenden
             if (z == Turnierzustand::Abgeschlossen) {
                 ++u.erledigt, ++fs.erledigt, ++tagesstand.erledigt;
+                if (!mitgefuehrt && turnierstand(t).zustand == Turnierzustand::Laeuft) {
+                    ++fs.ohneTurnierende, ++tagesstand.ohneTurnierende;
+                    u.ohneTurnierende.push_back(i);
+                }
             } else if (z == Turnierzustand::Laeuft) {
                 ++u.laufen, ++fs.laufen, ++tagesstand.laufen;
                 if (!mitgefuehrt)

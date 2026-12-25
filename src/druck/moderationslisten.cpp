@@ -254,7 +254,7 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
         int gold = 0, silber = 0, bronze = 0;
     };
     std::map<QString, Zaehler> vereine, ltvs, nationen;
-    QStringList eingeflossen, offen;
+    QStringList eingeflossen, offen, ohneEnde;
     for (std::size_t ti = 0; ti < v.turniere.size(); ++ti) {
         const Turnier &t = v.turniere[ti];
         const QString legende = QStringLiteral("%1 = %2").arg(ti + 1).arg(kurzTitel(t, static_cast<int>(ti)));
@@ -263,7 +263,8 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
         const Endstand e = turnierstand(t).zustand == Turnierzustand::Abgeschlossen ? endstand(v, t)
                                                                                    : Endstand{QStringLiteral("offen"), -1, {}, false};
         if (!e.fehler.isEmpty()) {
-            offen << legende;
+            // Ergebnis da, aber nicht abgeschlossen: vor der Siegerehrung nicht in die Moderation.
+            (anzeigestand(v, t).zustand == Turnierzustand::Abgeschlossen ? ohneEnde : offen) << legende;
             continue;
         }
         eingeflossen << legende;
@@ -279,6 +280,11 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
             if (s && !s->verein.nation.empty())
                 zaehle(nationen[q(s->verein.nation)]);
         }
+    }
+    if (eingeflossen.isEmpty() && !ohneEnde.isEmpty()) {
+        d.fehler = QStringLiteral("Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der "
+                                  "Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Ablauf“.");
+        return d;
     }
     if (eingeflossen.isEmpty()) {
         d.fehler = QStringLiteral("Noch kein Turnier ist abgeschlossen; der Medaillenspiegel braucht mindestens ein "
@@ -321,6 +327,9 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
     if (!offen.isEmpty())
         letzter.hinweise << tx("Nicht berücksichtigt (nicht abgeschlossen oder Endergebnis offen): ")
                                 + offen.join(QStringLiteral("; "));
+    if (!ohneEnde.isEmpty())
+        letzter.hinweise << tx("Nicht berücksichtigt (Ergebnis liegt vor, Turnierende noch offen): ")
+                                + ohneEnde.join(QStringLiteral("; "));
     return d;
 }
 

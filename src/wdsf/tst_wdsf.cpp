@@ -2,10 +2,12 @@
 // Störungen. Gegenstelle ist der Nachbau (wdsfattrappe). Daten erfunden.
 #include "wdsf/wdsfattrappe.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 #include "wdsf/wdsfbestand.h"
 #include "wdsf/wdsfclient.h"
 #include "wdsf/wdsfimport.h"
@@ -1187,6 +1189,117 @@ private slots:
         QCOMPARE(t.runden.size(), size_t(2));
     }
 
+    void ergebnisseAbgeschlossen()
+    {
+        // Turniertag 2027-03-06. Vorbei und mit Endrunde: abgeschlossen, ohne erfundene Zeiten.
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten halb = ergebnisdaten(9, 7);
+        kreuzrunde(halb, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        WdsfWettbewerbsdaten ganz = halb;
+        endrunde(ganz, {3, 0, 1, 2, 4, 5});
+        WdsfVeranstaltungsdaten leer;
+        leer.wettbewerbe = {ergebnisdaten(9, 7)};
+        const Veranstaltung basis = veranstaltungAusWdsf(leer, QStringLiteral("Probe"));
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        const auto hole = [&](Veranstaltung &v, const WdsfWettbewerbsdaten &d, const char *jetzt) {
+            WdsfImportbericht b;
+            uebernimmWdsf(v, v.turniere[0], d, was, b, {}, jetzt);
+            return b.abgeschlossen;
+        };
+
+        Veranstaltung v = basis;
+        const Turnier &t = v.turniere[0];
+        // Nur die Vorrunde: läuft, auch am Tag danach.
+        QCOMPARE(hole(v, halb, "2027-03-07T09:00:00"), 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+
+        // Am Turniertag: Ergebnis steht, der Abschluss (Freigabe im Saal) bleibt von Hand.
+        v = basis;
+        QCOMPARE(hole(v, ganz, "2027-03-06T20:00:00"), 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+
+        // Von Hand abgeschlossen, dann noch einmal geholt: bleibt abgeschlossen, das Gericht steht.
+        schliesseTurnierAb(v.turniere[0], "2027-03-06T20:30:00");
+        QCOMPARE(hole(v, ganz, "2027-03-06T21:00:00"), 1);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QCOMPARE(t.ablauf.ende, std::string("2027-03-06T20:30:00"));
+        QCOMPARE(t.wertungsrichterIds.size(), size_t(7));
+
+        // Am Tag danach, und am selben Tag, sobald die WDSF den Wettbewerb geschlossen hat.
+        v = basis;
+        QCOMPARE(hole(v, ganz, "2027-03-07T09:00:00"), 1);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Turnierende);
+        QVERIFY(t.ablauf.beginn.empty() && t.ablauf.ende.empty());
+        v = basis;
+        ganz.wettbewerb.status = QStringLiteral("Closed");
+        QCOMPARE(hole(v, ganz, "2027-03-06T20:00:00"), 1);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+    }
+
+    void ergebnisseAbschlussGrenzen()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten ganz = ergebnisdaten(9, 7);
+        kreuzrunde(ganz, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(ganz, {3, 0, 1, 2, 4, 5});
+        WdsfVeranstaltungsdaten leer;
+        leer.wettbewerbe = {ergebnisdaten(9, 7)};
+        const Veranstaltung basis = veranstaltungAusWdsf(leer, QStringLiteral("Probe"));
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        Veranstaltung v = basis;
+        const Turnier &t = v.turniere[0];
+        const auto hole = [&](const WdsfWettbewerbsdaten &d, const char *jetzt) {
+            WdsfImportbericht b;
+            uebernimmWdsf(v, v.turniere[0], d, was, b, {}, jetzt);
+            return b;
+        };
+
+        // Kurz nach Mitternacht läuft der Turniertag noch; der Bericht nennt den Abschluss von Hand.
+        WdsfImportbericht b = hole(ganz, "2027-03-07T01:30:00");
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QVERIFY(b.hinweise.join('\n').contains(QStringLiteral("selbst abschließen")));
+        // Die Zeit der Übernahme ist nicht der Beginn; eine früher eingetragene fällt beim Abschließen weg.
+        QVERIFY(t.ablauf.beginn.empty());
+        v.turniere[0].ablauf.beginn = "2027-05-01T10:00:00";
+        hole(ganz, "2027-05-02T10:00:00");
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QVERIFY(t.ablauf.beginn.empty());
+
+        // Im Finale fehlt eine Wertung: Das vorhandene Ergebnis bleibt, auch das abgeschlossene Turnier.
+        WdsfWettbewerbsdaten luecke = ganz;
+        luecke.teilnehmer[0].runden[1].taenze[2].wertungen.removeLast();
+        const std::vector<Runde> vorher = t.runden;
+        b = hole(luecke, "2027-05-03T10:00:00");
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QCOMPARE(t.runden.size(), vorher.size());
+        QCOMPARE(t.runden[1].wertungen, vorher[1].wertungen);
+        QCOMPARE(b.rundenVerworfen, 0);
+        QCOMPARE(b.runden, 0);
+        QCOMPARE(b.abgeschlossen, 0);
+        QVERIFY2(b.hinweise.join('\n').contains(QStringLiteral("nicht vollständig übernehmen")), qPrintable(b.hinweise.join('\n')));
+
+        // Ohne vorhandenes Ergebnis: übernommen, offen, mit Grund.
+        v = basis;
+        b = hole(luecke, "2027-05-03T10:00:00");
+        QCOMPARE(t.runden.size(), size_t(2));
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QCOMPARE(b.abgeschlossen, 0);
+        QVERIFY2(b.hinweise.join('\n').contains(QStringLiteral("Kein vollständiges Endergebnis")), qPrintable(b.hinweise.join('\n')));
+
+        // Ein Wertungsrichter fehlt in der Liste der Offiziellen: Der Bericht sagt es.
+        WdsfVeranstaltungsdaten ohneEinen;
+        WdsfWettbewerbsdaten sechs = ganz;
+        sechs.offizielle.removeLast();
+        ohneEinen.wettbewerbe = {sechs};
+        WdsfImportbericht bs;
+        veranstaltungAusWdsf(ohneEinen, QStringLiteral("Probe"), &bs);
+        QVERIFY2(bs.hinweise.join('\n').contains(QStringLiteral("Liste der Offiziellen")), qPrintable(bs.hinweise.join('\n')));
+    }
+
     void ergebnisseGesetztePaare()
     {
         // Freilos: in Runde 1 lauter „set“-Kreuze, das Paar tanzt erst Runde 2.
@@ -1547,6 +1660,76 @@ private slots:
         QVERIFY2(b.plaetzeGleich == 6, qPrintable(b.hinweise.join('\n')));
     }
 
+    void ergebnisseAbsoluteEndrunde_data()
+    {
+        QTest::addColumn<bool>("formation");
+        QTest::addColumn<int>("starter");
+        QTest::addColumn<int>("finalisten"); // 0 = nur das Finale
+        QTest::newRow("Formation, 3 Teams, nur F") << true << 3 << 0;
+        QTest::newRow("Formation, 6 Teams, nur F") << true << 6 << 0;
+        QTest::newRow("Formation, 8 Teams, nur F") << true << 8 << 0;
+        QTest::newRow("Formation, 8 Teams, 1 und F") << true << 8 << 5;
+        QTest::newRow("Paare, 8, nur F") << false << 8 << 0;
+        QTest::newRow("Paare, 12, 1 und F") << false << 12 << 6;
+    }
+    void ergebnisseAbsoluteEndrunde()
+    {
+        // „F“ vergibt die Plätze, auch wenn der Rundenplan hier eine Vorrunde vorsähe: Das Turnier ist fertig.
+        QFETCH(bool, formation);
+        QFETCH(int, starter);
+        QFETCH(int, finalisten);
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(starter, 10, formation ? QStringLiteral("FORMATION LATIN") : QStringLiteral("LATIN"));
+        d.wettbewerb.status = QStringLiteral("Closed");
+        const auto runde = [&](const QString &name, int n) {
+            for (int i = 0; i < n; ++i) {
+                WdsfRunde r;
+                r.name = name;
+                r.maxAbweichung = 1.0;
+                for (const QString &tanzname : formation ? QStringList{QStringLiteral("FORMATION LATIN")} : latein()) {
+                    WdsfTanz tanz;
+                    tanz.name = tanzname;
+                    tanz.gruppentanz = !formation;
+                    for (int k = 0; k < 10; ++k) {
+                        WdsfWertung w;
+                        w.art = QStringLiteral("onScale3");
+                        w.wertungsrichter = 100 + k;
+                        const double wert = 9.5 - 0.25 * i;
+                        if (formation)
+                            w.komponenten = k % 2 == 0 ? QMap<QString, double>{{QStringLiteral("tq"), wert}, {QStringLiteral("mm"), wert}}
+                                                       : QMap<QString, double>{{QStringLiteral("ps"), wert}, {QStringLiteral("cp"), wert}};
+                        else
+                            w.komponenten = {{k % 2 == 0 ? QStringLiteral("tq") : QStringLiteral("mm"), wert}};
+                        tanz.wertungen << w;
+                    }
+                    r.taenze << tanz;
+                }
+                d.teilnehmer[i].runden << r;
+            }
+        };
+        if (finalisten)
+            runde(QStringLiteral("1"), starter);
+        runde(QStringLiteral("F"), finalisten ? finalisten : starter);
+        for (int i = 0; i < starter; ++i)
+            d.teilnehmer[i].platz = i + 1;
+        WdsfVeranstaltungsdaten alle;
+        alle.wettbewerbe = {d};
+        WdsfImportbericht b;
+        const Veranstaltung v = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+        const Turnier &t = v.turniere[0];
+        const QByteArray bericht = b.hinweise.join('\n').toUtf8();
+        QVERIFY2(t.runden.size() == size_t(finalisten ? 2 : 1), bericht.constData());
+        for (const Runde &r : t.runden)
+            QVERIFY(istAjsRunde(r));
+        if (finalisten)
+            QVERIFY(!istPlatzierungsrunde(t.runden[0]));
+        QVERIFY(istPlatzierungsrunde(t.runden.back()));
+        QVERIFY2(endergebnisSteht(t), bericht.constData());
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QCOMPARE(b.abgeschlossen, 1);
+        QVERIFY2(b.plaetzeVerglichen == starter && b.plaetzeGleich == starter, bericht.constData());
+    }
+
     void soloAusDaten()
     {
         // Wie im Echtlauf: participants.single, eine Person in „athletes“, noch keine Startnummer.
@@ -1620,6 +1803,13 @@ private slots:
         QVERIFY(daten.wettbewerbe.first().teilnehmer.isEmpty());
         for (const QString &anfrage : a.api.anfragen)
             QVERIFY2(!anfrage.contains(QStringLiteral("participant")), qPrintable(anfrage));
+        QVERIFY(daten.wettbewerbe.first().wettbewerb.status.isEmpty());
+        // Mit Ergebnissen holt der Lader den fehlenden Status nach: Daran hängt der Abschluss.
+        WdsfUebernahme was;
+        was.ergebnisse = true;
+        lader.ladeDaten({}, {w}, was);
+        QTRY_COMPARE_WITH_TIMEOUT(fertig.size(), 2, 5000);
+        QCOMPARE(fertig.last().first().value<WdsfVeranstaltungsdaten>().wettbewerbe.first().wettbewerb.status, QStringLiteral("Registering"));
     }
 };
 
