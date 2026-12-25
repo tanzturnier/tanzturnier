@@ -68,6 +68,8 @@ struct Kontext {
     std::function<void(int turnier, bool ausfall)> esvDatei;
     // Turnierseite im Hauptfenster mit dem Reiter „Wertungsrichter“ (Zuteilung zum Turnier).
     std::function<void(int turnier)> wertungsrichterZuteilen;
+    // Zentrale Liste der Wertungsrichter (Name, Verein, Kennung).
+    std::function<void(int turnier)> wertungsrichterStammdaten;
     // R13: Sicherung vor dem Ersetzen von Runden. kannSichern: Sicherung
     // eingeschaltet und Veranstaltung gespeichert. sichereVorErsetzen legt die
     // Sicherung des aktuellen Stands an; false mit Grund in `fehler`.
@@ -227,7 +229,9 @@ public:
     // Fläche zuordnen (0 = keine).
     void setzeFlaeche(int flaecheId);
     QPushButton *panelKnopf() const { return m_panelKnopf; }
-    // Ersatz für die Begründungsabfrage beim Leitungswechsel (Selbsttest).
+    // Grund, warum die Zuteilung nur angezeigt wird (nach der ersten Wertung).
+    QLabel *zuteilungGesperrt() const { return m_wrGesperrt; }
+    // Ersatz für die Begründungsabfrage bei Leitungswechsel und Korrektur der Zuteilung (Selbsttest).
     void setzeBegruendungsabfrage(std::function<QString(const QString &, const QString &)> f) { m_abfrage = std::move(f); }
     QComboBox *turnierleiterWahl() const { return m_turnierleiter; }
     // Reiter „Wertungsrichter“ (Zuteilung zum Turnier) zeigen.
@@ -255,6 +259,7 @@ private:
     const Wettbewerbsart *wettbewerbsart() const;
 
     QLabel *m_kopf;
+    QLabel *m_wrGesperrt = nullptr;
     QTabWidget *m_reiter;
     QLineEdit *m_titel, *m_nummer, *m_wdsfNummer, *m_kuerzel, *m_zulassung;
     QDateEdit *m_datum;

@@ -2016,6 +2016,36 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                    QStringLiteral("Rundenermittlung: Wertungssystem als Text, Nachrücken ab der zweiten Runde, Pausenhinweis oben"));
         }
         bild(QStringLiteral("runde-%1-auslosung").arg(ri));
+        {
+            // Wechsel in der Pause: derselbe Dialog wie im Menü „Sonderfall …“, gilt schon für die angelegte Runde.
+            auto &tm = const_cast<Turnier &>(t); // dasselbe Objekt wie in der Ablaufseite
+            const Turnier vorher = tm;
+            const QString name = kernText(rundenName(t, ri));
+            const bool text = a->wrAusfallKnopf()->isVisibleTo(a)
+                              && a->gerichtswechselText().contains(QStringLiteral("ab dieser Runde (%1)").arg(name));
+            QString imDialog;
+            QTimer::singleShot(0, a, [&] {
+                if (QWidget *d = QApplication::activeModalWidget()) {
+                    for (QLabel *l : d->findChildren<QLabel *>())
+                        if (l->objectName() == QStringLiteral("ablaufstatus"))
+                            imDialog = l->text();
+                    if (ri > 0 && !bildPfad.isEmpty())
+                        d->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-%1-wr-ausfall.png").arg(paare)));
+                    d->close();
+                }
+            });
+            a->wrAusfallKnopf()->click();
+            const int weg = t.wertungsrichterIds.front();
+            a->wertungsrichterFaelltAus(weg, QStringLiteral("Selbsttest"), true);
+            const auto &ids = effektiveWertungsrichter(t, t.runden[static_cast<size_t>(ri)]);
+            const bool gilt = ids.size() + 1 == vorher.wertungsrichterIds.size() && std::find(ids.begin(), ids.end(), weg) == ids.end()
+                              && t.ablauf.vermerke.back().text.find("Ab dieser Runde") != std::string::npos
+                              && (ri == 0 || effektiveWertungsrichter(t, t.runden[0]) == effektiveWertungsrichter(vorher, vorher.runden[0]));
+            tm = vorher;
+            a->zeige(0);
+            pruefe(text && gilt && imDialog == a->gerichtswechselText(),
+                   QStringLiteral("Rundenermittlung: „Wertungsrichter fällt aus …“ gilt ab der angelegten, noch leeren Runde (%1)").arg(imDialog));
+        }
         if (!schritt(QStringLiteral("zur Wertung")))
             return;
         {
@@ -2031,6 +2061,27 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                                                     "Auffrischen behält Zettel und Feld"));
         }
         pruefe(!a->weiter(), QStringLiteral("Ablauf: unvollständige Wertungen sperren Weiter"));
+        if (!end) {
+            // Kreuzzahl im Spaltenkopf: leer neutral, erst über dem Soll oder auf dem vermerkten Zettel rot.
+            ZettelTabelle *z = a->zettel();
+            auto rot = [z] { return z->horizontalHeaderItem(0)->foreground().style() != Qt::NoBrush; };
+            const int zahl = z->rowCount(), soll = r.zuQualifizieren;
+            const bool leer = !rot();
+            bild(QStringLiteral("runde-%1-wertung-leer").arg(ri));
+            for (int i = 0; i < std::min(zahl, soll + 1); ++i)
+                z->trageEin(i, 0, 1);
+            const bool zuViel = zahl <= soll || rot();
+            for (int i = 1; i < std::min(zahl, soll + 1); ++i)
+                z->trageEin(i, 0, 0);
+            const bool offen = !rot();
+            a->zettelFertig()->setChecked(true);
+            const bool vermerkt = soll == 1 || rot();
+            a->zettelFertig()->setChecked(false);
+            z->trageEin(0, 0, 0);
+            z->setCurrentCell(1, 0);
+            pruefe(leer && zuViel && offen && vermerkt && erfassteWertungen(r) == 0,
+                   QStringLiteral("Kreuzrunde: Kreuzzahl im Spaltenkopf erst rot, wenn zu viele Kreuze da sind oder der Zettel vermerkt ist"));
+        }
         const bool mitGleichstand = paare == 14 && ri == 1;
         const int n = static_cast<int>(r.startnummern.size());
         {
@@ -2331,6 +2382,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                    QStringLiteral("Rückfragetext Runden ersetzen: Anlass vorn, Zahl der Wertungen, „Fortfahren?“"));
         }
         bild(QStringLiteral("runde-%1-wertung").arg(ri));
+        pruefe(a->gerichtswechselText().contains(QStringLiteral("ab der nächsten Runde; die laufende Runde (%1) wird mit %2")
+                                                     .arg(kernText(rundenName(t, ri)), a->zettelLeiste()->eintraege().front().kennung)),
+               QStringLiteral("Wertungen erfassen: Wechsel im Wertungsgericht gilt nach der ersten Wertung ab der nächsten Runde (%1)")
+                   .arg(a->gerichtswechselText()));
         if (kuerzelRunde) {
             // B5: „Weiter“ per Tastenkürzel, wenn freigegeben.
             auto *kuerzel = a->findChild<QShortcut *>(QStringLiteral("weiterKuerzel"));
@@ -2501,7 +2556,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                            && a->weiterKnopf()->property("hauptaktion").toBool() && tz->parentWidget() == a->weiterKnopf()->parentWidget()
                            && tz->geometry().left() >= a->weiterKnopf()->geometry().right(),
                        QStringLiteral("Turnierende: „Trotzdem abschließen …“ als normaler Knopf rechts neben dem Hauptknopf, nicht als Hauptaktion"));
-                // B20: Fehler im Wertungsgericht mit Knopf „Wertungsgericht prüfen …“.
+                // B20: Fehler im Wertungsgericht mit Knopf; nach gewerteten Runden zu den Angaben der Wertungsrichter.
                 const bool wgFehler = std::any_of(punkte.begin(), punkte.end(), [](const Abschlusspunkt &p) {
                     return p.aktion == Abschlussaktion::Wertungsgericht;
                 });
@@ -2510,16 +2565,45 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     for (int i = 0; i < ol->count(); ++i)
                         if (QWidget *w = ol->itemWidget(ol->item(i)))
                             for (QPushButton *b : w->findChildren<QPushButton *>())
-                                if (b->text() == QStringLiteral("Wertungsgericht prüfen …"))
+                                if (b->text() == QStringLiteral("Angaben der Wertungsrichter …"))
                                     wg = b;
-                    pruefe(wg != nullptr, QStringLiteral("Turnierende: Knopf „Wertungsgericht prüfen …“ beim Fehler im Wertungsgericht"));
+                    pruefe(wg != nullptr, QStringLiteral("Turnierende: Knopf „Angaben der Wertungsrichter …“ beim nicht mehr korrigierbaren Verstoß"));
+                    if (wg) {
+                        wg->click();
+                        warte();
+                        pruefe(f.wertungsrichterSeite()->isVisibleTo(&f),
+                               QStringLiteral("Turnierende: der Knopf öffnet die Liste der Wertungsrichter, nicht die Zuteilung"));
+                    }
                     bool klartext = false;
                     for (int i = 0; i < ol->count(); ++i)
                         klartext |= ol->item(i)->text().startsWith(QStringLiteral("Offen: Wertungsgericht: "))
                                     && ol->item(i)->text().contains(QStringLiteral("D 8.3.3"));
-                    pruefe(klartext && text.contains(QStringLiteral("nicht mehr korrigierbar")) && !text.contains(QStringLiteral("erst korrigieren")),
+                    pruefe(klartext && text.contains(QStringLiteral("nicht mehr korrigierbar"))
+                               && text.contains(QStringLiteral("Angaben der Wertungsrichter (Verein, Kennung) prüfen")) && !text.contains(QStringLiteral("erst korrigieren")),
                            QStringLiteral("Turnierende: Verstoß im Wertungsgericht im Klartext, nach gewerteten Runden nicht „erst korrigieren“ (%1)").arg(text));
                 }
+            }
+            {
+                // Nach der ersten Wertung zeigt die Zuteilung nur noch an, mit Grund; auch ein Umweg ändert nichts.
+                f.zeigeSeite(Seitenart::Turnier, 0);
+                TurnierSeite *ts = f.turnierSeite();
+                ts->zeigeWertungsrichter();
+                warte();
+                const auto vorher = t.wertungsrichterIds;
+                const int wertungen = erfassteWertungen(t.runden.front());
+                bool fest = ts->zuteilungGesperrt()->isVisibleTo(ts)
+                            && ts->zuteilungGesperrt()->text().contains(QStringLiteral("Wertungsrichter fällt aus …"));
+                for (int z = 0; z < ts->wertungsrichterTabelle()->rowCount(); ++z) {
+                    QTableWidgetItem *it = ts->wertungsrichterTabelle()->item(z, 0);
+                    fest = fest && !(it->flags() & Qt::ItemIsUserCheckable);
+                    const Qt::CheckState stand = it->checkState();
+                    it->setCheckState(stand == Qt::Checked ? Qt::Unchecked : Qt::Checked);
+                    fest = fest && ts->wertungsrichterTabelle()->item(z, 0)->checkState() == stand;
+                }
+                pruefe(fest && t.wertungsrichterIds == vorher && erfassteWertungen(t.runden.front()) == wertungen,
+                       QStringLiteral("Zuteilung: nach der ersten Wertung gesperrt, Grund und Weg über „Sonderfall …“ sichtbar"));
+                if (!bildPfad.isEmpty())
+                    foto(f, QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-%1-zuteilung-gesperrt.png").arg(paare)));
             }
             // B14: Nachweis „Abweichende Zahl … genehmigt“ nur, wenn eine Genehmigung nötig war, dann vorbelegt.
             pruefe(ersatzId ? !a->genehmigtNachweis()->isHidden() && a->genehmigtNachweis()->isChecked()

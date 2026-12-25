@@ -239,9 +239,14 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         StartgeldBereich *g = d.startgeldBereich();
         standVorher = g->stand()->text();
         quittungVorBuchung = g->quittungKnopf()->isEnabled();
+        g->betragFeld()->setText(QStringLiteral("0"));
+        g->buchenKnopf()->click();
+        const bool fehlerRot = !g->meldung()->text().isEmpty() && g->meldung()->objectName() == QStringLiteral("warnung");
         g->betragFeld()->setText(QStringLiteral("5,00"));
         g->buchenKnopf()->click();
         standNachher = g->stand()->text();
+        pruefe(fehlerRot && g->meldung()->text().endsWith(QStringLiteral("gebucht.")) && g->meldung()->objectName() == QStringLiteral("erfolg"),
+               QStringLiteral("Startgeld: „… gebucht.“ als Erfolg, nur Fehler rot"));
         if (g->quittungKnopf()->isEnabled())
             g->quittungKnopf()->click();
         foto(d, "checkin-startgeld.png");

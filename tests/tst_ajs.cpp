@@ -920,11 +920,26 @@ private slots:
         QCOMPARE(ajsGruppeVon(t.runden[1].ajs, 9), ajsGruppeVon(t.runden[0].ajs, 3)); // übernimmt den Platz
         QVERIFY(ajsGruppeVon(t.runden[1].ajs, 3) < 0);
         QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
+        // Wechsel in der Pause: Die angelegte Runde ist leer, der Ersatz gilt schon in ihr.
+        t.ablauf.runde = 1;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        QCOMPARE(gerichtswechselAbRunde(t), 1);
+        const int gruppe = ajsGruppeVon(t.runden[1].ajs, 5);
+        QVERIFY(setzeErsatzwertungsrichter(t, 5, 10));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 10, 6, 7, 8}));
+        QCOMPARE(ajsGruppeVon(t.runden[1].ajs, 10), gruppe);
+        QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
+        // Ab dem ersten AJS-Wert (auch aus einem Digi-Bogen) bleibt das Gericht der Runde samt Gruppen.
+        setzeAjsWertung(t.runden[1].ajs, 0, 2, 10, 700);
+        const auto fest = t.runden[1].ajs.gruppen;
+        QVERIFY(setzeErsatzwertungsrichter(t, 6, 11));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 10, 6, 7, 8}));
+        QCOMPARE(t.runden[1].ajs.gruppen, fest);
         // Zwei fallen aus derselben Gruppe aus: neuer Vorschlag mit gleich großen Gruppen.
         std::vector<int> rest = ohne.wertungsrichterIds;
         std::erase(rest, gruppen[0][0]);
         std::erase(rest, gruppen[0][1]);
-        aendereWertungsgerichtAbNaechsterRunde(ohne, rest);
+        setzeWertungsrichter(ohne, rest);
         QVERIFY2(legeFolgerundeNachAjsAn(ohne, 0, 3, Rundenart::Endrunde, wdsf(), &fehler), fehler.c_str());
         QCOMPARE(effektiveWertungsrichter(ohne, ohne.runden[1]), rest);
         QCOMPARE(ohne.runden[1].ajs.gruppen[0].size(), std::size_t(3));

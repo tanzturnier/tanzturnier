@@ -146,10 +146,30 @@ bool wendePanelAn(const Veranstaltung &v, Turnier &t, int panelId);
 std::string wrKennung(int index);
 // Vergibt die Kennungen der zentralen Liste fortlaufend in ihrer Reihenfolge.
 void vergebeKennungen(Veranstaltung &v);
-// Setzt Tänze/Wertungsrichter des Turniers; vorhandene Wertungen der Runden,
-// die die Turnierliste erben, wandern mit ihrem Tanz/Wertungsrichter mit.
+// Setzt die Tänze des Turniers; vorhandene Wertungen der Runden, die die
+// Turnierliste erben, wandern mit ihrem Tanz mit.
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
+
+// Welches Wertungsgericht hat eine Runde?
+// - Ist in ihr etwas erfasst (Kreuz, Platz, Lift, AJS-Wert, Kreuzsumme, abgesendeter
+//   Digi-Bogen, Zettelvermerk) oder ist sie beendet, behält sie ihr Gericht unveränderlich
+//   (Runde::wertungsrichterIds, sobald das des Turniers wechselt); ebenso die Runden vor
+//   der laufenden.
+// - Jede andere angelegte Runde, auch die laufende, folgt dem Turniergericht.
+// Für Stichrunden gilt dasselbe. Alle Wege laufen über setzeWertungsrichter.
+bool rundeGewertet(const Runde &r);
+bool stichrundeGewertet(const Stichrunde &s);
+// Erste Runde (Index), für die ein Wechsel des Wertungsgerichts jetzt gilt;
+// Turnierablauf::runde = laufende Runde, größer = erst eine spätere.
+int gerichtswechselAbRunde(const Turnier &t);
+// Mit dem bisherigen Gericht aufgerufen, holt es nur Runden zurück, die noch ein eigenes
+// führen, obwohl in ihnen nichts (mehr) erfasst ist.
 void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu);
+// Zuteilung in den Turnierdaten (Ankreuzen): nur, solange in keiner Runde etwas
+// erfasst ist (Korrektur einer falschen Zuteilung). Danach false, nichts ändert
+// sich; Ausfall und Ersatz laufen über den Ablauf (setzeErsatzwertungsrichter).
+bool wertungsgerichtGesperrt(const Turnier &t);
+bool aendereZuteilung(Turnier &t, const std::vector<int> &neu);
 // WR-Gruppe nach einem Wechsel des Wertungsgerichts: Wer an derselben Stelle
 // ersetzt wird, gibt seinen Platz weiter; wer ersatzlos entfällt, verlässt sie.
 std::vector<int> gruppeImNeuenGericht(const std::vector<int> &gruppe, const std::vector<int> &alt, const std::vector<int> &neu);
@@ -159,8 +179,11 @@ std::vector<int> ehemaligeWertungsrichter(const Turnier &t);
 // Kopiert die Wertungsrichter-Zuteilung eines Turniers in andere (Indizes).
 // Zielturniere, die schon begonnen haben, behalten ihr Wertungsgericht.
 void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren);
-// Entfernt einen Wertungsrichter aus der zentralen Liste und allen Zuteilungen.
-void entferneWertungsrichter(Veranstaltung &v, int id);
+// Steht er im Wertungsgericht einer Runde oder Stichrunde, in der schon etwas erfasst ist?
+bool wertungsrichterHatGewertet(const Veranstaltung &v, int id);
+// Entfernt einen Wertungsrichter aus der zentralen Liste und allen Zuteilungen;
+// false (nichts geändert), wenn er schon gewertet hat.
+bool entferneWertungsrichter(Veranstaltung &v, int id);
 
 // Sprache der Wertungsgeräte, "de" oder "en".
 // Bis zur Anmeldung: Englisch, sobald die Veranstaltung ein WDSF-Turnier hat, sonst Deutsch.

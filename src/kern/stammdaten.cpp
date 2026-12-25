@@ -1,5 +1,6 @@
 #include "stammdaten.h"
 #include "kern/satz.h"
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
 
 #include "kern/kombiniert.h"
@@ -666,19 +667,79 @@ std::vector<int> ehemaligeWertungsrichter(const Turnier &t)
     return l;
 }
 
+bool rundeGewertet(const Runde &r)
+{
+    return erfassteWertungen(r) > 0 || !r.erfassteZettel.empty() || !r.lifts.empty() || !r.beendet.empty();
+}
+
+bool stichrundeGewertet(const Stichrunde &s)
+{
+    if (!s.erfassteZettel.empty())
+        return true;
+    for (const auto &tanz : s.wertungen)
+        for (const auto &zeile : tanz)
+            if (std::any_of(zeile.begin(), zeile.end(), [](int w) { return w != 0; }))
+                return true;
+    return false;
+}
+
+bool wertungsgerichtGesperrt(const Turnier &t)
+{
+    return t.ablauf.zustand == Ablaufzustand::Abgeschlossen || std::any_of(t.runden.begin(), t.runden.end(), rundeGewertet)
+           || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), stichrundeGewertet);
+}
+
+int gerichtswechselAbRunde(const Turnier &t)
+{
+    // Runden vor der laufenden sind vorbei, auch wenn (etwa nach einem Import) nichts erfasst ist.
+    int ab = turnierHatBegonnen(t) ? std::max(0, t.ablauf.runde) : 0;
+    for (int i = ab; i < static_cast<int>(t.runden.size()); ++i)
+        if (rundeGewertet(t.runden[static_cast<std::size_t>(i)]))
+            ab = i + 1;
+    return ab;
+}
+
 void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu)
 {
-    for (Runde &r : t.runden) {
-        if (!r.wertungsrichterIds.empty())
+    const bool wechsel = neu != t.wertungsrichterIds;
+    const int ab = gerichtswechselAbRunde(t);
+    for (int i = 0; i < static_cast<int>(t.runden.size()); ++i) {
+        Runde &r = t.runden[static_cast<std::size_t>(i)];
+        if (i < ab) { // gewertet oder vorbei: behält das bisherige Wertungsgericht
+            if (wechsel && r.wertungsrichterIds.empty())
+                r.wertungsrichterIds = t.wertungsrichterIds;
             continue;
-        for (auto &tanz : r.wertungen)
-            for (auto &zeile : tanz)
-                zeile = umordnen(zeile, t.wertungsrichterIds, neu);
+        }
+        const std::vector<int> alt = effektiveWertungsrichter(t, r);
         for (Wrgruppe &g : r.wrGruppen)
-            g.wertungsrichterIds = gruppeImNeuenGericht(g.wertungsrichterIds, t.wertungsrichterIds, neu);
+            g.wertungsrichterIds = gruppeImNeuenGericht(g.wertungsrichterIds, alt, neu);
+        r.ajs.gruppen = ajsGruppenImGericht(r.ajs.gruppen, alt, neu);
+        r.wertungsrichterIds.clear();
+        r.wertungen.clear(); // nichts erfasst; normalisiere stellt die Spalten her
+    }
+    for (Stichrunde &s : t.stichrunden) {
+        if (stichrundeGewertet(s)) {
+            if (wechsel && s.wertungsrichterIds.empty())
+                s.wertungsrichterIds = t.wertungsrichterIds;
+            continue;
+        }
+        s.wertungsrichterIds = neu;
+        for (auto &tanz : s.wertungen)
+            for (auto &zeile : tanz)
+                zeile.assign(neu.size(), 0);
     }
     t.wertungsrichterIds = neu;
     normalisiere(t);
+}
+
+bool aendereZuteilung(Turnier &t, const std::vector<int> &neu)
+{
+    if (neu == t.wertungsrichterIds)
+        return true;
+    if (wertungsgerichtGesperrt(t))
+        return false;
+    setzeWertungsrichter(t, neu);
+    return true;
 }
 
 void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren)
@@ -692,8 +753,24 @@ void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<
             setzeWertungsrichter(v.turniere[static_cast<size_t>(i)], ids);
 }
 
-void entferneWertungsrichter(Veranstaltung &v, int id)
+bool wertungsrichterHatGewertet(const Veranstaltung &v, int id)
 {
+    auto drin = [id](const std::vector<int> &ids) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    for (const Turnier &t : v.turniere) {
+        for (const Runde &r : t.runden)
+            if (rundeGewertet(r) && drin(effektiveWertungsrichter(t, r)))
+                return true;
+        for (const Stichrunde &s : t.stichrunden)
+            if (stichrundeGewertet(s) && drin(s.wertungsrichterIds.empty() ? t.wertungsrichterIds : s.wertungsrichterIds))
+                return true;
+    }
+    return false;
+}
+
+bool entferneWertungsrichter(Veranstaltung &v, int id)
+{
+    if (wertungsrichterHatGewertet(v, id))
+        return false;
     auto ohne = [id](std::vector<int> ids) {
         ids.erase(std::remove(ids.begin(), ids.end(), id), ids.end());
         return ids;
@@ -717,6 +794,7 @@ void entferneWertungsrichter(Veranstaltung &v, int id)
     v.wertungsrichter.erase(std::remove_if(v.wertungsrichter.begin(), v.wertungsrichter.end(),
                                            [id](const Wertungsrichter &w) { return w.id == id; }),
                             v.wertungsrichter.end());
+    return true;
 }
 
 void normalisiere(Turnier &t)

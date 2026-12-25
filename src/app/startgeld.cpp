@@ -19,6 +19,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStyle>
 #include <QSysInfo>
 #include <QTableWidget>
 #include <QUuid>
@@ -170,7 +171,7 @@ StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidge
     connect(m_buchen, &QPushButton::clicked, this, [this] {
         QString f;
         if (!buche(&f))
-            m_meldung->setText(f);
+            melde(f);
     });
     // Eingabetaste im Betragsfeld bucht und geht NICHT an den Dialog weiter
     // (dort wäre sie „Speichern und Startnummer drucken“).
@@ -179,14 +180,14 @@ StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidge
         const QTableWidgetItem *i = m_tabelle->currentRow() >= 0 ? m_tabelle->item(m_tabelle->currentRow(), 0) : nullptr;
         QString f;
         if (!i)
-            m_meldung->setText(tr("Bitte zuerst die zurückzunehmende Buchung wählen."));
+            melde(tr("Bitte zuerst die zurückzunehmende Buchung wählen."));
         else if (!nimmZurueck(i->data(Qt::UserRole).toString().toStdString(), &f))
-            m_meldung->setText(f);
+            melde(f);
     });
     connect(m_quittung, &QPushButton::clicked, this, [this] {
         QString f;
         if (!zeigeQuittung(&f))
-            m_meldung->setText(f);
+            melde(f);
     });
     connect(m_tabelle, &QTableWidget::currentCellChanged, this, [this](int z) {
         const QTableWidgetItem *i = z >= 0 ? m_tabelle->item(z, 0) : nullptr;
@@ -202,11 +203,19 @@ bool StartgeldBereich::eventFilter(QObject *o, QEvent *e)
         if (taste == Qt::Key_Return || taste == Qt::Key_Enter) {
             QString f;
             if (m_buchen->isEnabled() && !buche(&f))
-                m_meldung->setText(f);
+                melde(f);
             return true;
         }
     }
     return QGroupBox::eventFilter(o, e);
+}
+
+void StartgeldBereich::melde(const QString &text, const char *art)
+{
+    m_meldung->setText(text);
+    m_meldung->setObjectName(QString::fromLatin1(art));
+    m_meldung->style()->unpolish(m_meldung);
+    m_meldung->style()->polish(m_meldung);
 }
 
 void StartgeldBereich::sperreBisBestaetigt(const std::string &kennung)
@@ -223,7 +232,7 @@ void StartgeldBereich::zahlungAbgelehnt(const std::string &kennung, const QStrin
         return;
     m_wartetAuf.clear();
     m_buchen->setEnabled(true);
-    m_meldung->setText(tr("Nicht gebucht: %1").arg(kernText(grund)));
+    melde(tr("Nicht gebucht: %1").arg(kernText(grund)));
     aktualisiere();
 }
 
@@ -244,7 +253,7 @@ void StartgeldBereich::aktualisiereStand()
     if (wartet() && findeZahlung(m_v, m_wartetAuf)) {
         m_wartetAuf.clear();
         m_buchen->setEnabled(true);
-        m_meldung->setText(tr("Vom Hauptrechner gebucht."));
+        melde(tr("Vom Hauptrechner gebucht."), "erfolg");
     }
     const StartgeldStarter s = startgeldDesStarters(m_v, m_starter);
     QString text = tr("Soll <b>%1</b> · bezahlt %2 · <b>offen %3</b>").arg(euro(s.soll), euro(s.bezahlt), euro(s.offen));
@@ -296,8 +305,8 @@ bool StartgeldBereich::buche(QString *fehler)
     if (f.isEmpty()) {
         const Zahlung z = neueZahlung(m_starter, *betrag, static_cast<Zahlart>(m_zahlart->currentData().toInt()), m_kasse, jetzt());
         if (m_weg(z, &f)) {
-            m_meldung->setText(m_ueberNetz ? tr("%1 an den Hauptrechner übertragen.").arg(euro(z.betrag))
-                                           : tr("%1 gebucht.").arg(euro(z.betrag)));
+            melde(m_ueberNetz ? tr("%1 an den Hauptrechner übertragen.").arg(euro(z.betrag)) : tr("%1 gebucht.").arg(euro(z.betrag)),
+                  m_ueberNetz ? "hinweis" : "erfolg");
             if (m_ueberNetz)
                 sperreBisBestaetigt(z.kennung); // kein zweites Kassieren, bevor der Stand zurück ist
             aktualisiere();
@@ -342,7 +351,8 @@ bool StartgeldBereich::nimmZurueck(const std::string &kennung, QString *fehler)
         const Zahlung r = ruecknahmeVon(*o, neueZahlung(m_starter, 0, o->art, m_kasse).kennung, jetzt(),
                                         m_kasse.rechner.toStdString(), m_kasse.benutzer.toStdString());
         if (m_weg(r, &f)) {
-            m_meldung->setText(m_ueberNetz ? tr("Rücknahme an den Hauptrechner übertragen.") : tr("Buchung zurückgenommen."));
+            melde(m_ueberNetz ? tr("Rücknahme an den Hauptrechner übertragen.") : tr("Buchung zurückgenommen."),
+                  m_ueberNetz ? "hinweis" : "erfolg");
             if (m_ueberNetz)
                 sperreBisBestaetigt(r.kennung);
             aktualisiere();

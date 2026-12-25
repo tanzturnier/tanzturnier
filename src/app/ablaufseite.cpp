@@ -664,6 +664,12 @@ QWidget *AblaufSeite::baueRundenermittlung()
     l->addWidget(los);
     auto *nz = new QHBoxLayout;
     nz->addWidget(m_nachruecken);
+    // Wechsel in der Pause: derselbe Dialog wie „Sonderfall …“ in „Wertungen erfassen“.
+    m_wrAusfall = knopf(tr("Wertungsrichter fällt aus …"), w);
+    m_wrAusfall->setObjectName(QStringLiteral("wrAusfall"));
+    m_wrAusfall->setToolTip(tr("Ausfall vermerken, mit den übrigen weiterwerten oder einen Ersatz einsetzen"));
+    connect(m_wrAusfall, &QPushButton::clicked, this, &AblaufSeite::wrAusfallDialog);
+    nz->addWidget(m_wrAusfall);
     nz->addStretch();
     l->addLayout(nz);
     l->addStretch();
@@ -1602,6 +1608,8 @@ void AblaufSeite::zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen
     m_warnung->setVisible(!warnungen.empty());
     m_wrEinchecken->setVisible(
         m_k.wrCheckin && gibt([](const Startwarnung &w) { return w.thema == Startwarnung::Thema::Anwesenheit; }));
+    // Sobald etwas erfasst ist, zeigt die Zuteilung nur noch an.
+    m_wrPruefen->setText(turnier() && wertungsgerichtGesperrt(*turnier()) ? tr("Wertungsgericht ansehen …") : tr("Wertungsgericht ändern …"));
     m_wrPruefen->setVisible(m_k.wertungsrichterZuteilen && !m_wrZuteilen->isVisibleTo(this)
                             && gibt([](const Startwarnung &w) { return w.thema == Startwarnung::Thema::Wertungsgericht; }));
     QStringList zeilen;
@@ -2726,12 +2734,13 @@ void AblaufSeite::fuelleZettel()
     m_zettelFertig->setVisible(!platz);
     m_zettelTasten->setVisible(platz);
     if (!platz) {
-        // Kreuze je Tanz gegen das Soll stehen im Spaltenkopf, rot bei Abweichung.
+        // Kreuze je Tanz gegen das Soll stehen im Spaltenkopf. Rot erst, wenn es falsch ist:
+        // zu viele Kreuze oder ein als vollständig vermerkter Zettel mit Abweichung.
         for (int d = 0; d < static_cast<int>(taenze.size()) && d < 64; ++d) {
             auto *kopfzelle = m_zettel->horizontalHeaderItem(d);
             if (!kopfzelle)
                 continue;
-            const bool ab = kreuzeJeTanz[d] != r->zuQualifizieren;
+            const bool ab = kreuzeJeTanz[d] > r->zuQualifizieren || (fertig && kreuzeJeTanz[d] != r->zuQualifizieren);
             kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
             kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
         }
@@ -3325,12 +3334,43 @@ void AblaufSeite::beschlussDialog()
         meldung(titel, fehler.join(u'\n'));
 }
 
+bool AblaufSeite::gerichtswechselAbDieserRunde() const
+{
+    const Turnier *t = turnier();
+    return t && gerichtswechselAbRunde(*t) <= std::max(0, t->ablauf.runde);
+}
+
+QString AblaufSeite::gerichtswechselText() const
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r)
+        return {};
+    const QString name = kernText(rundenName(*t, t->ablauf.runde));
+    if (gerichtswechselAbDieserRunde())
+        return tr("Der Wechsel gilt ab dieser Runde (%1); in ihr ist noch nichts erfasst.\n"
+                  "Schon gedruckte Zettel dieser Runde neu drucken. Ist sie schon an Digis freigegeben, neu freigeben.").arg(name);
+    QStringList wer;
+    for (int id : effektiveWertungsrichter(*t, *r)) {
+        const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
+        wer << (w && !w->kennung.empty() ? qs(w->kennung) : wrName(id));
+    }
+    return tr("Der Wechsel gilt ab der nächsten Runde; die laufende Runde (%1) wird mit %2 zu Ende gewertet.")
+        .arg(name, wer.join(QStringLiteral(", ")));
+}
+
 void AblaufSeite::wrAusfallDialog()
 {
     Turnier *t = turnier();
     Runde *r = runde();
     if (!t || !r)
         return;
+    // Wechsel nach einer inzwischen gelöschten Eingabe: Die wieder leere Runde folgt dem Turnier.
+    if (gerichtswechselAbDieserRunde() && effektiveWertungsrichter(*t, *r) != t->wertungsrichterIds) {
+        setzeWertungsrichter(*t, t->wertungsrichterIds);
+        geaendert();
+        aktualisiere();
+    }
     const Regelwerk &fassung = regelnDesTurniers(*m_k.v, *t);
     const bool chair = t->rollen.chairmanId && findeFunktionaer(*m_k.v, t->rollen.chairmanId);
     const Ersatzpruefung ersatz = pruefeWertungsrichterErsatz(turnierHatBegonnen(*t), chair, fassung);
@@ -3338,17 +3378,20 @@ void AblaufSeite::wrAusfallDialog()
     d.setWindowTitle(tr("Wertungsrichter fällt aus"));
     auto *form = new QFormLayout(&d);
     auto *wr = new QComboBox(&d);
-    const auto richter = richterDerRunde(*m_k.v, *t, *r);
-    const auto &ids = effektiveWertungsrichter(*t, *r);
-    for (size_t i = 0; i < ids.size(); ++i)
-        wr->addItem(kennungText(richter, static_cast<int>(i)) + QStringLiteral(" ") + richterName(richter, static_cast<int>(i)), ids[i]);
+    // Das Turniergericht; wer nur noch in der laufenden Runde wertet, ist schon ausgetauscht.
+    for (int id : t->wertungsrichterIds)
+        wr->addItem(wrName(id), id);
     QStringList lage;
     for (const Pruefhinweis &h : pruefeWertungsrichterAusfall(static_cast<int>(t->wertungsrichterIds.size()), 1,
                                                               kontext().sollWertungsrichter, fassung))
         lage << kernText(h.text);
     auto *info = new QLabel(lage.join(QStringLiteral("\n")) + QStringLiteral("\n\n") + kernText(ersatz.text), &d);
     info->setWordWrap(true);
-    auto *weiter = new QRadioButton(tr("Ab der nächsten Runde mit den verbliebenen Wertungsrichtern weiterwerten"), &d);
+    auto *geltung = new QLabel(gerichtswechselText(), &d);
+    geltung->setObjectName(QStringLiteral("ablaufstatus"));
+    geltung->setProperty("zustand", QStringLiteral("hinweis"));
+    geltung->setWordWrap(true);
+    auto *weiter = new QRadioButton(tr("Mit den verbliebenen Wertungsrichtern weiterwerten"), &d);
     auto *ersetzen = new QRadioButton(ersatz.regel == Ersatzregel::NurDurchChairperson
                                           ? tr("Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson)")
                                           : tr("Ersatzwertungsrichter einsetzen"),
@@ -3373,7 +3416,14 @@ void AblaufSeite::wrAusfallDialog()
         bestaetigt->setEnabled(an);
     });
     auto *grund = new QLineEdit(&d);
+    // Umbrechende Texte brauchen im Formular eine feste Mindesthöhe, sonst schneidet es sie ab.
+    for (QLabel *text : {info, geltung}) {
+        text->ensurePolished();
+        text->setMinimumWidth(560);
+        text->setMinimumHeight(text->heightForWidth(560));
+    }
     form->addRow(info);
+    form->addRow(geltung);
     form->addRow(tr("Wertungsrichter"), wr);
     form->addRow(QString(), weiter);
     form->addRow(QString(), ersetzen);
@@ -3445,12 +3495,17 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
                                                   "Trotzdem einsetzen? Der Verstoß wird im Turnierbericht vermerkt.")
                                                    .arg(zeilen.join(u'\n'))))
         return false;
+    const bool begonnen = turnierHatBegonnen(*t);
+    const bool abDieser = gerichtswechselAbDieserRunde();
     if (!neu || !setzeErsatzwertungsrichter(*t, altId, neuId)) {
         meldung(tr("Ersatzwertungsrichter"), tr("Dieser Ersatz ist nicht möglich (schon im Wertungsgericht?)."));
         return false;
     }
     auto name = [](const Wertungsrichter *w, int id) { return w ? w->kennung + " " + w->name : std::to_string(id); };
-    std::string text = turnierHatBegonnen(*t)
+    std::string text = begonnen && abDieser
+                           ? satz("Ersatzwertungsrichter %1 für %2 ab dieser Runde (%3)", name(neu, neuId), name(alt, altId),
+                                  rundenName(*t, t->ablauf.runde))
+                       : begonnen
                            ? satz("Ersatzwertungsrichter %1 für %2 ab der nächsten Runde", name(neu, neuId), name(alt, altId))
                            : satz("Ersatzwertungsrichter %1 für %2 ab Turnierbeginn", name(neu, neuId), name(alt, altId));
     if (e.regel == Ersatzregel::NurDurchChairperson)
@@ -3463,11 +3518,11 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
         text += satz(". Trotz Regelverstoß eingesetzt – %1", verstoesse);
     vermerke(*t, jetzt(), e.regel == Ersatzregel::NurDurchChairperson ? "Chairperson" : "Wertungsgericht", text);
     geaendert();
-    aktualisiereStatus();
+    aktualisiere(); // auch Zettelleiste und Gruppen: der Wechsel kann schon für diese Runde gelten
     return true;
 }
 
-void AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool abNaechsterRundeOhne)
+void AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne)
 {
     Turnier *t = turnier();
     if (!t)
@@ -3477,19 +3532,22 @@ void AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
                             rundenName(*t, t->ablauf.runde));
     if (!begruendung.isEmpty())
         text += ": " + begruendung.toStdString();
-    if (abNaechsterRundeOhne) {
+    if (weiterOhne) {
+        const bool abDieser = gerichtswechselAbDieserRunde();
         std::vector<int> neu = t->wertungsrichterIds;
         neu.erase(std::remove(neu.begin(), neu.end(), wrId), neu.end());
-        aendereWertungsgerichtAbNaechsterRunde(*t, neu); // begonnene Runden behalten ihres
-        text += satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
-                     "(kein Austausch während des Turniers, %2).",
-                     neu.size(), tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter));
+        setzeWertungsrichter(*t, neu); // gewertete Runden behalten ihres
+        const std::string fs = tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter);
+        text += abDieser ? satz(". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
+                                "(kein Austausch während des Turniers, %2).", neu.size(), fs)
+                         : satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
+                                "(kein Austausch während des Turniers, %2).", neu.size(), fs);
     } else {
         text += satz(". Vorerst nur vermerkt.");
     }
     vermerke(*t, jetzt(), "Wertungsgericht", text);
     geaendert();
-    aktualisiereStatus();
+    aktualisiere();
 }
 
 void AblaufSeite::fuelleQualifikation()
@@ -3656,8 +3714,9 @@ void AblaufSeite::fuelleEnde()
         case Abschlussaktion::Wertungszettel: aktion = tr("Als bereitgelegt vermerken"); break;
         case Abschlussaktion::EsvDatei: aktion = tr("ESV-Ergebnisdatei speichern …"); break;
         case Abschlussaktion::Wertungsgericht:
-            if (m_k.wertungsrichterZuteilen)
-                aktion = tr("Wertungsgericht prüfen …");
+            // Nach gewerteten Runden bleibt das Gericht; berichtigen lassen sich nur die Angaben zu den Personen.
+            if (!p.korrigierbar ? !!m_k.wertungsrichterStammdaten : !!m_k.wertungsrichterZuteilen)
+                aktion = p.korrigierbar ? tr("Wertungsgericht prüfen …") : tr("Angaben der Wertungsrichter …");
             break;
         case Abschlussaktion::Keine: break;
         }
@@ -3683,7 +3742,8 @@ void AblaufSeite::fuelleEnde()
         i->setSizeHint(QSize(0, std::max({b->sizeHint().height() + 6, textHoehe + 8, 34})));
         m_offen->setItemWidget(i, zeile);
         const Abschlussaktion art = p.aktion;
-        connect(b, &QPushButton::clicked, this, [this, art] {
+        const bool zuteilung = p.korrigierbar;
+        connect(b, &QPushButton::clicked, this, [this, art, zuteilung] {
             switch (art) {
             case Abschlussaktion::Ergebnisliste: zeigeListe(Liste::Ergebnisliste); return;
             case Abschlussaktion::Turnierbericht: zeigeListe(Liste::Turnierbericht); return;
@@ -3696,8 +3756,8 @@ void AblaufSeite::fuelleEnde()
                 }
                 return;
             case Abschlussaktion::Wertungsgericht:
-                if (m_k.wertungsrichterZuteilen)
-                    m_k.wertungsrichterZuteilen(m_turnier);
+                if (const auto &oeffne = zuteilung ? m_k.wertungsrichterZuteilen : m_k.wertungsrichterStammdaten)
+                    oeffne(m_turnier);
                 return;
             case Abschlussaktion::Keine: return;
             }

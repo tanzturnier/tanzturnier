@@ -115,11 +115,14 @@ public:
     void trageSchrittvermerkEin(int startnummer, bool disqualifikation);
     void entferneSchrittvermerkFuer(int startnummer);
     bool schrittkontrolleFreigegeben() const;
-    void wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool abNaechsterRundeOhne);
+    void wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne);
     // F2: Ersatzwertungsrichter nach pruefeWertungsrichterErsatz (vor Beginn
     // Turnierleiter, danach nur mit bestätigter Entscheidung der Chairperson
     // und Begründung; ohne Chairperson gesperrt). false = abgelehnt (Meldung).
     bool ersetzeWertungsrichter(int altId, int neuId, const QString &begruendung, bool chairpersonBestaetigt);
+    // Ab welcher Runde ein Ausfall oder Ersatz jetzt gilt, wie im Dialog „Wertungsrichter fällt aus“.
+    QString gerichtswechselText() const;
+    QPushButton *wrAusfallKnopf() const { return m_wrAusfall; }
     // F1: Genehmigung nach TSO D 8.1.8 bestätigen (wer/wann); false bei leerem Text.
     bool bestaetigeGenehmigung(const QString &durch);
     // B5: Zettel des gewählten Wertungsrichters als vollständig vermerken und zum
@@ -260,6 +263,7 @@ private:
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereBeschlussKnoepfe();
     void wrAusfallDialog();
+    bool gerichtswechselAbDieserRunde() const;
     void nachrueckDialog();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
@@ -285,6 +289,7 @@ private:
     void pulse(bool an);
     QLabel *m_warnung;
     QPushButton *m_wrEinchecken, *m_wrPruefen;
+    QPushButton *m_wrAusfall = nullptr; // Schritt „Rundenermittlung“
     QTimer *m_pulsUhr;
     int m_pulse = 0;
     QString m_warnungAlt;

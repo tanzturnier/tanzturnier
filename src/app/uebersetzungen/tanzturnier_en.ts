@@ -1707,10 +1707,6 @@
         <translation>break of at least</translation>
     </message>
     <message>
-        <source>empfohlene Pause</source>
-        <translation>recommended break</translation>
-    </message>
-    <message>
         <source>Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).</source>
         <translation>Number of marks differs from the required %1 on sheet %2 (counted as given, TSO F I 6.7.3).</translation>
     </message>
@@ -4751,10 +4747,6 @@
         <translation>Group %1: %2</translation>
     </message>
     <message>
-        <source>Ersatzwertungsrichter %1 ab der nächsten Runde</source>
-        <translation>Substitute adjudicator %1 from the next round</translation>
-    </message>
-    <message>
         <source>Disqualifikation von Nr. %1 zurückgenommen.</source>
         <translation>Disqualification of no. %1 withdrawn.</translation>
     </message>
@@ -4771,10 +4763,6 @@
         <translation>This round no earlier than %1 (%2 %3 minutes since the end of the previous round, %4).</translation>
     </message>
     <message>
-        <source>%1, davon %2 Fehler (nicht mehr korrigierbar) – Eingabe prüfen, sonst mit Begründung über „Trotzdem abschließen …“.</source>
-        <translation>%1, of which %2 errors (can no longer be corrected) – check the entries, otherwise close with a reason via “Complete anyway …”.</translation>
-    </message>
-    <message>
         <source>Platz %1 war geteilt; die Stichrunde ist angesetzt.</source>
         <translation>Place %1 was tied; the dance-off is scheduled.</translation>
     </message>
@@ -4789,6 +4777,30 @@
     <message>
         <source>. Trotz Regelverstoß eingesetzt – %1</source>
         <translation>. Appointed despite a rule violation – %1</translation>
+    </message>
+    <message>
+        <source>%1, davon %2 Fehler (nicht mehr korrigierbar) – Angaben der Wertungsrichter (Verein, Kennung) prüfen, sonst mit Begründung über „Trotzdem abschließen …“.</source>
+        <translation>%1, of which %2 errors (can no longer be corrected) – check the adjudicators’ details (club, code letter), otherwise close with a reason via “Complete anyway …”.</translation>
+    </message>
+    <message>
+        <source>Diese Runde empfohlen ab %1 Uhr (Pause von %2 Minuten seit dem Ende der vorigen Runde, %3).</source>
+        <translation>This round is recommended from %1 (break of %2 minutes since the end of the previous round, %3).</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter %1 für %2 ab dieser Runde (%3)</source>
+        <translation>Substitute adjudicator %1 for %2 from this round (%3)</translation>
+    </message>
+    <message>
+        <source>. Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet (kein Austausch während des Turniers, %2).</source>
+        <translation>. From this round on, judging continues with the remaining %1 adjudicators (no substitution during the competition, %2).</translation>
+    </message>
+    <message>
+        <source>Zuteilung vor der ersten Wertung berichtigt: %1 zugeteilt</source>
+        <translation>Assignment corrected before the first marks: %1 assigned</translation>
+    </message>
+    <message>
+        <source>Zuteilung vor der ersten Wertung berichtigt: %1 abgewählt</source>
+        <translation>Assignment corrected before the first marks: %1 removed</translation>
     </message>
 </context>
 <context>
@@ -7438,10 +7450,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Adjudicator drops out</translation>
     </message>
     <message>
-        <source>Ab der nächsten Runde mit den verbliebenen Wertungsrichtern weiterwerten</source>
-        <translation>Continue from the next round with the remaining adjudicators</translation>
-    </message>
-    <message>
         <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson)</source>
         <translation>Appoint a substitute adjudicator (decision of the Chairperson)</translation>
     </message>
@@ -7848,6 +7856,32 @@ Trotzdem einsetzen? Der Verstoß wird im Turnierbericht vermerkt.</source>
 %1
 
 Appoint anyway? The violation will be recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Mit den verbliebenen Wertungsrichtern weiterwerten</source>
+        <translation>Continue judging with the remaining adjudicators</translation>
+    </message>
+    <message>
+        <source>Wertungsgericht ansehen …</source>
+        <translation>View panel of adjudicators …</translation>
+    </message>
+    <message>
+        <source>Ausfall vermerken, mit den übrigen weiterwerten oder einen Ersatz einsetzen</source>
+        <translation>Record the absence, continue with the others or appoint a substitute</translation>
+    </message>
+    <message>
+        <source>Der Wechsel gilt ab dieser Runde (%1); in ihr ist noch nichts erfasst.
+Schon gedruckte Zettel dieser Runde neu drucken. Ist sie schon an Digis freigegeben, neu freigeben.</source>
+        <translation>The change applies from this round (%1); nothing has been entered in it yet.
+Reprint any sheets already printed for this round. If it has already been released to judging devices, release it again.</translation>
+    </message>
+    <message>
+        <source>Der Wechsel gilt ab der nächsten Runde; die laufende Runde (%1) wird mit %2 zu Ende gewertet.</source>
+        <translation>The change applies from the next round; the current round (%1) will be completed with %2.</translation>
+    </message>
+    <message>
+        <source>Angaben der Wertungsrichter …</source>
+        <translation>Adjudicator details …</translation>
     </message>
 </context>
 <context>
@@ -15816,26 +15850,6 @@ Differences:
         <translation>Please enter amounts in euros, e.g. 12.50 (at most two decimal places).</translation>
     </message>
     <message>
-        <source>Ersatzwertungsrichter</source>
-        <translation>Substitute adjudicator</translation>
-    </message>
-    <message>
-        <source>
-
-Nur wenn die Chairperson %1 den Ersatz entschieden hat: Begründung für den Turnierbericht:</source>
-        <translation>
-
-Only if Chairperson %1 has decided on the substitution: reason for the competition report:</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter abwählen</source>
-        <translation>Deselect adjudicator</translation>
-    </message>
-    <message>
-        <source>Das Turnier enthält schon Wertungen. Die Wertungen dieses Wertungsrichters gehen verloren. Trotzdem abwählen?</source>
-        <translation>The competition already contains marks. The marks of this adjudicator will be lost. Deselect anyway?</translation>
-    </message>
-    <message>
         <source>Noch keine Panels – unter „Stammdaten → WR-Panels“ anlegen</source>
         <translation>No panels yet – create them under “Master data → Adjudicator panels”</translation>
     </message>
@@ -15872,10 +15886,6 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
         <translation>The competition has started – the panel stays</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ein einzelner Ersatz geht über das Ankreuzen (Entscheidung der Chairperson).</source>
-        <translation>The competition has started: the adjudicators’ panel is no longer replaced as a whole. A single substitute is made by ticking the adjudicator (decision of the chairperson).</translation>
-    </message>
-    <message>
         <source>%1 – hat begonnen</source>
         <translation>%1 – has started</translation>
     </message>
@@ -15894,6 +15904,28 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
     <message>
         <source>Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in Deutschland hat zusätzlich eine Turniernummer des DTV.</source>
         <translation>“Update from WDSF” uses this number to fetch officials, start list and results. A WDSF competition in Germany additionally has a DTV competition number.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“.</source>
+        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, “Procedure”, “Special case … → Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>Nur Anzeige: Es sind schon Wertungen erfasst, das Wertungsgericht bleibt.
+Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“. Name, Verein und Kennung lassen sich in der Liste links „Wertungsrichter“ weiter berichtigen.</source>
+        <translation>Display only: marks have already been entered, the panel of adjudicators stays as it is.
+Absence or substitute: competition window, “Procedure”, “Special case … → Adjudicator drops out …”. Name, club and code letter can still be corrected in the list “Adjudicators” on the left.</translation>
+    </message>
+    <message>
+        <source>Zuteilung berichtigen</source>
+        <translation>Correct assignment</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz eines Wertungsrichters bitte im Turnierfenster unter „Ablauf“ über „Sonderfall … → Wertungsrichter fällt aus …“ vermerken.
+
+Begründung für den Turnierbericht:</source>
+        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Please record the absence or substitution of an adjudicator in the competition window under “Procedure” via “Special case … → Adjudicator drops out …”.
+
+Reason for the competition report:</translation>
     </message>
 </context>
 <context>
@@ -19942,10 +19974,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Assigned to: %1.</translation>
     </message>
     <message>
-        <source>Seine Wertungen gehen dabei verloren.</source>
-        <translation>Their marks will be lost.</translation>
-    </message>
-    <message>
         <source>Wertungsrichter entfernen</source>
         <translation>Remove adjudicator</translation>
     </message>
@@ -20008,6 +20036,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
         <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
+    </message>
+    <message>
+        <source>„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.</source>
+        <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
     </message>
 </context>
 <context>

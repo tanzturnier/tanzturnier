@@ -63,11 +63,6 @@ QLabel *hinweis(const QString &text, QWidget *eltern)
     return l;
 }
 
-bool hatWertungen(const Turnier &t)
-{
-    return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !ohneWertungen(r); });
-}
-
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -333,20 +328,23 @@ void WertungsrichterSeite::entferne()
     if (z < 0 || z >= static_cast<int>(pool.size()))
         return;
     const Wertungsrichter &w = pool[static_cast<size_t>(z)];
+    // Gewertete Runden behalten ihr Wertungsgericht, auch gegen das Löschen aus der Liste.
+    if (wertungsrichterHatGewertet(*m_k.v, w.id)) {
+        Systemmeldung::information(this, tr("Wertungsrichter entfernen"),
+                                   tr("„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt "
+                                      "deshalb in der Liste.").arg(qs(w.name)));
+        return;
+    }
     QStringList turniere;
-    bool gewertet = false;
     for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
         if (std::count(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id)) {
             turniere << anzeigeTitel(t, i);
-            gewertet = gewertet || hatWertungen(t);
         }
     }
     QString frage = tr("„%1“ aus der Liste der Veranstaltung entfernen?").arg(qs(w.name));
     if (!turniere.isEmpty())
         frage += QLatin1Char('\n') + tr("Zugeteilt in: %1.").arg(turniere.join(QStringLiteral(", ")));
-    if (gewertet)
-        frage += QLatin1Char('\n') + tr("Seine Wertungen gehen dabei verloren.");
     if (Systemmeldung::question(this, tr("Wertungsrichter entfernen"), frage) != QMessageBox::Yes)
         return;
     entferneWertungsrichter(*m_k.v, w.id);

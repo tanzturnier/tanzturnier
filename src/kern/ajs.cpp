@@ -949,7 +949,7 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     neu.art = rang ? rundenartDesTyps(zielphase.typ, false) : art;
     neu.taenze = alt.taenze;
     // Wertungsgericht des Turniers (leere Liste), nicht das der alten Runde: Ersatz
-    // und Ausfall gelten ab der nächsten Runde (setzeErsatzwertungsrichter).
+    // und Ausfall gelten damit auch hier (setzeWertungsrichter).
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         neu.startnummern.push_back(e.paare[e.rangfolge[i]].startnummer);
     std::sort(neu.startnummern.begin(), neu.startnummern.end());

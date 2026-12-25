@@ -275,11 +275,67 @@ private slots:
         for (auto &tanz : t.runden[0].wertungen)
             for (auto &zeile : tanz)
                 zeile = {11, 12, 13};
-        setzeWertungsrichter(t, {13, 11, 14});
-        QCOMPARE(t.runden[0].wertungen[1][0], (std::vector<int>{13, 11, 0}));
+        // Die gewertete Runde behält Gericht und Spalten, eine leere folgt dem Turnier.
+        t.runden.push_back(r);
+        normalisiere(t);
+        setzeWertungsrichter(t, {13, 14});
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{11, 12, 13}));
+        QCOMPARE(t.runden[0].wertungen[1][0], (std::vector<int>{11, 12, 13}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{13, 14}));
+        QCOMPARE(t.runden[1].wertungen[1][0], (std::vector<int>{0, 0}));
         setzeTaenze(t, {"TG"});
         QCOMPARE(t.runden[0].wertungen.size(), size_t(1));
-        QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{13, 11, 0}));
+        QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{11, 12, 13}));
+    }
+
+    // Ankreuzen in den Turnierdaten: frei, bis in einer Runde etwas erfasst ist, danach abgelehnt.
+    void zuteilungNachErsterWertungGesperrt()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &t = v.turniere[0];
+        t.taenze = {"LW"};
+        t.wertungsrichterIds = {11, 12};
+        Runde r;
+        r.art = Rundenart::Vorrunde;
+        r.startnummern = {1, 2};
+        t.runden = {r, r};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        normalisiere(t);
+        QVERIFY(turnierHatBegonnen(t));
+        // Falsch zugeteilt, noch nichts erfasst: berichtigen geht.
+        QVERIFY(!wertungsgerichtGesperrt(t));
+        QVERIFY(aendereZuteilung(t, {11, 13}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{11, 13}));
+        QVERIFY(!wertungsrichterHatGewertet(v, 13));
+        // Jede Art der Erfassung sperrt.
+        const Turnier leer = t;
+        auto gesperrt = [&](auto erfasse) {
+            t = leer;
+            erfasse(t.runden[0]);
+            const auto wertungen = t.runden[0].wertungen;
+            const bool abgelehnt = wertungsgerichtGesperrt(t) && !aendereZuteilung(t, {11}) && !aendereZuteilung(t, {11, 12, 13})
+                                   && aendereZuteilung(t, {11, 13}); // unverändert ist erlaubt
+            const bool bleibt = !entferneWertungsrichter(v, 13) && v.wertungsrichter.size() == 3;
+            t.ablauf.schritt = Ablaufschritt::Checkin; // auch nach „Zurück“
+            const bool begonnen = turnierHatBegonnen(t) && gerichtswechselAbRunde(t) == 1;
+            setzeWertungsrichter(t, {12});
+            return abgelehnt && bleibt && begonnen && t.runden[0].wertungen == wertungen
+                   && effektiveWertungsrichter(t, t.runden[0]) == std::vector<int>{11, 13}
+                   && effektiveWertungsrichter(t, t.runden[1]) == std::vector<int>{12};
+        };
+        QVERIFY(gesperrt([](Runde &x) { x.wertungen[0][1][1] = 1; }));
+        QVERIFY(gesperrt([](Runde &x) { x.erfassteZettel = {11}; }));
+        QVERIFY(gesperrt([](Runde &x) { x.kreuzsummen = {-1, 0}; }));
+        QVERIFY(gesperrt([](Runde &x) { x.lifts.push_back({1, "LW", 11}); }));
+        QVERIFY(gesperrt([](Runde &x) { x.beendet = "2027-03-01T20:00:00"; }));
+        // Kreuzsummenrunde ohne Eintrag ist noch leer.
+        t = leer;
+        t.runden[0].kreuzsummen = {-1, -1};
+        QVERIFY(!wertungsgerichtGesperrt(t));
+        QVERIFY(entferneWertungsrichter(v, 13));
+        QCOMPARE(t.wertungsrichterIds, std::vector<int>{11});
     }
 
     void zuteilungKopieren()

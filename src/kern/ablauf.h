@@ -141,15 +141,8 @@ void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std
                                  const Regelwerk &regeln);
 void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
 
-// Hält das heutige Wertungsgericht in den begonnenen Runden fest (bis zur
-// laufenden und alle mit Wertungen). Spätere Runden folgen dem Turnier.
-void halteWertungsgerichtFest(Turnier &t);
-// Neues Wertungsgericht ab der nächsten Runde (Ersatz, Ausfall): begonnene
-// Runden behalten ihres, jede spätere Runde und Stichrunde bekommt `neu`.
-void aendereWertungsgerichtAbNaechsterRunde(Turnier &t, const std::vector<int> &neu);
-
-// F2: Ersatzwertungsrichter `neuId` für `altId` ab der nächsten Runde
-// (Spalte bleibt gleich); begonnene Runden behalten ihr Wertungsgericht.
+// F2: Ersatzwertungsrichter `neuId` für `altId` ab gerichtswechselAbRunde
+// (Spalte bleibt gleich); Runden mit Wertungen behalten ihr Wertungsgericht.
 // Prüft nur die Ids; ob der Ersatz zulässig ist, entscheidet vorher
 // pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
 // `neuId` schon darin.

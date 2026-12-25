@@ -227,7 +227,7 @@ QString hauptStil()
                         "QLineEdit#filter { margin: 2px 8px 4px 8px; }\n");
     s += QStringLiteral("QLabel#ueberschrift { font-size: %1; font-weight: 600; padding: 2px 0 8px 0; }\n").arg(pt(1.5));
     s += QStringLiteral("QLabel#marke { font-size: %1; font-weight: 600; padding: 10px 8px 6px 10px; }\n").arg(pt(1.15));
-    s += QStringLiteral("QLabel#warnung { color: %1; }\n").arg(f(Farbrolle::Fehler));
+    s += QStringLiteral("QLabel#warnung { color: %1; }\nQLabel#erfolg { color: %2; }\n").arg(f(Farbrolle::Fehler), f(Farbrolle::Erfolg));
     s += QStringLiteral("QLabel#abschnitt { font-size: %1; font-weight: 700; letter-spacing: 0.4px; color: %2; "
                         "background: %3; border-top: 1px solid %4; "
                         "padding: 9px 10px 4px 10px; margin-top: 6px; }\n")
@@ -644,6 +644,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         zeigeSeite(Seitenart::Turnier, turnier);
         if (m_turnierSeite)
             m_turnierSeite->zeigeWertungsrichter();
+        show();
+        raise();
+        activateWindow();
+    };
+    m_kontext.wertungsrichterStammdaten = [this](int) {
+        zeigeSeite(Seitenart::Wertungsrichter);
         show();
         raise();
         activateWindow();

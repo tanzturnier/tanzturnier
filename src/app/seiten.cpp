@@ -1091,6 +1091,15 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     auto *kopieren = knopf(tr("Zuteilung in andere Turniere kopieren …"), wrSeite);
     wrKopf->addWidget(kopieren);
     wrLayout->addLayout(wrKopf);
+    m_wrGesperrt = new QLabel(tr("Nur Anzeige: Es sind schon Wertungen erfasst, das Wertungsgericht bleibt.\n"
+                                 "Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“. "
+                                 "Name, Verein und Kennung lassen sich in der Liste links „Wertungsrichter“ weiter berichtigen."),
+                              wrSeite);
+    m_wrGesperrt->setObjectName(QStringLiteral("ablaufstatus"));
+    m_wrGesperrt->setProperty("zustand", QStringLiteral("hinweis"));
+    m_wrGesperrt->setWordWrap(true);
+    m_wrGesperrt->hide();
+    wrLayout->addWidget(m_wrGesperrt);
     m_wr = new QTableWidget(0, 4, wrSeite);
     m_wr->setHorizontalHeaderLabels({tr("Im Turnier"), tr("Kennung"), tr("Name"), tr("Verein")});
     m_wr->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
@@ -1430,11 +1439,13 @@ void TurnierSeite::fuelleWertungsrichter()
         return;
     m_fuellt = true;
     const auto &pool = m_k.v->wertungsrichter;
+    const bool gesperrt = wertungsgerichtGesperrt(*t);
+    m_wrGesperrt->setVisible(gesperrt);
     m_wr->setRowCount(static_cast<int>(pool.size()));
     for (int z = 0; z < m_wr->rowCount(); ++z) {
         const Wertungsrichter &w = pool[static_cast<size_t>(z)];
         auto *an = new QTableWidgetItem;
-        an->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemIsSelectable);
+        an->setFlags(gesperrt ? Qt::ItemIsSelectable : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemIsSelectable);
         const bool drin = std::find(t->wertungsrichterIds.begin(), t->wertungsrichterIds.end(), w.id)
                           != t->wertungsrichterIds.end();
         an->setCheckState(drin ? Qt::Checked : Qt::Unchecked);
@@ -1458,48 +1469,33 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
         return;
     const int id = item->data(Qt::UserRole).toInt();
     const bool an = item->checkState() == Qt::Checked;
-    std::string ersatzVermerk; // F2: Ersatz nach Turnierbeginn (TSO D 8.2, D 6.2)
-    if (an && turnierHatBegonnen(*t)) {
-        const Regelwerk &fassung = regelnDesTurniers(*m_k.v, *t);
-        const Funktionaer *cp = t->rollen.chairmanId ? findeFunktionaer(*m_k.v, t->rollen.chairmanId) : nullptr;
-        const Ersatzpruefung e = pruefeWertungsrichterErsatz(true, cp != nullptr, fassung);
-        auto zuruecksetzen = [&] {
-            const QSignalBlocker b(m_wr);
-            item->setCheckState(Qt::Unchecked);
-        };
-        if (e.regel == Ersatzregel::Gesperrt) {
-            Systemmeldung::information(this, tr("Ersatzwertungsrichter"), kernText(e.text));
-            zuruecksetzen();
-            return;
-        }
-        bool ok = false;
-        const QString grund = QInputDialog::getText(
-            this, tr("Ersatzwertungsrichter"),
-            kernText(e.text) + tr("\n\nNur wenn die Chairperson %1 den Ersatz entschieden hat: Begründung für den "
-                            "Turnierbericht:").arg(qs(cp->name)),
-            QLineEdit::Normal, QString(), &ok).trimmed();
-        if (!ok || grund.isEmpty()) {
+    auto zuruecksetzen = [&] {
+        const QSignalBlocker b(m_wr);
+        item->setCheckState(an ? Qt::Unchecked : Qt::Checked);
+    };
+    if (wertungsgerichtGesperrt(*t)) { // inzwischen gewertet, z. B. über ein Digi
+        zuruecksetzen();
+        QMetaObject::invokeMethod(this, &TurnierSeite::fuelleWertungsrichter, Qt::QueuedConnection); // Sperre zeigen
+        return;
+    }
+    // Läuft die erste Runde schon, ist aber noch nichts erfasst: Korrektur einer falschen
+    // Zuteilung, mit Vermerk. Ein Austausch (TSO D 8.2, D 6.2) geht über den Ablauf.
+    std::string vermerk;
+    if (turnierHatBegonnen(*t)) {
+        const QString titel = tr("Zuteilung berichtigen");
+        const QString text = tr("Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch "
+                                "berichtigen. Ausfall oder Ersatz eines Wertungsrichters bitte im Turnierfenster unter „Ablauf“ über "
+                                "„Sonderfall … → Wertungsrichter fällt aus …“ vermerken.\n\nBegründung für den Turnierbericht:");
+        const QString grund = (m_abfrage ? m_abfrage(titel, text) : QInputDialog::getText(this, titel, text)).trimmed();
+        if (grund.isEmpty()) {
             zuruecksetzen();
             return;
         }
         const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
-        ersatzVermerk = satz("Entscheidung der Chairperson %1 (%2): %3", cp->name,
-                             tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson),
-                             satz("Ersatzwertungsrichter %1 ab der nächsten Runde",
-                                  w ? w->kennung + " " + w->name : std::to_string(id)))
-                        + satz(". Begründung: %1", grund.toStdString());
-        halteWertungsgerichtFest(*t); // begonnene Runden behalten ihr Wertungsgericht
-    }
-    if (!an) {
-        if (std::any_of(t->runden.begin(), t->runden.end(), hatWertungen)
-            && Systemmeldung::question(this, tr("Wertungsrichter abwählen"),
-                                     tr("Das Turnier enthält schon Wertungen. Die Wertungen dieses "
-                                        "Wertungsrichters gehen verloren. Trotzdem abwählen?"))
-                   != QMessageBox::Yes) {
-            const QSignalBlocker b(m_wr);
-            item->setCheckState(Qt::Checked);
-            return;
-        }
+        const std::string wer = w ? w->kennung + " " + w->name : std::to_string(id);
+        vermerk = (an ? satz("Zuteilung vor der ersten Wertung berichtigt: %1 zugeteilt", wer)
+                      : satz("Zuteilung vor der ersten Wertung berichtigt: %1 abgewählt", wer))
+                  + satz(". Begründung: %1", grund.toStdString());
     }
     // Neue Zuteilung in der Reihenfolge der zentralen Liste.
     std::vector<int> neu;
@@ -1510,9 +1506,12 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
         if (drin)
             neu.push_back(w.id);
     }
-    setzeWertungsrichter(*t, neu);
-    if (!ersatzVermerk.empty())
-        vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Chairperson", ersatzVermerk);
+    if (!aendereZuteilung(*t, neu)) {
+        zuruecksetzen();
+        return;
+    }
+    if (!vermerk.empty())
+        vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Wertungsgericht", vermerk);
     pruefeWertungsrichter();
     m_k.geaendert();
 }
@@ -1552,7 +1551,7 @@ void TurnierSeite::panelMenue()
                          [this, id] { uebernehmePanel(id); })
             ->setEnabled(!begonnen);
     }
-    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ein einzelner Ersatz geht über das Ankreuzen (Entscheidung der Chairperson).")
+    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“.")
                                       : tr("Wertungsrichter eines WR-Panels der Veranstaltung übernehmen"));
 }
 
@@ -1590,7 +1589,7 @@ void TurnierSeite::kopierenDialog()
         item->setCheckState(Qt::Unchecked);
         item->setData(Qt::UserRole, i);
         if (begonnen)
-            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ein einzelner Ersatz geht über das Ankreuzen (Entscheidung der Chairperson)."));
+            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, „Ablauf“, „Sonderfall … → Wertungsrichter fällt aus …“."));
     }
     l->addWidget(liste);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);

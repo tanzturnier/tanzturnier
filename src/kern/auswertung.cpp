@@ -716,7 +716,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
         if (h.schwere == Pruefhinweis::Schwere::Fehler)
             l.wertungsgerichtFehler.push_back(h.text);
-    l.wertungsgerichtFest = std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return erfassteWertungen(r) > 0; });
+    l.wertungsgerichtFest = wertungsgerichtGesperrt(t);
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         if (istPlatzierungsrunde(r))
@@ -858,13 +858,8 @@ bool turnierHatBegonnen(const Turnier &t)
         || t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
         return true;
     for (const Runde &r : t.runden) {
-        if (!r.beendet.empty())
+        if (rundeGewertet(r))
             return true;
-        for (const auto &tanz : r.wertungen)
-            for (const auto &starter : tanz)
-                for (int w : starter)
-                    if (w != 0)
-                        return true;
     }
     return false;
 }
