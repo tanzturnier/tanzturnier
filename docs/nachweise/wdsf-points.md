@@ -36,7 +36,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 5.2 | Random drawing, same heats for all dances | Implemented |
 | 5.3 | Fixed heats by number | Implemented |
 | 5.4 | Order of dances can be changed | Possible for every round until something has been entered |
-| 5.5 | Support the rules of all relevant WDSF competitions | Rules 2025 to 2027. Missing: round tables above 192 couples (Open) and 280 couples, onScaleSkating, solo, synchro and choreographic competitions, solo and duel finals. We have no source for them |
+| 5.5 | Support the rules of all relevant WDSF competitions | Rules 2025 to 2027. Not built, although the rules are available: solo, synchro and choreographic competitions. No complete source: round tables above 192 couples (Open) and 280 couples, onScaleSkating, solo and duel finals |
 | 5.6 | Redance | Not built. "Competition Management 2025 V2a" does not contain a redance any more, while this requirement does. Existing redance rounds are imported and calculated |
 | 5.7 | Disqualification according to WDSF rules | Implemented. The handbook is ambiguous about the place after a disqualification in the final, please confirm |
 | 5.8 | Star couples | Implemented |

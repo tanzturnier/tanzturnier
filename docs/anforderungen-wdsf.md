@@ -257,7 +257,7 @@ Abkürzungen:
 | 30 (5.2) | P | erfüllt | `auslosung.cpp:loseRunde` (`Losart::AlleTaenzeGleich`); Auswahl neben dem Losknopf | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
 | 31 (5.3) | P | erfüllt | `auslosung.cpp:festeGruppen` (`Losart::FesteGruppen`) | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
 | 32 (5.4) | P | erfüllt | `src/kern/ablauf.cpp:setzeTanzfolge`; „Tanzfolge ändern …“ bei der Runde, bis etwas erfasst ist | `tst_rundenablauf::tanzfolgeDerRunde` | – |
-| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge` | `tst_rundenablauf::wdsfTabelle`, `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfGleichstand`, `tst_ajs::neueTurnierformenUndWertungsrichter` | Rundentabellen über 192 (Open) bzw. 280 Paare, onScaleSkating, Solo/Synchro/Choreographic, Solo-/Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
+| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge` | `tst_rundenablauf::wdsfTabelle`, `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfGleichstand`, `tst_ajs::neueTurnierformenUndWertungsrichter` | Nicht gebaut, Regeln liegen vor: Solo, Synchro, Choreographic. Ohne vollständige Quelle: Rundentabellen über 192 (Open) bzw. 280 Paare, onScaleSkating, Solo-/Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
 | 34 (5.6) | P | abweichend | Regelwerk-Schalter `redance: false`; `istHoffnungsrunde` | `tst_auswertung::hoffnungsrundeUndGesetztePaare`, `tst_wdsf::ergebnisseRedance`, `tst_wdsf::hochladenGesetzteUndRedance` | Bewusst nicht gebaut: Das WDSF-Dokument „Competition Management 2025 V2a“ kennt keine Redance mehr, die Zertifizierung verlangt sie. Frage an die WDSF. Vorhandene Redance-Runden werden importiert, gerechnet und gesendet |
 | 35 (5.7) | P | erfüllt | `Ausfallart::Disqualifikation`, `dqPlatzEndrunde` | `tst_auswertung::wdsfDisqualifikationInDerEndrunde`, `tst_auswertung::wdsfAufrueckenSkatetOhneDisqualifiziertesPaar`, `tst_ajs::disqualifikationWdsfImGesamtergebnis` | Das Handbuch widerspricht sich (1.2/1.11 gegen 1.4): bestätigen lassen |
 | 36 (5.8) | P | erfüllt | `rundenablauf.cpp:wdsfGesetzteInFolgerunde`; `src/wdsf/wdsfrangliste.cpp:wdsfSternpaare` | `tst_rundenablauf::wdsfOpenTabelle`, `tst_wdsf::sternpaareNachRangliste`, `tst_wdsf::ergebnisseGesetztePaare` | Freilose für Runde 3 nicht im Ranglisten-Dialog |
@@ -308,7 +308,7 @@ Abkürzungen:
 ### Offene Punkte (2026-12-26)
 
 - **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 mehrere Letzte am Gerät, 4.1 und 4.3 Upload (gebaut, abgeschaltet, ohne Testzugang nicht erprobt).
-- **5.5:** Rundentabellen über 192 (Open) bzw. 280 Paare und die Wettbewerbsarten onScaleSkating, Solo/Synchro/Choreographic, Solo- und Duell-Finale: Es fehlen die Quellen.
+- **5.5:** Solo, Synchro und Choreographic sind nicht gebaut; die Regeln liegen vor (`wdsf-regeln-abgleich.md`, c11). Ohne vollständige Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare, onScaleSkating sowie Solo- und Duell-Finale.
 - **5.14:** Buchstabe je Wettbewerb statt je Veranstaltung.
 - **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.
 - **Empfohlen:** 7.23 Prüfsummen auf dem Server mit dem Richterkennwort verschlüsselt.
