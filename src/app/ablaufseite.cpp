@@ -8,6 +8,7 @@
 #include "aufstellungsdialog.h"
 #include "entscheidungsdialog.h"
 #include "esvlizenzen.h"
+#include "personalplanseite.h"
 #include "starterbezeichnung.h"
 
 #include "druckoptionen.h"
@@ -5442,9 +5443,32 @@ void AblaufSeite::wrAusfallDialog()
     auto *kandidat = new QComboBox(&d);
     kandidat->setObjectName(QStringLiteral("wrAusfallKandidat"));
     kandidat->setPlaceholderText(tr("bitte wählen"));
-    for (const Wertungsrichter &w : m_k.v->wertungsrichter)
-        if (std::find(t->wertungsrichterIds.begin(), t->wertungsrichterIds.end(), w.id) == t->wertungsrichterIds.end())
-            kandidat->addItem(qs(w.kennung + " " + w.name), w.id);
+    // Die Geeigneten zuerst (docs/personalplanung.md); bei 60 Wertungsrichtern sucht sonst jemand von Hand.
+    const Personalplan plan(*m_k.v, lizenzquellen(*m_k.v), jetzt());
+    std::map<int, Eignung> eignung;
+    const auto reiheErsatz = [&, kandidat, wr] {
+        const QSignalBlocker still(kandidat);
+        const QVariant gewaehlt = kandidat->currentData();
+        while (kandidat->count() > 0 && kandidat->itemData(0).toInt() != 0) // „Neue Person“ bleibt stehen
+            kandidat->removeItem(0);
+        eignung.clear();
+        int z = 0;
+        const Turnier *jetztT = turnier(); // ein Netzstand kann das Turnier neu angelegt haben
+        if (!jetztT)
+            return;
+        for (const Eignung &e : plan.kandidaten(*jetztT, Planrolle::Wertungsrichter, wr->currentData().toInt())) {
+            kandidat->insertItem(z, eignungszeichen(e.stufe()) + QLatin1Char(' ') + wrName(e.personId), e.personId);
+            kandidat->setItemData(z, eignungsliste(e), Qt::ToolTipRole);
+            kandidat->setItemData(z++, eignungsfarbe(e.stufe()), Qt::ForegroundRole);
+            eignung[e.personId] = e;
+        }
+        kandidat->setCurrentIndex(gewaehlt.isValid() ? kandidat->findData(gewaehlt) : -1);
+    };
+    reiheErsatz();
+    auto *eignungsHinweis = new QLabel(&d);
+    eignungsHinweis->setObjectName(QStringLiteral("wrAusfallEignung"));
+    eignungsHinweis->setWordWrap(true);
+    eignungsHinweis->setMinimumWidth(430);
     // Jemand aus dem Saal springt ein: gleich hier eintragen, ohne den Ablauf zu verlassen.
     const QString neuGesperrt = m_k.wertungsrichterGesperrt ? m_k.wertungsrichterGesperrt() : QString();
     const bool nurNeu = kandidat->count() == 0 && neuGesperrt.isEmpty();
@@ -5518,7 +5542,7 @@ void AblaufSeite::wrAusfallDialog()
         const int id = wr->currentData().toInt();
         return wr->currentIndex() >= 0 && (!dabei(ids, id) || dabei(aus, id));
     };
-    const auto wirkung = [=, &d] {
+    const auto wirkung = [=, &d, &eignung] {
         const bool nur = nurLaufend(); // sein Wechsel gilt schon, es geht nur noch um diese Runde
         for (QWidget *x : std::initializer_list<QWidget *>{weiter, ersetzen, offen})
             x->setEnabled(!nur && (x != weiter || genug) && (x != ersetzen || ersatzMoeglich));
@@ -5529,10 +5553,20 @@ void AblaufSeite::wrAusfallDialog()
         kandidat->setEnabled(!nur && ersetzen->isChecked());
         bestaetigt->setEnabled(!nur && ersetzen->isChecked());
         const bool neu = kandidat->isEnabled() && istNeu();
+        const auto e = eignung.find(kandidat->currentData().toInt());
+        const bool zeigeEignung = kandidat->isEnabled() && e != eignung.end();
+        if (zeigeEignung) {
+            eignungsHinweis->setText(eignungsliste(e->second));
+            setzeTextrolle(eignungsHinweis, e->second.stufe() == Eignungsstufe::Nein ? Farbrolle::Fehler : Farbrolle::Keine);
+            eignungsHinweis->ensurePolished();
+            eignungsHinweis->setMinimumHeight(eignungsHinweis->heightForWidth(430)); // siehe unten: Formular schneidet sonst ab
+        }
+        form->setRowVisible(eignungsHinweis, zeigeEignung);
         form->setRowVisible(neuePerson, neu);
         form->setRowVisible(neuHinweis, neu || (kandidat->isEnabled() && !neuGesperrt.isEmpty()));
         d.adjustSize();
     };
+    connect(wr, &QComboBox::currentIndexChanged, &d, reiheErsatz); // wer geht, zählt im Gericht nicht mehr mit
     connect(wr, &QComboBox::currentIndexChanged, &d, wirkung);
     connect(weiter, &QRadioButton::toggled, &d, wirkung);
     connect(ersetzen, &QRadioButton::toggled, &d, wirkung);
@@ -5580,6 +5614,7 @@ void AblaufSeite::wrAusfallDialog()
         form->addRow(QString(), weniger);
     form->addRow(QString(), ersetzen);
     form->addRow(tr("Ersatz"), kandidat);
+    form->addRow(QString(), eignungsHinweis);
     form->addRow(tr("Neue Person"), neuePerson);
     form->addRow(QString(), neuHinweis);
     form->addRow(QString(), bestaetigt);
@@ -5666,6 +5701,8 @@ void AblaufSeite::wrAusfallDialog()
         fokusErfassung();
         return;
     }
+    const QString ersatzName = neueR ? qs(neueR->kennung + " " + neueR->name)
+                                     : wrName(kandidat->currentData().toInt());
     if (weiter->isChecked()) {
         QStringList bleiben;
         for (int id : t->wertungsrichterIds)
@@ -5679,7 +5716,7 @@ void AblaufSeite::wrAusfallDialog()
             return;
     } else if (ersetzen->isChecked()
                && !frage(tr("Ersatzwertungsrichter"), tr("%1 wird aus dem Wertungsgericht genommen, %2 wertet dafür.\n%3\n\nFortfahren?")
-                                                          .arg(wr->currentText(), neueR ? qs(neueR->kennung + " " + neueR->name) : kandidat->currentText(),
+                                                          .arg(wr->currentText(), ersatzName,
                                                                jetztSchon.isEmpty() ? gerichtswechselText()
                                                                                     : tr("Der Ersatz wertet ab der nächsten Runde.") + QLatin1Char(' ') + jetztSchon),
                          tr("Ersatz einsetzen"))) {

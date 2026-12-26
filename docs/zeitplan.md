@@ -10,6 +10,9 @@ Seite gebaut (`src/online`, Schnittstelle in `online-tool.md`), im Online-Tool
 fehlt die Empfangsseite. Einzelheiten und Lücken stehen unter „Umsetzung
 Schritt 2“ bis „Umsetzung Schritt 5“.
 
+Wer in welchem Turnier wertet und leitet, plant die Seite „Personalplanung“ auf
+Basis dieses Zeitplans (`personalplanung.md`).
+
 Der Zeitplan plant vor dem Turnier die Runden aller Turniere je Tag und Fläche
 aus den aktuellen Starterzahlen, zeigt sie als Zeitachse und führt am Turniertag
 Ist-Zeiten und Verspätung mit. Er ersetzt die Excel-Zeitplanung und das

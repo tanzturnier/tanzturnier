@@ -30,6 +30,9 @@ namespace tz {
 
 class Zeitachse;
 
+// "9", "9:30", "0930", "9.30" → "09:30"; leer bleibt leer, sonst nullopt.
+std::optional<QString> leseUhrzeit(const QString &eingabe);
+
 class ZeitplanSeite : public Seite {
     Q_OBJECT
 public:

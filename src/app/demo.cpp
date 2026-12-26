@@ -101,6 +101,8 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe);   // wd
 void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe); // esvselbsttest.cpp
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
+void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                            const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
                         const std::function<void(bool, const QString &)> &pruefe); // demoturnierselbsttest.cpp
 void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const QString &bildPfad,
@@ -4820,6 +4822,9 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     zeitplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                              : [&](const QString &name) { foto(f, variante(name)); },
                        [](bool ok, const QString &text) { pruefe(ok, text); });
+    personalplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
+                                                 : [&](const QString &name) { foto(f, variante(name)); },
+                           [](bool ok, const QString &text) { pruefe(ok, text); });
 
     // Großveranstaltung: 87 Turniere in der Navigation, Filter, Sprung in ein Turnier.
     {

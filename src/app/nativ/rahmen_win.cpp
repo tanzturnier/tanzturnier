@@ -32,6 +32,7 @@ wchar_t glyphe(const QString &symbol)
         {QStringLiteral("person.badge.key"), L'\xE7EF'},
         {QStringLiteral("rectangle.3.group"), L'\xF0E2'},
         {QStringLiteral("person.2"), L'\xE716'},
+        {QStringLiteral("person.badge.clock"), L'\xE7EE'},
         {QStringLiteral("circle"), L'\xEA3A'},
         {QStringLiteral("circle.inset.filled"), L'\xECCB'},
         {QStringLiteral("checkmark.circle.fill"), L'\xEC61'},

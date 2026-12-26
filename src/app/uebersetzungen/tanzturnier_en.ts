@@ -5889,6 +5889,174 @@ Chairperson’s password:</translation>
         <source>Musik/DJ</source>
         <translation>Music/DJ</translation>
     </message>
+    <message>
+        <source>Standard und Latein</source>
+        <translation>Standard and Latin</translation>
+    </message>
+    <message>
+        <source>Latein</source>
+        <translation>Latin</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>WDSF-Lizenz als Wertungsrichter</source>
+        <translation>WDSF licence as adjudicator</translation>
+    </message>
+    <message>
+        <source>WR-J1 (JMC I)</source>
+        <translation>WR-J1 (JMC I)</translation>
+    </message>
+    <message>
+        <source>WR-J2 oder WR-J1 (JMC)</source>
+        <translation>WR-J2 or WR-J1 (JMC)</translation>
+    </message>
+    <message>
+        <source>WR-F1 (Formation I)</source>
+        <translation>WR-F1 (Formation I)</translation>
+    </message>
+    <message>
+        <source>WR-F2 oder WR-F1 (Formation)</source>
+        <translation>WR-F2 or WR-F1 (Formation)</translation>
+    </message>
+    <message>
+        <source>WR-S %1 mit Nominierung (%2)</source>
+        <translation>WR-S %1 with nomination (%2)</translation>
+    </message>
+    <message>
+        <source>WR-C oder höher</source>
+        <translation>WR-C or higher</translation>
+    </message>
+    <message>
+        <source>WR-A %1 oder höher</source>
+        <translation>WR-A %1 or higher</translation>
+    </message>
+    <message>
+        <source>WR-S %1</source>
+        <translation>WR-S %1</translation>
+    </message>
+    <message>
+        <source>je nach Startklasse (keine bekannte Klasse eingetragen)</source>
+        <translation>depends on the class (no known class entered)</translation>
+    </message>
+    <message>
+        <source>Lizenz passt: %1</source>
+        <translation>Licence is sufficient: %1</translation>
+    </message>
+    <message>
+        <source>Keine Lizenz. Nötig: %1 (TSO K 1)</source>
+        <translation>No licence. Required: %1 (TSO K 1)</translation>
+    </message>
+    <message>
+        <source>Lizenz reicht nicht: %1. Nötig: %2 (TSO K 1)</source>
+        <translation>Licence is not sufficient: %1. Required: %2 (TSO K 1)</translation>
+    </message>
+    <message>
+        <source>%1 gilt für Ranglistenturniere; für dieses Turnier Nominierung klären (TSO K 1)</source>
+        <translation>%1 is for ranking competitions; clarify the nomination for this competition (TSO K 1)</translation>
+    </message>
+    <message>
+        <source>%1 steht nicht mehr in der Tabelle TSO K 1: Gültigkeit klären</source>
+        <translation>%1 is no longer listed in table TSO K 1: clarify whether it is valid</translation>
+    </message>
+    <message>
+        <source>Startklasse oder Turnierart fehlt: Ob %1 reicht, bitte selbst prüfen</source>
+        <translation>Class or discipline missing: please check yourself whether %1 is sufficient</translation>
+    </message>
+    <message>
+        <source>WDSF-Lizenz nicht geprüft: kein gültiger Bestand der WDSF auf diesem Rechner</source>
+        <translation>WDSF licence not checked: no valid WDSF data on this computer</translation>
+    </message>
+    <message>
+        <source>Ohne DTV-Lizenz: Einsatz muss der DTV-Sportwart genehmigen (TSO D 9.6)</source>
+        <translation>No DTV licence: the DTV sports director must approve the assignment (TSO D 9.6)</translation>
+    </message>
+    <message>
+        <source>Lizenz nicht prüfbar: keine DTV-ID eingetragen</source>
+        <translation>Licence cannot be checked: no DTV ID entered</translation>
+    </message>
+    <message>
+        <source>Lizenz nicht prüfbar: noch nicht bei der ESV abgefragt</source>
+        <translation>Licence cannot be checked: not yet requested from the ESV</translation>
+    </message>
+    <message>
+        <source>Die ESV kennt die DTV-ID %1 nicht</source>
+        <translation>The ESV does not know the DTV ID %1</translation>
+    </message>
+    <message>
+        <source>Turnierleiterlizenz „%1“ fehlt (TSO J 1)</source>
+        <translation>Tournament Director licence “%1” missing (TSO J 1)</translation>
+    </message>
+    <message>
+        <source>%1, aber nur für das Lizenzjahr %2 abgefragt</source>
+        <translation>%1, but only requested for licence year %2</translation>
+    </message>
+    <message>
+        <source>Beim Check-in abgemeldet</source>
+        <translation>Signed off at check-in</translation>
+    </message>
+    <message>
+        <source>Für diesen Tag keine Verfügbarkeit angegeben</source>
+        <translation>No availability given for this day</translation>
+    </message>
+    <message>
+        <source>An diesem Tag nicht verfügbar</source>
+        <translation>Not available on this day</translation>
+    </message>
+    <message>
+        <source>Nur zeitweise verfügbar, das Turnier hat aber noch keine Uhrzeit</source>
+        <translation>Only available part of the day, but the competition has no start time yet</translation>
+    </message>
+    <message>
+        <source>Erst ab %1 verfügbar, Beginn %2</source>
+        <translation>Only available from %1, start %2</translation>
+    </message>
+    <message>
+        <source>Nur bis %1 verfügbar, Ende %2</source>
+        <translation>Only available until %1, end %2</translation>
+    </message>
+    <message>
+        <source>Gleichzeitig bei „%1“ eingeteilt (%2–%3)</source>
+        <translation>Assigned to “%1” at the same time (%2–%3)</translation>
+    </message>
+    <message>
+        <source>Vermutlich gleichzeitig bei „%1“ eingeteilt (%2–%3, geschätzt ohne Zeitplan)</source>
+        <translation>Probably assigned to “%1” at the same time (%2–%3, estimated without schedule)</translation>
+    </message>
+    <message>
+        <source>Hat in diesem Turnier schon eine andere Aufgabe (Wertung und Leitung zugleich geht nicht)</source>
+        <translation>Already has another duty in this competition (judging and officiating at once is not possible)</translation>
+    </message>
+    <message>
+        <source>Hat in diesem Turnier schon eine andere Aufgabe in der Turnierleitung</source>
+        <translation>Already has another official duty in this competition</translation>
+    </message>
+    <message>
+        <source>Tanzt am selben Tag selbst (TSO D 11.10)</source>
+        <translation>Is dancing on the same day (TSO D 11.10)</translation>
+    </message>
+    <message>
+        <source>Aus dem Landesverband %1 wertet schon jemand (TSO D 8.3.1)</source>
+        <translation>Regional association %1 already has an adjudicator here (TSO D 8.3.1)</translation>
+    </message>
+    <message>
+        <source>Aus dem Verein %1 wertet schon jemand (TSO D 8.3.3)</source>
+        <translation>Club %1 already has an adjudicator here (TSO D 8.3.3)</translation>
+    </message>
+    <message>
+        <source>Zweiter Wertungsrichter aus %1: nur einmal erlaubt, wenn niemand aus dem Verein startet (TSO D 8.3.3)</source>
+        <translation>Second adjudicator from %1: allowed only once and only if nobody from the club competes (TSO D 8.3.3)</translation>
+    </message>
+    <message>
+        <source>WDSF-Lizenz gültig</source>
+        <translation>WDSF licence valid</translation>
+    </message>
+    <message>
+        <source>Weitere Einsätze am selben Tag: Ohne Uhrzeiten ist nicht prüfbar, ob sie sich überschneiden</source>
+        <translation>Other assignments on the same day: without start times it cannot be checked whether they overlap</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -13883,6 +14051,10 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Nr. %1 fehlte auf dem Bogen</source>
         <translation>No. %1 was missing on the sheet</translation>
     </message>
+    <message>
+        <source>Personalplanung</source>
+        <translation>Staff planning</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -17174,6 +17346,305 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>%1 von %2 gewählt</source>
         <translation>%1 of %2 selected</translation>
+    </message>
+</context>
+<context>
+    <name>tz::PersonalplanSeite</name>
+    <message>
+        <source>passt</source>
+        <translation>suitable</translation>
+    </message>
+    <message>
+        <source>%1 nicht</source>
+        <translation>%1 not available</translation>
+    </message>
+    <message>
+        <source>%1 ganztägig</source>
+        <translation>%1 all day</translation>
+    </message>
+    <message>
+        <source>%1 ab %2</source>
+        <translation>%1 from %2</translation>
+    </message>
+    <message>
+        <source>%1 bis %2</source>
+        <translation>%1 until %2</translation>
+    </message>
+    <message>
+        <source>Personalplanung</source>
+        <translation>Staff planning</translation>
+    </message>
+    <message>
+        <source>Turniere</source>
+        <translation>Competitions</translation>
+    </message>
+    <message>
+        <source>Personen und Verfügbarkeit</source>
+        <translation>People and availability</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Day</translation>
+    </message>
+    <message>
+        <source>nur offene</source>
+        <translation>open only</translation>
+    </message>
+    <message>
+        <source>Turniere, in denen jemand fehlt oder eine Einteilung nicht passt</source>
+        <translation>Competitions with a gap or an unsuitable assignment</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Ende</source>
+        <translation>End</translation>
+    </message>
+    <message>
+        <source>Fläche</source>
+        <translation>Floor</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>WR</source>
+        <translation>Adj.</translation>
+    </message>
+    <message>
+        <source>Leitung</source>
+        <translation>Officials</translation>
+    </message>
+    <message>
+        <source>Stand</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Eingeteilte Wertungsrichter von der vorgesehenen Zahl</source>
+        <translation>Assigned adjudicators out of the required number</translation>
+    </message>
+    <message>
+        <source>Aus dem Zeitplan; „~“: noch nicht eingeplant, Dauer geschätzt</source>
+        <translation>From the schedule; “~”: not scheduled yet, duration estimated</translation>
+    </message>
+    <message>
+        <source>Eingeteilt</source>
+        <translation>Assigned</translation>
+    </message>
+    <message>
+        <source>Bemerkung</source>
+        <translation>Remark</translation>
+    </message>
+    <message>
+        <source>Herausnehmen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Die gewählte Person aus diesem Turnier nehmen. Wer sie ersetzen soll, wird unten gewählt.</source>
+        <translation>Remove the selected person from this competition. Choose a replacement below.</translation>
+    </message>
+    <message>
+        <source>Wer kann als</source>
+        <translation>Who can be</translation>
+    </message>
+    <message>
+        <source>Aufgabe</source>
+        <translation>Duty</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter</source>
+        <translation>Adjudicator</translation>
+    </message>
+    <message>
+        <source>Turnierleiter</source>
+        <translation>Tournament Director</translation>
+    </message>
+    <message>
+        <source>Beisitzer</source>
+        <translation>Assessor</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Protokoll</source>
+        <translation>Scrutineer</translation>
+    </message>
+    <message>
+        <source>Musik/DJ</source>
+        <translation>Music/DJ</translation>
+    </message>
+    <message>
+        <source>Name, Verein oder Lizenz</source>
+        <translation>Name, club or licence</translation>
+    </message>
+    <message>
+        <source>Suchen</source>
+        <translation>Search</translation>
+    </message>
+    <message>
+        <source>ohne ✕</source>
+        <translation>without ✕</translation>
+    </message>
+    <message>
+        <source>Alle ausblenden, die nicht dürfen oder nicht können</source>
+        <translation>Hide everyone who is not allowed or not available</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Lizenzen</source>
+        <translation>Licences</translation>
+    </message>
+    <message>
+        <source>Verfügbar</source>
+        <translation>Available</translation>
+    </message>
+    <message>
+        <source>Einsätze</source>
+        <translation>Assignments</translation>
+    </message>
+    <message>
+        <source>Vorschläge</source>
+        <translation>Suggestions</translation>
+    </message>
+    <message>
+        <source>Weitere Turniere der Person am selben Tag</source>
+        <translation>Other competitions of the person on the same day</translation>
+    </message>
+    <message>
+        <source>✓ passt, ? bitte klären, ✕ darf oder kann nicht</source>
+        <translation>✓ suitable, ? please clarify, ✕ not allowed or not available</translation>
+    </message>
+    <message>
+        <source>Einteilen</source>
+        <translation>Assign</translation>
+    </message>
+    <message>
+        <source>Verfügbarkeit …</source>
+        <translation>Availability …</translation>
+    </message>
+    <message>
+        <source>Von wann bis wann die gewählten Personen können, je Tag. Auch für einen Ausfall. Mehrere lassen sich zusammen wählen.</source>
+        <translation>When the selected people are available, per day. Also for a dropout. Several can be selected together.</translation>
+    </message>
+    <message>
+        <source>Personen</source>
+        <translation>People</translation>
+    </message>
+    <message>
+        <source>Ohne Angabe gilt eine Person als verfügbar. Personen anlegen und Lizenzen abrufen: Stammdaten → „Wertungsrichter“ und „Turnierleitung“.</source>
+        <translation>Without an entry a person counts as available. Add people and request licences: Master data → “Adjudicators” and “Officials”.</translation>
+    </message>
+    <message>
+        <source>Alle Tage</source>
+        <translation>All days</translation>
+    </message>
+    <message>
+        <source>Alle %1 Turniere besetzt</source>
+        <translation>All %1 competitions staffed</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Turnieren noch offen</source>
+        <translation>%1 of %2 competitions still open</translation>
+    </message>
+    <message>
+        <source>fehlt</source>
+        <translation>missing</translation>
+    </message>
+    <message>
+        <source>✕ %1 passt nicht</source>
+        <translation>✕ %1 unsuitable</translation>
+    </message>
+    <message>
+        <source>offen</source>
+        <translation>open</translation>
+    </message>
+    <message>
+        <source>? %1 klären</source>
+        <translation>? %1 to clarify</translation>
+    </message>
+    <message>
+        <source>✓ besetzt</source>
+        <translation>✓ staffed</translation>
+    </message>
+    <message>
+        <source>Noch keine Turniere angelegt.</source>
+        <translation>No competitions yet.</translation>
+    </message>
+    <message>
+        <source>Links ein Turnier wählen.</source>
+        <translation>Select a competition on the left.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter: %1</source>
+        <translation>Adjudicators: %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter: %1. Leitung: %2.</source>
+        <translation>Adjudicators: %1. Officials: %2.</translation>
+    </message>
+    <message>
+        <source>%1: noch %2 gesucht</source>
+        <translation>%1: %2 more needed</translation>
+    </message>
+    <message>
+        <source>%1: noch offen</source>
+        <translation>%1: still open</translation>
+    </message>
+    <message>
+        <source>%1 (anwesend)</source>
+        <translation>%1 (present)</translation>
+    </message>
+    <message>
+        <source>Turnierleitung</source>
+        <translation>Officials</translation>
+    </message>
+    <message>
+        <source>Statt %1 einteilen</source>
+        <translation>Assign instead of %1</translation>
+    </message>
+    <message>
+        <source>Eingeteilt wird am Hauptrechner, hier ist nur Ansicht.</source>
+        <translation>Assignments are made on the main computer, this one is view-only.</translation>
+    </message>
+    <message>
+        <source>Das Turnier wird gerade an Rechner „%1“ bearbeitet.</source>
+        <translation>The competition is currently being edited on computer “%1”.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge.</source>
+        <translation>The competition has started. Dropout or replacement: competition window, tab “Procedure”, “Adjudicator drops out …”. It offers the same suggestions.</translation>
+    </message>
+    <message>
+        <source>Trotzdem einteilen?</source>
+        <translation>Assign anyway?</translation>
+    </message>
+    <message>
+        <source>Trotzdem einteilen</source>
+        <translation>Assign anyway</translation>
+    </message>
+    <message>
+        <source>%1 ist eingeteilt. Bitte klären: %2</source>
+        <translation>%1 is assigned. Please clarify: %2</translation>
+    </message>
+    <message>
+        <source>Ersatz nötig in %1 Turnieren: %2. Im Reiter „Turniere“ die Person anklicken, darunter steht, wer passt.</source>
+        <translation>Replacement needed in %1 competitions: %2. On the “Competitions” tab click the person; suitable people are listed below.</translation>
+    </message>
+    <message>
+        <source>%1 Personen</source>
+        <translation>%1 people</translation>
     </message>
 </context>
 <context>
@@ -20816,6 +21287,53 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Es sind über 900 Starter gemeldet, die dreistelligen Nummern werden knapp. Empfehlung: Nummern bis %1 zuerst an Starter der WDSF-Turniere vergeben.</source>
         <translation>More than 900 entrants are registered, three-digit numbers are running short. Recommendation: assign numbers up to %1 to entrants of WDSF competitions first.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::VerfuegbarkeitDialog</name>
+    <message>
+        <source>Verfügbarkeit: %1</source>
+        <translation>Availability: %1</translation>
+    </message>
+    <message>
+        <source>ab</source>
+        <translation>from</translation>
+    </message>
+    <message>
+        <source>bis</source>
+        <translation>until</translation>
+    </message>
+    <message>
+        <source>keine Angabe</source>
+        <translation>not specified</translation>
+    </message>
+    <message>
+        <source>verfügbar</source>
+        <translation>available</translation>
+    </message>
+    <message>
+        <source>nicht verfügbar</source>
+        <translation>not available</translation>
+    </message>
+    <message>
+        <source>offen</source>
+        <translation>open</translation>
+    </message>
+    <message>
+        <source>%1, ab</source>
+        <translation>%1, from</translation>
+    </message>
+    <message>
+        <source>%1, bis</source>
+        <translation>%1, until</translation>
+    </message>
+    <message>
+        <source>Uhrzeiten wie 9:30 oder 930. Leer heißt offen. „bis“ vor „ab“ gilt für die Zeit nach Mitternacht.</source>
+        <translation>Times such as 9:30 or 930. Empty means open. “until” earlier than “from” means after midnight.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist keine Uhrzeit.</source>
+        <translation>“%1” is not a time.</translation>
     </message>
 </context>
 <context>

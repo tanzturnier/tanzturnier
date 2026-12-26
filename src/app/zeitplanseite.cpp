@@ -52,6 +52,19 @@
 
 namespace tz {
 
+std::optional<QString> leseUhrzeit(const QString &eingabe)
+{
+    const QString t = eingabe.trimmed();
+    if (t.isEmpty())
+        return QString();
+    static const QRegularExpression muster(QStringLiteral("^(\\d{1,2})(?:[:.]?(\\d{2}))?$"));
+    const auto m = muster.match(t);
+    const int h = m.captured(1).toInt(), min = m.captured(2).toInt();
+    if (!m.hasMatch() || h > 23 || min > 59)
+        return std::nullopt;
+    return QStringLiteral("%1:%2").arg(h, 2, 10, QLatin1Char('0')).arg(min, 2, 10, QLatin1Char('0'));
+}
+
 namespace {
 
 QString qs(const std::string &s) { return QString::fromStdString(s); }
@@ -69,20 +82,6 @@ int sekundenAmTag(const std::string &iso, const QDate &tag)
 {
     const QDateTime z = QDateTime::fromString(qs(iso), Qt::ISODate);
     return static_cast<int>(tag.daysTo(z.date())) * 86400 + z.time().msecsSinceStartOfDay() / 1000;
-}
-
-// "9", "9:30", "0930", "9.30" → "09:30"; leer bleibt leer, sonst nullopt.
-std::optional<QString> leseUhrzeit(const QString &eingabe)
-{
-    const QString t = eingabe.trimmed();
-    if (t.isEmpty())
-        return QString();
-    static const QRegularExpression muster(QStringLiteral("^(\\d{1,2})(?:[:.]?(\\d{2}))?$"));
-    const auto m = muster.match(t);
-    const int h = m.captured(1).toInt(), min = m.captured(2).toInt();
-    if (!m.hasMatch() || h > 23 || min > 59)
-        return std::nullopt;
-    return QStringLiteral("%1:%2").arg(h, 2, 10, QLatin1Char('0')).arg(min, 2, 10, QLatin1Char('0'));
 }
 
 QString minutenText(int sekunden) { return QString::number((sekunden + 59) / 60); }

@@ -1474,6 +1474,20 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["unbekannt"] = true;
         return o;
     };
+    const auto verfuegbar = [](const std::vector<Verfuegbarkeit> &l) {
+        QJsonArray a;
+        for (const Verfuegbarkeit &x : l) {
+            QJsonObject o{{"tag", q(x.tag)}};
+            if (x.abwesend)
+                o["abwesend"] = true;
+            if (!x.von.empty())
+                o["von"] = q(x.von);
+            if (!x.bis.empty())
+                o["bis"] = q(x.bis);
+            a.append(o);
+        }
+        return a;
+    };
     QJsonArray wertungsrichter;
     for (const auto &w : v.wertungsrichter) {
         QJsonObject o{{"id", w.id},
@@ -1489,6 +1503,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["esvLizenzen"] = lizenzstand(w.esvLizenzen);
         if (w.ausEsv)
             o["ausEsv"] = true;
+        if (!w.verfuegbar.empty())
+            o["verfuegbar"] = verfuegbar(w.verfuegbar);
         wertungsrichter.append(o);
     }
     QJsonArray funktionaere;
@@ -1500,6 +1516,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["esvLizenzen"] = lizenzstand(f.esvLizenzen);
         if (f.ausEsv)
             o["ausEsv"] = true;
+        if (!f.verfuegbar.empty())
+            o["verfuegbar"] = verfuegbar(f.verfuegbar);
         funktionaere.append(o);
     }
     QJsonArray flaechen;
@@ -1737,6 +1755,15 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         l.unbekannt = o["unbekannt"].toBool();
         return l;
     };
+    const auto verfuegbar = [](const QJsonValue &w) {
+        std::vector<Verfuegbarkeit> l;
+        for (const auto &e : w.toArray()) {
+            const QJsonObject x = e.toObject();
+            if (Verfuegbarkeit a{s(x["tag"]), x["abwesend"].toBool(), s(x["von"]), s(x["bis"])}; !a.tag.empty())
+                l.push_back(std::move(a));
+        }
+        return l;
+    };
     for (const auto &e : o["wertungsrichter"].toArray()) {
         const auto j = e.toObject();
         Wertungsrichter w;
@@ -1748,6 +1775,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         w.wdsfId = s(j["wdsfId"]);
         w.esvLizenzen = lizenzstand(j["esvLizenzen"]);
         w.ausEsv = j["ausEsv"].toBool();
+        w.verfuegbar = verfuegbar(j["verfuegbar"]);
         if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
             w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
         v.wertungsrichter.push_back(std::move(w));
@@ -1763,6 +1791,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         f.wdsfId = s(j["wdsfId"]);
         f.esvLizenzen = lizenzstand(j["esvLizenzen"]);
         f.ausEsv = j["ausEsv"].toBool();
+        f.verfuegbar = verfuegbar(j["verfuegbar"]);
         v.funktionaere.push_back(std::move(f));
     }
     for (const auto &e : o["flaechen"].toArray()) {

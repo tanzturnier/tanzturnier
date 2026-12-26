@@ -185,6 +185,15 @@ struct EsvLizenzstand {
     bool operator==(const EsvLizenzstand &) const = default;
 };
 
+// Wann jemand an einem Tag der Veranstaltung kann (Personalplanung, additiv 2026-12-26,
+// kern/personalplan.h). Höchstens ein Eintrag je Tag; ohne Eintrag ist nichts angegeben.
+struct Verfuegbarkeit {
+    std::string tag;       // ISO 8601, "2026-12-19"
+    bool abwesend = false; // kann an dem Tag nicht (auch: ausgefallen)
+    std::string von, bis;  // "HH:MM"; leer = ab Beginn bzw. bis zum Ende; `bis` vor `von` = nach Mitternacht
+    bool operator==(const Verfuegbarkeit &) const = default;
+};
+
 struct Wertungsrichter {
     int id = 0;
     std::string kennung; // "A" … "Z", "AA" …
@@ -198,6 +207,7 @@ struct Wertungsrichter {
     // (kern/stammdaten.h, spracheDesWertungsrichters). Additiv 2026-12-24.
     std::string sprache;
     bool ausEsv = false; // Name und Verein aus der ESV (additiv 2026-12-26)
+    std::vector<Verfuegbarkeit> verfuegbar; // additiv 2026-12-26
 };
 
 // Turnierleitung und Offizielle. `funktion` ist frei (z. B. aus dem Import
@@ -211,6 +221,7 @@ struct Funktionaer {
     std::string wdsfId;     // WDSF-MIN, additiv 2026-12-24
     EsvLizenzstand esvLizenzen;
     bool ausEsv = false; // Name und Verein aus der ESV (additiv 2026-12-26)
+    std::vector<Verfuegbarkeit> verfuegbar; // additiv 2026-12-26
 };
 
 struct Flaeche {

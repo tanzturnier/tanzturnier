@@ -88,6 +88,7 @@
 #include <QHeaderView>
 #include <QKeyEvent>
 #include "uebersicht.h"
+#include "personalplanseite.h"
 #include "zeitplanseite.h"
 
 #include <QScopeGuard>
@@ -940,9 +941,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     });
     m_panels = new PanelSeite(m_kontext);
     m_zeitplan = new ZeitplanSeite(m_kontext);
+    m_personalplan = new PersonalplanSeite(m_kontext);
     for (QWidget *s : std::initializer_list<QWidget *>{m_veranstaltungSeite, m_wertungsrichter, m_offizielle, m_starter,
                                                        m_turnierSeite, m_startliste, m_runden, m_ergebnis, m_turniere,
-                                                       m_flaechen, m_panels, m_uebersicht, m_zeitplan}) {
+                                                       m_flaechen, m_panels, m_uebersicht, m_zeitplan, m_personalplan}) {
         s->layout()->setContentsMargins(20, 14, 20, 14);
         m_stapel->addWidget(s);
     }
@@ -1822,6 +1824,7 @@ void Hauptfenster::spiegeleNavigation()
             case Seitenart::Panels: symbol = QStringLiteral("rectangle.3.group"); break;
             case Seitenart::Uebersicht: symbol = QStringLiteral("chart.bar"); break;
             case Seitenart::Zeitplan: symbol = QStringLiteral("clock"); break;
+            case Seitenart::Personalplan: symbol = QStringLiteral("person.badge.clock"); break;
             case Seitenart::Starter: symbol = QStringLiteral("person.2"); break;
             case Seitenart::Zusatz:
                 id = QStringLiteral("zusatz:%1").arg(i->data(0, RolleZusatz).toInt());
@@ -2126,6 +2129,8 @@ void Hauptfenster::zieheLeisteNach()
     m_uebersicht->nachziehen();
     if (m_stapel->currentWidget() == m_zeitplan)
         m_zeitplan->nachziehen(); // geänderte Meldungen ändern Gruppen und Dauern
+    if (m_stapel->currentWidget() == m_personalplan)
+        m_personalplan->nachziehen();
     aktualisiereNavigationszeilen();
 }
 
@@ -2204,6 +2209,8 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
         auswahl = ue;
     if (auto *zp = eintrag(m_navigation, nullptr, tr("Zeitplan"), Seitenart::Zeitplan, -1); art == Seitenart::Zeitplan)
         auswahl = zp;
+    if (auto *pp = eintrag(m_navigation, nullptr, tr("Personalplanung"), Seitenart::Personalplan, -1); art == Seitenart::Personalplan)
+        auswahl = pp;
     auto *st = eintrag(m_navigation, nullptr, tr("Starter"), Seitenart::Starter, -1);
     QFont fett = st->font(0);
     fett.setBold(true);
@@ -2463,6 +2470,7 @@ void Hauptfenster::navigationGewaehlt()
     case Seitenart::Flaechen: seite = m_flaechen; break;
     case Seitenart::Uebersicht: seite = m_uebersicht; break;
     case Seitenart::Zeitplan: seite = m_zeitplan; break;
+    case Seitenart::Personalplan: seite = m_personalplan; break;
     case Seitenart::Panels: seite = m_panels; break;
     case Seitenart::Zusatz:
         m_stapel->setCurrentWidget(m_zusatz.value(item->data(0, RolleZusatz).toInt()).first);
