@@ -1580,6 +1580,540 @@
     s Round | First round | Final
        No. of couples danced | 9 | 6
        No. of couples set | - | -
+=== turnier 0 de offizielle-turnier
+  kopf Offizielle des Turniers | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: WDSF Open
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Funktion | Name | Verein / Land | Lizenznummer
+       Wertungsrichter A | WR A |  | 
+       Wertungsrichter B | WR B |  | 
+       Wertungsrichter C | WR C |  | 
+       Wertungsrichter D | WR D |  | 
+       Wertungsrichter E | WR E |  | 
+       Wertungsrichter F | WR F |  | 
+       Wertungsrichter G | WR G |  | 
+       Wertungsrichter H | WR H |  | 
+       Wertungsrichter I | WR I |  | 
+       Wertungsrichter J | WR J |  | 
+=== turnier 0 en offizielle-turnier
+  kopf Officials of the Competition | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: WDSF Open
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s Role | Name | Club / Country | License no.
+       Adjudicator A | WR A |  | 
+       Adjudicator B | WR B |  | 
+       Adjudicator C | WR C |  | 
+       Adjudicator D | WR D |  | 
+       Adjudicator E | WR E |  | 
+       Adjudicator F | WR F |  | 
+       Adjudicator G | WR G |  | 
+       Adjudicator H | WR H |  | 
+       Adjudicator I | WR I |  | 
+       Adjudicator J | WR J |  | 
+=== turnier 0 de wdsf-pruefsummen
+  kopf WDSF Checksums | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
+  angabe< Date & Location: 1 Jan 2027 - 
+  angabe< Competition: Zufall
+  angabe< Title: Vergleichslauf
+  angabe> Chairperson: 
+  angabe> Scrutineer: 
+  -- Adjudicator A: WR A (copy for the adjudicator)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 252
+    h Checksums: 1:2634, F:252
+    u Adjudicator WR A
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator A: WR A (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 252
+    h Checksums: 1:2634, F:252
+    u Adjudicator WR A
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator A: WR A (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 252
+    h Checksums: 1:2634, F:252
+    u Adjudicator WR A
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator B: WR B (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 3661
+    h Checksums: 1:9730, F:3661
+    u Adjudicator WR B
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator B: WR B (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 3661
+    h Checksums: 1:9730, F:3661
+    u Adjudicator WR B
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator B: WR B (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 3661
+    h Checksums: 1:9730, F:3661
+    u Adjudicator WR B
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator C: WR C (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6911
+    h Checksums: 1:2634, F:6911
+    u Adjudicator WR C
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator C: WR C (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6911
+    h Checksums: 1:2634, F:6911
+    u Adjudicator WR C
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator C: WR C (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6911
+    h Checksums: 1:2634, F:6911
+    u Adjudicator WR C
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator D: WR D (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 9645
+    h Checksums: 1:2634, F:9645
+    u Adjudicator WR D
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator D: WR D (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 9645
+    h Checksums: 1:2634, F:9645
+    u Adjudicator WR D
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator D: WR D (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 9645
+    h Checksums: 1:2634, F:9645
+    u Adjudicator WR D
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator E: WR E (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 8471
+       Final | F | 361
+    h Checksums: 1:8471, F:361
+    u Adjudicator WR E
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator E: WR E (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 8471
+       Final | F | 361
+    h Checksums: 1:8471, F:361
+    u Adjudicator WR E
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator E: WR E (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 8471
+       Final | F | 361
+    h Checksums: 1:8471, F:361
+    u Adjudicator WR E
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator F: WR F (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 6911
+    h Checksums: 1:9730, F:6911
+    u Adjudicator WR F
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator F: WR F (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 6911
+    h Checksums: 1:9730, F:6911
+    u Adjudicator WR F
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator F: WR F (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 6911
+    h Checksums: 1:9730, F:6911
+    u Adjudicator WR F
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator G: WR G (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 4085
+       Final | F | 5816
+    h Checksums: 1:4085, F:5816
+    u Adjudicator WR G
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator G: WR G (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 4085
+       Final | F | 5816
+    h Checksums: 1:4085, F:5816
+    u Adjudicator WR G
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator G: WR G (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 4085
+       Final | F | 5816
+    h Checksums: 1:4085, F:5816
+    u Adjudicator WR G
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator H: WR H (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 7142
+       Final | F | 3087
+    h Checksums: 1:7142, F:3087
+    u Adjudicator WR H
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator H: WR H (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 7142
+       Final | F | 3087
+    h Checksums: 1:7142, F:3087
+    u Adjudicator WR H
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator H: WR H (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 7142
+       Final | F | 3087
+    h Checksums: 1:7142, F:3087
+    u Adjudicator WR H
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator I: WR I (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6573
+    h Checksums: 1:2634, F:6573
+    u Adjudicator WR I
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator I: WR I (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6573
+    h Checksums: 1:2634, F:6573
+    u Adjudicator WR I
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator I: WR I (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6573
+    h Checksums: 1:2634, F:6573
+    u Adjudicator WR I
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator J: WR J (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 5070
+    h Checksums: 1:2634, F:5070
+    u Adjudicator WR J
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator J: WR J (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 5070
+    h Checksums: 1:2634, F:5070
+    u Adjudicator WR J
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator J: WR J (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 5070
+    h Checksums: 1:2634, F:5070
+    u Adjudicator WR J
+    u Scrutineer
+    u Chairperson
+=== turnier 0 en wdsf-pruefsummen
+  kopf WDSF Checksums | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
+  angabe< Date & Location: 1 Jan 2027 - 
+  angabe< Competition: Zufall
+  angabe< Title: Vergleichslauf
+  angabe> Chairperson: 
+  angabe> Scrutineer: 
+  -- Adjudicator A: WR A (copy for the adjudicator)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 252
+    h Checksums: 1:2634, F:252
+    u Adjudicator WR A
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator A: WR A (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 252
+    h Checksums: 1:2634, F:252
+    u Adjudicator WR A
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator A: WR A (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 252
+    h Checksums: 1:2634, F:252
+    u Adjudicator WR A
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator B: WR B (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 3661
+    h Checksums: 1:9730, F:3661
+    u Adjudicator WR B
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator B: WR B (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 3661
+    h Checksums: 1:9730, F:3661
+    u Adjudicator WR B
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator B: WR B (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 3661
+    h Checksums: 1:9730, F:3661
+    u Adjudicator WR B
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator C: WR C (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6911
+    h Checksums: 1:2634, F:6911
+    u Adjudicator WR C
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator C: WR C (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6911
+    h Checksums: 1:2634, F:6911
+    u Adjudicator WR C
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator C: WR C (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6911
+    h Checksums: 1:2634, F:6911
+    u Adjudicator WR C
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator D: WR D (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 9645
+    h Checksums: 1:2634, F:9645
+    u Adjudicator WR D
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator D: WR D (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 9645
+    h Checksums: 1:2634, F:9645
+    u Adjudicator WR D
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator D: WR D (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 9645
+    h Checksums: 1:2634, F:9645
+    u Adjudicator WR D
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator E: WR E (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 8471
+       Final | F | 361
+    h Checksums: 1:8471, F:361
+    u Adjudicator WR E
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator E: WR E (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 8471
+       Final | F | 361
+    h Checksums: 1:8471, F:361
+    u Adjudicator WR E
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator E: WR E (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 8471
+       Final | F | 361
+    h Checksums: 1:8471, F:361
+    u Adjudicator WR E
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator F: WR F (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 6911
+    h Checksums: 1:9730, F:6911
+    u Adjudicator WR F
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator F: WR F (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 6911
+    h Checksums: 1:9730, F:6911
+    u Adjudicator WR F
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator F: WR F (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 9730
+       Final | F | 6911
+    h Checksums: 1:9730, F:6911
+    u Adjudicator WR F
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator G: WR G (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 4085
+       Final | F | 5816
+    h Checksums: 1:4085, F:5816
+    u Adjudicator WR G
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator G: WR G (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 4085
+       Final | F | 5816
+    h Checksums: 1:4085, F:5816
+    u Adjudicator WR G
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator G: WR G (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 4085
+       Final | F | 5816
+    h Checksums: 1:4085, F:5816
+    u Adjudicator WR G
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator H: WR H (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 7142
+       Final | F | 3087
+    h Checksums: 1:7142, F:3087
+    u Adjudicator WR H
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator H: WR H (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 7142
+       Final | F | 3087
+    h Checksums: 1:7142, F:3087
+    u Adjudicator WR H
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator H: WR H (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 7142
+       Final | F | 3087
+    h Checksums: 1:7142, F:3087
+    u Adjudicator WR H
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator I: WR I (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6573
+    h Checksums: 1:2634, F:6573
+    u Adjudicator WR I
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator I: WR I (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6573
+    h Checksums: 1:2634, F:6573
+    u Adjudicator WR I
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator I: WR I (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 6573
+    h Checksums: 1:2634, F:6573
+    u Adjudicator WR I
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator J: WR J (copy for the adjudicator) [neue Seite]
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 5070
+    h Checksums: 1:2634, F:5070
+    u Adjudicator WR J
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator J: WR J (copy for the scrutineer)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 5070
+    h Checksums: 1:2634, F:5070
+    u Adjudicator WR J
+    u Scrutineer
+    u Chairperson
+  -- Adjudicator J: WR J (copy for the chairperson)
+    s Round | Code | Checksum
+       First round | 1 | 2634
+       Final | F | 5070
+    h Checksums: 1:2634, F:5070
+    u Adjudicator WR J
+    u Scrutineer
+    u Chairperson
 === html index.html
 <!DOCTYPE html>
 <html lang="de">

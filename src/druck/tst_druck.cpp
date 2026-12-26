@@ -731,6 +731,10 @@ private slots:
                 QVERIFY(grund(l, -1).contains(QStringLiteral("absoluter Wertung")));
                 continue;
             }
+            if (l == Liste::WdsfPruefsummen) {
+                QVERIFY(grund(l, -1).contains(QStringLiteral("nur bei WDSF-Turnieren")));
+                continue;
+            }
             QVERIFY2(grund(l, -1).isEmpty(), qPrintable(listenName(l) + grund(l, -1)));
         }
         {

@@ -3756,6 +3756,40 @@
     s Round | First round | Intermediate round 1 | Semi-final | Final
        No. of couples danced | 32 | 24 | 12 | 6
        No. of couples set | - | - | - | -
+=== turnier 0 de offizielle-turnier
+  kopf Offizielle des Turniers | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Funktion | Name | Verein / Land | Lizenznummer
+       Wertungsrichter A | WR A |  | 
+       Wertungsrichter B | WR B |  | 
+       Wertungsrichter C | WR C |  | 
+       Wertungsrichter D | WR D |  | 
+       Wertungsrichter E | WR E |  | 
+=== turnier 0 en offizielle-turnier
+  kopf Officials of the Competition | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s Role | Name | Club / Country | License no.
+       Adjudicator A | WR A |  | 
+       Adjudicator B | WR B |  | 
+       Adjudicator C | WR C |  | 
+       Adjudicator D | WR D |  | 
+       Adjudicator E | WR E |  | 
+=== turnier 0 de wdsf-pruefsummen
+  fehler Prüfsummen werden nur bei WDSF-Turnieren vereinbart.
+=== turnier 0 en wdsf-pruefsummen
+  fehler Prüfsummen werden nur bei WDSF-Turnieren vereinbart.
 === html index.html
 <!DOCTYPE html>
 <html lang="de">

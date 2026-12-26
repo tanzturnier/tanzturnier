@@ -1091,7 +1091,7 @@ private slots:
         // Von Hand eingegeben oder angepasst: ebenfalls aufsteigend, die Einteilung bleibt.
         r.startnummern = {5, 1, 9, 3, 2};
         const Auslosung neu = passeAuslosungAn({{{9, 1}, {5, 3}}}, r.startnummern, 1);
-        QCOMPARE(neu[0], (std::vector<std::vector<int>>{{1, 2, 9}, {3, 5}}));
+        QCOMPARE(neu[0], (std::vector<std::vector<int>>{{1, 9}, {2, 3, 5}}));
     }
 
     // WDSF-Zertifizierung 1.1: gesperrt nach dem Rundenende, digital sofort nach der Abgabe.
@@ -1284,7 +1284,7 @@ private slots:
         QVERIFY(auslosungPasst(t, t.runden[1]));
         t.runden[1].ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, {}});
         rueckeFuerNach(t, 1, 3, 5);
-        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {5, 2}}}));
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{1, 4}, {2, 5}}}));
         QCOMPARE(t.runden[1].startnummern, (Liste{1, 2, 3, 4, 5}));
         QVERIFY(auslosungPasst(t, t.runden[1]));
     }
@@ -1312,15 +1312,15 @@ private slots:
         QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2}}}));
         QVERIFY(auslosungPasst(t, t.runden[1]));
         QVERIFY(nimmRueckzugZurueck(t, 1, 3).empty());
-        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2, 3}}}));
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{1, 4}, {2, 3}}}));
         QVERIFY(t.runden[1].ausfaelle.empty());
         // Mit Nachrücker: Er übernimmt den Platz und gibt ihn wieder her.
         zieheVorRundeZurueck(t, 1, 3, true, 5);
         QCOMPARE(t.runden[1].startnummern, (Liste{1, 2, 3, 4, 5}));
-        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2, 5}}}));
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{1, 4}, {2, 5}}}));
         QVERIFY(nimmRueckzugZurueck(t, 1, 3).empty());
         QCOMPARE(t.runden[1].startnummern, (Liste{1, 2, 3, 4}));
-        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2, 3}}}));
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{1, 4}, {2, 3}}}));
         QVERIFY(t.runden[1].nachgerueckt.empty());
         // Hat der Nachrücker schon Wertungen, bleibt es dabei.
         zieheVorRundeZurueck(t, 1, 3, true, 5);

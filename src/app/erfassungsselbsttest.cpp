@@ -619,11 +619,14 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         const std::string zulassung = offen.zulassung;
         const auto summen = [&] { return a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Zettel) >= 0 || a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel) >= 0; };
         const bool dtv = summen();
+        const Eingabeart art = offen.runden[1].eingabeart; // eine schon auf Summen gestellte Runde zeigt sie weiter
+        offen.runden[1].eingabeart = Eingabeart::Einzelkreuze;
         offen.zulassung = "WDSF Open";
-        a->auffrischen();
+        a->zeige(0);
         const bool wdsf = !summen() && a->eingabeIndex(Eingabeart::Einzelkreuze, Eingabemaske::Tanz) >= 0;
         offen.zulassung = zulassung;
-        a->auffrischen();
+        offen.runden[1].eingabeart = art;
+        a->zeige(0);
         pruefe(dtv && wdsf && summen(), QStringLiteral("WDSF: Kreuzsummen sind nicht wählbar, bei DTV-Turnieren schon"));
     }
     const int nurSumme = a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Zettel);

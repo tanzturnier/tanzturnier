@@ -5782,10 +5782,6 @@ Chairperson’s password:</translation>
         <translation>%1: order of dances changed: %2</translation>
     </message>
     <message>
-        <source>Tanzfolge</source>
-        <translation>Order of Dances</translation>
-    </message>
-    <message>
         <source>Abgegebene Wertungen zum Ändern geöffnet (Kennwort der Chairperson).</source>
         <translation>Submitted marks unlocked for changes (chairperson’s password).</translation>
     </message>
