@@ -7,6 +7,9 @@ name: build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   QT_VERSION: "6.8.3"
 

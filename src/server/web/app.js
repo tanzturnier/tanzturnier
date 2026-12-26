@@ -953,9 +953,10 @@ function seiteTablet() {
       const aktuell = kopf.runden.find((r) => String(r.index) === String(teil.runde));
       if (aktuell && z.reiter !== "zwischenstand") wurzel.appendChild(el("p", "hinweis", T("Stand: {0}", aktuell.stand)));
     }
-    const zeichner = { starter: teilStarter, vorstellung: teilVorstellung, auslosung: teilAuslosung,
-                       zwischenstand: teilZwischenstand, wertung: teilWertung, ergebnis: teilErgebnis }[z.reiter] || teilStarter;
-    zeichner(teil, z);
+    // Map statt Objekt: der Reiter steht in der Adresse, „#r=constructor“ träfe sonst geerbte Eigenschaften.
+    const zeichner = new Map([["starter", teilStarter], ["vorstellung", teilVorstellung], ["auslosung", teilAuslosung],
+                              ["zwischenstand", teilZwischenstand], ["wertung", teilWertung], ["ergebnis", teilErgebnis]]).get(z.reiter);
+    if (typeof zeichner === "function") zeichner(teil, z); else teilStarter(teil, z);
   };
 
   // Lädt die aktuelle Ansicht; Reiter, Runde und Scrollposition bleiben erhalten.

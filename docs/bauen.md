@@ -164,3 +164,5 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 ## CI
 
 `.github/workflows/build.yml`: Matrix macOS 14, Ubuntu 24.04, Windows 2022; Qt 6.8.3 über `jurplel/install-qt-action`; bauen, ctest, Selbsttest offscreen (Linux, macOS). Startet nur von Hand (Actions → build → Run workflow), nicht bei Push oder Pull Request. Noch kein erfolgreicher Lauf bekannt.
+
+`.github/workflows/codeql.yml`: Code-Scanning mit CodeQL, montags und von Hand. Ersetzt die Standardeinrichtung von GitHub, deren Autobuild die Android-App unter `mobil/android` nicht findet. In den Einstellungen (Advanced Security → CodeQL analysis) muss dafür „Advanced“ statt „Default“ gewählt sein, sonst lehnt GitHub die Ergebnisse ab.
