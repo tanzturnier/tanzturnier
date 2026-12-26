@@ -19,6 +19,7 @@
 #pragma once
 
 #include "daten/wdsfpruefsumme.h"
+#include "summenschutz.h"
 #include "kern/modell.h"
 #include "server/digiprotokoll.h"
 
@@ -461,6 +462,8 @@ private:
     QList<DigiFreigabe> m_freigaben;
     std::map<Schluessel, DigiBogen> m_boegen;
     QHash<int, QString> m_pins;   // WR-ID → PIN
+    // Abgeleitete Schlüssel der Prüfsummen (summenschutz.h), damit nicht jedes Speichern neu ableitet.
+    mutable QHash<int, Summenschluessel> m_summenschluessel;
     QHash<int, QString> m_tokens; // WR-ID → Einmal-Token
     QHash<QString, Sitzung> m_sitzungen;
     QHash<QString, int> m_verdraengt; // ehemalige Sitzung → WR-ID

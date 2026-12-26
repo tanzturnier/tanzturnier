@@ -133,7 +133,7 @@ Quelle: Q-REQ. „Alle“ = alle Turnierarten, sofern nichts anderes steht. Das 
 
 **Umsetzungsstand (2026-12-25), gilt für Kreuze, Plätze und AJS, auch bei DTV-Turnieren:**
 
-- Umgesetzt: 7.1, 7.2, 7.3, 7.4, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13 (Beschreibung in `digitale-wertung.md`), 7.14, 7.15, 7.16, 7.19, 7.22 und 7.23 bis auf die verschlüsselte Ablage auf einem Server.
+- Umgesetzt: 7.1, 7.2, 7.3, 7.4, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13 (Beschreibung in `digitale-wertung.md`), 7.14, 7.15, 7.16, 7.19, 7.22 und 7.23.
 - 7.15 gilt nicht für AJS: Dort zeigt das Gerät nach dem Handbuch nur die laufende Gruppe.
 - 7.18: Bei WDSF-Turnieren sperrt eine falsche Kreuzzahl, bei DTV-Turnieren warnt sie nur (Entscheidung 2026-12-26).
 - Seit 2026-12-26 dazu: 3.14 Prüfsummenbeleg, 7.7 und 7.17 Merkpunkte, 7.21 fehlendes Paar melden.
@@ -303,7 +303,7 @@ Abkürzungen:
 | 68 (7.20) | P | erfüllt | Am Gerät: `digi.js:platzStand` und Apps lassen den letzten Platz mehrfach zu, mit Rückfrage; `digidienst.cpp:mehrereLetzte`. Am Rechner: Ausfall markieren, `skating`/`sonderfaelle` | `tst_digi::mehrereLetzteNurWdsf`, `ctest digi_live`, `tst_digi::endrundeMitAusfall`, `tst_sonderfaelle::ausfallEndrundeZweiPaare` | Gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt (Handbook 1.11). Wie mehrere Letzte zählen, ist bei der WDSF angefragt |
 | 69 (7.21) | P | erfüllt | `digi.js:paarFehltKnopf`, `DigiDienst::meldePaar`; `Hauptfenster::nimmFehlendesPaarAuf` | `tst_digi::fehlendesPaarMelden`, `ctest digi_live` | Der Turnierrechner bestätigt die Aufnahme, damit ein Tippfehler nicht bei allen erscheint. Nur Kreuzrunden |
 | 70 (7.22) | P | erfüllt | `digi.js:wdsfPruefsumme`; `digidienst.cpp:wdsfPruefsumme`; Kotlin/Swift `Regeln` | `ctest digi_live`, `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_druck::wdsfPruefsummen` | Gerät zeigt „74", Druck „0074" |
-| 71 (7.23) | S | teilweise | `digi.js:alleSummen`, `DigiDienst::auftrag` (`pruefsummen`); Apps | `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_druck::wdsfPruefsummen` | Alle eigenen Runden jederzeit auf jedem Gerät nach Anmeldung mit PIN, dazu druckbar (3.14). Nicht verschlüsselt |
+| 71 (7.23) | S | erfüllt | `src/server/summenschutz.cpp`, `digiablage.cpp:zustandAlsJson`; `digi.js:alleSummen`, `DigiDienst::auftrag` (`pruefsummen`); Apps | `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_druck::wdsfPruefsummen` | Alle eigenen Runden jederzeit auf jedem Gerät nach Anmeldung mit PIN, dazu druckbar (3.14). Auf dem Turnierrechner je Wertungsrichter mit AES-256-GCM verschlüsselt, Schlüssel aus seiner PIN. Der Turnierrechner vergibt die PINs und kennt die Wertungen: kein Schutz gegen den, der ihn bedient |
 
 ### Offene Punkte (2026-12-26)
 
@@ -311,7 +311,6 @@ Abkürzungen:
 - **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384), onScaleSkating und das Duell-Finale.
 - **5.14:** Bleibt so (Entscheidung des Auftraggebers, 2026-12-26): Der Buchstabe gilt für die ganze Veranstaltung, wie in der Praxis üblich. Kein eigener Buchstabe je Wettbewerb. Nennt die WDSF für dieselbe Person verschiedene, steht ein Hinweis im Importbericht.
 - **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.
-- **Empfohlen:** 7.23 Verschlüsselung der Prüfsummen mit dem Richterkennwort. Der Turnierrechner kennt die Wertungen ohnehin; Zweck bei der WDSF erfragen.
 
 ### Fragen an die WDSF
 1. Gibt es die Testfälle (2.1) und einen Testzugang zur API (4.1)?
@@ -325,6 +324,7 @@ Abkürzungen:
 9. Gibt es ein Muster für die Vereinbarung der Prüfsummen (3.14)?
 10. Darf der Turnierrechner die Aufnahme eines am Gerät gemeldeten Paares bestätigen (7.21)?
 11. Woher stammen die Rundentabellen über 192 bzw. 280 Paare (5.5), und welche Wettbewerbsarten sind für die Zertifizierung Pflicht?
+12. Genügt für 7.23 die PIN des Wertungsrichters als Kennwort, obwohl der Turnierrechner sie vergibt?
 
 ## Offene Fragen
 

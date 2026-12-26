@@ -143,6 +143,45 @@ private slots:
         QVERIFY(neu.speichereAblage());
         const QString nachher = dir.filePath("nachher.json");
         QVERIFY(QFile::copy(DigiDienst::begleitdatei(pfad, "digi"), DigiDienst::begleitdatei(nachher, "digi")));
+        {   // WDSF 7.23: in den Dateien nur verschlüsselt; verändert oder mit fremder PIN gibt es keine Prüfsumme.
+            QFile f(DigiDienst::begleitdatei(pfad, "digi"));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+            QCOMPARE(o["summen"].toArray().size(), 1);
+            for (const QJsonValue &bogen : o["boegen"].toArray())
+                QVERIFY(!bogen.toObject().contains("wdsf"));
+            QFile p(DigiDienst::begleitdatei(pfad, "digiprotokoll"));
+            QVERIFY(p.open(QIODevice::ReadOnly));
+            const QByteArray protokoll = p.readAll();
+            QVERIFY(protokoll.contains("pruefsumme") && !protokoll.contains("\"wdsf\""));
+            const QJsonObject block = o["summen"].toArray()[0].toObject();
+            const QByteArray salz = salzVon(block);
+            const auto liste = entschluessleSummen(summenschluessel(neu.pin(1), salz), block);
+            QVERIFY(liste);
+            QCOMPARE((*liste)[0].toArray()[3].toInt(), h.inhalt["wdsf"].toInt());
+            QVERIFY(!entschluessleSummen(summenschluessel(neu.pin(2), salz), block));
+            QJsonObject fremd = block; // der Block eines anderen Wertungsrichters
+            fremd["wr"] = 2;
+            QVERIFY(!entschluessleSummen(summenschluessel(neu.pin(1), salz), fremd));
+            QJsonObject anders = block;
+            QByteArray roh = QByteArray::fromBase64(block["daten"].toString().toLatin1());
+            roh.back() = static_cast<char>(roh.back() ^ 1);
+            anders["daten"] = QString::fromLatin1(roh.toBase64());
+            QVERIFY(!entschluessleSummen(summenschluessel(neu.pin(1), salz), anders));
+        }
+        {   // Neue PIN: weiter lesbar, mit der neuen verschlüsselt.
+            const QString andere = dir.filePath("andere.json");
+            QVERIFY(QFile::copy(DigiDienst::begleitdatei(pfad, "digi"), DigiDienst::begleitdatei(andere, "digi")));
+            DigiDienst x;
+            x.setzeVeranstaltung(v);
+            x.setzeAblage(andere);
+            QVERIFY(x.erneuerePin(1, QStringLiteral("TL")));
+            QVERIFY(x.speichereAblage());
+            DigiDienst y;
+            y.setzeVeranstaltung(v);
+            y.setzeAblage(andere);
+            QCOMPARE(y.bogen(7, 0, 1)->wdsfPruefsumme, h.inhalt["wdsf"].toInt());
+        }
         const auto zeile = neu.status()["freigaben"].toArray().at(0).toObject()["wertungsrichter"].toArray().at(0).toObject();
         QVERIFY(zeile["unterschrieben"].toBool() && zeile["wdsf"].toInt() == h.inhalt["wdsf"].toInt());
         DigiDienst dritter;

@@ -33,6 +33,7 @@ Sobald die Veranstaltung in einer Datei liegt, schreibt der Turnierrechner den D
 - Veranstaltungswechsel und Öffnen laden den Zustand der Veranstaltung. Speichern lädt nie: erstes Speichern und „Speichern unter“ nehmen Zustand und Protokoll an den Namen mit; vorhandene (auch verwaiste) Begleitdateien am Ziel werden in `*.ersetzt-<zeit>` umbenannt. „In den Papierkorb“ in der Auswahl nimmt `.digi` und `.digiprotokoll` mit.
 - Ohne Datei (neue, noch nie gespeicherte Veranstaltung) bleibt der Zustand im Speicher und wird beim ersten Speichern samt Protokoll angelegt.
 - Eine unlesbare `.digi` wird in `*.defekt-<zeit>` umbenannt, nie überschrieben; der Reiter Digis zeigt den Hinweis.
+- WDSF-Prüfsummen (7.23) stehen in `.digi` nur verschlüsselt, Feld `summen`: je Wertungsrichter ein Block, AES-256-GCM, Schlüssel per PBKDF2-HMAC-SHA-256 (100 000 Runden) aus seiner PIN. Ein veränderter Block wird beim Laden verworfen und gemeldet. Das Protokoll nennt sie nicht mehr. Weil die PINs in derselben Datei stehen, schützt das nicht vor jemandem mit Zugriff auf den Turnierrechner. Ältere Dateien mit Klartext werden weiter gelesen.
 - PINs stehen im Klartext in `.digi` (die WR-PIN-Liste muss jederzeit neu druckbar sein), die Datei wird nur für den Besitzer les- und schreibbar angelegt (unter Windows wirkungslos). Begleitdateien nicht mit der Veranstaltung weitergeben.
 
 ### Protokoll der digitalen Wertung (R17)

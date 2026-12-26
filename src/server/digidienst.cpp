@@ -541,6 +541,7 @@ void DigiDienst::zuruecksetzen()
     m_beendet.clear();
     m_bindungen.clear();
     m_pins.clear();
+    m_summenschluessel.clear();
     m_tokens.clear();
     m_veranstaltung = {};
     emit statusGeaendert();
@@ -2374,8 +2375,7 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
     d["tanz"] = tanz;
     d["bogen"] = bogenJson;
     d["pruefsumme"] = b.pruefsumme;
-    d["kurz"] = kurzePruefsumme(b.pruefsumme);
-    d["wdsf"] = b.wdsfPruefsumme;
+    d["kurz"] = kurzePruefsumme(b.pruefsumme); // die der WDSF steht nur verschlüsselt in der Ablage
     d["unterschrieben"] = !b.unterschrift.empty();
     protokolliere(korrektur ? QStringLiteral("ajs_korrektur") : QStringLiteral("ajs_absendung"),
                   QSATZ("%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5")
@@ -2628,8 +2628,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                                                          .toHex());
     d["bogen"] = bogenJson;
     d["pruefsumme"] = pruefsumme;
-    d["warnungBestaetigt"] = warnung;
-    d["wdsf"] = b.wdsfPruefsumme;
+    d["warnungBestaetigt"] = warnung; // die Prüfsumme der WDSF steht nur verschlüsselt in der Ablage
     d["unterschrieben"] = !b.unterschrift.empty();
     protokolliere(korrektur ? QStringLiteral("korrektur") : QStringLiteral("absendung"),
                   QSATZ("%1, %2: %3 Rev. %4%5 – %6 – Prüfsumme %7")
