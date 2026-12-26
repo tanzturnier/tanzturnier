@@ -18,6 +18,8 @@ public:
     void hole(const Updateangebot &a, bool internetErlaubt = true); // -> geladen oder fehlgeschlagen
     // Verzeichnis bei den Nachbarn erfragen, wenn der Server nicht erreichbar ist. false: Niemand hat Neueres.
     bool frageNachbarn(const QString &system = updateSystem()); // -> geprueft
+    // Genau diese Version suchen, auch eine ältere (ADR-34): eigene Ablage, Nachbarn, Server.
+    void frageVersion(const QString &version, const QString &system = updateSystem()); // -> geprueft
     void brichAb(); // ohne Signal
     bool beschaeftigt() const { return m_taetig; }
     void behalteDatei() { m_dienst.behalteDatei(); }
@@ -41,9 +43,9 @@ private:
     QTimer m_warte;
     QSet<QString> m_versucht;
     QList<QUrl> m_verzeichnisse;
-    QString m_system;
+    QString m_system, m_version; // m_version: gesucht wird genau diese
     Weg m_weg = Weg::Keiner;
-    bool m_taetig = false, m_internet = true, m_angemeldet = false;
+    bool m_taetig = false, m_internet = true, m_angemeldet = false, m_serverGefragt = false;
 };
 
 // Legt im Hintergrund Pakete für alle Systeme auf Vorrat, damit dieser Rechner sie

@@ -2,7 +2,8 @@
 // (ADR-30, docs/updates.md). Ohne Fenster; die Dialoge stehen in
 // app/updateanbindung.*.
 //
-// Je System liegt auf dem Server ein Verzeichnis <system>/aktuell.json: eine Hülle
+// Je System liegt auf dem Server ein Verzeichnis <system>/aktuell.json, dazu je Version eins
+// unter <system>/<version>.json (ADR-34): eine Hülle
 // {"daten","signatur"}, beides Base64: die Angaben und ihre Ed25519-Unterschrift. Ohne gültige Unterschrift
 // wird nichts angeboten; der Server allein kann also kein Paket unterschieben.
 #pragma once
@@ -54,6 +55,10 @@ struct Updateauskunft {
 QString updateSystem();
 // Zahlenweise: 26.105.930 < 26.1225.1827. Unlesbares ist nie neuer.
 bool neuereVersion(const QString &angebot, const QString &installiert);
+// Darf ein Hauptrechner diese Version vorgeben (ADR-34)? Nicht vor der ersten, die Vorgaben
+// kennt: Sonst fände der Rechner nicht zurück, und jemand im Netz könnte auf Stände mit
+// längst behobenen Fehlern zurückführen.
+bool vorgabeErlaubt(const QString &version);
 // Hülle für den Server erzeugen (Werkzeug paketablage). privat: 32 Byte. Leer bei Fehler.
 QByteArray unterschreibeVerzeichnis(const QByteArray &daten, const QByteArray &privat);
 
@@ -79,16 +84,20 @@ public:
     ~Updatedienst() override;
 
     // TANZTURNIER_UPDATE_URL ersetzt den Grundordner (Erprobung); die Unterschrift gilt auch dort.
-    static QUrl verzeichnisUrl(const QString &system = updateSystem());
+    // `version` leer: das Verzeichnis der neuesten.
+    static QUrl verzeichnisUrl(const QString &system = updateSystem(), const QString &version = {});
     static QUrl downloadSeite();
     static Updateauskunft lies(const QByteArray &huelle, const QUrl &quelle, const QString &system,
                                const QString &installiert, const QByteArray &schluessel = {});
 
     // `installiert`: leer = Version dieses Programms.
     void pruefe(const QString &system = updateSystem(), const QString &installiert = {}); // -> geprueft
+    // Genau diese Version, auch eine ältere als die installierte -> geprueft (Neu oder KeinPaket).
+    void pruefeVersion(const QString &system, const QString &version);
     // Dasselbe Verzeichnis von einem Rechner im lokalen Netz. Die Unterschrift gilt auch hier,
     // Updateangebot::url zeigt weiter auf den Server.
     void pruefeNachbar(const QUrl &verzeichnis, const QString &system, const QString &installiert = {}); // -> geprueft
+    void pruefeNachbarVersion(const QUrl &verzeichnis, const QString &system, const QString &version); // -> geprueft
     void lade(const Updateangebot &a) { lade(a, a.url, false); } // -> geladen oder fehlgeschlagen
     void ladeVonNachbar(const Updateangebot &a, const QUrl &paket) { lade(a, paket, true); }
     void brichAb();                    // Download verwerfen, ohne Signal
@@ -106,7 +115,8 @@ signals:
     void fehlgeschlagen(const QString &fehler);
 
 private:
-    void frage(const QUrl &url, bool nachbar, const QString &system, const QString &installiert);
+    // `genau`: nur diese Version gilt, sonst jede neuere als `installiert`.
+    void frage(const QUrl &url, bool nachbar, const QString &system, const QString &installiert, const QString &genau = {});
     void lade(const Updateangebot &a, const QUrl &quelle, bool nachbar);
     void schreibe();
     void beendet();

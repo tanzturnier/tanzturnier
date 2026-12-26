@@ -159,6 +159,7 @@ QList<GefundeneVeranstaltung> Netzuebersicht::veranstaltungen() const
         h.stand = e.a.stand;
         h.nimmtAn = e.a.nimmtAn;
         h.fingerabdruck = e.a.fingerabdruck;
+        h.programm = e.a.programm;
         h.zuletztMs = e.zuletztMs;
         g.hauptrechner.append(h);
     }

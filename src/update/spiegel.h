@@ -45,7 +45,7 @@ struct Spiegelmeldung {
     quint16 port = 0;
     Zustand zustand = Zustand::Da;
     bool frage = false;            // bitte gleich antworten
-    QMap<QString, QString> pakete; // System -> Version
+    QMap<QString, QStringList> pakete; // System -> Versionen, die neueste zuerst
     QMap<QString, Laden> laedt;    // gerade aus dem Internet
 
     QByteArray kodiere() const;
@@ -76,7 +76,9 @@ public:
     void stoppe();
     bool aktiv() const { return m_thread.isRunning(); }
 
-    // Ablage. nimmAuf legt das geprüfte Paket dazu und ersetzt die ältere Version desselben Systems.
+    // Ablage. nimmAuf legt das geprüfte Paket dazu. Je System bleiben die neueste Version, die
+    // dieses Programms und die eben aufgenommene: Ein Hauptrechner, der bewusst auf einer
+    // älteren bleibt, muss sie den anderen weitergeben können (ADR-34).
     QString ordner() const { return m_ordner; }
     bool nimmAuf(const Updateangebot &a, const QString &paket);
     bool hat(const QString &system, const QString &version) const;
@@ -89,6 +91,9 @@ public:
     QList<Quelle> quellen(const Updateangebot &a) const;
     // Verzeichnisse der Nachbarn mit einer neueren Version als `installiert`, die neueste zuerst.
     QList<QUrl> verzeichnisse(const QString &system, const QString &installiert) const;
+
+    // Verzeichnisse mit genau dieser Version, das dieses Rechners zuerst.
+    QList<QUrl> verzeichnisseFuer(const QString &system, const QString &version) const;
 
     // Absprache, wer aus dem Internet lädt.
     void beanspruche(const QString &system, const QString &version, int prozent = -1);
@@ -120,6 +125,8 @@ private:
         qint64 gehoert = 0;
         QMap<QString, qint64> bewegt; // je System: letzter Fortschritt beim Laden
     };
+    const Paket *paket(const QString &system, const QString &version) const;
+    void raeumeAuf(const QString &system, const QString &dazu = {});
     void liesAblage();
     void gibBestandWeiter();
     void verwirf(const QString &system, const QString &version);
@@ -129,7 +136,7 @@ private:
     QString m_ordner;
     QByteArray m_schluessel;
     Zeiten m_zeiten;
-    QMap<QString, Paket> m_pakete;
+    QMap<QString, QList<Paket>> m_pakete; // die neueste zuerst
     QHash<QString, Nachbar> m_nachbarn;
     Spiegelmeldung m_ich;
     QThread m_thread; // Ausliefern darf die Oberfläche nicht bremsen

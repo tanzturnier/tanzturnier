@@ -16237,6 +16237,18 @@ The file is moved to the folder “verworfen” and kept there.</translation>
         <source>Änderung nicht verteilt</source>
         <translation>Change not distributed</translation>
     </message>
+    <message>
+        <source>%1 (Version %2)</source>
+        <translation>%1 (version %2)</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>–</source>
+        <translation>–</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -19921,10 +19933,6 @@ Click opens “%2”</translation>
         <translation>Open download page</translation>
     </message>
     <message>
-        <source>Tanzturnier lädt das Update herunter, installiert es und startet neu. Arbeiten mehrere Rechner zusammen, bitte alle aktualisieren.</source>
-        <translation>Tanzturnier downloads the update, installs it and restarts. If several computers work together, please update all of them.</translation>
-    </message>
-    <message>
         <source>Jetzt aktualisieren</source>
         <translation>Update now</translation>
     </message>
@@ -20029,6 +20037,54 @@ To install it, quit Tanzturnier and open the package.</translation>
     <message>
         <source>Ordner öffnen</source>
         <translation>Open folder</translation>
+    </message>
+    <message>
+        <source>Update auf Version %1 verfügbar. Zurzeit gilt Version %2 des Hauptrechners.</source>
+        <translation>Update to version %1 available. For now the main computer’s version %2 applies.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier lädt das Update herunter, installiert es und startet neu. Arbeiten mehrere Rechner zusammen, zuerst den Hauptrechner aktualisieren: Die anderen übernehmen seine Version beim Verbinden.</source>
+        <translation>Tanzturnier downloads the update, installs it and restarts. If several computers work together, update the main computer first: the others adopt its version when they connect.</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner arbeitet mit Version %1, dieser Rechner mit Version %2. Angleichen: „Nach Updates suchen …“</source>
+        <translation>The main computer runs version %1, this computer version %2. To match them, use “Check for updates …”</translation>
+    </message>
+    <message>
+        <source>Version des Hauptrechners</source>
+        <translation>Main computer’s version</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner „%1“ arbeitet mit Version %2, dieser Rechner mit Version %3.</source>
+        <translation>The main computer “%1” runs version %2, this computer version %3.</translation>
+    </message>
+    <message>
+        <source>Diese beiden Versionen können nicht zusammenarbeiten.</source>
+        <translation>These two versions cannot work together.</translation>
+    </message>
+    <message>
+        <source>Version %1 ist für dieses System weder im lokalen Netz noch auf dem Download-Server zu bekommen. Bitte auf allen Rechnern dieselbe Version installieren.</source>
+        <translation>Version %1 for this system is available neither on the local network nor on the download server. Please install the same version on all computers.</translation>
+    </message>
+    <message>
+        <source>Damit alle Rechner gleich sind, wird hier die ältere Version %1 installiert. Tanzturnier startet neu und verbindet sich wieder.</source>
+        <translation>So that all computers match, the older version %1 will be installed here. Tanzturnier restarts and reconnects.</translation>
+    </message>
+    <message>
+        <source>Damit alle Rechner gleich sind, wird hier Version %1 installiert. Tanzturnier startet neu und verbindet sich wieder.</source>
+        <translation>So that all computers match, version %1 will be installed here. Tanzturnier restarts and reconnects.</translation>
+    </message>
+    <message>
+        <source>Bitte Version %1 von Hand installieren.</source>
+        <translation>Please install version %1 manually.</translation>
+    </message>
+    <message>
+        <source>Jetzt installieren</source>
+        <translation>Install now</translation>
+    </message>
+    <message>
+        <source>Jetzt installieren (%1)</source>
+        <translation>Install now (%1)</translation>
     </message>
 </context>
 <context>

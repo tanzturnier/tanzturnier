@@ -16,6 +16,7 @@
 #include "netz/sperrverwaltung.h"
 #include "netz/verbindung.h"
 
+#include <QCoreApplication>
 #include <QHostAddress>
 #include <QObject>
 #include <QPointer>
@@ -48,6 +49,10 @@ public:
     // Wechsel gilt für neue Verbindungen.
     void setzeIdentitaet(const Identitaet &identitaet);
     const Identitaet &identitaet() const { return m_identitaet; }
+    // Programmversion, die dieser Rechner mitteilt (ADR-34). Vorgabe: die des Programms;
+    // nur Tests setzen eine andere, vor teilnehmen().
+    void setzeProgramm(const QString &version) { m_programm = version; }
+    const QString &programm() const { return m_programm; }
     // Angeheftete Fingerabdrücke je Hauptrechner (Stufe 2: speichern).
     void setzeAngeheftete(const QHash<QString, QString> &a);
     QHash<QString, QString> angeheftete() const { return m_angeheftet; }
@@ -136,6 +141,7 @@ private:
 
     QString m_ich;
     QString m_name;
+    QString m_programm = QCoreApplication::applicationVersion();
     QPointer<AnkuendigungsKanal> m_kanal;
     const Uhr &m_uhr;
     Zeiten m_zeiten;

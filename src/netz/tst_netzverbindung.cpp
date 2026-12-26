@@ -480,6 +480,29 @@ private slots:
         QCOMPARE(w->uebersicht().veranstaltungen().size(), 1); // Auswahlliste zeigt sie
     }
 
+    // Andere Protokollversion: in der Auswahlliste, aber nie für die Rollen.
+    void anderesProtokollNurZurAnzeige()
+    {
+        Feld f;
+        Knoten *w = f.neu(QStringLiteral("W"));
+        w->teilnehmen(kA, kCodeA);
+        auto *neuer = f.netz.neuerKanal(w);
+        Ankuendigung a;
+        a.protokoll = kProtokollVersion + 1;
+        a.programm = QStringLiteral("27.101.900");
+        a.veranstaltung = kA.kennung;
+        a.rechner = QStringLiteral("M");
+        a.amtszeit = 9;
+        a.port = 4711;
+        a.signieren(kopplungsschluessel(kCodeA, kA.kennung));
+        neuer->senden(a);
+        QCOMPARE(w->automat()->hoechsteAmtszeit(), quint64(0));
+        QCOMPARE(w->rolle(), Rolle::Getrennt);
+        const auto l = w->uebersicht().veranstaltungen();
+        QCOMPARE(l.size(), 1);
+        QCOMPARE(l.first().hauptrechner.first().programm, a.programm);
+    }
+
     void manuelleAdresseOhneAnkuendigung()
     {
         Feld f;

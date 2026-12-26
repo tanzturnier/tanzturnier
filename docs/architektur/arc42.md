@@ -1288,6 +1288,21 @@ flowchart LR
   - Ein Rechner allein lädt je Version sieben Pakete statt einem. Abschaltbar im Menü, nicht bei getakteter Verbindung.
   - Ein weiterer UDP- und TCP-Port; die Firewall muss sie zulassen, sonst lädt der Rechner wie bisher aus dem Internet.
 
+### ADR-34: Der Hauptrechner gibt die Programmversion vor
+
+- **Status:** angenommen 2026-12-26 (Nutzerauftrag), gebaut. In Tests und mit zwei Programmen auf einem Linux-Rechner geprüft, auf Windows und macOS nicht.
+- **Kontext:** Eine Veranstaltung läuft vielleicht bewusst auf einer älteren Version. Kommt ein aktueller Rechner dazu, arbeiten zwei Stände an denselben Daten. Umgekehrt soll eine Korrektur über Nacht auf alle Rechner kommen.
+- **Entscheidung:**
+  - Der Hauptrechner teilt seine Version bei der Verbindung mit. Weicht der Arbeitsplatz ab, installiert er nach Rückfrage genau diese Version, auch eine ältere, und verbindet sich wieder.
+  - Kommt der Hauptrechner mit anderer Version zurück und ist der Arbeitsplatz frei, geht es nach 60 Sekunden ohne Rückfrage los. Das ist die einzige Ausnahme von ADR-30 („nie während einer Veranstaltung“): Ein Arbeitsplatz hält keine eigenen Daten.
+  - „Später“ bleibt möglich, solange sich die Versionen verstehen. Ein Rechner, der am Turniertag nicht installieren kann, soll arbeiten können.
+  - Der Download-Server behält je Version ein unterschriebenes Verzeichnis. Die Ablage aus ADR-33 behält neben der neuesten die installierte Version.
+  - Rückwärts geht es höchstens bis zum ersten Stand, der Vorgaben kennt. Sonst fände ein Rechner nicht zurück, und alte Fehler ließen sich gezielt zurückholen.
+- **Verworfen:** Arbeitsplätze mit anderer Version aussperren (ein Rechner fällt aus, obwohl er arbeiten könnte), eine eigene Einstellung für die Version (der Hauptrechner benutzt sie ja schon), Paket über die Mehrplatzverbindung schicken (ADR-33 kann das bereits).
+- **Folgen:**
+  - Der Anfang der Anmeldung (`herausforderung`) ist über Protokollversionen hinweg festgelegt (`mehrplatz.md` 5.1a).
+  - Windows braucht je Installation eine Bestätigung am Rechner, Linux eine Installation von Hand.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1373,3 +1388,4 @@ flowchart LR
 | 2026-12-25 | Digi-App iOS: Wertungsmaske nativ, WebView entfernt, Anfragen über das Network-Framework (6.3, ADR-32; `digi-kommunikation.md`); Tests `WertungTests`, `app_texte`. In Xcode noch nicht gebaut | Nutzerauftrag |
 | 2026-12-26 | Linux-Pakete `.rpm` und AppImage (2.1, 7.1): schlankes libcurl mit libssh2 im Paket, eigener Kopf und `AppRun` für das AppImage, Hochladen erst, wenn alle Linux-Pakete fertig sind | Nutzerauftrag |
 | 2026-12-26 | Updates im lokalen Netz teilen (3.2, 5.1, ADR-33): Bibliothek `updatespiegel`, `netz/rundruf` aus `UdpKanal` herausgelöst, Menüpunkt „Updates im lokalen Netz teilen“, Paket nach „Downloads“ laden; Test `tst_updatespiegel` | Nutzerauftrag |
+| 2026-12-26 | Hauptrechner gibt die Programmversion vor (ADR-34, `mehrplatz.md` 4 und 5.1a, `docs/updates.md`): Feld `programm` in Ankündigung und Anmeldung, `<version>.json` auf dem Server, mehrere Versionen je System in der Ablage, Version im Netzwerkstatus; Tests in `tst_netzbetrieb`, `tst_netzverbindung`, `tst_netzlogik`, `tst_updatespiegel` | Nutzerauftrag |

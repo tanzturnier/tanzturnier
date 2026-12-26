@@ -82,6 +82,28 @@ private slots:
         QVERIFY(!Ankuendigung::dekodieren(QByteArray(2000, '{')));
     }
 
+    // Programmversion (ADR-34): stört den MAC nicht, und nur mit ihr ist ein Hauptrechner
+    // mit anderer Protokollversion überhaupt zu sehen.
+    void ankuendigung_programmversion()
+    {
+        const QByteArray k = kopplungsschluessel(QStringLiteral("ABC-DEF"), kV);
+        Ankuendigung a = hr(QStringLiteral("r1"), 1);
+        a.signieren(k);
+        const QByteArray mac = a.mac;
+        a.programm = QStringLiteral("26.1226.1900");
+        a.signieren(k);
+        QCOMPARE(a.mac, mac); // sonst hielten ältere Stände sie für unecht
+        auto b = Ankuendigung::dekodieren(a.kodieren());
+        QVERIFY(b && b->echt(k));
+        QCOMPARE(b->programm, a.programm);
+        a.protokoll = kProtokollVersion + 1;
+        b = Ankuendigung::dekodieren(a.kodieren());
+        QVERIFY(b);
+        QCOMPARE(b->protokoll, kProtokollVersion + 1);
+        a.protokoll = 0;
+        QVERIFY(!Ankuendigung::dekodieren(a.kodieren()));
+    }
+
     void ankuendigung_macNurMitKopplungsschluessel()
     {
         const QByteArray k = kopplungsschluessel(QStringLiteral("ABC-DEF"), kV);

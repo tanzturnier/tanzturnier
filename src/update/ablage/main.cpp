@@ -12,6 +12,9 @@
 // Ein Paket mit nicht eingecheckten Änderungen geht nur in einen Unterordner (Erproben).
 // Ohne FTP-Angaben: Hinweis und Rückgabewert 0, der Bau gilt.
 //
+// Neben <system>/aktuell.json entsteht <system>/<version>.json und bleibt liegen: So kann ein
+// Rechner auch eine ältere Version holen, wenn sein Hauptrechner sie vorgibt (ADR-34).
+//
 // Reihenfolge: Paket unter vorläufigem Namen, umbenennen, über HTTPS zurücklesen
 // und vergleichen, erst dann das Verzeichnis. Bis dahin sieht kein Programm die neue Version.
 //
@@ -196,13 +199,16 @@ int main(int argc, char *argv[])
     if (gelesen.isEmpty())
         return abbruch(QStringLiteral("Gegenprobe %1 gescheitert: %2").arg(auskunft.angebot.url.toString(), fehler));
 
+    // Dasselbe Verzeichnis zweimal: unter der Version bleibt es liegen, damit ein Rechner auch
+    // später genau diese Version holen kann (ADR-34), und als aktuell.json.
     QTemporaryDir t;
     QFile v(t.filePath(QStringLiteral("aktuell.json")));
     if (!v.open(QIODevice::WriteOnly) || v.write(huelle) != huelle.size())
         return abbruch(v.errorString());
     v.close();
-    if (!ftp.lade(v.fileName(), ziel + QStringLiteral("aktuell.json"), &fehler))
-        return abbruch(fehler);
+    for (const QString &als : {version + QStringLiteral(".json"), QStringLiteral("aktuell.json")})
+        if (!ftp.lade(v.fileName(), ziel + als, &fehler))
+            return abbruch(fehler);
     // Download-Seite (paket/web): klein, geht bei jedem Mal mit.
     for (const char *s : {".htaccess", "logo.png", "impressum.html", "datenschutz.html", "index.html"})
         if (!ftp.lade(QStringLiteral(TZ_QUELLE "/paket/web/") + QLatin1String(s), ordner + QLatin1String(s), &fehler))

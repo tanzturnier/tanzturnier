@@ -198,6 +198,14 @@ QStringList HauptrechnerDienst::arbeitsplaetze() const
     return l;
 }
 
+QString HauptrechnerDienst::programmVon(const QString &rechner) const
+{
+    for (const Sitzung &s : m_sitzungen)
+        if (s.angemeldet && s.rechner == rechner)
+            return s.programm;
+    return {};
+}
+
 void HauptrechnerDienst::neueVerbindung()
 {
     while (m_server.hasPendingConnections()) {
@@ -221,6 +229,7 @@ void HauptrechnerDienst::neueVerbindung()
         h[QStringLiteral("name")] = m_name;
         h[QStringLiteral("amtszeit")] = zahl(m_amtszeit);
         h[QStringLiteral("nonce")] = QString::fromLatin1(s.nonce);
+        h[QStringLiteral("programm")] = m_programm; // vor der Anmeldung: hilft auch bei anderem Protokoll
         ws->sendTextMessage(klartext(h));
         QPointer<QWebSocket> p(ws);
         QTimer::singleShot(kAnmeldefristMs, this, [this, p] {
@@ -322,9 +331,11 @@ void HauptrechnerDienst::hallo(QWebSocket *ws, const QJsonObject &o)
     s.angemeldet = true;
     s.rechner = rechner;
     s.name = o.value(QStringLiteral("name")).toString();
+    s.programm = o.value(QStringLiteral("programm")).toString().left(32);
     m_sperren.herzschlag(rechner);
     QJsonObject w;
     w[QStringLiteral("typ")] = QStringLiteral("willkommen");
+    w[QStringLiteral("programm")] = m_programm;
     senden(ws, w);
     abgleichen(ws, {zahlAus(o.value(QStringLiteral("stand"))),
                     zahlAus(o.value(QStringLiteral("standAmtszeit"))),
@@ -682,10 +693,6 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
                 schliessen();
                 return;
             }
-            if (o->value(QStringLiteral("protokoll")).toInt() != kProtokollVersion) {
-                ablehnungBehandeln(QSATZ("andere Protokollversion"));
-                return;
-            }
             if (o->value(QStringLiteral("veranstaltung")).toString() != m_veranstaltung) {
                 ablehnungBehandeln(QSATZ("andere Veranstaltung"));
                 return;
@@ -711,6 +718,14 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
                 return;
             }
             m_fpAktuell = fp;
+            // Erst jetzt, damit die Programmversion vom richtigen Rechner stammt. Bis hierher
+            // muss die Herausforderung in jeder Protokollversion gleich bleiben.
+            if (o->value(QStringLiteral("protokoll")).toInt() != kProtokollVersion) {
+                if (const QString p = o->value(QStringLiteral("programm")).toString().left(32); !p.isEmpty())
+                    emit programmGemeldet(p, false);
+                ablehnungBehandeln(QSATZ("andere Protokollversion"));
+                return;
+            }
             const QByteArray nonceS = o->value(QStringLiteral("nonce")).toString().toLatin1();
             const QByteArray nonceC = zufall(16).toHex();
             const Position p = m_kopie.position();
@@ -718,6 +733,7 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
             h[QStringLiteral("typ")] = QStringLiteral("hallo");
             h[QStringLiteral("rechner")] = m_ich;
             h[QStringLiteral("name")] = m_name;
+            h[QStringLiteral("programm")] = m_programm;
             h[QStringLiteral("veranstaltung")] = m_veranstaltung;
             h[QStringLiteral("amtszeit")] = zahl(m_hoechsteAmtszeit);
             h[QStringLiteral("stand")] = zahl(p.nummer);
@@ -744,6 +760,8 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
             emit fingerabdruckAngeheftet(m_hrRechner, m_fpAktuell);
         }
         m_hoechsteAmtszeit = std::max(m_hoechsteAmtszeit, m_amtszeitHR);
+        if (const QString p = o->value(QStringLiteral("programm")).toString().left(32); !p.isEmpty())
+            emit programmGemeldet(p, true); // vor angemeldetGeaendert
         for (Eintrag &e : m_ausgang)
             e.gesendet = false; // neue Sitzung: alles noch einmal (Doppelte erkennt der HR)
         // Stufe 2b: gehaltene Sperren zuerst erneut anfordern (gleicher Rechner:

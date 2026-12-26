@@ -20,6 +20,7 @@ namespace {
 
 // Öffentlicher Schlüssel zu ~/.config/tanzturnier/update-signatur.pem (docs/updates.md).
 constexpr char kSchluessel[] = "098c6a0be899e81761c8652cdc702cd4508311a50f5d3c58b4ef3354230747c7";
+constexpr char kVorVorgaben[] = "26.1226.1234"; // letzter Stand vor ADR-34
 constexpr qint64 kVerzeichnisMax = 256 * 1024;
 constexpr qint64 kPaketMax = qint64(1) << 30;
 constexpr qint64 kTempoFenster = 5000; // ms, über die das Tempo gemittelt wird
@@ -82,6 +83,8 @@ bool neuereVersion(const QString &angebot, const QString &installiert)
     return !b.isNull() && a > b;
 }
 
+bool vorgabeErlaubt(const QString &version) { return neuereVersion(version, QString::fromLatin1(kVorVorgaben)); }
+
 QByteArray unterschreibeVerzeichnis(const QByteArray &daten, const QByteArray &privat)
 {
     if (privat.size() != 32)
@@ -127,12 +130,12 @@ qint64 Ladetempo::restSekunden(qint64 gesamt) const
 Updatedienst::Updatedienst(QObject *eltern) : QObject(eltern) {}
 Updatedienst::~Updatedienst() { brichAb(); }
 
-QUrl Updatedienst::verzeichnisUrl(const QString &system)
+QUrl Updatedienst::verzeichnisUrl(const QString &system, const QString &version)
 {
     QString u = qEnvironmentVariable("TANZTURNIER_UPDATE_URL", QStringLiteral("https://download.tanzturnier.app/"));
     if (!u.endsWith(QLatin1Char('/')))
         u += QLatin1Char('/');
-    return QUrl(u + system + QStringLiteral("/aktuell.json"));
+    return QUrl(u + system + QLatin1Char('/') + (version.isEmpty() ? QStringLiteral("aktuell") : version) + QStringLiteral(".json"));
 }
 
 QUrl Updatedienst::downloadSeite() { return QUrl(QStringLiteral("https://download.tanzturnier.app/")); }
@@ -195,13 +198,32 @@ void Updatedienst::pruefe(const QString &system, const QString &installiert)
     frage(url, false, system, installiert);
 }
 
+void Updatedienst::pruefeVersion(const QString &system, const QString &version)
+{
+    if (m_antwort)
+        return;
+    // Die Version wird Teil der Adresse und kommt aus dem Netz: nur Ziffern und Punkte.
+    const QUrl url = verzeichnisUrl(system, version);
+    if (!neuereVersion(version, QStringLiteral("0")) || !adresseErlaubt(url)) {
+        emit geprueft({Updateauskunft::Art::Fehler, {}, tr("Die Adresse des Update-Servers ist ungültig.")});
+        return;
+    }
+    frage(url, false, system, QStringLiteral("0"), version);
+}
+
+void Updatedienst::pruefeNachbarVersion(const QUrl &verzeichnis, const QString &system, const QString &version)
+{
+    if (!m_antwort)
+        frage(verzeichnis, true, system, QStringLiteral("0"), version);
+}
+
 void Updatedienst::pruefeNachbar(const QUrl &verzeichnis, const QString &system, const QString &installiert)
 {
     if (!m_antwort)
         frage(verzeichnis, true, system, installiert);
 }
 
-void Updatedienst::frage(const QUrl &url, bool nachbar, const QString &system, const QString &installiert)
+void Updatedienst::frage(const QUrl &url, bool nachbar, const QString &system, const QString &installiert, const QString &genau)
 {
     // Ein Rechner im selben Netz ist nie über einen Proxy zu erreichen.
     m_netz.setProxy(nachbar ? QNetworkProxy::NoProxy : QNetworkProxy::DefaultProxy);
@@ -211,10 +233,15 @@ void Updatedienst::frage(const QUrl &url, bool nachbar, const QString &system, c
         if (n > kVerzeichnisMax)
             antwort->abort();
     });
-    connect(antwort, &QNetworkReply::finished, this, [this, antwort, system, installiert] {
+    connect(antwort, &QNetworkReply::finished, this, [this, antwort, nachbar, system, installiert, genau] {
         antwort->deleteLater();
         m_antwort = nullptr;
         if (antwort->error() == QNetworkReply::ContentNotFoundError) {
+            // Vor ADR-34 hochgeladen: Dann steht die Version nur in aktuell.json, solange sie die neueste ist.
+            if (!nachbar && !genau.isEmpty() && antwort->request().url() != verzeichnisUrl(system)) {
+                frage(verzeichnisUrl(system), false, system, installiert, genau);
+                return;
+            }
             emit geprueft({Updateauskunft::Art::KeinPaket, {}, {}});
             return;
         }
@@ -223,8 +250,10 @@ void Updatedienst::frage(const QUrl &url, bool nachbar, const QString &system, c
                            tr("Der Update-Server ist nicht erreichbar. Besteht eine Internetverbindung?")});
             return;
         }
-        emit geprueft(lies(antwort->readAll(), verzeichnisUrl(system), system,
-                           installiert.isEmpty() ? QCoreApplication::applicationVersion() : installiert, m_schluessel));
+        const Updateauskunft r = lies(antwort->readAll(), verzeichnisUrl(system), system,
+                                      installiert.isEmpty() ? QCoreApplication::applicationVersion() : installiert, m_schluessel);
+        const bool andere = !genau.isEmpty() && r.art == Updateauskunft::Art::Neu && r.angebot.version != genau;
+        emit geprueft(andere ? Updateauskunft{Updateauskunft::Art::KeinPaket, {}, {}} : r);
     });
 }
 

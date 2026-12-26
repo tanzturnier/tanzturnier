@@ -70,14 +70,19 @@ struct Ankuendigung {
     // prüfen; ohne gültigen MAC zählt eine Ankündigung nicht für die Rollen
     // (nur Anzeige in der Auswahlliste).
     QByteArray mac;
+    // Programmversion des Hauptrechners (ADR-34), nur zur Anzeige und deshalb nicht im
+    // MAC: Ältere Stände kennen das Feld nicht und hielten die Ankündigung sonst für
+    // unecht. Maßgeblich ist, was der Hauptrechner in der Verbindung mitteilt.
+    QString programm;
 
     QByteArray kodieren() const;
     // Kanonische Form ohne MAC (Grundlage des MAC).
     QByteArray kanonisch() const;
     void signieren(const QByteArray &schluessel) { mac = hmac(schluessel, kanonisch()); }
     bool echt(const QByteArray &schluessel) const;
-    // Liefert nichts bei fremdem Format, anderer Protokollversion,
-    // Übergröße oder fehlenden Pflichtfeldern.
+    // Liefert nichts bei fremdem Format, Übergröße oder fehlenden Pflichtfeldern.
+    // Andere Protokollversion: nur mit Programmversion, dann zählt sie allein für die
+    // Auswahlliste (der Rechner kann diese Version holen), nie für die Rollen.
     static std::optional<Ankuendigung> dekodieren(const QByteArray &daten);
 };
 

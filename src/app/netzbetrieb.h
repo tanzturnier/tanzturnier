@@ -56,6 +56,7 @@
 #include "kern/modell.h"
 #include "netz/knoten.h"
 
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHash>
@@ -139,6 +140,7 @@ struct Netzziel {
     QString hauptrechner;     // Rechnerkennung des Hauptrechners
     QString hauptrechnerName;
     quint64 stand = 0;
+    QString programm;         // Version des Hauptrechners; leer: vor ADR-34
 };
 
 class Netzbetrieb final : public QObject {
@@ -178,6 +180,12 @@ public:
     void setzeProtokolldatei(const QString &pfad);
     // Einstellungen nicht auf die Platte schreiben (Tests/Selbsttest).
     void setzeFluechtig(bool f) { m_fluechtig = f; }
+    void setzeProgramm(const QString &version) // Tests: andere Programmversion
+    {
+        m_programm = version;
+        if (m_knoten)
+            m_knoten->setzeProgramm(version);
+    }
 
     // Identität laden/erzeugen, Ankündigungskanal öffnen, Knoten anlegen.
     // Wird bei der ersten Netzfunktion gerufen (kein UDP ohne Netzbetrieb).
@@ -283,6 +291,10 @@ public:
     void turnierBearbeitet(int turnierId);
     // Eingaben, die noch nicht vom Hauptrechner bestätigt sind (alle Turniere).
     int nichtUebertragen() const;
+    // Hält dieser Rechner etwas zum Bearbeiten (offenes Turnierfenster, Seite)?
+    bool haeltEtwas() const { return !m_halte.isEmpty() || !m_kopfHalte.isEmpty(); }
+    // Arbeitsplatz: Programmversion des Hauptrechners, leer solange unbekannt.
+    const QString &programmHauptrechner() const { return m_programmHR; }
     // Arbeitsplatz: Arbeitsstand mit dem zuletzt empfangenen Kopf; gehaltene
     // Turniere und gehaltene Kopf-Ausschnitte (2026-12-21) bleiben aus `arbeit`.
     std::optional<Veranstaltung> mitEmpfangenemKopf(const Veranstaltung &arbeit) const;
@@ -335,6 +347,8 @@ public:
         QString zustand;
         QString stand;
         bool konflikt = false;
+        QString programm;         // Version, leer: unbekannt (Stand vor ADR-34)
+        bool andereVersion = false; // als der Hauptrechner
     };
     QList<Rechnerzeile> rechnerliste() const;
     netz::Knoten *knoten() const { return m_knoten.get(); }
@@ -345,6 +359,12 @@ signals:
     void uebersichtGeaendert();
     void veranstaltungEmpfangen(const tz::Veranstaltung &v);
     void fehler(tz::Netzbetrieb::Fehlerart art, const QString &text);
+    // Arbeitsplatz: Der Hauptrechner gibt diese Programmversion vor (ADR-34), bei jeder
+    // Anmeldung, auch bei gleicher Version. `vereinbar` false: Die Verbindung kommt ohne sie
+    // nicht zustande und wird beendet; das kann der ersten Meldung auch folgen, wenn dieser
+    // Rechner die Daten der Veranstaltung nicht lesen kann. `schonVerbunden`: Dieser Rechner war in dieser
+    // Teilnahme schon angemeldet, der Hauptrechner ist also zurückgekommen.
+    void programmVorgabe(const QString &version, bool vereinbar, bool schonVerbunden);
     void bereitstellungBeendet(const QString &grund);
     void sondiert(const tz::Netzziel &ziel);
     void sondierungFehlgeschlagen(const QString &grund);
@@ -441,6 +461,9 @@ private:
     QStringList m_zusatzbausteine; // nur Tests (setzeZusatzbausteineFuerTest)
     bool m_codeVerlangt = false;
     bool m_ohneCode = false;             // Arbeitsplatz: mit offenerCode verbunden
+    QString m_programm = QCoreApplication::applicationVersion();
+    QString m_programmHR;                // Arbeitsplatz
+    bool m_schonVerbunden = false;       // Arbeitsplatz: vor der letzten Anmeldung schon einmal angemeldet
     QString m_apCode;                    // Arbeitsplatz: eingegebener Code (nur im Speicher)
     QString m_automatikKennung;
     QElapsedTimer m_automatikUhr;

@@ -2,6 +2,7 @@
 
 #include "netz/rundruf.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -32,7 +33,9 @@ constexpr int kKopfMax = 8 * 1024;
 constexpr qint64 kStueck = 256 * 1024;
 constexpr int kLeerlauf = 20000; // ms ohne Bewegung auf einer Verbindung
 constexpr char kGruppe[] = "239.255.42.100";
+constexpr int kVersionenMax = 3; // je System in einer Meldung
 const QString kVerzeichnis = QStringLiteral("aktuell.json");
+QString verzeichnisVon(const QString &version) { return version + QStringLiteral(".json"); }
 
 bool gueltigeVersion(const QString &v) { return v.size() <= 32 && neuereVersion(v, QStringLiteral("0")); }
 
@@ -46,9 +49,12 @@ QStringList updateSysteme()
 
 QByteArray Spiegelmeldung::kodiere() const
 {
-    QJsonObject p, l;
-    for (auto i = pakete.begin(); i != pakete.end(); ++i)
-        p.insert(i.key(), i.value());
+    QJsonObject p, w, l;
+    for (auto i = pakete.begin(); i != pakete.end(); ++i) {
+        p.insert(i.key(), i.value().value(0));
+        if (i.value().size() > 1)
+            w.insert(i.key(), QJsonArray::fromStringList(i.value().mid(1, kVersionenMax - 1)));
+    }
     for (auto i = laedt.begin(); i != laedt.end(); ++i)
         l.insert(i.key(), QJsonArray{i.value().version, i.value().prozent});
     QJsonObject o{{QStringLiteral("programm"), QStringLiteral("tanzturnier-updates")},
@@ -58,6 +64,8 @@ QByteArray Spiegelmeldung::kodiere() const
                   {QStringLiteral("zustand"), int(zustand)},
                   {QStringLiteral("pakete"), p},
                   {QStringLiteral("laedt"), l}};
+    if (!w.isEmpty())
+        o.insert(QStringLiteral("weitere"), w);
     if (frage)
         o.insert(QStringLiteral("frage"), true);
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
@@ -78,10 +86,15 @@ std::optional<Spiegelmeldung> Spiegelmeldung::dekodiere(const QByteArray &daten)
     m.port = quint16(port);
     m.zustand = Zustand(zustand);
     m.frage = o.value(QLatin1String("frage")).toBool();
-    const QJsonObject p = o.value(QLatin1String("pakete")).toObject(), l = o.value(QLatin1String("laedt")).toObject();
+    const QJsonObject p = o.value(QLatin1String("pakete")).toObject(), l = o.value(QLatin1String("laedt")).toObject(),
+                      w = o.value(QLatin1String("weitere")).toObject();
     for (const QString &s : updateSysteme()) {
-        if (const QString v = p.value(s).toString(); gueltigeVersion(v))
-            m.pakete.insert(s, v);
+        QStringList versionen{p.value(s).toString()};
+        for (const QJsonValue &v : w.value(s).toArray())
+            if (versionen.size() < kVersionenMax)
+                versionen.append(v.toString());
+        if (std::all_of(versionen.cbegin(), versionen.cend(), gueltigeVersion))
+            m.pakete.insert(s, versionen);
         const QJsonArray a = l.value(s).toArray();
         if (const QString v = a.at(0).toString(); gueltigeVersion(v))
             m.laedt.insert(s, {v, std::clamp(a.at(1).toInt(-1), -1, 100)});
@@ -280,17 +293,52 @@ void Updatespiegel::liesAblage()
             QDir(r.absoluteFilePath()).removeRecursively();
     for (const QString &system : updateSysteme()) {
         const QString ordner = m_ordner + QLatin1Char('/') + system + QLatin1Char('/');
-        QFile v(ordner + kVerzeichnis);
-        if (!v.open(QIODevice::ReadOnly))
-            continue;
-        const Updateauskunft r =
-            Updatedienst::lies(v.readAll(), Updatedienst::verzeichnisUrl(system), system, QStringLiteral("0"), m_schluessel);
-        const Updateangebot &a = r.angebot;
-        // Nur die Größe: Alles zu lesen dauerte auf alten Rechnern lange. Die Prüfsumme rechnet, wer das Paket holt.
-        if (r.art == Updateauskunft::Art::Neu && QFileInfo(ordner + a.url.fileName()).size() == a.groesse)
-            m_pakete.insert(system, {a.version, a.url.fileName(), a.huelle, a.sha256});
+        const QStringList verzeichnisse = QDir(ordner).entryList({QStringLiteral("*.json")}, QDir::Files);
+        for (const QString &name : verzeichnisse) {
+            QFile v(ordner + name);
+            if (!v.open(QIODevice::ReadOnly))
+                continue;
+            const Updateauskunft r =
+                Updatedienst::lies(v.readAll(), Updatedienst::verzeichnisUrl(system), system, QStringLiteral("0"), m_schluessel);
+            const Updateangebot &a = r.angebot;
+            // Nur die Größe: Alles zu lesen dauerte auf alten Rechnern lange. Die Prüfsumme rechnet, wer das Paket holt.
+            if (r.art == Updateauskunft::Art::Neu && name == verzeichnisVon(a.version)
+                && QFileInfo(ordner + a.url.fileName()).size() == a.groesse)
+                m_pakete[system].append({a.version, a.url.fileName(), a.huelle, a.sha256});
+        }
+        raeumeAuf(system);
     }
     gibBestandWeiter();
+}
+
+const Updatespiegel::Paket *Updatespiegel::paket(const QString &system, const QString &version) const
+{
+    const auto i = m_pakete.constFind(system);
+    if (aktiv() && i != m_pakete.constEnd())
+        for (const Paket &p : *i)
+            if (p.version == version)
+                return &p;
+    return nullptr;
+}
+
+// Sortiert und behält die neueste Version, die dieses Programms und `dazu`.
+void Updatespiegel::raeumeAuf(const QString &system, const QString &dazu)
+{
+    QList<Paket> &l = m_pakete[system];
+    std::sort(l.begin(), l.end(), [](const Paket &a, const Paket &b) { return neuereVersion(a.version, b.version); });
+    const QString neueste = l.isEmpty() ? QString() : l.first().version, eigene = QCoreApplication::applicationVersion();
+    l.removeIf([&](const Paket &p) { return p.version != neueste && p.version != eigene && p.version != dazu; });
+    QStringList bleibt;
+    for (const Paket &p : std::as_const(l))
+        bleibt << p.datei << verzeichnisVon(p.version);
+    // Was sich nicht löschen lässt (Windows, wird gerade ausgeliefert), geht beim nächsten Mal.
+    const QDir ordner(m_ordner + QLatin1Char('/') + system);
+    const QStringList alle = ordner.exists() ? ordner.entryList(QDir::Files) : QStringList();
+    for (const QString &d : alle)
+        if (!bleibt.contains(d))
+            QFile::remove(ordner.filePath(d));
+    if (l.isEmpty())
+        m_pakete.remove(system);
 }
 
 void Updatespiegel::gibBestandWeiter()
@@ -298,10 +346,13 @@ void Updatespiegel::gibBestandWeiter()
     m_ich.pakete.clear();
     QHash<QByteArray, Auslieferung::Datei> b;
     for (auto i = m_pakete.cbegin(); i != m_pakete.cend(); ++i) {
-        m_ich.pakete.insert(i.key(), i->version);
         const QString pfad = QLatin1Char('/') + i.key() + QLatin1Char('/');
-        b.insert((pfad + kVerzeichnis).toLatin1(), {i.key(), i->version, {}, i->huelle, {}});
-        b.insert((pfad + i->datei).toLatin1(), {i.key(), i->version, m_ordner + pfad + i->datei, {}, i->sha256});
+        b.insert((pfad + kVerzeichnis).toLatin1(), {i.key(), i->first().version, {}, i->first().huelle, {}});
+        for (const Paket &p : *i) {
+            m_ich.pakete[i.key()].append(p.version);
+            b.insert((pfad + verzeichnisVon(p.version)).toLatin1(), {i.key(), p.version, {}, p.huelle, {}});
+            b.insert((pfad + p.datei).toLatin1(), {i.key(), p.version, m_ordner + pfad + p.datei, {}, p.sha256});
+        }
     }
     if (m_auslieferung)
         QMetaObject::invokeMethod(m_auslieferung, [a = m_auslieferung, b] { a->setzeBestand(b); }, Qt::QueuedConnection);
@@ -313,8 +364,6 @@ bool Updatespiegel::nimmAuf(const Updateangebot &a, const QString &paket)
         return false;
     if (hat(a.system, a.version))
         return true;
-    if (const auto alt = m_pakete.constFind(a.system); alt != m_pakete.constEnd() && neuereVersion(alt->version, a.version))
-        return false; // nie eine neuere durch eine ältere ersetzen
     const QString ordner = m_ordner + QLatin1Char('/') + a.system, name = a.url.fileName(), ziel = ordner + QLatin1Char('/') + name;
     if (!QDir().mkpath(ordner))
         return false;
@@ -324,15 +373,11 @@ bool Updatespiegel::nimmAuf(const Updateangebot &a, const QString &paket)
     std::filesystem::create_hard_link(QFileInfo(paket).filesystemAbsoluteFilePath(), QFileInfo(ziel).filesystemAbsoluteFilePath(), fehler);
     if (fehler && !QFile::copy(paket, ziel))
         return false;
-    QSaveFile v(ordner + QLatin1Char('/') + kVerzeichnis);
+    QSaveFile v(ordner + QLatin1Char('/') + verzeichnisVon(a.version));
     if (!v.open(QIODevice::WriteOnly) || v.write(a.huelle) != a.huelle.size() || !v.commit())
         return false;
-    // Was sich nicht löschen lässt (Windows, wird gerade ausgeliefert), geht beim nächsten Mal.
-    const QStringList alle = QDir(ordner).entryList(QDir::Files);
-    for (const QString &d : alle)
-        if (d != name && d != kVerzeichnis)
-            QFile::remove(ordner + QLatin1Char('/') + d);
-    m_pakete.insert(a.system, {a.version, name, a.huelle, a.sha256});
+    m_pakete[a.system].append({a.version, name, a.huelle, a.sha256});
+    raeumeAuf(a.system, a.version);
     m_ich.laedt.remove(a.system); // in einer Meldung: fertig geladen und abholbereit
     gibBestandWeiter();
     melde();
@@ -344,18 +389,15 @@ void Updatespiegel::verwirf(const QString &system, const QString &version)
     if (!hat(system, version))
         return;
     qWarning("Update-Ablage: Paket für %s ist beschädigt und wird verworfen", qPrintable(system));
-    const Paket p = m_pakete.take(system);
-    const QString ordner = m_ordner + QLatin1Char('/') + system + QLatin1Char('/');
-    QFile::remove(ordner + kVerzeichnis);
-    QFile::remove(ordner + p.datei);
+    m_pakete[system].removeIf([&](const Paket &p) { return p.version == version; });
+    raeumeAuf(system);
     gibBestandWeiter();
     melde();
 }
 
 bool Updatespiegel::hat(const QString &system, const QString &version) const
 {
-    const auto i = m_pakete.constFind(system);
-    return aktiv() && i != m_pakete.constEnd() && i->version == version;
+    return paket(system, version) != nullptr;
 }
 
 QList<Updatespiegel::Quelle> Updatespiegel::quellen(const Updateangebot &a) const
@@ -365,7 +407,7 @@ QList<Updatespiegel::Quelle> Updatespiegel::quellen(const Updateangebot &a) cons
         return QUrl(QStringLiteral("http://%1:%2/%3/%4").arg(adresse).arg(port).arg(a.system, a.url.fileName()));
     };
     for (const Nachbar &n : m_nachbarn)
-        if (n.meldung.zustand == Spiegelmeldung::Zustand::Da && n.meldung.pakete.value(a.system) == a.version)
+        if (n.meldung.zustand == Spiegelmeldung::Zustand::Da && n.meldung.pakete.value(a.system).contains(a.version))
             r.append({n.meldung.rechner, url(n.adresse, n.meldung.port)});
     std::shuffle(r.begin(), r.end(), *QRandomGenerator::global());
     if (hat(a.system, a.version))
@@ -377,14 +419,29 @@ QList<QUrl> Updatespiegel::verzeichnisse(const QString &system, const QString &i
 {
     QList<const Nachbar *> r;
     for (const Nachbar &n : m_nachbarn)
-        if (n.meldung.zustand == Spiegelmeldung::Zustand::Da && neuereVersion(n.meldung.pakete.value(system), installiert))
+        if (n.meldung.zustand == Spiegelmeldung::Zustand::Da && neuereVersion(n.meldung.pakete.value(system).value(0), installiert))
             r.append(&n);
     std::sort(r.begin(), r.end(), [&system](const Nachbar *a, const Nachbar *b) {
-        return neuereVersion(a->meldung.pakete.value(system), b->meldung.pakete.value(system));
+        return neuereVersion(a->meldung.pakete.value(system).value(0), b->meldung.pakete.value(system).value(0));
     });
     QList<QUrl> u;
     for (const Nachbar *n : std::as_const(r))
         u.append(QUrl(QStringLiteral("http://%1:%2/%3/%4").arg(n->adresse).arg(n->meldung.port).arg(system, kVerzeichnis)));
+    return u;
+}
+
+QList<QUrl> Updatespiegel::verzeichnisseFuer(const QString &system, const QString &version) const
+{
+    const auto url = [&](const QString &adresse, quint16 port) {
+        return QUrl(QStringLiteral("http://%1:%2/%3/%4").arg(adresse).arg(port).arg(system, verzeichnisVon(version)));
+    };
+    QList<QUrl> u;
+    for (const Nachbar &n : m_nachbarn)
+        if (n.meldung.zustand == Spiegelmeldung::Zustand::Da && n.meldung.pakete.value(system).contains(version))
+            u.append(url(n.adresse, n.meldung.port));
+    std::shuffle(u.begin(), u.end(), *QRandomGenerator::global());
+    if (hat(system, version))
+        u.prepend(url(QStringLiteral("127.0.0.1"), m_ich.port));
     return u;
 }
 
@@ -410,7 +467,7 @@ std::optional<int> Updatespiegel::andererLaedt(const QString &system, const QStr
     const bool angemeldet = m_ich.laedt.contains(system);
     for (const Nachbar &n : m_nachbarn) {
         if (n.meldung.zustand == Spiegelmeldung::Zustand::Neustart) {
-            if (n.meldung.pakete.value(system) == version)
+            if (n.meldung.pakete.value(system).contains(version))
                 r = std::max(r.value_or(-1), -1);
             continue;
         }

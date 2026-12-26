@@ -42,7 +42,7 @@ Updateholer::Updateholer(Updatespiegel *spiegel, QObject *eltern) : QObject(elte
             suche(); // nächste Quelle
     });
     connect(&m_dienst, &Updatedienst::geprueft, this, [this](const Updateauskunft &a) {
-        if (a.art != Updateauskunft::Art::Neu && !m_verzeichnisse.isEmpty()) {
+        if (a.art != Updateauskunft::Art::Neu && (!m_verzeichnisse.isEmpty() || (!m_version.isEmpty() && !m_serverGefragt))) {
             frageNaechsten();
             return;
         }
@@ -112,12 +112,36 @@ bool Updateholer::frageNachbarn(const QString &system)
         return false;
     m_taetig = true;
     m_system = system;
+    m_version.clear();
     m_dienst.setzeSchluessel(m_spiegel->schluessel());
     frageNaechsten();
     return true;
 }
 
-void Updateholer::frageNaechsten() { m_dienst.pruefeNachbar(m_verzeichnisse.takeFirst(), m_system); }
+void Updateholer::frageVersion(const QString &version, const QString &system)
+{
+    if (m_taetig)
+        return;
+    m_verzeichnisse = m_spiegel->verzeichnisseFuer(system, version).mid(0, kNachbarnFragen);
+    m_taetig = true;
+    m_system = system;
+    m_version = version;
+    m_serverGefragt = false;
+    m_dienst.setzeSchluessel(m_spiegel->schluessel());
+    frageNaechsten();
+}
+
+void Updateholer::frageNaechsten()
+{
+    if (m_version.isEmpty()) {
+        m_dienst.pruefeNachbar(m_verzeichnisse.takeFirst(), m_system);
+    } else if (!m_verzeichnisse.isEmpty()) {
+        m_dienst.pruefeNachbarVersion(m_verzeichnisse.takeFirst(), m_system, m_version);
+    } else {
+        m_serverGefragt = true;
+        m_dienst.pruefeVersion(m_system, m_version);
+    }
+}
 
 void Updateholer::gescheitert(const QString &fehler)
 {

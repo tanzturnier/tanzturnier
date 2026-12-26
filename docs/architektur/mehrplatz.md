@@ -147,7 +147,7 @@ Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckke
 | Feld | Inhalt |
 |---|---|
 | `k` | Kennzeichen `TZNETZ` (fremde Pakete werden verworfen) |
-| `p` | Protokollversion (`kProtokollVersion`, seit 2026-12-21: 3 – Turnierteile mit Phase und Schnappschuss, Veranstaltungsdatei Format 3). Andere Versionen werden ignoriert. Seit Regel-Engine Schritt 8 (2026-12-21, ohne Anhebung) trägt der Kopf des vollständigen Stands die Liste `bausteine` (benötigte Bausteine Kennung@Version); fehlt einer im Programmstand des Arbeitsplatzes, lehnt er mit „Programmstand zu alt“ ab (`app/netzbetrieb.cpp`) |
+| `p` | Protokollversion (`kProtokollVersion`, seit 2026-12-21: 3 – Turnierteile mit Phase und Schnappschuss, Veranstaltungsdatei Format 3). Andere Versionen zählen nie für die Rollen; mit `pv` erscheinen sie in der Auswahlliste, sonst werden sie ignoriert. Seit Regel-Engine Schritt 8 (2026-12-21, ohne Anhebung) trägt der Kopf des vollständigen Stands die Liste `bausteine` (benötigte Bausteine Kennung@Version); fehlt einer im Programmstand des Arbeitsplatzes, lehnt er mit „Programmstand zu alt“ ab (`app/netzbetrieb.cpp`) |
 | `v`, `vn`, `vd` | Veranstaltungskennung, Name, Datum |
 | `r`, `rn` | Rechnerkennung, Rechnername |
 | `a` | Amtszeit (> 0) |
@@ -156,6 +156,7 @@ Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckke
 | `m` | HMAC-SHA256 mit dem Kopplungsschlüssel K über alle anderen Felder (kanonisches JSON). Nur wer den Kopplungscode hat, kann ihn bilden. Ohne gültigen `m` zählt eine Ankündigung **nicht** für den Rollenautomaten, sondern erscheint nur in der Auswahlliste |
 | `s` | Letzte vergebene Änderungsnummer |
 | `an` | Nimmt Änderungen an (false im Konflikt) |
+| `pv` | Programmversion (seit 2026-12-26, ADR-34), nur zur Anzeige. Nicht unter `m`: Ältere Stände kennen das Feld nicht und hielten die Ankündigung sonst für unecht |
 
 - Ein Hauptrechner gilt als verloren, wenn **7 s** keine Ankündigung und kein Puls kam (mehr als 3 verpasste Ankündigungen).
 - **Ausweg ohne UDP** (Netz filtert Broadcast oder Multicast, z. B. WLAN mit Client-Isolation): Adresse und Port von Hand eingeben (`Knoten::manuelleAdresse`) oder per QR-Code am Hauptrechner (Stufe 2, QR-Erzeuger aus `src/server/qr` vorhanden). Der QR-Code enthält auch den Fingerabdruck. Dann ist er schon vor der ersten Verbindung angeheftet. Danach hält der Puls der bestehenden Verbindung die Rolle aufrecht (`Rollenautomat::lebenszeichen`). Getestet (`manuelleAdresseOhneAnkuendigung`).
@@ -203,6 +204,13 @@ sequenceDiagram
 - **Identität je Rechner** (`identitaet.h`): Schlüsselpaar EC P-256 und selbstsigniertes X.509-v3-Zertifikat (10 Jahre, CN = Rechnername), erzeugt mit OpenSSL libcrypto. Abgelegt als `netz-schluessel.pem` (Rechte 0600, beim Anlegen gesetzt, zu offene Rechte werden eingeschränkt) und `netz-zertifikat.pem` in einem Verzeichnis, das der Aufrufer angibt. Den Ort legt Stufe 2 fest. Eine unlesbare Datei wird **nicht** still ersetzt, denn sonst wechselte der Fingerabdruck.
 - Eine neue Sitzung desselben Rechners löst die alte ab. Wer sich nicht binnen 5 s anmeldet, wird getrennt.
 - Nach falschem Kopplungscode versucht der Arbeitsplatz es nicht von selbst erneut, sondern erst nach einer neuen Eingabe.
+
+### 5.1a Programmversion [gebaut 2026-12-26, ADR-34]
+
+- `herausforderung`, `hallo` und `willkommen` tragen das Feld `programm`. Ältere Stände lassen es weg und überlesen es, die Protokollversion bleibt deshalb 3.
+- Der Arbeitsplatz prüft in der `herausforderung` zuerst Veranstaltung und Zertifikat, dann die Protokollversion. So erfährt er die Version auch von einem Hauptrechner, mit dem er sich nicht verbinden kann. **Diese Felder dürfen sich in künftigen Protokollversionen nicht ändern:** `typ`, `protokoll`, `veranstaltung`, `rechner`, `name`, `amtszeit`, `programm`.
+- `Netzbetrieb::programmVorgabe` meldet die Version bei jeder Anmeldung. Passt das Protokoll nicht oder kann der Arbeitsplatz die Daten nicht lesen („Programmstand zu alt“), endet die Teilnahme und die Oberfläche bietet die Version an. Teilt der Hauptrechner keine mit, bleibt es bei der bisherigen Fehlermeldung.
+- Was der Arbeitsplatz daraus macht, steht in `docs/updates.md` („Hauptrechner gibt die Version vor“). Noch nicht übertragene Eingaben gehen beim Trennen in die Prüfliste (7.2).
 
 ### 5.2 Verbindungsanzeige (Ampel) [bestätigt Farben V5; Schwellen Entwurf]
 

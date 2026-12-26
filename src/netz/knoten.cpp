@@ -259,6 +259,7 @@ void Knoten::ankuendigen()
     a.port = m_dienst->port();
     a.stand = m_protokoll->position().nummer;
     a.fingerabdruck = m_dienst->fingerabdruck();
+    a.programm = m_programm;
     a.signieren(m_schluessel);
     m_letzteAnkuendigung = m_uhr.jetztMs();
     m_kanal->senden(a);
@@ -269,6 +270,8 @@ void Knoten::ankuendigungEmpfangen(const Ankuendigung &a, const QString &adresse
     if (m_unterbrochen)
         return;
     m_uebersicht.ankuendigungEmpfangen(a, adresse);
+    if (a.protokoll != kProtokollVersion)
+        return; // nur zur Anzeige
     if (m_automat && a.veranstaltung == m_veranstaltung.kennung) {
         if (!a.echt(m_schluessel)) {
             ++m_unecht; // ohne Kopplungscode gebildet: zählt nicht für die Rollen
@@ -292,6 +295,7 @@ void Knoten::dienstStarten()
     m_dienst = new HauptrechnerDienst(m_veranstaltung.kennung, m_ich, m_name, m_schluessel,
                                       m_identitaet, *m_protokoll, m_sperren, m_uhr, m_zeiten, this);
     m_dienst->setzeAuftragspruefung(m_pruefung);
+    m_dienst->setzeProgramm(m_programm);
     connect(m_dienst, &HauptrechnerDienst::aenderungVerteilt, this, &Knoten::aenderung);
     connect(m_dienst, &HauptrechnerDienst::sperrenGeaendert, this, [this] {
         m_sperrenKopie = m_sperren.alsJson();
@@ -345,6 +349,7 @@ void Knoten::verbindungAnlegen()
     });
     connect(m_verbindung, &ArbeitsplatzVerbindung::ampelGeaendert, this, [this] { abgleichen(); });
     m_verbindung->setzeAngeheftete(m_angeheftet);
+    m_verbindung->setzeProgramm(m_programm);
     connect(m_verbindung, &ArbeitsplatzVerbindung::fingerabdruckAngeheftet, this,
             [this](const QString &r, const QString &fp) {
                 m_angeheftet.insert(r, fp);

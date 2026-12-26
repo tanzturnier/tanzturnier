@@ -10,6 +10,7 @@
 #include "hauptfenster.h"
 #include "server/qr/qrcode.h"
 #include "systemmeldung.h"
+#include "updateanbindung.h"
 
 #include <QApplication>
 #include <QDialog>
@@ -55,6 +56,14 @@ void setzeAmpel(QToolButton *k, Farbrolle r, bool hohl, bool fett)
     QFont f = k->font();
     f.setBold(fett);
     k->setFont(f);
+}
+
+// Hauptrechner in den Listen; seine Version nur, wenn sie von der eigenen abweicht.
+QString hauptrechnerText(const Netzziel &z)
+{
+    if (z.programm.isEmpty() || z.programm == QCoreApplication::applicationVersion())
+        return z.hauptrechnerName;
+    return NetzAnbindung::tr("%1 (Version %2)").arg(z.hauptrechnerName, z.programm);
 }
 
 // Fingerabdruck in Vierergruppen, zum Vorlesen und Vergleichen.
@@ -209,7 +218,7 @@ void NetzAnbindung::pruefeNetzsuche()
         b->starte(); // nur lauschen; bereitgestellt wird hier nichts
     QList<AuswahlNetzeintrag> l;
     for (const Netzziel &z : b->gefunden())
-        l.append({z.kennung + QLatin1Char('|') + z.hauptrechner, z.kennung, z.name, z.datum, z.hauptrechnerName,
+        l.append({z.kennung + QLatin1Char('|') + z.hauptrechner, z.kennung, z.name, z.datum, hauptrechnerText(z),
                   QStringLiteral("%1:%2").arg(z.adresse).arg(z.port), z.stand});
     a->setzeNetzeintraege(l);
     if (!b->udpBereit())
@@ -371,6 +380,10 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::veranstaltungEmpfangen, this, &NetzAnbindung::empfangen);
+    connect(m_betrieb, &Netzbetrieb::programmVorgabe, this, [this](const QString &version, bool vereinbar, bool schonVerbunden) {
+        if (UpdateAnbindung *u = m_fenster->update())
+            u->vorgabe(version, vereinbar, schonVerbunden);
+    });
     connect(m_betrieb, &Netzbetrieb::hinweis, this,
             [this](const QString &text) { melde(tr("Änderung nicht verteilt"), text, false); }, Qt::QueuedConnection);
     // Sperrbereiche der Seiten (2026-12-21): Hinweis live nachziehen.
@@ -865,7 +878,7 @@ void NetzAnbindung::fuelleSuchliste()
     m_sucheTabelle->setRowCount(static_cast<int>(l.size()));
     for (int i = 0; i < l.size(); ++i) {
         const Netzziel &z = l.at(i);
-        const QStringList werte{z.name, z.datum, z.hauptrechnerName, QStringLiteral("%1:%2").arg(z.adresse).arg(z.port),
+        const QStringList werte{z.name, z.datum, hauptrechnerText(z), QStringLiteral("%1:%2").arg(z.adresse).arg(z.port),
                                 QString::number(z.stand)};
         for (int s = 0; s < werte.size(); ++s)
             m_sucheTabelle->setItem(i, s, new QTableWidgetItem(werte.at(s)));
@@ -1044,8 +1057,8 @@ void NetzAnbindung::statusDialog()
     sperren->setWordWrap(true);
     setzeTextrolle(sperren, Farbrolle::Keine, true);
     lay->addWidget(sperren);
-    auto *tab = new QTableWidget(0, 4);
-    tab->setHorizontalHeaderLabels({tr("Rechner"), tr("Rolle"), tr("Zustand"), tr("Stand")});
+    auto *tab = new QTableWidget(0, 5);
+    tab->setHorizontalHeaderLabels({tr("Rechner"), tr("Rolle"), tr("Zustand"), tr("Stand"), tr("Version")});
     tab->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     tab->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tab->verticalHeader()->hide();
@@ -1150,10 +1163,11 @@ void NetzAnbindung::statusDialog()
         const auto l = b->rechnerliste();
         tab->setRowCount(static_cast<int>(l.size()));
         for (int i = 0; i < l.size(); ++i) {
-            const QStringList w{l[i].name, l[i].rolle, kernText(l[i].zustand), l[i].stand};
-            for (int s = 0; s < 4; ++s) {
+            const QStringList w{l[i].name, l[i].rolle, kernText(l[i].zustand), l[i].stand,
+                                l[i].programm.isEmpty() ? tr("–") : l[i].programm};
+            for (int s = 0; s < w.size(); ++s) {
                 auto *it = new QTableWidgetItem(w[s]);
-                if (l[i].konflikt)
+                if (l[i].konflikt || (s == 4 && l[i].andereVersion))
                     it->setForeground(farbe(Farbrolle::Fehler));
                 tab->setItem(i, s, it);
             }

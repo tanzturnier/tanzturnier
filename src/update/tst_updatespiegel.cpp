@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -70,6 +71,7 @@ class TstUpdatespiegel : public QObject {
                                       {"sha256", QString::fromLatin1(QCryptographicHash::hash(inhalt, QCryptographicHash::Sha256).toHex())}})
                 .toJson(), kPrivat);
         m_server->dateien.insert(QStringLiteral("/%1/aktuell.json").arg(system).toLatin1(), h);
+        m_server->dateien.insert(QStringLiteral("/%1/%2.json").arg(system, version).toLatin1(), h);
         m_server->dateien.insert(QStringLiteral("/%1/%2").arg(system, datei).toLatin1(), inhalt);
         const Updateauskunft r = Updatedienst::lies(h, Updatedienst::verzeichnisUrl(system), system, "0", m_offen);
         Q_ASSERT(r.art == Art::Neu);
@@ -141,7 +143,7 @@ private slots:
         m.port = 47802;
         m.frage = true;
         for (const QString &s : updateSysteme()) {
-            m.pakete.insert(s, "26.1226.1859");
+            m.pakete.insert(s, {"26.1226.1859", "26.1225.1859", "26.1224.1859"});
             m.laedt.insert(s, {"26.1226.1900", 100});
         }
         const QByteArray d = m.kodiere();
@@ -327,8 +329,15 @@ private slots:
         const Updateangebot alt = biete("mac", "alt", "26.1225.1900"), neu = biete("mac", "neues");
         gib(s, alt);
         gib(s, neu);
-        QCOMPARE(QDir(m_ordner->filePath("a/mac")).entryList(QDir::Files), (QStringList{"aktuell.json", neu.url.fileName()}));
-        QVERIFY(!s.nimmAuf(alt, m_ordner->filePath("a/mac/" + neu.url.fileName()))); // nie zurück
+        const auto dateien = [&] { return QDir(m_ordner->filePath("a/mac")).entryList(QDir::Files); };
+        QCOMPARE(dateien(), (QStringList{kNeu + ".json", neu.url.fileName()})); // die ältere braucht niemand
+        gib(s, alt); // ausdrücklich geholt: Ein Hauptrechner gibt sie vor
+        QVERIFY(s.hat("mac", "26.1225.1900") && s.hat("mac", kNeu));
+        QCOMPARE(dateien().size(), 4);
+        s.stoppe(); // nach einem Neustart mit anderer Version hat sie sich erledigt
+        QVERIFY(s.starte(0, 0));
+        QVERIFY(!s.hat("mac", "26.1225.1900") && s.hat("mac", kNeu));
+        QCOMPARE(dateien().size(), 2);
         Updateangebot fremd = neu;
         fremd.system = "../x";
         QVERIFY(!s.nimmAuf(fremd, m_ordner->filePath("a/mac/" + neu.url.fileName())));
@@ -337,6 +346,66 @@ private slots:
         QVERIFY(QFile::resize(m_ordner->filePath("a/mac/" + neu.url.fileName()), 2));
         QVERIFY(s.starte(0, 0));
         QVERIFY(!s.hat("mac", kNeu));
+    }
+
+    // Die Version dieses Programms bleibt neben der neuesten in der Ablage und lässt sich
+    // gezielt holen, auch von einem Rechner mit neuerem Programm (ADR-34).
+    void bestimmteVersion()
+    {
+        const QString eigene = QCoreApplication::applicationVersion();
+        const auto zurueck = qScopeGuard([eigene] { QCoreApplication::setApplicationVersion(eigene); });
+        const Updateangebot alt = biete("mac", "alt", eigene), neu = biete("mac", "neues");
+        Updatespiegel &haupt = rechner("haupt");
+        gib(haupt, alt);
+        gib(haupt, neu);
+        QVERIFY(haupt.hat("mac", eigene) && haupt.hat("mac", kNeu));
+        haupt.stoppe();
+        QVERIFY(haupt.starte(0, 0));
+        QVERIFY(haupt.hat("mac", eigene) && haupt.hat("mac", kNeu));
+
+        QCoreApplication::setApplicationVersion(kNeu);
+        Updatespiegel &b = rechner("b");
+        QTRY_COMPARE(b.verzeichnisseFuer("mac", eigene).size(), 1);
+        Updateholer h(&b);
+        QSignalSpy geprueft(&h, &Updateholer::geprueft), geladen(&h, &Updateholer::geladen);
+        h.frageVersion(eigene, "mac");
+        QTRY_COMPARE(geprueft.count(), 1);
+        auto r = geprueft[0][0].value<Updateauskunft>();
+        QCOMPARE(r.art, Art::Neu);
+        QCOMPARE(r.angebot.version, eigene);
+        h.hole(r.angebot);
+        QTRY_COMPARE(geladen.count(), 1);
+        QCOMPARE(inhalt(geladen[0][0].toString()), QByteArray("alt"));
+        QVERIFY(m_server->abrufe.isEmpty()); // nichts aus dem Internet
+        QVERIFY(b.hat("mac", eigene)); // gibt sie auch weiter
+        h.brichAb();
+
+        // Kein Nachbar hat sie: vom Server, unter ihrer Nummer.
+        m_rechner.clear();
+        Updatespiegel &c = rechner("c");
+        Updateholer i(&c);
+        QSignalSpy vomServer(&i, &Updateholer::geprueft);
+        i.frageVersion(eigene, "mac");
+        QTRY_COMPARE(vomServer.count(), 1);
+        QCOMPARE(vomServer[0][0].value<Updateauskunft>().angebot.version, eigene);
+        // Vor ADR-34 hochgeladen: nur aktuell.json. Gilt, wenn es diese Version ist, sonst nicht.
+        m_server->dateien.remove("/mac/" + kNeu.toLatin1() + ".json");
+        i.frageVersion(kNeu, "mac");
+        QTRY_COMPARE(vomServer.count(), 2);
+        QCOMPARE(vomServer[1][0].value<Updateauskunft>().angebot.version, kNeu);
+        i.frageVersion("26.1225.1", "mac");
+        QTRY_COMPARE(vomServer.count(), 3);
+        QCOMPARE(vomServer[2][0].value<Updateauskunft>().art, Art::KeinPaket);
+        // Aus dem Netz kommt die Nummer ungeprüft: Sie darf keine andere Adresse ergeben.
+        i.frageVersion("../mac/aktuell", "mac");
+        QTRY_COMPARE(vomServer.count(), 4);
+        QCOMPARE(vomServer[3][0].value<Updateauskunft>().art, Art::Fehler);
+    }
+
+    void vorgabe()
+    {
+        QVERIFY(!vorgabeErlaubt("26.1225.1827") && !vorgabeErlaubt("26.1226.1234") && !vorgabeErlaubt("") && !vorgabeErlaubt("neu"));
+        QVERIFY(vorgabeErlaubt("26.1226.1235") && vorgabeErlaubt("27.101.900"));
     }
 
     // Nur was im Bestand steht, kein anderer Weg auf die Platte.

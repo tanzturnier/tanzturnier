@@ -71,7 +71,7 @@ Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die 
 ## 4 Änderungen und Abbrüche
 
 1. Am Mac etwas ändern, z. B. den Titel oder einen Starter. Spätestens nach etwa 1 Sekunde ist die Änderung in Windows zu sehen, und die gewählte Seite bleibt.
-2. **Netzwerkstatus:** Auf die Ampel in der Statusleiste klicken. Zu sehen ist die Liste der Rechner mit Rolle, Zustand und Stand.
+2. **Netzwerkstatus:** Auf die Ampel in der Statusleiste klicken. Zu sehen ist die Liste der Rechner mit Rolle, Zustand, Stand und Version.
 3. **Abbruch:** In Parallels das Netzwerkkabel der VM trennen (Geräte → Netzwerk → Verbindung trennen).
    - Windows wird nach einigen Sekunden **rot**, und der Balken zeigt „warten auf Verbindung …“. Es kommt kein Dialog.
    - Währenddessen am Mac etwas ändern.
@@ -93,6 +93,10 @@ Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die 
    - Windows meldet beim Verbinden „Fingerabdruck geändert“.
    - Nur mit „Alten Fingerabdruck verwerfen …“ und einer zweiten Bestätigung geht es weiter.
    - Danach die alten Dateien zurückbenennen, sonst bleibt der neue Fingerabdruck.
+10. **Version des Hauptrechners** (`updates.md`): Braucht zwei freigegebene Paketversionen, beide neuer als 26.1226.1234. Den Mac auf der älteren lassen, Windows auf der neueren.
+   - Verbinden: Windows nennt beide Versionen. „Jetzt installieren“, die Frage nach Administratorrechten bestätigen. Erwartet: Windows startet mit der älteren Version neu und ist wieder verbunden.
+   - Am Mac die Veranstaltung schließen, aktualisieren und wieder öffnen, Windows dabei nicht anfassen. Erwartet: Rückfrage mit Countdown, nach 60 Sekunden beginnt die Installation und wartet auf die Administratorrechte.
+   - Diese einmal ablehnen. Erwartet: Windows startet mit der bisherigen Version, verbindet sich wieder und fragt nicht erneut; „Nach Updates suchen …“ bietet die Version noch an.
 
 ## 5 Was mir bei Fehlschlag schicken
 

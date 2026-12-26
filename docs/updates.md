@@ -5,6 +5,7 @@
 | `https://tanzturnier.app` | Webseite, zurzeit nur das Logo |
 | `https://download.tanzturnier.app` | Seite zum Weitergeben, zeigt je System die aktuelle Version |
 | `https://download.tanzturnier.app/<ordner>/aktuell.json` | Verzeichnis für das Programm, unterschrieben |
+| `https://download.tanzturnier.app/<ordner>/<version>.json` | dasselbe je Version, bleibt liegen: Damit holt ein Rechner auch eine ältere Version (siehe „Hauptrechner gibt die Version vor“) |
 
 Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier.app`). Zertifikate von Let's Encrypt, je eines für `tanzturnier.app` mit `www` und für `download.tanzturnier.app`.
 
@@ -21,7 +22,7 @@ Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier
 | `android` | Digi-App als APK | `mobil/android/paket.sh` (`docs/digi-app.md`) |
 | `ios` | Digi-App | [geplant], Verteilweg offen |
 
-Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich deshalb nicht mehr ändern. Alte Pakete bleiben liegen; aufgeräumt wird von Hand.
+Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich deshalb nicht mehr ändern. Alte Pakete bleiben liegen; aufgeräumt wird von Hand. Paket und `<version>.json` nur zusammen löschen, und nur, wenn keine Veranstaltung diese Version mehr benutzt.
 
 ## Hochladen
 
@@ -48,7 +49,7 @@ Als Umgebungsvariable vor dem Aufruf:
 | `TANZTURNIER_UPDATE_HINWEISE="…"` | Text zu den Änderungen, erscheint in der Rückfrage |
 | `TANZTURNIER_FTP_ORDNER=test` | in den Unterordner `test`; dort sucht das Programm mit `TANZTURNIER_UPDATE_URL=https://download.tanzturnier.app/test/` |
 
-Die Arbeit macht `paketablage` (`src/update/ablage`): Paket per FTPS unter vorläufigem Namen hochladen, umbenennen, über HTTPS zurücklesen und vergleichen, danach das Verzeichnis und die Seite aus `paket/web` samt Impressum und Datenschutzerklärung (`tanzturnier.app` verlinkt auf dieselben Dateien). Eine ältere Version ersetzt nie eine neuere. Das FTP-Konto sieht nur den Ordner des Download-Servers.
+Die Arbeit macht `paketablage` (`src/update/ablage`): Paket per FTPS unter vorläufigem Namen hochladen, umbenennen, über HTTPS zurücklesen und vergleichen, danach das Verzeichnis (`<version>.json` und `aktuell.json`) und die Seite aus `paket/web` samt Impressum und Datenschutzerklärung (`tanzturnier.app` verlinkt auf dieselben Dateien). Eine ältere Version ersetzt nie eine neuere. Das FTP-Konto sieht nur den Ordner des Download-Servers.
 
 Die Versionsnummer kommt vom Git-Commit (`docs/bauen.md`). Deshalb gilt:
 
@@ -71,7 +72,7 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 - Prüfung bei jedem Start, abschaltbar unter „Hilfe → Beim Start nach Updates suchen“. Ohne Internet oder ohne Neues erscheint nichts.
 - Von Hand: „Hilfe → Nach Updates suchen …“, auf dem Mac im Menü „Tanzturnier“.
 - Auf Wunsch lädt das Programm das Update, prüft es, installiert es und startet neu. Beim Herunterladen zeigt es geladene und gesamte Datenmenge, Tempo (Mittel der letzten 5 Sekunden) und Restzeit.
-- **Nie während einer Veranstaltung:** Ist eine offen, gibt es nur einen Hinweis. Im Mehrplatzbetrieb sollen alle Rechner dieselbe Version haben.
+- **Nie während einer Veranstaltung:** Ist eine offen, gibt es nur einen Hinweis. Ausnahme ist ein Arbeitsplatz, dessen Hauptrechner eine andere Version benutzt (nächster Abschnitt).
 - Übertragen werden Version und System (`User-Agent`), wie bei jedem Abruf auch die Internetadresse.
 - Entwicklungsbauten prüfen, installieren aber nicht (`TANZTURNIER_PAKET` setzen nur die Paketskripte).
 
@@ -84,6 +85,29 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 | Linux | Paket nach „Downloads“ laden oder Download-Seite öffnen, installiert wird von Hand; je nach Paket mit eigenem Verzeichnis (`linux-deb`, `linux-rpm`, `linux-appimage`) | nein |
 
 Liegt das Programm in einem schreibgeschützten Ordner, noch in der DMG oder ohne Installer eingerichtet, bietet es stattdessen das Paket oder die Download-Seite an.
+
+## Hauptrechner gibt die Version vor
+
+Arbeiten mehrere Rechner an einer Veranstaltung, gilt die Version des Hauptrechners, auch wenn sie älter ist als die neueste (ADR-34). Einzustellen ist nichts.
+
+1. **Verbinden:** Hat der Arbeitsplatz eine andere Version, nennt eine Rückfrage beide Nummern. Nach „Jetzt installieren“ holt er genau die Version des Hauptrechners, auch eine ältere: aus der eigenen Ablage, von einem Nachbarn oder vom Download-Server. Danach startet er neu und verbindet sich wieder. Einen Kopplungscode fragt er dabei noch einmal ab, weil der Code nicht gespeichert wird.
+2. **„Später“** geht, solange beide Versionen sich verstehen. Dann arbeitet der Rechner mit seiner Version weiter; „Hilfe → Nach Updates suchen …“ holt die Vorgabe nach. Verstehen sie sich nicht, kommt ohne die Version keine Verbindung zustande.
+3. **Nachts aktualisieren:** am Hauptrechner die Veranstaltung schließen, aktualisieren, Veranstaltung wieder öffnen. Arbeitsplätze, die noch laufen, verbinden sich von selbst wieder und bemerken die neue Version. Sitzt niemand davor, installieren sie sie nach 60 Sekunden. Das unterbleibt, wenn dort noch etwas zum Bearbeiten offen ist oder Eingaben nicht übertragen sind; dann wartet die Rückfrage.
+4. **Neuere Version erscheint während der Veranstaltung:** Rechner, die in den letzten 3 Tagen mit einem Hauptrechner verbunden waren oder gerade einen im Netz sehen, bieten sie beim Start nicht an, sondern zeigen nur einen Hinweis. Von Hand geht es immer.
+
+Unter „Netzwerk → Netzwerkstatus“ steht die Version jedes Rechners; abweichende sind rot. In der Auswahl steht sie beim Hauptrechner, wenn sie von der eigenen abweicht.
+
+**Windows** fragt vor jeder Installation nach Administratorrechten. Nachts ohne Aufsicht bleibt der Arbeitsplatz dort stehen; nach Ablehnung oder Zeitablauf startet er mit der bisherigen Version neu, verbindet sich wieder und fragt nicht noch einmal von selbst. **Linux** lädt nur das Paket nach „Downloads“. Eine ältere Version installiert man dort mit `sudo apt install --allow-downgrades ./DATEI.deb` oder `sudo rpm -U --oldpackage DATEI.rpm`.
+
+Voraussetzungen:
+
+- Hauptrechner und Arbeitsplatz haben beide einen Stand nach 26.1226.1234. Ältere Hauptrechner teilen ihre Version nicht mit; auf einen älteren Stand geht auch kein Rechner zurück, weil er dort die Vorgaben nicht mehr verstünde.
+- Die Version muss es für das System des Arbeitsplatzes geben. Also alle Systeme vom selben Commit bauen.
+- Scheitert die Suche, versucht es ein verbundener Arbeitsplatz jede Minute wieder.
+
+**Sicherheit:** Die Vorgabe zählt nur aus der verschlüsselten Verbindung, nach Prüfung des Zertifikats. Auch eine ältere Version braucht die gültige Unterschrift. Ein fremder Hauptrechner, mit dem sich jemand bewusst verbindet, kann also höchstens eine echte ältere Version anbieten.
+
+Geprüft: `tst_netzbetrieb`, `tst_netzverbindung`, `tst_updatespiegel`; dazu am 2026-12-26 der ganze Ablauf mit zwei Programmen auf einem Linux-Rechner, dabei war nur der Tausch der Programmdateien nachgestellt. **Noch nicht** geprüft: Windows, macOS, mehrere echte Rechner.
 
 ## Im lokalen Netz teilen
 
@@ -102,7 +126,7 @@ Der Vorrat läuft einmal je Programmstart oder Suche von Hand. Er holt nichts au
 |---|---|
 | Meldungen | UDP 47802, Multicast 239.255.42.100 und Broadcast; alle 15 s, beim Laden alle 2 s |
 | Pakete | HTTP, TCP 47802, sonst ein freier Port (steht in der Meldung) |
-| Ablage | Zwischenspeicher des Benutzers, Unterordner `updates/<system>/`; je System nur die neueste Version. Darf jederzeit gelöscht werden |
+| Ablage | Zwischenspeicher des Benutzers, Unterordner `updates/<system>/`; je System die neueste Version und die gerade installierte, dazu kurzzeitig eine vom Hauptrechner vorgegebene. Darf jederzeit gelöscht werden |
 | Inhalt der Meldung | zufällige Kennung (neu bei jedem Start), Port, Versionen je System. Kein Rechnername, nichts aus Veranstaltungen |
 | Aus | Menüpunkt oder `TANZTURNIER_KEIN_NETZ=1` |
 

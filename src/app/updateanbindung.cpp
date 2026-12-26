@@ -1,10 +1,12 @@
 #include "updateanbindung.h"
 
 #include "hauptfenster.h"
+#include "netzdialoge.h"
 #include "sprache.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -22,7 +24,17 @@ namespace tz {
 namespace {
 constexpr auto kBeimStart = "update/beimStart";
 constexpr auto kTeilen = "update/imNetzTeilen";
+constexpr auto kVorgabe = "update/vorgabe";       // zuletzt vom Hauptrechner vorgegebene Version
+constexpr auto kVorgabeBis = "update/vorgabeBis";  // so lange nichts Neueres von selbst anbieten
+constexpr auto kWieder = "update/wiederverbinden"; // nach dem Neustart
+constexpr int kVorgabeTage = 3;                    // eine Veranstaltung mit Nächten dazwischen
+constexpr int kWiederFrist = 3600;                 // s: Die Installation wartet vielleicht auf eine Bestätigung
+constexpr int kVorgabeWarten = 2000;               // ms: ein anderer Dialog ist offen
+constexpr int kVorgabeErneut = 60000;              // ms: noch nirgends zu bekommen
+constexpr int kVonSelbst = 60;                     // s: niemand am Rechner
 constexpr int kStartVerzoegerung = 2500; // ms: erst das Fenster, dann das Netz
+// ms nach dem Start: Bis dahin hat sich ein Hauptrechner im Netz einmal gemeldet. Dessen Version zählt.
+constexpr int kNachAnkuendigung = 2 * int(netz::Zeiten().ankuendigungMs) + 1000;
 constexpr int kAnzeigetakt = 500;        // ms: Tempo und Restzeit bleiben lesbar
 
 bool netzErlaubt() { return qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0; }
@@ -35,7 +47,14 @@ UpdateAnbindung::UpdateAnbindung(Hauptfenster *fenster)
 {
     connect(&m_dienst, &Updatedienst::geprueft, this, &UpdateAnbindung::geprueft);
     connect(&m_holer, &Updateholer::geprueft, this,
-            [this](const Updateauskunft &a) { zeige(a.art == Updateauskunft::Art::Neu ? a : m_serverantwort); });
+            [this](const Updateauskunft &a) {
+                if (std::exchange(m_fragtVorgabe, false))
+                    bieteVorgabe(a);
+                else
+                    zeige(a.art == Updateauskunft::Art::Neu ? a : m_serverantwort);
+            });
+    m_vorgabeTakt.setSingleShot(true);
+    connect(&m_vorgabeTakt, &QTimer::timeout, this, &UpdateAnbindung::frageVorgabe);
     connect(&m_holer, &Updateholer::fehlgeschlagen, this, &UpdateAnbindung::gescheitert);
     connect(&m_holer, &Updateholer::wartet, this, [this](int prozent) {
         m_wartet = prozent;
@@ -113,6 +132,8 @@ void UpdateAnbindung::pruefeBeimStart()
         return;
     if (teilen() && !m_spiegel.starte()) // vor der Suche: Bis dahin haben sich die Nachbarn gemeldet
         qWarning("Updates im lokalen Netz: Port %d ist nicht zu öffnen", int(Updatespiegel::kPort));
+    m_seitStart.start();
+    verbindeWieder();
     if (!beimStart())
         return;
     QTimer::singleShot(kStartVerzoegerung, this, [this] {
@@ -125,6 +146,11 @@ void UpdateAnbindung::pruefeVonHand()
 {
     if (m_fortschritt)
         return;
+    if (vorgabeGilt()) { // als Arbeitsplatz zählt, was der Hauptrechner benutzt
+        m_vonHand = true;
+        frageVorgabe();
+        return;
+    }
     m_vonHand = true; // gilt auch für eine schon laufende Prüfung
     m_fenster->statusBar()->showMessage(tr("Suche nach Updates …"), 20000);
     m_dienst.pruefe();
@@ -150,11 +176,22 @@ void UpdateAnbindung::geprueft(const Updateauskunft &a)
 
 void UpdateAnbindung::zeige(const Updateauskunft &a)
 {
+    if (a.art == Updateauskunft::Art::Neu && !m_vonHand && m_seitStart.isValid() && !m_seitStart.hasExpired(kNachAnkuendigung)) {
+        QTimer::singleShot(int(kNachAnkuendigung - m_seitStart.elapsed()) + 1, this, [this, a] { zeige(a); });
+        return;
+    }
     const bool vonHand = std::exchange(m_vonHand, false);
     if (vonHand)
         m_fenster->statusBar()->clearMessage();
     using Art = Updateauskunft::Art;
     if (a.art == Art::Neu) {
+        // Während einer Veranstaltung mit mehreren Rechnern gilt die Version des Hauptrechners.
+        const QString gilt = vonHand ? QString() : geltendeVersion();
+        if (!gilt.isEmpty() && gilt != a.angebot.version) {
+            m_fenster->statusBar()->showMessage(
+                tr("Update auf Version %1 verfügbar. Zurzeit gilt Version %2 des Hauptrechners.").arg(a.angebot.version, gilt), 15000);
+            return;
+        }
         // Von selbst nie in die Arbeit platzen: inzwischen offene Veranstaltung oder offener Dialog.
         if (vonHand || (!veranstaltungOffen() && !QApplication::activeModalWidget()))
             biete(a.angebot);
@@ -179,6 +216,7 @@ void UpdateAnbindung::zeige(const Updateauskunft &a)
 
 void UpdateAnbindung::biete(const Updateangebot &a)
 {
+    m_fuerVorgabe = false;
     const QString titel = tr("Update verfügbar");
     QString text = tr("Version %1 ist verfügbar. Installiert ist Version %2.").arg(a.version, QApplication::applicationVersion());
     if (!a.hinweise.isEmpty())
@@ -206,7 +244,7 @@ void UpdateAnbindung::biete(const Updateangebot &a)
     }
     text += QStringLiteral("\n\n")
             + tr("Tanzturnier lädt das Update herunter, installiert es und startet neu. Arbeiten mehrere Rechner zusammen, "
-                 "bitte alle aktualisieren.");
+                 "zuerst den Hauptrechner aktualisieren: Die anderen übernehmen seine Version beim Verbinden.");
     QMessageBox box(QMessageBox::Information, titel, text, QMessageBox::NoButton, m_fenster);
     QPushButton *jetzt = box.addButton(tr("Jetzt aktualisieren"), QMessageBox::AcceptRole);
     QPushButton *spaeter = box.addButton(tr("Später"), QMessageBox::RejectRole);
@@ -240,6 +278,8 @@ void UpdateAnbindung::lade(const Updateangebot &a, bool nurSpeichern)
         m_takt.stop();
         if (!m_installation) {
             m_holer.brichAb();
+            if (m_fuerVorgabe)
+                verschiebeVorgabe();
             m_fortschritt->deleteLater(); // Abbrechen blendet nur aus; sonst ginge keine neue Suche
         }
     });
@@ -306,6 +346,14 @@ void UpdateAnbindung::installiere()
 {
     if (m_fortschritt)
         m_fortschritt->close();
+    if (m_fuerVorgabe) {
+        // Als Arbeitsplatz ist nichts zu speichern. Noch nicht übertragene Eingaben sichert beenden() in die Prüfliste.
+        NetzAnbindung *netz = m_fenster->netz();
+        if (m_fenster->nurAnsicht() || netz->betrieb()->modus() == Netzbetrieb::Modus::Arbeitsplatz)
+            netz->beenden(true);
+        if (!m_fenster->zeigtAuswahl())
+            m_fenster->zeigeAuswahl();
+    }
     if (veranstaltungOffen() || !m_fenster->close()) {
         gescheitert(tr("Das Programm ließ sich nicht schließen. Bitte später erneut nach Updates suchen."));
         return;
@@ -315,6 +363,22 @@ void UpdateAnbindung::installiere()
         m_fenster->show();
         gescheitert(fehler);
         return;
+    }
+    if (m_fuerVorgabe) {
+        QSettings s;
+        s.setValue(QLatin1String(kVorgabe), m_ladeversion);
+        s.setValue(QLatin1String(kVorgabeBis), QDateTime::currentDateTimeUtc().addDays(kVorgabeTage));
+        s.setValue(QLatin1String(kWieder), QVariantMap{{QStringLiteral("version"), m_ladeversion},
+                                                       {QStringLiteral("zeit"), QDateTime::currentDateTimeUtc()},
+                                                       {QStringLiteral("kennung"), m_ziel.kennung},
+                                                       {QStringLiteral("name"), m_ziel.name},
+                                                       {QStringLiteral("datum"), m_ziel.datum},
+                                                       {QStringLiteral("adresse"), m_ziel.adresse},
+                                                       {QStringLiteral("port"), m_ziel.port},
+                                                       {QStringLiteral("fingerabdruck"), m_ziel.fingerabdruck},
+                                                       {QStringLiteral("hauptrechner"), m_ziel.hauptrechner},
+                                                       {QStringLiteral("hauptrechnerName"), m_ziel.hauptrechnerName}});
+        s.sync();
     }
     m_holer.behalteDatei();
     m_spiegel.meldeNeustart(); // wer gerade wartet, soll nicht ins Internet ausweichen
@@ -330,8 +394,197 @@ void UpdateAnbindung::gescheitert(const QString &fehler)
         m_installation->deleteLater();
     m_installation = nullptr;
     m_holer.brichAb();
+    if (std::exchange(m_fuerVorgabe, false)) {
+        verschiebeVorgabe();
+        // Zum Installieren schon getrennt: mit der bisherigen Version weiter, wenn das geht.
+        if (m_vereinbar && m_fenster->zeigtAuswahl() && m_fenster->netz()->betrieb()->modus() == Netzbetrieb::Modus::Aus)
+            m_fenster->netz()->verbindeMit(m_ziel);
+    }
     if (Systemmeldung::bestaetige(m_fenster, tr("Update nicht installiert"), fehler, tr("Download-Seite öffnen"), QMessageBox::Warning))
         QDesktopServices::openUrl(Updatedienst::downloadSeite());
+}
+
+// ---------------------------------------------------------------------------
+// Vorgabe des Hauptrechners (ADR-34)
+// ---------------------------------------------------------------------------
+
+void UpdateAnbindung::vorgabe(const QString &version, bool vereinbar, bool schonVerbunden)
+{
+    static const bool selbsttest = QCoreApplication::arguments().contains(QStringLiteral("--selbsttest"));
+    if (selbsttest)
+        return;
+    const QString eigene = QApplication::applicationVersion();
+    m_vorgabeTakt.stop();
+    if (version == eigene) {
+        m_vorgabe.clear();
+        QSettings s;
+        s.setValue(QLatin1String(kVorgabe), eigene);
+        s.setValue(QLatin1String(kVorgabeBis), QDateTime::currentDateTimeUtc().addDays(kVorgabeTage));
+        return;
+    }
+    m_vorgabe = version;
+    m_vereinbar = vereinbar;
+    m_schonVerbunden = schonVerbunden;
+    m_ziel = m_fenster->netz()->betrieb()->ziel();
+    if (vereinbar && version == m_verschoben) {
+        verschiebeVorgabe();
+        return;
+    }
+    m_vorgabeTakt.start(0); // nicht mitten in der Anmeldung
+}
+
+// Besteht die Abweichung noch? Der Benutzer kann sich inzwischen getrennt haben.
+bool UpdateAnbindung::vorgabeGilt() const
+{
+    if (m_vorgabe.isEmpty())
+        return false;
+    const Netzbetrieb *b = m_fenster->netz()->betrieb();
+    return b->modus() == Netzbetrieb::Modus::Arbeitsplatz ? b->programmHauptrechner() == m_vorgabe
+                                                         : !m_vereinbar && b->modus() == Netzbetrieb::Modus::Aus;
+}
+
+// Version eines Hauptrechners, die gerade zählt: Er ist im Netz zu sehen, oder dieser Rechner
+// war in den letzten Tagen mit ihm verbunden. Sonst leer.
+QString UpdateAnbindung::geltendeVersion() const
+{
+    const QList<Netzziel> gefunden = m_fenster->netz()->betrieb()->gefunden();
+    for (const Netzziel &z : gefunden)
+        if (vorgabeErlaubt(z.programm))
+            return z.programm;
+    const QSettings s;
+    const QString v = s.value(QLatin1String(kVorgabe)).toString();
+    return v == QApplication::applicationVersion() && s.value(QLatin1String(kVorgabeBis)).toDateTime() > QDateTime::currentDateTimeUtc() ? v : QString();
+}
+
+void UpdateAnbindung::verschiebeVorgabe()
+{
+    m_verschoben = m_vorgabe;
+    m_fenster->statusBar()->showMessage(tr("Der Hauptrechner arbeitet mit Version %1, dieser Rechner mit Version %2. Angleichen: „Nach Updates suchen …“")
+                                            .arg(m_vorgabe, QApplication::applicationVersion()),
+                                        20000);
+}
+
+void UpdateAnbindung::frageVorgabe()
+{
+    if (!vorgabeGilt()) {
+        m_vorgabe.clear();
+        return;
+    }
+    if (m_fortschritt || m_holer.beschaeftigt() || QApplication::activeModalWidget()) {
+        m_vorgabeTakt.start(kVorgabeWarten);
+        return;
+    }
+    if (!vorgabeErlaubt(m_vorgabe)) {
+        bieteVorgabe({Updateauskunft::Art::KeinPaket, {}, {}});
+        return;
+    }
+    m_fragtVorgabe = true;
+    m_holer.frageVersion(m_vorgabe);
+}
+
+void UpdateAnbindung::bieteVorgabe(const Updateauskunft &a)
+{
+    if (!vorgabeGilt()) {
+        m_vorgabe.clear();
+        return;
+    }
+    if (QApplication::activeModalWidget()) {
+        m_vorgabeTakt.start(kVorgabeWarten);
+        return;
+    }
+    m_vorgabeTakt.stop();
+    const bool vonHand = std::exchange(m_vonHand, false);
+    const QString eigene = QApplication::applicationVersion(), titel = tr("Version des Hauptrechners");
+    const QString rechner = m_ziel.hauptrechnerName.isEmpty() ? m_ziel.adresse : m_ziel.hauptrechnerName;
+    QString text = tr("Der Hauptrechner „%1“ arbeitet mit Version %2, dieser Rechner mit Version %3.").arg(rechner, m_vorgabe, eigene);
+    if (!m_vereinbar)
+        text += QLatin1Char(' ') + tr("Diese beiden Versionen können nicht zusammenarbeiten.");
+    if (a.art != Updateauskunft::Art::Neu) {
+        if (m_vereinbar && !vonHand) {
+            m_fenster->statusBar()->showMessage(text, 15000);
+            if (vorgabeErlaubt(m_vorgabe))
+                m_vorgabeTakt.start(kVorgabeErneut); // vielleicht lädt der Hauptrechner sie gerade
+            return;
+        }
+        Systemmeldung::warning(m_fenster, titel,
+                               text + QStringLiteral("\n\n")
+                                   + tr("Version %1 ist für dieses System weder im lokalen Netz noch auf dem Download-Server zu bekommen. Bitte auf "
+                                        "allen Rechnern dieselbe Version installieren.")
+                                         .arg(m_vorgabe));
+        return;
+    }
+    QString grund;
+    const bool selbst = Updateinstallation::moeglich(&grund);
+    text += QStringLiteral("\n\n");
+    if (selbst)
+        text += neuereVersion(eigene, m_vorgabe)
+                    ? tr("Damit alle Rechner gleich sind, wird hier die ältere Version %1 installiert. Tanzturnier startet neu und verbindet sich "
+                         "wieder.").arg(m_vorgabe)
+                    : tr("Damit alle Rechner gleich sind, wird hier Version %1 installiert. Tanzturnier startet neu und verbindet sich wieder.")
+                          .arg(m_vorgabe);
+    else
+        text += grund + QLatin1Char(' ') + tr("Bitte Version %1 von Hand installieren.").arg(m_vorgabe);
+    QMessageBox box(QMessageBox::Information, titel, text, QMessageBox::NoButton, m_fenster);
+    QPushButton *los = box.addButton(selbst ? tr("Jetzt installieren") : tr("Paket herunterladen"), QMessageBox::AcceptRole);
+    QPushButton *spaeter = box.addButton(m_vereinbar ? tr("Später") : tr("Abbrechen"), QMessageBox::RejectRole);
+    box.setEscapeButton(spaeter);
+    // Nachts sitzt niemand an den Arbeitsplätzen. War dieser Rechner schon verbunden und hält er
+    // nichts in Arbeit, geht es deshalb nach einer Minute von selbst los.
+    const Netzbetrieb *b = m_fenster->netz()->betrieb();
+    if (selbst && m_schonVerbunden && b->nichtUebertragen() == 0 && !b->haeltEtwas()) {
+        box.setDefaultButton(spaeter); // ein Enter mitten in der Arbeit startet nichts
+        auto *takt = new QTimer(&box);
+        connect(takt, &QTimer::timeout, &box, [los, rest = kVonSelbst]() mutable {
+            if (--rest <= 0)
+                los->click();
+            else
+                los->setText(tr("Jetzt installieren (%1)").arg(rest));
+        });
+        los->setText(tr("Jetzt installieren (%1)").arg(kVonSelbst));
+        takt->start(1000);
+        box.setOption(QMessageBox::Option::DontUseNativeDialog); // NSAlert zählt nicht mit
+        box.setWindowTitle(titel);
+        box.exec();
+    } else {
+        box.setDefaultButton(los);
+        Systemmeldung::zeige(box, titel);
+    }
+    if (box.clickedButton() != los) {
+        verschiebeVorgabe();
+        return;
+    }
+    m_fuerVorgabe = selbst;
+    if (!selbst)
+        verschiebeVorgabe();
+    lade(a.angebot, !selbst);
+}
+
+// Nach der Installation einer Vorgabe zurück zum Hauptrechner. Einen Kopplungscode fragt
+// das Programm dabei neu ab: Er steht nirgends auf der Platte.
+void UpdateAnbindung::verbindeWieder()
+{
+    QSettings s;
+    const QVariantMap m = s.value(QLatin1String(kWieder)).toMap();
+    s.remove(QLatin1String(kWieder));
+    const qint64 alter = m.value(QStringLiteral("zeit")).toDateTime().secsTo(QDateTime::currentDateTimeUtc());
+    if (m.isEmpty() || alter < 0 || alter > kWiederFrist)
+        return;
+    // Installation abgelehnt oder gescheitert: nicht gleich noch einmal, sonst liefe es unbeaufsichtigt im Kreis.
+    if (const QString version = m.value(QStringLiteral("version")).toString(); version != QApplication::applicationVersion())
+        m_verschoben = version;
+    Netzziel z;
+    z.kennung = m.value(QStringLiteral("kennung")).toString();
+    z.name = m.value(QStringLiteral("name")).toString();
+    z.datum = m.value(QStringLiteral("datum")).toString();
+    z.adresse = m.value(QStringLiteral("adresse")).toString();
+    z.port = quint16(m.value(QStringLiteral("port")).toUInt());
+    z.fingerabdruck = m.value(QStringLiteral("fingerabdruck")).toString();
+    z.hauptrechner = m.value(QStringLiteral("hauptrechner")).toString();
+    z.hauptrechnerName = m.value(QStringLiteral("hauptrechnerName")).toString();
+    QTimer::singleShot(0, this, [this, z] {
+        if (m_fenster->zeigtAuswahl() && !QApplication::activeModalWidget())
+            m_fenster->netz()->verbindeMit(z);
+    });
 }
 
 } // namespace tz

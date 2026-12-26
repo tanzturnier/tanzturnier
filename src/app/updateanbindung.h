@@ -4,9 +4,12 @@
 // von einem anderen Rechner im lokalen Netz und werden dorthin weitergegeben (ADR-33).
 //
 // Installiert wird nur, solange keine Veranstaltung offen ist: Während eines
-// Turniers beendet sich das Programm nie für ein Update.
+// Turniers beendet sich das Programm nie für ein Update. Einzige Ausnahme ist ein
+// Arbeitsplatz, dessen Hauptrechner eine andere Version vorgibt (ADR-34): Er trennt
+// sich, installiert genau diese Version, auch eine ältere, und verbindet sich wieder.
 #pragma once
 
+#include "netzbetrieb.h"
 #include "update/updateholer.h"
 
 #include <QElapsedTimer>
@@ -31,6 +34,8 @@ public:
     // TANZTURNIER_KEIN_NETZ=1 oder abgewähltem Menüpunkt.
     void pruefeBeimStart();
     void pruefeVonHand();
+    // Der Hauptrechner arbeitet mit dieser Version (Netzbetrieb::programmVorgabe).
+    void vorgabe(const QString &version, bool vereinbar, bool schonVerbunden);
 
     static bool beimStart();
     static void setzeBeimStart(bool an);
@@ -47,6 +52,12 @@ private:
     void installiere();
     void gescheitert(const QString &fehler);
     bool veranstaltungOffen() const;
+    bool vorgabeGilt() const;
+    QString geltendeVersion() const;
+    void frageVorgabe();
+    void bieteVorgabe(const Updateauskunft &a);
+    void verschiebeVorgabe();
+    void verbindeWieder();
 
     Hauptfenster *m_fenster;
     Updatedienst m_dienst; // fragt den Server
@@ -66,6 +77,15 @@ private:
     bool m_ausNetz = false;
     bool m_nurSpeichern = false;
     bool m_vonHand = false;
+    // Vorgabe des Hauptrechners, solange sie von der eigenen Version abweicht
+    QString m_vorgabe;
+    QString m_verschoben; // diese Vorgabe nicht noch einmal von selbst anbieten
+    Netzziel m_ziel;      // dorthin zurück
+    QTimer m_vorgabeTakt;
+    QElapsedTimer m_seitStart;
+    bool m_vereinbar = true, m_schonVerbunden = false;
+    bool m_fragtVorgabe = false;
+    bool m_fuerVorgabe = false; // der laufende Download
 };
 
 } // namespace tz

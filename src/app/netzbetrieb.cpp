@@ -606,6 +606,7 @@ bool Netzbetrieb::starte(QString *fehlerText)
     }
     m_knoten = std::make_unique<netz::Knoten>(m_e.rechnerKennung, m_e.rechnerName, m_kanal.data(), m_uhr, m_zeiten);
     m_knoten->setzeDienstAdresse(m_dienstAdresse, m_e.dienstPort);
+    m_knoten->setzeProgramm(m_programm);
     if (id) {
         m_knoten->setzeIdentitaet(*id);
         protokolliere(QStringLiteral("Eigener Fingerabdruck: %1").arg(id->fingerabdruck()));
@@ -1169,6 +1170,7 @@ QList<Netzziel> Netzbetrieb::gefunden() const
             z.hauptrechner = h.rechner;
             z.hauptrechnerName = h.name;
             z.stand = h.stand;
+            z.programm = h.programm;
             l.append(z);
         }
     }
@@ -1221,6 +1223,7 @@ void Netzbetrieb::sondieren(const QString &adresse, quint16 port)
             z.hauptrechnerName = o.value(QStringLiteral("name")).toString();
             z.adresse = adresse;
             z.port = port;
+            z.programm = o.value(QStringLiteral("programm")).toString().left(32);
             z.fingerabdruck = netz::fingerabdruck(ws->sslConfiguration().peerCertificate());
             protokolliere(QStringLiteral("Sondierung: Hauptrechner „%1“, Veranstaltung %2, Fingerabdruck %3")
                               .arg(z.hauptrechnerName, z.kennung, z.fingerabdruck));
@@ -1301,6 +1304,7 @@ Netzbetrieb::Verbinden Netzbetrieb::verbinden(const Netzziel &ziel, const QStrin
     m_ohneCode = ohneCode;
     m_apCode = ohneCode ? QString() : kopplungscode; // nur im Speicher
     m_ziel = ziel;
+    m_programmHR.clear();
     m_kennung = ziel.kennung;
     m_name = ziel.name;
     m_empfangen.reset();
@@ -1362,6 +1366,16 @@ void Netzbetrieb::verbindungVerknuepfen()
         emit zustandGeaendert();
         emit uebertragungGeaendert();
     });
+    connect(vb, &netz::ArbeitsplatzVerbindung::programmGemeldet, this, [this](const QString &version, bool vereinbar) {
+        if (m_modus != Modus::Arbeitsplatz)
+            return;
+        m_programmHR = version;
+        if (version != m_programm)
+            protokolliere(QStringLiteral("Hauptrechner arbeitet mit Version %1, dieser Rechner mit %2%3")
+                              .arg(version, m_programm, vereinbar ? QString() : QStringLiteral(" (nicht vereinbar)")));
+        m_schonVerbunden = m_warAngemeldet;
+        emit programmVorgabe(version, vereinbar, m_schonVerbunden);
+    });
     connect(vb, &netz::ArbeitsplatzVerbindung::auftragErledigt, this,
             [this](quint64 nr, quint64) { apErledigt(nr); });
     connect(vb, &netz::ArbeitsplatzVerbindung::anmeldungAbgelehnt, this, [this](const QString &grund) {
@@ -1385,7 +1399,8 @@ void Netzbetrieb::verbindungVerknuepfen()
         } else if (grund == QLatin1String("fingerabdruck")) {
             // Meldung kam schon über fingerabdruckAbgelehnt.
         } else if (grund == QLatin1String("andere Protokollversion")) {
-            melde(Fehlerart::Sonstiges,
+            if (m_programmHR.isEmpty()) // sonst geht es über programmVorgabe weiter
+                melde(Fehlerart::Sonstiges,
                   tr("Der Hauptrechner von „%1“ hat einen anderen Programmstand. Bitte auf allen Rechnern dieselbe "
                      "Programmversion installieren.")
                       .arg(name));
@@ -1461,11 +1476,14 @@ void Netzbetrieb::anwenden()
         if (!grund.contains(QLatin1String("neueren Programmstand")))
             return false;
         const QString name = m_ziel.name.isEmpty() ? m_ziel.hauptrechnerName : m_ziel.name;
-        melde(Fehlerart::Sonstiges,
-              tr("Programmstand zu alt: Der Hauptrechner von „%1“ arbeitet mit einem neueren Programmstand, "
-                 "dessen Daten dieser Rechner nicht richtig rechnen kann (%2). Bitte auf allen Rechnern "
-                 "dieselbe Programmversion installieren.")
-                  .arg(name, grund));
+        if (!m_programmHR.isEmpty() && m_programmHR != m_programm) // die Oberfläche bietet die Version an (ADR-34)
+            emit programmVorgabe(m_programmHR, false, m_schonVerbunden);
+        else
+            melde(Fehlerart::Sonstiges,
+                  tr("Programmstand zu alt: Der Hauptrechner von „%1“ arbeitet mit einem neueren Programmstand, "
+                     "dessen Daten dieser Rechner nicht richtig rechnen kann (%2). Bitte auf allen Rechnern "
+                     "dieselbe Programmversion installieren.")
+                      .arg(name, grund));
         QTimer::singleShot(0, this, [this] { beenden(); });
         return true;
     };
@@ -2579,7 +2597,8 @@ QList<Netzbetrieb::Rechnerzeile> Netzbetrieb::rechnerliste() const
     const bool konflikt = rolle() == netz::Rolle::Konflikt;
     Rechnerzeile ich{m_e.rechnerName + tr(" (dieser Rechner)"),
                      m_modus == Modus::Hauptrechner ? tr("Hauptrechner") : tr("Arbeitsplatz"),
-                     netz::ampelText(ampel()), QString::number(eigenerStand), konflikt};
+                     netz::ampelText(ampel()), QString::number(eigenerStand), konflikt, m_programm,
+                     m_modus == Modus::Arbeitsplatz && !m_programmHR.isEmpty() && m_programmHR != m_programm};
     l.append(ich);
     if (m_modus == Modus::Hauptrechner && m_knoten->dienst()) {
         const QList<netz::Sperre> sp = sperren();
@@ -2607,9 +2626,10 @@ QList<Netzbetrieb::Rechnerzeile> Netzbetrieb::rechnerliste() const
                 if (s.inhaber == r)
                     h << titel(s) + (s.haengend ? tr(" (hängt)") : QString());
             // Stand je Arbeitsplatz gibt das Netzmodul nicht heraus.
+            const QString programm = m_knoten->dienst()->programmVon(r);
             l.append({m_apNamen.value(r, r), tr("Arbeitsplatz"),
                       h.isEmpty() ? tr("verbunden") : tr("verbunden · bearbeitet: %1").arg(h.join(QStringLiteral(", "))),
-                      tr("–"), false});
+                      tr("–"), false, programm, !programm.isEmpty() && programm != m_programm});
         }
         for (const netz::Sperre &s : sp) // Sperre eines getrennten Arbeitsplatzes (verfällt nach Frist)
             if (s.inhaber != m_e.rechnerKennung && !verbunden.contains(s.inhaber))
@@ -2624,7 +2644,7 @@ QList<Netzbetrieb::Rechnerzeile> Netzbetrieb::rechnerliste() const
                         m_knoten->verbindung() && m_knoten->verbindung()->angemeldet() ? tr("verbunden")
                                                                                          : tr("nicht verbunden"),
                         m_knoten->verbindung() ? QString::number(m_knoten->verbindung()->standHauptrechner()) : tr("–"),
-                        konflikt};
+                        konflikt, m_programmHR};
         l.append(hr);
     }
     if (m_knoten->automat())

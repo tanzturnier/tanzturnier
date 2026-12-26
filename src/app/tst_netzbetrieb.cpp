@@ -20,7 +20,10 @@
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QSslConfiguration>
 #include <QTest>
+#include <QWebSocket>
+#include <QWebSocketServer>
 
 #include <memory>
 #include <vector>
@@ -1959,6 +1962,111 @@ private slots:
         Veranstaltung ohne = probe("", "ungespeichert");
         hr->beenden();
         QCOMPARE(hr->bereitstellen([&ohne] { return &ohne; }), Netzbetrieb::Bereitstellung::NichtGespeichert);
+    }
+
+    // ADR-34: Der Hauptrechner gibt die Programmversion vor. Kommt er mit einer anderen
+    // zurück (nachts aktualisiert), erfahren es die verbundenen Arbeitsplätze.
+    void programmversionVomHauptrechner()
+    {
+        Feld f;
+        Netzbetrieb *hr = f.neu(QStringLiteral("HR")), *ap = f.neu(QStringLiteral("AP"));
+        hr->setzeProgramm(QStringLiteral("26.1226.2000"));
+        ap->setzeProgramm(QStringLiteral("26.1227.900"));
+        const Veranstaltung v = probe("kennung-pv", "Herbstpokal");
+        QCOMPARE(hr->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(finde(ap, QStringLiteral("kennung-pv")).has_value(), 3000);
+        QCOMPARE(finde(ap, QStringLiteral("kennung-pv"))->programm, QStringLiteral("26.1226.2000"));
+        QSignalSpy vorgabe(ap, &Netzbetrieb::programmVorgabe), fehler(ap, &Netzbetrieb::fehler);
+        QCOMPARE(ap->verbinden(*finde(ap, QStringLiteral("kennung-pv"))), Netzbetrieb::Verbinden::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(vorgabe.size(), 1, 5000);
+        QCOMPARE(vorgabe[0], (QVariantList{QStringLiteral("26.1226.2000"), true, false}));
+        QCOMPARE(ap->programmHauptrechner(), QStringLiteral("26.1226.2000"));
+        QTRY_VERIFY_WITH_TIMEOUT(ap->empfangen().has_value(), 3000); // arbeitet trotzdem weiter
+        // Beide Seiten zeigen, wer abweicht.
+        QTRY_COMPARE_WITH_TIMEOUT(hr->rechnerliste().size(), 2, 3000);
+        QCOMPARE(hr->rechnerliste().at(1).programm, QStringLiteral("26.1227.900"));
+        QVERIFY(hr->rechnerliste().at(1).andereVersion && !hr->rechnerliste().at(0).andereVersion);
+        QVERIFY(ap->rechnerliste().at(0).andereVersion);
+        QCOMPARE(ap->rechnerliste().at(1).programm, QStringLiteral("26.1226.2000"));
+
+        hr->beenden();
+        hr->setzeProgramm(QStringLiteral("26.1227.900"));
+        QTRY_VERIFY_WITH_TIMEOUT(ap->ampel() == netz::Ampelfarbe::Rot, 3000);
+        QCOMPARE(hr->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(vorgabe.size(), 2, 5000);
+        QCOMPARE(vorgabe[1], (QVariantList{QStringLiteral("26.1227.900"), true, true}));
+        QVERIFY(!ap->rechnerliste().at(0).andereVersion);
+        QCOMPARE(fehler.size(), 0);
+    }
+
+    // Verbunden, aber die Daten setzen einen neueren Stand voraus: Dann gibt es statt der
+    // bloßen Ablehnung die Version des Hauptrechners.
+    void programmversionBeiZuAltemStand()
+    {
+        Feld f;
+        Netzbetrieb *hr = f.neu(QStringLiteral("HR")), *ap = f.neu(QStringLiteral("AP"));
+        hr->setzeProgramm(QStringLiteral("26.1228.900"));
+        ap->setzeProgramm(QStringLiteral("26.1227.900"));
+        const Veranstaltung v = probe2b("kennung-pz", 1);
+        hr->setzeZusatzbausteineFuerTest({QStringLiteral("ziffernsumme@7")});
+        QCOMPARE(hr->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(finde(ap, QStringLiteral("kennung-pz")).has_value(), 3000);
+        QSignalSpy vorgabe(ap, &Netzbetrieb::programmVorgabe), fehler(ap, &Netzbetrieb::fehler);
+        QCOMPARE(ap->verbinden(*finde(ap, QStringLiteral("kennung-pz"))), Netzbetrieb::Verbinden::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(vorgabe.size(), 2, 5000);
+        QCOMPARE(vorgabe[0], (QVariantList{QStringLiteral("26.1228.900"), true, false}));
+        QCOMPARE(vorgabe[1], (QVariantList{QStringLiteral("26.1228.900"), false, false}));
+        QTRY_COMPARE_WITH_TIMEOUT(ap->modus(), Netzbetrieb::Modus::Aus, 2000);
+        QCOMPARE(fehler.size(), 0);
+    }
+
+    // Hauptrechner mit anderer Protokollversion: keine Verbindung, aber die Version kommt an,
+    // und zwar nur vom Rechner mit dem erwarteten Zertifikat.
+    void programmversionBeiAnderemProtokoll()
+    {
+        Feld f;
+        Netzbetrieb *ap = f.neu(QStringLiteral("AP"));
+        const auto id = netz::identitaetErzeugen(QStringLiteral("HR"));
+        QVERIFY(id);
+        QWebSocketServer server(QStringLiteral("fremd"), QWebSocketServer::SecureMode);
+        QSslConfiguration c = QSslConfiguration::defaultConfiguration();
+        c.setPeerVerifyMode(QSslSocket::VerifyNone);
+        c.setLocalCertificate(id->zertifikat);
+        c.setPrivateKey(id->schluessel);
+        server.setSslConfiguration(c);
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        QJsonObject h{{"typ", "herausforderung"}, {"protokoll", netz::kProtokollVersion + 1}, {"veranstaltung", "kennung-p"},
+                      {"rechner", "hr-1"},        {"name", "HR"},                             {"amtszeit", "1"},
+                      {"nonce", "00"},            {"programm", "27.101.900"}};
+        connect(&server, &QWebSocketServer::newConnection, &server, [&] {
+            QWebSocket *ws = server.nextPendingConnection();
+            ws->setParent(&server);
+            ws->sendTextMessage(QString::fromUtf8(QJsonDocument(h).toJson(QJsonDocument::Compact)));
+        });
+        Netzziel z;
+        z.kennung = z.name = QStringLiteral("kennung-p");
+        z.adresse = QStringLiteral("127.0.0.1");
+        z.port = server.serverPort();
+        z.hauptrechner = QStringLiteral("hr-1");
+        z.fingerabdruck = id->fingerabdruck();
+        QSignalSpy vorgabe(ap, &Netzbetrieb::programmVorgabe), fehler(ap, &Netzbetrieb::fehler);
+        QCOMPARE(ap->verbinden(z), Netzbetrieb::Verbinden::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(vorgabe.size(), 1, 5000);
+        QCOMPARE(vorgabe[0], (QVariantList{QStringLiteral("27.101.900"), false, false}));
+        QTRY_COMPARE_WITH_TIMEOUT(ap->modus(), Netzbetrieb::Modus::Aus, 3000);
+        QCOMPARE(fehler.size(), 0); // die Oberfläche bietet die Version an, statt nur abzulehnen
+
+        z.fingerabdruck = QString(64, QLatin1Char('a'));
+        QCOMPARE(ap->verbinden(z), Netzbetrieb::Verbinden::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(fehler.size() == 1, 5000);
+        QCOMPARE(vorgabe.size(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(ap->modus(), Netzbetrieb::Modus::Aus, 3000);
+
+        z.fingerabdruck = id->fingerabdruck(); // Stand vor ADR-34: bisherige Meldung
+        h.remove(QStringLiteral("programm"));
+        QCOMPARE(ap->verbinden(z), Netzbetrieb::Verbinden::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(fehler.size(), 2, 5000);
+        QCOMPARE(vorgabe.size(), 1);
     }
 };
 

@@ -83,6 +83,10 @@ public:
     // entfernen und verteilen (Takt des Knotens). Liefert die Anzahl.
     int sperrenVerfallenLassen();
     QStringList arbeitsplaetze() const;
+    // Programmversion (ADR-34): die eigene, vor der ersten Verbindung setzen, und die eines
+    // angemeldeten Arbeitsplatzes (leer: Stand vor ADR-34).
+    void setzeProgramm(const QString &version) { m_programm = version; }
+    QString programmVon(const QString &rechner) const;
 
 signals:
     void aenderungVerteilt(const tz::netz::Aenderung &a);
@@ -101,6 +105,7 @@ private:
         Rahmenschutz schutz;
         QString rechner;
         QString name;
+        QString programm;
     };
     void neueVerbindung();
     void textEmpfangen(QWebSocket *ws, const QString &text);
@@ -119,6 +124,7 @@ private:
     QString m_name;
     QByteArray m_schluessel;
     QString m_fingerabdruck;
+    QString m_programm;
     Aenderungsprotokoll &m_protokoll;
     Sperrverwaltung &m_sperren;
     const Uhr &m_uhr;
@@ -143,6 +149,7 @@ public:
     // Zertifikat des Hauptrechners ihn tragen.
     void verbindeMit(const QString &adresse, quint16 port, const QString &fingerabdruck = {});
     const QString &zielFingerabdruck() const { return m_erwartet; }
+    void setzeProgramm(const QString &version) { m_programm = version; } // geht mit der Anmeldung mit
     // Angeheftete Fingerabdrücke je Hauptrechner-Kennung (Stufe 2: speichern).
     void setzeAngeheftete(const QHash<QString, QString> &a) { m_angeheftet = a; }
     QHash<QString, QString> angeheftete() const { return m_angeheftet; }
@@ -189,6 +196,10 @@ signals:
     void sperreBeantwortet(const QString &bereich, bool erteilt, const QString &inhaberName);
     void sperrenGeaendert();
     void anmeldungAbgelehnt(const QString &grund);
+    // Programmversion des Hauptrechners (ADR-34), sein Zertifikat ist da schon geprüft.
+    // `vereinbar`: gleich nach der Anmeldung. Sonst passt die Protokollversion nicht, und
+    // anmeldungAbgelehnt folgt. Hauptrechner vor ADR-34 teilen nichts mit.
+    void programmGemeldet(const QString &version, bool vereinbar);
     void puls(const tz::netz::HauptrechnerInfo &info);
     void fingerabdruckAngeheftet(const QString &hauptrechner, const QString &fingerabdruck);
     void fingerabdruckAbgelehnt(const QString &hauptrechner, const QString &erwartet,
@@ -216,6 +227,7 @@ private:
     QString m_veranstaltung;
     QString m_ich;
     QString m_name;
+    QString m_programm;
     QByteArray m_schluessel;
     Aenderungsprotokoll &m_kopie;
     const Uhr &m_uhr;
