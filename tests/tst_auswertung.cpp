@@ -623,11 +623,19 @@ private slots:
             for (auto &x : tanz[1])
                 x = 1;
         QVERIFY(!werteStichrundeImTurnier(t, s, tso("2027")).fehler.empty());
+        // Endergebnis vor der Stichrunde abgegeben (docs/anforderungen-dtv.md 1.6.2)
+        QVERIFY(!erneuterUploadNoetig(t, tso("2027"))); // noch nichts abgegeben
+        t.ablauf.esvStichrunden = ausgewerteteStichrunden(t, tso("2027"));
+        QCOMPARE(t.ablauf.esvStichrunden, 0);
+        QVERIFY(!erneuterUploadNoetig(t, tso("2027")));
         // Nr. 101 gewinnt die Stichrunde: nur Platz 1 und 2 ändern sich.
         for (auto &tanz : s.wertungen)
             for (auto &x : tanz[0])
                 x = 2;
         QVERIFY(stichrundeUnvollstaendig(t, s, tso("2027")).empty());
+        QVERIFY(erneuterUploadNoetig(t, tso("2027")));
+        t.ablauf.esvStichrunden = 1; // noch einmal hochgeladen
+        QVERIFY(!erneuterUploadNoetig(t, tso("2027")));
         g = gesamtergebnisImTurnier(t);
         QCOMPARE(g.zeilen[0].startnummer, 101);
         QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 1}));

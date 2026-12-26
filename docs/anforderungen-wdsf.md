@@ -297,7 +297,7 @@ Abkürzungen:
 | 63 (7.15) | P | erfüllt | `digi.js:fussNavigation`, Heat-Reiter | keiner gefunden | Bei AJS absichtlich nur der laufende Heat |
 | 64 (7.16) | P | erfüllt | `digi.js:tanzkopf` | nur Daten (`auftragKreuzrunde`) | Bei AJS mit mehreren Heats steht dort „Heat x von y", beide Zahlen fehlen. |
 | 65 (7.17) | P | fehlt | – | keiner | Remember points |
-| 66 (7.18) | P | abweichend | `digi.js:frageBestaetigen` („Trotzdem bestätigen"); Server 409 `warnung` | `tst_digi:kreuzrundeBisInsModell` hält die Abweichung fest | Harte Sperre bei falscher Kreuzzahl (heute Entscheidung des Auftraggebers) |
+| 66 (7.18) | P | abweichend | `digi.js:frageBestaetigen` („Trotzdem bestätigen"); Server 409 `warnung` | `tst_digi:kreuzrundeBisInsModell` hält die Abweichung fest | Harte Sperre bei falscher Kreuzzahl (Entscheidung 2026-12-26: bei WDSF-Turnieren sperren, bei DTV-Turnieren weiter nur warnen; noch zu bauen) |
 | 67 (7.19) | P | erfüllt | `digi.js:platzStand, ansichtPlaetze`; Server 422 `plaetze` | `digi-regeln.json` („doppelt und fehlend"); `tst_digi:endrunde`* | – |
 | 68 (7.20) | P | teilweise | Ausfall wird am Rechner markiert; `skating`/`sonderfaelle` setzen die Paare ans Ende | `tst_digi:endrundeMitAusfall`; `tst_sonderfaelle:ausfallEndrundeZweiPaare` | Der WR kann den letzten Platz nicht selbst mehrfach vergeben. Der Server lehnt doppelte Plätze ab. |
 | 69 (7.21) | P | fehlt | – | keiner | Fehlendes Paar am Gerät nachtragen |

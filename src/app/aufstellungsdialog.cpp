@@ -2,6 +2,7 @@
 
 #include "kern/aufstellung.h"
 #include "kern/stammdaten.h"
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
 
