@@ -5,7 +5,7 @@
 #
 # Aufruf (vom Projektordner):
 #   paket/linux/pruefen.sh [bauen|test|selbsttest|pruefung|paket|alles] [arm64|amd64]
-# „pruefung“ ist test und selbsttest gleichzeitig, für GitHub Actions.
+# „pruefung“ ist test und selbsttest in einem, für GitHub Actions.
 # Umgebung: JOBS  Compiler und Tests gleichzeitig (Vorgabe 3 Compiler, Tests einzeln)
 # Gibt es den Ordner build/ccache, dient er als Übersetzungsspeicher.
 # Ohne zweite Angabe: Architektur dieses Rechners. Die andere läuft emuliert (langsam).
@@ -55,11 +55,12 @@ pruefung)
     lauf "cmake -S /src -B /build/pruefung -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \\
             -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O0 -DNDEBUG' -DTANZTURNIER_UPLOAD=ON >/dev/null
         cmake --build /build/pruefung -j\${JOBS:-3}
-        /build/pruefung/src/app/tanzturnier --selbsttest > /tmp/selbsttest.log 2>&1 & selbst=\$!
         ok=0
         ctest --test-dir /build/pruefung --output-on-failure -j\${JOBS:-1} || ok=1
-        wait \$selbst || { ok=1; echo Selbsttest fehlgeschlagen:; }
-        tail -40 /tmp/selbsttest.log
+        # Allein, nicht neben den Tests: Er wartet mit Fristen auf Fenster und Netz.
+        /build/pruefung/src/app/tanzturnier --selbsttest > /tmp/selbsttest.log 2>&1 || ok=1
+        grep -a FEHLER /tmp/selbsttest.log || true
+        tail -3 /tmp/selbsttest.log
         exit \$ok"
     ;;
 paket)      lauf "/src/paket/linux/paket.sh /src /build/paket /out" ;;
