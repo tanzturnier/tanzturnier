@@ -7,6 +7,9 @@ name: build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   QT_VERSION: "6.8.3"
 
@@ -29,10 +32,10 @@ jobs:
             qt_arch: win64_msvc2022_64
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Qt installieren
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
           arch: ${{ matrix.qt_arch }}

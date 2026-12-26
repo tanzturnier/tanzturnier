@@ -53,16 +53,22 @@ if ($Kit -eq 'msvc') {
 if ($MitCurl) { cmake --preset $Preset -DTANZTURNIER_PAKET=ON "-DCURL_ROOT=$CurlRoot" -DTANZTURNIER_UPLOAD=ON } else { cmake --preset $Preset -DTANZTURNIER_PAKET=ON }
 if ($LASTEXITCODE) { throw 'Konfigurieren fehlgeschlagen' }
 
-if ($Konfig) { cmake --build --preset $Preset --config $Konfig } else { cmake --build --preset $Preset }
+# Wie erstbau.ps1: auch die Dateien innerhalb eines Ziels parallel, insgesamt hoechstens so viele Compiler wie Kerne.
+if ($Konfig) { cmake --build --preset $Preset --config $Konfig --parallel -- /v:minimal /p:UseMultiToolTask=true /p:EnforceProcessCountAcrossBuilds=true } else { cmake --build --preset $Preset }
 if ($LASTEXITCODE) { throw 'Bauen fehlgeschlagen' }
 
 if (-not $OhneTests) {
-    $env:QT_QPA_PLATFORM = 'offscreen'
+    # Kein 'offscreen': diese Plattform hat unter Windows keine Schriften, Druck- und Layoutpruefungen waeren falsch.
+    $env:QT_QPA_PLATFORM = 'windows'
     if ($Konfig) { ctest --preset $Preset -C $Konfig } else { ctest --preset $Preset }
     if ($LASTEXITCODE) { throw 'Tests fehlgeschlagen' }
     # Die Anwendung ist ein GUI-Programm (WIN32): Ausgabe nicht sichtbar, nur der Rückgabewert zählt.
-    $p = Start-Process -FilePath $Exe -ArgumentList '--selbsttest' -Wait -PassThru
-    if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))" }
+    $Protokoll = Join-Path $BinDir 'selbsttest.txt'
+    $p = Start-Process -FilePath $Exe -ArgumentList '--selbsttest', '--protokoll', "`"$Protokoll`"" -Wait -PassThru
+    if ($p.ExitCode -ne 0) {
+        if (Test-Path $Protokoll) { Get-Content $Protokoll -Tail 60 -Encoding UTF8 }
+        throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))"
+    }
     Remove-Item Env:QT_QPA_PLATFORM
 }
 
