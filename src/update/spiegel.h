@@ -82,6 +82,7 @@ public:
     QString ordner() const { return m_ordner; }
     bool nimmAuf(const Updateangebot &a, const QString &paket);
     bool hat(const QString &system, const QString &version) const;
+    QString neueste(const QString &system) const; // leer: kein Paket
 
     // Wer hat dieses Paket? Zuerst dieser Rechner selbst, die übrigen in zufälliger Folge.
     struct Quelle {

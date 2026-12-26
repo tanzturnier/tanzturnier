@@ -1,5 +1,8 @@
-// Veranstaltungsordner des Rechners: eine Datei je Veranstaltung im eigenen
-// Format (.json). Alles hier ohne Dialoge, damit der Selbsttest es direkt
+// Veranstaltungsordner des Rechners: je Veranstaltung ein Unterordner mit der
+// Datei im eigenen Format und allem, was dazugehört (ADR-35):
+//   <ordner>/<name>/<name>.json, <name>.digi, <name>.digiprotokoll, <name>.sicherungen/
+// Bis 2026-12-26 lag alles nebeneinander im Ordner; solche Dateien liest
+// liste() weiter, raeumeEin() ordnet sie ein. Alles hier ohne Dialoge, damit der Selbsttest es direkt
 // aufrufen kann; die Rückfragen stellt die Auswahlseite.
 #pragma once
 
@@ -7,6 +10,7 @@
 
 #include <QDate>
 #include <QDateTime>
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -32,11 +36,12 @@ constexpr const char *kEndung = "json";
 
 // Dokumente/Tanzturnier/Veranstaltungen.
 QString standardOrdner();
-// Gemerkter Ordner (QSettings) oder der Standardordner.
+// Gemerkter Ordner (QSettings) oder der Standardordner. TANZTURNIER_VERANSTALTUNGEN geht
+// vor: Der Selbsttest darf den echten Ordner nie anfassen (raeumeEin verschiebt Dateien).
 QString gemerkterOrdner();
 void merkeOrdner(const QString &pfad);
 
-// Alle Veranstaltungen im Ordner, nach Datum absteigend (neueste zuerst),
+// Alle Veranstaltungen im Ordner und seinen Unterordnern (eine Ebene), nach Datum absteigend (neueste zuerst),
 // ohne Datum am Ende. Unlesbare Dateien erscheinen mit lesbar = false.
 QList<Veranstaltungseintrag> liste(const QString &ordner);
 
@@ -44,9 +49,32 @@ QList<Veranstaltungseintrag> liste(const QString &ordner);
 // beginnen (docs/anforderungen-dtv.md 2.8). Testveranstaltungen und `ausser` (Pfad) zählen nicht.
 QStringList anNachbartagen(const QList<Veranstaltungseintrag> &liste, const QDate &von, const QDate &bis, const QString &ausser = {});
 
-// Freier Dateiname aus Datum und Titel („2026-12-19 Herbstpokal.json“),
-// bei Gleichnamigkeit mit „ (2)“ usw. Legt den Ordner bei Bedarf an.
+// Freier Pfad aus Datum und Titel („2026-12-19 Herbstpokal/2026-12-19 Herbstpokal.json“),
+// bei Gleichnamigkeit mit „ (2)“ usw. Den Unterordner legt erst speichereNeu() an.
 QString freierPfad(const QString &ordner, const QString &titel, const QString &datum);
+
+// Wie freierPfad, mit fertigem Namen ohne Endung.
+QString freierPfadFuer(const QString &ordner, const QString &name);
+// Hat die Datei ihren eigenen Unterordner (gleicher Name)?
+bool imEigenenOrdner(const QString &pfad);
+// Ordner, in dem die Veranstaltung liegt: der über ihrem eigenen Unterordner,
+// bei einer einzelnen Datei deren Ordner.
+QString ordnerVon(const QString &pfad);
+// Wie speichere(), legt aber den Unterordner an (bei Misserfolg wieder weg).
+bool speichereNeu(const Veranstaltung &v, const QString &pfad, QString *fehler = nullptr);
+
+// Ordnet einzeln liegende Veranstaltungen samt allen Begleitdateien (gleicher Name
+// vor dem Punkt) in eigene Unterordner. Nur aufrufen, solange keine Veranstaltung
+// geöffnet ist. Verschiebt nur, was lade() als Veranstaltung liest, je Veranstaltung
+// ganz oder gar nicht. Liegt am Ziel schon eine, bleibt die Datei, wo sie ist.
+// Was in den letzten `ruheSekunden` beschrieben wurde, bleibt bis zum nächsten Mal liegen:
+// Ein zweites Programm könnte es offen haben und schriebe sonst am alten Ort weiter.
+constexpr int kRuheSekunden = 600;
+struct Einordnung {
+    QHash<QString, QString> umgezogen; // alter Pfad → neuer Pfad
+    QStringList fehler;                // je nicht verschobener Veranstaltung ein Satz
+};
+Einordnung raeumeEin(const QString &ordner, int ruheSekunden = kRuheSekunden);
 
 // Neue Veranstaltungskennung (UUID) für den Mehrplatzbetrieb. Vergeben bei
 // „Neu“, „Duplizieren“, „Speichern unter“ und beim ersten Speichern alter
@@ -55,11 +83,13 @@ QString neueVeranstaltungskennung();
 // Neue, leere Veranstaltung anlegen; liefert den Pfad oder leer (fehler).
 QString neu(const QString &ordner, const QString &titel, const QString &datumIso, const QString &ort,
             QString *fehler = nullptr);
-// Kopie mit Titel „… (Kopie)“ im selben Ordner; liefert den neuen Pfad.
+// Kopie mit Titel „… (Kopie)“ in eigenem Unterordner daneben; liefert den neuen Pfad.
 QString dupliziere(const QString &pfad, QString *fehler = nullptr);
 // In den Papierkorb, samt Digi-Zustand, Digi-Protokoll und dem Ordner mit den Sicherungen
-// neben der Datei (alle enthalten Personendaten). Sicherungen im zweiten Ziel bleiben liegen.
+// neben der Datei (alle enthalten Personendaten). Im eigenen Unterordner geht dieser ganz,
+// außer es liegt noch eine andere Veranstaltung darin. Sicherungen im zweiten Ziel bleiben liegen.
 // false mit `fehler` auch dann, wenn die Datei im Papierkorb liegt, die Sicherungen aber nicht.
+bool ordnerGehtMit(const QString &pfad); // geht der ganze Unterordner mit?
 bool inPapierkorb(const QString &pfad, QString *fehler = nullptr);
 
 } // namespace ordner

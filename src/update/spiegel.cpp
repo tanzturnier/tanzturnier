@@ -400,6 +400,12 @@ bool Updatespiegel::hat(const QString &system, const QString &version) const
     return paket(system, version) != nullptr;
 }
 
+QString Updatespiegel::neueste(const QString &system) const
+{
+    const auto i = m_pakete.constFind(system);
+    return aktiv() && i != m_pakete.constEnd() ? i->first().version : QString();
+}
+
 QList<Updatespiegel::Quelle> Updatespiegel::quellen(const Updateangebot &a) const
 {
     QList<Quelle> r;

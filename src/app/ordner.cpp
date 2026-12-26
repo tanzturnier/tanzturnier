@@ -13,6 +13,7 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <filesystem>
 
 namespace tz::ordner {
 
@@ -27,7 +28,28 @@ QString dateiname(QString text)
     text = text.simplified();
     while (text.startsWith(QLatin1Char('.')))
         text.remove(0, 1);
-    return text.left(80).trimmed();
+    text = text.left(80);
+    // Der Name wird auch zum Ordner; Windows verträgt dort keinen Punkt am Ende („… e.V.“).
+    while (text.endsWith(QLatin1Char('.')) || text.endsWith(QLatin1Char(' ')))
+        text.chop(1);
+    return text;
+}
+
+const QString kMuster = QStringLiteral("*.") + QLatin1String(kEndung);
+
+QFileInfoList veranstaltungsdateien(const QString &ordner)
+{
+    return QDir(ordner).entryInfoList({kMuster}, QDir::Files | QDir::Readable, QDir::Name);
+}
+
+// Reines Umbenennen: QFile::rename würde notfalls kopieren und könnte halbe Stände hinterlassen.
+bool verschiebe(const QString &von, const QString &nach, QString *fehler)
+{
+    std::error_code ec;
+    std::filesystem::rename(QFileInfo(von).filesystemAbsoluteFilePath(), QFileInfo(nach).filesystemAbsoluteFilePath(), ec);
+    if (ec && fehler)
+        *fehler = QString::fromLocal8Bit(ec.message());
+    return !ec;
 }
 
 } // namespace
@@ -40,6 +62,8 @@ QString standardOrdner()
 
 QString gemerkterOrdner()
 {
+    if (const QString fest = qEnvironmentVariable("TANZTURNIER_VERANSTALTUNGEN"); !fest.isEmpty())
+        return fest;
     const QString p = QSettings().value(QLatin1String(kSchluessel)).toString();
     return p.isEmpty() ? standardOrdner() : p;
 }
@@ -52,10 +76,12 @@ void merkeOrdner(const QString &pfad)
 QList<Veranstaltungseintrag> liste(const QString &ordner)
 {
     QList<Veranstaltungseintrag> l;
-    const QDir dir(ordner);
-    const QFileInfoList dateien =
-        dir.entryInfoList({QStringLiteral("*.") + QLatin1String(kEndung)}, QDir::Files | QDir::Readable, QDir::Name);
-    for (const QFileInfo &f : dateien) {
+    QFileInfoList dateien = veranstaltungsdateien(ordner);
+    for (const QFileInfo &u : QDir(ordner).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
+        if (!u.fileName().endsWith(QStringLiteral(".sicherungen"))) // Sicherungen sind keine eigenen Veranstaltungen
+            dateien += veranstaltungsdateien(u.absoluteFilePath());
+    const QString oben = QDir(ordner).absolutePath();
+    for (const QFileInfo &f : std::as_const(dateien)) {
         Veranstaltungseintrag e;
         e.pfad = f.absoluteFilePath();
         e.geaendert = f.lastModified();
@@ -67,6 +93,8 @@ QList<Veranstaltungseintrag> liste(const QString &ordner)
             e.ort = QString::fromStdString(v.turnierstaette.ort);
             e.turniere = static_cast<int>(v.turniere.size());
             e.kennung = QString::fromStdString(v.kennung);
+        } else if (f.absolutePath() != oben && !imEigenenOrdner(e.pfad)) {
+            continue; // fremde JSON-Datei in einem Unterordner
         } else {
             e.lesbar = false;
         }
@@ -102,16 +130,113 @@ QStringList anNachbartagen(const QList<Veranstaltungseintrag> &liste, const QDat
 
 QString freierPfad(const QString &ordner, const QString &titel, const QString &datum)
 {
-    QDir().mkpath(ordner);
-    QString basis = dateiname(datum.isEmpty() ? titel : datum + QLatin1Char(' ') + titel);
-    if (basis.isEmpty())
-        basis = QStringLiteral("Veranstaltung");
+    return freierPfadFuer(ordner, dateiname(datum.isEmpty() ? titel : datum + QLatin1Char(' ') + titel));
+}
+
+QString freierPfadFuer(const QString &ordner, const QString &name)
+{
+    const QString basis = name.isEmpty() ? QStringLiteral("Veranstaltung") : name;
     const QDir dir(ordner);
     const QString endung = QStringLiteral(".") + QLatin1String(kEndung);
-    QString pfad = dir.filePath(basis + endung);
-    for (int i = 2; QFileInfo::exists(pfad); ++i)
-        pfad = dir.filePath(QStringLiteral("%1 (%2)%3").arg(basis).arg(i).arg(endung));
-    return pfad;
+    QString frei = basis;
+    // Auch eine noch nicht eingeordnete Datei gleichen Namens belegt ihn.
+    for (int i = 2; QFileInfo::exists(dir.filePath(frei)) || QFileInfo::exists(dir.filePath(frei + endung)); ++i)
+        frei = QStringLiteral("%1 (%2)").arg(basis).arg(i);
+    return dir.filePath(frei + QLatin1Char('/') + frei + endung);
+}
+
+bool imEigenenOrdner(const QString &pfad)
+{
+    const QFileInfo f(pfad);
+    return QDir(f.absolutePath()).dirName() == f.completeBaseName();
+}
+
+QString ordnerVon(const QString &pfad)
+{
+    const QString dort = QFileInfo(pfad).absolutePath();
+    return imEigenenOrdner(pfad) ? QFileInfo(dort).absolutePath() : dort;
+}
+
+bool speichereNeu(const Veranstaltung &v, const QString &pfad, QString *fehler)
+{
+    const QString ordner = QFileInfo(pfad).absolutePath();
+    const bool neu = !QFileInfo::exists(ordner);
+    if (!QDir().mkpath(ordner)) {
+        if (fehler)
+            *fehler = QObject::tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(QDir::toNativeSeparators(ordner));
+        return false;
+    }
+    if (speichere(v, pfad, fehler))
+        return true;
+    if (neu)
+        QDir().rmdir(ordner); // nur, wenn leer
+    return false;
+}
+
+Einordnung raeumeEin(const QString &ordner, int ruheSekunden)
+{
+    Einordnung r;
+    const QDir dir(ordner);
+    const QFileInfoList dateien = veranstaltungsdateien(ordner);
+    if (dateien.isEmpty())
+        return r;
+    QStringList namen;
+    for (const QFileInfo &f : dateien)
+        namen << f.completeBaseName();
+    // Begleitdateien gehören zum längsten passenden Namen: „Ball.Herbst.digi“ nicht zu „Ball“.
+    QHash<QString, QStringList> begleiter;
+    for (const QString &eintrag : dir.entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot)) {
+        QString besitzer;
+        for (const QString &n : std::as_const(namen))
+            if (n.size() > besitzer.size() && eintrag.startsWith(n + QLatin1Char('.')))
+                besitzer = n;
+        if (!besitzer.isEmpty())
+            begleiter[besitzer] << eintrag;
+    }
+    const QDateTime grenze = QDateTime::currentDateTime().addSecs(-ruheSekunden);
+    for (const QFileInfo &f : dateien) {
+        const QString name = f.completeBaseName();
+        const QStringList eigene = begleiter.value(name); // samt der Veranstaltungsdatei
+        if (ruheSekunden > 0 && std::ranges::any_of(eigene, [&](const QString &t) {
+                return QFileInfo(dir.filePath(t)).lastModified() > grenze;
+            }))
+            continue;
+        Veranstaltung v;
+        // Wer den Unterordner einer Veranstaltung selbst als Ordner wählt, bekommt keinen weiteren darin.
+        if (name.isEmpty() || dir.dirName() == name || name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' '))
+            || !lade(f.absoluteFilePath(), v))
+            continue;
+        const QDir ziel(dir.filePath(name));
+        // Die Veranstaltungsdatei zuletzt: Bricht der Umzug ab (Stromausfall), macht der nächste Aufruf weiter.
+        QStringList teile = eigene;
+        teile.removeAll(f.fileName());
+        teile << f.fileName();
+        QString grund;
+        for (const QString &t : std::as_const(teile))
+            if (QFileInfo::exists(ziel.filePath(t)))
+                grund = QObject::tr("im Unterordner liegt schon „%1“").arg(t);
+        const bool neuerOrdner = !ziel.exists();
+        if (grund.isEmpty() && !QDir().mkpath(ziel.path()))
+            grund = QObject::tr("der Unterordner lässt sich nicht anlegen");
+        QStringList fertig;
+        if (grund.isEmpty())
+            for (const QString &t : std::as_const(teile)) {
+                if (!verschiebe(dir.filePath(t), ziel.filePath(t), &grund))
+                    break;
+                fertig << t;
+            }
+        if (fertig.size() == teile.size()) {
+            r.umgezogen.insert(f.absoluteFilePath(), QFileInfo(ziel.filePath(f.fileName())).absoluteFilePath());
+            continue;
+        }
+        for (const QString &t : std::as_const(fertig))
+            if (QString zurueck; !verschiebe(ziel.filePath(t), dir.filePath(t), &zurueck))
+                grund += QStringLiteral("; ") + QObject::tr("„%1“ liegt jetzt im Unterordner").arg(t);
+        if (neuerOrdner)
+            QDir().rmdir(ziel.path());
+        r.fehler << QObject::tr("„%1“ bleibt ohne eigenen Ordner: %2").arg(f.fileName(), grund);
+    }
+    return r;
 }
 
 QString neueVeranstaltungskennung()
@@ -121,11 +246,6 @@ QString neueVeranstaltungskennung()
 
 QString neu(const QString &ordner, const QString &titel, const QString &datumIso, const QString &ort, QString *fehler)
 {
-    if (!QDir().mkpath(ordner)) {
-        if (fehler)
-            *fehler = QObject::tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(ordner);
-        return {};
-    }
     Veranstaltung v;
     v.kennung = neueVeranstaltungskennung().toStdString(); // Mehrplatz
     v.titel = titel.trimmed().toStdString();
@@ -133,7 +253,7 @@ QString neu(const QString &ordner, const QString &titel, const QString &datumIso
     v.turnierstaette.ort = ort.trimmed().toStdString();
     belegeRegelwerkVor(v); // das Datum bestimmt die Vorgabe der Regelwerksfassung
     const QString pfad = freierPfad(ordner, titel.trimmed(), datumIso);
-    if (!speichere(v, pfad, fehler))
+    if (!speichereNeu(v, pfad, fehler))
         return {};
     return pfad;
 }
@@ -146,14 +266,33 @@ QString dupliziere(const QString &pfad, QString *fehler)
     v.titel = (QString::fromStdString(v.titel).trimmed() + QObject::tr(" (Kopie)")).trimmed().toStdString();
     v.kennung = neueVeranstaltungskennung().toStdString(); // Kopie = neue Veranstaltung (Mehrplatz)
     const QString ziel =
-        freierPfad(QFileInfo(pfad).absolutePath(), QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
-    if (!speichere(v, ziel, fehler))
+        freierPfad(ordnerVon(pfad), QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
+    if (!speichereNeu(v, ziel, fehler))
         return {};
     return ziel;
 }
 
+bool ordnerGehtMit(const QString &pfad)
+{
+    if (!imEigenenOrdner(pfad))
+        return false;
+    // Auch Unterordner zählen: Der Sammelordner kann zufällig so heißen wie die Datei.
+    const QString selbst = QFileInfo(pfad).absoluteFilePath();
+    const auto alle = liste(QFileInfo(pfad).absolutePath());
+    return std::ranges::all_of(alle, [&](const Veranstaltungseintrag &e) { return e.pfad == selbst; });
+}
+
 bool inPapierkorb(const QString &pfad, QString *fehler)
 {
+    if (ordnerGehtMit(pfad)) {
+        QFile eigener(QFileInfo(pfad).absolutePath());
+        if (eigener.moveToTrash())
+            return true;
+        if (fehler)
+            *fehler = QObject::tr("„%1“ ließ sich nicht in den Papierkorb legen: %2")
+                          .arg(QFileInfo(pfad).completeBaseName(), eigener.errorString());
+        return false;
+    }
     QFile datei(pfad);
     if (!datei.moveToTrash()) {
         if (fehler)

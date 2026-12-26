@@ -12,6 +12,7 @@ using Rueckruf = void (*)(void *, const char *, const char *);
 void *tz_rahmen_erzeuge(Rueckruf, void *);
 void *tz_rahmen_ansicht(void *);
 void tz_rahmen_stand(void *, const char *);
+void tz_rahmen_aktionen(void *, const char *);
 void tz_rahmen_fenster(void *, void *);
 double tz_rahmen_rand(void *);
 void tz_rahmen_frei(void *);
@@ -64,6 +65,10 @@ public:
     void setzeStand(const QJsonObject &stand) override
     {
         tz_rahmen_stand(m_r, QJsonDocument(stand).toJson(QJsonDocument::Compact).constData());
+    }
+    void zeigeAktionen(const QStringList &namen) override
+    {
+        tz_rahmen_aktionen(m_r, namen.join(QLatin1Char(',')).toUtf8().constData());
     }
     void richteFensterEin() override
     {

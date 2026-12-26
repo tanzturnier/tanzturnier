@@ -460,10 +460,45 @@ private slots:
             QVERIFY(a.hat(x.system, kNeu) && b.hat(x.system, kNeu));
             QCOMPARE(abrufe(x), 1);
         }
+        // Stand für die Anzeige: drei liegen bereit, für die übrigen Systeme gibt es nichts.
+        using Z = Updatevorrat::Eintrag::Zustand;
+        QCOMPARE(va.stand().size(), updateSysteme().size());
+        for (const QString &x : updateSysteme())
+            QCOMPARE(va.stand().value(x).zustand, x == "mac" || x == "windows-x64" || x == "linux-deb" ? Z::Da : Z::KeinPaket);
+        QVERIFY(va.hatGeladen());
         QVERIFY(QDir(m_ordner->filePath("a")).entryList({"tanzturnier-update-*"}, QDir::Dirs).isEmpty());
         va.starte(); // nichts Neues: kein weiterer Abruf der Pakete
         QTRY_COMPARE(fa.count(), 2);
         QCOMPARE(abrufe(alle[0]), 1);
+        QVERIFY(!va.hatGeladen());
+    }
+
+    // Was unterwegs ist und was fehlt, steht im Stand.
+    void vorratStand()
+    {
+        biete("mac", QByteArray(400'000, 'm'));
+        const Updateangebot w = biete("windows-x64", "win");
+        m_server->dateien.remove(w.url.path().toLatin1());
+        m_server->verzoegerung = 300;
+        Updatespiegel &a = rechner("a");
+        Updatevorrat v(&a);
+        v.setzeSchluessel(m_offen);
+        using Z = Updatevorrat::Eintrag::Zustand;
+        int gesehen = -1;
+        connect(&v, &Updatevorrat::geaendert, this, [&] {
+            if (v.stand().value("mac").zustand == Z::Laedt && v.stand().value("mac").prozent < 100)
+                gesehen = std::max(gesehen, v.stand().value("mac").prozent);
+        });
+        QSignalSpy f(&v, &Updatevorrat::fertig);
+        v.starte();
+        QTRY_COMPARE_WITH_TIMEOUT(f.count(), 1, 8000);
+        QVERIFY(gesehen > 0);
+        QCOMPARE(v.stand().value("mac").zustand, Z::Da);
+        QCOMPARE(v.stand().value("windows-x64").zustand, Z::Fehlt);
+        QVERIFY(!v.stand().value("windows-x64").grund.isEmpty());
+        QCOMPARE(a.neueste("mac"), kNeu);
+        v.brichAb();
+        QVERIFY(v.stand().isEmpty());
     }
 
     void ueberUdp()

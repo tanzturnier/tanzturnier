@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 class QMainWindow;
 class QWidget;
@@ -30,6 +31,10 @@ public:
     //   [{"id","titel","symbol","zusatz","hinweis","zustand"}]}]}
     // fuss: steht fest am unteren Rand der Leiste.
     virtual void setzeStand(const QJsonObject &stand) = 0;
+    // Sichtbare Teile der Werkzeugleiste ("neu", "checkin", "drucken", "suche").
+    // Was gerade nichts bewirken kann, wird nicht gezeigt. Ohne Werkzeugleiste
+    // (Windows: Suche in der Seitenleiste) gibt es nichts zu tun.
+    virtual void zeigeAktionen(const QStringList &) {}
     // Nach dem ersten Anzeigen des Fensters: Werkzeugleiste, Titelleiste, Material.
     virtual void richteFensterEin() = 0;
     // Höhe, die Titel- und Werkzeugleiste über den Arbeitsseiten verdecken.

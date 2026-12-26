@@ -93,7 +93,7 @@ QString datumsmuster(const QString &deutsch)
     return m;
 }
 
-void baueSprachmenue(QMenu *menue, QWidget *fenster)
+void baueSprachmenue(QMenu *menue, QWidget *fenster, const std::function<bool()> &sofort)
 {
     // Beide Sprachen im Namen und Sprachnamen in der eigenen Sprache, damit
     // man auch aus einer fremden Oberfläche zurückfindet.
@@ -106,10 +106,12 @@ void baueSprachmenue(QMenu *menue, QWidget *fenster)
         a->setChecked(gewaehlteSprache() == s);
         a->setData(kennung(s));
         gruppe->addAction(a);
-        QObject::connect(a, &QAction::triggered, fenster, [s, fenster] {
+        QObject::connect(a, &QAction::triggered, fenster, [s, fenster, sofort] {
             if (s == gewaehlteSprache())
                 return;
             setzeGewaehlteSprache(s);
+            if (s == aktiveSprache() || (sofort && sofort()))
+                return;
             QMessageBox::information(fenster, QStringLiteral("Sprache / Language"),
                                      QStringLiteral("Die Sprache wechselt beim nächsten Programmstart.\n\n"
                                                     "The language changes the next time the program starts."));

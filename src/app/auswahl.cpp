@@ -17,7 +17,7 @@
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 
-#include <QActionGroup>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateEdit>
@@ -31,19 +31,19 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
-#include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
-#include <QProxyStyle>
 #include <QPushButton>
 #include <QShortcut>
 #include <QStackedWidget>
+#include <QStandardItemModel>
 #include <QTableWidget>
-#include <QToolButton>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
 namespace tz {
 
@@ -71,7 +71,7 @@ QTableWidgetItem *zelle(const QString &text, Qt::Alignment a = Qt::AlignLeft | Q
     return i;
 }
 
-constexpr QSize kFlaggengroesse(35, 21);
+constexpr QSize kFlaggengroesse(25, 15); // passend zur Höhe der Systemfelder
 
 // Flagge mit feiner Kontur, damit sich Schwarz und Weiß vom Hintergrund abheben.
 QIcon flaggensymbol(const QString &kennung)
@@ -87,12 +87,22 @@ QIcon flaggensymbol(const QString &kennung)
     return QIcon(QPixmap::fromImage(bild));
 }
 
-// Menü mit großen Flaggen; sonst zeichnet der Systemstil sie nur 16 Pixel breit.
-class Flaggenmenuestil : public QProxyStyle {
+// Auswahlfeld, das nur eine bewusste Wahl ändert: Ein Wechsel baut das
+// Hauptfenster neu auf, deshalb blättern weder Mausrad noch Pfeiltasten im geschlossenen Feld.
+class Sprachfeld final : public QComboBox {
 public:
-    int pixelMetric(PixelMetric m, const QStyleOption *o, const QWidget *w) const override
+    using QComboBox::QComboBox;
+
+protected:
+    void wheelEvent(QWheelEvent *e) override { e->ignore(); }
+    void keyPressEvent(QKeyEvent *e) override
     {
-        return m == PM_SmallIconSize ? kFlaggengroesse.width() : QProxyStyle::pixelMetric(m, o, w);
+        if (e->key() == Qt::Key_Tab || e->key() == Qt::Key_Backtab || e->key() == Qt::Key_Escape)
+            QComboBox::keyPressEvent(e);
+        else if (e->key() == Qt::Key_Space || e->key() == Qt::Key_Up || e->key() == Qt::Key_Down || e->key() == Qt::Key_F4)
+            showPopup();
+        else
+            e->ignore();
     }
 };
 
@@ -119,7 +129,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     kopfZeile->addWidget(kopf, 1);
     kopfZeile->addWidget(version);
     kopfZeile->addSpacing(12);
-    m_sprache = baueSprachknopf(spalte);
+    m_sprache = baueSprachfeld(spalte);
     kopfZeile->addWidget(m_sprache);
     layout->addLayout(kopfZeile);
 
@@ -222,45 +232,29 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
 
 // Sprachwahl über Flaggen, für alle, die kein Deutsch lesen. Jede Sprache steht
 // in ihrer eigenen Schreibweise, deshalb nichts davon in tr().
-QToolButton *AuswahlSeite::baueSprachknopf(QWidget *eltern)
+QComboBox *AuswahlSeite::baueSprachfeld(QWidget *eltern)
 {
-    auto *k = new QToolButton(eltern);
-    k->setObjectName(QStringLiteral("sprachknopf"));
-    k->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    k->setIconSize(kFlaggengroesse);
-    k->setMinimumHeight(32);
-    k->setPopupMode(QToolButton::InstantPopup);
-    k->setFocusPolicy(Qt::StrongFocus);
-    k->setToolTip(QStringLiteral("Sprache / Language"));
-    auto *menue = new QMenu(k);
-    auto *stil = new Flaggenmenuestil;
-    stil->setParent(menue);
-    menue->setStyle(stil);
-    auto *gruppe = new QActionGroup(menue);
-    const auto eintrag = [&](const QString &name, const QString &flagge, Oberflaechensprache s) {
-        const QIcon symbol = flaggensymbol(flagge);
-        QAction *a = menue->addAction(symbol, name);
-        a->setIconVisibleInMenu(true); // macOS blendet Symbole in Menüs sonst aus
-        a->setCheckable(true);
-        gruppe->addAction(a);
-        if (s == aktiveSprache()) {
-            a->setChecked(true);
-            k->setIcon(symbol);
-            k->setText(name);
-            k->setAccessibleName(QStringLiteral("Sprache / Language: %1").arg(name));
-        }
-        connect(a, &QAction::triggered, this, [this, s] {
-            setzeGewaehlteSprache(s);
-            if (s != aktiveSprache())
-                emit spracheGewechselt();
-        });
-        return a;
+    auto *feld = new Sprachfeld(eltern);
+    feld->setObjectName(QStringLiteral("sprachfeld"));
+    feld->setIconSize(kFlaggengroesse);
+    feld->setToolTip(QStringLiteral("Sprache / Language"));
+    feld->setAccessibleName(QStringLiteral("Sprache / Language"));
+    const auto eintrag = [feld](const QString &name, const QString &flagge, Oberflaechensprache s) {
+        feld->addItem(flaggensymbol(flagge), name, static_cast<int>(s));
+        if (s == aktiveSprache())
+            feld->setCurrentIndex(feld->count() - 1);
     };
     eintrag(QStringLiteral("Deutsch"), QStringLiteral("land/GER"), Oberflaechensprache::Deutsch);
-    eintrag(QStringLiteral("English"), QStringLiteral("land/GBR"), Oberflaechensprache::Englisch)
-        ->setEnabled(englischVerfuegbar());
-    k->setMenu(menue);
-    return k;
+    eintrag(QStringLiteral("English"), QStringLiteral("land/GBR"), Oberflaechensprache::Englisch);
+    if (auto *modell = qobject_cast<QStandardItemModel *>(feld->model()); modell && !englischVerfuegbar())
+        modell->item(1)->setEnabled(false);
+    connect(feld, &QComboBox::activated, this, [this, feld](int i) {
+        const auto s = static_cast<Oberflaechensprache>(feld->itemData(i).toInt());
+        setzeGewaehlteSprache(s);
+        if (s != aktiveSprache())
+            emit spracheGewechselt();
+    });
+    return feld;
 }
 
 void AuswahlSeite::setzeOrdner(const QString &pfad, bool merken)
@@ -281,6 +275,19 @@ void AuswahlSeite::aktualisiere()
     if (m_tabelle->currentRow() < 0 && m_tabelle->rowCount() > 0)
         m_tabelle->selectRow(0);
     auswahlGeaendert();
+}
+
+QString AuswahlSeite::raeumeEin(const QString &pfad)
+{
+    const ordner::Einordnung e = ordner::raeumeEin(m_ordner);
+    aktualisiere();
+    QStringList meldung;
+    if (!e.umgezogen.isEmpty())
+        meldung << tr("In eigene Ordner einsortierte Veranstaltungen: %1.").arg(e.umgezogen.size());
+    meldung += e.fehler;
+    if (!meldung.isEmpty())
+        emit eingeordnet(meldung.join(QLatin1Char(' ')));
+    return e.umgezogen.value(pfad, pfad);
 }
 
 void AuswahlSeite::fuelleTabelle()
@@ -434,7 +441,7 @@ QString AuswahlSeite::demoVeranstaltung(const QDateTime &jetzt, QString *fehler)
 {
     const Veranstaltung v = laufendeDemoVeranstaltung(jetzt);
     const QString pfad = ordner::freierPfad(m_ordner, QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
-    if (!speichere(v, pfad, fehler))
+    if (!ordner::speichereNeu(v, pfad, fehler))
         return {};
     aktualisiere();
     markiere(pfad);
@@ -443,15 +450,10 @@ QString AuswahlSeite::demoVeranstaltung(const QDateTime &jetzt, QString *fehler)
 
 QString AuswahlSeite::uebernimmVeranstaltung(Veranstaltung v, QString *fehler)
 {
-    if (!QDir().mkpath(m_ordner)) {
-        if (fehler)
-            *fehler = tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(m_ordner);
-        return {};
-    }
     v.kennung = ordner::neueVeranstaltungskennung().toStdString();
     belegeRegelwerkVor(v); // das Datum bestimmt die Vorgabe der Regelwerksfassung
     const QString pfad = ordner::freierPfad(m_ordner, QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
-    if (!speichere(v, pfad, fehler))
+    if (!ordner::speichereNeu(v, pfad, fehler))
         return {};
     aktualisiere();
     markiere(pfad);
@@ -600,8 +602,10 @@ void AuswahlSeite::neuDialog()
 void AuswahlSeite::ordnerDialog()
 {
     const QString pfad = QFileDialog::getExistingDirectory(this, tr("Veranstaltungsordner wählen"), m_ordner);
-    if (!pfad.isEmpty())
-        setzeOrdner(pfad, true);
+    if (pfad.isEmpty())
+        return;
+    setzeOrdner(pfad, true);
+    raeumeEin();
 }
 
 void AuswahlSeite::duplizierenGewaehlt()
@@ -626,6 +630,8 @@ void AuswahlSeite::loeschenGewaehlt()
         return static_cast<int>(QDir(ordner).entryList({QStringLiteral("*.json")}, QDir::Files).size());
     };
     QString zusatz;
+    if (ordner::ordnerGehtMit(pfad))
+        zusatz += tr("\n\nDer ganze Ordner der Veranstaltung geht mit, auch darin abgelegte Ausdrucke und andere Dateien.");
     if (const int n = anzahl(sicherungsordner(pfad)); n > 0)
         zusatz += tr("\n\nDie %1 Sicherungen dieser Veranstaltung gehen mit in den Papierkorb.").arg(n);
     if (const QString ziel = Sicherungseinstellungen::laden().zweitesZiel; !ziel.isEmpty())

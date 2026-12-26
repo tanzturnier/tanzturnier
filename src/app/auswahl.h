@@ -10,10 +10,10 @@
 #include <QWidget>
 
 class QLabel;
+class QComboBox;
 class QPushButton;
 class QStackedWidget;
 class QTableWidget;
-class QToolButton;
 
 namespace tz {
 
@@ -38,6 +38,10 @@ public:
     // merken = in QSettings ablegen (der Selbsttest merkt nichts).
     void setzeOrdner(const QString &pfad, bool merken);
     void aktualisiere();
+    // Einzeln liegende Veranstaltungen in eigene Unterordner legen (ordner::raeumeEin),
+    // danach neu lesen. Nur aufrufen, solange keine Veranstaltung geöffnet ist.
+    // Liefert den heutigen Pfad zu `pfad`; was geschah, meldet eingeordnet().
+    QString raeumeEin(const QString &pfad = {});
     // Zeile des Pfads markieren (falls in der Liste).
     void markiere(const QString &pfad);
 
@@ -67,9 +71,10 @@ public:
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
     QPushButton *knopfDemo() const { return m_demo; }
     QPushButton *knopfZugang() const { return m_zugang; }
-    QToolButton *knopfSprache() const { return m_sprache; }
+    QComboBox *feldSprache() const { return m_sprache; }
 
 signals:
+    void eingeordnet(const QString &meldung);
     void oeffnen(const QString &pfad);
     // Nach oeffnen(): Die Veranstaltung ist frisch aus der WDSF-Datenbank angelegt.
     void ausWdsfAngelegt();
@@ -82,7 +87,7 @@ signals:
     void spracheGewechselt();
 
 private:
-    QToolButton *baueSprachknopf(QWidget *eltern);
+    QComboBox *baueSprachfeld(QWidget *eltern);
     void neuDialog();
     void demoAnlegen();
     void wdsfAnlegen(); // „Aus WDSF-Datenbank …“
@@ -103,7 +108,7 @@ private:
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
     QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo, *m_zugang;
-    QToolButton *m_sprache;
+    QComboBox *m_sprache;
 };
 
 } // namespace tz

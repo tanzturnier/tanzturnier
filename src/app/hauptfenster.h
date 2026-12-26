@@ -100,8 +100,8 @@ public:
     bool zeigeAuswahl();
     bool zeigtAuswahl() const;
     AuswahlSeite *auswahlSeite() const { return m_auswahl; }
-    // Nach dem Beenden neu starten (Sprachwechsel auf der Auswahlseite), siehe main.cpp.
-    bool neustartGewuenscht() const { return m_neustart; }
+    // Sprachwechsel auf der Auswahlseite: main.cpp ersetzt das Fenster durch ein neues.
+    bool sprachwechselGewuenscht() const { return m_sprachwechsel; }
     // Öffnet eine Veranstaltungsdatei (ohne Dialoge); die bisherige wird vorher gespeichert.
     bool oeffneVeranstaltungsdatei(const QString &pfad, QString *fehler = nullptr);
     QString pfad() const { return m_pfad; }
@@ -250,6 +250,7 @@ private:
     bool verlasseVeranstaltung();
     void zeigeArbeitsbereich();
     void oeffneCheckinHeute();
+    void wechsleSprache();
     void filtereTurniere();
     void passeLeistenbreiteAn(); // Turniernamen der Liste ungekürzt, soweit das Fenster es hergibt
     void fuelleTurnierFilter();   // Auswahl für Tag und Fläche aus der Veranstaltung
@@ -315,7 +316,7 @@ private:
     NativRahmen *m_rahmen = nullptr; // nullptr = Qt-Navigation
     bool m_spiegelnGeplant = false;
     AuswahlSeite *m_auswahl = nullptr;
-    bool m_neustart = false;
+    bool m_sprachwechsel = false;
     QWidget *m_arbeit = nullptr;
     QTreeWidget *m_navigation = nullptr;   // Starter, Stammdaten
     QTreeWidget *m_turnierNav = nullptr;   // Turniere

@@ -20,7 +20,7 @@ Für eine Korrektur die Zeile auswählen, **Name am Turnierrechner** und **Begr�
 
 ### Dauerhafter Zustand und Neustart (R4)
 
-Sobald die Veranstaltung in einer Datei liegt, schreibt der Turnierrechner den Digi-Zustand daneben:
+Sobald die Veranstaltung in einer Datei liegt, schreibt der Turnierrechner den Digi-Zustand daneben, in den Unterordner der Veranstaltung (`<name>/`, arc42 ADR-35):
 
 | Datei | Inhalt |
 |---|---|
@@ -30,7 +30,7 @@ Sobald die Veranstaltung in einer Datei liegt, schreibt der Turnierrechner den D
 - `.digi` wird atomar ersetzt (`QSaveFile`), entprellt höchstens 250 ms nach einer Änderung; Absenden, Freigabe, Sperre, Entsperren und neue PINs sofort. Beim Beenden und beim Veranstaltungswechsel wird Ausstehendes noch geschrieben. Eine Abgabe wird erst quittiert, wenn sie in der Datei steht; nach einem Schreibfehler versucht es der Rechner alle 2 s erneut.
 - Neustart oder erneutes Öffnen: PINs, Freigaben (gleiche Freigabe-ID), Entwürfe, abgesendete Bögen und Sitzungen sind wieder da. Geräte arbeiten ohne neue Anmeldung weiter; ein Browser-Entwurf (localStorage, Schlüssel mit Freigabe-ID) wird automatisch wieder zugeordnet. Ein neuerer lokaler Entwurf gewinnt über die Revision, ein älterer wird abgelehnt (`veraltet`). Hat der Rechner einen Entwurf quittiert, aber vor dem Schreiben verloren, sendet das Gerät ihn beim nächsten Abgleich erneut.
 - Fehlt nach einem Absturz ein abgesendeter Bogen in der Veranstaltungsdatei, holt das Programm ihn beim Öffnen nach (gleiche Prüfungen wie beim Absenden, Eintrag `nachgeholt`).
-- Veranstaltungswechsel und Öffnen laden den Zustand der Veranstaltung. Speichern lädt nie: erstes Speichern und „Speichern unter“ nehmen Zustand und Protokoll an den Namen mit; vorhandene (auch verwaiste) Begleitdateien am Ziel werden in `*.ersetzt-<zeit>` umbenannt. „In den Papierkorb“ in der Auswahl nimmt `.digi` und `.digiprotokoll` mit.
+- Veranstaltungswechsel und Öffnen laden den Zustand der Veranstaltung. Speichern lädt nie: erstes Speichern und „Speichern unter“ nehmen Zustand und Protokoll an den Namen mit; vorhandene (auch verwaiste) Begleitdateien am Ziel werden in `*.ersetzt-<zeit>` umbenannt. „In den Papierkorb“ in der Auswahl nimmt den Unterordner mit, bei einzeln liegenden Dateien `.digi` und `.digiprotokoll`.
 - Ohne Datei (neue, noch nie gespeicherte Veranstaltung) bleibt der Zustand im Speicher und wird beim ersten Speichern samt Protokoll angelegt.
 - Eine unlesbare `.digi` wird in `*.defekt-<zeit>` umbenannt, nie überschrieben; der Reiter Digis zeigt den Hinweis.
 - WDSF-Prüfsummen (7.23) stehen in `.digi` nur verschlüsselt, Feld `summen`: je Wertungsrichter ein Block, AES-256-GCM, Schlüssel per PBKDF2-HMAC-SHA-256 (100 000 Runden) aus seiner PIN. Ein veränderter Block wird beim Laden verworfen und gemeldet. Das Protokoll nennt sie nicht mehr. Weil die PINs in derselben Datei stehen, schützt das nicht vor jemandem mit Zugriff auf den Turnierrechner. Ältere Dateien mit Klartext werden weiter gelesen.

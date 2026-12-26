@@ -10,6 +10,8 @@
 #include <QLocale>
 #include <QString>
 
+#include <functional>
+
 class QMenu;
 class QWidget;
 
@@ -37,6 +39,6 @@ QLocale anzeigeLocale();
 QString datumsmuster(const QString &deutsch);
 
 // Untermenü „Sprache / Language“.
-void baueSprachmenue(QMenu *menue, QWidget *fenster);
+void baueSprachmenue(QMenu *menue, QWidget *fenster, const std::function<bool()> &sofort = {});
 
 } // namespace tz
