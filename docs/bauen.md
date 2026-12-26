@@ -186,3 +186,5 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 - Die Pakete liegen 7 Tage als Artefakt am Lauf, dazu Bilder des gestarteten Programms (Mac und Windows).
 
 Weitere Workflows, nur von Hand: `optik.yml` (Bilder der Fenster), `mobil.yml` (Digi-App), `build.yml` (nur bauen und testen, mit Qt aus dem Installer; durch `paket.yml` überholt, noch kein erfolgreicher Lauf).
+
+`.github/workflows/codeql.yml`: Code-Scanning mit CodeQL, montags und von Hand. Ersetzt die Standardeinrichtung von GitHub, deren Autobuild die Android-App unter `mobil/android` nicht findet. In den Einstellungen (Advanced Security → CodeQL analysis) muss dafür „Advanced“ statt „Default“ gewählt sein, sonst lehnt GitHub die Ergebnisse ab.
