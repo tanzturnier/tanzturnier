@@ -343,7 +343,7 @@ Bereich: `src/kern`, `src/esv`, `src/html`, `regelwerk/`, `tests/`, Doku. `src/d
 
 ## (e) Offene Fragen an den Nutzer
 
-1. **Zertifizierung (C 16.1.1/16.1.2):** Soll das Programm beim DTV zertifiziert werden? Ohne Zertifikat ist es für DTV-Turniere nicht zulässig. Die TSO nennt keine technischen Anforderungen. Die gibt es nur bei der DTV-Geschäftsstelle, im Projekt liegt die Fassung von 2014.
+1. **Zertifizierung (C 16.1.1/16.1.2):** Soll das Programm beim DTV zertifiziert werden? Ohne Zertifikat ist es für DTV-Turniere nicht zulässig. Die TSO nennt keine technischen Anforderungen. Ein Entwurf von 2017 liegt vor und ist abgeglichen: `docs/anforderungen-dtv.md`; welche Fassung gilt, ist offen.
 2. **F2 (WR-Ausfall):** Ersatz ab der nächsten Runde widerspricht D 8.2. Möglichkeiten:
    - (a) Ersatz nur, wenn eine Chairperson ihn einsetzt (D 6.2), sonst weiterwerten
    - (b) nur weiterwerten
@@ -379,7 +379,7 @@ Quellen: TSO 2027 (PDF Stand Dezember 2026), TSO Stand Juni 2022 (tanzsport.de),
     - Keine Sofort-Wirksamkeit, keine LTV-Ersatzbestätigung.
   - Die Sperre unter 2026 ist aufgehoben: `dtv-tso-2026.json` nennt `aufstiegDurchBeschluss` = F I 7.2.3 und `aufstiegDurchBeschlussSolo` = F III 76.2.3. Hinweise auf 7.2.4.3/7.2.4.4 und D 5.5.6 entfallen unter 2026.
 - **ESV-Felder `sterne`, `aufstieg`:** Keine öffentliche Beschreibung. Ansprechpartner laut DTV-Seiten: ESV-Support.
-- **Zertifizierung:** Öffentlich nur C 16.1.1/16.1.2 (Erteilung durch die DTV-Geschäftsstelle) und eine DTV-Meldung von 2015 zu den damals zertifizierten Programmen. Ein Anforderungskatalog ist nicht veröffentlicht.
+- **Zertifizierung:** Öffentlich nur C 16.1.1/16.1.2 (Erteilung durch die DTV-Geschäftsstelle) und eine DTV-Meldung von 2015 zu den damals zertifizierten Programmen. Den Anforderungskatalog führt die ESV-Seite (`esv.tanzsport.de/projekt/zertifizierung`, Version 1.6.1 laut Suchtreffer, von hier nicht abrufbar); den Entwurf 2.0.0 von 2017 wertet `docs/anforderungen-dtv.md` aus.
 
 ## Methode, Grenzen
 

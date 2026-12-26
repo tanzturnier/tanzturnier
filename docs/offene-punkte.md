@@ -2,6 +2,7 @@
 
 ## Vor dem Einsatz zu klären (nicht technisch)
 
+- Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv.md`.
 - Eigener Zugang zum DTV-ESV-Portal.
   - Fremde Tokens werden vermutlich abgelehnt.
   - Portale sind daher nur als Schnittstelle vorgesehen.

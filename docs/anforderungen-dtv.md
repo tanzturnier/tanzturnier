@@ -1,0 +1,107 @@
+# Anforderungen des DTV an Turniersoftware (Zertifizierung)
+
+Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen (keine Bedienprüfung, kein Lauf gegen die ESV).
+
+## Quelle
+
+- „Elektronische Sportverwaltung – Zertifizierungsanforderungen Turniersoftware“, Deutscher Tanzsportverband, **Version 2.0.0-SNAPSHOT, Stand 30.12.2017**, 20 Seiten. Vom Nutzer geliefert; das PDF liegt nicht im Repo.
+- **Das ist ein Entwurf:** „SNAPSHOT“, das Datum der Version steht dort als „xx.xx.2017“, die Abschaltung alter Tokens als „xx.xx.xxxx“.
+- Letzte Fassung mit Datum laut Änderungshistorie: 1.6.1 vom 11.05.2015. Welche Fassung heute gilt, ist offen.
+- Nicht vorhanden: die im Text genannten Beispiel-Layouts für Laufzettel und WR-Zettel.
+
+## Verfahren
+
+- Stufe 1: vollständige TSO-Konformität für die zu zertifizierenden Wettbewerbsarten.
+- Stufe 2: die Anforderungen unten, je Wettbewerbsart: E = Einzel Standard/Latein/Kombination, F = Formation Standard/Latein, JE = JMD/Jazz Solo und Duo, JF = JMD/Jazz Gruppen und Formationen.
+- Nach der Zertifizierung vergibt der DTV ESV-Tokens für das nächstfolgende Release (Major oder Minor).
+- Neuzertifizierungen für F und JMD gehen nur auf Schnittstellen-Level 2 (2.0.0). Für ein neues Programm mit E sagt der Text das nicht ausdrücklich.
+- Kosten, Dauer, Gültigkeit und Ansprechpartner für den Antrag nennt das Dokument nicht.
+
+## Abgleich Einzelwettbewerbe (Spalte E)
+
+42 Pflichtpunkte: 9 erfüllt, 12 teilweise, 15 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+
+| Nr. | Anforderung | Stand | Befund |
+|---|---|---|---|
+| 1.1 | Turniere über die Veranstaltungsschnittstelle anlegen; von Hand angelegte dürfen weder Startlisten beziehen noch Ergebnisse hochladen | teilweise | Import gebaut. Die Turniernummer ist aber frei eingebbar, damit lässt sich auch ein von Hand angelegtes Turnier senden |
+| 1.2 | Startliste laden; jeder Download überschreibt die gespeicherten Daten | fehlt | Die Startliste kommt nur beim Anlegen einer neuen Veranstaltung. Ein Abruf in eine bestehende fehlt |
+| 1.2.1 | Status der Startliste speichern; finalen Stand am Vortag oder ersten Tag laden | fehlt | Status erscheint nur im Importbericht, kein Feld im Modell |
+| 1.2.2 | Beim Öffnen am Vortag und an den Veranstaltungstagen warnen, wenn der Status nicht 2 ist | fehlt | hängt an 1.2.1 |
+| 1.2.3 | Alle Starter importieren, auch entschuldigte; „entschuldigt“ im Programm hat Vorrang vor importiertem „anwesend“ | teilweise | Abgemeldete kommen mit. Der Vorrang wird erst mit 1.2 gebraucht |
+| 1.2.4 | Meldungen mit Startsperre automatisch entfernen | fehlt | Nur Hinweis im Bericht, die Meldung bleibt (`esvimport.cpp`) |
+| 1.2.5 | Verwarnung wegen Schrittbegrenzung je Turnierart am Paar speichern | fehlt | Wird gelesen (`esvjson.cpp`), beim Import verworfen |
+| 1.2.6 | Höhere Startklasse von Doppelstartern | erfüllt | `Starter::startbuch` |
+| 1.2.9 | Stammdaten von Startern und Lizenzträgern nicht bearbeitbar | fehlt | Alle Felder sind bearbeitbar, die Herkunft aus der ESV wird nicht vermerkt |
+| 1.4 | Alle Lizenzträger zusammen mit der Startliste laden | fehlt | Aufruf im Client vorhanden, in der Oberfläche nicht angeschlossen |
+| 1.4.1 | Lizenzträger nach ID suchen; Suche vom Namen zur ID ist verboten | teilweise | Abfrage online beim Eintragen der ID; ohne Netz nicht |
+| 1.4.2 | TL, BS, Chairperson auf Turnierleiterlizenz prüfen und deutlich warnen | teilweise | Lizenzen werden angezeigt, fehlende rot. Ob eine Turnierleiterlizenz dabei ist, prüft nichts |
+| 1.5 | Aufstiegstabelle laden | fehlt | Nur im Client; siehe „TSO 2027“ |
+| 1.6 | Endergebnis hochladen, Antwort anzeigen, Kennzeichen `endergebnis`, Tänze in Turnierreihenfolge | erfüllt | `ergebnis.cpp`, ESV-Dialog |
+| 1.7.1 | Zwischenergebnis: Antwort anzeigen, `endergebnis` nicht wahr | erfüllt | ESV-Dialog |
+| 1.7.2 | Kein Upload vor Hoffnungslauf bzw. B-Finale | fehlt | Keine Sperre. Redance ist seit 2026 entfallen, ein B-Finale kennt das Programm nicht |
+| 1.8 | Ausgefallene Turniere melden, beim Gesamtexport automatisch, tageweise gesammelt | teilweise | Meldung je Turnier gebaut, Sammelversand und Erinnerung fehlen |
+| 1.9.1 | Digitale WR-Zettel an den Ergebnisupload koppeln | gegenstandslos | Der Upload (1.9) ist freiwillig und nicht angeboten |
+| 1.10 | Zugangsdaten nicht oder nur verschlüsselt speichern | erfüllt | Geheimspeicher des Systems |
+| 2.1 | Turnier-ID speichern und übertragen, auch bei kombinierten Turnieren | erfüllt | `turnierNummer`, `kombiniertMit` |
+| 2.1.1 | Kombinierte Turniere: `platzGesamt*`, `platzTurnier*`, ursprüngliche Startgruppe | erfüllt | Form von `kombiniertMit` ist Annahme AP1.23 |
+| 2.2 | Punkte und Platzierungen nur bei Laufzettelpaaren änderbar, bis zum Ausscheiden im ersten Turnier; Zielwerte nie | fehlt | Startbuch wird nur angezeigt; siehe „TSO 2027“ |
+| 2.3 | Ohne Aufstiegsziel: Maske sperren, keine Punkte ausgeben | gegenstandslos | Es gibt weder Maske noch Punkteausgabe |
+| 2.4 | BSW-Paare nach erreichtem Aufstieg in dieser Turnierart auf entschuldigt setzen | fehlt | – |
+| 2.5 | Disqualifikation, Disqualifikation und Verwarnung wegen Schrittbegrenzung; Verwarnung gilt je Turnierart für die ganze Veranstaltung, die zweite führt zur Disqualifikation | teilweise | Die Status sind da. Eine Verwarnung wirkt nur im selben Turnier; Verwarnungen aus der Startliste oder anderen Turnieren zählen nicht |
+| 2.6.1 | Check-in: Laufzettelpaar anzeigen, Aufstiegsdaten bearbeiten | fehlt | Kennzeichen `laufzettel` wird beim Import verworfen |
+| 2.7 | Beim Turnierstart Klasse laut Startbuch prüfen, Warnung mit vorgegebenem Wortlaut | teilweise | Prüfung nur im Check-in je Paar (`kern/startbuch.*`), nicht beim Start, anderer Text |
+| 2.8 | Mehrtägige Veranstaltung zusammenhängend; Warnung bei einer anderen Veranstaltung am Vor- oder Folgetag | teilweise | Mehrtägig geht, die Warnung fehlt |
+| 2.9 | Aktualisierte Startbuchdaten im Netz weitergeben | teilweise | Mehrplatzbetrieb gebaut, Startbuchdaten werden nicht fortgeschrieben |
+| 3.1, 3.2 | Keine Punkte für Paare ohne Ziel und für höherklassige Doppelstarter | gegenstandslos | Das Programm berechnet keine Punkte |
+| 3.3 | Punkte, Platzierungen, Aufstieg nach jeder Runde bestimmen und an weitere Starts vererben | fehlt | siehe „TSO 2027“ |
+| 4.1 | Korrigierte Startliste mit Punkten, Platzierungen, fehlendem Rest und „LZ“ | teilweise | Liste vorhanden, diese Angaben nicht |
+| 4.2 | Ergebnis nach jeder Runde mit Punkten, Platzierung, Aufstieg | teilweise | Listen vorhanden, Aufstieg nur durch Beschluss |
+| 4.3 | Laufzettel automatisch mit dem Ergebnis drucken; ohne finalen Meldestand für jeden Starter | fehlt | Beispiel-Layout nötig |
+| 4.4 | Kein Ausdruck von Checksummenzetteln (Level 2) | erfüllt | Es gibt keinen |
+| 4.5 | Verwarnung wegen Schrittbegrenzung auf „Qualifizierte Starter“ | fehlt | `qualifiziertePaare` in `druck/listen.cpp` |
+| 4.6 | WR-Zettel: Turniernummer, Runde, DTV-ID am oberen Rand, Kreuzvorgabe | erfüllt | `WrZettel::kennzeile`, `vorgabe`; gegen das Beispiel-Layout nicht geprüft |
+| 4.7, 4.8 | Keine Aufstiegsangaben für diese Paare in Listen und Exporten | gegenstandslos | wie 3.1 |
+| 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | teilweise | Nur eine Einstellung je Veranstaltung, voreingestellt erlaubt. Das Kennzeichen `nachmeldungen` wird gelesen, aber nicht benutzt |
+| 5.2 | Basis-URL frei wählbar | erfüllt | Zugangsdialog |
+
+Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 erneuter Download nach finalem Stand, 1.3 Ranglisten, 1.4.3 Einzelabfrage (gebaut), 1.7 Zwischenergebnisse (gebaut), 1.9 digitale WR-Zettel, 2.6 Check-in (gebaut).
+
+## Formationen und JMD (nur zusätzliche Punkte)
+
+| Nr. | Gilt für | Anforderung | Stand |
+|---|---|---|---|
+| 1.2.7 | F, JF | Aufstellung aus der Startliste übernehmen, `startaufstellung` für die erste Runde vormerken | fehlt, das Modell führt keine Aufstellung |
+| 1.6.1 | F, JF | Nur tatsächlich eingesetzte Aktive übertragen | fehlt |
+| 1.6.2 | F, JF | Nach Stich- oder Relegationsrunde warnen, dass ein neuer Upload nötig ist | fehlt |
+| 1.6.3 | F, JE, JF | Startreihenfolge je Runde übertragen | fehlt, `startreihenfolge` ist immer null |
+| 1.7.3 | F, JF | Kein Zwischenergebnis vor einer möglichen Stichrunde | fehlt |
+| 1.9.2 | F, JF | Digitale Wertung: Kreuze aus den Summen über alle Wertungsgebiete gegen die Vorgabe prüfen | fehlt, Wertungsgebiete werden nicht erfasst (F-A1) |
+| 2.1.2 | F, JF | Kombinierte Startgruppen, Ergebnis nicht nach Anhang 5 | nicht geprüft |
+| 2.1.3 | JE | Solo männlich und weiblich kombinieren, Ergebnis nicht nach Anhang 5 | nicht geprüft |
+| 2.10–2.10.2 | F, JF | Aufstellung vor jeder Runde ändern, auf Mindest-, Höchst- und Ausländerzahl prüfen, in fester Form sortiert anzeigen | fehlt |
+
+Für JMD fehlt außerdem der Ablauf im Regelwerk (`wettbewerbsarten/jmd.md`).
+
+## TSO 2027 gegen dieses Dokument
+
+- Ab 2027 ermittelt ausschließlich die ESV die Aufstiege (E 8.3.1, `tso-2027-abgleich.md`). Das Dokument von 2017 verlangt die Berechnung im Programm. Betroffen: 1.5, 2.2, 2.4, 2.6.1, 3.1–3.3, 4.1–4.3, 4.7, 4.8. Nicht bauen, bevor der DTV geantwortet hat.
+- Nachmeldungen: 5.1 lässt sie nur mit Kennzeichen der ESV zu. Die TSO 2027 (C 12.4) erlaubt sie in bestimmten Fällen. Ob die ESV das Kennzeichen dafür setzt, ist offen.
+
+## Vorschlag zur Reihenfolge
+
+Unabhängig von der Aufstiegsfrage:
+
+1. Startliste in eine bestehende Veranstaltung laden, Status speichern und warnen, Startsperren entfernen, Vorrang von „entschuldigt“ (1.2 bis 1.2.4).
+2. Verwarnungen wegen Schrittbegrenzung je Turnierart über die Veranstaltung führen und drucken (1.2.5, 2.5, 4.5).
+3. Stammdaten aus der ESV sperren, Nachmeldung je Turnier nach dem Kennzeichen, Upload nur für importierte Turniere (1.1, 1.2.9, 5.1).
+4. Lizenzträger gesamt laden, Turnierleiterlizenz prüfen (1.4 bis 1.4.2).
+5. Klassenprüfung beim Turnierstart, Sammelmeldung ausgefallener Turniere, Warnung bei Nachbarveranstaltungen (1.8, 2.7, 2.8).
+
+## Fragen an die DTV-Geschäftsstelle
+
+1. Welche Fassung der Zertifizierungsanforderungen gilt, und ist 2.0.0 je beschlossen worden?
+2. Entfallen mit der TSO 2027 Aufstiegsberechnung, Aufstiegstabelle und Laufzettel?
+3. Läuft die Neuzertifizierung über Schnittstelle 1.6.2 oder 2.0.0?
+4. Wie laufen Antrag und Prüfung ab, mit welchen Kosten, welcher Dauer und Gültigkeit?
+5. Wie kommt man zu Testsystem und Kennschlüssel?
+6. Gibt es die Beispiel-Layouts für Laufzettel und WR-Zettel?

@@ -13,7 +13,7 @@ Du prüfst im Auftrag des DTV, ob eine Turniersoftware zugelassen werden kann. D
 
 ## Dein Prüfauftrag
 
-- Grundlage: `docs/tso-2027-abgleich.md`, `docs/schnittstelle-esv.md`, `docs/abnahme-kleines-turnier.md`. Gehe jede Anforderung einzeln durch und vergib: erfüllt und belegt / erfüllt laut Doku, nicht nachgeprüft / teilweise / fehlt.
+- Grundlage: `docs/anforderungen-dtv.md` (Anforderungskatalog, Entwurf 2017), `docs/tso-2027-abgleich.md`, `docs/schnittstelle-esv.md`, `docs/abnahme-kleines-turnier.md`. Gehe jede Anforderung einzeln durch und vergib: erfüllt und belegt / erfüllt laut Doku, nicht nachgeprüft / teilweise / fehlt.
 - Die Angaben in diesen Dokumenten sind Behauptungen des Herstellers. Prüfe Stichproben gegen Code und Tests und melde jede Abweichung.
 - Rechne mindestens ein vollständiges Turnier von Hand nach (Vorrunde, Zwischenrunde, Endrunde mit Skating) und vergleiche mit dem Programm.
 - Ausdrucke: Sind alle vorgeschriebenen Listen vorhanden, mit den vorgeschriebenen Angaben, einschließlich Turnierbericht und Vermerk der Regelwerksfassung?
