@@ -113,7 +113,7 @@ DTV-Zertifizierung 1.9.2, TSO D 12.2 und G I 17.5. Gilt in Runden mit WR-Gruppen
 - Gerät: erst die Punkte, dann Kreuze oder Plätze, aus den Summen vorbelegt. Bei gleicher Summe an der Grenze setzt das Gerät nichts, der Wertungsrichter entscheidet.
 - Beim Absenden prüft der Turnierrechner die Zahl der Kreuze gegen die Vorgabe und Kreuze bzw. Plätze gegen die Summen. Abweichungen kommen als `409 warnung`; nach ausdrücklicher Bestätigung wird angenommen, die Turnierleitung sieht sie in der Runde.
 - Gibt die Mehrzahl einer WR-Gruppe 0 Punkte in TQ, erscheint bei der Turnierleitung der Hinweis auf den Lift-Verstoß (G I 17.6). Disqualifizieren muss sie selbst.
-- Apps ohne Punkteingabe schicken `gebiete` nicht mit. Am Gerät gibt es dann keine Rückfrage, die Turnierleitung sieht, dass die Punkte fehlen.
+- Beide Apps können die Punkteingabe wie die Seite (gemeinsame Fälle in `tests/digi-regeln.json` und `tests/digi-ablauf.json`). Ältere Apps ohne Punkteingabe schicken `gebiete` nicht mit. Am Gerät gibt es dann keine Rückfrage, die Turnierleitung sieht, dass die Punkte fehlen.
 - Freigabe erst, wenn die WR-Gruppen gelost sind. Der Ausdruck „Wertungsbögen“ zeigt Punkte, Summe und Kreuz oder Platz.
 
 ## Schnittstelle v1

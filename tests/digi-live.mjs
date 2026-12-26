@@ -75,7 +75,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "({ Z, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
@@ -89,6 +89,12 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     ajsOffen: (x) => f.ajsOffen(x.runde, x.bogen, f.heats(x.runde, 0)[x.heat]).map((o) => [o.nr, o.zweiter ? 2 : 1]),
     ajsTeile: (x) => f.ajsTeile(x.runde.ajs),
     unterschrift: (x) => f.unterschriftGueltig(x.striche),
+    punktsummen: (x) => f.punktsummen(x.runde, x.bogen),
+    punkteOffen: (x) => f.punkteOffen(x.runde, x.bogen).map((o) => [o.nr, o.gebiet]),
+    punktvorschlag: (x) => f.punktvorschlag(x.runde, x.bogen),
+    punktmaengel: (x) => f.punktmaengel(x.runde, x.bogen),
+    abweichungen: (x) => f.abweichungen(x.runde, x.bogen),
+    uebernimmPunkte: (x) => f.uebernimmPunkte(x.runde, x.bogen).werte,
   };
   const { faelle } = JSON.parse(readFileSync(new URL("digi-regeln.json", import.meta.url), "utf8"));
   for (const x of faelle) assert.deepEqual(JSON.parse(JSON.stringify(pruefe[x.op](x))), x.erwartet, x.op + ": " + x.name);
