@@ -933,6 +933,7 @@ QJsonObject json(const Turnier &t)
             {"flaeche", t.flaecheId},
             {"meldungen", meldungen},
             {"wertungsrichter", json(t.wertungsrichterIds)},
+            {"losart", static_cast<int>(t.losart)},
             {"rollen", QJsonObject{{"turnierleiter", t.rollen.turnierleiterId},
                                    {"beisitzer", json(t.rollen.beisitzerIds)},
                                    {"protokoll", t.rollen.protokollId},
@@ -1045,6 +1046,7 @@ Turnier turnier(const QJsonValue &v)
         t.meldungen.push_back(m);
     }
     t.wertungsrichterIds = zahlen(o["wertungsrichter"]);
+    t.losart = static_cast<Losart>(std::clamp(o["losart"].toInt(), 0, 2));
     const auto r = o["rollen"].toObject();
     t.rollen.turnierleiterId = r["turnierleiter"].toInt();
     t.rollen.beisitzerIds = zahlen(r["beisitzer"]);

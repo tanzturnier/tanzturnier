@@ -18,6 +18,7 @@
 // Keine Widgets; die Webserver-Klasse leitet HTTP-Anfragen hierher weiter.
 #pragma once
 
+#include "daten/wdsfpruefsumme.h"
 #include "kern/modell.h"
 #include "server/digiprotokoll.h"
 
@@ -129,15 +130,6 @@ struct DigiRundenstand {
 // ("K7MQ-3RXT-9WAE-4PZC"). Leer bei leerer oder ungültiger Eingabe.
 QString kurzePruefsumme(const QString &pruefsumme);
 
-// Prüfsumme der WDSF („Scoring checksum“): je Tanz SHA-1 über den Text der
-// Wertung, dann SHA-1 über die Einzelwerte in der Reihenfolge der englischen
-// Tanznamen; die letzten zwei Byte modulo 10000. `taenze`: Tanzname → Text.
-int wdsfPruefsumme(std::vector<std::pair<std::string, std::string>> taenze);
-// Text eines Tanzes dafür: angekreuzte Startnummern aufsteigend, Startnummern
-// nach vergebenem Platz bzw. (AJS) aufsteigend je Startnummer und Wert(e).
-std::string wdsfTextKreuze(const std::vector<int> &startnummern, const std::vector<int> &werte);
-std::string wdsfTextPlaetze(const std::vector<int> &startnummern, const std::vector<int> &werte);
-std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<int> &wert1, const std::vector<int> &wert2);
 // Musikdauer eines AJS-Tanzes in Sekunden (WDSF Chairpersons’ Handbook 3.0, 4.2).
 int ajsMusikdauer(const Runde &r, int tanz);
 

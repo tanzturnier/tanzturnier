@@ -1943,6 +1943,7 @@ void rueckeFuerNach(Turnier &t, int ri, int zurueck, int nachruecker)
     for (auto &tanz : alt.gruppen)
         for (auto &gruppe : tanz)
             std::replace(gruppe.begin(), gruppe.end(), zurueck, nachruecker);
+    sortiereGruppen(r.auslosung.gruppen);
     t.runden[static_cast<size_t>(ri)].auslosung = std::move(alt);
 }
 
@@ -2069,6 +2070,7 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
         for (std::size_t d = 0; d < r.auslosung.gruppen.size() && d < gruppen.size(); ++d)
             if (const int g = gruppen[d]; g >= 0 && g < static_cast<int>(r.auslosung.gruppen[d].size()))
                 r.auslosung.gruppen[d][static_cast<std::size_t>(g)].push_back(startnummer);
+        sortiereGruppen(r.auslosung.gruppen);
         // Inzwischen neu gelost: in die kleinste Gruppe, die übrigen bleiben stehen.
         const std::vector<int> dabei = antretendePaare(r);
         const int taenze = static_cast<int>(effektiveTaenze(t, r).size());

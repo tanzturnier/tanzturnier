@@ -188,62 +188,6 @@ QString kurzePruefsumme(const QString &pruefsumme)
            + QLatin1Char('-') + stellen.mid(12, 4);
 }
 
-int wdsfPruefsumme(std::vector<std::pair<std::string, std::string>> taenze)
-{
-    std::stable_sort(taenze.begin(), taenze.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-    QByteArray alle; // binär aneinander, nicht als Hex-Text
-    for (const auto &[name, text] : taenze)
-        alle += QCryptographicHash::hash(QByteArray::fromStdString(text), QCryptographicHash::Sha1);
-    const QByteArray h = QCryptographicHash::hash(alle, QCryptographicHash::Sha1);
-    return (static_cast<unsigned char>(h[18]) * 256 + static_cast<unsigned char>(h[19])) % 10000;
-}
-
-std::string wdsfTextKreuze(const std::vector<int> &startnummern, const std::vector<int> &werte)
-{
-    std::set<int> an;
-    for (std::size_t i = 0; i < startnummern.size() && i < werte.size(); ++i)
-        if (werte[i] > 0)
-            an.insert(startnummern[i]);
-    std::string s;
-    for (int nr : an)
-        s += std::to_string(nr);
-    return s;
-}
-
-std::string wdsfTextPlaetze(const std::vector<int> &startnummern, const std::vector<int> &werte)
-{
-    std::set<std::pair<int, int>> folge; // Platz, Startnummer
-    for (std::size_t i = 0; i < startnummern.size() && i < werte.size(); ++i)
-        if (werte[i] > 0)
-            folge.insert({werte[i], startnummern[i]});
-    std::string s;
-    for (const auto &[platz, nr] : folge)
-        s += std::to_string(nr);
-    return s;
-}
-
-std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<int> &wert1, const std::vector<int> &wert2)
-{
-    // 875 → "8.75", 750 → "7.5", 900 → "9"
-    const auto zahl = [](int w) {
-        std::string s = std::to_string(w / 100);
-        if (const int rest = w % 100; rest) {
-            s += "." + std::to_string(rest / 10);
-            if (rest % 10)
-                s += std::to_string(rest % 10);
-        }
-        return s;
-    };
-    std::map<int, std::string> folge;
-    for (std::size_t i = 0; i < startnummern.size() && i < wert1.size(); ++i)
-        if (wert1[i] >= 0)
-            folge[startnummern[i]] = zahl(wert1[i]) + (i < wert2.size() && wert2[i] >= 0 ? zahl(wert2[i]) : std::string());
-    std::string s;
-    for (const auto &[nr, text] : folge)
-        s += std::to_string(nr) + text;
-    return s;
-}
-
 int ajsMusikdauer(const Runde &r, int tanz)
 {
     if (istPlatzierungsrunde(r))

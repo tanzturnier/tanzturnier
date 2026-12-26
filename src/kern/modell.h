@@ -288,6 +288,9 @@ enum class Eingabeweg { Papier, Digital };
 
 // Woher die Auslosung einer Runde stammt.
 enum class Losherkunft { Keine, Ausgelost, VonHand, Extern };
+// Wie die Gruppen gelost werden (additiv 2026-12-26, WDSF-Zertifizierung 5.1 bis 5.3):
+// je Tanz neu (TSO F I 6.5.3), eine Auslosung für alle Tänze, feste Gruppen nach Startnummer.
+enum class Losart { JeTanz, AlleTaenzeGleich, FesteGruppen };
 
 // Gespeicherte Auslosung einer Runde: gruppen[tanz][gruppe] = Startnummern in
 // Reihenfolge. Eine Startreihenfolge (Einzelauftritte, Formationen) ist eine
@@ -687,6 +690,7 @@ struct Turnier {
     std::vector<int> wertungsrichterIds; // Reihenfolge = Spalten der Wertung
     Rollen rollen;
     std::vector<Runde> runden;
+    Losart losart = Losart::JeTanz; // Auswahl für das nächste Auslosen, nur WDSF-Turniere
     // --- Turnierablauf (additiv) ---
     Turnierablauf ablauf;
     std::vector<Stichrunde> stichrunden;

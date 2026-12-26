@@ -6,6 +6,8 @@
 #include "druck.h"
 #include "intern.h"
 
+#include "daten/wdsfpruefsumme.h"
+
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
@@ -566,6 +568,107 @@ Dokument druckintern::wdsfTurnierbericht(const Veranstaltung &v, int ti)
     }
     st.zeilen << getanzt << gesetzt;
     d.abschnitte << st;
+    return d;
+}
+
+// --- Offizielle des Turniers (WDSF-Zertifizierung 3.10) ---------------------------
+
+Dokument druckintern::offizielleDesTurniers(const Veranstaltung &v, int ti)
+{
+    Dokument d = kopf(v, ti, Liste::OffizielleDesTurniers);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    Abschnitt a;
+    a.spalten = {{tx("Funktion"), 2.4}, {tx("Name"), 3.6}, {tx("Verein / Land"), 3.6}, {tx("Lizenznummer"), 1.8}};
+    const auto leitung = [&](const QString &funktion, int id) {
+        if (const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr)
+            a.zeilen.append({{funktion, q(f->name), q(f->verein.nation.empty() ? f->verein.name : f->verein.nation), q(f->verbandsId)}});
+    };
+    leitung(tx("Chairperson"), t.rollen.chairmanId);
+    leitung(tx("Turnierleiter"), t.rollen.turnierleiterId);
+    for (int id : t.rollen.beisitzerIds)
+        leitung(tx("Beisitzer"), id);
+    leitung(tx("Protokoll"), t.rollen.protokollId);
+    for (int id : t.wertungsrichterIds)
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+            a.zeilen.append({{tx("Wertungsrichter %1").arg(q(w->kennung)), q(w->name),
+                              q(w->verein.nation.empty() ? w->verein.name : w->verein.nation), q(w->verbandsId)}});
+    if (a.zeilen.isEmpty()) {
+        d.fehler = QStringLiteral("Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.");
+        return d;
+    }
+    d.abschnitte << a;
+    return d;
+}
+
+// --- Vereinbarung der Prüfsummen (WDSF-Zertifizierung 3.14) -----------------------
+
+Dokument druckintern::wdsfPruefsummen(const Veranstaltung &v, int ti)
+{
+    const Sprachrahmen sprachrahmen(DruckSprache::Englisch); // geht an die WDSF
+    Dokument d = kopf(v, ti, Liste::WdsfPruefsummen);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    if (verbandDesTurniers(t) != Verband::WDSF) {
+        d.fehler = QStringLiteral("Prüfsummen werden nur bei WDSF-Turnieren vereinbart.");
+        return d;
+    }
+    if (const QString offen = endrundeOffen(v, t); !offen.isEmpty()) {
+        d.fehler = offen;
+        return d;
+    }
+    d.titel = QStringLiteral("Scoring Checksum Agreement");
+    const auto name = [&](int id) {
+        const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
+        return f ? q(f->name) : QString();
+    };
+    const QString chair = name(t.rollen.chairmanId), scrutineer = name(t.rollen.protokollId);
+    d.angabenLinks = {{QStringLiteral("Date & Location"), datum(t.datum.empty() ? v.datumVon : t.datum) + QStringLiteral(" - ") + q(v.turnierstaette.ort)},
+                      {QStringLiteral("Competition"), d.turnier},
+                      {QStringLiteral("Title"), q(v.titel)}};
+    d.angabenRechts = {{QStringLiteral("Chairperson"), chair}, {QStringLiteral("Scrutineer"), scrutineer}};
+    // Wer in einer Runde gewertet hat, auch Ersatz und Ausgeschiedene.
+    std::vector<int> wr = t.wertungsrichterIds;
+    for (const Runde &r : t.runden)
+        for (int id : effektiveWertungsrichter(t, r))
+            if (std::find(wr.begin(), wr.end(), id) == wr.end())
+                wr.push_back(id);
+    bool erste = true, luecke = false;
+    for (int id : wr) {
+        const Wertungsrichter *w = findeWertungsrichter(v, id);
+        if (!w)
+            continue;
+        Abschnitt a;
+        a.zusammenhalten = true;
+        a.spalten = {{QStringLiteral("Round"), 2.6}, {QStringLiteral("Code"), 0.8, false, true}, {QStringLiteral("Checksum"), 1.6, true}};
+        a.hoechstBreiteMm = 110;
+        QStringList kurz;
+        for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+            const auto &ids = effektiveWertungsrichter(t, t.runden[static_cast<std::size_t>(ri)]);
+            if (std::find(ids.begin(), ids.end(), id) == ids.end())
+                continue;
+            const int s = wdsfPruefsummeDerRunde(t, ri, id);
+            luecke = luecke || s < 0;
+            const QString code = q(wdsfRundenkuerzel(t, ri)), wert = s < 0 ? QStringLiteral("–") : QString::number(s);
+            a.zeilen.append({{rundeText(t, ri, regelnDesTurniers(v, t)), code, wert}});
+            kurz << code + QLatin1Char(':') + wert;
+        }
+        a.hinweise << QStringLiteral("Checksums: %1").arg(kurz.join(QStringLiteral(", ")));
+        a.unterschriften << QStringLiteral("Adjudicator %1").arg(q(w->name)) << (scrutineer.isEmpty() ? QStringLiteral("Scrutineer") : QStringLiteral("Scrutineer %1").arg(scrutineer))
+                         << (chair.isEmpty() ? QStringLiteral("Chairperson") : QStringLiteral("Chairperson %1").arg(chair));
+        for (const char *fuer : {"adjudicator", "scrutineer", "chairperson"}) {
+            Abschnitt x = a;
+            x.ueberschrift = QStringLiteral("Adjudicator %1: %2 (copy for the %3)").arg(q(w->kennung), q(w->name), QLatin1String(fuer));
+            x.neueSeite = !erste && fuer[0] == 'a'; // je Wertungsrichter ein Blatt mit drei Exemplaren
+            x.schnittlinie = fuer[0] != 'c';
+            d.abschnitte << x;
+        }
+        erste = false;
+    }
+    if (luecke)
+        d.abschnitte.last().hinweise << QStringLiteral("– = no checksum: marks of this round are incomplete or were entered as totals.");
     return d;
 }
 

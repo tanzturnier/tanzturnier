@@ -1,0 +1,139 @@
+#include "wdsfpruefsumme.h"
+
+#include "kern/ajs.h"
+#include "kern/begriffe.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+#include "kern/verfahren.h"
+
+#include <QByteArray>
+#include <QCryptographicHash>
+
+#include <algorithm>
+#include <map>
+#include <set>
+
+namespace tz {
+
+int wdsfPruefsumme(std::vector<std::pair<std::string, std::string>> taenze)
+{
+    std::stable_sort(taenze.begin(), taenze.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    QByteArray alle; // binär aneinander, nicht als Hex-Text
+    for (const auto &[name, text] : taenze)
+        alle += QCryptographicHash::hash(QByteArray::fromStdString(text), QCryptographicHash::Sha1);
+    const QByteArray h = QCryptographicHash::hash(alle, QCryptographicHash::Sha1);
+    return (static_cast<unsigned char>(h[18]) * 256 + static_cast<unsigned char>(h[19])) % 10000;
+}
+
+std::string wdsfTextKreuze(const std::vector<int> &startnummern, const std::vector<int> &werte)
+{
+    std::set<int> an;
+    for (std::size_t i = 0; i < startnummern.size() && i < werte.size(); ++i)
+        if (werte[i] > 0)
+            an.insert(startnummern[i]);
+    std::string s;
+    for (int nr : an)
+        s += std::to_string(nr);
+    return s;
+}
+
+std::string wdsfTextPlaetze(const std::vector<int> &startnummern, const std::vector<int> &werte)
+{
+    std::set<std::pair<int, int>> folge; // Platz, Startnummer
+    for (std::size_t i = 0; i < startnummern.size() && i < werte.size(); ++i)
+        if (werte[i] > 0)
+            folge.insert({werte[i], startnummern[i]});
+    std::string s;
+    for (const auto &[platz, nr] : folge)
+        s += std::to_string(nr);
+    return s;
+}
+
+std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<int> &wert1, const std::vector<int> &wert2)
+{
+    // 875 → "8.75", 750 → "7.5", 900 → "9"
+    const auto zahl = [](int w) {
+        std::string s = std::to_string(w / 100);
+        if (const int rest = w % 100; rest) {
+            s += "." + std::to_string(rest / 10);
+            if (rest % 10)
+                s += std::to_string(rest % 10);
+        }
+        return s;
+    };
+    std::map<int, std::string> folge;
+    for (std::size_t i = 0; i < startnummern.size() && i < wert1.size(); ++i)
+        if (wert1[i] >= 0)
+            folge[startnummern[i]] = zahl(wert1[i]) + (i < wert2.size() && wert2[i] >= 0 ? zahl(wert2[i]) : std::string());
+    std::string s;
+    for (const auto &[nr, text] : folge)
+        s += std::to_string(nr) + text;
+    return s;
+}
+
+static std::string tanzEnglisch(const std::string &tanz)
+{
+    const std::string e = englischerBegriff(tanz);
+    return e.empty() ? tanz : e;
+}
+
+std::string wdsfRundenkuerzel(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return {};
+    if (istPlatzierungsrunde(t.runden[static_cast<std::size_t>(ri)]))
+        return "F";
+    if (istHoffnungsrunde(t, ri))
+        return "R";
+    int n = 0;
+    for (int i = 0; i <= ri; ++i)
+        n += !istHoffnungsrunde(t, i);
+    return std::to_string(n);
+}
+
+int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return -1;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const auto &taenze = effektiveTaenze(t, r);
+    std::vector<std::pair<std::string, std::string>> texte;
+    if (istAjsRunde(r)) {
+        for (std::size_t d = 0; d < taenze.size(); ++d) {
+            std::vector<int> w1(r.startnummern.size(), -1), w2 = w1;
+            bool eine = false;
+            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
+                const int nr = r.startnummern[s];
+                if (std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
+                                [&](const Rundenausfall &a) { return a.startnummer == nr && a.abTanz <= static_cast<int>(d); }))
+                    continue; // zählt im Ergebnis nicht
+                const AjsEintrag *e = ajsWertung(r.ajs, static_cast<int>(d), nr, wrId);
+                if (!e || e->wert1 < 0)
+                    return -1;
+                eine = true;
+                w1[s] = e->wert1;
+                w2[s] = e->wert2;
+            }
+            if (!eine)
+                return -1;
+            texte.emplace_back(tanzEnglisch(taenze[d]), wdsfTextAjs(r.startnummern, w1, w2));
+        }
+        return texte.empty() ? -1 : wdsfPruefsumme(std::move(texte));
+    }
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto w = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wrId) - wr.begin());
+    if (w >= wr.size() || r.wertungen.size() != taenze.size() || r.eingabeart != Eingabeart::Einzelkreuze)
+        return -1;
+    const bool plaetze = istPlatzierungsrunde(r);
+    bool etwas = false;
+    for (std::size_t d = 0; d < taenze.size(); ++d) {
+        std::vector<int> werte;
+        for (const auto &zeile : r.wertungen[d])
+            werte.push_back(w < zeile.size() ? zeile[w] : 0);
+        etwas = etwas || std::any_of(werte.begin(), werte.end(), [](int x) { return x > 0; });
+        texte.emplace_back(tanzEnglisch(taenze[d]), plaetze ? wdsfTextPlaetze(r.startnummern, werte) : wdsfTextKreuze(r.startnummern, werte));
+    }
+    return etwas ? wdsfPruefsumme(std::move(texte)) : -1;
+}
+
+} // namespace tz

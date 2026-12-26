@@ -844,7 +844,19 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_gruppen->setToolTip(tr("Zahl der Gruppen für das nächste Auslosen"));
     m_losen = knopf(tr("Auslosen"), los);
     m_losen->setAutoDefault(true); // Eingabetaste löst aus: der Knopf hat nach dem Schrittwechsel den Fokus
+    // Nur WDSF-Turniere (Zertifizierung 5.1 bis 5.3); nach der TSO wird je Tanz neu gelost.
+    m_losart = new QComboBox(los);
+    m_losart->setObjectName(QStringLiteral("losart"));
+    m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze"), tr("feste Gruppen nach Startnummer")});
+    m_losart->setToolTip(tr("Wie die Gruppen gebildet werden (WDSF)"));
+    connect(m_losart, &QComboBox::activated, this, [this](int i) {
+        if (Turnier *t = turnier(); t && t->losart != static_cast<Losart>(i)) {
+            t->losart = static_cast<Losart>(i);
+            geaendert();
+        }
+    });
     lz->addWidget(m_gruppen);
+    lz->addWidget(m_losart);
     lz->addWidget(m_losen);
     // Nur Vortragswettbewerbe mit WR-Gruppen (Formation, TSO G I 18.1)
     m_wrGruppen = m_sonderMenue->addAction(tr("WR-Gruppen ändern …"));
@@ -3112,6 +3124,8 @@ void AblaufSeite::fuelleRundenermittlung()
     // Liegt eine Auslosung vor, zeigt das Feld ihre Gruppenzahl, sonst den Vorschlag.
     m_gruppen->setValue(gelost ? gruppenzahl(r->auslosung.gruppen) : gruppenvorschlag(*m_k.v, *t, t->ablauf.runde));
     m_gruppen->setVisible(losbar && !vortrag);
+    m_losart->setVisible(losbar && !vortrag && verbandDesTurniers(*t) == Verband::WDSF);
+    m_losart->setCurrentIndex(static_cast<int>(t->losart));
     m_losen->setVisible(losbar);
     m_losen->setText(r->folgeNachNummer ? tr("Startfolge neu bilden") : gelost ? tr("Neu auslosen …") : tr("Auslosen"));
     m_losen->setToolTip(r->folgeNachNummer ? tr("Nach Startnummern: in der ersten Runde aufsteigend, danach abwechselnd ab- und aufsteigend (TSO I 17.2, I 60.4.1).") : QString());
@@ -3294,7 +3308,6 @@ bool AblaufSeite::lose(int gruppen)
         && !frage(tr("Neu auslosen"), tr("Für diese Runde liegt bereits eine Auslosung vor. Sie wird ersetzt; bereits "
                                          "gedruckte Zettel und Listen werden ungültig.\n\nWirklich neu auslosen?"), tr("Neu auslosen")))
         return false;
-    const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
     const auto startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
     if (r->einzelvortrag) {
         loseStartfolge(*t, t->ablauf.runde, startwert, jetzt());
@@ -3304,11 +3317,7 @@ bool AblaufSeite::lose(int gruppen)
         aktualisiereStatus();
         return true;
     }
-    r->auslosung.gruppen = loseGruppen(antretendePaare(*r), nt, gruppen, startwert);
-    r->auslosung.herkunft = Losherkunft::Ausgelost;
-    r->auslosung.jeTanz = true;
-    r->auslosung.startwert = static_cast<int>(startwert % 1000000);
-    r->auslosung.zeitpunkt = jetzt();
+    loseRunde(*t, *r, verbandDesTurniers(*t) == Verband::WDSF ? t->losart : Losart::JeTanz, gruppen, startwert, jetzt());
     geaendert();
     fuelleRundenermittlung();
     aktualisiereStatus();

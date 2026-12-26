@@ -176,6 +176,8 @@ Dokument wertungstabelleSkating(const Veranstaltung &v, int turnierIndex);
 Dokument individuelleWertungen(const Veranstaltung &v, int turnierIndex);
 Dokument ergebnisNachLtv(const Veranstaltung &v, int turnierIndex);
 Dokument wdsfTurnierbericht(const Veranstaltung &v, int turnierIndex); // immer englisch
+Dokument offizielleDesTurniers(const Veranstaltung &v, int ti);
+Dokument wdsfPruefsummen(const Veranstaltung &v, int ti); // immer englisch
 // Unterschriften von Turnierleiter und Beisitzer (unterlagen.cpp): Linien nur bei
 // papierhafter Durchführung, sonst Hinweis auf die digitale Signatur (TSO D 7.2).
 void setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t);

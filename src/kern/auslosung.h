@@ -36,6 +36,13 @@ std::vector<int> antretendePaare(const Runde &r);
 Auslosung loseGruppen(const std::vector<int> &startnummern, int taenze, int gruppen,
                       std::uint64_t startwert, bool jeTanzNeu = true);
 
+// Feste Gruppen nach Startnummer: die niedrigsten Nummern in Gruppe 1 und so fort, in allen Tänzen gleich.
+Auslosung festeGruppen(std::vector<int> startnummern, int taenze, int gruppen);
+// Lost die antretenden Paare der Runde aus und trägt Herkunft, Startwert und Zeitpunkt ein.
+void loseRunde(const Turnier &t, Runde &r, Losart art, int gruppen, std::uint64_t startwert, const std::string &zeitpunkt);
+// Je Gruppe aufsteigend nach Startnummer (WDSF-Zertifizierung 3.2, 7.8). Startfolgen (Gruppen zu einer Nummer) bleiben.
+void sortiereGruppen(Auslosung &a);
+
 // --- Gespeicherte Auslosung einer Runde (Runde::auslosung) -------------------
 
 // Liegt eine Auslosung vor (egal ob passend)?

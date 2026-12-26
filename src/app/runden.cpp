@@ -371,7 +371,19 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     lz->addWidget(new QLabel(tr("Gruppen:"), los));
     m_gruppenzahl = new QSpinBox(los);
     m_gruppenzahl->setRange(1, 99);
+    // Nur WDSF-Turniere (Zertifizierung 5.1 bis 5.3); nach der TSO wird je Tanz neu gelost.
+    m_losart = new QComboBox(los);
+    m_losart->setObjectName(QStringLiteral("losart"));
+    m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze"), tr("feste Gruppen nach Startnummer")});
+    m_losart->setToolTip(tr("Wie die Gruppen gebildet werden (WDSF)"));
+    connect(m_losart, &QComboBox::activated, this, [this](int i) {
+        if (Turnier *t = turnier(); t && t->losart != static_cast<Losart>(i)) {
+            t->losart = static_cast<Losart>(i);
+            m_k.geaendert();
+        }
+    });
     lz->addWidget(m_gruppenzahl);
+    lz->addWidget(m_losart);
     lz->addSpacing(8);
     // Startwert nur für Nachvollzug/Wiederholung: im einklappbaren Bereich „Erweitert“.
     m_erweitertKnopf = new QToolButton(los);
@@ -579,6 +591,8 @@ void RundenSeite::waehleRunde(int index)
     m_vorgabe->setEnabled(!abgeschlossen(false));
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
+    m_losart->setVisible(!r->einzelvortrag && verbandDesTurniers(*t) == Verband::WDSF);
+    m_losart->setCurrentIndex(static_cast<int>(t->losart));
     if (hatAuslosung(*r) && !r->auslosung.gruppen.front().empty()) {
         m_gruppenzahl->setValue(static_cast<int>(r->auslosung.gruppen.front().size()));
         if (r->auslosung.herkunft == Losherkunft::Ausgelost)
@@ -876,7 +890,8 @@ void RundenSeite::aktualisiereAuslosung()
         const char *const herkunft[] = {"", "ausgelost", "von Hand angepasst", "extern übernommen"};
         info = tr(herkunft[static_cast<int>(r->auslosung.herkunft)]);
         if (r->auslosung.herkunft == Losherkunft::Ausgelost)
-            info += tr(" (Startwert %1)").arg(r->auslosung.startwert);
+            info = !r->auslosung.jeTanz && r->auslosung.startwert == 0 ? tr("feste Gruppen nach Startnummer")
+                                                                       : info + tr(" (Startwert %1)").arg(r->auslosung.startwert);
         const QDateTime z = QDateTime::fromString(qs(r->auslosung.zeitpunkt), Qt::ISODate);
         if (z.isValid())
             info += tr(" am %1").arg(z.toString(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm"))));
@@ -940,13 +955,8 @@ bool RundenSeite::lose()
         m_k.geaendert();
         return true;
     }
-    const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
-    r->auslosung.gruppen = loseGruppen(antretendePaare(*r), nt, m_gruppenzahl->value(),
-                                       static_cast<std::uint64_t>(m_startwert->value()));
-    r->auslosung.herkunft = Losherkunft::Ausgelost;
-    r->auslosung.jeTanz = true;
-    r->auslosung.startwert = m_startwert->value();
-    r->auslosung.zeitpunkt = jetztIso();
+    loseRunde(*t, *r, verbandDesTurniers(*t) == Verband::WDSF ? t->losart : Losart::JeTanz, m_gruppenzahl->value(),
+              static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
     aktualisiereAuslosung();
     m_k.geaendert();
     return true;
@@ -1029,6 +1039,8 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
                     einzeln.push_back({nr});
             tanz = std::move(einzeln);
         }
+    else
+        sortiereGruppen(r->auslosung.gruppen);
     r->auslosung.herkunft = Losherkunft::Extern;
     r->auslosung.jeTanz = !alleGleich;
     r->auslosung.startwert = 0;
