@@ -431,7 +431,6 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
     a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4.2}, {tx("Verein"), 3.2},
                  {tx("Status"), 1.7}, {tx("Platz"), 1.1, true}, {tx("Erreicht"), 2},
                  {tx("Geschl."), 1.0, true}};
-    vereinUnterPaar(a);
     for (const Meldung *m : ms) {
         const Starter *s = findeStarter(v, m->starterId);
         QString platz, erreicht, geschlagen;
@@ -502,7 +501,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         if (!r.schnittBegruendung.empty())
             a.kopfzeilen << tx("Begründung des Turnierleiters: ") + q(r.schnittBegruendung);
         a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
-                     {tx("Kreuze"), 0.9, true}, {tx("Ergebnis"), 2}};
+                     {tx("Kreuze"), 0.9, true}, {tx("Ergebnis"), 3}};
         std::vector<std::size_t> idx(r.startnummern.size());
         for (std::size_t i = 0; i < idx.size(); ++i)
             idx[i] = i;

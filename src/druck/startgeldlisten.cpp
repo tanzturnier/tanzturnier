@@ -188,7 +188,7 @@ Dokument startgeldquittung(const Veranstaltung &v, int starterId, DruckSprache s
         d.fehler = QStringLiteral("Für dieses Paar gibt es weder Startgeld noch Buchungen.");
         return d;
     }
-    // Eigene Zeilen über die ganze Breite (der Angabenkasten teilt halb und kürzt lange Namen).
+    // Eigene Zeilen über die ganze Breite (die Angaben im Kopf teilen halb und kürzen lange Namen).
     Abschnitt wer;
     wer.kopfzeilen << sg("Starter") + QStringLiteral(": ") + paar(*starter)
                    << sg("Verein") + QStringLiteral(": ") + q(starter->verein.name)

@@ -84,13 +84,13 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Endrunde
-    s Nr. | Paar | Verein | LW | TG | WW | SF | Summe | Regel | Platz | Geschl.
-       101 |  |  | 6 | 1 | 1 | 1 | 134,9 |  | 1. | 5
-       102 |  |  | 2 | 2 | 4 | 5 | 130,0 |  | 2. | 4
-       103 |  |  | 4 | 3 | 3 | 3 | 127,4 |  | 3. | 3
-       100 |  |  | 1 | 4 | 6 | 4 | 127,0 |  | 4. | 2
-       104 |  |  | 3 | 5 | 2 | 2 | 126,9 |  | 5. | 1
-       105 |  |  | 5 | 6 | 5 | 6 | 117,5 |  | 6. | 0
+    s Platz | Nr. | Paar | Verein | LW | TG | WW | SF | Summe | Regel | Geschl.
+       1. | 101 |  |  | 6 | 1 | 1 | 1 | 134,9 |  | 5
+       2. | 102 |  |  | 2 | 2 | 4 | 5 | 130,0 |  | 4
+       3. | 103 |  |  | 4 | 3 | 3 | 3 | 127,4 |  | 3
+       4. | 100 |  |  | 1 | 4 | 6 | 4 | 127,0 |  | 2
+       5. | 104 |  |  | 3 | 5 | 2 | 2 | 126,9 |  | 1
+       6. | 105 |  |  | 5 | 6 | 5 | 6 | 117,5 |  | 0
     h LW = LW, TG = TG, WW = WW, SF = SF
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
 === turnier 0 en ergebnisliste
@@ -104,13 +104,13 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Final
-    s No. | Couple | Club | LW | TG | WW | SF | Total | Rule | Place | Beaten
-       101 |  |  | 6 | 1 | 1 | 1 | 134.9 |  | 1 | 5
-       102 |  |  | 2 | 2 | 4 | 5 | 130.0 |  | 2 | 4
-       103 |  |  | 4 | 3 | 3 | 3 | 127.4 |  | 3 | 3
-       100 |  |  | 1 | 4 | 6 | 4 | 127.0 |  | 4 | 2
-       104 |  |  | 3 | 5 | 2 | 2 | 126.9 |  | 5 | 1
-       105 |  |  | 5 | 6 | 5 | 6 | 117.5 |  | 6 | 0
+    s Place | No. | Couple | Club | LW | TG | WW | SF | Total | Rule | Beaten
+       1 | 101 |  |  | 6 | 1 | 1 | 1 | 134.9 |  | 5
+       2 | 102 |  |  | 2 | 2 | 4 | 5 | 130.0 |  | 4
+       3 | 103 |  |  | 4 | 3 | 3 | 3 | 127.4 |  | 3
+       4 | 100 |  |  | 1 | 4 | 6 | 4 | 127.0 |  | 2
+       5 | 104 |  |  | 3 | 5 | 2 | 2 | 126.9 |  | 1
+       6 | 105 |  |  | 5 | 6 | 5 | 6 | 117.5 |  | 0
     h LW = LW, TG = TG, WW = WW, SF = SF
     h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
 === turnier 0 de wertungstabelle

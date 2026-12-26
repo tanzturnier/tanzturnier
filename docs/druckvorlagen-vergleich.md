@@ -1,8 +1,8 @@
 # Druckstücke vom Altprogramm – Katalog und Abgleich
 
 Stand 2026-12-25, gelesen aus der hier installierten Fassung des Altprogramms
-(Menüs, Listenauswahl und Dialoge). Zweck: Unsere Ausdrucke sollen im Aufbau denen entsprechen,
-die jeder kennt. Die Namen links sind die Bezeichnungen, wie sie im Altprogramm
+(Menüs, Listenauswahl und Dialoge). Zweck: Unsere Ausdrucke sollen inhaltlich vollständig sein;
+das Aussehen ist das eigene (Abschnitt 10). Die Namen links sind die Bezeichnungen, wie sie im Altprogramm
 im Menü oder in der Listenauswahl stehen.
 
 Beispiel-PDFs: 106 Stück (davon 32 Wertungsrichterzettel, siehe Abschnitt 9), gedruckt am 2026-12-25 aus einer Kopie der
@@ -243,25 +243,38 @@ Beobachtungen:
 
 ## 10. Abgleich unserer Ausdrucke (2026-12-25)
 
-Übernommen aus den Beispiel-PDFs:
+Der Abgleich gilt nur für den Inhalt. Das Seitenbild ist seit 2026-12-26 wieder
+das eigene; Rahmen, Balken und Spaltenfolge der Beispiele sind nicht das Vorbild.
 
-- Seitenbild aller Listen: Rahmen um die Seite, grauer Titelbalken (rechts
-  Kurzangaben und „Seite: 1/2“), Angabenkasten mit dem Kürzel dahinter auf
-  jeder Seite, Spaltenköpfe nur mit Linie, keine Streifen, Fußzeile unter dem
-  Rahmen.
-- Titel im gewohnten Wortlaut: „Wertungen der …“, „Rundenauslosung für die …“,
+Inhalt, der auf jeder Liste stehen muss:
+
+- Angaben zum Turnier: Datum, Ort, Form, Startgruppe, Startklasse, Turnierart;
+  je nach Liste dazu Veranstalter, Ausrichter, Paare, Kreuzvorgabe, Majorität
+  und die Kurzzeile mit WR, TL und BS.
+- Name der Liste mit Runde: „Wertungen der …“, „Rundenauslosung für die …“,
   „Qualifizierte Paare für die …“, „Ausgeschiedene Paare der …“.
-- Ergebnislisten: Nr., Paar mit Verein und LTV in der zweiten Zeile, Platz und
-  geschlagene Paare rechts.
-- Wertungstabelle Endrunde: „Majorität bei“, Spaltenlinien, „Summe“ ist die
-  laufende Summe der Tanzplätze (vorher: Summe der Platzziffern des Tanzes).
+- Ergebnislisten: Platz, Nr., Paar, Verein mit LTV, geschlagene Paare.
+- Wertungstabelle Endrunde: Majorität; „Summe“ ist die laufende Summe der
+  Tanzplätze.
 - Wertungstabelle gesamt/vorläufig: Wertungsrichter × Startnummern, 15 je
   Seite. Die Kreuze je Tanz stehen in `individuelle-wertungen` und `wertungen`.
-- Wertungen der Runde: zuerst Paar × Wertungsrichter, danach wie bisher die
-  Aufstellung je Tanz.
+- Wertungen der Runde: zuerst Paar × Wertungsrichter, danach die Aufstellung je
+  Tanz.
 - Wertungsrichterzettel nach Abschnitt 9; bis zu fünf Endrundenzettel je Blatt.
 
-Bewusst anders: Die Spalte „Punkte“ heißt bei uns „Geschl.“ (TSO C 16.2.2);
+Eigenes Seitenbild (`src/druck/zeichnen.cpp`):
+
+- Kein Seitenrahmen, kein Titelbalken, kein Angabenkasten.
+- Kopf auf jeder Seite: Veranstaltung groß, darunter Datum und Ort; dann links
+  das Turnier, rechts der Name der Liste, darunter eine Linie.
+- Angaben zum Turnier nur auf der ersten Seite, darunter eine feine graue Linie.
+- Tabellen mit grau hinterlegtem Spaltenkopf und hellen Zeilenstreifen;
+  Spaltenlinien nur in Wertungstabellen, fein und grau.
+- Der Verein hat eine eigene Spalte, der Platz steht vorn. Lange Namen brechen
+  in der Zelle um (höchstens drei Zeilen).
+- Wertungsrichterzettel sind Formulare und behalten ihren Rahmen.
+
+Weitere Unterschiede: Die Spalte „Punkte“ heißt bei uns „Geschl.“ (TSO C 16.2.2);
 Unterschriftslinien nur bei papierhafter Durchführung (TSO D 7.2); die
 eingekreisten Plätze (Bedeutung nicht geklärt) fehlen.
 
