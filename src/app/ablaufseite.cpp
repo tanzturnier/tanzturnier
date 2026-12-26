@@ -29,6 +29,7 @@
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/sonderfaelle.h"
+#include "kern/startbuch.h"
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
@@ -5625,6 +5626,21 @@ bool AblaufSeite::weiter()
     const int id = t->id;
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
+        if (const auto abweichend = abweichendeKlassen(*m_k.v, *t); !abweichend.empty()) {
+            // Wortlaut vorgegeben (docs/anforderungen-dtv.md 2.7)
+            QStringList paare;
+            for (int nr : abweichend) {
+                const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+                paare << QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString());
+            }
+            if (!frage(tr("Startberechtigung prüfen"),
+                       tr("Folgende Paare haben in Ihrem Startbuch eine abweichende Klassenangabe:\n%1\nBitte prüfen Sie, ob noch "
+                          "Laufzetteldaten nicht eingetragen wurden oder das \"Sieger\"-Flag vergessen wurde. Ist dies beides nicht der "
+                          "Fall, so müssen Sie ggf. den Start einzelner Paare ablehnen.")
+                           .arg(paare.join(QLatin1Char('\n'))),
+                       tr("Turnier beginnen")))
+                return false;
+        }
         beginneTurnier(*t, jetzt());
         break;
     case Ablaufschritt::Checkin: {

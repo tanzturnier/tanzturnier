@@ -9169,6 +9169,22 @@ A further warning leads to disqualification for step restriction. Disqualify now
         <source>Die ESV erlaubt zu diesem Turnier keine Nachmeldungen, nur mittanzende Sieger und Aufsteiger.</source>
         <translation>The ESV does not allow late entries for this competition, only winners dancing on and promoted couples.</translation>
     </message>
+    <message>
+        <source>Startberechtigung prüfen</source>
+        <translation>Check eligibility to start</translation>
+    </message>
+    <message>
+        <source>Folgende Paare haben in Ihrem Startbuch eine abweichende Klassenangabe:
+%1
+Bitte prüfen Sie, ob noch Laufzetteldaten nicht eingetragen wurden oder das &quot;Sieger&quot;-Flag vergessen wurde. Ist dies beides nicht der Fall, so müssen Sie ggf. den Start einzelner Paare ablehnen.</source>
+        <translation>The following couples have a different class in their start book:
+%1
+Please check whether start card data has not been entered yet or the &quot;winner&quot; flag was forgotten. If neither is the case, you may have to refuse individual couples the start.</translation>
+    </message>
+    <message>
+        <source>Turnier beginnen</source>
+        <translation>Start competition</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>

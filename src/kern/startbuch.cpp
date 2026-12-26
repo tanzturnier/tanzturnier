@@ -137,4 +137,27 @@ Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &
     return p;
 }
 
+std::vector<int> abweichendeKlassen(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<int> r;
+    if (!hatStartbuchbezug(v, t))
+        return r;
+    const std::string art = aufstiegsTurnierart(t.turnierart);
+    for (const Meldung &m : t.meldungen) {
+        if (m.status == Meldestatus::Abgemeldet || m.anwesenheit == Anwesenheit::FehltEntschuldigt
+            || m.anwesenheit == Anwesenheit::FehltUnentschuldigt || m.sonderstart != Sonderstart::Keine)
+            continue;
+        const Starter *s = findeStarter(v, m.starterId);
+        if (!s || s->art != StarterArt::Paar)
+            continue;
+        const auto b = std::find_if(s->startbuch.begin(), s->startbuch.end(), [&](const Startbuchstand &x) {
+            return aufstiegsTurnierart(x.turnierart) == art && !x.startklasse.empty();
+        });
+        if (b != s->startbuch.end() && gross(b->startklasse) != gross(t.startklasse))
+            r.push_back(m.startnummer);
+    }
+    std::sort(r.begin(), r.end());
+    return r;
+}
+
 } // namespace tz

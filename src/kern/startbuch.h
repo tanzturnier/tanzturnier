@@ -58,4 +58,9 @@ bool hatStartbuchbezug(const Veranstaltung &v, const Turnier &t);
 Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &b, int starterId,
                                   const Aufstiegstabellenwahl &tabelle = {});
 
+// Paare des Turniers, deren Startbuch in dieser Turnierart eine andere Klasse nennt
+// (Startnummern aufsteigend; docs/anforderungen-dtv.md 2.7, additiv 2026-12-26). Ohne
+// Abgemeldete und Fehlende, ohne mittanzende Sieger und Aufsteiger, ohne Paare ohne Buchdaten.
+std::vector<int> abweichendeKlassen(const Veranstaltung &v, const Turnier &t);
+
 } // namespace tz

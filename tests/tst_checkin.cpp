@@ -1,6 +1,7 @@
 // Check-in über die Veranstaltung: Bereich, Schnellsuche, Anwesenheit, Nachmeldung.
 // Nur erfundene Namen.
 #include "kern/checkin.h"
+#include "kern/startbuch.h"
 #include "kern/stammdaten.h"
 
 #include <QtTest>
@@ -127,6 +128,34 @@ private slots:
         v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
         QVERIFY(meldeNachImCheckin(v, 0, 3) > 0);
         QCOMPARE(meldungVon(v.turniere[0], 3)->anwesenheit, Anwesenheit::Anwesend);
+    }
+
+    // Startbuch mit anderer Klasse (docs/anforderungen-dtv.md 2.7)
+    void abweichendeKlasseLautStartbuch()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "D";
+        t.turnierart = "Standard";
+        v.turniere.push_back(t);
+        const char *klassen[] = {"D", "C", "C", "C", "", "C"};
+        for (int i = 0; i < 6; ++i) {
+            Starter s;
+            s.id = i + 1;
+            s.startbuch.resize(2);
+            s.startbuch[0].turnierart = "Latein"; // zählt hier nicht
+            s.startbuch[0].startklasse = "A";
+            s.startbuch[1].turnierart = "Standard";
+            s.startbuch[1].startklasse = klassen[i];
+            v.starter.push_back(s);
+            melde(v, v.turniere[0], s.id);
+        }
+        meldungVon(v.turniere[0], 3)->sonderstart = Sonderstart::MittanzenderSieger;
+        meldungVon(v.turniere[0], 4)->status = Meldestatus::Abgemeldet;
+        const int zwei = meldungVon(v.turniere[0], 2)->startnummer, sechs = meldungVon(v.turniere[0], 6)->startnummer;
+        QCOMPARE(abweichendeKlassen(v, v.turniere[0]), (std::vector<int>{std::min(zwei, sechs), std::max(zwei, sechs)}));
     }
 
     // Turnier aus der ESV: Nachmeldung nur mit deren Erlaubnis; Sieger und Aufsteiger immer
