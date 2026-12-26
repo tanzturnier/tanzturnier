@@ -40,10 +40,13 @@ std::string klein(std::string text)
     std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return text;
 }
-bool istPaarwettbewerb(const Turnier &t)
+// Paare, dazu Solo, Synchro Duo und Trio der WDSF: Runden nach Rules E.8
+// (Solo Rules I.11, Synchro Rules 14.1).
+bool wieEinzel(const Turnier &t)
 {
     const auto art = klein(t.wettbewerbsart);
-    return art.empty() || art == "einzel";
+    return art.empty() || art == "einzel" || art == "soloweiblich" || art == "solomaennlich" || art.starts_with("synchro duo ")
+           || art.starts_with("synchro trio ");
 }
 bool standardOderLatein(const Turnier &t)
 {
@@ -59,7 +62,7 @@ bool istWdsfOpenPaarturnier(const Turnier &t)
         const auto form = klein(text);
         return form == "wdsf open" || form == "wdsf international open" || form == "wdsf int. open";
     };
-    return (open(t.turnierform) || open(t.zulassung)) && !klein(t.wettbewerbsart).starts_with("solo") && standardOderLatein(t)
+    return (open(t.turnierform) || open(t.zulassung)) && wieEinzel(t) && standardOderLatein(t)
            && !istTenDance(t);
 }
 
@@ -74,7 +77,7 @@ bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln)
     if (regeln.verband != "WDSF" || hatEigenenRundenplan(t, regeln))
         return false;
     return istWdsfOpenPaarturnier(t)
-           || (!regeln.regeln.runden.wdsfTabelle.empty() && istPaarwettbewerb(t) && (standardOderLatein(t) || istTenDance(t)));
+           || (!regeln.regeln.runden.wdsfTabelle.empty() && wieEinzel(t) && (standardOderLatein(t) || istTenDance(t)));
 }
 
 bool istWdsfMeisterschaftOderCup(const Turnier &t)
@@ -163,6 +166,15 @@ std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gese
     if (istWdsfOpenPaarturnier(t))
         return wdsfOpenRundenfolge(paare, gesetzte, regeln);
     return folgeAusTabelle(regeln.regeln.runden.wdsfTabelle, paare, gesetzte, regeln, istTenDance(t) ? &t : nullptr);
+}
+
+bool wdsfPlanIstVorschlag(const Turnier &t, int paare, const Regelwerk &regeln)
+{
+    if (!nachWdsfPlan(t, regeln))
+        return false;
+    const auto &rr = regeln.regeln.runden;
+    const WdsfOpenRundenzeile *z = zeileMit(istWdsfOpenPaarturnier(t) ? rr.wdsfOpen : rr.wdsfTabelle, paare);
+    return z && z->vorschlag;
 }
 
 int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln)

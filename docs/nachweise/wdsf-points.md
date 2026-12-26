@@ -36,7 +36,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 5.2 | Random drawing, same heats for all dances | Implemented |
 | 5.3 | Fixed heats by number | Implemented |
 | 5.4 | Order of dances can be changed | Possible for every round until something has been entered |
-| 5.5 | Support the rules of all relevant WDSF competitions | Rules 2025 to 2027. Not built, although the rules are available: solo, synchro and choreographic competitions. No complete source: round tables above 192 couples (Open) and 280 couples, onScaleSkating, solo and duel finals |
+| 5.5 | Support the rules of all relevant WDSF competitions | Rules 2025 to 2027. Solo, synchro, choreographic and finals with solo dances are built for the 2027 rules, with a few assumptions that need confirmation. Above 192 couples (Open) and 280 couples the program only proposes rounds, up to 384 couples. No source: onScaleSkating and duel finals |
 | 5.6 | Redance | Not built. "Competition Management 2025 V2a" does not contain a redance any more, while this requirement does. Existing redance rounds are imported and calculated |
 | 5.7 | Disqualification according to WDSF rules | Implemented. The handbook is ambiguous about the place after a disqualification in the final, please confirm |
 | 5.8 | Star couples | Implemented |
@@ -71,7 +71,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 7.17 | Remember points | Long press on a number, up to three points for each dance |
 | 7.18 | Next dance only with the correct number of couples | Device and computer reject a different number at WDSF competitions |
 | 7.19 | Duplicate places in the final are shown as an error or blocked | Blocked |
-| 7.20 | Several couples in last place if two or more stop dancing | The scrutineer marks the couples, they are then placed last. The adjudicator cannot give the last place twice on the device |
+| 7.20 | Several couples in last place if two or more stop dancing | The adjudicator can give the last place to several couples on the device, after a confirmation. The result is calculated when the scrutineer has marked these couples |
 | 7.21 | Add a missing couple on the device | The adjudicator enters the number, the scrutineer accepts it, and the couple appears on all devices. Qualifying rounds only |
 | 7.22 | Calculate and show the checksum on the device from local data | Implemented with the examples of the WDSF as tests |
-| 7.23 | Checksums of all rounds available at any time, encrypted on a server | Printable at the computer at any time. On the device only the rounds judged there, not encrypted |
+| 7.23 | Checksums of all rounds available at any time, encrypted on a server | Printable at the computer at any time. The adjudicator sees the checksums of all own rounds on any device after signing in. Not encrypted |

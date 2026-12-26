@@ -334,7 +334,7 @@ final class Maske: UIView {
     private func tanzkopf(_ r: Runde, _ i: Int, _ heat: String?) {
         let n = r.startnummern.filter { !r.taenze[i].ausgefallen.contains($0) }.count
         let starter = r.starter.isEmpty ? t("paare", n) : t(Satz("starter", .zahl(n), .wort(texte.name(w.sprache, r.starter, r.starterEn))))
-        let rechts = heat ?? starter + (r.kreuzvorgabe > 0 ? " · " + t("weiterkommen", r.kreuzvorgabe) : "")
+        let rechts = heat ?? starter + (r.taenze[i].solo ? " · " + t("soloTanz") : "") + (r.kreuzvorgabe > 0 ? " · " + t("weiterkommen", r.kreuzvorgabe) : "")
         let titel = ueberschrift(text(name(r.taenze[i]), heat == nil ? 1.35 : 1.2, s.tinte, true))
         let daneben = text(rechts, heat == nil ? 1.0 : 1.1, heat == nil ? s.leise : s.tinte, heat != nil)
         inhalt.dazu(breit < s.e(18) ? Spalte([titel, daneben]) : Zeile([.init(v: titel, breite: .teil(1)), .init(v: daneben, breite: .wunsch, links: s.e(0.6))]), s.e(0.3))

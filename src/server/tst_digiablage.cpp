@@ -140,6 +140,9 @@ private slots:
         const auto h = neu.sendeAb(s, id, {{"werte", c}, {"fest", QJsonArray{4, 4}}, {"unterschrift", strich}, {"revision", 3}});
         QCOMPARE(h.status, 200);
         QCOMPARE(h.inhalt["wdsf"].toInt(), wdsfPruefsumme({{"Waltz", "111213"}, {"Quickstep", "141516"}}));
+        QVERIFY(neu.speichereAblage());
+        const QString nachher = dir.filePath("nachher.json");
+        QVERIFY(QFile::copy(DigiDienst::begleitdatei(pfad, "digi"), DigiDienst::begleitdatei(nachher, "digi")));
         const auto zeile = neu.status()["freigaben"].toArray().at(0).toObject()["wertungsrichter"].toArray().at(0).toObject();
         QVERIFY(zeile["unterschrieben"].toBool() && zeile["wdsf"].toInt() == h.inhalt["wdsf"].toInt());
         DigiDienst dritter;
@@ -158,6 +161,22 @@ private slots:
         const auto e = werte({{1, 1, 1, 0, 0, 0}, {1, 0, 0, 0, 1, 1}});
         QCOMPARE(dritter.speichereEntwurf(s, id, {{"werte", e}, {"fest", QJsonArray{4, 0}}, {"revision", 5}}).status, 200);
         QCOMPARE(dritter.speichereEntwurf(s, id, {{"werte", b}, {"fest", QJsonArray{4, 0}}, {"revision", 6}}).status, 409);
+        {   // WDSF 7.23: Die Prüfsumme bleibt nach dem Ende der Freigabe und auf einem anderen Gerät abrufbar, aber nur die eigene.
+            DigiDienst spaeter;
+            spaeter.setzeVeranstaltung(erfunden());
+            spaeter.setzeAblage(nachher);
+            spaeter.sperre(7, 0);
+            const auto summen = [&](int wr, const char *geraet) {
+                const auto an = spaeter.anmelden({{"pin", spaeter.pin(wr)}, {"geraet", geraet}, {"ersetzen", true}}, QHostAddress::LocalHost);
+                return spaeter.auftrag(an.inhalt["sitzung"].toString(), -1, -1).inhalt["pruefsummen"].toArray();
+            };
+            const QJsonArray eigene = summen(1, "anderes");
+            QCOMPARE(eigene.size(), 1);
+            QCOMPARE(eigene[0].toObject()["zahl"].toInt(), h.inhalt["wdsf"].toInt());
+            QCOMPARE(eigene[0].toObject()["runde"].toInt(), 0);
+            QVERIFY(!eigene[0].toObject()["rundenNameEn"].toString().isEmpty());
+            QVERIFY(summen(2, "g2").isEmpty());
+        }
     }
 
     void begleitdateien()

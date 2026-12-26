@@ -378,7 +378,8 @@ private slots:
         QCOMPARE(plan(86, 12), (std::vector<int>{36, 24, 12, 6, -6})); // Freilose vom ersten Ziel ab
         QCOMPARE(wdsfOpenRundenfolge(86, 12, *w).front().paare, 74);
         QCOMPARE(plan(192, 0).front(), 96);
-        QVERIFY(plan(193, 0).empty()); // Management 1.11: von Hand
+        QCOMPARE(plan(193, 0), (std::vector<int>{156, 96, 48, 24, 12, 6, -6})); // Management 1.11: Vorschlag (tst_wdsfarten)
+        QVERIFY(plan(385, 0).empty());
         QVERIFY(plan(12, 5).empty());  // weniger als 2 Kreuze: abgelehnt
 
         Turnier t;
@@ -459,11 +460,12 @@ private slots:
         QCOMPARE(plan(60, 6), (L{42, 24, 12, 6, -6}));
         QCOMPARE(plan(96, 12), (L{62, 48, 24, 12, 6, -6}));
         QCOMPARE(plan(280), (L{192, 96, 48, 24, 12, 6, -6}));
-        QVERIFY(plan(281).empty());
+        QCOMPARE(plan(281), plan(280)); // Vorschlag bis 384 Paare
+        QVERIFY(plan(385).empty());
         QCOMPARE(wdsfHoechstensGesetzt(t, 48, *w), 0);
         QCOMPARE(wdsfHoechstensGesetzt(t, 96, *w), 12);
         // Mindestens die Hälfte je Runde, außer beim Schnitt ins Finale (E.8.1.2).
-        for (int n = 7; n <= 280; ++n)
+        for (int n = 7; n <= 384; ++n)
             for (const GeplanteRunde &r : wdsfRundenfolge(t, n, 0, *w))
                 if (r.kreuze > 6)
                     QVERIFY2(2 * r.kreuze >= r.paare, qPrintable(QString::number(n)));

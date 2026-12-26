@@ -1530,7 +1530,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse))
                 h.push_back(satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
                                  t.startgruppe));
-            const auto soll = w->taenzeFuer(t.turnierart, t.startklasse);
+            const auto soll = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
             if (!soll.empty() && soll != t.taenze)
                 h.push_back(
                     satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
@@ -1603,6 +1603,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                     (frei.size() == 1 ? satz("Paar hat ein Freilos und steigt") : satz("Paare haben ein Freilos und steigen")),
                     verbinde(nr, ", ")));
             const int gemeldet = static_cast<int>(nummernErsteRunde(t, false).size());
+            if (wdsfPlanIstVorschlag(t, gemeldet, rw))
+                h.push_back(satz("Für %1 Paare hat die WDSF keine Rundentabelle: Die Rundenfolge ist ein Vorschlag. Von der Runde mit 96 Paaren an tanzen alle; "
+                                 "zusätzliche Freilose bestätigt der Sports Director.", gemeldet));
             if (const int max = wdsfHoechstensGesetzt(t, gemeldet, rw); max >= 0 && static_cast<int>(frei.size()) > max)
                 h.push_back(max == 0 ? satz("Das WDSF Competition Management sieht bei %1 Paaren keine Freilose vor.", gemeldet)
                                      : satz("Das WDSF Competition Management sieht bei %1 Paaren höchstens %2 Freilose vor.",

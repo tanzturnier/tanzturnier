@@ -10,7 +10,8 @@ namespace tz {
 
 bool hatAufstellung(const Turnier &t)
 {
-    return t.wettbewerbsart == "Formation" || t.wettbewerbsart == "FormationJMC" || t.wettbewerbsart == "SmallGroup";
+    return t.wettbewerbsart == "Formation" || t.wettbewerbsart == "FormationJMC" || t.wettbewerbsart == "SmallGroup"
+           || t.wettbewerbsart.ends_with(" Team"); // WDSF Synchro und Choreographic
 }
 
 std::string aktivenschluessel(const Aktiver &a)

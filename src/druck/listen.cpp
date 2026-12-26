@@ -1,6 +1,7 @@
 // Inhalt der Listen je Turnier und Runde: aus dem Modell werden Dokumente
 // (reine Daten) gebaut. Dazu Katalog, Rundenauswahl und Verfügbarkeit.
 #include "druck.h"
+#include "kern/solofinale.h"
 #include "kern/regelfassung.h"
 #include "kern/equality.h"
 #include "kern/beschluss.h"
@@ -427,7 +428,7 @@ void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t
         const auto &w = r.wertungen[ti];
         const auto &plaetze = e.ergebnis.tanzplaetze[ti];
         Abschnitt a;
-        a.ueberschrift = tanzName(taenze[ti]);
+        a.ueberschrift = tanzName(taenze[ti]) + (istSolotanz(t, r, static_cast<int>(ti)) ? tx(" (Solo, Gruppe)") : QString());
         a.zusammenhalten = true;
         a.spaltenlinien = true;
         a.spalten.append({tx("Nr."), 1.0, true});
@@ -737,7 +738,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
                     z.nummern << QString::number(nummern[static_cast<std::size_t>(i)]);
                 for (int tj = alleTaenze ? 0 : ti; tj < (alleTaenze ? anzahlTaenze : ti + 1); ++tj) {
                     const auto tu = static_cast<std::size_t>(tj);
-                    z.taenze << tanzName(taenze[tu]);
+                    z.taenze << tanzName(taenze[tu]) + (istSolotanz(t, *r, tj) ? tx(" (Solo, Gruppe)") : QString());
                     if (!los)
                         continue;
                     QStringList g;

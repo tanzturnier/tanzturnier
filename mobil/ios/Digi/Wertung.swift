@@ -382,6 +382,11 @@ final class Wertung {
         kennung = k
         veranstaltung = wort(n["veranstaltung"])
         runden = liste(n["runden"]).compactMap { karte($0) }.map { Runde($0) }
+        fremdeSummen = liste(n["pruefsummen"]).compactMap { karte($0) }.map { x in
+            var y = x
+            y["name"] = x["rundenName"]; y["nameEn"] = x["rundenNameEn"]
+            return Summe(y)
+        }
         for r in runden where boegen[r.freigabe]?.passtZu(r) == false { boegen[r.freigabe] = nil }
         ordne()
     }
@@ -621,9 +626,11 @@ final class Wertung {
             return
         }
         let zuPunkten = Regeln.punktmaengel(r, b).isEmpty // Wertung und Punkte widersprechen sich nicht
-        if zuPunkten && (r.istPlaetze || Regeln.kreuzStand(r, b, i).ok) { bestaetigeTanz(i); return }
+        let letzte = r.istPlaetze && Regeln.platzStand(r, b, i).letzte > 0 // WDSF 7.20: nachfragen
+        if zuPunkten && !letzte && (r.istPlaetze || Regeln.kreuzStand(r, b, i).ok) { bestaetigeTanz(i); return }
         let zeilen = Regeln.abweichungen(r, b).filter { $0.tanz == nil || $0.tanz == r.taenze[i] } + [Satz("bestaetigenText")]
-        u.frage(Rueckfrage(Satz(zuPunkten ? "abweichungTitel" : "wertungPruefen"), (zuPunkten ? [Satz("abweichungText")] : []) + zeilen, [
+        let kreuzzahl = zuPunkten && !letzte
+        u.frage(Rueckfrage(Satz(kreuzzahl ? "abweichungTitel" : "wertungPruefen"), (kreuzzahl ? [Satz("abweichungText")] : []) + zeilen, [
             .init(Satz("trotzdemBestaetigen"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.bestaetigeTanz(i) } },
             .init(Satz("zurWertung"), .haupt),
         ]))
@@ -746,11 +753,18 @@ final class Wertung {
         Regeln.pruefsumme((r.istAjs ? wertbar.filter { $0.istAjs && $0.turnierId == r.turnierId && $0.runde == r.runde } : [r]).map { ($0, bogen($0)) })
     }
     private var summenort: String { "\(rechner)/\(wr?.id ?? 0)/summen/\(kennung)" }
+    /// Vom Turnierrechner: Runden, die auf einem anderen Gerät abgegeben wurden (WDSF 7.23). Eigene Zahlen gehen vor.
+    private var fremdeSummen: [Summe] = []
+    var summen: [Summe] {
+        if wr == nil { return [] }
+        let e = eigeneSummen
+        return e + fremdeSummen.filter { x in !e.contains { $0.turnierId == x.turnierId && $0.runde == x.runde } }
+    }
     /// Bleiben bis zum Ende der Veranstaltung auf dem Gerät, zum Abgleich mit dem Ausdruck.
-    var summen: [Summe] { wr == nil ? [] : liste(ablage.lies(summenort)?["summen"]).compactMap { karte($0) }.map { Summe($0) } }
+    private var eigeneSummen: [Summe] { wr == nil ? [] : liste(ablage.lies(summenort)?["summen"]).compactMap { karte($0) }.map { Summe($0) } }
     private func merkeSumme(_ r: Runde) {
         guard let neu = summe(r).map({ Summe(r, $0) }) else { return }
-        var alle = summen
+        var alle = eigeneSummen
         if alle.contains(neu) { return }
         if let i = alle.firstIndex(where: { $0.turnierId == r.turnierId && $0.runde == r.runde }) { alle[i] = neu } else { alle.append(neu) }
         schreib(summenort, ["summen": alle.map(\.alsJson)])

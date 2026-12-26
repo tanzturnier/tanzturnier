@@ -82,7 +82,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     pruefsumme: (x) => f.wdsfSumme(x.runde, x.bogen),
     pruefsummeAjs: (x) => f.wdsfPruefsumme(x.runden.map((r, i) => [r.taenze[0].nameEn, f.wdsfText(r, x.boegen[i], 0)])),
     kreuzStand: (x) => { const { n, v, ok } = f.kreuzStand(x.runde, x.bogen.werte[x.tanz]); return { n, v, ok }; },
-    platzStand: (x) => f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz),
+    platzStand: (x) => { const { letzte, ...stand } = f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz); return stand; },
     fest: (x) => x.runde.taenze.map((_, i) => f.istFest(x.runde, x.bogen, i)),
     offenerTanz: (x) => f.offenerTanz(x.runde, x.bogen, x.ab),
     ajsHeat: (x) => f.ajsHeat(x.runde, x.bogen),

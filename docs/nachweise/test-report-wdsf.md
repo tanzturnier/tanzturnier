@@ -1,14 +1,14 @@
 # Test report for the WDSF certification
 
-Test run of 2026-12-26 11:08 UTC, program version `6bb303a253a4a0bee2ba49717afebdc09fb83f0d`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
+Test run of 2026-12-26 11:54 UTC, program version `5931aca54c271feb702956f6ba60410fe2a80af1`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
 
-Complete run: 72 test programs, 72 without errors. Self-test of the user interface: 815 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here.
+Complete run: 73 test programs, 73 without errors. Self-test of the user interface: 816 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here.
 
 Requirements are given in our own words. The WDSF interface was tested against a simulated server only. Test names are in German because they refer to the source code.
 
-Result: 71 items, 52 met, 2 described, 11 partly met, 3 deviates, 3 not met.
+Result: 71 items, 53 met, 2 described, 10 partly met, 3 deviates, 3 not met.
 
-Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 7.5, 7.6, 7.20, 7.23.
+Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 7.5, 7.6, 7.23.
 
 | No. | Requirement | Status | Implementation and remarks | Tests and results |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 5.2 | Random drawing, same heats for all dances (must) | met | Implemented | `tst_rundenablauf::auslosungsartenDerWdsf`: passed |
 | 5.3 | Fixed heats by number (must) | met | Implemented | `tst_rundenablauf::auslosungsartenDerWdsf`: passed |
 | 5.4 | Order of dances can be changed (must) | met | Possible for every round until something has been entered | `tst_rundenablauf::tanzfolgeDerRunde`: passed |
-| 5.5 | Support the rules of all relevant WDSF competitions (must) | partly met | Rules 2025 to 2027. Not built, although the rules are available: solo, synchro and choreographic competitions. No complete source: round tables above 192 couples (Open) and 280 couples, onScaleSkating, solo and duel finals | `tst_rundenablauf::wdsfTabelle`: passed; `tst_rundenablauf::wdsfOpenTabelle`: passed; `tst_rundenablauf::wdsfGleichstand`: passed; `tst_ajs::neueTurnierformenUndWertungsrichter`: passed |
+| 5.5 | Support the rules of all relevant WDSF competitions (must) | partly met | Rules 2025 to 2027. Solo, synchro, choreographic and finals with solo dances are built for the 2027 rules, with a few assumptions that need confirmation. Above 192 couples (Open) and 280 couples the program only proposes rounds, up to 384 couples. No source: onScaleSkating and duel finals | `tst_rundenablauf::wdsfTabelle`: passed; `tst_rundenablauf::wdsfOpenTabelle`: passed; `tst_rundenablauf::wdsfGleichstand`: passed; `tst_ajs::neueTurnierformenUndWertungsrichter`: passed; `tst_wdsfarten::soloDuoTrioNurSkating`: passed; `tst_wdsfarten::synchroPlan`: passed; `tst_wdsfarten::choreographicAbsolut`: passed; `tst_wdsfarten::solofinale`: passed; `tst_wdsfarten::grosseFelder`: passed |
 | 5.6 | Redance (must) | deviates | Not built. "Competition Management 2025 V2a" does not contain a redance any more, while this requirement does. Existing redance rounds are imported and calculated | `tst_auswertung::hoffnungsrundeUndGesetztePaare`: passed; `tst_wdsf::ergebnisseRedance`: passed; `tst_wdsf::hochladenGesetzteUndRedance`: passed |
 | 5.7 | Disqualification according to WDSF rules (must) | met | Implemented. The handbook is ambiguous about the place after a disqualification in the final, please confirm | `tst_auswertung::wdsfDisqualifikationInDerEndrunde`: passed; `tst_auswertung::wdsfAufrueckenSkatetOhneDisqualifiziertesPaar`: passed; `tst_ajs::disqualifikationWdsfImGesamtergebnis`: passed |
 | 5.8 | Star couples (must) | met | Implemented | `tst_rundenablauf::wdsfOpenTabelle`: passed; `tst_wdsf::sternpaareNachRangliste`: passed; `tst_wdsf::ergebnisseGesetztePaare`: passed |
@@ -79,7 +79,7 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 7.17 | Remember points (must) | met | Long press on a number, up to three points for each dance | `tst_digi::fehlendesPaarMelden`: passed; `digi_live`: passed |
 | 7.18 | Next dance only with the correct number of couples (must) | met | Device and computer reject a different number at WDSF competitions | `tst_digi::kreuzzahlMussBeiWdsfStimmen`: passed; `digi_live`: passed |
 | 7.19 | Duplicate places in the final are shown as an error or blocked (must) | met | Blocked | `tst_digi::endrunde`: passed; `digi_live`: passed |
-| 7.20 | Several couples in last place if two or more stop dancing (must) | partly met | The scrutineer marks the couples, they are then placed last. The adjudicator cannot give the last place twice on the device | `tst_digi::endrundeMitAusfall`: passed; `tst_sonderfaelle::ausfallEndrundeZweiPaare`: passed |
+| 7.20 | Several couples in last place if two or more stop dancing (must) | met | The adjudicator can give the last place to several couples on the device, after a confirmation. The result is calculated when the scrutineer has marked these couples | `tst_digi::mehrereLetzteNurWdsf`: passed; `tst_digi::endrundeMitAusfall`: passed; `tst_sonderfaelle::ausfallEndrundeZweiPaare`: passed; `digi_live`: passed |
 | 7.21 | Add a missing couple on the device (must) | met | The adjudicator enters the number, the scrutineer accepts it, and the couple appears on all devices. Qualifying rounds only | `tst_digi::fehlendesPaarMelden`: passed; `digi_live`: passed |
 | 7.22 | Calculate and show the checksum on the device from local data (must) | met | Implemented with the examples of the WDSF as tests | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed; `tst_druck::wdsfPruefsummen`: passed; `digi_live`: passed |
-| 7.23 | Checksums of all rounds available at any time, encrypted on a server (should) | partly met | Printable at the computer at any time. On the device only the rounds judged there, not encrypted | `tst_druck::wdsfPruefsummen`: passed |
+| 7.23 | Checksums of all rounds available at any time, encrypted on a server (should) | partly met | Printable at the computer at any time. The adjudicator sees the checksums of all own rounds on any device after signing in. Not encrypted | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed; `tst_druck::wdsfPruefsummen`: passed |

@@ -106,10 +106,18 @@ int kreuzvorgabeDerPhase(const Phase &p, int n, const std::string &form, int tei
 
 int alleWeiterBis(const Phase &p) { return p.auswahl && p.auswahl->kennung == kKreuzmehrheit ? zahlParameter(*p.auswahl, "alleBis") : 0; }
 
+// WDSF Synchro und Choreographic: keine Mehrheitsregel wie bei der Formation,
+// es entscheidet die Reihenfolge nach Kreuzen in den Grenzen der Phase.
+static bool ohneMehrheit(const Bausteinbezug &b)
+{
+    const std::string *w = parameter(b, "mehrheit");
+    return w && w->find("keine") != std::string::npos;
+}
+
 const Phase *mehrheitsphase(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     const Phase *p = kreuzphase(t, ri, regeln);
-    return p && p->auswahl->kennung == kKreuzmehrheit ? p : nullptr;
+    return p && p->auswahl->kennung == kKreuzmehrheit && !ohneMehrheit(*p->auswahl) ? p : nullptr;
 }
 
 const Phase *kreuzphase(const Turnier &t, int ri, const Regelwerk &regeln)
@@ -169,7 +177,9 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         return a;
     const Bausteinbezug &b = *p.auswahl;
     const int wr = static_cast<int>(effektiveWertungsrichter(t, r).size());
-    const int m = starterMitMehrheit(t, r);
+    // Ohne Mehrheitsregel zählt die verlangte Kreuzzahl, wie bei den Paaren.
+    const bool nachZahl = ohneMehrheit(b);
+    const int m = nachZahl ? std::min(n, r.zuQualifizieren) : starterMitMehrheit(t, r);
     // „Mindestens die Hälfte der Formationen der Vorrunde“: gerechnet auf das
     // Feld der Runde, höchstens die, die noch tanzen können.
     const int mindest = std::min(n, std::max({2, mindestzahl(b, static_cast<int>(r.startnummern.size())),
@@ -190,6 +200,11 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     if (alle) {
         soll = n;
         warum = satz("bis zu %1 am Start: Vor- und Endrunde mit allen", mal(alleWeiterBis(p)));
+    } else if (nachZahl) {
+        for (int k : schnitte)
+            if (soll == 0 && k >= std::max(m, mindest))
+                soll = k;
+        warum = satz("%1 nach der Zahl der Kreuze", mal(soll));
     } else if (m >= mindest) {
         soll = m;
         warum = satz("%1 mit Mehrheit der Kreuze (mindestens %2 von %3)", mal(m), mal(wr / 2 + 1), mal(wr));
@@ -221,7 +236,7 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
             soll = 0; // die Regel lässt keinen Schnitt zu: Turnierleitung
         }
     }
-    a.basis.platzgleichheitAmTeiler = !alle && soll > 0 && soll != m && m >= mindest;
+    a.basis.platzgleichheitAmTeiler = !alle && soll > 0 && soll != (nachZahl ? std::max(m, mindest) : m) && m >= (nachZahl ? 1 : mindest);
     a.basis.moeglicheSchnitte = schnitte;
 
     std::vector<std::string> quelle = b.fundstellen.empty() ? p.fundstellen : b.fundstellen;
@@ -262,8 +277,8 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
             o.begruendung = satz("Mehr als %1 in der nächsten Runde%2.", mal(hoechstGleich), fund);
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-            o.begruendung
-                = satz("Abweichend von der Mehrheit der Kreuze%1: Entscheidung der Turnierleitung mit Begründung.", fund);
+            o.begruendung = nachZahl ? satz("Abweichend von der verlangten Zahl%1: Entscheidung der Turnierleitung mit Begründung.", fund)
+                                     : satz("Abweichend von der Mehrheit der Kreuze%1: Entscheidung der Turnierleitung mit Begründung.", fund);
         }
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
@@ -407,6 +422,8 @@ int punkteschnittVorschlag(const Phase &p, int n)
 {
     const Bausteinbezug &b = *p.auswahl;
     int k = n <= zahlParameter(b, "alleBis") ? n : mindestzahl(b, n, "vorschlagAnteil", true);
+    if (const int v = zahlParameter(b, "vorschlag"); v > 0)
+        k = std::min(n, v);
     if (k == 0)
         k = n;
     if (const int h = zahlParameter(b, "hoechstens"); h > 0)

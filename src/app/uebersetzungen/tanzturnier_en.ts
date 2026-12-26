@@ -5817,6 +5817,70 @@ Chairperson’s password:</translation>
         <source>Hier lässt sich kein Paar melden.</source>
         <translation>No couple can be reported here.</translation>
     </message>
+    <message>
+        <source>Synchro Duo weiblich</source>
+        <translation>Synchro Duo Female</translation>
+    </message>
+    <message>
+        <source>Synchro Duo männlich</source>
+        <translation>Synchro Duo Male</translation>
+    </message>
+    <message>
+        <source>Synchro Trio weiblich</source>
+        <translation>Synchro Trio Female</translation>
+    </message>
+    <message>
+        <source>Synchro Trio männlich</source>
+        <translation>Synchro Trio Male</translation>
+    </message>
+    <message>
+        <source>Synchro Trio mix</source>
+        <translation>Synchro Trio Mixed</translation>
+    </message>
+    <message>
+        <source>Synchro Small Team</source>
+        <translation>Synchro Small Team</translation>
+    </message>
+    <message>
+        <source>Synchro Big Team</source>
+        <translation>Synchro Big Team</translation>
+    </message>
+    <message>
+        <source>Choreographic Small Team</source>
+        <translation>Choreographic Small Team</translation>
+    </message>
+    <message>
+        <source>Choreographic Big Team</source>
+        <translation>Choreographic Big Team</translation>
+    </message>
+    <message>
+        <source>Abweichend von der verlangten Zahl%1: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Different from the requested number%1: decision of the chairperson with a reason.</translation>
+    </message>
+    <message>
+        <source>In dieser Runde gibt es keine Solotänze.</source>
+        <translation>There are no solo dances in this round.</translation>
+    </message>
+    <message>
+        <source>Mehrere Paare auf dem letzten Platz.</source>
+        <translation>Several couples in last place.</translation>
+    </message>
+    <message>
+        <source>Für %1 Paare hat die WDSF keine Rundentabelle: Die Rundenfolge ist ein Vorschlag. Von der Runde mit 96 Paaren an tanzen alle; zusätzliche Freilose bestätigt der Sports Director.</source>
+        <translation>The WDSF has no round table for %1 couples: the sequence of rounds is a proposal. From the round with 96 couples on, all couples dance; additional exemptions are confirmed by the Sports Director.</translation>
+    </message>
+    <message>
+        <source>%1 wird in dieser Runde nicht getanzt.</source>
+        <translation>%1 is not danced in this round.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2 für %3 Paare, die aufgehört haben zu tanzen.</source>
+        <translation>%1: place %2 for %3 couples who stopped dancing.</translation>
+    </message>
+    <message>
+        <source>%1 nach der Zahl der Kreuze</source>
+        <translation>%1 by number of marks</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -9647,6 +9711,26 @@ Continue anyway?</translation>
     <message>
         <source>Nach Startnummern: in der ersten Runde aufsteigend, danach abwechselnd ab- und aufsteigend (TSO I 17.2, I 60.4.1).</source>
         <translation>By number: ascending in the first round, then alternately descending and ascending (TSO I 17.2, I 60.4.1).</translation>
+    </message>
+    <message>
+        <source>Solotänze …</source>
+        <translation>Solo dances …</translation>
+    </message>
+    <message>
+        <source>Finale mit Solotänzen: Nach jedem Solotanz folgt derselbe Tanz in der Gruppe, beide ergeben eine Wertung</source>
+        <translation>Final with solo dances: each solo dance is followed by the same dance as a group, both together receive one mark</translation>
+    </message>
+    <message>
+        <source>Solotänze</source>
+        <translation>Solo dances</translation>
+    </message>
+    <message>
+        <source>Welche Tänze werden im Finale erst solo und dann in der Gruppe getanzt? Beide Auftritte zusammen sind eine Wertung. Üblich sind zwei (%1).</source>
+        <translation>Which dances are danced solo first and then as a group in the final? Both performances together receive one mark. Two are usual (%1).</translation>
+    </message>
+    <message>
+        <source>%1 (Gruppe)</source>
+        <translation>%1 (group)</translation>
     </message>
 </context>
 <context>

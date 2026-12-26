@@ -34,6 +34,7 @@
 #include "kern/sonderfaelle.h"
 #include "kern/startbuch.h"
 #include "kern/rundenablauf.h"
+#include "kern/solofinale.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
@@ -883,7 +884,12 @@ QWidget *AblaufSeite::baueRundenermittlung()
             neu.push_back(liste->item(i)->data(Qt::UserRole).toString().toStdString());
         setzeTanzfolgeDerRunde(neu);
     });
+    m_solotaenze = knopf(tr("Solotänze …"), w);
+    m_solotaenze->setObjectName(QStringLiteral("solotaenze"));
+    m_solotaenze->setToolTip(tr("Finale mit Solotänzen: Nach jedem Solotanz folgt derselbe Tanz in der Gruppe, beide ergeben eine Wertung"));
+    connect(m_solotaenze, &QPushButton::clicked, this, &AblaufSeite::waehleSolotaenze);
     m_rundenForm->addRow(m_tanzfolge);
+    m_rundenForm->addRow(m_solotaenze);
     auto *los = m_losGruppe = new QGroupBox(tr("Auslosung der Gruppen"), w);
     auto *ll = new QVBoxLayout(los);
     auto *lz = new QHBoxLayout;
@@ -3150,6 +3156,53 @@ QString AblaufSeite::auslosungHtml(const Turnier &t, const Runde &r) const
     return grossesHtml(font(), QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
 }
 
+void AblaufSeite::waehleSolotaenze()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r)
+        return;
+    QDialog d(this);
+    d.setWindowTitle(tr("Solotänze"));
+    auto *l = new QVBoxLayout(&d);
+    const auto vorgabe = solotaenzeVorgabe(*t, regelnDesTurniers(*m_k.v, *t));
+    QStringList namen;
+    for (const std::string &tanz : vorgabe)
+        namen << anzeigeTanz(tanz);
+    auto *text = new QLabel(tr("Welche Tänze werden im Finale erst solo und dann in der Gruppe getanzt? Beide Auftritte zusammen sind eine Wertung. "
+                               "Üblich sind zwei (%1).")
+                                .arg(namen.join(QStringLiteral(", "))),
+                            &d);
+    text->setWordWrap(true);
+    l->addWidget(text);
+    std::vector<QCheckBox *> kaesten;
+    const auto taenze = effektiveTaenze(*t, *r);
+    for (std::size_t i = 0; i < taenze.size(); ++i) {
+        auto *k = new QCheckBox(anzeigeTanz(taenze[i]), &d);
+        k->setChecked(istSolotanz(*t, *r, static_cast<int>(i)));
+        l->addWidget(k);
+        kaesten.push_back(k);
+    }
+    auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    l->addWidget(b);
+    if (!fuehreAus(d))
+        return;
+    std::vector<std::string> neu;
+    for (std::size_t i = 0; i < kaesten.size(); ++i)
+        if (kaesten[i]->isChecked())
+            neu.push_back(taenze[i]);
+    Turnier *nt = turnier();
+    std::string fehler;
+    if (!nt || !setzeSolotaenze(*nt, nt->ablauf.runde, neu, regelnDesTurniers(*m_k.v, *nt), &fehler)) {
+        QMessageBox::warning(this, tr("Solotänze"), kernText(fehler));
+        return;
+    }
+    m_k.geaendert();
+    auffrischen();
+}
+
 void AblaufSeite::fuelleRundenermittlung()
 {
     Turnier *t = turnier();
@@ -3157,6 +3210,7 @@ void AblaufSeite::fuelleRundenermittlung()
     Runde *r = runde();
     if (!r)
         return;
+    m_rundenForm->setRowVisible(m_solotaenze, solofinaleMoeglich(*t, t->ablauf.runde, regelnDesTurniers(*m_k.v, *t)));
     m_rundenForm->setRowVisible(m_tanzfolge, verbandDesTurniers(*t) == Verband::WDSF && effektiveTaenze(*t, *r).size() > 1);
     m_fuellt = true;
     const bool ajs = istAjsRunde(*r);
@@ -3247,7 +3301,11 @@ void AblaufSeite::fuelleRundenermittlung()
     } else if (!vorrunde) {
         const auto &taenze = effektiveTaenze(*t, *r);
         QStringList zeilen;
-        for (std::size_t d = 0; d < taenze.size(); ++d) {
+        if (!r->solotaenze.empty())
+            for (const auto &[tanz, solo] : auftritteDerRunde(*t, *r))
+                zeilen << QStringLiteral("%1. ").arg(zeilen.size() + 1)
+                              + (solo ? tr("%1 (solo)") : tr("%1 (Gruppe)")).arg(anzeigeTanz(tanz)).toHtmlEscaped();
+        for (std::size_t d = 0; r->solotaenze.empty() && d < taenze.size(); ++d) {
             const QString name = anzeigeTanz(taenze[d]);
             zeilen << QStringLiteral("%1. ").arg(d + 1)
                           + (ajs && ajsTanzart(*r, static_cast<int>(d)) == AjsTanzart::Solo ? tr("%1 (solo)").arg(name) : name)
