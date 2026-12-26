@@ -5886,6 +5886,10 @@ Chairperson’s password:</translation>
         <translation>%1 by number of marks</translation>
     </message>
     <message>
+        <source>%1: Prüfsummen passen nicht zur PIN oder wurden verändert, verworfen</source>
+        <translation>%1: checksums do not match the PIN or were changed, discarded</translation>
+    </message>
+    <message>
         <source>Musik/DJ</source>
         <translation>Music/DJ</translation>
     </message>

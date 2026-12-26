@@ -6,6 +6,15 @@
 // Passt das Ergebnis nicht zusammen (Ersatz verlangt Neueres, als das System hat),
 // kommen alle aus dem Paket.
 //
+// Auch glibc und libstdc++ kommen vom System, solange sie neu genug sind. Sonst
+// (Rocky/Alma/RHEL 9, Debian 12, Ubuntu 22.04) startet das Programm mit denen aus
+// grundlage/ und deren Lader. Der Lader liegt als usr/bin/tanzturnier-lader neben dem
+// Programm: /proc/self/exe zeigt dann auf ihn, und Qt sucht daneben qt.conf. Die
+// Pfade bekommt er als Argument; über LD_LIBRARY_PATH erbten sie auch Browser und
+// xdg-open, und die liefen mit der fremden glibc nicht.
+//
+// Dieses Programm selbst läuft mit der glibc des Systems (paket.sh prüft: ab 2.34).
+//
 // TANZTURNIER_APPIMAGE_ZEIGEN=1 nennt die Bibliotheken aus dem Paket.
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -20,6 +29,7 @@
 
 static const char PROBE[] = "--appimage-probe";
 static char app[PATH_MAX];
+static char lader[PATH_MAX + 32];
 
 static int laedt(const char *name)
 {
@@ -100,21 +110,24 @@ int main(int argc, char **argv)
     *strrchr(app, '/') = 0;
     if (argc == 2 && strcmp(argv[1], PROBE) == 0)
         return probe();
+    snprintf(lader, sizeof lader, "%s/usr/bin/tanzturnier-lader", app);
 
     const char *alt = getenv("LD_LIBRARY_PATH");
     char *text = NULL;
-    for (int alle = 0; alle < 2; ++alle) {
-        const char *e = ersatz(alle);
+    int stufe = 0; // 0: was fehlt, 1: alle, 2: alle samt glibc und libstdc++
+    for (;; ++stufe) {
+        const char *e = ersatz(stufe > 0);
         // Ein leerer Eintrag hieße „aktueller Ordner“, deshalb ohne „:“ am Ende.
-        if (asprintf(&text, "%s%s", e, alt ? alt : "") < 0)
+        if (asprintf(&text, "%s%s%s%s", stufe == 2 ? app : "", stufe == 2 ? "/grundlage:" : "", e, alt ? alt : "") < 0)
             return 127;
         const size_t n = strlen(text);
         if (n && text[n - 1] == ':')
             text[n - 1] = 0;
-        if (probeMit(text))
+        // Passt auch Stufe 2 nicht, nennt ihr Start, was dem System wirklich fehlt.
+        if (stufe == 2 || probeMit(text))
             break;
     }
-    if (*text)
+    if (stufe < 2 && *text)
         setenv("LD_LIBRARY_PATH", text, 1);
     if (getenv("TANZTURNIER_APPIMAGE_ZEIGEN"))
         fprintf(stderr, "Aus dem Paket: %s\n", text);
@@ -125,6 +138,20 @@ int main(int argc, char **argv)
         return 127;
     setenv("FONTCONFIG_FILE", schriften, 0);
     argv[0] = programm;
+    if (stufe == 2) {
+        char **a = calloc((size_t)argc + 6, sizeof *a);
+        if (!a)
+            return 127;
+        a[0] = lader;
+        a[1] = "--library-path";
+        a[2] = text;
+        a[3] = "--argv0";
+        a[4] = programm;
+        memcpy(a + 5, argv, (size_t)argc * sizeof *a); // argv[0] ist das Programm
+        execv(lader, a);
+        fprintf(stderr, "Tanzturnier (AppImage): %s: %s\n", lader, strerror(errno));
+        return 127;
+    }
     execv(programm, argv);
     fprintf(stderr, "Tanzturnier (AppImage): %s: %s\n", programm, strerror(errno));
     return 127;

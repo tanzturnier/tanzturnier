@@ -1,14 +1,14 @@
 # Test report for the WDSF certification
 
-Test run of 2026-12-26 11:54 UTC, program version `5931aca54c271feb702956f6ba60410fe2a80af1`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
+Test run of 2026-12-26 12:41 UTC, program version `d5d3bc7081f2af247c8c78d7c23b7c90059d5aa0`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
 
-Complete run: 73 test programs, 73 without errors. Self-test of the user interface: 816 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here.
+Complete run: 74 test programs, 74 without errors. Self-test of the user interface: 816 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here.
 
 Requirements are given in our own words. The WDSF interface was tested against a simulated server only. Test names are in German because they refer to the source code.
 
-Result: 71 items, 53 met, 2 described, 10 partly met, 3 deviates, 3 not met.
+Result: 71 items, 54 met, 2 described, 9 partly met, 3 deviates, 3 not met.
 
-Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 7.5, 7.6, 7.23.
+Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 7.5, 7.6.
 
 | No. | Requirement | Status | Implementation and remarks | Tests and results |
 |---|---|---|---|---|
@@ -82,4 +82,4 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 7.20 | Several couples in last place if two or more stop dancing (must) | met | The adjudicator can give the last place to several couples on the device, after a confirmation. The result is calculated when the scrutineer has marked these couples | `tst_digi::mehrereLetzteNurWdsf`: passed; `tst_digi::endrundeMitAusfall`: passed; `tst_sonderfaelle::ausfallEndrundeZweiPaare`: passed; `digi_live`: passed |
 | 7.21 | Add a missing couple on the device (must) | met | The adjudicator enters the number, the scrutineer accepts it, and the couple appears on all devices. Qualifying rounds only | `tst_digi::fehlendesPaarMelden`: passed; `digi_live`: passed |
 | 7.22 | Calculate and show the checksum on the device from local data (must) | met | Implemented with the examples of the WDSF as tests | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed; `tst_druck::wdsfPruefsummen`: passed; `digi_live`: passed |
-| 7.23 | Checksums of all rounds available at any time, encrypted on a server (should) | partly met | Printable at the computer at any time. The adjudicator sees the checksums of all own rounds on any device after signing in. Not encrypted | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed; `tst_druck::wdsfPruefsummen`: passed |
+| 7.23 | Checksums of all rounds available at any time, encrypted on a server (should) | met | Printable at the computer at any time. The adjudicator sees the checksums of all own rounds on any device after signing in. Stored on the server with AES-256-GCM, one block per adjudicator, key derived from the PIN (PBKDF2). The scrutineer computer issues the PINs, so this does not protect against its operator. Please confirm that the PIN is acceptable as the password | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed; `tst_druck::wdsfPruefsummen`: passed |

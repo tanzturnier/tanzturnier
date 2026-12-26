@@ -1,11 +1,13 @@
-add_library(server STATIC webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
+include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake) # summenschutz.cpp (AES-256-GCM)
+add_library(server STATIC summenschutz.h summenschutz.cpp webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
     leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
     zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
     digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp
     digisuche.h digisuche.cpp digiverbindungen.h digiverbindungen.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(server PUBLIC kern texte daten http netz Qt6::Core Qt6::Network Qt6::WebSockets)
+target_link_libraries(server PUBLIC kern texte daten http netz Qt6::Core Qt6::Network Qt6::WebSockets
+    PRIVATE OpenSSL::Crypto)
 tz_vorkompiliert(server STD CORE NETZ)
 
 # Weboberfläche für Tablets und Monitore, vollständig eingebettet (offline).

@@ -30,6 +30,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <map>
 
 namespace tz {
 
@@ -260,13 +261,29 @@ QJsonObject DigiDienst::zustandAlsJson() const
                                   {"verworfen", b.verworfen},
                                   {"fest", zahlen(b.fest)},
                                   {"unterschrift", zahlen(b.unterschrift)},
-                                  {"wdsf", b.wdsfPruefsumme},
                                   {"ajsAbdruck", QString::fromStdString(b.ajsAbdruck)}};
         if (!b.punkte.empty()) { // additiv 2026-12-26: Punkte je Wertungsgebiet
             bj["gebiete"] = texte(b.gebiete);
             bj["punkte"] = zahlen(b.punkte);
         }
         boegen.append(bj);
+    }
+    // WDSF 7.23: Prüfsummen nie im Klartext, je Wertungsrichter mit seiner PIN verschlüsselt. Ohne
+    // PIN (nicht mehr in der Veranstaltung) kann sie niemand abrufen, dann entfallen sie.
+    std::map<int, QJsonArray> summenJeWr;
+    for (const auto &[schluessel, b] : m_boegen)
+        if (b.wdsfPruefsumme >= 0)
+            summenJeWr[b.wertungsrichterId].append(QJsonArray{b.turnierId, b.rundenIndex, b.tanz, b.wdsfPruefsumme});
+    QJsonArray summen;
+    for (const auto &[wr, liste] : summenJeWr) {
+        const QString pin = m_pins.value(wr);
+        if (pin.isEmpty())
+            continue;
+        Summenschluessel &k = m_summenschluessel[wr];
+        if (k.pin != pin)
+            k = summenschluessel(pin);
+        if (const QJsonObject block = verschluessleSummen(k, wr, liste); !block.isEmpty())
+            summen.append(block);
     }
     QJsonArray pinTurniere;
     for (int id : m_pinTurniere)
@@ -289,6 +306,7 @@ QJsonObject DigiDienst::zustandAlsJson() const
                        {"bindungen", bindungen},
                        {"freigaben", freigaben},
                        {"boegen", boegen},
+                       {"summen", summen}, // additiv 2026-12-26: Prüfsummen, verschlüsselt
                        {"protokoll", QJsonObject{{"nr", double(m_protokoll.letzteNr())},
                                                  {"hash", m_protokoll.letzterHash()},
                                                  {"befund", m_protokollBefund}}}};
@@ -309,6 +327,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
     m_bindungen.clear();
     m_freigaben.clear();
     m_boegen.clear();
+    m_summenschluessel.clear();
     for (const QJsonValue &v : o["pins"].toArray())
         if (const QString pin = v["pin"].toString(); !pin.isEmpty())
             m_pins.insert(v["wr"].toInt(), pin);
@@ -387,7 +406,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
         b.fest = zahlenAus(v["fest"]); // additiv 2026-12-25
         for (const QJsonValue &z : v["unterschrift"].toArray())
             b.unterschrift.push_back(zahlenAus(z));
-        b.wdsfPruefsumme = v["wdsf"].toInt(-1);
+        b.wdsfPruefsumme = v["wdsf"].toInt(-1); // Klartext nur in Dateien vor 2026-12-26, sonst unten aus "summen"
         b.gebiete = texteAus(v["gebiete"]);
         for (const QJsonValue &z : v["punkte"].toArray())
             b.punkte.push_back(zahlenAus(z));
@@ -411,6 +430,20 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
             continue;
         }
         m_boegen[{b.turnierId, b.rundenIndex, b.wertungsrichterId, b.tanz}] = std::move(b);
+    }
+    for (const QJsonValue &v : o["summen"].toArray()) {
+        const int wr = v["wr"].toInt();
+        const Summenschluessel k = summenschluessel(m_pins.value(wr), salzVon(v.toObject()));
+        const auto liste = entschluessleSummen(k, v.toObject());
+        if (!liste) {
+            if (verworfen)
+                *verworfen << QSATZ("%1: Prüfsummen passen nicht zur PIN oder wurden verändert, verworfen").arg(wrText(wr));
+            continue;
+        }
+        m_summenschluessel.insert(wr, k);
+        for (const QJsonValue &x : *liste)
+            if (const auto it = m_boegen.find({x[0].toInt(), x[1].toInt(), wr, x[2].toInt()}); it != m_boegen.end())
+                it->second.wdsfPruefsumme = x[3].toInt(-1);
     }
     return true;
 }

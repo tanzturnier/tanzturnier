@@ -28,4 +28,4 @@ After the last dance the adjudicator signs with a finger and submits. Device and
 
 ## Not included
 
-There is no qualified electronic signature. The checksums on the device are stored without encryption. Upload to the WDSF interface has been built against a simulated server only and is switched off.
+There is no qualified electronic signature. The checksums are stored encrypted on the scrutineer's computer (AES-256-GCM, key derived from the PIN of the adjudicator); that computer issues the PINs. The copy on the device itself is not encrypted. Upload to the WDSF interface has been built against a simulated server only and is switched off.
