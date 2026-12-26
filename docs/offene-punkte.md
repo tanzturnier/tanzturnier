@@ -68,7 +68,7 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
 ## ESV-Ergebnisdatei (2026-12-19)
 
 - Datei wird erzeugt (`src/esv`). Details und Quellen: `docs/schnittstelle-esv.md` Abschnitt 8.
-- Abruf und Versand über das Netz sind seit 2026-12-24 gebaut, für 1.6.2 und 2.0.0-wip (Abschnitt 9). Ohne Kennschlüssel nur gegen einen Nachbau geprüft; offen sind der erste Lauf gegen das Testsystem und die Punkte in Abschnitt 9.7. Der Import legt auch Formationen und JMD-Turniere an.
+- Abruf und Versand über das Netz sind seit 2026-12-24 gebaut, für 1.6.2 und 2.0.0-wip (Abschnitt 9). Ohne Kennschlüssel nur gegen einen Nachbau geprüft; offen sind der erste Lauf gegen das Testsystem und die Punkte in Abschnitt 9.7. Der Import legt auch Formationen und JMC-Turniere an.
 - Vor der Auslieferung: Sobald der offizielle Kennschlüssel der ESV da ist, kommt er beim Bauen ins Programm (nie ins Repository), und das Feld im Zugangsdialog entfällt. Bis dahin bleibt das Feld als Übergang (Entscheidung 2026-12-26).
 - Unklar laut Doku, vor dem ersten echten Upload klären:
   - Platz bei Disqualifikation

@@ -176,7 +176,7 @@
       "description": "Lizenztyp",
       "enum": [
         "TL",
-        "TL-JMD",
+        "TL-JMC",
         "WR-D",
         "WR-C",
         "WR-B-Std",
@@ -342,7 +342,7 @@
         "SoloWeiblich",
         "Duo",
         "SmallGroup",
-        "FormationJMD"
+        "FormationJMC"
       ],
       "javaType": "de.tanzsport.esv.api.v1.model.WettbewerbsartTyp"
     },
@@ -358,7 +358,7 @@
         "SoloWeiblich",
         "Duo",
         "SmallGroup",
-        "FormationJMD"
+        "FormationJMC"
       ],
       "javaType": "de.tanzsport.esv.api.v1.model.WettbewerbsartTyp"
     },
@@ -500,7 +500,7 @@
         "Std",
         "Lat",
         "Kmb",
-        "JMD",
+        "JMC",
         "SD-Std",
         "SD-Lat",
         "Jazz"
@@ -550,14 +550,14 @@
         "SenII-Std",
         "G55-Std",
         "LS66-Std",
-        "Jug-SoloM-JMD",
-        "Jug-SoloW-JMD",
-        "Jug-Duo-JMD",
-        "Jug-SG-JMD",
-        "Hgr-SoloM-JMD",
-        "Hgr-SoloW-JMD",
-        "Hgr-Duo-JMD",
-        "Hgr-SG-JMD"
+        "Jug-SoloM-JMC",
+        "Jug-SoloW-JMC",
+        "Jug-Duo-JMC",
+        "Jug-SG-JMC",
+        "Hgr-SoloM-JMC",
+        "Hgr-SoloW-JMC",
+        "Hgr-Duo-JMC",
+        "Hgr-SG-JMC"
       ]
     },
     "turnier": {
@@ -1058,7 +1058,7 @@
       }
     },
     "aufstiegsregeln": {
-      "description": "Aufstiegsregeln für Einzelwettbewerbe Std/Lat, später ggf. JMD",
+      "description": "Aufstiegsregeln für Einzelwettbewerbe Std/Lat, später ggf. JMC",
       "type": [
         "null",
         "object"
@@ -1136,7 +1136,7 @@
           "$ref": "#/definitions/startliga-nullable"
         },
         "startklasse": {
-          "description": "Ist-Startklasse des Starters (nur Einzelwettbewerbe Std/Lat und JMD)",
+          "description": "Ist-Startklasse des Starters (nur Einzelwettbewerbe Std/Lat und JMC)",
           "$ref": "#/definitions/startklasse-nullable"
         },
         "naechsteStartklasse": {
@@ -1144,15 +1144,15 @@
           "$ref": "#/definitions/startklasse-nullable"
         },
         "punkte": {
-          "description": "Punktestand für Einzelwettbewerbe Std/Lat, später ggf. JMD",
+          "description": "Punktestand für Einzelwettbewerbe Std/Lat, später ggf. JMC",
           "$ref": "#/definitions/punkte-platzierungen-ist-ziel"
         },
         "platzierungen": {
-          "description": "Stand der Platzierungen für Einzelwettbewerbe Std/Lat, später ggf. JMD",
+          "description": "Stand der Platzierungen für Einzelwettbewerbe Std/Lat, später ggf. JMC",
           "$ref": "#/definitions/punkte-platzierungen-ist-ziel"
         },
         "regeln": {
-          "description": "Aufstiegsregeln für Einzelwettbewerbe Std/Lat, später ggf. JMD",
+          "description": "Aufstiegsregeln für Einzelwettbewerbe Std/Lat, später ggf. JMC",
           "$ref": "#/definitions/aufstiegsregeln"
         },
         "flags": {
@@ -1356,7 +1356,7 @@
           "$ref": "#/definitions/startliga-nullable"
         },
         "startklasse": {
-          "description": "Ist-Startklasse des Starters (nur Einzelwettbewerbe Std/Lat und JMD)",
+          "description": "Ist-Startklasse des Starters (nur Einzelwettbewerbe Std/Lat und JMC)",
           "$ref": "#/definitions/startklasse-nullable"
         },
         "naechsteStartklasse": {
@@ -1364,15 +1364,15 @@
           "$ref": "#/definitions/startklasse-nullable"
         },
         "punkte": {
-          "description": "Punktestand für Einzelwettbewerbe Std/Lat, später ggf. JMD",
+          "description": "Punktestand für Einzelwettbewerbe Std/Lat, später ggf. JMC",
           "$ref": "#/definitions/punkte-platzierungen-ist-ziel"
         },
         "platzierungen": {
-          "description": "Stand der Platzierungen für Einzelwettbewerbe Std/Lat, später ggf. JMD",
+          "description": "Stand der Platzierungen für Einzelwettbewerbe Std/Lat, später ggf. JMC",
           "$ref": "#/definitions/punkte-platzierungen-ist-ziel"
         },
         "regeln": {
-          "description": "Aufstiegsregeln für Einzelwettbewerbe Std/Lat, später ggf. JMD",
+          "description": "Aufstiegsregeln für Einzelwettbewerbe Std/Lat, später ggf. JMC",
           "$ref": "#/definitions/aufstiegsregeln"
         },
         "flags": {
@@ -1616,7 +1616,7 @@
           "$ref": "#/definitions/ranglisten-rang"
         },
         "personen": {
-          "description": "Personen bei Einzelwettbewerben Standard/Latein/JMD, leer bei Formationen und Gruppen",
+          "description": "Personen bei Einzelwettbewerben Standard/Latein/JMC, leer bei Formationen und Gruppen",
           "type": "array",
           "items": {
             "$ref": "#/definitions/ranglisten-person"
@@ -2111,7 +2111,7 @@
         "JV",
         "STD",
         "LAT",
-        "JMD",
+        "JMC",
         "JAZZ",
         "DF",
         "SA"

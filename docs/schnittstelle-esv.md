@@ -5,6 +5,8 @@ Die Anbindung wird nur als Schnittstelle vorgesehen und nicht gegen echte Server
 
 **Stand 2026-12-24:** Abruf und Versand über das Netz sind gebaut, für 1.6.2 und 2.0.0-wip, siehe Abschnitt 9. Gegen die echte ESV weiterhin ungeprüft.
 
+**Stand 2026-12-26:** Jazz und Modern/Contemporary heißt hier durchgehend JMC, auch in den Schlüsseln (`FormationJMC`, `JMC`, `TL-JMC`). Die bisher veröffentlichten Fassungen 1.6.2 und 2.0.0-wip schreiben an diesen Stellen noch „JMD“; laut Auftraggeber stellt die nächste Fassung um. Die Schemakopie in `tests/daten/esv/schema/common.json` ist deshalb an diesen Stellen vorweggenommen. Gelesen wird beides, gesendet nur JMC.
+
 Quellen (im Folgenden mit Kürzel):
 - [D162] https://tanzsport.github.io/esv-docs/api/1.6.2/api-scrutiny/index.html
 - [D200] https://tanzsport.github.io/esv-docs/api/2.0.0-wip/api-scrutiny/index.html
@@ -62,7 +64,7 @@ Quelle: [D162]. Typen/Pflicht dort meist „nicht angegeben"; Ergänzung aus [SC
 - `personen[]{id (DTV-Nr.), titel, vorname, nachname, geschlecht (nur Einzelabruf Veranstaltung, sonst NULL), wdsfMin?, nationalitaet}`,
 - `club{id, name, ltv{id,name}}` (bei deutschen Paaren Pflicht), `staat`,
 - `meldungen[]{Turnier-ID, meldung (true=Meldung/false=Abmeldung), bestaetigt (Datum), startNr?, startsperre}`,
-- `startbuch[]?` (nur Einzel Std/Lat und JMD): `turnierart`, `startgruppe`, Ist-Liga, `startklasse`, Ziel-Startklasse, `punkte{ist,ziel}`, `platzierungen{ist,ziel}`, `regeln{minPunkte, platzierungBis}`, `flags{Laufzettel, Verwarnung Figurenbegrenzung}`.
+- `startbuch[]?` (nur Einzel Std/Lat und JMC): `turnierart`, `startgruppe`, Ist-Liga, `startklasse`, Ziel-Startklasse, `punkte{ist,ziel}`, `platzierungen{ist,ziel}`, `regeln{minPunkte, platzierungBis}`, `flags{Laufzettel, Verwarnung Figurenbegrenzung}`.
 
 **Ranglisten** (je Liste): `id`, `stand`, `starter[]{id, rang{rl, dm}, personen[]{id,titel,vorname,nachname}, club, punkte, anzahlTurniere}`.
 
@@ -87,20 +89,20 @@ Quelle: [D162]. Typen/Pflicht dort meist „nicht angegeben"; Ergänzung aus [SC
 - Einmalig: `endrundentabellen` (nur P/FP/JP; vor Turnierende NULL), `skatingtabellen` (nur B/A-Finals; `regel10`, `regel11?`).
 - Starter fremder Staaten ohne ID: nur Namen, ggf. Club, Staat.
 
-**WR-Zettel digital**: Array über alle WR (Element NULL, wenn nicht rein digital): `kreuzvorgabeVon/Bis` (bei Finale NULL), `starter[]{startNr, Werte je Tanz (Float oder „L" = Lift, NULL = nicht getanzt), summe}`, Unterschrift (Base64-PNG, 1 Bit, max. 400×200). Formation/JMD: 5 bzw. 4 virtuelle Tänze.
+**WR-Zettel digital**: Array über alle WR (Element NULL, wenn nicht rein digital): `kreuzvorgabeVon/Bis` (bei Finale NULL), `starter[]{startNr, Werte je Tanz (Float oder „L" = Lift, NULL = nicht getanzt), summe}`, Unterschrift (Base64-PNG, 1 Bit, max. 400×200). Formation/JMC: 5 bzw. 4 virtuelle Tänze.
 
 ### 2.3 Schlüsselverzeichnis (1.6.2)
-- Wettbewerbsarten: Einzel, FormationStdLat, Mannschaft, Solo, SoloMaennlich, SoloWeiblich, Duo, SmallGroup, FormationJMD.
+- Wettbewerbsarten: Einzel, FormationStdLat, Mannschaft, Solo, SoloMaennlich, SoloWeiblich, Duo, SmallGroup, FormationJMC.
 - Turnierformen: DM, DP, DC, RLT, RSRLT, GM, LM, OT, ET, IET, IM, IT, PDT, LT, IMK, MK, RM.
 - Startgruppen: KinI, KinII, Kin, JunI, JunII, Jug, Hgr, HgrII, SenI–SenIV, U21, MCI, MCII (Kombinationen wie Jug/Hgr möglich).
 - Startklassen/Ligen: BSW, D, C, B, A, S, PD, 1BL, 2BL, RL, OL, LL, VL.
-- Turnierarten: Std, Lat, Kmb, JMD, SD-Std, SD-Lat.
-- Tänze: LW, TG, WW, SF, QU, SB, CC, RB, PD, JV, STD, LAT, JMD, DF, SA.
+- Turnierarten: Std, Lat, Kmb, JMC, SD-Std, SD-Lat.
+- Tänze: LW, TG, WW, SF, QU, SB, CC, RB, PD, JV, STD, LAT, JMC, DF, SA.
 - Runden: 1, R, 2–9, F (Redance R; 1. VR = 1A, 2. VR = 1B; Formation FA/FB).
-- Wertungstypen: K (Kreuze), M (Mannschaftspunkte), P (Platzwertung), FK/FP (Formation), JK/JP (JMD), JS (Judging System).
+- Wertungstypen: K (Kreuze), M (Mannschaftspunkte), P (Platzwertung), FK/FP (Formation), JK/JP (JMC), JS (Judging System).
 - Landesverbände: HATV, HTV, LTVBerlin, LTVBr, LTVBremen, LTVB, LTVS, NTV, SLT, TBW, TMV, TNW, TRP, TSH, TTSV, LTVSA.
-- Lizenzen: TL, TL-JMD; WR-D, WR-C, WR-B-Std/Lat, WR-A-Std/Lat, WR-S-Std/Lat, WR-S-RL-…, WR-S-DM-…; WR-F1, WR-F2, WR-F-BL, WR-F-DM; WR-J1, WR-J2, WR-J1-DM, WR-J2-DM.
-- Ranglisten-IDs: JunII-Std/Lat, Jug-Std/Lat, Hgr-Std/Lat, Hgr-RS-Std/Lat, SenI-Std, SenII-Std, G55-Std, LS66-Std, Jug/Hgr-SoloM/SoloW/Duo/SG-JMD.
+- Lizenzen: TL, TL-JMC; WR-D, WR-C, WR-B-Std/Lat, WR-A-Std/Lat, WR-S-Std/Lat, WR-S-RL-…, WR-S-DM-…; WR-F1, WR-F2, WR-F-BL, WR-F-DM; WR-J1, WR-J2, WR-J1-DM, WR-J2-DM.
+- Ranglisten-IDs: JunII-Std/Lat, Jug-Std/Lat, Hgr-Std/Lat, Hgr-RS-Std/Lat, SenI-Std, SenII-Std, G55-Std, LS66-Std, Jug/Hgr-SoloM/SoloW/Duo/SG-JMC.
 
 ## 3. Unterschiede 2.0.0-wip gegenüber 1.6.2
 Quelle: [D200], [SCH]. 2.0.0 ist „work in progress", Details können sich ändern.
@@ -108,7 +110,7 @@ Quelle: [D200], [SCH]. 2.0.0 ist „work in progress", Details können sich änd
 - **Levels und Content Negotiation**: Level 1 = kompatibel zu 1.6.2, Level 2 = zusätzliche Felder bei gleichen URLs; Media-Types `…v1.<ressource>.l1|l2+json`; JSON-Schemata (Draft-06) je Endpunkt.
 - **Pfade**: `funktionaer/{personenId}/{jahr}` und `funktionaere/{jahr}` (Jahr `JJJJ`, laut Changelog optional, Default aktuelles Jahr; Gesamtliste liefert jetzt auch Namen). Übrige Pfade unverändert.
 - **Neue Codes**: 405, 406, 415. `X-DTV-Pruefsumme` entfällt → `endergebnis` (bool) im Ergebnis.
-- **Formation/JMD/Gruppen**: nur noch über Level 2 abrufbar (Veranstaltung, Startlisten).
+- **Formation/JMC/Gruppen**: nur noch über Level 2 abrufbar (Veranstaltung, Startlisten).
 - **Veranstaltung**: Feld heißt `bemerkung` (nicht `bemerkungen`).
 - **Startliste Level 2**: `team.trainer`, `team.musikTitel`, `team.kapitaen`; `personen[].startaufstellung`; `aufstellung{min,max,ausland}`; `startbuch` immer gefüllt und mit `wettbewerbsart`; `naechsteStartklasse`, `startliga`; Meldung: `turnierId`, `startNr` (ESV-vergeben, nur Formation/Gruppen). Changelog: Trainer bei Gruppen/Formationen entfernt – Widerspruch zum Schema, unklar.
 - **Ergebnis Level 2**: Pflichtfelder jetzt alle vorhanden (null-bar), `additionalProperties:false`; neu `endergebnis`, `moderatoren[]`, `protokoll[]`, `wr[].kuerzel` (max. 3 Zeichen), `ablauf[].platz`, `ablauf[].startreihenfolge`, `ablauf[].kreuzvorgabe{von,bis}`, `stichrunden[]` (Rundenschlüssel **PSR**, **RSR**), `starter[].startgruppe/startklasse/wettbewerbsart` (**korrigiert 2026-12-19:** `ergebnis.punkteGesamt`/`laufzettel` sind nicht neu, sie stehen über `starter-ergebnis` auch im Level-1-Schema), `stichrundenwertung{stichrunde, wertung}`, `stichrundentabellen`. tl/bs/ch: nur erster Eintrag wird verarbeitet.
@@ -133,7 +135,7 @@ Gemeinsam: alle Objekte `additionalProperties:false`; „Pflicht, aber null-bar"
 | Fläche | `id` **string**, `typ` string, `laenge`, `breite` number |
 | Turnier | Pflicht: `id` int, `datumVon/Bis`, `startzeitPlan` string, `wettbewerbsart`, `turnierform`, `startgruppe`, `startklasseLiga`, `turnierart`, `zulassung[]`, `wanderpokal` bool, `turnierrang` int 1–2, `aufstiegsturnier` bool; optional: `startzeitPlanKorrigiert`, `titel`, `veranstalter`, `ausrichter`, `flaechenId`, `ranglistenId`, `wdsfTurnierId` (null/int), `startgebuehr` (null/number/string), `bemerkungen`, `wertungsrichter[]` (DTV-Nrn.), `turnierleiter`, `beisitzer`, `chairman` (DTV-Nr.) |
 
-Aufzählungen Turnier: wettbewerbsart (9 Werte s. 2.3); turnierform: DM, DP, DC, RLT, RS, GM, LM, OT, ET, IET, IM, IT, PDT, LT, IMK, Mk, RM, AT, RT; startgruppe inkl. G55, Ls66; startklasseLiga: null, BSW … PD, 1BL, 2BL, RL, OL, LL, VL; turnierart: Std, Lat, Kmb, JMD, SD-Std, SD-Lat, Jazz; zulassung: WDSF, EU, DTV + LTV-Namen; ranglistenId: null, "" (ESV liefert leeren String statt null) oder Rangliste.
+Aufzählungen Turnier: wettbewerbsart (9 Werte s. 2.3); turnierform: DM, DP, DC, RLT, RS, GM, LM, OT, ET, IET, IM, IT, PDT, LT, IMK, Mk, RM, AT, RT; startgruppe inkl. G55, Ls66; startklasseLiga: null, BSW … PD, 1BL, 2BL, RL, OL, LL, VL; turnierart: Std, Lat, Kmb, JMC, SD-Std, SD-Lat, Jazz; zulassung: WDSF, EU, DTV + LTV-Namen; ranglistenId: null, "" (ESV liefert leeren String statt null) oder Rangliste.
 
 ### Startliste Level 2 (`startliste-level2.json`)
 | Objekt | Felder |
@@ -185,7 +187,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | turnierform | `turnierform` | ✔ (Enum-Werte abgleichen) |
 | startgruppe | `startgruppe` („Hgr.") | ~ (ESV-Kürzel „Hgr" ohne Punkt) |
 | startklasseLiga | `startklasse` | ✔ |
-| turnierart | `turnierart` („Standard") | ~ (ESV: Std/Lat/Kmb/JMD/…) |
+| turnierart | `turnierart` („Standard") | ~ (ESV: Std/Lat/Kmb/JMC/…) |
 | zulassung[] | `zulassung` (ein String) | ~ (ESV: Array) |
 | wanderpokal, turnierrang, aufstiegsturnier | – | ✘ |
 | ranglistenId, wdsfTurnierId, startgebuehr, bemerkungen | – | ✘ |
@@ -257,7 +259,7 @@ Aus dem Gesehenen ableitbarer Bedarf: eigene Felder für Portal-IDs (Veranstaltu
 
 > Teilweise überholt (2026-12-19): `common.json` und die Ergebnis-Schemata Level 1/2 sind jetzt gelesen (Abschnitt 8). Offen für das Ergebnis: siehe 8.7.
 - Basis-URL, Sandbox-URL und Kennschlüssel-Vergabe: in der Doku nicht genannt; wer vergibt Token für ein neues Programm?
-- Soll Level 1 (1.6.2) oder Level 2 (2.0.0-wip) umgesetzt werden? 2.0 ist noch nicht final; Formation/JMD gibt es nur in Level 2.
+- Soll Level 1 (1.6.2) oder Level 2 (2.0.0-wip) umgesetzt werden? 2.0 ist noch nicht final; Formation/JMC gibt es nur in Level 2.
 - Fehlende Schemata/Quellen: `common.json`, Level-1-Schemata und weitere Level-2-Schemata (Funktionäre, Ranglisten, Aufstiegstabelle, Ausfall, WR-Zettel) nicht gelesen; Datentypen fehlen in 1.6.2 weitgehend.
 - Widersprüche in der Doku (Namen in Gesamtstartliste, Trainer bei Gruppen, `bemerkung`/`bemerkungen`, `meldungen`/`startmeldungen`) → bei Umsetzung gegen Schema/Praxis prüfen.
 - Dokument nennt Stand 2015–2020; aktuelle ESV-Praxis (z. B. Authentifizierungsverfahren, neue Turnierformen) ungeprüft.
@@ -361,12 +363,12 @@ Rundenablauf (`ergebnis-rundenablauf-l1/-l2`):
 - `typ`: K, M, P, FK, FP, JK, JP, JS.
 - Nur L2:
   - `platz`: nur PSR/RSR, sonst null.
-  - `startreihenfolge`: nur Gruppen/Formation und JMD-Einzel.
+  - `startreihenfolge`: nur Gruppen/Formation und JMC-Einzel.
   - `kreuzvorgabe`: `{von, bis}` bei K/FK/JK, sonst null.
 - Unsere Zuordnung:
   - Kreuzrunden zählen 1, 2, …; die Endrunde ist `"F"`.
   - `kreuzvorgabe` = `Runde::zuQualifizieren` als von = bis (Annahme).
-  - `startreihenfolge` = Startnummern in ausgeloster Folge, nur Gruppen, Formationen und JMD-Einzel (Annahme: Startnummern).
+  - `startreihenfolge` = Startnummern in ausgeloster Folge, nur Gruppen, Formationen und JMC-Einzel (Annahme: Startnummern).
 
 Starter (`ergebnis-starter-l1/-l2`), alle Felder Pflicht:
 
@@ -380,7 +382,7 @@ Starter (`ergebnis-starter-l1/-l2`), alle Felder Pflicht:
 | `meldungsTyp` | 1 R / 2 NM / 3 NMS / 4 NMA | | `Meldestatus` (nur 1/2) |
 | `sterne` | null/int | gesetzte Paare | `null` (Modellbedarf) |
 | `startgruppe`, `startklasse` (L2) | Enum/null | ursprüngliche Werte des **Starters** laut Startliste | eigene Einstufung laut Startbuch zur Turnierart (z. B. Doppelstart, seit 2026-12-21), je Wert nur, wenn ESV-Schlüssel; sonst vom Turnier übernommen, wenn eindeutig (Senioren V: Hinweis) |
-| `wettbewerbsart` (L2) | Enum/null | nur JMD-Einzel | nur bei Solo*/Duo |
+| `wettbewerbsart` (L2) | Enum/null | nur JMC-Einzel | nur bei Solo*/Duo |
 | `ergebnis` | null/Objekt | NULL bei Status 2/3 oder reiner Startliste | `gesamtergebnisImTurnier()` |
 | `wertung` | null/Array je Runde | nicht getanzte Runde null, Runden nach Ausscheiden weglassen, nicht getanzter Tanz null | `Runde::wertungen`, `effektiveKreuze`, `werteEndrundeImTurnier` |
 | `stichrundenwertung` (L2) | null/`{stichrunde (0-basiert), wertung}` | | `null` |
@@ -417,7 +419,7 @@ Wertungsformen ([D162-E]/[D200-E], [S-BSP]):
 | Unser Begriff | ESV |
 |---|---|
 | Tänze „Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive“ | LW, TG, WW, SF, QU, SB, CC, RB, PD, JV |
-| Rundenart Vorrunde/Zwischenrunde (n-te Kreuzrunde) | `n` (Zahl 1–9), Typ K (Einzel), FK (Formation Std/Lat), JK (JMD) |
+| Rundenart Vorrunde/Zwischenrunde (n-te Kreuzrunde) | `n` (Zahl 1–9), Typ K (Einzel), FK (Formation Std/Lat), JK (JMC) |
 | Rundenart Endrunde | `"F"`, Typ P / FP / JP |
 | Anwesenheit Anwesend / FehltEntschuldigt / FehltUnentschuldigt | status 1 / 2 / 3 |
 | Meldestatus Regulär / Nachgemeldet | meldungsTyp 1 / 2 |
@@ -563,7 +565,7 @@ Laut Doku 1.6.2/2.0.0, Abschnitt „Wertungsrichterzettel digital“:
   - Je Element: `kreuzvorgabeVon/Bis` (Finale null) und `starter[]{startNr, Wertungen je Tanz (Zahl oder „L“ für Lift, null = nicht getanzt), summe}`.
   - Dazu die Unterschrift als Base64-PNG, 1 Bit, höchstens 400×200 Pixel.
   - Level 2 zusätzlich `wr{id, vorname, nachname}`.
-- Formation/JMD: 5 bzw. 4 virtuelle Tänze (Wertungsgebiete).
+- Formation/JMC: 5 bzw. 4 virtuelle Tänze (Wertungsgebiete).
 
 Zusammenhang mit der Ergebnisdatei:
 - Das Ergebnis enthält die ausgewerteten Wertungen, also Kreuze bzw. Plätze nach Lift-Ersatz.
@@ -646,7 +648,7 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 - Übernommen: Titel, Datum, Turnierstätte, Ausrichter, Flächen, Turniere mit ESV-Turnier-ID (Feld Turniernummer, Schlüssel für den Upload), Startgruppe, Klasse, Turnierart, Startzeit (die korrigierte hat Vorrang), Startgebühr, Wertungsrichter mit DTV-Nummer, Turnierleiter, Beisitzer, Chairperson, Starter mit DTV-Nummern und Startbuch, Meldungen. Abmeldungen kommen als abgemeldet.
 - Einzelwettbewerbe Standard, Latein und Kombination.
 - Formation Standard/Latein (`FormationStdLat`): Wettbewerbsart „Formation“ des Regelwerks, Liga ausgeschrieben (`1BL` → „1. Bundesliga“ … `LL` → „Landesliga“), ein Vortrag je Runde. Starter sind Teams mit Name, Verein, Trainer, Musiktitel und der Starter-ID der ESV. `LT` in der 1. Bundesliga wird zur Form `LT1`.
-- JMD (`FormationJMD`, `SmallGroup`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, Turnierart `JMD` oder `Jazz`): Die Wettbewerbsart behält den Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei. Formation und Small Group kommen als Team, Solisten als Einzelstarter, Duos als zwei Personen. Den Ablauf führt das Regelwerk TSO 2027 ab Revision 4 (`docs/wettbewerbsarten/jmd.md` Abschnitt 8). Die TSO 2026 führt JMD nicht: Dort sind die Turniere nur angelegt, und der Bericht sagt das. Offen: Die ESV nennt keinen Schlüssel für das Qualifikationsturnier Solo/Duo (`QT` im Regelwerk).
+- JMC (`FormationJMC`, `SmallGroup`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, Turnierart `JMC` oder `Jazz`): Die Wettbewerbsart behält den Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei. Formation und Small Group kommen als Team, Solisten als Einzelstarter, Duos als zwei Personen. Den Ablauf führt das Regelwerk TSO 2027 ab Revision 4 (`docs/wettbewerbsarten/jmc.md` Abschnitt 8). Die TSO 2026 führt JMC nicht: Dort sind die Turniere nur angelegt, und der Bericht sagt das. Offen: Die ESV nennt keinen Schlüssel für das Qualifikationsturnier Solo/Duo (`QT` im Regelwerk).
 - Aufstellung einer Formation oder Gruppe (Aktive, Startaufstellung, Mindest-, Höchst- und Ausländerzahl) steht seit 2026-12-26 am Starter; der Kapitän fällt weg.
 - Grenzen: Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt Nord, Süd und West, der Bericht bittet um die Wahl. Die Solo-Formation Standard/Latein hat in der ESV keinen eigenen Schlüssel und kommt als „Formation“.
 - Mannschaftswettbewerbe bleiben weg und stehen im Bericht.

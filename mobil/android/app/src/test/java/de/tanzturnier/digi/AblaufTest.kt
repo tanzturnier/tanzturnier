@@ -108,6 +108,39 @@ class AblaufTest {
         assertNotNull(ablage.lies("${r.k}/4/bogen/v/k"))
     }
 
+    /** Formation: Punkte je Wertungsgebiet antippen, dann die daraus vorbelegten Kreuze samt Summe. */
+    @Test fun formationErstPunkteDannKreuze() {
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        e.wertung = r
+        val ablage = Dateiablage(File(app.filesDir, "wertung"))
+        ablage.schreib("${r.k}/sitzung", mapOf("sitzung" to "s", "wr" to mapOf("id" to 4, "kennung" to "A", "name" to "Erika Muster", "sprache" to "de"), "aktiv" to "fk"))
+        ablage.schreib("${r.k}/4/auftrag", mapOf("version" to 1, "veranstaltungskennung" to "v", "runden" to listOf(karte(gemeinsam("digi-ablauf.json")["runden"])!!["fk"])))
+        val a = starte()
+        fun taste(x: String) = knoepfe(a.window.decorView).first { it.contentDescription?.toString() == x || it.text.toString() == x }
+        assertTrue(texte(a).containsAll(listOf("TQ", "Technical Quality", "0 = Lift", "MM", "8 Punkte fehlen")))
+        assertFalse(taste("Weiter zu den Kreuzen").isEnabled)
+        assertTrue("Lift in TQ", taste("0 Punkte").isEnabled)
+        taste("9 Punkte").performClick()
+        assertFalse("in MM gibt es keine 0", taste("0 Punkte").isEnabled)
+        for (x in listOf(8, 8, 8, 5, 6, 7, 7)) taste("$x Punkte").performClick() // 13: 17, 11: 16, 14: 11, 12: 14
+        assertTrue(texte(a).containsAll(listOf("✓", "17", "16", "11", "14")))
+        taste("Weiter zu den Kreuzen").performClick()
+        assertTrue(taste("Nr. 11, Summe 16").isSelected)
+        assertFalse(taste("Nr. 12, Summe 14").isSelected)
+        assertEquals("13\n17", taste("Nr. 13, Summe 17").text.toString())
+        assertTrue(texte(a).any { it.contains("2 von 2") })
+        // Gleiche Summe an der Grenze: Der Hinweis steht da, bis die Kreuze vollständig sind.
+        taste("Punkte ändern").performClick()
+        taste("Nr. 12, MM: 7").performClick()
+        taste("9 Punkte").performClick()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1)) // sonst Doppeltipp
+        taste("Weiter zu den Kreuzen").performClick()
+        fun hinweis() = sichtbar(a).any { it == "Gleiche Summe, bitte selbst entscheiden: Nr. 11, 12" }
+        assertFalse("die Kreuze passen noch", hinweis())
+        taste("Nr. 11, Summe 16").performClick()
+        assertTrue(hinweis())
+    }
+
     /** Ohne gespeicherte Anmeldung gibt es nichts fortzusetzen. */
     @Test fun halbeAnmeldungFuehrtZurStartseite() {
         e.wertung = Rechner("ab".repeat(32), 8190, "127.0.0.1")
@@ -117,6 +150,10 @@ class AblaufTest {
     private fun knoepfe(v: View): List<android.widget.Button> =
         if (v is android.widget.Button) listOf(v) else if (v is ViewGroup) (0 until v.childCount).flatMap { knoepfe(v.getChildAt(it)) } else emptyList()
 
+    private fun sichtbar(a: MainActivity): List<String> {
+        fun alle(v: View): List<View> = if (v.visibility != View.VISIBLE) emptyList() else if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else listOf(v)
+        return alle(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+    }
     private fun texte(a: MainActivity): List<String> {
         fun alle(v: View): List<View> = if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else listOf(v)
         return alle(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }

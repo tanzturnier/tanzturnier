@@ -11,6 +11,7 @@
 
 #include "daten/layoutdatei.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/jmc.h"
 #include "kern/phasenstand.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
@@ -758,11 +759,11 @@ void stammfelder(const QJsonObject &o, Turnier &t, int format)
 {
     t.id = o["id"].toInt();
     t.titel = s(o["titel"]);
-    t.wettbewerbsart = s(o["wettbewerbsart"]);
+    t.wettbewerbsart = jmcStattJmd(s(o["wettbewerbsart"]));
     t.turnierform = s(o["turnierform"]);
     t.startgruppe = s(o["startgruppe"]);
     t.startklasse = s(o["startklasse"]);
-    t.turnierart = s(o["turnierart"]);
+    t.turnierart = jmcStattJmd(s(o["turnierart"]));
     t.taenze = texte(o["taenze"]);
     for (const auto &e : o["runden"].toArray())
         t.runden.push_back(runde(e, format));
@@ -1680,7 +1681,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         for (const auto &b : j["startbuch"].toArray()) {
             const auto x = b.toObject();
             Startbuchstand sb;
-            sb.turnierart = s(x["turnierart"]);
+            sb.turnierart = jmcStattJmd(s(x["turnierart"]));
             sb.startgruppe = s(x["startgruppe"]);
             sb.startklasse = s(x["startklasse"]);
             sb.punkte = x["punkte"].toInt(-1);
@@ -1712,7 +1713,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         if (l.abgerufen.empty())
             return l; // nie abgefragt
         for (const auto &x : o["lizenzen"].toArray())
-            l.lizenzen.push_back(s(x));
+            l.lizenzen.push_back(jmcStattJmd(s(x)));
         l.jahr = o["jahr"].toInt();
         l.unbekannt = o["unbekannt"].toBool();
         return l;

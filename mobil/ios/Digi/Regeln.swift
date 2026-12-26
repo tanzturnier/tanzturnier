@@ -1,5 +1,5 @@
 // Regeln einer Wertung ohne UIKit und ohne Netz: Runde und Bogen wie in /api/digi/v1/auftrag, gültige Kreuzzahl, Plätze,
-// Bestätigung, AJS, Unterschrift, Prüfsumme (docs/digitale-wertung.md). Vorlage: src/server/web/digi/digi.js.
+// Bestätigung, Punkte je Wertungsgebiet, AJS, Unterschrift, Prüfsumme (docs/digitale-wertung.md). Vorlage: src/server/web/digi/digi.js.
 // Gegenstück: mobil/android/…/Regeln.kt, gleiche Regeln; gemeinsame Testfälle: tests/digi-regeln.json.
 import CryptoKit
 import Foundation
@@ -61,12 +61,24 @@ struct AjsVorgabe {
     }
 }
 
+/// Wertungsgebiet einer Formationsrunde; `nullErlaubt` = 0 Punkte erlaubt (Lift).
+struct Gebiet {
+    let kuerzel: String
+    let name: String
+    let nullErlaubt: Bool
+    init(_ n: Nachricht) { kuerzel = wort(n["kuerzel"]); name = wort(n["name"]); nullErlaubt = wahr(n["null"]) }
+}
+
 /// Eine freigegebene Runde, bei absoluter Wertung ein einzelner Tanz.
 final class Runde {
     let freigabe: String, turnierId: Int, runde: Int, tanz: Int?
     let passt: Bool, fertig: Bool, art: String
     let turnier: String, turnierEn: String, name: String, nameEn: String, starter: String, starterEn: String
     let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
+    /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
+    let gebiete: [Gebiet], punkteMax: Int
+    /// Startfolge der Punkteingabe.
+    let folge: [Int]
     /// Stand des Bogens am Turnierrechner.
     let bogen: Nachricht?
 
@@ -78,6 +90,9 @@ final class Runde {
         startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
         kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
         taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
+        gebiete = liste(n["gebiete"]).compactMap { karte($0) }.map { Gebiet($0) }; punkteMax = zahl(n["punkteMax"]) ?? 10
+        let nummern = Set(zahlen(n["startnummern"])), f = zahlen(n["folge"]).filter { nummern.contains($0) }
+        folge = f.isEmpty ? zahlen(n["startnummern"]) : f
     }
 
     var istAjs: Bool { art == "ajs" }
@@ -93,6 +108,7 @@ final class Runde {
 
     /// Dieselben Starter und Tänze in derselben Reihenfolge?
     var abdruck: String { "\(art)|\(startnummern.map(String.init).joined(separator: ","))|\(taenze.map(\.name).joined(separator: ","))" }
+    var kuerzel: [String] { gebiete.map(\.kuerzel) }
     func spalte(_ nr: Int) -> Int { startnummern.firstIndex(of: nr) ?? 0 }
     func leererBogen() -> Bogen {
         func leer(_ n: Int) -> [[Int]] { Array(repeating: Array(repeating: istAjs ? -1 : 0, count: startnummern.count), count: n) }
@@ -112,6 +128,9 @@ final class Bogen {
     var verworfen = 0
     var fest: [Int] = []        // Kreuze, Plätze: je Tanz der bestätigte Stand; AJS: je Starter 1
     var unterschrift: [[Int]] = []
+    // Formation: punkte[Gebiet][Starter], -1 = offen; gebiete = Kürzel, zu denen sie gehören.
+    var gebiete: [String] = []
+    var punkte: [[Int]] = []
     var kurz = ""
     var wdsf: Int?              // Prüfsumme des Turnierrechners
     // Zu welcher Runde er gehört, falls sie unter neuer Kennung wiederkommt.
@@ -127,6 +146,7 @@ final class Bogen {
         abgesendet = wahr(n["abgesendet"]); ausstehend = wahr(n["ausstehend"]); bestaetigt = wahr(n["bestaetigt"]); verworfen = zahl(n["verworfen"]) ?? 0
         fest = zahlen(n["fest"]); unterschrift = tafel(n["unterschrift"]); kurz = wort(n["kurz"]); wdsf = zahl(n["wdsf"])
         turnierId = zahl(n["turnierId"]) ?? 0; runde = zahl(n["runde"]) ?? 0; tanz = zahl(n["tanz"]); abdruck = wort(n["abdruck"])
+        gebiete = liste(n["gebiete"]).map { wort($0) }; punkte = tafel(n["punkte"])
     }
 
     var alsJson: Nachricht {
@@ -137,6 +157,7 @@ final class Bogen {
         ]
         if let wdsf { n["wdsf"] = wdsf }
         if let tanz { n["tanz"] = tanz }
+        if !gebiete.isEmpty { n["gebiete"] = gebiete; n["punkte"] = punkte }
         return n
     }
 
@@ -148,6 +169,8 @@ final class Bogen {
         func gleich(_ t: [[Int]], _ zeilen: Int) -> Bool { t.count == zeilen && t.allSatisfy { $0.count == r.startnummern.count } }
         return gleich(werte, r.istAjs ? 1 : r.taenze.count) && (r.ajs?.solo != true || gleich(werte2, 1))
     }
+
+    func vergissPunkte() { gebiete = []; punkte = [] }
 
     /// Gleicht mit dem Stand des Turnierrechners ab. Was hier neuer ist oder gerade abgesendet wird, bleibt.
     /// Ergebnis ist der Hinweis dazu: „korrektur“ = abgesendeter Bogen wieder offen, „anderesGeraet“ = hier Ungesendetes ersetzt.
@@ -171,9 +194,12 @@ final class Bogen {
             werte2 = passt && !neu.werte2.isEmpty ? neu.werte2 : leer.werte2
             revision = sRevision
             gesendet = sRevision
+            // Der Rechner schickt Punkte nur, wenn sie zu den Gebieten der Runde gehören.
+            gebiete = s["punkte"] is [Any] ? r.kuerzel : []
+            punkte = gebiete.isEmpty ? [] : neu.punkte
         }
         if sRevision >= revision || neu.abgesendet { nimm(); if s["fest"] != nil { fest = neu.fest } }
-        if neu.verworfen > verworfen { nimm(); fest = []; verworfen = neu.verworfen }
+        if neu.verworfen > verworfen { nimm(); fest = []; verworfen = neu.verworfen; vergissPunkte() }
         if neu.abgesendet { abgesendet = true; return hinweis }
         if !abgesendet { return hinweis }
         abgesendet = false // alles wieder offen, danach neu unterschreiben
@@ -200,6 +226,16 @@ struct Platzstand {
 struct AjsFeld: Equatable {
     let nr: Int
     var zweiter = false
+}
+/// Ein Eingabefeld der Punkte je Wertungsgebiet; `gebiet` zählt ab 0.
+struct Punktfeld: Equatable {
+    let nr: Int
+    let gebiet: Int
+}
+/// Kreuze oder Plätze aus den Summen; `gleich`: Startnummern, zwischen denen die Summe nicht entscheidet.
+struct Punktvorschlag {
+    var werte: [Int]
+    var gleich: [Int]
 }
 
 enum Regeln {
@@ -268,15 +304,87 @@ enum Regeln {
             return st.doppelt.map { Satz("platzDoppelt", $0).bei(t) } + st.fehlt.map { Satz("platzFehlt", $0).bei(t) }
         }
     }
-    /// Tänze, deren Kreuzzahl von der Vorgabe abweicht: Warnung, kein Hindernis.
+    /// Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, kein Hindernis.
     static func abweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {
-        if !r.istKreuze { return [] }
-        return r.taenze.enumerated().compactMap { i, t in
+        let passtNicht = punktmaengel(r, b)
+        if !r.istKreuze { return passtNicht }
+        return r.taenze.enumerated().compactMap { i, t -> Satz? in
             let st = kreuzStand(r, b, i)
             return st.ok ? nil : kreuzsatz(st).bei(t)
-        }
+        } + passtNicht
     }
     static func kreuzsatz(_ st: Kreuzstand) -> Satz { st.v > 0 ? Satz("kreuze", st.n, st.v) : Satz("kreuzeOhneVorgabe", st.n) }
+
+    // MARK: Punkte je Wertungsgebiet (Formation, wie src/kern/punktzettel.cpp)
+    // Die Summe bestimmt Kreuz oder Platz, bei gleicher Summe entscheidet der Wertungsrichter selbst.
+
+    /// Alle offen, wenn die Punkte zu anderen Gebieten gehören (WR-Gruppen neu gelost).
+    static func punkteVon(_ r: Runde, _ b: Bogen) -> [[Int]] {
+        let n = r.startnummern.count
+        if b.gebiete == r.kuerzel && b.punkte.count == r.gebiete.count && b.punkte.allSatisfy({ $0.count == n }) { return b.punkte }
+        return Array(repeating: Array(repeating: -1, count: n), count: r.gebiete.count)
+    }
+    /// Je Starter die Summe; -1 = noch nicht vollständig.
+    static func punktsummen(_ r: Runde, _ b: Bogen) -> [Int] {
+        let p = punkteVon(r, b)
+        return r.startnummern.indices.map { s -> Int in p.contains { $0[s] < 0 } ? -1 : p.reduce(0) { $0 + $1[s] } }
+    }
+    private struct Punktzeile {
+        let nr: Int
+        let s: Int
+        let summe: Int
+        let wert: Int
+    }
+    private static func punktzeilen(_ r: Runde, _ b: Bogen) -> [Punktzeile] {
+        let summen = punktsummen(r, b)
+        return r.startnummern.enumerated().map { s, nr in Punktzeile(nr: nr, s: s, summe: summen[s], wert: b.werte[0][s]) }.filter { !r.taenze[0].ausgefallen.contains($0.nr) }
+    }
+    /// Offene Felder in Startfolge.
+    static func punkteOffen(_ r: Runde, _ b: Bogen) -> [Punktfeld] {
+        let p = punkteVon(r, b)
+        return r.folge.filter { !r.taenze[0].ausgefallen.contains($0) }.flatMap { nr -> [Punktfeld] in
+            let s = r.spalte(nr)
+            return p.indices.filter { p[$0][s] < 0 }.map { Punktfeld(nr: nr, gebiet: $0) }
+        }
+    }
+    /// Fehlende Punkte, und Kreuze oder Plätze, die den Summen widersprechen.
+    static func punktmaengel(_ r: Runde, _ b: Bogen) -> [Satz] {
+        if r.gebiete.isEmpty { return [] }
+        let alle = punktzeilen(r, b), offen = alle.filter { $0.summe < 0 }, l = alle.filter { $0.summe >= 0 }
+        var maengel: [Satz] = offen.isEmpty ? [] : [Satz("punkteFehlenBei", .wort(offen.map { "\($0.nr)" }.joined(separator: ", ")))]
+        if r.istPlaetze {
+            let p = l.filter { $0.wert > 0 }.sorted { ($0.wert, $0.s) < ($1.wert, $1.s) }
+            for (x, y) in zip(p, p.dropFirst()) where y.summe > x.summe && y.wert > x.wert {
+                maengel.append(Satz("punktePlatz", x.nr, x.summe, x.wert, y.nr, y.summe, y.wert))
+            }
+            return maengel
+        }
+        // Höchste Summe ohne Kreuz, bei Gleichstand der erste.
+        guard let ohne = l.filter({ $0.wert == 0 }).min(by: { (-$0.summe, $0.s) < (-$1.summe, $1.s) }) else { return maengel }
+        for z in l where z.wert != 0 && z.summe < ohne.summe { maengel.append(Satz("punkteKreuz", z.nr, z.summe, ohne.nr, ohne.summe)) }
+        return maengel
+    }
+    static func punktvorschlag(_ r: Runde, _ b: Bogen) -> Punktvorschlag {
+        var x = Punktvorschlag(werte: Array(repeating: 0, count: r.startnummern.count), gleich: [])
+        let l = punktzeilen(r, b).filter { $0.summe >= 0 }.sorted { (-$0.summe, $0.s) < (-$1.summe, $1.s) }
+        let v = r.kreuzvorgabe
+        if r.istPlaetze {
+            for (i, z) in l.enumerated() {
+                if l.filter({ $0.summe == z.summe }).count == 1 { x.werte[z.s] = i + 1 } else { x.gleich.append(z.nr) }
+            }
+        } else if v > 0 {
+            let grenze = l.count > v && l[v - 1].summe == l[v].summe ? l[v].summe : -1
+            for (i, z) in l.enumerated() {
+                if z.summe == grenze { x.gleich.append(z.nr) } else if i < v { x.werte[z.s] = 1 }
+            }
+        }
+        return x
+    }
+    /// Nach der Punkteingabe: Was schon vollständig ist und zu den Summen passt, bleibt.
+    static func uebernimmPunkte(_ r: Runde, _ b: Bogen) {
+        let fertig = r.istPlaetze ? platzStand(r, b, 0).ok : kreuzStand(r, b, 0).ok
+        if !fertig || !punktmaengel(r, b).isEmpty { b.werte[0] = punktvorschlag(r, b).werte }
+    }
 
     /// Ein einzelner Tipper ist keine Unterschrift.
     static func unterschriftGueltig(_ striche: [[Int]]) -> Bool {

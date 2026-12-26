@@ -11,6 +11,8 @@ import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.text.SpannableString
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -82,6 +84,11 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
     fun waehle(an: Boolean, grund: Int = s.flaeche) = if (an) faerbe(s.akzent, s.akzent, s.aufAkzent, true) else faerbe(grund, s.linie, s.tinte)
     fun frei(ja: Boolean) { isEnabled = ja; alpha = if (ja) 1f else 0.42f }
     fun beschrifte(t: String) { if (text.toString() != t) text = t }
+    /** Zweite, kleine Zeile unter der Aufschrift. */
+    fun beschrifte(t: String, klein: String) {
+        val neu = "$t\n$klein"
+        if (text.toString() != neu) text = SpannableString(neu).apply { setSpan(RelativeSizeSpan(0.48f), t.length, neu.length, 0) }
+    }
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)

@@ -4,7 +4,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 
 - Zeilennummern stammen aus `grep -n` beim Lesen.
 - Der Code wurde während der Analyse parallel geändert (z. B. kam `Meldungsgebuehr` in `modell.h` hinzu). Zeilen können sich also verschoben haben; maßgeblich ist der zitierte Bezeichner.
-- Fachliche Regeln zu Formation, JMD, Mannschaft und ShowDance stehen in den Schwesterdateien `formation.md`, `jmd.md`, `mannschaft.md` und `wdsf-showdance-pd.md`.
+- Fachliche Regeln zu Formation, JMC, Mannschaft und ShowDance stehen in den Schwesterdateien `formation.md`, `jmc.md`, `mannschaft.md` und `wdsf-showdance-pd.md`.
 - Hier steht nur, was der Code annimmt und was sich ändern müsste.
 - Zu Breitensport, Equality, kombinierten Turnieren und Doppelstart enthält das Repo keine Regelinhalte. Belegt ist nur `docs/offene-punkte.md:31`: „Doppelstart und kombinierte Turniere fehlen“.
 
@@ -58,7 +58,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 - `src/kern/modell.h:209` `enum class Wertungsverfahren { Kreuze, Ajs }`.
   - `Runde::verfahren` (`:275`): Die Weiche je Runde kennt zwei Werte, und „Kreuze“ heißt in der Endrunde Skating.
 - `Runde::wertungen[tanz][starter][wr]` (Kommentar oberhalb von `struct Runde`): Werte sind 1/0 (Kreuz) oder ein Platz 1..n.
-  - Für Formation/JMD nennt die ESV „5 bzw. 4 virtuelle Tänze“ (`docs/schnittstelle-esv.md:88`). Die Matrix ließe sich mit Wertungsgebieten statt Tänzen weiterverwenden, sofern die Werte ganzzahlige Kreuze oder Plätze bleiben.
+  - Für Formation/JMC nennt die ESV „5 bzw. 4 virtuelle Tänze“ (`docs/schnittstelle-esv.md:88`). Die Matrix ließe sich mit Wertungsgebieten statt Tänzen weiterverwenden, sofern die Werte ganzzahlige Kreuze oder Plätze bleiben.
   - Punktwertungen (JS/RJS, Mannschaftspunkte) passen nicht in `int`-Kreuze bzw. -Plätze. Sie bräuchten einen eigenen Block wie `AjsRunde`.
 - `Rundenart {Vorrunde, Zwischenrunde, Endrunde}`: Es gibt keine Platzierungs- oder Hoffnungsrunde als eigene Art. Die Hoffnungsrunde wird über `istHoffnungsrunde` gesondert erkannt (Druck).
 - `src/kern/modell.h:195` `Rundenauslosung`: Eine Startreihenfolge (Einzelauftritte, Formationen) ist schon als „Gruppen zu je einer Nummer“ vorgesehen. Das ist ein guter Anknüpfungspunkt.
@@ -105,7 +105,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
   - Der Lader nimmt 1 und 2 an. Ein alter Build lehnt Schema 2 mit klarer Meldung ab.
   - Alternative ohne Schemawechsel: ein Pflichtfeld `"erfordert": ["wettbewerbsart-verfahren"]` auf oberster Ebene, das ein alter Build als unbekanntes Feld nur warnen würde. Das wirkt also nicht. Deshalb Schema 2.
 - **Folge:** Eine Veranstaltung hat genau eine TSO-Fassung (`Regelwerksfassung::tso`), und die Registry führt eine Datei je Verband und Kennung (`findeRegelwerk`).
-  - Neue DTV-Arten (Formation, JMD, Mannschaft) müssen deshalb in **dieselbe** Datei `dtv-tso-2027.json`.
+  - Neue DTV-Arten (Formation, JMC, Mannschaft) müssen deshalb in **dieselbe** Datei `dtv-tso-2027.json`.
   - Ein Wechsel der Prüfsumme der mitgelieferten Fassung ist damit unvermeidbar (siehe 2.4).
 - Zusätzlich nötig: `regeln` je Wettbewerbsart überschreibbar machen, etwa durch einen Block `wettbewerbsarten[i].regeln` mit denselben Feldern wie `regeln`, der fehlende Werte erbt.
   - Grund: Rundentabelle, `endrundePaare`, Sternchen und Startnummernbereich gelten heute je Datei (`src/kern/regelwerk.h:225–237`).
@@ -173,7 +173,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 
 - `src/kern/stammdaten.cpp:123` `anzeigename`: berücksichtigt Team und Einzel. Das ist die zentrale Stelle, gut.
 - `src/kern/checkin.cpp:63` (Suche nach IDs von partner/partnerin/paarId) und `:189` (Suche nach Namen inkl. `teamname`): Mitglieder sind nicht durchsuchbar.
-- `src/kern/startbuch.cpp:86`: Die Startbuchprüfung läuft nur für `StarterArt::Paar`. JMD-Solisten haben laut ESV aber ein Startbuch (`docs/schnittstelle-esv.md:63`).
+- `src/kern/startbuch.cpp:86`: Die Startbuchprüfung läuft nur für `StarterArt::Paar`. JMC-Solisten haben laut ESV aber ein Startbuch (`docs/schnittstelle-esv.md:63`).
 
 ### 3.6 Doppelstart und kombinierte Turniere
 
@@ -217,8 +217,8 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 
 ### 6.1 Was ESV-Doku und Schema hergeben (`tests/daten/esv/schema/common.json`)
 
-- `wettbewerbsart`-Enum: `Einzel`, `FormationStdLat`, `Mannschaft`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, `SmallGroup`, `FormationJMD`.
-- `wertungstyp`: `K`, `M` (Mannschaftspunkte), `P`, `FK`/`FP` (Formation), `JK`/`JP` (JMD), `JS`.
+- `wettbewerbsart`-Enum: `Einzel`, `FormationStdLat`, `Mannschaft`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, `SmallGroup`, `FormationJMC`.
+- `wertungstyp`: `K`, `M` (Mannschaftspunkte), `P`, `FK`/`FP` (Formation), `JK`/`JP` (JMC), `JS`.
 - Startliste `starter-l1/l2`:
   - `team` (`name`, `kapitaen`; L2 zusätzlich `trainer`, `musikTitel`).
   - `personen[]`: „bei Formations- und Gruppenwettbewerben alle Tänzer inkl. Ersatztänzer“, L2 mit `startaufstellung`.
@@ -228,8 +228,8 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
   - **Kein `team`- und kein Namensfeld**: Der Formationsname lässt sich im Ergebnis nicht übertragen, nur Personen und Starter-ID.
 - `starter-wertung-vr`: „Kreuz- oder Mannschaftswertung“, eine Matrix je WR über die Tänze mit Summe. `starter-wertung-js`: eine Zahl.
 - Stichrunden PSR/RSR „nur für Gruppen- und Formationswettbewerbe“.
-- WR-Zettel digital: „Formation/JMD: 5 bzw. 4 virtuelle Tänze“ (`docs/schnittstelle-esv.md:88`).
-- Formation/JMD/Gruppen gibt es nur über Level 2 (`docs/schnittstelle-esv.md:109`). Level 2 ist laut Doku noch nicht final (`:258`).
+- WR-Zettel digital: „Formation/JMC: 5 bzw. 4 virtuelle Tänze“ (`docs/schnittstelle-esv.md:88`).
+- Formation/JMC/Gruppen gibt es nur über Level 2 (`docs/schnittstelle-esv.md:109`). Level 2 ist laut Doku noch nicht final (`:258`).
 - Fazit: Das Schema bildet Formation, Gruppen, Solo und Duo im Ergebnis ab (Wertungstyp, Personenliste). Mannschaft ist über `M` vorgesehen, die Darstellung im Code aber offen. Der Teamname fehlt im Ergebnis.
 
 ### 6.2 Code (`src/esv/*`)
@@ -239,9 +239,9 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 - `src/esv/ergebnis.cpp:719–723` Personen: `partner`, dazu `partnerin`, außer bei Einzel. Für Teams also höchstens zwei Personen statt aller Tänzer. Ohne Namen gibt es den Fehler „keine Personen erfasst“.
   - `:701` Paar-ID ist Pflicht („Paar-ID“). Für Teams ist die Team-ID gemeint, das passt sinngemäß.
   - Ein Geschlecht wird nicht geschrieben (das Ergebnis-Schema verlangt keins).
-- `src/esv/ergebnis.cpp:756` `jmdEinzel` (Solo*/Duo): Wettbewerbsart je Starter (L2).
+- `src/esv/ergebnis.cpp:756` `jmcEinzel` (Solo*/Duo): Wettbewerbsart je Starter (L2).
 - `src/esv/ergebnis.cpp:970` Stichrunden werden bei Einzel nicht übertragen; PSR/RSR für Formation wären umzusetzen.
-- Zwei Vokabulare: Die ESV verlangt `FormationStdLat`/`FormationJMD`/…, der Kern prüft mit `starts_with("solo")`.
+- Zwei Vokabulare: Die ESV verlangt `FormationStdLat`/`FormationJMC`/…, der Kern prüft mit `starts_with("solo")`.
   - Vorschlag: Die Regeldatei führt je Wettbewerbsart `esvSchluessel`, und `zuordnung.cpp` liest ihn von dort statt aus einer festen Liste.
 
 ---

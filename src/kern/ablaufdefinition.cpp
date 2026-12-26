@@ -74,7 +74,7 @@ std::deque<Bausteinbeschreibung> &katalog()
               P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}, P{"mindestens", Parametertyp::Zahl, 1, 99, {}},
               P{"alleBis", Parametertyp::Zahl, 1, 99, {}}},
              {"endrunde", "zwischenrunde", "entscheidung"}});
-        neu({kKreuzschnitt, Facette::Auswahl, true, "kern/formation, kreuzschnitte (JMD Solo und Duo, TSO I 60.5)",
+        neu({kKreuzschnitt, Facette::Auswahl, true, "kern/formation, kreuzschnitte (JMC Solo und Duo, TSO I 60.5)",
              {P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}}, P{"endrunde", Parametertyp::Zahl, 2, 99, {}},
               P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}}},
              {"endrunde", "zwischenrunde", "endrundeMoeglich", "entscheidung"}});
@@ -92,7 +92,7 @@ std::deque<Bausteinbeschreibung> &katalog()
         // Startfolge
         neu({"gruppen-gelost@1", Facette::Startfolge, true, "kern/auslosung", {}, {}});
         neu({kFolgeJeRunde, Facette::Startfolge, true, "kern/formation, loseStartfolge (Gruppen zu je einer Nummer)", {}, {}});
-        neu({kFolgeAufAb, Facette::Startfolge, true, "kern/formation, loseStartfolge nach Startnummern (JMD, TSO I 17.2, 60.4.1)", {}, {}});
+        neu({kFolgeAufAb, Facette::Startfolge, true, "kern/formation, loseStartfolge nach Startnummern (JMC, TSO I 17.2, 60.4.1)", {}, {}});
         // Gleichstand
         neu({"stichrunde-skating@1", Facette::Gleichstand, true, "kern/stichrunde", {}, {}});
         neu({kUntereWr, Facette::Gleichstand, true, "kern/formation, loeseGleichstandMitGruppe (G I 19.3)", {}, {}});

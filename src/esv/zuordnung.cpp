@@ -30,7 +30,7 @@ QString suche(const std::string &s, const QStringList &liste)
 } // namespace
 
 // ---------------------------------------------------------------------------
-// Tänze. Enum `tanz` (common.json): LW TG WW SF QU SB CC RB PD JV STD LAT JMD
+// Tänze. Enum `tanz` (common.json): LW TG WW SF QU SB CC RB PD JV STD LAT JMC
 // JAZZ DF SA. Unsere Namen wie in regelwerk/dtv-tso-<fassung>.json.
 QString tanzKuerzel(const std::string &tanz)
 {
@@ -46,7 +46,7 @@ QString tanzKuerzel(const std::string &tanz)
             return QLatin1String(kuerzel);
     // Bereits als Kürzel gespeichert.
     static const QStringList kuerzel = {"LW", "TG", "WW", "SF", "QU", "SB", "CC", "RB",
-                                        "PD", "JV", "STD", "LAT", "JMD", "JAZZ", "DF", "SA"};
+                                        "PD", "JV", "STD", "LAT", "JMC", "JAZZ", "DF", "SA"};
     return suche(tanz, kuerzel);
 }
 
@@ -69,13 +69,13 @@ QString startklasse(const std::string &s)
 }
 
 // Enum `wettbewerbsart`. Nur eindeutige Zuordnungen; "Formation" allein ist
-// zweideutig (Std/Lat oder JMD) und bleibt unbekannt.
+// zweideutig (Std/Lat oder JMC) und bleibt unbekannt.
 QString wettbewerbsart(const std::string &s)
 {
     if (normiert(s).isEmpty())
         return QStringLiteral("Einzel");
     static const QStringList liste = {"Einzel", "FormationStdLat", "Mannschaft", "Solo", "SoloMaennlich",
-                                      "SoloWeiblich", "Duo", "SmallGroup", "FormationJMD"};
+                                      "SoloWeiblich", "Duo", "SmallGroup", "FormationJMC"};
     const QString k = suche(s, liste);
     if (!k.isEmpty())
         return k;
@@ -94,7 +94,7 @@ QString landesverband(const std::string &s)
 }
 
 // Wertungstyp (Doku „Wertungstyp [typ]“): K Kreuze, M Mannschaftspunkte,
-// P Finalplätze, FK/FP Formation, JK/JP JMD, JS Judging System.
+// P Finalplätze, FK/FP Formation, JK/JP JMC, JS Judging System.
 QString wertungstyp(const QString &wa, Rundenart art)
 {
     const bool platz = art == Rundenart::Endrunde;
@@ -102,7 +102,7 @@ QString wertungstyp(const QString &wa, Rundenart art)
         return platz ? QStringLiteral("P") : QStringLiteral("K");
     if (wa == QLatin1String("FormationStdLat"))
         return platz ? QStringLiteral("FP") : QStringLiteral("FK");
-    if (wa == QLatin1String("FormationJMD") || wa == QLatin1String("Solo") || wa == QLatin1String("SoloMaennlich")
+    if (wa == QLatin1String("FormationJMC") || wa == QLatin1String("Solo") || wa == QLatin1String("SoloMaennlich")
         || wa == QLatin1String("SoloWeiblich") || wa == QLatin1String("Duo") || wa == QLatin1String("SmallGroup"))
         return platz ? QStringLiteral("JP") : QStringLiteral("JK");
     return {}; // Mannschaft (M) und Unbekanntes: nicht abbildbar

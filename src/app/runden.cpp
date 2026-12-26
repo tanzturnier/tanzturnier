@@ -127,7 +127,7 @@ bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
         kreuze = eingabe->value();
     }
 
-    // JMD bis sieben Starter: Vorrunde oder gleich die Endrunde (TSO I 17.9).
+    // JMC bis sieben Starter: Vorrunde oder gleich die Endrunde (TSO I 17.9).
     std::optional<Entscheidungsantwort> antwort;
     const Ablaufentscheidung e = entscheidungErsteRunde(t, nurAnwesende, regeln);
     if (e.noetig && !(antwort = frageEntscheidung(eltern, e, {})))
@@ -756,7 +756,7 @@ void RundenSeite::aktualisiereAuswertung()
     const Kreuzauswertung a = werteKreuzrunde(*t, m_runde, regelnDesTurniers(*m_k.v, *t));
     Vorrundenergebnis e = a.ergebnis;
     NaechsteRunde x = a.naechste;
-    // Mehrheit der Kreuze (Formation) oder Teiler mit Gleichstand (JMD Solo, Duo): Schnitt und Begründung aus der Schnittanalyse.
+    // Mehrheit der Kreuze (Formation) oder Teiler mit Gleichstand (JMC Solo, Duo): Schnitt und Begründung aus der Schnittanalyse.
     const bool mehrheit = kreuzphase(*t, m_runde, regelnDesTurniers(*m_k.v, *t)) != nullptr;
     QString mehrheitText;
     if (mehrheit) {

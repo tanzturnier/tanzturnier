@@ -265,6 +265,16 @@ final class Taste: UIControl {
         schrift.text = t
         schrift.numberOfLines = t.contains(" ") || t.contains("\n") ? 0 : 1 // ein einzelnes Wort wird eher kleiner als umbrochen
     }
+    /// Zweite, kleine Zeile unter der Aufschrift. Die Farbe setzt danach `faerbe` oder `waehle`.
+    func beschrifte(_ t: String, klein: String) {
+        if schrift.text == "\(t)\n\(klein)" { return }
+        let gross = schrift.font.pointSize
+        let neu = NSMutableAttributedString(string: "\(t)\n", attributes: [.font: UIFont.boldSystemFont(ofSize: gross)])
+        neu.append(NSAttributedString(string: klein, attributes: [.font: UIFont.boldSystemFont(ofSize: (gross * 0.48).rounded())]))
+        schrift.numberOfLines = 0
+        schrift.attributedText = neu
+        schrift.textAlignment = .center
+    }
 
     override var isHighlighted: Bool { didSet { zeigeDruck() } }
     private func zeigeDruck() { alpha = matt ? 0.42 : isHighlighted ? 0.7 : 1 }

@@ -171,8 +171,8 @@ private slots:
         QCOMPARE(v.wert.wertungsrichter.at(0).titel, QStringLiteral("Dr."));
         QCOMPARE(v.wert.wertungsrichter.at(2).wdsfMin, QStringLiteral("10090003"));
         QCOMPARE(v.wert.wertungsrichter.at(0).lizenzen, (QStringList{"WR-A-Std", "WR-A-Lat"}));
-        QCOMPARE(v.wert.turniere.size(), 7); // Level 2: mit Formation, JMD und Mannschaft
-        QCOMPARE(v.wert.turniere.at(3).wettbewerbsart, QStringLiteral("FormationJMD"));
+        QCOMPARE(v.wert.turniere.size(), 7); // Level 2: mit Formation, JMC und Mannschaft
+        QCOMPARE(v.wert.turniere.at(3).wettbewerbsart, QStringLiteral("FormationJMC"));
         QCOMPARE(v.wert.turniere.at(3).startklasseLiga, QStringLiteral("VL"));
         const EsvTurnier &t = v.wert.turniere.at(1);
         QCOMPARE(t.id, EsvAttrappe::kTurnierLatein);
@@ -210,7 +210,7 @@ private slots:
         QCOMPARE(a.api.annehmen, QByteArray("application/vnd.tanzsport.esv.v1.startliste.l2+json"));
         QCOMPARE(l.wert.status, 1);
         QCOMPARE(l.wert.nachmeldungen, QList<int>{EsvAttrappe::kTurnierStandard});
-        QCOMPARE(l.wert.starter.size(), 7); // drei Paare, Formation, JMD-Formation, Solistin, Duo
+        QCOMPARE(l.wert.starter.size(), 7); // drei Paare, Formation, JMC-Formation, Solistin, Duo
         const EsvStarter &s = l.wert.starter.at(0);
         QCOMPARE(s.id, 70001);
         QVERIFY(!s.team);
@@ -600,6 +600,18 @@ private slots:
         QCOMPARE(fertig, 3); // keine Rückrufe nach dem Abbruch
     }
 
+    // Bis die ESV umstellt, kommt JMC noch unter dem alten Namen; im Programm steht nur JMC.
+    void alterNameJmdWirdJmc()
+    {
+        const EsvVeranstaltung v = liesEsvVeranstaltung(R"({"id": 1, "turniere": [{"id": 5, "wettbewerbsart": "FormationJMD", "turnierart": "JMD"}],
+            "funktionaere": [{"id": "DE100000001", "lizenzen": ["TL-JMD", "TL"]}]})");
+        QCOMPARE(v.turniere.size(), 1);
+        QCOMPARE(v.turniere.front().wettbewerbsart, QStringLiteral("FormationJMC"));
+        QCOMPARE(v.turniere.front().turnierart, QStringLiteral("JMC"));
+        QCOMPARE(v.funktionaere.size(), 1);
+        QCOMPARE(v.funktionaere.front().lizenzen, QStringList({"TL-JMC", "TL"}));
+    }
+
     void begriffe()
     {
         QCOMPARE(esvStartgruppeLang(QStringLiteral("Hgr")), QStringLiteral("Hauptgruppe"));
@@ -607,7 +619,7 @@ private slots:
         QCOMPARE(esvStartgruppeLang(QStringLiteral("Jug/Hgr")), QStringLiteral("Jugend/Hauptgruppe"));
         QCOMPARE(esvStartgruppeLang(QStringLiteral("Neu")), QStringLiteral("Neu"));
         QCOMPARE(esvTurnierartLang(QStringLiteral("Kmb")), QStringLiteral("Kombination"));
-        QCOMPARE(esvTurnierartLang(QStringLiteral("JMD")), QStringLiteral("JMD"));
+        QCOMPARE(esvTurnierartLang(QStringLiteral("JMC")), QStringLiteral("JMC"));
         EsvTurnier t;
         t.wettbewerbsart = QStringLiteral("Mannschaft");
         t.turnierart = QStringLiteral("Lat");
@@ -615,9 +627,9 @@ private slots:
         QVERIFY(!esvTurnierUebernehmbar(t, &grund) && grund.contains(QStringLiteral("Mannschaft")));
         t.wettbewerbsart = QStringLiteral("Einzel");
         QVERIFY(esvTurnierUebernehmbar(t));
-        t.turnierart = QStringLiteral("JMD");
-        QVERIFY(!esvTurnierUebernehmbar(t)); // JMD gibt es nicht als Paarturnier
-        // Formation Standard/Latein und die JMD-Wettbewerbe
+        t.turnierart = QStringLiteral("JMC");
+        QVERIFY(!esvTurnierUebernehmbar(t)); // JMC gibt es nicht als Paarturnier
+        // Formation Standard/Latein und die JMC-Wettbewerbe
         t.wettbewerbsart = QStringLiteral("FormationStdLat");
         QVERIFY(!esvTurnierUebernehmbar(t));
         t.turnierart = QStringLiteral("Lat");
@@ -627,10 +639,10 @@ private slots:
         QVERIFY(esvTurnierUebernehmbar(t));
         QCOMPARE(esvTurnierKurz(t), QStringLiteral("Formation Hauptgruppe 1. Bundesliga Latein"));
         QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), QStringLiteral("Formation"));
-        for (const char *art : {"FormationJMD", "SmallGroup", "Solo", "SoloMaennlich", "SoloWeiblich", "Duo"}) {
+        for (const char *art : {"FormationJMC", "SmallGroup", "Solo", "SoloMaennlich", "SoloWeiblich", "Duo"}) {
             t.wettbewerbsart = QLatin1String(art);
-            t.turnierart = QStringLiteral("JMD");
-            QVERIFY2(esvTurnierUebernehmbar(t) && esvIstJmd(t.wettbewerbsart), art);
+            t.turnierart = QStringLiteral("JMC");
+            QVERIFY2(esvTurnierUebernehmbar(t) && esvIstJmc(t.wettbewerbsart), art);
             QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), t.wettbewerbsart);
             t.turnierart = QStringLiteral("Std");
             QVERIFY2(!esvTurnierUebernehmbar(t), art);
@@ -664,7 +676,7 @@ private slots:
         QCOMPARE(v.flaechen[0].kuerzel, std::string("A"));
         QCOMPARE(v.flaechen[0].laenge, 16.5);
 
-        // Paarturniere, Formation und JMD kommen mit; die Mannschaft bleibt weg und steht im Bericht
+        // Paarturniere, Formation und JMC kommen mit; die Mannschaft bleibt weg und steht im Bericht
         QCOMPARE(b.turniere, 6);
         QCOMPARE(v.turniere.size(), std::size_t(6));
         QVERIFY(b.hinweise.join(QLatin1Char('\n')).contains(QStringLiteral("„Mannschaft“")));
@@ -740,12 +752,12 @@ private slots:
         QVERIFY(team.partner.nachname.empty());
         QCOMPARE(team.startbuch[0].startklasse, std::string("Oberliga"));
         QCOMPARE(meldungVon(fo, team.id)->startnummer, 12);
-        // JMD: Formation als Team, Solistin, Duo; Wettbewerbsart mit dem Schlüssel der ESV
+        // JMC: Formation als Team, Solistin, Duo; Wettbewerbsart mit dem Schlüssel der ESV
         const Turnier &jf = v.turniere[3], &solo = v.turniere[4], &duo = v.turniere[5];
-        QCOMPARE(jf.wettbewerbsart, std::string("FormationJMD"));
+        QCOMPARE(jf.wettbewerbsart, std::string("FormationJMC"));
         QCOMPARE(jf.startgruppe, std::string("Jugend"));
         QCOMPARE(jf.startklasse, std::string("Verbandsliga"));
-        QCOMPARE(jf.turnierart, std::string("JMD"));
+        QCOMPARE(jf.turnierart, std::string("JMC"));
         QCOMPARE(jf.taenze, std::vector<std::string>{"Vortrag"});
         QCOMPARE(v.starter[3].art, StarterArt::Team);
         QCOMPARE(v.starter[3].teamname, std::string("Jazzwerk"));

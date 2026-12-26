@@ -1,5 +1,7 @@
 #include "esvjson.h"
 
+#include "kern/jmc.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -26,6 +28,11 @@ QString freitext(const QJsonValue &w)
         if (c.unicode() < 0x20 && c != QLatin1Char('\n'))
             c = QLatin1Char(' ');
     return s.trimmed();
+}
+// Schlüssel der Wettbewerbs-, Turnier- und Lizenzarten: alter Name JMD wird JMC.
+QString schluessel(const QJsonValue &w)
+{
+    return QString::fromStdString(jmcStattJmd(text(w).toStdString()));
 }
 QStringList texte(const QJsonValue &w)
 {
@@ -100,7 +107,9 @@ EsvLizenztraeger lizenztraeger(const O &o)
     l.nachname = text(eins(o, {"nachname", "nachame"})); // Doku schreibt „nachame“
     l.club = verein(o["club"]);
     l.staat = text(o["staat"]);
-    l.lizenzen = texte(o["lizenzen"]);
+    for (const QJsonValue &x : o["lizenzen"].toArray())
+        if (const QString s = schluessel(x); !s.isEmpty())
+            l.lizenzen << s;
     return l;
 }
 
@@ -130,11 +139,11 @@ EsvTurnier turnier(const O &o)
     t.veranstalter = verein(o["veranstalter"]);
     t.ausrichter = verein(o["ausrichter"]);
     t.flaeche = text(eins(o, {"flaechenId", "flaechenID"}));
-    t.wettbewerbsart = text(o["wettbewerbsart"]);
+    t.wettbewerbsart = schluessel(o["wettbewerbsart"]);
     t.turnierform = text(o["turnierform"]);
     t.startgruppe = text(o["startgruppe"]);
     t.startklasseLiga = text(o["startklasseLiga"]);
-    t.turnierart = text(o["turnierart"]);
+    t.turnierart = schluessel(o["turnierart"]);
     t.zulassung = texte(o["zulassung"]);
     t.wanderpokal = wahr(o["wanderpokal"]);
     t.turnierrang = esvZahl(o["turnierrang"]);
@@ -153,8 +162,8 @@ EsvTurnier turnier(const O &o)
 EsvStartbuch startbuch(const O &o)
 {
     EsvStartbuch b;
-    b.wettbewerbsart = text(o["wettbewerbsart"]);
-    b.turnierart = text(o["turnierart"]);
+    b.wettbewerbsart = schluessel(o["wettbewerbsart"]);
+    b.turnierart = schluessel(o["turnierart"]);
     b.startgruppe = text(o["startgruppe"]);
     b.startliga = text(o["startliga"]);
     b.startklasse = text(o["startklasse"]);
@@ -314,7 +323,7 @@ QList<EsvAufstiegstabellen> liesEsvAufstiegstabellen(const QByteArray &json, boo
         a.tabellen = liste<EsvAufstiegstabelle>(o["tabellen"], [](const O &t) {
             EsvAufstiegstabelle e;
             e.startgruppen = texte(t["startgruppen"]);
-            e.turnierart = text(t["turnierart"]);
+            e.turnierart = schluessel(t["turnierart"]);
             e.kriterien = liste<EsvAufstiegskriterium>(t["kriterien"], [](const O &k) {
                 return EsvAufstiegskriterium{text(k["klasse"]),    text(k["zielklasse"]), esvZahl(k["punkte"]),
                                              esvZahl(k["plaetze"]), esvZahl(k["bisPlatz"]), wahr(k["doppelstart"])};

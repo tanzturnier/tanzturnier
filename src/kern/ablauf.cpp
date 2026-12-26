@@ -505,7 +505,7 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     normalisiere(t);
     belegeAjsVor(t, 0, regeln);
     halteSchnappschussFest(t, 0, regeln);
-    if (t.runden.front().folgeNachNummer) // steht fest, muss niemand losen (JMD)
+    if (t.runden.front().folgeNachNummer) // steht fest, muss niemand losen (JMC)
         loseStartfolge(t, 0, 0, {});
     return true;
 }

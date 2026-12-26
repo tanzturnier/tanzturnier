@@ -20,6 +20,7 @@ class WertungTest {
 
     @Test fun regeln() {
         val faelle = liste(gemeinsam("digi-regeln.json")["faelle"]).map { karte(it)!! }
+        val texte = Texte(jsonKarte(File("../../gemeinsam/wertung.json").readText())!!)
         for (f in faelle) {
             fun runde(n: Any?) = Runde(karte(n)!!)
             fun bogen(n: Any?) = Bogen.lies(karte(n)!!)
@@ -40,11 +41,17 @@ class WertungTest {
                 "ajsOffen" -> Regeln.ajsOffen(r!!, b!!, Regeln.heats(r, 0)[zahl(f["heat"])!!]).map { listOf(it.nr, if (it.zweiter) 2 else 1) }
                 "ajsTeile" -> Regeln.ajsTeile(r!!.ajs!!)
                 "unterschrift" -> Regeln.unterschriftGueltig(tafel(f["striche"]))
+                "punktsummen" -> Regeln.punktsummen(r!!, b!!)
+                "punkteOffen" -> Regeln.punkteOffen(r!!, b!!).map { listOf(it.nr, it.gebiet) }
+                "punktvorschlag" -> Regeln.punktvorschlag(r!!, b!!).let { mapOf("werte" to it.werte, "gleich" to it.gleich) }
+                "punktmaengel" -> Regeln.punktmaengel(r!!, b!!).map { texte.text("de", it) }
+                "abweichungen" -> Regeln.abweichungen(r!!, b!!).map { texte.text("de", it) }
+                "uebernimmPunkte" -> { Regeln.uebernimmPunkte(r!!, b!!); b.werte }
                 else -> throw AssertionError("unbekannt: ${f["op"]}")
             }
             assertEquals("${f["op"]}: ${f["name"]}", f["erwartet"], ist)
         }
-        assertTrue(faelle.size >= 30)
+        assertTrue(faelle.size >= 55)
     }
 
     @Test fun ablauf() {
@@ -54,7 +61,7 @@ class WertungTest {
             try { Spiel(karte(datei["runden"])!!, Dateiablage(ordner.newFolder()), f["name"] as String).spiele(liste(f["schritte"]).map { liste(it) }); null } catch (e: AssertionError) { e.message }
         }
         assertEquals("", fehler.joinToString("\n"))
-        assertTrue(faelle.size >= 40)
+        assertTrue(faelle.size >= 48)
     }
 
     @Test fun dateienUeberstehenSchaeden() {
@@ -168,6 +175,10 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "platz" -> w.platz(n(1), n(2))
             "ajs" -> w.ajs(n(1), s[2] as Boolean)
             "feld" -> w.waehleFeld(AjsFeld(n(1), s[2] as Boolean))
+            "punktfeld" -> w.waehlePunktfeld(Punktfeld(n(1), n(2)))
+            "punkte" -> liste(s[1]).forEach { w.punkte(zahl(it)!!) }
+            "punkteWeiter" -> w.punkteWeiter()
+            "punkteAendern" -> w.aenderePunkte()
             "heat" -> w.waehleHeat(n(1))
             "bestaetige" -> w.bestaetige()
             "unterschreibe" -> w.unterschreibe(tafel(s[1]))
@@ -197,6 +208,8 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "tanz" -> w.tanz
             "heat" -> w.heat
             "feld" -> w.feld?.let { listOf(it.nr, it.zweiter) }
+            "punktfeld" -> w.punktfeld?.let { listOf(it.nr, it.gebiet) }
+            "punkte" -> b?.punkte
             "werte" -> b?.werte
             "fest" -> b?.fest
             "revision" -> b?.revision
@@ -206,6 +219,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "summe" -> r?.let { w.summe(it) } != null
             "uhr" -> w.uhr?.text
             "dialog" -> dialog?.titel?.schluessel
+            "dialogzeilen" -> dialog?.zeilen?.map { it.schluessel }
             "hinweis" -> r?.let { w.hinweis(it) }?.schluessel
             "warnung" -> w.warnung?.schluessel
             "wartetext" -> w.wartetext.schluessel

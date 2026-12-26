@@ -76,7 +76,7 @@ O turnier(int id, const QString &art, const QString &klasse, const QString &zeit
         {"veranstalter", verein(501, "TSC Erfunden Musterstadt")},
         {"ausrichter", verein(501, "TSC Erfunden Musterstadt")},
         {"wettbewerbsart", !wettbewerbsart.isEmpty() ? wettbewerbsart : formation ? QStringLiteral("FormationStdLat") : QStringLiteral("Einzel")},
-        {"turnierform", formation || wettbewerbsart == QLatin1String("FormationJMD") ? "LT" : wettbewerbsart.isEmpty() ? "OT" : "RLT"},
+        {"turnierform", formation || wettbewerbsart == QLatin1String("FormationJMC") ? "LT" : wettbewerbsart.isEmpty() ? "OT" : "RLT"},
         {"startgruppe", startgruppe},
         {"startklasseLiga", klasse},
         {"turnierart", art},
@@ -104,9 +104,9 @@ O veranstaltung(bool level2)
     if (level2) // Formationen gibt es nur über Level 2
     {
         turniere.append(turnier(EsvAttrappe::kTurnierFormation, "Lat", "OL", "18:00", level2));
-        turniere.append(turnier(EsvAttrappe::kTurnierJmdFormation, "JMD", "VL", "19:00", level2, "FormationJMD", "Jug"));
-        turniere.append(turnier(EsvAttrappe::kTurnierJmdSolo, "JMD", "A", "20:00", level2, "SoloWeiblich"));
-        turniere.append(turnier(EsvAttrappe::kTurnierJmdDuo, "JMD", "A", "20:30", level2, "Duo"));
+        turniere.append(turnier(EsvAttrappe::kTurnierJmcFormation, "JMC", "VL", "19:00", level2, "FormationJMC", "Jug"));
+        turniere.append(turnier(EsvAttrappe::kTurnierJmcSolo, "JMC", "A", "20:00", level2, "SoloWeiblich"));
+        turniere.append(turnier(EsvAttrappe::kTurnierJmcDuo, "JMC", "A", "20:30", level2, "Duo"));
         turniere.append(turnier(EsvAttrappe::kTurnierMannschaft, "Std", "A", "21:00", level2, "Mannschaft"));
     }
     O ausrichter = verein(501, "TSC Erfunden Musterstadt");
@@ -194,29 +194,29 @@ O startliste(bool veranstaltung, bool level2, bool formation)
                          {"aufstellung", O{{"min", 6}, {"max", 8}, {"ausland", QJsonValue()}}}});
     }
     if (level2 && veranstaltung) {
-        // JMD: Formation als Team ohne Trainer, Solistin, Duo aus zwei Tänzerinnen.
+        // JMC: Formation als Team ohne Trainer, Solistin, Duo aus zwei Tänzerinnen.
         A gruppe;
         for (int i = 0; i < 3; ++i)
             gruppe.append(person(QStringLiteral("DE40000000%1").arg(i), QStringLiteral("Jazz%1").arg(i), QStringLiteral("Tänzerin%1").arg(i), "w", true, true));
-        const auto jmdBuch = [](const char *art, const QJsonValue &liga, const QJsonValue &klasse) {
-            return A{O{{"wettbewerbsart", art}, {"turnierart", "JMD"}, {"startgruppe", "Hgr"}, {"startliga", liga}, {"startklasse", klasse},
+        const auto jmcBuch = [](const char *art, const QJsonValue &liga, const QJsonValue &klasse) {
+            return A{O{{"wettbewerbsart", art}, {"turnierart", "JMC"}, {"startgruppe", "Hgr"}, {"startliga", liga}, {"startklasse", klasse},
                        {"naechsteStartklasse", QJsonValue()}, {"punkte", QJsonValue()}, {"platzierungen", QJsonValue()}, {"regeln", QJsonValue()},
                        {"flags", QJsonValue()}}};
         };
         starter.append(O{{"id", 80002},
                          {"team", O{{"name", "Jazzwerk"}, {"kapitaen", QJsonValue()}, {"trainer", QJsonValue()}, {"musikTitel", "Nachtzug"}}},
                          {"personen", gruppe}, {"club", verein(502, "TC Beispiel Neustadt")}, {"staat", "GER"},
-                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmdFormation, true, 7)}},
-                         {"startbuch", jmdBuch("FormationJMD", "VL", QJsonValue())},
+                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmcFormation, true, 7)}},
+                         {"startbuch", jmcBuch("FormationJMC", "VL", QJsonValue())},
                          {"aufstellung", O{{"min", 8}, {"max", 16}, {"ausland", QJsonValue()}}}});
         starter.append(O{{"id", 70010}, {"team", QJsonValue()}, {"personen", A{person("DE400000010", "Sina", "Solo", "w", true, true)}},
                          {"club", verein(502, "TC Beispiel Neustadt")}, {"staat", "GER"},
-                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmdSolo, true)}}, {"startbuch", jmdBuch("SoloWeiblich", QJsonValue(), "A")},
+                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmcSolo, true)}}, {"startbuch", jmcBuch("SoloWeiblich", QJsonValue(), "A")},
                          {"aufstellung", QJsonValue()}});
         starter.append(O{{"id", 70011}, {"team", QJsonValue()},
                          {"personen", A{person("DE400000011", "Dana", "Duett", "w", true, true), person("DE400000012", "Elif", "Zweit", "w", true, true)}},
                          {"club", verein(501, "TSC Erfunden Musterstadt")}, {"staat", "GER"},
-                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmdDuo, true)}}, {"startbuch", jmdBuch("Duo", QJsonValue(), "A")},
+                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmcDuo, true)}}, {"startbuch", jmcBuch("Duo", QJsonValue(), "A")},
                          {"aufstellung", QJsonValue()}});
     }
     return {{"status", veranstaltung ? QJsonValue(1) : QJsonValue()},

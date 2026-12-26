@@ -237,6 +237,48 @@ nummern.forEachIndexed { k, nr -> tippe(sicht().first { it is Taste && it.conten
         assertTrue(s.befehl("bogen 0 A 1"), "abgesendet" in s.befehl("bogen 0 A 1"))
     }
 
+    /** Formation: Punkte je Wertungsgebiet bis zur Quittung; was am Turnierrechner liegt, stimmt mit der Eingabe überein. */
+    private fun formation(port: Int, name: String, schrift: Int = 1, dunkel: Boolean = false) {
+        val s = Server(port, "formation").also { server += it }
+        s.befehl("sperre 1")
+        finde(s)
+        e.schrift = schrift
+        if (dunkel) e.schema = "dunkel"
+        starte()
+        melde(s.pins["A"]!!)
+        val w = { a.wertung!! }
+        warte("Punkte") { w().ansicht == Ansicht.PUNKTE }
+        for (x in listOf(9, 8, 6)) tippe("$x Punkte")
+        bild("punkte-$name")
+        for (x in listOf(8, 7, 7, 6, 6, 5, 5, 8, 7, 4, 4, 9, 9)) tippe("$x Punkte")
+        assertTrue(w().punkteFertig)
+        tippe("Weiter zu den Kreuzen")
+        assertEquals(Ansicht.KREUZE, w().ansicht)
+        bild("punkte-kreuze-$name")
+        val r = w().gezeigteRunde!!
+        assertEquals(r.kreuzvorgabe, w().bogen(r).werte[0].sum())
+        val ohne = r.startnummern.first { w().bogen(r).werte[0][r.spalte(it)] == 0 }
+        w().kreuz(r.startnummern.first { w().bogen(r).werte[0][r.spalte(it)] == 1 })
+        laeuft(700)
+        bild("punkte-fehlt-$name")
+        w().kreuz(ohne)
+        laeuft(700)
+        tippe("Tanz bestätigen")
+        assertTrue(zeigt("Wertung bitte prüfen"))
+        bild("punkte-rueckfrage-$name")
+        laeuft(600)
+        tippe("Trotzdem bestätigen")
+        unterschreibe()
+        laeuft(600)
+        tippe("Wertung absenden")
+        warte("Quittung") { a.wertung?.gezeigteRunde?.let { w().bogen(it).abgesendet } == true }
+        assertTrue(s.befehl("bogen 0 A"), "abgesendet" in s.befehl("bogen 0 A"))
+    }
+    @Test fun formationHoch() = formation(8410, "hoch")
+    @Test @Config(qualifiers = "de-w360dp-h640dp-port-xhdpi") fun formationKleinGross() = formation(8420, "klein-gross", 3)
+    @Test @Config(qualifiers = "de-w800dp-h360dp-land-xhdpi") fun formationQuerDunkel() = formation(8430, "quer", dunkel = true)
+    @Test @Config(qualifiers = "de-w1280dp-h800dp-land-hdpi") fun formationTabletQuer() = formation(8440, "tablet-quer")
+
     /** Der Solotanz mit zwei Werten je Paar in den Lagen, die knapp sind. */
     private fun solo(port: Int, name: String, schrift: Int = 1, dunkel: Boolean = false) {
         val s = Server(port, "ajs", "wdsf").also { server += it }

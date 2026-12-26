@@ -19,6 +19,7 @@ Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske
 Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernommen:
 
 - Kreuze mit Gruppen, Plätze, AJS je Tanz mit zwei Tippern und Heats; Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
+- Formation: erst die Punkte je Wertungsgebiet in Startfolge, daraus vorbelegt Kreuze oder Plätze; Summen an den Tasten, „Punkte ändern“, Rückfrage, wenn die Wertung den Punkten widerspricht (`digitale-wertung.md`, „Punkte je Wertungsgebiet“). Die 0 (Lift) ist gesperrt, wo sie nicht erlaubt ist; die Seite blendet sie aus
 - Rückfrage bei abweichender Kreuzzahl, Mängel bei Plätzen, Ablehnungen des Rechners, ausgefallene Paare
 - Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem
 - Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf

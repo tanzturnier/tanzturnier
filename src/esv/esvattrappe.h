@@ -26,8 +26,8 @@ public:
     // Feste Kennungen der erfundenen Daten
     static constexpr int kVeranstaltung = 4711;
     static constexpr int kTurnierStandard = 9001, kTurnierLatein = 9002, kTurnierFormation = 9003;
-    // Nur Level 2: JMD (Formation, Solo, Duo) und ein Mannschaftswettbewerb, den der Import nicht übernimmt.
-    static constexpr int kTurnierJmdFormation = 9004, kTurnierJmdSolo = 9005, kTurnierJmdDuo = 9006, kTurnierMannschaft = 9007;
+    // Nur Level 2: JMC (Formation, Solo, Duo) und ein Mannschaftswettbewerb, den der Import nicht übernimmt.
+    static constexpr int kTurnierJmcFormation = 9004, kTurnierJmcSolo = 9005, kTurnierJmcDuo = 9006, kTurnierMannschaft = 9007;
 
     // Stellschrauben
     QString fehlertextFuer403;  // nicht leer: Wortlaut bei 403 (das Arbeitssystem: „Kein gültiges API-Token“)

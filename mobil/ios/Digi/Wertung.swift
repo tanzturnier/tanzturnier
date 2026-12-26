@@ -81,7 +81,7 @@ struct Summe: Equatable {
 }
 
 /// Was die Maske zeigt.
-enum Ansicht: String { case verbindet, anmeldung, verdraengt, version, warten, auswahl, geaendert, unbekannt, kreuze, plaetze, ajs, uebersicht, abgesendet }
+enum Ansicht: String { case verbindet, anmeldung, verdraengt, version, warten, auswahl, geaendert, unbekannt, punkte, kreuze, plaetze, ajs, uebersicht, abgesendet }
 enum Verbindungsstand { case an, aus, unklar }
 struct Uhr {
     let sekunden: Int
@@ -114,6 +114,8 @@ final class Wertung {
     private(set) var heat = 0
     private var uebersicht = false
     private(set) var feld: AjsFeld?             // darein schreibt die AJS-Tastatur
+    private var punkteingabe: String?           // Formation: Freigabe, deren Punkteingabe offen ist
+    private(set) var punktfeld: Punktfeld?      // darein schreibt die Punkttastatur
     private(set) var striche: [[Int]] = []
     private var hinweise: [String: String] = [:]
     private var uhren: [String: Double] = [:]
@@ -407,13 +409,22 @@ final class Wertung {
         }
     }
 
+    /// Punkte je Wertungsgebiet gehen nur bei Runden mit, die danach fragen.
+    private func mitPunkten(_ n: Nachricht, _ r: Runde, _ b: Bogen) -> Nachricht {
+        if r.gebiete.isEmpty { return n }
+        var x = n
+        x["gebiete"] = b.gebiete
+        x["punkte"] = b.punkte
+        return x
+    }
+
     private func sendeAb(_ r: Runde, _ danach: @escaping (Bool) -> Void) {
         guard let s = sitzung else { danach(false); return }
         let b = bogen(r)
-        u.anfrage("POST", "runde/\(r.freigabe)/absenden", [
+        u.anfrage("POST", "runde/\(r.freigabe)/absenden", mitPunkten([
             "revision": b.revision, "werte": b.werte, "werte2": b.werte2, "verworfen": b.verworfen, "bestaetigt": b.bestaetigt, "fest": b.fest,
             "unterschrift": b.unterschrift,
-        ], s) { [weak self] a in
+        ], r, b), s) { [weak self] a in
             guard let self, !self.zu else { return }
             self.netz(a)
             if self.sitzung != s { danach(false); return }
@@ -438,6 +449,7 @@ final class Wertung {
                 b.werte2 = leer.werte2
                 b.verworfen += 1
                 b.fest = []
+                b.vergissPunkte()
             } else if a.fehler == "warnung" {
                 let selbst = Regeln.abweichungen(r, b)
                 self.frageAbweichung(r, selbst.isEmpty ? liste(a.json["warnungen"]).map { Satz("roh", .wort(wort($0))) } : selbst)
@@ -466,7 +478,8 @@ final class Wertung {
         let b = bogen(r)
         guard !b.abgesendet, !b.ausstehend, b.revision > b.gesendet, laufend.insert("\(s):\(r.freigabe)").inserted else { return }
         let revision = b.revision
-        u.anfrage("PUT", "runde/\(r.freigabe)/entwurf", ["revision": revision, "werte": b.werte, "werte2": b.werte2, "verworfen": b.verworfen, "fest": b.fest], s) { [weak self] a in
+        let koerper: Nachricht = ["revision": revision, "werte": b.werte, "werte2": b.werte2, "verworfen": b.verworfen, "fest": b.fest]
+        u.anfrage("PUT", "runde/\(r.freigabe)/entwurf", mitPunkten(koerper, r, b), s) { [weak self] a in
             guard let self else { return }
             self.laufend.remove("\(s):\(r.freigabe)")
             if self.zu { return }
@@ -514,6 +527,31 @@ final class Wertung {
             if let n = offen.first(where: { ort($0) > ort(f) }) ?? offen.first { feld = n }
         }
     }
+    func waehlePunktfeld(_ f: Punktfeld) { punktfeld = f; zeige() }
+    /// Ein Tipp je Wert, danach springt die Eingabe zum nächsten offenen Feld.
+    func punkte(_ wert: Int) {
+        guard let f = punktfeld else { return }
+        aendere { r, b in
+            var p = Regeln.punkteVon(r, b)
+            p[f.gebiet][r.spalte(f.nr)] = wert
+            b.punkte = p
+            b.gebiete = r.kuerzel
+            func ort(_ x: Punktfeld) -> Int { (r.folge.firstIndex(of: x.nr) ?? -1) * r.gebiete.count + x.gebiet }
+            let offen = Regeln.punkteOffen(r, b)
+            if let n = offen.first(where: { ort($0) > ort(f) }) ?? offen.first { punktfeld = n }
+        }
+    }
+    var punkteFertig: Bool { wertbareRunde.map { Regeln.punkteOffen($0, bogen($0)).isEmpty } == true }
+    /// Von den Punkten zu den Kreuzen oder Plätzen, aus den Summen vorbelegt.
+    func punkteWeiter() {
+        guard ansicht == .punkte, punkteFertig, tippFrei() else { return }
+        aendere { r, b in
+            Regeln.uebernimmPunkte(r, b)
+            punkteingabe = nil
+            punktfeld = nil
+        }
+    }
+    func aenderePunkte() { punkteingabe = aktiv; zeige() }
     func waehleTanz(_ i: Int) { tanz = i; heat = 0; uebersicht = false; zeige() }
     func waehleHeat(_ h: Int) { heat = h; zeige() }
     func zeigeWertung() { uebersicht = false; zeige() }
@@ -526,6 +564,7 @@ final class Wertung {
         heat = 0
         uebersicht = false
         feld = nil
+        punktfeld = nil
         striche = []
     }
 
@@ -548,10 +587,11 @@ final class Wertung {
             if letzter && !r.unterschrift { sendeAb(bestaetigt: false) }
             return
         }
-        let i = tanz
-        let st = Regeln.kreuzStand(r, bogen(r), i)
-        if r.istPlaetze || st.ok { bestaetigeTanz(i); return }
-        u.frage(Rueckfrage(Satz("abweichungTitel"), [Satz("abweichungText"), Regeln.kreuzsatz(st).bei(r.taenze[i]), Satz("bestaetigenText")], [
+        let i = tanz, b = bogen(r)
+        let zuPunkten = Regeln.punktmaengel(r, b).isEmpty // Wertung und Punkte widersprechen sich nicht
+        if zuPunkten && (r.istPlaetze || Regeln.kreuzStand(r, b, i).ok) { bestaetigeTanz(i); return }
+        let zeilen = Regeln.abweichungen(r, b).filter { $0.tanz == nil || $0.tanz == r.taenze[i] } + [Satz("bestaetigenText")]
+        u.frage(Rueckfrage(Satz(zuPunkten ? "abweichungTitel" : "wertungPruefen"), (zuPunkten ? [Satz("abweichungText")] : []) + zeilen, [
             .init(Satz("trotzdemBestaetigen"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.bestaetigeTanz(i) } },
             .init(Satz("zurWertung"), .haupt),
         ]))
@@ -598,7 +638,9 @@ final class Wertung {
         ]))
     }
     private func frageAbweichung(_ r: Runde, _ liste: [Satz]) {
-        u.frage(Rueckfrage(Satz("abweichungTitel"), [Satz("abweichungText")] + liste + [Satz("absendenText")], [
+        let zuPunkten = Regeln.punktmaengel(r, bogen(r)).isEmpty
+        let zeilen = liste + [Satz("absendenText")]
+        u.frage(Rueckfrage(Satz(zuPunkten ? "abweichungTitel" : "wertungPruefen"), (zuPunkten ? [Satz("abweichungText")] : []) + zeilen, [
             // „Zurück“ unten: Dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
             .init(Satz("trotzdem"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.sendeAb(bestaetigt: true) } },
             .init(Satz("zurWertung"), .haupt),
@@ -703,6 +745,15 @@ final class Wertung {
         heat = min(max(0, heat), Regeln.heats(r, tanz).count - 1)
     }
 
+    /// Die Punkteingabe bleibt offen, bis „Weiter“ getippt ist; gewählt ist immer ein gültiges Feld.
+    private func ordnePunkte() {
+        guard ansicht == .punkte, let r = wertbareRunde else { return }
+        punkteingabe = r.freigabe
+        let aus = r.taenze[0].ausgefallen
+        if let f = punktfeld, r.folge.contains(f.nr), !aus.contains(f.nr), f.gebiet < r.gebiete.count { return }
+        punktfeld = Regeln.punkteOffen(r, bogen(r)).first ?? r.folge.first { !aus.contains($0) }.map { Punktfeld(nr: $0, gebiet: 0) }
+    }
+
     /// Die gezeigte Runde: bei der Rückkehr die fertige, sonst die gewählte.
     var gezeigteRunde: Runde? { (rueckkehr != nil ? fertigeRunde() : nil) ?? aktiveRunde }
 
@@ -716,6 +767,8 @@ final class Wertung {
         let b = bogen(r)
         if b.abgesendet || b.ausstehend { return .abgesendet }
         if uebersicht || Regeln.allesBestaetigt(r, b) { return .uebersicht }
+        // Formation: erst die Punkte je Wertungsgebiet, dann Kreuze oder Plätze.
+        if !r.gebiete.isEmpty && !r.istAjs && (punkteingabe == r.freigabe || !Regeln.punkteOffen(r, b).isEmpty) { return .punkte }
         return r.istAjs ? .ajs : r.istPlaetze ? .plaetze : .kreuze
     }
     /// Überschrift, solange die Quittung fehlt.
@@ -729,7 +782,7 @@ final class Wertung {
     var warnung: Satz? {
         if speicherfehler { return Satz("speicherVoll") }
         if fremd { return Satz("fremd") }
-        return verbindung == .aus && [.kreuze, .plaetze, .ajs, .uebersicht, .verbindet].contains(ansicht) ? Satz("ohneVerbindung") : nil
+        return verbindung == .aus && [.punkte, .kreuze, .plaetze, .ajs, .uebersicht, .verbindet].contains(ansicht) ? Satz("ohneVerbindung") : nil
     }
     var verbindung: Verbindungsstand {
         if online && u.jetzt - kontakt < kontaktZeit { return .an }
@@ -753,6 +806,7 @@ final class Wertung {
             return
         }
         ordne()
+        ordnePunkte()
         u.zeichne()
     }
 }

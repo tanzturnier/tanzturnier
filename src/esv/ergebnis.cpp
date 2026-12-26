@@ -579,8 +579,8 @@ QJsonValue Erzeuger::ablauf()
         o.insert(QStringLiteral("typ"), typ);
         if (l2_) {
             o.insert(QStringLiteral("platz"), nullWert());
-            // Startfolge der Auslosung, nur Gruppen, Formationen und JMD-Einzel (docs/anforderungen-dtv.md 1.6.3)
-            static const QStringList mitFolge{QStringLiteral("FormationStdLat"), QStringLiteral("FormationJMD"),  QStringLiteral("SmallGroup"),
+            // Startfolge der Auslosung, nur Gruppen, Formationen und JMC-Einzel (docs/anforderungen-dtv.md 1.6.3)
+            static const QStringList mitFolge{QStringLiteral("FormationStdLat"), QStringLiteral("FormationJMC"),  QStringLiteral("SmallGroup"),
                                               QStringLiteral("Solo"),            QStringLiteral("SoloMaennlich"), QStringLiteral("SoloWeiblich"),
                                               QStringLiteral("Duo")};
             QJsonArray folge;
@@ -828,7 +828,7 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         // ESV-Schlüssel; sonst wie bisher die des Turniers (siehe Befund).
         const bool einzelStdLat = wettbewerbsart_ == QLatin1String("Einzel");
         const bool gruppe = wettbewerbsart_ == QLatin1String("FormationStdLat")
-                            || wettbewerbsart_ == QLatin1String("FormationJMD")
+                            || wettbewerbsart_ == QLatin1String("FormationJMC")
                             || wettbewerbsart_ == QLatin1String("SmallGroup");
         QString sg = startgruppe(u_.startgruppe);
         QString sk = startklasse(u_.startklasse);
@@ -856,8 +856,8 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         }
         o.insert(QStringLiteral("startgruppe"), (einzelStdLat || gruppe) && !sg.isEmpty() ? QJsonValue(sg) : nullWert());
         o.insert(QStringLiteral("startklasse"), einzelStdLat && !sk.isEmpty() ? QJsonValue(sk) : nullWert());
-        const bool jmdEinzel = wettbewerbsart_.startsWith(QLatin1String("Solo")) || wettbewerbsart_ == QLatin1String("Duo");
-        o.insert(QStringLiteral("wettbewerbsart"), jmdEinzel ? QJsonValue(wettbewerbsart_) : nullWert());
+        const bool jmcEinzel = wettbewerbsart_.startsWith(QLatin1String("Solo")) || wettbewerbsart_ == QLatin1String("Duo");
+        o.insert(QStringLiteral("wettbewerbsart"), jmcEinzel ? QJsonValue(wettbewerbsart_) : nullWert());
     }
 
     // Ergebnis: NULL bei Status 2/3 oder ohne Platz (nur Startliste/laufend).

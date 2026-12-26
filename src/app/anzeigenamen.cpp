@@ -108,7 +108,7 @@ namespace {
     // Wettbewerbsarten und Turnierformen (regelwerk/*.json)
     QT_TRANSLATE_NOOP("Kern", "Einzel"),
     QT_TRANSLATE_NOOP("Kern", "Einzeltanzwettbewerb"),
-    QT_TRANSLATE_NOOP("Kern", "Formation JMD"),
+    QT_TRANSLATE_NOOP("Kern", "Formation JMC"),
     QT_TRANSLATE_NOOP("Kern", "Small Group"),
     QT_TRANSLATE_NOOP("Kern", "Solo"),
     QT_TRANSLATE_NOOP("Kern", "Solo männlich"),
@@ -191,7 +191,7 @@ QString anzeigeBezeichnung(const QString &deutsch)
 
 QString anzeigeWettbewerbsart(const std::string &art)
 {
-    static const std::pair<const char *, const char *> namen[] = {{"FormationJMD", "Formation JMD"},
+    static const std::pair<const char *, const char *> namen[] = {{"FormationJMC", "Formation JMC"},
                                                                   {"SmallGroup", "Small Group"},
                                                                   {"SoloMaennlich", "Solo männlich"},
                                                                   {"SoloWeiblich", "Solo weiblich"}};

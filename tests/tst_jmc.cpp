@@ -3,7 +3,7 @@
 // der Kreuze, Solo und Duo nach Teilern mit Gleichstand, Startfolge nach
 // Startnummern, Verzicht auf die Vorrunde, Platzierungsrunde und Platzziffern.
 // Erwartete Werte sind von Hand aus dem Regeltext gerechnet. Annahmen J-A1 ff.:
-// docs/wettbewerbsarten/jmd.md, Abschnitt 8.
+// docs/wettbewerbsarten/jmc.md, Abschnitt 8.
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
 #include "kern/auslosung.h"
@@ -28,9 +28,9 @@ Turnier turnier(const std::string &art, const std::string &form, int starter, in
     Turnier t;
     t.wettbewerbsart = art;
     t.turnierform = form;
-    t.turnierart = "JMD";
+    t.turnierart = "JMC";
     t.startgruppe = "Hauptgruppe";
-    t.startklasse = art == "FormationJMD" ? "Regionalliga" : art == "SmallGroup" ? "" : "A";
+    t.startklasse = art == "FormationJMC" ? "Regionalliga" : art == "SmallGroup" ? "" : "A";
     t.taenze = {"Vortrag"};
     for (int i = 1; i <= wr; ++i)
         t.wertungsrichterIds.push_back(i);
@@ -102,14 +102,14 @@ using Folge = std::vector<std::string>;
 
 } // namespace
 
-class TstJmd : public QObject
+class TstJmc : public QObject
 {
     Q_OBJECT
 
 private slots:
     void alleArtenLaufen()
     {
-        for (const char *art : {"FormationJMD", "SmallGroup", "Solo", "SoloMaennlich", "SoloWeiblich", "Duo"}) {
+        for (const char *art : {"FormationJMC", "SmallGroup", "Solo", "SoloMaennlich", "SoloWeiblich", "Duo"}) {
             const Wettbewerbsart *w = regeln().wettbewerbsart(art);
             QVERIFY2(w, art);
             for (const Turnierform &f : w->turnierformen) {
@@ -303,7 +303,7 @@ private slots:
         QVERIFY(weiter(t, 6, &f));
         QCOMPARE(tz::startfolge(t, t.runden[2]), (std::vector<int>{1, 2, 3, 4, 5, 6}));
         // Formation: in jeder Runde gelost (I 17.2).
-        t = turnier("FormationJMD", "LT", 8);
+        t = turnier("FormationJMC", "LT", 8);
         QVERIFY(legeErsteRundeAn(t, true, regeln(), &f));
         QVERIFY(t.runden[0].einzelvortrag && !t.runden[0].folgeNachNummer && !hatAuslosung(t.runden[0]));
         // Die Angaben überstehen Speichern und Laden.
@@ -311,7 +311,7 @@ private slots:
         v.turniere.push_back(turnier("Duo", "OT", 8));
         QVERIFY(legeErsteRundeAn(v.turniere[0], true, regeln(), &f));
         QTemporaryDir ordner;
-        const QString pfad = ordner.filePath("jmd.json");
+        const QString pfad = ordner.filePath("jmc.json");
         QVERIFY(speichere(v, pfad));
         Veranstaltung wieder;
         QVERIFY(lade(pfad, wieder));
@@ -322,8 +322,8 @@ private slots:
     // I 19.3, 19.4: Kreuze je Wertungsrichter; Rundung nach TSO Anhang 4.
     void kreuzvorgabeGruppen()
     {
-        const Ablaufdefinition *sg = regeln().ablaeufe.ablaufdefinition("jmd-small-group");
-        const Ablaufdefinition *fo = regeln().ablaeufe.ablaufdefinition("jmd-formation-liga");
+        const Ablaufdefinition *sg = regeln().ablaeufe.ablaufdefinition("jmc-small-group");
+        const Ablaufdefinition *fo = regeln().ablaeufe.ablaufdefinition("jmc-formation-liga");
         QVERIFY(sg && fo);
         // Anhang 4, Tabelle für 1/2 und 2/3 (Auszug): Starter, Hälfte, zwei Drittel
         const int tabelle[][3] = {{3, 2, 2}, {4, 2, 3}, {5, 3, 3}, {7, 4, 5}, {8, 4, 5}, {10, 5, 7}, {11, 6, 7}, {13, 7, 9},
@@ -339,7 +339,7 @@ private slots:
     // I 17.9: bis sieben Starter Vor- und Endrunde mit allen; die Chairperson kann auf die Vorrunde verzichten.
     void bisSiebenStarter()
     {
-        for (const char *art : {"SmallGroup", "FormationJMD"}) {
+        for (const char *art : {"SmallGroup", "FormationJMC"}) {
             Turnier t = turnier(art, "DM", 7, 7);
             const Ablaufentscheidung e = entscheidungErsteRunde(t, true, regeln());
             QVERIFY(e.noetig);
@@ -374,7 +374,7 @@ private slots:
             weiter(t, vorschlag(schnittanalyse(t, 0, regeln()))->paare, &f);
             return t;
         };
-        Turnier t = nachVorrunde("FormationJMD", "LT", 10, 6);
+        Turnier t = nachVorrunde("FormationJMC", "LT", 10, 6);
         QCOMPARE(phasen(t), (Folge{"vorrunde", "platzierungsrunde", "endrunde"}));
         plaetze(t.runden[1]);
         plaetze(t.runden[2]);
@@ -382,9 +382,9 @@ private slots:
         QCOMPARE(platz(t, 7), (Platzbereich{7, 7})); // die Plätze schließen an die Endrunde an
         QCOMPARE(platz(t, 10), (Platzbereich{10, 10}));
         QCOMPARE(platzziffern(t, regeln()).size(), std::size_t(10)); // I 22
-        QCOMPARE(phasen(nachVorrunde("FormationJMD", "LT", 8, 7)), (Folge{"vorrunde", "endrunde"}));
-        QCOMPARE(phasen(nachVorrunde("FormationJMD", "LT", 12, 8)), (Folge{"vorrunde", "zwischenrunde"}));
-        t = nachVorrunde("FormationJMD", "DM", 10, 6);
+        QCOMPARE(phasen(nachVorrunde("FormationJMC", "LT", 8, 7)), (Folge{"vorrunde", "endrunde"}));
+        QCOMPARE(phasen(nachVorrunde("FormationJMC", "LT", 12, 8)), (Folge{"vorrunde", "zwischenrunde"}));
+        t = nachVorrunde("FormationJMC", "DM", 10, 6);
         QCOMPARE(phasen(t), (Folge{"vorrunde", "endrunde"}));
         plaetze(t.runden[1]);
         QVERIFY(platzziffern(t, regeln()).empty()); // Platzziffern nur im Ligaturnier (I 22.1)
@@ -416,7 +416,7 @@ private slots:
     void wertungsgebieteFuerAlle()
     {
         const std::vector<std::string> soll{"Präsentationsfähigkeit", "Technik", "Choreographie"};
-        for (const char *art : {"FormationJMD", "SmallGroup", "Solo", "Duo"}) {
+        for (const char *art : {"FormationJMC", "SmallGroup", "Solo", "Duo"}) {
             Turnier t = turnier(art, "DM", 9, 7);
             std::string f;
             QVERIFY2(legeErsteRundeAn(t, true, regeln(), &f), f.c_str());
@@ -442,8 +442,8 @@ private slots:
         QCOMPARE(plaetzeVon("Solo", "OT"), 0);
         QCOMPARE(plaetzeVon("SmallGroup", "DM"), 1);
         QCOMPARE(plaetzeVon("SmallGroup", "OT"), 0);
-        QCOMPARE(plaetzeVon("FormationJMD", "RM"), 1);
-        QCOMPARE(plaetzeVon("FormationJMD", "LT"), 0);
+        QCOMPARE(plaetzeVon("FormationJMC", "RM"), 1);
+        QCOMPARE(plaetzeVon("FormationJMC", "LT"), 0);
     }
 
     // I 61.1.2, 22.4: Wer in der Endrunde abbricht, steht hinter allen, die sie getanzt haben.
@@ -462,5 +462,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TstJmd)
-#include "tst_jmd.moc"
+QTEST_GUILESS_MAIN(TstJmc)
+#include "tst_jmc.moc"

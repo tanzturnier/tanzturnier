@@ -195,7 +195,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
     lage.starter = starter;
     lage.turnierform = t.turnierform;
     Engineschritt s = ersterSchritt(*b.ablauf, lage);
-    if (s.art == Schrittart::Entscheidung && !s.optionen.empty()) { // Regelfall ist die erste Option (JMD)
+    if (s.art == Schrittart::Entscheidung && !s.optionen.empty()) { // Regelfall ist die erste Option (JMC)
         lage.option = s.optionen.front();
         s = ersterSchritt(*b.ablauf, lage);
         lage.option.clear();
@@ -230,7 +230,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
             break;
         feld = stufe.front().paare;
         gewaehlt = stufe.front().kreuze;
-        const bool alleBis = feld <= alleWeiterBis(*auswahl); // JMD: bis 7 Starter kommen alle weiter
+        const bool alleBis = feld <= alleWeiterBis(*auswahl); // JMC: bis 7 Starter kommen alle weiter
         if (alleBis)
             gewaehlt = feld;
         const bool alle = alleBis || (auswahl->auswahl && auswahl->auswahl->kennung == kPunkteschnitt); // dürfen alle weiter

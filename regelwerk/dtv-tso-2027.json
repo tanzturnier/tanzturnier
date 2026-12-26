@@ -10,7 +10,7 @@
  "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Formation und Solo-Formation",
  "stand": "2026-12-26",
  "revision": 4,
- "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Weitere Wettbewerbsarten (Solo, Synchro Duo, Mannschaft) sind noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E-Klasse mit einem frei gewählten Tanz nicht abgebildet), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmd.md.",
+ "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Weitere Wettbewerbsarten (Solo, Synchro Duo, Mannschaft) sind noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E-Klasse mit einem frei gewählten Tanz nicht abgebildet), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md.",
  "regeln": {
   "runden": {
    "tabelle": [
@@ -792,10 +792,10 @@
    "fundstellen": ["TSO G II 52.1", "TSO G II 55.1.1", "TSO G II 60", "TSO D 8.1.9"]
   },
   {
-   "name": "FormationJMD",
+   "name": "FormationJMC",
    "startgruppen": ["Kinder", "Jugend", "Hauptgruppe", "Hauptgruppe II"],
    "startklassen": ["1. Bundesliga", "2. Bundesliga", "Regionalliga", "Oberliga", "Verbandsliga", "Landesliga"],
-   "turnierarten": [{"name": "JMD", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "JMC", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
    "turnierformen": [
     {
      "kuerzel": "LT",
@@ -837,15 +837,15 @@
     "starterEnglisch": "Formation",
     "starterMehrzahlEnglisch": "Formations"
    },
-   "ablaufJeForm": {"LT": "jmd-formation-liga", "DM": "jmd-formation", "RM": "jmd-formation", "EL": "jmd-formation"},
+   "ablaufJeForm": {"LT": "jmc-formation-liga", "DM": "jmc-formation", "RM": "jmc-formation", "EL": "jmc-formation"},
    "fundstellen": ["TSO I 2.1", "TSO I 3", "TSO I 5", "TSO I 11", "TSO D 8.1"],
-   "esv": {"wettbewerbsart": "FormationJMD", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
+   "esv": {"wettbewerbsart": "FormationJMC", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   },
   {
    "name": "SmallGroup",
    "startgruppen": ["Kinder", "Jugend", "Hauptgruppe", "Hauptgruppe II"],
    "startklassen": [],
-   "turnierarten": [{"name": "JMD", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "JMC", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
    "turnierformen": [
     {
      "kuerzel": "OT",
@@ -887,7 +887,7 @@
     "starterEnglisch": "small group",
     "starterMehrzahlEnglisch": "small groups"
    },
-   "ablauf": "jmd-small-group",
+   "ablauf": "jmc-small-group",
    "fundstellen": ["TSO I 2.1", "TSO I 3", "TSO I 11.5", "TSO I 11.6", "TSO I 11.7", "TSO D 8.1"],
    "esv": {"wettbewerbsart": "SmallGroup", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   },
@@ -895,7 +895,7 @@
    "name": "Solo",
    "startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe", "Hauptgruppe II"],
    "startklassen": ["A"],
-   "turnierarten": [{"name": "JMD", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "JMC", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
    "turnierformen": [
     {
      "kuerzel": "OT",
@@ -932,7 +932,7 @@
    ],
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli", "starterEnglisch": "solo", "starterMehrzahlEnglisch": "solos"},
-   "ablauf": "jmd-einzel",
+   "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1"],
    "esv": {"wettbewerbsart": "Solo", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   },
@@ -940,7 +940,7 @@
    "name": "SoloMaennlich",
    "startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe", "Hauptgruppe II"],
    "startklassen": ["A"],
-   "turnierarten": [{"name": "JMD", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "JMC", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
    "turnierformen": [
     {
      "kuerzel": "OT",
@@ -977,7 +977,7 @@
    ],
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli", "starterEnglisch": "solo", "starterMehrzahlEnglisch": "solos"},
-   "ablauf": "jmd-einzel",
+   "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1", "TSO I 52.5"],
    "esv": {"wettbewerbsart": "SoloMaennlich", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   },
@@ -985,7 +985,7 @@
    "name": "SoloWeiblich",
    "startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe", "Hauptgruppe II"],
    "startklassen": ["A"],
-   "turnierarten": [{"name": "JMD", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "JMC", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
    "turnierformen": [
     {
      "kuerzel": "OT",
@@ -1022,7 +1022,7 @@
    ],
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli", "starterEnglisch": "solo", "starterMehrzahlEnglisch": "solos"},
-   "ablauf": "jmd-einzel",
+   "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1", "TSO I 52.5"],
    "esv": {"wettbewerbsart": "SoloWeiblich", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   },
@@ -1030,7 +1030,7 @@
    "name": "Duo",
    "startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe", "Hauptgruppe II"],
    "startklassen": ["A"],
-   "turnierarten": [{"name": "JMD", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "JMC", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
    "turnierformen": [
     {
      "kuerzel": "OT",
@@ -1067,7 +1067,7 @@
    ],
    "teilnehmer": {"art": "duo"},
    "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "duo", "starterMehrzahlEnglisch": "duos"},
-   "ablauf": "jmd-einzel",
+   "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1"],
    "esv": {"wettbewerbsart": "Duo", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   }
@@ -1134,7 +1134,7 @@
    "gleichstand": [{"baustein": "untere-wr@1"}, {"baustein": "geteilt-mittelwert@1"}],
    "fundstellen": ["TSO G II 67.2", "TSO G II 69.2", "TSO G II 69.3"]
   },
-  "jmd-auswahl": {
+  "jmc-auswahl": {
    "erfassung": "kreuze",
    "einheit": "vortrag",
    "auswertung": "kreuzsumme@1",
@@ -1144,7 +1144,7 @@
    "fundstellen": ["TSO I 19.1", "TSO I 21.1", "TSO I 61.1.1", "TSO I 61.3.1", "TSO D 12.2"],
    "kommentar": "Wertungsgebiete nach den DTV-Wertungsrichterzetteln JMC (wr_a4_form_jmc.pdf, wr_a4_duo-group_jmc.pdf); die Punkte bleiben beim Wertungsrichter."
   },
-  "jmd-platz": {
+  "jmc-platz": {
    "erfassung": "plaetze",
    "einheit": "vortrag",
    "auswertung": "majoritaet@1",
@@ -1155,7 +1155,7 @@
    "gleichstand": [{"baustein": "geteilt-mittelwert@1"}],
    "fundstellen": ["TSO I 19.2", "TSO I 21.2", "TSO D 12.2"]
   },
-  "jmd-einzel-platz": {
+  "jmc-einzel-platz": {
    "erfassung": "plaetze",
    "einheit": "vortrag",
    "auswertung": "majoritaet@1",
@@ -1606,7 +1606,7 @@
    "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
    "kommentar": "Aufstiegsturnier: Vorrunde und Endrunde, Endrunde mit mindestens 4 Formationen auch ohne Mehrheit; höchstens 7 wie im Großen Finale (Annahme F-A7)."
   },
-  "jmd-formation-liga": {
+  "jmc-formation-liga": {
    "start": [
     {
      "wenn": {"starter": {"bis": 7}},
@@ -1626,7 +1626,7 @@
      "id": "vorrunde",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TSO I 17.2"]},
      "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
      "auswahl": {
@@ -1659,7 +1659,7 @@
      "id": "zwischenrunde",
      "name": "Zwischenrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "wiederholbar": true,
      "hoechstens": 9,
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TSO I 17.2"]},
@@ -1690,7 +1690,7 @@
      "id": "endrunde",
      "name": "Endrunde",
      "typ": "platzierung",
-     "wertung": "jmd-platz",
+     "wertung": "jmc-platz",
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TSO I 17.2"]},
      "plaetze": {"ab": 1}
     },
@@ -1698,7 +1698,7 @@
      "id": "platzierungsrunde",
      "name": "Platzierungsrunde",
      "typ": "platzierung",
-     "wertung": "jmd-platz",
+     "wertung": "jmc-platz",
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TSO I 17.2"]},
      "plaetze": {"anschliessendAn": "endrunde"}
     }
@@ -1706,7 +1706,7 @@
    "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
    "kommentar": "Ligaturnier: Ausgeschiedene der Vorrunde tanzen die Platzierungsrunde, wenn es keine Zwischenrunde gibt und mindestens zwei ausscheiden (I 17.1, I 17.4)."
   },
-  "jmd-formation": {
+  "jmc-formation": {
    "start": [
     {
      "wenn": {"starter": {"bis": 7}},
@@ -1726,7 +1726,7 @@
      "id": "vorrunde",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TSO I 17.2"]},
      "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
      "auswahl": {
@@ -1755,7 +1755,7 @@
      "id": "zwischenrunde",
      "name": "Zwischenrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "wiederholbar": true,
      "hoechstens": 9,
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TSO I 17.2"]},
@@ -1786,7 +1786,7 @@
      "id": "endrunde",
      "name": "Endrunde",
      "typ": "platzierung",
-     "wertung": "jmd-platz",
+     "wertung": "jmc-platz",
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TSO I 17.2"]},
      "plaetze": {"ab": 1}
     }
@@ -1797,7 +1797,7 @@
    ],
    "kommentar": "Meisterschaften und Einladungsturniere (I 17.7): ohne Platzierungsrunde."
   },
-  "jmd-small-group": {
+  "jmc-small-group": {
    "start": [
     {
      "wenn": {"starter": {"bis": 7}},
@@ -1817,7 +1817,7 @@
      "id": "vorrunde",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "startfolge": {"baustein": "folge-auf-absteigend@1", "fundstellen": ["TSO I 17.2"]},
      "kreuzvorgabe": {"art": "anteil", "zaehler": 1, "nenner": 2, "rundung": "kaufmaennisch"},
      "auswahl": {
@@ -1846,7 +1846,7 @@
      "id": "zwischenrunde",
      "name": "Zwischenrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "wiederholbar": true,
      "hoechstens": 9,
      "startfolge": {"baustein": "folge-auf-absteigend@1", "fundstellen": ["TSO I 17.2"]},
@@ -1877,7 +1877,7 @@
      "id": "endrunde",
      "name": "Endrunde",
      "typ": "platzierung",
-     "wertung": "jmd-platz",
+     "wertung": "jmc-platz",
      "startfolge": {"baustein": "folge-auf-absteigend@1", "fundstellen": ["TSO I 17.2"]},
      "plaetze": {"ab": 1}
     }
@@ -1888,7 +1888,7 @@
    ],
    "kommentar": "Startfolge nach Startnummern: aufsteigend, danach abwechselnd (I 17.2, Annahme J-A5)."
   },
-  "jmd-einzel": {
+  "jmc-einzel": {
    "start": [
     {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
@@ -1898,7 +1898,7 @@
      "id": "vorrunde",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "startfolge": {"baustein": "folge-auf-absteigend@1", "fundstellen": ["TSO I 60.4.1"]},
      "kreuzvorgabe": {
       "art": "stufen",
@@ -1949,7 +1949,7 @@
      "id": "zwischenrunde",
      "name": "Zwischenrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "startfolge": {"baustein": "folge-auf-absteigend@1", "fundstellen": ["TSO I 60.4.1"]},
      "kreuzvorgabe": {
       "art": "stufen",
@@ -1988,7 +1988,7 @@
      "id": "zweite-zwischenrunde",
      "name": "2. Zwischenrunde",
      "typ": "auswahl",
-     "wertung": "jmd-auswahl",
+     "wertung": "jmc-auswahl",
      "startfolge": {"baustein": "folge-auf-absteigend@1", "fundstellen": ["TSO I 60.4.1"]},
      "kreuzvorgabe": {"art": "fest", "fest": 6},
      "auswahl": {
@@ -2012,7 +2012,7 @@
      "id": "endrunde",
      "name": "Endrunde",
      "typ": "platzierung",
-     "wertung": "jmd-einzel-platz",
+     "wertung": "jmc-einzel-platz",
      "startfolge": {"baustein": "folge-auf-absteigend@1", "fundstellen": ["TSO I 60.4.1"]},
      "plaetze": {"ab": 1}
     }
@@ -2382,9 +2382,9 @@
    "kommentar": "Kreuzvorgabe 4. Mehrheit haben nur Nr. 1–3; die Endrunde wird auf vier aufgefüllt. Nr. 5 und 6 teilen Platz 5 und 6."
   },
   {
-   "name": "JMD-Formation, Liga: 9 Starter, 5 WR, Platzierungsrunde",
-   "ablauf": "jmd-formation-liga",
-   "wettbewerbsart": "FormationJMD",
+   "name": "JMC-Formation, Liga: 9 Starter, 5 WR, Platzierungsrunde",
+   "ablauf": "jmc-formation-liga",
+   "wettbewerbsart": "FormationJMC",
    "turnierform": "LT",
    "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9],
    "wertungsrichter": 5,
@@ -2433,9 +2433,9 @@
    "kommentar": "Kreuzvorgabe 2/3 von 9 = 6. Mehrheit (3 von 5) haben Nr. 1–5: Endrunde; Nr. 6–9 tanzen die Plätze 6 bis 9 aus."
   },
   {
-   "name": "JMD-Formation, DM: 12 Starter, 5 WR, Zwischenrunde",
-   "ablauf": "jmd-formation",
-   "wettbewerbsart": "FormationJMD",
+   "name": "JMC-Formation, DM: 12 Starter, 5 WR, Zwischenrunde",
+   "ablauf": "jmc-formation",
+   "wettbewerbsart": "FormationJMC",
    "turnierform": "DM",
    "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
    "wertungsrichter": 5,
@@ -2501,8 +2501,8 @@
    "kommentar": "Acht mit Mehrheit sind mehr als sieben: Zwischenrunde (I 17.5), dort 2/3 von 8 = 5 Kreuze. Fünf mit Mehrheit tanzen die Endrunde."
   },
   {
-   "name": "JMD Small Group: 6 Starter, 5 WR, Vor- und Endrunde mit allen",
-   "ablauf": "jmd-small-group",
+   "name": "JMC Small Group: 6 Starter, 5 WR, Vor- und Endrunde mit allen",
+   "ablauf": "jmc-small-group",
    "wettbewerbsart": "SmallGroup",
    "turnierform": "OT",
    "starter": [1, 2, 3, 4, 5, 6],
@@ -2532,8 +2532,8 @@
    "kommentar": "Bis zu sieben am Start: Vor- und Endrunde mit allen (I 17.9)."
   },
   {
-   "name": "JMD Small Group: 6 Starter, 5 WR, ohne Vorrunde",
-   "ablauf": "jmd-small-group",
+   "name": "JMC Small Group: 6 Starter, 5 WR, ohne Vorrunde",
+   "ablauf": "jmc-small-group",
    "wettbewerbsart": "SmallGroup",
    "turnierform": "OT",
    "starter": [1, 2, 3, 4, 5, 6],
@@ -2559,8 +2559,8 @@
    "kommentar": "Die Chairperson verzichtet auf die Vorrunde (I 17.9)."
   },
   {
-   "name": "JMD Solo: 13 Starter, 5 WR, Teiler 13–9–6",
-   "ablauf": "jmd-einzel",
+   "name": "JMC Solo: 13 Starter, 5 WR, Teiler 13–9–6",
+   "ablauf": "jmc-einzel",
    "wettbewerbsart": "Solo",
    "turnierform": "OT",
    "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
@@ -2630,8 +2630,8 @@
    "kommentar": "Teiler 13–9–6 (I 60.5.1)."
   },
   {
-   "name": "JMD Duo: 8 Starter, 5 WR, Gleichstand bis Platz 7",
-   "ablauf": "jmd-einzel",
+   "name": "JMC Duo: 8 Starter, 5 WR, Gleichstand bis Platz 7",
+   "ablauf": "jmc-einzel",
    "wettbewerbsart": "Duo",
    "turnierform": "OT",
    "starter": [1, 2, 3, 4, 5, 6, 7, 8],
