@@ -1,8 +1,8 @@
 # Prüfprotokoll DTV-Zertifizierung
 
-Lauf vom 2026-12-26 11:08 UTC, Programmstand `6bb303a253a4a0bee2ba49717afebdc09fb83f0d`, Linux x86_64. Erzeugt von `werkzeuge/pruefprotokoll.py`; die Ergebnisse stammen aus diesem Lauf.
+Lauf vom 2026-12-26 11:54 UTC, Programmstand `5931aca54c271feb702956f6ba60410fe2a80af1`, Linux x86_64. Erzeugt von `werkzeuge/pruefprotokoll.py`; die Ergebnisse stammen aus diesem Lauf.
 
-Gesamtlauf: 72 Testprogramme, 72 ohne Fehler. Selbsttest der Oberfläche: 815 Prüfungen bestanden, nicht bestanden: Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. Der Lauf fand mit Administratorrechten statt; für diese gilt der Schreibschutz eines Ordners nicht, die Prüfung dazu kann deshalb hier nicht bestehen.
+Gesamtlauf: 73 Testprogramme, 73 ohne Fehler. Selbsttest der Oberfläche: 816 Prüfungen bestanden, nicht bestanden: Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. Der Lauf fand mit Administratorrechten statt; für diese gilt der Schreibschutz eines Ordners nicht, die Prüfung dazu kann deshalb hier nicht bestehen.
 
 Grundlage: Zertifizierungsanforderungen Turniersoftware des DTV, Version 2.0.0-SNAPSHOT vom 30.12.2017 (Entwurf). Die Anforderungen sind in eigenen Worten wiedergegeben. Geprüft wurde gegen einen Nachbau der ESV, nicht gegen das echte System. Aufstiegspunkte und Laufzettel sind auf Entscheidung des Herstellers ausgenommen und damit im Katalog offen.
 
