@@ -21,6 +21,10 @@ updates:
     groups:
       android:
         update-types: ["minor", "patch"]
+    ignore:
+      # CodeQL (codeql.yml) bricht mit neuerem Kotlin ab. Grenze anheben, sobald CodeQL mehr kann.
+      - dependency-name: "org.jetbrains.kotlin.android"
+        versions: [">=2.4.30"]
 
   # Oberflächentests mit behave
   - package-ecosystem: "pip"
