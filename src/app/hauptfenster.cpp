@@ -32,6 +32,7 @@
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
 #include "esvausfaelle.h"
+#include "kern/stichrunde.h"
 #include "esvlizenzen.h"
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
@@ -3048,6 +3049,10 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         x->ablauf.ende.clear();
     if (Turnier *x = abgegeben && ausfall && t ? zuId(t->id) : nullptr; x && x->ablauf.zustand == Ablaufzustand::Ausgefallen) {
         x->ablauf.esvErstellt = true; // Ausfall gemeldet
+        bearbeitet();
+    }
+    if (Turnier *x = abgegeben && endergebnis && t ? zuId(t->id) : nullptr) {
+        x->ablauf.esvStichrunden = ausgewerteteStichrunden(*x, regelnDesTurniers(m_veranstaltung, *x));
         bearbeitet();
     }
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).

@@ -50,6 +50,8 @@ target_compile_definitions(tst_equality PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_D
 tz_test(tst_doppelstart esv daten)
 # Kombinierte Turniere (TSO F I 6.1/6.2, 7.1.10; Paket 1).
 tz_test(tst_kombiniert esv daten)
+# Aufstellung von Formationen und Gruppen (kern/aufstellung.h)
+tz_test(tst_aufstellung daten)
 # Zeitplan (docs/zeitplan.md): Berechnung, Nachführen, Prognose, Speichern.
 tz_test(tst_zeitplan daten)
 # Vergleichslauf (Regel-Engine-Entwurf 5.2, Schritt 0): Referenzausgabe unter

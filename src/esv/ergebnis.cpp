@@ -7,6 +7,8 @@
 #include "esv/zuordnung.h"
 
 #include "kern/equality.h"
+#include "kern/aufstellung.h"
+#include "kern/formation.h"
 #include "kern/doppelstart.h"
 #include "kern/kombiniert.h"
 #include "kern/beschluss.h"
@@ -577,7 +579,22 @@ QJsonValue Erzeuger::ablauf()
         o.insert(QStringLiteral("typ"), typ);
         if (l2_) {
             o.insert(QStringLiteral("platz"), nullWert());
-            o.insert(QStringLiteral("startreihenfolge"), nullWert());
+            // Startfolge der Auslosung, nur Gruppen, Formationen und JMD-Einzel (docs/anforderungen-dtv.md 1.6.3)
+            static const QStringList mitFolge{QStringLiteral("FormationStdLat"), QStringLiteral("FormationJMD"),  QStringLiteral("SmallGroup"),
+                                              QStringLiteral("Solo"),            QStringLiteral("SoloMaennlich"), QStringLiteral("SoloWeiblich"),
+                                              QStringLiteral("Duo")};
+            QJsonArray folge;
+            if (mitFolge.contains(wettbewerbsart_)) {
+                std::vector<int> nummern = startfolge(t_, r);
+                if (nummern.empty() && !r.auslosung.gruppen.empty()) // Runden mit mehreren Startern je Gruppe
+                    for (const auto &gruppe : r.auslosung.gruppen.front())
+                        nummern.insert(nummern.end(), gruppe.begin(), gruppe.end());
+                for (int nr : nummern)
+                    folge.append(nr);
+                if (folge.isEmpty())
+                    hinweis(QSATZ("Runde %1: keine Startfolge ausgelost, übertragen als null.").arg(i + 1));
+            }
+            o.insert(QStringLiteral("startreihenfolge"), folge.isEmpty() ? nullWert() : QJsonValue(folge));
             if (!er && r.zuQualifizieren > 0) {
                 QJsonObject k;
                 k.insert(QStringLiteral("von"), r.zuQualifizieren);
@@ -766,9 +783,15 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         x.insert(QStringLiteral("wdsfMin"), wdsfMin(p.wdsfId));
         personen.append(x);
     };
-    person(s->partner);
-    if (s->art != StarterArt::Einzel)
-        person(s->partnerin);
+    if (s->art == StarterArt::Team && !s->aufstellung.empty()) {
+        // Nur, wer wirklich getanzt hat (docs/anforderungen-dtv.md 1.6.1)
+        for (const Aktiver *a : eingesetzteAktive(t_, *s, nr))
+            person(a->person);
+    } else {
+        person(s->partner);
+        if (s->art != StarterArt::Einzel)
+            person(s->partnerin);
+    }
     if (personen.isEmpty())
         fehler(wer + QSATZ(": keine Personen erfasst."));
     o.insert(QStringLiteral("personen"), personen);
@@ -1007,9 +1030,9 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
                     .arg(QString::fromStdString(u_.titel), QString::fromStdString(t_.titel)));
     }
 
-    wettbewerbsart_ = wettbewerbsart(t_.wettbewerbsart);
+    wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart); // Solo männlich/weiblich kombiniert: die eigene
     if (wettbewerbsart_.isEmpty())
-        fehler(QSATZ("Wettbewerbsart „%1“ hat keinen ESV-Schlüssel.").arg(QString::fromStdString(t_.wettbewerbsart)));
+        fehler(QSATZ("Wettbewerbsart „%1“ hat keinen ESV-Schlüssel.").arg(QString::fromStdString(u_.wettbewerbsart)));
     else if (wertungstyp(wettbewerbsart_, Rundenart::Vorrunde).isEmpty())
         fehler(QSATZ("Wettbewerbsart %1 (Mannschaftspunkte) ist nicht abbildbar.").arg(wettbewerbsart_));
 

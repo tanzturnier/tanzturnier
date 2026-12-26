@@ -221,7 +221,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | taenze | `Turnier::taenze` | ✔ (ESV-Kürzel nötig) |
 | ablauf[].runde / typ | `Runde::art` (Vor/Zwischen/Endrunde) | ~ (Schlüssel 1A/1B/F, Typ K/P nötig; Redance, Stichrunde fehlen) |
 | ablauf.kreuzvorgabe | `Runde::zuQualifizieren` | ~ |
-| ablauf.startreihenfolge | – | ✘ |
+| ablauf.startreihenfolge | `startfolge()` | ✔ |
 | wertung (Kreuze / Plätze je WR und Tanz) | `Runde::wertungen[tanz][starter][wr]` | ✔ |
 | wr[].kuerzel | `Wertungsrichter::kennung` | ✔ |
 | tl/bs/ch/moderatoren/protokoll | `Rollen` | ~ (Moderatoren fehlen) |
@@ -366,7 +366,7 @@ Rundenablauf (`ergebnis-rundenablauf-l1/-l2`):
 - Unsere Zuordnung:
   - Kreuzrunden zählen 1, 2, …; die Endrunde ist `"F"`.
   - `kreuzvorgabe` = `Runde::zuQualifizieren` als von = bis (Annahme).
-  - `startreihenfolge` ist null.
+  - `startreihenfolge` = Startnummern in ausgeloster Folge, nur Gruppen, Formationen und JMD-Einzel (Annahme: Startnummern).
 
 Starter (`ergebnis-starter-l1/-l2`), alle Felder Pflicht:
 

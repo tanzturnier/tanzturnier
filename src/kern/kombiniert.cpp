@@ -55,6 +55,12 @@ std::vector<std::string> bekannteGruppen(const Regelwerk &rw, const Turnier &t)
     return b;
 }
 
+// F I 7.1.10 und Anhang 5 gelten für Einzelwettbewerbe Standard/Latein.
+bool nachAnhang5(const Turnier &t)
+{
+    return t.wettbewerbsart.empty() || t.wettbewerbsart == "Einzel";
+}
+
 std::string gruppeImRegelwerk(const Regelwerk &rw, const Turnier &t)
 {
     return startgruppeImRegelwerk(t.startgruppe, bekannteGruppen(rw, t));
@@ -99,6 +105,11 @@ std::string verbinde(const std::vector<std::string> &l, const std::string &trenn
 // (F I 7.1.10)? `fs`: Fundstelle (ohne Präfix) der angewandten Regel.
 bool behaeltGesamt(const Regelwerk &rw, const Turnier &o, const Turnier &x, std::string *fundstelle)
 {
+    if (!nachAnhang5(o)) { // eigene Platzierung je Turnier (docs/anforderungen-dtv.md 2.1.2, 2.1.3)
+        if (fundstelle)
+            fundstelle->clear();
+        return false;
+    }
     const Kombinationsregeln &k = rw.regeln.kombiniert;
     const std::string go = gruppeImRegelwerk(rw, o), gx = gruppeImRegelwerk(rw, x);
     const Kombinationsbereich *b = k.vorhanden ? k.bereich(go) : nullptr;
@@ -150,9 +161,22 @@ bool istKombiniert(const Veranstaltung &v, const Turnier &t)
     return t.kombination.gesetzt() || fuehrendesTurnier(v, t);
 }
 
+bool gemeinsamTanzbar(const Turnier &a, const Turnier &b)
+{
+    const auto solo = [](const Turnier &t) { return t.wettbewerbsart == "SoloMaennlich" || t.wettbewerbsart == "SoloWeiblich"; };
+    return a.wettbewerbsart == b.wettbewerbsart || (solo(a) && solo(b));
+}
+
 Kombinationspruefung pruefeKombination(const Veranstaltung &v, const Turnier &a, const Turnier &b)
 {
     Kombinationspruefung p;
+    if (!nachAnhang5(a) && gemeinsamTanzbar(a, b)) {
+        // Für Gruppen, Formationen und JMD nennt die TSO keine Bedingungen wie in F I 6.2.
+        p.art = a.wettbewerbsart != b.wettbewerbsart ? "Wettbewerbsarten" : "Startgruppen";
+        p.gruende.push_back(satz("die Plätze zählen je Turnier für sich, nicht nach Anhang 5"));
+        p.zeile = satz("Kombination %1 / %2: ", bezeichnung(a), bezeichnung(b)) + satz("nicht prüfbar") + " (" + p.gruende.back() + ")";
+        return p;
+    }
     const Regelwerk &rw = regelnDesTurniers(v, a);
     const Kombinationsregeln &k = rw.regeln.kombiniert;
     const std::string kopf = satz("Kombination %1 / %2: ", bezeichnung(a), bezeichnung(b));
@@ -335,7 +359,7 @@ std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const st
         return satz("„%1“ führt selbst eine Kombination.", name(*p));
     if (const Turnier *x = fuehrendesTurnier(v, *p); x && x != f)
         return satz("„%1“ ist schon mit „%2“ kombiniert.", name(*p), name(*x));
-    if (f->wettbewerbsart != p->wettbewerbsart)
+    if (!gemeinsamTanzbar(*f, *p))
         return satz("Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.");
     if (!p->runden.empty())
         return satz("„%1“ hat schon Runden – kombinieren nur vor dem Start.", name(*p));
@@ -448,7 +472,8 @@ std::vector<Teilergebnis> teilergebnisse(const Veranstaltung &v, const Turnier &
                     f = fx;
             }
         te.lautGesamt = gesamt;
-        te.fundstelle = praefix(rw) + " " + (f.empty() ? std::string("F I 7.1.10") : f);
+        te.fundstelle = nachAnhang5(*o) ? praefix(rw) + " " + (f.empty() ? std::string("F I 7.1.10") : f)
+                                        : std::string("DTV, Anforderungen an Turniersoftware ") + (o->wettbewerbsart.starts_with("Solo") ? "2.1.3" : "2.1.2");
         std::vector<int> nummern;
         for (const Meldung &m : fuehrend.meldungen)
             if (ursprungDerMeldung(fuehrend, m) == o->id)

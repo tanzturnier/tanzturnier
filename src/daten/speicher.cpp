@@ -455,6 +455,12 @@ QJsonObject json(const Runde &r)
                                  {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
         o["schrittvermerke"] = a;
     }
+    if (!r.aufstellungen.empty()) { // Formation, Gruppe (additiv 2026-12-26)
+        QJsonArray a;
+        for (const auto &x : r.aufstellungen)
+            a.append(QJsonObject{{"starter", x.starterId}, {"aktive", json(x.aktive)}});
+        o["aufstellungen"] = a;
+    }
     if (r.schnitt > 0)
         o["schnitt"] = r.schnitt;
     if (r.schnittVorschlag > 0)
@@ -593,6 +599,8 @@ Runde runde(const QJsonValue &v, int format)
         const auto j = e.toObject();
         r.schrittvermerke.push_back({j["startnummer"].toInt(), j["art"].toString() == "Disqualifikation"});
     }
+    for (const auto &e : o["aufstellungen"].toArray())
+        r.aufstellungen.push_back({e.toObject()["starter"].toInt(), texte(e.toObject()["aktive"])});
     r.schnitt = o["schnitt"].toInt();
     r.schnittBegruendung = s(o["schnittBegruendung"]);
     r.schnittVorschlag = o["schnittVorschlag"].toInt();
@@ -774,6 +782,7 @@ QJsonObject json(const Turnierablauf &a)
             {"zettelZurEinsendung", a.zettelZurEinsendung},
             {"berichtErstellt", a.berichtErstellt},
             {"esvErstellt", a.esvErstellt},
+            {"esvStichrunden", a.esvStichrunden},
             {"ergebnislisteErstellt", a.ergebnislisteErstellt},
             {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
             {"vermerke", vermerke}};
@@ -836,6 +845,7 @@ Turnierablauf ablauf(const QJsonValue &v)
     a.unterschrieben = o["unterschrieben"].toBool();
     a.zettelZurEinsendung = o["zettelZurEinsendung"].toBool();
     a.berichtErstellt = o["berichtErstellt"].toBool();
+    a.esvStichrunden = o["esvStichrunden"].toInt(-1);
     a.esvErstellt = o["esvErstellt"].toBool(); // fehlt in älteren Dateien: noch nicht erstellt
     a.ergebnislisteErstellt = o["ergebnislisteErstellt"].toBool();
     a.bestaetigtePunkte = texte(o["bestaetigtePunkte"]);

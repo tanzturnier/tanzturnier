@@ -85,6 +85,11 @@ struct Stichrundenauswertung {
     bool auswertbar = false;
     Stichrundenergebnis ergebnis;       // nur wenn auswertbar
 };
+// Zahl der vollständig ausgewerteten Stichrunden.
+int ausgewerteteStichrunden(const Turnier &t, const Regelwerk &regeln);
+// Wurde seit dem abgegebenen Endergebnis eine Stichrunde getanzt? Dann muss es noch einmal
+// hochgeladen werden (docs/anforderungen-dtv.md 1.6.2).
+bool erneuterUploadNoetig(const Turnier &t, const Regelwerk &regeln);
 Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);
 // Leer = vollständig und auswertbar, sonst der Grund.
 std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);

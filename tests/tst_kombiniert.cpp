@@ -10,6 +10,7 @@
 #include "esv/esv.h"
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
+#include "kern/formation.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
@@ -341,6 +342,63 @@ private slots:
             QVERIFY(kombiniere(v, 1, 3, "", "").find("schon Runden") != std::string::npos);
             QVERIFY(kombiniere(v, 3, 2, "", "").find("schon mit") != std::string::npos);
         }
+    }
+
+    // DTV-Anforderungen 2.1.2, 2.1.3: Gruppen, Formationen, Solo männlich mit weiblich.
+    // Plätze je Turnier für sich, nicht nach Anhang 5; dazu die Startfolge (1.6.3).
+    void nichtNachAnhang5_data()
+    {
+        QTest::addColumn<QString>("a");
+        QTest::addColumn<QString>("b");
+        QTest::newRow("Solo") << "SoloMaennlich" << "SoloWeiblich";
+        QTest::newRow("Small Group") << "SmallGroup" << "SmallGroup";
+        QTest::newRow("Formation JMD") << "FormationJMD" << "FormationJMD";
+    }
+    void nichtNachAnhang5()
+    {
+        QFETCH(QString, a);
+        QFETCH(QString, b);
+        {
+            Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D", {1, 3, 4, 7, 9}, false);
+            v.turniere[0].wettbewerbsart = a.toStdString();
+            QVERIFY(!kombiniere(v, 1, 2, "Lena Sportwart", "").empty()); // Einzel gehört nicht dazu
+            v.turniere[1].wettbewerbsart = b.toStdString();
+            const std::string f = kombiniere(v, 1, 2, "Lena Sportwart", "");
+            QVERIFY2(f.empty(), f.c_str());
+            QVERIFY(pruefeKombination(v, v.turniere[0], v.turniere[1]).urteil != Kombinationsurteil::Unzulaessig);
+        }
+        Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D");
+        v.turniere[0].wettbewerbsart = a.toStdString();
+        v.turniere[1].wettbewerbsart = b.toStdString();
+        loseStartfolge(v.turniere[0], 0, 4711, "2027-03-13T14:00:00");
+        const std::vector<int> folge = startfolge(v.turniere[0], v.turniere[0].runden[0]);
+        QCOMPARE(folge.size(), std::size_t(9));
+        const auto te = teilergebnisse(v, v.turniere[0]);
+        QCOMPARE(te.size(), std::size_t(2));
+        QVERIFY(!te[0].lautGesamt && !te[1].lautGesamt);
+        QCOMPARE(plaetze(te[0]), QStringLiteral("1:1. 3:2. 4:3. 7:4. 9:5."));
+        QCOMPARE(plaetze(te[1]), QStringLiteral("2:1. 5:2.–3. 6:2.–3. 8:4."));
+        for (int i : {0, 1}) {
+            const QJsonObject doc = esv::erzeugeErgebnis(v, i, esv::Optionen{}).dokument.object();
+            const QJsonObject s = starterMitNr(doc, i == 0 ? 3 : 5);
+            const QJsonObject e = s.value(QStringLiteral("ergebnis")).toObject();
+            QCOMPARE(e.value(QStringLiteral("platzGesamtVon")).toInt(), i == 0 ? 3 : 5);
+            QCOMPARE(e.value(QStringLiteral("platzTurnierVon")).toInt(), 2);
+            QCOMPARE(e.value(QStringLiteral("platzTurnierBis")).toInt(), i == 0 ? 2 : 3);
+            if (a.startsWith(QStringLiteral("Solo")))
+                QCOMPARE(s.value(QStringLiteral("wettbewerbsart")).toString(), i == 0 ? a : b);
+            const QJsonArray ablauf = doc.value(QStringLiteral("ablauf")).toArray();
+            QCOMPARE(ablauf.size(), 3);
+            QJsonArray erwartet;
+            for (int nr : folge)
+                erwartet.append(nr);
+            QCOMPARE(ablauf[0].toObject().value(QStringLiteral("startreihenfolge")).toArray(), erwartet);
+            QVERIFY(ablauf[1].toObject().value(QStringLiteral("startreihenfolge")).isNull()); // nicht gelost
+        }
+        // Einzelwettbewerb: nie
+        v.turniere[0].wettbewerbsart = v.turniere[1].wettbewerbsart = "Einzel";
+        const QJsonObject doc = esv::erzeugeErgebnis(v, 0, esv::Optionen{}).dokument.object();
+        QVERIFY(doc.value(QStringLiteral("ablauf")).toArray()[0].toObject().value(QStringLiteral("startreihenfolge")).isNull());
     }
 
     // Hinweise: Urteil, Zahl der Turniere (6.2.3), fehlende Genehmigung.

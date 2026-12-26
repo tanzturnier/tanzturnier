@@ -470,6 +470,12 @@ struct Zettelsumme {
 // Wertungsrichter die der effektiven Listen der Runde.
 // Vor-/Zwischenrunde: 1 = Kreuz, 0 = kein Kreuz.
 // Endrunde: Platz 1..n, 0 = noch nicht eingegeben.
+// Wer aus einem Team in einer Runde tanzt; Schlüssel nach aktivenschluessel() (kern/aufstellung.h).
+struct Rundenaufstellung {
+    int starterId = 0;
+    std::vector<std::string> aktive;
+};
+
 struct Runde {
     Rundenart art = Rundenart::Endrunde;
     std::vector<int> startnummern;
@@ -524,6 +530,8 @@ struct Runde {
     // Kreuzrunde: übernommene Tanzzettel. Sind es alle Tänze, steht der Wertungsrichter in `erfassteZettel` und hier nichts mehr.
     std::vector<Tanzzettel> erfassteTanzzettel;
     std::vector<Zettelsumme> zettelsummen; // nur Summenzettel; `kreuzsummen` folgt daraus (kern/eingabemaske.h)
+    // Formation, Gruppe (additiv 2026-12-26): Aufstellung dieser Runde, wenn sie geändert wurde (kern/aufstellung.h).
+    std::vector<Rundenaufstellung> aufstellungen;
 };
 
 // Wozu eine Stichrunde getanzt wird.
@@ -628,6 +636,8 @@ struct Turnierablauf {
     bool unterschrieben = false;  // D 7.2: Unterlagen unterschrieben (wirkt nur bei papierhaft)
     bool zettelZurEinsendung = false; // C 16.6.1
     bool berichtErstellt = false;  // Turnierbericht in der Vorschau erzeugt (C 16.3.2)
+    // Endergebnis zuletzt abgegeben, als so viele Stichrunden ausgewertet waren; -1 = noch keins (additiv 2026-12-26).
+    int esvStichrunden = -1;
     bool esvErstellt = false;      // ESV-Ergebnisdatei gespeichert (Upload, digitale Signatur TL/BS in der ESV, D 7.2)
     bool ergebnislisteErstellt = false;
     std::vector<std::string> bestaetigtePunkte; // veraltet: früher abgehakte Abschlusspunkte; nur noch gelesen/geschrieben, wirkt nicht mehr

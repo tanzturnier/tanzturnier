@@ -1,0 +1,120 @@
+// Aufstellung von Formationen und Gruppen (docs/anforderungen-dtv.md 1.2.7,
+// 1.6.1, 2.10 bis 2.10.2). Alle Namen sind erfunden.
+#include "daten/speicher.h"
+#include "kern/aufstellung.h"
+#include "kern/stammdaten.h"
+#include "kern/startnummern.h"
+
+#include <QtTest>
+
+using namespace tz;
+
+namespace {
+Aktiver aktiver(const char *nach, const char *vor, const char *id, const char *g, const char *nation, bool startet)
+{
+    return {{vor, nach, id, ""}, g, nation, startet};
+}
+Veranstaltung veranstaltung(const char *art)
+{
+    Veranstaltung v;
+    Turnier t;
+    t.id = 1;
+    t.wettbewerbsart = art;
+    v.turniere.push_back(t);
+    Starter s;
+    s.id = 7;
+    s.art = StarterArt::Team;
+    s.teamname = "Team Erfunden";
+    s.aufstellung = {aktiver("Muster", "Max", "DE1", "m", "GER", true),  aktiver("Müller", "Zoe", "DE2", "w", "GER", true),
+                     aktiver("Muehle", "Anna", "DE3", "w", "AUT", true), aktiver("Öz", "Can", "DE4", "m", "TUR", true),
+                     aktiver("Straße", "Ida", "DE5", "w", "GER", false), aktiver("Müller", "Bea", "DE6", "w", "GER", false)};
+    v.starter.push_back(s);
+    melde(v, v.turniere[0], 7);
+    return v;
+}
+std::vector<std::string> namen(const std::vector<const Aktiver *> &l)
+{
+    std::vector<std::string> r;
+    for (const Aktiver *a : l)
+        r.push_back(a->person.dtvId);
+    return r;
+}
+} // namespace
+
+class TstAufstellung : public QObject {
+    Q_OBJECT
+private slots:
+    // 2.10.2: „<Nachname>, <Vorname> / <Nation> (m/w)“, sortiert nach DIN 5007 Variante 2
+    void darstellung()
+    {
+        const Veranstaltung v = veranstaltung("Formation");
+        const Starter &s = v.starter[0];
+        QCOMPARE(aktiverText(s.aufstellung[1]), std::string("Müller, Zoe / GER (w)"));
+        QCOMPARE(din5007("Öz-Straße"), std::string("oezstrasse"));
+        QCOMPARE(din5007("Ärzte"), din5007("Aerzte"));
+        QCOMPARE(din5007("Šimić"), std::string("simic"));
+        // Muehle, Müller (= Mueller) Bea, Müller Zoe, Muster, Öz (= Oez), Straße; Geschlechter gemischt
+        QCOMPARE(namen(sortierteAktive(s)), (std::vector<std::string>{"DE3", "DE6", "DE2", "DE1", "DE4", "DE5"}));
+    }
+
+    // 1.2.7, 2.10.1: Vormerkung für die erste Runde, danach je Runde änderbar und vererbt
+    void jeRunde()
+    {
+        Veranstaltung v = veranstaltung("FormationJMD");
+        Turnier &t = v.turniere[0];
+        const int nr = t.meldungen[0].startnummer;
+        QCOMPARE(startende(t, 0, v.starter[0]), (std::vector<std::string>{"DE1", "DE2", "DE3", "DE4"}));
+        setzeStartende(v, t, 0, 7, {"DE1", "DE2", "DE3"}); // vor dem Turnier: am Starter
+        QVERIFY(!v.starter[0].aufstellung[3].startet);
+        t.runden.resize(3);
+        for (Runde &r : t.runden)
+            r.startnummern = {nr};
+        setzeStartende(v, t, 1, 7, {"DE5", "DE2", "unbekannt"});
+        QCOMPARE(startende(t, 0, v.starter[0]).size(), std::size_t(3)); // die Runde davor bleibt
+        QCOMPARE(startende(t, 1, v.starter[0]), (std::vector<std::string>{"DE2", "DE5"}));
+        QCOMPARE(startende(t, 2, v.starter[0]), (std::vector<std::string>{"DE2", "DE5"}));
+        // 1.6.1: eingesetzt ist, wer in einer getanzten Runde dabei war; DE4 und DE6 nicht
+        QCOMPARE(namen(eingesetzteAktive(t, v.starter[0], nr)), (std::vector<std::string>{"DE3", "DE2", "DE1", "DE5"}));
+        t.runden[1].startnummern = t.runden[2].startnummern = {}; // nach der ersten Runde ausgeschieden
+        QCOMPARE(namen(eingesetzteAktive(t, v.starter[0], nr)), (std::vector<std::string>{"DE3", "DE2", "DE1"}));
+        // Datei
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(nachJson(v), w, &fehler), qPrintable(fehler));
+        QCOMPARE(w.turniere[0].runden[1].aufstellungen.size(), std::size_t(1));
+        QCOMPARE(w.turniere[0].runden[1].aufstellungen[0].aktive, (std::vector<std::string>{"DE2", "DE5"}));
+    }
+
+    // 2.10: Grenzen, bei Formation Standard/Latein je Geschlecht, sonst gesamt; Ausländer
+    void grenzen()
+    {
+        Veranstaltung v = veranstaltung("Formation");
+        Turnier &t = v.turniere[0];
+        Starter &s = v.starter[0];
+        QVERIFY(aufstellungshinweise(v, t, 0).empty()); // keine Grenzen geliefert
+        s.aufstellungMin = 2;
+        s.aufstellungMax = 2;
+        QVERIFY(aufstellungshinweise(v, t, 0).empty()); // 2 Herren, 2 Damen
+        QCOMPARE(pruefeAufstellung(t, s, {"DE1", "DE2", "DE3", "DE5"}).size(), std::size_t(2)); // 1 Herr, 3 Damen
+        s.aufstellungAusland = 1;
+        const auto h = aufstellungshinweise(v, t, 0); // AUT und TUR
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(h[0].find("Team Erfunden") != std::string::npos);
+        s.aufstellungAusland = 2;
+        QVERIFY(aufstellungshinweise(v, t, 0).empty());
+        t.wettbewerbsart = "SmallGroup"; // jetzt zählen alle zusammen
+        QCOMPARE(aufstellungshinweise(v, t, 0).size(), std::size_t(1));
+        s.aufstellungMax = 4;
+        QVERIFY(aufstellungshinweise(v, t, 0).empty());
+        s.aufstellungMin = 5;
+        QCOMPARE(aufstellungshinweise(v, t, 0).size(), std::size_t(1));
+        t.meldungen[0].status = Meldestatus::Abgemeldet; // tritt nicht an
+        QVERIFY(aufstellungshinweise(v, t, 0).empty());
+        t.meldungen[0].status = Meldestatus::Regulaer;
+        t.wettbewerbsart = "Einzel";
+        QVERIFY(aufstellungshinweise(v, t, 0).empty());
+    }
+};
+
+QTEST_GUILESS_MAIN(TstAufstellung)
+#include "tst_aufstellung.moc"

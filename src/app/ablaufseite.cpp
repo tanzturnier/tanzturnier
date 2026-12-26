@@ -5,6 +5,7 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
+#include "aufstellungsdialog.h"
 #include "entscheidungsdialog.h"
 #include "esvlizenzen.h"
 #include "starterbezeichnung.h"
@@ -21,6 +22,7 @@
 #include "kern/ajs.h"
 
 #include "kern/annahmen.h"
+#include "kern/aufstellung.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
@@ -651,6 +653,9 @@ QWidget *AblaufSeite::bauePruefung()
         m_kombiPartner->setFocus();
     });
     knoepfe->addWidget(bearbeiten);
+    m_aufstellungVorher = knopf(tr("Aufstellungen …"), w);
+    connect(m_aufstellungVorher, &QPushButton::clicked, this, &AblaufSeite::aufstellungen);
+    knoepfe->addWidget(m_aufstellungVorher);
     knoepfe->addStretch();
     // F1 (TSO D 8.1.8): Prüfpunkt Genehmigung bei zu wenigen Wertungsrichtern.
     m_genehmigungBox = new QGroupBox(tr("Genehmigung der Wertungsrichterzahl"), w);
@@ -826,6 +831,10 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_rundenForm->addRow(m_ajsFestlegung);
     m_rundenForm->addRow(tr("Kreuzvorgabe"), m_vorgabe);
     m_rundenForm->addRow(tr("Eingabe"), m_eingabeart);
+    m_aufstellungRunde = knopf(tr("Aufstellungen …"), w);
+    m_aufstellungRunde->setToolTip(tr("Wer aus den Teams in dieser Runde tanzt"));
+    connect(m_aufstellungRunde, &QPushButton::clicked, this, &AblaufSeite::aufstellungen);
+    m_rundenForm->addRow(m_aufstellungRunde);
     auto *los = m_losGruppe = new QGroupBox(tr("Auslosung der Gruppen"), w);
     auto *ll = new QVBoxLayout(los);
     auto *lz = new QHBoxLayout;
@@ -1458,6 +1467,12 @@ void AblaufSeite::stichrunde(bool platzEins)
         if (!erg.empty() && erg != vorher) { // nur ansehen gibt keinen zweiten Vermerk
             vermerke(*t, jetzt(), "Stichrunde", erg);
             geaendert();
+        }
+        if (erneuterUploadNoetig(*t, regeln)) {
+            t->ablauf.esvErstellt = false; // steht damit wieder unter „noch offen“
+            meldung(tr("Ergebnis noch einmal hochladen"),
+                    tr("Das Endergebnis wurde vor dieser Stichrunde an die ESV gegeben. Es muss jetzt zwingend noch einmal hochgeladen werden. "
+                       "Die ESV nimmt es bis zu vier Stunden lang an, solange es dort nicht bestätigt ist."));
         }
     }
     aktualisiere();
@@ -2460,9 +2475,46 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
     return l;
 }
 
+void AblaufSeite::aufstellungen()
+{
+    Turnier *t = turnier();
+    if (!t)
+        return;
+    const int runde = t->runden.empty() ? 0 : t->ablauf.runde, id = t->id;
+    AufstellungsDialog d(*m_k.v, id, runde, this);
+    if (!fuehreAus(d) || d.geaendert().empty())
+        return;
+    t = turnier();
+    if (!t || t->id != id)
+        return;
+    for (const Rundenaufstellung &a : d.geaendert()) {
+        setzeStartende(*m_k.v, *t, runde, a.starterId, a.aktive);
+        if (!t->runden.empty()) // nach dem Start nachvollziehbar
+            for (const Meldung &m : t->meldungen)
+                if (m.starterId == a.starterId)
+                    vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 geändert, %3 Aktive.", rundenName(*t, runde), m.startnummer, a.aktive.size()));
+    }
+    geaendert();
+    aktualisiere();
+}
+
+bool AblaufSeite::aufstellungGeprueft(int runde)
+{
+    const Turnier *t = turnier();
+    const auto hinweise = aufstellungshinweise(*m_k.v, *t, runde);
+    if (hinweise.empty())
+        return true;
+    QStringList l;
+    for (const std::string &h : hinweise)
+        l << kernText(h);
+    return frage(tr("Aufstellung prüfen"), tr("Diese Teams erfüllen die Vorgaben für den Start nicht:\n%1\n\nTrotzdem fortfahren?").arg(l.join(QLatin1Char('\n'))),
+                 tr("Trotzdem fortfahren"));
+}
+
 void AblaufSeite::fuellePruefung()
 {
     Turnier *t = turnier();
+    m_aufstellungVorher->setVisible(hatAufstellung(*t));
     const Veranstaltung &v = *m_k.v;
     QStringList wr;
     for (int id : t->wertungsrichterIds)
@@ -2583,7 +2635,7 @@ void AblaufSeite::fuelleKombination()
     } else {
         m_kombiPartner->addItem(tr("– kein anderes Turnier –"), 0);
         for (const Turnier &o : v.turniere) {
-            if (o.id == t->id || o.wettbewerbsart != t->wettbewerbsart || o.kombination.gesetzt())
+            if (o.id == t->id || !gemeinsamTanzbar(o, *t) || o.kombination.gesetzt())
                 continue;
             if (const Turnier *x = fuehrendesTurnier(v, o); x && x->id != t->id)
                 continue;
@@ -3007,6 +3059,7 @@ QString AblaufSeite::auslosungHtml(const Turnier &t, const Runde &r) const
 void AblaufSeite::fuelleRundenermittlung()
 {
     Turnier *t = turnier();
+    m_rundenForm->setRowVisible(m_aufstellungRunde, hatAufstellung(*t));
     Runde *r = runde();
     if (!r)
         return;
@@ -5727,6 +5780,8 @@ bool AblaufSeite::weiter()
                        tr("Turnier beginnen")))
                 return false;
         }
+        if (!aufstellungGeprueft(0))
+            return false;
         beginneTurnier(*t, jetzt());
         break;
     case Ablaufschritt::Checkin: {
@@ -5765,6 +5820,8 @@ bool AblaufSeite::weiter()
         break;
     }
     case Ablaufschritt::Rundenermittlung:
+        if (!aufstellungGeprueft(ri))
+            return false;
         schrittWeiter(*t);
         break;
     case Ablaufschritt::Wertung:

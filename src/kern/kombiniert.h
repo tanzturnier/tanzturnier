@@ -37,6 +37,9 @@ inline int ursprungDerMeldung(const Turnier &t, const Meldung &m)
     return m.ursprungTurnierId != 0 ? m.ursprungTurnierId : t.id;
 }
 
+// Gleiche Wettbewerbsart oder Solo männlich mit Solo weiblich (docs/anforderungen-dtv.md 2.1.3).
+bool gemeinsamTanzbar(const Turnier &a, const Turnier &b);
+
 // Zulässigkeit nach F I 6.2.3–6.2.5. Nie eine Sperre: das Urteil ist ein Hinweis.
 enum class Kombinationsurteil { Zulaessig, MitAusnahme, Unzulaessig, NichtPruefbar };
 struct Kombinationspruefung {

@@ -1,6 +1,7 @@
 // Selbsttest-Schritt ESV im Netz: Zugang eintragen und prüfen, Veranstaltung
 // aus der ESV anlegen, Ergebnis senden. Gegenstelle ist ein Nachbau auf diesem
 // Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
+#include "aufstellungsdialog.h"
 #include "checkin.h"
 #include "esvausfaelle.h"
 #include "kern/ablauf.h"
@@ -307,6 +308,29 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             leitungslizenzErsatz() = {};
             pruefe(gut && ohneTl && unbekannt && ohneId && jmd,
                    QStringLiteral("ESV-Lizenzen: Warnung bei Turnierleiter, Beisitzer und Chairperson ohne gültige Turnierleiterlizenz"));
+        }
+
+        // Aufstellung einer Formation: Prüfung und Änderung im Dialog
+        {
+            Veranstaltung w;
+            Turnier t;
+            t.id = 1;
+            t.wettbewerbsart = "Formation";
+            w.turniere.push_back(t);
+            Starter s;
+            s.id = 1;
+            s.art = StarterArt::Team;
+            s.teamname = "Team Erfunden";
+            s.aufstellung = {{{"Max", "Muster", "DE200000001", ""}, "m", "GER", true}, {{"Erika", "Äpfel", "DE200000002", ""}, "w", "GER", false}};
+            s.aufstellungMin = 1;
+            w.starter.push_back(s);
+            melde(w, w.turniere[0], 1);
+            AufstellungsDialog d(w, 1, 0);
+            const bool vorher = d.aktive()->count() == 2 && d.aktive()->item(0)->text().startsWith(QStringLiteral("Äpfel, Erika / GER (w)"))
+                                && d.teams()->item(0)->text().startsWith(QStringLiteral("⚠")) && d.befund()->text().contains(QStringLiteral("Damen"));
+            d.aktive()->item(0)->setCheckState(Qt::Checked);
+            pruefe(vorher && !d.teams()->item(0)->text().startsWith(QStringLiteral("⚠")) && d.geaendert().size() == 1 && d.geaendert()[0].aktive.size() == 2,
+                   QStringLiteral("Aufstellung: Aktive in der Form des Formblatts, Grenzen geprüft, Änderung übernommen"));
         }
 
         // Nachmelder im Check-in: Startbuch aus der Starterliste der ESV, erst mit dem Speichern

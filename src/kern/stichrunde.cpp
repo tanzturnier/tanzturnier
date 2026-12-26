@@ -445,4 +445,15 @@ bool stichrundeUmPlatzEinsOffen(const Turnier &t)
                        [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
 }
 
+int ausgewerteteStichrunden(const Turnier &t, const Regelwerk &regeln)
+{
+    return static_cast<int>(std::count_if(t.stichrunden.begin(), t.stichrunden.end(),
+                                          [&](const Stichrunde &s) { return werteStichrundeImTurnier(t, s, regeln).auswertbar; }));
+}
+
+bool erneuterUploadNoetig(const Turnier &t, const Regelwerk &regeln)
+{
+    return t.ablauf.esvStichrunden >= 0 && ausgewerteteStichrunden(t, regeln) > t.ablauf.esvStichrunden;
+}
+
 } // namespace tz
