@@ -51,7 +51,7 @@ VERSION=$(cd "$WURZEL" && cmake -P mobil/android/version.cmake 2>&1 | sed -n 's/
 
 aus=$WURZEL/mobil/android/app/build/outputs/apk/release
 rm -rf "$aus"
-(cd "$WURZEL/mobil/android" && ./gradlew -PdigiVersion="$VERSION" testReleaseUnitTest assembleRelease)
+(cd "$WURZEL/mobil/android" && ./gradlew -PdigiVersion="$VERSION" testDebugUnitTest assembleRelease)
 [ -f "$aus/app-release.apk" ] || fehler "keine signierte APK entstanden"
 signierer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
 "$signierer" verify --print-certs "$aus/app-release.apk" | grep -q "SHA-256 digest: $ZERTIFIKAT" \
