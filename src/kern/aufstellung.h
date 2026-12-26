@@ -13,7 +13,7 @@
 
 namespace tz {
 
-// Wettbewerbsart mit Aufstellung: Formation, Formation JMD, Small Group.
+// Wettbewerbsart mit Aufstellung: Formation, Formation JMC, Small Group.
 bool hatAufstellung(const Turnier &t);
 
 std::string aktivenschluessel(const Aktiver &a); // DTV-Nummer, sonst der Name

@@ -1188,3 +1188,4 @@ QT_TRANSLATE_NOOP("Kern", "Gleichstand bis zum %1. Platz: Endrunde mit der grö�
 QT_TRANSLATE_NOOP("Kern", "Gleichstand bis zum %1. Platz und bis %2 weniger als die Hälfte: Zwischenrunde mit allen Gleichstehenden"),
 QT_TRANSLATE_NOOP("Kern", "Abweichend vom Teiler%1: Entscheidung der Turnierleitung mit Begründung."),
 QT_TRANSLATE_NOOP("Kern", "Gleichstand bis zum %1. Platz: Endrunde mit %1"),
+QT_TRANSLATE_NOOP("Kern", "Bei diesem Turnier muss die Kreuzzahl genau stimmen."),

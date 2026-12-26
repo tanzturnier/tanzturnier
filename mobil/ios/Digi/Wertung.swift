@@ -588,6 +588,11 @@ final class Wertung {
             return
         }
         let i = tanz, b = bogen(r)
+        let st = Regeln.kreuzStand(r, b, i)
+        if r.istKreuze && r.kreuzzahlFest && !st.ok {
+            u.frage(Rueckfrage(Satz("abweichungTitel"), [Regeln.kreuzsatz(st).bei(r.taenze[i]), Satz("kreuzzahlFest")], [.init(Satz("zurWertung"), .haupt)]))
+            return
+        }
         let zuPunkten = Regeln.punktmaengel(r, b).isEmpty // Wertung und Punkte widersprechen sich nicht
         if zuPunkten && (r.istPlaetze || Regeln.kreuzStand(r, b, i).ok) { bestaetigeTanz(i); return }
         let zeilen = Regeln.abweichungen(r, b).filter { $0.tanz == nil || $0.tanz == r.taenze[i] } + [Satz("bestaetigenText")]
@@ -626,7 +631,7 @@ final class Wertung {
         let b = bogen(r)
         let maengel = Regeln.maengel(r, b)
         if !maengel.isEmpty {
-            u.frage(Rueckfrage(Satz("absendenTitel"), (r.istPlaetze ? [Satz("plaetzeUnvollstaendig")] : []) + maengel, [.init(Satz("zurWertung"), .haupt)]))
+            u.frage(Rueckfrage(Satz("absendenTitel"), (r.istPlaetze ? [Satz("plaetzeUnvollstaendig")] : r.istKreuze ? [Satz("kreuzzahlFest")] : []) + maengel, [.init(Satz("zurWertung"), .haupt)]))
             return
         }
         // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt.

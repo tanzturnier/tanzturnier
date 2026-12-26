@@ -615,6 +615,21 @@ int DigiDienst::kreuzvorgabe(const DigiFreigabe &f) const
     return r && istAuswahlrunde(*r) ? r->zuQualifizieren : 0;
 }
 
+bool DigiDienst::kreuzzahlFest(const DigiFreigabe &f) const
+{
+    const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
+    const Runde *r = runde(f);
+    const int vorgabe = kreuzvorgabe(f);
+    if (!t || !r || vorgabe <= 0 || verbandDesTurniers(*t) != Verband::WDSF)
+        return false;
+    for (std::size_t i = 0; i < f.taenze.size(); ++i) {
+        const std::set<int> aus = ausgefalleneImTanz(*r, static_cast<int>(i));
+        if (std::count_if(f.startnummern.begin(), f.startnummern.end(), [&](int nr) { return !aus.count(nr); }) < vorgabe)
+            return false;
+    }
+    return true;
+}
+
 QString DigiDienst::gibFrei(int turnierId, int rundenIndex, QString *fehler)
 {
     const Runde *r = findeRunde(m_veranstaltung, turnierId, rundenIndex);
@@ -1985,6 +2000,8 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     setzeNamen(o, m_veranstaltung, *t, f.rundenIndex);
     o["art"] = plaetze ? "plaetze" : "kreuze";
     o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
+    if (kreuzzahlFest(f))
+        o["kreuzzahlFest"] = true;
 
     std::vector<int> sortiert = r->startnummern;
     std::sort(sortiert.begin(), sortiert.end());
@@ -2371,6 +2388,11 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         }
         if (!meldungen.isEmpty() && istEndrunde(*f)) {
             Antwort a = fehlerAntwort(422, "plaetze", QSATZ("Jeder Platz muss je Tanz genau einmal vergeben sein."));
+            a.inhalt["meldungen"] = meldungen;
+            return a;
+        }
+        if (!meldungen.isEmpty() && kreuzzahlFest(*f)) {
+            Antwort a = fehlerAntwort(422, "kreuzzahl", QSATZ("Bei diesem Turnier muss die Kreuzzahl genau stimmen."));
             a.inhalt["meldungen"] = meldungen;
             return a;
         }

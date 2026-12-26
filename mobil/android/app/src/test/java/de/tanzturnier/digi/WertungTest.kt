@@ -46,6 +46,7 @@ class WertungTest {
                 "punktvorschlag" -> Regeln.punktvorschlag(r!!, b!!).let { mapOf("werte" to it.werte, "gleich" to it.gleich) }
                 "punktmaengel" -> Regeln.punktmaengel(r!!, b!!).map { texte.text("de", it) }
                 "abweichungen" -> Regeln.abweichungen(r!!, b!!).map { texte.text("de", it) }
+                "maengel" -> Regeln.maengel(r!!, b!!).map { texte.text("de", it) }
                 "uebernimmPunkte" -> { Regeln.uebernimmPunkte(r!!, b!!); b.werte }
                 else -> throw AssertionError("unbekannt: ${f["op"]}")
             }

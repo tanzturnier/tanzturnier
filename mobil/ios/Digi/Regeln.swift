@@ -74,7 +74,7 @@ final class Runde {
     let freigabe: String, turnierId: Int, runde: Int, tanz: Int?
     let passt: Bool, fertig: Bool, art: String
     let turnier: String, turnierEn: String, name: String, nameEn: String, starter: String, starterEn: String
-    let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
+    let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, kreuzzahlFest: Bool, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
     /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
     let gebiete: [Gebiet], punkteMax: Int
     /// Startfolge der Punkteingabe.
@@ -88,7 +88,8 @@ final class Runde {
         turnier = wort(n["turnier"]); turnierEn = wort(n["turnierEn"]); name = wort(n["rundenName"]); nameEn = wort(n["rundenNameEn"])
         starter = wort(n["starter"]); starterEn = wort(n["starterEn"])
         startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
-        kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
+        kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]) // WDSF: nur mit genau der verlangten Kreuzzahl
+        ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
         taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
         gebiete = liste(n["gebiete"]).compactMap { karte($0) }.map { Gebiet($0) }; punkteMax = zahl(n["punkteMax"]) ?? 10
         let nummern = Set(zahlen(n["startnummern"])), f = zahlen(n["folge"]).filter { nummern.contains($0) }
@@ -298,20 +299,21 @@ enum Regeln {
             let n = ajsOffen(r, b, r.startnummern).count
             return n > 0 ? [Satz("ajsFehlend", n)] : []
         }
-        if !r.istPlaetze { return [] }
+        if !r.istPlaetze { return r.kreuzzahlFest ? kreuzabweichungen(r, b) : [] }
         return r.taenze.enumerated().flatMap { i, t -> [Satz] in
             let st = platzStand(r, b, i)
             return st.doppelt.map { Satz("platzDoppelt", $0).bei(t) } + st.fehlt.map { Satz("platzFehlt", $0).bei(t) }
         }
     }
-    /// Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, kein Hindernis.
+    /// Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, nur mit `kreuzzahlFest` ein Hindernis.
     static func abweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {
-        let passtNicht = punktmaengel(r, b)
-        if !r.istKreuze { return passtNicht }
-        return r.taenze.enumerated().compactMap { i, t -> Satz? in
+        (r.istKreuze ? kreuzabweichungen(r, b) : []) + punktmaengel(r, b)
+    }
+    private static func kreuzabweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {
+        r.taenze.enumerated().compactMap { i, t -> Satz? in
             let st = kreuzStand(r, b, i)
             return st.ok ? nil : kreuzsatz(st).bei(t)
-        } + passtNicht
+        }
     }
     static func kreuzsatz(_ st: Kreuzstand) -> Satz { st.v > 0 ? Satz("kreuze", st.n, st.v) : Satz("kreuzeOhneVorgabe", st.n) }
 

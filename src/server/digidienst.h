@@ -436,6 +436,8 @@ private:
     int fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte) const;
     bool istEndrunde(const DigiFreigabe &f) const;
     int kreuzvorgabe(const DigiFreigabe &f) const;
+    // WDSF-Turnier (Zertifizierung 7.18): nur genau die Vorgabe gilt, solange noch so viele Paare tanzen.
+    bool kreuzzahlFest(const DigiFreigabe &f) const;
     // Ablage und Protokoll (digiablage.cpp)
     void geaendert(bool sofort = false);
     // Vor der Quittung einer Abgabe: Der Bogen muss auf der Platte liegen. Gelingt

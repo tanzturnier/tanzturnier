@@ -525,6 +525,13 @@ class Wertung(
         }
         val i = tanz
         val st = Regeln.kreuzStand(r, b, i)
+        if (r.istKreuze && r.kreuzzahlFest && !st.ok) {
+            u.frage(Rueckfrage(
+                Satz("abweichungTitel"), listOf(Satz("kreuze", st.n, st.v).bei(r.taenze[i]), Satz("kreuzzahlFest")),
+                listOf(Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {}),
+            ))
+            return
+        }
         val zuPunkten = Regeln.punktmaengel(r, b).isEmpty() // Wertung und Punkte widersprechen sich nicht
         if (zuPunkten && (r.istPlaetze || st.ok)) { bestaetigeTanz(i); return }
         u.frage(Rueckfrage(
@@ -561,7 +568,7 @@ class Wertung(
         val maengel = Regeln.maengel(r, b)
         if (maengel.isNotEmpty()) {
             u.frage(Rueckfrage(
-                Satz("absendenTitel"), (if (r.istPlaetze) listOf(Satz("plaetzeUnvollstaendig")) else emptyList()) + maengel,
+                Satz("absendenTitel"), (if (r.istPlaetze) listOf(Satz("plaetzeUnvollstaendig")) else if (r.istKreuze) listOf(Satz("kreuzzahlFest")) else emptyList()) + maengel,
                 listOf(Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {}),
             ))
             return

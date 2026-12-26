@@ -1064,6 +1064,36 @@ private slots:
         QCOMPARE(h.size(), std::size_t(5));
     }
 
+    // WDSF-Zertifizierung 5.1 bis 5.3: je Tanz neu, gleich für alle Tänze, feste Gruppen nach Startnummer; 7.8: sortiert.
+    void auslosungsartenDerWdsf()
+    {
+        Turnier t;
+        t.taenze = {"Samba", "Cha-Cha-Cha", "Rumba"};
+        Runde r;
+        for (int nr = 40; nr > 20; --nr)
+            r.startnummern.push_back(nr);
+        const auto sortiert = [](const Auslosung &a) {
+            return std::all_of(a.begin(), a.end(), [](const auto &tanz) {
+                return std::all_of(tanz.begin(), tanz.end(), [](const auto &g) { return std::is_sorted(g.begin(), g.end()); });
+            });
+        };
+        loseRunde(t, r, Losart::JeTanz, 3, 7, "2026-12-26T10:00:00");
+        QVERIFY(r.auslosung.jeTanz && auslosungPasst(t, r) && sortiert(r.auslosung.gruppen));
+        QVERIFY(r.auslosung.gruppen[0] != r.auslosung.gruppen[1]);
+        loseRunde(t, r, Losart::AlleTaenzeGleich, 3, 7, "2026-12-26T10:00:00");
+        QVERIFY(!r.auslosung.jeTanz && auslosungPasst(t, r) && sortiert(r.auslosung.gruppen));
+        QCOMPARE(r.auslosung.gruppen[1], r.auslosung.gruppen[0]);
+        QCOMPARE(r.auslosung.gruppen[2], r.auslosung.gruppen[0]);
+        QVERIFY(r.auslosung.gruppen[0] != festeGruppen(r.startnummern, 1, 3)[0]); // wirklich gelost
+        loseRunde(t, r, Losart::FesteGruppen, 3, 7, "2026-12-26T10:00:00");
+        QVERIFY(auslosungPasst(t, r));
+        QCOMPARE(r.auslosung.gruppen[2], (std::vector<std::vector<int>>{{21, 22, 23, 24, 25, 26, 27}, {28, 29, 30, 31, 32, 33, 34}, {35, 36, 37, 38, 39, 40}}));
+        // Von Hand eingegeben oder angepasst: ebenfalls aufsteigend, die Einteilung bleibt.
+        r.startnummern = {5, 1, 9, 3, 2};
+        const Auslosung neu = passeAuslosungAn({{{9, 1}, {5, 3}}}, r.startnummern, 1);
+        QCOMPARE(neu[0], (std::vector<std::vector<int>>{{1, 2, 9}, {3, 5}}));
+    }
+
     void auslosungDerRunde()
     {
         Turnier t;

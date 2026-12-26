@@ -79,6 +79,7 @@ const TEXTE = {
     absendenText: "Nach dem Absenden ist die Wertung gesperrt. Änderungen nur nach Freigabe am Turnierrechner.",
     abweichungTitel: "Kreuzzahl weicht ab",
     abweichungText: "Die Kreuzzahl entspricht nicht der Vorgabe:",
+    kreuzzahlFest: "Bei diesem Turnier muss die Kreuzzahl genau stimmen. Erst dann lässt sich der Tanz bestätigen.",
     trotzdem: "Trotzdem absenden",
     zurWertung: "Zurück zur Wertung",
     plaetzeUnvollstaendig: "Jeder Platz muss je Tanz genau einmal vergeben sein:",
@@ -207,6 +208,7 @@ const TEXTE = {
     absendenText: "Once submitted, your marks are locked. They can only be changed after being released at the competition computer.",
     abweichungTitel: "Number of marks differs",
     abweichungText: "The number of marks does not match the required number:",
+    kreuzzahlFest: "This competition requires the exact number of marks. Only then can the dance be confirmed.",
     trotzdem: "Submit anyway",
     zurWertung: "Back to judging",
     plaetzeUnvollstaendig: "Every place must be given exactly once in each dance:",
@@ -875,18 +877,22 @@ function maengel(runde, b) {
       st.doppelt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzDoppelt", p)));
       st.fehlt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzFehlt", p)));
     });
+  } else if (runde.kreuzzahlFest) { // WDSF: Die Kreuzzahl muss stimmen
+    return kreuzabweichungen(runde, b);
   }
   return liste;
 }
-// Tänze, deren Kreuzzahl von der Vorgabe abweicht (Warnung, kein Hindernis).
-function abweichungen(runde, b) {
+// Tänze, deren Kreuzzahl von der Vorgabe abweicht (Warnung, nur mit `kreuzzahlFest` ein Hindernis).
+function kreuzabweichungen(runde, b) {
   const liste = [];
-  if (runde.art !== "kreuze") return liste.concat(punktmaengel(runde, b));
   runde.taenze.forEach((tz, i) => {
     const st = kreuzStand(runde, b.werte[i]);
     if (st.abweichend || !st.ok) liste.push(bezeichne(tz, "name") + ": " + t("kreuze", st.n, st.v || "–"));
   });
-  return liste.concat(punktmaengel(runde, b));
+  return liste;
+}
+function abweichungen(runde, b) {
+  return (runde.art === "kreuze" ? kreuzabweichungen(runde, b) : []).concat(punktmaengel(runde, b));
 }
 
 function ajsStand(runde, b) {
@@ -1531,6 +1537,11 @@ function fussNavigation(runde, zaehler, gruppen) {
 }
 function frageBestaetigen(runde) {
   const i = Z.tanz, st = runde.art === "kreuze" ? kreuzStand(runde, bogenVon(runde).werte[i]) : { ok: true };
+  if (!st.ok && runde.kreuzzahlFest) {
+    zeigeDialog(t("abweichungTitel"), [el("p", "", bezeichne(runde.taenze[i], "name") + ": " + t("kreuze", st.n, st.v)), el("p", "", t("kreuzzahlFest"))],
+      [[t("zurWertung"), "knopf haupt breit", () => {}]]);
+    return;
+  }
   const punkte = punktmaengel(runde, bogenVon(runde));
   if (punkte.length) {
     const ul = el("ul");
@@ -1669,7 +1680,7 @@ function frageAbsenden(runde) {
   const fehler = maengel(runde, b);
   if (fehler.length) {
     const ul = el("ul"); fehler.forEach((f) => ul.appendChild(el("li", "", f)));
-    const inhalt = runde.art === "ajs" ? [el("p", "meldung fehler", fehler[0])] : [el("p", "", t("plaetzeUnvollstaendig")), ul];
+    const inhalt = runde.art === "ajs" ? [el("p", "meldung fehler", fehler[0])] : [el("p", "", t(runde.art === "kreuze" ? "kreuzzahlFest" : "plaetzeUnvollstaendig")), ul];
     zeigeDialog(t("absendenTitel"), inhalt, [[t("zurWertung"), "knopf haupt breit", () => {}]]);
     return;
   }

@@ -677,7 +677,7 @@ private slots:
         // + Siegerehrungsliste (Turnier), Vorstellungsliste (Runde), Medaillenspiegel (Veranstaltung)
         // + individuelle Wertungen, vorläufige und Skating-Wertungstabelle, Ergebnis nach LTV,
         // WDSF-Turnierbericht (Turnier), ausgefüllte Wertungsrichterzettel (Runde)
-        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 22);
+        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 24);
         QCOMPARE(listenDerEbene(Ebene::Runde).size(), 9);
         QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 12);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan
     }
@@ -1458,6 +1458,49 @@ private slots:
         QCOMPARE(d.abschnitte.size(), 3);
         QCOMPARE(d.abschnitte[1].zeilen.size(), 6);
         QCOMPARE(d.abschnitte[2].zeilen[0].zellen, QStringList({"No. of couples danced", "14", "6"}));
+    }
+
+    // WDSF-Zertifizierung 3.10: alle Offiziellen eines Turniers mit Funktion, Buchstabe, Name und Land.
+    void offizielleDesTurniers()
+    {
+        const Dokument d = erzeuge(mitRunden(), {Liste::OffizielleDesTurniers, 0, -1, 1, DruckSprache::Englisch});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.abschnitte[0].zeilen.size(), 2 + 5);
+        QCOMPARE(d.abschnitte[0].zeilen[0].zellen.mid(1, 2), QStringList({"Tom Leiter", "GER"}));
+        QCOMPARE(d.abschnitte[0].zeilen[2].zellen.mid(0, 3), QStringList({"Adjudicator A", "Richterin A. Erfunden", "GER"}));
+    }
+
+    // WDSF-Zertifizierung 3.14: je Wertungsrichter die Prüfsummen aller Runden, dreifach mit den drei Unterschriften.
+    void wdsfPruefsummen()
+    {
+        Veranstaltung v = mitRunden();
+        QVERIFY(!erzeuge(v, {Liste::WdsfPruefsummen, 0}).fehler.isEmpty()); // DTV-Turnier (DTV 4.4)
+        Turnier &t = v.turniere[0];
+        t.zulassung = "WDSF";
+        const Dokument d = erzeuge(v, {Liste::WdsfPruefsummen, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.sprache, DruckSprache::Englisch);
+        QCOMPARE(d.abschnitte.size(), 5 * 3);
+        for (const char *fuer : {"adjudicator", "scrutineer", "chairperson"})
+            QCOMPARE(std::count_if(d.abschnitte.begin(), d.abschnitte.end(), [&](const Abschnitt &a) { return a.ueberschrift.contains(QLatin1String(fuer)); }), 5);
+        for (const Abschnitt &a : d.abschnitte) {
+            QCOMPARE(a.unterschriften.size(), 3);
+            QCOMPARE(a.zeilen.size(), static_cast<qsizetype>(t.runden.size()));
+            QCOMPARE(a.zeilen.first().zellen[1], QStringLiteral("1"));
+            QCOMPARE(a.zeilen.last().zellen[1], QStringLiteral("F"));
+        }
+        for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+            const int s = wdsfPruefsummeDerRunde(t, ri, 3);
+            QVERIFY(s >= 0);
+            QCOMPARE(d.abschnitte[6].zeilen[ri].zellen[2], QString::number(s)); // C, erstes Exemplar
+            auto &w = t.runden[static_cast<std::size_t>(ri)].wertungen[0];
+            std::swap(w[0][2], w[1][2]); // andere Wertung, andere Prüfsumme
+            if (w[0][2] != w[1][2])
+                QVERIFY(wdsfPruefsummeDerRunde(t, ri, 3) != s);
+        }
+        QTemporaryDir dir;
+        QString fehler;
+        QVERIFY(speicherePdf(d, dir.filePath("pruefsummen.pdf"), &fehler) >= 5);
     }
 
     void nationenVereine()

@@ -43,6 +43,7 @@ final class WertungTests: XCTestCase {
             case "punktvorschlag": let x = Regeln.punktvorschlag(r!, b!); ist = ["werte": x.werte, "gleich": x.gleich] as Nachricht
             case "punktmaengel": ist = Regeln.punktmaengel(r!, b!).map { texte.text("de", $0) }
             case "abweichungen": ist = Regeln.abweichungen(r!, b!).map { texte.text("de", $0) }
+            case "maengel": ist = Regeln.maengel(r!, b!).map { texte.text("de", $0) }
             case "uebernimmPunkte": Regeln.uebernimmPunkte(r!, b!); ist = b!.werte
             default: XCTFail("unbekannt: \(wort(f["op"]))"); continue
             }
