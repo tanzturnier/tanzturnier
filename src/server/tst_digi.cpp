@@ -546,6 +546,44 @@ private slots:
         m_server.setzeVeranstaltung(erfunden());
     }
 
+    // Auf dem Gerät wird nie eine Runde ausgewählt: Der Turnierrechner nennt genau eine.
+    void vorgabeNenntGenauEineRunde()
+    {
+        DigiDienst d;
+        Veranstaltung v = erfunden();
+        v.turniere.push_back(v.turniere[0]);
+        v.turniere[1].id = 8;
+        d.setzeVeranstaltung(v);
+        QCOMPARE(d.vorgabe(1), QString());
+        const QString erste = d.gibFrei(8, 0), zweite = d.gibFrei(7, 0);
+        QVERIFY(!erste.isEmpty() && !zweite.isEmpty());
+        QCOMPARE(d.vorgabe(1), erste); // die am längsten freigegebene, nicht die kleinste Nummer
+        QCOMPARE(d.vorgabe(4), QString()); // nicht eingeteilt
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        QVERIFY(!s.isEmpty());
+        QCOMPARE(d.auftrag(s, -1, -1).inhalt["vorgabe"].toString(), erste);
+        QCOMPARE(d.auftrag(s, -1, -1).inhalt["runden"].toArray().size(), 2); // zum Nachsenden und für die Prüfsumme
+        const auto wertung = [](int rev) { return QJsonObject{{"werte", matrix({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}, {"revision", rev}, {"bestaetigt", true}}; };
+        // Begonnen geht vor: Niemand wird mitten im Tanz weggeholt.
+        QCOMPARE(d.speichereEntwurf(s, zweite, wertung(1)).status, 200);
+        QCOMPARE(d.vorgabe(1), zweite);
+        QCOMPARE(d.vorgabe(2), erste); // je Wertungsrichter
+        QCOMPARE(d.sendeAb(s, zweite, wertung(2)).status, 200);
+        QCOMPARE(d.vorgabe(1), erste);
+        // Zur Korrektur geöffnet: vor allem noch nicht Begonnenen.
+        QVERIFY(d.entsperreBogen(7, 0, 1, QStringLiteral("Tippfehler"), QStringLiteral("TL")));
+        QCOMPARE(d.vorgabe(1), zweite);
+        QCOMPARE(d.speichereEntwurf(s, erste, wertung(1)).status, 200);
+        QCOMPARE(d.vorgabe(1), erste);
+        QCOMPARE(d.sendeAb(s, erste, wertung(2)).status, 200);
+        QCOMPARE(d.sendeAb(s, zweite, wertung(3)).status, 200);
+        QCOMPARE(d.vorgabe(1), zweite); // alles abgesendet: Quittung der zuletzt freigegebenen
+        // Vom Papier erfasst: Die Runde hält das Gerät nicht mehr auf.
+        v.turniere[1].runden[0].erfassteZettel.push_back(2);
+        d.setzeVeranstaltung(v);
+        QCOMPARE(d.vorgabe(2), zweite);
+    }
+
     void sperrenEntferntAuftrag()
     {
         const QString c = anmelden(3, "gC");

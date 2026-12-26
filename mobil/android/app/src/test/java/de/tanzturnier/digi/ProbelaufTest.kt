@@ -110,7 +110,7 @@ class ProbelaufTest {
         sicht().filterIsInstance<EditText>().first().setText(pin)
         laeuft()
         if (a.wertung == null) sicht().filterIsInstance<Button>().firstOrNull { it.isShown && it.isEnabled }?.performClick()
-        warte("Maske") { a.wertung?.gezeigteRunde != null || a.wertung?.ansicht == Ansicht.AUSWAHL }
+        warte("Maske") { a.wertung?.gezeigteRunde != null }
     }
     /** Von der Startseite der Runde in den ersten Tanz. */
     private fun oeffne() { warte("Startseite der Runde") { a.wertung?.ansicht == Ansicht.START }; bild("start-${a.wertung!!.gezeigteRunde!!.art}"); a.wertung!!.waehleTanz(0); laeuft() }
@@ -296,15 +296,14 @@ class ProbelaufTest {
     private fun solo(port: Int, name: String, schrift: Int = 1, dunkel: Boolean = false) {
         val s = Server(port, "ajs", "wdsf").also { server += it }
         s.befehl("sperre 0")
+        s.befehl("sperre 1")
+        s.befehl("frei 1 1") // nur der Solotanz
         finde(s)
         e.schrift = schrift
         if (dunkel) e.schema = "dunkel"
         starte()
         melde(s.pins["C"]!!)
-        assertEquals(Ansicht.AUSWAHL, a.wertung!!.ansicht)
-        bild("auswahl-$name")
-        a.wertung!!.waehleRunde(a.wertung!!.runden.first { it.tanz == 1 }.freigabe)
-        laeuft()
+        assertEquals(1, a.wertung!!.gezeigteRunde!!.tanz)
         a.wertung!!.ajs(750, true)
         bild("solo-$name")
         tippe(sicht().first { it is Taste && it.text.endsWith("Aa") }.contentDescription.toString())

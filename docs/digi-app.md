@@ -27,7 +27,7 @@ Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernomme
 - Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf
 - Verdrängung und Übernahme eines Geräts, Tausch: Der neuere Stand eines anderen Geräts gilt, mit Hinweis
 - Turnierrechner kann nicht speichern: Die Abgabe bleibt ausstehend, die Maske bittet, die Turnierleitung zu holen
-- mehrere Runden zugleich, nächster AJS-Tanz von selbst, Schutz vor Doppeltipp
+- zeigt immer nur die Runde, die der Turnierrechner vorgibt, ohne Auswahl; nächster AJS-Tanz von selbst, Schutz vor Doppeltipp
 - Deutsch und Englisch je Wertungsrichter, drei Schriftgrößen, hell und dunkel unter „Aa“
 
 Neu gegenüber der Seite:

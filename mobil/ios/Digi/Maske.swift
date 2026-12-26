@@ -105,8 +105,8 @@ final class Maske: UIView {
         let b = r.flatMap { $0.passt && $0.bekannt ? w.bogen($0) : nil }
         var x: [Any?] = [w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, platz, dunkel, e.schrift, schriftmass, w.warnung.map(t), w.wr?.kennung, w.wr?.name, w.veranstaltung]
         x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, r?.merkpunkte, r?.paarMelden, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
-        x += [w.restBisRueckkehr != nil, w.andereRunden, w.meldung.map(t), w.pin.isEmpty, r == nil ? w.runden.map { "\($0.freigabe) \($0.passt) \($0.name)" } : nil]
-        x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte, w.kannRundeWechseln]
+        x += [w.restBisRueckkehr != nil, w.hatNaechste, w.meldung.map(t), w.pin.isEmpty]
+        x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte]
         let taenze = r?.taenze.map { "\($0.name)|\($0.nameEn)|\($0.gruppen)|\($0.ausgefallen.sorted())|\($0.stand ?? -1)" } ?? []
         return (x.map { $0.map { "\($0)" } ?? "-" } + taenze).joined(separator: "\n")
     }
@@ -126,7 +126,7 @@ final class Maske: UIView {
         overrideUserInterfaceStyle = e.schema == "auto" ? .unspecified : dunkel ? .dark : .light // Rollbalken
         buehne.subviews.forEach { $0.removeFromSuperview() }
         // Wo eine Liste steht, liegt sie wie in den Einstellungen auf grauem Grund.
-        grund = [.start, .auswahl, .uebersicht].contains(w.ansicht) ? s.gruppiert : s.papier
+        grund = [.start, .uebersicht].contains(w.ansicht) ? s.gruppiert : s.papier
         backgroundColor = grund
         kopfleiste = UIView()
         kopfleiste.backgroundColor = s.leiste
@@ -156,7 +156,6 @@ final class Maske: UIView {
             inhalt.dazu(knopf(t("neuAnmelden"), .haupt) { [w] in w.neuAnmelden() }, s.e(0.6))
         case .version: if let x = w.versionstext { meldung(x, "fehler") }
         case .warten: erledigt { gross(t("warten")); leise(t("wartenHinweis")) }
-        case .auswahl: auswahl()
         case .geaendert: break // steht schon als Hinweis da
         case .unbekannt: meldung(Satz("rundeUnbekannt"), "fehler")
         case .start: if let r { start(r) }
@@ -259,7 +258,7 @@ final class Maske: UIView {
         return name(r.taenze[r.istAjs ? 0 : w.tanz])
     }
 
-    // MARK: Anmeldung, Auswahl, Quittung
+    // MARK: Anmeldung, Quittung
 
     /// Nur wenn die Sitzung endet, während hier noch Ungesendetes liegt; sonst fragt die Startseite nach der PIN.
     private func anmeldung() {
@@ -291,23 +290,6 @@ final class Maske: UIView {
         taste("0") { [w] in w.ziffer(0) }
         taste("⌫", t("loeschenHilfe")) { [w] in w.loescheZiffer(alle: false) }
         inhalt.dazu(tasten, s.e(0.6))
-    }
-
-    private func auswahl() {
-        gross(t("rundeWaehlen"))
-        let liste = tafel()
-        for r in w.runden {
-            let titel = text("", 1, r.passt ? s.tinte : s.leise), stand = text("", 0.95, s.leise)
-            let zeile = listenzeile(titel, stand, r.passt ? { [w] in w.waehleRunde(r.freigabe) } : nil)
-            immer.append { [unowned self] in
-                let teile = [texte.name(w.sprache, r.turnier, r.turnierEn), texte.name(w.sprache, r.name, r.nameEn)] + (r.tanz == nil ? [] : r.taenze.prefix(1).map(name))
-                schreibe(titel, r.passt ? teile.joined(separator: ", ") : t("rundeGeaendert"))
-                schreibe(stand, r.passt ? t(r.bekannt && w.bogen(r).abgesendet ? "abgesendet" : "offen") : "")
-                zeile.accessibilityLabel = [titel.text ?? "", stand.text ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
-            }
-            liste.dazu(zeile)
-        }
-        inhalt.dazu(liste, s.e(0.6))
     }
 
     /// Liste wie in den Einstellungen: Zeilen auf einer Fläche, dazwischen eine eingerückte Linie.
@@ -342,7 +324,7 @@ final class Maske: UIView {
                 inhalt.dazu(knopf(t("fertig"), .haupt) { [w] in w.kehreZurueck() }, s.e(1))
                 let rest = leise("")
                 zeiten.append { [unowned self] in if let n = w.restBisRueckkehr { schreibe(rest, t("zurueckIn", n)) } }
-            } else if w.andereRunden { inhalt.dazu(knopf(t("naechste"), .haupt) { [w] in w.naechsteRunde() }, s.e(1)) }
+            } else if w.hatNaechste { inhalt.dazu(knopf(t("naechste"), .haupt) { [w] in w.naechsteRunde() }, s.e(1)) }
             else { leise(t("wartenHinweis")) }
         }
     }
@@ -367,8 +349,7 @@ final class Maske: UIView {
         inhalt.dazu(tanzliste(r), s.e(0.8))
         if r.taenze.count > 1 { leise(t("uebersichtHinweis")) }
         inhalt.dazu(auswahlleiste(w.sprache, [("de", "Deutsch"), ("en", "English")]) { [w] in w.sprache = $0 }, s.e(0.9))
-        let zurueck = w.kannRundeWechseln ? knopf(t("runden"), .schlicht, "chevron.left") { [w] in w.naechsteRunde() } : nil
-        fussknoepfe(zurueck, knopf(name(r.taenze[w.tanz]), .haupt, "chevron.right") { [w] in w.waehleTanz(w.tanz) })
+        fussknoepfe(nil, knopf(name(r.taenze[w.tanz]), .haupt, "chevron.right") { [w] in w.waehleTanz(w.tanz) })
     }
 
     /// Die Tänze mit ihrem Stand; offene lassen sich antippen.
@@ -490,7 +471,7 @@ final class Maske: UIView {
                 if !fehlt && r.merkpunkte { kachel.dazu(merktaste(r, nr, gross ? 3 : 2.5, s.linie), -1) }
                 raster.addSubview(kachel)
             }
-            inhalt.dazu(raster)
+            inhalt.dazu(raster, alle.count > 1 ? 0 : s.e(0.5)) // ohne Band braucht das Raster Abstand nach oben
         }
         if r.merkpunkte { leise(t("merkpunkte")) }
         if r.paarMelden { inhalt.dazu(Zeile([.init(v: knopf(t("paarFehlt"), .normal) { [w] in w.paarFehlt() }, breite: .wunsch)]), s.e(0.6)) }

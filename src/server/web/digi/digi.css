@@ -361,9 +361,6 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
 .pruefsumme.gross { font-size: 2.6rem; margin: .8rem 0; line-height: 1.1; }
 .pruefsumme.gross small { display: block; font: 600 .9rem system-ui, sans-serif; letter-spacing: 0; color: var(--leise); }
 
-.rundenwahl { display: flex; flex-direction: column; gap: .6rem; }
-.rundenwahl .knopf { justify-content: space-between; text-align: left; }
-
 /* Dialog */
 .dialog-huelle {
   position: fixed; inset: 0; z-index: 20; background: rgba(10, 14, 20, .55);

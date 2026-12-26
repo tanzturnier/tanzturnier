@@ -33,9 +33,7 @@ const TEXTE = {
     neuAnmelden: "Neu anmelden",
     warten: "Warte auf Freigabe einer Runde …",
     wartenHinweis: "Der Turnierrechner gibt die nächste Runde frei. Diese Seite aktualisiert sich selbst.",
-    rundeWaehlen: "Runde wählen",
     offen: "offen",
-    abgesendet: "abgesendet",
     gruppe: "Gruppe {0}",
     kreuze: "{0} von {1} Kreuzen",
     kreuzeOhneVorgabe: "{0} Kreuze",
@@ -74,7 +72,6 @@ const TEXTE = {
     platzFehlt: "Platz {0} fehlt",
     zumStart: "Start",
     abschluss: "Abschluss",
-    runden: "Runden",
     paareInGruppen: "{0} Paare in {1} Gruppen",
     plaetzeBis: "Plätze 1 bis {0}",
     uebersicht: "Übersicht vor dem Absenden",
@@ -170,9 +167,7 @@ const TEXTE = {
     neuAnmelden: "Sign in again",
     warten: "Waiting for a round to be released …",
     wartenHinweis: "The competition computer releases the next round. This page updates itself.",
-    rundeWaehlen: "Choose a round",
     offen: "open",
-    abgesendet: "submitted",
     gruppe: "Heat {0}",
     kreuze: "{0} of {1} marks",
     kreuzeOhneVorgabe: "Marks: {0}",
@@ -211,7 +206,6 @@ const TEXTE = {
     platzFehlt: "Place {0} missing",
     zumStart: "Start",
     abschluss: "Finish",
-    runden: "Rounds",
     paareInGruppen: "{0} couples in {1} heats",
     plaetzeBis: "Places 1 to {0}",
     uebersicht: "Overview before submitting",
@@ -345,7 +339,7 @@ const Z = {
   auftrag: null,          // letzte Antwort von /auftrag
   aktiv: speicher.lies("tz-digi-aktiv", null), // Freigabe-ID der gewählten Runde
   tanz: 0,
-  ansicht: "wertung",     // wertung | start (Startseite der Runde)
+  ansicht: null,          // wertung | start (Startseite der Runde); null = nach dem Laden noch offen
   pin: "",
   meldung: null,          // {art, text: () => Text} auf der Anmeldeseite
   verdraengt: false,
@@ -368,6 +362,7 @@ const Z = {
   serverFehler: false,    // Turnierrechner erreichbar, nimmt die Abgabe aber nicht an (5xx)
   nurApp: false,          // Turnierrechner nimmt über den Browser nichts mehr an
   gesendeteRunde: speicher.lies("tz-digi-gesendet", null), // {turnierId, runde, freigabe}: zuletzt in dieser Sitzung abgesendet
+  quittungBis: 0,         // so lange bleibt die Quittung stehen, wenn schon die nächste Runde wartet
   rueckkehr: 0,           // nur in der App: Zeitpunkt der Rückkehr zur Startseite nach dem Rundenende
 };
 
@@ -548,6 +543,7 @@ function appBruecke() {
 const RUECKKEHR_MS = 10000;
 function merkeGesendet(runde) {
   Z.gesendeteRunde = runde && { turnierId: runde.turnierId, runde: runde.runde, freigabe: runde.freigabe };
+  Z.quittungBis = runde ? Date.now() + RUECKKEHR_MS : 0;
   if (runde) speicher.schreib("tz-digi-gesendet", Z.gesendeteRunde); else speicher.weg("tz-digi-gesendet");
 }
 function fertigeRunde() {
@@ -689,7 +685,8 @@ async function abgleich() {
       if (s && s.abgesendet && !b.abgesendet) { b.abgesendet = true; b.ausstehend = false; }
       if (s && !s.abgesendet && b.abgesendet && !b.ausstehend) {
         b.abgesendet = false; // zur Korrektur freigegeben: alles wieder offen, danach neu unterschreiben
-        b.fest = []; b.unterschrift = []; Z.unterschrift = null; Z.tanz = 0; Z.heat = 0; Z.ansicht = "wertung";
+        b.fest = []; b.unterschrift = [];
+        if (runde.freigabe === Z.aktiv) { Z.unterschrift = null; Z.tanz = 0; Z.heat = 0; Z.ansicht = "wertung"; }
         Z.hinweise[runde.freigabe] = "korrektur";
       }
       speichereBogen(runde, b);
@@ -701,16 +698,8 @@ async function abgleich() {
         if (sitzung !== Z.sitzung) return;
       }
     }
-    // AJS: Ist der nächste Tanz freigegeben, geht es nach dem Absenden von selbst weiter.
-    const jetzige = aktiveRunde();
-    if (jetzige && jetzige.art === "ajs" && bogenVon(jetzige).abgesendet) {
-      const folge = runden().find((r) => r.passt && r.art === "ajs" && r.turnierId === jetzige.turnierId && r.runde === jetzige.runde && r.tanz > jetzige.tanz && !bogenVon(r).abgesendet);
-      if (folge) waehleRunde(folge.freigabe, false);
-    }
-    if (!aktiveRunde()) {
-      const offen = runden().filter((r) => r.passt && !bogenVon(r).abgesendet);
-      if (runden().length === 1 || offen.length === 1) waehleRunde((offen[0] || runden()[0]).freigabe, false);
-    }
+    folgeVorgabe();
+    if (!Z.ansicht) Z.ansicht = unberuehrt(aktiveRunde()) ? "start" : "wertung"; // neu geladen
     pruefeRueckkehr();
     if (!Z.zeichnet) zeichne();
   } finally {
@@ -1177,21 +1166,6 @@ function ansichtVerdraengt() {
 
 function ansichtWarten() {
   const box = el("section");
-  const liste = runden();
-  if (liste.length > 1 || (liste.length === 1 && !liste[0].passt)) {
-    box.appendChild(el("h1", "", t("rundeWaehlen")));
-    const wahl = el("div", "rundenwahl");
-    for (const r of liste) {
-      const b = bogenVon(r);
-      const k = knopf("", "knopf breit", () => waehleRunde(r.freigabe, true));
-      k.disabled = !r.passt;
-      k.appendChild(el("span", "", r.passt ? bezeichne(r, "turnier") + ", " + bezeichne(r, "rundenName") : t("rundeGeaendert")));
-      k.appendChild(el("span", "hinweis", b.abgesendet ? t("abgesendet") : t("offen")));
-      wahl.appendChild(k);
-    }
-    box.appendChild(wahl);
-    return box;
-  }
   const e = el("div", "erledigt");
   e.appendChild(el("h1", "", t("warten")));
   e.appendChild(el("p", "hinweis", t("wartenHinweis")));
@@ -1199,6 +1173,36 @@ function ansichtWarten() {
   return box;
 }
 
+// Der Turnierrechner gibt genau eine Runde vor, ausgewählt wird hier nie.
+// Ein älterer Turnierrechner nennt keine: dann die erste offene.
+function vorgabe() {
+  const alle = runden();
+  return alle.find((r) => r.freigabe === (Z.auftrag || {}).vorgabe) || alle.find((r) => r.passt && !bogenVon(r).abgesendet) || alle[alle.length - 1] || null;
+}
+// Was nach der Quittung folgt; null = nichts mehr offen.
+function naechsteRunde(runde) {
+  const v = vorgabe();
+  return v && v.freigabe !== runde.freigabe && !(v.passt && bogenVon(v).abgesendet) ? v : null;
+}
+// Zeigt die vorgegebene Runde. Eine begonnene bleibt bis zum Absenden, die Quittung
+// so lange, dass sie zu lesen ist. Bei absoluter Wertung geht es gleich zum nächsten Tanz.
+function folgeVorgabe() {
+  const jetzige = aktiveRunde(), v = vorgabe();
+  if (!v || (jetzige && v.freigabe === jetzige.freigabe)) return;
+  if (jetzige && jetzige.passt) {
+    const b = bogenVon(jetzige);
+    if (b.ausstehend || (!b.abgesendet && b.revision > 0)) return;
+    if (b.abgesendet) {
+      if (!naechsteRunde(jetzige)) return;
+      const naechsterTanz = v.art === "ajs" && v.turnierId === jetzige.turnierId && v.runde === jetzige.runde;
+      if (!naechsterTanz && (fertigeRunde() || Date.now() < Z.quittungBis)) return;
+    }
+  }
+  waehleRunde(v.freigabe, false);
+}
+
+// Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
+function unberuehrt(runde) { return !!runde && runde.passt && runde.art !== "ajs" && !bogenVon(runde).revision; }
 function waehleRunde(freigabe, neuZeichnen) {
   Z.aktiv = freigabe;
   speicher.schreib("tz-digi-aktiv", freigabe);
@@ -1207,8 +1211,7 @@ function waehleRunde(freigabe, neuZeichnen) {
   const b = runde && runde.passt && runde.art !== "ajs" && bogenVon(runde);
   Z.tanz = b ? Math.max(0, offenerTanz(runde, b, 0)) : 0;
   Z.heat = 0;
-  // Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
-  Z.ansicht = b && !b.revision ? "start" : "wertung";
+  Z.ansicht = unberuehrt(runde) ? "start" : "wertung";
   if (neuZeichnen) zeichne();
 }
 
@@ -1262,11 +1265,7 @@ function ansichtStart(runde, b) {
   box.appendChild(tanzliste(runde, b, (i) => { Z.tanz = i; Z.heat = 0; Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); }));
   if (runde.taenze.length > 1) box.appendChild(el("p", "hinweis", t("uebersichtHinweis")));
   box.appendChild(sprachwahl(zeichne));
-  const teile = [];
-  if (runden().filter((r) => r.passt && !bogenVon(r).abgesendet).length > 1)
-    teile.push(knopf("‹ " + t("runden"), "knopf", () => { Z.aktiv = null; speicher.weg("tz-digi-aktiv"); zeichne(); }));
-  teile.push(knopf(bezeichne(runde.taenze[Z.tanz], "name") + " ›", "knopf haupt", () => { Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); }));
-  fuss(teile);
+  fuss([knopf(bezeichne(runde.taenze[Z.tanz], "name") + " ›", "knopf haupt", () => { Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); })]);
   return box;
 }
 
@@ -1905,10 +1904,10 @@ function ansichtAbgesendet(runde, b) {
     box.appendChild(rest);
     return box;
   }
-  const andere = runden().filter((r) => r.freigabe !== runde.freigabe && r.passt);
-  if (andere.length) {
+  const naechste = naechsteRunde(runde);
+  if (naechste) {
     const stapel = el("div", "stapel");
-    stapel.appendChild(knopf(t("naechste"), "knopf haupt breit", () => { Z.aktiv = null; speicher.weg("tz-digi-aktiv"); zeichne(); }));
+    stapel.appendChild(knopf(t("naechste"), "knopf haupt breit", () => waehleRunde(naechste.freigabe, true)));
     box.appendChild(stapel);
   } else {
     box.appendChild(el("p", "hinweis", t("wartenHinweis")));

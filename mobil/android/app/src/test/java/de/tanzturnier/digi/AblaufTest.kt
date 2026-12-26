@@ -91,7 +91,7 @@ class AblaufTest {
         ablage.schreib("${r.k}/4/auftrag", mapOf("version" to 1, "veranstaltungskennung" to "v", "runden" to listOf(karte(gemeinsam("digi-ablauf.json")["runden"])!!["k"])))
         val a = starte()
         assertEquals(r, a.zentrale.wertung)
-        assertTrue("Sprache des Wertungsrichters", texte(a).contains("2 marks"))
+        assertTrue("Sprache des Wertungsrichters", texte(a).contains("Marks: 2"))
         knoepfe(a.window.decorView).first { it.text == "Tango ›" }.performClick()
         assertEquals(listOf("2", "marks", "0", "given", "2", "to go"), zaehlleiste(a))
         knoepfe(a.window.decorView).first { it.text == "11" }.performClick()

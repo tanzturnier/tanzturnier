@@ -249,7 +249,7 @@ final class Taste: UIControl {
         schrift.adjustsFontSizeToFitWidth = true
         schrift.minimumScaleFactor = 0.6
         beschrifte(text)
-        ecke.font = .boldSystemFont(ofSize: s.e(0.85))
+        ecke.font = .boldSystemFont(ofSize: s.e(0.7))
         ecke.isHidden = true
         addSubview(schrift)
         addSubview(ecke)
@@ -292,7 +292,7 @@ final class Taste: UIControl {
         schrift.frame = bounds.inset(by: polster)
         kreise?.frame = bounds
         let g = ecke.sizeThatFits(bounds.size)
-        ecke.frame = CGRect(x: bounds.width - s.e(0.4) - g.width, y: s.e(0.2), width: g.width, height: g.height)
+        ecke.frame = CGRect(x: bounds.width - s.e(0.2) - g.width, y: s.e(0.1), width: g.width, height: g.height)
     }
 
     override var accessibilityLabel: String? { get { hilfe ?? schrift.text } set { hilfe = newValue } }

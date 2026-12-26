@@ -353,6 +353,12 @@ public:
     Antwort anmelden(const QJsonObject &anfrage, const QHostAddress &von);
     Antwort abmelden(const QString &sitzung);
     Antwort auftrag(const QString &sitzung, int akku, int laedt);
+    // Die eine Runde (Freigabe-ID), die das Gerät dieses Wertungsrichters zeigt; leer = keine.
+    // Auf dem Gerät gibt es keine Auswahl. Eine begonnene Runde bleibt bis zum Absenden,
+    // danach folgt eine zur Korrektur geöffnete, dann die am längsten freigegebene offene.
+    // Hat der Turnierrechner die Wertung schon vom Papier, wird die Runde übergangen.
+    // Ist alles abgesendet, bleibt es bei der zuletzt freigegebenen (Quittung).
+    QString vorgabe(int wertungsrichterId) const;
     // Der Wertungsrichter sieht ein Paar auf der Fläche, das auf seinem Bogen fehlt
     // (WDSF-Zertifizierung 7.21): {startnummer}. Aufgenommen wird es am Turnierrechner (paarFehlt).
     Antwort meldePaar(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);

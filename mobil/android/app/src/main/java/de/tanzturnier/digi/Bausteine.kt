@@ -115,9 +115,9 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
         if (kreise >= 0) maleKreise(c, s, kreise, width, height, 0.36, currentTextColor)
         if (!an || eckzeichen.isEmpty()) return
         stift.color = currentTextColor
-        stift.textSize = s.e(0.85).toFloat()
+        stift.textSize = s.e(0.7).toFloat()
         stift.textAlign = Paint.Align.RIGHT
-        c.drawText(eckzeichen, width - s.e(0.45).toFloat(), s.e(1.05).toFloat(), stift)
+        c.drawText(eckzeichen, width - s.e(0.25).toFloat(), s.e(0.8).toFloat(), stift)
     }
     override fun onInitializeAccessibilityNodeInfo(i: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(i)
@@ -156,11 +156,14 @@ class Raster(kontext: Context, private val spalten: Int, private val mindest: In
         n = if (spalten > 0) spalten else maxOf(1, (gesamt + luecke) / (mindest + luecke))
         breite = maxOf(0, (gesamt - luecke * (n - 1)) / n)
         hoehen.clear()
+        val zeilen = (childCount + n - 1) / n
+        // Ist die Höhe vorgegeben, füllen die Felder sie aus: Sonst klafft zwischen zwei Zeilen eine Lücke.
+        val fest = if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY && zeilen > 0) MeasureSpec.getSize(h) - luecke * (zeilen - 1) else 0
         val sb = MeasureSpec.makeMeasureSpec(breite, MeasureSpec.EXACTLY)
-        for (zeile in 0 until (childCount + n - 1) / n) {
+        for (zeile in 0 until zeilen) {
             val kinder = (zeile * n until minOf(childCount, (zeile + 1) * n)).map { getChildAt(it) }
             kinder.forEach { it.measure(sb, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)) }
-            val hoch = kinder.maxOf { it.measuredHeight }
+            val hoch = maxOf(kinder.maxOf { it.measuredHeight }, fest * (zeile + 1) / zeilen - fest * zeile / zeilen)
             hoehen += hoch
             kinder.forEach { it.measure(sb, MeasureSpec.makeMeasureSpec(hoch, MeasureSpec.EXACTLY)) }
         }

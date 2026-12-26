@@ -8,8 +8,8 @@ import { webcrypto } from "node:crypto";
 const code = readFileSync(new URL("../src/server/web/digi/digi.js", import.meta.url), "utf8");
 const daten = new Map(), anfragen = [];
 const text = {};
-const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, anmelden, window } = runInNewContext(
-  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, anmelden, window });"), {
+const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, folgeVorgabe, naechsteRunde, anmelden, window } = runInNewContext(
+  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, folgeVorgabe, naechsteRunde, anmelden, window });"), {
     window: {}, crypto: webcrypto, AbortController, setTimeout, clearTimeout, performance,
     localStorage: {
       getItem: k => daten.get(k) ?? null, setItem: (k, v) => daten.set(k, v), removeItem: k => daten.delete(k),
@@ -142,6 +142,34 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
   assert.equal(stelle(letzter), false, "im Browser bleibt die Seite stehen");
 }
 console.log("Rundenende bestanden");
+
+// Der Turnierrechner gibt genau eine Runde vor, das Gerät folgt ihm.
+{
+  const runde = freigabe => ({ freigabe, passt: true, turnierId: 5, runde: 0, art: "kreuze", kreuzvorgabe: 1, taenze: [{ name: "LW" }], startnummern: [1, 2] });
+  const bogen = mehr => ({ werte: [[0, 0]], werte2: [], revision: 0, gesendet: 0, abgesendet: false, ausstehend: false, ...mehr });
+  const [a, b] = [runde("a"), runde("b")];
+  const folge = vorgabe => { Z.auftrag = { vorgabe, runden: [a, b] }; folgeVorgabe(); return Z.aktiv; };
+  daten.clear();
+  Object.assign(Z, { wr: { id: 1 }, sitzung: "s", aktiv: null, gesendeteRunde: null, quittungBis: 0, rueckkehr: 0 });
+  assert.equal(folge("b"), "b");
+  assert.equal(Z.ansicht, "start", "eine neue Runde beginnt mit ihrer Startseite");
+  assert.equal(folge("a"), "a", "noch nichts eingetragen: der Vorgabe folgen");
+  speichereBogen(a, bogen({ revision: 1 }));
+  assert.equal(folge("b"), "a", "begonnen: bleibt bis zum Absenden");
+  speichereBogen(a, bogen({ revision: 1, ausstehend: true }));
+  assert.equal(folge("b"), "a", "Quittung fehlt noch");
+  speichereBogen(a, bogen({ revision: 1, gesendet: 1, abgesendet: true }));
+  Z.quittungBis = Date.now() + 10000;
+  assert.equal(folge("b"), "a", "Quittung lesbar lassen");
+  assert.equal(naechsteRunde(a).freigabe, "b");
+  Z.quittungBis = 0;
+  assert.equal(folge("b"), "b");
+  speichereBogen(b, bogen({ revision: 1, gesendet: 1, abgesendet: true }));
+  assert.equal(folge("b"), "b");
+  assert.equal(naechsteRunde(b), null, "alles abgesendet");
+  assert.equal(folge(undefined), "b", "älterer Turnierrechner ohne Vorgabe");
+}
+console.log("Vorgegebene Runde bestanden");
 
 // Teilergebnisse gehen nicht verloren: Tausch, Rückkehr des alten Digis, Ablage am Rechner gestört.
 {

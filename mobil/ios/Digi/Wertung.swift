@@ -90,7 +90,7 @@ struct Summe: Equatable {
 }
 
 /// Was die Maske zeigt.
-enum Ansicht: String { case verbindet, anmeldung, verdraengt, version, warten, auswahl, geaendert, unbekannt, start, punkte, kreuze, plaetze, ajs, uebersicht, abgesendet }
+enum Ansicht: String { case verbindet, anmeldung, verdraengt, version, warten, geaendert, unbekannt, start, punkte, kreuze, plaetze, ajs, uebersicht, abgesendet }
 enum Verbindungsstand { case an, aus, unklar }
 struct Uhr {
     let sekunden: Int
@@ -128,6 +128,7 @@ final class Wertung {
     private(set) var striche: [[Int]] = []
     private var hinweise: [String: String] = [:]
     private var uhren: [String: Double] = [:]
+    private var vorgegeben = ""                 // Freigabe, die der Turnierrechner vorgibt
     private var rueckkehr: Double?
     private var verdraengt = false
     private var meldetAn = false
@@ -162,6 +163,7 @@ final class Wertung {
         sprachwahl = karte(s["sprachwahl"]).map { (wort($0["fuer"]), wort($0["sprache"])) }
         verdraengt = wahr(s["verdraengt"])
         if let wr, let a = ablage.lies("\(rechner)/\(wr.id)/auftrag") { setzeAuftrag(a); auftrag = jsonDaten(a) }
+        startseite = unberuehrt
         zeige()
         gleicheAb()
     }
@@ -382,6 +384,7 @@ final class Wertung {
         kennung = k
         veranstaltung = wort(n["veranstaltung"])
         runden = liste(n["runden"]).compactMap { karte($0) }.map { Runde($0) }
+        vorgegeben = wort(n["vorgabe"])
         fremdeSummen = liste(n["pruefsummen"]).compactMap { karte($0) }.map { x in
             var y = x
             y["name"] = x["rundenName"]; y["nameEn"] = x["rundenNameEn"]
@@ -415,21 +418,23 @@ final class Wertung {
             if jsonDaten(b.alsJson) != alt { speichere(r, b) }
             if b.abgesendet { merkeSumme(r) }
         }
-        waehleSelbst()
+        folgeVorgabe()
         zeige()
     }
 
-    /// Welche Runde dran ist, wenn es nur eine Antwort gibt.
-    private func waehleSelbst() {
-        // AJS: Ist der nächste Tanz freigegeben, geht es nach dem Absenden von selbst weiter.
-        if let j = wertbareRunde, j.istAjs, bogen(j).abgesendet,
-           let n = wertbar.first(where: { $0.istAjs && $0.turnierId == j.turnierId && $0.runde == j.runde && ($0.tanz ?? 0) > (j.tanz ?? 0) && !bogen($0).abgesendet }) {
-            waehle(n.freigabe)
+    /// Zeigt die vorgegebene Runde. Eine begonnene bleibt bis zum Absenden, die Quittung dieser Sitzung
+    /// bis zur Rückkehr oder „Zur nächsten Runde“. Bei absoluter Wertung geht es gleich zum nächsten Tanz.
+    private func folgeVorgabe() {
+        guard let v = vorgabe else { return }
+        let j = aktiveRunde
+        if v.freigabe == j?.freigabe { return }
+        if let j, j.passt, j.bekannt {
+            let b = bogen(j)
+            if b.ausstehend || (!b.abgesendet && b.revision > 0) { return }
+            let naechsterTanz = v.istAjs && v.turnierId == j.turnierId && v.runde == j.runde
+            if b.abgesendet && (naechste == nil || (gesendet?.freigabe == j.freigabe && !naechsterTanz)) { return }
         }
-        if aktiveRunde == nil {
-            let offen = wertbar.filter { !bogen($0).abgesendet }
-            if offen.count == 1 { waehle(offen[0].freigabe) } else if runden.count == 1 { waehle(runden[0].freigabe) }
-        }
+        waehle(v.freigabe)
     }
 
     /// Punkte je Wertungsgebiet gehen nur bei Runden mit, die danach fragen.
@@ -589,17 +594,23 @@ final class Wertung {
     func waehleTanz(_ i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
     func waehleHeat(_ h: Int) { heat = h; startseite = false; zeige() }
     func zeigeStart() { startseite = true; zeige() }
-    /// Zurück zur Auswahl, wenn mehrere Runden offen sind.
-    var kannRundeWechseln: Bool { wertbar.filter { !bogen($0).abgesendet }.count > 1 }
-    func waehleRunde(_ freigabe: String) { waehle(freigabe); zeige() }
-    func naechsteRunde() { aktiv = nil; merkeSitzung(); zeige() }
+    /// Der Turnierrechner gibt genau eine Runde vor, ausgewählt wird hier nie. Ein älterer Rechner nennt keine: dann die erste offene.
+    private var vorgabe: Runde? { runden.first { $0.freigabe == vorgegeben } ?? wertbar.first { !bogen($0).abgesendet } ?? runden.last }
+    /// Was nach der Quittung folgt; nil = nichts mehr offen.
+    private var naechste: Runde? { vorgabe.flatMap { $0.freigabe != gezeigteRunde?.freigabe && !($0.passt && $0.bekannt && bogen($0).abgesendet) ? $0 : nil } }
+    var hatNaechste: Bool { naechste != nil }
+    func naechsteRunde() {
+        if let n = naechste { waehle(n.freigabe) }
+        zeige()
+    }
+    /// Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
+    private var unberuehrt: Bool { aktiveRunde.map { $0.passt && $0.bekannt && !$0.istAjs && bogen($0).revision == 0 } ?? false }
     private func waehle(_ freigabe: String) {
         aktiv = freigabe
         merkeSitzung()
         tanz = 0
         heat = 0
-        // Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
-        startseite = aktiveRunde.map { $0.passt && $0.bekannt && !$0.istAjs && bogen($0).revision == 0 } ?? false
+        startseite = unberuehrt
         feld = nil
         punktfeld = nil
         striche = []
@@ -835,7 +846,7 @@ final class Wertung {
         if sitzung == nil { return verdraengt ? .verdraengt : meldetAn ? .verbindet : .anmeldung }
         if versionsfehler != nil { return .version }
         if auftrag == nil || holtStand { return .verbindet }
-        guard let r = gezeigteRunde else { return runden.count > 1 ? .auswahl : .warten }
+        guard let r = gezeigteRunde else { return .warten }
         if !r.passt { return .geaendert }
         if !r.bekannt { return .unbekannt }
         let b = bogen(r)
@@ -850,7 +861,6 @@ final class Wertung {
     var wartetext: Satz { Satz(rechnerfehler ? "nichtGespeichert" : "ausstehend") }
     var kannAbmelden: Bool { sitzung != nil }
     var versionstext: Satz? { versionsfehler.map { Satz($0) } }
-    var andereRunden: Bool { runden.contains { $0.passt && $0.freigabe != gezeigteRunde?.freigabe } }
     func hinweis(_ r: Runde) -> Satz? { hinweise[r.freigabe].map { Satz($0) } }
 
     /// Was über der Maske steht, weil es alle Eingaben betrifft.

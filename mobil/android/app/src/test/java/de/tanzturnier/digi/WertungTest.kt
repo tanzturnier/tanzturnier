@@ -213,7 +213,8 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "pin" -> (s[1] as String).forEach { w.ziffer(it.digitToInt()) }
             "neuAnmelden" -> w.neuAnmelden()
             "abmelden" -> w.abmelden()
-            "waehle" -> w.waehleRunde(s[1] as String)
+            "tanz" -> w.waehleTanz(n(1))
+            "zumStart" -> w.zeigeStart()
             "naechste" -> w.naechsteRunde()
             "sprache" -> w.sprache = s[1] as String
             "soll" -> karte(s[1])!!.forEach { (k, soll) -> pruefe(k, soll) }
@@ -230,6 +231,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "offen" -> offen.map { it.was }
             "start" -> start
             "freigabe" -> r?.freigabe
+            "naechste" -> w.hatNaechste
             "tanz" -> w.tanz
             "heat" -> w.heat
             "feld" -> w.feld?.let { listOf(it.nr, it.zweiter) }

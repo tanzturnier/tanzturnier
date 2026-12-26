@@ -66,9 +66,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val r = w.gezeigteRunde
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
-            w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, w.kannRundeWechseln, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
+            w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
             r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
-            w.restBisRueckkehr != null, w.andereRunden, w.meldung, w.pin.isEmpty(), if (r == null) w.runden.map { listOf(it.freigabe, it.passt, it.name) } else null,
+            w.restBisRueckkehr != null, w.hatNaechste, w.meldung, w.pin.isEmpty(),
         )
         if (neu != bau) { bau = neu; baue(r) }
         immer.forEach { it() }
@@ -111,7 +111,6 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             Ansicht.VERDRAENGT -> { meldung(Satz("verdraengt"), "warn"); dazu(knopf(t("neuAnmelden"), HAUPT) { w.neuAnmelden() }, 0.6) }
             Ansicht.VERSION -> w.versionstext?.let { meldung(it, "fehler") }
             Ansicht.WARTEN -> erledigt { gross(t("warten")); leise(t("wartenHinweis")) }
-            Ansicht.AUSWAHL -> auswahl()
             Ansicht.GEAENDERT -> Unit // steht schon als Hinweis da
             Ansicht.UNBEKANNT -> meldung(Satz("rundeUnbekannt"), "fehler")
             Ansicht.START -> start(r!!)
@@ -167,17 +166,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         }
         fun rechts(d: Double = 0.7) = LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(d) }
         fun rest() = LinearLayout.LayoutParams(0, WRAP, 1f)
-        val oben = zeile(turnier to rest(), runde to rechts())
-        val unten = zeile(wer to rest(), stand to rechts())
         val links = if (quer) zeile(turnier to rest(), runde to rechts(), titel to rechts(1.2), wer to rechts(1.2), stand to rechts())
-        else spalte(*listOfNotNull(oben.takeIf { r != null }, titel, unten).toTypedArray())
+        else spalte(*listOfNotNull(r?.let { zeile(turnier to rest(), runde to rechts()) }, titel, zeile(wer to rest(), stand to rechts())).toTypedArray())
         return zeile(links to rest(), wr to LinearLayout.LayoutParams(s.e(if (quer) 4.0 else 3.6), WRAP).apply { leftMargin = s.e(0.7) }).apply {
             setBackgroundColor(s.leiste)
             setPadding(s.e(0.7), s.e(if (quer) 0.2 else 0.4), s.e(0.5), s.e(if (quer) 0.2 else 0.4))
         }
     }
 
-    // --- Anmeldung, Auswahl, Quittung --------------------------------------------------------------
+    // --- Anmeldung, Quittung -----------------------------------------------------------------------
     /** Nur wenn die Sitzung endet, während hier noch Ungesendetes liegt; sonst fragt die Startseite nach der PIN. */
     private fun anmeldung() {
         gross(t("pinTitel"))
@@ -199,19 +196,6 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         taste("0") { w.ziffer(0) }
         taste("⌫", t("loeschenHilfe")) { w.loescheZiffer(false) }
         dazu(tasten, 0.6)
-    }
-
-    private fun auswahl() {
-        gross(t("rundeWaehlen"))
-        for (r in w.runden) {
-            val name = text("", 1.05, if (r.passt) s.tinte else s.leise, true)
-            val stand = text("", 0.9, s.leise)
-            immer += {
-                name.text = if (r.passt) listOfNotNull(texte.name(w.sprache, r.turnier, r.turnierEn), texte.name(w.sprache, r.name, r.nameEn), r.tanz?.let { name(r.taenze[0]) }).joinToString(", ") else t("rundeGeaendert")
-                stand.text = if (r.passt) t(if (r.bekannt && w.bogen(r).abgesendet) "abgesendet" else "offen") else ""
-            }
-            listenzeile(name, stand, if (r.passt) ({ w.waehleRunde(r.freigabe) }) else null)
-        }
     }
 
     /** Zeile einer Liste: links worum es geht, rechts der Stand. */
@@ -247,7 +231,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 dazu(knopf(t("fertig"), HAUPT) { w.kehreZurueck() }, 1.0)
                 val rest = leise("")
                 zeiten += { w.restBisRueckkehr?.let { n -> t("zurueckIn", n).let { if (rest.text.toString() != it) rest.text = it } } }
-            } else if (w.andereRunden) dazu(knopf(t("naechste"), HAUPT) { w.naechsteRunde() }, 1.0)
+            } else if (w.hatNaechste) dazu(knopf(t("naechste"), HAUPT) { w.naechsteRunde() }, 1.0)
             else leise(t("wartenHinweis"))
         }
     }
@@ -272,7 +256,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         tanzliste(r)
         if (r.taenze.size > 1) leise(t("uebersichtHinweis"))
         dazu(auswahlleiste(w.sprache, listOf("de" to "Deutsch", "en" to "English")) { w.sprache = it }, 0.9)
-        fussknoepfe(if (w.kannRundeWechseln) knopf("‹ " + t("runden"), TEXT) { w.naechsteRunde() } else null, knopf(name(r.taenze[w.tanz]) + " ›", HAUPT) { w.waehleTanz(w.tanz) })
+        fussknoepfe(null, knopf(name(r.taenze[w.tanz]) + " ›", HAUPT) { w.waehleTanz(w.tanz) })
     }
 
     /** Die Tänze mit ihrem Stand; offene lassen sich antippen. */
@@ -353,7 +337,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 if (r.merkpunkte && !fehlt) darunter(merktaste(r, nr, if (gross) 3.0 else 2.5, s.linie))
                 raster.addView(kachel)
             }
-            dazu(raster)
+            dazu(raster, if (alle.size > 1) 0.0 else 0.5) // ohne Band braucht das Raster Abstand nach oben
         }
         if (r.merkpunkte) leise(t("merkpunkte"))
         if (r.paarMelden) dazu(zeile(knopf(t("paarFehlt"), NORMAL) { w.paarFehlt() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
@@ -431,7 +415,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 knoepfe.addView(k)
             }
             immer += { nummer.setTextColor(if (eigener() in stand().doppelt) s.fehler else s.tinte) }
-            zeile.addView(knoepfe, LinearLayout.LayoutParams(0, WRAP, 1f))
+            zeile.addView(knoepfe, LinearLayout.LayoutParams(0, MATCH, 1f)) // so hoch wie Nummer und Kreise
             dazu(zeile)
             (zeile.layoutParams as LinearLayout.LayoutParams).topMargin = -s.strich
         }
@@ -717,15 +701,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             }
         }
         /** Füllt die Höhe mit gleich hohen Zeilen. */
-        fun fuelle(tasten: List<View>, spalten: Int) = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            tasten.chunked(spalten).forEachIndexed { z, reihe ->
-                addView(LinearLayout(context).apply {
-                    isBaselineAligned = false
-                    reihe.forEachIndexed { i, k -> addView(k, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = -s.strich }) }
-                }, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { if (z > 0) topMargin = -s.strich })
-            }
-        }
+        fun fuelle(tasten: List<View>, spalten: Int) = Raster(context, spalten, 0, -s.strich).apply { tasten.forEach { addView(it) } }
         val saeule = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         if (!quer) {
             val nummer = mitte(text("", if (eigene) 1.2 else 1.35, s.tinte, true)).apply { setPadding(0, s.e(0.2), 0, s.e(0.2)); maxLines = 2 }

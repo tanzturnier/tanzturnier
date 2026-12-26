@@ -59,7 +59,7 @@ data class Summe(val turnierId: Int, val runde: Int, val zahl: Int, val turnier:
 }
 
 /** Was die Maske zeigt. */
-enum class Ansicht { VERBINDET, ANMELDUNG, VERDRAENGT, VERSION, WARTEN, AUSWAHL, GEAENDERT, UNBEKANNT, START, PUNKTE, KREUZE, PLAETZE, AJS, UEBERSICHT, ABGESENDET }
+enum class Ansicht { VERBINDET, ANMELDUNG, VERDRAENGT, VERSION, WARTEN, GEAENDERT, UNBEKANNT, START, PUNKTE, KREUZE, PLAETZE, AJS, UEBERSICHT, ABGESENDET }
 enum class Verbindung { AN, AUS, UNKLAR }
 data class Uhr(val sekunden: Int) {
     val text get() = "${sekunden / 60}:${"${sekunden % 60}".padStart(2, '0')}"
@@ -93,6 +93,7 @@ class Wertung(
     var striche = listOf<List<Int>>(); private set
     private val hinweise = HashMap<String, String>()
     private val uhren = HashMap<String, Long>()
+    private var vorgegeben = ""                 // Freigabe, die der Turnierrechner vorgibt
     private var rueckkehr = 0L
     private var verdraengt = false
     private var meldetAn = false
@@ -121,6 +122,7 @@ class Wertung(
         sprachwahl = karte(s?.get("sprachwahl"))?.let { wort(it["fuer"]) to wort(it["sprache"]) }
         verdraengt = s?.get("verdraengt") == true
         wr?.let { w -> ablage.lies("$rechner/${w.id}/auftrag")?.let { setzeAuftrag(it) } }
+        startseite = unberuehrt
         zeige()
         gleicheAb()
     }
@@ -331,6 +333,7 @@ class Wertung(
         kennung = k
         veranstaltung = wort(n["veranstaltung"])
         runden = liste(n["runden"]).mapNotNull { karte(it) }.map { Runde(it) }
+        vorgegeben = wort(n["vorgabe"])
         fremdeSummen = liste(n["pruefsummen"]).mapNotNull { karte(it) }.map { Summe(it + ("name" to it["rundenName"]) + ("nameEn" to it["rundenNameEn"])) }
         for (r in runden) if (boegen[r.freigabe]?.passtZu(r) == false) boegen.remove(r.freigabe)
         auftrag = n
@@ -360,20 +363,24 @@ class Wertung(
             if (b.alsJson() != alt) speichere(r, b)
             if (b.abgesendet) merkeSumme(r)
         }
-        waehleSelbst()
+        folgeVorgabe()
         zeige()
     }
 
-    /** Welche Runde dran ist, wenn es nur eine Antwort gibt. */
-    private fun waehleSelbst() {
-        // AJS: Ist der nächste Tanz freigegeben, geht es nach dem Absenden von selbst weiter.
-        aktiveRunde?.takeIf { it.passt && it.bekannt && it.istAjs && bogen(it).abgesendet }?.let { j ->
-            wertbar.find { it.istAjs && it.turnierId == j.turnierId && it.runde == j.runde && (it.tanz ?: 0) > (j.tanz ?: 0) && !bogen(it).abgesendet }?.let { waehle(it.freigabe) }
+    /**
+     * Zeigt die vorgegebene Runde. Eine begonnene bleibt bis zum Absenden, die Quittung dieser Sitzung
+     * bis zur Rückkehr oder „Zur nächsten Runde“. Bei absoluter Wertung geht es gleich zum nächsten Tanz.
+     */
+    private fun folgeVorgabe() {
+        val v = vorgabe ?: return
+        val j = aktiveRunde
+        if (v.freigabe == j?.freigabe) return
+        if (j != null && j.passt && j.bekannt) {
+            val b = bogen(j)
+            if (b.ausstehend || (!b.abgesendet && b.revision > 0)) return
+            if (b.abgesendet && (naechste == null || (gesendet?.third == j.freigabe && !(v.istAjs && v.turnierId == j.turnierId && v.runde == j.runde)))) return
         }
-        if (aktiveRunde == null) {
-            val offen = wertbar.filter { !bogen(it).abgesendet }
-            (offen.singleOrNull() ?: runden.singleOrNull())?.let { waehle(it.freigabe) }
-        }
+        waehle(v.freigabe)
     }
 
     /** Punkte je Wertungsgebiet gehen nur bei Runden mit, die danach fragen. */
@@ -520,17 +527,20 @@ class Wertung(
     fun waehleTanz(i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
     fun waehleHeat(h: Int) { heat = h; startseite = false; zeige() }
     fun zeigeStart() { startseite = true; zeige() }
-    /** Zurück zur Auswahl, wenn mehrere Runden offen sind. */
-    val kannRundeWechseln get() = wertbar.count { !bogen(it).abgesendet } > 1
-    fun waehleRunde(freigabe: String) { waehle(freigabe); zeige() }
-    fun naechsteRunde() { aktiv = null; merkeSitzung(); zeige() }
+    /** Der Turnierrechner gibt genau eine Runde vor, ausgewählt wird hier nie. Ein älterer Rechner nennt keine: dann die erste offene. */
+    private val vorgabe: Runde? get() = runden.find { it.freigabe == vorgegeben } ?: wertbar.find { !bogen(it).abgesendet } ?: runden.lastOrNull()
+    /** Was nach der Quittung folgt; null = nichts mehr offen. */
+    private val naechste: Runde? get() = vorgabe?.takeIf { it.freigabe != gezeigteRunde?.freigabe && !(it.passt && it.bekannt && bogen(it).abgesendet) }
+    val hatNaechste get() = naechste != null
+    fun naechsteRunde() { naechste?.let { waehle(it.freigabe) }; zeige() }
+    /** Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz. */
+    private val unberuehrt get() = aktiveRunde?.let { it.passt && it.bekannt && !it.istAjs && bogen(it).revision == 0 } == true
     private fun waehle(freigabe: String) {
         aktiv = freigabe
         merkeSitzung()
         tanz = 0
         heat = 0
-        // Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
-        startseite = aktiveRunde?.let { it.passt && it.bekannt && !it.istAjs && bogen(it).revision == 0 } == true
+        startseite = unberuehrt
         feld = null
         punktfeld = null
         striche = emptyList()
@@ -763,7 +773,7 @@ class Wertung(
         if (versionsfehler != null) return Ansicht.VERSION
         if (auftrag == null || holtStand) return Ansicht.VERBINDET
         val r = gezeigteRunde
-        if (r == null) return if (runden.size > 1) Ansicht.AUSWAHL else Ansicht.WARTEN
+        if (r == null) return Ansicht.WARTEN
         if (!r.passt) return Ansicht.GEAENDERT
         if (!r.bekannt) return Ansicht.UNBEKANNT
         val b = bogen(r)
@@ -776,7 +786,6 @@ class Wertung(
     }
     val kannAbmelden get() = sitzung != null
     val versionstext: Satz? get() = versionsfehler?.let { Satz(it) }
-    val andereRunden get() = runden.any { it.passt && it.freigabe != gezeigteRunde?.freigabe }
     /** Überschrift, solange die Abgabe noch nicht quittiert ist. */
     val wartetext: Satz get() = Satz(if (rechnerfehler) "nichtGespeichert" else "ausstehend")
     fun hinweis(r: Runde): Satz? = hinweise[r.freigabe]?.let { Satz(it) }

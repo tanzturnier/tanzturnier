@@ -7,6 +7,7 @@
 #include "kern/ajs.h"
 #include "kern/formation.h"
 #include "kern/auslosung.h"
+#include "kern/auswertung.h"
 #include "kern/begriffe.h"
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
@@ -2140,6 +2141,34 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     return o;
 }
 
+QString DigiDienst::vorgabe(int wertungsrichterId) const
+{
+    enum Rang { Begonnen, Korrektur, Offen, Geaendert, Erledigt, Keine };
+    QString id;
+    Rang bester = Keine;
+    for (const DigiFreigabe &f : m_freigaben) {
+        const Turnier *t = nullptr;
+        const Runde *r = findeRunde(m_veranstaltung, f.turnierId, f.rundenIndex, &t);
+        if (spalte(f.wertungsrichterIds, wertungsrichterId) < 0 || wertetNicht(r, wertungsrichterId))
+            continue;
+        const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId, f.tanz);
+        Rang rang = Offen;
+        if (b && b->abgesendet)
+            rang = Erledigt;
+        else if (!f.passt)
+            rang = Geaendert;
+        else if (b && b->revision > 0)
+            rang = b->korrektur ? Korrektur : Begonnen;
+        else if (r && !istAjsRunde(*r) && zettelErfasst(*t, *r, wertungsrichterId))
+            rang = Erledigt; // vom Papier erfasst
+        if (rang < bester || (rang == Erledigt && bester == Erledigt)) {
+            bester = rang;
+            id = f.id;
+        }
+    }
+    return id;
+}
+
 DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laedt)
 {
     Antwort fehler;
@@ -2184,6 +2213,7 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
                              {"wertungsrichter", wrJson(wrId)},
                              {"veranstaltung", q(m_veranstaltung.titel)},
                              {"veranstaltungskennung", q(m_veranstaltung.kennung.empty() ? m_veranstaltung.datumVon : m_veranstaltung.kennung)}, // unterscheidet liegen gebliebene Bögen früherer Turniere
+                             {"vorgabe", vorgabe(wrId)}, // nur diese Runde zeigt das Gerät; die übrigen braucht es zum Nachsenden und für die Prüfsumme
                              {"runden", runden}}};
 }
 

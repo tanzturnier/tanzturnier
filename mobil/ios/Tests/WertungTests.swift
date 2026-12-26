@@ -226,7 +226,8 @@ private final class Spiel: Wertungsumgebung {
         case "pin": wort(s[1]).forEach { w.ziffer(Int(String($0))!) }
         case "neuAnmelden": w.neuAnmelden()
         case "abmelden": w.abmelden()
-        case "waehle": w.waehleRunde(wort(s[1]))
+        case "tanz": w.waehleTanz(n(1))
+        case "zumStart": w.zeigeStart()
         case "naechste": w.naechsteRunde()
         case "sprache": w.sprache = wort(s[1])
         case "soll": for (k, soll) in karte(s[1])! { pruefe(k, soll, wo) }
@@ -249,6 +250,7 @@ private final class Spiel: Wertungsumgebung {
         case "offen": ist = offen.map(\.was)
         case "start": ist = start
         case "freigabe": ist = r?.freigabe
+        case "naechste": ist = w.hatNaechste
         case "tanz": ist = w.tanz
         case "heat": ist = w.heat
         case "feld": ist = w.feld.map { [$0.nr, $0.zweiter] as [Any] }

@@ -7,7 +7,7 @@
 //     formation: Vor- und Endrunde mit WR-Gruppen und Punkten je Wertungsgebiet
 //     suche: im Netz per Bonjour antworten (UDP 5353, echte Digis finden den Testserver); ohne: nur über die Adresse
 // Befehle über die Standardeingabe (zeilenweise), <digi> = Kurzform wie K7M4:
-//   digis | pins an|aus | frei <runde> | sperre <runde> | binde <digi> | wr <digi> <kennung>
+//   digis | pins an|aus | frei <runde> [<tanz>] | sperre <runde> | binde <digi> | wr <digi> <kennung>
 //   loese <digi> | name <digi> <text> | korrektur <runde> <kennung> [<tanz>] | bogen <runde> <kennung> [<tanz>]
 //   uhr <runde> <tanz> <sekunden> | ausfall <runde> <nr> <tanz> | ende
 // Sprachen: A ohne Angabe, B Nation GER, C Nation ITA, D ITA mit hinterlegtem Deutsch.
@@ -82,7 +82,7 @@ void befehl(Webserver &server, const QString &zeile)
         d.setzePinFreigabe(1, x == "an", wer);
     } else if (b == "frei") {
         QString fehler;
-        aus << d.gibFrei(1, x.toInt(), &fehler) << fehler << "\n";
+        aus << (w.size() > 2 ? d.gibTanzFrei(1, x.toInt(), w.value(2).toInt(), &fehler) : d.gibFrei(1, x.toInt(), &fehler)) << fehler << "\n";
     } else if (b == "sperre") {
         d.sperre(1, x.toInt());
     } else if (b == "binde") {
