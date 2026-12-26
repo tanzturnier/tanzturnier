@@ -523,6 +523,10 @@
         <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
         <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
     </message>
+    <message>
+        <source>DJ</source>
+        <translation>DJ</translation>
+    </message>
 </context>
 <context>
     <name>ChairFreigabe</name>
@@ -5885,6 +5889,10 @@ Chairperson’s password:</translation>
         <source>%1: Prüfsummen passen nicht zur PIN oder wurden verändert, verworfen</source>
         <translation>%1: checksums do not match the PIN or were changed, discarded</translation>
     </message>
+    <message>
+        <source>Musik/DJ</source>
+        <translation>Music/DJ</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7584,6 +7592,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Dieses Paar gehört nicht zur Siegerehrung.</source>
         <translation>This couple is not part of the award ceremony.</translation>
+    </message>
+    <message>
+        <source>Musik/DJ</source>
+        <translation>Music/DJ</translation>
     </message>
 </context>
 <context>
@@ -16704,10 +16716,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Assignments</translation>
     </message>
     <message>
-        <source>Turnierleiter, Beisitzer, Protokoll und Chairperson werden je Turnier im Reiter „Turnierleitung“ aus dieser Liste gewählt.</source>
-        <translation>Tournament Director, Assessors, Scrutineer and Chairperson are chosen from this list for each competition on the “Officials” tab.</translation>
-    </message>
-    <message>
         <source>Person entfernen</source>
         <translation>Remove person</translation>
     </message>
@@ -16762,6 +16770,10 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
         <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
+    </message>
+    <message>
+        <source>Turnierleiter, Beisitzer, Protokoll, Chairperson und Musik/DJ werden je Turnier im Reiter „Turnierleitung“ aus dieser Liste gewählt.</source>
+        <translation>Tournament Director, Assessors, Scrutineers, Chairperson and Music/DJ are chosen from this list for each competition on the “Officials” tab.</translation>
     </message>
 </context>
 <context>
@@ -19450,6 +19462,22 @@ Reason for the competition report:</translation>
     <message>
         <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter „Ablauf“, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
         <translation>Display only: marks have already been entered. Withdrawal or replacement: tab “Procedure”, “Special case …”, “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>Eine oder mehrere Personen wählen</source>
+        <translation>Choose one or more people</translation>
+    </message>
+    <message>
+        <source>Musik/DJ</source>
+        <translation>Music/DJ</translation>
+    </message>
+    <message>
+        <source>– wählen …</source>
+        <translation>– choose …</translation>
+    </message>
+    <message>
+        <source>Die Liste „Turnierleitung“ der Veranstaltung ist noch leer. Dort zuerst die Personen anlegen.</source>
+        <translation>The event’s “Officials” list is still empty. Add the people there first.</translation>
     </message>
 </context>
 <context>
@@ -23465,6 +23493,14 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Person</source>
         <translation>Person</translation>
+    </message>
+    <message>
+        <source>%1 hat keine WDSF-ID (MIN). Ob eine Lizenz als DJ vorliegt, lässt sich nicht prüfen.</source>
+        <translation>%1 has no WDSF ID (MIN). It is not possible to check whether they hold a DJ licence.</translation>
+    </message>
+    <message>
+        <source>DJ-Lizenz prüfen</source>
+        <translation>Check DJ licence</translation>
     </message>
 </context>
 <context>

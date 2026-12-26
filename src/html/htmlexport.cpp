@@ -1266,8 +1266,11 @@ QString Exporter::offizielle(const Turnier &t) const
     rolle(T("Turnierleiter", "Tournament Director"), t.rollen.turnierleiterId);
     for (int id : t.rollen.beisitzerIds)
         rolle(T("Beisitzer", "Assessor"), id);
-    rolle(T("Protokoll", "Scrutineer"), t.rollen.protokollId);
+    for (int id : t.rollen.protokollIds)
+        rolle(T("Protokoll", "Scrutineer"), id);
     rolle(T("Chairperson", "Chairperson"), t.rollen.chairmanId); // TSO D 6
+    for (int id : t.rollen.musikIds)
+        rolle(T("Musik/DJ", "Music/DJ"), id);
     if (!rumpf.isEmpty())
         s += tabelle(T("Turnierleitung", "Officials"),
                      QStringLiteral("<tr>%1%2%3</tr>\n").arg(th(T("Aufgabe", "Role")), th(T("Name", "Name")),

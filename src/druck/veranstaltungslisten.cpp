@@ -164,15 +164,23 @@ Dokument tlEinsatzplan(const Veranstaltung &v)
     a.spalten = {{tx("Beginn"), 1.4},     {tx("Turnier"), 4},
                  {tx("Turnierleiter"), 2.6}, {tx("Beisitzer"), 3.4},
                  {tx("Protokoll"), 2.4},  {tx("Chairman"), 2.4}};
+    const bool musik = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.rollen.musikIds.empty(); });
+    if (musik)
+        a.spalten.append({tx("Musik/DJ"), 2.4});
     for (const auto &[tag, indizes] : turniereNachTagen(v))
         for (int i : indizes) {
             const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-            QStringList beisitzer;
-            for (int id : t.rollen.beisitzerIds)
-                beisitzer << funktionaerName(v, id);
+            const auto namen = [&v](const std::vector<int> &ids) {
+                QStringList l;
+                for (int id : ids)
+                    l << funktionaerName(v, id);
+                return l.join(QStringLiteral(", "));
+            };
             a.zeilen.append({{beginn(t), kurzTitel(t, i), funktionaerName(v, t.rollen.turnierleiterId),
-                              beisitzer.join(QStringLiteral(", ")), funktionaerName(v, t.rollen.protokollId),
+                              namen(t.rollen.beisitzerIds), namen(t.rollen.protokollIds),
                               funktionaerName(v, t.rollen.chairmanId)}});
+            if (musik)
+                a.zeilen.last().zellen << namen(t.rollen.musikIds);
         }
     d.abschnitte << a;
     return d;

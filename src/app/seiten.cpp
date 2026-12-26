@@ -1,5 +1,6 @@
 #include "seiten.h"
 #include "esvlizenzen.h"
+#include "wdsflizenzen.h"
 #include "startnummerndialog.h"
 
 #include "anzeigenamen.h"
@@ -1305,8 +1306,18 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     };
     m_turnierleiter = rolle(tr("Turnierleiter"));
     m_beisitzer = rolle(tr("Beisitzer"));
-    m_protokoll = rolle(tr("Protokoll"));
+    auto mehrere = [this, rollenSeite, rollenForm](const QString &beschriftung, std::vector<int> Rollen::*feld) {
+        auto *b = new QPushButton(rollenSeite);
+        b->setMinimumWidth(320);
+        b->setAccessibleName(beschriftung);
+        b->setToolTip(tr("Eine oder mehrere Personen wählen"));
+        connect(b, &QPushButton::clicked, this, [this, beschriftung, feld] { waehlePersonen(beschriftung, feld); });
+        rollenForm->addRow(beschriftung, b);
+        return b;
+    };
+    m_protokoll = mehrere(tr("Protokoll"), &Rollen::protokollIds);
     m_chairman = rolle(tr("Chairperson"));
+    m_musik = mehrere(tr("Musik/DJ"), &Rollen::musikIds);
     rollenLayout->addLayout(rollenForm);
     auto *rollenHinweis = new QLabel(tr("Die Personen kommen aus der Liste „Turnierleitung“ der Veranstaltung."),
                                      rollenSeite);
@@ -1319,6 +1330,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.feld(tr("Beisitzer"), m_beisitzer);
         f.feld(tr("Protokoll"), m_protokoll);
         f.feld(tr("Chairperson"), m_chairman);
+        f.feld(tr("Musik/DJ"), m_musik);
     });
 
     // --- Reiter „Startgeld“ (2026-12-20): Gebühr je Meldung und Nachmeldezuschlag
@@ -1829,7 +1841,6 @@ void TurnierSeite::fuelleRollen()
     const std::pair<QComboBox *, int> rollen[] = {
         {m_turnierleiter, t->rollen.turnierleiterId},
         {m_beisitzer, t->rollen.beisitzerIds.empty() ? 0 : t->rollen.beisitzerIds.front()},
-        {m_protokoll, t->rollen.protokollId},
         {m_chairman, t->rollen.chairmanId}};
     for (const auto &[box, id] : rollen) {
         box->clear();
@@ -1842,7 +1853,70 @@ void TurnierSeite::fuelleRollen()
         }
         box->setCurrentIndex(std::max(0, box->findData(id)));
     }
+    for (const auto &[knopf, ids] : {std::pair{m_protokoll, &t->rollen.protokollIds}, std::pair{m_musik, &t->rollen.musikIds}}) {
+        QStringList namen;
+        for (int id : *ids)
+            if (const Funktionaer *f = findeFunktionaer(*m_k.v, id))
+                namen << qs(f->name).replace(u'&', QStringLiteral("&&"));
+        knopf->setText(namen.isEmpty() ? tr("– wählen …") : namen.join(QStringLiteral(", ")));
+    }
     m_fuellt = false;
+}
+
+// Auswahl für Rollen mit mehreren Personen. Wer schon eingetragen ist, behält seinen Platz in der Reihenfolge.
+void TurnierSeite::waehlePersonen(const QString &rolle, std::vector<int> Rollen::*feld)
+{
+    Turnier *t = turnier();
+    if (m_fuellt || !t)
+        return;
+    QDialog dialog(this);
+    dialog.setWindowTitle(rolle);
+    auto *l = new QVBoxLayout(&dialog);
+    auto *liste = new QListWidget(&dialog);
+    liste->setAccessibleName(rolle);
+    const std::vector<int> &alt = t->rollen.*feld;
+    for (const Funktionaer &f : m_k.v->funktionaere) {
+        QStringList zusatz;
+        for (const std::string &x : {f.funktion, f.verein.name})
+            if (!x.empty())
+                zusatz << qs(x);
+        auto *item = new QListWidgetItem(zusatz.isEmpty() ? qs(f.name) : QStringLiteral("%1 (%2)").arg(qs(f.name), zusatz.join(QStringLiteral(", "))), liste);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+        item->setCheckState(std::find(alt.begin(), alt.end(), f.id) != alt.end() ? Qt::Checked : Qt::Unchecked);
+        item->setData(Qt::UserRole, f.id);
+    }
+    if (liste->count() == 0)
+        l->addWidget(new QLabel(tr("Die Liste „Turnierleitung“ der Veranstaltung ist noch leer. Dort zuerst die Personen anlegen."), &dialog));
+    l->addWidget(liste);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    l->addWidget(knoepfe);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    t = turnier(); // im Netz kann während des Dialogs ein neuer Stand gekommen sein
+    if (!t)
+        return;
+    std::vector<int> gewaehlt;
+    for (int i = 0; i < liste->count(); ++i)
+        if (liste->item(i)->checkState() == Qt::Checked)
+            gewaehlt.push_back(liste->item(i)->data(Qt::UserRole).toInt());
+    std::vector<int> neu;
+    for (int id : t->rollen.*feld)
+        if (std::find(gewaehlt.begin(), gewaehlt.end(), id) != gewaehlt.end())
+            neu.push_back(id);
+    for (int id : gewaehlt)
+        if (std::find(neu.begin(), neu.end(), id) == neu.end())
+            neu.push_back(id);
+    if (neu == t->rollen.*feld)
+        return;
+    const Rollen vorher = t->rollen;
+    t->rollen.*feld = std::move(neu);
+    fuelleRollen();
+    for (FormSpiegel *s : std::as_const(m_spiegel))
+        s->spiegele();
+    m_k.geaendert();
+    warneDjLizenz(this, *m_k.v, *t, vorher);
 }
 
 QString sonderstartName(Sonderstart s)
@@ -1917,7 +1991,6 @@ void TurnierSeite::rolleGewaehlt()
     } else {
         neu.beisitzerIds.front() = beisitzer;
     }
-    neu.protokollId = m_protokoll->currentData().toInt();
     neu.chairmanId = m_chairman->currentData().toInt();
     if (!leitungswechselBestaetigt(this, *m_k.v, *t, neu,
                                    QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), m_abfrage)) {

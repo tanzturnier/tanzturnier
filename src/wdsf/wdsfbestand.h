@@ -93,7 +93,7 @@ struct WdsfLizenzpruefung {
 };
 // Die WDSF-Turniere der Veranstaltung (alle, oder nur `turnierIds`).
 QList<int> wdsfTurniereZurPruefung(const Veranstaltung &v, const QList<int> &turnierIds = {});
-// Prüft Paare, Solisten, Wertungsrichter und Chairperson dieser Turniere.
+// Prüft Paare, Solisten, Wertungsrichter, Chairperson und DJs dieser Turniere.
 WdsfLizenzpruefung pruefeWdsfLizenzen(const Veranstaltung &v, const QList<int> &turnierIds, const WdsfBestand &b);
 // Trägt die Vorschläge ein, nur in leere Felder. Rückgabe: geänderte Starter.
 int ergaenzeWdsfKennungen(Veranstaltung &v, const WdsfLizenzpruefung &p);

@@ -420,7 +420,7 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
     m_esvMeldung->hide();
     layout->addWidget(m_esvMeldung);
     m_esv = new EsvIdPruefer(this);
-    layout->addWidget(hinweis(tr("Turnierleiter, Beisitzer, Protokoll und Chairperson werden je Turnier im Reiter "
+    layout->addWidget(hinweis(tr("Turnierleiter, Beisitzer, Protokoll, Chairperson und Musik/DJ werden je Turnier im Reiter "
                                  "„Turnierleitung“ aus dieser Liste gewählt."),
                               this));
 
@@ -468,8 +468,9 @@ void OffizielleSeite::zeige(int)
         int einsaetze = 0;
         for (const Turnier &t : v.turniere) {
             const Rollen &r = t.rollen;
-            einsaetze += (r.turnierleiterId == f.id) + (r.protokollId == f.id) + (r.chairmanId == f.id)
-                         + static_cast<int>(std::count(r.beisitzerIds.begin(), r.beisitzerIds.end(), f.id));
+            einsaetze += (r.turnierleiterId == f.id) + (r.chairmanId == f.id);
+            for (const std::vector<int> *rolle : {&r.beisitzerIds, &r.protokollIds, &r.musikIds})
+                einsaetze += static_cast<int>(std::count(rolle->begin(), rolle->end(), f.id));
         }
         m_tabelle->setItem(z, 6, festesItem(QString::number(einsaetze), Qt::AlignCenter));
         m_tabelle->setItem(z, 7, new QTableWidgetItem(qs(f.wdsfId)));

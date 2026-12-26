@@ -152,7 +152,7 @@ Veranstaltung demoVeranstaltung()
     t.flaecheId = 1;
     t.rollen.turnierleiterId = 1;
     t.rollen.beisitzerIds = {2};
-    t.rollen.protokollId = 3;
+    t.rollen.protokollIds = {3};
 
     // Zentrale Liste: sieben Wertungsrichter, fünf davon in Turnier 1.
     const char *const wr[][2] = {{"Petra Lindner", "Tanzclub Südstadt"},

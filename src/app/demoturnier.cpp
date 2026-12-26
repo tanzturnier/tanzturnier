@@ -157,7 +157,7 @@ struct Bau {
         t.turnierNummer = std::to_string((wdsf ? 91000 : 52000) + 10 * t.id);
         t.rollen.turnierleiterId = wdsf ? 5 : 1;
         t.rollen.beisitzerIds = {wdsf ? 6 : 2};
-        t.rollen.protokollId = 3;
+        t.rollen.protokollIds = {3};
         t.rollen.chairmanId = wdsf ? 4 : 0;
         if (!wdsf) {
             t.startgeld = 1500;

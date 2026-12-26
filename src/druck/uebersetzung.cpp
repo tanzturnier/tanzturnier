@@ -401,6 +401,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Chairperson", "Chairperson"},
         {"Chairman", "Chairperson"},
         {"Protokoll", "Scrutineer"},
+        {"Musik/DJ", "Music/DJ"},
         {" – Signatur digital in der ESV (TSO D 7.2)", " – signed digitally in the ESV (TSO D 7.2)"},
         {"Turnier", "Competition"},
         {"Turnier %1", "Competition %1"},

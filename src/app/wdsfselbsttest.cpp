@@ -1,6 +1,8 @@
 // Selbsttest-Schritt WDSF-Zugang: Token eintragen, prüfen (gegen einen
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
+#include "esvlizenzen.h"
+#include "seiten.h"
 #include "wdsfdialog.h"
 #include "wdsfhochladen.h"
 #include "wdsflizenzen.h"
@@ -16,7 +18,11 @@
 #include "http/httpserver.h"
 #include "upload/zugangsdaten.h"
 
+#include <QApplication>
 #include <QCoreApplication>
+#include <QDialog>
+#include <QListWidget>
+#include <QTimer>
 #include <QElapsedTimer>
 #include <QLabel>
 #include <QPushButton>
@@ -404,6 +410,87 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                QStringLiteral("WDSF-Bestand: heruntergeladen und abgelegt, Lizenzen ohne Internet und online geprüft, Suche, MIN und Kennungen "
                               "eingetragen, nach sieben Tagen gesperrt, nur lesende Anfragen (%1%2%3%4%5%6%7, %8)")
                    .arg(leerGesperrt).arg(geladen).arg(offline).arg(suche).arg(eingetragen).arg(online).arg(abgelaufen).arg(text.left(60)));
+    }
+    // Protokoll und Musik/DJ: mehrere Personen je Turnier; der DJ braucht bei der WDSF eine Lizenz.
+    {
+        Veranstaltung v;
+        const auto person = [&v](int id, const char *name, const char *min) {
+            Funktionaer f;
+            f.id = id;
+            f.name = name;
+            f.wdsfId = min;
+            v.funktionaere.push_back(f);
+        };
+        person(1, "Paula Protokoll", "");
+        person(2, "Dora Jockey", "904");
+        person(3, "Otto Ohne", "");
+        person(4, "Willi Werter", "905");
+        Turnier t;
+        t.id = 1;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.datum = QDate::currentDate().toString(Qt::ISODate).toStdString();
+        v.turniere.push_back(t);
+        Kontext k;
+        k.v = &v;
+        int geaendert = 0;
+        k.geaendert = [&geaendert] { ++geaendert; };
+        TurnierSeite seite(k);
+        seite.zeige(0);
+        QString warnung;
+        leitungslizenzErsatz() = [&warnung](const QString &x) { warnung = x; };
+        const auto waehle = [&](QPushButton *knopf, const QList<int> &zeilen, bool uebernehmen) {
+            QTimer::singleShot(0, &seite, [&] {
+                auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                auto *liste = d ? d->findChild<QListWidget *>() : nullptr;
+                for (int i = 0; liste && i < liste->count(); ++i)
+                    liste->item(i)->setCheckState(zeilen.contains(i) ? Qt::Checked : Qt::Unchecked);
+                if (d)
+                    d->done(uebernehmen ? QDialog::Accepted : QDialog::Rejected);
+            });
+            warnung.clear();
+            knopf->click();
+        };
+        const Rollen &r = v.turniere[0].rollen;
+        waehle(seite.protokollKnopf(), {3}, true);
+        waehle(seite.protokollKnopf(), {0, 3}, true); // wer schon dasteht, bleibt vorn
+        const bool protokoll = r.protokollIds == std::vector<int>{4, 1} && seite.protokollKnopf()->text() == QStringLiteral("Willi Werter, Paula Protokoll")
+                               && warnung.isEmpty() && geaendert == 2;
+        waehle(seite.musikKnopf(), {0}, false);
+        const bool abgebrochen = r.musikIds.empty() && geaendert == 2;
+        waehle(seite.musikKnopf(), {1, 2}, true);
+        const bool musik = r.musikIds == std::vector<int>{2, 3} && seite.musikKnopf()->text() == QStringLiteral("Dora Jockey, Otto Ohne")
+                           && warnung.contains(QStringLiteral("Otto Ohne")) && geaendert == 3;
+
+        // Mit Bestand: 904 hat die Lizenz als DJ, 905 nur eine andere.
+        QTemporaryDir ordner;
+        const QString datei = ordner.filePath(QStringLiteral("bestand.tzb"));
+        WdsfBestand b;
+        b.stand = QDateTime::currentDateTime();
+        for (const auto &[min, art] : {std::pair{904, "DJ"}, std::pair{905, "Adjudicator"}}) {
+            WdsfPerson p;
+            p.min = min;
+            p.name = QStringLiteral("Person %1").arg(min);
+            WdsfLizenz l;
+            l.art = QString::fromLatin1(art);
+            p.lizenzen << l;
+            b.personen << p;
+        }
+        speichereWdsfBestand(b, datei);
+        v.turniere[0].rollen.musikIds = {2, 4};
+        warnung.clear();
+        warneDjLizenz(nullptr, v, v.turniere[0], {}, datei);
+        const bool lizenz = warnung.contains(QStringLiteral("905")) && !warnung.contains(QStringLiteral("904"));
+        v.turniere[0].turnierform = "OT";
+        v.turniere[0].zulassung = "offen";
+        warnung.clear();
+        warneDjLizenz(nullptr, v, v.turniere[0], {}, datei);
+        const bool dtv = warnung.isEmpty();
+        leitungslizenzErsatz() = {};
+        pruefe(protokoll && abgebrochen && musik && lizenz && dtv,
+               QStringLiteral("Turnierleitung: mehrere Personen für Protokoll und Musik/DJ, Warnung ohne DJ-Lizenz nur bei der WDSF (%1%2%3%4%5)")
+                   .arg(protokoll).arg(abgebrochen).arg(musik).arg(lizenz).arg(dtv));
     }
     // Geöffnete Veranstaltung: alle WDSF-Turniere auf den Stand der WDSF bringen, mit Runden, wiederholbar.
     {

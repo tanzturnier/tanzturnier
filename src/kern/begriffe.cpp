@@ -59,6 +59,7 @@ const std::map<std::string, std::string> &tabelle()
         {"Beisitzer", "Assessor"},
         {"Chairperson", "Chairperson"},
         {"Protokoll", "Scrutineer"},
+        {"Musik/DJ", "Music/DJ"},
         {"Protokollführer", "Scrutineer"},
         {"Auswerter", "Scrutineer"},
         {"Kontrollkommission", "Invigilator"},

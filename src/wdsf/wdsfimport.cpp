@@ -238,6 +238,9 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                 ergaenze(f->verein.nation, herkunft(o.land).nation);
             }
             kennungen.push_back({o.id, 0, f->id});
+            if (aufgabe == QLatin1String("dj")
+                && std::find(turnier.rollen.musikIds.begin(), turnier.rollen.musikIds.end(), f->id) == turnier.rollen.musikIds.end())
+                turnier.rollen.musikIds.push_back(f->id);
             if (chair && turnier.rollen.chairmanId != f->id) {
                 if (turnier.rollen.chairmanId == 0 || !begonnen)
                     turnier.rollen.chairmanId = f->id;

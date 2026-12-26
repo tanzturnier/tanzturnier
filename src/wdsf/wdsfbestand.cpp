@@ -326,6 +326,12 @@ const WdsfPerson *personOderBefund(WdsfLizenzbefund &f, const WdsfBestand &b, in
     return p;
 }
 
+// MIN eines Offiziellen: WDSF-ID, in älteren Dateien die Verbands-ID.
+template <typename Offizieller> int minVon(const Offizieller &o, const Turnier &t)
+{
+    return q(verbandsnummer(o, t)).trimmed().toInt();
+}
+
 QString personenname(const Person &p)
 {
     return (q(p.vorname) + QLatin1Char(' ') + q(p.nachname)).simplified();
@@ -439,20 +445,27 @@ WdsfLizenzpruefung pruefeWdsfLizenzen(const Veranstaltung &v, const QList<int> &
             f.wertungsrichterId = id;
             f.wer = q(w->name);
             f.rolle = B::tr("Wertungsrichter %1").arg(q(w->kennung));
-            if (const WdsfPerson *p = personOderBefund(f, b, q(w->verbandsId).trimmed().toInt(), f.wer))
+            if (const WdsfPerson *p = personOderBefund(f, b, minVon(*w, t), f.wer))
                 pruefeLizenz(f, *p, {QStringLiteral("Adjudicator")}, B::tr("Wertungsrichter"), tag, false);
             e.befunde << f;
         }
-        if (const Funktionaer *c = findeFunktionaer(v, t.rollen.chairmanId)) {
+        const auto offizieller = [&](int id, const QString &rolle, const QStringList &arten) {
+            const Funktionaer *o = findeFunktionaer(v, id);
+            if (!o)
+                return;
             WdsfLizenzbefund f;
             f.turnierId = t.id;
-            f.funktionaerId = c->id;
-            f.wer = q(c->name);
-            f.rolle = B::tr("Chairperson");
-            if (const WdsfPerson *p = personOderBefund(f, b, q(c->verbandsId).trimmed().toInt(), f.wer))
-                pruefeLizenz(f, *p, {QStringLiteral("Chairperson"), QStringLiteral("Chairman")}, B::tr("Chairperson"), tag, false);
+            f.funktionaerId = o->id;
+            f.wer = q(o->name);
+            f.rolle = rolle;
+            if (const WdsfPerson *p = personOderBefund(f, b, minVon(*o, t), f.wer))
+                pruefeLizenz(f, *p, arten, rolle, tag, false);
             e.befunde << f;
-        }
+        };
+        offizieller(t.rollen.chairmanId, B::tr("Chairperson"), {QStringLiteral("Chairperson"), QStringLiteral("Chairman")});
+        // Die Lizenzart heißt hier wie die Aufgabe „DJ“ des Offiziellen; an echten Daten noch nicht geprüft.
+        for (int id : t.rollen.musikIds)
+            offizieller(id, B::tr("DJ"), {QStringLiteral("DJ")});
     }
     e.teams = static_cast<int>(teams.size());
     for (const WdsfLizenzbefund &f : e.befunde) {
@@ -533,10 +546,13 @@ void WdsfLizenzabruf::lade(const Veranstaltung &v, const QList<int> &turnierIds)
                 paarMin.insert(QStringLiteral("%1+%2").arg(a).arg(b));
         }
         for (int id : t.wertungsrichterIds)
-            if (const Wertungsrichter *w = findeWertungsrichter(v, id); w && q(w->verbandsId).toInt() > 0)
-                min.insert(q(w->verbandsId).toInt());
-        if (const Funktionaer *c = findeFunktionaer(v, t.rollen.chairmanId); c && q(c->verbandsId).toInt() > 0)
-            min.insert(q(c->verbandsId).toInt());
+            if (const Wertungsrichter *w = findeWertungsrichter(v, id); w && minVon(*w, t) > 0)
+                min.insert(minVon(*w, t));
+        std::vector<int> offizielle = t.rollen.musikIds;
+        offizielle.push_back(t.rollen.chairmanId);
+        for (int id : offizielle)
+            if (const Funktionaer *o = findeFunktionaer(v, id); o && minVon(*o, t) > 0)
+                min.insert(minVon(*o, t));
     }
     m_gesamt = m_offen = static_cast<int>(min.size() + paarIds.size() + paarMin.size());
     if (m_gesamt == 0) {

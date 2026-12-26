@@ -589,7 +589,10 @@ Dokument druckintern::offizielleDesTurniers(const Veranstaltung &v, int ti)
     leitung(tx("Turnierleiter"), t.rollen.turnierleiterId);
     for (int id : t.rollen.beisitzerIds)
         leitung(tx("Beisitzer"), id);
-    leitung(tx("Protokoll"), t.rollen.protokollId);
+    for (int id : t.rollen.protokollIds)
+        leitung(tx("Protokoll"), id);
+    for (int id : t.rollen.musikIds)
+        leitung(tx("Musik/DJ"), id);
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
             a.zeilen.append({{tx("Wertungsrichter %1").arg(q(w->kennung)), q(w->name),
@@ -624,7 +627,11 @@ Dokument druckintern::wdsfPruefsummen(const Veranstaltung &v, int ti)
         const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
         return f ? q(f->name) : QString();
     };
-    const QString chair = name(t.rollen.chairmanId), scrutineer = name(t.rollen.protokollId);
+    QStringList protokoll;
+    for (int id : t.rollen.protokollIds)
+        if (const QString n = name(id); !n.isEmpty())
+            protokoll << n;
+    const QString chair = name(t.rollen.chairmanId), scrutineer = protokoll.join(QStringLiteral(", "));
     d.angabenLinks = {{QStringLiteral("Date & Location"), datum(t.datum.empty() ? v.datumVon : t.datum) + QStringLiteral(" - ") + q(v.turnierstaette.ort)},
                       {QStringLiteral("Competition"), d.turnier},
                       {QStringLiteral("Title"), q(v.titel)}};

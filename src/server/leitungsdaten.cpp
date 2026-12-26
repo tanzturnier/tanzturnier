@@ -558,8 +558,11 @@ QJsonObject leitungBesetzung(const Veranstaltung &v)
         rolle(SATZTEXT("Turnierleiter"), t.rollen.turnierleiterId);
         for (int id : t.rollen.beisitzerIds)
             rolle(SATZTEXT("Beisitzer"), id);
-        rolle(SATZTEXT("Protokoll"), t.rollen.protokollId);
+        for (int id : t.rollen.protokollIds)
+            rolle(SATZTEXT("Protokoll"), id);
         rolle(SATZTEXT("Chairperson"), t.rollen.chairmanId);
+        for (int id : t.rollen.musikIds)
+            rolle(SATZTEXT("Musik/DJ"), id);
         QJsonArray gericht;
         for (int id : t.wertungsrichterIds)
             if (const Wertungsrichter *w = findeWertungsrichter(v, id))

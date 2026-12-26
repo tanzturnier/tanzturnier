@@ -138,7 +138,8 @@ Veranstaltung beispiel()
     t.wertungsrichterIds = {11, 12, 13};
     t.rollen.turnierleiterId = 1;
     t.rollen.beisitzerIds = {5};
-    t.rollen.protokollId = 5;
+    t.rollen.protokollIds = {5, 1};
+    t.rollen.musikIds = {1, 5};
     t.rollen.chairmanId = 1;
 
     Meldung m1;
@@ -2009,7 +2010,8 @@ private:
         QCOMPARE(t.wertungsrichterIds, (std::vector<int>{11, 12, 13}));
         QCOMPARE(t.rollen.turnierleiterId, 1);
         QCOMPARE(t.rollen.beisitzerIds, std::vector<int>{5});
-        QCOMPARE(t.rollen.protokollId, 5);
+        QCOMPARE(t.rollen.protokollIds, (std::vector<int>{5, 1}));
+        QCOMPARE(t.rollen.musikIds, (std::vector<int>{1, 5}));
         QCOMPARE(t.rollen.chairmanId, 1);
 
         QCOMPARE(t.meldungen.size(), size_t(4));
