@@ -13,7 +13,7 @@ Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche, Meldungen aus dem Kern 
 | Ausdrucke | Druckdialoge | vollständig | `src/druck/uebersetzung.cpp`, Sätze des Kerns wie oben |
 | HTML-Export | Exportdialog | vollständig | `T("de", "en")` in `src/html/htmlexport.cpp` |
 | Zeitplan-Display | `/zeitplan?sprache=en` | vollständig | `src/server/zeitplananzeige.cpp`, `src/kern/programm.cpp` |
-| Übersicht, Monitor, Tablet | `?sprache=en`, Knopf auf Übersicht und Tablet, sonst Grundsprache | vollständig | `EN` in `src/server/web/app.js` |
+| Übersicht, Monitor, Tablet | `?sprache=en`, Flaggenmenü auf Übersicht und Tablet, sonst Grundsprache | vollständig | `EN` in `src/server/web/app.js` |
 | Digi-Verwaltung | wie die Programmoberfläche | vollständig | `EN` in `src/server/web/digi/verwaltung.js` |
 
 Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe.cpp`. Neue Übersetzungen richten sich danach.
@@ -76,7 +76,7 @@ Deutsch bleiben:
 
 ## Übersicht, Monitor, Tablet und Digi-Verwaltung
 
-- Reihenfolge der Wahl: `?sprache=de|en` in der Adresse, dann die am Gerät gemerkte Wahl (Knopf „English“/„Deutsch“, `localStorage` `tz-sprache`), dann die Grundsprache der Veranstaltung aus `/api/info`. Ein WDSF-Turnier in der Veranstaltung stellt die Seiten also ohne Zutun auf Englisch.
+- Reihenfolge der Wahl: `?sprache=de|en` in der Adresse, dann die am Gerät gemerkte Wahl (Flaggenmenü, `SPRACHEN` in `app.js`, `localStorage` `tz-sprache`), dann die Grundsprache der Veranstaltung aus `/api/info`. Ein WDSF-Turnier in der Veranstaltung stellt die Seiten also ohne Zutun auf Englisch.
 - Die Adresse geht vor, damit ein Saalmonitor seine Sprache behält. Links und Abfragen geben sie weiter.
 - Die Seiten schreiben deutsch und holen den englischen Text mit `T("Runde {0}", …)` aus der Tabelle `EN`. `tests/webseiten-sprache.mjs` (ctest `webseiten_sprache`) meldet fehlende Einträge und ungleiche Platzhalter.
 - Daten übersetzt der Server: Abfragen mit `?sprache=en` laufen durch `englischeAntwort` (`src/server/antwortsprache.cpp`), das nur bekannte Felder anfasst. Namen und Vereine gehören nicht dazu. Neue Felder mit festem Text dort eintragen.

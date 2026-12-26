@@ -221,6 +221,10 @@ private slots:
         QVERIFY(hole("/app.js").typ.startsWith("text/javascript"));
         QVERIFY(hole("/app.css").typ.startsWith("text/css"));
         QVERIFY(!hole("/app.js").inhalt.contains("innerHTML"));
+        for (const char *flagge : {"/flaggen/GER.png", "/flaggen/GBR.png"}) {
+            QCOMPARE(hole(flagge).status, 200);
+            QCOMPARE(hole(flagge).typ, QString("image/png"));
+        }
     }
 
     void nurGet()

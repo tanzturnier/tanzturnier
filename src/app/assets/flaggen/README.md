@@ -1,6 +1,6 @@
 # Flaggen der Videoeinblendungen
 
-Der Sprachknopf der Startseite nutzt `land/GER.png` und `land/GBR.png` mit.
+Die Sprachknöpfe der Startseite und der Webseiten nutzen `land/GER.png` und `land/GBR.png` mit.
 
 Verkleinerte PNG, höchstens 264 Pixel breit, mit dem Seitenverhältnis der Vorlage. Neue Dateien nimmt CMake von selbst auf.
 
