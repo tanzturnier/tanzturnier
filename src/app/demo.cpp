@@ -950,6 +950,16 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     QString fehler;
     const QString pfad = a->neueVeranstaltung(QStringLiteral("Frühjahrspokal 2027"), QStringLiteral("2027-03-20"),
                                               QStringLiteral("Musterstadt"), &fehler);
+    {
+        Veranstaltungseintrag e;
+        e.titel = QStringLiteral("Samstag");
+        e.datumVon = QStringLiteral("2027-05-08");
+        e.datumBis = QStringLiteral("2027-05-09");
+        const auto tag = [](int n) { return QDate(2027, 5, n); };
+        pruefe(ordner::anNachbartagen({e}, tag(10), {}).size() == 1 && ordner::anNachbartagen({e}, tag(6), tag(7)).size() == 1
+                   && ordner::anNachbartagen({e}, tag(11), {}).isEmpty() && ordner::anNachbartagen({e}, tag(9), {}).isEmpty(),
+               QStringLiteral("Auswahl: andere Veranstaltung am Vor- oder Folgetag wird erkannt"));
+    }
     const QString zweite = a->neueVeranstaltung(QStringLiteral("Herbstball"), QStringLiteral("2026-10-03"),
                                                 QStringLiteral("Probedorf"), &fehler);
     const auto &e = a->eintraege();

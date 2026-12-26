@@ -78,6 +78,7 @@ private:
     void neuDialog();
     void demoAnlegen();
     void wdsfAnlegen(); // „Aus WDSF-Datenbank …“
+    void warneNachbartage(const QString &pfad); // andere Veranstaltung am Vor- oder Folgetag
     void esvAnlegen();  // „Aus der ESV …“
     void ordnerDialog();
     void duplizierenGewaehlt();

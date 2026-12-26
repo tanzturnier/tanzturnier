@@ -5,9 +5,11 @@
 
 #include "kern/modell.h"
 
+#include <QDate>
 #include <QDateTime>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace tz {
 
@@ -37,6 +39,10 @@ void merkeOrdner(const QString &pfad);
 // Alle Veranstaltungen im Ordner, nach Datum absteigend (neueste zuerst),
 // ohne Datum am Ende. Unlesbare Dateien erscheinen mit lesbar = false.
 QList<Veranstaltungseintrag> liste(const QString &ordner);
+
+// Titel anderer Veranstaltungen, die am Tag vor `von` enden oder am Tag nach `bis`
+// beginnen (docs/anforderungen-dtv.md 2.8). Testveranstaltungen und `ausser` (Pfad) zählen nicht.
+QStringList anNachbartagen(const QList<Veranstaltungseintrag> &liste, const QDate &von, const QDate &bis, const QString &ausser = {});
 
 // Freier Dateiname aus Datum und Titel („2026-12-19 Herbstpokal.json“),
 // bei Gleichnamigkeit mit „ (2)“ usw. Legt den Ordner bei Bedarf an.

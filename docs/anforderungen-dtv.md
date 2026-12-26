@@ -19,7 +19,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 21 erfüllt, 7 teilweise, 8 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 22 erfüllt, 6 teilweise, 8 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
@@ -50,7 +50,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 2.5 | Disqualifikation, Disqualifikation und Verwarnung wegen Schrittbegrenzung; Verwarnung gilt je Turnierart für die ganze Veranstaltung, die zweite führt zur Disqualifikation | erfüllt | `schrittverwarnungVorhanden`: eigene Verwarnungen der Turnierart und die der Startliste; die zweite wird nach Rückfrage zur Disqualifikation. In die Ergebnisdatei kommt nur, was in diesem Turnier geschah |
 | 2.6.1 | Check-in: Laufzettelpaar anzeigen, Aufstiegsdaten bearbeiten | fehlt | Kennzeichen `laufzettel` wird beim Import verworfen |
 | 2.7 | Beim Turnierstart Klasse laut Startbuch prüfen, Warnung mit vorgegebenem Wortlaut | erfüllt | `abweichendeKlassen` vor „Turnier beginnen“, Wortlaut der Vorgabe |
-| 2.8 | Mehrtägige Veranstaltung zusammenhängend; Warnung bei einer anderen Veranstaltung am Vor- oder Folgetag | teilweise | Mehrtägig geht, die Warnung fehlt |
+| 2.8 | Mehrtägige Veranstaltung zusammenhängend; Warnung bei einer anderen Veranstaltung am Vor- oder Folgetag | erfüllt | Warnung beim Anlegen (`ordner::anNachbartagen`), für Dateien im Veranstaltungsordner |
 | 2.9 | Aktualisierte Startbuchdaten im Netz weitergeben | teilweise | Mehrplatzbetrieb gebaut, Startbuchdaten werden nicht fortgeschrieben |
 | 3.1, 3.2 | Keine Punkte für Paare ohne Ziel und für höherklassige Doppelstarter | gegenstandslos | Das Programm berechnet keine Punkte |
 | 3.3 | Punkte, Platzierungen, Aufstieg nach jeder Runde bestimmen und an weitere Starts vererben | fehlt | siehe „TSO 2027“ |

@@ -381,6 +381,20 @@ QString AuswahlSeite::uebernimmVeranstaltung(Veranstaltung v, QString *fehler)
     return pfad;
 }
 
+void AuswahlSeite::warneNachbartage(const QString &pfad)
+{
+    const auto e = std::find_if(m_eintraege.cbegin(), m_eintraege.cend(), [&](const Veranstaltungseintrag &x) { return x.pfad == pfad; });
+    if (e == m_eintraege.cend())
+        return;
+    const QStringList andere = ordner::anNachbartagen(m_eintraege, QDate::fromString(e->datumVon, Qt::ISODate),
+                                                      QDate::fromString(e->datumBis, Qt::ISODate), pfad);
+    if (!andere.isEmpty())
+        Systemmeldung::warning(this, tr("Andere Veranstaltung am Vor- oder Folgetag"),
+                               tr("Am Tag davor oder danach ist schon eine andere Veranstaltung erfasst: %1.\n\nEine mehrtägige Veranstaltung "
+                                  "gehört in eine gemeinsame Datei, sonst gehen Startbuchdaten nicht von einem Tag auf den nächsten über.")
+                                   .arg(andere.join(QStringLiteral(", "))));
+}
+
 void AuswahlSeite::esvAnlegen()
 {
     // Ohne Zugang erst der Zugangsdialog; wer dort abbricht, bleibt in der Auswahl.
@@ -409,6 +423,7 @@ void AuswahlSeite::esvAnlegen()
     if (!b.hinweise.isEmpty())
         text += QStringLiteral("\n\n") + b.hinweise.join(QLatin1Char('\n'));
     Systemmeldung::information(this, tr("Veranstaltung angelegt"), text);
+    warneNachbartage(pfad);
     emit oeffnen(pfad);
 }
 
@@ -500,6 +515,7 @@ void AuswahlSeite::neuDialog()
         Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
         return;
     }
+    warneNachbartage(pfad);
     emit oeffnen(pfad);
 }
 
