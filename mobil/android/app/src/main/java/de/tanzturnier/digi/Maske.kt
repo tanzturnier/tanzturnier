@@ -44,6 +44,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private val breit get() = width / dp
     private val hoch get() = height / dp
     private val quer get() = hoch <= 560 && breit >= 560 // Handy quer: wenig Höhe
+    private val flach get() = hoch <= 480 && breit >= 560 // Dialog: Knöpfe rechts daneben, Ziffern über dem Text, damit alle zu sehen sind
     private val weit get() = breit >= 700
 
     private val ticker = object : Runnable { override fun run() { zeiten.forEach { it() }; postDelayed(this, 200) } }
@@ -58,7 +59,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
             w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
-            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift,
+            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
             w.restBisRueckkehr != null, w.andereRunden, w.meldung, w.pin.isEmpty(), if (r == null) w.runden.map { listOf(it.freigabe, it.passt, it.name) } else null,
         )
         if (neu != bau) { bau = neu; baue(r) }
@@ -267,6 +268,11 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     }
     private fun punktsumme(r: Runde, nr: Int) = Regeln.punktsummen(r, w.bogen(r))[r.spalte(nr)].let { if (it < 0) "–" else "$it" }
 
+    /** Merkpunkte des gezeigten Tanzes als Punkte; leer = keine oder abgeschaltet. */
+    private fun merk(r: Runde, nr: Int) = "●".repeat(if (r.merkpunkte) w.bogen(r).merkpunkte(w.tanz, nr) else 0)
+    /** Vorgelesen wird die Nummer mit der Summe, nicht die Merkpunkte. */
+    private fun nummerntext(r: Runde, nr: Int) = t("nr", nr) + if (r.gebiete.isEmpty()) "" else ", " + t("punkteSumme", punktsumme(r, nr))
+
     private fun kreuze(r: Runde) {
         val i = w.tanz
         val alle = Regeln.heats(r, i)
@@ -287,15 +293,20 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val fehlt = nr in aus
             val k = Taste(context, s, 0.8, if (weit) 2.0 else 1.7, if (weit) 5.4 else 4.6, true).apply { text = "$nr"; eckzeichen = "✕"; setOnClickListener { w.kreuz(nr) } }
             if (fehlt) { k.paintFlags = k.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG; k.contentDescription = "$nr, ${t("ausgefallen")}" }
-            else if (r.gebiete.isNotEmpty()) immer += {
-                val summe = punktsumme(r, nr)
-                k.beschrifte("$nr", summe)
-                k.contentDescription = "${t("nr", nr)}, ${t("punkteSumme", summe)}"
+            else {
+                if (r.gebiete.isNotEmpty() || r.merkpunkte) immer += {
+                    val klein = listOfNotNull(if (r.gebiete.isEmpty()) null else punktsumme(r, nr), if (r.merkpunkte) merk(r, nr).ifEmpty { null } else null)
+                    if (klein.isEmpty()) k.beschrifte("$nr") else k.beschrifte("$nr", klein.joinToString("\n"))
+                    k.contentDescription = nummerntext(r, nr)
+                }
+                if (r.merkpunkte) k.setOnLongClickListener { w.merke(nr); true } // der Tipp danach zählt nicht mehr als Kreuz
             }
             immer += { if (fehlt && !an(nr)) k.faerbe(s.gesperrt, s.linie, s.leise) else k.waehle(an(nr)); k.isEnabled = !fehlt || an(nr) } // ein schon gesetztes Kreuz darf weg und neu vergeben werden
             feld.addView(k)
         }
         dazu(feld, 0.5)
+        if (r.merkpunkte) leise(t("merkpunkte"), false)
+        if (r.paarMelden) dazu(zeile(knopf(t("paarFehlt"), NORMAL) { w.paarFehlt() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
         navigation(r, alle.size) {
             val st = Regeln.kreuzStand(r, w.bogen(r), i)
             Zaehler(
@@ -315,7 +326,20 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val nummer = mitte(text("$nr", if (breit < 480) 1.35 else 1.5, s.tinte, true))
             val summe = mitte(text("", 0.85, s.leise, true))
             if (r.gebiete.isNotEmpty() && nr !in aus) immer += { summe.text = punktsumme(r, nr); summe.contentDescription = t("punkteSumme", summe.text) }
-            zeile.addView(if (r.gebiete.isEmpty() || nr in aus) nummer else spalte(nummer, summe), LinearLayout.LayoutParams(nummernbreite(r, nummer, if (breit < 480) 2.3 else 2.9), WRAP))
+            var breite = nummernbreite(r, nummer, if (breit < 480) 2.3 else 2.9)
+            val spalte = when {
+                nr in aus -> nummer
+                r.merkpunkte -> {
+                    val punkte = mitte(text("", 0.7, s.tinte)).apply { maxLines = 1 }
+                    breite = maxOf(breite, punkte.paint.measureText("●".repeat(Bogen.MERK_MAX)).toInt() + s.e(0.2))
+                    val teile = if (r.gebiete.isEmpty()) spalte(nummer, punkte) else spalte(nummer, punkte, summe)
+                    immer += { punkte.text = merk(r, nr); punkte.visibility = if (punkte.text.isEmpty()) GONE else VISIBLE; teile.contentDescription = nummerntext(r, nr) }
+                    teile.apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = s.e(2.9); setOnClickListener { w.merke(nr) } }
+                }
+                r.gebiete.isEmpty() -> nummer
+                else -> spalte(nummer, summe)
+            }
+            zeile.addView(spalte, LinearLayout.LayoutParams(breite, WRAP))
             if (nr in aus) {
                 nummer.paintFlags = nummer.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 nummer.setTextColor(s.leise)
@@ -337,6 +361,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             immer += { val doppelt = eigener() in stand().doppelt; zeile.background = s.flaeche(if (doppelt) s.fehlerFlaeche else s.flaeche, if (doppelt) s.fehler else s.linie, 0.8) }
             dazu(zeile, 0.4)
         }
+        if (r.merkpunkte) leise(t("merkpunkteNr"), false)
         navigation(r, 1) {
             val st = stand()
             Zaehler(
@@ -619,7 +644,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
     fun frage(f: Rueckfrage) {
         dialogbau = {
-            zeigeDialog(t(f.titel), f.zeilen.map { text(t(it), 1.0, s.tinte) }, f.knoepfe.map { k ->
+            val zeilen = f.zeilen.map { text(t(it), 1.0, s.tinte) }
+            val tasten = listOfNotNull(f.nummer?.let { ziffern(it) })
+            zeigeDialog(t(f.titel), if (flach) tasten + zeilen else zeilen + tasten, f.knoepfe.map { k ->
                 Dialogknopf(t(k.text), when (k.art) { Rueckfrage.Art.HAUPT -> HAUPT; Rueckfrage.Art.NORMAL -> NORMAL; Rueckfrage.Art.GEFAHR -> GEFAHR }, k.tu)
             })
         }
@@ -627,11 +654,26 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         if (bau.isNotEmpty()) dialogbau?.invoke()
     }
 
+    /** Eigene Ziffern statt der Bildschirmtastatur: Sie verschiebt nichts und verdeckt keinen Knopf. */
+    private fun ziffern(n: Nummernfeld): View {
+        val anzeige = mitte(text(n.text, 1.6, s.tinte, true)).apply { background = s.flaeche(s.flaeche, s.akzent, 0.5); accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+        fun taste(x: String, tu: () -> Unit) = Taste(context, s, 0.8, 1.35, 2.9).apply {
+            text = x
+            faerbe(s.flaeche, s.linie, s.tinte, dick = 1f)
+            setOnClickListener { if (SystemClock.elapsedRealtime() >= dialogAb) { tu(); anzeige.text = n.text } }
+        }
+        val tasten = Raster(context, 5, 0, s.e(0.35))
+        for (z in listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 0)) tasten.addView(taste("$z") { n.ziffer(z) })
+        val weg = taste("⌫") { n.loesche() }.apply { contentDescription = t("loeschenHilfe") }
+        val oben = zeile(anzeige to LinearLayout.LayoutParams(0, s.e(2.9), 1f), weg to LinearLayout.LayoutParams(s.e(3.2), WRAP).apply { leftMargin = s.e(0.35) })
+        return spalte(oben, tasten).apply { (tasten.layoutParams as LinearLayout.LayoutParams).topMargin = s.e(0.35) }
+    }
+
     /** Ein Doppeltipp auf den Knopf, der den Dialog öffnet, darf dort nichts auslösen. */
     private var dialogAb = 0L
     private fun zeigeDialog(titel: String, teile: List<View>, knoepfe: List<Dialogknopf>) {
         dialog?.let { removeView(it) }
-        val quer = hoch <= 480 && breit >= 560
+        val quer = flach
         val kopf = ueberschrift(text(titel, 1.1, s.tinte, true))
         val text = ScrollView(context).apply { addView(spalte(*teile.toTypedArray()).apply { for (i in 1 until childCount) (getChildAt(i).layoutParams as LinearLayout.LayoutParams).topMargin = s.e(0.4) }) }
         val leiste = spalte(*knoepfe.map { k -> knopf(k.text, k.art) { if (SystemClock.elapsedRealtime() >= dialogAb) { schliesse(); k.tu() } } }.toTypedArray())

@@ -68,6 +68,10 @@ class Runde(n: Nachricht) {
     val kreuzzahlFest = n["kreuzzahlFest"] == true
     val ajs = karte(n["ajs"])?.let { AjsVorgabe(it) }
     val unterschrift = n["unterschrift"] == true
+    /** WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe [Bogen.merk]. */
+    val merkpunkte = n["merkpunkte"] == true
+    /** WDSF 7.21: Ein Paar, das auf dem Bogen fehlt, lässt sich melden. */
+    val paarMelden = n["paarMelden"] == true
     /** Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer. */
     val gebiete = liste(n["gebiete"]).mapNotNull { karte(it) }.map { Gebiet(it) }
     val punkteMax = zahl(n["punkteMax"]) ?: 10
@@ -91,6 +95,12 @@ class Runde(n: Nachricht) {
 
     /** Dieselben Starter und Tänze in derselben Reihenfolge? */
     val abdruck get() = "$art|${startnummern.joinToString(",")}|${taenze.joinToString(",") { it.name }}"
+    /** Dieselbe Art und dieselben Tänze wie im [Bogen.abdruck] eines alten Bogens: Dann sind höchstens die Paare andere. */
+    fun gleicheTaenze(alt: String): Boolean {
+        val a = alt.split("|", limit = 3)
+        val b = abdruck.split("|", limit = 3)
+        return a.size == 3 && a[0] == b[0] && a[2] == b[2]
+    }
     val kuerzel get() = gebiete.map { it.kuerzel }
     fun spalte(nr: Int) = startnummern.indexOf(nr)
     fun leererBogen(): Bogen {
@@ -113,6 +123,8 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     // Formation: punkte[Gebiet][Starter], -1 = offen; gebiete = Kürzel, zu denen sie gehören.
     var gebiete = listOf<String>()
     var punkte = listOf<List<Int>>()
+    /** Merkpunkte, „Tanzindex:Startnummer“ → 1 bis [MERK_MAX]. Sie bleiben auf dem Gerät, werden nie gesendet und nie zu einem Kreuz (WDSF 7.7). */
+    var merk = mapOf<String, Int>()
     var kurz = ""
     var wdsf: Int? = null       // Prüfsumme des Turnierrechners
     // Zu welcher Runde er gehört, falls sie unter neuer Kennung wiederkommt.
@@ -124,6 +136,13 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     /** Etwas, das der Turnierrechner noch nicht hat. */
     val offen get() = ausstehend || (!abgesendet && revision > gesendet)
 
+    fun merkpunkte(tanz: Int, nr: Int) = merk["$tanz:$nr"] ?: 0
+    /** 0, 1, 2, 3 und wieder 0. */
+    fun merkeWeiter(tanz: Int, nr: Int) {
+        val n = (merkpunkte(tanz, nr) + 1) % (MERK_MAX + 1)
+        merk = if (n > 0) merk + ("$tanz:$nr" to n) else merk - "$tanz:$nr"
+    }
+
     fun gehoertZu(r: Runde) { turnierId = r.turnierId; runde = r.runde; tanz = r.tanz; abdruck = r.abdruck }
     fun passtZu(r: Runde): Boolean {
         fun gleich(t: List<List<Int>>, zeilen: Int) = t.size == zeilen && t.all { it.size == r.startnummern.size }
@@ -134,9 +153,10 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
         "werte" to werte, "werte2" to werte2, "revision" to revision, "gesendet" to gesendet, "abgesendet" to abgesendet, "ausstehend" to ausstehend,
         "bestaetigt" to bestaetigt, "verworfen" to verworfen, "fest" to fest, "unterschrift" to unterschrift, "kurz" to kurz, "wdsf" to wdsf,
         "turnierId" to turnierId, "runde" to runde, "tanz" to tanz, "abdruck" to abdruck,
-    ) + if (gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to gebiete, "punkte" to punkte)
+    ) + (if (gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to gebiete, "punkte" to punkte)) + if (merk.isEmpty()) emptyMap() else mapOf("merk" to merk)
 
     companion object {
+        const val MERK_MAX = 3
         fun lies(n: Nachricht): Bogen = Bogen(kopie(tafel(n["werte"])), kopie(tafel(n["werte2"]))).apply {
             revision = zahl(n["revision"]) ?: 0
             gesendet = zahl(n["gesendet"]) ?: 0
@@ -148,6 +168,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
             unterschrift = tafel(n["unterschrift"])
             gebiete = liste(n["gebiete"]).map { wort(it) }
             punkte = tafel(n["punkte"])
+            merk = karte(n["merk"]).orEmpty().mapNotNull { (k, x) -> zahl(x)?.let { k to it } }.toMap()
             kurz = wort(n["kurz"])
             wdsf = zahl(n["wdsf"])
             turnierId = zahl(n["turnierId"]) ?: 0

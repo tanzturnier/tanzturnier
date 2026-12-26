@@ -220,6 +220,10 @@ final class Taste: UIControl {
     var eckzeichen = "" // klein oben rechts, solange die Taste gewählt ist
     /// Vorgelesener Name, wenn er von der Aufschrift abweicht.
     var hilfe: String?
+    /// Nach langem Druck; der Tipp selbst zählt dann nicht mehr.
+    var beiLangemDruck: (() -> Void)? {
+        didSet { if oldValue == nil && beiLangemDruck != nil { addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(lange))) } }
+    }
     private(set) var an = false
     private var matt = false
     private let ecke = UILabel()
@@ -275,6 +279,8 @@ final class Taste: UIControl {
         schrift.attributedText = neu
         schrift.textAlignment = .center
     }
+
+    @objc private func lange(_ g: UILongPressGestureRecognizer) { if g.state == .began { beiLangemDruck?() } }
 
     override var isHighlighted: Bool { didSet { zeigeDruck() } }
     private func zeigeDruck() { alpha = matt ? 0.42 : isHighlighted ? 0.7 : 1 }

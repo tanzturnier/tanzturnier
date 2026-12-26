@@ -17,10 +17,18 @@ class Antwort(val status: Int, val json: Nachricht = emptyMap(), val fremd: Bool
     val spaeter get() = status == 0 || status >= 500
 }
 
-/** Rückfrage oder Hinweis über der Maske. Ohne Knopf [art] „haupt“ ist keiner vorbelegt. */
-class Rueckfrage(val titel: Satz, val zeilen: List<Satz>, val knoepfe: List<Knopf>) {
+/** Rückfrage oder Hinweis über der Maske. Ohne Knopf [art] „haupt“ ist keiner vorbelegt. [nummer]: darunter Ziffern für eine Startnummer. */
+class Rueckfrage(val titel: Satz, val zeilen: List<Satz>, val knoepfe: List<Knopf>, val nummer: Nummernfeld? = null) {
     class Knopf(val text: Satz, val art: Art, val tu: () -> Unit)
     enum class Art { HAUPT, NORMAL, GEFAHR }
+}
+
+/** Eine getippte Startnummer, höchstens vier Stellen. */
+class Nummernfeld {
+    var text = ""; private set
+    val zahl get() = text.toIntOrNull()
+    fun ziffer(z: Int) { if (text.length < 4 && (z > 0 || text.isNotEmpty())) text += z }
+    fun loesche() { text = text.dropLast(1) }
 }
 
 /** Dauerhafter Speicher; jeder Eintrag ist nach der Rückkehr geschrieben. false = ging nicht. */
@@ -153,7 +161,15 @@ class Wertung(
                 alt.gesendet = 0
                 boegen[neu.freigabe] = alt
                 speichere(neu, alt)
-            } else hinweise[neu.freigabe] = "nichtUebertragen"
+            } else {
+                // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
+                if (alt.offen || neu.bogen == null) hinweise[neu.freigabe] = "nichtUebertragen"
+                if (alt.merk.isNotEmpty() && neu.gleicheTaenze(alt.abdruck)) {
+                    val b = neu.leererBogen().apply { merk = alt.merk }
+                    boegen[neu.freigabe] = b
+                    speichere(neu, b)
+                }
+            }
             ablage.weg(name)
         }
     }
@@ -457,6 +473,15 @@ class Wertung(
 
     fun kreuz(nr: Int) = aendere { r, b -> r.spalte(nr).let { b.werte[tanz][it] = 1 - b.werte[tanz][it] } }
     fun platz(nr: Int, p: Int) = aendere { r, b -> r.spalte(nr).let { b.werte[tanz][it] = if (b.werte[tanz][it] == p) 0 else p } }
+    /** Merkpunkt für den gezeigten Tanz. Keine neue Revision: Es gibt nichts zu senden. */
+    fun merke(nr: Int) {
+        val r = aktiveRunde?.takeIf { it.passt && it.bekannt && it.merkpunkte } ?: return
+        val b = bogen(r)
+        if (sitzung == null || b.abgesendet || b.ausstehend || nr in r.taenze[tanz].ausgefallen) return
+        b.merkeWeiter(tanz, nr)
+        speichere(r, b)
+        zeige()
+    }
     fun waehleFeld(f: AjsFeld) { feld = f; zeige() }
     /** [weiter]: Der Wert ist vollständig, es geht zum nächsten offenen Feld. */
     fun ajs(wert: Int, weiter: Boolean) {
@@ -555,6 +580,32 @@ class Wertung(
     }
     /** AJS: Danach ist kein Heat mehr offen. */
     val letzterHeat: Boolean get() = aktiveRunde?.let { r -> Regeln.heats(r, 0).drop(heat + 1).none { Regeln.ajsHeatOffen(r, bogen(r), it) } } == true
+
+    // --- Fehlendes Paar melden (WDSF 7.21) ---------------------------------------------------------------
+    fun paarFehlt() {
+        val r = aktiveRunde?.takeIf { it.passt && it.bekannt && it.paarMelden } ?: return
+        val feld = Nummernfeld()
+        u.frage(Rueckfrage(Satz("paarFehlt"), listOf(Satz("paarFehltText")), listOf(
+            Rueckfrage.Knopf(Satz("paarMelden"), Rueckfrage.Art.HAUPT) { feld.zahl?.let { meldePaar(r, it) } },
+            Rueckfrage.Knopf(Satz("abbrechen"), Rueckfrage.Art.NORMAL) {},
+        ), feld))
+    }
+    private fun meldePaar(r: Runde, nr: Int) {
+        val s = sitzung ?: return
+        u.anfrage("POST", "runde/${r.freigabe}/paar", mapOf("startnummer" to nr), s) { a ->
+            if (zu) return@anfrage
+            netz(a)
+            if (sitzung != s) return@anfrage
+            if (a.status == 401) return@anfrage sitzungVerloren(a)
+            val antwort = when {
+                a.status == 200 && a.json["gemeldet"] == true -> Satz("paarGemeldet", nr)
+                a.status == 422 -> ablehnung(a)
+                else -> Satz("paarNichtGemeldet", nr)
+            }
+            u.frage(Rueckfrage(Satz("paarFehlt"), listOf(antwort), listOf(Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {})))
+            zeige()
+        }
+    }
 
     // --- Übersicht, Unterschrift, Absenden ---------------------------------------------------------------
     fun unterschreibe(neu: List<List<Int>>) { striche = neu; zeige() }

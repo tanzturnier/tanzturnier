@@ -48,11 +48,16 @@ class WertungTest {
                 "abweichungen" -> Regeln.abweichungen(r!!, b!!).map { texte.text("de", it) }
                 "maengel" -> Regeln.maengel(r!!, b!!).map { texte.text("de", it) }
                 "uebernimmPunkte" -> { Regeln.uebernimmPunkte(r!!, b!!); b.werte }
+                "merken" -> {
+                    val nr = zahl(f["nr"])!!
+                    val folge = listOf(b!!.merkpunkte(tanz, nr)) + List(zahl(f["mal"])!!) { b.merkeWeiter(tanz, nr); b.merkpunkte(tanz, nr) }
+                    mapOf("folge" to folge, "merk" to b.merk, "werte" to b.werte, "revision" to b.revision)
+                }
                 else -> throw AssertionError("unbekannt: ${f["op"]}")
             }
             assertEquals("${f["op"]}: ${f["name"]}", f["erwartet"], ist)
         }
-        assertTrue(faelle.size >= 55)
+        assertTrue(faelle.size >= 63)
     }
 
     @Test fun ablauf() {
@@ -62,7 +67,7 @@ class WertungTest {
             try { Spiel(karte(datei["runden"])!!, Dateiablage(ordner.newFolder()), f["name"] as String).spiele(liste(f["schritte"]).map { liste(it) }); null } catch (e: AssertionError) { e.message }
         }
         assertEquals("", fehler.joinToString("\n"))
-        assertTrue(faelle.size >= 48)
+        assertTrue(faelle.size >= 69)
     }
 
     @Test fun dateienUeberstehenSchaeden() {
@@ -117,6 +122,22 @@ class WertungTest {
         assertTrue(b.offen)
         assertEquals("s", a.lies("r/sitzung")!!["sitzung"])
         assertNull(a.lies("r/4/bogen/v1/da"))
+    }
+
+    /** Ein Bogen ohne Merkpunkte sieht gespeichert aus wie bisher; mit ihnen übersteht er Schreiben und Lesen. */
+    @Test fun merkpunkteWerdenGespeichert() {
+        val a = Dateiablage(ordner.newFolder())
+        val b = Bogen(mutableListOf(mutableListOf(1, 0)))
+        assertFalse("merk" in b.alsJson())
+        repeat(3) { b.merkeWeiter(1, 12) }
+        a.schreib("b", b.alsJson())
+        val neu = Bogen.lies(a.lies("b")!!)
+        assertEquals(mapOf("1:12" to 3), neu.merk)
+        assertEquals(listOf(listOf(1, 0)), neu.werte)
+        assertEquals(0, neu.revision)
+        assertFalse("nichts zu senden", neu.offen)
+        neu.merkeWeiter(1, 12)
+        assertFalse("merk" in neu.alsJson())
     }
 
     /** Gleiche Texte in beiden Sprachen und dieselben Platzhalter. */
@@ -174,6 +195,9 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "zeit" -> { zeit += n(1); w.takt() }
             "kreuz" -> w.kreuz(n(1))
             "platz" -> w.platz(n(1), n(2))
+            "merke" -> w.merke(n(1))
+            "paarFehlt" -> w.paarFehlt()
+            "nummer" -> (s[1] as String).forEach { dialog!!.nummer!!.ziffer(it.digitToInt()) }
             "ajs" -> w.ajs(n(1), s[2] as Boolean)
             "feld" -> w.waehleFeld(AjsFeld(n(1), s[2] as Boolean))
             "punktfeld" -> w.waehlePunktfeld(Punktfeld(n(1), n(2)))
@@ -212,6 +236,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "punktfeld" -> w.punktfeld?.let { listOf(it.nr, it.gebiet) }
             "punkte" -> b?.punkte
             "werte" -> b?.werte
+            "merk" -> b?.merk
             "fest" -> b?.fest
             "revision" -> b?.revision
             "gesendet" -> b?.gesendet
@@ -221,6 +246,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "uhr" -> w.uhr?.text
             "dialog" -> dialog?.titel?.schluessel
             "dialogzeilen" -> dialog?.zeilen?.map { it.schluessel }
+            "dialogtexte" -> dialog?.zeilen?.map { TEXTE.text("de", it) }
             "hinweis" -> r?.let { w.hinweis(it) }?.schluessel
             "warnung" -> w.warnung?.schluessel
             "wartetext" -> w.wartetext.schluessel
@@ -236,4 +262,5 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             else -> throw AssertionError("unbekannte Prüfung")
         })
     }
+    private companion object { val TEXTE = Texte(jsonKarte(File("../../gemeinsam/wertung.json").readText())!!) }
 }
