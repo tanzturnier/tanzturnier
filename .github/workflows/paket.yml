@@ -1,5 +1,5 @@
-# Testet einmal unter Linux, baut dann die Pakete für macOS, Linux, Windows und
-# Android vom selben Commit, startet die Programme so, wie sie beim Anwender
+# Testet einmal unter Linux und baut gleichzeitig die Pakete für macOS, Linux,
+# Windows und Android vom selben Commit, startet die Programme so, wie sie beim Anwender
 # ankommen, und lädt alles erst dann gemeinsam auf den Download-Server (docs/bauen.md „CI“, docs/updates.md).
 #
 # Von Hand (Actions → paket → Run workflow) geht nur Bauen oder Hochladen in den
@@ -60,8 +60,7 @@ jobs:
 
   mac:
     name: macOS
-    needs: tests
-    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac') }}
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -103,8 +102,7 @@ jobs:
 
   linux:
     name: Linux
-    needs: tests
-    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'linux') }}
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -149,8 +147,7 @@ jobs:
 
   windows:
     name: Windows
-    needs: tests
-    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'windows') }}
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'windows'
     runs-on: windows-2022 # Visual Studio 2022 wie im Preset, Unterbau von Windows 10
     timeout-minutes: 90
     steps:
@@ -232,8 +229,7 @@ jobs:
 
   android:
     name: Android
-    needs: tests
-    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'android') }}
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'android'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
