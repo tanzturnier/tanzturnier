@@ -985,6 +985,43 @@ private slots:
         QCOMPARE(runden[0].toObject()["bogen"].toObject()["werte"].toArray()[0].toArray().size(), 7);
     }
 
+    // WDSF-Zertifizierung 7.20: Mehrere Paare auf dem letzten Platz, wenn sie aufgehört haben zu tanzen.
+    void mehrereLetzteNurWdsf()
+    {
+        const auto vorlage = [](const char *zulassung) {
+            Veranstaltung v = erfunden();
+            v.turniere[0].zulassung = zulassung;
+            return v;
+        };
+        for (const char *zulassung : {"", "WDSF"}) {
+            const bool wdsf = *zulassung;
+            m_server.digi().zuruecksetzen();
+            m_server.setzeVeranstaltung(vorlage(zulassung));
+            const QString freigabe = m_server.digi().gibFrei(7, 1);
+            QVERIFY(!freigabe.isEmpty());
+            const QString a = anmelden(1, "gA");
+            QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["mehrereLetzte"].toBool(), wdsf);
+            const QString pfad = "/api/digi/v1/runde/" + freigabe + "/absenden";
+            const auto werte = matrix({{3, 1, 3}, {2, 1, 3}});
+            Http h = sende("POST", pfad, {{"werte", werte}}, a);
+            if (!wdsf) {
+                QCOMPARE(h.status, 422);
+                QCOMPARE(sende("POST", pfad, {{"werte", werte}, {"bestaetigt", true}}, a).status, 422);
+                continue;
+            }
+            QCOMPARE(h.status, 409); // erst mit Rückfrage
+            QCOMPARE(h.json["fehler"].toString(), QString("warnung"));
+            QCOMPARE(h.json["warnungen"].toArray().size(), 1);
+            // Doppelt vergeben, aber nicht hinten: bleibt ein Fehler, auch bestätigt.
+            QCOMPARE(sende("POST", pfad, {{"werte", matrix({{1, 1, 3}, {2, 1, 3}})}, {"bestaetigt", true}}, a).status, 422);
+            h = sende("POST", pfad, {{"werte", werte}, {"bestaetigt", true}}, a);
+            QCOMPARE(h.status, 200);
+            QCOMPARE(m_server.digi().veranstaltung().turniere[0].runden[1].wertungen[0][0][0], 3);
+        }
+        m_server.digi().zuruecksetzen();
+        m_server.setzeVeranstaltung(erfunden());
+    }
+
     // WDSF-Zertifizierung 7.18: Bei WDSF-Turnieren hilft auch „Trotzdem bestätigen“ nicht.
     void kreuzzahlMussBeiWdsfStimmen()
     {

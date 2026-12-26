@@ -5,12 +5,12 @@
  "anzeigename": "WDSF Competition Rules 2027",
  "gueltigAb": "2027-01-01",
  "gueltigBis": "",
- "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
+ "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF Solo Competition Rules; WDSF Synchro Competition Rules; WDSF Choreographic Competition Rules; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance, Formation",
- "stand": "2026-12-24",
- "revision": 3,
- "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11.",
+ "stand": "2026-12-26",
+ "revision": 4,
+ "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md.",
  "regeln": {
   "runden": {
    "tabelle": [],
@@ -24,7 +24,10 @@
     {"von": 49, "bis": 60, "zielgroessen": [36, 24, 12, 6]},
     {"von": 61, "bis": 96, "zielgroessen": [48, 24, 12, 6]},
     {"von": 97, "bis": 140, "zielgroessen": [80, 48, 24, 12, 6]},
-    {"von": 141, "bis": 192, "zielgroessen": [96, 48, 24, 12, 6]}
+    {"von": 141, "bis": 192, "zielgroessen": [96, 48, 24, 12, 6]},
+    {"von": 193, "bis": 199, "zielgroessen": [156, 96, 48, 24, 12, 6], "vorschlag": true},
+    {"von": 200, "bis": 220, "zielgroessen": [180, 96, 48, 24, 12, 6], "vorschlag": true},
+    {"von": 221, "bis": 384, "zielgroessen": [192, 96, 48, 24, 12, 6], "vorschlag": true}
    ],
    "wdsfTabelle": [
     {"von": 7, "bis": 11, "sterne": 0, "zielgroessen": [6]},
@@ -55,7 +58,8 @@
     {"von": 173, "bis": 184, "sterne": 16, "zielgroessen": [146, 96, 48, 24, 12, 6]},
     {"von": 185, "bis": 199, "sterne": 16, "zielgroessen": [156, 96, 48, 24, 12, 6]},
     {"von": 200, "bis": 220, "sterne": 24, "zielgroessen": [180, 96, 48, 24, 12, 6]},
-    {"von": 221, "bis": 280, "sterne": 24, "zielgroessen": [192, 96, 48, 24, 12, 6]}
+    {"von": 221, "bis": 280, "sterne": 24, "zielgroessen": [192, 96, 48, 24, 12, 6]},
+    {"von": 281, "bis": 384, "sterne": 24, "zielgroessen": [192, 96, 48, 24, 12, 6], "vorschlag": true}
    ],
    "fortsetzung": "halbieren",
    "teiler": [],
@@ -162,7 +166,7 @@
    "Länder der Wertungsrichter: Rules C.3.6 gegen WRL 2024 § 2.2",
    "Startnummernbereich nicht belegt (Vorgabe 1–999)",
    "Disqualifikation: Paar wird Letzter der Runde (Entscheidung des Nutzers 2026-12-20 nach Chairperson's Handbook 1.2/1.11; schalter.dqPlatzEndrunde = letzterDerRunde). Handbuch 1.4 (aufrücken) ist wählbar; die Neuberechnung je Tanz nach Skating ohne das Paar (HB 1.4) ist nicht umgesetzt – es rücken nur die Plätze auf.",
-   "Mehrere Paare Letzter in einem Finaltanz (HB 1.11): Rechnung in den Unterlagen nicht beschrieben (offen).",
+   "Mehrere Paare Letzter in einem Finaltanz (HB 1.11): Rechnung in den Unterlagen nicht beschrieben (offen). Der Wertungsrichter kann den letzten Platz am Gerät mehrfach vergeben, gewertet wird nach dem Eintrag des Ausfalls.",
    "„Letzter im Tanz“ unter AJS (abgebrochenes Solo, HB 1.9): Umsetzung nicht beschrieben (offen).",
    "Rückzug (HB 1.22): vor oder zwischen Runden Letzter der nicht mehr getanzten Runde, niemand rückt nach; mitten in der Runde zählen die Wertungen bis zur Meldung. AJS umgesetzt; Skating über die Ausfall-Erfassung (Tänze ab dem Ausfall ohne Kreuze bzw. im Finale letzter Platz).",
    "Finalgröße: Rules E.8.1.2 (höchstens 6, sonst Chairperson) vor HB 1.13 (höchstens 8, sonst beste 5).",
@@ -178,9 +182,20 @@
    "AJS 3.0 Quelle: Rechentabellen von 2021 (AJS3.0, ohne Herausgeber). Laut Nutzer die aktuell gültige Fassung; die Chairperson-Unterlagen nennen keine AJS-Versionsnummer („Version 3.0“ dort ist die Fassung des Handbuchs). Herkunft der Bezeichnung offen."
   ],
   "nichtUmgesetzt": [
-   "Rundentabelle für Open ab 193 und andere WDSF-Formen ab 281 Paaren",
+   "Rundenfolge ab 385 Paaren",
    "Automatische Zuteilung von Freilosen nach der Weltrangliste (bestätigte Freilose werden im Rundenplan verwendet)"
   ],
+  "solofinale": {
+   "quelle": "WDSF Competition System Overview 2026 (Revised Format), Chairperson's Reference Handbook 1.8, 1.9 und 3.1, WDSF Solo Dances 2026 (World Championships & WONS)",
+   "formen": ["WDSF WM", "WDSF KM"],
+   "startgruppen": ["Youth", "Under 21"],
+   "taenze": {
+    "Standard": ["Tango", "Slowfox"],
+    "Latein": ["Samba", "Paso Doble"],
+    "Kombination": ["Tango", "Slowfox", "Samba", "Paso Doble"]
+   },
+   "kommentar": "Vorgabe nur in diesen Formen und Startgruppen, sonst wählbar (Genehmigung durch den Sports Director). Grand Slams haben je Ort eigene Solotänze: von Hand wählen."
+  },
   "ajs": {
    "fassung": "3.0",
    "verfahren": "ajs-3",
@@ -339,6 +354,7 @@
    "startgruppen": [
     "Adult"
    ],
+   "wettbewerbsarten": ["Einzel"],
    "finaleTanzfolge": [
     "gruppe",
     "solo",
@@ -572,6 +588,257 @@
    "ablauf": "formation-ajs",
    "ablaufJeForm": {"WDSF Invitational": "formation-skating"},
    "fundstellen": ["WDSF CR F.1", "WDSF CR F.6", "WDSF CR F.7"]
+  },
+  {
+   "name": "SoloWeiblich",
+   "ablauf": "implizit",
+   "teilnehmer": {"art": "einzel"},
+   "bezeichnungen": {"starter": "Einzelstarter", "starterMehrzahl": "Einzelstarter", "starterEnglisch": "Athlete", "starterMehrzahlEnglisch": "Athletes"},
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]},
+    {"name": "Kombination", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Standard", "ohne": ["Wiener Walzer", "Slowfox"]},
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Latein", "ohne": ["Rumba", "Paso Doble"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 5, "wertungsrichterZulaessig": [5, 7, 9, 11], "kommentar": "Zahlen wie bei den Paaren (WRL 2024 § 2.2); die Regel der Disziplin nennt keine."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."}
+   ],
+   "fundstellen": ["WDSF Solo Rules I.4", "WDSF Solo Rules I.5", "WDSF Solo Rules I.8", "WDSF Solo Rules I.11"],
+   "kommentar": "Skating in allen Runden, Auswahl nach E.8: Ablauf wie bei den Paaren, ohne absolute Wertung (regeln.ajs.wettbewerbsarten). Rundentabellen wie bei den Paaren (Annahme)."
+  },
+  {
+   "name": "SoloMaennlich",
+   "ablauf": "implizit",
+   "teilnehmer": {"art": "einzel"},
+   "bezeichnungen": {"starter": "Einzelstarter", "starterMehrzahl": "Einzelstarter", "starterEnglisch": "Athlete", "starterMehrzahlEnglisch": "Athletes"},
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]},
+    {"name": "Kombination", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Standard", "ohne": ["Wiener Walzer", "Slowfox"]},
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Latein", "ohne": ["Rumba", "Paso Doble"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 5, "wertungsrichterZulaessig": [5, 7, 9, 11], "kommentar": "Zahlen wie bei den Paaren (WRL 2024 § 2.2); die Regel der Disziplin nennt keine."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."}
+   ],
+   "fundstellen": ["WDSF Solo Rules I.4", "WDSF Solo Rules I.5", "WDSF Solo Rules I.8", "WDSF Solo Rules I.11"],
+   "kommentar": "Skating in allen Runden, Auswahl nach E.8: Ablauf wie bei den Paaren, ohne absolute Wertung (regeln.ajs.wettbewerbsarten). Rundentabellen wie bei den Paaren (Annahme)."
+  },
+  {
+   "name": "Synchro Duo weiblich",
+   "ablauf": "implizit",
+   "teilnehmer": {"art": "duo"},
+   "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "Duo", "starterMehrzahlEnglisch": "Duos"},
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Standard", "ohne": ["Wiener Walzer", "Slowfox"]},
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Latein", "ohne": ["Rumba", "Paso Doble"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 5, "wertungsrichterZulaessig": [5, 7, 9, 11], "kommentar": "Zahlen wie bei den Paaren (WRL 2024 § 2.2); die Regel der Disziplin nennt keine."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."}
+   ],
+   "fundstellen": ["WDSF Synchro Rules 5", "WDSF Synchro Rules 10", "WDSF Synchro Rules 14.1"],
+   "kommentar": "Skating in allen Runden, Auswahl nach E.8: Ablauf wie bei den Paaren, ohne absolute Wertung (regeln.ajs.wettbewerbsarten). Rundentabellen wie bei den Paaren (Annahme)."
+  },
+  {
+   "name": "Synchro Duo männlich",
+   "ablauf": "implizit",
+   "teilnehmer": {"art": "duo"},
+   "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "Duo", "starterMehrzahlEnglisch": "Duos"},
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Standard", "ohne": ["Wiener Walzer", "Slowfox"]},
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Latein", "ohne": ["Rumba", "Paso Doble"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 5, "wertungsrichterZulaessig": [5, 7, 9, 11], "kommentar": "Zahlen wie bei den Paaren (WRL 2024 § 2.2); die Regel der Disziplin nennt keine."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."}
+   ],
+   "fundstellen": ["WDSF Synchro Rules 5", "WDSF Synchro Rules 10", "WDSF Synchro Rules 14.1"],
+   "kommentar": "Skating in allen Runden, Auswahl nach E.8: Ablauf wie bei den Paaren, ohne absolute Wertung (regeln.ajs.wettbewerbsarten). Rundentabellen wie bei den Paaren (Annahme)."
+  },
+  {
+   "name": "Synchro Trio weiblich",
+   "ablauf": "implizit",
+   "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 3, "startendMax": 3},
+   "bezeichnungen": {"starter": "Trio", "starterMehrzahl": "Trios", "starterEnglisch": "Trio", "starterMehrzahlEnglisch": "Trios"},
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Standard", "ohne": ["Wiener Walzer", "Slowfox"]},
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Latein", "ohne": ["Rumba", "Paso Doble"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 5, "wertungsrichterZulaessig": [5, 7, 9, 11], "kommentar": "Zahlen wie bei den Paaren (WRL 2024 § 2.2); die Regel der Disziplin nennt keine."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."}
+   ],
+   "fundstellen": ["WDSF Synchro Rules 5", "WDSF Synchro Rules 10", "WDSF Synchro Rules 14.1"],
+   "kommentar": "Skating in allen Runden, Auswahl nach E.8: Ablauf wie bei den Paaren, ohne absolute Wertung (regeln.ajs.wettbewerbsarten). Rundentabellen wie bei den Paaren (Annahme)."
+  },
+  {
+   "name": "Synchro Trio männlich",
+   "ablauf": "implizit",
+   "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 3, "startendMax": 3},
+   "bezeichnungen": {"starter": "Trio", "starterMehrzahl": "Trios", "starterEnglisch": "Trio", "starterMehrzahlEnglisch": "Trios"},
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Standard", "ohne": ["Wiener Walzer", "Slowfox"]},
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Latein", "ohne": ["Rumba", "Paso Doble"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 5, "wertungsrichterZulaessig": [5, 7, 9, 11], "kommentar": "Zahlen wie bei den Paaren (WRL 2024 § 2.2); die Regel der Disziplin nennt keine."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."}
+   ],
+   "fundstellen": ["WDSF Synchro Rules 5", "WDSF Synchro Rules 10", "WDSF Synchro Rules 14.1"],
+   "kommentar": "Skating in allen Runden, Auswahl nach E.8: Ablauf wie bei den Paaren, ohne absolute Wertung (regeln.ajs.wettbewerbsarten). Rundentabellen wie bei den Paaren (Annahme)."
+  },
+  {
+   "name": "Synchro Trio mix",
+   "ablauf": "implizit",
+   "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 3, "startendMax": 3},
+   "bezeichnungen": {"starter": "Trio", "starterMehrzahl": "Trios", "starterEnglisch": "Trio", "starterMehrzahlEnglisch": "Trios"},
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Standard", "ohne": ["Wiener Walzer", "Slowfox"]},
+    {"klasse": "", "startgruppe": "Juvenile I", "turnierart": "Latein", "ohne": ["Rumba", "Paso Doble"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 5, "wertungsrichterZulaessig": [5, 7, 9, 11], "kommentar": "Zahlen wie bei den Paaren (WRL 2024 § 2.2); die Regel der Disziplin nennt keine."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 7, "kommentar": "Titelturniere nur nach besonderem Beschluss. Mindestens 7 nach Rules C.3.1."}
+   ],
+   "fundstellen": ["WDSF Synchro Rules 5", "WDSF Synchro Rules 10", "WDSF Synchro Rules 14.1"],
+   "kommentar": "Skating in allen Runden, Auswahl nach E.8: Ablauf wie bei den Paaren, ohne absolute Wertung (regeln.ajs.wettbewerbsarten). Rundentabellen wie bei den Paaren (Annahme)."
+  },
+  {
+   "name": "Synchro Small Team",
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Vortrag"]},
+    {"name": "Latein", "taenze": ["Vortrag"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 8, "wertungsrichterSoll": 8, "wertungsrichterZulaessig": [8, 10, 12], "kommentar": "Absolute Wertung: mindestens 8 Wertungsrichter „A“ aus mindestens 6 Ländern."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF Open Skating", "name": "WDSF Open (Skating)", "wertungsrichterMin": 5, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF WM Skating", "name": "WDSF World Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF KM Skating", "name": "WDSF Continental Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."}
+   ],
+   "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 4, "startendMax": 12},
+   "bezeichnungen": {"starter": "Team", "starterMehrzahl": "Teams", "starterEnglisch": "Team", "starterMehrzahlEnglisch": "Teams"},
+   "ablauf": "synchro-team-ajs",
+   "ablaufJeForm": {"WDSF Open Skating": "synchro-team-skating", "WDSF WM Skating": "synchro-team-skating", "WDSF KM Skating": "synchro-team-skating"},
+   "fundstellen": ["WDSF Synchro Rules 6.3", "WDSF Synchro Rules 14.2", "WDSF Synchro Rules 14.3"]
+  },
+  {
+   "name": "Synchro Big Team",
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Vortrag"]},
+    {"name": "Latein", "taenze": ["Vortrag"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 8, "wertungsrichterSoll": 8, "wertungsrichterZulaessig": [8, 10, 12], "kommentar": "Absolute Wertung: mindestens 8 Wertungsrichter „A“ aus mindestens 6 Ländern."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF Open Skating", "name": "WDSF Open (Skating)", "wertungsrichterMin": 5, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF WM Skating", "name": "WDSF World Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF KM Skating", "name": "WDSF Continental Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."}
+   ],
+   "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 13, "startendMax": 24},
+   "bezeichnungen": {"starter": "Team", "starterMehrzahl": "Teams", "starterEnglisch": "Team", "starterMehrzahlEnglisch": "Teams"},
+   "ablauf": "synchro-team-ajs",
+   "ablaufJeForm": {"WDSF Open Skating": "synchro-team-skating", "WDSF WM Skating": "synchro-team-skating", "WDSF KM Skating": "synchro-team-skating"},
+   "fundstellen": ["WDSF Synchro Rules 6.3", "WDSF Synchro Rules 14.2", "WDSF Synchro Rules 14.3"]
+  },
+  {
+   "name": "Choreographic Small Team",
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Vortrag"]},
+    {"name": "Latein", "taenze": ["Vortrag"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 8, "wertungsrichterSoll": 8, "wertungsrichterZulaessig": [8, 10, 12], "kommentar": "Absolute Wertung: mindestens 8 Wertungsrichter „A“ aus mindestens 6 Ländern."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF Open Skating", "name": "WDSF Open (Skating)", "wertungsrichterMin": 5, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF WM Skating", "name": "WDSF World Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF KM Skating", "name": "WDSF Continental Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."}
+   ],
+   "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 4, "startendMax": 12},
+   "bezeichnungen": {"starter": "Team", "starterMehrzahl": "Teams", "starterEnglisch": "Team", "starterMehrzahlEnglisch": "Teams"},
+   "ablauf": "choreographic-team-ajs",
+   "ablaufJeForm": {"WDSF Open Skating": "choreographic-team-skating", "WDSF WM Skating": "choreographic-team-skating", "WDSF KM Skating": "choreographic-team-skating"},
+   "fundstellen": ["WDSF CR Q 6", "WDSF CR Q 14"]
+  },
+  {
+   "name": "Choreographic Big Team",
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Vortrag"]},
+    {"name": "Latein", "taenze": ["Vortrag"]}
+   ],
+   "turnierformen": [
+    {"kuerzel": "WDSF Open", "name": "WDSF Open", "wertungsrichterMin": 8, "wertungsrichterSoll": 8, "wertungsrichterZulaessig": [8, 10, 12], "kommentar": "Absolute Wertung: mindestens 8 Wertungsrichter „A“ aus mindestens 6 Ländern."},
+    {"kuerzel": "WDSF WM", "name": "WDSF World Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF KM", "name": "WDSF Continental Championship", "wertungsrichterMin": 10, "wertungsrichterSoll": 10, "wertungsrichterZulaessig": [10, 12], "kommentar": "Absolute Wertung: mindestens 10 Wertungsrichter „A“ aus 10 Ländern."},
+    {"kuerzel": "WDSF Open Skating", "name": "WDSF Open (Skating)", "wertungsrichterMin": 5, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF WM Skating", "name": "WDSF World Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."},
+    {"kuerzel": "WDSF KM Skating", "name": "WDSF Continental Championship (Skating)", "wertungsrichterMin": 7, "kommentar": "Kreuze und Plätze; das Wertungsverfahren genehmigt der Vizepräsident Sport. Mindestzahl nach Rules C.3 bzw. WRL 2024, die Regel der Disziplin nennt sie nur für die absolute Wertung."}
+   ],
+   "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 13, "startendMax": 24},
+   "bezeichnungen": {"starter": "Team", "starterMehrzahl": "Teams", "starterEnglisch": "Team", "starterMehrzahlEnglisch": "Teams"},
+   "ablauf": "choreographic-team-ajs",
+   "ablaufJeForm": {"WDSF Open Skating": "choreographic-team-skating", "WDSF WM Skating": "choreographic-team-skating", "WDSF KM Skating": "choreographic-team-skating"},
+   "fundstellen": ["WDSF CR Q 6", "WDSF CR Q 14"]
   }
  ],
  "bausteine": {
@@ -624,7 +891,7 @@
      "werteJeWr": {"gruppe": 1, "solo": 2},
      "geltung": [
       {
-       "formen": ["WDSF WM", "WDSF KM", "WDSF World Cup", "WDSF Continental Cup", "WDSF Invitational AJS"],
+       "formen": ["WDSF WM", "WDSF KM", "WDSF World Cup", "WDSF Continental Cup", "WDSF Invitational AJS", "WDSF Open"],
        "runden": ["viertelfinale", "halbfinale", "finale"],
        "festlegung": "chairperson",
        "kommentar": "Keine schriftliche Vorgabe der Toleranz gefunden. Bei WM und EM 2022 bis 2025: erste Runde 1,5 (einmal 2,0), zweite Runde 1,2 (einmal 1,5), Finale 0,8 oder 1,0."
@@ -787,6 +1054,142 @@
     }
    ],
    "kommentar": "Mehr als fünf Formationen: zweite Runde Pflicht (F.7.2). Kreuzvorgabe der ersten Runde: zwei Drittel, weil F.7 keine Zahl nennt."
+  },
+  "synchro-team-ajs": {
+   "start": [{"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 12}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 12, "vorschlagAnteil": [2, 3]}, "fundstellen": ["WDSF Synchro Rules 14.5"]},
+     "weiter": [{"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Runde vor dem Finale",
+     "typ": "auswahl",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 6, "hoechstensBeiGleichstand": 7, "vorschlag": 6}, "fundstellen": ["WDSF Synchro Rules 14.5", "WDSF Synchro Rules 14.6"]},
+     "weiter": [{"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "endrunde",
+     "name": "Finale",
+     "typ": "platzierung",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "fundstellen": ["WDSF Synchro Rules 14.4"],
+   "kommentar": "Bis 6 Teams tanzen direkt das Finale, darüber ist eine zweite Runde Pflicht (14.4). Finale höchstens 6, bei Gleichstand 7 (14.6), je Runde mindestens die Hälfte weiter (14.5). Ab 13 Teams eine Runde mehr; höchstens 12 kommen dann weiter, damit das Finale die Hälfte bleibt. Reicht bis 24 Teams."
+  },
+  "choreographic-team-ajs": {
+   "start": [{"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 16}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 16, "vorschlagAnteil": [2, 3]}, "fundstellen": ["WDSF CR Q 14.3"]},
+     "weiter": [{"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Runde vor dem Finale",
+     "typ": "auswahl",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 8, "vorschlag": 6}, "fundstellen": ["WDSF CR Q 14.3", "WDSF CR Q 14.5"]},
+     "weiter": [{"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "endrunde",
+     "name": "Finale",
+     "typ": "platzierung",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "fundstellen": ["WDSF CR Q 14.4"],
+   "kommentar": "Bis 8 Teams tanzen direkt das Finale, darüber ist eine zweite Runde Pflicht (Q 14.4). Finale: 6 Teams, höchstens 8 (Q 14.4, Q 14.5), je Runde mindestens die Hälfte weiter (Q 14.3), deshalb bei 13 bis 16 Teams 7 oder 8. Ab 17 Teams eine Runde mehr. Reicht bis 32 Teams."
+  },
+  "synchro-team-skating": {
+   "start": [{"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 12}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-kreuze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch", "hoechstens": 12},
+     "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 12, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF Synchro Rules 14.5"]},
+     "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Runde vor dem Finale",
+     "typ": "auswahl",
+     "wertung": "formation-kreuze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "fest", "fest": 6},
+     "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 6, "hoechstensBeiGleichstand": 7, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF Synchro Rules 14.5", "WDSF Synchro Rules 14.6"]},
+     "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "endrunde",
+     "name": "Finale",
+     "typ": "platzierung",
+     "wertung": "formation-plaetze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "fundstellen": ["WDSF Synchro Rules 14.4"],
+   "kommentar": "Bis 6 Teams tanzen direkt das Finale, darüber ist eine zweite Runde Pflicht (14.4). Finale höchstens 6, bei Gleichstand 7 (14.6), je Runde mindestens die Hälfte weiter (14.5). Ab 13 Teams eine Runde mehr; höchstens 12 kommen dann weiter, damit das Finale die Hälfte bleibt. Reicht bis 24 Teams."
+  },
+  "choreographic-team-skating": {
+   "start": [{"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 16}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-kreuze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch", "hoechstens": 16},
+     "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 16, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF CR Q 14.3"]},
+     "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Runde vor dem Finale",
+     "typ": "auswahl",
+     "wertung": "formation-kreuze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "stufen", "stufen": [{"bis": 12, "kreuze": 6}, {"bis": 14, "kreuze": 7}, {"kreuze": 8}]},
+     "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 8, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF CR Q 14.3", "WDSF CR Q 14.5"]},
+     "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "endrunde",
+     "name": "Finale",
+     "typ": "platzierung",
+     "wertung": "formation-plaetze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "fundstellen": ["WDSF CR Q 14.4"],
+   "kommentar": "Bis 8 Teams tanzen direkt das Finale, darüber ist eine zweite Runde Pflicht (Q 14.4). Finale: 6 Teams, höchstens 8 (Q 14.4, Q 14.5), je Runde mindestens die Hälfte weiter (Q 14.3), deshalb bei 13 bis 16 Teams 7 oder 8. Ab 17 Teams eine Runde mehr. Reicht bis 32 Teams."
   }
  },
  "beispiele": [
@@ -1027,6 +1430,166 @@
     ]
    },
    "kommentar": "Mehrheit (4 von 7) haben Nr. 1–6 in beiden Runden."
+  },
+  {
+   "name": "Synchro Small Team, absolute Wertung: 8 Teams",
+   "ablauf": "synchro-team-ajs",
+   "wettbewerbsart": "Synchro Small Team",
+   "turnierform": "WDSF Open",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 8,
+   "runden": [
+    {
+     "phase": "zwischenrunde",
+     "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+     "toleranz": 120,
+     "wertungen": [
+      [
+       [850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850],
+       [825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825],
+       [800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800],
+       [775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775],
+       [750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750],
+       [725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725],
+       [700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700],
+       [675, 675, 675, 675, 675, 675, 675, 675, 675, 675, 675, 675, 675, 675, 675, 675]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "toleranz": 100,
+     "wertungen": [
+      [
+       [900, 900, 900, 900, 900, 900, 900, 900, 900, 900, 900, 900, 900, 900, 900, 900],
+       [875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875],
+       [850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850],
+       [825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825],
+       [800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800],
+       [775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775]
+      ]
+     ]
+    }
+   ],
+   "erwartet": {"folge": ["zwischenrunde", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}]},
+   "kommentar": "Erfundenes Beispiel. Mehr als 6 Teams: zweite Runde Pflicht (Synchro Rules 14.4), Finale mit 6."
+  },
+  {
+   "name": "Synchro Big Team, Kreuze und Plätze: 9 Teams",
+   "ablauf": "synchro-team-skating",
+   "wettbewerbsart": "Synchro Big Team",
+   "turnierform": "WDSF Open Skating",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+   "wertungsrichter": 7,
+   "runden": [
+    {
+     "phase": "zwischenrunde",
+     "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 0, 0, 0],
+       [0, 0, 0, 0, 1, 1, 0],
+       [0, 0, 0, 0, 0, 0, 1],
+       [0, 0, 0, 0, 0, 0, 0]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1, 1],
+       [2, 2, 2, 2, 2, 2, 2],
+       [3, 3, 3, 3, 3, 3, 3],
+       [4, 4, 4, 4, 4, 4, 4],
+       [5, 5, 5, 5, 5, 5, 5],
+       [6, 6, 6, 6, 6, 6, 6]
+      ]
+     ]
+    }
+   ],
+   "erwartet": {"folge": ["zwischenrunde", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}, {"startnummer": 9, "platz": 9}]},
+   "kommentar": "Erfundenes Beispiel."
+  },
+  {
+   "name": "Choreographic Small Team, absolute Wertung: 8 Teams",
+   "ablauf": "choreographic-team-ajs",
+   "wettbewerbsart": "Choreographic Small Team",
+   "turnierform": "WDSF WM",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 10,
+   "runden": [
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+     "toleranz": 100,
+     "wertungen": [
+      [
+       [875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875, 875],
+       [850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850, 850],
+       [825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825, 825],
+       [800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800, 800],
+       [775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775, 775],
+       [750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750, 750],
+       [725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725, 725],
+       [700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700, 700]
+      ]
+     ]
+    }
+   ],
+   "erwartet": {"folge": ["endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}]},
+   "kommentar": "Erfundenes Beispiel. Bis 8 Teams tanzen direkt das Finale (Q 14.4, Q 14.5)."
+  },
+  {
+   "name": "Choreographic Big Team, Kreuze und Plätze: 10 Teams",
+   "ablauf": "choreographic-team-skating",
+   "wettbewerbsart": "Choreographic Big Team",
+   "turnierform": "WDSF Open Skating",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+   "wertungsrichter": 7,
+   "runden": [
+    {
+     "phase": "zwischenrunde",
+     "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 0],
+       [1, 1, 1, 1, 0, 0, 1],
+       [1, 0, 0, 0, 1, 1, 1],
+       [0, 1, 1, 1, 0, 0, 0],
+       [0, 0, 0, 0, 1, 1, 0],
+       [0, 0, 0, 0, 0, 0, 1],
+       [0, 0, 0, 0, 0, 0, 0]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1, 1],
+       [2, 2, 2, 2, 2, 2, 2],
+       [3, 3, 3, 3, 3, 3, 3],
+       [4, 4, 4, 4, 4, 4, 4],
+       [5, 5, 5, 5, 5, 5, 5],
+       [6, 6, 6, 6, 6, 6, 6]
+      ]
+     ]
+    }
+   ],
+   "erwartet": {"folge": ["zwischenrunde", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}, {"startnummer": 9, "platz": 9}, {"startnummer": 10, "platz": 10}]},
+   "kommentar": "Erfundenes Beispiel. Mehr als 8 Teams: zweite Runde Pflicht (Q 14.4)."
   }
  ]
 }

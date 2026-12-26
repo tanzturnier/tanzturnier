@@ -537,6 +537,8 @@ struct Runde {
     std::vector<Zettelsumme> zettelsummen; // nur Summenzettel; `kreuzsummen` folgt daraus (kern/eingabemaske.h)
     // Formation, Gruppe (additiv 2026-12-26): Aufstellung dieser Runde, wenn sie geändert wurde (kern/aufstellung.h).
     std::vector<Rundenaufstellung> aufstellungen;
+    // Finale mit Solotänzen unter Skating (additiv 2026-12-26, kern/solofinale.h): Namen der Solotänze; nach jedem folgt derselbe Tanz in der Gruppe.
+    std::vector<std::string> solotaenze;
 };
 
 // Wozu eine Stichrunde getanzt wird.

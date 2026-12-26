@@ -64,8 +64,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 50cee28574e87a7b43d41e5c27c31fbe577dd9cd52b98d85efd9caa9bdb0fa9c.
     // Revision 3 (2026-12-24): Schema 2, Formation (Teil F) mit absoluter Wertung oder Kreuzen und
     // Plätzen; Einzel unverändert (tst_vergleichslauf).
-    {"wdsf-2027.json", 3, "2b1b3798dd46a6caa33c1078230d5629d7b90241290d647d588151fd75011091",
-     "dc9c4ebb85586d058b19dfb3fbafe5a120a12eaedbe7ebd279fc7f1abe3e10e1"},
+    // Revision 3: 2b1b3798dd46a6caa33c1078230d5629d7b90241290d647d588151fd75011091 /
+    // Rechengrundlage dc9c4ebb85586d058b19dfb3fbafe5a120a12eaedbe7ebd279fc7f1abe3e10e1.
+    // Revision 4 (2026-12-26): Solo, Synchro, Choreographic, Finale mit Solotänzen, Vorschlag der
+    // Rundenfolge über 192 bzw. 280 Paare; Paare und Formation bis dahin unverändert.
+    {"wdsf-2027.json", 4, "da1c5a0c9cd1bd91c0a83f7dd36269b40403065b4e52e41658f6599483351b9a",
+     "7f2284defbe9d454136acfd0bea7dbde0e9b87013d418db841255c2c12e40c7c"},
 };
 
 } // namespace

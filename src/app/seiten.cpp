@@ -1551,19 +1551,25 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
             passe(t->startklasse, wa->startklassen);
             passe(t->turnierart, arten);
             if (const Turnierart *art = wa->turnierart(t->turnierart))
-                setzeTaenze(*t, art->taenze);
+                setzeTaenze(*t, wa->taenzeFuer(art->name, t->startklasse, t->startgruppe));
         }
     } else if (box == m_turnierform) {
         t->turnierform = wert;
     } else if (box == m_startgruppe) {
+        // WDSF Solo und Synchro: Juvenile I tanzt weniger Tänze. Nur wenn die Tänze bisher die der alten Gruppe waren.
+        const Wettbewerbsart *wa = wettbewerbsart();
+        const auto alt = wa ? wa->taenzeFuer(t->turnierart, t->startklasse, t->startgruppe) : std::vector<std::string>{};
         t->startgruppe = wert;
+        const auto neu = wa ? wa->taenzeFuer(t->turnierart, t->startklasse, wert) : alt;
+        if (neu != alt && t->taenze == alt)
+            setzeTaenze(*t, neu);
     } else if (box == m_startklasse) {
         t->startklasse = wert;
     } else if (box == m_turnierart) {
         t->turnierart = wert;
         const Wettbewerbsart *wa = wettbewerbsart();
         if (const Turnierart *art = wa ? wa->turnierart(wert) : nullptr)
-            setzeTaenze(*t, art->taenze);
+            setzeTaenze(*t, wa->taenzeFuer(art->name, t->startklasse, t->startgruppe));
     }
     fuelleAuswahl();
     fuelleTaenze();

@@ -529,6 +529,8 @@ QJsonObject json(const Runde &r)
         o["folgeNachNummer"] = true;
     if (!r.gebiete.empty())
         o["gebiete"] = json(r.gebiete);
+    if (!r.solotaenze.empty())
+        o["solotaenze"] = json(r.solotaenze);
     if (!r.wrGruppen.empty()) {
         QJsonArray a;
         for (const Wrgruppe &g : r.wrGruppen)
@@ -661,6 +663,7 @@ Runde runde(const QJsonValue &v, int format)
     r.einzelvortrag = o["einzelvortrag"].toBool();
     r.folgeNachNummer = o["folgeNachNummer"].toBool();
     r.gebiete = texte(o["gebiete"]);
+    r.solotaenze = texte(o["solotaenze"]);
     for (const auto &e : o["wrGruppen"].toArray()) {
         const auto j = e.toObject();
         r.wrGruppen.push_back({s(j["name"]), texte(j["gebiete"]), zahlen(j["wertungsrichter"])});

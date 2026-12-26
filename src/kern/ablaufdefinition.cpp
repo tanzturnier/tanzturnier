@@ -68,7 +68,7 @@ std::deque<Bausteinbeschreibung> &katalog()
         neu({"entscheidung@1", Facette::Auswahl, true, "Entscheidung::Turnierleitung, Runde::schnitt, schnittBegruendung", {},
              {"entscheidung"}});
         neu({kKreuzmehrheit, Facette::Auswahl, true, "kern/formation, mehrheitsschnitte (Formation G I 15.3, WDSF F.7)",
-             {P{"mehrheit", Parametertyp::Text, 0, 0, {"mehrAlsHaelfte"}}, P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}},
+             {P{"mehrheit", Parametertyp::Text, 0, 0, {"mehrAlsHaelfte", "keine"}}, P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}},
               P{"zuWenige", Parametertyp::Text, 0, 0, {"kreuzsumme"}}, P{"hoechstens", Parametertyp::Zahl, 1, 99, {}},
               P{"beiMehr", Parametertyp::Text, 0, 0, {"kreuzsumme"}},
               P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}, P{"mindestens", Parametertyp::Zahl, 1, 99, {}},
@@ -85,7 +85,7 @@ std::deque<Bausteinbeschreibung> &katalog()
         neu({kPunkteschnitt, Facette::Auswahl, true, "kern/formation, punkteschnittVorschlag/-Hindernis (absolute Wertung, WDSF F.7)",
              {P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}}, P{"vorschlagAnteil", Parametertyp::Bruch, 0, 0, {}},
               P{"alleBis", Parametertyp::Zahl, 1, 99, {}}, P{"hoechstens", Parametertyp::Zahl, 1, 99, {}},
-              P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}},
+              P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}, P{"vorschlag", Parametertyp::Zahl, 1, 99, {}}},
              {}});
         // Platzierung
         neu({"platz-nach-rangschluessel@1", Facette::Platzierung, true, "ausgeschiedenePaare, setzeGesamtergebnis", {}, {}});

@@ -242,6 +242,8 @@ Der Fall „117 direkt auf 8“ ist kritisch für Regel 10/11: Er verlangt, dass
 
 ### c11 Solo, Synchro, Choreographic (knapp)
 
+**Stand 2026-12-26: gebaut** in der Fassung WDSF 2027, samt Finale mit Solotänzen. Was gilt und was angenommen ist: `wettbewerbsarten/wdsf-solo-synchro.md`.
+
 **Solo** (Solo Dance Competition Rules = Rules Teil I; Solotänze 2026)
 
 - Einzelstarter weiblich oder männlich, keine gemischten Kategorien (I.5).

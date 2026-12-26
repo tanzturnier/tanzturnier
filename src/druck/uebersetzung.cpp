@@ -188,6 +188,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Teams", "Teams"},
         {"Team", "Team"},
         {"Einzel", "Single"},
+        {" (Solo, Gruppe)", " (solo, group)"},
         {"Paare", "Couples"},
         {"Regel", "Rule"},
         {"Rang", "Rank"},
@@ -314,6 +315,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "Entered as total marks per couple; individual marks are not available."},
         {"Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz (TSO F I 6.7.4).",
          "Couples who dropped out receive no marks from the dance concerned onwards (TSO F I 6.7.4)."},
+        {"Runde vor dem Finale", "Round before the final"},
         {"Vor- und Zwischenrunden", "First and intermediate rounds"},
         // --- Kombiniertes Turnier (TSO F I 6.1/6.2, 7.1.10) --------------------
         {"Teilergebnis %1", "Partial result %1"},
