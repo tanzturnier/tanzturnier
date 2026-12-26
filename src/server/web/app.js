@@ -130,19 +130,53 @@ async function holeSprache() {
   document.getElementById("status").textContent = T("Verbindung unterbrochen – verbinde neu …");
 }
 
-function sprachknopf() {
-  const k = el("button", "knopf sprachknopf", englisch() ? "Deutsch" : "English"); k.type = "button";
-  k.lang = englisch() ? "de" : "en";
-  k.onclick = () => {
-    const w = englisch() ? "de" : "en";
-    try { localStorage.setItem(SPRACHWAHL, w); } catch (e) { /* gesperrt */ }
-    const u = new URL(location.href);
-    if (u.searchParams.has("sprache") || sprachwahl() !== w) u.searchParams.set("sprache", w);
-    history.replaceState(null, "", u);
-    location.reload();
-  };
-  return k;
+// Sprachwahl über Flaggen, für alle, die die Seite nicht lesen können. Jede
+// Sprache steht in ihrer eigenen Schreibweise, deshalb ohne T().
+const SPRACHEN = { de: { name: "Deutsch", flagge: "GER" }, en: { name: "English", flagge: "GBR" } };
+let sprachmenueOffen = false; // übersteht das Neuzeichnen der Seite
+
+function mitFlagge(knoten, s) {
+  const bild = el("img", "flagge");
+  bild.src = "/flaggen/" + SPRACHEN[s].flagge + ".png";
+  bild.alt = "";
+  knoten.append(bild, SPRACHEN[s].name);
+  knoten.lang = s;
+  return knoten;
 }
+
+function waehleSprache(w) {
+  try { localStorage.setItem(SPRACHWAHL, w); } catch (e) { /* gesperrt */ }
+  const u = new URL(location.href);
+  if (u.searchParams.has("sprache") || sprachwahl() !== w) u.searchParams.set("sprache", w);
+  history.replaceState(null, "", u);
+  location.reload();
+}
+
+function sprachknopf() {
+  const d = el("details", "sprachknopf");
+  const kopf = mitFlagge(el("summary", "knopf"), sprache);
+  kopf.title = "Sprache / Language";
+  d.appendChild(kopf);
+  const liste = el("div", "sprachliste");
+  for (const s of Object.keys(SPRACHEN)) {
+    const k = mitFlagge(el("button", s === sprache ? "aktiv" : ""), s);
+    k.type = "button";
+    if (s === sprache) k.setAttribute("aria-current", "true");
+    k.onclick = () => { if (s === sprache) d.open = false; else waehleSprache(s); };
+    liste.appendChild(k);
+  }
+  d.appendChild(liste);
+  d.open = sprachmenueOffen;
+  d.addEventListener("toggle", () => { if (d.isConnected) sprachmenueOffen = d.open; });
+  return d;
+}
+// Tippen daneben und Esc schließen das Menü.
+function schliesseSprachmenue(e) {
+  const d = document.querySelector(".sprachknopf[open]");
+  if (d && (e.type === "click" ? !d.contains(e.target) : e.key === "Escape")) d.open = false;
+}
+document.addEventListener("click", schliesseSprachmenue);
+document.addEventListener("keydown", schliesseSprachmenue);
 
 function el(tag, klasse, text) {
   const e = document.createElement(tag);
@@ -260,8 +294,10 @@ function seiteUebersicht() {
   const lade = async () => {
     const v = await holeJson(mitSprache("/api/veranstaltung"));
     leere(wurzel);
-    wurzel.appendChild(el("h1", "", v.titel || "Tanzturnier"));
-    wurzel.appendChild(sprachknopf());
+    const kopf = el("div", "kopfleiste");
+    kopf.appendChild(el("h1", "", v.titel || "Tanzturnier"));
+    kopf.appendChild(sprachknopf());
+    wurzel.appendChild(kopf);
     // Saalmonitor: Rotation über alle Turniere des Tages, je Fläche eine eigene.
     const saal = el("div", "kachel");
     const saalTitel = el("div", "titel", T("Saalmonitor"));
@@ -279,11 +315,11 @@ function seiteUebersicht() {
     const planTitel = el("div", "titel", T("Zeitplan"));
     planTitel.appendChild(el("div", "hinweis", T("zeigt laufende und nächste Blöcke, Verspätung und Uhr")));
     plan.appendChild(planTitel);
-    const verweis = (text, adresse) => { const k = el("a", "knopf", text); k.href = adresse; plan.appendChild(k); };
+    const verweis = (text, adresse) => { const k = el("a", "knopf", text); k.href = adresse; plan.appendChild(k); return k; };
     verweis((v.flaechen || []).length > 1 ? T("Alle Flächen") : T("Zeitplan"), planAdresse("", englisch()));
     if ((v.flaechen || []).length > 1)
       v.flaechen.forEach((f) => verweis(T("Fläche {0}", f.kuerzel || f.id), planAdresse(f.id, englisch())));
-    verweis(englisch() ? "Deutsch" : "English", planAdresse("", !englisch()));
+    mitFlagge(verweis("", planAdresse("", !englisch())), englisch() ? "de" : "en");
     wurzel.appendChild(plan);
     if (!(v.turniere || []).length) wurzel.appendChild(el("p", "hinweis", T("Noch keine Turniere.")));
     (v.turniere || []).forEach((t) => {
@@ -567,6 +603,7 @@ function seiteTablet() {
   function zeigeKopplung(meldung) {
     leere(wurzel);
     const k = el("form", "kopplung");
+    k.appendChild(sprachknopf());
     k.appendChild(el("h1", "", T("Turnierleitung")));
     k.appendChild(el("p", "", T("Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster im Reiter „Digis“ unter „Tablet koppeln …“.")));
     const feld = el("input", "codefeld");
@@ -600,7 +637,6 @@ function seiteTablet() {
       }
       knopf.disabled = false;
     };
-    k.appendChild(sprachknopf());
     wurzel.appendChild(k);
     feld.focus();
   }

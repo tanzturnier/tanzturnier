@@ -70,6 +70,8 @@ Webserver::Webserver(QObject *eltern)
                  [=] { return datei("app.css", "text/css; charset=utf-8"); });
     m_http.route(QStringLiteral("/app.js"), HttpMethode::Get,
                  [=] { return datei("app.js", "text/javascript; charset=utf-8"); });
+    m_http.route(QStringLiteral("/flaggen/GER.png"), HttpMethode::Get, [=] { return datei("flaggen/GER.png", "image/png"); });
+    m_http.route(QStringLiteral("/flaggen/GBR.png"), HttpMethode::Get, [=] { return datei("flaggen/GBR.png", "image/png"); });
     m_http.route(QStringLiteral("/zeitplan.js"), HttpMethode::Get,
                  [=] { return datei("zeitplan.js", "text/javascript; charset=utf-8"); });
     m_http.route(QStringLiteral("/api/info"), HttpMethode::Get, [this] {

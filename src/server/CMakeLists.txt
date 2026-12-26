@@ -15,6 +15,12 @@ qt_add_resources(server web
     FILES web/index.html web/monitor.html web/tablet.html web/zeitplan.html web/zeitplan.js web/app.css web/app.js
           web/digi/digi.html web/digi/digi.css web/digi/digi.js
           web/digi/verwaltung.html web/digi/verwaltung.js)
+# Flaggen des Sprachknopfs, dieselben Bilder wie im Programm.
+qt_add_resources(server webflaggen
+    PREFIX "/web/flaggen"
+    BASE "${PROJECT_SOURCE_DIR}/src/app/assets/flaggen/land"
+    FILES "${PROJECT_SOURCE_DIR}/src/app/assets/flaggen/land/GER.png"
+          "${PROJECT_SOURCE_DIR}/src/app/assets/flaggen/land/GBR.png")
 
 if(BUILD_TESTING)
     add_executable(tst_server tst_server.cpp)

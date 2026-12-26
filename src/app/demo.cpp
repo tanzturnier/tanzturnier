@@ -949,6 +949,13 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(f.zeigeAuswahl() && f.zeigtAuswahl() && f.auswahlSeite()->eintraege().isEmpty(),
            QStringLiteral("Auswahl: leerer Veranstaltungsordner, Auswahl wird gezeigt"));
     AuswahlSeite *a = f.auswahlSeite();
+    {
+        const QToolButton *k = a->knopfSprache();
+        const QList<QAction *> l = k->menu()->actions();
+        pruefe(!k->icon().isNull() && k->text() == QStringLiteral("Deutsch") && l.size() == 2 && l[0]->isChecked()
+                   && l[1]->text() == QStringLiteral("English") && !l[0]->icon().isNull() && !l[1]->icon().isNull(),
+               QStringLiteral("Auswahl: Sprachknopf mit Flagge, Menü mit Deutsch und English"));
+    }
     QString fehler;
     const QString pfad = a->neueVeranstaltung(QStringLiteral("Frühjahrspokal 2027"), QStringLiteral("2027-03-20"),
                                               QStringLiteral("Musterstadt"), &fehler);
