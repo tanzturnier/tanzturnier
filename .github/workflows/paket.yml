@@ -23,7 +23,7 @@ jobs:
     env:
       TANZTURNIER_KEIN_NETZ: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: brew install qt ninja curl libssh2
       - run: paket/mac/paket.sh
       - name: "Starten aus der DMG, ohne Homebrew-Qt"
@@ -47,7 +47,7 @@ jobs:
     env:
       TANZTURNIER_KEIN_NETZ: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: jurplel/install-qt-action@v4
         with:
           version: "6.8.3"
