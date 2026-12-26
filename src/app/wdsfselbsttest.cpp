@@ -185,6 +185,9 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             return json("person", "{\"id\":10090001,\"name\":\"Anna\",\"surname\":\"Ahorn\",\"country\":\"Italy\",\"licenses\":["
                                   "{\"type\":\"Adjudicator\",\"status\":\"Active\",\"division\":\"General\",\"expiresOn\":\"2027-12-31\",\"cupOrChampionshipBlockedUntil\":\"2027-06-30\"},"
                                   "{\"type\":\"Athlete\",\"status\":\"Expired\",\"expiresOn\":\"2026-11-01\"}]}");
+        if (min == 10090002) // wertete früher
+            return json("person", "{\"id\":10090002,\"name\":\"Alt\",\"surname\":\"Richter\",\"licenses\":[{\"type\":\"Adjudicator\",\"status\":\"Expired\","
+                                  "\"division\":\"General\",\"expiresOn\":\"2026-11-01\"}]}");
         // Der Herr des ersten Paares hat eine abgelaufene Lizenz.
         return json("person", QByteArray("{\"id\":") + QByteArray::number(min) + ",\"name\":\"Vor\",\"surname\":\"Nach\",\"licenses\":[{\"type\":\"Athlete\",\"status\":\""
                                   + (min == 10000501 ? "Expired" : "Active") + "\",\"division\":\"General\",\"expiresOn\":\""
@@ -552,8 +555,9 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         ruhe(seite.wdsf());
         const Wertungsrichter &w = v.wertungsrichter[1];
         const bool gezeigt = personenAnfragen == 1 && w.wdsfId == "10090001" && w.name == "Anna Ahorn" && w.verein.nation == "ITA"
-                             && zelle(1, 1)->text() == QStringLiteral("Anna Ahorn") && zelle(1, 10)->text().startsWith(QStringLiteral("Adjudicator (General), Athlete"))
-                             && zelle(1, 10)->text().contains(QStringLiteral("01.11.2026")) && zelle(1, 10)->toolTip().contains(QStringLiteral("30.06.2027"))
+                             && zelle(1, 1)->text() == QStringLiteral("Anna Ahorn") && zelle(1, 10)->text() == QStringLiteral("Adjudicator (General)") // die abgelaufene Athletenlizenz zählt hier nicht
+                             && !zelle(1, 10)->toolTip().contains(QStringLiteral("Athlete")) && !seite.wdsf()->meldung()->text().contains(QStringLiteral("Athlete"))
+                             && zelle(1, 10)->toolTip().contains(QStringLiteral("30.06.2027"))
                              && zelle(1, 10)->foreground().style() == Qt::NoBrush && seite.wdsf()->meldung()->text().contains(QStringLiteral("Adjudicator"));
         zelle(1, 1)->setText(QStringLiteral("Berta Birke"));
         zelle(1, 8)->setText(QStringLiteral("10090404"));
@@ -572,26 +576,28 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                    .arg(gezeigt).arg(unbekannt).arg(fremd));
 
         // Ganze Liste wie nach einem Abruf aus der WDSF; Speichern, Öffnen ohne neue Anfrage
-        const char *min[] = {"10090001", "10000501", "10090404", ""};
-        for (int i = 0; i < 4; ++i) {
+        const char *min[] = {"10090001", "10000501", "10090404", "", "10090002"};
+        for (int i = 0; i < 5; ++i) {
             Funktionaer f;
             f.id = i + 1;
             f.funktion = "Scrutiny";
-            f.name = i == 0 ? "Anna Ahorn" : "Vor Nach";
+            f.name = i == 0 ? "Anna Ahorn" : i == 4 ? "Alt Richter" : "Vor Nach";
             f.wdsfId = min[i];
             v.funktionaere.push_back(f);
         }
         OffizielleSeite leitung(k);
         leitung.zeige(-1);
         const auto amt = [&](int z) { return leitung.tabelle()->item(z, 9)->text(); };
+        const auto rot = [&](int z) { return leitung.tabelle()->item(z, 9)->foreground().style() != Qt::NoBrush; };
         const int davor = personenAnfragen;
         const bool leer = amt(0).isEmpty();
         geaendert = 0;
         leitung.wdsf()->knopf()->click();
         ruhe(leitung.wdsf());
         const QString meldung = leitung.wdsf()->meldung()->text();
-        const bool liste = leer && personenAnfragen == davor + 3 && geaendert == 1 && amt(0).startsWith(QStringLiteral("Adjudicator")) && amt(1).startsWith(QStringLiteral("keine aktive Lizenz"))
-                           && amt(2).contains(QStringLiteral("unbekannt")) && amt(3).isEmpty() && meldung.contains(QStringLiteral("3 Personen")) && meldung.contains(QStringLiteral("davon 2"))
+        const bool liste = leer && personenAnfragen == davor + 4 && geaendert == 1 && amt(0).startsWith(QStringLiteral("Adjudicator")) && amt(1) == QStringLiteral("keine Offiziellenlizenz")
+                           && !rot(1) && rot(2) && amt(4).contains(QStringLiteral("Adjudicator (General) – gültig nur bis 01.11.2026")) && rot(4)
+                           && amt(2).contains(QStringLiteral("unbekannt")) && amt(3).isEmpty() && meldung.contains(QStringLiteral("4 Personen")) && meldung.contains(QStringLiteral("davon 2"))
                            && leitung.wdsf()->knopf()->isEnabled();
         const QString datei = ordner.filePath(QStringLiteral("wdsf.tanzturnier"));
         QString fehler;
@@ -604,7 +610,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         zweite.zeige(-1);
         zweite.wdsf()->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false);
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-        wieder = wieder && personenAnfragen == davor + 3 && zweite.tabelle()->item(0, 9)->text() == amt(0);
+        wieder = wieder && personenAnfragen == davor + 4 && zweite.tabelle()->item(0, 9)->text() == amt(0);
         // Die Personalplanung nimmt den gespeicherten Stand, auch ohne Bestand auf dem Rechner
         geladen.turniere[0].wertungsrichterIds.clear();
         const Lizenzquellen q = lizenzquellen(geladen);
@@ -668,7 +674,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         const int vorBestand = personenAnfragen;
         leitung.wdsf()->knopf()->click();
         ruhe(leitung.wdsf());
-        const bool bestand = personenAnfragen == vorBestand && amt(1) == QStringLiteral("DJ") && amt(0) == QStringLiteral("keine aktive Lizenz");
+        const bool bestand = personenAnfragen == vorBestand && amt(1) == QStringLiteral("DJ") && amt(0) == QStringLiteral("keine Offiziellenlizenz");
         pruefe(abgebrochen && bestand, QStringLiteral("WDSF-Lizenzen: abgelehntes Token beendet den Abruf und lässt den Stand stehen, ohne Token antwortet der Bestand (%1%2)")
                                            .arg(abgebrochen).arg(bestand));
 

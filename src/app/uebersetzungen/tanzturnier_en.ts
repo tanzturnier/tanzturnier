@@ -12498,14 +12498,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <source>Die Fassung 1.6.2 kennt kein Jahr in der Abfrage und liefert die Lizenzen des laufenden Jahres.</source>
         <translation>Version 1.6.2 has no year in the request and returns the licences of the current year.</translation>
     </message>
-    <message>
-        <source>Frage die ESV ab …</source>
-        <translation>Querying the ESV …</translation>
-    </message>
-    <message>
-        <source>Keine Person trägt eine DTV-ID. Sie wird in der Spalte „DTV-ID“ eingetragen.</source>
-        <translation>No person has a DTV ID. It is entered in the column “DTV ID”.</translation>
-    </message>
     <message numerus="yes">
         <source>%n Person(en) aus der ESV aktualisiert.</source>
         <translation>
@@ -12528,10 +12520,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Stand der ESV vom %1 für das Lizenzjahr %2. Seither kann sich etwas geändert haben.</source>
         <translation>ESV data as of %1 for licence year %2. Things may have changed since.</translation>
-    </message>
-    <message>
-        <source>Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Die Lizenzen merkt sich die Veranstaltung mit dem Tag des Abrufs. Ob eine Lizenz für ein Turnier ausreicht, ist hier nicht geprüft.</source>
-        <translation>Looks up the licence holder at the ESV for every person with a DTV ID. “Apply master data” writes name, club, regional association, nation and WDSF ID from the ESV into the event. The event keeps the licences together with the day of the lookup. Whether a licence is sufficient for a competition is not checked here.</translation>
     </message>
     <message>
         <source>ohne Namen</source>
@@ -12572,6 +12560,26 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Aus einem Export des ZWE-Portals, eingelesen am %1, für das Lizenzjahr %2. Bei der ESV nicht abgefragt.</source>
         <translation>From an export of the ZWE portal, imported on %1, for licence year %2. Not checked with the ESV.</translation>
+    </message>
+    <message>
+        <source>Sucht jede Person mit DTV-ID in der Liste der Lizenzträger der ESV; wer dort fehlt, wird einzeln abgefragt. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Die Lizenzen merkt sich die Veranstaltung mit dem Tag des Abrufs. Ob eine Lizenz für ein Turnier ausreicht, ist hier nicht geprüft.</source>
+        <translation>Looks up every person with a DTV ID in the ESV list of licence holders; anyone missing there is queried individually. “Apply master data” writes name, club, regional association, nation and WDSF ID from the ESV into the event. The event keeps the licences together with the day of the lookup. Whether a licence is sufficient for a competition is not checked here.</translation>
+    </message>
+    <message>
+        <source>Lade die Liste der Lizenzträger aus der ESV …</source>
+        <translation>Loading the list of licence holders from the ESV …</translation>
+    </message>
+    <message>
+        <source>nicht abgefragt</source>
+        <translation>not queried</translation>
+    </message>
+    <message>
+        <source>Stand der ESV: %1. Die Liste der Lizenzträger bleibt sieben Tage auf diesem Rechner, „Erneut abrufen“ lädt sie neu.</source>
+        <translation>As of %1 at the ESV. The list of licence holders stays on this computer for seven days; “Fetch again” reloads it.</translation>
+    </message>
+    <message>
+        <source>Die Liste nennt in dieser Fassung keine Namen; sie sind nicht verglichen.</source>
+        <translation>In this version the list contains no names; they have not been compared.</translation>
     </message>
 </context>
 <context>
@@ -16940,10 +16948,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Licences and master data from the ESV …</translation>
     </message>
     <message>
-        <source>Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab.</source>
-        <translation>Looks up licences, name and club at the ESV for every person with a DTV ID.</translation>
-    </message>
-    <message>
         <source>DTV-ID</source>
         <translation>DTV ID</translation>
     </message>
@@ -16982,6 +16986,10 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Turnierleiter, Beisitzer, Protokoll, Chairperson und Musik/DJ werden je Turnier im Reiter „Turnierleitung“ aus dieser Liste gewählt.</source>
         <translation>Tournament Director, Assessors, Scrutineers, Chairperson and Music/DJ are chosen from this list for each competition on the “Officials” tab.</translation>
+    </message>
+    <message>
+        <source>Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV.</source>
+        <translation>Compares licences, name and club of every person with a DTV ID with the ESV list of licence holders.</translation>
     </message>
 </context>
 <context>
@@ -24215,6 +24223,10 @@ On air it only applies from the next graphic.</translation>
         <source>Die Antwort der WDSF nennt keine Person.</source>
         <translation>The WDSF response does not name a person.</translation>
     </message>
+    <message>
+        <source>keine Offiziellenlizenz</source>
+        <translation>no licence as an official</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfLizenzspalte</name>
@@ -24229,10 +24241,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>MIN der WDSF (Member ID Number). Mit ihr lassen sich die Lizenzen bei der WDSF abrufen.</source>
         <translation>WDSF MIN (Member ID Number). It is used to query the licences at the WDSF.</translation>
-    </message>
-    <message>
-        <source>Lizenzen laut WDSF beim letzten Abruf. Tag des Abrufs, Ablauf und Sperren stehen am Feld.</source>
-        <translation>Licences according to the WDSF at the last query. Date of query, expiry and blocks are shown on the field.</translation>
     </message>
     <message>
         <source>WDSF zu %1 (%2): %3</source>
@@ -24263,10 +24271,6 @@ On air it only applies from the next graphic.</translation>
         <translation>The WDSF API token needed for the query is missing. Enter it under Competition → “DTV/WDSF credentials …”.</translation>
     </message>
     <message>
-        <source>WDSF: %1 Personen abgefragt, davon %2 ohne aktive Lizenz.</source>
-        <translation>WDSF: %1 people queried, %2 of them without an active licence.</translation>
-    </message>
-    <message>
         <source>Der Abruf bei der WDSF ist nicht vollständig: %1</source>
         <translation>The WDSF query is incomplete: %1</translation>
     </message>
@@ -24277,6 +24281,18 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Name hier und bei der WDSF verschieden: %1.</source>
         <translation>Name here differs from the WDSF: %1.</translation>
+    </message>
+    <message>
+        <source>Lizenzen als Offizieller laut WDSF beim letzten Abruf, ohne Athletenlizenzen. Tag des Abrufs, Ablauf und Sperren stehen am Feld.</source>
+        <translation>Licences as an official according to the WDSF at the last query, without athlete licences. Date of query, expiry and blocks are shown on the field.</translation>
+    </message>
+    <message>
+        <source>WDSF: %1 Personen abgefragt, davon %2 unbekannt oder mit abgelaufener Offiziellenlizenz.</source>
+        <translation>WDSF: %1 people queried, %2 of them unknown or with an expired licence as an official.</translation>
+    </message>
+    <message>
+        <source>WDSF: %1 Personen abgefragt.</source>
+        <translation>WDSF: %1 people queried.</translation>
     </message>
 </context>
 <context>
@@ -24829,10 +24845,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Licences and master data from the ESV …</translation>
     </message>
     <message>
-        <source>Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab.</source>
-        <translation>Looks up licences, name and club at the ESV for every person with a DTV ID.</translation>
-    </message>
-    <message>
         <source>DTV-ID</source>
         <translation>DTV ID</translation>
     </message>
@@ -24939,6 +24951,14 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Frage die ESV: %1 von %2 …</source>
         <translation>Querying the ESV: %1 of %2 …</translation>
+    </message>
+    <message>
+        <source>Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV.</source>
+        <translation>Compares licences, name and club of every person with a DTV ID with the ESV list of licence holders.</translation>
+    </message>
+    <message>
+        <source>Lade die Liste der Lizenzträger aus der ESV …</source>
+        <translation>Loading the list of licence holders from the ESV …</translation>
     </message>
 </context>
 <context>

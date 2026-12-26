@@ -31,11 +31,16 @@ public:
     int lizenzjahr() const { return m_jahr; }
 
     void setzeNachmelder(const QString &wettbewerbsart, const QList<EsvStarter> &liste) { m_nachmelder.insert(wettbewerbsart, liste); }
+    bool hatNachmelder() const { return !m_nachmelder.isEmpty(); }
     bool hatNachmelder(const QString &wettbewerbsart) const { return !m_nachmelder.value(wettbewerbsart).isEmpty(); }
     // Zur vollständigen DE-Nummer einer Person oder zur Starter-ID der ESV; mehrere, wenn jemand mehrfach geführt wird.
     QList<EsvStarter> nachmelder(const QString &wettbewerbsart, const QString &nummer) const;
 
+    // Ältester Abruf im Bestand; danach richtet sich das Löschen.
     QDateTime geladen;
+    // Abruf der Lizenzträger, wenn sie später als die Starterlisten neu geholt wurden; ungültig = `geladen`.
+    QDateTime lizenzenGeladen;
+    QDate lizenzstand() const { return (lizenzenGeladen.isValid() ? lizenzenGeladen : geladen).toLocalTime().date(); }
 
 private:
     friend QByteArray verpacke(const EsvBestand &b);

@@ -410,6 +410,29 @@ bool wdsfLizenzAuffaellig(const WdsfLizenzstand &l, const QDate &tag)
            && (l.unbekannt || std::none_of(l.lizenzen.begin(), l.lizenzen.end(), [&](const WdsfLizenzeintrag &x) { return istAktiv(x, tag); }));
 }
 
+WdsfLizenzstand wdsfOhneAthlet(const WdsfLizenzstand &l)
+{
+    WdsfLizenzstand r = l;
+    std::erase_if(r.lizenzen, [](const WdsfLizenzeintrag &x) {
+        return QString::fromStdString(x.art).trimmed().compare(QLatin1String("Athlete"), Qt::CaseInsensitive) == 0;
+    });
+    return r;
+}
+
+QString wdsfAmtslizenztext(const WdsfLizenzstand &l, const QDate &tag)
+{
+    const WdsfLizenzstand r = wdsfOhneAthlet(l);
+    if (!r.abgerufen.empty() && !r.unbekannt && r.lizenzen.empty())
+        return WdsfLizenzDialog::tr("keine Offiziellenlizenz");
+    return wdsfLizenztext(r, tag);
+}
+
+bool wdsfAmtslizenzAuffaellig(const WdsfLizenzstand &l, const QDate &tag)
+{
+    const WdsfLizenzstand r = wdsfOhneAthlet(l);
+    return (r.unbekannt || !r.lizenzen.empty()) && wdsfLizenzAuffaellig(r, tag);
+}
+
 WdsfPerson wdsfPersonAus(const WdsfLizenzstand &l, const QString &name)
 {
     WdsfPerson p;
@@ -434,11 +457,11 @@ WdsfPrueferErsatz &wdsfPrueferErsatz()
     return e;
 }
 
-QString WdsfMinPruefer::Ergebnis::text(const QDate &tag) const
+QString WdsfMinPruefer::Ergebnis::text(const QDate &tag, bool amt) const
 {
     if (stand.abgerufen.empty())
         return fehler;
-    const QString t = wdsfLizenztext(stand, tag);
+    const QString t = amt ? wdsfAmtslizenztext(stand, tag) : wdsfLizenztext(stand, tag);
     return ausBestand ? WdsfLizenzDialog::tr("%1 (aus dem Bestand vom %2)").arg(t, datum(tagAus(stand.abgerufen))) : t;
 }
 

@@ -91,6 +91,11 @@ QDate wdsfLizenztag(const Veranstaltung &v);
 QString wdsfLizenztext(const WdsfLizenzstand &l, const QDate &tag);
 QString wdsfLizenzherkunft(const WdsfLizenzstand &l); // Tag des Abrufs, je Lizenz Ablauf und Sperren
 bool wdsfLizenzAuffaellig(const WdsfLizenzstand &l, const QDate &tag); // unbekannt oder keine aktive Lizenz
+// Für Wertungsrichter und Turnierleitung: Athletenlizenzen zählen nicht und werden nicht genannt, auch keine abgelaufene.
+// Auffällig ist nur „der WDSF unbekannt“ oder eine Lizenz als Offizieller, die nicht (mehr) gilt; wer nie eine hatte, ist es nicht.
+WdsfLizenzstand wdsfOhneAthlet(const WdsfLizenzstand &l);
+QString wdsfAmtslizenztext(const WdsfLizenzstand &l, const QDate &tag); // ohne eine solche Lizenz: „keine Offiziellenlizenz“
+bool wdsfAmtslizenzAuffaellig(const WdsfLizenzstand &l, const QDate &tag);
 WdsfPerson wdsfPersonAus(const WdsfLizenzstand &l, const QString &name); // für pruefeWdsfLizenzen
 
 // Einzelne Abfrage zu einer MIN, ohne Dialog, wie EsvIdPruefer: online mit dem
@@ -107,7 +112,7 @@ public:
         QString fehler;
         WdsfPerson daten; // ausBestand und nicht gefunden: leer, d. h. keine aktive Lizenz
         WdsfLizenzstand stand; // `abgerufen` leer bei einem Fehler
-        QString text(const QDate &tag) const;
+        QString text(const QDate &tag, bool amt = false) const; // `amt`: ohne Athletenlizenzen
     };
     explicit WdsfMinPruefer(QObject *eltern = nullptr);
     // false: weder Token noch gültiger Bestand, es wird nichts abgefragt. `rueckfrage`: Der Schlüsselspeicher darf nachfragen.

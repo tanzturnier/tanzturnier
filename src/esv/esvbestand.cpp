@@ -150,7 +150,10 @@ QByteArray verpacke(const EsvBestand &b)
     for (const EsvLizenztraeger &x : b.m_lizenztraeger)
         l.append(QJsonArray{x.id, x.wdsfMin, x.titel, x.vorname, x.nachname, x.club.id, x.club.name, x.club.ltv.id, x.club.ltv.name, x.staat,
                             QJsonArray::fromStringList(x.lizenzen)});
-    return qCompress(QJsonDocument(QJsonObject{{"jahr", b.m_jahr}, {"lizenztraeger", l}, {"nachmelder", nachmelder}}).toJson(QJsonDocument::Compact));
+    QJsonObject o{{"jahr", b.m_jahr}, {"lizenztraeger", l}, {"nachmelder", nachmelder}};
+    if (b.lizenzenGeladen.isValid())
+        o["lizenzenGeladen"] = b.lizenzenGeladen.toUTC().toString(Qt::ISODate);
+    return qCompress(QJsonDocument(o).toJson(QJsonDocument::Compact));
 }
 
 bool entpacke(const QByteArray &daten, EsvBestand &b)
@@ -177,6 +180,7 @@ bool entpacke(const QByteArray &daten, EsvBestand &b)
         liste << x;
     }
     b.setzeLizenztraeger(liste, d.object()["jahr"].toInt());
+    b.lizenzenGeladen = QDateTime::fromString(d.object()["lizenzenGeladen"].toString(), Qt::ISODate);
     const QJsonObject nachmelder = d.object()["nachmelder"].toObject();
     for (auto it = nachmelder.begin(); it != nachmelder.end(); ++it) {
         QList<EsvStarter> starter;

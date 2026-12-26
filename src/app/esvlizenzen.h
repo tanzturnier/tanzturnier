@@ -1,6 +1,6 @@
 // Dialog „Lizenzen und Stammdaten aus der ESV …“ der Seiten Wertungsrichter
-// und Turnierleitung: fragt zu jeder Person mit DTV-ID den Lizenzträger bei
-// der ESV ab (docs/schnittstelle-esv.md Abschnitt 9.8), zeigt Name, Verein und
+// und Turnierleitung: sucht jede Person mit DTV-ID in der Gesamtliste der
+// Lizenzträger (docs/schnittstelle-esv.md Abschnitt 9.8), zeigt Name, Verein und
 // Lizenzen und übernimmt auf Wunsch die Stammdaten. Nur lesend.
 //
 // Ob eine Lizenz für ein Turnier ausreicht, beurteilt der Dialog nicht; er
@@ -12,9 +12,12 @@
 #include "esv/esvimport.h"
 #include "kern/modell.h"
 
+#include <QDate>
 #include <QDialog>
+#include <QSet>
 
 #include <functional>
+#include <optional>
 
 class QLabel;
 class QLineEdit;
@@ -57,7 +60,8 @@ public:
         bool aussichtslos = false; // Zugang, Netz oder Fassung: weitere Abfragen scheitern genauso
         EsvLizenztraeger daten;
         int jahr = 0; // Lizenzjahr, für das die ESV geantwortet hat
-        // Für die Datei: gefunden oder unbekannt ergibt einen Stand von heute, ein Fehler keinen.
+        QDate stand; // Tag des Abrufs; beim Bestand der, an dem er geladen wurde
+        // Für die Datei: gefunden oder unbekannt ergibt einen Stand, ein Fehler keinen.
         bool merke(EsvLizenzstand &ziel) const;
         bool auffaellig() const { return !gefunden || daten.lizenzen.isEmpty(); }
         QString text() const; // „Lizenzen: …“, „keine Lizenz“, „der ESV unbekannt“ oder der Fehler
@@ -65,14 +69,28 @@ public:
     using QObject::QObject;
     // false: weder im Bestand noch ein Zugang hinterlegt, es wird nichts abgefragt.
     bool pruefe(const QString &dtvId, int jahr, std::function<void(const Ergebnis &)> antwort);
-    // Dasselbe für mehrere, je DTV-ID eine Antwort; Bestand und Zugang werden dafür nur einmal geöffnet.
-    // Liefert, wie viele abgefragt werden. `rueckfrage`: Der Schlüsselspeicher darf nachfragen.
-    int pruefeAlle(const QStringList &dtvIds, int jahr, bool rueckfrage, std::function<void(const QString &dtvId, const Ergebnis &)> antwort);
+    struct Umfang {
+        bool rueckfrage = false; // Der Schlüsselspeicher darf nachfragen
+        bool frisch = false;     // Gesamtliste neu laden, auch wenn der Bestand noch gilt
+        QSet<QString> nameFehlt; // DTV-IDs, zu denen hier kein Name steht: nennt die Liste keinen (1.6.2), wird einzeln gefragt
+    };
+    // Dasselbe für mehrere, je DTV-ID eine Antwort. Ab zwei Personen gilt die Gesamtliste der Lizenzträger: Fehlt sie im Bestand,
+    // wird sie einmal geladen und sieben Tage behalten. Einzeln gefragt wird nur, wen sie nicht führt.
+    // Liefert, wie viele geprüft werden.
+    int pruefeAlle(const QStringList &dtvIds, int jahr, const Umfang &umfang, std::function<void(const QString &dtvId, const Ergebnis &)> antwort);
+    bool laedtListe() const { return m_laedtListe; }
+    QString grund() const { return m_grund; } // warum beim letzten Aufruf kein Zugang da war; sonst leer
     void abbrechen(); // die offenen Antworten kommen nicht mehr
     bool laeuft() const { return m_offen > 0; }
 
 private:
+    using Antwort = std::function<void(const QString &, const Ergebnis &)>;
+    int verteile(const QStringList &ids, int jahr, const Umfang &umfang, const EsvBestand &bestand, std::optional<bool> zugang, const Antwort &antwort);
+    void antworteGleich(const QString &id, const Ergebnis &e, const Antwort &antwort);
+    bool oeffneZugang(bool rueckfrage);
     EsvClient m_client;
+    QString m_grund;
+    bool m_laedtListe = false;
     int m_offen = 0, m_lauf = 0;
 };
 
@@ -109,7 +127,7 @@ public:
     QPushButton *abrufKnopf() const { return m_abrufen; }
     QPushButton *uebernehmKnopf() const { return m_uebernehmen; }
     QLabel *meldung() const { return m_meldung; }
-    bool laeuft() const { return m_offen > 0; }
+    bool laeuft() const { return m_pruefer.laeuft(); }
 
     void reject() override;
 
@@ -117,19 +135,21 @@ private:
     struct Zeile {
         bool richter = false;
         int id = 0; // der Person in der Veranstaltung
-        bool gefunden = false;
+        bool gefunden = false, beantwortet = false;
         EsvLizenztraeger daten;
     };
     void fuelle();
-    void rufeAb();
+    void rufeAb(bool frisch);
+    void zeigeAntwort(int zeile, const EsvIdPruefer::Ergebnis &e);
+    void beende(const QDate &stand);
     void uebernimm();
     void setzeStand(int zeile, const QString &text, bool fehler);
     void aktualisiere();
 
     Veranstaltung &m_v;
-    EsvClient m_client;
+    EsvIdPruefer m_pruefer;
     QList<Zeile> m_zeilen;
-    int m_offen = 0, m_lauf = 0, m_jahr = 0;
+    int m_jahr = 0;
     bool m_geaendert = false;
     QTableWidget *m_tabelle;
     QPushButton *m_abrufen, *m_uebernehmen;
