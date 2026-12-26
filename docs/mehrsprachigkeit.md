@@ -67,7 +67,7 @@ Deutsch bleiben:
 
 - Bis zur PIN: Grundsprache der Veranstaltung (`grundsprache`). Englisch, sobald ein WDSF-Turnier dabei ist, sonst Deutsch. Das Gerät weiß vor der Anmeldung nicht, zu welchem Turnier es gehört.
 - Nach der Anmeldung: Sprache des Wertungsrichters (`spracheDesWertungsrichters`), Spalte „Sprache am Gerät“ in Stammdaten → Wertungsrichter. Ohne Eintrag nach der Nation: Deutsch für GER, AUT, SUI und LIE, sonst Englisch. Ohne Nation: Deutsch bei eingetragenem Landesverband, sonst die Grundsprache. Änderungen kommen am angemeldeten Gerät mit dem nächsten Abgleich an (3 s).
-- Am Gerät umstellbar (Anmeldeseite, „Aa“). Die Wahl hält bis zur nächsten An- oder Abmeldung oder bis der Turnierrechner für den Wertungsrichter eine andere Sprache schickt.
+- Am Gerät umstellbar (Anmeldeseite, „Aa“; im Browser mit Flaggen, `SPRACHFLAGGEN` in `digi.js`). Die Wahl hält bis zur nächsten An- oder Abmeldung oder bis der Turnierrechner für den Wertungsrichter eine andere Sprache schickt.
 - Dateiformat: `wertungsrichter[].sprache` = `de` oder `en`, fehlt bei „Automatisch“. Schnittstelle: `GET /api/digi/v1/start` (ohne Anmeldung) und `wertungsrichter.sprache` in `anmelden` und `auftrag`.
 - Namen von Turnier, Runde und Tanz schickt der Turnierrechner zusätzlich englisch (`turnierEn`, `rundenNameEn`, `nameEn`). Der Wechsel geht deshalb auch ohne Verbindung.
 - Fehler übersetzt das Gerät nach dem Fehlercode (`f_<code>` in `TEXTE.en`), der Text des Turnierrechners ist immer deutsch.

@@ -300,7 +300,10 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 .dialog-inhalt ul { margin: .4rem 0; padding-left: 1.2rem; }
 .dialog-knoepfe { display: flex; flex-direction: column; gap: .5rem; margin-top: 1rem; flex: none; }
 .wahl { display: flex; gap: .4rem; margin: .3rem 0 .8rem; }
-.anmeldung .sprachwahl { max-width: 15rem; margin: 1rem auto 0; }
+.anmeldung .sprachwahl { max-width: 20rem; margin: 1rem auto 0; }
+.sprachwahl { flex-wrap: wrap; }
+.sprachwahl button { white-space: nowrap; }
+.flagge { width: 2rem; aspect-ratio: 264 / 158; vertical-align: middle; margin-right: .5rem; outline: 1px solid #808080; }
 .wahl button { flex: 1; min-height: 2.8rem; border-radius: .6rem; border: 2px solid var(--linie); background: var(--papier); font-weight: 600; }
 .wahl button.aktiv { border-color: var(--akzent); background: var(--akzent); color: var(--auf-akzent); }
 
