@@ -27,7 +27,7 @@ jobs:
       TANZTURNIER_KEIN_NETZ: "1"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Qt (macOS, Homebrew wie auf dem Entwicklungsrechner)"
         if: runner.os == 'macOS'

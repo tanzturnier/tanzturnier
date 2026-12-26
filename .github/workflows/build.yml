@@ -32,7 +32,7 @@ jobs:
             qt_arch: win64_msvc2022_64
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Qt installieren
         uses: jurplel/install-qt-action@v4

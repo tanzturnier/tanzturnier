@@ -33,7 +33,7 @@ jobs:
           - { sprache: java-kotlin, bauart: manual }
           - { sprache: swift, bauart: manual, os: macos-26 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v4
         if: matrix.sprache == 'java-kotlin'
