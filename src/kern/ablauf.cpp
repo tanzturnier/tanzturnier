@@ -1946,7 +1946,7 @@ void rueckeFuerNach(Turnier &t, int ri, int zurueck, int nachruecker)
     for (auto &tanz : alt.gruppen)
         for (auto &gruppe : tanz)
             std::replace(gruppe.begin(), gruppe.end(), zurueck, nachruecker);
-    sortiereGruppen(r.auslosung.gruppen);
+    sortiereGruppen(alt.gruppen);
     t.runden[static_cast<size_t>(ri)].auslosung = std::move(alt);
 }
 
