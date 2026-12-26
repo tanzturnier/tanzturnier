@@ -9,6 +9,8 @@ name: paket
 # Nie pull_request oder pull_request_target ergänzen: Fremder Code darf nicht
 # in Läufe geraten, die Secrets bekommen.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       ziel:
