@@ -175,11 +175,12 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 | Hochladen | nur wenn alle grün sind: `paket/ci/hochladen.sh` prüft, dass je System genau ein Paket mit derselben Version da ist, lädt mit `paketablage` hoch (das liest jedes Paket zurück) und prüft danach, dass alle Systeme dieselbe Version anbieten |
 
 - **Push auf `main`:** baut, testet und bietet die Version allen Anwendern als Update an.
+- **Ohne neue Version pushen** (etwa nur Doku): `[skip ci]` in die Nachricht des letzten Commits schreiben, dann startet kein Lauf.
 - **Von Hand** (Actions → paket → Run workflow): Ziel `test` lädt in den Unterordner `test`, `nur bauen` lädt nichts hoch. Zur Fehlersuche lässt sich ein einzelnes System wählen. Für alle Anwender lädt ein Lauf von Hand nie hoch.
 - **Fehler, die nur auf Mac oder Windows auftreten, findet die CI nicht**, die Tests laufen nur unter Linux. Offen: `tst_netzbetrieb` ist auf dem Mac-Runner rot (meist zu knappe Fristen im Test; `programmversionVomHauptrechner` auch mit längeren, Ursache unbekannt), am eigenen Mac grün. Unter Windows zuletzt `tst_digiverbindungen` rot, der Test ist seitdem korrigiert, dort aber nicht erneut gelaufen.
 - Übersetztes und Bibliotheken liegen im Zwischenspeicher von GitHub (Linux, Mac, Android, libcurl für Windows).
 - Läufe desselben Zweigs gehen nacheinander. Kommen während eines Laufs mehrere Pushes, baut danach nur der neueste.
-- Ist nur das Hochladen gescheitert (Server nicht erreichbar): „Re-run failed jobs“. Dieselbe Version darf noch einmal hochgeladen werden.
+- Ist nur das Hochladen gescheitert (Server nicht erreichbar) oder hat GitHub 15 Minuten lang keinen Mac zugeteilt: „Re-run failed jobs“. Dieselbe Version darf noch einmal hochgeladen werden.
 - Bei einem roten Lauf bleibt auf dem Server alles, wie es ist.
 - Secrets: `TANZTURNIER_LIZENZ_GEHEIMNIS` bekommt nur der Schritt, der das Paket baut; FTP-Zugang und `TANZTURNIER_UPDATE_SCHLUESSEL` nur der Schritt, der hochlädt; `DIGI_KEYSTORE_BASE64` und `DIGI_KEYSTORE_PASSWORT` nur der Schritt, der die APK baut. Fehlt eins, bricht der Lauf ab.
 - Das Repository ist öffentlich. Deshalb: kein Lauf bei Pull Requests, kein `pull_request_target`, Leserechte für den Zugriffsschlüssel, fremde Actions auf einen Commit festgelegt.
