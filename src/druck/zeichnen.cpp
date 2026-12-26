@@ -910,7 +910,7 @@ void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &gera
         for (std::size_t i = 0; i < f.striche.size();) {
             if (!f.striche[i]) {
                 ++i;
-                return;
+                continue;
             }
             std::size_t ende = i;
             while (ende < f.striche.size() && f.striche[ende])

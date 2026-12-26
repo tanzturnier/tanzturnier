@@ -1289,6 +1289,22 @@ private slots:
         }
     }
 
+    // Strichcode: alle Striche werden gezeichnet, nicht nur der erste.
+    void strichcodeVollstaendig()
+    {
+        FreiesFeld f;
+        f.b = 90;
+        f.h = 10;
+        f.striche = {true, true, false, true, false, false, true, true, true};
+        QImage bild(900, 100, QImage::Format_RGB32);
+        bild.fill(Qt::white);
+        QPainter p(&bild);
+        zeichneFreiesFeld(p, f, 10, bild);
+        p.end();
+        for (std::size_t i = 0; i < f.striche.size(); ++i)
+            QCOMPARE(qGray(bild.pixel(static_cast<int>(i) * 100 + 50, 50)) < 128, static_cast<bool>(f.striche[i]));
+    }
+
     // Ohne Kreuze (z. B. Import) kein aus Kreuzen abgeleiteter Platz: alle in
     // einer Runde Ausgeschiedenen teilen den Bereich der Runde; Runden werden
     // nach ihrer Lage benannt.
