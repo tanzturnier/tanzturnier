@@ -285,6 +285,10 @@ int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt);
 // mehr ändern. Gesperrt ist eine Wertung nach dem Ende der Runde und ein digital
 // abgegebener Bogen sofort; öffnen kann nur die Chairperson. DTV-Turniere: nie gesperrt.
 bool wertungGesperrt(const Turnier &t, const Runde &r, int wertungsrichterId);
+// Paar, das der Veranstalter in der Runde vergessen hat (WDSF-Zertifizierung 7.21): wird samt
+// Auslosung aufgenommen und gilt als anwesend, vorhandene Wertungen bleiben. Leer: möglich.
+std::string paarFehltHindernis(const Turnier &t, int rundenIndex, int startnummer);
+bool nimmFehlendesPaarAuf(Turnier &t, int rundenIndex, int startnummer);
 // Andere Reihenfolge der Tänze in dieser Runde (WDSF-Zertifizierung 5.4, 5.12), nur solange
 // nichts gewertet ist. Leer: übernommen, sonst der Grund.
 std::string setzeTanzfolge(Turnier &t, int rundenIndex, const std::vector<std::string> &taenze);

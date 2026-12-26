@@ -392,6 +392,12 @@ void Webserver::routenDigi()
                          return jsonFehler(Status::Forbidden, "nur_app");
                      return jsonAntwort(m_digi.speichereEntwurf(sitzungAus(a), freigabe, koerper(a)));
                  });
+    m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/paar"), Methode::Post,
+                 [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
+                     if (gesperrt(a))
+                         return jsonFehler(Status::Forbidden, "nur_app");
+                     return jsonAntwort(m_digi.meldePaar(sitzungAus(a), freigabe, koerper(a)));
+                 });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/absenden"), Methode::Post,
                  [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
                      if (gesperrt(a))

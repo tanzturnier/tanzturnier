@@ -352,6 +352,9 @@ public:
     Antwort anmelden(const QJsonObject &anfrage, const QHostAddress &von);
     Antwort abmelden(const QString &sitzung);
     Antwort auftrag(const QString &sitzung, int akku, int laedt);
+    // Der Wertungsrichter sieht ein Paar auf der Fläche, das auf seinem Bogen fehlt
+    // (WDSF-Zertifizierung 7.21): {startnummer}. Aufgenommen wird es am Turnierrechner (paarFehlt).
+    Antwort meldePaar(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);
     Antwort speichereEntwurf(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);
     Antwort sendeAb(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);
 
@@ -362,6 +365,7 @@ signals:
     void entwurfGeaendert(int turnierId, int rundenIndex, int wertungsrichterId, int tanz);
     void bogenEntsperrt(int turnierId, int rundenIndex, int wertungsrichterId, int tanz, const QString &begruendung, const QString &wer);
     void bogenAbgesendet(int turnierId, int rundenIndex, int wertungsrichterId, int tanz);
+    void paarFehlt(int turnierId, int rundenIndex, int wertungsrichterId, int startnummer);
     void protokollErweitert();
     // Neue Freigabe an die Wertungsrichter (Startsignal für den Zeitplan). `tanz`:
     // freigegebener AJS-Tanz, -1 = ganze Runde.
@@ -437,6 +441,7 @@ private:
     bool istEndrunde(const DigiFreigabe &f) const;
     int kreuzvorgabe(const DigiFreigabe &f) const;
     // WDSF-Turnier (Zertifizierung 7.18): nur genau die Vorgabe gilt, solange noch so viele Paare tanzen.
+    bool merktUndMeldet(const DigiFreigabe &f) const; // Merkpunkte und fehlende Paare: WDSF-Turniere
     bool kreuzzahlFest(const DigiFreigabe &f) const;
     // Ablage und Protokoll (digiablage.cpp)
     void geaendert(bool sofort = false);

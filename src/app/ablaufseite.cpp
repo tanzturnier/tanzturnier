@@ -3185,8 +3185,11 @@ void AblaufSeite::fuelleRundenermittlung()
     if (kreuz) {
         eingabe(tr("Einzelkreuze nach der Runde (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Zettel);
         eingabe(tr("Einzelkreuze nach jedem Tanz"), Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
-        eingabe(tr("Kreuzsummen je Wertungsrichter nach der Runde"), Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel);
-        eingabe(starterText(*m_k.v, *t, tr("Kreuzsumme je Paar")), Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
+        // WDSF-Turniere: nur Einzelwertungen (Zertifizierung 2.6); eine schon so eingestellte Runde zeigt ihre Art weiter.
+        if (verbandDesTurniers(*t) != Verband::WDSF || r->eingabeart == Eingabeart::Kreuzsumme) {
+            eingabe(tr("Kreuzsummen je Wertungsrichter nach der Runde"), Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel);
+            eingabe(starterText(*m_k.v, *t, tr("Kreuzsumme je Paar")), Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
+        }
         m_eingabeart->setToolTip(QString());
     } else {
         eingabe(tr("Plätze nach der Runde (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Zettel);

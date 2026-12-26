@@ -630,6 +630,22 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 m_abgleichQuellen.clear();
                 navigationGewaehlt();
             });
+    // Ein Wertungsrichter meldet ein Paar, das auf den Bögen fehlt (WDSF 7.21). Eingereiht: Der Dienst
+    // beantwortet noch die Anfrage des Geräts.
+    connect(&digi, &DigiDienst::paarFehlt, this, [this, aktuelleRunde](int id, int ri, int wr, int nr) {
+        const Runde *r = aktuelleRunde(id, ri);
+        const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
+        if (!r || t == m_veranstaltung.turniere.end())
+            return;
+        const auto w = std::ranges::find(m_veranstaltung.wertungsrichter, wr, &Wertungsrichter::id);
+        const QString wer = w == m_veranstaltung.wertungsrichter.end() ? QString::number(wr) : QString::fromStdString(w->kennung.empty() ? w->name : w->kennung);
+        if (Systemmeldung::bestaetige(this, tr("Paar fehlt auf dem Bogen"),
+                                      tr("Wertungsrichter %1 meldet in %2: Nr. %3 tanzt, steht aber nicht auf dem Bogen.\n\nIn die Runde aufnehmen? Alle Geräte bekommen das "
+                                         "Paar, die bisherigen Wertungen bleiben. Schon bestätigte Tänze bestätigen die Wertungsrichter noch einmal.")
+                                          .arg(wer, QString::fromStdString(rundenName(*t, ri))).arg(nr),
+                                      tr("Aufnehmen")))
+            nimmFehlendesPaarAuf(id, ri, nr, wer);
+    }, Qt::QueuedConnection);
     m_kontext.v = &m_veranstaltung;
     m_kontext.regelwerk = &m_regelwerk;
     m_kontext.geaendert = [this] { bearbeitet(); };
@@ -3173,6 +3189,34 @@ void Hauptfenster::wdsfHochladen()
             return;
     }
     WdsfHochladenDialog(token, m_veranstaltung, index, this).exec();
+}
+
+bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QString &wer)
+{
+    const auto t = std::ranges::find(m_veranstaltung.turniere, turnierId, &Turnier::id);
+    if (t == m_veranstaltung.turniere.end())
+        return false;
+    if (const std::string grund = paarFehltHindernis(*t, ri, nr); !grund.empty()) {
+        Systemmeldung::information(this, tr("Paar fehlt auf dem Bogen"), kernText(grund));
+        return false;
+    }
+    auto &digi = m_server.digi();
+    // Schon abgesendete Bögen gehen zurück an die Geräte: Das Paar ist dort noch nicht gewertet.
+    for (int id : effektiveWertungsrichter(*t, t->runden[static_cast<std::size_t>(ri)]))
+        digi.entsperreBogen(turnierId, ri, id, tr("Nr. %1 fehlte auf dem Bogen").arg(nr), wer);
+    if (!tz::nimmFehlendesPaarAuf(*t, ri, nr))
+        return false;
+    unterlagenVeraltet(*t);
+    vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Paar",
+             satz("%1: Nr. %2 fehlte auf den Bögen und wurde aufgenommen (Meldung von %3).", rundenName(*t, ri), nr, wer.toStdString()));
+    bearbeitet();
+    digi.setzeVeranstaltung(m_veranstaltung);
+    QString fehler;
+    if (digi.gibFrei(turnierId, ri, &fehler).isEmpty())
+        Systemmeldung::warning(this, tr("Paar fehlt auf dem Bogen"), fehler);
+    m_abgleichQuellen.clear();
+    navigationGewaehlt();
+    return true;
 }
 
 void Hauptfenster::wdsfRangliste()
