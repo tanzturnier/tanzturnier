@@ -3113,7 +3113,8 @@ void AblaufSeite::fuelleRundenermittlung()
     m_gruppen->setValue(gelost ? gruppenzahl(r->auslosung.gruppen) : gruppenvorschlag(*m_k.v, *t, t->ablauf.runde));
     m_gruppen->setVisible(losbar && !vortrag);
     m_losen->setVisible(losbar);
-    m_losen->setText(gelost ? tr("Neu auslosen …") : tr("Auslosen"));
+    m_losen->setText(r->folgeNachNummer ? tr("Startfolge neu bilden") : gelost ? tr("Neu auslosen …") : tr("Auslosen"));
+    m_losen->setToolTip(r->folgeNachNummer ? tr("Nach Startnummern: in der ersten Runde aufsteigend, danach abwechselnd ab- und aufsteigend (TSO I 17.2, I 60.4.1).") : QString());
     setzeHauptaktion(m_losen, losbar && !gelost); // der nächste Handgriff, solange „Weiter“ gesperrt ist
     m_losGruppe->setTitle(!losbar                        ? tr("Tänze der Runde")
                           : !vortrag                     ? tr("Auslosung der Gruppen")

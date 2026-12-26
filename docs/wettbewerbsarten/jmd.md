@@ -1,7 +1,7 @@
 # Regelanalyse Jazz und Modern/Contemporary (JMD/JMC)
 
 Stand: 2026-12-20. Quelle: DTV-TSO gültig ab 01.01.2027 (Stand Dezember 2026), Textauszug.
-Zweck: Grundlage für die Aufnahme von JMD-Wettbewerben in die Regeldatei und den Kern. Keine Codeänderung.
+Zweck: Grundlage für die JMD-Wettbewerbe in Regeldatei und Kern. Umgesetzt seit 2026-12-26 (`regelwerk/dtv-tso-2027.json` Revision 4); die dabei getroffenen Auslegungen stehen in Abschnitt 8. Die Abschnitte 5 und 7 geben den Stand vor der Umsetzung wieder.
 
 Schreibweise der Fundstellen:
 - „TSO I 17.4“ = Abschnitt I (Jazz und Modern/Contemporary), Ziffer 17.4.
@@ -370,3 +370,29 @@ Schreibweise der Fundstellen:
 - I 11.2.4.2 (Jugend) ist ein wörtlicher Abklatsch von 11.2.4.1 und spricht von „Kinder“. Vermutlich ein Redaktionsfehler. Für die Software unerheblich.
 - Die „Bestimmungen der Sportkommission“ (I 9.4, 16.1.1, 53.5) liegen nicht vor. Sie könnten den Ablauf von DM, RM und Ligaturnieren weiter festlegen.
 - Prüfen Programm oder Turnierleitung Zeitgrenzen, Hebefiguren und Kleidung? Die TSO weist das der Turnierleitung oder Sportkommission zu. Im Programm höchstens als Vermerk oder Disqualifikation.
+
+## 8. Umsetzung und Auslegungen (2026-12-26)
+
+Abläufe in `regelwerk/dtv-tso-2027.json`: `jmd-formation-liga` (Ligaturnier), `jmd-formation` (DM, RM, Einladung), `jmd-small-group`, `jmd-einzel` (Solo, Duo). Test: `tests/tst_jmd.cpp`, dazu die Beispielrechnungen in der Regeldatei. Kein Beispiel stammt aus einem echten JMC-Turnier.
+
+Geklärt:
+
+- Rundung bei 1/2 und 2/3: kaufmännisch, so rechnet die Tabelle in TSO Anhang 4.
+- Wertungsgebiete (D 12.2): Präsentationsfähigkeit, Technik, Choreographie, laut den Wertungsrichterzetteln JMC des DTV. Die Punkte helfen dem Wertungsrichter; ins Ergebnis gehen nur Kreuze und Plätze ein (I 19, 61).
+
+Auslegungen, die der DTV bestätigen sollte:
+
+- J-A1: Endrunde nach TSO Anhang 2, Regeln 5 bis 8. Abschnitt I sagt nur „Majoritätssystem“.
+- J-A2: Kreuze der ersten Runde Solo/Duo: 7–12 Starter 6, 13–14 9, 15 10, 16–24 12, 25–48 24, darüber 48. Die TSO nennt nur die Teilerreihen (I 60.5.1). Bei mehr als 96 Startern gilt mindestens die Hälfte.
+- J-A3: Haben bei Formation und Small Group weniger als drei oder weniger als die Hälfte eine Mehrheit, füllt die Kreuzsumme auf, Gleichstehende kommen mit (I 17.3 sagt nicht, wie).
+- J-A4: Zwischenrunde Formation/Small Group: höchstens sechs Kreuze (I 19.4), trotzdem dürfen bis zu sieben mit Mehrheit in die Endrunde (I 17.3).
+- J-A5: „Fortfolgend“ (I 17.2, 60.4.1) heißt abwechselnd: Runde 1 aufsteigend, 2 absteigend, 3 aufsteigend. Dass die Startnummern vor dem Turnier zugelost sein müssen, macht das Programm nicht selbst.
+- J-A6: Ausgeschiedene Solo/Duo stehen nach der Kreuzsumme ihrer letzten Runde, wie I 17.4.
+- J-A7: Platzierungsrunde nur bei Ligaturnieren (I 17.1).
+- J-A8: Regionalmeisterschaft Formation/Small Group zählt für die Stichrunde als Qualifikation zur DM (I 11.2.4, 17.8).
+- J-A9: Einladungsturniere mit 5 oder 3 Wertungsrichtern (D 8.1.5.2).
+- J-A10: Disqualifiziert im Ligaturnier: letzte Platzziffer (I 22.5); in der Ergebnisliste bleibt der Platz leer (C 19.1).
+- J-A11: Endrunde Solo/Duo: offene oder geschlossene Wertung wählt die Turnierleitung, I 61 legt nichts fest.
+- J-A12: Nach der zweiten Zwischenrunde stehen acht oder mehr gleich an der Spitze: Die TSO nennt keine Lösung, die Turnierleitung entscheidet mit Begründung.
+
+Nicht umgesetzt: Platzierungsrunde zur Qualifikation nach I 21.3, Ranglisten und Auf- und Abstieg (Abschnitt 6).

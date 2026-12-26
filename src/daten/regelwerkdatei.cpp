@@ -1231,9 +1231,9 @@ void leseKreuzvorgabe(Pruefer &p, const QJsonObject &o, const QString &pfad, Kre
         return;
     const QString K = pfad + QStringLiteral(".kreuzvorgabe");
     const QJsonObject v = p.objekt(o, pfad, "kreuzvorgabe");
-    p.nurBekannte(v, K, {"art", "zaehler", "nenner", "rundung", "hoechstens", "fest", "jeForm", "status", "kommentar"});
+    p.nurBekannte(v, K, {"art", "zaehler", "nenner", "rundung", "hoechstens", "fest", "stufen", "jeForm", "status", "kommentar"});
     k.offen = statusOffen(p, v, K);
-    k.art = k.offen && !v.contains(QLatin1String("art")) ? std::string() : p.auswahl(v, K, "art", {"tabelle", "anteil", "fest"});
+    k.art = k.offen && !v.contains(QLatin1String("art")) ? std::string() : p.auswahl(v, K, "art", {"tabelle", "anteil", "fest", "stufen"});
     if (k.art == "anteil") {
         k.zaehler = p.zahl(v, K, "zaehler", 1);
         k.nenner = p.zahl(v, K, "nenner", 1);
@@ -1255,6 +1255,28 @@ void leseKreuzvorgabe(Pruefer &p, const QJsonObject &o, const QString &pfad, Kre
         k.fest = p.zahl(v, K, "fest", 1);
     else if (v.contains(QLatin1String("fest")))
         p.fehl(K + QStringLiteral(".fest"), QStringLiteral("nur bei art „fest“"));
+    if (k.art == "stufen") { // {"bis": 12, "kreuze": 6}, …; die letzte ohne „bis“
+        const QJsonArray sa = p.liste(v, K, "stufen");
+        for (int i = 0; i < sa.size(); ++i) {
+            const QString S = QStringLiteral("%1.stufen[%2]").arg(K).arg(i);
+            if (!sa[i].isObject()) {
+                p.fehl(S, QStringLiteral("Objekt erwartet"));
+                continue;
+            }
+            const QJsonObject so = sa[i].toObject();
+            p.nurBekannte(so, S, {"bis", "kreuze", "kommentar"});
+            const bool letzte = i + 1 == sa.size();
+            const int bis = letzte && !so.contains(QLatin1String("bis")) ? 0 : p.zahl(so, S, "bis", 2);
+            const int kreuze = p.zahl(so, S, "kreuze", 1);
+            if (bis > 0 && kreuze >= bis)
+                p.fehl(S + QStringLiteral(".kreuze"), QStringLiteral("muss kleiner als bis sein"));
+            if (bis > 0 && !k.stufen.empty() && bis <= k.stufen.back().first)
+                p.fehl(S + QStringLiteral(".bis"), QStringLiteral("muss größer als in der Stufe davor sein"));
+            k.stufen.emplace_back(bis, kreuze);
+        }
+    } else if (v.contains(QLatin1String("stufen"))) {
+        p.fehl(K + QStringLiteral(".stufen"), QStringLiteral("nur bei art „stufen“"));
+    }
     const QJsonObject jf = p.objekt(v, K, "jeForm", false);
     for (auto it = jf.begin(); it != jf.end(); ++it) {
         const double d = it.value().toDouble();
@@ -1475,7 +1497,7 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
 Wertungsschema leseWertung(Pruefer &p, const QJsonObject &o, const QString &W, const std::string &name)
 {
     p.nurBekannte(o, W, {"erfassung", "einheit", "jeBegegnung", "auswertung", "aggregation", "rang", "bekanntgabe", "sonderfaelle",
-                         "wrGruppen", "gleichstand", "ajs", "status", "kommentar", "fundstellen"});
+                         "wrGruppen", "gebiete", "gleichstand", "ajs", "status", "kommentar", "fundstellen"});
     Wertungsschema w;
     w.name = name;
     w.offen = statusOffen(p, o, W);
@@ -1545,6 +1567,9 @@ Wertungsschema leseWertung(Pruefer &p, const QJsonObject &o, const QString &W, c
             g.losung = p.auswahl(go, G, "losung", {"jeRunde", "einmal"});
         w.wrGruppen = std::move(g);
     }
+    w.gebiete = p.texte(o, W, "gebiete", false);
+    if (!w.gebiete.empty() && w.wrGruppen)
+        p.fehl(W + QStringLiteral(".gebiete"), QStringLiteral("mit wrGruppen stehen die Gebiete je Gruppe dort"));
     const QJsonArray gl = p.liste(o, W, "gleichstand", false);
     for (int i = 0; i < gl.size(); ++i)
         if (auto b = leseBezug(p, gl[i], QStringLiteral("%1.gleichstand[%2]").arg(W).arg(i)))

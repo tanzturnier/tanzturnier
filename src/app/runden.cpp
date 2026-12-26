@@ -127,11 +127,22 @@ bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
         kreuze = eingabe->value();
     }
 
+    // JMD bis sieben Starter: Vorrunde oder gleich die Endrunde (TSO I 17.9).
+    std::optional<Entscheidungsantwort> antwort;
+    const Ablaufentscheidung e = entscheidungErsteRunde(t, nurAnwesende, regeln);
+    if (e.noetig && !(antwort = frageEntscheidung(eltern, e, {})))
+        return false;
     std::string f;
-    if (!legeErsteRundeAn(t, nurAnwesende, regeln, &f, kreuze)) {
+    if (!legeErsteRundeAn(t, nurAnwesende, regeln, &f, kreuze, antwort ? antwort->option : std::string())) {
         fehler = kernText(f);
         return false;
     }
+    if (antwort && antwort->option != e.optionen.front().first)
+        for (const auto &[id, name] : e.optionen)
+            if (id == antwort->option)
+                vermerke(t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Entscheidung",
+                         satz("Beginn mit %1 statt %2 (%3 Starter, zuständig: %4)", name, e.optionen.front().second, paare, e.durch)
+                             + (antwort->begruendung.empty() ? std::string() : satz(". Begründung: %1", antwort->begruendung)));
     if (kreuze > 0)
         vermerke(t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Kreuzvorgabe",
                  satz("Erste Runde: %1 Kreuze je Tanz und Wertungsrichter bei %2 Paaren (manuell festgelegt).", kreuze, paare));
@@ -731,8 +742,8 @@ void RundenSeite::aktualisiereAuswertung()
     const Kreuzauswertung a = werteKreuzrunde(*t, m_runde, regelnDesTurniers(*m_k.v, *t));
     Vorrundenergebnis e = a.ergebnis;
     NaechsteRunde x = a.naechste;
-    // Mehrheit der Kreuze (Formation): Schnitt und Begründung aus der Schnittanalyse.
-    const bool mehrheit = mehrheitsphase(*t, m_runde, regelnDesTurniers(*m_k.v, *t)) != nullptr;
+    // Mehrheit der Kreuze (Formation) oder Teiler mit Gleichstand (JMD Solo, Duo): Schnitt und Begründung aus der Schnittanalyse.
+    const bool mehrheit = kreuzphase(*t, m_runde, regelnDesTurniers(*m_k.v, *t)) != nullptr;
     QString mehrheitText;
     if (mehrheit) {
         const Schnittanalyse sa = schnittanalyse(*t, m_runde, regelnDesTurniers(*m_k.v, *t));

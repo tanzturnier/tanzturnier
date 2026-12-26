@@ -19,6 +19,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QtTest>
 
 #include <functional>
@@ -283,8 +284,8 @@ private slots:
         QCOMPARE(ohneKopf(neu), ohneKopf(alt));
     }
 
-    // Revision 3 der TSO 2027 bringt nur die Formation dazu: Für Einzel stehen
-    // dieselben Werte darin wie in Revision 2.
+    // Revision 3 der TSO 2027 bringt nur die Formation dazu, Revision 4 nur JMD:
+    // Für Einzel stehen dieselben Werte darin wie in Revision 2.
     void dtv2027EinzelUnveraendert()
     {
         Regelwerk alt, neu;
@@ -295,7 +296,8 @@ private slots:
             bool formation = false; // eingerückte Zeilen gehören zur Art darüber
             z.removeIf([&formation](const QString &x) {
                 if (!x.startsWith(u' '))
-                    formation = x.startsWith(QLatin1String("art ")) && x.contains(QLatin1String("Formation"));
+                    formation = x.startsWith(QLatin1String("art "))
+                                && QRegularExpression(QStringLiteral("Formation|SmallGroup|Solo|Duo")).match(x).hasMatch();
                 if (formation)
                     return true;
                 for (const char *k : {"schema=", "bezeichnung=", "stand=", "quelle=", "pruefsumme=", "rechengrundlage=", "inhaltLaenge=", "revision="})

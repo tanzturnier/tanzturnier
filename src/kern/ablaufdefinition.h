@@ -78,6 +78,8 @@ struct Bausteinbeschreibung {
 inline constexpr const char *kKreuzmehrheit = "kreuzmehrheit@1";
 inline constexpr const char *kPunkteschnitt = "punkteschnitt@1";
 inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
+inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMD, TSO I 17.2, 60.4.1
+inline constexpr const char *kKreuzschnitt = "kreuzschnitt@1";       // JMD Solo/Duo, TSO I 60.5
 inline constexpr const char *kUntereWr = "untere-wr@1";
 const std::deque<Bausteinbeschreibung> &bausteinkatalog();
 // Genau diese Kennung, sonst nullptr (kein Rückfall, keine Ergänzung der Version).
@@ -148,13 +150,15 @@ enum class Phasentyp { Sichtung, Auswahl, Platzierung };
 const char *phasentypName(Phasentyp t); // "sichtung", "auswahl", "platzierung"
 
 struct Kreuzvorgabe {
-    std::string art;          // "" (keine), "tabelle", "anteil", "fest"
+    std::string art;          // "" (keine), "tabelle", "anteil", "fest", "stufen"
     int zaehler = 0;          // anteil
     int nenner = 0;
     std::string rundung;      // anteil: "ab", "auf", "kaufmaennisch"; leer = nicht angegeben
     bool rundungOffen = false;
     int hoechstens = 0;       // anteil: 0 = ohne
     int fest = 0;             // fest
+    // stufen (additiv 2026-12-26): {bis Starterzahl, Kreuze}, aufsteigend; bis 0 = darüber hinaus.
+    std::vector<std::pair<int, int>> stufen;
     std::vector<std::pair<std::string, int>> jeForm; // Turnierform → feste Kreuzvorgabe
     bool offen = false;
 };
@@ -294,6 +298,7 @@ struct Wertungsschema {
     std::string bekanntgabe;          // "geschlossen", "offen", "offenJeTanz", "wahl"
     std::vector<std::string> sonderfaelle; // "lift", "ausfall"
     std::optional<WrGruppen> wrGruppen;
+    std::vector<std::string> gebiete; // Wertungsgebiete, in denen jeder Wertungsrichter punktet (JMD; additiv 2026-12-26)
     std::vector<Bausteinbezug> gleichstand; // Facette Gleichstand, Reihenfolge der Schritte
     std::string aggregationUeber;     // "teilstarter"
     std::string aggregationArt;       // "summe"

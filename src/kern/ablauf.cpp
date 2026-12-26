@@ -178,9 +178,9 @@ std::vector<int> folgefeld(const Turnier &t, int ri, int anzahl, const Regelwerk
     return neu;
 }
 
-// Eigener Ablauf der Regeldatei mit Auswahl über die Mehrheit (kern/formation.h):
+// Eigener Ablauf der Regeldatei mit Auswahl über die Mehrheit oder den Kreuzschnitt (kern/formation.h):
 // Feld und Zielphasen kommen aus der Engine, nicht aus der Kreuzreihenfolge allein.
-bool nachMehrheit(const Turnier &t, int ri, const Regelwerk &regeln) { return mehrheitsphase(t, ri, regeln) != nullptr; }
+bool nachMehrheit(const Turnier &t, int ri, const Regelwerk &regeln) { return kreuzphase(t, ri, regeln) != nullptr; }
 
 // Zielphasen in Tanzfolge: Platzierungen mit den hinteren Plätzen zuerst
 // (Kleines Finale vor dem Großen), damit die letzte Runde Platz 1 vergibt.
@@ -398,7 +398,7 @@ bool brauchtManuelleKreuzvorgabe(const Regelwerk &regeln, const Turnier &t, int 
 }
 
 bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
-                      std::string *fehler, int manuelleKreuzvorgabe)
+                      std::string *fehler, int manuelleKreuzvorgabe, const std::string &option)
 {
     // Ablauf nicht startbar oder von der Engine nicht ausführbar: kein Beginn,
     // kein Rückfall auf Einzel (Regel-Engine Schritt 5).
@@ -445,7 +445,9 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
             return false;
         }
     }
-    const Engineschritt einstieg = ersterSchritt(t, regeln, {n, n - aufDerFlaeche, manuell});
+    Engineschritt einstieg = ersterSchritt(t, regeln, {n, n - aufDerFlaeche, manuell});
+    if (einstieg.art == Schrittart::Entscheidung && !einstieg.optionen.empty())
+        einstieg = ersterSchritt(t, regeln, {n, n - aufDerFlaeche, manuell, option.empty() ? einstieg.optionen.front() : option});
     if (einstieg.art != Schrittart::Phase || einstieg.ziele.size() != 1) {
         if (fehler)
             *fehler = einstieg.art == Schrittart::Fehler ? einstieg.fehler
@@ -503,7 +505,29 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     normalisiere(t);
     belegeAjsVor(t, 0, regeln);
     halteSchnappschussFest(t, 0, regeln);
+    if (t.runden.front().folgeNachNummer) // steht fest, muss niemand losen (JMD)
+        loseStartfolge(t, 0, 0, {});
     return true;
+}
+
+Ablaufentscheidung entscheidungErsteRunde(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln)
+{
+    Ablaufentscheidung e;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln);
+    const int n = static_cast<int>(nummernErsteRunde(t, nurAnwesende).size());
+    if (!b.ausfuehrbar() || b.implizit || n < 2)
+        return e;
+    const Engineschritt s = ersterSchritt(t, regeln, {n, 0, false});
+    if (s.art != Schrittart::Entscheidung || s.optionen.empty())
+        return e;
+    e.noetig = true;
+    e.durch = s.durch;
+    e.begruendungPflicht = s.begruendungPflicht;
+    for (const std::string &o : s.optionen) {
+        const Phase *p = b.ablauf->phase(o);
+        e.optionen.push_back({o, p && !p->name.empty() ? p->name : o});
+    }
+    return e;
 }
 
 Ablaufentscheidung offeneEntscheidung(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
@@ -664,7 +688,7 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         if (const int soll = phase ? mindestStarter(*phase) : 1; static_cast<int>(neu.startnummern.size()) < soll)
             return nicht(satz("%1 braucht mindestens %2 Starter.", z.name, soll));
         if (!platzierung) {
-            const int eigene = phase ? kreuzvorgabeDerPhase(*phase, static_cast<int>(neu.startnummern.size()), t.turnierform) : 0;
+            const int eigene = phase ? kreuzvorgabeDerPhase(*phase, static_cast<int>(neu.startnummern.size()), t.turnierform, vorher.zuQualifizieren) : 0;
             neu.zuQualifizieren = eigene > 0 ? eigene
                                              : zielgroesseFolgerunde(t, ri, static_cast<int>(neu.startnummern.size()), regeln);
         }
@@ -695,6 +719,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         belegeAjsVor(t, i, regeln);
     for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i)
         halteSchnappschussFest(t, i, regeln);
+    for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i)
+        if (t.runden[static_cast<std::size_t>(i)].folgeNachNummer)
+            loseStartfolge(t, i, 0, {});
     return true;
 }
 
@@ -773,7 +800,7 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
     for (int i : e.ausgeschlossen)
         rang[static_cast<size_t>(i)] = 1; // hinter allen Kreuzsummen
     const std::vector<Platzbereich> plaetze = plaetzeAusEndrunde(rang);
-    const bool mehrheit = nachMehrheit(t, ri, regeln);
+    const bool nurMehrheit = mehrheitsphase(t, ri, regeln) != nullptr;
     const std::vector<int> da = antretendePaare(r);
     for (int i : e.reihenfolge) {
         const Platzbereich &p = plaetze[static_cast<size_t>(i)];
@@ -787,7 +814,7 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         for (std::size_t k = 0; k < plaetze.size(); ++k)
             gleich += plaetze[k] == p && tanzte(r.startnummern[k]) ? 1 : 0;
         z.gleichstehende = tanzte(z.startnummer) ? gleich : p.bis - p.von + 1;
-        z.gleichstandAmSchnitt = !mehrheit && tanzte(z.startnummer) && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.von + gleich - 1;
+        z.gleichstandAmSchnitt = !nurMehrheit && tanzte(z.startnummer) && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.von + gleich - 1;
         zeilen.push_back(z);
     }
     auto haengeDisqualifizierteAn = [&] {
@@ -2047,6 +2074,8 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
         const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
         if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
             r.auslosung.gruppen = passeAuslosungAn(r.auslosung.gruppen, dabei, taenze);
+        if (r.folgeNachNummer) // nach Startnummern gibt es nichts zu bewahren
+            loseStartfolge(t, ri, 0, {});
     }
     normalisiere(t);
     return {};

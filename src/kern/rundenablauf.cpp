@@ -195,6 +195,11 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
     lage.starter = starter;
     lage.turnierform = t.turnierform;
     Engineschritt s = ersterSchritt(*b.ablauf, lage);
+    if (s.art == Schrittart::Entscheidung && !s.optionen.empty()) { // Regelfall ist die erste Option (JMD)
+        lage.option = s.optionen.front();
+        s = ersterSchritt(*b.ablauf, lage);
+        lage.option.clear();
+    }
     int feld = starter, gewaehlt = starter;
     for (int i = 0; i < 12 && s.art == Schrittart::Phase; ++i) { // 12: Schutz vor einem Kreis im Ablauf
         std::vector<GeplanteRunde> stufe;
@@ -209,7 +214,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
             g.paare = z.feld == "uebrige" ? feld - gewaehlt : z.feld == "gewaehlte" ? gewaehlt : feld;
             g.name = p->name;
             g.phase = p->id;
-            g.einzelvortrag = p->startfolge && p->startfolge->kennung == kFolgeJeRunde;
+            g.einzelvortrag = p->startfolge && (p->startfolge->kennung == kFolgeJeRunde || p->startfolge->kennung == kFolgeAufAb);
             if (z.typ == Phasentyp::Auswahl) {
                 g.kreuze = p->auswahl && p->auswahl->kennung == kPunkteschnitt ? punkteschnittVorschlag(*p, g.paare)
                                                                              : kreuzvorgabeDerPhase(*p, g.paare, t.turnierform);
@@ -225,12 +230,17 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
             break;
         feld = stufe.front().paare;
         gewaehlt = stufe.front().kreuze;
-        const bool alle = auswahl->auswahl && auswahl->auswahl->kennung == kPunkteschnitt; // dürfen alle weiter
+        const bool alleBis = feld <= alleWeiterBis(*auswahl); // JMD: bis 7 Starter kommen alle weiter
+        if (alleBis)
+            gewaehlt = feld;
+        const bool alle = alleBis || (auswahl->auswahl && auswahl->auswahl->kennung == kPunkteschnitt); // dürfen alle weiter
         if (gewaehlt <= 0 || gewaehlt > feld || (gewaehlt == feld && !alle))
             break;
         lage.starter = feld;
         lage.gewaehlt = gewaehlt;
         lage.uebrige = feld - gewaehlt;
+        if (auswahl->auswahl && auswahl->auswahl->kennung == kKreuzschnitt)
+            lage.ausgang = kreuzschnittZurEndrunde(*auswahl, gewaehlt) ? "endrunde" : "zwischenrunde";
         const auto g = std::find_if(lage.getanzt.begin(), lage.getanzt.end(), [&](const auto &x) { return x.first == auswahl->id; });
         if (g == lage.getanzt.end())
             lage.getanzt.push_back({auswahl->id, 1});

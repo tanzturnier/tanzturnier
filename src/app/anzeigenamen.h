@@ -22,6 +22,8 @@ QString kernText(const std::string &deutsch);
 
 // „Hauptgruppe C Standard“ → „Adult C Standard“; freie Titel nur in diesen Wörtern.
 QString anzeigeBezeichnung(const QString &deutsch);
+// Name einer Wettbewerbsart: „FormationJMD“ (Schlüssel der ESV) → „Formation JMD“.
+QString anzeigeWettbewerbsart(const std::string &art);
 QString anzeigeTanz(const std::string &tanz);
 QString anzeigeTanzkuerzel(const std::string &tanz);
 // Rundenname in Worten: „1. Zwischenrunde“ → „Intermediate round 1“.

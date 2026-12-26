@@ -1493,7 +1493,7 @@ void TurnierSeite::fuelleAuswahl()
     QList<QPair<QString, QString>> arten;
     if (m_k.regelwerk)
         for (const auto &w : m_k.regelwerk->wettbewerbsarten)
-            arten.append({qs(w.name), kernText(w.name)});
+            arten.append({qs(w.name), anzeigeWettbewerbsart(w.name)});
     setzeListe(m_wettbewerbsart, arten, qs(t->wettbewerbsart));
 
     const Wettbewerbsart *wa = wettbewerbsart();

@@ -30,11 +30,20 @@ struct AjsAuswertung;
 // jeForm (z. B. DM 6 bzw. 4, G I 17.4), sonst fest oder Anteil mit Rundung
 // (zwei Drittel, G I 17.3). Immer kleiner als das Feld. 0 = die Phase nennt
 // keine eigene Vorgabe (Art „tabelle“ oder keine).
-int kreuzvorgabeDerPhase(const Phase &p, int starter, const std::string &turnierform);
+// Art „stufen“ (Solo/Duo, I 60.5.1): `teiler` ist die Zahl, die weiterkommen
+// sollte. Sind durch Gleichstand mehr dabei, geht es mit ihm weiter (I 60.5.2).
+int kreuzvorgabeDerPhase(const Phase &p, int starter, const std::string &turnierform, int teiler = 0);
 
 // Führt die Auswahlphase der Runde das Weiterkommen über die Mehrheit
 // (kreuzmehrheit@1)? Beim Einzel (Schema 1, implizit) immer nullptr.
 const Phase *mehrheitsphase(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+
+// Phase, deren Feld die Engine aus den Kreuzen bestimmt: kreuzmehrheit@1 oder
+// kreuzschnitt@1. Beim Einzel immer nullptr.
+const Phase *kreuzphase(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+
+// Bis zu dieser Starterzahl kommen in der Phase alle weiter (I 17.9); 0 = keine solche Regel.
+int alleWeiterBis(const Phase &p);
 
 // Zahl der Starter, die von mehr als der Hälfte der Wertungsrichter ein Kreuz
 // haben (4 von 6, 5 von 8, 6 von 10; G I 15.3.2).
@@ -47,6 +56,15 @@ int starterMitMehrheit(const Turnier &t, const Runde &r);
 // Entscheidung der Turnierleitung (D 4.5.3) mit Begründung, außer sie verletzt
 // Mindest- oder Höchstzahl.
 Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
+
+// Schnitt nach Kreuzsumme für Solo und Duo (kreuzschnitt@1, I 60.5): Teiler ist
+// die Kreuzvorgabe der Runde, Gleichstehende am Teiler kommen mit weiter.
+// Endrunde mit 6; Gleichstand bis Platz 7: mit 7 (nach einer Zwischenrunde
+// Pflicht, nach der Vorrunde möglich); bis Platz 8 oder weiter: größter Schnitt
+// bis 6, wenn das die Hälfte ist oder die Ausnahme gilt, sonst Zwischenrunde.
+// Führt der Teiler `anzahl` ohne Gleichstand in die Endrunde (für die Vorschau)?
+bool kreuzschnittZurEndrunde(const Phase &p, int anzahl);
+Schnittanalyse kreuzschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
 
 // Starter der Runde, die weiter tanzen dürfen: ohne Ausfälle dieser Runde
 // (Abbruch: letzter Platz der Runde, G I 20.4) und ohne Disqualifizierte.
@@ -80,6 +98,8 @@ Punkteschnittwahl punkteschnittWahl(const Turnier &t, int rundenIndex, int anzah
 // --- Startfolge und WR-Gruppen (vor jeder Runde gelost, G I 15.2, 18.1) --------
 
 // Lost die Startfolge: Gruppen zu je einem Starter, gleich für alle Tänze.
+// Runde::folgeNachNummer: nicht gelost, sondern nach Startnummern, in der ersten
+// Runde aufsteigend, danach abwechselnd ab- und aufsteigend (I 17.2, 60.4.1).
 void loseStartfolge(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
 // Startnummern in Startfolge (leer ohne passende Auslosung).
 std::vector<int> startfolge(const Turnier &t, const Runde &r);

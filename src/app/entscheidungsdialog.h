@@ -27,7 +27,7 @@ struct Entscheidungsantwort {
     std::string begruendung;
 };
 
-// Zeigt den Dialog (modal). nullopt = abgebrochen.
+// Zeigt den Dialog (modal). nullopt = abgebrochen. `nachRunde` leer: Wahl vor der ersten Runde.
 std::optional<Entscheidungsantwort> frageEntscheidung(QWidget *eltern, const Ablaufentscheidung &e,
                                                       const QString &nachRunde);
 // Für Selbsttest und Tests: statt des Dialogs (leer = Dialog).

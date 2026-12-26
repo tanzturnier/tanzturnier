@@ -1324,7 +1324,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 s.untertitel = verbinde(s.untertitel, ziel.isEmpty() ? tr("Mehrheit der Kreuze entscheidet") : tr("Mehrheit der Kreuze: %1").arg(ziel));
             } else if (const QString um = umPlaetze(t, w.runde); !um.isEmpty()) {
                 s.untertitel = verbinde(s.untertitel, um);
-            } else if (!r.einzelvortrag && istAuswahlrunde(r) && r.zuQualifizieren > 0 && r.zuQualifizieren < n)
+            } else if ((!r.einzelvortrag || kreuzphase(t, w.runde, regelnDesTurniers(v, t))) && istAuswahlrunde(r) && r.zuQualifizieren > 0 && r.zuQualifizieren < n)
                 s.untertitel = verbinde(s.untertitel, tr("Ziel: %1 weiter").arg(r.zuQualifizieren));
         }
         return s;

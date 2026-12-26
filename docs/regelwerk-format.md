@@ -202,7 +202,11 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
   - Auswertung: alle Bausteine aus `src/kern/verfahren.h` (`findeAuswertung`).
   - Übrige Facetten (Planung, Auswahl, Platzierung, Startfolge, Gleichstand): nach Entwurf 2.5.
   - Je Baustein: Facette, „umgesetzt“ ja/nein, Parameter (Name, Typ, Bereich), benannte Ausgänge.
-- Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `rangschnitt@1`, `folge-auf-absteigend@1`.
+- Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `rangschnitt@1`.
+- `kreuzschnitt@1` (JMD Solo/Duo, TSO I 60.5): Schnitt am Teiler `zuQualifizieren`, Gleichstehende kommen mit. Parameter `mindestAnteil`, `endrunde` (6), `endrundeBeiGleichstand` (7). Ausgänge `endrunde`, `zwischenrunde`, `endrundeMoeglich`, `entscheidung`.
+- `kreuzmehrheit@1` hat zusätzlich `alleBis`: Bis zu dieser Starterzahl kommen alle weiter (TSO I 17.9).
+- `folge-auf-absteigend@1`: Startfolge nach Startnummern, erste Runde aufsteigend, danach abwechselnd.
+- `wertungen.<name>.gebiete`: Wertungsgebiete, in denen jeder Wertungsrichter Punkte vergibt (ohne `wrGruppen`).
 - Ein Verweis steht als Text (`"auswertung": "kreuzsumme@1"`) oder als Objekt: `{"baustein", "parameter", "status", "durch", "einheit", "kommentar", "fundstellen"}`.
 - Ein Objekt nur mit `"status": "offen"` ist ein offener Wert ohne Baustein.
 - `bausteine.erfordert`: Liste der verwendeten Bausteine.
@@ -256,7 +260,7 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `plaetze` | bei `platzierung` | `{"ab": n}` oder `{"anschliessendAn": "<phase>"}` |
 | `wiederholbar`, `hoechstens` | – | `hoechstens` ist bei `wiederholbar` Pflicht: Zahl ≥ 1 oder `"ausRegeln"` (`regeln.runden.zwischenrundenHoechstens`). `"ausRegeln"` nur mit `auswahl: einzel-tso-schnitt@1` an derselben Phase; führt ein Übergang ohne diesen Baustein hinein, müssen die Regeln für jede Paarzahl mindestens eine Zwischenrunde erlauben |
 | `startfolge`, `ausgeschiedene` | nein | Bausteine der Facetten Startfolge und Platzierung |
-| `kreuzvorgabe` | nein | `{art: tabelle/anteil/fest, zaehler, nenner, rundung (ab/auf/kaufmaennisch oder offen; Pflicht bei anteil), hoechstens, fest, jeForm{Form: Zahl}, status}` |
+| `kreuzvorgabe` | nein | `{art: tabelle/anteil/fest/stufen, stufen[{bis, kreuze}] (nur bei `stufen`, aufsteigend, letzte ohne `bis`), zaehler, nenner, rundung (ab/auf/kaufmaennisch oder offen; Pflicht bei anteil), hoechstens, fest, jeForm{Form: Zahl}, status}` |
 | `bekanntgabe`, `mindestStarter`, `hoechstensStarter`, `status`, `kommentar`, `fundstellen` | nein | – |
 
 ### Übergänge und Bedingungen (feste Menge, keine Sprache)

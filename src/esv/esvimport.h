@@ -30,8 +30,8 @@ struct EsvVeranstaltungsdaten {
 // Übernimmt das Programm dieses Turnier? Einzelwettbewerbe Standard, Latein
 // und Kombination, Formationen Standard/Latein und die JMD-Wettbewerbe
 // (Formation, Small Group, Solo, Duo); sonst steht in `grund`, warum nicht.
-// Für JMD hat das Regelwerk noch keinen Ablauf: Die Turniere werden angelegt,
-// der Bericht sagt es.
+// Führt das gewählte Regelwerk JMD nicht (TSO 2026), werden die Turniere nur
+// angelegt; der Bericht sagt es.
 bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund = nullptr);
 
 // Schlüssel der ESV in die Begriffe des Programms (Regelwerksdatei dtv-tso-*.json).

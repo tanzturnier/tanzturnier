@@ -661,6 +661,27 @@ private slots:
         QCOMPARE(a1.b->bereichBei(kSperreFlaechen), QStringLiteral("HR"));
     }
 
+    // DTV 2.9: Neu geladene Startbuchdaten stehen danach auf allen Rechnern im Netz.
+    void startbuchKommtBeimNebenplatzAn()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-startbuch")));
+        QVERIFY(!hr.v.starter.empty());
+        Startbuchstand s;
+        s.turnierart = "Standard";
+        s.startklasse = "C";
+        s.punkte = 77;
+        s.verwarnungSchritt = true;
+        QVERIFY(hr.bereich(kSperreVeranstaltung));
+        hr.v.starter.front().startbuch = {s};
+        hr.b->standGeaendert();
+        for (Platz *p : {&a1, &a2}) {
+            QTRY_COMPARE_WITH_TIMEOUT(p->v.starter.front().startbuch.size(), std::size_t(1), 5000);
+            QCOMPARE(p->v.starter.front().startbuch.front().punkte, 77);
+            QVERIFY(p->v.starter.front().startbuch.front().verwarnungSchritt);
+        }
+    }
     void hauptrechnerHaeltStammdatenUndGibtFrei()
     {
         Feld f;

@@ -1010,7 +1010,7 @@ QString disziplin(const Turnier &t)
 {
     QStringList teile;
     if (!t.wettbewerbsart.empty() && t.wettbewerbsart != "Einzel")
-        teile << qs(t.wettbewerbsart);
+        teile << anzeigeWettbewerbsart(t.wettbewerbsart);
     if (!t.turnierart.empty())
         teile << qs(t.turnierart);
     return teile.join(u' ');

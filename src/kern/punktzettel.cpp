@@ -15,6 +15,8 @@ std::vector<std::string> wertungsgebiete(const Runde &r, int wrId)
 {
     if (istAjsRunde(r))
         return {};
+    if (!r.gebiete.empty()) // JMD: alle Wertungsrichter in allen Gebieten (TSO D 12.2)
+        return r.gebiete;
     const Wrgruppe *g = wrGruppe(r, wrId);
     return g ? g->gebiete : std::vector<std::string>{};
 }

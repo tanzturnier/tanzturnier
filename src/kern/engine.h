@@ -215,6 +215,7 @@ struct Einstiegsangaben {
     int paare = 0;
     int gesetzte = 0;
     bool manuell = false;
+    std::string option; // gewählte Phase, wenn der Einstieg eine Entscheidung verlangt
 };
 // Einstieg des Turniers: Ausgang des Planungsbausteins, dann `start`.
 Engineschritt ersterSchritt(const Turnier &t, const Regelwerk &regeln, const Einstiegsangaben &e);

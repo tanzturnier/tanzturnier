@@ -39,8 +39,10 @@ std::optional<Entscheidungsantwort> frageEntscheidung(QWidget *eltern, const Abl
     QDialog d(eltern);
     d.setWindowTitle(QObject::tr("Entscheidung der Turnierleitung"));
     auto *l = new QVBoxLayout(&d);
-    QString text = QObject::tr("Nach %1 sieht der Ablauf keine feste Folge vor. Bitte wählen, wie es weitergeht.")
-                       .arg(nachRunde);
+    // Ohne Runde davor: Wahl am Einstieg, die erste Option ist der Regelfall (kern/ablauf.h, entscheidungErsteRunde).
+    QString text = nachRunde.isEmpty()
+                       ? QObject::tr("Womit soll das Turnier beginnen? Regelfall ist: %1.").arg(qs(e.optionen.empty() ? std::string() : e.optionen.front().second))
+                       : QObject::tr("Nach %1 sieht der Ablauf keine feste Folge vor. Bitte wählen, wie es weitergeht.").arg(nachRunde);
     if (!e.durch.empty())
         text += QStringLiteral("\n") + QObject::tr("Zuständig laut Regelwerk: %1").arg(qs(e.durch));
     auto *hinweis = new QLabel(text, &d);
@@ -71,6 +73,8 @@ std::optional<Entscheidungsantwort> frageEntscheidung(QWidget *eltern, const Abl
     QObject::connect(begruendung, &QPlainTextEdit::textChanged, &d, pruefe);
     QObject::connect(knoepfe, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     QObject::connect(knoepfe, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    if (nachRunde.isEmpty() && gruppe->button(0))
+        gruppe->button(0)->setChecked(true);
     pruefe();
     if (d.exec() != QDialog::Accepted || gruppe->checkedId() < 0)
         return std::nullopt;

@@ -406,8 +406,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    if (const Phase *p = mehrheitsphase(t, ri, regeln))
-        return mehrheitsschnitte(t, ri, *p, regeln);
+    if (const Phase *p = kreuzphase(t, ri, regeln))
+        return p->auswahl->kennung == kKreuzschnitt ? kreuzschnitte(t, ri, *p, regeln) : mehrheitsschnitte(t, ri, *p, regeln);
     const Vorrundenergebnis e = vorrundenergebnis(t, ri);
     if (nachWdsfPlan(t, regeln)) {
         Schnittanalyse a;

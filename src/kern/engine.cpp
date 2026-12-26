@@ -357,6 +357,21 @@ Auswahl mehrheitAuswahl(const Auswahllage &l)
     return w;
 }
 
+// Teiler mit Gleichstand (kreuzschnitt@1, kern/formation.h). Mit 7 nach der
+// Vorrunde ist die Endrunde erlaubt, nicht vorgeschrieben (I 60.5.3): Ausgang
+// „endrundeMoeglich“, der Ablauf fragt die Turnierleitung.
+Auswahl kreuzschnittAuswahl(const Auswahllage &l)
+{
+    Auswahl w = mehrheitAuswahl(l);
+    if (w.ausgang == "endrunde") {
+        const Schnittanalyse a = schnittanalyse(*l.turnier, l.runde, *l.regeln);
+        for (const Schnittoption &o : a.optionen)
+            if (o.paare == static_cast<int>(w.gewaehlte.size()) && o.zulaessigkeit == Zulaessigkeit::Zulaessig)
+                w.ausgang = "endrundeMoeglich";
+    }
+    return w;
+}
+
 // Schnitt nach der Rangfolge der absoluten Wertung (punkteschnitt@1,
 // kern/formation.h): Zahl von der Chairperson, sonst der Vorschlag der Phase.
 Auswahl punkteschnittAuswahl(const Auswahllage &l)
@@ -403,6 +418,7 @@ std::deque<Planungsbaustein> &planungen()
 std::deque<Auswahlbaustein> &auswahlen()
 {
     static std::deque<Auswahlbaustein> l{{"einzel-tso-schnitt@1", einzelSchnitt}, {kKreuzmehrheit, mehrheitAuswahl},
+                                         {kKreuzschnitt, kreuzschnittAuswahl},
                                          {kPunkteschnitt, punkteschnittAuswahl}, {"entscheidung@1", entscheidungAuswahl}};
     return l;
 }
@@ -540,9 +556,9 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(P + ".auswahl: Baustein " + p.auswahl->kennung + kann);
         if (p.kreuzvorgabe.art == "anteil" && p.kreuzvorgabe.rundung.empty())
             g.push_back(P + ".kreuzvorgabe.rundung: Anteil ohne Rundung" + kann);
-        if (p.typ == Phasentyp::Auswahl && p.auswahl && p.auswahl->kennung == kKreuzmehrheit
+        if (p.typ == Phasentyp::Auswahl && p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt)
             && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle"))
-            g.push_back(P + ".kreuzvorgabe: " + std::string(kKreuzmehrheit) + " ohne Vorgabe der Art „anteil“ oder „fest“" + kann);
+            g.push_back(P + ".kreuzvorgabe: " + p.auswahl->kennung + " ohne Vorgabe der Art „anteil“, „fest“ oder „stufen“" + kann);
         if (p.hoechstensStarter > 0)
             g.push_back(P + ": hoechstensStarter" + kann);
         if (p.mindestStarter > 0 && p.typ != Phasentyp::Platzierung)
@@ -832,6 +848,7 @@ Engineschritt ersterSchritt(const Turnier &t, const Regelwerk &regeln, const Ein
     Graphlage lage;
     lage.starter = e.paare - e.gesetzte;
     lage.turnierform = t.turnierform;
+    lage.option = e.option;
     if (b.ablauf->planung && !b.ablauf->planung->kennung.empty()) {
         const Planungsbaustein *p = findePlanungsbaustein(b.ablauf->planung->kennung);
         if (!p || !p->einstieg)
@@ -975,7 +992,9 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln)
     if (!p)
         return;
     r.bezeichnung = p->name;
-    r.einzelvortrag = p->startfolge && p->startfolge->kennung == kFolgeJeRunde;
+    r.folgeNachNummer = p->startfolge && p->startfolge->kennung == kFolgeAufAb;
+    r.einzelvortrag = r.folgeNachNummer || (p->startfolge && p->startfolge->kennung == kFolgeJeRunde);
+    r.gebiete.clear();
     r.auswertung.clear();
     r.wrGruppen.clear();
     r.gleichstandGruppe.clear();
@@ -984,6 +1003,8 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln)
         return;
     if (p->typ == Phasentyp::Platzierung && w->erfassung != "ajsWerte" && w->auswertung && w->auswertung->kennung != kSkating)
         r.auswertung = w->auswertung->kennung;
+    if (!w->wrGruppen)
+        r.gebiete = w->gebiete;
     if (w->wrGruppen)
         for (std::size_t i = 0; i < w->wrGruppen->namen.size(); ++i)
             r.wrGruppen.push_back({w->wrGruppen->namen[i],
@@ -1065,7 +1086,12 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         return;
     }
     std::string f;
-    if (!legeErsteRundeAn(t, false, regeln, &f)) {
+    std::string einstieg; // andere als die erste Option des Einstiegs (JMD ohne Vorrunde)
+    if (!b.runden.empty())
+        for (const auto &[id, name] : entscheidungErsteRunde(t, false, regeln).optionen)
+            if (id == b.runden.front().phase)
+                einstieg = id;
+    if (!legeErsteRundeAn(t, false, regeln, &f, 0, einstieg)) {
         abw(B + ".runden[0]", "erste Runde abgelehnt: " + f);
         return;
     }
@@ -1132,7 +1158,7 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
             anzahl += std::find(rd.startnummern.begin(), rd.startnummern.end(), n) != rd.startnummern.end();
         // Mehrheit der Kreuze: die Regel nennt die Zahl selbst (die nächste Runde
         // kann das Kleine Finale sein, ihr Feld sagt darüber nichts).
-        if (br.entscheidung.empty() && mehrheitsphase(t, static_cast<int>(ri), regeln)) {
+        if (br.entscheidung.empty() && kreuzphase(t, static_cast<int>(ri), regeln)) {
             const Schnittanalyse sa = schnittanalyse(t, static_cast<int>(ri), regeln);
             if (sa.vorschlag >= 0)
                 anzahl = sa.optionen[static_cast<std::size_t>(sa.vorschlag)].paare;

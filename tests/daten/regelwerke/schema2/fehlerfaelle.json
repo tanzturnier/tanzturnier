@@ -2171,6 +2171,108 @@
     }
    ],
    "erwartet": "Feld ablaeufe.einzel.phasen[1].hoechstens: „ausRegeln“: von dem Einstieg führt ein Übergang ohne einzel-tso-schnitt@1 hinein"
+  },
+  {
+   "regel": "Kreuzvorgabe stufen nicht aufsteigend",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "kreuzvorgabe"
+     ],
+     "wert": {
+      "art": "stufen",
+      "stufen": [
+       {
+        "bis": 14,
+        "kreuze": 9
+       },
+       {
+        "bis": 12,
+        "kreuze": 6
+       },
+       {
+        "kreuze": 24
+       }
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].kreuzvorgabe.stufen[1].bis: muss größer als in der Stufe davor sein"
+  },
+  {
+   "regel": "Kreuzvorgabe stufen: so viele Kreuze wie Starter",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "kreuzvorgabe"
+     ],
+     "wert": {
+      "art": "stufen",
+      "stufen": [
+       {
+        "bis": 6,
+        "kreuze": 6
+       },
+       {
+        "kreuze": 12
+       }
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].kreuzvorgabe.stufen[0].kreuze: muss kleiner als bis sein"
+  },
+  {
+   "regel": "Kreuzvorgabe stufen bei anderer Art",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "kreuzvorgabe"
+     ],
+     "wert": {
+      "art": "fest",
+      "fest": 6,
+      "stufen": [
+       {
+        "kreuze": 6
+       }
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].kreuzvorgabe.stufen: nur bei art „stufen“"
+  },
+  {
+   "regel": "Gebiete neben wrGruppen",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wertungen",
+      "formation-auswahl",
+      "gebiete"
+     ],
+     "wert": [
+      "Technik"
+     ]
+    }
+   ],
+   "erwartet": "Feld wertungen.formation-auswahl.gebiete: mit wrGruppen stehen die Gebiete je Gruppe dort"
   }
  ]
 }

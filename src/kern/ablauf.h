@@ -63,7 +63,12 @@ bool brauchtManuelleKreuzvorgabe(const Regelwerk &regeln, const Turnier &t, int 
 // Engine nicht ausführbar ist (ablaufsperre); kein Rückfall auf Einzel.
 // `regeln`: Regelwerk des Turniers (regelnDesTurniers).
 bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
-                      std::string *fehler = nullptr, int manuelleKreuzvorgabe = 0);
+                      std::string *fehler = nullptr, int manuelleKreuzvorgabe = 0, const std::string &option = {});
+// Verlangt der Ablauf vor der ersten Runde eine Wahl (JMD bis sieben Starter:
+// Verzicht auf die Vorrunde, TSO I 17.9)? Die erste Option ist der Regelfall und
+// gilt, wenn legeErsteRundeAn keine `option` (Phasen-id) bekommt.
+struct Ablaufentscheidung;
+Ablaufentscheidung entscheidungErsteRunde(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln);
 // Nächste Runde aus Kreuzrunde `ri`: die ersten `anzahl` Paare der Reihenfolge
 // (muss ein möglicher Schnitt sein). Folgende Runden werden ersetzt.
 // Sieht das Regelwerk AJS für die neue Runde vor, wird AJS vorbelegt.

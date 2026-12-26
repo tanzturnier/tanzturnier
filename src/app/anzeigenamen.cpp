@@ -108,6 +108,13 @@ namespace {
     // Wettbewerbsarten und Turnierformen (regelwerk/*.json)
     QT_TRANSLATE_NOOP("Kern", "Einzel"),
     QT_TRANSLATE_NOOP("Kern", "Einzeltanzwettbewerb"),
+    QT_TRANSLATE_NOOP("Kern", "Formation JMD"),
+    QT_TRANSLATE_NOOP("Kern", "Small Group"),
+    QT_TRANSLATE_NOOP("Kern", "Solo"),
+    QT_TRANSLATE_NOOP("Kern", "Solo männlich"),
+    QT_TRANSLATE_NOOP("Kern", "Solo weiblich"),
+    QT_TRANSLATE_NOOP("Kern", "Duo"),
+    QT_TRANSLATE_NOOP("Kern", "Qualifikationsturnier"),
     QT_TRANSLATE_NOOP("Kern", "Offenes Turnier"),
     QT_TRANSLATE_NOOP("Kern", "Einladungsturnier"),
     QT_TRANSLATE_NOOP("Kern", "Internationales Turnier"),
@@ -180,6 +187,18 @@ QString kernText(const std::string &deutsch) { return kernText(q(deutsch)); }
 QString anzeigeBezeichnung(const QString &deutsch)
 {
     return englisch() ? q(englischeBezeichnung(deutsch.toStdString())) : deutsch;
+}
+
+QString anzeigeWettbewerbsart(const std::string &art)
+{
+    static const std::pair<const char *, const char *> namen[] = {{"FormationJMD", "Formation JMD"},
+                                                                  {"SmallGroup", "Small Group"},
+                                                                  {"SoloMaennlich", "Solo männlich"},
+                                                                  {"SoloWeiblich", "Solo weiblich"}};
+    for (const auto &[schluessel, name] : namen)
+        if (art == schluessel)
+            return kernText(name);
+    return kernText(art);
 }
 
 QString anzeigeTanz(const std::string &tanz)

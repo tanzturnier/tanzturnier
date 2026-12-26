@@ -431,8 +431,8 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         ++b.turniere;
     }
     if (!ohneAblauf.isEmpty())
-        b.hinweise << L::tr("JMD (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMD hat das Regelwerk des Programms noch "
-                            "nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.")
+        b.hinweise << L::tr("JMD (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMD nicht; zum Durchführen "
+                            "bitte die TSO 2027 wählen.")
                           .arg(ohneAblauf.join(QStringLiteral(", ")));
     // Wertungsrichter der Veranstaltung, die noch keinem Turnier zugeteilt sind, stehen trotzdem bereit.
     for (const auto &l : e.wertungsrichter)

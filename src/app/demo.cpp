@@ -2210,6 +2210,33 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         pruefe(lesbar, QStringLiteral("Hauptaktion: Schrift auf der Akzentfarbe mindestens 4,5:1"));
     }
     bild(QStringLiteral("pruefung"));
+    {
+        // Abweichende Klasse laut Startbuch: Warnung im Wortlaut des DTV (Anforderung 2.7), „Nein“ beginnt nicht.
+        Veranstaltung &v = const_cast<Veranstaltung &>(f.veranstaltung());
+        Starter *s = nullptr;
+        for (Starter &x : v.starter)
+            if (x.id == t.meldungen.front().starterId)
+                s = &x;
+        QString text;
+        a->setzeRueckfrage([&](const QString &, const QString &q) {
+            text = q;
+            return false;
+        });
+        const auto vorher = s ? s->startbuch : std::vector<Startbuchstand>{};
+        if (s) {
+            Startbuchstand b;
+            b.turnierart = t.turnierart;
+            b.startklasse = "Z";
+            s->startbuch = {b};
+        }
+        const bool gehalten = !a->weiter() && t.ablauf.schritt == Ablaufschritt::Pruefung;
+        pruefe(gehalten && text.startsWith(QStringLiteral("Folgende Paare haben in Ihrem Startbuch eine abweichende Klassenangabe:"))
+                   && text.contains(QStringLiteral("Laufzetteldaten nicht eingetragen wurden oder das \"Sieger\"-Flag vergessen wurde")),
+               QStringLiteral("Turnierstart: Warnung bei abweichender Klasse laut Startbuch, „Nein“ beginnt nicht (%1)").arg(text));
+        if (s)
+            s->startbuch = vorher;
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    }
     if (!schritt(QStringLiteral("Turnier beginnen")))
         return;
     bild(QStringLiteral("checkin"));

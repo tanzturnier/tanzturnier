@@ -520,6 +520,8 @@ struct Runde {
     std::string bezeichnung;             // Anzeigename der Phase („Großes Finale“); leer = nach Rundenart
     std::string auswertung;              // Rechenbaustein („majoritaet@1“); leer = nach Erfassung
     bool einzelvortrag = false;          // Startfolge je Runde gelost, ein Starter je Auftritt
+    bool folgeNachNummer = false;        // Startfolge nach Startnummern statt gelost: Runde 1 auf-, 2 absteigend usw. (JMD, additiv 2026-12-26)
+    std::vector<std::string> gebiete;    // Wertungsgebiete aller Wertungsrichter (JMD, additiv 2026-12-26); mit WR-Gruppen stehen sie dort
     std::vector<Wrgruppe> wrGruppen;
     std::string gleichstandGruppe;       // WR-Gruppe, die bei Gleichstand entscheidet (untere-wr@1)
     // Zeitplan (additiv 2026-12-24): ein Eintrag für die ganze Runde, bei einer

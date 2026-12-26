@@ -817,6 +817,14 @@ private slots:
 
     // --- Inhalt je Liste -------------------------------------------------
 
+    // DTV 4.4: Checksummenzettel werden nicht gedruckt (nur WDSF-Turniere kennen die Vereinbarung der Prüfsummen).
+    void keinPruefsummenzettelBeimDtv()
+    {
+        const Veranstaltung w = mitRunden();
+        for (const Listeneintrag &e : listenkatalog())
+            if (e.name.contains(QRegularExpression(QStringLiteral("Pr[üu]fsumme|Checksum"), QRegularExpression::CaseInsensitiveOption)))
+                QVERIFY2(!nichtVerfuegbar(w, {e.liste, 0, 0}).isEmpty(), qPrintable(e.name));
+    }
     void korrigierteStartliste()
     {
         const Veranstaltung w = mitRunden();
