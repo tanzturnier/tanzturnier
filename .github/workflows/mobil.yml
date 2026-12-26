@@ -27,8 +27,8 @@ jobs:
       run:
         working-directory: mobil/android
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -48,7 +48,7 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk build/aus/tanzturnier-digi-test.apk
           fi
           cd build/aus && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digi-android
           path: mobil/android/build/aus
@@ -66,7 +66,7 @@ jobs:
       run:
         working-directory: mobil/ios
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Tests im Simulator
         run: |
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(g['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for g in v if 'iPhone' in g['name']))")
@@ -102,7 +102,7 @@ jobs:
           DIGI_VERFAHREN: ${{ inputs.ios_verfahren }}
           DIGI_WEBADRESSE: ${{ vars.DIGI_WEBADRESSE }}
         run: ./bauen.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digi-ios
           path: |

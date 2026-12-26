@@ -543,7 +543,7 @@ private slots:
             const QString id = r.dienst().gibFrei(7, 0);
             const QString s = melde(r, a.werten()["schein"].toString());
             QCOMPARE(https(r, "PUT", "/api/digi/v1/runde/" + id + "/entwurf",
-                           {{"revision", 3}, {"werte", QJsonArray{QJsonArray{0, 1}}}}, s).status, 200);
+                           {{"revision", 3}, {"werte", QJsonArray{QJsonValue(QJsonArray{0, 1})}}}, s).status, 200);
         }
         Rechner r("Ersatz");
         r.dienst().setzeAblage(pfad);

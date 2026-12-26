@@ -28,7 +28,9 @@ Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich d
 
 ## Hochladen
 
-Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten sie damit allen Anwendern als Update an**:
+**Der übliche Weg ist GitHub Actions:** Jeder Push auf `main` testet, baut Mac, Windows, Linux und die Digi-App für Android und lädt die Pakete erst hoch, wenn alles grün ist (`docs/bauen.md` „CI“). **Damit bietet jeder Push auf `main` allen Anwendern ein Update an.** Zum Erproben den Workflow `paket` von Hand starten, er lädt nur in den Unterordner `test`.
+
+Von einem eigenen Rechner geht es weiterhin. Die Paketskripte laden jede neue Version am Ende von selbst hoch, ebenfalls als Update für alle:
 
 - `paket/mac/paket.sh`
 - `paket/windows/erstbau.ps1`: wenn Bau und Installer in Ordnung sind; mit `-MitTests` müssen auch Tests und Selbsttest grün sein
@@ -36,7 +38,7 @@ Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten si
 - `mobil/android/paket.sh`: APK der Digi-App; die App sucht nicht selbst nach Updates, die neue Fassung steht nur auf der Download-Seite
 - `paket/linux/pruefen.sh paket amd64` (oder `paket/linux/paket.sh` auf einem Debian-Rechner): `.deb`, `.rpm` und AppImage für x86-64, erst wenn alle drei gebaut sind; das `.deb` für ARM bleibt lokal, weil das Programm dort nicht nach Updates sucht
 
-Voraussetzung sind diese Einträge in `.env` (Vorlage `.env.beispiel`). Ohne FTP-Daten wird nur gebaut.
+Voraussetzung sind diese Einträge in `.env` (Vorlage `.env.beispiel`), bei GitHub gleichnamige Secrets. Ohne FTP-Daten wird nur gebaut.
 
 ```
 TANZTURNIER_FTP_HOST, TANZTURNIER_FTP_BENUTZER, TANZTURNIER_FTP_KENNWORT
@@ -67,7 +69,7 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 `TANZTURNIER_UPDATE_SCHLUESSEL` unterschreibt jedes Verzeichnis (Ed25519). Der öffentliche Teil steht in `src/update/update.cpp`.
 
 - **Sichern**, zum Beispiel im Passwortspeicher. Ohne ihn nimmt kein ausgeliefertes Programm mehr ein Update an; alle müssten von Hand neu installieren. Eine zweite Kopie liegt auf dem Mac unter `~/.config/tanzturnier/update-signatur.pem`.
-- Nie ins Repository. Wer ihn und den FTP-Zugang hat, kann allen Anwendern Programme unterschieben.
+- Nie ins Repository. Bei GitHub liegt er als Secret; wer dort Schreibrechte hat, kann ihn über einen geänderten Workflow benutzen. Wer ihn und den FTP-Zugang hat, kann allen Anwendern Programme unterschieben.
 
 ## Im Programm
 

@@ -1,70 +1,211 @@
-# Baut die Pakete mit den Skripten aus paket/, startet sie so, wie sie beim
-# Anwender ankommen, und legt sie als Artefakt ab. Windows gut
-# 20 Minuten, ohne Übersetzungsspeicher.
+# Testet einmal unter Linux und baut gleichzeitig die Pakete für macOS, Linux,
+# Windows und Android vom selben Commit, startet die Programme so, wie sie beim Anwender
+# ankommen, und lädt alles erst dann gemeinsam auf den Download-Server (docs/bauen.md „CI“, docs/updates.md).
+#
+# Von Hand (Actions → paket → Run workflow) geht nur Bauen oder Hochladen in den
+# Unterordner test. Allen Anwendern bietet nur ein Push auf main eine Version an.
 name: paket
 
-# Nur von Hand: Mac- und Windows-Läufe verbrauchen viel vom Actions-Kontingent.
+# Nie pull_request oder pull_request_target ergänzen: Fremder Code darf nicht
+# in Läufe geraten, die Secrets bekommen.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      ziel:
+        description: "Nach dem Bauen"
+        type: choice
+        options: [test, nur bauen]
+        default: test
+      system:
+        description: "Einzelnes System zur Fehlersuche (ohne Tests, lädt nichts hoch)"
+        type: choice
+        options: [alle, mac, linux, windows, android]
+        default: alle
 
 permissions:
   contents: read
 
-# Lizenzgeheimnis (docs/lizenzschluessel.md): nur als Secret, nie als Variable.
-# CMake gibt nur das Prüfzeichen aus; GitHub schwärzt den Wert zusätzlich.
+# Läufe desselben Zweigs nacheinander: So überholt kein älterer Commit einen
+# neueren. Wartet schon ein Lauf, ersetzt ihn der neueste.
+concurrency:
+  group: paket-${{ github.ref }}-${{ inputs.ziel }}-${{ inputs.system }}
+  cancel-in-progress: false
+
 env:
-  TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+  TANZTURNIER_KEIN_NETZ: "1"
+  TANZTURNIER_HOCHLADEN: "0" # die Paketskripte bauen hier nur, hochgeladen wird im letzten Job
 
 jobs:
+  tests:
+    name: Tests
+    if: github.event_name == 'push' || inputs.system == 'alle'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ccache
+          key: ccache-tests-${{ github.run_id }}
+          restore-keys: ccache-tests-
+      - name: Alle Tests und Selbsttest
+        env:
+          JOBS: "4"
+        run: |
+          # Der Benutzer im Container ist nicht der des Runners.
+          mkdir -p build/plattform-linux build/ccache && chmod -R a+rwX build/plattform-linux build/ccache
+          paket/linux/pruefen.sh pruefung amd64
+
   mac:
     name: macOS
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac'
     runs-on: macos-26
     timeout-minutes: 60
-    env:
-      TANZTURNIER_KEIN_NETZ: "1"
     steps:
-      - uses: actions/checkout@v7
-      - run: brew install qt ninja curl libssh2
-      - run: paket/mac/paket.sh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install qt ninja curl libssh2 ccache
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ccache
+          key: ccache-mac-${{ github.run_id }}
+          restore-keys: ccache-mac-
+      - name: Paket
+        env:
+          TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: ${{ github.workspace }}/build/ccache
+        run: |
+          [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
+          paket/mac/paket.sh
       - name: "Starten aus der DMG, ohne Homebrew-Qt"
         run: |
           brew unlink qt || true
           hdiutil attach -nobrowse -mountpoint "$PWD/dmg" build/tanzturnier-*-macos-*.dmg
           dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --demo --optikfotos "$PWD/fotos"
-      - uses: actions/upload-artifact@v7
-        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paket-macOS
+          path: build/tanzturnier-*-macos-*.dmg
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fotos-macOS
+          path: fotos
+          if-no-files-found: ignore
+          retention-days: 7
+
+  linux:
+    name: Linux
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ccache
+          key: ccache-linux-${{ github.run_id }}
+          restore-keys: ccache-linux-
+      - name: Pakete
+        env:
+          TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          JOBS: "4"
+        run: |
+          [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
+          mkdir -p build/plattform-linux build/ccache && chmod -R a+rwX build/plattform-linux build/ccache
+          paket/linux/pruefen.sh paket amd64
+      - name: "Installieren und starten in frischen Systemen"
+        run: paket/ci/linux-starten.sh build/plattform-linux
+      - name: "paketablage für den letzten Job bereitlegen"
+        run: |
+          mkdir -p "$RUNNER_TEMP/ablage" && chmod 777 "$RUNNER_TEMP/ablage"
+          docker run --rm -v tanzturnier-linux-build-amd64:/build:ro -v "$RUNNER_TEMP/ablage":/aus \
+            tanzturnier-linux-amd64 cp /build/paket/src/update/paketablage /aus/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket-Linux
           path: |
-            build/*.dmg
-            fotos
+            build/plattform-linux/*.deb
+            build/plattform-linux/*.rpm
+            build/plattform-linux/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: werkzeug
+          path: ${{ runner.temp }}/ablage/paketablage
+          if-no-files-found: error
           retention-days: 7
 
   windows:
     name: Windows
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'windows'
     runs-on: windows-2022 # Visual Studio 2022 wie im Preset, Unterbau von Windows 10
     timeout-minutes: 90
-    env:
-      TANZTURNIER_KEIN_NETZ: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: jurplel/install-qt-action@v4
+      # Sonst landen Regelwerke und Texte mit anderen Zeilenenden im Paket als auf Mac und Linux.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: "6.8.3"
           arch: win64_msvc2022_64
           modules: qtwebsockets
           cache: true
       - run: choco install nsis -y --no-progress
-      - name: "Paket und Installer (ohne Hochladen, kein libcurl)"
+      # libcurl mit SFTP und FTPS, damit das Paket Ergebnisse hochladen kann wie auf Mac und Linux.
+      - id: vcpkg
         shell: pwsh
-        run: ./paket/windows/bauen.ps1 -QtRoot $env:QT_ROOT_DIR -OhneTests -CurlRoot C:\kein-curl
+        run: |
+          "stand=$(git -C C:\vcpkg rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\vcpkg-ablage" | Out-Null
+      - id: ablage
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/vcpkg-ablage
+          key: vcpkg-curl-x64-${{ steps.vcpkg.outputs.stand }}
+          restore-keys: vcpkg-curl-x64-
+      - name: "libcurl (vcpkg)"
+        shell: pwsh
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-ablage
+        run: |
+          C:\vcpkg\vcpkg.exe install 'curl[ssh,ssl]:x64-windows'
+          if ($LASTEXITCODE) { throw 'vcpkg fehlgeschlagen' }
+      # Gleich sichern, nicht erst am Ende: Sonst baut nach roten Tests jeder Lauf neu.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.ablage.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/vcpkg-ablage
+          key: vcpkg-curl-x64-${{ steps.vcpkg.outputs.stand }}
+      - name: Paket und Installer
+        shell: pwsh
+        env:
+          TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          OPENSSL_ROOT_DIR: C:\vcpkg\installed\x64-windows # dieselbe Fassung, die libcurl mitbringt
+        run: |
+          if (-not $env:TANZTURNIER_LIZENZ_GEHEIMNIS) { throw 'Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt' }
+          if (-not (Test-Path C:\vcpkg\installed\x64-windows\include\curl\curl.h)) { throw 'libcurl fehlt, das Paket koennte nicht hochladen' }
+          ./paket/windows/bauen.ps1 -QtRoot $env:QT_ROOT_DIR -OhneTests -CurlRoot C:\vcpkg\installed\x64-windows
       - name: "Installieren und starten, ohne Qt im Suchpfad"
         shell: pwsh
         run: |
           $setup = Get-ChildItem build\windows\*-Installer.exe | Select-Object -First 1
           $p = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode) { throw "Installer: Exitcode $($p.ExitCode)" }
-          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Qt\\' }) -join ';'
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Qt\\|vcpkg|OpenSSL' }) -join ';'
           $exe = "$env:ProgramFiles\Tanzturnier\tanzturnier.exe"
           $p = Start-Process $exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos",'--protokoll',"$PWD\fotos.log" -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Zeitüberschreitung' }
@@ -74,11 +215,90 @@ jobs:
           Start-Process "$env:ProgramFiles\Tanzturnier\Uninstall.exe" -ArgumentList '/S' -Wait
           Start-Sleep 5
           "Reste nach Deinstallation: $(Test-Path $exe)"
-      - uses: actions/upload-artifact@v7
-        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paket-Windows
-          path: |
-            build/windows/*-Installer.exe
-            fotos
+          path: build/windows/*-Installer.exe
+          if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fotos-Windows
+          path: fotos
+          if-no-files-found: ignore
+          retention-days: 7
+
+  android:
+    name: Android
+    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      # Auch ~/.m2: Robolectric lädt seine Android-Bibliotheken erst beim Testen dorthin.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-${{ hashFiles('mobil/android/**/*.gradle.kts', 'mobil/android/gradle/**') }}
+          restore-keys: gradle-
+      - name: Signierte APK der Digi-App
+        env:
+          SCHLUESSEL: ${{ secrets.DIGI_KEYSTORE_BASE64 }}
+          DIGI_KEYSTORE_PASSWORT: ${{ secrets.DIGI_KEYSTORE_PASSWORT }}
+        run: |
+          [ -n "$SCHLUESSEL" ] && [ -n "$DIGI_KEYSTORE_PASSWORT" ] ||
+            { echo "::error::Secret DIGI_KEYSTORE_BASE64 oder DIGI_KEYSTORE_PASSWORT fehlt (docs/digi-app.md)"; exit 1; }
+          export DIGI_KEYSTORE="$RUNNER_TEMP/digi.jks"
+          trap 'rm -f "$DIGI_KEYSTORE"' EXIT
+          (umask 077; base64 -d <<<"$SCHLUESSEL" > "$DIGI_KEYSTORE")
+          unset SCHLUESSEL
+          mobil/android/paket.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket-Android
+          path: build/tanzturnier-digi-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  # Erst wenn alles gebaut und grün ist: sonst bekäme nur ein Teil der Rechner
+  # einer Veranstaltung die neue Version.
+  hochladen:
+    name: Hochladen
+    needs: [tests, mac, linux, windows, android]
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.ziel == 'test')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      group: download-server-${{ github.event_name == 'push' && 'alle' || 'test' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{paket-*,werkzeug}"
+          path: ${{ runner.temp }}/pakete
+          merge-multiple: true
+      - name: Umgebung für paketablage
+        run: paket/ci/hochladen.sh vorbereiten
+      - name: Hochladen und gegenprüfen
+        env:
+          TANZTURNIER_HOCHLADEN: "1"
+          TANZTURNIER_FTP_HOST: ${{ secrets.TANZTURNIER_FTP_HOST }}
+          TANZTURNIER_FTP_BENUTZER: ${{ secrets.TANZTURNIER_FTP_BENUTZER }}
+          TANZTURNIER_FTP_KENNWORT: ${{ secrets.TANZTURNIER_FTP_KENNWORT }}
+          TANZTURNIER_UPDATE_SCHLUESSEL: ${{ secrets.TANZTURNIER_UPDATE_SCHLUESSEL }}
+          # Leer (= alle Anwender) nur bei einem Push, sonst immer test.
+          TANZTURNIER_FTP_ORDNER: ${{ github.event_name != 'push' && 'test' || '' }}
+        run: paket/ci/hochladen.sh hochladen "$RUNNER_TEMP/pakete"
