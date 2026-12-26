@@ -48,37 +48,39 @@ namespace {
 
 QString artText(const QString &art)
 {
-    static const QHash<QString, QString> texte{
-        {"anmeldung", QObject::tr("Anmeldung")},
-        {"anmeldung_fehlgeschlagen", QObject::tr("Fehlversuch")},
-        {"anmeldung_gesperrt", QObject::tr("Sperre")},
-        {"anmeldung_abgewiesen", QObject::tr("Abgewiesen")},
-        {"abmeldung", QObject::tr("Abmeldung")},
-        {"verdraengt", QObject::tr("Gerät ersetzt")},
-        {"pins_neu", QObject::tr("Neue PINs")},
-        {"pins_frei", QObject::tr("PINs freigegeben")},
-        {"pins_gesperrt", QObject::tr("PIN-Freigabe zurückgenommen")},
-        {"digi_gebunden", QObject::tr("Digi fest gebunden")},
-        {"digi_zugeordnet", QObject::tr("Digi zugeordnet")},
-        {"digi_geloest", QObject::tr("Digi gelöst")},
-        {"digi_benannt", QObject::tr("Digi benannt")},
-        {"freigabe", QObject::tr("Freigabe")},
-        {"freigabe_ersetzt", QObject::tr("Freigabe ersetzt")},
-        {"sperre", QObject::tr("Sperre der Runde")},
-        {"entwurf", QObject::tr("Entwurf")},
-        {"absendung", QObject::tr("Absendung")},
-        {"entsperrt", QObject::tr("Entsperrt")},
-        {"korrektur", QObject::tr("Korrektur")},
-        {"uebernahme", QObject::tr("Übernahme")},
-        {"nachgeholt", QObject::tr("Nachgeholt")},
-        {"bogen_verworfen", QObject::tr("Bogen verworfen")},
-        {"ablage_angelegt", QObject::tr("Ablage angelegt")},
-        {"ablage_geladen", QObject::tr("Ablage geladen")},
-        {"ablage_umgezogen", QObject::tr("Ablage umgezogen")},
-        {"ablage_defekt", QObject::tr("Ablage defekt")},
-        {"protokoll_abgerissen", QObject::tr("Zeile abgerissen")},
+    // Unübersetzt ablegen: Die Sprache kann im laufenden Programm wechseln.
+    static const QHash<QString, const char *> texte{
+        {"anmeldung", QT_TRANSLATE_NOOP("QObject", "Anmeldung")},
+        {"anmeldung_fehlgeschlagen", QT_TRANSLATE_NOOP("QObject", "Fehlversuch")},
+        {"anmeldung_gesperrt", QT_TRANSLATE_NOOP("QObject", "Sperre")},
+        {"anmeldung_abgewiesen", QT_TRANSLATE_NOOP("QObject", "Abgewiesen")},
+        {"abmeldung", QT_TRANSLATE_NOOP("QObject", "Abmeldung")},
+        {"verdraengt", QT_TRANSLATE_NOOP("QObject", "Gerät ersetzt")},
+        {"pins_neu", QT_TRANSLATE_NOOP("QObject", "Neue PINs")},
+        {"pins_frei", QT_TRANSLATE_NOOP("QObject", "PINs freigegeben")},
+        {"pins_gesperrt", QT_TRANSLATE_NOOP("QObject", "PIN-Freigabe zurückgenommen")},
+        {"digi_gebunden", QT_TRANSLATE_NOOP("QObject", "Digi fest gebunden")},
+        {"digi_zugeordnet", QT_TRANSLATE_NOOP("QObject", "Digi zugeordnet")},
+        {"digi_geloest", QT_TRANSLATE_NOOP("QObject", "Digi gelöst")},
+        {"digi_benannt", QT_TRANSLATE_NOOP("QObject", "Digi benannt")},
+        {"freigabe", QT_TRANSLATE_NOOP("QObject", "Freigabe")},
+        {"freigabe_ersetzt", QT_TRANSLATE_NOOP("QObject", "Freigabe ersetzt")},
+        {"sperre", QT_TRANSLATE_NOOP("QObject", "Sperre der Runde")},
+        {"entwurf", QT_TRANSLATE_NOOP("QObject", "Entwurf")},
+        {"absendung", QT_TRANSLATE_NOOP("QObject", "Absendung")},
+        {"entsperrt", QT_TRANSLATE_NOOP("QObject", "Entsperrt")},
+        {"korrektur", QT_TRANSLATE_NOOP("QObject", "Korrektur")},
+        {"uebernahme", QT_TRANSLATE_NOOP("QObject", "Übernahme")},
+        {"nachgeholt", QT_TRANSLATE_NOOP("QObject", "Nachgeholt")},
+        {"bogen_verworfen", QT_TRANSLATE_NOOP("QObject", "Bogen verworfen")},
+        {"ablage_angelegt", QT_TRANSLATE_NOOP("QObject", "Ablage angelegt")},
+        {"ablage_geladen", QT_TRANSLATE_NOOP("QObject", "Ablage geladen")},
+        {"ablage_umgezogen", QT_TRANSLATE_NOOP("QObject", "Ablage umgezogen")},
+        {"ablage_defekt", QT_TRANSLATE_NOOP("QObject", "Ablage defekt")},
+        {"protokoll_abgerissen", QT_TRANSLATE_NOOP("QObject", "Zeile abgerissen")},
     };
-    return texte.value(art, art);
+    const char *t = texte.value(art);
+    return t ? QObject::tr(t) : art;
 }
 
 // Protokoll der digitalen Wertung mit Filter nach Wertungsrichter und Runde;

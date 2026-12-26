@@ -5,6 +5,7 @@
 #include "ablaufplanansicht.h"
 #include "digiseite.h"
 #include "druckoptionen.h"
+#include "sprache.h"
 #include "stammseiten.h"
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
@@ -1299,6 +1300,21 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
 
     // Wechseln: speichert, Auswahl zeigt 3 Turniere; erneut öffnen.
     pruefe(f.zeigeAuswahl() && f.zeigtAuswahl() && f.pfad().isEmpty(), QStringLiteral("„Veranstaltung wechseln“ zeigt die Auswahl"));
+    // Sprachwechsel ohne Programmneustart: das nächste Hauptfenster ist englisch, das übernächste wieder deutsch.
+    if (englischVerfuegbar()) {
+        const auto dateimenue = [&f] {
+            Hauptfenster neu;
+            neu.setzeVeranstaltungsordner(f.veranstaltungsordner(), false);
+            neu.zeigeAuswahl();
+            return neu.menuBar()->actions().value(0)->text() + u'|' + neu.auswahlSeite()->knopfSprache()->text();
+        };
+        richteSpracheEin(Oberflaechensprache::Englisch);
+        const QString englisch = dateimenue();
+        richteSpracheEin(Oberflaechensprache::Deutsch);
+        const QString deutsch = dateimenue();
+        pruefe(englisch == QStringLiteral("&File|English") && deutsch == QStringLiteral("&Datei|Deutsch"),
+               QStringLiteral("Sprachwechsel im laufenden Programm: %1, zurück %2").arg(englisch, deutsch));
+    }
     // Die Zugänge zu den Verbänden gehören zum Rechner: ein Menüpunkt, auch ohne geöffnete Veranstaltung.
     int zugangspunkte = 0;
     bool zugangFrei = false;

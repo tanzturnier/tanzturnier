@@ -16,7 +16,6 @@
 #include <QApplication>
 #include <QFile>
 #include <QMutex>
-#include <QProcess>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QFont>
@@ -25,6 +24,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <memory>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -228,22 +228,8 @@ int main(int argc, char *argv[])
     if (selbsttest && qEnvironmentVariableIsEmpty("TANZTURNIER_REGELWERKE"))
         qputenv("TANZTURNIER_REGELWERKE", selbsttestRegelwerke.path().toLocal8Bit());
 
-    // Neustart nach einem Sprachwechsel: erst wenn das Fenster abgebaut ist und
-    // die Ports des Webservers wieder frei sind.
-    struct Neustart {
-        bool faellig = false;
-        ~Neustart()
-        {
-            if (!faellig)
-                return;
-            // Im AppImage verschwindet der Programmpfad mit dem Ende dieses Prozesses.
-            const QString paket = qEnvironmentVariable("APPIMAGE");
-            const QString programm = paket.isEmpty() ? QCoreApplication::applicationFilePath() : paket;
-            if (!QProcess::startDetached(programm, {}))
-                qWarning("Neustart nach dem Sprachwechsel fehlgeschlagen: %s", qPrintable(programm));
-        }
-    } neustart;
-    tz::Hauptfenster fenster;
+    auto hauptfenster = std::make_unique<tz::Hauptfenster>();
+    tz::Hauptfenster &fenster = *hauptfenster; // nur bis zum ersten Sprachwechsel
     fenster.show();
     const bool serverOk = fenster.starteServer();
 
@@ -289,7 +275,21 @@ int main(int argc, char *argv[])
             app.exit(tz::selbsttest(fenster, serverOk, bildPfad));
         });
     }
-    const int code = app.exec();
-    neustart.faellig = fenster.neustartGewuenscht();
+    int code = app.exec();
+    // Sprachwechsel auf der Startseite: Die Texte entstehen beim Aufbau der Fenster,
+    // also ein neues Hauptfenster an derselben Stelle. Das alte bleibt bis dahin stehen.
+    while (hauptfenster->sprachwechselGewuenscht()) {
+        tz::richteSpracheEin(tz::gewaehlteSprache());
+        auto neu = std::make_unique<tz::Hauptfenster>();
+        neu->setzeVeranstaltungsordner(hauptfenster->veranstaltungsordner(), false);
+        neu->zeigeAuswahl();
+        neu->auswahlSeite()->markiere(hauptfenster->auswahlSeite()->gewaehlterPfad());
+        neu->restoreGeometry(hauptfenster->saveGeometry());
+        neu->show();
+        hauptfenster = std::move(neu); // gibt die Ports des Webservers frei
+        hauptfenster->starteServer();
+        hauptfenster->update()->pruefeBeimStart();
+        code = app.exec();
+    }
     return code;
 }

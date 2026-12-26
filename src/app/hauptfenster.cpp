@@ -1003,14 +1003,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (!oeffneVeranstaltungsdatei(pfad, &meldung))
             fehler(tr("Öffnen fehlgeschlagen"), meldung);
     });
-    // Auf der Auswahlseite ist nichts geöffnet: gleich neu starten. Verzögert,
-    // damit das Menü vorher zu ist.
-    connect(m_auswahl, &AuswahlSeite::spracheGewechselt, this, [this] {
-        if (!close())
-            return;
-        m_neustart = true;
-        QCoreApplication::quit();
-    }, Qt::QueuedConnection);
+    // Verzögert, damit das Menü vorher zu ist.
+    connect(m_auswahl, &AuswahlSeite::spracheGewechselt, this, &Hauptfenster::wechsleSprache, Qt::QueuedConnection);
 
     m_zentral = new QStackedWidget;
     m_zentral->addWidget(m_arbeit);
@@ -1212,7 +1206,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
     });
     datei->addSeparator();
-    baueSprachmenue(datei, this);
+    baueSprachmenue(datei, this, [this] {
+        if (!zeigtAuswahl())
+            return false;
+        QMetaObject::invokeMethod(this, &Hauptfenster::wechsleSprache, Qt::QueuedConnection);
+        return true;
+    });
     datei->addSeparator();
     QAction *beenden = datei->addAction(tr("&Beenden"), QKeySequence::Quit, this, &QWidget::close);
     beenden->setMenuRole(QAction::QuitRole); // macOS: „Tanzturnier beenden“ im Programmmenü
@@ -2740,6 +2739,16 @@ bool Hauptfenster::zeigeAuswahl()
     aktualisiereTitel();
     m_auswahl->tabelle()->setFocus();
     return true;
+}
+
+// Auf der Auswahlseite ist nichts geöffnet. exit() statt quit(): Es schließt keine
+// Fenster, das bisherige bleibt stehen, bis main.cpp das neue zeigt.
+void Hauptfenster::wechsleSprache()
+{
+    if (!zeigtAuswahl() || gewaehlteSprache() == aktiveSprache() || (m_video && !m_video->darfEnden()))
+        return;
+    m_sprachwechsel = true;
+    QCoreApplication::exit();
 }
 
 bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
