@@ -44,8 +44,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 7f2f145b710bae077e6b4c88eb9e12884a1d712442c2d976020d470a07799fab.
     // Revision 3 (2026-12-24): Schema 2, Formation und Solo-Formation (Teil G I/G II); Einzel
     // unverändert (tst_vergleichslauf).
-    {"dtv-tso-2027.json", 3, "6d450ecdde8c0b365d303cbce4b37f8b796b150178b175b6b9ddc24fb6258ecb",
-     "fb3ef01dbe14b7a56fd5503ea2021c729ad389b8da464db6a6f68ed0b0efa4cb"},
+    // Revision 3: 6d450ecdde8c0b365d303cbce4b37f8b796b150178b175b6b9ddc24fb6258ecb /
+    // Rechengrundlage fb3ef01dbe14b7a56fd5503ea2021c729ad389b8da464db6a6f68ed0b0efa4cb.
+    // Revision 4 (2026-12-26): Turnierablauf JMC (Formation, Small Group, Solo, Duo); alles andere
+    // unverändert (tst_vergleichslauf).
+    {"dtv-tso-2027.json", 4, "a7a7ce46bc94bea60832c01a7342481e817e6930a783d15fd0eeb7d419f8abee",
+     "a8142a694a0dc9fd4a9982337d79a635827f86c43a58f156d930636ddda9c937"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
