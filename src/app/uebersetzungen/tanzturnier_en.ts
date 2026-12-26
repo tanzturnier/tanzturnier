@@ -13153,6 +13153,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>&amp;Video output …</translation>
     </message>
     <message>
+        <source>Videoausgabe</source>
+        <translation>Video output</translation>
+    </message>
+    <message>
+        <source>Einblendungen für Livestream und Saalbild in eigenem Fenster steuern</source>
+        <translation>Control graphics for live stream and venue screen in a separate window</translation>
+    </message>
+    <message>
         <source>&amp;ESV-Ergebnisdatei speichern …</source>
         <translation>Save &amp;ESV result file …</translation>
     </message>
