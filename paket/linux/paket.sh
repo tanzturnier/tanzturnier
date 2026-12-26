@@ -285,11 +285,13 @@ bau_rpm() {
 # Kopf (appimage/laufzeit.c) + SquashFS. Bibliotheken, die das .deb vom System
 # verlangt, liegen unter ersatz/ und springen nur ein, wo sie fehlen
 # (appimage/apprun.c). Grafiktreiber (GL, EGL, DRM) kommen immer vom System.
+# glibc und libstdc++ liegen unter grundlage/, für Systeme mit älteren; dann
+# startet das Programm über den Lader usr/bin/tanzturnier-lader.
 bau_appimage() {
-    local W="$BAU/stage/appimage" APP="$ZIEL/tanzturnier-$VERSION-$ARCH.AppImage" D lib so kennung
+    local W="$BAU/stage/appimage" APP="$ZIEL/tanzturnier-$VERSION-$ARCH.AppImage" D lib so kennung f
     local WARN=(-O2 -Wall -Wextra -s)
     D="$W/AppDir"
-    mkdir -p "$D/usr" "$D/ersatz" "$D/schriften"
+    mkdir -p "$D/usr" "$D/ersatz" "$D/grundlage" "$D/schriften"
     cp -a "$BAUM/usr/lib/tanzturnier/." "$D/usr/"
     # Ein Desktop-Programm läuft unter X11; die Treiber für Geräte ohne
     # Fenstersystem zögen nur libinput, tslib und mehr nach.
@@ -305,6 +307,14 @@ bau_appimage() {
             mkdir -p "$D/ersatz/$so"
             cp -L "$lib" "$D/ersatz/$so/$so"
         done
+    # glibc und libstdc++ gehören zusammen und zum Lader, deshalb immer alle.
+    for so in libc.so.6 libm.so.6 libdl.so.2 librt.so.1 libpthread.so.0 libresolv.so.2 libutil.so.1 libstdc++.so.6 libgcc_s.so.1; do
+        lib=$(ldconfig -p | awk -v so="$so" '$1 == so && !n++ {print $NF}')
+        [ -n "$lib" ] || { echo "Fehler: $so für das AppImage nicht gefunden" >&2; exit 1; }
+        cp -L "$lib" "$D/grundlage/$so"
+    done
+    cp -L /lib64/ld-linux-x86-64.so.2 "$D/usr/bin/tanzturnier-lader"
+    chmod 755 "$D"/grundlage/* "$D/usr/bin/tanzturnier-lader"
     # libpxbackend sucht libproxy sonst nur in seinem eigenen Ordner.
     find "$D/ersatz" -type f -exec patchelf --remove-rpath {} +
 
@@ -318,7 +328,7 @@ bau_appimage() {
   <cachedir prefix="xdg">fontconfig</cachedir>
 </fontconfig>
 SCHRIFT
-    rechte_dazu "$D/usr/Lizenzen/debian" "$D"/usr/lib/*.so* "$D"/ersatz/*/* "$D"/schriften/*.ttf libsquashfuse.a libzstd.a
+    rechte_dazu "$D/usr/Lizenzen/debian" "$D"/usr/lib/*.so* "$D"/ersatz/*/* "$D"/grundlage/* "$D"/schriften/*.ttf libsquashfuse.a libzstd.a
 
     cp "$BAUM/usr/share/applications/tanzturnier.desktop" "$D/"
     cp "$QUELLE/paket/web/logo.png" "$D/tanzturnier.png"
@@ -330,6 +340,12 @@ SCHRIFT
     kennung="$VERSION-$(sha256sum "$W/abbild" | cut -c1-16)"
     gcc "${WARN[@]}" -DKENNUNG="\"$kennung\"" -o "$W/kopf" "$QUELLE/paket/linux/appimage/laufzeit.c" \
         -Wl,-Bstatic -lsquashfuse -lzstd -Wl,-Bdynamic
+    # Diese beiden laufen vor dem Lader, also mit der glibc des Systems.
+    for f in "$W/kopf" "$D/AppRun"; do
+        so=$(objdump -T "$f" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)
+        [ "$(printf '%s\nGLIBC_2.34\n' "$so" | sort -V | tail -1)" = GLIBC_2.34 ] ||
+            { echo "Fehler: ${f##*/} verlangt $so, das AppImage soll ab glibc 2.34 laufen" >&2; exit 1; }
+    done
     # Kennzeichen „AI“, Typ 2: daran erkennen Dateimanager und AppImageLauncher das Format.
     printf 'AI\002' | dd of="$W/kopf" bs=1 seek=8 conv=notrunc status=none
     cat "$W/kopf" "$W/abbild" > "$APP"

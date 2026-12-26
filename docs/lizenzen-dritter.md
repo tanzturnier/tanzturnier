@@ -20,7 +20,7 @@ Vor einer Auslieferung den Paketinhalt (Bibliotheken im Ordner bzw. in `Contents
 | libjpeg-turbo | Linux-Paket, für das Qt-Bildformat JPEG | IJG und BSD-3-Clause | Text in `qt-drittkomponenten.txt` |
 | Microsoft-C++-Laufzeit | Windows | Microsoft Visual C++ Redistributable | Weitergabe erlaubt, kein eigener Hinweistext nötig |
 | libsecret | Passwortablage unter Linux (optional) | LGPL 2.1 oder neuer | kommt vom System, im AppImage als Ersatz |
-| Bibliotheken aus Debian 13 (glib, X11/xcb, CUPS, GnuTLS, Kerberos …) | nur AppImage, Ordner `ersatz/`, falls sie dem System fehlen | je Paket, meist LGPL oder MIT | Rechtehinweise der Debian-Pakete unter `Lizenzen/debian`, von `paket/linux/paket.sh` gesammelt; dynamisch gebunden |
+| Bibliotheken aus Debian 13 (glib, X11/xcb, CUPS, GnuTLS, Kerberos …) | nur AppImage, Ordner `ersatz/`, falls sie dem System fehlen; glibc und libstdc++ (GPL 3 mit Laufzeitausnahme) in `grundlage/`, falls die des Systems zu alt sind | je Paket, meist LGPL oder MIT | Rechtehinweise der Debian-Pakete unter `Lizenzen/debian`, von `paket/linux/paket.sh` gesammelt; dynamisch gebunden |
 | Schrift Liberation Sans | nur AppImage, zum Drucken | SIL OFL 1.1 | Hinweis unter `Lizenzen/debian` |
 | libsquashfuse, Zstandard | Kopf des AppImage, statisch gebunden | BSD-2-Clause, BSD-3-Clause | LZO (GPL) ist bewusst nicht dabei |
 | Windows App SDK (WinUI 3) | Oberfläche unter Windows, Laufzeit liegt dem Paket bei | Lizenz von Microsoft | Bedingungen für die Weitergabe der Laufzeit beachten |

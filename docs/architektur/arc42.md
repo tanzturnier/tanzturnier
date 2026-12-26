@@ -526,7 +526,7 @@ flowchart LR
 | System | Paket | Stand |
 |---|---|---|
 | macOS (arm64) | `.app` + DMG, ad-hoc signiert, nicht notarisiert | [gebaut], Selbsttest aus gepackter App bestanden |
-| Linux (x86_64, aarch64) | `.deb` und `.tar.gz` mit Qt; für x86_64 auch `.rpm` und AppImage | [gebaut 2026-12-26], im Container geprüft: x86_64 emuliert, Start unter X11 (Xvfb). `.deb` auf Debian 13 und Ubuntu 26.04, `.rpm` auf Fedora 45 und openSUSE, AppImage auf Ubuntu 24.04, Debian 13, Fedora 45 und openSUSE. Das AppImage packt sich in den Cache des Benutzers aus und nimmt fehlende Systembibliotheken aus dem Paket (`paket/linux/appimage`). Echter Bildschirm, Wayland und CUPS nicht geprüft |
+| Linux (x86_64, aarch64) | `.deb` und `.tar.gz` mit Qt; für x86_64 auch `.rpm` und AppImage | [gebaut 2026-12-26], im Container geprüft: x86_64 emuliert, Start unter X11 (Xvfb). `.deb` auf Debian 13 und Ubuntu 26.04, `.rpm` auf Fedora 45 und openSUSE, AppImage auf Ubuntu 24.04, Debian 13, Fedora 45 und openSUSE, mit eigener glibc auch auf AlmaLinux 9, Debian 12 und Ubuntu 22.04 (ab glibc 2.34). Das AppImage packt sich in den Cache des Benutzers aus und nimmt fehlende Systembibliotheken aus dem Paket (`paket/linux/appimage`). Echter Bildschirm, Wayland und CUPS nicht geprüft |
 | Windows (MSVC/MinGW) | ZIP über `paket/windows/bauen.ps1` | [geplant]: vorbereitet, nie gebaut |
 | CI | `.github/workflows/build.yml` (macOS, Ubuntu, Windows) | [geplant]: nie ausgeführt |
 
@@ -1389,3 +1389,4 @@ flowchart LR
 | 2026-12-26 | Linux-Pakete `.rpm` und AppImage (2.1, 7.1): schlankes libcurl mit libssh2 im Paket, eigener Kopf und `AppRun` für das AppImage, Hochladen erst, wenn alle Linux-Pakete fertig sind | Nutzerauftrag |
 | 2026-12-26 | Updates im lokalen Netz teilen (3.2, 5.1, ADR-33): Bibliothek `updatespiegel`, `netz/rundruf` aus `UdpKanal` herausgelöst, Menüpunkt „Updates im lokalen Netz teilen“, Paket nach „Downloads“ laden; Test `tst_updatespiegel` | Nutzerauftrag |
 | 2026-12-26 | Hauptrechner gibt die Programmversion vor (ADR-34, `mehrplatz.md` 4 und 5.1a, `docs/updates.md`): Feld `programm` in Ankündigung und Anmeldung, `<version>.json` auf dem Server, mehrere Versionen je System in der Ablage, Version im Netzwerkstatus; Tests in `tst_netzbetrieb`, `tst_netzverbindung`, `tst_netzlogik`, `tst_updatespiegel` | Nutzerauftrag |
+| 2026-12-26 | AppImage läuft ab glibc 2.34 (7.1): glibc und libstdc++ als Reserve im Paket, Start dann über den mitgelieferten Lader | Fehlermeldung von AlmaLinux 9.9, Nutzerauftrag |
