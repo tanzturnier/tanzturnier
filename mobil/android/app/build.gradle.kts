@@ -4,7 +4,6 @@ import java.time.format.DateTimeFormatter
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Fassung wie beim Hauptprogramm (JJ.MMTT.HHMM, immer UTC+1, cmake/Version.cmake): paket.sh übergibt die Nummer
@@ -46,7 +45,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     sourceSets["main"].assets.srcDir("../../gemeinsam") // Texte der Wertungsmaske, beide Apps
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
