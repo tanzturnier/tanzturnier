@@ -48,7 +48,7 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk build/aus/tanzturnier-digi-test.apk
           fi
           cd build/aus && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: digi-android
           path: mobil/android/build/aus
@@ -102,7 +102,7 @@ jobs:
           DIGI_VERFAHREN: ${{ inputs.ios_verfahren }}
           DIGI_WEBADRESSE: ${{ vars.DIGI_WEBADRESSE }}
         run: ./bauen.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: digi-ios
           path: |
