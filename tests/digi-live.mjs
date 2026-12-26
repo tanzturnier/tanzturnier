@@ -315,3 +315,71 @@ function seite(ablage = {}) {
   const neu = seite({ "tz-digi-grundsprache": "en" });
   assert.equal(neu.sprache(), "en", "zuletzt bekannte Grundsprache ohne Verbindung");
 }
+// Ansichten mit einem kleinen Ersatz für das DOM: Heats, ein Tipp je Kreuz, Merkpunkte, fehlendes Paar.
+{
+  class Knoten {
+    constructor(tag) { this.tag = tag; this.kinder = []; this.text = ""; this.className = ""; this.style = {}; this.hoerer = {}; this.attribute = {};
+      this.classList = { add: (k) => { this.className += " " + k; }, remove() {}, toggle() {} }; }
+    set textContent(t) { this.text = t; this.kinder = []; }
+    get textContent() { return this.text + this.kinder.map((k) => k.textContent).join(""); }
+    appendChild(k) { this.kinder.push(k); return k; }
+    replaceChildren(...k) { this.kinder = k; this.text = ""; }
+    setAttribute(n, w) { this.attribute[n] = w; }
+    removeAttribute(n) { delete this.attribute[n]; }
+    addEventListener(n, f) { (this.hoerer[n] ||= []).push(f); }
+    loese(n, e = {}) { for (const f of this.hoerer[n] || []) f({ preventDefault() {}, ...e }); }
+    alle(klasse) { return [...((" " + this.className + " ").includes(" " + klasse + " ") ? [this] : []), ...this.kinder.flatMap((k) => k.alle ? k.alle(klasse) : [])]; }
+    querySelector(q) { return this.alle(q.slice(1))[0] || (this.fest ? new Knoten(q) : null); }
+    focus() {}
+  }
+  const teile = {}, lager = new Map(), gesendet = [];
+  const hole = (id) => (teile[id] ||= Object.assign(new Knoten(id), { fest: true }));
+  const s = runInNewContext(code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, bogenVon, speichereBogen, ansichtKreuze, ansichtPlaetze, tanzkopf, bezeichne, uebernimmAlteBoegen, sprachwahlFest: (x) => { sprache = x; }, fuss: () => document.getElementById('fuss') });"), {
+    window: { scrollTo() {} }, crypto: webcrypto, AbortController, setTimeout, clearTimeout, performance,
+    localStorage: { getItem: (k) => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, v), removeItem: (k) => lager.delete(k), get length() { return lager.size; }, key: (i) => [...lager.keys()][i] },
+    document: { getElementById: hole, createElement: (t) => new Knoten(t) },
+    fetch: async (url, o) => { gesendet.push([url, o.body && JSON.parse(o.body)]); return { status: 200, json: async () => ({ gemeldet: true }) }; },
+  });
+  const runde = { freigabe: "m1", passt: true, turnierId: 1, runde: 0, art: "kreuze", kreuzvorgabe: 3, merkpunkte: true, paarMelden: true, startnummern: [11, 12, 13, 14, 15],
+                  taenze: [{ name: "Tango", nameEn: "Tango", gruppen: [[11, 13, 15], [12, 14]], ausgefallen: [] }] };
+  Object.assign(s.Z, { wr: { id: 1 }, sitzung: null, aktiv: "m1", tanz: 0, heat: 0, auftrag: { runden: [runde] } });
+  const ansicht = () => s.ansichtKreuze(runde, s.bogenVon(runde));
+  let a = ansicht();
+  const nummern = () => a.alle("nummer").map((k) => parseInt(k.text, 10));
+  assert.deepEqual(nummern(), [11, 13, 15], "erst der erste Heat, aufsteigend"); // WDSF 7.8, 7.15
+  a.alle("heats")[0].kinder[1].loese("click"); a = ansicht();
+  assert.deepEqual(nummern(), [12, 14], "vor zum zweiten Heat");
+  a.alle("heats")[0].kinder[0].loese("click"); a = ansicht();
+  assert.deepEqual(nummern(), [11, 13, 15], "zurück zum ersten Heat");
+  a.alle("nummer")[1].loese("click"); // WDSF 7.9: ein Tipp genügt
+  assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
+  s.sprachwahlFest("en");
+  assert.match(s.tanzkopf(runde, 0).textContent, /Tango.*5.*3/); // WDSF 7.16: Tanz, Paare, Weiterkommende
+  // WDSF 7.17 und 7.7: Merkpunkte zählen 0 bis 3, werden nicht gesendet und nie zu Kreuzen.
+  a = ansicht();
+  const revision = s.bogenVon(runde).revision;
+  for (const erwartet of [1, 2, 3, 0, 1]) {
+    a.alle("nummer")[0].loese("contextmenu", { button: 2 });
+    a = ansicht();
+    assert.equal((a.alle("nummer")[0].querySelector(".merk") || { text: "" }).text.length, erwartet);
+  }
+  assert.equal(s.bogenVon(runde).revision, revision);
+  assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
+  assert.ok(!gesendet.some(([, k]) => k && JSON.stringify(k).includes("merk")));
+  // Kommt ein Paar dazu, ziehen die Merkpunkte mit um.
+  const neu = { ...runde, freigabe: "m2", startnummern: [11, 12, 13, 14, 15, 16], bogen: { revision: 9, werte: [[0, 0, 1, 0, 0, 0]] } };
+  const alt = s.bogenVon(runde); alt.gesendet = alt.revision; s.speichereBogen(runde, alt);
+  s.Z.auftrag.runden = [neu]; s.uebernimmAlteBoegen();
+  assert.deepEqual({ ...s.bogenVon(neu).merk }, { "0:11": 1 });
+  assert.equal(s.Z.hinweise.m2, undefined);
+  // WDSF 7.21: fehlendes Paar melden.
+  a = s.ansichtKreuze(neu, s.bogenVon(neu));
+  a.alle("paar-fehlt")[0].loese("click");
+  hole("dialogInhalt").kinder[1].value = "17";
+  await new Promise((f) => setTimeout(f, 700)); // Sperre gegen Doppeltipp
+  hole("dialogKnoepfe").kinder[0].loese("click");
+  await new Promise((f) => setTimeout(f, 20));
+  assert.deepEqual(JSON.parse(JSON.stringify(gesendet.at(-1))), ["/api/digi/v1/runde/m2/paar", { startnummer: 17 }]);
+  assert.match(hole("dialogInhalt").textContent, /17/);
+}
+console.log("Ansichten: Heats, ein Tipp, Merkpunkte und Paarmeldung bestanden");

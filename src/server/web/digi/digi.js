@@ -273,6 +273,7 @@ const TEXTE = {
     wertungPruefen: "Please check your judging",
     f_abgesendet: "The marks have already been submitted. Changes only after release at the competition computer.",
     f_freigabe_unbekannt: "The round is not (or no longer) released for judging.",
+    f_startnummer: "This number is not entered in this competition or is already in the round.",
     f_nicht_eingeteilt: "You are not assigned to this round.",
     f_fremde_spalte: "You can only submit your own marks.",
     f_runde_geaendert: "The competition computer did not accept the marks: the round was changed or already entered there. Please contact the scrutineer.",
