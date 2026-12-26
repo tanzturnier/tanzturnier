@@ -15,6 +15,7 @@
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
 #include "kern/zeitplan.h"
+#include "kern/satz.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 #include "kern/kombiniert.h"
