@@ -56,6 +56,7 @@ public:
     DruckSprache sprache() const { return m_sprache; }
     // Siegerehrungsliste: false vom letzten Endrundenplatz zu Platz 1 (Vorgabe), true ab Platz 1.
     void setzeSiegerehrungAbPlatzEins(bool an) { m_siegerehrungAbPlatzEins = an; }
+    void setzeNachGruppen(bool an) { m_nachGruppen = an; }
     bool siegerehrungAbPlatzEins() const { return m_siegerehrungAbPlatzEins; }
 
     Druckauftrag auftrag(Liste liste) const;
@@ -71,6 +72,7 @@ private:
     int m_zettelJeBlatt = 1;
     DruckSprache m_sprache = DruckSprache::Deutsch;
     bool m_siegerehrungAbPlatzEins = false;
+    bool m_nachGruppen = false;
 };
 
 class DruckDialog : public QDialog {
@@ -108,7 +110,7 @@ private:
     QString m_ordner;
     bool m_fuellt = false;
     QListWidget *m_turniere, *m_runden, *m_listen;
-    QComboBox *m_zettelJeBlatt, *m_sprache, *m_siegerehrung;
+    QComboBox *m_zettelJeBlatt, *m_sprache, *m_siegerehrung, *m_reihenfolge;
     QLabel *m_hinweis;
     QPushButton *m_vorschau;
 };

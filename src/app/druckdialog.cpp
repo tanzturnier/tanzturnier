@@ -102,6 +102,7 @@ Druckauftrag Druckauswahl::auftrag(Liste liste) const
     a.zettelJeBlatt = m_zettelJeBlatt;
     a.sprache = m_sprache;
     a.siegerehrungAbPlatzEins = m_siegerehrungAbPlatzEins;
+    a.nachGruppen = m_nachGruppen;
     return a;
 }
 
@@ -183,6 +184,11 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     m_siegerehrung->addItem(tr("ab Platz 1"), true);
     m_siegerehrung->setToolTip(tr("Reihenfolge der Siegerehrungsliste"));
     unten->addWidget(m_siegerehrung);
+    m_reihenfolge = new QComboBox(this);
+    m_reihenfolge->addItem(tr("Zettel nach Startnummer"), false);
+    m_reihenfolge->addItem(tr("Zettel erst nach Gruppe"), true);
+    m_reihenfolge->setToolTip(tr("Reihenfolge der Startnummern auf den Wertungsrichterzetteln der Kreuzrunden"));
+    unten->addWidget(m_reihenfolge);
     unten->addSpacing(12);
     unten->addWidget(new QLabel(tr("Sprache:"), this));
     m_sprache = druckSpracheAuswahl(this);
@@ -232,6 +238,7 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
             [this] { m_auswahl.setzeZettelJeBlatt(m_zettelJeBlatt->currentData().toInt()); });
     connect(m_siegerehrung, &QComboBox::activated, this,
             [this] { m_auswahl.setzeSiegerehrungAbPlatzEins(m_siegerehrung->currentData().toBool()); });
+    connect(m_reihenfolge, &QComboBox::activated, this, [this] { m_auswahl.setzeNachGruppen(m_reihenfolge->currentData().toBool()); });
     connect(m_sprache, &QComboBox::activated, this,
             [this] { m_auswahl.setzeSprache(static_cast<DruckSprache>(m_sprache->currentData().toInt())); });
 

@@ -1,5 +1,6 @@
 // Test der Listen: Inhalt gegen werteEndrunde, PDF-Ausgabe, Seitenumbruch.
 #include "testregelwerk.h"
+#include "daten/wdsfpruefsumme.h"
 #include "druck/druck.h"
 #include "daten/regelwerkdatei.h"
 #include "kern/ablaufplan.h"
@@ -835,6 +836,37 @@ private slots:
         QCOMPARE(d.abschnitte[1].zeilen[0].zellen[3], QStringLiteral("entschuldigt"));
         QCOMPARE(d.abschnitte[1].zeilen[1].zellen[3], QStringLiteral("abgemeldet"));
         QCOMPARE(d.abschnitte[0].hinweise[0], QStringLiteral("14 von 16 gemeldeten Paaren starten."));
+    }
+
+    // WDSF-Zertifizierung 3.7 und 3.8: aufsteigend nach Startnummer, wahlweise erst nach Gruppe.
+    void wrZettelReihenfolge()
+    {
+        Veranstaltung w = mitRunden(14, 2);
+        Druckauftrag a{.liste = Liste::Wertungsrichterzettel, .rundenIndex = 0};
+        const auto zahlen = [](const QStringList &l) {
+            std::vector<int> z;
+            for (const QString &x : l)
+                z.push_back(x.toInt());
+            return z;
+        };
+        Dokument d = erzeuge(w, a);
+        for (const WrZettel &z : d.zettel)
+            QVERIFY(std::ranges::is_sorted(zahlen(z.nummern)));
+        a.nachGruppen = true;
+        d = erzeuge(w, a);
+        QCOMPARE(d.zettel.size(), 5 * 5); // die Gruppen wechseln je Tanz: je Tanz ein Zettel
+        for (const WrZettel &z : d.zettel) {
+            std::vector<std::pair<int, int>> folge;
+            for (qsizetype i = 0; i < z.nummern.size(); ++i)
+                folge.emplace_back(z.gruppen[0][i].toInt(), z.nummern[i].toInt());
+            QCOMPARE(folge.size(), 14u);
+            QVERIFY(std::ranges::is_sorted(folge));
+            QCOMPARE(folge.front().first, 1);
+            QVERIFY(folge.back().first > 1);
+        }
+        auto &g = w.turniere[0].runden[0].auslosung.gruppen;
+        std::fill(g.begin(), g.end(), std::vector(g.front())); // überall dieselben Gruppen: ein Zettel genügt
+        QCOMPARE(erzeuge(w, a).zettel.size(), 5);
     }
 
     void wrZettelKreuzrunde()

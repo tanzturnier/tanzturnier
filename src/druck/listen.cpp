@@ -704,7 +704,9 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     if (ausgefuellt)
         hinweis = tx("Ausgefüllt aus den erfassten Wertungen");
     const bool alleTaenze =
-        kreuzrunde && zettelmass::zettelHoehe(n, anzahlTaenze, true, 2) <= zettelmass::blattHoehe;
+        kreuzrunde && zettelmass::zettelHoehe(n, anzahlTaenze, true, 2) <= zettelmass::blattHoehe
+        // Nach Gruppen sortiert steht jeder Tanz auf seinem Zettel, wenn die Gruppen je Tanz wechseln.
+        && !(a.nachGruppen && los && std::any_of(gruppeVon.begin(), gruppeVon.end(), [&](const auto &g) { return g != gruppeVon.front(); }));
     int jeSeite = n; // Startnummern je Zettel
     if (!alleTaenze)
         while (jeSeite > zettelFelder && zettelmass::zettelHoehe(jeSeite, 1, false, 2) > zettelmass::blattHoehe)
@@ -716,7 +718,11 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     for (int k = 0; k < kennung.size(); ++k) {
         const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
         const QString id = w ? q(verbandsnummer(*w, t)).trimmed() : QString();
-        for (int ti = 0; ti < (alleTaenze ? 1 : anzahlTaenze); ++ti)
+        for (int ti = 0; ti < (alleTaenze ? 1 : anzahlTaenze); ++ti) {
+            if (a.nachGruppen && los) {
+                auto &gruppe = gruppeVon[static_cast<std::size_t>(ti)];
+                std::sort(nummern.begin(), nummern.end(), [&](int x, int y) { return std::pair(gruppe[x], x) < std::pair(gruppe[y], y); });
+            }
             for (int von = 0, seite = 1; von < n; von += jeSeite, ++seite) {
                 WrZettel z;
                 z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # ") + rk + QStringLiteral(" # ") + id;
@@ -776,6 +782,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
                 z.hinweis = hinweis;
                 d.zettel << z;
             }
+        }
     }
     return d;
 }

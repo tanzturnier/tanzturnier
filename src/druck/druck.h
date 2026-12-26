@@ -292,6 +292,8 @@ struct Druckauftrag {
     DruckSprache sprache = DruckSprache::Deutsch;
     // Siegerehrungsliste: false (Vorgabe) vom letzten Endrundenplatz zu Platz 1, true von Platz 1 abwärts.
     bool siegerehrungAbPlatzEins = false;
+    // Wertungsrichterzettel einer Kreuzrunde: erst nach Gruppe, dann nach Startnummer (WDSF-Zertifizierung 3.8).
+    bool nachGruppen = false;
 };
 
 // Runden zur Auswahl: angelegte Runden, dahinter die nach dem Rundenvorschlag
