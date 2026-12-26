@@ -1,5 +1,5 @@
 # Baut Tanzturnier unter Windows und packt ein ZIP mit allen nötigen DLLs.
-# UNGETESTET: wurde auf macOS vorbereitet, auf Windows noch nie ausgeführt.
+# Läuft bei jedem Paketbau in GitHub Actions (.github/workflows/paket.yml).
 #
 # Voraussetzungen:
 #   - Visual Studio 2022 (Workload "Desktopentwicklung mit C++") ODER MinGW aus dem Qt-Installer

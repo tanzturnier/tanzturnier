@@ -527,8 +527,8 @@ flowchart LR
 |---|---|---|
 | macOS (arm64) | `.app` + DMG, ad-hoc signiert, nicht notarisiert | [gebaut], Selbsttest aus gepackter App bestanden |
 | Linux (x86_64, aarch64) | `.deb` und `.tar.gz` mit Qt; für x86_64 auch `.rpm` und AppImage | [gebaut 2026-12-26], im Container geprüft: x86_64 emuliert, Start unter X11 (Xvfb). `.deb` auf Debian 13 und Ubuntu 26.04, `.rpm` auf Fedora 45 und openSUSE, AppImage auf Ubuntu 24.04, Debian 13, Fedora 45 und openSUSE, mit eigener glibc auch auf AlmaLinux 9, Debian 12 und Ubuntu 22.04 (ab glibc 2.34). Das AppImage packt sich in den Cache des Benutzers aus und nimmt fehlende Systembibliotheken aus dem Paket (`paket/linux/appimage`). Echter Bildschirm, Wayland und CUPS nicht geprüft |
-| Windows (MSVC/MinGW) | ZIP über `paket/windows/bauen.ps1` | [geplant]: vorbereitet, nie gebaut |
-| CI | `.github/workflows/build.yml` (macOS, Ubuntu, Windows) | [geplant]: nie ausgeführt |
+| Windows (MSVC/MinGW) | Installer und ZIP über `paket/windows/bauen.ps1` | [gebaut 2026-12-26] in GitHub Actions (Windows Server 2022, x64): installieren, starten, deinstallieren |
+| CI | `.github/workflows/paket.yml`: testet unter Linux, baut macOS, Linux, Windows und Android vom selben Commit und lädt sie gemeinsam hoch (`docs/bauen.md` „CI“) | [gebaut 2026-12-26], bis zum Unterordner `test` geprüft |
 
 ### 7.2 Mehrplatzbetrieb [teilweise: Stufe 2a gebaut – Finden und Verbinden, Arbeitsplatz nur Ansicht; Sperrbereiche 2026-12-21]
 
@@ -978,7 +978,7 @@ flowchart LR
 | Nr | Risiko / Schuld | Beleg | Folge |
 |---|---|---|---|
 | R1 | Nur macOS wirklich getestet. Linux nur offscreen im Container. Echtes Fenster und CUPS-Druck ungeprüft | `docs/bauen.md` | Überraschungen beim ersten Einsatz unter Linux |
-| R2 | Windows nie gebaut. CI nie ausgeführt. Bekannte MSVC-Stolpersteine (fehlendes `#include <algorithm>` in `tst_druck.cpp`) | `docs/bauen.md`, `build.yml` | Unbekannte Build-Fehler |
+| R2 | Tests laufen in der CI nur unter Linux; Fehler, die nur auf Mac oder Windows auftreten, fallen erst dort auf. Offen: `tst_netzbetrieb` auf dem Mac-Runner rot | `docs/bauen.md`, `paket.yml` | Überraschungen bei Druck, Grafik und Installation auf echten Windows-Rechnern |
 | R3 | **Nachtrag 2026-12-21 (Nutzervorgabe Sperren):** Stammdaten der Veranstaltung, Flächen, Turnierliste und Turnierseite/Startliste haben netzweite Sperren mit Anzeige des bearbeitenden Rechners; ein Arbeitsplatz mit Sperre darf diese Seiten bearbeiten (Ausschnitts-Aufträge `kopf:*`), sonst bleibt er „nur Ansicht“. Rest-Risiko: nicht gesperrte Seiten (Starter, Wertungsrichter, Offizielle, Panels) nur am Hauptrechner bearbeitbar, dort gilt die letzte Änderung; Freigabe bei Absturz erst nach 30 s Verfall oder von Hand („Bearbeitung freigeben …“). **Nachtrag 2026-12-20 (Nutzervorgabe „bereitstellung im netzwerk immer“, „kopplungscode brauchen wir aktuell nicht“):** Gespeicherte Veranstaltungen werden von selbst bereitgestellt. Verbunden wird ohne Kopplungscode; der Code ist Option, Vorgabe aus. Folge: Jedes Gerät im selben Netz kann die Veranstaltung mitlesen (Namen, Geburtsdaten); verschlüsselt, aber nicht zugangsbeschränkt. Empfehlung: eigenes Turniernetz oder Code einschalten. Für Stufe 2b (Bearbeiten vom Arbeitsplatz) muss die Zugangsfrage neu entschieden werden (offen). Details `mehrplatz.md` 15. **Stand 2026-12-20: Stufe 2a gebaut** (Kennung im Modell, Finden/Koppeln/Verteilen, Arbeitsplatz nur Ansicht, Ampel, Netzwerkstatus; `tst_netzbetrieb`, Selbsttest). Offen (2b): Bearbeiten vom Arbeitsplatz, Sperren in der Oberfläche, Offline-Weiterwerten, Hauptrechnerwechsel, Stand je Arbeitsplatz am Hauptrechner; Kopplungscode am Hauptrechner im Klartext in `netz.json` (0600, unter Windows ohne Unix-Rechte); Handprüfung Mac ↔ Windows steht aus. **Teilweise behoben (2026-12-19):** Konzept (`docs/architektur/mehrplatz.md`) und Netzmodul `src/netz` mit Sperren, Versionen je Bereich, Amtszeiten und Tests gebaut. Offen: Anbindung an die Oberfläche, Veranstaltungskennung und Protokoll im Modell/Speicherformat, Entscheidungen E1–E5. Ursprünglich: „Mehrplatzbetrieb nicht gebaut. Kein Sperrkonzept und keine Versionen im Modell" | Abschnitt 7.2, `mehrplatz.md` | Großveranstaltungen noch nicht möglich, bis Stufe 2 gebaut ist |
 | R4 | **Behoben 2026-12-19** (8.3, ADR-15, Restrisiko R22): Zustand in `<name>.digi`, Neustart behält PINs, Freigabe-IDs, Entwürfe, Bögen und Sitzungen; WR-PIN-Liste mit QR-Code über die Vorschau druckbar. Offen nur: ohne gespeicherte Veranstaltungsdatei weiter flüchtig. Ursprünglich: Digi-Zustand flüchtig: PINs, Sitzungen, Entwürfe nur im RAM. Neustart = neue PINs, Entwürfe am Rechner verloren. WR-PIN-Liste nicht druckbar | `docs/digitale-wertung.md` | Verlust bei Absturz des Turnierrechners. Verband bewertet Offline-Verlust der Digi-Wertung als „katastrophal" |
 | R5 | **Teilweise behoben 2026-12-25** (ADR-31): Die App verschlüsselt. Rest: kein TLS für Digis im Browser (abschaltbar); Suchantworten nicht unterschrieben | `docs/digitale-wertung.md` | Browser: Mitlesen im Netz, keine Wake-Lock-/Akku-Funktionen. App: falscher Turnierrechner im selben Netz könnte PINs abgreifen. Den Netzzugang regelt der Veranstalter |
@@ -1230,14 +1230,15 @@ flowchart LR
 - **Status:** angenommen 2026-12-25 (Nutzerauftrag), gebaut. Unter macOS mit echtem Paket geprüft, unter Windows nicht.
 - **Kontext:** Das Programm soll beim Start und auf Wunsch nach neuen Versionen suchen, sie nach Rückfrage installieren und neu starten. Der Server trägt viele andere Seiten, und unter Windows läuft der Installer mit Administratorrechten: Wer den Server übernimmt, dürfte damit nicht jeden Turnierrechner übernehmen.
 - **Entscheidung:**
-  - Je System ein Verzeichnis `aktuell.json` mit Version, Dateiname, Größe und SHA-256, unterschrieben mit Ed25519. Der private Schlüssel liegt nur auf den Baurechnern (`.env`).
+  - Je System ein Verzeichnis `aktuell.json` mit Version, Dateiname, Größe und SHA-256, unterschrieben mit Ed25519. Der private Schlüssel liegt nur auf den Baurechnern (`.env`) und als Secret bei GitHub.
   - Dateinamen gelten nur neben dem Verzeichnis, das System steht mit unter der Unterschrift, angeboten wird nur eine höhere Version.
   - Die Paketskripte laden hoch und geben zugleich frei, sobald FTP-Daten in `.env` stehen (Nutzerauftrag).
+  - **Ergänzt 2026-12-26 (Nutzerauftrag):** Jeder Push auf `main` baut in GitHub Actions alle Systeme und gibt sie gemeinsam frei, aber erst, wenn alle Tests grün sind. Sonst hätte eine Veranstaltung mit gemischten Systemen Rechner ohne passende Version (ADR-34).
   - Installiert wird nur ohne offene Veranstaltung. **Annahme:** Am Turniertag ist ein gleichbleibender Stand auf allen Rechnern wichtiger als die neueste Version.
 - **Verworfen:** Sparkle und WinSparkle (zwei fremde Bibliotheken mit zwei Oberflächen), Qt Installer Framework (ersetzt DMG und NSIS), unbemerktes Installieren.
 - **Folgen:**
   - Geht der Schlüssel verloren, müssen alle Anwender einmal von Hand neu installieren.
-  - Jeder Paketbau mit FTP-Daten erreicht alle Anwender. Probebauten brauchen `TANZTURNIER_HOCHLADEN=0`.
+  - Jeder Push auf `main` und jeder Paketbau mit FTP-Daten erreicht alle Anwender. Unfertiges gehört auf einen Branch. Probebauten brauchen `TANZTURNIER_HOCHLADEN=0`.
   - Der Offline-Betrieb bleibt: Ohne Internet startet das Programm ohne Meldung und ohne Verzögerung.
 
 ### ADR-31: Digi-App findet Turnierrechner per DNS-SD und hält zu allen eine TLS-Verbindung
@@ -1413,3 +1414,4 @@ flowchart LR
 | 2026-12-26 | Sprachwechsel auf der Startseite ohne Programmneustart (8.9): neues Hauptfenster im laufenden Programm (`main.cpp`, `docs/mehrsprachigkeit.md`) | Nutzerauftrag |
 | 2026-12-26 | Videoausgabe als Eintrag der linken Leiste unter „Zeitplan“ (`Seitenart::Video`, öffnet das Steuerfenster; die Seite bleibt gewählt); der Menüpunkt bleibt | Nutzerauftrag |
 | 2026-12-26 | Aufteilung auf mehrere Repositories: Lizenzgenerator nach `lizenzgenerator` (bindet `src/lizenz/lizenz.*` als Submodul ein), Download-Seite nach `webseite`. `paketablage` lädt nur noch Pakete und Verzeichnisse hoch. Die Digi-App (`mobil`) bleibt bewusst hier, damit sie immer zur Software passt (5.1, ADR-28, ADR-30) | Nutzerauftrag |
+| 2026-12-26 | Pakete für macOS, Linux, Windows und Android aus GitHub Actions (`paket.yml`, 7.1, ADR-30 ergänzt): Tests einmal unter Linux, gemeinsames Hochladen erst, wenn alles grün ist, von Hand nur in den Unterordner `test`; Windows-Paket mit libcurl; R2 neu gefasst | Nutzerauftrag |

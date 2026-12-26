@@ -55,15 +55,14 @@ for s in "${SYSTEME[@]}"; do
     done
 done
 
-echo "== Gegenprobe beim Download-Server"
+# Zurückgelesen und geprüft hat paketablage jedes Paket schon. Hier nur noch, ob am Ende
+# alle Systeme dieselbe Version anbieten, ohne die Pakete ein zweites Mal zu laden.
+echo "== Angebot auf dem Download-Server"
 BASIS=https://download.tanzturnier.app/${TANZTURNIER_FTP_ORDNER:+$TANZTURNIER_FTP_ORDNER/}
 for s in "${SYSTEME[@]}"; do
     angaben=$(curl -fsS --retry 3 "$BASIS$s/aktuell.json" | jq -r .daten | base64 -d)
-    v=$(jq -r .version <<<"$angaben")
-    d=$(jq -r .datei <<<"$angaben")
-    dort=$(curl -fsS --retry 3 "$BASIS$s/$d" | sha256sum | cut -d' ' -f1)
-    hier=$(sha256sum "$ORDNER/${DATEI[$s]}" | cut -d' ' -f1)
-    [ "$v" = "$VERSION" ] && [ "$d" = "${DATEI[$s]}" ] && [ "$dort" = "$hier" ] ||
-        { echo "Fehler: $s auf dem Server ist $v ($d), Prüfsumme $dort" >&2; exit 1; }
-    echo "$s: $v, $BASIS$s/$d"
+    dort=$(jq -r '[.version, .datei, .sha256] | join(" ")' <<<"$angaben")
+    hier="$VERSION ${DATEI[$s]} $(sha256sum "$ORDNER/${DATEI[$s]}" | cut -d' ' -f1)"
+    [ "$dort" = "$hier" ] || { echo "Fehler: $s bietet $dort an, erwartet $hier" >&2; exit 1; }
+    echo "$s: $VERSION, $BASIS$s/${DATEI[$s]}"
 done
