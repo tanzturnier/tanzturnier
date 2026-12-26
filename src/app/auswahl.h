@@ -10,10 +10,10 @@
 #include <QWidget>
 
 class QLabel;
+class QComboBox;
 class QPushButton;
 class QStackedWidget;
 class QTableWidget;
-class QToolButton;
 
 namespace tz {
 
@@ -71,7 +71,7 @@ public:
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
     QPushButton *knopfDemo() const { return m_demo; }
     QPushButton *knopfZugang() const { return m_zugang; }
-    QToolButton *knopfSprache() const { return m_sprache; }
+    QComboBox *feldSprache() const { return m_sprache; }
 
 signals:
     void eingeordnet(const QString &meldung);
@@ -85,7 +85,7 @@ signals:
     void spracheGewechselt();
 
 private:
-    QToolButton *baueSprachknopf(QWidget *eltern);
+    QComboBox *baueSprachfeld(QWidget *eltern);
     void neuDialog();
     void demoAnlegen();
     void wdsfAnlegen(); // „Aus WDSF-Datenbank …“
@@ -106,7 +106,7 @@ private:
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
     QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo, *m_zugang;
-    QToolButton *m_sprache;
+    QComboBox *m_sprache;
 };
 
 } // namespace tz

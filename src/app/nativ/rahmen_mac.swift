@@ -43,6 +43,8 @@ final class Rahmen: NSObject, ObservableObject, NSToolbarDelegate, NSSearchField
     let rueckruf: Rueckruf
     let kontext: UnsafeMutableRawPointer?
     var ansicht: NSView!
+    weak var leiste: NSToolbar?
+    var aktionen: [NSToolbarItem.Identifier] = [] // sichtbar, in dieser Reihenfolge
 
     init(rueckruf: @escaping Rueckruf, kontext: UnsafeMutableRawPointer?) {
         self.rueckruf = rueckruf
@@ -61,11 +63,22 @@ final class Rahmen: NSObject, ObservableObject, NSToolbarDelegate, NSSearchField
     static let suche = NSToolbarItem.Identifier("suche")
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, Self.neu, Self.checkin, Self.drucken, Self.suche]
+        [.flexibleSpace] + aktionen
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar) + [.space]
+        [.flexibleSpace, .space, Self.neu, Self.checkin, Self.drucken, Self.suche]
+    }
+
+    // Die Leiste selbst bleibt immer stehen, damit sich die Höhe der Titelleiste nicht ändert.
+    func zeige(_ neu: [NSToolbarItem.Identifier]) {
+        guard neu != aktionen else { return }
+        aktionen = neu
+        guard let leiste else { return }
+        for i in leiste.items.indices.reversed() where leiste.items[i].itemIdentifier != .flexibleSpace {
+            leiste.removeItem(at: i)
+        }
+        for id in neu { leiste.insertItem(withItemIdentifier: id, at: leiste.items.count) }
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
@@ -292,6 +305,12 @@ public func tzRahmenStand(_ p: UnsafeMutableRawPointer, _ json: UnsafePointer<CC
     }
 }
 
+@_cdecl("tz_rahmen_aktionen")
+public func tzRahmenAktionen(_ p: UnsafeMutableRawPointer, _ namen: UnsafePointer<CChar>) {
+    let r = Unmanaged<Rahmen>.fromOpaque(p).takeUnretainedValue()
+    r.zeige(String(cString: namen).split(separator: ",").map { NSToolbarItem.Identifier(String($0)) })
+}
+
 @_cdecl("tz_rahmen_fenster")
 public func tzRahmenFenster(_ p: UnsafeMutableRawPointer, _ qtAnsicht: UnsafeMutableRawPointer) {
     let r = Unmanaged<Rahmen>.fromOpaque(p).takeUnretainedValue()
@@ -300,6 +319,7 @@ public func tzRahmenFenster(_ p: UnsafeMutableRawPointer, _ qtAnsicht: UnsafeMut
     t.delegate = r
     t.displayMode = .iconOnly
     w.toolbar = t
+    r.leiste = t
     w.toolbarStyle = .unified
     // Der Titel stünde sonst über der Seitenleiste; der Name steht dort oben,
     // die Seite trägt ihre eigene Überschrift. Im Menü „Fenster“ bleibt er.

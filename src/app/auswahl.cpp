@@ -17,7 +17,7 @@
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 
-#include <QActionGroup>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateEdit>
@@ -31,19 +31,19 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
-#include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
-#include <QProxyStyle>
 #include <QPushButton>
 #include <QShortcut>
 #include <QStackedWidget>
+#include <QStandardItemModel>
 #include <QTableWidget>
-#include <QToolButton>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
 namespace tz {
 
@@ -71,7 +71,7 @@ QTableWidgetItem *zelle(const QString &text, Qt::Alignment a = Qt::AlignLeft | Q
     return i;
 }
 
-constexpr QSize kFlaggengroesse(35, 21);
+constexpr QSize kFlaggengroesse(25, 15); // passend zur Höhe der Systemfelder
 
 // Flagge mit feiner Kontur, damit sich Schwarz und Weiß vom Hintergrund abheben.
 QIcon flaggensymbol(const QString &kennung)
@@ -87,12 +87,22 @@ QIcon flaggensymbol(const QString &kennung)
     return QIcon(QPixmap::fromImage(bild));
 }
 
-// Menü mit großen Flaggen; sonst zeichnet der Systemstil sie nur 16 Pixel breit.
-class Flaggenmenuestil : public QProxyStyle {
+// Auswahlfeld, das nur eine bewusste Wahl ändert: Ein Wechsel startet das Programm
+// neu, deshalb blättern weder Mausrad noch Pfeiltasten im geschlossenen Feld.
+class Sprachfeld final : public QComboBox {
 public:
-    int pixelMetric(PixelMetric m, const QStyleOption *o, const QWidget *w) const override
+    using QComboBox::QComboBox;
+
+protected:
+    void wheelEvent(QWheelEvent *e) override { e->ignore(); }
+    void keyPressEvent(QKeyEvent *e) override
     {
-        return m == PM_SmallIconSize ? kFlaggengroesse.width() : QProxyStyle::pixelMetric(m, o, w);
+        if (e->key() == Qt::Key_Tab || e->key() == Qt::Key_Backtab || e->key() == Qt::Key_Escape)
+            QComboBox::keyPressEvent(e);
+        else if (e->key() == Qt::Key_Space || e->key() == Qt::Key_Up || e->key() == Qt::Key_Down || e->key() == Qt::Key_F4)
+            showPopup();
+        else
+            e->ignore();
     }
 };
 
@@ -119,7 +129,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     kopfZeile->addWidget(kopf, 1);
     kopfZeile->addWidget(version);
     kopfZeile->addSpacing(12);
-    m_sprache = baueSprachknopf(spalte);
+    m_sprache = baueSprachfeld(spalte);
     kopfZeile->addWidget(m_sprache);
     layout->addLayout(kopfZeile);
 
@@ -222,45 +232,29 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
 
 // Sprachwahl über Flaggen, für alle, die kein Deutsch lesen. Jede Sprache steht
 // in ihrer eigenen Schreibweise, deshalb nichts davon in tr().
-QToolButton *AuswahlSeite::baueSprachknopf(QWidget *eltern)
+QComboBox *AuswahlSeite::baueSprachfeld(QWidget *eltern)
 {
-    auto *k = new QToolButton(eltern);
-    k->setObjectName(QStringLiteral("sprachknopf"));
-    k->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    k->setIconSize(kFlaggengroesse);
-    k->setMinimumHeight(32);
-    k->setPopupMode(QToolButton::InstantPopup);
-    k->setFocusPolicy(Qt::StrongFocus);
-    k->setToolTip(QStringLiteral("Sprache / Language"));
-    auto *menue = new QMenu(k);
-    auto *stil = new Flaggenmenuestil;
-    stil->setParent(menue);
-    menue->setStyle(stil);
-    auto *gruppe = new QActionGroup(menue);
-    const auto eintrag = [&](const QString &name, const QString &flagge, Oberflaechensprache s) {
-        const QIcon symbol = flaggensymbol(flagge);
-        QAction *a = menue->addAction(symbol, name);
-        a->setIconVisibleInMenu(true); // macOS blendet Symbole in Menüs sonst aus
-        a->setCheckable(true);
-        gruppe->addAction(a);
-        if (s == aktiveSprache()) {
-            a->setChecked(true);
-            k->setIcon(symbol);
-            k->setText(name);
-            k->setAccessibleName(QStringLiteral("Sprache / Language: %1").arg(name));
-        }
-        connect(a, &QAction::triggered, this, [this, s] {
-            setzeGewaehlteSprache(s);
-            if (s != aktiveSprache())
-                emit spracheGewechselt();
-        });
-        return a;
+    auto *feld = new Sprachfeld(eltern);
+    feld->setObjectName(QStringLiteral("sprachfeld"));
+    feld->setIconSize(kFlaggengroesse);
+    feld->setToolTip(QStringLiteral("Sprache / Language"));
+    feld->setAccessibleName(QStringLiteral("Sprache / Language"));
+    const auto eintrag = [feld](const QString &name, const QString &flagge, Oberflaechensprache s) {
+        feld->addItem(flaggensymbol(flagge), name, static_cast<int>(s));
+        if (s == aktiveSprache())
+            feld->setCurrentIndex(feld->count() - 1);
     };
     eintrag(QStringLiteral("Deutsch"), QStringLiteral("land/GER"), Oberflaechensprache::Deutsch);
-    eintrag(QStringLiteral("English"), QStringLiteral("land/GBR"), Oberflaechensprache::Englisch)
-        ->setEnabled(englischVerfuegbar());
-    k->setMenu(menue);
-    return k;
+    eintrag(QStringLiteral("English"), QStringLiteral("land/GBR"), Oberflaechensprache::Englisch);
+    if (auto *modell = qobject_cast<QStandardItemModel *>(feld->model()); modell && !englischVerfuegbar())
+        modell->item(1)->setEnabled(false);
+    connect(feld, &QComboBox::activated, this, [this, feld](int i) {
+        const auto s = static_cast<Oberflaechensprache>(feld->itemData(i).toInt());
+        setzeGewaehlteSprache(s);
+        if (s != aktiveSprache())
+            emit spracheGewechselt();
+    });
+    return feld;
 }
 
 void AuswahlSeite::setzeOrdner(const QString &pfad, bool merken)

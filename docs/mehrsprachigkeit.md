@@ -21,7 +21,7 @@ Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe
 ## Oberfläche
 
 - `src/app/sprache.*`: Wahl speichern (`oberflaeche/sprache` in den Rechnereinstellungen), Übersetzungen laden, Datums- und Zahlenformate umstellen.
-- Sprachknopf der Startseite: `AuswahlSeite::baueSprachknopf` in `src/app/auswahl.cpp`. Flagge und Name in der eigenen Sprache, damit man ihn ohne Deutschkenntnisse findet. Eine neue Sprache braucht dort und in `baueSprachmenue` einen Eintrag.
+- Sprachfeld der Startseite: `AuswahlSeite::baueSprachfeld` in `src/app/auswahl.cpp`. Flagge und Name in der eigenen Sprache, damit man es ohne Deutschkenntnisse findet. Eine neue Sprache braucht dort und in `baueSprachmenue` einen Eintrag.
 - Vorgabe ist Deutsch, auch auf einem englischen System. Eine Einstellung „wie das System“ gibt es nicht.
 - `TANZTURNIER_SPRACHE=de|en` geht der gespeicherten Wahl vor.
 - `--selbsttest`, `--druck-beispiele` und `--video-…` laufen immer deutsch; im Video-Prüfstand stellt der Befehl `sprache` die Einblendungen auf Englisch.

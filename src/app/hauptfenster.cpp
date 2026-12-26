@@ -1770,13 +1770,12 @@ void Hauptfenster::verbindeRahmen()
     connect(m_rahmen, &NativRahmen::aktion, this, [this](const QString &name) {
         if (zeigtAuswahl())
             return;
+        // Was gerade nicht geht, zeigt die Leiste nicht (schalteNebenAktionen).
         if (name == QLatin1String("checkin"))
             oeffneCheckinHeute();
-        else if (m_nurAnsicht)
-            statusBar()->showMessage(nurAnsichtText(), 6000);
         else if (name == QLatin1String("neu"))
             neuesTurnier();
-        else if (name == QLatin1String("drucken"))
+        else if (name == QLatin1String("drucken")) // rein lesend, auch „nur Ansicht“
             oeffneDruckDialog(gewaehltesTurnier(), -1);
     });
 }
@@ -3929,6 +3928,17 @@ void Hauptfenster::schalteNebenAktionen()
         a->setEnabled(offen);
     for (QAction *a : m_designerAktionen)
         a->setEnabled(offen && !m_nurAnsicht);
+    if (!offen)
+        m_filter->clear(); // sonst filterte die nächste Veranstaltung nach einer Suche, die niemand mehr sieht
+    if (!m_rahmen)
+        return;
+    QStringList aktionen;
+    if (offen) {
+        if (!m_nurAnsicht)
+            aktionen << QStringLiteral("neu");
+        aktionen << QStringLiteral("checkin") << QStringLiteral("drucken") << QStringLiteral("suche");
+    }
+    m_rahmen->zeigeAktionen(aktionen);
 }
 
 bool Hauptfenster::setzeNurAnsicht(bool an)

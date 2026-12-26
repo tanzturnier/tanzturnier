@@ -759,6 +759,7 @@ Gebaut:
 - **Inhalt bleibt Inhalt.** Druck, PDF, HTML-Export, Web-Seiten (`src/server`, `src/html`), Videoeinblendungen und das Blatt im Designer behalten ihre festen Farben, weil Papier weiß ist.
 - **Mac-Muster** (nur macOS, unter `Q_OS_MACOS`):
   - vereinheitlichte Titel- und Werkzeugleiste im Hauptfenster;
+  - die Werkzeugleiste zeigt nur, was gerade geht: ohne geöffnete Veranstaltung ist sie leer, am Arbeitsplatz „nur Ansicht“ fehlt „Neues Turnier“ (`NativRahmen::zeigeAktionen`);
   - „Über“ und „Beenden“ im Programmmenü (`AboutRole`, `QuitRole`);
   - Tastenkürzel über `QKeySequence::StandardKey` bzw. `Qt::CTRL`, das auf dem Mac ⌘ ergibt;
   - kleine Rückfragen, die zu genau einem Fenster gehören, als Sheet über `alsSheet()`, also fenstermodal. Unter Windows/Linux bleiben sie anwendungsmodal.
@@ -1407,3 +1408,4 @@ flowchart LR
 | 2026-12-26 | AppImage läuft ab glibc 2.34 (7.1): glibc und libstdc++ als Reserve im Paket, Start dann über den mitgelieferten Lader | Fehlermeldung von AlmaLinux 9.9, Nutzerauftrag |
 | 2026-12-26 | Paketvorrat sichtbar (ADR-33, `docs/updates.md`): Anzeige in der Statusleiste und Übersicht je System; `Updatevorrat` fragt erst alle Verzeichnisse ab und führt je System einen Stand | Nutzerauftrag |
 | 2026-12-26 | Ein Unterordner je Veranstaltung, vorhandene Dateien werden eingeordnet (8.3, ADR-02 ergänzt, ADR-35 neu); Test `tst_ordner` | Nutzerauftrag |
+| 2026-12-26 | Werkzeugleiste auf dem Mac zeigt nur Knöpfe, die etwas bewirken (8.12, `NativRahmen::zeigeAktionen`); Sprachauswahl der Startseite als Auswahlfeld des Systems | Nutzerauftrag |
