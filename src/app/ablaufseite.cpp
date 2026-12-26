@@ -3154,10 +3154,10 @@ void AblaufSeite::fuelleRundenermittlung()
 {
     Turnier *t = turnier();
     m_rundenForm->setRowVisible(m_aufstellungRunde, hatAufstellung(*t));
-    m_rundenForm->setRowVisible(m_tanzfolge, verbandDesTurniers(*t) == Verband::WDSF && effektiveTaenze(*t, *r).size() > 1);
     Runde *r = runde();
     if (!r)
         return;
+    m_rundenForm->setRowVisible(m_tanzfolge, verbandDesTurniers(*t) == Verband::WDSF && effektiveTaenze(*t, *r).size() > 1);
     m_fuellt = true;
     const bool ajs = istAjsRunde(*r);
     const bool vorrunde = istAuswahlrunde(*r);
@@ -3389,7 +3389,10 @@ bool AblaufSeite::setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze)
         meldung(tr("Tanzfolge"), kernText(grund));
         return false;
     }
-    vermerke(*t, jetzt(), "Tanzfolge", satz("%1: Tanzfolge geändert: %2", rundenName(*t, t->ablauf.runde), verbinde(taenze, ", ")));
+    std::string folge;
+    for (const std::string &tanz : taenze)
+        folge += (folge.empty() ? "" : ", ") + tanz;
+    vermerke(*t, jetzt(), "Tanzfolge", satz("%1: Tanzfolge geändert: %2", rundenName(*t, t->ablauf.runde), folge));
     geaendert();
     aktualisiere();
     return true;
