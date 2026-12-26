@@ -401,6 +401,14 @@ Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, 
 - Starter ohne MIN: Steht genau ein Paar mit beiden Namen im Bestand (Schreibweise, Akzente und Reihenfolge egal), schlägt die Prüfung MIN und Paarkennung vor. „Gefundene MIN und Paarkennungen eintragen“ füllt nur leere Felder.
 - Onlineprüfung: `person/{min}` und `couple/{id}` je Person und Paar. Nur dort stehen Status, Ablaufdatum und Sperren für Ranglistenturniere, Meisterschaften und Cups; geprüft wird gegen den Turniertag. Probe Cluj (8643): 414 Personen und 188 Paare, gut drei Minuten.
 - Suche im Bestand nach Name, MIN oder Paarkennung, ohne Internet.
+- Stammdaten (2026-12-26): Wertungsrichter und Turnierleitung zeigen die Spalte „Lizenzen (WDSF)“, dazu die Personalplanung in ihrer Spalte „Lizenzen“. Abgefragt wird mit `person/{min}` (`WdsfMinPruefer`, `WdsfLizenzspalte`):
+  - von selbst, sobald eine WDSF-ID eingetragen und das Feld verlassen ist, und nach der Antwort der ESV zu einer DTV-ID, wenn die Person danach eine MIN hat;
+  - für die ganze Liste mit „Lizenzen aus der WDSF“ und im Hintergrund, wenn eine Veranstaltung frisch aus der WDSF-Datenbank angelegt ist;
+  - beim Starter nach dem Eintragen der WDSF-ID, nur als Meldung und ohne Speichern.
+  - Ohne Token oder ohne Netz antwortet der gültige Bestand auf dem Rechner (nur Art und Division). Fehlt beides, geschieht beim Eintragen nichts.
+  - Name und Nation der WDSF füllen nur leere Felder. Weicht der Nachname ab, steht es in der Meldung.
+  - Gespeichert an der Person (`wdsfLizenzen`: MIN, Lizenzen mit Status, Ablauf und Sperren, Tag des Abrufs), additiv in der Datei. Der Stand gilt nur für die MIN, zu der er geholt wurde. Beim Öffnen wird nicht abgefragt.
+  - Rot ist „unbekannt“ oder „keine aktive Lizenz“ am letzten Tag der Veranstaltung, aber nur, wenn sie ein WDSF-Turnier hat. Ob die Lizenz zur Aufgabe passt, beurteilen weiterhin die Lizenzprüfung und die Personalplanung; diese nimmt den gespeicherten Stand bis sieben Tage nach dem Abruf, sofern kein neuerer Bestand da ist.
 - Probe 2026-12-24 mit `wdsf_abfrage bestand <datei>` und `wdsf_abfrage lizenzen 8643 <datei>|online`: 446 Starter und Offizielle geprüft. Ohne Internet ein Paar mit Fehler (Herr nicht mehr im Bestand), online derselbe Fall mit Grund (Lizenz „Expired“ seit 2026-11-01, Paar „Retired“) und zusätzlich eine Sperre für Meisterschaften.
 - Nicht gebaut: Formationen (der Bestand führt keine Teams), Prüfung von Altersgruppe und Staatsangehörigkeit, Beisitzer und Auswerter, Lizenzgrad der Wertungsrichter.
 

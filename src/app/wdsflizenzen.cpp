@@ -7,6 +7,7 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
+#include "wdsfdialog.h" // ladeWdsfToken()
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -20,6 +21,7 @@
 #include <QRadioButton>
 #include <QTabWidget>
 #include <QTableWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -315,6 +317,224 @@ void warneDjLizenz(QWidget *eltern, const Veranstaltung &v, const Turnier &t, co
     if (leitungslizenzErsatz())
         return leitungslizenzErsatz()(texte.join(QLatin1Char('\n')));
     Systemmeldung::warning(eltern, WdsfLizenzDialog::tr("DJ-Lizenz prüfen"), texte.join(QLatin1Char('\n')));
+}
+
+// --- Lizenzstand an der Person ---------------------------------------------------
+
+namespace {
+QDate tagAus(const std::string &s)
+{
+    return QDate::fromString(QString::fromStdString(s).left(10), Qt::ISODate);
+}
+std::string iso(const QDate &d)
+{
+    return d.isValid() ? d.toString(Qt::ISODate).toStdString() : std::string();
+}
+bool istAktiv(const WdsfLizenzeintrag &l, const QDate &tag)
+{
+    const QDate bis = tagAus(l.gueltigBis);
+    return (l.status.empty() || QString::fromStdString(l.status).compare(QLatin1String("Active"), Qt::CaseInsensitive) == 0)
+           && (!bis.isValid() || bis >= tag);
+}
+QString lizenzname(const WdsfLizenzeintrag &l)
+{
+    const QString art = QString::fromStdString(l.art);
+    return l.division.empty() ? art : QStringLiteral("%1 (%2)").arg(art, QString::fromStdString(l.division));
+}
+WdsfLizenzstand standAus(const WdsfPerson &p, int min, const QDate &abgerufen)
+{
+    WdsfLizenzstand s;
+    s.min = min;
+    s.abgerufen = iso(abgerufen);
+    for (const WdsfLizenz &l : p.lizenzen)
+        s.lizenzen.push_back({l.art.toStdString(), l.status.toStdString(), l.division.toStdString(), iso(l.gueltigBis), iso(l.ranglisteGesperrtBis),
+                              iso(l.meisterschaftGesperrtBis)});
+    return s;
+}
+} // namespace
+
+QDate wdsfLizenztag(const Veranstaltung &v)
+{
+    for (const std::string *s : {&v.datumBis, &v.datumVon})
+        if (const QDate d = tagAus(*s); d.isValid())
+            return d;
+    return QDate::currentDate();
+}
+
+QString wdsfLizenztext(const WdsfLizenzstand &l, const QDate &tag)
+{
+    if (l.abgerufen.empty())
+        return {};
+    if (l.unbekannt)
+        return WdsfLizenzDialog::tr("der WDSF unbekannt");
+    QStringList aktive, uebrige;
+    for (const WdsfLizenzeintrag &x : l.lizenzen) {
+        if (istAktiv(x, tag))
+            aktive << lizenzname(x);
+        else if (const QDate bis = tagAus(x.gueltigBis); bis.isValid() && bis < tag)
+            uebrige << WdsfLizenzDialog::tr("%1 – gültig nur bis %2").arg(lizenzname(x), datum(bis));
+        else
+            uebrige << QStringLiteral("%1 – %2").arg(lizenzname(x), QString::fromStdString(x.status));
+    }
+    if (aktive.isEmpty())
+        aktive << WdsfLizenzDialog::tr("keine aktive Lizenz");
+    aktive << uebrige;
+    aktive.removeDuplicates();
+    return aktive.join(QStringLiteral(", "));
+}
+
+QString wdsfLizenzherkunft(const WdsfLizenzstand &l)
+{
+    if (l.abgerufen.empty())
+        return WdsfLizenzDialog::tr("Noch nicht bei der WDSF abgefragt.");
+    QStringList t{WdsfLizenzDialog::tr("Stand der WDSF vom %1. Seither kann sich etwas geändert haben.").arg(datum(tagAus(l.abgerufen)))};
+    for (const WdsfLizenzeintrag &x : l.lizenzen) {
+        QStringList teile{lizenzname(x)};
+        if (!x.status.empty())
+            teile << QString::fromStdString(x.status);
+        if (const QDate d = tagAus(x.gueltigBis); d.isValid())
+            teile << WdsfLizenzDialog::tr("gültig bis %1").arg(datum(d));
+        if (const QDate d = tagAus(x.ranglisteGesperrtBis); d.isValid())
+            teile << WdsfLizenzDialog::tr("für Ranglistenturniere gesperrt bis %1").arg(datum(d));
+        if (const QDate d = tagAus(x.meisterschaftGesperrtBis); d.isValid())
+            teile << WdsfLizenzDialog::tr("für Meisterschaften und Cups gesperrt bis %1").arg(datum(d));
+        t << teile.join(QStringLiteral(", "));
+    }
+    t.removeDuplicates();
+    return t.join(QLatin1Char('\n'));
+}
+
+bool wdsfLizenzAuffaellig(const WdsfLizenzstand &l, const QDate &tag)
+{
+    return !l.abgerufen.empty()
+           && (l.unbekannt || std::none_of(l.lizenzen.begin(), l.lizenzen.end(), [&](const WdsfLizenzeintrag &x) { return istAktiv(x, tag); }));
+}
+
+WdsfPerson wdsfPersonAus(const WdsfLizenzstand &l, const QString &name)
+{
+    WdsfPerson p;
+    p.min = l.min;
+    p.name = name;
+    for (const WdsfLizenzeintrag &x : l.lizenzen) {
+        WdsfLizenz z;
+        z.art = QString::fromStdString(x.art);
+        z.status = QString::fromStdString(x.status);
+        z.division = QString::fromStdString(x.division);
+        z.gueltigBis = tagAus(x.gueltigBis);
+        z.ranglisteGesperrtBis = tagAus(x.ranglisteGesperrtBis);
+        z.meisterschaftGesperrtBis = tagAus(x.meisterschaftGesperrtBis);
+        p.lizenzen << z;
+    }
+    return p;
+}
+
+WdsfPrueferErsatz &wdsfPrueferErsatz()
+{
+    static WdsfPrueferErsatz e;
+    return e;
+}
+
+QString WdsfMinPruefer::Ergebnis::text(const QDate &tag) const
+{
+    if (stand.abgerufen.empty())
+        return fehler;
+    const QString t = wdsfLizenztext(stand, tag);
+    return ausBestand ? WdsfLizenzDialog::tr("%1 (aus dem Bestand vom %2)").arg(t, datum(tagAus(stand.abgerufen))) : t;
+}
+
+WdsfMinPruefer::WdsfMinPruefer(QObject *eltern) : QObject(eltern)
+{
+    if (const QUrl basis = wdsfPrueferErsatz().basis; !basis.isEmpty()) {
+        m_client.setzeBasis(basis);
+        m_client.setzeAbstaende(0, 0, 0, 0, 5000);
+    }
+}
+
+const WdsfBestand *WdsfMinPruefer::bestand()
+{
+    if (!m_bestandGelesen) {
+        m_bestandGelesen = true;
+        const QString ort = wdsfPrueferErsatz().bestand.isEmpty() ? wdsfBestandDatei() : wdsfPrueferErsatz().bestand;
+        auto b = std::make_unique<WdsfBestand>();
+        if (QFile::exists(ort) && ladeWdsfBestand(*b, ort) && !b->leer() && !b->abgelaufen())
+            m_bestand = std::move(b);
+    }
+    return m_bestand.get();
+}
+
+WdsfMinPruefer::Ergebnis WdsfMinPruefer::ausBestand(int min)
+{
+    // Der Bestand führt alle aktiven Personen: Wer fehlt, hat keine aktive Lizenz.
+    Ergebnis r;
+    r.ausBestand = true;
+    if (const WdsfPerson *p = m_bestand->person(min)) {
+        r.gefunden = true;
+        r.daten = *p;
+    }
+    r.stand = standAus(r.daten, min, m_bestand->stand.date());
+    return r;
+}
+
+void WdsfMinPruefer::abbrechen()
+{
+    ++m_lauf;
+    m_client.abbrechen();
+    m_offen = 0;
+    m_bestand.reset();
+    m_bestandGelesen = false;
+}
+
+bool WdsfMinPruefer::pruefe(int min, bool rueckfrage, std::function<void(const Ergebnis &)> antwort)
+{
+    if (min <= 0)
+        return false;
+    // Ein neues Token verwirft laufende Anfragen: erst setzen, wenn keine mehr offen ist.
+    if (m_offen == 0) {
+        m_bestandGelesen = false; // vielleicht inzwischen neu geladen oder abgelaufen
+        m_bestand.reset();
+        if (const QString token = ladeWdsfToken(rueckfrage).trimmed(); token != m_token) {
+            m_token = token;
+            m_client.setzeToken(token);
+        }
+    }
+    const auto fertig = [this, lauf = m_lauf, antwort = std::move(antwort)](const Ergebnis &e) {
+        if (lauf != m_lauf)
+            return;
+        if (--m_offen == 0) {
+            m_bestand.reset();
+            m_bestandGelesen = false;
+        }
+        antwort(e);
+    };
+    if (m_token.isEmpty()) {
+        if (!bestand())
+            return false;
+        ++m_offen;
+        QTimer::singleShot(0, this, [fertig, e = ausBestand(min)] { fertig(e); });
+        return true;
+    }
+    ++m_offen;
+    m_client.person(min, [this, min, fertig](const WdsfErgebnis<WdsfPerson> &e) {
+        using Art = WdsfFehler::Art;
+        const Art art = e.fehler.art;
+        Ergebnis r;
+        if (e.ok() && e.wert.min > 0) {
+            r.gefunden = true;
+            r.daten = e.wert;
+            r.stand = standAus(e.wert, min, QDate::currentDate());
+        } else if (art == Art::NichtGefunden) {
+            r.unbekannt = true;
+            r.stand = standAus({}, min, QDate::currentDate());
+            r.stand.unbekannt = true;
+        } else if ((art == Art::Netz || art == Art::Server || art == Art::ZuVieleAnfragen) && bestand()) {
+            r = ausBestand(min);
+        } else {
+            r.fehler = e.ok() ? WdsfLizenzDialog::tr("Die Antwort der WDSF nennt keine Person.") : e.fehler.text;
+            r.aussichtslos = art == Art::Netz || art == Art::Zertifikat || art == Art::Token || art == Art::Verboten || art == Art::ZuVieleAnfragen;
+        }
+        fertig(r);
+    });
+    return true;
 }
 
 } // namespace tz

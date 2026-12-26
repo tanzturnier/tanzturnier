@@ -76,7 +76,7 @@ paket/linux/pruefen.sh paket amd64    # Pakete für x86_64, auf Apple Silicon em
 ```
 
 - Image `paket/linux/Dockerfile` (Debian 13, Qt 6.8.2), Quellbaum nur lesend eingehängt, Build je Architektur im Docker-Volume `tanzturnier-linux-build-<arm64|amd64>`.
-- Nur die Papiererfassung (Sekunden statt Minuten): `TANZTURNIER_SELBSTTEST_TEIL=erfassung` davor setzen; nur der Turnierablauf vom Start bis zum Abschluss mit 7 und 14 Paaren: `TANZTURNIER_SELBSTTEST_TEIL=ablauf`.
+- Nur die Papiererfassung (Sekunden statt Minuten): `TANZTURNIER_SELBSTTEST_TEIL=erfassung` davor setzen; nur der Turnierablauf vom Start bis zum Abschluss mit 7 und 14 Paaren: `TANZTURNIER_SELBSTTEST_TEIL=ablauf`; nur Zugang, Abrufe und Lizenzen der WDSF: `TANZTURNIER_SELBSTTEST_TEIL=wdsf`.
 - Läuft als normaler Benutzer. Als root scheitert der Selbsttest „Speichern in schreibgeschützten Ordner“, weil root dort schreiben darf; das ist kein Programmfehler.
 - Zweite Angabe `arm64` oder `amd64`, sonst die Architektur des Rechners.
 - `paket amd64` und `alles amd64` laden `.deb`, `.rpm` und AppImage hoch, sobald alle drei fertig sind, wenn FTP-Daten in `.env` stehen (`docs/updates.md`). Nur bauen: `TANZTURNIER_HOCHLADEN=0` davor.

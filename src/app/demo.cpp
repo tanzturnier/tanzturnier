@@ -1313,7 +1313,12 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
         const QString englisch = dateimenue();
         richteSpracheEin(Oberflaechensprache::Deutsch);
         const QString deutsch = dateimenue();
-        pruefe(englisch == QStringLiteral("&File|English") && deutsch == QStringLiteral("&Datei|Deutsch"),
+#ifdef Q_OS_MACOS // dort heißt das Menü „Ablage“, ohne Kürzel
+        const bool stimmt = englisch == QStringLiteral("File|English") && deutsch == QStringLiteral("Ablage|Deutsch");
+#else
+        const bool stimmt = englisch == QStringLiteral("&File|English") && deutsch == QStringLiteral("&Datei|Deutsch");
+#endif
+        pruefe(stimmt,
                QStringLiteral("Sprachwechsel im laufenden Programm: %1, zurück %2").arg(englisch, deutsch));
     }
     // Die Zugänge zu den Verbänden gehören zum Rechner: ein Menüpunkt, auch ohne geöffnete Veranstaltung.
@@ -4474,6 +4479,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablauf")) { // nur zwei Turniere durch alle Schritte
         ablaufTest(f, 7, bildPfad);
         ablaufTest(f, 14, bildPfad);
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("wdsf")) { // nur Zugang, Abrufe und Lizenzen der WDSF
+        wdsfTest([](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     checkinTest(f, bildPfad);

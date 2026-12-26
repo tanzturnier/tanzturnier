@@ -537,6 +537,7 @@ void AuswahlSeite::wdsfAnlegen()
                        + (b.runden > 0 ? QStringLiteral("\n\n") + wdsfErgebnisText(b) : QString());
     zeigeWdsfBericht(this, tr("Veranstaltung angelegt"), text, b.hinweise);
     emit oeffnen(pfad);
+    emit ausWdsfAngelegt();
 }
 
 void AuswahlSeite::demoAnlegen()

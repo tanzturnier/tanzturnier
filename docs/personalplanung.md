@@ -74,6 +74,9 @@ Annahmen, die mit dem DTV noch nicht geklärt sind:
 Die Lizenzen kommen aus dem Abruf bei der ESV (je Person gespeichert) oder aus dem
 örtlichen Bestand des Lizenzjahrs. Fehlt beides, steht „?“, nie „✓“.
 
+Bei WDSF-Turnieren zählt die WDSF-Lizenz: der an der Person gespeicherte Abruf
+(höchstens sieben Tage alt) oder der heruntergeladene Bestand, je nachdem, was neuer ist.
+
 ## Zeiten
 
 Maßgeblich ist der Zeitplan, am Turniertag die Prognose. Beendete Blöcke zählen
