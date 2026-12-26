@@ -687,7 +687,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     if (los)
         hinweis = tx("Kleine Ziffer im Feld = Gruppe; Gruppeneinteilung ") + herkunftText(r->auslosung);
 
-    // Schnitt der Zettel wie gewohnt:
+    // Schnitt der Zettel:
     //  - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und einer
     //    Summenzeile, die Startnummern in Blöcken zu 15 untereinander. Passt
     //    das nicht auf ein Blatt (großes Feld), je Tanz ein Zettel ohne

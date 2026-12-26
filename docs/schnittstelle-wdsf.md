@@ -223,7 +223,7 @@ Anbindung an die API v2: zuerst lesend, das Hochladen von Ergebnissen ist gebaut
 
 ### Zugangsdaten
 
-- Ein API-Token je Rechner, wie im Altprogramm unter Optionen → Online. Die v2 kennt keinen Benutzernamen; das Token geht im Kopf `X-WDSF-API-Key` mit.
+- Ein API-Token je Rechner. Die v2 kennt keinen Benutzernamen; das Token geht im Kopf `X-WDSF-API-Key` mit.
 - Es liegt nur im Geheimspeicher (`upload/zugangsdaten.h`, Konto `wdsf-api|token`), nie in der Veranstaltungsdatei, nie in den Einstellungen, nie in einer Meldung.
 - Nur https; http nur zu diesem Rechner (Tests). Weiterleitungen werden nicht befolgt. Ohne Token geht keine Anfrage hinaus.
 - Eine Sandbox-Einstellung gibt es nicht: Die Wiki beschreibt eine Sandbox nur für v1, und gelesen wird ohnehin aus dem echten Bestand.
@@ -231,7 +231,7 @@ Anbindung an die API v2: zuerst lesend, das Hochladen von Ergebnissen ist gebaut
 
 ### Aufrufe
 
-| Aufruf in `WdsfClient` | Pfad unter `/api/2` | Entspricht im Altprogramm |
+| Aufruf in `WdsfClient` | Pfad unter `/api/2` | Wofür |
 |---|---|---|
 | `personenExport`, `paareExport` | `person/export`, `couple/export` | DB herunterladen |
 | `personen`, `paare` | `person`, `couple` (Filter Name, MIN, Land, Altersgruppe, Division, Lizenzart; Name auch phonetisch) | Person in DB suchen, Starter ohne MIN prüfen (dort offline, hier auch online möglich) |
@@ -395,7 +395,7 @@ Gebaut 2026-12-24: `src/wdsf/wdsfrangliste.cpp` (`wdsfRanglisteZumTurnier`, `wds
 Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, `pruefeWdsfLizenzen`, `ergaenzeWdsfKennungen`, `WdsfLizenzabruf`), Dialog `src/app/wdsflizenzen.*`, Menü Turnier, „WDSF: Bestand und Lizenzen …“.
 
 - Bestand: `person/export` und `couple/export` liefern in zwei Abrufen alle aktiven Personen mit Lizenzart und Division und alle aktiven Paare mit beiden MIN (2026-12-24: 23 519 Personen, 6 044 Paare, zusammen 13 MB, fünf Sekunden). Abgelegt wird gepackt in einer Datei im Datenordner des Programms (`wdsf/bestand.tzb`, rund 640 KB), eine für alle Veranstaltungen.
-- Gültigkeit: sieben Tage ab Abruf (`WdsfBestand::gueltigTage`), wie beim Altprogramm. Der Dialog zeigt „gültig bis“. Ein abgelaufener Bestand sperrt die Prüfung ohne Internet, bis er neu geholt ist; die Suche bleibt möglich.
+- Gültigkeit: sieben Tage ab Abruf (`WdsfBestand::gueltigTage`). Der Dialog zeigt „gültig bis“. Ein abgelaufener Bestand sperrt die Prüfung ohne Internet, bis er neu geholt ist; die Suche bleibt möglich.
 - Prüfung ohne Internet: für alle WDSF-Turniere der Veranstaltung jedes Paar, jeder Solist, jeder Wertungsrichter, die Chairperson und jeder DJ (`Rollen::musikIds`). Die MIN der Offiziellen kommt aus dem Feld WDSF-ID, ersatzweise aus der DTV-ID (ältere Dateien). Fehler: MIN fehlt, Person steht nicht im Bestand (keine aktive Lizenz), keine Lizenz der verlangten Art (Athlete, Adjudicator, Chairperson, DJ), die beiden sind nicht als aktives Paar geführt, Paarkennung und MIN passen nicht zusammen. Hinweise: Name zur MIN weicht ab, Lizenz nur in einer anderen Division.
 - DJ: Bei WDSF-Turnieren braucht er eine WDSF-Lizenz. Wer im Turnier unter Musik/DJ neu gewählt wird, löst sofort eine Warnung aus, wenn die MIN fehlt oder der gültige Bestand keine Lizenz führt (`warneDjLizenz`). Die Lizenzart ist als `DJ` angenommen, wie `task` beim Offiziellen; an echten Daten noch zu prüfen. Ob Grad A oder B reicht, prüft das Programm nicht, der Bestand nennt keinen Grad.
 - Starter ohne MIN: Steht genau ein Paar mit beiden Namen im Bestand (Schreibweise, Akzente und Reihenfolge egal), schlägt die Prüfung MIN und Paarkennung vor. „Gefundene MIN und Paarkennungen eintragen“ füllt nur leere Felder.

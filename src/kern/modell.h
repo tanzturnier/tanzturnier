@@ -310,7 +310,7 @@ struct Schrittvermerk {
 // Eingabe einer Kreuzrunde: Einzelkreuze je Wertungsrichter (wie der Zettel)
 // oder nur die Kreuzsumme je Paar.
 enum class Eingabeart { Einzelkreuze, Kreuzsumme };
-// Maske und Reihenfolge der Eingabe von Hand (docs/eingabemasken-vergleich.md).
+// Maske und Reihenfolge der Eingabe von Hand (docs/eingabemasken.md).
 // Zettel: nach der Runde, ein Zettel je Wertungsrichter mit allen Tänzen (bei Kreuzsumme: eine Summe je Paar).
 // Tanz / TanzOffen: nach jedem Tanz alle Wertungsrichter; offen = Paar für Paar, wie angesagt (nur Platzierungsrunde).
 // Summenzettel (nur Kreuzsumme): die Kreuzsummen, die auf dem Zettel jedes Wertungsrichters stehen.

@@ -1,0 +1,55 @@
+# Eingabe der Wertungen
+
+Stand 2026-12-25. Ziel: Wertungen vom Papierzettel zügig und ohne Maus eintippen, in Vorrunde und Endrunde.
+
+## Eingabearten
+
+Gewählt wird die Eingabe hier je Runde im Schritt **Runde**, Feld **Eingabe**. Vorgabe für die erste Runde und die Endrunde ist die Eingabe der zuletzt beendeten gleichartigen Runde der Veranstaltung, sonst „Zettel für Zettel“.
+
+| Runde | Eingabe | Ablauf |
+|---|---|---|
+| Vorrunde | Einzelkreuze nach der Runde (Zettel für Zettel) | ein Wertungsrichter, alle Tänze |
+| Vorrunde | Einzelkreuze nach jedem Tanz | ein Tanz, Wertungsrichter nacheinander, mit Schnelleingabe |
+| Vorrunde | Kreuzsummen je Wertungsrichter nach der Runde | je Wertungsrichter eine Zahl je Paar |
+| Vorrunde | Nur Kreuzsumme je Paar | eine Zahl je Paar für das ganze Gericht |
+| Endrunde | Plätze nach der Runde (Zettel für Zettel) | ein Wertungsrichter, alle Tänze |
+| Endrunde | Plätze nach jedem Tanz, verdeckt | ein Tanz, Spalte für Spalte (Zettel) |
+| Endrunde | Plätze nach jedem Tanz, offen | ein Tanz, Zeile für Zeile (wie angesagt) |
+
+In der Endrunde führt „nach der Runde“ zum Zettel mit allen Tänzen, weil das Papier so aussieht.
+
+Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5).
+
+## Tasten
+
+| Maske | Tasten |
+|---|---|
+| Kreuze | `x` `1` `+` `*` Leertaste = Kreuz; `-` `0` `/` = kein Kreuz; springt von selbst weiter |
+| Schnelleingabe | Startnummer + Eingabe = Kreuz, nochmals = zurücknehmen; Eingabe im leeren Feld = Zettel übernehmen; fremde Nummer wird gemeldet |
+| Kreuzsummen | eine Ziffer je Paar, springt weiter; mehr Kreuze als Tänze werden nicht angenommen |
+| Plätze | Ziffern, `L` = Lift; Ausrechnung, Platz und laufende Summe stehen daneben; doppelte Plätze sofort rot |
+| alle | Rücktaste = letzte Eingabe zurück; Bild auf/ab = voriger/nächster Zettel (Endrunde: Tanz); Alt + Kennung holt einen Wertungsrichter |
+
+## Prüfungen und Anzeige
+
+- **Falsche Kreuzzahl:** Die Maske hält an und nennt Ist und Soll. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel.
+- **Falsche Summe** bei Kreuzsummen je Wertungsrichter (Soll = Kreuzvorgabe × Tänze): ebenso.
+- **Doppelter Platz:** Beide Felder werden rot gefärbt und umrandet. Die Eingabetaste hält am Ende des Tanzes an und springt zur falschen Spalte.
+- **Leere Felder:** Die Kreuze reichen, leere Felder werden beim Übernehmen zu Strichen.
+- **Alle Wertungsrichter sichtbar:** Neben dem Zettel stehen die übrigen, getippt wird weiter ein Zettel nach dem anderen.
+- **Stand oben:** Bei Eingabe nach jedem Tanz zählt er fertige Tänze, sonst Zettel.
+- **Doppelt gedrückte Eingabetaste** übernimmt nicht auch den nächsten Zettel.
+
+## Umstellen während der Runde
+
+- Zwischen den Masken für Einzelkreuze und zwischen denen für Plätze: Eingaben bleiben erhalten.
+- Von Kreuzsummen je Wertungsrichter zu Kreuzsummen je Paar: Die Summen bleiben, die Aufteilung entfällt.
+- Alle anderen Wechsel verwerfen die Kreuze der Runde, nach Rückfrage.
+
+## Nicht enthalten
+
+Halbkreuze und Mannschaftswertung, geteilte und addierte Vorrunden, A-/B-Finale, Finale mit Kür und Double Final. Sie betreffen die Turnierart, nicht die Eingabe.
+
+## Quelltext
+
+`src/kern/eingabemaske.*` (Zustände, Summen, Ausrechnung), `src/app/tanzmaske.*` (Maske), `AblaufSeite::waehleEingabe`. Tests: `tst_eingabemaske` und der Selbsttest („Eingabemasken …“).

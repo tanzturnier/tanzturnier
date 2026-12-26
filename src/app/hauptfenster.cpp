@@ -712,7 +712,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.rundeAbgeschlossen = [this](int turnierId) {
         m_liveExport->ausloesen(turnierId);
         // TV-/Grafik-Export (src/tvexport): gleiche Auslösung, eigener Ordner,
-        // Altprogramm-kompatible CSV/XML-Dateien. Nur wenn ein Ordner gesetzt ist.
+        // CSV/XML-Dateien im Format der Sendergrafik. Nur wenn ein Ordner gesetzt ist.
         if (const QString o = tvExportOrdner(m_veranstaltung); !o.isEmpty()) {
             TvExportOptionen opt;
             opt.turnierId = turnierId;

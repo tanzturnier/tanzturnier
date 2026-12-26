@@ -589,7 +589,7 @@ private:
     }
 
     // --- Wertungsrichterzettel ------------------------------------------------
-    // Aufbau wie gewohnt: Kennzeile, Kopfkasten, darunter Blöcke zu je
+    // Aufbau: Kennzeile, Kopfkasten, darunter Blöcke zu je
     // `zettelFelder` Startnummern (Kopfzeile, je Tanz eine Zeile, bei
     // Kreuzrunden eine Summenzeile), direkt daran der Fußkasten. Maße in mm
     // aus intern.h (zettelmass), damit der Erzeuger die Höhe vorab kennt.

@@ -1,5 +1,5 @@
 // Eingabemaske „alle Wertungsrichter nebeneinander“ im Schritt „Wertungen
-// erfassen“ (docs/eingabemasken-vergleich.md): Zeilen = Paare, Spalten =
+// erfassen“ (docs/eingabemasken.md): Zeilen = Paare, Spalten =
 // Wertungsrichter. Drei Aufgaben:
 //   Kreuze  nach jedem Tanz, Zettel für Zettel; oben die Schnelleingabe, in der
 //           nur die Startnummern mit Kreuz getippt werden

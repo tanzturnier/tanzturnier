@@ -1,7 +1,7 @@
 // TV-/Grafik-Export: nach jeder entschiedenen Runde schreibt das Programm für
 // jedes Turnier CSV- (und XML-)Dateien in einen Ordner, aus dem eine Fernseh-
-// Grafik die aktuellen Stände liest. Das Format ist der bestehenden
-// Altprogramm-Schnittstelle nachgebaut, damit die Grafikseite unverändert
+// Grafik die aktuellen Stände liest. Geschrieben wird das
+// bestehende Dateiformat dieser Grafik, damit die Grafikseite unverändert
 // weiterläuft (der Sender muss nichts anpassen).
 //
 // Erzeugte Dateien je Turnier, unter <ziel>/turnier-<id>/:
@@ -17,11 +17,10 @@
 //   starters.csv : start number,name,country
 //   score als %1.2f; country als voller Ländername (Nation-Code → Name).
 //
-// ACHTUNG – nachzuprüfen an einer echten Altprogramm-Beispieldatei: Die genaue
+// ACHTUNG – nachzuprüfen an einer echten Beispieldatei der Sendergrafik: Die genaue
 // Bedeutung von `score` und `qual`, Encoding/Zeilenende und die exakte
-// Ordnerverschachtelung (beim Altprogramm u. a. ein `TV\`-Ordner sowie `_R\`/`_F\`)
-// sind aus den Programmzeichenketten vom Altprogramm erschlossen, nicht aus
-// einer Beispieldatei bestätigt. Die Feldabbildung ist bewusst an einer Stelle
+// Ordnerverschachtelung (möglich sind auch ein `TV\`-Ordner sowie `_R\`/`_F\`)
+// sind erschlossen und noch an keiner Beispieldatei bestätigt. Die Feldabbildung ist bewusst an einer Stelle
 // gebündelt (zeileFuer), damit sie leicht anzupassen ist.
 //
 // Ablauf in zwei Schritten wie der HTML-Export (src/html): planeTvExport()
