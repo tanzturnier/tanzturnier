@@ -1472,6 +1472,8 @@ QJsonObject nachJson(const Veranstaltung &v)
         QJsonObject o{{"lizenzen", a}, {"abgerufen", q(l.abgerufen)}, {"jahr", l.jahr}};
         if (l.unbekannt)
             o["unbekannt"] = true;
+        if (!l.quelle.empty())
+            o["quelle"] = q(l.quelle);
         return o;
     };
     const auto wdsfstand = [](const WdsfLizenzstand &l) {
@@ -1776,6 +1778,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             l.lizenzen.push_back(jmcStattJmd(s(x)));
         l.jahr = o["jahr"].toInt();
         l.unbekannt = o["unbekannt"].toBool();
+        l.quelle = s(o["quelle"]);
         return l;
     };
     const auto wdsfstand = [](const QJsonValue &w) {

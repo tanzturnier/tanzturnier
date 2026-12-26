@@ -386,6 +386,7 @@ if(Qt6LinguistTools_FOUND)
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfrangliste.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfbestand.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvclient.h" "${PROJECT_SOURCE_DIR}/src/esv/esvclient.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvimport.h" "${PROJECT_SOURCE_DIR}/src/esv/esvimport.cpp"
+        "${PROJECT_SOURCE_DIR}/src/esv/zweimport.h" "${PROJECT_SOURCE_DIR}/src/esv/zweimport.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
     list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|videoeditorprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
     list(JOIN TANZTURNIER_TEXTQUELLEN "\n" TANZTURNIER_TEXTLISTE)

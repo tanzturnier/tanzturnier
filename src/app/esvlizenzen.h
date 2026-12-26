@@ -54,6 +54,7 @@ public:
     struct Ergebnis {
         bool gefunden = false, unbekannt = false;
         QString fehler; // Netz, Anmeldung …
+        bool aussichtslos = false; // Zugang, Netz oder Fassung: weitere Abfragen scheitern genauso
         EsvLizenztraeger daten;
         int jahr = 0; // Lizenzjahr, für das die ESV geantwortet hat
         // Für die Datei: gefunden oder unbekannt ergibt einen Stand von heute, ein Fehler keinen.
@@ -64,11 +65,15 @@ public:
     using QObject::QObject;
     // false: weder im Bestand noch ein Zugang hinterlegt, es wird nichts abgefragt.
     bool pruefe(const QString &dtvId, int jahr, std::function<void(const Ergebnis &)> antwort);
+    // Dasselbe für mehrere, je DTV-ID eine Antwort; Bestand und Zugang werden dafür nur einmal geöffnet.
+    // Liefert, wie viele abgefragt werden. `rueckfrage`: Der Schlüsselspeicher darf nachfragen.
+    int pruefeAlle(const QStringList &dtvIds, int jahr, bool rueckfrage, std::function<void(const QString &dtvId, const Ergebnis &)> antwort);
+    void abbrechen(); // die offenen Antworten kommen nicht mehr
     bool laeuft() const { return m_offen > 0; }
 
 private:
     EsvClient m_client;
-    int m_offen = 0;
+    int m_offen = 0, m_lauf = 0;
 };
 
 // Lizenzträger nach DE-Nummer suchen (1.4.1). Nur die vollständige Nummer; eine

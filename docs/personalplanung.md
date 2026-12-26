@@ -72,7 +72,8 @@ Annahmen, die mit dem DTV noch nicht geklärt sind:
   dafür kennen wir nicht, geprüft wird sie deshalb nicht als solche.
 
 Die Lizenzen kommen aus dem Abruf bei der ESV (je Person gespeichert) oder aus dem
-örtlichen Bestand des Lizenzjahrs. Fehlt beides, steht „?“, nie „✓“.
+örtlichen Bestand des Lizenzjahrs, bei Wertungsrichtern auch aus dem Export des
+ZWE-Portals (`schnittstelle-esv.md` 9.9). Fehlt alles, steht „?“, nie „✓“.
 
 Bei WDSF-Turnieren zählt die WDSF-Lizenz: der an der Person gespeicherte Abruf
 (höchstens sieben Tage alt) oder der heruntergeladene Bestand, je nachdem, was neuer ist.

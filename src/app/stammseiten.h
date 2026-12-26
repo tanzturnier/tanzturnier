@@ -71,6 +71,10 @@ public:
     QTableWidget *tabelle() const { return m_tabelle; }
     // Neuer Eintrag mit nächster Kennung; liefert die ID.
     int fuegeHinzu();
+    // Export des ZWE-Portals (*.zwex) in die Liste übernehmen; das Ergebnis steht unter der Tabelle.
+    // Ist ein Zugang zur ESV hinterlegt, prüft das Programm die Eingelesenen danach dort anhand der DTV-ID.
+    // false: nichts übernommen, der Grund steht in `fehler`.
+    bool importiereZwe(const QString &pfad, QString *fehler = nullptr);
 
 private:
     void zelleGeaendert(QTableWidgetItem *item);
@@ -78,8 +82,11 @@ private:
     void entferne();
     void pruefeEsv(int personId);
     void zeigeEsvStand(int zeile);
+    void gleicheMitEsvAb(const std::vector<int> &personen, const QString &importtext, bool auffaellig);
     QTableWidget *m_tabelle;
     QLabel *m_zaehler;
+    EsvIdPruefer *m_abgleich; // Eingelesene bei der ESV gegenprüfen; eigener, damit eine einzelne Prüfung ihn nicht abbricht
+    QPushButton *m_zwe;
     QLabel *m_esvMeldung;
     EsvIdPruefer *m_esv;
     WdsfLizenzspalte *m_wdsf;

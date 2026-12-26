@@ -12569,6 +12569,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <source>Turnierleiterlizenz prüfen</source>
         <translation>Check Tournament Director licence</translation>
     </message>
+    <message>
+        <source>Aus einem Export des ZWE-Portals, eingelesen am %1, für das Lizenzjahr %2. Bei der ESV nicht abgefragt.</source>
+        <translation>From an export of the ZWE portal, imported on %1, for licence year %2. Not checked with the ESV.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvLizenzsucheDialog</name>
@@ -24856,6 +24860,78 @@ On air it only applies from the next graphic.</translation>
         <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
         <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
     </message>
+    <message>
+        <source>Aus dem ZWE-Portal importieren …</source>
+        <translation>Import from the ZWE portal …</translation>
+    </message>
+    <message>
+        <source>Aus dem ZWE-Portal importieren</source>
+        <translation>Import from the ZWE portal</translation>
+    </message>
+    <message>
+        <source>ZWE-Export (*.zwex);;Alle Dateien (*)</source>
+        <translation>ZWE export (*.zwex);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Die Datei lässt sich nicht lesen: %1</source>
+        <translation>The file cannot be read: %1</translation>
+    </message>
+    <message>
+        <source>Die Datei ist zu groß für einen Export des ZWE-Portals.</source>
+        <translation>The file is too large to be an export of the ZWE portal.</translation>
+    </message>
+    <message>
+        <source>Import aus dem ZWE-Portal: %1 neu, %2 aktualisiert, %3 unverändert.</source>
+        <translation>Import from the ZWE portal: %1 new, %2 updated, %3 unchanged.</translation>
+    </message>
+    <message>
+        <source>ZWE-Portal: %1</source>
+        <translation>ZWE portal: %1</translation>
+    </message>
+    <message>
+        <source>Liest die Wertungsrichter aus einer Exportdatei des ZWE-Portals (*.zwex). Wer schon in der Liste steht, wird ergänzt, niemand wird entfernt. Ist ein Zugang zur ESV hinterlegt, werden Name, Verein und Lizenzen danach dort anhand der DTV-ID geprüft.</source>
+        <translation>Reads the adjudicators from an export file of the ZWE portal (*.zwex). Anyone already in the list is updated, nobody is removed. If access to the ESV is set up, name, club and licences are then checked there by DTV ID.</translation>
+    </message>
+    <message>
+        <source>Die Prüfung des letzten Imports bei der ESV läuft noch.</source>
+        <translation>The last import is still being checked with the ESV.</translation>
+    </message>
+    <message>
+        <source>ESV: %1 Personen anhand der DTV-ID geprüft.</source>
+        <translation>ESV: %1 people checked by DTV ID.</translation>
+    </message>
+    <message>
+        <source>Die Prüfung bei der ESV ist nicht vollständig (%1 von %2): %3</source>
+        <translation>The check with the ESV is incomplete (%1 of %2): %3</translation>
+    </message>
+    <message>
+        <source>und %1 weitere</source>
+        <translation>and %1 more</translation>
+    </message>
+    <message>
+        <source>Vom Export abweichend, es gilt die ESV: %1.</source>
+        <translation>Different from the export, the ESV applies: %1.</translation>
+    </message>
+    <message>
+        <source>Der ESV unbekannt: %1.</source>
+        <translation>Unknown to the ESV: %1.</translation>
+    </message>
+    <message>
+        <source>Laut ESV ohne Lizenz: %1.</source>
+        <translation>No licence according to the ESV: %1.</translation>
+    </message>
+    <message>
+        <source>Name bisher %1</source>
+        <translation>name was %1</translation>
+    </message>
+    <message>
+        <source>Lizenzen</source>
+        <translation>licences</translation>
+    </message>
+    <message>
+        <source>Frage die ESV: %1 von %2 …</source>
+        <translation>Querying the ESV: %1 of %2 …</translation>
+    </message>
 </context>
 <context>
     <name>tz::WrCheckinDialog</name>
@@ -25895,6 +25971,29 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>WDSF</source>
         <translation>WDSF</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Zwe</name>
+    <message>
+        <source>Die Datei ist kein Export des ZWE-Portals.</source>
+        <translation>The file is not an export of the ZWE portal.</translation>
+    </message>
+    <message>
+        <source>Der Export enthält keine Wertungsrichter.</source>
+        <translation>The export contains no adjudicators.</translation>
+    </message>
+    <message>
+        <source>%1 steht jetzt mehrmals in der Liste. Bitte prüfen, ob es dieselbe Person ist.</source>
+        <translation>%1 is now in the list more than once. Please check whether it is the same person.</translation>
+    </message>
+    <message>
+        <source>%1 Einträge ohne Namen ausgelassen.</source>
+        <translation>%1 entries without a name skipped.</translation>
+    </message>
+    <message>
+        <source>Der Export nennt auch Turniere. Die Zuteilung wird nicht übernommen, bitte im jeweiligen Turnier ankreuzen.</source>
+        <translation>The export also lists competitions. The assignment is not imported; please tick it in each competition.</translation>
     </message>
 </context>
 </TS>

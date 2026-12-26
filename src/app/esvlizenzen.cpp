@@ -77,6 +77,10 @@ QString esvLizenzherkunft(const EsvLizenzstand &l)
     if (l.abgerufen.empty())
         return EsvLizenzDialog::tr("Noch nicht bei der ESV abgefragt.");
     const QDate tag = QDate::fromString(qs(l.abgerufen), Qt::ISODate);
+    if (l.quelle == kLizenzquelleZwe)
+        return EsvLizenzDialog::tr("Aus einem Export des ZWE-Portals, eingelesen am %1, für das Lizenzjahr %2. Bei der ESV nicht abgefragt.")
+            .arg(tag.isValid() ? tag.toString(QStringLiteral("dd.MM.yyyy")) : qs(l.abgerufen))
+            .arg(l.jahr);
     return EsvLizenzDialog::tr("Stand der ESV vom %1 für das Lizenzjahr %2. Seither kann sich etwas geändert haben.")
         .arg(tag.isValid() ? tag.toString(QStringLiteral("dd.MM.yyyy")) : qs(l.abgerufen))
         .arg(l.jahr);
@@ -193,42 +197,75 @@ void warneLeitungslizenz(QWidget *eltern, const Veranstaltung &v, const Turnier 
 
 bool EsvIdPruefer::pruefe(const QString &dtvId, int jahr, std::function<void(const Ergebnis &)> antwort)
 {
-    const QString id = dtvId.trimmed();
-    if (id.isEmpty())
-        return false;
+    return pruefeAlle({dtvId}, jahr, false, [antwort = std::move(antwort)](const QString &, const Ergebnis &e) { antwort(e); }) > 0;
+}
+
+int EsvIdPruefer::pruefeAlle(const QStringList &dtvIds, int jahr, bool rueckfrage, std::function<void(const QString &, const Ergebnis &)> antwort)
+{
+    QStringList ids;
+    for (const QString &x : dtvIds)
+        if (const QString id = x.trimmed(); !id.isEmpty())
+            ids << id;
+    if (ids.isEmpty())
+        return 0;
     // Der Bestand antwortet sofort; ohne Namen (Fassung 1.6.2) oder für ein anderes Jahr nur, wenn die ESV nicht hilft.
     const EsvBestand bestand = esvBestand();
-    Ergebnis ort;
-    if (const EsvLizenztraeger *l = bestand.lizenztraeger(id)) {
-        ort.gefunden = true;
-        ort.daten = *l;
-        ort.jahr = bestand.lizenzjahr();
-    }
-    const bool passt = ort.gefunden && (jahr <= 0 || ort.jahr == jahr);
-    if ((passt && !ort.daten.nachname.isEmpty()) || !richteEsvEin(m_client, false)) {
-        if (!passt)
-            return false;
+    std::optional<bool> zugang; // erst öffnen, wenn der Bestand nicht reicht
+    int gefragt = 0;
+    for (const QString &id : std::as_const(ids)) {
+        Ergebnis ort;
+        if (const EsvLizenztraeger *l = bestand.lizenztraeger(id)) {
+            ort.gefunden = true;
+            ort.daten = *l;
+            ort.jahr = bestand.lizenzjahr();
+        }
+        const bool passt = ort.gefunden && (jahr <= 0 || ort.jahr == jahr);
+        const bool genuegt = passt && !ort.daten.nachname.isEmpty();
+        if (!genuegt && !zugang)
+            zugang = richteEsvEin(m_client, rueckfrage);
+        if (genuegt || !*zugang) {
+            if (!passt)
+                continue;
+            ++m_offen;
+            ++gefragt;
+            QTimer::singleShot(0, this, [this, id, ort, antwort, lauf = m_lauf] {
+                if (lauf != m_lauf)
+                    return;
+                --m_offen;
+                antwort(id, ort);
+            });
+            continue;
+        }
         ++m_offen;
-        QTimer::singleShot(0, this, [this, ort, antwort = std::move(antwort)] {
+        ++gefragt;
+        m_client.funktionaer(id, jahr, [this, id, jahr, passt, ort, antwort, lauf = m_lauf](const EsvErgebnis<EsvLizenztraeger> &e) {
+            if (lauf != m_lauf)
+                return;
             --m_offen;
-            antwort(ort);
+            using Art = EsvFehler::Art;
+            if (passt && !e.ok() && e.fehler.art != Art::NichtGefunden)
+                return antwort(id, ort); // ohne Netz: der Bestand
+            Ergebnis r;
+            r.jahr = antwortjahr(m_client, jahr);
+            r.gefunden = e.ok();
+            r.unbekannt = !e.ok() && e.fehler.art == Art::NichtGefunden;
+            r.fehler = e.ok() ? QString() : e.fehler.text;
+            r.aussichtslos = !e.ok()
+                             && (e.fehler.art == Art::KeinZugang || e.fehler.art == Art::Netz || e.fehler.art == Art::Zertifikat
+                                 || e.fehler.art == Art::Anmeldung || e.fehler.art == Art::Token || e.fehler.art == Art::Medientyp
+                                 || e.fehler.art == Art::ProgrammVeraltet);
+            r.daten = e.wert;
+            antwort(id, r);
         });
-        return true;
     }
-    ++m_offen;
-    m_client.funktionaer(id, jahr, [this, jahr, passt, ort, antwort = std::move(antwort)](const EsvErgebnis<EsvLizenztraeger> &e) {
-        --m_offen;
-        if (passt && !e.ok() && e.fehler.art != EsvFehler::Art::NichtGefunden)
-            return antwort(ort); // ohne Netz: der Bestand
-        Ergebnis r;
-        r.jahr = antwortjahr(m_client, jahr);
-        r.gefunden = e.ok();
-        r.unbekannt = !e.ok() && e.fehler.art == EsvFehler::Art::NichtGefunden;
-        r.fehler = e.ok() ? QString() : e.fehler.text;
-        r.daten = e.wert;
-        antwort(r);
-    });
-    return true;
+    return gefragt;
+}
+
+void EsvIdPruefer::abbrechen()
+{
+    ++m_lauf;
+    m_offen = 0;
+    m_client.abbrechen();
 }
 
 EsvLizenzsucheDialog::EsvLizenzsucheDialog(int lizenzjahr, QWidget *eltern) : QDialog(eltern), m_jahr(lizenzjahr)

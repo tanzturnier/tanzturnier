@@ -4,6 +4,7 @@
 #include "wdsflizenzen.h"
 #include "systemfarben.h"
 #include "esv/esvimport.h"
+#include "esv/zweimport.h"
 #include "anzeigenamen.h"
 #include "startnummerndialog.h"
 #include "kern/startgeld.h"
@@ -16,6 +17,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QFile>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -33,6 +36,7 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <set>
 #include <type_traits>
 
@@ -296,10 +300,22 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
     knoepfe->addWidget(kennungen);
+    QPushButton *zwe = m_zwe = knopf(tr("Aus dem ZWE-Portal importieren …"), this);
+    zwe->setObjectName(QStringLiteral("zweImport"));
+    zwe->setToolTip(tr("Liest die Wertungsrichter aus einer Exportdatei des ZWE-Portals (*.zwex). Wer schon in der Liste steht, wird ergänzt, niemand wird entfernt. "
+                       "Ist ein Zugang zur ESV hinterlegt, werden Name, Verein und Lizenzen danach dort anhand der DTV-ID geprüft."));
+    auto *quellen = new QHBoxLayout; // zweite Zeile: In einer bräuchte die Seite 1400 Pixel Breite
+    quellen->addWidget(zwe);
+    connect(zwe, &QPushButton::clicked, this, [this] {
+        const QString titel = tr("Aus dem ZWE-Portal importieren");
+        const QString pfad = QFileDialog::getOpenFileName(this, titel, QString(), tr("ZWE-Export (*.zwex);;Alle Dateien (*)"));
+        if (QString fehler; !pfad.isEmpty() && !importiereZwe(pfad, &fehler))
+            Systemmeldung::warning(this, titel, fehler);
+    });
     auto *esv = knopf(tr("Lizenzen und Stammdaten aus der ESV …"), this);
     esv->setObjectName(QStringLiteral("esvLizenzen"));
     esv->setToolTip(tr("Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab."));
-    knoepfe->addWidget(esv);
+    quellen->addWidget(esv);
     connect(esv, &QPushButton::clicked, this, [this] {
         EsvLizenzDialog d(*m_k.v, this);
         d.exec();
@@ -313,6 +329,8 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     m_zaehler = new QLabel(this);
     knoepfe->addWidget(m_zaehler);
     layout->addLayout(knoepfe);
+    quellen->addStretch();
+    layout->addLayout(quellen);
 
     m_tabelle = neueTabelle(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"),
                                tr("Turniere"), tr("Sprache am Gerät"), tr("WDSF-ID"), tr("Lizenzen (ESV)"), tr("Lizenzen (WDSF)")});
@@ -330,8 +348,9 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     m_esvMeldung->hide();
     layout->addWidget(m_esvMeldung);
     m_esv = new EsvIdPruefer(this);
+    m_abgleich = new EsvIdPruefer(this);
     m_wdsf = new WdsfLizenzspalte(k, true, m_tabelle, 8, 10, m_fuellt, this);
-    knoepfe->insertWidget(knoepfe->indexOf(esv) + 1, m_wdsf->knopf());
+    quellen->insertWidget(quellen->indexOf(esv) + 1, m_wdsf->knopf());
     layout->addWidget(m_wdsf->meldung());
     m_wdsf->beiStammdaten = [this](int zeile) { zeigeNationssprache(zeile); };
     layout->addWidget(hinweis(tr("Die Zuteilung zu den Turnieren erfolgt je Turnier im Reiter „Wertungsrichter“ "
@@ -380,6 +399,135 @@ int WertungsrichterSeite::fuegeHinzu()
     zeige(-1);
     m_k.geaendert();
     return w.id;
+}
+
+bool WertungsrichterSeite::importiereZwe(const QString &pfad, QString *fehler)
+{
+    const auto scheitert = [fehler](const QString &text) {
+        if (fehler)
+            *fehler = text;
+        return false;
+    };
+    if (m_abgleich->laeuft())
+        return scheitert(tr("Die Prüfung des letzten Imports bei der ESV läuft noch."));
+    QFile datei(pfad);
+    if (!datei.open(QIODevice::ReadOnly))
+        return scheitert(tr("Die Datei lässt sich nicht lesen: %1").arg(datei.errorString()));
+    constexpr qint64 kHoechstens = 16 * 1024 * 1024; // ein Export hat einige zehn Kilobyte
+    if (datei.size() > kHoechstens)
+        return scheitert(tr("Die Datei ist zu groß für einen Export des ZWE-Portals."));
+    const ZweImportbericht b = uebernimmZwe(*m_k.v, datei.readAll(), zweLizenzjahr(pfad, esvLizenzjahr(*m_k.v)), QDateTime::currentDateTime(),
+                                            [](const QString &name) { return !laenderkennung(name.toStdString()).isEmpty(); });
+    if (!b.fehler.isEmpty())
+        return scheitert(b.fehler);
+    QStringList text{tr("Import aus dem ZWE-Portal: %1 neu, %2 aktualisiert, %3 unverändert.").arg(b.neu).arg(b.aktualisiert).arg(b.unveraendert)};
+    text << b.hinweise;
+    zeige(-1);
+    if (b.neu > 0 || b.aktualisiert > 0)
+        m_k.geaendert();
+    gleicheMitEsvAb(b.personen, text.join(QLatin1Char(' ')), !b.hinweise.isEmpty());
+    return true;
+}
+
+// Der Export kann älter sein als die ESV. Es gelten deren Angaben, wie beim Eintragen einer DTV-ID;
+// was dadurch anders ist als im Export, nennt die Meldung.
+void WertungsrichterSeite::gleicheMitEsvAb(const std::vector<int> &personen, const QString &importtext, bool auffaellig)
+{
+    struct Stand {
+        QHash<QString, int> wen; // DTV-ID → Person
+        int gesamt = 0, erledigt = 0;
+        bool geaendert = false;
+        QStringList anders, unbekannt, ohneLizenz;
+        QString fehler;
+    };
+    const auto s = std::make_shared<Stand>();
+    QStringList ids;
+    for (const Wertungsrichter &w : m_k.v->wertungsrichter)
+        if (const QString id = qs(w.verbandsId).trimmed(); !id.isEmpty() && std::count(personen.begin(), personen.end(), w.id)) {
+            s->wen.insert(id, w.id);
+            ids << id;
+        }
+    const auto melde = [this, importtext](const QString &zusatz, bool rot) {
+        m_esvMeldung->setText(zusatz.isEmpty() ? importtext : importtext + QLatin1Char(' ') + zusatz);
+        m_esvMeldung->setToolTip(QString());
+        setzeTextrolle(m_esvMeldung, rot ? Farbrolle::Fehler : Farbrolle::Keine);
+        m_esvMeldung->show();
+    };
+    const auto beende = [this, s, melde, auffaellig] {
+        m_zwe->setEnabled(true);
+        QStringList t, alles;
+        t << (s->fehler.isEmpty() ? tr("ESV: %1 Personen anhand der DTV-ID geprüft.").arg(s->erledigt)
+                                  : tr("Die Prüfung bei der ESV ist nicht vollständig (%1 von %2): %3").arg(s->erledigt).arg(s->gesamt).arg(s->fehler));
+        const auto nenne = [&](const QString &was, const QStringList &namen) {
+            constexpr int kHoechstens = 8; // alle stehen im Hinweis zur Meldung
+            if (namen.isEmpty())
+                return;
+            QString kurz = namen.mid(0, kHoechstens).join(QStringLiteral("; "));
+            if (namen.size() > kHoechstens)
+                kurz += QLatin1Char(' ') + tr("und %1 weitere").arg(namen.size() - kHoechstens);
+            t << was.arg(kurz);
+            alles << was.arg(QLatin1Char('\n') + namen.join(QLatin1Char('\n')));
+        };
+        nenne(tr("Vom Export abweichend, es gilt die ESV: %1."), s->anders);
+        nenne(tr("Der ESV unbekannt: %1."), s->unbekannt);
+        nenne(tr("Laut ESV ohne Lizenz: %1."), s->ohneLizenz);
+        melde(t.join(QLatin1Char(' ')), auffaellig || !s->fehler.isEmpty() || !alles.isEmpty());
+        m_esvMeldung->setToolTip(alles.join(QStringLiteral("\n\n")));
+        if (s->geaendert) {
+            zeige(-1);
+            m_k.geaendert();
+        }
+        m_wdsf->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false); // die ESV kann MIN nachgetragen haben
+    };
+    s->gesamt = m_abgleich->pruefeAlle(ids, esvLizenzjahr(*m_k.v), true, [this, s, melde, beende, auffaellig](const QString &dtvId, const EsvIdPruefer::Ergebnis &e) {
+        auto &pool = m_k.v->wertungsrichter;
+        const auto p = std::find_if(pool.begin(), pool.end(), [id = s->wen.value(dtvId)](const Wertungsrichter &x) { return x.id == id; });
+        if (e.gefunden || e.unbekannt)
+            ++s->erledigt;
+        else if (s->fehler.isEmpty())
+            s->fehler = e.fehler;
+        if (p != pool.end() && qs(p->verbandsId).trimmed() == dtvId) { // sonst inzwischen entfernt oder die ID geändert
+            const Wertungsrichter vorher = *p;
+            if (e.gefunden)
+                s->geaendert = uebernimmEsvStammdaten(*p, e.daten) || s->geaendert;
+            s->geaendert = e.merke(p->esvLizenzen) || s->geaendert;
+            vermerkeWertungsrichterangaben(*m_k.v, vorher, *p, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+            const QString name = qs(p->name);
+            QStringList felder;
+            if (p->name != vorher.name)
+                felder << tr("Name bisher %1").arg(qs(vorher.name));
+            if (p->verein.name != vorher.verein.name || p->verein.ltv != vorher.verein.ltv)
+                felder << tr("Verein");
+            if (p->verein.nation != vorher.verein.nation)
+                felder << tr("Nation");
+            const auto sortiert = [](std::vector<std::string> l) {
+                std::sort(l.begin(), l.end());
+                return l;
+            };
+            if (e.gefunden && !e.daten.lizenzen.isEmpty() && !vorher.esvLizenzen.abgerufen.empty()
+                && sortiert(p->esvLizenzen.lizenzen) != sortiert(vorher.esvLizenzen.lizenzen))
+                felder << tr("Lizenzen");
+            if (!felder.isEmpty())
+                s->anders << QStringLiteral("%1 (%2)").arg(name, felder.join(QStringLiteral(", ")));
+            if (e.unbekannt)
+                s->unbekannt << QStringLiteral("%1 (%2)").arg(name, dtvId);
+            else if (e.gefunden && e.daten.lizenzen.isEmpty())
+                s->ohneLizenz << name;
+        }
+        if (e.aussichtslos)
+            m_abgleich->abbrechen(); // die übrigen scheitern genauso
+        if (!m_abgleich->laeuft())
+            beende();
+        else
+            melde(tr("Frage die ESV: %1 von %2 …").arg(s->erledigt).arg(s->gesamt), auffaellig);
+    });
+    if (s->gesamt == 0) { // kein Zugang und kein Bestand: es bleibt beim Export
+        melde(QString(), auffaellig);
+        m_wdsf->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false); // wer mit WDSF-ID dazukam
+        return;
+    }
+    m_zwe->setEnabled(false);
+    melde(tr("Frage die ESV: %1 von %2 …").arg(0).arg(s->gesamt), auffaellig);
 }
 
 void WertungsrichterSeite::zeige(int)
@@ -563,17 +711,17 @@ void WertungsrichterSeite::zeigeEsvStand(int zeile)
     const QBrush farbton = esvLizenzAuffaellig(stand) ? QBrush(farbe(Farbrolle::Fehler)) : QBrush();
     const bool vorher = m_fuellt;
     m_fuellt = true;
-    i->setToolTip(text.isEmpty() ? QString() : tr("ESV: %1").arg(text) + QLatin1Char('\n') + esvLizenzherkunft(stand));
+    i->setToolTip(text.isEmpty() ? QString() : (stand.quelle == kLizenzquelleZwe ? tr("ZWE-Portal: %1") : tr("ESV: %1")).arg(text) + QLatin1Char('\n') + esvLizenzherkunft(stand));
     i->setForeground(farbton);
     if (QTableWidgetItem *l = m_tabelle->item(zeile, 9)) {
         l->setText(text);
-        l->setToolTip(pool[static_cast<size_t>(zeile)].verbandsId.empty() ? QString() : esvLizenzherkunft(stand));
+        l->setToolTip(pool[static_cast<size_t>(zeile)].verbandsId.empty() && stand.abgerufen.empty() ? QString() : esvLizenzherkunft(stand));
         l->setForeground(farbton);
     }
     m_fuellt = vorher;
 }
 
-bool WertungsrichterSeite::esvLaeuft() const { return m_esv->laeuft(); }
+bool WertungsrichterSeite::esvLaeuft() const { return m_esv->laeuft() || m_abgleich->laeuft(); }
 
 void WertungsrichterSeite::entferne()
 {

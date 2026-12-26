@@ -682,6 +682,19 @@ Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV send
 - Gespeichert: Jeder Abruf (von selbst oder über den Knopf) legt den Stand an der Person ab (`esvLizenzen`: Lizenzen, Tag des Abrufs, Lizenzjahr, „der ESV unbekannt“), additiv in der Datei. Beide Seiten zeigen ihn in der Spalte „Lizenzen (ESV)“, der Tag des Abrufs steht als Hinweis am Feld. Beim Öffnen wird die ESV nicht gefragt, gezeigt wird der gespeicherte Stand. Mit einer geänderten DTV-ID verfällt er; ein Netz- oder Anmeldefehler lässt ihn unberührt.
 - Nicht gebaut: eine Beurteilung, ob die Lizenz zum Turnier passt (Lizenzart gegen Turnierart und Klasse). Die Lizenzschlüssel der ESV sind dafür noch nicht am echten System gesehen worden.
 
+### 9.9 Wertungsrichter aus dem ZWE-Portal
+
+Das ZWE-Portal (Wertungsrichtereinsatz) gibt die Wertungsrichter einer Veranstaltung als Datei `*.zwex` aus. Knopf „Aus dem ZWE-Portal importieren …“ auf der Seite „Wertungsrichter“ (`src/esv/zweimport.*`), ohne Netz und ohne Zugangsdaten.
+
+- Aufbau, abgelesen an einer einzigen Datei (`20260702-…_Export.zwex`, eine Beschreibung kennen wir nicht): JSON-Liste von Personen mit den Feldern der Lizenzträger der ESV: `id` (DTV-ID, bei Ausländern `null`), `wdsfMin`, `titel`, `vorname`, `nachname`, `club` (`name`, `ltv` als Schlüssel), `staat`, `lizenzen`, dazu `turniere`.
+- Neue Personen kommen in der Reihenfolge der Datei dazu, mit der nächsten freien Kennung. Wer schon in der Liste steht (gleiche DTV-ID, ohne sie gleicher Name), wird ergänzt und behält Kennung und Zuteilungen. Entfernt wird niemand.
+- Angaben aus der ESV gehen vor: Stammdaten mit `ausEsv` bleiben stehen, Lizenzen auch, wenn die ESV sie für dasselbe oder ein späteres Jahr nannte. Die übrigen Felder bleiben von Hand änderbar.
+- Lizenzen stehen an der Person wie nach einem Abruf (`esvLizenzen`), mit `quelle` = `ZWE` (additiv in der Datei); der Hinweis am Feld nennt Herkunft und Tag des Einlesens. Das Lizenzjahr nennt die Datei nicht: Es gilt das Jahr des Datums am Anfang des Dateinamens, sonst das der Veranstaltung.
+- Bei Ausländern steht im Export das Land als Verein. Es wird nicht übernommen, sonst gälten zwei Richter eines Landes als Richter desselben Vereins (TSO D 8.3.3).
+- Danach die ESV (2026-12-26): Sind Adresse und Zugangsdaten hinterlegt, fragt das Programm jede eingelesene Person mit DTV-ID dort ab, eine nach der anderen, zuerst im örtlichen Bestand (`EsvIdPruefer::pruefeAlle`). Es gelten die Angaben der ESV wie beim Eintragen einer DTV-ID (9.8), die Felder sind danach gesperrt. Die Meldung unter der Tabelle nennt, wer vom Export abweicht, der ESV unbekannt ist oder dort keine Lizenz hat; alle Namen stehen im Hinweis zur Meldung. Lehnt die ESV den Zugang ab oder ist sie nicht erreichbar, endet die Prüfung mit der ersten Antwort und der Import bleibt stehen. Ohne Zugang gibt es weder Anfrage noch Meldung.
+- `turniere` war in der gesehenen Datei bei allen leer. Ist etwas eingetragen, sagt das die Meldung; die Zuteilung wird nicht übernommen.
+- Geprüft: `tst_zweimport`, Selbsttest. Mit einer echten Datei: `TZ_ZWEX=<Pfad> tst_zweimport echteDatei`. Echte Exporte enthalten Personendaten und gehören nicht ins Repository.
+
 ### 9.7 Geprüft und nicht geprüft
 
 Geprüft gegen den Nachbau (`tst_esvclient`, Selbsttest der Oberfläche): Pfade, Köpfe und Medientypen beider Fassungen, alle Fehlercodes der Doku, Prüfsumme, `multipart`, Schutz der Zugangsdaten, Import.

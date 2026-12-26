@@ -177,11 +177,13 @@ struct WdsfZuordnung {
 // 2026-12-24, Datei: "esvLizenzen"). `abgerufen` leer: nie abgefragt. Ein
 // Abbild vom Tag des Abrufs, keine Aussage über heute; es verfällt, sobald die
 // DTV-ID geändert wird.
+inline constexpr const char *kLizenzquelleZwe = "ZWE"; // Export des ZWE-Portals (esv/zweimport.h)
 struct EsvLizenzstand {
     std::vector<std::string> lizenzen;
     std::string abgerufen; // ISO-Datum des Abrufs
     int jahr = 0;          // Lizenzjahr der Abfrage
     bool unbekannt = false; // die ESV kennt die DTV-ID nicht
+    std::string quelle;     // leer = Abruf bei der ESV, sonst kLizenzquelleZwe; `abgerufen` ist dann der Tag des Einlesens
     bool operator==(const EsvLizenzstand &) const = default;
 };
 

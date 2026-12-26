@@ -30,6 +30,7 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
+#include <QFile>
 #include <QPushButton>
 #include <QSettings>
 #include <QTabWidget>
@@ -657,6 +658,69 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                QStringLiteral("ESV-Lizenzen: Stammdaten übernommen (Name, Verein, LTV, Nation, WDSF-ID), übrige Personen unberührt"));
     }
 
+    // Export des ZWE-Portals: Knopf auf der Seite, Liste gefüllt, Lizenzen mit Herkunft; fremde Datei ändert nichts
+    {
+        Veranstaltung v;
+        v.datumVon = "2027-03-13";
+        int geaendert = 0;
+        Kontext k;
+        k.v = &v;
+        k.geaendert = [&] { ++geaendert; };
+        WertungsrichterSeite seite(k);
+        seite.zeige(-1);
+        QTemporaryDir ordner;
+        const auto datei = [&](const char *name, const QByteArray &inhalt) {
+            QFile f(ordner.filePath(QString::fromLatin1(name)));
+            return f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size() ? f.fileName() : QString();
+        };
+        const QString gut = datei("20270313-1-1_Export.zwex",
+                                  R"([{"id":"DE100000001","wdsfMin":null,"titel":"Dr.","vorname":"Anna","nachname":"Ahorn","club":{"name":"TSC Alter Verein","ltv":"TBW"},)"
+                                  R"("staat":"GER","lizenzen":["WR-A-Std","WR-A-Lat"],"turniere":[]},{"id":null,"wdsfMin":null,"titel":null,"vorname":"Cees",)"
+                                  R"("nachname":"van Dam","club":{"name":"Niederlande","ltv":null},"staat":"NED","lizenzen":["WR-S-Std"],"turniere":[]}])");
+        QString fehler;
+        const bool falsch = seite.importiereZwe(datei("fremd.zwex", "{}"), &fehler);
+        const bool unberuehrt = !falsch && !fehler.isEmpty() && geaendert == 0 && v.wertungsrichter.empty();
+        const int vorher = lizenzAnfragen;
+        const bool ok = seite.importiereZwe(gut, &fehler);
+        const auto zelle = [&](int z, int s) { return seite.tabelle()->item(z, s); };
+        pruefe(unberuehrt && ok && geaendert == 1 && seite.tabelle()->rowCount() == 2 && zelle(0, 1)->text() == QStringLiteral("Dr. Anna Ahorn")
+                   && zelle(0, 9)->text() == QStringLiteral("WR-A-Std, WR-A-Lat") && zelle(0, 9)->toolTip().contains(QStringLiteral("ZWE"))
+                   && (zelle(0, 1)->flags() & Qt::ItemIsEditable) && zelle(1, 2)->text().isEmpty() && zelle(1, 4)->text() == QStringLiteral("NED")
+                   && seite.esvMeldung()->text().contains(QStringLiteral("2 neu")) && seite.findChild<QPushButton *>(QStringLiteral("zweImport")),
+               QStringLiteral("ZWE-Portal: Export eingelesen, Lizenzen mit Herkunft gezeigt, fremde Datei abgelehnt"));
+        // Zugang ist hinterlegt: gleich danach die ESV, nur zu Personen mit DTV-ID; sie gilt, die Abweichung wird genannt
+        const auto wartet = [&] {
+            QElapsedTimer uhr;
+            uhr.start();
+            while (seite.esvLaeuft() && uhr.elapsed() < 10000)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        };
+        const bool laeuft = seite.esvLaeuft() && !seite.importiereZwe(gut, &fehler);
+        wartet();
+        const Wertungsrichter &a = v.wertungsrichter[0];
+        pruefe(laeuft && lizenzAnfragen == vorher + 1 && a.ausEsv && a.verein.name == "TSC Erfunden" && a.wdsfId == "10090001" && a.esvLizenzen.quelle.empty()
+                   && zelle(0, 2)->text() == QStringLiteral("TSC Erfunden") && seite.esvMeldung()->text().contains(QStringLiteral("Dr. Anna Ahorn (Verein)"))
+                   && v.wertungsrichter[1].name == "Cees van Dam" && !v.wertungsrichter[1].ausEsv && geaendert == 2,
+               QStringLiteral("ZWE-Portal: Eingelesene anhand der DTV-ID bei der ESV geprüft, Abweichung genannt"));
+        // Falscher Zugang: nach der ersten Ablehnung Schluss, der Import bleibt
+        {
+            const EsvZugang richtig = ladeEsvZugang(false);
+            const QString viele = datei("20270313-2-1_Export.zwex", R"([{"id":"DE100000031","nachname":"Eins","lizenzen":["WR-C"]},{"id":"DE100000032","nachname":"Zwei","lizenzen":["WR-C"]}])");
+            EsvZugangSeite z;
+            z.setzeEingabe(esvAdresse(), richtig.benutzer, QStringLiteral("falsch"), richtig.token);
+            z.speichere();
+            const int n = anfragen;
+            const bool gelesen = seite.importiereZwe(viele, &fehler);
+            wartet();
+            const bool einmal = anfragen == n + 1;
+            z.setzeEingabe(esvAdresse(), richtig.benutzer, richtig.kennwort, richtig.token);
+            z.speichere();
+            pruefe(gelesen && einmal && v.wertungsrichter.size() == 4 && v.wertungsrichter[3].esvLizenzen.quelle == kLizenzquelleZwe
+                       && seite.esvMeldung()->text().contains(QStringLiteral("nicht vollständig")),
+                   QStringLiteral("ZWE-Portal: lehnt die ESV den Zugang ab, bleibt der Import und es folgt keine weitere Anfrage"));
+        }
+    }
+
     // DTV-ID eintragen und das Feld verlassen: Die Prüfung läuft von selbst
     {
         Veranstaltung v;
@@ -800,6 +864,15 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
         pruefe(anfragen == n && !seite.esvLaeuft() && seite.esvMeldung()->isHidden() && v.funktionaere[0].verbandsId == "DE100000007",
                QStringLiteral("ESV-Prüfung von selbst: ohne hinterlegten Zugang keine Anfrage und keine Meldung"));
+        QTemporaryDir ordner;
+        QFile f2(ordner.filePath(QStringLiteral("Export.zwex")));
+        const bool da = f2.open(QIODevice::WriteOnly) && f2.write(R"([{"id":"DE100000001","nachname":"Ahorn","lizenzen":["WR-C"]}])") > 0;
+        f2.close();
+        WertungsrichterSeite richter(k);
+        const bool ok = da && richter.importiereZwe(f2.fileName());
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+        pruefe(ok && anfragen == n && !richter.esvLaeuft() && v.wertungsrichter.size() == 1 && !richter.esvMeldung()->text().contains(QStringLiteral("ESV")),
+               QStringLiteral("ZWE-Portal: ohne Zugang zur ESV gilt der Export, keine Anfrage"));
     }
     // Beide Zugänge in einem Dialog
     {
