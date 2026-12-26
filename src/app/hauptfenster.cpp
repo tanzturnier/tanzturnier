@@ -799,8 +799,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_navigation = baum(QStringLiteral("navigation"));
     m_navigation->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_navigation->setExpandsOnDoubleClick(false); // schon der einfache Klick klappt
-    connect(m_navigation, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem *i) {
-        if (i->childCount() > 0)
+    connect(m_navigation, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) {
+        if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Video))
+            oeffneVideo();
+        else if (i->childCount() > 0)
             i->setExpanded(!i->isExpanded());
     });
     auto stammdatenGeklappt = [this](const QTreeWidgetItem *i) {
@@ -1789,6 +1791,11 @@ void Hauptfenster::waehleNavigation(const QString &id)
         spiegeleNavigation(); // Auswahl der Leiste bleibt auf der Seite
         return;
     }
+    if (art == QLatin1String("seite") && nr == static_cast<int>(Seitenart::Video)) {
+        oeffneVideo();
+        spiegeleNavigation(); // Auswahl der Leiste bleibt auf der Seite
+        return;
+    }
     QTreeWidget *baum = art == QLatin1String("turnier") ? m_turnierNav : m_navigation;
     const int rolle = art == QLatin1String("seite") ? RolleArt : art == QLatin1String("zusatz") ? RolleZusatz : RolleTurnier;
     for (QTreeWidgetItemIterator it(baum); *it; ++it) {
@@ -1824,6 +1831,7 @@ void Hauptfenster::spiegeleNavigation()
             case Seitenart::Panels: symbol = QStringLiteral("rectangle.3.group"); break;
             case Seitenart::Uebersicht: symbol = QStringLiteral("chart.bar"); break;
             case Seitenart::Zeitplan: symbol = QStringLiteral("clock"); break;
+            case Seitenart::Video: symbol = QStringLiteral("video"); break;
             case Seitenart::Personalplan: symbol = QStringLiteral("person.badge.clock"); break;
             case Seitenart::Starter: symbol = QStringLiteral("person.2"); break;
             case Seitenart::Zusatz:
@@ -2209,6 +2217,10 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
         auswahl = ue;
     if (auto *zp = eintrag(m_navigation, nullptr, tr("Zeitplan"), Seitenart::Zeitplan, -1); art == Seitenart::Zeitplan)
         auswahl = zp;
+    // Öffnet ein eigenes Fenster: nicht wählbar, die gezeigte Seite bleibt markiert.
+    auto *video = eintrag(m_navigation, nullptr, tr("Videoausgabe"), Seitenart::Video, -1);
+    video->setFlags(video->flags() & ~Qt::ItemIsSelectable);
+    video->setToolTip(0, tr("Einblendungen für Livestream und Saalbild in eigenem Fenster steuern"));
     if (auto *pp = eintrag(m_navigation, nullptr, tr("Personalplanung"), Seitenart::Personalplan, -1); art == Seitenart::Personalplan)
         auswahl = pp;
     auto *st = eintrag(m_navigation, nullptr, tr("Starter"), Seitenart::Starter, -1);
@@ -2472,6 +2484,7 @@ void Hauptfenster::navigationGewaehlt()
     case Seitenart::Zeitplan: seite = m_zeitplan; break;
     case Seitenart::Personalplan: seite = m_personalplan; break;
     case Seitenart::Panels: seite = m_panels; break;
+    case Seitenart::Video: return; // öffnet ein Fenster (oeffneVideo), keine Seite
     case Seitenart::Zusatz:
         m_stapel->setCurrentWidget(m_zusatz.value(item->data(0, RolleZusatz).toInt()).first);
         return;

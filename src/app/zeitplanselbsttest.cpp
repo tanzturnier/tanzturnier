@@ -9,6 +9,7 @@
 #include "einstellungsseiten.h"
 #include "hauptfenster.h"
 #include "turnierfenster.h"
+#include "videoausgabe.h"
 #include "zeitachse.h"
 #include "zeitplanseite.h"
 
@@ -21,6 +22,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QHostAddress>
 #include <QJsonArray>
@@ -297,6 +299,31 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
     QApplication::processEvents();
     ZeitplanSeite *s = f.zeitplanSeite();
     Zeitachse *a = s->achse();
+    // Videoausgabe: eigener Eintrag unter „Zeitplan“, öffnet ihr Fenster; die Seite bleibt markiert.
+    {
+        auto *nav = f.findChild<QTreeWidget *>(QStringLiteral("navigation"));
+        QTreeWidgetItem *video = nav->itemBelow(nav->currentItem());
+        const bool da = video && video->text(0) == QStringLiteral("Videoausgabe");
+        if (da) {
+            nav->scrollToItem(video);
+            const QPointF ort = nav->visualItemRect(video).center();
+            const QPointF global = nav->viewport()->mapToGlobal(ort);
+            QMouseEvent ab(QEvent::MouseButtonPress, ort, global, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(nav->viewport(), &ab);
+            QMouseEvent auf(QEvent::MouseButtonRelease, ort, global, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(nav->viewport(), &auf);
+        }
+        QApplication::processEvents();
+        auto *fenster = f.findChild<VideoSteuerung *>();
+        const auto gewaehlt = nav->selectedItems();
+        pruefe(da && fenster && fenster->isVisible() && s->isVisible() && gewaehlt.size() == 1
+                   && gewaehlt[0]->text(0) == QStringLiteral("Zeitplan"),
+               QStringLiteral("Seitenleiste: „Videoausgabe“ unter „Zeitplan“ öffnet das Fenster, die Seite bleibt gewählt"));
+        foto(QStringLiteral("leiste-videoausgabe"));
+        if (fenster)
+            fenster->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
     const Veranstaltung &v = f.veranstaltung();
     // Zieht `n` an die Stelle und lässt los; true, wenn das Ablegen erlaubt war.
     auto ziehe = [&](const QByteArray &n, const QPointF &wo) {

@@ -40,6 +40,7 @@ wchar_t glyphe(const QString &symbol)
         {QStringLiteral("macwindow"), L'\xE737'},
         {QStringLiteral("chart.bar"), L'\xE9D2'},
         {QStringLiteral("clock"), L'\xEC92'},
+        {QStringLiteral("video"), L'\xE714'},
         {QStringLiteral("folder"), L'\xE8B7'},
         {QStringLiteral("checkmark"), L'\xE73E'},
     };

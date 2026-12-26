@@ -62,7 +62,8 @@ struct GesicherteEingabe;
 
 enum class Seitenart {
     Veranstaltung, Wertungsrichter, Offizielle, Starter, Turnier, Startliste, Runden, Ergebnis, Zusatz,
-    Turniere, Flaechen, Panels, Uebersicht, Zeitplan, Personalplan
+    Turniere, Flaechen, Panels, Uebersicht, Zeitplan, Personalplan,
+    Video // keine Seite: öffnet das Fenster der Videoausgabe
 };
 
 class Hauptfenster : public QMainWindow {

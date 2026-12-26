@@ -1410,3 +1410,4 @@ flowchart LR
 | 2026-12-26 | Ein Unterordner je Veranstaltung, vorhandene Dateien werden eingeordnet (8.3, ADR-02 ergänzt, ADR-35 neu); Test `tst_ordner` | Nutzerauftrag |
 | 2026-12-26 | Werkzeugleiste auf dem Mac zeigt nur Knöpfe, die etwas bewirken (8.12, `NativRahmen::zeigeAktionen`); Sprachauswahl der Startseite als Auswahlfeld des Systems | Nutzerauftrag |
 | 2026-12-26 | Sprachwechsel auf der Startseite ohne Programmneustart (8.9): neues Hauptfenster im laufenden Programm (`main.cpp`, `docs/mehrsprachigkeit.md`) | Nutzerauftrag |
+| 2026-12-26 | Videoausgabe als Eintrag der linken Leiste unter „Zeitplan“ (`Seitenart::Video`, öffnet das Steuerfenster; die Seite bleibt gewählt); der Menüpunkt bleibt | Nutzerauftrag |
