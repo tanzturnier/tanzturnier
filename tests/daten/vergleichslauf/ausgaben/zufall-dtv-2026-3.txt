@@ -156,34 +156,34 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Endrunde
-    s Nr. | Paar | Verein | LW | TG | WW | SF | QS | Summe | Regel | Platz | Geschl.
-       108 |  |  | 1 | 1 | 1 | 1 | 1 | 5 |  | 1. | 22
-       114 |  |  | 3 | 2 | 2 | 2 | 2,5 | 11,5 |  | 2. | 21
-       105 |  |  | 2 | 4 | 3 | 3 | 2,5 | 14,5 |  | 3. | 20
-       116 |  |  | 4 | 3 | 4 | 4 | 4 | 19 |  | 4. | 19
-       107 |  |  | 5 | 5 | 5 | 5 | 5 | 25 |  | 5. | 18
-       106 |  |  | 6 | 6 | 6 | 6 | 6 | 30 |  | 6. | 17
+    s Platz | Nr. | Paar | Verein | LW | TG | WW | SF | QS | Summe | Regel | Geschl.
+       1. | 108 |  |  | 1 | 1 | 1 | 1 | 1 | 5 |  | 22
+       2. | 114 |  |  | 3 | 2 | 2 | 2 | 2,5 | 11,5 |  | 21
+       3. | 105 |  |  | 2 | 4 | 3 | 3 | 2,5 | 14,5 |  | 20
+       4. | 116 |  |  | 4 | 3 | 4 | 4 | 4 | 19 |  | 19
+       5. | 107 |  |  | 5 | 5 | 5 | 5 | 5 | 25 |  | 18
+       6. | 106 |  |  | 6 | 6 | 6 | 6 | 6 | 30 |  | 17
     h LW = LW, TG = TG, WW = WW, SF = SF, QS = QS
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
-    s Nr. | Paar | Verein | Runde | Platz | Geschl.
-       118 |  |  | 1. Zwischenrunde | 7. | 16
-       119 |  |  | 1. Zwischenrunde | 8. | 15
-       100 |  |  | 1. Zwischenrunde | 9. | 14
-       115 |  |  | 1. Zwischenrunde | 10.–12. | 11
-       122 |  |  | 1. Zwischenrunde | 10.–12. | 11
-       123 |  |  | 1. Zwischenrunde | 10.–12. | 11
-       109 |  |  | Vorrunde | 13. | 10
-       104 |  |  | Vorrunde | 14. | 9
-       112 |  |  | Vorrunde | 15. | 8
-       101 |  |  | Vorrunde | 16. | 7
-       120 |  |  | Vorrunde | 17.–18. | 5
-       121 |  |  | Vorrunde | 17.–18. | 5
-       103 |  |  | Vorrunde | 19.–23. | 0
-       110 |  |  | Vorrunde | 19.–23. | 0
-       111 |  |  | Vorrunde | 19.–23. | 0
-       113 |  |  | Vorrunde | 19.–23. | 0
-       117 |  |  | Vorrunde | 19.–23. | 0
+    s Platz | Nr. | Paar | Verein | Runde | Geschl.
+       7. | 118 |  |  | 1. Zwischenrunde | 16
+       8. | 119 |  |  | 1. Zwischenrunde | 15
+       9. | 100 |  |  | 1. Zwischenrunde | 14
+       10.–12. | 115 |  |  | 1. Zwischenrunde | 11
+       10.–12. | 122 |  |  | 1. Zwischenrunde | 11
+       10.–12. | 123 |  |  | 1. Zwischenrunde | 11
+       13. | 109 |  |  | Vorrunde | 10
+       14. | 104 |  |  | Vorrunde | 9
+       15. | 112 |  |  | Vorrunde | 8
+       16. | 101 |  |  | Vorrunde | 7
+       17.–18. | 120 |  |  | Vorrunde | 5
+       17.–18. | 121 |  |  | Vorrunde | 5
+       19.–23. | 103 |  |  | Vorrunde | 0
+       19.–23. | 110 |  |  | Vorrunde | 0
+       19.–23. | 111 |  |  | Vorrunde | 0
+       19.–23. | 113 |  |  | Vorrunde | 0
+       19.–23. | 117 |  |  | Vorrunde | 0
     h Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben Platzbereich.
 === turnier 0 en ergebnisliste
   kopf Result list | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
@@ -196,34 +196,34 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Final
-    s No. | Couple | Club | LW | TG | WW | SF | QS | Total | Rule | Place | Beaten
-       108 |  |  | 1 | 1 | 1 | 1 | 1 | 5 |  | 1 | 22
-       114 |  |  | 3 | 2 | 2 | 2 | 2.5 | 11.5 |  | 2 | 21
-       105 |  |  | 2 | 4 | 3 | 3 | 2.5 | 14.5 |  | 3 | 20
-       116 |  |  | 4 | 3 | 4 | 4 | 4 | 19 |  | 4 | 19
-       107 |  |  | 5 | 5 | 5 | 5 | 5 | 25 |  | 5 | 18
-       106 |  |  | 6 | 6 | 6 | 6 | 6 | 30 |  | 6 | 17
+    s Place | No. | Couple | Club | LW | TG | WW | SF | QS | Total | Rule | Beaten
+       1 | 108 |  |  | 1 | 1 | 1 | 1 | 1 | 5 |  | 22
+       2 | 114 |  |  | 3 | 2 | 2 | 2 | 2.5 | 11.5 |  | 21
+       3 | 105 |  |  | 2 | 4 | 3 | 3 | 2.5 | 14.5 |  | 20
+       4 | 116 |  |  | 4 | 3 | 4 | 4 | 4 | 19 |  | 19
+       5 | 107 |  |  | 5 | 5 | 5 | 5 | 5 | 25 |  | 18
+       6 | 106 |  |  | 6 | 6 | 6 | 6 | 6 | 30 |  | 17
     h LW = LW, TG = TG, WW = WW, SF = SF, QS = QS
     h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
   -- First and intermediate rounds
-    s No. | Couple | Club | Round | Place | Beaten
-       118 |  |  | Semi-final | 7 | 16
-       119 |  |  | Semi-final | 8 | 15
-       100 |  |  | Semi-final | 9 | 14
-       115 |  |  | Semi-final | 10–12 | 11
-       122 |  |  | Semi-final | 10–12 | 11
-       123 |  |  | Semi-final | 10–12 | 11
-       109 |  |  | First round | 13 | 10
-       104 |  |  | First round | 14 | 9
-       112 |  |  | First round | 15 | 8
-       101 |  |  | First round | 16 | 7
-       120 |  |  | First round | 17–18 | 5
-       121 |  |  | First round | 17–18 | 5
-       103 |  |  | First round | 19–23 | 0
-       110 |  |  | First round | 19–23 | 0
-       111 |  |  | First round | 19–23 | 0
-       113 |  |  | First round | 19–23 | 0
-       117 |  |  | First round | 19–23 | 0
+    s Place | No. | Couple | Club | Round | Beaten
+       7 | 118 |  |  | Semi-final | 16
+       8 | 119 |  |  | Semi-final | 15
+       9 | 100 |  |  | Semi-final | 14
+       10–12 | 115 |  |  | Semi-final | 11
+       10–12 | 122 |  |  | Semi-final | 11
+       10–12 | 123 |  |  | Semi-final | 11
+       13 | 109 |  |  | First round | 10
+       14 | 104 |  |  | First round | 9
+       15 | 112 |  |  | First round | 8
+       16 | 101 |  |  | First round | 7
+       17–18 | 120 |  |  | First round | 5
+       17–18 | 121 |  |  | First round | 5
+       19–23 | 103 |  |  | First round | 0
+       19–23 | 110 |  |  | First round | 0
+       19–23 | 111 |  |  | First round | 0
+       19–23 | 113 |  |  | First round | 0
+       19–23 | 117 |  |  | First round | 0
     h Eliminated couples by marks; equal marks give the same range of places.
 === turnier 0 de wertungstabelle
   kopf Wertungstabelle Endrunde | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
@@ -502,18 +502,18 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- 
-    s Nr. | Paar | Verein | Kreuze | Platz | Geschl.
-       109 |  |  | 12 | 13. | 10
-       104 |  |  | 11 | 14. | 9
-       112 |  |  | 6 | 15. | 8
-       101 |  |  | 5 | 16. | 7
-       120 |  |  | 4 | 17.–18. | 5
-       121 |  |  | 4 | 17.–18. | 5
-       103 |  |  | 0 | 19.–23. | 0
-       110 |  |  | 0 | 19.–23. | 0
-       111 |  |  | 0 | 19.–23. | 0
-       113 |  |  | 0 | 19.–23. | 0
-       117 |  |  | 0 | 19.–23. | 0
+    s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
+       13. | 109 |  |  | 12 | 10
+       14. | 104 |  |  | 11 | 9
+       15. | 112 |  |  | 6 | 8
+       16. | 101 |  |  | 5 | 7
+       17.–18. | 120 |  |  | 4 | 5
+       17.–18. | 121 |  |  | 4 | 5
+       19.–23. | 103 |  |  | 0 | 0
+       19.–23. | 110 |  |  | 0 | 0
+       19.–23. | 111 |  |  | 0 | 0
+       19.–23. | 113 |  |  | 0 | 0
+       19.–23. | 117 |  |  | 0 | 0
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
     h 11 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/1 ausgeschiedene
@@ -525,13 +525,13 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- 
-    s Nr. | Paar | Verein | Kreuze | Platz | Geschl.
-       118 |  |  | 6 | 7. | 16
-       119 |  |  | 4 | 8. | 15
-       100 |  |  | 1 | 9. | 14
-       115 |  |  | 0 | 10.–12. | 11
-       122 |  |  | 0 | 10.–12. | 11
-       123 |  |  | 0 | 10.–12. | 11
+    s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
+       7. | 118 |  |  | 6 | 16
+       8. | 119 |  |  | 4 | 15
+       9. | 100 |  |  | 1 | 14
+       10.–12. | 115 |  |  | 0 | 11
+       10.–12. | 122 |  |  | 0 | 11
+       10.–12. | 123 |  |  | 0 | 11
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
     h 6 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/2 ausgeschiedene

@@ -92,19 +92,19 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Endrunde
-    s Nr. | Paar | Verein | LW | Summe | Regel | Platz | Geschl.
-       104 |  |  | 1 | 33,1 |  | 1. | 7
-       106 |  |  | 2 | 33,1 |  | 2. | 6
-       103 |  |  | 3 | 32,5 |  | 3. | 5
-       107 |  |  | 4 | 30,9 |  | 4. | 4
-       105 |  |  | 5 | 30,3 |  | 5. | 3
-       101 |  |  | 6 | 28,4 |  | 6. | 2
+    s Platz | Nr. | Paar | Verein | LW | Summe | Regel | Geschl.
+       1. | 104 |  |  | 1 | 33,1 |  | 7
+       2. | 106 |  |  | 2 | 33,1 |  | 6
+       3. | 103 |  |  | 3 | 32,5 |  | 5
+       4. | 107 |  |  | 4 | 30,9 |  | 4
+       5. | 105 |  |  | 5 | 30,3 |  | 3
+       6. | 101 |  |  | 6 | 28,4 |  | 2
     h LW = LW
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
-    s Nr. | Paar | Verein | Runde | Platz | Geschl.
-       102 |  |  | Vorrunde | 7. | 1
-       100 |  |  | Vorrunde | 8. | 0
+    s Platz | Nr. | Paar | Verein | Runde | Geschl.
+       7. | 102 |  |  | Vorrunde | 1
+       8. | 100 |  |  | Vorrunde | 0
     h Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben Platzbereich.
 === turnier 0 en ergebnisliste
   kopf Result list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -117,19 +117,19 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Final
-    s No. | Couple | Club | LW | Total | Rule | Place | Beaten
-       104 |  |  | 1 | 33.1 |  | 1 | 7
-       106 |  |  | 2 | 33.1 |  | 2 | 6
-       103 |  |  | 3 | 32.5 |  | 3 | 5
-       107 |  |  | 4 | 30.9 |  | 4 | 4
-       105 |  |  | 5 | 30.3 |  | 5 | 3
-       101 |  |  | 6 | 28.4 |  | 6 | 2
+    s Place | No. | Couple | Club | LW | Total | Rule | Beaten
+       1 | 104 |  |  | 1 | 33.1 |  | 7
+       2 | 106 |  |  | 2 | 33.1 |  | 6
+       3 | 103 |  |  | 3 | 32.5 |  | 5
+       4 | 107 |  |  | 4 | 30.9 |  | 4
+       5 | 105 |  |  | 5 | 30.3 |  | 3
+       6 | 101 |  |  | 6 | 28.4 |  | 2
     h LW = LW
     h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
   -- First and intermediate rounds
-    s No. | Couple | Club | Round | Place | Beaten
-       102 |  |  | First round | 7 | 1
-       100 |  |  | First round | 8 | 0
+    s Place | No. | Couple | Club | Round | Beaten
+       7 | 102 |  |  | First round | 1
+       8 | 100 |  |  | First round | 0
     h Eliminated couples by marks; equal marks give the same range of places.
 === turnier 0 de wertungstabelle
   kopf Wertungstabelle Endrunde | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -289,9 +289,9 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- 
-    s Nr. | Paar | Verein | Punkte | Platz | Geschl.
-       102 |  |  | 28,876 | 7. | 1
-       100 |  |  | 26,100 | 8. | 0
+    s Platz | Nr. | Paar | Verein | Punkte | Geschl.
+       7. | 102 |  |  | 28,876 | 1
+       8. | 100 |  |  | 26,100 | 0
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
     h 2 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/1 ausgeschiedene

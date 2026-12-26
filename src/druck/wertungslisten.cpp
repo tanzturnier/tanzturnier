@@ -1,4 +1,4 @@
-// Wertungsunterlagen eines Turniers im gewohnten Aufbau der Turnierlisten:
+// Wertungsunterlagen eines Turniers:
 // Wertungstabelle gesamt/vorläufig (Wertungsrichter × Startnummern),
 // Skating-Tabelle mit Regel 10 und 11, individuelle Wertungen je Paar,
 // Ergebnis nach LTV und der englische WDSF-Turnierbericht. Plätze und
@@ -479,9 +479,7 @@ Dokument druckintern::ergebnisNachLtv(const Veranstaltung &v, int ti)
         gruppen[g].push_back(z);
     }
     Abschnitt a;
-    Spalte verein{tx("Verein"), 4};
-    verein.unterVoriger = true;
-    a.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 6}, verein,
+    a.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 4},
                  {tx("Platz LTV"), 1.2, false, true}, {tx("Platz gesamt"), 1.4, false, true}};
     for (const auto &[name, zeilen] : gruppen) {
         a.zeilen.append({{name.isEmpty() ? tx("Ohne LTV") : name}, false, true});

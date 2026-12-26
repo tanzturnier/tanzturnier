@@ -197,13 +197,6 @@ QString vereinUndLtv(const Starter *s)
     return l.join(QStringLiteral(", "));
 }
 
-void vereinUnterPaar(Abschnitt &a)
-{
-    for (int i = 1; i < a.spalten.size(); ++i)
-        if (a.spalten[i].titel == tx("Verein") && a.spalten[i - 1].titel == tx("Paar"))
-            a.spalten[i].unterVoriger = true;
-}
-
 Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste)
 {
     Dokument d;
@@ -236,7 +229,7 @@ Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste)
     d.turnier = bezeichnung(turnierBezeichnung(t));
     d.wasserzeichen = q(t.kuerzel).trimmed();
     d.regelwerk = regelwerkText(regelwerkVermerk(v, t)); // ADR 2026-12-19: Fassung sichtbar
-    // Angabenkasten wie auf jeder Turnierliste; Listen mit weiteren Angaben ergänzen ihn.
+    // Angaben zum Turnier auf jeder Turnierliste; einzelne Listen ergänzen sie.
     d.angabenLinks = ortAngaben(v, &t);
     d.angabenRechts = turnierAngaben(&t);
     return d;
@@ -1148,15 +1141,6 @@ QList<QPair<QString, QString>> auslosungsAngaben(const Runde &r)
     return l;
 }
 
-// Platz vor die letzte Spalte („Geschl.“): Nr., Paar, …, Platz, Geschl.
-void platzNachHinten(Abschnitt &a)
-{
-    a.spalten.move(0, a.spalten.size() - 2);
-    for (Zeile &z : a.zeilen)
-        if (z.zellen.size() == a.spalten.size())
-            z.zellen.move(0, z.zellen.size() - 2);
-}
-
 Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
 {
     Dokument d = kopf(v, a.turnierIndex, a.liste);
@@ -1293,7 +1277,6 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
                  {tx("Paar"), 5},
                  {tx("Verein"), 4},
                  {tx("Kreuze"), 0.9, true}};
-    vereinUnterPaar(s);
     QStringList verwarnt; // Schrittbegrenzung (docs/anforderungen-dtv.md 4.5, additiv 2026-12-26)
     for (int nr : sortiert(naechste.startnummern)) {
         const Starter *st = starterMitNummer(v, t, nr);
@@ -1348,8 +1331,6 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
                                 : tx("%1 Paare ausgeschieden; gleich viele Kreuze ergeben denselben "
                                                  "Platzbereich.")
                                       .arg(aus.size()));
-    vereinUnterPaar(s);
-    platzNachHinten(s);
     d.abschnitte << s;
     return d;
 }
@@ -1391,7 +1372,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     const auto &naechste = weiterBekannt ? t.runden[static_cast<std::size_t>(rundeDerGewaehlten(t, a.rundenIndex))].startnummern
                                          : std::vector<int>{};
 
-    // Zuerst wie gewohnt Paar × Wertungsrichter (Kreuze über alle Tänze).
+    // Zuerst Paar × Wertungsrichter (Kreuze über alle Tänze).
     if (!nurSummen) {
         Abschnitt u;
         u.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}};
@@ -2076,10 +2057,6 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
                                 .arg(ohneKreuze.join(QStringLiteral(", ")));
         d.abschnitte << aus;
     }
-    for (Abschnitt &x : d.abschnitte) {
-        vereinUnterPaar(x);
-        platzNachHinten(x);
-    }
     // F I 10.2.2/10.2.3: Vermerke wegen Schrittbegrenzung gehören zum Ergebnis.
     if (const QStringList sv = schrittvermerkZeilen(t); !sv.isEmpty()) {
         Abschnitt verm;
@@ -2121,7 +2098,7 @@ Dokument wertungstabelle(const Veranstaltung &v, int turnierIndex, DruckSprache 
 namespace {
 Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a);
 
-// Überschrift der Rundenlisten im gewohnten Wortlaut („Wertungen der Vorrunde“);
+// Überschrift der Rundenlisten („Wertungen der Vorrunde“);
 // leer: „Liste – Runde“, auch bei sächlichen Rundennamen („Halbfinale“).
 QString rundenTitel(const Veranstaltung &v, const Druckauftrag &a)
 {
