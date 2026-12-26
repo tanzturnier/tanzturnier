@@ -59,7 +59,13 @@ int turniereAufFlaeche(const Veranstaltung &v, int flaecheId);
 // Kopie des Turniers direkt dahinter: neue ID, Titel mit „(Kopie)“, ohne
 // Runden. Mit Meldungen: gleiche Starter und Startnummern, Anwesenheit offen,
 // ungesetzt. Liefert den Index der Kopie oder -1.
+// Die Kopie eines Turniers aus der ESV gilt als von Hand angelegt (ohne Turniernummer).
 int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen);
+
+// Nachmeldung zu einem Turnier aus der ESV nur, wenn sie dort erlaubt ist
+// (additiv 2026-12-26, docs/anforderungen-dtv.md 5.1). Leer = zulässig, sonst
+// der Grund. Mittanzende Sieger und Aufsteiger sind keine Nachmeldungen.
+std::string nachmeldungGesperrt(const Turnier &t, Sonderstart art = Sonderstart::Keine);
 // Verschiebt das Turnier um `schritte` Plätze; liefert den neuen Index (oder
 // den alten, wenn es nicht geht).
 int verschiebeTurnier(Veranstaltung &v, int index, int schritte);

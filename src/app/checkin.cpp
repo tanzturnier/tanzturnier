@@ -498,12 +498,9 @@ bool PaarCheckinDialog::speichere(QString *fehler)
     const std::string jetzt = jetztVon(m_uhr);
     for (int i : m_nachmeldungen) {
         std::string e;
-        if (meldeNachImCheckin(kandidat, i, m_starter, &e, jetzt) == 0)
-            f << qs(e);
-        else if (const auto so = m_sonderstarts.find(i); so != m_sonderstarts.end())
-            for (Meldung &m : kandidat.turniere[static_cast<size_t>(i)].meldungen)
-                if (m.starterId == m_starter)
-                    m.sonderstart = so->second;
+        const auto so = m_sonderstarts.find(i);
+        if (meldeNachImCheckin(kandidat, i, m_starter, &e, jetzt, so != m_sonderstarts.end() ? so->second : Sonderstart::Keine) == 0)
+            f << kernText(e);
         const auto neu = m_umnummern.find(i);
         if (e.empty() && neu != m_umnummern.end()
             && !setzeStartnummer(kandidat, kandidat.turniere[static_cast<size_t>(i)], m_starter, neu->second))
@@ -530,7 +527,7 @@ bool PaarCheckinDialog::speichere(QString *fehler)
 bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art)
 {
     std::string f;
-    if (meldeNachImCheckin(m_entwurf, turnier, m_starter, &f) == 0) {
+    if (meldeNachImCheckin(m_entwurf, turnier, m_starter, &f, {}, art) == 0) {
         if (fehler)
             *fehler = kernText(f);
         return false;

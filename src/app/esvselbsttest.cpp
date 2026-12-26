@@ -242,6 +242,19 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                        && w.starter[1].partner.nachname == "Probe" && w.turniere[0].meldungen[0].status == Meldestatus::Abgemeldet && schreibend == 0,
                    QStringLiteral("ESV-Startliste: erneut geladen, Stammdaten überschrieben, Abmeldung im Programm bleibt, Meldestand final"));
             // Herkunft, Meldestand, Schrittverwarnung und Aufstellung stehen in der Datei
+            {
+                Kontext k;
+                k.v = &w;
+                k.geaendert = [] {};
+                StarterSeite seite(k);
+                seite.zeige(-1);
+                seite.liste()->setCurrentCell(0, 0);
+                const bool gesperrt = seite.nachname()->isReadOnly() && !seite.artWahl()->isEnabled();
+                TurnierSeite turnier(k);
+                turnier.zeige(0);
+                pruefe(gesperrt && turnier.turnierNummer()->isReadOnly(),
+                       QStringLiteral("ESV-Stammdaten: Namen der Starter und Turniernummer sind nicht änderbar"));
+            }
             Starter &x = w.starter[0];
             x.startbuch.resize(1);
             x.startbuch[0].verwarnungSchritt = true;
@@ -272,6 +285,17 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     if (!fertig.turniere.empty()) {
         Veranstaltung v = fertig;
         v.turniere[0].turnierNummer = "9001";
+        v.turniere[0].ausEsv = true;
+        {
+            Veranstaltung hand = v;
+            hand.turniere[0].ausEsv = false;
+            exportErsatz().lizenz = mitLizenz({QStringLiteral("dtv")});
+            EsvDialog d(hand, 0, EsvDialog::Art::Ergebnis);
+            d.setzeTrotzdem(true);
+            const int vorher = schreibend;
+            pruefe(!d.sende() && schreibend == vorher && d.statusText().contains(QStringLiteral("von Hand")),
+                   QStringLiteral("ESV senden: ein von Hand angelegtes Turnier geht nicht hinaus"));
+        }
         exportErsatz().lizenz = mitLizenz({QStringLiteral("dtv")});
         const auto alteFrage = exportErsatz().rueckfrage;
         for (const esv::Version version : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
@@ -317,6 +341,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         {
             v = fertig;
             v.titel = "Lizenzprobe";
+            v.turniere[0].ausEsv = true;
             v.turniere.resize(1);
             v.turniere[0].turnierNummer = "9001";
             v.turniere[0].datum = "2027-03-13";
@@ -482,23 +507,31 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         }
         pruefe(wieder, QStringLiteral("ESV-Lizenzen: in der Datei gespeichert, nach dem Öffnen mit dem Tag des Abrufs gezeigt, ohne neue Anfrage"));
         pruefe(gefuellt, QStringLiteral("ESV-Prüfung von selbst: DTV-ID eingetragen, Lizenzen gezeigt, leere Felder aus der ESV gefüllt"));
-        // Eingetragenes bleibt stehen; unbekannte ID und fehlende Lizenz fallen auf
+        // Was die ESV liefert, ist gesperrt; die DTV-ID bleibt frei
+        zelle(0, 1)->setText(QStringLiteral("Von Hand"));
+        zelle(0, 3)->setText(QStringLiteral("XYZ"));
+        pruefe(v.wertungsrichter[0].ausEsv && v.wertungsrichter[0].name == "Dr. Anna Ahorn" && v.wertungsrichter[0].verein.ltv == "TBW"
+                   && zelle(0, 1)->text() == QStringLiteral("Dr. Anna Ahorn") && !(zelle(0, 1)->flags() & Qt::ItemIsEditable)
+                   && (zelle(0, 5)->flags() & Qt::ItemIsEditable) && (zelle(0, 0)->flags() & Qt::ItemIsEditable),
+               QStringLiteral("ESV-Stammdaten: Name und Verein eines Wertungsrichters aus der ESV sind nicht änderbar"));
+        // Mit der ID gilt die Person der ESV; unbekannte ID und fehlende Lizenz fallen auf
         seite.fuegeHinzu();
         zelle(1, 1)->setText(QStringLiteral("Theo von Hand"));
         zelle(1, 5)->setText(QStringLiteral("DE100000007"));
         warte();
-        const bool behalten = v.wertungsrichter[1].name == "Theo von Hand" && v.wertungsrichter[1].verein.name == "TSC Erfunden"
+        const bool behalten = v.wertungsrichter[1].name == "Theo Tanne" && v.wertungsrichter[1].verein.name == "TSC Erfunden"
                               && zelle(1, 5)->toolTip().contains(QStringLiteral("keine Lizenz")) && zelle(1, 9)->text() == QStringLiteral("keine Lizenz");
         zelle(1, 5)->setText(QStringLiteral("DE199999999"));
         warte();
-        const bool unbekannt = seite.esvMeldung()->text().contains(QStringLiteral("unbekannt")) && v.wertungsrichter[1].name == "Theo von Hand";
+        const bool unbekannt = seite.esvMeldung()->text().contains(QStringLiteral("unbekannt")) && !v.wertungsrichter[1].ausEsv
+                               && (zelle(1, 1)->flags() & Qt::ItemIsEditable);
         const int n = lizenzAnfragen;
         zelle(1, 5)->setText(QString()); // geleert: keine Anfrage
         zelle(0, 1)->setText(QStringLiteral("Anna Ahorn")); // anderes Feld: keine Anfrage
         warte();
         pruefe(behalten && unbekannt && lizenzAnfragen == n && zelle(1, 5)->toolTip().isEmpty() && geaendert > 0
                    && zelle(1, 9)->text().isEmpty() && v.wertungsrichter[1].esvLizenzen.abgerufen.empty(), // mit der ID verfällt der Stand
-               QStringLiteral("ESV-Prüfung von selbst: Eingetragenes bleibt, ohne Lizenz und unbekannt fallen auf, sonst keine Anfrage"));
+               QStringLiteral("ESV-Prüfung von selbst: Stammdaten der ESV gelten, ohne Lizenz und unbekannt fallen auf, sonst keine Anfrage"));
     }
 
     // Entfernen

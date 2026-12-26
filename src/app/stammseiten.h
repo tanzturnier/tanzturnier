@@ -146,7 +146,7 @@ private:
     QLineEdit *m_team, *m_musik, *m_trainer, *m_verein, *m_ltv, *m_nation, *m_paarId;
     // Equality-Paar (TSO 2027 Anhang 8): Kennzeichen, neutrale Beschriftung, Hinweise beim Melden.
     QCheckBox *m_equality;
-    QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis;
+    QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis, *m_esvHinweis;
     void zeigeZulassung(const Starter *s);
     // Nur die Felder, die zur Art des Starters gehören (Paar, Einzel, Team).
     void zeigeFelder(const Starter &s);

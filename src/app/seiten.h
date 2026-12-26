@@ -284,6 +284,7 @@ public:
     void zeigeWertungsrichter() { m_reiter->setCurrentIndex(1); }
     // Reiter „Startgeld“: Gebühr und Nachmeldezuschlag (Text in Euro, z. B. "12,50").
     QLineEdit *startgeldFeld() const { return m_startgeld; }
+    QLineEdit *turnierNummer() const { return m_nummer; }
     QLineEdit *nachmeldezuschlagFeld() const { return m_nachmeldezuschlag; }
 
 private:

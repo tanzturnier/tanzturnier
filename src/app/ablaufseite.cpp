@@ -2814,8 +2814,15 @@ void AblaufSeite::nachmeldeDialog()
     // F I 6.6, C 12.4.1: mittanzender Sieger / Aufsteiger als solche vermerken.
     auto *art = new QComboBox(&d);
     for (Sonderstart s : {Sonderstart::Keine, Sonderstart::MittanzenderSieger, Sonderstart::Aufsteiger})
-        art->addItem(sonderstartName(s), static_cast<int>(s));
+        if (nachmeldungGesperrt(*t, s).empty())
+            art->addItem(sonderstartName(s), static_cast<int>(s));
     form->addRow(tr("Art der Nachmeldung"), art);
+    if (!nachmeldungGesperrt(*t).empty()) {
+        auto *esv = new QLabel(tr("Die ESV erlaubt zu diesem Turnier keine Nachmeldungen, nur mittanzende Sieger und Aufsteiger."), &d);
+        esv->setObjectName(QStringLiteral("hinweis"));
+        esv->setWordWrap(true);
+        form->addRow(esv);
+    }
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     form->addRow(k);
     connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);

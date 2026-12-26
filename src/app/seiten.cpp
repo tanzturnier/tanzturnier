@@ -1392,6 +1392,7 @@ void TurnierSeite::zeige(int index)
         w->blockSignals(true);
     m_titel->setText(qs(t->titel));
     m_nummer->setText(qs(t->turnierNummer));
+    m_nummer->setReadOnly(t->ausEsv); // Schlüssel des Hochladens, kommt mit dem Turnier
     {
         const QSignalBlocker sperre(m_wdsfNummer);
         m_wdsfNummer->setText(qs(t->wdsfNummer));
@@ -2011,6 +2012,12 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
         dame->setFlags(Qt::ItemIsEnabled);
     m_tabelle->setItem(z, 2, dame);
     m_tabelle->setItem(z, 3, new QTableWidgetItem(s ? qs(s->verein.name) : QString()));
+    if (s && s->ausEsv)
+        for (int spalte : {1, 2, 3}) {
+            QTableWidgetItem *i = m_tabelle->item(z, spalte);
+            i->setFlags(i->flags() & ~Qt::ItemIsEditable);
+            i->setToolTip(tr("Aus der ESV, hier nicht änderbar"));
+        }
 
     // Vorhandene Auswahlfelder wiederverwenden: neu erzeugte würden erst später
     // gelöscht und bis dahin über den neuen liegen.
@@ -2220,6 +2227,10 @@ int StartlisteSeite::meldeStarter(int starterId)
         m_hinweis->setText(kernText(grund));
         return -1;
     }
+    if (const std::string grund = meldungVon(*t, starterId) ? std::string() : nachmeldungGesperrt(*t); !grund.empty()) {
+        m_hinweis->setText(kernText(grund));
+        return -1;
+    }
     const Meldung &m = melde(*m_k.v, *t, starterId);
     const int z = static_cast<int>(&m - t->meldungen.data());
     zeige(m_turnier);
@@ -2231,6 +2242,10 @@ int StartlisteSeite::neuerStarter()
 {
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString(); !grund.isEmpty()) {
         m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
+        return -1;
+    }
+    if (const std::string grund = turnier() ? nachmeldungGesperrt(*turnier()) : std::string(); !grund.empty()) {
+        m_hinweis->setText(kernText(grund));
         return -1;
     }
     Starter s;
@@ -2266,6 +2281,10 @@ void StartlisteSeite::fuegeHinzu()
     Turnier *t = turnier();
     if (!t)
         return;
+    if (const std::string grund = nachmeldungGesperrt(*t); !grund.empty()) {
+        m_hinweis->setText(kernText(grund));
+        return;
+    }
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Starter hinzufügen"));
     dialog.resize(520, 480);
@@ -2336,6 +2355,10 @@ void StartlisteSeite::entferne()
     if (!t || z < 0 || z >= static_cast<int>(t->meldungen.size()))
         return;
     const Meldung m = t->meldungen[static_cast<size_t>(z)];
+    if (m.ausEsv) { // die ESV erwartet auch zu Abgemeldeten einen Eintrag
+        m_hinweis->setText(tr("Nr. %1 kommt aus der Startliste der ESV. Bitte in der Spalte „Meldung“ abmelden.").arg(m.startnummer));
+        return;
+    }
     const bool inRunde = std::any_of(t->runden.begin(), t->runden.end(), [&](const Runde &r) {
         return std::find(r.startnummern.begin(), r.startnummern.end(), m.startnummer) != r.startnummern.end();
     });

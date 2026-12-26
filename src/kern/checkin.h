@@ -88,9 +88,10 @@ std::string uhrzeitAus(const std::string &iso);
 std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinbereich &b, int starterId);
 // Nachmeldung nach Veranstaltung::checkin: nicht erlaubt (Fehler), direkt
 // einchecken (anwesend, Zeitpunkt `jetzt`) oder nur eintragen (offen). Liefert
-// die Startnummer, 0 bei Fehler.
+// die Startnummer, 0 bei Fehler. Bei Turnieren aus der ESV gilt zusätzlich
+// nachmeldungGesperrt (kern/stammdaten.h); `art` wird an der Meldung vermerkt.
 int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler = nullptr,
-                       const std::string &jetzt = {});
+                       const std::string &jetzt = {}, Sonderstart art = Sonderstart::Keine);
 
 // --- Wertungsrichter ---------------------------------------------------------
 // Anwesenheit gilt veranstaltungsweit je Turniertag.

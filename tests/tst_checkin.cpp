@@ -128,6 +128,23 @@ private slots:
         QVERIFY(meldeNachImCheckin(v, 0, 3) > 0);
         QCOMPARE(meldungVon(v.turniere[0], 3)->anwesenheit, Anwesenheit::Anwesend);
     }
+
+    // Turnier aus der ESV: Nachmeldung nur mit deren Erlaubnis; Sieger und Aufsteiger immer
+    void nachmeldungLautEsv()
+    {
+        Veranstaltung v = veranstaltung();
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        v.turniere[1].ausEsv = true;
+        std::string f;
+        QCOMPARE(meldeNachImCheckin(v, 1, 2, &f), 0);
+        QVERIFY(f.find("ESV") != std::string::npos);
+        QVERIFY(!meldungVon(v.turniere[1], 2));
+        Veranstaltung w = v;
+        QVERIFY(meldeNachImCheckin(w, 1, 2, &f, {}, Sonderstart::Aufsteiger) > 0);
+        QCOMPARE(meldungVon(w.turniere[1], 2)->sonderstart, Sonderstart::Aufsteiger);
+        v.turniere[1].esvNachmeldung = true;
+        QVERIFY(meldeNachImCheckin(v, 1, 2, &f) > 0);
+    }
 };
 
 QTEST_APPLESS_MAIN(TstCheckin)

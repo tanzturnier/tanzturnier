@@ -5554,6 +5554,10 @@
         <source>Startliste der ESV</source>
         <translation>ESV start list</translation>
     </message>
+    <message>
+        <source>Die ESV erlaubt zu diesem Turnier keine Nachmeldungen. Mittanzende Sieger und Aufsteiger bitte im Check-in als solche nachmelden.</source>
+        <translation>The ESV does not allow late entries for this competition. Please enter winners dancing on and promoted couples as such at check-in.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6010,6 +6014,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Die Auslosung geht verloren; schon gedruckte Zettel und Listen gelten nicht mehr.</source>
         <translation>The draw is lost; sheets and lists already printed are no longer valid.</translation>
+    </message>
+    <message>
+        <source>Aus der ESV, hier nicht änderbar</source>
+        <translation>From the ESV, cannot be changed here</translation>
     </message>
 </context>
 <context>
@@ -9157,6 +9165,10 @@ A further warning leads to disqualification for step restriction. Disqualify now
         <source>schon verwarnt</source>
         <translation>already warned</translation>
     </message>
+    <message>
+        <source>Die ESV erlaubt zu diesem Turnier keine Nachmeldungen, nur mittanzende Sieger und Aufsteiger.</source>
+        <translation>The ESV does not allow late entries for this competition, only winners dancing on and promoted couples.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -11528,6 +11540,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul DTV für den Turniertag.</source>
         <translation>Not sent: a program licence with the DTV module for the day of the competition is missing.</translation>
+    </message>
+    <message>
+        <source>Senden nicht möglich: Das Turnier ist von Hand angelegt. Die ESV nimmt nur Ergebnisse von Turnieren an, die aus der ESV übernommen wurden (Veranstaltungsauswahl, „Aus der ESV …“).</source>
+        <translation>Cannot send: the competition was created by hand. The ESV only accepts results of competitions taken over from the ESV (event selection, “From the ESV …”).</translation>
     </message>
 </context>
 <context>
@@ -17320,6 +17336,18 @@ Differences:
         <source>Das Wiederherstellen setzt die ganze Veranstaltung auf diesen Stand zurück, auch alles, was danach eingegeben wurde.</source>
         <translation>Restoring resets the whole event to that state, including everything entered afterwards.</translation>
     </message>
+    <message>
+        <source>Stammdaten aus der ESV: Namen, DTV-ID, Verein und ID sind hier nicht änderbar.</source>
+        <translation>Master data from the ESV: names, DTV ID, club and ID cannot be changed here.</translation>
+    </message>
+    <message>
+        <source>Diese Meldung kommt aus der Startliste der ESV. Bitte in der Startliste des Turniers, Spalte „Meldung“, abmelden.</source>
+        <translation>This entry comes from the ESV start list. Please withdraw it in the start list of the competition, column “Entry”.</translation>
+    </message>
+    <message>
+        <source>„%1“ kommt aus der Startliste der ESV und kann nicht gelöscht werden; bitte stattdessen in den Turnieren abmelden.</source>
+        <translation>“%1” comes from the ESV start list and cannot be deleted; please withdraw the entries in the competitions instead.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldBereich</name>
@@ -17755,6 +17783,14 @@ Differences:
     <message>
         <source>„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und hier noch einmal versuchen.</source>
         <translation>“%1” is being edited on %2. Please leave the page there and try again here.</translation>
+    </message>
+    <message>
+        <source>Aus der ESV, hier nicht änderbar</source>
+        <translation>From the ESV, cannot be changed here</translation>
+    </message>
+    <message>
+        <source>Nr. %1 kommt aus der Startliste der ESV. Bitte in der Spalte „Meldung“ abmelden.</source>
+        <translation>No. %1 comes from the ESV start list. Please withdraw it in the “Entry” column.</translation>
     </message>
 </context>
 <context>

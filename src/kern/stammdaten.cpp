@@ -219,18 +219,30 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
     kopie.siegerehrungIst = {};
     // Die Kopie ist ein anderes Turnier: Sie darf nicht die Teilnehmer des Originals bei der WDSF ändern.
     kopie.wdsfZuordnung = {};
+    if (kopie.ausEsv)
+        kopie.turnierNummer.clear();
+    kopie.ausEsv = kopie.esvNachmeldung = false;
     kopie.ablauf.gerichtswechsel.clear();
     if (mitMeldungen) {
         for (Meldung &m : kopie.meldungen) {
             m.anwesenheit = Anwesenheit::Offen;
             m.gesetztFuerRunde = 0;
             m.wdsfTeilnehmer = 0;
+            m.ausEsv = false;
         }
     } else {
         kopie.meldungen.clear();
     }
     v.turniere.insert(v.turniere.begin() + index + 1, std::move(kopie));
     return index + 1;
+}
+
+std::string nachmeldungGesperrt(const Turnier &t, Sonderstart art)
+{
+    if (!t.ausEsv || t.esvNachmeldung || art != Sonderstart::Keine)
+        return {};
+    return satz("Die ESV erlaubt zu diesem Turnier keine Nachmeldungen. Mittanzende Sieger und Aufsteiger bitte im Check-in "
+                "als solche nachmelden.");
 }
 
 int verschiebeTurnier(Veranstaltung &v, int index, int schritte)

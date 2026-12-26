@@ -351,6 +351,7 @@ private slots:
         EsvLizenztraeger ohne;
         ohne.id = QStringLiteral("DE100000007");
         QVERIFY(!uebernimmEsvStammdaten(f, ohne));
+        QVERIFY(w.ausEsv && !f.ausEsv); // ohne Namen der ESV nicht gesperrt
         QCOMPARE(f.name, std::string("Theo Tanne"));
         QCOMPARE(f.wdsfId, std::string("10000001"));
     }

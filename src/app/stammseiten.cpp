@@ -139,6 +139,25 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     });
 }
 
+namespace {
+// Stammdaten aus der ESV sind hier nicht änderbar (docs/anforderungen-dtv.md 1.2.9).
+// Die DTV-ID bleibt frei: Mit einer anderen ID ist es eine andere Person.
+void sperreEsvSpalten(QTableWidget *t, int zeile, bool sperren)
+{
+    for (int spalte = 1; spalte <= 4; ++spalte)
+        if (QTableWidgetItem *i = t->item(zeile, spalte)) {
+            i->setFlags(sperren ? i->flags() & ~Qt::ItemIsEditable : i->flags() | Qt::ItemIsEditable);
+            i->setToolTip(sperren ? QObject::tr("Aus der ESV, hier nicht änderbar") : QString());
+        }
+}
+
+template <typename P>
+std::string stammwert(const P &p, int spalte)
+{
+    return spalte == 1 ? p.name : spalte == 2 ? p.verein.name : spalte == 3 ? p.verein.ltv : p.verein.nation;
+}
+} // namespace
+
 int WertungsrichterSeite::fuegeHinzu()
 {
     auto &pool = m_k.v->wertungsrichter;
@@ -186,6 +205,7 @@ void WertungsrichterSeite::zeige(int)
         m_tabelle->setItem(z, 9, festesItem(QString()));
         zeigeEsvStand(z);
         zeigeNationssprache(z);
+        sperreEsvSpalten(m_tabelle, z, w.ausEsv);
     }
     m_fuellt = false;
     m_zaehler->setText(tr("%1 Wertungsrichter").arg(v.wertungsrichter.size()));
@@ -209,6 +229,12 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     Wertungsrichter &w = pool[static_cast<size_t>(item->row())];
     const Wertungsrichter vorher = w;
     const std::string text = ss(item->text());
+    if (w.ausEsv && item->column() >= 1 && item->column() <= 4) {
+        m_fuellt = true;
+        item->setText(qs(stammwert(w, item->column())));
+        m_fuellt = false;
+        return;
+    }
     switch (item->column()) {
     case 0: {
         // Kürzel je Person für die ganze Veranstaltung: 1–3 Zeichen, Großbuchstaben.
@@ -235,6 +261,10 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
         // Feld verlassen: Die ESV wird von selbst gefragt, wenn ein Zugang hinterlegt ist.
         if (const std::string neu = ss(item->text().trimmed()); neu != w.verbandsId) {
             w.verbandsId = neu;
+            w.ausEsv = false;
+            m_fuellt = true;
+            sperreEsvSpalten(m_tabelle, item->row(), false);
+            m_fuellt = false;
             m_k.geaendert();
             pruefeEsv(w.id);
         }
@@ -248,8 +278,7 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
 }
 
 // Prüfung der DTV-ID bei der ESV, sobald sie eingetragen ist: Lizenzen zeigen,
-// leere Felder aus den Stammdaten füllen. Eingetragenes bleibt stehen; alles
-// überschreiben kann der Dialog „Lizenzen und Stammdaten aus der ESV …“.
+// Stammdaten übernehmen und sperren (docs/anforderungen-dtv.md 1.2.9).
 void WertungsrichterSeite::pruefeEsv(int personId)
 {
     auto &pool = m_k.v->wertungsrichter;
@@ -271,7 +300,7 @@ void WertungsrichterSeite::pruefeEsv(int personId)
             return; // inzwischen entfernt oder die ID geändert
         const int z = static_cast<int>(p - pool.begin());
         const Wertungsrichter vorher = *p;
-        const bool neu = e.gefunden && ergaenzeEsvStammdaten<Wertungsrichter>(*p, e.daten, &uebernimmEsvStammdaten);
+        const bool neu = e.gefunden && uebernimmEsvStammdaten(*p, e.daten);
         vermerkeWertungsrichterangaben(*m_k.v, vorher, *p, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         const bool gemerkt = e.merke(p->esvLizenzen);
         if (z < m_tabelle->rowCount()) {
@@ -280,6 +309,7 @@ void WertungsrichterSeite::pruefeEsv(int personId)
             for (const auto &f : felder)
                 if (QTableWidgetItem *i = m_tabelle->item(z, f.first); i && i->text() != qs(f.second))
                     i->setText(qs(f.second));
+            sperreEsvSpalten(m_tabelle, z, p->ausEsv);
             m_fuellt = false;
             zeigeEsvStand(z);
             zeigeNationssprache(z);
@@ -445,6 +475,7 @@ void OffizielleSeite::zeige(int)
         m_tabelle->setItem(z, 7, new QTableWidgetItem(qs(f.wdsfId)));
         m_tabelle->setItem(z, 8, festesItem(QString()));
         zeigeEsvStand(z);
+        sperreEsvSpalten(m_tabelle, z, f.ausEsv);
     }
     m_fuellt = false;
 }
@@ -456,6 +487,12 @@ void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
         return;
     Funktionaer &f = liste[static_cast<size_t>(item->row())];
     const std::string text = ss(item->text());
+    if (f.ausEsv && item->column() >= 1 && item->column() <= 4) {
+        m_fuellt = true;
+        item->setText(qs(stammwert(f, item->column())));
+        m_fuellt = false;
+        return;
+    }
     switch (item->column()) {
     case 0: f.funktion = text; break;
     case 1: f.name = text; break;
@@ -465,6 +502,10 @@ void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
     case 5:
         if (const std::string neu = ss(item->text().trimmed()); neu != f.verbandsId) {
             f.verbandsId = neu;
+            f.ausEsv = false;
+            m_fuellt = true;
+            sperreEsvSpalten(m_tabelle, item->row(), false);
+            m_fuellt = false;
             m_k.geaendert();
             pruefeEsv(f.id);
         }
@@ -476,8 +517,7 @@ void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
 }
 
 // Prüfung der DTV-ID bei der ESV, sobald sie eingetragen ist: Lizenzen zeigen,
-// leere Felder aus den Stammdaten füllen. Eingetragenes bleibt stehen; alles
-// überschreiben kann der Dialog „Lizenzen und Stammdaten aus der ESV …“.
+// Stammdaten übernehmen und sperren (docs/anforderungen-dtv.md 1.2.9).
 void OffizielleSeite::pruefeEsv(int personId)
 {
     auto &pool = m_k.v->funktionaere;
@@ -498,7 +538,7 @@ void OffizielleSeite::pruefeEsv(int personId)
         if (p == pool.end() || qs(p->verbandsId) != dtvId)
             return; // inzwischen entfernt oder die ID geändert
         const int z = static_cast<int>(p - pool.begin());
-        const bool neu = e.gefunden && ergaenzeEsvStammdaten<Funktionaer>(*p, e.daten, &uebernimmEsvStammdaten);
+        const bool neu = e.gefunden && uebernimmEsvStammdaten(*p, e.daten);
         const bool gemerkt = e.merke(p->esvLizenzen);
         if (z < m_tabelle->rowCount()) {
             m_fuellt = true;
@@ -506,6 +546,7 @@ void OffizielleSeite::pruefeEsv(int personId)
             for (const auto &f : felder)
                 if (QTableWidgetItem *i = m_tabelle->item(z, f.first); i && i->text() != qs(f.second))
                     i->setText(qs(f.second));
+            sperreEsvSpalten(m_tabelle, z, p->ausEsv);
             m_fuellt = false;
             zeigeEsvStand(z);
         }
@@ -736,6 +777,8 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     nummer->addWidget(m_nummerHinweis, 1);
     form->addRow(tr("Startnummer"), nummer);
     rl->addLayout(form);
+    m_esvHinweis = hinweis(tr("Stammdaten aus der ESV: Namen, DTV-ID, Verein und ID sind hier nicht änderbar."), m_detail);
+    rl->addWidget(m_esvHinweis);
     connect(m_art, &QComboBox::activated, this, &StarterSeite::detailGeaendert);
     connect(m_nummer, &QSpinBox::valueChanged, this, &StarterSeite::nummerGeaendert);
 
@@ -1162,6 +1205,11 @@ void StarterSeite::zeigeDetail()
         e->setText(qs(wert));
         e->setCursorPosition(0);
     }
+    // Stammdaten aus der ESV (docs/anforderungen-dtv.md 1.2.9); die WDSF-ID führt sie nicht immer.
+    for (QLineEdit *e : {m_herrVor, m_herrNach, m_herrDtv, m_dameVor, m_dameNach, m_dameDtv, m_team, m_verein, m_ltv, m_nation, m_paarId})
+        e->setReadOnly(x.ausEsv);
+    m_art->setEnabled(!x.ausEsv);
+    m_esvHinweis->setVisible(x.ausEsv);
     zeigeFelder(x);
     m_equality->setChecked(istEquality(x));
 
@@ -1355,6 +1403,17 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
         item->setCheckState(meldungVon(t, s->id) ? Qt::Checked : Qt::Unchecked);
         return;
     }
+    const Meldung *gemeldet = meldungVon(t, s->id);
+    if (const QString grund = item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(t))
+                              : item->checkState() != Qt::Checked && gemeldet && gemeldet->ausEsv
+                                  ? tr("Diese Meldung kommt aus der Startliste der ESV. Bitte in der Startliste des Turniers, Spalte „Meldung“, abmelden.")
+                                  : QString();
+        !grund.isEmpty()) {
+        Systemmeldung::information(this, tr("Teilnahme an den Turnieren"), grund);
+        const QSignalBlocker b(m_teilnahme);
+        item->setCheckState(gemeldet ? Qt::Checked : Qt::Unchecked);
+        return;
+    }
     if (item->checkState() == Qt::Checked) {
         melde(*m_k.v, t, s->id);
         bieteWdsfNummernAn(this, m_k, t, {s->id});
@@ -1393,6 +1452,16 @@ void StarterSeite::loesche()
                                  tr("Für „%1“ sind Startgeld-Buchungen vorhanden. Das Paar kann deshalb nicht gelöscht "
                                     "werden; bitte stattdessen in den Turnieren abmelden.")
                                      .arg(paarName(*s)));
+        return;
+    }
+    if (std::any_of(m_k.v->turniere.begin(), m_k.v->turniere.end(), [&](const Turnier &t) {
+            const Meldung *m = meldungVon(t, s->id);
+            return m && m->ausEsv;
+        })) {
+        Systemmeldung::information(this, tr("Starter löschen"),
+                                   tr("„%1“ kommt aus der Startliste der ESV und kann nicht gelöscht werden; bitte stattdessen in den "
+                                      "Turnieren abmelden.")
+                                       .arg(paarName(*s)));
         return;
     }
     QStringList turniere;

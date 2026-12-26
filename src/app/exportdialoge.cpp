@@ -1323,6 +1323,9 @@ bool EsvDialog::sende()
     };
     if (!d.turnierId)
         return fehler(tr("Senden nicht möglich: Dem Turnier fehlt die ESV-Turniernummer (Turnierdaten, Feld Turniernummer)."));
+    if (!m_v.turniere[static_cast<size_t>(m_turnier)].ausEsv) // docs/anforderungen-dtv.md 1.1
+        return fehler(tr("Senden nicht möglich: Das Turnier ist von Hand angelegt. Die ESV nimmt nur Ergebnisse von Turnieren an, die aus "
+                         "der ESV übernommen wurden (Veranstaltungsauswahl, „Aus der ESV …“)."));
     if (!lizenzVorhanden())
         return false;
     if (!m_client)

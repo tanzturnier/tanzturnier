@@ -54,27 +54,6 @@ private:
     int m_offen = 0;
 };
 
-// Nur leere Felder der Person aus der ESV füllen; Eingetragenes bleibt stehen.
-template <typename P>
-bool ergaenzeEsvStammdaten(P &p, const EsvLizenztraeger &l, bool (*uebernimm)(P &, const EsvLizenztraeger &))
-{
-    P voll = p;
-    uebernimm(voll, l);
-    bool neu = false;
-    const auto fuelle = [&](std::string &ziel, const std::string &wert) {
-        if (ziel.empty() && !wert.empty()) {
-            ziel = wert;
-            neu = true;
-        }
-    };
-    fuelle(p.name, voll.name);
-    fuelle(p.verein.name, voll.verein.name);
-    fuelle(p.verein.ltv, voll.verein.ltv);
-    fuelle(p.verein.nation, voll.verein.nation);
-    fuelle(p.wdsfId, voll.wdsfId);
-    return neu;
-}
-
 class EsvLizenzDialog : public QDialog {
     Q_OBJECT
 public:

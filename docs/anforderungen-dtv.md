@@ -19,11 +19,11 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 17 erfüllt, 10 teilweise, 9 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 19 erfüllt, 9 teilweise, 8 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
-| 1.1 | Turniere über die Veranstaltungsschnittstelle anlegen; von Hand angelegte dürfen weder Startlisten beziehen noch Ergebnisse hochladen | teilweise | Import gebaut. Die Turniernummer ist aber frei eingebbar, damit lässt sich auch ein von Hand angelegtes Turnier senden |
+| 1.1 | Turniere über die Veranstaltungsschnittstelle anlegen; von Hand angelegte dürfen weder Startlisten beziehen noch Ergebnisse hochladen | erfüllt | Import gebaut. Hochgeladen wird nur, was aus der ESV übernommen wurde (`Turnier::ausEsv`); dessen Turniernummer ist gesperrt, eine Kopie gilt als von Hand angelegt |
 | 1.2 | Startliste laden; jeder Download überschreibt die gespeicherten Daten | erfüllt | Turnier → „ESV: Startliste aktualisieren …“ (`aktualisiereAusEsv`) |
 | 1.2.1 | Status der Startliste speichern; finalen Stand am Vortag oder ersten Tag laden | erfüllt | `Veranstaltung::esv` |
 | 1.2.2 | Beim Öffnen am Vortag und an den Veranstaltungstagen warnen, wenn der Status nicht 2 ist | erfüllt | Warnung mit Angebot zum Laden |
@@ -31,7 +31,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.2.4 | Meldungen mit Startsperre automatisch entfernen | erfüllt | beim Anlegen und beim erneuten Laden; nicht in begonnenen Turnieren |
 | 1.2.5 | Verwarnung wegen Schrittbegrenzung je Turnierart am Paar speichern | erfüllt | `Startbuchstand::verwarnungSchritt`, dazu die Vermerke der Runden |
 | 1.2.6 | Höhere Startklasse von Doppelstartern | erfüllt | `Starter::startbuch` |
-| 1.2.9 | Stammdaten von Startern und Lizenzträgern nicht bearbeitbar | fehlt | Alle Felder sind bearbeitbar, die Herkunft aus der ESV wird nicht vermerkt |
+| 1.2.9 | Stammdaten von Startern und Lizenzträgern nicht bearbeitbar | erfüllt | `ausEsv` an Startern, Wertungsrichtern und Turnierleitung sperrt Namen, Verein, IDs. Frei bleiben Startnummer, WDSF-ID, Musikthema, Trainer; an Lizenzträgern die DTV-ID, mit ihr wechselt die Person |
 | 1.4 | Alle Lizenzträger zusammen mit der Startliste laden | fehlt | Aufruf im Client vorhanden, in der Oberfläche nicht angeschlossen |
 | 1.4.1 | Lizenzträger nach ID suchen; Suche vom Namen zur ID ist verboten | teilweise | Abfrage online beim Eintragen der ID; ohne Netz nicht |
 | 1.4.2 | TL, BS, Chairperson auf Turnierleiterlizenz prüfen und deutlich warnen | teilweise | Lizenzen werden angezeigt, fehlende rot. Ob eine Turnierleiterlizenz dabei ist, prüft nichts |
@@ -61,7 +61,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 4.5 | Verwarnung wegen Schrittbegrenzung auf „Qualifizierte Starter“ | erfüllt | Hinweiszeile auf „Qualifizierte Paare“ |
 | 4.6 | WR-Zettel: Turniernummer, Runde, DTV-ID am oberen Rand, Kreuzvorgabe | erfüllt | `WrZettel::kennzeile`, `vorgabe`; gegen das Beispiel-Layout nicht geprüft |
 | 4.7, 4.8 | Keine Aufstiegsangaben für diese Paare in Listen und Exporten | gegenstandslos | wie 3.1 |
-| 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | teilweise | Nur eine Einstellung je Veranstaltung, voreingestellt erlaubt. Das Kennzeichen `nachmeldungen` wird gelesen, aber nicht benutzt |
+| 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | teilweise | Nachmeldung zu Turnieren der ESV nur mit deren Kennzeichen (`nachmeldungGesperrt`), ausgenommen mittanzende Sieger und Aufsteiger. Es fehlt der Abgleich mit der Starterliste je Wettbewerbsart |
 | 5.2 | Basis-URL frei wählbar | erfüllt | Zugangsdialog |
 
 Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 erneuter Download nach finalem Stand (gebaut), 1.3 Ranglisten, 1.4.3 Einzelabfrage (gebaut), 1.7 Zwischenergebnisse (gebaut), 1.9 digitale WR-Zettel, 2.6 Check-in (gebaut).
@@ -93,7 +93,7 @@ Unabhängig von der Aufstiegsfrage:
 
 1. (gebaut 2026-12-26) Startliste in eine bestehende Veranstaltung laden, Status speichern und warnen, Startsperren entfernen, Vorrang von „entschuldigt“ (1.2 bis 1.2.4).
 2. (gebaut 2026-12-26) Verwarnungen wegen Schrittbegrenzung je Turnierart über die Veranstaltung führen und drucken (1.2.5, 2.5, 4.5).
-3. Stammdaten aus der ESV sperren, Nachmeldung je Turnier nach dem Kennzeichen, Upload nur für importierte Turniere (1.1, 1.2.9, 5.1).
+3. (gebaut 2026-12-26) Stammdaten aus der ESV sperren, Nachmeldung je Turnier nach dem Kennzeichen, Upload nur für importierte Turniere (1.1, 1.2.9, 5.1).
 4. Lizenzträger gesamt laden, Turnierleiterlizenz prüfen (1.4 bis 1.4.2).
 5. Klassenprüfung beim Turnierstart, Sammelmeldung ausgefallener Turniere, Warnung bei Nachbarveranstaltungen (1.8, 2.7, 2.8).
 

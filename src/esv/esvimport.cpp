@@ -681,7 +681,9 @@ bool uebernimm(P &p, const EsvLizenztraeger &l)
     setze(p.verein.ltv, l.club.ltv.name);
     setze(p.verein.nation, l.staat.toUpper());
     setze(p.wdsfId, l.wdsfMin);
-    return p.name != vorher.name || p.verein.name != vorher.verein.name || p.verein.ltv != vorher.verein.ltv
+    // Ab jetzt in der Oberfläche gesperrt, aber nur, wenn die ESV die Person auch benennt (1.6.2 liefert keine Namen)
+    p.ausEsv = p.ausEsv || !l.nachname.trimmed().isEmpty();
+    return p.ausEsv != vorher.ausEsv || p.name != vorher.name || p.verein.name != vorher.verein.name || p.verein.ltv != vorher.verein.ltv
            || p.verein.nation != vorher.verein.nation || p.wdsfId != vorher.wdsfId;
 }
 } // namespace

@@ -260,7 +260,7 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
     return r;
 }
 
-int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler, const std::string &jetzt)
+int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler, const std::string &jetzt, Sonderstart art)
 {
     auto fehlt = [&](const std::string &text) {
         if (fehler)
@@ -274,8 +274,11 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
     if (const Meldung *m = meldungVon(t, starterId); m && m->status != Meldestatus::Abgemeldet)
         return fehlt(satz("Das Paar ist zu diesem Turnier schon gemeldet."));
+    if (const std::string grund = nachmeldungGesperrt(t, art); !grund.empty())
+        return fehlt(grund);
     Meldung &m = melde(v, t, starterId);
     m.status = Meldestatus::Nachgemeldet;
+    m.sonderstart = art;
     m.anwesenheit = v.checkin.nachmeldung == Nachmeldemodus::DirektEinchecken ? Anwesenheit::Anwesend : Anwesenheit::Offen;
     m.eingechecktUm = m.anwesenheit == Anwesenheit::Anwesend ? jetzt : std::string();
     return m.startnummer;
