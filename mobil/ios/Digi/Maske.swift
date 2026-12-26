@@ -105,7 +105,7 @@ final class Maske: UIView {
     private func bauplan(_ r: Runde?) -> String {
         let b = r.flatMap { $0.passt && $0.bekannt ? w.bogen($0) : nil }
         var x: [Any?] = [w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, platz, dunkel, e.schrift, schriftmass, w.warnung.map(t), w.wr?.kennung, w.wr?.name, w.veranstaltung]
-        x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
+        x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, r?.merkpunkte, r?.paarMelden, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
         x += [w.restBisRueckkehr != nil, w.andereRunden, w.meldung.map(t), w.pin.isEmpty, r == nil ? w.runden.map { "\($0.freigabe) \($0.passt) \($0.name)" } : nil]
         x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge]
         let taenze = r?.taenze.map { "\($0.name)|\($0.nameEn)|\($0.gruppen)|\($0.ausgefallen.sorted())|\($0.stand ?? -1)" } ?? []
@@ -364,6 +364,13 @@ final class Maske: UIView {
         return summe < 0 ? "–" : "\(summe)"
     }
 
+    /// Merkpunkte des gezeigten Tanzes als Punkte; leer = keine oder abgeschaltet.
+    private func merk(_ r: Runde, _ nr: Int) -> String { String(repeating: "●", count: r.merkpunkte ? w.bogen(r).merkpunkte(w.tanz, nr) : 0) }
+    /// Vorgelesen wird die Nummer mit der Summe, nicht die Merkpunkte.
+    private func nummerntext(_ r: Runde, _ nr: Int) -> String {
+        t("nr", nr) + (r.gebiete.isEmpty ? "" : ", " + t(Satz("punkteSumme", .wort(punktsumme(r, nr)))))
+    }
+
     private func kreuze(_ r: Runde) {
         let i = w.tanz
         let alle = Regeln.heats(r, i)
@@ -388,13 +395,14 @@ final class Maske: UIView {
             let k = Taste(s, 0.8, weit ? 2.0 : 1.7, weit ? 5.4 : 4.6, "\(nr)") { [w] in w.kreuz(nr) }
             k.eckzeichen = "✕"
             if fehlt { streiche(k.schrift); k.hilfe = "\(nr), \(t("ausgefallen"))" }
-            if !fehlt && !r.gebiete.isEmpty {
+            if !fehlt && (!r.gebiete.isEmpty || r.merkpunkte) {
                 immer.append { [unowned self] in
-                    let summe = punktsumme(r, nr)
-                    k.beschrifte("\(nr)", klein: summe)
-                    k.hilfe = "\(t("nr", nr)), \(t(Satz("punkteSumme", .wort(summe))))"
+                    let klein = [r.gebiete.isEmpty ? "" : punktsumme(r, nr), merk(r, nr)].filter { !$0.isEmpty }
+                    if klein.isEmpty { k.beschrifte("\(nr)") } else { k.beschrifte("\(nr)", klein: klein.joined(separator: "\n")) }
+                    k.hilfe = nummerntext(r, nr)
                 }
             }
+            if !fehlt && r.merkpunkte { k.beiLangemDruck = { [w] in w.merke(nr) } }
             immer.append { [unowned self] in
                 if fehlt && !an(nr) { k.faerbe(s.gesperrt, s.linie, s.leise) } else { k.waehle(an(nr)) }
                 k.isEnabled = !fehlt || an(nr) // ein schon gesetztes Kreuz darf weg und neu vergeben werden
@@ -402,6 +410,8 @@ final class Maske: UIView {
             feld.addSubview(k)
         }
         inhalt.dazu(feld, s.e(0.5))
+        if r.merkpunkte { leise(t("merkpunkte"), false) }
+        if r.paarMelden { inhalt.dazu(Zeile([.init(v: knopf(t("paarFehlt"), .normal) { [w] in w.paarFehlt() }, breite: .wunsch)]), s.e(0.5)) }
         navigation(r, alle.count) { [unowned self] in
             let st = Regeln.kreuzStand(r, w.bogen(r), i)
             return Zaehler(text: st.v > 0 ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n), farbe: st.ok ? s.gut : st.zuViele ? s.warn : s.tinte,
@@ -418,13 +428,32 @@ final class Maske: UIView {
         for nr in r.startnummern.sorted() {
             let nummer = mitte(text("\(nr)", enger ? 1.35 : 1.5, s.tinte, true))
             var links: UIView = nummer
+            var teile: [UIView] = [nummer]
+            if r.merkpunkte && !aus.contains(nr) {
+                let punkte = mitte(text("", 0.7, s.tinte))
+                punkte.numberOfLines = 1
+                punkte.adjustsFontSizeToFitWidth = true
+                immer.append { [unowned self] in
+                    schreibe(punkte, merk(r, nr))
+                    punkte.isHidden = merk(r, nr).isEmpty
+                }
+                teile.append(punkte)
+            }
             if !r.gebiete.isEmpty && !aus.contains(nr) {
                 let summe = mitte(text("", 0.85, s.leise, true))
                 immer.append { [unowned self] in
                     schreibe(summe, punktsumme(r, nr))
                     summe.accessibilityLabel = t(Satz("punkteSumme", .wort(punktsumme(r, nr))))
                 }
-                links = Spalte([nummer, summe])
+                teile.append(summe)
+            }
+            if teile.count > 1 { links = Spalte(teile) }
+            if r.merkpunkte && !aus.contains(nr) {
+                let mittig = Zeile([.init(v: links, breite: .teil(1))])
+                mittig.mindesthoehe = s.e(2.9)
+                let tipp = Tippzeile(mittig, "") { [w] in w.merke(nr) }
+                immer.append { [unowned self] in tipp.accessibilityLabel = nummerntext(r, nr) }
+                links = tipp
             }
             let vorn = Zeile.Teil(v: links, breite: .fest(nummernbreite(r, nummer, enger ? 2.3 : 2.9)))
             if aus.contains(nr) {
@@ -456,6 +485,7 @@ final class Maske: UIView {
             }
             inhalt.dazu(zeile, s.e(0.4))
         }
+        if r.merkpunkte { leise(t("merkpunkteNr"), false) }
         navigation(r, 1) { [unowned self] in
             let st = stand()
             return Zaehler(text: st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n), farbe: st.ok ? s.gut : st.doppelt.isEmpty ? s.tinte : s.fehler,
@@ -800,12 +830,37 @@ final class Maske: UIView {
 
     func frage(_ f: Rueckfrage) {
         dialogbau = { [unowned self] in
-            zeigeDialog(t(f.titel), f.zeilen.map { text(t($0), 1.0, s.tinte) }, f.knoepfe.map { k in
+            let zeilen: [UIView] = f.zeilen.map { text(t($0), 1.0, s.tinte) }
+            let tasten = f.nummer.map { [ziffern($0)] } ?? []
+            let flach = hoch <= 480 && breit >= 560 // Handy quer: Ziffern über dem Text, damit alle zu sehen sind
+            zeigeDialog(t(f.titel), flach ? tasten + zeilen : zeilen + tasten, f.knoepfe.map { k in
                 Dialogknopf(text: t(k.text), art: k.art == .haupt ? .haupt : k.art == .gefahr ? .gefahr : .normal, tu: k.tu)
             })
         }
         dialogAb = ProcessInfo.processInfo.systemUptime + Self.dialogsperre
         if bau != nil { dialogbau?() }
+    }
+
+    /// Eigene Ziffern statt der Bildschirmtastatur: Sie verschiebt nichts und verdeckt keinen Knopf.
+    private func ziffern(_ n: Nummernfeld) -> UIView {
+        let anzeige = mitte(text(n.text, 1.6, s.tinte, true))
+        anzeige.layer.masksToBounds = true
+        s.faerbe(anzeige, s.flaeche, s.akzent, 0.5)
+        func taste(_ x: String, _ tu: @escaping () -> Void) -> Taste {
+            let k = Taste(s, 0.8, 1.35, 2.9, x) { [unowned self] in
+                if ProcessInfo.processInfo.systemUptime < dialogAb { return }
+                tu()
+                anzeige.text = n.text
+                sage(n.text)
+            }
+            k.faerbe(s.flaeche, s.linie, s.tinte, dick: 1)
+            return k
+        }
+        let tasten = Raster(5, luecke: s.e(0.35))
+        for z in [1, 2, 3, 4, 5, 6, 7, 8, 9, 0] { tasten.addSubview(taste("\(z)") { n.ziffer(z) }) }
+        let weg = taste("⌫") { n.loesche() }
+        weg.hilfe = t("loeschenHilfe")
+        return Spalte([Zeile([.init(v: anzeige, breite: .teil(1), hoch: s.e(2.9)), .init(v: weg, breite: .fest(s.e(3.2)), links: s.e(0.35))]), tasten], abstand: s.e(0.35))
     }
 
     private func zeigeDialog(_ titel: String, _ teile: [UIView], _ knoepfe: [Dialogknopf]) {

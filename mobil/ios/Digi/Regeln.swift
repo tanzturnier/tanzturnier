@@ -75,6 +75,8 @@ final class Runde {
     let passt: Bool, fertig: Bool, art: String
     let turnier: String, turnierEn: String, name: String, nameEn: String, starter: String, starterEn: String
     let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, kreuzzahlFest: Bool, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
+    /// WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe `Bogen.merk`. 7.21: Ein Paar, das auf dem Bogen fehlt, lässt sich melden.
+    let merkpunkte: Bool, paarMelden: Bool
     /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
     let gebiete: [Gebiet], punkteMax: Int
     /// Startfolge der Punkteingabe.
@@ -90,6 +92,7 @@ final class Runde {
         startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
         kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]) // WDSF: nur mit genau der verlangten Kreuzzahl
         ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
+        merkpunkte = wahr(n["merkpunkte"]); paarMelden = wahr(n["paarMelden"])
         taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
         gebiete = liste(n["gebiete"]).compactMap { karte($0) }.map { Gebiet($0) }; punkteMax = zahl(n["punkteMax"]) ?? 10
         let nummern = Set(zahlen(n["startnummern"])), f = zahlen(n["folge"]).filter { nummern.contains($0) }
@@ -109,6 +112,12 @@ final class Runde {
 
     /// Dieselben Starter und Tänze in derselben Reihenfolge?
     var abdruck: String { "\(art)|\(startnummern.map(String.init).joined(separator: ","))|\(taenze.map(\.name).joined(separator: ","))" }
+    /// Dieselbe Art und dieselben Tänze wie im `Bogen.abdruck` eines alten Bogens: Dann sind höchstens die Paare andere.
+    func gleicheTaenze(_ alt: String) -> Bool {
+        func teile(_ x: String) -> [Substring] { x.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false) }
+        let a = teile(alt), b = teile(abdruck)
+        return a.count == 3 && a[0] == b[0] && a[2] == b[2]
+    }
     var kuerzel: [String] { gebiete.map(\.kuerzel) }
     func spalte(_ nr: Int) -> Int { startnummern.firstIndex(of: nr) ?? 0 }
     func leererBogen() -> Bogen {
@@ -132,6 +141,9 @@ final class Bogen {
     // Formation: punkte[Gebiet][Starter], -1 = offen; gebiete = Kürzel, zu denen sie gehören.
     var gebiete: [String] = []
     var punkte: [[Int]] = []
+    static let merkMax = 3
+    /// Merkpunkte, „Tanzindex:Startnummer“ → 1 bis `merkMax`. Sie bleiben auf dem Gerät, werden nie gesendet und nie zu einem Kreuz (WDSF 7.7).
+    var merk: [String: Int] = [:]
     var kurz = ""
     var wdsf: Int?              // Prüfsumme des Turnierrechners
     // Zu welcher Runde er gehört, falls sie unter neuer Kennung wiederkommt.
@@ -148,6 +160,7 @@ final class Bogen {
         fest = zahlen(n["fest"]); unterschrift = tafel(n["unterschrift"]); kurz = wort(n["kurz"]); wdsf = zahl(n["wdsf"])
         turnierId = zahl(n["turnierId"]) ?? 0; runde = zahl(n["runde"]) ?? 0; tanz = zahl(n["tanz"]); abdruck = wort(n["abdruck"])
         gebiete = liste(n["gebiete"]).map { wort($0) }; punkte = tafel(n["punkte"])
+        merk = (karte(n["merk"]) ?? [:]).compactMapValues { zahl($0) }
     }
 
     var alsJson: Nachricht {
@@ -159,11 +172,19 @@ final class Bogen {
         if let wdsf { n["wdsf"] = wdsf }
         if let tanz { n["tanz"] = tanz }
         if !gebiete.isEmpty { n["gebiete"] = gebiete; n["punkte"] = punkte }
+        if !merk.isEmpty { n["merk"] = merk }
         return n
     }
 
     /// Etwas, das der Turnierrechner noch nicht hat.
     var offen: Bool { ausstehend || (!abgesendet && revision > gesendet) }
+
+    func merkpunkte(_ tanz: Int, _ nr: Int) -> Int { merk["\(tanz):\(nr)"] ?? 0 }
+    /// 0, 1, 2, 3 und wieder 0.
+    func merkeWeiter(_ tanz: Int, _ nr: Int) {
+        let n = (merkpunkte(tanz, nr) + 1) % (Self.merkMax + 1)
+        merk["\(tanz):\(nr)"] = n > 0 ? n : nil
+    }
 
     func gehoertZu(_ r: Runde) { turnierId = r.turnierId; runde = r.runde; tanz = r.tanz; abdruck = r.abdruck }
     func passtZu(_ r: Runde) -> Bool {

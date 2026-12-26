@@ -45,18 +45,23 @@ final class WertungTests: XCTestCase {
             case "abweichungen": ist = Regeln.abweichungen(r!, b!).map { texte.text("de", $0) }
             case "maengel": ist = Regeln.maengel(r!, b!).map { texte.text("de", $0) }
             case "uebernimmPunkte": Regeln.uebernimmPunkte(r!, b!); ist = b!.werte
+            case "merken":
+                let nr = zahl(f["nr"])!
+                var folge = [b!.merkpunkte(tanz, nr)]
+                for _ in 0..<zahl(f["mal"])! { b!.merkeWeiter(tanz, nr); folge.append(b!.merkpunkte(tanz, nr)) }
+                ist = ["folge": folge, "merk": b!.merk, "werte": b!.werte, "revision": b!.revision] as Nachricht
             default: XCTFail("unbekannt: \(wort(f["op"]))"); continue
             }
             XCTAssertEqual(jsonText(ist), jsonText(f["erwartet"]), "\(wort(f["op"])): \(wort(f["name"]))")
         }
-        XCTAssertGreaterThanOrEqual(faelle.count, 55)
+        XCTAssertGreaterThanOrEqual(faelle.count, 63)
     }
 
     func testAblauf() {
         let datei = json(gemeinsam("tests/digi-ablauf.json"))
         let faelle = liste(datei["faelle"]).map { karte($0)! }
         for f in faelle { Spiel(karte(datei["runden"])!, neueAblage(), wort(f["name"])).spiele(liste(f["schritte"]).map { liste($0) }) }
-        XCTAssertGreaterThanOrEqual(faelle.count, 48)
+        XCTAssertGreaterThanOrEqual(faelle.count, 69)
     }
 
     func testDateienUeberstehenSchaeden() throws {
@@ -113,6 +118,22 @@ final class WertungTests: XCTestCase {
         XCTAssertNil(a.lies("r/4/bogen/v1/da"))
     }
 
+    /// Ein Bogen ohne Merkpunkte sieht gespeichert aus wie bisher; mit ihnen übersteht er Schreiben und Lesen.
+    func testMerkpunkteWerdenGespeichert() {
+        let a = neueAblage()
+        let b = Bogen([[1, 0]], [])
+        XCTAssertNil(b.alsJson["merk"])
+        for _ in 0..<3 { b.merkeWeiter(1, 12) }
+        XCTAssertTrue(a.schreib("b", b.alsJson))
+        let neu = Bogen(a.lies("b")!)
+        XCTAssertEqual(neu.merk, ["1:12": 3])
+        XCTAssertEqual(neu.werte, [[1, 0]])
+        XCTAssertEqual(neu.revision, 0)
+        XCTAssertFalse(neu.offen, "nichts zu senden")
+        neu.merkeWeiter(1, 12)
+        XCTAssertNil(neu.alsJson["merk"])
+    }
+
     func testTexte() {
         let t = Texte(gemeinsam("mobil/gemeinsam/wertung.json"))
         XCTAssertEqual(t.text("de", Satz("kreuze", 2, 3).bei(Tanz(["name": "Tango", "nameEn": "Tango"]))), "Tango: 2 von 3 Kreuzen")
@@ -138,6 +159,7 @@ private final class Spiel: Wertungsumgebung {
     private var dialog: Rueckfrage?
     private var start: Any = "-"
     private var w: Wertung!
+    private let texte = Texte(gemeinsam("mobil/gemeinsam/wertung.json"))
 
     init(_ runden: Nachricht, _ ablage: Ablage, _ fall: String) { self.runden = runden; self.ablage = ablage; self.fall = fall; neu() }
     private func neu() { start = "-"; dialog = nil; offen = []; w = Wertung(self, ablage, rechner: "r", geraet: "G", geraetesprache: "de") }
@@ -181,6 +203,11 @@ private final class Spiel: Wertungsumgebung {
         case "zeit": jetzt = ((jetzt * 1000).rounded() + Double(n(1))) / 1000; w.takt()
         case "kreuz": w.kreuz(n(1))
         case "platz": w.platz(n(1), n(2))
+        case "merke": w.merke(n(1))
+        case "paarFehlt": w.paarFehlt()
+        case "nummer":
+            guard let feld = dialog?.nummer else { XCTFail("\(wo): kein Nummernfeld"); return false }
+            wort(s[1]).forEach { feld.ziffer(Int(String($0))!) }
         case "ajs": w.ajs(n(1), weiter: wahr(s[2]))
         case "feld": w.waehleFeld(AjsFeld(nr: n(1), zweiter: wahr(s[2])))
         case "punktfeld": w.waehlePunktfeld(Punktfeld(nr: n(1), gebiet: n(2)))
@@ -228,6 +255,7 @@ private final class Spiel: Wertungsumgebung {
         case "punktfeld": ist = w.punktfeld.map { [$0.nr, $0.gebiet] }
         case "punkte": ist = b?.punkte
         case "werte": ist = b?.werte
+        case "merk": ist = b?.merk
         case "fest": ist = b?.fest
         case "revision": ist = b?.revision
         case "gesendet": ist = b?.gesendet
@@ -238,6 +266,7 @@ private final class Spiel: Wertungsumgebung {
         case "uhr": ist = w.uhr?.text
         case "dialog": ist = dialog?.titel.schluessel
         case "dialogzeilen": ist = dialog?.zeilen.map(\.schluessel)
+        case "dialogtexte": ist = dialog?.zeilen.map { texte.text("de", $0) }
         case "hinweis": ist = r.flatMap { w.hinweis($0) }?.schluessel
         case "warnung": ist = w.warnung?.schluessel
         case "verbindung": ist = w.verbindungstext.schluessel

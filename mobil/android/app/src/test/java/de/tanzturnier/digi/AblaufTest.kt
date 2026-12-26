@@ -141,6 +141,61 @@ class AblaufTest {
         assertTrue(hinweis())
     }
 
+    /** Maske mit einer gespeicherten Runde aus tests/digi-ablauf.json, ohne Turnierrechner. */
+    private fun maskeMit(runde: String, mehr: Nachricht): MainActivity {
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        e.wertung = r
+        val ablage = Dateiablage(File(app.filesDir, "wertung"))
+        ablage.schreib("${r.k}/sitzung", mapOf("sitzung" to "s", "wr" to mapOf("id" to 4, "kennung" to "A", "name" to "Erika Muster", "sprache" to "de"), "aktiv" to runde))
+        ablage.schreib("${r.k}/4/auftrag", mapOf("version" to 1, "veranstaltungskennung" to "v", "runden" to listOf(karte(karte(gemeinsam("digi-ablauf.json")["runden"])!![runde])!! + mehr)))
+        return starte()
+    }
+
+    /** Langer Druck merkt, der Tipp setzt das Kreuz; beides steht auf derselben Taste. */
+    @Test fun langerDruckMerkt() {
+        val a = maskeMit("k", mapOf("merkpunkte" to true))
+        fun taste(nr: Int) = knoepfe(a.window.decorView).first { it.contentDescription?.toString() == "Nr. $nr" }
+        assertTrue(texte(a).any { it.startsWith("Lange auf eine Nummer drücken") })
+        assertFalse("nur auf Ansage des Turnierrechners", texte(a).contains("Paar fehlt"))
+        repeat(2) { assertTrue(taste(11).performLongClick()) }
+        assertEquals("11\n●●", taste(11).text.toString())
+        assertFalse("kein Kreuz", taste(11).isSelected)
+        assertTrue(texte(a).any { it.contains("0 von 2") })
+        taste(11).performClick()
+        assertTrue(taste(11).isSelected)
+        assertEquals("11\n●●", taste(11).text.toString())
+        repeat(2) { taste(11).performLongClick() }
+        assertEquals("11", taste(11).text.toString())
+        assertTrue("das Kreuz bleibt", taste(11).isSelected)
+    }
+
+    @Test fun tippAufDieNummerMerktBeiPlaetzen() {
+        val a = maskeMit("p", mapOf("merkpunkte" to true))
+        fun alle(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else emptyList()
+        fun nummer(nr: Int) = alle(a.window.decorView).find { it.contentDescription?.toString() == "Nr. $nr" }
+        assertTrue(texte(a).any { it.startsWith("Auf die Nummer tippen") })
+        assertNull("ausgefallen", nummer(23))
+        assertFalse(sichtbar(a).any { "●" in it })
+        repeat(3) { nummer(21)!!.performClick() }
+        assertTrue(sichtbar(a).contains("●●●"))
+        assertTrue(texte(a).any { it.contains("0 von 2") })
+    }
+
+    @Test fun fehlendesPaarWirdMitEigenenZiffernGemeldet() {
+        val a = maskeMit("k", mapOf("paarMelden" to true))
+        fun warteSperre() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        fun tippe(x: String) = knoepfe(a.window.decorView).last { it.contentDescription?.toString() == x || it.text.toString() == x }.performClick()
+        tippe("Paar fehlt")
+        assertTrue(texte(a).any { it.startsWith("Tanzt ein Paar, das hier fehlt?") })
+        tippe("7")
+        assertFalse("Doppeltipp", texte(a).filter { it == "7" }.size > 1)
+        warteSperre()
+        for (x in listOf("0", "1", "4", "4", "Löschen", "2")) tippe(x)
+        assertTrue(texte(a).contains("142"))
+        tippe("Abbrechen")
+        assertFalse(texte(a).contains("142"))
+    }
+
     /** Ohne gespeicherte Anmeldung gibt es nichts fortzusetzen. */
     @Test fun halbeAnmeldungFuehrtZurStartseite() {
         e.wertung = Rechner("ab".repeat(32), 8190, "127.0.0.1")

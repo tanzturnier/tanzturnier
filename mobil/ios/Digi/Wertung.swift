@@ -20,7 +20,7 @@ struct Antwort {
     var spaeter: Bool { status == 0 || status >= 500 }
 }
 
-/// Rückfrage oder Hinweis über der Maske.
+/// Rückfrage oder Hinweis über der Maske. `nummer`: darunter Ziffern für eine Startnummer.
 struct Rueckfrage {
     enum Art { case haupt, normal, gefahr }
     struct Knopf {
@@ -32,7 +32,16 @@ struct Rueckfrage {
     let titel: Satz
     let zeilen: [Satz]
     let knoepfe: [Knopf]
-    init(_ titel: Satz, _ zeilen: [Satz], _ knoepfe: [Knopf]) { self.titel = titel; self.zeilen = zeilen; self.knoepfe = knoepfe }
+    let nummer: Nummernfeld?
+    init(_ titel: Satz, _ zeilen: [Satz], _ knoepfe: [Knopf], nummer: Nummernfeld? = nil) { self.titel = titel; self.zeilen = zeilen; self.knoepfe = knoepfe; self.nummer = nummer }
+}
+
+/// Eine getippte Startnummer, höchstens vier Stellen.
+final class Nummernfeld {
+    private(set) var text = ""
+    var zahl: Int? { Int(text) }
+    func ziffer(_ z: Int) { if text.count < 4 && (z > 0 || !text.isEmpty) { text += "\(z)" } }
+    func loesche() { text = String(text.dropLast()) }
 }
 
 /// Dauerhafter Speicher; jeder Eintrag ist nach der Rückkehr geschrieben. false = ging nicht.
@@ -200,7 +209,16 @@ final class Wertung {
                 alt.gesendet = 0
                 boegen[neu.freigabe] = alt
                 speichere(neu, alt)
-            } else { hinweise[neu.freigabe] = "nichtUebertragen" }
+            } else {
+                // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
+                if alt.offen || neu.bogen == nil { hinweise[neu.freigabe] = "nichtUebertragen" }
+                if !alt.merk.isEmpty && neu.gleicheTaenze(alt.abdruck) {
+                    let b = neu.leererBogen()
+                    b.merk = alt.merk
+                    boegen[neu.freigabe] = b
+                    speichere(neu, b)
+                }
+            }
             ablage.weg(name)
         }
     }
@@ -514,6 +532,15 @@ final class Wertung {
 
     func kreuz(_ nr: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = 1 - b.werte[tanz][r.spalte(nr)] } }
     func platz(_ nr: Int, _ p: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = b.werte[tanz][r.spalte(nr)] == p ? 0 : p } }
+    /// Merkpunkt für den gezeigten Tanz. Keine neue Revision: Es gibt nichts zu senden.
+    func merke(_ nr: Int) {
+        guard let r = wertbareRunde, r.merkpunkte, sitzung != nil, !r.taenze[tanz].ausgefallen.contains(nr) else { return }
+        let b = bogen(r)
+        if b.abgesendet || b.ausstehend { return }
+        b.merkeWeiter(tanz, nr)
+        speichere(r, b)
+        zeige()
+    }
     func waehleFeld(_ f: AjsFeld) { feld = f; zeige() }
     /// `weiter`: Der Wert ist vollständig, es geht zum nächsten offenen Feld.
     func ajs(_ wert: Int, weiter: Bool) {
@@ -618,6 +645,29 @@ final class Wertung {
     var letzterHeat: Bool {
         guard let r = wertbareRunde else { return false }
         return !Regeln.heats(r, 0).dropFirst(heat + 1).contains { Regeln.ajsHeatOffen(r, bogen(r), $0) }
+    }
+
+    // MARK: Fehlendes Paar melden (WDSF 7.21)
+
+    func paarFehlt() {
+        guard let r = wertbareRunde, r.paarMelden else { return }
+        let feld = Nummernfeld()
+        u.frage(Rueckfrage(Satz("paarFehlt"), [Satz("paarFehltText")], [
+            .init(Satz("paarMelden"), .haupt) { [weak self] in if let nr = feld.zahl { self?.meldePaar(r, nr) } },
+            .init(Satz("abbrechen"), .normal),
+        ], nummer: feld))
+    }
+    private func meldePaar(_ r: Runde, _ nr: Int) {
+        guard let s = sitzung else { return }
+        u.anfrage("POST", "runde/\(r.freigabe)/paar", ["startnummer": nr], s) { [weak self] a in
+            guard let self, !self.zu else { return }
+            self.netz(a)
+            if self.sitzung != s { return }
+            if a.status == 401 { self.sitzungVerloren(a); return }
+            let antwort = a.status == 200 && wahr(a.json["gemeldet"]) ? Satz("paarGemeldet", nr) : a.status == 422 ? self.ablehnung(a) : Satz("paarNichtGemeldet", nr)
+            self.u.frage(Rueckfrage(Satz("paarFehlt"), [antwort], [.init(Satz("zurWertung"), .haupt)]))
+            self.zeige()
+        }
     }
 
     // MARK: Übersicht, Unterschrift, Absenden
