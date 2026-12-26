@@ -70,8 +70,8 @@ def laufe(bau, verweise):
     def programm(name):
         namen = sorted({v[1] for v in verweise if v[0] == name})
         datei = ablage / (name + ".xml")
-        if name in programme:
-            subprocess.run([*programme[name], "-o", f"{datei},junitxml", *namen], env=UMGEBUNG, cwd=bau, capture_output=True, timeout=900)
+        if name in programme:  # vollständig: Prüfungen eines Programms können aufeinander aufbauen
+            subprocess.run([*programme[name], "-o", f"{datei},junitxml"], env=UMGEBUNG, cwd=bau, capture_output=True, timeout=900)
         da = junit(datei)
         for n in namen:
             ergebnis[(name, n)] = da.get(n, (0, "nicht gelaufen"))
@@ -170,6 +170,9 @@ def main():
     en = [f"Test run of {zeit}, program version `{stand}`, {maschine}. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.", "",
           f"Complete run: {len(ct)} test programs, {len(ct) - len(schlecht)} without errors" + (f", failed: {', '.join(schlecht)}" if schlecht else "")
           + f". Self-test of the user interface: {gut_selbst} checks passed" + (f", {len(fehl_selbst)} not passed (names in German): {'; '.join(fehl_selbst)}" if fehl_selbst else "") + "."]
+    if hasattr(os, "geteuid") and os.geteuid() == 0 and any("schreibgeschützten Ordner" in f for f in fehl_selbst):
+        de[-1] += " Der Lauf fand mit Administratorrechten statt; für diese gilt der Schreibschutz eines Ordners nicht, die Prüfung dazu kann deshalb hier nicht bestehen."
+        en[-1] += " The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here."
     a.ziel.mkdir(parents=True, exist_ok=True)
     texte = [("pruefprotokoll-dtv.md", *protokoll("Prüfprotokoll DTV-Zertifizierung", de + ["", "Grundlage: Zertifizierungsanforderungen Turniersoftware des DTV, Version 2.0.0-SNAPSHOT vom 30.12.2017 (Entwurf). "
               "Die Anforderungen sind in eigenen Worten wiedergegeben. Geprüft wurde gegen einen Nachbau der ESV, nicht gegen das echte System. "

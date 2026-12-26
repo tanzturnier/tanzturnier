@@ -46,7 +46,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 5.12 | Change the order of dances in the final | See 5.4 |
 | 5.13 | Electronic judging devices | Browser page, Android app, iOS app. Not yet tested at a real event |
 | 5.14 | Adjudicator letters must match those sent to the WDSF | One letter per person for the whole event. Letters are taken over from the WDSF; a deviation is shown as a notice |
-| 6.1 | Judging System 2.1 (optional) | Not built. The program supports the Absolute Judging System 3.0 |
+| 6.1 | Judging System 2.1 | Not built. The program supports the Absolute Judging System 3.0 |
 | 6.2 | Write data in the format of the WDSF media team | Not built |
 | 6.3 | Read results back from the official WDSF software | Not built. The program calculates AJS 3.0 itself and compares with imported WDSF places |
 | 6.4 | One component per adjudicator | Only according to AJS 3.0 |
@@ -56,8 +56,8 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 7.2 | At least English | English and German |
 | 7.3 | The adjudicator signs after every round | Signature with a finger. The device enforces it, the computer accepts a sheet without signature |
 | 7.4 | Signature on the printed sheets | Implemented |
-| 7.5 | Digital signature (optional) | Not built |
-| 7.6 | Help marks (optional) | Covered by the remember points (7.17) |
+| 7.5 | Digital signature | Not built |
+| 7.6 | Help marks | Covered by the remember points (7.17) |
 | 7.7 | Help marks never become marks | Remember points are stored separately and never sent |
 | 7.8 | Couples by heat, then by number | Implemented |
 | 7.9 | Heats on separate pages | Implemented |
