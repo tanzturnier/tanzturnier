@@ -695,8 +695,8 @@ private slots:
         QCOMPARE(std.rollen.chairmanId, 0);
 
         // Starter und Meldungen
-        QCOMPARE(b.starter, 7);
-        QCOMPARE(b.meldungen, 8);
+        QCOMPARE(b.starter, 6); // 70003 hat nur eine Meldung, und die ist gesperrt
+        QCOMPARE(b.meldungen, 7);
         const Starter &s = v.starter[0];
         QCOMPARE(s.paarId, std::string("70001"));
         QCOMPARE(s.partner.nachname, std::string("Muster"));
@@ -711,7 +711,7 @@ private slots:
         QCOMPARE(s.startbuch[0].zielPunkte, 100);
         QCOMPARE(s.startbuch[0].platzierungBis, 5);
         QCOMPARE(std.meldungen.size(), std::size_t(2));
-        QCOMPARE(lat.meldungen.size(), std::size_t(3));
+        QCOMPARE(lat.meldungen.size(), std::size_t(2));
         QVERIFY(meldungVon(std, s.id) && meldungVon(std, s.id)->startnummer > 0);
         QCOMPARE(meldungVon(lat, v.starter[1].id)->status, Meldestatus::Abgemeldet);
         const QString hinweise = b.hinweise.join(QLatin1Char('\n'));
@@ -727,7 +727,7 @@ private slots:
         QCOMPARE(fo.turnierform, std::string("LT"));
         QCOMPARE(fo.taenze, std::vector<std::string>{"Vortrag"});
         QCOMPARE(fo.meldungen.size(), std::size_t(1));
-        const Starter &team = v.starter[3];
+        const Starter &team = v.starter[2];
         QCOMPARE(team.art, StarterArt::Team);
         QCOMPARE(team.teamname, std::string("TSC Erfunden A"));
         QCOMPARE(team.trainer, std::string("Toni Trainer"));
@@ -743,18 +743,27 @@ private slots:
         QCOMPARE(jf.startklasse, std::string("Verbandsliga"));
         QCOMPARE(jf.turnierart, std::string("JMD"));
         QCOMPARE(jf.taenze, std::vector<std::string>{"Vortrag"});
-        QCOMPARE(v.starter[4].art, StarterArt::Team);
-        QCOMPARE(v.starter[4].teamname, std::string("Jazzwerk"));
-        QCOMPARE(meldungVon(jf, v.starter[4].id)->startnummer, 7);
+        QCOMPARE(v.starter[3].art, StarterArt::Team);
+        QCOMPARE(v.starter[3].teamname, std::string("Jazzwerk"));
+        QCOMPARE(meldungVon(jf, v.starter[3].id)->startnummer, 7);
         QCOMPARE(solo.wettbewerbsart, std::string("SoloWeiblich"));
-        QCOMPARE(v.starter[5].art, StarterArt::Einzel);
-        QCOMPARE(v.starter[5].partner.nachname, std::string("Solo"));
-        QVERIFY(meldungVon(solo, v.starter[5].id));
+        QCOMPARE(v.starter[4].art, StarterArt::Einzel);
+        QCOMPARE(v.starter[4].partner.nachname, std::string("Solo"));
+        QVERIFY(meldungVon(solo, v.starter[4].id));
         QCOMPARE(duo.wettbewerbsart, std::string("Duo"));
-        QCOMPARE(v.starter[6].art, StarterArt::Paar);
-        QCOMPARE(v.starter[6].partner.nachname, std::string("Duett"));
-        QCOMPARE(v.starter[6].partnerin.nachname, std::string("Zweit"));
-        QVERIFY2(hinweise.contains(QStringLiteral("Aufstellung")) && hinweise.contains(QStringLiteral("7 Personen")), qPrintable(hinweise));
+        QCOMPARE(v.starter[5].art, StarterArt::Paar);
+        QCOMPARE(v.starter[5].partner.nachname, std::string("Duett"));
+        QCOMPARE(v.starter[5].partnerin.nachname, std::string("Zweit"));
+        // Aufstellung aus der Startliste
+        QCOMPARE(team.aufstellung.size(), std::size_t(4));
+        QCOMPARE(team.aufstellung[0].person.nachname, std::string("Nachname0"));
+        QVERIFY(team.aufstellung[0].startet && !team.aufstellung[3].startet);
+        QCOMPARE(team.aufstellungMin, 6);
+        QCOMPARE(team.aufstellungMax, 8);
+        QCOMPARE(team.aufstellungAusland, -1);
+        QCOMPARE(v.esv.veranstaltung, EsvAttrappe::kVeranstaltung);
+        QCOMPARE(v.esv.status, 1);
+        QVERIFY(std.ausEsv && std.esvNachmeldung && !lat.esvNachmeldung);
 
         // Auswahl: nur ein Turnier, nur dessen Starter
         const Veranstaltung nur = veranstaltungAusEsv(daten, {EsvAttrappe::kTurnierStandard}, &b);
@@ -767,6 +776,88 @@ private slots:
         lader.ladeDaten(1);
         QTRY_COMPARE(fehler.size(), 1);
         QCOMPARE(geladen.size(), 1);
+    }
+
+    // Startliste noch einmal in dieselbe Veranstaltung (Zertifizierungsanforderungen 1.2 bis 1.2.4, 1.2.10)
+    void startlisteErneut()
+    {
+        Aufbau a;
+        EsvVeranstaltungslader lader(a.client);
+        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 1);
+        const auto daten = geladen.at(0).at(0).value<EsvVeranstaltungsdaten>();
+        Veranstaltung v = veranstaltungAusEsv(daten);
+        const int muster = v.starter[0].id, probe = v.starter[1].id;
+        const int nummer = meldungVon(v.turniere[0], muster)->startnummer;
+
+        // Hinweis am Vortag und an den Tagen selbst, solange der Stand nicht final ist
+        QVERIFY(!esvMeldestandFehlt(v, QDate(2027, 3, 11)));
+        QVERIFY(esvMeldestandFehlt(v, QDate(2027, 3, 12)));
+        QVERIFY(esvMeldestandFehlt(v, QDate(2027, 3, 13)));
+        QVERIFY(!esvMeldestandFehlt(v, QDate(2027, 3, 14)));
+
+        // Unverändert: nichts kommt dazu, nichts geht weg
+        EsvAbgleichbericht b = aktualisiereAusEsv(v, daten);
+        QVERIFY2(b.fehler.isEmpty(), qPrintable(b.fehler));
+        QCOMPARE(b.neu + b.abgemeldet + b.entfernt + b.gesperrt, 0);
+        QCOMPARE(b.aktualisiert, 6);
+        QCOMPARE(v.starter.size(), std::size_t(6));
+
+        // Im Programm entschuldigt, dazu ein von Hand gemeldetes Paar und ein geänderter Name
+        meldungVon(v.turniere[0], muster)->status = Meldestatus::Abgemeldet;
+        Starter hand;
+        hand.id = 500;
+        hand.partner = {"Hanno", "Hand", "", ""};
+        v.starter.push_back(hand);
+        melde(v, v.turniere[0], 500);
+        findeStarter(v, muster)->partner.nachname = "Falsch";
+        findeStarter(v, muster)->partner.wdsfId = "10090099"; // nennt die ESV nicht: bleibt
+
+        EsvVeranstaltungsdaten neu = daten;
+        neu.startliste.status = 2;
+        EsvStarter &m = neu.startliste.starter[0], &p = neu.startliste.starter[1], &n = neu.startliste.starter[2];
+        m.startbuch[0].punkteIst = 97;
+        for (EsvMeldung &x : m.meldungen)
+            if (x.turnierId == EsvAttrappe::kTurnierLatein)
+                x.startsperre = true; // früher gemeldet, jetzt gesperrt
+        p.meldungen.removeIf([](const EsvMeldung &x) { return x.turnierId == EsvAttrappe::kTurnierStandard; });
+        for (EsvMeldung &x : n.meldungen)
+            x.startsperre = false; // Sperre abgelaufen
+        b = aktualisiereAusEsv(v, neu);
+        QCOMPARE(b.neu, 1);
+        QCOMPARE(b.gesperrt, 1);
+        QCOMPARE(b.entfernt, 1);
+        QCOMPARE(v.esv.status, 2);
+        QVERIFY(!esvMeldestandFehlt(v, QDate(2027, 3, 13)));
+        QCOMPARE(findeStarter(v, muster)->partner.nachname, std::string("Muster"));
+        QCOMPARE(findeStarter(v, muster)->startbuch[0].punkte, 97);
+        QCOMPARE(findeStarter(v, muster)->partner.wdsfId, std::string("10090099"));
+        QCOMPARE(meldungVon(v.turniere[0], muster)->status, Meldestatus::Abgemeldet); // Abmeldung hier geht vor
+        QCOMPARE(meldungVon(v.turniere[0], muster)->startnummer, nummer);
+        QVERIFY(!meldungVon(v.turniere[1], muster));
+        QVERIFY(!meldungVon(v.turniere[0], probe));
+        QVERIFY(meldungVon(v.turniere[0], 500));
+
+        // Leere Liste: nichts wird gelöscht
+        EsvVeranstaltungsdaten leer = neu;
+        leer.startliste.starter.clear();
+        QVERIFY(!aktualisiereAusEsv(v, leer).fehler.isEmpty());
+        QVERIFY(meldungVon(v.turniere[0], muster));
+
+        // Nach dem finalen Stand nur bis zum ersten begonnenen Turnier
+        QVERIFY(esvAbgleichGrund(v).isEmpty());
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        QVERIFY(!esvAbgleichGrund(v).isEmpty());
+        v.esv.status = 1; // vorher noch erlaubt; das laufende Turnier bleibt, wie es ist
+        const std::size_t feld = v.turniere[0].meldungen.size();
+        EsvVeranstaltungsdaten ohne = neu;
+        ohne.startliste.starter.removeFirst();
+        QVERIFY(aktualisiereAusEsv(v, ohne).fehler.isEmpty());
+        QCOMPARE(v.turniere[0].meldungen.size(), feld);
+
+        // Nicht aus der ESV: keine Startliste (1.1)
+        QVERIFY(!esvAbgleichGrund(Veranstaltung()).isEmpty());
     }
 };
 

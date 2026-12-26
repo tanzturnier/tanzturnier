@@ -56,6 +56,9 @@ struct Startbuchstand {
     int platzierungBis = 0;     // Platzierung = Platz 1 bis hier laut Quelle; 0 = nicht geliefert
     std::string quelle;         // woher, z. B. "Startliste Verbandsportal"
     std::string stand;          // ISO 8601, Stand der Quelle
+    // Verwarnung wegen Schrittbegrenzung aus einer früheren Veranstaltung laut
+    // Quelle (additiv 2026-12-26); eigene Verwarnungen stehen in Runde::schrittvermerke.
+    bool verwarnungSchritt = false;
 };
 
 // Zulassung eines Starters (additiv 2026-12-21). Regulaer = gewöhnlicher
@@ -63,6 +66,14 @@ struct Startbuchstand {
 // beide Mitglied im DVET), startberechtigt nur im Pilot nach TSO 2027
 // Anhang 8: ohne Aufstiegswertung, Zulassung nur als Hinweis (kern/equality.h).
 enum class Startzulassung { Regulaer, DvetEquality };
+
+// Aktiver einer Formation oder Gruppe laut Startliste (additiv 2026-12-26).
+struct Aktiver {
+    Person person;
+    std::string geschlecht;    // "m", "w"; leer = nicht geliefert
+    std::string nationalitaet; // z. B. "GER"; leer = nicht geliefert
+    bool startet = false;      // gehört zur Startaufstellung
+};
 
 // Eintrag der zentralen Starterliste: ein Paar (Partner + Partnerin), ein
 // Einzeltänzer/Solist (nur `partner`) oder ein Team/eine Formation
@@ -82,6 +93,11 @@ struct Starter {
     std::vector<Startbuchstand> startbuch;
     // Equality-Paar über den DVET (additiv 2026-12-21; Datei: "zulassung": "dvet-equality").
     Startzulassung zulassung = Startzulassung::Regulaer;
+    // Stammdaten kommen aus der Startliste der ESV (additiv 2026-12-26).
+    bool ausEsv = false;
+    // Nur Team (additiv 2026-12-26): Aktive und Grenzen der Aufstellung laut Startliste, -1 = keine.
+    std::vector<Aktiver> aufstellung;
+    int aufstellungMin = -1, aufstellungMax = -1, aufstellungAusland = -1;
 };
 
 enum class Meldestatus { Regulaer, Nachgemeldet, Abgemeldet };
@@ -135,6 +151,9 @@ struct Meldung {
     // Kennung des Teilnehmers bei der WDSF, 0 = keine (additiv 2026-12-25). Gilt nur
     // zusammen mit Turnier::wdsfZuordnung.wettbewerb; gebraucht zum Hochladen.
     int wdsfTeilnehmer = 0;
+    // Aus der Startliste der ESV (additiv 2026-12-26). Fehlt sie dort später, nimmt
+    // der nächste Abruf sie heraus; von Hand Gemeldetes bleibt stehen.
+    bool ausEsv = false;
 };
 
 // Offizieller eines Wettbewerbs bei der WDSF: Die Wertungen nennen seine Kennung,
@@ -178,6 +197,7 @@ struct Wertungsrichter {
     // Sprache am Wertungsgerät: "de", "en"; leer = nach der Nation
     // (kern/stammdaten.h, spracheDesWertungsrichters). Additiv 2026-12-24.
     std::string sprache;
+    bool ausEsv = false; // Name und Verein aus der ESV (additiv 2026-12-26)
 };
 
 // Turnierleitung und Offizielle. `funktion` ist frei (z. B. aus dem Import
@@ -190,6 +210,7 @@ struct Funktionaer {
     std::string verbandsId; // DTV-ID
     std::string wdsfId;     // WDSF-MIN, additiv 2026-12-24
     EsvLizenzstand esvLizenzen;
+    bool ausEsv = false; // Name und Verein aus der ESV (additiv 2026-12-26)
 };
 
 struct Flaeche {
@@ -666,6 +687,9 @@ struct Turnier {
     // Zeitplan (additiv 2026-12-24)
     ZeitvorgabenTurnier zeitvorgaben;
     Istzeit siegerehrungIst;
+    // Aus der Veranstaltungsschnittstelle der ESV angelegt (additiv 2026-12-26).
+    bool ausEsv = false;
+    bool esvNachmeldung = false; // Nachmeldungen laut Startliste der ESV erlaubt
 };
 
 struct Turnierstaette {
@@ -763,6 +787,15 @@ struct Videovorlagedaten {
     bool operator==(const Videovorlagedaten &) const = default;
 };
 
+// Woher die Veranstaltung in der ESV stammt und wie aktuell ihre Startliste ist
+// (additiv 2026-12-26, esv/esvimport.h).
+struct EsvStand {
+    int veranstaltung = 0; // ID der Veranstaltung in der ESV; 0 = nicht aus der ESV
+    int status = -1;       // Meldestand: 0 nicht begonnen, 1 nicht final, 2 final; -1 = nicht geliefert
+    std::string geladen;   // ISO 8601, letzter Abruf der Startliste
+    bool operator==(const EsvStand &) const = default;
+};
+
 struct Veranstaltung {
     // Stabile Veranstaltungskennung (UUID) für den Mehrplatzbetrieb; leer =
     // noch keine (alte Datei, wird beim nächsten Speichern vergeben).
@@ -808,6 +841,7 @@ struct Veranstaltung {
     std::vector<Panel> panels;
     std::vector<Turnier> turniere;
     std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
+    EsvStand esv;                   // additiv 2026-12-26
     Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
 };
 

@@ -10,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTimer>
@@ -200,6 +201,91 @@ void EsvVeranstaltungDialog::gewaehlt()
 }
 
 void EsvVeranstaltungDialog::reject()
+{
+    m_lader.abbrechen();
+    QDialog::reject();
+}
+
+// --- Startliste erneut laden --------------------------------------------------
+
+QString esvAbgleichText(const EsvAbgleichbericht &b)
+{
+    if (b.neu + b.abgemeldet + b.entfernt + b.gesperrt == 0)
+        return EsvStartlisteDialog::tr("Meldungen unverändert. Stammdaten und Startbuch von %1 Startern neu geschrieben.").arg(b.aktualisiert);
+    return EsvStartlisteDialog::tr("%1 neue Meldungen, %2 abgemeldet, %3 entfallen, %4 wegen Startsperre entfernt. Stammdaten und Startbuch von %5 "
+                                   "Startern neu geschrieben.")
+        .arg(b.neu).arg(b.abgemeldet).arg(b.entfernt).arg(b.gesperrt).arg(b.aktualisiert);
+}
+
+EsvStartlisteDialog::EsvStartlisteDialog(const Veranstaltung &v, QWidget *eltern) : QDialog(eltern), m_veranstaltung(v), m_lader(m_client)
+{
+    setWindowTitle(tr("Startliste aus der ESV aktualisieren"));
+    auto *layout = new QVBoxLayout(this);
+    const QDateTime stand = QDateTime::fromString(QString::fromStdString(v.esv.geladen), Qt::ISODate);
+    auto *erklaerung = new QLabel(tr("Zuletzt geladen: %1, Meldestand %2.\n\nDie Daten der ESV ersetzen Stammdaten, Startbuch und Meldungen. "
+                                     "Startnummern, Check-in, von Hand gemeldete Starter und Abmeldungen im Programm bleiben. Begonnene "
+                                     "Turniere behalten ihr Starterfeld.")
+                                      .arg(stand.isValid() ? stand.toString(datumsmuster(QStringLiteral("dd.MM.yyyy hh:mm"))) : tr("nie"),
+                                           esvMeldestandText(v.esv.status)),
+                                  this);
+    erklaerung->setWordWrap(true);
+    erklaerung->setMinimumWidth(560);
+    layout->addWidget(erklaerung);
+    m_meldung = new QLabel(this);
+    m_meldung->setWordWrap(true);
+    layout->addWidget(m_meldung);
+    m_hinweise = new QPlainTextEdit(this);
+    m_hinweise->setReadOnly(true);
+    m_hinweise->setMinimumHeight(140);
+    m_hinweise->hide();
+    layout->addWidget(m_hinweise, 1);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
+    m_laden = knoepfe->addButton(tr("Neu laden"), QDialogButtonBox::ActionRole);
+    m_uebernehmen = knoepfe->addButton(tr("Übernehmen"), QDialogButtonBox::ActionRole);
+    m_uebernehmen->setEnabled(false);
+    layout->addWidget(knoepfe);
+    const auto zeige = [this](const QString &text, bool fehler) {
+        m_meldung->setText(text);
+        setzeTextrolle(m_meldung, fehler ? Farbrolle::Fehler : Farbrolle::Keine);
+    };
+    connect(m_laden, &QPushButton::clicked, this, &EsvStartlisteDialog::lade);
+    connect(m_uebernehmen, &QPushButton::clicked, this, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &EsvStartlisteDialog::reject);
+    connect(&m_lader, &EsvVeranstaltungslader::datenGeladen, this, [this, zeige](const EsvVeranstaltungsdaten &daten) {
+        m_laden->setEnabled(true);
+        m_daten = daten;
+        Veranstaltung probe = m_veranstaltung; // Vorschau; übernommen wird erst nach dem Dialog
+        const EsvAbgleichbericht b = aktualisiereAusEsv(probe, daten);
+        m_uebernehmen->setEnabled(b.fehler.isEmpty());
+        zeige(!b.fehler.isEmpty() ? b.fehler
+                                  : tr("Meldestand der ESV: %1.").arg(esvMeldestandText(daten.startliste.status)) + QLatin1Char(' ') + esvAbgleichText(b),
+              !b.fehler.isEmpty());
+        m_hinweise->setPlainText(b.hinweise.join(QLatin1Char('\n')));
+        m_hinweise->setVisible(!b.hinweise.isEmpty());
+        if (b.fehler.isEmpty())
+            m_uebernehmen->setDefault(true);
+    });
+    connect(&m_lader, &EsvVeranstaltungslader::fehlgeschlagen, this, [this, zeige](const QString &text) {
+        m_laden->setEnabled(true);
+        zeige(text, true);
+    });
+    QTimer::singleShot(0, this, &EsvStartlisteDialog::lade);
+}
+
+void EsvStartlisteDialog::lade()
+{
+    m_uebernehmen->setEnabled(false);
+    m_hinweise->hide();
+    QString grund;
+    const bool bereit = richteEsvEin(m_client, true, &grund);
+    m_meldung->setText(bereit ? tr("Lade die Startliste von der ESV …") : grund);
+    setzeTextrolle(m_meldung, bereit ? Farbrolle::Keine : Farbrolle::Fehler);
+    m_laden->setEnabled(!bereit);
+    if (bereit)
+        m_lader.ladeDaten(m_veranstaltung.esv.veranstaltung);
+}
+
+void EsvStartlisteDialog::reject()
 {
     m_lader.abbrechen();
     QDialog::reject();

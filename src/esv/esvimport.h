@@ -46,6 +46,28 @@ struct EsvImportbericht {
 // stehen im Bericht.
 Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QList<int> &turniere = {}, EsvImportbericht *bericht = nullptr);
 
+// --- Startliste erneut laden (additiv 2026-12-26; docs/anforderungen-dtv.md 1.2 bis 1.2.4, 1.2.10) ---
+
+struct EsvAbgleichbericht {
+    int neu = 0;           // Meldungen dazugekommen
+    int abgemeldet = 0;    // neu als abgemeldet geführt
+    int entfernt = 0;      // von der ESV nicht mehr genannt
+    int gesperrt = 0;      // wegen Startsperre entfernt
+    int aktualisiert = 0;  // Starter mit neu geschriebenen Stammdaten und Startbuch
+    QStringList hinweise;
+    QString fehler;        // nicht leer: nichts übernommen
+};
+// Darf die Startliste noch einmal geladen werden? Leer = ja. Nur Veranstaltungen aus der ESV;
+// nach dem finalen Meldestand nur, solange kein Turnier begonnen hat.
+QString esvAbgleichGrund(const Veranstaltung &v);
+// Überschreibt Stammdaten, Startbuch und Meldungen mit dem Stand der ESV. Stehen bleiben
+// Startnummern, Check-in, von Hand Gemeldetes und Abmeldungen im Programm (sie gehen vor);
+// begonnene Turniere behalten ihr Starterfeld.
+EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsdaten &daten);
+// Am Vortag und an den Veranstaltungstagen fehlt der finale Meldestand.
+bool esvMeldestandFehlt(const Veranstaltung &v, const QDate &heute);
+QString esvMeldestandText(int status); // „final“, „nicht final“ …
+
 // Stammdaten eines Lizenzträgers der ESV in eine Person der Veranstaltung:
 // Name (mit Titel), Verein, LTV, Nation und, wenn geliefert, die WDSF-ID.
 // Was die ESV nicht nennt, bleibt stehen. true: es hat sich etwas geändert.

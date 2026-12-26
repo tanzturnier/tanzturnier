@@ -225,6 +225,47 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                      && !t.taenze.empty() && t.taenze.size() < 5 && !d.bericht().hinweise.join(QLatin1Char(' ')).contains(QStringLiteral("Tänze"));
         }
         pruefe(inhalt && schreibend == 0, QStringLiteral("ESV-Veranstaltung: Turnier mit ESV-Nummer, Wertungsrichter, Turnierleitung und Paare übernommen, nur gelesen"));
+
+        // Dieselbe Startliste noch einmal: Vorschau, dann übernehmen; Abmeldung im Programm bleibt.
+        if (inhalt) {
+            Veranstaltung w = v;
+            w.esv.status = 1;
+            w.turniere[0].meldungen[0].status = Meldestatus::Abgemeldet;
+            w.starter[1].partner.nachname = "Falsch";
+            const bool warnt = esvMeldestandFehlt(w, QDate(2027, 3, 12)) && !esvMeldestandFehlt(w, QDate(2027, 3, 11));
+            EsvStartlisteDialog s(w);
+            const bool da = warte([&] { return s.uebernehmenKnopf()->isEnabled(); }) && s.meldung()->text().contains(QStringLiteral("final"));
+            const bool unberuehrt = w.starter[1].partner.nachname == "Falsch"; // bis hierhin nur Vorschau
+            s.uebernehmenKnopf()->click();
+            const EsvAbgleichbericht b = aktualisiereAusEsv(w, s.daten());
+            pruefe(warnt && da && unberuehrt && s.result() == QDialog::Accepted && b.fehler.isEmpty() && b.aktualisiert == 2 && w.esv.status == 2
+                       && w.starter[1].partner.nachname == "Probe" && w.turniere[0].meldungen[0].status == Meldestatus::Abgemeldet && schreibend == 0,
+                   QStringLiteral("ESV-Startliste: erneut geladen, Stammdaten überschrieben, Abmeldung im Programm bleibt, Meldestand final"));
+            // Herkunft, Meldestand, Schrittverwarnung und Aufstellung stehen in der Datei
+            Starter &x = w.starter[0];
+            x.startbuch.resize(1);
+            x.startbuch[0].verwarnungSchritt = true;
+            x.aufstellung = {{{"Erna", "Erfunden", "DE200000098", ""}, "w", "GER", true}, {{"Udo", "Unecht", "", ""}, "m", "AUT", false}};
+            x.aufstellungMin = 6;
+            x.aufstellungMax = 8;
+            x.aufstellungAusland = 2;
+            w.turniere[0].esvNachmeldung = true;
+            QTemporaryDir ordner;
+            const QString datei = ordner.filePath(QStringLiteral("esv.tanzturnier"));
+            QString fehler;
+            Veranstaltung g;
+            bool rund = speichere(w, datei, &fehler) && lade(datei, g, &fehler) && g.starter.size() == w.starter.size() && g.turniere.size() == 1;
+            if (rund) {
+                const Starter &y = g.starter[0];
+                rund = g.esv == w.esv && y.ausEsv && y.startbuch.size() == 1 && y.startbuch[0].verwarnungSchritt && y.aufstellung.size() == 2
+                       && y.aufstellung[0].person.nachname == "Erfunden" && y.aufstellung[0].person.dtvId == "DE200000098"
+                       && y.aufstellung[0].geschlecht == "w" && y.aufstellung[0].startet && y.aufstellung[1].nationalitaet == "AUT"
+                       && !y.aufstellung[1].startet && y.aufstellungMin == 6 && y.aufstellungMax == 8 && y.aufstellungAusland == 2
+                       && g.starter[1].aufstellung.empty() && g.starter[1].aufstellungMin == -1 && g.turniere[0].ausEsv
+                       && g.turniere[0].esvNachmeldung && g.turniere[0].meldungen[0].ausEsv && g.wertungsrichter[0].ausEsv && g.funktionaere[0].ausEsv;
+            }
+            pruefe(rund, QStringLiteral("ESV-Herkunft: Meldestand, Kennzeichen und Aufstellung überstehen Speichern und Öffnen"));
+        }
     }
 
     // Ergebnis senden: dieselben Bytes wie die Datei, erst nach der Rückfrage

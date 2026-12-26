@@ -160,10 +160,6 @@
         <translation>%1: ESV start number %2 is already taken; %3 is kept.</translation>
     </message>
     <message>
-        <source>%1 hat laut ESV eine Startsperre (%2 %3 %4).</source>
-        <translation>%1 is barred from starting according to the ESV (%2 %3 %4).</translation>
-    </message>
-    <message>
         <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
         <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
     </message>
@@ -174,10 +170,6 @@
     <message>
         <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
         <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
-    </message>
-    <message>
-        <source>Formationen und Gruppen sind mit Name, Verein, Trainer und Musiktitel übernommen. Die Aufstellung (%1 Personen laut ESV) führt das Programm nicht.</source>
-        <translation>Formations and groups are imported with name, club, coach and music title. The program does not keep the line-up (%1 persons according to the ESV).</translation>
     </message>
     <message>
         <source>Plätze weichen von der WDSF ab bei Startnummer %1.</source>
@@ -474,6 +466,62 @@
     <message>
         <source>%1: Startnummern an die WDSF angeglichen: %2. Schon gedruckte Startnummern austauschen.</source>
         <translation>%1: Start numbers matched to the WDSF: %2. Replace start numbers already printed.</translation>
+    </message>
+    <message>
+        <source>Meldungen noch nicht begonnen</source>
+        <translation>Entries not yet open</translation>
+    </message>
+    <message>
+        <source>nicht final</source>
+        <translation>not final</translation>
+    </message>
+    <message>
+        <source>final</source>
+        <translation>final</translation>
+    </message>
+    <message>
+        <source>unbekannt</source>
+        <translation>unknown</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über „Aus der ESV …“ angelegt sind.</source>
+        <translation>This event was not created from the ESV. Start lists are only available for events created via “From the ESV …”.</translation>
+    </message>
+    <message>
+        <source>Der finale Meldestand ist geladen und %1 hat begonnen. Ab dann lässt sich die Startliste nicht mehr neu laden.</source>
+        <translation>The final entry status has been loaded and %1 has started. From then on the start list can no longer be reloaded.</translation>
+    </message>
+    <message>
+        <source>Die ESV liefert eine leere Startliste. Der vorhandene Stand bleibt.</source>
+        <translation>The ESV returned an empty start list. The existing data is kept.</translation>
+    </message>
+    <message>
+        <source>%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.</source>
+        <translation>%1 is already entered in the combined competition; the entry for %2 is left out.</translation>
+    </message>
+    <message>
+        <source>%1: %2 hat begonnen, die Meldung bleibt dort unverändert.</source>
+        <translation>%1: %2 has started, the entry there remains unchanged.</translation>
+    </message>
+    <message>
+        <source>%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.</source>
+        <translation>%1: withdrawn from %2 according to the ESV but checked in here; please check.</translation>
+    </message>
+    <message>
+        <source>%1: im Programm zu %2 abgemeldet, laut ESV gemeldet; die Abmeldung bleibt.</source>
+        <translation>%1: withdrawn from %2 in the program but entered according to the ESV; the withdrawal is kept.</translation>
+    </message>
+    <message>
+        <source>%1: laut ESV nicht mehr zu %2 gemeldet, hier aber eingecheckt; bitte prüfen.</source>
+        <translation>%1: no longer entered in %2 according to the ESV but checked in here; please check.</translation>
+    </message>
+    <message>
+        <source>%1: laut ESV nicht mehr zu %2 gemeldet, Meldung entfernt.</source>
+        <translation>%1: no longer entered in %2 according to the ESV, entry removed.</translation>
+    </message>
+    <message>
+        <source>%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.</source>
+        <translation>%1 (ESV no. %2) is listed in the ESV but not in this event.</translation>
     </message>
 </context>
 <context>
@@ -11573,6 +11621,49 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     </message>
 </context>
 <context>
+    <name>tz::EsvStartlisteDialog</name>
+    <message>
+        <source>Meldungen unverändert. Stammdaten und Startbuch von %1 Startern neu geschrieben.</source>
+        <translation>Entries unchanged. Master data and start book of %1 starters rewritten.</translation>
+    </message>
+    <message>
+        <source>%1 neue Meldungen, %2 abgemeldet, %3 entfallen, %4 wegen Startsperre entfernt. Stammdaten und Startbuch von %5 Startern neu geschrieben.</source>
+        <translation>%1 new entries, %2 withdrawn, %3 dropped, %4 removed because of a start ban. Master data and start book of %5 starters rewritten.</translation>
+    </message>
+    <message>
+        <source>Startliste aus der ESV aktualisieren</source>
+        <translation>Update start list from the ESV</translation>
+    </message>
+    <message>
+        <source>Zuletzt geladen: %1, Meldestand %2.
+
+Die Daten der ESV ersetzen Stammdaten, Startbuch und Meldungen. Startnummern, Check-in, von Hand gemeldete Starter und Abmeldungen im Programm bleiben. Begonnene Turniere behalten ihr Starterfeld.</source>
+        <translation>Last loaded: %1, entry status %2.
+
+The ESV data replaces master data, start book and entries. Start numbers, check-in, starters entered by hand and withdrawals made in the program are kept. Competitions that have started keep their field.</translation>
+    </message>
+    <message>
+        <source>nie</source>
+        <translation>never</translation>
+    </message>
+    <message>
+        <source>Neu laden</source>
+        <translation>Reload</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Meldestand der ESV: %1.</source>
+        <translation>ESV entry status: %1.</translation>
+    </message>
+    <message>
+        <source>Lade die Startliste von der ESV …</source>
+        <translation>Loading the start list from the ESV …</translation>
+    </message>
+</context>
+<context>
     <name>tz::EsvVeranstaltungDialog</name>
     <message>
         <source>Veranstaltung aus der ESV</source>
@@ -11666,6 +11757,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Turnierart „%1“ führt das Programm in dieser Wettbewerbsart nicht.</source>
         <translation>The program does not run discipline “%1” in this competition type.</translation>
+    </message>
+    <message>
+        <source>%1: Startsperre laut ESV, Meldung zu %2 entfernt.</source>
+        <translation>%1: start ban according to the ESV, entry for %2 removed.</translation>
     </message>
 </context>
 <context>
@@ -12915,6 +13010,30 @@ Replace the pages with the contents of the open file and update from it in futur
     <message>
         <source>Steht die Person nicht in der Liste, trägt sie der Hauptrechner unter „Wertungsrichter“ ein.</source>
         <translation>If the person is not in the list, the main computer adds them under “Adjudicators”.</translation>
+    </message>
+    <message>
+        <source>ESV: Startliste akt&amp;ualisieren …</source>
+        <translation>ESV: &amp;Update start list …</translation>
+    </message>
+    <message>
+        <source>Finaler Meldestand fehlt</source>
+        <translation>Final entry status missing</translation>
+    </message>
+    <message>
+        <source>Die Startliste dieser Veranstaltung ist nicht der finale Meldestand der ESV (Stand: %1). Die ESV gibt ihn am Tag vor der Veranstaltung frei; er muss vor dem ersten Turnier geladen werden.
+
+Jetzt laden?</source>
+        <translation>The start list of this event is not the final entry status of the ESV (status: %1). The ESV releases it on the day before the event; it must be loaded before the first competition.
+
+Load it now?</translation>
+    </message>
+    <message>
+        <source>Startliste nicht aktualisierbar</source>
+        <translation>Start list cannot be updated</translation>
+    </message>
+    <message>
+        <source>Startliste der ESV übernommen, Meldestand %1. </source>
+        <translation>ESV start list applied, entry status %1. </translation>
     </message>
 </context>
 <context>

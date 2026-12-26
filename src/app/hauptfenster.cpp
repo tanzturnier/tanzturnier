@@ -31,6 +31,8 @@
 #include "vorschau.h"
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
+#include "esvveranstaltung.h"
+#include "esvzugang.h"
 #include "wdsflizenzen.h"
 #include "wdsfhochladen.h"
 #include "wdsfrangliste.h"
@@ -1198,6 +1200,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("Di&gis …"), this, [this] { zeigeDigiUebersicht(m_server, this); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
     turnier->addSeparator();
+    turnier->addAction(tr("ESV: Startliste akt&ualisieren …"), this, &Hauptfenster::esvStartlisteAktualisieren);
     turnier->addAction(tr("&ESV-Ergebnisdatei speichern …"), this,
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), false); });
     turnier->addAction(tr("ESV-&Ausfallmeldung speichern …"), this,
@@ -2865,7 +2868,54 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
     m_speicherStatus->setToolTip(QDir::toNativeSeparators(m_pfad));
     m_speicherFehlerGemeldet = false;
     aktualisiereTitel();
+    // Erst nach dem Aufbau, sonst stünde die Rückfrage vor einem halb fertigen Fenster.
+    if (esvMeldestandFehlt(m_veranstaltung, QDate::currentDate()))
+        QTimer::singleShot(0, this, &Hauptfenster::pruefeEsvMeldestand);
     return true;
+}
+
+void Hauptfenster::pruefeEsvMeldestand()
+{
+    if (zeigtAuswahl() || m_nurAnsicht || !esvMeldestandFehlt(m_veranstaltung, QDate::currentDate()))
+        return;
+    if (Systemmeldung::warning(this, tr("Finaler Meldestand fehlt"),
+                               tr("Die Startliste dieser Veranstaltung ist nicht der finale Meldestand der ESV (Stand: %1). Die ESV gibt ihn am Tag "
+                                  "vor der Veranstaltung frei; er muss vor dem ersten Turnier geladen werden.\n\nJetzt laden?")
+                                   .arg(esvMeldestandText(m_veranstaltung.esv.status)),
+                               QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
+        == QMessageBox::Yes)
+        esvStartlisteAktualisieren();
+}
+
+void Hauptfenster::esvStartlisteAktualisieren()
+{
+    if (zeigtAuswahl() || m_nurAnsicht)
+        return;
+    if (const QString grund = esvAbgleichGrund(m_veranstaltung); !grund.isEmpty()) {
+        Systemmeldung::information(this, tr("Startliste nicht aktualisierbar"), grund);
+        return;
+    }
+    if (esvAdresse().isEmpty() || !ladeEsvZugang(true).vollstaendig()) {
+        if (ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec() != QDialog::Accepted || esvAdresse().isEmpty()
+            || !ladeEsvZugang(false).vollstaendig())
+            return;
+    }
+    EsvStartlisteDialog dialog(m_veranstaltung, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    // Starterliste und Meldungen gehören der ganzen Veranstaltung: im Netz nur mit Sperre.
+    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
+        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
+        return;
+    }
+    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
+    const EsvAbgleichbericht b = aktualisiereAusEsv(m_veranstaltung, dialog.daten()); // in den Stand von jetzt
+    if (!b.fehler.isEmpty()) {
+        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), b.fehler);
+        return;
+    }
+    m_kontext.struktur(gewaehltesTurnier());
+    statusBar()->showMessage(tr("Startliste der ESV übernommen, Meldestand %1. ").arg(esvMeldestandText(m_veranstaltung.esv.status)) + esvAbgleichText(b), 15000);
 }
 
 void Hauptfenster::oeffne()

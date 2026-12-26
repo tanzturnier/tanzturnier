@@ -2,14 +2,18 @@
 
 #include <QSet>
 
+#include "kern/auswertung.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/startgeld.h"
 
 #include <QHash>
 #include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 namespace tz {
 
@@ -163,6 +167,87 @@ bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund)
     return true;
 }
 
+namespace {
+
+// Stammdaten, Startbuch und Aufstellung eines Starters der ESV; id, Nummer und Meldungen bleiben, wie sie sind.
+// `gruppenturnier`: gemeldet zu Formation oder Small Group. false: ohne Personen und ohne Team geliefert.
+bool fuelleStarter(Starter &s, const EsvStarter &es, bool gruppenturnier)
+{
+    const bool gruppe = gruppenturnier || es.team || es.personen.size() > 2;
+    if (!gruppe && es.personen.isEmpty())
+        return false;
+    s.ausEsv = true;
+    s.art = gruppe ? StarterArt::Team : es.personen.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
+    const auto person = [](const EsvPerson &p) {
+        return Person{ss(QStringList{p.titel, p.vorname}.join(QLatin1Char(' ')).simplified()), ss(p.nachname), ss(p.id), ss(p.wdsfMin)};
+    };
+    const Starter vorher = s; // was die ESV nicht nennt, darf ein erneuter Abruf nicht löschen
+    s.partner = {};
+    s.partnerin = {};
+    s.aufstellung.clear();
+    s.aufstellungMin = s.aufstellungMax = s.aufstellungAusland = -1;
+    if (gruppe) {
+        s.teamname = ss(es.teamName.isEmpty() ? es.club.name : es.teamName);
+        s.trainer = es.trainer.isEmpty() ? vorher.trainer : ss(es.trainer);
+        s.musikthema = es.musikTitel.isEmpty() ? vorher.musikthema : ss(es.musikTitel);
+        for (const EsvPerson &p : es.personen)
+            s.aufstellung.push_back({person(p), ss(p.geschlecht), ss(p.nationalitaet), p.startaufstellung});
+        s.aufstellungMin = es.aufstellungMin;
+        s.aufstellungMax = es.aufstellungMax;
+        s.aufstellungAusland = es.aufstellungAusland;
+    } else {
+        // Reihenfolge der ESV; bei einem gemischten Paar der Herr zuerst.
+        EsvPerson erste = es.personen.first(), zweite = es.personen.value(1);
+        if (es.personen.size() == 2 && erste.geschlecht == QLatin1String("w") && zweite.geschlecht == QLatin1String("m"))
+            std::swap(erste, zweite);
+        s.partner = person(erste);
+        if (es.personen.size() == 2)
+            s.partnerin = person(zweite);
+        for (const auto &[neu, alt] : {std::pair{&s.partner, &vorher.partner}, std::pair{&s.partnerin, &vorher.partnerin}})
+            if (neu->wdsfId.empty() && neu->dtvId == alt->dtvId)
+                neu->wdsfId = alt->wdsfId;
+    }
+    s.verein = vereinAus(es.club, es.staat.isEmpty() ? QStringLiteral("GER") : es.staat);
+    s.paarId = std::to_string(es.id);
+    s.startbuch.clear();
+    for (const EsvStartbuch &sb : es.startbuch) {
+        Startbuchstand st;
+        st.turnierart = ss(esvTurnierartLang(sb.turnierart));
+        st.startgruppe = ss(esvStartgruppeLang(sb.startgruppe));
+        st.startklasse = ss(sb.startklasse.isEmpty() ? esvLigaLang(sb.startliga) : sb.startklasse); // Formation: die Liga
+        st.punkte = sb.punkteIst;
+        st.platzierungen = sb.platzierungenIst;
+        st.zielPunkte = sb.punkteZiel;
+        st.zielPlatzierungen = sb.platzierungenZiel;
+        st.platzierungBis = std::max(0, sb.platzierungBis);
+        st.quelle = "Startliste ESV";
+        st.stand = ss(QDate::currentDate().toString(Qt::ISODate));
+        st.verwarnungSchritt = sb.verwarnungSchrittbegrenzung;
+        s.startbuch.push_back(st);
+    }
+    return true;
+}
+
+QString starterKurz(const EsvStarter &es)
+{
+    Starter s;
+    return fuelleStarter(s, es, false) ? QString::fromStdString(anzeigename(s)) : QString::number(es.id);
+}
+
+QString turnierKurz(const Turnier &t)
+{
+    return QStringLiteral("%1 %2 %3")
+        .arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.startklasse), QString::fromStdString(t.turnierart))
+        .simplified();
+}
+
+QString gesperrtText(const EsvStarter &es, const Turnier &t)
+{
+    return EsvVeranstaltungslader::tr("%1: Startsperre laut ESV, Meldung zu %2 entfernt.").arg(starterKurz(es), turnierKurz(t));
+}
+
+} // namespace
+
 Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QList<int> &auswahl, EsvImportbericht *bericht)
 {
     using L = EsvVeranstaltungslader;
@@ -175,6 +260,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
     v.turnierstaette = {ss(e.staetteName), ss(e.staetteAnschrift), ss(e.staettePlz), ss(e.staetteOrt)};
     v.veranstalter = vereinAus(e.veranstalter, QStringLiteral("GER"));
     v.ausrichter = vereinAus(e.ausrichter, QStringLiteral("GER"));
+    v.esv = {e.id, daten.startliste.status, ss(QDateTime::currentDateTime().toString(Qt::ISODate))};
     belegeRegelwerkVor(v);
     if (!e.bemerkung.isEmpty())
         b.hinweise << L::tr("Bemerkung der ESV zur Veranstaltung: %1").arg(e.bemerkung);
@@ -211,6 +297,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             r.verein = vereinAus(l.club, l.staat.isEmpty() ? QStringLiteral("GER") : l.staat);
             r.verbandsId = ss(pid);
             r.wdsfId = ss(l.wdsfMin);
+            r.ausEsv = !l.id.isEmpty();
             v.wertungsrichter.push_back(r);
             if (l.id.isEmpty())
                 b.hinweise << L::tr("Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.").arg(pid);
@@ -230,6 +317,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             f.verein = vereinAus(l.club, l.staat.isEmpty() ? QStringLiteral("GER") : l.staat);
             f.verbandsId = ss(pid);
             f.wdsfId = ss(l.wdsfMin);
+            f.ausEsv = !l.id.isEmpty();
             v.funktionaere.push_back(f);
             if (l.id.isEmpty())
                 b.hinweise << L::tr("%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.").arg(funktion, pid);
@@ -267,6 +355,8 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.turnierart = ss(esvTurnierartLang(et.turnierart));
         t.datum = ss((et.von.isValid() ? et.von.date() : e.von).toString(Qt::ISODate));
         t.uhrzeit = ss(uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert));
+        t.ausEsv = true;
+        t.esvNachmeldung = daten.startliste.nachmeldungen.contains(et.id);
         t.turnierNummer = std::to_string(et.id); // ESV-Turnier-ID, Schlüssel für den Ergebnis-Upload
         t.zulassung = ss(et.zulassung.join(QStringLiteral(", ")));
         t.flaecheId = flaechen.value(et.flaeche);
@@ -328,58 +418,29 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
     else if (daten.startliste.status == 1)
         b.hinweise << L::tr("Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.");
 
-    int personenWeggelassen = 0;
     for (const EsvStarter &es : daten.startliste.starter) {
+        // Meldungen mit Startsperre kommen gar nicht erst in die Startliste (Zertifizierungsanforderung 1.2.4).
         QList<const EsvMeldung *> hier;
-        for (const EsvMeldung &m : es.meldungen)
-            if (turnierIndex.contains(m.turnierId))
+        Starter neu;
+        for (const EsvMeldung &m : es.meldungen) {
+            if (!turnierIndex.contains(m.turnierId))
+                continue;
+            if (m.startsperre)
+                b.hinweise << gesperrtText(es, v.turniere[static_cast<std::size_t>(turnierIndex.value(m.turnierId))]);
+            else
                 hier << &m;
+        }
         if (hier.isEmpty())
             continue;
-        bool gruppe = es.team || es.personen.size() > 2;
+        bool gruppe = false;
         for (const EsvMeldung *m : hier)
             gruppe = gruppe || gruppenturniere.contains(m->turnierId);
-        if (!gruppe && es.personen.isEmpty()) {
+        if (!fuelleStarter(neu, es, gruppe)) {
             b.hinweise << L::tr("Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.").arg(es.id);
             continue;
         }
-        Starter s;
-        s.id = naechsteId(v.starter);
-        s.art = gruppe ? StarterArt::Team : es.personen.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
-        if (gruppe) {
-            // Mannschaft: Name, Verein, Trainer und Musiktitel. Die Aufstellung (Personen) führt das Datenmodell nicht.
-            s.teamname = ss(es.teamName.isEmpty() ? es.club.name : es.teamName);
-            s.trainer = ss(es.trainer);
-            s.musikthema = ss(es.musikTitel);
-            personenWeggelassen += static_cast<int>(es.personen.size());
-        }
-        const auto person = [](const EsvPerson &p) {
-            return Person{ss(QStringList{p.titel, p.vorname}.join(QLatin1Char(' ')).simplified()), ss(p.nachname), ss(p.id), ss(p.wdsfMin)};
-        };
-        // Reihenfolge der ESV; bei einem gemischten Paar der Herr zuerst.
-        if (!gruppe) {
-            EsvPerson erste = es.personen.first(), zweite = es.personen.value(1);
-            if (es.personen.size() == 2 && erste.geschlecht == QLatin1String("w") && zweite.geschlecht == QLatin1String("m"))
-                std::swap(erste, zweite);
-            s.partner = person(erste);
-            if (es.personen.size() == 2)
-                s.partnerin = person(zweite);
-        }
-        s.verein = vereinAus(es.club, es.staat.isEmpty() ? QStringLiteral("GER") : es.staat);
-        s.paarId = std::to_string(es.id);
-        for (const EsvStartbuch &sb : es.startbuch) {
-            Startbuchstand st;
-            st.turnierart = ss(esvTurnierartLang(sb.turnierart));
-            st.startgruppe = ss(esvStartgruppeLang(sb.startgruppe));
-            st.startklasse = ss(sb.startklasse.isEmpty() ? esvLigaLang(sb.startliga) : sb.startklasse); // Formation: die Liga
-            st.punkte = sb.punkteIst;
-            st.platzierungen = sb.platzierungenIst;
-            st.zielPunkte = sb.punkteZiel;
-            st.zielPlatzierungen = sb.platzierungenZiel;
-            st.platzierungBis = std::max(0, sb.platzierungBis);
-            st.quelle = "Startliste ESV";
-            s.startbuch.push_back(st);
-        }
+        neu.id = naechsteId(v.starter);
+        const Starter s = neu;
         v.starter.push_back(s);
         ++b.starter;
         const QString name = QString::fromStdString(anzeigename(s));
@@ -388,6 +449,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             if (meldungVon(t, s.id))
                 continue;
             Meldung &m = melde(v, t, s.id);
+            m.ausEsv = true;
             m.meldedatum = ss(em->bestaetigt.toString(Qt::ISODate));
             if (!em->meldung)
                 m.status = Meldestatus::Abgemeldet;
@@ -395,20 +457,214 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
                 ++b.meldungen;
             if (em->startNr > 0 && !setzeStartnummer(v, t, s.id, em->startNr))
                 b.hinweise << L::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.").arg(name).arg(em->startNr).arg(m.startnummer);
-            if (em->startsperre && em->meldung)
-                b.hinweise << L::tr("%1 hat laut ESV eine Startsperre (%2 %3 %4).")
-                                  .arg(name, QString::fromStdString(t.startgruppe), QString::fromStdString(t.startklasse),
-                                       QString::fromStdString(t.turnierart));
         }
     }
-    if (personenWeggelassen > 0)
-        b.hinweise << L::tr("Formationen und Gruppen sind mit Name, Verein, Trainer und Musiktitel übernommen. Die Aufstellung "
-                            "(%1 Personen laut ESV) führt das Programm nicht.").arg(personenWeggelassen);
     b.wertungsrichter = static_cast<int>(v.wertungsrichter.size());
     normalisiere(v);
     if (bericht)
         *bericht = b;
     return v;
+}
+
+// --- Startliste erneut laden --------------------------------------------------
+
+namespace {
+bool gestartet(const Turnier &t)
+{
+    return turnierHatBegonnen(t) || t.ablauf.zustand == Ablaufzustand::Laeuft || t.ablauf.zustand == Ablaufzustand::Abgeschlossen;
+}
+
+// Wo die Meldungen eines Turniers stehen: im Turnier selbst oder, kombiniert, im führenden mit seiner ID als Ursprung.
+struct Meldeort {
+    Turnier *turnier = nullptr;
+    int ursprung = 0;
+};
+Meldeort meldeort(Veranstaltung &v, Turnier &t)
+{
+    if (const Turnier *f = fuehrendesTurnier(v, t); f && f->id != t.id)
+        for (Turnier &x : v.turniere)
+            if (x.id == f->id)
+                return {&x, t.id};
+    return {&t, 0};
+}
+} // namespace
+
+QString esvMeldestandText(int status)
+{
+    using L = EsvVeranstaltungslader;
+    return status == 0 ? L::tr("Meldungen noch nicht begonnen") : status == 1 ? L::tr("nicht final") : status == 2 ? L::tr("final") : L::tr("unbekannt");
+}
+
+bool esvMeldestandFehlt(const Veranstaltung &v, const QDate &heute)
+{
+    const QDate von = QDate::fromString(QString::fromStdString(v.datumVon), Qt::ISODate);
+    const QDate bis = QDate::fromString(QString::fromStdString(v.datumBis), Qt::ISODate);
+    return v.esv.veranstaltung > 0 && v.esv.status != 2 && von.isValid() && heute >= von.addDays(-1) && heute <= (bis.isValid() ? std::max(von, bis) : von);
+}
+
+QString esvAbgleichGrund(const Veranstaltung &v)
+{
+    using L = EsvVeranstaltungslader;
+    if (v.esv.veranstaltung <= 0)
+        return L::tr("Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über "
+                     "„Aus der ESV …“ angelegt sind.");
+    if (v.esv.status == 2)
+        for (const Turnier &t : v.turniere)
+            if (gestartet(t))
+                return L::tr("Der finale Meldestand ist geladen und %1 hat begonnen. Ab dann lässt sich die Startliste nicht mehr neu laden.")
+                    .arg(turnierKurz(t));
+    return {};
+}
+
+EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsdaten &daten)
+{
+    using L = EsvVeranstaltungslader;
+    EsvAbgleichbericht b;
+    b.fehler = esvAbgleichGrund(v);
+    if (b.fehler.isEmpty() && daten.startliste.starter.isEmpty())
+        b.fehler = L::tr("Die ESV liefert eine leere Startliste. Der vorhandene Stand bleibt.");
+    if (!b.fehler.isEmpty())
+        return b;
+
+    QHash<int, int> turniere; // ESV-Turnier-ID → Index
+    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
+        Turnier &t = v.turniere[i];
+        if (!t.ausEsv)
+            continue;
+        const int nummer = QString::fromStdString(t.turnierNummer).toInt();
+        turniere.insert(nummer, static_cast<int>(i));
+        t.esvNachmeldung = daten.startliste.nachmeldungen.contains(nummer);
+    }
+    const auto vorhanden = [&](const EsvStarter &es, const Starter &neu) -> int {
+        for (const Starter &s : v.starter)
+            if (s.ausEsv && s.paarId == std::to_string(es.id))
+                return s.id;
+        // Von Hand gemeldet und jetzt auch bei der ESV: über die DTV-Nummern.
+        for (const Starter &s : v.starter)
+            if (!s.ausEsv && s.art == neu.art && s.art != StarterArt::Team && !s.partner.dtvId.empty() && s.partner.dtvId == neu.partner.dtvId
+                && s.partnerin.dtvId == neu.partnerin.dtvId)
+                return s.id;
+        return 0;
+    };
+
+    std::set<std::pair<int, int>> genannt; // Turnier-ID, Starter-ID
+    for (const EsvStarter &es : daten.startliste.starter) {
+        bool gruppe = false, betrifft = false;
+        for (const EsvMeldung &m : es.meldungen)
+            if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd()) {
+                const std::string &art = v.turniere[static_cast<std::size_t>(*it)].wettbewerbsart;
+                betrifft = true;
+                gruppe = gruppe || art == "Formation" || art == "FormationJMD" || art == "SmallGroup";
+            }
+        Starter neu;
+        if (!betrifft)
+            continue;
+        if (!fuelleStarter(neu, es, gruppe)) {
+            b.hinweise << L::tr("Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.").arg(es.id);
+            continue;
+        }
+        int id = vorhanden(es, neu);
+        if (id) {
+            fuelleStarter(*findeStarter(v, id), es, gruppe);
+            ++b.aktualisiert;
+        }
+        const QString name = QString::fromStdString(anzeigename(neu));
+        for (const EsvMeldung &em : es.meldungen) {
+            const auto it = turniere.constFind(em.turnierId);
+            if (it == turniere.constEnd())
+                continue;
+            Turnier &t = v.turniere[static_cast<std::size_t>(*it)];
+            const Meldeort ort = meldeort(v, t);
+            Meldung *m = id ? meldungVon(*ort.turnier, id) : nullptr;
+            if (m && m->ursprungTurnierId != ort.ursprung) {
+                b.hinweise << L::tr("%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.").arg(name, turnierKurz(t));
+                continue;
+            }
+            if (m)
+                genannt.insert({t.id, id});
+            if (gestartet(*ort.turnier)) {
+                if (!m || em.startsperre || em.meldung == (m->status == Meldestatus::Abgemeldet))
+                    b.hinweise << L::tr("%1: %2 hat begonnen, die Meldung bleibt dort unverändert.").arg(name, turnierKurz(t));
+                continue;
+            }
+            if (em.startsperre) {
+                b.hinweise << gesperrtText(es, t);
+                if (m) {
+                    entferneMeldung(*ort.turnier, id);
+                    ++b.gesperrt;
+                }
+                continue;
+            }
+            if (m) {
+                if (!em.meldung && m->status != Meldestatus::Abgemeldet) {
+                    if (m->anwesenheit == Anwesenheit::Anwesend) {
+                        b.hinweise << L::tr("%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.").arg(name, turnierKurz(t));
+                    } else {
+                        m->status = Meldestatus::Abgemeldet;
+                        ++b.abgemeldet;
+                    }
+                } else if (em.meldung && m->status == Meldestatus::Abgemeldet) {
+                    // Entschuldigt im Programm geht vor (1.2.3, 1.2.10).
+                    b.hinweise << L::tr("%1: im Programm zu %2 abgemeldet, laut ESV gemeldet; die Abmeldung bleibt.").arg(name, turnierKurz(t));
+                }
+                m->ausEsv = true;
+                m->meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
+                continue;
+            }
+            if (!id) {
+                neu.id = id = naechsteId(v.starter);
+                v.starter.push_back(neu);
+            }
+            Meldung &dazu = melde(v, *ort.turnier, id);
+            dazu.ursprungTurnierId = ort.ursprung;
+            dazu.ausEsv = true;
+            dazu.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
+            dazu.status = em.meldung ? Meldestatus::Regulaer : Meldestatus::Abgemeldet;
+            genannt.insert({t.id, id});
+            ++(em.meldung ? b.neu : b.abgemeldet);
+            if (em.startNr > 0 && !setzeStartnummer(v, *ort.turnier, id, em.startNr))
+                b.hinweise << L::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.").arg(name).arg(em.startNr).arg(dazu.startnummer);
+        }
+    }
+
+    // Was die ESV nicht mehr nennt, fällt weg; von Hand Gemeldetes und begonnene Turniere bleiben.
+    for (const int index : std::as_const(turniere)) {
+        Turnier &t = v.turniere[static_cast<std::size_t>(index)];
+        const Meldeort ort = meldeort(v, t);
+        if (gestartet(*ort.turnier))
+            continue;
+        std::vector<int> weg;
+        for (const Meldung &m : ort.turnier->meldungen)
+            if (m.ausEsv && m.ursprungTurnierId == ort.ursprung && !genannt.count({t.id, m.starterId}))
+                weg.push_back(m.starterId);
+        for (const int id : weg) {
+            const Meldung *m = meldungVon(*ort.turnier, id);
+            const QString name = QString::fromStdString(anzeigename(*findeStarter(v, id)));
+            if (m->anwesenheit == Anwesenheit::Anwesend) {
+                b.hinweise << L::tr("%1: laut ESV nicht mehr zu %2 gemeldet, hier aber eingecheckt; bitte prüfen.").arg(name, turnierKurz(t));
+                continue;
+            }
+            entferneMeldung(*ort.turnier, id);
+            b.hinweise << L::tr("%1: laut ESV nicht mehr zu %2 gemeldet, Meldung entfernt.").arg(name, turnierKurz(t));
+            ++b.entfernt;
+        }
+    }
+    // Starter der ESV ohne eine einzige Meldung, sofern keine Buchung an ihnen hängt.
+    std::vector<int> ohne;
+    for (const Starter &s : v.starter)
+        if (s.ausEsv && std::none_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return meldungVon(t, s.id) != nullptr; })
+            && zahlungenDesStarters(v, s.id).empty())
+            ohne.push_back(s.id);
+    for (const int id : ohne)
+        entferneStarter(v, id);
+
+    for (const EsvTurnier &et : daten.veranstaltung.turniere)
+        if (!turniere.contains(et.id) && esvTurnierUebernehmbar(et))
+            b.hinweise << L::tr("%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.").arg(esvTurnierKurz(et)).arg(et.id);
+    v.esv.status = daten.startliste.status;
+    v.esv.geladen = ss(QDateTime::currentDateTime().toString(Qt::ISODate));
+    normalisiere(v);
+    return b;
 }
 
 namespace {

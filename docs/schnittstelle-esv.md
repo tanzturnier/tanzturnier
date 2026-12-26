@@ -647,11 +647,24 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 - Einzelwettbewerbe Standard, Latein und Kombination.
 - Formation Standard/Latein (`FormationStdLat`): Wettbewerbsart „Formation“ des Regelwerks, Liga ausgeschrieben (`1BL` → „1. Bundesliga“ … `LL` → „Landesliga“), ein Vortrag je Runde. Starter sind Teams mit Name, Verein, Trainer, Musiktitel und der Starter-ID der ESV. `LT` in der 1. Bundesliga wird zur Form `LT1`.
 - JMD (`FormationJMD`, `SmallGroup`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, Turnierart `JMD` oder `Jazz`): Die Wettbewerbsart behält den Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei. Formation und Small Group kommen als Team, Solisten als Einzelstarter, Duos als zwei Personen. **Einen Ablauf für JMD hat das Regelwerk des Programms nicht** (`docs/wettbewerbsarten/jmd.md` ist nur die Regelanalyse): Die Turniere sind mit Startern und Meldungen angelegt, lassen sich aber noch nicht nach Regelwerk durchführen. Der Bericht sagt das.
-- Grenzen: Die Aufstellung (Personen einer Formation oder Gruppe, Kapitän, Mindest- und Höchstzahl) führt das Datenmodell nicht und fällt weg. Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt Nord, Süd und West, der Bericht bittet um die Wahl. Die Solo-Formation Standard/Latein hat in der ESV keinen eigenen Schlüssel und kommt als „Formation“.
+- Aufstellung einer Formation oder Gruppe (Aktive, Startaufstellung, Mindest-, Höchst- und Ausländerzahl) steht seit 2026-12-26 am Starter; der Kapitän fällt weg.
+- Grenzen: Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt Nord, Süd und West, der Bericht bittet um die Wahl. Die Solo-Formation Standard/Latein hat in der ESV keinen eigenen Schlüssel und kommt als „Formation“.
 - Mannschaftswettbewerbe bleiben weg und stehen im Bericht.
 - Das Einladungsturnier heißt bei der ESV `ET`, im Regelwerk `EL` (`ET` ist dort der Einzeltanzwettbewerb); der Import setzt es um.
-- Hinweise im Bericht: Startsperren, Meldestand nicht final, Startgebühr als Freitext, Lizenzträger ohne Namen.
+- Meldungen mit Startsperre werden nicht angelegt, der Bericht nennt sie.
+- Hinweise im Bericht: Meldestand nicht final, Startgebühr als Freitext, Lizenzträger ohne Namen.
 - Die Tänze kommen aus dem Regelwerk (Turnierart und Klasse) und sind je Turnier zu prüfen.
+
+### 9.5a Startliste erneut laden (2026-12-26)
+
+Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltungen, die aus der ESV angelegt wurden (`Veranstaltung::esv`: ID, Meldestand, Zeitpunkt). Der Dialog lädt, zeigt die Änderungen und übernimmt erst auf Knopfdruck (`aktualisiereAusEsv`).
+
+- Überschrieben: Stammdaten, Startbuch, Aufstellung, Meldungen, Nachmelde-Kennzeichen, Meldestand.
+- Entfernt: Meldungen mit Startsperre und Meldungen aus der ESV, die sie nicht mehr nennt. Wer hier schon eingecheckt ist, bleibt mit Hinweis stehen.
+- Es bleiben: Startnummern, Check-in, von Hand Gemeldete, Abmeldungen im Programm (auch wenn die ESV den Starter als gemeldet führt) und das Starterfeld begonnener Turniere.
+- Eine leere Startliste ändert nichts.
+- Nach dem finalen Meldestand geht es nur, solange kein Turnier begonnen hat.
+- Beim Öffnen am Vortag und an den Veranstaltungstagen warnt das Programm, solange der Meldestand nicht final ist, und bietet den Abruf an.
 
 ### 9.6 Senden
 

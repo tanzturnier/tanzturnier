@@ -894,6 +894,8 @@ QJsonObject json(const Turnier &t)
             o["weltranglistenplatz"] = m.weltranglistenplatz;
         if (m.wdsfTeilnehmer != 0) // Kennung bei der WDSF (additiv 2026-12-25)
             o["wdsfTeilnehmer"] = m.wdsfTeilnehmer;
+        if (m.ausEsv) // aus der Startliste der ESV (additiv 2026-12-26)
+            o["ausEsv"] = true;
         meldungen.append(o);
     }
     QJsonArray runden;
@@ -970,6 +972,10 @@ QJsonObject json(const Turnier &t)
         o["zeitvorgaben"] = json(t.zeitvorgaben);
     if (t.siegerehrungIst != Istzeit{})
         o["siegerehrungIst"] = json(t.siegerehrungIst);
+    if (t.ausEsv) // additiv 2026-12-26
+        o["ausEsv"] = true;
+    if (t.esvNachmeldung)
+        o["esvNachmeldung"] = true;
     return o;
 }
 Turnier turnier(const QJsonValue &v)
@@ -988,6 +994,8 @@ Turnier turnier(const QJsonValue &v)
         const auto j = e.toObject();
         t.wdsfZuordnung.offizielle.push_back({j["id"].toInt(), j["wertungsrichter"].toInt(), j["funktionaer"].toInt()});
     }
+    t.ausEsv = o["ausEsv"].toBool();                 // fehlt in alten Dateien: nein
+    t.esvNachmeldung = o["esvNachmeldung"].toBool(); // ebenso
     t.kuerzel = s(o["kuerzel"]);
     t.zulassung = s(o["zulassung"]);
     t.flaecheId = o["flaeche"].toInt();
@@ -1007,6 +1015,7 @@ Turnier turnier(const QJsonValue &v)
         m.eingechecktUm = s(j["eingechecktUm"]); // fehlt in alten Dateien: leer
         m.weltranglistenplatz = j["weltranglistenplatz"].toInt(); // fehlt: 0
         m.wdsfTeilnehmer = j["wdsfTeilnehmer"].toInt();           // fehlt: 0
+        m.ausEsv = j["ausEsv"].toBool();
         if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
             m.beschluss.erfasst = true;
             m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);
@@ -1389,8 +1398,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["zulassung"] = QStringLiteral("dvet-equality");
         if (!st.startbuch.empty()) { // Startbuch wie geliefert (additiv 2026-12-20)
             QJsonArray buch;
-            for (const Startbuchstand &b : st.startbuch)
-                buch.append(QJsonObject{{"turnierart", q(b.turnierart)},
+            for (const Startbuchstand &b : st.startbuch) {
+                QJsonObject x{{"turnierart", q(b.turnierart)},
                                         {"startgruppe", q(b.startgruppe)},
                                         {"startklasse", q(b.startklasse)},
                                         {"punkte", b.punkte},
@@ -1399,8 +1408,26 @@ QJsonObject nachJson(const Veranstaltung &v)
                                         {"zielPlatzierungen", b.zielPlatzierungen},
                                         {"platzierungBis", b.platzierungBis},
                                         {"quelle", q(b.quelle)},
-                                        {"stand", q(b.stand)}});
+                                        {"stand", q(b.stand)}};
+                if (b.verwarnungSchritt) // additiv 2026-12-26
+                    x["verwarnungSchritt"] = true;
+                buch.append(x);
+            }
             o["startbuch"] = buch;
+        }
+        if (st.ausEsv) // additiv 2026-12-26
+            o["ausEsv"] = true;
+        if (!st.aufstellung.empty()) { // Formation, Gruppe (additiv 2026-12-26)
+            QJsonArray aktive;
+            for (const Aktiver &a : st.aufstellung)
+                aktive.append(QJsonObject{{"person", json(a.person)},
+                                          {"geschlecht", q(a.geschlecht)},
+                                          {"nationalitaet", q(a.nationalitaet)},
+                                          {"startet", a.startet}});
+            o["aufstellung"] = QJsonObject{{"aktive", aktive},
+                                           {"min", st.aufstellungMin},
+                                           {"max", st.aufstellungMax},
+                                           {"ausland", st.aufstellungAusland}};
         }
         starter.append(o);
     }
@@ -1426,6 +1453,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["wdsfId"] = q(w.wdsfId);
         if (!w.esvLizenzen.abgerufen.empty())
             o["esvLizenzen"] = lizenzstand(w.esvLizenzen);
+        if (w.ausEsv)
+            o["ausEsv"] = true;
         wertungsrichter.append(o);
     }
     QJsonArray funktionaere;
@@ -1435,6 +1464,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["wdsfId"] = q(f.wdsfId);
         if (!f.esvLizenzen.abgerufen.empty())
             o["esvLizenzen"] = lizenzstand(f.esvLizenzen);
+        if (f.ausEsv)
+            o["ausEsv"] = true;
         funktionaere.append(o);
     }
     QJsonArray flaechen;
@@ -1499,6 +1530,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             z.append(zahlungNachJson(x));
         o["zahlungen"] = z;
     }
+    if (v.esv != EsvStand{}) // additiv 2026-12-26
+        o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
         o["zeitplan"] = json(v.zeitplan);
     if (v.startnummernWdsfZuerst) // nur abweichend von der Vorgabe (additiv 2026-12-25)
@@ -1587,6 +1620,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     v.startnummernWdsfZuerst = o["startnummernWdsfZuerst"].toBool(false);
     v.startnummernUebrigeAb = std::clamp(o["startnummernUebrigeAb"].toInt(1000), 1, kStartnummerMax);
     v.aufstiegBerechnen = o["aufstiegBerechnen"].toBool(false);
+    if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
+        v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
     if (o.contains("checkin")) {
         const auto c = o["checkin"].toObject();
         v.checkin.nachmeldung = static_cast<Nachmeldemodus>(std::clamp(c["nachmeldung"].toInt(1), 0, 2));
@@ -1637,7 +1672,18 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             sb.platzierungBis = x["platzierungBis"].toInt();
             sb.quelle = s(x["quelle"]);
             sb.stand = s(x["stand"]);
+            sb.verwarnungSchritt = x["verwarnungSchritt"].toBool();
             st.startbuch.push_back(std::move(sb));
+        }
+        st.ausEsv = j["ausEsv"].toBool();
+        if (const auto a = j["aufstellung"].toObject(); !a.isEmpty()) { // fehlt: keine Aufstellung
+            for (const auto &x : a["aktive"].toArray()) {
+                const auto p = x.toObject();
+                st.aufstellung.push_back({person(p["person"]), s(p["geschlecht"]), s(p["nationalitaet"]), p["startet"].toBool()});
+            }
+            st.aufstellungMin = a["min"].toInt(-1);
+            st.aufstellungMax = a["max"].toInt(-1);
+            st.aufstellungAusland = a["ausland"].toInt(-1);
         }
         v.starter.push_back(std::move(st));
     }
@@ -1663,6 +1709,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         w.verbandsId = s(j["verbandsId"]);
         w.wdsfId = s(j["wdsfId"]);
         w.esvLizenzen = lizenzstand(j["esvLizenzen"]);
+        w.ausEsv = j["ausEsv"].toBool();
         if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
             w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
         v.wertungsrichter.push_back(std::move(w));
@@ -1677,6 +1724,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         f.verbandsId = s(j["verbandsId"]);
         f.wdsfId = s(j["wdsfId"]);
         f.esvLizenzen = lizenzstand(j["esvLizenzen"]);
+        f.ausEsv = j["ausEsv"].toBool();
         v.funktionaere.push_back(std::move(f));
     }
     for (const auto &e : o["flaechen"].toArray()) {

@@ -19,16 +19,16 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 9 erfüllt, 12 teilweise, 15 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 14 erfüllt, 11 teilweise, 11 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
 | 1.1 | Turniere über die Veranstaltungsschnittstelle anlegen; von Hand angelegte dürfen weder Startlisten beziehen noch Ergebnisse hochladen | teilweise | Import gebaut. Die Turniernummer ist aber frei eingebbar, damit lässt sich auch ein von Hand angelegtes Turnier senden |
-| 1.2 | Startliste laden; jeder Download überschreibt die gespeicherten Daten | fehlt | Die Startliste kommt nur beim Anlegen einer neuen Veranstaltung. Ein Abruf in eine bestehende fehlt |
-| 1.2.1 | Status der Startliste speichern; finalen Stand am Vortag oder ersten Tag laden | fehlt | Status erscheint nur im Importbericht, kein Feld im Modell |
-| 1.2.2 | Beim Öffnen am Vortag und an den Veranstaltungstagen warnen, wenn der Status nicht 2 ist | fehlt | hängt an 1.2.1 |
-| 1.2.3 | Alle Starter importieren, auch entschuldigte; „entschuldigt“ im Programm hat Vorrang vor importiertem „anwesend“ | teilweise | Abgemeldete kommen mit. Der Vorrang wird erst mit 1.2 gebraucht |
-| 1.2.4 | Meldungen mit Startsperre automatisch entfernen | fehlt | Nur Hinweis im Bericht, die Meldung bleibt (`esvimport.cpp`) |
+| 1.2 | Startliste laden; jeder Download überschreibt die gespeicherten Daten | erfüllt | Turnier → „ESV: Startliste aktualisieren …“ (`aktualisiereAusEsv`) |
+| 1.2.1 | Status der Startliste speichern; finalen Stand am Vortag oder ersten Tag laden | erfüllt | `Veranstaltung::esv` |
+| 1.2.2 | Beim Öffnen am Vortag und an den Veranstaltungstagen warnen, wenn der Status nicht 2 ist | erfüllt | Warnung mit Angebot zum Laden |
+| 1.2.3 | Alle Starter importieren, auch entschuldigte; „entschuldigt“ im Programm hat Vorrang vor importiertem „anwesend“ | erfüllt | Eine Abmeldung im Programm bleibt beim erneuten Laden |
+| 1.2.4 | Meldungen mit Startsperre automatisch entfernen | erfüllt | beim Anlegen und beim erneuten Laden; nicht in begonnenen Turnieren |
 | 1.2.5 | Verwarnung wegen Schrittbegrenzung je Turnierart am Paar speichern | fehlt | Wird gelesen (`esvjson.cpp`), beim Import verworfen |
 | 1.2.6 | Höhere Startklasse von Doppelstartern | erfüllt | `Starter::startbuch` |
 | 1.2.9 | Stammdaten von Startern und Lizenzträgern nicht bearbeitbar | fehlt | Alle Felder sind bearbeitbar, die Herkunft aus der ESV wird nicht vermerkt |
@@ -64,13 +64,13 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | teilweise | Nur eine Einstellung je Veranstaltung, voreingestellt erlaubt. Das Kennzeichen `nachmeldungen` wird gelesen, aber nicht benutzt |
 | 5.2 | Basis-URL frei wählbar | erfüllt | Zugangsdialog |
 
-Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 erneuter Download nach finalem Stand, 1.3 Ranglisten, 1.4.3 Einzelabfrage (gebaut), 1.7 Zwischenergebnisse (gebaut), 1.9 digitale WR-Zettel, 2.6 Check-in (gebaut).
+Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 erneuter Download nach finalem Stand (gebaut), 1.3 Ranglisten, 1.4.3 Einzelabfrage (gebaut), 1.7 Zwischenergebnisse (gebaut), 1.9 digitale WR-Zettel, 2.6 Check-in (gebaut).
 
 ## Formationen und JMD (nur zusätzliche Punkte)
 
 | Nr. | Gilt für | Anforderung | Stand |
 |---|---|---|---|
-| 1.2.7 | F, JF | Aufstellung aus der Startliste übernehmen, `startaufstellung` für die erste Runde vormerken | fehlt, das Modell führt keine Aufstellung |
+| 1.2.7 | F, JF | Aufstellung aus der Startliste übernehmen, `startaufstellung` für die erste Runde vormerken | teilweise: übernommen und gespeichert, Anzeige und Vormerkung je Runde fehlen |
 | 1.6.1 | F, JF | Nur tatsächlich eingesetzte Aktive übertragen | fehlt |
 | 1.6.2 | F, JF | Nach Stich- oder Relegationsrunde warnen, dass ein neuer Upload nötig ist | fehlt |
 | 1.6.3 | F, JE, JF | Startreihenfolge je Runde übertragen | fehlt, `startreihenfolge` ist immer null |
@@ -91,7 +91,7 @@ Für JMD fehlt außerdem der Ablauf im Regelwerk (`wettbewerbsarten/jmd.md`).
 
 Unabhängig von der Aufstiegsfrage:
 
-1. Startliste in eine bestehende Veranstaltung laden, Status speichern und warnen, Startsperren entfernen, Vorrang von „entschuldigt“ (1.2 bis 1.2.4).
+1. (gebaut 2026-12-26) Startliste in eine bestehende Veranstaltung laden, Status speichern und warnen, Startsperren entfernen, Vorrang von „entschuldigt“ (1.2 bis 1.2.4).
 2. Verwarnungen wegen Schrittbegrenzung je Turnierart über die Veranstaltung führen und drucken (1.2.5, 2.5, 4.5).
 3. Stammdaten aus der ESV sperren, Nachmeldung je Turnier nach dem Kennzeichen, Upload nur für importierte Turniere (1.1, 1.2.9, 5.1).
 4. Lizenzträger gesamt laden, Turnierleiterlizenz prüfen (1.4 bis 1.4.2).

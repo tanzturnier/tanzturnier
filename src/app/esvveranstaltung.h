@@ -8,6 +8,7 @@
 #include <QDialog>
 
 class QLabel;
+class QPlainTextEdit;
 class QPushButton;
 class QTableWidget;
 class QTreeWidget;
@@ -53,5 +54,36 @@ private:
     QTreeWidget *m_turniere;
     QLabel *m_meldung;
 };
+
+// „Startliste aus der ESV aktualisieren …“ (additiv 2026-12-26): lädt die Startliste der offenen
+// Veranstaltung noch einmal und zeigt vor dem Übernehmen, was sich ändert. Geschrieben wird
+// erst durch den Aufrufer, in den Stand von dann.
+class EsvStartlisteDialog : public QDialog {
+    Q_OBJECT
+public:
+    explicit EsvStartlisteDialog(const Veranstaltung &v, QWidget *eltern = nullptr);
+
+    const EsvVeranstaltungsdaten &daten() const { return m_daten; }
+
+    // Für den Selbsttest
+    QPushButton *uebernehmenKnopf() const { return m_uebernehmen; }
+    QLabel *meldung() const { return m_meldung; }
+
+    void reject() override;
+
+private:
+    void lade();
+
+    const Veranstaltung &m_veranstaltung;
+    EsvClient m_client;
+    EsvVeranstaltungslader m_lader;
+    EsvVeranstaltungsdaten m_daten;
+    QPushButton *m_laden, *m_uebernehmen;
+    QLabel *m_meldung;
+    QPlainTextEdit *m_hinweise;
+};
+
+// Ein Satz zu dem, was ein Abgleich geändert hat (oder ändern würde).
+QString esvAbgleichText(const EsvAbgleichbericht &b);
 
 } // namespace tz
