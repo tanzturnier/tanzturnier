@@ -158,13 +158,16 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                         .arg(10001000 + id).arg(a ? 1 : 2).arg(endrunde(a ? 1 : 2)).toUtf8());
     });
     // Bestand: zwei Paare; Einzelabrufe liefern Status und Ablauf.
+    int exportAnfragen = 0;
     http.route(QStringLiteral("/api/2/person/export"), HttpMethode::Get, [&] {
+        ++exportAnfragen;
         QByteArray l;
         for (int min : {10000501, 10001501, 10000502, 10001502})
             l += (l.isEmpty() ? "" : ",") + QByteArray("{\"id\":\"") + QByteArray::number(min) + "\",\"name\":\""
                  + (min == 10000501 ? "Max" : min == 10001501 ? "Erika" : min == 10000502 ? "Paul" : "Tina") + "\",\"surname\":\""
                  + (min == 10000501 ? "Muster" : min == 10001501 ? "Beispiel" : min == 10000502 ? "Probe" : "Test")
                  + "\",\"country\":\"Germany\",\"sex\":\"\",\"ageGroup\":\"Youth\",\"licenses\":[{\"type\":\"Athlete\",\"division\":\"General\"}]}";
+        l += ",{\"id\":\"10090001\",\"name\":\"Anna\",\"surname\":\"Ahorn\",\"country\":\"Italy\",\"licenses\":[{\"type\":\"Adjudicator\",\"division\":\"General\"}]}";
         return json("persons.export", "[" + l + "]");
     });
     http.route(QStringLiteral("/api/2/couple/export"), HttpMethode::Get, [&] {
@@ -398,7 +401,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             d.client().setzeAbstaende(0, 0, 0, 0, 5000);
             leerGesperrt = d.bestand().leer() && !d.pruefKnopf()->isEnabled() && !d.eintragKnopf()->isEnabled();
             d.ladeKnopf()->click();
-            geladen = warte([&] { return !d.beschaeftigt() && !d.bestand().leer(); }) && d.bestand().personen.size() == 4
+            geladen = warte([&] { return !d.beschaeftigt() && !d.bestand().leer(); }) && d.bestand().personen.size() == 5
                       && d.bestand().paare.size() == 2 && QFile::exists(datei) && d.bestandZeile()->text().contains(QStringLiteral("gültig bis"));
             // Nach dem Herunterladen läuft die Prüfung von selbst: Paar 1 bekommt die Kennung, Paar 2 MIN und Kennung.
             offline = d.pruefung().geprueft == 2 && d.pruefung().fehler == 0 && d.pruefung().vorschlaege == 2 && d.eintragKnopf()->isEnabled()
@@ -589,13 +592,20 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         leitung.zeige(-1);
         const auto amt = [&](int z) { return leitung.tabelle()->item(z, 9)->text(); };
         const auto rot = [&](int z) { return leitung.tabelle()->item(z, 9)->foreground().style() != Qt::NoBrush; };
-        const int davor = personenAnfragen;
+        const int davor = personenAnfragen, vorExport = exportAnfragen;
         const bool leer = amt(0).isEmpty();
+        // Einzeln fragt immer online: Abgelaufenes und unbekannte MIN stehen dann da
+        for (int id : {3, 5}) {
+            leitung.wdsf()->pruefe(id);
+            ruhe(leitung.wdsf());
+        }
+        const bool einzeln = personenAnfragen == davor + 2 && exportAnfragen == vorExport && amt(2).contains(QStringLiteral("unbekannt"));
         geaendert = 0;
+        // Ganze Liste: einmal der Bestand, online nur wer dort eine Lizenz als Offizieller hat
         leitung.wdsf()->knopf()->click();
         ruhe(leitung.wdsf());
         const QString meldung = leitung.wdsf()->meldung()->text();
-        const bool liste = leer && personenAnfragen == davor + 4 && geaendert == 1 && amt(0).startsWith(QStringLiteral("Adjudicator")) && amt(1) == QStringLiteral("keine Offiziellenlizenz")
+        const bool liste = leer && einzeln && personenAnfragen == davor + 3 && exportAnfragen == vorExport + 1 && meldung.contains(QStringLiteral("3 davon ohne Onlineabfrage")) && geaendert == 1 && amt(0).startsWith(QStringLiteral("Adjudicator")) && amt(1) == QStringLiteral("keine aktive Offiziellenlizenz")
                            && !rot(1) && rot(2) && amt(4).contains(QStringLiteral("Adjudicator (General) – gültig nur bis 01.11.2026")) && rot(4)
                            && amt(2).contains(QStringLiteral("unbekannt")) && amt(3).isEmpty() && meldung.contains(QStringLiteral("4 Personen")) && meldung.contains(QStringLiteral("davon 2"))
                            && leitung.wdsf()->knopf()->isEnabled();
@@ -610,7 +620,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         zweite.zeige(-1);
         zweite.wdsf()->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false);
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-        wieder = wieder && personenAnfragen == davor + 4 && zweite.tabelle()->item(0, 9)->text() == amt(0);
+        wieder = wieder && personenAnfragen == davor + 3 && zweite.tabelle()->item(0, 9)->text() == amt(0);
         // Die Personalplanung nimmt den gespeicherten Stand, auch ohne Bestand auf dem Rechner
         geladen.turniere[0].wertungsrichterIds.clear();
         const Lizenzquellen q = lizenzquellen(geladen);
@@ -646,9 +656,39 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             warte([&] { return wr && tl && !wr->wdsf()->laeuft() && !tl->wdsf()->laeuft(); });
             fenster.zeigeSeite(Seitenart::Wertungsrichter);
             fenster.zeigeSeite(Seitenart::Offizielle);
-            pruefe(vorherStill && wr && tl && personenAnfragen == vorFrisch + 2 && wr->tabelle()->item(0, 10) && tl->tabelle()->item(0, 9)
+            pruefe(vorherStill && wr && tl && personenAnfragen == vorFrisch + 1 && exportAnfragen == vorExport + 1 && wr->tabelle()->item(0, 10) && tl->tabelle()->item(0, 9)
                        && wr->tabelle()->item(0, 10)->text().startsWith(QStringLiteral("Adjudicator")) && !tl->tabelle()->item(0, 9)->text().isEmpty(),
                    QStringLiteral("WDSF-Lizenzen: nach dem Anlegen aus der WDSF im Hintergrund geladen, Öffnen allein fragt nicht"));
+        }
+
+        // Beide Seiten gleichzeitig ohne Bestand: Er wird nur einmal geladen
+        {
+            QFile::remove(bestandDatei);
+            const int n = exportAnfragen, m = personenAnfragen;
+            Veranstaltung w = v;
+            for (Funktionaer &f : w.funktionaere)
+                f.wdsfLizenzen = {};
+            w.wertungsrichter.clear();
+            for (const char *x : {"10090001", "10000501", "10000502"}) {
+                Wertungsrichter r;
+                r.id = static_cast<int>(w.wertungsrichter.size()) + 1;
+                r.wdsfId = x;
+                w.wertungsrichter.push_back(r);
+            }
+            Kontext k3;
+            k3.v = &w;
+            k3.geaendert = [] {};
+            WertungsrichterSeite a(k3);
+            OffizielleSeite b(k3);
+            a.zeige(-1);
+            b.zeige(-1);
+            a.wdsf()->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false);
+            b.wdsf()->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false);
+            warte([&] { return !a.wdsf()->laeuft() && !b.wdsf()->laeuft(); });
+            pruefe(exportAnfragen == n + 1 && personenAnfragen == m + 2 && a.tabelle()->item(0, 10)->text().startsWith(QStringLiteral("Adjudicator"))
+                       && a.tabelle()->item(1, 10)->text() == QStringLiteral("keine aktive Offiziellenlizenz") && b.tabelle()->item(0, 9)->text().startsWith(QStringLiteral("Adjudicator"))
+                       && a.wdsf()->knopf()->isEnabled() && b.wdsf()->knopf()->isEnabled(),
+                   QStringLiteral("WDSF-Lizenzen: zwei Listen gleichzeitig laden den Bestand nur einmal (%1/%2)").arg(exportAnfragen - n).arg(personenAnfragen - m));
         }
 
         // Falsches Token: nach der ersten Absage ist Schluss
@@ -674,7 +714,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         const int vorBestand = personenAnfragen;
         leitung.wdsf()->knopf()->click();
         ruhe(leitung.wdsf());
-        const bool bestand = personenAnfragen == vorBestand && amt(1) == QStringLiteral("DJ") && amt(0) == QStringLiteral("keine Offiziellenlizenz");
+        const bool bestand = personenAnfragen == vorBestand && amt(1) == QStringLiteral("DJ") && amt(0) == QStringLiteral("keine aktive Offiziellenlizenz");
         pruefe(abgebrochen && bestand, QStringLiteral("WDSF-Lizenzen: abgelehntes Token beendet den Abruf und lässt den Stand stehen, ohne Token antwortet der Bestand (%1%2)")
                                            .arg(abgebrochen).arg(bestand));
 

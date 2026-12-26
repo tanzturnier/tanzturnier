@@ -24224,8 +24224,8 @@ On air it only applies from the next graphic.</translation>
         <translation>The WDSF response does not name a person.</translation>
     </message>
     <message>
-        <source>keine Offiziellenlizenz</source>
-        <translation>no licence as an official</translation>
+        <source>keine aktive Offiziellenlizenz</source>
+        <translation>no active licence as an official</translation>
     </message>
 </context>
 <context>
@@ -24287,12 +24287,20 @@ On air it only applies from the next graphic.</translation>
         <translation>Licences as an official according to the WDSF at the last query, without athlete licences. Date of query, expiry and blocks are shown on the field.</translation>
     </message>
     <message>
-        <source>WDSF: %1 Personen abgefragt, davon %2 unbekannt oder mit abgelaufener Offiziellenlizenz.</source>
-        <translation>WDSF: %1 people queried, %2 of them unknown or with an expired licence as an official.</translation>
+        <source>Lade den Bestand der WDSF …</source>
+        <translation>Loading the WDSF database …</translation>
     </message>
     <message>
-        <source>WDSF: %1 Personen abgefragt.</source>
-        <translation>WDSF: %1 people queried.</translation>
+        <source>WDSF: %1 Personen geprüft, davon %2 unbekannt oder mit abgelaufener Offiziellenlizenz.</source>
+        <translation>WDSF: %1 people checked, %2 of them unknown or with an expired licence as an official.</translation>
+    </message>
+    <message>
+        <source>WDSF: %1 Personen geprüft.</source>
+        <translation>WDSF: %1 people checked.</translation>
+    </message>
+    <message>
+        <source>%1 davon ohne Onlineabfrage aus dem Bestand vom %2.</source>
+        <translation>%1 of them without an online query, from the database of %2.</translation>
     </message>
 </context>
 <context>

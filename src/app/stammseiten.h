@@ -45,6 +45,11 @@ public:
     std::function<void(int zeile)> beiStammdaten; // Name oder Nation kam von der WDSF
 
 private:
+    struct Frage {
+        int id = 0, min = 0;
+        bool bestandZuerst = true;
+    };
+    void frage(const QList<Frage> &wen, bool vonHand);
     template <typename F> bool mit(int personId, F f); // f(person, zeile)
     void melde(const QString &text, bool fehler);
     void beende();
@@ -57,8 +62,9 @@ private:
     QPushButton *m_knopf;
     QLabel *m_meldung;
     // Laufender Abruf der ganzen Liste
-    int m_offen = 0, m_gesamt = 0, m_ohneMin = 0, m_auffaellig = 0;
-    bool m_geaendert = false;
+    int m_offen = 0, m_gesamt = 0, m_ohneMin = 0, m_auffaellig = 0, m_ausBestand = 0;
+    std::string m_bestandstag;
+    bool m_geaendert = false, m_wartetAufBestand = false;
     QString m_fehler;
     QStringList m_andereNamen;
 };
