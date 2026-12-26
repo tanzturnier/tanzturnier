@@ -409,7 +409,7 @@ Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, 
   - Lässt sich der Bestand nicht laden, fragt das Programm wie früher jede Person einzeln.
   - beim Starter nach dem Eintragen der WDSF-ID, nur als Meldung und ohne Speichern.
   - Ohne Token oder ohne Netz antwortet der gültige Bestand auf dem Rechner (nur Art und Division). Fehlt beides, geschieht beim Eintragen nichts.
-  - Name und Nation der WDSF füllen nur leere Felder. Weicht der Nachname ab, steht es in der Meldung.
+  - Name und Nation der WDSF füllen nur leere Felder. Weicht der Nachname ab, steht es in der Meldung. Umlaute und ß zählen nicht als Abweichung: „Müller“, „Mueller“ und „Muller“ sind gleich, auch in der Lizenzprüfung, bei den Vorschlägen für Paare und in der Suche.
   - Gespeichert an der Person (`wdsfLizenzen`: MIN, Lizenzen mit Status, Ablauf und Sperren, Tag des Abrufs), additiv in der Datei. Der Stand gilt nur für die MIN, zu der er geholt wurde. Beim Öffnen wird nicht abgefragt.
   - Athletenlizenzen zählen bei Wertungsrichtern und Turnierleitung nicht (2026-12-26): Sie werden weder angezeigt noch gemeldet, gespeichert bleiben sie. Wer nur solche hat, steht als „keine aktive Offiziellenlizenz“ da, ohne Farbe. Beim Starter bleibt die Athletenlizenz maßgeblich.
   - Rot ist „unbekannt“ oder eine Lizenz als Offizieller, die am letzten Tag der Veranstaltung nicht mehr gilt, aber nur, wenn sie ein WDSF-Turnier hat. Antwortet der Bestand auf dem Rechner, fällt eine abgelaufene nicht auf: Er führt nur aktive. Ob die Lizenz zur Aufgabe passt, beurteilen weiterhin die Lizenzprüfung und die Personalplanung; diese nimmt den gespeicherten Stand bis sieben Tage nach dem Abruf, sofern kein neuerer Bestand da ist.
