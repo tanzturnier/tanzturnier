@@ -25,7 +25,7 @@ Code: `src/kern/testmodus.h` (ohne Oberfläche), Test `tests/tst_testmodus.cpp`.
 
 ## Demo-Veranstaltung mitten im Turniertag
 
-Knopf „Demo-Veranstaltung anlegen“ auf der Startseite („Veranstaltung wählen“). Legt die Datei „Test: Demo-Turniertag“ mit dem heutigen Datum in den Veranstaltungsordner und öffnet sie. Alle Namen sind erfunden. Der Titel beginnt mit `Test:`, die Hilfen oben stehen also bereit.
+Knopf „Demo-Veranstaltung anlegen“ auf der Startseite („Veranstaltung wählen“). Legt die Datei „Test: Demo-Turniertag“ mit dem heutigen Datum in einen eigenen Unterordner des Veranstaltungsordners und öffnet sie. Alle Namen sind erfunden. Der Titel beginnt mit `Test:`, die Hilfen oben stehen also bereit.
 
 - **Stand:** die Uhrzeit des Anlegens. Was bis dahin getanzt wäre, ist über den geführten Ablauf mit Zufallswertungen gewertet; je Fläche läuft eine Runde, teilweise erfasst. Der Rest ist offen.
 - **Fläche A, TSO 2027, 5 bzw. 6 Wertungsrichter:**

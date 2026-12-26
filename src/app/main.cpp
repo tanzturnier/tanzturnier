@@ -227,6 +227,10 @@ int main(int argc, char *argv[])
     QTemporaryDir selbsttestRegelwerke;
     if (selbsttest && qEnvironmentVariableIsEmpty("TANZTURNIER_REGELWERKE"))
         qputenv("TANZTURNIER_REGELWERKE", selbsttestRegelwerke.path().toLocal8Bit());
+    // Ebenso der Veranstaltungsordner: Die Auswahl ordnet dort Dateien ein.
+    QTemporaryDir selbsttestVeranstaltungen;
+    if (selbsttest)
+        qputenv("TANZTURNIER_VERANSTALTUNGEN", selbsttestVeranstaltungen.path().toLocal8Bit());
 
     // Neustart nach einem Sprachwechsel: erst wenn das Fenster abgebaut ist und
     // die Ports des Webservers wieder frei sind.

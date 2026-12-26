@@ -283,6 +283,19 @@ void AuswahlSeite::aktualisiere()
     auswahlGeaendert();
 }
 
+QString AuswahlSeite::raeumeEin(const QString &pfad)
+{
+    const ordner::Einordnung e = ordner::raeumeEin(m_ordner);
+    aktualisiere();
+    QStringList meldung;
+    if (!e.umgezogen.isEmpty())
+        meldung << tr("In eigene Ordner einsortierte Veranstaltungen: %1.").arg(e.umgezogen.size());
+    meldung += e.fehler;
+    if (!meldung.isEmpty())
+        emit eingeordnet(meldung.join(QLatin1Char(' ')));
+    return e.umgezogen.value(pfad, pfad);
+}
+
 void AuswahlSeite::fuelleTabelle()
 {
     // Zeilen 0..n-1: dieser Rechner; danach: im Netz gefunden (Mehrplatz).
@@ -434,7 +447,7 @@ QString AuswahlSeite::demoVeranstaltung(const QDateTime &jetzt, QString *fehler)
 {
     const Veranstaltung v = laufendeDemoVeranstaltung(jetzt);
     const QString pfad = ordner::freierPfad(m_ordner, QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
-    if (!speichere(v, pfad, fehler))
+    if (!ordner::speichereNeu(v, pfad, fehler))
         return {};
     aktualisiere();
     markiere(pfad);
@@ -443,15 +456,10 @@ QString AuswahlSeite::demoVeranstaltung(const QDateTime &jetzt, QString *fehler)
 
 QString AuswahlSeite::uebernimmVeranstaltung(Veranstaltung v, QString *fehler)
 {
-    if (!QDir().mkpath(m_ordner)) {
-        if (fehler)
-            *fehler = tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(m_ordner);
-        return {};
-    }
     v.kennung = ordner::neueVeranstaltungskennung().toStdString();
     belegeRegelwerkVor(v); // das Datum bestimmt die Vorgabe der Regelwerksfassung
     const QString pfad = ordner::freierPfad(m_ordner, QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
-    if (!speichere(v, pfad, fehler))
+    if (!ordner::speichereNeu(v, pfad, fehler))
         return {};
     aktualisiere();
     markiere(pfad);
@@ -599,8 +607,10 @@ void AuswahlSeite::neuDialog()
 void AuswahlSeite::ordnerDialog()
 {
     const QString pfad = QFileDialog::getExistingDirectory(this, tr("Veranstaltungsordner wählen"), m_ordner);
-    if (!pfad.isEmpty())
-        setzeOrdner(pfad, true);
+    if (pfad.isEmpty())
+        return;
+    setzeOrdner(pfad, true);
+    raeumeEin();
 }
 
 void AuswahlSeite::duplizierenGewaehlt()
@@ -625,6 +635,8 @@ void AuswahlSeite::loeschenGewaehlt()
         return static_cast<int>(QDir(ordner).entryList({QStringLiteral("*.json")}, QDir::Files).size());
     };
     QString zusatz;
+    if (ordner::ordnerGehtMit(pfad))
+        zusatz += tr("\n\nDer ganze Ordner der Veranstaltung geht mit, auch darin abgelegte Ausdrucke und andere Dateien.");
     if (const int n = anzahl(sicherungsordner(pfad)); n > 0)
         zusatz += tr("\n\nDie %1 Sicherungen dieser Veranstaltung gehen mit in den Papierkorb.").arg(n);
     if (const QString ziel = Sicherungseinstellungen::laden().zweitesZiel; !ziel.isEmpty())
