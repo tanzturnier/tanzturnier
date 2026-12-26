@@ -122,7 +122,7 @@ mkdir -p "$BAUM/usr/bin" "$BAUM/usr/lib" "$BAUM/usr/share/applications" "$BAUM/u
 cp -a "$STAGE" "$BAUM/usr/lib/tanzturnier"
 rm "$BAUM/usr/lib/tanzturnier/tanzturnier" "$BAUM/usr/lib/tanzturnier/README.md"
 ln -s ../lib/tanzturnier/bin/tanzturnier "$BAUM/usr/bin/tanzturnier"
-cp "$QUELLE/paket/web/logo.png" "$BAUM/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
+cp "$QUELLE/paket/linux/tanzturnier.png" "$BAUM/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
 cat > "$BAUM/usr/share/applications/tanzturnier.desktop" <<'EINTRAG'
 [Desktop Entry]
 Type=Application
@@ -331,7 +331,7 @@ SCHRIFT
     rechte_dazu "$D/usr/Lizenzen/debian" "$D"/usr/lib/*.so* "$D"/ersatz/*/* "$D"/grundlage/* "$D"/schriften/*.ttf libsquashfuse.a libzstd.a
 
     cp "$BAUM/usr/share/applications/tanzturnier.desktop" "$D/"
-    cp "$QUELLE/paket/web/logo.png" "$D/tanzturnier.png"
+    cp "$QUELLE/paket/linux/tanzturnier.png" "$D/tanzturnier.png"
     ln -s tanzturnier.png "$D/.DirIcon"
     gcc "${WARN[@]}" -o "$D/AppRun" "$QUELLE/paket/linux/appimage/apprun.c" -ldl
 

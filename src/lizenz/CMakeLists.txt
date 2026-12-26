@@ -3,7 +3,6 @@
 # TANZTURNIER_LIZENZ_GEHEIMNIS (64 Hexziffern aus dem Lizenzgenerator; mehrere
 # beim Wechsel mit Komma) oder Datei .env im Projektordner. Nie ins Repository, nie mit -D (stünde sonst in
 # CMakeCache.txt), bei GitHub nur als Secret. Ohne Geheimnis nimmt der Bau keine Lizenz an.
-include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake)
 
 if(DEFINED TANZTURNIER_LIZENZ_GEHEIMNIS OR DEFINED CACHE{TANZTURNIER_LIZENZ_GEHEIMNIS})
     message(FATAL_ERROR "TANZTURNIER_LIZENZ_GEHEIMNIS nur als Umgebungsvariable setzen, nicht mit -D. "
@@ -66,16 +65,8 @@ target_include_directories(lizenz PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(lizenz PUBLIC Qt6::Core)
 target_include_directories(lizenz PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
-# Ausstellen: Geheimnis verwahren und Verzeichnis führen; nur Generator und Tests.
-add_library(lizenzausgabe STATIC ausgabe.h ausgabe.cpp)
-target_link_libraries(lizenzausgabe PUBLIC lizenz PRIVATE OpenSSL::Crypto)
-
-# Lizenzgenerator: Fenster und Befehlszeile. Wird nicht installiert.
-add_executable(lizenzgenerator MACOSX_BUNDLE generator/main.cpp generator/generatorfenster.h generator/generatorfenster.cpp)
-target_link_libraries(lizenzgenerator PRIVATE lizenzausgabe Qt6::Widgets)
-
 if(BUILD_TESTING)
     add_executable(tst_lizenz tst_lizenz.cpp)
-    target_link_libraries(tst_lizenz PRIVATE lizenzausgabe Qt6::Test)
+    target_link_libraries(tst_lizenz PRIVATE lizenz Qt6::Test)
     add_test(NAME tst_lizenz COMMAND tst_lizenz)
 endif()

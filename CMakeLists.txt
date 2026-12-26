@@ -54,7 +54,7 @@ endif()
 #   kern    – Fachlogik, reines C++ ohne Qt
 #   daten   – Speichern/Laden des eigenen Formats (Qt Core)
 #   http    – kleiner HTTP-Server (Qt Network)
-#   lizenz  – Lizenzschlüssel prüfen (Qt Core, OpenSSL), dazu der Lizenzgenerator
+#   lizenz  – Lizenzschlüssel prüfen (Qt Core); ausgestellt werden sie im Repository lizenzgenerator
 #   update  – Updates prüfen, laden, einspielen (Qt Network, OpenSSL)
 #   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
 #   wdsf    – WDSF-API v2, nur lesend (Qt Network)

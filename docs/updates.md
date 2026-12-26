@@ -7,6 +7,8 @@
 | `https://download.tanzturnier.app/<ordner>/aktuell.json` | Verzeichnis für das Programm, unterschrieben |
 | `https://download.tanzturnier.app/<ordner>/<version>.json` | dasselbe je Version, bleibt liegen: Damit holt ein Rechner auch eine ältere Version (siehe „Hauptrechner gibt die Version vor“) |
 
+Der Inhalt beider Seiten liegt im Repository [webseite](https://github.com/tanzturnier/webseite) und wird von dort hochgeladen.
+
 Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier.app`). Zertifikate von Let's Encrypt, je eines für `tanzturnier.app` mit `www` und für `download.tanzturnier.app`.
 
 ## Ordner
@@ -49,7 +51,7 @@ Als Umgebungsvariable vor dem Aufruf:
 | `TANZTURNIER_UPDATE_HINWEISE="…"` | Text zu den Änderungen, erscheint in der Rückfrage |
 | `TANZTURNIER_FTP_ORDNER=test` | in den Unterordner `test`; dort sucht das Programm mit `TANZTURNIER_UPDATE_URL=https://download.tanzturnier.app/test/` |
 
-Die Arbeit macht `paketablage` (`src/update/ablage`): Paket per FTPS unter vorläufigem Namen hochladen, umbenennen, über HTTPS zurücklesen und vergleichen, danach das Verzeichnis (`<version>.json` und `aktuell.json`) und die Seite aus `paket/web` samt Impressum und Datenschutzerklärung (`tanzturnier.app` verlinkt auf dieselben Dateien). Eine ältere Version ersetzt nie eine neuere. Das FTP-Konto sieht nur den Ordner des Download-Servers.
+Die Arbeit macht `paketablage` (`src/update/ablage`): Paket per FTPS unter vorläufigem Namen hochladen, umbenennen, über HTTPS zurücklesen und vergleichen, danach das Verzeichnis (`<version>.json` und `aktuell.json`). Eine ältere Version ersetzt nie eine neuere. Das FTP-Konto sieht nur den Ordner des Download-Servers.
 
 Die Versionsnummer kommt vom Git-Commit (`docs/bauen.md`). Deshalb gilt:
 

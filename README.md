@@ -30,7 +30,7 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 | `src/html` | Ergebnisse als statische Webseiten exportieren (`htmlexport`) | kern, Qt Core |
 | `src/http` | Kleiner HTTP-Server für die eingebauten Seiten und Schnittstellen | Qt Network |
 | `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, http, Qt Network/WebSockets |
-| `src/lizenz` | Lizenzschlüssel prüfen und ausstellen, `lizenzgenerator` (`docs/lizenzschluessel.md`) | Qt Core, OpenSSL |
+| `src/lizenz` | Lizenzschlüssel prüfen (`docs/lizenzschluessel.md`); ausgestellt werden sie im Repository `lizenzgenerator` | Qt Core |
 | `src/online` | Zeitplan an das Online-Tool schicken (`docs/online-tool.md`), Testserver `online_testserver` | kern, server, Qt Network |
 | `src/wdsf` | WDSF-API v2, nur lesend (`docs/schnittstelle-wdsf.md` Abschnitt 7), Nachbau `wdsf_testserver`, Abfragen `wdsf_abfrage` | Qt Network |
 | `mobil` | Digi-App für Wertungsrichter, Android und iOS (`docs/digi-app.md`), eigener Bau ohne CMake | `src/server` (nur über HTTP) |

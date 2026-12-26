@@ -40,35 +40,21 @@ Beim Konfigurieren zeigt CMake nur das Prüfzeichen (8 Zeichen), dasselbe wie de
 
 ## Einmal einrichten
 
-1. Generator bauen: `cmake --build build/<preset> --target lizenzgenerator`. Er liegt in `build/<preset>/src/lizenz/` und kommt in kein Paket.
-2. Generator starten. Beim ersten Mal legt er das Geheimnis an und fragt nach einem Kennwort (mindestens 12 Zeichen).
-3. Den Ordner (Knopf „Ordner öffnen“) sichern, das Kennwort getrennt davon. Ohne beides gibt es keine Lizenzen mehr für die ausgelieferten Programme.
-4. Mit „Geheimnis kopieren“ das Geheimnis für den Bau hinterlegen:
-   - bei GitHub: Settings → Secrets and variables → Actions → Secrets, Name `TANZTURNIER_LIZENZ_GEHEIMNIS`
-   - auf dem eigenen Baurechner: Datei `.env` im Projektordner (Vorlage `.env.beispiel`) mit der Zeile `TANZTURNIER_LIZENZ_GEHEIMNIS=…`, oder eine Umgebungsvariable gleichen Namens. Die Umgebungsvariable geht vor. `.env` steht in `.gitignore`; das Geheimnis liegt darin aber im Klartext auf der Platte. Auf dem Mac ist der Schlüsselbund sicherer:
+Ausgestellt werden die Lizenzen mit dem Lizenzgenerator, einem eigenen Programm im Repository [lizenzgenerator](https://github.com/tanzturnier/lizenzgenerator). Dort steht, wie das Geheimnis entsteht, gesichert und gewechselt wird. Er bindet `src/lizenz/lizenz.*` von hier ein.
 
-     ```bash
-     security add-generic-password -a "$USER" -s TANZTURNIER_LIZENZ_GEHEIMNIS -w
-     export TANZTURNIER_LIZENZ_GEHEIMNIS="$(security find-generic-password -a "$USER" -s TANZTURNIER_LIZENZ_GEHEIMNIS -w)"
-     ```
+Mit „Geheimnis kopieren“ im Generator das Geheimnis für den Bau hinterlegen:
 
-     Die Paketskripte und `cmake --preset …` übernehmen beides. Nach einer Änderung an `.env` konfiguriert CMake beim nächsten Bau von selbst neu.
+- bei GitHub: Settings → Secrets and variables → Actions → Secrets, Name `TANZTURNIER_LIZENZ_GEHEIMNIS`
+- auf dem eigenen Baurechner: Datei `.env` im Projektordner (Vorlage `.env.beispiel`) mit der Zeile `TANZTURNIER_LIZENZ_GEHEIMNIS=…`, oder eine Umgebungsvariable gleichen Namens. Die Umgebungsvariable geht vor. `.env` steht in `.gitignore`; das Geheimnis liegt darin aber im Klartext auf der Platte. Auf dem Mac ist der Schlüsselbund sicherer:
+
+  ```bash
+  security add-generic-password -a "$USER" -s TANZTURNIER_LIZENZ_GEHEIMNIS -w
+  export TANZTURNIER_LIZENZ_GEHEIMNIS="$(security find-generic-password -a "$USER" -s TANZTURNIER_LIZENZ_GEHEIMNIS -w)"
+  ```
+
+  Die Paketskripte und `cmake --preset …` übernehmen beides. Nach einer Änderung an `.env` konfiguriert CMake beim nächsten Bau von selbst neu.
 
 Ohne Geheimnis baut alles, das Programm nimmt dann aber keine Lizenz an.
-
-## Lizenz ausstellen
-
-Im Fenster Inhaber, Module und Laufzeit angeben (Monate, Tage, bis zum Datum oder unbefristet). „Name und Schlüssel kopieren“ legt beides für die E-Mail in die Zwischenablage. Jede Lizenz steht danach mit Nummer in `lizenzen.csv` neben dem Geheimnis. Die Datei enthält Kundennamen und gehört nicht ins Repository.
-
-Ohne Fenster, zum Beispiel für ein Skript:
-
-```bash
-lizenzgenerator ausstellen --inhaber "TSC Musterstadt e. V." --module dtv,wdsf --ab 2027-01-01 --monate 12
-```
-
-Weitere Befehle: `neu`, `geheimnis`, `pruefen --inhaber NAME SCHLÜSSEL`, alle Angaben mit `--help`. Das Kennwort wird abgefragt oder kommt aus `TANZTURNIER_LIZENZ_KENNWORT`.
-
-Verlängern heißt: neue Lizenz ausstellen, sie ersetzt die eingetragene. Dasselbe gilt für ein weiteres Modul. Gleiche Angaben ergeben denselben Schlüssel.
 
 ## Lizenz eintragen
 
@@ -96,6 +82,6 @@ if (!eingetrageneLizenz(turniertag).erlaubt(Lizenzmodul::Dtv))
     return; // Hinweis auf „Hilfe → Programmlizenz …“
 ```
 
-Neues Modul: `Lizenzmodul` und `lizenzmodule()` in `src/lizenz/lizenz.*` mit dem nächsten freien Bit ergänzen, dazu die Tabelle oben. Ein vergebenes Bit nie umwidmen. Dialog und Generator zeigen das Modul dann von selbst.
+Neues Modul: `Lizenzmodul` und `lizenzmodule()` in `src/lizenz/lizenz.*` mit dem nächsten freien Bit ergänzen, dazu die Tabelle oben. Ein vergebenes Bit nie umwidmen. Der Dialog zeigt das Modul dann von selbst, der Generator nach dem Aktualisieren seines Submoduls.
 
 Geheimnis wechseln (etwa wenn es öffentlich geworden ist): neues Geheimnis in einem anderen Ordner anlegen (`--ordner`). Sollen alte Lizenzen weiter gelten, beide mit Komma in `TANZTURNIER_LIZENZ_GEHEIMNIS` eintragen, sonst nur das neue.

@@ -209,10 +209,6 @@ int main(int argc, char *argv[])
     for (const QString &als : {version + QStringLiteral(".json"), QStringLiteral("aktuell.json")})
         if (!ftp.lade(v.fileName(), ziel + als, &fehler))
             return abbruch(fehler);
-    // Download-Seite (paket/web): klein, geht bei jedem Mal mit.
-    for (const char *s : {".htaccess", "logo.png", "impressum.html", "datenschutz.html", "index.html"})
-        if (!ftp.lade(QStringLiteral(TZ_QUELLE "/paket/web/") + QLatin1String(s), ordner + QLatin1String(s), &fehler))
-            return abbruch(fehler);
     sag(QStringLiteral("Version %1 für %2 ist freigegeben.").arg(version, system));
     sag(QStringLiteral("Seite zum Weitergeben: %1").arg(Updatedienst::downloadSeite().toString() + ordner));
     sag(QStringLiteral("Datei direkt:          %1").arg(auskunft.angebot.url.toString()));

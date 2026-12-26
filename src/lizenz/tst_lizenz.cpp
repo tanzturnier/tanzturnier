@@ -1,8 +1,7 @@
-// Lizenzschlüssel: ausstellen, prüfen ohne Netz, Tippfehler, Fälschungen, Laufzeit, Verzeichnis.
-#include "lizenz/ausgabe.h"
+// Lizenzschlüssel: erzeugen, prüfen ohne Netz, Tippfehler, Fälschungen, Laufzeit, Ablage.
+// Das Ausstellen testet das Repository lizenzgenerator.
 #include "lizenz/lizenzablage.h"
 
-#include <QFile>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -13,17 +12,16 @@ using namespace tz;
 class TstLizenz : public QObject {
     Q_OBJECT
 
-    QTemporaryDir m_ordner, m_einstellungen;
-    Aussteller m_a;
-    const QString m_kennwort = QStringLiteral("nur für den Test ß");
+    QTemporaryDir m_einstellungen;
+    const QByteArray m_geheimnis = QByteArrayLiteral("nur fuer den Test, 32 Byte lang.");
     const QDate m_heute{2027, 3, 6};
     const QString m_name = QStringLiteral("TSC Müsterstadt e. V.");
 
     Lizenz beispiel() const { return {m_name, {"dtv", "wdsf"}, {2027, 1, 1}, {2027, 12, 31}}; }
-    QString neu(const Lizenz &l) const { return lizenzschluessel(l, m_a.geheimnis()); }
+    QString neu(const Lizenz &l) const { return lizenzschluessel(l, m_geheimnis); }
     Lizenzbefund befund(const QString &s, const QDate &tag, const QString &name = {}) const
     {
-        return pruefeLizenz(name.isNull() ? m_name : name, s, {m_a.geheimnis()}, tag).befund;
+        return pruefeLizenz(name.isNull() ? m_name : name, s, {m_geheimnis}, tag).befund;
     }
 
 private slots:
@@ -33,13 +31,7 @@ private slots:
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_einstellungen.path());
         QCoreApplication::setOrganizationName("tst");
         QCoreApplication::setApplicationName("tst_lizenz");
-        QString fehler;
-        QVERIFY2(Aussteller::erzeuge(m_ordner.path(), m_kennwort, &fehler), qPrintable(fehler));
-        QVERIFY2(m_a.oeffne(m_ordner.path(), m_kennwort, &fehler), qPrintable(fehler));
-        QCOMPARE(m_a.geheimnis().size(), kLizenzGeheimnisBytes);
-        QCOMPARE(m_a.geheimnisText().size(), 64); // so verlangt es CMakeLists.txt
-        QCOMPARE(m_a.pruefzeichen(), lizenzPruefzeichen(m_a.geheimnisText()));
-        QCOMPARE(m_a.pruefzeichen().size(), 8);
+        QCOMPARE(m_geheimnis.size(), kLizenzGeheimnisBytes);
     }
 
     void ausstellenUndPruefen()
@@ -47,14 +39,14 @@ private slots:
         const QString s = neu(beispiel());
         QVERIFY2(QRegularExpression("^[0-9A-HJKMNP-TV-Z]{5}(-[0-9A-HJKMNP-TV-Z]{5}){4}$").match(s).hasMatch(), qPrintable(s));
         QVERIFY(s.size() <= 32);
-        const Lizenzpruefung p = pruefeLizenz(m_name, s, {m_a.geheimnis()}, m_heute);
+        const Lizenzpruefung p = pruefeLizenz(m_name, s, {m_geheimnis}, m_heute);
         QCOMPARE(p.befund, Lizenzbefund::Gueltig);
         QVERIFY(p.lizenz == beispiel());
         QVERIFY(p.erlaubt(Lizenzmodul::Dtv) && p.erlaubt(Lizenzmodul::Wdsf));
 
         Lizenz nur = beispiel();
         nur.module = {"wdsf", "modul-7"}; // ein Modul, das erst eine spätere Fassung kennt
-        const Lizenzpruefung q = pruefeLizenz(m_name, neu(nur), {m_a.geheimnis()}, m_heute);
+        const Lizenzpruefung q = pruefeLizenz(m_name, neu(nur), {m_geheimnis}, m_heute);
         QVERIFY(!q.erlaubt(Lizenzmodul::Dtv) && q.erlaubt(Lizenzmodul::Wdsf));
         QCOMPARE(q.lizenz.module, nur.module);
         QVERIFY(neu(beispiel()) == s); // gleiche Angaben, gleicher Schlüssel
@@ -70,7 +62,7 @@ private slots:
         QCOMPARE(befund(s, m_heute, QStringLiteral("TSC Müsterstadt")), Lizenzbefund::PasstNicht);
         QCOMPARE(befund(s, m_heute, QStringLiteral(" . ")), Lizenzbefund::NameFehlt);
         QCOMPARE(vergleichsname(QStringLiteral("Straße")), vergleichsname(QStringLiteral("STRASSE")));
-        QCOMPARE(pruefeLizenz(m_name, s, {m_a.geheimnis()}, m_heute).lizenz.inhaber, m_name);
+        QCOMPARE(pruefeLizenz(m_name, s, {m_geheimnis}, m_heute).lizenz.inhaber, m_name);
     }
 
     void eingabe()
@@ -121,18 +113,18 @@ private slots:
     void faelschungen()
     {
         const QString s = neu(beispiel());
-        QByteArray fremd = m_a.geheimnis();
+        QByteArray fremd = m_geheimnis;
         fremd[0] = static_cast<char>(fremd[0] ^ 1);
         QCOMPARE(pruefeLizenz(m_name, s, {fremd}, m_heute).befund, Lizenzbefund::PasstNicht);
         QVERIFY(!pruefeLizenz(m_name, s, {fremd}, m_heute).echt());
-        QCOMPARE(pruefeLizenz(m_name, s, {fremd, m_a.geheimnis()}, m_heute).befund, Lizenzbefund::Gueltig); // nach einem Wechsel
+        QCOMPARE(pruefeLizenz(m_name, s, {fremd, m_geheimnis}, m_heute).befund, Lizenzbefund::Gueltig); // nach einem Wechsel
         QCOMPARE(pruefeLizenz(m_name, s, {}, m_heute).befund, Lizenzbefund::KeinGeheimnis);
         QCOMPARE(pruefeLizenz(m_name, s, {QByteArray(5, 'x')}, m_heute).befund, Lizenzbefund::PasstNicht);
         // Laufzeit verlängern: andere Angaben, alter Prüfwert. Der Schlüssel ist dann ein anderer und nicht echt.
         Lizenz mehr = beispiel();
         mehr.bis = {};
         QVERIFY(neu(mehr) != s);
-        QCOMPARE(befund(lizenzschluessel(beispiel(), m_a.geheimnis(), 2), m_heute), Lizenzbefund::NeueresFormat);
+        QCOMPARE(befund(lizenzschluessel(beispiel(), m_geheimnis, 2), m_heute), Lizenzbefund::NeueresFormat);
 
         // 3000 Schlüssel eines fremden Geheimnisses: keiner ist echt.
         int echt = 0;
@@ -152,7 +144,7 @@ private slots:
         QCOMPARE(befund(s, {2027, 1, 1}), Lizenzbefund::Gueltig);
         QCOMPARE(befund(s, {2027, 12, 31}), Lizenzbefund::Gueltig);
         QCOMPARE(befund(s, {2028, 1, 1}), Lizenzbefund::Abgelaufen);
-        const Lizenzpruefung p = pruefeLizenz(m_name, s, {m_a.geheimnis()}, {2028, 1, 1});
+        const Lizenzpruefung p = pruefeLizenz(m_name, s, {m_geheimnis}, {2028, 1, 1});
         QVERIFY(!p.erlaubt(Lizenzmodul::Dtv) && p.echt());
         QCOMPARE(p.lizenz.bis, QDate(2027, 12, 31)); // für die Anzeige
 
@@ -190,73 +182,6 @@ private slots:
         l = beispiel();
         l.inhaber = " - ";
         QVERIFY(neu(l).isEmpty());
-
-        QCOMPARE(lizenzendeNachMonaten({2027, 1, 1}, 12), QDate(2027, 12, 31));
-        QCOMPARE(lizenzendeNachMonaten({2027, 3, 15}, 1), QDate(2027, 4, 14));
-        QCOMPARE(lizenzendeNachMonaten({2027, 1, 31}, 1), QDate(2027, 2, 28));
-        QCOMPARE(lizenzendeNachTagen({2027, 3, 6}, 1), QDate(2027, 3, 6));
-    }
-
-    void aussteller()
-    {
-        QString fehler;
-        QFile f(m_ordner.filePath("lizenz-geheimnis.tzg"));
-        QVERIFY(f.open(QIODevice::ReadOnly));
-        const QByteArray inhalt = f.readAll();
-        QVERIFY(!inhalt.contains(m_a.geheimnis()) && !inhalt.contains(m_a.geheimnisText().toLatin1()));
-#ifndef Q_OS_WIN
-        QVERIFY(!(f.permissions() & (QFile::ReadGroup | QFile::ReadOther)));
-#endif
-        f.close();
-        QVERIFY(!Aussteller::erzeuge(m_ordner.path(), m_kennwort, &fehler)); // nie überschreiben
-        QVERIFY(m_a.oeffne(m_ordner.path(), m_kennwort, &fehler));
-        Aussteller b;
-        for (const QString &k : {QString(), QStringLiteral("falsches Kennwort")})
-            QVERIFY(!b.oeffne(m_ordner.path(), k, &fehler) && !b.offen() && b.stelleAus(beispiel(), nullptr, &fehler).isEmpty());
-        QTemporaryDir leer;
-        QVERIFY(!Aussteller::erzeuge(leer.path(), "kurz", &fehler) && !Aussteller::vorhanden(leer.path()));
-
-        // Ein verändertes Byte in der Datei fällt auf (GCM).
-        QTemporaryDir kopie;
-        for (int stelle : {5, 30, 50, static_cast<int>(inhalt.size()) - 1}) {
-            QByteArray d = inhalt;
-            d[stelle] = static_cast<char>(d[stelle] ^ 0x10);
-            QFile z(kopie.filePath("lizenz-geheimnis.tzg"));
-            QVERIFY(z.open(QIODevice::WriteOnly | QIODevice::Truncate) && z.write(d) == d.size());
-            z.close();
-            QVERIFY2(!b.oeffne(kopie.path(), m_kennwort, &fehler), qPrintable(QString::number(stelle)));
-        }
-    }
-
-    void verzeichnis()
-    {
-        QTemporaryDir o;
-        Aussteller a;
-        QVERIFY(Aussteller::erzeuge(o.path(), m_kennwort, nullptr) && a.oeffne(o.path(), m_kennwort, nullptr));
-        const int jahr = QDate::currentDate().year();
-        const QString j = QString::number(jahr);
-        QCOMPARE(a.naechsteNummer(jahr), j + "-0001");
-        Lizenz l = beispiel();
-        l.inhaber = "Tanz \"Club\"; Süd";
-        QString nummer;
-        const QString s1 = a.stelleAus(l, &nummer, nullptr);
-        QCOMPARE(nummer, j + "-0001");
-        QCOMPARE(pruefeLizenz(l.inhaber, s1, {a.geheimnis()}, l.ab).befund, Lizenzbefund::Gueltig);
-        QCOMPARE(a.naechsteNummer(jahr), j + "-0002");
-        QCOMPARE(a.naechsteNummer(jahr + 1), QString::number(jahr + 1) + "-0001");
-        // Von einer Tabellenkalkulation gespeichert: ohne Anführungszeichen und letzten Umbruch.
-        QFile f(a.verzeichnis());
-        QVERIFY(f.open(QIODevice::Append) && f.write((j + "-0007;Jemand;dtv").toUtf8()) > 0);
-        f.close();
-        l.module = {"wdsf", "dtv", "dtv"}; // Reihenfolge und Doppel egal
-        const QString s = a.stelleAus(l, &nummer, nullptr);
-        QCOMPARE(nummer, j + "-0008");
-        QCOMPARE(s, s1);
-        QVERIFY(f.open(QIODevice::ReadOnly));
-        const QString alles = QString::fromUtf8(f.readAll());
-        QVERIFY(alles.contains("\"Tanz \"\"Club\"\"; Süd\""));
-        QVERIFY(alles.contains("\n\"" + j + "-0008\";") && alles.endsWith(s + "\n"));
-        QCOMPARE(alles.count('\n'), 4);
     }
 
     void ablage()
