@@ -285,6 +285,7 @@ const TEXTE = {
   },
 };
 const SPRACHNAMEN = { de: "Deutsch", en: "English" };
+const SPRACHFLAGGEN = { de: "GER", en: "GBR" };
 // Sprache der Seite, gesetzt von bestimmeSprache():
 //   vor der Anmeldung  Grundsprache der Veranstaltung (WDSF englisch, sonst deutsch),
 //   danach             die beim Wertungsrichter hinterlegte bzw. aus seiner Nation abgeleitete.
@@ -1868,6 +1869,10 @@ function sprachwahl(danach) {
       setzeSprachwahl({ fuer: sprachlage().fuer, sprache: k });
       danach();
     });
+    const flagge = el("img", "flagge");
+    flagge.src = "/flaggen/" + SPRACHFLAGGEN[k] + ".png";
+    flagge.alt = "";
+    b.prepend(flagge);
     b.lang = k;
     b.setAttribute("aria-pressed", k === sprache ? "true" : "false");
     zeile.appendChild(b);
