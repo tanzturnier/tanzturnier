@@ -1543,6 +1543,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             {"flaechen", flaechen},
             {"panels", panels},
             {"turniere", turniere}};
+    if (!v.chairKennwort.wert.empty()) // Kennwort der Chairperson, gesalzen und gestreckt (additiv 2026-12-26)
+        o["chairKennwort"] = QJsonObject{{"salz", q(v.chairKennwort.salz)}, {"wert", q(v.chairKennwort.wert)}, {"durchlaeufe", v.chairKennwort.durchlaeufe}};
     if (!v.zahlungen.empty()) { // Startgeld-Buchungen (additiv 2026-12-20)
         QJsonArray z;
         for (const Zahlung &x : v.zahlungen)
@@ -1639,6 +1641,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     v.startnummernWdsfZuerst = o["startnummernWdsfZuerst"].toBool(false);
     v.startnummernUebrigeAb = std::clamp(o["startnummernUebrigeAb"].toInt(1000), 1, kStartnummerMax);
     v.aufstiegBerechnen = o["aufstiegBerechnen"].toBool(false);
+    if (const auto k = o["chairKennwort"].toObject(); !k.isEmpty())
+        v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};
     if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
         v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
     if (o.contains("checkin")) {

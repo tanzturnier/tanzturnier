@@ -858,6 +858,12 @@ struct Veranstaltung {
     std::vector<Turnier> turniere;
     std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
     EsvStand esv;                   // additiv 2026-12-26
+    // Kennwort der Chairperson, nur gesalzen und gestreckt (daten/chairkennwort.h; WDSF-Zertifizierung
+    // 1.1 bis 1.3): Bei WDSF-Turnieren öffnet nur es abgeschlossene Wertungen. Additiv 2026-12-26.
+    struct ChairKennwort {
+        std::string salz, wert; // hexadezimal; leer = nicht gesetzt
+        int durchlaeufe = 0;
+    } chairKennwort;
     Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
 };
 

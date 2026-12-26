@@ -43,6 +43,7 @@
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
+#include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include "updateanbindung.h"
 
@@ -1221,6 +1222,14 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     if (kWdsfHochladenFreigegeben)
         turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
+    m_arbeitsAktionen << turnier->addAction(tr("&Kennwort der Chairperson …"), this, [this] {
+        if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
+            return;
+        if (frageNeuesChairKennwort(this, m_veranstaltung)) {
+            m_kontext.geaendert();
+            statusBar()->showMessage(tr("Kennwort der Chairperson gesetzt."), 10000);
+        }
+    });
     turnier->addSeparator();
     QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
                                                [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });

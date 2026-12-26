@@ -137,6 +137,9 @@ public:
     QComboBox *turnierleiterWahl() const { return m_tl; }
     // Aufstellungen der anstehenden Runde (Formation, Gruppe; docs/anforderungen-dtv.md 2.10).
     void aufstellungen();
+    // Für Prüfungen ohne Dialog: Tänze der laufenden Runde in neuer Folge.
+    bool setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze);
+    QPushButton *tanzfolgeKnopf() const { return m_tanzfolge; }
     QPushButton *aufstellungKnopf(bool vorDemTurnier) const { return vorDemTurnier ? m_aufstellungVorher : m_aufstellungRunde; }
     void waehleTurnierleiter(int index);
     // Kombiniertes Turnier (TSO F I 6.1/6.2), Schritt „Prüfung“: Partnerturnier,
@@ -393,6 +396,7 @@ private:
     std::function<bool(const QString &, const QString &)> m_frage;
     std::function<QString(const QString &, const QString &)> m_text;
     bool aufstellungGeprueft(int runde); // false: Warnung gezeigt und „zurück“ gewählt
+    QPushButton *m_tanzfolge = nullptr; // nur WDSF-Turniere
     QPushButton *m_aufstellungVorher = nullptr, *m_aufstellungRunde = nullptr;
     std::function<void(const QString &, const QString &)> m_meldung;
     std::function<std::string()> m_uhr;

@@ -18,6 +18,7 @@
 #include "kern/auslosung.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
+#include "chairfreigabe.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
@@ -689,6 +690,11 @@ void RundenSeite::kreuzGeaendert(int tanz, int starter, int wr, bool an)
     if (!r || abgeschlossen(false))
         return;
     if (Turnier *t = turnier()) {
+        if (!chairFreigabe(this, *m_k.v, *t, *r, effektiveWertungsrichter(*t, *r)[static_cast<size_t>(wr)])) {
+            if (KreuzTabelle *tab = kreuzTabelle(tanz))
+                tab->setzeKreuz(starter, wr, !an);
+            return;
+        }
         unterlagenVeraltet(*t);
         vermerkeKorrektur(*t, m_runde, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
                           wertungsfeld(*m_k.v, *t, *r, wr, tanz, starter), kreuzText(!an), kreuzText(an));
@@ -707,6 +713,9 @@ void RundenSeite::leereKreuzTanz(int tanz)
     if (abgeschlossen())
         return;
     if (Turnier *t = turnier()) {
+        for (int id : effektiveWertungsrichter(*t, *r))
+            if (!chairFreigabe(this, *m_k.v, *t, *r, id))
+                return;
         unterlagenVeraltet(*t);
         if (!r->beendet.empty())
             vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Korrektur",

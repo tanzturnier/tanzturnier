@@ -2,6 +2,7 @@
 // Alle Daten sind SELBST KONSTRUIERT.
 
 #include "testregelwerk.h"
+#include "daten/chairkennwort.h"
 #include "daten/speicher.h"
 #include "kern/stammdaten.h"
 #include "kern/rundenablauf.h"
@@ -302,6 +303,25 @@ class TstSpeicher : public QObject
     Q_OBJECT
 
 private slots:
+    // WDSF-Zertifizierung 1.2 und 1.3: Kennwort der Chairperson nie im Klartext in der Datei.
+    void kennwortDerChairperson()
+    {
+        const QString kennwort = QStringLiteral("Beispiel 2026");
+        Veranstaltung v, w;
+        QVERIFY(!pruefeChairKennwort(v, QString()));
+        QVERIFY(!setzeChairKennwort(v, QStringLiteral("kurz")));
+        QVERIFY(setzeChairKennwort(v, kennwort) && setzeChairKennwort(w, kennwort));
+        QVERIFY(v.chairKennwort.wert != w.chairKennwort.wert); // eigenes Salz
+        const QByteArray datei = QJsonDocument(nachJson(v)).toJson();
+        QVERIFY(!datei.contains(kennwort.toUtf8()));
+        Veranstaltung gelesen;
+        QString fehler;
+        QVERIFY2(ausJson(QJsonDocument::fromJson(datei).object(), gelesen, &fehler), qPrintable(fehler));
+        QVERIFY(pruefeChairKennwort(gelesen, kennwort));
+        QVERIFY(!pruefeChairKennwort(gelesen, QStringLiteral("beispiel 2026")));
+        QVERIFY(!nachJson(Veranstaltung{}).contains(QStringLiteral("chairKennwort")));
+    }
+
     void rundreiseJson()
     {
         const Veranstaltung v = beispiel();

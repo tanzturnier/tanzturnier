@@ -1094,6 +1094,48 @@ private slots:
         QCOMPARE(neu[0], (std::vector<std::vector<int>>{{1, 2, 9}, {3, 5}}));
     }
 
+    // WDSF-Zertifizierung 1.1: gesperrt nach dem Rundenende, digital sofort nach der Abgabe.
+    void wertungsSperreDerWdsf()
+    {
+        Turnier t;
+        Runde r;
+        QVERIFY(!wertungGesperrt(t, r, 1));
+        r.beendet = "2026-12-26T12:00:00";
+        QVERIFY(!wertungGesperrt(t, r, 1)); // DTV: Korrektur mit Vermerk
+        t.zulassung = "WDSF Open";
+        QVERIFY(wertungGesperrt(t, r, 1));
+        r.beendet.clear();
+        r.erfassteZettel = {1};
+        QVERIFY(!wertungGesperrt(t, r, 1)); // Papier: Tippfehler bis zum Rundenende frei
+        r.eingabe = Eingabeweg::Digital;
+        QVERIFY(wertungGesperrt(t, r, 1));
+        QVERIFY(!wertungGesperrt(t, r, 2));
+    }
+
+    // WDSF-Zertifizierung 5.4 und 5.12: andere Reihenfolge der Tänze, nur vor der ersten Wertung.
+    void tanzfolgeDerRunde()
+    {
+        Turnier t;
+        t.taenze = {"Samba", "Rumba", "Jive"};
+        t.wertungsrichterIds = {1};
+        Runde r;
+        r.startnummern = {1, 2, 3, 4};
+        t.runden = {r};
+        Runde &x = t.runden[0];
+        loseRunde(t, x, Losart::JeTanz, 2, 3, "");
+        const Auslosung alt = x.auslosung.gruppen;
+        QVERIFY(!setzeTanzfolge(t, 0, {"Samba", "Rumba"}).empty());
+        QVERIFY(!setzeTanzfolge(t, 0, {"Samba", "Rumba", "Rumba"}).empty());
+        QCOMPARE(setzeTanzfolge(t, 0, {"Jive", "Samba", "Rumba"}), std::string());
+        QCOMPARE(effektiveTaenze(t, x), (std::vector<std::string>{"Jive", "Samba", "Rumba"}));
+        QCOMPARE(t.taenze.front(), std::string("Samba")); // das Turnier bleibt
+        QCOMPARE(x.auslosung.gruppen[0], alt[2]);
+        QCOMPARE(x.auslosung.gruppen[1], alt[0]);
+        x.wertungen = {{{1}, {0}, {0}, {0}}, {{0}, {0}, {0}, {0}}, {{0}, {0}, {0}, {0}}};
+        QVERIFY(!setzeTanzfolge(t, 0, {"Samba", "Rumba", "Jive"}).empty());
+        QCOMPARE(effektiveTaenze(t, x).front(), std::string("Jive"));
+    }
+
     void auslosungDerRunde()
     {
         Turnier t;

@@ -37,6 +37,7 @@
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
+#include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include "tanzmaske.h"
 #include "kern/eingabemaske.h"
@@ -835,6 +836,54 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_aufstellungRunde->setToolTip(tr("Wer aus den Teams in dieser Runde tanzt"));
     connect(m_aufstellungRunde, &QPushButton::clicked, this, &AblaufSeite::aufstellungen);
     m_rundenForm->addRow(m_aufstellungRunde);
+    m_tanzfolge = knopf(tr("Tanzfolge ändern …"), w);
+    m_tanzfolge->setObjectName(QStringLiteral("tanzfolge"));
+    m_tanzfolge->setToolTip(tr("Reihenfolge der Tänze in dieser Runde, solange nichts gewertet ist"));
+    connect(m_tanzfolge, &QPushButton::clicked, this, [this] {
+        const Turnier *t = turnier();
+        const Runde *r = runde();
+        if (!t || !r)
+            return;
+        QDialog d(this);
+        d.setWindowTitle(tr("Tanzfolge"));
+        auto *dl = new QVBoxLayout(&d);
+        dl->addWidget(new QLabel(tr("Tänze in die gewünschte Reihenfolge ziehen oder mit den Knöpfen verschieben:"), &d));
+        auto *liste = new QListWidget(&d);
+        liste->setDragDropMode(QAbstractItemView::InternalMove);
+        for (const std::string &tanz : effektiveTaenze(*t, *r)) {
+            auto *e = new QListWidgetItem(anzeigeTanz(tanz), liste);
+            e->setData(Qt::UserRole, qs(tanz));
+        }
+        liste->setCurrentRow(0);
+        dl->addWidget(liste);
+        auto *kz = new QHBoxLayout;
+        const auto schieber = [&](const QString &text, int um) {
+            QPushButton *k = knopf(text, &d);
+            connect(k, &QPushButton::clicked, &d, [liste, um] {
+                const int von = liste->currentRow(), nach = von + um;
+                if (von < 0 || nach < 0 || nach >= liste->count())
+                    return;
+                liste->insertItem(nach, liste->takeItem(von));
+                liste->setCurrentRow(nach);
+            });
+            kz->addWidget(k);
+        };
+        schieber(tr("Früher"), -1);
+        schieber(tr("Später"), 1);
+        kz->addStretch();
+        dl->addLayout(kz);
+        auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+        connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+        connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+        dl->addWidget(b);
+        if (!fuehreAus(d))
+            return;
+        std::vector<std::string> neu;
+        for (int i = 0; i < liste->count(); ++i)
+            neu.push_back(liste->item(i)->data(Qt::UserRole).toString().toStdString());
+        setzeTanzfolgeDerRunde(neu);
+    });
+    m_rundenForm->addRow(m_tanzfolge);
     auto *los = m_losGruppe = new QGroupBox(tr("Auslosung der Gruppen"), w);
     auto *ll = new QVBoxLayout(los);
     auto *lz = new QHBoxLayout;
@@ -1082,6 +1131,10 @@ QWidget *AblaufSeite::baueWertung()
             return;
         }
         const int id = effektiveWertungsrichter(*t, *r)[static_cast<size_t>(spalte)], nr = r->startnummern[static_cast<size_t>(starter)];
+        if (!chairFreigabe(this, *m_k.v, *t, *r, id)) {
+            m_maske->zeige();
+            return;
+        }
         const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
         auto text = [](int x) { return x < 0 ? satz("leer") : std::to_string(x); };
         vermerkeKorrektur(*t, t->ablauf.runde, jetzt(), satz("Kreuzsumme Nr. %1 auf Zettel %2", nr, w && !w->kennung.empty() ? w->kennung : wrKennung(spalte)),
@@ -1185,6 +1238,10 @@ QWidget *AblaufSeite::baueWertung()
             m_zettelStand->setVisible(true);
             return;
         }
+        if (!an && !chairFreigabe(this, *m_k.v, *turnier(), *r, m_zettelLeiste->gewaehlteId())) {
+            fuelleZettel();
+            return;
+        }
         setzeZettelErfasst(*r, m_zettelLeiste->gewaehlteId(), an);
         geaendert();
         aktualisiereStatus();
@@ -1194,6 +1251,10 @@ QWidget *AblaufSeite::baueWertung()
         Runde *r = runde();
         if (m_fuellt || !r || i->column() != 2)
             return;
+        if (!chairFreigabe(this, *m_k.v, *turnier(), *r, 0)) {
+            QMetaObject::invokeMethod(this, [this] { aktualisiere(); }, Qt::QueuedConnection);
+            return;
+        }
         const size_t z = static_cast<size_t>(i->row());
         if (r->kreuzsummen.size() < r->startnummern.size())
             r->kreuzsummen.resize(r->startnummern.size(), -1);
@@ -1526,6 +1587,8 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
             return false;
         const Runde &lr = jetzt->runden[static_cast<std::size_t>(ri)];
         AjsRunde &ziel = jetzt->runden[static_cast<std::size_t>(ri)].ajs;
+        if (!chairFreigabe(QApplication::activeWindow(), *m_k.v, *jetzt, lr, id))
+            return false;
         unterlagenVeraltet(*jetzt);
         {
             const auto &ids = effektiveWertungsrichter(*jetzt, lr);
@@ -1562,6 +1625,21 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
         if (seite == AjsDialogSeite::Erfassung)
             fokusAjs();
         return false;
+    }
+    // Nicht sofort gespeicherte Eingaben zu abgegebenen Wertungen: nur mit der Chairperson (WDSF 1.1).
+    if (t = turnier(); t && ri < static_cast<int>(t->runden.size()) && ri < static_cast<int>(d.turnier().runden.size())) {
+        const AjsRunde &neu = d.turnier().runden[static_cast<std::size_t>(ri)].ajs;
+        const auto gleich = [](const auto &a, const auto &b, auto wert) {
+            return std::equal(a.begin(), a.end(), b.begin(), b.end(), [&](const auto &x, const auto &y) { return wert(x) == wert(y); });
+        };
+        if (!gleich(neu.wertungen, beginn.wertungen,
+                    [](const AjsEintrag &e) { return std::tuple(e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2); })
+            || !gleich(neu.abzuege, beginn.abzuege, [](const AjsAbzug &a) { return std::tuple(a.tanz, a.startnummer, a.tausendstel, a.grund); }))
+            for (int id : effektiveWertungsrichter(*t, t->runden[static_cast<std::size_t>(ri)]))
+                if (!chairFreigabe(this, *m_k.v, *t, t->runden[static_cast<std::size_t>(ri)], id)) {
+                    aktualisiere();
+                    return false;
+                }
     }
     // Der Dialog arbeitet auf einer Kopie: Digi-Bögen, die inzwischen eintrafen, nicht überschreiben.
     t = turnier();
@@ -3076,6 +3154,7 @@ void AblaufSeite::fuelleRundenermittlung()
 {
     Turnier *t = turnier();
     m_rundenForm->setRowVisible(m_aufstellungRunde, hatAufstellung(*t));
+    m_rundenForm->setRowVisible(m_tanzfolge, verbandDesTurniers(*t) == Verband::WDSF && effektiveTaenze(*t, *r).size() > 1);
     Runde *r = runde();
     if (!r)
         return;
@@ -3295,6 +3374,22 @@ void AblaufSeite::waehleWertungsverfahren()
         meldung(tr("Wertungssystem"), kernText(fehler));
     }
     aktualisiere();
+}
+
+bool AblaufSeite::setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze)
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || effektiveTaenze(*t, *r) == taenze)
+        return false;
+    if (const std::string grund = setzeTanzfolge(*t, t->ablauf.runde, taenze); !grund.empty()) {
+        meldung(tr("Tanzfolge"), kernText(grund));
+        return false;
+    }
+    vermerke(*t, jetzt(), "Tanzfolge", satz("%1: Tanzfolge geändert: %2", rundenName(*t, t->ablauf.runde), verbinde(taenze, ", ")));
+    geaendert();
+    aktualisiere();
+    return true;
 }
 
 bool AblaufSeite::lose(int gruppen)
@@ -4137,6 +4232,8 @@ bool AblaufSeite::setzeWertung(int zeile, int tanz, int spalte, int wert)
         return false;
     const size_t w = static_cast<size_t>(spalte);
     const int wrId = ids[w];
+    if (!chairFreigabe(this, *m_k.v, *t, *r, wrId))
+        return false;
     auto &feld = r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(zeile)][w];
     const int nr = r->startnummern[static_cast<size_t>(zeile)];
     const std::string name = taenze[static_cast<size_t>(tanz)];
