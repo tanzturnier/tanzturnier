@@ -51,7 +51,7 @@ data class Summe(val turnierId: Int, val runde: Int, val zahl: Int, val turnier:
 }
 
 /** Was die Maske zeigt. */
-enum class Ansicht { VERBINDET, ANMELDUNG, VERDRAENGT, VERSION, WARTEN, AUSWAHL, GEAENDERT, UNBEKANNT, KREUZE, PLAETZE, AJS, UEBERSICHT, ABGESENDET }
+enum class Ansicht { VERBINDET, ANMELDUNG, VERDRAENGT, VERSION, WARTEN, AUSWAHL, GEAENDERT, UNBEKANNT, PUNKTE, KREUZE, PLAETZE, AJS, UEBERSICHT, ABGESENDET }
 enum class Verbindung { AN, AUS, UNKLAR }
 data class Uhr(val sekunden: Int) {
     val text get() = "${sekunden / 60}:${"${sekunden % 60}".padStart(2, '0')}"
@@ -80,6 +80,8 @@ class Wertung(
     var heat = 0; private set
     private var uebersicht = false
     var feld: AjsFeld? = null; private set      // darein schreibt die AJS-Tastatur
+    private var punkteingabe: String? = null    // Formation: Freigabe, deren Punkteingabe offen ist
+    var punktfeld: Punktfeld? = null; private set // darein schreibt die Punkttastatur
     var striche = listOf<List<Int>>(); private set
     private val hinweise = HashMap<String, String>()
     private val uhren = HashMap<String, Long>()
@@ -357,13 +359,16 @@ class Wertung(
         }
     }
 
+    /** Punkte je Wertungsgebiet gehen nur bei Runden mit, die danach fragen. */
+    private fun punktdaten(r: Runde, b: Bogen): Nachricht = if (r.gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to b.gebiete, "punkte" to b.punkte)
+
     private fun sendeAb(r: Runde, danach: (Boolean) -> Unit) {
         val s = sitzung ?: return danach(false)
         val b = bogen(r)
         u.anfrage("POST", "runde/${r.freigabe}/absenden", mapOf(
             "revision" to b.revision, "werte" to b.werte, "werte2" to b.werte2, "verworfen" to b.verworfen, "bestaetigt" to b.bestaetigt, "fest" to b.fest,
             "unterschrift" to b.unterschrift,
-        ), s) { a ->
+        ) + punktdaten(r, b), s) { a ->
             if (zu) return@anfrage
             netz(a)
             if (sitzung != s) return@anfrage danach(false)
@@ -390,6 +395,7 @@ class Wertung(
                     b.werte2 = leer.werte2
                     b.verworfen++
                     b.fest = emptyList()
+                    b.vergissPunkte()
                 }
                 a.fehler == "warnung" -> frageAbweichung(r, Regeln.abweichungen(r, b).ifEmpty { liste(a.json["warnungen"]).map { Satz("roh", wort(it)) } })
                 else -> {
@@ -418,7 +424,7 @@ class Wertung(
         val revision = b.revision
         u.anfrage("PUT", "runde/${r.freigabe}/entwurf", mapOf(
             "revision" to revision, "werte" to b.werte.map { it.toList() }, "werte2" to b.werte2.map { it.toList() }, "verworfen" to b.verworfen, "fest" to b.fest,
-        ), s) { a ->
+        ) + punktdaten(r, b), s) { a ->
             laufend.remove("$s:${r.freigabe}")
             if (zu) return@anfrage
             netz(a)
@@ -464,6 +470,25 @@ class Wertung(
             (offen.find { ort(it) > ort(f) } ?: offen.firstOrNull())?.let { feld = it }
         }
     }
+    fun waehlePunktfeld(f: Punktfeld) { punktfeld = f; zeige() }
+    /** Ein Tipp je Wert, danach springt die Eingabe zum nächsten offenen Feld. */
+    fun punkte(wert: Int) {
+        val f = punktfeld ?: return
+        aendere { r, b ->
+            b.punkte = Regeln.punkteVon(r, b).mapIndexed { g, z -> if (g == f.gebiet) z.toMutableList().also { it[r.spalte(f.nr)] = wert } else z }
+            b.gebiete = r.kuerzel
+            fun ort(x: Punktfeld) = r.folge.indexOf(x.nr) * r.gebiete.size + x.gebiet
+            val offen = Regeln.punkteOffen(r, b)
+            (offen.find { ort(it) > ort(f) } ?: offen.firstOrNull())?.let { punktfeld = it }
+        }
+    }
+    val punkteFertig: Boolean get() = aktiveRunde?.let { Regeln.punkteOffen(it, bogen(it)).isEmpty() } == true
+    /** Von den Punkten zu den Kreuzen oder Plätzen, aus den Summen vorbelegt. */
+    fun punkteWeiter() {
+        if (ansicht != Ansicht.PUNKTE || !punkteFertig || !tippFrei()) return
+        aendere { r, b -> Regeln.uebernimmPunkte(r, b); punkteingabe = null; punktfeld = null }
+    }
+    fun aenderePunkte() { punkteingabe = aktiv; zeige() }
     fun waehleTanz(i: Int) { tanz = i; heat = 0; uebersicht = false; zeige() }
     fun waehleHeat(h: Int) { heat = h; zeige() }
     fun zeigeWertung() { uebersicht = false; zeige() }
@@ -476,6 +501,7 @@ class Wertung(
         heat = 0
         uebersicht = false
         feld = null
+        punktfeld = null
         striche = emptyList()
     }
 
@@ -499,9 +525,11 @@ class Wertung(
         }
         val i = tanz
         val st = Regeln.kreuzStand(r, b, i)
-        if (r.istPlaetze || st.ok) { bestaetigeTanz(i); return }
+        val zuPunkten = Regeln.punktmaengel(r, b).isEmpty() // Wertung und Punkte widersprechen sich nicht
+        if (zuPunkten && (r.istPlaetze || st.ok)) { bestaetigeTanz(i); return }
         u.frage(Rueckfrage(
-            Satz("abweichungTitel"), listOf(Satz("abweichungText"), if (st.v > 0) Satz("kreuze", st.n, st.v).bei(r.taenze[i]) else Satz("kreuzeOhneVorgabe", st.n).bei(r.taenze[i]), Satz("bestaetigenText")),
+            Satz(if (zuPunkten) "abweichungTitel" else "wertungPruefen"),
+            (if (zuPunkten) listOf(Satz("abweichungText")) else emptyList()) + Regeln.abweichungen(r, b).filter { it.tanz == null || it.tanz == r.taenze[i] } + Satz("bestaetigenText"),
             listOf(
                 Rueckfrage.Knopf(Satz("trotzdemBestaetigen"), Rueckfrage.Art.GEFAHR) { if (aktiv == r.freigabe) bestaetigeTanz(i) },
                 Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {},
@@ -546,8 +574,8 @@ class Wertung(
             Rueckfrage.Knopf(Satz("abbrechen"), Rueckfrage.Art.NORMAL) {},
         )))
     }
-    private fun frageAbweichung(r: Runde, liste: List<Satz>) = u.frage(Rueckfrage(
-        Satz("abweichungTitel"), listOf(Satz("abweichungText")) + liste + Satz("absendenText"),
+    private fun frageAbweichung(r: Runde, liste: List<Satz>, zuPunkten: Boolean = Regeln.punktmaengel(r, bogen(r)).isEmpty()) = u.frage(Rueckfrage(
+        Satz(if (zuPunkten) "abweichungTitel" else "wertungPruefen"), (if (zuPunkten) listOf(Satz("abweichungText")) else emptyList()) + liste + Satz("absendenText"),
         listOf(
             // „Zurück“ unten: Dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
             Rueckfrage.Knopf(Satz("trotzdem"), Rueckfrage.Art.GEFAHR) { if (aktiv == r.freigabe) sendeAb(true) },
@@ -646,6 +674,17 @@ class Wertung(
         heat = heat.coerceIn(Regeln.heats(r, tanz).indices)
     }
 
+    /** Die Punkteingabe bleibt offen, bis „Weiter“ getippt ist; gewählt ist immer ein gültiges Feld. */
+    private fun ordnePunkte() {
+        val r = aktiveRunde
+        if (ansicht != Ansicht.PUNKTE || r == null) return
+        punkteingabe = r.freigabe
+        val aus = r.taenze[0].ausgefallen
+        val f = punktfeld
+        if (f == null || f.nr !in r.folge || f.nr in aus || f.gebiet >= r.gebiete.size)
+            punktfeld = Regeln.punkteOffen(r, bogen(r)).firstOrNull() ?: r.folge.find { it !in aus }?.let { Punktfeld(it, 0) }
+    }
+
     /** Die gezeigte Runde: bei der Rückkehr die fertige, sonst die gewählte. */
     val gezeigteRunde: Runde? get() = (if (rueckkehr != 0L) fertigeRunde() else null) ?: aktiveRunde
 
@@ -660,6 +699,8 @@ class Wertung(
         val b = bogen(r)
         if (b.abgesendet || b.ausstehend) return Ansicht.ABGESENDET
         if (uebersicht || Regeln.allesBestaetigt(r, b)) return Ansicht.UEBERSICHT
+        // Formation: erst die Punkte je Wertungsgebiet, dann Kreuze oder Plätze.
+        if (r.gebiete.isNotEmpty() && !r.istAjs && (punkteingabe == r.freigabe || Regeln.punkteOffen(r, b).isNotEmpty())) return Ansicht.PUNKTE
         return if (r.istAjs) Ansicht.AJS else if (r.istPlaetze) Ansicht.PLAETZE else Ansicht.KREUZE
     }
     val kannAbmelden get() = sitzung != null
@@ -673,7 +714,7 @@ class Wertung(
     val warnung: Satz? get() = when {
         speicherfehler -> Satz("speicherVoll")
         fremd -> Satz("fremd")
-        verbindung == Verbindung.AUS && ansicht in listOf(Ansicht.KREUZE, Ansicht.PLAETZE, Ansicht.AJS, Ansicht.UEBERSICHT, Ansicht.VERBINDET) -> Satz("ohneVerbindung")
+        verbindung == Verbindung.AUS && ansicht in listOf(Ansicht.PUNKTE, Ansicht.KREUZE, Ansicht.PLAETZE, Ansicht.AJS, Ansicht.UEBERSICHT, Ansicht.VERBINDET) -> Satz("ohneVerbindung")
         else -> null
     }
     val verbindung: Verbindung get() = when {
@@ -698,6 +739,7 @@ class Wertung(
             return
         }
         ordne()
+        ordnePunkte()
         u.zeichne()
     }
 

@@ -1,5 +1,5 @@
 // Regeln einer Wertung ohne Android und ohne Netz: Runde und Bogen wie in /api/digi/v1/auftrag, gültige Kreuzzahl, Plätze,
-// Bestätigung, AJS, Unterschrift, Prüfsumme (docs/digitale-wertung.md). Vorlage: src/server/web/digi/digi.js.
+// Bestätigung, Punkte je Wertungsgebiet, AJS, Unterschrift, Prüfsumme (docs/digitale-wertung.md). Vorlage: src/server/web/digi/digi.js.
 // Gegenstück: mobil/ios/Digi/Regeln.swift, gleiche Regeln; gemeinsame Testfälle: tests/digi-regeln.json.
 package de.tanzturnier.digi
 
@@ -41,6 +41,11 @@ class AjsVorgabe(n: Nachricht) {
         .ifEmpty { liste(n["komponenten"]).map { listOf(Komponente(wort(it), "")) } }
 }
 
+/** Wertungsgebiet einer Formationsrunde; [nullErlaubt] = 0 Punkte erlaubt (Lift). */
+data class Gebiet(val kuerzel: String, val name: String, val nullErlaubt: Boolean) {
+    constructor(n: Nachricht) : this(wort(n["kuerzel"]), wort(n["name"]), n["null"] == true)
+}
+
 /** Eine freigegebene Runde, bei absoluter Wertung ein einzelner Tanz. */
 class Runde(n: Nachricht) {
     val freigabe = wort(n["freigabe"])
@@ -61,6 +66,11 @@ class Runde(n: Nachricht) {
     val kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?: 0
     val ajs = karte(n["ajs"])?.let { AjsVorgabe(it) }
     val unterschrift = n["unterschrift"] == true
+    /** Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer. */
+    val gebiete = liste(n["gebiete"]).mapNotNull { karte(it) }.map { Gebiet(it) }
+    val punkteMax = zahl(n["punkteMax"]) ?: 10
+    /** Startfolge der Punkteingabe. */
+    val folge = zahlen(n["folge"]).filter { it in startnummern }.ifEmpty { startnummern }
     val taenzeGesamt = zahl(n["taenzeGesamt"]) ?: 0
     val uhrRest = zahl(karte(n["uhr"])?.get("restMs"))
     /** Stand des Bogens am Turnierrechner. */
@@ -79,6 +89,7 @@ class Runde(n: Nachricht) {
 
     /** Dieselben Starter und Tänze in derselben Reihenfolge? */
     val abdruck get() = "$art|${startnummern.joinToString(",")}|${taenze.joinToString(",") { it.name }}"
+    val kuerzel get() = gebiete.map { it.kuerzel }
     fun spalte(nr: Int) = startnummern.indexOf(nr)
     fun leererBogen(): Bogen {
         val zeilen = if (istAjs) 1 else taenze.size
@@ -97,6 +108,9 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     var verworfen = 0
     var fest = listOf<Int>()    // Kreuze, Plätze: je Tanz der bestätigte Stand; AJS: je Starter 1
     var unterschrift = listOf<List<Int>>()
+    // Formation: punkte[Gebiet][Starter], -1 = offen; gebiete = Kürzel, zu denen sie gehören.
+    var gebiete = listOf<String>()
+    var punkte = listOf<List<Int>>()
     var kurz = ""
     var wdsf: Int? = null       // Prüfsumme des Turnierrechners
     // Zu welcher Runde er gehört, falls sie unter neuer Kennung wiederkommt.
@@ -118,7 +132,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
         "werte" to werte, "werte2" to werte2, "revision" to revision, "gesendet" to gesendet, "abgesendet" to abgesendet, "ausstehend" to ausstehend,
         "bestaetigt" to bestaetigt, "verworfen" to verworfen, "fest" to fest, "unterschrift" to unterschrift, "kurz" to kurz, "wdsf" to wdsf,
         "turnierId" to turnierId, "runde" to runde, "tanz" to tanz, "abdruck" to abdruck,
-    )
+    ) + if (gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to gebiete, "punkte" to punkte)
 
     companion object {
         fun lies(n: Nachricht): Bogen = Bogen(kopie(tafel(n["werte"])), kopie(tafel(n["werte2"]))).apply {
@@ -130,6 +144,8 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
             verworfen = zahl(n["verworfen"]) ?: 0
             fest = zahlen(n["fest"])
             unterschrift = tafel(n["unterschrift"])
+            gebiete = liste(n["gebiete"]).map { wort(it) }
+            punkte = tafel(n["punkte"])
             kurz = wort(n["kurz"])
             wdsf = zahl(n["wdsf"])
             turnierId = zahl(n["turnierId"]) ?: 0
@@ -139,6 +155,8 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
         }
         private fun kopie(t: List<List<Int>>) = t.map { it.toMutableList() }.toMutableList()
     }
+
+    fun vergissPunkte() { gebiete = emptyList(); punkte = emptyList() }
 
     /**
      * Gleicht mit dem Stand des Turnierrechners ab. Was hier neuer ist oder gerade abgesendet wird, bleibt.
@@ -168,9 +186,12 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
             werte2 = if (passt && neu.werte2.isNotEmpty()) neu.werte2 else leer.werte2
             revision = sRevision
             gesendet = sRevision
+            // Der Rechner schickt Punkte nur, wenn sie zu den Gebieten der Runde gehören.
+            gebiete = if (r.gebiete.isNotEmpty() && s["punkte"] is List<*>) r.kuerzel else emptyList()
+            punkte = if (gebiete.isEmpty()) emptyList() else neu.punkte
         }
         if (sRevision >= revision || sAbgesendet) { nimm(); if ("fest" in s) fest = neu.fest }
-        if (sVerworfen > verworfen) { nimm(); fest = emptyList(); verworfen = sVerworfen }
+        if (sVerworfen > verworfen) { nimm(); fest = emptyList(); verworfen = sVerworfen; vergissPunkte() }
         if (sAbgesendet) { abgesendet = true; return hinweis }
         if (!abgesendet) return hinweis
         abgesendet = false // alles wieder offen, danach neu unterschreiben
@@ -190,6 +211,10 @@ data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val
 }
 /** Ein Eingabefeld der absoluten Wertung; [zweiter] = zweite Komponente im Solotanz. */
 data class AjsFeld(val nr: Int, val zweiter: Boolean = false)
+/** Ein Eingabefeld der Punkte je Wertungsgebiet; [gebiet] zählt ab 0. */
+data class Punktfeld(val nr: Int, val gebiet: Int)
+/** Kreuze oder Plätze aus den Summen; [gleich]: Startnummern, zwischen denen die Summe nicht entscheidet. */
+data class Punktvorschlag(val werte: List<Int>, val gleich: List<Int>)
 
 object Regeln {
     const val FELD_B = 1000 // Unterschriftsfeld wie am Turnierrechner geprüft
@@ -241,10 +266,59 @@ object Regeln {
         }
         else -> emptyList()
     }
-    /** Tänze, deren Kreuzzahl von der Vorgabe abweicht: Warnung, kein Hindernis. */
-    fun abweichungen(r: Runde, b: Bogen): List<Satz> = if (!r.istKreuze) emptyList() else r.taenze.mapIndexedNotNull { i, t ->
+    /** Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, kein Hindernis. */
+    fun abweichungen(r: Runde, b: Bogen): List<Satz> = (if (!r.istKreuze) emptyList() else r.taenze.mapIndexedNotNull { i, t ->
         val st = kreuzStand(r, b, i)
         if (st.ok) null else if (st.v > 0) Satz("kreuze", st.n, st.v).bei(t) else Satz("kreuzeOhneVorgabe", st.n).bei(t)
+    }) + punktmaengel(r, b)
+
+    // --- Punkte je Wertungsgebiet (Formation, wie src/kern/punktzettel.cpp) -----------------
+    // Die Summe bestimmt Kreuz oder Platz, bei gleicher Summe entscheidet der Wertungsrichter selbst.
+    /** Alle offen, wenn die Punkte zu anderen Gebieten gehören (WR-Gruppen neu gelost). */
+    fun punkteVon(r: Runde, b: Bogen): List<List<Int>> =
+        if (b.gebiete == r.kuerzel && b.punkte.size == r.gebiete.size && b.punkte.all { it.size == r.startnummern.size }) b.punkte
+        else r.gebiete.map { r.startnummern.map { -1 } }
+    /** Je Starter die Summe; -1 = noch nicht vollständig. */
+    fun punktsummen(r: Runde, b: Bogen): List<Int> {
+        val p = punkteVon(r, b)
+        return r.startnummern.indices.map { s -> if (p.any { it[s] < 0 }) -1 else p.sumOf { it[s] } }
+    }
+    private class Punktzeile(val nr: Int, val s: Int, val summe: Int, val wert: Int)
+    private fun punktzeilen(r: Runde, b: Bogen): List<Punktzeile> {
+        val summen = punktsummen(r, b)
+        return r.startnummern.mapIndexed { s, nr -> Punktzeile(nr, s, summen[s], b.werte[0][s]) }.filter { it.nr !in r.taenze[0].ausgefallen }
+    }
+    /** Offene Felder in Startfolge. */
+    fun punkteOffen(r: Runde, b: Bogen): List<Punktfeld> {
+        val p = punkteVon(r, b)
+        return r.folge.filter { it !in r.taenze[0].ausgefallen }.flatMap { nr -> p.indices.filter { p[it][r.spalte(nr)] < 0 }.map { Punktfeld(nr, it) } }
+    }
+    /** Fehlende Punkte, und Kreuze oder Plätze, die den Summen widersprechen. */
+    fun punktmaengel(r: Runde, b: Bogen): List<Satz> {
+        if (r.gebiete.isEmpty()) return emptyList()
+        val (offen, l) = punktzeilen(r, b).partition { it.summe < 0 }
+        val fehlen = if (offen.isEmpty()) emptyList() else listOf(Satz("punkteFehlenBei", offen.joinToString(", ") { "${it.nr}" }))
+        if (r.istPlaetze) return fehlen + l.filter { it.wert > 0 }.sortedBy { it.wert }.zipWithNext()
+            .filter { (x, y) -> y.summe > x.summe && y.wert > x.wert }.map { (x, y) -> Satz("punktePlatz", x.nr, x.summe, x.wert, y.nr, y.summe, y.wert) }
+        val ohne = l.filter { it.wert == 0 }.maxByOrNull { it.summe } ?: return fehlen
+        return fehlen + l.filter { it.wert != 0 && it.summe < ohne.summe }.map { Satz("punkteKreuz", it.nr, it.summe, ohne.nr, ohne.summe) }
+    }
+    fun punktvorschlag(r: Runde, b: Bogen): Punktvorschlag {
+        val werte = MutableList(r.startnummern.size) { 0 }
+        val gleich = mutableListOf<Int>()
+        val l = punktzeilen(r, b).filter { it.summe >= 0 }.sortedByDescending { it.summe }
+        val v = r.kreuzvorgabe
+        if (r.istPlaetze) l.forEachIndexed { i, z -> if (l.count { it.summe == z.summe } == 1) werte[z.s] = i + 1 else gleich += z.nr }
+        else if (v > 0) {
+            val grenze = if (l.size > v && l[v - 1].summe == l[v].summe) l[v].summe else -1
+            l.forEachIndexed { i, z -> if (z.summe == grenze) gleich += z.nr else if (i < v) werte[z.s] = 1 }
+        }
+        return Punktvorschlag(werte, gleich)
+    }
+    /** Nach der Punkteingabe: Was schon vollständig ist und zu den Summen passt, bleibt. */
+    fun uebernimmPunkte(r: Runde, b: Bogen) {
+        val fertig = if (r.istPlaetze) platzStand(r, b, 0).ok else kreuzStand(r, b, 0).ok
+        if (!fertig || punktmaengel(r, b).isNotEmpty()) b.werte[0] = punktvorschlag(r, b).werte.toMutableList()
     }
 
     /** Ein einzelner Tipper ist keine Unterschrift. */

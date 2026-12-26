@@ -17,6 +17,7 @@ final class WertungTests: XCTestCase {
 
     func testRegeln() {
         let faelle = liste(json(gemeinsam("tests/digi-regeln.json"))["faelle"]).map { karte($0)! }
+        let texte = Texte(gemeinsam("mobil/gemeinsam/wertung.json"))
         for f in faelle {
             let r = karte(f["runde"]).map { Runde($0) }, b = karte(f["bogen"]).map { Bogen($0) }, tanz = zahl(f["tanz"]) ?? 0
             let ist: Any
@@ -37,18 +38,24 @@ final class WertungTests: XCTestCase {
             case "ajsOffen": ist = Regeln.ajsOffen(r!, b!, Regeln.heats(r!, 0)[zahl(f["heat"])!]).map { [$0.nr, $0.zweiter ? 2 : 1] }
             case "ajsTeile": ist = Regeln.ajsTeile(r!.ajs!)
             case "unterschrift": ist = Regeln.unterschriftGueltig(tafel(f["striche"]))
+            case "punktsummen": ist = Regeln.punktsummen(r!, b!)
+            case "punkteOffen": ist = Regeln.punkteOffen(r!, b!).map { [$0.nr, $0.gebiet] }
+            case "punktvorschlag": let x = Regeln.punktvorschlag(r!, b!); ist = ["werte": x.werte, "gleich": x.gleich] as Nachricht
+            case "punktmaengel": ist = Regeln.punktmaengel(r!, b!).map { texte.text("de", $0) }
+            case "abweichungen": ist = Regeln.abweichungen(r!, b!).map { texte.text("de", $0) }
+            case "uebernimmPunkte": Regeln.uebernimmPunkte(r!, b!); ist = b!.werte
             default: XCTFail("unbekannt: \(wort(f["op"]))"); continue
             }
             XCTAssertEqual(jsonText(ist), jsonText(f["erwartet"]), "\(wort(f["op"])): \(wort(f["name"]))")
         }
-        XCTAssertGreaterThanOrEqual(faelle.count, 30)
+        XCTAssertGreaterThanOrEqual(faelle.count, 55)
     }
 
     func testAblauf() {
         let datei = json(gemeinsam("tests/digi-ablauf.json"))
         let faelle = liste(datei["faelle"]).map { karte($0)! }
         for f in faelle { Spiel(karte(datei["runden"])!, neueAblage(), wort(f["name"])).spiele(liste(f["schritte"]).map { liste($0) }) }
-        XCTAssertGreaterThanOrEqual(faelle.count, 40)
+        XCTAssertGreaterThanOrEqual(faelle.count, 48)
     }
 
     func testDateienUeberstehenSchaeden() throws {
@@ -175,6 +182,10 @@ private final class Spiel: Wertungsumgebung {
         case "platz": w.platz(n(1), n(2))
         case "ajs": w.ajs(n(1), weiter: wahr(s[2]))
         case "feld": w.waehleFeld(AjsFeld(nr: n(1), zweiter: wahr(s[2])))
+        case "punktfeld": w.waehlePunktfeld(Punktfeld(nr: n(1), gebiet: n(2)))
+        case "punkte": zahlen(s[1]).forEach { w.punkte($0) }
+        case "punkteWeiter": w.punkteWeiter()
+        case "punkteAendern": w.aenderePunkte()
         case "heat": w.waehleHeat(n(1))
         case "bestaetige": w.bestaetige()
         case "unterschreibe": w.unterschreibe(tafel(s[1]))
@@ -213,6 +224,8 @@ private final class Spiel: Wertungsumgebung {
         case "tanz": ist = w.tanz
         case "heat": ist = w.heat
         case "feld": ist = w.feld.map { [$0.nr, $0.zweiter] as [Any] }
+        case "punktfeld": ist = w.punktfeld.map { [$0.nr, $0.gebiet] }
+        case "punkte": ist = b?.punkte
         case "werte": ist = b?.werte
         case "fest": ist = b?.fest
         case "revision": ist = b?.revision
@@ -223,6 +236,7 @@ private final class Spiel: Wertungsumgebung {
         case "summe": ist = r.flatMap { w.summe($0) } != nil
         case "uhr": ist = w.uhr?.text
         case "dialog": ist = dialog?.titel.schluessel
+        case "dialogzeilen": ist = dialog?.zeilen.map(\.schluessel)
         case "hinweis": ist = r.flatMap { w.hinweis($0) }?.schluessel
         case "warnung": ist = w.warnung?.schluessel
         case "verbindung": ist = w.verbindungstext.schluessel
