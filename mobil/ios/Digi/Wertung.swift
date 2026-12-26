@@ -90,7 +90,7 @@ struct Summe: Equatable {
 }
 
 /// Was die Maske zeigt.
-enum Ansicht: String { case verbindet, anmeldung, verdraengt, version, warten, auswahl, geaendert, unbekannt, punkte, kreuze, plaetze, ajs, uebersicht, abgesendet }
+enum Ansicht: String { case verbindet, anmeldung, verdraengt, version, warten, auswahl, geaendert, unbekannt, start, punkte, kreuze, plaetze, ajs, uebersicht, abgesendet }
 enum Verbindungsstand { case an, aus, unklar }
 struct Uhr {
     let sekunden: Int
@@ -121,7 +121,7 @@ final class Wertung {
     private var sprachwahl: (fuer: String, sprache: String)?
     private(set) var tanz = 0
     private(set) var heat = 0
-    private var uebersicht = false
+    private var startseite = false              // Startseite der Runde, bis der erste Tanz geöffnet ist
     private(set) var feld: AjsFeld?             // darein schreibt die AJS-Tastatur
     private var punkteingabe: String?           // Formation: Freigabe, deren Punkteingabe offen ist
     private(set) var punktfeld: Punktfeld?      // darein schreibt die Punkttastatur
@@ -410,7 +410,7 @@ final class Wertung {
             let alt = jsonDaten(b.alsJson)
             if let h = b.gleicheAb(r) {
                 hinweise[r.freigabe] = h
-                if r.freigabe == aktiv { striche = []; tanz = 0; heat = 0; uebersicht = false }
+                if r.freigabe == aktiv { striche = []; tanz = 0; heat = 0; startseite = false }
             }
             if jsonDaten(b.alsJson) != alt { speichere(r, b) }
             if b.abgesendet { merkeSumme(r) }
@@ -529,6 +529,7 @@ final class Wertung {
         let b = bogen(r)
         if b.abgesendet || b.ausstehend { return }
         tu(r, b)
+        startseite = false
         b.revision += 1
         speichere(r, b)
         sendeEntwurf(r)
@@ -542,6 +543,7 @@ final class Wertung {
         guard let r = wertbareRunde, r.merkpunkte, sitzung != nil, !r.taenze[tanz].ausgefallen.contains(nr) else { return }
         let b = bogen(r)
         if b.abgesendet || b.ausstehend { return }
+        startseite = false
         b.merkeWeiter(tanz, nr)
         speichere(r, b)
         zeige()
@@ -584,9 +586,11 @@ final class Wertung {
         }
     }
     func aenderePunkte() { punkteingabe = aktiv; zeige() }
-    func waehleTanz(_ i: Int) { tanz = i; heat = 0; uebersicht = false; zeige() }
-    func waehleHeat(_ h: Int) { heat = h; zeige() }
-    func zeigeWertung() { uebersicht = false; zeige() }
+    func waehleTanz(_ i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
+    func waehleHeat(_ h: Int) { heat = h; startseite = false; zeige() }
+    func zeigeStart() { startseite = true; zeige() }
+    /// Zurück zur Auswahl, wenn mehrere Runden offen sind.
+    var kannRundeWechseln: Bool { wertbar.filter { !bogen($0).abgesendet }.count > 1 }
     func waehleRunde(_ freigabe: String) { waehle(freigabe); zeige() }
     func naechsteRunde() { aktiv = nil; merkeSitzung(); zeige() }
     private func waehle(_ freigabe: String) {
@@ -594,7 +598,8 @@ final class Wertung {
         merkeSitzung()
         tanz = 0
         heat = 0
-        uebersicht = false
+        // Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
+        startseite = aktiveRunde.map { $0.passt && $0.bekannt && !$0.istAjs && bogen($0).revision == 0 } ?? false
         feld = nil
         punktfeld = nil
         striche = []
@@ -639,7 +644,7 @@ final class Wertung {
         aendere { r, b in
             b.fest = r.taenze.enumerated().map { n, t in n == i ? (t.stand ?? 0 != 0 ? t.stand! : 1) : n < b.fest.count ? b.fest[n] : 0 }
             let offen = Regeln.offenerTanz(r, b, i)
-            if offen < 0 { uebersicht = true } else { tanz = offen }
+            if offen >= 0 { tanz = offen }
             heat = 0
         }
     }
@@ -811,7 +816,7 @@ final class Wertung {
         }
         tanz = min(max(0, tanz), r.taenze.count - 1)
         if Regeln.istFest(r, b, tanz) { let offen = Regeln.offenerTanz(r, b, tanz); if offen >= 0 { tanz = offen; heat = 0 } }
-        heat = min(max(0, heat), Regeln.heats(r, tanz).count - 1)
+        heat = min(max(0, heat), Regeln.seiten(r, tanz) - 1)
     }
 
     /// Die Punkteingabe bleibt offen, bis „Weiter“ getippt ist; gewählt ist immer ein gültiges Feld.
@@ -835,7 +840,8 @@ final class Wertung {
         if !r.bekannt { return .unbekannt }
         let b = bogen(r)
         if b.abgesendet || b.ausstehend { return .abgesendet }
-        if uebersicht || Regeln.allesBestaetigt(r, b) { return .uebersicht }
+        if Regeln.allesBestaetigt(r, b) { return .uebersicht }
+        if startseite && !r.istAjs { return .start }
         // Formation: erst die Punkte je Wertungsgebiet, dann Kreuze oder Plätze.
         if !r.gebiete.isEmpty && !r.istAjs && (punkteingabe == r.freigabe || !Regeln.punkteOffen(r, b).isEmpty) { return .punkte }
         return r.istAjs ? .ajs : r.istPlaetze ? .plaetze : .kreuze
@@ -851,7 +857,7 @@ final class Wertung {
     var warnung: Satz? {
         if speicherfehler { return Satz("speicherVoll") }
         if fremd { return Satz("fremd") }
-        return verbindung == .aus && [.punkte, .kreuze, .plaetze, .ajs, .uebersicht, .verbindet].contains(ansicht) ? Satz("ohneVerbindung") : nil
+        return verbindung == .aus && [.start, .punkte, .kreuze, .plaetze, .ajs, .uebersicht, .verbindet].contains(ansicht) ? Satz("ohneVerbindung") : nil
     }
     var verbindung: Verbindungsstand {
         if online && u.jetzt - kontakt < kontaktZeit { return .an }

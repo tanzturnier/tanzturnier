@@ -630,7 +630,7 @@ int DigiDienst::kreuzvorgabe(const DigiFreigabe &f) const
     return r && istAuswahlrunde(*r) ? r->zuQualifizieren : 0;
 }
 
-bool DigiDienst::merktUndMeldet(const DigiFreigabe &f) const
+bool DigiDienst::meldetPaare(const DigiFreigabe &f) const
 {
     const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
     return t && f.tanz < 0 && verbandDesTurniers(*t) == Verband::WDSF;
@@ -650,7 +650,7 @@ DigiDienst::Antwort DigiDienst::meldePaar(const QString &token, const QString &f
         return fehlerAntwort(403, "nicht_eingeteilt", QSATZ("Sie sind für diese Runde nicht eingeteilt."));
     if (!f->passt)
         return fehlerAntwort(409, "runde_geaendert", QSATZ("Die Runde wurde am Turnierrechner geändert."));
-    if (!merktUndMeldet(*f))
+    if (!meldetPaare(*f))
         return fehlerAntwort(409, "nicht_moeglich", QSATZ("Hier lässt sich kein Paar melden."));
     const int nr = anfrage["startnummer"].toInt();
     if (const std::string grund = paarFehltHindernis(*findeTurnier(m_veranstaltung, f->turnierId), f->rundenIndex, nr); !grund.empty())
@@ -2078,11 +2078,8 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
         o["kreuzzahlFest"] = true;
     if (plaetze && verbandDesTurniers(*t) == Verband::WDSF)
         o["mehrereLetzte"] = true; // WDSF 7.20: Paare, die aufgehört haben, teilen sich den letzten Platz
-    if (merktUndMeldet(f)) {
-        o["merkpunkte"] = true;
-        if (!plaetze && r->einzelvortrag == false)
-            o["paarMelden"] = true;
-    }
+    if (meldetPaare(f) && !plaetze && !r->einzelvortrag)
+        o["paarMelden"] = true;
 
     std::vector<int> sortiert = r->startnummern;
     std::sort(sortiert.begin(), sortiert.end());
@@ -2112,7 +2109,9 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     o["unterschrift"] = true;
     o["taenze"] = taenze;
     const std::vector<std::string> punktgebiete = gebiete(f, wertungsrichterId);
-    if (!punktgebiete.empty()) {
+    if (punktgebiete.empty()) // mit Punkten je Gebiet braucht niemand eine zweite Gedächtnisstütze
+        o["merkpunkte"] = true;
+    else {
         QJsonArray g;
         const Regelwerk &regeln = regelnDesTurniers(m_veranstaltung, *t);
         for (const std::string &k : punktgebiete)

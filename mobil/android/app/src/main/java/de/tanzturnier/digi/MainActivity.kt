@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             v.setPadding(r.left, r.top, r.right, r.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        wurzel.setBackgroundColor(if (nacht()) Color.BLACK else Color.WHITE) // auch hinter Status- und Navigationsleiste
+        wurzel.setBackgroundColor(if (nacht()) NACHT else Color.WHITE) // auch hinter Status- und Navigationsleiste
         setContentView(wurzel)
         WindowCompat.getInsetsController(window, wurzel).isAppearanceLightStatusBars = !nacht()
         // „Zurück“ verlässt die App nie; hinaus geht es nur über das Menü.
@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     override fun onConfigurationChanged(neu: Configuration) {
         super.onConfigurationChanged(neu)
-        wurzel.setBackgroundColor(if (nacht()) Color.BLACK else Color.WHITE)
+        wurzel.setBackgroundColor(if (nacht()) NACHT else Color.WHITE)
         maske?.zeichne()
     }
 
@@ -446,7 +446,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         decke = ScrollView(this).apply {
             isFillViewport = true
             isClickable = true
-            setBackgroundColor(if (nacht()) Color.BLACK else Color.WHITE)
+            setBackgroundColor(if (nacht()) NACHT else Color.WHITE)
             addView(s)
         }
         wurzel.addView(decke, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

@@ -2,17 +2,24 @@ package de.tanzturnier.digi
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.SystemClock
+import android.text.SpannableString
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -28,6 +35,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private lateinit var s: Stil
     private lateinit var inhalt: LinearLayout
     private lateinit var fuss: LinearLayout
+    private lateinit var aussen: LinearLayout          // Kopf, Inhalt, Fuß
     private var rolle: ScrollView? = null
     private var bau: List<Any?> = emptyList()
     private var stelle: List<Any?> = emptyList()       // was gerade gewertet wird: Nur dann bleibt die Rollposition
@@ -58,8 +66,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val r = w.gezeigteRunde
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
-            w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
-            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
+            w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, w.kannRundeWechseln, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
+            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
             w.restBisRueckkehr != null, w.andereRunden, w.meldung, w.pin.isEmpty(), if (r == null) w.runden.map { listOf(it.freigabe, it.passt, it.name) } else null,
         )
         if (neu != bau) { bau = neu; baue(r) }
@@ -84,14 +92,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         s = Stil(dunkel(), (if (quer) minOf(em, maxOf(18f, hoch / 18)) else if (w.ansicht == Ansicht.AJS || w.ansicht == Ansicht.PUNKTE) minOf(em, maxOf(18f, breit / 16)) else em) * dp, dp)
         removeAllViews()
         setBackgroundColor(s.papier)
-        inhalt = spalte().apply { setPadding(s.e(if (breit < 480) 0.5 else 0.8), s.e(0.6), s.e(if (breit < 480) 0.5 else 0.8), s.e(1.2)) }
+        val rand = s.e(if (breit < 480) 0.5 else 0.8)
+        inhalt = spalte().apply { setPadding(rand, s.e(0.5), rand, s.e(1.2)) }
         fuss = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val neu = ScrollView(context).apply { isFillViewport = false; addView(begrenze(inhalt)) }
-        rolle = neu
-        val aussen = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        aussen = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         aussen.addView(kopf(r), LinearLayout.LayoutParams(MATCH, WRAP))
-        aussen.addView(View(context).apply { setBackgroundColor(s.linie) }, LinearLayout.LayoutParams(MATCH, maxOf(1, dp.toInt())))
-        aussen.addView(neu, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        // Absolute Wertung: Der Inhalt steht fest, die Säule füllt den Rest. Sonst rollt die Seite.
+        val neu = if (w.ansicht == Ansicht.AJS) null else ScrollView(context).apply { isFillViewport = false; addView(begrenze(inhalt)) }
+        rolle = neu
+        if (neu != null) aussen.addView(neu, LinearLayout.LayoutParams(MATCH, 0, 1f))
         addView(aussen, LayoutParams(MATCH, MATCH))
 
         w.warnung?.let { meldung(it, if (it.schluessel == "ohneVerbindung") "warn" else "fehler") }
@@ -99,67 +108,72 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         when (w.ansicht) {
             Ansicht.VERBINDET -> erledigt { gross(t(w.meldung ?: Satz("verbinde"))) }
             Ansicht.ANMELDUNG -> anmeldung()
-            Ansicht.VERDRAENGT -> { meldung(Satz("verdraengt"), "warn"); dazu(knopf(t("neuAnmelden"), HAUPT) { w.neuAnmelden() }) }
+            Ansicht.VERDRAENGT -> { meldung(Satz("verdraengt"), "warn"); dazu(knopf(t("neuAnmelden"), HAUPT) { w.neuAnmelden() }, 0.6) }
             Ansicht.VERSION -> w.versionstext?.let { meldung(it, "fehler") }
-            Ansicht.WARTEN -> erledigt { gross(t("warten")); leise(t("wartenHinweis"), true) }
+            Ansicht.WARTEN -> erledigt { gross(t("warten")); leise(t("wartenHinweis")) }
             Ansicht.AUSWAHL -> auswahl()
             Ansicht.GEAENDERT -> Unit // steht schon als Hinweis da
             Ansicht.UNBEKANNT -> meldung(Satz("rundeUnbekannt"), "fehler")
+            Ansicht.START -> start(r!!)
             Ansicht.PUNKTE -> punkte(r!!)
-            Ansicht.KREUZE -> { reiter(r!!); punktzeile(r); kreuze(r) }
-            Ansicht.PLAETZE -> { reiter(r!!); punktzeile(r); plaetze(r) }
+            Ansicht.KREUZE -> { angaben(r!!, w.tanz); punktzeile(r); kreuze(r) }
+            Ansicht.PLAETZE -> { angaben(r!!, w.tanz); punktzeile(r); plaetze(r) }
             Ansicht.AJS -> ajs(r!!)
             Ansicht.UEBERSICHT -> uebersicht(r!!)
             Ansicht.ABGESENDET -> abgesendet(r!!)
         }
-        if (fuss.childCount > 0) {
-            aussen.addView(View(context).apply { setBackgroundColor(s.linie) }, LinearLayout.LayoutParams(MATCH, maxOf(1, dp.toInt())))
-            fuss.setPadding(s.e(0.8), s.e(0.5), s.e(0.8), s.e(0.5))
-            aussen.addView(FrameLayout(context).apply { setBackgroundColor(s.flaeche); addView(begrenze(fuss)) }, LinearLayout.LayoutParams(MATCH, WRAP))
-        }
-        if (y > 0) neu.post { neu.scrollTo(0, y) }
+        if (fuss.childCount > 0) aussen.addView(fuss.apply { setBackgroundColor(s.leiste) }, LinearLayout.LayoutParams(MATCH, WRAP))
+        if (y > 0) neu?.post { neu.scrollTo(0, y) }
         dialog = null
         dialogbau?.invoke()
     }
 
     /** Höchstens 56 em breit und mittig. */
-    private fun begrenze(v: View) = object : FrameLayout(context) {
+    private fun begrenze(v: View, hoehe: Int = WRAP) = object : FrameLayout(context) {
         override fun onMeasure(b: Int, h: Int) {
             val rand = maxOf(0, (MeasureSpec.getSize(b) - s.e(56.0)) / 2)
             if (paddingLeft != rand) setPadding(rand, 0, rand, 0)
             super.onMeasure(b, h)
         }
-    }.apply { addView(v, LayoutParams(MATCH, WRAP)) }
+    }.apply { addView(v, LayoutParams(MATCH, hoehe)) }
 
+    /** Turnier und Runde, darunter der Tanz, rechts groß der Buchstabe des Wertungsrichters: Er öffnet die Anzeige. */
     private fun kopf(r: Runde?): View {
-        val wrText = w.wr?.let { t("angemeldetAls", it.kennung, it.name) }.orEmpty()
-        val z1 = Kopfzeile(context).apply { schrift(this, 1.0, s.tinte, true); maxLines = 1 }
-        val z2 = text(if (r != null) wrText else w.veranstaltung, 0.8, s.leise).apply { einzeilig() }
-        if (r != null) z1.setze(texte.name(w.sprache, r.turnier, r.turnierEn), texte.name(w.sprache, r.name, r.nameEn)) else z1.setze(wrText, "")
-        val punkt = View(context)
-        val stand = text("", 0.78, s.leise).apply { einzeilig() }
+        val turnier = text(r?.let { texte.name(w.sprache, it.turnier, it.turnierEn) }.orEmpty(), 0.95, s.tinte).apply { einzeilig() }
+        val runde = text(r?.let { texte.name(w.sprache, it.name, it.nameEn) }.orEmpty(), 0.95, s.tinte).apply { einzeilig() }
+        val titel = ueberschrift(text(when {
+            w.ansicht == Ansicht.START -> t("zumStart")
+            w.ansicht == Ansicht.UEBERSICHT -> t("abschluss")
+            r == null || !r.passt || !r.bekannt -> w.veranstaltung
+            w.ansicht == Ansicht.ABGESENDET && !r.istAjs -> ""
+            else -> name(r.taenze[if (r.istAjs) 0 else w.tanz])
+        }, if (quer) 1.1 else 1.45, s.tinte, true)).apply { einzeilig() }
+        val wer = text(w.wr?.name.orEmpty(), 0.8, s.leise).apply { einzeilig() }
+        val stand = text("", 0.8, s.leise).apply { maxLines = 1 }
         zeiten += {
-            val v = w.verbindung
-            val farbe = when (v) { Verbindung.AN -> s.gut; Verbindung.AUS -> s.fehler; Verbindung.UNKLAR -> s.leise }
+            val aus = w.verbindung == Verbindung.AUS
             val neu = t(w.verbindungstext)
-            if (stand.text.toString() != neu || stand.currentTextColor != (if (v == Verbindung.AUS) s.fehler else s.leise) || punkt.background == null) {
-                stand.text = neu
-                stand.setTextColor(if (v == Verbindung.AUS) s.fehler else s.leise)
-                punkt.background = s.flaeche(farbe, radius = 1.0)
-            }
+            if (stand.text.toString() != neu) stand.text = neu
+            stand.setTextColor(if (aus) s.fehler else s.leise)
+            stand.typeface = if (aus) s.mittel else Typeface.DEFAULT
         }
-        val verbindung = zeile(punkt to festBreit(0.8, 0.8), stand to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.35) })
-        val aa = Taste(context, s, 0.6, 1.0, 2.6).apply {
-            text = "Aa"
-            contentDescription = t("einstellungen")
-            faerbe(Color.TRANSPARENT, s.linie, s.tinte, dick = 1f)
+        val kennung = w.wr?.kennung.orEmpty()
+        val wr = Taste(context, s, 0.65, if (kennung.isEmpty()) 1.0 else if (quer) 1.4 else 1.9, if (quer) 2.6 else 3.4).apply {
+            kleiner = 0.42f
+            if (kennung.isEmpty()) text = "Aa" else beschrifte(kennung, "Aa")
+            contentDescription = listOf(kennung, t("einstellungen")).filter { it.isNotEmpty() }.joinToString(", ")
+            faerbe(s.band, s.band, s.tinte)
             setOnClickListener { zeigeEinstellungen() }
         }
-        val titel = if (breit < 640) spalte(z1, zeile(z2 to LinearLayout.LayoutParams(0, WRAP, 1f), verbindung to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) }))
-        else zeile(spalte(z1, z2) to LinearLayout.LayoutParams(0, WRAP, 1f), verbindung to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) })
-        return zeile(titel to LinearLayout.LayoutParams(0, WRAP, 1f), aa to LinearLayout.LayoutParams(s.e(2.8), WRAP).apply { leftMargin = s.e(0.6) }).apply {
-            setBackgroundColor(s.flaeche)
-            setPadding(s.e(0.8), s.e(0.45), s.e(0.8), s.e(0.45))
+        fun rechts(d: Double = 0.7) = LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(d) }
+        fun rest() = LinearLayout.LayoutParams(0, WRAP, 1f)
+        val oben = zeile(turnier to rest(), runde to rechts())
+        val unten = zeile(wer to rest(), stand to rechts())
+        val links = if (quer) zeile(turnier to rest(), runde to rechts(), titel to rechts(1.2), wer to rechts(1.2), stand to rechts())
+        else spalte(*listOfNotNull(oben.takeIf { r != null }, titel, unten).toTypedArray())
+        return zeile(links to rest(), wr to LinearLayout.LayoutParams(s.e(if (quer) 4.0 else 3.6), WRAP).apply { leftMargin = s.e(0.7) }).apply {
+            setBackgroundColor(s.leiste)
+            setPadding(s.e(0.7), s.e(if (quer) 0.2 else 0.4), s.e(0.5), s.e(if (quer) 0.2 else 0.4))
         }
     }
 
@@ -167,90 +181,133 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     /** Nur wenn die Sitzung endet, während hier noch Ungesendetes liegt; sonst fragt die Startseite nach der PIN. */
     private fun anmeldung() {
         gross(t("pinTitel"))
-        leise(t("pinHinweis"), true)
+        leise(t("pinHinweis"))
         meldung(Satz("pinOffen"), "warn")
         val stellen = List(6) { mitte(text("", 1.6, s.tinte, true)) }
         dazu(zeile(*stellen.map { it to festBreit(2.6, 3.2).apply { setMargins(s.e(0.2), 0, s.e(0.2), 0) } }.toTypedArray()).apply { gravity = Gravity.CENTER }, 0.6)
-        immer += { stellen.forEachIndexed { i, v -> v.text = if (i < w.pin.length) "•" else ""; v.background = s.flaeche(s.flaeche, if (i < w.pin.length) s.akzent else s.linie, 0.5) } }
+        immer += { stellen.forEachIndexed { i, v -> v.text = if (i < w.pin.length) "•" else ""; v.background = s.flaeche(s.papier, if (i < w.pin.length) s.akzent else s.linie, 0.4, 2f) } }
         w.meldung?.let { meldung(it, "fehler") }
-        val tasten = Raster(context, 3, 0, s.e(0.55))
-        fun taste(x: String, hilfe: String? = null, tu: () -> Unit) = tasten.addView(Taste(context, s, 0.8, if (x.length > 1) 1.0 else 1.6, 3.6).apply {
+        val tasten = Raster(context, 3, 0, s.e(0.4))
+        fun taste(x: String, hilfe: String? = null, tu: () -> Unit) = tasten.addView(Taste(context, s, 0.9, 1.6, 3.5).apply {
             text = x
             contentDescription = hilfe
-            faerbe(s.flaeche, s.linie, s.tinte, dick = 1f)
+            faerbe(s.band, s.band, s.tinte)
             setOnClickListener { tu() }
         })
         for (z in 1..9) taste("$z") { w.ziffer(z) }
-        taste(t("leeren")) { w.loescheZiffer(true) }
+        tasten.addView(View(context))
         taste("0") { w.ziffer(0) }
         taste("⌫", t("loeschenHilfe")) { w.loescheZiffer(false) }
         dazu(tasten, 0.6)
     }
 
     private fun auswahl() {
-        gross(t("rundeWaehlen"), false)
+        gross(t("rundeWaehlen"))
         for (r in w.runden) {
-            val k = knopf("", NORMAL) { w.waehleRunde(r.freigabe) }
-            k.frei(r.passt)
-            immer += { k.beschrifte(if (r.passt) "${texte.name(w.sprache, r.turnier, r.turnierEn)} · ${texte.name(w.sprache, r.name, r.nameEn)}${r.tanz?.let { " · " + name(r.taenze[0]) }.orEmpty()}\n${t(if (r.bekannt && w.bogen(r).abgesendet) "abgesendet" else "offen")}" else t("rundeGeaendert")) }
-            dazu(k, 0.6)
+            val name = text("", 1.05, if (r.passt) s.tinte else s.leise, true)
+            val stand = text("", 0.9, s.leise)
+            immer += {
+                name.text = if (r.passt) listOfNotNull(texte.name(w.sprache, r.turnier, r.turnierEn), texte.name(w.sprache, r.name, r.nameEn), r.tanz?.let { name(r.taenze[0]) }).joinToString(", ") else t("rundeGeaendert")
+                stand.text = if (r.passt) t(if (r.bekannt && w.bogen(r).abgesendet) "abgesendet" else "offen") else ""
+            }
+            listenzeile(name, stand, if (r.passt) ({ w.waehleRunde(r.freigabe) }) else null)
         }
     }
+
+    /** Zeile einer Liste: links worum es geht, rechts der Stand. */
+    private fun listenzeile(links: View, rechts: TextView, tu: (() -> Unit)?) {
+        val z = zeile(
+            links to LinearLayout.LayoutParams(0, WRAP, 1f),
+            rechts.apply { gravity = Gravity.END } to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) },
+            text(if (tu == null) "" else "›", 1.4, s.leise).apply { gravity = Gravity.END } to LinearLayout.LayoutParams(s.e(1.2), WRAP),
+        ).apply {
+            minimumHeight = s.e(3.2)
+            setPadding(s.e(0.3), s.e(0.4), s.e(0.3), s.e(0.4))
+            background = RippleDrawable(ColorStateList.valueOf(s.tinte and 0x00ffffff or 0x22000000), null, s.flaeche(Color.WHITE))
+            if (tu != null) { setOnClickListener { tu() }; ViewCompat.setAccessibilityDelegate(this, null) }
+        }
+        dazu(z)
+        dazu(linie())
+    }
+    private fun linie() = View(context).apply { setBackgroundColor(s.linie); minimumHeight = s.strich }
 
     private fun abgesendet(r: Runde) {
         val b = w.bogen(r)
         erledigt {
-            dazu(mitte(text(if (b.abgesendet) "✓" else "…", 3.5, s.gut, true)))
-            gross(if (b.abgesendet) t("gesendet") else t(w.wartetext))
+            gross(if (b.abgesendet) "✓ " + t("gesendet") else t(w.wartetext))
             w.summe(r)?.let { summe ->
-                leise(t("pruefsumme"), true)
-                dazu(mitte(text("$summe", 2.6, s.tinte, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }))
+                leise(t("pruefsumme"))
+                dazu(text("$summe", 2.6, s.tinte, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) })
                 val anders = b.wdsf
                 if (anders != null && anders >= 0 && anders != summe) meldung(Satz("pruefsummeAnders", anders), "fehler")
             }
-            if (b.abgesendet && b.kurz.isNotEmpty()) dazu(mitte(text(t("vergleich", b.kurz), 1.0, s.tinte, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }), 0.4)
-            if (b.abgesendet) leise(t("gesendetHinweis"), true)
+            if (b.abgesendet && b.kurz.isNotEmpty()) dazu(text(t("vergleich", b.kurz), 1.0, s.tinte, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }, 0.4)
+            if (b.abgesendet) leise(t("gesendetHinweis"))
             if (w.restBisRueckkehr != null) {
                 dazu(knopf(t("fertig"), HAUPT) { w.kehreZurueck() }, 1.0)
-                val rest = leise("", true)
+                val rest = leise("")
                 zeiten += { w.restBisRueckkehr?.let { n -> t("zurueckIn", n).let { if (rest.text.toString() != it) rest.text = it } } }
             } else if (w.andereRunden) dazu(knopf(t("naechste"), HAUPT) { w.naechsteRunde() }, 1.0)
-            else leise(t("wartenHinweis"), true)
+            else leise(t("wartenHinweis"))
+        }
+    }
+
+    // --- Startseite der Runde -----------------------------------------------------------------------------
+    /** Was zu werten ist, für wen, und die Tänze mit ihrem Stand. */
+    private fun start(r: Runde) {
+        gross(texte.name(w.sprache, r.turnier, r.turnierEn))
+        dazu(text(texte.name(w.sprache, r.name, r.nameEn), 1.2, s.tinte, true))
+        val n = r.startnummern.size
+        val gruppen = Regeln.heats(r, 0).size
+        dazu(text(if (r.starter.isNotEmpty()) t("starter", n, texte.name(w.sprache, r.starter, r.starterEn)) else if (gruppen > 1) t("paareInGruppen", n, gruppen) else t("paare", n), 1.05, s.tinte), 0.5)
+        if (r.istPlaetze) dazu(text(t("plaetzeBis", Regeln.platzStand(r, w.bogen(r), 0).n), 1.05, s.tinte))
+        else if (r.kreuzvorgabe > 0) dazu(text(t("kreuzeOhneVorgabe", r.kreuzvorgabe), 1.05, s.tinte))
+        w.wr?.let { wr ->
+            dazu(zeile(
+                mitte(text(wr.kennung, 2.0, s.tinte, true)).apply { background = s.flaeche(s.papier, s.tinte, 0.2, 2f); minWidth = s.e(3.2); setPadding(s.e(0.6), s.e(0.1), s.e(0.6), s.e(0.1)) } to LinearLayout.LayoutParams(WRAP, WRAP),
+                text(wr.name, 1.15, s.tinte, true) to LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = s.e(0.8) },
+            ), 0.8)
+        }
+        dazu(linie(), 0.8)
+        tanzliste(r)
+        if (r.taenze.size > 1) leise(t("uebersichtHinweis"))
+        dazu(auswahlleiste(w.sprache, listOf("de" to "Deutsch", "en" to "English")) { w.sprache = it }, 0.9)
+        fussknoepfe(if (w.kannRundeWechseln) knopf("‹ " + t("runden"), TEXT) { w.naechsteRunde() } else null, knopf(name(r.taenze[w.tanz]) + " ›", HAUPT) { w.waehleTanz(w.tanz) })
+    }
+
+    /** Die Tänze mit ihrem Stand; offene lassen sich antippen. */
+    private fun tanzliste(r: Runde) {
+        val b = w.bogen(r)
+        r.taenze.forEachIndexed { i, tz ->
+            val fest = if (r.istAjs) Regeln.allesBestaetigt(r, b) else Regeln.istFest(r, b, i)
+            val (stand, farbe) = when {
+                r.istAjs -> Regeln.maengel(r, b).let { m -> if (m.isEmpty()) "" to s.gut else t(m[0]) to s.fehler }
+                r.istPlaetze -> Regeln.platzStand(r, b, i).let { st -> if (st.ok) "" to s.gut else if (st.vergeben > 0) t("plaetzeOffen", st.vergeben, st.n) to s.fehler else t("offen") to s.leise }
+                else -> Regeln.kreuzStand(r, b, i).let { st ->
+                    (if (st.n == 0 && !fest) t("offen") else if (st.v > 0) t("kreuze", st.n, st.v) else t("kreuzeOhneVorgabe", st.n)) to if (st.ok) s.gut else if (st.n > 0) s.warn else s.leise
+                }
+            }
+            listenzeile(text(name(tz), 1.05, s.tinte), text((if (fest) "✓ " else "") + stand.ifEmpty { t(if (fest) "bestaetigt" else "plaetzeVoll") }, 1.0, farbe, true), if (fest) null else ({ w.waehleTanz(i) }))
         }
     }
 
     // --- Kreuze und Plätze ------------------------------------------------------------------------------
-    private fun reiter(r: Runde) {
-        val b = w.bogen(r)
-        val reihe = LinearLayout(context)
-        var aktiv: View? = null
-        r.taenze.forEachIndexed { i, tz ->
-            val fest = Regeln.istFest(r, b, i)
-            val k = Taste(context, s, 1.5, 1.0, 2.9, true).apply { setPadding(s.e(0.9), 0, s.e(0.9), 0); setOnClickListener { w.waehleTanz(i) } }
-            if (fest) k.contentDescription = "${name(tz)}, ${t("bestaetigt")}"
-            k.isEnabled = !fest
-            immer += {
-                k.beschrifte(name(tz) + if (fest) " ✓" else if (r.istKreuze && Regeln.kreuzStand(r, w.bogen(r), i).zuViele) " !" else "") // nur „zu viele“ markieren
-                if (fest) k.faerbe(s.flaeche, s.linie, s.gut) else k.waehle(i == w.tanz)
-            }
-            if (i == w.tanz) aktiv = k
-            reihe.addView(k, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = s.e(0.4) })
-        }
-        val schieber = android.widget.HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(reihe) }
-        schieber.post { aktiv?.let { schieber.scrollTo(it.left - (schieber.width - it.width) / 2, 0) } } // der gewählte Tanz muss zu sehen sein
-        dazu(schieber, 0.4)
-        tanzkopf(r, w.tanz, null)
-    }
-
-    /** Tanz, daneben die Zahl der Paare und wie viele weiterkommen, bei AJS der Heat. */
-    private fun tanzkopf(r: Runde, i: Int, heat: String?) {
+    /** Zahl der Paare und wie viele weiterkommen (WDSF 7.16), bei AJS davor der Heat. */
+    private fun angaben(r: Runde, i: Int, heat: String? = null) {
         val n = r.startnummern.count { it !in r.taenze[i].ausgefallen }
-        val rechts = heat ?: listOfNotNull(
-            if (r.starter.isNotEmpty()) t("starter", n, texte.name(w.sprache, r.starter, r.starterEn)) else t("paare", n), if (r.taenze[i].solo) t("soloTanz") else null, if (r.kreuzvorgabe > 0) t("weiterkommen", r.kreuzvorgabe) else null,
-        ).joinToString(" · ")
-        val titel = ueberschrift(text(name(r.taenze[i]), if (heat == null) 1.35 else 1.2, s.tinte, true))
-        val daneben = text(rechts, if (heat == null) 1.0 else 1.1, if (heat == null) s.leise else s.tinte, heat != null)
-        dazu(if (width < s.e(18.0)) spalte(titel, daneben) else zeile(titel to LinearLayout.LayoutParams(0, WRAP, 1f), daneben to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) }), 0.3)
+        dazu(text(listOfNotNull(
+            heat, if (r.starter.isNotEmpty()) t("starter", n, texte.name(w.sprache, r.starter, r.starterEn)) else t("paare", n), if (r.taenze[i].solo) t("soloTanz") else null, if (r.kreuzvorgabe > 0) t("weiterkommen", r.kreuzvorgabe) else null,
+        ).joinToString(", "), 0.95, s.leise))
+    }
+    private fun band(links: String, rechts: String): View = zeile(
+        ueberschrift(text(links, 1.05, s.tinte, true)) to LinearLayout.LayoutParams(0, WRAP, 1f), text(rechts, 0.88, s.tinte).apply { gravity = Gravity.END } to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) },
+    ).apply { setBackgroundColor(s.band); setPadding(s.e(0.6), s.e(0.35), s.e(0.6), s.e(0.35)) }
+    /** Feld im Raster: eckig, mit dünner Linie, die es mit den Nachbarn teilt. */
+    private fun feld(groesse: Double, hoehe: Double) = Taste(context, s, 0.0, groesse, hoehe, true).apply { setPadding(0, 0, 0, 0); maxLines = 1 }
+    private fun merktaste(r: Runde, nr: Int, hoehe: Double, rand: Int) = Taste(context, s, 0.0, 1.0, hoehe).apply {
+        setOnClickListener { w.merke(nr) }
+        faerbe(s.papier, rand, s.tinte)
+        immer += { kreise = w.bogen(r).merkpunkte(w.tanz, nr); contentDescription = t("merkpunktTaste", nr, kreise) }
     }
 
     /** Formation: zurück zu den Punkten; darüber, wer punktgleich ist, solange Kreuze oder Plätze fehlen. */
@@ -268,107 +325,124 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     }
     private fun punktsumme(r: Runde, nr: Int) = Regeln.punktsummen(r, w.bogen(r))[r.spalte(nr)].let { if (it < 0) "–" else "$it" }
 
-    /** Merkpunkte des gezeigten Tanzes als Punkte; leer = keine oder abgeschaltet. */
-    private fun merk(r: Runde, nr: Int) = "●".repeat(if (r.merkpunkte) w.bogen(r).merkpunkte(w.tanz, nr) else 0)
-    /** Vorgelesen wird die Nummer mit der Summe, nicht die Merkpunkte. */
     private fun nummerntext(r: Runde, nr: Int) = t("nr", nr) + if (r.gebiete.isEmpty()) "" else ", " + t("punkteSumme", punktsumme(r, nr))
 
+    /** Je Gruppe ein Band, darunter die Felder: oben die Nummer (Kreuz), unten die Merkpunkte. WDSF 7.9: je Heat eine eigene Seite. */
     private fun kreuze(r: Runde) {
         val i = w.tanz
         val alle = Regeln.heats(r, i)
+        val seiten = Regeln.seiten(r, i)
         val aus = r.taenze[i].ausgefallen
+        val gross = weit && !quer
         fun an(nr: Int) = w.bogen(r).werte[i][r.spalte(nr)] == 1
-        if (alle.size > 1) { // je Gruppe eine Seite; innerhalb des Tanzes frei hin und her
-            val wahl = Raster(context, 0, s.e(6.5), s.e(0.4))
-            wahl.fuellend = true
-            alle.forEachIndexed { n, g ->
-                val k = Taste(context, s, 0.6, 1.0, 2.9, true).apply { setOnClickListener { w.waehleHeat(n) } }
-                immer += { k.beschrifte("${t("gruppe", n + 1)} ✕${g.count { an(it) }}"); if (n == w.heat) k.faerbe(s.flaeche, s.akzent, s.akzent, true, 4f) else k.faerbe(s.flaeche, s.linie, s.tinte) }
-                wahl.addView(k)
+        alle.forEachIndexed { n, gruppe ->
+            if (seiten > 1 && n != w.heat) return@forEachIndexed
+            if (alle.size > 1) dazu(band(t("heatVon", n + 1, alle.size), t("paare", gruppe.size)), if (n > 0 && seiten == 1) 0.9 else 0.5)
+            val probe = text("", if (gross) 2.0 else 1.6, s.tinte, true)
+            val raster = Raster(context, 0, maxOf(nummernbreite(r, probe, 0.0), s.e(if (gross) 6.0 else 3.4)), -s.strich)
+            for (nr in gruppe) {
+                val fehlt = nr in aus
+                val k = feld(if (gross) 2.0 else 1.6, if (gross) 4.4 else 3.4).apply { text = "$nr"; eckzeichen = "✕"; setOnClickListener { w.kreuz(nr) } }
+                if (fehlt) { k.paintFlags = k.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG; k.contentDescription = "$nr, ${t("ausgefallen")}" }
+                else if (r.gebiete.isNotEmpty()) immer += { k.contentDescription = nummerntext(r, nr) }
+                immer += { k.waehle(an(nr)); k.frei(!fehlt || an(nr)) } // ein schon gesetztes Kreuz darf weg und neu vergeben werden
+                val kachel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+                kachel.addView(k, LinearLayout.LayoutParams(MATCH, WRAP, 1f))
+                fun darunter(v: View) = kachel.addView(v, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = -s.strich })
+                if (r.gebiete.isNotEmpty() && !fehlt) darunter(mitte(text("", 0.95, s.tinte, true)).apply { background = s.flaeche(s.papier, s.linie); setPadding(0, s.e(0.2), 0, s.e(0.2)); immer += { text = punktsumme(r, nr) } })
+                if (r.merkpunkte && !fehlt) darunter(merktaste(r, nr, if (gross) 3.0 else 2.5, s.linie))
+                raster.addView(kachel)
             }
-            dazu(wahl, 0.5)
+            dazu(raster)
         }
-        val feld = Raster(context, 0, s.e(if (weit) 5.4 else 4.6), s.e(0.55))
-        for (nr in alle[w.heat]) {
-            val fehlt = nr in aus
-            val k = Taste(context, s, 0.8, if (weit) 2.0 else 1.7, if (weit) 5.4 else 4.6, true).apply { text = "$nr"; eckzeichen = "✕"; setOnClickListener { w.kreuz(nr) } }
-            if (fehlt) { k.paintFlags = k.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG; k.contentDescription = "$nr, ${t("ausgefallen")}" }
-            else {
-                if (r.gebiete.isNotEmpty() || r.merkpunkte) immer += {
-                    val klein = listOfNotNull(if (r.gebiete.isEmpty()) null else punktsumme(r, nr), if (r.merkpunkte) merk(r, nr).ifEmpty { null } else null)
-                    if (klein.isEmpty()) k.beschrifte("$nr") else k.beschrifte("$nr", klein.joinToString("\n"))
-                    k.contentDescription = nummerntext(r, nr)
-                }
-                if (r.merkpunkte) k.setOnLongClickListener { w.merke(nr); true } // der Tipp danach zählt nicht mehr als Kreuz
-            }
-            immer += { if (fehlt && !an(nr)) k.faerbe(s.gesperrt, s.linie, s.leise) else k.waehle(an(nr)); k.isEnabled = !fehlt || an(nr) } // ein schon gesetztes Kreuz darf weg und neu vergeben werden
-            feld.addView(k)
-        }
-        dazu(feld, 0.5)
-        if (r.merkpunkte) leise(t("merkpunkte"), false)
+        if (r.merkpunkte) leise(t("merkpunkte"))
         if (r.paarMelden) dazu(zeile(knopf(t("paarFehlt"), NORMAL) { w.paarFehlt() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
-        navigation(r, alle.size) {
-            val st = Regeln.kreuzStand(r, w.bogen(r), i)
-            Zaehler(
-                if (st.v > 0) t("kreuze", st.n, st.v) else t("kreuzeOhneVorgabe", st.n), if (st.ok) s.gut else if (st.zuViele) s.warn else s.tinte,
-                if (st.v == 0 || st.ok) "" else if (st.zuViele) t("kreuzeZuViel", st.n - st.v) else t("kreuzeZuWenig", st.v - st.n),
-            )
-        }
+        navigation(r, zaehlleiste(r, i), seiten)
     }
 
+    /** Verlangt, vorgemerkt (noch ohne Kreuz), gesetzt, was fehlt. */
+    private fun zaehlleiste(r: Runde, i: Int): View {
+        val leiste = LinearLayout(context).apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+        fun stelle(unten: View, stand: () -> Pair<String, Int>): TextView {
+            val oben = mitte(text("", 1.15, s.tinte, true))
+            immer += { val (x, farbe) = stand(); if (oben.text.toString() != x) oben.text = x; oben.setTextColor(farbe); (unten as? TextView)?.setTextColor(farbe) }
+            if (leiste.childCount > 0) leiste.addView(View(context).apply { setBackgroundColor(s.linie) }, LinearLayout.LayoutParams(s.strich, MATCH))
+            leiste.addView(spalte(oben, unten).apply { gravity = Gravity.CENTER; minimumHeight = s.e(2.8); setPadding(0, s.e(0.2), 0, s.e(0.2)) }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            return oben
+        }
+        fun wort(x: String) = mitte(text(x, 0.7, s.tinte)).apply { maxLines = 1 }
+        fun stand() = Regeln.kreuzStand(r, w.bogen(r), i)
+        val v = r.kreuzvorgabe
+        if (v > 0) stelle(wort(t("kreuzeWort"))) { "${stand().v}" to s.tinte }
+        if (r.merkpunkte) for (m in 1..Bogen.MERK_MAX) stelle(Kreise(context, s, m)) {
+            val b = w.bogen(r)
+            "${r.startnummern.count { b.werte[i][r.spalte(it)] != 1 && b.merkpunkte(i, it) == m }}" to s.tinte
+        }
+        stelle(wort(t(if (v > 0) "gesetzt" else "kreuzeWort"))) { "${stand().n}" to s.akzent }
+        if (v > 0) {
+            val unten = wort("")
+            stelle(unten) { stand().let { st ->
+                unten.text = if (st.ok) "" else t(if (st.zuViele) "zuViel" else "zuWenig")
+                unten.visibility = if (st.ok) GONE else VISIBLE
+                (if (st.ok) "✓" else "${kotlin.math.abs(st.v - st.n)}") to if (st.ok) s.gut else if (st.zuViele) s.fehler else s.tinte
+            } }
+        }
+        return leiste
+    }
+
+    /** Je Paar eine Zeile. Vergebene Plätze verschwinden bei den anderen, neben dem eigenen bleibt die Zeile leer; ein Tipp auf den gewählten gibt ihn frei. */
     private fun plaetze(r: Runde) {
         val i = w.tanz
         val aus = r.taenze[i].ausgefallen
         fun stand() = Regeln.platzStand(r, w.bogen(r), i)
         val n = stand().n
+        val gross = weit && !quer
+        dazu(linie(), 0.5)
         for (nr in r.startnummern.sorted()) {
-            val zeile = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(s.e(0.3), s.e(0.3), s.e(0.3), s.e(0.3)) }
-            val nummer = mitte(text("$nr", if (breit < 480) 1.35 else 1.5, s.tinte, true))
-            val summe = mitte(text("", 0.85, s.leise, true))
-            if (r.gebiete.isNotEmpty() && nr !in aus) immer += { summe.text = punktsumme(r, nr); summe.contentDescription = t("punkteSumme", summe.text) }
-            var breite = nummernbreite(r, nummer, if (breit < 480) 2.3 else 2.9)
-            val spalte = when {
-                nr in aus -> nummer
-                r.merkpunkte -> {
-                    val punkte = mitte(text("", 0.7, s.tinte)).apply { maxLines = 1 }
-                    breite = maxOf(breite, punkte.paint.measureText("●".repeat(Bogen.MERK_MAX)).toInt() + s.e(0.2))
-                    val teile = if (r.gebiete.isEmpty()) spalte(nummer, punkte) else spalte(nummer, punkte, summe)
-                    immer += { punkte.text = merk(r, nr); punkte.visibility = if (punkte.text.isEmpty()) GONE else VISIBLE; teile.contentDescription = nummerntext(r, nr) }
-                    teile.apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = s.e(2.9); setOnClickListener { w.merke(nr) } }
-                }
-                r.gebiete.isEmpty() -> nummer
-                else -> spalte(nummer, summe)
-            }
-            zeile.addView(spalte, LinearLayout.LayoutParams(breite, WRAP))
+            val nummer = mitte(text("$nr", if (gross) 2.0 else 1.55, s.tinte, true))
+            val links = spalte(nummer).apply { gravity = Gravity.CENTER_VERTICAL }
+            val breite = nummernbreite(r, nummer, if (gross) 5.0 else 3.2)
+            val zeile = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = s.e(3.5) }
+            zeile.addView(links, LinearLayout.LayoutParams(breite, WRAP))
             if (nr in aus) {
                 nummer.paintFlags = nummer.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 nummer.setTextColor(s.leise)
                 zeile.addView(text(t("ausgefallen"), 1.0, s.leise))
-                zeile.minimumHeight = s.e(2.9)
-                zeile.background = s.flaeche(s.flaeche, s.linie, 0.8)
-                dazu(zeile, 0.4)
+                dazu(zeile)
+                dazu(linie())
                 continue
             }
-            // Bis 7 Plätze in einer Zeile, sonst zwei gleich lange Zeilen.
-            val knoepfe = Raster(context, if (n <= 7) n else (n + 1) / 2, 0, s.e(0.25))
+            if (r.gebiete.isNotEmpty()) links.addView(mitte(text("", 0.85, s.leise, true)).apply { immer += { text = punktsumme(r, nr); contentDescription = t("punkteSumme", text) } })
+            if (r.merkpunkte) links.addView(merktaste(r, nr, 1.8, Color.TRANSPARENT), LinearLayout.LayoutParams(MATCH, WRAP))
+            // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen.
+            val knoepfe = Raster(context, if (n <= 8) n else (n + 1) / 2, 0, -s.strich)
             fun eigener() = w.bogen(r).werte[i][r.spalte(nr)]
             for (p in 1..n) {
-                val k = Taste(context, s, 0.55, 1.15, 2.9, true).apply { text = "$p"; contentDescription = t("nrPlatz", nr, p); setOnClickListener { w.platz(nr, p) } }
-                immer += { if (eigener() == p && p in stand().doppelt) k.faerbe(s.fehler, s.fehler, s.fehlerFlaeche, true) else k.waehle(eigener() == p, s.papier) }
+                val k = feld(1.4, 3.6).apply { contentDescription = t("nrPlatz", nr, p); setOnClickListener { w.platz(nr, p) } }
+                immer += {
+                    val an = eigener() == p
+                    // WDSF 7.20: Den letzten Platz können sich mehrere teilen.
+                    val vergeben = !(r.mehrereLetzte && p == n) && r.startnummern.any { it !in aus && w.bogen(r).werte[i][r.spalte(it)] == p }
+                    val frei = an || (eigener() == 0 && !vergeben)
+                    k.beschrifte(if (frei) "$p" else "")
+                    if (an && p in stand().doppelt) k.faerbe(s.fehler, s.fehler, s.papier, true) else k.waehle(an)
+                    k.frei(frei)
+                }
                 knoepfe.addView(k)
             }
+            immer += { nummer.setTextColor(if (eigener() in stand().doppelt) s.fehler else s.tinte) }
             zeile.addView(knoepfe, LinearLayout.LayoutParams(0, WRAP, 1f))
-            immer += { val doppelt = eigener() in stand().doppelt; zeile.background = s.flaeche(if (doppelt) s.fehlerFlaeche else s.flaeche, if (doppelt) s.fehler else s.linie, 0.8) }
-            dazu(zeile, 0.4)
+            dazu(zeile)
+            (zeile.layoutParams as LinearLayout.LayoutParams).topMargin = -s.strich
         }
-        if (r.merkpunkte) leise(t("merkpunkteNr"), false)
-        navigation(r, 1) {
+        dazu(linie())
+        if (r.merkpunkte) leise(t("merkpunkte"))
+        val zaehler = zaehler {
             val st = stand()
-            Zaehler(
-                if (st.ok) t("plaetzeVoll") else t("plaetzeOffen", st.vergeben, st.n), if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte,
-                (st.doppelt.map { t("platzDoppelt", it) } + if (st.vergeben > 0) st.fehlt.map { t("platzFehlt", it) } else emptyList()).joinToString(" · "),
-            )
+            Zaehler(if (st.ok) t("plaetzeVoll") else t("plaetzeOffen", st.vergeben, st.n), if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte, st.doppelt.joinToString(", ") { t("platzDoppelt", it) })
         }
+        zaehler.setPadding(s.e(0.7), s.e(0.45), s.e(0.7), s.e(0.2))
+        navigation(r, zaehler, 1)
     }
 
     /** So breit wie die längste Startnummer der Runde: Nummern brechen nie um und stehen untereinander. */
@@ -392,68 +466,91 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         return spalte(gross, klein)
     }
 
-    /** Innerhalb des Tanzes geht es vor und zurück, aus ihm heraus nur über „Tanz bestätigen“. */
-    private fun navigation(r: Runde, gruppen: Int, stand: () -> Zaehler) {
-        val teile = mutableListOf<Pair<View, LinearLayout.LayoutParams>>()
-        if (w.heat > 0) teile += knopf(t("zurueck"), NORMAL) { w.waehleHeat(w.heat - 1) }.apply { contentDescription = t("vorigeGruppe") } to LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = s.e(0.5) }
-        val z = zaehler(stand)
-        val eng = w.heat > 0 && width < s.e(18.0) // schmales Handy mit großer Schrift: der Zähler bekommt eine eigene Zeile
-        if (eng) fuss.addView(z, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = s.e(0.4) }) else teile += z to LinearLayout.LayoutParams(0, WRAP, 1f)
-        teile += (if (w.heat < gruppen - 1) knopf(t("weiter"), HAUPT) { w.waehleHeat(w.heat + 1) } else knopf(t("tanzBestaetigen"), HAUPT) { w.bestaetige() }.also { k -> immer += { k.frei(w.kannBestaetigen) } }) to
-            (if (eng) LinearLayout.LayoutParams(0, WRAP, 1f) else LinearLayout.LayoutParams(WRAP, WRAP)).apply { leftMargin = s.e(0.5) }
-        fuss.addView(zeile(*teile.toTypedArray()), LinearLayout.LayoutParams(MATCH, WRAP))
+    /** Links zurück, rechts weiter: innerhalb des Tanzes frei, aus ihm heraus nur über „Tanz bestätigen“. Darunter steht, wohin es danach geht. */
+    private fun navigation(r: Runde, leiste: View, seiten: Int) {
+        val zurueck = if (w.heat > 0 && seiten > 1) knopf("‹ " + t("gruppe", w.heat), TEXT) { w.waehleHeat(w.heat - 1) } else knopf("‹ " + t("zumStart"), TEXT) { w.zeigeStart() }
+        val weiter = if (w.heat < seiten - 1) knopf(t("gruppe", w.heat + 2) + " ›", HAUPT) { w.waehleHeat(w.heat + 1) } else knopf("", HAUPT) { w.bestaetige() }.also { k ->
+            val b = w.bogen(r)
+            val ziel = r.taenze.indices.drop(1).map { (w.tanz + it) % r.taenze.size }.firstOrNull { !Regeln.istFest(r, b, it) }
+            k.kleiner = 0.82f
+            k.beschrifte(t("tanzBestaetigen"), (if (ziel == null) t("abschluss") else name(r.taenze[ziel])) + " ›")
+            k.contentDescription = t("tanzBestaetigen")
+            immer += { k.frei(w.kannBestaetigen) }
+        }
+        fussknoepfe(zurueck, weiter, leiste)
+    }
+
+    /** Handy quer: [darueber] steht links neben den Knöpfen, sonst darüber. */
+    private fun fussknoepfe(links: View?, rechts: View, darueber: View? = null) {
+        val knoepfe = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(s.e(0.4), s.e(if (quer) 0.25 else 0.45), s.e(0.6), s.e(if (quer) 0.25 else 0.45))
+            if (links != null) addView(links, LinearLayout.LayoutParams(WRAP, WRAP))
+            addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            addView(rechts, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.4) })
+            rechts.minimumWidth = s.e(if (weit && !quer) 16.0 else 9.0)
+        }
+        if (quer && darueber != null) fuss.addView(zeile(darueber to LinearLayout.LayoutParams(0, WRAP, 1.1f), knoepfe to LinearLayout.LayoutParams(0, WRAP, 1f)), LinearLayout.LayoutParams(MATCH, WRAP))
+        else {
+            if (darueber != null) fuss.addView(darueber, LinearLayout.LayoutParams(MATCH, WRAP))
+            fuss.addView(knoepfe, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
     }
 
     // --- Punkte je Wertungsgebiet (Formation) ----------------------------------------------------------------
+    /** Spalten sind die Startnummern in Startfolge, Zeilen die Wertungsgebiete, unten die Summe. */
     private fun punkte(r: Runde) {
         val aus = r.taenze[0].ausgefallen
-        val anzahl = r.gebiete.size
-        tanzkopf(r, 0, null)
-        val namen = Raster(context, if (anzahl <= 2 || weit || quer) anzahl else 2, 0, s.e(0.5))
-        for (g in r.gebiete) {
-            val zeilen = mutableListOf<View>(text(g.kuerzel, 1.25, s.aufAkzent, true), text(g.name, 0.78, s.aufAkzent))
-            if (g.nullErlaubt) zeilen += text(t("punkteLift"), 0.85, s.aufAkzent, true)
-            namen.addView(spalte(*zeilen.toTypedArray()).apply { background = s.flaeche(s.akzent, radius = 0.6); setPadding(s.e(0.7), s.e(0.3), s.e(0.7), s.e(0.3)) })
+        angaben(r, 0)
+        val gross = weit && !quer
+        val erste = s.e(2.6)
+        val platz = minOf(width, s.e(56.0)) - inhalt.paddingLeft - inhalt.paddingRight
+        val breite = maxOf(nummernbreite(r, text("", if (gross) 1.3 else 0.95, s.tinte, true), 0.0) - s.e(0.3), (platz - erste) / r.folge.size + s.strich)
+        val seitlich = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+        fun zelle(x: String, groesse: Double, hoehe: Double, grund: Int) = mitte(text(x, groesse, s.tinte, true)).apply { background = s.flaeche(grund, s.linie); height = s.e(hoehe); maxLines = 1 }
+        fun reihe(kopf: View, zellen: List<View>) = LinearLayout(context).apply {
+            addView(kopf, LinearLayout.LayoutParams(erste, WRAP))
+            zellen.forEach { addView(it, LinearLayout.LayoutParams(breite, WRAP).apply { leftMargin = -s.strich }) }
         }
-        dazu(namen, 0.4)
-
-        val liste = Raster(context, if (quer && anzahl <= 2) 2 else 1, 0, s.e(0.35))
-        for (nr in r.folge) {
-            val nummer = mitte(text("$nr", 1.6, s.tinte, true))
-            val teile = mutableListOf<Pair<View, LinearLayout.LayoutParams>>(nummer to LinearLayout.LayoutParams(nummernbreite(r, nummer, 2.6), WRAP))
-            if (nr in aus) {
-                nummer.paintFlags = nummer.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-                nummer.setTextColor(s.leise)
-                teile += text(t("ausgefallen"), 1.0, s.leise) to LinearLayout.LayoutParams(0, WRAP, 1f)
-            } else {
-                r.gebiete.forEachIndexed { i, g ->
+        val tafel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        fun dran(v: View) = tafel.addView(v, LinearLayout.LayoutParams(WRAP, WRAP).apply { if (tafel.childCount > 0) topMargin = -s.strich })
+        dran(reihe(zelle("", 1.0, 2.4, s.papier), r.folge.map { nr -> zelle("$nr", if (gross) 1.3 else 0.95, 2.4, s.papier).apply {
+            if (nr in aus) { paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG; setTextColor(s.leise) }
+            else immer += { val an = w.punktfeld?.nr == nr; background = s.flaeche(if (an) s.marke else s.papier, s.linie); setTextColor(if (an) s.aufMarke else s.tinte) }
+        } }))
+        r.gebiete.forEachIndexed { i, g ->
+            dran(reihe(zelle(g.kuerzel, 1.0, if (quer) 2.8 else 3.5, s.band), r.folge.map { nr ->
+                if (nr in aus) zelle("", 1.0, if (quer) 2.8 else 3.5, s.gesperrt)
+                else feld(1.35, if (quer) 2.8 else 3.5).also { k ->
                     val f = Punktfeld(nr, i)
-                    val k = Taste(context, s, 0.6, 1.5, 3.0, true).apply { setOnClickListener { w.waehlePunktfeld(f) } }
                     var war = false
+                    k.setOnClickListener { w.waehlePunktfeld(f) }
                     immer += {
                         val v = Regeln.punkteVon(r, w.bogen(r))[i][r.spalte(nr)]
                         val an = w.punktfeld == f
-                        k.beschrifte(if (v < 0) "–" else "$v")
-                        k.contentDescription = "${t("nr", nr)}, ${g.kuerzel}: ${k.text}"
-                        k.faerbe(s.flaeche, if (an) s.akzent else s.linie, if (v < 0) s.leise else s.tinte, an, if (an) 4f else 2f)
-                        if (an && !war) k.post { rolle?.let { it.requestChildFocusSichtbar(k) } } // das gewählte Feld darf nicht verdeckt sein
+                        k.beschrifte(if (v < 0) "" else "$v")
+                        k.contentDescription = "${t("nr", nr)}, ${g.kuerzel}: ${if (v < 0) "–" else "$v"}"
+                        k.faerbe(if (an) s.marke else s.papier, s.linie, if (an) s.aufMarke else s.akzent, an)
+                        if (an && !war) k.post { // das gewählte Feld muss zu sehen sein
+                            if (k.isAttachedToWindow && (k.left < seitlich.scrollX || k.right > seitlich.scrollX + seitlich.width)) seitlich.smoothScrollTo(maxOf(0, k.left - erste), 0)
+                        }
                         war = an
                     }
-                    teile += k to LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = s.e(0.4) }
                 }
-                val summe = text("", 1.5, s.tinte, true).apply { maxLines = 1; gravity = Gravity.END }
-                immer += { summe.text = punktsumme(r, nr); summe.contentDescription = t("punkteSumme", summe.text) }
-                teile += summe to LinearLayout.LayoutParams(s.e(2.6), WRAP).apply { rightMargin = s.e(0.3) }
-            }
-            liste.addView(zeile(*teile.toTypedArray()).apply { minimumHeight = s.e(3.0) })
+            }))
         }
-        dazu(liste, 0.3)
+        dran(reihe(zelle("Σ", 1.1, 2.4, s.band), r.folge.map { nr -> zelle("", 1.1, 2.4, s.band).apply { if (nr in aus) contentDescription = t("ausgefallen") else immer += { text = punktsumme(r, nr); contentDescription = t("punkteSumme", text) } } }))
+        dazu(seitlich.apply { addView(tafel) }, 0.4)
+        for (g in r.gebiete) dazu(zeile(
+            text(g.kuerzel, 0.95, s.tinte, true) to LinearLayout.LayoutParams(s.e(2.6), WRAP), text(g.name, 0.95, s.leise) to LinearLayout.LayoutParams(WRAP, WRAP),
+            text(if (g.nullErlaubt) t("punkteLift") else "", 0.95, s.tinte, true) to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.8) },
+        ), 0.35)
 
         // Ein Tipp je Wert; die 0 (Lift) gibt es nur, wo sie erlaubt ist.
         val von = if (r.gebiete.any { it.nullErlaubt }) 0 else 1
         val tasten = r.punkteMax - von + 1
-        val tastatur = Raster(context, if (weit || quer) tasten else (tasten + 1) / 2, 0, s.e(0.35))
-        for (x in von..r.punkteMax) tastatur.addView(Taste(context, s, 0.8, if (quer && breit < 720) 1.05 else 1.35, if (quer) 2.5 else 3.0, true).apply {
+        val tastatur = Raster(context, if (weit || quer) tasten else (tasten + 1) / 2, 0, s.e(0.3))
+        for (x in von..r.punkteMax) tastatur.addView(Taste(context, s, 0.5, if (quer) 1.1 else 1.3, if (quer) 2.3 else 2.8, true).apply {
             text = "$x"
             contentDescription = t("punkteTaste", x)
             maxLines = 1
@@ -461,40 +558,126 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             setOnClickListener { w.punkte(x) }
             immer += {
                 val f = w.punktfeld
+                val an = f != null && Regeln.punkteVon(r, w.bogen(r))[f.gebiet][r.spalte(f.nr)] == x
+                if (an) waehle(true) else faerbe(s.papier, s.linie, s.tinte)
                 frei(f != null && (x > 0 || r.gebiete[f.gebiet].nullErlaubt))
-                waehle(f != null && Regeln.punkteVon(r, w.bogen(r))[f.gebiet][r.spalte(f.nr)] == x)
             }
         })
-        val stand = zaehler { Regeln.punkteOffen(r, w.bogen(r)).size.let { if (it > 0) Zaehler(t("punkteFehlend", it), s.tinte, "") else Zaehler("✓", s.gut, "") } }
+        val wohin = text("", 1.0, s.tinte, true)
+        val offen = text("", 1.0, s.tinte, true)
+        immer += {
+            wohin.text = w.punktfeld?.let { "${t("nr", it.nr)}, ${r.gebiete[it.gebiet].kuerzel}" }.orEmpty()
+            Regeln.punkteOffen(r, w.bogen(r)).size.let { offen.text = if (it > 0) t("punkteFehlend", it) else "✓"; offen.setTextColor(if (it > 0) s.tinte else s.gut) }
+        }
+        val eingabe = spalte(zeile(wohin to LinearLayout.LayoutParams(0, WRAP, 1f), offen to LinearLayout.LayoutParams(WRAP, WRAP)), tastatur).apply {
+            (tastatur.layoutParams as LinearLayout.LayoutParams).topMargin = s.e(0.25)
+            setPadding(s.e(0.6), s.e(0.35), s.e(0.6), s.e(0.1))
+        }
         val weiter = knopf(t(if (r.istPlaetze) "punkteWeiterPlaetze" else "punkteWeiterKreuze"), HAUPT) { w.punkteWeiter() }
         immer += { weiter.frei(w.punkteFertig) }
-        eingabefuss(tastatur, stand, weiter, untereinander = width < s.e(21.0))
-    }
-
-    /** Tastatur und darunter Zähler und Knopf; Handy quer: beides rechts daneben; `untereinander`: für beides nebeneinander ist es zu schmal. */
-    private fun eingabefuss(tastatur: View, stand: View, ok: View, untereinander: Boolean = false) {
-        if (quer) fuss.addView(zeile(tastatur to LinearLayout.LayoutParams(0, WRAP, 1f), spalte(stand, ok) to LinearLayout.LayoutParams(s.e(11.0), WRAP).apply { leftMargin = s.e(0.7) }), LinearLayout.LayoutParams(MATCH, WRAP))
-        else {
-            fuss.addView(tastatur, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = s.e(0.55) })
-            if (untereinander) fuss.addView(spalte(stand, ok), LinearLayout.LayoutParams(MATCH, WRAP))
-            else fuss.addView(zeile(stand to LinearLayout.LayoutParams(0, WRAP, 1f), ok to LinearLayout.LayoutParams(WRAP, WRAP)), LinearLayout.LayoutParams(MATCH, WRAP))
-        }
+        fussknoepfe(knopf("‹ " + t("zumStart"), TEXT) { w.zeigeStart() }, weiter, eingabe)
     }
 
     // --- Absolute Wertung ----------------------------------------------------------------------------------
     private fun zahl(v: Int) = if (v < 0) "–" else "${v / 100}${t("komma")}${"${v % 100}".padStart(2, '0')}"
     private fun komponente(a: AjsVorgabe, i: Int) = a.komponenten.getOrNull(i)?.joinToString(" + ") { it.kuerzel }?.ifEmpty { null } ?: t("ajsWert")
+    private fun ajsWert(r: Runde, f: AjsFeld) = (if (f.zweiter) w.bogen(r).werte2 else w.bogen(r).werte)[0][r.spalte(f.nr)]
 
+    /** Links die Felder, rechts die Säule für das gewählte. Quer auf dem Tablet hat jedes Feld seine eigene Säule. */
     private fun ajs(r: Runde) {
         val a = r.ajs ?: return
         val alle = Regeln.heats(r, 0)
         val heat = alle[w.heat]
         val aus = r.taenze[0].ausgefallen
-        tanzkopf(r, 0, if (alle.size > 1) t("heatVon", w.heat + 1, alle.size) else null)
+        val anzahl = if (a.solo) 2 else 1
+        val felder = heat.filter { it !in aus }.flatMap { nr -> List(anzahl) { AjsFeld(nr, it == 1) } }
+        val nebeneinander = breit >= 900 && hoch >= 560 && felder.size * 76 + 300 <= breit
 
-        val uhrText = text("", 1.0, s.tinte, true)
-        val uhrZeit = text("", if (quer) 1.4 else 1.7, s.tinte, true)
-        val uhr = zeile(uhrText to LinearLayout.LayoutParams(0, WRAP, 1f), uhrZeit to LinearLayout.LayoutParams(WRAP, WRAP)).apply { setPadding(s.e(0.8), s.e(0.15), s.e(0.8), s.e(0.15)) }
+        // Was zu werten ist: Kürzel und voller Name, im Solotanz je Wert.
+        val baender = List(anzahl) { i ->
+            val namen = a.komponenten.getOrNull(i).orEmpty().joinToString(" + ") { it.name }.trim().takeIf { it.isNotEmpty() && it != "+" && !quer }
+            val zeilen = mutableListOf<View>(text(komponente(a, i), 1.15, s.tinte, true))
+            if (namen != null && (hoch >= 760 || nebeneinander)) zeilen += text(namen, 0.8, s.tinte)
+            if (a.nurPraesentation && i == anzahl - 1) zeilen += text(t("nurPraesentation"), 0.85, s.tinte, true)
+            spalte(*zeilen.toTypedArray()).apply { setBackgroundColor(s.band); setPadding(s.e(0.6), s.e(0.3), s.e(0.6), s.e(0.3)) }
+        }
+        dazu(Raster(context, if (nebeneinander) 1 else anzahl, 0, s.e(0.3)).apply { baender.forEach { addView(it) } })
+        val uhr = uhr()
+        if (!quer) angaben(r, 0, if (alle.size > 1) t("heatVon", w.heat + 1, alle.size) else null)
+        dazu(uhr)
+
+        val stand = zaehler { Regeln.ajsOffen(r, w.bogen(r), heat).size.let { if (it > 0) Zaehler(t("ajsFehlend", it), s.tinte, "") else Zaehler("✓", s.gut, "") } }
+        // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.
+        val ok = knopf(t(if (w.letzterHeat && !r.unterschrift) "bestaetigenAbsenden" else "heatBestaetigen"), HAUPT) { w.bestaetige() }
+        immer += { ok.frei(w.kannBestaetigen) }
+        val rand = inhalt.paddingLeft
+
+        if (nebeneinander) {
+            for (nr in heat) if (nr in aus) leise("${t("nr", nr)}: ${t("ausgefallen")}")
+            inhalt.addView(View(context), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            dazu(stand)
+            dazu(ok, 0.5)
+            inhalt.setPadding(rand, s.e(0.5), rand, s.e(0.5))
+            val saeulen = LinearLayout(context).apply { setPadding(0, s.e(0.5), rand, s.e(0.5)) }
+            felder.forEachIndexed { i, f -> saeulen.addView(saeule(r, a, true) { f }, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = s.e(0.35) }) }
+            aussen.addView(LinearLayout(context).apply {
+                addView(inhalt, LinearLayout.LayoutParams(s.e(15.0), MATCH))
+                addView(saeulen, LinearLayout.LayoutParams(0, MATCH, 1f))
+            }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            return
+        }
+
+        inhalt.setPadding(rand, s.e(if (quer) 0.25 else 0.5), rand, s.e(0.3))
+        aussen.addView(begrenze(inhalt), LinearLayout.LayoutParams(MATCH, WRAP))
+        val gross = weit && !quer
+        val liste = Raster(context, 0, maxOf(nummernbreite(r, text("", 1.5, s.tinte, true), 0.0), s.e((if (gross) 6.0 else 4.0) * anzahl)), -s.strich)
+        for (nr in heat) {
+            val nummer = mitte(text("$nr", 1.5, s.tinte, true)).apply { background = s.flaeche(s.papier, s.linie); setPadding(0, s.e(0.15), 0, s.e(0.15)) }
+            val kachel = spalte(nummer)
+            fun darunter(v: View) = kachel.addView(v, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = -s.strich })
+            if (nr in aus) {
+                nummer.paintFlags = nummer.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                nummer.setTextColor(s.leise)
+                nummer.background = s.flaeche(s.gesperrt, s.linie)
+                darunter(mitte(text(t("ausgefallen"), 0.72, s.leise)).apply { background = s.flaeche(s.gesperrt, s.linie); height = s.e(2.8); maxLines = 1 })
+            } else {
+                nummer.setOnClickListener { w.waehleFeld(AjsFeld(nr)) }
+                nummer.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+                immer += { val an = w.feld?.nr == nr; nummer.background = s.flaeche(if (an) s.marke else s.papier, s.linie); nummer.setTextColor(if (an) s.aufMarke else s.tinte) }
+                darunter(Raster(context, anzahl, 0, -s.strich).apply {
+                    for (i in 0 until anzahl) {
+                        val f = AjsFeld(nr, i == 1)
+                        val k = feld(1.25, if (gross) 3.6 else 2.8).apply { setOnClickListener { w.waehleFeld(f) } }
+                        var war = false
+                        immer += {
+                            val v = ajsWert(r, f)
+                            val an = w.feld == f
+                            k.beschrifte(zahl(v))
+                            k.contentDescription = "${t("nr", nr)}, ${komponente(a, i)}: ${zahl(v)}"
+                            k.faerbe(if (an) s.marke else s.papier, s.linie, if (an) s.aufMarke else if (v < 0) s.leise else s.akzent, an)
+                            if (an && !war) k.post { rolle?.zeige(kachel) } // das gewählte Feld darf nicht verdeckt sein
+                            war = an
+                        }
+                        addView(k)
+                    }
+                })
+            }
+            liste.addView(kachel)
+        }
+        val links = ScrollView(context).apply { addView(liste) }
+        rolle = links
+        aussen.addView(begrenze(LinearLayout(context).apply {
+            setPadding(rand, 0, rand, s.e(if (quer) 0.2 else 0.4))
+            addView(links, LinearLayout.LayoutParams(0, MATCH, 1f))
+            addView(saeule(r, a, false) { w.feld }, LinearLayout.LayoutParams(s.e(if (quer) 13.0 else if (gross) 11.0 else 8.2), MATCH).apply { leftMargin = s.e(0.6) })
+        }, MATCH), LinearLayout.LayoutParams(MATCH, 0, 1f))
+        fussknoepfe(stand.apply { setPadding(s.e(0.4), 0, 0, 0) }, ok)
+    }
+
+    private fun uhr(): View {
+        val uhrText = text("", 1.0, s.tinte)
+        val uhrZeit = text("", if (quer) 1.3 else 1.7, s.tinte, true)
+        val uhr = zeile(uhrText to LinearLayout.LayoutParams(0, WRAP, 1f), uhrZeit to LinearLayout.LayoutParams(WRAP, WRAP)).apply { setPadding(s.e(0.6), 0, s.e(0.6), 0) }
         var rot: Boolean? = null
         zeiten += {
             val u = w.uhr
@@ -502,141 +685,99 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             if (u != null) {
                 if (rot != u.rot) {
                     rot = u.rot
-                    uhr.background = if (u.rot) s.flaeche(s.alarm, s.alarm, 0.6) else s.flaeche(s.flaeche, s.linie, 0.6)
+                    uhr.setBackgroundColor(if (u.rot) s.alarm else Color.TRANSPARENT)
                     for (x in listOf(uhrText, uhrZeit)) x.setTextColor(if (u.rot) Color.WHITE else s.tinte)
                 }
                 uhrText.text = t(if (u.bestaetigen) "jetztBestaetigen" else "restzeit")
                 uhrZeit.text = u.text
             }
         }
-        dazu(uhr, 0.3)
-
-        // Was zu werten ist: Kürzel und voller Name, im Solotanz je Wert.
-        val anzahl = if (a.solo) 2 else 1
-        val felder = Raster(context, anzahl, 0, s.e(0.5))
-        for (i in 0 until anzahl) {
-            val namen = a.komponenten.getOrNull(i).orEmpty().joinToString(" + ") { it.name }.trim()
-            val zeilen = mutableListOf<View>(text(komponente(a, i), 1.25, s.aufAkzent, true))
-            if (namen.isNotEmpty() && namen != "+") zeilen += text(namen, 0.78, s.aufAkzent)
-            if (a.nurPraesentation && i == anzahl - 1) zeilen += text(t("nurPraesentation"), 0.85, s.aufAkzent, true)
-            felder.addView(spalte(*zeilen.toTypedArray()).apply { background = s.flaeche(s.akzent, radius = 0.6); setPadding(s.e(0.7), s.e(0.3), s.e(0.7), s.e(0.3)) })
-        }
-        dazu(felder, 0.4)
-
-        val gross = weit && hoch >= 850
-        val liste = Raster(context, if (a.solo) (if (quer) 2 else 1) else if (quer) 3 else 2, 0, s.e(0.35))
-        for (nr in heat) {
-            val s0 = r.spalte(nr)
-            val nummer = mitte(text("$nr", 1.6, s.tinte, true))
-            val teile = mutableListOf<Pair<View, LinearLayout.LayoutParams>>(nummer to LinearLayout.LayoutParams(nummernbreite(r, nummer, 2.6), WRAP))
-            if (nr in aus) {
-                nummer.paintFlags = nummer.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-                nummer.setTextColor(s.leise)
-                teile += text(t("ausgefallen"), 1.0, s.leise) to LinearLayout.LayoutParams(0, WRAP, 1f)
-            } else for (i in 0 until anzahl) {
-                val f = AjsFeld(nr, i == 1)
-                val k = Taste(context, s, 0.6, 1.5, if (gross) 3.8 else 3.0, true).apply { setOnClickListener { w.waehleFeld(f) } }
-                var war = false
-                immer += {
-                    val v = (if (i == 1) w.bogen(r).werte2 else w.bogen(r).werte)[0][s0]
-                    val an = w.feld == f
-                    k.beschrifte(zahl(v))
-                    k.contentDescription = "${t("nr", nr)}, ${komponente(a, i)}: ${zahl(v)}"
-                    k.faerbe(s.flaeche, if (an) s.akzent else s.linie, if (v < 0) s.leise else s.tinte, an, if (an) 4f else 2f)
-                    if (an && !war) k.post { rolle?.let { it.requestChildFocusSichtbar(k) } } // das gewählte Feld darf nicht verdeckt sein
-                    war = an
-                }
-                teile += k to LinearLayout.LayoutParams(0, WRAP, 1f).apply { leftMargin = s.e(0.4) }
-            }
-            liste.addView(zeile(*teile.toTypedArray()).apply { minimumHeight = s.e(if (gross) 3.8 else 3.0) })
-        }
-        dazu(liste, 0.3)
-
-        val tastatur = ajsTastatur(r, a, gross)
-        fun offen() = Regeln.ajsOffen(r, w.bogen(r), heat).size
-        val stand = zaehler { offen().let { if (it > 0) Zaehler(t("ajsFehlend", it), s.tinte, "") else Zaehler("✓", s.gut, "") } }
-        // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.
-        val ok = knopf(t(if (w.letzterHeat && !r.unterschrift) "bestaetigenAbsenden" else "heatBestaetigen"), HAUPT) { w.bestaetige() }
-        immer += { ok.frei(w.kannBestaetigen) }
-        eingabefuss(tastatur, stand, ok)
+        return uhr
     }
 
-    private fun ScrollView.requestChildFocusSichtbar(k: View) {
+    private fun ScrollView.zeige(k: View) {
         if (!k.isAttachedToWindow) return // die Ansicht hat inzwischen gewechselt
         val o = android.graphics.Rect()
         k.getDrawingRect(o)
         offsetDescendantRectToMyCoords(k, o)
-        if (o.top < scrollY || o.bottom > scrollY + height) smoothScrollTo(0, if (o.top < scrollY) o.top - s.e(0.5) else o.bottom - height + s.e(0.5))
+        if (o.top < scrollY || o.bottom > scrollY + height) smoothScrollTo(0, if (o.top < scrollY) o.top else o.bottom - height)
     }
 
-    /** Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil; der springt zum nächsten offenen Feld. */
-    private fun ajsTastatur(r: Runde, a: AjsVorgabe, gross: Boolean): View {
-        fun wert() = w.feld?.let { (if (it.zweiter) w.bogen(r).werte2 else w.bogen(r).werte)[0][r.spalte(it.nr)] } ?: -1
-        val hoehe = if (quer) 2.5 else if (gross) 3.6 else 3.0
-        fun taste(grund: Int, tu: () -> Unit) = Taste(context, s, 0.8, if (quer && breit < 720) 1.05 else 1.35, hoehe, true).apply { maxLines = 1; setPadding(0, 0, 0, 0); faerbe(grund, s.linie, s.tinte, dick = 1f); setOnClickListener { tu() } }
-        fun Taste.stelle(ziel: Int, an: Boolean, grund: Int) {
-            contentDescription = t("ajsTaste", zahl(ziel))
-            frei(ziel in a.min..a.max)
-            waehle(an, grund)
+    /** Die Werte eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil; der springt zum nächsten offenen Feld. */
+    private fun saeule(r: Runde, a: AjsVorgabe, eigene: Boolean, feld: () -> AjsFeld?): View {
+        fun wert() = feld()?.let { ajsWert(r, it) } ?: -1
+        fun setze(v: Int, weiter: Boolean) { feld()?.let { if (eigene) w.waehleFeld(it); w.ajs(v, weiter) } }
+        fun taste(aufschrift: String, rest: Boolean, ziel: () -> Int, an: () -> Boolean, geht: () -> Boolean = { true }, tu: () -> Unit) = feld(if (eigene) 1.1 else 1.2, 0.0).apply {
+            text = aufschrift
+            setOnClickListener { tu() }
+            immer += {
+                contentDescription = (if (eigene) t("nr", feld()!!.nr) + ", " else "") + t("ajsTaste", zahl(ziel()))
+                if (an()) waehle(true) else faerbe(if (rest) s.band else s.papier, s.linie, s.tinte)
+                frei(geht() && ziel() in a.min..a.max)
+            }
         }
+        /** Füllt die Höhe mit gleich hohen Zeilen. */
+        fun fuelle(tasten: List<View>, spalten: Int) = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            tasten.chunked(spalten).forEachIndexed { z, reihe ->
+                addView(LinearLayout(context).apply {
+                    isBaselineAligned = false
+                    reihe.forEachIndexed { i, k -> addView(k, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = -s.strich }) }
+                }, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { if (z > 0) topMargin = -s.strich })
+            }
+        }
+        val saeule = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        if (!quer) {
+            val nummer = mitte(text("", if (eigene) 1.2 else 1.35, s.tinte, true)).apply { setPadding(0, s.e(0.2), 0, s.e(0.2)); maxLines = 2 }
+            immer += {
+                val f = feld()
+                val x = f?.nr?.toString().orEmpty() + if (f != null && a.solo) (if (eigene) "\n" else "  ") + komponente(a, if (f.zweiter) 1 else 0) else ""
+                nummer.text = SpannableString(x).apply { f?.let { setSpan(RelativeSizeSpan(0.65f), "${it.nr}".length, length, 0) } }
+                val fertig = eigene && wert() >= 0
+                nummer.background = s.flaeche(if (!eigene) s.marke else if (fertig) s.akzent else s.band, s.linie)
+                nummer.setTextColor(if (!eigene) s.aufMarke else if (fertig) s.aufAkzent else s.tinte)
+            }
+            saeule.addView(nummer, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+        fun dazu(v: View, gewicht: Float) = saeule.addView(v, LinearLayout.LayoutParams(MATCH, 0, gewicht).apply { if (saeule.childCount > 0) topMargin = -s.strich })
         val teile = Regeln.ajsTeile(a)
         if (teile.isEmpty()) { // ungewöhnliches Raster: jeden Wert einzeln
-            val alleWerte = Raster(context, 0, s.e(4.2), s.e(0.35))
-            for (v in a.min..a.max step maxOf(1, a.schritt)) alleWerte.addView(taste(s.flaeche) { w.ajs(v, true) }.apply { text = zahl(v); immer += { stelle(v, v == wert(), s.flaeche) } })
-            return object : ScrollView(context) {
-                override fun onMeasure(b: Int, h: Int) = super.onMeasure(b, MeasureSpec.makeMeasureSpec((this@Maske.height * 0.4).toInt(), MeasureSpec.AT_MOST))
-            }.apply { addView(alleWerte) }
+            val werte = (a.min..a.max step maxOf(1, a.schritt)).reversed().map { v -> taste(zahl(v), false, { v }, { v == wert() }) { setze(v, true) }.apply { minHeight = s.e(2.6); minimumHeight = s.e(2.6) } }
+            dazu(ScrollView(context).apply { addView(Raster(context, 1, 0, -s.strich).apply { werte.forEach { addView(it) } }) }, 1f)
+            return saeule
         }
-        val ganze = Raster(context, if (weit || quer) 10 else 5, 0, s.e(0.35))
-        for (z in (a.min + 99) / 100..a.max / 100) ganze.addView(taste(s.flaeche) { w.ajs(z * 100, false) }.apply { text = "$z"; immer += { stelle(z * 100, wert() >= 0 && wert() / 100 == z, s.flaeche) } })
-        val rest = Raster(context, teile.size, 0, s.e(0.35))
-        for (teil in teile) rest.addView(taste(s.papier) { if (wert() >= 0) w.ajs(wert() / 100 * 100 + teil, true) }.apply {
-            text = t("komma") + "$teil".padStart(2, '0')
-            immer += { stelle(maxOf(0, wert()) / 100 * 100 + teil, wert() >= 0 && wert() % 100 == teil, s.papier); if (wert() < 0) frei(false) }
-        })
-        return spalte(ganze, rest).apply { (rest.layoutParams as LinearLayout.LayoutParams).topMargin = s.e(0.45) }
+        val ganze = (a.max / 100 downTo (a.min + 99) / 100).map { z -> taste("$z", false, { z * 100 }, { wert() >= 0 && wert() / 100 == z }) { setze(z * 100, false) } }
+        val rest = teile.reversed().map { teil ->
+            taste(t("komma") + "$teil".padStart(2, '0'), true, { maxOf(0, wert()) / 100 * 100 + teil }, { wert() >= 0 && wert() % 100 == teil }, { wert() >= 0 }) { if (wert() >= 0) setze(wert() / 100 * 100 + teil, true) }
+        }
+        if (eigene) { dazu(fuelle(ganze, 1), ganze.size.toFloat()); dazu(fuelle(rest, 1), rest.size.toFloat()) }
+        else dazu(LinearLayout(context).apply {
+            addView(fuelle(ganze, if (quer) 2 else 1), LinearLayout.LayoutParams(0, MATCH, if (quer) 2f else 1f))
+            addView(fuelle(rest, 1), LinearLayout.LayoutParams(0, MATCH, 1f).apply { leftMargin = -s.strich })
+        }, 1f)
+        return saeule
     }
 
     // --- Übersicht und Unterschrift -----------------------------------------------------------------------------
+    /** Alles ist bestätigt: nur noch unterschreiben und absenden. */
     private fun uebersicht(r: Runde) {
-        val b = w.bogen(r)
-        val alles = Regeln.allesBestaetigt(r, b)
-        gross(t("uebersicht"), false)
-        if (!r.istAjs) leise(t("uebersichtHinweis"), false)
-        val tafel = spalte().apply { background = s.flaeche(s.flaeche) }
-        r.taenze.forEachIndexed { i, tz ->
-            val fest = if (r.istAjs) alles else Regeln.istFest(r, b, i)
-            val (stand, farbe) = when {
-                r.istAjs -> Regeln.maengel(r, b).let { m -> if (m.isEmpty()) "" to s.gut else t(m[0]) to s.fehler }
-                r.istPlaetze -> Regeln.platzStand(r, b, i).let { st -> if (st.ok) "" to s.gut else (st.doppelt.map { t("platzDoppelt", it) } + st.fehlt.map { t("platzFehlt", it) }).joinToString(", ") to s.fehler }
-                else -> Regeln.kreuzStand(r, b, i).let { st -> (if (st.v > 0) t("kreuze", st.n, st.v) else t("kreuzeOhneVorgabe", st.n)) to if (st.ok) s.gut else s.warn }
-            }
-            val zeile = zeile(
-                text(name(tz), 1.0, s.tinte) to LinearLayout.LayoutParams(0, WRAP, 1f),
-                text((if (fest) "✓ " else "") + stand.ifEmpty { t("bestaetigt") } + if (fest) "" else "  ›", 1.0, farbe, true).apply { gravity = Gravity.END } to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.5) },
-            ).apply { setPadding(s.e(0.9), s.e(0.7), s.e(0.9), s.e(0.7)) }
-            if (!fest) { zeile.setOnClickListener { w.waehleTanz(i) }; ViewCompat.setAccessibilityDelegate(zeile, null) }
-            if (i > 0) tafel.addView(View(context).apply { setBackgroundColor(s.linie) }, LinearLayout.LayoutParams(MATCH, maxOf(1, dp.toInt())))
-            tafel.addView(zeile, LinearLayout.LayoutParams(MATCH, WRAP))
-        }
-        dazu(tafel, 0.5)
-        if (alles && r.unterschrift) {
+        gross(t("uebersicht"))
+        dazu(linie(), 0.6)
+        tanzliste(r)
+        if (r.unterschrift) {
             dazu(zeile(
-                ueberschrift(text(t("unterschrift") + w.wr?.let { " – ${it.name}" }.orEmpty(), 1.1, s.tinte, true)) to LinearLayout.LayoutParams(0, WRAP, 1f),
-                Taste(context, s, 0.7, 0.9, 2.6).apply { text = t("unterschriftNeu"); setPadding(s.e(0.8), 0, s.e(0.8), 0); faerbe(s.flaeche, s.akzent, s.akzent); setOnClickListener { w.unterschreibe(emptyList()) } } to LinearLayout.LayoutParams(WRAP, WRAP),
-            ), 0.9)
+                ueberschrift(text(t("unterschrift") + w.wr?.let { ", ${it.name}" }.orEmpty(), 1.1, s.tinte, true)) to LinearLayout.LayoutParams(0, WRAP, 1f),
+                knopf(t("unterschriftNeu"), TEXT) { w.unterschreibe(emptyList()) } to LinearLayout.LayoutParams(WRAP, WRAP),
+            ), 0.6)
             val feld = Unterschriftsfeld(context, s, w.striche, (height * 0.45).toInt()) { w.unterschreibe(it) }
             feld.contentDescription = t("unterschrift")
             immer += { feld.setze(w.striche) }
-            dazu(FrameLayout(context).apply { addView(feld, LayoutParams(MATCH, WRAP, Gravity.CENTER_HORIZONTAL)) }, 0.4)
-            leise(t("unterschriftHinweis"), false)
+            dazu(FrameLayout(context).apply { addView(feld, LayoutParams(MATCH, WRAP, Gravity.CENTER_HORIZONTAL)) }, 0.2)
+            leise(t("unterschriftHinweis"))
         }
         val senden = knopf(t("absenden"), HAUPT) { w.frageAbsenden() }
-        immer += { senden.frei(w.kannAbsenden); senden.beschrifte(t(if (alles && w.unterschriftFehlt) "unterschriftFehlt" else "absenden")) }
-        val teile = mutableListOf<Pair<View, LinearLayout.LayoutParams>>()
-        if (!alles) teile += knopf(t("zurWertung"), NORMAL) { w.zeigeWertung() } to LinearLayout.LayoutParams(0, WRAP, 1f).apply { rightMargin = s.e(0.5) }
-        teile += senden to LinearLayout.LayoutParams(0, WRAP, 1f)
-        fuss.addView(zeile(*teile.toTypedArray()), LinearLayout.LayoutParams(MATCH, WRAP))
+        immer += { senden.beschrifte(t(if (w.unterschriftFehlt) "unterschriftFehlt" else "absenden")); senden.frei(w.kannAbsenden) }
+        fussknoepfe(null, senden)
     }
 
     // --- Dialoge ----------------------------------------------------------------------------------------------------
@@ -656,10 +797,10 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
     /** Eigene Ziffern statt der Bildschirmtastatur: Sie verschiebt nichts und verdeckt keinen Knopf. */
     private fun ziffern(n: Nummernfeld): View {
-        val anzeige = mitte(text(n.text, 1.6, s.tinte, true)).apply { background = s.flaeche(s.flaeche, s.akzent, 0.5); accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
-        fun taste(x: String, tu: () -> Unit) = Taste(context, s, 0.8, 1.35, 2.9).apply {
+        val anzeige = mitte(text(n.text, 1.6, s.tinte, true)).apply { background = s.flaeche(s.papier, s.akzent, 0.2, 2f); accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+        fun taste(x: String, tu: () -> Unit) = Taste(context, s, 0.65, 1.35, 2.9).apply {
             text = x
-            faerbe(s.flaeche, s.linie, s.tinte, dick = 1f)
+            faerbe(s.band, s.band, s.tinte)
             setOnClickListener { if (SystemClock.elapsedRealtime() >= dialogAb) { tu(); anzeige.text = n.text } }
         }
         val tasten = Raster(context, 5, 0, s.e(0.35))
@@ -674,7 +815,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private fun zeigeDialog(titel: String, teile: List<View>, knoepfe: List<Dialogknopf>) {
         dialog?.let { removeView(it) }
         val quer = flach
-        val kopf = ueberschrift(text(titel, 1.1, s.tinte, true))
+        val kopf = ueberschrift(text(titel, 1.3, s.tinte))
         val text = ScrollView(context).apply { addView(spalte(*teile.toTypedArray()).apply { for (i in 1 until childCount) (getChildAt(i).layoutParams as LinearLayout.LayoutParams).topMargin = s.e(0.4) }) }
         val leiste = spalte(*knoepfe.map { k -> knopf(k.text, k.art) { if (SystemClock.elapsedRealtime() >= dialogAb) { schliesse(); k.tu() } } }.toTypedArray())
         for (i in 1 until leiste.childCount) (leiste.getChildAt(i).layoutParams as LinearLayout.LayoutParams).topMargin = s.e(0.5)
@@ -689,8 +830,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         }.apply {
             orientation = if (quer) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM
-            background = s.flaeche(s.flaeche, radius = 1.0)
-            setPadding(s.e(1.1), s.e(if (quer) 0.8 else 1.1), s.e(1.1), s.e(if (quer) 0.8 else 1.1))
+            background = s.flaeche(if (s.dunkel) s.leiste else s.papier, radius = 28 * dp / s.em.toDouble())
+            elevation = 6 * dp
+            setPadding(s.e(1.1), s.e(if (quer) 0.8 else 1.2), s.e(1.1), s.e(if (quer) 0.8 else 1.1))
             isClickable = true
             if (quer) {
                 addView(links, LinearLayout.LayoutParams(0, WRAP, 1f))
@@ -701,7 +843,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             }
         }
         dialog = FrameLayout(context).apply {
-            setBackgroundColor(Color.argb(140, 10, 14, 20))
+            setBackgroundColor(Color.argb(120, 0, 0, 0))
             setPadding(s.e(0.8), s.e(0.8), s.e(0.8), s.e(0.8))
             isClickable = true // darunter geht nichts
             ViewCompat.setAccessibilityPaneTitle(this, titel)
@@ -723,9 +865,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val teile = mutableListOf<View>()
             fun <T> wahl(titel: String, jetzt: T, moeglich: List<Pair<T, String>>, setze: (T) -> Unit) {
                 teile += text(titel, 1.0, s.leise)
-                teile += Raster(context, moeglich.size, 0, s.e(0.4)).apply {
-                    for ((x, name) in moeglich) addView(Taste(context, s, 0.6, 1.0, 2.8, true).apply { text = name; waehle(x == jetzt, s.papier); setOnClickListener { setze(x); zeichne(); dialogbau?.invoke() } })
-                }
+                teile += auswahlleiste(jetzt, moeglich) { setze(it); zeichne(); dialogbau?.invoke() }
             }
             wahl(t("sprache"), w.sprache, listOf("de" to "Deutsch", "en" to "English")) { w.sprache = it }
             wahl(t("schrift"), e.schrift, listOf(1 to "A", 2 to "A+", 3 to "A++")) { e.schrift = it }
@@ -733,7 +873,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val summen = w.summen
             if (summen.isNotEmpty()) teile += text(t("pruefsummen"), 1.0, s.leise)
             for (x in summen) teile += zeile(
-                text("${texte.name(w.sprache, x.turnier, x.turnierEn)} · ${texte.name(w.sprache, x.name, x.nameEn)}", 1.0, s.tinte) to LinearLayout.LayoutParams(0, WRAP, 1f),
+                text("${texte.name(w.sprache, x.turnier, x.turnierEn)}, ${texte.name(w.sprache, x.name, x.nameEn)}", 1.0, s.tinte) to LinearLayout.LayoutParams(0, WRAP, 1f),
                 text("${x.zahl}", 1.0, s.tinte, true) to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) },
             )
             val knoepfe = mutableListOf(Dialogknopf(t("schliessen"), HAUPT) {})
@@ -748,30 +888,43 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         dialogbau?.invoke()
     }
 
+    /** Verbundene Felder, von denen eines gilt. */
+    private fun <T> auswahlleiste(jetzt: T, moeglich: List<Pair<T, String>>, setze: (T) -> Unit): View = Raster(context, moeglich.size, 0, -s.strich).apply {
+        for ((x, name) in moeglich) addView(Taste(context, s, 0.0, 1.0, 2.7, true).apply { text = name; waehle(x == jetzt); setOnClickListener { setze(x) } })
+        outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, s.e(0.65).toFloat()) }
+        clipToOutline = true
+        foreground = s.flaeche(Color.TRANSPARENT, s.linie, 0.65)
+    }
+
     // --- Bausteine ---------------------------------------------------------------------------------------------------------
     private fun schrift(v: TextView, groesse: Double, farbe: Int, fett: Boolean) = v.apply {
         setTextSize(TypedValue.COMPLEX_UNIT_PX, s.e(groesse).toFloat())
         setTextColor(farbe)
-        if (fett) typeface = Typeface.create(typeface, Typeface.BOLD)
+        if (fett) typeface = s.mittel
     }
     private fun text(x: String, groesse: Double, farbe: Int, fett: Boolean = false): TextView = schrift(TextView(context), groesse, farbe, fett).apply { text = x }
     private fun TextView.einzeilig() { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
     private fun ueberschrift(v: TextView) = v.apply { ViewCompat.setAccessibilityHeading(this, true) }
-    private fun knopf(x: String, art: Int, tu: () -> Unit) = Taste(context, s, 0.7, 1.0, 3.1).apply {
+    private fun knopf(x: String, art: Int, tu: () -> Unit) = Taste(context, s, 0.65, 1.0, if (quer) 2.7 else 3.1).apply {
         text = x
-        setPadding(s.e(0.9), s.e(0.4), s.e(0.9), s.e(0.4))
-        when (art) { HAUPT -> faerbe(s.akzent, s.akzent, s.aufAkzent); GEFAHR -> faerbe(s.flaeche, s.fehler, s.fehler); else -> faerbe(s.flaeche, s.akzent, s.akzent) }
+        setPadding(s.e(if (art == TEXT) 0.6 else 1.1), s.e(0.25), s.e(if (art == TEXT) 0.6 else 1.1), s.e(0.25))
+        when (art) {
+            HAUPT -> faerbe(s.akzent, s.akzent, s.aufAkzent)
+            GEFAHR -> faerbe(Color.TRANSPARENT, s.fehler, s.fehler)
+            TEXT -> { faerbe(Color.TRANSPARENT, Color.TRANSPARENT, s.akzent); maxLines = 1 }
+            else -> faerbe(Color.TRANSPARENT, s.linie, s.akzent)
+        }
         setOnClickListener { tu() }
     }
     private fun spalte(vararg v: View) = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; v.forEach { addView(it, LinearLayout.LayoutParams(MATCH, WRAP)) } }
     private fun zeile(vararg v: Pair<View, LinearLayout.LayoutParams>) = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; isBaselineAligned = false; v.forEach { (x, p) -> addView(x, p) } }
     private fun festBreit(b: Double, h: Double) = LinearLayout.LayoutParams(s.e(b), s.e(h))
     private fun dazu(v: View, abstand: Double = 0.0) { inhalt.addView(v, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = s.e(abstand) }) }
-    private fun gross(x: String, mittig: Boolean = true) = dazu(ueberschrift(text(x, 1.35, s.tinte, true)).apply { if (mittig) gravity = Gravity.CENTER }, 0.4)
-    private fun leise(x: String, mittig: Boolean) = text(x, 1.0, s.leise).also { if (mittig) it.gravity = Gravity.CENTER; dazu(it, 0.4) }
+    private fun gross(x: String) = dazu(ueberschrift(text(x, 1.45, s.tinte, true)), 0.3)
+    private fun leise(x: String) = text(x, 0.95, s.leise).also { dazu(it, 0.4) }
     private fun erledigt(tu: () -> Unit) { dazu(View(context), 1.2); tu() }
     private fun meldung(x: Satz, art: String): TextView = text(t(x), 1.0, if (art == "fehler") s.fehler else s.tinte, art == "fehler").apply {
-        background = if (art == "fehler") s.flaeche(s.fehlerFlaeche, s.fehler, 0.6, 1f) else s.flaeche(s.warnFlaeche, s.warn, 0.6, 1f)
+        background = if (art == "fehler") s.flaeche(s.fehlerFlaeche, radius = 0.4) else s.flaeche(s.warnFlaeche, radius = 0.4)
         setPadding(s.e(0.9), s.e(0.6), s.e(0.9), s.e(0.6))
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }.also { dazu(it, 0.4) }
@@ -782,6 +935,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         const val HAUPT = 0
         const val NORMAL = 1
         const val GEFAHR = 2
+        const val TEXT = 3
         const val DIALOGSPERRE_MS = 500L
     }
 }

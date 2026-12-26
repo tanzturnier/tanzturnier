@@ -112,6 +112,8 @@ class ProbelaufTest {
         if (a.wertung == null) sicht().filterIsInstance<Button>().firstOrNull { it.isShown && it.isEnabled }?.performClick()
         warte("Maske") { a.wertung?.gezeigteRunde != null || a.wertung?.ansicht == Ansicht.AUSWAHL }
     }
+    /** Von der Startseite der Runde in den ersten Tanz. */
+    private fun oeffne() { warte("Startseite der Runde") { a.wertung?.ansicht == Ansicht.START }; bild("start-${a.wertung!!.gezeigteRunde!!.art}"); a.wertung!!.waehleTanz(0); laeuft() }
     private fun unterschreibe() { a.wertung!!.unterschreibe(listOf(listOf(100, 200, 220, 60, 300, 220, 420, 80), listOf(450, 150, 800, 140))); laeuft() }
     private fun gesichert() = warte("gesichert") { zeigt("Alles übertragen") || a.wertung?.verbindungstext?.schluessel == "gesichert" }
 
@@ -123,7 +125,7 @@ class ProbelaufTest {
         starte()
         finde(zwei) // zwei Rechner im Netz: Die PIN entscheidet
         melde(s.pins["A"]!!)
-        warte("Kreuze") { a.wertung!!.ansicht == Ansicht.KREUZE }
+        oeffne()
         for (nr in listOf(101, 103, 104)) tippe("$nr")
         gesichert()
         bild("kreuze")
@@ -131,15 +133,13 @@ class ProbelaufTest {
 
         // Rechner mitten in der Runde weg, App-Neustart ohne Rechner, weiter werten
         s.weg()
-        tippe("Weiter ▶")
         for (nr in listOf(102, 105)) tippe("$nr")
         warte("Warnung") { a.wertung!!.warnung != null }
         bild("kreuze-ohne-verbindung")
         c.destroy()
         starte()
         assertEquals(Ansicht.KREUZE, a.wertung!!.ansicht)
-        assertTrue(zeigt("5 von 6"))
-        tippe("Weiter ▶")
+        assertTrue(texte().containsAll(listOf("6", "5", "gesetzt", "zu wenig")))
         tippe("108")
         bild("neustart-ohne-rechner")
         laeuft(1000)
@@ -157,13 +157,13 @@ class ProbelaufTest {
         finde(s)
         starte()
         melde(s.pins["A"]!!)
+        oeffne()
         val w = { a.wertung!! }
         fun werte(anzahl: List<Int>) {
             for ((i, n) in anzahl.withIndex()) {
                 warte("Tanz $i") { w().tanz == i }
                 w().gezeigteRunde!!.startnummern.take(n).forEach { w().kreuz(it) }
                 laeuft(600)
-                while (zeigt("Weiter ▶")) tippe("Weiter ▶")
                 tippe("Tanz bestätigen")
                 if (n != 6) { warte("Rückfrage") { zeigt("Trotzdem bestätigen") }; bild("rueckfrage"); laeuft(600); tippe("Trotzdem bestätigen") }
             }
@@ -180,7 +180,7 @@ class ProbelaufTest {
         bild("abgesendet")
         assertTrue(s.befehl("bogen 0 A"), "abgesendet" in s.befehl("bogen 0 A"))
         assertEquals("offen", s.befehl("korrektur 0 A"))
-        warte("Korrektur") { a.wertung?.ansicht == Ansicht.KREUZE }
+        warte("Korrektur") { a.wertung?.ansicht == Ansicht.KREUZE || a.wertung?.ansicht == Ansicht.START }
         bild("korrektur")
         assertEquals("korrektur", w().hinweis(w().gezeigteRunde!!)?.schluessel)
         assertTrue(w().unterschriftFehlt)
@@ -193,11 +193,23 @@ class ProbelaufTest {
         starte()
         melde(s.pins["B"]!!)
         val w = { a.wertung!! }
-        warte("Plätze") { w().ansicht == Ansicht.PLAETZE }
+        oeffne()
+        assertEquals(Ansicht.PLAETZE, w().ansicht)
         val nummern = w().gezeigteRunde!!.startnummern
         for (i in 0..2) {
-nummern.forEachIndexed { k, nr -> tippe(sicht().first { it is Taste && it.contentDescription?.contains("$nr") == true && it.text == "${if (i == 0 && k == 1) 1 else k + 1}" }.contentDescription.toString()) }
-            if (i == 0) { bild("plaetze-doppelt"); assertFalse(w().kannBestaetigen); w().platz(nummern[1], 2); laeuft(); bild("plaetze") }
+            nummern.forEachIndexed { k, nr ->
+                tippe("Nr. $nr, Platz ${k + 1}")
+                if (i == 0 && k == 2) bild("plaetze-halb")
+            }
+            if (i == 0) {
+                w().platz(nummern[1], 1) // nur ein alter Stand kann doppelte Plätze haben
+                laeuft()
+                bild("plaetze-doppelt")
+                assertFalse(w().kannBestaetigen)
+                w().platz(nummern[1], 2)
+                laeuft()
+                bild("plaetze")
+            }
             laeuft(600)
             tippe("Tanz bestätigen")
         }
@@ -247,7 +259,8 @@ nummern.forEachIndexed { k, nr -> tippe(sicht().first { it is Taste && it.conten
         starte()
         melde(s.pins["A"]!!)
         val w = { a.wertung!! }
-        warte("Punkte") { w().ansicht == Ansicht.PUNKTE }
+        oeffne()
+        assertEquals(Ansicht.PUNKTE, w().ansicht)
         for (x in listOf(9, 8, 6)) tippe("$x Punkte")
         bild("punkte-$name")
         for (x in listOf(8, 7, 7, 6, 6, 5, 5, 8, 7, 4, 4, 9, 9)) tippe("$x Punkte")
@@ -294,7 +307,7 @@ nummern.forEachIndexed { k, nr -> tippe(sicht().first { it is Taste && it.conten
         laeuft()
         a.wertung!!.ajs(750, true)
         bild("solo-$name")
-        tippe(sicht().first { it is Taste && it.text == "Aa" }.contentDescription.toString())
+        tippe(sicht().first { it is Taste && it.text.endsWith("Aa") }.contentDescription.toString())
         bild("einstellungen-$name")
     }
     @Test @Config(qualifiers = "de-w800dp-h360dp-land-xhdpi") fun soloQuerDunkel() = solo(8360, "quer", dunkel = true)

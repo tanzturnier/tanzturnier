@@ -442,7 +442,7 @@ private:
     bool istEndrunde(const DigiFreigabe &f) const;
     int kreuzvorgabe(const DigiFreigabe &f) const;
     // WDSF-Turnier (Zertifizierung 7.18): nur genau die Vorgabe gilt, solange noch so viele Paare tanzen.
-    bool merktUndMeldet(const DigiFreigabe &f) const; // Merkpunkte und fehlende Paare: WDSF-Turniere
+    bool meldetPaare(const DigiFreigabe &f) const; // fehlende Paare melden: WDSF-Turniere
     bool kreuzzahlFest(const DigiFreigabe &f) const;
     // Ablage und Protokoll (digiablage.cpp)
     void geaendert(bool sofort = false);

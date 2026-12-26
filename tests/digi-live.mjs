@@ -335,39 +335,46 @@ function seite(ablage = {}) {
     loese(n, e = {}) { for (const f of this.hoerer[n] || []) f({ preventDefault() {}, ...e }); }
     alle(klasse) { return [...((" " + this.className + " ").includes(" " + klasse + " ") ? [this] : []), ...this.kinder.flatMap((k) => k.alle ? k.alle(klasse) : [])]; }
     querySelector(q) { return this.alle(q.slice(1))[0] || (this.fest ? new Knoten(q) : null); }
+    append(...k) { this.kinder.push(...k); }
     focus() {}
   }
   const teile = {}, lager = new Map(), gesendet = [];
   const hole = (id) => (teile[id] ||= Object.assign(new Knoten(id), { fest: true }));
-  const s = runInNewContext(code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, bogenVon, speichereBogen, ansichtKreuze, ansichtPlaetze, tanzkopf, bezeichne, uebernimmAlteBoegen, sprachwahlFest: (x) => { sprache = x; }, fuss: () => document.getElementById('fuss') });"), {
+  const s = runInNewContext(code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, bogenVon, speichereBogen, ansichtKreuze, ansichtPlaetze, tanzangaben, bezeichne, uebernimmAlteBoegen, sprachwahlFest: (x) => { sprache = x; }, fuss: () => document.getElementById('fuss') });"), {
     window: { scrollTo() {} }, crypto: webcrypto, AbortController, setTimeout, clearTimeout, performance,
     localStorage: { getItem: (k) => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, v), removeItem: (k) => lager.delete(k), get length() { return lager.size; }, key: (i) => [...lager.keys()][i] },
     document: { getElementById: hole, createElement: (t) => new Knoten(t) },
     fetch: async (url, o) => { gesendet.push([url, o.body && JSON.parse(o.body)]); return { status: 200, json: async () => ({ gemeldet: true }) }; },
   });
-  const runde = { freigabe: "m1", passt: true, turnierId: 1, runde: 0, art: "kreuze", kreuzvorgabe: 3, merkpunkte: true, paarMelden: true, startnummern: [11, 12, 13, 14, 15],
+  const runde = { freigabe: "m1", passt: true, turnierId: 1, runde: 0, art: "kreuze", kreuzvorgabe: 3, merkpunkte: true, paarMelden: true, kreuzzahlFest: true, startnummern: [11, 12, 13, 14, 15],
                   taenze: [{ name: "Tango", nameEn: "Tango", gruppen: [[11, 13, 15], [12, 14]], ausgefallen: [] }] };
   Object.assign(s.Z, { wr: { id: 1 }, sitzung: null, aktiv: "m1", tanz: 0, heat: 0, auftrag: { runden: [runde] } });
   const ansicht = () => s.ansichtKreuze(runde, s.bogenVon(runde));
   let a = ansicht();
   const nummern = () => a.alle("nummer").map((k) => parseInt(k.text, 10));
   assert.deepEqual(nummern(), [11, 13, 15], "erst der erste Heat, aufsteigend"); // WDSF 7.8, 7.15
-  a.alle("heats")[0].kinder[1].loese("click"); a = ansicht();
+  // Links zurück, rechts weiter; bestätigen lässt sich erst im letzten Heat.
+  const fuss = (n) => s.fuss().alle("fuss-innen")[0].kinder[n];
+  assert.deepEqual([fuss(0).textContent, fuss(1).textContent], ["‹ Start", "Gruppe 2 ›"]);
+  fuss(1).loese("click"); a = ansicht();
   assert.deepEqual(nummern(), [12, 14], "vor zum zweiten Heat");
-  a.alle("heats")[0].kinder[0].loese("click"); a = ansicht();
+  assert.deepEqual([fuss(0).textContent, fuss(1).textContent], ["‹ Gruppe 1", "Tanz bestätigenAbschluss ›"]);
+  fuss(0).loese("click"); a = ansicht();
   assert.deepEqual(nummern(), [11, 13, 15], "zurück zum ersten Heat");
   a.alle("nummer")[1].loese("click"); // WDSF 7.9: ein Tipp genügt
   assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
   s.sprachwahlFest("en");
-  assert.match(s.tanzkopf(runde, 0).textContent, /Tango.*5.*3/); // WDSF 7.16: Tanz, Paare, Weiterkommende
+  assert.match(s.tanzangaben(runde, 0).textContent, /5.*3/); // WDSF 7.16: Paare, Weiterkommende (der Tanz steht im Kopf)
   // WDSF 7.17 und 7.7: Merkpunkte zählen 0 bis 3, werden nicht gesendet und nie zu Kreuzen.
   a = ansicht();
   const revision = s.bogenVon(runde).revision;
   for (const erwartet of [1, 2, 3, 0, 1]) {
-    a.alle("nummer")[0].loese("contextmenu", { button: 2 });
+    a.alle("merk")[0].loese("click");
     a = ansicht();
-    assert.equal((a.alle("nummer")[0].querySelector(".merk") || { text: "" }).text.length, erwartet);
+    assert.equal(a.alle("merk")[0].alle("voll").length, erwartet);
   }
+  // Zählleiste: verlangt, vorgemerkt mit 1, 2, 3 Punkten, gesetzt, was fehlt
+  assert.deepEqual(s.fuss().alle("zaehlleiste")[0].kinder.map((k) => parseInt(k.textContent, 10)), [3, 1, 0, 0, 1, 2]);
   assert.equal(s.bogenVon(runde).revision, revision);
   assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
   assert.ok(!gesendet.some(([, k]) => k && JSON.stringify(k).includes("merk")));
@@ -386,5 +393,27 @@ function seite(ablage = {}) {
   await new Promise((f) => setTimeout(f, 20));
   assert.deepEqual(JSON.parse(JSON.stringify(gesendet.at(-1))), ["/api/digi/v1/runde/m2/paar", { startnummer: 17 }]);
   assert.match(hole("dialogInhalt").textContent, /17/);
+
+  // Ohne feste Kreuzzahl stehen alle Gruppen untereinander auf einer Seite.
+  const national = { ...runde, freigabe: "n1", kreuzzahlFest: false, paarMelden: false };
+  s.Z.heat = 1;
+  a = s.ansichtKreuze(national, s.bogenVon(national));
+  assert.deepEqual(nummern(), [11, 13, 15, 12, 14]);
+  assert.equal(a.alle("band").length, 2);
+  assert.equal(s.Z.heat, 0);
+
+  // Endrunde: Vergebene Plätze sind bei den anderen leer und gesperrt, den eigenen gibt ein Tipp wieder frei.
+  const ende = { ...national, freigabe: "e1", art: "plaetze", kreuzvorgabe: 0, startnummern: [11, 12, 13], taenze: [{ name: "Tango", ausgefallen: [] }] };
+  const plaetze = (r = ende) => { a = s.ansichtPlaetze(r, s.bogenVon(r)); return a.alle("platzzeile").map((z) => z.alle("platz").map((k) => (k.disabled ? "" : k.text))); };
+  assert.deepEqual(plaetze(), Array(3).fill([1, 2, 3].map(String)));
+  a.alle("platz")[1].loese("click");
+  assert.deepEqual(plaetze(), [["", "2", ""], ["1", "", "3"], ["1", "", "3"]]);
+  assert.equal(fuss(1).disabled, true, "bestätigen erst mit allen Plätzen");
+  a.alle("platz")[1].loese("click");
+  assert.deepEqual(plaetze()[1], ["1", "2", "3"]);
+  // WDSF 7.20: Den letzten Platz können sich mehrere teilen.
+  a.alle("platz")[2].loese("click");
+  assert.deepEqual(plaetze()[1], ["1", "2", ""]);
+  assert.deepEqual(plaetze({ ...ende, mehrereLetzte: true })[1], ["1", "2", "3"]);
 }
 console.log("Ansichten: Heats, ein Tipp, Merkpunkte und Paarmeldung bestanden");

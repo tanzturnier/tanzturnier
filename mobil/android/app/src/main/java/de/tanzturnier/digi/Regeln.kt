@@ -269,6 +269,8 @@ object Regeln {
     /** Nächster offener Tanz ab [ab], von vorn weiter; -1 = alle bestätigt. */
     fun offenerTanz(r: Runde, b: Bogen, ab: Int): Int = r.taenze.indices.map { (ab + it) % r.taenze.size }.firstOrNull { !istFest(r, b, it) } ?: -1
 
+    /** WDSF 7.9: je Heat eine eigene Seite; sonst stehen alle Gruppen untereinander. */
+    fun seiten(r: Runde, i: Int) = if (r.istAjs || (r.istKreuze && r.kreuzzahlFest)) heats(r, i).size else 1
     fun heats(r: Runde, i: Int): List<List<Int>> =
         r.taenze[i].gruppen.map { g -> g.filter { it in r.startnummern } }.filter { it.isNotEmpty() }.ifEmpty { listOf(r.startnummern) }
 

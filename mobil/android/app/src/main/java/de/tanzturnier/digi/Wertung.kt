@@ -59,7 +59,7 @@ data class Summe(val turnierId: Int, val runde: Int, val zahl: Int, val turnier:
 }
 
 /** Was die Maske zeigt. */
-enum class Ansicht { VERBINDET, ANMELDUNG, VERDRAENGT, VERSION, WARTEN, AUSWAHL, GEAENDERT, UNBEKANNT, PUNKTE, KREUZE, PLAETZE, AJS, UEBERSICHT, ABGESENDET }
+enum class Ansicht { VERBINDET, ANMELDUNG, VERDRAENGT, VERSION, WARTEN, AUSWAHL, GEAENDERT, UNBEKANNT, START, PUNKTE, KREUZE, PLAETZE, AJS, UEBERSICHT, ABGESENDET }
 enum class Verbindung { AN, AUS, UNKLAR }
 data class Uhr(val sekunden: Int) {
     val text get() = "${sekunden / 60}:${"${sekunden % 60}".padStart(2, '0')}"
@@ -86,7 +86,7 @@ class Wertung(
     private var sprachwahl: Pair<String, String>? = null   // wofür, Sprache
     var tanz = 0; private set
     var heat = 0; private set
-    private var uebersicht = false
+    private var startseite = false              // Startseite der Runde, bis der erste Tanz geöffnet ist
     var feld: AjsFeld? = null; private set      // darein schreibt die AJS-Tastatur
     private var punkteingabe: String? = null    // Formation: Freigabe, deren Punkteingabe offen ist
     var punktfeld: Punktfeld? = null; private set // darein schreibt die Punkttastatur
@@ -355,7 +355,7 @@ class Wertung(
             val alt = b.alsJson()
             b.gleicheAb(r)?.let {
                 hinweise[r.freigabe] = it
-                if (r.freigabe == aktiv) { striche = emptyList(); tanz = 0; heat = 0; uebersicht = false }
+                if (r.freigabe == aktiv) { striche = emptyList(); tanz = 0; heat = 0; startseite = false }
             }
             if (b.alsJson() != alt) speichere(r, b)
             if (b.abgesendet) merkeSumme(r)
@@ -465,6 +465,7 @@ class Wertung(
         val r = aktiveRunde?.takeIf { it.passt && it.bekannt } ?: return
         val b = bogen(r)
         if (sitzung == null || b.abgesendet || b.ausstehend) return
+        startseite = false
         tu(r, b)
         b.revision++
         speichere(r, b)
@@ -479,6 +480,7 @@ class Wertung(
         val r = aktiveRunde?.takeIf { it.passt && it.bekannt && it.merkpunkte } ?: return
         val b = bogen(r)
         if (sitzung == null || b.abgesendet || b.ausstehend || nr in r.taenze[tanz].ausgefallen) return
+        startseite = false
         b.merkeWeiter(tanz, nr)
         speichere(r, b)
         zeige()
@@ -515,9 +517,11 @@ class Wertung(
         aendere { r, b -> Regeln.uebernimmPunkte(r, b); punkteingabe = null; punktfeld = null }
     }
     fun aenderePunkte() { punkteingabe = aktiv; zeige() }
-    fun waehleTanz(i: Int) { tanz = i; heat = 0; uebersicht = false; zeige() }
-    fun waehleHeat(h: Int) { heat = h; zeige() }
-    fun zeigeWertung() { uebersicht = false; zeige() }
+    fun waehleTanz(i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
+    fun waehleHeat(h: Int) { heat = h; startseite = false; zeige() }
+    fun zeigeStart() { startseite = true; zeige() }
+    /** Zurück zur Auswahl, wenn mehrere Runden offen sind. */
+    val kannRundeWechseln get() = wertbar.count { !bogen(it).abgesendet } > 1
     fun waehleRunde(freigabe: String) { waehle(freigabe); zeige() }
     fun naechsteRunde() { aktiv = null; merkeSitzung(); zeige() }
     private fun waehle(freigabe: String) {
@@ -525,7 +529,8 @@ class Wertung(
         merkeSitzung()
         tanz = 0
         heat = 0
-        uebersicht = false
+        // Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
+        startseite = aktiveRunde?.let { it.passt && it.bekannt && !it.istAjs && bogen(it).revision == 0 } == true
         feld = null
         punktfeld = null
         striche = emptyList()
@@ -573,7 +578,7 @@ class Wertung(
     private fun bestaetigeTanz(i: Int) = aendere { r, b ->
         b.fest = r.taenze.mapIndexed { n, t -> if (n == i) (t.stand ?: 0).takeIf { it != 0 } ?: 1 else b.fest.getOrElse(n) { 0 } }
         val offen = Regeln.offenerTanz(r, b, i)
-        if (offen < 0) uebersicht = true else tanz = offen
+        if (offen >= 0) tanz = offen
         heat = 0
     }
     val kannBestaetigen: Boolean get() {
@@ -736,7 +741,7 @@ class Wertung(
         }
         tanz = tanz.coerceIn(r.taenze.indices)
         if (Regeln.istFest(r, b, tanz)) { val offen = Regeln.offenerTanz(r, b, tanz); if (offen >= 0) { tanz = offen; heat = 0 } }
-        heat = heat.coerceIn(Regeln.heats(r, tanz).indices)
+        heat = heat.coerceIn(0, Regeln.seiten(r, tanz) - 1)
     }
 
     /** Die Punkteingabe bleibt offen, bis „Weiter“ getippt ist; gewählt ist immer ein gültiges Feld. */
@@ -763,7 +768,8 @@ class Wertung(
         if (!r.bekannt) return Ansicht.UNBEKANNT
         val b = bogen(r)
         if (b.abgesendet || b.ausstehend) return Ansicht.ABGESENDET
-        if (uebersicht || Regeln.allesBestaetigt(r, b)) return Ansicht.UEBERSICHT
+        if (Regeln.allesBestaetigt(r, b)) return Ansicht.UEBERSICHT
+        if (startseite && !r.istAjs) return Ansicht.START
         // Formation: erst die Punkte je Wertungsgebiet, dann Kreuze oder Plätze.
         if (r.gebiete.isNotEmpty() && !r.istAjs && (punkteingabe == r.freigabe || Regeln.punkteOffen(r, b).isNotEmpty())) return Ansicht.PUNKTE
         return if (r.istAjs) Ansicht.AJS else if (r.istPlaetze) Ansicht.PLAETZE else Ansicht.KREUZE
@@ -779,7 +785,7 @@ class Wertung(
     val warnung: Satz? get() = when {
         speicherfehler -> Satz("speicherVoll")
         fremd -> Satz("fremd")
-        verbindung == Verbindung.AUS && ansicht in listOf(Ansicht.PUNKTE, Ansicht.KREUZE, Ansicht.PLAETZE, Ansicht.AJS, Ansicht.UEBERSICHT, Ansicht.VERBINDET) -> Satz("ohneVerbindung")
+        verbindung == Verbindung.AUS && ansicht in listOf(Ansicht.START, Ansicht.PUNKTE, Ansicht.KREUZE, Ansicht.PLAETZE, Ansicht.AJS, Ansicht.UEBERSICHT, Ansicht.VERBINDET) -> Satz("ohneVerbindung")
         else -> null
     }
     val verbindung: Verbindung get() = when {

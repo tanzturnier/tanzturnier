@@ -1,4 +1,4 @@
-// Farben, Tasten und Anordnung der Wertungsmaske, wie src/server/web/digi/digi.css.
+// Farben, Tasten und Anordnung der Wertungsmaske, Farbbedeutung wie src/server/web/digi/digi.css, Bedienelemente von Apple.
 // Angeordnet wird von Hand: Jeder Baustein sagt über sizeThatFits, wie hoch er bei gegebener Breite ist.
 // Gegenstück: mobil/android/…/Bausteine.kt.
 import UIKit
@@ -8,23 +8,30 @@ struct Stil {
     let dunkel: Bool
     let em: CGFloat
     private func f(_ hell: Int, _ nacht: Int) -> UIColor { UIColor(hex: dunkel ? nacht : hell) }
-    var papier: UIColor { f(0xf4f1ea, 0x0f141a) }
-    var flaeche: UIColor { f(0xffffff, 0x1a222c) }
-    var tinte: UIColor { f(0x1d2330, 0xeef1f4) }
-    var leise: UIColor { f(0x5b6372, 0xa3adba) }
-    var linie: UIColor { f(0xc9c3b4, 0x334050) }
-    var akzent: UIColor { f(0x1d4f6e, 0xe0b64a) }
-    var aufAkzent: UIColor { f(0xffffff, 0x141a21) }
-    var gut: UIColor { f(0x1f7a45, 0x5fd08f) }
-    var warn: UIColor { f(0x9a5b00, 0xf0b44c) }
-    var warnFlaeche: UIColor { f(0xfff1d6, 0x3a2d12) }
-    var fehler: UIColor { f(0xb3261e, 0xff8a80) }
-    var fehlerFlaeche: UIColor { f(0xfde4e1, 0x3d1b19) }
-    var gesperrt: UIColor { f(0xe4e0d6, 0x252e39) }
-    let alarm = UIColor(hex: 0xb3261e)
+    /// Systemfarbe im gewählten Schema, auch für Rahmen.
+    private func f(_ system: UIColor) -> UIColor { system.resolvedColor(with: UITraitCollection(userInterfaceStyle: dunkel ? .dark : .light)) }
+    // Blau ist, was der Wertungsrichter eingetragen hat, Gelb das Feld, in das gerade geschrieben wird, Rot nur für Fehler.
+    var papier: UIColor { f(.systemBackground) }
+    var gruppiert: UIColor { f(.systemGroupedBackground) }          // hinter Listen
+    var liste: UIColor { f(.secondarySystemGroupedBackground) }
+    var leiste: UIColor { dunkel ? f(.secondarySystemBackground) : f(.systemBackground) }
+    var tinte: UIColor { f(.label) }
+    var leise: UIColor { f(0x5c5c61, 0xaeaeb2) }
+    var linie: UIColor { f(.systemGray3) }
+    var akzent: UIColor { f(.systemBlue) }
+    let aufAkzent = UIColor.white
+    var gut: UIColor { f(0x1b6b3c, 0x7fd3a0) }
+    var warn: UIColor { f(0x8a4b00, 0xf3bd6b) }
+    var warnFlaeche: UIColor { f(0xfdeccb, 0x41321a) }
+    var fehler: UIColor { f(0xc4161c, 0xff8a84) }
+    var fehlerFlaeche: UIColor { f(0xfbe0df, 0x4a2220) }
+    var band: UIColor { f(.systemGray5) }
+    var marke: UIColor { f(.systemYellow) }
+    let aufMarke = UIColor.black
+    let alarm = UIColor(hex: 0xb3141d)
 
     func e(_ x: Double) -> CGFloat { (CGFloat(x) * em).rounded() }
-    @MainActor func faerbe(_ v: UIView, _ grund: UIColor, _ rand: UIColor = .clear, _ radius: Double = 0.7, _ dick: CGFloat = 2) {
+    @MainActor func faerbe(_ v: UIView, _ grund: UIColor, _ rand: UIColor = .clear, _ radius: Double = 0, _ dick: CGFloat = 1) {
         v.backgroundColor = grund
         v.layer.cornerRadius = e(radius)
         v.layer.borderColor = rand.cgColor
@@ -52,6 +59,8 @@ extension UIView {
 /// Untereinander, alle in voller Breite. Verborgene Teile brauchen keinen Platz.
 final class Spalte: UIView {
     var rand = UIEdgeInsets.zero
+    /// Ist mehr Höhe da als nötig, bekommt sie der erste Teil.
+    var streckt = false
     private var teile: [(v: UIView, abstand: CGFloat)] = []
 
     convenience init(_ v: [UIView], abstand: CGFloat = 0) {
@@ -71,8 +80,10 @@ final class Spalte: UIView {
         super.layoutSubviews()
         let innen = max(0, bounds.width - rand.left - rand.right)
         var y = rand.top
+        var mehr = streckt ? max(0, bounds.height - hoehe(bei: bounds.width)) : 0
         for t in teile where !t.v.isHidden {
-            let h = t.v.hoehe(bei: innen)
+            let h = t.v.hoehe(bei: innen) + mehr
+            mehr = 0
             t.v.frame = CGRect(x: rand.left, y: y + t.abstand, width: innen, height: h)
             y += t.abstand + h
         }
@@ -131,16 +142,14 @@ final class Zeile: UIView {
 
 /// Gleich breite Spalten: feste Zahl oder so viele, wie mit `mindest` Breite passen.
 final class Raster: UIView {
-    /// Wenige Teile nehmen die ganze Breite ein (nur ohne feste Spaltenzahl).
-    var fuellend = false
     private let spalten: Int
     private let mindest: CGFloat
-    private let luecke: CGFloat
+    private let luecke: CGFloat // negativ: Felder teilen sich ihre Linie
     init(_ spalten: Int, mindest: CGFloat = 0, luecke: CGFloat) { self.spalten = spalten; self.mindest = mindest; self.luecke = luecke; super.init(frame: .zero) }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
 
     private func anordnung(_ gesamt: CGFloat) -> (n: Int, breite: CGFloat, hoehen: [CGFloat]) {
-        let n = spalten > 0 ? spalten : min(fuellend ? max(1, subviews.count) : .max, max(1, Int((gesamt + luecke) / (mindest + luecke))))
+        let n = spalten > 0 ? spalten : max(1, Int((gesamt + luecke) / (mindest + luecke)))
         let b = max(0, (gesamt - luecke * CGFloat(n - 1)) / CGFloat(n))
         return (n, b, stride(from: 0, to: subviews.count, by: n).map { a in subviews[a..<min(subviews.count, a + n)].map { $0.hoehe(bei: b) }.max() ?? 0 })
     }
@@ -220,12 +229,10 @@ final class Taste: UIControl {
     var eckzeichen = "" // klein oben rechts, solange die Taste gewählt ist
     /// Vorgelesener Name, wenn er von der Aufschrift abweicht.
     var hilfe: String?
-    /// Nach langem Druck; der Tipp selbst zählt dann nicht mehr.
-    var beiLangemDruck: (() -> Void)? {
-        didSet { if oldValue == nil && beiLangemDruck != nil { addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(lange))) } }
-    }
+    /// 0 bis 3 Merkpunkte als Kreise statt einer Aufschrift.
+    var kreise: Kreise? { didSet { if let k = kreise { k.isUserInteractionEnabled = false; addSubview(k) } } }
     private(set) var an = false
-    private var matt = false
+    private var soll: (UIColor, UIColor, UIColor) = (.clear, .clear, .black)
     private let ecke = UILabel()
     private let s: Stil
     private let radius: Double
@@ -237,7 +244,7 @@ final class Taste: UIControl {
         hoch = s.e(hoehe)
         polster = UIEdgeInsets(top: s.e(0.2), left: s.e(0.25), bottom: s.e(0.2), right: s.e(0.25))
         super.init(frame: .zero)
-        schrift.font = .boldSystemFont(ofSize: s.e(groesse))
+        schrift.font = .systemFont(ofSize: s.e(groesse), weight: .semibold)
         schrift.textAlignment = .center
         schrift.adjustsFontSizeToFitWidth = true
         schrift.minimumScaleFactor = 0.6
@@ -251,39 +258,30 @@ final class Taste: UIControl {
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
 
-    func faerbe(_ grund: UIColor, _ rand: UIColor, _ farbe: UIColor, an: Bool = false, dick: CGFloat = 2) {
+    func faerbe(_ grund: UIColor, _ rand: UIColor, _ farbe: UIColor, an: Bool = false) {
         self.an = an
+        soll = (grund, rand, farbe)
+        male()
+    }
+    private func male() {
+        let (grund, rand, farbe) = isEnabled ? soll : (s.band, radius == 0 ? s.linie : s.band, s.leise)
         schrift.textColor = farbe
         ecke.textColor = farbe
         ecke.text = eckzeichen
         ecke.isHidden = !an || eckzeichen.isEmpty
-        s.faerbe(self, grund, rand, radius, dick)
+        s.faerbe(self, grund, rand, radius)
     }
     /// Übliche Farben einer wählbaren Taste.
-    func waehle(_ an: Bool, _ grund: UIColor? = nil) {
-        if an { faerbe(s.akzent, s.akzent, s.aufAkzent, an: true) } else { faerbe(grund ?? s.flaeche, s.linie, s.tinte) }
+    func waehle(_ an: Bool) {
+        if an { faerbe(s.akzent, s.akzent, s.aufAkzent, an: true) } else { faerbe(s.papier, s.linie, s.tinte) }
     }
-    func frei(_ ja: Bool) { isEnabled = ja; matt = !ja; zeigeDruck() }
+    func frei(_ ja: Bool) { isEnabled = ja; male() }
     func beschrifte(_ t: String) {
         if schrift.text == t { return }
         schrift.text = t
         schrift.numberOfLines = t.contains(" ") || t.contains("\n") ? 0 : 1 // ein einzelnes Wort wird eher kleiner als umbrochen
     }
-    /// Zweite, kleine Zeile unter der Aufschrift. Die Farbe setzt danach `faerbe` oder `waehle`.
-    func beschrifte(_ t: String, klein: String) {
-        if schrift.text == "\(t)\n\(klein)" { return }
-        let gross = schrift.font.pointSize
-        let neu = NSMutableAttributedString(string: "\(t)\n", attributes: [.font: UIFont.boldSystemFont(ofSize: gross)])
-        neu.append(NSAttributedString(string: klein, attributes: [.font: UIFont.boldSystemFont(ofSize: (gross * 0.48).rounded())]))
-        schrift.numberOfLines = 0
-        schrift.attributedText = neu
-        schrift.textAlignment = .center
-    }
-
-    @objc private func lange(_ g: UILongPressGestureRecognizer) { if g.state == .began { beiLangemDruck?() } }
-
-    override var isHighlighted: Bool { didSet { zeigeDruck() } }
-    private func zeigeDruck() { alpha = matt ? 0.42 : isHighlighted ? 0.7 : 1 }
+    override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.5 : 1 } }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         let g = schrift.sizeThatFits(CGSize(width: max(0, size.width - polster.left - polster.right), height: .greatestFiniteMagnitude))
@@ -292,6 +290,7 @@ final class Taste: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         schrift.frame = bounds.inset(by: polster)
+        kreise?.frame = bounds
         let g = ecke.sizeThatFits(bounds.size)
         ecke.frame = CGRect(x: bounds.width - s.e(0.4) - g.width, y: s.e(0.2), width: g.width, height: g.height)
     }
@@ -322,38 +321,162 @@ final class Tippzeile: UIControl {
     override func layoutSubviews() { super.layoutSubviews(); inhalt.frame = bounds }
 }
 
-/// „Turnier · Runde“: Wird es eng, verliert nur das Turnier Zeichen, die Runde bleibt lesbar.
-final class Kopfzeile: UIView {
-    private let schrift: UILabel
-    private let turnier: String
-    private let runde: String
-    init(_ schrift: UILabel, _ turnier: String, _ runde: String) {
-        self.schrift = schrift
-        self.turnier = turnier
-        self.runde = runde
+/// Drei Kreise, davon `n` gefüllt.
+final class Kreise: UIView {
+    var n: Int { didSet { if n != oldValue { setNeedsDisplay() } } }
+    private let radius: CGFloat
+    private let farbe: UIColor
+    init(_ n: Int, radius: CGFloat, farbe: UIColor) {
+        self.n = n
+        self.radius = radius
+        self.farbe = farbe
         super.init(frame: .zero)
-        schrift.numberOfLines = 1
-        schrift.text = turnier + ende
-        addSubview(schrift)
-        isAccessibilityElement = true
-        accessibilityLabel = [turnier, runde].filter { !$0.isEmpty }.joined(separator: " · ")
-        accessibilityTraits = .header
+        isOpaque = false
+        backgroundColor = .clear
+        contentMode = .redraw
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
-    private var ende: String { runde.isEmpty ? "" : turnier.isEmpty ? runde : " · \(runde)" }
-    private func breite(_ t: String) -> CGFloat { NSAttributedString(string: t, attributes: [.font: schrift.font as Any]).size().width.rounded(.up) }
+    override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: min(size.width, radius * 7.6), height: (radius * 3).rounded(.up)) }
+    override func draw(_ rect: CGRect) {
+        farbe.set()
+        for i in 0..<Bogen.merkMax {
+            let x = bounds.midX + (CGFloat(i) - CGFloat(Bogen.merkMax - 1) / 2) * radius * 2.6
+            let k = UIBezierPath(ovalIn: CGRect(x: x - radius, y: bounds.midY - radius, width: 2 * radius, height: 2 * radius))
+            k.lineWidth = 1.5
+            k.stroke()
+            if i < n { k.fill() }
+        }
+    }
+}
 
-    override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: min(size.width, breite(turnier + ende)), height: schrift.font.lineHeight.rounded(.up)) }
+/// Ein Knopf des Systems. Vermessen wird selbst, damit er in die Anordnung von Hand passt.
+final class Knopf: UIButton {
+    enum Art { case haupt, normal, gefahr, schlicht }
+    var mindestbreite: CGFloat = 0
+    private let s: Stil
+    private let hoch: CGFloat
+    private var groesse = 1.0
+    private var titel = ""
+    private var unten = ""
+    private var bild: String?
+
+    /// `bild`: Pfeil zurück vor oder weiter hinter der Aufschrift.
+    init(_ s: Stil, _ art: Art, hoch: Double, _ titel: String, bild: String? = nil, _ tu: @escaping () -> Void) {
+        self.s = s
+        self.hoch = s.e(hoch)
+        self.bild = bild
+        super.init(frame: .zero)
+        var k: UIButton.Configuration
+        switch art {
+        case .haupt: k = .filled(); k.baseBackgroundColor = s.akzent; k.baseForegroundColor = s.aufAkzent
+        case .normal: k = .gray(); k.baseForegroundColor = s.akzent
+        case .gefahr: k = .gray(); k.baseForegroundColor = s.fehler
+        case .schlicht: k = .plain(); k.baseForegroundColor = s.akzent
+        }
+        k.cornerStyle = .large
+        k.titleAlignment = .center
+        k.titleLineBreakMode = .byWordWrapping
+        k.contentInsets = NSDirectionalEdgeInsets(top: s.e(0.3), leading: s.e(art == .schlicht ? 0.4 : 1), bottom: s.e(0.3), trailing: s.e(art == .schlicht ? 0.4 : 1))
+        if let bild {
+            k.image = UIImage(systemName: bild)
+            k.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: s.e(0.85), weight: .semibold)
+            k.imagePlacement = bild == "chevron.left" ? .leading : .trailing
+            k.imagePadding = s.e(0.3)
+        }
+        configuration = k
+        addAction(UIAction { _ in tu() }, for: .touchUpInside)
+        beschrifte(titel)
+    }
+    required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
+
+    private func gesetzt(_ x: String, _ groesse: Double, _ weight: UIFont.Weight) -> NSAttributedString {
+        NSAttributedString(string: x, attributes: [.font: UIFont.systemFont(ofSize: s.e(groesse), weight: weight)])
+    }
+    func frei(_ ja: Bool) { isEnabled = ja }
+    /// `klein`: zweite Zeile unter der Aufschrift.
+    func beschrifte(_ t: String, klein: String = "", groesse: Double = 1) {
+        if titel == t && unten == klein { return }
+        titel = t
+        unten = klein
+        self.groesse = groesse
+        configuration?.attributedTitle = AttributedString(gesetzt(t, groesse, .semibold))
+        configuration?.attributedSubtitle = klein.isEmpty ? nil : AttributedString(gesetzt(klein, 0.82, .regular))
+    }
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        guard let k = configuration else { return super.sizeThatFits(size) }
+        let neben = k.contentInsets.leading + k.contentInsets.trailing + (bild == nil ? 0 : s.e(0.3) + s.e(0.9))
+        let raum = CGSize(width: max(1, size.width - neben), height: .greatestFiniteMagnitude)
+        var b: CGFloat = 0, h = k.contentInsets.top + k.contentInsets.bottom
+        for x in [gesetzt(titel, groesse, .semibold), gesetzt(unten, 0.82, .regular)] where x.length > 0 {
+            let g = x.boundingRect(with: raum, options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+            b = max(b, g.width.rounded(.up) + 2)
+            h += g.height.rounded(.up)
+        }
+        return CGSize(width: min(size.width, max(mindestbreite, b + neben)), height: max(hoch, h))
+    }
+}
+
+/// Gleich hohe Zeilen, die den Platz ausfüllen; die Felder teilen sich ihre Linie.
+final class Fuellraster: UIView {
+    private let spalten: Int
+    init(_ tasten: [UIView], _ spalten: Int) { self.spalten = spalten; super.init(frame: .zero); tasten.forEach(addSubview) }
+    required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
     override func layoutSubviews() {
         super.layoutSubviews()
-        var t = turnier + ende
-        var n = turnier.count
-        while n > 1 && breite(t) > bounds.width {
-            n -= 1
-            t = turnier.prefix(n).trimmingCharacters(in: .whitespaces) + "…" + ende
+        let zeilen = max(1, (subviews.count + spalten - 1) / spalten)
+        func kante(_ i: Int, _ n: Int, _ gesamt: CGFloat) -> CGFloat { ((gesamt - 1) * CGFloat(i) / CGFloat(n)).rounded() }
+        for (i, v) in subviews.enumerated() {
+            let x = kante(i % spalten, spalten, bounds.width), y = kante(i / spalten, zeilen, bounds.height)
+            v.frame = CGRect(x: x, y: y, width: kante(i % spalten + 1, spalten, bounds.width) + 1 - x, height: kante(i / spalten + 1, zeilen, bounds.height) + 1 - y)
         }
-        if schrift.text != t { schrift.text = t }
-        schrift.frame = bounds
+    }
+}
+
+/// Säule mit den Werten eines Felds: oben die Nummer, darunter die Tasten, neben- oder untereinander.
+final class Saeule: UIView {
+    private let kopf: UILabel?
+    private let teile: [(v: UIView, gewicht: CGFloat)]
+    private let gestapelt: Bool
+    init(_ kopf: UILabel?, _ teile: [(v: UIView, gewicht: CGFloat)], gestapelt: Bool) {
+        self.kopf = kopf
+        self.teile = teile
+        self.gestapelt = gestapelt
+        super.init(frame: .zero)
+        if let kopf { addSubview(kopf) }
+        teile.forEach { addSubview($0.v) }
+    }
+    required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var o: CGFloat = 0
+        if let kopf { o = kopf.hoehe(bei: bounds.width) + 8; kopf.frame = CGRect(x: 0, y: 0, width: bounds.width, height: o); o -= 1 }
+        let summe = teile.reduce(0) { $0 + $1.gewicht }, raum = gestapelt ? bounds.height - o : bounds.width
+        var bis: CGFloat = 0
+        for t in teile {
+            let a = bis
+            bis += t.gewicht
+            let von = ((raum - 1) * a / summe).rounded(), ende = ((raum - 1) * bis / summe).rounded() + 1
+            t.v.frame = gestapelt ? CGRect(x: 0, y: o + von, width: bounds.width, height: max(0, ende - von)) : CGRect(x: von, y: o, width: max(0, ende - von), height: max(0, bounds.height - o))
+        }
+    }
+}
+
+/// Nebeneinander in voller Höhe: feste Breiten, der Rest gleich verteilt.
+final class Streifen: UIView {
+    private let teile: [(v: UIView, breite: CGFloat?)]
+    private let luecke: CGFloat
+    init(_ teile: [(v: UIView, breite: CGFloat?)], luecke: CGFloat) { self.teile = teile; self.luecke = luecke; super.init(frame: .zero); teile.forEach { addSubview($0.v) } }
+    required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let fest = teile.reduce(0) { $0 + ($1.breite ?? 0) }, offene = teile.filter { $0.breite == nil }.count
+        let rest = offene > 0 ? max(0, (bounds.width - fest - luecke * CGFloat(teile.count - 1)) / CGFloat(offene)) : 0
+        var x: CGFloat = 0
+        for t in teile {
+            let b = t.breite ?? rest
+            t.v.frame = CGRect(x: x.rounded(), y: 0, width: b.rounded(), height: bounds.height)
+            x += b + luecke
+        }
     }
 }
 
@@ -386,12 +509,11 @@ final class Unterschriftsfeld: UIView {
         return CGSize(width: b, height: (b * CGFloat(Regeln.feldH) / CGFloat(Regeln.feldB)).rounded(.down))
     }
     override func draw(_ rect: CGRect) {
-        let kasten = UIBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), cornerRadius: s.e(0.7))
-        s.flaeche.setFill()
+        let kasten = UIBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), cornerRadius: s.e(0.5))
+        s.papier.setFill()
         kasten.fill()
-        s.linie.setStroke()
-        kasten.lineWidth = 2
-        kasten.setLineDash([8, 5], count: 2, phase: 0)
+        s.leise.setStroke()
+        kasten.lineWidth = 1
         kasten.stroke()
         func p(_ x: Int, _ y: Int) -> CGPoint { CGPoint(x: CGFloat(x) * bounds.width / CGFloat(Regeln.feldB), y: CGFloat(y) * bounds.height / CGFloat(Regeln.feldH)) }
         s.tinte.setStroke()

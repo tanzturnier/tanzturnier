@@ -295,6 +295,8 @@ enum Regeln {
         r.taenze.indices.map { (ab + $0) % r.taenze.count }.first { !istFest(r, b, $0) } ?? -1
     }
 
+    /// WDSF 7.9: je Heat eine eigene Seite; sonst stehen alle Gruppen untereinander.
+    static func seiten(_ r: Runde, _ i: Int) -> Int { r.istAjs || (r.istKreuze && r.kreuzzahlFest) ? heats(r, i).count : 1 }
     static func heats(_ r: Runde, _ i: Int) -> [[Int]] {
         let g = r.taenze[i].gruppen.map { $0.filter { r.startnummern.contains($0) } }.filter { !$0.isEmpty }
         return g.isEmpty ? [r.startnummern] : g

@@ -91,9 +91,11 @@ class AblaufTest {
         ablage.schreib("${r.k}/4/auftrag", mapOf("version" to 1, "veranstaltungskennung" to "v", "runden" to listOf(karte(gemeinsam("digi-ablauf.json")["runden"])!!["k"])))
         val a = starte()
         assertEquals(r, a.zentrale.wertung)
-        assertTrue("Sprache des Wertungsrichters", texte(a).any { it.contains("0 of 2") })
+        assertTrue("Sprache des Wertungsrichters", texte(a).contains("2 marks"))
+        knoepfe(a.window.decorView).first { it.text == "Tango ›" }.performClick()
+        assertEquals(listOf("2", "marks", "0", "given", "2", "to go"), zaehlleiste(a))
         knoepfe(a.window.decorView).first { it.text == "11" }.performClick()
-        assertTrue(texte(a).any { it.contains("1 of 2") })
+        assertEquals(listOf("2", "marks", "1", "given", "1", "to go"), zaehlleiste(a))
         assertEquals(1, zahl(ablage.lies("${r.k}/4/bogen/v/k")!!["revision"]))
         // Die Turnierleitung verlässt die Wertung: Startseite, der Bogen bleibt.
         tippe(a, 5)
@@ -117,6 +119,7 @@ class AblaufTest {
         ablage.schreib("${r.k}/4/auftrag", mapOf("version" to 1, "veranstaltungskennung" to "v", "runden" to listOf(karte(gemeinsam("digi-ablauf.json")["runden"])!!["fk"])))
         val a = starte()
         fun taste(x: String) = knoepfe(a.window.decorView).first { it.contentDescription?.toString() == x || it.text.toString() == x }
+        taste("Vortrag ›").performClick()
         assertTrue(texte(a).containsAll(listOf("TQ", "Technical Quality", "0 = Lift", "MM", "8 Punkte fehlen")))
         assertFalse(taste("Weiter zu den Kreuzen").isEnabled)
         assertTrue("Lift in TQ", taste("0 Punkte").isEnabled)
@@ -127,8 +130,9 @@ class AblaufTest {
         taste("Weiter zu den Kreuzen").performClick()
         assertTrue(taste("Nr. 11, Summe 16").isSelected)
         assertFalse(taste("Nr. 12, Summe 14").isSelected)
-        assertEquals("13\n17", taste("Nr. 13, Summe 17").text.toString())
-        assertTrue(texte(a).any { it.contains("2 von 2") })
+        assertEquals("13", taste("Nr. 13, Summe 17").text.toString())
+        assertTrue(texte(a).contains("17"))
+        assertEquals(listOf("2", "Kreuze", "2", "gesetzt", "✓"), zaehlleiste(a))
         // Gleiche Summe an der Grenze: Der Hinweis steht da, bis die Kreuze vollständig sind.
         taste("Punkte ändern").performClick()
         taste("Nr. 12, MM: 7").performClick()
@@ -151,40 +155,81 @@ class AblaufTest {
         return starte()
     }
 
-    /** Langer Druck merkt, der Tipp setzt das Kreuz; beides steht auf derselben Taste. */
-    @Test fun langerDruckMerkt() {
+    private fun taste(a: MainActivity, x: String) = knoepfe(a.window.decorView).first { it.contentDescription?.toString() == x || it.text.toString() == x }
+
+    /** Die Kreise unter der Nummer merken vor, die Nummer selbst setzt das Kreuz. Vorgemerkt zählt nur, wer noch kein Kreuz hat. */
+    @Test fun kreiseMerkenVor() {
         val a = maskeMit("k", mapOf("merkpunkte" to true))
-        fun taste(nr: Int) = knoepfe(a.window.decorView).first { it.contentDescription?.toString() == "Nr. $nr" }
-        assertTrue(texte(a).any { it.startsWith("Lange auf eine Nummer drücken") })
+        taste(a, "Tango ›").performClick()
+        assertTrue(texte(a).any { it.startsWith("Kreise antippen") })
         assertFalse("nur auf Ansage des Turnierrechners", texte(a).contains("Paar fehlt"))
-        repeat(2) { assertTrue(taste(11).performLongClick()) }
-        assertEquals("11\n●●", taste(11).text.toString())
-        assertFalse("kein Kreuz", taste(11).isSelected)
-        assertTrue(texte(a).any { it.contains("0 von 2") })
-        taste(11).performClick()
-        assertTrue(taste(11).isSelected)
-        assertEquals("11\n●●", taste(11).text.toString())
-        repeat(2) { taste(11).performLongClick() }
-        assertEquals("11", taste(11).text.toString())
-        assertTrue("das Kreuz bleibt", taste(11).isSelected)
+        taste(a, "Nr. 11, Merkpunkte: 0").performClick()
+        taste(a, "Nr. 11, Merkpunkte: 1").performClick()
+        assertFalse("kein Kreuz", taste(a, "11").isSelected)
+        assertEquals(listOf("2", "Kreuze", "0", "1", "0", "0", "gesetzt", "2", "zu wenig"), zaehlleiste(a))
+        taste(a, "11").performClick()
+        assertTrue(taste(a, "11").isSelected)
+        assertEquals(listOf("2", "Kreuze", "0", "0", "0", "1", "gesetzt", "1", "zu wenig"), zaehlleiste(a))
+        taste(a, "Nr. 11, Merkpunkte: 2").performClick()
+        taste(a, "Nr. 11, Merkpunkte: 3").performClick()
+        taste(a, "Nr. 11, Merkpunkte: 0")
+        assertTrue("das Kreuz bleibt", taste(a, "11").isSelected)
+        taste(a, "12").performClick()
+        taste(a, "13").performClick()
+        assertEquals(listOf("1", "zu viel"), zaehlleiste(a).takeLast(2))
     }
 
-    @Test fun tippAufDieNummerMerktBeiPlaetzen() {
+    /** Startseite, beide Gruppen auf einer Seite, zurück und wieder hinein; das Ziel steht auf dem Knopf. */
+    @Test fun startseiteUndGruppen() {
+        val a = maskeMit("k", emptyMap())
+        assertTrue(texte(a).containsAll(listOf("Hgr S Standard", "Vorrunde", "3 Paare in 2 Gruppen", "2 Kreuze", "Tango", "Quickstep", "offen")))
+        taste(a, "Tango ›").performClick()
+        assertTrue(texte(a).containsAll(listOf("Gruppe 1 von 2", "Gruppe 2 von 2", "11", "12", "13", "Tanz bestätigen\nQuickstep ›")))
+        taste(a, "‹ Start").performClick()
+        assertTrue(texte(a).contains("3 Paare in 2 Gruppen"))
+    }
+    /** WDSF 7.9: je Heat eine Seite. */
+    @Test fun heatsAufEigenenSeiten() {
+        val a = maskeMit("k", mapOf("kreuzzahlFest" to true))
+        taste(a, "Tango ›").performClick()
+        assertFalse(texte(a).contains("12"))
+        taste(a, "Gruppe 2 ›").performClick()
+        assertTrue(texte(a).contains("12"))
+        assertFalse(texte(a).contains("11"))
+        taste(a, "‹ Gruppe 1").performClick()
+        assertTrue(texte(a).contains("11"))
+    }
+
+    /** Vergebene Plätze verschwinden bei den anderen, neben dem eigenen bleibt die Zeile leer. */
+    @Test fun plaetzeWerdenGesperrt() {
         val a = maskeMit("p", mapOf("merkpunkte" to true))
-        fun alle(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else emptyList()
-        fun nummer(nr: Int) = alle(a.window.decorView).find { it.contentDescription?.toString() == "Nr. $nr" }
-        assertTrue(texte(a).any { it.startsWith("Auf die Nummer tippen") })
-        assertNull("ausgefallen", nummer(23))
-        assertFalse(sichtbar(a).any { "●" in it })
-        repeat(3) { nummer(21)!!.performClick() }
-        assertTrue(sichtbar(a).contains("●●●"))
-        assertTrue(texte(a).any { it.contains("0 von 2") })
+        taste(a, "Tango ›").performClick()
+        fun platz(nr: Int, p: Int) = taste(a, "Nr. $nr, Platz $p")
+        assertTrue("ausgefallen", knoepfe(a.window.decorView).none { it.contentDescription?.startsWith("Nr. 23") == true })
+        platz(21, 1).performClick()
+        assertTrue(platz(21, 1).isSelected)
+        assertEquals(listOf("", ""), listOf(platz(21, 2), platz(22, 1)).map { it.text.toString() })
+        assertFalse(platz(21, 2).isEnabled || platz(22, 1).isEnabled)
+        assertTrue(platz(22, 2).isEnabled)
+        taste(a, "Nr. 21, Merkpunkte: 0").performClick()
+        taste(a, "Nr. 21, Merkpunkte: 1")
+        assertTrue(texte(a).contains("1 von 2 Plätzen"))
+        platz(21, 1).performClick()
+        assertTrue("wieder frei", platz(22, 1).isEnabled && platz(21, 2).isEnabled)
+    }
+    /** WDSF 7.20: Den letzten Platz können sich mehrere teilen. */
+    @Test fun letzterPlatzBleibtFrei() {
+        val a = maskeMit("p", mapOf("mehrereLetzte" to true))
+        taste(a, "Tango ›").performClick()
+        taste(a, "Nr. 21, Platz 2").performClick()
+        assertTrue(taste(a, "Nr. 22, Platz 2").isEnabled)
     }
 
     @Test fun fehlendesPaarWirdMitEigenenZiffernGemeldet() {
         val a = maskeMit("k", mapOf("paarMelden" to true))
         fun warteSperre() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
         fun tippe(x: String) = knoepfe(a.window.decorView).last { it.contentDescription?.toString() == x || it.text.toString() == x }.performClick()
+        tippe("Tango ›")
         tippe("Paar fehlt")
         assertTrue(texte(a).any { it.startsWith("Tanzt ein Paar, das hier fehlt?") })
         tippe("7")
@@ -205,6 +250,12 @@ class AblaufTest {
     private fun knoepfe(v: View): List<android.widget.Button> =
         if (v is android.widget.Button) listOf(v) else if (v is ViewGroup) (0 until v.childCount).flatMap { knoepfe(v.getChildAt(it)) } else emptyList()
 
+    /** Alles, was in der Zählleiste steht: ihr Bereich ist der, den Bedienungshilfen bei jeder Änderung vorlesen. */
+    private fun zaehlleiste(a: MainActivity): List<String> {
+        fun alle(v: View): List<View> = if (v.visibility != View.VISIBLE) emptyList() else listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else emptyList()
+        val leiste = alle(a.window.decorView).first { it is ViewGroup && it.accessibilityLiveRegion == View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        return alle(leiste).filterIsInstance<TextView>().map { it.text.toString() }
+    }
     private fun sichtbar(a: MainActivity): List<String> {
         fun alle(v: View): List<View> = if (v.visibility != View.VISIBLE) emptyList() else if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else listOf(v)
         return alle(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }

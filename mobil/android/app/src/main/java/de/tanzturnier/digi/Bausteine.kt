@@ -1,4 +1,4 @@
-// Farben, Tasten und Raster der Wertungsmaske, wie src/server/web/digi/digi.css.
+// Farben, Tasten und Raster der Wertungsmaske: Farbbedeutung wie src/server/web/digi/digi.css, Bedienelemente nach Material.
 package de.tanzturnier.digi
 
 import android.annotation.SuppressLint
@@ -24,29 +24,38 @@ import android.widget.TextView
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
+/** Grund im Dunkelmodus, auch hinter der Statusleiste. */
+val NACHT = Color.parseColor("#1b1d20")
+
 /** Farbtafel und Maß: [em] in Pixeln wächst mit „Aa“ und der Schriftgröße des Geräts. */
 class Stil(val dunkel: Boolean, val em: Float, val dp: Float) {
     private fun f(hell: String, nacht: String) = Color.parseColor(if (dunkel) nacht else hell)
-    val papier = f("#f4f1ea", "#0f141a")
-    val flaeche = f("#ffffff", "#1a222c")
-    val tinte = f("#1d2330", "#eef1f4")
-    val leise = f("#5b6372", "#a3adba")
-    val linie = f("#c9c3b4", "#334050")
-    val akzent = f("#1d4f6e", "#e0b64a")
-    val aufAkzent = f("#ffffff", "#141a21")
-    val gut = f("#1f7a45", "#5fd08f")
-    val warn = f("#9a5b00", "#f0b44c")
-    val warnFlaeche = f("#fff1d6", "#3a2d12")
-    val fehler = f("#b3261e", "#ff8a80")
-    val fehlerFlaeche = f("#fde4e1", "#3d1b19")
-    val gesperrt = f("#e4e0d6", "#252e39")
-    val alarm = Color.parseColor("#b3261e")
+    // Blau ist, was der Wertungsrichter eingetragen hat, Gelb das Feld, in das gerade geschrieben wird, Rot nur für Fehler.
+    val papier = f("#ffffff", "#1b1d20")
+    val tinte = f("#15181b", "#f1f2f3")
+    val leise = f("#565d64", "#b0b6bc")
+    val linie = f("#a9b0b6", "#5a6067")
+    val akzent = f("#143f9e", "#9dbdff")
+    val aufAkzent = f("#ffffff", "#10203f")
+    val gut = f("#1b6b3c", "#7fd3a0")
+    val warn = f("#8a4b00", "#f3bd6b")
+    val warnFlaeche = f("#fdeccb", "#41321a")
+    val fehler = f("#b3141d", "#ff9a94")
+    val fehlerFlaeche = f("#fbe0df", "#4a2220")
+    val gesperrt = f("#e6e9ec", "#2d3135")
+    val band = f("#e6e9ec", "#2d3135")
+    val leiste = f("#f3f4f6", "#25282b")   // Kopf und Fuß heben sich durch den Ton ab, nicht durch Linien
+    val marke = Color.parseColor("#ffe14d")
+    val aufMarke = Color.parseColor("#15181b")
+    val alarm = Color.parseColor("#b3141d")
+    val strich = maxOf(1, dp.roundToInt())
+    val mittel: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
     fun e(x: Double) = (x * em).roundToInt()
-    fun flaeche(grund: Int, rand: Int = Color.TRANSPARENT, radius: Double = 0.7, dick: Float = 2f, gestrichelt: Boolean = false) = GradientDrawable().apply {
+    fun flaeche(grund: Int, rand: Int = Color.TRANSPARENT, radius: Double = 0.0, dick: Float = 1f) = GradientDrawable().apply {
         setColor(grund)
         cornerRadius = e(radius).toFloat()
-        if (rand != Color.TRANSPARENT) { if (gestrichelt) setStroke((dick * dp).roundToInt(), rand, 8 * dp, 5 * dp) else setStroke((dick * dp).roundToInt(), rand) }
+        if (rand != Color.TRANSPARENT) setStroke(maxOf(1, (dick * dp).roundToInt()), rand)
     }
 }
 
@@ -55,7 +64,11 @@ class Stil(val dunkel: Boolean, val em: Float, val dp: Float) {
 class Taste(kontext: Context, private val s: Stil, private val radius: Double, groesse: Double, hoehe: Double, private val schalter: Boolean = false) : Button(kontext) {
     var eckzeichen = "" // klein oben rechts, solange die Taste gewählt ist
     var an = false; private set
+    private var soll = listOf(0, 0, 0)
     private var farben: List<Int>? = null
+    /** 0 bis 3 Merkpunkte als Kreise statt einer Aufschrift. */
+    var kreise = -1
+        set(n) { if (field != n) { field = n; invalidate() } }
     private val stift = Paint(Paint.ANTI_ALIAS_FLAG)
 
     init {
@@ -68,30 +81,38 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
         minimumHeight = s.e(hoehe)
         setPadding(s.e(0.25), s.e(0.2), s.e(0.25), s.e(0.2))
         setTextSize(TypedValue.COMPLEX_UNIT_PX, s.e(groesse).toFloat())
-        typeface = Typeface.create(typeface, Typeface.BOLD)
+        typeface = s.mittel
     }
 
-    fun faerbe(grund: Int, rand: Int, schrift: Int, an: Boolean = false, dick: Float = 2f) {
-        val neu = listOf(grund, rand, schrift, dick.toInt())
+    fun faerbe(grund: Int, rand: Int, schrift: Int, an: Boolean = false) {
         if (this.an != an) { this.an = an; isSelected = an; invalidate() }
+        soll = listOf(grund, rand, schrift)
+        male()
+    }
+    private fun male() {
+        val neu = if (isEnabled) soll else listOf(s.gesperrt, if (radius == 0.0) s.linie else s.gesperrt, s.leise)
         if (neu == farben) return
         farben = neu
+        val (grund, rand, schrift) = neu
         setTextColor(schrift)
         val druck = ColorStateList.valueOf(schrift and 0x00ffffff or 0x33000000)
-        background = RippleDrawable(druck, s.flaeche(grund, rand, radius, dick), null)
+        background = RippleDrawable(druck, s.flaeche(grund, rand, radius), s.flaeche(Color.WHITE, radius = radius))
     }
     /** Übliche Farben einer wählbaren Taste. */
-    fun waehle(an: Boolean, grund: Int = s.flaeche) = if (an) faerbe(s.akzent, s.akzent, s.aufAkzent, true) else faerbe(grund, s.linie, s.tinte)
-    fun frei(ja: Boolean) { isEnabled = ja; alpha = if (ja) 1f else 0.42f }
+    fun waehle(an: Boolean) = if (an) faerbe(s.akzent, s.akzent, s.aufAkzent, true) else faerbe(s.papier, s.linie, s.tinte)
+    fun frei(ja: Boolean) { isEnabled = ja; male() }
     fun beschrifte(t: String) { if (text.toString() != t) text = t }
+    /** Größe der zweiten Zeile gegenüber der ersten. */
+    var kleiner = 0.48f
     /** Zweite, kleine Zeile unter der Aufschrift. */
     fun beschrifte(t: String, klein: String) {
         val neu = "$t\n$klein"
-        if (text.toString() != neu) text = SpannableString(neu).apply { setSpan(RelativeSizeSpan(0.48f), t.length, neu.length, 0) }
+        if (text.toString() != neu) text = SpannableString(neu).apply { setSpan(RelativeSizeSpan(kleiner), t.length, neu.length, 0) }
     }
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
+        if (kreise >= 0) maleKreise(c, s, kreise, width, height, 0.36, currentTextColor)
         if (!an || eckzeichen.isEmpty()) return
         stift.color = currentTextColor
         stift.textSize = s.e(0.85).toFloat()
@@ -106,18 +127,33 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
     }
 }
 
+/** Drei Kreise, davon [n] gefüllt. */
+private fun maleKreise(c: Canvas, s: Stil, n: Int, breite: Int, hoehe: Int, radius: Double, farbe: Int) {
+    val stift = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = farbe; strokeWidth = 1.5f * s.dp }
+    val r = (radius * s.em).toFloat()
+    for (i in 0 until Bogen.MERK_MAX) {
+        stift.style = if (i < n) Paint.Style.FILL_AND_STROKE else Paint.Style.STROKE
+        c.drawCircle(breite / 2f + (i - (Bogen.MERK_MAX - 1) / 2f) * r * 2.6f, hoehe / 2f, r, stift)
+    }
+}
+
+/** Die Kreise als Beschriftung in der Zählleiste. */
+@SuppressLint("ViewConstructor")
+class Kreise(kontext: Context, private val s: Stil, private val n: Int) : View(kontext) {
+    override fun onMeasure(b: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(b), s.e(0.9))
+    override fun onDraw(c: Canvas) = maleKreise(c, s, n, width, height, 0.28, s.tinte)
+}
+
 /** Gleich breite Spalten: feste Zahl oder so viele, wie mit [mindest] Breite passen. */
 @SuppressLint("ViewConstructor")
-class Raster(kontext: Context, private val spalten: Int, private val mindest: Int, private val luecke: Int) : ViewGroup(kontext) {
-    /** Wenige Teile nehmen die ganze Breite ein (nur ohne feste Spaltenzahl). */
-    var fuellend = false
+class Raster(kontext: Context, private val spalten: Int, private val mindest: Int, /** Negativ: Felder teilen sich ihre Linie. */ private val luecke: Int) : ViewGroup(kontext) {
     private var n = 1
     private var breite = 0
     private val hoehen = ArrayList<Int>()
 
     override fun onMeasure(b: Int, h: Int) {
         val gesamt = MeasureSpec.getSize(b)
-        n = if (spalten > 0) spalten else maxOf(1, (gesamt + luecke) / (mindest + luecke)).coerceAtMost(if (fuellend) maxOf(1, childCount) else Int.MAX_VALUE)
+        n = if (spalten > 0) spalten else maxOf(1, (gesamt + luecke) / (mindest + luecke))
         breite = maxOf(0, (gesamt - luecke * (n - 1)) / n)
         hoehen.clear()
         val sb = MeasureSpec.makeMeasureSpec(breite, MeasureSpec.EXACTLY)
@@ -142,31 +178,6 @@ class Raster(kontext: Context, private val spalten: Int, private val mindest: In
     }
 }
 
-/** „Turnier · Runde“: Wird es eng, verliert nur das Turnier Zeichen, die Runde bleibt lesbar. */
-@SuppressLint("ViewConstructor", "AppCompatCustomView")
-class Kopfzeile(kontext: Context) : TextView(kontext) {
-    private var turnier = ""
-    private var runde = ""
-    fun setze(turnier: String, runde: String) {
-        if (this.turnier == turnier && this.runde == runde) return
-        this.turnier = turnier
-        this.runde = runde
-        contentDescription = listOf(turnier, runde).filter { it.isNotEmpty() }.joinToString(" · ")
-        text = contentDescription
-        requestLayout()
-    }
-    init { setHorizontallyScrolling(true) } // kein Umbruch: gekürzt wird hier
-    override fun onMeasure(b: Int, h: Int) {
-        val platz = MeasureSpec.getSize(b) - paddingLeft - paddingRight
-        val ende = if (runde.isEmpty()) "" else if (turnier.isEmpty()) runde else " · $runde"
-        var t = turnier + ende
-        var n = turnier.length
-        while (n > 1 && paint.measureText(t) > platz) t = turnier.take(--n).trimEnd() + "…" + ende
-        if (text.toString() != t) text = t
-        super.onMeasure(b, h)
-    }
-}
-
 /** Feld für die Unterschrift; Striche in 1000 × 300 wie am Turnierrechner. */
 @SuppressLint("ViewConstructor")
 class Unterschriftsfeld(kontext: Context, s: Stil, anfang: List<List<Int>>, private val hoechstens: Int, private val fertig: (List<List<Int>>) -> Unit) : View(kontext) {
@@ -179,7 +190,7 @@ class Unterschriftsfeld(kontext: Context, s: Stil, anfang: List<List<Int>>, priv
         color = s.tinte
     }
 
-    init { background = s.flaeche(s.flaeche, s.linie, 0.7, 2f, true) }
+    init { background = s.flaeche(s.papier, s.tinte, 0.2) }
 
     fun setze(neu: List<List<Int>>) { if (finger < 0 && neu != striche) { striche = neu.map { it.toMutableList() }.toMutableList(); invalidate() } }
 

@@ -937,7 +937,7 @@ private slots:
         QCOMPARE(d.sendeAb(s2, ende, anfrage(1, {2, 3, 1}, drei)).status, 200);
     }
 
-    // WDSF 7.17 und 7.21: Merkpunkte nur am Gerät, fehlendes Paar melden, der Bogen wächst mit.
+    // WDSF 7.17 und 7.21: Merkpunkte (alle Turniere) nur am Gerät, fehlendes Paar melden, der Bogen wächst mit.
     void fehlendesPaarMelden()
     {
         Veranstaltung v = erfunden();
@@ -948,7 +948,8 @@ private slots:
         m_freigabeVorrunde = m_server.digi().gibFrei(7, 0);
         const QString a = anmelden(1, "gA");
         const QString pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
-        QVERIFY(!sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject().contains("merkpunkte"));
+        const QJsonObject national = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject();
+        QVERIFY(national["merkpunkte"].toBool() && !national.contains("paarMelden"));
         QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", 999}}, a).status, 409); // DTV: gibt es nicht
         t.zulassung = "WDSF";
         Meldung m = t.meldungen.front();

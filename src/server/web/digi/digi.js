@@ -17,7 +17,6 @@ const TEXTE = {
     pinTitel: "Anmeldung",
     pinHinweis: "PIN von der Wertungsrichter-PIN-Liste eingeben",
     loeschen: "⌫",
-    leeren: "Leeren",
     anmelden: "Anmelden",
     pruefe: "Prüfe …",
     adresse: "Turnierrechner: {0}",
@@ -32,7 +31,6 @@ const TEXTE = {
     abbrechen: "Abbrechen",
     verdraengt: "Sie wurden auf einem anderen Gerät angemeldet. Nicht gesendete Eingaben bleiben auf diesem Gerät gespeichert.",
     neuAnmelden: "Neu anmelden",
-    angemeldetAls: "{0} · {1}",
     warten: "Warte auf Freigabe einer Runde …",
     wartenHinweis: "Der Turnierrechner gibt die nächste Runde frei. Diese Seite aktualisiert sich selbst.",
     rundeWaehlen: "Runde wählen",
@@ -41,8 +39,10 @@ const TEXTE = {
     gruppe: "Gruppe {0}",
     kreuze: "{0} von {1} Kreuzen",
     kreuzeOhneVorgabe: "{0} Kreuze",
-    kreuzeZuViel: "{0} zu viel",
-    kreuzeZuWenig: "noch {0} offen",
+    kreuzeWort: "Kreuze",
+    gesetzt: "gesetzt",
+    zuViel: "zu viel",
+    zuWenig: "zu wenig",
     ajsFehlend: "{0} Werte fehlen",
     ajsWert: "Wert",
     heatVon: "Gruppe {0} von {1}",
@@ -72,8 +72,11 @@ const TEXTE = {
     soloTanz: "erst solo, dann in der Gruppe: eine Wertung",
     mehrereLetzte: "Platz {0} für {1} Paare: nur, wenn sie aufgehört haben zu tanzen.",
     platzFehlt: "Platz {0} fehlt",
-    zurueck: "◀",
-    weiter: "Weiter ▶",
+    zumStart: "Start",
+    abschluss: "Abschluss",
+    runden: "Runden",
+    paareInGruppen: "{0} Paare in {1} Gruppen",
+    plaetzeBis: "Plätze 1 bis {0}",
     uebersicht: "Übersicht vor dem Absenden",
     uebersichtHinweis: "Bestätigte Tänze sind fest. Offene Tänze antippen, um sie zu werten.",
     absenden: "Wertung absenden",
@@ -81,7 +84,7 @@ const TEXTE = {
     absendenText: "Nach dem Absenden ist die Wertung gesperrt. Änderungen nur nach Freigabe am Turnierrechner.",
     abweichungTitel: "Kreuzzahl weicht ab",
     abweichungText: "Die Kreuzzahl entspricht nicht der Vorgabe:",
-    merkpunkte: "Lange auf eine Nummer drücken: Merkpunkt (nur für Sie, zählt nicht)", merkpunkteNr: "Auf die Nummer tippen: Merkpunkt (nur für Sie, zählt nicht)",
+    merkpunkte: "Kreise antippen: Merkpunkte (nur für Sie, zählen nicht)", merkpunktTaste: "Nr. {0}, Merkpunkte: {1}",
     paarFehlt: "Paar fehlt", paarFehltText: "Tanzt ein Paar, das hier fehlt? Startnummer eingeben. Der Turnierrechner nimmt es auf, danach erscheint es bei allen Wertungsrichtern.",
     paarMelden: "Melden", paarGemeldet: "Nr. {0} ist gemeldet. Bitte weiterwerten, das Paar erscheint, sobald der Turnierrechner es aufgenommen hat.",
     paarNichtGemeldet: "Nr. {0} konnte nicht gemeldet werden. Bitte der Turnierleitung Bescheid geben.",
@@ -117,7 +120,6 @@ const TEXTE = {
     akku: "Akku: {0} %",
     fehlerAllgemein: "Fehler: {0}",
     sprache: "Sprache",
-    vorigeGruppe: "Vorige Gruppe",
     nr: "Nr. {0}",
     nrPlatz: "Nr. {0}, Platz {1}",
     loeschenHilfe: "Löschen",
@@ -152,7 +154,6 @@ const TEXTE = {
     pinTitel: "Sign in",
     pinHinweis: "Enter the PIN from the adjudicator PIN list",
     loeschen: "⌫",
-    leeren: "Clear",
     anmelden: "Sign in",
     pruefe: "Checking …",
     adresse: "Competition computer: {0}",
@@ -167,7 +168,6 @@ const TEXTE = {
     abbrechen: "Cancel",
     verdraengt: "You have been signed in on another device. Unsent entries remain stored on this device.",
     neuAnmelden: "Sign in again",
-    angemeldetAls: "{0} · {1}",
     warten: "Waiting for a round to be released …",
     wartenHinweis: "The competition computer releases the next round. This page updates itself.",
     rundeWaehlen: "Choose a round",
@@ -176,8 +176,10 @@ const TEXTE = {
     gruppe: "Heat {0}",
     kreuze: "{0} of {1} marks",
     kreuzeOhneVorgabe: "Marks: {0}",
-    kreuzeZuViel: "{0} too many",
-    kreuzeZuWenig: "{0} still to give",
+    kreuzeWort: "marks",
+    gesetzt: "given",
+    zuViel: "too many",
+    zuWenig: "to go",
     ajsFehlend: "Missing scores: {0}",
     ajsWert: "Score",
     heatVon: "Heat {0} of {1}",
@@ -207,8 +209,11 @@ const TEXTE = {
     soloTanz: "solo first, then as a group: one mark",
     mehrereLetzte: "Place {0} for {1} couples: only if they have stopped dancing.",
     platzFehlt: "Place {0} missing",
-    zurueck: "◀",
-    weiter: "Next ▶",
+    zumStart: "Start",
+    abschluss: "Finish",
+    runden: "Rounds",
+    paareInGruppen: "{0} couples in {1} heats",
+    plaetzeBis: "Places 1 to {0}",
     uebersicht: "Overview before submitting",
     uebersichtHinweis: "Confirmed dances are final. Tap an open dance to judge it.",
     absenden: "Submit marks",
@@ -216,7 +221,7 @@ const TEXTE = {
     absendenText: "Once submitted, your marks are locked. They can only be changed after being released at the competition computer.",
     abweichungTitel: "Number of marks differs",
     abweichungText: "The number of marks does not match the required number:",
-    merkpunkte: "Press and hold a number: remember point (for you only, does not count)", merkpunkteNr: "Tap the number: remember point (for you only, does not count)",
+    merkpunkte: "Tap the circles: remember points (for you only, do not count)", merkpunktTaste: "No. {0}, remember points: {1}",
     paarFehlt: "Couple missing", paarFehltText: "Is a couple dancing that is missing here? Enter its number. The scrutineer adds it, then it appears for all adjudicators.",
     paarMelden: "Report", paarGemeldet: "No. {0} has been reported. Please keep judging; the couple appears as soon as the scrutineer has added it.",
     paarNichtGemeldet: "No. {0} could not be reported. Please tell the chairperson.",
@@ -252,7 +257,6 @@ const TEXTE = {
     akku: "Battery: {0} %",
     fehlerAllgemein: "Error: {0}",
     sprache: "Language",
-    vorigeGruppe: "Previous heat",
     nr: "No. {0}",
     nrPlatz: "No. {0}, place {1}",
     loeschenHilfe: "Delete",
@@ -341,7 +345,7 @@ const Z = {
   auftrag: null,          // letzte Antwort von /auftrag
   aktiv: speicher.lies("tz-digi-aktiv", null), // Freigabe-ID der gewählten Runde
   tanz: 0,
-  ansicht: "wertung",     // wertung | uebersicht
+  ansicht: "wertung",     // wertung | start (Startseite der Runde)
   pin: "",
   meldung: null,          // {art, text: () => Text} auf der Anmeldeseite
   verdraengt: false,
@@ -1075,31 +1079,20 @@ function zeigeUhr() {
 }
 
 // --- Darstellung --------------------------------------------------------------
-// zeile1: Text oder { turnier, runde }. Bei Turnier und Runde wird nur der
-// Turniername mit „…“ gekürzt; die Runde bleibt auch auf schmalen Geräten sichtbar.
-function kopf(zeile1, zeile2) {
-  const z1 = $("kopfZeile1");
-  if (zeile1 && typeof zeile1 === "object") {
-    const teile = [];
-    if (zeile1.turnier) teile.push(el("span", "kopf-turnier", zeile1.turnier));
-    if (zeile1.turnier && zeile1.runde) teile.push(el("span", "kopf-trenner", " · "));
-    if (zeile1.runde) teile.push(el("span", "kopf-runde", zeile1.runde));
-    if (!teile.length) teile.push(el("span", "kopf-turnier", t("titel")));
-    z1.replaceChildren(...teile);
-    z1.classList.add("geteilt");
-    z1.title = (zeile1.turnier || "") + (zeile1.turnier && zeile1.runde ? " · " : "") + (zeile1.runde || "");
-  } else {
-    z1.classList.remove("geteilt");
-    z1.textContent = zeile1 || t("titel");
-    z1.removeAttribute("title");
-  }
-  $("kopfZeile2").textContent = zeile2 || "";
+// Kopf der Maske: Turnier | Runde, darunter der Tanz, rechts groß der Buchstabe des Wertungsrichters.
+function kopf(teile) {
+  const setze = (id, text) => { const e = $(id); e.textContent = text || ""; e.title = text || ""; };
+  setze("kopfTurnier", teile.turnier);
+  setze("kopfRunde", teile.runde);
+  setze("kopfTanz", teile.tanz);
+  setze("kopfName", Z.sitzung && Z.wr ? Z.wr.name : "");
+  $("kopfWr").textContent = (Z.sitzung && Z.wr && Z.wr.kennung) || "";
 }
 function fuss(inhalt, darueber) {
   const f = $("fuss");
   f.replaceChildren();
   if (!inhalt) { f.hidden = true; return; }
-  const innen = el("div", "fuss-innen");
+  const innen = el("div", "fuss-innen" + (inhalt.length > 1 ? "" : " allein"));
   inhalt.forEach((x) => innen.appendChild(x));
   if (darueber) f.appendChild(darueber);
   f.appendChild(innen);
@@ -1118,31 +1111,30 @@ function zeichne() {
   const w = $("wurzel");
   const teile = [];
   if (Z.nurApp) {
-    kopf(t("titel"), Z.sitzung && Z.wr ? t("angemeldetAls", Z.wr.kennung, Z.wr.name) : "");
+    kopf({ tanz: t("titel") });
     fuss(null);
     teile.push(ansichtNurApp());
   } else if (!Z.sitzung) {
-    kopf(t("titel"), "");
+    kopf({ tanz: t("titel") });
     fuss(null);
     teile.push(Z.verdraengt ? ansichtVerdraengt() : ansichtAnmeldung());
   } else {
-    const wrText = Z.wr ? t("angemeldetAls", Z.wr.kennung, Z.wr.name) : "";
     const runde = (Z.rueckkehr && fertigeRunde()) || aktiveRunde();
     if (!runde) {
-      kopf(wrText, Z.auftrag ? Z.auftrag.veranstaltung : "");
+      kopf({ tanz: (Z.auftrag && Z.auftrag.veranstaltung) || t("titel") });
       fuss(null);
       teile.push(ansichtWarten());
     } else {
-      kopf({ turnier: bezeichne(runde, "turnier"), runde: bezeichne(runde, "rundenName") }, wrText);
       teile.push(ansichtRunde(runde));
     }
   }
   w.replaceChildren(...teile);
-  // Platz für die Fußleiste, die mit der AJS-Tastatur höher ist.
+  zeigeUhr();
+  passeSaeuleEin();
+  // Platz für die Fußleiste, die mit der Tastatur höher ist.
   const hoehe = $("fuss").hidden ? 0 : $("fuss").offsetHeight;
   w.style.paddingBottom = hoehe ? hoehe + 24 + "px" : "";
   document.documentElement.style.scrollPaddingBottom = hoehe + 8 + "px";
-  zeigeUhr();
   zeigeVerbindung();
 }
 
@@ -1166,9 +1158,8 @@ function ansichtAnmeldung() {
   const tasten = el("div", "tastatur");
   const tippe = (z) => { if (Z.pin.length < 6) { Z.pin += z; Z.meldung = null; } if (Z.pin.length === 6) anmelden({ pin: Z.pin }); else zeichne(); };
   for (const z of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) tasten.appendChild(knopf(z, "taste", () => tippe(z)));
-  tasten.appendChild(knopf(t("leeren"), "taste leise", () => { Z.pin = ""; zeichne(); }));
   tasten.appendChild(knopf("0", "taste", () => tippe("0")));
-  const l = knopf(t("loeschen"), "taste", () => { Z.pin = Z.pin.slice(0, -1); zeichne(); });
+  const l = knopf(t("loeschen"), "taste weit", () => { Z.pin = Z.pin.slice(0, -1); zeichne(); });
   l.setAttribute("aria-label", t("loeschenHilfe"));
   tasten.appendChild(l);
   box.appendChild(tasten);
@@ -1194,7 +1185,7 @@ function ansichtWarten() {
       const b = bogenVon(r);
       const k = knopf("", "knopf breit", () => waehleRunde(r.freigabe, true));
       k.disabled = !r.passt;
-      k.appendChild(el("span", "", r.passt ? bezeichne(r, "turnier") + " · " + bezeichne(r, "rundenName") : t("rundeGeaendert")));
+      k.appendChild(el("span", "", r.passt ? bezeichne(r, "turnier") + ", " + bezeichne(r, "rundenName") : t("rundeGeaendert")));
       k.appendChild(el("span", "hinweis", b.abgesendet ? t("abgesendet") : t("offen")));
       wahl.appendChild(k);
     }
@@ -1216,47 +1207,35 @@ function waehleRunde(freigabe, neuZeichnen) {
   const b = runde && runde.passt && runde.art !== "ajs" && bogenVon(runde);
   Z.tanz = b ? Math.max(0, offenerTanz(runde, b, 0)) : 0;
   Z.heat = 0;
-  Z.ansicht = "wertung";
+  // Eine neue Runde beginnt mit ihrer Startseite; wer schon gewertet hat, landet gleich im Tanz.
+  Z.ansicht = b && !b.revision ? "start" : "wertung";
   if (neuZeichnen) zeichne();
 }
 
 function ansichtRunde(runde) {
   const box = el("section");
+  const zeigeKopf = (tanz) => kopf({ turnier: bezeichne(runde, "turnier"), runde: bezeichne(runde, "rundenName"), tanz });
+  const tanzname = () => bezeichne(runde.taenze[Z.tanz] || {}, "name");
   if (Z.hinweise[runde.freigabe]) box.appendChild(el("div", "meldung warn", t(Z.hinweise[runde.freigabe])));
-  if (!runde.passt) { fuss(null); return box; }
+  if (!runde.passt) { zeigeKopf(""); fuss(null); return box; }
   const b = bogenVon(runde);
-  if (b.abgesendet || b.ausstehend) { box.appendChild(ansichtAbgesendet(runde, b)); return box; }
+  if (b.abgesendet || b.ausstehend) { zeigeKopf(runde.art === "ajs" ? bezeichne(runde.taenze[0], "name") : ""); box.appendChild(ansichtAbgesendet(runde, b)); return box; }
   // Alles bestätigt: nur noch unterschreiben und absenden.
   const offen = runde.art === "ajs" ? ajsHeat(runde, b) : offenerTanz(runde, b, Z.tanz);
-  if (Z.ansicht === "uebersicht" || offen < 0) { box.appendChild(ansichtUebersicht(runde, b)); return box; }
-  if (runde.art === "ajs") { box.appendChild(ansichtAjs(runde, b, offen)); return box; }
+  if (offen < 0) { zeigeKopf(t("abschluss")); box.appendChild(ansichtUebersicht(runde, b)); return box; }
+  if (runde.art === "ajs") { zeigeKopf(bezeichne(runde.taenze[0], "name")); box.appendChild(ansichtAjs(runde, b, offen)); return box; }
 
   Z.tanz = Math.min(Z.tanz, runde.taenze.length - 1);
   if (istFest(runde, b, Z.tanz)) { Z.tanz = offen; Z.heat = 0; }
+  if (Z.ansicht === "start") { zeigeKopf(t("zumStart")); box.appendChild(ansichtStart(runde, b)); return box; }
+  zeigeKopf(tanzname());
   // Formation: erst die Punkte je Wertungsgebiet, dann Kreuze oder Plätze.
   if (runde.gebiete && (punkteOffen(runde, b).length || Z.punkte === runde.freigabe)) {
     Z.punkte = runde.freigabe;
     box.appendChild(ansichtPunkte(runde, b));
     return box;
   }
-  const reiter = el("nav", "reiter");
-  runde.taenze.forEach((tz, i) => {
-    let klasse = i === Z.tanz ? "aktiv" : "";
-    const fest = istFest(runde, b, i);
-    if (fest) klasse += " fertig";
-    else if (runde.art === "kreuze" && kreuzStand(runde, b.werte[i]).v && kreuzStand(runde, b.werte[i]).n > kreuzStand(runde, b.werte[i]).v) klasse += " abweichend"; // nur „zu viele“ markieren
-    const k = knopf(bezeichne(tz, "name"), klasse, () => { Z.tanz = i; Z.heat = 0; zeichne(); window.scrollTo(0, 0); });
-    k.disabled = fest;
-    if (fest) k.setAttribute("aria-label", bezeichne(tz, "name") + ", " + t("bestaetigt"));
-    reiter.appendChild(k);
-  });
-  // Nach dem Einhängen: Der gewählte Tanz muss auch auf schmalen Geräten zu sehen sein.
-  requestAnimationFrame(() => {
-    const aktiv = reiter.querySelector(".aktiv");
-    if (aktiv) reiter.scrollLeft = aktiv.offsetLeft - reiter.offsetLeft - (reiter.clientWidth - aktiv.offsetWidth) / 2;
-  });
-  box.appendChild(reiter);
-  box.appendChild(tanzkopf(runde, Z.tanz));
+  box.appendChild(tanzangaben(runde, Z.tanz));
   if (runde.gebiete) {
     const offenBleibt = punktvorschlag(runde, b).gleich;
     if (offenBleibt.length && !tanzOk(runde, b, Z.tanz)) box.appendChild(el("div", "meldung warn", t("punkteGleich", offenBleibt.join(", "))));
@@ -1266,16 +1245,38 @@ function ansichtRunde(runde) {
   return box;
 }
 
-// Tanz, daneben die Zahl der Paare und wie viele weiterkommen.
-function tanzkopf(runde, i) {
-  const kopfzeile = el("div", "tanzkopf");
-  kopfzeile.appendChild(el("h1", "", bezeichne(runde.taenze[i], "name")));
+// Startseite der Runde: was zu werten ist, für wen, und die Tänze mit ihrem Stand.
+function ansichtStart(runde, b) {
+  const box = el("div", "start");
+  box.appendChild(el("h1", "", bezeichne(runde, "turnier")));
+  box.appendChild(el("p", "start-runde", bezeichne(runde, "rundenName")));
+  const paare = runde.startnummern.length, gruppen = heats(runde, 0).length;
+  box.appendChild(el("p", "", runde.starter ? t("starter", paare, bezeichne(runde, "starter")) : gruppen > 1 ? t("paareInGruppen", paare, gruppen) : t("paare", paare)));
+  if (runde.art === "plaetze") box.appendChild(el("p", "", t("plaetzeBis", platzStand(runde, b.werte[0], 0).n)));
+  else if (runde.kreuzvorgabe) box.appendChild(el("p", "", t("kreuzeOhneVorgabe", runde.kreuzvorgabe)));
+  if (Z.wr) {
+    const wr = el("div", "start-wr");
+    wr.append(el("strong", "", Z.wr.kennung), el("span", "", Z.wr.name));
+    box.appendChild(wr);
+  }
+  box.appendChild(tanzliste(runde, b, (i) => { Z.tanz = i; Z.heat = 0; Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); }));
+  if (runde.taenze.length > 1) box.appendChild(el("p", "hinweis", t("uebersichtHinweis")));
+  box.appendChild(sprachwahl(zeichne));
+  const teile = [];
+  if (runden().filter((r) => r.passt && !bogenVon(r).abgesendet).length > 1)
+    teile.push(knopf("‹ " + t("runden"), "knopf", () => { Z.aktiv = null; speicher.weg("tz-digi-aktiv"); zeichne(); }));
+  teile.push(knopf(bezeichne(runde.taenze[Z.tanz], "name") + " ›", "knopf haupt", () => { Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); }));
+  fuss(teile);
+  return box;
+}
+
+// Zahl der Paare und wie viele weiterkommen (WDSF 7.16).
+function tanzangaben(runde, i) {
   const n = runde.startnummern.length - new Set(runde.taenze[i].ausgefallen || []).size;
   const teile = [runde.starter ? t("starter", n, bezeichne(runde, "starter")) : t("paare", n)];
   if (runde.taenze[i].solo) teile.push(t("soloTanz"));
   if (runde.kreuzvorgabe) teile.push(t("weiterkommen", runde.kreuzvorgabe));
-  kopfzeile.appendChild(el("span", "hinweis", teile.join(" · ")));
-  return kopfzeile;
+  return el("p", "angaben", teile.join(", "));
 }
 
 function ajsZahl(v) { return v < 0 ? "–" : (v / 100).toFixed(2).replace(".", t("komma")); }
@@ -1286,20 +1287,15 @@ function setzeAjs(runde, feld, wert) {
   geaendert(runde, neu);
   return neu;
 }
-// Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil; der springt zum nächsten offenen Feld.
-function ajsTastatur(runde, b, heat, feld) {
-  const box = el("div", "ajs-tastatur");
-  box.setAttribute("role", "group");
-  box.setAttribute("aria-label", t("zifferntastatur"));
-  const a = runde.ajs, teile = ajsTeile(a);
-  const wert = (feld.zweiter ? b.werte2 : b.werte)[0][runde.startnummern.indexOf(feld.nr)];
-  const weiter = (neu) => {
-    const offen = ajsOffen(runde, neu, heat);
-    const hier = heat.indexOf(feld.nr) * 2 + (feld.zweiter ? 1 : 0);
-    const naechstes = offen.find((f) => heat.indexOf(f.nr) * 2 + (f.zweiter ? 1 : 0) > hier) || offen[0];
-    if (naechstes) Z.ajsWahl = Object.assign({ freigabe: runde.freigabe }, naechstes);
-    zeichne();
-  };
+// Säule mit den Werten eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil.
+function ajsSaeule(runde, b, feld, beiGanzer, beiFertig) {
+  const saeule = el("div", "saeule");
+  saeule.setAttribute("role", "group");
+  saeule.setAttribute("aria-label", t("nr", feld.nr) + ", " + komponentenText(runde, feld.zweiter ? 1 : 0));
+  const a = runde.ajs, teile = ajsTeile(a), wert = ajsWertVon(runde, b, feld);
+  const nummer = el("div", "saeule-nr" + (wert < 0 ? "" : " fertig"), feld.nr);
+  if (a.solo) nummer.appendChild(el("small", "", komponentenText(runde, feld.zweiter ? 1 : 0)));
+  saeule.appendChild(nummer);
   const taste = (text, ziel, an, danach) => {
     const k = knopf(text, "taste" + (an ? " an" : ""), () => danach(setzeAjs(runde, feld, ziel)));
     k.disabled = ziel < a.min || ziel > a.max;
@@ -1307,70 +1303,63 @@ function ajsTastatur(runde, b, heat, feld) {
     k.setAttribute("aria-pressed", an ? "true" : "false");
     return k;
   };
+  const tasten = el("div", "saeule-tasten");
   if (teile.length) {
-    const ganze = el("div", "ajs-ganze"), rest = el("div", "ajs-teile");
+    const ganze = el("div", "ganze"), rest = el("div", "teile");
     const g = wert < 0 ? -1 : Math.floor(wert / 100);
-    for (let z = Math.ceil(a.min / 100); z <= Math.floor(a.max / 100); ++z)
-      ganze.appendChild(taste(z, z * 100, z === g, () => zeichne()));
-    for (const teil of teile) {
-      const k = taste(t("komma") + String(teil).padStart(2, "0"), (g < 0 ? 0 : g * 100) + teil, g >= 0 && wert % 100 === teil, weiter);
+    for (let z = Math.floor(a.max / 100); z >= Math.ceil(a.min / 100); --z) ganze.appendChild(taste(z, z * 100, z === g, beiGanzer));
+    for (const teil of teile.slice().reverse()) {
+      const k = taste(t("komma") + String(teil).padStart(2, "0"), (g < 0 ? 0 : g * 100) + teil, g >= 0 && wert % 100 === teil, beiFertig);
       if (g < 0) k.disabled = true;
       rest.appendChild(k);
     }
-    box.append(ganze, rest);
+    tasten.append(ganze, rest);
   } else { // ungewöhnliches Raster: jeden Wert einzeln
-    const alle = el("div", "ajs-alle");
-    for (let w = a.min; w <= a.max; w += Math.max(1, a.schritt || 1)) alle.appendChild(taste(ajsZahl(w), w, w === wert, weiter));
-    box.appendChild(alle);
+    const alle = el("div", "alle"), schritt = Math.max(1, a.schritt || 1);
+    for (let w = a.min + Math.floor((a.max - a.min) / schritt) * schritt; w >= a.min; w -= schritt) alle.appendChild(taste(ajsZahl(w), w, w === wert, beiFertig));
+    tasten.appendChild(alle);
   }
-  return box;
+  saeule.appendChild(tasten);
+  return saeule;
 }
+function ajsWertVon(runde, b, feld) { return (feld.zweiter ? b.werte2 : b.werte)[0][runde.startnummern.indexOf(feld.nr)]; }
+// Die Säulen reichen bis zur Fußleiste (per CSSOM, CSP-verträglich).
+function passeSaeuleEin() {
+  if (!$("wurzel").querySelectorAll) return;
+  const unten = $("fuss").hidden ? 0 : $("fuss").offsetHeight;
+  $("wurzel").querySelectorAll(".saeulenplatz").forEach((platz) => {
+    const oben = platz.getBoundingClientRect().top + window.scrollY;
+    platz.style.setProperty("--frei", Math.floor(window.innerHeight - oben - unten - 8) + "px");
+  });
+}
+// Quer auf dem Tablet hat jedes Feld seine eigene Säule, sonst gibt es Kacheln und eine Säule für die gewählte.
+function ajsNebeneinander(felder) { return window.innerWidth >= 900 && window.innerHeight >= 560 && felder * 76 + 300 <= window.innerWidth; }
 function ansichtAjs(runde, b, h) {
   const box = el("div", "ajs");
   if (runde.ajs.verfahren !== "ajs-3") { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
   const alle = heats(runde, 0), heat = alle[h], aus = ajsAusgefallen(runde);
-  const kopfzeile = tanzkopf(runde, 0);
-  if (alle.length > 1) kopfzeile.querySelector(".hinweis").replaceWith(el("strong", "heat", t("heatVon", h + 1, alle.length)));
-  box.appendChild(kopfzeile);
+  const anzahl = runde.ajs.solo ? 2 : 1;
   const uhr = el("div", "countdown");
   uhr.id = "countdown"; uhr.hidden = true;
   uhr.setAttribute("role", "timer");
   uhr.append(el("span", "text"), el("span", "zeit"));
-  box.appendChild(uhr);
   // Was zu werten ist: Kürzel und voller Name, im Solotanz je Wert.
-  const anzahl = runde.ajs.solo ? 2 : 1;
   const komponenten = el("div", "komponenten");
   for (let i = 0; i < anzahl; ++i) {
-    const k = el("div", "komponente");
+    const k = el("div", "band");
     k.appendChild(el("strong", "", komponentenText(runde, i)));
     const namen = ((runde.ajs.komponentenNamen || [])[i] || []).map((x) => x.name).join(" + ");
     if (namen) k.appendChild(el("span", "", namen));
     komponenten.appendChild(k);
   }
   if (runde.ajs.nurPraesentation) komponenten.lastChild.appendChild(el("em", "", t("nurPraesentation")));
-  box.appendChild(komponenten);
+  const angaben = tanzangaben(runde, 0);
+  if (alle.length > 1) angaben.textContent = t("heatVon", h + 1, alle.length) + ", " + angaben.textContent;
 
   const offen = ajsOffen(runde, b, heat);
   const passt = Z.ajsWahl && Z.ajsWahl.freigabe === runde.freigabe && heat.includes(Z.ajsWahl.nr) && !aus.has(Z.ajsWahl.nr) && (!Z.ajsWahl.zweiter || runde.ajs.solo);
   const erstes = offen[0] || { nr: heat.find((nr) => !aus.has(nr)), zweiter: false };
   if (!passt) Z.ajsWahl = Object.assign({ freigabe: runde.freigabe }, erstes);
-  const liste = el("div", "ajs-liste" + (runde.ajs.solo ? "" : " zweispaltig"));
-  for (const nr of heat) {
-    const i = runde.startnummern.indexOf(nr);
-    const zeile = el("div", "ajs-zeile" + (aus.has(nr) ? " aus" : ""));
-    zeile.appendChild(el("span", "ajs-nr", nr));
-    if (aus.has(nr)) zeile.appendChild(el("span", "hinweis", t("ausgefallen")));
-    else for (let w = 0; w < anzahl; ++w) {
-      const v = (w ? b.werte2 : b.werte)[0][i];
-      const an = Z.ajsWahl.nr === nr && !!Z.ajsWahl.zweiter === (w === 1);
-      const k = knopf(ajsZahl(v), "ajs-wert" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.ajsWahl = { freigabe: runde.freigabe, nr, zweiter: w === 1 }; zeichne(); });
-      k.setAttribute("aria-label", t("nr", nr) + ", " + komponentenText(runde, w) + ": " + ajsZahl(v));
-      k.setAttribute("aria-pressed", an ? "true" : "false");
-      zeile.appendChild(k);
-    }
-    liste.appendChild(zeile);
-  }
-  box.appendChild(liste);
 
   const letzter = h === alle.length - 1 || alle.slice(h + 1).every((g) => g.every((nr) => aus.has(nr) || (b.fest || [])[runde.startnummern.indexOf(nr)]));
   const zaehler = el("div", "zaehler " + (offen.length ? "" : "gut"), offen.length ? t("ajsFehlend", offen.length) : "✓");
@@ -1386,54 +1375,108 @@ function ansichtAjs(runde, b, h) {
     window.scrollTo(0, 0);
   });
   ok.disabled = offen.length > 0;
-  fuss([zaehler, ok], ajsTastatur(runde, b, heat, Z.ajsWahl));
-  // Das gewählte Feld darf nicht hinter der Tastatur liegen.
-  requestAnimationFrame(() => { const an = liste.querySelector(".an"); if (an) an.scrollIntoView({ block: "nearest" }); });
+
+  const felder = heat.filter((nr) => !aus.has(nr)).flatMap((nr) => (runde.ajs.solo ? [{ nr, zweiter: false }, { nr, zweiter: true }] : [{ nr, zweiter: false }]));
+  if (ajsNebeneinander(felder.length)) {
+    box.classList.add("nebeneinander");
+    const seite = el("aside", "ajs-seite");
+    seite.append(komponenten, angaben, uhr, zaehler, ok);
+    const saeulen = el("div", "saeulen saeulenplatz");
+    for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne(), () => zeichne()));
+    box.append(seite, saeulen);
+    for (const nr of heat) if (aus.has(nr)) seite.insertBefore(el("p", "hinweis", t("nr", nr) + ": " + t("ausgefallen")), zaehler);
+    fuss(null);
+    return box;
+  }
+
+  box.append(komponenten, angaben, uhr);
+  const flaeche = el("div", "ajs-flaeche");
+  const liste = el("div", "ajs-kacheln" + (runde.ajs.solo ? " solo" : ""));
+  for (const nr of heat) {
+    const kachel = el("div", "ajs-kachel" + (aus.has(nr) ? " aus" : Z.ajsWahl.nr === nr ? " gewaehlt" : ""));
+    kachel.appendChild(el("div", "nr", nr));
+    if (aus.has(nr)) kachel.appendChild(el("span", "hinweis", t("ausgefallen")));
+    else for (let w = 0; w < anzahl; ++w) {
+      const feld = { freigabe: runde.freigabe, nr, zweiter: w === 1 };
+      const v = ajsWertVon(runde, b, feld);
+      const an = Z.ajsWahl.nr === nr && !!Z.ajsWahl.zweiter === (w === 1);
+      const k = knopf(ajsZahl(v), "ajs-wert" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.ajsWahl = feld; zeichne(); });
+      k.setAttribute("aria-label", t("nr", nr) + ", " + komponentenText(runde, w) + ": " + ajsZahl(v));
+      k.setAttribute("aria-pressed", an ? "true" : "false");
+      if (!w) kachel.querySelector(".nr").addEventListener("click", () => { Z.ajsWahl = feld; zeichne(); });
+      kachel.appendChild(k);
+    }
+    liste.appendChild(kachel);
+  }
+  // Nach dem Bruchteil springt die Eingabe zum nächsten offenen Feld.
+  const wahl = Z.ajsWahl;
+  const weiter = (neu) => {
+    const rest = ajsOffen(runde, neu, heat), ort = (f) => heat.indexOf(f.nr) * 2 + (f.zweiter ? 1 : 0);
+    const naechstes = rest.find((f) => ort(f) > ort(wahl)) || rest[0];
+    if (naechstes) Z.ajsWahl = Object.assign({ freigabe: runde.freigabe }, naechstes);
+    zeichne();
+  };
+  const platz = el("div", "saeulenplatz");
+  platz.appendChild(ajsSaeule(runde, b, wahl, () => zeichne(), weiter));
+  flaeche.append(liste, platz);
+  box.appendChild(flaeche);
+  fuss([zaehler, ok]);
   return box;
 }
 
+// Formation: Spalten sind die Startnummern in Startfolge, Zeilen die Wertungsgebiete, unten die Summe.
 function ansichtPunkte(runde, b) {
-  const box = el("div", "ajs punkte");
+  const box = el("div", "punkte");
   const aus = new Set(runde.taenze[0].ausgefallen || []);
   const folge = (runde.folge || runde.startnummern).filter((nr) => runde.startnummern.includes(nr));
-  const kopfzeile = tanzkopf(runde, 0);
-  box.appendChild(kopfzeile);
-  const namen = el("div", "komponenten");
-  runde.gebiete.forEach((g) => {
-    const k = el("div", "komponente");
-    k.append(el("strong", "", g.kuerzel), el("span", "", g.name));
-    if (g.null) k.appendChild(el("em", "", t("punkteLift")));
-    namen.appendChild(k);
-  });
-  box.appendChild(namen);
+  box.appendChild(tanzangaben(runde, 0));
   const p = punkteVon(runde, b), offen = punkteOffen(runde, b), summen = punktsummen(runde, b);
   const w = Z.punktwahl;
   if (!w || w.freigabe !== runde.freigabe || !folge.includes(w.nr) || aus.has(w.nr) || w.gebiet >= runde.gebiete.length)
     Z.punktwahl = Object.assign({ freigabe: runde.freigabe }, offen[0] || { nr: folge.find((nr) => !aus.has(nr)), gebiet: 0 });
   const wahl = Z.punktwahl;
-  const liste = el("div", "ajs-liste");
-  for (const nr of folge) {
-    const s = runde.startnummern.indexOf(nr);
-    const zeile = el("div", "ajs-zeile" + (aus.has(nr) ? " aus" : ""));
-    zeile.appendChild(el("span", "ajs-nr", nr));
-    if (aus.has(nr)) { zeile.appendChild(el("span", "hinweis", t("ausgefallen"))); liste.appendChild(zeile); continue; }
-    runde.gebiete.forEach((g, i) => {
-      const v = p[i][s], an = wahl.nr === nr && wahl.gebiet === i;
-      const k = knopf(v < 0 ? "–" : v, "ajs-wert" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.punktwahl = { freigabe: runde.freigabe, nr, gebiet: i }; zeichne(); });
+  const tabelle = el("table", "matrix"), koerper = el("tbody");
+  tabelle.style.minWidth = (folge.length + 1) * 2.1 + "rem"; // viele Formationen: seitlich rollen
+  const spalte = (nr) => (nr === wahl.nr ? " spalte" : "") + (aus.has(nr) ? " aus" : "");
+  const kopfzeile = el("tr");
+  kopfzeile.appendChild(el("td"));
+  for (const nr of folge) kopfzeile.appendChild(el("th", "nr" + spalte(nr), nr));
+  koerper.appendChild(kopfzeile);
+  runde.gebiete.forEach((g, i) => {
+    const zeile = el("tr");
+    zeile.appendChild(el("th", "gebiet", g.kuerzel));
+    for (const nr of folge) {
+      const zelle = el("td", spalte(nr).trim());
+      zeile.appendChild(zelle);
+      if (aus.has(nr)) continue;
+      const v = p[i][runde.startnummern.indexOf(nr)], an = wahl.nr === nr && wahl.gebiet === i;
+      const k = knopf(v < 0 ? "" : v, "feld" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.punktwahl = { freigabe: runde.freigabe, nr, gebiet: i }; zeichne(); });
       k.setAttribute("aria-label", t("nr", nr) + ", " + g.kuerzel + ": " + (v < 0 ? "–" : v));
       k.setAttribute("aria-pressed", an ? "true" : "false");
-      zeile.appendChild(k);
-    });
-    const summe = el("span", "punktsumme", summen[s] < 0 ? "–" : summen[s]);
-    summe.setAttribute("aria-label", t("punkteSumme", summen[s] < 0 ? "–" : summen[s]));
-    zeile.appendChild(summe);
-    liste.appendChild(zeile);
+      zelle.appendChild(k);
+    }
+    koerper.appendChild(zeile);
+  });
+  const fusszeile = el("tr", "summe");
+  fusszeile.appendChild(el("th", "", "Σ"));
+  for (const nr of folge) {
+    const s = summen[runde.startnummern.indexOf(nr)];
+    const zelle = el("td", spalte(nr).trim(), aus.has(nr) ? "" : s < 0 ? "–" : s);
+    zelle.setAttribute("aria-label", aus.has(nr) ? t("ausgefallen") : t("punkteSumme", s < 0 ? "–" : s));
+    fusszeile.appendChild(zelle);
   }
-  box.appendChild(liste);
+  koerper.appendChild(fusszeile);
+  tabelle.appendChild(koerper);
+  const rolle = el("div", "matrix-rolle");
+  rolle.appendChild(tabelle);
+  box.appendChild(rolle);
+  const legende = el("p", "hinweis legende");
+  runde.gebiete.forEach((g) => legende.append(el("strong", "", g.kuerzel), el("span", "", " " + g.name + (g.null ? " (" + t("punkteLift") + ")" : ""))));
+  box.appendChild(legende);
   // Ein Tipp je Wert, danach springt die Eingabe zum nächsten offenen Feld.
-  const tastatur = el("div", "ajs-tastatur"), tasten = el("div", "ajs-ganze");
-  tastatur.setAttribute("role", "group");
-  tastatur.setAttribute("aria-label", t("zifferntastatur"));
+  const tasten = el("div", "punkttasten");
+  tasten.setAttribute("role", "group");
+  tasten.setAttribute("aria-label", t("zifferntastatur"));
   const jetzt = p[wahl.gebiet][runde.startnummern.indexOf(wahl.nr)];
   for (let x = runde.gebiete[wahl.gebiet].null ? 0 : 1; x <= (runde.punkteMax || 10); ++x) {
     const k = knopf(x, "taste" + (x === jetzt ? " an" : ""), () => {
@@ -1451,9 +1494,11 @@ function ansichtPunkte(runde, b) {
     k.setAttribute("aria-pressed", x === jetzt ? "true" : "false");
     tasten.appendChild(k);
   }
-  tastatur.appendChild(tasten);
-  const zaehler = el("div", "zaehler " + (offen.length ? "" : "gut"), offen.length ? t("punkteFehlend", offen.length) : "✓");
-  const weiter = knopf(t(runde.art === "plaetze" ? "punkteWeiterPlaetze" : "punkteWeiterKreuze"), "knopf haupt", () => {
+  const eingabe = el("div", "punkteingabe");
+  const wohin = el("div", "wohin");
+  wohin.append(el("span", "", t("nr", wahl.nr) + ", " + runde.gebiete[wahl.gebiet].kuerzel), el("span", offen.length ? "" : "gut-text", offen.length ? t("punkteFehlend", offen.length) : "✓"));
+  eingabe.append(wohin, tasten);
+  const weiter = knopf(t(runde.art === "plaetze" ? "punkteWeiterPlaetze" : "punkteWeiterKreuze") + " ›", "knopf haupt", () => {
     if (!tippFrei()) return;
     geaendert(runde, uebernimmPunkte(runde, bogenVon(runde)));
     Z.punkte = null; Z.punktwahl = null;
@@ -1461,8 +1506,8 @@ function ansichtPunkte(runde, b) {
     window.scrollTo(0, 0);
   });
   weiter.disabled = offen.length > 0;
-  fuss([zaehler, weiter], tastatur);
-  requestAnimationFrame(() => { const an = liste.querySelector(".an"); if (an) an.scrollIntoView({ block: "nearest" }); });
+  fuss([knopf("‹ " + t("zumStart"), "knopf", () => { Z.ansicht = "start"; zeichne(); window.scrollTo(0, 0); }), weiter], eingabe);
+  requestAnimationFrame(() => { const an = tabelle.querySelector(".an"); if (an) an.scrollIntoView({ block: "nearest", inline: "nearest" }); });
   return box;
 }
 
@@ -1476,25 +1521,24 @@ function merkeWeiter(b, i, nr) {
   if (n) b.merk[i + ":" + nr] = n; else delete b.merk[i + ":" + nr];
   return n;
 }
-function zeigeMerk(knoten, n) {
-  if (!n) return;
-  const m = el("span", "merk", "●".repeat(n));
+function merkKreise(n) {
+  const m = el("span", "kreise");
   m.setAttribute("aria-hidden", "true");
-  knoten.appendChild(m);
+  for (let k = 0; k < MERK_MAX; ++k) m.appendChild(el("i", k < n ? "voll" : ""));
+  return m;
 }
-function merke(runde, i, nr) {
-  const neu = bogenVon(runde);
-  merkeWeiter(neu, i, nr);
-  speichereBogen(runde, neu); // keine neue Revision: nichts zu senden
-  zeichne();
-}
-// Langer Druck merkt, der kurze Tipp danach zählt nicht mehr als Kreuz.
-let druckUhr = null, langGedrueckt = false;
-function beiLangemDruck(k, aktion) {
-  const aus = () => { clearTimeout(druckUhr); druckUhr = null; };
-  k.addEventListener("pointerdown", () => { langGedrueckt = false; aus(); druckUhr = setTimeout(() => { langGedrueckt = true; druckUhr = null; aktion(); }, 550); });
-  for (const e of ["pointerup", "pointercancel", "pointerleave"]) k.addEventListener(e, aus);
-  k.addEventListener("contextmenu", (e) => { e.preventDefault(); if (e.button === 2 && !langGedrueckt) { aus(); aktion(); } });
+// Eigenes Feld unter der Nummer: Ein Tipp merkt vor und setzt nie ein Kreuz.
+function merkfeld(runde, b, i, nr) {
+  const n = merkpunkte(b, i, nr);
+  const k = knopf("", "merk", () => {
+    const neu = bogenVon(runde);
+    merkeWeiter(neu, i, nr);
+    speichereBogen(runde, neu); // keine neue Revision: nichts zu senden
+    zeichne();
+  });
+  k.appendChild(merkKreise(n));
+  k.setAttribute("aria-label", t("merkpunktTaste", nr, n));
+  return k;
 }
 // Fehlendes Paar melden (WDSF 7.21).
 function paarFehltKnopf(runde) {
@@ -1518,96 +1562,115 @@ function paarFehltKnopf(runde) {
   });
 }
 
+// Kreuzrunde: je Gruppe ein Band, darunter die Kacheln. WDSF 7.9: dort je Heat eine eigene Seite.
 function ansichtKreuze(runde, b) {
   const box = el("div");
   const i = Z.tanz;
   const alle = heats(runde, i);
-  Z.heat = Math.min(Z.heat, alle.length - 1);
+  const seiten = runde.kreuzzahlFest ? alle.length : 1;
+  Z.heat = Math.min(Z.heat, seiten - 1);
   const ausgefallen = new Set(runde.taenze[i].ausgefallen || []);
-  if (alle.length > 1) { // je Gruppe eine Seite; innerhalb des Tanzes frei hin und her
-    const wahl = el("nav", "heats");
-    alle.forEach((g, n) => {
-      const kreuze = g.filter((nr) => b.werte[i][runde.startnummern.indexOf(nr)] === 1).length;
-      const k = knopf(t("gruppe", n + 1), n === Z.heat ? "aktiv" : "", () => { Z.heat = n; zeichne(); window.scrollTo(0, 0); });
-      k.appendChild(el("small", "", " ✕" + kreuze));
-      k.setAttribute("aria-pressed", n === Z.heat ? "true" : "false");
-      wahl.appendChild(k);
-    });
-    box.appendChild(wahl);
-  }
-  const raster = el("div", "nummern");
-  for (const nr of alle[Z.heat]) {
-    const s = runde.startnummern.indexOf(nr);
-    const aus = ausgefallen.has(nr);
-    const k = knopf(nr, "nummer" + (b.werte[i][s] === 1 ? " an" : "") + (aus ? " aus" : ""), () => {
-      if (langGedrueckt) { langGedrueckt = false; return; }
-      const neu = bogenVon(runde);
-      neu.werte[i][s] = neu.werte[i][s] === 1 ? 0 : 1;
-      geaendert(runde, neu);
-      zeichne();
-    });
-    if (runde.gebiete && !aus) k.appendChild(el("small", "punktzahl", punktsummen(runde, b)[s]));
-    if (runde.merkpunkte && !aus) {
-      zeigeMerk(k, merkpunkte(b, i, nr));
-      beiLangemDruck(k, () => merke(runde, i, nr));
+  const summen = runde.gebiete ? punktsummen(runde, b) : null;
+  alle.forEach((gruppe, n) => {
+    if (seiten > 1 && n !== Z.heat) return;
+    if (alle.length > 1) {
+      const band = el("h2", "band", t("heatVon", n + 1, alle.length));
+      band.appendChild(el("small", "", t("paare", alle[n].length)));
+      box.appendChild(band);
     }
-    k.setAttribute("aria-pressed", b.werte[i][s] === 1 ? "true" : "false");
-    if (aus && b.werte[i][s] !== 1) k.disabled = true; // ein schon gesetztes Kreuz darf weg und neu vergeben werden
-    raster.appendChild(k);
-  }
-  box.appendChild(raster);
+    const raster = el("div", "nummern");
+    for (const nr of gruppe) {
+      const s = runde.startnummern.indexOf(nr);
+      const aus = ausgefallen.has(nr), an = b.werte[i][s] === 1;
+      const kachel = el("div", "kachel" + (an ? " an" : "") + (aus ? " aus" : ""));
+      const k = knopf(nr, "nummer", () => {
+        const neu = bogenVon(runde);
+        neu.werte[i][s] = neu.werte[i][s] === 1 ? 0 : 1;
+        geaendert(runde, neu);
+        zeichne();
+      });
+      k.setAttribute("aria-pressed", an ? "true" : "false");
+      if (aus && !an) k.disabled = true; // ein schon gesetztes Kreuz darf weg und neu vergeben werden
+      kachel.appendChild(k);
+      if (summen && !aus) kachel.appendChild(el("div", "punktzahl", summen[s]));
+      if (runde.merkpunkte && !aus) kachel.appendChild(merkfeld(runde, b, i, nr));
+      raster.appendChild(kachel);
+    }
+    box.appendChild(raster);
+  });
   if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
   if (runde.paarMelden) box.appendChild(paarFehltKnopf(runde));
-  const st = kreuzStand(runde, b.werte[i]);
-  const zaehler = el("div", "zaehler " + (st.ok ? "gut" : st.n > st.v && st.v ? "warn" : ""),
-                     st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n));
-  if (st.v && st.n !== st.v) zaehler.appendChild(el("small", "", st.n > st.v ? t("kreuzeZuViel", st.n - st.v) : t("kreuzeZuWenig", st.v - st.n)));
-  fussNavigation(runde, zaehler, alle.length);
+  fussNavigation(runde, zaehlleiste(runde, b, i), seiten);
   return box;
 }
 
+// Zählleiste über der Fußleiste: verlangt, vorgemerkt (noch ohne Kreuz), gesetzt, was fehlt.
+function zaehlleiste(runde, b, i) {
+  const st = kreuzStand(runde, b.werte[i]);
+  const leiste = el("div", "zaehlleiste");
+  leiste.setAttribute("role", "status");
+  const feld = (zahl, text, klasse) => {
+    const f = el("div", klasse || "");
+    f.appendChild(el("strong", "", zahl));
+    if (typeof text === "string") f.appendChild(el("span", "", text)); else f.appendChild(text);
+    leiste.appendChild(f);
+  };
+  if (st.v) feld(st.v, t("kreuzeWort"));
+  if (runde.merkpunkte)
+    for (let m = 1; m <= MERK_MAX; ++m)
+      feld(runde.startnummern.filter((nr, s) => b.werte[i][s] !== 1 && merkpunkte(b, i, nr) === m).length, merkKreise(m), "vorgemerkt");
+  feld(st.n, t(st.v ? "gesetzt" : "kreuzeWort"), "gesetzt");
+  if (st.v) feld(st.ok ? "✓" : Math.abs(st.v - st.n), st.ok ? "" : t(st.n > st.v ? "zuViel" : "zuWenig"), st.ok ? "gut" : st.n > st.v ? "warn" : "");
+  return leiste;
+}
+
+// Endrunde: je Paar eine Zeile. Vergebene Plätze verschwinden bei den anderen, neben dem eigenen
+// bleibt die Zeile leer; ein Tipp auf den gewählten Platz gibt ihn wieder frei.
 function ansichtPlaetze(runde, b) {
   const box = el("div", "platzliste");
   const i = Z.tanz;
   const st = platzStand(runde, b.werte[i], i);
   const n = st.n;
   const aus = new Set(runde.taenze[i].ausgefallen || []);
-  const sortiert = runde.startnummern.slice().sort((x, y) => x - y);
-  for (const nr of sortiert) {
+  const vergeben = new Set(b.werte[i].filter((p, s) => p > 0 && !aus.has(runde.startnummern[s])));
+  if (runde.mehrereLetzte) vergeben.delete(n); // WDSF 7.20: den letzten Platz können sich mehrere teilen
+  const summen = runde.gebiete ? punktsummen(runde, b) : null;
+  for (const nr of runde.startnummern.slice().sort((x, y) => x - y)) {
     const s = runde.startnummern.indexOf(nr);
     const eigener = b.werte[i][s];
     const zeile = el("div", "platzzeile" + (eigener && !aus.has(nr) && st.doppelt.includes(eigener) ? " doppelt" : ""));
-    zeile.appendChild(el("div", "nr", nr));
+    const links = el("div", "nr", nr);
+    zeile.appendChild(links);
     if (aus.has(nr)) { zeile.classList.add("aus"); zeile.appendChild(el("span", "hinweis", t("ausgefallen"))); box.appendChild(zeile); continue; }
-    if (runde.merkpunkte) {
-      const feld = zeile.querySelector(".nr");
-      zeigeMerk(feld, merkpunkte(b, i, nr));
-      feld.addEventListener("click", () => merke(runde, i, nr));
-    }
-    if (runde.gebiete) zeile.querySelector(".nr").appendChild(el("small", "punktzahl", punktsummen(runde, b)[s]));
+    if (summen) links.appendChild(el("small", "punktzahl", summen[s]));
+    if (runde.merkpunkte) links.appendChild(merkfeld(runde, b, i, nr));
     const knoepfe = el("div", "platzknoepfe");
-    // Bis 7 Plätze in einer Zeile, sonst zwei gleich lange Zeilen (per CSSOM, CSP-verträglich).
-    knoepfe.style.gridTemplateColumns = "repeat(" + (n <= 7 ? n : Math.ceil(n / 2)) + ", minmax(0, 1fr))";
+    // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen (per CSSOM, CSP-verträglich).
+    knoepfe.style.gridTemplateColumns = "repeat(" + (n <= 8 ? n : Math.ceil(n / 2)) + ", minmax(0, 1fr))";
     for (let p = 1; p <= n; ++p) {
-      const k = knopf(p, "platz" + (eigener === p ? " an" : ""), () => {
+      const an = eigener === p, frei = an || (!eigener && !vergeben.has(p));
+      const k = knopf(frei ? p : "", "platz" + (an ? " an" : ""), () => {
         const neu = bogenVon(runde);
         neu.werte[i][s] = neu.werte[i][s] === p ? 0 : p;
         geaendert(runde, neu);
         zeichne();
       });
+      k.disabled = !frei;
       k.setAttribute("aria-label", t("nrPlatz", nr, p));
-      k.setAttribute("aria-pressed", eigener === p ? "true" : "false");
+      k.setAttribute("aria-pressed", an ? "true" : "false");
       knoepfe.appendChild(k);
     }
     zeile.appendChild(knoepfe);
     box.appendChild(zeile);
   }
-  if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkteNr")));
-  let text = st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n);
-  const zaehler = el("div", "zaehler " + (st.ok ? "gut" : st.doppelt.length ? "fehler" : ""), text);
-  const details = st.doppelt.map((p) => t("platzDoppelt", p)).concat(st.vergeben ? st.fehlt.map((p) => t("platzFehlt", p)) : []);
-  if (details.length && !st.ok) zaehler.appendChild(el("small", "", details.join(" · ")));
-  fussNavigation(runde, zaehler, 1);
+  if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
+  const leiste = el("div", "zaehlleiste");
+  leiste.setAttribute("role", "status");
+  const stand = el("div", st.ok ? "gut" : st.doppelt.length ? "fehler" : "");
+  stand.appendChild(el("strong", "", st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n)));
+  if (!st.ok && st.doppelt.length) stand.appendChild(el("span", "", st.doppelt.map((p) => t("platzDoppelt", p)).join(", ")));
+  leiste.appendChild(stand);
+  fussNavigation(runde, leiste, 1);
   return box;
 }
 
@@ -1618,23 +1681,26 @@ function tippFrei() {
   letzteBestaetigung = performance.now();
   return true;
 }
-// Innerhalb des Tanzes geht es vor und zurück, aus ihm heraus nur über „Tanz bestätigen“.
-function fussNavigation(runde, zaehler, gruppen) {
-  const teile = [];
-  if (Z.heat > 0 && gruppen > 1) {
-    const z = knopf(t("zurueck"), "knopf", () => { Z.heat -= 1; zeichne(); window.scrollTo(0, 0); });
-    z.setAttribute("aria-label", t("vorigeGruppe"));
-    teile.push(z);
-  }
-  teile.push(zaehler);
+// Links zurück, rechts weiter: Innerhalb des Tanzes geht es frei hin und her, aus ihm heraus
+// nur über „Tanz bestätigen“. Darunter steht, wohin es danach geht.
+function fussNavigation(runde, leiste, gruppen) {
+  const hin = (aktion) => () => { aktion(); zeichne(); window.scrollTo(0, 0); };
+  const teile = [Z.heat > 0 && gruppen > 1
+    ? knopf("‹ " + t("gruppe", Z.heat), "knopf", hin(() => { Z.heat -= 1; }))
+    : knopf("‹ " + t("zumStart"), "knopf", hin(() => { Z.ansicht = "start"; }))];
   if (gruppen > 1 && Z.heat < gruppen - 1) {
-    teile.push(knopf(t("weiter"), "knopf haupt", () => { Z.heat += 1; zeichne(); window.scrollTo(0, 0); }));
+    teile.push(knopf(t("gruppe", Z.heat + 2) + " ›", "knopf haupt", hin(() => { Z.heat += 1; })));
   } else {
-    const ok = knopf(t("tanzBestaetigen"), "knopf haupt", () => { if (tippFrei()) frageBestaetigen(runde); });
-    ok.disabled = runde.art === "plaetze" && !tanzOk(runde, bogenVon(runde), Z.tanz);
+    const b = bogenVon(runde);
+    const ok = knopf(t("tanzBestaetigen"), "knopf haupt zweizeilig", () => { if (tippFrei()) frageBestaetigen(runde); });
+    const n = runde.taenze.length;
+    let ziel = -1;
+    for (let k = 1; k < n && ziel < 0; ++k) if (!istFest(runde, b, (Z.tanz + k) % n)) ziel = (Z.tanz + k) % n;
+    ok.appendChild(el("small", "", (ziel < 0 ? t("abschluss") : bezeichne(runde.taenze[ziel], "name")) + " ›"));
+    ok.disabled = runde.art === "plaetze" && !tanzOk(runde, b, Z.tanz);
     teile.push(ok);
   }
-  fuss(teile);
+  fuss(teile, leiste);
 }
 function frageBestaetigen(runde) {
   const i = Z.tanz, st = runde.art === "kreuze" ? kreuzStand(runde, bogenVon(runde).werte[i]) : { ok: true };
@@ -1666,54 +1732,54 @@ function bestaetigeTanz(runde, i) {
   b.fest = runde.taenze.map((tz, n) => (n === i ? tz.stand || 1 : (b.fest || [])[n] || 0));
   geaendert(runde, b);
   const offen = offenerTanz(runde, b, i);
-  if (offen < 0) Z.ansicht = "uebersicht"; else Z.tanz = offen;
+  if (offen >= 0) Z.tanz = offen;
   Z.heat = 0;
   zeichne();
   window.scrollTo(0, 0);
 }
 
-function ansichtUebersicht(runde, b) {
-  const box = el("div");
-  const alles = runde.art === "ajs" ? ajsHeat(runde, b) < 0 : offenerTanz(runde, b, 0) < 0;
-  box.appendChild(el("h1", "", t("uebersicht")));
-  if (runde.art !== "ajs") box.appendChild(el("p", "hinweis", t("uebersichtHinweis")));
+// Die Tänze mit ihrem Stand; offene lassen sich antippen.
+function tanzliste(runde, b, waehle) {
   const tabelle = el("table", "uebersicht");
   const koerper = el("tbody");
   runde.taenze.forEach((tz, i) => {
     let klasse, stand;
-    const fest = runde.art === "ajs" ? alles : istFest(runde, b, i);
+    const fest = runde.art === "ajs" ? ajsHeat(runde, b) < 0 : istFest(runde, b, i);
     if (runde.art === "ajs") {
       const st = ajsStand(runde, b); klasse = st.fertig ? "gut" : "fehler"; stand = st.fertig ? "" : t("ajsFehlend", st.fehlend);
     } else if (runde.art === "plaetze") {
       const st = platzStand(runde, b.werte[i], i);
-      klasse = st.ok ? "gut" : "fehler";
-      stand = st.ok ? "" : st.doppelt.map((p) => t("platzDoppelt", p)).concat(st.fehlt.map((p) => t("platzFehlt", p))).join(", ");
+      klasse = st.ok ? "gut" : st.vergeben ? "fehler" : "";
+      stand = st.ok ? "" : st.vergeben ? t("plaetzeOffen", st.vergeben, st.n) : t("offen");
     } else {
       const st = kreuzStand(runde, b.werte[i]);
-      klasse = st.ok ? "gut" : "warn";
-      stand = st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n);
+      klasse = st.ok ? "gut" : st.n ? "warn" : "";
+      stand = !st.n && !fest ? t("offen") : st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n);
     }
     const zeile = el("tr", klasse + (fest ? " fest" : ""));
     zeile.appendChild(el("td", "", bezeichne(tz, "name")));
-    zeile.appendChild(el("td", "stand", (fest ? "✓ " : "") + (stand || t("bestaetigt"))));
+    zeile.appendChild(el("td", "stand", (fest ? "✓ " : "") + (stand || t(fest ? "bestaetigt" : "plaetzeVoll"))));
     zeile.appendChild(el("td", "pfeil", fest ? "" : "›"));
-    if (!fest) zeile.addEventListener("click", () => { Z.tanz = i; Z.heat = 0; Z.ansicht = "wertung"; zeichne(); });
+    if (!fest) zeile.addEventListener("click", () => waehle(i));
     koerper.appendChild(zeile);
   });
   tabelle.appendChild(koerper);
-  box.appendChild(tabelle);
-  const senden = knopf(t("absenden"), "knopf haupt breit", () => frageAbsenden(runde));
+  return tabelle;
+}
+
+function ansichtUebersicht(runde, b) {
+  const box = el("div");
+  box.appendChild(el("h1", "", t("uebersicht")));
+  box.appendChild(tanzliste(runde, b, () => {}));
+  const senden = knopf(t("absenden"), "knopf haupt", () => frageAbsenden(runde));
   const aktualisiereKnopf = () => {
     const fehlt = runde.unterschrift && !unterschriftGueltig(striche(runde));
-    senden.disabled = !alles || fehlt;
-    senden.textContent = alles && fehlt ? t("unterschriftFehlt") : t("absenden");
+    senden.disabled = fehlt;
+    senden.textContent = t(fehlt ? "unterschriftFehlt" : "absenden");
   };
-  if (alles && runde.unterschrift) box.appendChild(unterschriftsfeld(runde, aktualisiereKnopf));
+  if (runde.unterschrift) box.appendChild(unterschriftsfeld(runde, aktualisiereKnopf));
   aktualisiereKnopf();
-  const teile = [];
-  if (!alles) teile.push(knopf(t("zurWertung"), "knopf", () => { Z.ansicht = "wertung"; zeichne(); }));
-  teile.push(senden);
-  fuss(teile);
+  fuss([senden]);
   return box;
 }
 
@@ -1731,7 +1797,7 @@ function unterschriftsfeld(runde, geaendertAm) {
   if (!Z.unterschrift || Z.unterschrift.freigabe !== runde.freigabe) Z.unterschrift = { freigabe: runde.freigabe, striche: [] };
   const liste = Z.unterschrift.striche;
   const box = el("div", "unterschrift");
-  const titel = el("div", "tanzkopf");
+  const titel = el("div", "titelzeile");
   titel.appendChild(el("h2", "", t("unterschrift") + (Z.wr ? " – " + Z.wr.name : "")));
   titel.appendChild(knopf(t("unterschriftNeu"), "knopf klein", () => { Z.unterschrift = null; zeichne(); }));
   box.appendChild(titel);
@@ -1921,7 +1987,7 @@ function zeigeEinstellungen() {
     const liste = el("table", "uebersicht pruefsummen");
     for (const x of summen) {
       const zeile = el("tr");
-      zeile.appendChild(el("td", "", bezeichne(x, "turnier") + " · " + bezeichne(x, "rundenName")));
+      zeile.appendChild(el("td", "", bezeichne(x, "turnier") + ", " + bezeichne(x, "rundenName")));
       zeile.appendChild(el("td", "stand", x.zahl));
       liste.appendChild(zeile);
     }
@@ -1974,6 +2040,8 @@ function start() {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { halteWach(); abgleich(); } });
   document.addEventListener("pointerdown", halteWach, { once: true });
   window.addEventListener("online", abgleich);
+  // Gedreht: Die absolute Wertung ist quer anders aufgeteilt.
+  window.addEventListener("resize", () => { if (!Z.zeichnet && aktiveRunde() && aktiveRunde().art === "ajs") zeichne(); });
   beobachteAkku();
 
   // Anmeldung per QR-Code: #t=<Einmal-Token>. Danach aus der Adresse entfernen,
