@@ -615,14 +615,15 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     const bool gelost = hatAuslosung(runde(1)) && fenster->focusWidget() == a->weiterKnopf();
     {
         // WDSF-Zertifizierung 2.6: nur Einzelwertungen.
-        const std::string zulassung = t.zulassung;
+        Turnier &offen = const_cast<Turnier &>(t);
+        const std::string zulassung = offen.zulassung;
         const auto summen = [&] { return a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Zettel) >= 0 || a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel) >= 0; };
         const bool dtv = summen();
-        t.zulassung = "WDSF Open";
-        a->aktualisiere();
+        offen.zulassung = "WDSF Open";
+        a->auffrischen();
         const bool wdsf = !summen() && a->eingabeIndex(Eingabeart::Einzelkreuze, Eingabemaske::Tanz) >= 0;
-        t.zulassung = zulassung;
-        a->aktualisiere();
+        offen.zulassung = zulassung;
+        a->auffrischen();
         pruefe(dtv && wdsf && summen(), QStringLiteral("WDSF: Kreuzsummen sind nicht wählbar, bei DTV-Turnieren schon"));
     }
     const int nurSumme = a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
