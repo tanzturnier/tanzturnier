@@ -665,6 +665,11 @@ void DigiSeite::druckeBoegen()
                     text += QStringLiteral(" / ") + QString::fromStdString(ajsWertText(bogen->werte2[0][s]));
                 b.werte.last() << text;
             }
+            if (!bogen->punkte.empty()) {
+                for (const std::string &g : bogen->gebiete)
+                    b.gebiete << QString::fromStdString(g);
+                b.punkte = bogen->punkte;
+            }
             zeit = std::max(zeit, bogen->zeitpunkt);
             b.pruefsumme = std::max(b.pruefsumme, bogen->wdsfPruefsumme);
             if (!bogen->unterschrift.empty())

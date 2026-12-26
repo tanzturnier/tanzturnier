@@ -18,6 +18,7 @@
 #include <QNetworkReply>
 #include <QSignalSpy>
 #include <QTcpServer>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrlQuery>
 #include <QWebSocket>
@@ -818,6 +819,120 @@ private slots:
         QString fehler;
         d.gibTanzFrei(7, 1, -1, &fehler);
         QCOMPARE(fehler, QStringLiteral("Die Runde hat noch keine Formationen."));
+    }
+
+    // DTV-Zertifizierung 1.9.2: Bei Formationen prüft der Turnierrechner die Kreuze gegen die Vorgabe
+    // und gegen die Summen über die Wertungsgebiete (kern/punktzettel.h).
+    void punkteJeWertungsgebiet()
+    {
+        // Mitgelieferte Regeldatei als eingebettete Fassung
+        QFile datei(QFileInfo(QStringLiteral(__FILE__)).dir().filePath(QStringLiteral("../../regelwerk/dtv-tso-2027.json")));
+        QVERIFY(datei.open(QIODevice::ReadOnly));
+        Regelwerk regeln;
+        QString ladefehler;
+        QVERIFY2(ladeRegelwerk(datei.readAll(), regeln, &ladefehler), qPrintable(ladefehler));
+        regeln.herkunft = Regelherkunft::Eingebettet;
+        regeln.pruefsumme = "test-digi-punkte";
+        std::string regelfehler;
+        QVERIFY2(registriereRegelwerk(regeln, &regelfehler), regelfehler.c_str());
+
+        Veranstaltung v = erfunden();
+        v.regelwerk.tso = regeln.fassung;
+        v.regelwerk.tsoPruefsumme = regeln.pruefsumme;
+        Turnier &t = v.turniere.front();
+        t.wettbewerbsart = "Formation";
+        t.turnierform = "LT";
+        t.taenze = {"Vortrag"};
+        t.wertungsrichterIds = {1, 2, 3, 4};
+        for (Runde &r : t.runden) {
+            r.einzelvortrag = true;
+            r.auslosung = {};
+            r.wrGruppen = {{"untere", {"TQ", "MM"}, {1, 2}}, {"obere", {"TS", "CP"}, {}}};
+        }
+        t.runden[0].startnummern = {11, 12, 13, 14};
+        t.runden[0].zuQualifizieren = 2;
+
+        DigiDienst d;
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        QVERIFY(d.gibFrei(7, 0, &fehler).isEmpty()); // WR-Gruppen nicht vollständig gelost
+        QCOMPARE(fehler, QStringLiteral("Die WR-Gruppen passen nicht zum Wertungsgericht: bitte neu losen."));
+        for (Runde &r : t.runden)
+            r.wrGruppen[1].wertungsrichterIds = {3, 4};
+        d.setzeVeranstaltung(v);
+        const QString id = d.gibFrei(7, 0, &fehler);
+        QVERIFY2(!id.isEmpty(), qPrintable(fehler));
+        const auto anmeldung = [&](int wr) {
+            const QHostAddress a(QStringLiteral("127.0.0.1"));
+            return d.anmelden({{"pin", d.pin(wr)}, {"geraet", QStringLiteral("g%1").arg(wr)}}, a).inhalt["sitzung"].toString();
+        };
+        const QString s1 = anmeldung(1), s2 = anmeldung(2), s3 = anmeldung(3);
+        QVERIFY(!s1.isEmpty() && !s3.isEmpty());
+        const auto auftrag = [&](const QString &s) { return d.auftrag(s, -1, -1).inhalt["runden"].toArray()[0].toObject(); };
+        QCOMPARE(auftrag(s1)["gebiete"].toArray().size(), 2);
+        QCOMPARE(auftrag(s1)["gebiete"].toArray()[0].toObject()["name"].toString(), QStringLiteral("Technical Quality"));
+        QVERIFY(auftrag(s1)["gebiete"].toArray()[0].toObject()["null"].toBool());
+        QCOMPARE(auftrag(s3)["gebiete"].toArray()[1].toObject()["kuerzel"].toString(), QStringLiteral("CP"));
+        QCOMPARE(auftrag(s1)["taenze"].toArray()[0].toObject()["gruppen"].toArray().size(), 1);
+
+        const QJsonArray unten{"TQ", "MM"};
+        const auto anfrage = [&](int rev, const std::vector<int> &kreuze, const std::vector<std::vector<int>> &punkte, bool bestaetigt = false) {
+            return QJsonObject{{"revision", rev}, {"werte", matrix({kreuze})}, {"gebiete", unten}, {"punkte", matrix(punkte)}, {"bestaetigt", bestaetigt}};
+        };
+        const std::vector<std::vector<int>> gut = {{8, 6, 9, 5}, {7, 6, 8, 6}}; // 15, 12, 17, 11
+        QCOMPARE(d.speichereEntwurf(s1, id, anfrage(1, {0, 0, 0, 0}, {{8, -1, -1, -1}, {-1, -1, -1, -1}})).status, 200);
+        QCOMPARE(auftrag(s1)["bogen"].toObject()["punkte"].toArray()[0].toArray()[0].toInt(), 8);
+        // Werte außerhalb 1–10, 0 in MM, falsche Form
+        QCOMPARE(d.sendeAb(s1, id, anfrage(2, {1, 0, 1, 0}, {{11, 6, 9, 5}, {7, 6, 8, 6}})).status, 422);
+        QCOMPARE(d.sendeAb(s1, id, anfrage(2, {1, 0, 1, 0}, {{8, 6, 9, 5}, {0, 6, 8, 6}})).status, 422);
+        QCOMPARE(d.sendeAb(s1, id, anfrage(2, {1, 0, 1, 0}, {{8, 6, 9}, {7, 6, 8}})).status, 422);
+        // Kreuzzahl stimmt, passt aber nicht zu den Summen
+        const auto falsch = d.sendeAb(s1, id, anfrage(2, {1, 1, 0, 0}, gut));
+        QCOMPARE(falsch.status, 409);
+        QCOMPARE(falsch.inhalt["fehler"].toString(), QStringLiteral("warnung"));
+        QCOMPARE(falsch.inhalt["text"].toString(), QStringLiteral("Die Wertung passt nicht zu den Punkten."));
+        QCOMPARE(falsch.inhalt["warnungen"].toArray().size(), 2);
+        // Zu viele Kreuze: Vorgabe verletzt, Summen passen
+        const auto zuviel = d.sendeAb(s1, id, anfrage(2, {1, 1, 1, 0}, gut));
+        QCOMPARE(zuviel.status, 409);
+        QCOMPARE(zuviel.inhalt["warnungen"].toArray(), QJsonArray{QStringLiteral("Vortrag: 3 statt 2 Kreuze.")});
+        // Punkte fehlen oder gehören zu anderen Gebieten (WR-Gruppen neu gelost)
+        QCOMPARE(d.sendeAb(s1, id, anfrage(2, {1, 0, 1, 0}, {{8, 6, 9, 5}, {7, 6, 8, -1}})).status, 409);
+        QCOMPARE(d.sendeAb(s3, id, anfrage(2, {1, 0, 1, 0}, gut)).status, 409);
+        QCOMPARE(d.sendeAb(s1, id, anfrage(2, {1, 0, 1, 0}, gut)).status, 200);
+        QCOMPARE(d.bogen(7, 0, 1)->punkte, gut);
+        QVERIFY(!d.bogen(7, 0, 1)->warnungBestaetigt);
+        QVERIFY(d.rundenstand(7, 0).befunde.isEmpty());
+        // Ausdrücklich bestätigt: angenommen, die Turnierleitung sieht die Abweichung
+        QCOMPARE(d.sendeAb(s2, id, anfrage(1, {1, 1, 0, 0}, {{0, 6, 9, 5}, {7, 6, 8, 6}}, true)).status, 200);
+        QVERIFY(d.bogen(7, 0, 2)->warnungBestaetigt);
+        QVERIFY(d.rundenstand(7, 0).befunde.join(u'\n').contains(QStringLiteral("Nr. 11 hat 7 Punkte und ein Kreuz, Nr. 13 hat 17 Punkte und keines.")));
+        QVERIFY(!d.rundenstand(7, 0).befunde.join(u'\n').contains(QStringLiteral("Lift"))); // erst 1 von 2
+        // Mehrzahl der unteren Wertungsrichter gibt 0 in TQ (G I 17.6)
+        QVERIFY(d.entsperreBogen(7, 0, 1, QStringLiteral("Test"), QStringLiteral("Test")));
+        const QString neu = anmeldung(1);
+        QCOMPARE(d.sendeAb(neu.isEmpty() ? s1 : neu, id, anfrage(3, {0, 1, 1, 0}, {{0, 6, 9, 5}, {7, 6, 8, 6}})).status, 200);
+        QVERIFY(d.rundenstand(7, 0).befunde.join(u'\n').contains(QStringLiteral("Nr. 11: 2 von 2 Wertungsrichtern geben 0 Punkte in TQ (Lift).")));
+        // App ohne Punkteingabe: keine Rückfrage am Gerät, Hinweis an die Turnierleitung
+        QCOMPARE(d.sendeAb(s3, id, {{"revision", 2}, {"werte", matrix({{1, 0, 1, 0}})}}).status, 200);
+        QVERIFY(d.rundenstand(7, 0).befunde.join(u'\n').contains(QStringLiteral("Punkte je Wertungsgebiet fehlen bei Nr. 11, 12, 13, 14.")));
+
+        // Übersteht einen Neustart
+        QTemporaryDir dir;
+        const QString ablage = dir.filePath(QStringLiteral("v.json"));
+        d.setzeAblage(ablage);
+        QVERIFY(d.speichereAblage());
+        DigiDienst nach;
+        nach.setzeVeranstaltung(v);
+        nach.setzeAblage(ablage);
+        QVERIFY(nach.bogen(7, 0, 2) && nach.bogen(7, 0, 2)->punkte.size() == 2 && nach.bogen(7, 0, 2)->gebiete.front() == "TQ");
+
+        // Endrunde: Plätze gegen die Summen
+        const QString ende = d.gibFrei(7, 1, &fehler);
+        QVERIFY2(!ende.isEmpty(), qPrintable(fehler));
+        const std::vector<std::vector<int>> drei = {{8, 6, 9}, {7, 6, 8}};
+        QCOMPARE(d.sendeAb(s2, ende, anfrage(1, {1, 3, 2}, drei)).status, 409);
+        QCOMPARE(d.sendeAb(s2, ende, anfrage(1, {2, 3, 1}, drei)).status, 200);
     }
 
     void cleanupTestCase() { m_server.stoppe(); }

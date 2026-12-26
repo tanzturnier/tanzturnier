@@ -48,6 +48,9 @@ struct DigiWertungsbogen {
     QList<int> startnummern;
     // [Tanz][Starter]; Kreuze: nicht leer = angekreuzt, sonst der gedruckte Wert.
     QList<QStringList> werte;
+    // Formation: Punkte je Wertungsgebiet, [Gebiet][Starter] wie `gebiete` (-1 = offen); leer = keine.
+    QStringList gebiete;
+    std::vector<std::vector<int>> punkte;
     QString abgegeben;                        // Uhrzeit der (letzten) Abgabe
     int pruefsumme = -1;                      // WDSF-Prüfsumme der Runde, -1 = keine
     std::vector<std::vector<int>> unterschrift; // wie Abschnitt::unterschriftStriche

@@ -1,9 +1,10 @@
 // Testserver für die digitale Wertung mit erfundener Veranstaltung: startet
 // den Webserver, gibt Vor- und Endrunde frei und schreibt PINs und
 // Anmelde-Adressen auf die Standardausgabe. Nur für Prüfungen mit Browser und App.
-//   digi_testserver [port] [wdsf] [ajs] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
+//   digi_testserver [port] [wdsf] [ajs|formation] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
 //     wdsf: WDSF-Turnier (Anmelde- und Verwaltungsseite englisch); zu: noch nichts freigegeben
 //     ajs: stattdessen AJS-Halbfinale (zwei Gruppen) und AJS-Finale mit Solotanz
+//     formation: Vor- und Endrunde mit WR-Gruppen und Punkten je Wertungsgebiet
 //     suche: im Netz per Bonjour antworten (UDP 5353, echte Digis finden den Testserver); ohne: nur über die Adresse
 // Befehle über die Standardeingabe (zeilenweise), <digi> = Kurzform wie K7M4:
 //   digis | pins an|aus | frei <runde> | sperre <runde> | binde <digi> | wr <digi> <kennung>
@@ -125,12 +126,13 @@ int main(int argc, char **argv)
     const quint16 port = argc > 1 ? static_cast<quint16>(QString::fromLatin1(argv[1]).toUInt()) : 8090;
 
     QString name, titel;
-    bool wdsf = false, zu = false, ajs = false;
+    bool wdsf = false, zu = false, ajs = false, formation = false;
     quint16 suchPort = 0;
     for (const QString &a : app.arguments().mid(2)) {
         wdsf = wdsf || a == "wdsf";
         zu = zu || a == "zu";
         ajs = ajs || a == "ajs";
+        formation = formation || a == "formation";
         if (a == "suche")
             suchPort = kMdnsPort;
         if (a.startsWith("suche="))
@@ -198,6 +200,19 @@ int main(int argc, char **argv)
     t.runden = {vor, end};
     if (ajs)
         stelleAufAjs(t);
+    if (formation) {
+        t.wettbewerbsart = "Formation";
+        t.titel = "Regionalliga Standard";
+        t.taenze = {"Vortrag"};
+        t.wertungsrichterIds = {1, 2, 3, 4};
+        t.runden[0].startnummern.resize(8);
+        t.runden[0].zuQualifizieren = 5;
+        for (Runde &r : t.runden) {
+            r.auslosung = {};
+            r.einzelvortrag = true;
+            r.wrGruppen = {{"untere", {"TQ", "MM"}, {1, 2}}, {"obere", {"TS", "CP"}, {3, 4}}};
+        }
+    }
     v.turniere = {t};
 
     Webserver server;

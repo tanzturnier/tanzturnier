@@ -178,6 +178,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"geteilt", "shared"},
         {" geteilt", " shared"},
         {"Platz", "Place"},
+        {"Kreuz", "Mark"},
         {"Platz %1", "Place %1"},
         {"Platzzelle|D", "DQ"},
         {"Summe", "Total"},

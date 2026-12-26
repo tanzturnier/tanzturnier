@@ -341,7 +341,7 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 
 | Nr. | Annahme | Stelle |
 |---|---|---|
-| F-A1 | Erfasst werden nur Kreuze und Plätze. Punkte je Wertungsgebiet bleiben beim Wertungsrichter. | G I 17.5, D 12.2 |
+| F-A1 | Ins Ergebnis gehen nur Kreuze und Plätze ein. Auf Papier bleiben die Punkte je Wertungsgebiet beim Wertungsrichter. Digital gibt er sie ein (ganze Punkte 1 bis 10, 0 nur in TQ bei Lift); das Programm schlägt daraus Kreuze oder Plätze vor und prüft sie. Bei gleicher Summe entscheidet er selbst. | G I 17.5, D 12.2 |
 | F-A2 | Bleibt nach allen Regeln der Majorität (5–8) ein Gleichstand, entscheidet unter diesen Formationen die Majorität der unteren Wertungsrichter; erst danach wird der Platz geteilt. | G I 19.3 |
 | F-A3 | Kreuzvorgabe „zwei Drittel“ wird kaufmännisch gerundet. | G I 17.3 |
 | F-A4 | Haben weniger als die Hälfte die Mehrheit der Kreuze, wird nach Kreuzsumme bis zur Hälfte aufgefüllt. | G I 15.3.1, 15.3.3 |

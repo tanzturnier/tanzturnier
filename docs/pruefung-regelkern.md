@@ -118,6 +118,7 @@ Die Endrundenrechnung von Hanno Fellmann (https://github.com/fellmann/tanzen, St
 - Einzeltänze: keine Abweichung. Endplätze: 3 Abweichungen, alle derselbe Fall. Drei oder mehr Paare gehen in Regel 11, ein weiteres mit gleicher Summe war nach Regel 10 schon schlechter. Das fremde Programm vergleicht dieses Paar für den nächsten Platz wieder mit, dieses Projekt nicht.
 - Das Lehrbuch von M. Williams (Version 8, August 2024, S. 105, Schritt 9) schreibt ausdrücklich vor, kein anderes Paar dazuzunehmen; ebenso Beispiel N der TSO. Das Projekt rechnet richtig.
 - Mit dieser einen Korrektur in einer Kopie des fremden Programms: 360 000 Endrunden (264 000 verschiedene), keine Abweichung.
+- Nachgerechnet mit dem korrigierten Stand 5a6f7e2 vom 2026-12-26 (Regel 10/11 dort geändert): 200 000 Endrunden (148 000 verschiedene), keine Abweichung, weder bei Einzeltänzen noch bei Endplätzen.
 - Fest im Test: 400 dieser Endrunden und der abweichende Fall (`tst_skatingbuch`). Die TSO-Beispiele aus jenem Projekt waren schon in `tst_skating` enthalten.
 
 ## Offene Zweifel an der Regelauslegung

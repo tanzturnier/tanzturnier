@@ -83,13 +83,13 @@ private slots:
     {
         Veranstaltung v;
         v.titel = "Testball";
-        DigiWertungsbogen k{DigiWertungsbogen::Art::Kreuze, "A  Anna Probe", {"Tango"}, {}, {{}}, "20:15:00", 74, {{0, 0, 1000, 300, 500, 20}}};
+        DigiWertungsbogen k{DigiWertungsbogen::Art::Kreuze, "A  Anna Probe", {"Tango"}, {}, {{}}, {}, {}, "20:15:00", 74, {{0, 0, 1000, 300, 500, 20}}};
         for (int nr = 1; nr <= 20; ++nr) {
             k.startnummern << nr;
             k.werte[0] << (nr <= 18 ? "x" : "");
         }
         const DigiWertungsbogen p{DigiWertungsbogen::Art::Absolut, "B  Bernd Beispiel", {"Tango", "Quickstep"}, {11, 12},
-                                  {{"8,25", "7,50"}, {"8,00", "9,75"}}, "20:16:00", -1, {}};
+                                  {{"8,25", "7,50"}, {"8,00", "9,75"}}, {}, {}, "20:16:00", -1, {}};
         const Dokument d = digiWertungsboegen(v, "Hgr. C Standard", "Vorrunde", {k, p});
         QVERIFY(d.fehler.isEmpty());
         QCOMPARE(d.abschnitte.size(), 2);
@@ -98,6 +98,11 @@ private slots:
         QVERIFY(d.abschnitte[0].zeilen[1].zellen[2].endsWith("18") && d.abschnitte[0].kopfzeilen[0].contains("0074"));
         QCOMPARE(d.abschnitte[0].unterschriftStriche.size(), size_t(1));
         QCOMPARE(d.abschnitte[1].zeilen[1].zellen, (QStringList{"12", "7,50", "9,75"}));
+        // Formation: Punkte je Gebiet, Summe, Kreuz (DTV 1.9.2, TSO D 12.2)
+        DigiWertungsbogen f{DigiWertungsbogen::Art::Kreuze, "C  Clara Muster", {"Vortrag"}, {3, 4}, {{"1", ""}}, {"TQ", "MM"}, {{8, 7}, {9, -1}}, "20:17:00", 5, {}};
+        const Dokument df = digiWertungsboegen(v, "Regionalliga", "Vorrunde", {f});
+        QCOMPARE(df.abschnitte[0].zeilen[0].zellen, (QStringList{"3", "8", "9", "17", "X"}));
+        QCOMPARE(df.abschnitte[0].zeilen[1].zellen, (QStringList{"4", "7", "–", "–", "0"}));
         QTemporaryDir dir;
         QCOMPARE(speicherePdf(d, dir.filePath("boegen.pdf")), 1);
         if (const QString ziel = qEnvironmentVariable("TZ_PROBEDRUCK"); !ziel.isEmpty())

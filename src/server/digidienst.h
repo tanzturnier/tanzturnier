@@ -106,6 +106,10 @@ struct DigiBogen {
     std::vector<int> fest;
     // Unterschrift am Gerät: je Strich x0,y0,x1,y1 … im Feld 1000 × 300; leer = keine.
     std::vector<std::vector<int>> unterschrift;
+    // Punkte je Wertungsgebiet (additiv 2026-12-26, kern/punktzettel.h): [Gebiet][Starter],
+    // -1 = offen; `gebiete` nennt die Zeilen. Leer = Runde ohne Gebiete oder Gerät ohne Punkteingabe.
+    std::vector<std::string> gebiete;
+    std::vector<std::vector<int>> punkte;
     int wdsfPruefsumme = -1;        // 0..9999 beim Absenden, -1 = keine (AJS: erst mit dem letzten Tanz)
 };
 
@@ -428,6 +432,13 @@ private:
     QJsonObject rundeFuerGeraet(const DigiFreigabe &f, int wertungsrichterId) const;
     QJsonObject wrJson(int wertungsrichterId) const;
     // Werte aus der Anfrage lesen und auf Form/Wertebereich prüfen.
+    // Gebiete, die der Wertungsrichter bepunktet (nur bei einem Vortrag je Runde), und die Punkte der Anfrage.
+    std::vector<std::string> gebiete(const DigiFreigabe &f, int wertungsrichterId) const;
+    bool lesePunkte(const DigiFreigabe &f, const QJsonObject &anfrage, const std::vector<std::string> &gebiete,
+                    std::vector<std::vector<int>> *punkte) const;
+    // Abweichungen zwischen Punktsummen und Kreuzen/Plätzen des Bogens, Sätze.
+    QStringList punktBefunde(const DigiFreigabe &f, const std::vector<std::string> &gebiete,
+                             const std::vector<std::vector<int>> &punkte, const std::vector<int> &werte) const;
     bool leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *werte,
                    QString *fehler) const;
     int fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte) const;

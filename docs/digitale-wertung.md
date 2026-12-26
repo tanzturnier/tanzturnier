@@ -104,6 +104,18 @@ Gilt für die Seite im Browser. Die Android-App verhält sich gleich, soweit `di
 - Bildschirm wach halten (Wake Lock) und Akkustand nur, wo der Browser es erlaubt: beides nur in sicherem Kontext (https oder localhost), über `http://192.168.…` also nicht. Siehe Sicherheitsannahmen.
 - Deutsch oder Englisch, umschaltbar auf der Anmeldeseite und unter „Aa“; bis zur PIN Englisch bei WDSF-Turnieren und Deutsch bei DTV-Turnieren, danach die Sprache des Wertungsrichters (hinterlegt oder nach der Nation). Alle Texte stehen in einer Tabelle in `digi.js` (`TEXTE`), siehe `docs/mehrsprachigkeit.md`.
 
+## Punkte je Wertungsgebiet (Formation, additiv 2026-12-26)
+
+DTV-Zertifizierung 1.9.2, TSO D 12.2 und G I 17.5. Gilt in Runden mit WR-Gruppen ohne absolute Wertung.
+
+- `auftrag`: die Runde trägt `gebiete` (`kuerzel`, `name`, `null` = 0 erlaubt), `punkteMax` und `folge` (Startfolge); der Bogen `punkte` als `[Gebiet][Starter]`, -1 = offen.
+- `entwurf` und `absenden`: zusätzlich `gebiete` (Kürzel) und `punkte`. Passen die Kürzel nicht mehr (WR-Gruppen neu gelost), gelten die Punkte als nicht erfasst.
+- Gerät: erst die Punkte, dann Kreuze oder Plätze, aus den Summen vorbelegt. Bei gleicher Summe an der Grenze setzt das Gerät nichts, der Wertungsrichter entscheidet.
+- Beim Absenden prüft der Turnierrechner die Zahl der Kreuze gegen die Vorgabe und Kreuze bzw. Plätze gegen die Summen. Abweichungen kommen als `409 warnung`; nach ausdrücklicher Bestätigung wird angenommen, die Turnierleitung sieht sie in der Runde.
+- Gibt die Mehrzahl einer WR-Gruppe 0 Punkte in TQ, erscheint bei der Turnierleitung der Hinweis auf den Lift-Verstoß (G I 17.6). Disqualifizieren muss sie selbst.
+- Apps ohne Punkteingabe schicken `gebiete` nicht mit. Am Gerät gibt es dann keine Rückfrage, die Turnierleitung sieht, dass die Punkte fehlen.
+- Freigabe erst, wenn die WR-Gruppen gelost sind. Der Ausdruck „Wertungsbögen“ zeigt Punkte, Summe und Kreuz oder Platz.
+
 ## Schnittstelle v1
 
 Alle Antworten JSON. Fehler als `{"fehler": "<code>", "text": "<deutscher Text>"}` mit passendem HTTP-Status.
@@ -293,7 +305,7 @@ Für den Echtbetrieb fehlt:
 - Selbsttest „Digi-Ablage“: Öffnen → Freigabe/Entwurf/Abgabe → PIN-Liste und Protokoll über die Vorschau → Schließen/Öffnen mit gleichem Zustand → Absturzfall nachgeholt.
 - `tests/digi-regeln.json`: gemeinsame Fälle für die Wertungsregeln (Kreuzzahl, Plätze, Bestätigung, Gruppen, Unterschrift, Prüfsumme samt den Beispielen der WDSF). `tests/digi-live.mjs` prüft damit die Webseite, die Apps nutzen dieselbe Datei.
 - `tests/app-texte.mjs`: Die Texte der App (`mobil/gemeinsam/wertung.json`) stimmen mit denen der Seite überein, deutsch und englisch vollständig.
-- `digi_testserver [port] [wdsf] [ajs]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
+- `digi_testserver [port] [wdsf] [ajs|formation]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
 
 ## Offene Punkte
 

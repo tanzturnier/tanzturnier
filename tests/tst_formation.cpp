@@ -8,6 +8,7 @@
 #include "kern/ajs.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
+#include "kern/punktzettel.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
@@ -93,6 +94,39 @@ class TstFormation : public QObject
     Q_OBJECT
 
 private slots:
+    // DTV-Zertifizierung 1.9.2: Kreuze und Plätze gegen die Summen über die Wertungsgebiete.
+    void punktzettelGegenSummen()
+    {
+        const std::vector<int> nr = {11, 12, 13, 14};
+        const Punktmatrix p = {{8, 6, 9, 5}, {7, 6, 8, 6}}; // Summen 15, 12, 17, 11
+        QCOMPARE(punktsummen(p, 4), (std::vector<int>{15, 12, 17, 11}));
+        QVERIFY(pruefePunktzettel(nr, {}, p, {1, 0, 1, 0}, false).empty());
+        const auto k = pruefePunktzettel(nr, {}, p, {1, 1, 0, 0}, false);
+        QCOMPARE(k.size(), std::size_t(2));
+        QCOMPARE(k[0], std::string("Nr. 11 hat 15 Punkte und ein Kreuz, Nr. 13 hat 17 Punkte und keines."));
+        QCOMPARE(k[1], std::string("Nr. 12 hat 12 Punkte und ein Kreuz, Nr. 13 hat 17 Punkte und keines."));
+        QVERIFY(pruefePunktzettel(nr, {13}, p, {1, 1, 0, 0}, false).empty()); // 13 tanzt nicht mehr
+        QVERIFY(pruefePunktzettel(nr, {}, p, {2, 3, 1, 4}, true).empty());
+        const auto pl = pruefePunktzettel(nr, {}, p, {1, 3, 2, 4}, true);
+        QCOMPARE(pl.size(), std::size_t(1));
+        QCOMPARE(pl[0], std::string("Nr. 11 hat 15 Punkte und Platz 1, Nr. 13 hat 17 Punkte und Platz 2."));
+        // Gleiche Summe: der Wertungsrichter entscheidet selbst.
+        const Punktmatrix gleich = {{8, 7, 9, 5}, {7, 8, 8, 6}};
+        QVERIFY(pruefePunktzettel(nr, {}, gleich, {1, 0, 1, 0}, false).empty());
+        QVERIFY(pruefePunktzettel(nr, {}, gleich, {0, 1, 1, 0}, false).empty());
+        // Offene Punkte
+        const auto offen = pruefePunktzettel(nr, {}, {{8, -1, 9, 5}, {7, 6, 8, -1}}, {1, 0, 1, 0}, false);
+        QCOMPARE(offen.size(), std::size_t(1));
+        QCOMPARE(offen[0], std::string("Punkte je Wertungsgebiet fehlen bei Nr. 12, 14."));
+        QCOMPARE(pruefePunktzettel(nr, {}, {}, {1, 0, 1, 0}, false).size(), std::size_t(1));
+        // 0 nur in TQ und nur, wo Lifts verboten sind (G I 17.6)
+        QVERIFY(nullErlaubt("TQ", turnier(8, 6), tso("2027")) && !nullErlaubt("MM", turnier(8, 6), tso("2027")));
+        QVERIFY(!nullErlaubt("TQ", turnier(8, 6, "LT", "Solo-Formation"), tso("2027")));
+        QVERIFY(!nullErlaubt("TQ", turnier(8, 5, "OT", "Einzel"), tso("2027")));
+        QVERIFY(punkteGueltig({{0, 10}, {1, -1}}, {true, false}, 2) && !punkteGueltig({{1, 10}, {0, 1}}, {true, false}, 2));
+        QVERIFY(!punkteGueltig({{1, 11}}, {false}, 2) && !punkteGueltig({{1}}, {false}, 2) && !punkteGueltig({{1, 1}}, {false, false}, 2));
+    }
+
     void ablaeufeAusfuehrbar()
     {
         for (const char *art : {"Formation", "Solo-Formation"})

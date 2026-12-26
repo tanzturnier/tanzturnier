@@ -240,7 +240,7 @@ QJsonObject DigiDienst::zustandAlsJson() const
         QJsonArray werte;
         for (const auto &z : b.werte)
             werte.append(zahlen(z));
-        boegen.append(QJsonObject{{"freigabe", b.freigabeId},
+        QJsonObject bj{{"freigabe", b.freigabeId},
                                   {"turnierId", b.turnierId},
                                   {"runde", b.rundenIndex},
                                   {"wr", b.wertungsrichterId},
@@ -261,7 +261,12 @@ QJsonObject DigiDienst::zustandAlsJson() const
                                   {"fest", zahlen(b.fest)},
                                   {"unterschrift", zahlen(b.unterschrift)},
                                   {"wdsf", b.wdsfPruefsumme},
-                                  {"ajsAbdruck", QString::fromStdString(b.ajsAbdruck)}});
+                                  {"ajsAbdruck", QString::fromStdString(b.ajsAbdruck)}};
+        if (!b.punkte.empty()) { // additiv 2026-12-26: Punkte je Wertungsgebiet
+            bj["gebiete"] = texte(b.gebiete);
+            bj["punkte"] = zahlen(b.punkte);
+        }
+        boegen.append(bj);
     }
     QJsonArray pinTurniere;
     for (int id : m_pinTurniere)
@@ -383,6 +388,14 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
         for (const QJsonValue &z : v["unterschrift"].toArray())
             b.unterschrift.push_back(zahlenAus(z));
         b.wdsfPruefsumme = v["wdsf"].toInt(-1);
+        b.gebiete = texteAus(v["gebiete"]);
+        for (const QJsonValue &z : v["punkte"].toArray())
+            b.punkte.push_back(zahlenAus(z));
+        if (b.punkte.size() != b.gebiete.size()
+            || std::any_of(b.punkte.begin(), b.punkte.end(), [&](const auto &z) { return z.size() != b.startnummern.size(); })) {
+            b.gebiete.clear();
+            b.punkte.clear();
+        }
         // Form gegen Tänze × Startnummern prüfen; Anzeige und Eintragen
         // greifen sonst ungeprüft zu.
         const bool formOk = (b.tanz >= 0 ? b.werte.size() == 1 : b.werte.size() == b.taenze.size())

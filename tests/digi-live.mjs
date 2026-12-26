@@ -238,6 +238,38 @@ console.log("Rundenende bestanden");
 }
 console.log("Tausch und Nachsenden bestanden");
 
+// Punkte je Wertungsgebiet (Formation, DTV-Zertifizierung 1.9.2; Regeln wie src/kern/punktzettel.cpp).
+{
+  const { punktsummen, punktvorschlag, punktmaengel, punkteOffen, uebernimmPunkte } = runInNewContext(
+    code.replace(/start\(\);\s*$/, "sprache = \"de\"; ({ punktsummen, punktvorschlag, punktmaengel, punkteOffen, uebernimmPunkte });"),
+    { window: {}, crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null } });
+  const gleich = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+  const f = { art: "kreuze", kreuzvorgabe: 2, startnummern: [11, 12, 13, 14], folge: [13, 11, 14, 12], taenze: [{ name: "Vortrag", ausgefallen: [] }],
+              gebiete: [{ kuerzel: "TQ", null: true }, { kuerzel: "MM" }] };
+  const bogen = (werte, punkte, gebiete = ["TQ", "MM"]) => ({ werte: [werte], punkte, gebiete });
+  const gut = [[8, 6, 9, 5], [7, 6, 8, 6]];
+  gleich(punktsummen(f, bogen([0, 0, 0, 0], gut)), [15, 12, 17, 11]);
+  gleich(punktvorschlag(f, bogen([0, 0, 0, 0], gut)), { werte: [1, 0, 1, 0], gleich: [] });
+  gleich(punktmaengel(f, bogen([1, 0, 1, 0], gut)), []);
+  gleich(punktmaengel(f, bogen([1, 1, 0, 0], gut)), ["Nr. 11 hat 15 Punkte und ein Kreuz, Nr. 13 hat 17 Punkte und keines.",
+    "Nr. 12 hat 12 Punkte und ein Kreuz, Nr. 13 hat 17 Punkte und keines."]);
+  // Gleiche Summe an der Grenze: kein Kreuz von selbst, der Wertungsrichter entscheidet.
+  const patt = [[8, 7, 9, 5], [7, 8, 8, 6]];
+  gleich(punktvorschlag(f, bogen([0, 0, 0, 0], patt)), { werte: [0, 0, 1, 0], gleich: [11, 12] });
+  gleich(uebernimmPunkte(f, bogen([0, 1, 1, 0], patt)).werte, [[0, 1, 1, 0]]); // eigene Entscheidung bleibt
+  gleich(uebernimmPunkte(f, bogen([1, 1, 0, 0], gut)).werte, [[1, 0, 1, 0]]);
+  // Ausgefallene zählen nicht, offene Felder in Startfolge
+  const aus = { ...f, taenze: [{ name: "Vortrag", ausgefallen: [13] }] };
+  gleich(punktvorschlag(aus, bogen([0, 0, 0, 0], gut)).werte, [1, 1, 0, 0]);
+  gleich(punkteOffen(f, bogen([0, 0, 0, 0], [[8, -1, 9, 5], [7, 6, -1, 6]])), [{ nr: 13, gebiet: 1 }, { nr: 12, gebiet: 0 }]);
+  gleich(punkteOffen(f, bogen([0, 0, 0, 0], gut, ["TS", "CP"])).length, 8); // nach neuer Losung gelten alte Punkte nicht
+  const e = { ...f, art: "plaetze", kreuzvorgabe: 0 };
+  gleich(punktvorschlag(e, bogen([0, 0, 0, 0], gut)).werte, [2, 3, 1, 4]);
+  gleich(punktvorschlag(e, bogen([0, 0, 0, 0], patt)), { werte: [0, 0, 1, 4], gleich: [11, 12] });
+  gleich(punktmaengel(e, bogen([1, 3, 2, 4], gut)), ["Nr. 11 hat 15 Punkte und Platz 1, Nr. 13 hat 17 Punkte und Platz 2."]);
+}
+console.log("Punkte je Wertungsgebiet bestanden");
+
 // Sprachen: gleiche Schlüssel (f_… = Meldungen des Turnierrechners, die er
 // deutsch selbst schickt), gleiche Platzhalter, jeder benutzte Schlüssel da.
 const marken = x => (x.match(/\{\d\}/g) || []).sort().join();

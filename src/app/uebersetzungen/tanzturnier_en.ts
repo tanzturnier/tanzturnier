@@ -5618,6 +5618,30 @@
         <source>%1: „nicht angetreten“ zurückgenommen: Nr. %2.</source>
         <translation>%1: “did not start” withdrawn: no. %2.</translation>
     </message>
+    <message>
+        <source>Die Wertung passt nicht zu den Punkten.</source>
+        <translation>The judging does not match the points.</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Nr. %1: %2 von %3 Wertungsrichtern geben 0 Punkte in TQ (Lift). Disqualifikation prüfen (TSO G 17.6).</source>
+        <translation>No. %1: %2 of %3 judges give 0 points in TQ (lift). Check for disqualification (TSO G 17.6).</translation>
+    </message>
+    <message>
+        <source>Punkte je Wertungsgebiet fehlen bei Nr. %1.</source>
+        <translation>Points per judging area are missing for No. %1.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 hat %2 Punkte und Platz %3, Nr. %4 hat %5 Punkte und Platz %6.</source>
+        <translation>No. %1 has %2 points and place %3, No. %4 has %5 points and place %6.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 hat %2 Punkte und ein Kreuz, Nr. %3 hat %4 Punkte und keines.</source>
+        <translation>No. %1 has %2 points and a mark, No. %3 has %4 points and none.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

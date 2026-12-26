@@ -1,5 +1,6 @@
 #include "digilisten.h"
 #include "intern.h"
+#include "kern/punktzettel.h"
 
 #include <QDateTime>
 
@@ -154,7 +155,23 @@ Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel,
             QString w = t < b.werte.size() ? b.werte[t].value(i) : QString();
             return sprache == DruckSprache::Englisch ? w.replace(QLatin1Char(','), QLatin1Char('.')) : w;
         };
-        if (b.art == DigiWertungsbogen::Art::Kreuze) {
+        if (!b.punkte.empty()) { // wie der Papierzettel: Punkte je Gebiet, Summe, Kreuz oder Platz (TSO D 12.2)
+            const std::vector<int> summen = punktsummen(b.punkte, static_cast<int>(b.startnummern.size()));
+            a.spalten << Spalte{tr("Nr."), 0.8, true};
+            for (const QString &g : b.gebiete)
+                a.spalten << Spalte{g, 1.2, true};
+            const bool kreuze = b.art == DigiWertungsbogen::Art::Kreuze;
+            a.spalten << Spalte{tr("Summe"), 1.2, true} << Spalte{kreuze ? tr("Kreuz") : tr("Platz"), 1.2, true};
+            const auto zahl = [](int x) { return x < 0 ? QStringLiteral("–") : QString::number(x); };
+            for (int i = 0; i < b.startnummern.size(); ++i) {
+                Zeile z{{QString::number(b.startnummern[i])}};
+                for (const auto &gebiet : b.punkte)
+                    z.zellen << zahl(gebiet[static_cast<std::size_t>(i)]);
+                z.zellen << zahl(summen[static_cast<std::size_t>(i)])
+                         << (!kreuze ? wert(0, i) : wert(0, i).isEmpty() ? QStringLiteral("0") : QStringLiteral("X"));
+                a.zeilen << z;
+            }
+        } else if (b.art == DigiWertungsbogen::Art::Kreuze) {
             a.spalten = {{tr("Tanz"), 2}, {tr("Kreuze"), 0.8, true}, {tr("Startnummern"), 8}};
             for (int t = 0; t < b.taenze.size(); ++t) {
                 QStringList nummern;

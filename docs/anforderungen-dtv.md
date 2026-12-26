@@ -75,7 +75,7 @@ Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 e
 | 1.6.2 | F, JF | Nach Stich- oder Relegationsrunde warnen, dass ein neuer Upload nötig ist | erfüllt (`erneuterUploadNoetig`); Relegationsrunden ohne Auswirkung auf das Ergebnis führt das Programm nicht |
 | 1.6.3 | F, JE, JF | Startreihenfolge je Runde übertragen | erfüllt: Startnummern in der ausgelosten Folge. Annahme: Startnummern, nicht Starter-IDs |
 | 1.7.3 | F, JF | Kein Zwischenergebnis vor einer möglichen Stichrunde (`esv::uploadSperre`: nur Endergebnisse) | erfüllt |
-| 1.9.2 | F, JF | Digitale Wertung: Kreuze aus den Summen über alle Wertungsgebiete gegen die Vorgabe prüfen | fehlt, Wertungsgebiete werden nicht erfasst (F-A1) |
+| 1.9.2 | F, JF | Digitale Wertung: Kreuze aus den Summen über alle Wertungsgebiete gegen die Vorgabe prüfen | erfüllt am Turnierrechner und auf der Webseite der Geräte (`kern/punktzettel.*`, Test `tst_digi::punkteJeWertungsgebiet`): Punkte je Gebiet, Summe, daraus Kreuze; Prüfung gegen Vorgabe und Summen beim Absenden. Offen: Punkteingabe in den Digi-Apps (Android, iOS), bis dahin Hinweis an die Turnierleitung. JMD folgt mit dem Ablauf |
 | 2.1.2 | F, JF | Kombinierte Startgruppen, Ergebnis nicht nach Anhang 5 | erfüllt (`gemeinsamTanzbar`, eigene Platzierung je Turnier) |
 | 2.1.3 | JE | Solo männlich und weiblich kombinieren, Ergebnis nicht nach Anhang 5 | erfüllt |
 | 2.10–2.10.2 | F, JF | Aufstellung vor jeder Runde ändern, auf Mindest-, Höchst- und Ausländerzahl prüfen, in fester Form sortiert anzeigen | erfüllt („Aufstellungen …“ vor dem Turnier und vor jeder Runde, Warnung vor dem Start) |

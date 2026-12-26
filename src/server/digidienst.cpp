@@ -11,6 +11,7 @@
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
 #include "kern/phasenstand.h"
+#include "kern/punktzettel.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -724,6 +725,9 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
             return melde(QSATZ("Nur absolut gewertete Runden (AJS) werden je Tanz freigegeben."));
         if (erfassungsart(*r) == Erfassungsart::Kreuze && r->eingabeart == Eingabeart::Kreuzsumme)
             return melde(QSATZ("Digitale Wertung braucht Einzelkreuze, die Runde ist auf Kreuzsummen gestellt."));
+        // Die Gruppe bestimmt, welche Gebiete ein Wertungsrichter am Gerät bepunktet.
+        if (const std::string grund = wrGruppenHindernis(*t, *r); !grund.empty())
+            return melde(q(grund));
     }
 
     DigiFreigabe neu;
@@ -1224,6 +1228,8 @@ bool DigiDienst::verwirfEntwurf(int turnierId, int rundenIndex, int wertungsrich
     b.revision += 1;
     b.verworfen += 1;
     b.fest.clear();
+    b.gebiete.clear();
+    b.punkte.clear();
     b.werte.assign(b.tanz >= 0 ? 1 : b.taenze.size(), std::vector<int>(b.startnummern.size(), b.tanz >= 0 ? -1 : 0));
     b.werte2 = b.tanz >= 0 ? std::vector<std::vector<int>>(1, std::vector<int>(b.startnummern.size(), -1)) : std::vector<std::vector<int>>{};
     QJsonObject d = rundenDaten(turnierId, rundenIndex, b.freigabeId);
@@ -1589,7 +1595,22 @@ DigiRundenstand DigiDienst::rundenstand(int turnierId, int rundenIndex) const
                                        .arg(wrText(wr), rundenText(turnierId, rundenIndex));
                 if (b && b->korrektur)
                     stand.befunde << QSATZ("%1: Bogen ist zur Korrektur geöffnet.").arg(wrText(wr));
+                if (b && b->abgesendet && !b->werte.empty())
+                    if (const auto g = gebiete(*f, wr); !g.empty())
+                        for (const QString &s : punktBefunde(*f, g, b->gebiete == g ? b->punkte : std::vector<std::vector<int>>{}, b->werte[0]))
+                            stand.befunde << QSATZ("%1: %2").arg(wrText(wr), s);
             }
+            // Lift-Verstoß (G I 17.6): die Mehrzahl der Wertungsrichter einer Gruppe gibt 0 Punkte in TQ.
+            for (const Wrgruppe &g : r->wrGruppen)
+                for (std::size_t s = 0; s < f->startnummern.size(); ++s) {
+                    int null = 0;
+                    for (int wr : g.wertungsrichterIds)
+                        if (const DigiBogen *b = bogen(turnierId, rundenIndex, wr); b && b->abgesendet && b->gebiete == g.gebiete)
+                            null += std::any_of(b->punkte.begin(), b->punkte.end(), [&](const auto &z) { return s < z.size() && z[s] == 0; });
+                    if (2 * null > static_cast<int>(g.wertungsrichterIds.size()))
+                        stand.befunde << QSATZ("Nr. %1: %2 von %3 Wertungsrichtern geben 0 Punkte in TQ (Lift). Disqualifikation prüfen (TSO G 17.6).")
+                                             .arg(f->startnummern[s]).arg(null).arg(g.wertungsrichterIds.size());
+                }
         }
     }
     stand.freigegeben = passendeFreigaben == erwarteteTaenze && passendeFreigaben > 0;
@@ -2027,7 +2048,10 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     QJsonArray taenze;
     for (std::size_t i = 0; i < f.taenze.size(); ++i) {
         QJsonArray gruppen;
-        if (mitAuslosung && !r->auslosung.gruppen.empty()) {
+        if (r->einzelvortrag) { // jeder tanzt allein: eine Liste in Startfolge statt Gruppen zu je einem Starter
+            const std::vector<int> folge = startfolge(*t, *r);
+            gruppen.append(alsJson(folge.size() == sortiert.size() ? folge : sortiert));
+        } else if (mitAuslosung && !r->auslosung.gruppen.empty()) {
             const auto &g = r->auslosung.gruppen[std::min(i, r->auslosung.gruppen.size() - 1)];
             for (const auto &gruppe : g)
                 gruppen.append(alsJson(gruppe));
@@ -2042,6 +2066,17 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     }
     o["unterschrift"] = true;
     o["taenze"] = taenze;
+    const std::vector<std::string> punktgebiete = gebiete(f, wertungsrichterId);
+    if (!punktgebiete.empty()) {
+        QJsonArray g;
+        const Regelwerk &regeln = regelnDesTurniers(m_veranstaltung, *t);
+        for (const std::string &k : punktgebiete)
+            g.append(QJsonObject{{"kuerzel", q(k)}, {"name", q(gebietsname(k))}, {"null", nullErlaubt(k, *t, regeln)}});
+        o["gebiete"] = g;
+        o["punkteMax"] = kPunkteMax;
+        const std::vector<int> folge = r->einzelvortrag ? startfolge(*t, *r) : std::vector<int>{};
+        o["folge"] = alsJson(folge.size() == r->startnummern.size() ? folge : sortiert);
+    }
     if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId); b && b->freigabeId == f.id)
         o["bogen"] = QJsonObject{{"revision", b->revision},
                                  {"werte", alsJson(b->werte)},
@@ -2052,6 +2087,12 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
                                  {"fertig", fertigeTaenze(f, b->werte)}};
     else
         o["bogen"] = QJsonValue();
+    if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId);
+        b && b->freigabeId == f.id && !punktgebiete.empty() && b->gebiete == punktgebiete) {
+        QJsonObject bj = o["bogen"].toObject();
+        bj["punkte"] = alsJson(b->punkte);
+        o["bogen"] = bj;
+    }
     return o;
 }
 
@@ -2085,6 +2126,47 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
                              {"veranstaltung", q(m_veranstaltung.titel)},
                              {"veranstaltungskennung", q(m_veranstaltung.kennung.empty() ? m_veranstaltung.datumVon : m_veranstaltung.kennung)}, // unterscheidet liegen gebliebene Bögen früherer Turniere
                              {"runden", runden}}};
+}
+
+std::vector<std::string> DigiDienst::gebiete(const DigiFreigabe &f, int wertungsrichterId) const
+{
+    const Runde *r = runde(f);
+    return r && f.taenze.size() == 1 ? wertungsgebiete(*r, wertungsrichterId) : std::vector<std::string>{};
+}
+
+bool DigiDienst::lesePunkte(const DigiFreigabe &f, const QJsonObject &anfrage, const std::vector<std::string> &gebiete,
+                            std::vector<std::vector<int>> *punkte) const
+{
+    punkte->clear();
+    // Vor einer neuen Losung der WR-Gruppen erfasst: andere Gebiete, die Punkte gelten nicht mehr.
+    const QJsonArray namen = anfrage["gebiete"].toArray();
+    std::vector<std::string> erfasst;
+    for (const QJsonValue &n : namen)
+        erfasst.push_back(n.toString().toStdString());
+    if (gebiete.empty() || erfasst != gebiete)
+        return true;
+    bool ok = true;
+    for (const QJsonValue &z : anfrage["punkte"].toArray())
+        punkte->push_back(zahlenAusJson(z, &ok));
+    if (punkte->empty())
+        return ok;
+    const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
+    std::vector<bool> null;
+    for (const std::string &g : gebiete)
+        null.push_back(t && nullErlaubt(g, *t, regelnDesTurniers(m_veranstaltung, *t)));
+    return ok && punkteGueltig(*punkte, null, static_cast<int>(f.startnummern.size()));
+}
+
+QStringList DigiDienst::punktBefunde(const DigiFreigabe &f, const std::vector<std::string> &gebiete,
+                                     const std::vector<std::vector<int>> &punkte, const std::vector<int> &werte) const
+{
+    QStringList l;
+    if (gebiete.empty())
+        return l;
+    const Runde *r = runde(f);
+    for (const std::string &s : pruefePunktzettel(f.startnummern, r ? ausgefalleneImTanz(*r, 0) : std::set<int>{}, punkte, werte, istEndrunde(f)))
+        l << q(s);
+    return l;
 }
 
 bool DigiDienst::leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *werte,
@@ -2272,6 +2354,10 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     QString text;
     if (!leseWerte(*f, anfrage, &werte, &text))
         return fehlerAntwort(422, "werte_ungueltig", text);
+    const std::vector<std::string> punktgebiete = gebiete(*f, wrId);
+    std::vector<std::vector<int>> punkte;
+    if (!lesePunkte(*f, anfrage, punktgebiete, &punkte))
+        return fehlerAntwort(422, "werte_ungueltig", QSATZ("Ungültiger Wert."));
     // Endrunde: Wer den Tanz nicht mehr tanzt, bekommt keinen Platz; die übrigen teilen sich 1 bis n (F I 6.7.5).
     std::vector<int> paareImTanz(werte.size(), static_cast<int>(f->startnummern.size()));
     if (istEndrunde(*f))
@@ -2310,7 +2396,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         for (std::size_t i = 0; i < fest.size(); ++i) {
             if (!alt.fest[i] || alt.fest[i] != festStand(*f, static_cast<int>(i)))
                 continue; // offen, oder Vorgabe/Ausfälle haben sich seither geändert
-            if (alt.werte[i] != werte[i])
+            if (alt.werte[i] != werte[i] || (!punkte.empty() && alt.gebiete == punktgebiete && alt.punkte != punkte))
                 return fehlerAntwort(409, "tanz_bestaetigt", QSATZ("Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner."));
             fest[i] = alt.fest[i];
         }
@@ -2344,8 +2430,15 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
             a.inhalt["meldungen"] = meldungen;
             return a;
         }
+        // DTV-Zertifizierung 1.9.2: Kreuze (Plätze) gegen die Summen über die Wertungsgebiete.
+        const bool kreuzzahl = !meldungen.isEmpty();
+        // Digi-Apps ohne Punkteingabe schicken „gebiete“ nicht mit: Den Hinweis bekommt dann nur die Turnierleitung (rundenstand).
+        if (anfrage.contains("gebiete"))
+            for (const QString &s : punktBefunde(*f, punktgebiete, punkte, werte[0]))
+                meldungen.append(s);
         if (!meldungen.isEmpty() && !anfrage["bestaetigt"].toBool()) {
-            Antwort a = fehlerAntwort(409, "warnung", QSATZ("Kreuzzahl weicht von der Vorgabe ab."));
+            Antwort a = fehlerAntwort(409, "warnung", kreuzzahl ? QSATZ("Kreuzzahl weicht von der Vorgabe ab.")
+                                                                : QSATZ("Die Wertung passt nicht zu den Punkten."));
             a.inhalt["warnungen"] = meldungen;
             return a;
         }
@@ -2386,6 +2479,8 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     b.startnummern = f->startnummern;
     b.taenze = f->taenze;
     b.werte = werte;
+    b.gebiete = punkte.empty() ? std::vector<std::string>{} : punktgebiete;
+    b.punkte = punkte;
     b.fest = fest;
     b.revision = std::max(b.revision, revision);
     b.zeitpunkt = jetzt();
@@ -2443,6 +2538,13 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     for (const auto &tanz : b.taenze)
         taenze.append(q(tanz));
     bogenJson["taenze"] = taenze;
+    if (!b.punkte.empty()) { // sonst unverändert, die Prüfsumme bleibt vergleichbar
+        QJsonArray g;
+        for (const std::string &x : b.gebiete)
+            g.append(q(x));
+        bogenJson["gebiete"] = g;
+        bogenJson["punkte"] = alsJson(b.punkte);
+    }
     const QString pruefsumme = QStringLiteral("sha256:")
                                + QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(bogenJson).toJson(
                                                                                   QJsonDocument::Compact),
