@@ -1113,7 +1113,7 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
     if (l2_) {
         root.insert(QStringLiteral("moderatoren"), QJsonArray()); // Modell kennt keine Moderatoren
         root.insert(QStringLiteral("protokoll"), funktionaerListe(QStringLiteral("Protokollführer"), QStringLiteral("PR"),
-                                                                  ro.protokollId ? std::vector<int>{ro.protokollId} : std::vector<int>{}, false));
+                                                                  ro.protokollIds, false));
     }
     {
         // Kombiniertes Turnier: Vermerk nach F I 6.2.7 an die besonderen

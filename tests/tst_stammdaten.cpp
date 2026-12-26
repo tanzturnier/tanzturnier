@@ -563,9 +563,13 @@ private slots:
         v.funktionaere.push_back(f);
         v.turniere[0].rollen.turnierleiterId = 4;
         v.turniere[1].rollen.beisitzerIds = {4};
+        v.turniere[1].rollen.protokollIds = {3, 4};
+        v.turniere[1].rollen.musikIds = {4};
         entferneFunktionaer(v, 4);
         QCOMPARE(v.turniere[0].rollen.turnierleiterId, 0);
         QVERIFY(v.turniere[1].rollen.beisitzerIds.empty());
+        QCOMPARE(v.turniere[1].rollen.protokollIds, std::vector<int>{3});
+        QVERIFY(v.turniere[1].rollen.musikIds.empty());
         QVERIFY(v.funktionaere.empty());
 
         Flaeche fl;

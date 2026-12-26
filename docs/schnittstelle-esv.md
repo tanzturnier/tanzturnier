@@ -192,7 +192,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | wanderpokal, turnierrang, aufstiegsturnier | – | ✘ |
 | ranglistenId, wdsfTurnierId, startgebuehr, bemerkungen | – | ✘ |
 | flaechenId | `flaecheId` | ✔ |
-| wertungsrichter[] / turnierleiter / beisitzer / chairman | `wertungsrichterIds`, `Rollen` (+ `protokollId`) | ✔ (Protokoll = ESV Level 2; Moderatoren fehlen) |
+| wertungsrichter[] / turnierleiter / beisitzer / chairman | `wertungsrichterIds`, `Rollen` (+ `protokollIds`, `musikIds`) | ✔ (Protokoll = ESV Level 2; Moderatoren fehlen) |
 | turnierNummer, kuerzel | `turnierNummer`, `kuerzel` | ✔ (kein ESV-Pendant) |
 
 ### Starter / Meldung
@@ -331,7 +331,7 @@ Pflicht laut Schema heißt: Das Feld muss vorhanden sein, oft mit `null` als Wer
 | `tl`, `bs` | Funktionär[], min. 1 | Pflicht | Pflicht | ID Pflicht (Ausnahmen bei der ESV); L2: nur erster Eintrag verarbeitet | `Rollen::turnierleiterId`, `beisitzerIds` |
 | `ch` | Funktionär[] | Pflicht | Pflicht | optional | `Rollen::chairmanId` |
 | `moderatoren` | Funktionär[] | – | Pflicht | ID nicht verpflichtend | immer `[]` (Modellbedarf) |
-| `protokoll` | Funktionär[] | – | Pflicht | ID nicht verpflichtend | `Rollen::protokollId` |
+| `protokoll` | Funktionär[] | – | Pflicht | ID nicht verpflichtend | `Rollen::protokollIds`; Musik/DJ kennt die ESV nicht |
 | `vorkommnisse` | null/string | Pflicht | Pflicht | optional | `Turnierablauf::vorkommnisse` |
 | `beginn`, `ende` | null/ISO 8601 (Sekunden Pflicht, Zone optional) | Pflicht | Pflicht | Beginn-/Endzeit | `Turnierablauf::beginn/ende` (`HH:MM` → `:00` ergänzt) |
 | `ablauf` | null/Rundenablauf[] | Pflicht | Pflicht | NULL nur bei reiner Startliste | `Turnier::runden` |

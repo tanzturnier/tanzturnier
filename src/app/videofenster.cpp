@@ -1379,7 +1379,9 @@ void VideoSteuerung::fuelleAbhaengige()
         for (int id : t->rollen.beisitzerIds)
             dazu(id);
         dazu(t->rollen.chairmanId);
-        dazu(t->rollen.protokollId);
+        for (const std::vector<int> *rolle : {&t->rollen.protokollIds, &t->rollen.musikIds})
+            for (int id : *rolle)
+                dazu(id);
         for (int id : ids)
             if (const Funktionaer *f = findeFunktionaer(m_v, id)) {
                 Videowahl w;

@@ -158,8 +158,10 @@ QString rolleVon(const Turnier &t, const Funktionaer &f)
         return tr("Beisitz");
     if (r.chairmanId == f.id)
         return tr("Chairperson");
-    if (r.protokollId == f.id)
+    if (std::find(r.protokollIds.begin(), r.protokollIds.end(), f.id) != r.protokollIds.end())
         return tr("Protokoll");
+    if (std::find(r.musikIds.begin(), r.musikIds.end(), f.id) != r.musikIds.end())
+        return tr("Musik/DJ");
     return q(f.funktion);
 }
 

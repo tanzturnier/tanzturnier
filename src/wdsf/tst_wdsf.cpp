@@ -850,7 +850,7 @@ private slots:
         WdsfWettbewerbsdaten d;
         d.wettbewerb.id = 65310;
         d.offizielle = {offizieller(2, QStringLiteral("Adjudicator"), QStringLiteral("B")), offizieller(1, QStringLiteral("Adjudicator"), QStringLiteral("A")),
-                        offizieller(9, QStringLiteral("Chairman"), {})};
+                        offizieller(9, QStringLiteral("Chairman"), {}), offizieller(10, QStringLiteral("DJ"), {})};
         d.teilnehmer = {paar(7, QStringLiteral("a"), 100, QStringLiteral("Max"), QStringLiteral("Muster")),
                         paar(8, QStringLiteral("b"), 200, QStringLiteral("Paul"), QStringLiteral("Probe"))};
 
@@ -865,8 +865,9 @@ private slots:
         QCOMPARE(v.wertungsrichter[1].kennung, std::string("B"));
         QVERIFY(b.gerichtGesetzt);
         QCOMPARE(turnier.wertungsrichterIds, (std::vector<int>{1, 2}));
-        QCOMPARE(b.offizielleNeu, 1);
+        QCOMPARE(b.offizielleNeu, 2);
         QCOMPARE(turnier.rollen.chairmanId, v.funktionaere[0].id);
+        QCOMPARE(turnier.rollen.musikIds, std::vector<int>{v.funktionaere[1].id});
         QCOMPARE(turnier.wdsfNummer, std::string("65310"));
         // Startliste: bekanntes Paar ergänzt und umnummeriert, neues gemeldet, das dritte bleibt.
         QCOMPARE(v.starter.size(), size_t(3));
@@ -1625,6 +1626,40 @@ private slots:
         QCOMPARE(v.starter[1].partnerin.wdsfId, std::string("201"));
         QCOMPARE(pruefeWdsfLizenzen(v, {}, g).vorschlaege, 0);
         QCOMPARE(pruefeWdsfLizenzen(v, {}, g).befunde[1].stufe, WdsfBefundstufe::InOrdnung);
+
+        // DJs brauchen eine WDSF-Lizenz. Die MIN steht im Feld WDSF-ID, auch bei der Chairperson.
+        {
+            Veranstaltung w = v;
+            WdsfBestand mitDj = g;
+            WdsfPerson dj;
+            dj.min = 904;
+            dj.name = QStringLiteral("Dora");
+            dj.nachname = QStringLiteral("Jockey");
+            dj.lizenzen << WdsfLizenz{};
+            dj.lizenzen[0].art = QStringLiteral("DJ");
+            mitDj.personen << dj;
+            mitDj.indiziere();
+            w.funktionaere[0].verbandsId.clear();
+            w.funktionaere[0].wdsfId = "903";
+            const auto musik = [&w](int id, const char *min) {
+                Funktionaer f;
+                f.id = id;
+                f.name = "Dora Jockey";
+                f.wdsfId = min;
+                w.funktionaere.push_back(f);
+            };
+            musik(2, "904"); // Lizenz als DJ
+            musik(3, "902"); // andere Lizenz
+            musik(4, "");    // ohne MIN
+            w.turniere[0].rollen.musikIds = {2, 3, 4};
+            const auto l = pruefeWdsfLizenzen(w, {}, mitDj).befunde;
+            QCOMPARE(l.size(), 9);
+            QCOMPARE(l[5].stufe, WdsfBefundstufe::InOrdnung);
+            QCOMPARE(l[6].stufe, WdsfBefundstufe::InOrdnung);
+            QCOMPARE(l[6].rolle, QStringLiteral("DJ"));
+            QCOMPARE(l[7].stufe, WdsfBefundstufe::Fehler);
+            QCOMPARE(l[8].stufe, WdsfBefundstufe::Fehler);
+        }
 
         // Onlineprüfung: Einzelabrufe mit Status, Ablauf und Sperre.
         WdsfBestand o;

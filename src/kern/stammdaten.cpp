@@ -179,10 +179,11 @@ void entferneFunktionaer(Veranstaltung &v, int id)
 {
     for (Turnier &t : v.turniere) {
         Rollen &r = t.rollen;
-        for (int *rolle : {&r.turnierleiterId, &r.protokollId, &r.chairmanId})
+        for (int *rolle : {&r.turnierleiterId, &r.chairmanId})
             if (*rolle == id)
                 *rolle = 0;
-        r.beisitzerIds.erase(std::remove(r.beisitzerIds.begin(), r.beisitzerIds.end(), id), r.beisitzerIds.end());
+        for (std::vector<int> *rolle : {&r.beisitzerIds, &r.protokollIds, &r.musikIds})
+            rolle->erase(std::remove(rolle->begin(), rolle->end(), id), rolle->end());
     }
     v.funktionaere.erase(std::remove_if(v.funktionaere.begin(), v.funktionaere.end(),
                                         [id](const Funktionaer &f) { return f.id == id; }),

@@ -388,7 +388,7 @@ Veranstaltung beispielveranstaltung()
         t.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7};
         t.rollen.turnierleiterId = 1;
         t.rollen.beisitzerIds = {2};
-        t.rollen.protokollId = 3;
+        t.rollen.protokollIds = {3};
         for (int i = 0; i < anzahl; ++i)
             melde(t, ab + i, 100 + ab + i);
         return t;

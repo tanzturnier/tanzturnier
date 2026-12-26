@@ -938,10 +938,18 @@ QJsonObject json(const Turnier &t)
             {"meldungen", meldungen},
             {"wertungsrichter", json(t.wertungsrichterIds)},
             {"losart", static_cast<int>(t.losart)},
-            {"rollen", QJsonObject{{"turnierleiter", t.rollen.turnierleiterId},
-                                   {"beisitzer", json(t.rollen.beisitzerIds)},
-                                   {"protokoll", t.rollen.protokollId},
-                                   {"chairman", t.rollen.chairmanId}}},
+            {"rollen", [&] {
+                 const std::vector<int> &pr = t.rollen.protokollIds;
+                 QJsonObject r{{"turnierleiter", t.rollen.turnierleiterId},
+                               {"beisitzer", json(t.rollen.beisitzerIds)},
+                               {"protokoll", pr.empty() ? 0 : pr.front()}, // ältere Programme lesen nur diese eine Person
+                               {"chairman", t.rollen.chairmanId}};
+                 if (pr.size() > 1)
+                     r["protokollWeitere"] = json(std::vector<int>(pr.begin() + 1, pr.end()));
+                 if (!t.rollen.musikIds.empty())
+                     r["musik"] = json(t.rollen.musikIds);
+                 return r;
+             }()},
             {"runden", runden},
             {"ablauf", json(t.ablauf)},
             {"stichrunden", [&] {
@@ -1054,7 +1062,11 @@ Turnier turnier(const QJsonValue &v)
     const auto r = o["rollen"].toObject();
     t.rollen.turnierleiterId = r["turnierleiter"].toInt();
     t.rollen.beisitzerIds = zahlen(r["beisitzer"]);
-    t.rollen.protokollId = r["protokoll"].toInt();
+    if (const int erster = r["protokoll"].toInt())
+        t.rollen.protokollIds.push_back(erster);
+    for (int id : zahlen(r["protokollWeitere"])) // fehlt in alten Dateien
+        t.rollen.protokollIds.push_back(id);
+    t.rollen.musikIds = zahlen(r["musik"]);
     t.rollen.chairmanId = r["chairman"].toInt();
     t.ablauf = ablauf(o["ablauf"]);
     for (const auto &e : o["stichrunden"].toArray()) {

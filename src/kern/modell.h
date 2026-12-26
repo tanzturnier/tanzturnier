@@ -568,8 +568,9 @@ struct Stichrunde {
 struct Rollen {
     int turnierleiterId = 0;
     std::vector<int> beisitzerIds;
-    int protokollId = 0;
+    std::vector<int> protokollIds; // der erste führt das Protokoll (mehrere seit 2026-12-26)
     int chairmanId = 0;
+    std::vector<int> musikIds; // Musik/DJ (additiv 2026-12-26)
 };
 
 // Zustand im geführten Ablauf. `Unbestimmt` (alte Dateien, freie Seiten):

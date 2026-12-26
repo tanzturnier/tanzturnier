@@ -1,11 +1,16 @@
 #include "wdsflizenzen.h"
 
+#include "esvlizenzen.h" // leitungslizenzErsatz()
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
 #include "seiten.h" // anzeigeTitel()
 #include "sprache.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
+#include <QFile>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -16,6 +21,8 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace tz {
 
@@ -271,6 +278,43 @@ void WdsfLizenzDialog::suche()
     }
     m_treffer->resizeColumnsToContents();
     m_treffer->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+}
+
+void warneDjLizenz(QWidget *eltern, const Veranstaltung &v, const Turnier &t, const Rollen &vorher, const QString &datei)
+{
+    if (verbandDesTurniers(t) != Verband::WDSF)
+        return;
+    // Kleine Veranstaltung nur mit den neuen DJs: So gilt dieselbe Prüfung wie im Dialog.
+    Turnier probe;
+    probe.id = t.id;
+    probe.turnierform = t.turnierform;
+    probe.zulassung = t.zulassung;
+    probe.datum = t.datum;
+    QStringList texte;
+    for (int id : t.rollen.musikIds) {
+        if (std::find(vorher.musikIds.begin(), vorher.musikIds.end(), id) != vorher.musikIds.end())
+            continue;
+        const Funktionaer *f = findeFunktionaer(v, id);
+        if (f && QString::fromStdString(verbandsnummer(*f, t)).trimmed().toInt() <= 0)
+            texte << WdsfLizenzDialog::tr("%1 hat keine WDSF-ID (MIN). Ob eine Lizenz als DJ vorliegt, lässt sich nicht prüfen.")
+                         .arg(QString::fromStdString(f->name));
+        else if (f)
+            probe.rollen.musikIds.push_back(id);
+    }
+    const QString ort = datei.isEmpty() ? wdsfBestandDatei() : datei;
+    WdsfBestand bestand;
+    if (!probe.rollen.musikIds.empty() && QFile::exists(ort) && ladeWdsfBestand(bestand, ort) && !bestand.abgelaufen()) {
+        Veranstaltung w;
+        w.funktionaere = v.funktionaere;
+        w.turniere.push_back(probe);
+        for (const WdsfLizenzbefund &b : pruefeWdsfLizenzen(w, {}, bestand).befunde)
+            texte << b.texte;
+    }
+    if (texte.isEmpty())
+        return;
+    if (leitungslizenzErsatz())
+        return leitungslizenzErsatz()(texte.join(QLatin1Char('\n')));
+    Systemmeldung::warning(eltern, WdsfLizenzDialog::tr("DJ-Lizenz prüfen"), texte.join(QLatin1Char('\n')));
 }
 
 } // namespace tz

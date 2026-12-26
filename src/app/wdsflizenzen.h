@@ -65,4 +65,8 @@ private:
     QLineEdit *m_suche;
 };
 
+// Bei WDSF-Turnieren braucht der DJ eine WDSF-Lizenz. Warnt zu jeder neu gewählten Person ohne MIN und,
+// wenn ein gültiger Bestand auf dem Rechner liegt (`datei` leer = Ablage des Programms), ohne Lizenz als DJ.
+void warneDjLizenz(QWidget *eltern, const Veranstaltung &v, const Turnier &t, const Rollen &vorher, const QString &datei = {});
+
 } // namespace tz

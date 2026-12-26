@@ -280,6 +280,8 @@ public:
     // Ersatz für die Begründungsabfrage bei Leitungswechsel und Korrektur der Zuteilung (Selbsttest).
     void setzeBegruendungsabfrage(std::function<QString(const QString &, const QString &)> f) { m_abfrage = std::move(f); }
     QComboBox *turnierleiterWahl() const { return m_turnierleiter; }
+    QPushButton *protokollKnopf() const { return m_protokoll; }
+    QPushButton *musikKnopf() const { return m_musik; }
     // Reiter „Wertungsrichter“ (Zuteilung zum Turnier) zeigen.
     void zeigeWertungsrichter() { m_reiter->setCurrentIndex(1); }
     // Reiter „Startgeld“: Gebühr und Nachmeldezuschlag (Text in Euro, z. B. "12,50").
@@ -298,6 +300,7 @@ private:
     void pruefeWertungsrichter();
     void fuelleRollen();
     void rolleGewaehlt();
+    void waehlePersonen(const QString &rolle, std::vector<int> Rollen::*feld);
     void kopierenDialog();
     void panelMenue();
     void beginnUebernehmen();
@@ -320,7 +323,8 @@ private:
     QLabel *m_wrZaehler;
     QLabel *m_wrWarnung;
     QPushButton *m_panelKnopf;
-    QComboBox *m_turnierleiter, *m_beisitzer, *m_protokoll, *m_chairman;
+    QComboBox *m_turnierleiter, *m_beisitzer, *m_chairman;
+    QPushButton *m_protokoll, *m_musik; // mehrere Personen: Knopf mit den Namen, öffnet die Auswahl
     QLineEdit *m_startgeld = nullptr, *m_nachmeldezuschlag = nullptr;
     QLabel *m_startgeldHinweis = nullptr;
     QList<FormSpiegel *> m_spiegel; // je Reiter mit Systemformular

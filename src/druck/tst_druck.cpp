@@ -1513,6 +1513,23 @@ private slots:
         QCOMPARE(d.abschnitte[0].zeilen[2].zellen.mid(0, 3), QStringList({"Adjudicator A", "Richterin A. Erfunden", "GER"}));
     }
 
+    // Protokoll und Musik/DJ können mehrere Personen haben; die Spalte Musik/DJ steht nur da, wenn jemand eingetragen ist.
+    void protokollUndMusik()
+    {
+        Veranstaltung v = mitRunden();
+        const auto spalten = erzeuge(v, {Liste::EinsatzplanTurnierleitung, -1}).abschnitte[0].spalten.size();
+        v.turniere[0].rollen.protokollIds = {2, 1};
+        v.turniere[0].rollen.musikIds = {1, 2};
+        const Dokument plan = erzeuge(v, {Liste::EinsatzplanTurnierleitung, -1});
+        const QString eins = QString::fromStdString(findeFunktionaer(v, 1)->name), zwei = QString::fromStdString(findeFunktionaer(v, 2)->name);
+        QCOMPARE(plan.abschnitte[0].spalten.size(), spalten + 1);
+        QCOMPARE(plan.abschnitte[0].zeilen[0].zellen.value(4), zwei + QStringLiteral(", ") + eins);
+        QCOMPARE(plan.abschnitte[0].zeilen[0].zellen.value(6), eins + QStringLiteral(", ") + zwei);
+        const Dokument d = erzeuge(v, {.liste = Liste::OffizielleDesTurniers, .sprache = DruckSprache::Englisch});
+        QCOMPARE(d.abschnitte[0].zeilen.size(), 6 + 5);
+        QCOMPARE(d.abschnitte[0].zeilen[4].zellen.mid(0, 2), QStringList({"Music/DJ", eins}));
+    }
+
     // WDSF-Zertifizierung 3.14: je Wertungsrichter die Prüfsummen aller Runden, dreifach mit den drei Unterschriften.
     void wdsfPruefsummen()
     {
