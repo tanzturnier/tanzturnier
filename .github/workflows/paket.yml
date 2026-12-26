@@ -240,6 +240,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      # Auch ~/.m2: Robolectric lädt seine Android-Bibliotheken erst beim Testen dorthin.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-${{ hashFiles('mobil/android/**/*.gradle.kts', 'mobil/android/gradle/**') }}
+          restore-keys: gradle-
       - name: Signierte APK der Digi-App
         env:
           SCHLUESSEL: ${{ secrets.DIGI_KEYSTORE_BASE64 }}
