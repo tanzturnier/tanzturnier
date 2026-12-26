@@ -19,7 +19,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 26 erfüllt, 4 teilweise, 6 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 27 erfüllt, 3 teilweise, 6 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 4.5 | Verwarnung wegen Schrittbegrenzung auf „Qualifizierte Starter“ | erfüllt | Hinweiszeile auf „Qualifizierte Paare“ |
 | 4.6 | WR-Zettel: Turniernummer, Runde, DTV-ID am oberen Rand, Kreuzvorgabe | erfüllt | `WrZettel::kennzeile`, `vorgabe`; gegen das Beispiel-Layout nicht geprüft |
 | 4.7, 4.8 | Keine Aufstiegsangaben für diese Paare in Listen und Exporten | gegenstandslos | wie 3.1 |
-| 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | teilweise | Nachmeldung zu Turnieren der ESV nur mit deren Kennzeichen (`nachmeldungGesperrt`), ausgenommen mittanzende Sieger und Aufsteiger. Es fehlt der Abgleich mit der Starterliste je Wettbewerbsart |
+| 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | erfüllt | Nachmeldung zu Turnieren der ESV nur mit deren Kennzeichen (`nachmeldungGesperrt`), ausgenommen mittanzende Sieger und Aufsteiger. Dann kommt die Starterliste der Wettbewerbsart mit; Abgleich per Nummer im Nachmeldedialog und im Check-in, sonst nirgends. Sie liegt nur auf dem Rechner, der die Startliste geladen hat |
 | 5.2 | Basis-URL frei wählbar | erfüllt | Zugangsdialog |
 
 Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 erneuter Download nach finalem Stand (gebaut), 1.3 Ranglisten, 1.4.3 Einzelabfrage (gebaut), 1.7 Zwischenergebnisse (gebaut), 1.9 digitale WR-Zettel, 2.6 Check-in (gebaut).

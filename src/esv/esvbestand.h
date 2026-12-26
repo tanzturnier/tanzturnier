@@ -1,5 +1,7 @@
-// Örtlicher Bestand aus der ESV: die Gesamtliste der Lizenzträger
-// (docs/anforderungen-dtv.md 1.4, 1.4.1; additiv 2026-12-26).
+// Örtlicher Bestand aus der ESV: die Gesamtliste der Lizenzträger und, wenn ein
+// Turnier Nachmeldungen erlaubt, die Starterliste seiner Wettbewerbsart
+// (docs/anforderungen-dtv.md 1.4, 1.4.1, 5.1; additiv 2026-12-26). Die
+// Starterliste dient nur der Nachmeldung (Ablauf und Check-in).
 //
 // Für den Nutzer nicht einsehbar: Die Datei ist verschlüsselt und gegen
 // Änderung gesichert (HMAC-SHA-256 im Zählerbetrieb, dazu eine Prüfsumme mit
@@ -28,12 +30,18 @@ public:
     bool hatLizenztraeger() const { return !m_lizenztraeger.isEmpty(); }
     int lizenzjahr() const { return m_jahr; }
 
+    void setzeNachmelder(const QString &wettbewerbsart, const QList<EsvStarter> &liste) { m_nachmelder.insert(wettbewerbsart, liste); }
+    bool hatNachmelder(const QString &wettbewerbsart) const { return !m_nachmelder.value(wettbewerbsart).isEmpty(); }
+    // Zur vollständigen DE-Nummer einer Person oder zur Starter-ID der ESV; mehrere, wenn jemand mehrfach geführt wird.
+    QList<EsvStarter> nachmelder(const QString &wettbewerbsart, const QString &nummer) const;
+
     QDateTime geladen;
 
 private:
     friend QByteArray verpacke(const EsvBestand &b);
     friend bool entpacke(const QByteArray &daten, EsvBestand &b);
     QHash<QString, EsvLizenztraeger> m_lizenztraeger; // Schlüssel: DE-Nummer
+    QHash<QString, QList<EsvStarter>> m_nachmelder; // Wettbewerbsart (Schlüssel der ESV) → Starter ohne Meldungen
     int m_jahr = 0;
 };
 

@@ -2826,14 +2826,95 @@ void AblaufSeite::nachmeldeDialog()
         esv->setWordWrap(true);
         form->addRow(esv);
     }
+    // Nachmelder mit der Starterliste der ESV abgleichen (docs/anforderungen-dtv.md 5.1): nur per Nummer, nur hier.
+    std::optional<EsvStarter> esvStarter;
+    if (t->ausEsv && t->esvNachmeldung) {
+        auto *nummer = new QLineEdit(&d);
+        nummer->setPlaceholderText(tr("DE-Nummer einer Person oder Starter-ID"));
+        auto *holen = new QPushButton(tr("Aus der ESV ergänzen"), &d);
+        holen->setAutoDefault(false);
+        auto *befund = new QLabel(&d);
+        befund->setWordWrap(true);
+        auto *zeile = new QHBoxLayout;
+        zeile->addWidget(nummer, 1);
+        zeile->addWidget(holen);
+        form->addRow(tr("Nummer bei der ESV"), zeile);
+        form->addRow(befund);
+        const EsvBestand bestand = esvBestand();
+        const QString wettbewerbsart = esvWettbewerbsartSchluessel(*t);
+        if (!bestand.hatNachmelder(wettbewerbsart)) {
+            holen->setEnabled(false);
+            befund->setText(tr("Auf diesem Rechner liegt keine Starterliste der ESV vor. Sie kommt mit „ESV: Startliste aktualisieren …“."));
+        }
+        connect(nummer, &QLineEdit::textChanged, &d, [&, befund] { // andere Nummer: der Fund gilt nicht mehr
+            if (esvStarter)
+                befund->clear();
+            esvStarter.reset();
+            for (QLineEdit *e : {partner, partnerin, verein})
+                e->setReadOnly(false);
+        });
+        connect(holen, &QPushButton::clicked, &d, [&, nummer, befund, bestand, wettbewerbsart] {
+            const QList<EsvStarter> treffer = bestand.nachmelder(wettbewerbsart, nummer->text());
+            if (treffer.isEmpty()) {
+                befund->setText(tr("Zu dieser Nummer führt die Starterliste der ESV niemanden."));
+                return;
+            }
+            const auto text = [&](const EsvStarter &es) {
+                Starter x;
+                uebernimmNachmelder(x, es, *t);
+                QStringList buch;
+                for (const Startbuchstand &b : x.startbuch)
+                    buch << QStringLiteral("%1 %2 %3").arg(qs(b.turnierart), qs(b.startgruppe), qs(b.startklasse)).simplified();
+                const QString name = paarName(x).trimmed();
+                return QStringLiteral("%1 %2 (%3)").arg(QString::number(es.id), name, buch.join(QStringLiteral(", "))).simplified();
+            };
+            int wahl = 0;
+            if (treffer.size() > 1) {
+                QStringList l;
+                for (const EsvStarter &es : treffer)
+                    l << text(es);
+                bool ok = false;
+                wahl = static_cast<int>(l.indexOf(QInputDialog::getItem(&d, tr("Mehrere Starter"), tr("Welcher Starter?"), l, 0, false, &ok)));
+                if (!ok || wahl < 0)
+                    return;
+            }
+            Starter x;
+            x.art = starterart;
+            uebernimmNachmelder(x, treffer.at(wahl), *t);
+            if (x.art != starterart) {
+                befund->setText(tr("Dieser Eintrag passt nicht zur Wettbewerbsart des Turniers."));
+                return;
+            }
+            esvStarter = treffer.at(wahl);
+            befund->setText(tr("Gefunden: %1").arg(text(*esvStarter)));
+            const auto name = [](const Person &p) { return qs(p.vorname + " " + p.nachname).simplified(); };
+            const std::pair<QLineEdit *, QString> felder[] = {
+                {partner, starterart == StarterArt::Team ? qs(x.teamname) : name(x.partner)}, {partnerin, name(x.partnerin)}, {verein, qs(x.verein.name)}};
+            for (const auto &[feld, wert] : felder)
+                if (!wert.isEmpty()) {
+                    feld->setText(wert);
+                    feld->setReadOnly(true);
+                }
+        });
+    }
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     form->addRow(k);
     connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     if (d.exec() != QDialog::Accepted || partner->text().trimmed().isEmpty())
         return;
+    // Schon in der Veranstaltung (anderes Turnier): denselben Starter melden, nicht verdoppeln.
+    Starter *vorhanden = nullptr;
+    if (esvStarter)
+        for (Starter &x : m_k.v->starter)
+            if (istDerselbeStarter(x, *esvStarter))
+                vorhanden = &x;
+    if (vorhanden && meldungVon(*t, vorhanden->id)) {
+        Systemmeldung::information(this, tr("Paar nachmelden"), tr("%1 ist in diesem Turnier schon gemeldet.").arg(paarName(*vorhanden)));
+        return;
+    }
     Starter s;
-    s.id = naechsteId(m_k.v->starter);
+    s.id = vorhanden ? vorhanden->id : naechsteId(m_k.v->starter);
     s.art = starterart;
     if (starterart == StarterArt::Team) {
         s.teamname = partner->text().trimmed().toStdString();
@@ -2842,7 +2923,10 @@ void AblaufSeite::nachmeldeDialog()
         s.partnerin = personAus(partnerin->text());
     }
     s.verein.name = verein->text().trimmed().toStdString();
-    m_k.v->starter.push_back(s);
+    if (esvStarter)
+        uebernimmNachmelder(vorhanden ? *vorhanden : s, *esvStarter, *t);
+    if (!vorhanden)
+        m_k.v->starter.push_back(s);
     Meldung &m = melde(*m_k.v, *t, s.id);
     m.status = Meldestatus::Nachgemeldet;
     m.anwesenheit = Anwesenheit::Anwesend;

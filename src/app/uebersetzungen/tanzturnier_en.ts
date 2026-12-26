@@ -9193,6 +9193,46 @@ Please check whether start card data has not been entered yet or the &quot;winne
         <source>Turnier beginnen</source>
         <translation>Start competition</translation>
     </message>
+    <message>
+        <source>DE-Nummer einer Person oder Starter-ID</source>
+        <translation>DE number of a person or starter ID</translation>
+    </message>
+    <message>
+        <source>Aus der ESV ergänzen</source>
+        <translation>Complete from the ESV</translation>
+    </message>
+    <message>
+        <source>Nummer bei der ESV</source>
+        <translation>Number at the ESV</translation>
+    </message>
+    <message>
+        <source>Auf diesem Rechner liegt keine Starterliste der ESV vor. Sie kommt mit „ESV: Startliste aktualisieren …“.</source>
+        <translation>There is no ESV starter list on this computer. It comes with “ESV: Update start list …”.</translation>
+    </message>
+    <message>
+        <source>Zu dieser Nummer führt die Starterliste der ESV niemanden.</source>
+        <translation>The ESV starter list has nobody with this number.</translation>
+    </message>
+    <message>
+        <source>Mehrere Starter</source>
+        <translation>Several starters</translation>
+    </message>
+    <message>
+        <source>Welcher Starter?</source>
+        <translation>Which starter?</translation>
+    </message>
+    <message>
+        <source>Dieser Eintrag passt nicht zur Wettbewerbsart des Turniers.</source>
+        <translation>This entry does not match the competition type.</translation>
+    </message>
+    <message>
+        <source>Gefunden: %1</source>
+        <translation>Found: %1</translation>
+    </message>
+    <message>
+        <source>%1 ist in diesem Turnier schon gemeldet.</source>
+        <translation>%1 is already entered in this competition.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -11965,6 +12005,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Die Liste ist leer.</source>
         <translation>The list is empty.</translation>
+    </message>
+    <message>
+        <source>Die Starterliste „%1“ für Nachmeldungen ließ sich nicht laden: %2</source>
+        <translation>The starter list “%1” for late entries could not be loaded: %2</translation>
     </message>
 </context>
 <context>
@@ -16454,6 +16498,26 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>„%1“ wird gerade an %2 bearbeitet. Mit der neuen Nummer lässt sich erst speichern, wenn dort die Seite verlassen ist.</source>
         <translation>“%1” is being edited on %2. With the new number you can only save once the page has been left there.</translation>
+    </message>
+    <message>
+        <source>Startbuch mit der &amp;ESV abgleichen</source>
+        <translation>Compare start book with the &amp;ESV</translation>
+    </message>
+    <message>
+        <source>Nachmelder: Klasse, Punkte und Platzierungen aus der Starterliste der ESV</source>
+        <translation>Late entry: class, points and placings from the ESV starter list</translation>
+    </message>
+    <message>
+        <source>Auf diesem Rechner liegt keine Starterliste der ESV vor. Sie kommt mit „ESV: Startliste aktualisieren …“.</source>
+        <translation>There is no ESV starter list on this computer. It comes with “ESV: Update start list …”.</translation>
+    </message>
+    <message>
+        <source>Die Starterliste der ESV führt dieses Paar nicht. Sind die DTV-Nummern beider Personen eingetragen?</source>
+        <translation>The ESV starter list does not contain this couple. Are the DTV numbers of both partners entered?</translation>
+    </message>
+    <message>
+        <source>Startbuch mit der ESV abgeglichen; es gilt mit dem Speichern.</source>
+        <translation>Start book matched with the ESV; it takes effect when you save.</translation>
     </message>
 </context>
 <context>

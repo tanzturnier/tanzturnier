@@ -778,6 +778,10 @@ private slots:
         // Alle Lizenzträger kommen mit der Startliste (DTV 1.4) und stehen bei den Beteiligten
         QVERIFY(a.api.anfragen.join(QLatin1Char('\n')).contains(QStringLiteral("GET /api/v1/funktionaere/2027")));
         QCOMPARE(daten.lizenzjahr, 2027);
+        // Starterliste der Wettbewerbsart nur, weil 9001 Nachmeldungen erlaubt (DTV 5.1)
+        QVERIFY(a.api.anfragen.contains(QStringLiteral("GET /api/v1/startliste/wettbewerbsart/Einzel")));
+        QCOMPARE(daten.nachmelder.keys(), QStringList{QStringLiteral("Einzel")});
+        QVERIFY(!daten.nachmelder.value(QStringLiteral("Einzel")).isEmpty());
         QVERIFY(daten.hinweise.isEmpty() && daten.lizenztraeger.size() >= 3);
         QCOMPARE(findeFunktionaer(v, std.rollen.turnierleiterId)->esvLizenzen.lizenzen, std::vector<std::string>{"TL"});
         QCOMPARE(findeFunktionaer(v, std.rollen.turnierleiterId)->esvLizenzen.jahr, 2027);
@@ -838,6 +842,59 @@ private slots:
         QVERIFY(loescheAbgelaufenenEsvBestand(datei, b.geladen.addDays(7)) && !QFile::exists(datei));
         QVERIFY(speichereEsvBestand(b, schluessel, datei));
         QVERIFY(!ladeEsvBestand(zurueck, schluessel, datei, b.geladen.addDays(8)) && !QFile::exists(datei));
+    }
+
+    // DTV 5.1: Nachmelder per Nummer aus der Starterliste der Wettbewerbsart ergänzen
+    void nachmelderAbgleichen()
+    {
+        EsvStarter es;
+        es.id = 70099;
+        es.personen = {EsvPerson{QStringLiteral("DE200000091"), {}, QStringLiteral("Nora"), QStringLiteral("Neu"), QStringLiteral("w"), {}, {}, false},
+                       EsvPerson{QStringLiteral("DE200000092"), {}, QStringLiteral("Nils"), QStringLiteral("Neu"), QStringLiteral("m"), {}, {}, false}};
+        es.club.name = QStringLiteral("TSC Erfunden");
+        EsvStartbuch sb;
+        sb.turnierart = QStringLiteral("Std");
+        sb.startgruppe = QStringLiteral("Hgr");
+        sb.startklasse = QStringLiteral("C");
+        sb.punkteIst = 42;
+        sb.verwarnungSchrittbegrenzung = true;
+        es.startbuch = {sb};
+        QTemporaryDir ordner;
+        const QString datei = ordner.filePath(QStringLiteral("bestand.tze")), einzel = QStringLiteral("Einzel");
+        EsvBestand b, z;
+        b.geladen = QDateTime::currentDateTimeUtc();
+        b.setzeNachmelder(einzel, {es});
+        QVERIFY(speichereEsvBestand(b, QByteArray(32, 'k'), datei) && ladeEsvBestand(z, QByteArray(32, 'k'), datei));
+        QVERIFY(z.hatNachmelder(einzel) && !z.hatNachmelder(QStringLiteral("Solo")));
+        QVERIFY(z.nachmelder(einzel, QStringLiteral("Neu")).isEmpty() && z.nachmelder(einzel, QStringLiteral("DE20000009")).isEmpty()
+                && z.nachmelder(einzel, QString()).isEmpty());
+        QCOMPARE(z.nachmelder(einzel, QStringLiteral("70099")).size(), 1);
+        const EsvStarter fund = z.nachmelder(einzel, QStringLiteral("de200000091")).value(0);
+        const Turnier t;
+        Starter s;
+        s.id = 5;
+        QVERIFY(uebernimmNachmelder(s, fund, t));
+        QCOMPARE(s.id, 5);
+        QCOMPARE(s.partner.vorname, std::string("Nils")); // der Herr zuerst
+        QCOMPARE(s.partnerin.dtvId, std::string("DE200000091"));
+        QCOMPARE(s.startbuch.size(), std::size_t(1));
+        QCOMPARE(s.startbuch[0].startklasse, std::string("C"));
+        QCOMPARE(s.startbuch[0].punkte, 42);
+        QVERIFY(s.startbuch[0].verwarnungSchritt && s.ausEsv);
+        // 1.6.2 liefert keine Namen: die getippten bleiben, nicht gesperrt
+        for (EsvPerson &p : es.personen)
+            p.vorname = p.nachname = QString();
+        Starter getippt;
+        getippt.partner = {"Nils", "Neu"};
+        getippt.partnerin = {"Nora", "Neu"};
+        QVERIFY(uebernimmNachmelder(getippt, es, t));
+        QVERIFY(getippt.partner.vorname == "Nils" && getippt.partner.dtvId == "DE200000092" && !getippt.ausEsv && getippt.startbuch.size() == 1);
+        // Derselbe Starter: gleiche ID oder genau dieselben Personen
+        QVERIFY(istDerselbeStarter(s, es));
+        s.paarId.clear();
+        QVERIFY(istDerselbeStarter(s, es));
+        s.partner.dtvId = "DE200000093";
+        QVERIFY(!istDerselbeStarter(s, es));
     }
 
     // Startliste noch einmal in dieselbe Veranstaltung (Zertifizierungsanforderungen 1.2 bis 1.2.4, 1.2.10)

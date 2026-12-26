@@ -119,9 +119,11 @@ QByteArray bestandSchluessel(bool anlegen)
 
 void merkeEsvBestand(const EsvVeranstaltungsdaten &daten)
 {
-    if (daten.lizenztraeger.isEmpty())
+    if (daten.lizenztraeger.isEmpty() && daten.nachmelder.isEmpty())
         return;
     EsvBestand b;
+    for (auto it = daten.nachmelder.cbegin(); it != daten.nachmelder.cend(); ++it)
+        b.setzeNachmelder(it.key(), it.value());
     b.setzeLizenztraeger(daten.lizenztraeger, daten.lizenzjahr);
     b.geladen = QDateTime::currentDateTimeUtc();
     speichereEsvBestand(b, bestandSchluessel(true), esvBestandDatei());

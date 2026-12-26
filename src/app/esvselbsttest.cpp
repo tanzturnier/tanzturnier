@@ -1,6 +1,7 @@
 // Selbsttest-Schritt ESV im Netz: Zugang eintragen und prüfen, Veranstaltung
 // aus der ESV anlegen, Ergebnis senden. Gegenstelle ist ein Nachbau auf diesem
 // Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
+#include "checkin.h"
 #include "esvausfaelle.h"
 #include "kern/ablauf.h"
 #include <QListWidget>
@@ -306,6 +307,47 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             leitungslizenzErsatz() = {};
             pruefe(gut && ohneTl && unbekannt && ohneId && jmd,
                    QStringLiteral("ESV-Lizenzen: Warnung bei Turnierleiter, Beisitzer und Chairperson ohne gültige Turnierleiterlizenz"));
+        }
+
+        // Nachmelder im Check-in: Startbuch aus der Starterliste der ESV, erst mit dem Speichern
+        {
+            Veranstaltung w;
+            Turnier t;
+            t.id = 1;
+            t.startgruppe = "Hauptgruppe";
+            t.startklasse = "D";
+            t.turnierart = "Standard";
+            t.zulassung = "DTV";
+            t.datum = "2027-03-13";
+            t.ausEsv = t.esvNachmeldung = true;
+            w.turniere.push_back(t);
+            Starter s;
+            s.id = 1;
+            s.partner = {"Nils", "Neu", "DE200000092"};
+            s.partnerin = {"Nora", "Neu", "DE200000091"};
+            w.starter.push_back(s);
+            melde(w, w.turniere[0], 1).status = Meldestatus::Nachgemeldet;
+            EsvStarter es;
+            es.id = 70099;
+            es.personen = {EsvPerson{QStringLiteral("DE200000092"), {}, QStringLiteral("Nils"), QStringLiteral("Neu"), QStringLiteral("m"), {}, {}, false},
+                           EsvPerson{QStringLiteral("DE200000091"), {}, QStringLiteral("Nora"), QStringLiteral("Neu"), QStringLiteral("w"), {}, {}, false}};
+            EsvStartbuch sb;
+            sb.turnierart = QStringLiteral("Std");
+            sb.startklasse = QStringLiteral("C");
+            es.startbuch = {sb};
+            EsvVeranstaltungsdaten daten;
+            daten.nachmelder.insert(QStringLiteral("Einzel"), {es});
+            merkeEsvBestand(daten);
+            PaarCheckinDialog d(w, {}, 1);
+            const bool angeboten = !d.esvAbgleichKnopf()->isHidden();
+            d.esvAbgleichKnopf()->click();
+            const bool erstEntwurf = w.starter[0].startbuch.empty();
+            const bool gespeichert = d.speichere();
+            const bool da = w.starter[0].startbuch.size() == 1 && w.starter[0].startbuch[0].startklasse == "C" && w.starter[0].paarId == "70099";
+            w.turniere[0].esvNachmeldung = false; // ohne Erlaubnis kein Abgleich
+            PaarCheckinDialog ohne(w, {}, 1);
+            pruefe(angeboten && erstEntwurf && gespeichert && da && ohne.esvAbgleichKnopf()->isHidden(),
+                   QStringLiteral("ESV-Nachmelder: Startbuch im Check-in mit der Starterliste abgeglichen, nur bei erlaubter Nachmeldung"));
         }
 
         // Dieselbe Startliste noch einmal: Vorschau, dann übernehmen; Abmeldung im Programm bleibt.

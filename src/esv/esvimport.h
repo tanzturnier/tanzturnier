@@ -12,6 +12,8 @@
 #include "esvclient.h"
 #include "kern/modell.h"
 
+#include <QHash>
+
 namespace tz {
 
 struct EsvVeranstaltungsdaten {
@@ -20,6 +22,8 @@ struct EsvVeranstaltungsdaten {
     // Alle Lizenzträger, zusammen mit der Startliste geladen (1.4); leer = nicht geliefert, siehe `hinweise`.
     QList<EsvLizenztraeger> lizenztraeger;
     int lizenzjahr = 0;
+    // Wettbewerbsart → alle Starter, nur für Turniere mit Nachmeldeerlaubnis (5.1).
+    QHash<QString, QList<EsvStarter>> nachmelder;
     QStringList hinweise; // was beim Laden der Zusatzlisten nicht ging
 };
 
@@ -79,6 +83,14 @@ QString esvMeldestandText(int status); // „final“, „nicht final“ …
 bool uebernimmEsvStammdaten(Wertungsrichter &w, const EsvLizenztraeger &l);
 bool uebernimmEsvStammdaten(Funktionaer &f, const EsvLizenztraeger &l);
 
+// Wettbewerbsart eines Turniers als Schlüssel der ESV („Formation“ → „FormationStdLat“).
+QString esvWettbewerbsartSchluessel(const Turnier &t);
+// Nachmelder mit den Daten der ESV anlegen oder ergänzen (5.1): Stammdaten und Startbuch. Nennt die ESV keine
+// Namen (1.6.2), bleiben die eingetragenen stehen und änderbar. false: ohne Personen geliefert.
+bool uebernimmNachmelder(Starter &s, const EsvStarter &es, const Turnier &t);
+// Passt der Eintrag der ESV zu diesem Starter (Starter-ID oder dieselben Personen)?
+bool istDerselbeStarter(const Starter &s, const EsvStarter &es);
+
 class EsvVeranstaltungslader : public QObject {
     Q_OBJECT
 public:
@@ -96,6 +108,7 @@ signals:
 
 private:
     void ladeZusatz(int lauf);
+    void ladeNachmelder(int lauf, QStringList arten);
 
     EsvClient &m_client;
     EsvVeranstaltungsdaten m_daten;

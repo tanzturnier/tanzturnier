@@ -694,6 +694,47 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
     return b;
 }
 
+QString esvWettbewerbsartSchluessel(const Turnier &t)
+{
+    return t.wettbewerbsart.empty() ? QStringLiteral("Einzel")
+           : t.wettbewerbsart == "Formation" ? QStringLiteral("FormationStdLat") : QString::fromStdString(t.wettbewerbsart);
+}
+
+bool uebernimmNachmelder(Starter &s, const EsvStarter &es, const Turnier &t)
+{
+    Starter neu = s;
+    if (!fuelleStarter(neu, es, esvIstGruppe(esvWettbewerbsartSchluessel(t))))
+        return false;
+    const auto benannt = [](const EsvPerson &p) { return !p.nachname.isEmpty(); };
+    if (neu.art != StarterArt::Team && !std::all_of(es.personen.begin(), es.personen.end(), benannt)) {
+        // Nur Nummern und Startbuch; der eingetragene Name bleibt, auch in der getauschten Reihenfolge
+        const bool gleichherum = s.partner.dtvId.empty() || s.partner.dtvId == neu.partner.dtvId;
+        const Person &a = gleichherum ? s.partner : s.partnerin, &b = gleichherum ? s.partnerin : s.partner;
+        neu.partner.vorname = a.vorname;
+        neu.partner.nachname = a.nachname;
+        neu.partnerin.vorname = b.vorname;
+        neu.partnerin.nachname = b.nachname;
+        neu.ausEsv = s.ausEsv;
+    }
+    if (neu.verein.name.empty())
+        neu.verein = s.verein;
+    s = neu;
+    return true;
+}
+
+bool istDerselbeStarter(const Starter &s, const EsvStarter &es)
+{
+    if (!s.paarId.empty() && s.paarId == std::to_string(es.id))
+        return true;
+    std::set<std::string> hier, dort;
+    for (const Person *p : {&s.partner, &s.partnerin})
+        if (!p->dtvId.empty())
+            hier.insert(p->dtvId);
+    for (const EsvPerson &p : es.personen)
+        dort.insert(ss(p.id));
+    return !hier.empty() && hier == dort;
+}
+
 namespace {
 template <typename P>
 bool uebernimm(P &p, const EsvLizenztraeger &l)
@@ -779,10 +820,15 @@ void EsvVeranstaltungslader::ladeZusatz(int lauf)
     // Das Lizenzjahr ist das der Veranstaltung; 1.6.2 kennt nur das laufende.
     const int jahr = m_client.version() == esv::Version::V1_6_2 || !m_daten.veranstaltung.von.isValid() ? QDate::currentDate().year()
                                                                                                         : m_daten.veranstaltung.von.year();
-    const auto fertig = [this] {
+    QStringList arten;
+    for (const EsvTurnier &t : m_daten.veranstaltung.turniere)
+        if (const QString art = t.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : t.wettbewerbsart;
+            m_daten.startliste.nachmeldungen.contains(t.id) && !arten.contains(art) && esvTurnierUebernehmbar(t))
+            arten << art;
+    const auto fertig = [this, lauf, arten] {
         m_daten.lizenztraeger = m_lizenztraeger;
         m_daten.lizenzjahr = m_lizenzjahr;
-        emit datenGeladen(m_daten);
+        ladeNachmelder(lauf, arten);
     };
     if (m_lizenzjahr == jahr && !m_lizenztraeger.isEmpty())
         return fertig();
@@ -794,6 +840,24 @@ void EsvVeranstaltungslader::ladeZusatz(int lauf)
         if (m_lizenztraeger.isEmpty())
             m_daten.hinweise << tr("Die Lizenzträger der ESV ließen sich nicht laden: %1").arg(e.ok() ? tr("Die Liste ist leer.") : e.fehler.text);
         fertig();
+    });
+}
+
+void EsvVeranstaltungslader::ladeNachmelder(int lauf, QStringList arten)
+{
+    if (arten.isEmpty()) {
+        emit datenGeladen(m_daten);
+        return;
+    }
+    const QString art = arten.takeFirst();
+    m_client.startlisteWettbewerbsart(art, [this, lauf, art, arten](const EsvErgebnis<EsvStartliste> &e) {
+        if (lauf != m_lauf)
+            return;
+        if (e.ok())
+            m_daten.nachmelder.insert(art, e.wert.starter);
+        else
+            m_daten.hinweise << tr("Die Starterliste „%1“ für Nachmeldungen ließ sich nicht laden: %2").arg(art, e.fehler.text);
+        ladeNachmelder(lauf, arten);
     });
 }
 

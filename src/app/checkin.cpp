@@ -1,4 +1,5 @@
 #include "checkin.h"
+#include "esvlizenzen.h"
 #include "systemfarben.h"
 
 #include "anzeigenamen.h"
@@ -178,6 +179,9 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     sb->addWidget(m_startbuchTabelle);
     sb->addWidget(m_startbuchHinweis);
     sb->addWidget(m_startbuchQuelle);
+    m_esvAbgleich = new QPushButton(tr("Startbuch mit der &ESV abgleichen"), this);
+    m_esvAbgleich->setToolTip(tr("Nachmelder: Klasse, Punkte und Platzierungen aus der Starterliste der ESV"));
+    connect(m_esvAbgleich, &QPushButton::clicked, this, &PaarCheckinDialog::gleicheMitEsvAb);
     auto *alle = new QPushButton(tr("&In allen gelisteten Turnieren anwesend"), this);
     auto *nachZeile = new QHBoxLayout;
     m_nachTurnier = new QComboBox(this);
@@ -218,6 +222,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     l->addWidget(m_zulassungHinweis);
     l->addWidget(m_tabelle, 1);
     l->addWidget(m_startbuch);
+    l->addWidget(m_esvAbgleich, 0, Qt::AlignLeft);
     m_startgeld = new StartgeldBereich(v, starterId, this);
     m_startgeld->setVisible(startgeldGenutzt(v));
     l->addWidget(m_startgeld);
@@ -389,7 +394,8 @@ void PaarCheckinDialog::setzeAufstiegstabellen(Aufstiegstabellenwahl wahl)
 
 void PaarCheckinDialog::fuelleStartbuch()
 {
-    const Startbuchpruefung p = pruefeStartbuch(m_v, m_bereich, m_starter, m_tabellen);
+    const Startbuchpruefung p = pruefeStartbuch(m_entwurf, m_bereich, m_starter, m_tabellen);
+    m_esvAbgleich->setVisible(nachmeldeTurnier() >= 0);
     m_startbuch->setVisible(!p.sektionen.empty());
     m_startbuchTabelle->setRowCount(static_cast<int>(p.sektionen.size()));
     QStringList quellen;
@@ -431,6 +437,44 @@ void PaarCheckinDialog::fuelleStartbuch()
     m_startbuchQuelle->setText(quellen.join(QLatin1Char('\n')));
     m_startbuchTabelle->setFixedHeight(m_startbuchTabelle->horizontalHeader()->sizeHint().height()
                                        + m_startbuchTabelle->rowCount() * m_startbuchTabelle->verticalHeader()->defaultSectionSize() + 4);
+}
+
+int PaarCheckinDialog::nachmeldeTurnier() const
+{
+    for (std::size_t i = 0; i < m_entwurf.turniere.size(); ++i) {
+        const Turnier &t = m_entwurf.turniere[i];
+        const Meldung *m = t.ausEsv && t.esvNachmeldung ? meldungVon(t, m_starter) : nullptr;
+        if (m && m->status == Meldestatus::Nachgemeldet)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+void PaarCheckinDialog::gleicheMitEsvAb()
+{
+    Starter *s = findeStarter(m_entwurf, m_starter);
+    const int i = nachmeldeTurnier();
+    if (!s || i < 0)
+        return;
+    const Turnier &t = m_entwurf.turniere[static_cast<size_t>(i)];
+    const QString art = esvWettbewerbsartSchluessel(t);
+    const EsvBestand bestand = esvBestand();
+    if (!bestand.hatNachmelder(art)) {
+        m_meldung->setText(tr("Auf diesem Rechner liegt keine Starterliste der ESV vor. Sie kommt mit „ESV: Startliste aktualisieren …“."));
+        return;
+    }
+    QList<EsvStarter> treffer;
+    for (const std::string &nummer : {s->paarId, s->partner.dtvId, s->partnerin.dtvId})
+        for (const EsvStarter &es : bestand.nachmelder(art, qs(nummer)))
+            if (istDerselbeStarter(*s, es) && std::none_of(treffer.begin(), treffer.end(), [&](const EsvStarter &x) { return x.id == es.id; }))
+                treffer << es;
+    if (treffer.size() != 1 || !uebernimmNachmelder(*s, treffer.first(), t)) {
+        m_meldung->setText(tr("Die Starterliste der ESV führt dieses Paar nicht. Sind die DTV-Nummern beider Personen eingetragen?"));
+        return;
+    }
+    m_esvStarter = treffer.first();
+    fuelleStartbuch();
+    m_meldung->setText(tr("Startbuch mit der ESV abgeglichen; es gilt mit dem Speichern."));
 }
 
 void PaarCheckinDialog::setzeZustand(int zeile, Anwesenheit a)
@@ -496,6 +540,9 @@ bool PaarCheckinDialog::speichere(QString *fehler)
         }
     }
     const std::string jetzt = jetztVon(m_uhr);
+    if (const int i = nachmeldeTurnier(); m_esvStarter && i >= 0)
+        if (Starter *s = findeStarter(kandidat, m_starter))
+            uebernimmNachmelder(*s, *m_esvStarter, m_entwurf.turniere[static_cast<size_t>(i)]);
     for (int i : m_nachmeldungen) {
         std::string e;
         const auto so = m_sonderstarts.find(i);
@@ -518,6 +565,7 @@ bool PaarCheckinDialog::speichere(QString *fehler)
     m_v = std::move(kandidat);
     m_entwurf = m_v;
     m_nachmeldungen.clear();
+    m_esvStarter.reset();
     m_sonderstarts.clear();
     m_umnummern.clear();
     m_zeilen = meldungenZumCheckin(m_v, m_bereich, m_starter);
@@ -566,6 +614,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
                 z.anwesenheit = a.anwesenheit;
     fuelle();
     m_meldung->setText(wdsfHinweis());
+    fuelleStartbuch(); // jetzt auch der Abgleich mit der ESV
     return true;
 }
 

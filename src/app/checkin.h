@@ -18,6 +18,7 @@
 // Knopf „Startgeld …“ öffnet die Übersicht (startgeld.h).
 #pragma once
 
+#include "esv/esvtypen.h"
 #include "kern/checkin.h"
 #include "kern/startbuch.h"
 #include "druck/druck.h"
@@ -27,6 +28,7 @@
 #include <QPointer>
 
 #include <functional>
+#include <optional>
 #include <map>
 #include <string>
 
@@ -84,12 +86,19 @@ public:
 
     QTableWidget *tabelle() const { return m_tabelle; }
     QGroupBox *startbuchBereich() const { return m_startbuch; }
+    // Startbuch eines Nachmelders mit der Starterliste der ESV abgleichen (docs/anforderungen-dtv.md 5.1);
+    // gespeichert wird es erst mit dem Dialog.
+    QPushButton *esvAbgleichKnopf() const { return m_esvAbgleich; }
     QLabel *startbuchHinweis() const { return m_startbuchHinweis; }
     QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
 
 private:
     void fuelle();
     void fuelleStartbuch();
+    int nachmeldeTurnier() const; // Index des ersten nachgemeldeten Turniers mit Erlaubnis der ESV, -1 = keins
+    void gleicheMitEsvAb();
+    QPushButton *m_esvAbgleich = nullptr;
+    std::optional<EsvStarter> m_esvStarter;
     Veranstaltung &m_v;
     Veranstaltung m_entwurf;
     std::vector<int> m_nachmeldungen;
