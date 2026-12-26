@@ -115,6 +115,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     esvlizenzen.cpp
     esvzugang.h
     esvzugang.cpp
+    esvausfaelle.h
+    esvausfaelle.cpp
     esvveranstaltung.h
     esvveranstaltung.cpp
     esvselbsttest.cpp

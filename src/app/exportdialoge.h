@@ -62,6 +62,8 @@ ExportErsatz &exportErsatz();
 
 // Maßgeblicher Tag für die Lizenz: Tag des Turniers, sonst der Veranstaltung, sonst heute.
 QDate lizenztag(const Veranstaltung &v, const Turnier &t);
+// Programmlizenz an diesem Tag (im Selbsttest über exportErsatz().lizenz ersetzt).
+Lizenzpruefung programmlizenzAm(const QDate &tag);
 // Hat die Veranstaltung ein Turnier mit ESV-Nummer, dessen Ergebnis sich mangels
 // Programmlizenz nicht senden lässt? Testveranstaltungen und Turniere mit schon
 // gespeicherter ESV-Datei zählen nicht.

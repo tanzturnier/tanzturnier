@@ -11176,6 +11176,55 @@ It is created from all entered and present couples in the start list.</translati
     </message>
 </context>
 <context>
+    <name>tz::EsvAusfallDialog</name>
+    <message>
+        <source>Ausgefallene Turniere an die ESV melden</source>
+        <translation>Report cancelled competitions to the ESV</translation>
+    </message>
+    <message>
+        <source>Diese Turniere sind ausgefallen und der ESV noch nicht gemeldet:</source>
+        <translation>These competitions were cancelled and have not been reported to the ESV yet:</translation>
+    </message>
+    <message>
+        <source>An die ESV melden</source>
+        <translation>Report to the ESV</translation>
+    </message>
+    <message>
+        <source>Es ist nichts zu melden.</source>
+        <translation>There is nothing to report.</translation>
+    </message>
+    <message>
+        <source>Zum Senden an die ESV brauchen Sie eine Programmlizenz mit dem Modul DTV, die am Tag des Turniers gilt (%1).</source>
+        <translation>To send to the ESV you need a program licence with the DTV module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Senden nicht möglich: %1</source>
+        <translation>Cannot send: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Ausfallmeldung(en) an %1 senden?</source>
+        <translation>
+            <numerusform>Send %n cancellation report to %1?</numerusform>
+            <numerusform>Send %n cancellation reports to %1?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sende an die ESV …</source>
+        <translation>Sending to the ESV …</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Ausfallmeldung(en) von der ESV angenommen.</source>
+        <translation>
+            <numerusform>%n cancellation report accepted by the ESV.</numerusform>
+            <numerusform>%n cancellation reports accepted by the ESV.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1: Turniernummer der ESV fehlt.</source>
+        <translation>%1: ESV competition number is missing.</translation>
+    </message>
+</context>
+<context>
     <name>tz::EsvClient</name>
     <message>
         <source>Die Adresse der ESV fehlt. Der DTV nennt sie zusammen mit dem Kennschlüssel.</source>
@@ -13090,6 +13139,21 @@ Load it now?</translation>
     <message>
         <source>Startliste der ESV übernommen, Meldestand %1. </source>
         <translation>ESV start list applied, entry status %1. </translation>
+    </message>
+    <message>
+        <source>ESV: Ausgefallene Turniere mel&amp;den …</source>
+        <translation>ESV: Report &amp;cancelled competitions …</translation>
+    </message>
+    <message>
+        <source>Ausgefallene Turniere</source>
+        <translation>Cancelled competitions</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n ausgefallene(s) Turnier(e) dieses Tages sind der ESV noch nicht gemeldet. Jetzt melden?</source>
+        <translation>
+            <numerusform>%n cancelled competition of this day has not been reported to the ESV yet. Report it now?</numerusform>
+            <numerusform>%n cancelled competitions of this day have not been reported to the ESV yet. Report them now?</numerusform>
+        </translation>
     </message>
 </context>
 <context>

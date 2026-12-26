@@ -25,6 +25,10 @@ const char *schrittName(Ablaufschritt s);
 // --- Übergänge -----------------------------------------------------------------
 
 // Prüfung bestanden: Zustand „läuft", Beginn = jetzt (falls noch leer), Schritt Check-in.
+// Ausgefallene Turniere aus der ESV, die ihr noch nicht gemeldet sind (Index in v.turniere; docs/anforderungen-dtv.md
+// 1.8, additiv 2026-12-26). `tag` leer = alle Tage. Gemeldet heißt: Ausfallmeldung gesendet oder gespeichert.
+std::vector<int> ungemeldeteAusfaelle(const Veranstaltung &v, const std::string &tag = {});
+
 void beginneTurnier(Turnier &t, const std::string &jetzt);
 // „Turnier ausfallen lassen": Zustand ausgefallen, Vermerk mit Grund.
 void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund);

@@ -209,6 +209,7 @@ public:
     // Turnierliste kurz für eine Aktion halten (Löschen/Anlegen eines
     // Turniers). Leer = gehalten (danach turnierlisteLoslassen), sonst Grund.
     // Menü Turnier: Offizielle und Startliste des gewählten Turniers aus der WDSF-Datenbank.
+    void esvAusfaelleMelden();         // alle noch nicht gemeldeten Ausfälle (additiv 2026-12-26)
     void esvStartlisteAktualisieren(); // Startliste der ESV noch einmal laden (additiv 2026-12-26)
     void pruefeEsvMeldestand();         // Hinweis beim Öffnen, wenn der finale Stand fehlt
     void wdsfUebernehmen();

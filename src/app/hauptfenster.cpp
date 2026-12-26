@@ -31,6 +31,7 @@
 #include "vorschau.h"
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
+#include "esvausfaelle.h"
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
 #include "wdsflizenzen.h"
@@ -1205,6 +1206,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), false); });
     turnier->addAction(tr("ESV-&Ausfallmeldung speichern …"), this,
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), true); });
+    turnier->addAction(tr("ESV: Ausgefallene Turniere mel&den …"), this, &Hauptfenster::esvAusfaelleMelden);
     turnier->addSeparator();
     turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, &Hauptfenster::wdsfUebernehmen);
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
@@ -2887,6 +2889,16 @@ void Hauptfenster::pruefeEsvMeldestand()
         esvStartlisteAktualisieren();
 }
 
+void Hauptfenster::esvAusfaelleMelden()
+{
+    if (zeigtAuswahl() || m_nurAnsicht)
+        return;
+    EsvAusfallDialog d(m_veranstaltung, this);
+    d.exec();
+    if (d.geaendert())
+        bearbeitet();
+}
+
 void Hauptfenster::esvStartlisteAktualisieren()
 {
     if (zeigtAuswahl() || m_nurAnsicht)
@@ -3031,6 +3043,10 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     if (Turnier *x = endeId && !abgegeben ? zuId(endeId) : nullptr;
         x && x->ablauf.zustand == Ablaufzustand::Laeuft)
         x->ablauf.ende.clear();
+    if (Turnier *x = abgegeben && ausfall && t ? zuId(t->id) : nullptr; x && x->ablauf.zustand == Ablaufzustand::Ausgefallen) {
+        x->ablauf.esvErstellt = true; // Ausfall gemeldet
+        bearbeitet();
+    }
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
     // Ein Zwischenstand erledigt den Punkt nicht.
     if (abgegeben && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
@@ -3038,6 +3054,14 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
         bearbeitet();
         zeigeLizenzhinweis();
+        // Am selben Tag Ausgefallenes nicht vergessen (docs/anforderungen-dtv.md 1.8)
+        const std::string tag = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].datum;
+        if (const auto offen = ungemeldeteAusfaelle(m_veranstaltung, tag); !offen.empty()
+            && Systemmeldung::question(this, tr("Ausgefallene Turniere"),
+                                       tr("%n ausgefallene(s) Turnier(e) dieses Tages sind der ESV noch nicht gemeldet. Jetzt melden?", nullptr,
+                                          static_cast<int>(offen.size())))
+                   == QMessageBox::Yes)
+            esvAusfaelleMelden();
     }
 }
 

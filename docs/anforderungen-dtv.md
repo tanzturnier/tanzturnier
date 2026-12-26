@@ -19,7 +19,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 20 erfüllt, 8 teilweise, 8 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 21 erfüllt, 7 teilweise, 8 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.6 | Endergebnis hochladen, Antwort anzeigen, Kennzeichen `endergebnis`, Tänze in Turnierreihenfolge | erfüllt | `ergebnis.cpp`, ESV-Dialog |
 | 1.7.1 | Zwischenergebnis: Antwort anzeigen, `endergebnis` nicht wahr | erfüllt | ESV-Dialog |
 | 1.7.2 | Kein Upload vor Hoffnungslauf bzw. B-Finale | fehlt | Keine Sperre. Redance ist seit 2026 entfallen, ein B-Finale kennt das Programm nicht |
-| 1.8 | Ausgefallene Turniere melden, beim Gesamtexport automatisch, tageweise gesammelt | teilweise | Meldung je Turnier gebaut, Sammelversand und Erinnerung fehlen |
+| 1.8 | Ausgefallene Turniere melden, beim Gesamtexport automatisch, tageweise gesammelt | erfüllt | Turnier → „ESV: Ausgefallene Turniere melden …“ sendet alle offenen Ausfälle nach Tagen; nach einem Endergebnis fragt das Programm nach offenen Ausfällen desselben Tages |
 | 1.9.1 | Digitale WR-Zettel an den Ergebnisupload koppeln | gegenstandslos | Der Upload (1.9) ist freiwillig und nicht angeboten |
 | 1.10 | Zugangsdaten nicht oder nur verschlüsselt speichern | erfüllt | Geheimspeicher des Systems |
 | 2.1 | Turnier-ID speichern und übertragen, auch bei kombinierten Turnieren | erfüllt | `turnierNummer`, `kombiniertMit` |

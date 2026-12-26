@@ -216,6 +216,17 @@ void vermerke(Turnier &t, const std::string &jetzt, const std::string &art, cons
     t.ablauf.vermerke.push_back({jetzt, art, text});
 }
 
+std::vector<int> ungemeldeteAusfaelle(const Veranstaltung &v, const std::string &tag)
+{
+    std::vector<int> r;
+    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
+        const Turnier &t = v.turniere[i];
+        if (t.ausEsv && t.ablauf.zustand == Ablaufzustand::Ausgefallen && !t.ablauf.esvErstellt && (tag.empty() || t.datum == tag))
+            r.push_back(static_cast<int>(i));
+    }
+    return r;
+}
+
 void beginneTurnier(Turnier &t, const std::string &jetzt)
 {
     t.ablauf.zustand = Ablaufzustand::Laeuft;
@@ -227,6 +238,7 @@ void beginneTurnier(Turnier &t, const std::string &jetzt)
 void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund)
 {
     t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+    t.ablauf.esvErstellt = false; // die Ausfallmeldung steht noch aus
     vermerke(t, jetzt, "Ausfall", grund.empty() ? satz("Turnier fällt aus.") : satz("Turnier fällt aus: %1", grund));
 }
 
@@ -236,6 +248,7 @@ void nimmAusfallZurueck(Turnier &t, const std::string &jetzt, const std::string 
         return;
     t.ablauf.zustand = t.runden.empty() && t.ablauf.schritt == Ablaufschritt::Pruefung ? Ablaufzustand::NichtBegonnen
                                                                                      : Ablaufzustand::Laeuft;
+    t.ablauf.esvErstellt = false; // eine gemeldete Ausfallmeldung ist kein Ergebnis
     vermerke(t, jetzt, "Ausfall", grund.empty() ? satz("Ausfall zurückgenommen.") : satz("Ausfall zurückgenommen: %1", grund));
 }
 

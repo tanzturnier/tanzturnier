@@ -1,6 +1,9 @@
 // Selbsttest-Schritt ESV im Netz: Zugang eintragen und prüfen, Veranstaltung
 // aus der ESV anlegen, Ergebnis senden. Gegenstelle ist ein Nachbau auf diesem
 // Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
+#include "esvausfaelle.h"
+#include "kern/ablauf.h"
+#include <QListWidget>
 #include "esvveranstaltung.h"
 #include "esvlizenzen.h"
 #include "seiten.h"
@@ -124,6 +127,15 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         };
         return HttpAntwort("application/json", "{\"status\":2,\"nachmeldungen\":[],\"starter\":[" + s(70001, "Max", "Muster", "Erika", "Beispiel", 95)
                                                    + "," + s(70002, "Paul", "Probe", "Tina", "Test", 20) + "]}");
+    });
+    QList<int> ausfaelle;
+    http.route(QStringLiteral("/api/v1/ausgefallen/<arg>"), HttpMethode::Post, [&](int id, const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        ausfaelle << id;
+        if (id == 9003)
+            return HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Ressource existiert nicht\"}", HttpStatus::NotFound);
+        return HttpAntwort("application/json", "{\"code\":200,\"fehler\":null,\"detail\":null}");
     });
     http.route(QStringLiteral("/api/v1/ergebnis/<arg>"), HttpMethode::Post, [&](int id, const HttpAnfrage &a) {
         if (!erlaubt(a))
@@ -336,6 +348,34 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             const int vorher = schreibend;
             pruefe(fehler && !ohne.sende() && schreibend == vorher && ohne.statusText().contains(QStringLiteral("Turniernummer")),
                    QStringLiteral("ESV senden: Ablehnung der ESV steht im Status, ohne ESV-Turniernummer geht nichts hinaus"));
+        }
+        // Ausgefallene Turniere gesammelt melden
+        {
+            Veranstaltung w;
+            for (int i = 1; i <= 4; ++i) {
+                Turnier t;
+                t.id = i;
+                t.datum = i == 2 ? "2027-03-14" : "2027-03-13";
+                t.turnierNummer = std::to_string(9000 + i);
+                t.ausEsv = i != 4; // von Hand angelegt: nicht dabei
+                lasseTurnierAusfallen(t, "2027-03-13T10:00:00", "");
+                w.turniere.push_back(t);
+            }
+            const bool tage = ungemeldeteAusfaelle(w) == std::vector<int>{0, 1, 2} && ungemeldeteAusfaelle(w, "2027-03-14") == std::vector<int>{1};
+            EsvAusfallDialog d(w);
+            exportErsatz().rueckfrage = [](const QString &, const QString &) { return false; };
+            d.sendeKnopf()->click();
+            const bool nein = ausfaelle.isEmpty() && !d.laeuft() && d.liste()->count() == 3;
+            exportErsatz().rueckfrage = [](const QString &, const QString &) { return true; };
+            d.sendeKnopf()->click();
+            const bool fertigGesendet = warte([&] { return !d.laeuft(); });
+            pruefe(tage && nein && fertigGesendet && ausfaelle == QList<int>{9001, 9003, 9002} && d.geaendert() && d.liste()->count() == 1
+                       && ungemeldeteAusfaelle(w) == std::vector<int>{2}
+                       && [&] {
+                              nimmAusfallZurueck(w.turniere[0], "2027-03-13T11:00:00", "");
+                              return !w.turniere[0].ablauf.esvErstellt;
+                          }(),
+                   QStringLiteral("ESV: ausgefallene Turniere gesammelt gemeldet, abgelehnte bleiben offen"));
         }
         // Ohne Programmlizenz: nichts geht hinaus, auch keine Rückfrage; die Datei geht trotzdem.
         {

@@ -100,6 +100,8 @@ Lizenzpruefung lizenzAm(const QDate &tag)
 }
 } // namespace
 
+Lizenzpruefung programmlizenzAm(const QDate &tag) { return lizenzAm(tag); }
+
 QDate lizenztag(const Veranstaltung &v, const Turnier &t)
 {
     for (const std::string &s : {t.datum, v.datumVon})
