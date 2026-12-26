@@ -13,8 +13,8 @@ set -euo pipefail
 
 WURZEL=$(cd "$(dirname "$0")/../.." && pwd)
 BAU=$WURZEL/build/digi-ablage
-# SHA-256 des Zertifikats der veröffentlichten App. Mit einem anderen Schlüssel nähme kein Gerät das Update an.
-ZERTIFIKAT=9795247866dc673478d8798cc00a31b8b3e72f7cde7cf5a0428616443742a838
+# SHA-256 des Zertifikats, mit dem die App verteilt wird (neuer Schlüssel seit 2026-12-26). Mit einem anderen Schlüssel nähme kein Gerät das Update an.
+ZERTIFIKAT=6fd45f52eed49cda610abdf390a2c30310fc7d371c0d97d59c6947e346f50efc
 fehler() { echo "Fehler: $*" >&2; exit 1; }
 
 export DIGI_KEYSTORE=${DIGI_KEYSTORE:-$HOME/digi.jks}
