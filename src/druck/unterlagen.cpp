@@ -159,12 +159,12 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         }
         ++gemeldet;
         nach += m.status == Meldestatus::Nachgemeldet;
-        angetreten += m.anwesenheit == Anwesenheit::Anwesend;
+        angetreten += m.anwesenheit == Anwesenheit::Anwesend && !nieGestartet(t, m.startnummer);
         entsch += m.anwesenheit == Anwesenheit::FehltEntschuldigt;
         unentsch += m.anwesenheit == Anwesenheit::FehltUnentschuldigt;
     }
     if (!t.runden.empty() && angetreten == 0)
-        angetreten = static_cast<int>(t.runden.front().startnummern.size()); // Datei ohne Check-in
+        angetreten = gestartetePaare(t, t.runden.front()); // Datei ohne Check-in
     QList<QStringList> allg = {
         {tx("Turnier"), bezeichnung(turnierBezeichnung(t))},
         {tx("Turniernummer"), t.turnierNummer.empty() ? QStringLiteral("–") : q(t.turnierNummer)},
@@ -448,7 +448,7 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
         if (m->status != Meldestatus::Abgemeldet
             && beschlussWirksam(t, regelnDesTurniers(v, t), g, m->startnummer, startnummernOhneAufstieg(v, t)))
             p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
-        a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(s), anwesenheitText(*m),
+        a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(s), nieGestartet(t, m->startnummer) ? tx("nicht angetreten") : anwesenheitText(*m),
                           platz, erreicht, geschlagen}});
     }
     if (g.zeilen.empty())

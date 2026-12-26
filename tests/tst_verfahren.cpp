@@ -151,6 +151,16 @@ Runde ajsRundeAus(const QJsonObject &v, const Regelwerk &wdsf)
 // --- Alter Weg (Stand vor Schritt 1), übernommen aus auswertung.cpp und
 // rundenablauf.cpp: Vergleich alter/neuer Weg nach Entwurf 5.2. Ohne Regelwerk
 // (kein „aufruecken“, dieser Zweig ist unverändert geblieben).
+// Seit 2026-12-26 zählen nie gestartete Paare nicht zum Starterfeld (nieGestartet): vor dem alten Rechenweg herausnehmen.
+template <class Werte> void ohneNieGestartete(const Turnier &t, std::vector<int> &nummern, Werte &werte)
+{
+    for (std::size_t i = nummern.size(); i-- > 0;)
+        if (nieGestartet(t, nummern[i])) {
+            nummern.erase(nummern.begin() + static_cast<std::ptrdiff_t>(i));
+            werte.erase(werte.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+}
+
 Gesamtergebnis gesamtergebnisAlt(const Turnier &t)
 {
     std::vector<Rundenteilnahme> runden;
@@ -178,6 +188,8 @@ Gesamtergebnis gesamtergebnisAlt(const Turnier &t)
         } else {
             x.kreuze = kreuzsummenDerRunde(r);
         }
+        if (!x.endrunde)
+            ohneNieGestartete(t, x.startnummern, x.kreuze);
         runden.push_back(x);
     }
     return setzeGesamtergebnis(runden, disqualifizierte(t), annahmen().endrundeDisqualifiziertBleibtLetzter);
@@ -201,7 +213,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
             summen[i] = ajs.paare[i].gesamt;
     for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
         const int nr = r.startnummern[i];
-        if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
+        if (std::binary_search(spaeter.begin(), spaeter.end(), nr) || nieGestartet(t, nr))
             continue;
         AusgeschiedenesPaar p;
         p.startnummer = nr;
@@ -233,7 +245,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
             return a.kreuze > b.kreuze;
         return a.startnummer < b.startnummer;
     });
-    const int erster = static_cast<int>(spaeter.size()) + 1;
+    const int erster = static_cast<int>(static_cast<std::ptrdiff_t>(spaeter.size()) - std::count_if(spaeter.begin(), spaeter.end(), [&](int n) { return nieGestartet(t, n); })) + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
         while (j < aus.size() && aus[j].kreuze == aus[i].kreuze)

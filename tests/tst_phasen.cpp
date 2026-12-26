@@ -215,7 +215,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
     const bool ohneKreuze = !ergebnis.liegtVor;
     for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
         const int nr = r.startnummern[i];
-        if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
+        if (std::binary_search(spaeter.begin(), spaeter.end(), nr) || nieGestartet(t, nr))
             continue;
         AusgeschiedenesPaar p;
         p.startnummer = nr;
@@ -253,7 +253,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
         for (int nr : disqualifizierteBis(t, letzteAuswahl))
             spaeterOhnePlatz += std::binary_search(spaeter.begin(), spaeter.end(), nr);
     }
-    const int erster = static_cast<int>(spaeter.size()) - spaeterOhnePlatz + 1;
+    const int erster = static_cast<int>(static_cast<std::ptrdiff_t>(spaeter.size()) - std::count_if(spaeter.begin(), spaeter.end(), [&](int n) { return nieGestartet(t, n); })) - spaeterOhnePlatz + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
         while (j < aus.size() && aus[j].kreuze == aus[i].kreuze)
@@ -274,6 +274,16 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
     return aus;
 }
 
+
+// Seit 2026-12-26 zählen nie gestartete Paare nicht zum Starterfeld (nieGestartet): vor dem alten Rechenweg herausnehmen.
+template <class Werte> void ohneNieGestartete(const Turnier &t, std::vector<int> &nummern, Werte &werte)
+{
+    for (std::size_t i = nummern.size(); i-- > 0;)
+        if (nieGestartet(t, nummern[i])) {
+            nummern.erase(nummern.begin() + static_cast<std::ptrdiff_t>(i));
+            werte.erase(werte.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+}
 
 Gesamtergebnis gesamtergebnisOhneStichrundenAlt(const Turnier &t, const Regelwerk *regeln)
 {
@@ -297,6 +307,8 @@ Gesamtergebnis gesamtergebnisOhneStichrundenAlt(const Turnier &t, const Regelwer
             else
                 x.kreuze.push_back(z.letzter ? -1 : z.rangschluessel); // Rückzug vor der Runde/DQ: hinten, seit 2026-12-25 auch hinter 0
         }
+        if (!x.endrunde)
+            ohneNieGestartete(t, x.startnummern, x.kreuze);
         runden.push_back(x);
     }
     const std::string dqArt = regeln ? regeln->regeln.schalter.dqPlatzEndrunde : std::string();

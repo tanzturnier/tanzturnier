@@ -531,6 +531,11 @@ bool nieGestartet(const Turnier &t, int nr)
     return !std::binary_search(dq.begin(), dq.end(), nr);
 }
 
+int gestartetePaare(const Turnier &t, const Runde &r)
+{
+    return static_cast<int>(std::count_if(r.startnummern.begin(), r.startnummern.end(), [&](int nr) { return !nieGestartet(t, nr); }));
+}
+
 static int erfassteKreuze(const Runde &r, std::size_t i)
 {
     if (r.eingabeart == Eingabeart::Kreuzsumme)
@@ -651,6 +656,9 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
         for (int nr : disqualifizierteBis(t, letzteAuswahl))
             ohnePlatz += std::binary_search(spaeter.begin(), spaeter.end(), nr);
     }
+    // Gesetzte Paare (Freilos), die zu ihrer ersten Runde nicht antraten, belegen ebenfalls keinen Platz.
+    for (int nr : spaeter)
+        ohnePlatz += nieGestartet(t, nr);
     const int erster = static_cast<int>(spaeter.size()) - ohnePlatz + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;

@@ -1586,7 +1586,7 @@ private slots:
         const Gesamtergebnis g = gesamtergebnisImTurnier(t);
         QCOMPARE(g.zeilen.size(), size_t(14));
         const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [](const Ergebniszeile &x) { return x.startnummer == 109; });
-        QCOMPARE(z->platz, (Platzbereich{10, 10}));
+        QCOMPARE(z->platz, (Platzbereich{7, 10})); // F I 6.7.4: kein Kreuz, gleichauf mit den Paaren ohne Kreuz
     }
 
     void ausfallLaesstTurnierAusfallen()

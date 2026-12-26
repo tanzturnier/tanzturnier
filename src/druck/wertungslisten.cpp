@@ -443,7 +443,7 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
                                       ? tx("Platz: %1").arg(platzZelle(z).isEmpty() ? QStringLiteral("–") : platzZelle(z))
                                       : tx("Platz: %1 von %2 Paaren · geschlagene Paare: %3")
                                             .arg(platzBereich(z.platz.von, z.platz.bis))
-                                            .arg(nummern.size())
+                                            .arg(std::count_if(nummern.begin(), nummern.end(), [&](int n) { return !nieGestartet(t, n); }))
                                             .arg(std::max(0, z.geschlagen)));
         }
         teile.last().schnittlinie = true;
@@ -557,7 +557,7 @@ Dokument druckintern::wdsfTurnierbericht(const Veranstaltung &v, int ti)
     Zeile getanzt{{QStringLiteral("No. of couples danced")}}, gesetzt{{QStringLiteral("No. of couples set")}};
     for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {
         st.spalten.append({rundeText(t, static_cast<int>(ri), regelnDesTurniers(v, t)), 1.2, false, true});
-        getanzt.zellen << QString::number(t.runden[ri].startnummern.size());
+        getanzt.zellen << QString::number(gestartetePaare(t, t.runden[ri]));
         // Gesetzte Paare steigen in dieser Runde ein (Sternchen: 1. bzw. 2. Zwischenrunde).
         int neu = 0;
         for (const Meldung &m : t.meldungen)

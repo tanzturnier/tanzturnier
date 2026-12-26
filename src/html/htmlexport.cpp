@@ -1239,7 +1239,7 @@ QString Exporter::kopfangaben(const Turnier &t, const Lage &l) const
             gemeldet += m.ursprungTurnierId == t.id && m.status != Meldestatus::Abgemeldet ? 1 : 0;
     QString paare = gemeldet ? QString::number(gemeldet) : QString();
     if (!t.runden.empty())
-        paare = T("%1 gemeldet, %2 gestartet", "%1 entered, %2 started").arg(gemeldet).arg(t.runden.front().startnummern.size());
+        paare = T("%1 gemeldet, %2 gestartet", "%1 entered, %2 started").arg(gemeldet).arg(gestartetePaare(t, t.runden.front()));
     zeile(T("Paare", "Couples"), h(paare));
     return dl + QStringLiteral("</dl>\n");
 }
@@ -1362,7 +1362,7 @@ QString Exporter::startseite(const std::map<int, Lage> &lagen) const
             QStringList info;
             if (l.zustand != Turnierzustand::Ausgefallen && !fuehrendesTurnier(v_, t)) {
                 if (!t.runden.empty())
-                    info << T("%1 am Start", "%1 started").arg(t.runden.front().startnummern.size());
+                    info << T("%1 am Start", "%1 started").arg(gestartetePaare(t, t.runden.front()));
                 else if (const auto n = std::count_if(t.meldungen.begin(), t.meldungen.end(),
                                                       [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; }))
                     info << T("%1 gemeldet", "%1 entered").arg(n);

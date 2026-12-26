@@ -222,6 +222,8 @@ std::vector<int> kreuzsummenDerRunde(const Runde &r);
 // angetreten“ ab dem ersten Tanz vermerkt. Es gehört dann nicht zum Starterfeld: kein Platz, zählt nicht als
 // geschlagen (additiv 2026-12-26). In einer Endrunde gilt F I 6.7.5 (schlechteste Wertung).
 bool nieGestartet(const Turnier &t, int startnummer);
+// Paare der Runde ohne die nie gestarteten (Zahl der Starter in Drucken und im Netz).
+int gestartetePaare(const Turnier &t, const Runde &r);
 // Paare der Auswahlrunde, für die Wertungen vorliegen, aber kein einziges Kreuz, und die noch nicht als
 // ausgefallen vermerkt sind: Haben sie überhaupt getanzt?
 std::vector<int> ohneJedesKreuz(const Runde &r);

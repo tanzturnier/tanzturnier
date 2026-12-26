@@ -5610,6 +5610,14 @@
         <source>Runde %1: keine Startfolge ausgelost, übertragen als null.</source>
         <translation>Round %1: no starting order drawn, transmitted as null.</translation>
     </message>
+    <message>
+        <source>%1: nicht angetreten, nach der Runde ausgetragen: Nr. %2.</source>
+        <translation>%1: did not start, removed after the round: no. %2.</translation>
+    </message>
+    <message>
+        <source>%1: „nicht angetreten“ zurückgenommen: Nr. %2.</source>
+        <translation>%1: “did not start” withdrawn: no. %2.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -9310,6 +9318,84 @@ Continue anyway?</translation>
     <message>
         <source>Trotzdem fortfahren</source>
         <translation>Continue anyway</translation>
+    </message>
+    <message>
+        <source>Nicht angetreten …</source>
+        <translation>Did not start …</translation>
+    </message>
+    <message>
+        <source>Nicht angetreten: %1</source>
+        <translation>Did not start: %1</translation>
+    </message>
+    <message>
+        <source>Paare ankreuzen, die in dieser Runde nicht getanzt haben. Haben sie im ganzen Turnier nicht getanzt, gehören sie nicht zum Starterfeld und bekommen keinen Platz.</source>
+        <translation>Tick the couples that did not dance in this round. If they did not dance in the competition at all, they are not part of the field and get no place.</translation>
+    </message>
+    <message>
+        <source>Startnummer, dann Eingabetaste</source>
+        <translation>Start number, then Enter</translation>
+    </message>
+    <message>
+        <source>Startnummer</source>
+        <translation>Start number</translation>
+    </message>
+    <message>
+        <source>nur ohne Kreuz zeigen (%1)</source>
+        <translation>show only those without marks (%1)</translation>
+    </message>
+    <message>
+        <source>Stand</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>ohne Kreuz</source>
+        <translation>no marks</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Kreuz(e)</source>
+        <translation>
+            <numerusform>%n mark</numerusform>
+            <numerusform>%n marks</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Dieser Vermerk lässt sich hier nicht ändern. Dazu „Sonderfall …“ in der Wertung benutzen.</source>
+        <translation>This note cannot be changed here. Use “Special case …” during judging instead.</translation>
+    </message>
+    <message>
+        <source>neu ausgetragene entschuldigt</source>
+        <translation>newly removed couples are excused</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n nicht angetreten</source>
+        <translation>
+            <numerusform>%n did not start</numerusform>
+            <numerusform>%n did not start</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nr. %1 steht nicht in dieser Runde.</source>
+        <translation>No. %1 is not in this round.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 hat schon einen anderen Vermerk.</source>
+        <translation>No. %1 already has another note.</translation>
+    </message>
+    <message>
+        <source>Nicht angetreten</source>
+        <translation>Did not start</translation>
+    </message>
+    <message>
+        <source>Für Nr. %1 liegen Kreuze vor. Haben die Wertungsrichter sich vertan? Diese Kreuze zählen dann nicht mehr, und der Schnitt wird neu vorgeschlagen.</source>
+        <translation>There are marks for no. %1. Did the adjudicators make a mistake? These marks will then no longer count, and a new cut will be suggested.</translation>
+    </message>
+    <message>
+        <source>Trotzdem austragen</source>
+        <translation>Remove anyway</translation>
     </message>
 </context>
 <context>
