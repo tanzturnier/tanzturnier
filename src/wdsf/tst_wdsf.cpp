@@ -63,6 +63,37 @@ WdsfErgebnis<T> hole(F aufruf)
 class TstWdsf : public QObject {
     Q_OBJECT
 private slots:
+    // Umlaute: ausgeschrieben, ohne Punkte oder echt sind derselbe Name; andere Nachnamen fallen weiter auf
+    void umlauteImNamensvergleich()
+    {
+        const auto passt = [](const char *wdsf, const char *hier) {
+            WdsfPerson p;
+            p.nachname = QString::fromUtf8(wdsf);
+            return wdsfNamePasst(p, QString::fromUtf8(hier));
+        };
+        QVERIFY(passt("Oesterle", "Jörg Österle"));
+        QVERIFY(passt("Osterle", "Jörg Österle"));
+        QVERIFY(passt("Österle", "Joerg Oesterle"));
+        QVERIFY(passt("Grossmann", "Dr. Uwe Großmann"));
+        QVERIFY(passt("Mueller-Weiss", "Ute Müller-Weiß"));
+        QVERIFY(passt("MUELLER", "Ute Müller"));
+        QVERIFY(passt("Soerensen", "Lars Sørensen"));
+        QVERIFY(!passt("Beispiel", "Ute Müller"));
+        QVERIFY(!passt("Moeller", "Ute Müller"));
+
+        WdsfBestand b;
+        WdsfPaar p;
+        p.id = QStringLiteral("rls-1");
+        p.vornameHerr = QStringLiteral("Juergen");
+        p.nachnameHerr = QStringLiteral("Voss");
+        p.vornameDame = QStringLiteral("Kaethe");
+        p.nachnameDame = QStringLiteral("Mueller");
+        b.paare << p;
+        b.indiziere();
+        QCOMPARE(b.paareMitNamen(QStringLiteral("Jürgen"), QStringLiteral("Voß"), QStringLiteral("Käthe"), QStringLiteral("Müller")).size(), 1);
+        QCOMPARE(b.suchePaare(QStringLiteral("Müller")).size(), 1);
+    }
+
     void zahlenUndDatum()
     {
         QCOMPARE(wdsfZahl(QJsonValue(12)), 12);

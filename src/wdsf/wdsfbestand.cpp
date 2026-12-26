@@ -21,12 +21,19 @@ namespace {
 using B = WdsfBestandLader; // Übersetzungskontext
 
 // Für Vergleich und Suche: klein, ohne Akzente, einfache Leerzeichen.
+// Für den Vergleich, nie zum Anzeigen. Die WDSF schreibt Umlaute mal aus („Muehlig“), mal ohne Punkte („Muhlig“):
+// Beides wird wie „Mühlig“ zu „muhlig“. Dass so auch „Baer“ und „Bar“ gleich sind, ist hingenommen.
 QString glatt(const QString &s)
 {
     QString aus;
     for (const QChar c : s.normalized(QString::NormalizationForm_KD))
         if (c.category() != QChar::Mark_NonSpacing)
             aus += c.toLower();
+    aus.replace(QChar(0x00DF), QLatin1String("ss")); // ß
+    aus.replace(QChar(0x00F8), QLatin1Char('o'));    // ø
+    aus.replace(QChar(0x00E6), QLatin1Char('a'));    // æ
+    for (const QLatin1Char c : {QLatin1Char('a'), QLatin1Char('o'), QLatin1Char('u')})
+        aus.replace(QString(c) + QLatin1Char('e'), QString(c));
     return aus.replace(QLatin1Char(','), QLatin1Char(' ')).replace(QLatin1Char('-'), QLatin1Char(' ')).simplified();
 }
 QString namensschluessel(const QString &vorname, const QString &nachname)
