@@ -319,7 +319,8 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
         pruefe(da && fenster && fenster->isVisible() && s->isVisible() && gewaehlt.size() == 1
                    && gewaehlt[0]->text(0) == QStringLiteral("Zeitplan"),
                QStringLiteral("Seitenleiste: „Videoausgabe“ unter „Zeitplan“ öffnet das Fenster, die Seite bleibt gewählt"));
-        foto(QStringLiteral("leiste-videoausgabe"));
+        if (foto)
+            foto(QStringLiteral("leiste-videoausgabe"));
         if (fenster)
             fenster->close();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
