@@ -399,9 +399,11 @@ private slots:
 
     void ueberUdp()
     {
+        // Je Prozess ein anderer Port: Weder eine offene App noch ein zweiter Testlauf stört.
+        const quint16 port = quint16(48000 + QCoreApplication::applicationPid() % 10000);
         const Updateangebot a = biete("mac", "hallo");
-        gib(rechner("a", 47813), a); // nicht der Vorgabe-Port: eine offene App stört nicht
-        Updatespiegel &b = rechner("b", 47813);
+        gib(rechner("a", port), a);
+        Updatespiegel &b = rechner("b", port);
         QVERIFY(b.aktiv());
         if (!QTest::qWaitFor([&] { return b.quellen(a).size() == 1; }, 4000))
             QSKIP("Weder Multicast noch Broadcast kam an (Umgebung lässt UDP nicht zu)");
