@@ -4,11 +4,13 @@
 // Reihenfolge am Bildschirm nicht zum gedruckten Zettel passt.
 #include "ablaufseite.h"
 #include "demo.h"
+#include "druckoptionen.h"
 #include "druck/druck.h"
 #include "hauptfenster.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/eingabemaske.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 #include "tanzmaske.h"
@@ -16,6 +18,8 @@
 #include "zettelleiste.h"
 
 #include <QApplication>
+#include <QCheckBox>
+#include <QDialog>
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -498,6 +502,68 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         a->setzeNurAnsicht(false);
         pruefe(lesbar && liste->isEnabled() && schnitt->isEnabled() == vorherAn,
                QStringLiteral("Nur Ansicht: Qualifikation lässt sich rollen, der Schnitt ist gesperrt"));
+    }
+    // Erst bei der Qualifikation fällt auf, dass zwei Paare nicht getanzt haben: Nummern tippen, austragen, zurücknehmen.
+    {
+        Turnier &offen = const_cast<Turnier &>(t);
+        const auto runden = offen.runden;
+        const Turnierablauf ablauf = offen.ablauf;
+        const std::vector<int> verdacht = ohneJedesKreuz(offen.runden[0]);
+        const int mitKreuz = [&] {
+            for (int nr : offen.runden[0].startnummern)
+                if (std::find(verdacht.begin(), verdacht.end(), nr) == verdacht.end())
+                    return nr;
+            return 0;
+        }();
+        const int letzte = offen.runden[0].startnummern.back() == mitKreuz ? offen.runden[0].startnummern.front() : offen.runden[0].startnummern.back();
+        const auto feld = gesamtergebnisImTurnier(offen).zeilen.size();
+        QString gefragt, stand;
+        int vorgemerkt = -1;
+        bool vorschlag = false, falsch = false;
+        a->setzeRueckfrage([&](const QString &, const QString &x) { gefragt = x; return true; });
+        const auto dialog = [&](QDialog &d) {
+            auto *nummer = d.findChild<QLineEdit *>(QStringLiteral("nichtAngetretenNummer"));
+            auto *liste = d.findChild<QTableWidget *>(QStringLiteral("nichtAngetretenListe"));
+            auto *filter = d.findChild<QCheckBox *>(QStringLiteral("nichtAngetretenFilter"));
+            auto *zahl = d.findChild<QLabel *>(QStringLiteral("nichtAngetretenStand"));
+            if (!nummer || !liste || !filter || !zahl)
+                return false;
+            vorgemerkt = 0;
+            int sichtbar = 0;
+            for (int z = 0; z < liste->rowCount(); ++z) {
+                vorgemerkt += liste->item(z, 0)->checkState() == Qt::Checked;
+                sichtbar += !liste->isRowHidden(z);
+            }
+            vorschlag = verdacht.empty() ? sichtbar == liste->rowCount() : filter->isChecked() && sichtbar >= static_cast<int>(verdacht.size());
+            nummer->setText(QStringLiteral("99999"));
+            emit nummer->returnPressed();
+            falsch = zahl->text().contains(QStringLiteral("99999"));
+            for (int nr : {mitKreuz, letzte}) {
+                nummer->setText(QString::number(nr));
+                emit nummer->returnPressed();
+            }
+            stand = zahl->text();
+            if (!bildPfad.isEmpty())
+                d.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("erfassung-nicht-angetreten.png")));
+            return true;
+        };
+        const auto vorher = druckoptionenAbfangen();
+        druckoptionenAbfangen() = dialog;
+        const bool sichtbar = a->nichtAngetretenAktion()->isVisible();
+        a->nichtAngetretenAktion()->trigger();
+        const bool aus = vorgemerkt == 0 && offen.runden[0].ausfaelle.size() == 2 && nieGestartet(offen, mitKreuz) && nieGestartet(offen, letzte)
+                         && gesamtergebnisImTurnier(offen).zeilen.size() == feld - 2 && gefragt.contains(QString::number(mitKreuz))
+                         && offen.ablauf.vermerke.size() == ablauf.vermerke.size() + 1 && offen.runden[0].schnitt >= 2;
+        a->nichtAngetretenAktion()->trigger(); // dieselben Nummern noch einmal: Haken wieder weg
+        const bool zurueck = vorgemerkt == 2 && offen.runden[0].ausfaelle.empty() && offen.ablauf.vermerke.size() == ablauf.vermerke.size() + 2
+                             && gesamtergebnisImTurnier(offen).zeilen.size() == feld;
+        druckoptionenAbfangen() = vorher;
+        pruefe(sichtbar && vorschlag && falsch && aus && zurueck,
+               QStringLiteral("Nicht angetreten: bei der Qualifikation zwei Paare über die Nummer austragen und zurücknehmen (%1, %2)").arg(stand, gefragt));
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        offen.runden = runden;
+        offen.ablauf = ablauf;
+        a->auffrischen();
     }
     // Abgeschlossen, dann am Netz gesperrt und wieder frei: Angaben zum Bericht bleiben zu.
     {

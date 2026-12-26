@@ -635,7 +635,15 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
         }
         x.endrunde = e.art == Ergebnisart::Platz;
         x.richtung = e.richtung;
-        for (const Rundenergebniszeile &z : e.starter) {
+        if (!x.endrunde)
+            x.startnummern.clear();
+        for (std::size_t i = 0; i < e.starter.size(); ++i) {
+            const Rundenergebniszeile &z = e.starter[i];
+            if (!x.endrunde) {
+                if (nieGestartet(t, r.startnummern[i]))
+                    continue;
+                x.startnummern.push_back(r.startnummern[i]);
+            }
             if (x.endrunde)
                 x.endplaetze.push_back(z.endplatz);
             else // Rückzug vor der Runde/DQ: hinten

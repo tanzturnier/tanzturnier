@@ -522,6 +522,9 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         std::map<int, QString> platzAus;
         for (const auto &p : ausgeschiedenePaare(t, ri))
             platzAus[p.startnummer] = p.platzVon > 0 ? tx("ausgeschieden ") + platzBereich(p.platzVon, p.platzBis) : tx("disqualifiziert");
+        for (int nr : r.startnummern)
+            if (nieGestartet(t, nr))
+                platzAus[nr] = tx("nicht angetreten");
         for (std::size_t i : idx) {
             const int nr = r.startnummern[i];
             const Starter *s = starterMitNummer(v, t, nr);

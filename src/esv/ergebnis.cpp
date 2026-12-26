@@ -803,7 +803,14 @@ QJsonObject Erzeuger::starter(const Meldung &m)
     bool inRunde = false;
     for (const Runde &r : t_.runden)
         inRunde = inRunde || std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
-    const auto status = teilnahmestatus(m, inRunde);
+    auto status = teilnahmestatus(m, inRunde);
+    // Beim Check-in anwesend, dann aber nie auf der Fläche: fehlt (additiv 2026-12-26).
+    const bool nieDa = nieGestartet(t_, nr);
+    if (nieDa && status.value_or(1) == 1)
+        for (const Runde &r : t_.runden)
+            for (const Rundenausfall &a : r.ausfaelle)
+                if (a.startnummer == nr && a.art == Ausfallart::NichtAngetreten)
+                    status = a.entschuldigt ? 2 : 3;
     if (!status)
         fehler(wer + QSATZ(": Anwesenheit offen – teilgenommen, entschuldigt oder unentschuldigt?"));
     if (m.status == Meldestatus::Abgemeldet && !inRunde && m.anwesenheit == Anwesenheit::Offen)
@@ -907,7 +914,7 @@ QJsonObject Erzeuger::starter(const Meldung &m)
             fehler(wer + QSATZ(": teilgenommen, aber ohne Platz im Gesamtergebnis."));
     }
     o.insert(QStringLiteral("ergebnis"), ergebnis);
-    o.insert(QStringLiteral("wertung"), wertungDesStarters(nr));
+    o.insert(QStringLiteral("wertung"), nieDa ? nullWert() : wertungDesStarters(nr));
     if (l2_)
         o.insert(QStringLiteral("stichrundenwertung"), nullWert());
     return o;

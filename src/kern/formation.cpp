@@ -552,7 +552,7 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
         l.push_back(p);
     }
     for (const Meldung &m : t.meldungen)
-        if (m.status != Meldestatus::Abgemeldet && !startet(m))
+        if (m.status != Meldestatus::Abgemeldet && (!startet(m) || nieGestartet(t, m.startnummer)))
             nichtAngetreten.push_back(m.startnummer);
     int schlechteste = 0;
     for (const Platzziffer &p : l)

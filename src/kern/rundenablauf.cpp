@@ -517,6 +517,85 @@ std::vector<int> qualifizierte(const Turnier &t, int ri, const Regelwerk &regeln
     return nummern;
 }
 
+bool nieGestartet(const Turnier &t, int nr)
+{
+    const auto r = std::find_if(t.runden.begin(), t.runden.end(), [nr](const Runde &x) {
+        return std::find(x.startnummern.begin(), x.startnummern.end(), nr) != x.startnummern.end();
+    });
+    if (r == t.runden.end() || istPlatzierungsrunde(*r)
+        || std::none_of(r->ausfaelle.begin(), r->ausfaelle.end(), [nr](const Rundenausfall &a) {
+               return a.startnummer == nr && a.abTanz <= 0 && a.art == Ausfallart::NichtAngetreten;
+           }))
+        return false;
+    const std::vector<int> dq = disqualifizierteBis(t, static_cast<int>(t.runden.size()) - 1);
+    return !std::binary_search(dq.begin(), dq.end(), nr);
+}
+
+static int erfassteKreuze(const Runde &r, std::size_t i)
+{
+    if (r.eingabeart == Eingabeart::Kreuzsumme)
+        return i < r.kreuzsummen.size() ? r.kreuzsummen[i] : -1;
+    int n = 0;
+    for (const auto &tanz : r.wertungen)
+        if (i < tanz.size())
+            n += static_cast<int>(std::count_if(tanz[i].begin(), tanz[i].end(), [](int k) { return k != 0; }));
+    return n;
+}
+
+std::vector<int> ohneJedesKreuz(const Runde &r)
+{
+    std::vector<int> l;
+    if (erfassungsart(r) != Erfassungsart::Kreuze || !kreuzeLiegenVor(r))
+        return l;
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+        const int nr = r.startnummern[i];
+        const auto gilt = [nr](const auto &x) { return x.startnummer == nr; };
+        if (erfassteKreuze(r, i) == 0 && std::none_of(r.ausfaelle.begin(), r.ausfaelle.end(), gilt)
+            && std::none_of(r.schrittvermerke.begin(), r.schrittvermerke.end(), gilt)) // mit Verwarnung: hat getanzt
+            l.push_back(nr);
+    }
+    return l;
+}
+
+bool nachtragAenderbar(const Runde &r, int nr)
+{
+    if (std::any_of(r.nachgerueckt.begin(), r.nachgerueckt.end(), [nr](const Nachruecker &x) { return x.fuer == nr; })
+        || std::any_of(r.schrittvermerke.begin(), r.schrittvermerke.end(), [nr](const Schrittvermerk &x) { return x.startnummer == nr && x.disqualifikation; }))
+        return false;
+    return std::none_of(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &a) {
+        return a.startnummer == nr && (a.art != Ausfallart::NichtAngetreten || a.abTanz > 0 || !a.gruppen.empty());
+    });
+}
+
+std::vector<int> trageNichtAngetreteneNach(Turnier &t, int ri, const std::vector<int> &nicht, bool entschuldigt)
+{
+    std::vector<int> geaendert;
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || istPlatzierungsrunde(t.runden[static_cast<std::size_t>(ri)]))
+        return geaendert;
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    bool kreuze = false;
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+        const int nr = r.startnummern[i];
+        if (!nachtragAenderbar(r, nr))
+            continue;
+        const bool soll = std::find(nicht.begin(), nicht.end(), nr) != nicht.end();
+        const auto a = std::find_if(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
+        if (soll == (a != r.ausfaelle.end()))
+            continue; // ein vorhandener Vermerk behält sein „entschuldigt“
+        if (soll)
+            r.ausfaelle.push_back({nr, 0, Ausfallart::NichtAngetreten, entschuldigt, {}, {}});
+        else
+            r.ausfaelle.erase(a);
+        kreuze |= erfassteKreuze(r, i) > 0;
+        geaendert.push_back(nr);
+    }
+    if (kreuze) {
+        r.schnitt = 0; // die Reihenfolge ist eine andere: neu vorschlagen
+        r.schnittBegruendung.clear();
+    }
+    return geaendert;
+}
+
 std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
 {
     std::vector<AusgeschiedenesPaar> aus;
@@ -538,6 +617,8 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
         const int nr = r.startnummern[i];
         if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
             continue;
+        if (nieGestartet(t, nr))
+            continue; // gehört nicht zum Starterfeld
         AusgeschiedenesPaar p;
         p.startnummer = nr;
         // Rückzug vor der Runde/DQ: hinten, wie im Gesamtergebnis (gesamtergebnisImTurnier).

@@ -118,7 +118,7 @@ std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r,
 // Alle Ausfälle des Turniers mit Rundenindex (für Bericht und Abschluss).
 std::vector<Ausfall> alleAusfaelle(const Turnier &t);
 // Gesamtergebnis über alle Runden (setzeGesamtergebnis); Endrunde nur, wenn
-// auswertbar, sonst nur die Kreuzrunden.
+// auswertbar, sonst nur die Kreuzrunden. Wer nie gestartet ist (nieGestartet), steht nicht darin.
 // Ausgewertete Stichrunden um Platz 1 sind eingearbeitet (kern/stichrunde.h).
 // Platz Disqualifizierter nach regeln.schalter.dqPlatzEndrunde (2026-12-20):
 // „letzter“ wie bisher (TSO C 19.1, Endrunde nach kern/annahmen.h),

@@ -113,6 +113,13 @@ Die Kennzahlen in der Tabelle (Einzeltänze, geteilte Plätze, Regel-10-/Regel-1
   - Mein korrigierter Rechner folgt Beispiel N. Für diesen Teil ist er deshalb an dieselbe Textstelle gebunden wie das Projekt; die Rechnung selbst ist eigenständig.
 - Nicht verwendet: Beispiele L1–L3 (dort fehlen die Einzelwertungen für Regel 11). In L3 steht bei Paar 53 die Summe 22, die Einzelplätze ergeben aber 23 (Druckfehler der TSO-Seite, ohne Einfluss).
 
+### Gegenrechnung mit einem fremden Programm (2026-12-26)
+Die Endrundenrechnung von Hanno Fellmann (https://github.com/fellmann/tanzen, Stand 02961d3, MIT-Lizenz) ist unabhängig von diesem Projekt entstanden. Verglichen wurden 150 000 Zufalls-Endrunden (2–8 Paare, 3–11 Wertungsrichter, 1–5 Tänze), davon rund 112 000 verschiedene, 15 700 mit Regel 10 und 15 700 mit Regel 11 als höchster Regel.
+- Einzeltänze: keine Abweichung. Endplätze: 3 Abweichungen, alle derselbe Fall. Drei oder mehr Paare gehen in Regel 11, ein weiteres mit gleicher Summe war nach Regel 10 schon schlechter. Das fremde Programm vergleicht dieses Paar für den nächsten Platz wieder mit, dieses Projekt nicht.
+- Das Lehrbuch von M. Williams (Version 8, August 2024, S. 105, Schritt 9) schreibt ausdrücklich vor, kein anderes Paar dazuzunehmen; ebenso Beispiel N der TSO. Das Projekt rechnet richtig.
+- Mit dieser einen Korrektur in einer Kopie des fremden Programms: 360 000 Endrunden (264 000 verschiedene), keine Abweichung.
+- Fest im Test: 400 dieser Endrunden und der abweichende Fall (`tst_skatingbuch`). Die TSO-Beispiele aus jenem Projekt waren schon in `tst_skating` enthalten.
+
 ## Offene Zweifel an der Regelauslegung
 1. **Regel 11, Startspalte.**
    - Projekt und Referenz beginnen bei der Spalte des umstrittenen Platzes.

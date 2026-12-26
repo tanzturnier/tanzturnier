@@ -1110,6 +1110,7 @@ QWidget *AblaufSeite::baueWertung()
     // Die Liste der Vermerke und „Vermerk entfernen“ erscheinen erst mit dem ersten Vermerk.
     auto *knoepfe = new QHBoxLayout;
     m_ausfallPaar = m_sonderMenue->addAction(tr("Ausfall / Disqualifikation …"));
+    m_nichtAngetreten = m_sonderMenue->addAction(tr("Nicht angetreten …"));
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
     m_wrAusfall = m_sonderMenue->addAction(tr("Wertungsrichter fällt aus …"));
     m_wrAusfall->setObjectName(QStringLiteral("wrAusfall"));
@@ -1212,6 +1213,7 @@ QWidget *AblaufSeite::baueWertung()
         aktualisiereStatus();
     });
     connect(m_ausfallPaar, &QAction::triggered, this, &AblaufSeite::ausfallDialog);
+    connect(m_nichtAngetreten, &QAction::triggered, this, &AblaufSeite::nichtAngetretenDialog);
     connect(m_schritt, &QAction::triggered, this, &AblaufSeite::schrittDialog);
     connect(weg, &QPushButton::clicked, this, [this] {
         Runde *r = runde();
@@ -2185,6 +2187,8 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_rueckzug->setVisible(ermittlung);
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0); // erst ab der zweiten Runde, nicht bei absoluter Wertung
     m_ausfallPaar->setVisible(wertung);
+    // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
+    m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
     m_schritt->setVisible(wertung && verbandDesTurniers(*t) != Verband::WDSF); // Regel der TSO
     m_wrAusfall->setVisible(ermittlung || wertung);
     const QString sperre = kernText(gerichtswechselRuecknahmeGesperrt(*t));
@@ -4671,6 +4675,154 @@ void AblaufSeite::ausfallDialog()
     trageAusfallEin(a);
 }
 
+void AblaufSeite::nichtAngetretenDialog()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || erfassungsart(*r) != Erfassungsart::Kreuze)
+        return;
+    const bool liegtVor = kreuzeLiegenVor(*r);
+    const std::vector<int> verdacht = ohneJedesKreuz(*r);
+    QDialog d(this);
+    d.setObjectName(QStringLiteral("nichtAngetretenDialog"));
+    d.setWindowTitle(tr("Nicht angetreten: %1").arg(anzeigeRunde(*t, t->ablauf.runde)));
+    d.resize(620, 560);
+    auto *l = new QVBoxLayout(&d);
+    auto *text = new QLabel(starterText(*m_k.v, *t, tr("Paare ankreuzen, die in dieser Runde nicht getanzt haben. Haben sie im ganzen Turnier nicht getanzt, "
+                                                       "gehören sie nicht zum Starterfeld und bekommen keinen Platz.")), &d);
+    text->setWordWrap(true);
+    l->addWidget(text);
+    auto *nummer = new QLineEdit(&d);
+    nummer->setObjectName(QStringLiteral("nichtAngetretenNummer"));
+    nummer->setPlaceholderText(tr("Startnummer, dann Eingabetaste"));
+    nummer->setAccessibleName(tr("Startnummer"));
+    l->addWidget(nummer);
+    auto *nur = new QCheckBox(tr("nur ohne Kreuz zeigen (%1)").arg(verdacht.size()), &d);
+    nur->setObjectName(QStringLiteral("nichtAngetretenFilter"));
+    nur->setVisible(!verdacht.empty());
+    l->addWidget(nur);
+    auto *liste = new QTableWidget(static_cast<int>(r->startnummern.size()), 3, &d);
+    liste->setObjectName(QStringLiteral("nichtAngetretenListe"));
+    liste->setHorizontalHeaderLabels({tr("Nr."), starterText(*m_k.v, *t, tr("Paar")), tr("Stand")});
+    liste->verticalHeader()->hide();
+    liste->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    liste->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    liste->setSelectionBehavior(QAbstractItemView::SelectRows);
+    std::vector<int> summen;
+    {
+        Runde roh = *r; // wie abgegeben, auch für schon ausgetragene Paare
+        roh.ausfaelle.clear();
+        summen = kreuzsummenDerRunde(roh);
+    }
+    for (int z = 0; z < liste->rowCount(); ++z) {
+        const auto i = static_cast<std::size_t>(z);
+        const int nr = r->startnummern[i];
+        const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+        const auto a = std::find_if(r->ausfaelle.begin(), r->ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
+        const bool frei = nachtragAenderbar(*r, nr);
+        const bool offen = r->eingabeart == Eingabeart::Kreuzsumme && (i >= r->kreuzsummen.size() || r->kreuzsummen[i] < 0);
+        auto *n = fest(QString::number(nr));
+        n->setFlags(frei ? Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable : Qt::ItemIsSelectable);
+        n->setCheckState(a != r->ausfaelle.end() && a->art == Ausfallart::NichtAngetreten && a->abTanz <= 0 ? Qt::Checked : Qt::Unchecked);
+        liste->setItem(z, 0, n);
+        liste->setItem(z, 1, fest(s ? paarName(*s) : QString()));
+        QString stand = !liegtVor || offen ? QString() : summen[i] == 0 ? tr("ohne Kreuz") : tr("%n Kreuz(e)", nullptr, summen[i]);
+        if (a != r->ausfaelle.end())
+            stand += (stand.isEmpty() ? QString() : QStringLiteral(", ")) + kernText(ausfallName(a->art));
+        auto *st = fest(stand);
+        if (!frei)
+            st->setToolTip(tr("Dieser Vermerk lässt sich hier nicht ändern. Dazu „Sonderfall …“ in der Wertung benutzen."));
+        liste->setItem(z, 2, st);
+    }
+    liste->resizeColumnToContents(0);
+    liste->resizeColumnToContents(2);
+    l->addWidget(liste, 1);
+    const auto filtere = [&, liste, nur] {
+        for (int z = 0; z < liste->rowCount(); ++z) {
+            const bool da = std::find(verdacht.begin(), verdacht.end(), r->startnummern[static_cast<std::size_t>(z)]) != verdacht.end();
+            liste->setRowHidden(z, nur->isChecked() && !da && liste->item(z, 0)->checkState() != Qt::Checked);
+        }
+    };
+    connect(nur, &QCheckBox::toggled, &d, filtere);
+    auto *entsch = new QCheckBox(tr("neu ausgetragene entschuldigt"), &d);
+    l->addWidget(entsch);
+    auto *stand = new QLabel(&d);
+    stand->setObjectName(QStringLiteral("nichtAngetretenStand"));
+    l->addWidget(stand);
+    auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    k->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen"));
+    k->button(QDialogButtonBox::Ok)->setAutoDefault(false); // die Eingabetaste gehört dem Nummernfeld
+    k->button(QDialogButtonBox::Ok)->setDefault(false);
+    k->button(QDialogButtonBox::Cancel)->setAutoDefault(false);
+    l->addWidget(k);
+    const auto gewaehlt = [liste, r] {
+        std::vector<int> n;
+        for (int z = 0; z < liste->rowCount(); ++z)
+            if (liste->item(z, 0)->checkState() == Qt::Checked)
+                n.push_back(r->startnummern[static_cast<std::size_t>(z)]);
+        return n;
+    };
+    const auto zeige = [=] { stand->setText(tr("%n nicht angetreten", nullptr, static_cast<int>(gewaehlt().size()))); };
+    connect(liste, &QTableWidget::itemChanged, &d, zeige);
+    connect(nummer, &QLineEdit::returnPressed, &d, [=] {
+        const int nr = nummer->text().trimmed().toInt();
+        const auto i = std::find(r->startnummern.begin(), r->startnummern.end(), nr);
+        nummer->clear();
+        if (i == r->startnummern.end() || !nachtragAenderbar(*r, nr)) {
+            QApplication::beep();
+            stand->setText(i == r->startnummern.end() ? tr("Nr. %1 steht nicht in dieser Runde.").arg(nr) : tr("Nr. %1 hat schon einen anderen Vermerk.").arg(nr));
+            return;
+        }
+        const int z = static_cast<int>(i - r->startnummern.begin());
+        auto *n = liste->item(z, 0);
+        n->setCheckState(n->checkState() == Qt::Checked ? Qt::Unchecked : Qt::Checked);
+        liste->setRowHidden(z, false);
+        liste->scrollToItem(n);
+    });
+    connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    nur->setChecked(!verdacht.empty() && t->ablauf.schritt == Ablaufschritt::Qualifikation);
+    zeige();
+    nummer->setFocus();
+    const bool ja = fuehreAus(d);
+    if (t->ablauf.schritt == Ablaufschritt::Wertung)
+        fokusErfassung();
+    if (!ja)
+        return;
+    const std::vector<int> nicht = gewaehlt();
+    // Wer Kreuze hat, hat wohl doch getanzt: nachfragen, bevor sie wegfallen.
+    QStringList mitKreuz;
+    for (std::size_t i = 0; i < r->startnummern.size(); ++i) {
+        const int nr = r->startnummern[i];
+        const auto gilt = [nr](const Rundenausfall &x) { return x.startnummer == nr; };
+        if (liegtVor && summen[i] > 0 && std::find(nicht.begin(), nicht.end(), nr) != nicht.end() && std::none_of(r->ausfaelle.begin(), r->ausfaelle.end(), gilt))
+            mitKreuz << QString::number(nr);
+    }
+    if (!mitKreuz.isEmpty()
+        && !frage(tr("Nicht angetreten"),
+                  tr("Für Nr. %1 liegen Kreuze vor. Haben die Wertungsrichter sich vertan? Diese Kreuze zählen dann nicht mehr, und der Schnitt wird neu vorgeschlagen.")
+                      .arg(mitKreuz.join(QStringLiteral(", "))),
+                  tr("Trotzdem austragen")))
+        return;
+    std::string aus, zurueck;
+    for (int nr : trageNichtAngetreteneNach(*t, t->ablauf.runde, nicht, entsch->isChecked())) {
+        std::string &ziel = std::find(nicht.begin(), nicht.end(), nr) != nicht.end() ? aus : zurueck;
+        ziel += (ziel.empty() ? "" : ", ") + std::to_string(nr);
+    }
+    if (aus.empty() && zurueck.empty())
+        return;
+    const std::string name = rundenName(*t, t->ablauf.runde);
+    if (!aus.empty())
+        vermerke(*t, jetzt(), "Ausfall", satz("%1: nicht angetreten, nach der Runde ausgetragen: Nr. %2.", name, aus));
+    if (!zurueck.empty())
+        vermerke(*t, jetzt(), "Ausfall", satz("%1: „nicht angetreten“ zurückgenommen: Nr. %2.", name, zurueck));
+    wertungGeaendert();
+    geaendert();
+    fuelleSchritt();
+    fuelleUnterlagen();
+    aktualisiereStatus();
+}
+
 void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
 {
     Turnier *t = turnier();
@@ -5552,7 +5704,7 @@ void AblaufSeite::fuelleQualifikation()
         m_quali->setItem(z, 2, fest(s ? paarName(*s) : QString()));
         m_quali->setItem(z, 3, fest(QString::number(q.kreuze), Qt::AlignRight | Qt::AlignVCenter));
         // Ausgang in Worten, nicht nur als Farbe; am Schnitt gleichstehende Paare mit Grund.
-        QString ausgang = weiter ? tr("weiter") : aus ? tr("ausgeschieden") : dq ? tr("disqualifiziert") : kernText(q.runde);
+        QString ausgang = weiter ? tr("weiter") : aus ? tr("ausgeschieden") : q.lage == Qualifikationszeile::Lage::NichtAngetreten ? tr("nicht angetreten") : dq ? tr("disqualifiziert") : kernText(q.runde);
         if (q.gleichstandAmSchnitt)
             ausgang = ausgang.isEmpty() ? tr("Gleichstand am Schnitt") : tr("%1 (Gleichstand am Schnitt)").arg(ausgang);
         for (const Rundenausfall &x : r->ausfaelle) // weiter trotz Aufgabe: gehört vor dem Anlegen der Runde gesehen

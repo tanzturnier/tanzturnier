@@ -799,6 +799,11 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
             zeilen.push_back(z);
         }
     };
+    for (Qualifikationszeile &z : zeilen)
+        if (nieGestartet(t, z.startnummer)) { // steht hinter allen, die getanzt haben
+            z.lage = Qualifikationszeile::Lage::NichtAngetreten;
+            z.platz = {};
+        }
     if (anzahl < 2) {
         haengeDisqualifizierteAn();
         return zeilen;
@@ -829,6 +834,8 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
     }
     const std::vector<AusgeschiedenesPaar> aus = ausgeschiedenePaare(danach, ri);
     for (Qualifikationszeile &z : zeilen) {
+        if (z.lage == Qualifikationszeile::Lage::NichtAngetreten)
+            continue;
         const auto p = std::find_if(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &x) { return x.startnummer == z.startnummer; });
         if (p != aus.end()) {
             z.lage = Qualifikationszeile::Lage::Ausgeschieden;

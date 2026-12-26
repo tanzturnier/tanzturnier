@@ -241,7 +241,8 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
 
 ## Aufträge vom 2026-12-26
 
-- **Nicht angetretene Paare nachträglich austragen (Wunsch aus der Praxis):** In großen Runden fällt oft erst am Ende auf, dass aufgestellte Paare nicht getanzt haben. Heute geht das nur einzeln über „Sonderfall … → Ausfall / Disqualifikation …“ in der Wertung. Gewünscht: am Ende der Runde mehrere auf einmal austragen, auch noch bei der Qualifikation; Paare ganz ohne Kreuz als Vorschlag zeigen.
+- **Nicht angetretene Paare nachträglich austragen (Wunsch aus der Praxis):** umgesetzt. „Sonderfall … → Nicht angetreten …“ in der Wertung und bei der Qualifikation, mehrere auf einmal, Paare ganz ohne Kreuz als Vorschlag, zurücknehmbar. Wer schon in seiner ersten Auswahlrunde nicht angetreten ist, zählt nicht zum Starterfeld: kein Platz, nicht als geschlagen gezählt, an die ESV als „fehlt“. Annahme, in der TSO nicht ausdrücklich geregelt. In einer Endrunde bleibt es bei F I 6.7.5 (schlechteste Wertung).
+- **Lehrbuch von M. Williams, Prüfung 5P Aufgabe 5:** Der Nutzer hat den vermuteten Fehler am 2026-12-26 per E-Mail an Dallas Williams gemeldet; Antwort steht aus.
 - **Redance:** bleibt entfallen. In den WDSF Competition Rules 2026 und 2027 kommt sie nicht vor.
 - **WDSF-Testzugang:** gibt es zurzeit nicht.
 - **Offene Fragen an die WDSF:** ganz am Ende gesammelt per E-Mail an die WDSF bzw. Dallas Williams, nur was die Dokumente nicht beantworten.

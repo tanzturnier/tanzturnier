@@ -109,6 +109,7 @@ struct Qualifikationszeile {
         Weiter,        // in der Folgerunde
         AndereRunde,   // nicht gewählt, tanzt aber in `runde` weiter (z. B. Kleines Finale)
         Ausgeschieden,
+        NichtAngetreten, // stand nie auf der Fläche: ohne Platz (nieGestartet)
         Disqualifiziert, // C 19.1: ohne Platz am Ende, zählt beim Schnitt nicht mit
     } lage = Lage::Offen;
     std::string runde;                 // nur AndereRunde: Name der Phase

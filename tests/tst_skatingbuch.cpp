@@ -1,7 +1,8 @@
 // Skating-Rechnung gegen die Beispiele und Lösungen eines Lehrbuchs für die
 // Prüfung zum Scrutineer: Martha Williams, „The Skating System, Study Guide“,
 // Version 8, August 2024 (docs/anforderungen-wdsf.md 2.1, 2.2). Die Zahlen
-// stehen in tests/daten/skating/study-guide-2024.json.
+// stehen in tests/daten/skating/study-guide-2024.json. Dazu eine Gegenrechnung
+// mit einem unabhängigen Programm (gegenrechnung-fellmann.json).
 #include "kern/skating.h"
 
 #include <QFile>
@@ -11,13 +12,14 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <map>
 
 using namespace tz;
 
 namespace {
-QJsonObject buch()
+QJsonObject buch(const char *datei = "study-guide-2024.json")
 {
-    QFile f(QStringLiteral(TZ_TESTDATEN "/skating/study-guide-2024.json"));
+    QFile f(QStringLiteral(TZ_TESTDATEN "/skating/") + QLatin1String(datei));
     return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
 }
 std::vector<double> zahlen(const QJsonValue &v)
@@ -96,6 +98,57 @@ private slots:
         }
         for (std::size_t i = 0; i < l.size(); ++i) // Stand vor Regel 10: Rang nach der Summe
             QCOMPARE(1.0 + std::count_if(l.begin(), l.end(), [&](const Endplatz &x) { return x.summe < l[i].summe; }), soll[i]);
+    }
+
+    // 400 Zufalls-Endrunden, gerechnet mit dem unabhängigen Programm von Hanno Fellmann (Quelle in der Datei)
+    void gegenrechnungFellmann()
+    {
+        const QJsonArray faelle = buch("gegenrechnung-fellmann.json")["faelle"].toArray();
+        QCOMPARE(faelle.size(), 400);
+        std::map<int, int> regeln;
+        for (const auto &x : faelle) {
+            const QJsonObject fall = x.toObject();
+            std::vector<TanzWertungen> w;
+            for (const auto &tanz : fall["wertungen"].toArray()) {
+                w.emplace_back();
+                for (const auto &paar : tanz.toArray()) {
+                    w.back().emplace_back();
+                    for (const QChar z : paar.toString())
+                        w.back().back().push_back(z.digitValue());
+                }
+            }
+            const Endergebnis e = werteEndrunde(w);
+            const QJsonArray t = fall["tanzplaetze"].toArray();
+            QCOMPARE(t.size(), static_cast<int>(w.size()));
+            for (int k = 0; k < t.size(); ++k)
+                QCOMPARE(e.tanzplaetze[static_cast<std::size_t>(k)], zahlen(t[k]));
+            std::vector<double> ist;
+            int regel = 9;
+            for (const Endplatz &p : e.plaetze) {
+                ist.push_back(p.platz);
+                regel = std::max(regel, p.regel);
+            }
+            QCOMPARE(ist, zahlen(fall["plaetze"]));
+            ++regeln[regel];
+        }
+        QCOMPARE(regeln, (std::map<int, int>{{9, 80}, {10, 120}, {11, 200}}));
+    }
+
+    // Drei Paare gehen in Regel 11, ein viertes mit derselben Summe war nach Regel 10 schlechter: Es kommt danach
+    // nicht wieder dazu (Lehrbuch S. 105, Schritt 9; TSO Anhang 2, Beispiel N). Gefunden im Vergleich mit dem
+    // Programm von Hanno Fellmann, das dieses Paar (Index 5) auf Platz 3 setzt.
+    void regel11NimmtSchlechteresPaarNichtWiederDazu()
+    {
+        const std::vector<TanzWertungen> w{
+            {{3, 5, 5}, {1, 7, 6}, {2, 1, 1}, {7, 4, 4}, {5, 6, 2}, {6, 2, 7}, {4, 3, 3}},
+            {{5, 6, 1}, {1, 3, 2}, {7, 2, 6}, {4, 7, 4}, {6, 5, 3}, {2, 1, 7}, {3, 4, 5}},
+            {{6, 5, 1}, {4, 4, 7}, {5, 3, 4}, {7, 7, 6}, {1, 6, 2}, {3, 1, 3}, {2, 2, 5}},
+        };
+        QVERIFY(pruefeEndrunde(w).empty());
+        std::vector<double> ist;
+        for (const Endplatz &p : werteEndrunde(w).plaetze)
+            ist.push_back(p.platz);
+        QCOMPARE(ist, (std::vector<double>{7, 3, 2, 6, 4, 5, 1}));
     }
 
     // Regeln 5 bis 11 auf vollständigen Bögen

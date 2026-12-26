@@ -1532,6 +1532,63 @@ private slots:
         QVERIFY(qualifikationszeilen(t, 1, 3, regeln).empty()); // Endrunde
     }
 
+    // Am Ende der Runde bemerkt: Aufgestellte Paare haben nicht getanzt (Wunsch aus der Praxis, 2026-12-26).
+    void nichtAngetreteneNachDerRundeAustragen()
+    {
+        Veranstaltung v = veranstaltung(10);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        QVERIFY(ohneJedesKreuz(t.runden[0]).empty()); // vor der Wertung kein Verdacht
+        kreuze(t, 0, 6);
+        QCOMPARE(ohneJedesKreuz(t.runden[0]), (std::vector<int>{106, 107, 108, 109}));
+        t.runden[0].schnitt = 6;
+        QCOMPARE(gesamtergebnisImTurnier(t).zeilen.size(), size_t(10));
+        // 107 und 109 haben nicht getanzt: kein Platz, nicht geschlagen, der Schnitt bleibt.
+        QCOMPARE(trageNichtAngetreteneNach(t, 0, {107, 109}, true), (std::vector<int>{107, 109}));
+        QCOMPARE(t.runden[0].schnitt, 6);
+        QVERIFY(nieGestartet(t, 107) && !nieGestartet(t, 108));
+        QCOMPARE(ohneJedesKreuz(t.runden[0]), (std::vector<int>{106, 108}));
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen.size(), size_t(8));
+        for (const Ergebniszeile &z : g.zeilen) {
+            QVERIFY(z.startnummer != 107 && z.startnummer != 109);
+            if (z.startnummer == 108)
+                QCOMPARE(z.platz, (Platzbereich{7, 8}));
+        }
+        for (const Qualifikationszeile &z : qualifikationszeilen(t, 0, 6, regelnDesTurniers(v, t))) {
+            QCOMPARE(z.lage == Qualifikationszeile::Lage::NichtAngetreten, z.startnummer == 107 || z.startnummer == 109);
+            QCOMPARE(z.platz.ohnePlatz(), z.startnummer == 107 || z.startnummer == 109);
+        }
+        // Zurücknehmen, dann ein Paar mit Kreuzen austragen: der Schnitt wird neu vorgeschlagen.
+        QCOMPARE(trageNichtAngetreteneNach(t, 0, {107, 100}, false), (std::vector<int>{100, 109}));
+        QCOMPARE(t.runden[0].schnitt, 0);
+        QVERIFY(!nieGestartet(t, 109) && nieGestartet(t, 100));
+        for (const Rundenausfall &a : t.runden[0].ausfaelle)
+            QCOMPARE(a.entschuldigt, a.startnummer == 107); // vorhandener Vermerk bleibt, wie er war
+        // Eine Disqualifikation bleibt unberührt.
+        t.runden[0].ausfaelle.push_back({101, 0, Ausfallart::Disqualifikation, false, "erfunden", {}});
+        QVERIFY(!nachtragAenderbar(t.runden[0], 101));
+        QCOMPARE(trageNichtAngetreteneNach(t, 0, {101}, false), (std::vector<int>{100, 107}));
+        QCOMPARE(t.runden[0].ausfaelle.size(), size_t(1));
+    }
+
+    // Wer eine Runde getanzt hat und erst zur nächsten fehlt, bleibt platziert.
+    void nichtAngetretenErstInDerZweitenRundeBleibtPlatziert()
+    {
+        Veranstaltung v = veranstaltung(14);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 10);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 10, Rundenart::Zwischenrunde));
+        kreuze(t, 1, 6);
+        QCOMPARE(trageNichtAngetreteneNach(t, 1, {109}, false), (std::vector<int>{109}));
+        QVERIFY(!nieGestartet(t, 109));
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen.size(), size_t(14));
+        const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [](const Ergebniszeile &x) { return x.startnummer == 109; });
+        QCOMPARE(z->platz, (Platzbereich{10, 10}));
+    }
+
     void ausfallLaesstTurnierAusfallen()
     {
         Veranstaltung v = veranstaltung(1);

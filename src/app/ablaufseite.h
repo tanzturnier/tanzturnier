@@ -186,6 +186,7 @@ public:
     // Ab welcher Runde ein Ausfall oder Ersatz jetzt gilt, wie im Dialog „Wertungsrichter fällt aus“.
     QString gerichtswechselText() const;
     QAction *wrAusfallAktion() const { return m_wrAusfall; }
+    QAction *nichtAngetretenAktion() const { return m_nichtAngetreten; }
     // F1: Genehmigung nach TSO D 8.1.8 bestätigen (wer/wann); false bei leerem Text.
     bool bestaetigeGenehmigung(const QString &durch);
     // B5: Zettel des gewählten Wertungsrichters als vollständig vermerken und zum
@@ -364,6 +365,7 @@ private:
     void fokusNachSchritt();
     void waehleWertungsrichter(int index);
     void ausfallDialog();
+    void nichtAngetretenDialog(); // nach der Runde bemerkt: mehrere auf einmal austragen
     void schrittDialog();
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
@@ -481,6 +483,7 @@ private:
     QString m_zettelAbweichung; // für die Statuszeile, leer = keine
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
+    QAction *m_nichtAngetreten = nullptr;
     QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;

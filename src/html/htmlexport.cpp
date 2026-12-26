@@ -768,8 +768,13 @@ private:
                 if (!e.auswertbar)
                     break;
                 x.richtung = e.richtung;
-                for (const Rundenergebniszeile &z : e.starter) // Rückzug/DQ hinten wie im Gesamtergebnis
-                    x.rangschluessel.push_back(z.letzter ? hintersterSchluessel(e.richtung) : z.rangschluessel);
+                x.startnummern.clear();
+                for (std::size_t s = 0; s < e.starter.size(); ++s) { // Rückzug/DQ hinten wie im Gesamtergebnis
+                    if (nieGestartet(t, r.startnummern[s]))
+                        continue;
+                    x.startnummern.push_back(r.startnummern[s]);
+                    x.rangschluessel.push_back(e.starter[s].letzter ? hintersterSchluessel(e.richtung) : e.starter[s].rangschluessel);
+                }
             }
             uebernehmePhase(x, t, i); // Platzbereich paralleler Platzierungsphasen (Schritt 3)
             runden.push_back(x);

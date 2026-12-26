@@ -1125,6 +1125,8 @@ QT_TRANSLATE_NOOP("Kern", "Wertungsrichter %1 fällt auch in der laufenden Runde
 QT_TRANSLATE_NOOP("Kern", "%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zur Qualifikation zurück und entscheiden (TSO %2)"),
 QT_TRANSLATE_NOOP("Kern", ". Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung)."),
 QT_TRANSLATE_NOOP("Kern", "%1: Ausfall von Nr. %2 zurückgenommen."),
+QT_TRANSLATE_NOOP("Kern", "%1: nicht angetreten, nach der Runde ausgetragen: Nr. %2."),
+QT_TRANSLATE_NOOP("Kern", "%1: „nicht angetreten“ zurückgenommen: Nr. %2."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 tritt zur %2 doch an."),
 QT_TRANSLATE_NOOP("Kern", "%1 ab %2"),
 QT_TRANSLATE_NOOP("Kern", " Die Kreuzsummen dieser Runde wurden geleert und ohne seinen Zettel neu eingegeben."),

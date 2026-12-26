@@ -218,7 +218,21 @@ std::vector<std::vector<std::vector<int>>> effektiveKreuze(const Runde &r);
 // wie eingegeben – Annahme).
 std::vector<int> kreuzsummenDerRunde(const Runde &r);
 
+// Stand das Paar nie auf der Fläche? Seine erste Runde ist eine Auswahlrunde, und dort ist es als „nicht
+// angetreten“ ab dem ersten Tanz vermerkt. Es gehört dann nicht zum Starterfeld: kein Platz, zählt nicht als
+// geschlagen (additiv 2026-12-26). In einer Endrunde gilt F I 6.7.5 (schlechteste Wertung).
+bool nieGestartet(const Turnier &t, int startnummer);
+// Paare der Auswahlrunde, für die Wertungen vorliegen, aber kein einziges Kreuz, und die noch nicht als
+// ausgefallen vermerkt sind: Haben sie überhaupt getanzt?
+std::vector<int> ohneJedesKreuz(const Runde &r);
+// Trägt „nicht angetreten“ ab dem ersten Tanz nach der Runde ein bzw. nimmt es zurück. Eine Disqualifikation und
+// ein Rückzug mit Nachrücker oder geänderter Auslosung bleiben unberührt. Liefert die geänderten Startnummern;
+// lag für eine davon schon ein Kreuz vor, wird der gewählte Schnitt verworfen.
+bool nachtragAenderbar(const Runde &r, int startnummer);
+std::vector<int> trageNichtAngetreteneNach(Turnier &t, int rundenIndex, const std::vector<int> &nichtAngetreten, bool entschuldigt);
+
 // Leer, wenn die Runde keine Kreuzrunde ist oder keine nächste Runde hat.
+// Wer nie gestartet ist (nieGestartet), fehlt.
 // Reihenfolge: bester Platz zuerst, bei gleichem Platz nach Startnummer.
 std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int rundenIndex);
 
