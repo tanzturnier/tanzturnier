@@ -49,7 +49,9 @@ EsvZugang ladeEsvZugang(bool rueckfrage)
 
 QString esvAdresse()
 {
-    return QSettings().value(kAdresse).toString().trimmed();
+    const QString a = QSettings().value(kAdresse).toString().trimmed();
+    // Gespeicherte alte Adresse des Testsystems: die neue benutzen.
+    return a.startsWith(kEsvTestsystemAlt, Qt::CaseInsensitive) ? kEsvTestsystem : a;
 }
 
 esv::Version esvFassung()

@@ -155,6 +155,10 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
 
     // Zugang
     {
+        einst.setValue(QStringLiteral("esvNetz/adresse"), kEsvTestsystemAlt);
+        const bool umgestellt = esvAdresse() == kEsvTestsystem;
+        einst.remove(QStringLiteral("esvNetz/adresse"));
+        pruefe(umgestellt, QStringLiteral("ESV-Zugang: die alte Adresse des Testsystems wird durch die neue ersetzt"));
         EsvZugangSeite d;
         const bool vorschlag = d.adresse() == kEsvArbeitssystem && esvAdresse().isEmpty(); // nur Vorschlag, nichts gespeichert
         d.systemWahl()->setCurrentIndex(1);

@@ -592,9 +592,9 @@ Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstell
 
 ### 9.2 Zugang
 
-- Die Doku nennt keinen Host. Die Adressen stammen vom Anwender (2026-12-24, aus einem anderen Programm):
+- Die Doku nennt keinen Host. Die Adressen stammen vom Anwender:
   - Arbeitssystem `https://ev.tanzsport-portal.de` (`kEsvArbeitssystem`). Ohne Anmeldung antwortet `GET /api/v1/veranstaltungen` dort mit HTTP 403 und `{"code":403,"fehler":"Kein gültiges API-Token","detail":null}`; Host, Pfad und Antwortobjekt stimmen also.
-  - Testsystem (QA) `https://dtv-esv-qa.azurewebsites.net` (`kEsvTestsystem`). Beim Bau von hier nicht erreichbar, unbestätigt.
+  - Testsystem (QA) `https://ev-qa.tanzsport-portal.de` (`kEsvTestsystem`), Auskunft der ESV vom 2026-12-26; vom Programm aus noch nicht erprobt. Die bis dahin hinterlegte Adresse `dtv-esv-qa.azurewebsites.net` ist alt und liegt hinter dem Lastverteiler; ist sie noch gespeichert, benutzt das Programm die neue.
 - Der Zugangsdialog bietet „Arbeitssystem“, „Testsystem (QA)“ und „Andere Adresse“. Ist noch nichts eingetragen, steht das Arbeitssystem als Vorschlag im Feld; gespeichert und benutzt wird eine Adresse erst nach OK. Wird mit OK nur das Token der WDSF eingetragen, bleibt der Vorschlag ungespeichert. Eingetragen wird ohne `/api/v1` (ein angehängtes wird abgeschnitten).
 - Die ESV meldet einen fehlenden oder falschen Kennschlüssel mit 403 und dem Wort „Token“ im Text, nicht nur mit 601. Der Client meldet das als abgelehnten Kennschlüssel und zeigt den Wortlaut der ESV.
 - Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: <Kennung>; Token=<Kennschlüssel>`.
@@ -672,11 +672,11 @@ Geprüft gegen den Nachbau (`tst_esvclient`, Selbsttest der Oberfläche): Pfade,
 
 Nicht geprüft, weil nur mit Kennschlüssel und echter Gegenstelle möglich:
 
-- Das Testsystem (Adresse unbestätigt) und jeder Aufruf mit Anmeldung.
+- Das Testsystem und jeder Aufruf mit Anmeldung.
 - Ob die ESV bei 1.6.2 `Accept: application/json` annimmt oder `*/*` erwartet.
 - Die tatsächliche Form der Antworten. Die Doku zeigt keine Beispiele; wo Text und Schema sich widersprechen (`flaechenID`/`flaechenId`, `nachame`/`nachname`, `bemerkung`/`bemerkungen`, `meldungen`/`startmeldungen`, `startsperre`/`startersperre`), liest das Programm beide Schreibweisen.
 - Bedeutung von Code 603 für den Ablauf (das Programm meldet ihn als Fehler mit dem Text der Doku).
 - Verhalten bei Zwischenständen in 2.0.0-wip und Grenzen für Größe und Häufigkeit der Anfragen (die Doku nennt keine).
 - Die Lizenzprüfung (Modul DTV) ist wie bei der WDSF noch nicht vorgeschaltet.
 
-Erster Schritt mit Kennschlüssel: `ESV_BASIS=https://dtv-esv-qa.azurewebsites.net`, dann `esv_abfrage pruefen`, `veranstaltungen`, `veranstaltung`, `startliste` gegen das Testsystem, danach ein Ergebnis mit einer Turnier-ID des Testsystems.
+Erster Schritt mit Kennschlüssel: `ESV_BASIS=https://ev-qa.tanzsport-portal.de`, dann `esv_abfrage pruefen`, `veranstaltungen`, `veranstaltung`, `startliste` gegen das Testsystem, danach ein Ergebnis mit einer Turnier-ID des Testsystems.

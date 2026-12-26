@@ -92,8 +92,10 @@ using EsvRueckruf = std::function<void(const EsvErgebnis<T> &)>;
 // Antwortobjekt der Doku. Nur Vorschlag im Zugangsdialog: Gesendet wird erst
 // an eine Adresse, die dort bestätigt wurde.
 inline const QString kEsvArbeitssystem = QStringLiteral("https://ev.tanzsport-portal.de");
-// Testsystem (QA) der ESV, ebenfalls vom Anwender genannt; beim Bau von hier nicht erreichbar, also unbestätigt.
-inline const QString kEsvTestsystem = QStringLiteral("https://dtv-esv-qa.azurewebsites.net");
+// Testsystem (QA) der ESV, Auskunft der ESV vom 2026-12-26; von hier nicht erprobt.
+inline const QString kEsvTestsystem = QStringLiteral("https://ev-qa.tanzsport-portal.de");
+// Bis 2026-12-26 hinterlegt: Rechner hinter dem Lastverteiler, von außen nicht nutzbar.
+inline const QString kEsvTestsystemAlt = QStringLiteral("https://dtv-esv-qa.azurewebsites.net");
 
 // Adresse der ESV aus einer Eingabe, bis vor „/api/v1“ (ein angehängtes
 // „/api/v1“ wird abgeschnitten). Ungültig mit Grund; auch die leere Eingabe
