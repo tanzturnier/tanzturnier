@@ -266,7 +266,7 @@ Abkürzungen:
 | 39 (5.11) | P | erfüllt | `Anwesenheit::FehltEntschuldigt/FehltUnentschuldigt`; `ablaufseite.cpp:setzeAnwesenheit`; `src/app/checkin.cpp` | `tst_druck::korrigierteStartliste`, `tst_wdsf::hochladenStatusUndHindernisse` | – |
 | 40 (5.12) | P | erfüllt | wie 5.4 | `tst_rundenablauf::tanzfolgeDerRunde` | – |
 | 41 (5.13) | – | erfüllt | `src/server/digidienst.*`, `digi.js`, `mobil/android`, `mobil/ios` | `tst_digi::kreuzrundeBisInsModell`, `tst_digi::endrunde`, `ctest digi_live` | Echte Geräte laut Doku nicht erprobt |
-| 42 (5.14) | – | teilweise | `src/wdsf/wdsfimport.cpp` ~281–313 | `tst_wdsf::zuordnungBeiDerUebernahme` | Ein Buchstabe je Person für die ganze Veranstaltung; Abweichung nur als Hinweis. Der Buchstabe wird nicht gesendet, Wertungen gehen über die WDSF-Kennung. |
+| 42 (5.14) | – | teilweise | `src/wdsf/wdsfimport.cpp` ~281–313 | `tst_wdsf::zuordnungBeiDerUebernahme` | Ein Buchstabe je Person für die ganze Veranstaltung, so gewollt und in der Praxis üblich; Abweichung nur als Hinweis. Der Buchstabe wird nicht gesendet, Wertungen gehen über die WDSF-Kennung. |
 
 #### 6 Judging System 2.1
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
@@ -309,7 +309,7 @@ Abkürzungen:
 
 - **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 Zählweise mehrerer Letzter, 4.1 und 4.3 Upload (gebaut, abgeschaltet, ohne Testzugang nicht erprobt).
 - **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384), onScaleSkating und das Duell-Finale.
-- **5.14:** Buchstabe je Wettbewerb statt je Veranstaltung.
+- **5.14:** Bleibt so (Entscheidung des Auftraggebers, 2026-12-26): Der Buchstabe gilt für die ganze Veranstaltung, wie in der Praxis üblich. Kein eigener Buchstabe je Wettbewerb. Nennt die WDSF für dieselbe Person verschiedene, steht ein Hinweis im Importbericht.
 - **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.
 - **Empfohlen:** 7.23 Verschlüsselung der Prüfsummen mit dem Richterkennwort. Der Turnierrechner kennt die Wertungen ohnehin; Zweck bei der WDSF erfragen.
 
