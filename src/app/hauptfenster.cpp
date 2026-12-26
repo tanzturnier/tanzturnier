@@ -1001,6 +1001,14 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (!oeffneVeranstaltungsdatei(pfad, &meldung))
             fehler(tr("Öffnen fehlgeschlagen"), meldung);
     });
+    // Auf der Auswahlseite ist nichts geöffnet: gleich neu starten. Verzögert,
+    // damit das Menü vorher zu ist.
+    connect(m_auswahl, &AuswahlSeite::spracheGewechselt, this, [this] {
+        if (!close())
+            return;
+        m_neustart = true;
+        QCoreApplication::quit();
+    }, Qt::QueuedConnection);
 
     m_zentral = new QStackedWidget;
     m_zentral->addWidget(m_arbeit);

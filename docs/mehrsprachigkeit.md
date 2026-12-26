@@ -6,7 +6,7 @@ Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche, Meldungen aus dem Kern 
 
 | Bereich | Auswahl | Stand Englisch | Ort der Texte |
 |---|---|---|---|
-| Programmoberfläche | Datei → Sprache / Language, je Rechner, ab dem nächsten Start | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
+| Programmoberfläche | Flagge oben rechts auf der Seite „Veranstaltung wählen“ (startet das Programm gleich neu) oder Datei → Sprache / Language (ab dem nächsten Start), je Rechner | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
 | Kern-Meldungen | wie die Programmoberfläche | vollständig, Ausnahmen siehe unten | `src/texte/kernvorlagen.inc` und dieselbe `.ts` |
 | Videoausgabe | wie die Programmoberfläche | vollständig | dieselbe `.ts` |
 | Digi-Seiten der Wertungsrichter | je Wertungsrichter (Stammdaten → Wertungsrichter), am Gerät umstellbar | vollständig | `TEXTE` in `src/server/web/digi/digi.js` |
@@ -21,6 +21,7 @@ Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe
 ## Oberfläche
 
 - `src/app/sprache.*`: Wahl speichern (`oberflaeche/sprache` in den Rechnereinstellungen), Übersetzungen laden, Datums- und Zahlenformate umstellen.
+- Sprachknopf der Startseite: `AuswahlSeite::baueSprachknopf` in `src/app/auswahl.cpp`. Flagge und Name in der eigenen Sprache, damit man ihn ohne Deutschkenntnisse findet. Eine neue Sprache braucht dort und in `baueSprachmenue` einen Eintrag.
 - Vorgabe ist Deutsch, auch auf einem englischen System. Eine Einstellung „wie das System“ gibt es nicht.
 - `TANZTURNIER_SPRACHE=de|en` geht der gespeicherten Wahl vor.
 - `--selbsttest`, `--druck-beispiele` und `--video-…` laufen immer deutsch; im Video-Prüfstand stellt der Befehl `sprache` die Einblendungen auf Englisch.

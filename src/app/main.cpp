@@ -16,6 +16,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QMutex>
+#include <QProcess>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QFont>
@@ -227,6 +228,21 @@ int main(int argc, char *argv[])
     if (selbsttest && qEnvironmentVariableIsEmpty("TANZTURNIER_REGELWERKE"))
         qputenv("TANZTURNIER_REGELWERKE", selbsttestRegelwerke.path().toLocal8Bit());
 
+    // Neustart nach einem Sprachwechsel: erst wenn das Fenster abgebaut ist und
+    // die Ports des Webservers wieder frei sind.
+    struct Neustart {
+        bool faellig = false;
+        ~Neustart()
+        {
+            if (!faellig)
+                return;
+            // Im AppImage verschwindet der Programmpfad mit dem Ende dieses Prozesses.
+            const QString paket = qEnvironmentVariable("APPIMAGE");
+            const QString programm = paket.isEmpty() ? QCoreApplication::applicationFilePath() : paket;
+            if (!QProcess::startDetached(programm, {}))
+                qWarning("Neustart nach dem Sprachwechsel fehlgeschlagen: %s", qPrintable(programm));
+        }
+    } neustart;
     tz::Hauptfenster fenster;
     fenster.show();
     const bool serverOk = fenster.starteServer();
@@ -273,5 +289,7 @@ int main(int argc, char *argv[])
             app.exit(tz::selbsttest(fenster, serverOk, bildPfad));
         });
     }
-    return app.exec();
+    const int code = app.exec();
+    neustart.faellig = fenster.neustartGewuenscht();
+    return code;
 }

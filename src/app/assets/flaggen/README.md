@@ -1,5 +1,7 @@
 # Flaggen der Videoeinblendungen
 
+Der Sprachknopf der Startseite nutzt `land/GER.png` und `land/GBR.png` mit.
+
 Verkleinerte PNG, höchstens 264 Pixel breit, mit dem Seitenverhältnis der Vorlage. Neue Dateien nimmt CMake von selbst auf.
 
 - `land/<Code>.png`: 99 Nationen mit den Ländercodes der WDSF. Vorlage: „WDSF Protocol: Anthem, Flag, Code“, Stand 09.09.2026, Spalte „Flag horizontal“. Den weißen Rand um die Flagge Nepals haben wir entfernt.
