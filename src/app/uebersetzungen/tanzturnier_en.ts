@@ -164,10 +164,6 @@
         <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
     </message>
     <message>
-        <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMC hat das Regelwerk des Programms noch nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.</source>
-        <translation>JMC (%1): competition, competitors and entries have been created. The program&apos;s rules do not yet contain a procedure for JMC; these competitions can be prepared but not yet run according to the rules.</translation>
-    </message>
-    <message>
         <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
         <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
     </message>
@@ -522,6 +518,61 @@
     <message>
         <source>%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.</source>
         <translation>%1 (ESV no. %2) is listed in the ESV but not in this event.</translation>
+    </message>
+    <message>
+        <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
+        <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
+    </message>
+</context>
+<context>
+    <name>ChairFreigabe</name>
+    <message>
+        <source>Kennwort der Chairperson</source>
+        <translation>Chairperson’s Password</translation>
+    </message>
+    <message>
+        <source>Abgegebene Wertungen ändert bei WDSF-Turnieren nur die Chairperson. Sie hat für diese Veranstaltung noch kein Kennwort gesetzt; das geht im Menü „Turnier“ unter „Kennwort der Chairperson …“.</source>
+        <translation>At WDSF competitions only the chairperson changes submitted marks. No password has been set for this event yet; this is done in the menu “Competition” under “Chairperson’s Password …”.</translation>
+    </message>
+    <message>
+        <source>Wertung gesperrt</source>
+        <translation>Marks Locked</translation>
+    </message>
+    <message>
+        <source>Diese Wertung ist abgegeben. Ändern darf sie bei WDSF-Turnieren nur die Chairperson.
+
+Kennwort der Chairperson:</source>
+        <translation>These marks have been submitted. At WDSF competitions only the chairperson may change them.
+
+Chairperson’s password:</translation>
+    </message>
+    <message>
+        <source>Das Kennwort stimmt nicht.
+
+Kennwort der Chairperson:</source>
+        <translation>The password is not correct.
+
+Chairperson’s password:</translation>
+    </message>
+    <message>
+        <source>Es ist schon ein Kennwort gesetzt. Bisheriges Kennwort der Chairperson:</source>
+        <translation>A password has already been set. Current password of the chairperson:</translation>
+    </message>
+    <message>
+        <source>Das Kennwort stimmt nicht.</source>
+        <translation>The password is not correct.</translation>
+    </message>
+    <message>
+        <source>Die Chairperson gibt das Kennwort selbst ein, vor dem ersten WDSF-Turnier der Veranstaltung. Danach lassen sich abgegebene Wertungen bei WDSF-Turnieren nur noch damit ändern. Das Programm speichert es nicht im Klartext und kann es nicht anzeigen.</source>
+        <translation>The chairperson enters the password personally, before the first WDSF competition of the event. After that, submitted marks at WDSF competitions can only be changed with it. The program does not store it as plain text and cannot display it.</translation>
+    </message>
+    <message>
+        <source>Kennwort (mindestens %1 Zeichen):</source>
+        <translation>Password (at least %1 characters):</translation>
+    </message>
+    <message>
+        <source>Wiederholen:</source>
+        <translation>Repeat:</translation>
     </message>
 </context>
 <context>
@@ -5642,6 +5693,134 @@
         <source>Nr. %1 hat %2 Punkte und ein Kreuz, Nr. %3 hat %4 Punkte und keines.</source>
         <translation>No. %1 has %2 points and a mark, No. %3 has %4 points and none.</translation>
     </message>
+    <message>
+        <source>Formation JMC</source>
+        <translation>Formation JMC</translation>
+    </message>
+    <message>
+        <source>Small Group</source>
+        <translation>Small Group</translation>
+    </message>
+    <message>
+        <source>Solo</source>
+        <translation>Solo</translation>
+    </message>
+    <message>
+        <source>Solo männlich</source>
+        <translation>Solo Male</translation>
+    </message>
+    <message>
+        <source>Solo weiblich</source>
+        <translation>Solo Female</translation>
+    </message>
+    <message>
+        <source>Duo</source>
+        <translation>Duo</translation>
+    </message>
+    <message>
+        <source>Qualifikationsturnier</source>
+        <translation>Qualifying competition</translation>
+    </message>
+    <message>
+        <source>Beginn mit %1 statt %2 (%3 Starter, zuständig: %4)</source>
+        <translation>Start with %1 instead of %2 (%3 competitors, responsible: %4)</translation>
+    </message>
+    <message>
+        <source>bis zu %1 am Start: Vor- und Endrunde mit allen</source>
+        <translation>up to %1 competing: first round and final with all</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Teiler %1: alle Gleichstehenden kommen weiter</source>
+        <translation>Tie at the cut-off %1: all tied go through</translation>
+    </message>
+    <message>
+        <source>die ersten %1 nach Kreuzsumme</source>
+        <translation>the first %1 by total marks</translation>
+    </message>
+    <message>
+        <source>Endrunde mit %1</source>
+        <translation>Final with %1</translation>
+    </message>
+    <message>
+        <source>Gleichstand bis zum %1. Platz: Endrunde mit %1 ohne Zwischenrunde möglich</source>
+        <translation>Tie up to place %1: final with %1 possible without a semi-final</translation>
+    </message>
+    <message>
+        <source>Gleichstand bis zum %1. Platz: Endrunde mit der größten möglichen Zahl bis %2</source>
+        <translation>Tie up to place %1: final with the largest possible number up to %2</translation>
+    </message>
+    <message>
+        <source>Gleichstand bis zum %1. Platz und bis %2 weniger als die Hälfte: Zwischenrunde mit allen Gleichstehenden</source>
+        <translation>Tie up to place %1, and less than half up to %2: intermediate round with all tied</translation>
+    </message>
+    <message>
+        <source>Abweichend vom Teiler%1: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Different from the cut-off%1: decision of the tournament director with a reason.</translation>
+    </message>
+    <message>
+        <source>Gleichstand bis zum %1. Platz: Endrunde mit %1</source>
+        <translation>Tie up to place %1: final with %1</translation>
+    </message>
+    <message>
+        <source>Bei diesem Turnier muss die Kreuzzahl genau stimmen.</source>
+        <translation>This competition requires the exact number of marks.</translation>
+    </message>
+    <message>
+        <source>Die Runde gibt es nicht.</source>
+        <translation>This round does not exist.</translation>
+    </message>
+    <message>
+        <source>Es müssen dieselben Tänze bleiben, nur die Reihenfolge ändert sich.</source>
+        <translation>The dances must stay the same, only their order changes.</translation>
+    </message>
+    <message>
+        <source>Die Tanzfolge lässt sich nur ändern, bevor in der Runde etwas erfasst ist.</source>
+        <translation>The order of dances can only be changed before anything has been entered in the round.</translation>
+    </message>
+    <message>
+        <source>%1: Tanzfolge geändert: %2</source>
+        <translation>%1: order of dances changed: %2</translation>
+    </message>
+    <message>
+        <source>Tanzfolge</source>
+        <translation>Order of Dances</translation>
+    </message>
+    <message>
+        <source>Abgegebene Wertungen zum Ändern geöffnet (Kennwort der Chairperson).</source>
+        <translation>Submitted marks unlocked for changes (chairperson’s password).</translation>
+    </message>
+    <message>
+        <source>Die Chairperson hat noch kein Kennwort gesetzt (Menü „Turnier“). Ohne Kennwort lassen sich abgegebene Wertungen nicht mehr ändern.</source>
+        <translation>The chairperson has not set a password yet (menu “Competition”). Without a password, submitted marks can no longer be changed.</translation>
+    </message>
+    <message>
+        <source>Ein Paar lässt sich nur in einer Kreuzrunde nachtragen.</source>
+        <translation>A couple can only be added in a round judged with marks.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 steht schon in der Runde.</source>
+        <translation>No. %1 is already in the round.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist in diesem Turnier nicht gemeldet.</source>
+        <translation>No. %1 is not entered in this competition.</translation>
+    </message>
+    <message>
+        <source>%1, %2: Nr. %3 fehlt auf dem Bogen</source>
+        <translation>%1, %2: no. %3 is missing on the sheet</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2 fehlte auf den Bögen und wurde aufgenommen (Meldung von %3).</source>
+        <translation>%1: no. %2 was missing on the sheets and has been added (reported by %3).</translation>
+    </message>
+    <message>
+        <source>%1, %2: Bogen an die geänderte Paarliste angepasst</source>
+        <translation>%1, %2: sheet adapted to the changed list of couples</translation>
+    </message>
+    <message>
+        <source>Hier lässt sich kein Paar melden.</source>
+        <translation>No couple can be reported here.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6102,6 +6281,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Aus der ESV, hier nicht änderbar</source>
         <translation>From the ESV, cannot be changed here</translation>
+    </message>
+    <message>
+        <source>Womit soll das Turnier beginnen? Regelfall ist: %1.</source>
+        <translation>How should the competition start? The regular way is: %1.</translation>
     </message>
 </context>
 <context>
@@ -9421,6 +9604,54 @@ Continue anyway?</translation>
         <source>Trotzdem austragen</source>
         <translation>Remove anyway</translation>
     </message>
+    <message>
+        <source>Tanzfolge ändern …</source>
+        <translation>Change Order of Dances …</translation>
+    </message>
+    <message>
+        <source>Reihenfolge der Tänze in dieser Runde, solange nichts gewertet ist</source>
+        <translation>Order of the dances in this round, as long as nothing has been judged</translation>
+    </message>
+    <message>
+        <source>Tanzfolge</source>
+        <translation>Order of Dances</translation>
+    </message>
+    <message>
+        <source>Tänze in die gewünschte Reihenfolge ziehen oder mit den Knöpfen verschieben:</source>
+        <translation>Drag the dances into the desired order or move them with the buttons:</translation>
+    </message>
+    <message>
+        <source>Früher</source>
+        <translation>Earlier</translation>
+    </message>
+    <message>
+        <source>Später</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <source>je Tanz neu</source>
+        <translation>new for each dance</translation>
+    </message>
+    <message>
+        <source>gleich für alle Tänze</source>
+        <translation>same for all dances</translation>
+    </message>
+    <message>
+        <source>feste Gruppen nach Startnummer</source>
+        <translation>fixed heats by number</translation>
+    </message>
+    <message>
+        <source>Wie die Gruppen gebildet werden (WDSF)</source>
+        <translation>How the heats are formed (WDSF)</translation>
+    </message>
+    <message>
+        <source>Startfolge neu bilden</source>
+        <translation>Rebuild Starting Order</translation>
+    </message>
+    <message>
+        <source>Nach Startnummern: in der ersten Runde aufsteigend, danach abwechselnd ab- und aufsteigend (TSO I 17.2, I 60.4.1).</source>
+        <translation>By number: ascending in the first round, then alternately descending and ascending (TSO I 17.2, I 60.4.1).</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -11174,6 +11405,18 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Bitte mindestens eine verfügbare Liste anhaken.</source>
         <translation>Please tick at least one available list.</translation>
+    </message>
+    <message>
+        <source>Zettel nach Startnummer</source>
+        <translation>Sheets by number</translation>
+    </message>
+    <message>
+        <source>Zettel erst nach Gruppe</source>
+        <translation>Sheets by heat first</translation>
+    </message>
+    <message>
+        <source>Reihenfolge der Startnummern auf den Wertungsrichterzetteln der Kreuzrunden</source>
+        <translation>Order of the numbers on the judging sheets of rounds judged with marks</translation>
     </message>
 </context>
 <context>
@@ -13519,6 +13762,34 @@ Load it now?</translation>
     <message>
         <source>ESV: Li&amp;zenzträger suchen …</source>
         <translation>ESV: Find li&amp;cence holder …</translation>
+    </message>
+    <message>
+        <source>Paar fehlt auf dem Bogen</source>
+        <translation>Couple Missing on the Sheet</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 meldet in %2: Nr. %3 tanzt, steht aber nicht auf dem Bogen.
+
+In die Runde aufnehmen? Alle Geräte bekommen das Paar, die bisherigen Wertungen bleiben. Schon bestätigte Tänze bestätigen die Wertungsrichter noch einmal.</source>
+        <translation>Adjudicator %1 reports in %2: no. %3 is dancing but is not on the sheet.
+
+Add it to the round? All devices receive the couple, the existing marks are kept. The adjudicators confirm dances they have already confirmed once more.</translation>
+    </message>
+    <message>
+        <source>Aufnehmen</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>&amp;Kennwort der Chairperson …</source>
+        <translation>Chairperson’s &amp;Password …</translation>
+    </message>
+    <message>
+        <source>Kennwort der Chairperson gesetzt.</source>
+        <translation>Chairperson’s password set.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 fehlte auf dem Bogen</source>
+        <translation>No. %1 was missing on the sheet</translation>
     </message>
 </context>
 <context>
@@ -17277,6 +17548,22 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>Vorgabe: so viele Paare sollen weiterkommen</source>
         <translation>Target: this many couples should advance</translation>
+    </message>
+    <message>
+        <source>je Tanz neu</source>
+        <translation>new for each dance</translation>
+    </message>
+    <message>
+        <source>gleich für alle Tänze</source>
+        <translation>same for all dances</translation>
+    </message>
+    <message>
+        <source>feste Gruppen nach Startnummer</source>
+        <translation>fixed heats by number</translation>
+    </message>
+    <message>
+        <source>Wie die Gruppen gebildet werden (WDSF)</source>
+        <translation>How the heats are formed (WDSF)</translation>
     </message>
 </context>
 <context>
