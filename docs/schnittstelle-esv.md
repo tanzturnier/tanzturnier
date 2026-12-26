@@ -5,6 +5,8 @@ Die Anbindung wird nur als Schnittstelle vorgesehen und nicht gegen echte Server
 
 **Stand 2026-12-24:** Abruf und Versand über das Netz sind gebaut, für 1.6.2 und 2.0.0-wip, siehe Abschnitt 9. Gegen die echte ESV weiterhin ungeprüft.
 
+**Stand 2026-12-26:** Jazz und Modern/Contemporary heißt hier durchgehend JMC, auch in den Schlüsseln (`FormationJMC`, `JMC`, `TL-JMC`). Die bisher veröffentlichten Fassungen 1.6.2 und 2.0.0-wip schreiben an diesen Stellen noch „JMD“; laut Auftraggeber stellt die nächste Fassung um. Die Schemakopie in `tests/daten/esv/schema/common.json` ist deshalb an diesen Stellen vorweggenommen. Gelesen wird beides, gesendet nur JMC.
+
 Quellen (im Folgenden mit Kürzel):
 - [D162] https://tanzsport.github.io/esv-docs/api/1.6.2/api-scrutiny/index.html
 - [D200] https://tanzsport.github.io/esv-docs/api/2.0.0-wip/api-scrutiny/index.html
@@ -90,17 +92,17 @@ Quelle: [D162]. Typen/Pflicht dort meist „nicht angegeben"; Ergänzung aus [SC
 **WR-Zettel digital**: Array über alle WR (Element NULL, wenn nicht rein digital): `kreuzvorgabeVon/Bis` (bei Finale NULL), `starter[]{startNr, Werte je Tanz (Float oder „L" = Lift, NULL = nicht getanzt), summe}`, Unterschrift (Base64-PNG, 1 Bit, max. 400×200). Formation/JMC: 5 bzw. 4 virtuelle Tänze.
 
 ### 2.3 Schlüsselverzeichnis (1.6.2)
-- Wettbewerbsarten: Einzel, FormationStdLat, Mannschaft, Solo, SoloMaennlich, SoloWeiblich, Duo, SmallGroup, FormationJMD.
+- Wettbewerbsarten: Einzel, FormationStdLat, Mannschaft, Solo, SoloMaennlich, SoloWeiblich, Duo, SmallGroup, FormationJMC.
 - Turnierformen: DM, DP, DC, RLT, RSRLT, GM, LM, OT, ET, IET, IM, IT, PDT, LT, IMK, MK, RM.
 - Startgruppen: KinI, KinII, Kin, JunI, JunII, Jug, Hgr, HgrII, SenI–SenIV, U21, MCI, MCII (Kombinationen wie Jug/Hgr möglich).
 - Startklassen/Ligen: BSW, D, C, B, A, S, PD, 1BL, 2BL, RL, OL, LL, VL.
-- Turnierarten: Std, Lat, Kmb, JMD (alter Name für JMC), SD-Std, SD-Lat.
-- Tänze: LW, TG, WW, SF, QU, SB, CC, RB, PD, JV, STD, LAT, JMD, DF, SA.
+- Turnierarten: Std, Lat, Kmb, JMC, SD-Std, SD-Lat.
+- Tänze: LW, TG, WW, SF, QU, SB, CC, RB, PD, JV, STD, LAT, JMC, DF, SA.
 - Runden: 1, R, 2–9, F (Redance R; 1. VR = 1A, 2. VR = 1B; Formation FA/FB).
 - Wertungstypen: K (Kreuze), M (Mannschaftspunkte), P (Platzwertung), FK/FP (Formation), JK/JP (JMC), JS (Judging System).
 - Landesverbände: HATV, HTV, LTVBerlin, LTVBr, LTVBremen, LTVB, LTVS, NTV, SLT, TBW, TMV, TNW, TRP, TSH, TTSV, LTVSA.
-- Lizenzen: TL, TL-JMD; WR-D, WR-C, WR-B-Std/Lat, WR-A-Std/Lat, WR-S-Std/Lat, WR-S-RL-…, WR-S-DM-…; WR-F1, WR-F2, WR-F-BL, WR-F-DM; WR-J1, WR-J2, WR-J1-DM, WR-J2-DM.
-- Ranglisten-IDs: JunII-Std/Lat, Jug-Std/Lat, Hgr-Std/Lat, Hgr-RS-Std/Lat, SenI-Std, SenII-Std, G55-Std, LS66-Std, Jug/Hgr-SoloM/SoloW/Duo/SG-JMD.
+- Lizenzen: TL, TL-JMC; WR-D, WR-C, WR-B-Std/Lat, WR-A-Std/Lat, WR-S-Std/Lat, WR-S-RL-…, WR-S-DM-…; WR-F1, WR-F2, WR-F-BL, WR-F-DM; WR-J1, WR-J2, WR-J1-DM, WR-J2-DM.
+- Ranglisten-IDs: JunII-Std/Lat, Jug-Std/Lat, Hgr-Std/Lat, Hgr-RS-Std/Lat, SenI-Std, SenII-Std, G55-Std, LS66-Std, Jug/Hgr-SoloM/SoloW/Duo/SG-JMC.
 
 ## 3. Unterschiede 2.0.0-wip gegenüber 1.6.2
 Quelle: [D200], [SCH]. 2.0.0 ist „work in progress", Details können sich ändern.
@@ -185,7 +187,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | turnierform | `turnierform` | ✔ (Enum-Werte abgleichen) |
 | startgruppe | `startgruppe` („Hgr.") | ~ (ESV-Kürzel „Hgr" ohne Punkt) |
 | startklasseLiga | `startklasse` | ✔ |
-| turnierart | `turnierart` („Standard") | ~ (ESV: Std/Lat/Kmb/JMD/…) |
+| turnierart | `turnierart` („Standard") | ~ (ESV: Std/Lat/Kmb/JMC/…) |
 | zulassung[] | `zulassung` (ein String) | ~ (ESV: Array) |
 | wanderpokal, turnierrang, aufstiegsturnier | – | ✘ |
 | ranglistenId, wdsfTurnierId, startgebuehr, bemerkungen | – | ✘ |
@@ -646,7 +648,7 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 - Übernommen: Titel, Datum, Turnierstätte, Ausrichter, Flächen, Turniere mit ESV-Turnier-ID (Feld Turniernummer, Schlüssel für den Upload), Startgruppe, Klasse, Turnierart, Startzeit (die korrigierte hat Vorrang), Startgebühr, Wertungsrichter mit DTV-Nummer, Turnierleiter, Beisitzer, Chairperson, Starter mit DTV-Nummern und Startbuch, Meldungen. Abmeldungen kommen als abgemeldet.
 - Einzelwettbewerbe Standard, Latein und Kombination.
 - Formation Standard/Latein (`FormationStdLat`): Wettbewerbsart „Formation“ des Regelwerks, Liga ausgeschrieben (`1BL` → „1. Bundesliga“ … `LL` → „Landesliga“), ein Vortrag je Runde. Starter sind Teams mit Name, Verein, Trainer, Musiktitel und der Starter-ID der ESV. `LT` in der 1. Bundesliga wird zur Form `LT1`.
-- JMC (`FormationJMD`, `SmallGroup`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, Turnierart `JMD` oder `Jazz`, im Programm „JMC“): Die Wettbewerbsart behält den Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei. Formation und Small Group kommen als Team, Solisten als Einzelstarter, Duos als zwei Personen. Den Ablauf führt das Regelwerk TSO 2027 ab Revision 4 (`docs/wettbewerbsarten/jmc.md` Abschnitt 8). Die TSO 2026 führt JMC nicht: Dort sind die Turniere nur angelegt, und der Bericht sagt das. Offen: Die ESV nennt keinen Schlüssel für das Qualifikationsturnier Solo/Duo (`QT` im Regelwerk).
+- JMC (`FormationJMC`, `SmallGroup`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, Turnierart `JMC` oder `Jazz`): Die Wettbewerbsart behält den Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei. Formation und Small Group kommen als Team, Solisten als Einzelstarter, Duos als zwei Personen. Den Ablauf führt das Regelwerk TSO 2027 ab Revision 4 (`docs/wettbewerbsarten/jmc.md` Abschnitt 8). Die TSO 2026 führt JMC nicht: Dort sind die Turniere nur angelegt, und der Bericht sagt das. Offen: Die ESV nennt keinen Schlüssel für das Qualifikationsturnier Solo/Duo (`QT` im Regelwerk).
 - Aufstellung einer Formation oder Gruppe (Aktive, Startaufstellung, Mindest-, Höchst- und Ausländerzahl) steht seit 2026-12-26 am Starter; der Kapitän fällt weg.
 - Grenzen: Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt Nord, Süd und West, der Bericht bittet um die Wahl. Die Solo-Formation Standard/Latein hat in der ESV keinen eigenen Schlüssel und kommt als „Formation“.
 - Mannschaftswettbewerbe bleiben weg und stehen im Bericht.

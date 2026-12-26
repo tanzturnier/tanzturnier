@@ -39,10 +39,10 @@ QString esvStartgruppeLang(const QString &schluessel); // „Hgr“ → „Haupt
 QString esvTurnierartLang(const QString &schluessel);  // „Std“ → „Standard“; Unbekanntes bleibt
 QString esvLigaLang(const QString &schluessel);        // „1BL“ → „1. Bundesliga“; Klassen und Unbekanntes bleiben
 // Wettbewerbsart im Programm: „FormationStdLat“ → „Formation“ (Regelwerksdatei);
-// JMC behält den Schlüssel der ESV („FormationJMD“, „SmallGroup“, „Solo“, „Duo“ …).
+// JMC behält den Schlüssel der ESV („FormationJMC“, „SmallGroup“, „Solo“, „Duo“ …).
 QString esvWettbewerbsartIntern(const QString &schluessel);
 // JMC-Wettbewerb (Formation, Small Group, Solo, Duo)?
-bool esvIstJmd(const QString &wettbewerbsart);
+bool esvIstJmc(const QString &wettbewerbsart);
 QString esvTurnierKurz(const EsvTurnier &t);           // „Hauptgruppe D Standard“, „Formation Hauptgruppe 1. Bundesliga Latein“
 
 struct EsvImportbericht {

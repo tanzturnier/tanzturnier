@@ -792,7 +792,7 @@
    "fundstellen": ["TSO G II 52.1", "TSO G II 55.1.1", "TSO G II 60", "TSO D 8.1.9"]
   },
   {
-   "name": "FormationJMD",
+   "name": "FormationJMC",
    "startgruppen": ["Kinder", "Jugend", "Hauptgruppe", "Hauptgruppe II"],
    "startklassen": ["1. Bundesliga", "2. Bundesliga", "Regionalliga", "Oberliga", "Verbandsliga", "Landesliga"],
    "turnierarten": [{"name": "JMC", "taenze": ["Vortrag"]}, {"name": "Jazz", "taenze": ["Vortrag"]}],
@@ -839,7 +839,7 @@
    },
    "ablaufJeForm": {"LT": "jmc-formation-liga", "DM": "jmc-formation", "RM": "jmc-formation", "EL": "jmc-formation"},
    "fundstellen": ["TSO I 2.1", "TSO I 3", "TSO I 5", "TSO I 11", "TSO D 8.1"],
-   "esv": {"wettbewerbsart": "FormationJMD", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
+   "esv": {"wettbewerbsart": "FormationJMC", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   },
   {
    "name": "SmallGroup",
@@ -2384,7 +2384,7 @@
   {
    "name": "JMC-Formation, Liga: 9 Starter, 5 WR, Platzierungsrunde",
    "ablauf": "jmc-formation-liga",
-   "wettbewerbsart": "FormationJMD",
+   "wettbewerbsart": "FormationJMC",
    "turnierform": "LT",
    "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9],
    "wertungsrichter": 5,
@@ -2435,7 +2435,7 @@
   {
    "name": "JMC-Formation, DM: 12 Starter, 5 WR, Zwischenrunde",
    "ablauf": "jmc-formation",
-   "wettbewerbsart": "FormationJMD",
+   "wettbewerbsart": "FormationJMC",
    "turnierform": "DM",
    "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
    "wertungsrichter": 5,

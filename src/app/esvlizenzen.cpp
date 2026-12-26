@@ -154,7 +154,7 @@ QString leitungslizenzWarnung(const Funktionaer &f, const Turnier &t, const EsvB
                         : QString();
     if (s.unbekannt)
         return EsvLizenzDialog::tr("%1 (%2) ist unter den Lizenzträgern der ESV nicht zu finden.").arg(name, id);
-    const std::string noetig = esvIstJmd(qs(t.wettbewerbsart)) ? "TL-JMD" : "TL";
+    const std::string noetig = esvIstJmc(qs(t.wettbewerbsart)) ? "TL-JMC" : "TL";
     if (std::find(s.lizenzen.begin(), s.lizenzen.end(), noetig) != s.lizenzen.end())
         return {};
     return EsvLizenzDialog::tr("%1 (%2) hat laut ESV keine gültige Turnierleiterlizenz „%3“ (geführt: %4).").arg(name, id, qs(noetig), esvLizenztext(s));

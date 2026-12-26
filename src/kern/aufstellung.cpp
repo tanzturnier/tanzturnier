@@ -10,7 +10,7 @@ namespace tz {
 
 bool hatAufstellung(const Turnier &t)
 {
-    return t.wettbewerbsart == "Formation" || t.wettbewerbsart == "FormationJMD" || t.wettbewerbsart == "SmallGroup";
+    return t.wettbewerbsart == "Formation" || t.wettbewerbsart == "FormationJMC" || t.wettbewerbsart == "SmallGroup";
 }
 
 std::string aktivenschluessel(const Aktiver &a)

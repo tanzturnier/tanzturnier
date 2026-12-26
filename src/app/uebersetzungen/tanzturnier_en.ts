@@ -164,8 +164,8 @@
         <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
     </message>
     <message>
-        <source>JMD (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMD hat das Regelwerk des Programms noch nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.</source>
-        <translation>JMD (%1): competition, competitors and entries have been created. The program&apos;s rules do not yet contain a procedure for JMD; these competitions can be prepared but not yet run according to the rules.</translation>
+        <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMC hat das Regelwerk des Programms noch nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.</source>
+        <translation>JMC (%1): competition, competitors and entries have been created. The program&apos;s rules do not yet contain a procedure for JMC; these competitions can be prepared but not yet run according to the rules.</translation>
     </message>
     <message>
         <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>

@@ -304,9 +304,9 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             const bool ohneId = waehle(r).contains(QStringLiteral("keine DTV-ID"));
             t.wettbewerbsart = "Solo";
             r.turnierleiterId = 1;
-            const bool jmd = waehle(r).contains(QStringLiteral("TL-JMD"));
+            const bool jmc = waehle(r).contains(QStringLiteral("TL-JMC"));
             leitungslizenzErsatz() = {};
-            pruefe(gut && ohneTl && unbekannt && ohneId && jmd,
+            pruefe(gut && ohneTl && unbekannt && ohneId && jmc,
                    QStringLiteral("ESV-Lizenzen: Warnung bei Turnierleiter, Beisitzer und Chairperson ohne gültige Turnierleiterlizenz"));
         }
 
@@ -530,7 +530,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             c.startnummern = {1, 2, 3, 4};
             t.runden.push_back(c);
             const bool danach = esv::uploadSperre(t, false).isEmpty();
-            t.wettbewerbsart = "FormationJMD";
+            t.wettbewerbsart = "FormationJMC";
             pruefe(hoffnung && danach && !esv::uploadSperre(t, false).isEmpty() && esv::uploadSperre(t, true).isEmpty(),
                    QStringLiteral("ESV senden: gesperrt vor Hoffnungslauf oder B-Finale und für Zwischenstände von Formationen"));
         }

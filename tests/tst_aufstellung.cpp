@@ -60,7 +60,7 @@ private slots:
     // 1.2.7, 2.10.1: Vormerkung für die erste Runde, danach je Runde änderbar und vererbt
     void jeRunde()
     {
-        Veranstaltung v = veranstaltung("FormationJMD");
+        Veranstaltung v = veranstaltung("FormationJMC");
         Turnier &t = v.turniere[0];
         const int nr = t.meldungen[0].startnummer;
         QCOMPARE(startende(t, 0, v.starter[0]), (std::vector<std::string>{"DE1", "DE2", "DE3", "DE4"}));

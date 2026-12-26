@@ -217,7 +217,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 
 ### 6.1 Was ESV-Doku und Schema hergeben (`tests/daten/esv/schema/common.json`)
 
-- `wettbewerbsart`-Enum: `Einzel`, `FormationStdLat`, `Mannschaft`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, `SmallGroup`, `FormationJMD`.
+- `wettbewerbsart`-Enum: `Einzel`, `FormationStdLat`, `Mannschaft`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, `SmallGroup`, `FormationJMC`.
 - `wertungstyp`: `K`, `M` (Mannschaftspunkte), `P`, `FK`/`FP` (Formation), `JK`/`JP` (JMC), `JS`.
 - Startliste `starter-l1/l2`:
   - `team` (`name`, `kapitaen`; L2 zusätzlich `trainer`, `musikTitel`).
@@ -239,9 +239,9 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 - `src/esv/ergebnis.cpp:719–723` Personen: `partner`, dazu `partnerin`, außer bei Einzel. Für Teams also höchstens zwei Personen statt aller Tänzer. Ohne Namen gibt es den Fehler „keine Personen erfasst“.
   - `:701` Paar-ID ist Pflicht („Paar-ID“). Für Teams ist die Team-ID gemeint, das passt sinngemäß.
   - Ein Geschlecht wird nicht geschrieben (das Ergebnis-Schema verlangt keins).
-- `src/esv/ergebnis.cpp:756` `jmdEinzel` (Solo*/Duo): Wettbewerbsart je Starter (L2).
+- `src/esv/ergebnis.cpp:756` `jmcEinzel` (Solo*/Duo): Wettbewerbsart je Starter (L2).
 - `src/esv/ergebnis.cpp:970` Stichrunden werden bei Einzel nicht übertragen; PSR/RSR für Formation wären umzusetzen.
-- Zwei Vokabulare: Die ESV verlangt `FormationStdLat`/`FormationJMD`/…, der Kern prüft mit `starts_with("solo")`.
+- Zwei Vokabulare: Die ESV verlangt `FormationStdLat`/`FormationJMC`/…, der Kern prüft mit `starts_with("solo")`.
   - Vorschlag: Die Regeldatei führt je Wettbewerbsart `esvSchluessel`, und `zuordnung.cpp` liest ihn von dort statt aus einer festen Liste.
 
 ---

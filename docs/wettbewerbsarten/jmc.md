@@ -6,7 +6,7 @@ Zweck: Grundlage für die JMC-Wettbewerbe in Regeldatei und Kern. Umgesetzt seit
 Schreibweise der Fundstellen:
 - „TSO I 17.4“ = Abschnitt I (Jazz und Modern/Contemporary), Ziffer 17.4.
 - Teil I hat die Ziffern 1–32, Teil II die Ziffern 51–65. Die Ziffer zeigt also, welcher Teil gemeint ist.
-- Früher hieß die Turnierart „JMD“. Die ESV führt den alten Namen in ihren Schlüsseln weiter (`FormationJMD`, `JMD`, `TL-JMD`); überall sonst steht JMC wie in der TSO.
+- Früher hieß die Turnierart „JMD“. Das Programm schreibt überall JMC, auch in den Schlüsseln der ESV (`FormationJMC`, `JMC`, `TL-JMC`; Vorgabe des Auftraggebers vom 2026-12-26, die nächste Fassung der ESV-Anforderungen soll sie ebenso führen). Den alten Namen liest es weiter (`src/kern/jmc.h`).
 
 ## 1. Fundstellen; was regelt Teil I, was Teil II
 

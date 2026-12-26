@@ -1,5 +1,7 @@
 #include "esvbestand.h"
 
+#include "kern/jmc.h"
+
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -18,6 +20,9 @@
 namespace tz {
 
 namespace {
+
+// Bestände von vor dem 2026-12-26 führen noch JMD.
+QString jmc(const QJsonValue &w) { return QString::fromStdString(jmcStattJmd(w.toString().toStdString())); }
 const QByteArray kKennung = "TZESV1\n";
 constexpr int kZeit = 8, kNonce = 16, kPruef = 32;
 QString g_datei;
@@ -122,7 +127,7 @@ EsvStarter starterAus(const QJsonArray &a)
     s.staat = a[8].toString();
     for (const auto &e : a[9].toArray()) {
         const QJsonArray b = e.toArray();
-        s.startbuch << EsvStartbuch{b[0].toString(), b[1].toString(), b[2].toString(), b[3].toString(), b[4].toString(), b[5].toString(), b[6].toInt(-1),
+        s.startbuch << EsvStartbuch{jmc(b[0]), jmc(b[1]), b[2].toString(), b[3].toString(), b[4].toString(), b[5].toString(), b[6].toInt(-1),
                                     b[7].toInt(-1),  b[8].toInt(-1),  b[9].toInt(-1),  b[10].toInt(-1), b[11].toInt(-1), b[12].toBool(),  b[13].toBool()};
     }
     s.aufstellungMin = a[10].toInt(-1);
@@ -168,7 +173,7 @@ bool entpacke(const QByteArray &daten, EsvBestand &b)
         x.club.ltv.name = a[8].toString();
         x.staat = a[9].toString();
         for (const auto &z : a[10].toArray())
-            x.lizenzen << z.toString();
+            x.lizenzen << jmc(z);
         liste << x;
     }
     b.setzeLizenztraeger(liste, d.object()["jahr"].toInt());

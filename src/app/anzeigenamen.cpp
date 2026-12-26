@@ -191,7 +191,7 @@ QString anzeigeBezeichnung(const QString &deutsch)
 
 QString anzeigeWettbewerbsart(const std::string &art)
 {
-    static const std::pair<const char *, const char *> namen[] = {{"FormationJMD", "Formation JMC"},
+    static const std::pair<const char *, const char *> namen[] = {{"FormationJMC", "Formation JMC"},
                                                                   {"SmallGroup", "Small Group"},
                                                                   {"SoloMaennlich", "Solo männlich"},
                                                                   {"SoloWeiblich", "Solo weiblich"}};

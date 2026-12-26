@@ -78,7 +78,6 @@ QString esvTurnierartLang(const QString &schluessel)
     return s == QLatin1String("Std") ? QStringLiteral("Standard")
            : s == QLatin1String("Lat") ? QStringLiteral("Latein")
            : s == QLatin1String("Kmb") ? QStringLiteral("Kombination")
-           : s == QLatin1String("JMD") ? QStringLiteral("JMC") // die ESV führt noch den alten Namen, TSO Teil I: JMC
                                        : s;
 }
 
@@ -93,16 +92,16 @@ QString esvLigaLang(const QString &schluessel)
     return s;
 }
 
-bool esvIstJmd(const QString &wettbewerbsart)
+bool esvIstJmc(const QString &wettbewerbsart)
 {
-    static const QStringList arten{QStringLiteral("FormationJMD"), QStringLiteral("SmallGroup"), QStringLiteral("Solo"),
+    static const QStringList arten{QStringLiteral("FormationJMC"), QStringLiteral("SmallGroup"), QStringLiteral("Solo"),
                                    QStringLiteral("SoloMaennlich"), QStringLiteral("SoloWeiblich"), QStringLiteral("Duo")};
     return arten.contains(wettbewerbsart);
 }
 
 bool esvIstGruppe(const QString &wettbewerbsart)
 {
-    return wettbewerbsart == QLatin1String("FormationStdLat") || wettbewerbsart == QLatin1String("FormationJMD")
+    return wettbewerbsart == QLatin1String("FormationStdLat") || wettbewerbsart == QLatin1String("FormationJMC")
            || wettbewerbsart == QLatin1String("SmallGroup");
 }
 
@@ -118,7 +117,7 @@ QString esvWettbewerbsartIntern(const QString &schluessel)
 QString esvWettbewerbsartLang(const QString &schluessel)
 {
     static const QList<std::pair<const char *, const char *>> tabelle{
-        {"FormationStdLat", "Formation"}, {"FormationJMD", "Formation JMC"}, {"SmallGroup", "Small Group"},
+        {"FormationStdLat", "Formation"}, {"FormationJMC", "Formation JMC"}, {"SmallGroup", "Small Group"},
         {"Solo", "Solo"},                 {"SoloMaennlich", "Solo männlich"}, {"SoloWeiblich", "Solo weiblich"},
         {"Duo", "Duo"},                   {"Mannschaft", "Mannschaft"}};
     for (const auto &[kurz, name] : tabelle)
@@ -159,8 +158,8 @@ bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund)
         arten = {QStringLiteral("Std"), QStringLiteral("Lat"), QStringLiteral("Kmb")};
     else if (art == QLatin1String("FormationStdLat"))
         arten = {QStringLiteral("Std"), QStringLiteral("Lat")};
-    else if (esvIstJmd(art))
-        arten = {QStringLiteral("JMD"), QStringLiteral("Jazz")};
+    else if (esvIstJmc(art))
+        arten = {QStringLiteral("JMC"), QStringLiteral("Jazz")};
     else
         return nein(EsvVeranstaltungslader::tr("Wettbewerbsart „%1“ übernimmt das Programm aus der ESV noch nicht.").arg(t.wettbewerbsart));
     if (!arten.contains(t.turnierart))
@@ -373,7 +372,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.id = naechsteId(v.turniere);
         t.titel = ss(et.titel);
         const QString art = et.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : et.wettbewerbsart;
-        const bool einzel = art == QLatin1String("Einzel"), jmd = esvIstJmd(art);
+        const bool einzel = art == QLatin1String("Einzel"), jmc = esvIstJmc(art);
         t.wettbewerbsart = ss(esvWettbewerbsartIntern(art));
         t.turnierform = ss(esvTurnierformIntern(et));
         t.startgruppe = ss(esvStartgruppeLang(et.startgruppe));
@@ -394,7 +393,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             // Formation und JMC zeigen eine Choreografie je Runde.
             if (t.taenze.empty())
                 t.taenze = {"Vortrag"};
-            if (jmd && !w)
+            if (jmc && !w)
                 ohneAblauf << kurz;
             // Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt sie je Staffel.
             if (w && std::find(w->startklassen.begin(), w->startklassen.end(), t.startklasse) == w->startklassen.end())
@@ -581,7 +580,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd()) {
                 const std::string &art = v.turniere[static_cast<std::size_t>(*it)].wettbewerbsart;
                 betrifft = true;
-                gruppe = gruppe || art == "Formation" || art == "FormationJMD" || art == "SmallGroup";
+                gruppe = gruppe || art == "Formation" || art == "FormationJMC" || art == "SmallGroup";
             }
         Starter neu;
         if (!betrifft)
