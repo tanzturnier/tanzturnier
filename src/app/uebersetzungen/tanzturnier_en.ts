@@ -9368,7 +9368,7 @@ Continue anyway?</translation>
     </message>
     <message>
         <source>Übernehmen</source>
-        <translation type="unfinished"></translation>
+        <translation>Apply</translation>
     </message>
     <message numerus="yes">
         <source>%n nicht angetreten</source>

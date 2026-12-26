@@ -1437,7 +1437,7 @@
        Beisitzer | –
        Zuschauer | –
        Paare gemeldet | 33 (davon 0 nachgemeldet), 0 abgemeldet
-       Paare angetreten | 33
+       Paare angetreten | 32
        Nicht angetreten | 0 entschuldigt, 0 unentschuldigt
   -- Wertungsgericht
     s WR | Name | Verein
@@ -1489,7 +1489,7 @@
        Assessor | –
        Spectators | –
        Couples entered | 33 (of which 0 late entries), 0 withdrawn
-       Couples started | 33
+       Couples started | 32
        Did not start | 0 excused, 0 not excused
   -- Adjudicators
     s Adj. | Name | Club
@@ -1546,7 +1546,7 @@
        113 |  |  | offen | 6. | Endrunde | 26
        114 |  |  | offen | 28.–29. | Vorrunde | 3
        115 |  |  | offen | 30.–31. | Vorrunde | 1
-       116 |  |  | offen |  |  | 
+       116 |  |  | nicht angetreten |  |  | 
        117 |  |  | offen | 20.–24. | 1. Zwischenrunde | 8
        118 |  |  | offen | 9.–12. | 2. Zwischenrunde | 20
        119 |  |  | offen | 20.–24. | 1. Zwischenrunde | 8
@@ -1590,7 +1590,7 @@
        113 |  |  | open | 6 | Final | 26
        114 |  |  | open | 28–29 | First round | 3
        115 |  |  | open | 30–31 | First round | 1
-       116 |  |  | open |  |  | 
+       116 |  |  | did not start |  |  | 
        117 |  |  | open | 20–24 | Intermediate round 1 | 8
        118 |  |  | open | 9–12 | Semi-final | 20
        119 |  |  | open | 20–24 | Intermediate round 1 | 8
@@ -2832,7 +2832,7 @@
   angabe> Turnierart: Standard
   -- 100) 
     k Zufall · 01.01.2027
-    k Platz: 2. von 33 Paaren · geschlagene Paare: 30
+    k Platz: 2. von 32 Paaren · geschlagene Paare: 30
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxx- | -xxx | xxxx | xx-- | xx-- | 14
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -2844,13 +2844,13 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 101) 
     k Zufall · 01.01.2027
-    k Platz: 30.–31. von 33 Paaren · geschlagene Paare: 1
+    k Platz: 30.–31. von 32 Paaren · geschlagene Paare: 1
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | ---x | ---- | ---- | ---- | ---- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 102) 
     k Zufall · 01.01.2027
-    k Platz: 1. von 33 Paaren · geschlagene Paare: 31
+    k Platz: 1. von 32 Paaren · geschlagene Paare: 31
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -2862,34 +2862,34 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 103) 
     k Zufall · 01.01.2027
-    k Platz: 15. von 33 Paaren · geschlagene Paare: 17
+    k Platz: 15. von 32 Paaren · geschlagene Paare: 17
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | -x-x | ---- | -x-- | x--x | ---- | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 104) 
     k Zufall · 01.01.2027
-    k Platz: 28.–29. von 33 Paaren · geschlagene Paare: 3
+    k Platz: 28.–29. von 32 Paaren · geschlagene Paare: 3
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | ---- | x--- | -x-- | ---- | x--- | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 105) 
     k Zufall · 01.01.2027
-    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 8
+    k Platz: 20.–24. von 32 Paaren · geschlagene Paare: 8
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 106) 
     k Zufall · 01.01.2027
-    k Platz: 14. von 33 Paaren · geschlagene Paare: 18
+    k Platz: 14. von 32 Paaren · geschlagene Paare: 18
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | -xxx | ---- | ---x | -x-- | -x-x | 7
        1. Zwischenrunde |  | ---- | -x-- | --x- | -x-x | x--x | 6
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 107) 
     k Zufall · 01.01.2027
-    k Platz: 5. von 33 Paaren · geschlagene Paare: 27
+    k Platz: 5. von 32 Paaren · geschlagene Paare: 27
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | ---- | ---- | xxxx | x-x- | -xxx | 9
@@ -2901,7 +2901,7 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 108) 
     k Zufall · 01.01.2027
-    k Platz: 3. von 33 Paaren · geschlagene Paare: 29
+    k Platz: 3. von 32 Paaren · geschlagene Paare: 29
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | xx-x | -xx- | xxx- | 16
@@ -2913,7 +2913,7 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 109) 
     k Zufall · 01.01.2027
-    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 20
+    k Platz: 9.–12. von 32 Paaren · geschlagene Paare: 20
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | x--x | xxxx | x-xx | 17
@@ -2921,20 +2921,20 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 110) 
     k Zufall · 01.01.2027
-    k Platz: 13. von 33 Paaren · geschlagene Paare: 19
+    k Platz: 13. von 32 Paaren · geschlagene Paare: 19
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | ---- | xxxx | ---- | x--- | xxx- | 8
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 111) 
     k Zufall · 01.01.2027
-    k Platz: 27. von 33 Paaren · geschlagene Paare: 5
+    k Platz: 27. von 32 Paaren · geschlagene Paare: 5
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | ---- | ---x | --x- | -x-- | --x- | 4
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 112) 
     k Zufall · 01.01.2027
-    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 20
+    k Platz: 9.–12. von 32 Paaren · geschlagene Paare: 20
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -2942,7 +2942,7 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 113) 
     k Zufall · 01.01.2027
-    k Platz: 6. von 33 Paaren · geschlagene Paare: 26
+    k Platz: 6. von 32 Paaren · geschlagene Paare: 26
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -2954,13 +2954,13 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 114) 
     k Zufall · 01.01.2027
-    k Platz: 28.–29. von 33 Paaren · geschlagene Paare: 3
+    k Platz: 28.–29. von 32 Paaren · geschlagene Paare: 3
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | -x-- | ---- | -x-- | --x- | ---- | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 115) 
     k Zufall · 01.01.2027
-    k Platz: 30.–31. von 33 Paaren · geschlagene Paare: 1
+    k Platz: 30.–31. von 32 Paaren · geschlagene Paare: 1
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | --x- | ---- | ---- | ---- | ---- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
@@ -2971,14 +2971,14 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 117) 
     k Zufall · 01.01.2027
-    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 8
+    k Platz: 20.–24. von 32 Paaren · geschlagene Paare: 8
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 118) 
     k Zufall · 01.01.2027
-    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 20
+    k Platz: 9.–12. von 32 Paaren · geschlagene Paare: 20
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | x-xx | --x- | -xx- | -xxx | ---x | 10
@@ -2986,21 +2986,21 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 119) 
     k Zufall · 01.01.2027
-    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 8
+    k Platz: 20.–24. von 32 Paaren · geschlagene Paare: 8
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 120) 
     k Zufall · 01.01.2027
-    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 8
+    k Platz: 20.–24. von 32 Paaren · geschlagene Paare: 8
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 121) 
     k Zufall · 01.01.2027
-    k Platz: 8. von 33 Paaren · geschlagene Paare: 24
+    k Platz: 8. von 32 Paaren · geschlagene Paare: 24
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | x-xx | xxxx | x-xx | xxxx | xxxx | 18
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3008,14 +3008,14 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 122) 
     k Zufall · 01.01.2027
-    k Platz: 17. von 33 Paaren · geschlagene Paare: 15
+    k Platz: 17. von 32 Paaren · geschlagene Paare: 15
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | x--- | x--x | ---- | ---- | ---- | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 123) 
     k Zufall · 01.01.2027
-    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 20
+    k Platz: 9.–12. von 32 Paaren · geschlagene Paare: 20
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3023,20 +3023,20 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 124) 
     k Zufall · 01.01.2027
-    k Platz: 16. von 33 Paaren · geschlagene Paare: 16
+    k Platz: 16. von 32 Paaren · geschlagene Paare: 16
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xx-x | xxxx | --xx | x-xx | xx-x | 15
        1. Zwischenrunde |  | -x-- | ---- | x-xx | ---- | ---- | 4
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 125) 
     k Zufall · 01.01.2027
-    k Platz: 32. von 33 Paaren · geschlagene Paare: 0
+    k Platz: 32. von 32 Paaren · geschlagene Paare: 0
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 126) 
     k Zufall · 01.01.2027
-    k Platz: 4. von 33 Paaren · geschlagene Paare: 28
+    k Platz: 4. von 32 Paaren · geschlagene Paare: 28
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3048,26 +3048,26 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 127) 
     k Zufall · 01.01.2027
-    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 8
+    k Platz: 20.–24. von 32 Paaren · geschlagene Paare: 8
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | ---x | x--x | xx-x | x-xx | --xx | 11
        1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 128) 
     k Zufall · 01.01.2027
-    k Platz: 25.–26. von 33 Paaren · geschlagene Paare: 6
+    k Platz: 25.–26. von 32 Paaren · geschlagene Paare: 6
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xx-- | ---- | ---- | -x-- | x-x- | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 129) 
     k Zufall · 01.01.2027
-    k Platz: 25.–26. von 33 Paaren · geschlagene Paare: 6
+    k Platz: 25.–26. von 32 Paaren · geschlagene Paare: 6
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | ---- | -xx- | x--- | --xx | ---- | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 130) 
     k Zufall · 01.01.2027
-    k Platz: 7. von 33 Paaren · geschlagene Paare: 25
+    k Platz: 7. von 32 Paaren · geschlagene Paare: 25
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3079,14 +3079,14 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 131) 
     k Zufall · 01.01.2027
-    k Platz: 18.–19. von 33 Paaren · geschlagene Paare: 13
+    k Platz: 18.–19. von 32 Paaren · geschlagene Paare: 13
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | x-x- | xxx- | xxx- | x--x | -xxx | 13
        1. Zwischenrunde |  | ---- | ---- | ---- | ---- | -x-- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 132) 
     k Zufall · 01.01.2027
-    k Platz: 18.–19. von 33 Paaren · geschlagene Paare: 13
+    k Platz: 18.–19. von 32 Paaren · geschlagene Paare: 13
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        1. Zwischenrunde |  | --x- | ---- | ---- | ---- | ---- | 1
@@ -3101,7 +3101,7 @@
   angabe> Discipline: Standard
   -- 100) 
     k Zufall · 1 Jan 2027
-    k Place: 2 of 33 couples · couples beaten: 30
+    k Place: 2 of 32 couples · couples beaten: 30
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxx- | -xxx | xxxx | xx-- | xx-- | 14
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3113,13 +3113,13 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 101) 
     k Zufall · 1 Jan 2027
-    k Place: 30–31 of 33 couples · couples beaten: 1
+    k Place: 30–31 of 32 couples · couples beaten: 1
     s Round | Dance | A | B | C | D | E | Total
        First round |  | ---x | ---- | ---- | ---- | ---- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 102) 
     k Zufall · 1 Jan 2027
-    k Place: 1 of 33 couples · couples beaten: 31
+    k Place: 1 of 32 couples · couples beaten: 31
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3131,34 +3131,34 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 103) 
     k Zufall · 1 Jan 2027
-    k Place: 15 of 33 couples · couples beaten: 17
+    k Place: 15 of 32 couples · couples beaten: 17
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | -x-x | ---- | -x-- | x--x | ---- | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 104) 
     k Zufall · 1 Jan 2027
-    k Place: 28–29 of 33 couples · couples beaten: 3
+    k Place: 28–29 of 32 couples · couples beaten: 3
     s Round | Dance | A | B | C | D | E | Total
        First round |  | ---- | x--- | -x-- | ---- | x--- | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 105) 
     k Zufall · 1 Jan 2027
-    k Place: 20–24 of 33 couples · couples beaten: 8
+    k Place: 20–24 of 32 couples · couples beaten: 8
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 106) 
     k Zufall · 1 Jan 2027
-    k Place: 14 of 33 couples · couples beaten: 18
+    k Place: 14 of 32 couples · couples beaten: 18
     s Round | Dance | A | B | C | D | E | Total
        First round |  | -xxx | ---- | ---x | -x-- | -x-x | 7
        Intermediate round 1 |  | ---- | -x-- | --x- | -x-x | x--x | 6
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 107) 
     k Zufall · 1 Jan 2027
-    k Place: 5 of 33 couples · couples beaten: 27
+    k Place: 5 of 32 couples · couples beaten: 27
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | ---- | ---- | xxxx | x-x- | -xxx | 9
@@ -3170,7 +3170,7 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 108) 
     k Zufall · 1 Jan 2027
-    k Place: 3 of 33 couples · couples beaten: 29
+    k Place: 3 of 32 couples · couples beaten: 29
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | xx-x | -xx- | xxx- | 16
@@ -3182,7 +3182,7 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 109) 
     k Zufall · 1 Jan 2027
-    k Place: 9–12 of 33 couples · couples beaten: 20
+    k Place: 9–12 of 32 couples · couples beaten: 20
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | x--x | xxxx | x-xx | 17
@@ -3190,20 +3190,20 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 110) 
     k Zufall · 1 Jan 2027
-    k Place: 13 of 33 couples · couples beaten: 19
+    k Place: 13 of 32 couples · couples beaten: 19
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | ---- | xxxx | ---- | x--- | xxx- | 8
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 111) 
     k Zufall · 1 Jan 2027
-    k Place: 27 of 33 couples · couples beaten: 5
+    k Place: 27 of 32 couples · couples beaten: 5
     s Round | Dance | A | B | C | D | E | Total
        First round |  | ---- | ---x | --x- | -x-- | --x- | 4
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 112) 
     k Zufall · 1 Jan 2027
-    k Place: 9–12 of 33 couples · couples beaten: 20
+    k Place: 9–12 of 32 couples · couples beaten: 20
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3211,7 +3211,7 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 113) 
     k Zufall · 1 Jan 2027
-    k Place: 6 of 33 couples · couples beaten: 26
+    k Place: 6 of 32 couples · couples beaten: 26
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3223,13 +3223,13 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 114) 
     k Zufall · 1 Jan 2027
-    k Place: 28–29 of 33 couples · couples beaten: 3
+    k Place: 28–29 of 32 couples · couples beaten: 3
     s Round | Dance | A | B | C | D | E | Total
        First round |  | -x-- | ---- | -x-- | --x- | ---- | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 115) 
     k Zufall · 1 Jan 2027
-    k Place: 30–31 of 33 couples · couples beaten: 1
+    k Place: 30–31 of 32 couples · couples beaten: 1
     s Round | Dance | A | B | C | D | E | Total
        First round |  | --x- | ---- | ---- | ---- | ---- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
@@ -3240,14 +3240,14 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 117) 
     k Zufall · 1 Jan 2027
-    k Place: 20–24 of 33 couples · couples beaten: 8
+    k Place: 20–24 of 32 couples · couples beaten: 8
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 118) 
     k Zufall · 1 Jan 2027
-    k Place: 9–12 of 33 couples · couples beaten: 20
+    k Place: 9–12 of 32 couples · couples beaten: 20
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | x-xx | --x- | -xx- | -xxx | ---x | 10
@@ -3255,21 +3255,21 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 119) 
     k Zufall · 1 Jan 2027
-    k Place: 20–24 of 33 couples · couples beaten: 8
+    k Place: 20–24 of 32 couples · couples beaten: 8
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 120) 
     k Zufall · 1 Jan 2027
-    k Place: 20–24 of 33 couples · couples beaten: 8
+    k Place: 20–24 of 32 couples · couples beaten: 8
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 121) 
     k Zufall · 1 Jan 2027
-    k Place: 8 of 33 couples · couples beaten: 24
+    k Place: 8 of 32 couples · couples beaten: 24
     s Round | Dance | A | B | C | D | E | Total
        First round |  | x-xx | xxxx | x-xx | xxxx | xxxx | 18
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3277,14 +3277,14 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 122) 
     k Zufall · 1 Jan 2027
-    k Place: 17 of 33 couples · couples beaten: 15
+    k Place: 17 of 32 couples · couples beaten: 15
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | x--- | x--x | ---- | ---- | ---- | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 123) 
     k Zufall · 1 Jan 2027
-    k Place: 9–12 of 33 couples · couples beaten: 20
+    k Place: 9–12 of 32 couples · couples beaten: 20
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3292,20 +3292,20 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 124) 
     k Zufall · 1 Jan 2027
-    k Place: 16 of 33 couples · couples beaten: 16
+    k Place: 16 of 32 couples · couples beaten: 16
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xx-x | xxxx | --xx | x-xx | xx-x | 15
        Intermediate round 1 |  | -x-- | ---- | x-xx | ---- | ---- | 4
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 125) 
     k Zufall · 1 Jan 2027
-    k Place: 32 of 33 couples · couples beaten: 0
+    k Place: 32 of 32 couples · couples beaten: 0
     s Round | Dance | A | B | C | D | E | Total
        First round |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 126) 
     k Zufall · 1 Jan 2027
-    k Place: 4 of 33 couples · couples beaten: 28
+    k Place: 4 of 32 couples · couples beaten: 28
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3317,26 +3317,26 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 127) 
     k Zufall · 1 Jan 2027
-    k Place: 20–24 of 33 couples · couples beaten: 8
+    k Place: 20–24 of 32 couples · couples beaten: 8
     s Round | Dance | A | B | C | D | E | Total
        First round |  | ---x | x--x | xx-x | x-xx | --xx | 11
        Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 128) 
     k Zufall · 1 Jan 2027
-    k Place: 25–26 of 33 couples · couples beaten: 6
+    k Place: 25–26 of 32 couples · couples beaten: 6
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xx-- | ---- | ---- | -x-- | x-x- | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 129) 
     k Zufall · 1 Jan 2027
-    k Place: 25–26 of 33 couples · couples beaten: 6
+    k Place: 25–26 of 32 couples · couples beaten: 6
     s Round | Dance | A | B | C | D | E | Total
        First round |  | ---- | -xx- | x--- | --xx | ---- | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 130) 
     k Zufall · 1 Jan 2027
-    k Place: 7 of 33 couples · couples beaten: 25
+    k Place: 7 of 32 couples · couples beaten: 25
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
@@ -3348,14 +3348,14 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 131) 
     k Zufall · 1 Jan 2027
-    k Place: 18–19 of 33 couples · couples beaten: 13
+    k Place: 18–19 of 32 couples · couples beaten: 13
     s Round | Dance | A | B | C | D | E | Total
        First round |  | x-x- | xxx- | xxx- | x--x | -xxx | 13
        Intermediate round 1 |  | ---- | ---- | ---- | ---- | -x-- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 132) 
     k Zufall · 1 Jan 2027
-    k Place: 18–19 of 33 couples · couples beaten: 13
+    k Place: 18–19 of 32 couples · couples beaten: 13
     s Round | Dance | A | B | C | D | E | Total
        First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
        Intermediate round 1 |  | --x- | ---- | ---- | ---- | ---- | 1
@@ -3801,7 +3801,7 @@
        7 |  | 
   -- Statistics
     s Round | First round | Intermediate round 1 | Semi-final | Final
-       No. of couples danced | 33 | 24 | 12 | 7
+       No. of couples danced | 32 | 24 | 12 | 7
        No. of couples set | - | - | - | -
 === turnier 0 en wdsf-turnierbericht
   kopf WDSF competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
@@ -3830,7 +3830,7 @@
        7 |  | 
   -- Statistics
     s Round | First round | Intermediate round 1 | Semi-final | Final
-       No. of couples danced | 33 | 24 | 12 | 7
+       No. of couples danced | 32 | 24 | 12 | 7
        No. of couples set | - | - | - | -
 === html index.html
 <!DOCTYPE html>
@@ -3854,7 +3854,7 @@
 <section>
 <h2 id="tag-ohne">Ohne Datum</h2>
 <ul class="turniere">
-<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">33 am Start · Platz 1: </span></a></li>
+<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">32 am Start · Platz 1: </span></a></li>
 </ul>
 </section>
 </main>
@@ -3871,7 +3871,7 @@ Turniere und Ergebnisse
 
 Ohne Datum
 ----------
-  Zufall  abgeschlossen  33 am Start · Platz 1:
+  Zufall  abgeschlossen  32 am Start · Platz 1:
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -6085,7 +6085,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <div><dt>Klasse</dt><dd>Standard</dd></div>
 <div><dt>Turnierform</dt><dd>Offenes Turnier</dd></div>
 <div><dt>Tänze</dt><dd>LW, TG, WW, SF</dd></div>
-<div><dt>Paare</dt><dd>33 gemeldet, 33 gestartet</dd></div>
+<div><dt>Paare</dt><dd>33 gemeldet, 32 gestartet</dd></div>
 </dl>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-runde-3.html">2. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
@@ -6200,7 +6200,7 @@ Stand: abgeschlossen
 Klasse: Standard
 Turnierform: Offenes Turnier
 Tänze: LW, TG, WW, SF
-Paare: 33 gemeldet, 33 gestartet
+Paare: 33 gemeldet, 32 gestartet
 
 Ergebnis
 --------
@@ -10708,7 +10708,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <section>
 <h2 id="tag-ohne">Ohne Datum</h2>
 <ul class="turniere">
-<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">33 am Start · Platz 1: </span></a></li>
+<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">32 am Start · Platz 1: </span></a></li>
 </ul>
 </section>
 </main>
@@ -10725,7 +10725,7 @@ Turniere und Ergebnisse
 
 Ohne Datum
 ----------
-  Zufall  abgeschlossen  33 am Start · Platz 1:
+  Zufall  abgeschlossen  32 am Start · Platz 1:
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -12939,7 +12939,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <div><dt>Klasse</dt><dd>Standard</dd></div>
 <div><dt>Turnierform</dt><dd>Offenes Turnier</dd></div>
 <div><dt>Tänze</dt><dd>LW, TG, WW, SF</dd></div>
-<div><dt>Paare</dt><dd>33 gemeldet, 33 gestartet</dd></div>
+<div><dt>Paare</dt><dd>33 gemeldet, 32 gestartet</dd></div>
 </dl>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-runde-3.html">2. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
@@ -13054,7 +13054,7 @@ Stand: abgeschlossen
 Klasse: Standard
 Turnierform: Offenes Turnier
 Tänze: LW, TG, WW, SF
-Paare: 33 gemeldet, 33 gestartet
+Paare: 33 gemeldet, 32 gestartet
 
 Ergebnis
 --------

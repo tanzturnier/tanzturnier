@@ -560,7 +560,7 @@
        Beisitzer | –
        Zuschauer | –
        Paare gemeldet | 10 (davon 0 nachgemeldet), 0 abgemeldet
-       Paare angetreten | 10
+       Paare angetreten | 9
        Nicht angetreten | 0 entschuldigt, 0 unentschuldigt
   -- Wertungsgericht
     s WR | Name | Verein
@@ -613,7 +613,7 @@
        Assessor | –
        Spectators | –
        Couples entered | 10 (of which 0 late entries), 0 withdrawn
-       Couples started | 10
+       Couples started | 9
        Did not start | 0 excused, 0 not excused
   -- Adjudicators
     s Adj. | Name | Club
@@ -655,7 +655,7 @@
   angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein | Status | Platz | Erreicht | Geschl.
-       100 |  |  | offen |  |  | 
+       100 |  |  | nicht angetreten |  |  | 
        101 |  |  | offen | 8.–9. | Vorrunde | 0
        102 |  |  | offen | 8.–9. | Vorrunde | 0
        103 |  |  | offen | 2. | Endrunde | 7
@@ -676,7 +676,7 @@
   angabe> Discipline: Standard
   -- 
     s No. | Couple | Club | Status | Place | Reached | Beaten
-       100 |  |  | open |  |  | 
+       100 |  |  | did not start |  |  | 
        101 |  |  | open | 8–9 | First round | 0
        102 |  |  | open | 8–9 | First round | 0
        103 |  |  | open | 2 | Final | 7
@@ -1199,61 +1199,61 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 101) 
     k Zufall · 01.01.2027
-    k Platz: 8.–9. von 10 Paaren · geschlagene Paare: 0
+    k Platz: 8.–9. von 9 Paaren · geschlagene Paare: 0
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | - | - | - | - | - | - | - | - | - | - | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 102) 
     k Zufall · 01.01.2027
-    k Platz: 8.–9. von 10 Paaren · geschlagene Paare: 0
+    k Platz: 8.–9. von 9 Paaren · geschlagene Paare: 0
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | - | - | - | - | - | - | - | - | - | - | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 103) 
     k Zufall · 01.01.2027
-    k Platz: 2. von 10 Paaren · geschlagene Paare: 7
+    k Platz: 2. von 9 Paaren · geschlagene Paare: 7
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | x | - | x | x | - | - | x | x | x | x | 7
        Endrunde | LW | 3 | 3 | 2 | 3 | 3 | 2 | 2 | 1 | 2 | 2 | 2
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 104) 
     k Zufall · 01.01.2027
-    k Platz: 5. von 10 Paaren · geschlagene Paare: 4
+    k Platz: 5. von 9 Paaren · geschlagene Paare: 4
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | - | x | - | - | - | x | x | - | - | - | 3
        Endrunde | LW | 4 | 5 | 4 | 5 | 4 | 4 | 3 | 5 | 4 | 6 | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 105) 
     k Zufall · 01.01.2027
-    k Platz: 3. von 10 Paaren · geschlagene Paare: 6
+    k Platz: 3. von 9 Paaren · geschlagene Paare: 6
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | x | x | x | x | x | x | x | x | x | x | 10
        Endrunde | LW | 5 | 2 | 3 | 4 | 2 | 3 | 4 | 3 | 5 | 3 | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 106) 
     k Zufall · 01.01.2027
-    k Platz: 6. von 10 Paaren · geschlagene Paare: 3
+    k Platz: 6. von 9 Paaren · geschlagene Paare: 3
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | x | x | x | x | x | x | - | x | x | x | 9
        Endrunde | LW | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 5 | 6
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 107) 
     k Zufall · 01.01.2027
-    k Platz: 1. von 10 Paaren · geschlagene Paare: 8
+    k Platz: 1. von 9 Paaren · geschlagene Paare: 8
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | x | x | x | x | x | x | x | x | x | x | 10
        Endrunde | LW | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 108) 
     k Zufall · 01.01.2027
-    k Platz: 4. von 10 Paaren · geschlagene Paare: 5
+    k Platz: 4. von 9 Paaren · geschlagene Paare: 5
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | x | x | x | x | x | x | x | - | x | x | 9
        Endrunde | LW | 2 | 4 | 5 | 2 | 5 | 5 | 5 | 4 | 3 | 4 | 4
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 109) 
     k Zufall · 01.01.2027
-    k Platz: 7. von 10 Paaren · geschlagene Paare: 2
+    k Platz: 7. von 9 Paaren · geschlagene Paare: 2
     s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
        Vorrunde |  | - | - | - | - | x | - | - | x | - | - | 2
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
@@ -1272,61 +1272,61 @@
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 101) 
     k Zufall · 1 Jan 2027
-    k Place: 8–9 of 10 couples · couples beaten: 0
+    k Place: 8–9 of 9 couples · couples beaten: 0
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | - | - | - | - | - | - | - | - | - | - | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 102) 
     k Zufall · 1 Jan 2027
-    k Place: 8–9 of 10 couples · couples beaten: 0
+    k Place: 8–9 of 9 couples · couples beaten: 0
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | - | - | - | - | - | - | - | - | - | - | 0
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 103) 
     k Zufall · 1 Jan 2027
-    k Place: 2 of 10 couples · couples beaten: 7
+    k Place: 2 of 9 couples · couples beaten: 7
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | x | - | x | x | - | - | x | x | x | x | 7
        Final | LW | 3 | 3 | 2 | 3 | 3 | 2 | 2 | 1 | 2 | 2 | 2
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 104) 
     k Zufall · 1 Jan 2027
-    k Place: 5 of 10 couples · couples beaten: 4
+    k Place: 5 of 9 couples · couples beaten: 4
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | - | x | - | - | - | x | x | - | - | - | 3
        Final | LW | 4 | 5 | 4 | 5 | 4 | 4 | 3 | 5 | 4 | 6 | 5
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 105) 
     k Zufall · 1 Jan 2027
-    k Place: 3 of 10 couples · couples beaten: 6
+    k Place: 3 of 9 couples · couples beaten: 6
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | x | x | x | x | x | x | x | x | x | x | 10
        Final | LW | 5 | 2 | 3 | 4 | 2 | 3 | 4 | 3 | 5 | 3 | 3
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 106) 
     k Zufall · 1 Jan 2027
-    k Place: 6 of 10 couples · couples beaten: 3
+    k Place: 6 of 9 couples · couples beaten: 3
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | x | x | x | x | x | x | - | x | x | x | 9
        Final | LW | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 5 | 6
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 107) 
     k Zufall · 1 Jan 2027
-    k Place: 1 of 10 couples · couples beaten: 8
+    k Place: 1 of 9 couples · couples beaten: 8
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | x | x | x | x | x | x | x | x | x | x | 10
        Final | LW | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 108) 
     k Zufall · 1 Jan 2027
-    k Place: 4 of 10 couples · couples beaten: 5
+    k Place: 4 of 9 couples · couples beaten: 5
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | x | x | x | x | x | x | x | - | x | x | 9
        Final | LW | 2 | 4 | 5 | 2 | 5 | 5 | 5 | 4 | 3 | 4 | 4
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 109) 
     k Zufall · 1 Jan 2027
-    k Place: 7 of 10 couples · couples beaten: 2
+    k Place: 7 of 9 couples · couples beaten: 2
     s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
        First round |  | - | - | - | - | x | - | - | x | - | - | 2
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
@@ -1545,7 +1545,7 @@
        6 |  | 
   -- Statistics
     s Round | First round | Final
-       No. of couples danced | 10 | 6
+       No. of couples danced | 9 | 6
        No. of couples set | - | -
 === turnier 0 en wdsf-turnierbericht
   kopf WDSF competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -1578,7 +1578,7 @@
        6 |  | 
   -- Statistics
     s Round | First round | Final
-       No. of couples danced | 10 | 6
+       No. of couples danced | 9 | 6
        No. of couples set | - | -
 === html index.html
 <!DOCTYPE html>
@@ -1602,7 +1602,7 @@
 <section>
 <h2 id="tag-ohne">Ohne Datum</h2>
 <ul class="turniere">
-<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">10 am Start · Platz 1: </span></a></li>
+<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">9 am Start · Platz 1: </span></a></li>
 </ul>
 </section>
 </main>
@@ -1619,7 +1619,7 @@ Turniere und Ergebnisse
 
 Ohne Datum
 ----------
-  Zufall  abgeschlossen  10 am Start · Platz 1:
+  Zufall  abgeschlossen  9 am Start · Platz 1:
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -2219,7 +2219,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <div><dt>Klasse</dt><dd>Standard</dd></div>
 <div><dt>Turnierform</dt><dd>WDSF Open</dd></div>
 <div><dt>Tänze</dt><dd>LW</dd></div>
-<div><dt>Paare</dt><dd>10 gemeldet, 10 gestartet</dd></div>
+<div><dt>Paare</dt><dd>10 gemeldet, 9 gestartet</dd></div>
 </dl>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
@@ -2312,7 +2312,7 @@ Stand: abgeschlossen
 Klasse: Standard
 Turnierform: WDSF Open
 Tänze: LW
-Paare: 10 gemeldet, 10 gestartet
+Paare: 10 gemeldet, 9 gestartet
 
 Ergebnis
 --------
@@ -3826,7 +3826,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <section>
 <h2 id="tag-ohne">Ohne Datum</h2>
 <ul class="turniere">
-<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">10 am Start · Platz 1: </span></a></li>
+<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">9 am Start · Platz 1: </span></a></li>
 </ul>
 </section>
 </main>
@@ -3843,7 +3843,7 @@ Turniere und Ergebnisse
 
 Ohne Datum
 ----------
-  Zufall  abgeschlossen  10 am Start · Platz 1:
+  Zufall  abgeschlossen  9 am Start · Platz 1:
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -4443,7 +4443,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <div><dt>Klasse</dt><dd>Standard</dd></div>
 <div><dt>Turnierform</dt><dd>WDSF Open</dd></div>
 <div><dt>Tänze</dt><dd>LW</dd></div>
-<div><dt>Paare</dt><dd>10 gemeldet, 10 gestartet</dd></div>
+<div><dt>Paare</dt><dd>10 gemeldet, 9 gestartet</dd></div>
 </dl>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
@@ -4536,7 +4536,7 @@ Stand: abgeschlossen
 Klasse: Standard
 Turnierform: WDSF Open
 Tänze: LW
-Paare: 10 gemeldet, 10 gestartet
+Paare: 10 gemeldet, 9 gestartet
 
 Ergebnis
 --------
