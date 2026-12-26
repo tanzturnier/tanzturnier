@@ -6301,6 +6301,22 @@ Chairperson’s password:</translation>
         <translation>The folder “%1” cannot be created.</translation>
     </message>
     <message>
+        <source>im Unterordner liegt schon „%1“</source>
+        <translation>the subfolder already contains “%1”</translation>
+    </message>
+    <message>
+        <source>der Unterordner lässt sich nicht anlegen</source>
+        <translation>the subfolder cannot be created</translation>
+    </message>
+    <message>
+        <source>„%1“ liegt jetzt im Unterordner</source>
+        <translation>“%1” is now in the subfolder</translation>
+    </message>
+    <message>
+        <source>„%1“ bleibt ohne eigenen Ordner: %2</source>
+        <translation>“%1” stays without its own folder: %2</translation>
+    </message>
+    <message>
         <source> (Kopie)</source>
         <translation> (copy)</translation>
     </message>
@@ -10394,6 +10410,10 @@ Continue anyway?</translation>
         <translation>Events on this computer in %1</translation>
     </message>
     <message>
+        <source>In eigene Ordner einsortierte Veranstaltungen: %1.</source>
+        <translation>Events moved into their own folders: %1.</translation>
+    </message>
+    <message>
         <source>%1 (nicht lesbar)</source>
         <translation>%1 (not readable)</translation>
     </message>
@@ -10478,10 +10498,6 @@ The file %3 can be restored from the bin.</translation>
         <translation>From WDSF database …</translation>
     </message>
     <message>
-        <source>Der Ordner „%1“ lässt sich nicht anlegen.</source>
-        <translation>The folder “%1” cannot be created.</translation>
-    </message>
-    <message>
         <source>WDSF-Zugang fehlt</source>
         <translation>WDSF access missing</translation>
     </message>
@@ -10512,6 +10528,14 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
         <translation>Imported: %1 competitions, %2 entries with %3 registrations, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
+    </message>
+    <message>
+        <source>
+
+Der ganze Ordner der Veranstaltung geht mit, auch darin abgelegte Ausdrucke und andere Dateien.</source>
+        <translation>
+
+The event’s entire folder goes with it, including printouts and other files stored there.</translation>
     </message>
     <message>
         <source>

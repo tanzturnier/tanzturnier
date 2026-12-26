@@ -651,6 +651,7 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 
 ### 8.3 Persistenz, Autosave und Sicherungen [teilweise]
 
+- **Ablage [gebaut 2026-12-26]** (`src/app/ordner.*`, ADR-35): je Veranstaltung ein Unterordner `<Ordner>/<name>/` mit `<name>.json`, `<name>.digi`, `<name>.digiprotokoll` und `<name>.sicherungen/`. Einzeln liegende Dateien früherer Fassungen ordnet die Auswahl beim Anzeigen ein (`ordner::raeumeEin`).
 - `speichere` schreibt über eine temporäre Datei. Ein Absturz mitten im Speichern beschädigt die vorhandene Datei nicht.
 - Das Hauptfenster speichert nach jeder Änderung automatisch, entprellt (`automatischSpeichern`). Speicherfehler erscheinen rot in der Statusleiste („Nicht gespeichert!").
 - **Sicherungskopien [gebaut 2026-12-19]** (`src/daten/sicherung.*`, ADR-12): vollständige Kopien der Veranstaltungsdatei in `<name>.sicherungen/` neben der Datei, Dateiname `<JJJJMMTT-HHmmss-zzz>_<anlass>.json`. Schreiben über `QSaveFile`, danach Prüflesen (Bytes gleich und als Veranstaltung einlesbar).
@@ -784,7 +785,7 @@ Alle ADRs mit Datum 2026-12-19 (Datum der Dokumentation; die Entscheidungen selb
 
 ### ADR-02: Eine Datei je Veranstaltung
 
-- Entscheidung: eigenes JSON-Format, eine Datei je Veranstaltung, keine Datenbank.
+- Entscheidung: eigenes JSON-Format, eine Datei je Veranstaltung, keine Datenbank. (Ergänzt durch ADR-35: Datei und Begleitdateien liegen in einem Unterordner je Veranstaltung.)
 - Begründung: einfach zu sichern, zu kopieren und zu archivieren. Kein Server nötig.
 - Folgen: Mehrplatzbetrieb braucht einen Datenhalter (Hauptrechner, ADR-10). Änderungsprotokoll und Sicherungskopien müssen eigens gebaut werden.
 
@@ -1303,6 +1304,20 @@ flowchart LR
   - Der Anfang der Anmeldung (`herausforderung`) ist über Protokollversionen hinweg festgelegt (`mehrplatz.md` 5.1a).
   - Windows braucht je Installation eine Bestätigung am Rechner, Linux eine Installation von Hand.
 
+### ADR-35: Ein Unterordner je Veranstaltung
+
+- **Kontext:** Datei, Digi-Zustand, Protokoll und Sicherungen lagen für alle Veranstaltungen nebeneinander, bis zu fünf Einträge je Veranstaltung. Der Ordner wurde unübersichtlich (Nutzerauftrag).
+- **Entscheidung:**
+  - `<Ordner>/<name>/<name>.json`, Begleitdateien daneben. Die Dateinamen bleiben, damit eine einzeln weitergegebene Datei erkennbar ist und die Sicherungen im zweiten Ziel getrennt bleiben.
+  - Die Auswahl ordnet vorhandene Dateien von selbst ein, nur wenn keine Veranstaltung geöffnet ist. Verschoben wird nur, was sich als Veranstaltung lesen lässt, samt allen Dateien mit gleichem Namen vor dem Punkt, durch reines Umbenennen.
+  - Je Veranstaltung ganz oder gar nicht: Scheitert ein Schritt, geht alles zurück. Die Veranstaltungsdatei zieht zuletzt um, nach einem Absturz macht der nächste Aufruf weiter. Liegt am Ziel schon eine Datei, bleibt alles, wo es ist.
+  - Einzeln liegende Dateien bleiben lesbar und öffenbar.
+- **Folgen:**
+  - Programmstände vor 2026-12-26 sehen eingeordnete Veranstaltungen nicht in ihrer Auswahl; „Öffnen …“ findet sie im Unterordner.
+  - Was in den letzten 10 Minuten beschrieben wurde, bleibt bis zum nächsten Anzeigen der Auswahl liegen, weil ein zweites Programm es offen haben kann. Steht es dort länger unverändert offen, wird es doch eingeordnet; dann legt das zweite Programm beim Speichern wieder eine Datei am alten Ort an. Sie wird nicht überschrieben, sondern erscheint als zweiter Eintrag.
+  - „In den Papierkorb“ nimmt den ganzen Unterordner mit, auch darin abgelegte Ausdrucke; die Rückfrage nennt das. Liegt eine weitere Veranstaltung darin, gehen nur die eigenen Dateien.
+  - Der Selbsttest arbeitet über `TANZTURNIER_VERANSTALTUNGEN` in einem Wegwerfordner.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1390,3 +1405,4 @@ flowchart LR
 | 2026-12-26 | Updates im lokalen Netz teilen (3.2, 5.1, ADR-33): Bibliothek `updatespiegel`, `netz/rundruf` aus `UdpKanal` herausgelöst, Menüpunkt „Updates im lokalen Netz teilen“, Paket nach „Downloads“ laden; Test `tst_updatespiegel` | Nutzerauftrag |
 | 2026-12-26 | Hauptrechner gibt die Programmversion vor (ADR-34, `mehrplatz.md` 4 und 5.1a, `docs/updates.md`): Feld `programm` in Ankündigung und Anmeldung, `<version>.json` auf dem Server, mehrere Versionen je System in der Ablage, Version im Netzwerkstatus; Tests in `tst_netzbetrieb`, `tst_netzverbindung`, `tst_netzlogik`, `tst_updatespiegel` | Nutzerauftrag |
 | 2026-12-26 | AppImage läuft ab glibc 2.34 (7.1): glibc und libstdc++ als Reserve im Paket, Start dann über den mitgelieferten Lader | Fehlermeldung von AlmaLinux 9.9, Nutzerauftrag |
+| 2026-12-26 | Ein Unterordner je Veranstaltung, vorhandene Dateien werden eingeordnet (8.3, ADR-02 ergänzt, ADR-35 neu); Test `tst_ordner` | Nutzerauftrag |

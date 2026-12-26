@@ -38,6 +38,10 @@ public:
     // merken = in QSettings ablegen (der Selbsttest merkt nichts).
     void setzeOrdner(const QString &pfad, bool merken);
     void aktualisiere();
+    // Einzeln liegende Veranstaltungen in eigene Unterordner legen (ordner::raeumeEin),
+    // danach neu lesen. Nur aufrufen, solange keine Veranstaltung geöffnet ist.
+    // Liefert den heutigen Pfad zu `pfad`; was geschah, meldet eingeordnet().
+    QString raeumeEin(const QString &pfad = {});
     // Zeile des Pfads markieren (falls in der Liste).
     void markiere(const QString &pfad);
 
@@ -70,6 +74,7 @@ public:
     QToolButton *knopfSprache() const { return m_sprache; }
 
 signals:
+    void eingeordnet(const QString &meldung);
     void oeffnen(const QString &pfad);
     // Mehrplatz (Stufe 2a): laufende Veranstaltung im Netz suchen.
     void netzSuchen();
