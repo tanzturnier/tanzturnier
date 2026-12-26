@@ -1,3 +1,4 @@
+#include "esv/esvbestand.h"
 #include "demo.h"
 #include "demoturnier.h"
 #include "daten/speicher.h"
@@ -265,6 +266,8 @@ int main(int argc, char *argv[])
         QTimer::singleShot(300, &app, [&app, &fenster, ziel] { app.exit(tz::schreibeUebersichtFotos(fenster, ziel)); });
         return app.exec();
     }
+    if (!selbsttest) // Gesamtliste der Lizenzträger: nach sieben Tagen weg, auch ohne neuen Abruf
+        tz::loescheAbgelaufenenEsvBestand(tz::esvBestandDatei());
     if (selbsttest) {
         QTimer::singleShot(300, &app, [&app, &fenster, serverOk, bildPfad] {
             app.exit(tz::selbsttest(fenster, serverOk, bildPfad));

@@ -40,6 +40,8 @@ namespace tz {
 void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe)
 {
     setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+    QTemporaryDir bestandordner;
+    setzeEsvBestandDatei(bestandordner.filePath(QStringLiteral("bestand.tze")));
     QSettings einst;
     const QVariant adresseVorher = einst.value(QStringLiteral("esvNetz/adresse")), fassungVorher = einst.value(QStringLiteral("esvNetz/fassung"));
     einst.remove(QStringLiteral("esvNetz"));
@@ -90,6 +92,15 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                [&](const QString &id, const HttpAnfrage &a) { return lizenztraeger(id, a); });
     http.route(QStringLiteral("/api/v1/funktionaer/<arg>/<arg>"), HttpMethode::Get,
                [&](const QString &id, int, const HttpAnfrage &a) { return lizenztraeger(id, a); });
+    // Gesamtliste: Theo Tanne führt eine Turnierleiterlizenz, Britta Buche nicht
+    const auto alle = [&](const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        return HttpAntwort("application/json", "[{\"id\":\"DE100000021\",\"vorname\":\"Tilda\",\"nachname\":\"Tann\",\"staat\":\"GER\",\"lizenzen\":[\"TL\"]},"
+                                               "{\"id\":\"DE100000022\",\"vorname\":\"Bert\",\"nachname\":\"Busch\",\"staat\":\"GER\",\"lizenzen\":[\"WR-C\"]}]");
+    };
+    http.route(QStringLiteral("/api/v1/funktionaere"), HttpMethode::Get, alle);
+    http.route(QStringLiteral("/api/v1/funktionaere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) { return alle(a); });
     http.route(QStringLiteral("/api/v1/turniere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) {
         if (!erlaubt(a))
             return abgelehnt();
@@ -237,6 +248,65 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                      && !t.taenze.empty() && t.taenze.size() < 5 && !d.bericht().hinweise.join(QLatin1Char(' ')).contains(QStringLiteral("Tänze"));
         }
         pruefe(inhalt && schreibend == 0, QStringLiteral("ESV-Veranstaltung: Turnier mit ESV-Nummer, Wertungsrichter, Turnierleitung und Paare übernommen, nur gelesen"));
+
+        // Lizenzträger: mit der Startliste geladen, Suche nur per DE-Nummer, Warnung ohne Turnierleiterlizenz
+        {
+            const int vorher = lizenzAnfragen;
+            EsvLizenzsucheDialog s(QDate::currentDate().year());
+            const auto suche = [&](const char *text) {
+                s.nummer()->setText(QString::fromUtf8(text));
+                s.sucheKnopf()->click();
+                warte([&] { return s.sucheKnopf()->isEnabled(); });
+                return s.ergebnis()->text();
+            };
+            const bool perNummer = suche("DE 100000021").contains(QStringLiteral("Tilda Tann")) && suche("de100000022").contains(QStringLiteral("WR-C"))
+                                   && lizenzAnfragen == vorher; // aus dem Bestand, ohne Abfrage
+            const bool keinName = !suche("Tann").contains(QStringLiteral("DE1000000")) && !suche("DE10000002").contains(QStringLiteral("Tilda"));
+            QFile roh(esvBestandDatei());
+            const bool geheim = roh.open(QIODevice::ReadOnly) && !roh.readAll().contains("Tann");
+            pruefe(perNummer && keinName && geheim, QStringLiteral("ESV-Lizenzträger: verschlüsselt abgelegt, nur mit vollständiger DE-Nummer zu finden"));
+            lizenzAnfragen = 0;
+
+            Veranstaltung w;
+            const auto person = [&](int id, const char *name, const char *nr) {
+                Funktionaer f;
+                f.id = id;
+                f.name = name;
+                f.verbandsId = nr;
+                w.funktionaere.push_back(f);
+            };
+            person(1, "Tilda Tann", "DE100000021");
+            person(2, "Bert Busch", "DE100000022");
+            person(3, "Ute Unbekannt", "DE199999999");
+            person(4, "Otto Ohne", "");
+            Turnier t;
+            t.id = 1;
+            t.ausEsv = true;
+            t.datum = QDate::currentDate().toString(Qt::ISODate).toStdString();
+            QStringList warnungen;
+            leitungslizenzErsatz() = [&](const QString &x) { warnungen << x; };
+            const auto waehle = [&](Rollen r) {
+                const Rollen alt = std::exchange(t.rollen, r);
+                warnungen.clear();
+                warneLeitungslizenz(nullptr, w, t, alt);
+                return warnungen.join(QLatin1Char('\n'));
+            };
+            Rollen r;
+            r.turnierleiterId = 1;
+            const bool gut = waehle(r).isEmpty();
+            r.beisitzerIds = {2};
+            const bool ohneTl = waehle(r).contains(QStringLiteral("Bert Busch")) && waehle(r).isEmpty(); // unverändert: keine zweite Warnung
+            r.chairmanId = 3;
+            const bool unbekannt = waehle(r).contains(QStringLiteral("nicht zu finden"));
+            r.turnierleiterId = 4;
+            const bool ohneId = waehle(r).contains(QStringLiteral("keine DTV-ID"));
+            t.wettbewerbsart = "Solo";
+            r.turnierleiterId = 1;
+            const bool jmd = waehle(r).contains(QStringLiteral("TL-JMD"));
+            leitungslizenzErsatz() = {};
+            pruefe(gut && ohneTl && unbekannt && ohneId && jmd,
+                   QStringLiteral("ESV-Lizenzen: Warnung bei Turnierleiter, Beisitzer und Chairperson ohne gültige Turnierleiterlizenz"));
+        }
 
         // Dieselbe Startliste noch einmal: Vorschau, dann übernehmen; Abmeldung im Programm bleibt.
         if (inhalt) {
@@ -644,6 +714,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     }
     exportErsatz().lizenz = alteLizenz;
     setzeGeheimspeicher(nullptr);
+    setzeEsvBestandDatei({});
     einst.remove(QStringLiteral("esvNetz"));
     if (adresseVorher.isValid())
         einst.setValue(QStringLiteral("esvNetz/adresse"), adresseVorher);

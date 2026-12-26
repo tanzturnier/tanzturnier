@@ -9,6 +9,8 @@ QT_TRANSLATE_NOOP("Kern", "Nach Rückzügen oder Disqualifikationen kommen alle 
 QT_TRANSLATE_NOOP("Kern", "Höchstens %1 Paare können weiterkommen: Die übrigen sind zurückgezogen oder disqualifiziert."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 nachgemeldet."),
 QT_TRANSLATE_NOOP("Kern", "Startliste der ESV"),
+QT_TRANSLATE_NOOP("Kern", "Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach."),
+QT_TRANSLATE_NOOP("Kern", "Bei Formationen und Gruppen kann eine Stichrunde das Ergebnis noch ändern; hochgeladen wird nur das Endergebnis."),
 QT_TRANSLATE_NOOP("Kern", "Die ESV erlaubt zu diesem Turnier keine Nachmeldungen. Mittanzende Sieger und Aufsteiger bitte im Check-in als solche nachmelden."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 nachgemeldet als %2."),
 QT_TRANSLATE_NOOP("Kern", "Aufsteiger"),

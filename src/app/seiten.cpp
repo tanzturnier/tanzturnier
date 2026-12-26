@@ -1,4 +1,5 @@
 #include "seiten.h"
+#include "esvlizenzen.h"
 #include "startnummerndialog.h"
 
 #include "anzeigenamen.h"
@@ -61,6 +62,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <utility>
 #include <cmath>
 #include <map>
 #include <numeric>
@@ -1909,8 +1911,9 @@ void TurnierSeite::rolleGewaehlt()
         fuelleRollen(); // abgelehnt: Auswahl zurücksetzen
         return;
     }
-    t->rollen = neu;
+    const Rollen vorher = std::exchange(t->rollen, neu);
     m_k.geaendert();
+    warneLeitungslizenz(this, *m_k.v, *t, vorher);
 }
 
 // ---------------------------------------------------------------------------

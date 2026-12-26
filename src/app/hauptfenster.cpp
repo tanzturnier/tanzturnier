@@ -32,6 +32,7 @@
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
 #include "esvausfaelle.h"
+#include "esvlizenzen.h"
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
 #include "wdsflizenzen.h"
@@ -1207,6 +1208,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("ESV-&Ausfallmeldung speichern …"), this,
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), true); });
     turnier->addAction(tr("ESV: Ausgefallene Turniere mel&den …"), this, &Hauptfenster::esvAusfaelleMelden);
+    turnier->addAction(tr("ESV: Li&zenzträger suchen …"), this,
+                       [this] { EsvLizenzsucheDialog(esvLizenzjahr(m_veranstaltung), this).exec(); });
     turnier->addSeparator();
     turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, &Hauptfenster::wdsfUebernehmen);
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,

@@ -1,5 +1,6 @@
 #include "esvveranstaltung.h"
 
+#include "esvlizenzen.h"
 #include "exportdialoge.h"
 
 #include "esvzugang.h"
@@ -110,6 +111,7 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
     connect(&m_lader, &EsvVeranstaltungslader::datenGeladen, this, [this](const EsvVeranstaltungsdaten &daten) {
         m_laedt = false;
         m_daten = daten;
+        merkeEsvBestand(daten);
         m_datenDa = true;
         m_turniere->clear();
         int moeglich = 0;
@@ -131,6 +133,8 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
         QString text = tr("%1 von %2 Turnieren lassen sich übernehmen.").arg(moeglich).arg(daten.veranstaltung.turniere.size());
         if (daten.startliste.status == 0 || daten.startliste.status == 1)
             text += QLatin1Char(' ') + tr("Der Meldestand ist bei der ESV noch nicht final.");
+        for (const QString &h : daten.hinweise)
+            text += QLatin1Char(' ') + h;
         zeige(text);
         aktualisiere();
     });
@@ -260,8 +264,10 @@ EsvStartlisteDialog::EsvStartlisteDialog(const Veranstaltung &v, QWidget *eltern
         zeige(!b.fehler.isEmpty() ? b.fehler
                                   : tr("Meldestand der ESV: %1.").arg(esvMeldestandText(daten.startliste.status)) + QLatin1Char(' ') + esvAbgleichText(b),
               !b.fehler.isEmpty());
-        m_hinweise->setPlainText(b.hinweise.join(QLatin1Char('\n')));
-        m_hinweise->setVisible(!b.hinweise.isEmpty());
+        merkeEsvBestand(daten);
+        const QStringList hinweise = daten.hinweise + b.hinweise;
+        m_hinweise->setPlainText(hinweise.join(QLatin1Char('\n')));
+        m_hinweise->setVisible(!hinweise.isEmpty());
         if (b.fehler.isEmpty())
             m_uebernehmen->setDefault(true);
     });

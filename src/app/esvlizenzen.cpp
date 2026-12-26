@@ -5,17 +5,28 @@
 #include "esv/esvimport.h"
 #include "kern/stammdaten.h"
 #include "esvzugang.h"
+#include "kern/regelfassung.h"
+#include "systemmeldung.h"
+#include "upload/zugangsdaten.h"
 #include "systemfarben.h"
 
 #include <QDate>
 #include <QDateTime>
 #include <QDialogButtonBox>
+#include <QFile>
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
+#include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <optional>
 
 namespace tz {
 
@@ -90,13 +101,122 @@ QString EsvIdPruefer::Ergebnis::text() const
     return unbekannt ? EsvLizenzDialog::tr("der ESV unbekannt") : fehler;
 }
 
+namespace {
+const QString kBestandKonto = QStringLiteral("esv-bestand|schluessel");
+
+QByteArray bestandSchluessel(bool anlegen)
+{
+    if (const auto da = geheimspeicher().lies(kBestandKonto, anlegen))
+        return QByteArray::fromBase64(da->toLatin1());
+    if (!anlegen)
+        return {};
+    QByteArray neu(32, '\0');
+    std::generate(neu.begin(), neu.end(), [] { return static_cast<char>(QRandomGenerator::system()->bounded(256)); });
+    QString grund;
+    return geheimspeicher().schreibe(kBestandKonto, QString::fromLatin1(neu.toBase64()), geheimspeicher().dauerhaftMoeglich(), &grund) ? neu : QByteArray();
+}
+} // namespace
+
+void merkeEsvBestand(const EsvVeranstaltungsdaten &daten)
+{
+    if (daten.lizenztraeger.isEmpty())
+        return;
+    EsvBestand b;
+    b.setzeLizenztraeger(daten.lizenztraeger, daten.lizenzjahr);
+    b.geladen = QDateTime::currentDateTimeUtc();
+    speichereEsvBestand(b, bestandSchluessel(true), esvBestandDatei());
+}
+
+EsvBestand esvBestand()
+{
+    EsvBestand b;
+    if (QFile::exists(esvBestandDatei())) // sonst den Geheimspeicher nicht anfassen
+        ladeEsvBestand(b, bestandSchluessel(false), esvBestandDatei());
+    return b;
+}
+
+QString leitungslizenzWarnung(const Funktionaer &f, const Turnier &t, const EsvBestand &bestand)
+{
+    if (verbandDesTurniers(t) == Verband::WDSF)
+        return {};
+    const QString name = f.name.empty() ? EsvLizenzDialog::tr("ohne Namen") : qs(f.name), id = qs(f.verbandsId).trimmed();
+    if (id.isEmpty())
+        return t.ausEsv ? EsvLizenzDialog::tr("%1 hat keine DTV-ID. Ob eine gültige Turnierleiterlizenz vorliegt, lässt sich nicht prüfen.").arg(name) : QString();
+    const int jahr = QDate::fromString(qs(t.datum), Qt::ISODate).year();
+    const auto passt = [&](int j) { return jahr < 2000 || j == jahr; };
+    EsvLizenzstand s = f.esvLizenzen;
+    if (s.abgerufen.empty() || !passt(s.jahr))
+        s = bestand.hatLizenztraeger() && passt(bestand.lizenzjahr()) ? standAus(bestand.lizenztraeger(id), bestand.lizenzjahr()) : EsvLizenzstand{};
+    if (s.abgerufen.empty())
+        return t.ausEsv ? EsvLizenzDialog::tr("Zu %1 (%2) liegen für das Jahr des Turniers keine Lizenzdaten der ESV vor. Bitte die Startliste der ESV aktualisieren.").arg(name, id)
+                        : QString();
+    if (s.unbekannt)
+        return EsvLizenzDialog::tr("%1 (%2) ist unter den Lizenzträgern der ESV nicht zu finden.").arg(name, id);
+    const std::string noetig = esvIstJmd(qs(t.wettbewerbsart)) ? "TL-JMD" : "TL";
+    if (std::find(s.lizenzen.begin(), s.lizenzen.end(), noetig) != s.lizenzen.end())
+        return {};
+    return EsvLizenzDialog::tr("%1 (%2) hat laut ESV keine gültige Turnierleiterlizenz „%3“ (geführt: %4).").arg(name, id, qs(noetig), esvLizenztext(s));
+}
+
+std::function<void(const QString &)> &leitungslizenzErsatz()
+{
+    static std::function<void(const QString &)> f;
+    return f;
+}
+
+void warneLeitungslizenz(QWidget *eltern, const Veranstaltung &v, const Turnier &t, const Rollen &vorher)
+{
+    QStringList texte;
+    std::optional<EsvBestand> bestand; // nur laden, wenn sich etwas geändert hat
+    const auto pruefe = [&](int id, bool schonDa, const QString &rolle) {
+        const Funktionaer *f = id && !schonDa ? findeFunktionaer(v, id) : nullptr;
+        if (!f)
+            return;
+        if (!bestand)
+            bestand = esvBestand();
+        if (const QString w = leitungslizenzWarnung(*f, t, *bestand); !w.isEmpty())
+            texte << QStringLiteral("%1: %2").arg(rolle, w);
+    };
+    pruefe(t.rollen.turnierleiterId, t.rollen.turnierleiterId == vorher.turnierleiterId, EsvLizenzDialog::tr("Turnierleiter"));
+    for (int id : t.rollen.beisitzerIds)
+        pruefe(id, std::find(vorher.beisitzerIds.begin(), vorher.beisitzerIds.end(), id) != vorher.beisitzerIds.end(), EsvLizenzDialog::tr("Beisitzer"));
+    pruefe(t.rollen.chairmanId, t.rollen.chairmanId == vorher.chairmanId, EsvLizenzDialog::tr("Chairperson"));
+    if (texte.isEmpty())
+        return;
+    if (leitungslizenzErsatz())
+        return leitungslizenzErsatz()(texte.join(QLatin1Char('\n')));
+    Systemmeldung::warning(eltern, EsvLizenzDialog::tr("Turnierleiterlizenz prüfen"), texte.join(QLatin1Char('\n')));
+}
+
 bool EsvIdPruefer::pruefe(const QString &dtvId, int jahr, std::function<void(const Ergebnis &)> antwort)
 {
-    if (dtvId.trimmed().isEmpty() || !richteEsvEin(m_client, false))
+    const QString id = dtvId.trimmed();
+    if (id.isEmpty())
         return false;
+    // Der Bestand antwortet sofort; ohne Namen (Fassung 1.6.2) oder für ein anderes Jahr nur, wenn die ESV nicht hilft.
+    const EsvBestand bestand = esvBestand();
+    Ergebnis ort;
+    if (const EsvLizenztraeger *l = bestand.lizenztraeger(id)) {
+        ort.gefunden = true;
+        ort.daten = *l;
+        ort.jahr = bestand.lizenzjahr();
+    }
+    const bool passt = ort.gefunden && (jahr <= 0 || ort.jahr == jahr);
+    if ((passt && !ort.daten.nachname.isEmpty()) || !richteEsvEin(m_client, false)) {
+        if (!passt)
+            return false;
+        ++m_offen;
+        QTimer::singleShot(0, this, [this, ort, antwort = std::move(antwort)] {
+            --m_offen;
+            antwort(ort);
+        });
+        return true;
+    }
     ++m_offen;
-    m_client.funktionaer(dtvId.trimmed(), jahr, [this, jahr, antwort = std::move(antwort)](const EsvErgebnis<EsvLizenztraeger> &e) {
+    m_client.funktionaer(id, jahr, [this, jahr, passt, ort, antwort = std::move(antwort)](const EsvErgebnis<EsvLizenztraeger> &e) {
         --m_offen;
+        if (passt && !e.ok() && e.fehler.art != EsvFehler::Art::NichtGefunden)
+            return antwort(ort); // ohne Netz: der Bestand
         Ergebnis r;
         r.jahr = antwortjahr(m_client, jahr);
         r.gefunden = e.ok();
@@ -106,6 +226,63 @@ bool EsvIdPruefer::pruefe(const QString &dtvId, int jahr, std::function<void(con
         antwort(r);
     });
     return true;
+}
+
+EsvLizenzsucheDialog::EsvLizenzsucheDialog(int lizenzjahr, QWidget *eltern) : QDialog(eltern), m_jahr(lizenzjahr)
+{
+    setWindowTitle(tr("Lizenzträger der ESV suchen"));
+    auto *l = new QVBoxLayout(this);
+    auto *was = new QLabel(tr("Sucht mit der vollständigen DE-Nummer. Eine Suche nach Namen lässt der DTV nicht zu."), this);
+    was->setWordWrap(true);
+    l->addWidget(was);
+    auto *zeile = new QHBoxLayout;
+    m_nummer = new QLineEdit(this);
+    m_nummer->setPlaceholderText(QStringLiteral("DE…"));
+    m_nummer->setAccessibleName(tr("DE-Nummer"));
+    m_suchen = new QPushButton(tr("Suchen"), this);
+    m_suchen->setDefault(true);
+    zeile->addWidget(m_nummer, 1);
+    zeile->addWidget(m_suchen);
+    l->addLayout(zeile);
+    m_ergebnis = new QLabel(this);
+    m_ergebnis->setWordWrap(true);
+    m_ergebnis->setMinimumWidth(420);
+    l->addWidget(m_ergebnis, 1);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    knoepfe->button(QDialogButtonBox::Close)->setAutoDefault(false);
+    l->addWidget(knoepfe);
+    connect(m_suchen, &QPushButton::clicked, this, &EsvLizenzsucheDialog::suche);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+}
+
+void EsvLizenzsucheDialog::suche()
+{
+    const auto zeige = [this](const QString &text, bool fehler) {
+        m_ergebnis->setText(text);
+        setzeTextrolle(m_ergebnis, fehler ? Farbrolle::Fehler : Farbrolle::Keine);
+    };
+    const QString id = m_nummer->text().simplified().remove(QLatin1Char(' ')).toUpper();
+    static const QRegularExpression muster(QStringLiteral("^DE[0-9]{6,}$"));
+    if (!muster.match(id).hasMatch())
+        return zeige(tr("Bitte die vollständige DE-Nummer eingeben, zum Beispiel DE123456789."), true);
+    m_suchen->setEnabled(false);
+    zeige(tr("Suche %1 …").arg(id), false);
+    const bool fragt = m_pruefer.pruefe(id, m_jahr, [this, id, zeige](const EsvIdPruefer::Ergebnis &e) {
+        m_suchen->setEnabled(true);
+        if (!e.gefunden)
+            return zeige(QStringLiteral("%1: %2").arg(id, e.text()), true);
+        const EsvLizenztraeger &l = e.daten;
+        const QString name = QStringList{l.titel, l.vorname, l.nachname}.join(QLatin1Char(' ')).simplified();
+        QStringList t{QStringLiteral("%1   %2").arg(id, name.isEmpty() ? tr("(die ESV nennt keinen Namen)") : name)};
+        if (!l.club.name.isEmpty())
+            t << (l.club.ltv.name.isEmpty() ? l.club.name : QStringLiteral("%1 (%2)").arg(l.club.name, l.club.ltv.name));
+        t << e.text() + QStringLiteral(" (%1)").arg(e.jahr);
+        zeige(t.join(QLatin1Char('\n')), e.auffaellig());
+    });
+    if (!fragt) {
+        m_suchen->setEnabled(true);
+        zeige(tr("%1 ist im geladenen Bestand nicht enthalten, und ein Zugang zur ESV ist nicht hinterlegt.").arg(id), true);
+    }
 }
 
 EsvLizenzDialog::EsvLizenzDialog(Veranstaltung &v, QWidget *eltern) : QDialog(eltern), m_v(v)

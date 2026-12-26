@@ -246,6 +246,31 @@ QString gesperrtText(const EsvStarter &es, const Turnier &t)
     return EsvVeranstaltungslader::tr("%1: Startsperre laut ESV, Meldung zu %2 entfernt.").arg(starterKurz(es), turnierKurz(t));
 }
 
+// Lizenzen aller Beteiligten mit DTV-ID aus der Gesamtliste; ohne ID wird nichts geprüft (1.4.2).
+void merkeLizenzen(Veranstaltung &v, const EsvVeranstaltungsdaten &daten)
+{
+    if (daten.lizenztraeger.isEmpty())
+        return;
+    QHash<QString, const EsvLizenztraeger *> nach;
+    for (const EsvLizenztraeger &l : daten.lizenztraeger)
+        nach.insert(l.id, &l);
+    const auto merke = [&](const std::string &id, EsvLizenzstand &ziel) {
+        if (id.empty())
+            return;
+        const EsvLizenztraeger *l = nach.value(QString::fromStdString(id));
+        ziel = {};
+        ziel.abgerufen = ss(QDate::currentDate().toString(Qt::ISODate));
+        ziel.jahr = daten.lizenzjahr;
+        ziel.unbekannt = !l;
+        for (const QString &x : l ? l->lizenzen : QStringList())
+            ziel.lizenzen.push_back(ss(x));
+    };
+    for (Wertungsrichter &w : v.wertungsrichter)
+        merke(w.verbandsId, w.esvLizenzen);
+    for (Funktionaer &f : v.funktionaere)
+        merke(f.verbandsId, f.esvLizenzen);
+}
+
 } // namespace
 
 Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QList<int> &auswahl, EsvImportbericht *bericht)
@@ -460,6 +485,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         }
     }
     b.wertungsrichter = static_cast<int>(v.wertungsrichter.size());
+    merkeLizenzen(v, daten);
     normalisiere(v);
     if (bericht)
         *bericht = b;
@@ -663,6 +689,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             b.hinweise << L::tr("%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.").arg(esvTurnierKurz(et)).arg(et.id);
     v.esv.status = daten.startliste.status;
     v.esv.geladen = ss(QDateTime::currentDateTime().toString(Qt::ISODate));
+    merkeLizenzen(v, daten);
     normalisiere(v);
     return b;
 }
@@ -734,7 +761,7 @@ void EsvVeranstaltungslader::ladeDaten(int veranstaltung)
             return fehler(e.fehler);
         m_daten.veranstaltung = e.wert;
         if (--m_offen == 0)
-            emit datenGeladen(m_daten);
+            ladeZusatz(lauf);
     });
     m_client.startliste(veranstaltung, [this, lauf, fehler](const EsvErgebnis<EsvStartliste> &e) {
         if (lauf != m_lauf)
@@ -743,7 +770,30 @@ void EsvVeranstaltungslader::ladeDaten(int veranstaltung)
             return fehler(e.fehler);
         m_daten.startliste = e.wert;
         if (--m_offen == 0)
-            emit datenGeladen(m_daten);
+            ladeZusatz(lauf);
+    });
+}
+
+void EsvVeranstaltungslader::ladeZusatz(int lauf)
+{
+    // Das Lizenzjahr ist das der Veranstaltung; 1.6.2 kennt nur das laufende.
+    const int jahr = m_client.version() == esv::Version::V1_6_2 || !m_daten.veranstaltung.von.isValid() ? QDate::currentDate().year()
+                                                                                                        : m_daten.veranstaltung.von.year();
+    const auto fertig = [this] {
+        m_daten.lizenztraeger = m_lizenztraeger;
+        m_daten.lizenzjahr = m_lizenzjahr;
+        emit datenGeladen(m_daten);
+    };
+    if (m_lizenzjahr == jahr && !m_lizenztraeger.isEmpty())
+        return fertig();
+    m_client.funktionaere(jahr, [this, lauf, jahr, fertig](const EsvErgebnis<QList<EsvLizenztraeger>> &e) {
+        if (lauf != m_lauf)
+            return;
+        m_lizenztraeger = e.ok() ? e.wert : QList<EsvLizenztraeger>();
+        m_lizenzjahr = m_lizenztraeger.isEmpty() ? 0 : jahr;
+        if (m_lizenztraeger.isEmpty())
+            m_daten.hinweise << tr("Die Lizenzträger der ESV ließen sich nicht laden: %1").arg(e.ok() ? tr("Die Liste ist leer.") : e.fehler.text);
+        fertig();
     });
 }
 

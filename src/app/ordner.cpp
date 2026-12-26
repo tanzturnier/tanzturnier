@@ -92,7 +92,7 @@ QStringList anNachbartagen(const QList<Veranstaltungseintrag> &liste, const QDat
         return r;
     for (const Veranstaltungseintrag &e : liste) {
         const QDate a = QDate::fromString(e.datumVon, Qt::ISODate), b = QDate::fromString(e.datumBis, Qt::ISODate);
-        if (e.pfad == ausser || !e.lesbar || !a.isValid() || e.titel.startsWith(QStringLiteral("Test:")))
+        if ((!ausser.isEmpty() && e.pfad == ausser) || !e.lesbar || !a.isValid() || e.titel.startsWith(QStringLiteral("Test:")))
             continue;
         if ((b.isValid() ? b : a).addDays(1) == von || ende.addDays(1) == a)
             r << e.titel;

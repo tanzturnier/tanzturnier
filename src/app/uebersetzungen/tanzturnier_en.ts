@@ -5558,6 +5558,14 @@
         <source>Die ESV erlaubt zu diesem Turnier keine Nachmeldungen. Mittanzende Sieger und Aufsteiger bitte im Check-in als solche nachmelden.</source>
         <translation>The ESV does not allow late entries for this competition. Please enter winners dancing on and promoted couples as such at check-in.</translation>
     </message>
+    <message>
+        <source>Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach.</source>
+        <translation>This round is followed by a redance or a small final; uploading is possible only afterwards.</translation>
+    </message>
+    <message>
+        <source>Bei Formationen und Gruppen kann eine Stichrunde das Ergebnis noch ändern; hochgeladen wird nur das Endergebnis.</source>
+        <translation>For formations and groups a tie-break round can still change the result; only the final result is uploaded.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -9786,6 +9794,18 @@ Im zweiten Sicherungsziel bleiben %1 Sicherungen liegen:
         <source>Für den Abruf braucht das Programm das API-Token der WDSF. Es wird im nächsten Schritt eingetragen und lässt sich später über „Zugangsdaten DTV/WDSF …“ ändern.</source>
         <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under “DTV/WDSF credentials …”.</translation>
     </message>
+    <message>
+        <source>Andere Veranstaltung am Vor- oder Folgetag</source>
+        <translation>Another event on the day before or after</translation>
+    </message>
+    <message>
+        <source>Am Tag davor oder danach ist schon eine andere Veranstaltung erfasst: %1.
+
+Eine mehrtägige Veranstaltung gehört in eine gemeinsame Datei, sonst gehen Startbuchdaten nicht von einem Tag auf den nächsten über.</source>
+        <translation>Another event is already recorded for the day before or after: %1.
+
+An event lasting several days belongs in one file, otherwise start book data does not carry over from one day to the next.</translation>
+    </message>
 </context>
 <context>
     <name>tz::CheckinFenster</name>
@@ -11724,6 +11744,77 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <source>Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Die Lizenzen merkt sich die Veranstaltung mit dem Tag des Abrufs. Ob eine Lizenz für ein Turnier ausreicht, ist hier nicht geprüft.</source>
         <translation>Looks up the licence holder at the ESV for every person with a DTV ID. “Apply master data” writes name, club, regional association, nation and WDSF ID from the ESV into the event. The event keeps the licences together with the day of the lookup. Whether a licence is sufficient for a competition is not checked here.</translation>
     </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>without a name</translation>
+    </message>
+    <message>
+        <source>%1 hat keine DTV-ID. Ob eine gültige Turnierleiterlizenz vorliegt, lässt sich nicht prüfen.</source>
+        <translation>%1 has no DTV ID. Whether they hold a valid Tournament Director licence cannot be checked.</translation>
+    </message>
+    <message>
+        <source>Zu %1 (%2) liegen für das Jahr des Turniers keine Lizenzdaten der ESV vor. Bitte die Startliste der ESV aktualisieren.</source>
+        <translation>There is no ESV licence data for %1 (%2) for the year of the competition. Please update the ESV start list.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) ist unter den Lizenzträgern der ESV nicht zu finden.</source>
+        <translation>%1 (%2) cannot be found among the ESV licence holders.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) hat laut ESV keine gültige Turnierleiterlizenz „%3“ (geführt: %4).</source>
+        <translation>According to the ESV, %1 (%2) has no valid Tournament Director licence “%3” (listed: %4).</translation>
+    </message>
+    <message>
+        <source>Turnierleiter</source>
+        <translation>Tournament Director</translation>
+    </message>
+    <message>
+        <source>Beisitzer</source>
+        <translation>Assessor</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Turnierleiterlizenz prüfen</source>
+        <translation>Check Tournament Director licence</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvLizenzsucheDialog</name>
+    <message>
+        <source>Lizenzträger der ESV suchen</source>
+        <translation>Find ESV licence holder</translation>
+    </message>
+    <message>
+        <source>Sucht mit der vollständigen DE-Nummer. Eine Suche nach Namen lässt der DTV nicht zu.</source>
+        <translation>Searches by the complete DE number. The DTV does not permit searching by name.</translation>
+    </message>
+    <message>
+        <source>DE-Nummer</source>
+        <translation>DE number</translation>
+    </message>
+    <message>
+        <source>Suchen</source>
+        <translation>Search</translation>
+    </message>
+    <message>
+        <source>Bitte die vollständige DE-Nummer eingeben, zum Beispiel DE123456789.</source>
+        <translation>Please enter the complete DE number, for example DE123456789.</translation>
+    </message>
+    <message>
+        <source>Suche %1 …</source>
+        <translation>Searching for %1 …</translation>
+    </message>
+    <message>
+        <source>(die ESV nennt keinen Namen)</source>
+        <translation>(the ESV gives no name)</translation>
+    </message>
+    <message>
+        <source>%1 ist im geladenen Bestand nicht enthalten, und ein Zugang zur ESV ist nicht hinterlegt.</source>
+        <translation>%1 is not in the downloaded data, and no ESV access is configured.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvStartlisteDialog</name>
@@ -11866,6 +11957,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>%1: Startsperre laut ESV, Meldung zu %2 entfernt.</source>
         <translation>%1: start ban according to the ESV, entry for %2 removed.</translation>
+    </message>
+    <message>
+        <source>Die Lizenzträger der ESV ließen sich nicht laden: %1</source>
+        <translation>The ESV licence holders could not be loaded: %1</translation>
+    </message>
+    <message>
+        <source>Die Liste ist leer.</source>
+        <translation>The list is empty.</translation>
     </message>
 </context>
 <context>
@@ -13154,6 +13253,10 @@ Load it now?</translation>
             <numerusform>%n cancelled competition of this day has not been reported to the ESV yet. Report it now?</numerusform>
             <numerusform>%n cancelled competitions of this day have not been reported to the ESV yet. Report them now?</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>ESV: Li&amp;zenzträger suchen …</source>
+        <translation>ESV: Find li&amp;cence holder …</translation>
     </message>
 </context>
 <context>

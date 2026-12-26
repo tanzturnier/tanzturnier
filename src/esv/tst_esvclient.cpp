@@ -1,12 +1,15 @@
 // ESV-Schnittstelle im Netz: Leser der Antworten, beide Fassungen (1.6.2 und
 // 2.0.0-wip), Schutz der Zugangsdaten, Fehlercodes, Uploads, Import.
 // Gegenstelle ist der Nachbau (esvattrappe). Daten erfunden.
+#include "esv/esvbestand.h"
 #include "esv/esvattrappe.h"
 #include "esv/esvclient.h"
 #include "esv/esvimport.h"
 #include "esv/esvjson.h"
 #include "kern/stammdaten.h"
 
+#include <QFile>
+#include <QTemporaryDir>
 #include <QCryptographicHash>
 #include <QJsonValue>
 #include <QSignalSpy>
@@ -772,11 +775,69 @@ private slots:
         QCOMPARE(b.starter, 2);
         QCOMPARE(b.meldungen, 2);
 
+        // Alle Lizenzträger kommen mit der Startliste (DTV 1.4) und stehen bei den Beteiligten
+        QVERIFY(a.api.anfragen.join(QLatin1Char('\n')).contains(QStringLiteral("GET /api/v1/funktionaere/2027")));
+        QCOMPARE(daten.lizenzjahr, 2027);
+        QVERIFY(daten.hinweise.isEmpty() && daten.lizenztraeger.size() >= 3);
+        QCOMPARE(findeFunktionaer(v, std.rollen.turnierleiterId)->esvLizenzen.lizenzen, std::vector<std::string>{"TL"});
+        QCOMPARE(findeFunktionaer(v, std.rollen.turnierleiterId)->esvLizenzen.jahr, 2027);
+
         // Fehler beim Laden
         QSignalSpy fehler(&lader, &EsvVeranstaltungslader::fehlgeschlagen);
         lader.ladeDaten(1);
         QTRY_COMPARE(fehler.size(), 1);
         QCOMPARE(geladen.size(), 1);
+    }
+
+    // DTV 1.4, 1.4.1: verschlüsselt, nur mit DE-Nummer, nach sieben Tagen gelöscht
+    void bestandDerLizenztraeger()
+    {
+        QTemporaryDir ordner;
+        const QString datei = ordner.filePath(QStringLiteral("esv/bestand.tze"));
+        const QByteArray schluessel(32, 'k');
+        EsvLizenztraeger l;
+        l.id = QStringLiteral("DE100000007");
+        l.titel = QStringLiteral("Dr.");
+        l.vorname = QStringLiteral("Theo");
+        l.nachname = QStringLiteral("Tanne");
+        l.wdsfMin = QStringLiteral("10090007");
+        l.club.name = QStringLiteral("TSC Erfunden");
+        l.club.ltv.name = QStringLiteral("TBW");
+        l.staat = QStringLiteral("GER");
+        l.lizenzen = QStringList{QStringLiteral("TL"), QStringLiteral("WR-A-Std")};
+        EsvBestand b, zurueck;
+        b.setzeLizenztraeger({l}, 2027);
+        b.geladen = QDateTime(QDate(2027, 3, 1), QTime(12, 0), Qt::UTC);
+        QVERIFY(!speichereEsvBestand(b, "kurz", datei));
+        QVERIFY(speichereEsvBestand(b, schluessel, datei));
+        QFile f(datei);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QByteArray roh = f.readAll();
+        f.close();
+        QVERIFY(!roh.contains("Tanne") && !roh.contains("DE1000") && qUncompress(roh.mid(31)).isEmpty());
+
+        const QDateTime tag3 = b.geladen.addDays(3);
+        QVERIFY(ladeEsvBestand(zurueck, schluessel, datei, tag3));
+        QCOMPARE(zurueck.lizenzjahr(), 2027);
+        QCOMPARE(zurueck.geladen, b.geladen);
+        const EsvLizenztraeger *x = zurueck.lizenztraeger(QStringLiteral(" de100000007 "));
+        QVERIFY(x && x->nachname == l.nachname && x->titel == l.titel && x->club.ltv.name == l.club.ltv.name && x->lizenzen == l.lizenzen
+                && x->wdsfMin == l.wdsfMin && x->staat == l.staat);
+        // Weder Name noch Teil der Nummer finden etwas
+        for (const char *s : {"Tanne", "Theo Tanne", "DE10000000", "100000007", ""})
+            QVERIFY(!zurueck.lizenztraeger(QString::fromLatin1(s)));
+        // Falscher Schlüssel, veränderte Datei
+        QVERIFY(!ladeEsvBestand(zurueck, QByteArray(32, 'x'), datei, tag3) && !zurueck.hatLizenztraeger());
+        roh[40] = static_cast<char>(roh.at(40) ^ 1);
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write(roh) == roh.size());
+        f.close();
+        QVERIFY(!ladeEsvBestand(zurueck, schluessel, datei, tag3) && !zurueck.hatLizenztraeger());
+        // Frist: am siebten Tag weg, auch ohne Schlüssel
+        QVERIFY(speichereEsvBestand(b, schluessel, datei));
+        QVERIFY(!loescheAbgelaufenenEsvBestand(datei, b.geladen.addDays(7).addSecs(-1)) && QFile::exists(datei));
+        QVERIFY(loescheAbgelaufenenEsvBestand(datei, b.geladen.addDays(7)) && !QFile::exists(datei));
+        QVERIFY(speichereEsvBestand(b, schluessel, datei));
+        QVERIFY(!ladeEsvBestand(zurueck, schluessel, datei, b.geladen.addDays(8)) && !QFile::exists(datei));
     }
 
     // Startliste noch einmal in dieselbe Veranstaltung (Zertifizierungsanforderungen 1.2 bis 1.2.4, 1.2.10)

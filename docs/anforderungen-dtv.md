@@ -19,7 +19,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 23 erfüllt, 6 teilweise, 7 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 26 erfüllt, 4 teilweise, 6 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
@@ -32,9 +32,9 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.2.5 | Verwarnung wegen Schrittbegrenzung je Turnierart am Paar speichern | erfüllt | `Startbuchstand::verwarnungSchritt`, dazu die Vermerke der Runden |
 | 1.2.6 | Höhere Startklasse von Doppelstartern | erfüllt | `Starter::startbuch` |
 | 1.2.9 | Stammdaten von Startern und Lizenzträgern nicht bearbeitbar | erfüllt | `ausEsv` an Startern, Wertungsrichtern und Turnierleitung sperrt Namen, Verein, IDs. Frei bleiben Startnummer, WDSF-ID, Musikthema, Trainer; an Lizenzträgern die DTV-ID, mit ihr wechselt die Person |
-| 1.4 | Alle Lizenzträger zusammen mit der Startliste laden | fehlt | Aufruf im Client vorhanden, in der Oberfläche nicht angeschlossen |
-| 1.4.1 | Lizenzträger nach ID suchen; Suche vom Namen zur ID ist verboten | teilweise | Abfrage online beim Eintragen der ID; ohne Netz nicht |
-| 1.4.2 | TL, BS, Chairperson auf Turnierleiterlizenz prüfen und deutlich warnen | teilweise | Lizenzen werden angezeigt, fehlende rot. Ob eine Turnierleiterlizenz dabei ist, prüft nichts |
+| 1.4 | Alle Lizenzträger zusammen mit der Startliste laden | erfüllt | Kommt mit jeder Startliste (`EsvVeranstaltungslader`); verschlüsselt auf dem Rechner (`esv/esvbestand.*`), Schlüssel im Geheimspeicher, nach sieben Tagen gelöscht |
+| 1.4.1 | Lizenzträger nach ID suchen; Suche vom Namen zur ID ist verboten | erfüllt | Turnier → „ESV: Lizenzträger suchen …“ und beim Eintragen der DTV-ID, auch ohne Netz. Nur mit vollständiger DE-Nummer; keine Suche nach Namen, keine Liste, kein Export |
+| 1.4.2 | TL, BS, Chairperson auf Turnierleiterlizenz prüfen und deutlich warnen | erfüllt | `warneLeitungslizenz` bei jeder Wahl von TL, BS und Chairperson. Annahme: JMD-Turniere verlangen `TL-JMD`, alle anderen `TL` |
 | 1.5 | Aufstiegstabelle laden | fehlt | Nur im Client; siehe „TSO 2027“ |
 | 1.6 | Endergebnis hochladen, Antwort anzeigen, Kennzeichen `endergebnis`, Tänze in Turnierreihenfolge | erfüllt | `ergebnis.cpp`, ESV-Dialog |
 | 1.7.1 | Zwischenergebnis: Antwort anzeigen, `endergebnis` nicht wahr | erfüllt | ESV-Dialog |
@@ -94,8 +94,8 @@ Unabhängig von der Aufstiegsfrage:
 1. (gebaut 2026-12-26) Startliste in eine bestehende Veranstaltung laden, Status speichern und warnen, Startsperren entfernen, Vorrang von „entschuldigt“ (1.2 bis 1.2.4).
 2. (gebaut 2026-12-26) Verwarnungen wegen Schrittbegrenzung je Turnierart über die Veranstaltung führen und drucken (1.2.5, 2.5, 4.5).
 3. (gebaut 2026-12-26) Stammdaten aus der ESV sperren, Nachmeldung je Turnier nach dem Kennzeichen, Upload nur für importierte Turniere (1.1, 1.2.9, 5.1).
-4. Lizenzträger gesamt laden, Turnierleiterlizenz prüfen (1.4 bis 1.4.2).
-5. Klassenprüfung beim Turnierstart, Sammelmeldung ausgefallener Turniere, Warnung bei Nachbarveranstaltungen (1.8, 2.7, 2.8).
+4. (gebaut 2026-12-26) Lizenzträger gesamt laden, Turnierleiterlizenz prüfen (1.4 bis 1.4.2).
+5. (gebaut 2026-12-26) Klassenprüfung beim Turnierstart, Sammelmeldung ausgefallener Turniere, Warnung bei Nachbarveranstaltungen (1.8, 2.7, 2.8).
 
 ## Fragen an die DTV-Geschäftsstelle
 

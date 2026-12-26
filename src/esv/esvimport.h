@@ -17,6 +17,10 @@ namespace tz {
 struct EsvVeranstaltungsdaten {
     EsvVeranstaltung veranstaltung;
     EsvStartliste startliste;
+    // Alle Lizenzträger, zusammen mit der Startliste geladen (1.4); leer = nicht geliefert, siehe `hinweise`.
+    QList<EsvLizenztraeger> lizenztraeger;
+    int lizenzjahr = 0;
+    QStringList hinweise; // was beim Laden der Zusatzlisten nicht ging
 };
 
 // Übernimmt das Programm dieses Turnier? Einzelwettbewerbe Standard, Latein
@@ -33,6 +37,7 @@ QString esvLigaLang(const QString &schluessel);        // „1BL“ → „1. Bu
 // Wettbewerbsart im Programm: „FormationStdLat“ → „Formation“ (Regelwerksdatei);
 // JMD behält den Schlüssel der ESV („FormationJMD“, „SmallGroup“, „Solo“, „Duo“ …).
 QString esvWettbewerbsartIntern(const QString &schluessel);
+// JMD-Wettbewerb (Formation, Small Group, Solo, Duo)?
 bool esvIstJmd(const QString &wettbewerbsart);
 QString esvTurnierKurz(const EsvTurnier &t);           // „Hauptgruppe D Standard“, „Formation Hauptgruppe 1. Bundesliga Latein“
 
@@ -80,7 +85,8 @@ public:
     explicit EsvVeranstaltungslader(EsvClient &client, QObject *eltern = nullptr);
 
     void ladeListe();
-    void ladeDaten(int veranstaltung); // Veranstaltung und Startliste
+    // Veranstaltung, Startliste und alle Lizenzträger. Fehlen nur die Lizenzträger, kommt der Rest mit Hinweis.
+    void ladeDaten(int veranstaltung);
     void abbrechen();                  // danach kommt kein Signal mehr
 
 signals:
@@ -89,8 +95,12 @@ signals:
     void fehlgeschlagen(const QString &text);
 
 private:
+    void ladeZusatz(int lauf);
+
     EsvClient &m_client;
     EsvVeranstaltungsdaten m_daten;
+    QList<EsvLizenztraeger> m_lizenztraeger; // je Lader und Jahr nur einmal abrufen
+    int m_lizenzjahr = 0;
     int m_lauf = 0; // verwirft Antworten eines abgebrochenen Laufs
     int m_offen = 0;
 };

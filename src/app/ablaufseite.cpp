@@ -6,6 +6,7 @@
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
 #include "entscheidungsdialog.h"
+#include "esvlizenzen.h"
 #include "starterbezeichnung.h"
 
 #include "druckoptionen.h"
@@ -2725,9 +2726,10 @@ void AblaufSeite::rolleGewaehlt(bool beisitzer)
         fuellePruefung();
         return;
     }
-    t->rollen = r;
+    const Rollen vorher = std::exchange(t->rollen, r);
     geaendert();
     aktualisiereStatus();
+    warneLeitungslizenz(this, *m_k.v, *t, vorher);
 }
 
 void AblaufSeite::fuelleCheckin()

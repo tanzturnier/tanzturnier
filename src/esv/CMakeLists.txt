@@ -12,7 +12,7 @@ target_link_libraries(esv PUBLIC kern Qt6::Core)
 # ESV-Schnittstelle im Netz: lesen und senden, Fassungen 1.6.2 und 2.0.0-wip
 # (docs/schnittstelle-esv.md Abschnitt 9). Nur Qt Network, keine Oberfläche;
 # Zugangsdaten und Kennschlüssel reicht die App herein.
-add_library(esvnetz STATIC esvtypen.h esvjson.h esvjson.cpp esvclient.h esvclient.cpp esvimport.h esvimport.cpp)
+add_library(esvnetz STATIC esvtypen.h esvjson.h esvjson.cpp esvclient.h esvclient.cpp esvimport.h esvimport.cpp esvbestand.h esvbestand.cpp)
 target_include_directories(esvnetz PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(esvnetz PUBLIC esv kern Qt6::Core Qt6::Network)
 
