@@ -15,7 +15,7 @@ val schluesseldatei: String? = System.getenv("DIGI_KEYSTORE")
 
 android {
     namespace = "de.tanzturnier.digi"
-    compileSdk = 35
+    compileSdk = 37 // verlangt OkHttp 5; das Verhalten auf dem Gerät bestimmt targetSdk
 
     defaultConfig {
         applicationId = "de.tanzturnier.digi"
