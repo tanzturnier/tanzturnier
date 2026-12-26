@@ -3,7 +3,7 @@
 // der Kreuze, Solo und Duo nach Teilern mit Gleichstand, Startfolge nach
 // Startnummern, Verzicht auf die Vorrunde, Platzierungsrunde und Platzziffern.
 // Erwartete Werte sind von Hand aus dem Regeltext gerechnet. Annahmen J-A1 ff.:
-// docs/wettbewerbsarten/jmd.md, Abschnitt 8.
+// docs/wettbewerbsarten/jmc.md, Abschnitt 8.
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
 #include "kern/auslosung.h"
@@ -28,7 +28,7 @@ Turnier turnier(const std::string &art, const std::string &form, int starter, in
     Turnier t;
     t.wettbewerbsart = art;
     t.turnierform = form;
-    t.turnierart = "JMD";
+    t.turnierart = "JMC";
     t.startgruppe = "Hauptgruppe";
     t.startklasse = art == "FormationJMD" ? "Regionalliga" : art == "SmallGroup" ? "" : "A";
     t.taenze = {"Vortrag"};
@@ -311,7 +311,7 @@ private slots:
         v.turniere.push_back(turnier("Duo", "OT", 8));
         QVERIFY(legeErsteRundeAn(v.turniere[0], true, regeln(), &f));
         QTemporaryDir ordner;
-        const QString pfad = ordner.filePath("jmd.json");
+        const QString pfad = ordner.filePath("jmc.json");
         QVERIFY(speichere(v, pfad));
         Veranstaltung wieder;
         QVERIFY(lade(pfad, wieder));
@@ -322,8 +322,8 @@ private slots:
     // I 19.3, 19.4: Kreuze je Wertungsrichter; Rundung nach TSO Anhang 4.
     void kreuzvorgabeGruppen()
     {
-        const Ablaufdefinition *sg = regeln().ablaeufe.ablaufdefinition("jmd-small-group");
-        const Ablaufdefinition *fo = regeln().ablaeufe.ablaufdefinition("jmd-formation-liga");
+        const Ablaufdefinition *sg = regeln().ablaeufe.ablaufdefinition("jmc-small-group");
+        const Ablaufdefinition *fo = regeln().ablaeufe.ablaufdefinition("jmc-formation-liga");
         QVERIFY(sg && fo);
         // Anhang 4, Tabelle für 1/2 und 2/3 (Auszug): Starter, Hälfte, zwei Drittel
         const int tabelle[][3] = {{3, 2, 2}, {4, 2, 3}, {5, 3, 3}, {7, 4, 5}, {8, 4, 5}, {10, 5, 7}, {11, 6, 7}, {13, 7, 9},
@@ -463,4 +463,4 @@ private slots:
 };
 
 QTEST_GUILESS_MAIN(TstJmd)
-#include "tst_jmd.moc"
+#include "tst_jmc.moc"

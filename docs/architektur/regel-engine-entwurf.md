@@ -70,7 +70,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 
 - Auswahl über Kreuzmehrheit, ein Baustein `kreuzmehrheit@1` gegen drei Quellen:
 
-| Parameter | Formation DTV (G I 15.3) | JMD Small Group/Formation (I 17) | WDSF Formation (F.7) |
+| Parameter | Formation DTV (G I 15.3) | JMC Small Group/Formation (I 17) | WDSF Formation (F.7) |
 |---|---|---|---|
 | Mehrheit | mehr als die Hälfte der WR | mehr als die Hälfte (abgeleitet) | Mehrheit der Kreuze (F.7.5) |
 | direkt ins Finale bis | 7 | 7 | 6, bei Gleichstand 7 (F.7.4) |
@@ -80,7 +80,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 | zu wenige mit Mehrheit | nicht geregelt → Entscheidung | nicht geregelt → Entscheidung | nicht geregelt |
 
   - Ergebnis: Die **Auswahl** ist ein Baustein mit Parametern.
-  - Der Unterschied liegt im **Graphen**: Wohin gehen die Nichtgewählten? DTV-Formation: Kleines Finale. JMD-Formation im Ligaturnier: Platzierungsrunde, außer nach Zwischenrunde oder bei nur einer Ausgeschiedenen. Small Group und WDSF: Platz nach Kreuzsumme.
+  - Der Unterschied liegt im **Graphen**: Wohin gehen die Nichtgewählten? DTV-Formation: Kleines Finale. JMC-Formation im Ligaturnier: Platzierungsrunde, außer nach Zwischenrunde oder bei nur einer Ausgeschiedenen. Small Group und WDSF: Platz nach Kreuzsumme.
   - Also braucht es beides: Bausteine mit Parametern **und** einen Graphen für die Wege.
 - Feste Rundentabelle, ShowDance H.17.2 gegen `regeln.runden.wdsfOpen`:
   - Gleiche Form `{von, bis, zielgroessen}`.
@@ -356,7 +356,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 ```
 
 - WR-Zahlen 6/8/10 (D 8.1.9) stehen wie bisher in `turnierformen[].wertungsrichterZulaessig`.
-- JMD Formation nutzt denselben Baustein mit anderem Graphen: statt `kleines-finale` eine Phase `platzierungsrunde` mit `wenn: {uebrige: {ab: 2}, turnierform: [Liga]}`; sonst `uebrige` nach Kreuzsumme. Ungerade WR-Zahl, keine WR-Gruppen.
+- JMC Formation nutzt denselben Baustein mit anderem Graphen: statt `kleines-finale` eine Phase `platzierungsrunde` mit `wenn: {uebrige: {ab: 2}, turnierform: [Liga]}`; sonst `uebrige` nach Kreuzsumme. Ungerade WR-Zahl, keine WR-Gruppen.
 - Solo-Formation (G II): gleicher Ablauf, eigene `teilnehmer` (4–16 Personen), Gleichstandsschritt wie G I, Lift-Regel entfällt.
 - Aufstiegsturnier (Endrunde mindestens 4 auch ohne Mehrheit, 15.3.6): eigener Ablauf `formation-aufstieg` mit Parameter `mindestens: 4`.
 
@@ -562,7 +562,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 | 8 | Querschnitt: Bezeichnungen aus der Art, Entscheidungsdialog, Bausteine im Bericht, Bausteinvergleich im Netz | Ausgaben für Einzel bytegleich. **Gebaut 2026-12-21** (Vergleichslauf ohne neue Referenz grün; Bezeichnungen `starterbezeichnung`/`mitStarterbezeichnung` in Druck, HTML, App; Entscheidungsdialog `app/entscheidungsdialog.*` mit Vermerk „Entscheidung“; Abschnitt „Regelgrundlage“ und Vermerk „Regelstand“ im Turnierbericht; Bausteinliste im Kopf des Netzstands ohne Protokollanhebung; Kleinfunde AJS/DQ, Fassungsrückfrage je Verband, Rücknahme, leerer Artname. Abweichungen: Abschnitt „Regelgrundlage“ ist im Vergleichslauf ausgeklammert statt Referenz neu – Entscheidung beim Auftraggeber, A10.14; Bezeichnungen ohne Genus, nicht in Veranstaltungslisten, Urkunden, Check-in, Digi-Seiten) |
 
 - Nach Schritt 6 gibt es noch keine neue Art, aber alles ist vorbereitet. Danach je Art ein eigener Auftrag (Abschnitt 7.2).
-- Starter mit Mitgliederliste (`Starter::mitglieder`, `teilStarterIds`) ist eine eigene Baustelle neben der Engine. Voraussetzung für Formation, Gruppe, Mannschaft; nicht für JMD Solo/Duo, Equality, ShowDance.
+- Starter mit Mitgliederliste (`Starter::mitglieder`, `teilStarterIds`) ist eine eigene Baustelle neben der Engine. Voraussetzung für Formation, Gruppe, Mannschaft; nicht für JMC Solo/Duo, Equality, ShowDance.
 
 ### 5.3 Auswirkungen
 
@@ -640,9 +640,9 @@ Risiken, die die Schätzung nach oben treiben:
 | Art | PT | Voraussetzung |
 |---|---|---|
 | Starter mit Mitgliedern, Aufstellung, Masken | 5 – 8 | – |
-| JMD Solo/Duo (Startfolge auf-/absteigend, Teiler) | 3 – 5 | Rundung/Teilerwahl geklärt |
+| JMC Solo/Duo (Startfolge auf-/absteigend, Teiler) | 3 – 5 | Rundung/Teilerwahl geklärt |
 | Formation DTV + Solo-Formation (Mehrheit, Großes/Kleines Finale, WR-Gruppen) | 8 – 13 | Starter-Modell, G I 19.3, Entscheidung 8 |
-| JMD Small Group/Formation | 3 – 5 | Formation DTV |
+| JMC Small Group/Formation | 3 – 5 | Formation DTV |
 | Mannschaft, Breitensport (Ziffernsumme) | 6 – 10 | Starter-Modell, Entscheidung 9 |
 | WDSF ShowDance | 5 – 8 | AJS-Fassung für ShowDance liegt vor |
 | Digitale Wertung je neuer Erfassungsart | 3 – 5 | – |
@@ -673,7 +673,7 @@ Risiken, die die Schätzung nach oben treiben:
     - Empfehlung: Abläufe ja, aber nur mit Beispielrechnungen in der Datei und weiter mit Kennzeichnung „nach angepasstem Regelwerk“; kein Editor im Programm.
 11. **Zertifizierung: Soll der DTV jetzt gefragt werden**, ob er Bausteine + Regeldatei + Beispielrechnungen als Prüfgegenstand annimmt und ob je Wettbewerbsart getrennt zertifiziert wird?
     - Empfehlung: ja, vor Schritt 4, weil die Antwort die Nachweisform bestimmt.
-12. **Reihenfolge nach der Engine:** zuerst JMD Solo/Duo (wenig Neues), dann Formation, Mannschaft, ShowDance wie in der README der Analysen?
+12. **Reihenfolge nach der Engine:** zuerst JMC Solo/Duo (wenig Neues), dann Formation, Mannschaft, ShowDance wie in der README der Analysen?
     - Empfehlung: ja; Starter-Modell parallel zu den Schritten 3–6 beginnen.
 13. **Offene Regelfragen an Verbände** (Formation G I 19.3 „untere WR“, Rundung der ⅔-Kreuzvorgabe, ShowDance-AJS): Wer fragt an, bis wann?
     - Empfehlung: jetzt anstoßen; die Engine sperrt diese Abläufe bis zur Antwort, rät aber nicht.

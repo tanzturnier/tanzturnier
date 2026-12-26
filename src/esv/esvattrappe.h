@@ -26,7 +26,7 @@ public:
     // Feste Kennungen der erfundenen Daten
     static constexpr int kVeranstaltung = 4711;
     static constexpr int kTurnierStandard = 9001, kTurnierLatein = 9002, kTurnierFormation = 9003;
-    // Nur Level 2: JMD (Formation, Solo, Duo) und ein Mannschaftswettbewerb, den der Import nicht übernimmt.
+    // Nur Level 2: JMC (Formation, Solo, Duo) und ein Mannschaftswettbewerb, den der Import nicht übernimmt.
     static constexpr int kTurnierJmdFormation = 9004, kTurnierJmdSolo = 9005, kTurnierJmdDuo = 9006, kTurnierMannschaft = 9007;
 
     // Stellschrauben

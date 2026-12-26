@@ -1,12 +1,12 @@
-# Regelanalyse Jazz und Modern/Contemporary (JMD/JMC)
+# Regelanalyse Jazz und Modern/Contemporary (JMC)
 
 Stand: 2026-12-20. Quelle: DTV-TSO gültig ab 01.01.2027 (Stand Dezember 2026), Textauszug.
-Zweck: Grundlage für die JMD-Wettbewerbe in Regeldatei und Kern. Umgesetzt seit 2026-12-26 (`regelwerk/dtv-tso-2027.json` Revision 4); die dabei getroffenen Auslegungen stehen in Abschnitt 8. Die Abschnitte 5 und 7 geben den Stand vor der Umsetzung wieder.
+Zweck: Grundlage für die JMC-Wettbewerbe in Regeldatei und Kern. Umgesetzt seit 2026-12-26 (`regelwerk/dtv-tso-2027.json` Revision 4); die dabei getroffenen Auslegungen stehen in Abschnitt 8. Die Abschnitte 5 und 7 geben den Stand vor der Umsetzung wieder.
 
 Schreibweise der Fundstellen:
 - „TSO I 17.4“ = Abschnitt I (Jazz und Modern/Contemporary), Ziffer 17.4.
 - Teil I hat die Ziffern 1–32, Teil II die Ziffern 51–65. Die Ziffer zeigt also, welcher Teil gemeint ist.
-- Die TSO selbst nennt die Turnierart „JMC“. „JMD“ ist in diesem Dokument gleichbedeutend.
+- Früher hieß die Turnierart „JMD“. Die ESV führt den alten Namen in ihren Schlüsseln weiter (`FormationJMD`, `JMD`, `TL-JMD`); überall sonst steht JMC wie in der TSO.
 
 ## 1. Fundstellen; was regelt Teil I, was Teil II
 
@@ -373,7 +373,7 @@ Schreibweise der Fundstellen:
 
 ## 8. Umsetzung und Auslegungen (2026-12-26)
 
-Abläufe in `regelwerk/dtv-tso-2027.json`: `jmd-formation-liga` (Ligaturnier), `jmd-formation` (DM, RM, Einladung), `jmd-small-group`, `jmd-einzel` (Solo, Duo). Test: `tests/tst_jmd.cpp`, dazu die Beispielrechnungen in der Regeldatei. Kein Beispiel stammt aus einem echten JMC-Turnier.
+Abläufe in `regelwerk/dtv-tso-2027.json`: `jmc-formation-liga` (Ligaturnier), `jmc-formation` (DM, RM, Einladung), `jmc-small-group`, `jmc-einzel` (Solo, Duo). Test: `tests/tst_jmc.cpp`, dazu die Beispielrechnungen in der Regeldatei. Kein Beispiel stammt aus einem echten JMC-Turnier.
 
 Geklärt:
 

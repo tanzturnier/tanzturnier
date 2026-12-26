@@ -11,8 +11,8 @@ Einzelanalysen in diesem Ordner. Umgesetzt: Equality, Doppelstart und kombiniert
 | Solo-Formation (DTV) | TSO G II | wie Formation | wie oben | wie oben | formation.md |
 | Formation (WDSF) | Rules F | Verfahren nicht festgelegt | – | – | formation.md |
 | Mannschaft (DTV/WDSF) | TSO H, Rules G (sehr knapp) | Ziffern 1–3 (halbe Ziffern), Summe, kein Stechen | Stammdaten, Auslosung | Einheit Mannschaft, Aufstellung, Ziffernsumme | mannschaft.md |
-| JMD Solo/Duo | TSO I II | Kreuze + Majorität 1 Tanz | fast alles | Startfolge auf-/absteigend | jmd.md |
-| JMD Small Group/Formation | TSO I I | Mehrheitsauswahl wie Formation | `werteTanz` | wie Formation, Platzierungsrunde | jmd.md |
+| JMC Solo/Duo | TSO I II | Kreuze + Majorität 1 Tanz | fast alles | Startfolge auf-/absteigend | jmc.md |
+| JMC Small Group/Formation | TSO I I | Mehrheitsauswahl wie Formation | `werteTanz` | wie Formation, Platzierungsrunde | jmc.md |
 | Breitensport | Anhang 8 (nur Richtlinien) | Ziffern 1–3 empfohlen, außerhalb der TSO | Ziffernsumme (aus Mannschaft) | – | breitensport-equality-kombination.md |
 | Equality – **umgesetzt** | Anhang 8, Pilot bis 31.12.2027 | wie Einzel | Auswertung unverändert | Kennzeichen, Zulassungsprüfung, keine Aufstiegsdaten | dto.; annahmen-paket1.md, `src/kern/equality.*` |
 | Kombiniertes Turnier – **umgesetzt** | F I 6.1/6.2, 7.1.10 | gemeinsam tanzen, getrennte Teilergebnisse | Auswertung unverändert | Regeln als Daten (`regeln.kombiniert`), Verknüpfung im Schritt „Prüfung“, Teillisten in Druck/HTML, ESV `kombiniertMit`/`platzTurnier` | dto.; annahmen-paket1.md AP1.20–AP1.27, `src/kern/kombiniert.*` |
@@ -35,8 +35,8 @@ Aus code-einzel-annahmen.md:
 ## Vorgeschlagene Reihenfolge
 
 1. Unterbau (oben), ohne neue Art; vorher/nachher gleiche Ergebnisse.
-2. Datenarten ohne neues Rechenverfahren: Equality, Doppelstart, kombiniertes Turnier, JMD Solo/Duo.
-3. Mehrheitsauswahl + Großes/Kleines Finale: Formation, Solo-Formation, JMD Small Group/Formation.
+2. Datenarten ohne neues Rechenverfahren: Equality, Doppelstart, kombiniertes Turnier, JMC Solo/Duo.
+3. Mehrheitsauswahl + Großes/Kleines Finale: Formation, Solo-Formation, JMC Small Group/Formation.
 4. Ziffernsumme: Mannschaft, Breitensport (soweit Landesregeln vorliegen).
 5. WDSF ShowDance (4-Kriterien-AJS).
 6. Professional Division, Rollstuhltanz, New Vogue erst mit Quellen.
@@ -44,7 +44,7 @@ Aus code-einzel-annahmen.md:
 ## Vor der Umsetzung zu klären
 
 - Formation: Rechenweg „bessere Wertung der unteren WR“ (G I 19.3); Finale 6 oder 7 Plätze.
-- JMD: Rundung der Kreuzvorgabe ½ bzw. ⅔; Platzierung Ausgeschiedener Solo/Duo.
+- JMC: Rundung der Kreuzvorgabe ½ bzw. ⅔; Platzierung Ausgeschiedener Solo/Duo.
 - Mannschaft: Bildung der Begegnungen, Paarzahl je Mannschaft, Weiterkommen.
 - Breitensport: Quelle der Erwartung „zwei Vorrunden, kleines/großes Finale, Wahltänze“ (steht nicht in der TSO).
 - ShowDance: Einzelheiten des angepassten AJS (Toleranz, Rundung, Gleichstand).

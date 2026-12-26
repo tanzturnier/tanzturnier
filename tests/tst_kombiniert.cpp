@@ -352,7 +352,7 @@ private slots:
         QTest::addColumn<QString>("b");
         QTest::newRow("Solo") << "SoloMaennlich" << "SoloWeiblich";
         QTest::newRow("Small Group") << "SmallGroup" << "SmallGroup";
-        QTest::newRow("Formation JMD") << "FormationJMD" << "FormationJMD";
+        QTest::newRow("Formation JMC") << "FormationJMD" << "FormationJMD";
     }
     void nichtNachAnhang5()
     {

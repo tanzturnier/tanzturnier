@@ -579,7 +579,7 @@ QJsonValue Erzeuger::ablauf()
         o.insert(QStringLiteral("typ"), typ);
         if (l2_) {
             o.insert(QStringLiteral("platz"), nullWert());
-            // Startfolge der Auslosung, nur Gruppen, Formationen und JMD-Einzel (docs/anforderungen-dtv.md 1.6.3)
+            // Startfolge der Auslosung, nur Gruppen, Formationen und JMC-Einzel (docs/anforderungen-dtv.md 1.6.3)
             static const QStringList mitFolge{QStringLiteral("FormationStdLat"), QStringLiteral("FormationJMD"),  QStringLiteral("SmallGroup"),
                                               QStringLiteral("Solo"),            QStringLiteral("SoloMaennlich"), QStringLiteral("SoloWeiblich"),
                                               QStringLiteral("Duo")};

@@ -607,7 +607,7 @@ private slots:
         QCOMPARE(esvStartgruppeLang(QStringLiteral("Jug/Hgr")), QStringLiteral("Jugend/Hauptgruppe"));
         QCOMPARE(esvStartgruppeLang(QStringLiteral("Neu")), QStringLiteral("Neu"));
         QCOMPARE(esvTurnierartLang(QStringLiteral("Kmb")), QStringLiteral("Kombination"));
-        QCOMPARE(esvTurnierartLang(QStringLiteral("JMD")), QStringLiteral("JMD"));
+        QCOMPARE(esvTurnierartLang(QStringLiteral("JMD")), QStringLiteral("JMC"));
         EsvTurnier t;
         t.wettbewerbsart = QStringLiteral("Mannschaft");
         t.turnierart = QStringLiteral("Lat");
@@ -745,7 +745,7 @@ private slots:
         QCOMPARE(jf.wettbewerbsart, std::string("FormationJMD"));
         QCOMPARE(jf.startgruppe, std::string("Jugend"));
         QCOMPARE(jf.startklasse, std::string("Verbandsliga"));
-        QCOMPARE(jf.turnierart, std::string("JMD"));
+        QCOMPARE(jf.turnierart, std::string("JMC"));
         QCOMPARE(jf.taenze, std::vector<std::string>{"Vortrag"});
         QCOMPARE(v.starter[3].art, StarterArt::Team);
         QCOMPARE(v.starter[3].teamname, std::string("Jazzwerk"));

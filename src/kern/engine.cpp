@@ -1086,7 +1086,7 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         return;
     }
     std::string f;
-    std::string einstieg; // andere als die erste Option des Einstiegs (JMD ohne Vorrunde)
+    std::string einstieg; // andere als die erste Option des Einstiegs (JMC ohne Vorrunde)
     if (!b.runden.empty())
         for (const auto &[id, name] : entscheidungErsteRunde(t, false, regeln).optionen)
             if (id == b.runden.front().phase)

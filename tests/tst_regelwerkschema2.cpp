@@ -284,7 +284,7 @@ private slots:
         QCOMPARE(ohneKopf(neu), ohneKopf(alt));
     }
 
-    // Revision 3 der TSO 2027 bringt nur die Formation dazu, Revision 4 nur JMD:
+    // Revision 3 der TSO 2027 bringt nur die Formation dazu, Revision 4 nur JMC:
     // Für Einzel stehen dieselben Werte darin wie in Revision 2.
     void dtv2027EinzelUnveraendert()
     {

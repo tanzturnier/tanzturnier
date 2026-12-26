@@ -31,7 +31,7 @@ QString wettbewerbsart(const std::string &s);
 QString landesverband(const std::string &s);
 
 // Wertungstyp einer Runde (K/P bei Einzel, FK/FP Formation Std/Lat, JK/JP
-// JMD-Wettbewerbe). Leer = nicht abbildbar (Mannschaft: Mannschaftspunkte M).
+// JMC-Wettbewerbe). Leer = nicht abbildbar (Mannschaft: Mannschaftspunkte M).
 QString wertungstyp(const QString &wettbewerbsart, Rundenart art);
 bool istPlatzwertung(const QString &typ); // P, FP, JP
 

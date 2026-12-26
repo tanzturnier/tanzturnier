@@ -78,6 +78,7 @@ QString esvTurnierartLang(const QString &schluessel)
     return s == QLatin1String("Std") ? QStringLiteral("Standard")
            : s == QLatin1String("Lat") ? QStringLiteral("Latein")
            : s == QLatin1String("Kmb") ? QStringLiteral("Kombination")
+           : s == QLatin1String("JMD") ? QStringLiteral("JMC") // die ESV führt noch den alten Namen, TSO Teil I: JMC
                                        : s;
 }
 
@@ -111,13 +112,13 @@ QString esvWettbewerbsartIntern(const QString &schluessel)
         return QStringLiteral("Einzel");
     if (schluessel == QLatin1String("FormationStdLat"))
         return QStringLiteral("Formation");
-    return schluessel; // JMD: der Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei (esv/zuordnung.h)
+    return schluessel; // JMC: der Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei (esv/zuordnung.h)
 }
 
 QString esvWettbewerbsartLang(const QString &schluessel)
 {
     static const QList<std::pair<const char *, const char *>> tabelle{
-        {"FormationStdLat", "Formation"}, {"FormationJMD", "Formation JMD"}, {"SmallGroup", "Small Group"},
+        {"FormationStdLat", "Formation"}, {"FormationJMD", "Formation JMC"}, {"SmallGroup", "Small Group"},
         {"Solo", "Solo"},                 {"SoloMaennlich", "Solo männlich"}, {"SoloWeiblich", "Solo weiblich"},
         {"Duo", "Duo"},                   {"Mannschaft", "Mannschaft"}};
     for (const auto &[kurz, name] : tabelle)
@@ -358,7 +359,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
     });
     QHash<int, int> turnierIndex; // ESV-Turnier-ID → Index in v.turniere
     QSet<int> gruppenturniere; // Formation, Small Group: Starter sind Teams
-    QStringList ohneAblauf; // JMD-Turniere, für die das Regelwerk keinen Ablauf führt
+    QStringList ohneAblauf; // JMC-Turniere, für die das Regelwerk keinen Ablauf führt
     for (const EsvTurnier &et : sortiert) {
         if (!auswahl.isEmpty() && !auswahl.contains(et.id))
             continue;
@@ -390,7 +391,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         if (w)
             t.taenze = w->taenzeFuer(t.turnierart, t.startklasse);
         if (!einzel) {
-            // Formation und JMD zeigen eine Choreografie je Runde.
+            // Formation und JMC zeigen eine Choreografie je Runde.
             if (t.taenze.empty())
                 t.taenze = {"Vortrag"};
             if (jmd && !w)
@@ -431,7 +432,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         ++b.turniere;
     }
     if (!ohneAblauf.isEmpty())
-        b.hinweise << L::tr("JMD (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMD nicht; zum Durchführen "
+        b.hinweise << L::tr("JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen "
                             "bitte die TSO 2027 wählen.")
                           .arg(ohneAblauf.join(QStringLiteral(", ")));
     // Wertungsrichter der Veranstaltung, die noch keinem Turnier zugeteilt sind, stehen trotzdem bereit.

@@ -763,6 +763,8 @@ void stammfelder(const QJsonObject &o, Turnier &t, int format)
     t.startgruppe = s(o["startgruppe"]);
     t.startklasse = s(o["startklasse"]);
     t.turnierart = s(o["turnierart"]);
+    if (t.turnierart == "JMD")
+        t.turnierart = "JMC"; // vor 2026-12-26 aus der ESV unter dem alten Namen übernommen
     t.taenze = texte(o["taenze"]);
     for (const auto &e : o["runden"].toArray())
         t.runden.push_back(runde(e, format));
@@ -1679,6 +1681,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             const auto x = b.toObject();
             Startbuchstand sb;
             sb.turnierart = s(x["turnierart"]);
+            if (sb.turnierart == "JMD")
+                sb.turnierart = "JMC";
             sb.startgruppe = s(x["startgruppe"]);
             sb.startklasse = s(x["startklasse"]);
             sb.punkte = x["punkte"].toInt(-1);

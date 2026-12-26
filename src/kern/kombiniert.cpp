@@ -171,7 +171,7 @@ Kombinationspruefung pruefeKombination(const Veranstaltung &v, const Turnier &a,
 {
     Kombinationspruefung p;
     if (!nachAnhang5(a) && gemeinsamTanzbar(a, b)) {
-        // Für Gruppen, Formationen und JMD nennt die TSO keine Bedingungen wie in F I 6.2.
+        // Für Gruppen, Formationen und JMC nennt die TSO keine Bedingungen wie in F I 6.2.
         p.art = a.wettbewerbsart != b.wettbewerbsart ? "Wettbewerbsarten" : "Startgruppen";
         p.gruende.push_back(satz("die Plätze zählen je Turnier für sich, nicht nach Anhang 5"));
         p.zeile = satz("Kombination %1 / %2: ", bezeichnung(a), bezeichnung(b)) + satz("nicht prüfbar") + " (" + p.gruende.back() + ")";

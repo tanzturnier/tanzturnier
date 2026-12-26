@@ -1,4 +1,4 @@
-# Annahmen Paket 1 (Equality, Doppelstart, Kombiniertes Turnier, JMD)
+# Annahmen Paket 1 (Equality, Doppelstart, Kombiniertes Turnier, JMC)
 
 Stand: 2026-12-21. Was sich aus TSO 2027 und den Beschlüssen nicht eindeutig klären ließ, steht hier mit Fundstelle, Begründung und gewählter Lösung. Nummern AP1.n laufen über alle Arten von Paket 1.
 
