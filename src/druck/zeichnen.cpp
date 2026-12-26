@@ -147,8 +147,8 @@ private:
         painter->drawLine(QPointF(x0, y0), QPointF(x1 < 0 ? breite : x1, y0));
     }
 
-    // Großes graues Kürzel hinter dem Kopf; wird vor dem Kopf gezeichnet.
-    void wasserzeichenText(const QRectF &r, const QColor &grau)
+    // Graues Turnierkürzel im Kopf der Wertungsrichterzettel; wird vor dem Text gezeichnet.
+    void wasserzeichenText(const QRectF &r)
     {
         if (!painter || dok.wasserzeichen.isEmpty())
             return;
@@ -158,7 +158,7 @@ private:
                                        r.height() / std::max(1.0, m0.height()));
         f.setPointSizeF(std::max(10.0, 10 * faktor));
         painter->setFont(f);
-        painter->setPen(grau);
+        painter->setPen(QColor(205, 205, 205));
         painter->drawText(r, Qt::AlignCenter | Qt::TextSingleLine, dok.wasserzeichen);
         ++wasserzeichen;
     }
@@ -196,9 +196,7 @@ private:
         const double h1 = QFontMetricsF(titelSchrift, &geraet).height();
         const double h2 = QFontMetricsF(kopfSchrift, &geraet).height() * 1.2;
         const double h3 = QFontMetricsF(listenSchrift, &geraet).height() * 1.1;
-        const double kopfEnde = h1 + h2 + 1.5 * mm + h3 + 1 * mm;
         const double ah = angabenHoehe();
-        wasserzeichenText(QRectF(0, 0, breite, kopfEnde + (ah > 0 ? ah + 2 * mm : 0)), QColor(222, 222, 222));
         text(titelSchrift, QRectF(0, 0, breite, h1), Qt::AlignLeft, dok.veranstaltung);
         double y0 = h1;
         QString zeile2 = dok.datum;
@@ -652,8 +650,7 @@ private:
         // Kopfkasten: Turnier am / in | Klasse | Runde / Seite, dahinter das Kürzel
         const double kh = kopfkasten * mm;
         const double x1 = breite * 0.30, x2 = breite * 0.67;
-        wasserzeichenText(QRectF(x1, y0k, x2 - x1, kh).adjusted(-6 * mm, 0.3 * mm, 6 * mm, -0.3 * mm),
-                          QColor(205, 205, 205));
+        wasserzeichenText(QRectF(x1, y0k, x2 - x1, kh).adjusted(-6 * mm, 0.3 * mm, 6 * mm, -0.3 * mm));
         const double zh = (kh - 2 * mm) / 2;
         auto feldZeile = [&](double x, double b, double y, const QString &bez, const QString &wert, double bezB) {
             text(feld, QRectF(x + 2 * mm, y, bezB, zh), Qt::AlignLeft, bez);

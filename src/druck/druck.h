@@ -185,7 +185,7 @@ struct Dokument {
     // Gesetzt: Blätter mit frei gesetzten Feldern statt Abschnitten (A4,
     // Ausrichtung nach `querformat`, ohne Ränder, Kopf und Fuß).
     QList<FreieSeite> freieSeiten;
-    // Turnierkürzel groß und grau hinter dem Kopf (leer: kein Wasserzeichen).
+    // Turnierkürzel grau im Kopf der Wertungsrichterzettel (leer: keins); Listen zeigen es nicht.
     QString wasserzeichen;
     // Angaben unter dem Kopf der ersten Seite: links/rechts je
     // „Bezeichnung“, „Wert“; `angabenZusatz` als Kurzzeile rechts darunter.

@@ -1013,7 +1013,7 @@ private slots:
     }
 
     // Turnierkürzel als Wasserzeichen nur, wenn gesetzt.
-    void wasserzeichenNurMitKuerzel()
+    void wasserzeichenNurAufZetteln()
     {
         Veranstaltung w = mitRunden();
         w.turniere[0].kuerzel.clear();
@@ -1027,8 +1027,8 @@ private slots:
         d = erzeuge(w, {Liste::Startliste, 0});
         QCOMPARE(d.wasserzeichen, QStringLiteral("QZ"));
         QPdfWriter pdf2(dir.filePath(QStringLiteral("wz-mit.pdf")));
-        const int seiten = drucke(d, pdf2, &st);
-        QCOMPARE(st.wasserzeichen, seiten);
+        QVERIFY(drucke(d, pdf2, &st) > 0);
+        QCOMPARE(st.wasserzeichen, 0); // nur auf Wertungsrichterzetteln
         const Dokument z = erzeuge(w, {Liste::Wertungsrichterzettel, 0, 1});
         QCOMPARE(z.wasserzeichen, QStringLiteral("QZ"));
         QPdfWriter pdf3(dir.filePath(QStringLiteral("wz-zettel.pdf")));

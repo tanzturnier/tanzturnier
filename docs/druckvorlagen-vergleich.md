@@ -264,7 +264,8 @@ Inhalt, der auf jeder Liste stehen muss:
 
 Eigenes Seitenbild (`src/druck/zeichnen.cpp`):
 
-- Kein Seitenrahmen, kein Titelbalken, kein Angabenkasten.
+- Kein Seitenrahmen, kein Titelbalken, kein Angabenkasten, kein Turnierkürzel
+  hinter dem Kopf (das steht nur auf den Wertungsrichterzetteln).
 - Kopf auf jeder Seite: Veranstaltung groß, darunter Datum und Ort; dann links
   das Turnier, rechts der Name der Liste, darunter eine Linie.
 - Angaben zum Turnier nur auf der ersten Seite, darunter eine feine graue Linie.
