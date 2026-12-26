@@ -4582,6 +4582,25 @@ void AblaufSeite::trageSchrittvermerkEin(int startnummer, bool disqualifikation)
     aktualisiereStatus();
 }
 
+bool AblaufSeite::vermerkeSchrittbegrenzung(int startnummer, bool disqualifikation)
+{
+    const Turnier *t = turnier();
+    if (!t || !runde())
+        return false;
+    if (const std::string wo = disqualifikation ? std::string() : schrittverwarnungVorhanden(*m_k.v, *t, startnummer, t->ablauf.runde); !wo.empty()) {
+        if (!frage(tr("Zweite Verwarnung"),
+                   tr("Nr. %1 ist in dieser Turnierart schon wegen Schrittbegrenzung verwarnt (%2).\n\nEine weitere Verwarnung führt zur "
+                      "Disqualifikation wegen Schrittbegrenzung. Jetzt disqualifizieren?")
+                       .arg(startnummer)
+                       .arg(kernText(wo)),
+                   tr("Disqualifizieren")))
+            return false;
+        disqualifikation = true;
+    }
+    trageSchrittvermerkEin(startnummer, disqualifikation);
+    return true;
+}
+
 void AblaufSeite::entferneSchrittvermerkFuer(int startnummer)
 {
     Turnier *t = turnier();
@@ -4609,7 +4628,10 @@ void AblaufSeite::schrittDialog()
     auto *paar = new QComboBox(&d);
     for (int nr : r->startnummern) {
         const Starter *s = starterMitNummer(*m_k.v, *t, nr);
-        paar->addItem(QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString()), nr);
+        QString text = QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString());
+        if (!schrittverwarnungVorhanden(*m_k.v, *t, nr).empty())
+            text += QStringLiteral(" – ") + tr("schon verwarnt");
+        paar->addItem(text, nr);
     }
     paar->setPlaceholderText(tr("bitte wählen"));
     paar->setCurrentIndex(-1);
@@ -4656,7 +4678,7 @@ void AblaufSeite::schrittDialog()
                 return;
             break;
         }
-    trageSchrittvermerkEin(nr, dq);
+    vermerkeSchrittbegrenzung(nr, dq);
 }
 
 void AblaufSeite::beschlussDialog()

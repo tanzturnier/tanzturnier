@@ -173,6 +173,10 @@ void entferneSchrittvermerk(Runde &r, int startnummer);
 // Disqualifikation geht vor Verwarnung; die wegen Schrittbegrenzung vor der
 // gewöhnlichen, wenn beides vermerkt ist.
 int verwarnungDisqualifikationImTurnier(const Turnier &t, int startnummer);
+// Verwarnung wegen Schrittbegrenzung, die der Starter in der Turnierart von `t` schon hat (additiv 2026-12-26;
+// docs/anforderungen-dtv.md 1.2.5, 2.5): in diesem oder einem anderen Turnier der Veranstaltung oder laut Startliste
+// der ESV. Die Runde `ohneRunde` von `t` zählt nicht mit (-1: alle). Leer = keine, sonst wo sie steht.
+std::string schrittverwarnungVorhanden(const Veranstaltung &v, const Turnier &t, int startnummer, int ohneRunde = -1);
 // F I 10.1.4: Eine Schrittkontrolle setzt voraus, dass dem Finale eine
 // Vorrunde oder ein General Look vorausgeht. `paareErsteRunde` > 6 heißt
 // Vorrunde; bis 6 Paare nur mit General Look.

@@ -857,6 +857,35 @@ int verwarnungDisqualifikationImTurnier(const Turnier &t, int nr)
     return dqSchritt ? 2 : dq ? 3 : verwarnt ? 1 : 0;
 }
 
+std::string schrittverwarnungVorhanden(const Veranstaltung &v, const Turnier &t, int startnummer, int ohneRunde)
+{
+    const auto verwarnt = [](const Runde &r, int nr) {
+        return std::any_of(r.schrittvermerke.begin(), r.schrittvermerke.end(),
+                           [nr](const Schrittvermerk &x) { return x.startnummer == nr && !x.disqualifikation; });
+    };
+    for (std::size_t i = 0; i < t.runden.size(); ++i)
+        if (static_cast<int>(i) != ohneRunde && verwarnt(t.runden[i], startnummer))
+            return rundenName(t, static_cast<int>(i));
+    int starterId = 0;
+    for (const Meldung &m : t.meldungen)
+        if (m.startnummer == startnummer)
+            starterId = m.starterId;
+    if (starterId == 0)
+        return {};
+    for (const Turnier &x : v.turniere) {
+        if (x.id == t.id || x.turnierart != t.turnierart)
+            continue;
+        const Meldung *m = meldungVon(x, starterId);
+        if (m && std::any_of(x.runden.begin(), x.runden.end(), [&](const Runde &r) { return verwarnt(r, m->startnummer); }))
+            return x.titel.empty() ? x.startgruppe + " " + x.startklasse + " " + x.turnierart : x.titel;
+    }
+    if (const Starter *s = findeStarter(v, starterId))
+        for (const Startbuchstand &b : s->startbuch)
+            if (b.verwarnungSchritt && b.turnierart == t.turnierart)
+                return satz("Startliste der ESV");
+    return {};
+}
+
 bool schrittkontrolleMoeglich(int paareErsteRunde, bool generalLook)
 {
     return paareErsteRunde > 6 || generalLook;

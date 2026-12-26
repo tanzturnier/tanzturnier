@@ -2803,6 +2803,31 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                        && berichtszeilen == 3,
                    QStringLiteral("Ablauf: Schrittbegrenzung Verwarnung → Disqualifikation → zurückgenommen, "
                                   "3 Vermerke im Protokoll"));
+            {
+                // Verwarnung schon laut Startliste der ESV: Die nächste wird zur Disqualifikation, aber nur nach Rückfrage.
+                const auto vermerkeVorher = t.ablauf.vermerke;
+                Veranstaltung &alles = const_cast<Veranstaltung &>(f.veranstaltung());
+                Starter *s = nullptr;
+                for (const Meldung &m : t.meldungen)
+                    if (m.startnummer == nr)
+                        s = findeStarter(alles, m.starterId);
+                const auto buch = s->startbuch;
+                s->startbuch.assign(1, Startbuchstand{});
+                s->startbuch[0].turnierart = t.turnierart;
+                s->startbuch[0].verwarnungSchritt = true;
+                QString gefragt;
+                bool antwort = false;
+                a->setzeRueckfrage([&](const QString &, const QString &x) { gefragt = x; return antwort; });
+                const bool nein = !a->vermerkeSchrittbegrenzung(nr, false) && r.schrittvermerke.empty() && gefragt.contains(QStringLiteral("ESV"));
+                antwort = true;
+                const bool ja = a->vermerkeSchrittbegrenzung(nr, false) && istDq();
+                a->entferneSchrittvermerkFuer(nr);
+                a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+                s->startbuch = buch;
+                const_cast<Turnier &>(t).ablauf.vermerke = vermerkeVorher;
+                pruefe(nein && ja && r.schrittvermerke.empty(),
+                       QStringLiteral("Ablauf: zweite Verwarnung wegen Schrittbegrenzung wird nach Rückfrage zur Disqualifikation"));
+            }
             // Ersatzwertungsrichter nach Beginn ohne Chairperson gesperrt (TSO D 8.2, D 6.2).
             {
                 const auto vorher = t.wertungsrichterIds;

@@ -1041,6 +1041,25 @@ private slots:
     {
         const Veranstaltung w = mitRunden();
         const Dokument q = erzeuge(w, {Liste::QualifiziertePaare, 0, 0});
+        {
+            // Verwarnung wegen Schrittbegrenzung steht auf der Liste, auch aus einem anderen Turnier der Turnierart
+            QVERIFY(!::textabzug(q).contains(QStringLiteral("Schrittbegrenzung")));
+            Veranstaltung x = w;
+            const int nr = x.turniere[0].runden[1].startnummern[0];
+            Turnier anderes = x.turniere[0];
+            anderes.id = 990;
+            anderes.titel = "Zweites Turnier";
+            anderes.runden[0].schrittvermerke = {{nr, false}};
+            x.turniere.push_back(anderes);
+            const QString text = ::textabzug(erzeuge(x, {Liste::QualifiziertePaare, 0, 0}));
+            QVERIFY2(text.contains(QStringLiteral("Nr. %1 (Zweites Turnier): Verwarnung wegen Schrittbegrenzung").arg(nr)), qPrintable(text));
+            QCOMPARE(schrittverwarnungVorhanden(x, x.turniere[0], nr), std::string("Zweites Turnier"));
+            x.turniere.back().turnierart = "andere"; // gilt nur in derselben Turnierart
+            QVERIFY(schrittverwarnungVorhanden(x, x.turniere[0], nr).empty());
+            x.turniere[0].runden[0].schrittvermerke = {{nr, false}};
+            QVERIFY(!schrittverwarnungVorhanden(x, x.turniere[0], nr).empty());
+            QVERIFY(schrittverwarnungVorhanden(x, x.turniere[0], nr, 0).empty()); // die laufende Runde zählt nicht
+        }
         QCOMPARE(q.abschnitte[0].zeilen.size(), 6);
         for (int i = 0; i < 6; ++i)
             QCOMPARE(q.abschnitte[0].zeilen[i].zellen[0], QString::number(100 + i));

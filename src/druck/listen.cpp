@@ -1284,8 +1284,11 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
                  {tx("Verein"), 4},
                  {tx("Kreuze"), 0.9, true}};
     vereinUnterPaar(s);
+    QStringList verwarnt; // Schrittbegrenzung (docs/anforderungen-dtv.md 4.5, additiv 2026-12-26)
     for (int nr : sortiert(naechste.startnummern)) {
         const Starter *st = starterMitNummer(v, t, nr);
+        if (const std::string wo = schrittverwarnungVorhanden(v, t, nr); !wo.empty())
+            verwarnt << tx("Nr. %1 (%2): %3").arg(nr).arg(kernsatz(QString::fromStdString(wo)), tx("Verwarnung wegen Schrittbegrenzung"));
         s.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), vereinUndLtv(st),
                           QString::number(kreuzeVon(*r, nr))}});
     }
@@ -1293,6 +1296,7 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
                       .arg(naechste.startnummern.size())
                       .arg(r->startnummern.size())
                       .arg(das ? gebeugt.mid(4) : ziel);
+    s.hinweise << verwarnt;
     d.abschnitte << s;
     return d;
 }

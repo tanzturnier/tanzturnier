@@ -19,7 +19,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 14 erfüllt, 11 teilweise, 11 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 17 erfüllt, 10 teilweise, 9 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.2.2 | Beim Öffnen am Vortag und an den Veranstaltungstagen warnen, wenn der Status nicht 2 ist | erfüllt | Warnung mit Angebot zum Laden |
 | 1.2.3 | Alle Starter importieren, auch entschuldigte; „entschuldigt“ im Programm hat Vorrang vor importiertem „anwesend“ | erfüllt | Eine Abmeldung im Programm bleibt beim erneuten Laden |
 | 1.2.4 | Meldungen mit Startsperre automatisch entfernen | erfüllt | beim Anlegen und beim erneuten Laden; nicht in begonnenen Turnieren |
-| 1.2.5 | Verwarnung wegen Schrittbegrenzung je Turnierart am Paar speichern | fehlt | Wird gelesen (`esvjson.cpp`), beim Import verworfen |
+| 1.2.5 | Verwarnung wegen Schrittbegrenzung je Turnierart am Paar speichern | erfüllt | `Startbuchstand::verwarnungSchritt`, dazu die Vermerke der Runden |
 | 1.2.6 | Höhere Startklasse von Doppelstartern | erfüllt | `Starter::startbuch` |
 | 1.2.9 | Stammdaten von Startern und Lizenzträgern nicht bearbeitbar | fehlt | Alle Felder sind bearbeitbar, die Herkunft aus der ESV wird nicht vermerkt |
 | 1.4 | Alle Lizenzträger zusammen mit der Startliste laden | fehlt | Aufruf im Client vorhanden, in der Oberfläche nicht angeschlossen |
@@ -47,7 +47,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 2.2 | Punkte und Platzierungen nur bei Laufzettelpaaren änderbar, bis zum Ausscheiden im ersten Turnier; Zielwerte nie | fehlt | Startbuch wird nur angezeigt; siehe „TSO 2027“ |
 | 2.3 | Ohne Aufstiegsziel: Maske sperren, keine Punkte ausgeben | gegenstandslos | Es gibt weder Maske noch Punkteausgabe |
 | 2.4 | BSW-Paare nach erreichtem Aufstieg in dieser Turnierart auf entschuldigt setzen | fehlt | – |
-| 2.5 | Disqualifikation, Disqualifikation und Verwarnung wegen Schrittbegrenzung; Verwarnung gilt je Turnierart für die ganze Veranstaltung, die zweite führt zur Disqualifikation | teilweise | Die Status sind da. Eine Verwarnung wirkt nur im selben Turnier; Verwarnungen aus der Startliste oder anderen Turnieren zählen nicht |
+| 2.5 | Disqualifikation, Disqualifikation und Verwarnung wegen Schrittbegrenzung; Verwarnung gilt je Turnierart für die ganze Veranstaltung, die zweite führt zur Disqualifikation | erfüllt | `schrittverwarnungVorhanden`: eigene Verwarnungen der Turnierart und die der Startliste; die zweite wird nach Rückfrage zur Disqualifikation. In die Ergebnisdatei kommt nur, was in diesem Turnier geschah |
 | 2.6.1 | Check-in: Laufzettelpaar anzeigen, Aufstiegsdaten bearbeiten | fehlt | Kennzeichen `laufzettel` wird beim Import verworfen |
 | 2.7 | Beim Turnierstart Klasse laut Startbuch prüfen, Warnung mit vorgegebenem Wortlaut | teilweise | Prüfung nur im Check-in je Paar (`kern/startbuch.*`), nicht beim Start, anderer Text |
 | 2.8 | Mehrtägige Veranstaltung zusammenhängend; Warnung bei einer anderen Veranstaltung am Vor- oder Folgetag | teilweise | Mehrtägig geht, die Warnung fehlt |
@@ -58,7 +58,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 4.2 | Ergebnis nach jeder Runde mit Punkten, Platzierung, Aufstieg | teilweise | Listen vorhanden, Aufstieg nur durch Beschluss |
 | 4.3 | Laufzettel automatisch mit dem Ergebnis drucken; ohne finalen Meldestand für jeden Starter | fehlt | Beispiel-Layout nötig |
 | 4.4 | Kein Ausdruck von Checksummenzetteln (Level 2) | erfüllt | Es gibt keinen |
-| 4.5 | Verwarnung wegen Schrittbegrenzung auf „Qualifizierte Starter“ | fehlt | `qualifiziertePaare` in `druck/listen.cpp` |
+| 4.5 | Verwarnung wegen Schrittbegrenzung auf „Qualifizierte Starter“ | erfüllt | Hinweiszeile auf „Qualifizierte Paare“ |
 | 4.6 | WR-Zettel: Turniernummer, Runde, DTV-ID am oberen Rand, Kreuzvorgabe | erfüllt | `WrZettel::kennzeile`, `vorgabe`; gegen das Beispiel-Layout nicht geprüft |
 | 4.7, 4.8 | Keine Aufstiegsangaben für diese Paare in Listen und Exporten | gegenstandslos | wie 3.1 |
 | 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | teilweise | Nur eine Einstellung je Veranstaltung, voreingestellt erlaubt. Das Kennzeichen `nachmeldungen` wird gelesen, aber nicht benutzt |
@@ -92,7 +92,7 @@ Für JMD fehlt außerdem der Ablauf im Regelwerk (`wettbewerbsarten/jmd.md`).
 Unabhängig von der Aufstiegsfrage:
 
 1. (gebaut 2026-12-26) Startliste in eine bestehende Veranstaltung laden, Status speichern und warnen, Startsperren entfernen, Vorrang von „entschuldigt“ (1.2 bis 1.2.4).
-2. Verwarnungen wegen Schrittbegrenzung je Turnierart über die Veranstaltung führen und drucken (1.2.5, 2.5, 4.5).
+2. (gebaut 2026-12-26) Verwarnungen wegen Schrittbegrenzung je Turnierart über die Veranstaltung führen und drucken (1.2.5, 2.5, 4.5).
 3. Stammdaten aus der ESV sperren, Nachmeldung je Turnier nach dem Kennzeichen, Upload nur für importierte Turniere (1.1, 1.2.9, 5.1).
 4. Lizenzträger gesamt laden, Turnierleiterlizenz prüfen (1.4 bis 1.4.2).
 5. Klassenprüfung beim Turnierstart, Sammelmeldung ausgefallener Turniere, Warnung bei Nachbarveranstaltungen (1.8, 2.7, 2.8).

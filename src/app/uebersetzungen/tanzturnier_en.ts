@@ -5550,6 +5550,10 @@
         <source>Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner.</source>
         <translation>Confirmed marks are final. Changes only after release on the competition computer.</translation>
     </message>
+    <message>
+        <source>Startliste der ESV</source>
+        <translation>ESV start list</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -9132,6 +9136,26 @@ Show and print it now?</translation>
     <message>
         <source>Turnierbericht erstellen …</source>
         <translation>Create competition report …</translation>
+    </message>
+    <message>
+        <source>Zweite Verwarnung</source>
+        <translation>Second warning</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist in dieser Turnierart schon wegen Schrittbegrenzung verwarnt (%2).
+
+Eine weitere Verwarnung führt zur Disqualifikation wegen Schrittbegrenzung. Jetzt disqualifizieren?</source>
+        <translation>No. %1 has already been warned for step restriction in this discipline (%2).
+
+A further warning leads to disqualification for step restriction. Disqualify now?</translation>
+    </message>
+    <message>
+        <source>Disqualifizieren</source>
+        <translation>Disqualify</translation>
+    </message>
+    <message>
+        <source>schon verwarnt</source>
+        <translation>already warned</translation>
     </message>
 </context>
 <context>

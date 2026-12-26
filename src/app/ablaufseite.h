@@ -165,6 +165,9 @@ public:
     void setzeNurAnsicht(bool an);
     // Schrittbegrenzung (TSO F I 10) in der aktuellen Runde; ohne Dialog (Selbsttest).
     void trageSchrittvermerkEin(int startnummer, bool disqualifikation);
+    // Wie trageSchrittvermerkEin; liegt in dieser Turnierart schon eine Verwarnung vor, wird aus einer
+    // weiteren nach Rückfrage die Disqualifikation. false: abgebrochen, nichts vermerkt.
+    bool vermerkeSchrittbegrenzung(int startnummer, bool disqualifikation);
     void entferneSchrittvermerkFuer(int startnummer);
     bool schrittkontrolleFreigegeben() const;
     // weiterOhne: mit den übrigen weiterwerten; false, wenn dafür zu wenige bleiben (Meldung).

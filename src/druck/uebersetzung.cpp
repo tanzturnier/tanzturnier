@@ -126,6 +126,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"mittanzender Sieger", "winner dancing on"},
         {"Aufsteiger", "promoted couple"},
         {"Nr. %1 (%2): %3", "No. %1 (%2): %3"},
+        {"Startliste der ESV", "ESV start list"},
         {"Disqualifikation wegen Schrittbegrenzung", "disqualification for figure restrictions"},
         {"Verwarnung wegen Schrittbegrenzung", "warning for figure restrictions"},
         {"ausgelost (Startwert %1)", "drawn (seed %1)"},
