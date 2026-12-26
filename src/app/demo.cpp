@@ -1313,7 +1313,12 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
         const QString englisch = dateimenue();
         richteSpracheEin(Oberflaechensprache::Deutsch);
         const QString deutsch = dateimenue();
-        pruefe(englisch == QStringLiteral("&File|English") && deutsch == QStringLiteral("&Datei|Deutsch"),
+#ifdef Q_OS_MACOS // dort heißt das Menü „Ablage“, ohne Kürzel
+        const bool stimmt = englisch == QStringLiteral("File|English") && deutsch == QStringLiteral("Ablage|Deutsch");
+#else
+        const bool stimmt = englisch == QStringLiteral("&File|English") && deutsch == QStringLiteral("&Datei|Deutsch");
+#endif
+        pruefe(stimmt,
                QStringLiteral("Sprachwechsel im laufenden Programm: %1, zurück %2").arg(englisch, deutsch));
     }
     // Die Zugänge zu den Verbänden gehören zum Rechner: ein Menüpunkt, auch ohne geöffnete Veranstaltung.
