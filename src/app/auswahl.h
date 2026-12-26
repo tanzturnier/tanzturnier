@@ -71,6 +71,8 @@ public:
 
 signals:
     void oeffnen(const QString &pfad);
+    // Nach oeffnen(): Die Veranstaltung ist frisch aus der WDSF-Datenbank angelegt.
+    void ausWdsfAngelegt();
     // Mehrplatz (Stufe 2a): laufende Veranstaltung im Netz suchen.
     void netzSuchen();
     // Netzeintrag öffnen = als Arbeitsplatz verbinden.

@@ -16888,6 +16888,10 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Assignments</translation>
     </message>
     <message>
+        <source>Lizenzen (WDSF)</source>
+        <translation>Licences (WDSF)</translation>
+    </message>
+    <message>
         <source>Person entfernen</source>
         <translation>Remove person</translation>
     </message>
@@ -16914,10 +16918,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen.</source>
         <translation>Person ID of the DTV (ESV), e.g. DE100000001. It is used to fetch licences and master data from the ESV.</translation>
-    </message>
-    <message>
-        <source>MIN der WDSF (Member ID Number).</source>
-        <translation>WDSF MIN (Member ID Number).</translation>
     </message>
     <message>
         <source>ESV zu %1 (%2): %3</source>
@@ -18498,6 +18498,22 @@ Differences:
     <message>
         <source>%1 von %2 Startern</source>
         <translation>%1 of %2 entrants</translation>
+    </message>
+    <message>
+        <source>WDSF zu %1 (%2): %3</source>
+        <translation>WDSF for %1 (%2): %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>no name</translation>
+    </message>
+    <message>
+        <source>Achtung: Hier eingetragen ist „%1“.</source>
+        <translation>Attention: the name entered here is “%1”.</translation>
+    </message>
+    <message>
+        <source>Frage die WDSF zu %1 ab …</source>
+        <translation>Querying the WDSF for %1 …</translation>
     </message>
     <message>
         <source>gilt in allen Turnieren</source>
@@ -24020,6 +24036,109 @@ On air it only applies from the next graphic.</translation>
         <source>DJ-Lizenz prüfen</source>
         <translation>Check DJ licence</translation>
     </message>
+    <message>
+        <source>der WDSF unbekannt</source>
+        <translation>unknown to the WDSF</translation>
+    </message>
+    <message>
+        <source>%1 – gültig nur bis %2</source>
+        <translation>%1 – valid only until %2</translation>
+    </message>
+    <message>
+        <source>keine aktive Lizenz</source>
+        <translation>no active licence</translation>
+    </message>
+    <message>
+        <source>Noch nicht bei der WDSF abgefragt.</source>
+        <translation>Not yet queried at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Stand der WDSF vom %1. Seither kann sich etwas geändert haben.</source>
+        <translation>WDSF data as of %1. Something may have changed since.</translation>
+    </message>
+    <message>
+        <source>gültig bis %1</source>
+        <translation>valid until %1</translation>
+    </message>
+    <message>
+        <source>für Ranglistenturniere gesperrt bis %1</source>
+        <translation>blocked for ranking tournaments until %1</translation>
+    </message>
+    <message>
+        <source>für Meisterschaften und Cups gesperrt bis %1</source>
+        <translation>blocked for championships and cups until %1</translation>
+    </message>
+    <message>
+        <source>%1 (aus dem Bestand vom %2)</source>
+        <translation>%1 (from the downloaded data of %2)</translation>
+    </message>
+    <message>
+        <source>Die Antwort der WDSF nennt keine Person.</source>
+        <translation>The WDSF response does not name a person.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfLizenzspalte</name>
+    <message>
+        <source>Lizenzen aus der WDSF</source>
+        <translation>Licences from the WDSF</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit WDSF-ID (MIN) die Lizenzen bei der WDSF ab.</source>
+        <translation>Queries the WDSF for the licences of every person with a WDSF ID (MIN).</translation>
+    </message>
+    <message>
+        <source>MIN der WDSF (Member ID Number). Mit ihr lassen sich die Lizenzen bei der WDSF abrufen.</source>
+        <translation>WDSF MIN (Member ID Number). It is used to query the licences at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Lizenzen laut WDSF beim letzten Abruf. Tag des Abrufs, Ablauf und Sperren stehen am Feld.</source>
+        <translation>Licences according to the WDSF at the last query. Date of query, expiry and blocks are shown on the field.</translation>
+    </message>
+    <message>
+        <source>WDSF zu %1 (%2): %3</source>
+        <translation>WDSF for %1 (%2): %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>no name</translation>
+    </message>
+    <message>
+        <source>Achtung: Hier eingetragen ist „%1“.</source>
+        <translation>Attention: the name entered here is “%1”.</translation>
+    </message>
+    <message>
+        <source>Frage die WDSF zu %1 ab …</source>
+        <translation>Querying the WDSF for %1 …</translation>
+    </message>
+    <message>
+        <source>Keine Person trägt eine WDSF-ID. Sie wird in der Spalte „WDSF-ID“ eingetragen.</source>
+        <translation>Nobody has a WDSF ID. Enter it in the “WDSF ID” column.</translation>
+    </message>
+    <message>
+        <source>Frage die WDSF: %1 von %2 …</source>
+        <translation>Querying the WDSF: %1 of %2 …</translation>
+    </message>
+    <message>
+        <source>Für den Abruf fehlt das API-Token der WDSF. Es wird unter Turnier → „Zugangsdaten DTV/WDSF …“ eingetragen.</source>
+        <translation>The WDSF API token needed for the query is missing. Enter it under Competition → “DTV/WDSF credentials …”.</translation>
+    </message>
+    <message>
+        <source>WDSF: %1 Personen abgefragt, davon %2 ohne aktive Lizenz.</source>
+        <translation>WDSF: %1 people queried, %2 of them without an active licence.</translation>
+    </message>
+    <message>
+        <source>Der Abruf bei der WDSF ist nicht vollständig: %1</source>
+        <translation>The WDSF query is incomplete: %1</translation>
+    </message>
+    <message>
+        <source>%1 ohne WDSF-ID nicht abgefragt.</source>
+        <translation>%1 without a WDSF ID not queried.</translation>
+    </message>
+    <message>
+        <source>Name hier und bei der WDSF verschieden: %1.</source>
+        <translation>Name here differs from the WDSF: %1.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfRanglisteDialog</name>
@@ -24531,6 +24650,10 @@ On air it only applies from the next graphic.</translation>
         <translation>Competitions</translation>
     </message>
     <message>
+        <source>Lizenzen (WDSF)</source>
+        <translation>Licences (WDSF)</translation>
+    </message>
+    <message>
         <source>Die Zuteilung zu den Turnieren erfolgt je Turnier im Reiter „Wertungsrichter“ durch Ankreuzen. Die Kennung ist zugleich die Spalte auf den Wertungsbögen.</source>
         <translation>Adjudicators are assigned to competitions by ticking them on the “Adjudicators” tab of each competition. The code is also the column on the marking sheets.</translation>
     </message>
@@ -24581,10 +24704,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen.</source>
         <translation>Person ID of the DTV (ESV), e.g. DE100000001. It is used to fetch licences and master data from the ESV.</translation>
-    </message>
-    <message>
-        <source>MIN der WDSF (Member ID Number).</source>
-        <translation>WDSF MIN (Member ID Number).</translation>
     </message>
     <message>
         <source>ESV zu %1 (%2): %3</source>

@@ -12,6 +12,7 @@
 #include "videosignal.h"
 #include "systemmeldung.h"
 #include "updateanbindung.h"
+#include "wdsflizenzen.h"
 
 #include <QApplication>
 #include <QFile>
@@ -227,6 +228,9 @@ int main(int argc, char *argv[])
     QTemporaryDir selbsttestRegelwerke;
     if (selbsttest && qEnvironmentVariableIsEmpty("TANZTURNIER_REGELWERKE"))
         qputenv("TANZTURNIER_REGELWERKE", selbsttestRegelwerke.path().toLocal8Bit());
+    // Er tippt auch MIN und DTV-IDs ein: nie die echte WDSF fragen, nie den Bestand dieses Rechners lesen.
+    if (selbsttest)
+        tz::wdsfPrueferErsatz() = {QUrl(QStringLiteral("http://localhost:9/api/2")), selbsttestRegelwerke.filePath(QStringLiteral("kein-wdsf-bestand.tzb"))};
 
     // Neustart nach einem Sprachwechsel: erst wenn das Fenster abgebaut ist und
     // die Ports des Webservers wieder frei sind.

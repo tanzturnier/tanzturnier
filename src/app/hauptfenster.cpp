@@ -1003,6 +1003,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (!oeffneVeranstaltungsdatei(pfad, &meldung))
             fehler(tr("Öffnen fehlgeschlagen"), meldung);
     });
+    // Frisch aus der WDSF: die Lizenzen der Offiziellen im Hintergrund nachladen.
+    connect(m_auswahl, &AuswahlSeite::ausWdsfAngelegt, this, [this] {
+        if (zeigtAuswahl() || m_nurAnsicht)
+            return; // ließ sich nicht öffnen
+        m_wertungsrichter->wdsf()->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false);
+        m_offizielle->wdsf()->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false);
+    });
     // Auf der Auswahlseite ist nichts geöffnet: gleich neu starten. Verzögert,
     // damit das Menü vorher zu ist.
     connect(m_auswahl, &AuswahlSeite::spracheGewechselt, this, [this] {

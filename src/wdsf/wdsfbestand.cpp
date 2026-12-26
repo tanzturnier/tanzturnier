@@ -339,6 +339,13 @@ QString personenname(const Person &p)
 
 } // namespace
 
+bool wdsfNamePasst(const WdsfPerson &p, const QString &name)
+{
+    const QString unser = QLatin1Char(' ') + glatt(name) + QLatin1Char(' ');
+    const QString nachname = glatt(p.nachname);
+    return unser.size() <= 2 || nachname.isEmpty() || unser.contains(QLatin1Char(' ') + nachname + QLatin1Char(' '));
+}
+
 QList<int> wdsfTurniereZurPruefung(const Veranstaltung &v, const QList<int> &turnierIds)
 {
     QList<int> aus;

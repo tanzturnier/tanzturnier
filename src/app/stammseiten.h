@@ -8,6 +8,8 @@
 
 #include "seiten.h"
 
+#include <functional>
+
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
@@ -22,6 +24,44 @@ class QStackedWidget;
 namespace tz {
 
 class EsvIdPruefer;
+class WdsfMinPruefer;
+
+// Spalte „Lizenzen (WDSF)“ der Seiten Wertungsrichter und Turnierleitung samt
+// Abfrage: von selbst, sobald eine MIN eingetragen ist, oder für die ganze Liste.
+class WdsfLizenzspalte : public QObject {
+    Q_OBJECT
+public:
+    // `fuellt`: Merker der Seite, unter dem Änderungen an der Tabelle keine Eingabe sind.
+    WdsfLizenzspalte(Kontext &k, bool richter, QTableWidget *tabelle, int spalteMin, int spalteLizenz, bool &fuellt, QWidget *eltern);
+    QPushButton *knopf() const { return m_knopf; }
+    QLabel *meldung() const { return m_meldung; }
+    void zeige(int zeile);
+    // Fragt zur MIN dieser Person; ohne MIN, Token und Bestand geschieht nichts.
+    void pruefe(int personId);
+    enum class Umfang { Alle, Fehlende }; // Fehlende: ohne gespeicherten Stand zur MIN
+    // `vonHand`: Der Schlüsselspeicher darf nachfragen, und es gibt immer eine Meldung.
+    void holeAlle(Umfang umfang, bool vonHand);
+    bool laeuft() const;
+    std::function<void(int zeile)> beiStammdaten; // Name oder Nation kam von der WDSF
+
+private:
+    template <typename F> bool mit(int personId, F f); // f(person, zeile)
+    void melde(const QString &text, bool fehler);
+    void beende();
+    Kontext &m_k;
+    bool m_richter;
+    QTableWidget *m_tabelle;
+    int m_spalteMin, m_spalteLizenz;
+    bool &m_fuellt;
+    WdsfMinPruefer *m_pruefer;
+    QPushButton *m_knopf;
+    QLabel *m_meldung;
+    // Laufender Abruf der ganzen Liste
+    int m_offen = 0, m_gesamt = 0, m_ohneMin = 0, m_auffaellig = 0;
+    bool m_geaendert = false;
+    QString m_fehler;
+    QStringList m_andereNamen;
+};
 
 class WertungsrichterSeite : public Seite {
     Q_OBJECT
@@ -42,11 +82,13 @@ private:
     QLabel *m_zaehler;
     QLabel *m_esvMeldung;
     EsvIdPruefer *m_esv;
+    WdsfLizenzspalte *m_wdsf;
     bool m_fuellt = false;
 
 public:
     QLabel *esvMeldung() const { return m_esvMeldung; } // Selbsttest
     bool esvLaeuft() const;
+    WdsfLizenzspalte *wdsf() const { return m_wdsf; }
 };
 
 class OffizielleSeite : public Seite {
@@ -63,11 +105,13 @@ private:
     QTableWidget *m_tabelle;
     QLabel *m_esvMeldung;
     EsvIdPruefer *m_esv;
+    WdsfLizenzspalte *m_wdsf;
     bool m_fuellt = false;
 
 public:
     QLabel *esvMeldung() const { return m_esvMeldung; } // Selbsttest
     bool esvLaeuft() const;
+    WdsfLizenzspalte *wdsf() const { return m_wdsf; }
 };
 
 // Zentrale Starterliste mit Suche und Auswahl nach Art (Paare, Einzel, Formationen)
@@ -92,6 +136,10 @@ public:
     QLineEdit *musikthema() const { return m_musik; }
     QLineEdit *trainer() const { return m_trainer; }
     QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
+    // WDSF-Lizenz zur gerade eingetragenen MIN (Partner oder Partnerin); nur Anzeige, nicht gespeichert.
+    QLineEdit *wdsfId(bool partnerin) const { return partnerin ? m_dameWdsf : m_herrWdsf; }
+    QLabel *wdsfMeldung() const { return m_wdsfMeldung; }
+    bool wdsfLaeuft() const;
     void waehleStarter(int id); // hebt die Auswahl auf, wenn sie den Starter ausblendet
     int gewaehlterStarter() const { return m_starter; }
     int neuerStarter();
@@ -127,6 +175,7 @@ private:
     void filterAufheben();
     int artFilter() const; // -1 = alle, sonst StarterArt
     void zeigeDetail();
+    void pruefeWdsf(bool partnerin);
     void detailGeaendert();
     void teilnahmeGeaendert(QListWidgetItem *item);
     void nummerGeaendert();
@@ -148,6 +197,8 @@ private:
     QCheckBox *m_equality;
     QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis, *m_esvHinweis;
     void zeigeZulassung(const Starter *s);
+    WdsfMinPruefer *m_wdsf;
+    QLabel *m_wdsfMeldung;
     // Nur die Felder, die zur Art des Starters gehören (Paar, Einzel, Team).
     void zeigeFelder(const Starter &s);
     QFormLayout *m_formular;

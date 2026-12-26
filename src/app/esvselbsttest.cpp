@@ -12,6 +12,7 @@
 #include "stammseiten.h"
 #include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "wdsflizenzen.h"
 #include "zugangsdialog.h"
 #include "exportdialoge.h"
 #include "druckoptionen.h"
@@ -729,6 +730,50 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         pruefe(behalten && unbekannt && lizenzAnfragen == n && zelle(1, 5)->toolTip().isEmpty() && geaendert > 0
                    && zelle(1, 9)->text().isEmpty() && v.wertungsrichter[1].esvLizenzen.abgerufen.empty(), // mit der ID verfällt der Stand
                QStringLiteral("ESV-Prüfung von selbst: Stammdaten der ESV gelten, ohne Lizenz und unbekannt fallen auf, sonst keine Anfrage"));
+    }
+
+    // Mit WDSF-Token: Die ESV nennt die MIN, damit fragt das Programm gleich die WDSF
+    {
+        int wdsfAnfragen = 0;
+        http.route(QStringLiteral("/api/2/person/<arg>"), HttpMethode::Get, [&](int min) {
+            ++wdsfAnfragen;
+            return HttpAntwort("application/vnd.worlddancesport.person+json",
+                               "{\"id\":" + QByteArray::number(min) + ",\"name\":\"Anna\",\"surname\":\"Ahorn\",\"country\":\"Germany\",\"licenses\":[{\"type\":"
+                               "\"Adjudicator\",\"status\":\"Active\",\"division\":\"General\",\"expiresOn\":\"2027-12-31\"}]}");
+        });
+        const WdsfPrueferErsatz vorher = wdsfPrueferErsatz();
+        wdsfPrueferErsatz().basis = QUrl(QStringLiteral("http://localhost:%1/api/2").arg(http.port()));
+        WdsfZugangSeite zugang;
+        zugang.setzeEingabe(QStringLiteral("token-wdsf"));
+        zugang.speichere();
+        Veranstaltung v;
+        v.datumVon = "2027-03-13";
+        Funktionaer f;
+        f.id = 1;
+        v.funktionaere.push_back(f);
+        Kontext k;
+        k.v = &v;
+        k.geaendert = [] {};
+        WertungsrichterSeite richter(k);
+        OffizielleSeite leitung(k);
+        richter.fuegeHinzu();
+        leitung.zeige(-1);
+        richter.tabelle()->item(0, 5)->setText(QStringLiteral("DE100000001"));
+        leitung.tabelle()->item(0, 5)->setText(QStringLiteral("DE100000001"));
+        QElapsedTimer uhr;
+        uhr.start();
+        while ((wdsfAnfragen < 2 || richter.wdsf()->laeuft() || leitung.wdsf()->laeuft()) && uhr.elapsed() < 10000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        const QString soll = QStringLiteral("Adjudicator (General)");
+        pruefe(wdsfAnfragen == 2 && richter.tabelle()->item(0, 10)->text() == soll && leitung.tabelle()->item(0, 9)->text() == soll
+                   && v.wertungsrichter[0].name == "Dr. Anna Ahorn" && v.wertungsrichter[0].verein.nation == "GER" && v.wertungsrichter[0].wdsfLizenzen.min == 10090001
+                   && v.funktionaere[0].wdsfId == "10090001" && !richter.wdsf()->meldung()->text().contains(QStringLiteral("Achtung"))
+                   && richter.esvMeldung()->text().contains(QStringLiteral("WR-A-Std")),
+               QStringLiteral("DTV-ID eingetragen: MIN aus der ESV, danach die Lizenz der WDSF, für Wertungsrichter und Turnierleitung"));
+        wdsfPrueferErsatz() = vorher;
+        WdsfZugangSeite weg; // neue Seite: der Knopf ist nur frei, wenn beim Öffnen ein Token da ist
+        weg.entfernKnopf()->click();
+        weg.speichere();
     }
 
     // Entfernen

@@ -8,7 +8,7 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
-#include "wdsf/wdsfbestand.h"
+#include "wdsflizenzen.h"
 #include "zeitplanseite.h" // leseUhrzeit()
 
 #include <QCheckBox>
@@ -96,6 +96,16 @@ int zeileMit(const QTableWidget *t, int id)
     return -1;
 }
 
+// Lizenzen laut ESV und WDSF in einer Spalte.
+template <typename P> QString lizenzenText(const P &p, const QDate &tag)
+{
+    QStringList t{esvLizenztext(p.esvLizenzen)};
+    if (wdsfStandGilt(p))
+        t << QStringLiteral("WDSF: %1").arg(wdsfLizenztext(p.wdsfLizenzen, tag));
+    t.removeAll(QString());
+    return t.join(QStringLiteral(" · "));
+}
+
 } // namespace
 
 Lizenzquellen lizenzquellen(const Veranstaltung &v)
@@ -118,13 +128,29 @@ Lizenzquellen lizenzquellen(const Veranstaltung &v)
                 s.lizenzen.push_back(x.toStdString());
         return s;
     };
+    if (wdsfTurniereZurPruefung(v).isEmpty())
+        return q;
+    // Der an der Person gespeicherte Stand (mit Ablauf und Sperren) gilt so lange wie ein Bestand und geht einem älteren vor.
+    const auto frisch = [](const auto &p) {
+        return wdsfStandGilt(p) && QDate::fromString(QString::fromStdString(p.wdsfLizenzen.abgerufen), Qt::ISODate).addDays(WdsfBestand::gueltigTage) >= QDate::currentDate();
+    };
     const auto ort = wdsfBestandDatei();
-    if (wdsfTurniereZurPruefung(v).isEmpty() || !QFile::exists(ort))
-        return q;
     auto wdsf = std::make_shared<WdsfBestand>();
-    if (!ladeWdsfBestand(*wdsf, ort) || wdsf->abgelaufen())
+    if (!QFile::exists(ort) || !ladeWdsfBestand(*wdsf, ort) || wdsf->abgelaufen())
+        wdsf.reset();
+    if (!wdsf && std::none_of(v.wertungsrichter.begin(), v.wertungsrichter.end(), frisch)
+        && std::none_of(v.funktionaere.begin(), v.funktionaere.end(), frisch))
         return q;
-    q.wdsf = [wdsf, &v](const Turnier &t, Planrolle r, int id) {
+    q.wdsf = [wdsf, frisch, &v](const Turnier &t, Planrolle r, int id) {
+        WdsfBestand einzeln;
+        einzeln.vollstaendig = false;
+        bool eigener = false;
+        const auto nimm = [&](const auto &p) {
+            eigener = frisch(p) && (!wdsf || QDate::fromString(QString::fromStdString(p.wdsfLizenzen.abgerufen), Qt::ISODate) >= wdsf->stand.date());
+            if (eigener && !p.wdsfLizenzen.unbekannt)
+                einzeln.personen << wdsfPersonAus(p.wdsfLizenzen, QString::fromStdString(p.name));
+            einzeln.indiziere();
+        };
         // Eine Probe nur mit dieser Person: Die Prüfung der WDSF arbeitet auf Turnieren.
         Veranstaltung w;
         Turnier probe;
@@ -134,17 +160,22 @@ Lizenzquellen lizenzquellen(const Veranstaltung &v)
         probe.datum = t.datum;
         if (r == Planrolle::Wertungsrichter) {
             if (const Wertungsrichter *x = findeWertungsrichter(v, id))
-                w.wertungsrichter.push_back(*x);
+                w.wertungsrichter.push_back(*x), nimm(*x);
             probe.wertungsrichterIds = {id};
         } else {
             if (const Funktionaer *x = findeFunktionaer(v, id))
-                w.funktionaere.push_back(*x);
+                w.funktionaere.push_back(*x), nimm(*x);
             (r == Planrolle::Chairperson ? probe.rollen.chairmanId = id : (probe.rollen.musikIds.push_back(id), 0));
         }
         w.turniere.push_back(probe);
         Eignungsbefund b;
+        if (!eigener && !wdsf) {
+            b.stufe = Eignungsstufe::Klaeren;
+            b.text = satz("WDSF-Lizenz nicht geprüft: kein gültiger Bestand der WDSF auf diesem Rechner");
+            return b;
+        }
         b.text = satz("WDSF-Lizenz gültig");
-        for (const WdsfLizenzbefund &f : pruefeWdsfLizenzen(w, {}, *wdsf).befunde) {
+        for (const WdsfLizenzbefund &f : pruefeWdsfLizenzen(w, {}, eigener ? einzeln : *wdsf).befunde) {
             b.stufe = f.stufe == WdsfBefundstufe::Fehler    ? Eignungsstufe::Nein
                       : f.stufe == WdsfBefundstufe::Hinweis ? Eignungsstufe::Klaeren
                                                             : Eignungsstufe::Passt;
@@ -629,11 +660,12 @@ void PersonalplanSeite::fuelleKandidaten()
         const Veranstaltung &v = *m_k.v;
         const bool richter = m_planrolle == Planrolle::Wertungsrichter;
         const QString suche = m_suche->text().trimmed();
+        const QDate tag = wdsfLizenztag(v);
         for (const Eignung &e : m_plan->kandidaten(*t, m_planrolle, m_statt)) {
             if (m_nurGeeignete->isChecked() && e.stufe() == Eignungsstufe::Nein)
                 continue;
             const auto zeile = [&](const auto *p) {
-                const QString name = personName(m_planrolle, e.personId), verein = vereinText(p->verein), lizenz = esvLizenztext(p->esvLizenzen);
+                const QString name = personName(m_planrolle, e.personId), verein = vereinText(p->verein), lizenz = lizenzenText(*p, tag);
                 if (!suche.isEmpty() && !(name + u'\n' + verein + u'\n' + lizenz).contains(suche, Qt::CaseInsensitive))
                     return;
                 const int z = m_kandidaten->rowCount();
@@ -671,9 +703,10 @@ void PersonalplanSeite::fuellePersonen()
     m_personen->clearSelection();
     m_personen->setRowCount(0);
     const QString suche = m_personenSuche->text().trimmed();
+    const QDate tag = wdsfLizenztag(v);
     const auto zeige = [&](const auto &p, bool richter, const QString &aufgabe, int einsaetze, const QStringList &wo) {
         const QString name = personName(richter ? Planrolle::Wertungsrichter : Planrolle::Turnierleiter, p.id);
-        const QString verein = vereinText(p.verein), lizenz = esvLizenztext(p.esvLizenzen);
+        const QString verein = vereinText(p.verein), lizenz = lizenzenText(p, tag);
         if (!suche.isEmpty() && !(name + u'\n' + verein + u'\n' + lizenz).contains(suche, Qt::CaseInsensitive))
             return;
         const int z = m_personen->rowCount();
@@ -684,7 +717,14 @@ void PersonalplanSeite::fuellePersonen()
         m_personen->setItem(z, PName, n);
         m_personen->setItem(z, PAufgabe, zelle(aufgabe));
         m_personen->setItem(z, PVerein, zelle(verein));
-        m_personen->setItem(z, PLizenz, zelle(lizenz));
+        auto *l = zelle(lizenz);
+        QStringList woher;
+        if (!p.esvLizenzen.abgerufen.empty())
+            woher << esvLizenzherkunft(p.esvLizenzen);
+        if (wdsfStandGilt(p))
+            woher << wdsfLizenzherkunft(p.wdsfLizenzen);
+        l->setToolTip(woher.join(QLatin1Char('\n')));
+        m_personen->setItem(z, PLizenz, l);
         m_personen->setItem(z, PZeit, zelle(angabenText(p.verfuegbar)));
         auto *e = zelle(QString::number(einsaetze), Qt::AlignCenter);
         e->setToolTip(wo.join(QLatin1Char('\n')));

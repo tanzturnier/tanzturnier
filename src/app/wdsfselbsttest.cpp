@@ -2,7 +2,11 @@
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
 #include "esvlizenzen.h"
+#include "hauptfenster.h"
+#include "auswahl.h"
+#include "personalplanseite.h"
 #include "seiten.h"
+#include "stammseiten.h"
 #include "wdsfdialog.h"
 #include "wdsfhochladen.h"
 #include "wdsflizenzen.h"
@@ -170,7 +174,17 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                     "{\"id\":\"rls-502\",\"displayName\":\"Paul Probe - Tina Test\",\"manName\":\"Paul\",\"manSurname\":\"Probe\",\"womanName\":\"Tina\","
                     "\"womanSurname\":\"Test\",\"country\":\"Austria\",\"manMin\":10000502,\"womanMin\":10001502,\"division\":\"General\",\"agegroup\":\"YOUTH\"}]");
     });
-    http.route(QStringLiteral("/api/2/person/<arg>"), HttpMethode::Get, [&](int min) {
+    int personenAnfragen = 0;
+    http.route(QStringLiteral("/api/2/person/<arg>"), HttpMethode::Get, [&](int min, const HttpAnfrage &a) {
+        ++personenAnfragen;
+        if (a.value("X-WDSF-API-Key") != "nur-im-speicher")
+            return HttpAntwort(HttpStatus::Unauthorized);
+        if (min == 10090404)
+            return HttpAntwort(HttpStatus::NotFound);
+        if (min == 10090001)
+            return json("person", "{\"id\":10090001,\"name\":\"Anna\",\"surname\":\"Ahorn\",\"country\":\"Italy\",\"licenses\":["
+                                  "{\"type\":\"Adjudicator\",\"status\":\"Active\",\"division\":\"General\",\"expiresOn\":\"2027-12-31\",\"cupOrChampionshipBlockedUntil\":\"2027-06-30\"},"
+                                  "{\"type\":\"Athlete\",\"status\":\"Expired\",\"expiresOn\":\"2026-11-01\"}]}");
         // Der Herr des ersten Paares hat eine abgelaufene Lizenz.
         return json("person", QByteArray("{\"id\":") + QByteArray::number(min) + ",\"name\":\"Vor\",\"surname\":\"Nach\",\"licenses\":[{\"type\":\"Athlete\",\"status\":\""
                                   + (min == 10000501 ? "Expired" : "Active") + "\",\"division\":\"General\",\"expiresOn\":\""
@@ -491,6 +505,189 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(protokoll && abgebrochen && musik && lizenz && dtv,
                QStringLiteral("Turnierleitung: mehrere Personen für Protokoll und Musik/DJ, Warnung ohne DJ-Lizenz nur bei der WDSF (%1%2%3%4%5)")
                    .arg(protokoll).arg(abgebrochen).arg(musik).arg(lizenz).arg(dtv));
+    }
+    // Stammdaten: Lizenzen der WDSF beim Eintragen der MIN und für die ganze Liste
+    {
+        const WdsfPrueferErsatz vorher = wdsfPrueferErsatz();
+        QTemporaryDir ordner;
+        const QString bestandDatei = ordner.filePath(QStringLiteral("bestand.tzb"));
+        wdsfPrueferErsatz() = {basis, bestandDatei};
+        setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+        const auto setzeToken = [](const QString &token) {
+            WdsfZugangSeite d;
+            d.setzeEingabe(token);
+            d.speichere();
+        };
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Turnier t;
+        t.id = 4;
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.datum = "2027-03-14";
+        v.turniere.push_back(t);
+        int geaendert = 0;
+        Kontext k;
+        k.v = &v;
+        k.geaendert = [&] { ++geaendert; };
+        WertungsrichterSeite seite(k);
+        seite.zeige(-1);
+        const auto zelle = [&](int z, int s) { return seite.tabelle()->item(z, s); };
+        const auto ruhe = [&](const WdsfLizenzspalte *w) { return warte([&] { return !w->laeuft(); }); };
+
+        // Ohne Token und ohne Bestand geschieht nichts
+        personenAnfragen = 0;
+        seite.fuegeHinzu();
+        zelle(0, 8)->setText(QStringLiteral("10090001"));
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        const bool still = personenAnfragen == 0 && !seite.wdsf()->laeuft() && seite.wdsf()->meldung()->isHidden() && v.wertungsrichter[0].wdsfId == "10090001";
+        seite.wdsf()->knopf()->click();
+        pruefe(still && personenAnfragen == 0 && seite.wdsf()->meldung()->text().contains(QStringLiteral("API-Token")) && seite.wdsf()->knopf()->isEnabled(),
+               QStringLiteral("WDSF-Lizenzen: ohne Token beim Eintragen keine Anfrage und keine Meldung, der Knopf nennt das fehlende Token"));
+
+        // MIN eintragen: Lizenzen zeigen, leere Angaben ergänzen, eigene behalten
+        setzeToken(QStringLiteral("nur-im-speicher"));
+        seite.fuegeHinzu();
+        zelle(1, 8)->setText(QStringLiteral(" 10090001 "));
+        ruhe(seite.wdsf());
+        const Wertungsrichter &w = v.wertungsrichter[1];
+        const bool gezeigt = personenAnfragen == 1 && w.wdsfId == "10090001" && w.name == "Anna Ahorn" && w.verein.nation == "ITA"
+                             && zelle(1, 1)->text() == QStringLiteral("Anna Ahorn") && zelle(1, 10)->text().startsWith(QStringLiteral("Adjudicator (General), Athlete"))
+                             && zelle(1, 10)->text().contains(QStringLiteral("01.11.2026")) && zelle(1, 10)->toolTip().contains(QStringLiteral("30.06.2027"))
+                             && zelle(1, 10)->foreground().style() == Qt::NoBrush && seite.wdsf()->meldung()->text().contains(QStringLiteral("Adjudicator"));
+        zelle(1, 1)->setText(QStringLiteral("Berta Birke"));
+        zelle(1, 8)->setText(QStringLiteral("10090404"));
+        ruhe(seite.wdsf());
+        const bool unbekannt = zelle(1, 10)->text() == QStringLiteral("der WDSF unbekannt") && zelle(1, 10)->foreground().style() != Qt::NoBrush
+                               && v.wertungsrichter[1].wdsfLizenzen.unbekannt;
+        zelle(1, 8)->setText(QStringLiteral("10090001"));
+        ruhe(seite.wdsf());
+        const bool fremd = v.wertungsrichter[1].name == "Berta Birke" && seite.wdsf()->meldung()->text().contains(QStringLiteral("eingetragen ist „Berta Birke“"));
+        const int n = personenAnfragen;
+        zelle(1, 8)->setText(QString());
+        zelle(1, 2)->setText(QStringLiteral("Verein"));
+        ruhe(seite.wdsf());
+        pruefe(gezeigt && unbekannt && fremd && personenAnfragen == n && zelle(1, 10)->text().isEmpty() && v.wertungsrichter[1].wdsfLizenzen == WdsfLizenzstand{},
+               QStringLiteral("WDSF-Lizenzen: MIN eingetragen, Lizenzen gezeigt, unbekannte MIN und fremder Name fallen auf, ohne MIN verfällt der Stand (%1%2%3)")
+                   .arg(gezeigt).arg(unbekannt).arg(fremd));
+
+        // Ganze Liste wie nach einem Abruf aus der WDSF; Speichern, Öffnen ohne neue Anfrage
+        const char *min[] = {"10090001", "10000501", "10090404", ""};
+        for (int i = 0; i < 4; ++i) {
+            Funktionaer f;
+            f.id = i + 1;
+            f.funktion = "Scrutiny";
+            f.name = i == 0 ? "Anna Ahorn" : "Vor Nach";
+            f.wdsfId = min[i];
+            v.funktionaere.push_back(f);
+        }
+        OffizielleSeite leitung(k);
+        leitung.zeige(-1);
+        const auto amt = [&](int z) { return leitung.tabelle()->item(z, 9)->text(); };
+        const int davor = personenAnfragen;
+        const bool leer = amt(0).isEmpty();
+        geaendert = 0;
+        leitung.wdsf()->knopf()->click();
+        ruhe(leitung.wdsf());
+        const QString meldung = leitung.wdsf()->meldung()->text();
+        const bool liste = leer && personenAnfragen == davor + 3 && geaendert == 1 && amt(0).startsWith(QStringLiteral("Adjudicator")) && amt(1).startsWith(QStringLiteral("keine aktive Lizenz"))
+                           && amt(2).contains(QStringLiteral("unbekannt")) && amt(3).isEmpty() && meldung.contains(QStringLiteral("3 Personen")) && meldung.contains(QStringLiteral("davon 2"))
+                           && leitung.wdsf()->knopf()->isEnabled();
+        const QString datei = ordner.filePath(QStringLiteral("wdsf.tanzturnier"));
+        QString fehler;
+        Veranstaltung geladen;
+        bool wieder = speichere(v, datei, &fehler) && lade(datei, geladen, &fehler);
+        Kontext k2;
+        k2.v = &geladen;
+        k2.geaendert = [] {};
+        OffizielleSeite zweite(k2);
+        zweite.zeige(-1);
+        zweite.wdsf()->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        wieder = wieder && personenAnfragen == davor + 3 && zweite.tabelle()->item(0, 9)->text() == amt(0);
+        // Die Personalplanung nimmt den gespeicherten Stand, auch ohne Bestand auf dem Rechner
+        geladen.turniere[0].wertungsrichterIds.clear();
+        const Lizenzquellen q = lizenzquellen(geladen);
+        const Eignungsbefund abgelaufen = q.wdsf ? q.wdsf(geladen.turniere[0], Planrolle::Chairperson, 2) : Eignungsbefund{};
+        const bool plan = q.wdsf && abgelaufen.stufe == Eignungsstufe::Nein && QString::fromStdString(abgelaufen.text).contains(QStringLiteral("Chairperson"));
+        pruefe(liste && wieder && plan, QStringLiteral("WDSF-Lizenzen: ganze Liste abgefragt, gespeichert, nach dem Öffnen ohne neue Anfrage da, in der Personalplanung verwendet (%1%2%3)")
+                                            .arg(liste).arg(wieder).arg(plan));
+
+        // Frisch aus der WDSF angelegt: das Fenster lädt beide Seiten im Hintergrund nach
+        {
+            Veranstaltung frisch;
+            frisch.titel = "Frisch aus der WDSF";
+            frisch.datumVon = frisch.datumBis = v.datumVon;
+            Wertungsrichter r;
+            r.id = 1;
+            r.kennung = "A";
+            r.name = "Anna Ahorn";
+            r.wdsfId = "10090001";
+            frisch.wertungsrichter.push_back(r);
+            Funktionaer o;
+            o.id = 1;
+            o.name = "Vor Nach";
+            o.wdsfId = "10000501";
+            frisch.funktionaere.push_back(o);
+            Hauptfenster fenster;
+            const int vorFrisch = personenAnfragen;
+            fenster.setzeVeranstaltung(frisch);
+            auto *wr = fenster.findChild<WertungsrichterSeite *>();
+            auto *tl = fenster.findChild<OffizielleSeite *>();
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            const bool vorherStill = personenAnfragen == vorFrisch; // Öffnen allein fragt nicht
+            emit fenster.auswahlSeite()->ausWdsfAngelegt();
+            warte([&] { return wr && tl && !wr->wdsf()->laeuft() && !tl->wdsf()->laeuft(); });
+            fenster.zeigeSeite(Seitenart::Wertungsrichter);
+            fenster.zeigeSeite(Seitenart::Offizielle);
+            pruefe(vorherStill && wr && tl && personenAnfragen == vorFrisch + 2 && wr->tabelle()->item(0, 10) && tl->tabelle()->item(0, 9)
+                       && wr->tabelle()->item(0, 10)->text().startsWith(QStringLiteral("Adjudicator")) && !tl->tabelle()->item(0, 9)->text().isEmpty(),
+                   QStringLiteral("WDSF-Lizenzen: nach dem Anlegen aus der WDSF im Hintergrund geladen, Öffnen allein fragt nicht"));
+        }
+
+        // Falsches Token: nach der ersten Absage ist Schluss
+        setzeToken(QStringLiteral("falsch"));
+        const int vorFalsch = personenAnfragen;
+        leitung.wdsf()->knopf()->click();
+        ruhe(leitung.wdsf());
+        const bool abgebrochen = personenAnfragen == vorFalsch + 1 && leitung.wdsf()->meldung()->text().contains(QStringLiteral("Token nicht an"))
+                                 && amt(0).startsWith(QStringLiteral("Adjudicator")) && leitung.wdsf()->knopf()->isEnabled();
+
+        // Ohne Token antwortet der Bestand auf dem Rechner
+        setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+        WdsfBestand b;
+        b.stand = QDateTime::currentDateTime();
+        WdsfPerson p;
+        p.min = 10000501;
+        p.vorname = QStringLiteral("Vor");
+        p.nachname = QStringLiteral("Nach");
+        p.lizenzen << WdsfLizenz{};
+        p.lizenzen[0].art = QStringLiteral("DJ");
+        b.personen << p;
+        speichereWdsfBestand(b, bestandDatei);
+        const int vorBestand = personenAnfragen;
+        leitung.wdsf()->knopf()->click();
+        ruhe(leitung.wdsf());
+        const bool bestand = personenAnfragen == vorBestand && amt(1) == QStringLiteral("DJ") && amt(0) == QStringLiteral("keine aktive Lizenz");
+        pruefe(abgebrochen && bestand, QStringLiteral("WDSF-Lizenzen: abgelehntes Token beendet den Abruf und lässt den Stand stehen, ohne Token antwortet der Bestand (%1%2)")
+                                           .arg(abgebrochen).arg(bestand));
+
+        // Starter: MIN der Partnerin eintragen und das Feld verlassen
+        setzeToken(QStringLiteral("nur-im-speicher"));
+        StarterSeite starter(k);
+        starter.zeige(-1);
+        starter.neuerStarter();
+        const int vorStarter = personenAnfragen;
+        emit starter.wdsfId(true)->editingFinished(); // nichts geändert
+        starter.wdsfId(true)->setText(QStringLiteral("10090001"));
+        starter.wdsfId(true)->setModified(true); // wie getippt
+        emit starter.wdsfId(true)->editingFinished();
+        warte([&] { return !starter.wdsfLaeuft(); });
+        pruefe(personenAnfragen == vorStarter + 1 && starter.nachnamePartnerin()->text() == QStringLiteral("Ahorn") && v.starter.back().partnerin.nachname == "Ahorn"
+                   && v.starter.back().partnerin.wdsfId == "10090001" && starter.wdsfMeldung()->text().contains(QStringLiteral("Adjudicator")),
+               QStringLiteral("WDSF-Lizenzen: Starter mit MIN, Lizenz gezeigt und leerer Name ergänzt"));
+        setzeGeheimspeicher(nullptr);
+        wdsfPrueferErsatz() = vorher;
     }
     // Geöffnete Veranstaltung: alle WDSF-Turniere auf den Stand der WDSF bringen, mit Runden, wiederholbar.
     {

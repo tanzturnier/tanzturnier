@@ -1,5 +1,7 @@
 #include "stammseiten.h"
 #include "esvlizenzen.h"
+#include "flaggen.h"
+#include "wdsflizenzen.h"
 #include "systemfarben.h"
 #include "esv/esvimport.h"
 #include "anzeigenamen.h"
@@ -32,6 +34,7 @@
 #include <algorithm>
 #include <array>
 #include <set>
+#include <type_traits>
 
 namespace tz {
 
@@ -70,6 +73,213 @@ QLabel *hinweis(const QString &text, QWidget *eltern)
 } // namespace
 
 // ---------------------------------------------------------------------------
+// Spalte „Lizenzen (WDSF)“
+// ---------------------------------------------------------------------------
+
+WdsfLizenzspalte::WdsfLizenzspalte(Kontext &k, bool richter, QTableWidget *tabelle, int spalteMin, int spalteLizenz, bool &fuellt, QWidget *eltern)
+    : QObject(eltern), m_k(k), m_richter(richter), m_tabelle(tabelle), m_spalteMin(spalteMin), m_spalteLizenz(spalteLizenz), m_fuellt(fuellt),
+      m_pruefer(new WdsfMinPruefer(this)), m_knopf(tz::knopf(tr("Lizenzen aus der WDSF"), eltern)), m_meldung(new QLabel(eltern))
+{
+    m_knopf->setObjectName(QStringLiteral("wdsfLizenzen"));
+    m_knopf->setToolTip(tr("Fragt zu jeder Person mit WDSF-ID (MIN) die Lizenzen bei der WDSF ab."));
+    m_meldung->setObjectName(QStringLiteral("wdsfMeldung"));
+    m_meldung->setWordWrap(true);
+    m_meldung->hide();
+    m_tabelle->horizontalHeaderItem(m_spalteMin)->setToolTip(tr("MIN der WDSF (Member ID Number). Mit ihr lassen sich die Lizenzen bei der WDSF abrufen."));
+    m_tabelle->horizontalHeaderItem(m_spalteLizenz)
+        ->setToolTip(tr("Lizenzen laut WDSF beim letzten Abruf. Tag des Abrufs, Ablauf und Sperren stehen am Feld."));
+    connect(m_knopf, &QPushButton::clicked, this, [this] { holeAlle(Umfang::Alle, true); });
+}
+
+template <typename F>
+bool WdsfLizenzspalte::mit(int personId, F f)
+{
+    const auto suche = [&](auto &liste) {
+        for (size_t i = 0; i < liste.size(); ++i)
+            if (liste[i].id == personId) {
+                f(liste[i], static_cast<int>(i));
+                return true;
+            }
+        return false;
+    };
+    return m_richter ? suche(m_k.v->wertungsrichter) : suche(m_k.v->funktionaere);
+}
+
+bool WdsfLizenzspalte::laeuft() const { return m_pruefer->laeuft(); }
+
+void WdsfLizenzspalte::melde(const QString &text, bool fehler)
+{
+    m_meldung->setText(text);
+    setzeTextrolle(m_meldung, fehler ? Farbrolle::Fehler : Farbrolle::Keine);
+    m_meldung->setVisible(!text.isEmpty());
+}
+
+void WdsfLizenzspalte::zeige(int zeile)
+{
+    QTableWidgetItem *i = m_tabelle->item(zeile, m_spalteLizenz);
+    if (!i)
+        return;
+    const QDate tag = wdsfLizenztag(*m_k.v);
+    // Bei rein nationalen Veranstaltungen ist eine fehlende WDSF-Lizenz kein Mangel.
+    const bool noetig = !wdsfTurniereZurPruefung(*m_k.v).isEmpty();
+    const auto fuelle = [&](const auto &p) {
+        const WdsfLizenzstand stand = wdsfStandGilt(p) ? p.wdsfLizenzen : WdsfLizenzstand{};
+        const bool vorher = m_fuellt;
+        m_fuellt = true;
+        i->setText(wdsfLizenztext(stand, tag));
+        i->setToolTip(wdsfMin(p) > 0 ? wdsfLizenzherkunft(stand) : QString());
+        i->setForeground(noetig && wdsfLizenzAuffaellig(stand, tag) ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
+        m_fuellt = vorher;
+    };
+    const size_t z = static_cast<size_t>(zeile);
+    if (m_richter && z < m_k.v->wertungsrichter.size())
+        fuelle(m_k.v->wertungsrichter[z]);
+    else if (!m_richter && z < m_k.v->funktionaere.size())
+        fuelle(m_k.v->funktionaere[z]);
+}
+
+void WdsfLizenzspalte::pruefe(int personId)
+{
+    int min = 0;
+    bool verfallen = false;
+    mit(personId, [&](auto &p, int zeile) {
+        min = wdsfMin(p);
+        if (p.wdsfLizenzen.min != min) { // gehörte zur alten MIN
+            verfallen = !(p.wdsfLizenzen == WdsfLizenzstand{});
+            p.wdsfLizenzen = {};
+        }
+        zeige(zeile);
+    });
+    if (verfallen)
+        m_k.geaendert();
+    if (m_offen > 0) // die Meldung gehört dem Abruf der Liste
+        return;
+    melde(QString(), false);
+    const bool fragt = m_pruefer->pruefe(min, false, [this, personId, min](const WdsfMinPruefer::Ergebnis &e) {
+        QString text;
+        bool warnen = false, geaendert = false;
+        mit(personId, [&](auto &p, int zeile) {
+            if (wdsfMin(p) != min)
+                return; // inzwischen geändert
+            // Leere Angaben ergänzen; was schon dasteht, bleibt.
+            const auto vorher = p;
+            if (e.gefunden && p.name.empty())
+                p.name = ss(e.daten.name);
+            if (e.gefunden && p.verein.nation.empty() && p.verein.ltv.empty())
+                p.verein.nation = ss(laenderkennung(ss(e.daten.land)));
+            const bool stamm = p.name != vorher.name || p.verein.nation != vorher.verein.nation;
+            if constexpr (std::is_same_v<std::decay_t<decltype(p)>, Wertungsrichter>)
+                vermerkeWertungsrichterangaben(*m_k.v, vorher, p, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+            if (!e.stand.abgerufen.empty())
+                p.wdsfLizenzen = e.stand;
+            geaendert = stamm || !(p.wdsfLizenzen == vorher.wdsfLizenzen);
+            m_fuellt = true;
+            if (QTableWidgetItem *i = m_tabelle->item(zeile, 1); i && stamm)
+                i->setText(qs(p.name));
+            if (QTableWidgetItem *i = m_tabelle->item(zeile, 4); i && stamm)
+                i->setText(qs(p.verein.nation));
+            m_fuellt = false;
+            zeige(zeile);
+            if (stamm && beiStammdaten)
+                beiStammdaten(zeile);
+            const QDate tag = wdsfLizenztag(*m_k.v);
+            const QString name = e.gefunden ? e.daten.name : qs(p.name);
+            text = tr("WDSF zu %1 (%2): %3").arg(min).arg(name.isEmpty() ? tr("ohne Namen") : name, e.text(tag));
+            const bool andere = e.gefunden && !wdsfNamePasst(e.daten, qs(p.name));
+            if (andere)
+                text += QLatin1Char(' ') + tr("Achtung: Hier eingetragen ist „%1“.").arg(qs(p.name));
+            warnen = andere || e.stand.abgerufen.empty() || wdsfLizenzAuffaellig(e.stand, tag);
+        });
+        if (m_offen == 0)
+            melde(text, warnen);
+        if (geaendert)
+            m_k.geaendert();
+    });
+    if (fragt)
+        melde(tr("Frage die WDSF zu %1 ab …").arg(min), false);
+}
+
+void WdsfLizenzspalte::holeAlle(Umfang umfang, bool vonHand)
+{
+    if (m_offen > 0)
+        return;
+    QList<QPair<int, int>> wen; // Person, MIN
+    m_ohneMin = 0;
+    const auto sammle = [&](const auto &liste) {
+        for (const auto &p : liste) {
+            if (const int min = wdsfMin(p); min <= 0)
+                ++m_ohneMin;
+            else if (umfang == Umfang::Alle || !wdsfStandGilt(p))
+                wen.append({p.id, min});
+        }
+    };
+    if (m_richter)
+        sammle(m_k.v->wertungsrichter);
+    else
+        sammle(m_k.v->funktionaere);
+    if (wen.isEmpty()) {
+        if (vonHand)
+            melde(tr("Keine Person trägt eine WDSF-ID. Sie wird in der Spalte „WDSF-ID“ eingetragen."), false);
+        return;
+    }
+    m_auffaellig = 0;
+    m_geaendert = false;
+    m_fehler.clear();
+    m_andereNamen.clear();
+    m_gesamt = static_cast<int>(wen.size());
+    for (const auto &[id, min] : std::as_const(wen)) {
+        const bool fragt = m_pruefer->pruefe(min, vonHand, [this, id = id, min = min](const WdsfMinPruefer::Ergebnis &e) {
+            --m_offen;
+            mit(id, [&](auto &p, int zeile) {
+                if (wdsfMin(p) != min || e.stand.abgerufen.empty())
+                    return;
+                m_geaendert = m_geaendert || !(p.wdsfLizenzen == e.stand);
+                p.wdsfLizenzen = e.stand;
+                zeige(zeile);
+                m_auffaellig += wdsfLizenzAuffaellig(e.stand, wdsfLizenztag(*m_k.v));
+                if (e.gefunden && !wdsfNamePasst(e.daten, qs(p.name)))
+                    m_andereNamen << QStringLiteral("%1: %2 / %3").arg(min).arg(qs(p.name), e.daten.name);
+            });
+            if (m_fehler.isEmpty())
+                m_fehler = e.fehler;
+            if (e.aussichtslos) { // die übrigen scheitern genauso
+                m_pruefer->abbrechen();
+                m_offen = 0;
+            }
+            if (m_offen == 0)
+                beende();
+            else
+                melde(tr("Frage die WDSF: %1 von %2 …").arg(m_gesamt - m_offen).arg(m_gesamt), false);
+        });
+        if (!fragt) { // gilt für alle gleich: weder Token noch Bestand
+            if (vonHand)
+                melde(tr("Für den Abruf fehlt das API-Token der WDSF. Es wird unter Turnier → „Zugangsdaten DTV/WDSF …“ eingetragen."), true);
+            return;
+        }
+        ++m_offen;
+    }
+    m_knopf->setEnabled(false);
+    melde(tr("Frage die WDSF: %1 von %2 …").arg(0).arg(m_gesamt), false);
+}
+
+void WdsfLizenzspalte::beende()
+{
+    m_knopf->setEnabled(true);
+    QStringList t;
+    if (m_fehler.isEmpty())
+        t << tr("WDSF: %1 Personen abgefragt, davon %2 ohne aktive Lizenz.").arg(m_gesamt).arg(m_auffaellig);
+    else
+        t << tr("Der Abruf bei der WDSF ist nicht vollständig: %1").arg(m_fehler);
+    if (m_ohneMin > 0)
+        t << tr("%1 ohne WDSF-ID nicht abgefragt.").arg(m_ohneMin);
+    if (!m_andereNamen.isEmpty())
+        t << tr("Name hier und bei der WDSF verschieden: %1.").arg(m_andereNamen.join(QStringLiteral("; ")));
+    melde(t.join(QLatin1Char(' ')), !m_fehler.isEmpty() || !m_andereNamen.isEmpty());
+    if (m_geaendert)
+        m_k.geaendert();
+}
+
+// ---------------------------------------------------------------------------
 // Wertungsrichter
 // ---------------------------------------------------------------------------
 
@@ -96,6 +306,7 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
         if (d.geaendert()) {
             zeige(-1);
             m_k.geaendert();
+            m_wdsf->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false); // die ESV kann MIN nachgetragen haben
         }
     });
     knoepfe->addStretch();
@@ -104,10 +315,9 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     layout->addLayout(knoepfe);
 
     m_tabelle = neueTabelle(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"),
-                               tr("Turniere"), tr("Sprache am Gerät"), tr("WDSF-ID"), tr("Lizenzen (ESV)")});
+                               tr("Turniere"), tr("Sprache am Gerät"), tr("WDSF-ID"), tr("Lizenzen (ESV)"), tr("Lizenzen (WDSF)")});
     m_tabelle->horizontalHeaderItem(9)->setToolTip(tr("Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld."));
     m_tabelle->horizontalHeaderItem(5)->setToolTip(tr("Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen."));
-    m_tabelle->horizontalHeaderItem(8)->setToolTip(tr("MIN der WDSF (Member ID Number)."));
     m_tabelle->horizontalHeaderItem(7)->setToolTip(
         tr("Sprache der digitalen Wertung nach der Anmeldung. „Automatisch“ nach der Nation: Deutsch für Deutschland, Österreich, die Schweiz "
            "und Liechtenstein, sonst Englisch. Am Gerät lässt sie sich jederzeit umstellen."));
@@ -120,6 +330,10 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     m_esvMeldung->hide();
     layout->addWidget(m_esvMeldung);
     m_esv = new EsvIdPruefer(this);
+    m_wdsf = new WdsfLizenzspalte(k, true, m_tabelle, 8, 10, m_fuellt, this);
+    knoepfe->insertWidget(knoepfe->indexOf(esv) + 1, m_wdsf->knopf());
+    layout->addWidget(m_wdsf->meldung());
+    m_wdsf->beiStammdaten = [this](int zeile) { zeigeNationssprache(zeile); };
     layout->addWidget(hinweis(tr("Die Zuteilung zu den Turnieren erfolgt je Turnier im Reiter „Wertungsrichter“ "
                                  "durch Ankreuzen. Die Kennung ist zugleich die Spalte auf den Wertungsbögen."),
                               this));
@@ -203,7 +417,9 @@ void WertungsrichterSeite::zeige(int)
         m_tabelle->setCellWidget(z, 7, sprache);
         m_tabelle->setItem(z, 8, new QTableWidgetItem(qs(w.wdsfId)));
         m_tabelle->setItem(z, 9, festesItem(QString()));
+        m_tabelle->setItem(z, 10, festesItem(QString()));
         zeigeEsvStand(z);
+        m_wdsf->zeige(z);
         zeigeNationssprache(z);
         sperreEsvSpalten(m_tabelle, z, w.ausEsv);
     }
@@ -269,7 +485,14 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
             pruefeEsv(w.id);
         }
         return;
-    case 8: w.wdsfId = ss(item->text().trimmed()); break;
+    case 8:
+        // Wie bei der DTV-ID: Feld verlassen, die WDSF wird von selbst gefragt.
+        if (const std::string neu = ss(item->text()); neu != w.wdsfId) {
+            w.wdsfId = neu;
+            m_k.geaendert();
+            m_wdsf->pruefe(w.id);
+        }
+        return;
     default: return;
     }
     vermerkeWertungsrichterangaben(*m_k.v, vorher, w, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
@@ -319,6 +542,8 @@ void WertungsrichterSeite::pruefeEsv(int personId)
         m_esvMeldung->show();
         if (neu || gemerkt)
             m_k.geaendert();
+        if (e.gefunden) // mit der MIN aus der ESV gleich weiter zur WDSF
+            m_wdsf->pruefe(personId);
     });
     if (fragt) {
         m_esvMeldung->setText(tr("Frage die ESV zu %1 ab …").arg(dtvId));
@@ -403,14 +628,14 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
         if (d.geaendert()) {
             zeige(-1);
             m_k.geaendert();
+            m_wdsf->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false); // die ESV kann MIN nachgetragen haben
         }
     });
     knoepfe->addStretch();
     layout->addLayout(knoepfe);
-    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"), tr("Einsätze"), tr("WDSF-ID"), tr("Lizenzen (ESV)")});
+    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"), tr("Einsätze"), tr("WDSF-ID"), tr("Lizenzen (ESV)"), tr("Lizenzen (WDSF)")});
     m_tabelle->horizontalHeaderItem(8)->setToolTip(tr("Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld."));
     m_tabelle->horizontalHeaderItem(5)->setToolTip(tr("Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen."));
-    m_tabelle->horizontalHeaderItem(7)->setToolTip(tr("MIN der WDSF (Member ID Number)."));
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     layout->addWidget(m_tabelle, 1);
@@ -420,6 +645,9 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
     m_esvMeldung->hide();
     layout->addWidget(m_esvMeldung);
     m_esv = new EsvIdPruefer(this);
+    m_wdsf = new WdsfLizenzspalte(k, false, m_tabelle, 7, 9, m_fuellt, this);
+    knoepfe->insertWidget(knoepfe->indexOf(esv) + 1, m_wdsf->knopf());
+    layout->addWidget(m_wdsf->meldung());
     layout->addWidget(hinweis(tr("Turnierleiter, Beisitzer, Protokoll, Chairperson und Musik/DJ werden je Turnier im Reiter "
                                  "„Turnierleitung“ aus dieser Liste gewählt."),
                               this));
@@ -475,7 +703,9 @@ void OffizielleSeite::zeige(int)
         m_tabelle->setItem(z, 6, festesItem(QString::number(einsaetze), Qt::AlignCenter));
         m_tabelle->setItem(z, 7, new QTableWidgetItem(qs(f.wdsfId)));
         m_tabelle->setItem(z, 8, festesItem(QString()));
+        m_tabelle->setItem(z, 9, festesItem(QString()));
         zeigeEsvStand(z);
+        m_wdsf->zeige(z);
         sperreEsvSpalten(m_tabelle, z, f.ausEsv);
     }
     m_fuellt = false;
@@ -511,7 +741,13 @@ void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
             pruefeEsv(f.id);
         }
         return;
-    case 7: f.wdsfId = ss(item->text().trimmed()); break;
+    case 7:
+        if (const std::string neu = ss(item->text()); neu != f.wdsfId) {
+            f.wdsfId = neu;
+            m_k.geaendert();
+            m_wdsf->pruefe(f.id);
+        }
+        return;
     default: return;
     }
     m_k.geaendert();
@@ -556,6 +792,8 @@ void OffizielleSeite::pruefeEsv(int personId)
         m_esvMeldung->show();
         if (neu || gemerkt)
             m_k.geaendert();
+        if (e.gefunden) // mit der MIN aus der ESV gleich weiter zur WDSF
+            m_wdsf->pruefe(personId);
     });
     if (fragt) {
         m_esvMeldung->setText(tr("Frage die ESV zu %1 ab …").arg(dtvId));
@@ -778,6 +1016,14 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     nummer->addWidget(m_nummerHinweis, 1);
     form->addRow(tr("Startnummer"), nummer);
     rl->addLayout(form);
+    m_wdsf = new WdsfMinPruefer(this);
+    m_wdsfMeldung = new QLabel(m_detail);
+    m_wdsfMeldung->setObjectName(QStringLiteral("wdsfMeldung"));
+    m_wdsfMeldung->setWordWrap(true);
+    m_wdsfMeldung->hide();
+    rl->addWidget(m_wdsfMeldung);
+    connect(m_herrWdsf, &QLineEdit::editingFinished, this, [this] { pruefeWdsf(false); });
+    connect(m_dameWdsf, &QLineEdit::editingFinished, this, [this] { pruefeWdsf(true); });
     m_esvHinweis = hinweis(tr("Stammdaten aus der ESV: Namen, DTV-ID, Verein und ID sind hier nicht änderbar."), m_detail);
     rl->addWidget(m_esvHinweis);
     connect(m_art, &QComboBox::activated, this, &StarterSeite::detailGeaendert);
@@ -1187,8 +1433,48 @@ void StarterSeite::filtere()
                            : tr("%1 von %2 Startern").arg(sichtbar).arg(m_liste->rowCount()));
 }
 
+bool StarterSeite::wdsfLaeuft() const { return m_wdsf->laeuft(); }
+
+// MIN eingetragen und Feld verlassen: Lizenz bei der WDSF nachsehen, wie auf den
+// Seiten Wertungsrichter und Turnierleitung. Leere Namen werden ergänzt.
+void StarterSeite::pruefeWdsf(bool partnerin)
+{
+    QLineEdit *feld = partnerin ? m_dameWdsf : m_herrWdsf;
+    if (m_fuellt || !starter() || !feld->isModified())
+        return; // nur verlassen, nichts geändert
+    feld->setModified(false);
+    m_wdsfMeldung->hide();
+    const int id = m_starter, min = feld->text().trimmed().toInt();
+    const bool fragt = m_wdsf->pruefe(min, false, [this, partnerin, feld, id, min](const WdsfMinPruefer::Ergebnis &e) {
+        if (!starter() || m_starter != id || feld->text().trimmed().toInt() != min)
+            return; // inzwischen ein anderer Starter oder eine andere MIN
+        QLineEdit *vor = partnerin ? m_dameVor : m_herrVor, *nach = partnerin ? m_dameNach : m_herrNach;
+        if (e.gefunden && !vor->isReadOnly() && vor->text().trimmed().isEmpty() && nach->text().trimmed().isEmpty()) {
+            vor->setText(e.daten.vorname);
+            nach->setText(e.daten.nachname);
+            detailGeaendert();
+        }
+        const QDate tag = wdsfLizenztag(*m_k.v);
+        const QString unser = (vor->text() + QLatin1Char(' ') + nach->text()).simplified(), name = e.gefunden ? e.daten.name : unser;
+        QString text = tr("WDSF zu %1 (%2): %3").arg(min).arg(name.isEmpty() ? tr("ohne Namen") : name, e.text(tag));
+        const bool andere = e.gefunden && !wdsfNamePasst(e.daten, unser);
+        if (andere)
+            text += QLatin1Char(' ') + tr("Achtung: Hier eingetragen ist „%1“.").arg(unser);
+        m_wdsfMeldung->setText(text);
+        m_wdsfMeldung->setToolTip(wdsfLizenzherkunft(e.stand));
+        setzeTextrolle(m_wdsfMeldung, andere || e.stand.abgerufen.empty() || wdsfLizenzAuffaellig(e.stand, tag) ? Farbrolle::Fehler : Farbrolle::Keine);
+        m_wdsfMeldung->show();
+    });
+    if (fragt) {
+        m_wdsfMeldung->setText(tr("Frage die WDSF zu %1 ab …").arg(min));
+        setzeTextrolle(m_wdsfMeldung, Farbrolle::Keine);
+        m_wdsfMeldung->show();
+    }
+}
+
 void StarterSeite::zeigeDetail()
 {
+    m_wdsfMeldung->hide();
     const Starter *s = starter();
     m_detail->setEnabled(s != nullptr);
     m_fuellt = true;

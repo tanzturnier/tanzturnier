@@ -185,6 +185,22 @@ struct EsvLizenzstand {
     bool operator==(const EsvLizenzstand &) const = default;
 };
 
+// Dasselbe für die WDSF (additiv 2026-12-26, Datei: "wdsfLizenzen"), Werte in der
+// Schreibweise der WDSF. Der Stand gilt nur für `min`: Trägt die Person inzwischen
+// eine andere MIN, ist er hinfällig (app/wdsflizenzen.h, wdsfStandGilt).
+struct WdsfLizenzeintrag {
+    std::string art, status, division; // „Adjudicator“, „Active“, „General“; ohne Status: aus dem Bestand
+    std::string gueltigBis, ranglisteGesperrtBis, meisterschaftGesperrtBis; // ISO-Datum oder leer
+    bool operator==(const WdsfLizenzeintrag &) const = default;
+};
+struct WdsfLizenzstand {
+    int min = 0;
+    std::vector<WdsfLizenzeintrag> lizenzen;
+    std::string abgerufen;  // ISO-Datum des Abrufs bzw. des Bestands
+    bool unbekannt = false; // die WDSF kennt die MIN nicht
+    bool operator==(const WdsfLizenzstand &) const = default;
+};
+
 // Wann jemand an einem Tag der Veranstaltung kann (Personalplanung, additiv 2026-12-26,
 // kern/personalplan.h). Höchstens ein Eintrag je Tag; ohne Eintrag ist nichts angegeben.
 struct Verfuegbarkeit {
@@ -203,6 +219,7 @@ struct Wertungsrichter {
     EsvLizenzstand esvLizenzen;
     std::string wdsfId;     // WDSF-MIN; additiv 2026-12-24 (Datei: "wdsfId"). Ältere Dateien aus dem
                             // WDSF-Abruf tragen die MIN noch in verbandsId (kern/regelfassung.h, verbandsnummer).
+    WdsfLizenzstand wdsfLizenzen;
     // Sprache am Wertungsgerät: "de", "en"; leer = nach der Nation
     // (kern/stammdaten.h, spracheDesWertungsrichters). Additiv 2026-12-24.
     std::string sprache;
@@ -220,6 +237,7 @@ struct Funktionaer {
     std::string verbandsId; // DTV-ID
     std::string wdsfId;     // WDSF-MIN, additiv 2026-12-24
     EsvLizenzstand esvLizenzen;
+    WdsfLizenzstand wdsfLizenzen;
     bool ausEsv = false; // Name und Verein aus der ESV (additiv 2026-12-26)
     std::vector<Verfuegbarkeit> verfuegbar; // additiv 2026-12-26
 };

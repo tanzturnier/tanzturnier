@@ -1474,6 +1474,25 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["unbekannt"] = true;
         return o;
     };
+    const auto wdsfstand = [](const WdsfLizenzstand &l) {
+        QJsonArray a;
+        for (const WdsfLizenzeintrag &x : l.lizenzen) {
+            QJsonObject e{{"art", q(x.art)}};
+            const std::pair<const char *, const std::string *> felder[] = {{"status", &x.status},
+                                                                           {"division", &x.division},
+                                                                           {"gueltigBis", &x.gueltigBis},
+                                                                           {"ranglisteGesperrtBis", &x.ranglisteGesperrtBis},
+                                                                           {"meisterschaftGesperrtBis", &x.meisterschaftGesperrtBis}};
+            for (const auto &[name, wert] : felder)
+                if (!wert->empty())
+                    e[QLatin1String(name)] = q(*wert);
+            a.append(e);
+        }
+        QJsonObject o{{"min", l.min}, {"lizenzen", a}, {"abgerufen", q(l.abgerufen)}};
+        if (l.unbekannt)
+            o["unbekannt"] = true;
+        return o;
+    };
     const auto verfuegbar = [](const std::vector<Verfuegbarkeit> &l) {
         QJsonArray a;
         for (const Verfuegbarkeit &x : l) {
@@ -1501,6 +1520,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["wdsfId"] = q(w.wdsfId);
         if (!w.esvLizenzen.abgerufen.empty())
             o["esvLizenzen"] = lizenzstand(w.esvLizenzen);
+        if (!w.wdsfLizenzen.abgerufen.empty())
+            o["wdsfLizenzen"] = wdsfstand(w.wdsfLizenzen);
         if (w.ausEsv)
             o["ausEsv"] = true;
         if (!w.verfuegbar.empty())
@@ -1514,6 +1535,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["wdsfId"] = q(f.wdsfId);
         if (!f.esvLizenzen.abgerufen.empty())
             o["esvLizenzen"] = lizenzstand(f.esvLizenzen);
+        if (!f.wdsfLizenzen.abgerufen.empty())
+            o["wdsfLizenzen"] = wdsfstand(f.wdsfLizenzen);
         if (f.ausEsv)
             o["ausEsv"] = true;
         if (!f.verfuegbar.empty())
@@ -1755,6 +1778,21 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         l.unbekannt = o["unbekannt"].toBool();
         return l;
     };
+    const auto wdsfstand = [](const QJsonValue &w) {
+        WdsfLizenzstand l;
+        const QJsonObject o = w.toObject();
+        l.abgerufen = s(o["abgerufen"]);
+        if (l.abgerufen.empty())
+            return l; // nie abgefragt
+        l.min = o["min"].toInt();
+        for (const auto &e : o["lizenzen"].toArray()) {
+            const QJsonObject x = e.toObject();
+            l.lizenzen.push_back({s(x["art"]), s(x["status"]), s(x["division"]), s(x["gueltigBis"]), s(x["ranglisteGesperrtBis"]),
+                                  s(x["meisterschaftGesperrtBis"])});
+        }
+        l.unbekannt = o["unbekannt"].toBool();
+        return l;
+    };
     const auto verfuegbar = [](const QJsonValue &w) {
         std::vector<Verfuegbarkeit> l;
         for (const auto &e : w.toArray()) {
@@ -1774,6 +1812,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         w.verbandsId = s(j["verbandsId"]);
         w.wdsfId = s(j["wdsfId"]);
         w.esvLizenzen = lizenzstand(j["esvLizenzen"]);
+        w.wdsfLizenzen = wdsfstand(j["wdsfLizenzen"]);
         w.ausEsv = j["ausEsv"].toBool();
         w.verfuegbar = verfuegbar(j["verfuegbar"]);
         if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
@@ -1790,6 +1829,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         f.verbandsId = s(j["verbandsId"]);
         f.wdsfId = s(j["wdsfId"]);
         f.esvLizenzen = lizenzstand(j["esvLizenzen"]);
+        f.wdsfLizenzen = wdsfstand(j["wdsfLizenzen"]);
         f.ausEsv = j["ausEsv"].toBool();
         f.verfuegbar = verfuegbar(j["verfuegbar"]);
         v.funktionaere.push_back(std::move(f));

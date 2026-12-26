@@ -82,6 +82,8 @@ Veranstaltung beispiel()
     v.wertungsrichter[0].wdsfId = "10090001";
     v.wertungsrichter[0].esvLizenzen = {{"WR-A-Std", "WR-A-Lat"}, "2027-03-01", 2027, false};
     v.wertungsrichter[1].esvLizenzen = {{}, "2027-03-01", 2027, true}; // der ESV unbekannt
+    v.wertungsrichter[0].wdsfLizenzen = {10090001, {{"Adjudicator", "Active", "General", "2027-12-31", "", "2027-06-30"}, {"Athlete", "Expired", "", "2026-11-01", "", ""}}, "2027-03-01", false};
+    v.wertungsrichter[1].wdsfLizenzen = {10090002, {}, "2027-03-01", true}; // der WDSF unbekannt
 
     Flaeche fl;
     fl.id = 3;
@@ -1962,6 +1964,9 @@ private:
         QVERIFY(w.wertungsrichter[0].esvLizenzen == v.wertungsrichter[0].esvLizenzen);
         QVERIFY(w.wertungsrichter[1].esvLizenzen == v.wertungsrichter[1].esvLizenzen);
         QVERIFY(w.wertungsrichter[2].esvLizenzen == EsvLizenzstand{}); // nie abgefragt
+        QVERIFY(w.wertungsrichter[0].wdsfLizenzen == v.wertungsrichter[0].wdsfLizenzen);
+        QVERIFY(w.wertungsrichter[1].wdsfLizenzen == v.wertungsrichter[1].wdsfLizenzen);
+        QVERIFY(w.wertungsrichter[2].wdsfLizenzen == WdsfLizenzstand{});
         QCOMPARE(QString::fromStdString(w.wertungsrichter[2].verein.name), QString::fromUtf8("TSC Ørsted"));
         QVERIFY(w.wertungsrichter[2].verein.ltv.empty());
 

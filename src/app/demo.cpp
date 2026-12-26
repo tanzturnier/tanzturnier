@@ -4459,6 +4459,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         ablaufTest(f, 14, bildPfad);
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("wdsf")) { // nur Zugang, Abrufe und Lizenzen der WDSF
+        wdsfTest([](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     checkinTest(f, bildPfad);
     checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     lizenzTest([](bool ok, const QString &was) { pruefe(ok, was); });

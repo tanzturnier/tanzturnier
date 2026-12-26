@@ -95,6 +95,9 @@ struct WdsfLizenzpruefung {
 QList<int> wdsfTurniereZurPruefung(const Veranstaltung &v, const QList<int> &turnierIds = {});
 // Prüft Paare, Solisten, Wertungsrichter, Chairperson und DJs dieser Turniere.
 WdsfLizenzpruefung pruefeWdsfLizenzen(const Veranstaltung &v, const QList<int> &turnierIds, const WdsfBestand &b);
+// Gehört der Name zur Person der WDSF? Verglichen wird der Nachname ohne Akzente und
+// Groß-/Kleinschreibung; ist einer der Namen leer, gibt es nichts zu beanstanden.
+bool wdsfNamePasst(const WdsfPerson &p, const QString &name);
 // Trägt die Vorschläge ein, nur in leere Felder. Rückgabe: geänderte Starter.
 int ergaenzeWdsfKennungen(Veranstaltung &v, const WdsfLizenzpruefung &p);
 
