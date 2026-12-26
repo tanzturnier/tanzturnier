@@ -1471,6 +1471,9 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
     else if (!t.wertungsrichterIds.empty() && !wrCheckinGenutzt(v, t))
         w.push_back({Startwarnung::Thema::Anwesenheit, Pruefhinweis::Schwere::Warnung,
                      satz("Noch kein Wertungsrichter als anwesend eingecheckt.")});
+    if (verbandDesTurniers(t) == Verband::WDSF && v.chairKennwort.wert.empty())
+        w.push_back({Startwarnung::Thema::Chairperson, Pruefhinweis::Schwere::Warnung,
+                     satz("Die Chairperson hat noch kein Kennwort gesetzt (Menü „Turnier“). Ohne Kennwort lassen sich abgegebene Wertungen nicht mehr ändern.")});
     return w;
 }
 
@@ -1943,6 +1946,7 @@ void rueckeFuerNach(Turnier &t, int ri, int zurueck, int nachruecker)
     for (auto &tanz : alt.gruppen)
         for (auto &gruppe : tanz)
             std::replace(gruppe.begin(), gruppe.end(), zurueck, nachruecker);
+    sortiereGruppen(r.auslosung.gruppen);
     t.runden[static_cast<size_t>(ri)].auslosung = std::move(alt);
 }
 
@@ -1967,6 +1971,35 @@ void zieheVorRundeZurueck(Turnier &t, int ri, int startnummer, bool entschuldigt
     r.ausfaelle.push_back(std::move(a));
     if (nachruecker > 0)
         rueckeFuerNach(t, ri, startnummer, nachruecker);
+}
+
+bool wertungGesperrt(const Turnier &t, const Runde &r, int wrId)
+{
+    if (verbandDesTurniers(t) != Verband::WDSF)
+        return false;
+    return !r.beendet.empty()
+           || (r.eingabe == Eingabeweg::Digital
+               && std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), wrId) != r.erfassteZettel.end());
+}
+
+std::string setzeTanzfolge(Turnier &t, int ri, const std::vector<std::string> &taenze)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return satz("Die Runde gibt es nicht.");
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const std::vector<std::string> alt = effektiveTaenze(t, r);
+    if (alt.size() != taenze.size() || !std::is_permutation(alt.begin(), alt.end(), taenze.begin()))
+        return satz("Es müssen dieselben Tänze bleiben, nur die Reihenfolge ändert sich.");
+    if (!ohneWertungen(r) || !r.ajs.wertungen.empty() || !r.ausfaelle.empty())
+        return satz("Die Tanzfolge lässt sich nur ändern, bevor in der Runde etwas erfasst ist.");
+    if (r.auslosung.jeTanz && r.auslosung.gruppen.size() == alt.size()) { // die Gruppen gehören zum Tanz
+        Auslosung neu;
+        for (const std::string &tanz : taenze)
+            neu.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::find(alt.begin(), alt.end(), tanz) - alt.begin())]);
+        r.auslosung.gruppen = std::move(neu);
+    }
+    r.taenze = taenze == t.taenze ? std::vector<std::string>{} : taenze;
+    return {};
 }
 
 static bool etwasErfasst(const Runde &r, std::size_t i)
@@ -2069,6 +2102,7 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
         for (std::size_t d = 0; d < r.auslosung.gruppen.size() && d < gruppen.size(); ++d)
             if (const int g = gruppen[d]; g >= 0 && g < static_cast<int>(r.auslosung.gruppen[d].size()))
                 r.auslosung.gruppen[d][static_cast<std::size_t>(g)].push_back(startnummer);
+        sortiereGruppen(r.auslosung.gruppen);
         // Inzwischen neu gelost: in die kleinste Gruppe, die übrigen bleiben stehen.
         const std::vector<int> dabei = antretendePaare(r);
         const int taenze = static_cast<int>(effektiveTaenze(t, r).size());

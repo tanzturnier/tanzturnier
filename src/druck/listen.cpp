@@ -251,7 +251,9 @@ QString herkunftText(const Rundenauslosung &a)
 {
     QString s;
     switch (a.herkunft) {
-    case Losherkunft::Ausgelost: s = tx("ausgelost (Startwert %1)").arg(a.startwert); break;
+    case Losherkunft::Ausgelost:
+        s = !a.jeTanz && a.startwert == 0 ? tx("feste Gruppen nach Startnummer") : tx("ausgelost (Startwert %1)").arg(a.startwert);
+        break;
     case Losherkunft::VonHand: s = tx("von Hand festgelegt"); break;
     case Losherkunft::Extern: s = tx("extern übernommen"); break;
     case Losherkunft::Keine: return tx("keine");
@@ -1678,6 +1680,9 @@ const QList<Listeneintrag> &listenkatalog()
          QStringLiteral("Ausgefüllte Wertungsrichterzettel"), Ebene::Runde, false},
         {Liste::WdsfTurnierbericht, QStringLiteral("wdsf-turnierbericht"), QStringLiteral("WDSF-Turnierbericht"),
          Ebene::Turnier, false},
+        {Liste::OffizielleDesTurniers, QStringLiteral("offizielle-turnier"), QStringLiteral("Offizielle des Turniers"),
+         Ebene::Turnier, false},
+        {Liste::WdsfPruefsummen, QStringLiteral("wdsf-pruefsummen"), QStringLiteral("WDSF-Prüfsummen"), Ebene::Turnier, false},
     };
     return k;
 }
@@ -2142,7 +2147,7 @@ Dokument erzeuge(const Veranstaltung &v, const Druckauftrag &a)
     // auf Veranstaltungsebene (auch die Check-in-Liste je Tag) bleiben bei „Paar“.
     const Bezeichnungsrahmen bezeichnungsrahmen(v, eintrag(a.liste).ebene == Ebene::Veranstaltung ? -1 : a.turnierIndex);
     Dokument d = erzeugeInSprache(v, a);
-    d.sprache = a.liste == Liste::WdsfTurnierbericht ? DruckSprache::Englisch : a.sprache;
+    d.sprache = a.liste == Liste::WdsfTurnierbericht || a.liste == Liste::WdsfPruefsummen ? DruckSprache::Englisch : a.sprache;
     if (d.fehler.isEmpty() && d.titel.isEmpty())
         d.titel = rundenTitel(v, a);
     ergaenzeEqualityLegende(v, a.turnierIndex, a.sprache, d);
@@ -2165,6 +2170,8 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::WertungstabelleSkating: d = wertungstabelleSkating(v, a.turnierIndex); break;
     case Liste::ErgebnisNachLtv: d = ergebnisNachLtv(v, a.turnierIndex); break;
     case Liste::WdsfTurnierbericht: d = wdsfTurnierbericht(v, a.turnierIndex); break;
+    case Liste::OffizielleDesTurniers: d = offizielleDesTurniers(v, a.turnierIndex); break;
+    case Liste::WdsfPruefsummen: d = wdsfPruefsummen(v, a.turnierIndex); break;
     case Liste::AuslosungGruppen: d = auslosungGruppen(v, a); break;
     case Liste::AuslosungPaare: d = auslosungPaare(v, a); break;
     case Liste::QualifiziertePaare: d = qualifiziertePaare(v, a); break;

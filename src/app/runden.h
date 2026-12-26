@@ -146,6 +146,7 @@ private:
     QComboBox *m_naechsteArt;
     QPushButton *m_naechste;
     QSpinBox *m_gruppenzahl;
+    QComboBox *m_losart; // nur WDSF-Turniere
     QSpinBox *m_startwert;
     QToolButton *m_erweitertKnopf;
     QTableWidget *m_gruppen;

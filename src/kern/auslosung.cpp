@@ -75,6 +75,42 @@ Auslosung loseGruppen(const std::vector<int> &startnummern, int taenze, int grup
     return a;
 }
 
+Auslosung festeGruppen(std::vector<int> nummern, int taenze, int gruppen)
+{
+    Auslosung a(static_cast<std::size_t>(std::max(taenze, 0)));
+    const int n = static_cast<int>(nummern.size());
+    if (n == 0)
+        return a;
+    std::sort(nummern.begin(), nummern.end());
+    gruppen = std::clamp(gruppen, 1, n);
+    std::vector<std::vector<int>> tanz;
+    for (int g = 0, i = 0; g < gruppen; ++g) {
+        const int groesse = n / gruppen + (g < n % gruppen ? 1 : 0);
+        tanz.emplace_back(nummern.begin() + i, nummern.begin() + i + groesse);
+        i += groesse;
+    }
+    std::fill(a.begin(), a.end(), tanz);
+    return a;
+}
+
+void loseRunde(const Turnier &t, Runde &r, Losart art, int gruppen, std::uint64_t startwert, const std::string &zeitpunkt)
+{
+    const int taenze = static_cast<int>((r.taenze.empty() ? t.taenze : r.taenze).size());
+    r.auslosung.gruppen = art == Losart::FesteGruppen ? festeGruppen(antretendePaare(r), taenze, gruppen)
+                                                      : loseGruppen(antretendePaare(r), taenze, gruppen, startwert, art == Losart::JeTanz);
+    r.auslosung.herkunft = Losherkunft::Ausgelost;
+    r.auslosung.jeTanz = art == Losart::JeTanz;
+    r.auslosung.startwert = art == Losart::FesteGruppen ? 0 : static_cast<int>(startwert % 1000000);
+    r.auslosung.zeitpunkt = zeitpunkt;
+}
+
+void sortiereGruppen(Auslosung &a)
+{
+    for (auto &tanz : a)
+        for (auto &g : tanz)
+            std::sort(g.begin(), g.end());
+}
+
 bool hatAuslosung(const Runde &r)
 {
     return r.auslosung.herkunft != Losherkunft::Keine && !r.auslosung.gruppen.empty();
@@ -167,6 +203,7 @@ Auslosung passeAuslosungAn(const Auslosung &alt, const std::vector<int> &startnu
             gesehen.push_back(nr);
         }
     }
+    sortiereGruppen(a);
     return a;
 }
 
@@ -211,9 +248,11 @@ Auslosung baueAuslosung(const std::vector<std::vector<std::vector<int>>> &jeTanz
         return a;
     if (alleGleich) {
         a.assign(static_cast<std::size_t>(taenze), jeTanz.empty() ? std::vector<std::vector<int>>{} : jeTanz.front());
+        sortiereGruppen(a);
         return a;
     }
     a = jeTanz;
+    sortiereGruppen(a);
     return a;
 }
 

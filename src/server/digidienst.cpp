@@ -188,62 +188,6 @@ QString kurzePruefsumme(const QString &pruefsumme)
            + QLatin1Char('-') + stellen.mid(12, 4);
 }
 
-int wdsfPruefsumme(std::vector<std::pair<std::string, std::string>> taenze)
-{
-    std::stable_sort(taenze.begin(), taenze.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-    QByteArray alle; // binär aneinander, nicht als Hex-Text
-    for (const auto &[name, text] : taenze)
-        alle += QCryptographicHash::hash(QByteArray::fromStdString(text), QCryptographicHash::Sha1);
-    const QByteArray h = QCryptographicHash::hash(alle, QCryptographicHash::Sha1);
-    return (static_cast<unsigned char>(h[18]) * 256 + static_cast<unsigned char>(h[19])) % 10000;
-}
-
-std::string wdsfTextKreuze(const std::vector<int> &startnummern, const std::vector<int> &werte)
-{
-    std::set<int> an;
-    for (std::size_t i = 0; i < startnummern.size() && i < werte.size(); ++i)
-        if (werte[i] > 0)
-            an.insert(startnummern[i]);
-    std::string s;
-    for (int nr : an)
-        s += std::to_string(nr);
-    return s;
-}
-
-std::string wdsfTextPlaetze(const std::vector<int> &startnummern, const std::vector<int> &werte)
-{
-    std::set<std::pair<int, int>> folge; // Platz, Startnummer
-    for (std::size_t i = 0; i < startnummern.size() && i < werte.size(); ++i)
-        if (werte[i] > 0)
-            folge.insert({werte[i], startnummern[i]});
-    std::string s;
-    for (const auto &[platz, nr] : folge)
-        s += std::to_string(nr);
-    return s;
-}
-
-std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<int> &wert1, const std::vector<int> &wert2)
-{
-    // 875 → "8.75", 750 → "7.5", 900 → "9"
-    const auto zahl = [](int w) {
-        std::string s = std::to_string(w / 100);
-        if (const int rest = w % 100; rest) {
-            s += "." + std::to_string(rest / 10);
-            if (rest % 10)
-                s += std::to_string(rest % 10);
-        }
-        return s;
-    };
-    std::map<int, std::string> folge;
-    for (std::size_t i = 0; i < startnummern.size() && i < wert1.size(); ++i)
-        if (wert1[i] >= 0)
-            folge[startnummern[i]] = zahl(wert1[i]) + (i < wert2.size() && wert2[i] >= 0 ? zahl(wert2[i]) : std::string());
-    std::string s;
-    for (const auto &[nr, text] : folge)
-        s += std::to_string(nr) + text;
-    return s;
-}
-
 int ajsMusikdauer(const Runde &r, int tanz)
 {
     if (istPlatzierungsrunde(r))
@@ -669,6 +613,21 @@ int DigiDienst::kreuzvorgabe(const DigiFreigabe &f) const
 {
     const Runde *r = findeRunde(m_veranstaltung, f.turnierId, f.rundenIndex);
     return r && istAuswahlrunde(*r) ? r->zuQualifizieren : 0;
+}
+
+bool DigiDienst::kreuzzahlFest(const DigiFreigabe &f) const
+{
+    const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
+    const Runde *r = runde(f);
+    const int vorgabe = kreuzvorgabe(f);
+    if (!t || !r || vorgabe <= 0 || verbandDesTurniers(*t) != Verband::WDSF)
+        return false;
+    for (std::size_t i = 0; i < f.taenze.size(); ++i) {
+        const std::set<int> aus = ausgefalleneImTanz(*r, static_cast<int>(i));
+        if (std::count_if(f.startnummern.begin(), f.startnummern.end(), [&](int nr) { return !aus.count(nr); }) < vorgabe)
+            return false;
+    }
+    return true;
 }
 
 QString DigiDienst::gibFrei(int turnierId, int rundenIndex, QString *fehler)
@@ -2041,6 +2000,8 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     setzeNamen(o, m_veranstaltung, *t, f.rundenIndex);
     o["art"] = plaetze ? "plaetze" : "kreuze";
     o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
+    if (kreuzzahlFest(f))
+        o["kreuzzahlFest"] = true;
 
     std::vector<int> sortiert = r->startnummern;
     std::sort(sortiert.begin(), sortiert.end());
@@ -2427,6 +2388,11 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         }
         if (!meldungen.isEmpty() && istEndrunde(*f)) {
             Antwort a = fehlerAntwort(422, "plaetze", QSATZ("Jeder Platz muss je Tanz genau einmal vergeben sein."));
+            a.inhalt["meldungen"] = meldungen;
+            return a;
+        }
+        if (!meldungen.isEmpty() && kreuzzahlFest(*f)) {
+            Antwort a = fehlerAntwort(422, "kreuzzahl", QSATZ("Bei diesem Turnier muss die Kreuzzahl genau stimmen."));
             a.inhalt["meldungen"] = meldungen;
             return a;
         }

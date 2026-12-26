@@ -75,7 +75,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
@@ -94,6 +94,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     punktvorschlag: (x) => f.punktvorschlag(x.runde, x.bogen),
     punktmaengel: (x) => f.punktmaengel(x.runde, x.bogen),
     abweichungen: (x) => f.abweichungen(x.runde, x.bogen),
+    maengel: (x) => f.maengel(x.runde, x.bogen),
     uebernimmPunkte: (x) => f.uebernimmPunkte(x.runde, x.bogen).werte,
   };
   const { faelle } = JSON.parse(readFileSync(new URL("digi-regeln.json", import.meta.url), "utf8"));

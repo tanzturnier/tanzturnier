@@ -26,6 +26,7 @@
 #include "kern/startgeld.h"
 #include "kern/verfahren.h"
 #include "runden.h"
+#include "chairfreigabe.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
@@ -288,6 +289,12 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
     const QString text = rundenErsetzenText(k, t, ab, ersteRunde, anlass);
     if (text.isEmpty())
         return true;
+    if (k.v) // abgegebene Wertungen löscht bei WDSF-Turnieren nur die Chairperson (Zertifizierung 1.1)
+        for (Turnier &x : k.v->turniere)
+            for (int i = ab; x.id == t.id && i < static_cast<int>(x.runden.size()); ++i)
+                for (int id : effektiveWertungsrichter(x, x.runden[static_cast<std::size_t>(i)]))
+                    if (!chairFreigabe(eltern, *k.v, x, x.runden[static_cast<std::size_t>(i)], id))
+                        return false;
     const bool ja = frage ? frage(titel, text)
                           : Systemmeldung::bestaetige(eltern, titel, text,
                                                       static_cast<int>(t.runden.size()) - ab == 1 ? QObject::tr("Runde ersetzen")
@@ -2930,6 +2937,11 @@ void EndrundeSeite::wertGeaendert(int tanz, int starter, int wr, int platz)
     if (!r || abgeschlossen(false))
         return;
     int &feld = r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)];
+    if (!chairFreigabe(this, *m_k.v, *t, *r, effektiveWertungsrichter(*t, *r)[static_cast<size_t>(wr)])) {
+        if (WertungsTabelle *tab = tabelle(tanz))
+            tab->setzeWert(starter, wr, feld);
+        return;
+    }
     unterlagenVeraltet(*t);
     vermerkeKorrektur(*t, static_cast<int>(r - t->runden.data()), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
                       wertungsfeld(*m_k.v, *t, *r, wr, tanz, starter), platzwertText(feld), platzwertText(platz));
@@ -2972,6 +2984,9 @@ void EndrundeSeite::leereTanz(int tanz)
         return;
     if (abgeschlossen())
         return;
+    for (int id : effektiveWertungsrichter(*t, *r))
+        if (!chairFreigabe(this, *m_k.v, *t, *r, id))
+            return;
     unterlagenVeraltet(*t);
     if (!r->beendet.empty())
         vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Korrektur",
@@ -3033,6 +3048,9 @@ void EndrundeSeite::legeAn()
     }
     Runde *alt = platzrunde(*t);
     if (alt && (hatWertungen(*alt) || erfassteWertungen(*alt) > 0)) {
+        for (int id : effektiveWertungsrichter(*t, *alt))
+            if (!chairFreigabe(this, *m_k.v, *t, *alt, id))
+                return;
         // Wie „Runden ersetzen“ (runden.cpp): Zahl nennen, vorher sichern, Vorgabe „Nein“.
         const int wertungen = erfassteWertungen(*alt);
         const bool sichern = m_k.kannSichern && m_k.sichereVorErsetzen && m_k.kannSichern();

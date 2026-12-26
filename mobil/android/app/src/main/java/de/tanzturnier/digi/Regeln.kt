@@ -64,6 +64,8 @@ class Runde(n: Nachricht) {
     val startnummern = zahlen(n["startnummern"])
     val taenze = liste(n["taenze"]).map { Tanz(karte(it)) }
     val kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?: 0
+    /** WDSF: Bestätigen und Absenden nur mit genau der verlangten Kreuzzahl. */
+    val kreuzzahlFest = n["kreuzzahlFest"] == true
     val ajs = karte(n["ajs"])?.let { AjsVorgabe(it) }
     val unterschrift = n["unterschrift"] == true
     /** Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer. */
@@ -264,13 +266,15 @@ object Regeln {
             val st = platzStand(r, b, i)
             st.doppelt.map { Satz("platzDoppelt", it).bei(t) } + st.fehlt.map { Satz("platzFehlt", it).bei(t) }
         }
+        r.kreuzzahlFest -> kreuzabweichungen(r, b)
         else -> emptyList()
     }
-    /** Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, kein Hindernis. */
-    fun abweichungen(r: Runde, b: Bogen): List<Satz> = (if (!r.istKreuze) emptyList() else r.taenze.mapIndexedNotNull { i, t ->
+    /** Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, nur mit [Runde.kreuzzahlFest] ein Hindernis. */
+    fun abweichungen(r: Runde, b: Bogen): List<Satz> = (if (r.istKreuze) kreuzabweichungen(r, b) else emptyList()) + punktmaengel(r, b)
+    private fun kreuzabweichungen(r: Runde, b: Bogen) = r.taenze.mapIndexedNotNull { i, t ->
         val st = kreuzStand(r, b, i)
         if (st.ok) null else if (st.v > 0) Satz("kreuze", st.n, st.v).bei(t) else Satz("kreuzeOhneVorgabe", st.n).bei(t)
-    }) + punktmaengel(r, b)
+    }
 
     // --- Punkte je Wertungsgebiet (Formation, wie src/kern/punktzettel.cpp) -----------------
     // Die Summe bestimmt Kreuz oder Platz, bei gleicher Summe entscheidet der Wertungsrichter selbst.

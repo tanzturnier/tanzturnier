@@ -64,7 +64,7 @@ bool brauchtManuelleKreuzvorgabe(const Regelwerk &regeln, const Turnier &t, int 
 // `regeln`: Regelwerk des Turniers (regelnDesTurniers).
 bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
                       std::string *fehler = nullptr, int manuelleKreuzvorgabe = 0, const std::string &option = {});
-// Verlangt der Ablauf vor der ersten Runde eine Wahl (JMD bis sieben Starter:
+// Verlangt der Ablauf vor der ersten Runde eine Wahl (JMC bis sieben Starter:
 // Verzicht auf die Vorrunde, TSO I 17.9)? Die erste Option ist der Regelfall und
 // gilt, wenn legeErsteRundeAn keine `option` (Phasen-id) bekommt.
 struct Ablaufentscheidung;
@@ -254,7 +254,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
 // (weiterHindernis) in der Statuszeile steht, fehlt hier. Dieselben Texte stehen
 // auch in schrittHinweise; die Oberfläche zeigt sie nur einmal.
 struct Startwarnung {
-    enum class Thema { Wertungsgericht, Anwesenheit };
+    enum class Thema { Wertungsgericht, Anwesenheit, Chairperson };
     Thema thema = Thema::Wertungsgericht;
     Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Fehler;
     std::string text;
@@ -281,6 +281,13 @@ void rueckeNach(Turnier &t, int ri, const std::vector<int> &nummern);
 int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt);
 
 // Zettel eines Wertungsrichters als vollständig eingegeben markieren/aufheben.
+// WDSF-Zertifizierung 1.1: Bei WDSF-Turnieren darf der Auswerter abgegebene Wertungen nicht
+// mehr ändern. Gesperrt ist eine Wertung nach dem Ende der Runde und ein digital
+// abgegebener Bogen sofort; öffnen kann nur die Chairperson. DTV-Turniere: nie gesperrt.
+bool wertungGesperrt(const Turnier &t, const Runde &r, int wertungsrichterId);
+// Andere Reihenfolge der Tänze in dieser Runde (WDSF-Zertifizierung 5.4, 5.12), nur solange
+// nichts gewertet ist. Leer: übernommen, sonst der Grund.
+std::string setzeTanzfolge(Turnier &t, int rundenIndex, const std::vector<std::string> &taenze);
 void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst);
 
 } // namespace tz

@@ -78,8 +78,8 @@ struct Bausteinbeschreibung {
 inline constexpr const char *kKreuzmehrheit = "kreuzmehrheit@1";
 inline constexpr const char *kPunkteschnitt = "punkteschnitt@1";
 inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
-inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMD, TSO I 17.2, 60.4.1
-inline constexpr const char *kKreuzschnitt = "kreuzschnitt@1";       // JMD Solo/Duo, TSO I 60.5
+inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMC, TSO I 17.2, 60.4.1
+inline constexpr const char *kKreuzschnitt = "kreuzschnitt@1";       // JMC Solo/Duo, TSO I 60.5
 inline constexpr const char *kUntereWr = "untere-wr@1";
 const std::deque<Bausteinbeschreibung> &bausteinkatalog();
 // Genau diese Kennung, sonst nullptr (kein Rückfall, keine Ergänzung der Version).
@@ -298,7 +298,7 @@ struct Wertungsschema {
     std::string bekanntgabe;          // "geschlossen", "offen", "offenJeTanz", "wahl"
     std::vector<std::string> sonderfaelle; // "lift", "ausfall"
     std::optional<WrGruppen> wrGruppen;
-    std::vector<std::string> gebiete; // Wertungsgebiete, in denen jeder Wertungsrichter punktet (JMD; additiv 2026-12-26)
+    std::vector<std::string> gebiete; // Wertungsgebiete, in denen jeder Wertungsrichter punktet (JMC; additiv 2026-12-26)
     std::vector<Bausteinbezug> gleichstand; // Facette Gleichstand, Reihenfolge der Schritte
     std::string aggregationUeber;     // "teilstarter"
     std::string aggregationArt;       // "summe"

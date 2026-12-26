@@ -113,6 +113,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     onlinedialog.cpp
     esvlizenzen.h
     esvlizenzen.cpp
+    chairfreigabe.h
+    chairfreigabe.cpp
     esvzugang.h
     esvzugang.cpp
     aufstellungsdialog.h

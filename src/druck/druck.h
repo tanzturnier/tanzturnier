@@ -262,6 +262,8 @@ enum class Liste {
     ErgebnisNachLtv,                  // Turnier: Ergebnis gruppiert nach Landestanzsportverband
     AusgefuellteZettel,               // Runde: Wertungsrichterzettel mit den erfassten Wertungen
     WdsfTurnierbericht,               // Turnier: Competition Report (immer englisch)
+    OffizielleDesTurniers,            // Turnier: Leitung und Wertungsrichter mit Funktion, Buchstabe, Land
+    WdsfPruefsummen,                  // Turnier: Vereinbarung der Prüfsummen je Wertungsrichter, dreifach (immer englisch)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };

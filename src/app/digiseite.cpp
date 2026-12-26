@@ -15,6 +15,7 @@
 #include "druck/digilisten.h"
 #include "druckoptionen.h"
 #include "vorschau.h"
+#include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include <QCheckBox>
 #include <QDialog>
@@ -572,6 +573,8 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
             return;
         const int wr = i->data(Qt::UserRole).toInt(), ri = t->ablauf.runde;
         const int tanz = gewaehlterTanz();
+        if (!chairFreigabe(this, *m_k.v, *turnier()))
+            return;
         // Wer und warum: beides steht im Protokoll, die Begründung ist Pflicht.
         QDialog frage(this);
         frage.setWindowTitle(tr("Korrektur"));

@@ -288,6 +288,9 @@ enum class Eingabeweg { Papier, Digital };
 
 // Woher die Auslosung einer Runde stammt.
 enum class Losherkunft { Keine, Ausgelost, VonHand, Extern };
+// Wie die Gruppen gelost werden (additiv 2026-12-26, WDSF-Zertifizierung 5.1 bis 5.3):
+// je Tanz neu (TSO F I 6.5.3), eine Auslosung für alle Tänze, feste Gruppen nach Startnummer.
+enum class Losart { JeTanz, AlleTaenzeGleich, FesteGruppen };
 
 // Gespeicherte Auslosung einer Runde: gruppen[tanz][gruppe] = Startnummern in
 // Reihenfolge. Eine Startreihenfolge (Einzelauftritte, Formationen) ist eine
@@ -520,8 +523,8 @@ struct Runde {
     std::string bezeichnung;             // Anzeigename der Phase („Großes Finale“); leer = nach Rundenart
     std::string auswertung;              // Rechenbaustein („majoritaet@1“); leer = nach Erfassung
     bool einzelvortrag = false;          // Startfolge je Runde gelost, ein Starter je Auftritt
-    bool folgeNachNummer = false;        // Startfolge nach Startnummern statt gelost: Runde 1 auf-, 2 absteigend usw. (JMD, additiv 2026-12-26)
-    std::vector<std::string> gebiete;    // Wertungsgebiete aller Wertungsrichter (JMD, additiv 2026-12-26); mit WR-Gruppen stehen sie dort
+    bool folgeNachNummer = false;        // Startfolge nach Startnummern statt gelost: Runde 1 auf-, 2 absteigend usw. (JMC, additiv 2026-12-26)
+    std::vector<std::string> gebiete;    // Wertungsgebiete aller Wertungsrichter (JMC, additiv 2026-12-26); mit WR-Gruppen stehen sie dort
     std::vector<Wrgruppe> wrGruppen;
     std::string gleichstandGruppe;       // WR-Gruppe, die bei Gleichstand entscheidet (untere-wr@1)
     // Zeitplan (additiv 2026-12-24): ein Eintrag für die ganze Runde, bei einer
@@ -687,6 +690,7 @@ struct Turnier {
     std::vector<int> wertungsrichterIds; // Reihenfolge = Spalten der Wertung
     Rollen rollen;
     std::vector<Runde> runden;
+    Losart losart = Losart::JeTanz; // Auswahl für das nächste Auslosen, nur WDSF-Turniere
     // --- Turnierablauf (additiv) ---
     Turnierablauf ablauf;
     std::vector<Stichrunde> stichrunden;
@@ -854,6 +858,12 @@ struct Veranstaltung {
     std::vector<Turnier> turniere;
     std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
     EsvStand esv;                   // additiv 2026-12-26
+    // Kennwort der Chairperson, nur gesalzen und gestreckt (daten/chairkennwort.h; WDSF-Zertifizierung
+    // 1.1 bis 1.3): Bei WDSF-Turnieren öffnet nur es abgeschlossene Wertungen. Additiv 2026-12-26.
+    struct ChairKennwort {
+        std::string salz, wert; // hexadezimal; leer = nicht gesetzt
+        int durchlaeufe = 0;
+    } chairKennwort;
     Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
 };
 

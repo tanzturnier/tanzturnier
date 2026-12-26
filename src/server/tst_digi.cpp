@@ -439,6 +439,24 @@ private slots:
         QCOMPARE(m_server.digi().veranstaltung().turniere[0].runden[0].wertungen[1][1][0], 1);
     }
 
+    // WDSF-Zertifizierung 7.18: Bei WDSF-Turnieren hilft auch „Trotzdem bestätigen“ nicht.
+    void kreuzzahlMussBeiWdsfStimmen()
+    {
+        Veranstaltung v = erfunden();
+        v.turniere[0].zulassung = "WDSF";
+        m_server.setzeVeranstaltung(v);
+        const QString a = anmelden(1, "gA");
+        const QString pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde + "/absenden";
+        QVERIFY(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["kreuzzahlFest"].toBool());
+        const Http h = sende("POST", pfad, {{"revision", 6}, {"werte", matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 0, 0}})}, {"bestaetigt", true}}, a);
+        QCOMPARE(h.status, 422);
+        QCOMPARE(h.json["fehler"].toString(), QString("kreuzzahl"));
+        QVERIFY(h.json["meldungen"].toArray()[0].toString().contains("Quickstep"));
+        const DigiBogen *b = m_server.digi().bogen(7, 0, 1);
+        QVERIFY(!b || !b->abgesendet);
+        QCOMPARE(sende("POST", pfad, {{"revision", 7}, {"werte", matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}})}}, a).status, 200);
+    }
+
     void doppeltUndSperre()
     {
         const QString a = anmelden(1, "gA");

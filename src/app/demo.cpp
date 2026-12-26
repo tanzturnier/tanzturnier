@@ -30,6 +30,8 @@
 #include <QTreeWidget>
 #include "hauptfenster.h"
 #include "systemfarben.h"
+#include "daten/chairkennwort.h"
+#include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include "uebersicht.h"
 #include "zettelleiste.h"
@@ -4597,6 +4599,47 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     kreuze->setCurrentCell(frei, 0);
     tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
     pruefe(rs->abweichung()->text().isEmpty(), QStringLiteral("Kreuz per Leertaste wieder gelöscht"));
+    {
+        // WDSF-Zertifizierung 1.1 bis 1.3: abgegebene Wertungen öffnet nur das Kennwort der Chairperson.
+        Veranstaltung &v = const_cast<Veranstaltung &>(f.veranstaltung());
+        Turnier &t = v.turniere[0];
+        const auto zulassung = t.zulassung;
+        const auto beendet = t.runden[0].beendet;
+        const auto vermerke = t.ablauf.vermerke;
+        t.zulassung = "WDSF Open";
+        t.runden[0].beendet = "2026-12-26T12:00:00";
+        QStringList fragen, antworten;
+        chairKennwortErsatz() = [&](const QString &q) {
+            fragen << q;
+            return antworten.isEmpty() ? QString() : antworten.takeFirst();
+        };
+        const auto druecke = [&] {
+            kreuze->setCurrentCell(frei, 0);
+            tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
+            return t.runden[0].wertungen == demoVorrunde.wertungen;
+        };
+        sperreChairFreigaben();
+        const bool ohne = druecke() && fragen.size() == 1 && fragen[0].contains(QStringLiteral("noch kein Kennwort"));
+        const bool gesetztK = !setzeChairKennwort(v, QStringLiteral("kurz")) && setzeChairKennwort(v, QStringLiteral("Beispiel 2026"));
+        antworten = {QStringLiteral("falsch"), QStringLiteral("auch falsch"), QStringLiteral("nein")};
+        const bool falsch = druecke() && fragen.size() == 4;
+        rs->leereKreuzTanz(kt); // abgebrochen: nichts geleert
+        const bool leeren = t.runden[0].wertungen == demoVorrunde.wertungen;
+        antworten = {QStringLiteral("Beispiel 2026")};
+        fragen.clear();
+        const bool offen = !druecke() && fragen.size() == 1
+                           && std::any_of(t.ablauf.vermerke.begin(), t.ablauf.vermerke.end(), [](const auto &x) { return x.art == "Chairperson"; });
+        const bool zurueck = druecke() && fragen.size() == 1; // zehn Minuten ohne neue Frage
+        sperreChairFreigaben();
+        t.zulassung = zulassung;
+        const bool dtv = !druecke() && druecke() && fragen.size() == 1; // DTV: frei, nur vermerkt
+        chairKennwortErsatz() = {};
+        t.runden[0].beendet = beendet;
+        t.ablauf.vermerke = vermerke;
+        v.chairKennwort = {};
+        pruefe(ohne && gesetztK && falsch && leeren && offen && zurueck && dtv,
+               QStringLiteral("WDSF: Abgegebene Wertungen ändert nur die Chairperson mit Kennwort, DTV unverändert"));
+    }
     {
         // B7: Rückfrage nennt die Zahl der Wertungen; der Knopf nennt die Folge;
         // Startwert im einklappbaren Bereich „Erweitert“.
