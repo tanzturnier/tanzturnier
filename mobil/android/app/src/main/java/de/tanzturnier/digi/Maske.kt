@@ -550,17 +550,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         // Ein Tipp je Wert; die 0 (Lift) gibt es nur, wo sie erlaubt ist.
         val von = if (r.gebiete.any { it.nullErlaubt }) 0 else 1
         val tasten = r.punkteMax - von + 1
-        val tastatur = Raster(context, if (weit || quer) tasten else (tasten + 1) / 2, 0, s.e(0.3))
-        for (x in von..r.punkteMax) tastatur.addView(Taste(context, s, 0.5, if (quer) 1.1 else 1.3, if (quer) 2.3 else 2.8, true).apply {
+        val tastatur = Raster(context, if (weit || quer) tasten else (tasten + 1) / 2, 0, -s.strich)
+        for (x in von..r.punkteMax) tastatur.addView(feld(if (quer) 1.1 else 1.3, if (quer) 2.3 else 2.8).apply {
             text = "$x"
             contentDescription = t("punkteTaste", x)
-            maxLines = 1
-            setPadding(0, 0, 0, 0)
             setOnClickListener { w.punkte(x) }
             immer += {
                 val f = w.punktfeld
                 val an = f != null && Regeln.punkteVon(r, w.bogen(r))[f.gebiet][r.spalte(f.nr)] == x
-                if (an) waehle(true) else faerbe(s.papier, s.linie, s.tinte)
+                waehle(an)
                 frei(f != null && (x > 0 || r.gebiete[f.gebiet].nullErlaubt))
             }
         })

@@ -730,15 +730,14 @@ final class Maske: UIView {
     private func punkttastatur(_ r: Runde) -> UIView {
         let von = r.gebiete.contains { $0.nullErlaubt } ? 0 : 1
         let tasten = r.punkteMax - von + 1
-        let tastatur = Raster(weit || quer ? tasten : (tasten + 1) / 2, luecke: s.e(0.3))
+        let tastatur = Raster(weit || quer ? tasten : (tasten + 1) / 2, luecke: -1)
         for x in stride(from: von, through: r.punkteMax, by: 1) {
-            let k = Taste(s, 0.4, quer ? 1.1 : 1.3, quer ? 2.3 : 2.8, "\(x)") { [w] in w.punkte(x) }
-            k.polster = .zero
+            let k = feld(quer ? 1.1 : 1.3, quer ? 2.3 : 2.8, "\(x)") { [w] in w.punkte(x) }
             k.hilfe = t("punkteTaste", x)
             immer.append { [unowned self] in
                 let f = w.punktfeld
                 let an = f.map { Regeln.punkteVon(r, w.bogen(r))[$0.gebiet][r.spalte($0.nr)] == x } ?? false
-                if an { k.waehle(true) } else { k.faerbe(s.band, .clear, s.tinte) }
+                k.waehle(an)
                 k.frei(f.map { x > 0 || r.gebiete[$0.gebiet].nullErlaubt } ?? false)
             }
             tastatur.addSubview(k)

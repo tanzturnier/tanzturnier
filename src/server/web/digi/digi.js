@@ -1479,7 +1479,10 @@ function ansichtPunkte(runde, b) {
   tasten.setAttribute("role", "group");
   tasten.setAttribute("aria-label", t("zifferntastatur"));
   const jetzt = p[wahl.gebiet][runde.startnummern.indexOf(wahl.nr)];
-  for (let x = runde.gebiete[wahl.gebiet].null ? 0 : 1; x <= (runde.punkteMax || 10); ++x) {
+  const von = runde.gebiete[wahl.gebiet].null ? 0 : 1, bis = runde.punkteMax || 10;
+  tasten.style.setProperty("--reihe", bis - von + 1);
+  tasten.style.setProperty("--halb", Math.ceil((bis - von + 1) / 2));
+  for (let x = von; x <= bis; ++x) {
     const k = knopf(x, "taste" + (x === jetzt ? " an" : ""), () => {
       const neu = bogenVon(runde), punkte = punkteVon(runde, neu);
       punkte[wahl.gebiet][runde.startnummern.indexOf(wahl.nr)] = x;
