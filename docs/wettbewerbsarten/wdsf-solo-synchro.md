@@ -49,3 +49,9 @@ Director. Ab 385 Paaren gibt es keinen Vorschlag.
 ## Nicht gebaut
 
 Redance (Widerspruch der WDSF-Dokumente), Duell-Finale und onScaleSkating (Rechenweg nicht veröffentlicht).
+
+Auch nicht gebaut: Caribbean Dances (Skating in den Vorrunden, AJS im Finale einiger Disziplinen; bis 48 und bis 96 Starter
+eigene Rundenfolge, 1.70 bis 1.77) und Stage DanceSport (AJS oder Skating, eigene Regel bei Punktgleichheit, 16.8). Beide
+Regelwerke stehen auf der WDSF-Seite, betreffen aber andere Tänze. Ob sie zur Zertifizierung gehören, fragt die E-Mail an die WDSF.
+Durchgesehen am 2026-12-26 ohne neue Angaben zu Rundentabellen, Duell-Finale oder onScaleSkating: Showdance, Bid Guide, Directive,
+Operating Policies für Chairperson.
