@@ -31,7 +31,7 @@ jobs:
           brew unlink qt || true
           hdiutil attach -nobrowse -mountpoint "$PWD/dmg" build/tanzturnier-*-macos-*.dmg
           dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --demo --optikfotos "$PWD/fotos"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: paket-macOS
@@ -74,7 +74,7 @@ jobs:
           Start-Process "$env:ProgramFiles\Tanzturnier\Uninstall.exe" -ArgumentList '/S' -Wait
           Start-Sleep 5
           "Reste nach Deinstallation: $(Test-Path $exe)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: paket-Windows
