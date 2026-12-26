@@ -93,7 +93,9 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
         val neu = if (isEnabled) soll else listOf(s.gesperrt, if (radius == 0.0) s.linie else s.gesperrt, s.leise)
         if (neu == farben) return
         farben = neu
-        val (grund, rand, schrift) = neu
+        val (grund, kante, schrift) = neu
+        // Felder im Raster teilen sich ihre Linie: Auch zwischen zwei gewählten bleibt sie zu sehen.
+        val rand = if (radius == 0.0 && kante != Color.TRANSPARENT) s.linie else kante
         setTextColor(schrift)
         val druck = ColorStateList.valueOf(schrift and 0x00ffffff or 0x33000000)
         background = RippleDrawable(druck, s.flaeche(grund, rand, radius), s.flaeche(Color.WHITE, radius = radius))

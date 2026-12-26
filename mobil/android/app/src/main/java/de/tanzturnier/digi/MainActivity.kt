@@ -100,9 +100,8 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             v.setPadding(r.left, r.top, r.right, r.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        wurzel.setBackgroundColor(if (nacht()) NACHT else Color.WHITE) // auch hinter Status- und Navigationsleiste
         setContentView(wurzel)
-        WindowCompat.getInsetsController(window, wurzel).isAppearanceLightStatusBars = !nacht()
+        faerbeRaender()
         // „Zurück“ verlässt die App nie; hinaus geht es nur über das Menü.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {}
@@ -150,7 +149,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     override fun onConfigurationChanged(neu: Configuration) {
         super.onConfigurationChanged(neu)
-        wurzel.setBackgroundColor(if (nacht()) NACHT else Color.WHITE)
+        faerbeRaender()
         maske?.zeichne()
     }
 
@@ -397,6 +396,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         wertung = null
         maske?.let { wurzel.removeView(it) }
         maske = null
+        faerbeRaender()
         gezeigt = null
         meldung.text = text
         zentrale.zurueck(jetzt())
@@ -416,6 +416,12 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     /** Dunkle Darstellung? Vor Android 10 gibt es nur die helle (values/stil.xml). */
     private fun nacht() = Build.VERSION.SDK_INT >= 29 &&
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    /** Grund hinter Status- und Navigationsleiste samt Farbe ihrer Zeichen; die Wertungsmaske setzt ihre eigenen. */
+    private fun faerbeRaender() {
+        wurzel.setBackgroundColor(if (nacht()) NACHT else Color.WHITE)
+        WindowCompat.getInsetsController(window, wurzel).run { isAppearanceLightStatusBars = !nacht(); isAppearanceLightNavigationBars = !nacht() }
+    }
 
     private fun knopf(t: Int, tu: () -> Unit) = Button(this).apply {
         setText(t)

@@ -74,15 +74,17 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
    - Hat der Turnierrechner die Wertung schon vom Papier und ist am Gerät nichts eingetragen, wird die Runde übergangen.
    - Nach dem Absenden bleibt die Quittung stehen. Wartet schon eine Runde, führt „Zur nächsten Runde“ dorthin, im Browser nach 10 s von selbst.
    - Annahme: Mehr als eine offene Runde ist die Ausnahme. Soll ein Gerät eine begonnene Runde verlassen, sperrt der Turnierrechner sie.
+   - Eine neue Runde beginnt mit ihrer Startseite: Turnier, Runde, Zahl der Paare, verlangte Kreuze oder Plätze, der Wertungsrichter und die Tänze mit ihrem Stand. Offene Tänze lassen sich in beliebiger Reihenfolge antippen. Wer schon gewertet hat, landet gleich im Tanz; AJS hat keine Startseite.
 6. Kreuzrunde:
-   - je Tanz ein Reiter, je Gruppe eine Seite (gespeicherte Auslosung, sonst eine Gruppe nach Nummern) mit großen Feldern; innerhalb des Tanzes geht es frei vor und zurück,
-   - Zahl der Paare und der Weiterkommenden, Zähler „4 von 6 Kreuzen“.
-   - **Tanz bestätigen** macht den Tanz fest, danach geht es nicht mehr zurück. Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem bestätigen“ (Entscheidung des Nutzers: „warnen, trotzdem werten“).
+   - alle Gruppen eines Tanzes untereinander auf einer Seite, je Gruppe ein Band mit der Zahl der noch tanzenden Paare (gespeicherte Auslosung, sonst eine Gruppe nach Nummern). Nur bei fester Kreuzzahl (`kreuzzahlFest`, WDSF) je Gruppe eine Seite, dazwischen geht es frei vor und zurück,
+   - große Nummernfelder im Raster, ein Tipp setzt oder entfernt das Kreuz; Zahl der Paare und der Weiterkommenden,
+   - Zählleiste unten: verlangte Kreuze, mit Merkpunkten vorgemerkte Paare ohne Kreuz (je 1, 2 und 3 Punkte), gesetzte Kreuze und was fehlt oder zu viel ist.
+   - **Tanz bestätigen** macht den Tanz fest; er lässt sich dann nicht mehr ändern. Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem bestätigen“ (Entscheidung des Nutzers: „warnen, trotzdem werten“), bei fester Kreuzzahl nur „Zurück zur Wertung“.
 7. Endrunde:
-   - je Paar eine Zeile mit den Platzfeldern 1…n,
-   - doppelt vergebene Plätze werden rot markiert, fehlende im Zähler genannt; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist.
-8. Sind alle Tänze bestätigt, folgt die Übersicht. Der Wertungsrichter unterschreibt mit dem Finger und sendet ab. Die Quittung zeigt die WDSF-Prüfsumme der Runde; frühere stehen unter „Aa“.
-   - AJS: je Tanz eine Abgabe. Die Komponente steht groß über den Paaren, vor dem Finale bei CP mit „nur Presentation“. Zu sehen ist nur die laufende Gruppe, ein Zurück gibt es nicht. Bestätigen geht erst mit einem Wert für jedes Paar. Unterschrieben wird mit dem letzten Tanz.
+   - Platzraster: je Paar eine Zeile mit den Plätzen 1…n. Ein vergebener Platz verschwindet bei den anderen Paaren, ein zweiter Tipp auf den eigenen gibt ihn wieder frei,
+   - die Leiste unten nennt die vergebenen Plätze; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist (letzter Platz bei WDSF mehrfach, mit Rückfrage).
+8. Erst wenn alle Tänze bestätigt sind, folgt die Übersicht. Der Wertungsrichter unterschreibt mit dem Finger und sendet ab. Die Quittung zeigt die WDSF-Prüfsumme der Runde; frühere stehen unter „Aa“.
+   - AJS: je Tanz eine Abgabe. Die Komponente steht groß über den Paaren, vor dem Finale bei CP mit „nur Presentation“. Eingegeben wird an einer Säule: erst die ganze Zahl, dann der Bruchteil; quer auf dem Tablet hat jedes Paar (im Solotanz jeder Wert) seine eigene Säule. Zu sehen ist nur die laufende Gruppe, ein Zurück gibt es nicht. Bestätigen geht erst mit einem Wert für jedes Paar. Unterschrieben wird mit dem letzten Tanz.
 9. Nach dem Absenden ist der Bogen gesperrt. Nur der Turnierrechner kann ihn zur Korrektur freigeben.
 10. Der Server trägt den Bogen in seine Kopie der Veranstaltung ein (`Runde::wertungen`, Spalte des Wertungsrichters, `erfassteZettel`) und meldet `bogenAbgesendet`. Das Hauptfenster übernimmt den einzelnen Bogen mit `trageBogenEin` und stößt die übliche Speicherung an.
 
@@ -173,7 +175,7 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte ohne diese Felder arbeiten weiter.
 
 - `kreuzzahlFest` (nur WDSF-Turniere): Die Kreuzzahl muss stimmen; der Server lehnt den Bogen sonst mit 422 `kreuzzahl` ab, auch mit `bestaetigt`.
-- `merkpunkte`, `paarMelden` (nur WDSF-Turniere): Das Gerät bietet Merkpunkte (langer Druck auf die Nummer, 0 bis 3; bleiben auf dem Gerät) und „Paar fehlt“ an.
+- `merkpunkte`, `paarMelden` (nur WDSF-Turniere): Das Gerät bietet Merkpunkte (Tipp auf die drei Kreise unter der Nummer, 0 bis 3; bleiben auf dem Gerät) und „Paar fehlt“ an.
 - `gebiete` (Formation Standard, Latein und JMC): Punkte je Wertungsgebiet, daraus Kreuz oder Platz.
 - `bogen.fest`: bestätigte Wertungen. Kreuze und Plätze: je Tanz der bestätigte Stand `taenze[i].stand`, 0 = offen. Der Stand ändert sich, wenn ein Paar ausfällt oder die Kreuzzahl neu gesetzt wird; dann ist der Tanz wieder offen. AJS: je Startnummer 1 oder 0.
 - Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`. Eine Freigabe zur Korrektur öffnet alles wieder.

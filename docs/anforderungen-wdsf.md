@@ -289,15 +289,15 @@ Abkürzungen:
 | 54 (7.6) | O | teilweise | Merkpunkte (7.17) | `ctest digi_live` | Merkpunkte erfüllen den Zweck: ein Paar vormerken, ohne zu werten. Eine eigene Funktion neben 7.17 gibt es nicht |
 | 55 (7.7) | P | erfüllt | `digi.js:merkpunkte`: eigener Speicherplatz, wird nie gesendet | `ctest digi_live` | – |
 | 56 (7.8) | P | erfüllt | `auslosung.cpp:sortiereGruppen` bei jeder Änderung der Auslosung; `digi.js:heats` | `tst_rundenablauf::auslosungsartenDerWdsf`, `tst_digi::auftragKreuzrunde`, `ctest digi_live` | Formation und andere Einzelvorträge: Startfolge statt Sortierung |
-| 57 (7.9) | S | erfüllt | `digi.js:ansichtKreuze` | `ctest digi_live` | – |
+| 57 (7.9) | S | erfüllt | `digi.js:ansichtKreuze` | `ctest digi_live` | Bei WDSF (feste Kreuzzahl) je Heat eine Seite, sonst alle Heats untereinander; ohne feste Kreuzzahl (weniger tanzende Paare als verlangt) auch bei WDSF |
 | 58 (7.10) | P | erfüllt | `digi.js:bestaetigeTanz` | `tst_digiablage::bestaetigungUnterschriftPruefsumme` | – |
 | 59 (7.11) | P | erfüllt | Server 409 `tanz_bestaetigt` | `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_digiajs::heatsBestaetigungUnterschrift` | – |
 | 60 (7.12) | P | erfüllt | `digi.js`, `digidienst.cpp` | `tst_digi::kreuzrundeBisInsModell`, `ctest digi_live` | – |
 | 61 (7.13) | A | beschrieben | `docs/wdsf-system-description.md` (englisch), ausführlich `docs/digitale-wertung.md` | entfällt | – |
 | 62 (7.14) | P | erfüllt | `digi.js` (Kopfzeile), PIN je WR | `tst_digi::anmeldungPin`, `tst_digi::auftragKreuzrunde` | – |
-| 63 (7.15) | P | erfüllt | `digi.js:fussNavigation`, Heat-Reiter | `ctest digi_live` | Bei AJS absichtlich nur der laufende Heat |
-| 64 (7.16) | P | erfüllt | `digi.js:tanzkopf` | `tst_digi::auftragKreuzrunde`, `ctest digi_live` | Bei AJS mit mehreren Heats steht dort „Heat x von y", beide Zahlen fehlen. |
-| 65 (7.17) | P | erfüllt | `digi.js:merkpunkte` (langer Druck auf die Nummer, 0 bis 3 Punkte je Tanz); ebenso Android und iOS | `ctest digi_live`, `tst_digi::fehlendesPaarMelden` | – |
+| 63 (7.15) | P | erfüllt | `digi.js:ansichtKreuze` (alle Heats auf einer Seite, bei fester Kreuzzahl je Heat eine Seite), `digi.js:fussNavigation` | `ctest digi_live` | Bei AJS absichtlich nur der laufende Heat |
+| 64 (7.16) | P | erfüllt | `digi.js:tanzangaben` | `tst_digi::auftragKreuzrunde`, `ctest digi_live` | Bei AJS mit mehreren Heats steht dort „Heat x von y“ mit den tanzenden Paaren der Gruppe; die Zahl der Weiterkommenden fehlt. |
+| 65 (7.17) | P | erfüllt | `digi.js:merkpunkte, merkfeld` (Tipp auf die drei Kreise unter der Nummer, 0 bis 3 Punkte je Tanz); ebenso Android und iOS | `ctest digi_live`, `tst_digi::fehlendesPaarMelden` | – |
 | 66 (7.18) | P | erfüllt | `DigiDienst::kreuzzahlFest`: Server lehnt auch bestätigte Bögen ab (422); `digi.js:frageBestaetigen`, Apps | `tst_digi::kreuzzahlMussBeiWdsfStimmen`, `ctest digi_live` | Nur WDSF-Turniere; bei DTV-Turnieren weiter Warnung (Entscheidung 2026-12-26) |
 | 67 (7.19) | P | erfüllt | `digi.js:platzStand, ansichtPlaetze`; Server 422 `plaetze` | `ctest digi_live`, `tst_digi::endrunde` | – |
 | 68 (7.20) | P | erfüllt | Am Gerät: `digi.js:platzStand` und Apps lassen den letzten Platz mehrfach zu, mit Rückfrage; `digidienst.cpp:mehrereLetzte`. Am Rechner: Ausfall markieren, `skating`/`sonderfaelle` | `tst_digi::mehrereLetzteNurWdsf`, `ctest digi_live`, `tst_digi::endrundeMitAusfall`, `tst_sonderfaelle::ausfallEndrundeZweiPaare` | Gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt (Handbook 1.11). Wie mehrere Letzte zählen, ist bei der WDSF angefragt |

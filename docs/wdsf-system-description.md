@@ -16,11 +16,11 @@ The Android and iOS apps talk to the computer over TLS and remember its certific
 
 ## Electronic judging (7.13)
 
-The chairperson or scrutineer releases a round. The device of each adjudicator on the panel then shows the competition, the round, the dance, the number of couples and the number of marks required. Couples are listed by heat and by number within the heat. The adjudicator can go back to an earlier heat until the dance is confirmed.
+The chairperson or scrutineer releases a round. The device of each adjudicator on the panel then shows the competition, the round, the dance, the number of couples and the number of marks required. Couples are listed by heat and by number within the heat. All heats of a dance are on one page. At WDSF competitions, where the number of marks is fixed, each heat has its own page and the adjudicator can go back to an earlier one until the dance is confirmed.
 
 One tap sets or removes a mark. In the final the adjudicator gives each couple a place, and the device refuses to confirm a dance with a missing or duplicate place. At WDSF competitions a dance can be confirmed only with exactly the required number of marks. The computer checks this again and rejects any other sheet. A confirmed dance can no longer be changed on the device.
 
-A long press on a number sets up to three remember points. They stay on the device, are never sent and never become marks. If a couple is on the floor but missing on the device, the adjudicator reports its number. The scrutineer accepts it, and the couple appears on all devices. Existing marks are kept.
+A tap on the three circles below a number sets up to three remember points. They stay on the device, are never sent and never become marks. If a couple is on the floor but missing on the device, the adjudicator reports its number. The scrutineer accepts it, and the couple appears on all devices. Existing marks are kept.
 
 Every tap is stored on the device and sent to the computer at once. If the connection fails, judging continues and the device sends its data when it is back. If a device breaks, the adjudicator signs in on another one and continues with the last state the computer received.
 

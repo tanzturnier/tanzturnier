@@ -102,6 +102,8 @@ final class Zeile: UIView {
     var rand = UIEdgeInsets.zero
     var mindesthoehe: CGFloat = 0
     var mittig = false
+    /// Die gestreckten Teile nehmen die volle Höhe ein.
+    var fuellend = false
     private let teile: [Teil]
 
     init(_ teile: [Teil]) { self.teile = teile; super.init(frame: .zero); teile.forEach { addSubview($0.v) } }
@@ -134,7 +136,9 @@ final class Zeile: UIView {
         let innen = bounds.height - rand.top - rand.bottom
         for (i, t) in sichtbar.enumerated() {
             x += t.links
-            t.v.frame = CGRect(x: x, y: rand.top + ((innen - h[i]) / 2).rounded(.down), width: b[i], height: h[i])
+            var hoehe = h[i]
+            if fuellend, case .teil = t.breite { hoehe = innen }
+            t.v.frame = CGRect(x: x, y: rand.top + ((innen - hoehe) / 2).rounded(.down), width: b[i], height: hoehe)
             x += b[i]
         }
     }
@@ -161,7 +165,12 @@ final class Raster: UIView {
         super.layoutSubviews()
         let a = anordnung(bounds.width)
         var y: CGFloat = 0
-        for (zeile, h) in a.hoehen.enumerated() {
+        // Ist mehr Höhe da als nötig, wachsen die Zeilen: sonst klaffte im Raster eine Lücke.
+        var mehr = max(0, bounds.height - hoehe(bei: bounds.width))
+        for (zeile, wunsch) in a.hoehen.enumerated() {
+            let dazu = (mehr / CGFloat(a.hoehen.count - zeile)).rounded(.down)
+            mehr -= dazu
+            let h = wunsch + dazu
             for i in zeile * a.n..<min(subviews.count, (zeile + 1) * a.n) {
                 let links = (CGFloat(i % a.n) * (a.breite + luecke)).rounded()
                 subviews[i].frame = CGRect(x: links, y: y, width: (CGFloat(i % a.n) * (a.breite + luecke) + a.breite).rounded() - links, height: h)
@@ -273,7 +282,8 @@ final class Taste: UIControl {
     }
     /// Übliche Farben einer wählbaren Taste.
     func waehle(_ an: Bool) {
-        if an { faerbe(s.akzent, s.akzent, s.aufAkzent, an: true) } else { faerbe(s.papier, s.linie, s.tinte) }
+        // Im Raster bleibt die geteilte Linie auch zwischen zwei gewählten Feldern sichtbar.
+        if an { faerbe(s.akzent, radius == 0 ? s.linie : s.akzent, s.aufAkzent, an: true) } else { faerbe(s.papier, s.linie, s.tinte) }
     }
     func frei(_ ja: Bool) { isEnabled = ja; male() }
     func beschrifte(_ t: String) {

@@ -40,4 +40,4 @@
 "wo_werten" = "Wo wird gewertet?";
 "verbunden" = "Verbunden: %@";
 "fest_bei" = "Fest gebunden an %@";
-"fuss" = "Digi %1$@\nIP %2$@ · WLAN %3$@";
+"fuss" = "Digi %1$@\nIP %2$@, WLAN %3$@";

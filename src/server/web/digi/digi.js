@@ -1270,8 +1270,9 @@ function ansichtStart(runde, b) {
 }
 
 // Zahl der Paare und wie viele weiterkommen (WDSF 7.16).
-function tanzangaben(runde, i) {
-  const n = runde.startnummern.length - new Set(runde.taenze[i].ausgefallen || []).size;
+function tanzangaben(runde, i, nummern) {
+  const aus = new Set(runde.taenze[i].ausgefallen || []);
+  const n = (nummern || runde.startnummern).filter((nr) => !aus.has(nr)).length;
   const teile = [runde.starter ? t("starter", n, bezeichne(runde, "starter")) : t("paare", n)];
   if (runde.taenze[i].solo) teile.push(t("soloTanz"));
   if (runde.kreuzvorgabe) teile.push(t("weiterkommen", runde.kreuzvorgabe));
@@ -1352,7 +1353,8 @@ function ansichtAjs(runde, b, h) {
     komponenten.appendChild(k);
   }
   if (runde.ajs.nurPraesentation) komponenten.lastChild.appendChild(el("em", "", t("nurPraesentation")));
-  const angaben = tanzangaben(runde, 0);
+  // Mit Gruppen zählt die Zeile die noch tanzenden Paare dieser Gruppe.
+  const angaben = tanzangaben(runde, 0, alle.length > 1 ? heat : null);
   if (alle.length > 1) angaben.textContent = t("heatVon", h + 1, alle.length) + ", " + angaben.textContent;
 
   const offen = ajsOffen(runde, b, heat);
@@ -1574,7 +1576,7 @@ function ansichtKreuze(runde, b) {
     if (seiten > 1 && n !== Z.heat) return;
     if (alle.length > 1) {
       const band = el("h2", "band", t("heatVon", n + 1, alle.length));
-      band.appendChild(el("small", "", t("paare", alle[n].length)));
+      band.appendChild(el("small", "", t("paare", gruppe.filter((nr) => !ausgefallen.has(nr)).length)));
       box.appendChild(band);
     }
     const raster = el("div", "nummern");
@@ -1797,7 +1799,7 @@ function unterschriftsfeld(runde, geaendertAm) {
   const liste = Z.unterschrift.striche;
   const box = el("div", "unterschrift");
   const titel = el("div", "titelzeile");
-  titel.appendChild(el("h2", "", t("unterschrift") + (Z.wr ? " – " + Z.wr.name : "")));
+  titel.appendChild(el("h2", "", t("unterschrift") + (Z.wr ? ", " + Z.wr.name : "")));
   titel.appendChild(knopf(t("unterschriftNeu"), "knopf klein", () => { Z.unterschrift = null; zeichne(); }));
   box.appendChild(titel);
   const NS = "http://www.w3.org/2000/svg";

@@ -1,6 +1,6 @@
 # Digi-App für Wertungsrichter (Android und iOS)
 
-Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift). Verteilt wird außerhalb der Stores: APK und IPA.
+Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift). Verteilt wird Android als APK, iOS über TestFlight.
 
 ## Was die App macht
 
@@ -18,10 +18,13 @@ Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske
 
 Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernommen:
 
-- Kreuze mit Gruppen, Plätze, AJS je Tanz mit zwei Tippern und Heats; Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
+- Startseite je Runde mit den Tänzen und ihrem Stand; die Übersicht folgt erst, wenn alle Tänze bestätigt sind
+- Kreuze: alle Gruppen eines Tanzes auf einer Seite, nur bei fester Kreuzzahl (`kreuzzahlFest`) je Gruppe eine Seite; Zählleiste
+- Plätze als Raster, absolute Wertung mit Säule (ganze Zahl, dann Bruchteil) je Tanz und Heat
+- Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
 - Formation: erst die Punkte je Wertungsgebiet in Startfolge, daraus vorbelegt Kreuze oder Plätze; Summen an den Tasten, „Punkte ändern“, Rückfrage, wenn die Wertung den Punkten widerspricht (`digitale-wertung.md`, „Punkte je Wertungsgebiet“). Die 0 (Lift) ist gesperrt, wo sie nicht erlaubt ist; die Seite blendet sie aus
 - Rückfrage bei abweichender Kreuzzahl, Mängel bei Plätzen, Ablehnungen des Rechners, ausgefallene Paare
-- Merkpunkte (WDSF 7.17), wenn der Auftrag `merkpunkte` nennt: langer Druck auf die Nummernkachel, bei Plätzen Tipp auf die Nummer, 0 bis 3 je Tanz und Paar. Sie bleiben auf dem Gerät und werden nie gesendet
+- Merkpunkte (WDSF 7.17), wenn der Auftrag `merkpunkte` nennt: Tipp auf die drei Kreise unter der Nummer, 0 bis 3 je Tanz und Paar. Sie bleiben auf dem Gerät und werden nie gesendet
 - „Paar fehlt“ (WDSF 7.21), wenn der Auftrag `paarMelden` nennt: Startnummer über eigene Ziffern eingeben und melden
 - Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem
 - Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf
@@ -118,7 +121,17 @@ Privates iPhone: Einstellungen → Bedienungshilfen → Geführter Zugriff einsc
 
 ## Bauen
 
-Workflow **mobil** von Hand starten (GitHub → Actions). Er baut beide Apps und legt sie als Artefakt ab.
+Workflow **testflight** läuft bei jedem Push auf `main`, der `mobil/ios`, `mobil/gemeinsam` oder `tests/digi-*.json` ändert, oder von Hand:
+
+1. Tests im Simulator, signierte IPA (`signierung.sh`, `bauen.sh`), Hochladen zu Apple.
+2. Job „Freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
+
+- Die Version steht fest im Workflow (`DIGI_FASSUNG`), nur die Buildnummer steigt: Apple prüft den ersten Build jeder neuen Version, weitere meist ohne volle Prüfung.
+- Prüft Apple noch einen früheren Build, endet der Lauf mit einer Warnung. Nach der Freigabe nur den Job „Freigeben“ wiederholen.
+- Zertifikat und Profil „Digi TestFlight“ laufen am 2027-12-26 ab. Danach beide neu anlegen und die Secrets ersetzen.
+- Der WLAN-Name fehlt in diesem Build, das Profil hat Apples Berechtigung dafür nicht.
+
+Workflow **mobil** nur von Hand (GitHub → Actions): baut beide Apps und legt sie als Artefakt ab.
 
 Android am eigenen Rechner (JDK 17 oder 21, Android SDK 35): `cd mobil/android && ./gradlew testDebugUnitTest assembleRelease`. iOS auf dem Mac: `mobil/ios/bauen.sh`, Umgebungsvariablen stehen im Kopf der Datei.
 
@@ -144,6 +157,7 @@ Von einer Test-APK auf die signierte Fassung zu wechseln geht nur mit Deinstalli
 |---|---|
 | `DIGI_IOS_P12_BASE64`, `DIGI_IOS_P12_PASSWORT` | Zertifikat „Apple Distribution“ mit privatem Schlüssel |
 | `DIGI_IOS_PROFIL_BASE64` | Bereitstellungsprofil, Ad-hoc oder App Store; Team und Bundle-ID liest der Workflow daraus |
+| `DIGI_ASC_P8_BASE64`, `DIGI_ASC_KEY_ID`, `DIGI_ASC_ISSUER_ID` | Team-Schlüssel aus App Store Connect, Rolle „App-Manager“, nur für `testflight` |
 | `DIGI_WEBADRESSE` (Variable) | https-Ordner auf dem Spiegelserver, nur Ad-hoc; dann entsteht `install.plist` |
 
 ## Verteilen

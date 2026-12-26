@@ -40,4 +40,4 @@
 "wo_werten" = "Where are you judging?";
 "verbunden" = "Connected: %@";
 "fest_bei" = "Assigned to %@";
-"fuss" = "Digi %1$@\nIP %2$@ · Wi-Fi %3$@";
+"fuss" = "Digi %1$@\nIP %2$@, Wi-Fi %3$@";

@@ -1,6 +1,7 @@
 package de.tanzturnier.digi
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -24,6 +25,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 
 /**
  * Oberfläche der Wertung. Sie entscheidet nichts: Was zu sehen ist, sagt [Wertung.ansicht], jeder Tipp geht an die Wertung.
@@ -63,6 +65,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     // --- Aufbau -------------------------------------------------------------------------------
     fun zeichne() {
         if (width == 0 || height == 0) return
+        faerbeRaender()
         val r = w.gezeigteRunde
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
@@ -73,6 +76,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         if (neu != bau) { bau = neu; baue(r) }
         immer.forEach { it() }
         zeiten.forEach { it() }
+    }
+
+    /** Die Leisten des Systems folgen „Farben“ aus der Anzeige, nicht nur dem Gerät. */
+    private fun faerbeRaender() {
+        val d = dunkel()
+        (parent as? View)?.setBackgroundColor(if (d) NACHT else Color.WHITE)
+        val fenster = (context as? Activity)?.window ?: return
+        // Erst danach: Beim Wechsel des Gerätemodus setzt Android die Zeichen der Leisten selbst noch einmal.
+        post { WindowCompat.getInsetsController(fenster, this).run { isAppearanceLightStatusBars = !d; isAppearanceLightNavigationBars = !d } }
     }
 
     private fun dunkel() = when (e.schema) {
@@ -276,12 +288,14 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     }
 
     // --- Kreuze und Plätze ------------------------------------------------------------------------------
-    /** Zahl der Paare und wie viele weiterkommen (WDSF 7.16), bei AJS davor der Heat. */
-    private fun angaben(r: Runde, i: Int, heat: String? = null) {
-        val n = r.startnummern.count { it !in r.taenze[i].ausgefallen }
-        dazu(text(listOfNotNull(
+    /** Zahl der Paare und wie viele weiterkommen (WDSF 7.16), bei AJS davor der Heat und dann dessen Paare. */
+    private fun angaben(r: Runde, i: Int, heat: String? = null, paare: List<Int> = r.startnummern): View {
+        val n = paare.count { it !in r.taenze[i].ausgefallen }
+        val zeile = text(listOfNotNull(
             heat, if (r.starter.isNotEmpty()) t("starter", n, texte.name(w.sprache, r.starter, r.starterEn)) else t("paare", n), if (r.taenze[i].solo) t("soloTanz") else null, if (r.kreuzvorgabe > 0) t("weiterkommen", r.kreuzvorgabe) else null,
-        ).joinToString(", "), 0.95, s.leise))
+        ).joinToString(", "), 0.95, s.leise)
+        dazu(zeile)
+        return zeile
     }
     private fun band(links: String, rechts: String): View = zeile(
         ueberschrift(text(links, 1.05, s.tinte, true)) to LinearLayout.LayoutParams(0, WRAP, 1f), text(rechts, 0.88, s.tinte).apply { gravity = Gravity.END } to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) },
@@ -321,7 +335,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         fun an(nr: Int) = w.bogen(r).werte[i][r.spalte(nr)] == 1
         alle.forEachIndexed { n, gruppe ->
             if (seiten > 1 && n != w.heat) return@forEachIndexed
-            if (alle.size > 1) dazu(band(t("heatVon", n + 1, alle.size), t("paare", gruppe.size)), if (n > 0 && seiten == 1) 0.9 else 0.5)
+            if (alle.size > 1) dazu(band(t("heatVon", n + 1, alle.size), t("paare", gruppe.count { it !in aus })), if (n > 0 && seiten == 1) 0.9 else 0.5)
             val probe = text("", if (gross) 2.0 else 1.6, s.tinte, true)
             val raster = Raster(context, 0, maxOf(nummernbreite(r, probe, 0.0), s.e(if (gross) 6.0 else 3.4)), -s.strich)
             for (nr in gruppe) {
@@ -420,6 +434,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             (zeile.layoutParams as LinearLayout.LayoutParams).topMargin = -s.strich
         }
         dazu(linie())
+        (inhalt.getChildAt(inhalt.childCount - 1).layoutParams as LinearLayout.LayoutParams).topMargin = -s.strich // auch unten nur eine Linie
         if (r.merkpunkte) leise(t("merkpunkte"))
         val zaehler = zaehler {
             val st = stand()
@@ -469,8 +484,10 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val knoepfe = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(s.e(0.4), s.e(if (quer) 0.25 else 0.45), s.e(0.6), s.e(if (quer) 0.25 else 0.45))
-            if (links != null) addView(links, LinearLayout.LayoutParams(WRAP, WRAP))
-            addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            // Ein Zähler links bricht um, statt den Knopf aus dem Bild zu schieben.
+            val zaehlt = links != null && links !is Taste
+            if (links != null) addView(links, LinearLayout.LayoutParams(if (zaehlt) 0 else WRAP, WRAP, if (zaehlt) 1f else 0f))
+            if (!zaehlt) addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             addView(rechts, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.4) })
             rechts.minimumWidth = s.e(if (weit && !quer) 16.0 else 9.0)
         }
@@ -587,8 +604,12 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         }
         dazu(Raster(context, if (nebeneinander) 1 else anzahl, 0, s.e(0.3)).apply { baender.forEach { addView(it) } })
         val uhr = uhr()
-        if (!quer) angaben(r, 0, if (alle.size > 1) t("heatVon", w.heat + 1, alle.size) else null)
-        dazu(uhr)
+        val paare = angaben(r, 0, if (alle.size > 1) t("heatVon", w.heat + 1, alle.size) else null, heat)
+        // Handy quer teilen sich Zahl der Paare und Restzeit eine Zeile, sonst ist die Säule unten abgeschnitten.
+        if (quer) {
+            inhalt.removeView(paare)
+            dazu(zeile(paare to LinearLayout.LayoutParams(0, WRAP, 1f), uhr to LinearLayout.LayoutParams(0, WRAP, 1f)))
+        } else dazu(uhr)
 
         val stand = zaehler { Regeln.ajsOffen(r, w.bogen(r), heat).size.let { if (it > 0) Zaehler(t("ajsFehlend", it), s.tinte, "") else Zaehler("✓", s.gut, "") } }
         // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.

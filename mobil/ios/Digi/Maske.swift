@@ -379,14 +379,15 @@ final class Maske: UIView {
     // MARK: Kreuze und Plätze
 
     /// Zahl der Paare und wie viele weiterkommen (WDSF 7.16), bei AJS davor der Heat.
-    private func angaben(_ r: Runde, _ i: Int, _ heat: String? = nil) {
-        let n = r.startnummern.filter { !r.taenze[i].ausgefallen.contains($0) }.count
+    private func angabentext(_ r: Runde, _ i: Int, _ heat: String? = nil, _ gruppe: [Int]? = nil) -> UILabel {
+        let n = (gruppe ?? r.startnummern).filter { !r.taenze[i].ausgefallen.contains($0) }.count
         var teile = heat.map { [$0] } ?? []
         teile.append(r.starter.isEmpty ? t("paare", n) : t(Satz("starter", .zahl(n), .wort(texte.name(w.sprache, r.starter, r.starterEn)))))
         if r.taenze[i].solo { teile.append(t("soloTanz")) }
         if r.kreuzvorgabe > 0 { teile.append(t("weiterkommen", r.kreuzvorgabe)) }
-        inhalt.dazu(text(teile.joined(separator: ", "), 0.95, s.leise))
+        return text(teile.joined(separator: ", "), 0.95, s.leise)
     }
+    private func angaben(_ r: Runde, _ i: Int, _ heat: String? = nil, _ gruppe: [Int]? = nil) { inhalt.dazu(angabentext(r, i, heat, gruppe)) }
     private func band(_ links: String, _ rechts: String) -> UIView {
         let z = Zeile([.init(v: ueberschrift(text(links, 1.05, s.tinte, true)), breite: .teil(1)), .init(v: einzeilig(text(rechts, 0.88, s.tinte)), breite: .wunsch, links: s.e(0.6))])
         z.rand = UIEdgeInsets(top: s.e(0.35), left: s.e(0.6), bottom: s.e(0.35), right: s.e(0.6))
@@ -447,7 +448,7 @@ final class Maske: UIView {
         let gross = weit && !quer
         func an(_ nr: Int) -> Bool { w.bogen(r).werte[i][r.spalte(nr)] == 1 }
         for (n, gruppe) in alle.enumerated() where seiten == 1 || n == w.heat {
-            if alle.count > 1 { inhalt.dazu(band(t("heatVon", n + 1, alle.count), t("paare", gruppe.count)), s.e(n > 0 && seiten == 1 ? 0.9 : 0.5)) }
+            if alle.count > 1 { inhalt.dazu(band(t("heatVon", n + 1, alle.count), t("paare", gruppe.filter { !aus.contains($0) }.count)), s.e(n > 0 && seiten == 1 ? 0.9 : 0.5)) }
             let raster = Raster(0, mindest: nummernbreite(r, text("", gross ? 2 : 1.6, s.tinte, true), gross ? 6 : 3.4), luecke: -1)
             for nr in gruppe {
                 let fehlt = aus.contains(nr)
@@ -578,13 +579,15 @@ final class Maske: UIView {
                     let vergeben = !(r.mehrereLetzte && p == n) && r.startnummern.contains { !aus.contains($0) && w.bogen(r).werte[i][r.spalte($0)] == p }
                     let frei = an || (eigener() == 0 && !vergeben)
                     k.beschrifte(frei ? "\(p)" : "")
-                    if an && stand().doppelt.contains(p) { k.faerbe(s.fehler, s.fehler, s.papier, an: true) } else { k.waehle(an) }
+                    if an && stand().doppelt.contains(p) { k.faerbe(s.fehler, s.linie, s.papier, an: true) } else { k.waehle(an) }
                     k.frei(frei)
                 }
                 knoepfe.addSubview(k)
             }
             immer.append { [unowned self] in nummer.textColor = stand().doppelt.contains(eigener()) ? s.fehler : s.tinte }
-            inhalt.dazu(Zeile([.init(v: links, breite: .fest(breite)), .init(v: knoepfe, breite: .teil(1))]), -1)
+            let zeile = Zeile([.init(v: links, breite: .fest(breite)), .init(v: knoepfe, breite: .teil(1))])
+            zeile.fuellend = true // die Nummernspalte ist mal höher, mal niedriger als die Plätze: Zeilen teilen sich trotzdem ihre Linie
+            inhalt.dazu(zeile, -1)
         }
         inhalt.dazu(trennlinie(), -1)
         if r.merkpunkte { leise(t("merkpunkte")) }
@@ -775,8 +778,14 @@ final class Maske: UIView {
             baender.addSubview(kasten)
         }
         inhalt.dazu(baender)
-        if !quer { angaben(r, 0, alle.count > 1 ? t("heatVon", w.heat + 1, alle.count) : nil) }
-        inhalt.dazu(uhr())
+        let zeile = angabentext(r, 0, alle.count > 1 ? t("heatVon", w.heat + 1, alle.count) : nil, heat)
+        // Quer teilen sich Angaben und Restzeit eine Zeile, die Höhe braucht die Säule.
+        if quer {
+            inhalt.dazu(Zeile([.init(v: zeile, breite: .teil(1)), .init(v: uhr(), breite: .teil(1))]))
+        } else {
+            inhalt.dazu(zeile)
+            inhalt.dazu(uhr())
+        }
 
         let stand = zaehler { [unowned self] in
             let n = Regeln.ajsOffen(r, w.bogen(r), heat).count
