@@ -54,7 +54,7 @@ VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$BAU/CMakeCache.txt")
 
 aus=$WURZEL/mobil/android/app/build/outputs/apk/release
 rm -rf "$aus"
-(cd "$WURZEL/mobil/android" && ./gradlew -PdigiVersion="$VERSION" testReleaseUnitTest assembleRelease)
+(cd "$WURZEL/mobil/android" && ./gradlew -PdigiVersion="$VERSION" testDebugUnitTest assembleRelease)
 [ -f "$aus/app-release.apk" ] || fehler "keine signierte APK entstanden"
 APK=$WURZEL/build/tanzturnier-digi-$VERSION.apk
 rm -f "$WURZEL"/build/tanzturnier-digi-*.apk
