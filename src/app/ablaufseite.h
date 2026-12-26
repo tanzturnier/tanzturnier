@@ -397,6 +397,8 @@ private:
     std::function<QString(const QString &, const QString &)> m_text;
     bool aufstellungGeprueft(int runde); // false: Warnung gezeigt und „zurück“ gewählt
     QPushButton *m_tanzfolge = nullptr; // nur WDSF-Turniere
+    QPushButton *m_solotaenze = nullptr; // Finale mit Solotänzen (WDSF)
+    void waehleSolotaenze();
     QPushButton *m_aufstellungVorher = nullptr, *m_aufstellungRunde = nullptr;
     std::function<void(const QString &, const QString &)> m_meldung;
     std::function<std::string()> m_uhr;

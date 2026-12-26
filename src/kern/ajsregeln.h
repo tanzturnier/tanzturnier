@@ -73,6 +73,7 @@ struct AjsRegeln {
     int werteJeWrSolo = 2;           // … im Solotanz
     std::vector<AjsGeltung> geltung;
     std::vector<std::string> startgruppen; // leer = alle
+    std::vector<std::string> wettbewerbsarten; // leer = alle mit dem Ablauf „implizit“ (Solo und Synchro: nur Skating)
     std::vector<std::string> finaleTanzfolge; // "gruppe" / "solo" je Tanz des Finales
     // Jeder WR gibt in jeder Runde zwei Werte je Vortrag (Formation: TQ und MM
     // oder TS und CP). Gerechnet wie ein Solotanz, heißt aber nirgends „Solo“.

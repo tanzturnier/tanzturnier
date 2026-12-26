@@ -99,6 +99,8 @@ public:
     bool zeigeAuswahl();
     bool zeigtAuswahl() const;
     AuswahlSeite *auswahlSeite() const { return m_auswahl; }
+    // Nach dem Beenden neu starten (Sprachwechsel auf der Auswahlseite), siehe main.cpp.
+    bool neustartGewuenscht() const { return m_neustart; }
     // Öffnet eine Veranstaltungsdatei (ohne Dialoge); die bisherige wird vorher gespeichert.
     bool oeffneVeranstaltungsdatei(const QString &pfad, QString *fehler = nullptr);
     QString pfad() const { return m_pfad; }
@@ -311,6 +313,7 @@ private:
     NativRahmen *m_rahmen = nullptr; // nullptr = Qt-Navigation
     bool m_spiegelnGeplant = false;
     AuswahlSeite *m_auswahl = nullptr;
+    bool m_neustart = false;
     QWidget *m_arbeit = nullptr;
     QTreeWidget *m_navigation = nullptr;   // Starter, Stammdaten
     QTreeWidget *m_turnierNav = nullptr;   // Turniere

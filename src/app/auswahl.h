@@ -13,6 +13,7 @@ class QLabel;
 class QPushButton;
 class QStackedWidget;
 class QTableWidget;
+class QToolButton;
 
 namespace tz {
 
@@ -66,6 +67,7 @@ public:
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
     QPushButton *knopfDemo() const { return m_demo; }
     QPushButton *knopfZugang() const { return m_zugang; }
+    QToolButton *knopfSprache() const { return m_sprache; }
 
 signals:
     void oeffnen(const QString &pfad);
@@ -73,8 +75,12 @@ signals:
     void netzSuchen();
     // Netzeintrag öffnen = als Arbeitsplatz verbinden.
     void netzOeffnen(const QString &schluessel);
+    // Andere Oberflächensprache gewählt und gespeichert; sie gilt erst nach
+    // einem Neustart des Programms.
+    void spracheGewechselt();
 
 private:
+    QToolButton *baueSprachknopf(QWidget *eltern);
     void neuDialog();
     void demoAnlegen();
     void wdsfAnlegen(); // „Aus WDSF-Datenbank …“
@@ -95,6 +101,7 @@ private:
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
     QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo, *m_zugang;
+    QToolButton *m_sprache;
 };
 
 } // namespace tz

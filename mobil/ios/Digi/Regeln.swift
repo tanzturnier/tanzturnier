@@ -38,8 +38,10 @@ struct Tanz: Equatable {
     let gruppen: [[Int]]
     let ausgefallen: Set<Int>
     let stand: Int?
+    /// Finale mit Solotänzen: erst solo, dann in der Gruppe, eine Wertung.
+    let solo: Bool
     init(_ n: Nachricht) {
-        name = wort(n["name"]); nameEn = wort(n["nameEn"]); gruppen = tafel(n["gruppen"]); ausgefallen = Set(zahlen(n["ausgefallen"])); stand = zahl(n["stand"])
+        name = wort(n["name"]); nameEn = wort(n["nameEn"]); gruppen = tafel(n["gruppen"]); ausgefallen = Set(zahlen(n["ausgefallen"])); stand = zahl(n["stand"]); solo = wahr(n["solo"])
     }
 }
 
@@ -74,7 +76,7 @@ final class Runde {
     let freigabe: String, turnierId: Int, runde: Int, tanz: Int?
     let passt: Bool, fertig: Bool, art: String
     let turnier: String, turnierEn: String, name: String, nameEn: String, starter: String, starterEn: String
-    let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, kreuzzahlFest: Bool, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
+    let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, kreuzzahlFest: Bool, mehrereLetzte: Bool, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
     /// WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe `Bogen.merk`. 7.21: Ein Paar, das auf dem Bogen fehlt, lässt sich melden.
     let merkpunkte: Bool, paarMelden: Bool
     /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
@@ -90,7 +92,7 @@ final class Runde {
         turnier = wort(n["turnier"]); turnierEn = wort(n["turnierEn"]); name = wort(n["rundenName"]); nameEn = wort(n["rundenNameEn"])
         starter = wort(n["starter"]); starterEn = wort(n["starterEn"])
         startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
-        kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]) // WDSF: nur mit genau der verlangten Kreuzzahl
+        kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]); mehrereLetzte = wahr(n["mehrereLetzte"]) // WDSF: nur mit genau der verlangten Kreuzzahl
         ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
         merkpunkte = wahr(n["merkpunkte"]); paarMelden = wahr(n["paarMelden"])
         taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
@@ -242,6 +244,8 @@ struct Platzstand {
     let vergeben: Int
     let doppelt: [Int]
     let fehlt: [Int]
+    /// So viele Paare teilen sich zulässig den letzten Platz (WDSF 7.20), sonst 0.
+    var letzte = 0
     var ok: Bool { doppelt.isEmpty && fehlt.isEmpty }
 }
 /// Ein Eingabefeld der absoluten Wertung; `zweiter` = zweite Komponente im Solotanz.
@@ -272,6 +276,10 @@ enum Regeln {
     static func platzStand(_ r: Runde, _ b: Bogen, _ i: Int) -> Platzstand {
         let aus = r.taenze[i].ausgefallen
         let werte = zip(r.startnummern, b.werte[i]).filter { !aus.contains($0.0) }.map(\.1)
+        let n = werte.count, k = werte.filter { $0 == n }.count
+        if r.mehrereLetzte && k > 1 && k < n && werte.filter({ $0 != n }).sorted() == Array(1...(n - k)) {
+            return Platzstand(n: n, vergeben: n, doppelt: [], fehlt: [], letzte: k)
+        }
         let alle = Array(1...max(1, r.startnummern.count))
         return Platzstand(n: werte.count, vergeben: werte.filter { $0 > 0 }.count, doppelt: alle.filter { p in werte.filter { $0 == p }.count > 1 },
                           fehlt: alle.filter { $0 <= werte.count && !werte.contains($0) })
@@ -328,7 +336,14 @@ enum Regeln {
     }
     /// Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, nur mit `kreuzzahlFest` ein Hindernis.
     static func abweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {
-        (r.istKreuze ? kreuzabweichungen(r, b) : []) + punktmaengel(r, b)
+        (r.istKreuze ? kreuzabweichungen(r, b) : r.istPlaetze ? geteilteLetzte(r, b) : []) + punktmaengel(r, b)
+    }
+    /// Mehrere Paare auf dem letzten Platz: zulässig, aber nur mit Rückfrage.
+    private static func geteilteLetzte(_ r: Runde, _ b: Bogen) -> [Satz] {
+        r.taenze.enumerated().compactMap { i, t -> Satz? in
+            let st = platzStand(r, b, i)
+            return st.letzte > 0 ? Satz("mehrereLetzte", st.n, st.letzte).bei(t) : nil
+        }
     }
     private static func kreuzabweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {
         r.taenze.enumerated().compactMap { i, t -> Satz? in

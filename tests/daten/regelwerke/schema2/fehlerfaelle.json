@@ -515,7 +515,7 @@
      "wert": "zweiDrittel"
     }
    ],
-   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].auswahl.parameter.mehrheit: einer der Werte mehrAlsHaelfte erwartet"
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].auswahl.parameter.mehrheit: einer der Werte mehrAlsHaelfte, keine erwartet"
   },
   {
    "regel": "Parameter Bruch",

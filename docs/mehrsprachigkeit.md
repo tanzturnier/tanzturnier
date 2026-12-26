@@ -6,14 +6,14 @@ Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche, Meldungen aus dem Kern 
 
 | Bereich | Auswahl | Stand Englisch | Ort der Texte |
 |---|---|---|---|
-| Programmoberfläche | Datei → Sprache / Language, je Rechner, ab dem nächsten Start | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
+| Programmoberfläche | Flagge oben rechts auf der Seite „Veranstaltung wählen“ (startet das Programm gleich neu) oder Datei → Sprache / Language (ab dem nächsten Start), je Rechner | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
 | Kern-Meldungen | wie die Programmoberfläche | vollständig, Ausnahmen siehe unten | `src/texte/kernvorlagen.inc` und dieselbe `.ts` |
 | Videoausgabe | wie die Programmoberfläche | vollständig | dieselbe `.ts` |
 | Digi-Seiten der Wertungsrichter | je Wertungsrichter (Stammdaten → Wertungsrichter), am Gerät umstellbar | vollständig | `TEXTE` in `src/server/web/digi/digi.js` |
 | Ausdrucke | Druckdialoge | vollständig | `src/druck/uebersetzung.cpp`, Sätze des Kerns wie oben |
 | HTML-Export | Exportdialog | vollständig | `T("de", "en")` in `src/html/htmlexport.cpp` |
 | Zeitplan-Display | `/zeitplan?sprache=en` | vollständig | `src/server/zeitplananzeige.cpp`, `src/kern/programm.cpp` |
-| Übersicht, Monitor, Tablet | `?sprache=en`, Knopf auf Übersicht und Tablet, sonst Grundsprache | vollständig | `EN` in `src/server/web/app.js` |
+| Übersicht, Monitor, Tablet | `?sprache=en`, Flaggenmenü auf Übersicht und Tablet, sonst Grundsprache | vollständig | `EN` in `src/server/web/app.js` |
 | Digi-Verwaltung | wie die Programmoberfläche | vollständig | `EN` in `src/server/web/digi/verwaltung.js` |
 
 Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe.cpp`. Neue Übersetzungen richten sich danach.
@@ -21,6 +21,7 @@ Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe
 ## Oberfläche
 
 - `src/app/sprache.*`: Wahl speichern (`oberflaeche/sprache` in den Rechnereinstellungen), Übersetzungen laden, Datums- und Zahlenformate umstellen.
+- Sprachknopf der Startseite: `AuswahlSeite::baueSprachknopf` in `src/app/auswahl.cpp`. Flagge und Name in der eigenen Sprache, damit man ihn ohne Deutschkenntnisse findet. Eine neue Sprache braucht dort und in `baueSprachmenue` einen Eintrag.
 - Vorgabe ist Deutsch, auch auf einem englischen System. Eine Einstellung „wie das System“ gibt es nicht.
 - `TANZTURNIER_SPRACHE=de|en` geht der gespeicherten Wahl vor.
 - `--selbsttest`, `--druck-beispiele` und `--video-…` laufen immer deutsch; im Video-Prüfstand stellt der Befehl `sprache` die Einblendungen auf Englisch.
@@ -75,7 +76,7 @@ Deutsch bleiben:
 
 ## Übersicht, Monitor, Tablet und Digi-Verwaltung
 
-- Reihenfolge der Wahl: `?sprache=de|en` in der Adresse, dann die am Gerät gemerkte Wahl (Knopf „English“/„Deutsch“, `localStorage` `tz-sprache`), dann die Grundsprache der Veranstaltung aus `/api/info`. Ein WDSF-Turnier in der Veranstaltung stellt die Seiten also ohne Zutun auf Englisch.
+- Reihenfolge der Wahl: `?sprache=de|en` in der Adresse, dann die am Gerät gemerkte Wahl (Flaggenmenü, `SPRACHEN` in `app.js`, `localStorage` `tz-sprache`), dann die Grundsprache der Veranstaltung aus `/api/info`. Ein WDSF-Turnier in der Veranstaltung stellt die Seiten also ohne Zutun auf Englisch.
 - Die Adresse geht vor, damit ein Saalmonitor seine Sprache behält. Links und Abfragen geben sie weiter.
 - Die Seiten schreiben deutsch und holen den englischen Text mit `T("Runde {0}", …)` aus der Tabelle `EN`. `tests/webseiten-sprache.mjs` (ctest `webseiten_sprache`) meldet fehlende Einträge und ungleiche Platzhalter.
 - Daten übersetzt der Server: Abfragen mit `?sprache=en` laufen durch `englischeAntwort` (`src/server/antwortsprache.cpp`), das nur bekannte Felder anfasst. Namen und Vereine gehören nicht dazu. Neue Felder mit festem Text dort eintragen.

@@ -32,6 +32,7 @@ add_library(kern STATIC
     ablaufdefinition.h ablaufdefinition.cpp
     engine.h engine.cpp
     formation.h formation.cpp
+    solofinale.h solofinale.cpp
     punktzettel.h punktzettel.cpp
     ablaufplan.h ablaufplan.cpp
     schnappschuss.h phasenstand.h phasenstand.cpp

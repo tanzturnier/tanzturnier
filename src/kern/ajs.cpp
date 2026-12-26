@@ -287,8 +287,12 @@ const AjsRegeln &ajsRegelnFuer(const Regelwerk &regeln, const Turnier &t, int ri
     if (regeln.ablaeufe.ablaeufe.empty() || regeln.ablaeufe.implizit)
         return regeln.regeln.ajs;
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
-    if (b.implizit)
-        return regeln.regeln.ajs;
+    if (b.implizit) {
+        const auto &arten = regeln.regeln.ajs.wettbewerbsarten;
+        return arten.empty() || enthaelt(arten, t.wettbewerbsart.empty() ? std::string(kArtOhneAngabe) : t.wettbewerbsart)
+                   ? regeln.regeln.ajs
+                   : keine;
+    }
     if (!b.ablauf)
         return keine;
     const std::string phase = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<std::size_t>(ri)].phase : "";

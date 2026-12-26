@@ -35,6 +35,7 @@ struct Klassentaenze {
     std::string klasse;
     std::string turnierart;
     std::vector<std::string> ohne;
+    std::string startgruppe; // leer = alle (WDSF: „Juvenile I“ tanzt nur drei Tänze)
 };
 
 // Zulässige Startklassen je Startgruppe (F I 2.1).
@@ -66,7 +67,7 @@ struct Wettbewerbsart {
         return f ? (f->wertungsrichterSoll > 0 ? f->wertungsrichterSoll : f->wertungsrichterMin) : 0;
     }
     // Tänze der Turnierart für die Startklasse (F I 3.2); leer = Turnierart unbekannt.
-    std::vector<std::string> taenzeFuer(const std::string &art, const std::string &klasse) const
+    std::vector<std::string> taenzeFuer(const std::string &art, const std::string &klasse, const std::string &gruppe = {}) const
     {
         const Turnierart *a = turnierart(art);
         if (!a)
@@ -75,7 +76,7 @@ struct Wettbewerbsart {
         for (const auto &t : a->taenze) {
             bool raus = false;
             for (const auto &k : taenzeJeKlasse)
-                if (k.klasse == klasse && k.turnierart == art)
+                if (k.klasse == klasse && k.turnierart == art && (k.startgruppe.empty() || k.startgruppe == gruppe))
                     for (const auto &o : k.ohne)
                         raus = raus || o == t;
             if (!raus)
@@ -131,6 +132,7 @@ struct WdsfOpenRundenzeile {
     int bis = 0;
     std::vector<int> zielgroessen; // geplante Paarzahlen ab Runde 2, einschließlich Finalfeld
     int sterne = 0;                // nur wdsfTabelle: höchstens so viele Paare mit Freilos
+    bool vorschlag = false;        // nicht aus der Tabelle der WDSF, sondern abgeleitet: Hinweis an die Turnierleitung
 };
 
 // Höchstzahl der Zwischenrunden ab einer Paarzahl der ersten Runde (TSO F I 6.5.1.1).
@@ -173,6 +175,15 @@ struct Rundenregeln {
     bool generalLook = true;          // bis endrundePaare Paare General Look möglich
     std::vector<Zwischenrundengrenze> zwischenrundenHoechstens{{0, 2}, {49, 3}, {97, 4}};
     Endrundengleichstand gleichstand;
+};
+
+// Finale mit Solotänzen unter Skating („Revised Format“ der WDSF): Auf jeden
+// Solotanz folgt derselbe Tanz in der Gruppe, beide zusammen ergeben eine Wertung.
+struct Solofinalregeln {
+    bool vorhanden = false;
+    std::vector<std::string> formen;       // Vorgabe in diesen Turnierformen …
+    std::vector<std::string> startgruppen; // … und Startgruppen; sonst wählbar
+    std::vector<Klassentaenze> taenze;     // je Turnierart die Solotänze (Feld „ohne“ = Tänze)
 };
 
 struct Pausenregeln {
@@ -352,6 +363,7 @@ struct Regeldaten {
     std::vector<std::string> nichtUmgesetzt; // Daten liegen vor, der Kern rechnet sie noch nicht
     AjsRegeln ajs;                       // absolute Wertung (optional, nur WDSF; kern/ajsregeln.h)
     Equalityregeln equality;             // Equality-Paare (optional, TSO 2027 Anhang 8)
+    Solofinalregeln solofinale;          // Finale mit Solotänzen (optional, WDSF)
     Doppelstartregeln doppelstart;       // Doppelstartmatrix (optional, TSO F I 5.3)
     Kombinationsregeln kombiniert;       // kombinierte Turniere (optional, TSO F I 6.1/6.2, 7.1.10)
 

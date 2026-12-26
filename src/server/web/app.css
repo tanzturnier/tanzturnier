@@ -69,9 +69,21 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .codefeld { font-size: 2rem; letter-spacing: .25em; text-align: center; padding: .6rem; min-height: 56px;
   border: 2px solid #1d4f6e; border-radius: .6rem; text-transform: uppercase; }
 .fehlerhinweis { color: #b3261e; font-weight: 600; }
-.sprachknopf { margin-bottom: .6rem; }
+.flagge { width: 2.2rem; height: auto; vertical-align: middle; margin-right: .6rem; outline: 1px solid #808080; }
+.sprachknopf { position: relative; }
+.sprachknopf summary { list-style: none; white-space: nowrap; }
+.sprachknopf summary::-webkit-details-marker { display: none; }
+.sprachknopf summary::after { content: "▾"; margin-left: .5rem; }
+.sprachliste { position: absolute; right: 0; top: calc(100% + .3rem); z-index: 5; min-width: 100%; padding: .3rem;
+  background: #fff; border: 2px solid #1d4f6e; border-radius: .6rem; box-shadow: 0 .3rem 1rem rgba(0, 0, 0, .25); }
+.sprachliste button { display: block; width: 100%; min-height: 3rem; padding: .5rem 1rem; font: inherit; font-size: 1.1rem;
+  text-align: left; white-space: nowrap; border: 0; border-radius: .4rem; background: none; color: #1d4f6e; cursor: pointer; }
+.sprachliste button.aktiv { background: #eaf2f7; font-weight: 600; }
 .kopfleiste .sprachknopf { margin: 0 0 0 auto; }
-.kopplung .sprachknopf { margin: 1.5rem 0 0; }
+.seite-uebersicht .kopfleiste { flex-wrap: nowrap; align-items: flex-start; }
+.seite-uebersicht .kopfleiste h1 { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 30rem) { .seite-uebersicht .kopfleiste h1 { font-size: 1.5rem; } }
+.kopplung .sprachknopf { align-self: flex-end; }
 .kopfleiste { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
 .turnierkachel { text-align: left; background: #fff; border: 2px solid #c9c3b4; border-radius: .8rem; padding: 1rem 1.1rem;

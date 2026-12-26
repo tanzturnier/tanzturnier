@@ -32,6 +32,9 @@ struct GeplanteRunde {
 // `regeln`: Regelwerk des Turniers (regelnDesTurniers, kern/regelfassung.h).
 // Tabelle, Fortsetzungsverfahren und Sternchenregeln stehen in der Regeldatei.
 
+// Stammt die Rundenfolge nicht aus einer Tabelle der WDSF, sondern aus einem Vorschlag (sehr große Felder)?
+bool wdsfPlanIstVorschlag(const Turnier &t, int paare, const Regelwerk &regeln);
+
 // Vorgeschlagene Rundenfolge für `paare` Paare in der ersten Runde.
 // Leer bei weniger als 2 Paaren (6.5.1.1) und bei mehr als 192 Paaren
 // (die Kreuzvorgabetabelle 6.5.4.6 endet dort) oder ohne Rundentabelle im Regelwerk.

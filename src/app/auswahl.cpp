@@ -6,6 +6,7 @@
 #include "systemmeldung.h"
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
+#include "flaggen.h"
 #include "wdsfdialog.h"
 #include "wdsfturnier.h" // zeigeWdsfBericht()
 #include "wdsfveranstaltung.h"
@@ -16,6 +17,7 @@
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 
+#include <QActionGroup>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateEdit>
@@ -32,11 +34,15 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
 #include <QMessageBox>
+#include <QPainter>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QTableWidget>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace tz {
@@ -65,6 +71,31 @@ QTableWidgetItem *zelle(const QString &text, Qt::Alignment a = Qt::AlignLeft | Q
     return i;
 }
 
+constexpr QSize kFlaggengroesse(35, 21);
+
+// Flagge mit feiner Kontur, damit sich Schwarz und Weiß vom Hintergrund abheben.
+QIcon flaggensymbol(const QString &kennung)
+{
+    QImage bild = flaggenbild(kennung).convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    if (bild.isNull())
+        return {};
+    QPainter p(&bild);
+    const int staerke = std::max(1, bild.width() / kFlaggengroesse.width());
+    p.setPen(QPen(QColor(128, 128, 128), staerke, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+    p.drawRect(QRectF(bild.rect()).adjusted(staerke / 2.0, staerke / 2.0, -staerke / 2.0, -staerke / 2.0));
+    p.end();
+    return QIcon(QPixmap::fromImage(bild));
+}
+
+// Menü mit großen Flaggen; sonst zeichnet der Systemstil sie nur 16 Pixel breit.
+class Flaggenmenuestil : public QProxyStyle {
+public:
+    int pixelMetric(PixelMetric m, const QStyleOption *o, const QWidget *w) const override
+    {
+        return m == PM_SmallIconSize ? kFlaggengroesse.width() : QProxyStyle::pixelMetric(m, o, w);
+    }
+};
+
 } // namespace
 
 AuswahlSeite::AuswahlSeite(QWidget *eltern)
@@ -87,6 +118,9 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     auto *kopfZeile = new QHBoxLayout;
     kopfZeile->addWidget(kopf, 1);
     kopfZeile->addWidget(version);
+    kopfZeile->addSpacing(12);
+    m_sprache = baueSprachknopf(spalte);
+    kopfZeile->addWidget(m_sprache);
     layout->addLayout(kopfZeile);
 
     auto *ordnerZeile = new QHBoxLayout;
@@ -184,6 +218,49 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
         auto *k = new QShortcut(QKeySequence(taste), m_tabelle, nullptr, nullptr, Qt::WidgetShortcut);
         connect(k, &QShortcut::activated, this, &AuswahlSeite::oeffnenGewaehlt);
     }
+}
+
+// Sprachwahl über Flaggen, für alle, die kein Deutsch lesen. Jede Sprache steht
+// in ihrer eigenen Schreibweise, deshalb nichts davon in tr().
+QToolButton *AuswahlSeite::baueSprachknopf(QWidget *eltern)
+{
+    auto *k = new QToolButton(eltern);
+    k->setObjectName(QStringLiteral("sprachknopf"));
+    k->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    k->setIconSize(kFlaggengroesse);
+    k->setMinimumHeight(32);
+    k->setPopupMode(QToolButton::InstantPopup);
+    k->setFocusPolicy(Qt::StrongFocus);
+    k->setToolTip(QStringLiteral("Sprache / Language"));
+    auto *menue = new QMenu(k);
+    auto *stil = new Flaggenmenuestil;
+    stil->setParent(menue);
+    menue->setStyle(stil);
+    auto *gruppe = new QActionGroup(menue);
+    const auto eintrag = [&](const QString &name, const QString &flagge, Oberflaechensprache s) {
+        const QIcon symbol = flaggensymbol(flagge);
+        QAction *a = menue->addAction(symbol, name);
+        a->setIconVisibleInMenu(true); // macOS blendet Symbole in Menüs sonst aus
+        a->setCheckable(true);
+        gruppe->addAction(a);
+        if (s == aktiveSprache()) {
+            a->setChecked(true);
+            k->setIcon(symbol);
+            k->setText(name);
+            k->setAccessibleName(QStringLiteral("Sprache / Language: %1").arg(name));
+        }
+        connect(a, &QAction::triggered, this, [this, s] {
+            setzeGewaehlteSprache(s);
+            if (s != aktiveSprache())
+                emit spracheGewechselt();
+        });
+        return a;
+    };
+    eintrag(QStringLiteral("Deutsch"), QStringLiteral("land/GER"), Oberflaechensprache::Deutsch);
+    eintrag(QStringLiteral("English"), QStringLiteral("land/GBR"), Oberflaechensprache::Englisch)
+        ->setEnabled(englischVerfuegbar());
+    k->setMenu(menue);
+    return k;
 }
 
 void AuswahlSeite::setzeOrdner(const QString &pfad, bool merken)

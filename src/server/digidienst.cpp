@@ -13,6 +13,7 @@
 #include "kern/phasenstand.h"
 #include "kern/punktzettel.h"
 #include "kern/rundenablauf.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -158,6 +159,19 @@ std::set<int> ausgefalleneImTanz(const Runde &r, int tanz)
 }
 
 } // namespace
+
+// Wie viele Paare teilen sich den letzten Platz `n`, wenn die übrigen genau
+// 1 bis zur Zahl der übrigen haben? 0 = das Muster passt nicht.
+static int mehrereLetzte(const std::vector<int> &plaetze, int n)
+{
+    const int k = static_cast<int>(std::count(plaetze.begin(), plaetze.end(), n));
+    if (k < 2 || k >= n)
+        return 0;
+    for (int platz = 1; platz < n; ++platz)
+        if (std::count(plaetze.begin(), plaetze.end(), platz) != (platz <= n - k ? 1 : 0))
+            return 0;
+    return std::any_of(plaetze.begin(), plaetze.end(), [n](int x) { return x > n; }) ? 0 : k;
+}
 
 QString kurzePruefsumme(const QString &pruefsumme)
 {
@@ -2061,6 +2075,8 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
     if (kreuzzahlFest(f))
         o["kreuzzahlFest"] = true;
+    if (plaetze && verbandDesTurniers(*t) == Verband::WDSF)
+        o["mehrereLetzte"] = true; // WDSF 7.20: Paare, die aufgehört haben, teilen sich den letzten Platz
     if (merktUndMeldet(f)) {
         o["merkpunkte"] = true;
         if (!plaetze && r->einzelvortrag == false)
@@ -2087,7 +2103,10 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
         for (const Rundenausfall &a : r->ausfaelle)
             if (a.abTanz <= static_cast<int>(i))
                 ausgefallen.append(a.startnummer);
-        taenze.append(QJsonObject{{"name", q(f.taenze[i])}, {"nameEn", tanzEnglisch(f.taenze[i])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}, {"stand", festStand(f, static_cast<int>(i))}});
+        QJsonObject tz{{"name", q(f.taenze[i])}, {"nameEn", tanzEnglisch(f.taenze[i])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}, {"stand", festStand(f, static_cast<int>(i))}};
+        if (istSolotanz(*t, *r, static_cast<int>(i))) // „Revised Format“ der WDSF: erst solo, dann in der Gruppe, eine Wertung
+            tz["solo"] = true;
+        taenze.append(tz);
     }
     o["unterschrift"] = true;
     o["taenze"] = taenze;
@@ -2146,7 +2165,22 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
             }
             runden.append(r);
         }
+    // WDSF 7.23: Prüfsummen aller abgegebenen Runden, auch nach einem Gerätetausch und nach dem Ende der Freigabe.
+    std::map<std::pair<int, int>, int> summen;
+    for (const auto &[schluessel, b] : m_boegen)
+        if (b.wertungsrichterId == wrId && b.abgesendet && b.wdsfPruefsumme >= 0)
+            summen[{b.turnierId, b.rundenIndex}] = b.wdsfPruefsumme;
+    QJsonArray pruefsummen;
+    for (const auto &[ort, zahl] : summen) {
+        const Turnier *t = findeTurnier(m_veranstaltung, ort.first);
+        if (!t || ort.second < 0 || static_cast<std::size_t>(ort.second) >= t->runden.size())
+            continue;
+        QJsonObject o{{"turnierId", ort.first}, {"runde", ort.second}, {"zahl", zahl}};
+        setzeNamen(o, m_veranstaltung, *t, ort.second);
+        pruefsummen.append(o);
+    }
     return {200, QJsonObject{{"version", kDigiSchnittstelle},
+                             {"pruefsummen", pruefsummen},
                              {"wertungsrichter", wrJson(wrId)},
                              {"veranstaltung", q(m_veranstaltung.titel)},
                              {"veranstaltungskennung", q(m_veranstaltung.kennung.empty() ? m_veranstaltung.datumVon : m_veranstaltung.kennung)}, // unterscheidet liegen gebliebene Bögen früherer Turniere
@@ -2431,10 +2465,20 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     if (!nurEntwurf) {
         QJsonArray meldungen;
         const int vorgabe = kreuzvorgabe(*f);
+        const Turnier *ft = findeTurnier(m_veranstaltung, f->turnierId);
+        const bool wdsf = ft && verbandDesTurniers(*ft) == Verband::WDSF;
+        bool plaetzeFalsch = false;
         for (std::size_t i = 0; i < werte.size(); ++i) {
             const QString tanz = q(f->taenze[i]);
             const int n = paareImTanz[i];
             if (istEndrunde(*f)) {
+                // WDSF 7.20: Haben mehrere aufgehört zu tanzen, bekommen sie alle den letzten Platz, die übrigen 1 bis n ohne Lücke.
+                // Gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt.
+                if (const int k = wdsf ? mehrereLetzte(werte[i], n) : 0; k > 0) {
+                    meldungen.append(QSATZ("%1: Platz %2 für %3 Paare, die aufgehört haben zu tanzen.").arg(tanz).arg(n).arg(k));
+                    continue;
+                }
+                const auto vorher = meldungen.size();
                 for (int x : werte[i])
                     if (x > n)
                         meldungen.append(QSATZ("%1: Platz %2 gibt es nicht, nur 1 bis %3.").arg(tanz).arg(x).arg(n));
@@ -2444,13 +2488,14 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                         meldungen.append(k == 0 ? QSATZ("%1: Platz %2 fehlt.").arg(tanz).arg(platz)
                                                 : QSATZ("%1: Platz %2 ist %3-mal vergeben.").arg(tanz).arg(platz).arg(k));
                 }
+                plaetzeFalsch = plaetzeFalsch || meldungen.size() > vorher;
             } else if (vorgabe > 0) {
                 const auto k = std::count(werte[i].begin(), werte[i].end(), 1);
                 if (k != vorgabe)
                     meldungen.append(QSATZ("%1: %2 statt %3 Kreuze.").arg(tanz).arg(k).arg(vorgabe));
             }
         }
-        if (!meldungen.isEmpty() && istEndrunde(*f)) {
+        if (plaetzeFalsch) {
             Antwort a = fehlerAntwort(422, "plaetze", QSATZ("Jeder Platz muss je Tanz genau einmal vergeben sein."));
             a.inhalt["meldungen"] = meldungen;
             return a;
@@ -2467,7 +2512,8 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
             for (const QString &s : punktBefunde(*f, punktgebiete, punkte, werte[0]))
                 meldungen.append(s);
         if (!meldungen.isEmpty() && !anfrage["bestaetigt"].toBool()) {
-            Antwort a = fehlerAntwort(409, "warnung", kreuzzahl ? QSATZ("Kreuzzahl weicht von der Vorgabe ab.")
+            Antwort a = fehlerAntwort(409, "warnung", kreuzzahl && istEndrunde(*f) ? QSATZ("Mehrere Paare auf dem letzten Platz.")
+                                                      : kreuzzahl ? QSATZ("Kreuzzahl weicht von der Vorgabe ab.")
                                                                 : QSATZ("Die Wertung passt nicht zu den Punkten."));
             a.inhalt["warnungen"] = meldungen;
             return a;

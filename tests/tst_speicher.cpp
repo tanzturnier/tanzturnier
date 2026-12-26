@@ -1875,14 +1875,14 @@ private slots:
         QVERIFY(!wr.fehlt);
         QCOMPARE(wr.regeln.pausen.minuten, 20);
         QCOMPARE(wr.regeln.zustaendig.gleichstandPlatzEins, std::string("chairperson"));
-        // Seit 2026-12-20 rechnet der Kern die Open-Tabelle (regeln.runden.wdsfOpen, 7–192 Paare);
-        // darüber (Management 1.11) bleibt es bei der Meldung.
+        // Seit 2026-12-20 rechnet der Kern die Open-Tabelle (regeln.runden.wdsfOpen, 7–384 Paare,
+        // ab 193 als Vorschlag, Management 1.11); darüber bleibt es bei der Meldung.
         QVERIFY(rundenfolgeNichtUmgesetzt(wr, w, 30).empty());
-        QVERIFY(rundenfolgeNichtUmgesetzt(wr, w, 200).find("noch nicht umgesetzt") != std::string::npos);
-        for (int i = 0; i < 200; ++i)
+        QVERIFY(rundenfolgeNichtUmgesetzt(wr, w, 400).find("noch nicht umgesetzt") != std::string::npos);
+        for (int i = 0; i < 400; ++i)
             w.meldungen.push_back(Meldung{});
         std::string f;
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < 400; ++i)
             w.meldungen[static_cast<std::size_t>(i)].startnummer = i + 1;
         QVERIFY(!legeErsteRundeAn(w, false, wr, &f));
         QVERIFY(f.find("noch nicht umgesetzt") != std::string::npos);
@@ -1904,8 +1904,9 @@ private slots:
         Regelwerk r;
         QString fehler;
         QVERIFY2(ladeRegelwerk(gut, r, &fehler), qPrintable(fehler));
-        QCOMPARE(r.regeln.runden.wdsfTabelle.size(), std::size_t(29));
-        QCOMPARE(r.regeln.runden.wdsfTabelle.back().bis, 280);
+        QCOMPARE(r.regeln.runden.wdsfTabelle.size(), std::size_t(30));
+        QCOMPARE(r.regeln.runden.wdsfTabelle.back().bis, 384);
+        QVERIFY(r.regeln.runden.wdsfTabelle.back().vorschlag && !r.regeln.runden.wdsfTabelle[28].vorschlag);
         QCOMPARE(r.regeln.runden.wdsfTabelle.back().sterne, 24);
         const QByteArray zeile = "{\"von\": 12, \"bis\": 14, \"sterne\": 0, \"zielgroessen\": [10, 6]}";
         QCOMPARE(gut.count(zeile), 1);

@@ -8,6 +8,7 @@
 #include "kern/phasenstand.h"
 #include "kern/regelwerk.h"
 #include "kern/rundenablauf.h"
+#include "kern/solofinale.h"
 #include "kern/verfahren.h"
 
 #include <algorithm>
@@ -989,8 +990,12 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln)
 {
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
     const Phase *p = b.ablauf && !b.implizit ? b.ablauf->phase(r.phase) : nullptr;
-    if (!p)
+    r.solotaenze.clear();
+    if (!p) {
+        if (istPlatzierungsrunde(r) && !istAjsRunde(r) && solofinaleVorgesehen(t, regeln))
+            r.solotaenze = solotaenzeVorgabe(t, regeln);
         return;
+    }
     r.bezeichnung = p->name;
     r.folgeNachNummer = p->startfolge && p->startfolge->kennung == kFolgeAufAb;
     r.einzelvortrag = r.folgeNachNummer || (p->startfolge && p->startfolge->kennung == kFolgeJeRunde);

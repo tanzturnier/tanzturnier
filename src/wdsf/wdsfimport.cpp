@@ -736,19 +736,28 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
                                : std::all_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return p.art == WdsfTeilnehmerart::Team; });
         if (teams && !wdsfDisziplinBekannt(w.disziplin))
             t.wettbewerbsart = "Formation";
+        t.datum = ss(w.datum.toString(Qt::ISODate));
+        t.zulassung = "WDSF";
+        // Solo ist seit der Fassung 2027 eine eigene Wettbewerbsart (nur Skating). Ältere Fassungen kennen sie nicht: dort bleibt „Einzel“.
+        if (wdsfSolo(w.disziplin)) {
+            const QString name = QLatin1Char(' ') + w.name.simplified().toUpper() + QLatin1Char(' ');
+            const std::string art = name.contains(QLatin1String(" FEMALE ")) ? "SoloWeiblich" : name.contains(QLatin1String(" MALE ")) ? "SoloMaennlich" : "";
+            if (!art.empty() && regelnDesTurniers(v, t).wettbewerbsart(art))
+                t.wettbewerbsart = art;
+        }
         t.turnierform = ss(wdsfTurnierform(w.art));
         t.startgruppe = ss(wdsfStartgruppe(w.altersgruppe));
         t.turnierart = ss(wdsfTurnierart(w.disziplin));
         const QString einzeltanz = wdsfEinzeltanz(w.disziplin);
         const bool bekannt = wdsfDisziplinBekannt(w.disziplin) || t.wettbewerbsart == "Formation";
         t.taenze = !einzeltanz.isEmpty() ? std::vector<std::string>{ss(einzeltanz)}
+                   : t.wettbewerbsart.starts_with("Solo") && bekannt
+                       ? regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart)->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe) // Juvenile I: drei Tänze
                    : bekannt             ? taenze(QString::fromStdString(t.wettbewerbsart), QString::fromStdString(t.turnierart))
                                          : std::vector<std::string>{t.turnierart};
         if (!wdsfDisziplinBekannt(w.disziplin) && !fremd.contains(QString::fromStdString(t.turnierart)))
             fremd << QString::fromStdString(t.turnierart);
-        t.datum = ss(w.datum.toString(Qt::ISODate));
         t.wdsfNummer = std::to_string(w.id);
-        t.zulassung = "WDSF";
         // Reine Paarturniere in Standard, Latein und Kombination tragen keinen eigenen Titel.
         const QString schlicht = w.disziplin.simplified().toUpper();
         if (schlicht != QLatin1String("STANDARD") && schlicht != QLatin1String("LATIN") && schlicht != QLatin1String("TEN DANCE")

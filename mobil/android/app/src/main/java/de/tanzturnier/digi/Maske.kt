@@ -246,7 +246,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private fun tanzkopf(r: Runde, i: Int, heat: String?) {
         val n = r.startnummern.count { it !in r.taenze[i].ausgefallen }
         val rechts = heat ?: listOfNotNull(
-            if (r.starter.isNotEmpty()) t("starter", n, texte.name(w.sprache, r.starter, r.starterEn)) else t("paare", n), if (r.kreuzvorgabe > 0) t("weiterkommen", r.kreuzvorgabe) else null,
+            if (r.starter.isNotEmpty()) t("starter", n, texte.name(w.sprache, r.starter, r.starterEn)) else t("paare", n), if (r.taenze[i].solo) t("soloTanz") else null, if (r.kreuzvorgabe > 0) t("weiterkommen", r.kreuzvorgabe) else null,
         ).joinToString(" · ")
         val titel = ueberschrift(text(name(r.taenze[i]), if (heat == null) 1.35 else 1.2, s.tinte, true))
         val daneben = text(rechts, if (heat == null) 1.0 else 1.1, if (heat == null) s.leise else s.tinte, heat != null)

@@ -331,6 +331,7 @@ class Wertung(
         kennung = k
         veranstaltung = wort(n["veranstaltung"])
         runden = liste(n["runden"]).mapNotNull { karte(it) }.map { Runde(it) }
+        fremdeSummen = liste(n["pruefsummen"]).mapNotNull { karte(it) }.map { Summe(it + ("name" to it["rundenName"]) + ("nameEn" to it["rundenNameEn"])) }
         for (r in runden) if (boegen[r.freigabe]?.passtZu(r) == false) boegen.remove(r.freigabe)
         auftrag = n
         ordne()
@@ -558,10 +559,11 @@ class Wertung(
             return
         }
         val zuPunkten = Regeln.punktmaengel(r, b).isEmpty() // Wertung und Punkte widersprechen sich nicht
-        if (zuPunkten && (r.istPlaetze || st.ok)) { bestaetigeTanz(i); return }
+        val letzte = r.istPlaetze && Regeln.platzStand(r, b, i).letzte > 0 // WDSF 7.20: nachfragen
+        if (zuPunkten && !letzte && (r.istPlaetze || st.ok)) { bestaetigeTanz(i); return }
         u.frage(Rueckfrage(
-            Satz(if (zuPunkten) "abweichungTitel" else "wertungPruefen"),
-            (if (zuPunkten) listOf(Satz("abweichungText")) else emptyList()) + Regeln.abweichungen(r, b).filter { it.tanz == null || it.tanz == r.taenze[i] } + Satz("bestaetigenText"),
+            Satz(if (zuPunkten && !letzte) "abweichungTitel" else "wertungPruefen"),
+            (if (zuPunkten && !letzte) listOf(Satz("abweichungText")) else emptyList()) + Regeln.abweichungen(r, b).filter { it.tanz == null || it.tanz == r.taenze[i] } + Satz("bestaetigenText"),
             listOf(
                 Rueckfrage.Knopf(Satz("trotzdemBestaetigen"), Rueckfrage.Art.GEFAHR) { if (aktiv == r.freigabe) bestaetigeTanz(i) },
                 Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {},
@@ -682,11 +684,16 @@ class Wertung(
         (if (r.istAjs) wertbar.filter { it.istAjs && it.turnierId == r.turnierId && it.runde == r.runde } else listOf(r)).map { it to bogen(it) },
     )
     private val summenort get() = "$rechner/${wr?.id ?: 0}/summen/$kennung"
+    /** Vom Turnierrechner: Runden, die auf einem anderen Gerät abgegeben wurden (WDSF 7.23). Eigene Zahlen gehen vor. */
+    private var fremdeSummen: List<Summe> = emptyList()
+    val summen: List<Summe> get() = if (wr == null) emptyList() else eigeneSummen.let { e ->
+        e + fremdeSummen.filter { x -> e.none { it.turnierId == x.turnierId && it.runde == x.runde } }
+    }
     /** Bleiben bis zum Ende der Veranstaltung auf dem Gerät, zum Abgleich mit dem Ausdruck. */
-    val summen: List<Summe> get() = if (wr == null) emptyList() else liste(ablage.lies(summenort)?.get("summen")).mapNotNull { karte(it) }.map { Summe(it) }
+    private val eigeneSummen: List<Summe> get() = if (wr == null) emptyList() else liste(ablage.lies(summenort)?.get("summen")).mapNotNull { karte(it) }.map { Summe(it) }
     private fun merkeSumme(r: Runde) {
         val neu = Summe(r.turnierId, r.runde, summe(r) ?: return, r.turnier, r.turnierEn, r.name, r.nameEn)
-        val alt = summen
+        val alt = eigeneSummen
         if (neu in alt) return
         val i = alt.indexOfFirst { it.turnierId == r.turnierId && it.runde == r.runde }
         val liste = if (i < 0) alt + neu else alt.toMutableList().also { it[i] = neu }

@@ -24,8 +24,8 @@ internal fun tafel(x: Any?): List<List<Int>> = liste(x).map { zahlen(it) }
 @Suppress("UNCHECKED_CAST")
 internal fun karte(x: Any?): Nachricht? = x as? Nachricht
 
-data class Tanz(val name: String, val nameEn: String, val gruppen: List<List<Int>>, val ausgefallen: Set<Int>, val stand: Int?) {
-    constructor(n: Nachricht?) : this(wort(n?.get("name")), wort(n?.get("nameEn")), tafel(n?.get("gruppen")), zahlen(n?.get("ausgefallen")).toSet(), zahl(n?.get("stand")))
+data class Tanz(val name: String, val nameEn: String, val gruppen: List<List<Int>>, val ausgefallen: Set<Int>, val stand: Int?, val solo: Boolean = false) {
+    constructor(n: Nachricht?) : this(wort(n?.get("name")), wort(n?.get("nameEn")), tafel(n?.get("gruppen")), zahlen(n?.get("ausgefallen")).toSet(), zahl(n?.get("stand")), n?.get("solo") == true)
 }
 
 class AjsVorgabe(n: Nachricht) {
@@ -66,6 +66,8 @@ class Runde(n: Nachricht) {
     val kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?: 0
     /** WDSF: Bestätigen und Absenden nur mit genau der verlangten Kreuzzahl. */
     val kreuzzahlFest = n["kreuzzahlFest"] == true
+    /** WDSF 7.20: Paare, die aufgehört haben zu tanzen, teilen sich im Finale den letzten Platz. */
+    val mehrereLetzte = n["mehrereLetzte"] == true
     val ajs = karte(n["ajs"])?.let { AjsVorgabe(it) }
     val unterschrift = n["unterschrift"] == true
     /** WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe [Bogen.merk]. */
@@ -229,7 +231,8 @@ data class Kreuzstand(val n: Int, val v: Int) {
     val abweichend get() = v > 0 && n != v
     val zuViele get() = v > 0 && n > v
 }
-data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val fehlt: List<Int>) {
+/** [letzte]: so viele Paare teilen sich zulässig den letzten Platz (sonst 0). */
+data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val fehlt: List<Int>, val letzte: Int = 0) {
     val ok get() = doppelt.isEmpty() && fehlt.isEmpty()
 }
 /** Ein Eingabefeld der absoluten Wertung; [zweiter] = zweite Komponente im Solotanz. */
@@ -252,7 +255,10 @@ object Regeln {
         val aus = r.taenze[i].ausgefallen
         val werte = b.werte[i].filterIndexed { s, _ -> r.startnummern[s] !in aus }
         val alle = 1..r.startnummern.size
-        return Platzstand(werte.size, werte.count { it > 0 }, alle.filter { p -> werte.count { it == p } > 1 }, (1..werte.size).filter { it !in werte })
+        val n = werte.size
+        val k = werte.count { it == n }
+        if (r.mehrereLetzte && k in 2 until n && werte.filter { it != n }.sorted() == (1..n - k).toList()) return Platzstand(n, n, emptyList(), emptyList(), k)
+        return Platzstand(n, werte.count { it > 0 }, alle.filter { p -> werte.count { it == p } > 1 }, (1..n).filter { it !in werte })
     }
 
     /** Bestätigte Tänze sind fest. Ändert sich der Stand des Tanzes am Rechner (Ausfall, andere Kreuzzahl), ist er wieder offen. */
@@ -291,7 +297,12 @@ object Regeln {
         else -> emptyList()
     }
     /** Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, nur mit [Runde.kreuzzahlFest] ein Hindernis. */
-    fun abweichungen(r: Runde, b: Bogen): List<Satz> = (if (r.istKreuze) kreuzabweichungen(r, b) else emptyList()) + punktmaengel(r, b)
+    fun abweichungen(r: Runde, b: Bogen): List<Satz> =
+        (if (r.istKreuze) kreuzabweichungen(r, b) else if (r.istPlaetze) geteilteLetzte(r, b) else emptyList()) + punktmaengel(r, b)
+    /** Mehrere Paare auf dem letzten Platz: zulässig, aber nur mit Rückfrage. */
+    private fun geteilteLetzte(r: Runde, b: Bogen) = r.taenze.mapIndexedNotNull { i, t ->
+        platzStand(r, b, i).let { st -> if (st.letzte > 0) Satz("mehrereLetzte", st.n, st.letzte).bei(t) else null }
+    }
     private fun kreuzabweichungen(r: Runde, b: Bogen) = r.taenze.mapIndexedNotNull { i, t ->
         val st = kreuzStand(r, b, i)
         if (st.ok) null else if (st.v > 0) Satz("kreuze", st.n, st.v).bei(t) else Satz("kreuzeOhneVorgabe", st.n).bei(t)

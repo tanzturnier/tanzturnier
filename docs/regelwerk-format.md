@@ -55,7 +55,7 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 | Feld | Typ | Bedeutung |
 |---|---|---|
 | `tabelle` | Liste von `{von, bis, ersteRunde, zweiteRunde}` | Kreuzvorgabe nach Paarzahl (TSO F I 6.5.4.6). Die Liste beginnt bei `endrundePaare + 1`, ohne Lücke und ohne Überlappung. `zweiteRunde` = 0 heißt: danach die Endrunde. Leer heißt: für dieses Regelwerk nicht umgesetzt. Der Kern legt dann keine Kreuzrunden an und meldet das. |
-| `wdsfOpen` | Liste von `{von, bis, zielgroessen}`, optional (seit 2026-12-20) | Nur WDSF Open/International Open, Paartanz Standard/Latein: Zielgrößen der Runden nach Paarzahl (ohne Redance). `zielgroessen[0]` = Kreuze der ersten Runde einschließlich der Freilose laut Tabelle; bestätigte Freilose (`gesetztFuerRunde = 2`) werden davon abgezogen, fehlen in der ersten Runde und steigen in der zweiten ein. Jede weitere Zahl ist die Kreuzvorgabe der nächsten Runde, die letzte die Finalgröße (= `endrundePaare`). Der Lader verlangt lückenlose Bereiche ab `endrundePaare + 1` und streng fallende Zielgrößen kleiner als `von`. Über der letzten Zeile: „noch nicht umgesetzt“, Kreuzvorgabe von Hand |
+| `wdsfOpen` | Liste von `{von, bis, zielgroessen}`, optional (seit 2026-12-20) | Nur WDSF Open/International Open, Paartanz Standard/Latein: Zielgrößen der Runden nach Paarzahl (ohne Redance). `zielgroessen[0]` = Kreuze der ersten Runde einschließlich der Freilose laut Tabelle; bestätigte Freilose (`gesetztFuerRunde = 2`) werden davon abgezogen, fehlen in der ersten Runde und steigen in der zweiten ein. Jede weitere Zahl ist die Kreuzvorgabe der nächsten Runde, die letzte die Finalgröße (= `endrundePaare`). Der Lader verlangt lückenlose Bereiche ab `endrundePaare + 1` und streng fallende Zielgrößen kleiner als `von`. Über der letzten Zeile: „noch nicht umgesetzt“, Kreuzvorgabe von Hand. `"vorschlag": true` an einer Zeile (auch in `wdsfTabelle`, seit 2026-12-26): Die Zahlen stehen in keiner WDSF-Tabelle, das Programm weist darauf hin |
 | `wdsfTabelle` | Liste von `{von, bis, sterne, zielgroessen}`, optional (seit 2026-12-24) | Alle anderen WDSF-Formen im Paartanz und Ten Dance in jeder Form. `zielgroessen` wie bei `wdsfOpen`, dieselben Prüfungen des Laders. `sterne` = höchstens so viele Freilose laut Tabelle (0 = keine vorgesehen); darüber kommt beim Check-in ein Hinweis, keine Sperre. Ten Dance: Bei mehr als drei Zielgrößen gelten nur die letzten drei (höchstens vier Runden); ohne AJS mindestens die Hälfte der Paare in Runde 2. Fehlt das Feld, bleibt es für diese Formen bei der Kreuzvorgabe von Hand |
 | `fortsetzung` | `"halbieren"` \| `"teiler"` | Verfahren nach den Tabellenschritten (Verfahrenskennung) |
 | `teiler` | Liste von Zahlen | bevorzugte Teiler für `"teiler"`, aufsteigend |
@@ -122,9 +122,22 @@ Absolute Wertung (WDSF AJS). Fehlt der Block, bietet die Fassung keine AJS an (D
 | `gleichstand`, `abzug`, `fehlendeWertung` | `geteilt`; `tanz` oder `keiner`; `ausgefallenMarkieren` |
 | `wertungsrichter` | Liste zulässiger Zahlen (z. B. `[8,10,12]`); zusätzlich `gruppenGleichGross`, `werteJeWr.gruppe` (1) und `werteJeWr.solo` (2) |
 | `geltung[]` | `formen` (Turnierformen), `runden` (`viertelfinale`/`halbfinale`/`finale`), optional `toleranz` je Rundentyp (Hundertstel), `festlegung: "chairperson"` oder `ermessen: true`, `kommentar` |
+| `wettbewerbsarten[]` | optional (seit 2026-12-26): Arten mit implizitem Ablauf, für die AJS gilt; alle anderen werten nach Skating. Fehlt das Feld, gilt AJS für alle |
 | `startgruppen[]`, `finaleTanzfolge[]` | Startgruppen, für die AJS gilt; `gruppe`/`solo` je Finaltanz |
 
 Was eine neue AJS-Fassung nur mit Daten ändern kann und wofür neuer Code nötig ist: `docs/wdsf-ajs-berechnung.md` Abschnitt 7.1.
+
+### `regeln.solofinale` (optional, seit 2026-12-26)
+
+Finale nach Skating, in dem ausgewählte Tänze erst solo und dann in der Gruppe getanzt werden, mit einer Wertung je Tanz.
+
+| Feld | Bedeutung |
+|---|---|
+| `formen[]`, `startgruppen[]` | In diesen Turnierformen und Startgruppen wird das Finale so vorgeschlagen; sonst nur wählbar |
+| `taenze` | je Turnierart (`Standard`, `Latein`, `Kombination`) die vorgeschlagenen Solotänze |
+| `quelle`, `kommentar` | Herkunft, Erläuterung |
+
+Ohne den Block gibt es die Wahl nicht (`src/kern/solofinale.cpp`).
 
 ### `regeln.equality` (optional, seit 2026-12-21, Paket 1)
 
@@ -205,6 +218,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 - Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `rangschnitt@1`.
 - `kreuzschnitt@1` (JMC Solo/Duo, TSO I 60.5): Schnitt am Teiler `zuQualifizieren`, Gleichstehende kommen mit. Parameter `mindestAnteil`, `endrunde` (6), `endrundeBeiGleichstand` (7). Ausgänge `endrunde`, `zwischenrunde`, `endrundeMoeglich`, `entscheidung`.
 - `kreuzmehrheit@1` hat zusätzlich `alleBis`: Bis zu dieser Starterzahl kommen alle weiter (TSO I 17.9).
+- `kreuzmehrheit@1` mit `"mehrheit": "keine"` (seit 2026-12-26, WDSF Synchro und Choreographic): Es zählt die verlangte Kreuzzahl statt der Mehrheit, in denselben Grenzen; Gleichstehende kommen bis zur Höchstzahl mit.
 - `folge-auf-absteigend@1`: Startfolge nach Startnummern, erste Runde aufsteigend, danach abwechselnd.
 - `wertungen.<name>.gebiete`: Wertungsgebiete, in denen jeder Wertungsrichter Punkte vergibt (ohne `wrGruppen`).
 - Ein Verweis steht als Text (`"auswertung": "kreuzsumme@1"`) oder als Objekt: `{"baustein", "parameter", "status", "durch", "einheit", "kommentar", "fundstellen"}`.
@@ -394,7 +408,8 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 - Weitere gültige Dateien:
   - `formation-dtv.json` (3.2), `mannschaft-dtv.json` (3.3), `showdance-wdsf.json` (3.4).
   - Alle drei mit `"status": "offen"` an der Wettbewerbsart, weil sie noch nicht umgesetzte Bausteine verwenden. Abweichend vom Entwurf, der dort nur einzelne Werte als offen markiert.
-- `punkteschnitt@1` (Auswahl nach der Rangfolge der absoluten Wertung): `alleBis` (bis zu dieser Zahl schlägt das Programm alle vor), `vorschlagAnteil` (sonst dieser Anteil, kaufmännisch gerundet), `mindestAnteil`, `hoechstens`, `hoechstensBeiGleichstand`. Die Zahl legt die Chairperson in diesen Grenzen fest.
+- `punkteschnitt@1` (Auswahl nach der Rangfolge der absoluten Wertung): `alleBis` (bis zu dieser Zahl schlägt das Programm alle vor), `vorschlagAnteil` (sonst dieser Anteil, kaufmännisch gerundet), `mindestAnteil`, `hoechstens`, `hoechstensBeiGleichstand`. Die Zahl legt die Chairperson in diesen Grenzen fest. `vorschlag` (seit 2026-12-26): bevorzugte Zahl, wenn sie in den Grenzen liegt, z. B. 6 Teams im Finale bei höchstens 8.
+- `taenzeJeKlasse[]` an einer Wettbewerbsart: optional `startgruppe` (seit 2026-12-26), dann gilt der Eintrag nur dort, z. B. drei Tänze für Juvenile I.
 - Beispielrechnungen mit absoluter Wertung: `toleranz` je Runde in Hundertsteln, je Starter zwei Werte je Wertungsrichter nebeneinander, erst die Wertungsrichter der ersten, dann der zweiten Gruppe.
 - Fehlerhafte Varianten je Prüfregel: `tests/daten/regelwerke/schema2/fehlerfaelle.json`.
 

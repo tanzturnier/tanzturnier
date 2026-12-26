@@ -69,6 +69,8 @@ const TEXTE = {
     plaetzeVoll: "Alle Plätze vergeben",
     plaetzeOffen: "{0} von {1} Plätzen",
     platzDoppelt: "Platz {0} doppelt",
+    soloTanz: "erst solo, dann in der Gruppe: eine Wertung",
+    mehrereLetzte: "Platz {0} für {1} Paare: nur, wenn sie aufgehört haben zu tanzen.",
     platzFehlt: "Platz {0} fehlt",
     zurueck: "◀",
     weiter: "Weiter ▶",
@@ -202,6 +204,8 @@ const TEXTE = {
     plaetzeVoll: "All places given",
     plaetzeOffen: "{0} of {1} places",
     platzDoppelt: "Place {0} given twice",
+    soloTanz: "solo first, then as a group: one mark",
+    mehrereLetzte: "Place {0} for {1} couples: only if they have stopped dancing.",
     platzFehlt: "Place {0} missing",
     zurueck: "◀",
     weiter: "Next ▶",
@@ -872,7 +876,11 @@ function platzStand(runde, alle, i) {
   werte.forEach((p) => { if (p > 0) zaehl[p] += 1; });
   const doppelt = [], fehlt = [];
   for (let p = 1; p < zaehl.length; ++p) { if (zaehl[p] > 1) doppelt.push(p); if (p <= n && zaehl[p] === 0) fehlt.push(p); }
-  return { n, vergeben: werte.filter((p) => p > 0).length, doppelt, fehlt, ok: !doppelt.length && !fehlt.length };
+  // WDSF 7.20: Wer aufgehört hat zu tanzen, teilt sich den letzten Platz; die übrigen haben 1 bis zu ihrer Zahl.
+  const k = zaehl[n];
+  const letzte = runde.mehrereLetzte && k > 1 && k < n && doppelt.length === 1 && fehlt.length === k - 1 && fehlt.every((p) => p > n - k) ? k : 0;
+  return { n, vergeben: werte.filter((p) => p > 0).length, doppelt: letzte ? [] : doppelt, fehlt: letzte ? [] : fehlt, letzte,
+           ok: !!letzte || (!doppelt.length && !fehlt.length) };
 }
 function tanzOk(runde, b, i) {
   if (runde.art === "ajs") return ajsStand(runde, b).fehlend === 0;
@@ -905,8 +913,13 @@ function kreuzabweichungen(runde, b) {
   });
   return liste;
 }
+// Tänze mit mehreren Paaren auf dem letzten Platz (nur WDSF): zulässig, aber nur mit Rückfrage.
+function geteilteLetzte(runde, b) {
+  return runde.taenze.map((tz, i) => [tz, platzStand(runde, b.werte[i], i)]).filter(([, st]) => st.letzte)
+    .map(([tz, st]) => bezeichne(tz, "name") + ": " + t("mehrereLetzte", st.n, st.letzte));
+}
 function abweichungen(runde, b) {
-  return (runde.art === "kreuze" ? kreuzabweichungen(runde, b) : []).concat(punktmaengel(runde, b));
+  return (runde.art === "kreuze" ? kreuzabweichungen(runde, b) : runde.art === "plaetze" ? geteilteLetzte(runde, b) : []).concat(punktmaengel(runde, b));
 }
 
 function ajsStand(runde, b) {
@@ -1013,6 +1026,13 @@ function wdsfSumme(runde, b) {
 // Bleiben bis zum Ende der Veranstaltung auf dem Gerät (zum Abgleich mit dem Ausdruck).
 function pruefsummen() {
   return speicher.lies("tz-digi-pruefsummen:" + (Z.wr ? Z.wr.id : 0), []).filter((x) => x.veranstaltung === veranstaltung());
+}
+// Dazu, was dieses Gerät nicht kennt (WDSF 7.23): Runden, die auf einem anderen Gerät abgegeben wurden.
+// Eigene Zahlen gehen vor: Sie sind hier gerechnet und nicht vom Turnierrechner übernommen.
+function alleSummen() {
+  const eigene = pruefsummen();
+  const fremde = ((Z.auftrag && Z.auftrag.pruefsummen) || []).filter((x) => !eigene.some((y) => y.turnierId === x.turnierId && y.runde === x.runde));
+  return eigene.concat(fremde);
 }
 function merkePruefsumme(runde, b) {
   const zahl = wdsfSumme(runde, b);
@@ -1251,6 +1271,7 @@ function tanzkopf(runde, i) {
   kopfzeile.appendChild(el("h1", "", bezeichne(runde.taenze[i], "name")));
   const n = runde.startnummern.length - new Set(runde.taenze[i].ausgefallen || []).size;
   const teile = [runde.starter ? t("starter", n, bezeichne(runde, "starter")) : t("paare", n)];
+  if (runde.taenze[i].solo) teile.push(t("soloTanz"));
   if (runde.kreuzvorgabe) teile.push(t("weiterkommen", runde.kreuzvorgabe));
   kopfzeile.appendChild(el("span", "hinweis", teile.join(" · ")));
   return kopfzeile;
@@ -1622,7 +1643,8 @@ function frageBestaetigen(runde) {
     return;
   }
   const punkte = punktmaengel(runde, bogenVon(runde));
-  if (punkte.length) {
+  const letzte = runde.art === "plaetze" && platzStand(runde, bogenVon(runde).werte[i], i).letzte;
+  if (punkte.length || letzte) {
     const ul = el("ul");
     abweichungen(runde, bogenVon(runde)).forEach((x) => ul.appendChild(el("li", "", x)));
     zeigeDialog(t("wertungPruefen"), [ul, el("p", "hinweis", t("bestaetigenText"))], [
@@ -1775,7 +1797,8 @@ function frageAbsenden(runde) {
 function zeigeAbweichung(runde, liste) {
   const ul = el("ul"); liste.forEach((f) => ul.appendChild(el("li", "", f)));
   const nurPunkte = punktmaengel(runde, bogenVon(runde)).length > 0;
-  zeigeDialog(t(nurPunkte ? "wertungPruefen" : "abweichungTitel"), (nurPunkte ? [] : [el("p", "", t("abweichungText"))]).concat([ul, el("p", "hinweis", t("absendenText"))]), [
+  const pruefen = nurPunkte || runde.art === "plaetze";
+  zeigeDialog(t(pruefen ? "wertungPruefen" : "abweichungTitel"), (pruefen ? [] : [el("p", "", t("abweichungText"))]).concat([ul, el("p", "hinweis", t("absendenText"))]), [
     // „Zurück“ unten: dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
     [t("trotzdem"), "knopf gefahr breit", () => starteAbsenden(runde, true)],
     [t("zurWertung"), "knopf haupt breit", () => {}],
@@ -1887,7 +1910,7 @@ function zeigeEinstellungen() {
   };
   wahl(t("schrift"), "tz-digi-schrift", 1, [[1, "A"], [2, "A+"], [3, "A++"]]);
   wahl(t("farben"), "tz-digi-schema", "auto", [["auto", t("auto")], ["hell", t("hell")], ["dunkel", t("dunkel")]]);
-  const summen = pruefsummen();
+  const summen = alleSummen();
   if (Z.sitzung && summen.length) {
     inhalt.push(el("div", "hinweis", t("pruefsummen")));
     const liste = el("table", "uebersicht pruefsummen");

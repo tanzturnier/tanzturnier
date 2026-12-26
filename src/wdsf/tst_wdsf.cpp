@@ -1883,9 +1883,23 @@ private slots:
         d.wettbewerbe = {s1, p, s2};
         WdsfImportbericht b;
         const Veranstaltung v = veranstaltungAusWdsf(d, QStringLiteral("Wuppertal"), &b);
+        // Solo ist in der Fassung 2027 eine eigene Wettbewerbsart ohne absolute Wertung (Solo Rules I.5, I.11).
+        QCOMPARE(v.turniere[0].wettbewerbsart, std::string("SoloWeiblich"));
+        QCOMPARE(v.turniere[1].wettbewerbsart, std::string("Einzel"));
+        QCOMPARE(v.turniere[0].taenze.size(), size_t(5));
+        {
+            WdsfVeranstaltungsdaten kinder;
+            WdsfWettbewerbsdaten k = s1;
+            k.wettbewerb.name = QStringLiteral("WDSF Open Solo Latin Male Juvenile I in Wuppertal - Germany on 15/01/2027");
+            k.wettbewerb.altersgruppe = QStringLiteral("JUVENILE I");
+            kinder.wettbewerbe = {k};
+            const Veranstaltung kv = veranstaltungAusWdsf(kinder, QStringLiteral("Wuppertal"));
+            QCOMPARE(kv.turniere[0].wettbewerbsart, std::string("SoloMaennlich"));
+            QCOMPARE(kv.turniere[0].startgruppe, std::string("Juvenile I"));
+            QCOMPARE(kv.turniere[0].taenze, (std::vector<std::string>{"Samba", "Cha-Cha-Cha", "Jive"}));
+        }
         QCOMPARE(v.turniere.size(), size_t(3));
         const Turnier &t = v.turniere[0];
-        QCOMPARE(t.wettbewerbsart, std::string("Einzel"));
         QCOMPARE(t.turnierart, std::string("Latein"));
         QCOMPARE(t.startgruppe, std::string("Junior I"));
         QCOMPARE(t.titel, std::string("WDSF Open Solo Latin Female Junior I"));

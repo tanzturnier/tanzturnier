@@ -257,7 +257,7 @@ Abkürzungen:
 | 30 (5.2) | P | erfüllt | `auslosung.cpp:loseRunde` (`Losart::AlleTaenzeGleich`); Auswahl neben dem Losknopf | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
 | 31 (5.3) | P | erfüllt | `auslosung.cpp:festeGruppen` (`Losart::FesteGruppen`) | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
 | 32 (5.4) | P | erfüllt | `src/kern/ablauf.cpp:setzeTanzfolge`; „Tanzfolge ändern …“ bei der Runde, bis etwas erfasst ist | `tst_rundenablauf::tanzfolgeDerRunde` | – |
-| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge` | `tst_rundenablauf::wdsfTabelle`, `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfGleichstand`, `tst_ajs::neueTurnierformenUndWertungsrichter` | Nicht gebaut, Regeln liegen vor: Solo, Synchro, Choreographic. Ohne vollständige Quelle: Rundentabellen über 192 (Open) bzw. 280 Paare, onScaleSkating, Solo-/Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
+| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge`; `solofinale.cpp` | `tst_rundenablauf::wdsfTabelle`, `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfGleichstand`, `tst_ajs::neueTurnierformenUndWertungsrichter`, `tst_wdsfarten::soloDuoTrioNurSkating`, `tst_wdsfarten::synchroPlan`, `tst_wdsfarten::choreographicAbsolut`, `tst_wdsfarten::solofinale`, `tst_wdsfarten::grosseFelder` | Solo, Synchro und Choreographic seit 2026-12-26 in der Fassung 2027 (Annahmen: `wettbewerbsarten/wdsf-solo-synchro.md`). Über 192 (Open) bzw. 280 Paare bis 384 nur ein gekennzeichneter Vorschlag. Ohne Quelle: onScaleSkating, Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
 | 34 (5.6) | P | abweichend | Regelwerk-Schalter `redance: false`; `istHoffnungsrunde` | `tst_auswertung::hoffnungsrundeUndGesetztePaare`, `tst_wdsf::ergebnisseRedance`, `tst_wdsf::hochladenGesetzteUndRedance` | Bewusst nicht gebaut: Das WDSF-Dokument „Competition Management 2025 V2a“ kennt keine Redance mehr, die Zertifizierung verlangt sie. Frage an die WDSF. Vorhandene Redance-Runden werden importiert, gerechnet und gesendet |
 | 35 (5.7) | P | erfüllt | `Ausfallart::Disqualifikation`, `dqPlatzEndrunde` | `tst_auswertung::wdsfDisqualifikationInDerEndrunde`, `tst_auswertung::wdsfAufrueckenSkatetOhneDisqualifiziertesPaar`, `tst_ajs::disqualifikationWdsfImGesamtergebnis` | Das Handbuch widerspricht sich (1.2/1.11 gegen 1.4): bestätigen lassen |
 | 36 (5.8) | P | erfüllt | `rundenablauf.cpp:wdsfGesetzteInFolgerunde`; `src/wdsf/wdsfrangliste.cpp:wdsfSternpaare` | `tst_rundenablauf::wdsfOpenTabelle`, `tst_wdsf::sternpaareNachRangliste`, `tst_wdsf::ergebnisseGesetztePaare` | Freilose für Runde 3 nicht im Ranglisten-Dialog |
@@ -300,18 +300,18 @@ Abkürzungen:
 | 65 (7.17) | P | erfüllt | `digi.js:merkpunkte` (langer Druck auf die Nummer, 0 bis 3 Punkte je Tanz); ebenso Android und iOS | `ctest digi_live`, `tst_digi::fehlendesPaarMelden` | – |
 | 66 (7.18) | P | erfüllt | `DigiDienst::kreuzzahlFest`: Server lehnt auch bestätigte Bögen ab (422); `digi.js:frageBestaetigen`, Apps | `tst_digi::kreuzzahlMussBeiWdsfStimmen`, `ctest digi_live` | Nur WDSF-Turniere; bei DTV-Turnieren weiter Warnung (Entscheidung 2026-12-26) |
 | 67 (7.19) | P | erfüllt | `digi.js:platzStand, ansichtPlaetze`; Server 422 `plaetze` | `ctest digi_live`, `tst_digi::endrunde` | – |
-| 68 (7.20) | P | teilweise | Ausfall wird am Rechner markiert; `skating`/`sonderfaelle` setzen die Paare ans Ende | `tst_digi::endrundeMitAusfall`, `tst_sonderfaelle::ausfallEndrundeZweiPaare` | Der WR kann den letzten Platz nicht selbst mehrfach vergeben. Der Server lehnt doppelte Plätze ab. |
+| 68 (7.20) | P | erfüllt | Am Gerät: `digi.js:platzStand` und Apps lassen den letzten Platz mehrfach zu, mit Rückfrage; `digidienst.cpp:mehrereLetzte`. Am Rechner: Ausfall markieren, `skating`/`sonderfaelle` | `tst_digi::mehrereLetzteNurWdsf`, `ctest digi_live`, `tst_digi::endrundeMitAusfall`, `tst_sonderfaelle::ausfallEndrundeZweiPaare` | Gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt (Handbook 1.11). Wie mehrere Letzte zählen, ist bei der WDSF angefragt |
 | 69 (7.21) | P | erfüllt | `digi.js:paarFehltKnopf`, `DigiDienst::meldePaar`; `Hauptfenster::nimmFehlendesPaarAuf` | `tst_digi::fehlendesPaarMelden`, `ctest digi_live` | Der Turnierrechner bestätigt die Aufnahme, damit ein Tippfehler nicht bei allen erscheint. Nur Kreuzrunden |
 | 70 (7.22) | P | erfüllt | `digi.js:wdsfPruefsumme`; `digidienst.cpp:wdsfPruefsumme`; Kotlin/Swift `Regeln` | `ctest digi_live`, `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_druck::wdsfPruefsummen` | Gerät zeigt „74", Druck „0074" |
-| 71 (7.23) | S | teilweise | `digi.js:pruefsummen, merkePruefsumme` | `tst_druck::wdsfPruefsummen` | Am Turnierrechner jederzeit druckbar (3.14); auf dem Gerät nur die dort abgegebenen, unverschlüsselt |
+| 71 (7.23) | S | teilweise | `digi.js:alleSummen`, `DigiDienst::auftrag` (`pruefsummen`); Apps | `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_druck::wdsfPruefsummen` | Alle eigenen Runden jederzeit auf jedem Gerät nach Anmeldung mit PIN, dazu druckbar (3.14). Nicht verschlüsselt |
 
 ### Offene Punkte (2026-12-26)
 
-- **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 mehrere Letzte am Gerät, 4.1 und 4.3 Upload (gebaut, abgeschaltet, ohne Testzugang nicht erprobt).
-- **5.5:** Solo, Synchro und Choreographic sind nicht gebaut; die Regeln liegen vor (`wdsf-regeln-abgleich.md`, c11). Ohne vollständige Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare, onScaleSkating sowie Solo- und Duell-Finale.
+- **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 Zählweise mehrerer Letzter, 4.1 und 4.3 Upload (gebaut, abgeschaltet, ohne Testzugang nicht erprobt).
+- **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384), onScaleSkating und das Duell-Finale.
 - **5.14:** Buchstabe je Wettbewerb statt je Veranstaltung.
 - **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.
-- **Empfohlen:** 7.23 Prüfsummen auf dem Server mit dem Richterkennwort verschlüsselt.
+- **Empfohlen:** 7.23 Verschlüsselung der Prüfsummen mit dem Richterkennwort. Der Turnierrechner kennt die Wertungen ohnehin; Zweck bei der WDSF erfragen.
 
 ### Fragen an die WDSF
 1. Gibt es die Testfälle (2.1) und einen Testzugang zur API (4.1)?

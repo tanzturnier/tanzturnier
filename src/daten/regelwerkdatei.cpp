@@ -232,7 +232,7 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
 {
     p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "gruppen", "werte", "toleranzen", "toleranzVorgabe",
                          "fenster", "rundung", "gleichstand", "abzug", "fehlendeWertung", "wertungsrichter",
-                         "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "finaleTanzfolge", "immerZweiWerte", "kommentar"});
+                         "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "wettbewerbsarten", "finaleTanzfolge", "immerZweiWerte", "kommentar"});
     a = AjsRegeln{};
     a.vorhanden = true;
     a.fassung = p.text(o, A, "fassung");
@@ -353,11 +353,27 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
         a.geltung.push_back(std::move(x));
     }
     a.startgruppen = p.texte(o, A, "startgruppen");
+    a.wettbewerbsarten = p.texte(o, A, "wettbewerbsarten", false);
     a.immerZweiWerte = p.janein(o, A, "immerZweiWerte", false, false);
     a.finaleTanzfolge = p.texte(o, A, "finaleTanzfolge", !a.immerZweiWerte);
     for (const auto &t : a.finaleTanzfolge)
         if (t != "gruppe" && t != "solo")
             p.fehl(A + QStringLiteral(".finaleTanzfolge"), QStringLiteral("nur „gruppe“ oder „solo“ erwartet"));
+}
+
+// Finale mit Solotänzen unter Skating (WDSF „Revised Format“, seit 2026-12-26).
+void leseSolofinale(Pruefer &p, const QJsonObject &o, const QString &F, Solofinalregeln &r)
+{
+    p.nurBekannte(o, F, {"formen", "startgruppen", "taenze", "quelle", "kommentar"});
+    r = {};
+    r.vorhanden = true;
+    r.formen = p.texte(o, F, "formen");
+    r.startgruppen = p.texte(o, F, "startgruppen");
+    const QJsonObject t = p.objekt(o, F, "taenze");
+    for (auto it = t.begin(); it != t.end(); ++it)
+        r.taenze.push_back({{}, it.key().toStdString(), p.texte(t, F + QStringLiteral(".taenze"), it.key().toUtf8().constData()), {}});
+    if (r.taenze.empty())
+        p.fehl(F + QStringLiteral(".taenze"), QStringLiteral("mindestens eine Turnierart erwartet"));
 }
 
 // Equality-Block (TSO 2027 Anhang 8, seit 2026-12-21). Schema 1 und 2 lesen
@@ -677,7 +693,9 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d)
     const QString P = QStringLiteral("regeln");
     p.nurBekannte(o, P, {"runden", "pausen", "sternchen", "zustaendig", "schalter", "startnummern", "fristen", "verfahren",
                          "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "equality", "doppelstart",
-                         "kombiniert", "kommentar"});
+                         "kombiniert", "solofinale", "kommentar"});
+    if (o.contains(QLatin1String("solofinale")))
+        leseSolofinale(p, p.objekt(o, P, "solofinale"), P + QStringLiteral(".solofinale"), d.solofinale);
     if (o.contains(QLatin1String("ajs")))
         leseAjs(p, p.objekt(o, P, "ajs"), P + QStringLiteral(".ajs"), d.ajs);
     if (o.contains(QLatin1String("equality")))
@@ -752,11 +770,11 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d)
             }
             const QJsonObject z = liste[i].toObject();
             if (mitSternen)
-                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "sterne"});
+                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "sterne", "vorschlag"});
             else
-                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen"});
+                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "vorschlag"});
             WdsfOpenRundenzeile r{p.zahl(z, Z, "von", 1), p.zahl(z, Z, "bis", 1), p.zahlen(z, Z, "zielgroessen"),
-                                  mitSternen ? p.zahl(z, Z, "sterne", 0) : 0};
+                                  mitSternen ? p.zahl(z, Z, "sterne", 0) : 0, p.janein(z, Z, "vorschlag", false, false)};
             if (r.von != erwartet || r.bis < r.von || r.bis > 999) {
                 p.fehl(Z, QStringLiteral("Lückenlose, aufsteigende Paarzahlbereiche erwartet"));
                 continue;
@@ -972,8 +990,8 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
         for (int k = 0; k < tk.size(); ++k) {
             const QString T = QStringLiteral("%1.taenzeJeKlasse[%2]").arg(W).arg(k);
             const QJsonObject ko = tk[k].toObject();
-            p.nurBekannte(ko, T, {"klasse", "turnierart", "ohne", "kommentar"});
-            w.taenzeJeKlasse.push_back({p.text(ko, T, "klasse"), p.text(ko, T, "turnierart"), p.texte(ko, T, "ohne")});
+            p.nurBekannte(ko, T, {"klasse", "startgruppe", "turnierart", "ohne", "kommentar"});
+            w.taenzeJeKlasse.push_back({p.text(ko, T, "klasse"), p.text(ko, T, "turnierart"), p.texte(ko, T, "ohne"), p.text(ko, T, "startgruppe", false)});
         }
         const QJsonArray kg = p.liste(j, W, "startklassenJeGruppe", false);
         for (int k = 0; k < kg.size(); ++k) {
@@ -1873,6 +1891,8 @@ QJsonObject ajsRegelnJson(const AjsRegeln &a)
                   {"finaleTanzfolge", texte(a.finaleTanzfolge)}};
     if (!a.quelle.empty())
         o["quelle"] = QString::fromStdString(a.quelle);
+    if (!a.wettbewerbsarten.empty())
+        o["wettbewerbsarten"] = texte(a.wettbewerbsarten);
     if (a.immerZweiWerte)
         o["immerZweiWerte"] = true;
     return o;

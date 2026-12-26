@@ -949,6 +949,13 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(f.zeigeAuswahl() && f.zeigtAuswahl() && f.auswahlSeite()->eintraege().isEmpty(),
            QStringLiteral("Auswahl: leerer Veranstaltungsordner, Auswahl wird gezeigt"));
     AuswahlSeite *a = f.auswahlSeite();
+    {
+        const QToolButton *k = a->knopfSprache();
+        const QList<QAction *> l = k->menu()->actions();
+        pruefe(!k->icon().isNull() && k->text() == QStringLiteral("Deutsch") && l.size() == 2 && l[0]->isChecked()
+                   && l[1]->text() == QStringLiteral("English") && !l[0]->icon().isNull() && !l[1]->icon().isNull(),
+               QStringLiteral("Auswahl: Sprachknopf mit Flagge, Menü mit Deutsch und English"));
+    }
     QString fehler;
     const QString pfad = a->neueVeranstaltung(QStringLiteral("Frühjahrspokal 2027"), QStringLiteral("2027-03-20"),
                                               QStringLiteral("Musterstadt"), &fehler);
@@ -3607,7 +3614,7 @@ void wdsfCheckinTest()
                    && std::none_of(erste.begin(), erste.end(), [](int nr) { return nr <= 12; }),
                QStringLiteral("WDSF-Check-in: Open-Tabelle, 86 anwesend, 12 Freilose → 74 Paare, 36 Kreuze, nur Rückfrage zu den offenen Paaren"));
     }
-    Veranstaltung v = wdsfOpenMitMeldungen(200, 196, 0);
+    Veranstaltung v = wdsfOpenMitMeldungen(394, 390, 0);
     Turnier &t = v.turniere.front();
     beginneTurnier(t, "2027-06-01T10:00:00");
     Kontext kontext;
@@ -3631,7 +3638,7 @@ void wdsfCheckinTest()
             auto *eingabe = dialog->findChild<QSpinBox *>();
             auto *knoepfe = dialog->findChild<QDialogButtonBox *>();
             if (eingabe && knoepfe && !knoepfe->button(QDialogButtonBox::Ok)->isEnabled()) {
-                eingabe->setValue(120);
+                eingabe->setValue(200);
                 knoepfe->button(QDialogButtonBox::Ok)->click();
             }
             if (dialog->result() != QDialog::Accepted)
@@ -3639,9 +3646,9 @@ void wdsfCheckinTest()
         }
     });
     pruefe(ablauf.weiter() && t.ablauf.schritt == Ablaufschritt::Rundenermittlung && t.runden.size() == 1
-               && t.runden.front().startnummern.size() == 196 && t.runden.front().zuQualifizieren == 120
+               && t.runden.front().startnummern.size() == 390 && t.runden.front().zuQualifizieren == 200
                && !t.ablauf.vermerke.empty() && t.ablauf.vermerke.back().art == "Kreuzvorgabe",
-           QStringLiteral("WDSF-Check-in: erste Runde mit 196 anwesenden Paaren (über der Open-Tabelle) und manueller Kreuzvorgabe"));
+           QStringLiteral("WDSF-Check-in: erste Runde mit 390 anwesenden Paaren (über Tabelle und Vorschlag) und manueller Kreuzvorgabe"));
 }
 
 // Startnummern, die nach der Auswahlrunde weiterkommen müssen: die `anzahl` besten, bei

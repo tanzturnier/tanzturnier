@@ -18,7 +18,7 @@ bool wdsfRanglisteZumTurnier(const Turnier &t, WdsfRanglistenFilter &f, QString 
     };
     if (verbandDesTurniers(t) != Verband::WDSF)
         return nicht(L::tr("Das Turnier ist kein WDSF-Turnier."));
-    if (t.wettbewerbsart != "Einzel")
+    if (t.wettbewerbsart != "Einzel" && t.wettbewerbsart != "SoloWeiblich" && t.wettbewerbsart != "SoloMaennlich")
         return nicht(L::tr("Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination."));
     static const QHash<QString, QString> disziplin{{QStringLiteral("Standard"), QStringLiteral("Standard")},
                                                    {QStringLiteral("Latein"), QStringLiteral("Latin")},
