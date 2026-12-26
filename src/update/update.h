@@ -32,6 +32,8 @@ struct Updateangebot {
     qint64 groesse = 0;
     QByteArray sha256; // 32 Byte
     QString hinweise;  // Änderungen als reiner Text, darf leer sein
+    QString system;    // Ordner auf dem Server, siehe updateSystem()
+    QByteArray huelle; // unterschriebenes Original, zum Weitergeben im lokalen Netz (spiegel.h)
 };
 
 struct Updateauskunft {
@@ -82,12 +84,20 @@ public:
     static Updateauskunft lies(const QByteArray &huelle, const QUrl &quelle, const QString &system,
                                const QString &installiert, const QByteArray &schluessel = {});
 
-    void pruefe(const QString &system = updateSystem()); // -> geprueft
-    void lade(const Updateangebot &a); // -> geladen oder fehlgeschlagen
+    // `installiert`: leer = Version dieses Programms.
+    void pruefe(const QString &system = updateSystem(), const QString &installiert = {}); // -> geprueft
+    // Dasselbe Verzeichnis von einem Rechner im lokalen Netz. Die Unterschrift gilt auch hier,
+    // Updateangebot::url zeigt weiter auf den Server.
+    void pruefeNachbar(const QUrl &verzeichnis, const QString &system, const QString &installiert = {}); // -> geprueft
+    void lade(const Updateangebot &a) { lade(a, a.url, false); } // -> geladen oder fehlgeschlagen
+    void ladeVonNachbar(const Updateangebot &a, const QUrl &paket) { lade(a, paket, true); }
     void brichAb();                    // Download verwerfen, ohne Signal
     // Nach starteTausch: Die Datei überlebt dieses Programm, aufräumen wird der Tausch.
     void behalteDatei();
     bool beschaeftigt() const { return m_antwort != nullptr; }
+    // Ort für den Download-Ordner; Vorgabe ist der Ordner für temporäre Dateien.
+    void setzeAblage(const QString &ordner) { m_ablage = ordner; }
+    void setzeSchluessel(const QByteArray &s) { m_schluessel = s; } // nur für Tests
 
 signals:
     void geprueft(const tz::Updateauskunft &auskunft);
@@ -96,6 +106,8 @@ signals:
     void fehlgeschlagen(const QString &fehler);
 
 private:
+    void frage(const QUrl &url, bool nachbar, const QString &system, const QString &installiert);
+    void lade(const Updateangebot &a, const QUrl &quelle, bool nachbar);
     void schreibe();
     void beendet();
 
@@ -105,6 +117,8 @@ private:
     QFile m_datei;
     QCryptographicHash m_summe{QCryptographicHash::Sha256};
     Updateangebot m_angebot;
+    QString m_ablage;
+    QByteArray m_schluessel;
 };
 
 // Einspielen in zwei Schritten, damit ein Fehler noch bei laufendem Programm auffällt:
@@ -123,6 +137,7 @@ public:
     // Testbar mit eigenem Ort: macOS Pfad der .app, Windows Programmordner.
     static bool moeglich(const QString &ort, QString *grund);
     static QString ort();
+    static bool ausPaket(); // false: Entwicklungsbau
 
     void bereiteVor(const QString &paket, const QString &ort = {}); // -> bereit oder fehlgeschlagen
     bool starteTausch(QString *fehler, qint64 prozess = 0);

@@ -4,13 +4,12 @@
 #pragma once
 
 #include "netz/protokoll.h"
+#include "netz/rundruf.h"
 
 #include <QHostAddress>
 #include <QList>
 #include <QObject>
 #include <QPointer>
-
-class QUdpSocket;
 
 namespace tz::netz {
 
@@ -30,22 +29,19 @@ class UdpKanal final : public AnkuendigungsKanal {
     Q_OBJECT
 public:
     explicit UdpKanal(QObject *eltern = nullptr);
-    ~UdpKanal() override;
     // false, wenn der Port nicht gebunden werden kann. Scheitert nur der
     // Multicast-Beitritt, läuft Broadcast weiter (multicastAktiv() == false).
     bool starte(quint16 port = kAnkuendigungsPort,
-                const QHostAddress &gruppe = QHostAddress(QString::fromLatin1(kMulticastGruppe)));
-    void stoppe();
-    bool multicastAktiv() const { return m_multicast; }
-    void senden(const Ankuendigung &a) override;
+                const QHostAddress &gruppe = QHostAddress(QString::fromLatin1(kMulticastGruppe)))
+    {
+        return m_rundruf.starte(port, gruppe);
+    }
+    void stoppe() { m_rundruf.stoppe(); }
+    bool multicastAktiv() const { return m_rundruf.multicastAktiv(); }
+    void senden(const Ankuendigung &a) override { m_rundruf.senden(a.kodieren()); }
 
 private:
-    void lesen();
-
-    QUdpSocket *m_socket = nullptr;
-    QHostAddress m_gruppe;
-    quint16 m_port = 0;
-    bool m_multicast = false;
+    Rundruf m_rundruf;
 };
 
 // In-Speicher-Netz für Tests: jede Ankündigung geht an alle anderen Kanäle.

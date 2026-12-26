@@ -19,7 +19,7 @@ Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die 
    - **Bridged (empfohlen):** Die VM bekommt eine Adresse im echten Netz (z. B. 192.168.x.y) und verhält sich wie ein zweiter Rechner in der Halle. Am Mac mit **Kabel** bridgen, wenn möglich. Über WLAN gebridgt lassen manche Router oder Access Points Multicast oder Broadcast nicht durch („Client-Isolation“, „Multicast-Optimierung“). Dann findet die Suche nichts. Das ist genau der Fall, für den „Adresse von Hand“ gedacht ist.
    - **Shared Network (Standard von Parallels):** Mac und VM liegen in einem virtuellen Netz (meist 10.211.55.x). Der Mac hat dort die Adresse 10.211.55.2. Broadcast in diesem Netz kommt in der Regel an, Multicast meistens auch. Das Programm sendet an beide Wege und an jede Schnittstelle. Findet die Suche trotzdem nichts, die Adresse von Hand nehmen: am Mac die 10.211.55.x-Adresse aus dem Bereitstellungsfenster.
    - **Host-Only:** wie Shared, nur ohne Internet. Für den Test auch geeignet.
-3. Ports: UDP **47800** (Suche) und TCP **47801** (Verbindung). Sind sie belegt, lassen sie sich ändern, siehe Abschnitt 6.
+3. Ports: UDP **47800** (Suche) und TCP **47801** (Verbindung). Sind sie belegt, lassen sie sich ändern, siehe Abschnitt 6. Updates teilen die Rechner über UDP und TCP **47802** (`updates.md`).
 4. Programm **mit Protokoll** starten. Das Protokoll ist wichtig für die Fehlersuche.
    - Mac (Terminal):
      `…/tanzturnier.app/Contents/MacOS/tanzturnier --netzprotokoll ~/Desktop/netz-mac.txt`

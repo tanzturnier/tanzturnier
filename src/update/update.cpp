@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
@@ -42,14 +43,14 @@ bool adresseErlaubt(const QUrl &u)
     return u.isValid() && (u.scheme() == QLatin1String("https") || (hier && u.scheme() == QLatin1String("http")));
 }
 
-QNetworkRequest anfrage(const QUrl &u)
+QNetworkRequest anfrage(const QUrl &u, bool nachbar)
 {
     QNetworkRequest a(u);
     a.setHeader(QNetworkRequest::UserAgentHeader,
                 QStringLiteral("Tanzturnier/%1 (%2)").arg(QCoreApplication::applicationVersion(), updateSystem()));
     a.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
     a.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
-    a.setTransferTimeout(20000); // Stillstand, nicht Gesamtdauer
+    a.setTransferTimeout(nachbar ? 8000 : 20000); // Stillstand, nicht Gesamtdauer
     return a;
 }
 
@@ -175,12 +176,14 @@ Updateauskunft Updatedienst::lies(const QByteArray &huelle, const QUrl &quelle, 
         r.fehler = tr("Die Angaben zum Update sind unvollständig.");
         return r;
     }
+    a.system = system;
+    a.huelle = huelle;
     r.art = Updateauskunft::Art::Neu;
     r.angebot = a;
     return r;
 }
 
-void Updatedienst::pruefe(const QString &system)
+void Updatedienst::pruefe(const QString &system, const QString &installiert)
 {
     if (m_antwort)
         return;
@@ -189,13 +192,26 @@ void Updatedienst::pruefe(const QString &system)
         emit geprueft({Updateauskunft::Art::Fehler, {}, tr("Die Adresse des Update-Servers ist ungültig.")});
         return;
     }
-    QNetworkReply *antwort = m_netz.get(anfrage(url));
+    frage(url, false, system, installiert);
+}
+
+void Updatedienst::pruefeNachbar(const QUrl &verzeichnis, const QString &system, const QString &installiert)
+{
+    if (!m_antwort)
+        frage(verzeichnis, true, system, installiert);
+}
+
+void Updatedienst::frage(const QUrl &url, bool nachbar, const QString &system, const QString &installiert)
+{
+    // Ein Rechner im selben Netz ist nie über einen Proxy zu erreichen.
+    m_netz.setProxy(nachbar ? QNetworkProxy::NoProxy : QNetworkProxy::DefaultProxy);
+    QNetworkReply *antwort = m_netz.get(anfrage(url, nachbar));
     m_antwort = antwort;
     connect(antwort, &QNetworkReply::downloadProgress, antwort, [antwort](qint64 n) {
         if (n > kVerzeichnisMax)
             antwort->abort();
     });
-    connect(antwort, &QNetworkReply::finished, this, [this, antwort, url, system] {
+    connect(antwort, &QNetworkReply::finished, this, [this, antwort, system, installiert] {
         antwort->deleteLater();
         m_antwort = nullptr;
         if (antwort->error() == QNetworkReply::ContentNotFoundError) {
@@ -207,24 +223,27 @@ void Updatedienst::pruefe(const QString &system)
                            tr("Der Update-Server ist nicht erreichbar. Besteht eine Internetverbindung?")});
             return;
         }
-        emit geprueft(lies(antwort->readAll(), url, system, QCoreApplication::applicationVersion()));
+        emit geprueft(lies(antwort->readAll(), verzeichnisUrl(system), system,
+                           installiert.isEmpty() ? QCoreApplication::applicationVersion() : installiert, m_schluessel));
     });
 }
 
-void Updatedienst::lade(const Updateangebot &a)
+void Updatedienst::lade(const Updateangebot &a, const QUrl &quelle, bool nachbar)
 {
     if (m_antwort)
         return;
     m_angebot = a;
     m_summe.reset();
     // Eigener Ordner nur für diesen Benutzer; verschwindet mit diesem Objekt, außer nach behalteDatei().
-    m_ordner = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/tanzturnier-update-XXXXXX"));
+    m_ordner = std::make_unique<QTemporaryDir>((m_ablage.isEmpty() ? QDir::tempPath() : m_ablage)
+                                                + QStringLiteral("/tanzturnier-update-XXXXXX"));
     m_datei.setFileName(m_ordner->filePath(a.url.fileName()));
     if (!m_ordner->isValid() || !m_datei.open(QIODevice::WriteOnly)) {
         emit fehlgeschlagen(tr("Das Update lässt sich nicht speichern: %1").arg(m_datei.errorString()));
         return;
     }
-    QNetworkReply *antwort = m_netz.get(anfrage(a.url));
+    m_netz.setProxy(nachbar ? QNetworkProxy::NoProxy : QNetworkProxy::DefaultProxy);
+    QNetworkReply *antwort = m_netz.get(anfrage(quelle, nachbar));
     m_antwort = antwort;
     connect(antwort, &QNetworkReply::readyRead, this, &Updatedienst::schreibe);
     connect(antwort, &QNetworkReply::finished, this, &Updatedienst::beendet);

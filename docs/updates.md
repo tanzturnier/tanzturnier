@@ -75,10 +75,39 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 - Übertragen werden Version und System (`User-Agent`), wie bei jedem Abruf auch die Internetadresse.
 - Entwicklungsbauten prüfen, installieren aber nicht (`TANZTURNIER_PAKET` setzen nur die Paketskripte).
 
+- Lässt sich das Programm nicht von selbst ersetzen (Linux, schreibgeschützter Ordner), lädt „Paket herunterladen“ das geprüfte Paket in den Ordner „Downloads“, auch dabei zuerst aus dem lokalen Netz.
+
 | System | Ablauf | Geprüft |
 |---|---|---|
 | macOS | Programm neben das alte entpacken, Signatur prüfen, nach dem Beenden tauschen, neu starten | 2026-12-25 mit echtem Paket über den Server; `tst_update` |
 | Windows | Nach dem Beenden startet der Installer still (Windows fragt nach Administratorrechten), danach das Programm | **noch nicht auf Windows**; Skript nur auf Syntax geprüft |
-| Linux | nur Hinweis und Download-Seite, je nach Paket mit eigenem Verzeichnis (`linux-deb`, `linux-rpm`, `linux-appimage`) | nein |
+| Linux | Paket nach „Downloads“ laden oder Download-Seite öffnen, installiert wird von Hand; je nach Paket mit eigenem Verzeichnis (`linux-deb`, `linux-rpm`, `linux-appimage`) | nein |
 
-Liegt das Programm in einem schreibgeschützten Ordner, noch in der DMG oder ohne Installer eingerichtet, öffnet es stattdessen die Download-Seite.
+Liegt das Programm in einem schreibgeschützten Ordner, noch in der DMG oder ohne Installer eingerichtet, bietet es stattdessen das Paket oder die Download-Seite an.
+
+## Im lokalen Netz teilen
+
+Damit auf einer Veranstaltung nicht jeder Rechner dieselben Pakete aus dem Internet holt, gibt jeder Rechner weiter, was er hat (ADR-33). Einen festen Server gibt es nicht. Abschaltbar unter „Hilfe → Updates im lokalen Netz teilen“: Dann verteilt der Rechner nichts und holt auch nichts bei anderen.
+
+1. **Suchen:** Die Suche fragt weiter zuerst den Download-Server (rund 1 KB). Ist er nicht erreichbar, zählt das Verzeichnis eines Nachbarn. So geht ein Update auch ganz ohne Internet.
+2. **Laden:** eigene Ablage, dann die Nachbarn mit dieser Version in zufälliger Folge, zuletzt das Internet. Fällt ein Nachbar aus oder liefert er Falsches, kommt der nächste dran.
+3. **Absprechen:** Vor einem Download aus dem Internet meldet sich ein Rechner an und wartet 1,5 Sekunden. Melden sich mehrere, lädt nur einer; die übrigen zeigen seinen Stand an und holen das Paket danach bei ihm. Startet er für sein Update neu, warten sie bis zu 2 Minuten auf ihn. Kommt sein Download 90 Sekunden nicht voran, lädt der nächste.
+4. **Vorrat:** Ist der Rechner selbst auf dem neuesten Stand, also auch nach dem Neustart durch ein Update, legt er im Hintergrund die Pakete aller sieben Systeme in seine Ablage, das eigene zuerst. Auch das geht nach den Regeln aus 2 und 3: Im Netz lädt jedes Paket nur ein Rechner aus dem Internet, die anderen kopieren es.
+
+Der Vorrat läuft einmal je Programmstart oder Suche von Hand. Er holt nichts aus dem Internet, wenn das System die Verbindung als getaktet meldet, und nichts, wenn danach weniger als 2 GB frei wären. Entwicklungsbauten legen keinen Vorrat an, außer mit `TANZTURNIER_UPDATE_VORRAT=1`. Die Digi-App ist nicht dabei, sie sucht keine Updates.
+
+**Datenmenge:** Ein einzelner Rechner lädt bei jeder neuen Version alle sieben Pakete. Am meisten bringt es deshalb, einen Rechner schon zu Hause zu aktualisieren, laufen zu lassen, bis der Vorrat steht, und mitzunehmen.
+
+| | |
+|---|---|
+| Meldungen | UDP 47802, Multicast 239.255.42.100 und Broadcast; alle 15 s, beim Laden alle 2 s |
+| Pakete | HTTP, TCP 47802, sonst ein freier Port (steht in der Meldung) |
+| Ablage | Zwischenspeicher des Benutzers, Unterordner `updates/<system>/`; je System nur die neueste Version. Darf jederzeit gelöscht werden |
+| Inhalt der Meldung | zufällige Kennung (neu bei jedem Start), Port, Versionen je System. Kein Rechnername, nichts aus Veranstaltungen |
+| Aus | Menüpunkt oder `TANZTURNIER_KEIN_NETZ=1` |
+
+**Sicherheit:** Die Übertragung ist unverschlüsselt und braucht kein Vertrauen in die Nachbarn. Jedes Paket muss zum unterschriebenen Verzeichnis passen, sonst wird es verworfen. Ein böswilliger Rechner im Netz kann ein Update verzögern, aber keines unterschieben; Abbrechen geht jederzeit.
+
+**Firewall:** Blockiert sie eingehende Verbindungen zum Programm, kann dieser Rechner nichts verteilen. Blockiert sie auch die Meldungen, lädt er wie bisher aus dem Internet. Ein WLAN, das Geräte voneinander trennt („Client-Isolation“), wirkt ebenso.
+
+Geprüft: `tst_updatespiegel` mit mehreren Rechnern in einem Prozess unter Linux. **Noch nicht** geprüft: mehrere echte Rechner, Windows, macOS.

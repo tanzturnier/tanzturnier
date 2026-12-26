@@ -14,6 +14,7 @@ add_library(netz STATIC
     aenderungsprotokoll.h aenderungsprotokoll.cpp
     sperrverwaltung.h sperrverwaltung.cpp
     ampel.h ampel.cpp
+    rundruf.h rundruf.cpp
     ankuendigung.h ankuendigung.cpp
     verbindung.h verbindung.cpp
     knoten.h knoten.cpp)

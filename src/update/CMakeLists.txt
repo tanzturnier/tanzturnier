@@ -11,6 +11,10 @@ if(TANZTURNIER_PAKET)
     target_compile_definitions(update PRIVATE TANZTURNIER_PAKET)
 endif()
 
+# Updates im lokalen Netz teilen (ADR-33). Getrennt, damit paketablage ohne src/netz auskommt.
+add_library(updatespiegel STATIC spiegel.h spiegel.cpp updateholer.h updateholer.cpp)
+target_link_libraries(updatespiegel PUBLIC update PRIVATE netz)
+
 # Pakete hochladen und als Update freigeben; von den Paketskripten aufgerufen, kommt in kein Paket.
 add_executable(paketablage ablage/main.cpp)
 target_link_libraries(paketablage PRIVATE update)
@@ -23,4 +27,8 @@ if(BUILD_TESTING)
     add_executable(tst_update tst_update.cpp)
     target_link_libraries(tst_update PRIVATE update OpenSSL::Crypto Qt6::Test)
     add_test(NAME tst_update COMMAND tst_update)
+
+    add_executable(tst_updatespiegel tst_updatespiegel.cpp)
+    target_link_libraries(tst_updatespiegel PRIVATE updatespiegel OpenSSL::Crypto Qt6::Test)
+    add_test(NAME tst_updatespiegel COMMAND tst_updatespiegel)
 endif()

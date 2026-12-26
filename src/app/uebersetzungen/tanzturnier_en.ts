@@ -19980,6 +19980,56 @@ Click opens “%2”</translation>
         <source>Noch etwa %1 h %2 min</source>
         <translation>About %1 h %2 min left</translation>
     </message>
+    <message>
+        <source>Updates im lokalen &amp;Netz teilen</source>
+        <translation>Share updates on the local &amp;network</translation>
+    </message>
+    <message>
+        <source>Paket herunterladen</source>
+        <translation>Download package</translation>
+    </message>
+    <message>
+        <source>Ein anderer Rechner im Netz lädt Version %1 gerade herunter.</source>
+        <translation>Another computer on the network is downloading version %1.</translation>
+    </message>
+    <message>
+        <source>Danach kommt sie von dort. Das schont die Internetleitung.</source>
+        <translation>It will then be copied from there, which saves internet bandwidth.</translation>
+    </message>
+    <message>
+        <source>Bitte warten …</source>
+        <translation>Please wait …</translation>
+    </message>
+    <message>
+        <source>%1 % geladen</source>
+        <translation>%1% downloaded</translation>
+    </message>
+    <message>
+        <source>Version %1 wird aus dem lokalen Netz geladen …</source>
+        <translation>Copying version %1 from the local network …</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht speichern: %1</source>
+        <translation>The update could not be saved: %1</translation>
+    </message>
+    <message>
+        <source>Update heruntergeladen</source>
+        <translation>Update downloaded</translation>
+    </message>
+    <message>
+        <source>Das Paket liegt hier:
+%1
+
+Zum Installieren Tanzturnier beenden und das Paket öffnen.</source>
+        <translation>The package is here:
+%1
+
+To install it, quit Tanzturnier and open the package.</translation>
+    </message>
+    <message>
+        <source>Ordner öffnen</source>
+        <translation>Open folder</translation>
+    </message>
 </context>
 <context>
     <name>tz::Updatedienst</name>
@@ -20018,6 +20068,13 @@ Click opens “%2”</translation>
     <message>
         <source>Die heruntergeladene Datei ist beschädigt. Es wird nichts installiert.</source>
         <translation>The downloaded file is damaged. Nothing will be installed.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Updateholer</name>
+    <message>
+        <source>Das Paket ist im lokalen Netz nicht vorhanden.</source>
+        <translation>The package is not available on the local network.</translation>
     </message>
 </context>
 <context>

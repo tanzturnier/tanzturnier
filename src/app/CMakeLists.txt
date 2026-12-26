@@ -192,7 +192,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport tvexport upload online wdsf lizenz update esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport tvexport upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 # windows.h und C++/WinRT vertragen die Qt-Makros (emit, slots) nicht vorneweg.

@@ -136,6 +136,7 @@ flowchart LR
 | Digi-App (Android, iOS) | beidseitig | Suche: DNS-SD `_tanzdigi._tcp`, UDP 5353. `/api/digi/v1/…` über HTTPS, HTTP-Port + 100 (ab 8190); Meldungen über WSS auf dem Port danach (`docs/digitale-wertung.md`) | [teilweise 2026-12-25]: Simulator und Emulator, echte Geräte nicht |
 | Browser Tablets/Monitore | Server → Browser | HTTP `/tablet`, `/monitor`, `/api/veranstaltung`, `/api/turnier/<id>/ergebnis`; WebSocket P+1 (`geaendert`) | [teilweise] |
 | Browser des Turnierrechners (Verwaltung) | beidseitig, nur Loopback | `/verwaltung/digis`, `/api/digi/v1/verwaltung/…` | [gebaut] |
+| Andere Turnierrechner (Updates) | beidseitig | Meldungen über UDP 47802, Pakete über HTTP, TCP 47802; geschützt durch die Unterschrift des Verzeichnisses (`docs/updates.md`) | [gebaut 2026-12-26]: nur in Tests |
 | Drucker / PDF | System → Drucker | `QPrinter`/`QPdfWriter` über Vorschau | [gebaut] (CUPS unter Linux nicht geprüft) |
 | DTV-ESV-Portal | System → ESV | JSON-Ergebnisdatei (1.6.2 / 2.0.0-wip) | [teilweise]: nur Datei. Versand nur als abstrakte Schnittstelle `Ergebnisversand` ohne Implementierung |
 | WDSF-API | WDSF → System | REST v2 (JSON) über https, Token im Kopf `X-WDSF-API-Key`; nur GET (`src/wdsf`, `docs/schnittstelle-wdsf.md` Abschnitt 7) | [teilweise 2026-12-24]: lesender Client und Token-Dialog, gegen Nachbau und einmal lesend gegen die echte API geprüft; Oberfläche für die Abrufe und alles Schreibende [geplant] |
@@ -216,10 +217,10 @@ flowchart BT
 | online | `src/online` | Zeitplan an das Online-Tool: ganzer Stand als JSON (`onlinePlan`), Übertragung mit Wiederholung (`OnlineSender`, Qt Network), nur vom Hauptrechner; Schnittstelle in `docs/online-tool.md`. Empfänger-Nachbau nur für Tests | kern, server, Qt Network |
 | wdsf | `src/wdsf` | WDSF-API v2 lesend: Antworten als Strukturen (`wdsftypen.h`, `wdsfjson`), `WdsfClient` (Qt Network, nur GET, Abstände je Token, Seiten, 429 mit Wiederholung). Token nur im Geheimspeicher, Dialog `src/app/wdsfdialog`. Nachbau `wdsfattrappe` und `wdsf_abfrage` nur für Tests. | `wdsfclient.h`, `wdsftypen.h` | [teilweise 2026-12-24]: nur lesend |
 | lizenz | `src/lizenz` | Lizenzschlüssel ohne Internet prüfen, Eintrag dieses Rechners; getrennt davon `lizenzausgabe` und das Programm `lizenzgenerator` zum Ausstellen (ADR-28, `docs/lizenzschluessel.md`) | `lizenz.h`, `lizenzablage.h`, `ausgabe.h` | [gebaut 2026-12-24]: noch keine Funktion, die ein Modul braucht |
-| update | `src/update` | Updates: unterschriebenes Verzeichnis lesen, Paket laden und prüfen, einspielen; dazu das Werkzeug `paketablage` zum Hochladen (ADR-30, `docs/updates.md`). Dialoge: `src/app/updateanbindung` | `update.h` | [gebaut 2026-12-25]: Einspielen unter Windows ungeprüft |
+| update | `src/update` | Updates: unterschriebenes Verzeichnis lesen, Paket laden und prüfen, einspielen; dazu das Werkzeug `paketablage` zum Hochladen (ADR-30, `docs/updates.md`). Pakete im lokalen Netz teilen (`spiegel`, `updateholer`, eigene Bibliothek `updatespiegel`, ADR-33). Dialoge: `src/app/updateanbindung` | `update.h`, `spiegel.h`, `updateholer.h` | [gebaut 2026-12-25]: Einspielen unter Windows ungeprüft; Teilen [gebaut 2026-12-26], nur in Tests |
 | http | `src/http` | HTTP/1.1-Server für feste Routen mit Grenzen und Fristen (ADR-27); genutzt von `server`, der Video-Fernsteuerung und dem Empfänger-Nachbau in `online` | `httpserver.h` | [gebaut 2026-12-24] |
 | server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Suche und Verbindungen der Digi-App (`digisuche`, `digiverbindungen`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
-| netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung, Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
+| netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung (`rundruf`, auch von `update` genutzt), Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
 | app | `src/app` | Qt-Widgets-Oberfläche: Hauptfenster, Turnierfenster mit Ablauf, Check-in, Digi-Seite, Druckdialog/Vorschau, Exportdialoge, Selbsttest | `hauptfenster.h`, `turnierfenster.h`, `ablaufseite.h`, `tanzmaske.h` (alle Wertungsrichter nebeneinander, `docs/eingabemasken-vergleich.md`), `digiseite.h` | [gebaut] (Bedienprüfung am echten Bildschirm teilweise offen) |
 | Regelwerk-Daten | `regelwerk/` | `dtv-tso-2026.json`, `dtv-tso-2027.json` (je Fassung), `dtv-aufstieg.json` (Fassung 2026); als Qt-Ressource in die App eingebunden | – | [teilweise]: gegen TSO 2027 zu ergänzen |
 
@@ -1271,6 +1272,22 @@ flowchart LR
   - Verhalten wird an drei Stellen gepflegt, in `digi.js`, Kotlin und Swift; die gemeinsamen Testfälle halten sie zusammen.
   - Keine neue Bibliothek.
 
+### ADR-33: Rechner teilen Update-Pakete im lokalen Netz
+
+- **Status:** angenommen 2026-12-26 (Nutzerauftrag), gebaut. In Tests geprüft, mit mehreren echten Rechnern nicht.
+- **Kontext:** Auf Großveranstaltungen hängen viele Rechner an einer schwachen Internetleitung. Nach einer neuen Version lud bisher jeder dasselbe Paket.
+- **Entscheidung:**
+  - Alle Rechner sind gleichberechtigt: Jeder hebt geprüfte Pakete auf, meldet sie per Rundruf und liefert sie über HTTP aus. Aktuelle Rechner legen im Hintergrund die Pakete aller Systeme auf Vorrat (Nutzerauftrag).
+  - Vertraut wird nur dem unterschriebenen Verzeichnis aus ADR-30, nie dem Nachbarn. Deshalb braucht es weder Kopplung noch TLS.
+  - Vor jedem Download aus dem Internet melden sich die Rechner an, die kleinste Kennung lädt. Ohne diese Absprache lüden alle, die gleichzeitig starten, doch jeder für sich.
+  - Der Server bleibt die erste Auskunft über die neueste Version, Nachbarn zählen nur ohne Internet. So hält kein Rechner im Netz andere auf einem alten Stand fest.
+  - Eigener Port und eigenes Format neben dem Mehrplatzbetrieb: Updates gehen auch zwischen Rechnern verschiedener Veranstaltungen und verschiedener Protokollversionen. Gemeinsam ist nur das Senden (`netz/rundruf`).
+  - Ausgeliefert wird in einem eigenen Faden mit niedriger Priorität und eigenem kleinem Server: `src/http` liefert nur fertige Antworten aus dem Speicher.
+- **Verworfen:** ein von Hand bestimmter Spiegelserver (muss jemand einrichten, fällt mit einem Rechner aus), Verteilung in Teilstücken wie bei BitTorrent (im LAN ohne Gewinn).
+- **Folgen:**
+  - Ein Rechner allein lädt je Version sieben Pakete statt einem. Abschaltbar im Menü, nicht bei getakteter Verbindung.
+  - Ein weiterer UDP- und TCP-Port; die Firewall muss sie zulassen, sonst lädt der Rechner wie bisher aus dem Internet.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1355,3 +1372,4 @@ flowchart LR
 | 2026-12-25 | Digi-App Android: Wertungsmaske nativ, Neustart ohne Turnierrechner, Versionsprüfung (6.3, ADR-04 und ADR-31 ergänzt, ADR-32 neu; `digi-kommunikation.md`); Tests `WertungTest`, `ProbelaufTest`, `tests/digi-ablauf.json`. iOS folgt | Nutzerauftrag |
 | 2026-12-25 | Digi-App iOS: Wertungsmaske nativ, WebView entfernt, Anfragen über das Network-Framework (6.3, ADR-32; `digi-kommunikation.md`); Tests `WertungTests`, `app_texte`. In Xcode noch nicht gebaut | Nutzerauftrag |
 | 2026-12-26 | Linux-Pakete `.rpm` und AppImage (2.1, 7.1): schlankes libcurl mit libssh2 im Paket, eigener Kopf und `AppRun` für das AppImage, Hochladen erst, wenn alle Linux-Pakete fertig sind | Nutzerauftrag |
+| 2026-12-26 | Updates im lokalen Netz teilen (3.2, 5.1, ADR-33): Bibliothek `updatespiegel`, `netz/rundruf` aus `UdpKanal` herausgelöst, Menüpunkt „Updates im lokalen Netz teilen“, Paket nach „Downloads“ laden; Test `tst_updatespiegel` | Nutzerauftrag |

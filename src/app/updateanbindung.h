@@ -1,12 +1,13 @@
 // Updates in der Oberfläche (ADR-30, docs/updates.md): Prüfung beim Start und
 // über „Hilfe → Nach Updates suchen …“ (macOS: im Programmmenü), Rückfrage,
-// Herunterladen mit Fortschritt, Installation mit Neustart.
+// Herunterladen mit Fortschritt, Installation mit Neustart. Pakete kommen möglichst
+// von einem anderen Rechner im lokalen Netz und werden dorthin weitergegeben (ADR-33).
 //
 // Installiert wird nur, solange keine Veranstaltung offen ist: Während eines
 // Turniers beendet sich das Programm nie für ein Update.
 #pragma once
 
-#include "update/update.h"
+#include "update/updateholer.h"
 
 #include <QElapsedTimer>
 #include <QObject>
@@ -33,18 +34,26 @@ public:
 
     static bool beimStart();
     static void setzeBeimStart(bool an);
+    static bool teilen();
+    void setzeTeilen(bool an);
 
 private:
     void geprueft(const Updateauskunft &a);
+    void zeige(const Updateauskunft &a);
     void biete(const Updateangebot &a);
-    void lade(const Updateangebot &a);
+    void lade(const Updateangebot &a, bool nurSpeichern = false);
     void zeigeLadestand();
+    void speichere(const QString &paket);
     void installiere();
     void gescheitert(const QString &fehler);
     bool veranstaltungOffen() const;
 
     Hauptfenster *m_fenster;
-    Updatedienst m_dienst;
+    Updatedienst m_dienst; // fragt den Server
+    Updatespiegel m_spiegel;
+    Updateholer m_holer;
+    Updatevorrat m_vorrat;
+    Updateauskunft m_serverantwort; // gilt, wenn auch die Nachbarn nichts wissen
     QPointer<Updateinstallation> m_installation;
     QPointer<QProgressDialog> m_fortschritt;
     // Download: Takt der Anzeige, Messung und letzter Stand
@@ -53,6 +62,9 @@ private:
     Ladetempo m_tempo;
     QString m_ladeversion;
     qint64 m_geladen = 0, m_gesamt = 0;
+    std::optional<int> m_wartet; // auf den Download eines anderen Rechners, dessen Stand in Prozent
+    bool m_ausNetz = false;
+    bool m_nurSpeichern = false;
     bool m_vonHand = false;
 };
 

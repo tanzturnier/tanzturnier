@@ -106,16 +106,23 @@ QString Updateinstallation::ort()
     return d.absolutePath();
 }
 
+bool Updateinstallation::ausPaket()
+{
+#ifdef TANZTURNIER_PAKET
+    return true;
+#else
+    return false;
+#endif
+}
+
 bool Updateinstallation::moeglich(QString *grund)
 {
-#ifndef TANZTURNIER_PAKET
+    if (ausPaket())
+        return moeglich(ort(), grund);
     // Entwicklungsbau: nie den Bauordner überschreiben.
     if (grund)
         *grund = tr("Dieses Programm stammt nicht aus einem Paket und lässt sich deshalb nicht von selbst aktualisieren.");
     return false;
-#else
-    return moeglich(ort(), grund);
-#endif
 }
 
 bool Updateinstallation::moeglich(const QString &ort, QString *grund)
