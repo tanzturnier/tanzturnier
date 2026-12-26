@@ -1973,6 +1973,39 @@ void zieheVorRundeZurueck(Turnier &t, int ri, int startnummer, bool entschuldigt
         rueckeFuerNach(t, ri, startnummer, nachruecker);
 }
 
+std::string paarFehltHindernis(const Turnier &t, int ri, int nr)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || erfassungsart(t.runden[static_cast<std::size_t>(ri)]) != Erfassungsart::Kreuze)
+        return satz("Ein Paar lässt sich nur in einer Kreuzrunde nachtragen.");
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end())
+        return satz("Nr. %1 steht schon in der Runde.", nr);
+    const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &x) { return x.startnummer == nr; });
+    if (nr <= 0 || m == t.meldungen.end() || m->status == Meldestatus::Abgemeldet)
+        return satz("Nr. %1 ist in diesem Turnier nicht gemeldet.", nr);
+    return {};
+}
+
+bool nimmFehlendesPaarAuf(Turnier &t, int ri, int nr)
+{
+    if (!paarFehltHindernis(t, ri, nr).empty())
+        return false;
+    const std::vector<Nachruecker> nachgerueckt = t.runden[static_cast<std::size_t>(ri)].nachgerueckt;
+    const Rundenauslosung alt = t.runden[static_cast<std::size_t>(ri)].auslosung;
+    for (Meldung &m : t.meldungen)
+        if (m.startnummer == nr && !startet(m))
+            m.anwesenheit = Anwesenheit::Anwesend;
+    rueckeNach(t, ri, {nr});
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    r.nachgerueckt = nachgerueckt; // es fehlte nur auf dem Bogen, nachgerückt ist es nicht
+    if (!alt.gruppen.empty()) {
+        r.auslosung = alt;
+        r.auslosung.gruppen = passeAuslosungAn(alt.gruppen, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()));
+        sortiereGruppen(r.auslosung.gruppen);
+    }
+    return true;
+}
+
 bool wertungGesperrt(const Turnier &t, const Runde &r, int wrId)
 {
     if (verbandDesTurniers(t) != Verband::WDSF)

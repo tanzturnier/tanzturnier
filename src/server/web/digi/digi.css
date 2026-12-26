@@ -382,3 +382,8 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 img.qr { display: block; margin: 0 auto; background: #fff; image-rendering: pixelated; }
 .gut-text { color: var(--gut); font-weight: 700; }
 .warn-text { color: var(--warn); font-weight: 600; }
+
+/* Merkpunkte: nur für den Wertungsrichter, immer eine eigene Zeile unter der Nummer */
+.nummer { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.merk { display: block; font-size: 0.7rem; line-height: 1; letter-spacing: 0.15em; }
+.paarnummer { width: 100%; font-size: 1.6rem; padding: 0.6rem; text-align: center; }

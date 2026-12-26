@@ -615,6 +615,40 @@ int DigiDienst::kreuzvorgabe(const DigiFreigabe &f) const
     return r && istAuswahlrunde(*r) ? r->zuQualifizieren : 0;
 }
 
+bool DigiDienst::merktUndMeldet(const DigiFreigabe &f) const
+{
+    const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
+    return t && f.tanz < 0 && verbandDesTurniers(*t) == Verband::WDSF;
+}
+
+DigiDienst::Antwort DigiDienst::meldePaar(const QString &token, const QString &freigabeId, const QJsonObject &anfrage)
+{
+    Antwort fehler;
+    Sitzung *s = sitzung(token, &fehler);
+    if (!s)
+        return fehler;
+    const DigiFreigabe *f = freigabe(freigabeId);
+    if (!f)
+        return fehlerAntwort(404, "freigabe_unbekannt", QSATZ("Die Runde ist nicht (mehr) zur Wertung freigegeben."));
+    const int wrId = s->wertungsrichterId;
+    if (spalte(f->wertungsrichterIds, wrId) < 0 || wertetNicht(runde(*f), wrId))
+        return fehlerAntwort(403, "nicht_eingeteilt", QSATZ("Sie sind für diese Runde nicht eingeteilt."));
+    if (!f->passt)
+        return fehlerAntwort(409, "runde_geaendert", QSATZ("Die Runde wurde am Turnierrechner geändert."));
+    if (!merktUndMeldet(*f))
+        return fehlerAntwort(409, "nicht_moeglich", QSATZ("Hier lässt sich kein Paar melden."));
+    const int nr = anfrage["startnummer"].toInt();
+    if (const std::string grund = paarFehltHindernis(*findeTurnier(m_veranstaltung, f->turnierId), f->rundenIndex, nr); !grund.empty())
+        return fehlerAntwort(422, "startnummer", q(grund));
+    QJsonObject d = rundenDaten(f->turnierId, f->rundenIndex, f->id);
+    d["wertungsrichterId"] = wrId;
+    d["startnummer"] = nr;
+    protokolliere(QStringLiteral("paar_fehlt"),
+                  QSATZ("%1, %2: Nr. %3 fehlt auf dem Bogen").arg(rundenText(f->turnierId, f->rundenIndex), wrText(wrId)).arg(nr), d);
+    emit paarFehlt(f->turnierId, f->rundenIndex, wrId, nr);
+    return {200, QJsonObject{{"gemeldet", true}, {"startnummer", nr}}};
+}
+
 bool DigiDienst::kreuzzahlFest(const DigiFreigabe &f) const
 {
     const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
@@ -726,6 +760,31 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
     // zum Fingerabdruck passen.
     for (auto it = m_boegen.begin(); it != m_boegen.end();) {
         DigiBogen &b = it->second;
+        // Nur Paare dazugekommen (z. B. eins, das auf dem Bogen fehlte): Der offene Bogen wächst mit,
+        // die bisherigen Wertungen bleiben, zu bestätigen ist neu.
+        if (b.turnierId == turnierId && b.rundenIndex == rundenIndex && tanz < 0 && b.tanz < 0 && !b.abgesendet && b.taenze == neu.taenze
+            && b.startnummern.size() < neu.startnummern.size()
+            && std::all_of(b.startnummern.begin(), b.startnummern.end(), [&](int nr) { return spalte(neu.startnummern, nr) >= 0; })) {
+            const auto erweitere = [&](std::vector<std::vector<int>> &zeilen, int leer) {
+                for (auto &z : zeilen) {
+                    std::vector<int> n(neu.startnummern.size(), leer);
+                    for (std::size_t s = 0; s < z.size() && s < b.startnummern.size(); ++s)
+                        n[static_cast<std::size_t>(spalte(neu.startnummern, b.startnummern[s]))] = z[s];
+                    z = std::move(n);
+                }
+            };
+            erweitere(b.werte, 0);
+            erweitere(b.punkte, -1);
+            b.startnummern = neu.startnummern;
+            b.fest.clear();
+            b.unterschrift.clear();
+            ++b.revision;
+            QJsonObject d = rundenDaten(turnierId, rundenIndex, neu.id);
+            d["wertungsrichterId"] = b.wertungsrichterId;
+            d["werte"] = alsJson(b.werte);
+            protokolliere(QStringLiteral("bogen_angepasst"),
+                          QSATZ("%1, %2: Bogen an die geänderte Paarliste angepasst").arg(rundenText(turnierId, rundenIndex), wrText(b.wertungsrichterId)), d);
+        }
         if (b.turnierId == turnierId && b.rundenIndex == rundenIndex
             && (b.tanz == tanz || (b.tanz < 0) != (tanz < 0) || verwerfeTaenze.count(b.tanz))) {
             const bool behalten = b.tanz == tanz && b.startnummern == neu.startnummern && b.taenze == neu.taenze
@@ -2002,6 +2061,11 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
     if (kreuzzahlFest(f))
         o["kreuzzahlFest"] = true;
+    if (merktUndMeldet(f)) {
+        o["merkpunkte"] = true;
+        if (!plaetze && r->einzelvortrag == false)
+            o["paarMelden"] = true;
+    }
 
     std::vector<int> sortiert = r->startnummern;
     std::sort(sortiert.begin(), sortiert.end());

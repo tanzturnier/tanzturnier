@@ -79,6 +79,10 @@ const TEXTE = {
     absendenText: "Nach dem Absenden ist die Wertung gesperrt. Änderungen nur nach Freigabe am Turnierrechner.",
     abweichungTitel: "Kreuzzahl weicht ab",
     abweichungText: "Die Kreuzzahl entspricht nicht der Vorgabe:",
+    merkpunkte: "Lange auf eine Nummer drücken: Merkpunkt (nur für Sie, zählt nicht)", merkpunkteNr: "Auf die Nummer tippen: Merkpunkt (nur für Sie, zählt nicht)",
+    paarFehlt: "Paar fehlt", paarFehltText: "Tanzt ein Paar, das hier fehlt? Startnummer eingeben. Der Turnierrechner nimmt es auf, danach erscheint es bei allen Wertungsrichtern.",
+    paarMelden: "Melden", paarGemeldet: "Nr. {0} ist gemeldet. Bitte weiterwerten, das Paar erscheint, sobald der Turnierrechner es aufgenommen hat.",
+    paarNichtGemeldet: "Nr. {0} konnte nicht gemeldet werden. Bitte der Turnierleitung Bescheid geben.",
     kreuzzahlFest: "Bei diesem Turnier muss die Kreuzzahl genau stimmen. Erst dann lässt sich der Tanz bestätigen.",
     trotzdem: "Trotzdem absenden",
     zurWertung: "Zurück zur Wertung",
@@ -208,6 +212,10 @@ const TEXTE = {
     absendenText: "Once submitted, your marks are locked. They can only be changed after being released at the competition computer.",
     abweichungTitel: "Number of marks differs",
     abweichungText: "The number of marks does not match the required number:",
+    merkpunkte: "Press and hold a number: remember point (for you only, does not count)", merkpunkteNr: "Tap the number: remember point (for you only, does not count)",
+    paarFehlt: "Couple missing", paarFehltText: "Is a couple dancing that is missing here? Enter its number. The scrutineer adds it, then it appears for all adjudicators.",
+    paarMelden: "Report", paarGemeldet: "No. {0} has been reported. Please keep judging; the couple appears as soon as the scrutineer has added it.",
+    paarNichtGemeldet: "No. {0} could not be reported. Please tell the chairperson.",
     kreuzzahlFest: "This competition requires the exact number of marks. Only then can the dance be confirmed.",
     trotzdem: "Submit anyway",
     zurWertung: "Back to judging",
@@ -384,7 +392,11 @@ function uebernimmAlteBoegen() {
     const neu = runden().find((r) => r.passt && r.turnierId === alt.runde.turnierId && r.runde === alt.runde.runde && (r.tanz === undefined ? null : r.tanz) === alt.runde.tanz);
     if (!neu || speicher.lies(bogenSchluessel(neu.freigabe), null)) continue;
     if (alt.runde.abdruck === abdruck(neu)) { if (!offen) continue; alt.gesendet = 0; speichereBogen(neu, alt); }
-    else Z.hinweise[neu.freigabe] = "nichtUebertragen";
+    else {
+      // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
+      if (offen || !neu.bogen) Z.hinweise[neu.freigabe] = "nichtUebertragen";
+      if (alt.merk) speichereBogen(neu, Object.assign(leererBogen(neu), { merk: alt.merk }));
+    }
     speicher.weg(schluessel);
   }
 }
@@ -1430,6 +1442,58 @@ function ansichtPunkte(runde, b) {
   return box;
 }
 
+// Merkpunkte (WDSF 7.17): 0 bis 3 Punkte je Paar und Tanz als Gedächtnisstütze. Sie bleiben auf dem
+// Gerät, werden nie gesendet und werden nie zu einem Kreuz (7.7).
+const MERK_MAX = 3;
+function merkpunkte(b, i, nr) { return (b.merk && b.merk[i + ":" + nr]) || 0; }
+function merkeWeiter(b, i, nr) {
+  const n = (merkpunkte(b, i, nr) + 1) % (MERK_MAX + 1);
+  b.merk = Object.assign({}, b.merk);
+  if (n) b.merk[i + ":" + nr] = n; else delete b.merk[i + ":" + nr];
+  return n;
+}
+function zeigeMerk(knoten, n) {
+  if (!n) return;
+  const m = el("span", "merk", "●".repeat(n));
+  m.setAttribute("aria-hidden", "true");
+  knoten.appendChild(m);
+}
+function merke(runde, i, nr) {
+  const neu = bogenVon(runde);
+  merkeWeiter(neu, i, nr);
+  speichereBogen(runde, neu); // keine neue Revision: nichts zu senden
+  zeichne();
+}
+// Langer Druck merkt, der kurze Tipp danach zählt nicht mehr als Kreuz.
+let druckUhr = null, langGedrueckt = false;
+function beiLangemDruck(k, aktion) {
+  const aus = () => { clearTimeout(druckUhr); druckUhr = null; };
+  k.addEventListener("pointerdown", () => { langGedrueckt = false; aus(); druckUhr = setTimeout(() => { langGedrueckt = true; druckUhr = null; aktion(); }, 550); });
+  for (const e of ["pointerup", "pointercancel", "pointerleave"]) k.addEventListener(e, aus);
+  k.addEventListener("contextmenu", (e) => { e.preventDefault(); if (e.button === 2 && !langGedrueckt) { aus(); aktion(); } });
+}
+// Fehlendes Paar melden (WDSF 7.21).
+function paarFehltKnopf(runde) {
+  return knopf(t("paarFehlt"), "knopf klein paar-fehlt", () => {
+    const feld = el("input", "paarnummer");
+    feld.type = "text"; feld.inputMode = "numeric"; feld.maxLength = 4; feld.autocomplete = "off";
+    feld.setAttribute("aria-label", t("paarFehlt"));
+    zeigeDialog(t("paarFehlt"), [el("p", "", t("paarFehltText")), feld], [
+      [t("paarMelden"), "knopf haupt breit", async () => {
+        const nr = parseInt(feld.value, 10);
+        if (!(nr > 0)) return;
+        const a = await api("POST", "/api/digi/v1/runde/" + encodeURIComponent(runde.freigabe) + "/paar", { startnummer: nr });
+        if (a.status === 401) { sitzungVerloren(a); return; }
+        const ok = a.status === 200 && a.json.gemeldet;
+        zeigeDialog(t("paarFehlt"), [el("p", ok ? "" : "meldung fehler", ok ? t("paarGemeldet", nr) : a.status === 422 ? fehlerText(a.json, a.status) : t("paarNichtGemeldet", nr))],
+                    [[t("zurWertung"), "knopf haupt breit", () => {}]]);
+      }],
+      [t("abbrechen"), "knopf breit", () => {}],
+    ]);
+    feld.focus();
+  });
+}
+
 function ansichtKreuze(runde, b) {
   const box = el("div");
   const i = Z.tanz;
@@ -1452,17 +1516,24 @@ function ansichtKreuze(runde, b) {
     const s = runde.startnummern.indexOf(nr);
     const aus = ausgefallen.has(nr);
     const k = knopf(nr, "nummer" + (b.werte[i][s] === 1 ? " an" : "") + (aus ? " aus" : ""), () => {
+      if (langGedrueckt) { langGedrueckt = false; return; }
       const neu = bogenVon(runde);
       neu.werte[i][s] = neu.werte[i][s] === 1 ? 0 : 1;
       geaendert(runde, neu);
       zeichne();
     });
     if (runde.gebiete && !aus) k.appendChild(el("small", "punktzahl", punktsummen(runde, b)[s]));
+    if (runde.merkpunkte && !aus) {
+      zeigeMerk(k, merkpunkte(b, i, nr));
+      beiLangemDruck(k, () => merke(runde, i, nr));
+    }
     k.setAttribute("aria-pressed", b.werte[i][s] === 1 ? "true" : "false");
     if (aus && b.werte[i][s] !== 1) k.disabled = true; // ein schon gesetztes Kreuz darf weg und neu vergeben werden
     raster.appendChild(k);
   }
   box.appendChild(raster);
+  if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
+  if (runde.paarMelden) box.appendChild(paarFehltKnopf(runde));
   const st = kreuzStand(runde, b.werte[i]);
   const zaehler = el("div", "zaehler " + (st.ok ? "gut" : st.n > st.v && st.v ? "warn" : ""),
                      st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n));
@@ -1484,6 +1555,11 @@ function ansichtPlaetze(runde, b) {
     const zeile = el("div", "platzzeile" + (eigener && !aus.has(nr) && st.doppelt.includes(eigener) ? " doppelt" : ""));
     zeile.appendChild(el("div", "nr", nr));
     if (aus.has(nr)) { zeile.classList.add("aus"); zeile.appendChild(el("span", "hinweis", t("ausgefallen"))); box.appendChild(zeile); continue; }
+    if (runde.merkpunkte) {
+      const feld = zeile.querySelector(".nr");
+      zeigeMerk(feld, merkpunkte(b, i, nr));
+      feld.addEventListener("click", () => merke(runde, i, nr));
+    }
     if (runde.gebiete) zeile.querySelector(".nr").appendChild(el("small", "punktzahl", punktsummen(runde, b)[s]));
     const knoepfe = el("div", "platzknoepfe");
     // Bis 7 Plätze in einer Zeile, sonst zwei gleich lange Zeilen (per CSSOM, CSP-verträglich).
@@ -1502,6 +1578,7 @@ function ansichtPlaetze(runde, b) {
     zeile.appendChild(knoepfe);
     box.appendChild(zeile);
   }
+  if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkteNr")));
   let text = st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n);
   const zaehler = el("div", "zaehler " + (st.ok ? "gut" : st.doppelt.length ? "fehler" : ""), text);
   const details = st.doppelt.map((p) => t("platzDoppelt", p)).concat(st.vergeben ? st.fehlt.map((p) => t("platzFehlt", p)) : []);

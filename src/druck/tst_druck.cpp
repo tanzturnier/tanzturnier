@@ -1463,7 +1463,7 @@ private slots:
     // WDSF-Zertifizierung 3.10: alle Offiziellen eines Turniers mit Funktion, Buchstabe, Name und Land.
     void offizielleDesTurniers()
     {
-        const Dokument d = erzeuge(mitRunden(), {Liste::OffizielleDesTurniers, 0, -1, 1, DruckSprache::Englisch});
+        const Dokument d = erzeuge(mitRunden(), {.liste = Liste::OffizielleDesTurniers, .sprache = DruckSprache::Englisch});
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
         QCOMPARE(d.abschnitte[0].zeilen.size(), 2 + 5);
         QCOMPARE(d.abschnitte[0].zeilen[0].zellen.mid(1, 2), QStringList({"Tom Leiter", "GER"}));

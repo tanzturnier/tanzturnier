@@ -214,6 +214,8 @@ public:
     void pruefeEsvMeldestand();         // Hinweis beim Öffnen, wenn der finale Stand fehlt
     void wdsfUebernehmen();
     void wdsfAktualisieren(); // alle WDSF-Turniere der Veranstaltung
+    // Vom Gerät gemeldetes Paar in die laufende Runde nehmen und die Bögen neu freigeben (WDSF 7.21).
+    bool nimmFehlendesPaarAuf(int turnierId, int rundenIndex, int startnummer, const QString &wer);
     void wdsfLizenzen();      // Bestand herunterladen, Lizenzen prüfen, im Bestand suchen
     void wdsfRangliste();     // Weltrangliste und Sternpaare zum gewählten Turnier
     // Vorerst aus: Bei der WDSF wird nur abgerufen, nichts gesendet. Ohne diese Freigabe gibt es keinen

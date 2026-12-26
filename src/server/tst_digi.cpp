@@ -5,7 +5,9 @@
 #include "server/digidienst.h"
 
 #include "daten/regelwerkdatei.h"
+#include "kern/ablauf.h"
 #include "kern/engine.h"
+#include "kern/stammdaten.h"
 #include "kern/regelfassung.h"
 
 #include <QDir>
@@ -951,6 +953,54 @@ private slots:
         const std::vector<std::vector<int>> drei = {{8, 6, 9}, {7, 6, 8}};
         QCOMPARE(d.sendeAb(s2, ende, anfrage(1, {1, 3, 2}, drei)).status, 409);
         QCOMPARE(d.sendeAb(s2, ende, anfrage(1, {2, 3, 1}, drei)).status, 200);
+    }
+
+    // WDSF 7.17 und 7.21: Merkpunkte nur am Gerät, fehlendes Paar melden, der Bogen wächst mit.
+    void fehlendesPaarMelden()
+    {
+        Veranstaltung v = erfunden();
+        Turnier &t = v.turniere[0];
+        const std::vector<int> felder = t.runden[0].startnummern;
+        m_server.digi().zuruecksetzen();
+        m_server.setzeVeranstaltung(v);
+        m_freigabeVorrunde = m_server.digi().gibFrei(7, 0);
+        const QString a = anmelden(1, "gA");
+        const QString pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
+        QVERIFY(!sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject().contains("merkpunkte"));
+        QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", 999}}, a).status, 409); // DTV: gibt es nicht
+        t.zulassung = "WDSF";
+        Meldung m = t.meldungen.front();
+        m.startnummer = felder.front() + 500;
+        m.anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        t.meldungen.push_back(m);
+        m_server.setzeVeranstaltung(v);
+        const QJsonObject runde = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject();
+        QVERIFY(runde["merkpunkte"].toBool() && runde["paarMelden"].toBool());
+        QSignalSpy gemeldet(&m_server.digi(), &DigiDienst::paarFehlt);
+        QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", felder.front()}}, a).status, 422);
+        QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", 9999}}, a).status, 422);
+        QCOMPARE(gemeldet.size(), 0);
+        QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", m.startnummer}}, a).status, 200);
+        QCOMPARE(gemeldet.size(), 1);
+        QCOMPARE(gemeldet[0][3].toInt(), m.startnummer);
+
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 20}, {"werte", matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}})}}, a).status, 200);
+        const int revision = m_server.digi().bogen(7, 0, 1)->revision;
+        QVERIFY(nimmFehlendesPaarAuf(t, 0, m.startnummer));
+        QVERIFY(!nimmFehlendesPaarAuf(t, 0, m.startnummer));
+        QVERIFY(startet(t.meldungen.back()));
+        QVERIFY(t.runden[0].nachgerueckt.empty());
+        m_server.setzeVeranstaltung(v);
+        const QString neu = m_server.digi().gibFrei(7, 0);
+        QVERIFY(!neu.isEmpty() && neu != m_freigabeVorrunde);
+        const DigiBogen *b = m_server.digi().bogen(7, 0, 1);
+        QVERIFY(b);
+        QCOMPARE(b->freigabeId, neu);
+        QCOMPARE(b->startnummern, t.runden[0].startnummern);
+        QCOMPARE(b->werte, (std::vector<std::vector<int>>{{1, 0, 1, 0, 1, 0, 0}, {0, 1, 0, 1, 1, 0, 0}}));
+        QVERIFY(b->revision > revision);
+        const QJsonArray runden = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray();
+        QCOMPARE(runden[0].toObject()["bogen"].toObject()["werte"].toArray()[0].toArray().size(), 7);
     }
 
     void cleanupTestCase() { m_server.stoppe(); }
