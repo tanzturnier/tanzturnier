@@ -396,7 +396,8 @@ function uebernimmAlteBoegen() {
     else {
       // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
       if (offen || !neu.bogen) Z.hinweise[neu.freigabe] = "nichtUebertragen";
-      if (alt.merk) speichereBogen(neu, Object.assign(leererBogen(neu), { merk: alt.merk }));
+      const taenze = (a) => JSON.stringify(JSON.parse(a)[2]); // andere Tänze: Die Punkte gehörten zum falschen Tanz
+      if (alt.merk && taenze(alt.runde.abdruck) === taenze(abdruck(neu))) speichereBogen(neu, Object.assign(leererBogen(neu), { merk: alt.merk }));
     }
     speicher.weg(schluessel);
   }
