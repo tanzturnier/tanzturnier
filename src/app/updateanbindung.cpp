@@ -8,14 +8,21 @@
 #include <QApplication>
 #include <QDateTime>
 #include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFileInfo>
+#include <QHeaderView>
+#include <QLabel>
 #include <QMenu>
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QTableWidget>
+#include <QToolButton>
+#include <QVBoxLayout>
 
 #include <utility>
 
@@ -32,12 +39,40 @@ constexpr int kWiederFrist = 3600;                 // s: Die Installation wartet
 constexpr int kVorgabeWarten = 2000;               // ms: ein anderer Dialog ist offen
 constexpr int kVorgabeErneut = 60000;              // ms: noch nirgends zu bekommen
 constexpr int kVonSelbst = 60;                     // s: niemand am Rechner
+constexpr int kFertigZeigen = 15000;               // ms
 constexpr int kStartVerzoegerung = 2500; // ms: erst das Fenster, dann das Netz
 // ms nach dem Start: Bis dahin hat sich ein Hauptrechner im Netz einmal gemeldet. Dessen Version zählt.
 constexpr int kNachAnkuendigung = 2 * int(netz::Zeiten().ankuendigungMs) + 1000;
 constexpr int kAnzeigetakt = 500;        // ms: Tempo und Restzeit bleiben lesbar
 
 bool netzErlaubt() { return qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0; }
+
+QString systemName(const QString &system)
+{
+    static const QHash<QString, QString> namen{{QStringLiteral("windows-x64"), QStringLiteral("Windows (x64)")},
+                                               {QStringLiteral("windows-arm64"), QStringLiteral("Windows (ARM)")},
+                                               {QStringLiteral("mac"), QStringLiteral("Mac (Apple)")},
+                                               {QStringLiteral("mac-intel"), QStringLiteral("Mac (Intel)")},
+                                               {QStringLiteral("linux-deb"), QStringLiteral("Linux (.deb)")},
+                                               {QStringLiteral("linux-rpm"), QStringLiteral("Linux (.rpm)")},
+                                               {QStringLiteral("linux-appimage"), QStringLiteral("Linux (AppImage)")}};
+    return namen.value(system, system);
+}
+
+QString paketstand(const Updatevorrat::Eintrag &e)
+{
+    using Z = Updatevorrat::Eintrag::Zustand;
+    const QString prozent = e.prozent < 0 ? QString() : UpdateAnbindung::tr(" · %1 %").arg(e.prozent);
+    switch (e.zustand) {
+    case Z::Geplant: return UpdateAnbindung::tr("folgt");
+    case Z::Wartet: return UpdateAnbindung::tr("Ein anderer Rechner lädt es gerade") + prozent;
+    case Z::Laedt: return (e.ausNetz ? UpdateAnbindung::tr("Lädt aus dem lokalen Netz") : UpdateAnbindung::tr("Lädt aus dem Internet")) + prozent;
+    case Z::Da: return UpdateAnbindung::tr("liegt bereit");
+    case Z::KeinPaket: return UpdateAnbindung::tr("Für dieses System gibt es kein Paket");
+    case Z::Fehlt: return UpdateAnbindung::tr("fehlt: %1").arg(e.grund);
+    }
+    return {};
+}
 
 QString menge(qint64 bytes) { return anzeigeLocale().formattedDataSize(bytes, 1, QLocale::DataSizeSIFormat); }
 } // namespace
@@ -70,6 +105,15 @@ UpdateAnbindung::UpdateAnbindung(Hauptfenster *fenster)
         if (m_fortschritt && gesamt > 0)
             m_fortschritt->setValue(int(n * 100 / gesamt));
     });
+    m_vorratAnzeige = new QToolButton;
+    m_vorratAnzeige->setObjectName(QStringLiteral("updateVorrat"));
+    m_vorratAnzeige->setAutoRaise(true);
+    m_vorratAnzeige->hide();
+    fenster->statusBar()->addPermanentWidget(m_vorratAnzeige);
+    connect(m_vorratAnzeige, &QToolButton::clicked, this, &UpdateAnbindung::zeigePakete);
+    m_vorratAus.setSingleShot(true);
+    connect(&m_vorratAus, &QTimer::timeout, m_vorratAnzeige, &QWidget::hide);
+    connect(&m_vorrat, &Updatevorrat::geaendert, this, &UpdateAnbindung::zeigeVorrat);
     m_takt.setInterval(kAnzeigetakt);
     connect(&m_takt, &QTimer::timeout, this, &UpdateAnbindung::zeigeLadestand);
     connect(&m_holer, &Updateholer::geladen, this, [this](const QString &pfad) {
@@ -105,6 +149,7 @@ void UpdateAnbindung::setzeTeilen(bool an)
         m_vorrat.brichAb();
         m_spiegel.stoppe();
     }
+    zeigeVorrat();
 }
 
 void UpdateAnbindung::baueMenue(QMenu *hilfe)
@@ -124,6 +169,9 @@ void UpdateAnbindung::baueMenue(QMenu *hilfe)
     netz->setCheckable(true);
     netz->setChecked(teilen());
     connect(netz, &QAction::toggled, this, &UpdateAnbindung::setzeTeilen);
+    QAction *pakete = hilfe->addAction(tr("&Pakete für andere Rechner …"), this, &UpdateAnbindung::zeigePakete);
+    pakete->setObjectName(QStringLiteral("updatePakete"));
+    pakete->setMenuRole(QAction::NoRole);
 }
 
 void UpdateAnbindung::pruefeBeimStart()
@@ -316,6 +364,108 @@ void UpdateAnbindung::zeigeLadestand()
     m_fortschritt->setLabelText((m_ausNetz ? tr("Version %1 wird aus dem lokalen Netz geladen …") : tr("Version %1 wird heruntergeladen …"))
                                     .arg(m_ladeversion)
                                 + QLatin1Char('\n') + stand + QLatin1Char('\n') + dauer);
+}
+
+// Anzeige in der Statusleiste: nur wenn wirklich etwas geladen wird oder am Ende etwas fehlt.
+void UpdateAnbindung::zeigeVorrat()
+{
+    using Z = Updatevorrat::Eintrag::Zustand;
+    const auto &stand = m_vorrat.stand();
+    int da = 0, gesamt = 0;
+    bool fehlt = false;
+    QString laeuft; // Prozent des laufenden Downloads
+    bool taetig = false;
+    QStringList tip;
+    for (auto i = stand.begin(); i != stand.end(); ++i) {
+        const Updatevorrat::Eintrag &e = *i;
+        if (e.zustand == Z::KeinPaket)
+            continue;
+        ++gesamt;
+        da += e.zustand == Z::Da;
+        fehlt = fehlt || e.zustand == Z::Fehlt;
+        if (e.zustand == Z::Laedt || e.zustand == Z::Wartet) {
+            taetig = true;
+            laeuft = e.zustand == Z::Wartet ? tr(" · wartet") : e.prozent < 0 ? QString() : tr(" · %1 %").arg(e.prozent);
+        }
+        if (e.zustand != Z::Da && e.zustand != Z::Geplant)
+            tip << QStringLiteral("%1 %2: %3").arg(systemName(i.key()), e.version, paketstand(e)).simplified();
+    }
+    m_vorratAus.stop();
+    // Zwischen zwei Paketen stehen lassen, sonst flackert es.
+    const bool zeigen = m_vorrat.laeuft() ? taetig || m_vorratAnzeige->isVisibleTo(m_fenster->statusBar())
+                                          : gesamt > 0 && (fehlt || m_vorrat.hatGeladen());
+    if (m_vorrat.laeuft() || fehlt) {
+        m_vorratAnzeige->setText(tr("Pakete für andere Rechner: %1 von %2").arg(da).arg(gesamt) + laeuft);
+    } else {
+        m_vorratAnzeige->setText(tr("Alle Pakete liegen bereit"));
+        if (zeigen)
+            m_vorratAus.start(kFertigZeigen);
+    }
+    tip << tr("Klicken für die Übersicht");
+    m_vorratAnzeige->setToolTip(tip.join(QLatin1Char('\n')));
+    m_vorratAnzeige->setVisible(zeigen);
+}
+
+void UpdateAnbindung::zeigePakete()
+{
+    if (m_paketDialog) {
+        m_paketDialog->raise();
+        m_paketDialog->activateWindow();
+        return;
+    }
+    auto *dlg = new QDialog(m_fenster);
+    m_paketDialog = dlg;
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setObjectName(QStringLiteral("updatePaketDialog"));
+    dlg->setWindowTitle(tr("Pakete für andere Rechner"));
+    dlg->resize(680, 360);
+    auto *lay = new QVBoxLayout(dlg);
+    auto *kopf = new QLabel;
+    kopf->setWordWrap(true);
+    lay->addWidget(kopf);
+    const QStringList systeme = updateSysteme();
+    auto *tab = new QTableWidget(int(systeme.size()), 3);
+    tab->setHorizontalHeaderLabels({tr("System"), tr("Version"), tr("Stand")});
+    tab->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    tab->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    tab->verticalHeader()->hide();
+    tab->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tab->setSelectionMode(QAbstractItemView::NoSelection);
+    for (int z = 0; z < tab->rowCount(); ++z)
+        for (int s = 0; s < 3; ++s)
+            tab->setItem(z, s, new QTableWidgetItem(s ? QString() : systemName(systeme.at(z))));
+    lay->addWidget(tab, 1);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Close);
+    QPushButton *laden = knoepfe->addButton(tr("Fehlende laden"), QDialogButtonBox::ActionRole);
+    connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);
+    connect(laden, &QPushButton::clicked, this, [this] {
+        if (!m_fortschritt)
+            m_vorrat.starte();
+    });
+    lay->addWidget(knoepfe);
+    const auto fuelle = [this, kopf, tab, laden, systeme] {
+        kopf->setText(m_spiegel.aktiv() ? tr("Diese Pakete gibt der Rechner im lokalen Netz weiter. Andere brauchen sie dann nicht aus dem Internet zu laden.")
+                                        : tr("Das Teilen ist abgeschaltet („Updates im lokalen Netz teilen“) oder im Netz nicht möglich."));
+        laden->setEnabled(m_spiegel.aktiv() && !m_vorrat.laeuft());
+        const auto &stand = m_vorrat.stand();
+        for (int z = 0; z < systeme.size(); ++z) {
+            const QString vorhanden = m_spiegel.neueste(systeme.at(z));
+            Updatevorrat::Eintrag e = stand.value(systeme.at(z));
+            QString text = paketstand(e);
+            if (stand.isEmpty()) { // in dieser Sitzung noch nicht gesucht
+                e.version = vorhanden;
+                text = vorhanden.isEmpty() ? tr("nicht vorhanden") : tr("liegt bereit");
+            } else if (e.zustand != Updatevorrat::Eintrag::Zustand::Da && !vorhanden.isEmpty()) {
+                text += tr(" (bereit liegt Version %1)").arg(vorhanden);
+            }
+            tab->item(z, 1)->setText(e.version);
+            tab->item(z, 2)->setText(text);
+            tab->item(z, 2)->setToolTip(text);
+        }
+    };
+    connect(&m_vorrat, &Updatevorrat::geaendert, dlg, fuelle);
+    fuelle();
+    dlg->show();
 }
 
 void UpdateAnbindung::speichere(const QString &paket)

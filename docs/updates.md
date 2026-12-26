@@ -120,6 +120,8 @@ Damit auf einer Veranstaltung nicht jeder Rechner dieselben Pakete aus dem Inter
 
 Der Vorrat läuft einmal je Programmstart oder Suche von Hand. Er holt nichts aus dem Internet, wenn das System die Verbindung als getaktet meldet, und nichts, wenn danach weniger als 2 GB frei wären. Entwicklungsbauten legen keinen Vorrat an, außer mit `TANZTURNIER_UPDATE_VORRAT=1`. Die Digi-App ist nicht dabei, sie sucht keine Updates.
 
+**Anzeige:** Solange Pakete geladen werden, steht rechts in der Statusleiste „Pakete für andere Rechner: 3 von 6 · 45 %“. Gezählt werden nur Systeme, für die es ein Paket gibt. Danach erscheint für 15 Sekunden „Alle Pakete liegen bereit“. Fehlt etwas, bleibt die Anzeige stehen, der Tooltip nennt den Grund. Ein Klick oder „Hilfe → Pakete für andere Rechner …“ öffnet die Übersicht je System mit Version und Stand; „Fehlende laden“ sucht noch einmal.
+
 **Datenmenge:** Ein einzelner Rechner lädt bei jeder neuen Version alle sieben Pakete. Am meisten bringt es deshalb, einen Rechner schon zu Hause zu aktualisieren, laufen zu lassen, bis der Vorrat steht, und mitzunehmen.
 
 | | |

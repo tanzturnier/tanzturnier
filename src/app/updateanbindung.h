@@ -17,8 +17,10 @@
 #include <QPointer>
 #include <QTimer>
 
+class QDialog;
 class QMenu;
 class QProgressDialog;
+class QToolButton;
 
 namespace tz {
 
@@ -34,6 +36,7 @@ public:
     // TANZTURNIER_KEIN_NETZ=1 oder abgewähltem Menüpunkt.
     void pruefeBeimStart();
     void pruefeVonHand();
+    void zeigePakete(); // Übersicht: welche Pakete dieser Rechner weitergeben kann
     // Der Hauptrechner arbeitet mit dieser Version (Netzbetrieb::programmVorgabe).
     void vorgabe(const QString &version, bool vereinbar, bool schonVerbunden);
 
@@ -48,6 +51,7 @@ private:
     void biete(const Updateangebot &a);
     void lade(const Updateangebot &a, bool nurSpeichern = false);
     void zeigeLadestand();
+    void zeigeVorrat();
     void speichere(const QString &paket);
     void installiere();
     void gescheitert(const QString &fehler);
@@ -82,6 +86,9 @@ private:
     QString m_verschoben; // diese Vorgabe nicht noch einmal von selbst anbieten
     Netzziel m_ziel;      // dorthin zurück
     QTimer m_vorgabeTakt;
+    QToolButton *m_vorratAnzeige; // Statusleiste
+    QTimer m_vorratAus;           // „Alle Pakete liegen bereit“ wieder wegnehmen
+    QPointer<QDialog> m_paketDialog;
     QElapsedTimer m_seitStart;
     bool m_vereinbar = true, m_schonVerbunden = false;
     bool m_fragtVorgabe = false;

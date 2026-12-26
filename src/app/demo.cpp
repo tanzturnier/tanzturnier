@@ -953,11 +953,10 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
            QStringLiteral("Auswahl: leerer Veranstaltungsordner, Auswahl wird gezeigt"));
     AuswahlSeite *a = f.auswahlSeite();
     {
-        const QToolButton *k = a->knopfSprache();
-        const QList<QAction *> l = k->menu()->actions();
-        pruefe(!k->icon().isNull() && k->text() == QStringLiteral("Deutsch") && l.size() == 2 && l[0]->isChecked()
-                   && l[1]->text() == QStringLiteral("English") && !l[0]->icon().isNull() && !l[1]->icon().isNull(),
-               QStringLiteral("Auswahl: Sprachknopf mit Flagge, Menü mit Deutsch und English"));
+        const QComboBox *k = a->feldSprache();
+        pruefe(k->count() == 2 && k->currentText() == QStringLiteral("Deutsch") && k->itemText(1) == QStringLiteral("English")
+                   && !k->itemIcon(0).isNull() && !k->itemIcon(1).isNull(),
+               QStringLiteral("Auswahl: Sprachfeld mit Flagge, Deutsch und English"));
     }
     QString fehler;
     const QString pfad = a->neueVeranstaltung(QStringLiteral("Frühjahrspokal 2027"), QStringLiteral("2027-03-20"),
@@ -975,7 +974,8 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     const QString zweite = a->neueVeranstaltung(QStringLiteral("Herbstball"), QStringLiteral("2026-10-03"),
                                                 QStringLiteral("Probedorf"), &fehler);
     const auto &e = a->eintraege();
-    pruefe(!pfad.isEmpty() && QFileInfo::exists(pfad) && QFileInfo(pfad).absolutePath() == QDir(ordner).absolutePath()
+    pruefe(!pfad.isEmpty() && QFileInfo::exists(pfad) && ordner::imEigenenOrdner(pfad)
+               && ordner::ordnerVon(pfad) == QDir(ordner).absolutePath()
                && e.size() == 2 && e[0].pfad == pfad && e[0].titel == QStringLiteral("Frühjahrspokal 2027")
                && e[0].ort == QStringLiteral("Musterstadt") && e[0].turniere == 0 && e[1].pfad == zweite
                && a->tabelle()->rowCount() == 2,
@@ -1276,8 +1276,9 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     starterauswahlTest();
 
     // Speicherfehler: Ordner schreibgeschützt, Speichern muss sichtbar scheitern.
-    const auto rechte = QFile::permissions(ordner);
-    QFile::setPermissions(ordner, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+    const QString eigenerOrdner = QFileInfo(f.pfad()).absolutePath();
+    const auto rechte = QFile::permissions(eigenerOrdner);
+    QFile::setPermissions(eigenerOrdner, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
     f.zeigeSeite(Seitenart::Turniere);
     ts->verschiebe(0, 1);
     QString speicherFehler;
@@ -1288,7 +1289,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
 #else
     const bool gescheitert = !f.speichereJetzt(&speicherFehler) && f.geaendert() && !speicherFehler.isEmpty();
 #endif
-    QFile::setPermissions(ordner, rechte);
+    QFile::setPermissions(eigenerOrdner, rechte);
     warte();
     for (QWidget *top : QApplication::topLevelWidgets())
         if (auto *box = qobject_cast<QMessageBox *>(top); box && box->isVisible())
@@ -1306,7 +1307,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
             Hauptfenster neu;
             neu.setzeVeranstaltungsordner(f.veranstaltungsordner(), false);
             neu.zeigeAuswahl();
-            return neu.menuBar()->actions().value(0)->text() + u'|' + neu.auswahlSeite()->knopfSprache()->text();
+            return neu.menuBar()->actions().value(0)->text() + u'|' + neu.auswahlSeite()->feldSprache()->currentText();
         };
         richteSpracheEin(Oberflaechensprache::Englisch);
         const QString englisch = dateimenue();

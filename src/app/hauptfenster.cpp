@@ -998,6 +998,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_arbeit = split;
 
     m_auswahl = new AuswahlSeite;
+    connect(m_auswahl, &AuswahlSeite::eingeordnet, this,
+            [this](const QString &meldung) { statusBar()->showMessage(meldung, 15000); });
     connect(m_auswahl, &AuswahlSeite::oeffnen, this, [this](const QString &pfad) {
         QString meldung;
         if (!oeffneVeranstaltungsdatei(pfad, &meldung))
@@ -1767,13 +1769,12 @@ void Hauptfenster::verbindeRahmen()
     connect(m_rahmen, &NativRahmen::aktion, this, [this](const QString &name) {
         if (zeigtAuswahl())
             return;
+        // Was gerade nicht geht, zeigt die Leiste nicht (schalteNebenAktionen).
         if (name == QLatin1String("checkin"))
             oeffneCheckinHeute();
-        else if (m_nurAnsicht)
-            statusBar()->showMessage(nurAnsichtText(), 6000);
         else if (name == QLatin1String("neu"))
             neuesTurnier();
-        else if (name == QLatin1String("drucken"))
+        else if (name == QLatin1String("drucken")) // rein lesend, auch „nur Ansicht“
             oeffneDruckDialog(gewaehltesTurnier(), -1);
     });
 }
@@ -2726,8 +2727,8 @@ bool Hauptfenster::zeigeAuswahl()
     setzeVeranstaltung(Veranstaltung{});
     m_speicherStatus->clear();
     veranstaltungsordner(); // Ordner beim ersten Mal aus den Einstellungen
-    m_auswahl->aktualisiere();
-    m_auswahl->markiere(vorher);
+    // Hier ist sicher nichts geöffnet: Dateien aus früheren Fassungen bekommen ihren Ordner.
+    m_auswahl->markiere(m_auswahl->raeumeEin(vorher));
     m_zentral->setCurrentWidget(m_auswahl);
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(false);
@@ -2987,7 +2988,7 @@ void Hauptfenster::esvStartlisteAktualisieren()
 
 void Hauptfenster::oeffne()
 {
-    const QString start = m_pfad.isEmpty() ? veranstaltungsordner() : QFileInfo(m_pfad).absolutePath();
+    const QString start = m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad);
     const QString pfad = QFileDialog::getOpenFileName(this, tr("Veranstaltung öffnen"), start,
                                                       tr("Tanzturnier (*.json);;Alle Dateien (*)"));
     if (pfad.isEmpty())
@@ -3014,16 +3015,22 @@ bool Hauptfenster::speichernUnter()
 {
     if (zeigtAuswahl())
         return false;
-    const QString start = m_pfad.isEmpty()
-                              ? ordner::freierPfad(veranstaltungsordner(), QString::fromStdString(m_veranstaltung.titel),
-                                                   QString::fromStdString(m_veranstaltung.datumVon))
-                              : m_pfad;
+    // Der Dialog zeigt den Ordner aller Veranstaltungen; den eigenen Unterordner legt das Programm an.
+    const QString vorschlag = m_pfad.isEmpty()
+                                  ? ordner::freierPfad(veranstaltungsordner(), QString::fromStdString(m_veranstaltung.titel),
+                                                       QString::fromStdString(m_veranstaltung.datumVon))
+                                  : m_pfad;
+    const QString start = QDir(ordner::ordnerVon(vorschlag)).filePath(QFileInfo(vorschlag).fileName());
     QString pfad = QFileDialog::getSaveFileName(this, tr("Veranstaltung speichern"), start,
                                                 tr("Tanzturnier (*.json)"));
     if (pfad.isEmpty())
         return false;
     if (QFileInfo(pfad).suffix().isEmpty())
         pfad += QStringLiteral(".json");
+    if (const QFileInfo ziel(pfad); !ziel.exists() && ziel.absoluteDir() == QDir(veranstaltungsordner())) {
+        pfad = ordner::freierPfadFuer(ziel.absolutePath(), ziel.completeBaseName());
+        QDir().mkpath(QFileInfo(pfad).absolutePath()); // scheitert es, meldet das Speichern den Fehler
+    }
     m_pfad = pfad;
     // Mehrplatz: „Speichern unter“ ist eine neue Veranstaltung mit neuer Kennung
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
@@ -3930,6 +3937,17 @@ void Hauptfenster::schalteNebenAktionen()
         a->setEnabled(offen);
     for (QAction *a : m_designerAktionen)
         a->setEnabled(offen && !m_nurAnsicht);
+    if (!offen)
+        m_filter->clear(); // sonst filterte die nächste Veranstaltung nach einer Suche, die niemand mehr sieht
+    if (!m_rahmen)
+        return;
+    QStringList aktionen;
+    if (offen) {
+        if (!m_nurAnsicht)
+            aktionen << QStringLiteral("neu");
+        aktionen << QStringLiteral("checkin") << QStringLiteral("drucken") << QStringLiteral("suche");
+    }
+    m_rahmen->zeigeAktionen(aktionen);
 }
 
 bool Hauptfenster::setzeNurAnsicht(bool an)

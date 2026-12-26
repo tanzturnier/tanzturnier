@@ -21,8 +21,8 @@ Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe
 ## Oberfläche
 
 - `src/app/sprache.*`: Wahl speichern (`oberflaeche/sprache` in den Rechnereinstellungen), Übersetzungen laden, Datums- und Zahlenformate umstellen.
-- Sprachknopf der Startseite: `AuswahlSeite::baueSprachknopf` in `src/app/auswahl.cpp`. Flagge und Name in der eigenen Sprache, damit man ihn ohne Deutschkenntnisse findet. Eine neue Sprache braucht dort und in `baueSprachmenue` einen Eintrag.
-- Auf der Startseite wirkt die Wahl sofort, über den Sprachknopf wie über das Menü: Die Schleife in `src/app/main.cpp` lädt die Übersetzung und ersetzt das Hauptfenster durch ein neues an derselben Stelle (Ordner und markierte Veranstaltung bleiben). Das Programm startet nicht neu, nur der Webserver. Ist eine Veranstaltung geöffnet, gilt die Wahl erst ab dem nächsten Programmstart, damit Netzbetrieb, Digis und Videoausgabe nicht abreißen.
+- Sprachfeld der Startseite: `AuswahlSeite::baueSprachfeld` in `src/app/auswahl.cpp`. Flagge und Name in der eigenen Sprache, damit man es ohne Deutschkenntnisse findet. Eine neue Sprache braucht dort und in `baueSprachmenue` einen Eintrag.
+- Auf der Startseite wirkt die Wahl sofort, über das Sprachfeld wie über das Menü: Die Schleife in `src/app/main.cpp` lädt die Übersetzung und ersetzt das Hauptfenster durch ein neues an derselben Stelle (Ordner und markierte Veranstaltung bleiben). Das Programm startet nicht neu, nur der Webserver. Ist eine Veranstaltung geöffnet, gilt die Wahl erst ab dem nächsten Programmstart, damit Netzbetrieb, Digis und Videoausgabe nicht abreißen.
 - Übersetzte Texte deshalb nie in `static`-Variablen ablegen, sie blieben in der alten Sprache stehen. Unübersetzt mit `QT_TRANSLATE_NOOP` ablegen und bei der Anzeige `tr()` rufen.
 - Vorgabe ist Deutsch, auch auf einem englischen System. Eine Einstellung „wie das System“ gibt es nicht.
 - `TANZTURNIER_SPRACHE=de|en` geht der gespeicherten Wahl vor.
