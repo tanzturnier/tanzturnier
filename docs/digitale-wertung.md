@@ -43,6 +43,7 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
 |---|---|
 | `anmeldung`, `anmeldung_fehlgeschlagen`, `anmeldung_gesperrt`, `anmeldung_abgewiesen`, `abmeldung` | Wertungsrichter, Weg (PIN/QR), Gerätekennung, Adresse, Fehlversuch-Nr.; eingegebene PINs/Tokens nie |
 | `verdraengt` | altes und neues Gerät mit Adresse |
+| `paar_fehlt`, `bogen_angepasst` | am Gerät gemeldetes Paar; offener Bogen nach neuen Paaren erweitert (Werte bleiben, Bestätigungen entfallen) |
 | `freigabe`, `freigabe_ersetzt`, `sperre`, `bogen_verworfen` | Runde, Freigabe-ID, Fingerabdruck; verworfene Bögen mit Werten |
 | `entwurf` | Revision, Zahl gesetzter Werte, Änderung je Zelle `{tanz, startnummer, alt, neu}` |
 | `absendung`, `korrektur` | vollständiger Bogen und `pruefsumme` (`sha256:` über den kompakten Bogen), bestätigte Abweichung |
@@ -130,6 +131,7 @@ Geräte authentisieren sich mit `Authorization: Bearer <sitzung>`.
 | POST | `/api/digi/v1/abmelden` | – | 200 |
 | GET | `/api/digi/v1/auftrag?akku=57&laedt=0` | – | 200 `{version, wertungsrichter, veranstaltung, runden:[Runde]}`; 401 `verdraengt`/`sitzung_unbekannt` |
 | PUT | `/api/digi/v1/runde/<freigabe>/entwurf` | `{revision, werte}` | 200 `{revision, fertig}` oder `{veraltet:true}`; 403 `nicht_eingeteilt`/`fremde_spalte`; 404 `freigabe_unbekannt`; 409 `abgesendet`/`runde_geaendert`; 422 `werte_ungueltig` |
+| POST | `/api/digi/v1/runde/<freigabe>/paar` | `{startnummer}` | Paar tanzt, fehlt aber auf dem Bogen (WDSF 7.21, nur Kreuzrunden von WDSF-Turnieren): 200 `{gemeldet:true}`; 409 `nicht_moeglich`/`runde_geaendert`; 422 `startnummer` (nicht gemeldet oder schon da). Aufgenommen wird es erst mit der Bestätigung am Turnierrechner |
 | POST | `/api/digi/v1/runde/<freigabe>/absenden` | `{revision, werte, bestaetigt?}` | 200 `{abgesendet:true}` (wiederholt mit gleichen Werten: `wiederholt:true`); 409 `warnung` `{warnungen:[…]}`; 422 `plaetze` `{meldungen:[…]}`; 503 `nicht_gespeichert` (Gerät wiederholt); sonst wie Entwurf |
 
 `Runde`:
@@ -165,6 +167,9 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 
 Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte ohne diese Felder arbeiten weiter.
 
+- `kreuzzahlFest` (nur WDSF-Turniere): Die Kreuzzahl muss stimmen; der Server lehnt den Bogen sonst mit 422 `kreuzzahl` ab, auch mit `bestaetigt`.
+- `merkpunkte`, `paarMelden` (nur WDSF-Turniere): Das Gerät bietet Merkpunkte (langer Druck auf die Nummer, 0 bis 3; bleiben auf dem Gerät) und „Paar fehlt“ an.
+- `gebiete` (Formation Standard, Latein und JMC): Punkte je Wertungsgebiet, daraus Kreuz oder Platz.
 - `bogen.fest`: bestätigte Wertungen. Kreuze und Plätze: je Tanz der bestätigte Stand `taenze[i].stand`, 0 = offen. Der Stand ändert sich, wenn ein Paar ausfällt oder die Kreuzzahl neu gesetzt wird; dann ist der Tanz wieder offen. AJS: je Startnummer 1 oder 0.
 - Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`. Eine Freigabe zur Korrektur öffnet alles wieder.
 - `unterschrift` im Auftrag: Das Gerät soll unterschreiben lassen. In der Abgabe: Liste von Strichen `[x0,y0,x1,y1,…]` in einem Feld von 1000 × 300.
