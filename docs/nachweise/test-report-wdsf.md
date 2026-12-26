@@ -1,8 +1,8 @@
 # Test report for the WDSF certification
 
-Test run of 2026-12-26 11:05 UTC, program version `74abc4e33dbbd292d9cd773729b8347bf8680ab0`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
+Test run of 2026-12-26 11:08 UTC, program version `6bb303a253a4a0bee2ba49717afebdc09fb83f0d`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
 
-Complete run: 72 test programs, 72 without errors. Self-test of the user interface: 815 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich.
+Complete run: 72 test programs, 72 without errors. Self-test of the user interface: 815 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here.
 
 Requirements are given in our own words. The WDSF interface was tested against a simulated server only. Test names are in German because they refer to the source code.
 
@@ -52,9 +52,9 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 5.10 | User interface in English (must) | met | Implemented. Messages about faulty rule files are in German | `tst_sprache::alleVorlagen`: passed; `tst_sprache::texteUndFormate`: passed; `tst_sprache::kernsaetze`: passed |
 | 5.11 | Mark absent couples as missing or excused (must) | met | Implemented | `tst_druck::korrigierteStartliste`: passed; `tst_wdsf::hochladenStatusUndHindernisse`: passed |
 | 5.12 | Change the order of dances in the final (must) | met | See 5.4 | `tst_rundenablauf::tanzfolgeDerRunde`: passed |
-| 5.13 | Electronic judging devices | met | Browser page, Android app, iOS app. Not yet tested at a real event | `tst_digi::kreuzrundeBisInsModell`: FAILED; `tst_digi::endrunde`: passed; `digi_live`: passed |
+| 5.13 | Electronic judging devices | met | Browser page, Android app, iOS app. Not yet tested at a real event | `tst_digi::kreuzrundeBisInsModell`: passed; `tst_digi::endrunde`: passed; `digi_live`: passed |
 | 5.14 | Adjudicator letters must match those sent to the WDSF | partly met | One letter per person for the whole event. Letters are taken over from the WDSF; a deviation is shown as a notice | `tst_wdsf::zuordnungBeiDerUebernahme`: passed |
-| 6.1 | Judging System 2.1 (optional) (optional) | deviates | Not built. The program supports the Absolute Judging System 3.0 | `tst_ajs::testvektoren`: passed |
+| 6.1 | Judging System 2.1 (optional) | deviates | Not built. The program supports the Absolute Judging System 3.0 | `tst_ajs::testvektoren`: passed |
 | 6.2 | Write data in the format of the WDSF media team (should) | not met | Not built | – |
 | 6.3 | Read results back from the official WDSF software (should) | deviates | Not built. The program calculates AJS 3.0 itself and compares with imported WDSF places | `tst_ajs::testvektoren`: passed; `tst_wdsf::ergebnisseAbsoluteWertung`: passed |
 | 6.4 | One component per adjudicator (should) | partly met | Only according to AJS 3.0 | `tst_ajs::zettelstandJeWertungsrichterUndTanz`: passed |
@@ -64,14 +64,14 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 7.2 | At least English (must) | met | English and German | `tst_digi::sprachen`: passed; `digi_live`: passed; `app_texte`: passed |
 | 7.3 | The adjudicator signs after every round (must) | met | Signature with a finger. The device enforces it, the computer accepts a sheet without signature | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed; `digi_live`: passed |
 | 7.4 | Signature on the printed sheets (must) | met | Implemented | `tst_digilisten::wertungsboegen`: passed |
-| 7.5 | Digital signature (optional) (optional) | not met | Not built | – |
-| 7.6 | Help marks (optional) (optional) | partly met | Covered by the remember points (7.17) | `digi_live`: passed |
+| 7.5 | Digital signature (optional) | not met | Not built | – |
+| 7.6 | Help marks (optional) | partly met | Covered by the remember points (7.17) | `digi_live`: passed |
 | 7.7 | Help marks never become marks (must) | met | Remember points are stored separately and never sent | `digi_live`: passed |
 | 7.8 | Couples by heat, then by number (must) | met | Implemented | `tst_rundenablauf::auslosungsartenDerWdsf`: passed; `tst_digi::auftragKreuzrunde`: passed; `digi_live`: passed |
 | 7.9 | Heats on separate pages (should) | met | Implemented | `digi_live`: passed |
 | 7.10 | The adjudicator confirms each dance (must) | met | Implemented | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed |
 | 7.11 | No return to a confirmed dance (must) | met | Implemented, also checked by the computer | `tst_digiablage::bestaetigungUnterschriftPruefsumme`: passed; `tst_digiajs::heatsBestaetigungUnterschrift`: passed |
-| 7.12 | Changes are free until the dance is confirmed (must) | met | Implemented | `tst_digi::kreuzrundeBisInsModell`: FAILED; `digi_live`: passed |
+| 7.12 | Changes are free until the dance is confirmed (must) | met | Implemented | `tst_digi::kreuzrundeBisInsModell`: passed; `digi_live`: passed |
 | 7.13 | Describe how the marks get to the computer (action) | described | See `docs/wdsf-system-description.md` | – |
 | 7.14 | The adjudicator is identified by name, the competition is shown (must) | met | Implemented | `tst_digi::anmeldungPin`: passed; `tst_digi::auftragKreuzrunde`: passed |
 | 7.15 | Return to earlier heats of the same dance (must) | met | Implemented. With the absolute judging system only the current heat is shown | `digi_live`: passed |
