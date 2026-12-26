@@ -19,7 +19,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 22 erfüllt, 6 teilweise, 8 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 23 erfüllt, 6 teilweise, 7 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.5 | Aufstiegstabelle laden | fehlt | Nur im Client; siehe „TSO 2027“ |
 | 1.6 | Endergebnis hochladen, Antwort anzeigen, Kennzeichen `endergebnis`, Tänze in Turnierreihenfolge | erfüllt | `ergebnis.cpp`, ESV-Dialog |
 | 1.7.1 | Zwischenergebnis: Antwort anzeigen, `endergebnis` nicht wahr | erfüllt | ESV-Dialog |
-| 1.7.2 | Kein Upload vor Hoffnungslauf bzw. B-Finale | fehlt | Keine Sperre. Redance ist seit 2026 entfallen, ein B-Finale kennt das Programm nicht |
+| 1.7.2 | Kein Upload vor Hoffnungslauf bzw. B-Finale | erfüllt | `esv::uploadSperre`: gesperrt, solange die Besten einer Runde in keiner Folgerunde stehen. Bewusst ausgelegt: Redance ist seit 2026 entfallen, ein B-Finale legt das Programm nicht selbst an |
 | 1.8 | Ausgefallene Turniere melden, beim Gesamtexport automatisch, tageweise gesammelt | erfüllt | Turnier → „ESV: Ausgefallene Turniere melden …“ sendet alle offenen Ausfälle nach Tagen; nach einem Endergebnis fragt das Programm nach offenen Ausfällen desselben Tages |
 | 1.9.1 | Digitale WR-Zettel an den Ergebnisupload koppeln | gegenstandslos | Der Upload (1.9) ist freiwillig und nicht angeboten |
 | 1.10 | Zugangsdaten nicht oder nur verschlüsselt speichern | erfüllt | Geheimspeicher des Systems |
@@ -74,7 +74,7 @@ Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 e
 | 1.6.1 | F, JF | Nur tatsächlich eingesetzte Aktive übertragen | fehlt |
 | 1.6.2 | F, JF | Nach Stich- oder Relegationsrunde warnen, dass ein neuer Upload nötig ist | fehlt |
 | 1.6.3 | F, JE, JF | Startreihenfolge je Runde übertragen | fehlt, `startreihenfolge` ist immer null |
-| 1.7.3 | F, JF | Kein Zwischenergebnis vor einer möglichen Stichrunde | fehlt |
+| 1.7.3 | F, JF | Kein Zwischenergebnis vor einer möglichen Stichrunde (`esv::uploadSperre`: nur Endergebnisse) | erfüllt |
 | 1.9.2 | F, JF | Digitale Wertung: Kreuze aus den Summen über alle Wertungsgebiete gegen die Vorgabe prüfen | fehlt, Wertungsgebiete werden nicht erfasst (F-A1) |
 | 2.1.2 | F, JF | Kombinierte Startgruppen, Ergebnis nicht nach Anhang 5 | nicht geprüft |
 | 2.1.3 | JE | Solo männlich und weiblich kombinieren, Ergebnis nicht nach Anhang 5 | nicht geprüft |

@@ -377,6 +377,27 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                           }(),
                    QStringLiteral("ESV: ausgefallene Turniere gesammelt gemeldet, abgelehnte bleiben offen"));
         }
+        // Zwischenstand, solange die Besten in keiner Folgerunde stehen, und bei Formationen: gesperrt
+        {
+            Turnier t;
+            Runde a, b;
+            a.art = Rundenart::Vorrunde;
+            a.startnummern = {1, 2, 3, 4, 5, 6};
+            a.eingabeart = Eingabeart::Kreuzsumme;
+            a.kreuzsummen = {9, 9, 8, 2, 1, 1};
+            b.art = Rundenart::Vorrunde;
+            b.startnummern = {4, 5, 6};
+            t.runden = {a, b};
+            const bool hoffnung = !esv::uploadSperre(t, false).isEmpty();
+            Runde c;
+            c.art = Rundenart::Endrunde;
+            c.startnummern = {1, 2, 3, 4};
+            t.runden.push_back(c);
+            const bool danach = esv::uploadSperre(t, false).isEmpty();
+            t.wettbewerbsart = "FormationJMD";
+            pruefe(hoffnung && danach && !esv::uploadSperre(t, false).isEmpty() && esv::uploadSperre(t, true).isEmpty(),
+                   QStringLiteral("ESV senden: gesperrt vor Hoffnungslauf oder B-Finale und für Zwischenstände von Formationen"));
+        }
         // Ohne Programmlizenz: nichts geht hinaus, auch keine Rückfrage; die Datei geht trotzdem.
         {
             v = fertig;

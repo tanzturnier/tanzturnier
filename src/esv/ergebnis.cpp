@@ -1233,6 +1233,18 @@ Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex, co
     return d;
 }
 
+QString uploadSperre(const Turnier &t, bool endergebnis)
+{
+    for (int i = 0; i + 1 < static_cast<int>(t.runden.size()); ++i)
+        if (folgerundeOhneBeste(t, i))
+            return QSATZ("Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach.");
+    static const QStringList stichrunden{QStringLiteral("formation"), QStringLiteral("smallgroup"), QStringLiteral("small group")};
+    const QString art = QString::fromStdString(t.wettbewerbsart).toLower();
+    if (!endergebnis && std::any_of(stichrunden.begin(), stichrunden.end(), [&](const QString &x) { return art.contains(x); }))
+        return QSATZ("Bei Formationen und Gruppen kann eine Stichrunde das Ergebnis noch ändern; hochgeladen wird nur das Endergebnis.");
+    return {};
+}
+
 QList<Befund> pruefeErgebnis(const Veranstaltung &v, int turnierIndex, const Optionen &o)
 {
     return erzeugeErgebnis(v, turnierIndex, o).befunde;
