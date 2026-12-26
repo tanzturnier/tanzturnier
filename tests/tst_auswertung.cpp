@@ -1042,6 +1042,22 @@ private slots:
         QVERIFY(startwarnungen(v, t, k).empty());
     }
 
+    // WDSF-Zertifizierung 1.3: Vor dem Start fällt auf, dass die Chairperson noch kein Kennwort gesetzt hat.
+    void wdsfKennwortHinweisVorDemStart()
+    {
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        const auto hinweise = [&] {
+            const auto w = startwarnungen(v, t, Ablaufkontext{});
+            return std::count_if(w.begin(), w.end(), [](const Startwarnung &x) { return x.thema == Startwarnung::Thema::Chairperson; });
+        };
+        QCOMPARE(hinweise(), 0); // DTV
+        t.zulassung = "WDSF Open";
+        QCOMPARE(hinweise(), 1);
+        v.chairKennwort.wert = "00";
+        QCOMPARE(hinweise(), 0);
+    }
+
     void hindernisartAusDerQuelle()
     {
         Veranstaltung v = veranstaltung(5);

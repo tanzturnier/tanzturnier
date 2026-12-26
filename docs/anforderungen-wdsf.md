@@ -135,8 +135,9 @@ Quelle: Q-REQ. „Alle“ = alle Turnierarten, sofern nichts anderes steht. Das 
 
 - Umgesetzt: 7.1, 7.2, 7.3, 7.4, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13 (Beschreibung in `digitale-wertung.md`), 7.14, 7.15, 7.16, 7.19, 7.22 und 7.23 bis auf die verschlüsselte Ablage auf einem Server.
 - 7.15 gilt nicht für AJS: Dort zeigt das Gerät nach dem Handbuch nur die laufende Gruppe.
-- Abweichend: 7.18. Eine falsche Kreuzzahl führt zu einer Warnung, das Bestätigen bleibt möglich (Entscheidung des Nutzers, TSO).
-- Offen: 7.6 und 7.7 Helpmarks, 7.17 Remember points, 7.20 mehrere Paare auf dem letzten Platz, 7.21 Paar am Gerät nachtragen, 7.5 qualifizierte digitale Signatur, 3.14 Vereinbarung der Prüfsummen als Ausdruck.
+- 7.18: Bei WDSF-Turnieren sperrt eine falsche Kreuzzahl, bei DTV-Turnieren warnt sie nur (Entscheidung 2026-12-26).
+- Seit 2026-12-26 dazu: 3.14 Prüfsummenbeleg, 7.7 und 7.17 Merkpunkte, 7.21 fehlendes Paar melden.
+- Offen: 7.5 qualifizierte digitale Signatur, 7.20 mehrere Letzte direkt am Gerät.
 - Aus dem Chairpersons’ Handbook 4.1 umgesetzt: Komponente groß, Hinweis „nur Presentation“, Countdown mit roten letzten 15 Sekunden, Bestätigen erst mit allen Paaren. Offen: Der Turnierrechner schaltet die Gruppen nicht zentral weiter.
 
 ## Prüfsumme (Scoring checksum)
@@ -196,7 +197,7 @@ Quelle: Q-API. Nichts gegen echte Server aufgerufen.
 
 ## Abgleich mit dem Code (2026-12-26)
 
-Punkt für Punkt im Code nachgesehen, nichts davon ausgeführt. Zeilennummern sind ungefähr; ein `*` am Test heißt: nur nach dem Namen zugeordnet.
+Punkt für Punkt im Code nachgesehen. Zeilennummern sind ungefähr. Spalte „Test“: was den Punkt prüft; `tests/tst_nachweis.cpp` schlägt an, wenn ein erfüllter Punkt keinen Test hat oder ein genannter Test fehlt.
 
 ### Tabelle
 
@@ -208,169 +209,122 @@ Abkürzungen:
 #### 1 Sicherheit
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 1 (1.1) | P | fehlt | `src/app/ablaufseite.cpp:setzeWertung`, `src/app/runden.cpp:kreuzGeaendert`; Protokoll `src/kern/ablauf.cpp:vermerkeKorrektur` | keiner für eine Sperre (`tst_rundenablauf:korrekturNachRundenende`* betrifft das Protokoll) | Wertungen sind bis zum Abschluss des Turniers frei änderbar, nur protokolliert. Digi-Bögen sind nach Abgabe zu, die Korrektur am Rechner verlangt aber nur Name und Grund. |
-| 2 (1.2) | P | fehlt | `src/server/leitungszugang.h` ist nur der Koppelcode des Tablets | keiner | PIN/Passwort der Chairperson zum Entsperren |
-| 3 (1.3) | P | fehlt | – | keiner | Passwort und Hash. Nebenbefund: WR-PINs stehen im Klartext in `<name>.digi` (dokumentiert). |
-| 4 (1.4) | P | erfüllt | `src/daten/sicherung.*:legeSicherungAn, Sicherungsdienst`; `src/daten/speicher.cpp` (QSaveFile) | `tst_sicherung:anlegenUndPruefen, dienstZeitUndEreignis, zweitesZiel, wiederherstellen` | Keine Dateisperre im Code gefunden; dass Dateien frei bleiben, prüft kein Test. |
-| 5 (1.5) | A | teilweise | `docs/digitale-wertung.md`, `docs/architektur/arc42.md` | entfällt | Zusammenhängende englische Beschreibung für die WDSF |
+| 1 (1.1) | P | erfüllt | `src/kern/ablauf.cpp:wertungGesperrt`, `src/app/chairfreigabe.*`; Sperre in `ablaufseite.cpp`, `runden.cpp`, `seiten.cpp`, `digiseite.cpp` | `tst_rundenablauf::wertungsSperreDerWdsf`, Selbsttest „WDSF: Abgegebene Wertungen ändert nur die Chairperson mit Kennwort“ | Auslegung, bei der WDSF zu bestätigen: gesperrt ab dem Rundenende, digitale Bögen sofort nach der Abgabe; Tippfehler vom Papier bis dahin frei. Nur WDSF-Turniere |
+| 2 (1.2) | P | erfüllt | `chairfreigabe.cpp:chairFreigabe`; gilt je Turnier zehn Minuten, Vermerk im Turnierbericht | `tst_speicher::kennwortDerChairperson`, Selbsttest „WDSF: Abgegebene Wertungen ändert nur die Chairperson mit Kennwort“ | – |
+| 3 (1.3) | P | erfüllt | `src/daten/chairkennwort.*` (PBKDF2-HMAC-SHA256, eigenes Salz); Menü „Turnier“, „Kennwort der Chairperson …“; Hinweis vor dem Start | `tst_speicher::kennwortDerChairperson`, `tst_auswertung::wdsfKennwortHinweisVorDemStart` | Die PINs der Wertungsrichter stehen weiter im Klartext in `<name>.digi` (dokumentiert, nicht Teil dieses Punkts) |
+| 4 (1.4) | P | erfüllt | `src/daten/sicherung.*:legeSicherungAn, Sicherungsdienst`; `src/daten/speicher.cpp` (QSaveFile) | `tst_sicherung::anlegenUndPruefen`, `tst_sicherung::dienstZeitUndEreignis`, `tst_sicherung::zweitesZiel`, `tst_sicherung::wiederherstellen` | Keine Dateisperre im Code gefunden; dass Dateien frei bleiben, prüft kein Test. |
+| 5 (1.5) | A | beschrieben | `docs/wdsf-system-description.md` (englisch) | entfällt | – |
 
 #### 2 Berechnung
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 6 (2.1) | P | nur mit WDSF klärbar | `src/kern/skating.cpp:werteEndrunde` | `tst_skating:einzeltanz, platztabelle, endrunde` (TSO-, dancepartner- und Wikipedia-Beispiele) | Die Testfälle der WDSF liegen nicht vor. |
-| 7 (2.2) | P | erfüllt | `skating.cpp:werteTanz, werteSumme, werteEndrunde, pruefeEndrunde` | dieselben, dazu `regel11BleibtGeteilt, pruefeEndrunde` | Regel 1 (genaue Kreuzzahl) nur als Warnung, siehe 7.18. Laut `docs/wdsf-regeln-abgleich.md` sind einzelne Beispiele des WDSF-Dokuments noch keine Testfälle. |
-| 8 (2.3) | P | teilweise | `src/kern/rundenablauf.cpp:wdsfGesetztePaare, wdsfRundenfolge`; `src/kern/gesamtergebnis.cpp` | `tst_rundenablauf:wdsfOpenTabelle, wdsfTabelle`; `tst_auswertung:wdsfDisqualifikationInDerEndrunde, hoffnungsrundeUndGesetztePaare` | Redance lässt sich nicht anlegen (5.6); Sternpaare und DQ sind da. |
-| 9 (2.4) | P | erfüllt | `gesamtergebnis.cpp:gesamtergebnisImTurnier` | `tst_auswertung:wdsfRueckzugVerhindertNachruecken, wdsfRueckzugHinterNullKreuzen, wdsfSchnittMitAbwesenden`; `tst_wdsf:ergebnisse*` | Offen bei der WDSF: mehrere Paare Letzte in einem Finaltanz |
-| 10 (2.5) | – | erfüllt | `src/kern/eingabemaske.cpp`, `src/app/tanzmaske.cpp` | `tst_eingabemaske:tanzzettelErgebenDenZettel` | – |
-| 11 (2.6) | S | fehlt | `ablaufseite.cpp` ~3093 | keiner | Die Eingabearten „Kreuzsumme(n)" sind bei WDSF-Turnieren weiter wählbar. Digi-Freigabe und Upload lehnen Summenrunden ab. |
+| 6 (2.1) | P | teilweise | `src/kern/skating.cpp:werteEndrunde` | `tst_skatingbuch::einzeltaenze`, `tst_skatingbuch::summen`, `tst_skatingbuch::boegen`, `tst_skatingbuch::gegenrechnungFellmann`, `tst_skating::endrunde` | Beispiele und Aufgaben des Lehrbuchs „The Skating System“ (WDSF) sind Testfälle; dazu Gegenrechnung mit einem fremden Programm (`docs/pruefung-regelkern.md`). Eine Lösung im Buch halten wir für einen Druckfehler, die Antwort der WDSF steht aus. Amtliche Testfälle für die Zertifizierung liegen nicht vor |
+| 7 (2.2) | P | erfüllt | `skating.cpp:werteTanz, werteSumme, werteEndrunde, pruefeEndrunde` | `tst_skating::einzeltanz`, `tst_skating::platztabelle`, `tst_skating::endrunde`, `tst_skating::regel11BleibtGeteilt`, `tst_skating::pruefeEndrunde`, `tst_skatingbuch::vollstaendig`, `tst_skatingbuch::boegen`, `tst_digi::kreuzzahlMussBeiWdsfStimmen` | – |
+| 8 (2.3) | P | teilweise | `src/kern/rundenablauf.cpp:wdsfGesetztePaare, wdsfRundenfolge`; `src/kern/gesamtergebnis.cpp` | `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfTabelle`, `tst_auswertung::wdsfDisqualifikationInDerEndrunde`, `tst_auswertung::hoffnungsrundeUndGesetztePaare` | Redance lässt sich nicht anlegen (5.6); Sternpaare und DQ sind da. |
+| 9 (2.4) | P | erfüllt | `gesamtergebnis.cpp:gesamtergebnisImTurnier` | `tst_auswertung::wdsfRueckzugVerhindertNachruecken`, `tst_auswertung::wdsfRueckzugHinterNullKreuzen`, `tst_auswertung::wdsfSchnittMitAbwesenden`, `tst_wdsf::ergebnisseAbgeschlossen` | Offen bei der WDSF: mehrere Paare Letzte in einem Finaltanz |
+| 10 (2.5) | – | erfüllt | `src/kern/eingabemaske.cpp`, `src/app/tanzmaske.cpp` | `tst_eingabemaske::tanzzettelErgebenDenZettel` | – |
+| 11 (2.6) | S | erfüllt | `ablaufseite.cpp` (Auswahl der Eingabe) | Selbsttest „WDSF: Kreuzsummen sind nicht wählbar“ | – |
 
 #### 3 Ausdrucke
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 12 (3.1) | P | erfüllt | `src/druck/listen.cpp:startliste, korrigierteStartliste, qualifiziertePaare` | `tst_druck:pdfStartlisteMitUmbruch, korrigierteStartliste, qualifizierteUndAusgeschiedene` | – |
-| 13 (3.2) | P | erfüllt | `listen.cpp:auslosungGruppen` | `tst_druck:auslosungslisten`; `tst_rundenablauf:jedesPaarGenauEinmalJeTanz` | – |
-| 14 (3.3) | – | erfüllt | `listen.cpp:auslosungPaare` | `tst_druck:auslosungslisten` | – |
-| 15 (3.4) | P | erfüllt | `listen.cpp:wertungenDerRunde, ajsEinzelwertungen` | `tst_druck:wertungenKreuzrunde`; AJS nur Selbsttest `src/app/demo.cpp` ~4262 | – |
-| 16 (3.5) | P | erfüllt | `listen.cpp:ausgeschiedenePaareDok` | `tst_druck:qualifizierteUndAusgeschiedene, ausgeschiedeneOhneKreuze` | Erst druckbar, wenn die Folgerunde steht |
-| 17 (3.6) | P | erfüllt | `listen.cpp:wrZettel, ajsZettel` | `tst_druck:wrZettelKreuzrunde, wrZettelEndrunde, wrZettelFortsetzung`; AJS nur Selbsttest | – |
-| 18 (3.7) | P | erfüllt | `listen.cpp:wrZettel` (`sortiert`) | keiner für die Reihenfolge | – |
-| 19 (3.8) | S | teilweise | `listen.cpp:wrZettel` | `tst_druck:wrZettelKreuzrunde` (nur Heat-Ziffer) | Wahl „erst Heat, dann Nummer"; heute steht nur die Heat-Ziffer klein im Feld. |
-| 20 (3.9) | P | erfüllt | `src/druck/uebersetzung.cpp`; `src/app/druckoptionen.cpp:druckSprache` | `tst_druck:englischeAusdrucke` | Sprache ist eine Rechnereinstellung (Vorgabe Deutsch), beim WDSF-Turnier nicht vorgewählt. Eingaben in nichtlateinischer Schrift werden nicht geprüft. |
-| 21 (3.10) | P | teilweise | `src/druck/veranstaltungslisten.cpp:offizielle, wertungsrichterliste`; `src/druck/wertungslisten.cpp:wdsfTurnierbericht` | `tst_druck:veranstaltungslisten, wdsfTurnierbericht` | Eine Liste je Wettbewerb mit allen Offiziellen, Funktion, Buchstabe, Land. Der Turnierbericht kommt erst nach dem Finale und ohne Scrutineer. |
-| 22 (3.11) | P | erfüllt | `src/druck/unterlagen.cpp:wertungstabelleGesamt, qualifikationsuebersicht` | `tst_druck:wertungsmatrixen` | – |
-| 23 (3.12) | P | erfüllt | `listen.cpp:wertungstabelle, ergebnisliste` | `tst_druck:skatingTabelle, wertungstabelleInhalt, ergebnislisteStimmtMitSkating` | – |
-| 24 (3.13) | P | erfüllt | `listen.cpp:korrigierteStartliste`, Abschnitt „Nicht startend" | `tst_druck:korrigierteStartliste` (nur entschuldigt, abgemeldet) | Keine eigene Liste; wer erst zu einer Runde nicht antritt, steht nicht darin; Englisch „absent without excuse" statt „missing". |
-| 25 (3.14) | P | fehlt | Vorstufe `src/druck/digilisten.cpp:digiWertungsboegen` | keiner | Beleg je WR über alle Runden, dreifach, mit Unterschriften von WR, Scrutineer und Chairperson. Prüfsummen gibt es nur für Digi-Bögen (`digidienst.cpp:wdsfPruefsummeDerRunde`), nicht für Papier-Runden. |
+| 12 (3.1) | P | erfüllt | `src/druck/listen.cpp:startliste, korrigierteStartliste, qualifiziertePaare` | `tst_druck::pdfStartlisteMitUmbruch`, `tst_druck::korrigierteStartliste`, `tst_druck::qualifizierteUndAusgeschiedene` | – |
+| 13 (3.2) | P | erfüllt | `listen.cpp:auslosungGruppen` | `tst_druck::auslosungslisten`, `tst_rundenablauf::jedesPaarGenauEinmalJeTanz` | – |
+| 14 (3.3) | – | erfüllt | `listen.cpp:auslosungPaare` | `tst_druck::auslosungslisten` | – |
+| 15 (3.4) | P | erfüllt | `listen.cpp:wertungenDerRunde, ajsEinzelwertungen` | `tst_druck::wertungenKreuzrunde`, Selbsttest „AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Abzug, Fassung), Einzelwertungen“ | – |
+| 16 (3.5) | P | erfüllt | `listen.cpp:ausgeschiedenePaareDok` | `tst_druck::qualifizierteUndAusgeschiedene`, `tst_druck::ausgeschiedeneOhneKreuze` | Erst druckbar, wenn die Folgerunde steht |
+| 17 (3.6) | P | erfüllt | `listen.cpp:wrZettel, ajsZettel` | `tst_druck::wrZettelKreuzrunde`, `tst_druck::wrZettelEndrunde`, `tst_druck::wrZettelFortsetzung`, Selbsttest „AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Abzug, Fassung), Einzelwertungen“ | – |
+| 18 (3.7) | P | erfüllt | `listen.cpp:wrZettel` (`sortiert`) | `tst_druck::wrZettelReihenfolge` | – |
+| 19 (3.8) | S | erfüllt | `listen.cpp:wrZettel` (`Druckauftrag::nachGruppen`); Druckdialog „Zettel erst nach Gruppe“ | `tst_druck::wrZettelReihenfolge` | – |
+| 20 (3.9) | P | erfüllt | `src/druck/uebersetzung.cpp`; `src/app/druckoptionen.cpp:druckSprache` | `tst_druck::englischeAusdrucke` | Sprache ist eine Rechnereinstellung (Vorgabe Deutsch), beim WDSF-Turnier nicht vorgewählt. Eingaben in nichtlateinischer Schrift werden nicht geprüft. |
+| 21 (3.10) | P | erfüllt | `src/druck/wertungslisten.cpp:offizielleDesTurniers` („Officials of the Competition“) | `tst_druck::offizielleDesTurniers` | – |
+| 22 (3.11) | P | erfüllt | `src/druck/unterlagen.cpp:wertungstabelleGesamt, qualifikationsuebersicht` | `tst_druck::wertungsmatrixen` | – |
+| 23 (3.12) | P | erfüllt | `listen.cpp:wertungstabelle, ergebnisliste` | `tst_druck::skatingTabelle`, `tst_druck::wertungstabelleInhalt`, `tst_druck::ergebnislisteStimmtMitSkating` | – |
+| 24 (3.13) | P | erfüllt | `listen.cpp:korrigierteStartliste`, Abschnitt „Nicht startend" | `tst_druck::korrigierteStartliste` | Keine eigene Liste; wer erst zu einer Runde nicht antritt, steht nicht darin; Englisch „absent without excuse" statt „missing". |
+| 25 (3.14) | P | erfüllt | `wertungslisten.cpp:wdsfPruefsummen` („Scoring Checksum Agreement“, je Wertungsrichter dreifach); `src/daten/wdsfpruefsumme.*` rechnet auch Papier-Runden | `tst_druck::wdsfPruefsummen` | Den Aufbau des Belegs gibt die WDSF nicht vor: bestätigen lassen |
 
 #### 4 Export
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 26 (4.1) | P | teilweise | `src/wdsf/wdsfupload.cpp:planeWdsfUpload`; `src/app/wdsfhochladen.*`; Schalter `src/app/hauptfenster.h:221 kWdsfHochladenFreigegeben = false` | `tst_wdsf:hochladenHinUndZurueck, hochladenAbsoluteWertung, hochladenFormation, hochladenZwischendurch, schreibenIstAbgeschaltet` (nur Attrappe) | Abgeschaltet, nie gegen die echte Schnittstelle erprobt. Offizielle, Teilnehmer und Wettbewerbsstatus melden: im Client vorhanden, ohne Bedienung. |
-| 27 (4.2) | S | erfüllt | `src/html/htmlexport.cpp:exportiereHtml` | `tst_html:dateienUndLinks, platzierungenWieKern, skatingRechenweg, optionen` | – |
-| 28 (4.3) | P | teilweise | `wdsfupload.cpp` ~318–332 (Excused/Noshow/Withdrawn) | `tst_wdsf:hochladenStatusUndHindernisse` | Wirkt erst mit freigegebenem Upload |
+| 26 (4.1) | P | teilweise | `src/wdsf/wdsfupload.cpp:planeWdsfUpload`; `src/app/wdsfhochladen.*`; Schalter `src/app/hauptfenster.h:221 kWdsfHochladenFreigegeben = false` | `tst_wdsf::hochladenHinUndZurueck`, `tst_wdsf::hochladenAbsoluteWertung`, `tst_wdsf::hochladenFormation`, `tst_wdsf::hochladenZwischendurch`, `tst_wdsf::schreibenIstAbgeschaltet` | Abgeschaltet, nie gegen die echte Schnittstelle erprobt. Offizielle, Teilnehmer und Wettbewerbsstatus melden: im Client vorhanden, ohne Bedienung. |
+| 27 (4.2) | S | erfüllt | `src/html/htmlexport.cpp:exportiereHtml` | `tst_html::dateienUndLinks`, `tst_html::platzierungenWieKern`, `tst_html::skatingRechenweg`, `tst_html::optionen` | – |
+| 28 (4.3) | P | teilweise | `wdsfupload.cpp` ~318–332 (Excused/Noshow/Withdrawn) | `tst_wdsf::hochladenStatusUndHindernisse` | Wirkt erst mit freigegebenem Upload |
 
 #### 5 Allgemein
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 29 (5.1) | P | erfüllt | `src/kern/auslosung.cpp:loseGruppen`; `ablaufseite.cpp:lose` | `tst_rundenablauf:jeTanzNeuGemischt, jedesPaarGenauEinmalJeTanz` | – |
-| 30 (5.2) | P | teilweise | `loseGruppen(…, jeTanzNeu=false)` | `tst_rundenablauf:jeTanzNeuGemischt` (Kern) | Auswahl in der Oberfläche. Beide Losknöpfe losen je Tanz neu; Umweg nur über „Auslosung eingeben, für alle Tänze gleich". |
-| 31 (5.3) | P | fehlt | nur Eintippen: `runden.cpp:uebernehmeExtern` | keiner (`externeAuslosung` prüft nur das Eintippen) | Feste Heats nach Startnummer auf Knopfdruck |
-| 32 (5.4) | P | fehlt | `src/app/seiten.cpp` ~1598 (nur an-/abwählen); `Runde::taenze` könnte es tragen | keiner | Reihenfolge der Tänze im Finale ändern |
-| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge` | `tst_rundenablauf:wdsfTabelle, wdsfOpenTabelle, wdsfGleichstand`; `tst_ajs:neueTurnierformenUndWertungsrichter`* | Rundentabellen über 192 (Open) bzw. 280 Paare, onScaleSkating, Solo/Synchro/Choreographic, Solo-/Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
-| 34 (5.6) | P | abweichend | Regelwerk-Schalter `redance: false`; `istHoffnungsrunde` | `tst_auswertung:hoffnungsrundeUndGesetztePaare`; `tst_wdsf:ergebnisseRedance, hochladenGesetzteUndRedance` | Bewusst nicht gebaut (Entscheidung 20.12.2026). Vorhandene Redance-Runden werden importiert, gerechnet und gesendet. |
-| 35 (5.7) | P | erfüllt | `Ausfallart::Disqualifikation`, `dqPlatzEndrunde` | `tst_auswertung:wdsfDisqualifikationInDerEndrunde, wdsfAufrueckenSkatetOhneDisqualifiziertesPaar`; `tst_ajs:disqualifikationWdsfImGesamtergebnis`* | Das Handbuch widerspricht sich (1.2/1.11 gegen 1.4): bestätigen lassen |
-| 36 (5.8) | P | erfüllt | `rundenablauf.cpp:wdsfGesetzteInFolgerunde`; `src/wdsf/wdsfrangliste.cpp:wdsfSternpaare` | `tst_rundenablauf:wdsfOpenTabelle`; `tst_wdsf:sternpaareNachRangliste, ergebnisseGesetztePaare` | Freilose für Runde 3 nicht im Ranglisten-Dialog |
-| 37 (5.9) | P | erfüllt | `ablaufseite.cpp:m_vorgabe` → `Runde::zuQualifizieren`; `wrZettel` | `tst_druck:wrZettelKreuzrunde` (Druck) | Kreuzzahl und Zahl der Weiterkommenden sind ein Feld; die API trennt sie. |
-| 38 (5.10) | P | erfüllt | `src/app/sprache.*`, `src/app/uebersetzungen/tanzturnier_en.ts` | `src/app/tst_sprache.cpp:alleVorlagen, texteUndFormate, kernsaetze` | Prüfmeldungen zu Regeldateien bleiben deutsch (dokumentiert) |
-| 39 (5.11) | P | erfüllt | `Anwesenheit::FehltEntschuldigt/FehltUnentschuldigt`; `ablaufseite.cpp:setzeAnwesenheit`; `src/app/checkin.cpp` | indirekt `tst_druck:korrigierteStartliste`, `tst_wdsf:hochladenStatusUndHindernisse` | – |
-| 40 (5.12) | P | fehlt | wie 5.4 | keiner | wie 5.4 |
-| 41 (5.13) | – | erfüllt | `src/server/digidienst.*`, `digi.js`, `mobil/android`, `mobil/ios` | `tst_digi`, `tests/digi-live.mjs` | Echte Geräte laut Doku nicht erprobt |
-| 42 (5.14) | – | teilweise | `src/wdsf/wdsfimport.cpp` ~281–313 | `tst_wdsf` (Übernahme der Buchstaben beim Import); für den Hinweis bei Abweichung keiner gefunden | Ein Buchstabe je Person für die ganze Veranstaltung; Abweichung nur als Hinweis. Der Buchstabe wird nicht gesendet, Wertungen gehen über die WDSF-Kennung. |
+| 29 (5.1) | P | erfüllt | `src/kern/auslosung.cpp:loseGruppen`; `ablaufseite.cpp:lose` | `tst_rundenablauf::jeTanzNeuGemischt`, `tst_rundenablauf::jedesPaarGenauEinmalJeTanz`, `tst_rundenablauf::auslosungsartenDerWdsf` | – |
+| 30 (5.2) | P | erfüllt | `auslosung.cpp:loseRunde` (`Losart::AlleTaenzeGleich`); Auswahl neben dem Losknopf | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
+| 31 (5.3) | P | erfüllt | `auslosung.cpp:festeGruppen` (`Losart::FesteGruppen`) | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
+| 32 (5.4) | P | erfüllt | `src/kern/ablauf.cpp:setzeTanzfolge`; „Tanzfolge ändern …“ bei der Runde, bis etwas erfasst ist | `tst_rundenablauf::tanzfolgeDerRunde` | – |
+| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge` | `tst_rundenablauf::wdsfTabelle`, `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfGleichstand`, `tst_ajs::neueTurnierformenUndWertungsrichter` | Rundentabellen über 192 (Open) bzw. 280 Paare, onScaleSkating, Solo/Synchro/Choreographic, Solo-/Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
+| 34 (5.6) | P | abweichend | Regelwerk-Schalter `redance: false`; `istHoffnungsrunde` | `tst_auswertung::hoffnungsrundeUndGesetztePaare`, `tst_wdsf::ergebnisseRedance`, `tst_wdsf::hochladenGesetzteUndRedance` | Bewusst nicht gebaut: Das WDSF-Dokument „Competition Management 2025 V2a“ kennt keine Redance mehr, die Zertifizierung verlangt sie. Frage an die WDSF. Vorhandene Redance-Runden werden importiert, gerechnet und gesendet |
+| 35 (5.7) | P | erfüllt | `Ausfallart::Disqualifikation`, `dqPlatzEndrunde` | `tst_auswertung::wdsfDisqualifikationInDerEndrunde`, `tst_auswertung::wdsfAufrueckenSkatetOhneDisqualifiziertesPaar`, `tst_ajs::disqualifikationWdsfImGesamtergebnis` | Das Handbuch widerspricht sich (1.2/1.11 gegen 1.4): bestätigen lassen |
+| 36 (5.8) | P | erfüllt | `rundenablauf.cpp:wdsfGesetzteInFolgerunde`; `src/wdsf/wdsfrangliste.cpp:wdsfSternpaare` | `tst_rundenablauf::wdsfOpenTabelle`, `tst_wdsf::sternpaareNachRangliste`, `tst_wdsf::ergebnisseGesetztePaare` | Freilose für Runde 3 nicht im Ranglisten-Dialog |
+| 37 (5.9) | P | erfüllt | `ablaufseite.cpp:m_vorgabe` → `Runde::zuQualifizieren`; `wrZettel` | `tst_druck::wrZettelKreuzrunde`, `tst_digi::auftragKreuzrunde` | Kreuzzahl und Zahl der Weiterkommenden sind ein Feld; die API trennt sie. |
+| 38 (5.10) | P | erfüllt | `src/app/sprache.*`, `src/app/uebersetzungen/tanzturnier_en.ts` | `tst_sprache::alleVorlagen`, `tst_sprache::texteUndFormate`, `tst_sprache::kernsaetze` | Prüfmeldungen zu Regeldateien bleiben deutsch (dokumentiert) |
+| 39 (5.11) | P | erfüllt | `Anwesenheit::FehltEntschuldigt/FehltUnentschuldigt`; `ablaufseite.cpp:setzeAnwesenheit`; `src/app/checkin.cpp` | `tst_druck::korrigierteStartliste`, `tst_wdsf::hochladenStatusUndHindernisse` | – |
+| 40 (5.12) | P | erfüllt | wie 5.4 | `tst_rundenablauf::tanzfolgeDerRunde` | – |
+| 41 (5.13) | – | erfüllt | `src/server/digidienst.*`, `digi.js`, `mobil/android`, `mobil/ios` | `tst_digi::kreuzrundeBisInsModell`, `tst_digi::endrunde`, `ctest digi_live` | Echte Geräte laut Doku nicht erprobt |
+| 42 (5.14) | – | teilweise | `src/wdsf/wdsfimport.cpp` ~281–313 | `tst_wdsf::zuordnungBeiDerUebernahme` | Ein Buchstabe je Person für die ganze Veranstaltung; Abweichung nur als Hinweis. Der Buchstabe wird nicht gesendet, Wertungen gehen über die WDSF-Kennung. |
 
 #### 6 Judging System 2.1
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0) | `tst_ajs:testvektoren` u. a. | JS 2.1 selbst |
+| 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0) | `tst_ajs::testvektoren` | JS 2.1 selbst |
 | 44 (6.2) | S* | fehlt | `src/tvexport` ahmt das Altprogramm nach | keiner | Format des WDSF-Medienteams |
-| 45 (6.3) | S* | abweichend | `ajs.cpp:werteAjs` rechnet selbst; Vergleich mit WDSF-Plätzen beim Import | `tst_ajs`, `tst_wdsf:ergebnisse*` | Rücklesen aus der offiziellen WDSF-Software |
-| 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo | `tst_ajs` | Regelwerk „eine Komponente je WR" |
+| 45 (6.3) | S* | abweichend | `ajs.cpp:werteAjs` rechnet selbst; Vergleich mit WDSF-Plätzen beim Import | `tst_ajs::testvektoren`, `tst_wdsf::ergebnisseAbsoluteWertung` | Rücklesen aus der offiziellen WDSF-Software |
+| 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo | `tst_ajs::zettelstandJeWertungsrichterUndTanz` | Regelwerk „eine Komponente je WR" |
 | 47 (6.5) | S* | fehlt | `AjsEintrag wert1/wert2` | keiner | Vier Komponenten je WR |
-| 48 (6.6) | S* | teilweise | `AjsRegeln::komponenten` (Liste aus der Regeldatei) | keiner | Regelwerk mit weniger Komponenten |
+| 48 (6.6) | S* | teilweise | `AjsRegeln::komponenten` (Liste aus der Regeldatei) | `tst_ajs::regeldatei` | Regelwerk mit weniger Komponenten |
 
 #### 7 Gerät
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 49 (7.1) | P | erfüllt | `digi.js:speichereBogen`; `src/server/digiablage.cpp` | `tst_digiablage:neustartRundgang, getauschtesDigiMachtWeiter`; `digi-live.mjs` | – |
-| 50 (7.2) | P | erfüllt | `digi.js:TEXTE.en` | `tst_digi:sprachen`; `digi-live.mjs`; `tests/app-texte.mjs` | – |
-| 51 (7.3) | P | erfüllt | `digi.js:unterschriftsfeld, unterschriftGueltig` | `tests/digi-regeln.json` (unterschrift); `tst_digiablage:bestaetigungUnterschriftPruefsumme` | Nur das Gerät erzwingt sie; der Server nimmt Bögen ohne Unterschrift an. |
-| 52 (7.4) | P | erfüllt | `digilisten.cpp:digiWertungsboegen` | `src/druck/tst_digilisten.cpp:wertungsboegen` | – |
+| 49 (7.1) | P | erfüllt | `digi.js:speichereBogen`; `src/server/digiablage.cpp` | `tst_digiablage::neustartRundgang`, `tst_digiablage::getauschtesDigiMachtWeiter`, `ctest digi_live` | – |
+| 50 (7.2) | P | erfüllt | `digi.js:TEXTE.en` | `tst_digi::sprachen`, `ctest digi_live`, `ctest app_texte` | – |
+| 51 (7.3) | P | erfüllt | `digi.js:unterschriftsfeld, unterschriftGueltig` | `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `ctest digi_live` | Nur das Gerät erzwingt sie; der Server nimmt Bögen ohne Unterschrift an. |
+| 52 (7.4) | P | erfüllt | `digilisten.cpp:digiWertungsboegen` | `tst_digilisten::wertungsboegen` | – |
 | 53 (7.5) | O | fehlt | – | keiner | Qualifizierte Signatur |
-| 54 (7.6) | O | fehlt | – | keiner | Helpmarks |
-| 55 (7.7) | P | fehlt | hängt an 7.6 | keiner | Ohne Helpmarks gegenstandslos; bestätigen lassen |
-| 56 (7.8) | P | teilweise | `digi.js:heats`; `digidienst.cpp` ~2029 | `tst_digi:auftragKreuzrunde` | Geloste Heats sind sortiert. Eingetippte Heats behalten die Tippreihenfolge, eingefügte Paare stehen am Heat-Ende (`auslosung.cpp:passeAuslosungAn`); weder Server noch Gerät sortiert nach. |
-| 57 (7.9) | S | erfüllt | `digi.js:ansichtKreuze` | keiner gefunden | – |
-| 58 (7.10) | P | erfüllt | `digi.js:bestaetigeTanz` | `tst_digiablage:bestaetigungUnterschriftPruefsumme` | – |
-| 59 (7.11) | P | erfüllt | Server 409 `tanz_bestaetigt` | dito; `tst_digiajs:heatsBestaetigungUnterschrift` | – |
-| 60 (7.12) | P | erfüllt | `digi.js`, `digidienst.cpp` | `tst_digi:kreuzrundeBisInsModell`; `digi-live.mjs` | – |
-| 61 (7.13) | A | teilweise | `docs/digitale-wertung.md` | entfällt | Englische Fassung für die WDSF |
-| 62 (7.14) | P | erfüllt | `digi.js` (Kopfzeile), PIN je WR | `tst_digi:anmeldungPin, auftragKreuzrunde` (Daten) | – |
-| 63 (7.15) | P | erfüllt | `digi.js:fussNavigation`, Heat-Reiter | keiner gefunden | Bei AJS absichtlich nur der laufende Heat |
-| 64 (7.16) | P | erfüllt | `digi.js:tanzkopf` | nur Daten (`auftragKreuzrunde`) | Bei AJS mit mehreren Heats steht dort „Heat x von y", beide Zahlen fehlen. |
-| 65 (7.17) | P | fehlt | – | keiner | Remember points |
-| 66 (7.18) | P | abweichend | `digi.js:frageBestaetigen` („Trotzdem bestätigen"); Server 409 `warnung` | `tst_digi:kreuzrundeBisInsModell` hält die Abweichung fest | Harte Sperre bei falscher Kreuzzahl (Entscheidung 2026-12-26: bei WDSF-Turnieren sperren, bei DTV-Turnieren weiter nur warnen; noch zu bauen) |
-| 67 (7.19) | P | erfüllt | `digi.js:platzStand, ansichtPlaetze`; Server 422 `plaetze` | `digi-regeln.json` („doppelt und fehlend"); `tst_digi:endrunde`* | – |
-| 68 (7.20) | P | teilweise | Ausfall wird am Rechner markiert; `skating`/`sonderfaelle` setzen die Paare ans Ende | `tst_digi:endrundeMitAusfall`; `tst_sonderfaelle:ausfallEndrundeZweiPaare` | Der WR kann den letzten Platz nicht selbst mehrfach vergeben. Der Server lehnt doppelte Plätze ab. |
-| 69 (7.21) | P | fehlt | – | keiner | Fehlendes Paar am Gerät nachtragen |
-| 70 (7.22) | P | erfüllt | `digi.js:wdsfPruefsumme`; `digidienst.cpp:wdsfPruefsumme`; Kotlin/Swift `Regeln` | `digi-regeln.json` (WDSF-Beispiele 74, 2776, 6206); `tst_digiablage:bestaetigungUnterschriftPruefsumme` | Gerät zeigt „74", Druck „0074" |
-| 71 (7.23) | S | teilweise | `digi.js:pruefsummen, merkePruefsumme` | keiner für die Liste | Nur auf dem benutzten Gerät abrufbar, unverschlüsselt |
+| 54 (7.6) | O | teilweise | Merkpunkte (7.17) | `ctest digi_live` | Merkpunkte erfüllen den Zweck: ein Paar vormerken, ohne zu werten. Eine eigene Funktion neben 7.17 gibt es nicht |
+| 55 (7.7) | P | erfüllt | `digi.js:merkpunkte`: eigener Speicherplatz, wird nie gesendet | `ctest digi_live` | – |
+| 56 (7.8) | P | erfüllt | `auslosung.cpp:sortiereGruppen` bei jeder Änderung der Auslosung; `digi.js:heats` | `tst_rundenablauf::auslosungsartenDerWdsf`, `tst_digi::auftragKreuzrunde`, `ctest digi_live` | Formation und andere Einzelvorträge: Startfolge statt Sortierung |
+| 57 (7.9) | S | erfüllt | `digi.js:ansichtKreuze` | `ctest digi_live` | – |
+| 58 (7.10) | P | erfüllt | `digi.js:bestaetigeTanz` | `tst_digiablage::bestaetigungUnterschriftPruefsumme` | – |
+| 59 (7.11) | P | erfüllt | Server 409 `tanz_bestaetigt` | `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_digiajs::heatsBestaetigungUnterschrift` | – |
+| 60 (7.12) | P | erfüllt | `digi.js`, `digidienst.cpp` | `tst_digi::kreuzrundeBisInsModell`, `ctest digi_live` | – |
+| 61 (7.13) | A | beschrieben | `docs/wdsf-system-description.md` (englisch), ausführlich `docs/digitale-wertung.md` | entfällt | – |
+| 62 (7.14) | P | erfüllt | `digi.js` (Kopfzeile), PIN je WR | `tst_digi::anmeldungPin`, `tst_digi::auftragKreuzrunde` | – |
+| 63 (7.15) | P | erfüllt | `digi.js:fussNavigation`, Heat-Reiter | `ctest digi_live` | Bei AJS absichtlich nur der laufende Heat |
+| 64 (7.16) | P | erfüllt | `digi.js:tanzkopf` | `tst_digi::auftragKreuzrunde`, `ctest digi_live` | Bei AJS mit mehreren Heats steht dort „Heat x von y", beide Zahlen fehlen. |
+| 65 (7.17) | P | erfüllt | `digi.js:merkpunkte` (langer Druck auf die Nummer, 0 bis 3 Punkte je Tanz); ebenso Android und iOS | `ctest digi_live`, `tst_digi::fehlendesPaarMelden` | – |
+| 66 (7.18) | P | erfüllt | `DigiDienst::kreuzzahlFest`: Server lehnt auch bestätigte Bögen ab (422); `digi.js:frageBestaetigen`, Apps | `tst_digi::kreuzzahlMussBeiWdsfStimmen`, `ctest digi_live` | Nur WDSF-Turniere; bei DTV-Turnieren weiter Warnung (Entscheidung 2026-12-26) |
+| 67 (7.19) | P | erfüllt | `digi.js:platzStand, ansichtPlaetze`; Server 422 `plaetze` | `ctest digi_live`, `tst_digi::endrunde` | – |
+| 68 (7.20) | P | teilweise | Ausfall wird am Rechner markiert; `skating`/`sonderfaelle` setzen die Paare ans Ende | `tst_digi::endrundeMitAusfall`, `tst_sonderfaelle::ausfallEndrundeZweiPaare` | Der WR kann den letzten Platz nicht selbst mehrfach vergeben. Der Server lehnt doppelte Plätze ab. |
+| 69 (7.21) | P | erfüllt | `digi.js:paarFehltKnopf`, `DigiDienst::meldePaar`; `Hauptfenster::nimmFehlendesPaarAuf` | `tst_digi::fehlendesPaarMelden`, `ctest digi_live` | Der Turnierrechner bestätigt die Aufnahme, damit ein Tippfehler nicht bei allen erscheint. Nur Kreuzrunden |
+| 70 (7.22) | P | erfüllt | `digi.js:wdsfPruefsumme`; `digidienst.cpp:wdsfPruefsumme`; Kotlin/Swift `Regeln` | `ctest digi_live`, `tst_digiablage::bestaetigungUnterschriftPruefsumme`, `tst_druck::wdsfPruefsummen` | Gerät zeigt „74", Druck „0074" |
+| 71 (7.23) | S | teilweise | `digi.js:pruefsummen, merkePruefsumme` | `tst_druck::wdsfPruefsummen` | Am Turnierrechner jederzeit druckbar (3.14); auf dem Gerät nur die dort abgegebenen, unverschlüsselt |
 
-### Lücken nach Priorität
-Umfang geschätzt aus dem Code: klein = eine Stelle, mittel = mehrere Schichten, groß = eigenes Paket.
+### Offene Punkte (2026-12-26)
 
-#### Pflicht, ohne Vorarbeit der WDSF machbar
-| Punkt | Umfang |
-|---|---|
-| 1.1–1.3 Chairperson-Passwort, Sperre auf allen Wegen (Ablauf, Rundenseite, Digi-Korrektur, Netzarbeitsplätze) | groß |
-| 3.14 Vereinbarung der Prüfsummen, dazu Prüfsumme für Papier-Runden | mittel |
-| 5.4 und 5.12 Tanzreihenfolge im Finale | mittel |
-| 5.2 gleiche Auslosung für alle Tänze (Kern kann es) | klein |
-| 5.3 feste Heats nach Startnummer | klein |
-| 7.8 Heats immer sortieren (Formation ausnehmen) | klein |
-| 3.10 Offiziellenliste je Wettbewerb | klein |
-| 7.17 Remember points (Web, Android, iOS) | mittel |
-| 7.21 Paar am Gerät nachtragen | mittel bis groß |
-| 5.5 fehlende Wettbewerbsarten und Rundentabellen | groß |
-
-#### Pflicht, zuerst Entscheidung oder WDSF nötig
-| Punkt | Wer | Umfang |
-|---|---|---|
-| 7.18 harte Sperre bei falscher Kreuzzahl, nur für WDSF-Turniere | Auftraggeber | klein |
-| 5.6 und 2.3 Redance | WDSF, dann Auftraggeber | groß |
-| 4.1 und 4.3 Upload erproben und freigeben, Bedienung für Offizielle/Status | WDSF (Testzugang) | groß |
-| 7.20 mehrere Letzte am Gerät | WDSF (Rechenweise) | mittel |
-| 7.7 (mit 7.6) Helpmarks | WDSF | mittel |
-| 2.1 Testfälle der WDSF | WDSF | klein bis mittel |
-
-#### Action und ohne Priorität
-- 1.5 und 7.13 englische Beschreibungen: je klein
-- 5.14 Buchstabe je Wettbewerb statt je Veranstaltung: mittel
-
-#### Empfohlen (Should)
-- 2.6 Summeneingabe bei WDSF ausblenden: klein
-- 3.8 Zettel nach Heats sortieren: klein bis mittel
-- 7.23 Prüfsummen verschlüsselt und geräteunabhängig: mittel
-
-#### Optional
-- 6.1–6.6 JS 2.1: groß; erst fragen, ob AJS 3.0 es ersetzt
-- 7.6 Helpmarks: mittel; 7.5 qualifizierte Signatur: groß
-
-**Empfohlene Reihenfolge:** zuerst die kleinen Pflichtpunkte 5.2, 5.3, 7.8 und 3.10, dann 1.1–1.3 und 3.14. Die Fragen an die WDSF parallel stellen.
-
-### Erfüllt, aber ohne (vollständigen) Test
-
-**Kein Test gefunden**
-- 3.7 Reihenfolge der Nummern auf dem Zettel
-- 7.9 Wechsel zwischen den Heats
-- 7.15 Rückkehr zu früheren Heats
-
-**Nur teilweise geprüft**
-- 1.4: dass Dateien nicht gesperrt sind
-- 3.4 und 3.6: AJS-Ausdrucke nur im Selbsttest
-- 3.13: Fall „unentschuldigt"
-- 5.9: Ändern der Kreuzzahl in der Oberfläche
-- 5.11: Status nur indirekt über Druck und Upload
-- 7.14 und 7.16: nur die Daten, nicht die Anzeige
-
-Der Android-`ProbelaufTest` blättert zwischen Heats vorwärts. Er braucht einen Testserver und prüft weder die Rückkehr noch diese Anzeigen ausdrücklich.
+- **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 mehrere Letzte am Gerät, 4.1 und 4.3 Upload (gebaut, abgeschaltet, ohne Testzugang nicht erprobt).
+- **5.5:** Rundentabellen über 192 (Open) bzw. 280 Paare und die Wettbewerbsarten onScaleSkating, Solo/Synchro/Choreographic, Solo- und Duell-Finale: Es fehlen die Quellen.
+- **5.14:** Buchstabe je Wettbewerb statt je Veranstaltung.
+- **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.
+- **Empfohlen:** 7.23 Prüfsummen auf dem Server mit dem Richterkennwort verschlüsselt.
 
 ### Fragen an die WDSF
 1. Gibt es die Testfälle (2.1) und einen Testzugang zur API (4.1)?
 2. Ist Redance noch Pflicht, obwohl es sie nach unserem Stand seit 2026 nicht mehr gibt?
 3. Welcher Platz gilt bei DQ im Finale (Handbuch 1.2/1.11 gegen 1.4)?
 4. Wie zählen mehrere Letzte in einem Finaltanz: 6/6 oder 5,5/5,5?
-5. Entfällt 7.7, wenn es keine Helpmarks gibt?
+5. Genügen Merkpunkte (7.17) auch als Helpmarks (7.6, 7.7)?
 6. Ersetzt AJS 3.0 den Abschnitt 6 (JS 2.1)?
 7. Genügt die Browserseite als Gerät?
+8. Ab wann muss eine Wertung für den Auswerter gesperrt sein (1.1): ab der Eingabe, ab dem Rundenende oder ab der Abgabe?
+9. Gibt es ein Muster für die Vereinbarung der Prüfsummen (3.14)?
+10. Darf der Turnierrechner die Aufnahme eines am Gerät gemeldeten Paares bestätigen (7.21)?
+11. Woher stammen die Rundentabellen über 192 bzw. 280 Paare (5.5), und welche Wettbewerbsarten sind für die Zertifizierung Pflicht?
 
 ## Offene Fragen
 

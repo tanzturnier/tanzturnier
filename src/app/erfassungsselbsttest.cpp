@@ -613,6 +613,18 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     bild(QStringLiteral("naechste-runde"));
     eingabe(fenster);
     const bool gelost = hatAuslosung(runde(1)) && fenster->focusWidget() == a->weiterKnopf();
+    {
+        // WDSF-Zertifizierung 2.6: nur Einzelwertungen.
+        const std::string zulassung = t.zulassung;
+        const auto summen = [&] { return a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Zettel) >= 0 || a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel) >= 0; };
+        const bool dtv = summen();
+        t.zulassung = "WDSF Open";
+        a->aktualisiere();
+        const bool wdsf = !summen() && a->eingabeIndex(Eingabeart::Einzelkreuze, Eingabemaske::Tanz) >= 0;
+        t.zulassung = zulassung;
+        a->aktualisiere();
+        pruefe(dtv && wdsf && summen(), QStringLiteral("WDSF: Kreuzsummen sind nicht wählbar, bei DTV-Turnieren schon"));
+    }
     const int nurSumme = a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
     a->eingabeart()->setCurrentIndex(nurSumme);
     emit a->eingabeart()->activated(nurSumme);

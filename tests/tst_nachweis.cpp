@@ -112,7 +112,7 @@ private slots:
         static const QRegularExpression funktion(QStringLiteral("`(tst_\\w+)::(\\w+)`")), lauf(QStringLiteral("`ctest (\\w+)`")),
             selbst(QStringLiteral("Selbsttest „([^“]+)“"));
         static const QStringList staende{QStringLiteral("erfüllt"), QStringLiteral("teilweise"), QStringLiteral("abweichend"), QStringLiteral("fehlt"),
-                                         QStringLiteral("gegenstandslos"), QStringLiteral("nur mit WDSF klärbar")};
+                                         QStringLiteral("gegenstandslos"), QStringLiteral("beschrieben"), QStringLiteral("nur mit WDSF klärbar")};
         for (const Punkt &p : l) {
             if (std::none_of(staende.begin(), staende.end(), [&](const QString &s) { return p.stand.startsWith(s); }))
                 fehler << QStringLiteral("%1: Stand „%2“ unbekannt").arg(p.nr, p.stand);
@@ -120,7 +120,9 @@ private slots:
             for (auto it = funktion.globalMatch(p.test); it.hasNext(); ++n) {
                 const auto m = it.next();
                 const QString quelle = m_quellen.value(m.captured(1));
-                const qsizetype da = quelle.indexOf(QStringLiteral("    void %1()\n").arg(m.captured(2)));
+                qsizetype da = quelle.indexOf(QStringLiteral("    void %1()\n").arg(m.captured(2)));
+                if (da < 0) // in der Klasse nur erklärt, der Rumpf steht darunter
+                    da = quelle.indexOf(QRegularExpression(QStringLiteral("(?m)^void Tst\\w*::%1\\(\\)$").arg(m.captured(2))));
                 if (da < 0)
                     fehler << QStringLiteral("%1: Test %2::%3 gibt es nicht").arg(p.nr, m.captured(1), m.captured(2));
                 else if (quelle.mid(da, quelle.indexOf(QStringLiteral("\n    }\n"), da) - da).contains(QStringLiteral("QSKIP")))
@@ -139,6 +141,21 @@ private slots:
         }
         QVERIFY2(fehler.isEmpty(), qPrintable(QLatin1Char('\n') + fehler.join(QLatin1Char('\n'))));
         QCOMPARE(l.size(), anzahl);
+    }
+
+    // Der englische Prüfbericht für die WDSF nimmt den Wortlaut aus docs/nachweise/wdsf-points.md: gleiche Punkte in beiden Listen.
+    void englischeFassungVollstaendig()
+    {
+        static const QRegularExpression nr(QStringLiteral("^\\| (?:\\d+ \\()?(\\d+\\.\\d+)\\)? \\| "), QRegularExpression::MultilineOption);
+        const auto nummern = [](const QString &text) {
+            QStringList l;
+            for (auto it = nr.globalMatch(text); it.hasNext();)
+                l << it.next().captured(1);
+            return l;
+        };
+        const QStringList deutsch = nummern(lies(kWurzel + QStringLiteral("/docs/anforderungen-wdsf.md")));
+        QCOMPARE(deutsch.size(), 71);
+        QCOMPARE(nummern(lies(kWurzel + QStringLiteral("/docs/nachweise/wdsf-points.md"))), deutsch);
     }
 };
 

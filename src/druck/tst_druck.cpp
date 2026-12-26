@@ -836,6 +836,13 @@ private slots:
         QCOMPARE(d.abschnitte[1].zeilen[0].zellen[3], QStringLiteral("entschuldigt"));
         QCOMPARE(d.abschnitte[1].zeilen[1].zellen[3], QStringLiteral("abgemeldet"));
         QCOMPARE(d.abschnitte[0].hinweise[0], QStringLiteral("14 von 16 gemeldeten Paaren starten."));
+        // Unentschuldigt fehlende stehen ebenfalls darin (WDSF-Zertifizierung 3.13).
+        Veranstaltung u = w;
+        const auto erste = std::find_if(u.turniere[0].meldungen.begin(), u.turniere[0].meldungen.end(), [](const Meldung &m) { return startet(m); });
+        erste->anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        const Dokument e = erzeuge(u, {Liste::KorrigierteStartliste, 0});
+        QCOMPARE(e.abschnitte[1].zeilen.size(), 3);
+        QVERIFY(std::any_of(e.abschnitte[1].zeilen.begin(), e.abschnitte[1].zeilen.end(), [](const auto &z) { return z.zellen[3].contains(QStringLiteral("unentschuldigt")); }));
     }
 
     // WDSF-Zertifizierung 3.7 und 3.8: aufsteigend nach Startnummer, wahlweise erst nach Gruppe.
