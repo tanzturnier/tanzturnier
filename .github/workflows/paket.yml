@@ -1,6 +1,6 @@
-# Baut die Pakete für macOS, Linux und Windows vom selben Commit, testet sie,
-# startet sie so, wie sie beim Anwender ankommen, und lädt sie erst dann
-# gemeinsam auf den Download-Server (docs/bauen.md „CI“, docs/updates.md).
+# Testet einmal unter Linux, baut dann die Pakete für macOS, Linux, Windows und
+# Android vom selben Commit, startet die Programme so, wie sie beim Anwender
+# ankommen, und lädt alles erst dann gemeinsam auf den Download-Server (docs/bauen.md „CI“, docs/updates.md).
 #
 # Von Hand (Actions → paket → Run workflow) geht nur Bauen oder Hochladen in den
 # Unterordner test. Allen Anwendern bietet nur ein Push auf main eine Version an.
@@ -17,9 +17,9 @@ on:
         options: [test, nur bauen]
         default: test
       system:
-        description: "Einzelnes System zur Fehlersuche (lädt nichts hoch)"
+        description: "Einzelnes System zur Fehlersuche (ohne Tests, lädt nichts hoch)"
         type: choice
-        options: [alle, mac, linux, windows]
+        options: [alle, mac, linux, windows, android]
         default: alle
 
 permissions:
@@ -36,32 +36,49 @@ env:
   TANZTURNIER_HOCHLADEN: "0" # die Paketskripte bauen hier nur, hochgeladen wird im letzten Job
 
 jobs:
-  mac:
-    name: macOS
-    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac'
-    runs-on: macos-26
-    timeout-minutes: 90
+  tests:
+    name: Tests
+    if: github.event_name == 'push' || inputs.system == 'alle'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: brew install qt ninja curl libssh2
-      - name: Bauen und testen
-        # Gleicher Bauordner und gleiche Schalter wie paket.sh, das den Bau weiterbenutzt.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ccache
+          key: ccache-tests-${{ github.run_id }}
+          restore-keys: ccache-tests-
+      - name: Alle Tests und Selbsttest
         env:
-          QT_QPA_PLATFORM: offscreen
+          JOBS: "4"
         run: |
-          bau=build/plattform-mac-paket
-          cmake -S . -B "$bau" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DBUILD_TESTING=ON \
-            -DTANZTURNIER_PAKET=ON -DTANZTURNIER_UPLOAD=ON -DCURL_ROOT="$(brew --prefix curl)" \
-            -DCMAKE_DISABLE_FIND_PACKAGE_WrapVulkanHeaders=ON
-          cmake --build "$bau"
-          ctest --test-dir "$bau" --output-on-failure
-          "$bau/src/app/tanzturnier.app/Contents/MacOS/tanzturnier" --selbsttest
+          # Der Benutzer im Container ist nicht der des Runners.
+          mkdir -p build/plattform-linux build/ccache && chmod -R a+rwX build/plattform-linux build/ccache
+          paket/linux/pruefen.sh pruefung amd64
+
+  mac:
+    name: macOS
+    needs: tests
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac') }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install qt ninja curl libssh2 ccache
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ccache
+          key: ccache-mac-${{ github.run_id }}
+          restore-keys: ccache-mac-
       - name: Paket
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: ${{ github.workspace }}/build/ccache
         run: |
           [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
           paket/mac/paket.sh
@@ -86,24 +103,26 @@ jobs:
 
   linux:
     name: Linux
-    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'linux'
+    needs: tests
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'linux') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Bauen und testen
-        run: |
-          # Der Benutzer im Container ist nicht der des Runners.
-          mkdir -p build/plattform-linux && chmod 777 build/plattform-linux
-          paket/linux/pruefen.sh test amd64
-          paket/linux/pruefen.sh selbsttest amd64
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/ccache
+          key: ccache-linux-${{ github.run_id }}
+          restore-keys: ccache-linux-
       - name: Pakete
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          JOBS: "4"
         run: |
           [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
+          mkdir -p build/plattform-linux build/ccache && chmod -R a+rwX build/plattform-linux build/ccache
           paket/linux/pruefen.sh paket amd64
       - name: "Installieren und starten in frischen Systemen"
         run: paket/ci/linux-starten.sh build/plattform-linux
@@ -130,10 +149,13 @@ jobs:
 
   windows:
     name: Windows
-    if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'windows'
+    needs: tests
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'windows') }}
     runs-on: windows-2022 # Visual Studio 2022 wie im Preset, Unterbau von Windows 10
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
+      # Sonst landen Regelwerke und Texte mit anderen Zeilenenden im Paket als auf Mac und Linux.
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -169,7 +191,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/vcpkg-ablage
           key: vcpkg-curl-x64-${{ steps.vcpkg.outputs.stand }}
-      - name: "Bauen, testen, Paket und Installer"
+      - name: Paket und Installer
         shell: pwsh
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
@@ -177,7 +199,7 @@ jobs:
         run: |
           if (-not $env:TANZTURNIER_LIZENZ_GEHEIMNIS) { throw 'Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt' }
           if (-not (Test-Path C:\vcpkg\installed\x64-windows\include\curl\curl.h)) { throw 'libcurl fehlt, das Paket koennte nicht hochladen' }
-          ./paket/windows/bauen.ps1 -QtRoot $env:QT_ROOT_DIR -CurlRoot C:\vcpkg\installed\x64-windows
+          ./paket/windows/bauen.ps1 -QtRoot $env:QT_ROOT_DIR -OhneTests -CurlRoot C:\vcpkg\installed\x64-windows
       - name: "Installieren und starten, ohne Qt im Suchpfad"
         shell: pwsh
         run: |
@@ -208,11 +230,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Erst wenn alle drei Systeme gebaut und grün sind: sonst bekäme nur ein Teil
-  # der Rechner einer Veranstaltung die neue Version.
+  android:
+    name: Android
+    needs: tests
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'android') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Signierte APK der Digi-App
+        env:
+          SCHLUESSEL: ${{ secrets.DIGI_KEYSTORE_BASE64 }}
+          DIGI_KEYSTORE_PASSWORT: ${{ secrets.DIGI_KEYSTORE_PASSWORT }}
+        run: |
+          [ -n "$SCHLUESSEL" ] && [ -n "$DIGI_KEYSTORE_PASSWORT" ] ||
+            { echo "::error::Secret DIGI_KEYSTORE_BASE64 oder DIGI_KEYSTORE_PASSWORT fehlt (docs/digi-app.md)"; exit 1; }
+          export DIGI_KEYSTORE="$RUNNER_TEMP/digi.jks"
+          trap 'rm -f "$DIGI_KEYSTORE"' EXIT
+          (umask 077; base64 -d <<<"$SCHLUESSEL" > "$DIGI_KEYSTORE")
+          unset SCHLUESSEL
+          mobil/android/paket.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket-Android
+          path: build/tanzturnier-digi-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  # Erst wenn alles gebaut und grün ist: sonst bekäme nur ein Teil der Rechner
+  # einer Veranstaltung die neue Version.
   hochladen:
     name: Hochladen
-    needs: [mac, linux, windows]
+    needs: [tests, mac, linux, windows, android]
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.ziel == 'test')
     runs-on: ubuntu-24.04
     timeout-minutes: 45

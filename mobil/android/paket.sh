@@ -7,12 +7,14 @@
 #           DIGI_KEYSTORE_PASSWORT   sonst fragt das Skript danach
 #           TANZTURNIER_HOCHLADEN=0  nur bauen
 #           TANZTURNIER_FTP_ORDNER=test  zum Erproben in den Unterordner test
-# FTP-Zugang und Update-Schlüssel stehen in .env (docs/updates.md). Braucht außerdem, was
-# paket/mac/paket.sh braucht (Qt, cmake, ninja): Hochgeladen wird mit demselben Programm.
+# FTP-Zugang und Update-Schlüssel stehen in .env (docs/updates.md). Zum Hochladen braucht es außerdem,
+# was paket/mac/paket.sh braucht (Qt, cmake, ninja): Hochgeladen wird mit demselben Programm.
 set -euo pipefail
 
 WURZEL=$(cd "$(dirname "$0")/../.." && pwd)
 BAU=$WURZEL/build/digi-ablage
+# SHA-256 des Zertifikats der veröffentlichten App. Mit einem anderen Schlüssel nähme kein Gerät das Update an.
+ZERTIFIKAT=9795247866dc673478d8798cc00a31b8b3e72f7cde7cf5a0428616443742a838
 fehler() { echo "Fehler: $*" >&2; exit 1; }
 
 export DIGI_KEYSTORE=${DIGI_KEYSTORE:-$HOME/digi.jks}
@@ -44,21 +46,26 @@ if [ -z "${DIGI_KEYSTORE_PASSWORT:-}" ]; then
 fi
 export DIGI_KEYSTORE_PASSWORT
 
-qt=()
-if command -v brew >/dev/null; then qt=(-DCMAKE_PREFIX_PATH="${QT_PREFIX:-$(brew --prefix qt)}"); fi
-cmake -S "$WURZEL" -B "$BAU" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DTANZTURNIER_PAKET=ON \
-      -DCMAKE_DISABLE_FIND_PACKAGE_WrapVulkanHeaders=ON ${qt[@]+"${qt[@]}"}
-cmake --build "$BAU" --target paketablage
-VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$BAU/CMakeCache.txt")
+VERSION=$(cd "$WURZEL" && cmake -P mobil/android/version.cmake 2>&1 | sed -n 's/^VERSION=//p')
 [ -n "$VERSION" ] || fehler "Versionsnummer nicht lesbar"
 
 aus=$WURZEL/mobil/android/app/build/outputs/apk/release
 rm -rf "$aus"
 (cd "$WURZEL/mobil/android" && ./gradlew -PdigiVersion="$VERSION" testReleaseUnitTest assembleRelease)
 [ -f "$aus/app-release.apk" ] || fehler "keine signierte APK entstanden"
+signierer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+"$signierer" verify --print-certs "$aus/app-release.apk" | grep -q "SHA-256 digest: $ZERTIFIKAT" \
+    || fehler "Die APK ist nicht mit dem Schlüssel der veröffentlichten App signiert"
 APK=$WURZEL/build/tanzturnier-digi-$VERSION.apk
+mkdir -p "$WURZEL/build"
 rm -f "$WURZEL"/build/tanzturnier-digi-*.apk
 cp "$aus/app-release.apk" "$APK"
 echo "APK: $APK"
 
+if [ "${TANZTURNIER_HOCHLADEN:-1}" = 0 ]; then exit 0; fi
+qt=()
+if command -v brew >/dev/null; then qt=(-DCMAKE_PREFIX_PATH="${QT_PREFIX:-$(brew --prefix qt)}"); fi
+cmake -S "$WURZEL" -B "$BAU" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DTANZTURNIER_PAKET=ON \
+      -DCMAKE_DISABLE_FIND_PACKAGE_WrapVulkanHeaders=ON ${qt[@]+"${qt[@]}"}
+cmake --build "$BAU" --target paketablage
 "$BAU/src/update/paketablage" --system android --version "$VERSION" "$APK"

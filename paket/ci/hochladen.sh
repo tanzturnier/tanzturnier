@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lädt die Pakete aller drei Systeme mit paketablage hoch (docs/updates.md) und
+# Lädt die Pakete aller Systeme mit paketablage hoch (docs/updates.md) und
 # vergleicht danach, was der Download-Server ausliefert.
 # Für den letzten Job in .github/workflows/paket.yml.
 #
@@ -28,9 +28,9 @@ for n in TANZTURNIER_FTP_HOST TANZTURNIER_FTP_BENUTZER TANZTURNIER_FTP_KENNWORT 
 done
 
 # Erst alles prüfen, dann hochladen: je System genau ein Paket, überall dieselbe Version.
-SYSTEME=(mac windows-x64 linux-deb linux-rpm linux-appimage)
+SYSTEME=(mac windows-x64 linux-deb linux-rpm linux-appimage android)
 declare -A MUSTER=([mac]='*-macos-arm64.dmg' [windows-x64]='*-windows-x64-*Installer.exe'
-    [linux-deb]='*_amd64.deb' [linux-rpm]='*.x86_64.rpm' [linux-appimage]='*-x86_64.AppImage')
+    [linux-deb]='*_amd64.deb' [linux-rpm]='*.x86_64.rpm' [linux-appimage]='*-x86_64.AppImage' [android]='tanzturnier-digi-*.apk')
 declare -A DATEI
 VERSION=
 for s in "${SYSTEME[@]}"; do
