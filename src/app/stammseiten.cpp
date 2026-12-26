@@ -91,7 +91,7 @@ WdsfLizenzspalte::WdsfLizenzspalte(Kontext &k, bool richter, QTableWidget *tabel
     m_meldung->hide();
     m_tabelle->horizontalHeaderItem(m_spalteMin)->setToolTip(tr("MIN der WDSF (Member ID Number). Mit ihr lassen sich die Lizenzen bei der WDSF abrufen."));
     m_tabelle->horizontalHeaderItem(m_spalteLizenz)
-        ->setToolTip(tr("Lizenzen laut WDSF beim letzten Abruf. Tag des Abrufs, Ablauf und Sperren stehen am Feld."));
+        ->setToolTip(tr("Lizenzen als Offizieller laut WDSF beim letzten Abruf, ohne Athletenlizenzen. Tag des Abrufs, Ablauf und Sperren stehen am Feld."));
     connect(m_knopf, &QPushButton::clicked, this, [this] { holeAlle(Umfang::Alle, true); });
 }
 
@@ -109,7 +109,7 @@ bool WdsfLizenzspalte::mit(int personId, F f)
     return m_richter ? suche(m_k.v->wertungsrichter) : suche(m_k.v->funktionaere);
 }
 
-bool WdsfLizenzspalte::laeuft() const { return m_pruefer->laeuft(); }
+bool WdsfLizenzspalte::laeuft() const { return m_wartetAufBestand || m_pruefer->laeuft(); }
 
 void WdsfLizenzspalte::melde(const QString &text, bool fehler)
 {
@@ -130,9 +130,9 @@ void WdsfLizenzspalte::zeige(int zeile)
         const WdsfLizenzstand stand = wdsfStandGilt(p) ? p.wdsfLizenzen : WdsfLizenzstand{};
         const bool vorher = m_fuellt;
         m_fuellt = true;
-        i->setText(wdsfLizenztext(stand, tag));
-        i->setToolTip(wdsfMin(p) > 0 ? wdsfLizenzherkunft(stand) : QString());
-        i->setForeground(noetig && wdsfLizenzAuffaellig(stand, tag) ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
+        i->setText(wdsfAmtslizenztext(stand, tag));
+        i->setToolTip(wdsfMin(p) > 0 ? wdsfLizenzherkunft(wdsfOhneAthlet(stand)) : QString());
+        i->setForeground(noetig && wdsfAmtslizenzAuffaellig(stand, tag) ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
         m_fuellt = vorher;
     };
     const size_t z = static_cast<size_t>(zeile);
@@ -156,7 +156,7 @@ void WdsfLizenzspalte::pruefe(int personId)
     });
     if (verfallen)
         m_k.geaendert();
-    if (m_offen > 0) // die Meldung gehört dem Abruf der Liste
+    if (m_offen > 0 || m_wartetAufBestand) // die Meldung gehört dem Abruf der Liste
         return;
     melde(QString(), false);
     const bool fragt = m_pruefer->pruefe(min, false, [this, personId, min](const WdsfMinPruefer::Ergebnis &e) {
@@ -188,11 +188,11 @@ void WdsfLizenzspalte::pruefe(int personId)
                 beiStammdaten(zeile);
             const QDate tag = wdsfLizenztag(*m_k.v);
             const QString name = e.gefunden ? e.daten.name : qs(p.name);
-            text = tr("WDSF zu %1 (%2): %3").arg(min).arg(name.isEmpty() ? tr("ohne Namen") : name, e.text(tag));
+            text = tr("WDSF zu %1 (%2): %3").arg(min).arg(name.isEmpty() ? tr("ohne Namen") : name, e.text(tag, true));
             const bool andere = e.gefunden && !wdsfNamePasst(e.daten, qs(p.name));
             if (andere)
                 text += QLatin1Char(' ') + tr("Achtung: Hier eingetragen ist „%1“.").arg(qs(p.name));
-            warnen = andere || e.stand.abgerufen.empty() || wdsfLizenzAuffaellig(e.stand, tag);
+            warnen = andere || e.stand.abgerufen.empty() || wdsfAmtslizenzAuffaellig(e.stand, tag);
         });
         if (m_offen == 0)
             melde(text, warnen);
@@ -205,16 +205,18 @@ void WdsfLizenzspalte::pruefe(int personId)
 
 void WdsfLizenzspalte::holeAlle(Umfang umfang, bool vonHand)
 {
-    if (m_offen > 0)
+    if (m_offen > 0 || m_wartetAufBestand)
         return;
-    QList<QPair<int, int>> wen; // Person, MIN
+    QList<Frage> wen;
+    const QDate tag = wdsfLizenztag(*m_k.v);
     m_ohneMin = 0;
     const auto sammle = [&](const auto &liste) {
         for (const auto &p : liste) {
             if (const int min = wdsfMin(p); min <= 0)
                 ++m_ohneMin;
             else if (umfang == Umfang::Alle || !wdsfStandGilt(p))
-                wen.append({p.id, min});
+                // Galt hier zuletzt eine Lizenz als Offizieller und fehlt sie nun im Bestand, soll die WDSF sagen, warum.
+                wen.append({p.id, min, !(wdsfStandGilt(p) && !wdsfOhneAthlet(p.wdsfLizenzen).lizenzen.empty() && !wdsfAmtslizenzAuffaellig(p.wdsfLizenzen, tag))});
         }
     };
     if (m_richter)
@@ -226,21 +228,49 @@ void WdsfLizenzspalte::holeAlle(Umfang umfang, bool vonHand)
             melde(tr("Keine Person trägt eine WDSF-ID. Sie wird in der Spalte „WDSF-ID“ eingetragen."), false);
         return;
     }
-    m_auffaellig = 0;
+    if (wen.size() < 2)
+        return frage(wen, vonHand);
+    // Der Bestand sortiert vor: Online gefragt wird nur, wer dort eine Lizenz als Offizieller hat (Ablauf und Sperren stehen nur online).
+    m_wartetAufBestand = true;
+    m_pruefer->sorgeFuerBestand(vonHand, [this, wen, vonHand] {
+        m_wartetAufBestand = false;
+        m_knopf->setEnabled(true);
+        frage(wen, vonHand);
+    });
+    if (m_wartetAufBestand) {
+        m_knopf->setEnabled(false);
+        melde(tr("Lade den Bestand der WDSF …"), false);
+    }
+}
+
+void WdsfLizenzspalte::frage(const QList<Frage> &wen, bool vonHand)
+{
+    m_auffaellig = m_ausBestand = 0;
+    m_bestandstag.clear();
     m_geaendert = false;
     m_fehler.clear();
     m_andereNamen.clear();
     m_gesamt = static_cast<int>(wen.size());
-    for (const auto &[id, min] : std::as_const(wen)) {
+    for (const auto &[id, min, bestandZuerst] : wen) {
         const bool fragt = m_pruefer->pruefe(min, vonHand, [this, id = id, min = min](const WdsfMinPruefer::Ergebnis &e) {
             --m_offen;
             mit(id, [&](auto &p, int zeile) {
                 if (wdsfMin(p) != min || e.stand.abgerufen.empty())
                     return;
-                m_geaendert = m_geaendert || !(p.wdsfLizenzen == e.stand);
-                p.wdsfLizenzen = e.stand;
+                const QDate tag = wdsfLizenztag(*m_k.v);
+                if (e.ausBestand) {
+                    ++m_ausBestand;
+                    m_bestandstag = e.stand.abgerufen;
+                }
+                // Der Bestand führt nur Aktive: Dass eine Lizenz abgelaufen oder die MIN unbekannt ist, weiß nur ein früherer Onlineabruf.
+                const bool weissMehr = e.ausBestand && wdsfOhneAthlet(e.stand).lizenzen.empty() && wdsfStandGilt(p)
+                                       && wdsfAmtslizenzAuffaellig(p.wdsfLizenzen, tag) && !(e.gefunden && p.wdsfLizenzen.unbekannt);
+                if (!weissMehr) {
+                    m_geaendert = m_geaendert || !(p.wdsfLizenzen == e.stand);
+                    p.wdsfLizenzen = e.stand;
+                }
                 zeige(zeile);
-                m_auffaellig += wdsfLizenzAuffaellig(e.stand, wdsfLizenztag(*m_k.v));
+                m_auffaellig += wdsfAmtslizenzAuffaellig(p.wdsfLizenzen, tag);
                 if (e.gefunden && !wdsfNamePasst(e.daten, qs(p.name)))
                     m_andereNamen << QStringLiteral("%1: %2 / %3").arg(min).arg(qs(p.name), e.daten.name);
             });
@@ -254,7 +284,7 @@ void WdsfLizenzspalte::holeAlle(Umfang umfang, bool vonHand)
                 beende();
             else
                 melde(tr("Frage die WDSF: %1 von %2 …").arg(m_gesamt - m_offen).arg(m_gesamt), false);
-        });
+        }, bestandZuerst);
         if (!fragt) { // gilt für alle gleich: weder Token noch Bestand
             if (vonHand)
                 melde(tr("Für den Abruf fehlt das API-Token der WDSF. Es wird unter Turnier → „Zugangsdaten DTV/WDSF …“ eingetragen."), true);
@@ -271,9 +301,14 @@ void WdsfLizenzspalte::beende()
     m_knopf->setEnabled(true);
     QStringList t;
     if (m_fehler.isEmpty())
-        t << tr("WDSF: %1 Personen abgefragt, davon %2 ohne aktive Lizenz.").arg(m_gesamt).arg(m_auffaellig);
+        t << (m_auffaellig > 0 ? tr("WDSF: %1 Personen geprüft, davon %2 unbekannt oder mit abgelaufener Offiziellenlizenz.").arg(m_gesamt).arg(m_auffaellig)
+                               : tr("WDSF: %1 Personen geprüft.").arg(m_gesamt));
     else
         t << tr("Der Abruf bei der WDSF ist nicht vollständig: %1").arg(m_fehler);
+    if (m_ausBestand > 0)
+        t << tr("%1 davon ohne Onlineabfrage aus dem Bestand vom %2.")
+                 .arg(m_ausBestand)
+                 .arg(QDate::fromString(qs(m_bestandstag), Qt::ISODate).toString(QStringLiteral("dd.MM.yyyy")));
     if (m_ohneMin > 0)
         t << tr("%1 ohne WDSF-ID nicht abgefragt.").arg(m_ohneMin);
     if (!m_andereNamen.isEmpty())
@@ -314,7 +349,7 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     });
     auto *esv = knopf(tr("Lizenzen und Stammdaten aus der ESV …"), this);
     esv->setObjectName(QStringLiteral("esvLizenzen"));
-    esv->setToolTip(tr("Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab."));
+    esv->setToolTip(tr("Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV."));
     quellen->addWidget(esv);
     connect(esv, &QPushButton::clicked, this, [this] {
         EsvLizenzDialog d(*m_k.v, this);
@@ -442,10 +477,14 @@ void WertungsrichterSeite::gleicheMitEsvAb(const std::vector<int> &personen, con
     };
     const auto s = std::make_shared<Stand>();
     QStringList ids;
+    EsvIdPruefer::Umfang umfang;
+    umfang.rueckfrage = true;
     for (const Wertungsrichter &w : m_k.v->wertungsrichter)
         if (const QString id = qs(w.verbandsId).trimmed(); !id.isEmpty() && std::count(personen.begin(), personen.end(), w.id)) {
             s->wen.insert(id, w.id);
             ids << id;
+            if (w.name.empty())
+                umfang.nameFehlt.insert(id);
         }
     const auto melde = [this, importtext](const QString &zusatz, bool rot) {
         m_esvMeldung->setText(zusatz.isEmpty() ? importtext : importtext + QLatin1Char(' ') + zusatz);
@@ -479,7 +518,7 @@ void WertungsrichterSeite::gleicheMitEsvAb(const std::vector<int> &personen, con
         }
         m_wdsf->holeAlle(WdsfLizenzspalte::Umfang::Fehlende, false); // die ESV kann MIN nachgetragen haben
     };
-    s->gesamt = m_abgleich->pruefeAlle(ids, esvLizenzjahr(*m_k.v), true, [this, s, melde, beende, auffaellig](const QString &dtvId, const EsvIdPruefer::Ergebnis &e) {
+    s->gesamt = m_abgleich->pruefeAlle(ids, esvLizenzjahr(*m_k.v), umfang, [this, s, melde, beende, auffaellig](const QString &dtvId, const EsvIdPruefer::Ergebnis &e) {
         auto &pool = m_k.v->wertungsrichter;
         const auto p = std::find_if(pool.begin(), pool.end(), [id = s->wen.value(dtvId)](const Wertungsrichter &x) { return x.id == id; });
         if (e.gefunden || e.unbekannt)
@@ -527,7 +566,7 @@ void WertungsrichterSeite::gleicheMitEsvAb(const std::vector<int> &personen, con
         return;
     }
     m_zwe->setEnabled(false);
-    melde(tr("Frage die ESV: %1 von %2 …").arg(0).arg(s->gesamt), auffaellig);
+    melde(m_abgleich->laedtListe() ? tr("Lade die Liste der Lizenzträger aus der ESV …") : tr("Frage die ESV: %1 von %2 …").arg(0).arg(s->gesamt), auffaellig);
 }
 
 void WertungsrichterSeite::zeige(int)
@@ -768,7 +807,7 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
     knoepfe->addWidget(minus);
     auto *esv = knopf(tr("Lizenzen und Stammdaten aus der ESV …"), this);
     esv->setObjectName(QStringLiteral("esvLizenzen"));
-    esv->setToolTip(tr("Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab."));
+    esv->setToolTip(tr("Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV."));
     knoepfe->addWidget(esv);
     connect(esv, &QPushButton::clicked, this, [this] {
         EsvLizenzDialog d(*m_k.v, this);

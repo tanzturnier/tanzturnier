@@ -1,0 +1,33 @@
+# Dependabot: wöchentliche Pull Requests für veraltete Abhängigkeiten.
+# Kleine Updates kommen je Bereich gesammelt, große Versionssprünge einzeln.
+# Die Workflows starten nur von Hand: vor dem Mergen selbst anstoßen.
+# Nicht erfasst: Qt (QT_VERSION in den Workflows) und das Linux-Image
+# (debian:trixie-slim hat keine Versionsnummer, die Dependabot anheben könnte).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/" # steht für .github/workflows
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        update-types: ["minor", "patch"]
+
+  # Digi-App für Android
+  - package-ecosystem: "gradle"
+    directory: "/mobil/android"
+    schedule:
+      interval: "weekly"
+    groups:
+      android:
+        update-types: ["minor", "patch"]
+    ignore:
+      # CodeQL (codeql.yml) bricht mit neuerem Kotlin ab. Grenze anheben, sobald CodeQL mehr kann.
+      - dependency-name: "org.jetbrains.kotlin.android"
+        versions: [">=2.4.30"]
+
+  # Oberflächentests mit behave
+  - package-ecosystem: "pip"
+    directory: "/tests/behave"
+    schedule:
+      interval: "weekly"

@@ -410,6 +410,29 @@ bool wdsfLizenzAuffaellig(const WdsfLizenzstand &l, const QDate &tag)
            && (l.unbekannt || std::none_of(l.lizenzen.begin(), l.lizenzen.end(), [&](const WdsfLizenzeintrag &x) { return istAktiv(x, tag); }));
 }
 
+WdsfLizenzstand wdsfOhneAthlet(const WdsfLizenzstand &l)
+{
+    WdsfLizenzstand r = l;
+    std::erase_if(r.lizenzen, [](const WdsfLizenzeintrag &x) {
+        return QString::fromStdString(x.art).trimmed().compare(QLatin1String("Athlete"), Qt::CaseInsensitive) == 0;
+    });
+    return r;
+}
+
+QString wdsfAmtslizenztext(const WdsfLizenzstand &l, const QDate &tag)
+{
+    const WdsfLizenzstand r = wdsfOhneAthlet(l);
+    if (!r.abgerufen.empty() && !r.unbekannt && r.lizenzen.empty())
+        return WdsfLizenzDialog::tr("keine aktive Offiziellenlizenz");
+    return wdsfLizenztext(r, tag);
+}
+
+bool wdsfAmtslizenzAuffaellig(const WdsfLizenzstand &l, const QDate &tag)
+{
+    const WdsfLizenzstand r = wdsfOhneAthlet(l);
+    return (r.unbekannt || !r.lizenzen.empty()) && wdsfLizenzAuffaellig(r, tag);
+}
+
 WdsfPerson wdsfPersonAus(const WdsfLizenzstand &l, const QString &name)
 {
     WdsfPerson p;
@@ -434,11 +457,11 @@ WdsfPrueferErsatz &wdsfPrueferErsatz()
     return e;
 }
 
-QString WdsfMinPruefer::Ergebnis::text(const QDate &tag) const
+QString WdsfMinPruefer::Ergebnis::text(const QDate &tag, bool amt) const
 {
     if (stand.abgerufen.empty())
         return fehler;
-    const QString t = wdsfLizenztext(stand, tag);
+    const QString t = amt ? wdsfAmtslizenztext(stand, tag) : wdsfLizenztext(stand, tag);
     return ausBestand ? WdsfLizenzDialog::tr("%1 (aus dem Bestand vom %2)").arg(t, datum(tagAus(stand.abgerufen))) : t;
 }
 
@@ -475,28 +498,79 @@ WdsfMinPruefer::Ergebnis WdsfMinPruefer::ausBestand(int min)
     return r;
 }
 
+namespace {
+// Wertungsrichter und Turnierleitung fragen oft gleichzeitig: Den Bestand lädt nur einer, der andere wartet.
+// Beide Seiten gehören demselben Fenster und verschwinden zusammen.
+QPointer<WdsfMinPruefer> &bestandsholer()
+{
+    static QPointer<WdsfMinPruefer> p;
+    return p;
+}
+} // namespace
+
+void WdsfMinPruefer::oeffne(bool rueckfrage)
+{
+    if (m_offen > 0) // Ein neues Token verwirft laufende Anfragen
+        return;
+    m_bestandGelesen = false; // vielleicht inzwischen neu geladen oder abgelaufen
+    m_bestand.reset();
+    if (const QString token = ladeWdsfToken(rueckfrage).trimmed(); token != m_token) {
+        m_token = token;
+        m_client.setzeToken(token);
+    }
+}
+
+void WdsfMinPruefer::sorgeFuerBestand(bool rueckfrage, std::function<void()> dann)
+{
+    oeffne(rueckfrage);
+    if (m_token.isEmpty() || bestand())
+        return dann();
+    ++m_offen;
+    const auto weiter = [this, lauf = m_lauf, dann = std::move(dann)] {
+        if (lauf != m_lauf)
+            return;
+        --m_offen;
+        dann();
+    };
+    if (WdsfMinPruefer *anderer = bestandsholer(); anderer && anderer != this) {
+        connect(anderer, &WdsfMinPruefer::bestandVersucht, this, weiter, Qt::SingleShotConnection);
+        return;
+    }
+    bestandsholer() = this;
+    m_lader = new WdsfBestandLader(&m_client, this);
+    connect(m_lader, &WdsfBestandLader::fertig, this, [this, weiter](bool ok) {
+        if (ok)
+            speichereWdsfBestand(m_lader->bestand(), wdsfPrueferErsatz().bestand.isEmpty() ? wdsfBestandDatei() : wdsfPrueferErsatz().bestand);
+        m_lader->deleteLater();
+        m_lader = nullptr;
+        bestandsholer() = nullptr;
+        m_bestandGelesen = false;
+        weiter();
+        emit bestandVersucht();
+    });
+    m_lader->lade();
+}
+
 void WdsfMinPruefer::abbrechen()
 {
     ++m_lauf;
     m_client.abbrechen();
+    if (m_lader) { // sein Rückruf kommt nicht mehr
+        m_lader->deleteLater();
+        m_lader = nullptr;
+        bestandsholer() = nullptr;
+        emit bestandVersucht();
+    }
     m_offen = 0;
     m_bestand.reset();
     m_bestandGelesen = false;
 }
 
-bool WdsfMinPruefer::pruefe(int min, bool rueckfrage, std::function<void(const Ergebnis &)> antwort)
+bool WdsfMinPruefer::pruefe(int min, bool rueckfrage, std::function<void(const Ergebnis &)> antwort, bool bestandZuerst)
 {
     if (min <= 0)
         return false;
-    // Ein neues Token verwirft laufende Anfragen: erst setzen, wenn keine mehr offen ist.
-    if (m_offen == 0) {
-        m_bestandGelesen = false; // vielleicht inzwischen neu geladen oder abgelaufen
-        m_bestand.reset();
-        if (const QString token = ladeWdsfToken(rueckfrage).trimmed(); token != m_token) {
-            m_token = token;
-            m_client.setzeToken(token);
-        }
-    }
+    oeffne(rueckfrage);
     const auto fertig = [this, lauf = m_lauf, antwort = std::move(antwort)](const Ergebnis &e) {
         if (lauf != m_lauf)
             return;
@@ -506,12 +580,14 @@ bool WdsfMinPruefer::pruefe(int min, bool rueckfrage, std::function<void(const E
         }
         antwort(e);
     };
-    if (m_token.isEmpty()) {
-        if (!bestand())
-            return false;
-        ++m_offen;
-        QTimer::singleShot(0, this, [fertig, e = ausBestand(min)] { fertig(e); });
-        return true;
+    if (m_token.isEmpty() && !bestand())
+        return false;
+    if ((m_token.isEmpty() || bestandZuerst) && bestand()) {
+        if (const Ergebnis e = ausBestand(min); m_token.isEmpty() || wdsfOhneAthlet(e.stand).lizenzen.empty()) {
+            ++m_offen;
+            QTimer::singleShot(0, this, [fertig, e] { fertig(e); });
+            return true;
+        }
     }
     ++m_offen;
     m_client.person(min, [this, min, fertig](const WdsfErgebnis<WdsfPerson> &e) {

@@ -97,11 +97,14 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     http.route(QStringLiteral("/api/v1/funktionaer/<arg>/<arg>"), HttpMethode::Get,
                [&](const QString &id, int, const HttpAnfrage &a) { return lizenztraeger(id, a); });
     // Gesamtliste: Theo Tanne führt eine Turnierleiterlizenz, Britta Buche nicht
+    int listenAnfragen = 0;
+    QByteArray weitere; // zusätzliche Einträge der Gesamtliste
     const auto alle = [&](const HttpAnfrage &a) {
         if (!erlaubt(a))
             return abgelehnt();
+        ++listenAnfragen;
         return HttpAntwort("application/json", "[{\"id\":\"DE100000021\",\"vorname\":\"Tilda\",\"nachname\":\"Tann\",\"staat\":\"GER\",\"lizenzen\":[\"TL\"]},"
-                                               "{\"id\":\"DE100000022\",\"vorname\":\"Bert\",\"nachname\":\"Busch\",\"staat\":\"GER\",\"lizenzen\":[\"WR-C\"]}]");
+                                               "{\"id\":\"DE100000022\",\"vorname\":\"Bert\",\"nachname\":\"Busch\",\"staat\":\"GER\",\"lizenzen\":[\"WR-C\"]}" + weitere + "]");
     };
     http.route(QStringLiteral("/api/v1/funktionaere"), HttpMethode::Get, alle);
     http.route(QStringLiteral("/api/v1/funktionaere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) { return alle(a); });
@@ -656,6 +659,89 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                    && a.wdsfId == "10090001" && a.verbandsId == "DE100000001" && v.wertungsrichter[1].name == "Bernd Buche"
                    && v.wertungsrichter[2].name == "Clara Unbekannt",
                QStringLiteral("ESV-Lizenzen: Stammdaten übernommen (Name, Verein, LTV, Nation, WDSF-ID), übrige Personen unberührt"));
+    }
+
+    // Mehrere Personen: einmal die Gesamtliste, danach sieben Tage der Bestand; einzeln nur, wen sie nicht führt
+    {
+        const auto eintrag = [](const char *id, const char *lizenz) { // wie 1.6.2: ohne Namen
+            return QByteArray(",{\"id\":\"") + id + "\",\"vorname\":null,\"nachname\":null,\"club\":{\"id\":501,\"name\":\"TSC Liste\",\"ltv\":{\"id\":10,\"name\":\"TBW\"}},"
+                   "\"staat\":\"GER\",\"lizenzen\":[\"" + lizenz + "\"]}";
+        };
+        weitere = eintrag("DE100000001", "WR-S-Std") + eintrag("DE100000031", "WR-C") + eintrag("DE100000032", "WR-C");
+        QFile::remove(esvBestandDatei());
+        EsvStarter nachmelder;
+        nachmelder.id = 70099;
+        EsvBestand alt; // Starterliste von vorgestern: bleibt, mit ihrer eigenen Frist
+        {
+            EsvVeranstaltungsdaten daten;
+            daten.nachmelder.insert(QStringLiteral("Einzel"), {nachmelder});
+            merkeEsvBestand(daten);
+            alt = esvBestand();
+        }
+        Veranstaltung v;
+        v.datumVon = "2027-03-13";
+        const auto richter = [&](const char *name, const char *dtv) {
+            Wertungsrichter w;
+            w.id = static_cast<int>(v.wertungsrichter.size()) + 1;
+            w.name = name;
+            w.verbandsId = dtv;
+            v.wertungsrichter.push_back(w);
+        };
+        richter("Eins", "DE100000031");
+        richter("Zwei", "DE100000032");
+        richter("Clara Unbekannt", "DE199999999");
+        richter("", "DE100000001"); // ohne Namen: Die Liste nennt keinen, also einzeln
+        const auto ruhe = [&](EsvLizenzDialog &d) {
+            QElapsedTimer uhr;
+            uhr.start();
+            do
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            while ((d.laeuft() || !d.meldung()->text().contains(QStringLiteral("beendet"))) && uhr.elapsed() < 10000);
+        };
+        const auto zaehle = [&](auto tue) {
+            listenAnfragen = lizenzAnfragen = 0;
+            tue();
+            return QPair<int, int>{listenAnfragen, lizenzAnfragen};
+        };
+        EsvLizenzDialog d(v);
+        const auto erst = zaehle([&] { ruhe(d); });
+        const bool inhalt = d.tabelle()->item(0, 5)->text() == QStringLiteral("WR-C") && d.tabelle()->item(2, 6)->text().contains(QStringLiteral("unbekannt"))
+                            && d.tabelle()->item(3, 3)->text() == QStringLiteral("Dr. Anna Ahorn") && v.wertungsrichter[1].esvLizenzen.lizenzen == std::vector<std::string>{"WR-C"};
+        const EsvBestand neu = esvBestand();
+        const bool bewahrt = neu.hatLizenztraeger() && neu.hatNachmelder(QStringLiteral("Einzel")) && neu.geladen == alt.geladen && neu.lizenzstand() == QDate::currentDate();
+        EsvLizenzDialog d2(v);
+        const auto dann = zaehle([&] { ruhe(d2); });
+        const auto erneut = zaehle([&] { d2.abrufKnopf()->click(); QCoreApplication::processEvents(); ruhe(d2); });
+        pruefe(erst == QPair<int, int>{1, 2} && inhalt && bewahrt && dann == QPair<int, int>{0, 2} && erneut == QPair<int, int>{1, 2},
+               QStringLiteral("ESV-Lizenzen: Gesamtliste einmal geladen, danach aus dem Bestand, einzeln nur Fehlende, „Erneut abrufen“ lädt neu (%1/%2 %3/%4 %5/%6 %7%8)")
+                   .arg(erst.first).arg(erst.second).arg(dann.first).arg(dann.second).arg(erneut.first).arg(erneut.second).arg(inhalt).arg(bewahrt));
+
+        // Import aus dem ZWE-Portal mit leerem Bestand: ein Abruf für alle, der Name aus dem Export bleibt
+        QFile::remove(esvBestandDatei());
+        Veranstaltung z;
+        z.datumVon = "2027-03-13";
+        Kontext k;
+        k.v = &z;
+        k.geaendert = [] {};
+        WertungsrichterSeite seite(k);
+        seite.zeige(-1);
+        QTemporaryDir ordner;
+        QFile f(ordner.filePath(QStringLiteral("20270313-3-1_Export.zwex")));
+        const bool da = f.open(QIODevice::WriteOnly) && f.write(R"([{"id":"DE100000031","nachname":"Eins","lizenzen":["WR-A-Std"]},{"id":"DE100000032","nachname":"Zwei","lizenzen":["WR-C"]}])") > 0;
+        f.close();
+        QString fehler;
+        const auto import = zaehle([&] {
+            const bool ok = da && seite.importiereZwe(f.fileName(), &fehler);
+            QElapsedTimer uhr;
+            uhr.start();
+            while (ok && seite.esvLaeuft() && uhr.elapsed() < 10000)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        });
+        pruefe(import == QPair<int, int>{1, 0} && z.wertungsrichter.size() == 2 && z.wertungsrichter[0].name == "Eins" && z.wertungsrichter[0].verein.name == "TSC Liste"
+                   && z.wertungsrichter[0].esvLizenzen.lizenzen == std::vector<std::string>{"WR-C"} && seite.esvMeldung()->text().contains(QStringLiteral("2 Personen")),
+               QStringLiteral("ZWE-Portal: Abgleich mit der ESV in einem einzigen Abruf (%1/%2)").arg(import.first).arg(import.second));
+        weitere.clear();
+        QFile::remove(esvBestandDatei());
     }
 
     // Export des ZWE-Portals: Knopf auf der Seite, Liste gefüllt, Lizenzen mit Herkunft; fremde Datei ändert nichts

@@ -101,7 +101,7 @@ template <typename P> QString lizenzenText(const P &p, const QDate &tag)
 {
     QStringList t{esvLizenztext(p.esvLizenzen)};
     if (wdsfStandGilt(p))
-        t << QStringLiteral("WDSF: %1").arg(wdsfLizenztext(p.wdsfLizenzen, tag));
+        t << QStringLiteral("WDSF: %1").arg(wdsfAmtslizenztext(p.wdsfLizenzen, tag));
     t.removeAll(QString());
     return t.join(QStringLiteral(" · "));
 }
@@ -119,7 +119,7 @@ Lizenzquellen lizenzquellen(const Veranstaltung &v)
         EsvLizenzstand s;
         if (!b.hatLizenztraeger() || (jahr > 0 && b.lizenzjahr() != jahr))
             return s;
-        s.abgerufen = b.geladen.date().toString(Qt::ISODate).toStdString();
+        s.abgerufen = b.lizenzstand().toString(Qt::ISODate).toStdString();
         s.jahr = b.lizenzjahr();
         const EsvLizenztraeger *l = b.lizenztraeger(QString::fromStdString(dtvId).trimmed());
         s.unbekannt = !l;
