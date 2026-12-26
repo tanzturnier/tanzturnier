@@ -5566,6 +5566,50 @@
         <source>Bei Formationen und Gruppen kann eine Stichrunde das Ergebnis noch ändern; hochgeladen wird nur das Endergebnis.</source>
         <translation>For formations and groups a tie-break round can still change the result; only the final result is uploaded.</translation>
     </message>
+    <message>
+        <source>%1: %2 aufgestellt, mindestens %3 verlangt</source>
+        <translation>%1: %2 in the line-up, at least %3 required</translation>
+    </message>
+    <message>
+        <source>%1: %2 aufgestellt, höchstens %3 erlaubt</source>
+        <translation>%1: %2 in the line-up, at most %3 allowed</translation>
+    </message>
+    <message>
+        <source>bei %1 Aktiven fehlt das Geschlecht</source>
+        <translation>gender missing for %1 dancers</translation>
+    </message>
+    <message>
+        <source>%1 ausländische Aktive aufgestellt, höchstens %2 erlaubt</source>
+        <translation>%1 foreign dancers in the line-up, at most %2 allowed</translation>
+    </message>
+    <message>
+        <source>Nr. %1 %2: %3</source>
+        <translation>No. %1 %2: %3</translation>
+    </message>
+    <message>
+        <source>Herren</source>
+        <translation>Men</translation>
+    </message>
+    <message>
+        <source>Damen</source>
+        <translation>Women</translation>
+    </message>
+    <message>
+        <source>Aktive</source>
+        <translation>Dancers</translation>
+    </message>
+    <message>
+        <source>die Plätze zählen je Turnier für sich, nicht nach Anhang 5</source>
+        <translation>places count within each competition, not according to Annex 5</translation>
+    </message>
+    <message>
+        <source>%1: Aufstellung von Nr. %2 geändert, %3 Aktive.</source>
+        <translation>%1: line-up of no. %2 changed, %3 dancers.</translation>
+    </message>
+    <message>
+        <source>Runde %1: keine Startfolge ausgelost, übertragen als null.</source>
+        <translation>Round %1: no starting order drawn, transmitted as null.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -9233,6 +9277,40 @@ Please check whether start card data has not been entered yet or the &quot;winne
         <source>%1 ist in diesem Turnier schon gemeldet.</source>
         <translation>%1 is already entered in this competition.</translation>
     </message>
+    <message>
+        <source>Aufstellungen …</source>
+        <translation>Line-ups …</translation>
+    </message>
+    <message>
+        <source>Wer aus den Teams in dieser Runde tanzt</source>
+        <translation>Who dances for each team in this round</translation>
+    </message>
+    <message>
+        <source>Ergebnis noch einmal hochladen</source>
+        <translation>Upload the result again</translation>
+    </message>
+    <message>
+        <source>Das Endergebnis wurde vor dieser Stichrunde an die ESV gegeben. Es muss jetzt zwingend noch einmal hochgeladen werden. Die ESV nimmt es bis zu vier Stunden lang an, solange es dort nicht bestätigt ist.</source>
+        <translation>The final result was given to the ESV before this dance-off. It must now be uploaded again. The ESV accepts it for up to four hours as long as it has not been confirmed there.</translation>
+    </message>
+    <message>
+        <source>Aufstellung prüfen</source>
+        <translation>Check line-up</translation>
+    </message>
+    <message>
+        <source>Diese Teams erfüllen die Vorgaben für den Start nicht:
+%1
+
+Trotzdem fortfahren?</source>
+        <translation>These teams do not meet the requirements for starting:
+%1
+
+Continue anyway?</translation>
+    </message>
+    <message>
+        <source>Trotzdem fortfahren</source>
+        <translation>Continue anyway</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -9616,6 +9694,36 @@ Please check whether start card data has not been entered yet or the &quot;winne
     <message>
         <source>Ohne Begründung bleibt die Disqualifikation bestehen.</source>
         <translation>Without a reason the disqualification stands.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::AufstellungsDialog</name>
+    <message>
+        <source>Aufstellungen</source>
+        <translation>Line-ups</translation>
+    </message>
+    <message>
+        <source>Angekreuzt ist, wer in dieser Runde tanzt. Spätere Runden übernehmen die Aufstellung, bis sie geändert wird.</source>
+        <translation>Ticked are those who dance in this round. Later rounds take over the line-up until it is changed.</translation>
+    </message>
+    <message>
+        <source>Teams</source>
+        <translation>Teams</translation>
+    </message>
+    <message>
+        <source>Aktive</source>
+        <translation>Dancers</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Aktive aufgestellt.</source>
+        <translation>
+            <numerusform>%n dancer in the line-up.</numerusform>
+            <numerusform>%n dancers in the line-up.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV.</source>
+        <translation>There are no dancers for this team. They come with the ESV start list.</translation>
     </message>
 </context>
 <context>

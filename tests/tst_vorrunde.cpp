@@ -39,6 +39,18 @@ private slots:
         QCOMPARE(e.kreuze, (Liste{5, 2, 0}));
     }
 
+    // Beispiel aus Martha Williams, „The Skating System, Study Guide“ (2024), PDF-Seite 10:
+    // Semifinale, 12 Paare, 2 Tänze, 3 WR, 6 Kreuze; weiter kommen 29, 41, 55, 63, 72 und 236.
+    void lehrbuchSemifinale()
+    {
+        const Kreuze k = {
+            {{1, 1, 1}, {1, 0, 1}, {0, 1, 0}, {1, 1, 1}, {1, 1, 1}, {0, 0, 0}, {0, 0, 1}, {1, 1, 0}, {0, 0, 0}, {0, 0, 1}, {0, 0, 0}, {1, 1, 0}},
+            {{1, 0, 0}, {0, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {0, 0, 0}, {0, 1, 0}, {0, 0, 0}, {0, 0, 0}, {0, 1, 1}, {1, 0, 0}, {1, 0, 1}}};
+        const auto e = werteVorrunde(k, 6);
+        QCOMPARE(e.kreuze, (Liste{4, 4, 4, 6, 6, 0, 2, 2, 0, 3, 1, 4}));
+        QCOMPARE(std::count_if(e.kreuze.begin(), e.kreuze.end(), [](int x) { return x >= 4; }), 6);
+    }
+
     void kreuzsummenUeberMehrereTaenzeUndWr()
     {
         // 2 Tänze, 3 Starter, 3 WR

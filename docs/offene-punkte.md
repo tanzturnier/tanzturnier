@@ -238,3 +238,11 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
   - Querformatige Listen am echten Drucker vermutlich betroffen, nicht geändert; mit einem echten Ausdruck prüfen.
 - Mehrplatz: Nachrichtengrenze 64 MB (`src/netz/verbindung.cpp`); verkleinerte Layout-Bilder liegen weit darunter, viele große Hintergründe in einer Veranstaltung wären aber im Kopf jeder Kopfänderung.
 - Entschieden 2026-12-20 (Nutzer): „Zwei je Paar“ = zweimal dasselbe Blatt mit beiden Namen. `{name}` liefert dabei das Paar; wer je Person verschieden gestalten will, nutzt `{name1}`/`{name2}` in einem eigenen Layout (dann aber auf beiden Blättern gleich). Einzelstarter und Teams bekommen ein Blatt.
+
+## Aufträge vom 2026-12-26
+
+- **Nicht angetretene Paare nachträglich austragen (Wunsch aus der Praxis):** In großen Runden fällt oft erst am Ende auf, dass aufgestellte Paare nicht getanzt haben. Heute geht das nur einzeln über „Sonderfall … → Ausfall / Disqualifikation …“ in der Wertung. Gewünscht: am Ende der Runde mehrere auf einmal austragen, auch noch bei der Qualifikation; Paare ganz ohne Kreuz als Vorschlag zeigen.
+- **Redance:** bleibt entfallen. In den WDSF Competition Rules 2026 und 2027 kommt sie nicht vor.
+- **WDSF-Testzugang:** gibt es zurzeit nicht.
+- **Offene Fragen an die WDSF:** ganz am Ende gesammelt per E-Mail an die WDSF bzw. Dallas Williams, nur was die Dokumente nicht beantworten.
+- **WDSF 2.1:** Bis Testfälle der WDSF vorliegen, prüft `tst_skatingbuch` gegen 173 Beispiele aus dem Lehrbuch von Martha Williams (Version 8, August 2024).
