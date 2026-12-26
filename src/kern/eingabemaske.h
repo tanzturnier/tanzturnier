@@ -1,6 +1,6 @@
 // Eingabe von Hand nach jedem Tanz und Kreuzsummen je Wertungsrichter: was
 // übernommen ist, was noch fehlt und die Zwischenrechnung für die Maske
-// (docs/eingabemasken-vergleich.md). Ohne Oberfläche.
+// (docs/eingabemasken.md). Ohne Oberfläche.
 #pragma once
 
 #include "kern/auswertung.h"

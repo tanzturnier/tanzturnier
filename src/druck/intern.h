@@ -153,10 +153,8 @@ QList<QPair<QString, QString>> turnierAngaben(const Turnier *t);
 // Linke Angaben: „Turnier am“, „in“ (t == nullptr: leer).
 QList<QPair<QString, QString>> ortAngaben(const Veranstaltung &v, const Turnier *t);
 
-// „Verein, LTV“ unter dem Paar.
+// Zelle „Verein, LTV“.
 QString vereinUndLtv(const Starter *s);
-// Listen im gewohnten Aufbau: Verein als zweite Zeile unter dem Paar.
-void vereinUnterPaar(Abschnitt &a);
 
 // Kopf eines Dokuments; turnierIndex < 0: veranstaltungsweit (ohne Turnier).
 // Ungültiger Turnierindex ≥ 0 setzt den Fehler.

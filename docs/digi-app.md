@@ -139,6 +139,8 @@ Android am eigenen Rechner (JDK 17 oder 21, Android SDK 35): `cd mobil/android &
 
 Schlüssel einmal anlegen und sicher aufheben: Updates nimmt Android nur an, wenn sie mit demselben Schlüssel signiert sind.
 
+Verteilt wird mit dem Schlüssel vom 2026-12-26; `mobil/android/paket.sh` prüft sein Zertifikat (`ZERTIFIKAT`). Die Fassung 26.1225.2331 trug einen anderen, sie muss einmal deinstalliert werden.
+
 ```
 keytool -genkeypair -keystore digi.jks -alias digi -keyalg RSA -keysize 4096 -validity 10000
 base64 -w0 digi.jks

@@ -38,7 +38,7 @@ QString zeile(const QStringList &felder)
     return m.join(u',') + u'\n';
 }
 
-// score als %1.2f (Altprogramm-Format). Negativ/offen = leeres Feld.
+// score als %1.2f (Format der Sendergrafik). Negativ/offen = leeres Feld.
 QString score(double wert, bool vorhanden)
 {
     return vorhanden ? QString::number(wert, 'f', 2) : QString();
@@ -127,7 +127,7 @@ QByteArray starterDatei(const Veranstaltung &v, const Turnier &t, const TvExport
     return s.toUtf8();
 }
 
-// XML-Variante (Couples/Heats) wie beim Altprogramm (data.xml).
+// XML-Variante (Couples/Heats) der Sendergrafik (data.xml).
 QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
 {
     auto esc = [](const QString &x) {
@@ -248,7 +248,7 @@ QString landName(const QString &nation)
     if (nation.isEmpty())
         return {};
     // WDSF-/IOC-Codes der im Tanzsport häufigen Nationen → englischer Name.
-    // Unbekannt: der Code selbst (nachzuprüfen gegen die Altprogramm-Liste).
+    // Unbekannt: der Code selbst (nachzuprüfen gegen die Länderliste der Sendergrafik).
     static const std::map<QString, QString> namen = {
         {QStringLiteral("GER"), QStringLiteral("Germany")},
         {QStringLiteral("AUT"), QStringLiteral("Austria")},

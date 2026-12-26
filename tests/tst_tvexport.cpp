@@ -1,5 +1,5 @@
 // Prüft den TV-/Grafik-Export (src/tvexport): Dateinamen, feste Kopfzeilen im
-// Altprogramm-Format, CSV-Maskierung, Ländernamen und das Schreiben auf die Platte.
+// Format der Sendergrafik, CSV-Maskierung, Ländernamen und das Schreiben auf die Platte.
 #include "tvexport/tvexport.h"
 
 #include "kern/modell.h"
@@ -79,7 +79,7 @@ void TstTvExport::dateienUndKoepfe()
     QVERIFY(plan.dateien.count(QStringLiteral("turnier-1/overall/data.csv")) == 1);
     QVERIFY(plan.dateien.count(QStringLiteral("turnier-1/data.xml")) == 1);
 
-    // Feste Kopfzeilen im Altprogramm-Format.
+    // Feste Kopfzeilen im Format der Sendergrafik.
     QCOMPARE(ersteZeile(plan.dateien.at(QStringLiteral("turnier-1/starters.csv"))),
              QStringLiteral("start number,name,country"));
     QCOMPARE(ersteZeile(plan.dateien.at(QStringLiteral("turnier-1/overall/data.csv"))),

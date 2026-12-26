@@ -9,7 +9,7 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
 | macOS (arm64) | Preset `mac` | `paket/mac/paket.sh` → `.app` + DMG | ja |
 | Linux (Debian 13, aarch64 und x86_64, Container) | Preset `linux`, `paket/linux/pruefen.sh` | `paket/linux/paket.sh` → `.tar.gz`, `.deb`, `.rpm`, AppImage | ja, offscreen und Xvfb |
 | Windows (MSVC / MinGW) | Presets `windows`, `windows-mingw` | `paket/windows/bauen.ps1` → ZIP | **nein** |
-| CI (GitHub Actions) | `.github/workflows/build.yml` | – | **nein** (nie ausgeführt) |
+| CI (GitHub Actions) | `.github/workflows/paket.yml` | alle Pakete außer ARM, siehe „CI“ | **ja**, 2026-12-26 auf allen Systemen grün, Pakete nach `test/` geladen und geprüft |
 
 ## Gemeinsame Voraussetzungen
 
@@ -112,7 +112,7 @@ paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.
 - Geprüft: in einem frischen `debian:trixie-slim` (nur diese Laufzeitpakete, ohne Qt-Entwicklung) entpackt; `ldd` ohne „not found“, Qt-Bibliotheken kommen aus dem Paket, `--selbsttest` offscreen bestanden.
 - Nicht geprüft: Start auf echtem Bildschirm, Wayland (ohne Wayland-Plugin, also über XWayland), Druck über CUPS. Die Bibliotheken stammen aus Debian 13; auf Systemen mit älterer glibc läuft das Paket nicht.
 
-## Windows (nicht geprüft)
+## Windows
 
 Voraussetzungen:
 
@@ -163,6 +163,29 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 
 ## CI
 
-`.github/workflows/build.yml`: Matrix macOS 14, Ubuntu 24.04, Windows 2022; Qt 6.8.3 über `jurplel/install-qt-action`; bauen, ctest, Selbsttest offscreen (Linux, macOS). Startet nur von Hand (Actions → build → Run workflow), nicht bei Push oder Pull Request. Noch kein erfolgreicher Lauf bekannt.
+`.github/workflows/paket.yml` testet einmal unter Linux, baut gleichzeitig die Pakete für macOS, Linux, Windows und Android vom selben Commit und lädt sie gemeinsam hoch.
+
+| Job | Ablauf |
+|---|---|
+| Tests (`ubuntu-24.04`, Container wie oben) | `pruefen.sh pruefung`: alle Tests und Selbsttest, ohne Optimierung übersetzt, weil das schneller geht |
+| macOS (`macos-26`) | `paket/mac/paket.sh`; Start aus der DMG ohne Homebrew-Qt |
+| Linux (`ubuntu-24.04`, Container wie oben) | `pruefen.sh paket amd64`; `paket/ci/linux-starten.sh` installiert `.deb` auf Debian 13 und `.rpm` auf Fedora 45 und startet das AppImage auf Ubuntu 24.04, je in einem frischen Container |
+| Windows (`windows-2022`, Qt 6.8.3) | libcurl aus vcpkg; `bauen.ps1 -OhneTests`; Installer still ausführen, starten, deinstallieren |
+| Android (`ubuntu-24.04`) | `mobil/android/paket.sh`: Tests der App, signierte APK; das Zertifikat muss das der verteilten App sein |
+| Hochladen | nur wenn alle grün sind: `paket/ci/hochladen.sh` prüft, dass je System genau ein Paket mit derselben Version da ist, lädt mit `paketablage` hoch (das liest jedes Paket zurück) und prüft danach, dass alle Systeme dieselbe Version anbieten |
+
+- **Push auf `main`:** baut, testet und bietet die Version allen Anwendern als Update an.
+- **Ohne neue Version pushen** (etwa nur Doku): `[skip ci]` in die Nachricht des letzten Commits schreiben, dann startet kein Lauf.
+- **Von Hand** (Actions → paket → Run workflow): Ziel `test` lädt in den Unterordner `test`, `nur bauen` lädt nichts hoch. Zur Fehlersuche lässt sich ein einzelnes System wählen. Für alle Anwender lädt ein Lauf von Hand nie hoch.
+- **Fehler, die nur auf Mac oder Windows auftreten, findet die CI nicht**, die Tests laufen nur unter Linux. Offen: `tst_netzbetrieb` ist auf dem Mac-Runner rot (meist zu knappe Fristen im Test; `programmversionVomHauptrechner` auch mit längeren, Ursache unbekannt), am eigenen Mac grün. Unter Windows zuletzt `tst_digiverbindungen` rot, der Test ist seitdem korrigiert, dort aber nicht erneut gelaufen.
+- Übersetztes und Bibliotheken liegen im Zwischenspeicher von GitHub (Linux, Mac, Android, libcurl für Windows).
+- Läufe desselben Zweigs gehen nacheinander. Kommen während eines Laufs mehrere Pushes, baut danach nur der neueste.
+- Ist nur das Hochladen gescheitert (Server nicht erreichbar) oder hat GitHub 15 Minuten lang keinen Mac zugeteilt: „Re-run failed jobs“. Dieselbe Version darf noch einmal hochgeladen werden.
+- Bei einem roten Lauf bleibt auf dem Server alles, wie es ist.
+- Secrets: `TANZTURNIER_LIZENZ_GEHEIMNIS` bekommt nur der Schritt, der das Paket baut; FTP-Zugang und `TANZTURNIER_UPDATE_SCHLUESSEL` nur der Schritt, der hochlädt; `DIGI_KEYSTORE_BASE64` und `DIGI_KEYSTORE_PASSWORT` nur der Schritt, der die APK baut. Fehlt eins, bricht der Lauf ab.
+- Das Repository ist öffentlich. Deshalb: kein Lauf bei Pull Requests, kein `pull_request_target`, Leserechte für den Zugriffsschlüssel, fremde Actions auf einen Commit festgelegt.
+- Die Pakete liegen 7 Tage als Artefakt am Lauf, dazu Bilder des gestarteten Programms (Mac und Windows).
+
+Weitere Workflows, nur von Hand: `optik.yml` (Bilder der Fenster), `mobil.yml` (Digi-App), `build.yml` (nur bauen und testen, mit Qt aus dem Installer; durch `paket.yml` überholt, noch kein erfolgreicher Lauf).
 
 `.github/workflows/codeql.yml`: Code-Scanning mit CodeQL, montags und von Hand. Ersetzt die Standardeinrichtung von GitHub, deren Autobuild die Android-App unter `mobil/android` nicht findet. In den Einstellungen (Advanced Security → CodeQL analysis) muss dafür „Advanced“ statt „Default“ gewählt sein, sonst lehnt GitHub die Ergebnisse ab.

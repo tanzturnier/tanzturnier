@@ -60,9 +60,6 @@ struct Spalte {
     double breite = 1;                // relativ zu den anderen Spalten
     bool rechtsbuendig = false;       // Zahlen rechts, Text links
     bool zentriert = false;
-    // Zweite Zeile unter der vorigen Spalte statt eigener Spalte (Verein unter
-    // dem Paar); die Daten bleiben eine eigene Zelle.
-    bool unterVoriger = false;
 };
 
 struct Zeile {
@@ -84,7 +81,7 @@ struct Abschnitt {
     bool zusammenhalten = false;      // passt er noch auf eine Seite, nicht umbrechen
     bool neueSeite = false;           // beginnt immer auf einer neuen Seite
     bool gitter = false;              // Zellen umrandet (Formular zum Ausfüllen)
-    bool spaltenlinien = false;       // senkrechte Linien zwischen den Spalten, unten abgeschlossen (Wertungstabellen)
+    bool spaltenlinien = false;       // feine graue Linien zwischen den Spalten, unten abgeschlossen (Wertungstabellen)
     bool schnittlinie = false;        // danach gestrichelte Linie über das Blatt (Streifen zum Abschneiden)
     double zeilenFaktor = 1.0;        // Zeilenhöhe relativ zur normalen (Formulare: höher)
     double hoechstBreiteMm = 0;       // > 0: Tabelle höchstens so breit (schmale Tabellen nicht strecken)
@@ -176,21 +173,21 @@ struct Dokument {
     QString ort;                      // Turnierstätte, Ort
     QString turnier;                  // Turnierbezeichnung (leer bei veranstaltungsweiten Listen)
     QString runde;                    // "Vorrunde", "1. Zwischenrunde", … (leer: keine)
-    // Überschrift im Titelbalken, wenn sie nicht „Liste – Runde“ lauten soll
+    // Name der Liste im Seitenkopf, wenn er nicht `liste` lauten soll
     // („Wertungen der Vorrunde“, „Rundenauslosung für die Endrunde“).
     QString titel;
     QString regelwerk;                // "nach TSO 2027" in der Fußzeile (leer: veranstaltungsweite Listen)
     bool querformat = false;
-    bool ohneKopf = false;            // ohne Rahmen, Titelbalken und Angabenkasten (Streifen je Paar)
+    bool ohneKopf = false;            // ohne Seitenkopf und Angaben (Streifen je Paar)
     QString druckzeit;                // leer: beim Zeichnen die aktuelle Zeit
     QList<Abschnitt> abschnitte;
     QString fehler;                   // gesetzt: Liste kann nicht gedruckt werden
     // Gesetzt: Blätter mit frei gesetzten Feldern statt Abschnitten (A4,
     // Ausrichtung nach `querformat`, ohne Ränder, Kopf und Fuß).
     QList<FreieSeite> freieSeiten;
-    // Turnierkürzel groß und grau hinter dem Kopf (leer: kein Wasserzeichen).
+    // Turnierkürzel grau im Kopf der Wertungsrichterzettel (leer: keins); Listen zeigen es nicht.
     QString wasserzeichen;
-    // Angabenkasten unter dem Kopf der ersten Seite: links/rechts je
+    // Angaben unter dem Kopf der ersten Seite: links/rechts je
     // „Bezeichnung“, „Wert“; `angabenZusatz` als Kurzzeile rechts darunter.
     QList<QPair<QString, QString>> angabenLinks, angabenRechts;
     QString angabenZusatz;
