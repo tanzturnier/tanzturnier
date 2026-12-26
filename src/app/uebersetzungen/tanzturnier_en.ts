@@ -20673,6 +20673,94 @@ To install it, quit Tanzturnier and open the package.</translation>
         <source>Jetzt installieren (%1)</source>
         <translation>Install now (%1)</translation>
     </message>
+    <message>
+        <source> · %1 %</source>
+        <translation> · %1%</translation>
+    </message>
+    <message>
+        <source>folgt</source>
+        <translation>to follow</translation>
+    </message>
+    <message>
+        <source>Ein anderer Rechner lädt es gerade</source>
+        <translation>Another computer is downloading it</translation>
+    </message>
+    <message>
+        <source>Lädt aus dem lokalen Netz</source>
+        <translation>Downloading from the local network</translation>
+    </message>
+    <message>
+        <source>Lädt aus dem Internet</source>
+        <translation>Downloading from the internet</translation>
+    </message>
+    <message>
+        <source>liegt bereit</source>
+        <translation>ready</translation>
+    </message>
+    <message>
+        <source>Für dieses System gibt es kein Paket</source>
+        <translation>There is no package for this system</translation>
+    </message>
+    <message>
+        <source>fehlt: %1</source>
+        <translation>missing: %1</translation>
+    </message>
+    <message>
+        <source>&amp;Pakete für andere Rechner …</source>
+        <translation>&amp;Packages for other computers …</translation>
+    </message>
+    <message>
+        <source> · wartet</source>
+        <translation> · waiting</translation>
+    </message>
+    <message>
+        <source>Pakete für andere Rechner: %1 von %2</source>
+        <translation>Packages for other computers: %1 of %2</translation>
+    </message>
+    <message>
+        <source>Alle Pakete liegen bereit</source>
+        <translation>All packages are ready</translation>
+    </message>
+    <message>
+        <source>Klicken für die Übersicht</source>
+        <translation>Click for the overview</translation>
+    </message>
+    <message>
+        <source>Pakete für andere Rechner</source>
+        <translation>Packages for other computers</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Stand</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Fehlende laden</source>
+        <translation>Download missing</translation>
+    </message>
+    <message>
+        <source>Diese Pakete gibt der Rechner im lokalen Netz weiter. Andere brauchen sie dann nicht aus dem Internet zu laden.</source>
+        <translation>This computer shares these packages on the local network, so others need not download them from the internet.</translation>
+    </message>
+    <message>
+        <source>Das Teilen ist abgeschaltet („Updates im lokalen Netz teilen“) oder im Netz nicht möglich.</source>
+        <translation>Sharing is switched off (“Share updates on the local network”) or not possible on this network.</translation>
+    </message>
+    <message>
+        <source>nicht vorhanden</source>
+        <translation>not available</translation>
+    </message>
+    <message>
+        <source> (bereit liegt Version %1)</source>
+        <translation> (version %1 is ready)</translation>
+    </message>
 </context>
 <context>
     <name>tz::Updatedienst</name>
@@ -20753,6 +20841,21 @@ To install it, quit Tanzturnier and open the package.</translation>
     <message>
         <source>Das Update lässt sich nicht starten: %1</source>
         <translation>The update cannot be started: %1</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Updatevorrat</name>
+    <message>
+        <source>Das Paket lässt sich nicht speichern.</source>
+        <translation>The package cannot be saved.</translation>
+    </message>
+    <message>
+        <source>Getaktete Verbindung: Es wird nichts aus dem Internet geladen.</source>
+        <translation>Metered connection: nothing is downloaded from the internet.</translation>
+    </message>
+    <message>
+        <source>Zu wenig freier Speicherplatz.</source>
+        <translation>Not enough free disk space.</translation>
     </message>
 </context>
 <context>

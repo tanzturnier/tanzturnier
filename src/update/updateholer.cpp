@@ -163,20 +163,40 @@ void Updateholer::brichAb()
 Updatevorrat::Updatevorrat(Updatespiegel *spiegel, QObject *eltern)
     : QObject(eltern), m_spiegel(spiegel), m_dienst(this), m_holer(spiegel, this)
 {
+    // Erst alle Verzeichnisse, dann die Pakete: So steht von Anfang an fest, wie viele es sind.
     connect(&m_dienst, &Updatedienst::geprueft, this, [this](const Updateauskunft &a) {
-        if (a.art != Updateauskunft::Art::Neu || m_spiegel->hat(a.angebot.system, a.angebot.version)
-            || QStorageInfo(m_spiegel->ordner()).bytesAvailable() < a.angebot.groesse + kFreiBleiben) {
-            naechstes();
-            return;
+        using Z = Eintrag::Zustand;
+        const Updateangebot &x = a.angebot;
+        if (a.art == Updateauskunft::Art::Fehler)
+            setze(m_fragt, {Z::Fehlt, {}, -1, false, a.fehler});
+        else if (a.art != Updateauskunft::Art::Neu)
+            setze(m_fragt, {Z::KeinPaket, {}, -1, false, {}});
+        else if (m_spiegel->hat(x.system, x.version))
+            setze(m_fragt, {Z::Da, x.version, -1, false, {}});
+        else {
+            setze(m_fragt, {Z::Geplant, x.version, -1, false, {}});
+            m_zuLaden.append(x);
         }
-        m_holer.hole(a.angebot, !getaktet());
+        pruefeNaechstes();
+    });
+    connect(&m_holer, &Updateholer::fortschritt, this, [this](qint64 n, qint64 gesamt, bool ausNetz) {
+        setze(m_aktuell.system, {Eintrag::Zustand::Laedt, m_aktuell.version, gesamt > 0 ? int(n * 100 / gesamt) : -1, ausNetz, {}});
+    });
+    connect(&m_holer, &Updateholer::wartet, this, [this](int prozent) {
+        setze(m_aktuell.system, {Eintrag::Zustand::Wartet, m_aktuell.version, prozent, true, {}});
     });
     connect(&m_holer, &Updateholer::geladen, this, [this] {
         m_holer.brichAb(); // liegt in der Ablage, die Datei daneben kann weg
+        const bool da = m_spiegel->hat(m_aktuell.system, m_aktuell.version);
+        m_hatGeladen = m_hatGeladen || da;
+        setze(m_aktuell.system, {da ? Eintrag::Zustand::Da : Eintrag::Zustand::Fehlt, m_aktuell.version, -1, false,
+                                 da ? QString() : tr("Das Paket lässt sich nicht speichern.")});
         naechstes();
     });
     connect(&m_holer, &Updateholer::fehlgeschlagen, this, [this](const QString &fehler) {
         qInfo("Update-Vorrat: %s", qPrintable(fehler));
+        setze(m_aktuell.system, {Eintrag::Zustand::Fehlt, m_aktuell.version, -1, false,
+                                 m_getaktet ? tr("Getaktete Verbindung: Es wird nichts aus dem Internet geladen.") : fehler});
         naechstes();
     });
 }
@@ -186,28 +206,64 @@ void Updatevorrat::starte()
     if (m_laeuft || !m_spiegel->aktiv())
         return;
     m_laeuft = true;
+    m_hatGeladen = false;
+    m_zuLaden.clear();
+    m_stand.clear();
+    m_getaktet = getaktet();
     m_offen = updateSysteme();
+    for (const QString &s : std::as_const(m_offen))
+        m_stand.insert(s, {});
     if (const qsizetype i = m_offen.indexOf(updateSystem()); i > 0)
         m_offen.move(i, 0); // das eigene zuerst: Danach fragen die Nachbarn am ehesten
-    naechstes();
+    emit geaendert();
+    pruefeNaechstes();
+}
+
+void Updatevorrat::setze(const QString &system, const Eintrag &e)
+{
+    Eintrag &alt = m_stand[system];
+    const bool gleich = alt.zustand == e.zustand && alt.version == e.version && alt.prozent == e.prozent && alt.ausNetz == e.ausNetz
+                        && alt.grund == e.grund;
+    alt = e;
+    if (!gleich)
+        emit geaendert();
+}
+
+void Updatevorrat::pruefeNaechstes()
+{
+    if (m_offen.isEmpty()) {
+        naechstes();
+        return;
+    }
+    m_fragt = m_offen.takeFirst();
+    m_dienst.pruefe(m_fragt, QStringLiteral("0"));
 }
 
 void Updatevorrat::naechstes()
 {
-    if (m_offen.isEmpty()) {
-        m_laeuft = false;
-        emit fertig();
+    while (!m_zuLaden.isEmpty()) {
+        m_aktuell = m_zuLaden.takeFirst();
+        if (QStorageInfo(m_spiegel->ordner()).bytesAvailable() < m_aktuell.groesse + kFreiBleiben) {
+            setze(m_aktuell.system, {Eintrag::Zustand::Fehlt, m_aktuell.version, -1, false, tr("Zu wenig freier Speicherplatz.")});
+            continue;
+        }
+        m_holer.hole(m_aktuell, !m_getaktet);
         return;
     }
-    m_dienst.pruefe(m_offen.takeFirst(), QStringLiteral("0"));
+    m_laeuft = false;
+    emit fertig();
+    emit geaendert();
 }
 
 void Updatevorrat::brichAb()
 {
     m_offen.clear();
+    m_zuLaden.clear();
     m_dienst.brichAb();
     m_holer.brichAb();
     m_laeuft = false;
+    m_stand.clear();
+    emit geaendert();
 }
 
 } // namespace tz
