@@ -9,10 +9,11 @@ set -euo pipefail
 stapel=$1 symbole=$2
 if [ -d "$symbole" ]; then
     dwarf=$(find "$symbole" -path '*/DWARF/*' -type f | head -1)
-    # „3   tanzturnier   0x0000000104a1b2c4 0x104800000 + 2208452“: mit der Adresse des Programms rechnet atos selbst
+    basis=$(sed -n 's/.*Ladeadresse \(0x[0-9a-f]*\).*/\1/p' "$stapel" | head -1)
+    # „3   tanzturnier   0x0000000104a1b2c4 main + 52“
     while IFS= read -r z; do
-        if [[ $z =~ tanzturnier[[:space:]]+(0x[0-9a-f]+)[[:space:]]+(0x[0-9a-f]+)\ \+ ]]; then
-            echo "$(atos -o "$dwarf" -l "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}")"
+        if [[ $z =~ [[:space:]]tanzturnier[[:space:]]+(0x[0-9a-f]+) ]]; then
+            atos -o "$dwarf" -l "$basis" "${BASH_REMATCH[1]}"
         else
             echo "$z"
         fi

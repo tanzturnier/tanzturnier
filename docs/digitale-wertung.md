@@ -136,6 +136,7 @@ Geräte authentisieren sich mit `Authorization: Bearer <sitzung>`.
 | GET | `/api/digi/v1/start` | ohne Anmeldung | 200 `{version, sprache}`: Sprache bis zur Anmeldung (`de`/`en`) |
 | POST | `/api/digi/v1/anmelden` | `{pin \| token \| schein, geraet, ersetzen?}` | 200 `{version, sitzung, wertungsrichter:{id,kennung,name,sprache}}`; 401 `pin_falsch`/`token_ungueltig`/`schein_ungueltig`; 409 `bereits_angemeldet` `{andererVerbunden}`; 429 `zu_viele_versuche` `{sekunden}`; 400 `geraet_fehlt` |
 | POST | `/api/digi/v1/abmelden` | – | 200 |
+| POST | `/api/digi/v1/geraeteprotokoll` | `{geraet, zeilen}` | nur Browserseite, ohne Anmeldung: 200; 413 über 16 KB; 429 bei mehr als einem Aufruf in 2 s je Adresse |
 | GET | `/api/digi/v1/auftrag?akku=57&laedt=0` | – | 200 `{version, wertungsrichter, veranstaltung, vorgabe, runden:[Runde]}`; `vorgabe` = Freigabe-ID der einzigen Runde, die das Gerät zeigt (leer = keine), `runden` = alle Freigaben des Wertungsrichters zum Nachsenden und für die Prüfsumme; 401 `verdraengt`/`sitzung_unbekannt` |
 | PUT | `/api/digi/v1/runde/<freigabe>/entwurf` | `{revision, werte}` | 200 `{revision, fertig}` oder `{veraltet:true}`; 403 `nicht_eingeteilt`/`fremde_spalte`; 404 `freigabe_unbekannt`; 409 `abgesendet`/`runde_geaendert`; 422 `werte_ungueltig` |
 | POST | `/api/digi/v1/runde/<freigabe>/paar` | `{startnummer}` | Paar tanzt, fehlt aber auf dem Bogen (WDSF 7.21, nur Kreuzrunden von WDSF-Turnieren): 200 `{gemeldet:true}`; 409 `nicht_moeglich`/`runde_geaendert`; 422 `startnummer` (nicht gemeldet oder schon da). Aufgenommen wird es erst mit der Bestätigung am Turnierrechner |
@@ -213,6 +214,7 @@ App → Rechner:
 | `pin` | `nr`, `pin` | Gehört diese PIN zu dir? |
 | `werten` | `nr` | fest zugeordneter Wertungsrichter will ohne PIN beginnen |
 | `loesen` | – | Bindung im Menü der Turnierleitung am Digi gelöst |
+| `protokoll` | `ab`, `zeilen` | eigenes Protokoll für die Fehlersuche; `ab` = laufende Nummer der ersten Zeile. Das Gerät wiederholt, bis der Rechner den Empfang bestätigt |
 | `tschuess` | `bei` | wertet jetzt bei einem anderen Rechner, die Verbindung endet |
 
 Rechner → App:
@@ -222,6 +224,7 @@ Rechner → App:
 | `hallo` | `version`, `kennung`, `rechner`, `veranstaltung` | Antwort auf `hallo` |
 | `stand` | `turniere` `[{id, name, flaeche}]` (nur mit freigegebenen PINs), `wr` (`null` oder `{kennung, name}`), `bereit`, `name`, `freigaben` | sofort nach `hallo` und bei jeder Änderung |
 | `puls` | `fest` | Lebenszeichen, beansprucht zugleich das Digi oder gibt es frei |
+| `protokoll` | `bis` | bis zu dieser Nummer angekommen |
 | `pin` | `nr`, `gefunden`, `schein`, `wr`, `turniere` bzw. `sekunden` | Antwort auf `pin` und `werten` |
 
 - `geraet` ist für jeden Rechner eine andere: SHA-256 (hex) über `tzdigi-rechner|<k>|<Geheimnis>`, `k` ist der Fingerabdruck des Rechners. Das Geheimnis selbst bleibt im Gerät. `digi` ist die daraus gebildete Kurzform mit vier Zeichen, überall gleich. Der Rechner speichert und protokolliert nur eine daraus abgeleitete Kennung.

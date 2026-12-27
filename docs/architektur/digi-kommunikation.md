@@ -402,6 +402,7 @@ Jeder Turnierrechner hat eigene PINs, Sitzungen und Freigaben. Wie Digis mit dem
 | `PUT /api/digi/v1/runde/<freigabe>/entwurf` | Zwischenstand sichern |
 | `POST /api/digi/v1/runde/<freigabe>/absenden` | Bogen verbindlich abgeben |
 | `POST /api/digi/v1/abmelden` | Sitzung beenden |
+| `POST /api/digi/v1/geraeteprotokoll` | Protokoll der Browserseite für die Fehlersuche, höchstens 16 KB und alle 2 s je Adresse |
 
 Die Aufrufe unter `/api/digi/v1/verwaltung/…` nimmt der Server nur vom Turnierrechner selbst an.
 
@@ -578,6 +579,7 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 
 | Datum | Änderung | Anlass |
 |---|---|---|
+| 2026-12-27 | Digis geben ihr eigenes Protokoll an den Turnierrechner ab (8.1; Nachricht `protokoll` in `digitale-wertung.md`, `docs/diagnose.md`) | Nutzerauftrag |
 | 2026-12-25 | Android-App mit eigener Wertungsmaske, Neustart ohne Rechner, Versionsprüfung (1.1, 2, 3.2, 4, 5, 6.2, 6.4 bis 6.6, 8, 9, DK-5, DK-8, DK-Q11, DK-Q12); Bestätigung je Tanz und Unterschrift in 6.4 | Nutzerauftrag |
 | 2026-12-25 | Werten im Browser abschaltbar (6.3, 8.6, DK-Q8, R5) | Nutzerauftrag |
 | 2026-12-25 | DK-1 bis DK-3 behoben: Kennung je Rechner, kein Gerätestatus auf P+1, Quittung erst nach dem Speichern; Rückkehr eines getauschten Digis (3.2, 6.4 bis 6.6, 6.10, 8) | Nutzerauftrag |

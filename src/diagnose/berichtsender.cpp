@@ -1,4 +1,4 @@
-#include "diagnose/berichtsender.h"
+#include "berichtsender.h" // ohne Ordner: lupdate fände den Namensraum sonst nicht
 
 #include "diagnose/bericht.h"
 #include "diagnose/flugschreiber.h"

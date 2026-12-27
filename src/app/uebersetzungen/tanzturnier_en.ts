@@ -10657,6 +10657,21 @@ An event lasting several days belongs in one file, otherwise start book data doe
     </message>
 </context>
 <context>
+    <name>tz::Berichtsender</name>
+    <message>
+        <source>Der Server nimmt den Bericht nicht an.</source>
+        <translation>The server does not accept the report.</translation>
+    </message>
+    <message>
+        <source>Der Server antwortet mit Fehler %1.</source>
+        <translation>The server responded with error %1.</translation>
+    </message>
+    <message>
+        <source>Keine Verbindung zum Internet.</source>
+        <translation>No internet connection.</translation>
+    </message>
+</context>
+<context>
     <name>tz::CheckinFenster</name>
     <message>
         <source>Check-in</source>
@@ -10912,6 +10927,97 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>%1 Bilder verspätet</source>
         <translation>%1 frames late</translation>
+    </message>
+</context>
+<context>
+    <name>tz::DiagnoseAnbindung</name>
+    <message>
+        <source>&amp;Problem melden …</source>
+        <translation>&amp;Report a Problem …</translation>
+    </message>
+    <message>
+        <source>&amp;Verbindung prüfen …</source>
+        <translation>&amp;Check Connection …</translation>
+    </message>
+    <message>
+        <source>&amp;Fernwartung …</source>
+        <translation>Remote &amp;Support …</translation>
+    </message>
+    <message>
+        <source>Absturzberichte automatisch senden</source>
+        <translation>Send Crash Reports Automatically</translation>
+    </message>
+    <message>
+        <source>Nach einem Absturz geht ein verschlüsselter Bericht an den Hersteller</source>
+        <translation>After a crash, an encrypted report is sent to the developer</translation>
+    </message>
+    <message>
+        <source>Unerwartet beendet</source>
+        <translation>Unexpected Quit</translation>
+    </message>
+    <message>
+        <source>Tanzturnier wurde beim letzten Mal unerwartet beendet. Ihre Eingaben sind bis zum letzten Speichern erhalten.
+
+%1
+
+Berichtsnummer: %2</source>
+        <translation>Tanzturnier quit unexpectedly last time. Your entries are intact up to the last save.
+
+%1
+
+Report number: %2</translation>
+    </message>
+    <message>
+        <source>Der Fehlerbericht geht an den Hersteller, sobald dieser Rechner Internet hat.</source>
+        <translation>The error report will be sent to the developer as soon as this computer is online.</translation>
+    </message>
+    <message>
+        <source>Ein Fehlerbericht ist beim Hersteller.</source>
+        <translation>The developer has received an error report.</translation>
+    </message>
+    <message>
+        <source>Beschreiben, was passiert ist …</source>
+        <translation>Describe What Happened …</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Check Connection</translation>
+    </message>
+    <message>
+        <source>Noch einmal prüfen</source>
+        <translation>Check Again</translation>
+    </message>
+    <message>
+        <source>Problem melden …</source>
+        <translation>Report a Problem …</translation>
+    </message>
+    <message>
+        <source>Prüfe …</source>
+        <translation>Checking …</translation>
+    </message>
+    <message>
+        <source>Fernwartung</source>
+        <translation>Remote Support</translation>
+    </message>
+    <message>
+        <source>Mit einem Fernwartungsprogramm sieht jemand anderes diesen Bildschirm und kann mithelfen. Öffnen Sie es nur, wenn Sie die Person kennen und mit ihr telefonieren. Lesen Sie ihr dann die Nummer und das Kennwort vor, die das Programm anzeigt.</source>
+        <translation>With a remote support program, someone else can see this screen and help. Open it only if you know the person and are on the phone with them. Then read out the number and password shown by the program.</translation>
+    </message>
+    <message>
+        <source>%1 öffnen</source>
+        <translation>Open %1</translation>
+    </message>
+    <message>
+        <source>Windows-Remotehilfe öffnen</source>
+        <translation>Open Windows Quick Assist</translation>
+    </message>
+    <message>
+        <source>Auf diesem Rechner ist keines der bekannten Programme installiert (RustDesk, TeamViewer, AnyDesk).</source>
+        <translation>None of the known programs is installed on this computer (RustDesk, TeamViewer, AnyDesk).</translation>
+    </message>
+    <message>
+        <source>Das Programm ließ sich nicht öffnen.</source>
+        <translation>The program could not be opened.</translation>
     </message>
 </context>
 <context>
@@ -11376,6 +11482,14 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Starten</source>
         <translation>Start</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen …</source>
+        <translation>Check Connection …</translation>
+    </message>
+    <message>
+        <source>Sagt, warum ein Digi keine Verbindung hat und was zu tun ist</source>
+        <translation>Tells you why a Digi has no connection and what to do</translation>
     </message>
 </context>
 <context>
@@ -14174,6 +14288,10 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Personalplanung</source>
         <translation>Staff planning</translation>
+    </message>
+    <message>
+        <source>Problem melden, auch wenn gerade ein Dialog offen ist</source>
+        <translation>Report a problem, even while a dialog is open</translation>
     </message>
 </context>
 <context>
@@ -17859,6 +17977,93 @@ Check: both computers on the same network, firewall on the main computer (allow 
     </message>
 </context>
 <context>
+    <name>tz::ProblemDialog</name>
+    <message>
+        <source>Problem melden</source>
+        <translation>Report a Problem</translation>
+    </message>
+    <message>
+        <source>Was ist passiert? Ein Satz genügt.</source>
+        <translation>What happened? One sentence is enough.</translation>
+    </message>
+    <message>
+        <source>Zum Beispiel: Tablet 3 zeigt „keine Verbindung“, die anderen gehen.</source>
+        <translation>For example: Tablet 3 shows “no connection”, the others work.</translation>
+    </message>
+    <message>
+        <source>Name und Telefon für Rückfragen (freiwillig)</source>
+        <translation>Name and phone number for questions (optional)</translation>
+    </message>
+    <message>
+        <source>Bild dieses Programms mitschicken (PINs sind geschwärzt)</source>
+        <translation>Include a picture of this program (PINs are blacked out)</translation>
+    </message>
+    <message>
+        <source>Veranstaltungsdatei mitschicken (enthält Namen, Startlisten und Wertungen)</source>
+        <translation>Include the event file (contains names, start lists and marks)</translation>
+    </message>
+    <message>
+        <source>Der Bericht enthält außerdem die Protokolle dieses Rechners und der verbundenen Rechner und Digis. Er wird verschlüsselt; lesen kann ihn nur der Hersteller, gelöscht wird er nach 90 Tagen.</source>
+        <translation>The report also contains the logs of this computer and of the connected computers and Digis. It is encrypted; only the developer can read it, and it is deleted after 90 days.</translation>
+    </message>
+    <message>
+        <source>Diese Programmversion kann Berichte nicht selbst senden. Speichern Sie den Bericht als Datei und geben Sie ihn weiter. Die Datei ist nicht verschlüsselt.</source>
+        <translation>This version cannot send reports itself. Save the report as a file and pass it on. The file is not encrypted.</translation>
+    </message>
+    <message>
+        <source>Berichtsnummer, bitte am Telefon durchgeben:</source>
+        <translation>Report number, please read it out on the phone:</translation>
+    </message>
+    <message>
+        <source>Als Datei speichern …</source>
+        <translation>Save as File …</translation>
+    </message>
+    <message>
+        <source>Senden</source>
+        <translation>Send</translation>
+    </message>
+    <message>
+        <source>Der Bericht ist angekommen.</source>
+        <translation>The report has arrived.</translation>
+    </message>
+    <message>
+        <source>%1 Der Bericht ist gespeichert und geht von selbst hinaus, sobald es klappt. Sie können dieses Fenster schließen und weiterarbeiten.</source>
+        <translation>%1 The report is saved and will be sent automatically as soon as possible. You can close this window and carry on working.</translation>
+    </message>
+    <message>
+        <source>Sammelt Protokolle, einen Moment …</source>
+        <translation>Collecting logs, one moment …</translation>
+    </message>
+    <message>
+        <source>Wird gesendet …</source>
+        <translation>Sending …</translation>
+    </message>
+    <message>
+        <source>Der Bericht ist gespeichert. Das Senden ist an diesem Rechner abgeschaltet.</source>
+        <translation>The report is saved. Sending is switched off on this computer.</translation>
+    </message>
+    <message>
+        <source>Der Bericht ließ sich nicht speichern: %1</source>
+        <translation>The report could not be saved: %1</translation>
+    </message>
+    <message>
+        <source>Bericht speichern</source>
+        <translation>Save Report</translation>
+    </message>
+    <message>
+        <source>Tanzturnier-Fehlerbericht</source>
+        <translation>Tanzturnier Error Report</translation>
+    </message>
+    <message>
+        <source>Fehlerbericht (*%1)</source>
+        <translation>Error report (*%1)</translation>
+    </message>
+    <message>
+        <source>Gespeichert: %1</source>
+        <translation>Saved: %1</translation>
+    </message>
+</context>
+<context>
     <name>tz::RundenSeite</name>
     <message>
         <source>Runde:</source>
@@ -21526,6 +21731,165 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Es sind über 900 Starter gemeldet, die dreistelligen Nummern werden knapp. Empfehlung: Nummern bis %1 zuerst an Starter der WDSF-Turniere vergeben.</source>
         <translation>More than 900 entrants are registered, three-digit numbers are running short. Recommendation: assign numbers up to %1 to entrants of WDSF competitions first.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Verbindungsbefund</name>
+    <message>
+        <source>Dieser Rechner ist mit keinem Netzwerk verbunden.</source>
+        <translation>This computer is not connected to any network.</translation>
+    </message>
+    <message>
+        <source>Netzwerkkabel einstecken oder WLAN einschalten. Danach hier noch einmal prüfen.</source>
+        <translation>Plug in a network cable or switch on Wi-Fi. Then check again here.</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner ist im Netzwerk (%1).</source>
+        <translation>This computer is on the network (%1).</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner ist in mehreren Netzwerken gleichzeitig.</source>
+        <translation>This computer is on several networks at once.</translation>
+    </message>
+    <message>
+        <source>Die Tablets müssen im selben Netzwerk sein. Im Zweifel das Netzwerk ausschalten, das nicht zum Turnier gehört, auch ein VPN.</source>
+        <translation>The tablets must be on the same network. If in doubt, switch off the network that does not belong to the competition, including any VPN.</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner hängt nur am WLAN.</source>
+        <translation>This computer is connected by Wi-Fi only.</translation>
+    </message>
+    <message>
+        <source>Mit einem Netzwerkkabel zum Router ist die Verbindung zuverlässiger.</source>
+        <translation>A network cable to the router makes the connection more reliable.</translation>
+    </message>
+    <message>
+        <source>dem Hauptrechner</source>
+        <translation>the main computer</translation>
+    </message>
+    <message>
+        <source>Die Verbindung zu %1 steht.</source>
+        <translation>Connected to %1.</translation>
+    </message>
+    <message>
+        <source>Keine Verbindung zu %1.</source>
+        <translation>No connection to %1.</translation>
+    </message>
+    <message>
+        <source>Prüfen, ob der Hauptrechner läuft und die Veranstaltung dort offen ist. Dann Netzwerkkabel und WLAN an beiden Rechnern prüfen. Dieser Rechner verbindet sich von selbst wieder.</source>
+        <translation>Check that the main computer is running and the event is open there. Then check the network cable and Wi-Fi on both computers. This computer reconnects by itself.</translation>
+    </message>
+    <message>
+        <source>Verbundene Arbeitsplätze: %1.</source>
+        <translation>Connected workstations: %1.</translation>
+    </message>
+    <message>
+        <source>Die Turnierleitung legt fest, welcher Rechner Hauptrechner ist (Menü „Netzwerk“).</source>
+        <translation>The officials decide which computer is the main computer (“Network” menu).</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner nimmt keine Digis an: Der Webserver läuft nicht.</source>
+        <translation>This computer does not accept Digis: the web server is not running.</translation>
+    </message>
+    <message>
+        <source>Das Programm beenden und neu starten. Es darf nur einmal laufen.</source>
+        <translation>Quit the program and start it again. Only one copy may be running.</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner ist über seine Netzwerkadresse nicht erreichbar.</source>
+        <translation>This computer cannot be reached at its network address.</translation>
+    </message>
+    <message>
+        <source>Wahrscheinlich blockiert ihn die Firewall oder ein Virenschutz. Tanzturnier dort zulassen.</source>
+        <translation>The firewall or antivirus software is probably blocking it. Allow Tanzturnier there.</translation>
+    </message>
+    <message>
+        <source>Der Zugang für die Digi-App ist nicht offen.</source>
+        <translation>Access for the Digi app is not open.</translation>
+    </message>
+    <message>
+        <source>Das Programm neu starten. Bis dahin geht das Werten nur im Browser.</source>
+        <translation>Restart the program. Until then, judging works in the browser only.</translation>
+    </message>
+    <message>
+        <source>%1 (noch nie gemeldet)</source>
+        <translation>%1 (never seen)</translation>
+    </message>
+    <message>
+        <source>%1 (seit %2 Sekunden)</source>
+        <translation>%1 (for %2 seconds)</translation>
+    </message>
+    <message>
+        <source>%1 (seit %2 Minuten)</source>
+        <translation>%1 (for %2 minutes)</translation>
+    </message>
+    <message>
+        <source>%1 (%2 %)</source>
+        <translation>%1 (%2%)</translation>
+    </message>
+    <message>
+        <source>Bisher hat sich kein Digi gemeldet.</source>
+        <translation>No Digi has connected so far.</translation>
+    </message>
+    <message>
+        <source>Die Windows-Firewall fragt beim ersten Start, ob Tanzturnier im Netzwerk erreichbar sein darf. Wurde das abgelehnt, erscheint kein Digi. </source>
+        <translation>When first started, Windows Firewall asks whether Tanzturnier may be reached on the network. If this was refused, no Digi appears. </translation>
+    </message>
+    <message>
+        <source>Prüfen, ob die Tablets im selben WLAN sind wie dieser Rechner. Ein Gäste-WLAN trennt die Geräte oft voneinander.</source>
+        <translation>Check that the tablets are on the same Wi-Fi as this computer. A guest Wi-Fi often isolates devices from each other.</translation>
+    </message>
+    <message>
+        <source>Kein Digi ist verbunden.</source>
+        <translation>No Digi is connected.</translation>
+    </message>
+    <message>
+        <source>Zuerst das Problem darüber lösen.</source>
+        <translation>Solve the problem above first.</translation>
+    </message>
+    <message>
+        <source>Verbunden: %1.</source>
+        <translation>Connected: %1.</translation>
+    </message>
+    <message>
+        <source>Kein Digi ist erreichbar: %1.</source>
+        <translation>No Digi can be reached: %1.</translation>
+    </message>
+    <message>
+        <source>Wenn alle gleichzeitig weg sind, liegt es am WLAN oder an diesem Rechner, nicht an den Tablets. Router prüfen, dann das Netzwerkkabel. Eingaben bleiben auf den Tablets gespeichert.</source>
+        <translation>If all of them disappear at once, the cause is the Wi-Fi or this computer, not the tablets. Check the router, then the network cable. Entries stay saved on the tablets.</translation>
+    </message>
+    <message>
+        <source>Nicht erreichbar: %1. Die anderen sind verbunden.</source>
+        <translation>Cannot be reached: %1. The others are connected.</translation>
+    </message>
+    <message>
+        <source>Das liegt am Gerät: Bildschirm einschalten, Digi-App öffnen, WLAN am Gerät prüfen, näher an den Router gehen. Eingaben bleiben auf dem Gerät gespeichert.</source>
+        <translation>The cause is the device: switch on the screen, open the Digi app, check Wi-Fi on the device, move closer to the router. Entries stay saved on the device.</translation>
+    </message>
+    <message>
+        <source>Die Digis sind in verschiedenen WLANs: %1.</source>
+        <translation>The Digis are on different Wi-Fi networks: %1.</translation>
+    </message>
+    <message>
+        <source>Am besten alle in dasselbe WLAN bringen.</source>
+        <translation>It is best to put them all on the same Wi-Fi.</translation>
+    </message>
+    <message>
+        <source>Schwaches WLAN: %1.</source>
+        <translation>Weak Wi-Fi: %1.</translation>
+    </message>
+    <message>
+        <source>Router näher an die Fläche oder höher stellen.</source>
+        <translation>Move the router closer to the floor or place it higher.</translation>
+    </message>
+    <message>
+        <source>Akku fast leer: %1.</source>
+        <translation>Battery almost empty: %1.</translation>
+    </message>
+    <message>
+        <source>Gerät laden oder ein Ersatzgerät bereitlegen.</source>
+        <translation>Charge the device or have a spare ready.</translation>
     </message>
 </context>
 <context>

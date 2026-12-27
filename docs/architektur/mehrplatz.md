@@ -212,6 +212,12 @@ sequenceDiagram
 - `Netzbetrieb::programmVorgabe` meldet die Version bei jeder Anmeldung. Passt das Protokoll nicht oder kann der Arbeitsplatz die Daten nicht lesen („Programmstand zu alt“), endet die Teilnahme und die Oberfläche bietet die Version an. Teilt der Hauptrechner keine mit, bleibt es bei der bisherigen Fehlermeldung.
 - Was der Arbeitsplatz daraus macht, steht in `docs/updates.md` („Hauptrechner gibt die Version vor“). Noch nicht übertragene Eingaben gehen beim Trennen in die Prüfliste (7.2).
 
+### 5.1b Protokolle für Fehlerberichte [gebaut 2026-12-27, ADR-36]
+
+- „Problem melden“ schickt `diagnose` mit einer Nummer an alle verbundenen Rechner, sie antworten mit `diagnoseAntwort`. Ein Arbeitsplatz erreicht nur den Hauptrechner.
+- Jede Antwort ist mit dem Berichtsschlüssel verschlossen, der fragende Rechner kann sie nicht lesen. Ohne Schlüssel ist sie leer. Dieselbe Antwort gilt 20 Sekunden lang, damit viele Fragen den Rechner nicht belasten.
+- Ältere Stände überlesen die Nachricht, die Protokollversion bleibt 3.
+
 ### 5.2 Verbindungsanzeige (Ampel) [bestätigt Farben V5; Schwellen Entwurf]
 
 | Farbe | Bedingung (`src/netz/ampel.h`) |

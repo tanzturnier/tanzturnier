@@ -1,4 +1,4 @@
-#include "diagnose/verbindungsbefund.h"
+#include "verbindungsbefund.h" // ohne Ordner: lupdate fände den Namensraum sonst nicht
 
 namespace tz {
 

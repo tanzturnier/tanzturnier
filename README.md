@@ -90,6 +90,7 @@ ctest --preset windows
 ## Dokumentation
 
 - `docs/offene-punkte.md`: offene Fragen und nächste Schritte
+- `docs/diagnose.md`: Fehlerberichte, Verbindungsprüfung und Fernwartung, einmalige Einrichtung
 - `docs/videoausgabe.md`: Einblendungen für Livestream und Saalbild (linke Leiste „Videoausgabe“ oder Menü „Turnier → Videoausgabe …“)
 
 ## Lizenz und Support

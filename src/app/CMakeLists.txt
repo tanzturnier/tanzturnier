@@ -388,6 +388,8 @@ if(Qt6LinguistTools_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/update/*.h" "${PROJECT_SOURCE_DIR}/src/update/*.cpp"
+        "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.h" "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.cpp"
+        "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.h" "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfrangliste.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfbestand.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvclient.h" "${PROJECT_SOURCE_DIR}/src/esv/esvclient.cpp"

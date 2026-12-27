@@ -137,6 +137,7 @@ flowchart LR
 | Browser Tablets/Monitore | Server → Browser | HTTP `/tablet`, `/monitor`, `/api/veranstaltung`, `/api/turnier/<id>/ergebnis`; WebSocket P+1 (`geaendert`) | [teilweise] |
 | Browser des Turnierrechners (Verwaltung) | beidseitig, nur Loopback | `/verwaltung/digis`, `/api/digi/v1/verwaltung/…` | [gebaut] |
 | Andere Turnierrechner (Updates) | beidseitig | Meldungen über UDP 47802, Pakete über HTTP, TCP 47802; geschützt durch die Unterschrift des Verzeichnisses (`docs/updates.md`) | [gebaut 2026-12-26]: nur in Tests |
+| Empfänger für Fehlerberichte | System → `download.tanzturnier.app/berichte/` | verschlossener Bericht per HTTPS `PUT` (`docs/diagnose.md`) | [teilweise 2026-12-27]: gegen den Empfänger auf dem eigenen Rechner geprüft, auf dem Server noch nicht eingerichtet |
 | Drucker / PDF | System → Drucker | `QPrinter`/`QPdfWriter` über Vorschau | [gebaut] (CUPS unter Linux nicht geprüft) |
 | DTV-ESV-Portal | System → ESV | JSON-Ergebnisdatei (1.6.2 / 2.0.0-wip) | [teilweise]: nur Datei. Versand nur als abstrakte Schnittstelle `Ergebnisversand` ohne Implementierung |
 | WDSF-API | WDSF → System | REST v2 (JSON) über https, Token im Kopf `X-WDSF-API-Key`; nur GET (`src/wdsf`, `docs/schnittstelle-wdsf.md` Abschnitt 7) | [teilweise 2026-12-24]: lesender Client und Token-Dialog, gegen Nachbau und einmal lesend gegen die echte API geprüft; Oberfläche für die Abrufe und alles Schreibende [geplant] |
@@ -218,6 +219,7 @@ flowchart BT
 | wdsf | `src/wdsf` | WDSF-API v2 lesend: Antworten als Strukturen (`wdsftypen.h`, `wdsfjson`), `WdsfClient` (Qt Network, nur GET, Abstände je Token, Seiten, 429 mit Wiederholung). Token nur im Geheimspeicher, Dialog `src/app/wdsfdialog`. Lizenzen je Person: `WdsfMinPruefer` (`src/app/wdsflizenzen`) fragt zur MIN online, sonst den Bestand; `WdsfLizenzspalte` (`src/app/stammseiten`) zeigt und speichert sie als `wdsfLizenzen` an der Person. Nachbau `wdsfattrappe` und `wdsf_abfrage` nur für Tests. | `wdsfclient.h`, `wdsftypen.h` | [teilweise 2026-12-24]: nur lesend |
 | lizenz | `src/lizenz` | Lizenzschlüssel ohne Internet prüfen, Eintrag dieses Rechners. Ausgestellt wird im eigenen Repository `lizenzgenerator` (ADR-28, `docs/lizenzschluessel.md`) | `lizenz.h`, `lizenzablage.h` | [gebaut 2026-12-24]: noch keine Funktion, die ein Modul braucht |
 | update | `src/update` | Updates: unterschriebenes Verzeichnis lesen, Paket laden und prüfen, einspielen; dazu das Werkzeug `paketablage` zum Hochladen (ADR-30, `docs/updates.md`). Pakete im lokalen Netz teilen (`spiegel`, `updateholer`, eigene Bibliothek `updatespiegel`, ADR-33). Dialoge: `src/app/updateanbindung` | `update.h`, `spiegel.h`, `updateholer.h` | [gebaut 2026-12-25]: Einspielen unter Windows ungeprüft; Teilen [gebaut 2026-12-26], nur in Tests |
+| diagnose | `src/diagnose` | Flugschreiber, Wächterprozess, Fehlerberichte zusammenstellen, verschließen und senden, Befunde zur Verbindung (ADR-36, `docs/diagnose.md`); dazu das Werkzeug `berichtleser`. Dialoge: `src/app/diagnoseanbindung`, `problemdialog` | `flugschreiber.h`, `waechter.h`, `bericht.h` | [teilweise 2026-12-27]: Linux mit echten Abstürzen geprüft |
 | http | `src/http` | HTTP/1.1-Server für feste Routen mit Grenzen und Fristen (ADR-27); genutzt von `server`, der Video-Fernsteuerung und dem Empfänger-Nachbau in `online` | `httpserver.h` | [gebaut 2026-12-24] |
 | server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Suche und Verbindungen der Digi-App (`digisuche`, `digiverbindungen`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
 | netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung (`rundruf`, auch von `update` genutzt), Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
@@ -694,6 +696,7 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 - Qt-Schichten liefern `QString *fehler` oder Ergebnisstrukturen mit `fehler`/`hinweise` (z. B. `HtmlExportErgebnis`, ESV-Befunde mit Schwere).
 - Regelwidrige Eingaben: Warnung statt Blockade, wo die Nutzerentscheidung das verlangt (F11 falsche Kreuzzahl). Blockade, wo das Ergebnis sonst falsch wäre (Endrundenplätze doppelt).
 - Digi-API: Fehler als `{"fehler": code, "text": …}` mit passendem HTTP-Status. Nach Netzfehlern wiederholt das Gerät, nach Ablehnungen nicht.
+- Jede Meldung, jeder Speicherfehler und jeder Verbindungsabbruch steht zusätzlich im Flugschreiber; Abstürze und Hänger meldet der Wächter (ADR-36, `docs/diagnose.md`).
 
 ### 8.7 Sicherheit der digitalen Wertung [teilweise]
 
@@ -714,6 +717,7 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 
 - Keine echten Personendaten im Repository oder in Tests.
 - HTML-Export zeigt Ausfälle neutral (nicht angetreten, Aufgabe, disqualifiziert). Begründungen und „Verletzung" nie. Das Logo wird kopiert, der Quellpfad erscheint nirgends.
+- Fehlerberichte verlassen den Rechner nur verschlossen, die Veranstaltungsdatei nur mit ausdrücklichem Haken, `.digi` nie (`docs/diagnose.md` „Datenschutz“).
 - Offen: ob Ausfälle überhaupt öffentlich erscheinen sollen. Ob eine Einwilligung zur Veröffentlichung von Namen/Vereinen nötig ist. Gesamtes Datenschutzkonzept.
 - Geplant: Zugangsdaten für Upload nur im Schlüsselbund des Systems.
 
@@ -1320,6 +1324,20 @@ flowchart LR
   - „In den Papierkorb“ nimmt den ganzen Unterordner mit, auch darin abgelegte Ausdrucke; die Rückfrage nennt das. Liegt eine weitere Veranstaltung darin, gehen nur die eigenen Dateien.
   - Der Selbsttest arbeitet über `TANZTURNIER_VERANSTALTUNGEN` in einem Wegwerfordner.
 
+### ADR-36: Fehlerberichte mit eigenem Flugschreiber und Wächterprozess
+
+- **Kontext:** Beim Turnier sitzen Laien am Rechner, der Entwickler ist nicht da. „Es ging nicht“ am Telefon reicht für keine Fehlersuche, und viele Fehler liegen zwischen mehreren Geräten (Nutzerauftrag 2026-12-27).
+- **Entscheidung:**
+  - Das Programm zeichnet immer auf und braucht dafür keine Einstellung. Beschrieben wird ein Fehler mit einem Satz, den Rest sammelt das Programm, auch von den verbundenen Rechnern und Digis. Am Telefon genügt eine kurze Nummer.
+  - Abstürze und Hänger meldet ein zweiter Prozess, dasselbe Programm mit `--waechter`. Im abgestürzten Prozess selbst ist nichts mehr verlässlich, dort entsteht nur der Stapel.
+  - Berichte werden auf dem Rechner mit einem öffentlichen Schlüssel verschlossen. Damit dürfen sie über fremde Rechner, WLANs, USB-Sticks und einen einfachen Webserver gehen. Ohne hinterlegten Schlüssel sendet das Programm nichts.
+  - Der Empfänger ist eine PHP-Datei ohne Datenbank auf dem vorhandenen Server.
+- **Folgen:**
+  - Je Programmlauf läuft ein zweiter, untätiger Prozess mit.
+  - Geht der private Schlüssel verloren, sind alle Berichte unlesbar.
+  - Symbole für den Stapel müssen je Version aufgehoben werden; die CI tut das 90 Tage lang.
+- **Verworfen:** Sentry und ähnliche Dienste (Daten bei Dritten, Einbindung groß, keine Protokolle anderer Geräte), Crashpad oder Breakpad (weiterer Fremdbestandteil je System; der Stapel vom System genügt), eingebaute Fernwartung (Vermittlungsserver und Angriffsfläche; fertige Programme können es besser), Rückfrage vor jedem Absturzbericht (Nutzerentscheidung: automatisch, abschaltbar).
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1420,3 +1438,4 @@ flowchart LR
 | 2026-12-27 | iOS-App im Workflow `paket` statt in `testflight` (7.1): gleicher Commit wie die übrigen Systeme, zu TestFlight erst nach dem Hochladen der Pakete (`digi-app.md`) | Nutzerauftrag |
 | 2026-12-27 | Digi-App: Trainingsmodus ohne Turnierrechner (`digi-app.md`), eine Übung je Wertungsmodus aus `mobil/gemeinsam/training.json`; `Wertung` und Maske unverändert die echten, Netz und Ablage nachgestellt (`Training.kt`, `Training.swift`) | Nutzerauftrag |
 | 2026-12-27 | Videovorlagen, Bedienung für Ungeübte (ADR-29): Mehrfachauswahl und Gruppen (`gruppe`), Fassungen eines Teils (`fassung`), Teile, die einer Fläche nach Text folgen (`folgt`), Klarnamen der Platzhalter, Zerlegen der mitgelieferten Einblendung ohne Verlust von Lage und eigenen Elementen, Anleitung über dem Bild; Bedienprobe `--video-bedienen` mit `werkzeuge/video-bedienen.py` und Prüferrolle `pruefer-video-laie`. |
+| 2026-12-27 | Fehlerberichte (3.2, 5.1, 8.6, 8.8, ADR-36 neu): Modul `src/diagnose`, „Hilfe → Problem melden“, „Verbindung prüfen“, „Fernwartung“, Protokolle der Digis und Arbeitsplätze, Empfänger `werkzeuge/berichte-server`, Symbole je Version aus der CI; Tests `tst_diagnose`, Selbsttest | Nutzerauftrag |

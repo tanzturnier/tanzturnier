@@ -186,6 +186,7 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 - Bei einem roten Lauf bleibt auf dem Server alles, wie es ist.
 - Secrets: `TANZTURNIER_LIZENZ_GEHEIMNIS` bekommt nur der Schritt, der das Paket baut; FTP-Zugang und `TANZTURNIER_UPDATE_SCHLUESSEL` nur der Schritt, der hochlädt; `DIGI_KEYSTORE_BASE64` und `DIGI_KEYSTORE_PASSWORT` nur der Schritt, der die APK baut; `DIGI_IOS_*` nur der Schritt, der die Signierung einrichtet; `DIGI_ASC_*` nur die Schritte, die mit Apple reden. Fehlt eins, bricht der Lauf ab.
 - Das Repository ist öffentlich. Deshalb: kein Lauf bei Pull Requests, kein `pull_request_target`, Leserechte für den Zugriffsschlüssel, fremde Actions auf einen Commit festgelegt.
+- Zeilennummern für Absturzberichte liegen 90 Tage als Artefakt `symbole-…` am Lauf und kommen in kein Paket (`docs/diagnose.md`).
 - Die Pakete liegen 7 Tage als Artefakt am Lauf, dazu Bilder des gestarteten Programms (Mac und Windows).
 
 Weitere Workflows, nur von Hand: `optik.yml` (Bilder der Fenster), `mobil.yml` (Digi-App), `build.yml` (nur bauen und testen, mit Qt aus dem Installer; durch `paket.yml` überholt, noch kein erfolgreicher Lauf).
