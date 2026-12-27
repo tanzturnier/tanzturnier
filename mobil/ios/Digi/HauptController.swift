@@ -55,7 +55,6 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
             nc.addObserver(self, selector: #selector(meldeAkku), name: n, object: nil)
         }
         ablage.raeumeAuf(Date())
-        hinweis.numberOfLines = 0
         pinFeld(text("pin"))(pinfeld)
         pinfeld.placeholder = nil
         pinfeld.accessibilityLabel = text("pin")
@@ -351,7 +350,8 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
             return l
         }
         func erklaere(_ x: String) { seite.dazu(seite.text(text(x), Grad.text, s.leise), 1) }
-        hinweis.removeFromSuperview()
+        // Jedes Mal neu und nie im UIStackView verborgen: Dort bliebe er danach ohne Höhe.
+        hinweis = seite.text("", Grad.text, s.leise)
         pinfeld.removeFromSuperview()
         if let wr = b.wr {
             seite.dazu(seite.text(text("digi_von"), Grad.klein, s.leise))
@@ -371,6 +371,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
             pinfeld.textColor = s.tinte
             pinfeld.backgroundColor = s.eingabe
             seite.dazu(pinfeld, 2)
+            setzeMeldung(meldungstext, fehler: meldungFehler)
             seite.dazu(hinweis, 1)
             let weiter = Knopf(s, .haupt, hoch: 3.1, text("weiter")) { [weak self] in self?.gibPin() }
             weiter.heightAnchor.constraint(equalToConstant: s.e(3.1)).isActive = true
@@ -378,9 +379,8 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         }
         for t in b.turniere { seite.turnier(t.name, [t.flaeche, t.rechner].filter { !$0.isEmpty }.joined(separator: ", ")) }
         if pinfeld.superview == nil && meldungFehler { meldungstext = ""; meldungFehler = false } // galt der PIN
-        if hinweis.superview == nil { seite.dazu(hinweis, 1) }
-        hinweis.font = .systemFont(ofSize: s.e(Grad.text))
         setzeMeldung(meldungstext, fehler: meldungFehler)
+        if hinweis.superview == nil && !meldungstext.isEmpty { seite.dazu(hinweis, 1) }
 
         var rechner = b.rechner.map { $0 == b.fest ? text("fest_an", $0) : $0 }
         if let fest = b.fest, !b.rechner.contains(fest) { rechner.insert(text("fest_weg", fest), at: 0) }
@@ -416,8 +416,6 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         let s = stil()
         hinweis.text = !t.isEmpty ? t : pinfeld.superview != nil ? text("pin_hinweis") : ""
         hinweis.textColor = fehler ? s.warn : t.isEmpty ? s.leise : s.tinte
-        let weg = hinweis.text?.isEmpty != false
-        if hinweis.isHidden != weg { hinweis.isHidden = weg } // UIStackView zählt mit: zweimal verborgen bleibt nach einmal Zeigen verborgen
         pinfeld.layer.borderColor = (fehler ? s.warn : s.aktion).cgColor
         if neu && !t.isEmpty { UIAccessibility.post(notification: .announcement, argument: t) }
     }

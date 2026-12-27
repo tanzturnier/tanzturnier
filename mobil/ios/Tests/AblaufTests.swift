@@ -78,10 +78,13 @@ import XCTest
         XCTAssertEqual(felder.first?.isFirstResponder, false, "bleibt zu, wenn man sie schließt")
         XCTAssertTrue(texte().contains("Fläche A, Saal 1"))
         sagt("pin_hinweis", "pin_wr")
+        func hoehe(_ x: String) -> CGFloat { ordne(); return alle(fenster!).first { ($0 as? UILabel)?.text == text(x) }?.bounds.height ?? 0 }
+        XCTAssertGreaterThan(hoehe("pin_hinweis"), 10, "steht da, braucht aber keinen Platz")
         let tafel = alle(fenster!).first { $0 is Glas }
         XCTAssertEqual(tafel?.bounds.width ?? 0, 358, accuracy: 1, "volle Breite")
         h.pinErgebnis(.falsch)
         sagt("pin_unbekannt")
+        XCTAssertGreaterThan(hoehe("pin_unbekannt"), 10)
     }
 
     func testBilder() throws {
