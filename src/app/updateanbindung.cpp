@@ -1,5 +1,6 @@
 #include "updateanbindung.h"
 
+#include "assistent/ort.h"
 #include "hauptfenster.h"
 #include "netzdialoge.h"
 #include "sprache.h"
@@ -508,8 +509,10 @@ void UpdateAnbindung::installiere()
         gescheitert(tr("Das Programm ließ sich nicht schließen. Bitte später erneut nach Updates suchen."));
         return;
     }
+    assistent::halteBrueckenAn(); // sonst hielte ein offenes KI-Programm die Programmdatei fest
     QString fehler;
     if (!m_installation->starteTausch(&fehler)) {
+        assistent::gibBrueckenFrei();
         m_fenster->show();
         gescheitert(fehler);
         return;

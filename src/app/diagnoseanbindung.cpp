@@ -510,9 +510,19 @@ Verbindungslage DiagnoseAnbindung::lage() const
 
 void DiagnoseAnbindung::messeVerbindung(std::function<void(const QList<Befund> &)> fertig)
 {
+    messe([fertig = std::move(fertig)](const Verbindungslage &l) { fertig(Verbindungsbefund::werteAus(l)); });
+}
+
+void DiagnoseAnbindung::messeVerbindungOhneNamen(std::function<void(const QList<Befund> &)> fertig)
+{
+    messe([fertig = std::move(fertig)](const Verbindungslage &l) { fertig(Verbindungsbefund::werteAus(Verbindungsbefund::ohneNamen(l))); });
+}
+
+void DiagnoseAnbindung::messe(std::function<void(const Verbindungslage &)> fertig)
+{
     const Verbindungslage l = lage();
     if (!l.port || l.adressen.isEmpty()) {
-        fertig(Verbindungsbefund::werteAus(l));
+        fertig(l);
         return;
     }
     // Von einem Rechner aus lässt sich nicht beweisen, dass andere ihn erreichen. Scheitert
@@ -532,7 +542,7 @@ void DiagnoseAnbindung::messeVerbindung(std::function<void(const QList<Befund> &
             // 403: Werten im Browser ist ausgeschaltet, erreichbar ist er trotzdem.
             s->l.selbstErreichbar = s->l.selbstErreichbar || antwort->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() > 0;
             if (--s->offen == 0)
-                fertig(Verbindungsbefund::werteAus(s->l));
+                fertig(s->l);
         });
     }
 }

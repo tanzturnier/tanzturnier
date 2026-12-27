@@ -66,6 +66,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Tanz", "Dance"},
         {"Unterschrift:", "Signature:"},
         {"%1 Paare", "%1 couples"},
+        {"etwa %1", "about %1"},
         {"Aufstellung an Pos. %1", "Line-up position %1"},
         {"Fortsetzung", "continued"},
 
@@ -551,6 +552,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // --- Arten der Vermerke im Turnierbericht (kern/ablauf.h, vermerke) ----------
         // Den Text übersetzt kernsatz() aus seiner Vorlage; Begründungen bleiben, wie sie erfasst wurden.
         {"Vermerkart|AJS", "AJS"},
+        {"Vermerkart|Assistent", "Assistant"},
         {"Vermerkart|Abschluss", "Completion"},
         {"Vermerkart|Auslosung", "Draw"},
         {"Vermerkart|Testmodus", "Test mode"},

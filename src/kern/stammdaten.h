@@ -159,6 +159,9 @@ std::string wrKennung(int index);
 Wertungsrichter neuerWertungsrichter(const Veranstaltung &v);
 // Vergibt die Kennungen der zentralen Liste fortlaufend in ihrer Reihenfolge.
 void vergebeKennungen(Veranstaltung &v);
+// Neues Turnier mit Vorbelegung aus dem Regelwerk (noch nicht eingefügt):
+// Hauptgruppe D Standard mit den Tänzen der Klasse.
+Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk);
 // Setzt die Tänze des Turniers; vorhandene Wertungen der Runden, die die
 // Turnierliste erben, wandern mit ihrem Tanz mit.
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
@@ -166,9 +169,9 @@ void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
 // (E: ein Tanz), bleibt eine passende Wahl stehen, ebenso alles, sobald Runden
 // angelegt sind; sonst ist die Vorbelegung leer und der Tanz zu wählen.
 void belegeTaenzeVor(Turnier &t, const Wettbewerbsart &w);
-// Setzt die Startklasse. Die Tänze folgen nur beim Wechsel in eine oder aus
-// einer Klasse mit Auswahl, nur ohne Runden und nur, wenn sie der bisherigen
-// Klasse oder der ganzen Turnierart entsprachen.
+// Setzt die Startklasse. Die Tänze folgen, wenn die neue Klasse andere tanzt als
+// die bisherige (D, E), nur ohne Runden und nur, wenn sie der bisherigen Klasse
+// oder der ganzen Turnierart entsprachen; eine eigene Auswahl bleibt.
 void wechsleStartklasse(Turnier &t, const Wettbewerbsart *w, const std::string &klasse);
 
 // Welches Wertungsgericht hat eine Runde?

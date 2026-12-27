@@ -135,6 +135,61 @@ class TstZeitplan : public QObject
     Q_OBJECT
 
 private slots:
+    void rundenstationenMitStand()
+    {
+        using Z = Turnierzustand;
+        Turnier t = turnier(1, 14, "WDSF WM");
+        t.startgruppe = "Adult";
+        t.turnierart = "Latein";
+        t.taenze = {"SB"};
+        Veranstaltung v = veranstaltung({t});
+        v.regelwerk.wdsf = "2027";
+        Turnier &x = v.turniere[0];
+        QVERIFY(rundenstationen(v, x).empty()); // vor der ersten Runde ändert der Check-in die Folge noch
+
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        for (int i = 1; i <= 14; ++i)
+            vr.startnummern.push_back(i);
+        x.runden.push_back(vr);
+        x.ablauf.zustand = Ablaufzustand::Laeuft;
+        x.ablauf.schritt = Ablaufschritt::Wertung;
+        x.ablauf.runde = 0;
+        auto stand = [&] {
+            std::vector<Z> r;
+            for (const auto &s : rundenstationen(v, x))
+                r.push_back(s.zustand);
+            return r;
+        };
+        auto s = rundenstationen(v, x);
+        QVERIFY(s.size() >= 2);
+        QCOMPARE(s.front().rundenIndex, 0);
+        QCOMPARE(s.front().paare, 14);
+        QCOMPARE(s.back().kennung, std::string("endrunde"));
+        QCOMPARE(s.back().rundenIndex, -1);
+        QVERIFY(stand().front() == Z::Laeuft && stand().back() == Z::NichtBegonnen);
+
+        // Endrunde angelegt, dann zurück zur Korrektur der Vorrunde: Die beendete bleibt abgeschlossen.
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2, 3, 4, 5, 6};
+        x.runden[0].beendet = "2027-03-13T11:00:00";
+        x.runden.push_back(er);
+        x.ablauf.runde = 1;
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Laeuft}));
+        x.ablauf.runde = 0;
+        QVERIFY((stand() == std::vector<Z>{Z::Laeuft, Z::NichtBegonnen}));
+        x.runden[1].beendet = "2027-03-13T12:00:00";
+        QVERIFY((stand() == std::vector<Z>{Z::Laeuft, Z::Abgeschlossen}));
+        x.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Abgeschlossen}));
+        x.ablauf.zustand = Ablaufzustand::Ausgefallen; // kein Plan mehr, die Runden bleiben sichtbar
+        x.runden[1].beendet.clear();
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Ausgefallen}));
+        // Ohne geführten Ablauf ist die letzte Runde die laufende.
+        x.ablauf = {};
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Laeuft}));
+    }
     // --- Berechnung ----------------------------------------------------------
 
     void pruefwerteDerExcel()
@@ -187,6 +242,42 @@ private slots:
         QCOMPARE(berechneZeitplan(v).zeit(p.id)->dauer, (4 * 4 * 2 + 3) * 60);
         p.dauer = 1234;
         QCOMPARE(berechneZeitplan(v).zeit(p.id)->dauer, 1234);
+    }
+
+    // Bis zum Check-in rechnet der Plan mit der erwarteten Zahl, solange weniger gemeldet sind.
+    void erwartetePaare()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 0), turnier(2, 20)});
+        Turnier &t = v.turniere[0];
+        QVERIFY(planrunden(v, t).empty());
+        QVERIFY(!planeTurnierEin(v, 1, kTag, 1));
+        t.erwartetePaare = 20;
+        const auto soll = planrunden(v, v.turniere[1]), ist = planrunden(v, t);
+        QCOMPARE(ist.size(), soll.size());
+        for (std::size_t i = 0; i < ist.size(); ++i) {
+            QCOMPARE(ist[i].kennung, soll[i].kennung);
+            QCOMPARE(ist[i].paare, soll[i].paare);
+            QVERIFY(ist[i].erwartet && !soll[i].erwartet);
+        }
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(berechneZeitplan(v).zeiten.front().erwartet);
+        QVERIFY(t.meldungen.empty());
+        Veranstaltung w;
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(w.turniere[0].erwartetePaare, 20);
+        QVERIFY(!turnierNachJson(v.turniere[1]).contains(QLatin1String("erwartetePaare")));
+        setzePaare(t, 5);
+        QVERIFY(rechnetMitErwarteten(t)); // erst fünf von zwanzig
+        QCOMPARE(planrunden(v, t).front().paare, 20);
+        setzePaare(t, 20);
+        QVERIFY(!rechnetMitErwarteten(t));
+        setzePaare(t, 5);
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        QVERIFY(!rechnetMitErwarteten(t));
+        QCOMPARE(planrunden(v, t).front().paare, 5);
+        setzePaare(t, 0);
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        QVERIFY(planrunden(v, t).empty());
     }
 
     void paareJeGruppeFlaecheTurnierRunde()

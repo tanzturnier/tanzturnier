@@ -53,18 +53,6 @@ constexpr int kReiterElement = 0, kReiterBewegung = 1, kReiterStil = 3;
 }
 
 namespace {
-// Die Auswahl samt den Fassungen für den anderen Fall (mit und ohne Flagge).
-QList<int> mitFassungen(const Vorlagenlayout &l, QList<int> welche)
-{
-    for (int i = 0; i < l.elemente.size(); ++i)
-        if (!l.elemente.at(i).fassung.isEmpty() && !welche.contains(i)
-            && std::any_of(welche.begin(), welche.end(), [&](int k) { return l.elemente.at(k).fassung == l.elemente.at(i).fassung; }))
-            welche << i;
-    return welche;
-}
-} // namespace
-
-namespace {
 
 constexpr double kRasterB = 1920.0, kRasterH = 1080.0;
 constexpr double kHaltMs = 700.0; // so lange steht das Bild beim Abspielen

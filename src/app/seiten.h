@@ -99,9 +99,6 @@ struct Kontext {
     std::function<bool(QString *fehler)> sichereVorErsetzen;
 };
 
-// Neues Turnier mit Vorbelegung aus dem Regelwerk (noch nicht eingefügt).
-Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk);
-
 // Letzte Endrunde des Turniers oder nullptr.
 Runde *endrunde(Turnier &t);
 const Runde *endrunde(const Turnier &t);
@@ -318,6 +315,7 @@ private:
     QDateEdit *m_datum;
     QTimeEdit *m_uhrzeit;
     QComboBox *m_flaeche;
+    QLineEdit *m_erwartet; // Turnier::erwartetePaare
     QComboBox *m_wettbewerbsart, *m_turnierform, *m_startgruppe, *m_startklasse, *m_turnierart;
     QLabel *m_taenzeHinweis;
     QListWidget *m_taenze;

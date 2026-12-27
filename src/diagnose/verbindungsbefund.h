@@ -48,6 +48,8 @@ class Verbindungsbefund {
     Q_DECLARE_TR_FUNCTIONS(tz::Verbindungsbefund)
 public:
     static QList<Befund> werteAus(const Verbindungslage &l);
+    // Ersetzt Adressen, Geräte-, Rechner- und WLAN-Namen durch „Digi 1“, „WLAN 1“ …
+    static Verbindungslage ohneNamen(const Verbindungslage &l);
     static QString alsText(const QList<Befund> &b); // für den Bericht
 };
 

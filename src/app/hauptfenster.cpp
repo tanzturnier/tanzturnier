@@ -1,6 +1,7 @@
 #include "hauptfenster.h"
 
 #include "diagnose/flugschreiber.h"
+#include "assistentanbindung.h"
 #include "diagnoseanbindung.h"
 
 #include "anzeigenamen.h"
@@ -1320,6 +1321,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     hilfe->addSeparator();
     m_diagnose = new DiagnoseAnbindung(this);
     m_diagnose->baueMenue(hilfe);
+    m_assistent = new AssistentAnbindung(this);
+    m_assistent->baueMenue(hilfe);
     hilfe->addSeparator();
     QAction *lizenz = hilfe->addAction(tr("Programml&izenz …"), this, &Hauptfenster::zeigeLizenz);
     connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
@@ -1395,6 +1398,8 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     // einem Absturz fehlende abgesendete Bögen ins Modell nachholen.
     m_server.digi().setzeAblage(m_pfad);
     m_server.digi().meldeAbgesendeteNach();
+    if (m_assistent)
+        m_assistent->veranstaltungGewechselt();
     m_wirdGeladen = true;
     emit standGeaendert();
     m_wirdGeladen = false;
@@ -3086,6 +3091,8 @@ bool Hauptfenster::speichernUnter()
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
     const std::string alteKennung = m_veranstaltung.kennung;
     m_veranstaltung.kennung = ordner::neueVeranstaltungskennung().toStdString();
+    if (m_assistent)
+        m_assistent->veranstaltungUmgezogen();
     const bool warLive = uebernimmExportEinstellungen(alteKennung, m_veranstaltung.kennung);
     const bool ok = speichern();
     zeigeWebStand();
@@ -3615,6 +3622,28 @@ void Hauptfenster::turnierlisteLoslassen()
         nb->bereichFreigeben(kSperreTurniere, QStringLiteral("aktion"));
 }
 
+QString Hauptfenster::vorbereitungHalten()
+{
+    if (const QString grund = turnierlisteHalten(); !grund.isEmpty())
+        return grund;
+    Netzbetrieb *nb = aktiverNetzbetrieb();
+    if (!nb)
+        return {};
+    nb->bereichAnfordern(kSperreFlaechen, QStringLiteral("aktion"));
+    if (nb->haeltBereich(kSperreFlaechen))
+        return {};
+    const QString bei = nb->bereichBei(kSperreFlaechen);
+    vorbereitungLoslassen();
+    return bei.isEmpty() ? tr("Die Flächen können gerade nicht bearbeitet werden.") : tr("Die Flächen werden gerade an Rechner „%1“ bearbeitet.").arg(bei);
+}
+
+void Hauptfenster::vorbereitungLoslassen()
+{
+    if (Netzbetrieb *nb = aktiverNetzbetrieb(); nb && !m_nurAnsicht)
+        nb->bereichFreigeben(kSperreFlaechen, QStringLiteral("aktion"));
+    turnierlisteLoslassen();
+}
+
 Netzbetrieb *Hauptfenster::aktiverNetzbetrieb() const
 {
     if (!m_netz || !m_netz->hatBetrieb())
@@ -3917,7 +3946,7 @@ QString Hauptfenster::tastenkuerzelText() const
     };
     QString html = tr("<h3>Menüs</h3>") + QStringLiteral("<table>") + zeilen.join(QString()) + QStringLiteral("</table>");
     html += tr("<h3>Wertungszettel erfassen</h3>") + QStringLiteral("<table>")
-            + zeile(tr("X, 1, +, Leertaste"), tr("Kreuz setzen, weiter zum nächsten Feld (im Reiter „Runden“ nimmt erneutes Drücken es weg)"))
+            + zeile(tr("X, 1, +, Leertaste"), tr("Kreuz setzen, weiter zum nächsten Feld (im Reiter der Runde nimmt erneutes Drücken es weg)"))
             + zeile(tr("-, 0, /, Entf"), tr("kein Kreuz bzw. Eintrag löschen, weiter zum nächsten Feld"))
             + zeile(tr("Alt+Buchstabe"), tr("Ablauf: Zettel dieses Wertungsrichters öffnen"))
             + zeile(tr("Rücktaste"), tr("Ablauf: letzte Eingabe zurücknehmen und dorthin zurück"))

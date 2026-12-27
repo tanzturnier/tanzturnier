@@ -50,6 +50,8 @@ public:
 
     // Misst (höchstens etwa zwei Sekunden) und ruft dann `fertig`.
     void messeVerbindung(std::function<void(const QList<Befund> &)> fertig);
+    // Dieselben Befunde ohne Adressen und Namen (KI-Assistent).
+    void messeVerbindungOhneNamen(std::function<void(const QList<Befund> &)> fertig);
 
     struct Angaben {
         QString text, kontakt;
@@ -65,6 +67,7 @@ public:
 
 private:
     Verbindungslage lage() const;
+    void messe(std::function<void(const Verbindungslage &)> fertig);
     QByteArray protokolleDiesesRechners() const;
     void sammleAndere(std::function<void(const Dateiliste &)> fertig);
 

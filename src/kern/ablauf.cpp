@@ -217,6 +217,11 @@ void vermerke(Turnier &t, const std::string &jetzt, const std::string &art, cons
     t.ablauf.vermerke.push_back({jetzt, art, text});
 }
 
+void vermerkeAssistent(Turnier &t, const std::string &jetzt)
+{
+    vermerke(t, jetzt, "Assistent", satz("Vom KI-Assistenten vorgeschlagen, vom Anwender geprüft und übernommen."));
+}
+
 std::vector<int> ungemeldeteAusfaelle(const Veranstaltung &v, const std::string &tag)
 {
     std::vector<int> r;

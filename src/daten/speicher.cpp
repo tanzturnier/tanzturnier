@@ -1009,6 +1009,8 @@ QJsonObject json(const Turnier &t)
         o["trickProbe"] = json(t.trickProbe);
     if (t.zeitvorgaben != ZeitvorgabenTurnier{}) // Zeitplan (additiv 2026-12-24)
         o["zeitvorgaben"] = json(t.zeitvorgaben);
+    if (t.erwartetePaare > 0) // additiv 2026-12-27
+        o["erwartetePaare"] = t.erwartetePaare;
     if (t.siegerehrungIst != Istzeit{})
         o["siegerehrungIst"] = json(t.siegerehrungIst);
     if (t.ausEsv) // additiv 2026-12-26
@@ -1112,6 +1114,7 @@ Turnier turnier(const QJsonValue &v)
         t.kombination.genehmigtAm = s(k["genehmigtAm"]);
     }
     t.zeitvorgaben = zeitvorgabenTurnier(o["zeitvorgaben"].toObject()); // fehlt: Vorgaben der Veranstaltung
+    t.erwartetePaare = std::clamp(o["erwartetePaare"].toInt(), 0, 999);
     t.siegerehrungIst = istzeit(o["siegerehrungIst"]);
     return t;
 }
@@ -1638,6 +1641,12 @@ QJsonObject nachJson(const Veranstaltung &v)
         o["videovorlagen"] = vorlagen;
         o["videovorlage"] = QString::fromStdString(v.videovorlage);
     }
+    if (!v.assistentProtokoll.empty()) { // KI-Assistent (additiv 2026-12-27, ADR-37)
+        QJsonArray a;
+        for (const Assistenteintrag &x : v.assistentProtokoll)
+            a.append(QJsonObject{{"zeitpunkt", q(x.zeitpunkt)}, {"bereich", q(x.bereich)}, {"aktion", q(x.aktion)}, {"text", q(x.text)}, {"durch", "Assistent"}});
+        o["assistentProtokoll"] = a;
+    }
     return o;
 }
 
@@ -1883,6 +1892,11 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     if (std::none_of(v.videovorlagen.begin(), v.videovorlagen.end(),
                      [&v](const Videovorlagedaten &x) { return x.kennung == v.videovorlage; }))
         v.videovorlage.clear(); // Verweis auf eine fehlende Vorlage: Auslieferungszustand
+    v.assistentProtokoll.clear();
+    for (const auto &e : o["assistentProtokoll"].toArray()) {
+        const QJsonObject x = e.toObject();
+        v.assistentProtokoll.push_back({s(x["zeitpunkt"]), s(x["bereich"]), s(x["aktion"]), s(x["text"])});
+    }
     return true;
 }
 

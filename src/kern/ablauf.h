@@ -45,6 +45,8 @@ bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std:
 void oeffneTurnierWieder(Turnier &t, const std::string &jetzt, const std::string &grund);
 
 void vermerke(Turnier &t, const std::string &jetzt, const std::string &art, const std::string &text);
+// Das Turnier entstand aus einem übernommenen Vorschlag des KI-Assistenten (ADR-37).
+void vermerkeAssistent(Turnier &t, const std::string &jetzt);
 
 // Startnummern der ersten Runde: nur anwesende Paare (Annahme F10) bzw. alle
 // startenden (nicht abgemeldet, nicht fehlend), aufsteigend.

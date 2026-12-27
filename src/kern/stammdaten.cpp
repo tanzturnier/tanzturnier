@@ -573,6 +573,25 @@ void vergebeKennungen(Veranstaltung &v)
         v.wertungsrichter[i].kennung = wrKennung(static_cast<int>(i));
 }
 
+Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk)
+{
+    Turnier t;
+    t.id = naechsteId(v.turniere);
+    t.datum = v.datumVon;
+    if (regelwerk && !regelwerk->wettbewerbsarten.empty()) {
+        const Wettbewerbsart &wa = regelwerk->wettbewerbsarten.front();
+        t.wettbewerbsart = wa.name;
+        t.turnierform = "OT";
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "D";
+        t.turnierart = "Standard";
+        t.taenze = wa.vorbelegteTaenze(t.turnierart, t.startklasse, t.startgruppe);
+    }
+    if (v.flaechen.size() == 1)
+        t.flaecheId = v.flaechen.front().id;
+    return t;
+}
+
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
 {
     for (Runde &r : t.runden)
@@ -594,10 +613,14 @@ void wechsleStartklasse(Turnier &t, const Wettbewerbsart *w, const std::string &
 {
     const std::string alt = std::exchange(t.startklasse, klasse);
     const Turnierart *art = w ? w->turnierart(t.turnierart) : nullptr;
-    if (!art || !t.runden.empty()
-        || w->tanzanzahl(t.turnierart, alt, t.startgruppe) == w->tanzanzahl(t.turnierart, klasse, t.startgruppe))
+    if (!art || !t.runden.empty())
         return;
-    if (t.taenze.empty() || t.taenze == art->taenze || w->taenzeRegelgerecht(t.taenze, t.turnierart, alt, t.startgruppe))
+    // Gleiche Vorgabe (C → B, dieselbe Klasse noch einmal gewählt): nichts anzupassen.
+    if (w->tanzanzahl(t.turnierart, alt, t.startgruppe) == w->tanzanzahl(t.turnierart, klasse, t.startgruppe)
+        && w->taenzeFuer(t.turnierart, alt, t.startgruppe) == w->taenzeFuer(t.turnierart, klasse, t.startgruppe))
+        return;
+    if (t.taenze == art->taenze || t.taenze == w->vorbelegteTaenze(t.turnierart, alt, t.startgruppe)
+        || w->taenzeRegelgerecht(t.taenze, t.turnierart, alt, t.startgruppe))
         setzeTaenze(t, w->vorbelegteTaenze(t.turnierart, klasse, t.startgruppe));
 }
 

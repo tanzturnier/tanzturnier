@@ -1,7 +1,9 @@
 #include "esv/esvbestand.h"
 #include "demo.h"
 #include "diagnose/flugschreiber.h"
+#include "assistent/bruecke.h"
 #include "diagnose/waechter.h"
+#include "assistentanbindung.h"
 #include "diagnoseanbindung.h"
 #include "demoturnier.h"
 #include "daten/speicher.h"
@@ -114,11 +116,18 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //                                    Bildgeber für NDI, SDI und Key/Fill prüfen und messen (etwa 20 s); sendet dabei
 //                                    ein Testbild an NDI und die erste DeckLink-Karte, wenn vorhanden
 //   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
+namespace tz {
+int assistentPruefstand(Hauptfenster &f, const QString &ordner); // assistentselbsttest.cpp
+}
+
 int main(int argc, char *argv[])
 {
     // Zweiter Prozess ohne Fenster, der bei Absturz und Hänger berichtet (docs/diagnose.md).
     if (argc > 1 && qstrcmp(argv[1], tz::Bewacht::kSchalter) == 0)
         return tz::waechterProzess(argc, argv, QStringLiteral(TANZTURNIER_VERSION));
+    // Vom KI-Programm gestartet: MCP über Standardein- und -ausgabe, ohne Fenster (ADR-37).
+    if (argc > 1 && qstrcmp(argv[1], tz::assistent::kSchalter) == 0)
+        return tz::assistent::assistentProzess(argc, argv, QStringLiteral(TANZTURNIER_VERSION));
 #ifdef Q_OS_WIN
     // Ohne Konsole schreibt Qt Meldungen sonst nur in den Debugger-Kanal
     // (OutputDebugString) – auch wenn stderr in eine Datei umgeleitet ist.
@@ -313,7 +322,11 @@ int main(int argc, char *argv[])
             app.exit(tz::selbsttest(fenster, serverOk, bildPfad));
         });
     }
+    if (const qsizetype o = argumente.indexOf(QStringLiteral("--assistent-pruefstand")); o >= 0 && o + 1 < argumente.size())
+        return tz::assistentPruefstand(fenster, argumente.at(o + 1));
     fenster.diagnose()->starte();
+    if (!selbsttest && !demo)
+        fenster.assistent()->starte();
     int code = app.exec();
     // Sprachwechsel auf der Startseite: Die Texte entstehen beim Aufbau der Fenster,
     // also ein neues Hauptfenster an derselben Stelle. Das alte bleibt bis dahin stehen.
@@ -329,6 +342,7 @@ int main(int argc, char *argv[])
         hauptfenster->starteServer();
         hauptfenster->update()->pruefeBeimStart();
         hauptfenster->diagnose()->starte();
+        hauptfenster->assistent()->starte();
         code = app.exec();
     }
     return code;

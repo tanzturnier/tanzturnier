@@ -300,9 +300,9 @@ bool inPapierkorb(const QString &pfad, QString *fehler)
                           .arg(QFileInfo(pfad).fileName(), datei.errorString());
         return false;
     }
-    // R4/R17: Digi-Zustand (mit PINs) und Protokoll gehören zur Datei.
+    // R4/R17: Digi-Zustand (mit PINs) und Protokoll gehören zur Datei, ebenso die Vorschläge des KI-Assistenten.
     const QFileInfo info(pfad);
-    for (const char *endung : {".digi", ".digiprotokoll"})
+    for (const char *endung : {".digi", ".digiprotokoll", ".assistent"})
         if (QFile digi(info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QLatin1String(endung));
             digi.exists())
             digi.moveToTrash();

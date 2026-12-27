@@ -248,6 +248,15 @@ Zeitvorgaben zeitvorgabenDesTurniers(const Veranstaltung &v, const Turnier &t, i
     return z;
 }
 
+bool rechnetMitErwarteten(const Turnier &t)
+{
+    if (t.erwartetePaare < 2 || !t.runden.empty())
+        return false;
+    // Einzelne frühe Meldungen werfen den Plan nicht um; ab dem Check-in zählt, wer da ist.
+    const auto gemeldet = static_cast<int>(t.meldungen.size());
+    return gemeldet < 2 ? t.ablauf.schritt <= Ablaufschritt::Checkin : gemeldet < t.erwartetePaare && t.ablauf.schritt < Ablaufschritt::Checkin;
+}
+
 std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
 {
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen || fuehrendesTurnier(v, t))
@@ -292,7 +301,17 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
     // Rest aus dem Rundenplan.
     const bool nurAnwesende = t.runden.empty() && t.ablauf.schritt > Ablaufschritt::Checkin
                               && nummernErsteRunde(t, true).size() >= 2;
-    std::vector<GeplanteRunde> plan = rundenplanDesTurniers(t, nurAnwesende, regeln);
+    std::vector<GeplanteRunde> plan;
+    const bool erwartet = rechnetMitErwarteten(t);
+    if (erwartet) { // so viele namenlose Meldungen wie erwartet, nur für diese Rechnung
+        Turnier probe = t;
+        probe.meldungen.assign(static_cast<std::size_t>(t.erwartetePaare), Meldung{});
+        for (std::size_t i = 0; i < probe.meldungen.size(); ++i)
+            probe.meldungen[i].startnummer = static_cast<int>(i) + 1;
+        plan = rundenplanDesTurniers(probe, false, regeln);
+    } else {
+        plan = rundenplanDesTurniers(t, nurAnwesende, regeln);
+    }
     plan.erase(plan.begin(), plan.begin() + std::min(plan.size(), static_cast<std::size_t>(auswahlrunden)));
     if (!t.runden.empty() && !hatEigenenRundenplan(t, regeln)) {
         // Ein schon gewählter Schnitt geht dem Plan vor: er bestimmt Paarzahl
@@ -322,6 +341,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         p.art = g.art;
         p.generalLook = g.generalLook;
         p.paare = g.paare;
+        p.erwartet = erwartet;
         p.taenze = t.taenze;
         p.einzelvortrag = g.einzelvortrag;
         const bool weiterePhase = &g != &plan.back() && !g.phase.empty(); // Kleines Finale vor dem Großen
@@ -373,6 +393,37 @@ std::string planrundenName(const Veranstaltung &v, const Turnier &t, const std::
     for (auto x = r + 1; x != runden.end() && phasentypDerArt(x->art) != Phasentyp::Platzierung; ++x)
         danach += x->kennung.starts_with("zwischenrunde-");
     return danach == 0 ? "Halbfinale" : danach == 1 ? "Viertelfinale" : planrundenName(kennung);
+}
+
+std::vector<Rundenstation> rundenstationen(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<Rundenstation> liste;
+    if (t.runden.empty())
+        return liste;
+    for (const Planrunde &p : planrunden(v, t))
+        liste.push_back({p.kennung, p.generalLook, p.paare, p.rundenIndex});
+    const int angelegt = static_cast<int>(t.runden.size());
+    if (liste.empty()) // ausgefallen oder in einem anderen Turnier geführt: kein Plan
+        for (int i = 0; i < angelegt; ++i)
+            liste.push_back({{}, false, static_cast<int>(t.runden[static_cast<std::size_t>(i)].startnummern.size()), i});
+
+    const Turnierzustand turnier = anzeigestand(v, t).zustand;
+    // Ohne geführten Ablauf (ältere Dateien) ist die letzte angelegte Runde die laufende.
+    const bool gefuehrt = t.ablauf.zustand == Ablaufzustand::Laeuft && t.ablauf.runde >= 0;
+    const int aktuell = gefuehrt ? t.ablauf.runde : angelegt - 1;
+    for (int i = 0; i < static_cast<int>(liste.size()); ++i) {
+        Rundenstation &s = liste[static_cast<std::size_t>(i)];
+        const bool beendet = s.rundenIndex >= 0 && !t.runden[static_cast<std::size_t>(s.rundenIndex)].beendet.empty();
+        if (turnier == Turnierzustand::Ausgefallen)
+            s.zustand = beendet ? Turnierzustand::Abgeschlossen : Turnierzustand::Ausgefallen;
+        else if (turnier == Turnierzustand::Abgeschlossen)
+            s.zustand = s.rundenIndex >= 0 ? Turnierzustand::Abgeschlossen : Turnierzustand::NichtBegonnen;
+        else if (i == aktuell)
+            s.zustand = Turnierzustand::Laeuft;
+        else if (i < aktuell || beendet) // beendet hinter der laufenden: Rückkehr zur Korrektur
+            s.zustand = Turnierzustand::Abgeschlossen;
+    }
+    return liste;
 }
 
 bool istLateintanz(const std::string &t)
@@ -432,6 +483,7 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v)
             z.gruppen = b.gruppen;
             if (b.runde) {
                 z.paare = b.runde->paare;
+                z.erwartet = b.runde->erwartet;
                 z.generalLook = b.runde->generalLook;
                 z.taenze = Kontext::taenze(p, *b.runde);
                 if (p.art == Positionsart::Tanz)

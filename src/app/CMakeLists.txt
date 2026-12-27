@@ -106,6 +106,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     checkin.cpp
     checkinselbsttest.cpp
     diagnoseselbsttest.cpp
+    assistentselbsttest.cpp
+    assistentvorbereitungselbsttest.cpp
     erfassungsselbsttest.cpp
     eingabetabelle.h
     eingabetabelle.cpp
@@ -177,7 +179,20 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videobedienprobe.cpp
     videosignalprobe.cpp
     videovorlage.h
+    assistentanbindung.cpp
+    assistentdiagnose.cpp
+    assistentdialog.cpp
+    assistenteinrichtung.cpp
+    assistenthilfe.cpp
+    assistentrechte.cpp
+    assistentschutz.cpp
+    assistentsperre.cpp
+    assistentvorbereitung.cpp
+    assistentvorschlag.cpp
+    assistentwerkzeuge.cpp
+    videoformat.cpp
     videovorlage.cpp
+    vorlagenprobe.cpp
     videoeditor.h
     videoeditor.cpp
     videoeditorprobe.cpp
@@ -204,7 +219,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE diagnose kern daten druck server htmlexport tvexport upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 # windows.h und C++/WinRT vertragen die Qt-Makros (emit, slots) nicht vorneweg.
@@ -271,6 +286,18 @@ qt_add_resources(tanzturnier "regelwerk"
           "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2025.json" "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2026.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/dtv-aufstieg.json" # Startbuch-Grenzen im Check-in
+)
+
+# Anwenderdokumentation für den KI-Assistenten; welche Abschnitte, steht in assistenthilfe.cpp.
+set(_hilfe_dateien)
+foreach(_h hilfe-turniertag eingabemasken digitale-wertung digi-app zeitplan personalplanung drucklisten
+           tablet-turnierleitung saalmonitor videoausgabe testmodus diagnose assistent)
+    list(APPEND _hilfe_dateien "${PROJECT_SOURCE_DIR}/docs/${_h}.md")
+endforeach()
+qt_add_resources(tanzturnier "hilfe"
+    PREFIX "/hilfe"
+    BASE "${PROJECT_SOURCE_DIR}/docs"
+    FILES ${_hilfe_dateien}
 )
 
 # Lizenzhinweise fremder Bestandteile (lizenzen/inhalt.tsv, docs/lizenzen-dritter.md):
@@ -391,6 +418,7 @@ if(Qt6LinguistTools_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/update/*.h" "${PROJECT_SOURCE_DIR}/src/update/*.cpp"
+        "${PROJECT_SOURCE_DIR}/src/assistent/zugang.h" "${PROJECT_SOURCE_DIR}/src/assistent/zugang.cpp"
         "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.h" "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.cpp"
         "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.h" "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.cpp"
