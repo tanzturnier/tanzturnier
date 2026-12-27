@@ -96,6 +96,7 @@ namespace tz {
 void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe);
 void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // checkinselbsttest.cpp
 void diagnoseTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // diagnoseselbsttest.cpp
+void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // assistentselbsttest.cpp
 void erfassungTest(Hauptfenster &f, const QString &bildPfad,
                    const std::function<void(bool, const QString &)> &pruefe); // erfassungsselbsttest.cpp
 void lizenzTest(const std::function<void(bool, const QString &)> &pruefe); // lizenzselbsttest.cpp
@@ -4529,6 +4530,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         diagnoseTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("assistent")) {
+        assistentTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablauf")) { // nur zwei Turniere durch alle Schritte
         ablaufTest(f, 7, bildPfad);
         ablaufTest(f, 14, bildPfad);
@@ -4560,6 +4565,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     ajsTest();
     testmodusTest(bildPfad);
     diagnoseTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+    assistentTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
 
     const Veranstaltung demo = demoVeranstaltung();
     const Runde &demoRunde = *endrunde(demo.turniere[0]);

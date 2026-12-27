@@ -39,6 +39,7 @@ QString rundenname(const QString &t) { return q(englischerRundenname(t.toStdStri
 struct Vorlage {
     QStringList fest;   // feste Stücke, dazwischen steht je ein Wert
     QList<int> nummern; // Nummer des Werts hinter jedem Stück
+    QString deutsch;
     QString englisch;
     int laenge = 0; // Buchstaben in den festen Stücken
 };
@@ -52,6 +53,7 @@ constexpr int kSchwach = 4;
 Vorlage zerlege(const QString &deutsch, const QString &englisch)
 {
     Vorlage v;
+    v.deutsch = deutsch;
     v.englisch = englisch;
     QString stueck;
     if (QStringLiteral(" .;,:").contains(deutsch.front())) {
@@ -285,6 +287,21 @@ QString uebersetzeKernsatz(const QString &deutsch)
     static QMutex sperre; // Druck und Server dürfen aus eigenen Fäden rufen
     const QMutexLocker halter(&sperre);
     return uebersetze(deutsch, 0);
+}
+
+QList<Kernzerlegung> zerlegeKernsatz(const QString &deutsch)
+{
+    QList<Kernzerlegung> l;
+    for (const Vorlage &v : vorlagen()) {
+        QHash<int, QString> werte;
+        if (!passt(v, deutsch, werte))
+            continue;
+        Kernzerlegung z{v.deutsch, v.fest, v.nummern, {}};
+        for (const int n : v.nummern)
+            z.werte << werte.value(n);
+        l << z;
+    }
+    return l;
 }
 
 QStringList kernvorlagen()

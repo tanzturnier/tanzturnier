@@ -97,6 +97,44 @@ QList<Befund> Verbindungsbefund::werteAus(const Verbindungslage &l)
     return aus;
 }
 
+Verbindungslage Verbindungsbefund::ohneNamen(const Verbindungslage &l)
+{
+    // Feld für Feld übernommen: Ein neues Feld bleibt leer, bis es hier steht.
+    Verbindungslage o;
+    for (qsizetype i = 0; i < l.adressen.size(); ++i)
+        o.adressen << tr("Adresse %1").arg(i + 1);
+    o.nurFunk = l.nurFunk;
+    o.port = l.port;
+    o.selbstErreichbar = l.selbstErreichbar;
+    o.appZugang = l.appZugang;
+    o.browserweg = l.browserweg;
+    o.wertungLaeuft = l.wertungLaeuft;
+    o.windows = l.windows;
+    o.arbeitsplatz = l.arbeitsplatz;
+    o.hauptrechnerVerbunden = l.hauptrechnerVerbunden;
+    o.arbeitsplaetze = l.arbeitsplaetze;
+    QStringList netze;
+    for (qsizetype i = 0; i < l.digis.size(); ++i) {
+        const Digilage &d = l.digis[i];
+        Digilage x;
+        x.name = tr("Digi %1").arg(i + 1);
+        x.verbunden = d.verbunden;
+        x.sekunden = d.sekunden;
+        x.signal = d.signal;
+        x.akku = d.akku;
+        x.laedt = d.laedt;
+        if (!d.wlan.isEmpty()) {
+            if (!netze.contains(d.wlan))
+                netze << d.wlan;
+            x.wlan = tr("WLAN %1").arg(netze.indexOf(d.wlan) + 1);
+        }
+        o.digis << x;
+    }
+    if (!l.konflikt.isEmpty())
+        o.konflikt = tr("Ein weiterer Rechner tritt als Hauptrechner derselben Veranstaltung auf.");
+    return o;
+}
+
 QString Verbindungsbefund::alsText(const QList<Befund> &b)
 {
     QString s;

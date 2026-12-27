@@ -181,6 +181,15 @@ QByteArray vorlageAlsText(const Videovorlage &v, bool lesbar = false);
 bool vorlageAusText(const QByteArray &text, Videovorlage &v, QString *fehler = nullptr);
 bool speichereVideovorlage(const Videovorlage &v, const QString &pfad, QString *fehler = nullptr);
 bool ladeVideovorlage(const QString &pfad, Videovorlage &v, QString *fehler = nullptr);
+// Einzelne Teile in der Form der Datei (videoformat.h prüft sie streng, das Laden hier ist nachsichtig).
+QJsonObject elementNachJson(const Vorlagenelement &e);
+Vorlagenelement elementAusJson(const QJsonObject &o);
+QJsonObject videolayoutNachJson(const Vorlagenlayout &l);
+Vorlagenlayout videolayoutAusJson(const QJsonObject &o);
+QJsonObject stilNachJson(const Vorlagenstil &s);
+Vorlagenstil stilAusJson(const QJsonObject &o);
+// Erlaubte Wörter eines Schlüssels: "art", "bewegung", "richtung", "kurve", "nur", "einpassen", "ausrichtung".
+QStringList vorlagenwoerter(const QString &schluessel);
 // Ordner der Vorlagendateien (Dokumente/Tanzturnier/Videovorlagen), wird angelegt.
 QString videovorlagenOrdner();
 QString neueVorlagenkennung();
@@ -266,6 +275,8 @@ QString elementartName(Elementart a);
 Vorlagenelement neuesElement(Elementart a);
 // Layout nur aus dem Baustein: sieht aus wie der Auslieferungszustand.
 Vorlagenlayout bausteinlayout();
+// Die Elemente `welche` samt den Fassungen für den anderen Fall (mit und ohne Flagge).
+QList<int> mitFassungen(const Vorlagenlayout &l, QList<int> welche);
 // Einfaches Layout aus eigenen Elementen für die Form dieser Einblendung, zum Weiterbauen.
 Vorlagenlayout elementlayout(Videobild b);
 // Beispielszene für den Editor: aus der Demo, sonst von Hand gefüllt.

@@ -303,6 +303,21 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht = nullptr
 QStringList messeVideowege(int *fehler);
 // Texte, die das Zeichnen seit dem letzten Aufruf mit „…“ gekürzt hat, ungekürzt; für Prüfungen.
 QStringList nimmGekuerzteTexte();
+
+// Was das stehende Bild an Flächen und Texten eigener Elemente enthält, hinten → vorn (Raster
+// 1920 × 1080), für die Prüfung einer Vorlage (videoformat.h). Der Baustein steht nicht darin.
+struct Zeichenteil {
+    const Vorlagenelement *element = nullptr; // im Layout der Vorlage
+    int zeile = -1;
+    bool text = false;
+    QRectF feld; // bei Text nur so breit wie die Schrift, aber so hoch wie das Feld
+    QColor farbe, farbeBis; // Fläche: Verlauf; Text: nur `farbe`
+    bool senkrecht = false;
+    QString inhalt;
+    int groesse = 0; // gezeichnete Schriftgröße
+    bool gekuerzt = false;
+};
+QList<Zeichenteil> zeichenliste(const Videoszene &s, const Videogestaltung &g);
 // Nimmt Befehle als JSON-Zeilen an und bedient damit das Steuerfenster ohne
 // Anzeige (videopruefstand.cpp). Für `--video-pruefstand`, genutzt von tests/behave.
 int starteVideoPruefstand();
@@ -444,6 +459,7 @@ public:
     void setzeAusgabeAktiv(bool an);
     // Läuft irgendein Weg: Bildschirm, NDI, SDI oder Key/Fill?
     bool ausgabeAktiv() const;
+    bool ausgabeBewegt() const; // auf dem Bildschirm läuft gerade ein Auftritt oder Abgang
     // Signalweg "sdi", "ndi" oder "schirme" starten; false mit Grund, wenn es nicht geht.
     bool starteWeg(const QString &weg, QString *grund);
     bool eckeAn() const { return !m_ecke1.isEmpty(); }
@@ -468,7 +484,8 @@ public:
     void waehleVorlage(const QString &kennung);
     // Nimmt eine Vorlagendatei (*.tzvideo) dazu und wählt sie.
     bool ladeVorlagendatei(const QString &pfad, QString *fehler = nullptr);
-    void oeffneVorlageneditor();
+    void oeffneVorlageneditor(const QString &kennung = {}); // leer = die gewählte
+    bool editorOffen() const { return m_editor; }
     // Ergebnis des Editors einarbeiten: nur, was sich gegenüber `anfang` geändert hat.
     void uebernimmVorlagen(const QList<Videovorlage> &anfang, const QList<Videovorlage> &ergebnis, const QString &gewaehlt);
     // Vom Hauptfenster gesetzt. Fehlt sie (Arbeitsplatz „nur Ansicht“), gilt die Wahl

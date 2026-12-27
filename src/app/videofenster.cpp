@@ -28,6 +28,7 @@
 #include <QAbstractSpinBox>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QDialogButtonBox>
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QColor>
@@ -1982,7 +1983,7 @@ bool VideoSteuerung::ladeVorlagendatei(const QString &pfad, QString *fehler)
     return true;
 }
 
-void VideoSteuerung::oeffneVorlageneditor()
+void VideoSteuerung::oeffneVorlageneditor(const QString &kennung)
 {
     if (m_editor) {
         m_editor->raise();
@@ -1990,11 +1991,14 @@ void VideoSteuerung::oeffneVorlageneditor()
         return;
     }
     // Nicht modal: Während am Layout gearbeitet wird, bleibt das Steuerfenster bedienbar.
-    auto *d = new VideoEditor(m_vorlagen, m_vorlagenkennung, m_gestaltung, this);
+    auto *d = new VideoEditor(m_vorlagen, kennung.isEmpty() ? m_vorlagenkennung : kennung, m_gestaltung, this);
     m_editor = d;
     d->setAttribute(Qt::WA_DeleteOnClose);
     if (m_wahl.bild != Videobild::Nichts)
         d->zeigeEinblendung(m_wahl.bild);
+    // Gerade vom Assistenten übernommen: Die Vorlage bleibt auch ohne Änderung im Editor.
+    if (auto *k = kennung.isEmpty() ? nullptr : d->findChild<QDialogButtonBox *>())
+        k->button(QDialogButtonBox::Cancel)->setText(tr("Ohne Änderung schließen"));
     connect(d, &QDialog::accepted, this, [this, d] { uebernimmVorlagen(d->anfangsvorlagen(), d->vorlagen(), d->gewaehlt()); });
     d->show();
 }
@@ -2478,6 +2482,8 @@ bool VideoSteuerung::ausgabeAktiv() const
 {
     return m_ausgabe || std::any_of(m_signale.begin(), m_signale.end(), [](const VideoSignalzeile *z) { return z->aktiv(); });
 }
+
+bool VideoSteuerung::ausgabeBewegt() const { return m_ausgabe && m_ausgabe->laeuft(); }
 
 void VideoSteuerung::beginneErsteAusgabe()
 {

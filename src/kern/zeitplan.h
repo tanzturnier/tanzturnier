@@ -37,11 +37,14 @@ struct Planrunde {
     std::vector<std::string> taenze;
     bool einzelvortrag = false;      // jeder Starter tanzt allein: eine „Gruppe“ je Starter
     int rundenIndex = -1;            // in Turnier::runden; -1 = noch nicht angelegt
+    bool erwartet = false;           // gerechnet mit Turnier::erwartetePaare, noch nicht mit Meldungen
 };
 // Gezählt werden die Gemeldeten, nach dem Schritt Check-in die Anwesenden, ab
-// der ersten Runde die echten Runden. Leer: ausgefallenes oder in einem anderen
+// der ersten Runde die echten Runden. Sind noch keine zwei Paare gemeldet, gilt
+// die erwartete Zahl des Turniers (rechnetMitErwarteten). Leer: ausgefallenes oder in einem anderen
 // geführtes Turnier (Kombination), zu wenige Paare, keine Rundentabelle im Regelwerk.
 std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t);
+bool rechnetMitErwarteten(const Turnier &t);
 // Anzeigename zur Kennung, "1. Zwischenrunde"; Schreibweise wie rundenName.
 std::string planrundenName(const std::string &kennung, bool generalLook = false);
 // Dasselbe im Turnier: Bei der WDSF heißen die letzten Zwischenrunden wie in rundenName
@@ -96,6 +99,7 @@ struct Planzeit {
     int gruppen = 0;           // nur Runde und Tanz (Runde: größte Zahl aller Tänze)
     std::vector<std::string> taenze; // Runde: alle, Tanz: der eine
     bool generalLook = false;
+    bool erwartet = false;     // Paare geschätzt (Planrunde::erwartet)
     int dauer = 0;             // Sekunden
     std::string start, ende;   // ISO 8601 mit Sekunden; leer, wenn der Tag keinen Beginn hat
     // Die Runde (der Tanz) kommt nach dem heutigen Stand nicht mehr vor; die

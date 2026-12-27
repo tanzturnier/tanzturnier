@@ -4,7 +4,9 @@
 // dieser Bibliothek; fehlt sie, bleiben die Sätze deutsch.
 #pragma once
 
+#include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace tz {
 
@@ -16,5 +18,15 @@ QString uebersetzeKernsatz(const QString &deutsch);
 
 // Alle Vorlagen, für den Test auf Vollständigkeit.
 QStringList kernvorlagen();
+
+// Zerlegt einen deutschen Satz in Vorlage und Werte, für alle Vorlagen, die passen, die genaueste
+// zuerst. Für Stellen, die Werte nur einzeln weitergeben dürfen (app/assistentdiagnose.*).
+struct Kernzerlegung {
+    QString vorlage;           // wie in kernvorlagen()
+    QStringList fest;          // feste Stücke; zwischen fest[i] und fest[i + 1] steht der Wert nummern[i]
+    QList<int> nummern;        // 90 und 91: Text vor und hinter einem Bruchstück
+    QStringList werte;         // gleiche Reihenfolge wie nummern
+};
+QList<Kernzerlegung> zerlegeKernsatz(const QString &deutsch);
 
 } // namespace tz

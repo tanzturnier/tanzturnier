@@ -787,7 +787,7 @@ void ZeitplanSeite::fuelleTabelle()
             setze(Ende, uhr(bis), p.id, fl, false, geplant.join(QStringLiteral(", ")));
             auto *name = setze(Punkt, frei ? anzeigeBlocktitel(p.titel) : turnierName(p.turnierId) + QStringLiteral(" – ") + positionsName(p, &t), p.id, fl, false);
             name->setToolTip(name->text());
-            setze(Paare, runde ? QString::number(t.paare) : QString(), p.id, fl, false);
+            setze(Paare, runde ? (t.erwartet ? tr("etwa %1") : QStringLiteral("%1")).arg(t.paare) : QString(), p.id, fl, false);
             setze(Gruppen, runde ? QString::number(t.gruppen) : QString(), p.id, fl, runde && !fest,
                   tr("Zahl der Gruppen von Hand; leeren = wieder berechnen"));
             setze(Taenze, runde ? QString::number(t.taenze.size()) : QString(), p.id, fl, false, [&] {
@@ -922,7 +922,7 @@ void ZeitplanSeite::fuelleAchse()
             else
                 h << tr("%1 Minuten").arg(minutenText(t.dauer));
             if (istRunde(p) && !t.ohneRunde)
-                h << tr("%1 Paare, %2 Gruppen, %3 Tänze").arg(t.paare).arg(t.gruppen).arg(t.taenze.size());
+                h << (t.erwartet ? tr("etwa %1 Paare erwartet, %2 Gruppen, %3 Tänze") : tr("%1 Paare, %2 Gruppen, %3 Tänze")).arg(t.paare).arg(t.gruppen).arg(t.taenze.size());
             if (!p.nichtVor.empty())
                 h << tr("nicht vor %1").arg(qs(p.nichtVor));
             if (b.schatten)
@@ -983,7 +983,7 @@ void ZeitplanSeite::fuelleVorrat()
                 continue;
             eintrag(nullptr, text + tr(" – noch keine Runden berechenbar"), {})
                 ->setToolTip(0, tr("Zu wenige Meldungen, Teil eines kombinierten Turniers oder keine Rundentabelle im "
-                                   "Regelwerk. Bei Bedarf einen eigenen Block einplanen."));
+                                   "Regelwerk. Vor den Meldungen hilft „Erwartete Paare“ im Turnier, sonst ein eigener Block."));
             continue;
         }
         ++offen;
@@ -996,7 +996,7 @@ void ZeitplanSeite::fuelleVorrat()
         for (const Zeitplanposition &p : fehlt) {
             const auto r = std::find_if(runden.begin(), runden.end(), [&](const Planrunde &x) { return x.kennung == p.runde; });
             const bool runde = p.art == Positionsart::Runde && r != runden.end();
-            eintrag(oben, runde ? tr("%1, %2 Paare").arg(anzeigePlanrunde(v, t.id, p.runde, r->generalLook)).arg(r->paare) : tr("Siegerehrung"),
+            eintrag(oben, runde ? (r->erwartet ? tr("%1, etwa %2 Paare") : tr("%1, %2 Paare")).arg(anzeigePlanrunde(v, t.id, p.runde, r->generalLook)).arg(r->paare) : tr("Siegerehrung"),
                     "r:" + nr + ":" + QByteArray::fromStdString(p.runde));
         }
         oben->setExpanded(!ganz);
