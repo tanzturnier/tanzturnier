@@ -20,6 +20,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private var gezeigt: Anzeige?      // steht gerade auf der Startseite
     private var ohneRechnerAb: Double? // seit wann kein Turnierrechner verbunden ist
     var geduld = 30.0                  // Sekunden, dann heißt es „Kein Turnierrechner gefunden“
+    private var tastaturFaellig = false // das PIN-Feld ist neu da, die Tastatur noch nicht
     private var meldungstext = ""
     private var meldungFehler = false
     private var pinfeld = UITextField() // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
@@ -329,7 +330,8 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         let vergeblich = ohneRechnerAb.map { jetzt - $0 >= geduld } ?? false
         let s = stil()
         let neu = Anzeige(b: b, ip: ip, vergeblich: vergeblich, dunkel: s.dunkel, em: s.em, flaeche: view.bounds.size)
-        if neu == gezeigt && decke != nil { return }
+        if neu == gezeigt && decke != nil { zeigeTastatur(); return }
+        let hatteFeld = pinfeld.window != nil
         let tippt = pinfeld.isFirstResponder
         let vorher = gezeigt
         gezeigt = neu
@@ -389,8 +391,16 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         seite.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(seite)
         decke = seite
-        if tippt && pinfeld.superview != nil { pinfeld.becomeFirstResponder() }
+        tastaturFaellig = pinfeld.superview != nil && (tippt || !hatteFeld || tastaturFaellig)
+        zeigeTastatur()
         if let vorher, vorher.b.rechner.isEmpty != b.rechner.isEmpty || vorher.vergeblich != vergeblich { UIAccessibility.post(notification: .announcement, argument: satz) }
+    }
+
+    /// Mit dem PIN-Feld geht die Tastatur auf, aber nicht über einem Dialog. Wer sie schließt, bekommt sie erst mit dem nächsten Feld wieder.
+    private func zeigeTastatur() {
+        guard tastaturFaellig, pinfeld.window != nil, presentedViewController == nil else { return }
+        tastaturFaellig = false
+        pinfeld.becomeFirstResponder()
     }
 
     /// Rückmeldung zur PIN oder aus der Wertung; ohne sie steht unter dem PIN-Feld, woher die PIN kommt.

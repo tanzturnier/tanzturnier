@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
@@ -31,9 +32,10 @@ class AblaufTest {
     private val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     private val dpm = app.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
     private fun laeuft() = shadowOf(Looper.getMainLooper()).idle()
+    private fun tastaturOffen() = shadowOf(app.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).isSoftInputVisible
     private fun dialog() = ShadowAlertDialog.getLatestDialog() as AlertDialog
 
-    private fun starte() = Robolectric.buildActivity(MainActivity::class.java).setup().get().also { laeuft() }
+    private fun starte() = Robolectric.buildActivity(MainActivity::class.java).setup().windowFocusChanged(true).get().also { laeuft() }
 
     private fun tippe(a: MainActivity, mal: Int, x: Float = 10f) {
         repeat(mal) {
@@ -72,14 +74,24 @@ class AblaufTest {
         val z = a.zentrale
         assertTrue(texte(a).containsAll(listOf(z.digi, BuildConfig.VERSION_NAME)))
         assertFalse("ohne Freigabe keine PIN", felder(a.window.decorView).any())
-        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        val stumm = java.net.ServerSocket(0) // nimmt an und schweigt, sonst wäre die Verbindung gleich wieder weg
+        val r = Rechner("ab".repeat(32), stumm.localPort - 1, "127.0.0.1")
         z.gefunden(r, SystemClock.elapsedRealtime())
         a.offen(r)
         a.nachricht(r, mapOf("art" to "hallo", "rechner" to "Saal 1"))
         a.nachricht(r, mapOf("art" to "stand", "turniere" to listOf(mapOf("name" to "Hgr S Standard", "flaeche" to "Fläche A"))))
         assertTrue(texte(a).containsAll(listOf("Hgr S Standard", "Fläche A, Saal 1")))
         assertEquals(1, felder(a.window.decorView).size)
+        assertTrue("sofort tippen", felder(a.window.decorView).single().hasFocus())
+        laeuft()
+        assertTrue("Tastatur offen", tastaturOffen())
+        (app.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(a.window.decorView.windowToken, 0)
+        a.zeigeStart()
+        laeuft()
+        assertEquals(1, felder(a.window.decorView).size)
+        assertFalse("bleibt zu, wenn man sie schließt", tastaturOffen())
         assertTrue("ab jetzt gesperrt", e.eingerichtet)
+        stumm.close()
     }
 
     /** Sucht noch, 30 Sekunden vergeblich, gefunden, Verbindung weg: Die Startseite sagt jedes Mal, woran es liegt. */

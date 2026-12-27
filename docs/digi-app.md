@@ -7,7 +7,7 @@ Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift).
 Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske. Die Maske ist Teil der App (ADR-32), vom Turnierrechner kommen nur Daten. Im Einzelnen:
 
 - Suche: Sie findet alle Turnierrechner im Netz von selbst (Bonjour) und hält zu jedem eine verschlüsselte Verbindung. Kein QR-Scan, keine Adresseingabe. Technik: `digitale-wertung.md`, Abschnitt „Digi-App: Suche und Verbindung“
-- Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld, sonst das Logo. Darunter Turnierrechner, Digi-ID, IP-Adresse und Version
+- Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld (die Tastatur ist gleich offen), sonst das Logo. Darunter Turnierrechner, Digi-ID, IP-Adresse und Version
 - Suchstand: „Sucht Turnierrechner …“, nach 30 s ohne Fund rot „Kein Turnierrechner gefunden“, gesucht wird weiter. Der laufende Streifen zeigt, dass die App sucht oder noch sendet
 - Hell und dunkel nach der Einstellung des Geräts, in der Wertung unter „Aa“ änderbar
 - Farben von Logo und Download-Seite (`Stil` in `Bausteine.kt`/`Bausteine.swift`): Marineblau für Schrift und Eingetragenes, Petrol für den nächsten Schritt und das aktive Feld, Rot für Fehlendes und Fehler, Gold nur für den Haken bei „gesichert“ und „abgesendet“

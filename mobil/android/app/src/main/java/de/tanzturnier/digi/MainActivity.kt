@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private var ohneRechnerAb: Long? = null    // seit wann kein Turnierrechner verbunden ist
     private lateinit var pinfeld: EditText     // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
     private lateinit var meldung: TextView
+    private var tastaturFaellig = false        // das PIN-Feld ist neu da, die Tastatur noch nicht
     private var meldungstext = ""
     private var meldungFehler = false
     private var sucheAb = 0L
@@ -315,7 +316,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         pinfeld.text.clear()
         setzeMeldung("")
         gezeigt = null
-        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(wurzel.windowToken, 0)
+        versteckeTastatur()
         entferneDecke()
         val geraetesprache = resources.configuration.locales[0].language
         val w = Wertung(object : Wertungsumgebung {
@@ -364,8 +365,10 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         if (b.rechner.isNotEmpty()) ohneRechnerAb = null else if (ohneRechnerAb == null) ohneRechnerAb = jetzt()
         val vergeblich = ohneRechnerAb?.let { jetzt() - it >= 30_000 } == true
         val neu = Anzeige(b, netz.ip, vergeblich)
-        if (neu == gezeigt && decke != null) return
+        if (neu == gezeigt && decke != null) { zeigeTastatur(); return }
+        val hatteFeld = pinfeld.parent != null
         val tippt = pinfeld.hasFocus()
+        val tastatur = tippt && ViewCompat.getRootWindowInsets(wurzel)?.isVisible(WindowInsetsCompat.Type.ime()) == true
         gezeigt = neu
         entferneDecke()
         val s = stil()
@@ -422,7 +425,28 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         ViewCompat.setAccessibilityPaneTitle(seite, if (b.turniere.isEmpty()) satz else getString(R.string.freigegeben))
         decke = seite
         wurzel.addView(seite, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        if (tippt && pinfeld.parent != null) pinfeld.requestFocus()
+        if (pinfeld.parent == null) {
+            tastaturFaellig = false
+            if (hatteFeld) versteckeTastatur()
+        } else {
+            if (tippt) pinfeld.requestFocus()
+            if (!hatteFeld || tastatur) tastaturFaellig = true
+            zeigeTastatur()
+        }
+    }
+
+    /** Mit dem PIN-Feld geht die Tastatur auf, aber nicht über einem Dialog. Wer sie schließt, bekommt sie erst mit dem nächsten Feld wieder. */
+    private fun zeigeTastatur() {
+        if (!tastaturFaellig || pinfeld.parent == null || !hasWindowFocus()) return
+        tastaturFaellig = false
+        pinfeld.requestFocus()
+        pinfeld.post { if (pinfeld.isAttachedToWindow) (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(pinfeld, 0) }
+    }
+    private fun versteckeTastatur() { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(wurzel.windowToken, 0) }
+
+    override fun onWindowFocusChanged(da: Boolean) {
+        super.onWindowFocusChanged(da)
+        if (da) zeigeTastatur()
     }
 
     /** Rückmeldung zur PIN oder aus der Wertung; ohne sie steht unter dem PIN-Feld, woher die PIN kommt. */

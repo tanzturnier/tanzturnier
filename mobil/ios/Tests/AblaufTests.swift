@@ -21,7 +21,7 @@ import XCTest
         f.frame = CGRect(origin: .zero, size: groesse)
         f.overrideUserInterfaceStyle = dunkel ? .dark : .light
         f.rootViewController = h
-        f.isHidden = false
+        f.makeKeyAndVisible()
         fenster = f
         ordne()
         return h
@@ -69,7 +69,12 @@ import XCTest
         let h = starte()
         XCTAssertFalse(alle(fenster!).contains { $0 is UITextField }, "ohne Freigabe keine PIN")
         verbinde(h, [["name": "Hgr S Standard", "flaeche": "Fläche A"]])
-        XCTAssertEqual(alle(fenster!).filter { $0 is UITextField }.count, 1)
+        let felder = alle(fenster!).filter { $0 is UITextField }
+        XCTAssertEqual(felder.count, 1)
+        XCTAssertEqual(felder.first?.isFirstResponder, true, "sofort tippen")
+        felder.first?.resignFirstResponder()
+        h.zeigeStart()
+        XCTAssertEqual(felder.first?.isFirstResponder, false, "bleibt zu, wenn man sie schließt")
         XCTAssertTrue(texte().contains("Fläche A, Saal 1"))
         sagt("pin_hinweis", "freigegeben")
         h.pinErgebnis(.falsch)
