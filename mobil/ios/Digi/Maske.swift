@@ -12,8 +12,10 @@ final class Maske: UIView {
     private let w: Wertung
     private let texte: Texte
     private let e: Einstellungen
+    private let saal: Buehne
+    private var glas: Glas?                            // Tafel im Saal, wenn es nichts einzugeben gibt
     private var s = Stil(dunkel: false, em: 18)
-    private let buehne = UIView()
+    private let ebene = UIView()
     private var kopfleiste = UIView()
     private var kopf = UIView()
     private var inhalt = Spalte()
@@ -34,12 +36,13 @@ final class Maske: UIView {
     private var dialogAb = 0.0
     private var ticker: Timer?
 
-    init(_ w: Wertung, _ texte: Texte, _ e: Einstellungen) {
+    init(_ w: Wertung, _ texte: Texte, _ e: Einstellungen, _ saal: Buehne) {
+        self.saal = saal
         self.w = w
         self.texte = texte
         self.e = e
         super.init(frame: .zero)
-        addSubview(buehne)
+        addSubview(ebene)
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
 
@@ -84,7 +87,7 @@ final class Maske: UIView {
         zeiten = []
         dialogbau = nil
         bau = nil
-        buehne.subviews.forEach { $0.removeFromSuperview() }
+        ebene.subviews.forEach { $0.removeFromSuperview() }
         dialog?.removeFromSuperview()
         dialog = nil
     }
@@ -110,6 +113,9 @@ final class Maske: UIView {
         let taenze = r?.taenze.map { "\($0.name)|\($0.nameEn)|\($0.gruppen)|\($0.ausgefallen.sorted())|\($0.stand ?? -1)" } ?? []
         return (x.map { $0.map { "\($0)" } ?? "-" } + taenze).joined(separator: "\n")
     }
+    /// Hier gibt es nichts einzugeben: Glastafel im Saal statt Kopf, Inhalt und Fuß.
+    var aufBuehne: Bool { w.ansicht == .verbindet || w.ansicht == .warten || w.ansicht == .abgesendet }
+    private var seitlich: Bool { breit > hoch && breit >= 560 }
     var dunkel: Bool { e.schema == "auto" ? traitCollection.userInterfaceStyle == .dark : e.schema == "dunkel" }
 
     private func baue(_ r: Runde?) {
@@ -124,15 +130,14 @@ final class Maske: UIView {
         // Handy quer, AJS und Punkte auf schmalen Handys: Noch größere Schrift ließe zwischen Kopf und Tasten keinen Platz für die Paare.
         s = Stil(dunkel: dunkel, em: quer ? min(em, max(18, hoch / 18)) : w.ansicht == .ajs || w.ansicht == .punkte ? min(em, max(18, breit / 16)) : em)
         overrideUserInterfaceStyle = e.schema == "auto" ? .unspecified : dunkel ? .dark : .light // Rollbalken
-        buehne.subviews.forEach { $0.removeFromSuperview() }
-        grund = s.papier
+        ebene.subviews.forEach { $0.removeFromSuperview() }
+        grund = aufBuehne ? .clear : s.papier
         backgroundColor = grund
-        kopfleiste = UIView()
-        kopfleiste.backgroundColor = s.leiste
+        kopfleiste = aufBuehne ? UIView() : Kopfband(s)
         kopf = baueKopf(r)
         kopfleiste.addSubview(kopf)
         inhalt = Spalte()
-        inhalt.rand = UIEdgeInsets(top: s.e(0.6), left: s.e(enger ? 0.5 : 0.8), bottom: s.e(1.2), right: s.e(enger ? 0.5 : 0.8))
+        if !aufBuehne { inhalt.rand = UIEdgeInsets(top: s.r(1), left: s.r(enger ? 1 : 2), bottom: s.r(3), right: s.r(enger ? 1 : 2)) }
         fussleiste = UIView()
         fussleiste.backgroundColor = s.leiste
         fuss = Spalte()
@@ -141,20 +146,27 @@ final class Maske: UIView {
         neu.breitest = s.e(56)
         rolle = neu
         flaeche = nil
-        for v in [neu, kopfleiste, fussleiste] { buehne.addSubview(v) }
+        glas = nil
+        if aufBuehne {
+            let tafel = Glas(s)
+            tafel.addSubview(neu)
+            glas = tafel
+            stelleSaal(r)
+        } else { saal.leere() }
+        for v in [glas ?? neu, kopfleiste, fussleiste] { ebene.addSubview(v) }
 
         let vorher = ansagen
         ansagen = []
         if let x = w.warnung { meldung(x, x.schluessel == "ohneVerbindung" ? "warn" : "fehler") }
         if let x = r.flatMap({ w.hinweis($0) }) { meldung(x, "warn") }
         switch w.ansicht {
-        case .verbindet: erledigt { gross(t(w.meldung ?? Satz("verbinde"))) }
+        case .verbindet: gross(t(w.meldung ?? Satz("verbinde"))); inhalt.dazu(Laufstreifen(s), s.r(2))
         case .anmeldung: anmeldung()
         case .verdraengt:
             meldung(Satz("verdraengt"), "warn")
             inhalt.dazu(knopf(t("neuAnmelden"), .haupt) { [w] in w.neuAnmelden() }, s.e(0.6))
         case .version: if let x = w.versionstext { meldung(x, "fehler") }
-        case .warten: erledigt { gross(t("warten")); leise(t("wartenHinweis")) }
+        case .warten: gross(t("warten")); leise(t("wartenHinweis"))
         case .geaendert: break // steht schon als Hinweis da
         case .unbekannt: meldung(Satz("rundeUnbekannt"), "fehler")
         case .start: if let r { start(r) }
@@ -173,14 +185,36 @@ final class Maske: UIView {
         dialogbau?()
     }
 
+    private func stelleSaal(_ r: Runde?) {
+        let figur: Figur = w.ansicht != .abgesendet ? .paar : r.map { w.bogen($0).abgesendet } == true ? .haken : .keine
+        let quer = seitlich
+        // Beim Senden sucht das Licht, bis der Turnierrechner den Empfang bestätigt.
+        zeiten.append { [unowned self] in
+            let wartet = figur == .keine || w.ansicht == .verbindet
+            saal.zeige(s, w.verbindung == .aus && figur != .haken ? .aus : wartet ? .kalt : .warm, figur, quer: quer)
+        }
+    }
+    /// Unten, quer rechts; was darüber zu sehen ist, malt die Bühne.
+    private func ordneTafel(_ glas: Glas, _ p: CGRect, _ oben: CGFloat) {
+        let polster = s.r(breit < 360 ? 2 : 3), rand: CGFloat = breit < 360 ? 8 : 16
+        let links = seitlich ? p.midX : p.minX
+        let b = min(480, p.maxX - links - 2 * rand)
+        let raum = p.maxY - rand - oben
+        let h = min(raum, inhalt.hoehe(bei: b - 2 * polster) + 2 * polster)
+        glas.frame = CGRect(x: ((links + p.maxX - b) / 2).rounded(), y: (p.maxY - rand - (seitlich ? (raum + h) / 2 : h)).rounded(), width: b, height: h)
+        rolle?.frame = glas.bounds.insetBy(dx: polster, dy: polster)
+        saal.grenze = seitlich ? .greatestFiniteMagnitude : glas.frame.minY
+    }
+
     private func ordneAn() {
         let p = platz
-        buehne.frame = bounds
+        ebene.frame = bounds
         // Die Leisten reichen unter Kamera und Startbalken bis an den Rand, ihr Inhalt nicht.
-        let innen = p.width - s.e(1.6)
-        let hk = kopf.hoehe(bei: innen) + s.e(0.9)
+        let rk = s.r(2), hr = s.r(quer ? 0.5 : 1)
+        let innen = p.width - 2 * rk
+        let hk = kopf.hoehe(bei: innen) + 2 * hr
         kopfleiste.frame = CGRect(x: 0, y: 0, width: bounds.width, height: p.minY + hk)
-        kopf.frame = CGRect(x: p.minX + s.e(0.8), y: p.minY + s.e(0.45), width: innen, height: hk - s.e(0.9))
+        kopf.frame = CGRect(x: p.minX + rk, y: p.minY + hr, width: innen, height: hk - 2 * hr)
         let bf = min(p.width, s.e(56))
         let hf = fuss.istLeer ? 0 : fuss.hoehe(bei: bf)
         fussleiste.isHidden = fuss.istLeer
@@ -188,18 +222,20 @@ final class Maske: UIView {
         fuss.frame = CGRect(x: p.minX + ((p.width - bf) / 2).rounded(.down), y: 0, width: bf, height: hf)
         let unten = fuss.istLeer ? bounds.maxY : p.maxY - hf - 1
         let oben = p.minY + hk + 1
-        if let flaeche { // Tablet quer: `flaeche` enthält alles
-            let b = inhalt.superview === buehne ? min(p.width, s.e(56)) : p.width
-            let x = p.minX + ((p.width - b) / 2).rounded(.down), hi = inhalt.superview === buehne ? inhalt.hoehe(bei: b) : s.e(0.5)
-            if inhalt.superview === buehne { inhalt.frame = CGRect(x: x, y: oben, width: b, height: hi) }
+        if let glas { ordneTafel(glas, p, oben) } else if let flaeche { // Tablet quer: `flaeche` enthält alles
+            let b = inhalt.superview === ebene ? min(p.width, s.e(56)) : p.width
+            let x = p.minX + ((p.width - b) / 2).rounded(.down), hi = inhalt.superview === ebene ? inhalt.hoehe(bei: b) : s.e(0.5)
+            if inhalt.superview === ebene { inhalt.frame = CGRect(x: x, y: oben, width: b, height: hi) }
             let rand = s.e(enger ? 0.5 : 0.8)
             flaeche.frame = CGRect(x: x + rand, y: oben + hi, width: b - 2 * rand, height: max(0, (fuss.istLeer ? p.maxY : unten) - oben - hi - s.e(0.4)))
         } else { rolle?.frame = CGRect(x: p.minX, y: oben, width: p.width, height: max(0, unten - oben)) }
-        buehne.backgroundColor = grund
-        linie(unter: kopfleiste.frame.maxY, 0)
-        linie(unter: unten, 1, fuss.istLeer)
-        buehne.ordneNeu()
-        buehne.layoutIfNeeded()
+        ebene.backgroundColor = grund
+        strich.backgroundColor = s.haar
+        strich.isHidden = fuss.istLeer
+        strich.frame = CGRect(x: 0, y: unten, width: bounds.width, height: 1)
+        if strich.superview !== ebene { ebene.addSubview(strich) }
+        ebene.ordneNeu()
+        ebene.layoutIfNeeded()
         if let z = zeigen { // das gewählte Feld darf nicht verdeckt sein
             zeigen = nil
             var v = z.superview
@@ -210,30 +246,24 @@ final class Maske: UIView {
         }
         if let d = dialog { d.frame = bounds; d.platz = p; d.ordneNeu(); d.layoutIfNeeded() }
     }
-    private let striche = [UIView(), UIView()]
-    private func linie(unter y: CGFloat, _ i: Int, _ weg: Bool = false) {
-        if striche[i].superview !== buehne { buehne.addSubview(striche[i]) }
-        striche[i].backgroundColor = s.haar
-        striche[i].isHidden = weg
-        striche[i].frame = CGRect(x: 0, y: y, width: bounds.width, height: 1)
-    }
+    private let strich = UIView() // über dem Fuß
     private func sage(_ x: String) {
         UIAccessibility.post(notification: .announcement, argument: NSAttributedString(string: x, attributes: [.accessibilitySpeechQueueAnnouncement: true]))
     }
 
     /// Turnier und Runde, darunter der Tanz, rechts groß der Buchstabe des Wertungsrichters: Er öffnet die Anzeige.
     private func baueKopf(_ r: Runde?) -> UIView {
-        let turnier = einzeilig(text(r.map { texte.name(w.sprache, $0.turnier, $0.turnierEn) } ?? "", 0.9, s.tinte))
-        let runde = einzeilig(text(r.map { texte.name(w.sprache, $0.name, $0.nameEn) } ?? "", 0.9, s.tinte))
-        let titel = ueberschrift(einzeilig(text(kopftitel(r), quer ? 1.1 : 1.45, s.tinte, true)))
+        let turnier = einzeilig(text(r.map { texte.name(w.sprache, $0.turnier, $0.turnierEn) } ?? "", Grad.klein, s.aufKopf))
+        let runde = einzeilig(text(r.map { texte.name(w.sprache, $0.name, $0.nameEn) } ?? "", Grad.klein, s.aufKopf))
+        let titel = ueberschrift(einzeilig(text(kopftitel(r), quer ? 1.1 : Grad.gross, s.aufKopf, true)))
         titel.adjustsFontSizeToFitWidth = true
         titel.minimumScaleFactor = 0.7
-        let wer = einzeilig(text(w.wr?.name ?? "", 0.8, s.leise))
-        let stand = einzeilig(text("", 0.8, s.leise))
+        let wer = einzeilig(text(w.wr?.name ?? "", Grad.klein, s.aufKopfLeise))
+        let stand = einzeilig(text("", Grad.klein, aufBuehne ? s.tinte : s.aufKopf))
         var zuletzt = ""
         zeiten.append { [unowned self] in
             let aus = w.verbindung == .aus
-            stand.textColor = aus ? s.fehler : s.leise
+            stand.textColor = aufBuehne ? aus ? s.warn : s.tinte : aus ? s.aufKopfWarn : s.aufKopf
             let neu = t(w.verbindungstext)
             if neu != zuletzt {
                 zuletzt = neu
@@ -244,10 +274,13 @@ final class Maske: UIView {
         }
         let kennung = w.wr?.kennung ?? ""
         let wr = Knopf(s, .normal, hoch: quer ? 2.4 : 3.2, kennung.isEmpty ? "Aa" : "") { [unowned self] in zeigeEinstellungen() }
-        if !kennung.isEmpty { wr.beschrifte(kennung, klein: "Aa", groesse: quer ? 1.3 : 1.8) }
-        wr.configuration?.baseForegroundColor = s.tinte
+        if !kennung.isEmpty { wr.beschrifte(kennung, klein: "Aa", groesse: quer ? 1.3 : Grad.gross) }
+        wr.configuration?.baseForegroundColor = aufBuehne ? s.tinte : s.aufKopf
+        wr.configuration?.background.strokeColor = aufBuehne ? s.glasrand : s.aufKopf.withAlphaComponent(0.45)
+        if aufBuehne { wr.configuration?.background.backgroundColor = s.glas }
         wr.accessibilityLabel = [kennung, t("einstellungen")].filter { !$0.isEmpty }.joined(separator: ", ")
         let rechts = Zeile.Teil(v: wr, breite: .fest(s.e(quer ? 3.8 : 3.4)), links: s.e(0.7))
+        if aufBuehne { return Zeile([.init(v: stand, breite: .teil(1)), rechts]) }
         if quer {
             return Zeile([.init(v: turnier, breite: .teil(1)), .init(v: runde, breite: .wunsch, links: s.e(0.7)), .init(v: titel, breite: .wunsch, links: s.e(1.2)),
                           .init(v: wer, breite: .wunsch, links: s.e(1.2)), .init(v: stand, breite: .wunsch, links: s.e(0.7)), rechts])
@@ -272,7 +305,7 @@ final class Maske: UIView {
         gross(t("pinTitel"))
         leise(t("pinHinweis"))
         meldung(Satz("pinOffen"), "warn")
-        let stellen = (0..<6).map { _ in mitte(text("", 1.6, s.tinte, true)) }
+        let stellen = (0..<6).map { _ in mitte(text("", Grad.gross, s.tinte, true)) }
         let reihe = Zeile(stellen.map { .init(v: $0, breite: .fest(s.e(2.6)), links: s.e(0.4), hoch: s.e(3.2)) })
         reihe.mittig = true
         inhalt.dazu(reihe, s.e(0.6))
@@ -315,46 +348,43 @@ final class Maske: UIView {
 
     private func abgesendet(_ r: Runde) {
         let b = w.bogen(r)
-        erledigt {
-            if b.abgesendet {
-                let haken = UIImageView(image: s.bild("Haken"))
-                haken.contentMode = .scaleAspectFit
-                let h = s.e(quer ? 3.5 : 6.4)
-                let bb = haken.image.map { h * $0.size.width / max(1, $0.size.height) } ?? h
-                inhalt.dazu(Zeile([.init(v: haken, breite: .fest(bb), hoch: h)]), s.e(quer ? 0 : 0.8))
+        let titel = gross(b.abgesendet ? t("gesendet") : " ")
+        inhalt.dazu(text("\(texte.name(w.sprache, r.turnier, r.turnierEn)), \(texte.name(w.sprache, r.name, r.nameEn))", Grad.text, s.tinte, true), s.r(1))
+        if let wr = w.wr { inhalt.dazu(text([wr.kennung, wr.name].filter { !$0.isEmpty }.joined(separator: ", "), Grad.text, s.leise)) }
+        if !b.abgesendet {
+            let hinweis = text("", Grad.text, s.tinte)
+            inhalt.dazu(hinweis, s.r(1))
+            inhalt.dazu(Laufstreifen(s), s.r(2))
+            // Kurz nach dem Tipp ist das normal; erst ohne Verbindung oder bei einem Fehler wird es zur Warnung.
+            zeiten.append { [unowned self] in
+                let fehler = w.wartetext.schluessel != "ausstehend"
+                let aus = fehler || w.verbindung == .aus
+                schreibe(titel, t(aus ? Satz("nochNichtUebertragen") : w.wartetext))
+                titel.textColor = aus ? s.warn : s.tinte
+                schreibe(hinweis, fehler ? t(w.wartetext) : aus ? t("nochNichtUebertragenHinweis") : "")
+                hinweis.isHidden = hinweis.text?.isEmpty != false
             }
-            let titel = ueberschrift(text(b.abgesendet ? t("gesendet") : " ", 1.9, s.tinte, true))
-            inhalt.dazu(titel, s.e(0.8))
-            inhalt.dazu(text("\(texte.name(w.sprache, r.turnier, r.turnierEn)), \(texte.name(w.sprache, r.name, r.nameEn))", 0.95, s.tinte, true), s.e(0.7))
-            if let wr = w.wr { inhalt.dazu(text([wr.kennung, wr.name].filter { !$0.isEmpty }.joined(separator: ", "), 0.95, s.tinte)) }
-            if !b.abgesendet {
-                let hinweis = text("", 0.95, s.tinte)
-                inhalt.dazu(hinweis, s.e(0.7))
-                inhalt.dazu(Laufstreifen(s), s.e(1.2))
-                // Kurz nach dem Tipp ist das normal; erst ohne Verbindung oder bei einem Fehler wird es zur Warnung.
-                zeiten.append { [unowned self] in
-                    let fehler = w.wartetext.schluessel != "ausstehend"
-                    let aus = fehler || w.verbindung == .aus
-                    schreibe(titel, t(aus ? Satz("nochNichtUebertragen") : w.wartetext))
-                    titel.textColor = aus ? s.warn : s.tinte
-                    schreibe(hinweis, fehler ? t(w.wartetext) : aus ? t("nochNichtUebertragenHinweis") : "")
-                    hinweis.isHidden = hinweis.text?.isEmpty != false
-                }
-            }
-            if let summe = w.summe(r) {
-                leise(t("pruefsumme"))
-                inhalt.dazu(fest(text("\(summe)", 2.6, s.tinte, true)))
-                if let anders = b.wdsf, anders >= 0, anders != summe { meldung(Satz("pruefsummeAnders", anders), "fehler") }
-            }
-            if b.abgesendet && !b.kurz.isEmpty { inhalt.dazu(fest(text(t(Satz("vergleich", .wort(b.kurz))), 1.0, s.tinte, true)), s.e(0.4)) }
-            if b.abgesendet { leise(t("gesendetHinweis")) }
-            if w.restBisRueckkehr != nil {
-                inhalt.dazu(knopf(t("fertig"), .haupt) { [w] in w.kehreZurueck() }, s.e(1))
-                let rest = leise("")
-                zeiten.append { [unowned self] in if let n = w.restBisRueckkehr { schreibe(rest, t("zurueckIn", n)) } }
-            } else if w.hatNaechste { inhalt.dazu(knopf(t("naechste"), .haupt) { [w] in w.naechsteRunde() }, s.e(1)) }
-            else if b.abgesendet { leise(t("wartenHinweis")) }
         }
+        let summe = w.summe(r)
+        if summe != nil || b.abgesendet {
+            let daten = Angabenraster(s, eng: breit < 360)
+            if let summe { daten.angabe(t("pruefsumme"), "\(summe)") }
+            if b.abgesendet { daten.angabe(t("korrekturWann"), t("nurNachFreigabe")) }
+            inhalt.dazu(daten, s.r(2))
+        }
+        if let summe, let anders = b.wdsf, anders >= 0, anders != summe { meldung(Satz("pruefsummeAnders", anders), "fehler") }
+        if b.abgesendet && !b.kurz.isEmpty {
+            let l = text(t(Satz("vergleich", .wort(b.kurz))), Grad.klein, s.tinte)
+            l.font = .monospacedSystemFont(ofSize: l.font.pointSize, weight: .regular)
+            inhalt.dazu(l, s.r(1))
+        }
+        if w.restBisRueckkehr != nil {
+            inhalt.dazu(knopf(t("fertig"), .haupt) { [w] in w.kehreZurueck() }, s.r(2))
+            let rest = text("", Grad.klein, s.leise)
+            inhalt.dazu(rest, s.r(1))
+            zeiten.append { [unowned self] in if let n = w.restBisRueckkehr { schreibe(rest, t("zurueckIn", n)) } }
+        } else if w.hatNaechste { inhalt.dazu(knopf(t("naechste"), .haupt) { [w] in w.naechsteRunde() }, s.r(2)) }
+        else if b.abgesendet { leise(t("wartenHinweis")) }
     }
 
     // MARK: Startseite der Runde
@@ -362,17 +392,17 @@ final class Maske: UIView {
     /// Was zu werten ist, für wen, und die Tänze mit ihrem Stand.
     private func start(_ r: Runde) {
         gross(texte.name(w.sprache, r.turnier, r.turnierEn))
-        inhalt.dazu(text(texte.name(w.sprache, r.name, r.nameEn), 1.2, s.tinte, true))
+        inhalt.dazu(text(texte.name(w.sprache, r.name, r.nameEn), Grad.text, s.tinte, true))
         let n = r.startnummern.count, gruppen = Regeln.heats(r, 0).count
         let paare = r.starter.isEmpty ? gruppen > 1 ? t("paareInGruppen", n, gruppen) : t("paare", n) : t(Satz("starter", .zahl(n), .wort(texte.name(w.sprache, r.starter, r.starterEn))))
-        inhalt.dazu(text(paare, 1, s.tinte), s.e(0.4))
-        if r.istPlaetze { inhalt.dazu(text(t("plaetzeBis", Regeln.platzStand(r, w.bogen(r), 0).n), 1, s.tinte)) }
-        else if r.kreuzvorgabe > 0 { inhalt.dazu(text(t("kreuzeOhneVorgabe", r.kreuzvorgabe), 1, s.tinte)) }
+        inhalt.dazu(text(paare, Grad.text, s.tinte), s.e(0.4))
+        if r.istPlaetze { inhalt.dazu(text(t("plaetzeBis", Regeln.platzStand(r, w.bogen(r), 0).n), Grad.text, s.tinte)) }
+        else if r.kreuzvorgabe > 0 { inhalt.dazu(text(t("kreuzeOhneVorgabe", r.kreuzvorgabe), Grad.text, s.tinte)) }
         if let wr = w.wr {
             let kennung = mitte(text(wr.kennung, 1.9, s.tinte, true))
             s.faerbe(kennung, s.papier, s.linie, 0.44)
             kennung.layer.masksToBounds = true
-            inhalt.dazu(Zeile([.init(v: kennung, breite: .fest(s.e(3.4)), hoch: s.e(3)), .init(v: text(wr.name, 1.1, s.tinte, true), breite: .teil(1), links: s.e(0.8))]), s.e(0.8))
+            inhalt.dazu(Zeile([.init(v: kennung, breite: .fest(s.e(3.4)), hoch: s.e(3)), .init(v: text(wr.name, Grad.text, s.tinte, true), breite: .teil(1), links: s.e(0.8))]), s.e(0.8))
         }
         inhalt.dazu(tanzliste(r), s.e(0.8))
         if r.taenze.count > 1 { leise(t("uebersichtHinweis")) }
@@ -388,7 +418,7 @@ final class Maske: UIView {
             let fest = r.istAjs ? Regeln.allesBestaetigt(r, b) : Regeln.istFest(r, b, i)
             let (stand, farbe) = tanzstand(r, b, i, fest)
             let aussage = stand.isEmpty ? t(fest ? "bestaetigt" : "plaetzeVoll") : stand
-            let zeile = listenzeile(text(name(tz), 1, s.tinte), text((fest ? "✓ " : "") + aussage, 1, farbe), fest ? nil : { [w] in w.waehleTanz(i) })
+            let zeile = listenzeile(text(name(tz), Grad.text, s.tinte), text((fest ? "✓ " : "") + aussage, Grad.text, farbe), fest ? nil : { [w] in w.waehleTanz(i) })
             if !fest { zeile.accessibilityLabel = "\(name(tz)), \(aussage)" }
             liste.dazu(zeile)
         }
@@ -413,11 +443,11 @@ final class Maske: UIView {
         teile.append(r.starter.isEmpty ? t("paare", n) : t(Satz("starter", .zahl(n), .wort(texte.name(w.sprache, r.starter, r.starterEn)))))
         if r.taenze[i].solo { teile.append(t("soloTanz")) }
         if r.kreuzvorgabe > 0 { teile.append(t("weiterkommen", r.kreuzvorgabe)) }
-        return text(teile.joined(separator: ", "), 0.95, s.leise)
+        return text(teile.joined(separator: ", "), Grad.text, s.leise)
     }
     private func angaben(_ r: Runde, _ i: Int, _ heat: String? = nil, _ gruppe: [Int]? = nil) { inhalt.dazu(angabentext(r, i, heat, gruppe)) }
     private func band(_ links: String, _ rechts: String) -> UIView {
-        let z = Zeile([.init(v: ueberschrift(text(links, 1.05, s.tinte, true)), breite: .teil(1)), .init(v: einzeilig(text(rechts, 0.88, s.leise)), breite: .wunsch, links: s.e(0.6))])
+        let z = Zeile([.init(v: ueberschrift(text(links, Grad.text, s.tinte, true)), breite: .teil(1)), .init(v: einzeilig(text(rechts, Grad.klein, s.leise)), breite: .wunsch, links: s.e(0.6))])
         z.rand = UIEdgeInsets(top: s.e(0.35), left: 0, bottom: s.e(0.35), right: 0)
         return z
     }
@@ -442,7 +472,7 @@ final class Maske: UIView {
     /// Formation: zurück zu den Punkten; darüber, wer punktgleich ist, solange Kreuze oder Plätze fehlen.
     private func punktzeile(_ r: Runde) {
         if r.gebiete.isEmpty { return }
-        let gleich = text("", 1.0, s.tinte)
+        let gleich = text("", Grad.text, s.tinte)
         let hinweis = kasten(gleich, fehler: false)
         hinweis.isHidden = true
         immer.append { [unowned self] in
@@ -476,10 +506,10 @@ final class Maske: UIView {
         func an(_ nr: Int) -> Bool { w.bogen(r).werte[i][r.spalte(nr)] == 1 }
         for (n, gruppe) in alle.enumerated() where seiten == 1 || n == w.heat {
             if alle.count > 1 { inhalt.dazu(band(t("heatVon", n + 1, alle.count), t("paare", gruppe.filter { !aus.contains($0) }.count)), s.e(n > 0 && seiten == 1 ? 0.9 : 0.5)) }
-            let raster = Raster(0, mindest: nummernbreite(r, text("", gross ? 2 : 1.6, s.tinte, true), gross ? 6 : r.startnummern.count <= 24 ? 4.4 : 3.4), luecke: -1) // große Felder, solange es nicht ums Rollen geht
+            let raster = Raster(0, mindest: nummernbreite(r, text("", gross ? 2 : Grad.gross, s.tinte, true), gross ? 6 : r.startnummern.count <= 24 ? 4.4 : 3.4), luecke: -1) // große Felder, solange es nicht ums Rollen geht
             for nr in gruppe {
                 let fehlt = aus.contains(nr)
-                let k = feld(gross ? 2 : 1.6, gross ? 4.9 : 3.4, "\(nr)") { [w] in w.kreuz(nr) }
+                let k = feld(gross ? 2 : Grad.gross, gross ? 4.9 : 3.4, "\(nr)") { [w] in w.kreuz(nr) }
                 k.eckzeichen = "✕"
                 if fehlt { streiche(k.schrift); k.hilfe = "\(nr), \(t("ausgefallen"))" }
                 immer.append { [unowned self] in
@@ -490,7 +520,7 @@ final class Maske: UIView {
                 let kachel = Spalte([k])
                 kachel.streckt = true
                 if !fehlt && !r.gebiete.isEmpty {
-                    let summe = mitte(text("", 0.95, s.tinte, true))
+                    let summe = mitte(text("", Grad.text, s.tinte, true))
                     summe.isAccessibilityElement = false
                     s.faerbe(summe, s.papier, s.linie)
                     immer.append { [unowned self] in schreibe(summe, punktsumme(r, nr)) }
@@ -506,58 +536,42 @@ final class Maske: UIView {
         navigation(r, zaehlleiste(r, i), seiten)
     }
 
-    /// Verlangt, vorgemerkt (noch ohne Kreuz), gesetzt, was fehlt.
+    /// Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz).
     private func zaehlleiste(_ r: Runde, _ i: Int) -> UIView {
-        var teile: [Zeile.Teil] = []
-        func stelle(_ unten: UIView, _ stand: @escaping () -> (String, UIColor)) {
-            let oben = mitte(text("", 1.15, s.tinte, true))
-            immer.append { [unowned self] in
-                let (x, farbe) = stand()
-                schreibe(oben, x)
-                oben.textColor = farbe
-                (unten as? UILabel)?.textColor = farbe
-            }
-            if !teile.isEmpty {
-                let l = UIView()
-                l.backgroundColor = s.linie
-                teile.append(.init(v: l, breite: .fest(1), hoch: s.e(2.2)))
-            }
-            teile.append(.init(v: Spalte([oben, unten]), breite: .teil(1)))
-        }
-        func wort(_ x: String) -> UILabel {
-            let l = mitte(einzeilig(text(x, 0.7, s.tinte)))
-            l.adjustsFontSizeToFitWidth = true
-            l.minimumScaleFactor = 0.7
-            return l
-        }
         func stand() -> Kreuzstand { Regeln.kreuzStand(r, w.bogen(r), i) }
         let v = r.kreuzvorgabe
-        if v > 0 { stelle(wort(t("kreuzeWort"))) { [unowned self] in ("\(v)", s.tinte) } }
+        let gesetzt = text("", Grad.text, s.tinte), fehlt = einzeilig(text("", Grad.text, s.tinte, true))
+        let leiste = Spalte([Zeile([.init(v: gesetzt, breite: .teil(1)), .init(v: fehlt, breite: .wunsch, links: s.r(1))])])
         if r.merkpunkte {
+            var teile: [Zeile.Teil] = []
             for m in 1...Bogen.merkMax {
-                stelle(Kreise(m, radius: (s.em * 0.25).rounded(), farbe: s.tinte)) { [unowned self] in
+                let zahl = text("", Grad.klein, s.tinte, true)
+                immer.append { [unowned self] in
                     let b = w.bogen(r)
-                    return ("\(r.startnummern.filter { b.werte[i][r.spalte($0)] != 1 && b.merkpunkte(i, $0) == m }.count)", s.tinte)
+                    schreibe(zahl, "\(r.startnummern.filter { b.werte[i][r.spalte($0)] != 1 && b.merkpunkte(i, $0) == m }.count)")
                 }
+                teile.append(.init(v: Kreise(m, radius: (s.em * 0.25).rounded(), farbe: s.tinte), breite: .fest(s.e(2.1)), links: m == 1 ? 0 : s.r(2)))
+                teile.append(.init(v: zahl, breite: .wunsch, links: s.r(0.5)))
             }
+            leiste.dazu(Zeile(teile))
         }
-        stelle(wort(t(v > 0 ? "gesetzt" : "kreuzeWort"))) { [unowned self] in ("\(stand().n)", s.akzent) }
-        if v > 0 {
-            let unten = wort("")
-            stelle(unten) { [unowned self] in
-                let st = stand()
-                schreibe(unten, st.ok ? "" : t(st.zuViele ? "zuViel" : "zuWenig"))
-                unten.isHidden = st.ok
-                return (st.ok ? "✓" : "\(abs(st.v - st.n))", st.ok ? s.gut : st.zuViele ? s.fehler : st.n > 0 ? s.warn : s.tinte)
-            }
-        }
-        let leiste = Zeile(teile)
-        leiste.rand = UIEdgeInsets(top: s.e(0.3), left: 0, bottom: s.e(0.3), right: 0)
+        leiste.rand = UIEdgeInsets(top: s.r(1), left: s.r(2), bottom: 0, right: s.r(2))
         // Als Ganzes vorgelesen: „3 von 6 Kreuzen“.
         leiste.isAccessibilityElement = true
         leiste.accessibilityTraits = .updatesFrequently
         immer.append { [unowned self] in
-            let neu = t(Regeln.kreuzsatz(stand()))
+            let st = stand()
+            let x = v > 0 ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n)
+            if gesetzt.attributedText?.string != x { // die Zahlen groß, das Wort dahinter klein
+                let bis = x.last?.isNumber == true ? x.endIndex : x.lastIndex(of: " ") ?? x.endIndex
+                let neu = NSMutableAttributedString(string: x, attributes: [.font: UIFont.systemFont(ofSize: s.e(Grad.text)), .foregroundColor: s.tinte])
+                neu.addAttribute(.font, value: UIFont.systemFont(ofSize: s.e(quer || breit < 17 * s.em ? 1.2 : Grad.gross), weight: .bold), range: NSRange(x.startIndex..<bis, in: x))
+                gesetzt.attributedText = neu
+                verschoben = true
+            }
+            schreibe(fehlt, v <= 0 ? "" : st.ok ? "✓" : "\(abs(st.v - st.n)) \(t(st.zuViele ? "zuViel" : "zuWenig"))")
+            fehlt.textColor = st.ok ? s.gut : st.zuViele ? s.fehler : st.n > 0 ? s.warn : s.leise
+            let neu = t(Regeln.kreuzsatz(st))
             if leiste.accessibilityLabel != nil && leiste.accessibilityLabel != neu { sage(neu) }
             leiste.accessibilityLabel = neu
         }
@@ -573,12 +587,12 @@ final class Maske: UIView {
         let gross = weit && !quer
         inhalt.dazu(trennlinie(), s.e(0.5))
         for nr in r.startnummern.sorted() {
-            let nummer = mitte(text("\(nr)", gross ? 2 : 1.55, s.tinte, true))
+            let nummer = mitte(text("\(nr)", gross ? 2 : Grad.gross, s.tinte, true))
             let breite = nummernbreite(r, nummer, gross ? 5 : 3.2)
             if aus.contains(nr) {
                 nummer.textColor = s.leise
                 streiche(nummer)
-                let zeile = Zeile([.init(v: nummer, breite: .fest(breite)), .init(v: text(t("ausgefallen"), 1.0, s.leise), breite: .teil(1))])
+                let zeile = Zeile([.init(v: nummer, breite: .fest(breite)), .init(v: text(t("ausgefallen"), Grad.text, s.leise), breite: .teil(1))])
                 zeile.mindesthoehe = s.e(3.5)
                 inhalt.dazu(zeile)
                 inhalt.dazu(trennlinie())
@@ -586,7 +600,7 @@ final class Maske: UIView {
             }
             let links = Spalte([nummer])
             if !r.gebiete.isEmpty {
-                let summe = mitte(text("", 0.85, s.leise, true))
+                let summe = mitte(text("", Grad.klein, s.leise, true))
                 immer.append { [unowned self] in
                     schreibe(summe, punktsumme(r, nr))
                     summe.accessibilityLabel = t(Satz("punkteSumme", .wort(punktsumme(r, nr))))
@@ -622,7 +636,7 @@ final class Maske: UIView {
             let st = stand()
             return Zaehler(text: st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n), farbe: st.ok ? s.gut : st.doppelt.isEmpty ? s.tinte : s.fehler, klein: st.doppelt.map { t("platzDoppelt", $0) }.joined(separator: ", "))
         }, breite: .teil(1))])
-        zaehler.rand = UIEdgeInsets(top: s.e(0.45), left: s.e(0.8), bottom: s.e(0.2), right: s.e(0.8))
+        zaehler.rand = UIEdgeInsets(top: s.r(1), left: s.r(2), bottom: 0, right: s.r(2))
         navigation(r, zaehler, 1)
     }
     private func trennlinie() -> UIView {
@@ -639,8 +653,8 @@ final class Maske: UIView {
     }
 
     private func zaehler(_ stand: @escaping () -> Zaehler) -> UIView {
-        let gross = text("", 1.05, s.tinte, true)
-        let klein = text("", 0.78, s.leise)
+        let gross = text("", Grad.text, s.tinte, true)
+        let klein = text("", Grad.klein, s.leise)
         gross.accessibilityTraits = .updatesFrequently
         immer.append { [unowned self] in
             let z = stand()
@@ -674,8 +688,8 @@ final class Maske: UIView {
             // Neben einem Zähler nur so breit wie nötig, sonst füllt der Knopf die Zeile.
             (links == nil || links is Knopf ? [Zeile.Teil(v: rechts, breite: .teil(1), links: s.e(links == nil ? 0 : 0.4))]
                 : [Zeile.Teil(v: UIView(), breite: .teil(1), hoch: 0), Zeile.Teil(v: rechts, breite: .wunsch, links: s.e(0.4))]))
-        let hoch = s.e(quer ? 0.25 : 0.45)
-        knoepfe.rand = UIEdgeInsets(top: hoch, left: s.e(0.4), bottom: hoch, right: s.e(0.7))
+        let hoch = s.r(quer ? 0.5 : 1)
+        knoepfe.rand = UIEdgeInsets(top: hoch, left: s.r(links is Knopf ? 1 : 2), bottom: hoch, right: s.r(2))
         guard let darueber else { fuss.dazu(knoepfe); return }
         if quer { fuss.dazu(Zeile([.init(v: darueber, breite: .teil(1.1)), .init(v: knoepfe, breite: .teil(1))])) } else { fuss.dazu(darueber); fuss.dazu(knoepfe) }
     }
@@ -724,11 +738,11 @@ final class Maske: UIView {
         }), -1)
         inhalt.dazu(Rolle(tafel, quer: true), s.e(0.4))
         for g in r.gebiete {
-            inhalt.dazu(Zeile([.init(v: text(g.kuerzel, 0.95, s.tinte, true), breite: .fest(erste)), .init(v: text(g.name, 0.95, s.leise), breite: .wunsch),
-                               .init(v: text(g.nullErlaubt ? t("punkteLift") : "", 0.95, s.tinte, true), breite: .wunsch, links: s.e(0.8))]), s.e(0.35))
+            inhalt.dazu(Zeile([.init(v: text(g.kuerzel, Grad.text, s.tinte, true), breite: .fest(erste)), .init(v: text(g.name, Grad.text, s.leise), breite: .wunsch),
+                               .init(v: text(g.nullErlaubt ? t("punkteLift") : "", Grad.text, s.tinte, true), breite: .wunsch, links: s.e(0.8))]), s.e(0.35))
         }
 
-        let wohin = text("", 1, s.tinte, true)
+        let wohin = text("", Grad.text, s.tinte, true)
         let offen = zaehler { [unowned self] in
             let n = Regeln.punkteOffen(r, w.bogen(r)).count
             return n > 0 ? Zaehler(text: t("punkteFehlend", n), farbe: s.tinte) : Zaehler(text: "✓", farbe: s.gut)
@@ -799,9 +813,9 @@ final class Maske: UIView {
         let baender = Raster(nebeneinander ? 1 : anzahl, luecke: s.e(0.3))
         for i in 0..<anzahl {
             let namen = i < a.komponenten.count ? a.komponenten[i].map(\.name).filter { !$0.isEmpty }.joined(separator: " + ") : ""
-            var zeilen: [UIView] = [text(komponente(a, i), 1.15, s.tinte, true)]
-            if !namen.isEmpty && (hoch >= 760 || nebeneinander) { zeilen.append(text(namen, 0.8, s.tinte)) }
-            if a.nurPraesentation && i == anzahl - 1 { zeilen.append(text(t("nurPraesentation"), 0.85, s.tinte, true)) }
+            var zeilen: [UIView] = [text(komponente(a, i), Grad.text, s.tinte, true)]
+            if !namen.isEmpty && (hoch >= 760 || nebeneinander) { zeilen.append(text(namen, Grad.klein, s.tinte)) }
+            if a.nurPraesentation && i == anzahl - 1 { zeilen.append(text(t("nurPraesentation"), Grad.klein, s.tinte, true)) }
             let kasten = Spalte(zeilen)
             kasten.rand = UIEdgeInsets(top: s.e(0.3), left: s.e(0.6), bottom: s.e(0.3), right: s.e(0.6))
             kasten.backgroundColor = s.band
@@ -833,11 +847,11 @@ final class Maske: UIView {
             let seite = Seitenleiste(inhalt, Spalte([stand, ok], abstand: s.e(0.5)))
             let neu = Streifen([(v: seite, breite: s.e(14))] + felder.map { f in (v: saeule(r, a, eigene: true) { f }, breite: nil) }, luecke: s.e(0.4))
             flaeche = neu
-            buehne.addSubview(neu)
+            ebene.addSubview(neu)
             return
         }
         inhalt.rand = UIEdgeInsets(top: s.e(quer ? 0.25 : 0.5), left: inhalt.rand.left, bottom: s.e(0.3), right: inhalt.rand.right)
-        buehne.addSubview(inhalt)
+        ebene.addSubview(inhalt)
         let gross = weit && !quer
         let liste = Raster(0, mindest: nummernbreite(r, text("", 1.5, s.tinte, true), (gross ? 6 : 4) * Double(anzahl)), luecke: -1)
         for nr in heat { liste.addSubview(ajsKachel(r, a, nr, anzahl, gross, aus.contains(nr))) }
@@ -845,7 +859,7 @@ final class Maske: UIView {
         rolle = links
         let neu = Streifen([(v: links, breite: nil), (v: saeule(r, a, eigene: false) { [w] in w.feld }, breite: s.e(quer ? 13 : gross ? 11 : 8.2))], luecke: s.e(0.6))
         flaeche = neu
-        buehne.addSubview(neu)
+        ebene.addSubview(neu)
         fussknoepfe(stand, ok)
     }
 
@@ -857,7 +871,7 @@ final class Maske: UIView {
         if fehlt {
             nummer.textColor = s.leise
             streiche(nummer)
-            let hinweis = mitte(einzeilig(text(t("ausgefallen"), 0.72, s.leise)))
+            let hinweis = mitte(einzeilig(text(t("ausgefallen"), Grad.klein, s.leise)))
             s.faerbe(hinweis, s.gesperrt, s.linie)
             return Spalte([oben, Zeile([.init(v: hinweis, breite: .teil(1), hoch: s.e(gross ? 3.6 : 2.8))])], abstand: -1)
         }
@@ -888,7 +902,7 @@ final class Maske: UIView {
     }
 
     private func uhr() -> UIView {
-        let uhrText = text("", 1, s.tinte)
+        let uhrText = text("", Grad.text, s.tinte)
         let uhrZeit = text("", quer ? 1.3 : 1.7, s.tinte)
         uhrZeit.font = .monospacedDigitSystemFont(ofSize: s.e(quer ? 1.3 : 1.7), weight: .semibold)
         let uhr = Zeile([.init(v: uhrText, breite: .teil(1)), .init(v: uhrZeit, breite: .wunsch)])
@@ -959,7 +973,7 @@ final class Maske: UIView {
         inhalt.dazu(tanzliste(r), s.e(0.6))
         if r.unterschrift {
             inhalt.dazu(Zeile([
-                .init(v: ueberschrift(text(t("unterschrift") + (w.wr.map { ", \($0.name)" } ?? ""), 1.1, s.tinte, true)), breite: .teil(1)),
+                .init(v: ueberschrift(text(t("unterschrift") + (w.wr.map { ", \($0.name)" } ?? ""), Grad.text, s.tinte, true)), breite: .teil(1)),
                 .init(v: knopf(t("unterschriftNeu"), .schlicht) { [w] in w.unterschreibe([]) }, breite: .wunsch, links: s.e(0.5)),
             ]), s.e(0.6))
             let feld = Unterschriftsfeld(s, w.striche, hoechstens: (hoch * 0.45).rounded(.down)) { [w] in w.unterschreibe($0) }
@@ -982,7 +996,7 @@ final class Maske: UIView {
 
     func frage(_ f: Rueckfrage) {
         dialogbau = { [unowned self] in
-            let zeilen: [UIView] = f.zeilen.map { text(t($0), 1.0, s.tinte) }
+            let zeilen: [UIView] = f.zeilen.map { text(t($0), Grad.text, s.tinte) }
             let tasten = f.nummer.map { [ziffern($0)] } ?? []
             let flach = hoch <= 480 && breit >= 560 // Handy quer: Ziffern über dem Text, damit alle zu sehen sind
             zeigeDialog(t(f.titel), flach ? tasten + zeilen : zeilen + tasten, f.knoepfe.map { k in
@@ -995,7 +1009,7 @@ final class Maske: UIView {
 
     /// Eigene Ziffern statt der Bildschirmtastatur: Sie verschiebt nichts und verdeckt keinen Knopf.
     private func ziffern(_ n: Nummernfeld) -> UIView {
-        let anzeige = mitte(text(n.text, 1.6, s.tinte, true))
+        let anzeige = mitte(text(n.text, Grad.gross, s.tinte, true))
         anzeige.layer.masksToBounds = true
         s.faerbe(anzeige, s.papier, s.aktion, 0.44, 2)
         func taste(_ x: String, _ tu: @escaping () -> Void) -> Taste {
@@ -1026,9 +1040,9 @@ final class Maske: UIView {
                 k.tu()
             }
         }, abstand: s.e(0.5))
-        let d = Dialogflaeche(s, ueberschrift(text(titel, 1.1, s.tinte, true)), Rolle(Spalte(teile, abstand: s.e(0.4))), leiste)
+        let d = Dialogflaeche(s, ueberschrift(text(titel, Grad.gross, s.tinte, true)), Rolle(Spalte(teile, abstand: s.e(0.4))), leiste)
         dialog = d
-        buehne.accessibilityElementsHidden = true
+        ebene.accessibilityElementsHidden = true
         addSubview(d)
         ordneAn()
         if neu { UIAccessibility.post(notification: .screenChanged, argument: d.titel) }
@@ -1037,7 +1051,7 @@ final class Maske: UIView {
         dialogbau = nil
         dialog?.removeFromSuperview()
         dialog = nil
-        buehne.accessibilityElementsHidden = false
+        ebene.accessibilityElementsHidden = false
         UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
 
@@ -1053,7 +1067,7 @@ final class Maske: UIView {
         return Zeile([.init(v: leiste, breite: .teil(1), hoch: max(44, s.e(2.4)))])
     }
     private func wahl<T: Equatable>(_ titel: String, _ jetzt: T, _ moeglich: [(T, String)], _ setze: @escaping (T) -> Void) -> [UIView] {
-        [text(titel, 0.9, s.leise), auswahlleiste(jetzt, moeglich) { [unowned self] x in
+        [text(titel, Grad.klein, s.leise), auswahlleiste(jetzt, moeglich) { [unowned self] x in
             let vorher = bau
             setze(x)
             zeichne()
@@ -1067,11 +1081,11 @@ final class Maske: UIView {
             teile += wahl(t("schrift"), e.schrift, [(1, "A"), (2, "A+"), (3, "A++")]) { [e] in e.schrift = $0 }
             teile += wahl(t("farben"), e.schema, [("auto", t("auto")), ("hell", t("hell")), ("dunkel", t("dunkel"))]) { [e] in e.schema = $0 }
             let summen = w.summen
-            if !summen.isEmpty { teile.append(text(t("pruefsummen"), 1.0, s.leise)) }
+            if !summen.isEmpty { teile.append(text(t("pruefsummen"), Grad.text, s.leise)) }
             for x in summen {
                 teile.append(Zeile([
-                    .init(v: text("\(texte.name(w.sprache, x.turnier, x.turnierEn)), \(texte.name(w.sprache, x.name, x.nameEn))", 1.0, s.tinte), breite: .teil(1)),
-                    .init(v: text("\(x.zahl)", 1.0, s.tinte, true), breite: .wunsch, links: s.e(0.6)),
+                    .init(v: text("\(texte.name(w.sprache, x.turnier, x.turnierEn)), \(texte.name(w.sprache, x.name, x.nameEn))", Grad.text, s.tinte), breite: .teil(1)),
+                    .init(v: text("\(x.zahl)", Grad.text, s.tinte, true), breite: .wunsch, links: s.e(0.6)),
                 ]))
             }
             var knoepfe = [Dialogknopf(text: t("schliessen"), art: .haupt)]
@@ -1104,7 +1118,7 @@ final class Maske: UIView {
     /// „✓“ am Anfang als Haken aus dem Logo; vorgelesen wird weiter der Text.
     private func mitHaken(_ x: String, _ l: UILabel) -> NSAttributedString {
         let art: [NSAttributedString.Key: Any] = [.font: l.font as Any, .foregroundColor: l.textColor as Any]
-        guard x.hasPrefix("✓"), let bild = s.bild("Haken") else { return NSAttributedString(string: x, attributes: art) }
+        guard x.hasPrefix("✓"), let bild = s.bild("Haken", aufDunkel: true) else { return NSAttributedString(string: x, attributes: art) }
         let anhang = NSTextAttachment(image: bild)
         anhang.bounds = CGRect(x: 0, y: 0, width: s.e(0.85), height: s.e(0.85) * bild.size.height / bild.size.width)
         let neu = NSMutableAttributedString(attachment: anhang)
@@ -1113,29 +1127,27 @@ final class Maske: UIView {
     }
     private func einzeilig(_ l: UILabel) -> UILabel { l.numberOfLines = 1; l.lineBreakMode = .byTruncatingTail; return l }
     private func mitte(_ l: UILabel) -> UILabel { l.textAlignment = .center; return l }
-    private func fest(_ l: UILabel) -> UILabel { l.font = .monospacedSystemFont(ofSize: l.font.pointSize, weight: .bold); return l }
     private func ueberschrift(_ l: UILabel) -> UILabel { l.accessibilityTraits = .header; return l }
     private func streiche(_ l: UILabel) {
         l.attributedText = NSAttributedString(string: l.text ?? "", attributes: [.strikethroughStyle: NSUnderlineStyle.single.rawValue, .font: l.font as Any, .foregroundColor: l.textColor as Any])
         l.textAlignment = .center
     }
-    private func knopf(_ x: String, _ art: Art, _ bild: String? = nil, _ tu: @escaping () -> Void) -> Knopf { Knopf(s, art, hoch: quer ? 2.5 : 2.9, x, bild: bild, tu) }
+    private func knopf(_ x: String, _ art: Art, _ bild: String? = nil, _ tu: @escaping () -> Void) -> Knopf { Knopf(s, art, hoch: quer ? 2.7 : 3.1, x, bild: bild, tu) }
     @discardableResult
     private func gross(_ x: String) -> UILabel {
-        let l = ueberschrift(text(x, 1.55, s.tinte, true))
-        inhalt.dazu(l, s.e(0.3))
+        let l = ueberschrift(text(x, Grad.gross, s.tinte, true))
+        inhalt.dazu(l, aufBuehne ? 0 : s.r(1))
         return l
     }
     @discardableResult
     private func leise(_ x: String) -> UILabel {
-        let l = text(x, 0.95, s.leise)
-        inhalt.dazu(l, s.e(0.4))
+        let l = text(x, Grad.text, s.leise)
+        inhalt.dazu(l, s.r(1))
         return l
     }
-    private func erledigt(_ tu: () -> Void) { inhalt.dazu(Spalte(), s.e(1.2)); tu() }
     private func meldung(_ x: Satz, _ art: String) {
         let fehler = art == "fehler"
-        inhalt.dazu(kasten(text(t(x), 1.0, fehler ? s.fehler : s.tinte, fehler), fehler: fehler), s.e(0.4))
+        inhalt.dazu(kasten(text(t(x), Grad.text, fehler ? s.fehler : s.tinte, fehler), fehler: fehler), s.e(0.4))
         let luft = Zeile([])
         luft.mindesthoehe = s.e(0.4)
         inhalt.dazu(luft)
@@ -1167,7 +1179,7 @@ private final class Dialogflaeche: UIView {
         backgroundColor = UIColor(white: 0, alpha: 0.4)
         accessibilityViewIsModal = true
         s.faerbe(kasten, s.dunkel ? s.band : s.papier, .clear)
-        kasten.layer.cornerRadius = 14
+        kasten.layer.cornerRadius = Glas.radius
         kasten.layer.cornerCurve = .continuous
         addSubview(kasten)
         for v in [titel, text, leiste] { kasten.addSubview(v) }

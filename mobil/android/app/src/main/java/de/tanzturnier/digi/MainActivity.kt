@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.graphics.Color
 import android.graphics.Typeface
 import android.os.BatteryManager
 import android.os.Build
@@ -45,6 +44,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private lateinit var einstellungen: Einstellungen
     private lateinit var sperre: Sperre
     private lateinit var wurzel: FrameLayout
+    private lateinit var buehne: Buehne        // hinter allem, bis unter die Leisten
     private var decke: View? = null            // die Startseite
     internal var wertung: Wertung? = null; private set
     private var maske: Maske? = null
@@ -96,14 +96,16 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         einstellungen = Einstellungen(this)
         sperre = Sperre(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        buehne = Buehne(this)
         wurzel = FrameLayout(this)
         // Statusleiste, Kerbe und Tastatur aussparen (ab Android 15 zeichnet die App sonst darunter).
         ViewCompat.setOnApplyWindowInsetsListener(wurzel) { v, i ->
             val r = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(r.left, r.top, r.right, r.bottom)
+            buehne.rand = r.top
             WindowInsetsCompat.CONSUMED
         }
-        setContentView(wurzel)
+        setContentView(FrameLayout(this).apply { addView(buehne); addView(wurzel) })
         faerbeRaender()
         // „Zurück“ verlässt die App nie; hinaus geht es nur über das Menü.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -112,8 +114,11 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         registerReceiver(akkuEmpfaenger, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
 
         pinfeld = pinFeld().apply {
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(60)
+            id = View.generateViewId()
+            hint = null
+            gravity = Gravity.CENTER
+            textSize = 30f
+            minHeight = dp(80)
             setPadding(dp(16), 0, dp(16), 0)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(t: CharSequence?, a: Int, n: Int, m: Int) {}
@@ -123,7 +128,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             imeOptions = EditorInfo.IME_ACTION_GO
             setOnEditorActionListener { _, _, _ -> gibPin(); true }
         }
-        meldung = TextView(this).apply { textSize = 15f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        meldung = TextView(this).apply { textSize = 17f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         netz = Netz(this, takt, this)
         zentrale = Zentrale(this, einstellungen.geheimnis, einstellungen.name, einstellungen.besitzer, einstellungen.geloest, einstellungen.wertung, jetzt())
         texte = Texte(jsonKarte(assets.open("wertung.json").use { it.readBytes().toString(Charsets.UTF_8) }).orEmpty())
@@ -332,7 +337,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         }, ablage, r.k, geraetename(einstellungen.geheimnis, r.k), geraetesprache)
         wertung = w
         w.akku = akku?.let { (it.first * 100).roundToInt() to it.second }
-        maske = Maske(this, w, texte, einstellungen).also { wurzel.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+        maske = Maske(this, w, texte, einstellungen, buehne).also { wurzel.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
         Altbestand.hole(this, zentrale.aktuell(r).ursprung, ablage, r.k) { if (wertung === w) w.starte(schein) }
     }
 
@@ -372,44 +377,40 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         gezeigt = neu
         entferneDecke()
         val s = stil()
-        // Das große Logo steht, solange es nichts zu lesen oder einzugeben gibt, auch wenn kein Turnierrechner gefunden wird.
-        val seite = Startseite(this, s, b.wr == null && b.turniere.isEmpty())
+        // Das Paar steht frei im Saal, solange es nichts zu lesen oder einzugeben gibt, auch wenn kein Turnierrechner gefunden wird.
+        // Das Licht sagt dasselbe wie der Text: kühl sucht, aus heißt nichts gefunden, warm verbunden.
+        val seite = Startseite(this, s, b.wr == null && b.turniere.isEmpty(), buehne, if (b.rechner.isNotEmpty()) Licht.WARM else if (vergeblich) Licht.AUS else Licht.KALT,
+            (b.rechner + BuildConfig.VERSION_NAME).joinToString("\n"))
         val satz = getString(if (b.rechner.isNotEmpty()) R.string.wartet else if (vergeblich) R.string.kein_rechner else R.string.sucht)
-        fun TextView.lage() = apply { gravity = if (seite.mittig) Gravity.CENTER else Gravity.START }
+        fun titel(x: String, farbe: Int = s.tinte) = seite.text(x, GRAD_GROSS, farbe, true).apply { ViewCompat.setAccessibilityHeading(this, true) }
+        fun erklaere(x: String) = seite.dazu(seite.text(x, GRAD_TEXT, s.leise), 1.0)
         if (b.wr != null) {
-            seite.dazu(seite.text(getString(R.string.digi_von), 0.95, s.leise), 0.8)
-            seite.dazu(seite.text(b.wr, 2.4, s.tinte, true))
+            seite.dazu(seite.text(getString(R.string.digi_von), GRAD_KLEIN, s.leise))
+            seite.dazu(titel(b.wr))
+            if (b.rechner.isNotEmpty()) erklaere(getString(R.string.wartet_wr))
+            else seite.dazu(seite.text(satz, GRAD_TEXT, if (vergeblich) s.warn else s.tinte, true), 1.0)
+        } else if (b.turniere.isEmpty()) {
+            seite.dazu(titel(satz, if (vergeblich) s.warn else s.tinte))
+            if (b.rechner.isNotEmpty()) erklaere(getString(R.string.wartet_hinweis))
         }
-        if (b.turniere.isEmpty()) {
-            seite.dazu(seite.text(satz, 1.1, if (vergeblich) s.warn else s.tinte, vergeblich).lage(), 0.5)
-            if (vergeblich) seite.dazu(seite.text(getString(R.string.suche_weiter), 0.83, s.leise).lage(), 0.4)
-            if (b.rechner.isEmpty()) seite.dazu(Laufstreifen(this, s), 1.2)
-        } else {
-            if (b.wr == null) {
-                seite.dazu(seite.text(getString(R.string.pin_wr), 0.95, s.tinte, true))
-                pinfeld.setTextColor(s.tinte)
-                pinfeld.setHintTextColor(s.leise)
-                seite.dazu(pinfeld, 0.4)
-                seite.dazu(meldung.lage(), 0.4)
-                seite.dazu(Taste(this, s, 0.44, 1.0, 3.1).apply {
-                    setText(R.string.weiter)
-                    faerbe(s.aktion, s.aktion, s.aufAktion)
-                    setOnClickListener { gibPin() }
-                }, 0.5)
-                seite.dazu(seite.text(getString(R.string.freigegeben), 0.83, s.leise), 1.3)
-            }
-            seite.luft(if (b.wr == null) 0.4 else 1.3)
-            seite.linie()
-            for (t in b.turniere) {
-                seite.dazu(seite.text(t.name, 0.95, s.tinte, true), 0.6)
-                seite.dazu(seite.text(listOf(t.flaeche, t.rechner).filter { it.isNotEmpty() }.joinToString(", "), 0.83, s.leise))
-                seite.luft(0.6)
-                seite.linie()
-            }
-            if (b.wr != null) seite.dazu(seite.text(getString(R.string.wartet_wr), 0.95, s.tinte), 1.0)
+        if (b.turniere.isEmpty() && b.rechner.isEmpty()) {
+            if (vergeblich) erklaere(getString(R.string.suche_weiter))
+            seite.dazu(Laufstreifen(this, s), 2.0)
         }
+        if (b.turniere.isNotEmpty() && b.wr == null) {
+            seite.dazu(titel(getString(R.string.pin_wr)).apply { labelFor = pinfeld.id })
+            pinfeld.setTextColor(s.tinte)
+            seite.dazu(pinfeld, 2.0)
+            seite.dazu(meldung, 1.0)
+            seite.dazu(Taste(this, s, RUND, GRAD_TEXT, 3.1).apply {
+                setText(R.string.weiter)
+                faerbe(s.aktion, s.aktion, s.aufAktion)
+                setOnClickListener { gibPin() }
+            }, 2.0)
+        }
+        for (t in b.turniere) seite.turnier(t.name, listOf(t.flaeche, t.rechner).filter { it.isNotEmpty() }.joinToString(", "))
         if (pinfeld.parent == null && meldungFehler) setzeMeldung("") // galt der PIN
-        if (meldung.parent == null) seite.dazu(meldung.lage(), 0.8)
+        if (meldung.parent == null) seite.dazu(meldung, 1.0)
         setzeMeldung(meldungstext, meldungFehler)
 
         val rechner = b.rechner.map { if (it == b.fest) getString(R.string.fest_an, it) else it }.toMutableList()
@@ -419,10 +420,10 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             vergeblich -> seite.angabe(R.string.z_rechner, getString(R.string.nicht_gefunden), s.warn)
             else -> seite.angabe(R.string.z_rechner, getString(R.string.noch_keiner))
         }
-        seite.angabe(R.string.z_digi, if (b.name.isEmpty()) zentrale.digi else "${b.name} (${zentrale.digi})")
-        seite.angabe(R.string.z_ip, netz.ip.ifEmpty { "–" })
         seite.angabe(R.string.z_version, BuildConfig.VERSION_NAME)
-        ViewCompat.setAccessibilityPaneTitle(seite, if (b.turniere.isEmpty()) satz else getString(R.string.freigegeben))
+        seite.angabe(R.string.z_ip, netz.ip.ifEmpty { "–" })
+        seite.angabe(R.string.z_digi, if (b.name.isEmpty()) zentrale.digi else "${b.name} (${zentrale.digi})")
+        ViewCompat.setAccessibilityPaneTitle(seite, if (b.turniere.isEmpty()) satz else getString(R.string.pin_wr))
         decke = seite
         wurzel.addView(seite, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         if (pinfeld.parent == null) {
@@ -458,7 +459,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         meldung.text = t.ifEmpty { if (beiPin) getString(R.string.pin_hinweis) else "" }
         meldung.setTextColor(if (fehler) s.warn else if (t.isEmpty()) s.leise else s.tinte)
         meldung.visibility = if (meldung.text.isEmpty()) View.GONE else View.VISIBLE
-        pinfeld.background = s.flaeche(s.papier, if (fehler) s.warn else s.aktion, 0.44, 2f)
+        pinfeld.background = s.flaeche(s.eingabe, if (fehler) s.warn else s.aktion, RUND, 2f)
     }
 
     private fun verlasseWertung(text: String) {
@@ -485,7 +486,6 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     /** Grund hinter Status- und Navigationsleiste samt Farbe ihrer Zeichen; die Wertungsmaske setzt ihre eigenen. */
     private fun faerbeRaender() {
-        wurzel.setBackgroundColor(if (nacht()) NACHT else Color.WHITE)
         WindowCompat.getInsetsController(window, wurzel).run { isAppearanceLightStatusBars = !nacht(); isAppearanceLightNavigationBars = !nacht() }
     }
 

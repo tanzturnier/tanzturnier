@@ -2,5 +2,5 @@
 <!-- Nur was Android selbst zeichnet: Fenster beim Start und Dialoge. Alles andere steht in Bausteine.kt (Stil). -->
 <resources>
     <color name="grund">#ffffff</color>
-    <color name="aktion">#00797b</color>
+    <color name="aktion">#00757a</color>
 </resources>

@@ -1,4 +1,4 @@
-// Aufbau der Startseite: Logo, Inhalt, unten die Angaben zum Gerät. Was darauf steht, bestimmt MainActivity.
+// Aufbau der Startseite: Glastafeln über der Bühne. Was darauf steht, bestimmt MainActivity.
 // Gegenstück: mobil/ios/Digi/Startseite.swift.
 package de.tanzturnier.digi
 
@@ -12,11 +12,11 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.core.view.ViewCompat
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -36,10 +36,10 @@ abstract class Lebenszeichen(kontext: Context) : View(kontext) {
 /** Laufender Streifen: Die App sucht oder sendet noch. Kein Fortschritt, die Dauer kennt sie nicht. */
 @SuppressLint("ViewConstructor")
 class Laufstreifen(kontext: Context, private val s: Stil) : Lebenszeichen(kontext) {
-    override fun onMeasure(b: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(b), (3 * s.dp).roundToInt())
+    override fun onMeasure(b: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(b), (4 * s.dp).roundToInt())
     override fun onDraw(c: Canvas) {
         val r = height / 2f
-        stift.color = s.haar
+        stift.color = s.aktion and 0x00ffffff or 0x38000000
         c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, stift)
         stift.color = s.aktion
         if (ruhig) {
@@ -71,82 +71,79 @@ class Pulspunkt(kontext: Context, private val s: Stil) : Lebenszeichen(kontext) 
 }
 
 /**
- * [gross]: Logo und Name groß und mittig, sonst klein als Kopfzeile. Quer stehen sie immer links daneben.
- * Das Logo behält seinen Platz, gleich was darunter steht.
+ * [gross]: Das Paar steht frei im Saal, darunter eine Tafel. Sonst Kopfzeile, Tafel und Liste; quer steht das Paar immer links.
+ * Das Paar behält seinen Platz, gleich was in der Tafel steht.
  */
 @SuppressLint("ViewConstructor")
-class Startseite(kontext: Context, private val s: Stil, private val gross: Boolean) : LinearLayout(kontext) {
+class Startseite(kontext: Context, private val s: Stil, private val gross: Boolean, private val buehne: Buehne, licht: Licht, kopfzeile: String) : LinearLayout(kontext) {
     private val lage = resources.configuration
     private val quer = lage.screenWidthDp > lage.screenHeightDp && lage.screenWidthDp >= 560
-    val mittig = gross && !quer
+    private val eng = lage.screenWidthDp < 360
     private val inhalt = senkrecht()
-    private val daten = senkrecht()
+    private val liste = senkrecht()
+    private val daten = Angabenraster(context, s, eng)
+    private val tafel = glas(inhalt)
 
     init {
         isClickable = true
-        setBackgroundColor(s.papier)
-        val hoch = lage.screenHeightDp * s.dp
-        val rand = (24 * s.dp).roundToInt()
-        val name = text(context.getString(R.string.app_name), if (gross || quer) 1.9 else 1.33, s.tinte, true)
-        fun logo(hoehe: Float) = ImageView(context).apply {
-            setImageResource(if (s.dunkel) R.drawable.logo_dunkel else R.drawable.logo)
-            layoutParams = LayoutParams((hoehe * drawable.intrinsicWidth / drawable.intrinsicHeight).roundToInt(), hoehe.roundToInt())
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
+        buehne.zeige(s, licht, if (gross || quer) Figur.PAAR else Figur.KEINE, quer)
+        val rand = (if (eng) 8 else 16) * s.dp
         val rechts = object : LinearLayout(context) {
             override fun onMeasure(b: Int, h: Int) { // höchstens 480 dp breit und mittig
-                val r = maxOf(rand, (MeasureSpec.getSize(b) - (480 * s.dp).roundToInt()) / 2)
+                val r = maxOf(rand.roundToInt(), (MeasureSpec.getSize(b) - (480 * s.dp).roundToInt()) / 2)
                 if (paddingLeft != r) setPadding(r, paddingTop, r, paddingBottom)
                 super.onMeasure(b, h)
             }
-        }.apply { orientation = LinearLayout.VERTICAL; setPadding(rand, 0, rand, (20 * s.dp).roundToInt()) }
-        fun abstand(h: Float) = rechts.addView(View(context), LayoutParams(MATCH, h.roundToInt()))
+        }.apply { orientation = LinearLayout.VERTICAL; clipToPadding = false; clipChildren = false; setPadding(rand.roundToInt(), s.r(1.0), rand.roundToInt(), s.r(2.0)) }
+        fun frei() = rechts.addView(View(context), LayoutParams(MATCH, 0, 1f))
 
-        if (!quer && gross) {
-            abstand(hoch * if (lage.screenHeightDp < 640) 0.03f else 0.06f)
-            rechts.addView(logo(if (lage.screenHeightDp < 640) hoch * 0.26f else minOf(290 * s.dp, hoch * 0.34f)).apply { (layoutParams as LayoutParams).gravity = Gravity.CENTER_HORIZONTAL })
-            rechts.addView(mitte(name), LayoutParams(MATCH, WRAP).apply { topMargin = s.e(1.3) })
-        } else if (!quer) {
-            abstand(12 * s.dp)
-            rechts.addView(LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(logo(60 * s.dp))
-                addView(name, LayoutParams(0, WRAP, 1f).apply { leftMargin = (14 * s.dp).roundToInt() })
-            }, LayoutParams(MATCH, WRAP).apply { bottomMargin = s.e(1.1) })
-        } else abstand(if (lage.screenHeightDp >= 560) hoch * 0.12f else 16 * s.dp)
-        ViewCompat.setAccessibilityHeading(name, true)
-        rechts.addView(inhalt, LayoutParams(MATCH, WRAP))
-        rechts.addView(View(context), LayoutParams(MATCH, 0, 1f))
-        rechts.addView(daten, LayoutParams(MATCH, WRAP).apply { topMargin = s.e(1.3) })
-
-        if (quer) addView(senkrecht().apply {
-            gravity = Gravity.CENTER
-            addView(logo(minOf(320 * s.dp, hoch * 0.5f)))
-            addView(mitte(name), LayoutParams(MATCH, WRAP).apply { topMargin = s.e(0.8) })
-        }, LayoutParams(0, MATCH, 0.42f))
-        addView(ScrollView(context).apply { isFillViewport = true; addView(rechts) }, LayoutParams(0, MATCH, 0.58f))
+        if (gross) {
+            frei()
+            rechts.addView(tafel, LayoutParams(MATCH, WRAP))
+            if (quer) frei()
+            inhalt.addView(daten, LayoutParams(MATCH, WRAP).apply { topMargin = s.r(3.0) })
+        } else {
+            rechts.addView(kopf(kopfzeile), LayoutParams(MATCH, WRAP).apply { bottomMargin = s.r(2.0) })
+            rechts.addView(tafel, LayoutParams(MATCH, WRAP))
+            rechts.addView(liste, LayoutParams(MATCH, WRAP).apply { setMargins(polster(), s.r(2.0), polster(), s.r(3.0)) })
+            frei()
+            rechts.addView(glas(daten), LayoutParams(MATCH, WRAP))
+        }
+        if (quer) addView(View(context), LayoutParams(0, MATCH, 0.5f))
+        addView(ScrollView(context).apply { isFillViewport = true; clipToPadding = false; addView(rechts) }, LayoutParams(0, MATCH, if (quer) 0.5f else 1f))
     }
 
-    fun dazu(v: View, abstand: Double = 0.0) = inhalt.addView(v, LayoutParams(MATCH, WRAP).apply { topMargin = s.e(abstand) })
-    fun linie() = inhalt.addView(haarlinie())
-    fun luft(hoehe: Double) = inhalt.addView(View(context), LayoutParams(MATCH, s.e(hoehe)))
-
-    /** Zeile der Angaben zum Gerät: links was, rechts der Wert. */
-    fun angabe(was: Int, wert: String, farbe: Int = s.tinte, punkt: Boolean = false) {
-        if (daten.childCount == 0) daten.addView(haarlinie())
-        daten.addView(LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, s.e(0.5), 0, s.e(0.5))
-            addView(text(context.getString(was), 0.83, s.leise), LayoutParams(WRAP, WRAP))
-            addView(View(context), LayoutParams(s.e(0.8), 1))
-            addView(LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                if (punkt) addView(Pulspunkt(context, s), LayoutParams(WRAP, WRAP).apply { rightMargin = s.e(0.25) })
-                addView(text(wert, 0.83, farbe, true).apply { gravity = Gravity.END })
-            }, LayoutParams(0, WRAP, 1f))
-        })
-        daten.addView(haarlinie())
+    override fun onLayout(neu: Boolean, l: Int, o: Int, r: Int, u: Int) {
+        super.onLayout(neu, l, o, r, u)
+        if (!gross || quer) { buehne.grenze = Int.MAX_VALUE; return }
+        val hier = IntArray(2).also { tafel.getLocationInWindow(it) }
+        val dort = IntArray(2).also { buehne.getLocationInWindow(it) }
+        buehne.grenze = hier[1] - dort[1]
     }
+
+    private fun kopf(rechts: String) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(s.r(1.0), 0, s.r(1.0), 0)
+        if (!quer) addView(ImageView(context).apply {
+            setImageResource(if (s.dunkel) R.drawable.logo_dunkel else R.drawable.logo)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LayoutParams((41 * s.dp).roundToInt(), (48 * s.dp).roundToInt()).apply { rightMargin = s.r(1.5) })
+        addView(text(context.getString(R.string.app_name), GRAD_TEXT, s.tinte, true), LayoutParams(WRAP, WRAP))
+        addView(text(rechts, GRAD_KLEIN, s.leise).apply { gravity = Gravity.END }, LayoutParams(0, WRAP, 1f).apply { leftMargin = s.r(1.5) })
+    }
+
+    private fun polster() = s.r(if (eng) 2.0 else 3.0)
+    private fun glas(v: View) = Glas(context, s, buehne).apply { polster().let { setPadding(it, it, it, it) }; addView(v, FrameLayout.LayoutParams(MATCH, WRAP)) }
+
+    fun dazu(v: View, abstand: Double = 0.0) = inhalt.addView(v, inhalt.childCount - if (gross) 1 else 0, LayoutParams(MATCH, WRAP).apply { topMargin = s.r(abstand) })
+
+    fun turnier(name: String, ort: String) {
+        liste.addView(text(name, GRAD_TEXT, s.tinte, true), LayoutParams(MATCH, WRAP).apply { topMargin = s.r(1.0) })
+        liste.addView(text(ort, GRAD_KLEIN, s.leise), LayoutParams(MATCH, WRAP))
+    }
+
+    /** Angabe zum Gerät: oben klein was, darunter der Wert. */
+    fun angabe(was: Int, wert: String, farbe: Int = s.tinte, punkt: Boolean = false) = daten.angabe(context.getString(was), wert, farbe, punkt)
 
     fun text(x: String, groesse: Double, farbe: Int, fett: Boolean = false) = TextView(context).apply {
         text = x
@@ -156,5 +153,47 @@ class Startseite(kontext: Context, private val s: Stil, private val gross: Boole
     }
 
     private fun senkrecht() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private fun haarlinie() = View(context).apply { setBackgroundColor(s.haar); layoutParams = LayoutParams(MATCH, s.strich) }
+}
+
+/** Angaben zu zweit nebeneinander; passt eine IP-Adresse nicht in die halbe Breite, untereinander. */
+@SuppressLint("ViewConstructor")
+class Angabenraster(kontext: Context, private val s: Stil, private val eng: Boolean) : ViewGroup(kontext) {
+    private val luecke = s.r(2.0)
+    private var spalten = 2
+
+    fun angabe(was: String, wert: String, farbe: Int, punkt: Boolean) {
+        fun text(x: String, groesse: Double, farbe: Int) = TextView(context).apply { text = x; setTextSize(TypedValue.COMPLEX_UNIT_PX, s.e(groesse).toFloat()); setTextColor(farbe) }
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(was, GRAD_KLEIN, s.leise))
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                if (punkt) addView(Pulspunkt(context, s), LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = s.r(0.5) })
+                addView(text(wert, if (eng) GRAD_KLEIN else GRAD_TEXT, farbe).apply { typeface = s.mittel; fontFeatureSettings = "tnum" })
+            })
+        })
+    }
+
+    override fun onMeasure(b: Int, h: Int) {
+        val gesamt = MeasureSpec.getSize(b)
+        val probe = Paint().apply { textSize = s.e(if (eng) GRAD_KLEIN else GRAD_TEXT).toFloat(); typeface = s.mittel }
+        spalten = if ((gesamt - luecke) / 2 >= probe.measureText("192.168.178.188")) 2 else 1
+        val breite = (gesamt - luecke * (spalten - 1)) / spalten
+        var hoch = 0
+        for (i in 0 until childCount step spalten) {
+            hoch += (i until minOf(childCount, i + spalten)).maxOf { getChildAt(it).run { measure(MeasureSpec.makeMeasureSpec(breite, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)); measuredHeight } }
+            if (i + spalten < childCount) hoch += abstand()
+        }
+        setMeasuredDimension(gesamt, hoch)
+    }
+    private fun abstand() = if (spalten == 2) luecke else luecke / 2
+    override fun onLayout(neu: Boolean, l: Int, o: Int, r: Int, u: Int) {
+        val breite = (width - luecke * (spalten - 1)) / spalten
+        var y = 0
+        for (i in 0 until childCount step spalten) {
+            val reihe = (i until minOf(childCount, i + spalten)).map { getChildAt(it) }
+            reihe.forEachIndexed { n, v -> v.layout(n * (breite + luecke), y, n * (breite + luecke) + breite, y + v.measuredHeight) }
+            y += reihe.maxOf { it.measuredHeight } + abstand()
+        }
+    }
 }

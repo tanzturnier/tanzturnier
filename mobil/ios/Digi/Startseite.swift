@@ -1,10 +1,10 @@
-// Aufbau der Startseite: Logo, Inhalt, unten die Angaben zum Gerät. Was darauf steht, bestimmt HauptController.
+// Aufbau der Startseite: Glastafeln über der Bühne. Was darauf steht, bestimmt HauptController.
 // Gegenstück: mobil/android/…/Startseite.kt.
 import UIKit
 
 /// Läuft, solange zu sehen; nach dem Hintergrund neu gestartet, weil iOS Animationen dort verwirft.
 class Lebenszeichen: UIView {
-    fileprivate let s: Stil
+    let s: Stil
     private var breite: CGFloat = 0
     init(_ s: Stil) {
         self.s = s
@@ -26,8 +26,8 @@ class Lebenszeichen: UIView {
         CATransaction.commit()
     }
     /// `ruhig`: „Bewegung reduzieren“ ist an, dann nur auf- und abblenden.
-    fileprivate func bewege(ruhig: Bool) {}
-    fileprivate func endlos(_ ebene: CALayer, _ was: String, _ von: CGFloat, _ bis: CGFloat, _ dauer: Double, zurueck: Bool) {
+    func bewege(ruhig: Bool) {}
+    func endlos(_ ebene: CALayer, _ was: String, _ von: CGFloat, _ bis: CGFloat, _ dauer: Double, zurueck: Bool) {
         let a = CABasicAnimation(keyPath: was)
         a.fromValue = von
         a.toValue = bis
@@ -45,17 +45,17 @@ final class Laufstreifen: Lebenszeichen {
     private let lauf = CALayer()
     override init(_ s: Stil) {
         super.init(s)
-        backgroundColor = s.haar
+        backgroundColor = s.aktion.withAlphaComponent(0.22)
         clipsToBounds = true
-        layer.cornerRadius = 1.5
+        layer.cornerRadius = 2
         lauf.backgroundColor = s.aktion.cgColor
-        lauf.cornerRadius = 1.5
+        lauf.cornerRadius = 2
         layer.addSublayer(lauf)
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
-    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 3) }
-    override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: size.width, height: 3) }
-    fileprivate override func bewege(ruhig: Bool) {
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 4) }
+    override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: size.width, height: 4) }
+    override func bewege(ruhig: Bool) {
         lauf.removeAllAnimations()
         let lang = ruhig ? bounds.width : bounds.width * 0.34
         lauf.frame = CGRect(x: 0, y: 0, width: lang, height: bounds.height)
@@ -73,7 +73,7 @@ final class Pulspunkt: Lebenszeichen {
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
     override var intrinsicContentSize: CGSize { CGSize(width: 18, height: 18) }
-    fileprivate override func bewege(ruhig: Bool) {
+    override func bewege(ruhig: Bool) {
         hof.removeAllAnimations()
         for (e, r) in [(hof, CGFloat(9)), (kern, CGFloat(5))] {
             e.frame = CGRect(x: bounds.midX - r, y: bounds.midY - r, width: 2 * r, height: 2 * r)
@@ -84,47 +84,56 @@ final class Pulspunkt: Lebenszeichen {
     }
 }
 
-/// `gross`: Logo und Name groß und mittig, sonst klein als Kopfzeile. Quer stehen sie immer links daneben.
-/// Das Logo behält seinen Platz, gleich was darunter steht.
+/// `gross`: Das Paar steht frei im Saal, darunter eine Tafel. Sonst Kopfzeile, Tafel und Liste; quer steht das Paar immer links.
+/// Das Paar behält seinen Platz, gleich was in der Tafel steht.
 final class Startseite: UIView {
-    let mittig: Bool
     private let s: Stil
+    private let frei: Bool // die Tafel bestimmt, wie weit das Paar herunterreicht
     private let inhalt = UIStackView()
-    private let daten = UIStackView()
+    private let liste = UIStackView()
+    private let daten: Angabenraster
+    private let tafel: Glas
+    private let saal: Buehne
 
-    init(_ s: Stil, gross: Bool, flaeche: CGSize) {
+    init(_ s: Stil, gross: Bool, flaeche: CGSize, saal: Buehne, licht: Licht, kopfzeile: String) {
         self.s = s
+        self.saal = saal
         let quer = flaeche.width > flaeche.height && flaeche.width >= 560
-        let hoch = flaeche.height
-        mittig = gross && !quer
+        let eng = flaeche.width < 360
+        frei = gross && !quer
+        daten = Angabenraster(s, eng: eng)
+        tafel = Glas(s)
         super.init(frame: CGRect(origin: .zero, size: flaeche))
-        backgroundColor = s.papier
-        let name = text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "", gross || quer ? 1.9 : 1.33, s.tinte, true)
-        name.accessibilityTraits = .header
+        saal.zeige(s, licht, gross || quer ? .paar : .keine, quer: quer)
+        if !frei { saal.grenze = .greatestFiniteMagnitude }
+        let polster = s.r(eng ? 2 : 3)
         let stapel = UIStackView()
-        for x in [stapel, inhalt, daten] { x.axis = .vertical }
+        for x in [stapel, inhalt, liste] { x.axis = .vertical }
+        func luft() -> UIView { let v = UIView(); v.setContentHuggingPriority(.init(1), for: .vertical); return v }
 
-        if mittig {
-            stapel.addArrangedSubview(luecke(hoch * (hoch < 640 ? 0.01 : 0.04)))
-            stapel.addArrangedSubview(logo(hoch < 640 ? hoch * 0.26 : min(290, hoch * 0.34)))
-            stapel.addArrangedSubview(luecke(s.e(1.3)))
-            name.textAlignment = .center
-            stapel.addArrangedSubview(name)
-        } else if !quer {
-            let bild = logo(60)
-            bild.widthAnchor.constraint(equalToConstant: 60 * seitenverhaeltnis(bild)).isActive = true
-            let kopf = UIStackView(arrangedSubviews: [bild, name])
-            kopf.alignment = .center
-            kopf.spacing = 14
-            for v in [luecke(12), kopf, luecke(s.e(1.1))] { stapel.addArrangedSubview(v) }
-        } else { stapel.addArrangedSubview(luecke(hoch >= 560 ? hoch * 0.12 : 16)) }
-        let frei = UIView()
-        frei.heightAnchor.constraint(greaterThanOrEqualToConstant: s.e(1.3)).isActive = true
-        for v in [inhalt, frei, daten] { stapel.addArrangedSubview(v) }
+        fuelle(tafel, inhalt, polster)
+        if gross {
+            let oben = luft()
+            stapel.addArrangedSubview(oben)
+            stapel.addArrangedSubview(tafel)
+            if quer {
+                let unten = luft()
+                stapel.addArrangedSubview(unten)
+                unten.heightAnchor.constraint(equalTo: oben.heightAnchor).isActive = true
+            }
+            inhalt.addArrangedSubview(daten)
+        } else {
+            liste.isLayoutMarginsRelativeArrangement = true
+            liste.layoutMargins = UIEdgeInsets(top: 0, left: polster, bottom: 0, right: polster)
+            let unten = Glas(s)
+            fuelle(unten, daten, polster)
+            for v in [kopf(kopfzeile, logo: !quer), luecke(s.r(2)), tafel, luecke(s.r(2)), liste, luecke(s.r(3)), luft(), unten] { stapel.addArrangedSubview(v) }
+        }
 
         let rolle = UIScrollView()
         rolle.keyboardDismissMode = .onDrag
         rolle.contentInsetAdjustmentBehavior = .never
+        rolle.clipsToBounds = false // Schatten der Tafeln
         rolle.addSubview(stapel)
         addSubview(rolle)
         for v in [stapel, rolle] { v.translatesAutoresizingMaskIntoConstraints = false }
@@ -132,59 +141,59 @@ final class Startseite: UIView {
         breite.priority = .defaultHigh
         NSLayoutConstraint.activate([
             rolle.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor),
+            rolle.leadingAnchor.constraint(equalTo: quer ? safeAreaLayoutGuide.centerXAnchor : safeAreaLayoutGuide.leadingAnchor),
             rolle.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
             rolle.bottomAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor),
-            stapel.topAnchor.constraint(equalTo: rolle.contentLayoutGuide.topAnchor),
-            stapel.bottomAnchor.constraint(equalTo: rolle.contentLayoutGuide.bottomAnchor, constant: -20),
-            stapel.heightAnchor.constraint(greaterThanOrEqualTo: rolle.frameLayoutGuide.heightAnchor, constant: -20),
+            stapel.topAnchor.constraint(equalTo: rolle.contentLayoutGuide.topAnchor, constant: 8),
+            stapel.bottomAnchor.constraint(equalTo: rolle.contentLayoutGuide.bottomAnchor, constant: -16),
+            stapel.heightAnchor.constraint(greaterThanOrEqualTo: rolle.frameLayoutGuide.heightAnchor, constant: -24),
             stapel.centerXAnchor.constraint(equalTo: rolle.frameLayoutGuide.centerXAnchor),
             breite,
-            stapel.leadingAnchor.constraint(greaterThanOrEqualTo: rolle.frameLayoutGuide.leadingAnchor, constant: 24),
+            stapel.leadingAnchor.constraint(greaterThanOrEqualTo: rolle.frameLayoutGuide.leadingAnchor, constant: eng ? 8 : 16),
             rolle.contentLayoutGuide.widthAnchor.constraint(equalTo: rolle.frameLayoutGuide.widthAnchor),
         ])
-        if quer {
-            name.textAlignment = .center
-            let links = UIStackView(arrangedSubviews: [logo(min(320, hoch * 0.5)), name])
-            links.axis = .vertical
-            links.spacing = s.e(0.8)
-            links.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(links)
-            NSLayoutConstraint.activate([
-                links.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
-                links.widthAnchor.constraint(equalTo: safeAreaLayoutGuide.widthAnchor, multiplier: 0.42),
-                links.centerYAnchor.constraint(equalTo: safeAreaLayoutGuide.centerYAnchor),
-                rolle.leadingAnchor.constraint(equalTo: links.trailingAnchor),
-            ])
-        } else { rolle.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor).isActive = true }
+        tafel.beiLage = { [weak self] in self?.meldeGrenze() }
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
 
-    func dazu(_ v: UIView, _ abstand: Double = 0) {
-        if abstand > 0 { luft(abstand) }
-        inhalt.addArrangedSubview(v)
+    private func meldeGrenze() {
+        guard frei, window != nil, tafel.bounds.height > 0 else { return }
+        let rolle = tafel.superview?.superview as? UIScrollView
+        saal.grenze = (tafel.convert(tafel.bounds, to: saal).minY + (rolle?.contentOffset.y ?? 0)).rounded()
     }
-    func luft(_ hoehe: Double) { inhalt.addArrangedSubview(luecke(s.e(hoehe))) }
-    func linie() { inhalt.addArrangedSubview(haarlinie()) }
 
-    /// Zeile der Angaben zum Gerät: links was, rechts der Wert.
-    func angabe(_ was: String, _ wert: String, farbe: UIColor? = nil, punkt: Bool = false) {
-        if daten.arrangedSubviews.isEmpty { daten.addArrangedSubview(haarlinie()) }
-        let links = text(was, 0.83, s.leise)
-        let rechts = text(wert, 0.83, farbe ?? s.tinte, true)
-        rechts.font = .monospacedDigitSystemFont(ofSize: s.e(0.83), weight: .semibold)
+    private func kopf(_ x: String, logo: Bool) -> UIView {
+        let bild = UIImageView(image: s.bild("Logo"))
+        bild.contentMode = .scaleAspectFit
+        bild.widthAnchor.constraint(equalToConstant: 41).isActive = true
+        bild.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        let name = text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "", Grad.text, s.tinte, true)
+        name.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let rechts = text(x, Grad.klein, s.leise)
         rechts.textAlignment = .right
-        for l in [links, rechts] { l.setContentHuggingPriority(.defaultHigh, for: .horizontal) }
-        links.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let zeile = UIStackView(arrangedSubviews: [links, UIView()] + (punkt ? [Pulspunkt(s)] : []) + [rechts])
+        let zeile = UIStackView(arrangedSubviews: (logo ? [bild] : []) + [name, rechts])
         zeile.alignment = .center
-        zeile.spacing = 5
+        zeile.spacing = s.r(1.5)
         zeile.isLayoutMarginsRelativeArrangement = true
-        zeile.layoutMargins = UIEdgeInsets(top: s.e(0.5), left: 0, bottom: s.e(0.5), right: 0)
-        zeile.isAccessibilityElement = true
-        zeile.accessibilityLabel = "\(was): \(wert)"
-        daten.addArrangedSubview(zeile)
-        daten.addArrangedSubview(haarlinie())
+        zeile.layoutMargins = UIEdgeInsets(top: 0, left: s.r(1), bottom: 0, right: s.r(1))
+        name.setContentHuggingPriority(.required, for: .horizontal)
+        return zeile
     }
+
+    func dazu(_ v: UIView, _ abstand: Double = 0) {
+        let vor = inhalt.arrangedSubviews.firstIndex(of: daten) ?? inhalt.arrangedSubviews.count
+        inhalt.insertArrangedSubview(v, at: vor)
+        if vor > 0 { inhalt.setCustomSpacing(s.r(abstand), after: inhalt.arrangedSubviews[vor - 1]) }
+        inhalt.setCustomSpacing(s.r(3), after: v) // vor den Angaben
+    }
+
+    func turnier(_ name: String, _ ort: String) {
+        if let letzte = liste.arrangedSubviews.last { liste.setCustomSpacing(s.r(1), after: letzte) }
+        liste.addArrangedSubview(text(name, Grad.text, s.tinte, true))
+        liste.addArrangedSubview(text(ort, Grad.klein, s.leise))
+    }
+
+    func angabe(_ was: String, _ wert: String, farbe: UIColor? = nil, punkt: Bool = false) { daten.angabe(was, wert, farbe: farbe, punkt: punkt) }
 
     func text(_ x: String, _ groesse: Double, _ farbe: UIColor, _ fett: Bool = false) -> UILabel {
         let l = UILabel()
@@ -192,27 +201,20 @@ final class Startseite: UIView {
         l.font = .systemFont(ofSize: s.e(groesse), weight: fett ? .semibold : .regular)
         l.textColor = farbe
         l.numberOfLines = 0
-        l.textAlignment = .natural
         return l
     }
 
-    private func seitenverhaeltnis(_ b: UIImageView) -> CGFloat { b.image.map { $0.size.width / max(1, $0.size.height) } ?? 1 }
-    private func logo(_ hoehe: CGFloat) -> UIImageView {
-        let b = UIImageView(image: s.bild("Logo"))
-        b.contentMode = .scaleAspectFit
-        b.setContentCompressionResistancePriority(.fittingSizeLevel, for: .horizontal) // die Bilddatei ist breiter als der Schirm
-        b.setContentHuggingPriority(.fittingSizeLevel, for: .horizontal)
-        b.heightAnchor.constraint(equalToConstant: hoehe).isActive = true
-        return b
+    private func fuelle(_ glas: Glas, _ v: UIView, _ polster: CGFloat) {
+        v.translatesAutoresizingMaskIntoConstraints = false
+        glas.addSubview(v)
+        NSLayoutConstraint.activate([
+            v.topAnchor.constraint(equalTo: glas.topAnchor, constant: polster), v.bottomAnchor.constraint(equalTo: glas.bottomAnchor, constant: -polster),
+            v.leadingAnchor.constraint(equalTo: glas.leadingAnchor, constant: polster), v.trailingAnchor.constraint(equalTo: glas.trailingAnchor, constant: -polster),
+        ])
     }
     private func luecke(_ hoehe: CGFloat) -> UIView {
         let v = UIView()
-        v.heightAnchor.constraint(equalToConstant: hoehe.rounded()).isActive = true
-        return v
-    }
-    private func haarlinie() -> UIView {
-        let v = luecke(1)
-        v.backgroundColor = s.haar
+        v.heightAnchor.constraint(equalToConstant: hoehe).isActive = true
         return v
     }
 }

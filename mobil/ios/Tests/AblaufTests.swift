@@ -58,7 +58,7 @@ import XCTest
         warte(3)
         sagt("kein_rechner", "suche_weiter", "nicht_gefunden")
         verbinde(h, [])
-        sagt("wartet")
+        sagt("wartet", "wartet_hinweis")
         XCTAssertTrue(texte().contains("Saal 1"))
         h.zentrale.getrennt(r, jetzt)
         ordne()
@@ -76,7 +76,7 @@ import XCTest
         h.zeigeStart()
         XCTAssertEqual(felder.first?.isFirstResponder, false, "bleibt zu, wenn man sie schließt")
         XCTAssertTrue(texte().contains("Fläche A, Saal 1"))
-        sagt("pin_hinweis", "freigegeben")
+        sagt("pin_hinweis", "pin_wr")
         h.pinErgebnis(.falsch)
         sagt("pin_unbekannt")
     }

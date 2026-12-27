@@ -139,7 +139,7 @@ class ProbelaufTest {
         c.destroy()
         starte()
         assertEquals(Ansicht.KREUZE, a.wertung!!.ansicht)
-        assertTrue(texte().containsAll(listOf("6", "5", "gesetzt", "zu wenig")))
+        assertTrue(texte().containsAll(listOf("5 von 6 Kreuzen", "1 zu wenig")))
         tippe("108")
         bild("neustart-ohne-rechner")
         laeuft(1000)

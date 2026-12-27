@@ -14,6 +14,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private var wirt: Wirt?
     private(set) var maske: Maske?
     private var decke: UIView?         // Startseite
+    private let saal = Buehne()        // hinter allem
     private let netz = Netz()
     private(set) var zentrale: Zentrale!
     private struct Anzeige: Equatable { let b: Startbild, ip: String, vergeblich: Bool, dunkel: Bool, em: CGFloat, flaeche: CGSize }
@@ -41,6 +42,9 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(named: "Grund")
+        saal.frame = view.bounds
+        saal.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(saal)
         let tipp = UITapGestureRecognizer(target: self, action: #selector(getippt))
         tipp.cancelsTouchesInView = false
         tipp.delegate = self
@@ -53,11 +57,12 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         ablage.raeumeAuf(Date())
         hinweis.numberOfLines = 0
         pinFeld(text("pin"))(pinfeld)
-        pinfeld.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 16, height: 1))
-        pinfeld.leftViewMode = .always
+        pinfeld.placeholder = nil
+        pinfeld.accessibilityLabel = text("pin")
+        pinfeld.textAlignment = .center
         pinfeld.layer.borderWidth = 2
-        pinfeld.layer.cornerRadius = 8
-        pinfeld.heightAnchor.constraint(equalToConstant: 60).isActive = true
+        pinfeld.layer.cornerRadius = 16
+        pinfeld.heightAnchor.constraint(equalToConstant: 80).isActive = true
         pinfeld.addAction(UIAction { [weak self] _ in
             if let self, self.meldungFehler, self.pinfeld.hasText { self.setzeMeldung("") }
         }, for: .editingChanged)
@@ -81,7 +86,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     // Wischen vom Rand wirkt erst beim zweiten Mal: Schutz vor dem versehentlichen Verlassen ohne Sperre.
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { maske.map { $0.dunkel ? .lightContent : .darkContent } ?? .default }
+    override var preferredStatusBarStyle: UIStatusBarStyle { maske.map { $0.dunkel || !$0.aufBuehne ? .lightContent : .darkContent } ?? .default }
 
     func imVordergrund() {
         haltFest()
@@ -260,7 +265,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         let geraetesprache = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "de"
         let u = Wirt(self, r, geraetesprache == "de" ? "de" : "en")
         let w = Wertung(u, ablage, rechner: r.k, geraet: geraetename(Einstellungen.geheimnis(), r.k), geraetesprache: geraetesprache)
-        let m = Maske(w, texte, einstellungen)
+        let m = Maske(w, texte, einstellungen, saal)
         wirt = u
         wertung = w
         maske = m
@@ -335,46 +340,46 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         let tippt = pinfeld.isFirstResponder
         let vorher = gezeigt
         gezeigt = neu
-        // Das große Logo steht, solange es nichts zu lesen oder einzugeben gibt, auch wenn kein Turnierrechner gefunden wird.
-        let seite = Startseite(s, gross: b.wr == nil && b.turniere.isEmpty, flaeche: view.bounds.size)
+        // Das Paar steht frei im Saal, solange es nichts zu lesen oder einzugeben gibt, auch wenn kein Turnierrechner gefunden wird.
+        // Das Licht sagt dasselbe wie der Text: kühl sucht, aus heißt nichts gefunden, warm verbunden.
+        let seite = Startseite(s, gross: b.wr == nil && b.turniere.isEmpty, flaeche: view.bounds.size, saal: saal,
+                               licht: !b.rechner.isEmpty ? .warm : vergeblich ? .aus : .kalt, kopfzeile: (b.rechner + [fassung]).joined(separator: "\n"))
         let satz = text(!b.rechner.isEmpty ? "wartet" : vergeblich ? "kein_rechner" : "sucht")
-        func lage(_ l: UILabel) -> UILabel { l.textAlignment = seite.mittig ? .center : .natural; return l }
+        func titel(_ x: String, _ farbe: UIColor? = nil) -> UILabel {
+            let l = seite.text(x, Grad.gross, farbe ?? s.tinte, true)
+            l.accessibilityTraits = .header
+            return l
+        }
+        func erklaere(_ x: String) { seite.dazu(seite.text(text(x), Grad.text, s.leise), 1) }
         hinweis.removeFromSuperview()
         pinfeld.removeFromSuperview()
         if let wr = b.wr {
-            seite.dazu(seite.text(text("digi_von"), 0.95, s.leise), 0.8)
-            seite.dazu(seite.text(wr, 2.4, s.tinte, true))
+            seite.dazu(seite.text(text("digi_von"), Grad.klein, s.leise))
+            seite.dazu(titel(wr))
+            if !b.rechner.isEmpty { erklaere("wartet_wr") } else { seite.dazu(seite.text(satz, Grad.text, vergeblich ? s.warn : s.tinte, true), 1) }
+        } else if b.turniere.isEmpty {
+            seite.dazu(titel(satz, vergeblich ? s.warn : s.tinte))
+            if !b.rechner.isEmpty { erklaere("wartet_hinweis") }
         }
-        if b.turniere.isEmpty {
-            seite.dazu(lage(seite.text(satz, 1.1, vergeblich ? s.warn : s.tinte, vergeblich)), 0.5)
-            if vergeblich { seite.dazu(lage(seite.text(text("suche_weiter"), 0.83, s.leise)), 0.4) }
-            if b.rechner.isEmpty { seite.dazu(Laufstreifen(s), 1.2) }
-        } else {
-            if b.wr == nil {
-                seite.dazu(seite.text(text("pin_wr"), 0.95, s.tinte, true))
-                pinfeld.font = .systemFont(ofSize: s.e(1.33))
-                pinfeld.textColor = s.tinte
-                pinfeld.attributedPlaceholder = NSAttributedString(string: text("pin"), attributes: [.foregroundColor: s.leise])
-                seite.dazu(pinfeld, 0.4)
-                seite.dazu(lage(hinweis), 0.4)
-                let weiter = Knopf(s, .haupt, hoch: 3.1, text("weiter")) { [weak self] in self?.gibPin() }
-                weiter.heightAnchor.constraint(equalToConstant: s.e(3.1)).isActive = true
-                seite.dazu(weiter, 0.5)
-                seite.dazu(seite.text(text("freigegeben"), 0.83, s.leise), 1.3)
-            }
-            seite.luft(b.wr == nil ? 0.4 : 1.3)
-            seite.linie()
-            for t in b.turniere {
-                seite.dazu(seite.text(t.name, 0.95, s.tinte, true), 0.6)
-                seite.dazu(seite.text([t.flaeche, t.rechner].filter { !$0.isEmpty }.joined(separator: ", "), 0.83, s.leise))
-                seite.luft(0.6)
-                seite.linie()
-            }
-            if b.wr != nil { seite.dazu(seite.text(text("wartet_wr"), 0.95, s.tinte), 1) }
+        if b.turniere.isEmpty && b.rechner.isEmpty {
+            if vergeblich { erklaere("suche_weiter") }
+            seite.dazu(Laufstreifen(s), 2)
         }
+        if !b.turniere.isEmpty && b.wr == nil {
+            seite.dazu(titel(text("pin_wr")))
+            pinfeld.font = .systemFont(ofSize: s.e(Grad.gross), weight: .semibold)
+            pinfeld.textColor = s.tinte
+            pinfeld.backgroundColor = s.eingabe
+            seite.dazu(pinfeld, 2)
+            seite.dazu(hinweis, 1)
+            let weiter = Knopf(s, .haupt, hoch: 3.1, text("weiter")) { [weak self] in self?.gibPin() }
+            weiter.heightAnchor.constraint(equalToConstant: s.e(3.1)).isActive = true
+            seite.dazu(weiter, 2)
+        }
+        for t in b.turniere { seite.turnier(t.name, [t.flaeche, t.rechner].filter { !$0.isEmpty }.joined(separator: ", ")) }
         if pinfeld.superview == nil && meldungFehler { meldungstext = ""; meldungFehler = false } // galt der PIN
-        if hinweis.superview == nil { seite.dazu(lage(hinweis), 0.8) }
-        hinweis.font = .systemFont(ofSize: s.e(0.83))
+        if hinweis.superview == nil { seite.dazu(hinweis, 1) }
+        hinweis.font = .systemFont(ofSize: s.e(Grad.text))
         setzeMeldung(meldungstext, fehler: meldungFehler)
 
         var rechner = b.rechner.map { $0 == b.fest ? text("fest_an", $0) : $0 }
@@ -382,9 +387,9 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         if !rechner.isEmpty { seite.angabe(text("z_rechner"), rechner.joined(separator: "\n"), punkt: !b.rechner.isEmpty) }
         else if vergeblich { seite.angabe(text("z_rechner"), text("nicht_gefunden"), farbe: s.warn) }
         else { seite.angabe(text("z_rechner"), text("noch_keiner")) }
-        seite.angabe(text("z_digi"), b.name.isEmpty ? zentrale.digi : "\(b.name) (\(zentrale.digi))")
-        seite.angabe(text("z_ip"), ip.isEmpty ? "–" : ip)
         seite.angabe(text("z_version"), fassung)
+        seite.angabe(text("z_ip"), ip.isEmpty ? "–" : ip)
+        seite.angabe(text("z_digi"), b.name.isEmpty ? zentrale.digi : "\(b.name) (\(zentrale.digi))")
 
         entferneDecke()
         seite.frame = view.bounds

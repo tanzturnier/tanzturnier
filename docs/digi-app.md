@@ -9,6 +9,8 @@ Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske
 - Suche: Sie findet alle Turnierrechner im Netz von selbst (Bonjour) und hält zu jedem eine verschlüsselte Verbindung. Kein QR-Scan, keine Adresseingabe. Technik: `digitale-wertung.md`, Abschnitt „Digi-App: Suche und Verbindung“
 - Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld (die Tastatur ist gleich offen), sonst das Logo. Darunter Turnierrechner, Digi-ID, IP-Adresse und Version
 - Suchstand: „Sucht Turnierrechner …“, nach 30 s ohne Fund rot „Kein Turnierrechner gefunden“, gesucht wird weiter. Der laufende Streifen zeigt, dass die App sucht oder noch sendet
+- Hintergrund von Startseite, Warten und Quittung ist ein Saal mit Parkett und Scheinwerfer (`Buehne.kt`/`Buehne.swift`), der Text steht auf Glastafeln. Das Licht folgt dem Zustand, der Text nennt ihn immer auch: kühl und schwenkend sucht oder sendet, aus ohne Verbindung, warm verbunden oder angekommen. In der Wertung selbst gibt es nur das farbige Kopfband
+- Drei Schriftgrade (`GRAD_…`/`Grad`) und Abstände im 8er-Raster (`r()`)
 - Hell und dunkel nach der Einstellung des Geräts, in der Wertung unter „Aa“ änderbar
 - Farben von Logo und Download-Seite (`Stil` in `Bausteine.kt`/`Bausteine.swift`): Marineblau für Schrift und Eingetragenes, Petrol für den nächsten Schritt und das aktive Feld, Rot für Fehlendes und Fehler, Gold nur für den Haken bei „gesichert“ und „abgesendet“
 - Feste Bindung an einen Turnierrechner und feste Zuordnung zu einem Wertungsrichter

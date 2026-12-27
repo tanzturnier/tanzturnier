@@ -1,7 +1,5 @@
 {
  "de": {
-  "kreuzeWort": "Kreuze",
-  "gesetzt": "gesetzt",
   "zuViel": "zu viel",
   "zuWenig": "zu wenig",
   "zumStart": "Start",
@@ -88,7 +86,8 @@
   "fertig": "Fertig",
   "zurueckIn": "Zurück zur Startseite in {0} s",
   "scheinUngueltig": "Bitte die PIN noch einmal eingeben.",
-  "gesendetHinweis": "Gesperrt. Korrekturen nur nach Freigabe am Turnierrechner.",
+  "korrekturWann": "Korrektur",
+  "nurNachFreigabe": "nur nach Freigabe",
   "naechste": "Zur nächsten Runde",
   "korrektur": "Der Turnierrechner hat die Wertung zur Korrektur freigegeben.",
   "rundeGeaendert": "Die Runde wurde am Turnierrechner geändert. Bitte warten, bis sie neu freigegeben ist.",
@@ -136,8 +135,6 @@
   "pinOffen": "Die bisherigen Eingaben sind auf diesem Gerät gespeichert und werden nach der Anmeldung gesendet."
  },
  "en": {
-  "kreuzeWort": "marks",
-  "gesetzt": "given",
   "zuViel": "too many",
   "zuWenig": "to go",
   "zumStart": "Start",
@@ -224,7 +221,8 @@
   "fertig": "Done",
   "zurueckIn": "Back to the start screen in {0} s",
   "scheinUngueltig": "Please enter the PIN again.",
-  "gesendetHinweis": "Locked. Corrections only after release at the competition computer.",
+  "korrekturWann": "Correction",
+  "nurNachFreigabe": "only after release",
   "naechste": "To the next round",
   "korrektur": "The competition computer has released your marks for correction.",
   "rundeGeaendert": "The round was changed at the competition computer. Please wait until it is released again.",

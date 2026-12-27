@@ -24,8 +24,13 @@ import android.widget.TextView
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-/** Grund im Dunkelmodus, auch hinter der Statusleiste. */
-val NACHT = Color.parseColor("#0a1433")
+/** Die drei Schriftgrade in em. Nur Zahlen, die getippt werden, dürfen davon abweichen. */
+const val GRAD_GROSS = 1.67
+const val GRAD_TEXT = 0.95
+const val GRAD_KLEIN = 0.83
+
+/** Ecken von Knöpfen und Eingabefeldern: 16 dp. */
+const val RUND = 0.89
 
 /** Farbtafel und Maß: [em] in Pixeln wächst mit „Aa“ und der Schriftgröße des Geräts. */
 class Stil(val dunkel: Boolean, val em: Float, val dp: Float) {
@@ -35,15 +40,15 @@ class Stil(val dunkel: Boolean, val em: Float, val dp: Float) {
     // Gold bleibt dem Haken aus dem Logo vorbehalten: gesichert, abgesendet.
     val papier = f("#ffffff", "#0a1433")
     val tinte = f("#0b1e54", "#eef2ff")
-    val leise = f("#59617a", "#a9b4d2")
+    val leise = f("#4b5470", "#b9c4e0")
     val linie = f("#7c86a0", "#6a78a3")    // Rand von Feldern und Knöpfen
     val haar = f("#d9dee8", "#28345c")     // trennt nur
     val akzent = f("#0b1e54", "#dfe6fb")
     val aufAkzent = f("#ffffff", "#0b1e54")
-    val aktion = f("#00797b", "#3ab8b6")
-    val aufAktion = f("#ffffff", "#06122e")
+    val aktion = f("#00757a", "#45c4c1")
+    val aufAktion = f("#ffffff", "#04142c")
     val gut = aktion
-    val warn = f("#b3361e", "#ff9b85")
+    val warn = f("#b3361e", "#ffa08a")
     val warnFlaeche = f("#fdf1d8", "#3a3424")
     val fehler = warn
     val fehlerFlaeche = f("#fbe0df", "#4a2230")
@@ -52,10 +57,21 @@ class Stil(val dunkel: Boolean, val em: Float, val dp: Float) {
     val leiste = papier
     val marke = aktion
     val aufMarke = aufAktion
+    val glas = f("#9effffff", "#94162858")
+    val glasrand = f("#f2ffffff", "#42bed7ff")
+    val eingabe = f("#ccffffff", "#99050e28") // PIN-Feld auf Glas
+    // Kopf der Wertung, in beiden Darstellungen dunkel.
+    val kopf = Color.parseColor("#0b1e54")
+    val kopfEnde = Color.parseColor("#0d4a68")
+    val aufKopf = Color.WHITE
+    val aufKopfLeise = Color.parseColor("#c9d6ea")
+    val aufKopfWarn = Color.parseColor("#ffa08a")
     val alarm = Color.parseColor("#b3361e")
     val strich = maxOf(1, dp.roundToInt())
     val mittel: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
+    /** Raster: [n] mal 8 dp, wächst mit der Schrift. */
+    fun r(n: Double) = (n * 8 / 18 * em).roundToInt()
     fun e(x: Double) = (x * em).roundToInt()
     fun flaeche(grund: Int, rand: Int = Color.TRANSPARENT, radius: Double = 0.0, dick: Float = 1f) = GradientDrawable().apply {
         setColor(grund)

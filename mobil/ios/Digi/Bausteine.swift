@@ -3,6 +3,13 @@
 // Gegenstück: mobil/android/…/Bausteine.kt.
 import UIKit
 
+/// Die drei Schriftgrade in em. Nur Zahlen, die getippt werden, dürfen davon abweichen.
+enum Grad {
+    static let gross = 1.67
+    static let text = 0.95
+    static let klein = 0.83
+}
+
 /// Farbtafel und Maß: `em` wächst mit „Aa“ und der Schriftgröße des Geräts.
 struct Stil {
     let dunkel: Bool
@@ -13,15 +20,15 @@ struct Stil {
     // Gold bleibt dem Haken aus dem Logo vorbehalten: gesichert, abgesendet.
     var papier: UIColor { f(0xffffff, 0x0a1433) }
     var tinte: UIColor { f(0x0b1e54, 0xeef2ff) }
-    var leise: UIColor { f(0x59617a, 0xa9b4d2) }
+    var leise: UIColor { f(0x4b5470, 0xb9c4e0) }
     var linie: UIColor { f(0x7c86a0, 0x6a78a3) }      // Rand von Feldern und Knöpfen
     var haar: UIColor { f(0xd9dee8, 0x28345c) }       // trennt nur
     var akzent: UIColor { f(0x0b1e54, 0xdfe6fb) }
     var aufAkzent: UIColor { f(0xffffff, 0x0b1e54) }
-    var aktion: UIColor { f(0x00797b, 0x3ab8b6) }
-    var aufAktion: UIColor { f(0xffffff, 0x06122e) }
+    var aktion: UIColor { f(0x00757a, 0x45c4c1) }
+    var aufAktion: UIColor { f(0xffffff, 0x04142c) }
     var gut: UIColor { aktion }
-    var warn: UIColor { f(0xb3361e, 0xff9b85) }
+    var warn: UIColor { f(0xb3361e, 0xffa08a) }
     var warnFlaeche: UIColor { f(0xfdf1d8, 0x3a3424) }
     var fehler: UIColor { warn }
     var fehlerFlaeche: UIColor { f(0xfbe0df, 0x4a2230) }
@@ -30,10 +37,21 @@ struct Stil {
     var leiste: UIColor { papier }
     var marke: UIColor { aktion }
     var aufMarke: UIColor { aufAktion }
+    var glas: UIColor { f(0xffffff, 0x162858).withAlphaComponent(dunkel ? 0.58 : 0.62) }
+    var glasrand: UIColor { f(0xffffff, 0xbed7ff).withAlphaComponent(dunkel ? 0.26 : 0.95) }
+    var eingabe: UIColor { f(0xffffff, 0x050e28).withAlphaComponent(dunkel ? 0.6 : 0.8) } // PIN-Feld auf Glas
+    // Kopf der Wertung, in beiden Darstellungen dunkel.
+    let kopf = UIColor(hex: 0x0b1e54)
+    let kopfEnde = UIColor(hex: 0x0d4a68)
+    let aufKopf = UIColor.white
+    let aufKopfLeise = UIColor(hex: 0xc9d6ea)
+    let aufKopfWarn = UIColor(hex: 0xffa08a)
     let alarm = UIColor(hex: 0xb3361e)
 
     /// Logo oder Haken in den Farben des gewählten Schemas.
-    func bild(_ name: String) -> UIImage? { UIImage(named: name, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: dunkel ? .dark : .light)) }
+    func bild(_ name: String, aufDunkel: Bool? = nil) -> UIImage? { UIImage(named: name, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: aufDunkel ?? dunkel ? .dark : .light)) }
+    /// Raster: `n` mal 8 pt, wächst mit der Schrift.
+    func r(_ n: Double) -> CGFloat { (CGFloat(n * 8 / 18) * em).rounded() }
     func e(_ x: Double) -> CGFloat { (CGFloat(x) * em).rounded() }
     @MainActor func faerbe(_ v: UIView, _ grund: UIColor, _ rand: UIColor = .clear, _ radius: Double = 0, _ dick: CGFloat = 1) {
         v.backgroundColor = grund
@@ -392,7 +410,7 @@ final class Knopf: UIButton {
             k.background.strokeWidth = 1
         }
         k.cornerStyle = .fixed
-        k.background.cornerRadius = 8
+        k.background.cornerRadius = 16
         k.titleAlignment = .center
         k.titleLineBreakMode = .byWordWrapping
         k.contentInsets = NSDirectionalEdgeInsets(top: s.e(0.3), leading: s.e(art == .schlicht ? 0.4 : 1), bottom: s.e(0.3), trailing: s.e(art == .schlicht ? 0.4 : 1))
