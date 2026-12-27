@@ -79,26 +79,6 @@ QString zahl(double x)
 
 } // namespace
 
-Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk)
-{
-    Turnier t;
-    t.id = naechsteId(v.turniere);
-    t.datum = v.datumVon;
-    if (regelwerk && !regelwerk->wettbewerbsarten.empty()) {
-        const Wettbewerbsart &wa = regelwerk->wettbewerbsarten.front();
-        t.wettbewerbsart = wa.name;
-        t.turnierform = "OT";
-        t.startgruppe = "Hauptgruppe";
-        t.startklasse = "D";
-        t.turnierart = "Standard";
-        if (const Turnierart *art = wa.turnierart(t.turnierart))
-            t.taenze = art->taenze;
-    }
-    if (v.flaechen.size() == 1)
-        t.flaecheId = v.flaechen.front().id;
-    return t;
-}
-
 // ---------------------------------------------------------------------------
 // Turniere
 // ---------------------------------------------------------------------------

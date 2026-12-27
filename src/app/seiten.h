@@ -99,9 +99,6 @@ struct Kontext {
     std::function<bool(QString *fehler)> sichereVorErsetzen;
 };
 
-// Neues Turnier mit Vorbelegung aus dem Regelwerk (noch nicht eingefügt).
-Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk);
-
 // Letzte Endrunde des Turniers oder nullptr.
 Runde *endrunde(Turnier &t);
 const Runde *endrunde(const Turnier &t);

@@ -1581,7 +1581,7 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
         if (neu != alt && t->taenze == alt)
             setzeTaenze(*t, neu);
     } else if (box == m_startklasse) {
-        wechsleStartklasse(*t, wettbewerbsart(), wert); // Klasse E: ein Tanz, zu wählen
+        wechsleStartklasse(*t, wettbewerbsart(), wert); // Tänze folgen der Klasse, eigene Auswahl bleibt
     } else if (box == m_turnierart) {
         t->turnierart = wert;
         const Wettbewerbsart *wa = wettbewerbsart();

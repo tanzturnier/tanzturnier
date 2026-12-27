@@ -1,4 +1,4 @@
-// Klasse E: ein Tanz je Turnier (TSO F I 3.2 „E: ein Tanz aus LW, TG, WW, SF,
+// Tänze je Startklasse, vor allem Klasse E: ein Tanz je Turnier (TSO F I 3.2 „E: ein Tanz aus LW, TG, WW, SF,
 // QS, SB, CC, RB, PD, JV“, ebenso 4.9.2). Regeldaten, Vorbelegung, Hinweis im
 // Ablauf, ESV-Import, ältere eingebettete Regelstände.
 
@@ -14,6 +14,7 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <tuple>
 
 using namespace tz;
 
@@ -179,6 +180,28 @@ private slots:
         QCOMPARE(c.taenze, kLatein);
     }
 
+    // „Neues Turnier“: Hauptgruppe D Standard, ohne Tanzhinweis im Schritt Prüfung.
+    void vorlage()
+    {
+        for (const char *fassung : {"2026", "2027"}) {
+            const Regelwerk &r = tso(fassung);
+            Veranstaltung v;
+            v.datumVon = "2027-03-01";
+            v.turniere.push_back(turnier("C", "Latein", kLatein));
+            const Turnier t = vorlageTurnier(v, &r);
+            QCOMPARE(t.id, 2);
+            QCOMPARE(t.datum, v.datumVon);
+            QCOMPARE(t.startgruppe, std::string("Hauptgruppe"));
+            QCOMPARE(t.startklasse, std::string("D"));
+            QCOMPARE(t.turnierart, std::string("Standard"));
+            QCOMPARE(t.taenze, (L{"Langsamer Walzer", "Tango", "Slowfox", "Quickstep"}));
+            const Wettbewerbsart *w = r.wettbewerbsart(t.wettbewerbsart);
+            QVERIFY(w);
+            QCOMPARE(tanzhinweis(*w, t), std::string());
+        }
+        QVERIFY(vorlageTurnier({}, nullptr).taenze.empty());
+    }
+
     void klassenwechsel()
     {
         const Wettbewerbsart &w = einzel("2027");
@@ -187,17 +210,35 @@ private slots:
             return t.startklasse == klasse ? t.taenze : L{"Klasse nicht gesetzt"};
         };
         const L d{"Langsamer Walzer", "Tango", "Slowfox", "Quickstep"};
-        QCOMPARE(nach(turnier("D", "Standard", kStandard), "E"), L{}); // neues Turnier: D mit allen fünf
+        QCOMPARE(nach(turnier("D", "Standard", kStandard), "E"), L{}); // D mit allen fünf (Vorlage bis 2026-12-27)
         QCOMPARE(nach(turnier("D", "Standard", d), "E"), L{});
         QCOMPARE(nach(turnier("C", "Standard", {"Tango", "Slowfox"}), "E"), (L{"Tango", "Slowfox"})); // eigene Wahl bleibt
         QCOMPARE(nach(turnier("E", "Standard", {}), "D"), d);
         QCOMPARE(nach(turnier("E", "Standard", {"Tango"}), "C"), kStandard);
-        // Ohne Klasse E ändert der Wechsel die Tänze wie bisher nicht.
-        QCOMPARE(nach(turnier("C", "Standard", kStandard), "D"), kStandard);
-        QCOMPARE(nach(turnier("D", "Standard", d), "C"), d);
-        Turnier r = turnier("D", "Standard", d);
-        r.runden.emplace_back();
-        QCOMPARE(nach(r, "E"), d);
+        // Zwischen D und den höheren Klassen
+        const L dLatein{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"};
+        for (const char *klasse : {"C", "B", "A", "S"}) {
+            QCOMPARE(nach(turnier(klasse, "Standard", kStandard), "D"), d);
+            QCOMPARE(nach(turnier("D", "Standard", d), klasse), kStandard);
+            QCOMPARE(nach(turnier(klasse, "Latein", kLatein), "D"), dLatein);
+            QCOMPARE(nach(turnier("D", "Latein", dLatein), klasse), kLatein);
+        }
+        QCOMPARE(nach(turnier("D", "Standard", kStandard), "C"), kStandard);
+        // Eigene Auswahl bleibt, auch eine leere und die vier Tänze der D in einer C.
+        for (const L &wahl : {L{"Tango", "Slowfox"}, L{}, d})
+            QCOMPARE(nach(turnier("C", "Standard", wahl), "D"), wahl);
+        for (const L &wahl : {L{"Tango", "Slowfox"}, L{}})
+            QCOMPARE(nach(turnier("D", "Standard", wahl), "C"), wahl);
+        // Gleiche Vorgabe oder dieselbe Klasse noch einmal gewählt: nichts ändert sich.
+        QCOMPARE(nach(turnier("C", "Standard", d), "B"), d);
+        QCOMPARE(nach(turnier("D", "Standard", kStandard), "D"), kStandard);
+        QCOMPARE(nach(turnier("E", "Standard", {"Tango"}), "E"), L{"Tango"});
+        // Mit angelegten Runden bleibt alles stehen.
+        for (const auto &[von, zu, taenze] : {std::tuple{"D", "E", d}, std::tuple{"D", "C", d}, std::tuple{"C", "D", kStandard}}) {
+            Turnier r = turnier(von, "Standard", taenze);
+            r.runden.emplace_back();
+            QCOMPARE(nach(r, zu), taenze);
+        }
         Turnier ohne = turnier("D", "Standard", d);
         wechsleStartklasse(ohne, nullptr, "E");
         QCOMPARE(ohne.startklasse, std::string("E"));
