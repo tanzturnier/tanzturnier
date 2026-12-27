@@ -36,6 +36,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QPointer>
 #include <QTimer>
 
 #include <cmath>
@@ -454,10 +455,15 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
     };
     const auto sage = [&pruefe](bool ok, const QString &was) { pruefe(ok, QStringLiteral("Assistent: ") + was); };
     QTemporaryDir ort;
-    // Ein modaler Dialog hielte den Test für immer an.
+    // Ein modaler Dialog hielte den Test für immer an. Rückfragen, die der Test selbst beantwortet, stehen nur kurz:
+    // Gemeldet wird erst, was zwei Takte lang offen ist.
     QTimer wache;
-    QObject::connect(&wache, &QTimer::timeout, [&sage] {
-        if (auto *m = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+    QPointer<QDialog> zuletzt;
+    QObject::connect(&wache, &QTimer::timeout, [&sage, &zuletzt] {
+        auto *m = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (m != std::exchange(zuletzt, m))
+            return;
+        if (m) {
             auto *box = qobject_cast<QMessageBox *>(m);
             sage(false, QStringLiteral("unerwarteter Dialog „%1“ %2").arg(m->windowTitle(), box ? box->text() : QString()));
             m->reject();
