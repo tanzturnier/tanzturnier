@@ -70,16 +70,35 @@ class AblaufTest {
     @Test fun startseiteZeigtKennungUndFreigabe() {
         val a = starte()
         val z = a.zentrale
-        assertTrue(texte(a).any { it.startsWith("Digi ${z.digi}") })
+        assertTrue(texte(a).containsAll(listOf(z.digi, BuildConfig.VERSION_NAME)))
         assertFalse("ohne Freigabe keine PIN", felder(a.window.decorView).any())
         val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
         z.gefunden(r, SystemClock.elapsedRealtime())
         a.offen(r)
         a.nachricht(r, mapOf("art" to "hallo", "rechner" to "Saal 1"))
         a.nachricht(r, mapOf("art" to "stand", "turniere" to listOf(mapOf("name" to "Hgr S Standard", "flaeche" to "Fläche A"))))
-        assertTrue(texte(a).contains("Hgr S Standard\nFläche A, Saal 1"))
+        assertTrue(texte(a).containsAll(listOf("Hgr S Standard", "Fläche A, Saal 1")))
         assertEquals(1, felder(a.window.decorView).size)
         assertTrue("ab jetzt gesperrt", e.eingerichtet)
+    }
+
+    /** Sucht noch, 30 Sekunden vergeblich, gefunden, Verbindung weg: Die Startseite sagt jedes Mal, woran es liegt. */
+    @Test fun startseiteSagtObEinTurnierrechnerDaIst() {
+        val a = starte()
+        fun sagt(vararg x: Int) = assertTrue("${texte(a)}", texte(a).containsAll(x.map { app.getString(it) }))
+        sagt(R.string.sucht, R.string.noch_keiner)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(33))
+        sagt(R.string.kein_rechner, R.string.suche_weiter, R.string.nicht_gefunden)
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        a.zentrale.gefunden(r, SystemClock.elapsedRealtime())
+        a.offen(r)
+        a.nachricht(r, mapOf("art" to "hallo", "rechner" to "Saal 1"))
+        a.nachricht(r, mapOf("art" to "stand", "turniere" to emptyList<Any>()))
+        sagt(R.string.wartet)
+        assertTrue(texte(a).contains("Saal 1"))
+        a.getrennt(r)
+        laeuft()
+        sagt(R.string.sucht, R.string.noch_keiner)
     }
 
     /** Nach Absturz oder Neustart steht die Maske wieder da und nimmt Eingaben an, auch ohne Turnierrechner. */
@@ -106,7 +125,7 @@ class AblaufTest {
         laeuft()
         assertNull(a.zentrale.wertung)
         assertNull(a.wertung)
-        assertTrue(texte(a).any { it.startsWith("Digi ") })
+        assertTrue(texte(a).contains(a.zentrale.digi))
         assertNotNull(ablage.lies("${r.k}/4/bogen/v/k"))
     }
 

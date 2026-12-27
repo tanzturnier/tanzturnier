@@ -6,7 +6,6 @@
     <string name="adresse_ungueltig">Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8190.</string>
     <string name="verbinde">Verbinde mit %1$s …</string>
     <string name="nicht_erreichbar_text">%1$s antwortet nicht. WLAN prüfen. Die App versucht es von selbst weiter.</string>
-    <string name="menue_hinweis">Turnierleitung: fünfmal kurz oben links tippen, um das Menü zu öffnen.</string>
     <string name="pin">PIN</string>
     <string name="pin_eingeben">Freigabe-PIN eingeben</string>
     <string name="pin_falsch">Falsche PIN</string>
@@ -38,8 +37,16 @@
     <string name="pin_unbekannt">Diese PIN gehört zu keinem freigegebenen Turnier.</string>
     <string name="pin_niemand">Kein Turnierrechner hat geantwortet. Bitte noch einmal versuchen.</string>
     <string name="wo_werten">Wo wird gewertet?</string>
-    <string name="verbunden">Verbunden: %1$s</string>
-    <string name="fest_bei">Fest gebunden an %1$s</string>
-    <string name="unbekannt">–</string>
-    <string name="fuss">Digi %1$s\nIP %2$s · WLAN %3$s · Signal %4$s</string>
+    <string name="pin_hinweis">Von der PIN-Liste. Das Turnier findet die App selbst.</string>
+    <string name="freigegeben">Freigegebene Turniere</string>
+    <string name="kein_rechner">Kein Turnierrechner gefunden</string>
+    <string name="z_rechner">Turnierrechner</string>
+    <string name="z_digi">Digi</string>
+    <string name="z_ip">IP-Adresse</string>
+    <string name="z_version">Version</string>
+    <string name="noch_keiner">noch keiner gefunden</string>
+    <string name="nicht_gefunden">nicht gefunden</string>
+    <string name="fest_an">%1$s, fest gebunden</string>
+    <string name="fest_weg">%1$s, keine Verbindung</string>
+    <string name="suche_weiter">Die Suche läuft weiter. Bitte prüfen, ob das Gerät im WLAN des Turniers ist. Sonst die Turnierleitung holen.</string>
 </resources>

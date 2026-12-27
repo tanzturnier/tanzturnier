@@ -125,8 +125,7 @@ final class Maske: UIView {
         s = Stil(dunkel: dunkel, em: quer ? min(em, max(18, hoch / 18)) : w.ansicht == .ajs || w.ansicht == .punkte ? min(em, max(18, breit / 16)) : em)
         overrideUserInterfaceStyle = e.schema == "auto" ? .unspecified : dunkel ? .dark : .light // Rollbalken
         buehne.subviews.forEach { $0.removeFromSuperview() }
-        // Wo eine Liste steht, liegt sie wie in den Einstellungen auf grauem Grund.
-        grund = [.start, .uebersicht].contains(w.ansicht) ? s.gruppiert : s.papier
+        grund = s.papier
         backgroundColor = grund
         kopfleiste = UIView()
         kopfleiste.backgroundColor = s.leiste
@@ -214,7 +213,7 @@ final class Maske: UIView {
     private let striche = [UIView(), UIView()]
     private func linie(unter y: CGFloat, _ i: Int, _ weg: Bool = false) {
         if striche[i].superview !== buehne { buehne.addSubview(striche[i]) }
-        striche[i].backgroundColor = s.linie
+        striche[i].backgroundColor = s.haar
         striche[i].isHidden = weg
         striche[i].frame = CGRect(x: 0, y: y, width: bounds.width, height: 1)
     }
@@ -231,14 +230,22 @@ final class Maske: UIView {
         titel.minimumScaleFactor = 0.7
         let wer = einzeilig(text(w.wr?.name ?? "", 0.8, s.leise))
         let stand = einzeilig(text("", 0.8, s.leise))
+        var zuletzt = ""
         zeiten.append { [unowned self] in
             let aus = w.verbindung == .aus
             stand.textColor = aus ? s.fehler : s.leise
-            schreibe(stand, t(w.verbindungstext))
+            let neu = t(w.verbindungstext)
+            if neu != zuletzt {
+                zuletzt = neu
+                stand.attributedText = mitHaken(neu, stand)
+                stand.accessibilityLabel = neu
+                verschoben = true
+            }
         }
         let kennung = w.wr?.kennung ?? ""
         let wr = Knopf(s, .normal, hoch: quer ? 2.4 : 3.2, kennung.isEmpty ? "Aa" : "") { [unowned self] in zeigeEinstellungen() }
         if !kennung.isEmpty { wr.beschrifte(kennung, klein: "Aa", groesse: quer ? 1.3 : 1.8) }
+        wr.configuration?.baseForegroundColor = s.tinte
         wr.accessibilityLabel = [kennung, t("einstellungen")].filter { !$0.isEmpty }.joined(separator: ", ")
         let rechts = Zeile.Teil(v: wr, breite: .fest(s.e(quer ? 3.8 : 3.4)), links: s.e(0.7))
         if quer {
@@ -274,13 +281,13 @@ final class Maske: UIView {
                 let voll = i < w.pin.count
                 v.text = voll ? "•" : ""
                 v.layer.masksToBounds = true
-                s.faerbe(v, s.papier, voll ? s.akzent : s.linie, 0.4, 2)
+                s.faerbe(v, s.papier, voll ? s.aktion : s.linie, 0.44, 2)
             }
         }
         if let m = w.meldung { meldung(m, "fehler") }
         let tasten = Raster(3, luecke: s.e(0.4))
         func taste(_ x: String, _ hilfe: String? = nil, _ tu: @escaping () -> Void) {
-            let k = Taste(s, 0.5, 1.6, 3.4, x, tu)
+            let k = Taste(s, 0.44, 1.6, 3.4, x, tu)
             k.hilfe = hilfe
             k.faerbe(s.band, .clear, s.tinte)
             tasten.addSubview(k)
@@ -292,7 +299,7 @@ final class Maske: UIView {
         inhalt.dazu(tasten, s.e(0.6))
     }
 
-    /// Liste wie in den Einstellungen: Zeilen auf einer Fläche, dazwischen eine eingerückte Linie.
+    /// Liste mit Haarlinien.
     private func tafel() -> Tafel { Tafel(s) }
     private func listenzeile(_ links: UIView, _ rechts: UILabel, _ tu: (() -> Void)?) -> UIView {
         rechts.textAlignment = .right
@@ -301,7 +308,7 @@ final class Maske: UIView {
         pfeil.contentMode = .right
         pfeil.isHidden = tu == nil
         let zeile = Zeile([.init(v: links, breite: .teil(1)), .init(v: rechts, breite: .wunsch, links: s.e(0.5)), .init(v: pfeil, breite: .fest(s.e(1)), links: s.e(0.2), hoch: s.e(1))])
-        zeile.rand = UIEdgeInsets(top: s.e(0.55), left: s.e(0.9), bottom: s.e(0.55), right: s.e(0.8))
+        zeile.rand = UIEdgeInsets(top: s.e(0.55), left: 0, bottom: s.e(0.55), right: 0)
         zeile.mindesthoehe = s.e(2.8)
         return tu.map { Tippzeile(zeile, "", $0) } ?? zeile
     }
@@ -309,9 +316,30 @@ final class Maske: UIView {
     private func abgesendet(_ r: Runde) {
         let b = w.bogen(r)
         erledigt {
-            if b.abgesendet { gross("✓ " + t("gesendet")) } else {
-                let warten = gross(t(w.wartetext))
-                immer.append { [unowned self] in schreibe(warten, t(w.wartetext)) }
+            if b.abgesendet {
+                let haken = UIImageView(image: s.bild("Haken"))
+                haken.contentMode = .scaleAspectFit
+                let h = s.e(quer ? 3.5 : 6.4)
+                let bb = haken.image.map { h * $0.size.width / max(1, $0.size.height) } ?? h
+                inhalt.dazu(Zeile([.init(v: haken, breite: .fest(bb), hoch: h)]), s.e(quer ? 0 : 0.8))
+            }
+            let titel = ueberschrift(text(b.abgesendet ? t("gesendet") : " ", 1.9, s.tinte, true))
+            inhalt.dazu(titel, s.e(0.8))
+            inhalt.dazu(text("\(texte.name(w.sprache, r.turnier, r.turnierEn)), \(texte.name(w.sprache, r.name, r.nameEn))", 0.95, s.tinte, true), s.e(0.7))
+            if let wr = w.wr { inhalt.dazu(text([wr.kennung, wr.name].filter { !$0.isEmpty }.joined(separator: ", "), 0.95, s.tinte)) }
+            if !b.abgesendet {
+                let hinweis = text("", 0.95, s.tinte)
+                inhalt.dazu(hinweis, s.e(0.7))
+                inhalt.dazu(Laufstreifen(s), s.e(1.2))
+                // Kurz nach dem Tipp ist das normal; erst ohne Verbindung oder bei einem Fehler wird es zur Warnung.
+                zeiten.append { [unowned self] in
+                    let fehler = w.wartetext.schluessel != "ausstehend"
+                    let aus = fehler || w.verbindung == .aus
+                    schreibe(titel, t(aus ? Satz("nochNichtUebertragen") : w.wartetext))
+                    titel.textColor = aus ? s.warn : s.tinte
+                    schreibe(hinweis, fehler ? t(w.wartetext) : aus ? t("nochNichtUebertragenHinweis") : "")
+                    hinweis.isHidden = hinweis.text?.isEmpty != false
+                }
             }
             if let summe = w.summe(r) {
                 leise(t("pruefsumme"))
@@ -325,7 +353,7 @@ final class Maske: UIView {
                 let rest = leise("")
                 zeiten.append { [unowned self] in if let n = w.restBisRueckkehr { schreibe(rest, t("zurueckIn", n)) } }
             } else if w.hatNaechste { inhalt.dazu(knopf(t("naechste"), .haupt) { [w] in w.naechsteRunde() }, s.e(1)) }
-            else { leise(t("wartenHinweis")) }
+            else if b.abgesendet { leise(t("wartenHinweis")) }
         }
     }
 
@@ -342,7 +370,7 @@ final class Maske: UIView {
         else if r.kreuzvorgabe > 0 { inhalt.dazu(text(t("kreuzeOhneVorgabe", r.kreuzvorgabe), 1, s.tinte)) }
         if let wr = w.wr {
             let kennung = mitte(text(wr.kennung, 1.9, s.tinte, true))
-            s.faerbe(kennung, s.liste, .clear, 0.5)
+            s.faerbe(kennung, s.papier, s.linie, 0.44)
             kennung.layer.masksToBounds = true
             inhalt.dazu(Zeile([.init(v: kennung, breite: .fest(s.e(3.4)), hoch: s.e(3)), .init(v: text(wr.name, 1.1, s.tinte, true), breite: .teil(1), links: s.e(0.8))]), s.e(0.8))
         }
@@ -389,9 +417,8 @@ final class Maske: UIView {
     }
     private func angaben(_ r: Runde, _ i: Int, _ heat: String? = nil, _ gruppe: [Int]? = nil) { inhalt.dazu(angabentext(r, i, heat, gruppe)) }
     private func band(_ links: String, _ rechts: String) -> UIView {
-        let z = Zeile([.init(v: ueberschrift(text(links, 1.05, s.tinte, true)), breite: .teil(1)), .init(v: einzeilig(text(rechts, 0.88, s.tinte)), breite: .wunsch, links: s.e(0.6))])
-        z.rand = UIEdgeInsets(top: s.e(0.35), left: s.e(0.6), bottom: s.e(0.35), right: s.e(0.6))
-        z.backgroundColor = s.band
+        let z = Zeile([.init(v: ueberschrift(text(links, 1.05, s.tinte, true)), breite: .teil(1)), .init(v: einzeilig(text(rechts, 0.88, s.leise)), breite: .wunsch, links: s.e(0.6))])
+        z.rand = UIEdgeInsets(top: s.e(0.35), left: 0, bottom: s.e(0.35), right: 0)
         return z
     }
     /// Feld im Raster: eckig, mit dünner Linie, die es mit den Nachbarn teilt.
@@ -449,10 +476,10 @@ final class Maske: UIView {
         func an(_ nr: Int) -> Bool { w.bogen(r).werte[i][r.spalte(nr)] == 1 }
         for (n, gruppe) in alle.enumerated() where seiten == 1 || n == w.heat {
             if alle.count > 1 { inhalt.dazu(band(t("heatVon", n + 1, alle.count), t("paare", gruppe.filter { !aus.contains($0) }.count)), s.e(n > 0 && seiten == 1 ? 0.9 : 0.5)) }
-            let raster = Raster(0, mindest: nummernbreite(r, text("", gross ? 2 : 1.6, s.tinte, true), gross ? 6 : 3.4), luecke: -1)
+            let raster = Raster(0, mindest: nummernbreite(r, text("", gross ? 2 : 1.6, s.tinte, true), gross ? 6 : r.startnummern.count <= 24 ? 4.4 : 3.4), luecke: -1) // große Felder, solange es nicht ums Rollen geht
             for nr in gruppe {
                 let fehlt = aus.contains(nr)
-                let k = feld(gross ? 2 : 1.6, gross ? 4.4 : 3.4, "\(nr)") { [w] in w.kreuz(nr) }
+                let k = feld(gross ? 2 : 1.6, gross ? 4.9 : 3.4, "\(nr)") { [w] in w.kreuz(nr) }
                 k.eckzeichen = "✕"
                 if fehlt { streiche(k.schrift); k.hilfe = "\(nr), \(t("ausgefallen"))" }
                 immer.append { [unowned self] in
@@ -521,7 +548,7 @@ final class Maske: UIView {
                 let st = stand()
                 schreibe(unten, st.ok ? "" : t(st.zuViele ? "zuViel" : "zuWenig"))
                 unten.isHidden = st.ok
-                return (st.ok ? "✓" : "\(abs(st.v - st.n))", st.ok ? s.gut : st.zuViele ? s.fehler : s.tinte)
+                return (st.ok ? "✓" : "\(abs(st.v - st.n))", st.ok ? s.gut : st.zuViele ? s.fehler : st.n > 0 ? s.warn : s.tinte)
             }
         }
         let leiste = Zeile(teile)
@@ -641,8 +668,12 @@ final class Maske: UIView {
 
     /// Handy quer: `darueber` steht links neben den Knöpfen, sonst darüber.
     private func fussknoepfe(_ links: UIView?, _ rechts: Knopf, _ darueber: UIView? = nil) {
+        (links as? Knopf)?.mindestbreite = s.e(4)
         rechts.mindestbreite = s.e(weit && !quer ? 16 : 9)
-        let knoepfe = Zeile((links.map { [.init(v: $0, breite: .wunsch)] } ?? []) + [.init(v: UIView(), breite: .teil(1), hoch: 0), .init(v: rechts, breite: .wunsch, links: s.e(0.4))])
+        let knoepfe = Zeile((links.map { [Zeile.Teil(v: $0, breite: .wunsch)] } ?? []) +
+            // Neben einem Zähler nur so breit wie nötig, sonst füllt der Knopf die Zeile.
+            (links == nil || links is Knopf ? [Zeile.Teil(v: rechts, breite: .teil(1), links: s.e(links == nil ? 0 : 0.4))]
+                : [Zeile.Teil(v: UIView(), breite: .teil(1), hoch: 0), Zeile.Teil(v: rechts, breite: .wunsch, links: s.e(0.4))]))
         let hoch = s.e(quer ? 0.25 : 0.45)
         knoepfe.rand = UIEdgeInsets(top: hoch, left: s.e(0.4), bottom: hoch, right: s.e(0.7))
         guard let darueber else { fuss.dazu(knoepfe); return }
@@ -679,7 +710,7 @@ final class Maske: UIView {
             return l
         })])
         for (i, g) in r.gebiete.enumerated() {
-            tafel.dazu(reihe(zelle(g.kuerzel, 1, s.band), hoehe, r.folge.map { nr in aus.contains(nr) ? zelle("", 1, s.band) : punkttaste(r, Punktfeld(nr: nr, gebiet: i)) }), -1)
+            tafel.dazu(reihe(zelle(g.kuerzel, 1, s.band), hoehe, r.folge.map { nr in aus.contains(nr) ? zelle("", 1, s.gesperrt) : punkttaste(r, Punktfeld(nr: nr, gebiet: i)) }), -1)
         }
         tafel.dazu(reihe(zelle("Σ", 1.1, s.band), rand, r.folge.map { nr in
             let l = zelle("", 1.1, s.band)
@@ -821,13 +852,13 @@ final class Maske: UIView {
     private func ajsKachel(_ r: Runde, _ a: AjsVorgabe, _ nr: Int, _ anzahl: Int, _ gross: Bool, _ fehlt: Bool) -> UIView {
         let nummer = mitte(text("\(nr)", 1.5, s.tinte, true))
         nummer.isAccessibilityElement = fehlt
-        s.faerbe(nummer, fehlt ? s.band : s.papier, s.linie)
+        s.faerbe(nummer, fehlt ? s.gesperrt : s.papier, s.linie)
         let oben = Zeile([.init(v: nummer, breite: .teil(1), hoch: s.e(2.1))])
         if fehlt {
             nummer.textColor = s.leise
             streiche(nummer)
             let hinweis = mitte(einzeilig(text(t("ausgefallen"), 0.72, s.leise)))
-            s.faerbe(hinweis, s.band, s.linie)
+            s.faerbe(hinweis, s.gesperrt, s.linie)
             return Spalte([oben, Zeile([.init(v: hinweis, breite: .teil(1), hoch: s.e(gross ? 3.6 : 2.8))])], abstand: -1)
         }
         immer.append { [unowned self] in
@@ -966,9 +997,9 @@ final class Maske: UIView {
     private func ziffern(_ n: Nummernfeld) -> UIView {
         let anzeige = mitte(text(n.text, 1.6, s.tinte, true))
         anzeige.layer.masksToBounds = true
-        s.faerbe(anzeige, s.papier, s.akzent, 0.4, 2)
+        s.faerbe(anzeige, s.papier, s.aktion, 0.44, 2)
         func taste(_ x: String, _ tu: @escaping () -> Void) -> Taste {
-            let k = Taste(s, 0.5, 1.35, 2.9, x) { [unowned self] in
+            let k = Taste(s, 0.44, 1.35, 2.9, x) { [unowned self] in
                 if ProcessInfo.processInfo.systemUptime < dialogAb { return }
                 tu()
                 anzeige.text = n.text
@@ -1014,7 +1045,10 @@ final class Maske: UIView {
     private func auswahlleiste<T: Equatable>(_ jetzt: T, _ moeglich: [(T, String)], _ setze: @escaping (T) -> Void) -> UIView {
         let leiste = UISegmentedControl(items: moeglich.map { $0.1 })
         leiste.selectedSegmentIndex = moeglich.firstIndex { $0.0 == jetzt } ?? UISegmentedControl.noSegment
-        leiste.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: s.e(0.9), weight: .medium)], for: .normal)
+        leiste.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: s.e(0.9), weight: .medium), .foregroundColor: s.tinte], for: .normal)
+        leiste.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: s.e(0.9), weight: .semibold), .foregroundColor: s.aufAkzent], for: .selected)
+        leiste.selectedSegmentTintColor = s.akzent
+        leiste.backgroundColor = s.band
         leiste.addAction(UIAction { [unowned leiste] _ in if moeglich.indices.contains(leiste.selectedSegmentIndex) { setze(moeglich[leiste.selectedSegmentIndex].0) } }, for: .valueChanged)
         return Zeile([.init(v: leiste, breite: .teil(1), hoch: max(44, s.e(2.4)))])
     }
@@ -1067,6 +1101,16 @@ final class Maske: UIView {
     }
     /// Zeittext: Nur wenn er sich ändert, wird neu angeordnet.
     private func schreibe(_ l: UILabel, _ x: String) { if l.text != x { l.text = x; verschoben = true } }
+    /// „✓“ am Anfang als Haken aus dem Logo; vorgelesen wird weiter der Text.
+    private func mitHaken(_ x: String, _ l: UILabel) -> NSAttributedString {
+        let art: [NSAttributedString.Key: Any] = [.font: l.font as Any, .foregroundColor: l.textColor as Any]
+        guard x.hasPrefix("✓"), let bild = s.bild("Haken") else { return NSAttributedString(string: x, attributes: art) }
+        let anhang = NSTextAttachment(image: bild)
+        anhang.bounds = CGRect(x: 0, y: 0, width: s.e(0.85), height: s.e(0.85) * bild.size.height / bild.size.width)
+        let neu = NSMutableAttributedString(attachment: anhang)
+        neu.append(NSAttributedString(string: String(x.dropFirst()), attributes: art))
+        return neu
+    }
     private func einzeilig(_ l: UILabel) -> UILabel { l.numberOfLines = 1; l.lineBreakMode = .byTruncatingTail; return l }
     private func mitte(_ l: UILabel) -> UILabel { l.textAlignment = .center; return l }
     private func fest(_ l: UILabel) -> UILabel { l.font = .monospacedSystemFont(ofSize: l.font.pointSize, weight: .bold); return l }
@@ -1092,6 +1136,9 @@ final class Maske: UIView {
     private func meldung(_ x: Satz, _ art: String) {
         let fehler = art == "fehler"
         inhalt.dazu(kasten(text(t(x), 1.0, fehler ? s.fehler : s.tinte, fehler), fehler: fehler), s.e(0.4))
+        let luft = Zeile([])
+        luft.mindesthoehe = s.e(0.4)
+        inhalt.dazu(luft)
         ansagen.append(t(x))
     }
     private func kasten(_ l: UILabel, fehler: Bool) -> Spalte {
@@ -1119,7 +1166,7 @@ private final class Dialogflaeche: UIView {
         super.init(frame: .zero)
         backgroundColor = UIColor(white: 0, alpha: 0.4)
         accessibilityViewIsModal = true
-        s.faerbe(kasten, s.dunkel ? s.leiste : s.papier, .clear)
+        s.faerbe(kasten, s.dunkel ? s.band : s.papier, .clear)
         kasten.layer.cornerRadius = 14
         kasten.layer.cornerCurve = .continuous
         addSubview(kasten)
@@ -1149,27 +1196,25 @@ private final class Dialogflaeche: UIView {
     }
 }
 
-/// Liste wie in den Einstellungen des Systems.
+/// Zeilen mit Haarlinien darüber, dazwischen und darunter.
 private final class Tafel: UIView {
     private let s: Stil
     private let zeilen = Spalte()
     init(_ s: Stil) {
         self.s = s
         super.init(frame: .zero)
-        backgroundColor = s.liste
-        layer.cornerRadius = 10
-        layer.cornerCurve = .continuous
-        layer.masksToBounds = true
         addSubview(zeilen)
+        linie()
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
     func dazu(_ v: UIView) {
-        if !zeilen.istLeer {
-            let l = UIView()
-            l.backgroundColor = s.linie
-            zeilen.dazu(Zeile([.init(v: l, breite: .teil(1), links: s.e(0.9), hoch: 0.5)]))
-        }
         zeilen.dazu(v)
+        linie()
+    }
+    private func linie() {
+        let l = UIView()
+        l.backgroundColor = s.haar
+        zeilen.dazu(Zeile([.init(v: l, breite: .teil(1), hoch: 1)]))
     }
     override func sizeThatFits(_ size: CGSize) -> CGSize { zeilen.sizeThatFits(size) }
     override func layoutSubviews() { super.layoutSubviews(); zeilen.frame = bounds }

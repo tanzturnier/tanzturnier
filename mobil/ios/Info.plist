@@ -13,6 +13,7 @@
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>LSRequiresIPhoneOS</key><true/>
+	<key>DigiFassung</key><string>$(DIGI_SOFTWARE)</string>
 	<key>DigiWlanName</key><string>$(DIGI_WLANNAME)</string>
 	<key>NSBonjourServices</key><array><string>_tanzdigi._tcp</string></array>
 	<key>NSLocationWhenInUseUsageDescription</key><string>Nur um den Namen des WLANs anzuzeigen. Der Standort wird nicht gespeichert oder gesendet.</string>
@@ -31,7 +32,7 @@
 			</array>
 		</dict>
 	</dict>
-	<key>UILaunchScreen</key><dict/>
+	<key>UILaunchScreen</key><dict><key>UIColorName</key><string>Grund</string></dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

@@ -8,28 +8,32 @@ struct Stil {
     let dunkel: Bool
     let em: CGFloat
     private func f(_ hell: Int, _ nacht: Int) -> UIColor { UIColor(hex: dunkel ? nacht : hell) }
-    /// Systemfarbe im gewählten Schema, auch für Rahmen.
-    private func f(_ system: UIColor) -> UIColor { system.resolvedColor(with: UITraitCollection(userInterfaceStyle: dunkel ? .dark : .light)) }
-    // Blau ist, was der Wertungsrichter eingetragen hat, Gelb das Feld, in das gerade geschrieben wird, Rot nur für Fehler.
-    var papier: UIColor { f(.systemBackground) }
-    var gruppiert: UIColor { f(.systemGroupedBackground) }          // hinter Listen
-    var liste: UIColor { f(.secondarySystemGroupedBackground) }
-    var leiste: UIColor { dunkel ? f(.secondarySystemBackground) : f(.systemBackground) }
-    var tinte: UIColor { f(.label) }
-    var leise: UIColor { f(0x5c5c61, 0xaeaeb2) }
-    var linie: UIColor { f(.systemGray3) }
-    var akzent: UIColor { f(.systemBlue) }
-    let aufAkzent = UIColor.white
-    var gut: UIColor { f(0x1b6b3c, 0x7fd3a0) }
-    var warn: UIColor { f(0x8a4b00, 0xf3bd6b) }
-    var warnFlaeche: UIColor { f(0xfdeccb, 0x41321a) }
-    var fehler: UIColor { f(0xc4161c, 0xff8a84) }
-    var fehlerFlaeche: UIColor { f(0xfbe0df, 0x4a2220) }
-    var band: UIColor { f(.systemGray5) }
-    var marke: UIColor { f(.systemYellow) }
-    let aufMarke = UIColor.black
-    let alarm = UIColor(hex: 0xb3141d)
+    // Farben des Logos und der Download-Seite: Marineblau (dunkel: hell) ist Schrift und alles, was der Wertungsrichter eingetragen hat.
+    // Petrol ist, was als Nächstes zu tun ist: Hauptknopf und das Feld, in das gerade geschrieben wird. Rot nur für Fehlendes und Fehler.
+    // Gold bleibt dem Haken aus dem Logo vorbehalten: gesichert, abgesendet.
+    var papier: UIColor { f(0xffffff, 0x0a1433) }
+    var tinte: UIColor { f(0x0b1e54, 0xeef2ff) }
+    var leise: UIColor { f(0x59617a, 0xa9b4d2) }
+    var linie: UIColor { f(0x7c86a0, 0x6a78a3) }      // Rand von Feldern und Knöpfen
+    var haar: UIColor { f(0xd9dee8, 0x28345c) }       // trennt nur
+    var akzent: UIColor { f(0x0b1e54, 0xdfe6fb) }
+    var aufAkzent: UIColor { f(0xffffff, 0x0b1e54) }
+    var aktion: UIColor { f(0x00797b, 0x3ab8b6) }
+    var aufAktion: UIColor { f(0xffffff, 0x06122e) }
+    var gut: UIColor { aktion }
+    var warn: UIColor { f(0xb3361e, 0xff9b85) }
+    var warnFlaeche: UIColor { f(0xfdf1d8, 0x3a3424) }
+    var fehler: UIColor { warn }
+    var fehlerFlaeche: UIColor { f(0xfbe0df, 0x4a2230) }
+    var gesperrt: UIColor { f(0xe8ecf3, 0x1b2853) }
+    var band: UIColor { f(0xeef1f6, 0x15214a) }
+    var leiste: UIColor { papier }
+    var marke: UIColor { aktion }
+    var aufMarke: UIColor { aufAktion }
+    let alarm = UIColor(hex: 0xb3361e)
 
+    /// Logo oder Haken in den Farben des gewählten Schemas.
+    func bild(_ name: String) -> UIImage? { UIImage(named: name, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: dunkel ? .dark : .light)) }
     func e(_ x: Double) -> CGFloat { (CGFloat(x) * em).rounded() }
     @MainActor func faerbe(_ v: UIView, _ grund: UIColor, _ rand: UIColor = .clear, _ radius: Double = 0, _ dick: CGFloat = 1) {
         v.backgroundColor = grund
@@ -258,7 +262,7 @@ final class Taste: UIControl {
         schrift.adjustsFontSizeToFitWidth = true
         schrift.minimumScaleFactor = 0.6
         beschrifte(text)
-        ecke.font = .boldSystemFont(ofSize: s.e(0.7))
+        ecke.font = .systemFont(ofSize: s.e(0.6), weight: .semibold)
         ecke.isHidden = true
         addSubview(schrift)
         addSubview(ecke)
@@ -273,7 +277,7 @@ final class Taste: UIControl {
         male()
     }
     private func male() {
-        let (grund, rand, farbe) = isEnabled ? soll : (s.band, radius == 0 ? s.linie : s.band, s.leise)
+        let (grund, rand, farbe) = isEnabled ? soll : (s.gesperrt, radius == 0 ? s.linie : s.gesperrt, s.leise)
         schrift.textColor = farbe
         ecke.textColor = farbe
         ecke.text = eckzeichen
@@ -378,12 +382,17 @@ final class Knopf: UIButton {
         super.init(frame: .zero)
         var k: UIButton.Configuration
         switch art {
-        case .haupt: k = .filled(); k.baseBackgroundColor = s.akzent; k.baseForegroundColor = s.aufAkzent
-        case .normal: k = .gray(); k.baseForegroundColor = s.akzent
-        case .gefahr: k = .gray(); k.baseForegroundColor = s.fehler
-        case .schlicht: k = .plain(); k.baseForegroundColor = s.akzent
+        case .haupt: k = .filled(); k.baseBackgroundColor = s.aktion; k.baseForegroundColor = s.aufAktion
+        case .normal: k = .plain(); k.baseForegroundColor = s.aktion
+        case .gefahr: k = .plain(); k.baseForegroundColor = s.fehler
+        case .schlicht: k = .plain(); k.baseForegroundColor = s.aktion
         }
-        k.cornerStyle = .large
+        if art == .normal || art == .gefahr {
+            k.background.strokeColor = art == .gefahr ? s.fehler : s.linie
+            k.background.strokeWidth = 1
+        }
+        k.cornerStyle = .fixed
+        k.background.cornerRadius = 8
         k.titleAlignment = .center
         k.titleLineBreakMode = .byWordWrapping
         k.contentInsets = NSDirectionalEdgeInsets(top: s.e(0.3), leading: s.e(art == .schlicht ? 0.4 : 1), bottom: s.e(0.3), trailing: s.e(art == .schlicht ? 0.4 : 1))

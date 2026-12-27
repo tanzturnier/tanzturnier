@@ -394,4 +394,6 @@ jobs:
           trap 'rm -f "$ASC_P8"' EXIT
           (umask 077; base64 -d <<<"$SCHLUESSEL" > "$ASC_P8")
           unset SCHLUESSEL
-          python3 mobil/ios/testflight.py "$DIGI_FASSUNG" "$NUMMER"
+          fassung=$(cmake -P mobil/android/version.cmake 2>&1 | sed -n 's/^VERSION=//p')
+          [ -n "$fassung" ] || { echo "::error::Versionsnummer des Commits nicht lesbar"; exit 1; }
+          python3 mobil/ios/testflight.py "$DIGI_FASSUNG" "$NUMMER" "$fassung"

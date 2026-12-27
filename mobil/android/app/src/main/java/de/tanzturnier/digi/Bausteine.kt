@@ -25,29 +25,34 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /** Grund im Dunkelmodus, auch hinter der Statusleiste. */
-val NACHT = Color.parseColor("#1b1d20")
+val NACHT = Color.parseColor("#0a1433")
 
 /** Farbtafel und Maß: [em] in Pixeln wächst mit „Aa“ und der Schriftgröße des Geräts. */
 class Stil(val dunkel: Boolean, val em: Float, val dp: Float) {
     private fun f(hell: String, nacht: String) = Color.parseColor(if (dunkel) nacht else hell)
-    // Blau ist, was der Wertungsrichter eingetragen hat, Gelb das Feld, in das gerade geschrieben wird, Rot nur für Fehler.
-    val papier = f("#ffffff", "#1b1d20")
-    val tinte = f("#15181b", "#f1f2f3")
-    val leise = f("#565d64", "#b0b6bc")
-    val linie = f("#a9b0b6", "#5a6067")
-    val akzent = f("#143f9e", "#9dbdff")
-    val aufAkzent = f("#ffffff", "#10203f")
-    val gut = f("#1b6b3c", "#7fd3a0")
-    val warn = f("#8a4b00", "#f3bd6b")
-    val warnFlaeche = f("#fdeccb", "#41321a")
-    val fehler = f("#b3141d", "#ff9a94")
-    val fehlerFlaeche = f("#fbe0df", "#4a2220")
-    val gesperrt = f("#e6e9ec", "#2d3135")
-    val band = f("#e6e9ec", "#2d3135")
-    val leiste = f("#f3f4f6", "#25282b")   // Kopf und Fuß heben sich durch den Ton ab, nicht durch Linien
-    val marke = Color.parseColor("#ffe14d")
-    val aufMarke = Color.parseColor("#15181b")
-    val alarm = Color.parseColor("#b3141d")
+    // Farben des Logos und der Download-Seite: Marineblau (dunkel: hell) ist Schrift und alles, was der Wertungsrichter eingetragen hat.
+    // Petrol ist, was als Nächstes zu tun ist: Hauptknopf und das Feld, in das gerade geschrieben wird. Rot nur für Fehlendes und Fehler.
+    // Gold bleibt dem Haken aus dem Logo vorbehalten: gesichert, abgesendet.
+    val papier = f("#ffffff", "#0a1433")
+    val tinte = f("#0b1e54", "#eef2ff")
+    val leise = f("#59617a", "#a9b4d2")
+    val linie = f("#7c86a0", "#6a78a3")    // Rand von Feldern und Knöpfen
+    val haar = f("#d9dee8", "#28345c")     // trennt nur
+    val akzent = f("#0b1e54", "#dfe6fb")
+    val aufAkzent = f("#ffffff", "#0b1e54")
+    val aktion = f("#00797b", "#3ab8b6")
+    val aufAktion = f("#ffffff", "#06122e")
+    val gut = aktion
+    val warn = f("#b3361e", "#ff9b85")
+    val warnFlaeche = f("#fdf1d8", "#3a3424")
+    val fehler = warn
+    val fehlerFlaeche = f("#fbe0df", "#4a2230")
+    val gesperrt = f("#e8ecf3", "#1b2853")
+    val band = f("#eef1f6", "#15214a")
+    val leiste = papier
+    val marke = aktion
+    val aufMarke = aufAktion
+    val alarm = Color.parseColor("#b3361e")
     val strich = maxOf(1, dp.roundToInt())
     val mittel: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 

@@ -2,7 +2,6 @@
 "verbinden" = "Verbinden";
 "adresse_ungueltig" = "Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8190.";
 "nicht_erreichbar_text" = "%@ antwortet nicht. WLAN prüfen. Die App versucht es von selbst weiter.";
-"menue_hinweis" = "Turnierleitung: fünfmal kurz oben links tippen, um das Menü zu öffnen.";
 "pin" = "PIN";
 "pin_eingeben" = "Freigabe-PIN eingeben";
 "pin_falsch" = "Falsche PIN";
@@ -38,6 +37,15 @@
 "pin_unbekannt" = "Diese PIN gehört zu keinem freigegebenen Turnier.";
 "pin_niemand" = "Kein Turnierrechner hat geantwortet. Bitte noch einmal versuchen.";
 "wo_werten" = "Wo wird gewertet?";
-"verbunden" = "Verbunden: %@";
-"fest_bei" = "Fest gebunden an %@";
-"fuss" = "Digi %1$@\nIP %2$@, WLAN %3$@";
+"pin_hinweis" = "Von der PIN-Liste. Das Turnier findet die App selbst.";
+"freigegeben" = "Freigegebene Turniere";
+"kein_rechner" = "Kein Turnierrechner gefunden";
+"z_rechner" = "Turnierrechner";
+"z_digi" = "Digi";
+"z_ip" = "IP-Adresse";
+"z_version" = "Version";
+"noch_keiner" = "noch keiner gefunden";
+"nicht_gefunden" = "nicht gefunden";
+"fest_an" = "%@, fest gebunden";
+"fest_weg" = "%@, keine Verbindung";
+"suche_weiter" = "Die Suche läuft weiter. Bitte prüfen, ob das Gerät im WLAN des Turniers ist und „Lokales Netzwerk“ für diese App erlaubt ist. Sonst die Turnierleitung holen.";

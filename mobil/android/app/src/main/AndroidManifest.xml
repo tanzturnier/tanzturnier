@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <!-- Nur für den WLAN-Namen auf der Startseite; gefragt wird erst aus dem Menü der Turnierleitung. -->
+    <!-- Nur für den WLAN-Namen in der Digi-Übersicht des Turnierrechners; gefragt wird erst aus dem Menü der Turnierleitung. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />

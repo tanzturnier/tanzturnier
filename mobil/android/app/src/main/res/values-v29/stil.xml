@@ -3,5 +3,7 @@
     <style name="Digi" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/grund</item>
+        <item name="android:colorAccent">@color/aktion</item>
     </style>
 </resources>

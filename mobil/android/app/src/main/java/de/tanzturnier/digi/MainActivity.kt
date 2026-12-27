@@ -16,8 +16,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -25,12 +27,9 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -54,10 +53,13 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private var dialog: AlertDialog? = null
     private lateinit var netz: Netz
     internal lateinit var zentrale: Zentrale
-    private var gezeigt: Startbild? = null     // steht gerade auf der Startseite
+    private data class Anzeige(val b: Startbild, val ip: String, val vergeblich: Boolean)
+    private var gezeigt: Anzeige? = null       // steht gerade auf der Startseite
+    private var ohneRechnerAb: Long? = null    // seit wann kein Turnierrechner verbunden ist
     private lateinit var pinfeld: EditText     // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
     private lateinit var meldung: TextView
-    private lateinit var fuss: TextView
+    private var meldungstext = ""
+    private var meldungFehler = false
     private var sucheAb = 0L
     private var freigegeben = false            // Turnierleitung hat die PIN eingegeben, bis „Zurück zur Wertung“
     private var imVordergrund = false
@@ -109,12 +111,18 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         registerReceiver(akkuEmpfaenger, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
 
         pinfeld = pinFeld().apply {
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(60)
+            setPadding(dp(16), 0, dp(16), 0)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(t: CharSequence?, a: Int, n: Int, m: Int) {}
+                override fun onTextChanged(t: CharSequence?, a: Int, n: Int, m: Int) {}
+                override fun afterTextChanged(t: Editable?) { if (meldungFehler && !t.isNullOrEmpty()) setzeMeldung("") }
+            })
             imeOptions = EditorInfo.IME_ACTION_GO
             setOnEditorActionListener { _, _, _ -> gibPin(); true }
         }
-        meldung = text("", 17f)
-        fuss = text("", 14f)
+        meldung = TextView(this).apply { textSize = 15f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         netz = Netz(this, takt, this)
         zentrale = Zentrale(this, einstellungen.geheimnis, einstellungen.name, einstellungen.besitzer, einstellungen.geloest, einstellungen.wertung, jetzt())
         texte = Texte(jsonKarte(assets.open("wertung.json").use { it.readBytes().toString(Charsets.UTF_8) }).orEmpty())
@@ -151,6 +159,8 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         super.onConfigurationChanged(neu)
         faerbeRaender()
         maske?.zeichne()
+        gezeigt = null // Farben und Anordnung hängen am Gerät
+        zeigeStart()
     }
 
     /** Sperrt ab der ersten geglückten Verbindung, danach bei jedem Start der App. */
@@ -303,7 +313,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     override fun oeffneWertung(r: Rechner, schein: String?) {
         pinfeld.text.clear()
-        meldung.text = ""
+        setzeMeldung("")
         gezeigt = null
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(wurzel.windowToken, 0)
         entferneDecke()
@@ -327,12 +337,12 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     override fun pinErgebnis(e: PinErgebnis) {
         pinfeld.text.clear()
-        meldung.text = when (e) {
+        setzeMeldung(when (e) {
             is PinErgebnis.Warten -> getString(R.string.pin_warten, e.sekunden)
             is PinErgebnis.Niemand -> getString(R.string.pin_niemand)
             is PinErgebnis.Falsch -> getString(R.string.pin_unbekannt)
             else -> ""
-        }
+        }, e !is PinErgebnis.Einer && e !is PinErgebnis.Mehrere)
         if (e is PinErgebnis.Mehrere) zeige(
             AlertDialog.Builder(this).setTitle(R.string.wo_werten)
                 .setItems(e.t.map { (listOf(it.name) + it.turniere).joinToString("\n") }.toTypedArray()) { _, i -> zentrale.beginne(e.t[i], jetzt()) }
@@ -343,51 +353,88 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private fun gibPin() {
         val pin = pinfeld.text.toString().trim()
         if (pin.isEmpty()) return
-        meldung.setText(R.string.pin_prueft)
+        setzeMeldung(getString(R.string.pin_prueft))
         zentrale.pin(pin, jetzt())
     }
 
     // --- Startseite ----------------------------------------------------------------------
     override fun zeigeStart() {
         if (zentrale.wertung != null) return
-        val (wlan, signal) = netz.wlanStand()
-        val strich = getString(R.string.unbekannt)
-        fuss.text = getString(
-            R.string.fuss, zentrale.digi, netz.ip.ifEmpty { strich }, wlan.ifEmpty { strich }, if (signal < 0) strich else "$signal %",
-        ) + "\n" + getString(R.string.menue_hinweis)
         val b = zentrale.startbild(jetzt())
-        if (b == gezeigt && decke != null) return
+        if (b.rechner.isNotEmpty()) ohneRechnerAb = null else if (ohneRechnerAb == null) ohneRechnerAb = jetzt()
+        val vergeblich = ohneRechnerAb?.let { jetzt() - it >= 30_000 } == true
+        val neu = Anzeige(b, netz.ip, vergeblich)
+        if (neu == gezeigt && decke != null) return
         val tippt = pinfeld.hasFocus()
-        gezeigt = b
-        val teile = mutableListOf<View>()
+        gezeigt = neu
+        entferneDecke()
+        val s = stil()
+        // Das große Logo steht, solange es nichts zu lesen oder einzugeben gibt, auch wenn kein Turnierrechner gefunden wird.
+        val seite = Startseite(this, s, b.wr == null && b.turniere.isEmpty())
+        val satz = getString(if (b.rechner.isNotEmpty()) R.string.wartet else if (vergeblich) R.string.kein_rechner else R.string.sucht)
+        fun TextView.lage() = apply { gravity = if (seite.mittig) Gravity.CENTER else Gravity.START }
         if (b.wr != null) {
-            teile += text(getString(R.string.digi_von), 17f)
-            teile += text(b.wr, 34f, true)
+            seite.dazu(seite.text(getString(R.string.digi_von), 0.95, s.leise), 0.8)
+            seite.dazu(seite.text(b.wr, 2.4, s.tinte, true))
         }
         if (b.turniere.isEmpty()) {
-            teile += ImageView(this).apply {
-                setImageResource(R.drawable.logo)
-                if (nacht()) setBackgroundColor(Color.WHITE) // dunkelblau, sonst im Dunkelmodus nicht zu sehen
-                adjustViewBounds = true
-                maxHeight = dp(260)
-                contentDescription = getString(R.string.app_name)
-            }
-            teile += text(getString(if (b.rechner.isEmpty()) R.string.sucht else R.string.wartet), 20f, true)
+            seite.dazu(seite.text(satz, 1.1, if (vergeblich) s.warn else s.tinte, vergeblich).lage(), 0.5)
+            if (vergeblich) seite.dazu(seite.text(getString(R.string.suche_weiter), 0.83, s.leise).lage(), 0.4)
+            if (b.rechner.isEmpty()) seite.dazu(Laufstreifen(this, s), 1.2)
         } else {
-            for (t in b.turniere) teile += text(listOf(t.name, listOf(t.flaeche, t.rechner).filter { it.isNotEmpty() }.joinToString(", ")).joinToString("\n"), 19f)
             if (b.wr == null) {
-                teile += text(getString(R.string.pin_wr), 17f, true)
-                teile += pinfeld
-                teile += knopf(R.string.weiter) { gibPin() }
-            } else teile += text(getString(R.string.wartet_wr), 17f)
+                seite.dazu(seite.text(getString(R.string.pin_wr), 0.95, s.tinte, true))
+                pinfeld.setTextColor(s.tinte)
+                pinfeld.setHintTextColor(s.leise)
+                seite.dazu(pinfeld, 0.4)
+                seite.dazu(meldung.lage(), 0.4)
+                seite.dazu(Taste(this, s, 0.44, 1.0, 3.1).apply {
+                    setText(R.string.weiter)
+                    faerbe(s.aktion, s.aktion, s.aufAktion)
+                    setOnClickListener { gibPin() }
+                }, 0.5)
+                seite.dazu(seite.text(getString(R.string.freigegeben), 0.83, s.leise), 1.3)
+            }
+            seite.luft(if (b.wr == null) 0.4 else 1.3)
+            seite.linie()
+            for (t in b.turniere) {
+                seite.dazu(seite.text(t.name, 0.95, s.tinte, true), 0.6)
+                seite.dazu(seite.text(listOf(t.flaeche, t.rechner).filter { it.isNotEmpty() }.joinToString(", "), 0.83, s.leise))
+                seite.luft(0.6)
+                seite.linie()
+            }
+            if (b.wr != null) seite.dazu(seite.text(getString(R.string.wartet_wr), 0.95, s.tinte), 1.0)
         }
-        teile += meldung
-        if (b.rechner.isNotEmpty()) teile += text(getString(R.string.verbunden, b.rechner.joinToString(", ")), 15f)
-        if (b.fest != null) teile += text(getString(R.string.fest_bei, b.fest), 15f)
-        if (b.name.isNotEmpty()) teile += text(b.name, 22f, true)
-        teile += fuss
-        zeigeDecke(*teile.toTypedArray())
+        if (pinfeld.parent == null && meldungFehler) setzeMeldung("") // galt der PIN
+        if (meldung.parent == null) seite.dazu(meldung.lage(), 0.8)
+        setzeMeldung(meldungstext, meldungFehler)
+
+        val rechner = b.rechner.map { if (it == b.fest) getString(R.string.fest_an, it) else it }.toMutableList()
+        if (b.fest != null && b.fest !in b.rechner) rechner.add(0, getString(R.string.fest_weg, b.fest))
+        when {
+            rechner.isNotEmpty() -> seite.angabe(R.string.z_rechner, rechner.joinToString("\n"), punkt = b.rechner.isNotEmpty())
+            vergeblich -> seite.angabe(R.string.z_rechner, getString(R.string.nicht_gefunden), s.warn)
+            else -> seite.angabe(R.string.z_rechner, getString(R.string.noch_keiner))
+        }
+        seite.angabe(R.string.z_digi, if (b.name.isEmpty()) zentrale.digi else "${b.name} (${zentrale.digi})")
+        seite.angabe(R.string.z_ip, netz.ip.ifEmpty { "–" })
+        seite.angabe(R.string.z_version, BuildConfig.VERSION_NAME)
+        ViewCompat.setAccessibilityPaneTitle(seite, if (b.turniere.isEmpty()) satz else getString(R.string.freigegeben))
+        decke = seite
+        wurzel.addView(seite, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         if (tippt && pinfeld.parent != null) pinfeld.requestFocus()
+    }
+
+    /** Rückmeldung zur PIN oder aus der Wertung; ohne sie steht unter dem PIN-Feld, woher die PIN kommt. */
+    private fun setzeMeldung(t: String, fehler: Boolean = false) {
+        meldungstext = t
+        meldungFehler = fehler
+        val s = stil()
+        val beiPin = pinfeld.parent != null
+        meldung.text = t.ifEmpty { if (beiPin) getString(R.string.pin_hinweis) else "" }
+        meldung.setTextColor(if (fehler) s.warn else if (t.isEmpty()) s.leise else s.tinte)
+        meldung.visibility = if (meldung.text.isEmpty()) View.GONE else View.VISIBLE
+        pinfeld.background = s.flaeche(s.papier, if (fehler) s.warn else s.aktion, 0.44, 2f)
     }
 
     private fun verlasseWertung(text: String) {
@@ -398,20 +445,15 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         maske = null
         faerbeRaender()
         gezeigt = null
-        meldung.text = text
+        setzeMeldung(text)
         zentrale.zurueck(jetzt())
     }
 
     // --- Bausteine ---------------------------------------------------------------------
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
-    private fun text(t: String, groesse: Float, fett: Boolean = false) = TextView(this).apply {
-        text = t
-        textSize = groesse
-        gravity = Gravity.CENTER
-        setTextColor(if (nacht()) Color.WHITE else Color.BLACK) // die Vorgabe des Systems ist zu blass
-        if (fett) setTypeface(typeface, Typeface.BOLD)
-    }
+    /** Farben und Maß der Startseite; die Maske hat ihren eigenen Stil („Aa“). */
+    private fun stil() = resources.displayMetrics.density.let { Stil(nacht(), 18 * resources.configuration.fontScale.coerceIn(1f, 1.3f) * it, it) }
 
     /** Dunkle Darstellung? Vor Android 10 gibt es nur die helle (values/stil.xml). */
     private fun nacht() = Build.VERSION.SDK_INT >= 29 &&
@@ -423,17 +465,10 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         WindowCompat.getInsetsController(window, wurzel).run { isAppearanceLightStatusBars = !nacht(); isAppearanceLightNavigationBars = !nacht() }
     }
 
-    private fun knopf(t: Int, tu: () -> Unit) = Button(this).apply {
-        setText(t)
-        isAllCaps = false
-        textSize = 18f
-        minHeight = dp(56)
-        setOnClickListener { tu() }
-    }
-
     private fun pinFeld() = EditText(this).apply {
         setHint(R.string.pin)
         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        typeface = Typeface.DEFAULT // Kennwortfelder hätten sonst Schreibmaschinenschrift
         filters = arrayOf(InputFilter.LengthFilter(8))
         textSize = 22f
     }
@@ -444,22 +479,8 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         v.forEach { addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
     }
 
-    private fun zeigeDecke(vararg v: View) {
-        entferneDecke()
-        val s = spalte(*v)
-        s.gravity = Gravity.CENTER
-        for (i in 0 until s.childCount) (s.getChildAt(i).layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(8), 0, dp(8))
-        decke = ScrollView(this).apply {
-            isFillViewport = true
-            isClickable = true
-            setBackgroundColor(if (nacht()) NACHT else Color.WHITE)
-            addView(s)
-        }
-        wurzel.addView(decke, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-    }
-
     private fun entferneDecke() {
-        for (x in listOf(pinfeld, meldung, fuss)) (x.parent as? ViewGroup)?.removeView(x)
+        for (x in listOf(pinfeld, meldung)) (x.parent as? ViewGroup)?.removeView(x)
         decke?.let { wurzel.removeView(it) }
         decke = null
     }

@@ -6,7 +6,6 @@
     <string name="adresse_ungueltig">This is not the address of a competition computer. Expected something like 192.168.1.20:8190.</string>
     <string name="verbinde">Connecting to %1$s …</string>
     <string name="nicht_erreichbar_text">%1$s does not respond. Check the Wi-Fi. The app keeps trying.</string>
-    <string name="menue_hinweis">Officials: tap the top left corner five times quickly to open the menu.</string>
     <string name="pin">PIN</string>
     <string name="pin_eingeben">Enter release PIN</string>
     <string name="pin_falsch">Wrong PIN</string>
@@ -38,8 +37,16 @@
     <string name="pin_unbekannt">This PIN does not belong to any released competition.</string>
     <string name="pin_niemand">No competition computer answered. Please try again.</string>
     <string name="wo_werten">Where are you judging?</string>
-    <string name="verbunden">Connected: %1$s</string>
-    <string name="fest_bei">Assigned to %1$s</string>
-    <string name="unbekannt">–</string>
-    <string name="fuss">Digi %1$s\nIP %2$s · Wi-Fi %3$s · Signal %4$s</string>
+    <string name="pin_hinweis">From the PIN list. The app finds the competition by itself.</string>
+    <string name="freigegeben">Released competitions</string>
+    <string name="kein_rechner">No competition computer found</string>
+    <string name="z_rechner">Competition computer</string>
+    <string name="z_digi">Digi</string>
+    <string name="z_ip">IP address</string>
+    <string name="z_version">Version</string>
+    <string name="noch_keiner">none found yet</string>
+    <string name="nicht_gefunden">not found</string>
+    <string name="fest_an">%1$s, assigned</string>
+    <string name="fest_weg">%1$s, no connection</string>
+    <string name="suche_weiter">Still searching. Please check that the device is on the competition Wi-Fi. Otherwise call the organisers.</string>
 </resources>

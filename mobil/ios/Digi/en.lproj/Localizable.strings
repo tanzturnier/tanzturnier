@@ -2,7 +2,6 @@
 "verbinden" = "Connect";
 "adresse_ungueltig" = "This is not the address of a competition computer. Expected something like 192.168.1.20:8190.";
 "nicht_erreichbar_text" = "%@ does not respond. Check the Wi-Fi. The app keeps trying.";
-"menue_hinweis" = "Officials: tap the top left corner five times quickly to open the menu.";
 "pin" = "PIN";
 "pin_eingeben" = "Enter release PIN";
 "pin_falsch" = "Wrong PIN";
@@ -38,6 +37,15 @@
 "pin_unbekannt" = "This PIN does not belong to any released competition.";
 "pin_niemand" = "No competition computer answered. Please try again.";
 "wo_werten" = "Where are you judging?";
-"verbunden" = "Connected: %@";
-"fest_bei" = "Assigned to %@";
-"fuss" = "Digi %1$@\nIP %2$@, Wi-Fi %3$@";
+"pin_hinweis" = "From the PIN list. The app finds the competition by itself.";
+"freigegeben" = "Released competitions";
+"kein_rechner" = "No competition computer found";
+"z_rechner" = "Competition computer";
+"z_digi" = "Digi";
+"z_ip" = "IP address";
+"z_version" = "Version";
+"noch_keiner" = "none found yet";
+"nicht_gefunden" = "not found";
+"fest_an" = "%@, assigned";
+"fest_weg" = "%@, no connection";
+"suche_weiter" = "Still searching. Please check that the device is on the competition Wi-Fi and that “Local Network” is allowed for this app. Otherwise call the organisers.";

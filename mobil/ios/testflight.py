@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gibt einen hochgeladenen Build in TestFlight für die externe Testergruppe frei.
 
-    testflight.py <Versionsnummer> <Buildnummer>
+    testflight.py <Versionsnummer> <Buildnummer> <Version in der App>
 
 Wartet, bis Apple den Build verarbeitet hat, reicht ihn zur Beta-Prüfung ein und
 ordnet ihn der Gruppe zu. Darf wiederholt werden: Erledigtes wird übersprungen.
@@ -20,7 +20,7 @@ import urllib.request
 
 ADRESSE = "https://api.appstoreconnect.apple.com"
 WARTEN = 45 * 60  # so lange braucht Apple höchstens zum Verarbeiten
-HINWEIS = "Neuer Stand der Digi-App. Bitte eine Runde wie am Turniertag werten und Auffälliges zurückmelden."
+HINWEIS = "Neuer Stand der Digi-App, Version {} (steht unten auf der Startseite). Bitte eine Runde wie am Turniertag werten und Auffälliges zurückmelden."
 EINGEREICHT = {"WAITING_FOR_BETA_REVIEW", "IN_BETA_REVIEW", "BETA_APPROVED", "READY_FOR_BETA_TESTING", "IN_BETA_TESTING"}
 
 
@@ -92,14 +92,15 @@ def suche_build(app, version, nummer):
         time.sleep(30)
 
 
-def setze_hinweis(build):
+def setze_hinweis(build, fassung):
+    hinweis = HINWEIS.format(fassung)
     vorhanden = rufe("GET", f"/v1/builds/{build}/betaBuildLocalizations")["data"]
     for eintrag in vorhanden:
         rufe("PATCH", f"/v1/betaBuildLocalizations/{eintrag['id']}",
-             {"type": "betaBuildLocalizations", "id": eintrag["id"], "attributes": {"whatsNew": HINWEIS}})
+             {"type": "betaBuildLocalizations", "id": eintrag["id"], "attributes": {"whatsNew": hinweis}})
     if not vorhanden:
         rufe("POST", "/v1/betaBuildLocalizations",
-             {"type": "betaBuildLocalizations", "attributes": {"locale": "de-DE", "whatsNew": HINWEIS},
+             {"type": "betaBuildLocalizations", "attributes": {"locale": "de-DE", "whatsNew": hinweis},
               "relationships": {"build": {"data": {"type": "builds", "id": build}}}})
 
 
@@ -120,14 +121,14 @@ def reiche_ein(build):
 
 
 def main():
-    version, nummer = sys.argv[1:]
+    version, nummer, fassung = sys.argv[1:]
     app, name = os.environ["DIGI_APP_ID"], os.environ["DIGI_GRUPPE"]
     gruppen = [g for g in rufe("GET", "/v1/betaGroups", **{"filter[app]": app, "limit": 200})["data"]
                if g["attributes"]["name"] == name and not g["attributes"]["isInternalGroup"]]
     if len(gruppen) != 1:
         sys.exit(f"::error::Externe Testergruppe „{name}“ nicht eindeutig gefunden ({len(gruppen)} Treffer)")
     build = suche_build(app, version, nummer)
-    setze_hinweis(build)
+    setze_hinweis(build, fassung)
     if not reiche_ein(build):
         print("::warning::Apple prüft noch einen früheren Build dieser Version. Den Job „TestFlight freigeben“ nach dessen Freigabe wiederholen.")
         return

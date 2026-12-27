@@ -7,7 +7,10 @@ Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift).
 Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske. Die Maske ist Teil der App (ADR-32), vom Turnierrechner kommen nur Daten. Im Einzelnen:
 
 - Suche: Sie findet alle Turnierrechner im Netz von selbst (Bonjour) und hält zu jedem eine verschlüsselte Verbindung. Kein QR-Scan, keine Adresseingabe. Technik: `digitale-wertung.md`, Abschnitt „Digi-App: Suche und Verbindung“
-- Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld, sonst das Logo; dazu Digi-ID, IP-Adresse, WLAN-Name und Signalstärke
+- Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld, sonst das Logo. Darunter Turnierrechner, Digi-ID, IP-Adresse und Version
+- Suchstand: „Sucht Turnierrechner …“, nach 30 s ohne Fund rot „Kein Turnierrechner gefunden“, gesucht wird weiter. Der laufende Streifen zeigt, dass die App sucht oder noch sendet
+- Hell und dunkel nach der Einstellung des Geräts, in der Wertung unter „Aa“ änderbar
+- Farben von Logo und Download-Seite (`Stil` in `Bausteine.kt`/`Bausteine.swift`): Marineblau für Schrift und Eingetragenes, Petrol für den nächsten Schritt und das aktive Feld, Rot für Fehlendes und Fehler, Gold nur für den Haken bei „gesichert“ und „abgesendet“
 - Feste Bindung an einen Turnierrechner und feste Zuordnung zu einem Wertungsrichter
 - Sperre: App lässt sich nicht ohne Freigabe-PIN verlassen (Grenzen siehe unten)
 - Bildschirm bleibt an, Akkustand geht an den Turnierrechner (im Browser fehlt beides ohne https)
@@ -85,6 +88,8 @@ Mehr erlauben Android und iOS einer App auf einem privaten Gerät nicht.
 
 ## WLAN-Name und Signalstärke
 
+Beides steht nur in der Digi-Übersicht am Turnierrechner, nicht in der App.
+
 | | Name | Signalstärke |
 |---|---|---|
 | Android | erst nach Freigabe des Standorts (Menü → „WLAN-Namen anzeigen“); auf Vereinsgeräten von selbst | ja |
@@ -127,13 +132,14 @@ Beide Apps baut der Workflow **paket** bei jedem Push auf `main` zusammen mit de
 2. Job „TestFlight“: lädt die IPA zu Apple hoch, sobald die übrigen Pakete auf dem Download-Server liegen.
 3. Job „TestFlight freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
 
-- Die Version steht fest im Workflow (`DIGI_FASSUNG`), nur die Buildnummer steigt: Apple prüft den ersten Build jeder neuen Version, weitere meist ohne volle Prüfung.
+- Auf der Startseite steht die Versionsnummer des Hauptprogramms (JJ.MMTT.HHMM, Zeitpunkt des Commits), auch in der Digi-Übersicht und in den Hinweisen von TestFlight.
+- Bei Apple steht die Version fest im Workflow (`DIGI_FASSUNG`), nur die Buildnummer steigt: Apple prüft den ersten Build jeder neuen Version, weitere meist ohne volle Prüfung.
 - Prüft Apple noch einen früheren Build, endet der Lauf mit einer Warnung. Nach der Freigabe nur den Job „TestFlight freigeben“ wiederholen.
 - Zertifikat und Profil „Digi TestFlight“ laufen am 2027-12-26 ab. Danach beide neu anlegen und die Secrets ersetzen.
 - Gebaut wird mit Xcode 27: Ab April 2027 nimmt Apple nur noch Apps mit dem iOS-27-SDK an. Die App läuft weiter ab iOS 15.
 - Der WLAN-Name fehlt in diesem Build, das Profil hat Apples Berechtigung dafür nicht.
 
-Workflow **mobil** nur von Hand (GitHub → Actions): baut beide Apps und legt sie als Artefakt ab.
+Workflow **mobil** nur von Hand (GitHub → Actions): baut beide Apps und legt sie als Artefakt ab, dazu Bildschirmbilder der iOS-App (`digi-ios-bilder`).
 
 Android am eigenen Rechner (JDK 17 oder 21, Android SDK 35): `cd mobil/android && ./gradlew testDebugUnitTest assembleRelease`. iOS auf dem Mac: `mobil/ios/bauen.sh`, Umgebungsvariablen stehen im Kopf der Datei.
 
@@ -182,7 +188,8 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 - `KernTest.kt`/`KernTests.swift` (Adressen, Digi-ID, Fehlversuche, Geste) und `ZentraleTest.kt`/`ZentraleTests.swift` (Bindung, 60-s-Regel, PIN-Frage, Startseite, Rückkehr): dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
 - `WertungTest.kt`/`WertungTests.swift`: Regeln und Ablauf der Wertung aus `tests/digi-regeln.json` und `tests/digi-ablauf.json`, Dateiablage, Übernahme alter Entwürfe, Texte. Neue Fälle kommen in die JSON-Dateien.
 - `ProbelaufTest.kt`: ganze App gegen zwei `digi_testserver` über TLS. Läuft nur mit `DIGI_TESTSERVER=<Pfad zum Programm>`; mit `BILDER=<Ordner>` legt er Bildschirmbilder ab.
-- `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät.
+- `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät, Startseite.
+- `AblaufTests.swift`: Startseite; mit `TEST_RUNNER_BILDER=<Ordner>` legt er Bildschirmbilder von Startseite, Kreuzen und Quittung ab.
 
 ### Probelauf am 2026-12-25
 

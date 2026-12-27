@@ -28,8 +28,10 @@
 		A1D1610000000000000000A9 /* Altspeicher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000B9 /* Altspeicher.swift */; };
 		A1D1610000000000000000AA /* Http.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000BA /* Http.swift */; };
 		A1D1610000000000000000AB /* Bausteine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000BB /* Bausteine.swift */; };
+		A1D1610000000000000000AD /* Startseite.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000BD /* Startseite.swift */; };
 		A1D1610000000000000000AC /* Maske.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000BC /* Maske.swift */; };
 		A1D1610000000000000000C1 /* WertungTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000D1 /* WertungTests.swift */; };
+		A1D1610000000000000000C3 /* AblaufTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000D3 /* AblaufTests.swift */; };
 		A1D1610000000000000000C2 /* wertung.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000D2 /* wertung.json */; };
 /* End PBXBuildFile section */
 
@@ -70,8 +72,10 @@
 		A1D1610000000000000000B9 /* Altspeicher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Altspeicher.swift; sourceTree = "<group>"; };
 		A1D1610000000000000000BA /* Http.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Http.swift; sourceTree = "<group>"; };
 		A1D1610000000000000000BB /* Bausteine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Bausteine.swift; sourceTree = "<group>"; };
+		A1D1610000000000000000BD /* Startseite.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Startseite.swift; sourceTree = "<group>"; };
 		A1D1610000000000000000BC /* Maske.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Maske.swift; sourceTree = "<group>"; };
 		A1D1610000000000000000D1 /* WertungTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WertungTests.swift; sourceTree = "<group>"; };
+		A1D1610000000000000000D3 /* AblaufTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AblaufTests.swift; sourceTree = "<group>"; };
 		A1D1610000000000000000D2 /* wertung.json */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json; name = wertung.json; path = ../gemeinsam/wertung.json; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -120,6 +124,7 @@
 				A1D1610000000000000000B9 /* Altspeicher.swift */,
 				A1D1610000000000000000BA /* Http.swift */,
 				A1D1610000000000000000BB /* Bausteine.swift */,
+				A1D1610000000000000000BD /* Startseite.swift */,
 				A1D1610000000000000000BC /* Maske.swift */,
 				96630574D2126509050DAD3B /* Sperre.swift */,
 				FDD1DAF23748B9D521A62DB7 /* Assets.xcassets */,
@@ -146,6 +151,7 @@
 				F6DA75B855DDB737BD400ED0 /* KernTests.swift */,
 				A1D1610000000000000000B3 /* ZentraleTests.swift */,
 				A1D1610000000000000000D1 /* WertungTests.swift */,
+				A1D1610000000000000000D3 /* AblaufTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -256,6 +262,7 @@
 				8F8CA068363AF3511FA1CBA3 /* KernTests.swift in Sources */,
 				A1D1610000000000000000A3 /* ZentraleTests.swift in Sources */,
 				A1D1610000000000000000C1 /* WertungTests.swift in Sources */,
+				A1D1610000000000000000C3 /* AblaufTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -277,6 +284,7 @@
 				A1D1610000000000000000A9 /* Altspeicher.swift in Sources */,
 				A1D1610000000000000000AA /* Http.swift in Sources */,
 				A1D1610000000000000000AB /* Bausteine.swift in Sources */,
+				A1D1610000000000000000AD /* Startseite.swift in Sources */,
 				A1D1610000000000000000AC /* Maske.swift in Sources */,
 				6BCFB9033F6AAB8BBED12E16 /* Sperre.swift in Sources */,
 			);
@@ -338,6 +346,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DIGI_SOFTWARE = 0.1;
 				DIGI_WLANNAME = NO;
 				DEVELOPMENT_TEAM = 2AKGEZS43R;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -359,6 +368,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DIGI_SOFTWARE = 0.1;
 				DIGI_WLANNAME = NO;
 				DEVELOPMENT_TEAM = 2AKGEZS43R;
 				GENERATE_INFOPLIST_FILE = NO;
