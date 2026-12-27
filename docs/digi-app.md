@@ -121,13 +121,14 @@ Privates iPhone: Einstellungen → Bedienungshilfen → Geführter Zugriff einsc
 
 ## Bauen
 
-Workflow **testflight** läuft bei jedem Push auf `main`, der `mobil/ios`, `mobil/gemeinsam` oder `tests/digi-*.json` ändert, oder von Hand:
+Beide Apps baut der Workflow **paket** bei jedem Push auf `main` zusammen mit den Programmpaketen (`bauen.md` „CI“). Für iOS:
 
-1. Tests im Simulator, signierte IPA (`signierung.sh`, `bauen.sh`), Hochladen zu Apple.
-2. Job „Freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
+1. Job „iOS“: Tests im Simulator, signierte IPA (`signierung.sh`, `bauen.sh`). Schlägt er fehl, geht für kein System etwas hinaus.
+2. Job „TestFlight“: lädt die IPA zu Apple hoch, sobald die übrigen Pakete auf dem Download-Server liegen.
+3. Job „TestFlight freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
 
 - Die Version steht fest im Workflow (`DIGI_FASSUNG`), nur die Buildnummer steigt: Apple prüft den ersten Build jeder neuen Version, weitere meist ohne volle Prüfung.
-- Prüft Apple noch einen früheren Build, endet der Lauf mit einer Warnung. Nach der Freigabe nur den Job „Freigeben“ wiederholen.
+- Prüft Apple noch einen früheren Build, endet der Lauf mit einer Warnung. Nach der Freigabe nur den Job „TestFlight freigeben“ wiederholen.
 - Zertifikat und Profil „Digi TestFlight“ laufen am 2027-12-26 ab. Danach beide neu anlegen und die Secrets ersetzen.
 - Der WLAN-Name fehlt in diesem Build, das Profil hat Apples Berechtigung dafür nicht.
 
@@ -159,7 +160,7 @@ Von einer Test-APK auf die signierte Fassung zu wechseln geht nur mit Deinstalli
 |---|---|
 | `DIGI_IOS_P12_BASE64`, `DIGI_IOS_P12_PASSWORT` | Zertifikat „Apple Distribution“ mit privatem Schlüssel |
 | `DIGI_IOS_PROFIL_BASE64` | Bereitstellungsprofil, Ad-hoc oder App Store; Team und Bundle-ID liest der Workflow daraus |
-| `DIGI_ASC_P8_BASE64`, `DIGI_ASC_KEY_ID`, `DIGI_ASC_ISSUER_ID` | Team-Schlüssel aus App Store Connect, Rolle „App-Manager“, nur für `testflight` |
+| `DIGI_ASC_P8_BASE64`, `DIGI_ASC_KEY_ID`, `DIGI_ASC_ISSUER_ID` | Team-Schlüssel aus App Store Connect, Rolle „App-Manager“, nur für die TestFlight-Jobs in `paket` |
 | `DIGI_WEBADRESSE` (Variable) | https-Ordner auf dem Spiegelserver, nur Ad-hoc; dann entsteht `install.plist` |
 
 ## Verteilen

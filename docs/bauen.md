@@ -163,7 +163,7 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 
 ## CI
 
-`.github/workflows/paket.yml` testet einmal unter Linux, baut gleichzeitig die Pakete für macOS, Linux, Windows und Android vom selben Commit und lädt sie gemeinsam hoch.
+`.github/workflows/paket.yml` testet einmal unter Linux, baut gleichzeitig die Pakete für macOS, Linux, Windows, Android und iOS vom selben Commit und lädt sie gemeinsam hoch, die iOS-App zu TestFlight.
 
 | Job | Ablauf |
 |---|---|
@@ -172,17 +172,19 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 | Linux (`ubuntu-24.04`, Container wie oben) | `pruefen.sh paket amd64`; `paket/ci/linux-starten.sh` installiert `.deb` auf Debian 13 und `.rpm` auf Fedora 45 und startet das AppImage auf Ubuntu 24.04, je in einem frischen Container |
 | Windows (`windows-2022`, Qt 6.8.3) | libcurl aus vcpkg; `bauen.ps1 -OhneTests`; Installer still ausführen, starten, deinstallieren |
 | Android (`ubuntu-24.04`) | `mobil/android/paket.sh`: Tests der App, signierte APK; das Zertifikat muss das der verteilten App sein |
+| iOS (`macos-26`) | Tests im Simulator, signierte IPA (`mobil/ios/bauen.sh`) |
 | Hochladen | nur wenn alle grün sind: `paket/ci/hochladen.sh` prüft, dass je System genau ein Paket mit derselben Version da ist, lädt mit `paketablage` hoch (das liest jedes Paket zurück) und prüft danach, dass alle Systeme dieselbe Version anbieten |
+| TestFlight, TestFlight freigeben | nur bei einem Push auf `main` und nach dem Hochladen: IPA zu Apple, dann Beta-Prüfung und Testergruppe (`digi-app.md`) |
 
 - **Push auf `main`:** baut, testet und bietet die Version allen Anwendern als Update an.
 - **Ohne neue Version pushen** (etwa nur Doku): `[skip ci]` in die Nachricht des letzten Commits schreiben, dann startet kein Lauf.
-- **Von Hand** (Actions → paket → Run workflow): Ziel `test` lädt in den Unterordner `test`, `nur bauen` lädt nichts hoch. Zur Fehlersuche lässt sich ein einzelnes System wählen. Für alle Anwender lädt ein Lauf von Hand nie hoch.
+- **Von Hand** (Actions → paket → Run workflow): Ziel `test` lädt in den Unterordner `test` (die iOS-App wird dabei nur gebaut), `nur bauen` lädt nichts hoch. Zur Fehlersuche lässt sich ein einzelnes System wählen. Für alle Anwender lädt ein Lauf von Hand nie hoch.
 - **Fehler, die nur auf Mac oder Windows auftreten, findet die CI nicht**, die Tests laufen nur unter Linux. Offen: `tst_netzbetrieb` ist auf dem Mac-Runner rot (meist zu knappe Fristen im Test; `programmversionVomHauptrechner` auch mit längeren, Ursache unbekannt), am eigenen Mac grün. Unter Windows zuletzt `tst_digiverbindungen` rot, der Test ist seitdem korrigiert, dort aber nicht erneut gelaufen.
 - Übersetztes und Bibliotheken liegen im Zwischenspeicher von GitHub (Linux, Mac, Android, libcurl für Windows).
 - Läufe desselben Zweigs gehen nacheinander. Kommen während eines Laufs mehrere Pushes, baut danach nur der neueste.
 - Ist nur das Hochladen gescheitert (Server nicht erreichbar) oder hat GitHub 15 Minuten lang keinen Mac zugeteilt: „Re-run failed jobs“. Dieselbe Version darf noch einmal hochgeladen werden.
 - Bei einem roten Lauf bleibt auf dem Server alles, wie es ist.
-- Secrets: `TANZTURNIER_LIZENZ_GEHEIMNIS` bekommt nur der Schritt, der das Paket baut; FTP-Zugang und `TANZTURNIER_UPDATE_SCHLUESSEL` nur der Schritt, der hochlädt; `DIGI_KEYSTORE_BASE64` und `DIGI_KEYSTORE_PASSWORT` nur der Schritt, der die APK baut. Fehlt eins, bricht der Lauf ab.
+- Secrets: `TANZTURNIER_LIZENZ_GEHEIMNIS` bekommt nur der Schritt, der das Paket baut; FTP-Zugang und `TANZTURNIER_UPDATE_SCHLUESSEL` nur der Schritt, der hochlädt; `DIGI_KEYSTORE_BASE64` und `DIGI_KEYSTORE_PASSWORT` nur der Schritt, der die APK baut; `DIGI_IOS_*` nur der Schritt, der die Signierung einrichtet; `DIGI_ASC_*` nur die Schritte, die mit Apple reden. Fehlt eins, bricht der Lauf ab.
 - Das Repository ist öffentlich. Deshalb: kein Lauf bei Pull Requests, kein `pull_request_target`, Leserechte für den Zugriffsschlüssel, fremde Actions auf einen Commit festgelegt.
 - Die Pakete liegen 7 Tage als Artefakt am Lauf, dazu Bilder des gestarteten Programms (Mac und Windows).
 

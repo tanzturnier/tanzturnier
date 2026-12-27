@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lädt die Pakete aller Systeme mit paketablage hoch (docs/updates.md) und
 # vergleicht danach, was der Download-Server ausliefert.
-# Für den letzten Job in .github/workflows/paket.yml.
+# Für den Job „Hochladen“ in .github/workflows/paket.yml.
 #
 # Aufruf: paket/ci/hochladen.sh vorbereiten           Image mit Qt und curl bauen, ohne Zugangsdaten
 #         paket/ci/hochladen.sh hochladen ORDNER      ORDNER enthält die Pakete und paketablage

@@ -528,7 +528,7 @@ flowchart LR
 | macOS (arm64) | `.app` + DMG, ad-hoc signiert, nicht notarisiert | [gebaut], Selbsttest aus gepackter App bestanden |
 | Linux (x86_64, aarch64) | `.deb` und `.tar.gz` mit Qt; für x86_64 auch `.rpm` und AppImage | [gebaut 2026-12-26], im Container geprüft: x86_64 emuliert, Start unter X11 (Xvfb). `.deb` auf Debian 13 und Ubuntu 26.04, `.rpm` auf Fedora 45 und openSUSE, AppImage auf Ubuntu 24.04, Debian 13, Fedora 45 und openSUSE, mit eigener glibc auch auf AlmaLinux 9, Debian 12 und Ubuntu 22.04 (ab glibc 2.34). Das AppImage packt sich in den Cache des Benutzers aus und nimmt fehlende Systembibliotheken aus dem Paket (`paket/linux/appimage`). Echter Bildschirm, Wayland und CUPS nicht geprüft |
 | Windows (MSVC/MinGW) | Installer und ZIP über `paket/windows/bauen.ps1` | [gebaut 2026-12-26] in GitHub Actions (Windows Server 2022, x64): installieren, starten, deinstallieren |
-| CI | `.github/workflows/paket.yml`: testet unter Linux, baut macOS, Linux, Windows und Android vom selben Commit und lädt sie gemeinsam hoch (`docs/bauen.md` „CI“) | [gebaut 2026-12-26], bis zum Unterordner `test` geprüft |
+| CI | `.github/workflows/paket.yml`: testet unter Linux, baut macOS, Linux, Windows, Android und iOS vom selben Commit und lädt sie gemeinsam hoch, iOS zu TestFlight (`docs/bauen.md` „CI“) | [gebaut 2026-12-26], bis zum Unterordner `test` geprüft |
 
 ### 7.2 Mehrplatzbetrieb [teilweise: Stufe 2a gebaut – Finden und Verbinden, Arbeitsplatz nur Ansicht; Sperrbereiche 2026-12-21]
 
@@ -1417,3 +1417,4 @@ flowchart LR
 | 2026-12-26 | Digitale Wertung: Der Turnierrechner gibt jedem Gerät genau eine Runde vor (`vorgabe` in `/api/digi/v1/auftrag`, `DigiDienst::vorgabe`), die Rundenauswahl in Web-Maske und Apps entfällt. Additiv, `kDigiSchnittstelle` unverändert; ohne das Feld gilt die erste offene Runde (`digitale-wertung.md`) | Nutzerauftrag |
 | 2026-12-26 | iOS-App: Workflow `testflight` baut bei Änderungen auf `main`, lädt zu TestFlight hoch und gibt für die externe Gruppe frei (`digi-app.md`) | Nutzerauftrag |
 | 2026-12-26 | Pakete für macOS, Linux, Windows und Android aus GitHub Actions (`paket.yml`, 7.1, ADR-30 ergänzt): Tests einmal unter Linux, gemeinsames Hochladen erst, wenn alles grün ist, von Hand nur in den Unterordner `test`; Windows-Paket mit libcurl; R2 neu gefasst | Nutzerauftrag |
+| 2026-12-27 | iOS-App im Workflow `paket` statt in `testflight` (7.1): gleicher Commit wie die übrigen Systeme, zu TestFlight erst nach dem Hochladen der Pakete (`digi-app.md`) | Nutzerauftrag |

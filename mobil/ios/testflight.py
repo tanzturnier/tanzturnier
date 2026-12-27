@@ -129,7 +129,7 @@ def main():
     build = suche_build(app, version, nummer)
     setze_hinweis(build)
     if not reiche_ein(build):
-        print("::warning::Apple prüft noch einen früheren Build dieser Version. Den Job „Freigeben“ nach dessen Freigabe wiederholen.")
+        print("::warning::Apple prüft noch einen früheren Build dieser Version. Den Job „TestFlight freigeben“ nach dessen Freigabe wiederholen.")
         return
     rufe("POST", f"/v1/betaGroups/{gruppen[0]['id']}/relationships/builds", [{"type": "builds", "id": build}])
     print(f"Build {version} ({nummer}) ist der Gruppe „{name}“ zugeordnet. Tester bekommen ihn, sobald Apple ihn freigibt.")

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Richtet auf dem Runner Zertifikat und Profil ein (GitHub Actions: mobil.yml, testflight.yml).
+# Richtet auf dem Runner Zertifikat und Profil ein (GitHub Actions: mobil.yml, paket.yml).
 # Erwartet ZERTIFIKAT, ZERTIFIKAT_PASSWORT und PROFIL; gibt DIGI_TEAM, DIGI_PROFIL und DIGI_BUNDLE_ID weiter.
 set -euo pipefail
 : "${RUNNER_TEMP:?nur für GitHub Actions}" "${GITHUB_ENV:?}"
