@@ -3,6 +3,7 @@
 #include "anzeigenamen.h"
 #include "systemfarben.h"
 #include "digiseite.h"
+#include "starterbezeichnung.h"
 
 #include <QTimer>
 #include <QAbstractButton>
