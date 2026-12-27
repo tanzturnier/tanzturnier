@@ -5156,7 +5156,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             pruefe(texte(a).contains(QStringLiteral("|● Vorrunde (9)|○ ")) && hinweis && hinweis->isVisibleTo(a)
                        && !a->runden()->isVisibleTo(a),
                    QStringLiteral("Rundenreiter: geplante Runde mit Hinweis statt Eingabe (%1)").arg(texte(a)));
-            a->grab().save(bildPfad.isEmpty() ? QString() : variante(QStringLiteral("rundenreiter-geplant")));
+            if (!bildPfad.isEmpty()) {
+                warte();
+                a->grab().save(variante(QStringLiteral("rundenreiter-geplant")));
+            }
             t0.runden.clear();
             a->aktualisiere();
             QApplication::processEvents();
