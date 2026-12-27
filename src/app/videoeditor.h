@@ -217,7 +217,7 @@ private:
     QToolButton *m_mehr = nullptr;
     QList<QWidget *> m_fuerMehr; // nur unter „Weitere Einstellungen“
     QWidget *m_zeilenkasten = nullptr, *m_quellkasten = nullptr;
-    QLabel *m_ausElementenText = nullptr, *m_mitBausteinText = nullptr;
+    QLabel *m_ausElementenText = nullptr, *m_mitBausteinText = nullptr, *m_ohneLayoutText = nullptr;
     QList<QWidget *> m_nurEigene;  // nur mit einer eigenen Vorlage bedienbar
     QList<QWidget *> m_nurLayout;  // nur mit eigenem Layout
     QList<QWidget *> m_nurElement; // nur mit gewähltem Element

@@ -1678,6 +1678,23 @@ bool vorlageZeigtUhrzeit(const Videoszene &s)
     return std::any_of(rand.begin(), rand.end(), zeigt);
 }
 
+QStringList nichtMitgegebeneSchriften(const Videovorlage &v)
+{
+    QStringList eingebettet, aus;
+    for (const Vorlagenschrift &x : v.schriften)
+        eingebettet << meldeSchriftAn(x.daten);
+    const auto nimm = [&](const QString &f) {
+        if (!f.isEmpty() && !eingebettet.contains(f, Qt::CaseInsensitive) && !aus.contains(f, Qt::CaseInsensitive))
+            aus << f;
+    };
+    nimm(v.stil.schrift);
+    for (const Vorlagenlayout &l : v.layouts)
+        for (const Vorlagenelement &e : l.elemente)
+            if (e.art == Elementart::Text)
+                nimm(e.schrift);
+    return aus;
+}
+
 QStringList vorlagenmaengel(const Videoszene &s)
 {
     QStringList m;
@@ -1711,8 +1728,6 @@ QStringList vorlagenmaengel(const Videoszene &s)
             continue;
         if (!QFontDatabase::hasFamily(f))
             m << tr("Die Schrift „%1“ fehlt auf diesem Rechner; gezeichnet wird mit der mitgelieferten Schrift.").arg(f);
-        else
-            m << tr("Hier ist mit der Schrift „%1“ alles in Ordnung. Auf einem Rechner ohne diese Schrift erscheint stattdessen die mitgelieferte.").arg(f);
     }
     bilder.removeDuplicates();
     for (const QString &k : std::as_const(bilder))
