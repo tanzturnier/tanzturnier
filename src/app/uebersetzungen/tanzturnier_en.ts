@@ -6085,6 +6085,78 @@ Chairperson’s password:</translation>
         <source>AJS %1 ist für %2 in dieser Runde wählbar.</source>
         <translation>AJS %1 can be selected for %2 in this round.</translation>
     </message>
+    <message>
+        <source>„%1“ ist ausgefallen.</source>
+        <translation>“%1” has been cancelled.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist noch nicht abgeschlossen.</source>
+        <translation>“%1” is not completed yet.</translation>
+    </message>
+    <message>
+        <source>„%1“ hat kein auswertbares Endergebnis.</source>
+        <translation>“%1” has no valid final result.</translation>
+    </message>
+    <message>
+        <source>Bitte ein Standard- und ein Lateinturnier wählen.</source>
+        <translation>Please select a Standard and a Latin competition.</translation>
+    </message>
+    <message>
+        <source>Die errechnete Kombination braucht ein Standard- und ein Lateinturnier.</source>
+        <translation>The calculated combined result needs a Standard and a Latin competition.</translation>
+    </message>
+    <message>
+        <source>Die beiden Turniere haben verschiedene Wettbewerbsarten.</source>
+        <translation>The two competitions have different competition types.</translation>
+    </message>
+    <message>
+        <source>Diese Kombination gibt es schon: „%1“.</source>
+        <translation>This combination already exists: “%1”.</translation>
+    </message>
+    <message>
+        <source>Eines der beiden Turniere gibt es nicht mehr.</source>
+        <translation>One of the two competitions no longer exists.</translation>
+    </message>
+    <message>
+        <source>Mindestens ein Turnier läuft nach WDSF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).</source>
+        <translation>At least one competition runs under WDSF rules; the calculated combined result is a rule of the TSO (%1).</translation>
+    </message>
+    <message>
+        <source>Startgruppe oder Startklasse der beiden Turniere sind verschieden. Für die Basic Kombination der C-Klasse (Anhang 8) müsste zuvor das Ergebnis der D-Klasse angehängt werden; das rechnet das Programm nicht.</source>
+        <translation>The two competitions differ in age group or class. For the Basic Kombination of class C (Annex 8) the result of class D would have to be appended first; the program does not calculate that.</translation>
+    </message>
+    <message>
+        <source>Für diese Deutsche Meisterschaft sieht die TSO keine errechnete Kombination vor (%1).</source>
+        <translation>For this German championship the TSO does not provide for a calculated combined result (%1).</translation>
+    </message>
+    <message>
+        <source>in „%1“ nicht gestartet</source>
+        <translation>did not start in “%1”</translation>
+    </message>
+    <message>
+        <source>in „%1“ disqualifiziert</source>
+        <translation>disqualified in “%1”</translation>
+    </message>
+    <message>
+        <source>in „%1“ ohne Platz</source>
+        <translation>without a place in “%1”</translation>
+    </message>
+    <message>
+        <source>Kein Paar ist in beiden Turnieren gestartet und platziert.</source>
+        <translation>No couple started in both competitions and was placed.</translation>
+    </message>
+    <message>
+        <source>Es ist keine errechnete Kombination angelegt (Menü „Turnier“, „Errechnete Kombination …“).</source>
+        <translation>No calculated combined result has been set up (menu “Competition”, “Calculated combined result …”).</translation>
+    </message>
+    <message>
+        <source>Diese Kombination gibt es nicht mehr.</source>
+        <translation>This combination no longer exists.</translation>
+    </message>
+    <message>
+        <source>Errechnete Kombination</source>
+        <translation>Calculated combined result</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -14393,6 +14465,10 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Problem melden, auch wenn gerade ein Dialog offen ist</source>
         <translation>Report a problem, even while a dialog is open</translation>
     </message>
+    <message>
+        <source>Errechnete K&amp;ombination …</source>
+        <translation>Calculated c&amp;ombined result …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -20501,6 +20577,18 @@ Reason for the competition report:</translation>
     <message>
         <source>Das Turnier enthält schon Wertungen – sie gehen verloren.</source>
         <translation>The competition already contains marks – they will be lost.</translation>
+    </message>
+    <message>
+        <source>Errechnete Kombination …</source>
+        <translation>Calculated combined result …</translation>
+    </message>
+    <message>
+        <source>Ergebnis der Kombination aus einem Standard- und einem Lateinturnier errechnen</source>
+        <translation>Calculate the combined result from a Standard and a Latin competition</translation>
+    </message>
+    <message>
+        <source>Die errechnete Kombination „%1“ entfällt.</source>
+        <translation>The calculated combined result “%1” is dropped.</translation>
     </message>
 </context>
 <context>
@@ -26734,6 +26822,145 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Der Export nennt auch Turniere. Die Zuteilung wird nicht übernommen, bitte im jeweiligen Turnier ankreuzen.</source>
         <translation>The export also lists competitions. The assignment is not imported; please tick it in each competition.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::KombinationsDialog</name>
+    <message>
+        <source>Errechnete Kombination</source>
+        <translation>Calculated combined result</translation>
+    </message>
+    <message>
+        <source>Aus einem Standard- und einem Lateinturnier entsteht das Ergebnis der Kombination, ohne dass sie getanzt wird. Gewertet werden nur Paare, die in beiden gestartet sind. Das Ergebnis folgt jeder Korrektur der beiden Turniere.</source>
+        <translation>The combined result is calculated from a Standard and a Latin competition without being danced. Only couples who started in both count. The result follows every correction of the two competitions.</translation>
+    </message>
+    <message>
+        <source>Neue Kombination</source>
+        <translation>New combination</translation>
+    </message>
+    <message>
+        <source>Vorschlag</source>
+        <translation>Suggestion</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Latein</source>
+        <translation>Latin</translation>
+    </message>
+    <message>
+        <source>Anlegen</source>
+        <translation>Create</translation>
+    </message>
+    <message>
+        <source>Angelegte Kombinationen</source>
+        <translation>Existing combinations</translation>
+    </message>
+    <message>
+        <source>Entfernen …</source>
+        <translation>Remove …</translation>
+    </message>
+    <message>
+        <source>Angelegt</source>
+        <translation>Existing</translation>
+    </message>
+    <message>
+        <source>Bezeichnung</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Nr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>bereinigt</source>
+        <translation>adjusted</translation>
+    </message>
+    <message>
+        <source>Summe</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>Ergebnis der Kombination</source>
+        <translation>Combined result</translation>
+    </message>
+    <message>
+        <source>Liste drucken …</source>
+        <translation>Print list …</translation>
+    </message>
+    <message>
+        <source>Siegerehrungsliste …</source>
+        <translation>Award ceremony list …</translation>
+    </message>
+    <message>
+        <source>Urkunden …</source>
+        <translation>Certificates …</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Kombination entfernen</source>
+        <translation>Remove combination</translation>
+    </message>
+    <message>
+        <source>„%1“ entfernen? Die beiden Turniere und ihre Ergebnisse bleiben.</source>
+        <translation>Remove “%1”? The two competitions and their results are kept.</translation>
+    </message>
+    <message>
+        <source>%1 + %2</source>
+        <translation>%1 + %2</translation>
+    </message>
+    <message>
+        <source>%1 (DM laut TSO errechnet)</source>
+        <translation>%1 (championship, calculated according to the TSO)</translation>
+    </message>
+    <message>
+        <source>keine passende Paarung gefunden</source>
+        <translation>no matching pair found</translation>
+    </message>
+    <message>
+        <source>Dafür braucht die Veranstaltung ein Standard- und ein Lateinturnier.</source>
+        <translation>This needs a Standard and a Latin competition in the event.</translation>
+    </message>
+    <message>
+        <source>Standard- und Lateinturnier wählen.</source>
+        <translation>Select a Standard and a Latin competition.</translation>
+    </message>
+    <message>
+        <source>Noch keine Kombination angelegt.</source>
+        <translation>No combination created yet.</translation>
+    </message>
+    <message>
+        <source>Errechnet nach %1: bereinigt = Reihenfolge nur der Paare, die in beiden gestartet sind; kleinste Summe gewinnt, gleiche Summe = geteilter Platz.</source>
+        <translation>Calculated according to %1: adjusted = order of only the couples who started in both; the lowest total wins, equal total = shared place.</translation>
+    </message>
+    <message>
+        <source>Noch kein Ergebnis: %1</source>
+        <translation>No result yet: %1</translation>
+    </message>
+    <message>
+        <source>Geteilte bereinigte Plätze gehen mit ihrem Mittelwert in die Summe ein.</source>
+        <translation>Shared adjusted places count towards the total with their average.</translation>
+    </message>
+    <message>
+        <source>Nicht gewertet: Nr. %1 %2 (%3)</source>
+        <translation>Not counted: No. %1 %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Urkunden – nicht möglich</source>
+        <translation>Certificates – not possible</translation>
     </message>
 </context>
 </TS>

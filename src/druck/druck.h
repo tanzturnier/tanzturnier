@@ -268,6 +268,7 @@ enum class Liste {
     WdsfTurnierbericht,               // Turnier: Competition Report (immer englisch)
     OffizielleDesTurniers,            // Turnier: Leitung und Wertungsrichter mit Funktion, Buchstabe, Land
     WdsfPruefsummen,                  // Turnier: Vereinbarung der Prüfsummen je Wertungsrichter, dreifach (immer englisch)
+    ErrechneteKombinationen,          // Veranstaltung: Kombination aus Standard und Latein errechnet (kombinationslisten.cpp, 2026-12-27)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };
@@ -363,6 +364,12 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
 // Namen, Verein, LTV und Nation; ohne Wertungen und Plätze.
 Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenIndex,
                            DruckSprache sprache = DruckSprache::Deutsch);
+// Errechnete Kombination (TSO F I 6.8.3.2, kern/errechnetekombination.h): beide
+// Plätze, bereinigte Plätze und Summe. `kombination` = ErrechneteKombination::id,
+// 0 = alle, je eine auf neuer Seite (Liste::ErrechneteKombinationen). `siegerehrung`:
+// nur Platz und Paar, vom letzten Platz zu Platz 1. Fehler, solange keine ein Ergebnis hat.
+Dokument errechneteKombinationsliste(const Veranstaltung &v, int kombination = 0, bool siegerehrung = false,
+                                     DruckSprache sprache = DruckSprache::Deutsch);
 // Medaillenspiegel der Veranstaltung: Plätze 1, 2, 3 je Verein (dazu je LTV
 // und Nation, wenn erfasst), sortiert nach Gold, Silber, Bronze. Nur
 // abgeschlossene Turniere mit feststehendem Endergebnis; geteilte Plätze
@@ -421,6 +428,9 @@ struct Urkundenauftrag {
     // 1: eine Urkunde je Paar; 2: zweimal dasselbe Blatt (beide Namen, {name}
     // = Paar), eines je Person. Einzelstarter und Teams bekommen immer eine.
     int jePaar = 1;
+    // > 0: Urkunden der errechneten Kombination mit dieser ID (turnierIndex gilt dann nicht);
+    // Datum und Turnierleiter vom späteren der beiden Turniere, `startnummer` aus dem Standardturnier.
+    int kombination = 0;
 };
 // Eine A4-Seite (hoch) je Paar: komplett auf weißem Papier (optional mit
 // eigenem Hintergrundbild) oder nur die Textfelder auf einem Vordruck.

@@ -5,6 +5,8 @@
 #include "systemfarben.h"
 #include "systemmeldung.h"
 
+#include "kern/errechnetekombination.h"
+
 #include <QCheckBox>
 #include <QDate>
 #include <QDialog>
@@ -122,6 +124,14 @@ TurniereSeite::TurniereSeite(Kontext &k, QWidget *eltern)
     knoepfe->addSpacing(16);
     for (QPushButton *b : {hoch, runter, sortieren})
         knoepfe->addWidget(b);
+    auto *kombi = knopf(tr("Errechnete Kombination …"), this);
+    kombi->setToolTip(tr("Ergebnis der Kombination aus einem Standard- und einem Lateinturnier errechnen"));
+    knoepfe->addSpacing(16);
+    knoepfe->addWidget(kombi);
+    connect(kombi, &QPushButton::clicked, this, [this] {
+        if (m_k.errechneteKombination)
+            m_k.errechneteKombination();
+    });
     knoepfe->addStretch();
     m_zaehler = new QLabel(this);
     knoepfe->addWidget(m_zaehler);
@@ -298,6 +308,9 @@ void TurniereSeite::loeschenDialog()
                                          .arg(t.meldungen.size());
     if (hatWertungen(t))
         frage += QLatin1Char('\n') + tr("Das Turnier enthält schon Wertungen – sie gehen verloren.");
+    for (const ErrechneteKombination &e : m_k.v->errechneteKombinationen)
+        if (e.standardId == t.id || e.lateinId == t.id)
+            frage += QLatin1Char('\n') + tr("Die errechnete Kombination „%1“ entfällt.").arg(qs(kombinationstitel(*m_k.v, e)));
     if (Systemmeldung::question(this, tr("Turnier löschen"), frage, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes)
         return;

@@ -17,7 +17,7 @@ Einzelanalysen in diesem Ordner. Umgesetzt: Equality, Doppelstart und kombiniert
 | Equality – **umgesetzt** | Anhang 8, Pilot bis 31.12.2027 | wie Einzel | Auswertung unverändert | Kennzeichen, Zulassungsprüfung, keine Aufstiegsdaten | dto.; annahmen-paket1.md, `src/kern/equality.*` |
 | Kombiniertes Turnier – **umgesetzt** | F I 6.1/6.2, 7.1.10 | gemeinsam tanzen, getrennte Teilergebnisse | Auswertung unverändert | Regeln als Daten (`regeln.kombiniert`), Verknüpfung im Schritt „Prüfung“, Teillisten in Druck/HTML, ESV `kombiniertMit`/`platzTurnier` | dto.; annahmen-paket1.md AP1.20–AP1.27, `src/kern/kombiniert.*` |
 | Doppelstart – **umgesetzt** | F I 5.3, Anhang 6 | Auswertung unverändert | – | Startmatrix als Daten (`regeln.doppelstart`), Prüfung als Hinweis, Ist-Einstufung im ESV-Export | dto.; annahmen-paket1.md AP1.11–AP1.19, `src/kern/doppelstart.*` |
-| Basic Kombination (Pilot) | Anhang | getanzt = 10/8 Tänze; errechnet = neues Verfahren | Mehrtanzauswertung | errechnete Kombination | dto. |
+| Basic Kombination (Pilot) | Anhang | getanzt = 10/8 Tänze; errechnet = neues Verfahren | Mehrtanzauswertung | errechnete Kombination (F I 6.8.3.2 umgesetzt, C-Klasse mit angehängter D-Liste fehlt) | dto. |
 | WDSF ShowDance | Rules H | AJS alle Runden, 4 Kriterien, CP ×1,5, feste Rundentabelle | AJS-Kern, Gewichtung | 4 Werte je WR, 1 Darbietung, Tabelle H.17.2 | wdsf-showdance-pd.md |
 | WDSF Professional Division | **fehlt** | – | – | – | wdsf-showdance-pd.md |
 | Rollstuhltanz (RT-TSO DBS) | **fehlt** | – | – | – | – |

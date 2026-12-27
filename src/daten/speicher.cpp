@@ -1609,6 +1609,16 @@ QJsonObject nachJson(const Veranstaltung &v)
             z.append(zahlungNachJson(x));
         o["zahlungen"] = z;
     }
+    if (!v.errechneteKombinationen.empty()) { // additiv 2026-12-27, kern/errechnetekombination.h
+        QJsonArray l;
+        for (const ErrechneteKombination &k : v.errechneteKombinationen) {
+            QJsonObject x{{"id", k.id}, {"standard", k.standardId}, {"latein", k.lateinId}};
+            if (!k.titel.empty())
+                x["titel"] = q(k.titel);
+            l.append(x);
+        }
+        o["errechneteKombinationen"] = l;
+    }
     if (v.esv != EsvStand{}) // additiv 2026-12-26
         o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
@@ -1855,6 +1865,11 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     }
     for (const auto &e : o["turniere"].toArray())
         v.turniere.push_back(turnier(e));
+    v.errechneteKombinationen.clear();
+    for (const auto &e : o["errechneteKombinationen"].toArray()) { // fehlt in alten Dateien: keine
+        const auto j = e.toObject();
+        v.errechneteKombinationen.push_back({j["id"].toInt(), s(j["titel"]), j["standard"].toInt(), j["latein"].toInt()});
+    }
     for (const auto &e : o["zahlungen"].toArray()) { // fehlt in alten Dateien: nichts bezahlt
         Zahlung z;
         if (zahlungAusJson(e.toObject(), z))

@@ -693,6 +693,25 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Siegerehrungsliste", "Award ceremony list"},
         {"Vorstellungsliste", "Presentation list"},
         {"Medaillenspiegel", "Medal table"},
+        {"Errechnete Kombination", "Calculated combined result"},
+        {"Kombination|Std.", "Std."},
+        {"Kombination|Lat.", "Lat."},
+        {"Kombination|bereinigt", "adjusted"},
+        {"Standard: %1", "Standard: %1"},
+        {"Latein: %1", "Latin: %1"},
+        {"Noch kein Ergebnis: %1", "No result yet: %1"},
+        {"Nr. = Startnummer im Standard- und im Lateinturnier, wo sie verschieden sind.",
+         "No. = start number in the Standard and in the Latin competition where they differ."},
+        {"Siegerehrung vom letzten Platz zu Platz 1.", "Award ceremony from the last place to 1st place."},
+        {"Errechnet nach %1: gewertet sind nur Paare, die in beiden Turnieren gestartet sind. Std. und Lat. = Platz im "
+         "Turnier, bereinigt = Reihenfolge nur dieser Paare. Die bereinigten Plätze werden addiert, die kleinste "
+         "Summe gewinnt; gleiche Summe = geteilter Platz (kein Skating).",
+         "Calculated according to %1: only couples who started in both competitions count. Std. and Lat. = place in the "
+         "competition, adjusted = order of these couples only. The adjusted places are added, the lowest total wins; equal "
+         "total = shared place (no skating)."},
+        {"Geteilte bereinigte Plätze gehen mit ihrem Mittelwert in die Summe ein.",
+         "Shared adjusted places count towards the total with their average."},
+        {"Nicht gewertet: Nr. %1 %2 (%3).", "Not counted: No. %1 %2 (%3)."},
         {"Siegerehrung vom letzten Endrundenplatz zu Platz 1.", "Award ceremony from the last place in the final to 1st place."},
         {"Siegerehrung von Platz 1 abwärts.", "Award ceremony from 1st place downwards."},
         {"Disqualifizierte Paare stehen nicht auf der Liste.", "Disqualified couples are not listed."},

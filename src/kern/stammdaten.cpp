@@ -4,6 +4,7 @@
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/eingabemaske.h"
+#include "kern/errechnetekombination.h"
 
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
@@ -279,6 +280,7 @@ void entferneTurnier(Veranstaltung &v, int index)
         return;
     entferneTurnierAusZeitplan(v, v.turniere[static_cast<size_t>(index)].id);
     v.turniere.erase(v.turniere.begin() + index);
+    raeumeErrechneteKombinationen(v);
 }
 
 const char *zustandText(Turnierzustand z)

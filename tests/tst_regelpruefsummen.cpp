@@ -52,8 +52,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage a8142a694a0dc9fd4a9982337d79a635827f86c43a58f156d930636ddda9c937.
     // Revision 5 (2026-12-27): Einzel als Ablauf in der Datei statt aus den Regeln abgeleitet;
     // rechnet gleich (tst_vergleichslauf, tst_wertungsarten).
-    {"dtv-tso-2027.json", 5, "d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04",
-     "adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed"},
+    // Revision 5: d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04 /
+    // Rechengrundlage adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed.
+    // Revision 6 (2026-12-27): regeln.errechneteKombination (F I 4.2.2, 6.8.3.2); alles andere
+    // unverändert (tst_vergleichslauf).
+    {"dtv-tso-2027.json", 6, "22ed1636f60d3ab07ba5b2de6de87aa5a2d2185303c5a8a4c3f21b0f8fa97699",
+     "b43130b26573d974e09c821005e5806475f82f78efee39bef68e0c56cda6d619"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

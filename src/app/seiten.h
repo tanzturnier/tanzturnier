@@ -67,6 +67,8 @@ struct Kontext {
     std::function<void(int turnierId)> rundeAbgeschlossen;
     // Dialog „ESV-Ergebnisdatei/-Ausfallmeldung speichern“ (nur Datei, kein Versand).
     std::function<void(int turnier, bool ausfall)> esvDatei;
+    // Dialog „Errechnete Kombination“ (kombinationsdialog.h).
+    std::function<void()> errechneteKombination;
     // Turnierseite im Hauptfenster mit dem Reiter „Wertungsrichter“ (Zuteilung zum Turnier).
     std::function<void(int turnier)> wertungsrichterZuteilen;
     // Zentrale Liste der Wertungsrichter (Name, Verein, Kennung).

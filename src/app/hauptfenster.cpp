@@ -25,6 +25,7 @@
 #include "kern/rundenablauf.h"
 #include "designer.h"
 #include "druckoptionen.h"
+#include "kombinationsdialog.h"
 #include "exportdialoge.h"
 #include "digiuebersicht.h"
 #include "displaysdialog.h"
@@ -723,6 +724,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 statusBar()->showMessage(tr("TV-Grafik-Export fehlgeschlagen: %1").arg(erg.fehler.join(QStringLiteral("; "))), 20000);
         }
     };
+    m_kontext.errechneteKombination = [this] {
+        if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
+            return;
+        KombinationsDialog dlg(m_kontext, this);
+        fuehreAus(dlg);
+    };
     m_kontext.esvDatei = [this](int turnier, bool ausfall) { oeffneEsvDatei(turnier, ausfall); };
     m_kontext.wertungsrichterZuteilen = [this](int turnier) {
         zeigeSeite(Seitenart::Turnier, turnier);
@@ -1242,6 +1249,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             c->oeffneStartgeld();
     });
     turnier->addAction(tr("Di&gis …"), this, [this] { zeigeDigiUebersicht(m_server, this); });
+    QAction *kombinationAktion = turnier->addAction(tr("Errechnete K&ombination …"), this, [this] { m_kontext.errechneteKombination(); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
     turnier->addSeparator();
     turnier->addAction(tr("ESV: Startliste akt&ualisieren …"), this, &Hauptfenster::esvStartlisteAktualisieren);
@@ -1280,8 +1288,9 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
         if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
-    // Ohne geöffnete Veranstaltung täten beide wortlos nichts: dort ausgrauen.
+    // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion;
+    m_designerAktionen << kombinationAktion; // ebenso, und nur am Hauptrechner
 
     // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
     QMenu *drucken = menuBar()->addMenu(tr("&Drucken"));

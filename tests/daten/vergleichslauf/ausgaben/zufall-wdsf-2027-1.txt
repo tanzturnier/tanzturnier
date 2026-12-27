@@ -2114,6 +2114,8 @@
     u Adjudicator WR J
     u Scrutineer
     u Chairperson
+=== veranstaltung errechnete-kombination
+  fehler Es ist keine errechnete Kombination angelegt (Menü „Turnier“, „Errechnete Kombination …“).
 === html index.html
 <!DOCTYPE html>
 <html lang="de">

@@ -23,6 +23,7 @@ add_library(kern STATIC
     equality.h equality.cpp
     doppelstart.h doppelstart.cpp
     kombiniert.h kombiniert.cpp
+    errechnetekombination.h errechnetekombination.cpp
     vorstellung.h vorstellung.cpp
     startgeld.h startgeld.cpp
     uebersicht.h uebersicht.cpp

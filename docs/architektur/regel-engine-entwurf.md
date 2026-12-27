@@ -191,7 +191,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 | Equality | Kennzeichen an Meldung/Starter, Zulassungsprüfung, befristete Geltung in der Regeldatei | Daten + Prüfung; Ablauf `einzel` unverändert |
 | Doppelstart | Startmatrix in der Regeldatei, Prüfung beim Melden/Check-in, Ist-Einstufung im Export | Daten + Prüfung; Auswertung unverändert |
 | Kombiniertes Turnier (F I 6.1/6.2) | Verknüpfung „kombiniert mit“ über der Engine; Teilergebnis je Ursprungsturnier als eigener Ergebnisbaustein | Schicht über den Turnieren |
-| Errechnete (Basic) Kombination | Verknüpfung „errechnet aus“, eigener Rechenbaustein über fertigen Gesamtergebnissen | Schicht über den Turnieren |
+| Errechnete (Basic) Kombination | Verknüpfung „errechnet aus“, eigener Rechenbaustein über fertigen Gesamtergebnissen; umgesetzt am 2026-12-27 (`kern/errechnetekombination.*`), ohne angehängte D-Liste | Schicht über den Turnieren |
 | Liga, Auf-/Abstieg, Ranglisten | ESV/Ligaverwaltung | nicht im Programm |
 | Starter-Mitglieder, Aufstellung, Ersatz | Stammdaten-Modell | eigene Baustelle (5.2) |
 

@@ -285,7 +285,8 @@ private slots:
     }
 
     // Revision 3 der TSO 2027 bringt nur die Formation dazu, Revision 4 nur JMC:
-    // Für Einzel stehen dieselben Werte darin wie in Revision 2.
+    // Für Einzel stehen dieselben Werte darin wie in Revision 2. Revision 6 ergänzt
+    // regeln.errechneteKombination (eigener Test unten).
     void dtv2027EinzelUnveraendert()
     {
         Regelwerk alt, neu;
@@ -300,7 +301,8 @@ private slots:
                                 && QRegularExpression(QStringLiteral("Formation|SmallGroup|Solo|Duo")).match(x).hasMatch();
                 if (formation)
                     return true;
-                for (const char *k : {"schema=", "bezeichnung=", "stand=", "quelle=", "pruefsumme=", "rechengrundlage=", "inhaltLaenge=", "revision="})
+                for (const char *k : {"schema=", "bezeichnung=", "stand=", "quelle=", "pruefsumme=", "rechengrundlage=", "inhaltLaenge=", "revision=",
+                                      "errechneteKombination"})
                     if (x.startsWith(QLatin1String(k)))
                         return true;
                 return false;
@@ -577,6 +579,64 @@ private slots:
                 QVERIFY2(!lade(aendere(*o, x.f), r, &f), x.erwartet);
                 QVERIFY2(f.contains(QString::fromUtf8(x.erwartet)), qPrintable(f));
             }
+    }
+
+    // Block regeln.errechneteKombination (F I 4.2.2, 6.8.3.2; Revision 6).
+    void errechneteKombinationBlock()
+    {
+        const QJsonObject s2 = QJsonDocument::fromJson(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json"))).object();
+        const QJsonObject s1 = QJsonDocument::fromJson(lies(kDtvSchema1)).object();
+        const QJsonObject block = s2["regeln"].toObject()["errechneteKombination"].toObject();
+        auto mit = [](QJsonObject o, const QJsonObject &k) {
+            QJsonObject r = o["regeln"].toObject();
+            r["errechneteKombination"] = k;
+            o["regeln"] = r;
+            return QJsonDocument(o).toJson();
+        };
+        for (const QJsonObject *o : {&s1, &s2}) {
+            Regelwerk r;
+            QString f;
+            QVERIFY2(lade(mit(*o, block), r, &f), qPrintable(f));
+            const Errechnungsregeln &k = r.regeln.errechneteKombination;
+            QVERIFY(k.vorhanden);
+            QCOMPARE(k.meisterschaften.size(), std::size_t(2));
+            QCOMPARE(k.meisterschaften[0].startgruppe, std::string("Unter 21"));
+            QVERIFY(k.meisterschaften[0].startklasse.empty());
+            QCOMPARE(k.meisterschaften[1].startklasse, std::string("S"));
+            QCOMPARE(k.fundstelle("ergebnis"), std::string("F I 6.8.3.2"));
+        }
+        {
+            Regelwerk r;
+            QString f;
+            QVERIFY2(lade(QJsonDocument(s1).toJson(), r, &f), qPrintable(f));
+            QVERIFY(!r.regeln.errechneteKombination.vorhanden); // optional
+        }
+        struct Fall {
+            std::function<void(QJsonObject &)> f;
+            const char *erwartet;
+        };
+        const Fall faelle[] = {
+            {[](QJsonObject &k) { k["meisterschaften"] = QJsonArray{QJsonObject{{"turnierform", "DM"}, {"startgruppe", "Kinder III"}}}; },
+             "Feld regeln.errechneteKombination.meisterschaften[0]: Turnierform, Startgruppe und Startklasse"},
+            {[](QJsonObject &k) { k["meisterschaften"] = QJsonArray{"DM"}; }, "Feld regeln.errechneteKombination.meisterschaften[0]: Objekt erwartet"},
+            {[](QJsonObject &k) { k["fundstellen"] = QJsonObject{{"ergebnis", "F I 6.8.3.2"}}; },
+             "Feld regeln.errechneteKombination.fundstellen.meisterschaften: fehlt"},
+        };
+        for (const Fall &x : faelle)
+            for (const QJsonObject *o : {&s1, &s2}) {
+                QJsonObject k = block;
+                x.f(k);
+                Regelwerk r;
+                QString f;
+                QVERIFY2(!lade(mit(*o, k), r, &f), x.erwartet);
+                QVERIFY2(f.contains(QString::fromUtf8(x.erwartet)), qPrintable(f));
+            }
+        QJsonObject zusatz = block;
+        zusatz["zusatz"] = 1;
+        Regelwerk r;
+        QString f;
+        QVERIFY(!lade(mit(s2, zusatz), r, &f));
+        QVERIFY2(f.contains(QStringLiteral("Feld regeln.errechneteKombination.zusatz: unbekannt")), qPrintable(f));
     }
 
     // Gezielt fehlerhafte Varianten: jede Prüfregel lehnt mit Feldpfad ab.

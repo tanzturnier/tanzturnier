@@ -22,7 +22,7 @@ Stand: 2026-12-27.
 
 ## Lücken
 
-1. **Errechnete Kombination (95, TSO F I 6.8.3.2).** Die DM Kombination Unter 21 und Hauptgruppe II entstehen aus den Ergebnissen der DM Standard und der DM Latein: nur Paare aus beiden Turnieren, bereinigte Plätze addieren, kleinste Summe gewinnt, gleiche Summe = geteilter Platz, kein Skating. Das Programm kann nur die getanzte Kombination.
+1. **Errechnete Kombination (95, TSO F I 6.8.3.2):** umgesetzt am 2026-12-27: „Turnier → Errechnete Kombination …“ verknüpft ein Standard- und ein Lateinturnier derselben Veranstaltung und rechnet nach dem Beschluss (nur Paare aus beiden, bereinigte Plätze addieren, kleinste Summe gewinnt, gleiche Summe = geteilter Platz, kein Skating). Liste, Siegerehrungsliste, Urkunden, Webseite. Nicht an die ESV gemeldet. Annahmen in `breitensport-equality-kombination.md`, Abschnitt 6.6.
 2. **Solo und Synchro Duo Standard/Latein (130, 129, 131; TSO F Teil III).** Das DTV-Regelwerk führt „Solo“ und „Duo“ nur für JMC. Ab 2027 gibt es Latein auch für Senioren IV, Deutsche Meisterschaften nur noch für Solisten (Synchro Duo entfällt). Der ESV-Import übernimmt diese Turniere nicht als Solo oder Duo.
 3. **Staatsangehörigkeit in der 1. Bundesliga (B18, TSO G I 11.12 und G II 61.12).** Mindestens 50 % der Startenden müssen Deutsche sein. Das Programm prüft nur die Höchstzahl ausländischer Aktiver, die die ESV mitliefert, nicht den Anteil.
 4. **Ranglistengleichstand der JMC-Ligen (139, TSO I 23.1.2, 23.1.3).** Skating über die Ligaturniere, Kreuze aus Vorrunden werden in Plätze umgerechnet. Eine Ligatabelle führt das Programm nicht (siehe `jmc.md`).
