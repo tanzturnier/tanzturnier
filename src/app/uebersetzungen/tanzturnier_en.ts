@@ -6085,6 +6085,122 @@ Chairperson’s password:</translation>
         <source>AJS %1 ist für %2 in dieser Runde wählbar.</source>
         <translation>AJS %1 can be selected for %2 in this round.</translation>
     </message>
+    <message>
+        <source>Gemeinsam getanzte Startgruppen: Die getrennten Platzziffern (TSO I 12) rechnet das Programm nicht. Bitte das Turnier von Hand ergänzen.</source>
+        <translation>Age groups danced together: the program does not calculate the separate place marks (TSO I 12). Please enter the competition by hand.</translation>
+    </message>
+    <message>
+        <source>Das Ergebnis steht noch nicht fest.</source>
+        <translation>The result is not final yet.</translation>
+    </message>
+    <message>
+        <source>%1 steht schon in der Zusammenstellung.</source>
+        <translation>%1 is already in the table.</translation>
+    </message>
+    <message>
+        <source>Diese Formation gibt es nicht mehr.</source>
+        <translation>This formation no longer exists.</translation>
+    </message>
+    <message>
+        <source>%1 steht in diesem Turnier schon bei einem anderen Teilnehmer.</source>
+        <translation>%1 is already assigned to another participant in this competition.</translation>
+    </message>
+    <message>
+        <source>Nur Turniere, die von Hand ergänzt sind, lassen sich ändern.</source>
+        <translation>Only competitions entered by hand can be changed.</translation>
+    </message>
+    <message>
+        <source>Bitte eine Platzziffer wie 3 oder 3,5 eingeben, „n“ für nicht angetreten.</source>
+        <translation>Please enter a place mark such as 3 or 3.5, “n” for did not start.</translation>
+    </message>
+    <message>
+        <source>Vorläufig: %1 von mindestens %2 Ligaturnieren (%3).</source>
+        <translation>Provisional: %1 of at least %2 league competitions (%3).</translation>
+    </message>
+    <message>
+        <source>%1 Ligaturniere, vorgesehen sind höchstens %2 (%3).</source>
+        <translation>%1 league competitions, at most %2 are intended (%3).</translation>
+    </message>
+    <message>
+        <source>Die Turniere gehören nicht alle zu derselben Liga: %1.</source>
+        <translation>The competitions do not all belong to the same league: %1.</translation>
+    </message>
+    <message>
+        <source>%1 steht zweimal in der Tabelle. Bitte die Zuordnung prüfen.</source>
+        <translation>%1 is in the table twice. Please check the assignment.</translation>
+    </message>
+    <message>
+        <source>%1 ist in %2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.</source>
+        <translation>%1 is not or no longer entered in %2 and counts there as not started.</translation>
+    </message>
+    <message>
+        <source>Die Platzziffer von %1 in %2 fehlt. Plätze gibt es erst, wenn alle da sind.</source>
+        <translation>The place mark of %1 in %2 is missing. Places are only given once all are there.</translation>
+    </message>
+    <message>
+        <source>%1 ist zu %2 Ligaturnieren nicht angetreten: Abstieg nach %3 prüfen.</source>
+        <translation>%1 did not start in %2 league competitions: check relegation under %3.</translation>
+    </message>
+    <message>
+        <source>Regel 11 ist nicht rechenbar, die Reihenfolge bleibt offen. Einzelwertungen fehlen für %1.</source>
+        <translation>Rule 11 cannot be calculated, the order stays open. Individual marks are missing for %1.</translation>
+    </message>
+    <message>
+        <source>Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.</source>
+        <translation>Rule 11 with crosses (TSO I 23.1.3): a cross counts as the place equal to the number of crosses to be given, no cross as the last place of the round.</translation>
+    </message>
+    <message>
+        <source>Regel 11: Für Formationen aus der Platzierungsrunde zählen die Kreuze der Vorrunde (Auslegung).</source>
+        <translation>Rule 11: for formations from the placing round the crosses of the first round count (interpretation).</translation>
+    </message>
+    <message>
+        <source>Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).</source>
+        <translation>Rule 11: disqualification and not starting count as last place with every judge, not starting with the surcharge (interpretation).</translation>
+    </message>
+    <message>
+        <source>Gleiche Summe, auch nach Regel 10 gleich. Regel 11 nicht rechenbar: Einzelwertungen fehlen.</source>
+        <translation>Equal total, still equal after rule 10. Rule 11 cannot be calculated: individual marks are missing.</translation>
+    </message>
+    <message>
+        <source>Gleiche Summe, auch nach Regel 11 gleich.</source>
+        <translation>Equal total, still equal after rule 11.</translation>
+    </message>
+    <message>
+        <source>Gleiche Summe, Regel 10: %1 × Platz %2 und besser, Summe %3</source>
+        <translation>Equal total, rule 10: %1 × place %2 and better, sum %3</translation>
+    </message>
+    <message>
+        <source>Gleiche Summe, Regel 11: %1 Wertungen Platz %2 und besser, Summe %3</source>
+        <translation>Equal total, rule 11: %1 marks for place %2 and better, sum %3</translation>
+    </message>
+    <message>
+        <source>Gleiche Summe %1: %2</source>
+        <translation>Equal total %1: %2</translation>
+    </message>
+    <message>
+        <source>Regel %1, Rang %2, Platz %3 und besser: %4</source>
+        <translation>Rule %1, rank %2, place %3 and better: %4</translation>
+    </message>
+    <message>
+        <source>Regel 11, Rang %1: Einzelwertungen fehlen, offen.</source>
+        <translation>Rule 11, rank %1: individual marks are missing, undecided.</translation>
+    </message>
+    <message>
+        <source>Regel 11, Rang %1: gleich. Die TSO lässt die Entscheidung offen.</source>
+        <translation>Rule 11, rank %1: equal. The TSO leaves the decision open.</translation>
+    </message>
+    <message>
+        <source>Das ist keine gespeicherte Ligatabelle.</source>
+        <translation>This is not a saved league table.</translation>
+    </message>
+    <message>
+        <source>Die Datei stammt aus einem neueren Programmstand.</source>
+        <translation>The file comes from a newer version of the program.</translation>
+    </message>
+    <message>
+        <source>Die Datei ist beschädigt.</source>
+        <translation>The file is damaged.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -14393,6 +14509,10 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Problem melden, auch wenn gerade ein Dialog offen ist</source>
         <translation>Report a problem, even while a dialog is open</translation>
     </message>
+    <message>
+        <source>&amp;Ligatabelle …</source>
+        <translation>&amp;League table …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -15824,6 +15944,292 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     <message>
         <source>Webserver nicht gestartet.</source>
         <translation>Web server not started.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::LigaFenster</name>
+    <message>
+        <source>Ligatabelle</source>
+        <translation>League table</translation>
+    </message>
+    <message>
+        <source>Rangliste der JMC-Formationen über die Ligaturniere einer Saison. Die Turniere kommen aus den Veranstaltungsdateien (sie werden nur gelesen) oder werden von Hand ergänzt.</source>
+        <translation>Ranking of the JMC formations over the league competitions of a season. The competitions come from the event files (which are only read) or are entered by hand.</translation>
+    </message>
+    <message>
+        <source>z. B. Regionalliga Süd 2027</source>
+        <translation>e.g. Regionalliga Süd 2027</translation>
+    </message>
+    <message>
+        <source>Bezeichnung</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Ligaturniere</source>
+        <translation>League competitions</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Ort</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Formationen</source>
+        <translation>Formations</translation>
+    </message>
+    <message>
+        <source>Quelle</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Aus &amp;Dateien hinzufügen …</source>
+        <translation>Add from &amp;files …</translation>
+    </message>
+    <message>
+        <source>Von &amp;Hand ergänzen …</source>
+        <translation>Enter by &amp;hand …</translation>
+    </message>
+    <message>
+        <source>&amp;Neu einlesen</source>
+        <translation>&amp;Read again</translation>
+    </message>
+    <message>
+        <source>Turnier &amp;entfernen</source>
+        <translation>R&amp;emove competition</translation>
+    </message>
+    <message>
+        <source>Rangliste</source>
+        <translation>Ranking</translation>
+    </message>
+    <message>
+        <source>Weiße Felder der von Hand ergänzten Turniere ausfüllen: Platzziffer (3 oder 3,5) oder „n“ für nicht angetreten. D = disqualifiziert, A = abgebrochen, ? = Reihenfolge offen.</source>
+        <translation>Fill in the white fields of competitions entered by hand: place mark (3 or 3.5) or “n” for did not start. D = disqualified, A = stopped, ? = order undecided.</translation>
+    </message>
+    <message>
+        <source>Forma&amp;tion hinzufügen …</source>
+        <translation>Add forma&amp;tion …</translation>
+    </message>
+    <message>
+        <source>Aus der &amp;Wertung nehmen</source>
+        <translation>Take out of the ran&amp;king</translation>
+    </message>
+    <message>
+        <source>&amp;Zuordnung …</source>
+        <translation>Assi&amp;gnment …</translation>
+    </message>
+    <message>
+        <source>Welcher Teilnehmer welches Turniers zu welcher Formation gehört</source>
+        <translation>Which participant of which competition belongs to which formation</translation>
+    </message>
+    <message>
+        <source>Hinweise und Gleichstände</source>
+        <translation>Notes and ties</translation>
+    </message>
+    <message>
+        <source>Ö&amp;ffnen …</source>
+        <translation>&amp;Open …</translation>
+    </message>
+    <message>
+        <source>&amp;Speichern</source>
+        <translation>&amp;Save</translation>
+    </message>
+    <message>
+        <source>Speichern &amp;unter …</source>
+        <translation>Save &amp;as …</translation>
+    </message>
+    <message>
+        <source>D&amp;rucken …</source>
+        <translation>&amp;Print …</translation>
+    </message>
+    <message>
+        <source>S&amp;chließen</source>
+        <translation>&amp;Close</translation>
+    </message>
+    <message>
+        <source>Neu einlesen</source>
+        <translation>Read again</translation>
+    </message>
+    <message>
+        <source>Turnier entfernen</source>
+        <translation>Remove competition</translation>
+    </message>
+    <message>
+        <source>%1 aus der Ligatabelle nehmen? Von Hand Eingetragenes geht dabei verloren.</source>
+        <translation>Take %1 out of the league table? Anything entered by hand will be lost.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Wieder in die &amp;Wertung nehmen</source>
+        <translation>Put back into the ran&amp;king</translation>
+    </message>
+    <message>
+        <source>von Hand</source>
+        <translation>manual</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Formation</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Summe</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>Begründung bei Gleichstand</source>
+        <translation>Reason for ties</translation>
+    </message>
+    <message>
+        <source>Nicht gemeldet, zählt als nicht angetreten</source>
+        <translation>Not entered, counts as not started</translation>
+    </message>
+    <message>
+        <source>außer Wertung</source>
+        <translation>not ranked</translation>
+    </message>
+    <message>
+        <source>Keine Hinweise, keine Gleichstände.</source>
+        <translation>No notes, no ties.</translation>
+    </message>
+    <message>
+        <source>%1: lässt sich nicht lesen (%2)</source>
+        <translation>%1: cannot be read (%2)</translation>
+    </message>
+    <message>
+        <source>%1: kein JMC-Ligaturnier mit Rangliste nach TSO 2027 gefunden.</source>
+        <translation>%1: no JMC league competition with a ranking under TSO 2027 found.</translation>
+    </message>
+    <message>
+        <source>Veranstaltungen mit Ligaturnieren wählen</source>
+        <translation>Choose events with league competitions</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
+        <translation>Tanzturnier (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Ligaturnier wählen</source>
+        <translation>Choose league competition</translation>
+    </message>
+    <message>
+        <source>%1 enthält mehrere Ligaturniere. Welche gehören zu dieser Tabelle?</source>
+        <translation>%1 contains several league competitions. Which belong to this table?</translation>
+    </message>
+    <message>
+        <source>Nicht aufgenommen</source>
+        <translation>Not added</translation>
+    </message>
+    <message>
+        <source>Für dieses Datum gibt es keine Regeln zur Ligatabelle. Sie gelten ab der TSO 2027.</source>
+        <translation>There are no league table rules for this date. They apply from TSO 2027.</translation>
+    </message>
+    <message>
+        <source>Turnier von Hand ergänzen</source>
+        <translation>Enter competition by hand</translation>
+    </message>
+    <message>
+        <source>Die Platzziffern trägst du danach in der Tabelle ein. Einzelwertungen gibt es für dieses Turnier nicht: Entscheidet erst Regel 11, bleibt die Reihenfolge offen.</source>
+        <translation>You then enter the place marks in the table. There are no individual marks for this competition: if only rule 11 decides, the order stays open.</translation>
+    </message>
+    <message>
+        <source>Der bisherige Stand bleibt stehen.</source>
+        <translation>The previous state is kept.</translation>
+    </message>
+    <message>
+        <source>Das Turnier steht nicht mehr in der Datei.</source>
+        <translation>The competition is no longer in the file.</translation>
+    </message>
+    <message>
+        <source>Formation hinzufügen</source>
+        <translation>Add formation</translation>
+    </message>
+    <message>
+        <source>Speichern fehlgeschlagen</source>
+        <translation>Saving failed</translation>
+    </message>
+    <message>
+        <source>Ligatabelle speichern</source>
+        <translation>Save league table</translation>
+    </message>
+    <message>
+        <source>Ligatabelle (*.liga)</source>
+        <translation>League table (*.liga)</translation>
+    </message>
+    <message>
+        <source>Öffnen fehlgeschlagen</source>
+        <translation>Opening failed</translation>
+    </message>
+    <message>
+        <source>Ligatabelle öffnen</source>
+        <translation>Open league table</translation>
+    </message>
+    <message>
+        <source>Ligatabelle (*.liga);;Alle Dateien (*)</source>
+        <translation>League table (*.liga);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Änderungen an der Ligatabelle speichern?</source>
+        <translation>Save changes to the league table?</translation>
+    </message>
+</context>
+<context>
+    <name>tz::LigazuordnungDialog</name>
+    <message>
+        <source>Zuordnung der Formationen</source>
+        <translation>Assignment of the formations</translation>
+    </message>
+    <message>
+        <source>Zugeordnet wird nach der Mannschafts-ID der ESV, sonst nach Name und Verein. Rechts lässt sich das ändern.</source>
+        <translation>Assignment uses the ESV team ID, otherwise name and club. You can change it on the right.</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Nr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Name im Turnier</source>
+        <translation>Name in the competition</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Mannschafts-ID</source>
+        <translation>Team ID</translation>
+    </message>
+    <message>
+        <source>Formation der Tabelle</source>
+        <translation>Formation in the table</translation>
+    </message>
+    <message>
+        <source>eigene Zeile</source>
+        <translation>own row</translation>
+    </message>
+    <message>
+        <source>zählt nicht mit</source>
+        <translation>does not count</translation>
     </message>
 </context>
 <context>

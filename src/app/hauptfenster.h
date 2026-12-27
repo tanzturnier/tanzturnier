@@ -245,6 +245,7 @@ signals:
     void standGeaendert();
 
 private:
+    void zeigeLigatabelle();
     void oeffne();
     bool speichern();
     bool speichernUnter();

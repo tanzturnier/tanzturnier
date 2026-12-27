@@ -123,10 +123,12 @@ void loeseGleichstandMitGruppe(Endrundenauswertung &e, const Turnier &t, const R
 
 // --- Platzziffern eines Ligaturniers (G I 20 / G II 70) -------------------------
 
+enum class Platzzifferart { Ertanzt, Abbruch, Disqualifiziert, NichtAngetreten };
 struct Platzziffer {
     int startnummer = 0;
     int zehntel = 0;       // 35 = 3,5 (geteilter Platz 3.–4.)
     std::string grund;     // leer = ertanzter Platz
+    Platzzifferart art = Platzzifferart::Ertanzt;
     bool operator==(const Platzziffer &) const = default;
 };
 std::string platzzifferText(int zehntel); // "3", "3,5"

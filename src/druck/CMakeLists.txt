@@ -2,7 +2,7 @@
 add_library(druck STATIC druck.h intern.h listen.cpp veranstaltungslisten.cpp zeichnen.cpp
     unterlagen.cpp urkunden.cpp digilisten.h digilisten.cpp checkinliste.cpp uebersetzung.cpp
     moderationslisten.cpp startgeldlisten.cpp wertungslisten.cpp
-    layout.cpp ablaufplan.cpp)
+    layout.cpp ablaufplan.cpp ligatabelle.cpp)
 target_include_directories(druck PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(druck PUBLIC kern daten texte Qt6::Gui Qt6::PrintSupport)
 tz_vorkompiliert(druck STD CORE GUI)

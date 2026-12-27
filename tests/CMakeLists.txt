@@ -87,6 +87,9 @@ tz_test(tst_wdsfarten daten)
 # Zulässige Wertungen je Runde, Übergänge nach der Wertung, Einzel als Ablauf der Regeldatei
 tz_test(tst_wertungsarten daten)
 tz_test(tst_jmc daten)
+# Ligatabelle (kern/ligatabelle.h): TSO I 23.1, Zuordnung über Dateien, Speichern
+tz_test(tst_ligatabelle druck)
+target_compile_definitions(tst_ligatabelle PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
 target_compile_definitions(tst_nachweis PRIVATE TZ_WURZEL="${PROJECT_SOURCE_DIR}")

@@ -700,13 +700,16 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
         if (z.status == Ergebnisstatus::Disqualifiziert) {
             p.zehntel = 10 * letzter; // G I 20.5
             p.grund = satz("disqualifiziert: letzter Platz des Turniers");
+            p.art = Platzzifferart::Disqualifiziert;
         } else if (z.letzteRunde == 0 && ausfall(z.startnummer, Ausfallart::NichtAngetreten)) {
             nichtAngetreten.push_back(z.startnummer);
             continue;
         } else if (z.platz.von > 0) {
             p.zehntel = 5 * (z.platz.von + z.platz.bis); // Mittelwert geteilter Plätze, G I 20.2
-            if (ausfall(z.startnummer, Ausfallart::Aufgabe) || ausfall(z.startnummer, Ausfallart::Verletzung))
+            if (ausfall(z.startnummer, Ausfallart::Aufgabe) || ausfall(z.startnummer, Ausfallart::Verletzung)) {
                 p.grund = satz("Vortrag abgebrochen: letzter Platz der Runde");
+                p.art = Platzzifferart::Abbruch;
+            }
         } else {
             continue;
         }
@@ -720,7 +723,7 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
         schlechteste = std::max(schlechteste, p.zehntel);
     for (int nr : nichtAngetreten) // G I 20.3
         l.push_back({nr, schlechteste + 10 * regel.nichtAngetretenZuschlag,
-                     satz("nicht angetreten: schlechteste Platzziffer + %1", regel.nichtAngetretenZuschlag)});
+                     satz("nicht angetreten: schlechteste Platzziffer + %1", regel.nichtAngetretenZuschlag), Platzzifferart::NichtAngetreten});
     return l;
 }
 

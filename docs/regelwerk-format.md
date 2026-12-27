@@ -255,6 +255,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 | `wertungswahl` | nein | Baustein der Facette Planung, der die Wertung je Runde wählt (`ajs-geltung@1`) |
 | `stichrunde` | nein | `[{zweck (platzEins/meisterschaft) oder plaetze{von,bis}, turnierform[], baustein, durch, status}]` |
 | `platzziffern` | nein | `{nichtAngetreten{zuschlag}, abbruch, dq}` |
+| `rangliste` | nein | Ligatabelle über die Ligaturniere dieses Ablaufs (seit 2026-12-27, `kern/ligatabelle.h`), nur zusammen mit `platzziffern`: `{turniere{von, bis}, gleichstand ("skating"), vorrundenwertung ("kreuzvorgabe"), nichtAngetretenAbstieg{ab, fundstelle}}`. `nichtAngetretenAbstieg` ist nur ein Hinweis |
 | `pflichtschritte` | nein | `[{id, vor ("ersteRunde" oder Phase), fehlen (disqualifikation/hinweis)}]` |
 | `pausen` | nein | `{zwischenRundenMinuten, nachStellprobeMinuten}` |
 | weitere Felder | nein | nur als offener Wert, z. B. `"begegnungen": {"status": "offen", …}`. Sonst ist ein unbekanntes Feld ein Fehler |

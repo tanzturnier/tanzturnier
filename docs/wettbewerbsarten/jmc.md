@@ -338,9 +338,7 @@ Schreibweise der Fundstellen:
 - Solo/Duo: derzeit kein Auf- oder Abstieg (I 62)
 
 ### Optional
-- Ein Ranglistenrechner (I 23) ließe sich aus vorhandenem Skating-Code bauen.
-- Die Sonderregel I 23.1.3 ist neu: Kreuze einer Vor- oder Zwischenrunde werden in Platzierungen umgerechnet, ein fehlendes Kreuz zählt als schlechtester Platz.
-- Nur sinnvoll, wenn mehrere Ligaturniere im Programm vorliegen. Empfehlung: erst einmal nicht.
+- Die Rangliste (I 23) rechnet seit 2026-12-27 die Ligatabelle, siehe Abschnitt 9. Auf- und Abstieg bleiben extern.
 
 ## 7. Offene Fragen
 
@@ -395,4 +393,30 @@ Auslegungen, die der DTV bestätigen sollte:
 - J-A11: Endrunde Solo/Duo: offene oder geschlossene Wertung wählt die Turnierleitung, I 61 legt nichts fest.
 - J-A12: Nach der zweiten Zwischenrunde stehen acht oder mehr gleich an der Spitze: Die TSO nennt keine Lösung, die Turnierleitung entscheidet mit Begründung.
 
-Nicht umgesetzt: Platzierungsrunde zur Qualifikation nach I 21.3, Ranglisten und Auf- und Abstieg (Abschnitt 6).
+Nicht umgesetzt: Platzierungsrunde zur Qualifikation nach I 21.3, Auf- und Abstieg (Abschnitt 6).
+
+## 9. Ligatabelle (2026-12-27, TSO I 23.1, Beschluss 139)
+
+**Bedienung:** Turnier → „Ligatabelle …“. Veranstaltungsdateien auswählen; das Programm liest daraus das JMC-Ligaturnier, bei mehreren fragt es. Die Dateien werden nur gelesen. Frühere Turniere lassen sich von Hand ergänzen (Ort, Datum, dann die Platzziffern in der Tabelle, „n“ für nicht angetreten). Zugeordnet wird nach der Mannschafts-ID der ESV, sonst nach Name und Verein; „Zuordnung …“ ändert das. Die Zusammenstellung hat eine eigene Datei (`*.liga`), „Neu einlesen“ holt einen korrigierten Stand. Gedruckt wird mit Rechenweg und Hinweisen.
+
+**Aufbau:** Rechnung `src/kern/ligatabelle.*`, Datei `src/daten/ligadatei.*`, Druck `src/druck/ligatabelle.cpp`, Fenster `src/app/ligafenster.*`. Die Zahlen stehen in der Regeldatei (Ablauf `jmc-formation-liga` → `rangliste`, siehe `regelwerk-format.md`). Eine andere Formationsart braucht dort denselben Block; `ligaregelnJmc` (Turniere nur von Hand) und die Texte im Fenster sind auf JMC zugeschnitten. Test: `tests/tst_ligatabelle.cpp`, von Hand gerechnete Beispiele; kein Beispiel stammt aus einer echten Liga.
+
+**Rechnung:** Summe der Platzziffern. Bei gleicher Summe Regel 10 mit den Ligaturnieren als Tänzen, danach Regel 11 mit den Einzelwertungen. Die JMC-Hilfe von 2012 (ohne Regel 10) ist überholt.
+
+Auslegungen, die der DTV bestätigen sollte:
+
+- L-A1: „Platzierung, die sich durch die Kreuzvorgabe ergibt“ (I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, bei 7 Kreuzen also Platz 7. Ein Kreuz heißt „unter den besten sieben“, und Skating zählt „Platz 7 und besser“. Dazu passt, dass kein Kreuz als schlechteste Platzierung zählt. Der Mittelwert der Plätze 1 bis 7 (4) wäre die andere Lesart.
+- L-A2: „Schlechteste Platzierung der Runde“ ist die Zahl der Formationen, die in dieser Runde angetreten sind. „Beste Runde“ ist die letzte erreichte Auswahlrunde.
+- L-A3: Die Platzierungsrunde ist kein Finale. Für Regel 11 zählen die Kreuze der Vorrunde, die Platzziffer kommt aus der Platzierungsrunde. Großes und Kleines Finale gibt es bei JMC nicht.
+- L-A4: Hatten die Turniere verschieden viele Wertungsrichter, zählen alle Wertungen zusammen wie in einem Tanz. Mehrheit ist mehr als die Hälfte aller Wertungen (5 + 5 + 7 = 17, also 9). Ein Turnier mit sieben Wertungsrichtern wiegt damit mehr. Sind es innerhalb eines Turniers je Formation verschieden viele, gilt Regel 11 als nicht rechenbar.
+- L-A5: Disqualifikation und Nichtantreten zählen für Regel 11 bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit dem Zuschlag 3 aus I 22.3. Die TSO nennt dafür keine Wertungen.
+- L-A6: Wer in einem Turnier nicht gemeldet ist, zählt dort als nicht angetreten (I 22.3), mit Hinweis. Hat eine Formation die Liga verlassen, nimmt man sie aus der Wertung; die Platzziffern der übrigen ändern sich nicht.
+
+Bleibt offen und steht so in der Tabelle:
+
+- Fehlt eine Platzziffer, gibt es nur Summen und keine Plätze.
+- Fehlen Einzelwertungen (von Hand ergänztes Turnier) und trennt Regel 10 nicht, bleibt die ganze Gruppe gleich („?“).
+- Trennt auch Regel 11 nicht, bleibt der Platz geteilt. I 30.6 nennt beim Nachrücken eine Stichrunde.
+- Weniger als drei Ligaturniere: vorläufig. Mehr als sechs: Hinweis (I 23.1.1).
+- Zweimal nicht angetreten: Hinweis auf den Abstieg (I 25.6), keine Folge in der Tabelle.
+- Kombiniert getanzte Turniere (I 12) liest das Programm nicht ein, weil es die getrennten Plätze nicht rechnet. Man ergänzt sie von Hand.

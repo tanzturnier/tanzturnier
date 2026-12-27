@@ -105,6 +105,8 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
 void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
+void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                    const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
 void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
                         const std::function<void(bool, const QString &)> &pruefe); // demoturnierselbsttest.cpp
 void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const QString &bildPfad,
@@ -4869,6 +4871,13 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     personalplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                                  : [&](const QString &name) { foto(f, variante(name)); },
                            [](bool ok, const QString &text) { pruefe(ok, text); });
+
+    ligaSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
+                                         : [&](const QString &name) {
+                                               if (auto *l = f.findChild<QDialog *>(QStringLiteral("ligafenster")))
+                                                   l->grab().save(variante(name));
+                                           },
+                   [](bool ok, const QString &text) { pruefe(ok, text); });
 
     // Großveranstaltung: 87 Turniere in der Navigation, Filter, Sprung in ein Turnier.
     {

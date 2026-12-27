@@ -44,7 +44,7 @@ Aus code-einzel-annahmen.md:
 ## Vor der Umsetzung zu klären
 
 - Formation: Rechenweg „bessere Wertung der unteren WR“ (G I 19.3); Finale 6 oder 7 Plätze.
-- JMC: Rundung der Kreuzvorgabe ½ bzw. ⅔; Platzierung Ausgeschiedener Solo/Duo.
+- JMC: Ligatabelle, Platz eines Kreuzes nach I 23.1.3 (L-A1 bis L-A6); Rundung der Kreuzvorgabe ½ bzw. ⅔; Platzierung Ausgeschiedener Solo/Duo.
 - Mannschaft: Bildung der Begegnungen, Paarzahl je Mannschaft, Weiterkommen.
 - Breitensport: Quelle der Erwartung „zwei Vorrunden, kleines/großes Finale, Wahltänze“ (steht nicht in der TSO).
 - ShowDance: Einzelheiten des angepassten AJS (Toleranz, Rundung, Gleichstand).
