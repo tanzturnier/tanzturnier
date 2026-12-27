@@ -224,6 +224,17 @@ struct Platzziffern {
     std::string dq;      // "letzterDesTurniers", "letzterDerRunde"
 };
 
+// Rangliste (Ligatabelle) über die Ligaturniere dieses Ablaufs (kern/ligatabelle.h, additiv 2026-12-27).
+struct Ranglistenregel {
+    bool vorhanden = false;
+    int turniereVon = 0, turniereBis = 0;
+    std::string gleichstand;      // "skating": Regeln 10 und 11, die Ligaturniere als Tänze
+    std::string vorrundenwertung; // "kreuzvorgabe": Regel 11 mit Kreuzen Ausgeschiedener (I 23.1.3)
+    int abstiegAbNichtAntritten = 0; // 0 = keine Regel
+    std::string abstiegFundstelle;
+    std::vector<std::string> fundstellen;
+};
+
 // Ein offener Ablaufwert auf Ebene des Ablaufs (z. B. "begegnungen").
 struct OffenerPunkt {
     std::string feld;
@@ -246,6 +257,7 @@ struct Ablaufdefinition {
     std::vector<Phase> phasen;
     std::vector<Stichrundenregel> stichrunde;
     Platzziffern platzziffern;
+    Ranglistenregel rangliste;
     std::vector<Pflichtschritt> pflichtschritte;
     int pauseMinuten = -1;                 // pausen.zwischenRundenMinuten; -1 = regeln.pausen
     int pauseNachPflichtschritt = -1;      // pausen.nachStellprobeMinuten

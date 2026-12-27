@@ -39,11 +39,28 @@ struct Endergebnis {
     std::vector<Endplatz> plaetze;                // [starter]
 };
 
+// Ein Schritt der Regeln 10 und 11 zum Nachlesen: was für wen gezählt wurde und wer
+// danach vorn liegt. Regel 10 hat eine Spalte, Regel 11 alle bis zur Entscheidung
+// (keine: ohne Wertungen oder keine Mehrheit).
+struct Skatingschritt {
+    struct Spalte {
+        int platz = 0;             // „platz und besser“
+        std::vector<int> anzahl;   // je Starter wie `starter`
+        std::vector<double> summe;
+    };
+    int regel = 10;
+    int platz = 0;                 // umstrittener Platz
+    std::vector<int> starter;
+    std::vector<Spalte> spalten;
+    std::vector<int> sieger;       // mehrere: nicht getrennt
+};
+
 // Regeln 9–11 auf einer fertigen Platztabelle: tanzplaetze[tanz][starter].
 // `wertungen` ([tanz][starter][wertungsrichter]) wird nur für Regel 11
 // gebraucht; fehlt es, bleiben Paare, die Regel 10 nicht trennt, gleichauf.
 std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzplaetze,
-                                 const std::vector<TanzWertungen> &wertungen);
+                                 const std::vector<TanzWertungen> &wertungen,
+                                 std::vector<Skatingschritt> *schritte = nullptr);
 
 // wertungen[tanz][starter][wertungsrichter]
 Endergebnis werteEndrunde(const std::vector<TanzWertungen> &wertungen);

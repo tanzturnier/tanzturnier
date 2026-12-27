@@ -730,6 +730,22 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Eine Stichrunde um Platz 1 ist angesetzt, aber noch nicht ausgewertet; Platz 1 steht noch nicht fest.",
          "A dance-off for 1st place has been scheduled but not yet evaluated; 1st place is not yet final."},
 
+        // --- Ligatabelle (ligatabelle.cpp) -------------------------------------------
+        {"Liga|Ligatabelle", "League table"},
+        {"Liga|Formation", "Formation"},
+        {"Liga|Turnier %1", "Competition %1"},
+        {"Liga|Turnier", "Competition"},
+        {"Liga|Ort", "Place"},
+        {"Liga|Quelle", "Source"},
+        {"Liga|Ligaturniere", "League competitions"},
+        {"Liga|von Hand ergänzt", "entered by hand"},
+        {"Liga|Veranstaltungsdatei", "event file"},
+        {"Liga|Gleichstände (Skating, die Ligaturniere als Tänze)", "Ties (Skating, league competitions as dances)"},
+        {"Liga|Gezählt sind die Platzziffern (Regel 10) bzw. Wertungen (Regel 11), in Klammern steht ihre Summe.",
+         "Counted are the place marks (rule 10) or the judges' marks (rule 11), their sum in brackets."},
+        {"Liga|n = nicht angetreten, D = disqualifiziert, A = abgebrochen, – = Platzziffer fehlt, ? = Reihenfolge offen",
+         "n = did not start, D = disqualified, A = stopped, – = place mark missing, ? = order undecided"},
+
         // --- Startgeld (startgeldlisten.cpp) -----------------------------------------
         {"Startgeld-Abrechnung", "Entry fee statement"},
         {"Startgeld|%1 Paare mit offenem Betrag.", "%1 couples with an outstanding amount."},

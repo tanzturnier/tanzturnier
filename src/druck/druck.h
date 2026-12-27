@@ -326,6 +326,10 @@ Dokument startliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprac
 Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprache = DruckSprache::Deutsch);
 Dokument wertungstabelle(const Veranstaltung &v, int turnierIndex, DruckSprache sprache = DruckSprache::Deutsch);
 
+// Ligatabelle über mehrere Veranstaltungen (ligatabelle.cpp, kern/ligatabelle.h); nicht im Katalog.
+struct Ligazusammenstellung;
+Dokument ligatabelle(const Ligazusammenstellung &z, DruckSprache sprache = DruckSprache::Deutsch);
+
 // --- Turnierunterlagen (unterlagen.cpp) ---------------------------------------
 
 Dokument turnierbericht(const Veranstaltung &v, int turnierIndex, DruckSprache sprache = DruckSprache::Deutsch);

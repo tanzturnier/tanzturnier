@@ -55,7 +55,7 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 5: d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04 /
     // Rechengrundlage adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed.
     // Revision 6 (2026-12-27): Mindestanteil deutscher Startender (G I 11.12, G II 61.12) und
-    // Trickbegrenzung (G I 8.3) für Formationen; alles andere unverändert (tst_vergleichslauf).
+    // Trickbegrenzung (G I 8.3) für Formationen, Ligarangliste JMC (I 23.1); alles andere unverändert (tst_vergleichslauf).
     {"dtv-tso-2027.json", 6, "66fbc3b05354aa16a8f3281cfd1aa1988b452efeb81373c9c8cdff61347188e6",
      "c293fcc766e2630d770e883e51cf33798cfeaa1685679b0909ba3744b2b2067f"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",

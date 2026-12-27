@@ -79,6 +79,40 @@ Gruppen ordne(const std::vector<std::vector<int>> &wertungen, std::vector<int> o
     return ergebnis;
 }
 
+// Spalten der Regel 11, wie `ordne` sie durchgeht: ab der ersten Mehrheit, bis nur noch `sieger` vorn liegt.
+Skatingschritt schritt11(const std::vector<std::vector<int>> &wertungen, const std::vector<int> &starter,
+                         const std::vector<int> &sieger, int abPlatz, int maxPlatz, int majoritaet)
+{
+    Skatingschritt x;
+    x.regel = 11;
+    x.platz = abPlatz;
+    x.starter = starter;
+    x.sieger = sieger;
+    std::vector<int> vorn;
+    for (int platz = abPlatz; platz <= maxPlatz; ++platz) {
+        if (vorn.empty())
+            for (int s : starter)
+                if (spalte(wertungen[s], platz).anzahl >= majoritaet)
+                    vorn.push_back(s);
+        if (vorn.empty())
+            continue;
+        Spalte beste = spalte(wertungen[vorn.front()], platz);
+        for (int s : vorn)
+            if (besser(spalte(wertungen[s], platz), beste))
+                beste = spalte(wertungen[s], platz);
+        std::erase_if(vorn, [&](int s) { return spalte(wertungen[s], platz) != beste; });
+        Skatingschritt::Spalte sp{platz, {}, {}};
+        for (int s : starter) {
+            sp.anzahl.push_back(spalte(wertungen[s], platz).anzahl);
+            sp.summe.push_back(spalte(wertungen[s], platz).summe);
+        }
+        x.spalten.push_back(std::move(sp));
+        if (vorn.size() == 1)
+            break;
+    }
+    return x;
+}
+
 } // namespace
 
 std::vector<double> werteTanz(const TanzWertungen &wertungen)
@@ -105,7 +139,8 @@ std::vector<double> werteTanz(const TanzWertungen &wertungen)
 }
 
 std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzplaetze,
-                                 const std::vector<TanzWertungen> &wertungen)
+                                 const std::vector<TanzWertungen> &wertungen,
+                                 std::vector<Skatingschritt> *schritte)
 {
     const int taenze = static_cast<int>(tanzplaetze.size());
     const int n = taenze ? static_cast<int>(tanzplaetze.front().size()) : 0;
@@ -128,6 +163,11 @@ std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzpla
     if (n)
         wertungenJeStarter = static_cast<int>(alleWertungen.front().size());
     const int majoritaet11 = wertungenJeStarter / 2 + 1;
+    // In einer Rangliste über Turniere kann eine Wertung schlechter sein als der letzte Rang.
+    int maxPlatz11 = n;
+    for (const auto &zeile : alleWertungen)
+        for (int w : zeile)
+            maxPlatz11 = std::max(maxPlatz11, w);
 
     auto vergib = [&](const std::vector<int> &starter, int platz, int regel) {
         const int k = static_cast<int>(starter.size());
@@ -180,6 +220,18 @@ std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzpla
 
             regel = 10;
             const int k = static_cast<int>(beste.size());
+            if (schritte) {
+                Skatingschritt x;
+                x.platz = platz;
+                x.starter = gruppe;
+                x.sieger = beste;
+                x.spalten.push_back({platz, {}, {}});
+                for (int s : gruppe) {
+                    x.spalten[0].anzahl.push_back(r10(s, platz).anzahl);
+                    x.spalten[0].summe.push_back(r10(s, platz).summe);
+                }
+                schritte->push_back(std::move(x));
+            }
             if (k == 1) {
                 vergib(beste, platz, 10);
             } else {
@@ -188,7 +240,9 @@ std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzpla
                 // Platz, die übrigen gehen für den nächsten Platz zurück zu
                 // Regel 10 (Regel 11d). Paare, die nach Regel 10 schlechter
                 // sind (`rest`), liegen in jedem Fall dahinter.
-                std::vector<int> sieger = ordne(alleWertungen, beste, platz, n, majoritaet11).front();
+                std::vector<int> sieger = ordne(alleWertungen, beste, platz, maxPlatz11, majoritaet11).front();
+                if (schritte)
+                    schritte->push_back(schritt11(alleWertungen, beste, sieger, platz, maxPlatz11, majoritaet11));
                 vergib(sieger, platz, 11);
                 std::erase_if(beste, [&](int s) {
                     return std::find(sieger.begin(), sieger.end(), s) != sieger.end();

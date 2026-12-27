@@ -1439,7 +1439,7 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
 {
     Ablaufdefinition a;
     a.name = name;
-    static const std::set<QString> bekannt = {"fuehrung", "start", "planung", "wertungswahl", "phasen", "stichrunde", "platzziffern",
+    static const std::set<QString> bekannt = {"fuehrung", "start", "planung", "wertungswahl", "phasen", "stichrunde", "platzziffern", "rangliste",
                                               "pflichtschritte", "pausen", "status", "kommentar", "fundstellen"};
     for (auto it = o.begin(); it != o.end(); ++it) {
         if (bekannt.count(it.key()))
@@ -1515,6 +1515,31 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
             a.platzziffern.abbruch = p.auswahl(pz, PZ, "abbruch", {"letzterDerRunde"});
         if (pz.contains(QLatin1String("dq")))
             a.platzziffern.dq = p.auswahl(pz, PZ, "dq", {"letzterDesTurniers", "letzterDerRunde"});
+    }
+    if (o.contains(QLatin1String("rangliste"))) {
+        const QString R = A + QStringLiteral(".rangliste");
+        const QJsonObject r = p.objekt(o, A, "rangliste");
+        p.nurBekannte(r, R, {"turniere", "gleichstand", "vorrundenwertung", "nichtAngetretenAbstieg", "kommentar", "fundstellen"});
+        Ranglistenregel &l = a.rangliste;
+        l.vorhanden = true;
+        const QJsonObject tu = p.objekt(r, R, "turniere");
+        p.nurBekannte(tu, R + QStringLiteral(".turniere"), {"von", "bis"});
+        l.turniereVon = p.zahl(tu, R + QStringLiteral(".turniere"), "von", 1);
+        l.turniereBis = p.zahl(tu, R + QStringLiteral(".turniere"), "bis", 1);
+        if (l.turniereBis < l.turniereVon)
+            p.fehl(R + QStringLiteral(".turniere"), QStringLiteral("„bis“ liegt vor „von“"));
+        l.gleichstand = p.auswahl(r, R, "gleichstand", {"skating"});
+        l.vorrundenwertung = p.auswahl(r, R, "vorrundenwertung", {"kreuzvorgabe"});
+        if (r.contains(QLatin1String("nichtAngetretenAbstieg"))) {
+            const QString N = R + QStringLiteral(".nichtAngetretenAbstieg");
+            const QJsonObject na = p.objekt(r, R, "nichtAngetretenAbstieg");
+            p.nurBekannte(na, N, {"ab", "fundstelle"});
+            l.abstiegAbNichtAntritten = p.zahl(na, N, "ab", 1);
+            l.abstiegFundstelle = p.text(na, N, "fundstelle");
+        }
+        l.fundstellen = fundstellenListe(p, r, R);
+        if (!a.platzziffern.vorhanden)
+            p.fehl(R, QStringLiteral("eine Rangliste braucht „platzziffern“"));
     }
     const QJsonArray ps = p.liste(o, A, "pflichtschritte", false);
     for (int i = 0; i < ps.size(); ++i) {

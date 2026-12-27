@@ -10,6 +10,7 @@
 
 #include "daten/speicher.h"
 #include "ordner.h"
+#include "ligafenster.h"
 #include "lizenzdialog.h"
 #include "lizenzendialog.h"
 #include "netzdialoge.h"
@@ -1271,6 +1272,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
     });
     turnier->addSeparator();
+    // Rechnet nur mit fremden Dateien: auch ohne geöffnete Veranstaltung und am Arbeitsplatz.
+    QAction *ligaAktion = turnier->addAction(tr("&Ligatabelle …"), this, &Hauptfenster::zeigeLigatabelle);
     QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
                                                [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
@@ -1278,7 +1281,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     for (QAction *a : turnier->actions())
         // Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
         // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && !a->isSeparator())
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && a != ligaAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten beide wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion;
@@ -3021,6 +3024,18 @@ void Hauptfenster::esvStartlisteAktualisieren()
     statusBar()->showMessage(tr("Startliste der ESV übernommen, Meldestand %1. ").arg(esvMeldestandText(m_veranstaltung.esv.status)) + esvAbgleichText(b), 15000);
 }
 
+void Hauptfenster::zeigeLigatabelle()
+{
+    if (auto *offen = findChild<LigaFenster *>()) {
+        offen->raise();
+        offen->activateWindow();
+        return;
+    }
+    auto *f = new LigaFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
+    f->setAttribute(Qt::WA_DeleteOnClose);
+    f->show();
+}
+
 void Hauptfenster::oeffne()
 {
     const QString start = m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad);
@@ -3807,7 +3822,10 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
 
 void Hauptfenster::closeEvent(QCloseEvent *e)
 {
+    auto *liga = findChild<LigaFenster *>();
     if (m_video && !m_video->darfEnden())
+        e->ignore();
+    else if (liga && liga->isVisible() && !liga->close()) // ungespeicherte Ligatabelle
         e->ignore();
     else if (zeigtAuswahl() || verlasseVeranstaltung())
         e->accept();
