@@ -1,4 +1,4 @@
-// Seite „Runden“ eines Turniers: Rundenplan, Auswahl der Runde, Kreuzeingabe
+// Seite „Runden“ eines Turniers: Rundenplan, Kreuzeingabe
 // für Vor- und Zwischenrunden mit Auswertung und Gruppenauslosung. Endrunden
 // zeigt die eingebettete EndrundeSeite (Platzeingabe und Ergebnis).
 #pragma once
@@ -62,6 +62,10 @@ public:
     // Zeigt Runde `index` aus Turnier::runden.
     void waehleRunde(int index);
     int aktuelleRunde() const { return m_runde; }
+    // Turnier und Runde zugleich, ohne vorher eine andere Runde aufzubauen (Reiter des Turnierfensters).
+    void zeigeRunde(int turnier, int runde);
+    // Voraussichtliche Rundenfolge mit Paaren und Kreuzen als Satz.
+    QString planText(const Turnier &t) const;
 
     // Erste Runde aus den startenden Paaren der Startliste (alle Runden werden ersetzt).
     bool legeErsteRundeAn(QString *fehler = nullptr);
@@ -111,9 +115,11 @@ public:
     QLabel *entscheidung() const { return m_entscheidung; }
     void leereKreuzTanz(int tanz);
 
+signals:
+    void rundeGewaehlt(int runde); // vor dem Aufbau der Seite; -1 = noch keine Runde
+
 private:
     Runde *runde() const;
-    void fuelleAuswahl();
     void zeigePlan();
     void baueKreuzTabellen();
     void markiere(int tanz);
@@ -127,7 +133,6 @@ private:
     bool m_schnittVomNutzer = false;
 
     QLabel *m_kopf;
-    QComboBox *m_auswahl;
     QLabel *m_plan;
     QPushButton *m_erste;
     QStackedWidget *m_inhalt;

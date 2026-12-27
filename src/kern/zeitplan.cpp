@@ -375,6 +375,37 @@ std::string planrundenName(const Veranstaltung &v, const Turnier &t, const std::
     return danach == 0 ? "Halbfinale" : danach == 1 ? "Viertelfinale" : planrundenName(kennung);
 }
 
+std::vector<Rundenstation> rundenstationen(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<Rundenstation> liste;
+    if (t.runden.empty())
+        return liste;
+    for (const Planrunde &p : planrunden(v, t))
+        liste.push_back({p.kennung, p.generalLook, p.paare, p.rundenIndex});
+    const int angelegt = static_cast<int>(t.runden.size());
+    if (liste.empty()) // ausgefallen oder in einem anderen Turnier geführt: kein Plan
+        for (int i = 0; i < angelegt; ++i)
+            liste.push_back({{}, false, static_cast<int>(t.runden[static_cast<std::size_t>(i)].startnummern.size()), i});
+
+    const Turnierzustand turnier = anzeigestand(v, t).zustand;
+    // Ohne geführten Ablauf (ältere Dateien) ist die letzte angelegte Runde die laufende.
+    const bool gefuehrt = t.ablauf.zustand == Ablaufzustand::Laeuft && t.ablauf.runde >= 0;
+    const int aktuell = gefuehrt ? t.ablauf.runde : angelegt - 1;
+    for (int i = 0; i < static_cast<int>(liste.size()); ++i) {
+        Rundenstation &s = liste[static_cast<std::size_t>(i)];
+        const bool beendet = s.rundenIndex >= 0 && !t.runden[static_cast<std::size_t>(s.rundenIndex)].beendet.empty();
+        if (turnier == Turnierzustand::Ausgefallen)
+            s.zustand = beendet ? Turnierzustand::Abgeschlossen : Turnierzustand::Ausgefallen;
+        else if (turnier == Turnierzustand::Abgeschlossen)
+            s.zustand = s.rundenIndex >= 0 ? Turnierzustand::Abgeschlossen : Turnierzustand::NichtBegonnen;
+        else if (i == aktuell)
+            s.zustand = Turnierzustand::Laeuft;
+        else if (i < aktuell || beendet) // beendet hinter der laufenden: Rückkehr zur Korrektur
+            s.zustand = Turnierzustand::Abgeschlossen;
+    }
+    return liste;
+}
+
 bool istLateintanz(const std::string &t)
 {
     static const std::set<std::string> namen{"Samba", "Cha-Cha-Cha", "Cha Cha Cha", "Rumba", "Paso Doble", "Jive", "SB", "SA", "CC", "RB", "RU", "PD", "JV", "JI"};

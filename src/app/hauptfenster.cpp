@@ -3899,7 +3899,7 @@ QString Hauptfenster::tastenkuerzelText() const
     };
     QString html = tr("<h3>Menüs</h3>") + QStringLiteral("<table>") + zeilen.join(QString()) + QStringLiteral("</table>");
     html += tr("<h3>Wertungszettel erfassen</h3>") + QStringLiteral("<table>")
-            + zeile(tr("X, 1, +, Leertaste"), tr("Kreuz setzen, weiter zum nächsten Feld (im Reiter „Runden“ nimmt erneutes Drücken es weg)"))
+            + zeile(tr("X, 1, +, Leertaste"), tr("Kreuz setzen, weiter zum nächsten Feld (im Reiter der Runde nimmt erneutes Drücken es weg)"))
             + zeile(tr("-, 0, /, Entf"), tr("kein Kreuz bzw. Eintrag löschen, weiter zum nächsten Feld"))
             + zeile(tr("Alt+Buchstabe"), tr("Ablauf: Zettel dieses Wertungsrichters öffnen"))
             + zeile(tr("Rücktaste"), tr("Ablauf: letzte Eingabe zurücknehmen und dorthin zurück"))

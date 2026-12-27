@@ -135,6 +135,61 @@ class TstZeitplan : public QObject
     Q_OBJECT
 
 private slots:
+    void rundenstationenMitStand()
+    {
+        using Z = Turnierzustand;
+        Turnier t = turnier(1, 14, "WDSF WM");
+        t.startgruppe = "Adult";
+        t.turnierart = "Latein";
+        t.taenze = {"SB"};
+        Veranstaltung v = veranstaltung({t});
+        v.regelwerk.wdsf = "2027";
+        Turnier &x = v.turniere[0];
+        QVERIFY(rundenstationen(v, x).empty()); // vor der ersten Runde ändert der Check-in die Folge noch
+
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        for (int i = 1; i <= 14; ++i)
+            vr.startnummern.push_back(i);
+        x.runden.push_back(vr);
+        x.ablauf.zustand = Ablaufzustand::Laeuft;
+        x.ablauf.schritt = Ablaufschritt::Wertung;
+        x.ablauf.runde = 0;
+        auto stand = [&] {
+            std::vector<Z> r;
+            for (const auto &s : rundenstationen(v, x))
+                r.push_back(s.zustand);
+            return r;
+        };
+        auto s = rundenstationen(v, x);
+        QVERIFY(s.size() >= 2);
+        QCOMPARE(s.front().rundenIndex, 0);
+        QCOMPARE(s.front().paare, 14);
+        QCOMPARE(s.back().kennung, std::string("endrunde"));
+        QCOMPARE(s.back().rundenIndex, -1);
+        QVERIFY(stand().front() == Z::Laeuft && stand().back() == Z::NichtBegonnen);
+
+        // Endrunde angelegt, dann zurück zur Korrektur der Vorrunde: Die beendete bleibt abgeschlossen.
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2, 3, 4, 5, 6};
+        x.runden[0].beendet = "2027-03-13T11:00:00";
+        x.runden.push_back(er);
+        x.ablauf.runde = 1;
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Laeuft}));
+        x.ablauf.runde = 0;
+        QVERIFY((stand() == std::vector<Z>{Z::Laeuft, Z::NichtBegonnen}));
+        x.runden[1].beendet = "2027-03-13T12:00:00";
+        QVERIFY((stand() == std::vector<Z>{Z::Laeuft, Z::Abgeschlossen}));
+        x.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Abgeschlossen}));
+        x.ablauf.zustand = Ablaufzustand::Ausgefallen; // kein Plan mehr, die Runden bleiben sichtbar
+        x.runden[1].beendet.clear();
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Ausgefallen}));
+        // Ohne geführten Ablauf ist die letzte Runde die laufende.
+        x.ablauf = {};
+        QVERIFY((stand() == std::vector<Z>{Z::Abgeschlossen, Z::Laeuft}));
+    }
     // --- Berechnung ----------------------------------------------------------
 
     void pruefwerteDerExcel()

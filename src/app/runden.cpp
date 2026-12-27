@@ -251,24 +251,17 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     : Seite(k, eltern)
 {
     auto *layout = new QVBoxLayout(this);
-    m_kopf = ueberschrift(QString());
-    layout->addWidget(m_kopf);
-
+    // Die Runde wählen die Reiter des Turnierfensters.
     auto *zeile = new QHBoxLayout;
-    zeile->addWidget(new QLabel(tr("Runde:"), this));
-    m_auswahl = new QComboBox(this);
-    m_auswahl->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    m_auswahl->setMinimumWidth(220);
-    zeile->addWidget(m_auswahl);
-    zeile->addSpacing(12);
-    m_plan = new QLabel(this);
-    m_plan->setWordWrap(true);
-    m_plan->setObjectName(QStringLiteral("hinweis"));
-    zeile->addWidget(m_plan, 1);
+    m_kopf = ueberschrift(QString());
+    zeile->addWidget(m_kopf, 1);
     m_erste = knopf(QString(), this);
     zeile->addWidget(m_erste);
     layout->addLayout(zeile);
-    connect(m_auswahl, &QComboBox::activated, this, [this](int i) { waehleRunde(i); });
+    m_plan = new QLabel(this);
+    m_plan->setWordWrap(true);
+    m_plan->setObjectName(QStringLiteral("hinweis"));
+    layout->addWidget(m_plan);
     connect(m_erste, &QPushButton::clicked, this, &RundenSeite::ersteRundeKnopf);
 
     m_inhalt = new QStackedWidget(this);
@@ -474,26 +467,41 @@ void RundenSeite::zeige(int index)
     if (!t)
         return;
     normalisiere(*t);
-    m_kopf->setText(tr("Runden – %1").arg(anzeigeTitel(*t, m_turnier)));
     const int n = static_cast<int>(t->runden.size());
     waehleRunde(gleich && m_runde >= 0 && m_runde < n ? m_runde : n - 1);
 }
 
-void RundenSeite::fuelleAuswahl()
+void RundenSeite::zeigeRunde(int turnier, int runde)
 {
-    const Turnier *t = turnier();
-    const QSignalBlocker b(m_auswahl);
-    m_auswahl->clear();
-    if (!t)
-        return;
-    for (size_t i = 0; i < t->runden.size(); ++i)
-        m_auswahl->addItem(starterText(*m_k.v, *t, tr("%1 (%2 Paare)"))
-                               .arg(anzeigeRundenname(rundenBezeichnung(*t, static_cast<int>(i), regelnDesTurniers(*m_k.v, *t))))
-                               .arg(t->runden[i].startnummern.size()));
-    if (t->runden.empty())
-        m_auswahl->addItem(tr("– noch keine Runde –"));
-    m_auswahl->setCurrentIndex(std::max(0, m_runde));
-    m_auswahl->setEnabled(!t->runden.empty());
+    m_turnier = turnier;
+    m_runde = runde;
+    zeige(turnier);
+}
+
+QString RundenSeite::planText(const Turnier &t) const
+{
+    const int startend = static_cast<int>(startendeNummern(t).size());
+    const int paare = t.runden.empty() ? startend : static_cast<int>(t.runden.front().startnummern.size());
+    const Regelwerk &rw = regelnDesTurniers(*m_k.v, t);
+    // Sternchen (DM/RLT, F I 4.2.4/6.5.4.7): Plan nach allen Paaren im Turnier mit gesenkter Kreuzvorgabe.
+    const bool eigenerAblauf = hatEigenenRundenplan(t, rw);
+    const auto plan = sternchenWirksam(t, rw) || eigenerAblauf ? rundenplanDesTurniers(t, true, rw)
+                      : nachWdsfPlan(t, rw)                        ? rundenplanDesTurniers(t, false, rw)
+                                                                   : schlageRundenfolgeVor(paare, true, rw);
+    QStringList teile;
+    for (const GeplanteRunde &g : plan) {
+        if (eigenerAblauf)
+            teile << starterText(*m_k.v, t, g.kreuze > 0 ? tr("%1 (%2 Paare, %3 Kreuze)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare).arg(g.kreuze)
+                                                         : tr("%1 (%2 Paare)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare));
+        else if (g.generalLook)
+            teile << starterText(*m_k.v, t, tr("General Look (%1 Paare, ohne Kreuze)")).arg(g.paare);
+        else if (phasentypDerArt(g.art) == Phasentyp::Platzierung)
+            teile << starterText(*m_k.v, t, tr("Endrunde (%1 Paare)")).arg(g.paare);
+        else
+            teile << starterText(*m_k.v, t, tr("%1 (%2 Paare, %3 Kreuze)")).arg(rundenName(g.art)).arg(g.paare).arg(g.kreuze);
+    }
+    return plan.empty() ? starterText(*m_k.v, t, tr("Rundenplan: kein Vorschlag für %1 Paare.")).arg(paare)
+                        : starterText(*m_k.v, t, eigenerAblauf ? tr("Voraussichtlicher Ablauf für %1 Paare: %2") : tr("Rundenplan für %1 Paare: %2")).arg(paare).arg(teile.join(QStringLiteral(" → ")));
 }
 
 void RundenSeite::zeigePlan()
@@ -501,28 +509,14 @@ void RundenSeite::zeigePlan()
     const Turnier *t = turnier();
     if (!t)
         return;
+    // Sobald es Runden gibt, zeigen die Reiter die Folge.
+    m_plan->setText(planText(*t));
+    m_plan->setVisible(t->runden.empty());
     const int startend = static_cast<int>(startendeNummern(*t).size());
-    const int paare = t->runden.empty() ? startend : static_cast<int>(t->runden.front().startnummern.size());
     const Regelwerk &rw = regelnDesTurniers(*m_k.v, *t);
-    // Sternchen (DM/RLT, F I 4.2.4/6.5.4.7): Plan nach allen Paaren im Turnier mit gesenkter Kreuzvorgabe.
-    const bool eigenerAblauf = hatEigenenRundenplan(*t, rw);
-    const auto plan = sternchenWirksam(*t, rw) || eigenerAblauf ? rundenplanDesTurniers(*t, true, rw) : schlageRundenfolgeVor(paare, true, rw);
-    QStringList teile;
-    for (const GeplanteRunde &g : plan) {
-        if (eigenerAblauf)
-            teile << starterText(*m_k.v, *t, g.kreuze > 0 ? tr("%1 (%2 Paare, %3 Kreuze)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare).arg(g.kreuze)
-                                                          : tr("%1 (%2 Paare)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare));
-        else if (g.generalLook)
-            teile << starterText(*m_k.v, *t, tr("General Look (%1 Paare, ohne Kreuze)")).arg(g.paare);
-        else if (phasentypDerArt(g.art) == Phasentyp::Platzierung)
-            teile << starterText(*m_k.v, *t, tr("Endrunde (%1 Paare)")).arg(g.paare);
-        else
-            teile << starterText(*m_k.v, *t, tr("%1 (%2 Paare, %3 Kreuze)")).arg(rundenName(g.art)).arg(g.paare).arg(g.kreuze);
-    }
-    m_plan->setText(plan.empty() ? starterText(*m_k.v, *t, tr("Rundenplan: kein Vorschlag für %1 Paare.")).arg(paare)
-                                 : starterText(*m_k.v, *t, eigenerAblauf ? tr("Voraussichtlicher Ablauf für %1 Paare: %2") : tr("Rundenplan für %1 Paare: %2")).arg(paare).arg(teile.join(QStringLiteral(" → "))));
+    const auto plan = hatEigenenRundenplan(*t, rw) ? rundenplanDesTurniers(*t, true, rw) : std::vector<GeplanteRunde>();
     const bool vorrunde = startend > 6;
-    const QString art = eigenerAblauf && !plan.empty() ? qs(plan.front().name)
+    const QString art = !plan.empty() ? qs(plan.front().name)
                         : vorrunde ? rundenName(Rundenart::Vorrunde) : rundenName(Rundenart::Endrunde);
     const bool gewertet = std::any_of(t->runden.begin(), t->runden.end(), hatWertungen);
     m_erste->setText(t->runden.empty() ? starterText(*m_k.v, *t, tr("%1 aus Startliste anlegen (%2 Paare)")).arg(art).arg(startend)
@@ -539,7 +533,10 @@ void RundenSeite::waehleRunde(int index)
     if (!t)
         return;
     m_runde = index >= 0 && index < static_cast<int>(t->runden.size()) ? index : -1;
-    fuelleAuswahl();
+    emit rundeGewaehlt(m_runde);
+    m_kopf->setText(m_runde < 0 ? tr("Runden – %1").arg(anzeigeTitel(*t, m_turnier))
+                                : tr("%1 – %2").arg(anzeigeRundenname(rundenBezeichnung(*t, m_runde, regelnDesTurniers(*m_k.v, *t))),
+                                                    anzeigeTitel(*t, m_turnier)));
     zeigePlan();
     Runde *r = runde();
     if (!r) {
@@ -567,8 +564,7 @@ void RundenSeite::waehleRunde(int index)
     }
     m_fuellt = true;
     m_schnittVomNutzer = false;
-    m_rundenInfo->setText(starterText(*m_k.v, *t, tr("<b>%1</b> · %2 Paare · %3 Wertungsrichter · %4 Tänze"))
-                              .arg(m_auswahl->currentText().section(QStringLiteral(" ("), 0, 0))
+    m_rundenInfo->setText(starterText(*m_k.v, *t, tr("%1 Paare · %2 Wertungsrichter · %3 Tänze"))
                               .arg(r->startnummern.size())
                               .arg(effektiveWertungsrichter(*t, *r).size())
                               .arg(effektiveTaenze(*t, *r).size()));

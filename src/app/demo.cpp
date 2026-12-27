@@ -5120,9 +5120,49 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         pruefe(a && b && a != b && f.oeffneTurnierfenster(0) == a && f.turnierfenster().size() == 2
                    && f.offeneTurniere()->count() == 2 && a->isVisible() && b->isVisible(),
                QStringLiteral("Zwei Turnierfenster offen; erneutes Öffnen holt das vorhandene nach vorne"));
+        {
+            // Je Runde ein Reiter mit Stand und Paarzahl; die Seite folgt dem Reiter und umgekehrt.
+            auto texte = [&](TurnierFenster *x) {
+                QStringList l;
+                for (int i = 0; i < x->reiter()->count(); ++i)
+                    l << x->reiter()->tabText(i);
+                return l.join(QLatin1Char('|'));
+            };
+            pruefe(texte(a) == QStringLiteral("Ablauf|Startliste|✓ Vorrunde (9)|✓ Endrunde (6)|Ergebnis|Digis")
+                       && texte(b) == QStringLiteral("Ablauf|Startliste|Runden|Ergebnis|Digis"),
+                   QStringLiteral("Rundenreiter: je Runde einer, vor der ersten Runde nur „Runden“ (%1; %2)").arg(texte(a), texte(b)));
+            a->reiter()->setCurrentIndex(2);
+            const bool vr = a->runden()->aktuelleRunde() == 0 && a->runden()->isVisibleTo(a);
+            a->reiter()->setCurrentIndex(3);
+            const bool er = a->runden()->aktuelleRunde() == 1 && a->runden()->isVisibleTo(a);
+            a->runden()->waehleRunde(0);
+            pruefe(vr && er && a->reiter()->currentIndex() == 2 && a->runden()->isVisibleTo(a),
+                   QStringLiteral("Rundenreiter: Reiter wählt die Runde, die Seite nimmt den Reiter mit"));
+
+            // Endrunde weg: ihr Reiter bleibt als geplante Runde stehen und verschwindet nicht.
+            Turnier &t0 = const_cast<Turnier &>(f.veranstaltung().turniere[0]);
+            const Turnier merk = t0;
+            a->reiter()->setCurrentIndex(3);
+            t0.runden.pop_back();
+            t0.ablauf = {};
+            a->aktualisiere();
+            auto *hinweis = a->reiter()->currentWidget()->findChild<QLabel *>(QStringLiteral("rundeGeplant"));
+            pruefe(texte(a).contains(QStringLiteral("|● Vorrunde (9)|○ ")) && hinweis && hinweis->isVisibleTo(a)
+                       && !a->runden()->isVisibleTo(a),
+                   QStringLiteral("Rundenreiter: geplante Runde mit Hinweis statt Eingabe (%1)").arg(texte(a)));
+            a->grab().save(bildPfad.isEmpty() ? QString() : variante(QStringLiteral("rundenreiter-geplant")));
+            t0.runden.clear();
+            a->aktualisiere();
+            QApplication::processEvents();
+            pruefe(a->reiter()->count() == 5 && a->runden()->isVisibleTo(a) && a->runden()->aktuelleRunde() == -1,
+                   QStringLiteral("Rundenreiter: ohne Runden wieder ein Reiter (%1)").arg(texte(a)));
+            t0 = merk;
+            a->aktualisiere();
+            a->waehleReiter(0);
+        }
         f.zeigeSeite(Seitenart::Ergebnis, 0);
         const bool vorher = f.ergebnisSeite()->ergebnis()->rowCount() > 0;
-        a->reiter()->setCurrentWidget(a->runden());
+        a->waehleReiter(2);
         a->runden()->endrundeSeite()->leereTanz(0);
         const Runde *er = endrunde(f.veranstaltung().turniere[0]);
         bool leer = er != nullptr;
@@ -5173,8 +5213,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                                   "kein „+ Turnier“").arg(z0 ? z0->text() : QString()));
         }
         if (!bildPfad.isEmpty()) {
-            a->reiter()->setCurrentWidget(a->runden());
-            a->runden()->waehleRunde(1);
+            a->zeigeRunde(1);
             b->reiter()->setCurrentWidget(b->startliste());
             warte();
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -5297,8 +5336,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         vorschauen.clear();
         TurnierFenster *tf = f.oeffneTurnierfenster(0);
         warte();
-        tf->reiter()->setCurrentWidget(tf->runden());
-        tf->runden()->waehleRunde(0);
+        tf->zeigeRunde(0);
         tf->druckKnopf()->click();
         warte();
         DruckDialog *dd = f.druckDialog();

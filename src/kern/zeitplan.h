@@ -17,6 +17,8 @@
 
 namespace tz {
 
+enum class Turnierzustand; // kern/stammdaten.h
+
 // --- Runden eines Turniers ---------------------------------------------------
 
 // Eine Runde, wie der Zeitplan sie sieht: angelegt (mit echten Werten) oder
@@ -45,6 +47,19 @@ std::string planrundenName(const std::string &kennung, bool generalLook = false)
 // Dasselbe im Turnier: Bei der WDSF heißen die letzten Zwischenrunden wie in rundenName
 // „Halbfinale“ und „Viertelfinale“.
 std::string planrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook = false);
+
+// Runden für die Reiter des Turnierfensters: angelegte und noch geplante in Tanzfolge, je mit
+// Stand. Abgeschlossen = beendet oder vor der laufenden, Laeuft = hier steht der Ablauf,
+// NichtBegonnen = kommt noch (auch geplant), Ausgefallen = nicht mehr getanzt. Leer, solange
+// keine Runde angelegt ist: Vorher ändert der Check-in die Folge noch.
+struct Rundenstation {
+    std::string kennung;  // Planrunde::kennung; leer, wenn der Plan die Runde nicht kennt
+    bool generalLook = false;
+    int paare = 0;        // geplante Runde: voraussichtlich
+    int rundenIndex = -1; // in Turnier::runden (gleich der Stelle in der Liste); -1 = noch nicht angelegt
+    Turnierzustand zustand{}; // NichtBegonnen
+};
+std::vector<Rundenstation> rundenstationen(const Veranstaltung &v, const Turnier &t);
 
 // Vorgaben der Veranstaltung mit den Abweichungen des Turniers. Paare je Gruppe:
 // Turnier vor Fläche (Flaeche::maxPaare) vor Veranstaltung; eine Position kann

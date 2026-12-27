@@ -7,9 +7,12 @@
 #include "ablaufseite.h"
 #include "runden.h"
 #include "seiten.h"
+#include "kern/zeitplan.h"
 
 #include <QWidget>
 #include <QPointer>
+
+#include <vector>
 
 class QTabWidget;
 class QLabel;
@@ -17,6 +20,7 @@ class QPushButton;
 
 namespace tz {
 
+class DigiSeite;
 class Netzbetrieb;
 
 class TurnierFenster : public QWidget {
@@ -35,9 +39,13 @@ public:
     void aktualisiereStand();
     void verbindeNetz(); // auch später, wenn der Netzbetrieb erst nach dem Öffnen beginnt
     QString standText() const; // „● läuft · VR: 36“ (Feld mit Eigenschaft „zustand“)
-    // Wählt einen der Arbeitsreiter: 0 Ablauf, 1 Startliste, 2 Runden,
-    // 3 Ergebnis, 4 Digis.
+    // Wählt einen der Arbeitsbereiche: 0 Ablauf, 1 Startliste, 2 Runden (die
+    // zuletzt gezeigte, sonst die letzte angelegte), 3 Ergebnis, 4 Digis. Das ist
+    // nicht die Stelle in der Reiterleiste: Dort hat jede Runde ihren Reiter.
     void waehleReiter(int index);
+
+    // Reiter der Runde `runde` (Index in Turnier::runden oder dahinter: geplante Runde).
+    void zeigeRunde(int runde);
 
     QTabWidget *reiter() const { return m_reiter; }
     AblaufSeite *ablauf() const { return m_ablauf; }
@@ -57,6 +65,10 @@ protected:
 
 private:
     void zeigeReiter();
+    void aktualisiereRundenreiter();
+    void folgeRunde(int runde); // RundenSeite hat selbst gewechselt (z. B. nächste Runde angelegt)
+    int rundenreiter() const;   // Runde des gewählten Reiters, -1 = kein Rundenreiter
+    Seite *aktuelleSeite() const;
     void setzeBearbeiten(bool erlaubt, const QString &inhaber = {});
     Kontext m_k;
     int m_id;
@@ -66,7 +78,10 @@ private:
     QTabWidget *m_reiter;
     AblaufSeite *m_ablauf;
     StartlisteSeite *m_startliste;
-    RundenSeite *m_runden;
+    RundenSeite *m_runden; // eine Seite für alle Runden, liegt im gewählten Rundenreiter
+    std::vector<QWidget *> m_rundenreiter; // stets mindestens einer, ab Stelle kErsteRunde
+    std::vector<Rundenstation> m_stationen; // dazu; leer = noch keine Runde
+    DigiSeite *m_digis;
     ErgebnisSeite *m_ergebnis;
     QPushButton *m_drucken;
     QPushButton *m_sperrErneut;

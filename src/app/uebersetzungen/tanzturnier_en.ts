@@ -14299,7 +14299,7 @@ Replace the pages with the contents of the open file and update from it in futur
         <translation>X, 1, +, space bar</translation>
     </message>
     <message>
-        <source>Kreuz setzen, weiter zum nächsten Feld (im Reiter „Runden“ nimmt erneutes Drücken es weg)</source>
+        <source>Kreuz setzen, weiter zum nächsten Feld (im Reiter der Runde nimmt erneutes Drücken es weg)</source>
         <translation>Set the mark, move to the next field (on the “Rounds” tab, pressing again removes it)</translation>
     </message>
     <message>
@@ -18174,10 +18174,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
 <context>
     <name>tz::RundenSeite</name>
     <message>
-        <source>Runde:</source>
-        <translation>Round:</translation>
-    </message>
-    <message>
         <source>Kreuze je Wertungsrichter und Tanz:</source>
         <translation>Marks per adjudicator and dance:</translation>
     </message>
@@ -18278,10 +18274,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>%1 (%2 couples)</translation>
     </message>
     <message>
-        <source>– noch keine Runde –</source>
-        <translation>– no round yet –</translation>
-    </message>
-    <message>
         <source>General Look (%1 Paare, ohne Kreuze)</source>
         <translation>General Look (%1 couples, no marks)</translation>
     </message>
@@ -18324,10 +18316,6 @@ The round plan based on the number of couples is shown above. The first round is
     <message>
         <source>Diese Runde wird mit AJS gewertet. Einstellungen und Wertung finden Sie im Reiter „Ablauf“.</source>
         <translation>This round is judged with AJS. Settings and marks are on the “Procedure” tab.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;%1&lt;/b&gt; · %2 Paare · %3 Wertungsrichter · %4 Tänze</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; · %2 couples · %3 adjudicators · %4 dances</translation>
     </message>
     <message>
         <source>Leertaste oder X setzt/löscht das Kreuz und springt zur nächsten Startnummer. Eingabetaste springt weiter, Entf löscht. Doppelklick schaltet um.</source>
@@ -18572,6 +18560,14 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>Wie die Gruppen gebildet werden (WDSF)</source>
         <translation>How the heats are formed (WDSF)</translation>
+    </message>
+    <message>
+        <source>%1 – %2</source>
+        <translation>%1 – %2</translation>
+    </message>
+    <message>
+        <source>%1 Paare · %2 Wertungsrichter · %3 Tänze</source>
+        <translation>%1 couples · %2 adjudicators · %3 dances</translation>
     </message>
 </context>
 <context>
@@ -20107,6 +20103,38 @@ Change to the free No. %5?</translation>
     <message>
         <source>Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen.</source>
         <translation>View only: the competition is now free and can be taken over here.</translation>
+    </message>
+    <message>
+        <source>voraussichtlich %1 Paare</source>
+        <translation>expected %1 couples</translation>
+    </message>
+    <message>
+        <source>%1 Paare</source>
+        <translation>%1 couples</translation>
+    </message>
+    <message>
+        <source>noch offen</source>
+        <translation>still to come</translation>
+    </message>
+    <message>
+        <source>aktuelle Runde</source>
+        <translation>current round</translation>
+    </message>
+    <message>
+        <source>abgeschlossen</source>
+        <translation>completed</translation>
+    </message>
+    <message>
+        <source>ausgefallen</source>
+        <translation>cancelled</translation>
+    </message>
+    <message>
+        <source>%1: noch nicht angelegt, %2.
+
+Die Runde entsteht, sobald die Runde davor ausgewertet ist.</source>
+        <translation>%1: not created yet, %2.
+
+The round is created once the previous round has been evaluated.</translation>
     </message>
 </context>
 <context>
