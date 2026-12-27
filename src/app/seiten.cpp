@@ -1216,7 +1216,9 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     spalten->addSpacing(16);
 
     auto *taenze = new QVBoxLayout;
-    taenze->addWidget(new QLabel(tr("<b>Tänze</b> (Vorbelegung aus der Turnierart, abwählbar)"), allgemein));
+    m_taenzeHinweis = new QLabel(allgemein);
+    m_taenzeHinweis->setWordWrap(true);
+    taenze->addWidget(m_taenzeHinweis);
     m_taenze = new QListWidget(allgemein);
     m_taenze->setMaximumWidth(360);
     connect(m_taenze, &QListWidget::itemChanged, this, [this] { taenzeUebernehmen(); });
@@ -1246,7 +1248,10 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.feld(tr("Startgruppe"), m_startgruppe);
         f.feld(tr("Startklasse"), m_startklasse);
         f.feld(tr("Turnierart"), m_turnierart);
-        f.gruppe(tr("Tänze"), [] { return tr("Vorbelegung aus der Turnierart, abwählbar."); });
+        f.gruppe(tr("Tänze"), [this] {
+            const int n = tanzanzahl();
+            return n ? tr("Nach dem Regelwerk zu wählen: %1.").arg(n) : tr("Vorbelegung aus der Turnierart, abwählbar.");
+        });
         f.ankreuzliste(m_taenze);
         f.gruppe(tr("Angaben zur Meldung"));
         f.feld(tr("Turniernummer"), m_nummer);
@@ -1576,8 +1581,8 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
             passe(t->startgruppe, wa->startgruppen);
             passe(t->startklasse, wa->startklassen);
             passe(t->turnierart, arten);
-            if (const Turnierart *art = wa->turnierart(t->turnierart))
-                setzeTaenze(*t, wa->taenzeFuer(art->name, t->startklasse, t->startgruppe));
+            if (wa->turnierart(t->turnierart))
+                belegeTaenzeVor(*t, *wa);
         }
     } else if (box == m_turnierform) {
         t->turnierform = wert;
@@ -1590,12 +1595,12 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
         if (neu != alt && t->taenze == alt)
             setzeTaenze(*t, neu);
     } else if (box == m_startklasse) {
-        t->startklasse = wert;
+        wechsleStartklasse(*t, wettbewerbsart(), wert); // Klasse E: ein Tanz, zu wählen
     } else if (box == m_turnierart) {
         t->turnierart = wert;
         const Wettbewerbsart *wa = wettbewerbsart();
-        if (const Turnierart *art = wa ? wa->turnierart(wert) : nullptr)
-            setzeTaenze(*t, wa->taenzeFuer(art->name, t->startklasse, t->startgruppe));
+        if (wa && wa->turnierart(wert))
+            belegeTaenzeVor(*t, *wa);
     }
     fuelleAuswahl();
     fuelleTaenze();
@@ -1604,12 +1609,22 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
     m_k.geaendert();
 }
 
+int TurnierSeite::tanzanzahl() const
+{
+    const Turnier *t = turnier();
+    const Wettbewerbsart *wa = wettbewerbsart();
+    return t && wa ? wa->tanzanzahl(t->turnierart, t->startklasse, t->startgruppe) : 0;
+}
+
 void TurnierSeite::fuelleTaenze()
 {
     const Turnier *t = turnier();
     if (!t)
         return;
     m_fuellt = true;
+    const int zuWaehlen = tanzanzahl();
+    m_taenzeHinweis->setText(zuWaehlen ? tr("<b>Tänze</b> (nach dem Regelwerk zu wählen: %1)").arg(zuWaehlen)
+                                       : tr("<b>Tänze</b> (Vorbelegung aus der Turnierart, abwählbar)"));
     m_taenze->clear();
     std::vector<std::string> alle;
     const Wettbewerbsart *wa = wettbewerbsart();

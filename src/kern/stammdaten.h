@@ -4,6 +4,7 @@
 #pragma once
 
 #include "modell.h"
+#include "regelwerk.h"
 #include "startnummern.h"
 
 #include <string>
@@ -161,6 +162,14 @@ void vergebeKennungen(Veranstaltung &v);
 // Setzt die Tänze des Turniers; vorhandene Wertungen der Runden, die die
 // Turnierliste erben, wandern mit ihrem Tanz mit.
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
+// Tänze nach Wahl der Turnierart vorbelegen. Tanzt die Klasse nur eine Auswahl
+// (E: ein Tanz), bleibt eine passende Wahl stehen, ebenso alles, sobald Runden
+// angelegt sind; sonst ist die Vorbelegung leer und der Tanz zu wählen.
+void belegeTaenzeVor(Turnier &t, const Wettbewerbsart &w);
+// Setzt die Startklasse. Die Tänze folgen nur beim Wechsel in eine oder aus
+// einer Klasse mit Auswahl, nur ohne Runden und nur, wenn sie der bisherigen
+// Klasse oder der ganzen Turnierart entsprachen.
+void wechsleStartklasse(Turnier &t, const Wettbewerbsart *w, const std::string &klasse);
 
 // Welches Wertungsgericht hat eine Runde?
 // - Ist in ihr etwas erfasst (Kreuz, Platz, Lift, AJS-Wert, Kreuzsumme, abgesendeter

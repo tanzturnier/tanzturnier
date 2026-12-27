@@ -1,0 +1,493 @@
+{
+ "schema": 1,
+ "verband": "DTV",
+ "fassung": "2026",
+ "anzeigename": "TSO 2026",
+ "gueltigAb": "",
+ "gueltigBis": "2026-12-31",
+ "quelle": "https://tso.turnierprotokoll.de/ (gelesen 2026-12-19)",
+ "basiertAuf": "",
+ "bezeichnung": "DTV Turnier- und Sportordnung, Fassung bis 31.12.2026 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination)",
+ "stand": "2026-12-19",
+ "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Weitere Wettbewerbsarten (Solo, Synchro Duo, Formation, Mannschaft) sind noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E-Klasse mit einem frei gewählten Tanz nicht abgebildet), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2026 (bis 31.12.2026): Die hier erfassten Daten (Turnierformen, Wertungsrichterzahlen, Tänze, Startklassen) sind in beiden Fassungen gleich; die abweichenden Rechenregeln (Kreuzvorgabe ab 60 Paaren, Sternchen, Pause) stecken im Kern und fragen die Fassung ab.",
+ "regeln": {
+  "runden": {
+   "tabelle": [
+    {
+     "von": 114,
+     "bis": 192,
+     "ersteRunde": 96,
+     "zweiteRunde": 48
+    },
+    {
+     "von": 97,
+     "bis": 113,
+     "ersteRunde": 80,
+     "zweiteRunde": 48
+    },
+    {
+     "von": 60,
+     "bis": 96,
+     "ersteRunde": 48,
+     "zweiteRunde": 24
+    },
+    {
+     "von": 49,
+     "bis": 59,
+     "ersteRunde": 36,
+     "zweiteRunde": 24
+    },
+    {
+     "von": 30,
+     "bis": 48,
+     "ersteRunde": 24,
+     "zweiteRunde": 12
+    },
+    {
+     "von": 25,
+     "bis": 29,
+     "ersteRunde": 18,
+     "zweiteRunde": 12
+    },
+    {
+     "von": 13,
+     "bis": 24,
+     "ersteRunde": 12,
+     "zweiteRunde": 6
+    },
+    {
+     "von": 7,
+     "bis": 12,
+     "ersteRunde": 6,
+     "zweiteRunde": 0
+    }
+   ],
+   "fortsetzung": "halbieren",
+   "teiler": [],
+   "mindestpaare": 2,
+   "endrundePaare": 6,
+   "endrundeHoechstens": 8,
+   "zwischenrundenHoechstens": [
+    {"abPaare": 0, "hoechstens": 2},
+    {"abPaare": 49, "hoechstens": 3},
+    {"abPaare": 97, "hoechstens": 4}
+   ],
+   "gleichstand": {
+    "erweiterungNachZwischenrunde": true,
+    "erweiterungBeiVorrundeHoechstens": 12,
+    "zwischenrundeBeiVorrunde": [11, 12],
+    "groesstmoeglicheNachZwischenrunden": 2,
+    "auswahlVon": 3,
+    "auswahlBis": 7,
+    "auswahlFormen": ["IT", "EL"],
+    "kommentar": "F I 6.5.1.1 (Höchstzahl Zwischenrunden), 6.5.4.4 (Endrunde mit endrundePaare + 1 bei Gleichstand nach einer Zwischenrunde Pflicht bzw. nach Vorrunde bis 12 Paare möglich; Vorrunde 11/12 Paare: Zwischenrunde; nach der zweiten Zwischenrunde größtmögliche Endrunde bis endrundePaare), 6.5.4.5 (freie Auswahl, Endrunde 3–7). Bis 2026-12-19 fest im Code, Werte unverändert übernommen."
+   },
+   "generalLook": true
+  },
+  "pausen": {
+   "minuten": 10,
+   "nachGeneralLook": 0,
+   "pflicht": "alle",
+   "pflichtFormen": []
+  },
+  "sternchen": {
+   "vorhanden": false,
+   "mindestpaare": 0,
+   "formen": [],
+   "kreuzformel": "abzug"
+  },
+  "zustaendig": {
+   "gleichstandPlatzEins": "turnierleiter",
+   "ersatzVorBeginn": "turnierleiter",
+   "ersatzNachBeginn": "chairperson",
+   "schnittgrenze": "turnierleiter"
+  },
+  "schalter": {
+   "geschlageneAusweisen": false,
+   "eigeneAufstiegsberechnung": true,
+   "aufstiegstabelle": "dtv-aufstieg.json",
+   "wrUnterzahlGenehmigung": true,
+   "schrittbegrenzung": true,
+   "sonderstartVermerk": true,
+   "redance": false,
+   "liftVermerkDurchWr": true,
+   "dqPlatzEndrunde": "letzter"
+  },
+  "startnummern": {
+   "von": 1,
+   "bis": 999
+  },
+  "fristen": {
+   "wertungszettelTage": 3
+  },
+  "verfahren": {
+   "vorrunde": "kreuze",
+   "zwischenrunde": "kreuze",
+   "endrunde": "skating",
+   "stichrunde": "skating"
+  },
+  "fundstellenPraefix": "TSO",
+  "fundstellen": {
+   "qualifizierteBekanntgeben": "C 17.3",
+   "ergebnisAusgeschiedene": "C 16.1",
+   "geschlageneTeilnehmende": "",
+   "turnierbericht": "C 16.2",
+   "wertungszettelEinsenden": "C 16.3.1",
+   "disqualifikation": "C 19.1",
+   "disqualifikationBegruendung": "C 19.2",
+   "stichrundePflicht": "F I 6.5.5.1",
+   "stichrundeAlleTaenze": "F I 6.5.5.2",
+   "stichrundeGeteilt": "F I 6.5.5.3",
+   "generalLookPause": "F I 6.5.4.6",
+   "pauseZwischenRunden": "F I 6.5.1.4",
+   "gleichstandPlatzEins": "Anhang 2 Regel 11",
+   "verwarnungSchrittbegrenzung": "F I 10.2.1",
+   "disqualifikationSchritt": "F I 10.2.2",
+   "zweiteVerwarnungSchritt": "F I 10.2.2/10.2.3",
+   "ersatzBeiTurnierbeginn": "D 4.4",
+   "ersatzDurchChairperson": "D 6.2",
+   "chairpersonVermerk": "D 6.1",
+   "keinAustauschWertungsrichter": "D 8.2",
+   "genehmigungWrZahl": "D 8.1.8",
+   "wertungsrichterZahl": "D 8.1",
+   "aufstiegDurchBeschluss": "F I 7.2.3",
+   "aufstiegDurchBeschlussSolo": "F III 76.2.3"
+  },
+  "offen": [],
+  "nichtUmgesetzt": []
+ },
+ "wettbewerbsarten": [
+  {
+   "name": "Einzel",
+   "startgruppen": [
+    "Kinder I",
+    "Kinder II",
+    "Junioren I",
+    "Junioren II",
+    "Jugend",
+    "Unter 21",
+    "Hauptgruppe",
+    "Hauptgruppe II",
+    "Senioren I",
+    "Senioren II",
+    "Senioren III",
+    "Senioren IV",
+    "Senioren V",
+    "Senioren Gold",
+    "Senioren Diamond"
+   ],
+   "startklassen": [
+    "E",
+    "D",
+    "C",
+    "B",
+    "A",
+    "S"
+   ],
+   "turnierarten": [
+    {
+     "name": "Standard",
+     "taenze": [
+      "Langsamer Walzer",
+      "Tango",
+      "Wiener Walzer",
+      "Slowfox",
+      "Quickstep"
+     ]
+    },
+    {
+     "name": "Latein",
+     "taenze": [
+      "Samba",
+      "Cha-Cha-Cha",
+      "Rumba",
+      "Paso Doble",
+      "Jive"
+     ]
+    },
+    {
+     "name": "Kombination",
+     "taenze": [
+      "Langsamer Walzer",
+      "Tango",
+      "Wiener Walzer",
+      "Slowfox",
+      "Quickstep",
+      "Samba",
+      "Cha-Cha-Cha",
+      "Rumba",
+      "Paso Doble",
+      "Jive"
+     ]
+    }
+   ],
+   "turnierformen": [
+    {
+     "kuerzel": "DM",
+     "name": "Deutsche Meisterschaft",
+     "wertungsrichterMin": 9,
+     "wertungsrichterSoll": 9,
+     "wertungsrichterZulaessig": [
+      9
+     ],
+     "wertungsrichterGenehmigungMoeglich": false
+    },
+    {
+     "kuerzel": "DC",
+     "name": "Deutschland-Cup",
+     "wertungsrichterMin": 9,
+     "wertungsrichterSoll": 9,
+     "wertungsrichterZulaessig": [
+      9
+     ],
+     "wertungsrichterGenehmigungMoeglich": false
+    },
+    {
+     "kuerzel": "RLT",
+     "name": "Ranglistenturnier",
+     "wertungsrichterMin": 7,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [
+      7
+     ],
+     "wertungsrichterGenehmigungMoeglich": false
+    },
+    {
+     "kuerzel": "GM",
+     "name": "Gebietsmeisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [
+      7,
+      5
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "RM",
+     "name": "Regionale Meisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [
+      7,
+      5
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "LM",
+     "name": "Landesmeisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [
+      7,
+      5
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "OT",
+     "name": "Offenes Turnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [
+      5
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "IT",
+     "name": "Internationales Turnier",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [
+      5
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "EL",
+     "name": "Einladungsturnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [
+      5,
+      3
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "ET",
+     "name": "Einzeltanzwettbewerb",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [
+      5,
+      3
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    }
+   ],
+   "taenzeJeKlasse": [
+    {
+     "klasse": "D",
+     "turnierart": "Standard",
+     "ohne": [
+      "Wiener Walzer"
+     ]
+    },
+    {
+     "klasse": "D",
+     "turnierart": "Latein",
+     "ohne": [
+      "Paso Doble"
+     ]
+    }
+   ],
+   "startklassenJeGruppe": [
+    {
+     "startgruppe": "Kinder I",
+     "klassen": [
+      "E",
+      "D",
+      "C"
+     ]
+    },
+    {
+     "startgruppe": "Kinder II",
+     "klassen": [
+      "E",
+      "D",
+      "C"
+     ]
+    },
+    {
+     "startgruppe": "Junioren I",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B"
+     ]
+    },
+    {
+     "startgruppe": "Junioren II",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B"
+     ]
+    },
+    {
+     "startgruppe": "Jugend",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A"
+     ]
+    },
+    {
+     "startgruppe": "Unter 21",
+     "klassen": [
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Hauptgruppe",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Hauptgruppe II",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Senioren I",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Senioren II",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Senioren III",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Senioren IV",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Senioren V",
+     "klassen": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Senioren Gold",
+     "klassen": [
+      "A",
+      "S"
+     ]
+    },
+    {
+     "startgruppe": "Senioren Diamond",
+     "klassen": [
+      "A",
+      "S"
+     ]
+    }
+   ]
+  }
+ ]
+}

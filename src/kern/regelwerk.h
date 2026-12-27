@@ -31,11 +31,14 @@ struct Turnierform {
 };
 
 // Tänze je Startklasse (F I 3.2): in `klasse` der Turnierart entfallen `ohne`.
+// `anzahl` > 0: Getanzt werden nur so viele der übrigen Tänze; welche, legt das
+// Turnier fest (Klasse E: „ein Tanz aus …“). 0 = alle übrigen.
 struct Klassentaenze {
     std::string klasse;
     std::string turnierart;
     std::vector<std::string> ohne;
     std::string startgruppe; // leer = alle (WDSF: „Juvenile I“ tanzt nur drei Tänze)
+    int anzahl = 0;
 };
 
 // Zulässige Startklassen je Startgruppe (F I 2.1).
@@ -67,6 +70,7 @@ struct Wettbewerbsart {
         return f ? (f->wertungsrichterSoll > 0 ? f->wertungsrichterSoll : f->wertungsrichterMin) : 0;
     }
     // Tänze der Turnierart für die Startklasse (F I 3.2); leer = Turnierart unbekannt.
+    // Bei tanzanzahl() > 0 sind es die wählbaren, nicht die getanzten.
     std::vector<std::string> taenzeFuer(const std::string &art, const std::string &klasse, const std::string &gruppe = {}) const
     {
         const Turnierart *a = turnierart(art);
@@ -83,6 +87,38 @@ struct Wettbewerbsart {
                 l.push_back(t);
         }
         return l;
+    }
+    // Zahl der Tänze, wenn die Klasse nur eine Auswahl tanzt (E: 1); 0 = alle aus taenzeFuer.
+    int tanzanzahl(const std::string &art, const std::string &klasse, const std::string &gruppe = {}) const
+    {
+        for (const auto &k : taenzeJeKlasse)
+            if (k.anzahl > 0 && k.klasse == klasse && k.turnierart == art && (k.startgruppe.empty() || k.startgruppe == gruppe))
+                return k.anzahl;
+        return 0;
+    }
+    // Vorbelegung eines neuen Turniers. Leer, wenn unter mehr Tänzen zu wählen ist:
+    // Die TSO sagt nicht, welcher Tanz es ist, also rät das Programm auch nicht.
+    std::vector<std::string> vorbelegteTaenze(const std::string &art, const std::string &klasse, const std::string &gruppe = {}) const
+    {
+        const auto l = taenzeFuer(art, klasse, gruppe);
+        const int n = tanzanzahl(art, klasse, gruppe);
+        return n > 0 && static_cast<std::size_t>(n) < l.size() ? std::vector<std::string>{} : l;
+    }
+    // Entsprechen die Tänze eines Turniers der Klasse? Die Reihenfolge ist verbindlich (F I 3.3).
+    bool taenzeRegelgerecht(const std::vector<std::string> &taenze, const std::string &art, const std::string &klasse,
+                            const std::string &gruppe = {}) const
+    {
+        const auto l = taenzeFuer(art, klasse, gruppe);
+        const int n = tanzanzahl(art, klasse, gruppe);
+        if (n <= 0)
+            return taenze == l;
+        if (taenze.size() != static_cast<std::size_t>(n))
+            return false;
+        std::size_t i = 0; // Teilfolge von l
+        for (const auto &t : l)
+            if (i < taenze.size() && taenze[i] == t)
+                ++i;
+        return i == taenze.size();
     }
     // Ist die Klasse in der Startgruppe zulässig? true, wenn die Gruppe nicht erfasst ist.
     bool klasseZulaessig(const std::string &gruppe, const std::string &klasse) const

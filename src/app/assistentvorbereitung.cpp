@@ -372,10 +372,13 @@ Vorbereitungsprobe pruefeVorbereitung(const Veranstaltung &v, const QJsonObject 
             sage(Art::Verstoss, tr("Die Klasse %1 gibt es in der Startgruppe %2 nach dem Regelwerk nicht.").arg(q(klasse), q(gruppe)), tso.isEmpty() ? tso : tso + QStringLiteral("F I 2.1"));
         if (klasse.empty() && !wa->startklassen.empty())
             sage(Art::Unklar, tr("Die Startklasse fehlt."));
-        const bool einTanz = !tso.isEmpty() && klasse == "E"; // steht nicht in der Regeldatei: Dort gelten für E alle Tänze der Turnierart
+        // Veranstaltungen von vor Revision 2 (TSO 2026) und 6 (TSO 2027) tragen Regeldaten ohne `anzahl`: Dort gälten für E alle Tänze.
+        const int anzahl = wa->tanzanzahl(art, klasse, gruppe);
+        const bool einTanz = anzahl == 1 || (anzahl == 0 && !tso.isEmpty() && klasse == "E");
+        const bool regelgerecht = einTanz ? t.taenze.size() == 1 && std::find(soll.begin(), soll.end(), t.taenze.front()) != soll.end() : wa->taenzeRegelgerecht(t.taenze, art, klasse, gruppe);
         if (einTanz && t.taenze.size() != 1)
             sage(Art::Unklar, tr("In der Klasse E wird ein einzelner Tanz ausgetragen. Welcher, geht aus dem Vorschlag nicht hervor."), tso + QStringLiteral("F I 3.2"));
-        else if (!einTanz && !soll.empty() && soll != t.taenze)
+        else if (!soll.empty() && !regelgerecht)
             p.befunde << Vorbereitungsbefund{Art::Verstoss, k, wer, tr("Die Tänze weichen vom Regelwerk ab. Vorgesehen: %1.").arg(namen(soll).join(QStringLiteral(", "))),
                                              tr("Die Tänze weichen vom Regelwerk ab. Vorgesehen: %1.").arg(hinaus(namen(soll)).join(QStringLiteral(", "))), tso.isEmpty() ? tso : tso + QStringLiteral("F I 3.2"), false};
         // Angezeigt wird überall der Titel; nennt er eine andere Gruppe oder Klasse, führt er in die Irre.
@@ -675,6 +678,8 @@ QJsonObject vorbereitungRegeln(const Veranstaltung &v, const QString &verband, c
                 klassen[q(g.startgruppe)] = felder(namen(g.klassen));
         for (const Klassentaenze &k : w->taenzeJeKlasse) {
             QJsonObject y{{"turnierart", q(k.turnierart)}, {"taenze_entfallen", eigen ? felder(namen(k.ohne)) : QJsonArray::fromStringList(namen(k.ohne))}};
+            if (k.anzahl > 0)
+                y["anzahl_taenze"] = k.anzahl; // so viele der übrigen Tänze
             if (!k.klasse.empty() && bekannterBegriff(q(k.klasse)))
                 y["startklasse"] = q(k.klasse);
             if (!k.startgruppe.empty() && bekannterBegriff(q(k.startgruppe)))

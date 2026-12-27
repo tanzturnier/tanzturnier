@@ -31,10 +31,14 @@ struct Festgenagelt {
     const char *rechengrundlage;
 };
 
-// Stand 2026-12-21 (aus den Dateien in regelwerk/ berechnet).
+// Stand 2026-12-27 (aus den Dateien in regelwerk/ berechnet).
 const Festgenagelt kFestgenagelt[] = {
-    {"dtv-tso-2026.json", 1, "18a99da43192ce815469938e47e3cc38fcc1e623560175dca7cc5fe607e91945",
-     "3fe3e9efe79e64ca16880dee4d5fffefaf1deb1c282efa74bd4e3b60c57ea3c0"},
+    // Revision 2 (2026-12-27): Klasse E mit einem Tanz (F I 3.2); alles andere unverändert
+    // (tst_eklasse, tst_regelwerkschema2::dtvEinzelUnveraendert).
+    // Revision 1: 18a99da43192ce815469938e47e3cc38fcc1e623560175dca7cc5fe607e91945 /
+    // Rechengrundlage 3fe3e9efe79e64ca16880dee4d5fffefaf1deb1c282efa74bd4e3b60c57ea3c0.
+    {"dtv-tso-2026.json", 2, "833268ae699e4cd6c97e1c3c52af5f24d46f89e22d09a57d7f0b40c5b0d108b7",
+     "691d63290147f1a0f82275ff7487a9d5e0769812f71fb7f14bb0f7dc11169198"},
     // Revision 2 (2026-12-21, Paket 1): regeln.equality (TSO 2027 Anhang 8, Pilot DVET) und
     // regeln.doppelstart (TSO F I 5.3, Anhang 6) und regeln.kombiniert (F I 6.1/6.2, 7.1.10) –
     // alles vor Auslieferung, daher eine Revision.
@@ -52,8 +56,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage a8142a694a0dc9fd4a9982337d79a635827f86c43a58f156d930636ddda9c937.
     // Revision 5 (2026-12-27): Einzel als Ablauf in der Datei statt aus den Regeln abgeleitet;
     // rechnet gleich (tst_vergleichslauf, tst_wertungsarten).
-    {"dtv-tso-2027.json", 5, "d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04",
-     "adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed"},
+    // Revision 5: d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04 /
+    // Rechengrundlage adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed.
+    // Revision 6 (2026-12-27): Klasse E mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert
+    // (tst_eklasse, tst_regelwerkschema2::dtvEinzelUnveraendert).
+    {"dtv-tso-2027.json", 6, "3d25f9d7ac64b96f159dbdbe1e46e3ed7b4b8b2c86ebf7a91b5bf1ee8cf7a031",
+     "826da43be416b34ad4b624c52cef91eef8c59898ebeea3e7f563ccad3f20e379"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

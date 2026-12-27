@@ -103,8 +103,10 @@ void vorbereitungTest(Hauptfenster &f, const std::function<void(QWidget *, const
 
     // --- Regeln und Stand ---
     const QJsonObject regeln = json(rufe(lesend.at(0), {{"verband", "DTV"}, {"wettbewerbsart", "Einzel"}}))["DTV"].toObject();
+    const QJsonArray weniger = regeln["weniger_taenze"].toArray();
+    const auto eins = std::count_if(weniger.begin(), weniger.end(), [](const QJsonValue &x) { return x["startklasse"] == QStringLiteral("E") && x["anzahl_taenze"].toInt() == 1; });
     sage(regeln["startgruppen"].toArray().contains(QStringLiteral("Hauptgruppe")) && regeln["startklassen_je_gruppe"]["Kinder I"].toArray() == QJsonArray({"E", "D", "C"})
-             && regeln["weniger_taenze"].toArray().size() == 2 && !json(rufe(lesend.at(0), QJsonObject{}))[QStringLiteral("WDSF")].toObject()["wettbewerbsarten"].toArray().isEmpty(),
+             && weniger.size() == 4 && eins == 2 && !json(rufe(lesend.at(0), QJsonObject{}))[QStringLiteral("WDSF")].toObject()["wettbewerbsarten"].toArray().isEmpty(),
          QStringLiteral("Vorbereitung: Regelwerk nennt Startgruppen, Klassen je Gruppe und Tänze"));
     const QJsonObject da = json(rufe(lesend.at(1), {}));
     int fest = 0, frei = 0;

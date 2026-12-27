@@ -1536,9 +1536,14 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                 h.push_back(satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
                                  t.startgruppe));
             const auto soll = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
-            if (!soll.empty() && soll != t.taenze)
-                h.push_back(
-                    satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
+            if (!soll.empty() && !w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)) {
+                if (const int n = w->tanzanzahl(t.turnierart, t.startklasse, t.startgruppe))
+                    h.push_back(satz("Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).", t.startklasse, t.turnierart, n,
+                                     verbinde(soll, ", ")));
+                else
+                    h.push_back(
+                        satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
+            }
         }
         if (!t.rollen.beisitzerIds.size())
             h.push_back(satz("Kein Beisitzer benannt."));
