@@ -1,0 +1,321 @@
+#include "diagnose/waechter.h"
+
+#include "diagnose/absturz.h"
+#include "diagnose/bericht.h"
+#include "diagnose/berichtsender.h"
+#include "diagnose/flugschreiber.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QFile>
+#include <QProcess>
+#include <QThread>
+#include <QUuid>
+
+#include <atomic>
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cerrno>
+#include <csignal>
+#include <unistd.h>
+#endif
+
+namespace tz {
+
+namespace {
+
+int hakt() // Sekunden ohne Lebenszeichen
+{
+    const int s = qEnvironmentVariableIntValue("TANZTURNIER_HAENGER_S"); // Tests
+    return s > 0 ? s : 20;
+}
+constexpr int kHaengerHoechstens = 3;     // Berichte je Lauf
+constexpr int kHaengerAufgeben = 300;     // s: dann berichten, auch wenn es noch hängt
+constexpr int kSendenHoechstens = 60'000; // ms, danach schickt es der nächste Programmstart
+#ifdef Q_OS_MACOS
+constexpr int kAufSystemberichtWarten = 8'000; // ms
+#endif
+
+bool lebt(qint64 pid)
+{
+#ifdef Q_OS_WIN
+    const HANDLE p = OpenProcess(SYNCHRONIZE, FALSE, DWORD(pid));
+    if (!p)
+        return false;
+    const bool ja = WaitForSingleObject(p, 0) == WAIT_TIMEOUT;
+    CloseHandle(p);
+    return ja;
+#else
+    return ::kill(pid_t(pid), 0) == 0 || errno == EPERM;
+#endif
+}
+
+qint64 liesEingabe(char *ziel, qint64 platz)
+{
+#ifdef Q_OS_WIN
+    DWORD n = 0;
+    return ReadFile(GetStdHandle(STD_INPUT_HANDLE), ziel, DWORD(platz), &n, nullptr) ? qint64(n) : 0;
+#else
+    ssize_t n;
+    do
+        n = ::read(STDIN_FILENO, ziel, size_t(platz));
+    while (n < 0 && errno == EINTR);
+    return n;
+#endif
+}
+
+class Wache : public QObject {
+public:
+    Wache(QString basis, QString lauf, qint64 pid) : m_basis(std::move(basis)), m_lauf(std::move(lauf)), m_pid(pid)
+    {
+        // Gezählt wird in Takten dieses Prozesses, nicht nach der Uhr: Nach dem
+        // Ruhezustand des Rechners stünde sonst jedes Mal ein Hänger im Bericht.
+        m_takt.setInterval(1000);
+        connect(&m_takt, &QTimer::timeout, this, &Wache::takt);
+        m_takt.start();
+        m_leser.reset(QThread::create([this] {
+            QByteArray rest;
+            char b[256];
+            for (qint64 n; (n = liesEingabe(b, sizeof b)) > 0;) {
+                rest += QByteArray(b, n);
+                for (qsizetype e; (e = rest.indexOf('\n')) >= 0; rest.remove(0, e + 1))
+                    QMetaObject::invokeMethod(this, [this, z = rest.left(e)] { empfange(z); }, Qt::QueuedConnection);
+            }
+            QMetaObject::invokeMethod(this, [this] { abgerissen(); }, Qt::QueuedConnection);
+        }));
+        m_leser->start();
+    }
+    ~Wache() override { m_leser->wait(); }
+
+private:
+    void empfange(const QByteArray &zeile)
+    {
+        if (zeile == "ende")
+            m_ende = true;
+        else if (zeile == "abmelden")
+            m_abgemeldet = true;
+        if (m_ohne >= hakt() && m_haengt) { // wieder da
+            notiere(QStringLiteral("reagiert wieder nach %1 s").arg(m_ohne));
+            berichteHaenger(QStringLiteral("Das Programm hat %1 Sekunden nicht reagiert und lief danach weiter.").arg(m_ohne));
+        }
+        m_ohne = 0;
+    }
+
+    void takt()
+    {
+        ++m_ohne;
+        if (m_ohne == hakt() && !m_haengt && m_haenger < kHaengerHoechstens) {
+            m_haengt = true;
+            notiere(QStringLiteral("kein Lebenszeichen seit %1 s, Stapel wird festgehalten").arg(m_ohne));
+            halteStapelFest(m_pid, m_lauf);
+        } else if (m_haengt && m_ohne == kHaengerAufgeben) {
+            berichteHaenger(QStringLiteral("Das Programm reagiert seit %1 Sekunden nicht.").arg(m_ohne));
+        }
+    }
+
+    void berichteHaenger(const QString &text)
+    {
+        m_haengt = false;
+        ++m_haenger;
+        if (automatischErlaubt(m_basis))
+            berichte(QStringLiteral("haenger"), text);
+    }
+
+    void abgerissen()
+    {
+        m_takt.stop();
+        if (m_ende)
+            return beende();
+        QElapsedTimer u;
+        u.start();
+        while (lebt(m_pid) && u.elapsed() < 30'000) // schreibt vielleicht noch den Stapel
+            QThread::msleep(100);
+        if (m_abgemeldet || QFile::exists(m_lauf + QLatin1Char('/') + QLatin1String(kVonAussen))) {
+            notiere(QStringLiteral("von außen beendet (Abmelden, Herunterfahren)"));
+            QFile f(m_lauf + QLatin1Char('/') + QLatin1String(Flugschreiber::kEnde));
+            if (f.open(QIODevice::WriteOnly))
+                f.write("von aussen\n");
+            return beende();
+        }
+        const bool stapel = QFile::exists(m_lauf + QLatin1Char('/') + QLatin1String(kAbsturzText));
+        notiere(stapel ? QStringLiteral("abgestürzt") : QStringLiteral("ohne Absturzmeldung verschwunden (hart beendet?)"));
+#ifdef Q_OS_MACOS
+        holeSystembericht();
+#endif
+        if (!automatischErlaubt(m_basis))
+            return beende();
+        const QString nummer = berichte(stapel ? QStringLiteral("absturz") : QStringLiteral("beendet"),
+                                        m_haengt ? QStringLiteral("Das Programm hing und wurde dann beendet.")
+                                        : stapel ? QStringLiteral("Das Programm ist abgestürzt.")
+                                                 : QStringLiteral("Das Programm wurde ohne Absturzmeldung beendet."));
+        if (nummer.isEmpty())
+            return beende();
+        QFile f(m_lauf + QLatin1Char('/') + QLatin1String(Flugschreiber::kGemeldet));
+        if (f.open(QIODevice::WriteOnly))
+            f.write(nummer.toUtf8());
+    }
+
+    QString berichte(const QString &art, const QString &text)
+    {
+        Bericht b;
+        b.art = art;
+        b.nimm(QStringLiteral("beschreibung.txt"), text.toUtf8() + '\n');
+        b.nimmLaeufe(m_basis);
+        QString fehler;
+        if (!legeInAusgang(b, m_basis, &fehler)) {
+            notiere(QStringLiteral("Bericht nicht angelegt: %1").arg(fehler));
+            return {};
+        }
+        notiere(QStringLiteral("Bericht %1 (%2)").arg(b.nummer, art));
+        if (!m_sender) {
+            m_sender = std::make_unique<Berichtsender>(m_basis);
+            const auto weiter = [this] {
+                if (!m_leser->isRunning() || m_leser->isFinished())
+                    beende(); // das Programm ist weg, und mehr gibt es nicht zu tun
+            };
+            connect(m_sender.get(), &Berichtsender::leer, this, weiter);
+            connect(m_sender.get(), &Berichtsender::verschoben, this, weiter);
+        }
+        if (!Berichtsender::netzErlaubt()) {
+            if (art != QLatin1String("haenger"))
+                beende();
+            return b.nummer;
+        }
+        m_sender->sende();
+        QTimer::singleShot(kSendenHoechstens, this, [this] {
+            if (m_leser->isFinished())
+                beende();
+        });
+        return b.nummer;
+    }
+
+#ifdef Q_OS_MACOS
+    // macOS schreibt zu jedem Absturz selbst einen vollständigen Bericht.
+    void holeSystembericht()
+    {
+        const QDir d(QDir::homePath() + QStringLiteral("/Library/Logs/DiagnosticReports"));
+        const QDateTime seit = QDateTime::currentDateTime().addSecs(-60);
+        QElapsedTimer u;
+        for (u.start(); u.elapsed() < kAufSystemberichtWarten; QThread::msleep(500)) {
+            for (const QFileInfo &i : d.entryInfoList({QStringLiteral("*anzturnier*.ips")}, QDir::Files, QDir::Time)) {
+                if (i.lastModified() >= seit && QFile::copy(i.filePath(), m_lauf + QStringLiteral("/system.ips")))
+                    return;
+            }
+        }
+    }
+#endif
+
+    void beende() { QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(0); }); }
+
+    void notiere(const QString &text)
+    {
+        QFile f(m_lauf + QStringLiteral("/waechter.log"));
+        if (f.open(QIODevice::WriteOnly | QIODevice::Append))
+            f.write((QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz")) + QStringLiteral("  ") + text).toUtf8() + '\n');
+    }
+
+    QString m_basis, m_lauf;
+    qint64 m_pid;
+    QTimer m_takt;
+    std::unique_ptr<QThread> m_leser;
+    std::unique_ptr<Berichtsender> m_sender;
+    int m_ohne = 0, m_haenger = 0;
+    bool m_haengt = false, m_ende = false, m_abgemeldet = false;
+};
+
+} // namespace
+
+Bewacht::Bewacht(const QString &version, QObject *eltern) : QObject(eltern)
+{
+    if (!Flugschreiber::laeuft())
+        return;
+    const QString marke = QUuid::createUuid().toString(QUuid::Id128);
+    richteAbsturzfangEin(Flugschreiber::lauf(), version, marke);
+    QString programm = QCoreApplication::applicationFilePath();
+#ifdef Q_OS_LINUX
+    // Im AppImage läuft das Programm unter Umständen über einen mitgelieferten Lader.
+    if (const QString a = qEnvironmentVariable("APPIMAGE"); !a.isEmpty())
+        programm = a;
+#endif
+    m_prozess = std::make_unique<QProcess>();
+    m_prozess->setStandardOutputFile(QProcess::nullDevice());
+    m_prozess->setStandardErrorFile(QProcess::nullDevice());
+#ifdef Q_OS_UNIX
+    QProcess::UnixProcessParameters p;
+    p.flags = QProcess::UnixProcessFlag::CreateNewSession; // Strg+C im Terminal trifft nur das Programm
+    m_prozess->setUnixProcessParameters(p);
+#endif
+    connect(m_prozess.get(), &QProcess::errorOccurred, this, [this] {
+        Flugschreiber::vermerke(QStringLiteral("Wächter: %1").arg(m_prozess->errorString()));
+        m_puls.stop();
+    });
+    m_prozess->start(programm, {QLatin1String(kSchalter), Flugschreiber::basis(), Flugschreiber::lauf(),
+                                QString::number(QCoreApplication::applicationPid()), marke},
+                     QIODevice::WriteOnly);
+    m_puls.setInterval(1000);
+    connect(&m_puls, &QTimer::timeout, this, [this] { sende("puls\n"); });
+    m_puls.start();
+}
+
+Bewacht::~Bewacht()
+{
+    m_puls.stop();
+    if (!m_prozess)
+        return;
+    m_prozess->disconnect(this);
+    if (m_prozess->state() == QProcess::NotRunning)
+        return;
+    sende("ende\n");
+    m_prozess->waitForBytesWritten(1000);
+    m_prozess->closeWriteChannel();
+    // Kurz warten: Unter Windows hielte ein laufender Wächter sonst die Programmdatei für
+    // das Update fest. Schickt er noch einen Bericht, darf er das zu Ende bringen.
+    if (!m_prozess->waitForFinished(3000)) {
+        m_prozess->kill();
+        m_prozess->waitForFinished(1000);
+    }
+}
+
+void Bewacht::sende(const char *zeile)
+{
+    if (m_prozess && m_prozess->state() == QProcess::Running)
+        m_prozess->write(zeile);
+}
+
+void Bewacht::abmelden()
+{
+    sende("abmelden\n");
+    if (m_prozess)
+        m_prozess->waitForBytesWritten(500);
+}
+
+int waechterProzess(int argc, char *argv[], const QString &version)
+{
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("Tanzturnier")); // dieselben Einstellungen wie das Programm
+    QCoreApplication::setApplicationName(QStringLiteral("Tanzturnier"));
+    QCoreApplication::setApplicationVersion(version);
+    const QStringList a = QCoreApplication::arguments();
+    const qsizetype i = a.indexOf(QLatin1String(Bewacht::kSchalter));
+    if (i < 0 || a.size() < i + 5)
+        return 2;
+    const QString basis = a.at(i + 1), lauf = a.at(i + 2), marke = a.at(i + 4);
+    const qint64 pid = a.at(i + 3).toLongLong();
+    if (pid <= 0 || !QFile::exists(lauf + QStringLiteral("/lauf.json")))
+        return 2;
+#ifdef Q_OS_WIN
+    const Dumpwache dump(pid, lauf, marke);
+#endif
+    Wache wache(basis, lauf, pid);
+    return QCoreApplication::exec();
+}
+
+} // namespace tz

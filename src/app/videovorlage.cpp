@@ -838,7 +838,7 @@ QString klammernErsetzt(const QString &text, const std::function<QString(const Q
         aus += QLatin1Char('{') + f(m.captured(1)) + QLatin1Char('}');
         ende = m.capturedEnd();
     }
-    return aus + QStringView(text).mid(ende);
+    return aus + text.mid(ende);
 }
 
 } // namespace

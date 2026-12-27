@@ -53,6 +53,7 @@ endif()
 # Schichten, von innen nach außen. Abhängigkeiten zeigen nur nach innen:
 #   kern    – Fachlogik, reines C++ ohne Qt
 #   daten   – Speichern/Laden des eigenen Formats (Qt Core)
+#   diagnose – Flugschreiber, Fehlerberichte, Wächter (Qt Core, Qt Network, OpenSSL)
 #   http    – kleiner HTTP-Server (Qt Network)
 #   lizenz  – Lizenzschlüssel prüfen (Qt Core); ausgestellt werden sie im Repository lizenzgenerator
 #   update  – Updates prüfen, laden, einspielen (Qt Network, OpenSSL)
@@ -67,6 +68,7 @@ include(cmake/VorkompilierteKoepfe.cmake)
 
 add_subdirectory(src/kern)
 add_subdirectory(src/texte)
+add_subdirectory(src/diagnose)
 add_subdirectory(src/daten)
 add_subdirectory(src/druck)
 add_subdirectory(src/http)
