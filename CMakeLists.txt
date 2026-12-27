@@ -39,6 +39,18 @@ else()
     endif()
 endif()
 
+# Paketbau: Zeilennummern für den Stapel in Absturzberichten. Die Paketskripte trennen sie
+# vom Programm ab und heben sie je Version auf (docs/diagnose.md „Stapel auflösen“).
+if(TANZTURNIER_PAKET)
+    if(MSVC)
+        add_compile_options($<$<CONFIG:Release>:/Zi> $<$<CONFIG:Release>:/FS>)
+        # Ohne die beiden OPT schaltet /DEBUG das Weglassen ungenutzter Teile ab.
+        add_link_options($<$<CONFIG:Release>:/DEBUG> $<$<CONFIG:Release>:/OPT:REF> $<$<CONFIG:Release>:/OPT:ICF> $<$<CONFIG:Release>:/INCREMENTAL:NO>)
+    else()
+        add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-g1>)
+    endif()
+endif()
+
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network WebSockets Test)
 # QRhi (Videoausgabe über die Grafikkarte, ADR-24) liegt in den privaten Headern von
 # Qt Gui. Bis Qt 6.9 kommt das Ziel mit Gui, ab 6.10 ist es ein eigenes Paket.

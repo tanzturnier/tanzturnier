@@ -59,6 +59,10 @@ rm -rf "$BAU/stage"
 mkdir -p "$STAGE"
 
 cmake --install "$BAU" --prefix "$STAGE" --strip
+# Zeilennummern für Absturzberichte, kommen in kein Paket (docs/diagnose.md)
+objcopy --only-keep-debug "$BAU/src/app/tanzturnier" "$BAU/$NAME.debug"
+gzip -c "$BAU/$NAME.debug" > "$ZIEL/$NAME.debug.gz"
+rm "$BAU/$NAME.debug"
 
 # --- Qt-Bibliotheken und Plugins einsammeln -------------------------------
 mkdir -p "$STAGE/lib" "$STAGE/plugins"

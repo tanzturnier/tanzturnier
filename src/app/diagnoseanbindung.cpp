@@ -340,6 +340,7 @@ void DiagnoseAnbindung::starte()
         box->setObjectName(QStringLiteral("absturzhinweis"));
         auto *was = box->addButton(tr("Beschreiben, was passiert ist …"), QMessageBox::ActionRole);
         connect(was, &QAbstractButton::clicked, this, [this] { QTimer::singleShot(0, this, &DiagnoseAnbindung::meldeProblem); });
+        box->setDefaultButton(QMessageBox::Close);
         box->setAttribute(Qt::WA_DeleteOnClose);
         box->setModal(false);
         box->show();

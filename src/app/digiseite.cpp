@@ -382,6 +382,11 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     aktionen->addWidget(m_pinFrei);
     aktionen->addWidget(m_frei);
     aktionen->addWidget(m_sperren);
+    auto *pruefen = new QPushButton(tr("Verbindung prüfen …"));
+    pruefen->setObjectName(QStringLiteral("verbindungPruefen"));
+    pruefen->setToolTip(tr("Sagt, warum ein Digi keine Verbindung hat und was zu tun ist"));
+    aktionen->addWidget(pruefen);
+    connect(pruefen, &QPushButton::clicked, this, [this] { zeigeVerbindungspruefung(window()); });
     aktionen->addStretch();
     info->addLayout(aktionen);
     oben->addLayout(info, 1);
@@ -461,11 +466,6 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     digis->setToolTip(tr("Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen"));
     unten->addWidget(digis);
     connect(digis, &QPushButton::clicked, this, [this] { zeigeDigiUebersicht(*m_k.server, window()); });
-    auto *pruefen = new QPushButton(tr("Verbindung prüfen …"));
-    pruefen->setObjectName(QStringLiteral("verbindungPruefen"));
-    pruefen->setToolTip(tr("Sagt, warum ein Digi keine Verbindung hat und was zu tun ist"));
-    unten->addWidget(pruefen);
-    connect(pruefen, &QPushButton::clicked, this, [this] { zeigeVerbindungspruefung(window()); });
     auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
     setzeDrucksymbol(pinListe);
     auto *protokoll = new QPushButton(tr("Protokoll …"));

@@ -32,6 +32,13 @@ VERSION=${VERSION:-unbekannt}
 APP="$BAU/src/app/tanzturnier.app"
 [ -d "$APP" ] || { echo "Fehler: $APP nicht gefunden" >&2; exit 1; }
 
+# Zeilennummern für Absturzberichte, kommen nicht ins Paket (docs/diagnose.md). Nur jetzt
+# möglich: dsymutil liest die Objektdateien dieses Baus.
+SYMBOLE="$BAU/tanzturnier-$VERSION-macos-$ARCH.dSYM"
+rm -rf "$SYMBOLE" "$SYMBOLE.zip"
+dsymutil "$APP/Contents/MacOS/tanzturnier" -o "$SYMBOLE"
+ditto -c -k --keepParent "$SYMBOLE" "$SYMBOLE.zip"
+
 # Frische Kopie, damit der Baum des Entwicklungsbaus unverändert bleibt.
 PAKET="$BAU/paket"
 rm -rf "$PAKET"

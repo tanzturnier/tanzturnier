@@ -104,8 +104,10 @@ ProblemDialog::ProblemDialog(DiagnoseAnbindung &a, const QList<QImage> &bilder, 
 
     auto *k = new QDialogButtonBox(QDialogButtonBox::Close);
     m_speichern = k->addButton(tr("Als Datei speichern …"), QDialogButtonBox::ActionRole);
-    m_senden = k->addButton(tr("Senden"), QDialogButtonBox::ActionRole);
+    m_senden = k->addButton(tr("Senden"), QDialogButtonBox::AcceptRole);
     m_senden->setVisible(sendbar);
+    for (QAbstractButton *b : k->buttons())
+        static_cast<QPushButton *>(b)->setAutoDefault(false); // sonst wird der erste zum Vorgabeknopf
     (sendbar ? m_senden : m_speichern)->setDefault(true);
     l->addWidget(k);
     connect(k, &QDialogButtonBox::rejected, this, &QDialog::close);

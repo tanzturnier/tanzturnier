@@ -80,6 +80,9 @@ $Stage = Join-Path $BinDir "paket\$Name"
 if (Test-Path (Split-Path $Stage)) { Remove-Item -Recurse -Force (Split-Path $Stage) }
 New-Item -ItemType Directory -Force $Stage | Out-Null
 Copy-Item $Exe $Stage
+# Zeilennummern fuer Absturzberichte, kommen in kein Paket (docs/diagnose.md)
+$Symbole = [IO.Path]::ChangeExtension($Exe, 'pdb')
+if ($Kit -eq 'msvc') { Compress-Archive -Path $Symbole, $Exe -DestinationPath (Join-Path $BinDir "$Name-Symbole.zip") -Force }
 
 $Deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
 # --no-system-d3d-compiler: Die Videoausgabe (Direct3D 11) nimmt die d3dcompiler_47.dll aus Windows 10/11.
