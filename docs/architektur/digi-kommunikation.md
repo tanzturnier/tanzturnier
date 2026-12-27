@@ -173,6 +173,7 @@ flowchart TB
 | Maske (Android) | `Maske.kt`, `Bausteine.kt`, `Texte.kt` | Anzeige und Tippflächen; Texte deutsch und englisch aus `mobil/gemeinsam/wertung.json` |
 | Dateiablage | `Dateiablage.kt`, `Altbestand.kt`; `Dateiablage.swift`, `Altbestand.swift`, `Altspeicher.swift` | Bögen, Auftrag und Sitzung als Dateien im Gerät; einmalige Übernahme aus dem Speicher der früheren WebView |
 | Netz | `Netz.kt`, `Netz.swift`, `Http.swift` | Suche, TLS mit Vergleich des Fingerabdrucks, WebSocket, WLAN-Daten, Aufrufe der Schnittstelle v1 |
+| Training | `Training.kt`, `Training.swift` | Übungen aus `mobil/gemeinsam/training.json` und ein nachgestellter Turnierrechner im Gerät, ohne Netz und Speicher |
 | Hülle | `MainActivity.kt`, `HauptController.swift` | Startseite, Menü und Sperre |
 
 iOS stellt die Anfragen der Maske über das Network-Framework (`NWConnection`), nicht über `URLSession`. Dessen Transportsicherheit (ATS) prüft Zertifikate zusätzlich selbst, und ein selbst ausgestelltes Zertifikat an einer IP-Adresse kann daran scheitern. So gilt für Anfragen dieselbe Prüfung wie für den WebSocket, und die App braucht keine ATS-Ausnahme.

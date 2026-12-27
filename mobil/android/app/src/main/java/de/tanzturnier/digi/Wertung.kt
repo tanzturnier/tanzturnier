@@ -73,6 +73,8 @@ data class Uhr(val sekunden: Int) {
  */
 class Wertung(
     private val u: Wertungsumgebung, private val ablage: Ablage, private val rechner: String, private val geraet: String, private val geraetesprache: String,
+    /** Übung ohne Turnierrechner (Training.kt): Abmelden gibt es nicht, zurück geht es zur Übersicht. */
+    val training: Boolean = false,
 ) {
     private var sitzung: String? = null
     var wr: Wertungsrichter? = null; private set
@@ -784,7 +786,7 @@ class Wertung(
         if (r.gebiete.isNotEmpty() && !r.istAjs && (punkteingabe == r.freigabe || Regeln.punkteOffen(r, b).isNotEmpty())) return Ansicht.PUNKTE
         return if (r.istAjs) Ansicht.AJS else if (r.istPlaetze) Ansicht.PLAETZE else Ansicht.KREUZE
     }
-    val kannAbmelden get() = sitzung != null
+    val kannAbmelden get() = sitzung != null && !training
     val versionstext: Satz? get() = versionsfehler?.let { Satz(it) }
     /** Überschrift, solange die Abgabe noch nicht quittiert ist. */
     val wartetext: Satz get() = Satz(if (rechnerfehler) "nichtGespeichert" else "ausstehend")

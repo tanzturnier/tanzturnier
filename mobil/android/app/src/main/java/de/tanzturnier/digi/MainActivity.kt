@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.Typeface
 import android.os.BatteryManager
 import android.os.Build
@@ -54,7 +55,10 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private lateinit var netz: Netz
     internal lateinit var zentrale: Zentrale
     private data class Anzeige(val b: Startbild, val ip: String, val vergeblich: Boolean)
-    private var gezeigt: Anzeige? = null       // steht gerade auf der Startseite
+    private var gezeigt: Any? = null           // steht gerade auf der Startseite: Anzeige oder UEBUNGEN
+    private lateinit var uebungen: List<Uebung>
+    private var training = false               // statt der Startseite die Übersicht der Übungen
+    private val uebt get() = wertung != null && zentrale.wertung == null
     private var ohneRechnerAb: Long? = null    // seit wann kein Turnierrechner verbunden ist
     private lateinit var pinfeld: EditText     // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
     private lateinit var meldung: TextView
@@ -132,6 +136,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         netz = Netz(this, takt, this)
         zentrale = Zentrale(this, einstellungen.geheimnis, einstellungen.name, einstellungen.besitzer, einstellungen.geloest, einstellungen.wertung, jetzt())
         texte = Texte(jsonKarte(assets.open("wertung.json").use { it.readBytes().toString(Charsets.UTF_8) }).orEmpty())
+        uebungen = Uebung.lies(jsonKarte(assets.open("training.json").use { it.readBytes().toString(Charsets.UTF_8) }))
         ablage = Dateiablage(File(filesDir, "wertung"))
         ablage.raeumeAuf(System.currentTimeMillis())
         zentrale.wertung.let { if (it == null) zeigeStart() else oeffneWertung(it, null) }
@@ -222,10 +227,11 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     private fun zeigeMenue() {
         val punkte = buildList<Pair<Int, () -> Unit>> {
-            add((if (zentrale.wertung == null) R.string.m_zu else R.string.m_weiter) to { zurueckZurWertung() })
+            add((if (wertung == null) R.string.m_zu else R.string.m_weiter) to { zurueckZurWertung() })
             if (zentrale.wertung != null) {
                 add(R.string.m_verlassen to { frageVerlassen() })
             }
+            if (uebt) add(R.string.m_training_ende to { zurueckZurWertung(); verlasseWertung("") })
             if (zentrale.bindung.besitzer != null) add(R.string.m_loesen to { zentrale.loeseBindung(jetzt()); zurueckZurWertung() })
             add(R.string.m_adresse to { frageAdresse() })
             if (!darfStandort()) add(R.string.m_wlan to {
@@ -318,27 +324,44 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     }
 
     override fun oeffneWertung(r: Rechner, schein: String?) {
+        val w = oeffneMaske(ablage, r.k, geraetename(einstellungen.geheimnis, r.k), false) { methode, pfad, koerper, sitzung, fertig ->
+            netz.anfrage(zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+        }
+        Altbestand.hole(this, zentrale.aktuell(r).ursprung, ablage, r.k) { if (wertung === w) w.starte(schein) }
+    }
+
+    private fun oeffneUebung(x: Uebung) {
+        if (wertung != null) return
+        val rechner = Uebungsrechner(x)
+        oeffneMaske(Uebungsablage(), "training", "training", true) { _, pfad, koerper, _, fertig ->
+            takt.post { fertig(rechner.antworte(pfad, koerper, jetzt())) }
+        }.starte("training")
+    }
+
+    private fun oeffneMaske(ablage: Ablage, rechner: String, geraet: String, uebung: Boolean, sende: (String, String, Nachricht?, String?, (Antwort) -> Unit) -> Unit): Wertung {
+        raeumeMaske() // eine Übung weicht der echten Wertung
         pinfeld.text.clear()
         setzeMeldung("")
         gezeigt = null
         versteckeTastatur()
         entferneDecke()
         val geraetesprache = resources.configuration.locales[0].language
-        val w = Wertung(object : Wertungsumgebung {
+        lateinit var w: Wertung
+        w = Wertung(object : Wertungsumgebung {
             override fun jetzt() = this@MainActivity.jetzt()
             override fun anfrage(methode: String, pfad: String, koerper: Nachricht?, sitzung: String?, fertig: (Antwort) -> Unit) =
-                netz.anfrage(zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+                sende(methode, pfad, koerper, sitzung, fertig)
             override fun zeichne() { maske?.zeichne() }
             override fun frage(f: Rueckfrage) { maske?.frage(f) }
             override fun zurStartseite(text: Satz?) {
                 val t = text?.let { texte.text(if (geraetesprache == "de") "de" else "en", it) }.orEmpty()
-                takt.post { verlasseWertung(t) } // die Wertung ist noch mitten in ihrer Arbeit
+                takt.post { if (wertung === w) verlasseWertung(t) } // die Wertung ist noch mitten in ihrer Arbeit
             }
-        }, ablage, r.k, geraetename(einstellungen.geheimnis, r.k), geraetesprache)
+        }, ablage, rechner, geraet, geraetesprache, uebung)
         wertung = w
         w.akku = akku?.let { (it.first * 100).roundToInt() to it.second }
         maske = Maske(this, w, texte, einstellungen, buehne).also { wurzel.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
-        Altbestand.hole(this, zentrale.aktuell(r).ursprung, ablage, r.k) { if (wertung === w) w.starte(schein) }
+        return w
     }
 
     override fun pinErgebnis(e: PinErgebnis) {
@@ -365,17 +388,19 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     // --- Startseite ----------------------------------------------------------------------
     override fun zeigeStart() {
-        if (zentrale.wertung != null) return
+        if (zentrale.wertung != null || wertung != null) return
         val b = zentrale.startbild(jetzt())
         if (b.rechner.isNotEmpty()) ohneRechnerAb = null else if (ohneRechnerAb == null) ohneRechnerAb = jetzt()
         val vergeblich = ohneRechnerAb?.let { jetzt() - it >= 30_000 } == true
-        val neu = Anzeige(b, netz.ip, vergeblich)
+        if (b.turniere.isNotEmpty()) training = false // jetzt wird ernsthaft gewertet
+        val neu: Any = if (training) UEBUNGEN else Anzeige(b, netz.ip, vergeblich)
         if (neu == gezeigt && decke != null) { zeigeTastatur(); return }
         val hatteFeld = pinfeld.parent != null
         val tippt = pinfeld.hasFocus()
         val tastatur = tippt && ViewCompat.getRootWindowInsets(wurzel)?.isVisible(WindowInsetsCompat.Type.ime()) == true
         gezeigt = neu
         entferneDecke()
+        if (training) { zeigeUebersicht(); return }
         val s = stil()
         // Das Paar steht frei im Saal, solange es nichts zu lesen oder einzugeben gibt, auch wenn kein Turnierrechner gefunden wird.
         // Das Licht sagt dasselbe wie der Text: kühl sucht, aus heißt nichts gefunden, warm verbunden.
@@ -396,6 +421,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         if (b.turniere.isEmpty() && b.rechner.isEmpty()) {
             if (vergeblich) erklaere(getString(R.string.suche_weiter))
             seite.dazu(Laufstreifen(this, s), 2.0)
+            if (vergeblich) seite.dazu(randtaste(s, getString(R.string.training)) { training = true; zeigeStart() }, 2.0)
         }
         if (b.turniere.isNotEmpty() && b.wr == null) {
             seite.dazu(titel(getString(R.string.pin_wr)).apply { labelFor = pinfeld.id })
@@ -436,6 +462,33 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         }
     }
 
+    /** Trainingsmodus: je Wertungsmodus eine Übung. Nach der Unterschrift geht es hierher zurück. */
+    private fun zeigeUebersicht() {
+        val s = stil()
+        val sprache = if (resources.configuration.locales[0].language == "en") "en" else "de"
+        val seite = Startseite(this, s, false, buehne, Licht.WARM, "", mitDaten = false)
+        seite.dazu(randtaste(s, "‹ " + getString(R.string.training_zurueck)) { training = false; zeigeStart() })
+        seite.dazu(seite.text(getString(R.string.training), GRAD_GROSS, s.tinte, true).apply { ViewCompat.setAccessibilityHeading(this, true) }, 2.0)
+        seite.dazu(seite.text(getString(R.string.training_text), GRAD_TEXT, s.leise), 1.0)
+        uebungen.forEachIndexed { i, x ->
+            seite.dazu(Taste(this, s, RUND, GRAD_TEXT, 3.5).apply {
+                kleiner = 0.8f
+                beschrifte(texte.name(sprache, x.name, x.nameEn), texte.name(sprache, x.hinweis, x.hinweisEn))
+                faerbe(s.aktion, s.aktion, s.aufAktion)
+                setOnClickListener { oeffneUebung(x) }
+            }, if (i == 0) 2.0 else 1.0)
+        }
+        ViewCompat.setAccessibilityPaneTitle(seite, getString(R.string.training))
+        decke = seite
+        wurzel.addView(seite, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun randtaste(s: Stil, aufschrift: String, tu: () -> Unit) = Taste(this, s, RUND, GRAD_TEXT, 3.1).apply {
+        text = aufschrift
+        faerbe(Color.TRANSPARENT, s.aktion, s.aktion)
+        setOnClickListener { tu() }
+    }
+
     /** Mit dem PIN-Feld geht die Tastatur auf, aber nicht über einem Dialog. Wer sie schließt, bekommt sie erst mit dem nächsten Feld wieder. */
     private fun zeigeTastatur() {
         if (!tastaturFaellig || pinfeld.parent == null || !hasWindowFocus()) return
@@ -463,15 +516,20 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     }
 
     private fun verlasseWertung(text: String) {
-        val w = wertung ?: return
-        w.schliesse()
-        wertung = null
-        maske?.let { wurzel.removeView(it) }
-        maske = null
+        if (wertung == null) return
+        val uebung = uebt
+        raeumeMaske()
         faerbeRaender()
         gezeigt = null
         setzeMeldung(text)
-        zentrale.zurueck(jetzt())
+        if (uebung) zeigeStart() else zentrale.zurueck(jetzt())
+    }
+
+    private fun raeumeMaske() {
+        wertung?.schliesse()
+        wertung = null
+        maske?.let { wurzel.removeView(it) }
+        maske = null
     }
 
     // --- Bausteine ---------------------------------------------------------------------
@@ -521,4 +579,6 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         feld.requestFocus()
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
     }
+
+    private companion object { const val UEBUNGEN = "uebungen" }
 }

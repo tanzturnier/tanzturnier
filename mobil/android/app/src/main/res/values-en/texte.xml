@@ -49,4 +49,8 @@
     <string name="fest_an">%1$s, assigned</string>
     <string name="fest_weg">%1$s, no connection</string>
     <string name="suche_weiter">Is this device on the event Wi-Fi? The app keeps searching.</string>
+    <string name="training">Training mode</string>
+    <string name="training_text">Try every way of judging with made-up couples. Nothing is sent.</string>
+    <string name="training_zurueck">Start screen</string>
+    <string name="m_training_ende">End training</string>
 </resources>

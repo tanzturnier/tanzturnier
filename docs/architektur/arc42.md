@@ -1418,3 +1418,4 @@ flowchart LR
 | 2026-12-26 | iOS-App: Workflow `testflight` baut bei Änderungen auf `main`, lädt zu TestFlight hoch und gibt für die externe Gruppe frei (`digi-app.md`) | Nutzerauftrag |
 | 2026-12-26 | Pakete für macOS, Linux, Windows und Android aus GitHub Actions (`paket.yml`, 7.1, ADR-30 ergänzt): Tests einmal unter Linux, gemeinsames Hochladen erst, wenn alles grün ist, von Hand nur in den Unterordner `test`; Windows-Paket mit libcurl; R2 neu gefasst | Nutzerauftrag |
 | 2026-12-27 | iOS-App im Workflow `paket` statt in `testflight` (7.1): gleicher Commit wie die übrigen Systeme, zu TestFlight erst nach dem Hochladen der Pakete (`digi-app.md`) | Nutzerauftrag |
+| 2026-12-27 | Digi-App: Trainingsmodus ohne Turnierrechner (`digi-app.md`), eine Übung je Wertungsmodus aus `mobil/gemeinsam/training.json`; `Wertung` und Maske unverändert die echten, Netz und Ablage nachgestellt (`Training.kt`, `Training.swift`) | Nutzerauftrag |

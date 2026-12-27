@@ -96,7 +96,7 @@ final class Startseite: UIView {
     private let tafel: Glas
     private let saal: Buehne
 
-    init(_ s: Stil, gross: Bool, flaeche: CGSize, saal: Buehne, licht: Licht, kopfzeile: String) {
+    init(_ s: Stil, gross: Bool, flaeche: CGSize, saal: Buehne, licht: Licht, kopfzeile: String, mitDaten: Bool = true) {
         self.s = s
         self.saal = saal
         let quer = flaeche.width > flaeche.height && flaeche.width >= 560
@@ -128,9 +128,12 @@ final class Startseite: UIView {
         } else {
             liste.isLayoutMarginsRelativeArrangement = true
             liste.layoutMargins = UIEdgeInsets(top: 0, left: polster, bottom: 0, right: polster)
-            let unten = Glas(s)
-            fuelle(unten, daten, polster)
-            for v in [kopf(kopfzeile, logo: !quer), luecke(s.r(2)), tafel, luecke(s.r(2)), liste, luecke(s.r(3)), luft(), unten] { stapel.addArrangedSubview(v) }
+            for v in [kopf(kopfzeile, logo: !quer), luecke(s.r(2)), tafel, luecke(s.r(2)), liste, luecke(s.r(3)), luft()] { stapel.addArrangedSubview(v) }
+            if mitDaten {
+                let unten = Glas(s)
+                fuelle(unten, daten, polster)
+                stapel.addArrangedSubview(unten)
+            }
         }
 
         let rolle = UIScrollView()

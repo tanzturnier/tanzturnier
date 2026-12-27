@@ -1,6 +1,6 @@
 # Digi-App für Wertungsrichter (Android und iOS)
 
-Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift). Verteilt wird Android als APK, iOS über TestFlight.
+Stand 2026-12-27. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift). Verteilt wird Android als APK, iOS über TestFlight.
 
 ## Was die App macht
 
@@ -57,6 +57,26 @@ Eingaben liegen als Dateien im Speicher der App, getrennt nach Turnierrechner (F
 5. Für die nächste Runde die PIN neu eingeben, ebenso wenn die Turnierleitung einen Bogen zur Korrektur öffnet.
 
 Ist das Digi einem Wertungsrichter fest zugeordnet, steht sein Name groß auf der Startseite und die Wertung öffnet sich ohne PIN, sobald sie freigegeben ist. Die App fragt nicht nach, ob das Gerät beim Richtigen liegt.
+
+## Trainingsmodus
+
+Findet die App 30 Sekunden lang keinen Turnierrechner, steht unter „Kein Turnierrechner gefunden“ der Knopf „Trainingsmodus“. Er führt zur Übersicht mit einem Knopf je Wertungsmodus und „Startseite“ zum Zurückgehen:
+
+| Übung | Inhalt |
+| --- | --- |
+| Kreuze | DTV, Vorrunde in zwei Gruppen |
+| Kreuze WDSF | genaue Kreuzzahl, je Gruppe eine Seite, „Paar fehlt“ |
+| Plätze | DTV, Endrunde |
+| Plätze WDSF | Endrunde, ein Tanz mit Solo |
+| Absolute Wertung | AJS, Halbfinale: ein Wert je Paar, Countdown |
+| Absolute Wertung mit Solo | AJS, Endrunde: im Solotanz zwei Werte |
+| Formation, Kreuze / Plätze | erst Punkte je Wertungsgebiet, dann Kreuze oder Plätze |
+| Formation, absolute Wertung | AJS, zwei Werte je Formation |
+
+- Gewertet wird mit der echten Maske bis zur Unterschrift, danach geht es zurück zur Übersicht. „Abmelden“ gibt es nicht. Vorzeitig beendet nur die Turnierleitung (fünfmal in die Ecke tippen, PIN, „Training beenden“) oder ein Neustart der App.
+- Jede Seite ist mit „Training: …“ überschrieben. Nichts wird gesendet oder gespeichert.
+- Das Turnier geht vor: Sobald eines freigegeben ist, erscheint statt der Übersicht die PIN-Eingabe, nach einer laufenden Übung ebenso. Öffnet sich auf einem fest zugeordneten Digi die Wertung, bricht sie die Übung ab.
+- Die Übungen stehen in `mobil/gemeinsam/training.json` und gelten für beide Apps. Kommt ein Wertungsmodus dazu, gehört dort eine Übung hinein.
 
 ## Digis verwalten (Turnierrechner)
 
@@ -189,6 +209,7 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 
 - `KernTest.kt`/`KernTests.swift` (Adressen, Digi-ID, Fehlversuche, Geste) und `ZentraleTest.kt`/`ZentraleTests.swift` (Bindung, 60-s-Regel, PIN-Frage, Startseite, Rückkehr): dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
 - `WertungTest.kt`/`WertungTests.swift`: Regeln und Ablauf der Wertung aus `tests/digi-regeln.json` und `tests/digi-ablauf.json`, Dateiablage, Übernahme alter Entwürfe, Texte. Neue Fälle kommen in die JSON-Dateien.
+- `TrainingTest.kt`/`TrainingTests.swift`: jede Übung über die Oberfläche bis zur Unterschrift, Vorrang des Turniers. Bilder mit `BILDER` und `TEST_RUNNER_BILDER`.
 - `ProbelaufTest.kt`: ganze App gegen zwei `digi_testserver` über TLS. Läuft nur mit `DIGI_TESTSERVER=<Pfad zum Programm>`; mit `BILDER=<Ordner>` legt er Bildschirmbilder ab.
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät, Startseite.
 - `AblaufTests.swift`: Startseite; mit `TEST_RUNNER_BILDER=<Ordner>` legt er Bildschirmbilder von Startseite, Kreuzen und Quittung ab.

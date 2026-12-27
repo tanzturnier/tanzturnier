@@ -1,0 +1,162 @@
+package de.tanzturnier.digi
+
+import android.app.AlertDialog
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowAlertDialog
+import java.io.File
+import java.time.Duration
+
+/** Trainingsmodus in der ganzen App, ohne Turnierrechner. Bilder nach BILDER=<Ordner>. Gegenstück: TrainingTests.swift. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "de-w411dp-h891dp-port-420dpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TrainingTest {
+    private val uebungen = Uebung.lies(jsonKarte(File("../../gemeinsam/training.json").readText()))
+    private lateinit var a: MainActivity
+
+    private fun warte(s: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(s))
+    private fun alle(v: View): List<View> = if (v.visibility != View.VISIBLE) emptyList() else listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else emptyList()
+    private fun texte() = alle(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+    private fun taste(x: String) = alle(a.window.decorView).filterIsInstance<TextView>().firstOrNull { it.isClickable && it.text.toString().substringBefore('\n') == x }
+    private fun tippe(x: String) { (taste(x) ?: throw AssertionError("$x fehlt: ${texte()}")).performClick(); shadowOf(Looper.getMainLooper()).idle() }
+    private fun bild(name: String) {
+        val ziel = System.getenv("BILDER") ?: return
+        val v = a.window.decorView
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(b))
+        File(ziel).mkdirs()
+        File(ziel, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun oeffneUebersicht() {
+        a = Robolectric.buildActivity(MainActivity::class.java).setup().windowFocusChanged(true).get()
+        warte(1)
+        assertNull("erst nach vergeblicher Suche", taste("Trainingsmodus"))
+        warte(33)
+        bild("start")
+        tippe("Trainingsmodus")
+    }
+    private fun uebersichtDa() = assertTrue("${texte()}", uebungen.all { taste(it.name) != null } && taste("‹ Startseite") != null)
+
+    /** Wertet, was gerade zu sehen ist; true = Quittung steht da. Formationen: Kreuze und Plätze sind aus den Punkten vorbelegt. */
+    private fun werte(w: Wertung): Boolean {
+        val r = w.gezeigteRunde!!
+        val b = w.bogen(r)
+        when (w.ansicht) {
+            Ansicht.START -> w.waehleTanz(w.tanz)
+            Ansicht.PUNKTE -> { repeat(Regeln.punkteOffen(r, b).size) { w.punkte(it / 2 + 3) }; w.punkteWeiter() }
+            Ansicht.KREUZE -> {
+                val an = r.startnummern.filter { b.werte[w.tanz][r.spalte(it)] == 1 }
+                if (r.gebiete.isEmpty()) for (nr in r.startnummern) if ((nr in an) != (nr in r.startnummern.take(r.kreuzvorgabe))) w.kreuz(nr)
+                w.bestaetige()
+            }
+            Ansicht.PLAETZE -> { if (r.gebiete.isEmpty()) r.startnummern.forEachIndexed { i, nr -> if (b.werte[w.tanz][i] != i + 1) { if (b.werte[w.tanz][i] > 0) w.platz(nr, b.werte[w.tanz][i]); w.platz(nr, i + 1) } }; w.bestaetige() }
+            Ansicht.AJS -> {
+                val heat = Regeln.heats(r, 0)[w.heat]
+                while (Regeln.ajsOffen(r, b, heat).isNotEmpty()) w.ajs(725, true)
+                w.bestaetige()
+            }
+            Ansicht.UEBERSICHT -> {
+                assertFalse("ohne Unterschrift kein Ende", w.kannAbsenden)
+                w.unterschreibe(listOf(listOf(100, 100, 500, 200, 900, 100)))
+                w.frageAbsenden()
+            }
+            Ansicht.ABGESENDET -> return w.restBisRueckkehr != null
+            else -> fail("${w.ansicht}: ${texte()}")
+        }
+        return false
+    }
+
+    @Test fun jedeUebungBisZurUnterschrift() {
+        oeffneUebersicht()
+        bild("uebersicht")
+        val arten = HashSet<Ansicht>()
+        uebungen.forEachIndexed { nr, x ->
+            uebersichtDa()
+            tippe(x.name)
+            warte(1)
+            val w = a.wertung!!
+            assertFalse("kein Ausweg über Abmelden", w.kannAbmelden)
+            var n = 0
+            do {
+                assertTrue("${x.name}: kommt nicht zum Ende, ${w.ansicht}", n++ < 20)
+                assertTrue("${x.name}: ${w.warnung?.schluessel}", w.warnung == null && w.gezeigteRunde!!.let { it.bekannt && w.hinweis(it) == null })
+                assertTrue("als Training zu erkennen: ${texte()}", texte().any { it.contains("Training: ${x.name}") })
+                bild("${nr + 1}-$n-${w.ansicht}")
+                arten += w.ansicht
+                val fertig = werte(w)
+                warte(1)
+            } while (!fertig)
+            assertTrue(texte().any { it.startsWith("Zurück zur Übersicht in") })
+            if (nr % 2 == 0) tippe("Fertig") else warte(11)
+            assertNull(a.wertung)
+            assertNull(a.zentrale.wertung)
+        }
+        assertTrue("$arten", arten.containsAll(listOf(Ansicht.START, Ansicht.PUNKTE, Ansicht.KREUZE, Ansicht.PLAETZE, Ansicht.AJS, Ansicht.UEBERSICHT, Ansicht.ABGESENDET)))
+        uebersichtDa()
+        tippe("‹ Startseite")
+        assertTrue(texte().contains("Kein Turnierrechner gefunden"))
+        assertFalse("nichts gespeichert", File(a.filesDir, "wertung").walk().any { it.isFile })
+    }
+
+    private fun turnierrechner(turniere: List<Any>): Rechner {
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        a.zentrale.gefunden(r, SystemClock.elapsedRealtime())
+        a.offen(r)
+        a.nachricht(r, mapOf("art" to "hallo", "rechner" to "Saal 1"))
+        a.nachricht(r, mapOf("art" to "stand", "turniere" to turniere))
+        return r
+    }
+
+    /** Das Turnier geht vor: Ist eines freigegeben, führt das Ende der Übung zur PIN; eine echte Wertung löst die Übung sofort ab. */
+    @Test fun turnierGehtVor() {
+        oeffneUebersicht()
+        tippe("Kreuze")
+        val uebung = a.wertung!!
+        val r = turnierrechner(listOf(mapOf("name" to "Hgr S Standard", "flaeche" to "A")))
+        assertSame("mitten in der Übung ändert sich nichts", uebung, a.wertung)
+        a.zentrale.beginne(Treffer(r, "Saal 1", "s", "", emptyList()), SystemClock.elapsedRealtime())
+        assertNotSame(uebung, a.wertung)
+        assertFalse(a.wertung!!.training)
+        assertEquals(r, a.zentrale.wertung)
+    }
+    @Test fun freigabeSchliesstDieUebersicht() {
+        oeffneUebersicht()
+        turnierrechner(emptyList())
+        uebersichtDa()
+        turnierrechner(listOf(mapOf("name" to "Hgr S Standard", "flaeche" to "A")))
+        assertTrue("${texte()}", texte().contains("Hgr S Standard"))
+        assertNull(taste("‹ Startseite"))
+    }
+
+    @Test fun turnierleitungBeendetUebung() {
+        oeffneUebersicht()
+        tippe("Plätze")
+        repeat(5) { for (art in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) SystemClock.uptimeMillis().let { t -> a.dispatchTouchEvent(MotionEvent.obtain(t, t, art, 10f, 10f, 0)) } }
+        warte(1)
+        val d = ShadowAlertDialog.getLatestDialog() as AlertDialog
+        alle(d.window!!.decorView).filterIsInstance<EditText>().first().setText(FREIGABE_PIN)
+        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        val liste = (ShadowAlertDialog.getLatestDialog() as AlertDialog).listView
+        shadowOf(liste).performItemClick((0 until liste.adapter.count).first { liste.adapter.getItem(it) == a.getString(R.string.m_training_ende) })
+        warte(1)
+        assertNull(a.wertung)
+        uebersichtDa()
+    }
+}
