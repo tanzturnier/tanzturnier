@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Gibt einen hochgeladenen Build in TestFlight für die externe Testergruppe frei.
+"""Gibt einen hochgeladenen Build in TestFlight für die internen und die externe Testergruppe frei.
 
     testflight.py <Versionsnummer> <Buildnummer> <Version in der App>
 
-Wartet, bis Apple den Build verarbeitet hat, reicht ihn zur Beta-Prüfung ein und
-ordnet ihn der Gruppe zu. Darf wiederholt werden: Erledigtes wird übersprungen.
+Wartet, bis Apple den Build verarbeitet hat, gibt ihn sofort intern frei (ohne Prüfung
+durch Apple), reicht ihn zur Beta-Prüfung ein und ordnet ihn der externen Gruppe zu. Darf wiederholt werden: Erledigtes wird übersprungen.
 Umgebung: ASC_KEY_ID, ASC_ISSUER_ID, ASC_P8 (Pfad), DIGI_APP_ID, DIGI_GRUPPE.
 Nur Standardbibliothek und openssl.
 """
@@ -21,6 +21,7 @@ import urllib.request
 ADRESSE = "https://api.appstoreconnect.apple.com"
 WARTEN = 45 * 60  # so lange braucht Apple höchstens zum Verarbeiten
 HINWEIS = "Neuer Stand der Digi-App, Version {} (steht unten auf der Startseite). Bitte eine Runde wie am Turniertag werten und Auffälliges zurückmelden."
+INTERN = "Intern"  # wird angelegt, wenn es noch keine interne Gruppe gibt
 EINGEREICHT = {"WAITING_FOR_BETA_REVIEW", "IN_BETA_REVIEW", "BETA_APPROVED", "READY_FOR_BETA_TESTING", "IN_BETA_TESTING"}
 
 
@@ -120,15 +121,36 @@ def reiche_ein(build):
     return True
 
 
+def gib_intern_frei(app, build, gruppen):
+    """Interne Gruppen brauchen keine Prüfung. Mit hasAccessToAllBuilds bekommen sie jeden Build von selbst."""
+    if not gruppen:
+        gruppen = [rufe("POST", "/v1/betaGroups",
+                        {"type": "betaGroups", "attributes": {"name": INTERN, "isInternalGroup": True, "hasAccessToAllBuilds": True},
+                         "relationships": {"app": {"data": {"type": "apps", "id": app}}}})["data"]]
+        print(f"Interne Gruppe „{INTERN}“ angelegt")
+    for g in gruppen:
+        name = g["attributes"]["name"]
+        if not g["attributes"].get("hasAccessToAllBuilds"):
+            rufe("POST", f"/v1/betaGroups/{g['id']}/relationships/builds", [{"type": "builds", "id": build}])
+        tester = len(rufe("GET", f"/v1/betaGroups/{g['id']}/betaTesters", limit=200)["data"])
+        print(f"Intern freigegeben für „{name}“, Tester: {tester}")
+        if not tester:
+            print(f"::warning::In der internen Gruppe „{name}“ ist noch niemand. Tester in App Store Connect unter TestFlight hinzufügen.")
+
+
 def main():
     version, nummer, fassung = sys.argv[1:]
     app, name = os.environ["DIGI_APP_ID"], os.environ["DIGI_GRUPPE"]
-    gruppen = [g for g in rufe("GET", "/v1/betaGroups", **{"filter[app]": app, "limit": 200})["data"]
-               if g["attributes"]["name"] == name and not g["attributes"]["isInternalGroup"]]
+    alle = rufe("GET", "/v1/betaGroups", **{"filter[app]": app, "limit": 200})["data"]
+    gruppen = [g for g in alle if g["attributes"]["name"] == name and not g["attributes"]["isInternalGroup"]]
     if len(gruppen) != 1:
         sys.exit(f"::error::Externe Testergruppe „{name}“ nicht eindeutig gefunden ({len(gruppen)} Treffer)")
     build = suche_build(app, version, nummer)
     setze_hinweis(build, fassung)
+    try:
+        gib_intern_frei(app, build, [g for g in alle if g["attributes"]["isInternalGroup"]])
+    except ApiFehler as e:  # hält die externe Freigabe nicht auf
+        print("::warning::Interne Freigabe fehlgeschlagen:", " ".join(str(e).split()))
     if not reiche_ein(build):
         print("::warning::Apple prüft noch einen früheren Build dieser Version. Den Job „TestFlight freigeben“ nach dessen Freigabe wiederholen.")
         return

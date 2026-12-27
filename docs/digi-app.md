@@ -132,10 +132,11 @@ Beide Apps baut der Workflow **paket** bei jedem Push auf `main` zusammen mit de
 
 1. Job „iOS“: Tests im Simulator, signierte IPA (`signierung.sh`, `bauen.sh`). Schlägt er fehl, geht für kein System etwas hinaus.
 2. Job „TestFlight“: lädt die IPA zu Apple hoch, sobald die übrigen Pakete auf dem Download-Server liegen.
-3. Job „TestFlight freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
+3. Job „TestFlight freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, gibt den Build sofort intern frei, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
 
 - Auf der Startseite steht die Versionsnummer des Hauptprogramms (JJ.MMTT.HHMM, Zeitpunkt des Commits), auch in der Digi-Übersicht und in den Hinweisen von TestFlight.
 - Bei Apple steht die Version fest im Workflow (`DIGI_FASSUNG`), nur die Buildnummer steigt: Apple prüft den ersten Build jeder neuen Version, weitere meist ohne volle Prüfung.
+- Interne Tester bekommen jeden Build ohne Apples Prüfung. Gibt es keine interne Gruppe, legt das Skript „Intern“ mit automatischer Verteilung an. Tester (höchstens 100, nur Personen mit Zugang zum Team in App Store Connect) trägt man dort einmal von Hand ein.
 - Prüft Apple noch einen früheren Build, endet der Lauf mit einer Warnung. Nach der Freigabe nur den Job „TestFlight freigeben“ wiederholen.
 - Zertifikat und Profil „Digi TestFlight“ laufen am 2027-12-26 ab. Danach beide neu anlegen und die Secrets ersetzen.
 - Gebaut wird mit Xcode 27: Ab April 2027 nimmt Apple nur noch Apps mit dem iOS-27-SDK an. Die App läuft weiter ab iOS 15.
