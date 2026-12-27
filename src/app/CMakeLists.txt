@@ -7,7 +7,7 @@ set_source_files_properties(${TANZTURNIER_ICON_ICNS} PROPERTIES
 # Zentrale Farbtabelle der Oberfläche (Hell/Dunkel), auch für die Dialogtests.
 add_library(systemfarben STATIC systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
+target_link_libraries(systemfarben PUBLIC flugschreiber Qt6::Widgets)
 
 # Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests.
 add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp)
@@ -142,6 +142,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     wdsflizenzen.cpp
     wdsfveranstaltung.h
     wdsfveranstaltung.cpp
+    diagnoseanbindung.h
+    diagnoseanbindung.cpp
+    problemdialog.h
+    problemdialog.cpp
     lizenzendialog.h
     lizenzendialog.cpp
     lizenzdialog.h
@@ -194,9 +198,9 @@ set_target_properties(tanzturnier PROPERTIES
 # (eigene Bibliothek, damit tst_netzbetrieb sie ohne Fenster prüfen kann).
 add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefliste.cpp)
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
+target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport tvexport upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE diagnose kern daten druck server htmlexport tvexport upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 # windows.h und C++/WinRT vertragen die Qt-Makros (emit, slots) nicht vorneweg.

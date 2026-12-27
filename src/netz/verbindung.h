@@ -87,6 +87,11 @@ public:
     // angemeldeten Arbeitsplatzes (leer: Stand vor ADR-34).
     void setzeProgramm(const QString &version) { m_programm = version; }
     QString programmVon(const QString &rechner) const;
+    // Protokolle anderer Rechner für einen Fehlerbericht (docs/diagnose.md): `quelle`
+    // liefert die eigenen, schon verschlossen. Fragt alle angemeldeten Arbeitsplätze,
+    // Rückgabe = Anzahl; ältere Programmstände antworten nicht.
+    void setzeDiagnosequelle(std::function<QByteArray()> quelle) { m_diagnose = std::move(quelle); }
+    int frageDiagnose(quint64 nr);
 
 signals:
     void aenderungVerteilt(const tz::netz::Aenderung &a);
@@ -94,6 +99,7 @@ signals:
     void arbeitsplatzVerbunden(const QString &rechner, const QString &name);
     void arbeitsplatzGetrennt(const QString &rechner);
     void anmeldungAbgelehnt(const QString &grund);
+    void diagnoseEmpfangen(quint64 nr, const QString &name, const QByteArray &daten);
     // TLS-/Handshake-Fehler (Text mit Backend); zusätzlich im Protokoll (qWarning).
     void tlsFehler(const QString &text);
 
@@ -132,6 +138,7 @@ private:
     quint64 m_amtszeit = 0;
     bool m_annahme = true;
     std::function<QString(const Auftrag &)> m_pruefung;
+    std::function<QByteArray()> m_diagnose;
     QWebSocketServer m_server;
     QHash<QWebSocket *, Sitzung> m_sitzungen;
 };
@@ -185,6 +192,8 @@ public:
     void sperreFreigeben(const QString &bereich);
     QJsonArray sperren() const { return m_sperren; }
     QStringList gewuenschteSperren() const { return m_gewuenscht.values(); }
+    void setzeDiagnosequelle(std::function<QByteArray()> quelle) { m_diagnose = std::move(quelle); }
+    int frageDiagnose(quint64 nr); // wie HauptrechnerDienst, hier an den Hauptrechner
 
 signals:
     void angemeldetGeaendert(bool angemeldet);
@@ -201,6 +210,7 @@ signals:
     // anmeldungAbgelehnt folgt. Hauptrechner vor ADR-34 teilen nichts mit.
     void programmGemeldet(const QString &version, bool vereinbar);
     void puls(const tz::netz::HauptrechnerInfo &info);
+    void diagnoseEmpfangen(quint64 nr, const QString &name, const QByteArray &daten);
     void fingerabdruckAngeheftet(const QString &hauptrechner, const QString &fingerabdruck);
     void fingerabdruckAbgelehnt(const QString &hauptrechner, const QString &erwartet,
                                 const QString &gesehen);
@@ -260,6 +270,7 @@ private:
     QList<Aenderung> m_uebernahmeliste;
     QJsonArray m_sperren;
     QSet<QString> m_gewuenscht;
+    std::function<QByteArray()> m_diagnose;
     void geisterFreigeben();
 };
 

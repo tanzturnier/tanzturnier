@@ -103,6 +103,24 @@ QString fehlerListe(const QList<QSslError> &l)
         s << e.errorString();
     return s.join(QStringLiteral("; "));
 }
+QJsonObject diagnoseFrage(quint64 nr)
+{
+    return {{QStringLiteral("typ"), QStringLiteral("diagnose")}, {QStringLiteral("nr"), zahl(nr)}};
+}
+
+// Auch ohne Protokolle antworten, sonst wartet der andere Rechner bis zum Ablauf der Frist.
+QJsonObject diagnoseAntwort(const QJsonObject &frage, const std::function<QByteArray()> &quelle)
+{
+    return {{QStringLiteral("typ"), QStringLiteral("diagnoseAntwort")},
+            {QStringLiteral("nr"), frage.value(QStringLiteral("nr"))},
+            {QStringLiteral("daten"), QString::fromLatin1((quelle ? quelle() : QByteArray()).toBase64())}};
+}
+
+QByteArray diagnoseDaten(const QJsonObject &o)
+{
+    return QByteArray::fromBase64(o.value(QStringLiteral("daten")).toString().toLatin1());
+}
+
 } // namespace
 
 // ---------------------------------------------------------------- Hauptrechner
@@ -418,7 +436,17 @@ void HauptrechnerDienst::nachricht(QWebSocket *ws, const QJsonObject &o)
         const QString b = sperrbereichAus(o);
         if (!b.isEmpty())
             sperreFreigeben(b, s.rechner);
+    } else if (typ == QLatin1String("diagnose")) {
+        senden(ws, diagnoseAntwort(o, m_diagnose));
+    } else if (typ == QLatin1String("diagnoseAntwort")) {
+        emit diagnoseEmpfangen(zahlAus(o.value(QStringLiteral("nr"))), s.name, diagnoseDaten(o));
     }
+}
+
+int HauptrechnerDienst::frageDiagnose(quint64 nr)
+{
+    anAlle(diagnoseFrage(nr));
+    return static_cast<int>(arbeitsplaetze().size());
 }
 
 AnordnungsErgebnis HauptrechnerDienst::auftragAusfuehren(const Auftrag &a)
@@ -789,9 +817,19 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
     ampelPruefen();
 }
 
+int ArbeitsplatzVerbindung::frageDiagnose(quint64 nr)
+{
+    senden(diagnoseFrage(nr));
+    return m_ws && m_angemeldet ? 1 : 0;
+}
+
 void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
 {
     const QString typ = o.value(QStringLiteral("typ")).toString();
+    if (typ == QLatin1String("diagnose"))
+        senden(diagnoseAntwort(o, m_diagnose));
+    else if (typ == QLatin1String("diagnoseAntwort"))
+        emit diagnoseEmpfangen(zahlAus(o.value(QStringLiteral("nr"))), m_hrName, diagnoseDaten(o));
     if (typ == QLatin1String("puls")) {
         m_standHR = zahlAus(o.value(QStringLiteral("stand")));
         m_amtszeitHR = zahlAus(o.value(QStringLiteral("amtszeit")));

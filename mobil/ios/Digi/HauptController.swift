@@ -40,6 +40,36 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private let fassung = Bundle.main.object(forInfoDictionaryKey: "DigiFassung") as? String ?? "0" // wie das Hauptprogramm: JJ.MMTT.HHMM
     private var jetzt: Double { ProcessInfo.processInfo.systemUptime }
 
+    // MARK: Eigenes Protokoll (docs/diagnose.md)
+
+    private static let protokolldatei = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("protokoll.txt")
+    private static let vorn = "vorn" // gesetzt, solange die App vorn ist: Steht es beim Start noch da, endete sie unerwartet
+    private var protokollStand = 0
+    private var letzteAntwort = 200  // denselben Fehler nicht bei jedem Versuch vermerken
+    private lazy var protokoll: Geraeteprotokoll = {
+        let alt = (try? String(contentsOf: Self.protokolldatei, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+        let form = DateFormatter()
+        form.locale = Locale(identifier: "en_US_POSIX")
+        form.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let p = Geraeteprotokoll(Int(Date().timeIntervalSince1970 * 100), alt) { form.string(from: Date()) }
+        if UserDefaults.standard.bool(forKey: Self.vorn) { p.vermerke("ABSTURZ oder leerer Akku: Die App endete unerwartet") }
+        p.vermerke("App \(fassung) gestartet, iOS \(UIDevice.current.systemVersion), \(UIDevice.current.model)")
+        return p
+    }()
+
+    private func sichereProtokoll() {
+        guard protokoll.stand != protokollStand else { return }
+        protokollStand = protokoll.stand
+        try? FileManager.default.createDirectory(at: Self.protokolldatei.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? protokoll.ungesendet().joined(separator: "\n").write(to: Self.protokolldatei, atomically: true, encoding: .utf8)
+    }
+
+    func imHintergrund() {
+        UserDefaults.standard.set(false, forKey: Self.vorn)
+        protokoll.vermerke("Im Hintergrund")
+        sichereProtokoll()
+    }
+
     // MARK: Aufbau
 
     override func viewDidLoad() {
@@ -70,7 +100,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         }, for: .editingChanged)
 
         zentrale = Zentrale(self, geheimnis: Einstellungen.geheimnis(), name: einstellungen.name, besitzer: einstellungen.besitzer,
-                            geloest: einstellungen.geloest, laufend: einstellungen.wertung, jetzt: jetzt)
+                            geloest: einstellungen.geloest, laufend: einstellungen.wertung, jetzt: jetzt, protokoll: protokoll)
         netz.gefunden = { [weak self] r in self.map { $0.zentrale.gefunden(r, $0.jetzt) } }
         netz.verschwunden = { [weak self] in self?.zentrale.verschwunden($0) }
         netz.getrennt = { [weak self] r in self.map { $0.zentrale.getrennt(r, $0.jetzt) } }
@@ -91,6 +121,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     override var preferredStatusBarStyle: UIStatusBarStyle { maske.map { $0.dunkel || !$0.aufBuehne ? .lightContent : .darkContent } ?? .default }
 
     func imVordergrund() {
+        UserDefaults.standard.set(true, forKey: Self.vorn)
         haltFest()
         // Im Hintergrund hält iOS alles an; die alten Verbindungen erkennt der nächste Takt als getrennt.
         sucheAb = jetzt
@@ -112,6 +143,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private func schlage() {
         if zentrale.verbunden { sucheAb = jetzt } else if jetzt - sucheAb > 30 { sucheAb = jetzt; netz.sucheNeu() }
         zentrale.takt(jetzt)
+        sichereProtokoll()
     }
 
     /// Sperrt ab der ersten geglückten Verbindung, danach bei jedem Start der App.
@@ -264,7 +296,15 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     func oeffneWertung(_ r: Rechner, _ schein: String?) {
         let w = oeffneMaske(ablage, rechner: r.k, geraet: geraetename(Einstellungen.geheimnis(), r.k), training: false) { [weak self] methode, pfad, koerper, sitzung, fertig in
             guard let self else { return }
-            self.netz.anfrage(self.zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+            self.netz.anfrage(self.zentrale.aktuell(r), methode, pfad, koerper, sitzung) { [weak self] a in
+                if let self {
+                    if a.status != 200 && a.status != self.letzteAntwort {
+                        self.protokoll.vermerke("\(methode) \(pfad.prefix { $0 != "?" }): \(a.status)" + (a.fremd ? ", fremder Rechner" : ""))
+                    }
+                    self.letzteAntwort = a.status
+                }
+                fertig(a)
+            }
         }
         Altspeicher.hole(zentrale.aktuell(r), ablage) { [weak self] in if self?.wertung === w { w.starte(schein) } }
     }

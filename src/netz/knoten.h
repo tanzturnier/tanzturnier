@@ -101,6 +101,10 @@ public:
     // setzeAuftragspruefung); gilt auch für einen später gestarteten Dienst.
     void setzeAuftragspruefung(std::function<QString(const Auftrag &)> f);
     QList<Sperre> sperren() const;
+    // Protokolle der verbundenen Rechner holen (HauptrechnerDienst::setzeDiagnosequelle).
+    // Antworten kommen einzeln über diagnoseEmpfangen; Rückgabe = erwartete Anzahl.
+    void setzeDiagnosequelle(std::function<QByteArray()> quelle) { m_diagnosequelle = std::move(quelle); }
+    int frageDiagnose(quint64 nr);
     // Änderungen, die nach einem Hauptrechnerwechsel nicht übernommen
     // wurden, und abgelehnte Aufträge: zur Prüfung durch die Turnierleitung.
     QList<Aenderung> uebernahmeliste() const { return m_uebernahmeliste; }
@@ -128,6 +132,7 @@ signals:
     void fingerabdruckAbgelehnt(const QString &hauptrechner, const QString &erwartet,
                                 const QString &gesehen);
     void angehefteteGeaendert();
+    void diagnoseEmpfangen(quint64 nr, const QString &name, const QByteArray &daten);
 
 private:
     void takt();
@@ -138,6 +143,7 @@ private:
     void dienstBeenden();
     void verbindungAnlegen();
     void verbindungBeenden();
+    QByteArray diagnose();
 
     QString m_ich;
     QString m_name;
@@ -173,6 +179,9 @@ private:
     QList<Aenderung> m_uebernahmeliste;
     QList<QPair<Auftrag, QString>> m_abgelehnt;
     quint64 m_eigeneNr = 0;
+    std::function<QByteArray()> m_diagnosequelle;
+    QByteArray m_diagnose; // letzte Antwort, siehe diagnose()
+    qint64 m_diagnoseUm = -1000000;
 };
 
 } // namespace tz::netz

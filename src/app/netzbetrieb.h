@@ -178,6 +178,10 @@ public:
     void setzeZeiten(const netz::Zeiten &z) { m_zeiten = z; }
     void setzeNichtErreichbarNachMs(int ms) { m_nichtErreichbarMs = ms; }
     void setzeProtokolldatei(const QString &pfad);
+    // Eigene Protokolle für den Fehlerbericht eines anderen Rechners, verschlossen.
+    void setzeDiagnosequelle(std::function<QByteArray()> quelle) { m_diagnosequelle = std::move(quelle); }
+    // Rückgabe = erwartete Antworten, sie kommen über diagnoseEmpfangen.
+    int frageDiagnose(quint64 nr) { return m_knoten ? m_knoten->frageDiagnose(nr) : 0; }
     // Einstellungen nicht auf die Platte schreiben (Tests/Selbsttest).
     void setzeFluechtig(bool f) { m_fluechtig = f; }
     void setzeProgramm(const QString &version) // Tests: andere Programmversion
@@ -355,6 +359,7 @@ public:
     const Netzeinstellungen &einstellungen() const { return m_e; }
 
 signals:
+    void diagnoseEmpfangen(quint64 nr, const QString &name, const QByteArray &daten);
     void zustandGeaendert();
     void uebersichtGeaendert();
     void veranstaltungEmpfangen(const tz::Veranstaltung &v);
@@ -455,6 +460,7 @@ private:
     bool m_fluechtig = false;
     std::unique_ptr<netz::Knoten> m_knoten;
     QFile m_protokoll;
+    std::function<QByteArray()> m_diagnosequelle;
 
     Modus m_modus = Modus::Aus;
     QString m_code;

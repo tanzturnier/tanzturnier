@@ -52,9 +52,10 @@ private:
 };
 
 // Einziger Einstieg aller Druckwege. Ist `vorschauAbfangen` gesetzt
-// (Selbsttest), wird statt des Fensters diese Funktion gerufen.
+// (Selbsttest), wird statt des Fensters diese Funktion gerufen. `geheim`: zeigt PINs, im
+// Bild eines Fehlerberichts bleibt das Fenster schwarz.
 void zeigeVorschau(const QList<Dokument> &dokumente, QWidget *eltern, const QString &vorschlag = QString(),
-                   const QString &ordner = QString());
+                   const QString &ordner = QString(), bool geheim = false);
 std::function<void(const QList<Dokument> &)> &vorschauAbfangen();
 
 // Dateiname für eine PDF aus den Dokumenten ("Startliste – Hgr. C Standard.pdf").

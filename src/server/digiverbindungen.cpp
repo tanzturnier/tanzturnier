@@ -1,10 +1,12 @@
 #include "server/digiverbindungen.h"
 
+#include "diagnose/flugschreiber.h"
 #include "kern/qsatz.h"
 #include "server/digidienst.h"
 
 #include <QCryptographicHash>
 #include <QElapsedTimer>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkProxy>
 #include <QSslConfiguration>
@@ -19,6 +21,7 @@ namespace {
 
 constexpr int kHoechstens = 300; // Verbindungen
 constexpr int kNachrichtBytes = 8 * 1024;
+const QString kKanal = QStringLiteral("digis");
 
 void sende(QWebSocket *s, const QJsonObject &o)
 {
@@ -36,6 +39,13 @@ QString digiKennung(const QString &digi, const QString &geheimnis)
 {
     const QByteArray h = QCryptographicHash::hash("tzdigi|" + geheimnis.toUtf8(), QCryptographicHash::Sha256);
     return digi + QLatin1Char('-') + QString::fromLatin1(h.toHex().left(16));
+}
+
+void vermerkeGeraeteprotokoll(const QString &wer, const QJsonArray &zeilen)
+{
+    constexpr int kZeilen = 100, kZeichen = 300;
+    for (int i = 0; i < std::min<int>(kZeilen, zeilen.size()); ++i)
+        Flugschreiber::vermerke(kKanal, wer + QStringLiteral(" | ") + zeilen.at(i).toString().simplified().left(kZeichen));
 }
 
 DigiVerbindungen::DigiVerbindungen(DigiDienst &dienst, QObject *eltern)
@@ -102,6 +112,7 @@ void DigiVerbindungen::neueVerbindung()
     while (QWebSocket *s = m_server.nextPendingConnection()) {
         s->setParent(this);
         if (m_sockets.size() >= kHoechstens) {
+            Flugschreiber::vermerke(kKanal, QStringLiteral("Zu viele Verbindungen, abgewiesen: %1").arg(s->peerAddress().toString()));
             s->abort();
             s->deleteLater();
             continue;
@@ -111,6 +122,8 @@ void DigiVerbindungen::neueVerbindung()
         m_seit.insert(s, m_uhr());
         connect(s, &QWebSocket::textMessageReceived, this, [this, s](const QString &t) { empfange(s, t); });
         connect(s, &QWebSocket::disconnected, this, [this, s] {
+            if (const QString g = m_sockets.value(s); !g.isEmpty())
+                Flugschreiber::vermerke(kKanal, QStringLiteral("%1: Verbindung beendet (%2 %3)").arg(anzeige(g)).arg(s->closeCode()).arg(s->errorString()));
             trenne(s);
             emit geaendert();
         });
@@ -140,6 +153,7 @@ void DigiVerbindungen::empfange(QWebSocket *s, const QString &text)
         const QString geheimnis = o["geraet"].toString();
         const QString digi = kurz(o, "digi", 8);
         if (art != QLatin1String("hallo") || geheimnis.size() < 16 || geheimnis.size() > 128 || digi.isEmpty()) {
+            Flugschreiber::vermerke(kKanal, QStringLiteral("Unverständliche Anmeldung von %1").arg(s->peerAddress().toString()));
             trenne(s);
             return;
         }
@@ -156,6 +170,9 @@ void DigiVerbindungen::empfange(QWebSocket *s, const QString &text)
         QJsonObject daten = o;
         daten.remove("geraet"); // das Geheimnis nicht aufheben
         uebernimm(geraet, daten, true);
+        Flugschreiber::vermerke(kKanal, QStringLiteral("%1: verbunden von %2, %3, App %4, WLAN %5 %6 %, Akku %7 %")
+                                            .arg(anzeige(geraet), s->peerAddress().toString(), kurz(o, "system", 40), kurz(o, "app", 20), kurz(o, "wlan", 40))
+                                            .arg(o["signal"].toInt(-1)).arg(o["akku"].toInt(-1)));
         sendeStand(m_digis[geraet], geraet);
         sendePuls(m_digis[geraet], geraet);
         emit geaendert();
@@ -168,13 +185,27 @@ void DigiVerbindungen::empfange(QWebSocket *s, const QString &text)
     } else if (art == QLatin1String("pin") || art == QLatin1String("werten")) {
         QJsonObject a = art == QLatin1String("pin") ? m_dienst.fragePin(o["pin"].toString().left(12), geraet, s->peerAddress())
                                                     : m_dienst.werteOhnePin(geraet);
+        Flugschreiber::vermerke(kKanal, QStringLiteral("%1: %2, %3").arg(anzeige(geraet), art == QLatin1String("pin") ? QStringLiteral("Anmeldung") : QStringLiteral("wertet zugeordnet"),
+                                                                       a["gefunden"].toBool() ? QStringLiteral("angenommen") : QStringLiteral("abgelehnt")));
         a["art"] = "pin";
         a["nr"] = o["nr"];
         sende(s, a);
     } else if (art == QLatin1String("loesen")) {
         m_dienst.loeseDigi(geraet, QSATZ("im Menü der Turnierleitung am Digi gelöst"));
         sendePuls(m_digis[geraet], geraet);
+    } else if (art == QLatin1String("protokoll")) {
+        // Nach einem Abbruch schickt das Digi unbestätigte Zeilen noch einmal.
+        Stand &st = m_digis[geraet];
+        const qint64 ab = o["ab"].toInteger();
+        QJsonArray neu = o["zeilen"].toArray();
+        const qint64 bis = ab + neu.size() - 1;
+        for (qint64 n = ab; n <= st.protokollBis && !neu.isEmpty(); ++n)
+            neu.removeFirst();
+        vermerkeGeraeteprotokoll(anzeige(geraet), neu);
+        st.protokollBis = std::max(st.protokollBis, bis);
+        sende(s, {{"art", "protokoll"}, {"bis", bis}});
     } else if (art == QLatin1String("tschuess")) {
+        Flugschreiber::vermerke(kKanal, QStringLiteral("%1: wertet jetzt bei %2").arg(anzeige(geraet), kurz(o, "bei", 60)));
         m_digis[geraet].wertetBei = kurz(o, "bei", 60);
         trenne(s);
         emit geaendert();
@@ -213,8 +244,11 @@ void DigiVerbindungen::takt()
     for (auto it = m_seit.cbegin(); it != m_seit.cend(); ++it)
         if (nun - it.value() > kDigiGetrenntMs)
             stumm << it.key();
-    for (QWebSocket *s : std::as_const(stumm))
+    for (QWebSocket *s : std::as_const(stumm)) {
+        if (const QString g = m_sockets.value(s); !g.isEmpty())
+            Flugschreiber::vermerke(kKanal, QStringLiteral("%1: seit %2 s kein Lebenszeichen, getrennt").arg(anzeige(g)).arg((nun - m_seit.value(s)) / 1000));
         trenne(s);
+    }
     sendeStaende(); // die Veranstaltung ändert sich auch ohne statusGeaendert
     for (auto it = m_digis.cbegin(); it != m_digis.cend(); ++it)
         sendePuls(*it, it.key());
@@ -226,6 +260,14 @@ QString DigiVerbindungen::digiVon(const QString &geraet) const
 {
     const QString aus = kurz(m_digis.value(geraet).daten, "digi", 8);
     return aus.isEmpty() ? m_dienst.digis().value(geraet).digi : aus;
+}
+
+QString DigiVerbindungen::anzeige(const QString &geraet) const
+{
+    const QString hier = m_dienst.digis().value(geraet).name;
+    const QString name = hier.isEmpty() ? kurz(m_digis.value(geraet).daten, "name", 40) : hier;
+    const QString digi = digiVon(geraet);
+    return name.isEmpty() ? digi : QStringLiteral("%1 (%2)").arg(name, digi);
 }
 
 QString DigiVerbindungen::fremderBesitzer(const QString &geraet) const

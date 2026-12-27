@@ -38,6 +38,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.File
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Startseite, Sperre und Menü der Turnierleitung; verbindet Netz, [Zentrale], [Wertung] und [Maske]. */
@@ -78,10 +82,40 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             // Manche Geräte suchen nach einer Weile still nicht mehr weiter.
             if (zentrale.verbunden) sucheAb = jetzt() else if (jetzt() - sucheAb > 30_000) { sucheAb = jetzt(); netz.sucheNeu() }
             zentrale.takt(jetzt())
+            sichereProtokoll()
             wertung?.takt()
         }
     }
     private fun jetzt() = SystemClock.elapsedRealtime()
+
+    // --- Eigenes Protokoll (docs/diagnose.md) ---------------------------------------------
+    private lateinit var protokoll: Geraeteprotokoll
+    private var protokollStand = 0
+    private var letzteAntwort = 200            // denselben Fehler nicht bei jedem Versuch vermerken
+    private val protokolldatei get() = File(filesDir, "protokoll.txt")
+
+    private fun beginneProtokoll() {
+        val alt = try { protokolldatei.readLines() } catch (e: IOException) { emptyList() }
+        val form = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
+        protokoll = Geraeteprotokoll(System.currentTimeMillis() / 10, alt) { form.format(Date()) }
+        protokoll.vermerke("App ${BuildConfig.VERSION_NAME} gestartet, Android ${Build.VERSION.RELEASE}, ${Build.MODEL}")
+        // Vor dem Absturzdialog von Android festhalten; der Turnierrechner bekommt es nach dem Neustart.
+        val vorher = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { faden, fehler ->
+            generateSequence(fehler) { it.cause }.take(3).forEach { f ->
+                protokoll.vermerke("ABSTURZ $f")
+                f.stackTrace.take(12).forEach { protokoll.vermerke("  $it") }
+            }
+            sichereProtokoll()
+            vorher?.uncaughtException(faden, fehler)
+        }
+    }
+
+    private fun sichereProtokoll() {
+        if (protokoll.stand == protokollStand) return
+        protokollStand = protokoll.stand
+        try { protokolldatei.writeText(protokoll.ungesendet().joinToString("\n")) } catch (e: IOException) { /* voll: geht auch ohne */ }
+    }
 
     private val standort = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { zurueckZurWertung() }
 
@@ -97,6 +131,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     override fun onCreate(zustand: Bundle?) {
         super.onCreate(zustand)
+        beginneProtokoll()
         einstellungen = Einstellungen(this)
         sperre = Sperre(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -134,7 +169,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         }
         meldung = TextView(this).apply { textSize = 17f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         netz = Netz(this, takt, this)
-        zentrale = Zentrale(this, einstellungen.geheimnis, einstellungen.name, einstellungen.besitzer, einstellungen.geloest, einstellungen.wertung, jetzt())
+        zentrale = Zentrale(this, einstellungen.geheimnis, einstellungen.name, einstellungen.besitzer, einstellungen.geloest, einstellungen.wertung, jetzt(), protokoll)
         texte = Texte(jsonKarte(assets.open("wertung.json").use { it.readBytes().toString(Charsets.UTF_8) }).orEmpty())
         uebungen = Uebung.lies(jsonKarte(assets.open("training.json").use { it.readBytes().toString(Charsets.UTF_8) }))
         ablage = Dateiablage(File(filesDir, "wertung"))
@@ -325,7 +360,11 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     override fun oeffneWertung(r: Rechner, schein: String?) {
         val w = oeffneMaske(ablage, r.k, geraetename(einstellungen.geheimnis, r.k), false) { methode, pfad, koerper, sitzung, fertig ->
-            netz.anfrage(zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+            netz.anfrage(zentrale.aktuell(r), methode, pfad, koerper, sitzung) { a ->
+                if (a.status != 200 && a.status != letzteAntwort) protokoll.vermerke("$methode ${pfad.substringBefore('?')}: ${a.status}${if (a.fremd) ", fremder Rechner" else ""}")
+                letzteAntwort = a.status
+                fertig(a)
+            }
         }
         Altbestand.hole(this, zentrale.aktuell(r).ursprung, ablage, r.k) { if (wertung === w) w.starte(schein) }
     }

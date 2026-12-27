@@ -1,5 +1,8 @@
 #include "esv/esvbestand.h"
 #include "demo.h"
+#include "diagnose/flugschreiber.h"
+#include "diagnose/waechter.h"
+#include "diagnoseanbindung.h"
 #include "demoturnier.h"
 #include "daten/speicher.h"
 #include "optikfotos.h"
@@ -113,6 +116,9 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
 int main(int argc, char *argv[])
 {
+    // Zweiter Prozess ohne Fenster, der bei Absturz und Hänger berichtet (docs/diagnose.md).
+    if (argc > 1 && qstrcmp(argv[1], tz::Bewacht::kSchalter) == 0)
+        return tz::waechterProzess(argc, argv, QStringLiteral(TANZTURNIER_VERSION));
 #ifdef Q_OS_WIN
     // Ohne Konsole schreibt Qt Meldungen sonst nur in den Debugger-Kanal
     // (OutputDebugString) – auch wenn stderr in eine Datei umgeleitet ist.
@@ -243,6 +249,23 @@ int main(int argc, char *argv[])
     if (selbsttest)
         qputenv("TANZTURNIER_VERANSTALTUNGEN", selbsttestVeranstaltungen.path().toLocal8Bit());
 
+    // Prüfläufe schreiben nichts auf und melden nichts.
+    const bool pruefung = selbsttest || argumente.contains(QStringLiteral("--speichern")) || argumente.contains(QStringLiteral("--optikfotos"))
+        || argumente.contains(QStringLiteral("--uebersichtfotos"));
+    struct Aufzeichnung {
+        std::unique_ptr<tz::Bewacht> bewacht;
+        ~Aufzeichnung()
+        {
+            tz::Flugschreiber::beende();
+            bewacht.reset();
+        }
+    } aufzeichnung;
+    if (!pruefung && tz::Flugschreiber::starte(tz::Flugschreiber::standardBasis(), QCoreApplication::applicationVersion())) {
+        aufzeichnung.bewacht = std::make_unique<tz::Bewacht>(QCoreApplication::applicationVersion());
+        // Abmelden oder Herunterfahren: Das System wartet nicht auf das Ende des Programms.
+        QObject::connect(&app, &QGuiApplication::commitDataRequest, aufzeichnung.bewacht.get(), &tz::Bewacht::abmelden, Qt::DirectConnection);
+    }
+
     auto hauptfenster = std::make_unique<tz::Hauptfenster>();
     tz::Hauptfenster &fenster = *hauptfenster; // nur bis zum ersten Sprachwechsel
     fenster.show();
@@ -290,6 +313,7 @@ int main(int argc, char *argv[])
             app.exit(tz::selbsttest(fenster, serverOk, bildPfad));
         });
     }
+    fenster.diagnose()->starte();
     int code = app.exec();
     // Sprachwechsel auf der Startseite: Die Texte entstehen beim Aufbau der Fenster,
     // also ein neues Hauptfenster an derselben Stelle. Das alte bleibt bis dahin stehen.
@@ -304,6 +328,7 @@ int main(int argc, char *argv[])
         hauptfenster = std::move(neu); // gibt die Ports des Webservers frei
         hauptfenster->starteServer();
         hauptfenster->update()->pruefeBeimStart();
+        hauptfenster->diagnose()->starte();
         code = app.exec();
     }
     return code;

@@ -250,4 +250,34 @@ final class ZentraleTests: XCTestCase {
         XCTAssertEqual(z.name, "Tablet 3")
         XCTAssertEqual(u.an(b, "stand").last?["name"] as? String, "Tablet 3")
     }
+
+    func testProtokollGehtAnJedenRechnerEinmal() {
+        let p = Geraeteprotokoll(100, ["alt"])
+        let z = Zentrale(u, geheimnis: "geheimnis-eins-123", name: "", besitzer: nil, geloest: [], laufend: nil, jetzt: 0, protokoll: p)
+        da(z, a, "Saal 1")
+        z.takt(1)
+        XCTAssertEqual(u.an(a, "protokoll").first?["ab"] as? Int, 100)
+        XCTAssertEqual(u.an(a, "protokoll").first?["zeilen"] as? [String], ["alt", "Verbunden mit 10.0.0.1"])
+        z.nachricht(a, ["art": "puls", "fest": false], 2)
+        z.takt(2)
+        XCTAssertEqual(u.an(a, "protokoll").count, 1, "erst auf die Quittung warten")
+        z.nachricht(a, ["art": "protokoll", "bis": 101], 2)
+        z.takt(3)
+        XCTAssertEqual(u.an(a, "protokoll").count, 1, "nichts Neues")
+        XCTAssertEqual(p.ungesendet(), [])
+        z.pin("4711", 3)
+        z.nachricht(a, fehlt(u.nr(a)), 3)
+        z.takt(4)
+        XCTAssertEqual(u.an(a, "protokoll").last?["zeilen"] as? [String], ["Anmeldung gescheitert: Falsch"])
+    }
+
+    func testProtokollBleibtKlein() {
+        let p = Geraeteprotokoll(1)
+        for i in 0..<1000 { p.vermerke("Zeile \(i) " + String(repeating: "x", count: 400)) }
+        XCTAssertEqual(p.ungesendet().count, Geraeteprotokoll.zeilen)
+        let teil = p.nach(0)
+        XCTAssertEqual(teil?.ab, 701)
+        XCTAssertTrue(teil.map { !$0.zeilen.isEmpty && $0.zeilen.joined().count <= Geraeteprotokoll.zeichen } ?? false)
+        XCTAssertNil(p.nach(1000))
+    }
 }

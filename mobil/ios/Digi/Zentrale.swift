@@ -88,6 +88,46 @@ struct PinFrage {
     }
 }
 
+/// Eigenes Protokoll des Geräts (docs/diagnose.md): Verbindungen, Abbrüche, Fehler. Nie PINs oder Wertungen.
+/// Jeder verbundene Turnierrechner bekommt es; was noch keiner hat, überlebt auch einen Neustart der App.
+/// `beginn` muss höher sein als jede Nummer eines früheren Starts, sonst hielte der Rechner die Zeilen für bekannt.
+final class Geraeteprotokoll {
+    static let zeilen = 300
+    static let zeichen = 3500  // der Rechner nimmt 8 KB je Nachricht, Umlaute zählen doppelt
+    static let nochmal = 10.0
+    static let versuche = 3    // ältere Turnierrechner antworten nie
+
+    private var alle: [String]
+    private var erste: Int
+    private var bestaetigt: Int
+    private let uhrzeit: () -> String
+    private(set) var stand = 0  // ändert sich mit jeder Zeile und Quittung: Anlass zum Speichern
+
+    init(_ beginn: Int, _ alt: [String] = [], uhrzeit: @escaping () -> String = { "" }) {
+        alle = Array(alt.suffix(Self.zeilen))
+        erste = beginn
+        bestaetigt = beginn - 1
+        self.uhrzeit = uhrzeit
+    }
+
+    func vermerke(_ text: String) {
+        alle.append(String((uhrzeit() + " " + text).trimmingCharacters(in: .whitespaces).prefix(250)))
+        if alle.count > Self.zeilen { alle.removeFirst(); erste += 1 }
+        stand += 1
+    }
+
+    /// Die nächsten Zeilen nach `bis`, höchstens so viele, wie in eine Nachricht passen.
+    func nach(_ bis: Int) -> (ab: Int, zeilen: [String])? {
+        let ab = max(bis + 1, erste)
+        var platz = Self.zeichen
+        let teil = Array(alle.dropFirst(ab - erste).prefix { platz -= $0.count + 3; return platz >= 0 })
+        return teil.isEmpty ? nil : (ab, teil)
+    }
+
+    func quittiert(_ bis: Int) { if bis > bestaetigt { bestaetigt = bis; stand += 1 } }
+    func ungesendet() -> [String] { Array(alle.dropFirst(max(0, bestaetigt + 1 - erste))) }
+}
+
 /// Was die Startseite zeigt.
 struct Startbild: Equatable {
     let wr: String?          // fest zugeordneter Wertungsrichter
@@ -128,6 +168,9 @@ final class Zentrale {
         var bereit = false
         var freigaben: String?
         var gesendet: NSDictionary?
+        var protokollBis = 0           // letzte bestätigte Zeile
+        var protokollUm: Double?       // unbeantwortet seit, nil = nichts unterwegs
+        var protokollVersuche = 0
         init(_ r: Rechner) { adressen = [r] }
         var rechner: Rechner { adressen[nr % adressen.count] }
     }
@@ -139,14 +182,17 @@ final class Zentrale {
     private(set) var bindung: Bindung
     private unowned let u: Umgebung
     private let geheimnis: String
+    private let protokoll: Geraeteprotokoll
     private var v: [(s: String, x: Verbindung)] = [] // in der Reihenfolge des Findens
     private var frage: PinFrage?
     private var ohnePin = false       // die laufende Frage kommt vom fest zugeordneten Digi selbst
     private var naechsteOhnePin = 0.0
     private var nummer = 0
 
-    init(_ u: Umgebung, geheimnis: String, name: String, besitzer: Besitzer?, geloest: Set<String>, laufend: Rechner?, jetzt: Double) {
+    init(_ u: Umgebung, geheimnis: String, name: String, besitzer: Besitzer?, geloest: Set<String>, laufend: Rechner?, jetzt: Double,
+         protokoll: Geraeteprotokoll = Geraeteprotokoll(1)) {
         self.u = u
+        self.protokoll = protokoll
         self.geheimnis = geheimnis
         self.name = name
         digi = digiId(geheimnis)
@@ -198,6 +244,9 @@ final class Zentrale {
         x.verbindet = false
         x.offen = true
         x.kontakt = jetzt
+        x.protokollUm = nil
+        x.protokollVersuche = 0
+        protokoll.vermerke("Verbunden mit \(r.adresse)")
         var n = stand(jetzt)
         x.gesendet = n as NSDictionary
         n["art"] = "hallo"
@@ -208,6 +257,12 @@ final class Zentrale {
 
     func getrennt(_ r: Rechner, _ jetzt: Double) {
         guard let x = verbindung(r), x.rechner == r, x.offen || x.verbindet else { return }
+        if x.offen {
+            protokoll.vermerke("Verbindung zu \(r.adresse) (\(x.name)) verloren" + (wertung == nil ? "" : ", während der Wertung"))
+        } else if x.protokollVersuche >= 0 { // einmal, nicht im Takt der Versuche
+            x.protokollVersuche = -1
+            protokoll.vermerke("\(r.adresse) nicht erreichbar")
+        }
         if !x.offen { x.nr += 1 } // nächste Adresse desselben Rechners versuchen
         beende(r.schluessel, x)
         x.naechster = jetzt + nochmalZeit
@@ -247,15 +302,28 @@ final class Zentrale {
         for (_, x) in v {
             if (x.offen || x.verbindet) && jetzt - x.kontakt > getrenntZeit {
                 let r = x.rechner
+                if x.offen { protokoll.vermerke("\(r.adresse): \(Int(jetzt - x.kontakt)) s keine Antwort") }
                 u.trenne(r)
                 getrennt(r, jetzt)
-            } else if x.offen { u.sende(x.rechner, ["art": "puls"]) }
+            } else if x.offen {
+                u.sende(x.rechner, ["art": "puls"])
+                sendeProtokoll(x, jetzt)
+            }
         }
         verbindeFaellige(jetzt)
         meldeStand(jetzt)
         pruefeFrage(jetzt)
         beginneOhnePin(jetzt)
         if wertung == nil { u.zeigeStart() }
+    }
+
+    private func sendeProtokoll(_ x: Verbindung, _ jetzt: Double) {
+        if x.protokollVersuche >= Geraeteprotokoll.versuche { return }
+        if let um = x.protokollUm, jetzt - um < Geraeteprotokoll.nochmal { return }
+        guard let (ab, zeilen) = protokoll.nach(x.protokollBis) else { return }
+        x.protokollUm = jetzt
+        x.protokollVersuche += 1
+        u.sende(x.rechner, ["art": "protokoll", "ab": ab, "zeilen": zeilen])
     }
 
     // MARK: Nachrichten
@@ -275,6 +343,11 @@ final class Zentrale {
                 u.merkeBindung(bindung.besitzer, bindung.geloest)
                 meldeStand(jetzt)
             }
+        case "protokoll":
+            x.protokollBis = max(x.protokollBis, n["bis"] as? Int ?? 0)
+            x.protokollUm = nil
+            x.protokollVersuche = 0
+            protokoll.quittiert(x.protokollBis)
         case "pin":
             guard let nr = frage?.nr, n["nr"] as? Int == nr else { return }
             var t: Treffer?
@@ -344,7 +417,14 @@ final class Zentrale {
     private func pruefeFrage(_ jetzt: Double) {
         guard let e = frage?.ergebnis(jetzt) else { return }
         frage = nil
-        if case .einer(let t) = e { beginne(t, jetzt) } else if !ohnePin { u.pinErgebnis(e) }
+        if case .einer(let t) = e { beginne(t, jetzt); return }
+        switch e {
+        case .falsch: protokoll.vermerke("Anmeldung gescheitert: Falsch")
+        case .niemand: protokoll.vermerke("Anmeldung gescheitert: Niemand")
+        case .warten: protokoll.vermerke("Anmeldung gescheitert: Warten")
+        default: break
+        }
+        if !ohnePin { u.pinErgebnis(e) }
     }
 
     /// Ab hier spricht die App nur noch mit diesem Rechner, bis die Runde fertig ist.
@@ -352,6 +432,7 @@ final class Zentrale {
         guard wertung == nil, let x = verbindung(t.rechner) else { return }
         frage = nil
         wertung = t.rechner
+        protokoll.vermerke("Wertung begonnen bei \(t.rechner.adresse) (\(t.name))")
         u.merkeWertung(t.rechner)
         for (s, y) in v where y !== x && (y.offen || y.verbindet) {
             if y.offen { u.sende(y.rechner, ["art": "tschuess", "bei": t.name]) }
@@ -366,6 +447,7 @@ final class Zentrale {
     func zurueck(_ jetzt: Double) {
         guard wertung != nil else { return }
         wertung = nil
+        protokoll.vermerke("Wertung beendet")
         u.merkeWertung(nil)
         v.forEach { $0.x.naechster = 0 }
         naechsteOhnePin = jetzt + nochmalZeit // der Rechner braucht einen Moment, bis er die Runde als fertig kennt

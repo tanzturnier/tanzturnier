@@ -1,5 +1,8 @@
 #include "hauptfenster.h"
 
+#include "diagnose/flugschreiber.h"
+#include "diagnoseanbindung.h"
+
 #include "anzeigenamen.h"
 
 #include "sprache.h"
@@ -1312,6 +1315,9 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     hilfe->addAction(tr("&Kurzanleitung …"), this, &Hauptfenster::zeigeKurzanleitung);
     hilfe->addAction(tr("&Tastenkürzel …"), this, &Hauptfenster::zeigeTastenkuerzel);
     hilfe->addSeparator();
+    m_diagnose = new DiagnoseAnbindung(this);
+    m_diagnose->baueMenue(hilfe);
+    hilfe->addSeparator();
     QAction *lizenz = hilfe->addAction(tr("Programml&izenz …"), this, &Hauptfenster::zeigeLizenz);
     connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
         const QString h = lizenzablaufHinweis(eingetrageneLizenz(), QDate::currentDate());
@@ -2088,10 +2094,12 @@ bool Hauptfenster::starteServer()
                     m_digiSuche.starte(m_server.appPort(), m_server.kennung());
             }
             m_adresse->setText(tr("Webserver: http://%1:%2/").arg(lokaleAdresse()).arg(port));
+            Flugschreiber::vermerke(QStringLiteral("Webserver an Port %1, Digi-App an %2").arg(port).arg(m_server.appPort()));
             return true;
         }
     }
     m_adresse->setText(tr("Webserver: kein freier Port"));
+    Flugschreiber::vermerke(QStringLiteral("FEHLER Webserver: kein freier Port ab %1").arg(kStartPort));
     return false;
 }
 
@@ -2623,6 +2631,7 @@ void Hauptfenster::automatischSpeichern()
 
 void Hauptfenster::meldeSpeicherfehler(const QString &meldung)
 {
+    Flugschreiber::vermerke(QStringLiteral("FEHLER Speichern %1: %2").arg(m_pfad, meldung));
     m_speicherStatus->setObjectName(QStringLiteral("speicherfehler"));
     setzeTextrolle(m_speicherStatus, Farbrolle::Fehler, true);
     m_speicherStatus->setText(tr("Nicht gespeichert!"));
@@ -2929,8 +2938,14 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
 bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldung)
 {
     Veranstaltung v;
-    if (!lade(pfad, v, meldung))
+    QString grund;
+    const bool gelesen = lade(pfad, v, &grund);
+    Flugschreiber::vermerke(QStringLiteral("Veranstaltung öffnen: %1, %2").arg(pfad, gelesen ? QStringLiteral("gelesen") : QStringLiteral("FEHLER ") + grund));
+    if (!gelesen) {
+        if (meldung)
+            *meldung = grund;
         return false;
+    }
     if (!zeigtAuswahl() && !verlasseVeranstaltung()) {
         if (meldung)
             *meldung = tr("Abgebrochen.");
@@ -3903,6 +3918,9 @@ QString Hauptfenster::tastenkuerzelText() const
             + zeile(tr("Eingabe"), tr("Veranstaltungsliste: gewählte Veranstaltung öffnen"))
             + zeile(tr("Pfeil nach unten"), tr("Check-in: vom Suchfeld in die Trefferliste"))
             + zeile(tr("Esc"), tr("Videoausgabe: Vollbild-Ausgabe schließen"))
+#ifndef Q_OS_MACOS
+            + zeile(strgPlus() + QStringLiteral("F1"), tr("Problem melden, auch wenn gerade ein Dialog offen ist"))
+#endif
             + zeile(tr("Doppelklick"), tr("Turnier in der Liste links: Turnierfenster öffnen"))
             + QStringLiteral("</table>");
     return html;

@@ -325,6 +325,34 @@ const speicher = {
   schreib(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* voll oder gesperrt */ } },
   weg(k) { try { localStorage.removeItem(k); } catch (e) { /* egal */ } },
 };
+// Eigenes Protokoll (docs/diagnose.md): Verbindungsabbrüche und Fehler bleiben auf dem Gerät und
+// gehen zum Turnierrechner, sobald er erreichbar ist. Keine PINs, keine Wertungen.
+const PROTOKOLL = "tz-digi-protokoll", PROTOKOLL_MAX = 200, PROTOKOLL_TEIL = 40;
+let protokollLaeuft = false, protokollAb = 0;
+function vermerke(text) {
+  const p = speicher.lies(PROTOKOLL, null) || [];
+  p.push(new Date().toLocaleString("sv") + " " + String(text).slice(0, 250));
+  speicher.schreib(PROTOKOLL, p.slice(-PROTOKOLL_MAX));
+}
+async function sendeProtokoll() {
+  if (protokollLaeuft || Date.now() < protokollAb || Z.nurApp) return;
+  const zeilen = (speicher.lies(PROTOKOLL, null) || []).slice(0, PROTOKOLL_TEIL);
+  if (!zeilen.length) return;
+  protokollLaeuft = true;
+  protokollAb = Date.now() + 5000;
+  try {
+    // Nicht über api(): Ein Turnierrechner ohne diese Adresse ändert nichts an der Verbindungsanzeige.
+    const a = await fetch("/api/digi/v1/geraeteprotokoll", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                            body: JSON.stringify({ geraet: Z.geraet, zeilen }) });
+    if (a.ok) {
+      const p = speicher.lies(PROTOKOLL, null) || [];
+      const i = p.indexOf(zeilen[zeilen.length - 1]); // inzwischen kann vorn gekürzt worden sein
+      speicher.schreib(PROTOKOLL, p.slice(i + 1));
+    }
+  } catch (e) { /* kein Netz: beim nächsten Mal */ }
+  protokollLaeuft = false;
+}
+
 function zufallsKennung() {
   const b = new Uint8Array(12);
   crypto.getRandomValues(b); // auch ohne https verfügbar (randomUUID nicht)
@@ -472,12 +500,15 @@ async function api(methode, pfad, koerper) {
     antwort = await fetch(pfad, { method: methode, headers: kopf, cache: "no-store", signal: abbruch.signal,
                                   body: koerper === undefined ? undefined : JSON.stringify(koerper) });
   } catch (e) {
+    if (Z.online !== false || !Z.netzFehler) vermerke("Keine Verbindung: " + methode + " " + pfad.split("?")[0] + ", " + (e && e.name));
     Z.netzFehler = true;
     setzeOnline(false);
     return { netz: true, status: 0, json: {} };
   } finally {
     clearTimeout(frist);
   }
+  if (Z.netzFehler) vermerke("Wieder verbunden nach " + Math.round((Date.now() - (Z.letzterKontakt || Date.now())) / 1000) + " s");
+  if (antwort.status >= 400) vermerke(methode + " " + pfad.split("?")[0] + ": " + antwort.status);
   Z.netzFehler = false;
   setzeOnline(true);
   let json = {};
@@ -2034,6 +2065,9 @@ async function beobachteAkku() {
 }
 
 function start() {
+  vermerke("Seite geöffnet, " + navigator.userAgent);
+  window.addEventListener("error", (e) => vermerke("Fehler: " + e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  window.addEventListener("unhandledrejection", (e) => vermerke("Fehler: " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
   wendeAnzeigeAn();
   $("knopfEinstellungen").addEventListener("click", zeigeEinstellungen);
   document.addEventListener("gesturestart", (e) => e.preventDefault()); // iOS: kein Zoom per Geste
@@ -2064,6 +2098,7 @@ function start() {
   setInterval(zeigeUhr, 200);
   setInterval(() => {
     zeigeVerbindung();
+    if (Z.online && !Z.netzFehler) sendeProtokoll();
     if (!Z.rueckkehr) return;
     pruefeRueckkehr();
     const rest = $("rueckkehr");

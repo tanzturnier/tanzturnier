@@ -136,6 +136,36 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(w2->sperren().isEmpty(), 3000);
     }
 
+    void protokolleDerAnderenRechner()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w1 = f.neu(QStringLiteral("W1"));
+        Knoten *w2 = f.neu(QStringLiteral("W2"));
+        for (Knoten *k : {m, w1, w2})
+            QCOMPARE(k->teilnehmen(kA, kCodeA), Knoten::Teilnahme::Ok);
+        QCOMPARE(m->ernennen(), Rollenautomat::Ernennung::Ernannt);
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w1, QStringLiteral("M")) && folgt(w2, QStringLiteral("M")), 5000);
+        int gefragt = 0;
+        w1->setzeDiagnosequelle([&] { ++gefragt; return QByteArray("von\0W1", 6); });
+        m->setzeDiagnosequelle([] { return QByteArray("von M"); });
+        QSignalSpy beiM(m, &Knoten::diagnoseEmpfangen), beiW1(w1, &Knoten::diagnoseEmpfangen);
+        QCOMPARE(m->frageDiagnose(5), 2);
+        QTRY_COMPARE_WITH_TIMEOUT(beiM.count(), 2, 3000);
+        QList<QByteArray> daten;
+        for (const auto &a : beiM) {
+            QCOMPARE(a.at(0).toULongLong(), quint64(5));
+            daten << a.at(2).toByteArray();
+        }
+        QVERIFY(daten.contains(QByteArray("von\0W1", 6)) && daten.contains(QByteArray())); // W2 hat nichts, antwortet aber
+        QCOMPARE(w1->frageDiagnose(1), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(beiW1.count(), 1, 3000);
+        QCOMPARE(beiW1.first().at(2).toByteArray(), QByteArray("von M"));
+        m->frageDiagnose(6);
+        QTRY_COMPARE_WITH_TIMEOUT(beiM.count(), 4, 3000);
+        QCOMPARE(gefragt, 1); // gleich noch einmal: dieselbe Zusammenstellung
+    }
+
     void weiterwertenOhneNetzUndAbgleich()
     {
         Feld f;

@@ -1,6 +1,7 @@
 // Digi-App am Turnierrechner: ständige Verbindung, PIN-Frage, Schein, feste
 // Bindung und Zuordnung, Rundenende. Echte TLS-Verbindungen über die
 // Rechnerschleife auf freien Ports; keine Suche (nie 5353).
+#include "diagnose/flugschreiber.h"
 #include "server/monitorfolge.h"
 #include "server/webserver.h"
 
@@ -209,6 +210,55 @@ private slots:
         QVERIFY(seite.roh.contains("digi.js"));
         QVERIFY(https(r, "GET", "/digi/digi.js").roh.size() > 32 * 1024); // mehr als ein TLS-Satz
         QCOMPARE(r.server.kennung().size(), 64);
+    }
+
+    void protokollDerApp()
+    {
+        QTemporaryDir ordner;
+        QVERIFY(Flugschreiber::starte(ordner.path(), QStringLiteral("1")));
+        const auto log = [] {
+            QFile f(Flugschreiber::lauf() + QStringLiteral("/digis.log"));
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        {
+            Rechner r("Saal 1");
+            App a;
+            a.daten["name"] = "Tablet 3";
+            QVERIFY(a.verbinde(r));
+            a.sende({{"art", "protokoll"}, {"ab", 100}, {"zeilen", QJsonArray{"10:00 WLAN weg", "10:01 PIN 4711 falsch"}}});
+            QCOMPARE(a.warte("protokoll")["bis"].toInt(), 101);
+            a.eingang.clear();
+            // Quittung ging verloren: 101 kommt noch einmal, 102 ist neu.
+            a.sende({{"art", "protokoll"}, {"ab", 101}, {"zeilen", QJsonArray{"10:01 PIN 4711 falsch", "10:02 wieder da"}}});
+            QCOMPARE(a.warte("protokoll")["bis"].toInt(), 102);
+            const QByteArray p = log();
+            QVERIFY(p.contains("Tablet 3 (K7M4) | 10:00 WLAN weg"));
+            QCOMPARE(p.count("10:01"), 1);
+            QCOMPARE(p.count("10:02 wieder da"), 1);
+            QVERIFY(!p.contains("4711"));
+            QVERIFY(p.contains("Tablet 3 (K7M4): verbunden von 127.0.0.1"));
+            r.uhr += 6000;
+            r.verb().takt();
+            QVERIFY(log().contains("kein Lebenszeichen"));
+        }
+        Flugschreiber::beende();
+    }
+
+    void protokollDesBrowsers()
+    {
+        QTemporaryDir ordner;
+        QVERIFY(Flugschreiber::starte(ordner.path(), QStringLiteral("1")));
+        {
+            Rechner r("Saal 1");
+            const QJsonObject rumpf{{"geraet", "abcdef123456"}, {"zeilen", QJsonArray{"Keine Verbindung"}}};
+            QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", rumpf).status, 200);
+            QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", rumpf).status, 429); // nicht im Sekundentakt
+            QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", {{"zeilen", QString(20'000, QLatin1Char('x'))}}).status, 413);
+            QFile f(Flugschreiber::lauf() + QStringLiteral("/digis.log"));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY(f.readAll().contains("Browser abcdef12 (127.0.0.1) | Keine Verbindung"));
+        }
+        Flugschreiber::beende();
     }
 
     void meldetSichUndWirdGezeigt()

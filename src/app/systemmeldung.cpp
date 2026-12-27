@@ -1,5 +1,7 @@
 #include "systemmeldung.h"
 
+#include "diagnose/flugschreiber.h"
+
 #include <QApplication>
 #include <QPushButton>
 #include <QLabel>
@@ -60,6 +62,8 @@ bool Systemmeldung::bestaetige(QWidget *e, const QString &titel, const QString &
 
 int Systemmeldung::zeige(QMessageBox &box, const QString &titel)
 {
+    Flugschreiber::vermerke(QStringLiteral("Meldung „%1“: %2 %3").arg(titel, box.text(), box.informativeText()));
+    box.setProperty("tzVermerkt", true); // die Bedienspur schreibt den Text sonst noch einmal
     // Rückfragen: Ein versehentliches Enter bestätigt nichts.
     if (!box.defaultButton() && box.button(QMessageBox::Yes) && box.button(QMessageBox::No))
         box.setDefaultButton(QMessageBox::No);

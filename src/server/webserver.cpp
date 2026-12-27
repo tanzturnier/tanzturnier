@@ -1,5 +1,6 @@
 #include "webserver.h"
 
+#include "diagnose/flugschreiber.h"
 #include "kern/qsatz.h"
 #include "kern/stammdaten.h"
 
@@ -278,6 +279,17 @@ HttpAntwort jsonAntwort(const DigiDienst::Antwort &a)
     return HttpAntwort(a.inhalt, static_cast<HttpStatus>(a.status));
 }
 
+// Anmeldungen, Abgaben und alles Abgelehnte ins Protokoll; ohne Inhalte.
+DigiDienst::Antwort vermerkt(const char *was, const HttpAnfrage &a, const DigiDienst::Antwort &e, bool immer)
+{
+    if (immer || e.status >= 400)
+        Flugschreiber::vermerke(QStringLiteral("digis"),
+                                QStringLiteral("%1 von %2%3: %4 %5").arg(QLatin1String(was), a.remoteAddress().toString(),
+                                                                          a.verschluesselt() ? QStringLiteral(" (App)") : QStringLiteral(" (Browser)"))
+                                    .arg(e.status).arg(e.inhalt["fehler"].toString()));
+    return e;
+}
+
 HttpAntwort jsonFehler(HttpStatus status, const char *code)
 {
     return HttpAntwort(QJsonObject{{"fehler", QString::fromLatin1(code)}}, status);
@@ -367,7 +379,7 @@ void Webserver::routenDigi()
         // schickt sie offen durchs Netz, also gelten sie dann auch über TLS nicht.
         if (gesperrt(a) || (!m_browserwertung && k.contains(QStringLiteral("token"))))
             return jsonFehler(Status::Forbidden, "nur_app");
-        return jsonAntwort(m_digi.anmelden(k, a.remoteAddress()));
+        return jsonAntwort(vermerkt("Anmeldung", a, m_digi.anmelden(k, a.remoteAddress()), true));
     });
     m_http.route(QStringLiteral("/api/digi/v1/abmelden"), Methode::Post,
                  [this](const HttpAnfrage &a) {
@@ -382,6 +394,7 @@ void Webserver::routenDigi()
         const int akku = q.queryItemValue(QStringLiteral("akku")).toInt(&ok1);
         const int laedt = q.queryItemValue(QStringLiteral("laedt")).toInt(&ok2);
         const DigiDienst::Antwort e = m_digi.auftrag(sitzungAus(a), ok1 ? akku : -1, ok2 ? laedt : -1);
+        vermerkt("Auftrag", a, e, false);
         if (e.status == 401)
             m_browserSitzungen.remove(sitzungAus(a)); // abgemeldet oder von einem anderen Gerät verdrängt
         else if (!a.verschluesselt())
@@ -392,13 +405,13 @@ void Webserver::routenDigi()
                  [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
                      if (gesperrt(a))
                          return jsonFehler(Status::Forbidden, "nur_app");
-                     return jsonAntwort(m_digi.speichereEntwurf(sitzungAus(a), freigabe, koerper(a)));
+                     return jsonAntwort(vermerkt("Entwurf", a, m_digi.speichereEntwurf(sitzungAus(a), freigabe, koerper(a)), false));
                  });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/paar"), Methode::Post,
                  [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
                      if (gesperrt(a))
                          return jsonFehler(Status::Forbidden, "nur_app");
-                     return jsonAntwort(m_digi.meldePaar(sitzungAus(a), freigabe, koerper(a)));
+                     return jsonAntwort(vermerkt("Fehlendes Paar", a, m_digi.meldePaar(sitzungAus(a), freigabe, koerper(a)), true));
                  });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/absenden"), Methode::Post,
                  [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
@@ -406,8 +419,23 @@ void Webserver::routenDigi()
                          return jsonFehler(Status::Forbidden, "nur_app");
                      QJsonObject k = koerper(a);
                      k.remove(QStringLiteral("_entwurf"));
-                     return jsonAntwort(m_digi.sendeAb(sitzungAus(a), freigabe, k));
+                     return jsonAntwort(vermerkt("Abgabe", a, m_digi.sendeAb(sitzungAus(a), freigabe, k), true));
                  });
+    // Eigenes Protokoll der Seite im Browser. Ohne Sitzung, denn auch eine
+    // gescheiterte Anmeldung soll sich nachvollziehen lassen; dafür knapp bemessen.
+    m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this](const HttpAnfrage &a) {
+        constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kAdressen = 500;
+        if (a.body().size() > kBytes)
+            return HttpAntwort(Status::PayloadTooLarge);
+        m_geraeteprotokolle.removeIf([](auto it) { return it.value().hasExpired(); });
+        const QString adresse = a.remoteAddress().toString();
+        if (m_geraeteprotokolle.contains(adresse) || m_geraeteprotokolle.size() >= kAdressen)
+            return jsonFehler(Status::TooManyRequests, "zu_oft");
+        m_geraeteprotokolle.insert(adresse, QDeadlineTimer(kAbstandMs));
+        const QJsonObject k = koerper(a);
+        vermerkeGeraeteprotokoll(QStringLiteral("Browser %1 (%2)").arg(k["geraet"].toString().simplified().left(8), adresse), k["zeilen"].toArray());
+        return HttpAntwort(QJsonObject{{"ok", true}});
+    });
     // Eine App, die eine andere Fassung der Schnittstelle spricht, erfährt die hiesige und kann sagen, welche Seite zu alt ist.
     const auto andereVersion = [](const QString &, const HttpAnfrage &) {
         return jsonAntwort({404, QJsonObject{{"fehler", "version"}, {"version", kDigiSchnittstelle}}});

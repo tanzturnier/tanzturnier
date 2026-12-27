@@ -38,7 +38,7 @@ struct Bericht {
 // Öffentlicher Schlüssel aus berichtschluessel.txt, leer: noch keiner angelegt. Dann
 // verlässt kein Bericht den Rechner von selbst.
 QByteArray berichtSchluessel();
-void setzeBerichtSchluessel(const QByteArray &oeffentlich); // Tests
+void setzeBerichtSchluessel(const QByteArray &oeffentlich); // Tests und Leser
 
 // Verschlossen als Bytes; leer ohne Schlüssel.
 QByteArray verschlossen(const Bericht &b);

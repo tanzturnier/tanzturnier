@@ -1,5 +1,7 @@
 #include "netzbetrieb.h"
 
+#include "diagnose/flugschreiber.h"
+
 #include "pruefliste.h"
 
 #include "daten/speicher.h"
@@ -550,6 +552,7 @@ void Netzbetrieb::setzeProtokolldatei(const QString &pfad)
 
 void Netzbetrieb::protokolliere(const QString &text)
 {
+    Flugschreiber::vermerke(QStringLiteral("netz"), text);
     const QString zeile = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz"))
                           + QStringLiteral("  ") + text;
     if (m_protokoll.isOpen()) {
@@ -612,6 +615,8 @@ bool Netzbetrieb::starte(QString *fehlerText)
         protokolliere(QStringLiteral("Eigener Fingerabdruck: %1").arg(id->fingerabdruck()));
     }
     m_knoten->setzeAngeheftete(m_e.angeheftet);
+    m_knoten->setzeDiagnosequelle([this] { return m_diagnosequelle ? m_diagnosequelle() : QByteArray(); });
+    connect(m_knoten.get(), &netz::Knoten::diagnoseEmpfangen, this, &Netzbetrieb::diagnoseEmpfangen);
 
     connect(m_knoten.get(), &netz::Knoten::rolleGeaendert, this, [this](netz::Rolle r) {
         protokolliere(QStringLiteral("Rolle: %1").arg(netz::rolleText(r)));

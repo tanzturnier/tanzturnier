@@ -1,5 +1,7 @@
 #include "digiseite.h"
 
+#include "diagnoseanbindung.h"
+
 #include "anzeigenamen.h"
 #include "digiuebersicht.h"
 #include "sprache.h"
@@ -264,6 +266,7 @@ public:
         m_code->setFont(f);
         m_code->setAlignment(Qt::AlignCenter);
         m_code->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        schwaerzeImBericht(m_code);
         l->addWidget(m_code);
         m_liste = new QTableWidget(0, 5);
         m_liste->setObjectName(QStringLiteral("leitungsSitzungen"));
@@ -384,6 +387,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     oben->addLayout(info, 1);
     l->addLayout(oben);
     m_liste = new QTableWidget(0, 7);
+    schwaerzeImBericht(m_liste, 1);
     m_liste->setHorizontalHeaderLabels({tr("Wertungsrichter"), tr("PIN"), tr("Verbindung"), tr("Kontakt"),
                                        tr("Akku"), tr("Tänze"), tr("Bogen")});
     m_liste->verticalHeader()->hide();
@@ -457,6 +461,11 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     digis->setToolTip(tr("Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen"));
     unten->addWidget(digis);
     connect(digis, &QPushButton::clicked, this, [this] { zeigeDigiUebersicht(*m_k.server, window()); });
+    auto *pruefen = new QPushButton(tr("Verbindung prüfen …"));
+    pruefen->setObjectName(QStringLiteral("verbindungPruefen"));
+    pruefen->setToolTip(tr("Sagt, warum ein Digi keine Verbindung hat und was zu tun ist"));
+    unten->addWidget(pruefen);
+    connect(pruefen, &QPushButton::clicked, this, [this] { zeigeVerbindungspruefung(window()); });
     auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
     setzeDrucksymbol(pinListe);
     auto *protokoll = new QPushButton(tr("Protokoll …"));
@@ -496,7 +505,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         d.speichereAblage(); // Tokens der gedruckten QR-Codes sofort sichern
         const QStringList app = browser ? QStringList() : digiAdressen(m_k.server->appPort());
         const QString adresse = app.isEmpty() ? basis : QUrl(app.first()).authority();
-        zeigeVorschau({wrPinListe(*m_k.v, liste, adresse, druckSprache(), !browser)}, this);
+        zeigeVorschau({wrPinListe(*m_k.v, liste, adresse, druckSprache(), !browser)}, this, {}, {}, true);
     });
     connect(protokoll, &QPushButton::clicked, this, [this] {
         const Turnier *t = turnier();

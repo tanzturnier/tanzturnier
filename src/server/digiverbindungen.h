@@ -31,6 +31,10 @@ constexpr int kDigiGetrenntMs = 5000;
 // Kennung eines Digis am Rechner: Kurzform und ein Hash seines Geheimnisses.
 QString digiKennung(const QString &digi, const QString &geheimnis);
 
+// Protokoll, das ein Digi selbst geführt hat (docs/diagnose.md), in den Kanal
+// „digis“ des Flugschreibers. Was von einem Gerät kommt, wird gekürzt.
+void vermerkeGeraeteprotokoll(const QString &wer, const QJsonArray &zeilen);
+
 // Ein Digi in der Übersicht.
 struct DigiGeraet {
     QString geraet; // digiKennung
@@ -82,6 +86,7 @@ private:
         QString wertetBei;
         qint64 kontakt = 0;
         QString gesendet; // letzter Stand an das Digi
+        qint64 protokollBis = 0; // letzte übernommene Zeile seines Protokolls
     };
 
     void neueVerbindung();
@@ -92,6 +97,7 @@ private:
     void sendePuls(const Stand &st, const QString &geraet);
     void sendeStaende();
     QString digiVon(const QString &geraet) const;
+    QString anzeige(const QString &geraet) const; // „Tablet 3 (K7M4)“ für das Protokoll
     QString fremderBesitzer(const QString &geraet) const;
 
     DigiDienst &m_dienst;

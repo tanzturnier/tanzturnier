@@ -20,6 +20,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = w
     }
 
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        (window?.rootViewController as? HauptController)?.imHintergrund()
+    }
+
     func sceneDidBecomeActive(_ scene: UIScene) {
         (window?.rootViewController as? HauptController)?.imVordergrund()
     }

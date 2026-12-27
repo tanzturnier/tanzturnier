@@ -95,6 +95,7 @@ private:
     DigiVerbindungen m_verbindungen{m_digi};
     bool m_browserwertung = true;
     QHash<QString, QDeadlineTimer> m_browserSitzungen; // Kennung → gilt so lange als verbunden
+    QHash<QString, QDeadlineTimer> m_geraeteprotokolle; // Adresse → so lange kein weiteres annehmen
     Leitungszugang m_leitung;
     HttpServer m_http;
     QWebSocketServer m_ws;

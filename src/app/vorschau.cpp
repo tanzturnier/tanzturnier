@@ -1,4 +1,7 @@
 #include "vorschau.h"
+
+#include "diagnose/flugschreiber.h"
+#include "diagnoseanbindung.h"
 #include "anzeigenamen.h"
 
 #include "systemmeldung.h"
@@ -38,13 +41,15 @@ QString pdfVorschlag(const QList<Dokument> &dokumente)
     return name + QStringLiteral(".pdf");
 }
 
-void zeigeVorschau(const QList<Dokument> &dokumente, QWidget *eltern, const QString &vorschlag, const QString &ordner)
+void zeigeVorschau(const QList<Dokument> &dokumente, QWidget *eltern, const QString &vorschlag, const QString &ordner, bool geheim)
 {
     if (vorschauAbfangen()) {
         vorschauAbfangen()(dokumente);
         return;
     }
     Vorschau v(dokumente, vorschlag.isEmpty() ? pdfVorschlag(dokumente) : vorschlag, ordner, eltern);
+    if (geheim)
+        schwaerzeImBericht(&v);
     v.exec();
 }
 
@@ -165,7 +170,9 @@ void Vorschau::drucken()
     dialog.setWindowTitle(tr("Drucken"));
     if (dialog.exec() != QDialog::Accepted)
         return;
-    if (drucke(m_dok, *m_drucker) < 0)
+    const bool gedruckt = drucke(m_dok, *m_drucker) >= 0;
+    Flugschreiber::vermerke(QStringLiteral("Drucken „%1“ auf „%2“: %3").arg(m_drucker->docName(), m_drucker->printerName(), gedruckt ? QStringLiteral("übergeben") : QStringLiteral("FEHLER")));
+    if (!gedruckt)
         Systemmeldung::warning(this, tr("Drucken fehlgeschlagen"), tr("Die Liste konnte nicht gedruckt werden."));
     m_widget->updatePreview();
 }

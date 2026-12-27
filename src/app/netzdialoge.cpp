@@ -1,5 +1,7 @@
 #include "netzdialoge.h"
 
+#include "diagnoseanbindung.h"
+
 #include "anzeigenamen.h"
 #include "systemfarben.h"
 
@@ -346,6 +348,8 @@ Netzbetrieb *NetzAnbindung::betrieb()
 void NetzAnbindung::setzeBetrieb(Netzbetrieb *b)
 {
     m_betrieb = b;
+    if (DiagnoseAnbindung *d = m_fenster->diagnose())
+        d->verbindeNetz(b);
     if (b) // Arbeitsstand = Modell des Hauptfensters (lebt so lange wie die Anbindung)
         b->setzeArbeitsquelle([f = QPointer<Hauptfenster>(m_fenster)]() -> const Veranstaltung * {
             return f ? &f->veranstaltung() : nullptr;
@@ -706,6 +710,7 @@ void NetzAnbindung::bereitstellenDialog()
                                     .arg(m_betrieb->veranstaltungName()));
         code->setText(m_betrieb->kopplungscode());
         code->setVisible(mitCode);
+        schwaerzeImBericht(code);
         if (neu)
             neu->setVisible(mitCode);
         const QString text = m_betrieb->verbindungstext();

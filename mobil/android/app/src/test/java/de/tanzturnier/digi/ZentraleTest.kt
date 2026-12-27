@@ -242,4 +242,41 @@ class ZentraleTest {
         assertEquals("Tablet 3", z.name)
         assertEquals("Tablet 3", u.an(b, "stand").last()["name"])
     }
+
+    @Test fun protokollGehtAnJedenRechnerEinmal() {
+        val p = Geraeteprotokoll(100, listOf("alt"))
+        val z = Zentrale(u, "geheimnis-eins-123", "", null, emptySet(), null, 0, p)
+        z.da(a, "Saal 1")
+        z.takt(1_000)
+        assertEquals(100L, u.an(a, "protokoll").single()["ab"])
+        assertEquals(listOf("alt", "Verbunden mit 10.0.0.1"), u.an(a, "protokoll").single()["zeilen"])
+        z.nachricht(a, puls(false), 2_000)
+        z.takt(2_000)
+        assertEquals("erst auf die Quittung warten", 1, u.an(a, "protokoll").size)
+        z.nachricht(a, mapOf("art" to "protokoll", "bis" to 101), 2_000)
+        z.takt(3_000)
+        assertEquals("nichts Neues", 1, u.an(a, "protokoll").size)
+        assertTrue(p.ungesendet().isEmpty())
+        z.pin("4711", 3_000)
+        z.nachricht(a, mapOf("art" to "pin", "nr" to u.nr(a), "gefunden" to false, "sekunden" to 0), 3_000)
+        z.takt(4_000)
+        assertEquals(listOf("Anmeldung gescheitert: Falsch"), u.an(a, "protokoll").last()["zeilen"])
+    }
+
+    @Test fun aeltererRechnerWirdNichtEndlosGefragt() {
+        val z = zentrale()
+        z.da(a, "Saal 1")
+        for (t in 1..60) { z.nachricht(a, puls(false), t * 1_000L); z.takt(t * 1_000L) }
+        assertEquals(Geraeteprotokoll.VERSUCHE, u.an(a, "protokoll").size)
+    }
+
+    @Test fun protokollBleibtKlein() {
+        val p = Geraeteprotokoll(1)
+        for (i in 0 until 1000) p.vermerke("Zeile $i " + "x".repeat(400))
+        assertEquals(Geraeteprotokoll.ZEILEN, p.ungesendet().size)
+        val (ab, zeilen) = p.nach(0)!!
+        assertEquals(701L, ab)
+        assertTrue(zeilen.isNotEmpty() && zeilen.sumOf { it.length } <= Geraeteprotokoll.ZEICHEN)
+        assertEquals(null, p.nach(1000))
+    }
 }

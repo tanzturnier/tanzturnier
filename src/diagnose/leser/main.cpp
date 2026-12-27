@@ -51,7 +51,7 @@ int legeAn()
 {
     if (QFile::exists(privatdatei()))
         return ende(QStringLiteral("Es gibt schon einen Schlüssel: %1\nMit einem neuen wären alte Berichte nicht mehr lesbar.").arg(privatdatei()));
-    QFile o(QStringLiteral(TZ_SCHLUESSELDATEI));
+    QFile o(qEnvironmentVariable("TANZTURNIER_SCHLUESSELDATEI", QStringLiteral(TZ_SCHLUESSELDATEI)));
     if (!o.open(QIODevice::ReadWrite))
         return ende(o.fileName() + QStringLiteral(": ") + o.errorString());
     for (const QByteArray &z : o.readAll().split('\n'))
@@ -127,6 +127,31 @@ QByteArray hole(const QUrl &basis, const QString &was, const QString &wert, QStr
     return s == 200 ? a->readAll() : QByteArray();
 }
 
+// Ein Bericht ohne Inhalt, um Server und Schlüssel vor dem Ernstfall zu prüfen.
+int probe(const QUrl &server, const QByteArray &privat)
+{
+    if (privat.size() != 32)
+        return ende(QStringLiteral("Kein privater Schlüssel unter %1").arg(privatdatei()));
+    setzeBerichtSchluessel(oeffentlicherSchluessel(privat));
+    Bericht b;
+    b.art = QStringLiteral("probe");
+    b.version = QStringLiteral("berichtleser");
+    b.nimm(QStringLiteral("probe.txt"), "Probebericht\n");
+    QNetworkRequest r(server);
+    r.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/octet-stream"));
+    r.setTransferTimeout(30'000);
+    QNetworkAccessManager m;
+    QNetworkReply *a = m.put(r, verschlossen(b));
+    QEventLoop e;
+    QObject::connect(a, &QNetworkReply::finished, &e, &QEventLoop::quit);
+    e.exec();
+    const QByteArray antwort = a->readAll();
+    if (a->error() != QNetworkReply::NoError || !antwort.contains("tzbericht"))
+        return ende(QStringLiteral("Nicht angenommen: %1 %2").arg(a->errorString(), QString::fromUtf8(antwort.left(300))));
+    aus << b.nummer << Qt::endl;
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -139,7 +164,8 @@ int main(int argc, char *argv[])
     const QCommandLineOption liste(QStringLiteral("liste"), QStringLiteral("Berichte auf dem Server, neueste zuerst"));
     const QCommandLineOption holen(QStringLiteral("holen"), QStringLiteral("Bericht vom Server holen und öffnen"), QStringLiteral("NUMMER"));
     const QCommandLineOption nach(QStringLiteral("nach"), QStringLiteral("Zielordner (Vorgabe: ./berichte/<NUMMER>)"), QStringLiteral("ORDNER"));
-    p.addOptions({anlegen, liste, holen, nach});
+    const QCommandLineOption probebericht(QStringLiteral("probe"), QStringLiteral("Probebericht an den Server schicken, gibt dessen Nummer aus"));
+    p.addOptions({anlegen, liste, holen, nach, probebericht});
     p.addPositionalArgument(QStringLiteral("DATEI"), QStringLiteral("Bericht als Datei (.tzbericht)"));
     p.process(app);
 
@@ -160,6 +186,8 @@ int main(int argc, char *argv[])
         return 0;
     }
     const QByteArray privat = QByteArray::fromHex(liesHex(privatdatei()));
+    if (p.isSet(probebericht))
+        return probe(server, privat);
     QByteArray datei;
     QString nummer;
     if (p.isSet(holen)) {

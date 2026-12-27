@@ -6,7 +6,7 @@ add_library(server STATIC summenschutz.h summenschutz.cpp webserver.h webserver.
     digisuche.h digisuche.cpp digiverbindungen.h digiverbindungen.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(server PUBLIC kern texte daten http netz Qt6::Core Qt6::Network Qt6::WebSockets
+target_link_libraries(server PUBLIC flugschreiber kern texte daten http netz Qt6::Core Qt6::Network Qt6::WebSockets
     PRIVATE OpenSSL::Crypto)
 tz_vorkompiliert(server STD CORE NETZ)
 

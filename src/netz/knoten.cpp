@@ -282,6 +282,23 @@ void Knoten::ankuendigungEmpfangen(const Ankuendigung &a, const QString &adresse
     }
 }
 
+int Knoten::frageDiagnose(quint64 nr)
+{
+    return m_dienst ? m_dienst->frageDiagnose(nr) : m_verbindung ? m_verbindung->frageDiagnose(nr) : 0;
+}
+
+// Fragen mehrere Rechner kurz nacheinander, genügt eine Zusammenstellung: Sie kostet
+// auf alten Rechnern spürbar Zeit.
+QByteArray Knoten::diagnose()
+{
+    constexpr qint64 kGiltMs = 20'000;
+    if (const qint64 nun = m_uhr.jetztMs(); m_diagnosequelle && nun - m_diagnoseUm > kGiltMs) {
+        m_diagnose = m_diagnosequelle();
+        m_diagnoseUm = nun;
+    }
+    return m_diagnose;
+}
+
 void Knoten::dienstStarten()
 {
     m_sperren.uebernehmen(m_sperrenKopie);
@@ -296,6 +313,8 @@ void Knoten::dienstStarten()
                                       m_identitaet, *m_protokoll, m_sperren, m_uhr, m_zeiten, this);
     m_dienst->setzeAuftragspruefung(m_pruefung);
     m_dienst->setzeProgramm(m_programm);
+    m_dienst->setzeDiagnosequelle([this] { return diagnose(); });
+    connect(m_dienst, &HauptrechnerDienst::diagnoseEmpfangen, this, &Knoten::diagnoseEmpfangen);
     connect(m_dienst, &HauptrechnerDienst::aenderungVerteilt, this, &Knoten::aenderung);
     connect(m_dienst, &HauptrechnerDienst::sperrenGeaendert, this, [this] {
         m_sperrenKopie = m_sperren.alsJson();
@@ -325,6 +344,8 @@ void Knoten::verbindungAnlegen()
 {
     m_verbindung = new ArbeitsplatzVerbindung(m_veranstaltung.kennung, m_ich, m_name, m_schluessel,
                                               *m_protokoll, m_uhr, m_zeiten, this);
+    m_verbindung->setzeDiagnosequelle([this] { return diagnose(); });
+    connect(m_verbindung, &ArbeitsplatzVerbindung::diagnoseEmpfangen, this, &Knoten::diagnoseEmpfangen);
     connect(m_verbindung, &ArbeitsplatzVerbindung::aenderungEmpfangen, this, &Knoten::aenderung);
     connect(m_verbindung, &ArbeitsplatzVerbindung::abzugEmpfangen, this,
             [this](const QList<Aenderung> &verwaist) {

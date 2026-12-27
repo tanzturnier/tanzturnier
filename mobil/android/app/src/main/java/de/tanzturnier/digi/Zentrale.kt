@@ -85,6 +85,42 @@ class PinFrage(val nr: Int, offen: Set<String>, private val beginn: Long) {
     }
 }
 
+/**
+ * Eigenes Protokoll des Geräts (docs/diagnose.md): Verbindungen, Abbrüche, Fehler. Nie PINs oder Wertungen.
+ * Jeder verbundene Turnierrechner bekommt es; was noch keiner hat, überlebt auch einen Neustart der App.
+ * [beginn] muss höher sein als jede Nummer eines früheren Starts, sonst hielte der Rechner die Zeilen für bekannt.
+ */
+class Geraeteprotokoll(beginn: Long, alt: List<String> = emptyList(), private val uhrzeit: () -> String = { "" }) {
+    private val zeilen = ArrayDeque(alt.takeLast(ZEILEN))
+    private var erste = beginn
+    private var bestaetigt = beginn - 1
+    var stand = 0; private set  // ändert sich mit jeder Zeile und Quittung: Anlass zum Speichern
+
+    fun vermerke(text: String) {
+        zeilen += (uhrzeit() + " " + text).trim().take(250)
+        if (zeilen.size > ZEILEN) { zeilen.removeFirst(); erste++ }
+        stand++
+    }
+
+    /** Die nächsten Zeilen nach [bis], höchstens so viele, wie in eine Nachricht passen. */
+    fun nach(bis: Long): Pair<Long, List<String>>? {
+        val ab = maxOf(bis + 1, erste)
+        var platz = ZEICHEN
+        val teil = zeilen.drop((ab - erste).toInt()).takeWhile { platz -= it.length + 3; platz >= 0 }
+        return if (teil.isEmpty()) null else ab to teil
+    }
+
+    fun quittiert(bis: Long) { if (bis > bestaetigt) { bestaetigt = bis; stand++ } }
+    fun ungesendet(): List<String> = zeilen.drop((bestaetigt + 1 - erste).coerceAtLeast(0).toInt())
+
+    companion object {
+        const val ZEILEN = 300
+        const val ZEICHEN = 3500  // der Rechner nimmt 8 KB je Nachricht, Umlaute zählen doppelt
+        const val NOCHMAL_MS = 10_000L
+        const val VERSUCHE = 3    // ältere Turnierrechner antworten nie
+    }
+}
+
 /** Was die Startseite zeigt. */
 data class Startbild(
     val wr: String?,              // fest zugeordneter Wertungsrichter
@@ -112,7 +148,7 @@ interface Umgebung {
 
 class Zentrale(
     private val u: Umgebung, private val geheimnis: String, name: String, besitzer: Besitzer?, geloest: Set<String>,
-    laufend: Rechner?, jetzt: Long,
+    laufend: Rechner?, jetzt: Long, private val protokoll: Geraeteprotokoll = Geraeteprotokoll(1),
 ) {
     private class Verbindung(var adressen: List<Rechner>) {
         var nr = 0
@@ -127,6 +163,9 @@ class Zentrale(
         var bereit = false
         var freigaben: Any? = null
         var gesendet: Nachricht? = null
+        var protokollBis = 0L       // letzte bestätigte Zeile
+        var protokollUm = 0L        // unbeantwortet seit, 0 = nichts unterwegs
+        var protokollVersuche = 0
         val rechner get() = adressen[nr % adressen.size]
     }
 
@@ -181,6 +220,9 @@ class Zentrale(
         x.verbindet = false
         x.offen = true
         x.kontakt = jetzt
+        x.protokollUm = 0
+        x.protokollVersuche = 0
+        protokoll.vermerke("Verbunden mit ${r.adresse}")
         val stand = stand(jetzt)
         x.gesendet = stand
         u.sende(r, stand + mapOf("art" to "hallo", "version" to 1, "geraet" to kennungFuer(geheimnis, r.k)))
@@ -189,6 +231,8 @@ class Zentrale(
     fun getrennt(r: Rechner, jetzt: Long) {
         val x = v[r.schluessel] ?: return
         if (x.rechner != r || (!x.offen && !x.verbindet)) return
+        if (x.offen) protokoll.vermerke("Verbindung zu ${r.adresse} (${x.name}) verloren${if (wertung == null) "" else ", während der Wertung"}")
+        else if (x.protokollVersuche >= 0) { x.protokollVersuche = -1; protokoll.vermerke("${r.adresse} nicht erreichbar") } // einmal, nicht im Takt der Versuche
         if (!x.offen) x.nr++ // nächste Adresse desselben Rechners versuchen
         beende(r.schluessel, x)
         x.naechster = jetzt + NOCHMAL_MS
@@ -221,15 +265,28 @@ class Zentrale(
         for ((_, x) in v.entries.toList()) {
             if ((x.offen || x.verbindet) && jetzt - x.kontakt > GETRENNT_MS) {
                 val r = x.rechner
+                if (x.offen) protokoll.vermerke("${r.adresse}: ${(jetzt - x.kontakt) / 1000} s keine Antwort")
                 u.trenne(r)
                 getrennt(r, jetzt)
-            } else if (x.offen) u.sende(x.rechner, mapOf("art" to "puls"))
+            } else if (x.offen) {
+                u.sende(x.rechner, mapOf("art" to "puls"))
+                sendeProtokoll(x, jetzt)
+            }
         }
         verbindeFaellige(jetzt)
         meldeStand(jetzt)
         pruefeFrage(jetzt)
         beginneOhnePin(jetzt)
         if (wertung == null) u.zeigeStart()
+    }
+
+    private fun sendeProtokoll(x: Verbindung, jetzt: Long) {
+        if (x.protokollVersuche >= Geraeteprotokoll.VERSUCHE) return
+        if (x.protokollUm != 0L && jetzt - x.protokollUm < Geraeteprotokoll.NOCHMAL_MS) return
+        val (ab, zeilen) = protokoll.nach(x.protokollBis) ?: return
+        x.protokollUm = jetzt
+        x.protokollVersuche++
+        u.sende(x.rechner, mapOf("art" to "protokoll", "ab" to ab, "zeilen" to zeilen))
     }
 
     // --- Nachrichten ---------------------------------------------------------------------
@@ -248,6 +305,12 @@ class Zentrale(
                     u.merkeBindung(bindung.besitzer, bindung.geloest)
                     meldeStand(jetzt)
                 }
+            }
+            "protokoll" -> {
+                x.protokollBis = maxOf(x.protokollBis, (n["bis"] as? Number)?.toLong() ?: 0)
+                x.protokollUm = 0
+                x.protokollVersuche = 0
+                protokoll.quittiert(x.protokollBis)
             }
             "pin" -> {
                 val f = frage ?: return
@@ -319,6 +382,7 @@ class Zentrale(
     private fun pruefeFrage(jetzt: Long) {
         val e = frage?.ergebnis(jetzt) ?: return
         frage = null
+        if (e !is PinErgebnis.Einer) protokoll.vermerke("Anmeldung gescheitert: " + e.javaClass.simpleName)
         if (e is PinErgebnis.Einer) beginne(e.t, jetzt)
         else if (!ohnePin) u.pinErgebnis(e)
     }
@@ -329,6 +393,7 @@ class Zentrale(
         val x = v[t.rechner.schluessel] ?: return
         frage = null
         wertung = t.rechner
+        protokoll.vermerke("Wertung begonnen bei ${t.rechner.adresse} (${t.name})")
         u.merkeWertung(t.rechner)
         for ((s, y) in v) {
             if (y === x || (!y.offen && !y.verbindet)) continue
@@ -344,6 +409,7 @@ class Zentrale(
     fun zurueck(jetzt: Long) {
         if (wertung == null) return
         wertung = null
+        protokoll.vermerke("Wertung beendet")
         u.merkeWertung(null)
         v.values.forEach { it.naechster = 0 }
         naechsteOhnePin = jetzt + NOCHMAL_MS // der Rechner braucht einen Moment, bis er die Runde als fertig kennt
