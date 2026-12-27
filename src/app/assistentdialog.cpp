@@ -60,27 +60,37 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     setMinimumWidth(560);
     resize(660, 560);
     auto *l = new QVBoxLayout(this);
-    l->addWidget(absatz(tr("Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop, kann Ihnen bei Tanzturnier helfen. Sie beschreiben dort, was Sie möchten, und es bereitet einen "
-                           "Vorschlag vor. Übernehmen können nur Sie, hier im Programm.")));
+    l->addWidget(absatz(tr("Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht "
+                           "weitergeht, oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.")));
     m_an = new QCheckBox(tr("KI-Assistent erlauben"));
     m_an->setObjectName(QStringLiteral("assistentAn"));
     l->addWidget(m_an);
-    l->addWidget(absatz(tr("Namen, Startnummern, Vereine, Wertungen und Ergebnisse gibt Tanzturnier nicht heraus; Vorschaubilder zeigen erfundene Namen. Was der Assistent sonst liest, etwa Farben und Aufbau einer "
-                           "Vorlage, geht in der Regel über das Internet an den Anbieter des KI-Programms. Wertungen, Auslosung und Ergebnisse kann er nie ändern. Tanzturnier berechnet nichts dafür; ob "
-                           "das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab."),
-                        Farbrolle::Gedaempft));
+    l->addWidget(absatz(tr("An den Anbieter des KI-Programms (bei Claude ist das Anthropic) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, "
+                           "Regelwerk, Beginn und Runde der Turniere, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.")));
+    l->addWidget(absatz(tr("Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: "
+                           "Schreiben Sie dort keine Namen hinein.")));
+    l->addWidget(absatz(tr("Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab."), Farbrolle::Gedaempft));
 
     auto *bereiche = new QGroupBox(tr("1. Wobei darf er helfen?"));
     m_bereiche = bereiche;
     auto *f = new QFormLayout(bereiche);
+    m_hilfe = new QComboBox;
+    m_hilfe->setObjectName(QStringLiteral("assistentHilfe"));
+    m_hilfe->addItem(tr("nicht"), static_cast<int>(Assistentstufe::Aus));
+    m_hilfe->addItem(tr("nur ansehen und erklären"), static_cast<int>(Assistentstufe::Lesen));
+    m_hilfe->setToolTip(tr("Er liest die Anleitung und den Stand der Turniere und erklärt, was zu tun ist. Ändern kann er dabei nichts."));
+    f->addRow(tr("Fragen zur Bedienung und zum Stand:"), m_hilfe);
+    m_hilfeAus = absatz(tr("So kann er nicht nachsehen, warum es im Turnier nicht weitergeht. Wählen Sie dafür „nur ansehen und erklären“."), Farbrolle::Wartet);
+    m_hilfeAus->setObjectName(QStringLiteral("assistentHilfeAus"));
+    f->addRow(QString(), m_hilfeAus);
     m_video = new QComboBox;
     m_video->setObjectName(QStringLiteral("assistentVideo"));
     m_video->addItem(tr("nicht"), static_cast<int>(Assistentstufe::Aus));
     m_video->addItem(tr("nur ansehen und erklären"), static_cast<int>(Assistentstufe::Lesen));
     m_video->addItem(tr("ansehen und Vorschläge machen"), static_cast<int>(Assistentstufe::Vorschlagen));
     f->addRow(tr("Videoeinblendungen:"), m_video);
-    m_bilder = new QCheckBox(tr("Logos und Bilder der Vorlagen zeigen (sonst sieht er graue Felder)"));
-    m_bilder->setToolTip(tr("Steht im Logo ein Vereinsname, geht er dann mit hinaus."));
+    m_bilder = new QCheckBox(tr("Logos und Bilder der Vorlagen zeigen"));
+    m_bilder->setToolTip(tr("Ohne den Haken sieht er graue Felder. Steht im Logo ein Vereinsname, geht er mit dem Haken hinaus."));
     f->addRow(QString(), m_bilder);
     l->addWidget(bereiche);
 
@@ -134,6 +144,7 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
 
     connect(m_an, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
     connect(m_bilder, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
+    connect(m_hilfe, &QComboBox::activated, this, &AssistentDialog::uebernimm);
     connect(m_video, &QComboBox::activated, this, &AssistentDialog::uebernimm);
     connect(m_verbinden, &QPushButton::clicked, this, &AssistentDialog::verbindeClaude);
     connect(m_entfernen, &QPushButton::clicked, this, &AssistentDialog::entferneClaude);
@@ -149,6 +160,8 @@ void AssistentDialog::aktualisiere()
     m_an->setChecked(r.an);
     m_bilder->setChecked(r.bilder);
     m_video->setCurrentIndex(std::max(0, m_video->findData(static_cast<int>(r.video))));
+    m_hilfe->setCurrentIndex(std::max(0, m_hilfe->findData(static_cast<int>(r.hilfe))));
+    m_hilfeAus->setVisible(r.an && r.hilfe == Assistentstufe::Aus);
     m_bereiche->setEnabled(r.an);
     m_einrichtung->setEnabled(r.an);
     m_bilder->setEnabled(r.video != Assistentstufe::Aus);
@@ -199,8 +212,10 @@ void AssistentDialog::aktualisiere()
         t = tr("Verbunden: %1").arg(da.join(QStringLiteral(", ")));
         if (!m_a.veranstaltungOffen())
             t += QLatin1Char('\n') + tr("Öffnen Sie jetzt die Veranstaltung, um die es geht.");
-        else
-            t += QLatin1Char('\n') + tr("Schreiben Sie dort zum Beispiel: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in "
+        if (m_a.veranstaltungOffen() && r.hilfe != Assistentstufe::Aus)
+            t += QLatin1Char('\n') + tr("Fragen Sie dort zum Beispiel: „Warum kann ich in Tanzturnier die Runde nicht starten?“");
+        if (m_a.veranstaltungOffen() && r.video == Assistentstufe::Vorschlagen)
+            t += QLatin1Char('\n') + tr("Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in "
                                          "Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.");
         rolle = Farbrolle::Erfolg;
     } else if (!drin && !dateien.isEmpty()) {
@@ -249,6 +264,7 @@ void AssistentDialog::uebernimm()
     r.an = m_an->isChecked();
     r.bilder = m_bilder->isChecked();
     r.video = static_cast<Assistentstufe>(m_video->currentData().toInt());
+    r.hilfe = static_cast<Assistentstufe>(m_hilfe->currentData().toInt());
     if (QString f; !m_a.setzeRechte(r, true, &f))
         Systemmeldung::warning(this, tr("KI-Assistent"), f);
 }

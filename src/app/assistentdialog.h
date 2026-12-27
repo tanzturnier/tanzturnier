@@ -35,7 +35,8 @@ private:
 
     AssistentAnbindung &m_a;
     QCheckBox *m_an, *m_bilder;
-    QComboBox *m_video;
+    QComboBox *m_video, *m_hilfe;
+    QLabel *m_hilfeAus;
     QWidget *m_bereiche, *m_einrichtung;
     QLabel *m_claude, *m_stand, *m_ort;
     QPushButton *m_verbinden, *m_entfernen, *m_wieder, *m_trennen;

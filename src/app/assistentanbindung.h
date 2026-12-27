@@ -62,6 +62,7 @@ signals:
     void geaendert(); // Rechte, Verbindungen oder Vorschläge
 
 private:
+    Programmlage lage() const;
     void gleicheAb(); // Datei umgezogen, Arbeitsplatz geworden?
     void zeichneInRuhe(const std::function<void()> &tu, qint64 bis);
     void frage();

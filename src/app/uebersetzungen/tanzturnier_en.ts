@@ -8453,10 +8453,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Complete competition</translation>
     </message>
     <message>
-        <source>Schritt fortsetzen ›</source>
-        <translation>Continue step ›</translation>
-    </message>
-    <message>
         <source>Teilergebnisse (TSO F I 7.1.10)</source>
         <translation>Partial results (TSO F I 7.1.10)</translation>
     </message>
@@ -10655,16 +10651,8 @@ Continue anyway?</translation>
         <translation>AI assistant</translation>
     </message>
     <message>
-        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop, kann Ihnen bei Tanzturnier helfen. Sie beschreiben dort, was Sie möchten, und es bereitet einen Vorschlag vor. Übernehmen können nur Sie, hier im Programm.</source>
-        <translation>An AI program on this computer, for example Claude Desktop, can help you with Tanzturnier. You describe there what you want, and it prepares a suggestion. Only you can apply it, here in the program.</translation>
-    </message>
-    <message>
         <source>KI-Assistent erlauben</source>
         <translation>Allow AI assistant</translation>
-    </message>
-    <message>
-        <source>Namen, Startnummern, Vereine, Wertungen und Ergebnisse gibt Tanzturnier nicht heraus; Vorschaubilder zeigen erfundene Namen. Was der Assistent sonst liest, etwa Farben und Aufbau einer Vorlage, geht in der Regel über das Internet an den Anbieter des KI-Programms. Wertungen, Auslosung und Ergebnisse kann er nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab.</source>
-        <translation>Tanzturnier does not give out names, start numbers, clubs, marks or results; preview images show made-up names. Whatever else the assistant reads, such as the colours and structure of a template, usually goes over the internet to the provider of the AI program. It can never change marks, draws or results. Tanzturnier does not charge for this; whether the AI program costs anything depends on your account there.</translation>
     </message>
     <message>
         <source>1. Wobei darf er helfen?</source>
@@ -10685,14 +10673,6 @@ Continue anyway?</translation>
     <message>
         <source>Videoeinblendungen:</source>
         <translation>Video overlays:</translation>
-    </message>
-    <message>
-        <source>Logos und Bilder der Vorlagen zeigen (sonst sieht er graue Felder)</source>
-        <translation>Show logos and images of the templates (otherwise it sees grey boxes)</translation>
-    </message>
-    <message>
-        <source>Steht im Logo ein Vereinsname, geht er dann mit hinaus.</source>
-        <translation>If the logo contains a club name, that name is sent along with it.</translation>
     </message>
     <message>
         <source>2. KI-Programm verbinden (einmalig)</source>
@@ -10799,10 +10779,6 @@ Continue anyway?</translation>
         <translation>Now open the event you want to work on.</translation>
     </message>
     <message>
-        <source>Schreiben Sie dort zum Beispiel: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.</source>
-        <translation>Write there, for example: “Make me a video template for Tanzturnier. Our colours are red and white, logo on the right, name larger.” The finished suggestion appears here in Tanzturnier under “Help → Suggestions from the assistant …” and in the bar at the bottom.</translation>
-    </message>
-    <message>
         <source>Noch nicht verbunden. Zuerst Schritt 2: das KI-Programm verbinden.</source>
         <translation>Not connected yet. Step 2 first: connect the AI program.</translation>
     </message>
@@ -10825,6 +10801,50 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Verbinden</source>
         <translation>Connect</translation>
+    </message>
+    <message>
+        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht weitergeht, oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.</source>
+        <translation>An AI program on this computer, for example Claude Desktop, can help you with Tanzturnier. You ask it, for instance, why a competition will not continue, or describe how your overlays should look. Only you can apply suggestions, here in the program.</translation>
+    </message>
+    <message>
+        <source>Er liest die Anleitung und den Stand der Turniere und erklärt, was zu tun ist. Ändern kann er dabei nichts.</source>
+        <translation>It reads the guide and the status of the competitions and explains what to do. It cannot change anything.</translation>
+    </message>
+    <message>
+        <source>Fragen zur Bedienung und zum Stand:</source>
+        <translation>Questions about use and status:</translation>
+    </message>
+    <message>
+        <source>Logos und Bilder der Vorlagen zeigen</source>
+        <translation>Show logos and images of the templates</translation>
+    </message>
+    <message>
+        <source>Ohne den Haken sieht er graue Felder. Steht im Logo ein Vereinsname, geht er mit dem Haken hinaus.</source>
+        <translation>Without this tick it sees grey boxes. If the logo contains a club name, ticking this sends it out too.</translation>
+    </message>
+    <message>
+        <source>Fragen Sie dort zum Beispiel: „Warum kann ich in Tanzturnier die Runde nicht starten?“</source>
+        <translation>Ask there, for example: “Why can I not start the round in Tanzturnier?”</translation>
+    </message>
+    <message>
+        <source>Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.</source>
+        <translation>To order a video template, write for example: “Make me a video template for Tanzturnier. Our colours are red and white, logo on the right, name larger.” The finished suggestion appears here in Tanzturnier under “Help → Suggestions from the assistant …” and in the bar at the bottom.</translation>
+    </message>
+    <message>
+        <source>An den Anbieter des KI-Programms (bei Claude ist das Anthropic) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.</source>
+        <translation>The following goes over the internet to the provider of the AI program (for Claude, that is Anthropic): your questions, and whatever the assistant reads here. Examples are the age group, class, rules, start time and round of the competitions, the number of couples and marking sheets, program messages without names, and the colours of a template.</translation>
+    </message>
+    <message>
+        <source>Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: Schreiben Sie dort keine Namen hinein.</source>
+        <translation>Names, start numbers, clubs, marks and places stay here. Preview images show made-up names. Tanzturnier cannot protect what you type into the AI program yourself: do not enter any names there.</translation>
+    </message>
+    <message>
+        <source>Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab.</source>
+        <translation>The assistant can never change marks, the draw or results. Tanzturnier does not charge for this; whether the AI program costs anything depends on your account there.</translation>
+    </message>
+    <message>
+        <source>So kann er nicht nachsehen, warum es im Turnier nicht weitergeht. Wählen Sie dafür „nur ansehen und erklären“.</source>
+        <translation>Like this, it cannot look up why a competition is stuck. To allow that, choose “only view and explain”.</translation>
     </message>
 </context>
 <context>
@@ -22328,6 +22348,22 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Gerät laden oder ein Ersatzgerät bereitlegen.</source>
         <translation>Charge the device or have a spare ready.</translation>
+    </message>
+    <message>
+        <source>Adresse %1</source>
+        <translation>Address %1</translation>
+    </message>
+    <message>
+        <source>Digi %1</source>
+        <translation>Digi %1</translation>
+    </message>
+    <message>
+        <source>WLAN %1</source>
+        <translation>Wi-Fi %1</translation>
+    </message>
+    <message>
+        <source>Ein weiterer Rechner tritt als Hauptrechner derselben Veranstaltung auf.</source>
+        <translation>Another computer is acting as the main computer for the same event.</translation>
     </message>
 </context>
 <context>

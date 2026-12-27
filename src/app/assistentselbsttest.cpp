@@ -6,7 +6,9 @@
 #include "assistenteinrichtung.h"
 #include "assistentschutz.h"
 #include "assistentsperre.h"
+#include "assistenthilfe.h"
 #include "demo.h"
+#include "demoturnier.h"
 #include "hauptfenster.h"
 #include "videoausgabe.h"
 #include "videoeditor.h"
@@ -16,6 +18,9 @@
 #include "assistent/ort.h"
 #include "assistent/schema.h"
 #include "daten/speicher.h"
+#include "kern/begriffe.h"
+#include "kern/verfahren.h"
+#include "texte/kernsaetze.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -54,7 +59,9 @@ QJsonValue verkleide(const QJsonValue &w, const QString &feld, int &n)
 {
     static const QStringList namen = {QStringLiteral("vorname"), QStringLiteral("nachname"), QStringLiteral("name"), QStringLiteral("titel"), QStringLiteral("ort"),
                                       QStringLiteral("teamname"), QStringLiteral("strasse"), QStringLiteral("trainer"), QStringLiteral("musikthema"), QStringLiteral("text"),
-                                      QStringLiteral("lizenz"), QStringLiteral("paarId"), QStringLiteral("idNummer"), QStringLiteral("bemerkung"), QStringLiteral("zusatz")};
+                                      QStringLiteral("lizenz"), QStringLiteral("paarId"), QStringLiteral("idNummer"), QStringLiteral("bemerkung"), QStringLiteral("zusatz"),
+                                      QStringLiteral("begruendung"), QStringLiteral("grund"), QStringLiteral("entschiedenVon"), QStringLiteral("genehmigtVon"), QStringLiteral("ltv"),
+                                      QStringLiteral("staat"), QStringLiteral("angesetztDurch")};
     if (w.isObject()) {
         QJsonObject o = w.toObject();
         for (auto it = o.begin(); it != o.end(); ++it)
@@ -95,6 +102,342 @@ int elementMit(const Vorlagenlayout &l, const std::function<bool(const Vorlagene
         if (p(l.elemente.at(i)))
             return static_cast<int>(i);
     return -1;
+}
+
+// Startnummern ab 701: In einer Antwort fielen sie auf, denn so große Zahlen gibt es dort sonst nicht.
+void hebeStartnummern(Veranstaltung &v)
+{
+    const auto hebe = [](int &x) {
+        if (x > 0)
+            x += 700;
+    };
+    for (Starter &s : v.starter)
+        hebe(s.globaleNummer);
+    int wr = 0;
+    for (Wertungsrichter &w : v.wertungsrichter)
+        w.kennung = (kZeichen + QString::number(++wr)).toStdString();
+    for (Turnier &t : v.turniere) {
+        for (Meldung &m : t.meldungen)
+            hebe(m.startnummer);
+        for (Runde &r : t.runden) {
+            for (int &x : r.startnummern)
+                hebe(x);
+            for (auto &tanz : r.auslosung.gruppen)
+                for (auto &g : tanz)
+                    for (int &x : g)
+                        hebe(x);
+            for (Rundenausfall &x : r.ausfaelle)
+                hebe(x.startnummer);
+            for (Liftwertung &x : r.lifts)
+                hebe(x.startnummer);
+        }
+    }
+}
+
+// Stufe 2 (ADR-37): Hilfe und Diagnose. Der Kern ist die Probe, dass keine Meldung Personen nennt.
+void hilfeUndDiagnoseTest(Hauptfenster &f, Assistentwerkzeuge &w, const std::function<void(bool, const QString &)> &sage)
+{
+    Assistentrechte r;
+    r.an = true;
+    sage(!r.erlaubt(Assistentbereich::Hilfe, Assistentstufe::Lesen), QStringLiteral("nach dem Einschalten ist Hilfe und Diagnose noch nicht frei"));
+    r.video = Assistentstufe::Aus;
+    r.hilfe = Assistentstufe::Lesen;
+    const QStringList namen = {QStringLiteral("hilfe_suchen"), QStringLiteral("hilfe_lesen"), QStringLiteral("diagnose_veranstaltung"), QStringLiteral("diagnose_turnier"),
+                               QStringLiteral("diagnose_verbindung")};
+    QStringList l;
+    bool nurLesend = true;
+    for (const QJsonValue &x : w.liste(r)) {
+        l << x["name"].toString();
+        nurLesend &= x["annotations"]["readOnlyHint"].toBool();
+    }
+    sage(l == namen && nurLesend, QStringLiteral("Bereich Hilfe allein: fünf Werkzeuge, alle nur lesend"));
+    Assistentrechte aus = r;
+    aus.hilfe = Assistentstufe::Aus;
+    bool unsichtbar = w.liste(aus).isEmpty();
+    for (const QString &x : namen)
+        unsichtbar &= w.rufe(aus, x, {}).unbekannt;
+    r.hilfe = Assistentstufe::Aendern;
+    sage(unsichtbar && !r.erlaubt(Assistentbereich::Hilfe, Assistentstufe::Vorschlagen) && !r.erlaubt(Assistentbereich::Hilfe, Assistentstufe::Aendern),
+         QStringLiteral("Bereich Hilfe aus: Werkzeuge wie unbekannt; mehr als lesen gibt es dort nie"));
+    r.hilfe = Assistentstufe::Lesen;
+    { // Ein Update schaltet nichts still frei.
+        QSettings s;
+        s.beginGroup(QStringLiteral("assistent"));
+        QMap<QString, QVariant> vorher;
+        for (const char *k : {"an", "hilfe"})
+            if (s.contains(QLatin1String(k)))
+                vorher[QLatin1String(k)] = s.value(QLatin1String(k));
+        s.setValue(QStringLiteral("an"), true);
+        s.remove(QStringLiteral("hilfe"));
+        s.sync();
+        const bool still = Assistentrechte::laden().hilfe == Assistentstufe::Aus;
+        s.setValue(QStringLiteral("hilfe"), 3);
+        s.sync();
+        const bool begrenzt = Assistentrechte::laden().hilfe == Assistentstufe::Lesen;
+        s.remove(QStringLiteral("an"));
+        s.remove(QStringLiteral("hilfe"));
+        for (auto it = vorher.cbegin(); it != vorher.cend(); ++it)
+            s.setValue(it.key(), it.value());
+        s.sync();
+        sage(still && begrenzt, QStringLiteral("vor dem Update eingeschaltet: Hilfe bleibt aus, bis der Anwender sie freigibt"));
+    }
+
+    // --- Falsche Eingaben ---
+    int falsch = 0;
+    for (const auto &[name, e] : {std::pair{"hilfe_suchen", QJsonObject{}}, std::pair{"hilfe_suchen", QJsonObject{{"stichwoerter", 3}}}, std::pair{"hilfe_suchen", QJsonObject{{"stichwoerter", ""}}},
+                                  std::pair{"hilfe_suchen", QJsonObject{{"stichwoerter", QString(500, QLatin1Char('a'))}}}, std::pair{"hilfe_lesen", QJsonObject{{"abschnitt", "gibtsnicht#1"}}},
+                                  std::pair{"hilfe_lesen", QJsonObject{{"abschnitt", "../../etc/passwd"}}}, std::pair{"hilfe_lesen", QJsonObject{{"datei", "x"}}},
+                                  std::pair{"diagnose_veranstaltung", QJsonObject{{"alles", true}}}, std::pair{"diagnose_turnier", QJsonObject{}}, std::pair{"diagnose_turnier", QJsonObject{{"nummer", 0}}},
+                                  std::pair{"diagnose_turnier", QJsonObject{{"nummer", -1}}}, std::pair{"diagnose_turnier", QJsonObject{{"nummer", 999}}},
+                                  std::pair{"diagnose_turnier", QJsonObject{{"nummer", "1"}}}, std::pair{"diagnose_turnier", QJsonObject{{"nummer", 1}, {"paar", 7}}},
+                                  std::pair{"diagnose_verbindung", QJsonObject{{"rechner", "10.0.0.1"}}}}) {
+        ++falsch;
+        const auto x = w.rufe(r, QLatin1String(name), e);
+        if (x.unbekannt || x.messen || !x.ergebnis["isError"].toBool() || text(x).isEmpty())
+            sage(false, QStringLiteral("%1 nimmt falsche Eingabe %2").arg(QLatin1String(name), QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact))));
+    }
+    sage(falsch == 15, QStringLiteral("Hilfe und Diagnose: %1 falsche Eingaben abgelehnt").arg(falsch));
+
+    // --- Anleitung ---
+    sage(fehlendeHilfeabschnitte().isEmpty() && hilfeabschnitte().size() > 50,
+         QStringLiteral("Anleitung mit %1 Abschnitten, es fehlt: %2").arg(hilfeabschnitte().size()).arg(fehlendeHilfeabschnitte().join(QStringLiteral(" | "))));
+    QStringList schlecht;
+    // Interna, die in den Dateien neben der Bedienung stehen.
+    static const QRegularExpression intern(QStringLiteral("FREIGABE_PIN|QSettings|localStorage|SHA-256|QSaveFile|Klartext in|-----BEGIN"));
+    for (const Hilfeabschnitt &a : hilfeabschnitte())
+        if (!gut(w.rufe(r, QStringLiteral("hilfe_lesen"), {{"abschnitt", a.kennung}})) || a.text.size() > 20000 || a.text.contains(intern))
+            schlecht << a.kennung + u' ' + a.titel;
+    sage(schlecht.isEmpty(), QStringLiteral("jeder Abschnitt lesbar, ohne Interna %1").arg(schlecht.join(QStringLiteral(" | "))));
+    const auto inhalt = json(w.rufe(r, QStringLiteral("hilfe_lesen"), {}))["abschnitte"].toArray();
+    sage(inhalt.size() == hilfeabschnitte().size(), QStringLiteral("Inhaltsverzeichnis vollständig"));
+    // Typische Fragen: Der richtige Abschnitt muss unter den ersten drei stehen.
+    QStringList verfehlt;
+    for (const auto &[frage, titel] : {std::pair{"Warum kann ich die Runde nicht starten?", "Warum kann ich die Runde nicht starten?"}, std::pair{"Turnier beginnen geht nicht", "Warum lässt sich das Turnier nicht beginnen?"},
+                                       std::pair{"Genehmigung Wertungsrichterzahl", "Warum lässt sich das Turnier nicht beginnen?"}, std::pair{"Runde freigeben grau Digis", "Digis: Runde freigeben und Probleme lösen"},
+                                       std::pair{"Nur Ansicht Bearbeiten übernehmen", "Mehrere Rechner"}, std::pair{"Wo finde ich alte Stände, Sicherung", "Speichern und Sicherungen"},
+                                       std::pair{"abgeschlossenes Turnier wieder öffnen", "Abgeschlossenes Turnier korrigieren"}, std::pair{"Kreuzzahl stimmt nicht", "Prüfungen und Anzeige"}, std::pair{"Zettel Kreuze eingeben", "Wertungen erfassen"}, std::pair{"Paar zu spät gekommen, Runde schon angelegt", "Ein Paar kommt zu spät"}, std::pair{"Runde starten gesperrt", "Warum kann ich die Runde nicht starten?"},
+                                       std::pair{"Turnier abgeschlossen Wertung korrigieren", "Abgeschlossenes Turnier korrigieren"}, std::pair{"Startnummer Paar suchen", "Startnummer oder Paar nachsehen"},
+                                       std::pair{"Paar zieht zurück", "Paar oder Wertungsrichter fällt aus"}, std::pair{"Tablet Turnierleitung koppeln", "Koppeln"},
+                                       std::pair{"geteilter Platz Stichrunde", "Nächste Runde und geteilte Plätze"}, std::pair{"Flagge im Videobild", "Flaggen"}, std::pair{"Listen drucken", "Drucken und Ergebnisse veröffentlichen"}}) {
+        const QJsonArray t = json(w.rufe(r, QStringLiteral("hilfe_suchen"), {{"stichwoerter", frage}}))["treffer"].toArray();
+        QStringList da;
+        for (qsizetype i = 0; i < std::min<qsizetype>(3, t.size()); ++i)
+            da << t[i]["titel"].toString();
+        if (!da.contains(QString::fromUtf8(titel)))
+            verfehlt << QStringLiteral("„%1“ findet %2").arg(QString::fromUtf8(frage), da.join(QStringLiteral(", ")));
+    }
+    sage(verfehlt.isEmpty(), QStringLiteral("Suche beantwortet typische Fragen %1").arg(verfehlt.join(QStringLiteral("\n    "))));
+    sage(text(w.rufe(r, QStringLiteral("hilfe_suchen"), {{"stichwoerter", "xyzzy"}})).contains(QStringLiteral("steht nichts")), QStringLiteral("Suche ohne Treffer sagt es und rät nicht"));
+
+    // --- Kernmeldungen: jede Vorlage mit Kunstnamen und Startnummern an allen Stellen ---
+    const QStringList vorlagen = kernvorlagen();
+    QStringList unbekannt, leck;
+    for (const QString &x : freigegebeneKernvorlagen())
+        if (!vorlagen.contains(x))
+            unbekannt << x;
+    sage(unbekannt.isEmpty(), QStringLiteral("jede freigegebene Vorlage gibt es im Kern %1").arg(unbekannt.join(QStringLiteral(" | "))));
+    static const QRegularExpression stelle(QStringLiteral("%(\\d{1,2})")), nummer(QStringLiteral("(Startnummern?|Nr\\.|Paar|Zettel) 7\\d\\d"));
+    for (const QString &x : vorlagen)
+        for (const QString &wert : {kZeichen + QStringLiteral("a Müller"), QStringLiteral("712"), QStringLiteral("Nr. 12 ") + kZeichen, QStringLiteral("TSC ") + kZeichen + QStringLiteral(" e. V."), QStringLiteral("3 Paare: ") + kZeichen,
+                                    QStringLiteral("3 · ") + kZeichen, kZeichen + QStringLiteral(": Endrunde")}) {
+            QString m = x;
+            m.replace(stelle, wert);
+            if (const QString y = kernmeldungOhnePersonen(m); y.contains(kZeichen) || nummer.match(y).hasMatch() )
+                leck << m + QStringLiteral(" → ") + y;
+        }
+    for (const char *x : {"Kai Meier fehlt", "Kai Meier", "701", "7 Müller", "Endrunde: Kai Meier", "", " "})
+        if (const QString y = kernmeldungOhnePersonen(QString::fromUtf8(x)); y.contains(QLatin1String("Meier")) || y.contains(QStringLiteral("Müller")) || y.contains(QLatin1String("701")))
+            leck << QString::fromUtf8(x) + QStringLiteral(" → ") + y;
+    sage(vorlagen.size() > 300 && leck.isEmpty(), QStringLiteral("%1 Meldungen des Kerns mit Kunstnamen an jeder Stelle: nichts geht hinaus %2").arg(vorlagen.size()).arg(leck.mid(0, 12).join(QStringLiteral("\n    "))));
+    { // Auch fester Text geht nur freigegeben hinaus: Er kann allein schon etwas über ein Paar sagen.
+        QStringList offen;
+        const QStringList frei = freigegebeneKernvorlagen();
+        int gesperrt = 0;
+        for (const QString &x : vorlagen) {
+            if (frei.contains(x) || x.contains(QLatin1String("%")) || !englischerBegriff(x.toStdString()).empty())
+                continue;
+            ++gesperrt;
+            for (const QString &m : {x, QStringLiteral("1 ") + x, QStringLiteral("Endrunde: ") + x})
+                if (const QString y = kernmeldungOhnePersonen(m); !y.contains(QStringLiteral("ausgeblendet")))
+                    offen << m + QStringLiteral(" → ") + y;
+        }
+        for (const char *x : {"Equality-Paar Nr. 12: Mindestalter 18 Jahre beider Personen am 13.03.2027 bestätigen (TSO Anhang 8, Pilot DVET)", "Equality-Paar: Mindestalter 18 Jahre", "Platz 1 bleibt geteilt.",
+                              "Platz 1 bleibt auch nach der Stichrunde geteilt.", "Zwei Wertungsrichter aus TSC Blau, obwohl ein Paar dieses Vereins startet"})
+            if (kernmeldungOhnePersonen(QString::fromUtf8(x)) != QStringLiteral("[Meldung ausgeblendet, sie steht auf dem Bildschirm]"))
+                offen << QString::fromUtf8(x) + QStringLiteral(" → ") + kernmeldungOhnePersonen(QString::fromUtf8(x));
+        sage(gesperrt > 200 && offen.isEmpty(), QStringLiteral("%1 nicht freigegebene feste Sätze bleiben ganz hier %2").arg(gesperrt).arg(offen.mid(0, 12).join(QStringLiteral("\n    "))));
+        const auto o = [](const char *x) { return kernmeldungOhnePersonen(QString::fromUtf8(x)); };
+        sage(!o("0 von 2 Paaren anwesend – mindestens zwei anwesende Paare nötig.").contains(QRegularExpression(QStringLiteral("\\d"))) && !o("4 von 5 Paaren anwesend, 1 offen").contains(QRegularExpression(QStringLiteral("\\d")))
+                 && o("5 von 6 Paaren anwesend, 1 offen") == QLatin1String("5 von 6 Paaren anwesend, 1 offen"),
+             QStringLiteral("kleines Feld: keine Zahl der Anwesenden"));
+        const QString p = o("Platz 3 ist geteilt: Stichrunde noch nicht entschieden."), d = o("1 Disqualifikation(en) ohne Begründung (TSO C 19.2)");
+        sage(p.contains(QLatin1String("Stichrunde")) && !p.contains(u'3') && !p.contains(QLatin1String("geteilt")) && d.contains(QLatin1String("Turnierbericht")) && !d.contains(QLatin1String("Disq")) && !d.contains(u'1'),
+             QStringLiteral("geteilter Platz und Disqualifikation: nur, was zu tun ist (%1 | %2)").arg(p, d));
+    }
+    sage(kernmeldungOhnePersonen(QStringLiteral("3 von 7 Zetteln")) == QLatin1String("3 von 7 Zetteln"), QStringLiteral("unbedenkliche Zahlen bleiben lesbar"));
+
+    // --- Alle Schritte und Störungen zweier Veranstaltungen ---
+    QStringList verraten;
+    QSet<QString> meldungen, verdeckte;
+    int antworten = 0;
+    static const QRegularExpression grosseZahl(QStringLiteral("(?<![0-9:.])7\\d\\d(?![0-9:])"));
+    const Veranstaltung *quelle = nullptr;
+    Vorschlagspeicher leer;
+    Programmlage lage;
+    lage.regelwerk = &f.regelwerk();
+    Assistentwerkzeuge probe([&] { return Assistentwerkzeuge::Umgebung{quelle, false, false, lage}; }, leer);
+    const auto rufe = [&](const QString &name, const QJsonObject &e) {
+        const auto x = probe.rufe(r, name, e);
+        ++antworten;
+        const QString t = text(x);
+        if (!gut(x) || t.contains(kZeichen) || t.contains(QLatin1String("Equality")) || t.contains(QLatin1String("isqualif")) || t.contains(QLatin1String("geteilt")) || grosseZahl.match(t).hasMatch())
+            verraten << name + u' ' + t.left(400);
+        for (const char *feld : {"startwarnungen", "offen_vor_dem_abschluss", "hinweise"})
+            for (const QJsonValue &y : json(x)[QLatin1String(feld)].toArray())
+                (y.isString() ? y.toString() : y["text"].toString()).contains(QStringLiteral("ausgeblendet, sie")) ? verdeckte << QLatin1String(feld) : meldungen << (y.isString() ? y.toString() : y["text"].toString());
+        const QJsonValue weiter = json(x)["weiter"];
+        for (const char *feld : {"grund", "fortschritt"})
+            if (const QString g = weiter[QLatin1String(feld)].toString(); !g.isEmpty())
+                meldungen << g;
+        return x;
+    };
+    for (const Veranstaltung &muster : {demoVeranstaltung(), laufendeDemoVeranstaltung(QDateTime(QDate(2027, 3, 13), QTime(14, 30)))}) {
+        int n = 0;
+        Veranstaltung v;
+        if (!ausJson(verkleide(nachJson(muster), {}, n).toObject(), v)) {
+            sage(false, QStringLiteral("Probe für die Diagnose lädt"));
+            continue;
+        }
+        hebeStartnummern(v);
+        for (Turnier &t : v.turniere)
+            if (!t.meldungen.empty())
+                t.meldungen.front().gesetztFuerRunde = 2;
+        for (size_t i = 0; i < v.starter.size(); i += 3)
+            v.starter[i].zulassung = Startzulassung::DvetEquality;
+        const QJsonObject vorher = nachJson(v);
+        quelle = &v;
+        rufe(QStringLiteral("diagnose_veranstaltung"), {});
+        for (size_t i = 0; i < v.turniere.size(); ++i)
+            rufe(QStringLiteral("diagnose_turnier"), {{"nummer", static_cast<int>(i) + 1}});
+        sage(nachJson(v) == vorher, QStringLiteral("Diagnose verändert nichts"));
+        for (size_t i = 0; i < v.turniere.size(); ++i) {
+            const Turnier heil = v.turniere[i];
+            const QList<std::function<void(Turnier &)>> stoerungen = {
+                [](Turnier &) {},
+                [](Turnier &t) { t.rollen = {}; },
+                [](Turnier &t) { t.wertungsrichterIds.resize(std::min<size_t>(2, t.wertungsrichterIds.size())); },
+                [](Turnier &t) { t.taenze.clear(); },
+                [](Turnier &t) { t.startklasse = kZeichen.toStdString(); t.turnierform = kZeichen.toStdString(); t.startgruppe = "Hgr. " + kZeichen.toStdString(); },
+                [](Turnier &t) { for (Meldung &m : t.meldungen) m.anwesenheit = Anwesenheit::Offen; },
+                [](Turnier &t) { for (Meldung &m : t.meldungen) m.anwesenheit = Anwesenheit::FehltUnentschuldigt; },
+                [](Turnier &t) { for (Runde &x : t.runden) { x.auslosung = {}; x.zuQualifizieren = 0; x.schnitt = 0; } },
+                [](Turnier &t) { for (Runde &x : t.runden) { x.erfassteZettel.clear(); x.wertungen.clear(); } },
+                [](Turnier &t) { // Disqualifikation ohne und Ausfall mit Begründung
+                    for (Runde &x : t.runden)
+                        for (size_t k = 0; k < std::min<size_t>(2, x.startnummern.size()); ++k) {
+                            Rundenausfall a;
+                            a.startnummer = x.startnummern[k];
+                            a.art = k ? Ausfallart::NichtAngetreten : Ausfallart::Disqualifikation;
+                            a.begruendung = k ? kZeichen.toStdString() : std::string();
+                            x.ausfaelle.push_back(a);
+                        }
+                },
+                [](Turnier &t) { // angesetzte, nicht gewertete Stichrunde
+                    if (t.runden.empty() || t.runden.back().startnummern.size() < 2)
+                        return;
+                    Stichrunde s;
+                    s.nachRunde = static_cast<int>(t.runden.size()) - 1;
+                    s.startnummern = {t.runden.back().startnummern[0], t.runden.back().startnummern[1]};
+                    s.zweck = Stichrundenzweck::PlatzEins;
+                    s.platzVon = 1;
+                    s.platzBis = 2;
+                    s.angesetztDurch = kZeichen.toStdString();
+                    t.stichrunden.push_back(s);
+                },
+                [](Turnier &t) { for (Runde &x : t.runden) for (auto &tanz : x.wertungen) for (auto &p : tanz) std::fill(p.begin(), p.end(), 1); },
+            };
+            for (const auto &stoere : stoerungen)
+                for (int s = 0; s <= static_cast<int>(Ablaufschritt::Turnierende); ++s)
+                    for (int runde = 0; runde < std::max<int>(1, static_cast<int>(heil.runden.size())); ++runde) {
+                        Turnier &t = v.turniere[i];
+                        t = heil;
+                        stoere(t);
+                        t.ablauf.zustand = Ablaufzustand::Laeuft;
+                        t.ablauf.schritt = static_cast<Ablaufschritt>(s);
+                        t.ablauf.runde = t.runden.empty() ? -1 : runde;
+                        rufe(QStringLiteral("diagnose_turnier"), {{"nummer", static_cast<int>(i) + 1}});
+                    }
+            v.turniere[i] = heil;
+        }
+    }
+    sage(verraten.isEmpty(), QStringLiteral("%1 Diagnosen durch alle Schritte und Störungen: kein Name, keine Startnummer %2").arg(antworten).arg(verraten.mid(0, 6).join(QStringLiteral("\n    "))));
+    qsizetype ganz = 0;
+    for (const QString &m : std::as_const(meldungen))
+        ganz += !m.contains(QStringLiteral("ausgeblendet"));
+    sage(ganz > 40 && ganz * 10 > meldungen.size() * 6, QStringLiteral("%1 verschiedene Meldungen, %2 davon vollständig lesbar").arg(meldungen.size()).arg(ganz));
+    if (qEnvironmentVariableIsSet("TANZTURNIER_ASSISTENT_MELDUNGEN"))
+        for (const QString &m : std::as_const(meldungen))
+            qInfo("MELDUNG %s", qPrintable(m));
+
+    // --- Frage aus dem Auftrag: „Warum kann ich die Runde nicht starten?“ ---
+    {
+        Veranstaltung v = demoVeranstaltung();
+        const auto i = std::find_if(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.runden.empty() && istAuswahlrunde(t.runden[0]); });
+        if (i != v.turniere.end()) {
+            i->ablauf.zustand = Ablaufzustand::Laeuft;
+            i->ablauf.schritt = Ablaufschritt::Rundenermittlung;
+            i->ablauf.runde = 0;
+            i->runden[0].auslosung = {};
+            quelle = &v;
+            const QJsonObject d = json(probe.rufe(r, QStringLiteral("diagnose_turnier"), {{"nummer", static_cast<int>(i - v.turniere.begin()) + 1}}));
+            sage(d["weiter"]["stand"].toString() != QLatin1String("frei") && d["weiter"]["grund"].toString().contains(QStringLiteral("losung")) && d["weiter"]["knopf"].toString().contains(QStringLiteral("Wertungen erfassen")),
+                 QStringLiteral("„Warum kann ich die Runde nicht starten?“: %1").arg(d["weiter"]["grund"].toString()));
+            const auto partner = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return &t != &*i; });
+            const Turnier heil = *partner;
+            i->kombination.mitTurnierIds = {partner->id};
+            sage(json(probe.rufe(r, QStringLiteral("diagnose_turnier"), {{"nummer", static_cast<int>(partner - v.turniere.begin()) + 1}}))["getanzt_wird_in_nummer"].toInt() == i - v.turniere.begin() + 1,
+                 QStringLiteral("kombiniert: Diagnose nennt das führende Turnier"));
+            i->kombination.mitTurnierIds.clear();
+            *partner = heil;
+            lage.woandersBearbeitet = {i->id};
+            sage(json(probe.rufe(r, QStringLiteral("diagnose_turnier"), {{"nummer", static_cast<int>(i - v.turniere.begin()) + 1}}))["gesperrt"].toString().contains(QStringLiteral("anderen Rechner")),
+                 QStringLiteral("an anderem Rechner bearbeitet: Diagnose nennt es, den Rechner nicht"));
+        } else {
+            sage(false, QStringLiteral("Demo hat eine Vorrunde"));
+        }
+        quelle = nullptr;
+        bool offen = gut(probe.rufe(r, QStringLiteral("hilfe_suchen"), {{"stichwoerter", "Runde"}})) && gut(probe.rufe(r, QStringLiteral("hilfe_lesen"), {}));
+        for (const char *x : {"diagnose_veranstaltung", "diagnose_verbindung"})
+            offen &= text(probe.rufe(r, QLatin1String(x), {})).contains(QStringLiteral("keine Veranstaltung offen"));
+        sage(offen && text(probe.rufe(r, QStringLiteral("diagnose_turnier"), {{"nummer", 1}})).contains(QStringLiteral("keine Veranstaltung offen")), QStringLiteral("ohne Veranstaltung: Anleitung ja, Diagnose nein"));
+    }
+
+    // --- Verbindung: messen, dann noch einmal durch die Prüfung der Rechte ---
+    {
+        const auto m = w.rufe(r, QStringLiteral("diagnose_verbindung"), {});
+        Verbindungslage x;
+        x.port = 8080;
+        x.adressen = {QStringLiteral("192.168.7.33")};
+        x.arbeitsplatz = true;
+        x.hauptrechner = kZeichen;
+        x.konflikt = kZeichen;
+        Digilage digi;
+        digi.name = kZeichen;
+        digi.verbunden = true;
+        digi.sekunden = 2;
+        digi.signal = 20;
+        digi.akku = 9;
+        digi.wlan = kZeichen + QStringLiteral(" Gast");
+        Digilage zweites = digi;
+        zweites.wlan = kZeichen + QStringLiteral(" Halle");
+        zweites.verbunden = false;
+        zweites.sekunden = 400;
+        x.digis = {digi, zweites};
+        QList<Befund> b = Verbindungsbefund::werteAus(Verbindungsbefund::ohneNamen(x));
+        const QString t = text(w.rufe(r, QStringLiteral("diagnose_verbindung"), {}, &b));
+        sage(m.messen && t.contains(QStringLiteral("befunde")) && !t.contains(kZeichen) && !t.contains(QStringLiteral("192.168")) && w.rufe(aus, QStringLiteral("diagnose_verbindung"), {}, &b).unbekannt,
+             QStringLiteral("Verbindung: ohne Geräte, Namen und Adressen; Recht zählt auch nach der Messung"));
+    }
 }
 
 } // namespace
@@ -166,6 +509,9 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
         runden |= !t.runden.empty();
     sage(runden && n > 50, QStringLiteral("Probe hat Runden und %1 Kunstnamen").arg(n));
 
+    hilfeUndDiagnoseTest(f, a.werkzeuge(), sage);
+    sage(stand() == anfang, QStringLiteral("Hilfe und Diagnose lassen die Veranstaltung unverändert"));
+
     // --- Aus: nichts da --------------------------------------------------------------
     sage(!a.zugang().laeuft() && !QDir(ort.filePath(QStringLiteral("s"))).exists() && !QFile::exists(ort.filePath(QStringLiteral("probe.assistent"))),
          QStringLiteral("aus: kein Sockel, kein Ordner, keine Datei"));
@@ -179,7 +525,7 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
             l << x["name"].toString();
         return l;
     };
-    Assistentrechte r;
+    Assistentrechte r; // Hilfe ist aus: ab hier nur Stufe 1
     const QStringList lesend = {QStringLiteral("video_vorlagen_auflisten"), QStringLiteral("video_vorlage_lesen"), QStringLiteral("video_format"), QStringLiteral("video_pruefen"),
                                 QStringLiteral("video_vorschau")};
     const QStringList schreibend = {QStringLiteral("video_vorschlag_anlegen"), QStringLiteral("video_vorschlag_aendern"), QStringLiteral("vorschlag_verwerfen")};
@@ -603,9 +949,17 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
     sage(!a.zugang().laeuft(), QStringLiteral("Fenster öffnen schaltet nichts ein"));
     Assistentrechte an;
     an.an = true;
+    auto *hinweis = e->findChild<QLabel *>(QStringLiteral("assistentHilfeAus"));
+    const bool schonDa = hinweis && hinweis->isVisible();
+    a.setzeRechte(an, false, &fehler);
+    lasseLaufen(50);
+    bild(e, "assistent-vorgabe");
+    const bool ohne = hinweis && hinweis->isVisible();
+    an.hilfe = Assistentstufe::Lesen;
     sage(a.setzeRechte(an, false, &fehler) && a.zugang().laeuft(), QStringLiteral("einschalten öffnet den Zugang %1").arg(fehler));
     lasseLaufen(50);
     bild(e, "assistent-an");
+    sage(!schonDa && ohne && !hinweis->isVisible(), QStringLiteral("eingeschaltet ohne Hilfe: Der Dialog sagt, was fehlt"));
     einrichtung::trageEin(claude + QStringLiteral("/claude_desktop_config.json"), einrichtung::programmort().pfad, nullptr, &fehler);
     a.setzeRechte(an, false);
     lasseLaufen(50);
@@ -641,8 +995,8 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
             frage()->findChild<QPushButton *>(QStringLiteral("assistentZulassen"))->click();
         }
         lasseLaufen(100);
-        sage(da.last()["zustand"].toString() == QLatin1String("verbunden") && da.last()["werkzeuge"].toArray().size() == 8 && a.zugang().verbundene() == QStringList{QStringLiteral("Claude bx/b")},
-             QStringLiteral("zugelassen: acht Werkzeuge"));
+        sage(da.last()["zustand"].toString() == QLatin1String("verbunden") && da.last()["werkzeuge"].toArray().size() == 13 && a.zugang().verbundene() == QStringList{QStringLiteral("Claude bx/b")},
+             QStringLiteral("zugelassen: dreizehn Werkzeuge"));
         auto *status = f.findChild<QPushButton *>(QStringLiteral("assistentstatus"));
         sage(status && !status->isHidden() && status->text().contains(QStringLiteral("verbunden")), QStringLiteral("Statuszeile zeigt die Verbindung"));
         bild(e, "assistent-verbunden");
@@ -651,12 +1005,13 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
         weniger.video = Assistentstufe::Lesen;
         a.setzeRechte(weniger, false);
         lasseLaufen(50);
-        sage(da.last()["werkzeuge"].toArray().size() == 5, QStringLiteral("weniger Rechte wirken sofort"));
+        sage(da.last()["werkzeuge"].toArray().size() == 10, QStringLiteral("weniger Rechte wirken sofort"));
         a.setzeRechte(an, false);
         // Abbruch mitten im Aufruf: Ein fertiger Vorschlag bleibt, sonst geschieht nichts.
         const qsizetype vorschlaege = a.vorschlaege().alle().size();
         sende({{"m", "aufruf"}, {"id", "2"}, {"name", "video_vorschlag_anlegen"}, {"eingabe", QJsonObject{{"name", "Abbruch"}, {"grundlage", "mitgeliefert"}}}});
         sende({{"m", "aufruf"}, {"id", "3"}, {"name", "video_pruefen"}, {"eingabe", QJsonObject{{"vorlage", "mitgeliefert"}}}});
+        sende({{"m", "aufruf"}, {"id", "4"}, {"name", "diagnose_verbindung"}, {"eingabe", QJsonObject{}}}); // antwortet erst nach dem Abbruch
         s.flush();
         s.disconnectFromServer();
         lasseLaufen(300);
@@ -714,6 +1069,7 @@ int assistentPruefstand(Hauptfenster &f, const QString &ordner)
         });
     Assistentrechte r;
     r.an = true;
+    r.hilfe = Assistentstufe::Lesen;
     if (!a.setzeRechte(r, false, &fehler)) {
         qWarning("%s", qPrintable(fehler));
         return 2;

@@ -176,8 +176,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignalprobe.cpp
     videovorlage.h
     assistentanbindung.cpp
+    assistentdiagnose.cpp
     assistentdialog.cpp
     assistenteinrichtung.cpp
+    assistenthilfe.cpp
     assistentrechte.cpp
     assistentschutz.cpp
     assistentsperre.cpp
@@ -279,6 +281,18 @@ qt_add_resources(tanzturnier "regelwerk"
           "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2025.json" "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2026.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/dtv-aufstieg.json" # Startbuch-Grenzen im Check-in
+)
+
+# Anwenderdokumentation für den KI-Assistenten; welche Abschnitte, steht in assistenthilfe.cpp.
+set(_hilfe_dateien)
+foreach(_h hilfe-turniertag eingabemasken digitale-wertung digi-app zeitplan personalplanung drucklisten
+           tablet-turnierleitung saalmonitor videoausgabe testmodus diagnose assistent)
+    list(APPEND _hilfe_dateien "${PROJECT_SOURCE_DIR}/docs/${_h}.md")
+endforeach()
+qt_add_resources(tanzturnier "hilfe"
+    PREFIX "/hilfe"
+    BASE "${PROJECT_SOURCE_DIR}/docs"
+    FILES ${_hilfe_dateien}
 )
 
 # Lizenzhinweise fremder Bestandteile (lizenzen/inhalt.tsv, docs/lizenzen-dritter.md):

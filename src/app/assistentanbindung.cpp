@@ -4,7 +4,10 @@
 #include "assistentdialog.h"
 #include "assistentschutz.h"
 #include "diagnose/flugschreiber.h"
+#include "diagnoseanbindung.h"
 #include "hauptfenster.h"
+#include "netzbetrieb.h"
+#include "netzdialoge.h"
 #include "seiten.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
@@ -28,6 +31,7 @@ AssistentAnbindung::AssistentAnbindung(Hauptfenster *fenster)
                                                     u.veranstaltung = veranstaltungOffen() ? &m_fenster->veranstaltung() : nullptr;
                                                     u.nurAnsicht = nurAnsicht();
                                                     u.sendetGerade = m_fenster->video() && m_fenster->video()->ausgabeAktiv();
+                                                    u.lage = lage();
                                                     return u;
                                                 },
                                                 m_speicher),
@@ -55,6 +59,17 @@ AssistentAnbindung::AssistentAnbindung(Hauptfenster *fenster)
         const auto tu = [this, name, eingabe, antworte] {
             gleicheAb();
             const Assistentwerkzeuge::Ergebnis e = m_werkzeuge.rufe(m_rechte, name, eingabe);
+            if (e.messen) {
+                // Danach noch einmal durch dieselbe Prüfung: Der Anwender kann das Recht inzwischen entzogen haben.
+                m_fenster->diagnose()->messeVerbindungOhneNamen([ich = QPointer(this), name, eingabe, antworte](const QList<Befund> &b) {
+                    if (!ich)
+                        return;
+                    const Assistentwerkzeuge::Ergebnis x = ich->m_werkzeuge.rufe(ich->m_rechte, name, eingabe, &b);
+                    Flugschreiber::vermerke(QStringLiteral("Assistent: %1").arg(name));
+                    antworte({x.ergebnis, x.unbekannt});
+                });
+                return;
+            }
             // Nur der Name: Was der Assistent schreibt, gehört nicht in den Bericht.
             Flugschreiber::vermerke(QStringLiteral("Assistent: %1%2").arg(e.unbekannt ? QStringLiteral("unbekanntes Werkzeug") : name,
                                                                          e.ergebnis["isError"].toBool() ? QStringLiteral(" abgelehnt") : QString()));
@@ -79,6 +94,27 @@ AssistentAnbindung::AssistentAnbindung(Hauptfenster *fenster)
         if (m_rechte.an || m_fensterVorschlaege)
             gleicheAb();
     });
+}
+
+Programmlage AssistentAnbindung::lage() const
+{
+    Programmlage l;
+    if (!veranstaltungOffen())
+        return l;
+    l.gespeichert = !m_fenster->geaendert();
+    l.datei = !m_fenster->pfad().isEmpty();
+    l.nurAnsicht = nurAnsicht();
+    l.regelwerk = &m_fenster->regelwerk();
+    for (const TurnierFenster *t : m_fenster->turnierfenster())
+        l.offeneFenster << t->turnierId();
+    if (Netzbetrieb *nb = m_fenster->netz() ? m_fenster->netz()->betrieb() : nullptr; nb && nb->modus() != Netzbetrieb::Modus::Aus) {
+        l.rolle = nb->modus() == Netzbetrieb::Modus::Arbeitsplatz ? Programmlage::Rolle::Arbeitsplatz : Programmlage::Rolle::Hauptrechner;
+        l.verbunden = nb->ampel() != netz::Ampelfarbe::Rot;
+        for (const Turnier &t : m_fenster->veranstaltung().turniere)
+            if (!nb->sperreBei(t.id).isEmpty())
+                l.woandersBearbeitet << t.id;
+    }
+    return l;
 }
 
 // Bilder zeichnet der Oberflächenfaden. Ein stehendes Bild stört das nicht, ein laufender Auftritt

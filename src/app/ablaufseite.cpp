@@ -1878,20 +1878,35 @@ QWidget *AblaufSeite::baueEnde()
 
 // --- Hilfen -----------------------------------------------------------------------
 
-Ablaufkontext AblaufSeite::kontext() const
+Ablaufkontext AblaufSeite::kontext() const { return kontextFuer(*m_k.v, turnier(), m_k.regelwerk); }
+
+Ablaufkontext AblaufSeite::kontextFuer(const Veranstaltung &v, const Turnier *t, const Regelwerk *regelwerk)
 {
     Ablaufkontext k;
-    const Turnier *t = turnier();
-    if (t && m_k.regelwerk)
-        if (const Wettbewerbsart *w = m_k.regelwerk->wettbewerbsart(t->wettbewerbsart.empty() ? "Einzel" : t->wettbewerbsart)) {
+    if (t && regelwerk)
+        if (const Wettbewerbsart *w = regelwerk->wettbewerbsart(t->wettbewerbsart.empty() ? "Einzel" : t->wettbewerbsart)) {
             k.wettbewerbsart = w;
             k.sollWertungsrichter = w->sollWertungsrichter(t->turnierform);
         }
     k.abschluss.sollAnzahlWertungsrichter = k.sollWertungsrichter;
-    k.abschluss.aufstiegBerechnen = m_k.v->aufstiegBerechnen;
+    k.abschluss.aufstiegBerechnen = v.aufstiegBerechnen;
     k.abschluss.aufstiegstabelleGeladen = false;
     k.abschluss.datensicherung = true;
     return k;
+}
+
+QString AblaufSeite::weiterText(Ablaufschritt schritt, bool trotzdem)
+{
+    switch (schritt) {
+    case Ablaufschritt::Pruefung: return trotzdem ? tr("Trotzdem beginnen ›") : tr("Turnier beginnen ›");
+    case Ablaufschritt::Checkin: return tr("Erste Runde festlegen ›");
+    case Ablaufschritt::Rundenermittlung: return tr("Wertungen erfassen ›");
+    case Ablaufschritt::Wertung: return trotzdem ? tr("Trotzdem auswerten ›") : tr("Auswertung anzeigen ›");
+    case Ablaufschritt::Turnierende: return tr("Turnier abschließen");
+    case Ablaufschritt::Qualifikation:
+    case Ablaufschritt::Endrundenergebnis: break; // hängt an der Folgerunde
+    }
+    return {};
 }
 
 std::string AblaufSeite::jetzt() const
@@ -2170,10 +2185,6 @@ void AblaufSeite::aktualisiereStatus()
     m_ausfall->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("Ausfall zurücknehmen …")
                                                                       : tr("Turnier fällt aus …"));
     switch (t->ablauf.schritt) {
-    case Ablaufschritt::Pruefung: m_weiter->setText(startfehler ? tr("Trotzdem beginnen ›") : tr("Turnier beginnen ›")); break;
-    case Ablaufschritt::Checkin: m_weiter->setText(tr("Erste Runde festlegen ›")); break;
-    case Ablaufschritt::Rundenermittlung: m_weiter->setText(tr("Wertungen erfassen ›")); break;
-    case Ablaufschritt::Wertung: m_weiter->setText(summenFalsch ? tr("Trotzdem auswerten ›") : tr("Auswertung anzeigen ›")); break;
     case Ablaufschritt::Qualifikation: m_weiter->setText(folgerundenText(*t)); break;
     case Ablaufschritt::Endrundenergebnis: {
         // Danach noch das Große Finale (Formation)? Dann dorthin.
@@ -2184,8 +2195,7 @@ void AblaufSeite::aktualisiereStatus()
                               : tr("Turnierende vorbereiten ›"));
         break;
     }
-    case Ablaufschritt::Turnierende: m_weiter->setText(tr("Turnier abschließen")); break;
-    default: m_weiter->setText(tr("Schritt fortsetzen ›")); break;
+    default: m_weiter->setText(weiterText(t->ablauf.schritt, startfehler || summenFalsch)); break;
     }
 
     // Reparaturaktion beim Blocker: Wertungsrichter fehlen oder ihre Zahl braucht eine Genehmigung.

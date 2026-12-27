@@ -3,8 +3,10 @@
 #include "assistent/mcpserver.h"
 #include "assistent/schema.h"
 #include "assistent/zugang.h"
+#include "assistenthilfe.h"
 #include "assistentschutz.h"
 #include "diagnose/flugschreiber.h"
+#include "sprache.h"
 #include "videoformat.h"
 #include "vorlagenprobe.h"
 
@@ -48,6 +50,7 @@ struct Werkzeug {
     const char *zweck;
     std::optional<Assistentstufe> stufe; // ohne: immer
     QJsonObject schema;
+    Assistentbereich bereich = Assistentbereich::Video;
 };
 
 QJsonObject welche() { return text("Kennung einer Vorlage oder eines Vorschlags (aus video_vorlagen_auflisten) oder „mitgeliefert“ für den Auslieferungszustand", 80); }
@@ -115,6 +118,25 @@ const QList<Werkzeug> &werkzeuge()
                  {"zeitpunkt", QJsonObject{{"type", "integer"}, {"minimum", 0}, {"maximum", 10000}, {"description", "ms seit Beginn des Auftritts; ohne: fertiges Bild"}}},
                  {"breite", QJsonObject{{"type", "integer"}, {"minimum", 640}, {"maximum", 1280}, {"description", "Bildbreite; Vorgabe 960"}}}},
                 {"vorlage", "einblendung"})},
+        {"hilfe_suchen", "In der Anleitung suchen",
+         "Sucht in der mitgelieferten Anleitung von Tanzturnier und nennt passende Abschnitte mit Kennung. Bei jeder Frage zur Bedienung zuerst hier suchen, nicht aus dem Gedächtnis "
+         "antworten; Bedienwege wörtlich aus der Anleitung nennen. Nur Stichwörter zur Bedienung verwenden, keine Namen von Personen oder Vereinen.",
+         Assistentstufe::Lesen,
+         objekt({{"stichwoerter", QJsonObject{{"type", "string"}, {"minLength", 2}, {"maxLength", 120}, {"description", "deutsche Stichwörter, etwa „Runde Auslosung“"}}}}, {"stichwoerter"}), Assistentbereich::Hilfe},
+        {"hilfe_lesen", "Anleitung lesen", "Liest einen Abschnitt der Anleitung. Ohne abschnitt kommt das Inhaltsverzeichnis.", Assistentstufe::Lesen,
+         objekt({{"abschnitt", text("Kennung aus hilfe_suchen oder dem Inhaltsverzeichnis, etwa hilfe-turniertag#5", 60)}}), Assistentbereich::Hilfe},
+        {"diagnose_veranstaltung", "Stand der Veranstaltung",
+         "Übersicht: alle Turniere mit Nummer, Startgruppe, Klasse, Zustand, Schritt und ob es dort weitergeht; dazu Speichern und Netz. Titel, Namen und Startnummern stehen nicht darin. Bei Fragen "
+         "wie „Warum geht es nicht weiter?“ zuerst aufrufen; kommen mehrere Turniere in Frage, den Anwender nach dem richtigen fragen.",
+         Assistentstufe::Lesen, objekt({}), Assistentbereich::Hilfe},
+        {"diagnose_turnier", "Stand eines Turniers",
+         "Sagt, in welchem Schritt ein Turnier steht, was den Knopf zum nächsten Schritt sperrt, und nennt Warnungen und Hinweise des Programms. „[ausgeblendet]“ steht für Angaben zu Personen; "
+         "der Anwender sieht sie auf dem Bildschirm. Den Weg zur Lösung mit hilfe_suchen nachschlagen. Ändern kann nur der Anwender.",
+         Assistentstufe::Lesen,
+         objekt({{"nummer", QJsonObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 1000}, {"description", "nummer aus diagnose_veranstaltung"}}}}, {"nummer"}), Assistentbereich::Hilfe},
+        {"diagnose_verbindung", "Verbindung prüfen",
+         "Prüft wie „Hilfe → Verbindung prüfen“, ob Digis und andere Rechner diesen Rechner erreichen, und nennt zu jedem Fehler einen Rat. Dauert einige Sekunden. Geräte und Adressen erscheinen nur als Nummer.",
+         Assistentstufe::Lesen, objekt({}), Assistentbereich::Hilfe},
         {"vorschlag_verwerfen", "Vorschlag verwerfen", "Löscht einen offenen Vorschlag.", Assistentstufe::Vorschlagen,
          objekt({{"vorschlag", text("Kennung des Vorschlags, etwa v3", 20)}}, {"vorschlag"})},
     };
@@ -443,7 +465,7 @@ QJsonArray Assistentwerkzeuge::liste(const Assistentrechte &r) const
     for (const Werkzeug &w : werkzeuge()) {
         if (qstrcmp(w.name, assistent::kStatuswerkzeug) == 0) // stellt die Brücke selbst voran
             continue;
-        if (!r.erlaubt(Assistentbereich::Video, *w.stufe) || (nurLesen && *w.stufe > Assistentstufe::Lesen))
+        if (!r.erlaubt(w.bereich, *w.stufe) || (nurLesen && *w.stufe > Assistentstufe::Lesen))
             continue;
         const bool liest = *w.stufe == Assistentstufe::Lesen, loescht = qstrcmp(w.name, "vorschlag_verwerfen") == 0;
         a.append(QJsonObject{{"name", w.name},
@@ -455,14 +477,14 @@ QJsonArray Assistentwerkzeuge::liste(const Assistentrechte &r) const
     return a;
 }
 
-Assistentwerkzeuge::Ergebnis Assistentwerkzeuge::rufe(const Assistentrechte &r, const QString &name, const QJsonObject &eingabe)
+Assistentwerkzeuge::Ergebnis Assistentwerkzeuge::rufe(const Assistentrechte &r, const QString &name, const QJsonObject &eingabe, const QList<Befund> *gemessen)
 {
     const Umgebung u = m_umgebung();
     const auto w = std::find_if(werkzeuge().begin(), werkzeuge().end(), [&](const Werkzeug &x) { return name == QLatin1String(x.name); });
     // Nicht freigegeben sieht aus wie nicht vorhanden.
-    if (w == werkzeuge().end() || (w->stufe && (!r.erlaubt(Assistentbereich::Video, *w->stufe) || (u.nurAnsicht && *w->stufe > Assistentstufe::Lesen))))
-        return {{}, true, {}};
-    const auto antwort = [](const QString &t, bool fehler = false) { return Ergebnis{assistent::McpServer::textergebnis(ohneGeheimes(t), fehler), false, {}}; };
+    if (w == werkzeuge().end() || (w->stufe && (!r.erlaubt(w->bereich, *w->stufe) || (u.nurAnsicht && *w->stufe > Assistentstufe::Lesen))))
+        return {{}, true, {}, false};
+    const auto antwort = [](const QString &t, bool fehler = false) { return Ergebnis{assistent::McpServer::textergebnis(ohneGeheimes(t), fehler), false, {}, false}; };
     if (const QString f = assistent::schemafehler(w->schema, eingabe); !f.isEmpty())
         return antwort(f, true);
 
@@ -471,13 +493,14 @@ Assistentwerkzeuge::Ergebnis Assistentwerkzeuge::rufe(const Assistentrechte &r, 
                       {"veranstaltung_offen", u.veranstaltung != nullptr},
                       {"bereiche", QJsonObject{{"videoeinblendungen", r.video == Assistentstufe::Aus     ? "aus"
                                                                        : r.video == Assistentstufe::Lesen || u.nurAnsicht ? "lesen"
-                                                                                                          : "lesen und vorschlagen"}}},
+                                                                                                          : "lesen und vorschlagen"},
+                                               {"hilfe_und_diagnose", r.hilfe == Assistentstufe::Aus ? "aus" : "lesen"}}},
                       {"offene_vorschlaege", u.veranstaltung ? m_speicher.offene() : 0},
                       {"nicht_moeglich", "Übernehmen, senden, veröffentlichen, Wertungen, Auslosung, Ergebnisse, Meldungen und Personendaten"}};
         if (!u.veranstaltung)
             o["zu_tun"] = "Der Anwender muss in Tanzturnier zuerst eine Veranstaltung öffnen.";
-        else if (r.video == Assistentstufe::Aus)
-            o["zu_tun"] = "Der Anwender kann Bereiche unter „Hilfe → KI-Assistent …“ freigeben.";
+        else if (r.video == Assistentstufe::Aus || r.hilfe == Assistentstufe::Aus)
+            o["zu_tun"] = "Der Anwender kann weitere Bereiche unter „Hilfe → KI-Assistent …“ freigeben.";
         return antwort(alsText(o));
     }
     if (name == QLatin1String("video_format")) {
@@ -490,11 +513,48 @@ Assistentwerkzeuge::Ergebnis Assistentwerkzeuge::rufe(const Assistentrechte &r, 
         }
         return antwort(alsText(o));
     }
+    // Fester Text aus dem Programm. Ohne ohneGeheimes: Das hielte „PIN: vierstellig“ für ein Geheimnis.
+    const auto hilfe = [](const QString &t) { return Ergebnis{assistent::McpServer::textergebnis(t, false), false, {}, false}; };
+    if (name == QLatin1String("hilfe_suchen")) {
+        const QJsonArray t = sucheHilfe(eingabe["stichwoerter"].toString());
+        if (t.isEmpty())
+            return hilfe(QStringLiteral("Dazu steht nichts in der Anleitung. Andere Stichwörter versuchen oder mit hilfe_lesen ohne abschnitt das Inhaltsverzeichnis ansehen. Findet sich nichts, sag "
+                                        "das dem Anwender und rate nicht; weiter hilft „Hilfe → Problem melden …“."));
+        QJsonObject o{{"treffer", t}, {"naechster_schritt", "hilfe_lesen mit abschnitt; der Ausschnitt allein genügt nicht"}};
+        if (aktiveSprache() == Oberflaechensprache::Englisch)
+            o["sprache"] = "Die Oberfläche ist auf Englisch gestellt, die Anleitung nennt die deutschen Beschriftungen. Sag das dem Anwender, wenn du Knöpfe oder Menüs nennst.";
+        return hilfe(alsText(o));
+    }
+    if (name == QLatin1String("hilfe_lesen")) {
+        if (!eingabe.contains(QLatin1String("abschnitt"))) {
+            QJsonArray l;
+            for (const Hilfeabschnitt &x : hilfeabschnitte())
+                l.append(QJsonObject{{"abschnitt", x.kennung}, {"titel", x.titel == x.anleitung ? x.titel : x.anleitung + QStringLiteral(": ") + x.titel}});
+            return hilfe(alsText({{"abschnitte", l}}));
+        }
+        const Hilfeabschnitt *x = hilfeabschnitt(eingabe["abschnitt"].toString());
+        return x ? hilfe(QStringLiteral("%1: %2\n\n%3").arg(x->anleitung, x->titel, x->text))
+                 : antwort(QStringLiteral("Diesen Abschnitt gibt es nicht. hilfe_suchen nennt Kennungen, hilfe_lesen ohne abschnitt das Inhaltsverzeichnis."), true);
+    }
     if (!u.veranstaltung)
         return antwort(QStringLiteral("In Tanzturnier ist keine Veranstaltung offen. Der Anwender muss zuerst eine öffnen."), true);
     const Veranstaltung &v = *u.veranstaltung;
 
     try {
+        if (name == QLatin1String("diagnose_veranstaltung"))
+            return antwort(alsText(diagnoseVeranstaltung(v, u.lage)));
+        if (name == QLatin1String("diagnose_turnier")) {
+            const int nr = eingabe["nummer"].toInt();
+            if (nr > static_cast<int>(v.turniere.size()))
+                throw Fehler{v.turniere.empty() ? QStringLiteral("Es sind noch keine Turniere angelegt.")
+                                                : QStringLiteral("Dieses Turnier gibt es nicht, die Veranstaltung hat %1. diagnose_veranstaltung nennt die Nummern.").arg(v.turniere.size())};
+            return antwort(alsText(diagnoseTurnier(v, v.turniere[static_cast<size_t>(nr - 1)], nr, u.lage, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString())));
+        }
+        if (name == QLatin1String("diagnose_verbindung")) {
+            if (!gemessen)
+                return {{}, false, {}, true};
+            return antwort(alsText(diagnoseVerbindung(*gemessen)));
+        }
         if (name == QLatin1String("video_vorlagen_auflisten"))
             return antwort(alsText(auflisten(v, m_speicher)));
         if (name == QLatin1String("video_vorlage_lesen"))
@@ -584,6 +644,8 @@ Assistentwerkzeuge::Ergebnis Assistentwerkzeuge::rufe(const Assistentrechte &r, 
         return e;
     } catch (const Fehler &f) {
         return antwort(f.text, true);
+    } catch (const std::exception &) { // was darin steht, kann aus der Datei stammen
+        return antwort(QStringLiteral("Das hat in Tanzturnier nicht geklappt. Es wurde nichts geändert."), true);
     }
 }
 
