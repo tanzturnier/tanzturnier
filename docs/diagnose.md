@@ -19,17 +19,13 @@ Ohne diese Schritte sendet kein Programm etwas. „Problem melden“ bietet dann
 1. Bauen und den Schlüssel anlegen: `cmake --build build/… --target berichtleser`, dann `build/…/src/diagnose/berichtleser --schluessel-anlegen`.
    - Der private Schlüssel liegt danach in `~/.config/tanzturnier/berichte.schluessel`. Eine Kopie gehört in den Passwortspeicher: Ohne ihn ist kein Bericht lesbar.
    - Der öffentliche steht in `src/diagnose/berichtschluessel.txt`. Diese Datei einchecken; ab dem nächsten Bau senden die Programme.
-   - Der Befehl gibt die Prüfsumme des Serverzugangs aus, sie kommt in Schritt 2 in `konfig.php`.
-2. Auf dem Server von `download.tanzturnier.app` den Ordner `berichte` anlegen und `werkzeuge/berichte-server/index.php` hineinlegen. `konfig.beispiel.php` als `konfig.php` daneben, darin eintragen:
-   - `ablage`: ein Ordner außerhalb des Webroots, für PHP beschreibbar (bei Plesk etwa neben `httpdocs`)
-   - `zugang_sha256`: die Prüfsumme aus Schritt 1
-   - `mail_an`: Adresse für die Nachricht bei jedem neuen Bericht
-3. Eine geplante Aufgabe anlegen, die `https://download.tanzturnier.app/berichte/` täglich abruft. Die Antwort 403 ist dabei richtig; der Aufruf löscht Abgelaufenes.
-4. Prüfen: `berichtleser --probe` schickt einen Probebericht und nennt die Nummer, `berichtleser --holen <Nummer>` holt ihn wieder. Kommt 403 oder 405 zurück, sperrt der Webserver oder dessen Firewall `PUT`.
+   - Der Befehl gibt die Prüfsumme des Serverzugangs aus, sie wird in Schritt 2 gebraucht.
+2. Der Empfänger gehört zum Repository `webseite` (`download/berichte/index.php`). Dort als Secrets eintragen und den Workflow `hochladen` starten:
+   - `TANZTURNIER_BERICHTE_ZUGANG_SHA256`: die Prüfsumme aus Schritt 1
+   - `TANZTURNIER_BERICHTE_MAIL_AN`: Adresse für die Nachricht bei jedem neuen Bericht
+3. Prüfen: `berichtleser --probe` schickt einen Probebericht und nennt die Nummer, `berichtleser --holen <Nummer>` holt ihn wieder. Kommt 403 oder 405 zurück, sperrt der Webserver oder dessen Firewall `PUT`.
 
-Grenzen des Empfängers: 64 MB je Bericht, 30 Berichte in der Stunde und 150 MB am Tag je Absender, 5 GB insgesamt, 20 Mails in der Stunde.
-
-Vor dem Hochladen lässt sich der Empfänger auf dem eigenen Rechner prüfen: `werkzeuge/berichte-server/pruefe.sh build/…/src/diagnose` (braucht PHP und curl).
+Grenzen, Aufräumen und die Prüfung auf dem eigenen Rechner stehen in der README von `webseite`.
 
 ## Berichte lesen
 
@@ -74,8 +70,8 @@ Die Pakete enthalten keine Zeilennummern. Jeder Lauf von `paket.yml` legt sie al
 - Die Datei `.digi` mit den PINs wird nie mitgeschickt.
 - `absturz.dmp` (Windows) enthält nur die Aufrufkette, der übrige Inhalt des Stapels ist genullt. `system.ips` (Mac) ist der Absturzbericht von macOS und wird unverändert mitgeschickt.
 - Absturzberichte gehen ohne Rückfrage hinaus. Abschalten: „Hilfe → Absturzberichte automatisch senden“, je Rechner; auch noch wartende Absturzberichte werden dann gelöscht. Höchstens zehn am Tag, Hänger mitgezählt. „Problem melden“ sendet immer erst auf Knopfdruck.
-- Der Server löscht nach 90 Tagen. Zur Begrenzung der Menge je Absender merkt er sich einen Tag lang einen Prüfwert der IP-Adresse, der sich ohne das Geheimnis aus `konfig.php` nicht zurückrechnen lässt. Beides räumt er nur bei einem Aufruf weg, deshalb die tägliche Aufgabe unter „Einrichten“.
-- Auf die eigene Datenschutzseite gehört ein Hinweis auf diese Berichte: Zweck Fehlerbehebung, Inhalt wie oben, Frist 90 Tage, Abschalten im Menü „Hilfe“. [offen]
+- Der Server löscht nach 90 Tagen. Zur Begrenzung der Menge je Absender merkt er sich einen Tag lang einen Prüfwert der IP-Adresse, der sich ohne das Geheimnis aus `konfig.php` nicht zurückrechnen lässt.
+- Die Datenschutzseite (`webseite`, `download/datenschutz.html`) beschreibt die Berichte. Ändert sich ihr Inhalt, gehört das auch dorthin.
 
 ## Fernwartung
 
@@ -106,4 +102,4 @@ Kein dauerhaftes Kennwort vergeben: Der Zugang soll nur bestehen, solange jemand
 - `tst_diagnose`: Protokoll, Filter, Verschlüsselung, Versand, Verbindungsbefunde, Wächter mit echten Prozessen (Absturz, Hänger, Beenden von außen)
 - `tst_netzverbindung`, `tst_digiverbindungen`, `ZentraleTest` (Android), `ZentraleTests` (iOS): Protokolle über das Netz
 - Selbsttest, Teil `diagnose` (`TANZTURNIER_SELBSTTEST_TEIL=diagnose`): Oberfläche, Schwärzung, Inhalt eines Berichts
-- `werkzeuge/berichte-server/pruefe.sh`: Server und Leser
+- `berichte-pruefen.sh` in `webseite`: Server und Leser

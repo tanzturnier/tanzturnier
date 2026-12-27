@@ -71,7 +71,7 @@ int legeAn()
         return ende(o.fileName() + QStringLiteral(": ") + o.errorString());
     aus << "Privater Schlüssel:    " << privatdatei() << "\n    Sichern, zum Beispiel im Passwortspeicher. Nie ins Repository.\n"
         << "Öffentlicher Schlüssel: " << o.fileName() << "\n    Einchecken; ab dem nächsten Bau senden die Programme Berichte.\n"
-        << "Zugang zum Server:     " << zugangsdatei() << "\n    Für konfig.php auf dem Server (docs/diagnose.md), dort als Prüfsumme:\n    "
+        << "Zugang zum Server:     " << zugangsdatei() << "\n    Für das Secret TANZTURNIER_BERICHTE_ZUGANG_SHA256 (docs/diagnose.md):\n    "
         << QCryptographicHash::hash(liesHex(zugangsdatei()), QCryptographicHash::Sha256).toHex() << Qt::endl;
     return 0;
 }
