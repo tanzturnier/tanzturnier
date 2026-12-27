@@ -611,7 +611,7 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     connect(m_hgWahl, &QComboBox::currentIndexChanged, this, [this] { m_flaeche->update(); });
     m_linien = new QCheckBox(tr("Sicherheitsränder"));
     m_linien->setChecked(true);
-    m_linien->setToolTip(tr("Weiß: 3,5 % Rand, gelb: 5 % Rand. Schrift gehört in den gelben Rahmen."));
+    m_linien->setToolTip(tr("Hilfslinien nur hier im Editor, sie werden nicht gesendet. Weiß: 3,5 % Rand, gelb: 5 % Rand. Schrift gehört in den gelben Rahmen."));
     connect(m_linien, &QCheckBox::toggled, this, [this] { m_flaeche->update(); });
     m_lang = new QCheckBox(tr("Lange Namen"));
     m_lang->setToolTip(tr("Beispieldaten mit sehr langen Namen: zeigt, ob Texte kleiner werden oder gekürzt sind"));
@@ -702,7 +702,12 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     zustandGeaendert();
 }
 
-VideoEditor::~VideoEditor() = default;
+VideoEditor::~VideoEditor()
+{
+    // Schließt das Programm bei offenem Editor, gibt ein Textfeld erst hier den Fokus ab
+    // und meldet seine Änderung. Das muss geschehen, solange m_z noch lebt.
+    hide();
+}
 
 // --- Aufbau --------------------------------------------------------------------
 
@@ -769,6 +774,10 @@ void VideoEditor::baueLinks(QWidget *w)
             return;
         }
         m_meldung = tr("✓ Gespeichert: %1").arg(QDir::toNativeSeparators(pfad));
+        if (const QStringList f = nichtMitgegebeneSchriften(*aktuell()); !f.isEmpty())
+            m_meldung += QLatin1Char('\n')
+                + tr("Zum Weitergeben: Die Schrift „%1“ steckt nicht in der Datei. Auf einem Rechner ohne sie erscheint die mitgelieferte Schrift.")
+                      .arg(f.join(QStringLiteral("“, „")));
         m_hinweis->setText(hinweise());
     });
     vk->addWidget(neu, 0, 0);
@@ -1305,7 +1314,9 @@ QWidget *VideoEditor::baueLayoutseite()
     connect(m_ohneLayout, &QPushButton::clicked, this, [this] { entferneLayout(); });
     aussen->addSpacing(8);
     aussen->addWidget(m_ohneLayout);
-    m_ohneLayout->setToolTip(tr("Entfernt alles, was Sie an dieser Einblendung geändert haben. Farben, Schrift und Logo aus dem Reiter „Stil“ bleiben."));
+    m_ohneLayoutText = new QLabel(tr("Setzt nur diese eine Einblendung zurück. Farben, Schrift und Logo aus dem Reiter „Stil“ bleiben, die anderen Einblendungen auch."));
+    m_ohneLayoutText->setWordWrap(true);
+    aussen->addWidget(m_ohneLayoutText);
     m_quellkasten = new QGroupBox(tr("Aufbau einer anderen Einblendung hierher kopieren"));
     auto *quelle = new QHBoxLayout(m_quellkasten);
     m_layoutquelle = new QComboBox;
@@ -1647,6 +1658,7 @@ void VideoEditor::ladeEigenschaften()
     m_ausElementen->setVisible(!l || l->hatBaustein());
     m_ausElementenText->setVisible(!l || l->hatBaustein());
     m_ohneLayout->setVisible(l != nullptr);
+    m_ohneLayoutText->setVisible(l != nullptr);
     m_zeilenkasten->setVisible(l && m_zeilenzahl > 0 && std::any_of(l->elemente.begin(), l->elemente.end(), [](const Vorlagenelement &x) { return x.jeZeile; }));
     m_einfuegen->setEnabled(l != nullptr && m_ablage.has_value());
     m_rand->setEnabled(!istRandstueck(m_bild));
@@ -2872,11 +2884,16 @@ QString VideoEditor::hinweise() const
 
 void VideoEditor::reject()
 {
-    if (m_z.vorlagen != m_anfang.vorlagen
-        && Systemmeldung::question(this, tr("Videovorlagen"), tr("Die Änderungen an den Vorlagen verwerfen?"),
-                                   Systemmeldung::Knoepfe(QMessageBox::Discard | QMessageBox::Cancel), QMessageBox::Cancel)
-               != QMessageBox::Discard)
-        return;
+    if (m_z.vorlagen != m_anfang.vorlagen) {
+        QMessageBox box(QMessageBox::Question, tr("Videovorlagen"), tr("Die Änderungen an den Vorlagen verwerfen?"),
+                        QMessageBox::Discard | QMessageBox::Cancel, this);
+        box.button(QMessageBox::Discard)->setText(tr("&Verwerfen"));
+        box.button(QMessageBox::Cancel)->setText(tr("Weiter bearbeiten"));
+        box.setDefaultButton(QMessageBox::Cancel);
+        box.setEscapeButton(QMessageBox::Cancel);
+        if (Systemmeldung::zeige(box, tr("Videovorlagen")) != QMessageBox::Discard)
+            return;
+    }
     QDialog::reject();
 }
 

@@ -8,6 +8,7 @@
 
 #include <QDir>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QPainter>
 #include <QMouseEvent>
 #include <QTabWidget>
@@ -194,6 +195,7 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         mangel->layouts[static_cast<int>(Videobild::Paar)] = Vorlagenlayout();
         mangel->stil.schrift = QStringLiteral("Gibt Es Nicht Grotesk");
         pruefe(vorlagenmaengel(mitVorlage(paar, mangel)).size() == 2, QStringLiteral("leeres Layout und fehlende Schrift nicht gemeldet"));
+        pruefe(nichtMitgegebeneSchriften(*mangel).contains(mangel->stil.schrift), QStringLiteral("nicht mitgegebene Schrift nicht genannt"));
         Videoszene vier = videoBeispielszene(Videobild::Podest);
         vier.zeilen << vier.zeilen.last();
         pruefe(!vorlagenmaengel(mitVorlage(vier, v)).isEmpty(), QStringLiteral("vierte Karte außerhalb des Bilds nicht gemeldet"));
@@ -1307,6 +1309,36 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         // Eine zweite Steuerung liest die Vorlagen aus der Veranstaltung.
         VideoSteuerung zweite(v);
         pruefe(zweite.vorlagen().size() == 2 && zweite.vorlagenkennung() == st.vorlagenkennung(), QStringLiteral("Vorlagen nicht aus der Veranstaltung gelesen"));
+    }
+
+    // 5b. Programmende bei offenem Editor: Das Textfeld gibt beim Abbau den Fokus ab, seine Änderung darf nicht ins Leere gehen.
+    {
+        auto *offen = new VideoEditor({}, QString(), basis);
+        offen->show();
+        offen->activateWindow();
+        offen->neueVorlage();
+        offen->zeigeEinblendung(Videobild::Paar);
+        offen->beginneLayout(false);
+        offen->fuegeEin(Elementart::Text);
+        const QString text = mitKlarnamen(offen->layout()->elemente.at(offen->auswahl()).text, Videobild::Paar);
+        QCoreApplication::processEvents();
+        QLineEdit *feld = nullptr;
+        for (QLineEdit *x : offen->findChildren<QLineEdit *>())
+            if (x->text() == text)
+                feld = x;
+        pruefe(feld != nullptr, QStringLiteral("Textfeld des Editors nicht gefunden"));
+        if (feld) {
+            feld->setFocus();
+            QKeyEvent taste(QEvent::KeyPress, Qt::Key_X, Qt::NoModifier, QStringLiteral("x"));
+            QCoreApplication::sendEvent(feld, &taste);
+            pruefe(feld->hasFocus(), QStringLiteral("Textfeld hat keinen Fokus"));
+            bool zuSpaet = false;
+            QObject::connect(feld, &QLineEdit::editingFinished, feld, [&] { zuSpaet = !qobject_cast<VideoEditor *>(feld->window()); });
+            delete offen;
+            pruefe(!zuSpaet, QStringLiteral("Textfeld meldet sich erst nach dem Abbau des Editors"));
+        } else {
+            delete offen;
+        }
     }
 
     // 6. Alles rückgängig: wieder der Anfang.

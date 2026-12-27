@@ -7794,10 +7794,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Final · dance 2 of 5</translation>
     </message>
     <message>
-        <source>Hier ist mit der Schrift „%1“ alles in Ordnung. Auf einem Rechner ohne diese Schrift erscheint stattdessen die mitgelieferte.</source>
-        <translation>Here everything is fine with the font “%1”. On a computer without this font, the built-in one appears instead.</translation>
-    </message>
-    <message>
         <source>„%1“ steht unter der letzten Zeile und passt bei %2 Zeilen nicht mehr ins Bild.</source>
         <translation>“%1” sits below the last row and no longer fits into the picture with %2 rows.</translation>
     </message>
@@ -22027,10 +22023,6 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
         <translation>Safe areas</translation>
     </message>
     <message>
-        <source>Weiß: 3,5 % Rand, gelb: 5 % Rand. Schrift gehört in den gelben Rahmen.</source>
-        <translation>White: 3.5 % margin, yellow: 5 % margin. Text belongs inside the yellow frame.</translation>
-    </message>
-    <message>
         <source>Lange Namen</source>
         <translation>Long names</translation>
     </message>
@@ -22522,6 +22514,14 @@ Colours, font and logo of all graphics are in the “Style” tab.</translation>
         <translation>none</translation>
     </message>
     <message>
+        <source>Hilfslinien nur hier im Editor, sie werden nicht gesendet. Weiß: 3,5 % Rand, gelb: 5 % Rand. Schrift gehört in den gelben Rahmen.</source>
+        <translation>Guide lines only here in the editor, they are not broadcast. White: 3.5 % margin, yellow: 5 % margin. Text belongs inside the yellow frame.</translation>
+    </message>
+    <message>
+        <source>Zum Weitergeben: Die Schrift „%1“ steckt nicht in der Datei. Auf einem Rechner ohne sie erscheint die mitgelieferte Schrift.</source>
+        <translation>For sharing: the font “%1” is not contained in the file. On a computer without it, the supplied font appears instead.</translation>
+    </message>
+    <message>
         <source>Fester Text und Platzhalter in geschweiften Klammern, zum Beispiel „Nr. {Startnummer}“</source>
         <translation>Fixed text and placeholders in curly brackets, for example “No. {Start number}”</translation>
     </message>
@@ -22658,6 +22658,10 @@ direction. In between, the element moves with the chosen easing.</translation>
     <message>
         <source>Danach sind Balken, Name, Verein und die übrigen Teile einzeln zu ändern: Größe, Farbe, Schrift, Inhalt. Lage und eigene Ergänzungen bleiben, und als Gruppe lässt sich alles weiter gemeinsam verschieben.</source>
         <translation>After that, bar, name, club and the other parts can be changed individually: size, colour, font, content. Position and your own additions are kept, and as a group everything can still be moved together.</translation>
+    </message>
+    <message>
+        <source>Setzt nur diese eine Einblendung zurück. Farben, Schrift und Logo aus dem Reiter „Stil“ bleiben, die anderen Einblendungen auch.</source>
+        <translation>Resets only this one graphic. Colours, font and logo from the “Style” tab are kept, and so are the other graphics.</translation>
     </message>
     <message>
         <source>nie</source>
@@ -22982,6 +22986,14 @@ please check yourself whether the font licence allows that.</translation>
         <translation>Discard the changes to the templates?</translation>
     </message>
     <message>
+        <source>&amp;Verwerfen</source>
+        <translation>&amp;Discard</translation>
+    </message>
+    <message>
+        <source>Weiter bearbeiten</source>
+        <translation>Continue editing</translation>
+    </message>
+    <message>
         <source>Platzhalter der Bedingung</source>
         <translation>Placeholder of the condition</translation>
     </message>
@@ -23078,10 +23090,6 @@ In the text field it is shown as a word in curly brackets.</translation>
     <message>
         <source>Die Einblendung bleibt, wie sie ist; sie lässt sich verschieben und in der Größe ändern, eigene Texte und Bilder kommen dazu. Dasselbe geschieht, wenn Sie die Einblendung im Bild anklicken.</source>
         <translation>The graphic stays as it is; it can be moved and resized, and your own texts and images can be added. The same happens when you click the graphic in the picture.</translation>
-    </message>
-    <message>
-        <source>Entfernt alles, was Sie an dieser Einblendung geändert haben. Farben, Schrift und Logo aus dem Reiter „Stil“ bleiben.</source>
-        <translation>Removes everything you have changed on this graphic. Colours, font and logo from the “Style” tab are kept.</translation>
     </message>
     <message>
         <source>Aufbau einer anderen Einblendung hierher kopieren</source>

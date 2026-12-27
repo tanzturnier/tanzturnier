@@ -279,6 +279,8 @@ bool videoBrauchtAlpha(const Videoszene &s, const Videogestaltung &g);
 // Was an der Vorlage dieser Szene nicht stimmt und der Bediener wissen muss: fehlende
 // Schrift, fehlendes Bild, leeres Layout, Zeilen außerhalb des Bilds, sehr langer Auftritt.
 QStringList vorlagenmaengel(const Videoszene &s);
+// Schriften, die nicht in der Vorlage stecken: Ein anderer Rechner muss sie selbst haben.
+QStringList nichtMitgegebeneSchriften(const Videovorlage &v);
 // Zeigt das Layout der Szene {uhrzeit} oder {datum}? Dann muss das Bild mit der Uhr neu entstehen.
 bool vorlageZeigtUhrzeit(const Videoszene &s);
 // Vorlagen der Veranstaltung, die diese Programmfassung nicht lesen kann (bleiben erhalten).
