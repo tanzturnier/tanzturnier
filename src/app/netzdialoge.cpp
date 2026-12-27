@@ -710,7 +710,8 @@ void NetzAnbindung::bereitstellenDialog()
                                     .arg(m_betrieb->veranstaltungName()));
         code->setText(m_betrieb->kopplungscode());
         code->setVisible(mitCode);
-        schwaerzeImBericht(code);
+        for (QWidget *w : std::initializer_list<QWidget *>{code, qrBild, daten})
+            schwaerzeImBericht(w);
         if (neu)
             neu->setVisible(mitCode);
         const QString text = m_betrieb->verbindungstext();
