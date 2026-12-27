@@ -1445,7 +1445,7 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
         tf->reiter()->setCurrentWidget(seite);
     }
     auto &d = f.server().digi();
-    if (!seite || !klick(seite, QStringLiteral("Runde freigeben")) || d.freigaben().size() != 1) {
+    if (!seite || !klick(seite, QStringLiteral("PINs freigeben")) || d.freigaben().size() != 1) {
         pruefe(false, QStringLiteral("Digi-Freigabe im Turnierfenster"));
         return;
     }
@@ -1466,7 +1466,7 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     seite = tf->findChild<DigiSeite *>();
     if (seite)
         tf->reiter()->setCurrentWidget(seite);
-    if (!seite || !klick(seite, QStringLiteral("Runde freigeben"))
+    if (!seite || !klick(seite, QStringLiteral("PINs freigeben"))
         || d.freigaben().size() != 1) {
         pruefe(false, QStringLiteral("Importierte Vorrunde für Digis freigeben"));
         return;
@@ -4236,12 +4236,14 @@ void ajsTest()
                         return b;
                 return nullptr;
             };
-            auto *frei = knopf(QStringLiteral("Tanz freigeben: Langsamer Walzer"));
-            if (frei)
-                frei->click();
-            const bool erster = frei && dd.freigaben().size() == 1 && dd.freigaben().first().tanz == 0;
+            auto *frei = seite.findChild<QPushButton *>(QStringLiteral("digiTanzFrei"));
+            auto *pins = seite.findChild<QPushButton *>(QStringLiteral("digiPinFrei"));
+            const bool vorher = frei && !frei->isEnabled() && dd.freigaben().isEmpty();
+            if (pins)
+                pins->click();
+            const bool erster = vorher && dd.freigaben().size() == 1 && dd.freigaben().first().tanz == 0;
             pruefe(erster && frei->isEnabled() && frei->text() == QStringLiteral("Tanz freigeben: Tango"),
-                   QStringLiteral("Digis (AJS): erster Tanz freigegeben, Knopf bietet den zweiten an"));
+                   QStringLiteral("Digis (AJS): PIN-Freigabe öffnet den ersten Tanz, Knopf bietet den zweiten an"));
             QJsonArray zeile;
             for (int z = 0; z < 8; ++z)
                 zeile.append(600 + 25 * z);

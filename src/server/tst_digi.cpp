@@ -584,6 +584,64 @@ private slots:
         QCOMPARE(d.vorgabe(2), zweite);
     }
 
+    // Die PIN-Freigabe genügt: Die Runde öffnet und schließt sich mit dem Ablauf, ohne eigene Freigabe.
+    void pinFreigabeOeffnetDieLaufendeRunde()
+    {
+        DigiDienst d;
+        Veranstaltung v = erfunden();
+        Turnier &t = v.turniere[0];
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        d.setzeVeranstaltung(v);
+        QVERIFY(d.freigaben().isEmpty()); // ohne PIN-Freigabe wertet niemand
+        QSignalSpy offen(&d, &DigiDienst::rundeFreigegeben);
+        QVERIFY(d.setzePinFreigabe(7, true, QStringLiteral("TL")));
+        QCOMPARE(d.freigaben().size(), 1);
+        QCOMPARE(d.freigaben()[0].rundenIndex, 0);
+        const QString id = d.freigaben()[0].id;
+        d.setzeVeranstaltung(v);
+        QCOMPARE(d.freigaben()[0].id, id); // unverändert: keine neue Freigabe
+        QCOMPARE(offen.size(), 1);
+
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        const QJsonObject werte{{"werte", matrix({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}, {"revision", 1}};
+        QCOMPARE(d.speichereEntwurf(s, id, werte).status, 200);
+
+        // Zurückgenommen: geschlossen auch für Angemeldete, der Entwurf überlebt.
+        QVERIFY(d.setzePinFreigabe(7, false, QStringLiteral("TL")));
+        QVERIFY(d.freigaben().isEmpty());
+        QCOMPARE(d.sendeAb(s, id, werte).status, 404);
+        d.setzeVeranstaltung(v);
+        QVERIFY(d.freigaben().isEmpty());
+        QVERIFY(d.setzePinFreigabe(7, true, QStringLiteral("TL")));
+        QCOMPARE(d.freigaben().size(), 1);
+        QVERIFY(d.bogen(7, 0, 1));
+        QCOMPARE(d.bogen(7, 0, 1)->freigabeId, d.freigaben()[0].id);
+
+        // Geänderte Runde: ohne Zutun neu geöffnet.
+        const QString alt = d.freigaben()[0].id;
+        t.runden[0].startnummern.pop_back();
+        t.runden[0].wertungen.clear();
+        d.setzeVeranstaltung(v);
+        QCOMPARE(d.freigaben().size(), 1);
+        QVERIFY(d.freigaben()[0].passt && d.freigaben()[0].id != alt);
+
+        // Ein anderer Schritt öffnet nichts, Kreuzsummen auch nicht.
+        d.sperre(7, 0);
+        t.ablauf.schritt = Ablaufschritt::Qualifikation;
+        d.setzeVeranstaltung(v);
+        QVERIFY(d.freigaben().isEmpty());
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.runden[0].eingabeart = Eingabeart::Kreuzsumme;
+        d.setzeVeranstaltung(v);
+        QVERIFY(d.freigaben().isEmpty());
+        t.ablauf.runde = 1;
+        d.setzeVeranstaltung(v);
+        QCOMPARE(d.freigaben().size(), 1);
+        QCOMPARE(d.freigaben()[0].rundenIndex, 1);
+    }
+
     void sperrenEntferntAuftrag()
     {
         const QString c = anmelden(3, "gC");

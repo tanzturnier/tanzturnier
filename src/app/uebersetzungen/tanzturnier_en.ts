@@ -11210,20 +11210,12 @@ File: %1</translation>
         <translation>Only if all expected sheets have been received, no correction is open and the procedure reports no block.</translation>
     </message>
     <message>
-        <source>Runde freigeben</source>
-        <translation>Release round</translation>
-    </message>
-    <message>
-        <source>Runde sperren</source>
-        <translation>Lock round</translation>
-    </message>
-    <message>
         <source>PINs freigeben</source>
         <translation>Release PINs</translation>
     </message>
     <message>
-        <source>Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich dann schon vor der ersten Runde anmelden. Mit der Freigabe einer Runde geschieht das von selbst.</source>
-        <translation>Shows the competition on the start screen of the Digi app. Adjudicators can then sign in before the first round. Releasing a round does this automatically.</translation>
+        <source>Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich schon vor der ersten Runde anmelden, jede Runde öffnet sich mit „Wertungen erfassen“ von selbst. Zurückgenommen nimmt der Rechner keine Wertungen von Digis mehr an.</source>
+        <translation>Shows the competition on the start page of the Digi app. Adjudicators can sign in before the first round; every round opens by itself with “Enter marks”. Once withdrawn, this computer accepts no more marks from devices.</translation>
     </message>
     <message>
         <source>Wertungsrichter</source>
@@ -11396,24 +11388,28 @@ No input from the device yet</translation>
         <translation>Competition cancelled. Release not possible.</translation>
     </message>
     <message>
-        <source>Im Ablauf bis „Wertungen erfassen“ weitergehen, um die Runde freizugeben.</source>
-        <translation>Continue in the procedure to “Enter marks” to release the round.</translation>
+        <source>PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald der Ablauf bei „Wertungen erfassen“ steht.</source>
+        <translation>PINs released. The round opens on the devices as soon as the procedure reaches “Enter marks”.</translation>
+    </message>
+    <message>
+        <source>PINs nicht freigegeben.</source>
+        <translation>PINs not released.</translation>
+    </message>
+    <message>
+        <source>PINs nicht freigegeben. Mit der Freigabe öffnet sich die Runde auf den Digis.</source>
+        <translation>PINs not released. Releasing them opens the round on the devices.</translation>
     </message>
     <message>
         <source>Für Digis in der Rundenermittlung Einzelkreuze auswählen.</source>
         <translation>Select individual marks in the round setup to use judging devices.</translation>
     </message>
     <message>
-        <source>Freigegeben</source>
-        <translation>Released</translation>
+        <source>Runde offen</source>
+        <translation>Round open</translation>
     </message>
     <message>
-        <source>Gesperrt</source>
-        <translation>Locked</translation>
-    </message>
-    <message>
-        <source>Runde geändert – erneut freigeben</source>
-        <translation>Round changed – release again</translation>
+        <source>Runde wird geöffnet …</source>
+        <translation>Opening the round …</translation>
     </message>
     <message>
         <source> · %1 von %2 Bögen erfasst</source>
@@ -13283,8 +13279,8 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>The round is no longer open for individual marks.</translation>
     </message>
     <message>
-        <source>Die Runde wurde geändert. Bitte neu freigeben.</source>
-        <translation>The round has been changed. Please release it again.</translation>
+        <source>Die Runde wurde geändert. Bitte gleich noch einmal versuchen.</source>
+        <translation>The round has been changed. Please try again in a moment.</translation>
     </message>
     <message>
         <source>Für diesen Zettel liegt bereits eine Wertung vor.</source>

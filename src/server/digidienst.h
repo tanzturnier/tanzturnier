@@ -240,7 +240,10 @@ public:
     QString gibFrei(int turnierId, int rundenIndex, QString *fehler = nullptr);
     // Gibt einen Tanz einer AJS-Runde frei (eigene Freigabe je Tanz).
     QString gibTanzFrei(int turnierId, int rundenIndex, int tanz, QString *fehler = nullptr);
-    // Sperrt die Runde (bei AJS alle Tänze).
+    // Warum sich die Runde (AJS: der Tanz) nicht freigeben lässt, leer = nichts im Weg.
+    QString freigabeHindernis(int turnierId, int rundenIndex, int tanz) const;
+    // Schließt die Runde (bei AJS alle Tänze). Steht sie noch bei „Wertungen erfassen“ und sind die
+    // PINs frei, öffnet sie sich mit dem nächsten setzeVeranstaltung wieder.
     void sperre(int turnierId, int rundenIndex);
     // Hebt die Sperre nach dem Absenden auf (Korrektur am Gerät). Die
     // Begründung ist Pflicht (leer: abgelehnt); `wer` nennt die Person am
@@ -286,13 +289,16 @@ public:
     // Verwaltungsseite: {aktion, wertungsrichterId, turnierId, runde, tanz,
     // name, wer, begruendung} mit aktion = sitzung_beenden | neue_pin |
     // entwurf_verwerfen | binden | loesen | geraetename | tanz_freigeben |
+    // pins_freigeben | pins_zuruecknehmen |
     // uhr_starten (sekunden) | uhr_stoppen.
     Antwort verwaltungsAktion(const QJsonObject &anfrage);
 
     // --- PIN-Freigabe je Turnier (Digi-App) ---------------------------------
     // Freigegebene Turniere zeigt die App auf ihrer Startseite; erst dann nimmt
-    // sie eine PIN an. Die Freigabe einer Runde gibt die PINs des Turniers mit
-    // frei. Die Anmeldung im Browser hängt nicht daran.
+    // sie eine PIN an. Die Anmeldung im Browser hängt nicht daran, das Werten schon:
+    // Solange die PINs frei sind, öffnet sich die Runde, die im Ablauf bei „Wertungen
+    // erfassen“ steht, von selbst (AJS: der erste Tanz, die weiteren mit gibTanzFrei).
+    // Zurückgenommen schließen sich die Runden des Turniers, Bögen bleiben erhalten.
     bool setzePinFreigabe(int turnierId, bool frei, const QString &wer);
     bool pinsFrei(int turnierId) const { return m_pinTurniere.contains(turnierId); }
     // [{id, name, flaeche}] ohne abgeschlossene und ausgefallene Turniere.
@@ -431,6 +437,7 @@ private:
     void ergaenzePins();
     Sitzung *sitzung(const QString &token, Antwort *fehler);
     const DigiFreigabe *freigabe(const QString &id) const;
+    void oeffneLaufendeRunden();
     bool passtNoch(const DigiFreigabe &f) const;
     QJsonObject rundeFuerGeraet(const DigiFreigabe &f, int wertungsrichterId) const;
     QJsonObject wrJson(int wertungsrichterId) const;

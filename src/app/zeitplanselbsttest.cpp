@@ -251,7 +251,7 @@ void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> 
         setzeGeheimspeicher(nullptr);
     }
 
-    // Digital: die Freigabe ist das Signal, eine zweite ändert nichts.
+    // Digital: das Öffnen der Runde ist das Signal, eine zweite ändert nichts.
     auto &digi = f.server().digi();
     digi.setzeVeranstaltung(v);
     QString fehler;
@@ -259,7 +259,7 @@ void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> 
     warte(100);
     pruefe(frei && !istzeitDerPosition(v, vr)->start.empty() && zelle(vr, 8).contains(QStringLiteral("läuft")),
            QStringLiteral("Turniertag: Freigabe an die Wertungsrichter startet den Block %1").arg(fehler));
-    digi.sperre(1, 0);
+    digi.setzePinFreigabe(1, false, QStringLiteral("Selbsttest")); // sonst öffnet sich die Runde von selbst wieder
     s->nimmZurueck(vr);
 
     // Von Hand im Zeitplan, danach überzieht die Runde.

@@ -1,5 +1,5 @@
 // Verwaltungsseite der digitalen Wertung am Turnierrechner (nur Loopback):
-// Runden freigeben/sperren, Gerätestatus, Adress-QR-Codes, WR-PIN-Liste.
+// PINs freigeben, Stand der Runden, Gerätestatus, Adress-QR-Codes, WR-PIN-Liste.
 // Platzhalter, bis der Schritt „Digis“ im Turnierfenster gebaut ist.
 "use strict";
 
@@ -32,16 +32,15 @@ const EN = {
   " (bevorzugt)": " (preferred)",
   "Plätze": "Places",
   "Kreuze": "Marks",
-  "Runde geändert – neu freigeben": "Round changed – release again",
-  "Neu freigeben": "Release again",
-  "Sperren": "Lock",
+  "Runde geändert": "Round changed",
+  "Offen": "Open",
   "Nächsten Tanz freigeben": "Release next dance",
-  "Freigeben": "Release",
+  "PINs freigeben": "Release PINs",
+  "PIN-Freigabe zurücknehmen": "Withdraw PIN release",
   "Countdown starten ({0})": "Start countdown ({0})",
   "Countdown stoppen ({0})": "Stop countdown ({0})",
   "WDSF-Prüfsumme {0}": "WDSF checksum {0}",
   "unterschrieben": "signed",
-  "Tanz freigeben": "Release dance",
   "Name der Turnierleitung:": "Name of the official:",
   "Fehler {0}": "Error {0}",
   "Begründung (Pflicht, steht im Protokoll):": "Reason (required, recorded in the log):",
@@ -189,17 +188,13 @@ function zeichneRunden(runden) {
     // Spaltenkopf bleibt, die Zelle nennt sie („8 Formationen“), über textContent.
     zeile.appendChild(el("td", "zahl", typeof r.starter === "string" && r.starter ? r.paare + " " + r.starter : r.paare));
     const aktion = el("td", "aktion");
-    if (r.freigabe) {
-      if (!r.passt) aktion.appendChild(el("span", "warn-text", T("Runde geändert – neu freigeben") + " "));
-      if (!r.passt) aktion.appendChild(knopf(T("Neu freigeben"), "knopf haupt", () => setzeFreigabe(r, true)));
-      aktion.appendChild(knopf(T("Sperren"), "knopf", () => setzeFreigabe(r, false)));
-      if (r.art === "ajs")
-        aktion.appendChild(knopf(T("Nächsten Tanz freigeben"), "knopf", () => aktionRunde(r, "tanz_freigeben")));
-    } else {
-      aktion.appendChild(knopf(T("Freigeben"), "knopf haupt", () => setzeFreigabe(r, true)));
-      if (r.art === "ajs")
-        aktion.appendChild(knopf(T("Tanz freigeben"), "knopf haupt", () => aktionRunde(r, "tanz_freigeben")));
-    }
+    // Die laufende Runde öffnet sich mit der PIN-Freigabe des Turniers; ein Knopf je Turnier genügt.
+    if (r.freigabe) aktion.appendChild(el("span", r.passt ? "" : "warn-text", (r.passt ? T("Offen") : T("Runde geändert")) + " "));
+    if (r.freigabe && r.art === "ajs")
+      aktion.appendChild(knopf(T("Nächsten Tanz freigeben"), "knopf", () => aktionRunde(r, "tanz_freigeben")));
+    if (r.runde === 0)
+      aktion.appendChild(r.pins ? knopf(T("PIN-Freigabe zurücknehmen"), "knopf", () => aktionRunde(r, "pins_zuruecknehmen"))
+        : knopf(T("PINs freigeben"), "knopf haupt", () => aktionRunde(r, "pins_freigeben")));
     zeile.appendChild(aktion);
     tb.appendChild(zeile);
   }
@@ -238,13 +233,6 @@ async function aktionGeraet(w, aktion, extra = {}) {
     name, begruendung, wer: (window.prompt(T("Name der Turnierleitung:")) || "Verwaltungsseite (lokal)").trim(),
   }, extra));
   if (a.status !== 200) window.alert(a.json.text || a.json.fehler || T("Fehler {0}", a.status));
-  aktualisiere();
-}
-
-async function setzeFreigabe(r, frei) {
-  const a = await api("POST", "/api/digi/v1/verwaltung/freigabe", { turnierId: r.turnierId, runde: r.runde, frei });
-  $("rundenFehler").replaceChildren();
-  if (a.status !== 200) $("rundenFehler").appendChild(el("p", "meldung fehler", a.json.text || T("Fehler {0}", a.status)));
   aktualisiere();
 }
 

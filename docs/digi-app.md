@@ -51,7 +51,7 @@ Eingaben liegen als Dateien im Speicher der App, getrennt nach Turnierrechner (F
 ## Ablauf für Wertungsrichter
 
 1. App öffnen. Solange nichts freigegeben ist, steht dort das Logo.
-2. Die Turnierleitung gibt die PINs eines Turniers oder eine Runde frei, das Turnier erscheint.
+2. Die Turnierleitung gibt die PINs eines Turniers frei, das Turnier erscheint.
 3. PIN eingeben. Die App findet selbst heraus, zu welchem Saal sie gehört; passt sie zu mehreren, fragt sie nach.
 4. Werten und absenden. 10 s nach der Quittung oder mit „Fertig“ geht es zurück zur Startseite.
 5. Für die nächste Runde die PIN neu eingeben, ebenso wenn die Turnierleitung einen Bogen zur Korrektur öffnet.

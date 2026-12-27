@@ -522,7 +522,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 continue;
             const auto &ids = effektiveWertungsrichter(t, *r);
             if (ids != f.wertungsrichterIds || effektiveTaenze(t, *r) != f.taenze || r->startnummern != f.startnummern)
-                return tr("Die Runde wurde geändert. Bitte neu freigeben.");
+                return tr("Die Runde wurde geändert. Bitte gleich noch einmal versuchen.");
             const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
             if (f.tanz >= 0) { // AJS: ein Bogen je Tanz
                 if (std::ranges::any_of(r->ajs.wertungen, [&](const AjsEintrag &e) {
@@ -559,7 +559,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             navigationGewaehlt();
         }
     });
-    // Freigabe an die Wertungsrichter = Startsignal im Zeitplan. Eingereiht: Der
+    // Öffnen der Runde für die Wertungsrichter = Startsignal im Zeitplan. Eingereiht: Der
     // Dienst ist sonst noch mitten in der Freigabe.
     connect(&digi, &DigiDienst::rundeFreigegeben, this, [this, aktuelleRunde](int id, int ri, int tanz) {
         if (!aktuelleRunde(id, ri)

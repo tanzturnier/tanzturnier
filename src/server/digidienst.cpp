@@ -584,6 +584,7 @@ void DigiDienst::setzeVeranstaltung(const Veranstaltung &v)
             trageBogenEin(m_veranstaltung, b);
     if (geaendert)
         emit statusGeaendert();
+    oeffneLaufendeRunden();
 }
 
 bool DigiDienst::wendeAn(Veranstaltung &v) const
@@ -702,42 +703,77 @@ QString DigiDienst::gibFrei(int turnierId, int rundenIndex, QString *fehler)
     return letzte;
 }
 
-QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QString *fehler)
+QString DigiDienst::freigabeHindernis(int turnierId, int rundenIndex, int tanz) const
 {
-    const auto melde = [fehler](const QString &text) {
-        if (fehler)
-            *fehler = text;
-        return QString();
-    };
     const Turnier *t = nullptr;
     const Runde *r = findeRunde(m_veranstaltung, turnierId, rundenIndex, &t);
     if (!r)
-        return melde(QSATZ("Turnier oder Runde nicht gefunden."));
+        return QSATZ("Turnier oder Runde nicht gefunden.");
     if (r->startnummern.empty())
-        return melde(starterSatz(m_veranstaltung, t, QSATZ("Die Runde hat noch keine Paare.")));
+        return starterSatz(m_veranstaltung, t, QSATZ("Die Runde hat noch keine Paare."));
     if (effektiveWertungsrichter(*t, *r).empty())
-        return melde(QSATZ("Der Runde sind keine Wertungsrichter zugeteilt."));
+        return QSATZ("Der Runde sind keine Wertungsrichter zugeteilt.");
     if (effektiveTaenze(*t, *r).empty())
-        return melde(QSATZ("Die Runde hat keine Tänze."));
-    const bool ajs = istAjsRunde(*r);
-    if (ajs) {
+        return QSATZ("Die Runde hat keine Tänze.");
+    if (istAjsRunde(*r)) {
         if (!r->ajs.regelnUnlesbar.empty() || !ajsVerfahrenUmgesetzt(r->ajs.regeln.verfahren))
-            return melde(QSATZ("Das AJS-Verfahren „%1“ der Runde ist in diesem Programm nicht umgesetzt.")
-                             .arg(q(r->ajs.regeln.verfahren)));
-        const std::vector<std::string> maengel = pruefeAjsFestlegung(*t, *r);
-        if (!maengel.empty())
-            return melde(QSATZ("AJS-Festlegung unvollständig: %1").arg(q(maengel.front())));
+            return QSATZ("Das AJS-Verfahren „%1“ der Runde ist in diesem Programm nicht umgesetzt.").arg(q(r->ajs.regeln.verfahren));
+        if (const std::vector<std::string> maengel = pruefeAjsFestlegung(*t, *r); !maengel.empty())
+            return QSATZ("AJS-Festlegung unvollständig: %1").arg(q(maengel.front()));
         if (tanz < 0 || tanz >= static_cast<int>(effektiveTaenze(*t, *r).size()))
-            return melde(QSATZ("Diesen Tanz gibt es in der Runde nicht."));
-    } else {
-        if (tanz >= 0)
-            return melde(QSATZ("Nur absolut gewertete Runden (AJS) werden je Tanz freigegeben."));
-        if (erfassungsart(*r) == Erfassungsart::Kreuze && r->eingabeart == Eingabeart::Kreuzsumme)
-            return melde(QSATZ("Digitale Wertung braucht Einzelkreuze, die Runde ist auf Kreuzsummen gestellt."));
-        // Die Gruppe bestimmt, welche Gebiete ein Wertungsrichter am Gerät bepunktet.
-        if (const std::string grund = wrGruppenHindernis(*t, *r); !grund.empty())
-            return melde(q(grund));
+            return QSATZ("Diesen Tanz gibt es in der Runde nicht.");
+        return {};
     }
+    if (tanz >= 0)
+        return QSATZ("Nur absolut gewertete Runden (AJS) werden je Tanz freigegeben.");
+    if (erfassungsart(*r) == Erfassungsart::Kreuze && r->eingabeart == Eingabeart::Kreuzsumme)
+        return QSATZ("Digitale Wertung braucht Einzelkreuze, die Runde ist auf Kreuzsummen gestellt.");
+    // Die Gruppe bestimmt, welche Gebiete ein Wertungsrichter am Gerät bepunktet.
+    return q(wrGruppenHindernis(*t, *r));
+}
+
+void DigiDienst::oeffneLaufendeRunden()
+{
+    for (const Turnier &t : m_veranstaltung.turniere) {
+        const int ri = t.ablauf.runde;
+        if (!pinsFrei(t.id) || t.ablauf.schritt != Ablaufschritt::Wertung || ri < 0 || ri >= static_cast<int>(t.runden.size())
+            || turnierstand(t).zustand != Turnierzustand::Laeuft)
+            continue;
+        const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        if (r.eingabeart == Eingabeart::Kreuzsumme)
+            continue;
+        if (!istAjsRunde(r)) {
+            gibTanzFrei(t.id, ri, -1); // schon passend offen: ändert nichts
+            continue;
+        }
+        // AJS: Den Takt der Tänze gibt die Turnierleitung vor, von selbst öffnet nur der Anfang.
+        // Waren Tänze schon fertig (PIN-Freigabe zurückgenommen und neu erteilt), geht es beim ersten offenen weiter.
+        if (std::any_of(m_freigaben.cbegin(), m_freigaben.cend(),
+                        [&](const DigiFreigabe &f) { return f.turnierId == t.id && f.rundenIndex == ri; }))
+            continue;
+        const std::vector<int> ids = effektiveWertungsrichter(t, r);
+        const int n = static_cast<int>(effektiveTaenze(t, r).size());
+        for (int i = 0; i < n; ++i) {
+            const bool fertig = std::all_of(ids.begin(), ids.end(), [&](int wr) {
+                const DigiBogen *b = bogen(t.id, ri, wr, i);
+                return wertetNicht(&r, wr) || (b && b->abgesendet);
+            });
+            if (gibTanzFrei(t.id, ri, i).isEmpty() || !fertig)
+                break;
+        }
+    }
+}
+
+QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QString *fehler)
+{
+    if (const QString grund = freigabeHindernis(turnierId, rundenIndex, tanz); !grund.isEmpty()) {
+        if (fehler)
+            *fehler = grund;
+        return {};
+    }
+    const Turnier *t = nullptr;
+    const Runde *r = findeRunde(m_veranstaltung, turnierId, rundenIndex, &t);
+    const bool ajs = istAjsRunde(*r);
 
     DigiFreigabe neu;
     neu.turnierId = turnierId;
@@ -978,8 +1014,14 @@ bool DigiDienst::setzePinFreigabe(int turnierId, bool frei, const QString &wer)
                   (frei ? QSATZ("%1: PINs freigegeben von %2") : QSATZ("%1: PIN-Freigabe zurückgenommen von %2"))
                       .arg(q(t->titel), wer.trimmed()),
                   QJsonObject{{"turnierId", turnierId}, {"wer", wer.trimmed()}});
+    if (!frei) // ohne PIN-Freigabe wertet niemand; die Bögen bleiben für die nächste Freigabe liegen
+        for (const DigiFreigabe &f : freigaben())
+            if (f.turnierId == turnierId)
+                sperre(turnierId, f.rundenIndex);
     geaendert(true);
     emit statusGeaendert();
+    if (frei)
+        oeffneLaufendeRunden();
     return true;
 }
 
@@ -1347,7 +1389,9 @@ DigiDienst::Antwort DigiDienst::verwaltungsAktion(const QJsonObject &anfrage)
         const QString id = tanz < 0 ? gibFrei(anfrage["turnierId"].toInt(), anfrage["runde"].toInt(), &fehler)
                                     : gibTanzFrei(anfrage["turnierId"].toInt(), anfrage["runde"].toInt(), tanz, &fehler);
         if (!id.isEmpty()) return {200, QJsonObject{{"ok", true}, {"freigabe", id}}};
-    } else if (aktion == QLatin1String("uhr_starten"))
+    } else if (aktion == QLatin1String("pins_freigeben") || aktion == QLatin1String("pins_zuruecknehmen"))
+        ok = setzePinFreigabe(anfrage["turnierId"].toInt(), aktion == QLatin1String("pins_freigeben"), wer);
+    else if (aktion == QLatin1String("uhr_starten"))
         ok = starteUhr(anfrage["turnierId"].toInt(), anfrage["runde"].toInt(), anfrage["tanz"].toInt(-1), anfrage["sekunden"].toInt());
     else if (aktion == QLatin1String("uhr_stoppen")) {
         stoppeUhr(anfrage["turnierId"].toInt(), anfrage["runde"].toInt(), anfrage["tanz"].toInt(-1));
@@ -1687,7 +1731,8 @@ QJsonArray DigiDienst::rundenUebersicht() const
                           {"paare", static_cast<int>(r.startnummern.size())},
                           {"digital", r.eingabe == Eingabeweg::Digital},
                           {"freigabe", freigabeId.isEmpty() ? QJsonValue() : QJsonValue(freigabeId)},
-                          {"passt", passt}};
+                          {"passt", passt},
+                          {"pins", pinsFrei(t.id)}};
             // Starterbezeichnung (Schritt 8) nur, wenn sie von „Paare“ abweicht:
             // die Nutzlast für Einzel bleibt unverändert. Die Seite setzt den
             // Text über textContent ein (stammt aus einer Regeldatei).

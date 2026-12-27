@@ -431,9 +431,10 @@ sequenceDiagram
     participant G as Digi im Browser
     actor WR as Wertungsrichter
 
-    TB->>DS: Runde freigeben
-    DS->>D: gibFrei(turnierId, runde)
-    D-->>DS: Freigabe-ID mit Fingerabdruck
+    TB->>DS: PINs freigeben (einmal je Turnier)
+    DS->>D: setzePinFreigabe(turnierId)
+    HF->>D: setzeVeranstaltung (Ablauf bei „Wertungen erfassen“)
+    D->>D: Runde öffnen, Freigabe-ID mit Fingerabdruck
     WR->>G: QR scannen, PIN oder Token
     G->>D: POST /api/digi/v1/anmelden
     D-->>G: Sitzung
@@ -1440,3 +1441,4 @@ flowchart LR
 | 2026-12-27 | Videovorlagen, Bedienung für Ungeübte (ADR-29): Mehrfachauswahl und Gruppen (`gruppe`), Fassungen eines Teils (`fassung`), Teile, die einer Fläche nach Text folgen (`folgt`), Klarnamen der Platzhalter, Zerlegen der mitgelieferten Einblendung ohne Verlust von Lage und eigenen Elementen, Anleitung über dem Bild; Bedienprobe `--video-bedienen` mit `werkzeuge/video-bedienen.py` und Prüferrolle `pruefer-video-laie`. |
 | 2026-12-27 | Fehlerberichte (3.2, 5.1, 8.6, 8.8, ADR-36 neu): Modul `src/diagnose`, „Hilfe → Problem melden“, „Verbindung prüfen“, „Fernwartung“, Protokolle der Digis und Arbeitsplätze, Empfänger im Repository `webseite`, Symbole je Version aus der CI; Tests `tst_diagnose`, Selbsttest | Nutzerauftrag |
 | 2026-12-27 | Regel-Engine (ADR-21, Entwurf 2.4a, 2.6, A10.31–A10.34): zulässige Wertungen je Runde (`weitereWertungen`), Übergangsbedingung `wertung`, Einzel als Ablauf in `dtv-tso-2027` und `wdsf-2027` (Revision 5, `"fuehrung": "einzel"`), Übersicht aller Abläufe; Einzel rechnet gleich (Vergleichslauf: nur Revisionszeilen), Test `tst_wertungsarten` | Nutzerauftrag „Engine erweitern“ |
+| 2026-12-27 | Digitale Wertung: Die PIN-Freigabe ist die einzige Freigabe. „Runde freigeben“ und „Runde sperren“ entfallen, die Runde öffnet sich mit „Wertungen erfassen“ (`DigiDienst::oeffneLaufendeRunden`), zurückgenommene PINs schließen sie; AJS-Tänze nach dem ersten weiter von Hand (6.3, `digitale-wertung.md`) | Rückmeldung eines Anwenders |

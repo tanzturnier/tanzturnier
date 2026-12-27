@@ -154,7 +154,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Eine primäre Aktion pro Bereich, gefüllt in der Akzentfarbe (`setzeHauptaktion` in `src/app/systemfarben.h`); gesperrt ohne Füllung.
 - Sekundäre Aktionen als normale Buttons.
 - Potenziell folgenreiche Aktionen mit Verb und Konsequenz benennen: `Neu auslosen …`, `Turnier abschließen`.
-- Fachliche Aktionen tragen immer Text (`Neu auslosen …`, `Runde freigeben`). Für sie gibt es kein Symbol, das unter Zeitdruck sicher gelesen wird. Einzige Zugabe: ein Drucker vor dem Text an jedem Knopf, der druckt oder eine Druckvorschau öffnet (`setzeDrucksymbol` in `src/app/systemfarben.h`); „erstellen …“ in der Liste der offenen Punkte und `Vorschau …` im Druckdialog bleiben ohne.
+- Fachliche Aktionen tragen immer Text (`Neu auslosen …`, `PINs freigeben`). Für sie gibt es kein Symbol, das unter Zeitdruck sicher gelesen wird. Einzige Zugabe: ein Drucker vor dem Text an jedem Knopf, der druckt oder eine Druckvorschau öffnet (`setzeDrucksymbol` in `src/app/systemfarben.h`); „erstellen …“ in der Liste der offenen Punkte und `Vorschau …` im Druckdialog bleiben ohne.
 - Nur Symbol: allein bei allgemein bekannten Werkzeugen (`?`, `−`, `+`) und beim Drucker in der Spalte „Unterlagen“, dort mit dem Namen der Liste davor; immer mit Tooltip und zugänglichem Namen.
 - Ein Knopf klingt nie wie ein Zustand: `Start der Runde melden` statt `Runde läuft`. Ein Knopf, der nur einen sichtbaren Reiter öffnet, entfällt.
 - Rückfragen im Ablauf antworten mit dem Verb der Aktion (`Neu auslosen` / `Abbrechen`), nicht mit Ja/Nein (`Systemmeldung::bestaetige`); Vorgabe und Esc sind der Abbruch, und der Abbruch ändert und vermerkt nichts. Ja/Nein bleibt nur bei echten Wissensfragen.

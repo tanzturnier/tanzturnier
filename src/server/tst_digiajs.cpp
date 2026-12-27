@@ -191,6 +191,35 @@ private slots:
         QCOMPARE(ajsMusikdauer(d.veranstaltung().turniere[0].runden[0], 0), 105);
     }
 
+    // Mit der PIN-Freigabe öffnet sich nur der erste Tanz; nach Rücknahme und neuer Freigabe geht es beim ersten offenen weiter.
+    void pinFreigabeOeffnetDenErstenTanz()
+    {
+        DigiDienst d;
+        d.setzeUhr([] { return qint64(1'800'000'000'000); });
+        Veranstaltung v = ajsVeranstaltung();
+        Turnier &t = v.turniere[0];
+        t.taenze = t.runden[0].taenze = {"Langsamer Walzer", "Tango", "Quickstep"};
+        t.runden[0].ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        d.setzeVeranstaltung(v);
+        QVERIFY(d.setzePinFreigabe(7, true, QStringLiteral("TL")));
+        d.setzeVeranstaltung(v);
+        QCOMPARE(d.freigaben().size(), 1); // der nächste Tanz kommt nicht von selbst
+        QCOMPARE(d.freigaben()[0].tanz, 0);
+        for (int wr : {1, 2}) {
+            const QString s = d.anmelden({{"pin", d.pin(wr)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+            QCOMPARE(d.sendeAb(s, d.freigaben()[0].id, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 1}}).status, 200);
+        }
+        QVERIFY(d.setzePinFreigabe(7, false, QStringLiteral("TL")));
+        QVERIFY(d.freigaben().isEmpty());
+        QVERIFY(d.setzePinFreigabe(7, true, QStringLiteral("TL")));
+        QCOMPARE(d.freigaben().size(), 2);
+        QCOMPARE(d.freigaben()[1].tanz, 1);
+        QVERIFY(d.bogen(7, 0, 1, 0)->abgesendet);
+    }
+
     // Ersatz in der absoluten Wertung: Die übrigen werten mit ihrer Freigabe und ihrem Entwurf weiter.
     void ersatzLaesstEntwuerfeStehen()
     {
