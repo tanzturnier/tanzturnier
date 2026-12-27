@@ -130,6 +130,7 @@ Beide Apps baut der Workflow **paket** bei jedem Push auf `main` zusammen mit de
 - Die Version steht fest im Workflow (`DIGI_FASSUNG`), nur die Buildnummer steigt: Apple prüft den ersten Build jeder neuen Version, weitere meist ohne volle Prüfung.
 - Prüft Apple noch einen früheren Build, endet der Lauf mit einer Warnung. Nach der Freigabe nur den Job „TestFlight freigeben“ wiederholen.
 - Zertifikat und Profil „Digi TestFlight“ laufen am 2027-12-26 ab. Danach beide neu anlegen und die Secrets ersetzen.
+- Gebaut wird mit Xcode 27: Ab April 2027 nimmt Apple nur noch Apps mit dem iOS-27-SDK an. Die App läuft weiter ab iOS 15.
 - Der WLAN-Name fehlt in diesem Build, das Profil hat Apples Berechtigung dafür nicht.
 
 Workflow **mobil** nur von Hand (GitHub → Actions): baut beide Apps und legt sie als Artefakt ab.

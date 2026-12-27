@@ -278,7 +278,7 @@ jobs:
   ios:
     name: iOS
     if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'ios'
-    runs-on: macos-26
+    runs-on: xcode-27 # Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind
     timeout-minutes: 60
     outputs:
       nummer: ${{ steps.nummer.outputs.nummer }}
@@ -354,7 +354,7 @@ jobs:
     name: TestFlight
     needs: [ios, hochladen]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: macos-26 # altool gibt es nur mit Xcode
+    runs-on: xcode-27 # altool gibt es nur mit Xcode
     timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
