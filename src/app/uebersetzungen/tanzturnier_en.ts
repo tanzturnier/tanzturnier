@@ -7586,6 +7586,10 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Club</translation>
     </message>
     <message>
+        <source>Linie, Feld links</source>
+        <translation>Line, box on the left</translation>
+    </message>
+    <message>
         <source>Kachel</source>
         <translation>Tile</translation>
     </message>

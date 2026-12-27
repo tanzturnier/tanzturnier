@@ -131,6 +131,7 @@ public:
     QRectF bausteinInhalt() const; // sichtbarer Teil der mitgelieferten Einblendung im Raster
     void zeigeStand(); // Wiedergabe beenden, das fertige Bild zeigen
     void bearbeiteText(); // Textfeld der Auswahl, alles markiert
+    void setzeText(Vorlagenelement &e, const QString &text) const; // räumt einen Namen weg, der nicht mehr passt
     void beendeZiehen();
     Videoszene szene() const;          // Beispielszene mit der gezeigten Vorlage
     Videogestaltung gestaltung() const; // mit dem Stil der gezeigten Vorlage

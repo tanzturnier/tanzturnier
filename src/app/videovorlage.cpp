@@ -1241,6 +1241,11 @@ Vorlagenlayout rohlayout(Videobild b)
     case Videoform::Leer:
         break;
     case Videoform::Bauchbinde: {
+        // Feld für Nummer, Platz oder Uhrzeit; Tanz, Offizielle und Infotext haben nie eins, ihr Text beginnt am Rand.
+        const bool ohneFeld = b == Videobild::Tanz || b == Videobild::Offizieller || b == Videobild::Infotext;
+        const double feldB = ohneFeld ? 0 : b == Videobild::AlsNaechstes ? 296 : b == Videobild::Paar ? 165 : 156; // wie die mitgelieferte mit „11“ und „15:10“
+        const bool mitLinie = b == Videobild::Paar || b == Videobild::AlsNaechstes; // neben einem Platz steht keine
+        const double links = 96 + feldB, mindestens = 860 - feldB;
         // Balken und Linie sind so breit wie der längere Text, wie in der mitgelieferten Einblendung; das Logo folgt ihnen.
         const auto mit = [](Vorlagenelement e, double mindestens = 0) {
             e.folgt = QStringLiteral("balken");
@@ -1254,18 +1259,21 @@ Vorlagenlayout rohlayout(Videobild b)
         l.elemente << oben(wennGefuellt(flaeche(tr("Oberzeile, Feld"), QRectF(96, 812, 760, 48), QStringLiteral("dunkel"), 200), QStringLiteral("oberzeile")))
                    << wennGefuellt(text(tr("Oberzeile"), QRectF(124, 812, 704, 48), QStringLiteral("{oberzeile}"), 28, 20, true, 0,
                                         QStringLiteral("akzent"), 300),
-                                   QStringLiteral("oberzeile"))
-                   << wennGefuellt(flaeche(tr("Feld links"), QRectF(96, 860, 180, 156), QStringLiteral("platz")), QStringLiteral("kennung"))
-                   << wennGefuellt(text(tr("Nummer oder Platz"), QRectF(106, 860, 160, 156), QStringLiteral("{kennung}"), 84, 40, true, 1,
+                                   QStringLiteral("oberzeile"));
+        if (!ohneFeld)
+            l.elemente << wennGefuellt(flaeche(tr("Feld links"), QRectF(96, 860, feldB, 156), QStringLiteral("platz")), QStringLiteral("kennung"))
+                   << wennGefuellt(text(tr("Nummer oder Platz"), QRectF(102, 860, feldB - (mitLinie ? 20 : 12), 156), QStringLiteral("{kennung}"), 84, 40, true, 1,
                                         QStringLiteral("platztext"), 80),
                                    QStringLiteral("kennung"))
                    // Ohne Nummer oder Platz beginnt der Balken am Rand.
-                   << wennLeer(flaeche(tr("Balken, Anfang"), QRectF(96, 860, 180, 156), QStringLiteral("balkenVon")), QStringLiteral("kennung"))
-                   << wennLeer(flaeche(tr("Linie, Anfang"), QRectF(96, 1008, 180, 8), QStringLiteral("akzent")), QStringLiteral("kennung"))
-                   << mit(balken(tr("Balken"), QRectF(276, 860, 1100, 156), 100), 680)
-                   << mit(flaeche(tr("Linie"), QRectF(276, 1008, 1100, 8), QStringLiteral("akzent"), 100), 680);
+                   << wennLeer(flaeche(tr("Balken, Anfang"), QRectF(96, 860, feldB, 156), QStringLiteral("balkenVon")), QStringLiteral("kennung"))
+                   << wennLeer(flaeche(tr("Linie, Anfang"), QRectF(96, 1008, feldB, 8), QStringLiteral("akzent")), QStringLiteral("kennung"));
+        if (mitLinie)
+            l.elemente << wennGefuellt(flaeche(tr("Linie, Feld links"), QRectF(links - 8, 860, 8, 156), QStringLiteral("akzent")), QStringLiteral("kennung"));
+        l.elemente << mit(balken(tr("Balken"), QRectF(links, 860, 1376 - links, 156), 100), mindestens)
+                   << mit(flaeche(tr("Linie"), QRectF(links, 1008, 1376 - links, 8), QStringLiteral("akzent"), 100), mindestens);
         Vorlagenelement fl = neuesElement(Elementart::Flagge);
-        fl.feld = QRectF(312, 884, 132, 100);
+        fl.feld = QRectF(links + 36, 876, 132, 116);
         fl.bewegung = Bewegungsart::Schieben;
         fl.richtung = Richtung::Unten;
         fl.verzoegerung = 280;
@@ -1273,7 +1281,7 @@ Vorlagenlayout rohlayout(Videobild b)
         // Das Logo des Stils rechts neben dem Balken, auf seiner Platte.
         {
             Vorlagenelement logo = neuesElement(Elementart::Logo);
-            logo.feld = QRectF(1400, 876, 400, 124);
+            logo.feld = QRectF(1396, 874, 408, 128);
             logo.bewegung = Bewegungsart::Wischen;
             logo.verzoegerung = 280;
             logo.dauer = 250;
@@ -1283,10 +1291,10 @@ Vorlagenlayout rohlayout(Videobild b)
         // Ohne Flagge rückt die Schrift an ihren Platz; je eine Fassung, die Bedingung wählt.
         const QString flagge = QStringLiteral("flagge");
         l.elemente << fl
-                   << mit(fassung(wennGefuellt(text(tr("Name (mit Flagge)"), QRectF(472, 872, 856, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge), "name"))
-                   << mit(fassung(wennGefuellt(text(tr("Verein, Zusatz (mit Flagge)"), QRectF(472, 948, 856, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge), "zusatz"))
-                   << mit(fassung(wennLeer(text(tr("Name (ohne Flagge)"), QRectF(308, 872, 1020, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge), "name"))
-                   << mit(fassung(wennLeer(text(tr("Verein, Zusatz (ohne Flagge)"), QRectF(308, 948, 1020, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge), "zusatz"));
+                   << mit(fassung(wennGefuellt(text(tr("Name (mit Flagge)"), QRectF(links + 196, 876, 1136 - links, 72), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge), "name"))
+                   << mit(fassung(wennGefuellt(text(tr("Verein, Zusatz (mit Flagge)"), QRectF(links + 196, 948, 1136 - links, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge), "zusatz"))
+                   << mit(fassung(wennLeer(text(tr("Name (ohne Flagge)"), QRectF(links + 36, 876, 1296 - links, 72), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge), "name"))
+                   << mit(fassung(wennLeer(text(tr("Verein, Zusatz (ohne Flagge)"), QRectF(links + 36, 948, 1296 - links, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge), "zusatz"));
         break;
     }
     case Videoform::Tafel: {
