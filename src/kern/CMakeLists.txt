@@ -20,6 +20,7 @@ add_library(kern STATIC
     startbuch.h startbuch.cpp strichcode.h strichcode.cpp begriffe.h begriffe.cpp
     beschluss.h beschluss.cpp
     aufstellung.h aufstellung.cpp
+    trickbegrenzung.h trickbegrenzung.cpp
     equality.h equality.cpp
     doppelstart.h doppelstart.cpp
     kombiniert.h kombiniert.cpp

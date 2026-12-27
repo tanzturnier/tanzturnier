@@ -307,6 +307,13 @@ struct Schrittvermerk {
     bool disqualifikation = false; // false = Verwarnung (10.2.2), true = Disqualifikation (10.2.3/10.2.4)
 };
 
+// Verstoß einer Formation gegen die Trickbegrenzung (TSO G I 8.3.1), je Runde
+// höchstens einer (kern/trickbegrenzung.h; additiv 2026-12-27).
+struct Trickvermerk {
+    int startnummer = 0;
+    bool disqualifikation = false; // false = Verwarnung durch die Turnierleitung
+};
+
 // Eingabe einer Kreuzrunde: Einzelkreuze je Wertungsrichter (wie der Zettel)
 // oder nur die Kreuzsumme je Paar.
 enum class Eingabeart { Einzelkreuze, Kreuzsumme };
@@ -526,6 +533,7 @@ struct Runde {
     std::vector<Rundenausfall> ausfaelle;
     std::vector<Liftwertung> lifts;      // nur Endrunde
     std::vector<Schrittvermerk> schrittvermerke; // F I 10.2, je Paar höchstens einer
+    std::vector<Trickvermerk> trickvermerke;     // G I 8.3.1 (Formation, additiv 2026-12-27)
     // Entscheidung über die nächste Runde (nur Kreuzrunden): gewählte Paarzahl
     // (0 = noch nicht entschieden) und Begründung des Turnierleiters, wenn die
     // TSO die Entscheidung ihm überlässt oder er vom Vorschlag abweicht.
@@ -740,6 +748,7 @@ struct Turnier {
     // Aus der Veranstaltungsschnittstelle der ESV angelegt (additiv 2026-12-26).
     bool ausEsv = false;
     bool esvNachmeldung = false; // Nachmeldungen laut Startliste der ESV erlaubt
+    std::vector<int> trickProbe; // Starter-Ids mit Verwarnung wegen Trickbegrenzung aus der Probe (G I 8.3.1, additiv 2026-12-27)
 };
 
 struct Turnierstaette {

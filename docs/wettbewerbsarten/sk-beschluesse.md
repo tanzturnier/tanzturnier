@@ -24,9 +24,9 @@ Stand: 2026-12-27.
 
 1. **Errechnete Kombination (95, TSO F I 6.8.3.2).** Die DM Kombination Unter 21 und Hauptgruppe II entstehen aus den Ergebnissen der DM Standard und der DM Latein: nur Paare aus beiden Turnieren, bereinigte Plätze addieren, kleinste Summe gewinnt, gleiche Summe = geteilter Platz, kein Skating. Das Programm kann nur die getanzte Kombination.
 2. **Solo und Synchro Duo Standard/Latein (130, 129, 131; TSO F Teil III).** Das DTV-Regelwerk führt „Solo“ und „Duo“ nur für JMC. Ab 2027 gibt es Latein auch für Senioren IV, Deutsche Meisterschaften nur noch für Solisten (Synchro Duo entfällt). Der ESV-Import übernimmt diese Turniere nicht als Solo oder Duo.
-3. **Staatsangehörigkeit in der 1. Bundesliga (B18, TSO G I 11.12 und G II 61.12).** Mindestens 50 % der Startenden müssen Deutsche sein. Das Programm prüft nur die Höchstzahl ausländischer Aktiver, die die ESV mitliefert, nicht den Anteil.
+3. **Staatsangehörigkeit in der 1. Bundesliga (B18, TSO G I 11.12 und G II 61.12).** Mindestens 50 % der Startenden müssen Deutsche sein. umgesetzt am 2026-12-27: Der Anteil steht als `staatsangehoerigkeit` im Regelwerk 2027, geprüft wird je Runde im Dialog „Aufstellungen“ und vor dem Start der Runde (Hinweis, keine Sperre). Fehlende Nationalität wird eigens gemeldet. Annahmen F-A14 bis F-A17 in `formation.md`.
 4. **Ranglistengleichstand der JMC-Ligen (139, TSO I 23.1.2, 23.1.3).** Skating über die Ligaturniere, Kreuze aus Vorrunden werden in Plätze umgerechnet. Eine Ligatabelle führt das Programm nicht (siehe `jmc.md`).
-5. **Trickbegrenzung bei Formationen (93, TSO G I 8.3.1).** Erst Verwarnung, dann Disqualifikation. Eine eigene Erfassung der Verwarnung gibt es nicht.
+5. **Trickbegrenzung bei Formationen (93, TSO G I 8.3.1).** Erst Verwarnung, dann Disqualifikation. umgesetzt am 2026-12-27: „Sonderfall → Trickbegrenzung …“ im Ablauf, für die Probe und jede Runde, mit Vorschlag der Disqualifikation; Ergebnisliste und Turnierbericht führen die Vermerke. Annahmen F-A18 bis F-A20 in `formation.md`.
 
 ## Widersprüche zwischen Beschluss und TSO
 

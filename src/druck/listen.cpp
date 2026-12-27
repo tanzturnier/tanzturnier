@@ -187,6 +187,21 @@ QStringList schrittvermerkZeilen(const Turnier &t)
     return l;
 }
 
+QStringList trickvermerkZeilen(const Turnier &t)
+{
+    QStringList l;
+    const auto zeile = [&l](int nr, const QString &wo, bool dq) {
+        l << tx("Nr. %1 (%2): %3").arg(nr).arg(wo, dq ? tx("Disqualifikation wegen Trickbegrenzung") : tx("Verwarnung wegen Trickbegrenzung"));
+    };
+    for (const Meldung &m : t.meldungen)
+        if (std::count(t.trickProbe.begin(), t.trickProbe.end(), m.starterId))
+            zeile(m.startnummer, tx("Probe"), false);
+    for (std::size_t ri = 0; ri < t.runden.size(); ++ri)
+        for (const Trickvermerk &x : t.runden[ri].trickvermerke)
+            zeile(x.startnummer, rundeText(t, static_cast<int>(ri)), x.disqualifikation);
+    return l;
+}
+
 QString vereinUndLtv(const Starter *s)
 {
     if (!s)
@@ -2101,6 +2116,12 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
         Abschnitt verm;
         verm.ueberschrift = tx("Vermerke der Kontrollkommission");
         verm.kopfzeilen = sv;
+        d.abschnitte << verm;
+    }
+    if (const QStringList tv = trickvermerkZeilen(t); !tv.isEmpty()) { // TSO G I 8.3.1
+        Abschnitt verm;
+        verm.ueberschrift = tx("Vermerke der Turnierleitung (Trickbegrenzung)");
+        verm.kopfzeilen = tv;
         d.abschnitte << verm;
     }
     // Kombiniertes Turnier: Teillisten je Ursprungsturnier (nur wenn verknüpft).

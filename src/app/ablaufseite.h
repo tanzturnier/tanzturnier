@@ -176,6 +176,12 @@ public:
     bool vermerkeSchrittbegrenzung(int startnummer, bool disqualifikation);
     void entferneSchrittvermerkFuer(int startnummer);
     bool schrittkontrolleFreigegeben() const;
+    // Trickbegrenzung bei Formationen (TSO G I 8.3.1, kern/trickbegrenzung.h): Vermerk für die Probe
+    // (kTrickProbe) oder die aktuelle Runde setzen und zurücknehmen; ohne Dialog (Selbsttest).
+    void trageTrickvermerkEin(int runde, int startnummer, bool disqualifikation);
+    void entferneTrickvermerkFuer(int runde, int startnummer);
+    void trickDialog();
+    QAction *trickAktion() const { return m_trick; }
     // weiterOhne: mit den übrigen weiterwerten; false, wenn dafür zu wenige bleiben (Meldung).
     bool wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne, bool auchLaufendeRunde = false);
     // Letzten Ausfall oder Ersatz zurücknehmen, mit Rückfrage und Vermerk; false = gesperrt (Meldung) oder verneint.
@@ -370,6 +376,7 @@ private:
     void ausfallDialog();
     void nichtAngetretenDialog(); // nach der Runde bemerkt: mehrere auf einmal austragen
     void schrittDialog();
+    void trickGeaendert(int runde);
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
     void wrAusfallDialog();
@@ -491,7 +498,7 @@ private:
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;
-    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr; // im Menü „Sonderfall …“
+    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation

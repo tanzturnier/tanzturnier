@@ -256,7 +256,7 @@ bool disqualifiziert(const Runde &r, int nr)
 {
     return std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &a) {
         return a.startnummer == nr && a.art == Ausfallart::Disqualifikation;
-    });
+    }) || std::any_of(r.trickvermerke.begin(), r.trickvermerke.end(), [nr](const Trickvermerk &x) { return x.startnummer == nr && x.disqualifikation; });
 }
 
 // Turnier und Runde für die Zeile über einer Bauchbinde.

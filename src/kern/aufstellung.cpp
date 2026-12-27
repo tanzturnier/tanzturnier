@@ -1,5 +1,6 @@
 #include "kern/aufstellung.h"
 
+#include "kern/regelfassung.h"
 #include "kern/satz.h"
 #include "kern/stammdaten.h"
 
@@ -10,7 +11,7 @@ namespace tz {
 
 bool hatAufstellung(const Turnier &t)
 {
-    return t.wettbewerbsart == "Formation" || t.wettbewerbsart == "FormationJMC" || t.wettbewerbsart == "SmallGroup"
+    return t.wettbewerbsart == "Formation" || t.wettbewerbsart == "Solo-Formation" || t.wettbewerbsart == "FormationJMC" || t.wettbewerbsart == "SmallGroup"
            || t.wettbewerbsart.ends_with(" Team"); // WDSF Synchro und Choreographic
 }
 
@@ -107,15 +108,28 @@ void setzeStartende(Veranstaltung &v, Turnier &t, int runde, int starterId, cons
         liste.push_back({starterId, r});
 }
 
-std::vector<std::string> pruefeAufstellung(const Turnier &t, const Starter &s, const std::vector<std::string> &aktive)
+const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, const Regelwerk &regeln)
+{
+    const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
+    if (!a || a->teilnehmer.staatsangehoerigkeit.mindestanteilProzent <= 0)
+        return nullptr;
+    const Staatsangehoerigkeitsregel &r = a->teilnehmer.staatsangehoerigkeit;
+    const auto hat = [](const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); };
+    return hat(r.startklassen, t.startklasse) || hat(r.turnierformen, t.turnierform) ? &r : nullptr;
+}
+
+std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &regeln, const Starter &s, const std::vector<std::string> &aktive)
 {
     std::vector<std::string> r;
-    int herren = 0, damen = 0, unbekannt = 0, ausland = 0;
+    const Staatsangehoerigkeitsregel *anteil = staatsangehoerigkeitsregel(t, regeln);
+    int herren = 0, damen = 0, unbekannt = 0, ausland = 0, inland = 0, ohneNation = 0;
     for (const Aktiver &a : s.aufstellung) {
         if (std::find(aktive.begin(), aktive.end(), aktivenschluessel(a)) == aktive.end())
             continue;
         ++(a.geschlecht == "m" ? herren : a.geschlecht == "w" ? damen : unbekannt);
         ausland += !a.nationalitaet.empty() && a.nationalitaet != "GER";
+        inland += anteil && a.nationalitaet == anteil->nation;
+        ohneNation += a.nationalitaet.empty();
     }
     const auto grenzen = [&](int n, const std::string &wer) {
         if (s.aufstellungMin >= 0 && n < s.aufstellungMin)
@@ -133,6 +147,14 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Starter &s, c
     }
     if (s.aufstellungAusland >= 0 && ausland > s.aufstellungAusland)
         r.push_back(satz("%1 ausländische Aktive aufgestellt, höchstens %2 erlaubt", ausland, s.aufstellungAusland));
+    if (const int n = herren + damen + unbekannt; anteil && n > 0) {
+        const int noetig = (n * anteil->mindestanteilProzent + 99) / 100; // aufgerundet: 50 % von 13 sind 7
+        if (inland < noetig)
+            r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5 %, %6)", inland, n, anteil->nation, noetig,
+                             anteil->mindestanteilProzent, anteil->fundstelle));
+        if (ohneNation > 0)
+            r.push_back(satz("bei %1 Startenden fehlt die Nationalität, sie zählen nicht als %2 (%3)", ohneNation, anteil->nation, anteil->fundstelle));
+    }
     return r;
 }
 
@@ -141,6 +163,7 @@ std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turn
     std::vector<std::string> r;
     if (!hatAufstellung(t))
         return r;
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
     std::vector<const Meldung *> ms;
     for (const Meldung &m : t.meldungen) {
         const bool tanzt = runde < static_cast<int>(t.runden.size())
@@ -157,7 +180,7 @@ std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turn
         if (!s)
             continue;
         std::string text;
-        for (const std::string &x : pruefeAufstellung(t, *s, startende(t, runde, *s)))
+        for (const std::string &x : pruefeAufstellung(t, regeln, *s, startende(t, runde, *s)))
             text += (text.empty() ? "" : "; ") + x;
         if (!text.empty())
             r.push_back(satz("Nr. %1 %2: %3", m->startnummer, anzeigename(*s), text));

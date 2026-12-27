@@ -329,12 +329,29 @@ struct Wertungsschema {
 
 // --- Angaben je Wettbewerbsart (Entwurf 2.2) --------------------------------
 
+// Mindestanteil einer Staatsangehörigkeit unter den Startenden (TSO 2027 G I 11.12,
+// G II 61.12; additiv 2026-12-27). Betroffen: Startklasse oder Turnierform genannt.
+struct Staatsangehoerigkeitsregel {
+    std::string nation;           // Code wie Aktiver::nationalitaet, z. B. "GER"
+    int mindestanteilProzent = 0; // 0 = keine Regel
+    std::vector<std::string> startklassen;
+    std::vector<std::string> turnierformen;
+    std::string fundstelle;
+};
+
+// Begrenzung der Figuren in Formationen (TSO G I 8.3, 8.3.1; kern/trickbegrenzung.h).
+struct Trickregel {
+    std::vector<std::string> startklassen; // Ligen mit Einschränkung; leer = keine Regel
+    std::string fundstelle;
+};
+
 struct Teilnehmerangabe {
     std::string art;     // "paar", "einzel", "duo", "gruppe", "mannschaft"
     std::string einheit; // Einheit der Mitglieder, z. B. "paar", "person"; leer = keine Mitglieder
     int startendMin = 0;
     int startendMax = 0;
     int ersatzMax = 0;
+    Staatsangehoerigkeitsregel staatsangehoerigkeit;
 };
 
 struct Esvangabe {
@@ -353,6 +370,7 @@ struct Artablauf {
     std::string ablauf;                      // Vorgabe
     std::vector<std::pair<std::string, std::string>> ablaufJeForm; // Turnierform → Ablauf
     bool wrGerade = false;                   // wertungsrichter.gerade
+    Trickregel trickbegrenzung;
     Esvangabe esv;
     bool implizit = false;                   // ohne „ablauf“: läuft wie in Schema 1 (Ablauf „einzel“)
     bool offen = false;                      // "status": "offen" an der Art

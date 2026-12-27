@@ -6085,6 +6085,50 @@ Chairperson’s password:</translation>
         <source>AJS %1 ist für %2 in dieser Runde wählbar.</source>
         <translation>AJS %1 can be selected for %2 in this round.</translation>
     </message>
+    <message>
+        <source>%1, Nr. %2: Disqualifikation wegen Trickbegrenzung (TSO G I 8.3.1)</source>
+        <translation>%1, no. %2: disqualification for trick restrictions (TSO G I 8.3.1)</translation>
+    </message>
+    <message>
+        <source>%1, Nr. %2: Verwarnung wegen Trickbegrenzung (TSO G I 8.3.1)</source>
+        <translation>%1, no. %2: warning for trick restrictions (TSO G I 8.3.1)</translation>
+    </message>
+    <message>
+        <source>%1, Nr. %2: Vermerk wegen Trickbegrenzung zurückgenommen</source>
+        <translation>%1, no. %2: note on trick restrictions withdrawn</translation>
+    </message>
+    <message>
+        <source>Probe</source>
+        <translation>Rehearsal</translation>
+    </message>
+    <message>
+        <source>Verstöße gegen die Trickbegrenzung sind vermerkt, in dieser Liga sind die Figuren aber nicht begrenzt</source>
+        <translation>Trick restriction violations are recorded, but figures are not restricted in this league</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Disqualifikation wegen Trickbegrenzung schon beim ersten Verstoß (%2), vorgesehen ist eine Verwarnung (%3)</source>
+        <translation>Start number %1: disqualified for trick restrictions at the first violation already (%2); the rule provides for a warning (%3)</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Verstoß gegen die Trickbegrenzung in einer Platzierungsrunde (%2), nach %3 ist die Formation zu disqualifizieren</source>
+        <translation>Start number %1: trick restriction violation in a placing round (%2); under %3 the formation must be disqualified</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: zweiter Verstoß gegen die Trickbegrenzung im selben Turnier (%2), nach %3 ist die Formation zu disqualifizieren</source>
+        <translation>Start number %1: second trick restriction violation in the same competition (%2); under %3 the formation must be disqualified</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2 disqualifiziert wegen Trickbegrenzung.</source>
+        <translation>%1: no. %2 disqualified for trick restrictions.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5 %, %6)</source>
+        <translation>%1 of %2 dancers with nationality %3, at least %4 required (%5 %, %6)</translation>
+    </message>
+    <message>
+        <source>bei %1 Startenden fehlt die Nationalität, sie zählen nicht als %2 (%3)</source>
+        <translation>nationality missing for %1 dancers, they do not count as %2 (%3)</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10019,6 +10063,70 @@ Continue anyway?</translation>
     <message>
         <source>%1 (Gruppe)</source>
         <translation>%1 (group)</translation>
+    </message>
+    <message>
+        <source>Trickbegrenzung …</source>
+        <translation>Trick restrictions …</translation>
+    </message>
+    <message>
+        <source>Die Disqualifikation von Nr. %1 wegen Trickbegrenzung wird zurückgenommen.</source>
+        <translation>The disqualification of no. %1 for trick restrictions will be withdrawn.</translation>
+    </message>
+    <message>
+        <source>Die Verwarnung von Nr. %1 wegen Trickbegrenzung wird zurückgenommen.</source>
+        <translation>The warning of no. %1 for trick restrictions will be withdrawn.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Disqualifikation wegen Trickbegrenzung</source>
+        <translation>No. %1: disqualification for trick restrictions</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Verwarnung wegen Trickbegrenzung</source>
+        <translation>No. %1: warning for trick restrictions</translation>
+    </message>
+    <message>
+        <source>Trickbegrenzung</source>
+        <translation>Trick restrictions</translation>
+    </message>
+    <message>
+        <source>Probe</source>
+        <translation>Rehearsal</translation>
+    </message>
+    <message>
+        <source>Verwarnung durch die Turnierleitung</source>
+        <translation>Warning by the officials</translation>
+    </message>
+    <message>
+        <source>Festgestellt in</source>
+        <translation>Found in</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Formation</translation>
+    </message>
+    <message>
+        <source>Vermerk zurücknehmen</source>
+        <translation>Withdraw note</translation>
+    </message>
+    <message>
+        <source>Verstoß in einer Platzierungsrunde: Disqualifikation (%1).</source>
+        <translation>Violation in a placing round: disqualification (%1).</translation>
+    </message>
+    <message>
+        <source>Schon verwarnt (%1). Zweiter Verstoß im selben Turnier: Disqualifikation (%2).</source>
+        <translation>Already warned (%1). Second violation in the same competition: disqualification (%2).</translation>
+    </message>
+    <message>
+        <source>Erster Verstoß in diesem Turnier: Verwarnung (%1).</source>
+        <translation>First violation in this competition: warning (%1).</translation>
+    </message>
+    <message>
+        <source>Hier ist schon eine Disqualifikation vermerkt.</source>
+        <translation>A disqualification is already recorded here.</translation>
+    </message>
+    <message>
+        <source>Hier ist schon eine Verwarnung vermerkt.</source>
+        <translation>A warning is already recorded here.</translation>
     </message>
 </context>
 <context>

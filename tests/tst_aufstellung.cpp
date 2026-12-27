@@ -4,6 +4,7 @@
 #include "kern/aufstellung.h"
 #include "kern/stammdaten.h"
 #include "kern/startnummern.h"
+#include "testregelwerk.h"
 
 #include <QtTest>
 
@@ -95,7 +96,7 @@ private slots:
         s.aufstellungMin = 2;
         s.aufstellungMax = 2;
         QVERIFY(aufstellungshinweise(v, t, 0).empty()); // 2 Herren, 2 Damen
-        QCOMPARE(pruefeAufstellung(t, s, {"DE1", "DE2", "DE3", "DE5"}).size(), std::size_t(2)); // 1 Herr, 3 Damen
+        QCOMPARE(pruefeAufstellung(t, tso("2027"), s, {"DE1", "DE2", "DE3", "DE5"}).size(), std::size_t(2)); // 1 Herr, 3 Damen
         s.aufstellungAusland = 1;
         const auto h = aufstellungshinweise(v, t, 0); // AUT und TUR
         QCOMPARE(h.size(), std::size_t(1));
@@ -113,6 +114,58 @@ private slots:
         t.meldungen[0].status = Meldestatus::Regulaer;
         t.wettbewerbsart = "Einzel";
         QVERIFY(aufstellungshinweise(v, t, 0).empty());
+    }
+
+    // TSO 2027 G I 11.12, G II 61.12 (Beschluss B18): in der 1. Bundesliga mindestens 50 % Deutsche
+    void staatsangehoerigkeit()
+    {
+        const Regelwerk &rw = tso("2027");
+        for (const auto &[art, fundstelle] : {std::pair("Formation", "TSO G I 11.12"), std::pair("Solo-Formation", "TSO G II 61.12")}) {
+            Veranstaltung v = veranstaltung(art);
+            Turnier &t = v.turniere[0];
+            Starter &s = v.starter[0];
+            t.datum = "2027-02-06";
+            t.turnierform = "LT";
+            t.startklasse = "2. Bundesliga Nord";
+            const std::vector<std::string> einDeutscher = {"DE1", "DE3", "DE4"}; // GER, AUT, TUR
+            QVERIFY(!staatsangehoerigkeitsregel(t, rw));
+            QVERIFY(pruefeAufstellung(t, rw, s, einDeutscher).empty());
+            t.startklasse = "1. Bundesliga";
+            // 2 von 4 sind genau 50 %
+            QVERIFY(pruefeAufstellung(t, rw, s, {"DE1", "DE2", "DE3", "DE4"}).empty());
+            // 1 von 3: nötig sind 1,5, also 2
+            QCOMPARE(pruefeAufstellung(t, rw, s, einDeutscher),
+                     (std::vector<std::string>{std::string("1 von 3 Startenden mit Nationalität GER, mindestens 2 verlangt (50 %, ") + fundstelle + ")"}));
+            // Ohne Nationalität: nicht als deutsch gezählt (1 von 3) und eigens gemeldet, auch wenn der Anteil sonst reicht
+            s.aufstellung[1].nationalitaet.clear();
+            const std::string fehlt = std::string("bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (") + fundstelle + ")";
+            const auto h = pruefeAufstellung(t, rw, s, {"DE1", "DE2", "DE3"});
+            QCOMPARE(h.size(), std::size_t(2));
+            QVERIFY(h[0].starts_with("1 von 3 Startenden"));
+            QCOMPARE(h[1], fehlt);
+            QCOMPARE(pruefeAufstellung(t, rw, s, {"DE1", "DE2", "DE5", "DE6"}), std::vector<std::string>{fehlt}); // 3 von 4
+            s.aufstellung[1].nationalitaet = "GER";
+            QVERIFY(pruefeAufstellung(t, rw, s, {}).empty()); // niemand aufgestellt: kein Anteil
+            // je Runde nach den dort Startenden
+            t.runden.resize(2);
+            for (Runde &r : t.runden)
+                r.startnummern = {t.meldungen[0].startnummer};
+            setzeStartende(v, t, 1, 7, einDeutscher);
+            QVERIFY(aufstellungshinweise(v, t, 0).empty());
+            const auto z = aufstellungshinweise(v, t, 1);
+            QCOMPARE(z.size(), std::size_t(1));
+            QVERIFY(z[0].find("1 von 3 Startenden") != std::string::npos);
+            // Deutsche Meisterschaft: startberechtigt nur die 1. Bundesliga (G I 10.2, G II 60.2)
+            t.startklasse.clear();
+            t.turnierform = "DM";
+            QVERIFY(staatsangehoerigkeitsregel(t, rw));
+            // Regel erst ab 2027
+            QVERIFY(!staatsangehoerigkeitsregel(t, tso("2026")));
+        }
+        Turnier jmc;
+        jmc.wettbewerbsart = "FormationJMC";
+        jmc.startklasse = "1. Bundesliga";
+        QVERIFY(!staatsangehoerigkeitsregel(jmc, rw));
     }
 };
 

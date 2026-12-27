@@ -211,5 +211,7 @@ QString sonderstartText(Sonderstart s);
 // Vermerke der Kontrollkommission (F I 10.2) je Runde, Wortlaut der TSO:
 // „Nr. 12 (Vorrunde): Verwarnung wegen Schrittbegrenzung“.
 QStringList schrittvermerkZeilen(const Turnier &t);
+// Vermerke der Turnierleitung wegen Trickbegrenzung (Formation, TSO G I 8.3.1), die Probe zuerst.
+QStringList trickvermerkZeilen(const Turnier &t);
 
 } // namespace tz::druckintern

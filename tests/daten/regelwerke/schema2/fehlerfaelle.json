@@ -2273,6 +2273,117 @@
     }
    ],
    "erwartet": "Feld wertungen.formation-auswahl.gebiete: mit wrGruppen stehen die Gebiete je Gruppe dort"
+  },
+  {
+   "regel": "Staatsangehörigkeit: Anteil über 100",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "teilnehmer",
+      "staatsangehoerigkeit"
+     ],
+     "wert": {
+      "nation": "GER",
+      "mindestanteilProzent": 101,
+      "startklassen": [
+       "1. Bundesliga"
+      ],
+      "fundstelle": "TSO G I 11.12"
+     }
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].teilnehmer.staatsangehoerigkeit.mindestanteilProzent: größer als 100"
+  },
+  {
+   "regel": "Staatsangehörigkeit: unbekannte Liga",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "teilnehmer",
+      "staatsangehoerigkeit"
+     ],
+     "wert": {
+      "nation": "GER",
+      "mindestanteilProzent": 50,
+      "startklassen": [
+       "3. Bundesliga"
+      ],
+      "fundstelle": "TSO G I 11.12"
+     }
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].teilnehmer.staatsangehoerigkeit.startklassen: „3. Bundesliga“ steht nicht unter startklassen dieser Wettbewerbsart"
+  },
+  {
+   "regel": "Staatsangehörigkeit: unbekannte Turnierform",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "teilnehmer",
+      "staatsangehoerigkeit"
+     ],
+     "wert": {
+      "nation": "GER",
+      "mindestanteilProzent": 50,
+      "startklassen": [
+       "1. Bundesliga"
+      ],
+      "fundstelle": "TSO G I 11.12",
+      "turnierformen": [
+       "XY"
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].teilnehmer.staatsangehoerigkeit.turnierformen: „XY“ steht nicht unter turnierformen dieser Wettbewerbsart"
+  },
+  {
+   "regel": "Trickbegrenzung: unbekannte Liga",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "trickbegrenzung"
+     ],
+     "wert": {
+      "startklassen": [
+       "Kreisliga"
+      ],
+      "fundstelle": "TSO G I 8.3.1"
+     }
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].trickbegrenzung.startklassen: „Kreisliga“ steht nicht unter startklassen dieser Wettbewerbsart"
+  },
+  {
+   "regel": "Trickbegrenzung: Fundstelle fehlt",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "trickbegrenzung"
+     ],
+     "wert": {
+      "startklassen": [
+       "Regionalliga"
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].trickbegrenzung.fundstelle: fehlt (Pflichtfeld)"
   }
  ]
 }

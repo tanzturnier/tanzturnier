@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 #include "kern/ajs.h"
 #include "kern/stichrunde.h"
+#include "kern/trickbegrenzung.h"
 
 #include "kern/annahmen.h"
 #include "kern/auslosung.h"
@@ -1681,6 +1682,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         }
         for (const auto &p : pruefeSchrittbegrenzung(t, regelnDesTurniers(v, t)))
             h.push_back(satz("Schrittbegrenzung: %1", p.text));
+        for (const auto &p : pruefeTrickbegrenzung(t, regelnDesTurniers(v, t))) // TSO G I 8.3.1
+            h.push_back(p.text);
         break;
     }
     case Ablaufschritt::Qualifikation: {
@@ -2046,6 +2049,7 @@ static bool etwasErfasst(const Runde &r, std::size_t i)
         const int nr = r.startnummern[i];
         if (std::any_of(r.lifts.begin(), r.lifts.end(), [nr](const Liftwertung &l) { return l.startnummer == nr; })
             || std::any_of(r.zettelsummen.begin(), r.zettelsummen.end(), [nr](const Zettelsumme &z) { return z.startnummer == nr; })
+            || std::any_of(r.trickvermerke.begin(), r.trickvermerke.end(), [nr](const Trickvermerk &x) { return x.startnummer == nr; })
             || std::any_of(r.ajs.wertungen.begin(), r.ajs.wertungen.end(), [nr](const AjsEintrag &e) { return e.startnummer == nr; }))
             return true;
     }

@@ -6,14 +6,16 @@
 // spätere Runde übernimmt die Aufstellung der Runde davor, bis sie geändert wird.
 #pragma once
 
+#include "kern/ablaufdefinition.h"
 #include "kern/modell.h"
+#include "kern/regelwerk.h"
 
 #include <string>
 #include <vector>
 
 namespace tz {
 
-// Wettbewerbsart mit Aufstellung: Formation, Formation JMC, Small Group.
+// Wettbewerbsart mit Aufstellung: Formation, Solo-Formation, Formation JMC, Small Group.
 bool hatAufstellung(const Turnier &t);
 
 std::string aktivenschluessel(const Aktiver &a); // DTV-Nummer, sonst der Name
@@ -29,9 +31,12 @@ std::vector<std::string> startende(const Turnier &t, int runde, const Starter &s
 // Setzt sie. Solange es keine Runde gibt, am Starter (Vorgabe der ersten Runde), sonst an der Runde.
 void setzeStartende(Veranstaltung &v, Turnier &t, int runde, int starterId, const std::vector<std::string> &aktive);
 
-// Verstöße gegen Mindest-, Höchst- und Ausländerzahl; leer = in Ordnung oder keine Grenzen bekannt.
-// Formation Standard/Latein zählt Herren und Damen getrennt, sonst alle zusammen.
-std::vector<std::string> pruefeAufstellung(const Turnier &t, const Starter &s, const std::vector<std::string> &aktive);
+// Mindestanteil einer Staatsangehörigkeit für dieses Turnier (TSO 2027 G I 11.12, G II 61.12); nullptr = keiner.
+const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, const Regelwerk &regeln);
+// Verstöße gegen Mindest-, Höchst- und Ausländerzahl der ESV und gegen den Mindestanteil des Regelwerks;
+// leer = in Ordnung oder keine Grenzen bekannt. Formation Standard/Latein zählt Herren und Damen getrennt,
+// sonst alle zusammen. Ohne Nationalität zählt niemand als deutsch, das wird gesondert gemeldet.
+std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &regeln, const Starter &s, const std::vector<std::string> &aktive);
 // Je Team mit Verstoß eine Zeile „Nr. 3 Name: …“, für alle Antretenden vor Runde `runde`.
 std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turnier &t, int runde);
 

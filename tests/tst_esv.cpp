@@ -437,6 +437,18 @@ private slots:
         QCOMPARE(vd(1), 1);
         QCOMPARE(vd(7), 2);
         QCOMPARE(vd(5), 0);
+        {
+            // Trickbegrenzung (G I 8.3.1): gewöhnliche Disqualifikation, die Verwarnung kennt die ESV nicht
+            Veranstaltung w = testturnier();
+            Turnier &u = w.turniere.at(0);
+            u.runden.front().trickvermerke.push_back({1, false});
+            u.runden.back().trickvermerke.push_back({2, true});
+            const QJsonObject d = esv::erzeugeErgebnis(w, 0, o).dokument.object();
+            QCOMPARE(starterMitNr(d, 1).value("ergebnis").toObject().value("vd").toInt(), 0);
+            QCOMPARE(starterMitNr(d, 2).value("ergebnis").toObject().value("vd").toInt(), 3);
+            QVERIFY(d.value("vorkommnisse").toString().contains(QStringLiteral("Nr. 2 disqualifiziert wegen Trickbegrenzung.")));
+            QVERIFY(!d.value("vorkommnisse").toString().contains(QStringLiteral("Nr. 1 ")));
+        }
         QCOMPARE(typ(2), 3);
         QCOMPARE(typ(3), 4);
         QCOMPARE(typ(4), 1);

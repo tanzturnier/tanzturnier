@@ -1,6 +1,7 @@
 #include "aufstellungsdialog.h"
 
 #include "kern/aufstellung.h"
+#include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "anzeigenamen.h"
 #include "sprache.h"
@@ -79,15 +80,16 @@ void AufstellungsDialog::pruefeTeam(int zeile)
     const Starter *s = i ? findeStarter(m_v, i->data(Qt::UserRole).toInt()) : nullptr;
     if (!s)
         return;
-    const auto fehler = pruefeAufstellung(m_v.turniere[static_cast<std::size_t>(m_turnier)], *s, stand(s->id));
+    const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
+    const auto fehler = pruefeAufstellung(t, regelnDesTurniers(m_v, t), *s, stand(s->id));
     i->setText((fehler.empty() ? QString() : QStringLiteral("⚠ ")) + i->data(Qt::UserRole + 1).toString());
     i->setForeground(fehler.empty() ? QBrush() : QBrush(farbe(Farbrolle::Fehler)));
     if (zeile != m_teams->currentRow())
         return;
-    QStringList t{tr("%n Aktive aufgestellt.", nullptr, static_cast<int>(stand(s->id).size()))};
+    QStringList text{tr("%n Aktive aufgestellt.", nullptr, static_cast<int>(stand(s->id).size()))};
     for (const std::string &f : fehler)
-        t << kernText(f);
-    m_befund->setText(s->aufstellung.empty() ? tr("Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV.") : t.join(QLatin1Char('\n')));
+        text << kernText(f);
+    m_befund->setText(s->aufstellung.empty() ? tr("Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV.") : text.join(QLatin1Char('\n')));
     setzeTextrolle(m_befund, fehler.empty() ? Farbrolle::Keine : Farbrolle::Fehler);
 }
 

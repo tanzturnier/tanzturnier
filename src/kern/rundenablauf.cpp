@@ -464,6 +464,9 @@ std::vector<int> disqualifizierteBis(const Turnier &t, int ri)
         for (const Schrittvermerk &x : r.schrittvermerke)
             if (x.disqualifikation)
                 d.push_back(x.startnummer);
+        for (const Trickvermerk &x : r.trickvermerke)
+            if (x.disqualifikation)
+                d.push_back(x.startnummer);
     }
     std::sort(d.begin(), d.end());
     d.erase(std::unique(d.begin(), d.end()), d.end());
@@ -579,7 +582,8 @@ std::vector<int> ohneJedesKreuz(const Runde &r)
         const int nr = r.startnummern[i];
         const auto gilt = [nr](const auto &x) { return x.startnummer == nr; };
         if (erfassteKreuze(r, i) == 0 && std::none_of(r.ausfaelle.begin(), r.ausfaelle.end(), gilt)
-            && std::none_of(r.schrittvermerke.begin(), r.schrittvermerke.end(), gilt)) // mit Verwarnung: hat getanzt
+            && std::none_of(r.schrittvermerke.begin(), r.schrittvermerke.end(), gilt) // mit Verwarnung: hat getanzt
+            && std::none_of(r.trickvermerke.begin(), r.trickvermerke.end(), gilt))
             l.push_back(nr);
     }
     return l;
@@ -588,7 +592,8 @@ std::vector<int> ohneJedesKreuz(const Runde &r)
 bool nachtragAenderbar(const Runde &r, int nr)
 {
     if (std::any_of(r.nachgerueckt.begin(), r.nachgerueckt.end(), [nr](const Nachruecker &x) { return x.fuer == nr; })
-        || std::any_of(r.schrittvermerke.begin(), r.schrittvermerke.end(), [nr](const Schrittvermerk &x) { return x.startnummer == nr && x.disqualifikation; }))
+        || std::any_of(r.schrittvermerke.begin(), r.schrittvermerke.end(), [nr](const Schrittvermerk &x) { return x.startnummer == nr && x.disqualifikation; })
+        || std::any_of(r.trickvermerke.begin(), r.trickvermerke.end(), [nr](const Trickvermerk &x) { return x.startnummer == nr && x.disqualifikation; }))
         return false;
     return std::none_of(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &a) {
         return a.startnummer == nr && (a.art != Ausfallart::NichtAngetreten || a.abTanz > 0 || !a.gruppen.empty());

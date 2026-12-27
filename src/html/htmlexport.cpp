@@ -832,6 +832,10 @@ private:
             for (const Schrittvermerk &x : t.runden[i].schrittvermerke)
                 if (x.disqualifikation)
                     m[x.startnummer] << T("disqualifiziert", "disqualified") + QStringLiteral(" (%1)").arg(rundenName(t, static_cast<int>(i)));
+        for (std::size_t i = 0; i < t.runden.size() && !nochOffen(static_cast<int>(i)); ++i)
+            for (const Trickvermerk &x : t.runden[i].trickvermerke)
+                if (x.disqualifikation)
+                    m[x.startnummer] << T("disqualifiziert", "disqualified") + QStringLiteral(" (%1)").arg(rundenName(t, static_cast<int>(i)));
         // TSO 2027 F I 7.2.4: nur erfasste und weiterhin zulässige Beschlüsse
         // (wie in der ESV-Datei; erfasst wird erst nach dem Endrundenergebnis).
         bool beschluss = false;

@@ -304,7 +304,7 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 
 ### Einzel als Ablauf in der Datei (seit 2026-12-27)
 
-- `dtv-tso-2027` und `wdsf-2027` (Revision 5) beschreiben Einzel als Ablauf `einzel`, WDSF Solo und Synchro Duo/Trio als `einzel-skating` (ohne absolute Wertung). Beide tragen `"fuehrung": "einzel"`.
+- `dtv-tso-2027` und `wdsf-2027` (seit Revision 5) beschreiben Einzel als Ablauf `einzel`, WDSF Solo und Synchro Duo/Trio als `einzel-skating` (ohne absolute Wertung). Beide tragen `"fuehrung": "einzel"`.
 - Die Rechnung bleibt in den gekapselten Bausteinen `einzel-tso-runden@1` bzw. `wdsf-open-runden@1` und `einzel-tso-schnitt@1`. Weicht der Ablauf von dem ab, was der Kern bei dieser Führung tut (anderer Auswahlbaustein, andere Phasennamen, eigene Kreuzvorgabe …), ist er gesperrt.
 - Eine Wertung mit `ajsWerte` ohne eigenen Block `ajs` gilt nach `regeln.ajs`; dann ist `"wertungswahl": "ajs-geltung@1"` Pflicht und die Wertung nur als `weitereWertungen` zulässig.
 - `"ablauf": "implizit"` und Schema 1 werden weiter gelesen: Veranstaltungen tragen ihren Regelstand eingebettet.
@@ -329,7 +329,9 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
-| `teilnehmer` | ja | `{art: paar/einzel/duo/gruppe/mannschaft, einheit: paar/person, startendMin, startendMax, ersatzMax}` |
+| `teilnehmer` | ja | `{art: paar/einzel/duo/gruppe/mannschaft, einheit: paar/person, startendMin, startendMax, ersatzMax, staatsangehoerigkeit}` |
+| `teilnehmer.staatsangehoerigkeit` | nein | `{nation, mindestanteilProzent, startklassen, turnierformen, fundstelle}`: So viele der Startenden müssen diese Nationalität haben, wenn Startklasse **oder** Turnierform genannt ist. Beide müssen in derselben Art vorkommen. Seit 2026-12-27, TSO G I 11.12 |
+| `trickbegrenzung` | nein | `{startklassen, fundstelle}`: Ligen mit begrenzten Figuren. Dort bietet der Ablauf „Trickbegrenzung …“ an. Seit 2026-12-27, TSO G I 8.3.1 |
 | `ablauf`, `ablaufJeForm` | eines davon | Vorgabe-Ablauf bzw. Turnierform → Ablauf. Jede Turnierform braucht einen Ablauf |
 | `bezeichnungen` | nein | `{starter, starterMehrzahl, starterEnglisch, starterMehrzahlEnglisch}`; die englischen Felder optional (seit Schritt 8). Ohne Angabe und in Schema 1: „Paar/Paare“ bzw. „couple/couples“. Siehe „Bezeichnungen“ unten |
 | `wertungsrichter` | nein | `{gerade: true}`: alle `wertungsrichterZulaessig` gerade. Die WR-Zahlen bleiben in `turnierformen` |

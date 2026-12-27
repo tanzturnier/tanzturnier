@@ -1677,6 +1677,11 @@ private slots:
         for (const auto &[n, inhalt] : vorher)
             QVERIFY2(liesRoh(dir.filePath(n)) == inhalt, qPrintable(n));
         t.runden.back().schrittvermerke.clear();
+        t.runden.back().trickvermerke = {{t.runden.back().startnummern.front(), true}}; // ebenso Trickbegrenzung (G I 8.3.1)
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        for (const auto &[n, inhalt] : vorher)
+            QVERIFY2(liesRoh(dir.filePath(n)) == inhalt, qPrintable(n));
+        t.runden.back().trickvermerke.clear();
         t.runden.back().ausfaelle.push_back({t.runden.back().startnummern.back(), 0, Ausfallart::Disqualifikation, false, ""});
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         for (const auto &[n, inhalt] : vorher)
@@ -1684,7 +1689,11 @@ private slots:
         t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         QVERIFY(lies(dir.filePath("turnier-2.html")).contains(QStringLiteral("disqualifiziert")));
-        t.runden.back().ausfaelle.clear(); // sonst passen Wertungen und Feld nicht zusammen
+        t.runden.back().ausfaelle.clear();
+        t.runden.back().trickvermerke = {{t.runden.back().startnummern.front(), true}};
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        QVERIFY(lies(dir.filePath("turnier-2.html")).contains(QStringLiteral("disqualifiziert")));
+        t.runden.back().trickvermerke.clear(); // sonst passen Wertungen und Feld nicht zusammen
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         QVERIFY(lies(dir.filePath("turnier-2.html")).contains(QStringLiteral("Aufstieg durch Beschluss")));
     }

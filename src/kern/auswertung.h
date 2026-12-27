@@ -169,7 +169,7 @@ std::vector<std::string> offenePunkteImTurnier(const Veranstaltung &v, const Tur
 void setzeSchrittvermerk(Runde &r, int startnummer, bool disqualifikation);
 void entferneSchrittvermerk(Runde &r, int startnummer);
 // ESV-Feld vd: 0 ohne, 1 Verwarnung wegen Schrittbegrenzung, 2 Disqualifikation
-// wegen Schrittbegrenzung, 3 gewöhnliche Disqualifikation (Teil C 19).
+// wegen Schrittbegrenzung, 3 gewöhnliche Disqualifikation (Teil C 19), auch die wegen Trickbegrenzung (G I 8.3.1).
 // Disqualifikation geht vor Verwarnung; die wegen Schrittbegrenzung vor der
 // gewöhnlichen, wenn beides vermerkt ist.
 int verwarnungDisqualifikationImTurnier(const Turnier &t, int startnummer);

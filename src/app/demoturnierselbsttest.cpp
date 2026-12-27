@@ -5,6 +5,7 @@
 #include "ablaufseite.h"
 #include "auswahl.h"
 #include "demoturnier.h"
+#include "druckoptionen.h"
 #include "hauptfenster.h"
 #include "turnierfenster.h"
 #include "uebersicht.h"
@@ -16,11 +17,15 @@
 #include "kern/planregeln.h"
 #include "kern/stammdaten.h"
 #include "kern/testmodus.h"
+#include "kern/trickbegrenzung.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 
 #include <QLabel>
+#include <QAction>
 #include <QApplication>
+#include <QComboBox>
+#include <QDialog>
 #include <QDir>
 #include <QPushButton>
 #include <QTabWidget>
@@ -199,6 +204,42 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         pruefe(durch && !t.runden.empty() && istPlatzierungsrunde(t.runden.back()) && t.ablauf.schritt == Ablaufschritt::Wertung,
                QStringLiteral("Demo weiterführen: %1 in einem Zug bis zur Endrunde (%2 Runden) %3")
                    .arg(QString::fromUtf8(name)).arg(t.runden.size()).arg(halt.join(u'|')));
+        if (i == liga && durch) { // Trickbegrenzung (TSO G I 8.3.1) im Dialog: Probe verwarnen, Finale disqualifizieren, beides zurücknehmen
+            AblaufSeite *seite = tf->ablauf();
+            Turnier &lt = const_cast<Turnier &>(t);
+            const int ri = t.ablauf.runde, nr = t.runden[static_cast<std::size_t>(ri)].startnummern.front();
+            const auto dq = [&] { return std::ranges::count(disqualifizierte(t), nr) == 1; };
+            const auto dialog = [&](int ort, bool zurueck, int vorschlag) { // vorschlag: 0 Verwarnung, 1 Disqualifikation
+                bool passt = false;
+                druckoptionenAbfangen() = [&](QDialog &d) {
+                    const auto wahl = d.findChildren<QComboBox *>();
+                    if (wahl.size() != 3)
+                        return false;
+                    wahl[0]->setCurrentIndex(wahl[0]->findData(ort));
+                    wahl[1]->setCurrentIndex(wahl[1]->findData(nr));
+                    passt = wahl[2]->currentIndex() == vorschlag && wahl[2]->isEnabled() == (ort != kTrickProbe);
+                    foto(d, ort == kTrickProbe ? "trickbegrenzung-probe" : "trickbegrenzung-finale");
+                    for (QPushButton *b : d.findChildren<QPushButton *>())
+                        if (b->text() == (zurueck ? AblaufSeite::tr("Vermerk zurücknehmen") : AblaufSeite::tr("Vermerken")) && b->isEnabled() && b->isVisibleTo(&d)) {
+                            b->click();
+                            return d.result() == QDialog::Accepted;
+                        }
+                    return false;
+                };
+                seite->trickAktion()->trigger();
+                druckoptionenAbfangen() = {};
+                return passt;
+            };
+            const auto vermerkeVorher = t.ablauf.vermerke;
+            const bool sichtbar = seite->trickAktion()->isVisible();
+            const bool probe = dialog(kTrickProbe, false, 0) && t.trickProbe.size() == 1 && !dq();
+            const bool finale = dialog(ri, false, 1) && dq() && t.runden[static_cast<std::size_t>(ri)].trickvermerke.size() == 1;
+            const bool weg = dialog(ri, true, 1) && !dq() && dialog(kTrickProbe, true, 0) && t.trickProbe.empty();
+            pruefe(sichtbar && probe && finale && weg && t.ablauf.vermerke.size() == vermerkeVorher.size() + 4,
+                   QStringLiteral("Ablauf: Trickbegrenzung – Probe verwarnt, im Finale Disqualifikation vorgeschlagen, beides zurückgenommen (%1%2%3%4)")
+                       .arg(sichtbar).arg(probe).arg(finale).arg(weg));
+            lt.ablauf.vermerke = vermerkeVorher;
+        }
         f.schliesseTurnierfenster();
     }
     f.uebersichtSeite()->setzeJetzt({});

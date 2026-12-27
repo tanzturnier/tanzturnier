@@ -456,6 +456,12 @@ QJsonObject json(const Runde &r)
                                  {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
         o["schrittvermerke"] = a;
     }
+    if (!r.trickvermerke.empty()) { // G I 8.3.1 (additiv 2026-12-27)
+        QJsonArray a;
+        for (const auto &x : r.trickvermerke)
+            a.append(QJsonObject{{"startnummer", x.startnummer}, {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
+        o["trickvermerke"] = a;
+    }
     if (!r.aufstellungen.empty()) { // Formation, Gruppe (additiv 2026-12-26)
         QJsonArray a;
         for (const auto &x : r.aufstellungen)
@@ -606,6 +612,8 @@ Runde runde(const QJsonValue &v, int format)
         const auto j = e.toObject();
         r.schrittvermerke.push_back({j["startnummer"].toInt(), j["art"].toString() == "Disqualifikation"});
     }
+    for (const auto &e : o["trickvermerke"].toArray())
+        r.trickvermerke.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["art"].toString() == "Disqualifikation"});
     for (const auto &e : o["aufstellungen"].toArray())
         r.aufstellungen.push_back({e.toObject()["starter"].toInt(), texte(e.toObject()["aktive"])});
     r.schnitt = o["schnitt"].toInt();
@@ -997,6 +1005,8 @@ QJsonObject json(const Turnier &t)
             k["genehmigtAm"] = q(t.kombination.genehmigtAm);
         o["kombination"] = k;
     }
+    if (!t.trickProbe.empty()) // Starter mit Verwarnung aus der Probe, G I 8.3.1 (additiv 2026-12-27)
+        o["trickProbe"] = json(t.trickProbe);
     if (t.zeitvorgaben != ZeitvorgabenTurnier{}) // Zeitplan (additiv 2026-12-24)
         o["zeitvorgaben"] = json(t.zeitvorgaben);
     if (t.siegerehrungIst != Istzeit{})
@@ -1092,6 +1102,7 @@ Turnier turnier(const QJsonValue &v)
         t.stichrunden.push_back(std::move(x));
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
+    t.trickProbe = zahlen(o["trickProbe"]);
     const auto sg = o["startgeld"].toObject(); // fehlt in alten Dateien: kein Startgeld
     t.startgeld = std::max<Cent>(0, cent(sg["gebuehr"]));
     t.nachmeldezuschlag = std::max<Cent>(0, cent(sg["nachmeldezuschlag"]));

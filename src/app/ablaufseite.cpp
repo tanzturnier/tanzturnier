@@ -24,6 +24,7 @@
 
 #include "kern/annahmen.h"
 #include "kern/aufstellung.h"
+#include "kern/trickbegrenzung.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
@@ -1184,6 +1185,8 @@ QWidget *AblaufSeite::baueWertung()
     m_ausfallPaar = m_sonderMenue->addAction(tr("Ausfall / Disqualifikation …"));
     m_nichtAngetreten = m_sonderMenue->addAction(tr("Nicht angetreten …"));
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
+    m_trick = m_sonderMenue->addAction(tr("Trickbegrenzung …"));
+    m_trick->setObjectName(QStringLiteral("trickbegrenzung"));
     m_wrAusfall = m_sonderMenue->addAction(tr("Wertungsrichter fällt aus …"));
     m_wrAusfall->setObjectName(QStringLiteral("wrAusfall"));
     m_wrWechselZurueck = m_sonderMenue->addAction(tr("Ausfall eines Wertungsrichters zurücknehmen …"));
@@ -1295,6 +1298,7 @@ QWidget *AblaufSeite::baueWertung()
     connect(m_ausfallPaar, &QAction::triggered, this, &AblaufSeite::ausfallDialog);
     connect(m_nichtAngetreten, &QAction::triggered, this, &AblaufSeite::nichtAngetretenDialog);
     connect(m_schritt, &QAction::triggered, this, &AblaufSeite::schrittDialog);
+    connect(m_trick, &QAction::triggered, this, &AblaufSeite::trickDialog);
     connect(weg, &QPushButton::clicked, this, [this] {
         Runde *r = runde();
         int z = m_ausfaelle->currentRow();
@@ -1306,7 +1310,7 @@ QWidget *AblaufSeite::baueWertung()
             return;
         }
         const int na = static_cast<int>(r->ausfaelle.size());
-        if (z >= na) { // Zeilen nach den Ausfällen: Schrittvermerke
+        if (z >= na) { // Zeilen nach den Ausfällen: Schritt-, dann Trickvermerke
             if (z - na < static_cast<int>(r->schrittvermerke.size())) {
                 const int nr = r->schrittvermerke[static_cast<size_t>(z - na)].startnummer;
                 if (frage(tr("Vermerk entfernen"),
@@ -1314,6 +1318,15 @@ QWidget *AblaufSeite::baueWertung()
                               + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
                           tr("Entfernen")))
                     entferneSchrittvermerkFuer(nr);
+            } else if (const auto k = static_cast<std::size_t>(z - na) - r->schrittvermerke.size(); k < r->trickvermerke.size()) {
+                const Trickvermerk x = r->trickvermerke[k];
+                if (frage(tr("Vermerk entfernen"),
+                          (x.disqualifikation ? tr("Die Disqualifikation von Nr. %1 wegen Trickbegrenzung wird zurückgenommen.")
+                                              : tr("Die Verwarnung von Nr. %1 wegen Trickbegrenzung wird zurückgenommen."))
+                                  .arg(x.startnummer)
+                              + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
+                          tr("Zurücknehmen")))
+                    entferneTrickvermerkFuer(turnier()->ablauf.runde, x.startnummer);
             }
             return;
         }
@@ -2287,6 +2300,9 @@ void AblaufSeite::aktualisiereSonderfaelle()
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
     m_schritt->setVisible(wertung && verbandDesTurniers(*t) != Verband::WDSF); // Regel der TSO
+    // In der Wertung für die Runde, davor (und nachträglich) für die Probe.
+    m_trick->setVisible((s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin || ermittlung || wertung)
+                        && trickregel(*t, regelnDesTurniers(*m_k.v, *t)));
     m_wrAusfall->setVisible(ermittlung || wertung);
     const QString sperre = kernText(gerichtswechselRuecknahmeGesperrt(*t));
     m_wrWechselZurueck->setVisible((ermittlung || wertung) && letzterGerichtswechsel(*t));
@@ -2576,6 +2592,15 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
     return l;
 }
 
+// Die ESV liefert für Solo-Formationen keine Aufstellung: Dort erscheint der Knopf nur, wenn eine da ist.
+static bool aufstellungBedienbar(const Veranstaltung &v, const Turnier &t)
+{
+    return hatAufstellung(t) && (t.wettbewerbsart != "Solo-Formation" || std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
+        const Starter *s = findeStarter(v, m.starterId);
+        return s && !s->aufstellung.empty();
+    }));
+}
+
 void AblaufSeite::aufstellungen()
 {
     Turnier *t = turnier();
@@ -2615,7 +2640,7 @@ bool AblaufSeite::aufstellungGeprueft(int runde)
 void AblaufSeite::fuellePruefung()
 {
     Turnier *t = turnier();
-    m_aufstellungVorher->setVisible(hatAufstellung(*t));
+    m_aufstellungVorher->setVisible(aufstellungBedienbar(*m_k.v, *t));
     const Veranstaltung &v = *m_k.v;
     QStringList wr;
     for (int id : t->wertungsrichterIds)
@@ -3207,7 +3232,7 @@ void AblaufSeite::waehleSolotaenze()
 void AblaufSeite::fuelleRundenermittlung()
 {
     Turnier *t = turnier();
-    m_rundenForm->setRowVisible(m_aufstellungRunde, hatAufstellung(*t));
+    m_rundenForm->setRowVisible(m_aufstellungRunde, aufstellungBedienbar(*m_k.v, *t));
     Runde *r = runde();
     if (!r)
         return;
@@ -3841,6 +3866,9 @@ void AblaufSeite::fuelleWertung()
         m_ausfaelle->addItem(tr("Nr. %1: %2 wegen Schrittbegrenzung")
                                  .arg(s.startnummer)
                                  .arg(s.disqualifikation ? tr("Disqualifikation") : tr("Verwarnung")));
+    for (const Trickvermerk &x : r->trickvermerke)
+        m_ausfaelle->addItem((x.disqualifikation ? tr("Nr. %1: Disqualifikation wegen Trickbegrenzung")
+                                                 : tr("Nr. %1: Verwarnung wegen Trickbegrenzung")).arg(x.startnummer));
     m_schritt->setEnabled(schrittkontrolleFreigegeben());
     m_ausfaelle->setVisible(m_ausfaelle->count() > 0);
     m_vermerkWeg->setVisible(m_ausfaelle->count() > 0);
@@ -5156,6 +5184,142 @@ void AblaufSeite::schrittDialog()
             break;
         }
     vermerkeSchrittbegrenzung(nr, dq);
+}
+
+void AblaufSeite::trageTrickvermerkEin(int ri, int startnummer, bool disqualifikation)
+{
+    Turnier *t = turnier();
+    if (!t || (ri != kTrickProbe && ri >= static_cast<int>(t->runden.size())))
+        return;
+    disqualifikation = disqualifikation && ri != kTrickProbe;
+    setzeTrickvermerk(*t, ri, startnummer, disqualifikation);
+    vermerke(*t, jetzt(), "Turnierleitung",
+             disqualifikation ? satz("%1, Nr. %2: Disqualifikation wegen Trickbegrenzung (TSO G I 8.3.1)", trickOrt(*t, ri), startnummer)
+                              : satz("%1, Nr. %2: Verwarnung wegen Trickbegrenzung (TSO G I 8.3.1)", trickOrt(*t, ri), startnummer));
+    trickGeaendert(ri);
+}
+
+void AblaufSeite::entferneTrickvermerkFuer(int ri, int startnummer)
+{
+    Turnier *t = turnier();
+    if (!t)
+        return;
+    entferneTrickvermerk(*t, ri, startnummer);
+    vermerke(*t, jetzt(), "Turnierleitung", satz("%1, Nr. %2: Vermerk wegen Trickbegrenzung zurückgenommen", trickOrt(*t, ri), startnummer));
+    trickGeaendert(ri);
+}
+
+void AblaufSeite::trickGeaendert(int ri)
+{
+    if (ri != kTrickProbe)
+        wertungGeaendert();
+    geaendert();
+    if (turnier()->ablauf.schritt == Ablaufschritt::Wertung)
+        fuelleWertung();
+    aktualisiereStatus();
+}
+
+void AblaufSeite::trickDialog()
+{
+    Turnier *t = turnier();
+    const Trickregel *regel = t ? trickregel(*t, regelnDesTurniers(*m_k.v, *t)) : nullptr;
+    if (!regel)
+        return;
+    const int ri = t->ablauf.schritt == Ablaufschritt::Wertung && runde() ? t->ablauf.runde : kTrickProbe;
+    QDialog d(this);
+    d.setWindowTitle(tr("Trickbegrenzung"));
+    auto *form = new QFormLayout(&d);
+    auto *wo = new QComboBox(&d);
+    if (ri != kTrickProbe)
+        wo->addItem(kernText(trickOrt(*t, ri)), ri);
+    wo->addItem(tr("Probe"), kTrickProbe);
+    auto *team = new QComboBox(&d);
+    team->setPlaceholderText(tr("bitte wählen"));
+    auto *art = new QComboBox(&d);
+    art->addItems({tr("Verwarnung durch die Turnierleitung"), tr("Disqualifikation")});
+    form->addRow(tr("Festgestellt in"), wo);
+    form->addRow(tr("Formation"), team);
+    form->addRow(tr("Vermerk"), art);
+    auto *vorschlag = new QLabel(&d);
+    vorschlag->setWordWrap(true);
+    vorschlag->setMinimumWidth(380);
+    form->addRow(vorschlag);
+    auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    k->button(QDialogButtonBox::Ok)->setText(tr("Vermerken"));
+    auto *zurueck = k->addButton(tr("Vermerk zurücknehmen"), QDialogButtonBox::ActionRole);
+    form->addRow(k);
+    const auto ort = [wo] { return wo->currentData().toInt(); };
+    const auto vorhanden = [&](int nr) -> std::optional<bool> { // Vermerk an der gewählten Stelle
+        for (const Trickverstoss &x : trickverstoesse(*t, nr))
+            if (x.runde == ort())
+                return x.disqualifikation;
+        return std::nullopt;
+    };
+    const auto zeige = [&] {
+        const bool probe = ort() == kTrickProbe, gewaehlt = team->currentIndex() >= 0;
+        const int nr = team->currentData().toInt();
+        const auto da = gewaehlt ? vorhanden(nr) : std::nullopt;
+        const bool dq = gewaehlt && trickDisqualifikationVorgesehen(*t, ort(), nr);
+        QString text;
+        if (gewaehlt && dq && istPlatzierungsrunde(t->runden[static_cast<std::size_t>(ort())]))
+            text = tr("Verstoß in einer Platzierungsrunde: Disqualifikation (%1).").arg(qs(regel->fundstelle));
+        else if (gewaehlt && dq)
+            text = tr("Schon verwarnt (%1). Zweiter Verstoß im selben Turnier: Disqualifikation (%2).")
+                       .arg(kernText(trickOrt(*t, trickverstoesse(*t, nr).front().runde)), qs(regel->fundstelle));
+        else if (gewaehlt)
+            text = tr("Erster Verstoß in diesem Turnier: Verwarnung (%1).").arg(qs(regel->fundstelle));
+        if (da)
+            text += QLatin1Char('\n') + (*da ? tr("Hier ist schon eine Disqualifikation vermerkt.") : tr("Hier ist schon eine Verwarnung vermerkt."));
+        vorschlag->setText(text);
+        art->setEnabled(!probe);
+        k->button(QDialogButtonBox::Ok)->setEnabled(gewaehlt && (!da || *da != (art->currentIndex() == 1)));
+        zurueck->setVisible(da.has_value());
+    };
+    const auto waehle = [&] { // Vorschlag nach der Regel; die Turnierleitung kann abweichen
+        art->setCurrentIndex(team->currentIndex() >= 0 && trickDisqualifikationVorgesehen(*t, ort(), team->currentData().toInt()) ? 1 : 0);
+        zeige();
+    };
+    const auto fuelle = [&] {
+        const QSignalBlocker still(team);
+        team->clear();
+        std::vector<int> nummern;
+        if (ort() == kTrickProbe) {
+            for (const Meldung &m : t->meldungen)
+                if (m.status != Meldestatus::Abgemeldet)
+                    nummern.push_back(m.startnummer);
+            std::sort(nummern.begin(), nummern.end());
+        } else {
+            nummern = t->runden[static_cast<std::size_t>(ort())].startnummern;
+        }
+        for (int nr : nummern) {
+            const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+            QString text = QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString());
+            const auto bisher = trickverstoesse(*t, nr);
+            if (std::any_of(bisher.begin(), bisher.end(), [](const Trickverstoss &x) { return !x.disqualifikation; }))
+                text += QStringLiteral(" – ") + tr("schon verwarnt");
+            team->addItem(text, nr);
+        }
+        team->setCurrentIndex(-1);
+        waehle();
+    };
+    connect(wo, &QComboBox::currentIndexChanged, &d, fuelle);
+    connect(team, &QComboBox::currentIndexChanged, &d, waehle);
+    connect(art, &QComboBox::currentIndexChanged, &d, zeige);
+    bool weg = false;
+    connect(zurueck, &QPushButton::clicked, &d, [&] { weg = true; d.accept(); });
+    connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    fuelle();
+    const bool ja = fuehreAus(d);
+    if (t->ablauf.schritt == Ablaufschritt::Wertung)
+        fokusErfassung();
+    if (!ja || team->currentIndex() < 0)
+        return;
+    const int nr = team->currentData().toInt();
+    if (weg)
+        entferneTrickvermerkFuer(ort(), nr);
+    else
+        trageTrickvermerkEin(ort(), nr, art->currentIndex() == 1);
 }
 
 void AblaufSeite::beschlussDialog()

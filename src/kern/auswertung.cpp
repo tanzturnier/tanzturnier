@@ -550,6 +550,10 @@ std::vector<int> disqualifizierte(const Turnier &t)
         for (const Schrittvermerk &x : r.schrittvermerke)
             if (x.disqualifikation && std::find(d.begin(), d.end(), x.startnummer) == d.end())
                 d.push_back(x.startnummer);
+    for (const Runde &r : t.runden) // Trickbegrenzung (G I 8.3.1), ebenso
+        for (const Trickvermerk &x : r.trickvermerke)
+            if (x.disqualifikation && std::find(d.begin(), d.end(), x.startnummer) == d.end())
+                d.push_back(x.startnummer);
     return d;
 }
 
@@ -861,6 +865,8 @@ int verwarnungDisqualifikationImTurnier(const Turnier &t, int nr)
         for (const Rundenausfall &a : r.ausfaelle)
             if (a.startnummer == nr && a.art == Ausfallart::Disqualifikation)
                 dq = true;
+        for (const Trickvermerk &x : r.trickvermerke) // Trickbegrenzung: gewöhnliche Disqualifikation
+            dq = dq || (x.startnummer == nr && x.disqualifikation);
     }
     return dqSchritt ? 2 : dq ? 3 : verwarnt ? 1 : 0;
 }

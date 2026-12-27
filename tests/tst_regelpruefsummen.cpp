@@ -52,8 +52,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage a8142a694a0dc9fd4a9982337d79a635827f86c43a58f156d930636ddda9c937.
     // Revision 5 (2026-12-27): Einzel als Ablauf in der Datei statt aus den Regeln abgeleitet;
     // rechnet gleich (tst_vergleichslauf, tst_wertungsarten).
-    {"dtv-tso-2027.json", 5, "d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04",
-     "adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed"},
+    // Revision 5: d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04 /
+    // Rechengrundlage adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed.
+    // Revision 6 (2026-12-27): Mindestanteil deutscher Startender (G I 11.12, G II 61.12) und
+    // Trickbegrenzung (G I 8.3) für Formationen; alles andere unverändert (tst_vergleichslauf).
+    {"dtv-tso-2027.json", 6, "66fbc3b05354aa16a8f3281cfd1aa1988b452efeb81373c9c8cdff61347188e6",
+     "c293fcc766e2630d770e883e51cf33798cfeaa1685679b0909ba3744b2b2067f"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

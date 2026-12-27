@@ -21,6 +21,7 @@
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 #include "kern/stichrunde.h"
+#include "kern/trickbegrenzung.h"
 #include "kern/vorstellung.h"
 #include "kern/zeitplan.h"
 
@@ -558,6 +559,33 @@ private slots:
             for (const Zeile &z : a.zeilen)
                 plaetze << z.zellen[0] + u'/' + z.zellen[1]; // Platz/Nr.
         QCOMPARE(plaetze, (QStringList{"1./1", "2./2", "3./3", "4./4", "5./5", "6./7", "7./6", "8./8"}));
+
+        // Trickbegrenzung (G I 8.3.1): Probe, Verwarnung, Disqualifikation in Ergebnisliste und Turnierbericht
+        QVERIFY(!::textabzug(turnierbericht(v, 0)).contains(QStringLiteral("Trickbegrenzung")));
+        Turnier &x = v.turniere[0];
+        setzeTrickvermerk(x, kTrickProbe, 3, false);
+        setzeTrickvermerk(x, 0, 6, false);
+        setzeTrickvermerk(x, 1, 6, false); // zweiter Verstoß, noch dazu im Kleinen Finale: Hinweis
+        setzeTrickvermerk(x, 2, 5, true);
+        const QStringList soll{"Nr. 3 (Probe): Verwarnung wegen Trickbegrenzung", "Nr. 6 (Vorrunde): Verwarnung wegen Trickbegrenzung",
+                               "Nr. 6 (Kleines Finale): Verwarnung wegen Trickbegrenzung", "Nr. 5 (Großes Finale): Disqualifikation wegen Trickbegrenzung"};
+        const auto abschnitt = [](const Dokument &dok, const QString &titel) {
+            for (const Abschnitt &a : dok.abschnitte)
+                if (a.ueberschrift == titel)
+                    return a.kopfzeilen;
+            return QStringList();
+        };
+        QCOMPARE(abschnitt(ergebnisliste(v, 0), QStringLiteral("Vermerke der Turnierleitung (Trickbegrenzung)")), soll);
+        const QStringList b = abschnitt(turnierbericht(v, 0), QStringLiteral("Trickbegrenzung (Turnierleitung)"));
+        QCOMPARE(b.mid(0, 4), soll);
+        QCOMPARE(b.size(), 5);
+        QVERIFY(b[4].startsWith(QStringLiteral("Hinweis: Startnummer 6: ")));
+        leereFehlendeDruckuebersetzungen();
+        const QString en = ::textabzug(turnierbericht(v, 0, DruckSprache::Englisch), false);
+        QVERIFY2(fehlendeDruckuebersetzungen().isEmpty(), qPrintable(fehlendeDruckuebersetzungen().join(QStringLiteral(" | "))));
+        QVERIFY(en.contains(QStringLiteral("(rehearsal): warning for trick restrictions")));
+        QVERIFY(en.contains(QStringLiteral("disqualification for trick restrictions")));
+        QVERIFY(!en.contains(QStringLiteral("Trickbegrenzung")));
 
         Druckauftrag q;
         q.liste = Liste::QualifiziertePaare;

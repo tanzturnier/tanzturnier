@@ -945,7 +945,7 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
         if (schema2)
             p.nurBekannte(j, W, {"name", "startgruppen", "startklassen", "turnierarten", "turnierformen", "taenzeJeKlasse",
                                  "startklassenJeGruppe", "kommentar", "teilnehmer", "bezeichnungen", "ablauf", "ablaufJeForm",
-                                 "wertungsrichter", "esv", "status", "fundstellen", "regeln"});
+                                 "wertungsrichter", "trickbegrenzung", "esv", "status", "fundstellen", "regeln"});
         else
             p.nurBekannte(j, W, {"name", "startgruppen", "startklassen", "turnierarten", "turnierformen", "taenzeJeKlasse",
                                  "startklassenJeGruppe", "kommentar"});
@@ -1667,7 +1667,7 @@ void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf
                                                              "das Feld zu übergehen"));
     const QString T = W + QStringLiteral(".teilnehmer");
     const QJsonObject t = p.objekt(j, W, "teilnehmer");
-    p.nurBekannte(t, T, {"art", "einheit", "startendMin", "startendMax", "ersatzMax", "kommentar"});
+    p.nurBekannte(t, T, {"art", "einheit", "startendMin", "startendMax", "ersatzMax", "staatsangehoerigkeit", "kommentar"});
     a.teilnehmer.art = p.auswahl(t, T, "art", {"paar", "einzel", "duo", "gruppe", "mannschaft"});
     if (t.contains(QLatin1String("einheit")))
         a.teilnehmer.einheit = p.auswahl(t, T, "einheit", {"paar", "person"});
@@ -1676,6 +1676,38 @@ void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf
     a.teilnehmer.ersatzMax = p.zahl(t, T, "ersatzMax", 0, 0, false);
     if (a.teilnehmer.startendMax > 0 && a.teilnehmer.startendMax < a.teilnehmer.startendMin)
         p.fehl(T + QStringLiteral(".startendMax"), QStringLiteral("kleiner als startendMin"));
+    // Verweise auf Ligen und Turnierformen müssen in derselben Art stehen.
+    const auto verweise = [&](const std::vector<std::string> &namen, const QString &pfad, const char *liste, const char *schluessel) {
+        const QJsonArray l = j.value(QLatin1String(liste)).toArray();
+        for (const std::string &n : namen)
+            if (std::none_of(l.begin(), l.end(), [&](const QJsonValue &x) {
+                    return (schluessel ? x.toObject().value(QLatin1String(schluessel)) : x).toString().toStdString() == n;
+                }))
+                p.fehl(pfad, QStringLiteral("„%1“ steht nicht unter %2 dieser Wettbewerbsart").arg(QString::fromStdString(n), QLatin1String(liste)));
+    };
+    if (t.contains(QLatin1String("staatsangehoerigkeit"))) { // TSO 2027 G I 11.12, G II 61.12
+        const QString S = T + QStringLiteral(".staatsangehoerigkeit");
+        const QJsonObject o = p.objekt(t, T, "staatsangehoerigkeit");
+        p.nurBekannte(o, S, {"nation", "mindestanteilProzent", "startklassen", "turnierformen", "fundstelle", "kommentar"});
+        Staatsangehoerigkeitsregel &r = a.teilnehmer.staatsangehoerigkeit;
+        r.nation = p.text(o, S, "nation");
+        r.mindestanteilProzent = p.zahl(o, S, "mindestanteilProzent", 1);
+        if (r.mindestanteilProzent > 100)
+            p.fehl(S + QStringLiteral(".mindestanteilProzent"), QStringLiteral("größer als 100"));
+        r.startklassen = p.texte(o, S, "startklassen");
+        r.turnierformen = p.texte(o, S, "turnierformen", false);
+        r.fundstelle = p.text(o, S, "fundstelle");
+        verweise(r.startklassen, S + QStringLiteral(".startklassen"), "startklassen", nullptr);
+        verweise(r.turnierformen, S + QStringLiteral(".turnierformen"), "turnierformen", "kuerzel");
+    }
+    if (j.contains(QLatin1String("trickbegrenzung"))) { // TSO G I 8.3, 8.3.1
+        const QString S = W + QStringLiteral(".trickbegrenzung");
+        const QJsonObject o = p.objekt(j, W, "trickbegrenzung");
+        p.nurBekannte(o, S, {"startklassen", "fundstelle", "kommentar"});
+        a.trickbegrenzung.startklassen = p.texte(o, S, "startklassen");
+        a.trickbegrenzung.fundstelle = p.text(o, S, "fundstelle");
+        verweise(a.trickbegrenzung.startklassen, S + QStringLiteral(".startklassen"), "startklassen", nullptr);
+    }
     if (j.contains(QLatin1String("bezeichnungen"))) {
         const QString B = W + QStringLiteral(".bezeichnungen");
         const QJsonObject b = p.objekt(j, W, "bezeichnungen");

@@ -23,6 +23,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
+#include "kern/trickbegrenzung.h"
 
 #include <QDateTime>
 
@@ -288,6 +289,16 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             schritt.kopfzeilen << tx("Hinweis: ") + h;
         schritt.hinweise << tx("Anlage: Protokoll der Kontrollkommission (TSO F I 10.1.3) ☐ beigefügt");
         d.abschnitte << schritt;
+    }
+
+    // TSO G I 8.3.1: Verwarnungen und Disqualifikationen wegen Trickbegrenzung (Formation), C 19.2.
+    if (const QStringList tv = trickvermerkZeilen(t); !tv.isEmpty()) {
+        Abschnitt trick;
+        trick.ueberschrift = tx("Trickbegrenzung (Turnierleitung)");
+        trick.kopfzeilen = tv;
+        for (const Pruefhinweis &h : pruefeTrickbegrenzung(t, regelnDesTurniers(v, t)))
+            trick.kopfzeilen << tx("Hinweis: ") + kernsatz(q(h.text));
+        d.abschnitte << trick;
     }
 
     // Stichrunden (kern/stichrunde.h): Anlass, Ergebnis, Entscheidung.

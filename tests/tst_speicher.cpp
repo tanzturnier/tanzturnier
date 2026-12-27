@@ -978,6 +978,20 @@ private slots:
         QVERIFY(!u.runden.front().schrittvermerke[0].disqualifikation);
         QVERIFY(u.runden.front().schrittvermerke[1].disqualifikation);
 
+        // Trickbegrenzung (G I 8.3.1): Probe am Turnier, sonst an der Runde; alte Dateien ohne die Felder
+        QVERIFY(!json["turniere"].toArray().at(0).toObject().contains("trickProbe"));
+        Veranstaltung tv = beispiel();
+        Turnier &tt = tv.turniere.at(0);
+        tt.trickProbe = {tt.meldungen[1].starterId};
+        tt.runden.front().trickvermerke = {{tt.runden.front().startnummern.front(), false}, {tt.runden.front().startnummern.back(), true}};
+        Veranstaltung tw;
+        QVERIFY(ausJson(nachJson(tv), tw));
+        QCOMPARE(QJsonDocument(nachJson(tw)), QJsonDocument(nachJson(tv)));
+        QCOMPARE(tw.turniere.at(0).trickProbe, tt.trickProbe);
+        QCOMPARE(tw.turniere.at(0).runden.front().trickvermerke.size(), size_t(2));
+        QVERIFY(!tw.turniere.at(0).runden.front().trickvermerke[0].disqualifikation);
+        QVERIFY(tw.turniere.at(0).runden.front().trickvermerke[1].disqualifikation);
+
         Veranstaltung x;
         QVERIFY(ausJson(nachJson(beispiel()), x));
         QCOMPARE(x.turniere.at(0).meldungen[0].sonderstart, Sonderstart::Keine);

@@ -13,6 +13,8 @@
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 #include "kern/testmodus.h"
+#include "kern/trickbegrenzung.h"
+#include "kern/startnummern.h"
 #include "kern/verfahren.h"
 #include "testregelwerk.h"
 
@@ -336,6 +338,148 @@ private slots:
         QVERIFY(dq());
         r.lifts = {{1, "Vortrag", 4}, {1, "Vortrag", 5}, {1, "Vortrag", 6}};
         QVERIFY(!dq());
+    }
+
+    // G I 8.3, 8.3.1: begrenzt nur bis zur Regionalliga, Solo-Formation gar nicht (G II 58.3)
+    void trickregelJeLiga()
+    {
+        const Regelwerk &rw = tso("2027");
+        for (const auto &[liga, gilt] : {std::pair("Landesliga", true), std::pair("Oberliga", true), std::pair("Regionalliga", true),
+                                         std::pair("2. Bundesliga Nord", false), std::pair("1. Bundesliga", false)}) {
+            Turnier t = turnier(8, 6);
+            t.startklasse = liga;
+            QCOMPARE(trickregel(t, rw) != nullptr, gilt);
+            t.wettbewerbsart = "Solo-Formation";
+            QVERIFY(!trickregel(t, rw));
+        }
+    }
+
+    // Probe verwarnt, Vorrunde zweiter Verstoß: Disqualifikation. Kleines und Großes Finale: sofort.
+    void trickbegrenzung()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(8, 6);
+        setzeTrickvermerk(t, kTrickProbe, 2, true); // in der Probe nur Verwarnung
+        QCOMPARE(t.trickProbe, std::vector<int>{2});
+        QVERIFY(disqualifizierte(t).empty());
+        QCOMPARE(verwarnungDisqualifikationImTurnier(t, 2), 0); // nicht der ESV-Wert der Schrittbegrenzung
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        QVERIFY(trickDisqualifikationVorgesehen(t, 0, 2));
+        QVERIFY(!trickDisqualifikationVorgesehen(t, 0, 3));
+        setzeTrickvermerk(t, 0, 3, false);
+        QVERIFY(!trickDisqualifikationVorgesehen(t, 0, 3)); // der eigene Vermerk zählt nicht
+        QVERIFY(pruefeTrickbegrenzung(t, rw).empty());
+        setzeTrickvermerk(t, 0, 2, false);
+        auto h = pruefeTrickbegrenzung(t, rw);
+        QCOMPARE(h.size(), std::size_t(1));
+        QCOMPARE(h[0].text, std::string("Startnummer 2: zweiter Verstoß gegen die Trickbegrenzung im selben Turnier (Vorrunde), nach TSO G I 8.3.1 ist die "
+                                        "Formation zu disqualifizieren"));
+        setzeTrickvermerk(t, 0, 2, true); // ersetzt
+        QCOMPARE(t.runden[0].trickvermerke.size(), std::size_t(2));
+        QVERIFY(pruefeTrickbegrenzung(t, rw).empty());
+        QCOMPARE(disqualifizierte(t), std::vector<int>{2});
+        QCOMPARE(verwarnungDisqualifikationImTurnier(t, 2), 3);
+
+        // Weiter ohne Nr. 2: Sie hat 6 Kreuze, zählt aber nicht mehr. Mehrheit (4 von 6) haben Nr. 1, 3, 4, 5.
+        kreuze(t.runden[0], {6, 6, 5, 4, 4, 3, 1, 1});
+        QCOMPARE(zahlMitMehrheit(schnittanalyse(t, 0, rw)), 4);
+        std::string f;
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 4, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{6, 7, 8}));
+        QCOMPARE(t.runden[2].startnummern, (std::vector<int>{1, 3, 4, 5}));
+
+        // Platzierungsrunden: Disqualifikation ohne vorherige Verwarnung
+        QVERIFY(trickDisqualifikationVorgesehen(t, 1, 7) && trickDisqualifikationVorgesehen(t, 2, 4));
+        setzeTrickvermerk(t, 1, 7, false);
+        h = pruefeTrickbegrenzung(t, rw);
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(h[0].text.find("Platzierungsrunde (Kleines Finale)") != std::string::npos);
+        entferneTrickvermerk(t, 1, 7);
+        // Disqualifikation ohne Vorgeschichte in der Vorrunde
+        entferneTrickvermerk(t, kTrickProbe, 2);
+        QVERIFY(t.trickProbe.empty());
+        h = pruefeTrickbegrenzung(t, rw);
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(h[0].text.find("schon beim ersten Verstoß (Vorrunde)") != std::string::npos);
+        t.startklasse = "1. Bundesliga";
+        h = pruefeTrickbegrenzung(t, rw);
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(h[0].text.find("nicht begrenzt") != std::string::npos);
+    }
+
+    // Wirkung wie jede Disqualifikation nach der Runde (C 19.1): Feld, Plätze, Platzziffern; neben einer Lift-Disqualifikation.
+    void trickDisqualifikationWieJede()
+    {
+        const Regelwerk &rw = tso("2027");
+        for (const int wo : {0, 1, 2}) {
+            const int nr = wo == 0 ? 4 : wo == 1 ? 7 : 2;
+            const auto lauf = [&](bool trick) {
+                Turnier t = turnier(8, 6);
+                const auto disqualifiziere = [&](int ri) {
+                    if (ri != wo)
+                        return;
+                    if (trick)
+                        setzeTrickvermerk(t, ri, nr, true);
+                    else
+                        t.runden[static_cast<std::size_t>(ri)].ausfaelle.push_back({nr, 1, Ausfallart::Disqualifikation, false, "erfunden", {}});
+                };
+                if (!legeErsteRundeAn(t, true, rw))
+                    return t;
+                kreuze(t.runden[0], {6, 6, 5, 4, 4, 3, 1, 1});
+                disqualifiziere(0);
+                if (!legeNaechsteRundeAn(t, 0, zahlMitMehrheit(schnittanalyse(t, 0, rw)), Rundenart::Endrunde, rw) || t.runden.size() != 3)
+                    return t;
+                t.runden[1].wertungen = {{{2, 2, 2, 2, 2, 2}, {1, 1, 1, 1, 1, 1}, {3, 3, 3, 3, 3, 3}}};
+                t.runden[2].wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 2, 2, 2, 2, 2}, {3, 3, 3, 3, 3, 3}, {4, 4, 4, 4, 4, 4}}};
+                if (t.runden[2].startnummern.size() == 5)
+                    t.runden[2].wertungen[0].push_back({5, 5, 5, 5, 5, 5});
+                disqualifiziere(1);
+                disqualifiziere(2);
+                return t;
+            };
+            const Turnier a = lauf(true), b = lauf(false);
+            QCOMPARE(a.runden.size(), std::size_t(3));
+            for (std::size_t i = 0; i < 3; ++i)
+                QCOMPARE(a.runden[i].startnummern, b.runden[i].startnummern);
+            const Gesamtergebnis ga = gesamtergebnisImTurnier(a, rw), gb = gesamtergebnisImTurnier(b, rw);
+            QCOMPARE(ga.zeilen.size(), std::size_t(8));
+            QCOMPARE(gb.zeilen.size(), std::size_t(8));
+            for (std::size_t i = 0; i < 8; ++i) {
+                QCOMPARE(ga.zeilen[i].startnummer, gb.zeilen[i].startnummer);
+                QCOMPARE(ga.zeilen[i].platz, gb.zeilen[i].platz);
+                QCOMPARE(ga.zeilen[i].status, gb.zeilen[i].status);
+                QCOMPARE(ga.zeilen[i].geschlagen, gb.zeilen[i].geschlagen);
+                if (ga.zeilen[i].startnummer == nr)
+                    QCOMPARE(ga.zeilen[i].status, Ergebnisstatus::Disqualifiziert);
+            }
+            const auto pa = platzziffern(a, rw), pb = platzziffern(b, rw);
+            QCOMPARE(pa.size(), std::size_t(8));
+            for (std::size_t i = 0; i < pa.size(); ++i) {
+                QCOMPARE(pa[i].zehntel, pb[i].zehntel);
+                if (pa[i].startnummer == nr)
+                    QCOMPARE(pa[i].zehntel, 80); // letzter Platz des Turniers (G I 20.5)
+            }
+            QCOMPARE(verwarnungDisqualifikationImTurnier(a, nr), verwarnungDisqualifikationImTurnier(b, nr));
+        }
+        // Lift (gewöhnliche Disqualifikation) und Trick für dieselbe Formation: Jede lässt sich für sich zurücknehmen.
+        Turnier t = turnier(3, 6);
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        t.runden[0].ausfaelle.push_back({1, 0, Ausfallart::Disqualifikation, false, "Lift", {}});
+        setzeTrickvermerk(t, 0, 1, true);
+        QCOMPARE(disqualifizierte(t), std::vector<int>{1});
+        QCOMPARE(verwarnungDisqualifikationImTurnier(t, 1), 3);
+        entferneTrickvermerk(t, 0, 1);
+        QCOMPARE(disqualifizierte(t), std::vector<int>{1});
+        setzeTrickvermerk(t, 0, 1, true);
+        t.runden[0].ausfaelle.clear();
+        QCOMPARE(disqualifizierte(t), std::vector<int>{1});
+        entferneTrickvermerk(t, 0, 1);
+        QVERIFY(disqualifizierte(t).empty());
+        // Abmelden nimmt die Vermerke mit, sonst erbt sie die nächste Formation mit der Nummer
+        setzeTrickvermerk(t, kTrickProbe, 2, false);
+        setzeTrickvermerk(t, 0, 2, false);
+        entferneMeldung(t, 2);
+        QVERIFY(t.trickProbe.empty() && t.runden[0].trickvermerke.empty());
     }
 
     void stichrunden()

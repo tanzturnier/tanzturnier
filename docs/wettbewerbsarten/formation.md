@@ -354,10 +354,19 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 | F-A11 | Wer disqualifiziert ist oder abgebrochen hat, tanzt in keiner weiteren Runde. | C 19.1 |
 | F-A12 | Beim Lift-Verstoß zählen nur die unteren Wertungsrichter; „Mehrzahl“ heißt mehr als die Hälfte. | G I 17.6 |
 | F-A13 | Bei höchstens fünf Formationen beginnt das Ligaturnier mit dem Finale. Der Text „Finale mit allen Startern der Vorrunde“ lässt sich auch so lesen, dass vorher eine Vorrunde getanzt wird. | G I 15.3.3 |
+| F-A14 | 50 % Deutsche: Die Liga ist die Startklasse des Turniers. Ligaturnier der 1. Bundesliga (LT1) und Deutsche Meisterschaft zählen immer dazu, dort startet nur die 1. Bundesliga. | G I 10.2, 11.12, G II 60.2, 61.12 |
+| F-A15 | Gezählt wird je Runde, wer dort startet; Ersatz zählt nicht. Bei ungerader Zahl wird aufgerundet (13 Startende: 7 Deutsche). | G I 11.12, G II 61.12 |
+| F-A16 | Maßgeblich ist die eine Nationalität aus der Aufstellung der ESV („GER“). Fehlt sie, zählt die Person nicht als deutsch, und das Programm meldet sie eigens. | G I 11.12, G II 61.12 |
+| F-A17 | Ohne Aufstellung wird nichts geprüft. Für Solo-Formationen liefert die ESV bisher keine; die Prüfung greift dort erst, wenn eine da ist. | – |
+| F-A18 | „Platzierungsrunde“ ist jede Runde mit Plätzen: Kleines und Großes Finale, Endrunde. | G I 8.3.1, 15.1.1 |
+| F-A19 | Die Probe zählt als höchstens ein Verstoß und führt nur zur Verwarnung. | G I 8.3.1 |
+| F-A20 | Die Disqualifikation wegen Trickbegrenzung wirkt wie jede andere nach der Runde: Wertungen bleiben, die Formation tanzt nicht weiter. In der ESV wäre sie eine gewöhnliche (`vd` 3). Eine Verwarnung gilt nur in diesem Turnier. | G I 8.3.1, C 19.1 |
 
 Abgleich am 2026-12-27 mit der Synopse „Einführung RJS bei Formationen“ (SK-Beschluss vom 21.10.2025, gültig ab 01.01.2026, `91_2026-01-01_…_TOP_03.04_SK-07-2025.pdf`): Wertungsgebiete, Punkte 1–10, Lift, Zuordnung per Los, Kreuzvorgaben, Majorität, Stichrunden und WR-Zahlen stimmen mit dem Ablauf überein. Zu F-A2 (Rechenweg der unteren WR) und F-A6 (sieben im Finale) enthält sie keine Begründung und kein Beispiel; beides bleibt offen.
 
-Trainer und Musikthema stehen in den Stammdaten des Teams und erscheinen in der Videoausgabe. Noch nicht umgesetzt: Aufstellung mit Ersatz, die ESV-Datei (das Programm lehnt sie mit Meldung ab).
+Trainer und Musikthema stehen in den Stammdaten des Teams und erscheinen in der Videoausgabe. Trickbegrenzung (Revision 6): `trickbegrenzung` im Regelwerk nennt die Ligen (bis Regionalliga), Kern `src/kern/trickbegrenzung.h`. Sie steht neben der Lift-Disqualifikation (17.6), die weiter ein gewöhnlicher Ausfall ist; jede lässt sich für sich zurücknehmen.
+
+Noch nicht umgesetzt: die ESV-Datei (das Programm lehnt sie mit Meldung ab).
 
 ## 11. WDSF-Formation: Umsetzung, Belege und Annahmen (Stand 2026-12-24)
 

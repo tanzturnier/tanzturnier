@@ -1132,6 +1132,11 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
                 if (x.disqualifikation)
                     vk += (vk.empty() ? "" : "\n")
                           + satz("%1: Nr. %2 disqualifiziert wegen Schrittbegrenzung.", rundenName(t_, static_cast<int>(&r - t_.runden.data())), x.startnummer);
+        for (const Runde &r : t_.runden)
+            for (const Trickvermerk &x : r.trickvermerke)
+                if (x.disqualifikation)
+                    vk += (vk.empty() ? "" : "\n")
+                          + satz("%1: Nr. %2 disqualifiziert wegen Trickbegrenzung.", rundenName(t_, static_cast<int>(&r - t_.runden.data())), x.startnummer);
         for (const Vermerk &m : t_.ablauf.vermerke)
             if (m.art == "Wertungsgericht" || m.art == "Chairperson")
                 vk += (vk.empty() ? "" : "\n") + m.text;
