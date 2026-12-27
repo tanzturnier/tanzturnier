@@ -1,6 +1,7 @@
 #include "esv/esvbestand.h"
 #include "demo.h"
 #include "diagnose/flugschreiber.h"
+#include "assistent/bruecke.h"
 #include "diagnose/waechter.h"
 #include "diagnoseanbindung.h"
 #include "demoturnier.h"
@@ -119,6 +120,9 @@ int main(int argc, char *argv[])
     // Zweiter Prozess ohne Fenster, der bei Absturz und Hänger berichtet (docs/diagnose.md).
     if (argc > 1 && qstrcmp(argv[1], tz::Bewacht::kSchalter) == 0)
         return tz::waechterProzess(argc, argv, QStringLiteral(TANZTURNIER_VERSION));
+    // Vom KI-Programm gestartet: MCP über Standardein- und -ausgabe, ohne Fenster (ADR-37).
+    if (argc > 1 && qstrcmp(argv[1], tz::assistent::kSchalter) == 0)
+        return tz::assistent::assistentProzess(argc, argv, QStringLiteral(TANZTURNIER_VERSION));
 #ifdef Q_OS_WIN
     // Ohne Konsole schreibt Qt Meldungen sonst nur in den Debugger-Kanal
     // (OutputDebugString) – auch wenn stderr in eine Datei umgeleitet ist.
