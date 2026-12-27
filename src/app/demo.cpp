@@ -3711,6 +3711,83 @@ std::vector<int> erwartetesFeld(const Turnier &t, const Runde &r, int anzahl, bo
     return feld;
 }
 
+// Solo und Synchro Duo Standard/Latein (TSO F III): Turnierdaten, geführter Durchlauf
+// mit Kreuzen und Skating, Bezeichnungen in der Oberfläche und in der Ergebnisliste.
+void soloTestlauf(const Veranstaltung &vorlage, const QString &bildPfad)
+{
+    for (const char *art : {"SoloStdLat", "Synchro Duo"}) {
+        const bool solo = std::string(art) == "SoloStdLat";
+        Veranstaltung w = vorlage;
+        w.datumVon = w.datumBis = "2027-03-06";
+        w.regelwerk = {};
+        w.regelwerk.tso = "2027";
+        w.starter.clear();
+        Turnier &x = w.turniere[0];
+        x.meldungen.clear();
+        x.runden.clear();
+        x.ablauf = {};
+        x.titel.clear();
+        x.datum = "2027-03-06";
+        x.wettbewerbsart = art;
+        x.turnierform = "OT";
+        x.startgruppe = "Hauptgruppe";
+        x.startklasse = "C";
+        x.turnierart = "Latein";
+        x.taenze = {"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+        Kontext kw;
+        kw.v = &w;
+        kw.regelwerk = findeRegelwerk(Verband::DTV, "2027");
+        kw.geaendert = [] {};
+        {
+            TurnierSeite seite(kw);
+            seite.zeige(0);
+            const auto waehle = [&](const char *klasse) {
+                for (QComboBox *b : seite.findChildren<QComboBox *>())
+                    if (b->findData(QStringLiteral("B/A/S")) >= 0) {
+                        b->setCurrentIndex(b->findData(QString::fromLatin1(klasse)));
+                        emit b->activated(b->currentIndex());
+                    }
+            };
+            waehle("E");
+            const std::size_t e = x.taenze.size();
+            waehle("D");
+            const std::size_t d = x.taenze.size();
+            waehle("B/A/S");
+            pruefe(e == 1 && d == 4 && x.taenze.size() == 5 && x.startklasse == "B/A/S",
+                   QStringLiteral("%1: Tänze folgen der Startklasse (E einer, D vier, B/A/S fünf)").arg(QLatin1String(art)));
+        }
+        legeTeststarterAn(w, 0, 13, solo ? StarterArt::Einzel : StarterArt::Paar);
+        AblaufSeite s(kw, nullptr);
+        QStringList text;
+        s.setzeRueckfrage([](const QString &, const QString &) { return true; });
+        s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+        s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
+        s.setzeStartwert(3);
+        s.zeige(0);
+        const bool lief = s.laufeBisEndrunde();
+        QStringList sichtbar;
+        for (const QLabel *l : s.findChildren<QLabel *>())
+            if (l->isVisibleTo(&s))
+                sichtbar << l->text();
+        const QString alles = sichtbar.join(u'\n');
+        pruefe(lief && x.runden.size() >= 2 && istPlatzierungsrunde(x.runden.back()) && !istAjsRunde(x.runden.back())
+                   && !alles.contains(QRegularExpression(QStringLiteral("\\bPaare?n?\\b"))) && !alles.contains(QStringLiteral("F I ")),
+               QStringLiteral("%1: geführt bis zur Endrunde, ohne „Paar“ und ohne Fundstelle F I in der Anzeige %2")
+                   .arg(QLatin1String(art), text.join(QStringLiteral("; "))));
+        if (!bildPfad.isEmpty()) {
+            s.resize(1200, 800);
+            s.grab().save(QFileInfo(bildPfad).dir().filePath(solo ? QStringLiteral("solo-stdlat.png") : QStringLiteral("synchro-duo.png")));
+            QList<Dokument> blaetter;
+            const int letzte = static_cast<int>(x.runden.size()) - 1;
+            for (const auto &[liste, runde] : {std::pair{Liste::Startliste, -1}, std::pair{Liste::Wertungsrichterzettel, 0},
+                                               std::pair{Liste::Wertungsrichterzettel, letzte}, std::pair{Liste::Ergebnisliste, -1}})
+                if (Dokument d = erzeuge(w, {liste, 0, runde}); d.fehler.isEmpty())
+                    blaetter << d;
+            speicherePdf(blaetter, QFileInfo(bildPfad).dir().filePath(solo ? QStringLiteral("solo-stdlat.pdf") : QStringLiteral("synchro-duo.pdf")));
+        }
+    }
+}
+
 // Formations-WM im Testmodus: geführt vom Check-in bis zum Finale, absolute Wertung in jeder
 // Runde. Gleichstände an der Grenze ändern die Feldgröße (bei 8 Formationen in 2 %, bei 13 in
 // 7 % der Läufe); geprüft wird deshalb jedes Feld gegen die Punkte, nicht gegen feste Zahlen.
@@ -3933,6 +4010,7 @@ void testmodusTest(const QString &bildPfad)
                QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
     }
     formationTestlauf(v);
+    soloTestlauf(v, bildPfad);
     if (!bildPfad.isEmpty()) {
         liste.resize(1200, 500);
         liste.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-startliste.png")));

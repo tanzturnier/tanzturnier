@@ -148,7 +148,8 @@ QString anzeigeTitel(const Turnier &t, int index)
         return anzeigeBezeichnung(original);
     }
     QStringList teile;
-    for (const std::string *s : {&t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t);
+    for (const std::string *s : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
         if (!s->empty())
             teile << qs(*s);
     return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
@@ -1563,25 +1564,32 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
             passe(t->startklasse, wa->startklassen);
             passe(t->turnierart, arten);
             if (const Turnierart *art = wa->turnierart(t->turnierart))
-                setzeTaenze(*t, wa->taenzeFuer(art->name, t->startklasse, t->startgruppe));
+                setzeTaenze(*t, wa->taenzeVorgabe(art->name, t->startklasse, t->startgruppe));
         }
     } else if (box == m_turnierform) {
         t->turnierform = wert;
     } else if (box == m_startgruppe) {
         // WDSF Solo und Synchro: Juvenile I tanzt weniger Tänze. Nur wenn die Tänze bisher die der alten Gruppe waren.
         const Wettbewerbsart *wa = wettbewerbsart();
-        const auto alt = wa ? wa->taenzeFuer(t->turnierart, t->startklasse, t->startgruppe) : std::vector<std::string>{};
+        const auto alt = wa ? wa->taenzeVorgabe(t->turnierart, t->startklasse, t->startgruppe) : std::vector<std::string>{};
         t->startgruppe = wert;
-        const auto neu = wa ? wa->taenzeFuer(t->turnierart, t->startklasse, wert) : alt;
+        const auto neu = wa ? wa->taenzeVorgabe(t->turnierart, t->startklasse, wert) : alt;
         if (neu != alt && t->taenze == alt)
             setzeTaenze(*t, neu);
     } else if (box == m_startklasse) {
+        // Solo und Synchro Duo (TSO F III 72.2): Die E-Klasse tanzt einen Tanz, die anderen alle ihrer Klasse.
+        const Wettbewerbsart *wa = wettbewerbsart();
+        const bool wieVorgabe = wa && wa->mitTanzwahl() && t->runden.empty()
+                                && (t->taenze == wa->taenzeVorgabe(t->turnierart, t->startklasse, t->startgruppe)
+                                    || wa->taenzeAnzahl(t->turnierart, t->startklasse, t->startgruppe) > 0);
         t->startklasse = wert;
+        if (wieVorgabe && wa->turnierart(t->turnierart))
+            setzeTaenze(*t, wa->taenzeVorgabe(t->turnierart, t->startklasse, t->startgruppe));
     } else if (box == m_turnierart) {
         t->turnierart = wert;
         const Wettbewerbsart *wa = wettbewerbsart();
         if (const Turnierart *art = wa ? wa->turnierart(wert) : nullptr)
-            setzeTaenze(*t, wa->taenzeFuer(art->name, t->startklasse, t->startgruppe));
+            setzeTaenze(*t, wa->taenzeVorgabe(art->name, t->startklasse, t->startgruppe));
     }
     fuelleAuswahl();
     fuelleTaenze();
@@ -3047,12 +3055,12 @@ void EndrundeSeite::aktualisiereAuswertung()
         ok->setForeground(farbe(Farbrolle::Erfolg));
     }
     for (const auto &h : hinweise)
-        new QListWidgetItem(kernText(h), m_meldungen);
+        new QListWidgetItem(regelText(*m_k.v, *t, kernText(h)), m_meldungen);
     QString grund;
     const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund, r);
     m_legende->setText(m_ergebnis->legende());
     m_legende->setVisible(!m_legende->text().isEmpty());
-    m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : kernText(grund));
+    m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : regelText(*m_k.v, *t, kernText(grund)));
 }
 
 void EndrundeSeite::leereTanz(int tanz)

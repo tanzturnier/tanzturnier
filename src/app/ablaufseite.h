@@ -416,6 +416,8 @@ private:
     QWidget *m_unterlagenFeld;
     // Startwarnungen: Kasten mit Reparaturaktionen; pulst dreimal, wenn etwas neu auffällt.
     void setzeZettelAbweichung(const QString &text);
+    QString regelsatz(const QString &deutsch) const;
+    QString regelsatz(const std::string &deutsch) const;
     QString folgerundenText(const Turnier &t) const; // Knopf „Weiter“ in der Qualifikation
     void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
     void pulse(bool an);

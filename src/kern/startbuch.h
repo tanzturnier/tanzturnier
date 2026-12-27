@@ -54,6 +54,9 @@ using Aufstiegstabellenwahl = std::function<const Aufstiegstabelle *(const std::
 // Startgruppe, Klasse angegeben, kein Breitensport/keine Formation. WDSF,
 // Breitensport und Formationen haben keinen.
 bool hatStartbuchbezug(const Veranstaltung &v, const Turnier &t);
+// Tanzt das Turnier die Klasse aus dem Startbuch? Auch in einer zusammen
+// durchgeführten („B“ in „B/A/S“, TSO F III 71.6, 71.7), wenn das Regelwerk sie führt.
+bool klasseGehoertZum(const Veranstaltung &v, const Turnier &t, const std::string &startklasse);
 
 Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &b, int starterId,
                                   const Aufstiegstabellenwahl &tabelle = {});

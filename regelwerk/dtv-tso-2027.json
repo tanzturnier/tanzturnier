@@ -7,10 +7,10 @@
  "gueltigBis": "",
  "quelle": "DTV TSO Fassung ab 01.01.2027 (PDF, Stand Dezember 2026); Online-TSO https://tso.turnierprotokoll.de/",
  "basiertAuf": "",
- "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Formation und Solo-Formation",
- "stand": "2026-12-26",
- "revision": 5,
- "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Weitere Wettbewerbsarten (Solo, Synchro Duo, Mannschaft) sind noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E-Klasse mit einem frei gewählten Tanz nicht abgebildet), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md.",
+ "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Solo und Synchro Duo (Standard, Latein), Formation und Solo-Formation",
+ "stand": "2026-12-27",
+ "revision": 6,
+ "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Die Wettbewerbsart Mannschaft ist noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E-Klasse mit einem frei gewählten Tanz nicht abgebildet), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md. Revision 6 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) mit eigenen Regeln an der Art; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/solo-synchro-dtv.md.",
  "regeln": {
   "runden": {
    "tabelle": [
@@ -1070,6 +1070,502 @@
    "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1"],
    "esv": {"wettbewerbsart": "Duo", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
+  },
+  {
+   "name": "SoloStdLat",
+   "startgruppen": [
+    "Unter 8",
+    "Kinder I",
+    "Kinder II",
+    "Kinder",
+    "Junioren I",
+    "Junioren II",
+    "Jugend",
+    "Hauptgruppe",
+    "Hauptgruppe II",
+    "Senioren I",
+    "Senioren II",
+    "Senioren III",
+    "Senioren IV",
+    "Senioren V"
+   ],
+   "startklassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "turnierformen": [
+    {
+     "kuerzel": "DM",
+     "name": "Deutsche Meisterschaft",
+     "wertungsrichterMin": 7,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [7],
+     "wertungsrichterGenehmigungMoeglich": false,
+     "klassen": [
+      {"startgruppen": ["Kinder I", "Kinder II"], "klassen": ["C"]},
+      {"startgruppen": ["Junioren I", "Junioren II"], "klassen": ["B"]},
+      {"startgruppen": ["Jugend"], "klassen": ["A"]},
+      {"startgruppen": ["Hauptgruppe", "Senioren I", "Senioren II", "Senioren III", "Senioren IV"], "klassen": ["A/S"]},
+      {"startgruppen": ["Senioren V"], "klassen": ["S"]}
+     ],
+     "kommentar": "F III 73.2, D 8.1.2.1; I. Ordnung"
+    },
+    {
+     "kuerzel": "RM",
+     "name": "Regionale Meisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [7, 5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["D", "C", "B", "A", "S", "A/S", "B/A/S"]}]
+    },
+    {
+     "kuerzel": "LM",
+     "name": "Landesmeisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [7, 5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["D", "C", "B", "A", "S", "A/S", "B/A/S"]}],
+     "kommentar": "F III 73.3; I. Ordnung"
+    },
+    {
+     "kuerzel": "OT",
+     "name": "Offenes Turnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["D", "C", "B", "A", "S", "A/S", "B/A/S"]}],
+     "kommentar": "F III 73.4; I. Ordnung"
+    },
+    {
+     "kuerzel": "IT",
+     "name": "Internationales Turnier",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "EL",
+     "name": "Einladungsturnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 3],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "ET",
+     "name": "Einzeltanzwettbewerb",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 3],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["E"]}],
+     "kommentar": "F III 73.5; II. Ordnung, nicht aufstiegsrelevant"
+    }
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "E", "turnierart": "Standard", "ohne": [], "anzahl": 1},
+    {"klasse": "E", "turnierart": "Latein", "ohne": [], "anzahl": 1},
+    {"klasse": "D", "turnierart": "Standard", "ohne": ["Wiener Walzer"]},
+    {"klasse": "D", "turnierart": "Latein", "ohne": ["Paso Doble"]}
+   ],
+   "startklassenJeGruppe": [
+    {"startgruppe": "Unter 8", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Kinder I", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Kinder II", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Kinder", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Junioren I", "klassen": ["E", "D", "C", "B"]},
+    {"startgruppe": "Junioren II", "klassen": ["E", "D", "C", "B"]},
+    {"startgruppe": "Jugend", "klassen": ["E", "D", "C", "B", "A"]},
+    {"startgruppe": "Hauptgruppe", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Hauptgruppe II", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Senioren I", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Senioren II", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Senioren III", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Senioren IV", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Senioren V", "klassen": ["E", "D", "C", "S"], "turnierart": "Standard"}
+   ],
+   "zusammenlegungen": {
+    "startgruppen": [{"name": "Kinder", "aus": ["Unter 8", "Kinder I", "Kinder II"], "fundstelle": "F III 70.6", "nichtBei": ["DM"]}],
+    "startklassen": [
+     {"name": "A/S", "aus": ["A", "S"], "kommentar": "Deutsche Meisterschaften Hauptgruppe und Senioren I bis IV (73.2)."},
+     {"name": "B/A/S", "aus": ["B", "A", "S"], "fundstelle": "F III 71.7", "nichtBei": ["DM"]}
+    ]
+   },
+   "teilnehmer": {"art": "einzel"},
+   "bezeichnungen": {"starter": "Solist", "starterMehrzahl": "Solisten", "starterEnglisch": "soloist", "starterMehrzahlEnglisch": "soloists"},
+   "ablauf": "einzel",
+   "fundstellen": ["TSO F III 70", "TSO F III 71", "TSO F III 72.2", "TSO F III 73", "TSO F III 75.5", "TSO D 8.1"],
+   "esv": {
+    "wettbewerbsart": "Solo",
+    "wertungstyp": {"auswahl": "K", "platzierung": "P"},
+    "kommentar": "Annahme: Schlüssel wie bei JMC, die Disziplin steht in der Turnierart (Std/Lat); in der Schnittstelle nicht dokumentiert."
+   },
+   "regeln": {
+    "kommentar": "Nur, was TSO F Teil III anders regelt oder anders nummeriert; alles Übrige gilt wie in „regeln“. Vierte Zwischenrunde ab 80 (75.5.1.1). Keine Sternchenregel und kein Equality-Pilot für Solo und Synchro Duo.",
+    "runden": {
+     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}]
+    },
+    "pausen": {"pflichtFormen": ["DM"]},
+    "sternchen": {"vorhanden": false, "formen": [], "tabelle": []},
+    "equality": null,
+    "fundstellen": {
+     "stichrundePflicht": "F III 75.5.6.1",
+     "stichrundeAlleTaenze": "F III 75.5.6.2",
+     "stichrundeGeteilt": "F III 75.5.6.3",
+     "generalLookPause": "F III 75.5.5",
+     "pauseZwischenRunden": "F III 75.5.1.3",
+     "verwarnungSchrittbegrenzung": "F III 78.2.2",
+     "disqualifikationSchritt": "F III 78.2.3/78.2.4",
+     "zweiteVerwarnungSchritt": "F III 78.2.3",
+     "aufstiegDurchBeschluss": "F III 76.2.4",
+     "beschlussErsatzbestaetigung": "F III 76.2.4.3"
+    },
+    "doppelstart": {
+     "kommentar": "Tabellen 74.3.1 und 74.3.2; Unter 8 bis Junioren I. Für zusammen durchgeführte Startgruppen genügt die Berechtigung für eine der enthaltenen. Klassenausnahmen 76.1.12.1/.3/.5.",
+     "ausgeschlosseneKlassen": ["E"],
+     "matrix": [
+      {"einstufung": "Unter 8", "startberechtigt": ["Unter 8", "Kinder I", "Kinder II", "Junioren I"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Kinder I", "startberechtigt": ["Kinder I", "Kinder II", "Junioren I"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Kinder II", "startberechtigt": ["Kinder II", "Junioren I"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Junioren I", "startberechtigt": ["Junioren I", "Junioren II"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Junioren II", "startberechtigt": ["Junioren II", "Jugend"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Jugend", "startberechtigt": ["Jugend", "Hauptgruppe"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Hauptgruppe", "startberechtigt": ["Hauptgruppe"], "fundstelle": "F III 74.3.1, 74.3.2"},
+      {"einstufung": "Hauptgruppe II", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II", "Senioren I"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren II", "startberechtigt": ["Senioren I", "Senioren II"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren III", "startberechtigt": ["Senioren II", "Senioren III"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren IV", "startberechtigt": ["Senioren III", "Senioren IV"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren V", "startberechtigt": ["Senioren IV", "Senioren V"], "fundstelle": "F III 74.3.2"}
+     ],
+     "klassenausnahmen": [
+      {
+       "einstufungen": ["Unter 8", "Kinder I", "Kinder II"],
+       "klasse": "C",
+       "startgruppe": "Junioren I",
+       "startklasse": "B",
+       "fundstelle": "F III 76.1.12.1"
+      },
+      {"einstufungen": ["Junioren II"], "klasse": "B", "startgruppe": "Jugend", "startklasse": "A", "fundstelle": "F III 76.1.12.3"},
+      {"einstufungen": ["Jugend"], "klasse": "A", "startgruppe": "Hauptgruppe", "startklasse": "S", "fundstelle": "F III 76.1.12.5"}
+     ],
+     "meisterschaftsformen": ["DM", "RM", "LM"],
+     "fundstellen": {"doppelstart": "F III 74.3", "ausgeschlosseneKlassen": "F III 74.3", "nachmeldung": "C 12.4.1"}
+    },
+    "kombiniert": {
+     "kommentar": "75.1/75.2, Ergebnis 76.1.10. 75.1.1 und 75.1.2 verweisen auf 76.1.7, gemeint ist 76.1.10.",
+     "hoechstens": 2,
+     "gruppenfolge": [
+      "Unter 8",
+      "Kinder I",
+      "Kinder II",
+      "Junioren I",
+      "Junioren II",
+      "Jugend",
+      "Hauptgruppe",
+      "Hauptgruppe II",
+      "Senioren I",
+      "Senioren II",
+      "Senioren III",
+      "Senioren IV",
+      "Senioren V"
+     ],
+     "ueberEineGruppeMitAusnahme": true,
+     "klassenpaare": [["C", "B"], ["B", "A"], ["A", "S"]],
+     "gesamtergebnisKlasse": "hoehere",
+     "altersbereiche": [
+      {
+       "name": "Kinder bis Jugend",
+       "startgruppen": ["Unter 8", "Kinder I", "Kinder II", "Junioren I", "Junioren II", "Jugend"],
+       "gesamtergebnisGruppe": "aeltere",
+       "fundstelle": "F III 76.1.10.1"
+      },
+      {
+       "name": "Hauptgruppe und Senioren",
+       "startgruppen": ["Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III", "Senioren IV", "Senioren V"],
+       "gesamtergebnisGruppe": "juengere",
+       "fundstelle": "F III 76.1.10.2"
+      }
+     ],
+     "genehmigungPflicht": true,
+     "fundstellen": {
+      "kombiniert": "F III 75.1",
+      "antrag": "F III 75.2.2",
+      "hoechstens": "F III 75.2.3",
+      "startgruppen": "F III 75.2.4",
+      "startklassen": "F III 75.2.5",
+      "entscheidung": "F III 75.2.6",
+      "genehmigung": "F III 75.2.7",
+      "ergebnis": "F III 76.1.10"
+     }
+    }
+   },
+   "fundstellenErsatz": [
+    ["F I 6.5.4.4, 6.7.3", "F III 75.5.4.3, 75.7.3"],
+    ["F I 6.7.3, 6.5.4.4", "F III 75.7.3, 75.5.4.3"],
+    ["F I 6.5.4.6, 6.7.3", "F III 75.5.4.4, 75.7.3"],
+    ["F I 6.5.1.4 und 6.5.5", "F III 75.5.1.3 und 75.5.5"],
+    ["F I 6.1/6.2", "F III 75.1/75.2"],
+    ["F I 6.5.4.3", "F III 75.5.4.2"],
+    ["F I 6.5.4.4", "F III 75.5.4.3"],
+    ["F I 6.5.4.5", "F III 75.5.4.3"],
+    ["F I 6.5.4.6", "F III 75.5.4.4"],
+    ["F I 6.5.1.4", "F III 75.5.1.3"],
+    ["F I 6.", "F III 75."],
+    ["F I 7.", "F III 76."],
+    ["F I 10", "F III 78"],
+    ["F I 5.3", "F III 74.3"]
+   ]
+  },
+  {
+   "name": "Synchro Duo",
+   "startgruppen": [
+    "Unter 8",
+    "Kinder I",
+    "Kinder II",
+    "Kinder",
+    "Junioren I",
+    "Junioren II",
+    "Junioren I/II",
+    "Jugend",
+    "Hauptgruppe",
+    "Hauptgruppe II",
+    "Senioren I",
+    "Senioren II",
+    "Senioren III",
+    "Senioren IV",
+    "Senioren V"
+   ],
+   "startklassen": ["E", "D", "C", "B", "A", "S", "B/A", "B/A/S"],
+   "turnierarten": [
+    {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
+    {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
+   ],
+   "turnierformen": [
+    {
+     "kuerzel": "RM",
+     "name": "Regionale Meisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [7, 5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["D", "C", "B", "A", "S", "B/A", "B/A/S"]}]
+    },
+    {
+     "kuerzel": "LM",
+     "name": "Landesmeisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [7, 5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["D", "C", "B", "A", "S", "B/A", "B/A/S"]}],
+     "kommentar": "F III 73.3; I. Ordnung"
+    },
+    {
+     "kuerzel": "OT",
+     "name": "Offenes Turnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["D", "C", "B", "A", "S", "B/A", "B/A/S"]}],
+     "kommentar": "F III 73.4; I. Ordnung"
+    },
+    {
+     "kuerzel": "IT",
+     "name": "Internationales Turnier",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "EL",
+     "name": "Einladungsturnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 3],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "ET",
+     "name": "Einzeltanzwettbewerb",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 3],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [{"klassen": ["E"]}],
+     "kommentar": "F III 73.5; II. Ordnung, nicht aufstiegsrelevant"
+    }
+   ],
+   "taenzeJeKlasse": [
+    {"klasse": "E", "turnierart": "Standard", "ohne": [], "anzahl": 1},
+    {"klasse": "E", "turnierart": "Latein", "ohne": [], "anzahl": 1},
+    {"klasse": "D", "turnierart": "Standard", "ohne": ["Wiener Walzer"]},
+    {"klasse": "D", "turnierart": "Latein", "ohne": ["Paso Doble"]}
+   ],
+   "startklassenJeGruppe": [
+    {"startgruppe": "Unter 8", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Kinder I", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Kinder II", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Kinder", "klassen": ["E", "D", "C"]},
+    {"startgruppe": "Junioren I", "klassen": ["E", "D", "C", "B"]},
+    {"startgruppe": "Junioren II", "klassen": ["E", "D", "C", "B"]},
+    {"startgruppe": "Junioren I/II", "klassen": ["E", "D", "C", "B"]},
+    {"startgruppe": "Jugend", "klassen": ["E", "D", "C", "B", "A", "B/A"]},
+    {"startgruppe": "Hauptgruppe", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Hauptgruppe II", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Senioren I", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Senioren II", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Senioren III", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Senioren IV", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Senioren V", "klassen": ["E", "D", "C", "S"], "turnierart": "Standard"}
+   ],
+   "zusammenlegungen": {
+    "startgruppen": [
+     {"name": "Kinder", "aus": ["Unter 8", "Kinder I", "Kinder II"], "fundstelle": "F III 70.7"},
+     {"name": "Junioren I/II", "aus": ["Junioren I", "Junioren II"], "fundstelle": "F III 70.7"}
+    ],
+    "startklassen": [
+     {"name": "B/A", "aus": ["B", "A"], "fundstelle": "F III 71.6"},
+     {"name": "B/A/S", "aus": ["B", "A", "S"], "fundstelle": "F III 71.7"}
+    ]
+   },
+   "teilnehmer": {"art": "duo"},
+   "bezeichnungen": {
+    "starter": "Synchro Duo",
+    "starterMehrzahl": "Synchro Duos",
+    "starterEnglisch": "synchro duo",
+    "starterMehrzahlEnglisch": "synchro duos"
+   },
+   "ablauf": "einzel",
+   "fundstellen": ["TSO F III 70", "TSO F III 71", "TSO F III 72.2", "TSO F III 73", "TSO F III 75.5", "TSO D 8.1"],
+   "esv": {
+    "wettbewerbsart": "Duo",
+    "wertungstyp": {"auswahl": "K", "platzierung": "P"},
+    "kommentar": "Annahme: Schlüssel wie bei JMC, die Disziplin steht in der Turnierart (Std/Lat); in der Schnittstelle nicht dokumentiert."
+   },
+   "regeln": {
+    "kommentar": "Nur, was TSO F Teil III anders regelt oder anders nummeriert; alles Übrige gilt wie in „regeln“. Vierte Zwischenrunde ab 80 (75.5.1.1). Keine Sternchenregel und kein Equality-Pilot für Solo und Synchro Duo.",
+    "runden": {
+     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}]
+    },
+    "pausen": {"pflichtFormen": []},
+    "sternchen": {"vorhanden": false, "formen": [], "tabelle": []},
+    "equality": null,
+    "fundstellen": {
+     "stichrundePflicht": "F III 75.5.6.1",
+     "stichrundeAlleTaenze": "F III 75.5.6.2",
+     "stichrundeGeteilt": "F III 75.5.6.3",
+     "generalLookPause": "F III 75.5.5",
+     "pauseZwischenRunden": "F III 75.5.1.3",
+     "verwarnungSchrittbegrenzung": "F III 78.2.2",
+     "disqualifikationSchritt": "F III 78.2.3/78.2.4",
+     "zweiteVerwarnungSchritt": "F III 78.2.3",
+     "aufstiegDurchBeschluss": "F III 76.2.4",
+     "beschlussErsatzbestaetigung": "F III 76.2.4.3"
+    },
+    "doppelstart": {
+     "kommentar": "Tabellen 74.3.1 und 74.3.2; Unter 8 bis Junioren I. Für zusammen durchgeführte Startgruppen genügt die Berechtigung für eine der enthaltenen. Klassenausnahmen 76.1.12.1/.3/.5.",
+     "ausgeschlosseneKlassen": ["E"],
+     "matrix": [
+      {"einstufung": "Unter 8", "startberechtigt": ["Unter 8", "Kinder I", "Kinder II", "Junioren I"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Kinder I", "startberechtigt": ["Kinder I", "Kinder II", "Junioren I"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Kinder II", "startberechtigt": ["Kinder II", "Junioren I"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Junioren I", "startberechtigt": ["Junioren I", "Junioren II"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Junioren II", "startberechtigt": ["Junioren II", "Jugend"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Jugend", "startberechtigt": ["Jugend", "Hauptgruppe"], "fundstelle": "F III 74.3.1"},
+      {"einstufung": "Hauptgruppe", "startberechtigt": ["Hauptgruppe"], "fundstelle": "F III 74.3.1, 74.3.2"},
+      {"einstufung": "Hauptgruppe II", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II", "Senioren I"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren II", "startberechtigt": ["Senioren I", "Senioren II"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren III", "startberechtigt": ["Senioren II", "Senioren III"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren IV", "startberechtigt": ["Senioren III", "Senioren IV"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren V", "startberechtigt": ["Senioren IV", "Senioren V"], "fundstelle": "F III 74.3.2"}
+     ],
+     "klassenausnahmen": [
+      {
+       "einstufungen": ["Unter 8", "Kinder I", "Kinder II"],
+       "klasse": "C",
+       "startgruppe": "Junioren I",
+       "startklasse": "B",
+       "fundstelle": "F III 76.1.12.1"
+      },
+      {"einstufungen": ["Junioren II"], "klasse": "B", "startgruppe": "Jugend", "startklasse": "A", "fundstelle": "F III 76.1.12.3"},
+      {"einstufungen": ["Jugend"], "klasse": "A", "startgruppe": "Hauptgruppe", "startklasse": "S", "fundstelle": "F III 76.1.12.5"}
+     ],
+     "meisterschaftsformen": ["RM", "LM"],
+     "fundstellen": {"doppelstart": "F III 74.3", "ausgeschlosseneKlassen": "F III 74.3", "nachmeldung": "C 12.4.1"}
+    },
+    "kombiniert": {
+     "kommentar": "75.1/75.2, Ergebnis 76.1.10. 75.1.1 und 75.1.2 verweisen auf 76.1.7, gemeint ist 76.1.10.",
+     "hoechstens": 2,
+     "gruppenfolge": [
+      "Unter 8",
+      "Kinder I",
+      "Kinder II",
+      "Junioren I",
+      "Junioren II",
+      "Jugend",
+      "Hauptgruppe",
+      "Hauptgruppe II",
+      "Senioren I",
+      "Senioren II",
+      "Senioren III",
+      "Senioren IV",
+      "Senioren V"
+     ],
+     "ueberEineGruppeMitAusnahme": true,
+     "klassenpaare": [["C", "B"], ["B", "A"], ["A", "S"]],
+     "gesamtergebnisKlasse": "hoehere",
+     "altersbereiche": [
+      {
+       "name": "Kinder bis Jugend",
+       "startgruppen": ["Unter 8", "Kinder I", "Kinder II", "Junioren I", "Junioren II", "Jugend"],
+       "gesamtergebnisGruppe": "aeltere",
+       "fundstelle": "F III 76.1.10.1"
+      },
+      {
+       "name": "Hauptgruppe und Senioren",
+       "startgruppen": ["Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III", "Senioren IV", "Senioren V"],
+       "gesamtergebnisGruppe": "juengere",
+       "fundstelle": "F III 76.1.10.2"
+      }
+     ],
+     "genehmigungPflicht": true,
+     "fundstellen": {
+      "kombiniert": "F III 75.1",
+      "antrag": "F III 75.2.2",
+      "hoechstens": "F III 75.2.3",
+      "startgruppen": "F III 75.2.4",
+      "startklassen": "F III 75.2.5",
+      "entscheidung": "F III 75.2.6",
+      "genehmigung": "F III 75.2.7",
+      "ergebnis": "F III 76.1.10"
+     }
+    }
+   },
+   "fundstellenErsatz": [
+    ["F I 6.5.4.4, 6.7.3", "F III 75.5.4.3, 75.7.3"],
+    ["F I 6.7.3, 6.5.4.4", "F III 75.7.3, 75.5.4.3"],
+    ["F I 6.5.4.6, 6.7.3", "F III 75.5.4.4, 75.7.3"],
+    ["F I 6.5.1.4 und 6.5.5", "F III 75.5.1.3 und 75.5.5"],
+    ["F I 6.1/6.2", "F III 75.1/75.2"],
+    ["F I 6.5.4.3", "F III 75.5.4.2"],
+    ["F I 6.5.4.4", "F III 75.5.4.3"],
+    ["F I 6.5.4.5", "F III 75.5.4.3"],
+    ["F I 6.5.4.6", "F III 75.5.4.4"],
+    ["F I 6.5.1.4", "F III 75.5.1.3"],
+    ["F I 6.", "F III 75."],
+    ["F I 7.", "F III 76."],
+    ["F I 10", "F III 78"],
+    ["F I 5.3", "F III 74.3"]
+   ]
   }
  ],
  "bausteine": {
@@ -2780,6 +3276,62 @@
     ]
    },
    "kommentar": "Nr. 6 und 7 je zwei Kreuze: Nach der Vorrunde mit höchstens zwölf Startern ist die Endrunde mit sieben möglich (I 60.5.3); die Turnierleitung wählt sie."
+  },
+  {
+   "name": "Solo Standard/Latein: 8 Solisten, 5 WR, Vorrunde und Endrunde mit 6",
+   "ablauf": "einzel",
+   "wettbewerbsart": "SoloStdLat",
+   "turnierform": "LM",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 5,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 0],
+       [1, 1, 0, 1, 1],
+       [0, 0, 1, 0, 0],
+       [0, 0, 0, 0, 1]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [[[2, 1, 1, 1, 3], [1, 2, 3, 2, 1], [3, 3, 2, 3, 2], [4, 4, 4, 4, 4], [5, 5, 5, 5, 5], [6, 6, 6, 6, 6]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "endrunde"],
+    "plaetze": [
+     {"startnummer": 1, "platz": 1},
+     {"startnummer": 2, "platz": 2},
+     {"startnummer": 3, "platz": 3},
+     {"startnummer": 4, "platz": 4},
+     {"startnummer": 5, "platz": 5},
+     {"startnummer": 6, "platz": 6}
+    ]
+   },
+   "kommentar": "Je Wertungsrichter 6 Kreuze (F III 75.5.4.4, 7 bis 12 Starter): Nr. 1 bis 4 mit 5, Nr. 5 und 6 mit 4, Nr. 7 und 8 mit 1. Endrunde: Nr. 1 hat drei Einsen (Mehrheit auf Platz 1). Für Platz 2 zählen Einsen und Zweien: Nr. 2 vier, Nr. 3 zwei; Nr. 2 vor Nr. 3."
+  },
+  {
+   "name": "Synchro Duo: 3 Duos, 3 WR, nur Endrunde",
+   "ablauf": "einzel",
+   "wettbewerbsart": "Synchro Duo",
+   "turnierform": "OT",
+   "starter": [1, 2, 3],
+   "wertungsrichter": 3,
+   "runden": [{"phase": "endrunde", "wertungen": [[[1, 1, 2], [2, 3, 1], [3, 2, 3]]]}],
+   "erwartet": {
+    "folge": ["endrunde"],
+    "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}]
+   },
+   "kommentar": "Höchstens sechs Duos: Endrunde mit allen (F III 75.5.4.3). Nr. 1 zwei Einsen; Platz 2: Nr. 2 zweimal 2 oder besser, Nr. 3 einmal."
   }
  ]
 }

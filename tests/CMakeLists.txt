@@ -87,6 +87,8 @@ tz_test(tst_wdsfarten daten)
 # Zulässige Wertungen je Runde, Übergänge nach der Wertung, Einzel als Ablauf der Regeldatei
 tz_test(tst_wertungsarten daten)
 tz_test(tst_jmc daten)
+# Solo und Synchro Duo Standard/Latein (TSO F Teil III)
+tz_test(tst_solosynchro esvnetz esv daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
 target_compile_definitions(tst_nachweis PRIVATE TZ_WURZEL="${PROJECT_SOURCE_DIR}")

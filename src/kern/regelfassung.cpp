@@ -40,6 +40,7 @@ bool verbandAusKennung(const std::string &s, Verband &v)
 
 bool registriereRegelwerk(Regelwerk r, std::string *fehler)
 {
+    r.bildeVarianten(); // Herkunft und Prüfsumme stehen jetzt fest
     Verband v;
     if (!verbandAusKennung(r.verband, v)) {
         if (fehler)
@@ -307,7 +308,7 @@ const Regelwerk &regelnDerVeranstaltung(const Veranstaltung &v, Verband verband)
 
 const Regelwerk &regelnDesTurniers(const Veranstaltung &v, const Turnier &t)
 {
-    return regelnDerVeranstaltung(v, verbandDesTurniers(t));
+    return regelnDerVeranstaltung(v, verbandDesTurniers(t)).fuerWettbewerbsart(t.wettbewerbsart);
 }
 
 std::string regelwerkFehlt(const Veranstaltung &v, const Turnier &t)

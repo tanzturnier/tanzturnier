@@ -58,7 +58,8 @@ std::string turnierTitel(const Turnier &t)
         return original.toStdString();
     }
     std::string s;
-    for (const std::string *teil : {&t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t);
+    for (const std::string *teil : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
         if (!teil->empty())
             s += (s.empty() ? "" : " ") + *teil;
     return s.empty() ? satz("Turnier %1", t.id) : s;

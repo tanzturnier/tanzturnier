@@ -52,8 +52,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage a8142a694a0dc9fd4a9982337d79a635827f86c43a58f156d930636ddda9c937.
     // Revision 5 (2026-12-27): Einzel als Ablauf in der Datei statt aus den Regeln abgeleitet;
     // rechnet gleich (tst_vergleichslauf, tst_wertungsarten).
-    {"dtv-tso-2027.json", 5, "d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04",
-     "adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed"},
+    // Revision 5: d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04 /
+    // Rechengrundlage adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed.
+    // Revision 6 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) als eigene
+    // Arten mit eigenen Regeln; alles andere unverändert (tst_vergleichslauf).
+    {"dtv-tso-2027.json", 6, "46beec95951776232c1fe21051e1adaeec8bc496fd4d9659ce49101787d6dd47",
+     "9cf82c2858f63e5821c3686a691eb7a13ffac50e3e1194f190841bd8066899a2"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

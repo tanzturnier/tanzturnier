@@ -1005,7 +1005,13 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
 
 QString kernsatz(const QString &deutsch)
 {
-    return t_sprache == DruckSprache::Englisch ? mitBezeichnung(uebersetzeKernsatz(deutsch)) : deutsch;
+    if (t_sprache == DruckSprache::Englisch)
+        return mitBezeichnung(uebersetzeKernsatz(deutsch));
+    if (t_bezeichnung.fundstellenErsatz.empty())
+        return deutsch;
+    Starterbezeichnung b = t_bezeichnung; // eigene Fundstellen der Art (TSO F III)
+    b.nurMehrzahl = true;
+    return QString::fromStdString(mitStarterbezeichnung(deutsch.toStdString(), b, false));
 }
 
 QString ordnungszahl(const QString &zahl)

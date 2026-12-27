@@ -92,8 +92,16 @@ QString esvLigaLang(const QString &schluessel)
     return s;
 }
 
-bool esvIstJmc(const QString &wettbewerbsart)
+bool esvIstSoloDuoStdLat(const QString &wettbewerbsart, const QString &turnierart)
 {
+    return (wettbewerbsart == QLatin1String("Solo") || wettbewerbsart == QLatin1String("Duo"))
+           && (turnierart == QLatin1String("Std") || turnierart == QLatin1String("Lat"));
+}
+
+bool esvIstJmc(const QString &wettbewerbsart, const QString &turnierart)
+{
+    if (esvIstSoloDuoStdLat(wettbewerbsart, turnierart))
+        return false;
     static const QStringList arten{QStringLiteral("FormationJMC"), QStringLiteral("SmallGroup"), QStringLiteral("Solo"),
                                    QStringLiteral("SoloMaennlich"), QStringLiteral("SoloWeiblich"), QStringLiteral("Duo")};
     return arten.contains(wettbewerbsart);
@@ -105,8 +113,10 @@ bool esvIstGruppe(const QString &wettbewerbsart)
            || wettbewerbsart == QLatin1String("SmallGroup");
 }
 
-QString esvWettbewerbsartIntern(const QString &schluessel)
+QString esvWettbewerbsartIntern(const QString &schluessel, const QString &turnierart)
 {
+    if (esvIstSoloDuoStdLat(schluessel, turnierart))
+        return schluessel == QLatin1String("Duo") ? QStringLiteral("Synchro Duo") : QStringLiteral("SoloStdLat");
     if (schluessel.isEmpty() || schluessel == QLatin1String("Einzel"))
         return QStringLiteral("Einzel");
     if (schluessel == QLatin1String("FormationStdLat"))
@@ -139,7 +149,8 @@ QString esvTurnierformIntern(const EsvTurnier &t)
 
 QString esvTurnierKurz(const EsvTurnier &t)
 {
-    return QStringList{esvWettbewerbsartLang(t.wettbewerbsart), esvStartgruppeLang(t.startgruppe), esvLigaLang(t.startklasseLiga),
+    const bool synchro = t.wettbewerbsart == QLatin1String("Duo") && esvIstSoloDuoStdLat(t.wettbewerbsart, t.turnierart);
+    return QStringList{synchro ? QStringLiteral("Synchro Duo") : esvWettbewerbsartLang(t.wettbewerbsart), esvStartgruppeLang(t.startgruppe), esvLigaLang(t.startklasseLiga),
                        esvTurnierartLang(t.turnierart)}
         .join(QLatin1Char(' '))
         .simplified();
@@ -158,6 +169,8 @@ bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund)
         arten = {QStringLiteral("Std"), QStringLiteral("Lat"), QStringLiteral("Kmb")};
     else if (art == QLatin1String("FormationStdLat"))
         arten = {QStringLiteral("Std"), QStringLiteral("Lat")};
+    else if (esvIstSoloDuoStdLat(art, t.turnierart))
+        return true;
     else if (esvIstJmc(art))
         arten = {QStringLiteral("JMC"), QStringLiteral("Jazz")};
     else
@@ -358,6 +371,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
     });
     QHash<int, int> turnierIndex; // ESV-Turnier-ID → Index in v.turniere
     QSet<int> gruppenturniere; // Formation, Small Group: Starter sind Teams
+    QStringList ohneSoloDuo; // Solo/Synchro Duo Standard/Latein, ohne dass das Regelwerk sie führt
     QStringList ohneAblauf; // JMC-Turniere, für die das Regelwerk keinen Ablauf führt
     for (const EsvTurnier &et : sortiert) {
         if (!auswahl.isEmpty() && !auswahl.contains(et.id))
@@ -372,8 +386,9 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.id = naechsteId(v.turniere);
         t.titel = ss(et.titel);
         const QString art = et.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : et.wettbewerbsart;
-        const bool einzel = art == QLatin1String("Einzel"), jmc = esvIstJmc(art);
-        t.wettbewerbsart = ss(esvWettbewerbsartIntern(art));
+        const bool einzel = art == QLatin1String("Einzel"), jmc = esvIstJmc(art, et.turnierart),
+                   soloDuo = esvIstSoloDuoStdLat(art, et.turnierart);
+        t.wettbewerbsart = ss(esvWettbewerbsartIntern(art, et.turnierart));
         t.turnierform = ss(esvTurnierformIntern(et));
         t.startgruppe = ss(esvStartgruppeLang(et.startgruppe));
         t.startklasse = ss(esvLigaLang(et.startklasseLiga));
@@ -388,8 +403,12 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.ablauf.turnierrang = et.turnierrang == 1 ? "I" : et.turnierrang == 2 ? "II" : "";
         const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
         if (w)
-            t.taenze = w->taenzeFuer(t.turnierart, t.startklasse);
-        if (!einzel) {
+            t.taenze = w->taenzeVorgabe(t.turnierart, t.startklasse, t.startgruppe);
+        if (soloDuo && !w)
+            ohneSoloDuo << kurz;
+        if (w && w->taenzeAnzahl(t.turnierart, t.startklasse, t.startgruppe) > 0)
+            b.hinweise << L::tr("%1: Die E-Klasse tanzt nur einen Tanz. Welchen, steht nicht in der ESV; bitte in den Turnierdaten wählen.").arg(kurz);
+        if (!einzel && !soloDuo) {
             // Formation und JMC zeigen eine Choreografie je Runde.
             if (t.taenze.empty())
                 t.taenze = {"Vortrag"};
@@ -430,6 +449,10 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         v.turniere.push_back(std::move(t));
         ++b.turniere;
     }
+    if (!ohneSoloDuo.isEmpty())
+        b.hinweise << L::tr("Solo und Synchro Duo Standard/Latein (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte "
+                            "Regelwerk führt diese Wettbewerbsarten nicht; zum Durchführen bitte die TSO 2027 wählen.")
+                          .arg(ohneSoloDuo.join(QStringLiteral(", ")));
     if (!ohneAblauf.isEmpty())
         b.hinweise << L::tr("JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen "
                             "bitte die TSO 2027 wählen.")
@@ -696,7 +719,9 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
 
 QString esvWettbewerbsartSchluessel(const Turnier &t)
 {
-    return t.wettbewerbsart.empty() ? QStringLiteral("Einzel")
+    return t.wettbewerbsart == "SoloStdLat" ? QStringLiteral("Solo")
+           : t.wettbewerbsart == "Synchro Duo" ? QStringLiteral("Duo")
+           : t.wettbewerbsart.empty() ? QStringLiteral("Einzel")
            : t.wettbewerbsart == "Formation" ? QStringLiteral("FormationStdLat") : QString::fromStdString(t.wettbewerbsart);
 }
 

@@ -775,7 +775,7 @@ void RundenSeite::aktualisiereAuswertung()
         if (sa.vorschlag >= 0)
             mehrheitText = tr("%1 kommen weiter: %2")
                                .arg(sa.optionen[static_cast<size_t>(sa.vorschlag)].paare)
-                               .arg(kernText(sa.optionen[static_cast<size_t>(sa.vorschlag)].begruendung));
+                               .arg(regelText(*m_k.v, *t, kernText(sa.optionen[static_cast<size_t>(sa.vorschlag)].begruendung)));
         else
             mehrheitText = tr("Die Regel lässt keinen eindeutigen Schnitt zu. Die Turnierleitung entscheidet.");
     }
@@ -1029,7 +1029,7 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
         if (fehler) {
             QStringList l;
             for (const auto &h : hinweise)
-                l << kernText(h);
+                l << regelText(*m_k.v, *t, kernText(h));
             *fehler = l.join(QLatin1Char('\n'));
         }
         return false;

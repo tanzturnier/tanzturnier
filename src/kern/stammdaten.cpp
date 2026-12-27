@@ -764,7 +764,7 @@ std::string wertungsrichterEntfernenGesperrt(const Veranstaltung &v, int id)
             continue;
         std::string titel = t.titel;
         if (titel.empty())
-            for (const std::string &x : {t.startgruppe, t.startklasse, t.turnierart})
+            for (const std::string &x : {artzusatz(t), t.startgruppe, t.startklasse, t.turnierart})
                 if (!x.empty())
                     titel += (titel.empty() ? "" : " ") + x;
         if (titel.empty())

@@ -613,7 +613,7 @@ QString rundenKuerzel(const Turnier &t, int ri)
 QString klassenText(const Turnier &t)
 {
     QStringList teile;
-    for (const auto &s : {t.startgruppe, t.startklasse, t.turnierart})
+    for (const auto &s : {artzusatz(t), t.startgruppe, t.startklasse, t.turnierart})
         if (!s.empty())
             teile << q(s);
     return bezeichnung(teile.isEmpty() ? turnierBezeichnung(t) : teile.join(u' '));
@@ -1739,7 +1739,7 @@ QString turnierBezeichnung(const Turnier &t)
     if (!t.titel.empty())
         return q(t.titel);
     QStringList teile;
-    for (const auto &s : {t.startgruppe, t.startklasse, t.turnierart})
+    for (const auto &s : {artzusatz(t), t.startgruppe, t.startklasse, t.turnierart})
         if (!s.empty())
             teile << q(s);
     if (!t.turnierform.empty())

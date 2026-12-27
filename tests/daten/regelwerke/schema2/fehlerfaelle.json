@@ -180,7 +180,7 @@
    "erwartet": "Feld ablaeufe.mannschaftskampf.begegnungen: unbekannt (in Schema 2 nicht zulässig)"
   },
   {
-   "regel": "Regeln je Art noch nicht umgesetzt",
+   "regel": "Regeln je Art: nur bekannte Blöcke",
    "basis": "einzel-dtv.json",
    "aenderungen": [
     {
@@ -189,10 +189,12 @@
       0,
       "regeln"
      ],
-     "wert": {}
+     "wert": {
+      "schalter": {}
+     }
     }
    ],
-   "erwartet": "Feld wettbewerbsarten[0].regeln: Regeln je Wettbewerbsart sind in diesem Programmstand noch nicht umgesetzt"
+   "erwartet": "Feld wettbewerbsarten[0].regeln.schalter: unbekannt (in Schema 2 nicht zulässig)"
   },
   {
    "regel": "Falscher Typ",

@@ -335,7 +335,15 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `wertungsrichter` | nein | `{gerade: true}`: alle `wertungsrichterZulaessig` gerade. Die WR-Zahlen bleiben in `turnierformen` |
 | `esv` | nein | `{wettbewerbsart, wertungstyp{sichtung, auswahl, platzierung}, stichrunde}` |
 | `status`, `fundstellen` | nein | – |
-| `regeln` | – | Regeln je Art sind noch nicht umgesetzt. Die Datei wird abgelehnt, statt das Feld zu übergehen |
+| `regeln` | – | eigene Regeln der Art, siehe „Eigene Regeln einer Art“ |
+| `fundstellenErsatz` | – | Liste `[von, nach]`: Fundstellen in festen Texten des Programms („F I 6.“ → „F III 75.“); die längste passende gewinnt |
+| `zusammenlegungen` | – | `startgruppen[]`, `startklassen[]` mit `name`, `aus` (mindestens zwei), `fundstelle` und `nichtBei` (Turnierformen). Mit Fundstelle weist die Prüfung auf eine getrennte Ausschreibung hin, ohne ist es nur eine Auswahl |
+
+### Eigene Regeln einer Art (seit 2026-12-27)
+
+- `wettbewerbsarten[].regeln` nennt nur, was von `regeln` der Datei abweicht. Erlaubt sind `runden`, `pausen`, `sternchen`, `fundstellen`, `equality`, `doppelstart`, `kombiniert` und `kommentar`; alles andere wird abgelehnt.
+- Objekte gelten Feld für Feld, Listen sowie `doppelstart` und `kombiniert` ersetzen die der Datei ganz, `null` entfernt einen freiwilligen Block. Geprüft wird der fertige Satz mit denselben Regeln wie `regeln`.
+- Im Code liefert `regelnDesTurniers` das Regelwerk der Art (`Regelwerk::fuerWettbewerbsart`, `fuerArt` gesetzt); Beispielrechnungen der Art rechnen damit. Beispiel: Solo Standard/Latein in `dtv-tso-2027.json`.
 
 ### Bezeichnungen (seit Schritt 8)
 
@@ -443,6 +451,9 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
   - `formation-dtv.json` (3.2), `mannschaft-dtv.json` (3.3), `showdance-wdsf.json` (3.4).
   - Alle drei mit `"status": "offen"` an der Wettbewerbsart, weil sie noch nicht umgesetzte Bausteine verwenden. Abweichend vom Entwurf, der dort nur einzelne Werte als offen markiert.
 - `punkteschnitt@1` (Auswahl nach der Rangfolge der absoluten Wertung): `alleBis` (bis zu dieser Zahl schlägt das Programm alle vor), `vorschlagAnteil` (sonst dieser Anteil, kaufmännisch gerundet), `mindestAnteil`, `hoechstens`, `hoechstensBeiGleichstand`. Die Zahl legt die Chairperson in diesen Grenzen fest. `vorschlag` (seit 2026-12-26): bevorzugte Zahl, wenn sie in den Grenzen liegt, z. B. 6 Teams im Finale bei höchstens 8.
+- `taenzeJeKlasse[].anzahl` (seit 2026-12-27): so viele der übrigen Tänze sind frei zu wählen, z. B. einer in der E-Klasse Solo.
+- `startklassenJeGruppe[].turnierart` (seit 2026-12-27): Der Eintrag gilt nur dort, z. B. Senioren V nur Standard.
+- `turnierformen[].klassen[]` (seit 2026-12-27): Startklassen, die eine Turnierform zulässt, optional je `startgruppen`; ohne Angabe alle.
 - `taenzeJeKlasse[]` an einer Wettbewerbsart: optional `startgruppe` (seit 2026-12-26), dann gilt der Eintrag nur dort, z. B. drei Tänze für Juvenile I.
 - Beispielrechnungen mit absoluter Wertung: `toleranz` je Runde in Hundertsteln, je Starter zwei Werte je Wertungsrichter nebeneinander, erst die Wertungsrichter der ersten, dann der zweiten Gruppe.
 - Fehlerhafte Varianten je Prüfregel: `tests/daten/regelwerke/schema2/fehlerfaelle.json`.

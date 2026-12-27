@@ -555,7 +555,7 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
     // Titel: Kurzbezeichnung groß, darunter Tag, Ort, Beginn und Bezeichnung.
     Abschnitt titel;
     QStringList kurz;
-    for (const auto &s : {t.startgruppe, t.startklasse, t.turnierart})
+    for (const auto &s : {artzusatz(t), t.startgruppe, t.startklasse, t.turnierart})
         if (!s.empty())
             kurz << q(s);
     titel.ueberschrift = bezeichnung(kurz.isEmpty() ? turnierBezeichnung(t) : kurz.join(u' '));

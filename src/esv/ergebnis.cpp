@@ -460,6 +460,8 @@ private:
     bool l2_;
     bool endergebnis_ = false;
     QString wettbewerbsart_;
+    bool soloDuoStdLat_ = false;      // Solo/Synchro Duo Standard/Latein: Runden und Wertung wie Einzel
+    QString typ(Rundenart art) const { return wertungstyp(soloDuoStdLat_ ? QStringLiteral("Einzel") : wettbewerbsart_, art); }
     QStringList taenze_;              // ESV-Kürzel
     std::vector<int> wrIds_;          // Spaltenfolge im Ergebnis: Wertungsgericht und wer nur frühere Runden gewertet hat
     // Spalte von wrIds_[w] in der Runde, -1 = hat sie nicht gewertet (Ausfall, Ersatz).
@@ -569,7 +571,7 @@ QJsonValue Erzeuger::ablauf()
             fehler(QSATZ("Runde %1: mehr als 9 Vor-/Zwischenrunden sind nicht abbildbar.").arg(i + 1));
         if (er && i + 1 != t_.runden.size())
             fehler(QSATZ("Runde %1: Endrunde ist nicht die letzte Runde.").arg(i + 1));
-        const QString typ = wertungstyp(wettbewerbsart_, r.art);
+        const QString typ = this->typ(r.art);
         if (!er && r.eingabeart == Eingabeart::Kreuzsumme)
             hinweis(QSATZ("Runde %1: nur Kreuzsummen je Paar erfasst – Einzelkreuze und Summe je Wertungsrichter werden als null "
                           "übertragen.")
@@ -584,7 +586,7 @@ QJsonValue Erzeuger::ablauf()
                                               QStringLiteral("Solo"),            QStringLiteral("SoloMaennlich"), QStringLiteral("SoloWeiblich"),
                                               QStringLiteral("Duo")};
             QJsonArray folge;
-            if (mitFolge.contains(wettbewerbsart_)) {
+            if (!soloDuoStdLat_ && mitFolge.contains(wettbewerbsart_)) {
                 std::vector<int> nummern = startfolge(t_, r);
                 if (nummern.empty() && !r.auslosung.gruppen.empty()) // Runden mit mehreren Startern je Gruppe
                     for (const auto &gruppe : r.auslosung.gruppen.front())
@@ -826,16 +828,18 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         // die eigene Einstufung laut Startbuch zur Turnierart (Ist-Einstufung,
         // z. B. beim Doppelstart; Paket 1), je Wert nur, wenn geliefert und ein
         // ESV-Schlüssel; sonst wie bisher die des Turniers (siehe Befund).
-        const bool einzelStdLat = wettbewerbsart_ == QLatin1String("Einzel");
+        const bool einzelStdLat = wettbewerbsart_ == QLatin1String("Einzel") || soloDuoStdLat_;
         const bool gruppe = wettbewerbsart_ == QLatin1String("FormationStdLat")
                             || wettbewerbsart_ == QLatin1String("FormationJMC")
                             || wettbewerbsart_ == QLatin1String("SmallGroup");
-        QString sg = startgruppe(u_.startgruppe);
+        QString sg = startgruppe(soloDuoStdLat_ ? startgruppeKurz(u_.startgruppe) : u_.startgruppe);
         QString sk = startklasse(u_.startklasse);
         if (const Startbuchstand *buch = einzelStdLat ? einstufungZurTurnierart(*s, u_) : nullptr) {
-            const std::vector<std::string> bekannt = {"Kinder I",     "Kinder II",   "Junioren I",  "Junioren II",
+            std::vector<std::string> bekannt = {"Kinder I",     "Kinder II",   "Junioren I",  "Junioren II",
                                                       "Jugend",       "Hauptgruppe", "Hauptgruppe II", "Senioren I",
                                                       "Senioren II",  "Senioren III", "Senioren IV", "Senioren V"};
+            if (soloDuoStdLat_) // F III 70.1, 70.6, 70.7
+                bekannt.insert(bekannt.end(), {"Unter 8", "Kinder", "Junioren I/II"});
             const std::string name = startgruppeImRegelwerk(buch->startgruppe, bekannt);
             const QString eigeneGruppe = startgruppe(name.empty() ? buch->startgruppe : startgruppeKurz(name));
             const QString eigeneKlasse = buch->startklasse.empty() ? QString() : startklasse(buch->startklasse);
@@ -856,7 +860,7 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         }
         o.insert(QStringLiteral("startgruppe"), (einzelStdLat || gruppe) && !sg.isEmpty() ? QJsonValue(sg) : nullWert());
         o.insert(QStringLiteral("startklasse"), einzelStdLat && !sk.isEmpty() ? QJsonValue(sk) : nullWert());
-        const bool jmcEinzel = wettbewerbsart_.startsWith(QLatin1String("Solo")) || wettbewerbsart_ == QLatin1String("Duo");
+        const bool jmcEinzel = !soloDuoStdLat_ && (wettbewerbsart_.startsWith(QLatin1String("Solo")) || wettbewerbsart_ == QLatin1String("Duo"));
         o.insert(QStringLiteral("wettbewerbsart"), jmcEinzel ? QJsonValue(wettbewerbsart_) : nullWert());
     }
 
@@ -1038,9 +1042,14 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
     }
 
     wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart); // Solo männlich/weiblich kombiniert: die eigene
+    soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart);
+    if (soloDuoStdLat_)
+        hinweis(QSATZ("Solo und Synchro Duo Standard/Latein: Der ESV-Schlüssel der Wettbewerbsart („%1“, Wertungstyp K/P) ist nicht "
+                      "dokumentiert und angenommen; vor dem Upload klären.")
+                    .arg(wettbewerbsart_));
     if (wettbewerbsart_.isEmpty())
         fehler(QSATZ("Wettbewerbsart „%1“ hat keinen ESV-Schlüssel.").arg(QString::fromStdString(u_.wettbewerbsart)));
-    else if (wertungstyp(wettbewerbsart_, Rundenart::Vorrunde).isEmpty())
+    else if (typ(Rundenart::Vorrunde).isEmpty())
         fehler(QSATZ("Wettbewerbsart %1 (Mannschaftspunkte) ist nicht abbildbar.").arg(wettbewerbsart_));
 
     QJsonArray taenze;

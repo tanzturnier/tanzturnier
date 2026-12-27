@@ -29,7 +29,8 @@ struct EsvVeranstaltungsdaten {
 
 // Übernimmt das Programm dieses Turnier? Einzelwettbewerbe Standard, Latein
 // und Kombination, Formationen Standard/Latein und die JMC-Wettbewerbe
-// (Formation, Small Group, Solo, Duo); sonst steht in `grund`, warum nicht.
+// (Formation, Small Group, Solo, Duo) sowie Solo und Duo in Standard und Latein
+// (Annahme: Schlüssel Solo/Duo mit Turnierart Std/Lat); sonst steht in `grund`, warum nicht.
 // Führt das gewählte Regelwerk JMC nicht (TSO 2026), werden die Turniere nur
 // angelegt; der Bericht sagt es.
 bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund = nullptr);
@@ -40,9 +41,11 @@ QString esvTurnierartLang(const QString &schluessel);  // „Std“ → „Stand
 QString esvLigaLang(const QString &schluessel);        // „1BL“ → „1. Bundesliga“; Klassen und Unbekanntes bleiben
 // Wettbewerbsart im Programm: „FormationStdLat“ → „Formation“ (Regelwerksdatei);
 // JMC behält den Schlüssel der ESV („FormationJMC“, „SmallGroup“, „Solo“, „Duo“ …).
-QString esvWettbewerbsartIntern(const QString &schluessel);
-// JMC-Wettbewerb (Formation, Small Group, Solo, Duo)?
-bool esvIstJmc(const QString &wettbewerbsart);
+// Solo/Duo mit Turnierart Std/Lat sind die Arten „SoloStdLat“ und „Synchro Duo“.
+QString esvWettbewerbsartIntern(const QString &schluessel, const QString &turnierart = {});
+// JMC-Wettbewerb (Formation, Small Group, Solo, Duo)? Solo/Duo Std/Lat nicht.
+bool esvIstJmc(const QString &wettbewerbsart, const QString &turnierart = {});
+bool esvIstSoloDuoStdLat(const QString &wettbewerbsart, const QString &turnierart);
 QString esvTurnierKurz(const EsvTurnier &t);           // „Hauptgruppe D Standard“, „Formation Hauptgruppe 1. Bundesliga Latein“
 
 struct EsvImportbericht {

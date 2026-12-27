@@ -127,6 +127,10 @@ std::string englischeBezeichnung(const std::string &deutsch)
         }
     }
     anhaengen();
+    // „Unter 8“ (TSO F III 70.1) nur als Startgruppe: am Anfang, auch hinter „Solo“ oder „Synchro Duo“.
+    for (const std::string vor : {"", "Solo ", "Synchro Duo "})
+        if (ergebnis.starts_with(vor + "Unter 8") && (ergebnis.size() == vor.size() + 7 || ergebnis[vor.size() + 7] == ' '))
+            ergebnis.replace(vor.size(), 5, "Under");
     return ergebnis;
 }
 

@@ -27,6 +27,10 @@ QString startklasse(const std::string &s);
 // Wettbewerbsart nach Enum `wettbewerbsart`; leer = unbekannt. Leer im Modell
 // gilt als "Einzel" (Vorgabe für Paarturniere).
 QString wettbewerbsart(const std::string &s);
+// Solo oder Synchro Duo in Standard/Latein (TSO F III; intern „SoloStdLat“,
+// „Synchro Duo“)? Der ESV-Schlüssel ist als Annahme derselbe wie bei JMC (Solo,
+// Duo), die Disziplin steht in der Turnierart; Wertungstyp K/P wie Einzel.
+bool istSoloDuoStdLat(const std::string &wettbewerbsart);
 // Landesverband nach Enum `ltv-schluessel`; leer = unbekannt/kein LTV.
 QString landesverband(const std::string &s);
 

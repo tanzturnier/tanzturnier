@@ -114,6 +114,32 @@ Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln)
     const std::string wer = solo ? satz("Solisten bzw. Synchro Duos") : "Paare";
     const Form f = form(t.turnierform);
     const char k = klasse(t.startklasse);
+    const std::vector<std::string> zusammen = [&] {
+        const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
+        return w ? w->einzelklassen(t.startklasse) : std::vector<std::string>{};
+    }();
+    if (solo && f == Form::LM && zusammen.size() > 1) {
+        // Zusammen durchgeführte Klassen (F III 71.6, 71.7): F III 76.2.4.1 regelt nur
+        // die einzelnen. Annahme: je nach eigener Klasse, der Platz des Turniers zählt.
+        const bool a = std::find(zusammen.begin(), zusammen.end(), "A") != zusammen.end();
+        const bool b = std::find(zusammen.begin(), zusammen.end(), "B") != zusammen.end();
+        const bool s = std::find(zusammen.begin(), zusammen.end(), "S") != zusammen.end();
+        r.erlaubt = a || b;
+        r.bisPlatz = b ? 0 : 3;
+        if (b && s)
+            r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der "
+                          "A-Klasse nur die Plätze 1 bis 3, aus der S-Klasse niemand (%2). Es gilt die Startklasse laut Startbuch.",
+                          t.startklasse, r.fundstelle);
+        else if (b)
+            r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der "
+                          "A-Klasse nur die Plätze 1 bis 3 (%2). Es gilt die Startklasse laut Startbuch.",
+                          t.startklasse, r.fundstelle);
+        else
+            r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV nur aus der A-Klasse die Plätze 1 bis 3 (%2). Es "
+                          "gilt die Startklasse laut Startbuch.",
+                          t.startklasse, r.fundstelle);
+        return r;
+    }
     if (f == Form::LM && k == 'A') {
         r.erlaubt = true;
         r.bisPlatz = 3;
