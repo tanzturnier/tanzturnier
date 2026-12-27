@@ -103,6 +103,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     checkin.cpp
     checkinselbsttest.cpp
     diagnoseselbsttest.cpp
+    assistentselbsttest.cpp
     erfassungsselbsttest.cpp
     eingabetabelle.h
     eingabetabelle.cpp
@@ -174,7 +175,17 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videobedienprobe.cpp
     videosignalprobe.cpp
     videovorlage.h
+    assistentanbindung.cpp
+    assistentdialog.cpp
+    assistenteinrichtung.cpp
+    assistentrechte.cpp
+    assistentschutz.cpp
+    assistentsperre.cpp
+    assistentvorschlag.cpp
+    assistentwerkzeuge.cpp
+    videoformat.cpp
     videovorlage.cpp
+    vorlagenprobe.cpp
     videoeditor.h
     videoeditor.cpp
     videoeditorprobe.cpp
@@ -388,6 +399,7 @@ if(Qt6LinguistTools_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/update/*.h" "${PROJECT_SOURCE_DIR}/src/update/*.cpp"
+        "${PROJECT_SOURCE_DIR}/src/assistent/zugang.h" "${PROJECT_SOURCE_DIR}/src/assistent/zugang.cpp"
         "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.h" "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.cpp"
         "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.h" "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.cpp"

@@ -1627,6 +1627,12 @@ QJsonObject nachJson(const Veranstaltung &v)
         o["videovorlagen"] = vorlagen;
         o["videovorlage"] = QString::fromStdString(v.videovorlage);
     }
+    if (!v.assistentProtokoll.empty()) { // KI-Assistent (additiv 2026-12-27, ADR-37)
+        QJsonArray a;
+        for (const Assistenteintrag &x : v.assistentProtokoll)
+            a.append(QJsonObject{{"zeitpunkt", q(x.zeitpunkt)}, {"bereich", q(x.bereich)}, {"aktion", q(x.aktion)}, {"text", q(x.text)}, {"durch", "Assistent"}});
+        o["assistentProtokoll"] = a;
+    }
     return o;
 }
 
@@ -1872,6 +1878,11 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     if (std::none_of(v.videovorlagen.begin(), v.videovorlagen.end(),
                      [&v](const Videovorlagedaten &x) { return x.kennung == v.videovorlage; }))
         v.videovorlage.clear(); // Verweis auf eine fehlende Vorlage: Auslieferungszustand
+    v.assistentProtokoll.clear();
+    for (const auto &e : o["assistentProtokoll"].toArray()) {
+        const QJsonObject x = e.toObject();
+        v.assistentProtokoll.push_back({s(x["zeitpunkt"]), s(x["bereich"]), s(x["aktion"]), s(x["text"])});
+    }
     return true;
 }
 

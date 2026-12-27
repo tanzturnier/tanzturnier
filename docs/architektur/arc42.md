@@ -220,6 +220,7 @@ flowchart BT
 | lizenz | `src/lizenz` | Lizenzschlüssel ohne Internet prüfen, Eintrag dieses Rechners. Ausgestellt wird im eigenen Repository `lizenzgenerator` (ADR-28, `docs/lizenzschluessel.md`) | `lizenz.h`, `lizenzablage.h` | [gebaut 2026-12-24]: noch keine Funktion, die ein Modul braucht |
 | update | `src/update` | Updates: unterschriebenes Verzeichnis lesen, Paket laden und prüfen, einspielen; dazu das Werkzeug `paketablage` zum Hochladen (ADR-30, `docs/updates.md`). Pakete im lokalen Netz teilen (`spiegel`, `updateholer`, eigene Bibliothek `updatespiegel`, ADR-33). Dialoge: `src/app/updateanbindung` | `update.h`, `spiegel.h`, `updateholer.h` | [gebaut 2026-12-25]: Einspielen unter Windows ungeprüft; Teilen [gebaut 2026-12-26], nur in Tests |
 | diagnose | `src/diagnose` | Flugschreiber, Wächterprozess, Fehlerberichte zusammenstellen, verschließen und senden, Befunde zur Verbindung (ADR-36, `docs/diagnose.md`); dazu das Werkzeug `berichtleser`. Dialoge: `src/app/diagnoseanbindung`, `problemdialog` | `flugschreiber.h`, `waechter.h`, `bericht.h` | [teilweise 2026-12-27]: Linux mit echten Abstürzen geprüft |
+| assistent | `src/assistent` | KI-Assistent (ADR-37, `docs/assistent.md`): MCP-Protokoll, zweiter Prozess `tanzturnier --assistent`, lokaler Sockel, Freigabe von Verbindungen. Rechte, Werkzeuge, Vorschläge, Sperre und Fenster liegen in `src/app/assistent*`, die strenge Prüfung des Vorlagenformats in `src/app/videoformat`, die Darstellungsprüfung in `src/app/vorlagenprobe` | `mcpserver.h`, `bruecke.h`, `zugang.h`, `ort.h` | [teilweise 2026-12-27]: Stufe 1 (Videoeinblendungen); unter Linux mit offiziellen MCP-SDKs geprüft, Windows, macOS und Claude Desktop selbst nicht |
 | http | `src/http` | HTTP/1.1-Server für feste Routen mit Grenzen und Fristen (ADR-27); genutzt von `server`, der Video-Fernsteuerung und dem Empfänger-Nachbau in `online` | `httpserver.h` | [gebaut 2026-12-24] |
 | server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Suche und Verbindungen der Digi-App (`digisuche`, `digiverbindungen`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
 | netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung (`rundruf`, auch von `update` genutzt), Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
@@ -718,6 +719,7 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 - Keine echten Personendaten im Repository oder in Tests.
 - HTML-Export zeigt Ausfälle neutral (nicht angetreten, Aufgabe, disqualifiziert). Begründungen und „Verletzung" nie. Das Logo wird kopiert, der Quellpfad erscheint nirgends.
 - Fehlerberichte verlassen den Rechner nur verschlossen, die Veranstaltungsdatei nur mit ausdrücklichem Haken, `.digi` nie (`docs/diagnose.md` „Datenschutz“).
+- Der KI-Assistent bekommt keine Personendaten: In Vorlagen der Veranstaltung ist jeder nicht mitgelieferte Text eine Marke, Vorschauen zeigen Beispieldaten (ADR-37).
 - Offen: ob Ausfälle überhaupt öffentlich erscheinen sollen. Ob eine Einwilligung zur Veröffentlichung von Namen/Vereinen nötig ist. Gesamtes Datenschutzkonzept.
 - Geplant: Zugangsdaten für Upload nur im Schlüsselbund des Systems.
 
@@ -1004,6 +1006,7 @@ flowchart LR
 | R23 | OpenSSL ist Pflichtabhängigkeit (ADR-16), aber Paketbau liefert es noch nicht mit (`paket/` macOS/Linux/Windows unverändert); Lizenztext/NOTICE fehlen im Paket. Windows-Build mit OpenSSL nie geprüft. **Qt-TLS-Backend unter Windows** (2026-12-19): das ARM64-Kit bringt nur `schannel` und `cert-only` mit, kein OpenSSL-Backend (Qt 6 erwartet OpenSSL 3, installiert war 4.1). Schannel konnte den EC-P-256-Serverschlüssel nicht importieren („Failed to import private key“, 0x80092002) – alle verschlüsselten Verbindungen scheiterten. Gegenmaßnahme: bei anderem Backend als `openssl` RSA 3072 (PKCS#1), umschaltbar mit `TANZTURNIER_NETZ_SCHLUESSEL`, Diagnose ins Protokoll; unter Windows noch ungeprüft. Unix-Dateirechte des Schlüssels wirken unter Windows nicht | 2.1, `paket/`, `src/netz` | Gepackte App startet ohne `libcrypto`/`libssl` nicht oder ohne TLS-Backend; Mehrplatz unter Windows ohne Verbindung |
 | R24 | **Behoben 2026-12-20:** `/api/veranstaltung` lieferte jedem Browser im Netz das ganze Modell (Wertungen, Kreuzsummen, Verbands-IDs der Starter und Wertungsrichter, Anwesenheit, Turnierbericht, lokale Dateipfade); `/api/turnier/<id>/ergebnis` zeigte Plätze und Summen schon bei vollständiger Endrunde vor dem Abschluss. Jetzt nur Öffentliches (Titel, Turniere, Startliste) bzw. Ergebnis erst nach Abschluss; Wertungen nur über `/api/leitung/…` mit Kopplung. Rest: Leitungssitzungen nur im Speicher (Neustart = neu koppeln), kein TLS (wie R5) | `docs/tablet-turnierleitung.md`, `tst_leitung` | Vorzeitige Veröffentlichung, personenbezogene Daten offen im Turnier-WLAN |
 | R25 | Hochladen (2026-12-21): FTPES nie gegen einen echten Server geprüft; SFTP nur mit Schlüssel-Anmeldung gegen einen lokalen sshd; Windows- und Linux-Pakete mit libcurl ungebaut; macOS fragt beim Schlüsselbundzugriff je nach Signatur nach jedem Update erneut. Zwei Rechner, die in dasselbe Verzeichnis laden, kennen den Abgleichstand des anderen nicht | ADR-20, `docs/html-export.md` „Hochladen“, `tst_upload` | Hochladen scheitert erst am Turniertag; Gegenmittel: „Verbindung testen“ vor dem Turnier |
+| R26 | KI-Assistent (2026-12-27): nur unter Linux und mit den MCP-SDKs geprüft. Unter Windows hält ein offenes KI-Programm `tanzturnier.exe` geöffnet; Updates aus dem Programm halten den zweiten Prozess vorher an, eine Installation von Hand nicht. Der Ordner der Store-Fassung von Claude ist eine Annahme. Ob der DTV Vorgaben zu Assistenten macht, ist nicht bekannt | ADR-37, `docs/assistent.md` | Einrichtung scheitert am fremden Rechner; Rückfrage des DTV bei der Zertifizierung. Ab Werk aus |
 
 ---
 
@@ -1421,7 +1424,7 @@ Jedes Werkzeug hat ein Eingabeschema mit `additionalProperties: false`. Der Date
 - Hinaus geht nur, was ausdrücklich erlaubt ist, nicht alles außer dem Verbotenen. Antworten bestehen aus Feldern mit festem Typ (Zahl, Kennwort aus einer Liste, Text des Programms). Die vorhandene Schwärzung `ohneGeheimes` läuft zusätzlich über jede Antwort, reicht allein aber nicht: Sie entfernt PINs und Kennwörter, keine Namen.
 - Meldungen des Kerns enthalten Namen und Startnummern („Nr. %1 nachgemeldet“). Sie gehen nur als Vorlage hinaus (`texte/kernsaetze`), und ein Wert wird nur eingesetzt, wenn er für diese Vorlage als unbedenklich eingetragen ist (Anzahl, Runde, Tanz, Fundstelle). Alles andere heißt „[ausgeblendet]“.
 - Turniere heißen nach Startgruppe, Klasse und Turnierart, nicht nach ihrem freien Titel. Titel der Veranstaltung, Dateinamen, Ordner, Rechnernamen, Adressen, Vermerke und der Flugschreiber gehen nicht hinaus.
-- Vorschauen nutzen `videoBeispielszene`, nie eine Szene der Veranstaltung. Eigene Texte und Elementnamen in Vorlagen werden mit den Namen und Vereinen der Veranstaltung verglichen; ein Treffer erscheint als Marke `[Text 3]`, die beim Zurückschreiben den alten Text behält. Vorhandene Logos und Bilder zeigt die Vorschau als graues Feld mit richtigem Seitenverhältnis, bis der Anwender „Bilder mitschicken“ anhakt.
+- Vorschauen nutzen `videoBeispielszene`, nie eine Szene der Veranstaltung. In Vorlagen der Veranstaltung ist jeder nicht mitgelieferte Text eine Marke `[Text 3]`, auch Name, Gruppen und Schriften; beim Übernehmen steht dort wieder der alte Text. Verglichen wird nicht: Namen außerhalb der Meldeliste fielen durch, und Treffer oder nicht verriete, wer gemeldet ist. Vorhandene Logos und Bilder zeigt die Vorschau als graues Feld mit richtigem Seitenverhältnis, bis der Anwender „Logos und Bilder der Vorlagen zeigen“ anhakt.
 - Fehlertexte entstehen aus einer festen Liste. Fehler tieferer Schichten werden durch einen allgemeinen Satz ersetzt und nur lokal aufgezeichnet.
 - Inhalte aus Dateien und Freitexten stehen in eigenen Feldern (`fremdtext`), ohne Steuerzeichen und in der Länge begrenzt; die Beschreibung des Servers nennt sie Daten, keine Anweisungen. Verlassen wird sich darauf nicht: Auch ein irregeführter Assistent kann nur Vorschläge anlegen.
 
@@ -1458,7 +1461,22 @@ Ein Assistent ohne Zugang zu Code oder Programm schrieb allein nach `docs/videov
 
 Der Assistent hat vor allem das Bild vermisst. Mit Vorschau, zerlegtem Ausgangslayout und strenger Prüfung ist Stufe 1 erreichbar, mit der Beschreibung allein nicht.
 
+**Umsetzung der Stufe 1 (2026-12-27): Abweichungen vom Entwurf**
+
+- MCP endet im zweiten Prozess. Zum Programm spricht er ein eigenes, kleineres Zwischenprotokoll mit Versionsnummer, damit Protokollfassungen das Hauptprogramm nicht berühren. Eine zufällige Marke lässt ihn nach einem Abriss ohne neue Rückfrage wieder herein, solange das Programm läuft.
+- Bis zu vier Verbindungen zugleich statt einer: Claude Desktop startet den Server mehrfach. Mehr als fünf Rückfragen je Minute stellt das Programm nicht.
+- Der Sockel liegt in einem Ordner des Benutzerkontos mit Rechten nur für dieses. Unter Windows ist der Name der Pipe zufällig und steht dort in einer Datei, damit kein anderes Konto ihn vorwegnehmen kann.
+- Vor einem Update hält eine Datei `halt` die zweiten Prozesse an, damit `tanzturnier.exe` austauschbar ist.
+- Der Knopf in der Statuszeile öffnet ein Menü (Vorschläge ansehen, Verbindung trennen, Einstellungen), statt sofort zu trennen.
+- Das Fenster „Vorschläge“ hat zusätzlich „Logo wählen …“, „Zur Videoausgabe“ und das Protokoll. Nach „Rückgängig“ ist der Vorschlag wieder offen.
+- Die Kopien der Claude-Einstellungen verschwinden mit „Aus Claude Desktop entfernen“, weil dort Schlüssel anderer Programme stehen können.
+- Das Protokoll steht im Fenster „Vorschläge“ und in der Veranstaltungsdatei. Der Vermerk im Turnierbericht kommt mit Stufe 3, weil eine Videovorlage zu keinem Turnier gehört.
+- `video_pruefen` prüft mitgelieferte Einblendungen ohne eigenes Layout nur grob und sagt das in der Antwort.
+
+Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unsere Farben sind Rot und Weiß, Logo rechts, Name größer“ mit 45 Aufrufen eine sendefähige Vorlage. Schwächen: Platz 1 ist weiß statt golden, sehr lange Namen im mitgelieferten Podest enden mit „…“, und Name größer gilt nur für die zerlegten Bauchbinden.
+
 - **Verworfen:**
+  - Namen in Vorlagen durch Vergleich mit der Meldeliste erkennen: zuerst so gebaut, von der Datenschutzprüfung widerlegt.
   - Streamable HTTP auf 127.0.0.1: braucht einen Port, Prüfung von `Origin` und ein Token, und jede Webseite im Browser wäre ein möglicher Angreifer. Die Spezifikation empfiehlt für lokale Server stdio.
   - Eigener Server, der die Veranstaltungsdatei liest und schreibt: zweite Logik neben dem Programm, keine Sperren, Streit um die Datei.
   - Nur die Vorlagendatei vom Assistenten schreiben lassen: Er sieht das Bild nicht, und falsche Werte fallen erst im Editor auf.
@@ -1466,9 +1484,9 @@ Der Assistent hat vor allem das Bild vermisst. Mit Vorschau, zerlegtem Ausgangsl
   - Eingebauter Assistent mit eigenem Zugang zu einem Anbieter: Kosten, Schlüssel und Bindung an einen Anbieter.
 - **Folgen und offene Punkte:**
   - Neues Modul und zwei Felder beziehungsweise Dateien mehr; ältere Programmstände verlieren `assistentProtokoll` beim Speichern.
-  - Unter Windows sperrt ein laufender Prozess `tanzturnier.exe`, das KI-Programm hält ihn aber dauernd offen. Der Installer muss damit umgehen; zu klären in Stufe 1, vor der Auslieferung.
+  - Unter Windows sperrt ein laufender Prozess `tanzturnier.exe`, das KI-Programm hält ihn aber dauernd offen. Gelöst nur für Updates aus dem Programm (R26).
   - Das Mac-Programm muss im Ordner „Programme“ liegen, das AppImage an festem Ort, sonst zeigt der Eintrag ins Leere. Der Dialog prüft das.
-  - Bilder zeichnet der Oberflächen-Faden. Läuft eine Videoausgabe, werden Vorschauen kleiner und höchstens eine je Sekunde gezeichnet; ob das den Bildtakt hält, misst Stufe 1.
+  - Bilder zeichnet der Oberflächen-Faden. Läuft eine Videoausgabe, werden Vorschauen kleiner, höchstens eine je Sekunde, und erst gezeichnet, wenn kein Auftritt läuft (nach zehn Sekunden trotzdem). Beginnt während einer Prüfung ein Auftritt, verzögert er sich um deren Dauer, im Test rund 60 ms.
   - Ob der DTV etwas zu Assistenten in Turniersoftware vorgibt, ist nicht bekannt. Vor der Zertifizierung nachfragen; ab Werk ist er aus.
 
 ## Änderungsverlauf
@@ -1573,3 +1591,4 @@ Der Assistent hat vor allem das Bild vermisst. Mit Vorschau, zerlegtem Ausgangsl
 | 2026-12-27 | Videovorlagen, Bedienung für Ungeübte (ADR-29): Mehrfachauswahl und Gruppen (`gruppe`), Fassungen eines Teils (`fassung`), Teile, die einer Fläche nach Text folgen (`folgt`), Klarnamen der Platzhalter, Zerlegen der mitgelieferten Einblendung ohne Verlust von Lage und eigenen Elementen, Anleitung über dem Bild; Bedienprobe `--video-bedienen` mit `werkzeuge/video-bedienen.py` und Prüferrolle `pruefer-video-laie`. |
 | 2026-12-27 | Fehlerberichte (3.2, 5.1, 8.6, 8.8, ADR-36 neu): Modul `src/diagnose`, „Hilfe → Problem melden“, „Verbindung prüfen“, „Fernwartung“, Protokolle der Digis und Arbeitsplätze, Empfänger im Repository `webseite`, Symbole je Version aus der CI; Tests `tst_diagnose`, Selbsttest | Nutzerauftrag |
 | 2026-12-27 | Entwurf ADR-37 „KI-Assistent über einen eingebauten MCP-Server“ samt Ergebnis des Vorabtests, freigegeben am selben Tag | Nutzerauftrag, Nutzerentscheidung |
+| 2026-12-27 | KI-Assistent Stufe 1 (5.1 Modul `assistent`, 8.8, R26, ADR-37 „Umsetzung“): Videoeinblendungen vorschlagen, prüfen, ansehen, übernehmen und zurücknehmen; `docs/assistent.md`, `docs/videovorlagen.md` „Werte und Vorgaben“; Tests `tst_assistent`, `assistent_werkzeuge` | Nutzerauftrag |

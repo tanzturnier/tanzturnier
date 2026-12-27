@@ -8,6 +8,7 @@
 namespace tz::assistent {
 
 // Ordner nur für dieses Benutzerkonto (Unix: 0700), wird angelegt. TANZTURNIER_ASSISTENT_ORT ersetzt ihn (Tests).
+QString standardordner(); // der echte, auch wenn TANZTURNIER_ASSISTENT_ORT einen anderen nennt
 QString ordner();
 // Name für QLocalServer/QLocalSocket: unter Unix ein Pfad im Ordner, unter Windows eine Pipe.
 QString sockelname();

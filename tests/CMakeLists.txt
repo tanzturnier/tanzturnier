@@ -105,6 +105,10 @@ if(LINUX AND TARGET tanzturnier)
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/attrappen")
     add_test(NAME video_vorlagen COMMAND tanzturnier --video-vorlagen ${CMAKE_CURRENT_BINARY_DIR}/video-vorlagen)
     set_tests_properties(video_vorlagen PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # KI-Assistent: Werkzeuge, Sperre, Personendaten und Freigabe am echten Programm (ADR-37).
+    add_test(NAME assistent_werkzeuge COMMAND tanzturnier --selbsttest)
+    set_tests_properties(assistent_werkzeuge PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=assistent;TANZTURNIER_KEIN_NETZ=1")
     foreach(teil bild takt sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120

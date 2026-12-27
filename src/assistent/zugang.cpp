@@ -3,6 +3,7 @@
 #include "assistent/mcpserver.h"
 #include "assistent/ort.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QJsonDocument>
@@ -68,7 +69,7 @@ bool Zugang::starte(QString *fehler)
         probe.connectToServer(name);
         if (probe.waitForConnected(300)) {
             if (fehler)
-                *fehler = tr("Ein zweites Tanzturnier auf diesem Rechner ist schon für den KI-Assistenten geöffnet.");
+                *fehler = QCoreApplication::translate("Zugang", "Ein zweites Tanzturnier auf diesem Rechner ist schon für den KI-Assistenten geöffnet.");
             return false;
         }
     }
@@ -198,7 +199,10 @@ void Zugang::nimm(Verbindung &v, const QByteArray &zeile)
             v.sockel->disconnectFromServer();
             return;
         }
-        v.name = o["client"].toString().left(40);
+        // Der Name steht gleich in einer Rückfrage: ohne Zeichen, die umbrechen, Text umdrehen oder ihn beenden.
+        v.name = o["client"].toString().left(200);
+        v.name.removeIf([](QChar c) { return !c.isPrint() || QStringLiteral("<>()[]{}&\"„“”‚‘«»").contains(c); });
+        v.name = v.name.simplified().left(40);
         const QString marke = o["marke"].toString();
         v.zustand = !marke.isEmpty() && m_marken.contains(marke) ? Zustand::Verbunden : m_gesperrt ? Zustand::Abgelehnt : Zustand::Wartet;
         sendeStand(v);

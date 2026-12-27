@@ -411,13 +411,55 @@ Videoform videoformVon(Videobild b)
 
 // --- Datei -------------------------------------------------------------------
 
+QJsonObject elementNachJson(const Vorlagenelement &e) { return json(e); }
+Vorlagenelement elementAusJson(const QJsonObject &o) { return element(o); }
+QJsonObject videolayoutNachJson(const Vorlagenlayout &l) { return json(l); }
+Vorlagenlayout videolayoutAusJson(const QJsonObject &o) { return layout(o); }
+
+QStringList vorlagenwoerter(const QString &schluessel)
+{
+    const auto liste = [](const auto &namen) {
+        QStringList l;
+        for (const char *n : namen)
+            l << QLatin1String(n);
+        return l;
+    };
+    if (schluessel == QLatin1String("art")) return liste(kElementart);
+    if (schluessel == QLatin1String("bewegung")) return liste(kBewegung);
+    if (schluessel == QLatin1String("richtung")) return liste(kRichtung);
+    if (schluessel == QLatin1String("kurve")) return liste(kKurve);
+    if (schluessel == QLatin1String("nur")) return liste(kBedingung);
+    if (schluessel == QLatin1String("einpassen")) return liste(kEinpassen);
+    if (schluessel == QLatin1String("ausrichtung")) return liste(kAusrichtung);
+    return {};
+}
+
+QJsonObject stilNachJson(const Vorlagenstil &s)
+{
+    return {{"balkenVon", farbtext(s.balkenVon)}, {"balkenBis", farbtext(s.balkenBis)},
+                     {"akzent", farbtext(s.akzent)},       {"text", farbtext(s.text)},
+                     {"silber", farbtext(s.silber)},       {"bronze", farbtext(s.bronze)},
+                     {"schrift", s.schrift},               {"logo", s.logo},
+                     {"logoplatte", farbtext(s.logoplatte)}};
+}
+
+Vorlagenstil stilAusJson(const QJsonObject &o)
+{
+    Vorlagenstil x;
+    x.balkenVon = deckend(farbe(o["balkenVon"], x.balkenVon));
+    x.balkenBis = deckend(farbe(o["balkenBis"], x.balkenBis));
+    x.akzent = deckend(farbe(o["akzent"], x.akzent));
+    x.text = deckend(farbe(o["text"], x.text));
+    x.silber = deckend(farbe(o["silber"], x.silber));
+    x.bronze = deckend(farbe(o["bronze"], x.bronze));
+    x.schrift = o["schrift"].toString();
+    x.logo = o["logo"].toString();
+    x.logoplatte = farbe(o["logoplatte"], x.logoplatte);
+    return x;
+}
+
 QJsonObject vorlageNachJson(const Videovorlage &v)
 {
-    QJsonObject stil{{"balkenVon", farbtext(v.stil.balkenVon)}, {"balkenBis", farbtext(v.stil.balkenBis)},
-                     {"akzent", farbtext(v.stil.akzent)},       {"text", farbtext(v.stil.text)},
-                     {"silber", farbtext(v.stil.silber)},       {"bronze", farbtext(v.stil.bronze)},
-                     {"schrift", v.stil.schrift},               {"logo", v.stil.logo},
-                     {"logoplatte", farbtext(v.stil.logoplatte)}};
     QJsonObject einblendungen;
     for (auto it = v.layouts.constBegin(); it != v.layouts.constEnd(); ++it)
         if (const QString k = videobildKennung(static_cast<Videobild>(it.key())); !k.isEmpty())
@@ -431,7 +473,7 @@ QJsonObject vorlageNachJson(const Videovorlage &v)
                        {"format", kVideovorlageFormat},
                        {"kennung", v.kennung},
                        {"name", v.name},
-                       {"stil", stil},
+                       {"stil", stilNachJson(v.stil)},
                        {"einblendungen", einblendungen},
                        {"bilder", bilder},
                        {"schriften", schriften}};
@@ -450,16 +492,7 @@ bool vorlageAusJson(const QJsonObject &o, Videovorlage &v, QString *fehler)
     v = Videovorlage();
     v.kennung = o["kennung"].toString();
     v.name = o["name"].toString();
-    const QJsonObject s = o["stil"].toObject();
-    v.stil.balkenVon = deckend(farbe(s["balkenVon"], v.stil.balkenVon));
-    v.stil.balkenBis = deckend(farbe(s["balkenBis"], v.stil.balkenBis));
-    v.stil.akzent = deckend(farbe(s["akzent"], v.stil.akzent));
-    v.stil.text = deckend(farbe(s["text"], v.stil.text));
-    v.stil.silber = deckend(farbe(s["silber"], v.stil.silber));
-    v.stil.bronze = deckend(farbe(s["bronze"], v.stil.bronze));
-    v.stil.schrift = s["schrift"].toString();
-    v.stil.logo = s["logo"].toString();
-    v.stil.logoplatte = farbe(s["logoplatte"], v.stil.logoplatte);
+    v.stil = stilAusJson(o["stil"].toObject());
     const QJsonObject e = o["einblendungen"].toObject();
     for (auto it = e.constBegin(); it != e.constEnd(); ++it) {
         bool ok = false;
@@ -1094,6 +1127,15 @@ Vorlagenelement neuesElement(Elementart a)
         break;
     }
     return e;
+}
+
+QList<int> mitFassungen(const Vorlagenlayout &l, QList<int> welche)
+{
+    for (int i = 0; i < l.elemente.size(); ++i)
+        if (!l.elemente.at(i).fassung.isEmpty() && !welche.contains(i)
+            && std::any_of(welche.begin(), welche.end(), [&](int k) { return l.elemente.at(k).fassung == l.elemente.at(i).fassung; }))
+            welche << i;
+    return welche;
 }
 
 Vorlagenlayout bausteinlayout()

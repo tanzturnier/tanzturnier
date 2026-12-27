@@ -55,6 +55,7 @@ class ZeitplanSeite;
 class NativRahmen;
 class NetzAnbindung;
 class UpdateAnbindung;
+class AssistentAnbindung;
 class DiagnoseAnbindung;
 class Netzbetrieb;
 class LiveExport;
@@ -83,6 +84,11 @@ public:
     NetzAnbindung *netz() const { return m_netz; }
     UpdateAnbindung *update() const { return m_update; }
     DiagnoseAnbindung *diagnose() const { return m_diagnose; }
+    AssistentAnbindung *assistent() const { return m_assistent; }
+    // Nur für „Übernehmen“ und „Rückgängig“ eines Vorschlags; danach meldeBearbeitet().
+    Veranstaltung &bearbeitbareVeranstaltung() { return m_veranstaltung; }
+    void meldeBearbeitet() { m_kontext.geaendert(); }
+    VideoSteuerung *video() const { return m_video; }
     // Verdeckt QMainWindow::statusBar(): Mit nativem Rahmen steht die Zeile unter der Arbeitsseite.
     QStatusBar *statusBar() const { return m_statuszeile ? m_statuszeile : QMainWindow::statusBar(); }
     // Arbeitsplatz: nur Ansicht (alle Bearbeitungswege gesperrt, nichts wird
@@ -383,6 +389,7 @@ private:
     NetzAnbindung *m_netz = nullptr;     // Mehrplatz Stufe 2a
     UpdateAnbindung *m_update = nullptr;
     DiagnoseAnbindung *m_diagnose = nullptr;
+    AssistentAnbindung *m_assistent = nullptr;
     bool m_nurAnsicht = false;
     QToolBar *m_netzLeiste = nullptr;
     QLabel *m_netzHinweis = nullptr;

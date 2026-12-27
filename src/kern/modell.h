@@ -837,6 +837,16 @@ struct Videovorlagedaten {
     bool operator==(const Videovorlagedaten &) const = default;
 };
 
+// Was der Anwender von einem Vorschlag des KI-Assistenten übernommen oder zurückgenommen hat
+// (additiv 2026-12-27, ADR-37). Der Assistent selbst schreibt nie in die Veranstaltung.
+struct Assistenteintrag {
+    std::string zeitpunkt; // ISO 8601
+    std::string bereich;   // "Videoeinblendungen", "Vorbereitung"
+    std::string aktion;    // "übernommen", "zurückgenommen"
+    std::string text;      // was, deutsch
+    bool operator==(const Assistenteintrag &) const = default;
+};
+
 // Woher die Veranstaltung in der ESV stammt und wie aktuell ihre Startliste ist
 // (additiv 2026-12-26, esv/esvimport.h).
 struct EsvStand {
@@ -882,6 +892,7 @@ struct Veranstaltung {
     // (Kennung; leer = Auslieferungszustand). Für den Kern nur Text.
     std::vector<Videovorlagedaten> videovorlagen;
     std::string videovorlage;
+    std::vector<Assistenteintrag> assistentProtokoll; // durch Assistent vorgeschlagen (additiv 2026-12-27)
     Checkineinstellung checkin;
     std::vector<WrCheckin> wrCheckin; // Wertungsrichter je Tag (additiv 2026-12-20)
     std::vector<Starter> starter;

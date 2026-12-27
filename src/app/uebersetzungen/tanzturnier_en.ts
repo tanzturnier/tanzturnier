@@ -580,6 +580,31 @@ Chairperson’s password:</translation>
     </message>
 </context>
 <context>
+    <name>Einrichtung</name>
+    <message>
+        <source>Die Einstellungsdatei von Claude ließ sich nicht sichern: %1</source>
+        <translation>The settings file of Claude could not be backed up: %1</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von Claude ließ sich nicht schreiben: %1</source>
+        <translation>The settings file of Claude could not be written: %1</translation>
+    </message>
+    <message>
+        <source>Tanzturnier liegt noch im Ordner „Downloads“. Verschieben Sie die Datei zuerst an einen festen Ort, sonst findet das KI-Programm sie später nicht mehr.</source>
+        <translation>Tanzturnier is still in the “Downloads” folder. Move the file to a permanent place first, otherwise the AI program will not find it later.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier liegt noch nicht im Ordner „Programme“. Verschieben Sie es zuerst dorthin und starten Sie es neu, sonst findet das KI-Programm es später nicht mehr.</source>
+        <translation>Tanzturnier is not in the “Applications” folder yet. Move it there first and restart it, otherwise the AI program will not find it later.</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von Claude ist nicht lesbar und wurde nicht verändert:
+%1</source>
+        <translation>The settings file of Claude cannot be read and was not changed:
+%1</translation>
+    </message>
+</context>
+<context>
     <name>Kern</name>
     <message>
         <source>noch nicht begonnen</source>
@@ -6544,6 +6569,13 @@ Please delete it by hand – it contains all data of the event.</translation>
     </message>
 </context>
 <context>
+    <name>Zugang</name>
+    <message>
+        <source>Ein zweites Tanzturnier auf diesem Rechner ist schon für den KI-Assistenten geöffnet.</source>
+        <translation>Another Tanzturnier on this computer is already open for the AI assistant.</translation>
+    </message>
+</context>
+<context>
     <name>tz</name>
     <message>
         <source>ja</source>
@@ -7848,6 +7880,34 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Musik/DJ</source>
         <translation>Music/DJ</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag ist schon übernommen.</source>
+        <translation>The suggestion has already been applied.</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag enthält Angaben, die das Programm nicht kennt, und lässt sich nicht übernehmen.</source>
+        <translation>The suggestion contains details the program does not know and cannot be applied.</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag würde gesperrte Angaben ändern und wurde nicht übernommen.</source>
+        <translation>The suggestion would change locked data and was not applied.</translation>
+    </message>
+    <message>
+        <source>Die Vorlage gibt es nicht mehr. Es ist nichts rückgängig zu machen.</source>
+        <translation>The template no longer exists. There is nothing to undo.</translation>
+    </message>
+    <message>
+        <source>Die Vorlage „%1“ ist gerade für die Videoausgabe gewählt. Wählen Sie dort zuerst eine andere, dann geht „Rückgängig“.</source>
+        <translation>The template “%1” is currently selected for the video output. Select another one there first, then “Undo” will work.</translation>
+    </message>
+    <message>
+        <source>Die Vorlage „%1“ wurde nach dem Übernehmen bearbeitet. Damit diese Arbeit nicht verloren geht, löschen Sie sie bei Bedarf selbst im Vorlageneditor.</source>
+        <translation>The template “%1” was edited after it was applied. So that this work is not lost, delete it yourself in the template editor if necessary.</translation>
+    </message>
+    <message>
+        <source>Das lässt sich nicht rückgängig machen.</source>
+        <translation>This cannot be undone.</translation>
     </message>
 </context>
 <context>
@@ -10383,6 +10443,280 @@ Continue anyway?</translation>
     <message>
         <source>Ohne Begründung bleibt die Disqualifikation bestehen.</source>
         <translation>Without a reason the disqualification stands.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::AssistentAnbindung</name>
+    <message>
+        <source>Vorschläge ansehen (%1) …</source>
+        <translation>View suggestions (%1) …</translation>
+    </message>
+    <message>
+        <source>Vorschläge ansehen …</source>
+        <translation>View suggestions …</translation>
+    </message>
+    <message>
+        <source>Verbindung trennen</source>
+        <translation>Disconnect</translation>
+    </message>
+    <message>
+        <source>Einstellungen …</source>
+        <translation>Settings …</translation>
+    </message>
+    <message>
+        <source>&amp;KI-Assistent …</source>
+        <translation>AI a&amp;ssistant …</translation>
+    </message>
+    <message>
+        <source>Vorschläge des &amp;Assistenten …</source>
+        <translation>Suggestions from the &amp;assistant …</translation>
+    </message>
+    <message>
+        <source>Vorschläge des &amp;Assistenten (%1) …</source>
+        <translation>Suggestions from the &amp;assistant (%1) …</translation>
+    </message>
+    <message>
+        <source>KI-Assistent</source>
+        <translation>AI assistant</translation>
+    </message>
+    <message>
+        <source>Ein KI-Programm möchte sich mit Tanzturnier verbinden.</source>
+        <translation>An AI program would like to connect to Tanzturnier.</translation>
+    </message>
+    <message>
+        <source>Ein KI-Programm möchte sich mit Tanzturnier verbinden. Es nennt sich „%1“.</source>
+        <translation>An AI program would like to connect to Tanzturnier. It calls itself “%1”.</translation>
+    </message>
+    <message>
+        <source>Haben Sie Ihr KI-Programm gerade gestartet? Dann ist diese Frage richtig: Wählen Sie „Zulassen“. Wenn nicht, wählen Sie „Ablehnen“. Beides können Sie unter „Hilfe → KI-Assistent …“ wieder ändern. Die Freigabe gilt, bis Sie Tanzturnier beenden oder die Verbindung trennen.</source>
+        <translation>Have you just started your AI program? Then this question is expected: choose “Allow”. If not, choose “Decline”. You can change either under “Help → AI assistant …”. The permission lasts until you quit Tanzturnier or disconnect.</translation>
+    </message>
+    <message>
+        <source>Zulassen</source>
+        <translation>Allow</translation>
+    </message>
+    <message>
+        <source>Ablehnen</source>
+        <translation>Decline</translation>
+    </message>
+    <message>
+        <source>KI-Assistent verbunden</source>
+        <translation>AI assistant connected</translation>
+    </message>
+    <message>
+        <source>1 Vorschlag ansehen</source>
+        <translation>View 1 suggestion</translation>
+    </message>
+    <message>
+        <source>%1 Vorschläge ansehen</source>
+        <translation>View %1 suggestions</translation>
+    </message>
+    <message>
+        <source>Klicken, um Vorschläge anzusehen oder die Verbindung zu trennen</source>
+        <translation>Click to view suggestions or to disconnect</translation>
+    </message>
+    <message>
+        <source>Vorschläge des KI-Assistenten ansehen</source>
+        <translation>View suggestions from the AI assistant</translation>
+    </message>
+    <message>
+        <source>An diesem Arbeitsplatz lassen sich Vorschläge nicht übernehmen.</source>
+        <translation>Suggestions cannot be applied at this workstation.</translation>
+    </message>
+    <message>
+        <source>Diesen Vorschlag gibt es nicht mehr.</source>
+        <translation>This suggestion no longer exists.</translation>
+    </message>
+    <message>
+        <source>Hier ist nichts rückgängig zu machen.</source>
+        <translation>There is nothing to undo here.</translation>
+    </message>
+    <message>
+        <source>Schließen Sie zuerst den Vorlageneditor.</source>
+        <translation>Close the template editor first.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::AssistentDialog</name>
+    <message>
+        <source>keine</source>
+        <translation>none</translation>
+    </message>
+    <message>
+        <source>KI-Assistent</source>
+        <translation>AI assistant</translation>
+    </message>
+    <message>
+        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop, kann Ihnen bei Tanzturnier helfen. Sie beschreiben dort, was Sie möchten, und es bereitet einen Vorschlag vor. Übernehmen können nur Sie, hier im Programm.</source>
+        <translation>An AI program on this computer, for example Claude Desktop, can help you with Tanzturnier. You describe there what you want, and it prepares a suggestion. Only you can apply it, here in the program.</translation>
+    </message>
+    <message>
+        <source>KI-Assistent erlauben</source>
+        <translation>Allow AI assistant</translation>
+    </message>
+    <message>
+        <source>Namen, Startnummern, Vereine, Wertungen und Ergebnisse gibt Tanzturnier nicht heraus; Vorschaubilder zeigen erfundene Namen. Was der Assistent sonst liest, etwa Farben und Aufbau einer Vorlage, geht in der Regel über das Internet an den Anbieter des KI-Programms. Wertungen, Auslosung und Ergebnisse kann er nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab.</source>
+        <translation>Tanzturnier does not give out names, start numbers, clubs, marks or results; preview images show made-up names. Whatever else the assistant reads, such as the colours and structure of a template, usually goes over the internet to the provider of the AI program. It can never change marks, draws or results. Tanzturnier does not charge for this; whether the AI program costs anything depends on your account there.</translation>
+    </message>
+    <message>
+        <source>1. Wobei darf er helfen?</source>
+        <translation>1. What may it help with?</translation>
+    </message>
+    <message>
+        <source>nicht</source>
+        <translation>nothing</translation>
+    </message>
+    <message>
+        <source>nur ansehen und erklären</source>
+        <translation>view and explain only</translation>
+    </message>
+    <message>
+        <source>ansehen und Vorschläge machen</source>
+        <translation>view and make suggestions</translation>
+    </message>
+    <message>
+        <source>Videoeinblendungen:</source>
+        <translation>Video overlays:</translation>
+    </message>
+    <message>
+        <source>Logos und Bilder der Vorlagen zeigen (sonst sieht er graue Felder)</source>
+        <translation>Show logos and images of the templates (otherwise it sees grey boxes)</translation>
+    </message>
+    <message>
+        <source>Steht im Logo ein Vereinsname, geht er dann mit hinaus.</source>
+        <translation>If the logo contains a club name, that name is sent along with it.</translation>
+    </message>
+    <message>
+        <source>2. KI-Programm verbinden (einmalig)</source>
+        <translation>2. Connect AI program (once)</translation>
+    </message>
+    <message>
+        <source>Mit Claude Desktop verbinden …</source>
+        <translation>Connect to Claude Desktop …</translation>
+    </message>
+    <message>
+        <source>Aus Claude Desktop entfernen</source>
+        <translation>Remove from Claude Desktop</translation>
+    </message>
+    <message>
+        <source>Anderes KI-Programm</source>
+        <translation>Other AI program</translation>
+    </message>
+    <message>
+        <source>Befehl für Claude Code kopieren</source>
+        <translation>Copy command for Claude Code</translation>
+    </message>
+    <message>
+        <source>Der Befehl für Claude Code liegt in der Zwischenablage. Fügen Sie ihn im Terminal ein.</source>
+        <translation>The command for Claude Code is on the clipboard. Paste it into the terminal.</translation>
+    </message>
+    <message>
+        <source>Angaben für andere Programme kopieren</source>
+        <translation>Copy details for other programs</translation>
+    </message>
+    <message>
+        <source>Die Angaben liegen in der Zwischenablage. Fügen Sie sie in Ihrem KI-Programm dort ein, wo es nach einem lokalen „MCP-Server“ fragt.</source>
+        <translation>The details are on the clipboard. Paste them into your AI program where it asks for a local “MCP server”.</translation>
+    </message>
+    <message>
+        <source>3. Verbindung</source>
+        <translation>3. Connection</translation>
+    </message>
+    <message>
+        <source>Verbindungen wieder erlauben</source>
+        <translation>Allow connections again</translation>
+    </message>
+    <message>
+        <source>Verbindung trennen</source>
+        <translation>Disconnect</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Das Schließen des Fensters genügt nicht: Klicken Sie unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude und beenden Sie es dort.</source>
+        <translation>Closing the window is not enough: right-click the Claude icon at the bottom right next to the clock and quit it there.</translation>
+    </message>
+    <message>
+        <source>Das Schließen des Fensters genügt nicht: Drücken Sie in Claude die Tasten Befehl und Q.</source>
+        <translation>Closing the window is not enough: in Claude, press Command and Q.</translation>
+    </message>
+    <message>
+        <source>Das Schließen des Fensters genügt nicht, wenn Claude im Hintergrund weiterläuft: Beenden Sie es über sein Menü.</source>
+        <translation>Closing the window is not enough if Claude keeps running in the background: quit it from its menu.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist auf diesem Rechner nicht eingerichtet. Installieren Sie es von claude.ai/download, starten Sie es einmal und öffnen Sie dann dieses Fenster neu.</source>
+        <translation>Claude Desktop is not set up on this computer. Install it from claude.ai/download, start it once and then open this window again.</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von Claude Desktop ist nicht lesbar. Tanzturnier ändert sie deshalb nicht.</source>
+        <translation>The settings file of Claude Desktop cannot be read. Tanzturnier therefore does not change it.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist eingerichtet. Hier ist nichts mehr zu tun.</source>
+        <translation>Claude Desktop is set up. There is nothing left to do here.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop kennt Tanzturnier jetzt. Starten Sie es neu, dann fragt Tanzturnier nach, ob Sie die Verbindung zulassen.</source>
+        <translation>Claude Desktop now knows Tanzturnier. Restart it, then Tanzturnier will ask whether you allow the connection.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop kennt Tanzturnier noch von einem anderen Ort. Verbinden Sie es neu.</source>
+        <translation>Claude Desktop knows Tanzturnier from a different location. Connect it again.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist installiert, kennt Tanzturnier aber noch nicht.</source>
+        <translation>Claude Desktop is installed but does not know Tanzturnier yet.</translation>
+    </message>
+    <message>
+        <source>Der KI-Assistent ist aus. Es ist keine Verbindung möglich.</source>
+        <translation>The AI assistant is off. No connection is possible.</translation>
+    </message>
+    <message>
+        <source>Sie haben eine Verbindung abgelehnt oder getrennt. Bis Sie es wieder erlauben, kommt keine neue Rückfrage.</source>
+        <translation>You have declined or ended a connection. Until you allow it again, you will not be asked again.</translation>
+    </message>
+    <message>
+        <source>Ein KI-Programm wartet auf Ihre Antwort. Die Rückfrage steht in einem eigenen Fenster.</source>
+        <translation>An AI program is waiting for your answer. The question is in a separate window.</translation>
+    </message>
+    <message>
+        <source>Verbunden: %1</source>
+        <translation>Connected: %1</translation>
+    </message>
+    <message>
+        <source>Öffnen Sie jetzt die Veranstaltung, um die es geht.</source>
+        <translation>Now open the event you want to work on.</translation>
+    </message>
+    <message>
+        <source>Schreiben Sie dort zum Beispiel: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.</source>
+        <translation>Write there, for example: “Make me a video template for Tanzturnier. Our colours are red and white, logo on the right, name larger.” The finished suggestion appears here in Tanzturnier under “Help → Suggestions from the assistant …” and in the bar at the bottom.</translation>
+    </message>
+    <message>
+        <source>Noch nicht verbunden. Zuerst Schritt 2: das KI-Programm verbinden.</source>
+        <translation>Not connected yet. Step 2 first: connect the AI program.</translation>
+    </message>
+    <message>
+        <source>Noch nicht verbunden. Tanzturnier wartet auf das KI-Programm. Tut sich nichts, beenden Sie das KI-Programm ganz und starten Sie es neu.</source>
+        <translation>Not connected yet. Tanzturnier is waiting for the AI program. If nothing happens, quit the AI program completely and start it again.</translation>
+    </message>
+    <message>
+        <source>Mit Claude Desktop verbinden</source>
+        <translation>Connect to Claude Desktop</translation>
+    </message>
+    <message>
+        <source>Soll Claude Desktop Tanzturnier kennenlernen? Ihre Einstellungen in Claude bleiben erhalten, und mit „Aus Claude Desktop entfernen“ nehmen Sie es jederzeit zurück.
+
+Für Fachleute: Tanzturnier ergänzt den Eintrag „tanzturnier“ in %1 und legt vorher eine Kopie der Datei an.</source>
+        <translation>Should Claude Desktop get to know Tanzturnier? Your settings in Claude are kept, and you can take this back at any time with “Remove from Claude Desktop”.
+
+For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy of the file first.</translation>
+    </message>
+    <message>
+        <source>Verbinden</source>
+        <translation>Connect</translation>
     </message>
 </context>
 <context>
@@ -24262,6 +24596,10 @@ On air it only applies from the next graphic.</translation>
             <numerusform>%n video templates of this event were made with a newer version of the program. They are kept but cannot be selected here.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Ohne Änderung schließen</source>
+        <translation>Close without changes</translation>
+    </message>
 </context>
 <context>
     <name>tz::Vorschau</name>
@@ -24364,6 +24702,205 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Vorschau – gespeichert: %1 (%2 Seite(n))</source>
         <translation>Preview – saved: %1 (%2 page(s))</translation>
+    </message>
+</context>
+<context>
+    <name>tz::VorschlagDialog</name>
+    <message>
+        <source>%1: %2 statt %3</source>
+        <translation>%1: %2 instead of %3</translation>
+    </message>
+    <message>
+        <source>Balken links</source>
+        <translation>Bar left</translation>
+    </message>
+    <message>
+        <source>Balken rechts</source>
+        <translation>Bar right</translation>
+    </message>
+    <message>
+        <source>Akzent und Platz 1</source>
+        <translation>Accent and 1st place</translation>
+    </message>
+    <message>
+        <source>Schriftfarbe</source>
+        <translation>Text colour</translation>
+    </message>
+    <message>
+        <source>Platz 2</source>
+        <translation>2nd place</translation>
+    </message>
+    <message>
+        <source>Platz 3</source>
+        <translation>3rd place</translation>
+    </message>
+    <message>
+        <source>Platte unter dem Logo</source>
+        <translation>Plate under the logo</translation>
+    </message>
+    <message>
+        <source>Schrift: %1 statt %2</source>
+        <translation>Font: %1 instead of %2</translation>
+    </message>
+    <message>
+        <source>mitgelieferte</source>
+        <translation>built-in</translation>
+    </message>
+    <message>
+        <source>Kein Logo</source>
+        <translation>No logo</translation>
+    </message>
+    <message>
+        <source>Neues Logo</source>
+        <translation>New logo</translation>
+    </message>
+    <message>
+        <source>%1: wieder wie mitgeliefert</source>
+        <translation>%1: back to built-in</translation>
+    </message>
+    <message>
+        <source>%1: %2 von %3 Elementen neu oder geändert</source>
+        <translation>%1: %2 of %3 elements new or changed</translation>
+    </message>
+    <message>
+        <source>%1: andere Anordnung</source>
+        <translation>%1: different arrangement</translation>
+    </message>
+    <message>
+        <source>Neue Texte: %1</source>
+        <translation>New texts: %1</translation>
+    </message>
+    <message>
+        <source>Vorschläge des KI-Assistenten</source>
+        <translation>Suggestions from the AI assistant</translation>
+    </message>
+    <message>
+        <source>Vorschläge</source>
+        <translation>Suggestions</translation>
+    </message>
+    <message>
+        <source>Mit sehr langen Namen zeigen</source>
+        <translation>Show with very long names</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Nimmt den Vorschlag als neue Videovorlage auf. Vorhandene Vorlagen und die Videoausgabe bleiben, wie sie sind.</source>
+        <translation>Adds the suggestion as a new video template. Existing templates and the video output stay as they are.</translation>
+    </message>
+    <message>
+        <source>Übernehmen und im Editor öffnen</source>
+        <translation>Apply and open in editor</translation>
+    </message>
+    <message>
+        <source>Logo wählen …</source>
+        <translation>Choose logo …</translation>
+    </message>
+    <message>
+        <source>Rückgängig</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Zur Videoausgabe</source>
+        <translation>To the video output</translation>
+    </message>
+    <message>
+        <source>Logo wählen</source>
+        <translation>Choose logo</translation>
+    </message>
+    <message>
+        <source>Bilder (*.png *.jpg *.jpeg *.bmp *.webp)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.bmp *.webp)</translation>
+    </message>
+    <message>
+        <source>Aus der Liste nehmen</source>
+        <translation>Remove from list</translation>
+    </message>
+    <message>
+        <source>Die übernommene Vorlage bleibt. „Rückgängig“ geht danach nicht mehr.</source>
+        <translation>The applied template stays. “Undo” will no longer work after this.</translation>
+    </message>
+    <message>
+        <source>Vorschlag verwerfen</source>
+        <translation>Discard suggestion</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag „%1“ wird gelöscht.</source>
+        <translation>The suggestion “%1” will be deleted.</translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
+    </message>
+    <message>
+        <source>übernommen</source>
+        <translation>applied</translation>
+    </message>
+    <message>
+        <source>offen, %1</source>
+        <translation>open, %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>durch Assistent vorgeschlagen, übernommen</source>
+        <translation>suggested by assistant, applied</translation>
+    </message>
+    <message>
+        <source>Übernahme zurückgenommen</source>
+        <translation>application undone</translation>
+    </message>
+    <message>
+        <source>Protokoll</source>
+        <translation>Log</translation>
+    </message>
+    <message>
+        <source>Noch keine Vorschläge</source>
+        <translation>No suggestions yet</translation>
+    </message>
+    <message>
+        <source>Sobald der KI-Assistent einen Vorschlag anlegt, erscheint er hier.</source>
+        <translation>As soon as the AI assistant creates a suggestion, it appears here.</translation>
+    </message>
+    <message>
+        <source>Der Assistent schreibt: %1</source>
+        <translation>The assistant writes: %1</translation>
+    </message>
+    <message>
+        <source>Die Vorlage hat noch kein eigenes Vereinslogo. Mit „Logo wählen …“ setzen Sie es ein, das graue Feld „LOGO“ ist nur ein Platzhalter.</source>
+        <translation>The template does not have its own club logo yet. Use “Choose logo …” to insert it; the grey box “LOGO” is only a placeholder.</translation>
+    </message>
+    <message>
+        <source>Übernommen. Die Zuschauer sehen noch das bisherige Aussehen. Zum Umstellen öffnen Sie die Videoausgabe und wählen dort unter „Vorlage“ die neue aus.</source>
+        <translation>Applied. The audience still sees the previous look. To switch, open the video output and select the new one there under “Template”.</translation>
+    </message>
+    <message>
+        <source>Noch kein Unterschied zur Grundlage.</source>
+        <translation>No difference from the original yet.</translation>
+    </message>
+    <message>
+        <source>vorher</source>
+        <translation>before</translation>
+    </message>
+    <message>
+        <source>nachher</source>
+        <translation>after</translation>
+    </message>
+    <message>
+        <source>%1 vorher</source>
+        <translation>%1 before</translation>
+    </message>
+    <message>
+        <source>%1 nachher</source>
+        <translation>%1 after</translation>
     </message>
 </context>
 <context>

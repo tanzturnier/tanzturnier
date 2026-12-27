@@ -1,0 +1,83 @@
+// Fenster des KI-Assistenten (ADR-37): Einrichtung und Freigaben, Vorschläge ansehen und übernehmen.
+#pragma once
+
+#include "assistentvorschlag.h"
+
+#include <QDialog>
+#include <QPointer>
+#include <QTimer>
+
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QListWidget;
+class QPushButton;
+class QScrollArea;
+class QVBoxLayout;
+
+namespace tz {
+
+class AssistentAnbindung;
+
+class AssistentDialog final : public QDialog {
+    Q_OBJECT
+public:
+    AssistentDialog(AssistentAnbindung &a, QWidget *eltern);
+
+private:
+    void aktualisiere();
+    void uebernimm(); // Schalter → Rechte
+    void verbindeClaude();
+    void entferneClaude();
+    void passeHoeheAn(); // Umbruchtexte brauchen je nach Breite mehr Zeilen
+    void resizeEvent(QResizeEvent *e) override;
+    void showEvent(QShowEvent *e) override;
+
+    AssistentAnbindung &m_a;
+    QCheckBox *m_an, *m_bilder;
+    QComboBox *m_video;
+    QWidget *m_bereiche, *m_einrichtung;
+    QLabel *m_claude, *m_stand, *m_ort;
+    QPushButton *m_verbinden, *m_entfernen, *m_wieder, *m_trennen;
+    bool m_fuellt = false;
+};
+
+class VorschlagDialog final : public QDialog {
+    Q_OBJECT
+public:
+    VorschlagDialog(AssistentAnbindung &a, QWidget *eltern);
+    // Liste neu; `kennung` gewählt zeigen, leer = Wahl behalten.
+    void aktualisiere(const QString &kennung = {});
+    QString gewaehlt() const;
+
+private:
+    void zeige();
+    void zeichneNaechstes();
+    void resizeEvent(QResizeEvent *e) override;
+    void tue(bool (AssistentAnbindung::*was)(const QString &, QString *), const QString &titel);
+    void uebernimm(bool imEditor);
+
+    struct Bildpaar {
+        Videobild einblendung;
+        QLabel *vorher, *nachher;
+    };
+
+    AssistentAnbindung &m_a;
+    QListWidget *m_liste;
+    QLabel *m_name, *m_notiz, *m_angaben, *m_ergebnis, *m_protokoll;
+    QWidget *m_bilder;
+    QScrollArea *m_rolle;
+    QCheckBox *m_lang;
+    QPushButton *m_uebernehmen, *m_editor, *m_logo, *m_verwerfen, *m_rueckgaengig, *m_video;
+    QList<Bildpaar> m_paare; // noch zu zeichnen
+    QTimer m_zeichner, m_neuBreit;
+    int m_bildbreite = 0;
+    std::shared_ptr<const Videovorlage> m_vorher, m_nachher;
+};
+
+// Was sich zwischen Grundlage und Vorschlag unterscheidet, in Sätzen für den Anwender.
+QStringList vorschlagsunterschiede(const Videovorlage &vorher, const Videovorlage &nachher);
+// Einblendungen, die dadurch anders aussehen; bei einem neuen Stil stehen die wichtigsten für alle.
+QList<Videobild> betroffeneEinblendungen(const Videovorlage &vorher, const Videovorlage &nachher);
+
+} // namespace tz
