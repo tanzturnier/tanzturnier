@@ -1726,6 +1726,8 @@ const QList<Listeneintrag> &listenkatalog()
         {Liste::OffizielleDesTurniers, QStringLiteral("offizielle-turnier"), QStringLiteral("Offizielle des Turniers"),
          Ebene::Turnier, false},
         {Liste::WdsfPruefsummen, QStringLiteral("wdsf-pruefsummen"), QStringLiteral("WDSF-Prüfsummen"), Ebene::Turnier, false},
+        {Liste::ErrechneteKombinationen, QStringLiteral("errechnete-kombination"), QStringLiteral("Errechnete Kombination"),
+         Ebene::Veranstaltung, false},
     };
     return k;
 }
@@ -2233,6 +2235,7 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::Zeitplan:
     case Liste::BlankoEndrundentabelle:
     case Liste::Medaillenspiegel: d = erzeugeVeranstaltungsliste(v, a.liste); break;
+    case Liste::ErrechneteKombinationen: d = errechneteKombinationsliste(v, 0, false, a.sprache); break;
     case Liste::Siegerehrungsliste:
         d = siegerehrungsliste(v, a.turnierIndex, a.siegerehrungAbPlatzEins, a.sprache);
         break;

@@ -191,6 +191,18 @@ Kombiniertes Turnier nach TSO 2027 F I 6.1/6.2 und 7.1.10. Nur in `dtv-tso-2027.
 
 Kern: `src/kern/kombiniert.*` (Prüfung, Verknüpfen/Lösen, Teilergebnis, Vermerk).
 
+### `regeln.errechneteKombination` (optional, seit 2026-12-27)
+
+Errechnete Kombination nach TSO 2027 F I 4.2.2 und 6.8.3.2 (SK-Beschluss 95). Nur in `dtv-tso-2027.json` (Revision 6). Fehlt der Block, rechnet das Programm genauso; es ordnet nur die Vorschläge nicht nach 4.2.2 und warnt nicht. Gelesen von `leseErrechneteKombination` in `src/daten/regelwerkdatei.cpp`, Schema 1 und 2 gleich.
+
+| Feld | Inhalt |
+|---|---|
+| `meisterschaften[]` | `turnierform`, `startgruppe`, optional `startklasse` (fehlt: jede): Meisterschaften, deren Kombination errechnet wird (2027: DM Unter 21, DM Hauptgruppe II S). Die drei Werte müssen in einer Wettbewerbsart gemeinsam vorkommen |
+| `fundstellen` | Pflicht `ergebnis`, `meisterschaften` |
+| `kommentar` | Text |
+
+Kern: `src/kern/errechnetekombination.*`.
+
 ## Schema 2: Abläufe als Daten (seit 2026-12-21)
 
 Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8, arc42 ADR-21. Der Lader liest Schema 1 und 2. Ein Programmstand vor Schritt 4 lehnt Schema 2 mit „Version 2 wird nicht unterstützt“ ab. Stand dieses Abschnitts: 2026-12-21, Schritte 0–8 gebaut. Wie man damit eine neue Wettbewerbsart anlegt: `docs/neue-wettbewerbsart.md`.

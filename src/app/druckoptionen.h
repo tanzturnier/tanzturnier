@@ -104,7 +104,8 @@ private:
 class UrkundenDialog : public QDialog {
     Q_OBJECT
 public:
-    UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *eltern = nullptr);
+    // `kombination` > 0: Urkunden der errechneten Kombination mit dieser ID, `turnier` gilt dann nicht.
+    UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *eltern = nullptr, int kombination = 0);
     Urkundenauftrag auftrag() const;
     // Darstellung zum Speichern in Veranstaltung::urkunden.
     Urkundeneinstellung darstellung() const;
@@ -122,7 +123,7 @@ public:
 private:
     void aktualisiere();
     const Veranstaltung &m_v;
-    int m_turnierIndex;
+    int m_turnierIndex, m_kombination;
     QComboBox *m_auswahl, *m_sprache, *m_jePaar;
     LayoutWahl *m_layout;
     QSpinBox *m_von, *m_bis, *m_nr;

@@ -708,6 +708,16 @@ struct Kombination {
     bool gesetzt() const { return !mitTurnierIds.empty(); }
 };
 
+// Errechnete Kombination (TSO F I 6.8.3.2; kern/errechnetekombination.h, additiv
+// 2026-12-27): Verweis auf ein Standard- und ein Lateinturnier. Das Ergebnis steht
+// nicht in der Datei, es wird immer aus den beiden Turnieren gerechnet.
+struct ErrechneteKombination {
+    int id = 0;
+    std::string titel; // leer = aus dem Standardturnier gebildet
+    int standardId = 0;
+    int lateinId = 0;
+};
+
 struct Turnier {
     int id = 0;
     std::string titel;
@@ -922,6 +932,7 @@ struct Veranstaltung {
     std::vector<Flaeche> flaechen;
     std::vector<Panel> panels;
     std::vector<Turnier> turniere;
+    std::vector<ErrechneteKombination> errechneteKombinationen; // additiv 2026-12-27
     std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
     EsvStand esv;                   // additiv 2026-12-26
     // Kennwort der Chairperson, nur gesalzen und gestreckt (daten/chairkennwort.h; WDSF-Zertifizierung

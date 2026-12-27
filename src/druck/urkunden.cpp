@@ -6,6 +6,8 @@
 #include "kern/verfahren.h"
 
 #include "kern/auswertung.h"
+#include "kern/errechnetekombination.h"
+#include "kern/qsatz.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/stammdaten.h"
 
@@ -519,18 +521,88 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
     return d;
 }
 
-Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &a)
+namespace {
+
+// Die errechnete Kombination wie ein Turnier: Titel, Meldungen und Ergebnis, dazu
+// Datum und Turnierleiter vom späteren der beiden Turniere (dort steht das Ergebnis fest).
+struct Kombinationsturnier {
+    int index = -1; // das spätere Turnier
+    Turnier turnier;
+    Gesamtergebnis ergebnis;
+    QString fehler;
+};
+Kombinationsturnier kombinationsturnier(const Veranstaltung &v, int id)
 {
+    Kombinationsturnier r;
+    const ErrechneteKombination *k = findeErrechneteKombination(v, id);
+    if (!k) {
+        r.fehler = QSATZ("Diese Kombination gibt es nicht mehr.");
+        return r;
+    }
+    const Kombinationsergebnis e = errechneteKombination(v, *k);
+    if (!e.hindernis.empty()) {
+        r.fehler = q(e.hindernis);
+        return r;
+    }
+    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
+        const Turnier &t = v.turniere[i];
+        if (t.id != k->standardId && t.id != k->lateinId)
+            continue;
+        if (r.index < 0 || std::tie(v.turniere[static_cast<std::size_t>(r.index)].datum, v.turniere[static_cast<std::size_t>(r.index)].uhrzeit)
+                               < std::tie(t.datum, t.uhrzeit))
+            r.index = static_cast<int>(i);
+    }
+    const Turnier &spaeter = v.turniere[static_cast<std::size_t>(r.index)];
+    Turnier &t = r.turnier;
+    t.titel = kombinationstitel(v, *k);
+    t.wettbewerbsart = spaeter.wettbewerbsart;
+    t.turnierform = spaeter.turnierform;
+    t.startgruppe = spaeter.startgruppe;
+    t.startklasse = spaeter.startklasse;
+    t.turnierart = "Kombination";
+    t.datum = spaeter.datum;
+    t.rollen = spaeter.rollen;
+    for (const Kombinationszeile &z : e.zeilen) {
+        Meldung m;
+        m.starterId = z.starterId;
+        m.startnummer = z.nummerStandard;
+        t.meldungen.push_back(m);
+        Ergebniszeile x;
+        x.startnummer = z.nummerStandard;
+        x.platz = z.p.platz;
+        r.ergebnis.zeilen.push_back(x);
+    }
+    return r;
+}
+
+} // namespace
+
+Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
+{
+    Urkundenauftrag a = auftrag;
     const Sprachrahmen sprachrahmen(a.sprache);
+    Kombinationsturnier kombi;
+    if (a.kombination > 0) {
+        kombi = kombinationsturnier(v, a.kombination);
+        if (!kombi.fehler.isEmpty()) {
+            Dokument d;
+            d.kennung = eintrag(Liste::Urkunden).kennung;
+            d.fehler = kombi.fehler;
+            return d;
+        }
+        a.turnierIndex = kombi.index;
+    }
     const Bezeichnungsrahmen bezeichnungsrahmen(v, a.turnierIndex);
     Dokument d = kopf(v, a.turnierIndex, Liste::Urkunden);
     if (!d.fehler.isEmpty())
         return d;
-    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    if (a.kombination > 0)
+        d.turnier = bezeichnung(q(kombi.turnier.titel));
+    const Turnier &t = a.kombination > 0 ? kombi.turnier : v.turniere[static_cast<std::size_t>(a.turnierIndex)];
     const Urkundeneinstellung &e = a.eigeneDarstellung ? a.darstellung : v.urkunden;
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    const Gesamtergebnis g = a.kombination > 0 ? kombi.ergebnis : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
     const int endrunde = indexDerPlatzierungsrunde(t);
-    bool endrundeGewertet = false;
+    bool endrundeGewertet = a.kombination > 0; // steht fest, sonst gäbe es kein Ergebnis
     for (const auto &z : g.zeilen)
         endrundeGewertet = endrundeGewertet || (z.letzteRunde == endrunde && endrunde >= 0 && !z.platz.ohnePlatz());
     if (!endrundeGewertet) {
@@ -552,7 +624,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &a)
         switch (a.auswahl) {
         case Urkundenauftrag::Auswahl::Alle: break;
         case Urkundenauftrag::Auswahl::Endrunde:
-            if (z.letzteRunde != endrunde)
+            if (z.letzteRunde != endrunde) // errechnete Kombination: ohne Runden, alle
                 continue;
             break;
         case Urkundenauftrag::Auswahl::Plaetze:

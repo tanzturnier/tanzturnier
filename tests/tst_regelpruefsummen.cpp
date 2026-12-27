@@ -65,7 +65,7 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 7 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) als eigene
     // Arten mit eigenen Regeln; Mindestanteil deutscher Startender (G I 11.12, G II 61.12) und
     // Trickbegrenzung (G I 8.3) für Formationen; Ligarangliste JMC (I 23.1); vierte Zwischenrunde
-    // ab 80 Paaren (F I 6.5.1.1); alles andere unverändert (tst_vergleichslauf).
+    // ab 80 Paaren (F I 6.5.1.1); errechnete Kombination (F I 4.2.2, 6.8.3.2); alles andere unverändert (tst_vergleichslauf).
     {"dtv-tso-2027.json", 7, "18278631e09c3f785a7848ccea7ebee28de6c69f0563a0c4e7d95b0205fe61c1",
      "90b11e075f7372798a357cf68e76eedf4374bba94495b4b4cb5b1fb8cddcd331"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",

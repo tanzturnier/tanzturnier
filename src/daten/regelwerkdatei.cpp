@@ -688,11 +688,52 @@ void pruefeKombiniertVerweise(Pruefer &p, const Regelwerk &r, const QString &wo 
                        QStringLiteral("Startklasse „%1“ in keiner Wettbewerbsart").arg(QString::fromStdString(x)));
 }
 
+// Block „errechnete Kombination“ (TSO F I 4.2.2, 6.8.3.2; seit 2026-12-27), beide Schemata.
+void leseErrechneteKombination(Pruefer &p, const QJsonObject &o, const QString &K, Errechnungsregeln &k)
+{
+    p.nurBekannte(o, K, {"meisterschaften", "fundstellen", "kommentar"});
+    k = Errechnungsregeln{};
+    k.vorhanden = true;
+    const QJsonArray l = p.liste(o, K, "meisterschaften");
+    for (int i = 0; i < l.size(); ++i) {
+        const QString M = QStringLiteral("%1.meisterschaften[%2]").arg(K).arg(i);
+        if (!l[i].isObject()) {
+            p.fehl(M, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject m = l[i].toObject();
+        p.nurBekannte(m, M, {"turnierform", "startgruppe", "startklasse"});
+        k.meisterschaften.push_back({p.text(m, M, "turnierform"), p.text(m, M, "startgruppe"),
+                                     m.contains(QLatin1String("startklasse")) ? p.text(m, M, "startklasse") : std::string()});
+    }
+    const QString FS = K + QStringLiteral(".fundstellen");
+    const QJsonObject fso = p.objekt(o, K, "fundstellen");
+    for (const char *f : {"ergebnis", "meisterschaften"})
+        k.fundstellen.emplace_back(f, p.text(fso, FS, f));
+    p.nurBekannte(fso, FS, {"ergebnis", "meisterschaften"});
+}
+
+void pruefeErrechnetVerweise(Pruefer &p, const Regelwerk &r)
+{
+    const auto &l = r.regeln.errechneteKombination.meisterschaften;
+    for (std::size_t i = 0; i < l.size(); ++i) {
+        const ErrechneteMeisterschaft &m = l[i];
+        const bool bekannt = std::any_of(r.wettbewerbsarten.begin(), r.wettbewerbsarten.end(), [&](const Wettbewerbsart &w) {
+            return std::find(w.startgruppen.begin(), w.startgruppen.end(), m.startgruppe) != w.startgruppen.end()
+                   && (m.startklasse.empty() || std::find(w.startklassen.begin(), w.startklassen.end(), m.startklasse) != w.startklassen.end())
+                   && std::any_of(w.turnierformen.begin(), w.turnierformen.end(), [&](const auto &f) { return f.kuerzel == m.turnierform; });
+        });
+        if (!bekannt)
+            p.fehl(QStringLiteral("regeln.errechneteKombination.meisterschaften[%1]").arg(i),
+                   QStringLiteral("Turnierform, Startgruppe und Startklasse kommen in keiner Wettbewerbsart gemeinsam vor"));
+    }
+}
+
 void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &P = QStringLiteral("regeln"))
 {
     p.nurBekannte(o, P, {"runden", "pausen", "sternchen", "zustaendig", "schalter", "startnummern", "fristen", "verfahren",
                          "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "equality", "doppelstart",
-                         "kombiniert", "solofinale", "kommentar"});
+                         "kombiniert", "errechneteKombination", "solofinale", "kommentar"});
     if (o.contains(QLatin1String("solofinale")))
         leseSolofinale(p, p.objekt(o, P, "solofinale"), P + QStringLiteral(".solofinale"), d.solofinale);
     if (o.contains(QLatin1String("ajs")))
@@ -703,6 +744,9 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
         leseDoppelstart(p, p.objekt(o, P, "doppelstart"), P + QStringLiteral(".doppelstart"), d.doppelstart);
     if (o.contains(QLatin1String("kombiniert")))
         leseKombiniert(p, p.objekt(o, P, "kombiniert"), P + QStringLiteral(".kombiniert"), d.kombiniert);
+    if (o.contains(QLatin1String("errechneteKombination")))
+        leseErrechneteKombination(p, p.objekt(o, P, "errechneteKombination"), P + QStringLiteral(".errechneteKombination"),
+                                  d.errechneteKombination);
 
     // Runden
     const QString R = P + QStringLiteral(".runden");
@@ -2198,6 +2242,7 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStrin
     pruefeEqualityVerweise(p, n);
     pruefeDoppelstartVerweise(p, n);
     pruefeKombiniertVerweise(p, n);
+    pruefeErrechnetVerweise(p, n);
     if (schema2)
         leseArtregeln(p, p.objekt(o, QString(), "regeln"), arten, n);
     if (schema2)

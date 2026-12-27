@@ -2763,6 +2763,8 @@
   fehler Prüfsummen werden nur bei WDSF-Turnieren vereinbart.
 === turnier 0 en wdsf-pruefsummen
   fehler Prüfsummen werden nur bei WDSF-Turnieren vereinbart.
+=== veranstaltung errechnete-kombination
+  fehler Es ist keine errechnete Kombination angelegt (Menü „Turnier“, „Errechnete Kombination …“).
 === html index.html
 <!DOCTYPE html>
 <html lang="de">

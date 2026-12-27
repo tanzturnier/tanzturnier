@@ -1826,6 +1826,77 @@ private slots:
         QVERIFY(erg.entfernt.contains(QStringLiteral("zeitplan.html")) && !QFile::exists(dir.filePath("zeitplan.html")));
     }
 
+    // Errechnete Kombination (TSO F I 6.8.3.2): eigene Seite, wenn beide Turniere
+    // abgeschlossen sind; beim Wiederöffnen verschwindet sie samt Verweis.
+    void errechneteKombinationSeite()
+    {
+        Veranstaltung v;
+        v.titel = "Erfundene Meisterschaft";
+        v.datumVon = v.datumBis = "2027-05-15";
+        v.regelwerk.tso = "2027";
+        for (int i = 1; i <= 3; ++i) {
+            v.starter.push_back(paar(i, "Vor" + std::to_string(i), "Nach" + std::to_string(i), "TSC <Beispiel>"));
+            Wertungsrichter w;
+            w.id = i;
+            w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            v.wertungsrichter.push_back(w);
+        }
+        // Standard 1 2 3, Latein 3 1 2: Summen 1+2 = 3, 2+3 = 5, 3+1 = 4.
+        const auto turnier = [&](int id, const char *art, int basis, const std::vector<int> &folge) {
+            Turnier t;
+            t.id = id;
+            t.titel = std::string("DM ") + art;
+            t.wettbewerbsart = "Einzel";
+            t.turnierform = "DM";
+            t.startgruppe = "Hauptgruppe II";
+            t.startklasse = "S";
+            t.turnierart = art;
+            t.datum = "2027-05-15";
+            t.taenze = {"Tanz"};
+            t.wertungsrichterIds = {1, 2, 3};
+            Runde er;
+            er.art = Rundenart::Endrunde;
+            er.wertungen.resize(1);
+            for (std::size_t i = 0; i < folge.size(); ++i) {
+                melde(t, folge[i], basis + folge[i]);
+                er.startnummern.push_back(basis + folge[i]);
+                er.wertungen[0].push_back(std::vector<int>(3, static_cast<int>(i) + 1));
+            }
+            t.runden.push_back(er);
+            t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+            v.turniere.push_back(t);
+        };
+        turnier(1, "Standard", 10, {1, 2, 3});
+        turnier(2, "Latein", 20, {3, 1, 2});
+        v.errechneteKombinationen.push_back({4, "", 1, 2});
+
+        QTemporaryDir dir;
+        HtmlExportOptionen o;
+        o.text = true;
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        const QString datei = QStringLiteral("kombination-4.html"), index = lies(dir.filePath("index.html"));
+        QVERIFY(index.contains(QStringLiteral("href=\"kombination-4.html\">Hauptgruppe II S Kombination (DM)</a>")));
+        QString s = lies(dir.filePath(datei));
+        const auto zelle = [](const QString &x) { return QStringLiteral("<td class=\"zahl\">%1</td>").arg(x); };
+        const qsizetype erster = s.indexOf(zelle("1. → 1.") + zelle("2. → 2.") + zelle("3"));
+        const qsizetype zweiter = s.indexOf(zelle("3. → 3.") + zelle("1. → 1.") + zelle("4"));
+        const qsizetype dritter = s.indexOf(zelle("2. → 2.") + zelle("3. → 3.") + zelle("5"));
+        QVERIFY2(erster > 0 && erster < zweiter && zweiter < dritter, qPrintable(s));
+        QVERIFY(s.contains(QStringLiteral("11 / 21")) && s.contains(QStringLiteral("TSC &lt;Beispiel&gt;")));
+        QVERIFY(s.contains(QStringLiteral("href=\"turnier-1.html\"")) && s.contains(QStringLiteral("TSO F I 6.8.3.2")));
+        QVERIFY(QFile::exists(dir.filePath("kombination-4.txt")));
+
+        o.sprache = HtmlSprache::Englisch;
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        s = lies(dir.filePath(datei));
+        QVERIFY(s.contains(QStringLiteral("Calculated according to")) && !s.contains(QStringLiteral("Errechnet nach")));
+
+        v.turniere[1].ablauf.zustand = Ablaufzustand::Laeuft;
+        const auto erg = exportiereHtml(v, dir.path(), o);
+        QVERIFY(erg.entfernt.contains(datei) && !QFile::exists(dir.filePath(datei)));
+        QVERIFY(!lies(dir.filePath("index.html")).contains(datei));
+    }
+
     void beispielexport()
     {
         const QByteArray ziel = qgetenv("TZ_HTML_BEISPIEL");

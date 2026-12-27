@@ -267,6 +267,8 @@ Vermerke sind neutral: „nicht angetreten“, „Aufgabe“ (auch bei Verletzun
 
 `zeitplan.html` (2026-12-24): nur wenn der Zeitplan veröffentlicht ist, bei jedem Export neu wie die Übersicht. Je Tag und Fläche die geplanten Zeiten, am Turniertag daneben die voraussichtlichen mit „Stand 14:35 Uhr“. Siehe docs/zeitplan.md.
 
+`kombination-<id>.html` (2026-12-27): Ergebnis einer errechneten Kombination (TSO F I 6.8.3.2) mit beiden Plätzen, bereinigten Plätzen und Summe, verlinkt auf der Übersicht. Bei jedem Export neu, unabhängig vom Umfang, sobald beide Turniere abgeschlossen sind und ihr Ergebnis gezeigt wird; wird eines wieder geöffnet, entfällt die Seite.
+
 ## Layout und Barrierearmut
 
 - Schlicht, Systemschrift, responsiv; Hauptfall Handy im Saal. „Stand“ und bei laufenden Turnieren „Neu laden“ stehen oben. Kein Nachladen von selbst: Bei schlechtem Netz ginge die geladene Seite verloren. Links und Reiter sind mindestens 44 px hoch, ein Schatten zeigt, dass eine Tabelle seitlich weitergeht, die angesprungene Zeile ist hervorgehoben. Breite Tabellen scrollen waagerecht in einem fokussierbaren Rahmen; Platz und Startnummer bleiben dabei links stehen (`position: sticky`). Paar und Verein stehen in einer Zelle, damit die Tabelle schmal bleibt.

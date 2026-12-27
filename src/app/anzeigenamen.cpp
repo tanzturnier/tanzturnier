@@ -103,6 +103,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Siegerehrungsliste"),
     QT_TRANSLATE_NOOP("Kern", "Vorstellungsliste"),
     QT_TRANSLATE_NOOP("Kern", "Medaillenspiegel"),
+    QT_TRANSLATE_NOOP("Kern", "Errechnete Kombination"),
     QT_TRANSLATE_NOOP("Kern", "Startgeld-Abrechnung"),
     QT_TRANSLATE_NOOP("Kern", "Individuelle Wertungen"),
     QT_TRANSLATE_NOOP("Kern", "Vorläufige Wertungstabelle"),

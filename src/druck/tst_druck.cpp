@@ -709,7 +709,7 @@ private slots:
         // WDSF-Turnierbericht (Turnier), ausgefüllte Wertungsrichterzettel (Runde)
         QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 24);
         QCOMPARE(listenDerEbene(Ebene::Runde).size(), 9);
-        QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 12);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan
+        QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 13);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan, errechnete Kombination
     }
 
     void rundenauswahl()
@@ -807,7 +807,8 @@ private slots:
         for (Liste l : listenDerEbene(Ebene::Runde))
             QVERIFY2(grund(l, 0).isEmpty(), qPrintable(listenName(l) + grund(l, 0)));
         for (Liste l : listenDerEbene(Ebene::Veranstaltung))
-            if (l != Liste::Zeitplan) // hier nichts eingeplant; geprüft in veranstaltungsweiteListen
+            if (l != Liste::Zeitplan // hier nichts eingeplant; geprüft in veranstaltungsweiteListen
+                && l != Liste::ErrechneteKombinationen) // hier keine angelegt; geprüft in tst_errechnetekombination
                 QVERIFY2(grund(l, -1, -1).isEmpty(), qPrintable(listenName(l) + grund(l, -1, -1)));
         // Endrunde: keine Auslosung gespeichert, keine Folgerunde
         QVERIFY(grund(Liste::Wertungsrichterzettel, 1).isEmpty());

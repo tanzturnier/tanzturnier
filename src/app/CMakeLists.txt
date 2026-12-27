@@ -95,9 +95,11 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     designer.cpp
     designerselbsttest.cpp
     stichrundendialog.h
+    kombinationsdialog.h
     ajsdialog.h
     ajsdialog.cpp
     stichrundendialog.cpp
+    kombinationsdialog.cpp
     digiseite.cpp
     digiseite.h
     digiuebersicht.cpp

@@ -539,8 +539,8 @@ Algorithmus „errechnet“ (zur Umsetzung, Lesart):
   - Prüfung der Tänze gegen das Regelwerk: `ablauf.cpp:693` mit `taenzeFuer` (`regelwerk.h:68`). Ein D-Kombinationsturnier mit acht Tänzen würde heute die Warnung „Tänze weichen vom Regelwerk ab“ auslösen.
 - Klassenpaare D/D, D/C, C/D, C/C: nicht abbildbar (siehe 5.3).
 - Turnierform LM/OT als einzige zulässige Form für Basic Kombination: keine Regel je Turnierart in den Daten.
-- „Errechnet“ (6.8.3.2) und das Anhängen der D-Liste: fehlt vollständig.
-  - `docs/tso-2027-abgleich.md:146`: „fehlt“, offene Frage 7.
+- „Errechnet“ (6.8.3.2): umgesetzt am 2026-12-27, siehe 6.6. Die D-Kombination entsteht damit aus zwei D-Turnieren.
+- Das Anhängen der D-Liste für die C-Kombination fehlt weiter.
 - „Getanzt“ mit acht Tänzen: Kreuz- und Skatingauswertung funktionieren für jede Tanzzahl.
 
 ### 6.4 Wiederverwendbar oder neu
@@ -566,6 +566,27 @@ Neu:
 - Gilt die Basic Kombination für Senioren IV/V? Die Tabelle ist im Auszug leer bzw. abgeschnitten, am PDF prüfen.
 - Laufzeit des Pilots: Der Anhang nennt kein Enddatum. Die Regeldatei sollte das Pilot-Kennzeichen tragen.
 - Startgruppe der Kombination nach F I 1.8 (ältere der beiden): Gilt das auch für die Basic Kombination, wenn sich Std- und Lat-Gruppe eines Paares unterscheiden?
+
+### 6.6 Errechnete Kombination nach 6.8.3.2 (umgesetzt am 2026-12-27)
+
+Regel: F I 4.2.2 (DM Unter 21 und DM Hauptgruppe II S), 6.8.3.2, SK-Beschluss 95 (gültig ab 01.01.2026).
+
+Umsetzung:
+- Rechnung und Verknüpfung in `src/kern/errechnetekombination.*`. Gespeichert wird nur, welches Standard- und welches Lateinturnier zusammengehören (`errechneteKombinationen` in der Veranstaltungsdatei), nie das Ergebnis. Eine Korrektur wirkt deshalb sofort; ist eines der beiden Turniere wieder geöffnet, gibt es bis zum Abschluss kein Ergebnis.
+- Bedienung: Menü „Turnier → Errechnete Kombination …“ oder Knopf auf der Seite „Turniere“. Vorgeschlagen werden Paarungen mit gleicher Wettbewerbsart, Turnierform, Startgruppe und Startklasse, die Meisterschaften nach 4.2.2 zuerst (Regeldatei, `regeln.errechneteKombination`).
+- Ausgabe: Liste „Errechnete Kombination“, Siegerehrungsliste, Urkunden, Seite `kombination-<id>.html` im HTML-Export.
+- Prüfung: Rechenbeispiel des Beschlusses 95 in `tests/tst_errechnetekombination.cpp`.
+
+Annahmen (Beschluss und TSO sagen dazu nichts):
+- **Geteilte Plätze in einem Ausgangsturnier** bleiben unter den Kombinierern geteilt und gehen mit dem Mittelwert in die Summe ein (2.–3. zählt 2,5). Vorbild: G I 20.2 und Skatingregel 7. Teilt ein Kombinierer nur mit einem Nicht-Kombinierer, hat er bereinigt einen eigenen Platz.
+- **Disqualifizierte** eines der beiden Turniere zählen nicht als Kombinierer, die übrigen rücken auf (C 19.1: „als hätte es nicht am Turnier teilgenommen“). Dasselbe gilt für Paare, die nicht angetreten sind.
+- **Aufgabe oder Verletzung während des Turniers:** Das Paar ist gestartet und zählt mit seinem erreichten Platz.
+- **Dasselbe Paar** ist derselbe Eintrag der Starterliste, sonst gleiche Paar-ID der ESV, sonst gleiche DTV-ID beider Personen. Die Startnummer spielt keine Rolle.
+- **Andere Standard-/Lateinpaarungen** (z. B. zwei D-Turniere, 6.2) sind erlaubt. Bei einer DM, die 4.2.2 nicht nennt, und bei verschiedenen Startgruppen oder Klassen steht ein Hinweis dabei.
+- **ESV:** Die errechnete Kombination hat keine Turnier-ID und keine eigene Meldung. Das Programm erzeugt dafür keine Ergebnisdatei (offene Frage in 6.5).
+- **TSO 2026:** Gerechnet wird genauso. In der Regeldatei 2026 fehlt der Block, der die Meisterschaften nennt; die Hinweise zu 4.2.2 gibt es dort nicht.
+
+Für die C-Kombination (6.2) fehlt die Vorstufe „D-Liste anhängen, besseren Platz behalten“. `rechneKombination` nimmt fertige Ranglisten entgegen, die Vorstufe kann davor gesetzt werden.
 
 ---
 

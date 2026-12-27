@@ -164,6 +164,13 @@ inline QString regelwerkWerteText(const Regelwerk &r)
         for (const auto &[k, v] : ds.fundstellen)
             o << QStringLiteral("doppelstart.fundstelle %1=%2").arg(s(k), s(v));
     }
+    // Block errechnete Kombination (2026-12-27): ebenso nur, wenn vorhanden.
+    if (const Errechnungsregeln &ek = d.errechneteKombination; ek.vorhanden) {
+        for (const ErrechneteMeisterschaft &m : ek.meisterschaften)
+            o << QStringLiteral("errechneteKombination %1 %2 %3").arg(s(m.turnierform), s(m.startgruppe), s(m.startklasse));
+        for (const auto &[k, v] : ek.fundstellen)
+            o << QStringLiteral("errechneteKombination.fundstelle %1=%2").arg(s(k), s(v));
+    }
     // Block kombinierter Turniere (Paket 1): ebenso nur, wenn vorhanden.
     if (const Kombinationsregeln &kb = d.kombiniert; kb.vorhanden) {
         QStringList paare;

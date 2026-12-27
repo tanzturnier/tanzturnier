@@ -10,6 +10,7 @@
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
 #include "kern/engine.h"
+#include "kern/errechnetekombination.h"
 #include "kern/regelfassung.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
@@ -61,7 +62,7 @@ bool eigenerDateiname(const QString &name)
 {
     static const QRegularExpression muster(QStringLiteral(
         "^(index\\.(html|txt)|ergebnisse\\.css|eigenes\\.css|logo\\.(png|jpg|jpeg|gif|svg|webp)"
-        "|vorlage-[A-Za-z0-9._-]+\\.(png|jpg|jpeg|gif|svg|webp)|(zeitplan|paare|vereine)\\.(html|txt)|turnier-\\d+(-[a-z0-9-]+)?\\.(html|txt))$"));
+        "|vorlage-[A-Za-z0-9._-]+\\.(png|jpg|jpeg|gif|svg|webp)|(zeitplan|paare|vereine|kombination-\\d+)\\.(html|txt)|turnier-\\d+(-[a-z0-9-]+)?\\.(html|txt))$"));
     return muster.match(name).hasMatch();
 }
 
@@ -893,6 +894,11 @@ private:
     // --- Seiten ---------------------------------------------------------------
     QString startseite(const std::map<int, Lage> &lagen) const;
     QString zeitplanseite() const;
+    // Errechnete Kombination (TSO F I 6.8.3.2): erst wenn beide Turniere abgeschlossen
+    // sind und ihr Ergebnis gezeigt wird. Wird eines wieder geöffnet, entfällt die Seite.
+    static QString kombinationDatei(const ErrechneteKombination &k) { return QStringLiteral("kombination-%1.html").arg(k.id); }
+    bool kombinationZeigen(const ErrechneteKombination &k, const std::map<int, Lage> &lagen) const;
+    QString kombinationsseite(const ErrechneteKombination &k) const;
     QString paareseite(const std::map<int, Lage> &lagen, bool nachVereinen) const;
     QString wertungenseite(const Turnier &t, const Lage &l) const;
     QString naechsteRundeText(const Turnier &t) const;
@@ -1341,6 +1347,9 @@ QString Exporter::startseite(const std::map<int, Lage> &lagen) const
         weg(kPaare, T("Alle Paare A–Z", "All couples A–Z"));
     if (dateien_.count(kVereine) > 0)
         weg(kVereine, T("Nach Vereinen", "By club"));
+    for (const ErrechneteKombination &k : v_.errechneteKombinationen)
+        if (dateien_.count(kombinationDatei(k)) > 0)
+            weg(kombinationDatei(k), q(kombinationstitel(v_, k)));
     auto sichtbar = [&](const std::vector<int> &indizes) {
         return std::any_of(indizes.begin(), indizes.end(), [&](int i) { return lagen.at(i).sichtbar; });
     };
@@ -2596,6 +2605,74 @@ QString Exporter::zeitplanseite() const
     return seite(titel, brot(nullptr, titel), s, kZeitplan, true);
 }
 
+bool Exporter::kombinationZeigen(const ErrechneteKombination &k, const std::map<int, Lage> &lagen) const
+{
+    int fertig = 0;
+    for (std::size_t i = 0; i < v_.turniere.size(); ++i)
+        if (const int id = v_.turniere[i].id; id == k.standardId || id == k.lateinId) {
+            const Lage &l = lagen.at(static_cast<int>(i));
+            fertig += l.sichtbar && l.ergebnisFertig && zeigt(l, o_.phasen.ergebnis) ? 1 : 0;
+        }
+    return fertig == 2 && errechneteKombination(v_, k).hindernis.empty();
+}
+
+// Plätze im Turnier und bereinigt in einer Zelle: „4. → 2.“ (schmal, Handy).
+QString Exporter::kombinationsseite(const ErrechneteKombination &k) const
+{
+    const auto turnier = [this](int id) -> const Turnier & {
+        return *std::find_if(v_.turniere.begin(), v_.turniere.end(), [id](const Turnier &t) { return t.id == id; });
+    };
+    const Turnier &std_ = turnier(k.standardId), &lat = turnier(k.lateinId);
+    const Bezeichnungsrahmen bezeichnungsrahmen(*this, std_);
+    const Kombinationsergebnis e = errechneteKombination(v_, k);
+    const QString titel = q(kombinationstitel(v_, k));
+    QString s = QStringLiteral("<h1>%1</h1>\n<dl class=\"angaben\">\n").arg(h(titel));
+    for (const auto &[art, t] : {std::pair{T("Standard", "Standard"), &std_}, std::pair{T("Latein", "Latin"), &lat}})
+        s += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n")
+                 .arg(h(art), mitSeite_.count(t->id) ? QStringLiteral("<a href=\"%1\">%2</a>").arg(htmlTurnierDatei(*t), h(turnierName(*t)))
+                                                     : h(turnierName(*t)));
+    s += QStringLiteral("</dl>\n");
+    const auto nummern = [](const auto &z) {
+        return z.nummerStandard == z.nummerLatein ? QString::number(z.nummerStandard)
+                                                  : QStringLiteral("%1 / %2").arg(z.nummerStandard).arg(z.nummerLatein);
+    };
+    const auto plaetze = [](const Platzbereich &im, const Platzbereich &bereinigt) {
+        return platzOderStrich(im) + QStringLiteral(" → ") + platzOderStrich(bereinigt);
+    };
+    const QString kopf = QStringLiteral("<tr>") + th(T("Platz", "Rank"), QStringLiteral("f1")) + th(T("Nr.", "No."), QStringLiteral("f2 zahl"))
+                         + th(paarKopf(), QStringLiteral("paar")) + th(T("Standard", "Standard"), QStringLiteral("zahl"))
+                         + th(T("Latein", "Latin"), QStringLiteral("zahl")) + th(T("Summe", "Total"), QStringLiteral("zahl"))
+                         + QStringLiteral("</tr>\n");
+    QString rumpf;
+    bool zweiNummern = false;
+    for (const Kombinationszeile &z : e.zeilen) {
+        zweiNummern = zweiNummern || z.nummerStandard != z.nummerLatein;
+        QString summe = QString::number(z.p.doppelteSumme / 2);
+        if (z.p.doppelteSumme % 2)
+            summe += en_ ? QStringLiteral(".5") : QStringLiteral(",5");
+        rumpf += QStringLiteral("<tr%1>").arg(z.p.platz.von <= 3 ? QStringLiteral(" class=\"platz%1\"").arg(z.p.platz.von) : QString())
+                 + td(h(platzOderStrich(z.p.platz)), QStringLiteral("f1"))
+                 + QStringLiteral("<th scope=\"row\" class=\"f2 zahl\">%1</th>").arg(nummern(z)) + paarZelle(std_, z.nummerStandard)
+                 + td(plaetze(z.p.platzStandard, z.p.bereinigtStandard), QStringLiteral("zahl"))
+                 + td(plaetze(z.p.platzLatein, z.p.bereinigtLatein), QStringLiteral("zahl")) + td(summe, QStringLiteral("zahl"))
+                 + QStringLiteral("</tr>\n");
+    }
+    s += equalityHinweis(std_);
+    s += tabelle(T("Ergebnis der errechneten Kombination", "Calculated combined result"), kopf, rumpf);
+    const auto absatz = [&s](const QString &text) { s += QStringLiteral("<p class=\"hinweis\">%1</p>\n").arg(h(text)); };
+    absatz(T("Errechnet nach %1 aus den beiden Turnieren: Platz im Turnier → Platz nur unter den Paaren, die in beiden gestartet "
+             "sind. Diese bereinigten Plätze werden addiert, die kleinste Summe gewinnt; gleiche Summe = geteilter Platz.",
+             "Calculated according to %1 from both competitions: place in the competition → place among the couples who started in "
+             "both. These adjusted places are added, the lowest total wins; equal total = shared place.").arg(q(e.fundstelle)));
+    if (e.mitMittelwert)
+        absatz(T("Geteilte bereinigte Plätze gehen mit ihrem Mittelwert in die Summe ein.",
+                 "Shared adjusted places count towards the total with their average."));
+    if (zweiNummern)
+        absatz(T("Nr. = Startnummer im Standard- und im Lateinturnier, wo sie verschieden sind.",
+                 "No. = start number in the Standard and in the Latin competition where they differ."));
+    return seite(titel, brot(nullptr, titel), s, kombinationDatei(k));
+}
+
 std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
 {
     const QDateTime zeit = o_.zeitstempel.isValid() ? o_.zeitstempel : QDateTime::currentDateTime();
@@ -2708,6 +2785,10 @@ std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
     for (const bool vereine : {false, true})
         if (const QString paare = o_.paarlisten ? paareseite(lagen, vereine) : QString(); !paare.isEmpty())
             legeAb(dateien_, vereine ? kVereine : kPaare, paare);
+    // Hängt an zwei Turnieren: ebenfalls bei jedem Export, unabhängig vom Umfang.
+    for (const ErrechneteKombination &k : v_.errechneteKombinationen)
+        if (kombinationZeigen(k, lagen))
+            legeAb(dateien_, kombinationDatei(k), kombinationsseite(k));
     // Die Übersicht zuletzt und immer: sie verlinkt nur vorhandene Turnierseiten.
     legeAb(dateien_, QStringLiteral("index.html"), startseite(lagen));
     return dateien_;

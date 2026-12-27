@@ -8,6 +8,7 @@
 #include "sprache.h"
 #include "stammseiten.h"
 #include "stichrundendialog.h"
+#include "kombinationsdialog.h"
 #include "ajsdialog.h"
 #include <QPlainTextEdit>
 #include "kern/beschluss.h"
@@ -42,6 +43,7 @@
 #include "kern/stammdaten.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
+#include "kern/errechnetekombination.h"
 #include "esv/esv.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
@@ -580,6 +582,126 @@ void kombiniertTest(Hauptfenster &f)
                && f.veranstaltung().turniere[1].meldungen.size() == n1,
            QStringLiteral("Kombiniertes Turnier: „Kombination lösen“ gibt die Meldungen zurück"));
     f.schliesseTurnierfenster();
+    f.setzeVeranstaltung(vorher);
+}
+
+// Errechnete Kombination (TSO F I 6.8.3.2): Dialog mit Vorschlag, Anlegen, Tabelle,
+// Druck, Urkunden, Titel, Korrektur eines Turniers, Entfernen. Zahlen: Beschluss 95.
+void errechneteKombinationTest(Hauptfenster &f)
+{
+    const Veranstaltung vorher = f.veranstaltung();
+    const auto alterErsatz = druckoptionenAbfangen();
+    const auto alteVorschau = vorschauAbfangen();
+    Veranstaltung v = vorher;
+    v.regelwerk.tso = "2027";
+    v.errechneteKombinationen.clear();
+    v.turniere.clear();
+    v.startnummernModus = StartnummernModus::JeTurnier;
+    const auto turnier = [&](int id, const char *art, int basis, const std::vector<std::size_t> &folge) {
+        Turnier t;
+        t.id = id;
+        t.titel = std::string("DM Hgr. II S ") + art;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "DM";
+        t.startgruppe = "Hauptgruppe II";
+        t.startklasse = "S";
+        t.turnierart = art;
+        t.datum = "2027-05-15";
+        t.taenze = {"Tanz"};
+        t.wertungsrichterIds = {v.wertungsrichter[0].id, v.wertungsrichter[1].id, v.wertungsrichter[2].id};
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.wertungen.resize(1);
+        for (std::size_t i = 0; i < folge.size(); ++i) {
+            Meldung m;
+            m.starterId = v.starter[folge[i]].id;
+            m.startnummer = basis + static_cast<int>(i);
+            m.anwesenheit = Anwesenheit::Anwesend;
+            t.meldungen.push_back(m);
+            er.startnummern.push_back(m.startnummer);
+            er.wertungen[0].push_back(std::vector<int>(3, static_cast<int>(i) + 1));
+        }
+        t.runden.push_back(er);
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        v.turniere.push_back(t);
+    };
+    if (v.starter.size() < 9 || v.wertungsrichter.size() < 3) {
+        pruefe(false, QStringLiteral("Errechnete Kombination: Beispieldaten mit neun Startern und drei Wertungsrichtern"));
+        return;
+    }
+    turnier(901, "Standard", 101, {0, 1, 2, 3, 4, 5}); // A B C D E F
+    turnier(902, "Latein", 201, {6, 7, 3, 4, 0, 8});   // G H D E A I
+    f.setzeVeranstaltung(v);
+
+    QList<Dokument> gezeigt;
+    vorschauAbfangen() = [&](const QList<Dokument> &d) { gezeigt << d; };
+    int geoeffnet = 0;
+    const auto zelle = [](const KombinationsDialog &d, int z, int s) { return d.tabelle()->item(z, s) ? d.tabelle()->item(z, s)->text() : QString(); };
+    const auto oeffne = [&] {
+        QAction *aktion = nullptr; // im Menü „Turnier“; „Drucken“ hat die gleichnamige Liste
+        for (QMenu *m : f.menuBar()->findChildren<QMenu *>())
+            if (m->title().remove(u'&') == QStringLiteral("Turnier"))
+                for (QAction *a : m->actions())
+                    if (a->text().remove(u'&') == QStringLiteral("Errechnete Kombination …"))
+                        aktion = a;
+        if (aktion)
+            aktion->trigger();
+    };
+    druckoptionenAbfangen() = [&](QDialog &dlg) {
+        if (qobject_cast<UrkundenDialog *>(&dlg))
+            return true;
+        auto *d = qobject_cast<KombinationsDialog *>(&dlg);
+        if (!d)
+            return false;
+        ++geoeffnet;
+        const bool leer = d->liste()->count() == 0 && !d->drucken()->isEnabled();
+        const bool vorgewaehlt = d->vorschlag()->count() == 1 && d->standard()->currentData().toInt() == 901
+                                 && d->latein()->currentData().toInt() == 902 && d->anlegen()->isEnabled();
+        d->anlegen()->click();
+        pruefe(leer && vorgewaehlt && d->liste()->count() == 1 && f.veranstaltung().errechneteKombinationen.size() == 1
+                   && !d->anlegen()->isEnabled(),
+               QStringLiteral("Errechnete Kombination: Paarung vorgeschlagen und angelegt"));
+        QString text;
+        for (int z = 0; z < d->tabelle()->rowCount(); ++z) {
+            for (int s : {0, 1, 3, 4, 5, 6, 7})
+                text += zelle(*d, z, s) + u' ';
+            text += u'|';
+        }
+        pruefe(text == QStringLiteral("1. 104 / 203 4. 2. 3. 1. 3 |2. 101 / 205 1. 1. 5. 3. 4 |3. 105 / 204 5. 3. 4. 2. 5 |"),
+               QStringLiteral("Errechnete Kombination: Tabelle wie im Beispiel des Beschlusses 95: %1").arg(text));
+        d->titel()->setText(QStringLiteral("DM Kombination Hgr. II S"));
+        emit d->titel()->editingFinished();
+        d->drucken()->click();
+        d->siegerehrung()->click();
+        d->urkunden()->click();
+        pruefe(gezeigt.size() == 3 && gezeigt[0].turnier == QStringLiteral("DM Kombination Hgr. II S") && gezeigt[1].abschnitte.size() == 1
+                   && gezeigt[1].abschnitte[0].zeilen.size() == 3 && gezeigt[2].freieSeiten.size() == 3
+                   && d->liste()->item(0)->text() == QStringLiteral("DM Kombination Hgr. II S"),
+               QStringLiteral("Errechnete Kombination: Liste, Siegerehrungsliste und drei Urkunden in der Vorschau, Titel geändert (%1)").arg(gezeigt.size()));
+        return true;
+    };
+    oeffne();
+    // Latein zur Korrektur wieder geöffnet: kein Ergebnis, nichts zu drucken.
+    Veranstaltung w = f.veranstaltung();
+    w.turniere[1].ablauf.zustand = Ablaufzustand::Laeuft;
+    f.setzeVeranstaltung(w);
+    druckoptionenAbfangen() = [&](QDialog &dlg) {
+        auto *d = qobject_cast<KombinationsDialog *>(&dlg);
+        if (!d)
+            return false;
+        ++geoeffnet;
+        pruefe(d->tabelle()->rowCount() == 0 && !d->drucken()->isEnabled() && !d->urkunden()->isEnabled()
+                   && d->stand()->text().contains(QStringLiteral("noch nicht abgeschlossen")),
+               QStringLiteral("Errechnete Kombination: ohne Ergebnis, solange ein Turnier offen ist: %1").arg(d->stand()->text().left(160)));
+        d->entferne();
+        pruefe(f.veranstaltung().errechneteKombinationen.empty() && d->liste()->count() == 0 && f.veranstaltung().turniere.size() == 2,
+               QStringLiteral("Errechnete Kombination: entfernt, beide Turniere bleiben"));
+        return true;
+    };
+    oeffne();
+    pruefe(geoeffnet == 2, QStringLiteral("Errechnete Kombination: Dialog über das Menü „Turnier“ geöffnet"));
+    druckoptionenAbfangen() = alterErsatz;
+    vorschauAbfangen() = alteVorschau;
     f.setzeVeranstaltung(vorher);
 }
 
@@ -4973,6 +5095,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     equalityTest(f, dir.path());
     doppelstartTest(f);
     kombiniertTest(f);
+    errechneteKombinationTest(f);
     f.zeigeSeite(Seitenart::Runden, 0);
 
     const QFileInfo bildInfo(bildPfad);
@@ -5390,10 +5513,12 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                 if (vorschauen.size() == vorher && !offen)
                     ++ohneVorschau;
                 // Stichrunden-Listen ohne angesetzte Stichrunde: Meldung statt Vorschau ist richtig.
-                // Ebenso die AJS-Listen ohne Runde mit absoluter Wertung und der leere Zeitplan.
+                // Ebenso die AJS-Listen ohne Runde mit absoluter Wertung, der leere Zeitplan und die
+                // errechnete Kombination, solange keine angelegt ist (errechneteKombinationTest).
                 if (vorschauen.size() == vorher && offen
                     && (a->text().contains(QStringLiteral("Stichrunde")) || a->text().contains(QStringLiteral("AJS"))
-                        || (a->text().contains(QStringLiteral("Zeitplan")) && f.veranstaltung().zeitplan.tage.empty())))
+                        || (a->text().contains(QStringLiteral("Zeitplan")) && f.veranstaltung().zeitplan.tage.empty())
+                        || (a->text().contains(QStringLiteral("Errechnete Kombination")) && f.veranstaltung().errechneteKombinationen.empty())))
                     ++nurMeldung;
             }
         // Turnierlisten werden seit dem Turnierfenster-Umbau nur noch über

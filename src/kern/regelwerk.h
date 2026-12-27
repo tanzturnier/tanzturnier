@@ -447,6 +447,29 @@ struct Kombinationsregeln {
     }
 };
 
+// Errechnete Kombination (TSO F I 4.2.2, 6.8.3.2; 2026-12-27): Meisterschaften,
+// deren Kombination aus Standard und Latein errechnet wird. Fehlt der Block, rechnet
+// das Programm genauso, kann aber nicht sagen, wo die Regel es vorsieht.
+// Rechnung in kern/errechnetekombination.h.
+struct ErrechneteMeisterschaft {
+    std::string turnierform;
+    std::string startgruppe;
+    std::string startklasse; // leer = jede
+};
+struct Errechnungsregeln {
+    bool vorhanden = false;
+    std::vector<ErrechneteMeisterschaft> meisterschaften;
+    std::vector<std::pair<std::string, std::string>> fundstellen; // "ergebnis", "meisterschaften" (ohne Präfix)
+
+    std::string fundstelle(const std::string &schluessel) const
+    {
+        for (const auto &f : fundstellen)
+            if (f.first == schluessel)
+                return f.second;
+        return {};
+    }
+};
+
 struct Regeldaten {
     Rundenregeln runden;
     Pausenregeln pausen;
@@ -469,6 +492,7 @@ struct Regeldaten {
     Solofinalregeln solofinale;          // Finale mit Solotänzen (optional, WDSF)
     Doppelstartregeln doppelstart;       // Doppelstartmatrix (optional, TSO F I 5.3)
     Kombinationsregeln kombiniert;       // kombinierte Turniere (optional, TSO F I 6.1/6.2, 7.1.10)
+    Errechnungsregeln errechneteKombination; // errechnete Kombination (optional, TSO F I 4.2.2, 6.8.3.2)
 
     std::string verfahrenFuer(const std::string &rundenart) const
     {

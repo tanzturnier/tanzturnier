@@ -6,6 +6,7 @@
 
 #include "daten/speicher.h"
 #include "kern/ablaufdefinition.h"
+#include "kern/errechnetekombination.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
@@ -337,6 +338,7 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
             if (!drin.contains(t.id))
                 entferneTurnierAusZeitplan(v, t.id);
         v.turniere = std::move(liste);
+        raeumeErrechneteKombinationen(v);
         return true;
     }
     return fehlschlag(Netzbetrieb::tr("Unbekannter Bereich „%1“").arg(bereich));

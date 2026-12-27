@@ -384,10 +384,11 @@ void StartnummernDialog::aktualisiere()
 
 // --- Urkunden -------------------------------------------------------------------
 
-UrkundenDialog::UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *eltern)
+UrkundenDialog::UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *eltern, int kombination)
     : QDialog(eltern)
     , m_v(v)
     , m_turnierIndex(turnier)
+    , m_kombination(kombination)
 {
     setWindowTitle(tr("Urkunden drucken"));
     auto *form = new QFormLayout;
@@ -530,6 +531,7 @@ Urkundenauftrag UrkundenDialog::auftrag() const
     a.sprache = static_cast<DruckSprache>(m_sprache->currentData().toInt());
     a.layout = m_layout->kennung();
     a.jePaar = m_jePaar->currentData().toInt();
+    a.kombination = m_kombination;
     return a;
 }
 
