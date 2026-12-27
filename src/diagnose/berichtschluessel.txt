@@ -1,3 +1,4 @@
 # Öffentlicher Schlüssel für Fehlerberichte (docs/diagnose.md), 64 Hexziffern in einer
 # eigenen Zeile. Anlegen mit: berichtleser --schluessel-anlegen
 # Solange hier keiner steht, verlässt kein Bericht einen Rechner von selbst.
+b32fbac5c15ff28ec4f20ee774d45b4571fb60f3f048dc1a2c116d281646895e

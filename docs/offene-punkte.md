@@ -37,7 +37,7 @@
 ## Technisch offen
 
 - Fehlerberichte (`docs/diagnose.md`), vor dem ersten Einsatz:
-  - Schlüssel anlegen, Empfänger auf dem Server einrichten, Probebericht senden.
+  - Privaten Schlüssel und Zugangswort in den Passwortspeicher legen.
   - Absturz unter Windows und auf dem Mac einmal auslösen und den Stapel auflösen; geprüft ist das nur unter Linux.
 - LAN-Protokolle:
   - Mehrplatz
