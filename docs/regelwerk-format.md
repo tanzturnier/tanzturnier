@@ -304,7 +304,7 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 
 ### Einzel als Ablauf in der Datei (seit 2026-12-27)
 
-- `dtv-tso-2027` und `wdsf-2027` (Revision 5) beschreiben Einzel als Ablauf `einzel`, WDSF Solo und Synchro Duo/Trio als `einzel-skating` (ohne absolute Wertung). Beide tragen `"fuehrung": "einzel"`.
+- `dtv-tso-2027` und `wdsf-2027` (seit Revision 5) beschreiben Einzel als Ablauf `einzel`, WDSF Solo und Synchro Duo/Trio als `einzel-skating` (ohne absolute Wertung). Beide tragen `"fuehrung": "einzel"`.
 - Die Rechnung bleibt in den gekapselten Bausteinen `einzel-tso-runden@1` bzw. `wdsf-open-runden@1` und `einzel-tso-schnitt@1`. Weicht der Ablauf von dem ab, was der Kern bei dieser Führung tut (anderer Auswahlbaustein, andere Phasennamen, eigene Kreuzvorgabe …), ist er gesperrt.
 - Eine Wertung mit `ajsWerte` ohne eigenen Block `ajs` gilt nach `regeln.ajs`; dann ist `"wertungswahl": "ajs-geltung@1"` Pflicht und die Wertung nur als `weitereWertungen` zulässig.
 - `"ablauf": "implizit"` und Schema 1 werden weiter gelesen: Veranstaltungen tragen ihren Regelstand eingebettet.
@@ -451,10 +451,12 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
   - `formation-dtv.json` (3.2), `mannschaft-dtv.json` (3.3), `showdance-wdsf.json` (3.4).
   - Alle drei mit `"status": "offen"` an der Wettbewerbsart, weil sie noch nicht umgesetzte Bausteine verwenden. Abweichend vom Entwurf, der dort nur einzelne Werte als offen markiert.
 - `punkteschnitt@1` (Auswahl nach der Rangfolge der absoluten Wertung): `alleBis` (bis zu dieser Zahl schlägt das Programm alle vor), `vorschlagAnteil` (sonst dieser Anteil, kaufmännisch gerundet), `mindestAnteil`, `hoechstens`, `hoechstensBeiGleichstand`. Die Zahl legt die Chairperson in diesen Grenzen fest. `vorschlag` (seit 2026-12-26): bevorzugte Zahl, wenn sie in den Grenzen liegt, z. B. 6 Teams im Finale bei höchstens 8.
-- `taenzeJeKlasse[].anzahl` (seit 2026-12-27): so viele der übrigen Tänze sind frei zu wählen, z. B. einer in der E-Klasse Solo.
 - `startklassenJeGruppe[].turnierart` (seit 2026-12-27): Der Eintrag gilt nur dort, z. B. Senioren V nur Standard.
 - `turnierformen[].klassen[]` (seit 2026-12-27): Startklassen, die eine Turnierform zulässt, optional je `startgruppen`; ohne Angabe alle.
 - `taenzeJeKlasse[]` an einer Wettbewerbsart: optional `startgruppe` (seit 2026-12-26), dann gilt der Eintrag nur dort, z. B. drei Tänze für Juvenile I.
+  - Optional `anzahl` (seit 2026-12-27, ganze Zahl ab 1, höchstens so viele wie wählbar): Getanzt werden nur so viele der Tänze, die nach `ohne` übrig bleiben; welche, legt das Turnier fest. Klasse E der TSO: `"ohne": [], "anzahl": 1` je Turnierart. Fehlt das Feld, gelten alle übrigen Tänze. `ohne` bleibt Pflicht, auch leer.
+  - Wirkung: Ein neues Turnier und der ESV-Import bekommen keinen Tanz vorbelegt, er ist zu wählen; ohne Tanz sperrt der Schritt Prüfung. Der Hinweis „Tänze weichen vom Regelwerk ab“ prüft Anzahl, Zugehörigkeit und Reihenfolge (`Wettbewerbsart::tanzanzahl`, `vorbelegteTaenze`, `taenzeRegelgerecht`).
+  - Programmstände vor 2026-12-27 kennen `anzahl` nicht: In Schema 1 (TSO 2026) warnen sie nur, in Schema 2 (TSO 2027 ab Revision 6) lehnen sie den eingebetteten Stand ab und rechnen mit ihrer installierten Fassung.
 - Beispielrechnungen mit absoluter Wertung: `toleranz` je Runde in Hundertsteln, je Starter zwei Werte je Wertungsrichter nebeneinander, erst die Wertungsrichter der ersten, dann der zweiten Gruppe.
 - Fehlerhafte Varianten je Prüfregel: `tests/daten/regelwerke/schema2/fehlerfaelle.json`.
 

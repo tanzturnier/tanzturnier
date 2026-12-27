@@ -1,6 +1,6 @@
 # Solo und Synchro Duo Standard/Latein (DTV)
 
-Stand 2026-12-27. Umgesetzt für die TSO 2027 (`regelwerk/dtv-tso-2027.json`, Revision 6), Quelle: TSO ab 01.01.2027,
+Stand 2026-12-27. Umgesetzt für die TSO 2027 (`regelwerk/dtv-tso-2027.json`, Revision 7), Quelle: TSO ab 01.01.2027,
 F Teil III (Ziffern 70 bis 79), D 8.1; Beschlüsse 46, 54, 129, 130, 131, 146, 147. Test: `tst_solosynchro`.
 
 Für die TSO 2026 fehlen die Arten: Die Projektquelle belegt die alten Werte nicht (die Beschlüsse nennen nur, was sich

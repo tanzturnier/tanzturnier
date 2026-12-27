@@ -13,7 +13,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | | **Vorbereitung** | | | |
 | 1 | Veranstaltung anlegen (Titel, Datum, Ort, Veranstalter, Ausrichter) | C 15.1.1 | erfüllt | Selbsttest `stammdatenTest`; `tst_speicher::rundreiseJson` |
 | 2 | Turnier anlegen: Startgruppe, Startklasse, Turnierart, Turnierform | F I 1.1, 2.1, 3.1, 4.8 | erfüllt | `src/app/seiten.cpp` (Auswahlfelder); `tst_stammdaten::turnierDuplizieren` |
-| 3 | Tänze je Startklasse vorbelegen (D ohne Wiener Walzer / Paso Doble) | F I 3.2 | teilweise: Abweichung vom Regelwerk wird im Schritt Prüfung gemeldet; keine automatische Vorbelegung beim Anlegen | `kern/ablauf.cpp` `schrittHinweise` (`taenzeFuer`), Daten `regelwerk/dtv-tso.json`; `tst_speicher::regelwerkErgaenzungen` |
+| 3 | Tänze je Startklasse vorbelegen (D ohne Wiener Walzer / Paso Doble, E ein Tanz) | F I 3.2 | teilweise: Abweichung vom Regelwerk wird im Schritt Prüfung gemeldet; keine automatische Vorbelegung beim Anlegen | `kern/ablauf.cpp` `schrittHinweise` (`taenzeFuer`), Daten `regelwerk/dtv-tso.json`; `tst_speicher::regelwerkErgaenzungen`, Klasse E: `tst_eklasse` |
 | 4 | Zulässige Startklassen je Startgruppe prüfen | F I 2.1, 4.8 | teilweise: Hinweis im Schritt Prüfung, keine Sperre bei der Eingabe | `kern/ablauf.cpp` `schrittHinweise` (`klasseZulaessig`) |
 | 5 | Turnierrang I./II. Ordnung je Turnierform | F I 4.2–4.15 | entfällt (ab 2027 rechnet die ESV) – nur für Aufstiegspunkte nötig; Lader und Kern bleiben | `tst_speicher::aufstiegstabelleLaedt`, `turnierrangImTurnier` |
 | | **Meldung, Check-in, Startnummern** | | | |

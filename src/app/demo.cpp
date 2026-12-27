@@ -760,6 +760,42 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
     pruefe(f.veranstaltung().turniere[1].wertungsrichterIds == f.veranstaltung().turniere[0].wertungsrichterIds,
            QStringLiteral("Zuteilung von Turnier 1 in Turnier 2 kopiert"));
 
+    // Klasse E: ein Tanz (TSO F I 3.2). Neues Turnier anlegen, Klasse und Turnierart wählen.
+    if (const Regelwerk *r = findeRegelwerk(Verband::DTV, "2027")) {
+        Veranstaltung ve;
+        ve.datumVon = "2027-03-01";
+        ve.turniere.push_back(vorlageTurnier(ve, r));
+        Kontext k;
+        k.v = &ve;
+        k.regelwerk = r;
+        k.geaendert = [] {};
+        TurnierSeite seite(k);
+        seite.zeige(0);
+        auto waehle = [&seite](const char *eintrag) { // Auswahlliste, die den Eintrag führt
+            for (QComboBox *b : seite.findChildren<QComboBox *>())
+                if (const int i = b->findData(QLatin1String(eintrag)); i >= 0) {
+                    b->setCurrentIndex(i);
+                    emit b->activated(i);
+                    return true;
+                }
+            return false;
+        };
+        auto tanzliste = [&seite]() -> QListWidget * {
+            for (QListWidget *l : seite.findChildren<QListWidget *>())
+                if (l->count() && !l->item(0)->data(Qt::UserRole).toString().isEmpty() && l->maximumWidth() == 360)
+                    return l;
+            return nullptr;
+        };
+        const Turnier &t = ve.turniere[0];
+        bool ok = waehle("E") && t.startklasse == "E" && t.taenze.empty() && tanzliste() && tanzliste()->count() == 5;
+        ok = ok && waehle("Latein") && t.taenze.empty();
+        if (ok)
+            tanzliste()->item(2)->setCheckState(Qt::Checked);
+        ok = ok && t.taenze == std::vector<std::string>{"Rumba"} && waehle("Latein") && t.taenze.size() == 1;
+        ok = ok && waehle("D") && t.taenze == std::vector<std::string>{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"};
+        pruefe(ok, QStringLiteral("Klasse E: kein Tanz vorbelegt, einer gewählt und behalten, zurück in Klasse D mit deren Tänzen"));
+    }
+
     // Speichern/Laden im Format 2 mit allen Listen.
     const QString pfad = QDir(verzeichnis).filePath(QStringLiteral("stammdaten.json"));
     Veranstaltung geladen;
@@ -3752,9 +3788,8 @@ void soloTestlauf(const Veranstaltung &vorlage, const QString &bildPfad)
             const std::size_t e = x.taenze.size();
             waehle("D");
             const std::size_t d = x.taenze.size();
-            waehle("B/A/S");
-            pruefe(e == 1 && d == 4 && x.taenze.size() == 5 && x.startklasse == "B/A/S",
-                   QStringLiteral("%1: Tänze folgen der Startklasse (E einer, D vier, B/A/S fünf)").arg(QLatin1String(art)));
+            pruefe(e == 0 && d == 4 && x.startklasse == "D",
+                   QStringLiteral("%1: Klasse E ohne Vorbelegung (ein Tanz zu wählen), D mit vier Tänzen").arg(QLatin1String(art)));
         }
         legeTeststarterAn(w, 0, 13, solo ? StarterArt::Einzel : StarterArt::Paar);
         AblaufSeite s(kw, nullptr);

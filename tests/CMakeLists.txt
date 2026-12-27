@@ -51,6 +51,9 @@ tz_test(tst_equality esv daten)
 target_compile_definitions(tst_equality PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Doppelstart (TSO F I 5.3, Anhang 6; Paket 1).
 tz_test(tst_doppelstart esv daten)
+# Klasse E mit einem Tanz (TSO F I 3.2, 4.9.2): Regeldaten, Vorbelegung, Hinweis, ESV, Bestand.
+tz_test(tst_eklasse esvnetz daten)
+target_compile_definitions(tst_eklasse PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Kombinierte Turniere (TSO F I 6.1/6.2, 7.1.10; Paket 1).
 tz_test(tst_kombiniert esv daten)
 # Aufstellung von Formationen und Gruppen (kern/aufstellung.h)

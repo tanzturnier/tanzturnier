@@ -43,7 +43,7 @@ Turnier turnier(const std::string &art, const std::string &form, const std::stri
     t.datum = "2027-03-06T10:00";
     t.turnierNummer = std::to_string(4700 + id);
     if (const Wettbewerbsart *w = tso("2027").wettbewerbsart(art))
-        t.taenze = w->taenzeVorgabe(turnierart, klasse, gruppe);
+        t.taenze = w->vorbelegteTaenze(turnierart, klasse, gruppe);
     return t;
 }
 
@@ -189,21 +189,19 @@ private slots:
     {
         const Wettbewerbsart *s = tso("2027").wettbewerbsart(kSolo);
         using L = std::vector<std::string>;
-        QCOMPARE(s->taenzeVorgabe("Standard", "D"), (L{"Langsamer Walzer", "Tango", "Slowfox", "Quickstep"}));
-        QCOMPARE(s->taenzeVorgabe("Latein", "D"), (L{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}));
-        QCOMPARE(s->taenzeVorgabe("Latein", "C").size(), std::size_t(5));
-        QCOMPARE(s->taenzeAnzahl("Standard", "E"), 1);
-        QCOMPARE(s->taenzeVorgabe("Standard", "E"), L{"Langsamer Walzer"});
+        QCOMPARE(s->vorbelegteTaenze("Standard", "D"), (L{"Langsamer Walzer", "Tango", "Slowfox", "Quickstep"}));
+        QCOMPARE(s->vorbelegteTaenze("Latein", "D"), (L{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}));
+        QCOMPARE(s->vorbelegteTaenze("Latein", "C").size(), std::size_t(5));
+        QCOMPARE(s->tanzanzahl("Standard", "E"), 1);
+        QVERIFY(s->vorbelegteTaenze("Standard", "E").empty()); // zu wählen
         // E-Klasse: irgendein Tanz der Turnierart, aber genau einer
         Turnier t = turnier(kSolo, "ET", "Hauptgruppe", "E");
         t.taenze = {"Quickstep"};
         QVERIFY(pruefung(t).find("Tänze weichen") == std::string::npos);
         t.taenze = {"Quickstep", "Tango"};
-        QVERIFY(pruefung(t).find("Tänze weichen vom Regelwerk ab (E Standard: 1 aus Langsamer Walzer") != std::string::npos);
+        QVERIFY(pruefung(t).find("Tänze weichen vom Regelwerk ab (E Standard: Anzahl 1, wählbar Langsamer Walzer") != std::string::npos);
         t.taenze = {"Jive"};
         QVERIFY(pruefung(t).find("Tänze weichen") != std::string::npos);
-        // Einzel (Paare) hat keine Wahl
-        QVERIFY(!tso("2027").wettbewerbsart("Einzel")->mitTanzwahl());
     }
 
     // F III 70.6, 70.7, 71.6, 71.7: getrennt nur mit Genehmigung des LTV
@@ -476,8 +474,8 @@ private slots:
         QCOMPARE(solo.taenze.size(), std::size_t(4)); // D ohne Wiener Walzer
         QCOMPARE(QString::fromStdString(duo.wettbewerbsart), QStringLiteral("Synchro Duo"));
         QCOMPARE(duo.taenze.size(), std::size_t(5));
-        QCOMPARE(e.taenze.size(), std::size_t(1));
-        QVERIFY(b.hinweise.join(u'\n').contains(QStringLiteral("tanzt nur einen Tanz")));
+        QVERIFY(e.taenze.empty()); // die ESV nennt den Tanz nicht
+        QVERIFY(b.hinweise.join(u'\n').contains(QStringLiteral("nennt den Tanz nicht")));
         QVERIFY(!b.hinweise.join(u'\n').contains(QStringLiteral("JMC")));
         const Starter *s1 = findeStarter(v, solo.meldungen.at(0).starterId), *s2 = findeStarter(v, duo.meldungen.at(0).starterId);
         QVERIFY(s1 && s1->art == StarterArt::Einzel && s1->partnerin.nachname.empty());

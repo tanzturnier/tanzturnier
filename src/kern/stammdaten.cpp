@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <map>
+#include <utility>
 
 namespace tz {
 
@@ -579,6 +580,25 @@ void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
             r.wertungen = umordnen(r.wertungen, t.taenze, neu);
     t.taenze = neu;
     normalisiere(t);
+}
+
+void belegeTaenzeVor(Turnier &t, const Wettbewerbsart &w)
+{
+    if (w.tanzanzahl(t.turnierart, t.startklasse, t.startgruppe) > 0
+        && (!t.runden.empty() || w.taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)))
+        return;
+    setzeTaenze(t, w.vorbelegteTaenze(t.turnierart, t.startklasse, t.startgruppe));
+}
+
+void wechsleStartklasse(Turnier &t, const Wettbewerbsart *w, const std::string &klasse)
+{
+    const std::string alt = std::exchange(t.startklasse, klasse);
+    const Turnierart *art = w ? w->turnierart(t.turnierart) : nullptr;
+    if (!art || !t.runden.empty()
+        || w->tanzanzahl(t.turnierart, alt, t.startgruppe) == w->tanzanzahl(t.turnierart, klasse, t.startgruppe))
+        return;
+    if (t.taenze.empty() || t.taenze == art->taenze || w->taenzeRegelgerecht(t.taenze, t.turnierart, alt, t.startgruppe))
+        setzeTaenze(t, w->vorbelegteTaenze(t.turnierart, klasse, t.startgruppe));
 }
 
 std::vector<int> gruppeImNeuenGericht(const std::vector<int> &gruppe, const std::vector<int> &alt, const std::vector<int> &neu)

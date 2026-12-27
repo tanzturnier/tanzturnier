@@ -295,6 +295,7 @@ private:
     void auswahlGeaendert(QComboBox *box);
     void taenzeUebernehmen();
     void fuelleTaenze();
+    int tanzanzahl() const; // > 0: so viele Tänze sind zu wählen (Klasse E)
     void fuelleWertungsrichter();
     void wrAngekreuzt(QTableWidgetItem *item);
     void pruefeWertungsrichter();
@@ -318,6 +319,7 @@ private:
     QTimeEdit *m_uhrzeit;
     QComboBox *m_flaeche;
     QComboBox *m_wettbewerbsart, *m_turnierform, *m_startgruppe, *m_startklasse, *m_turnierart;
+    QLabel *m_taenzeHinweis;
     QListWidget *m_taenze;
     QTableWidget *m_wr;
     QLabel *m_wrZaehler;

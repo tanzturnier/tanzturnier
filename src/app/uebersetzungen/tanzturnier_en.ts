@@ -524,16 +524,16 @@
         <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
     </message>
     <message>
-        <source>%1: Die E-Klasse tanzt nur einen Tanz. Welchen, steht nicht in der ESV; bitte in den Turnierdaten wählen.</source>
-        <translation>%1: class E dances one dance only. The ESV does not say which; please choose it in the competition data.</translation>
-    </message>
-    <message>
         <source>Solo und Synchro Duo Standard/Latein (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt diese Wettbewerbsarten nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
         <translation>Solo and Synchro Duo Standard/Latin (%1): competition, competitors and entries have been created. The selected rules do not include these event types; to run them, please choose TSO 2027.</translation>
     </message>
     <message>
         <source>DJ</source>
         <translation>DJ</translation>
+    </message>
+    <message>
+        <source>%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).</source>
+        <translation>%1: The ESV does not name the dance. Please choose it in the competition details (number under the rules: %2).</translation>
     </message>
 </context>
 <context>
@@ -1972,10 +1972,6 @@ Chairperson’s password:</translation>
     <message>
         <source>Klasse %1</source>
         <translation>Class %1</translation>
-    </message>
-    <message>
-        <source>Tänze weichen vom Regelwerk ab (%1 %2: %3 aus %4).</source>
-        <translation>Dances differ from the rules (%1 %2: %3 of %4).</translation>
     </message>
     <message>
         <source>Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der A-Klasse nur die Plätze 1 bis 3, aus der S-Klasse niemand (%2). Es gilt die Startklasse laut Startbuch.</source>
@@ -6132,6 +6128,10 @@ Chairperson’s password:</translation>
     <message>
         <source>AJS %1 ist für %2 in dieser Runde wählbar.</source>
         <translation>AJS %1 can be selected for %2 in this round.</translation>
+    </message>
+    <message>
+        <source>Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).</source>
+        <translation>The dances differ from the rules (%1 %2: number %3, to choose from %4).</translation>
     </message>
 </context>
 <context>
@@ -20434,6 +20434,14 @@ Reason for the competition report:</translation>
     <message>
         <source>Die Liste „Turnierleitung“ der Veranstaltung ist noch leer. Dort zuerst die Personen anlegen.</source>
         <translation>The event’s “Officials” list is still empty. Add the people there first.</translation>
+    </message>
+    <message>
+        <source>Nach dem Regelwerk zu wählen: %1.</source>
+        <translation>To be chosen under the rules: %1.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Tänze&lt;/b&gt; (nach dem Regelwerk zu wählen: %1)</source>
+        <translation>&lt;b&gt;Dances&lt;/b&gt; (to be chosen under the rules: %1)</translation>
     </message>
 </context>
 <context>
