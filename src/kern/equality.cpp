@@ -316,7 +316,7 @@ std::vector<std::string> zulassungshinweiseImBereich(const Veranstaltung &v, con
         const Meldung *m = meldungVon(t, starterId);
         if (!m || m->status == Meldestatus::Abgemeldet)
             continue;
-        const std::string titel = t.titel.empty() ? t.startgruppe + " " + t.startklasse + " " + t.turnierart : t.titel;
+        const std::string titel = t.titel.empty() ? artzusatz(t, " ") + t.startgruppe + " " + t.startklasse + " " + t.turnierart : t.titel;
         for (const std::string &x : zulassungshinweise(v, t, *s, m->startnummer, turniere.size() == 1))
             h.push_back(turniere.size() == 1 ? x : titel + " – " + x);
     }

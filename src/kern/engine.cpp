@@ -847,6 +847,8 @@ Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
     if (!b.art || b.art->bezeichnungStarter.empty())
         return s;
+    if (const Wettbewerbsart *w = regeln.wettbewerbsart(b.art->art))
+        s.fundstellenErsatz = w->fundstellenErsatz;
     s.einzahl = b.art->bezeichnungStarter;
     s.mehrzahl = b.art->bezeichnungStarterMehrzahl.empty() ? b.art->bezeichnungStarter : b.art->bezeichnungStarterMehrzahl;
     s.einzahlEnglisch = b.art->bezeichnungStarterEnglisch;
@@ -870,18 +872,42 @@ std::string grossAnfang(std::string s)
 
 } // namespace
 
-std::string mitStarterbezeichnung(const std::string &text, const Starterbezeichnung &b, bool englisch)
+std::string mitFundstellen(const std::string &text, const std::vector<std::pair<std::string, std::string>> &ersatz)
+{
+    if (ersatz.empty())
+        return text;
+    std::string aus;
+    aus.reserve(text.size() + 8);
+    for (std::size_t i = 0; i < text.size();) {
+        const auto it = std::find_if(ersatz.begin(), ersatz.end(),
+                                     [&](const auto &e) { return text.compare(i, e.first.size(), e.first) == 0; });
+        if (it == ersatz.end()) {
+            aus += text[i++];
+        } else {
+            aus += it->second;
+            i += it->first.size();
+        }
+    }
+    return aus;
+}
+
+std::string mitStarterbezeichnung(const std::string &roh, const Starterbezeichnung &b, bool englisch)
 {
     if (b.standard())
-        return text;
+        return roh;
+    const std::string text = mitFundstellen(roh, b.fundstellenErsatz);
     // Ersetzungen je ganzem Wort; längere Formen zuerst nicht nötig, da das Wort
     // vollständig verglichen wird.
     std::vector<std::pair<std::string, std::string>> tabelle = {
-        {"Paar", b.einzahl}, {"Paares", b.einzahl}, {"Paare", b.mehrzahl}, {"Paaren", b.mehrzahl}};
+        {"Paare", b.mehrzahl}, {"Paaren", b.mehrzahl}};
+    if (!b.nurMehrzahl)
+        tabelle.insert(tabelle.end(), {{"Paar", b.einzahl}, {"Paares", b.einzahl}});
     if (englisch) {
         const std::string e = b.einzahlEnglisch.empty() ? b.einzahl : b.einzahlEnglisch;
         const std::string m = b.mehrzahlEnglisch.empty() ? b.mehrzahl : b.mehrzahlEnglisch;
-        tabelle.insert(tabelle.end(), {{"couple", e}, {"Couple", grossAnfang(e)}, {"couples", m}, {"Couples", grossAnfang(m)}});
+        tabelle.insert(tabelle.end(), {{"couples", m}, {"Couples", grossAnfang(m)}});
+        if (!b.nurMehrzahl)
+            tabelle.insert(tabelle.end(), {{"couple", e}, {"Couple", grossAnfang(e)}});
     }
     std::string aus;
     aus.reserve(text.size());
@@ -1412,7 +1438,7 @@ std::vector<Ablaufmeldung> fuehreBeispieleAus(const Regelwerk &regeln)
         const Ablaufdefinition *a = d.ablaufdefinition(b.ablauf);
         if (!a || !a->startbar || !nichtAusfuehrbar(d, *a, regeln).empty())
             continue;
-        rechneBeispiel(regeln, b, "beispiele[" + std::to_string(i) + "]", m);
+        rechneBeispiel(regeln.fuerWettbewerbsart(b.wettbewerbsart), b, "beispiele[" + std::to_string(i) + "]", m);
     }
     return m;
 }

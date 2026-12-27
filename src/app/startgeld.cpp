@@ -43,7 +43,7 @@ QString anzeigeTitel(const Turnier &t, int index)
 {
     if (!t.titel.empty())
         return anzeigeBezeichnung(qs(t.titel)).trimmed();
-    const QString gebildet = QStringList{qs(t.startgruppe), qs(t.startklasse), qs(t.turnierart)}.join(QLatin1Char(' ')).simplified();
+    const QString gebildet = QStringList{qs(artzusatz(t)), qs(t.startgruppe), qs(t.startklasse), qs(t.turnierart)}.join(QLatin1Char(' ')).simplified();
     return gebildet.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(gebildet);
 }
 

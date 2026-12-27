@@ -11,6 +11,7 @@ Einzelanalysen in diesem Ordner. Umgesetzt: Equality, Doppelstart und kombiniert
 | Solo-Formation (DTV) | TSO G II | wie Formation | wie oben | wie oben | formation.md |
 | Formation (WDSF) | Rules F | Verfahren nicht festgelegt | – | – | formation.md |
 | Mannschaft (DTV/WDSF) | TSO H, Rules G (sehr knapp) | Ziffern 1–3 (halbe Ziffern), Summe, kein Stechen | Stammdaten, Auslosung | Einheit Mannschaft, Aufstellung, Ziffernsumme | mannschaft.md |
+| Solo/Synchro Duo Std/Lat (DTV) – **umgesetzt** | TSO F III | Kreuze und Skating wie Einzel | Ablauf und Auswertung unverändert | eigene Regeln je Art, Zusammenlegungen, ESV-Schlüssel angenommen | solo-synchro-dtv.md |
 | JMC Solo/Duo | TSO I II | Kreuze + Majorität 1 Tanz | fast alles | Startfolge auf-/absteigend | jmc.md |
 | JMC Small Group/Formation | TSO I I | Mehrheitsauswahl wie Formation | `werteTanz` | wie Formation, Platzierungsrunde | jmc.md |
 | Breitensport | Anhang 8 (nur Richtlinien) | Ziffern 1–3 empfohlen, außerhalb der TSO | Ziffernsumme (aus Mannschaft) | – | breitensport-equality-kombination.md |

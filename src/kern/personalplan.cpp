@@ -85,7 +85,8 @@ std::string turniername(const Turnier &t)
     if (!t.titel.empty())
         return t.titel;
     std::string s;
-    for (const std::string *x : {&t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t);
+    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
         if (!x->empty())
             s += (s.empty() ? "" : " ") + *x;
     return s;

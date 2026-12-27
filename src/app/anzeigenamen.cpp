@@ -119,6 +119,8 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Solo männlich"),
     QT_TRANSLATE_NOOP("Kern", "Solo weiblich"),
     QT_TRANSLATE_NOOP("Kern", "Duo"),
+    QT_TRANSLATE_NOOP("Kern", "Solo Standard/Latein"),
+    QT_TRANSLATE_NOOP("Kern", "Synchro Duo"),
     QT_TRANSLATE_NOOP("Kern", "Synchro Duo weiblich"),
     QT_TRANSLATE_NOOP("Kern", "Synchro Duo männlich"),
     QT_TRANSLATE_NOOP("Kern", "Synchro Trio weiblich"),
@@ -208,7 +210,8 @@ QString anzeigeWettbewerbsart(const std::string &art)
     static const std::pair<const char *, const char *> namen[] = {{"FormationJMC", "Formation JMC"},
                                                                   {"SmallGroup", "Small Group"},
                                                                   {"SoloMaennlich", "Solo männlich"},
-                                                                  {"SoloWeiblich", "Solo weiblich"}};
+                                                                  {"SoloWeiblich", "Solo weiblich"},
+                                                                  {"SoloStdLat", "Solo Standard/Latein"}};
     for (const auto &[schluessel, name] : namen)
         if (art == schluessel)
             return kernText(name);

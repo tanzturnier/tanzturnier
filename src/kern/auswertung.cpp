@@ -681,7 +681,8 @@ std::vector<Aufstiegszeile> aufstiegImTurnier(const Turnier &t, const Gesamterge
                                               const std::vector<int> &ohneAufstieg)
 {
     Aufstiegsturnier at;
-    at.startgruppe = aufstiegsStartgruppe(t.startgruppe);
+    if (t.wettbewerbsart.empty() || t.wettbewerbsart == "Einzel") // die Tabelle gilt für Paare (Anhang 5 zu F I)
+        at.startgruppe = aufstiegsStartgruppe(t.startgruppe);
     at.turnierart = aufstiegsTurnierart(t.turnierart);
     at.startklasse = t.startklasse;
     const int rang = turnierrangImTurnier(t, tab);
@@ -891,7 +892,7 @@ std::string schrittverwarnungVorhanden(const Veranstaltung &v, const Turnier &t,
             continue;
         const Meldung *m = meldungVon(x, starterId);
         if (m && std::any_of(x.runden.begin(), x.runden.end(), [&](const Runde &r) { return verwarnt(r, m->startnummer); }))
-            return x.titel.empty() ? x.startgruppe + " " + x.startklasse + " " + x.turnierart : x.titel;
+            return x.titel.empty() ? artzusatz(x, " ") + x.startgruppe + " " + x.startklasse + " " + x.turnierart : x.titel;
     }
     if (const Starter *s = findeStarter(v, starterId))
         for (const Startbuchstand &b : s->startbuch)

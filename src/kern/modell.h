@@ -751,6 +751,15 @@ struct Turnier {
     std::vector<int> trickProbe; // Starter-Ids mit Verwarnung wegen Trickbegrenzung aus der Probe (G I 8.3.1, additiv 2026-12-27)
 };
 
+// Ohne Titel hieße ein Solo oder Synchro Duo Standard/Latein wie das Paarturnier
+// derselben Klasse; deshalb steht die Art davor („Solo Jugend A Latein“). Sonst leer.
+inline std::string artzusatz(const Turnier &t, const char *danach = "")
+{
+    return t.wettbewerbsart == "SoloStdLat" ? std::string("Solo") + danach
+           : t.wettbewerbsart == "Synchro Duo" ? std::string("Synchro Duo") + danach
+                                                 : std::string();
+}
+
 struct Turnierstaette {
     std::string name;
     std::string anschrift;

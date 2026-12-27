@@ -524,8 +524,16 @@
         <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
     </message>
     <message>
+        <source>Solo und Synchro Duo Standard/Latein (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt diese Wettbewerbsarten nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
+        <translation>Solo and Synchro Duo Standard/Latin (%1): competition, competitors and entries have been created. The selected rules do not include these event types; to run them, please choose TSO 2027.</translation>
+    </message>
+    <message>
         <source>DJ</source>
         <translation>DJ</translation>
+    </message>
+    <message>
+        <source>%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).</source>
+        <translation>%1: The ESV does not name the dance. Please choose it in the competition details (number under the rules: %2).</translation>
     </message>
 </context>
 <context>
@@ -1952,6 +1960,34 @@ Chairperson’s password:</translation>
     <message>
         <source>Tänze weichen vom Regelwerk ab (%1 %2: %3).</source>
         <translation>The dances differ from the rules (%1 %2: %3).</translation>
+    </message>
+    <message>
+        <source>Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.</source>
+        <translation>Class %1 of age group %2 is not provided for competition type %3 by the rules.</translation>
+    </message>
+    <message>
+        <source>%1 wird zusammen durchgeführt als „%2“; getrennt nur mit Genehmigung des LTV auf Antrag (%3).</source>
+        <translation>%1 is danced together as “%2”; separately only with the approval of the regional association on request (%3).</translation>
+    </message>
+    <message>
+        <source>Klasse %1</source>
+        <translation>Class %1</translation>
+    </message>
+    <message>
+        <source>Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der A-Klasse nur die Plätze 1 bis 3, aus der S-Klasse niemand (%2). Es gilt die Startklasse laut Startbuch.</source>
+        <translation>Regional championship %1: by decision of the regional association, finalists can be promoted from class B, only places 1 to 3 from class A and nobody from class S (%2). The class in the competitor's book applies.</translation>
+    </message>
+    <message>
+        <source>Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der A-Klasse nur die Plätze 1 bis 3 (%2). Es gilt die Startklasse laut Startbuch.</source>
+        <translation>Regional championship %1: by decision of the regional association, finalists can be promoted from class B and only places 1 to 3 from class A (%2). The class in the competitor's book applies.</translation>
+    </message>
+    <message>
+        <source>Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV nur aus der A-Klasse die Plätze 1 bis 3 (%2). Es gilt die Startklasse laut Startbuch.</source>
+        <translation>Regional championship %1: by decision of the regional association, only places 1 to 3 from class A can be promoted (%2). The class in the competitor's book applies.</translation>
+    </message>
+    <message>
+        <source>Solo und Synchro Duo Standard/Latein: Der ESV-Schlüssel der Wettbewerbsart („%1“, Wertungstyp K/P) ist nicht dokumentiert und angenommen; vor dem Upload klären.</source>
+        <translation>Solo and Synchro Duo Standard/Latin: the ESV key of the event type (“%1”, marking type K/P) is not documented and has been assumed; clarify before uploading.</translation>
     </message>
     <message>
         <source>Kein Beisitzer benannt.</source>
@@ -4330,12 +4366,12 @@ Chairperson’s password:</translation>
         <translation>%1: open marks filled in at random.</translation>
     </message>
     <message>
-        <source>Nr. %1: Disqualifikation wegen Schrittbegrenzung (TSO F I 10)</source>
-        <translation>No. %1: disqualification for figure restrictions (TSO F I 10)</translation>
+        <source>Nr. %1: Disqualifikation wegen Schrittbegrenzung (%2)</source>
+        <translation>No. %1: disqualification for figure restrictions (%2)</translation>
     </message>
     <message>
-        <source>Nr. %1: Verwarnung wegen Schrittbegrenzung (TSO F I 10)</source>
-        <translation>No. %1: warning for figure restrictions (TSO F I 10)</translation>
+        <source>Nr. %1: Verwarnung wegen Schrittbegrenzung (%2)</source>
+        <translation>No. %1: warning for figure restrictions (%2)</translation>
     </message>
     <message>
         <source>Nr. %1: Vermerk wegen Schrittbegrenzung zurückgenommen</source>
@@ -5722,6 +5758,14 @@ Chairperson’s password:</translation>
         <translation>Duo</translation>
     </message>
     <message>
+        <source>Solo Standard/Latein</source>
+        <translation>Solo Standard/Latin</translation>
+    </message>
+    <message>
+        <source>Synchro Duo</source>
+        <translation>Synchro Duo</translation>
+    </message>
+    <message>
         <source>Qualifikationsturnier</source>
         <translation>Qualifying competition</translation>
     </message>
@@ -6244,6 +6288,10 @@ Chairperson’s password:</translation>
     <message>
         <source>Die Datei ist beschädigt.</source>
         <translation>The file is damaged.</translation>
+    </message>
+    <message>
+        <source>Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).</source>
+        <translation>The dances differ from the rules (%1 %2: number %3, to choose from %4).</translation>
     </message>
 </context>
 <context>
@@ -20900,6 +20948,14 @@ Reason for the competition report:</translation>
     <message>
         <source>Die Liste „Turnierleitung“ der Veranstaltung ist noch leer. Dort zuerst die Personen anlegen.</source>
         <translation>The event’s “Officials” list is still empty. Add the people there first.</translation>
+    </message>
+    <message>
+        <source>Nach dem Regelwerk zu wählen: %1.</source>
+        <translation>To be chosen under the rules: %1.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Tänze&lt;/b&gt; (nach dem Regelwerk zu wählen: %1)</source>
+        <translation>&lt;b&gt;Dances&lt;/b&gt; (to be chosen under the rules: %1)</translation>
     </message>
 </context>
 <context>

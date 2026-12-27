@@ -8,6 +8,8 @@
 #include "kern/ablaufdefinition.h"
 #include "kern/ajsregeln.h"
 
+#include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -16,6 +18,12 @@ namespace tz {
 struct Turnierart {
     std::string name; // "Standard", "Latein"
     std::vector<std::string> taenze;
+};
+
+// Startklassen, die eine Turnierform zulässt (optional; TSO F III 73.2, 73.5).
+struct Formklassen {
+    std::vector<std::string> startgruppen; // leer = alle
+    std::vector<std::string> klassen;
 };
 
 struct Turnierform {
@@ -28,21 +36,37 @@ struct Turnierform {
     std::vector<int> wertungsrichterZulaessig;
     // D 8.1.8: andere ungerade Zahl mit Genehmigung möglich (nur 8.1.3–8.1.5).
     bool wertungsrichterGenehmigungMoeglich = false;
+    std::vector<Formklassen> klassen; // leer = keine Einschränkung
+};
+
+// Zusammen durchgeführte Startgruppen oder Startklassen (TSO F III 70.6, 70.7,
+// 71.6, 71.7): „Kinder“ aus Unter 8, Kinder I und II; „B/A/S“ aus B, A und S.
+struct Zusammenlegung {
+    std::string name;
+    std::vector<std::string> aus;
+    std::string fundstelle;  // ohne Präfix; leer = keine Vorschrift, nur Auswahl
+    std::vector<std::string> nichtBei; // Turnierformen ohne Hinweis auf die Zusammenlegung (DM)
 };
 
 // Tänze je Startklasse (F I 3.2): in `klasse` der Turnierart entfallen `ohne`.
+// `anzahl` > 0: Getanzt werden nur so viele der übrigen Tänze; welche, legt das
+// Turnier fest (Klasse E: „ein Tanz aus …“). 0 = alle übrigen.
 struct Klassentaenze {
     std::string klasse;
     std::string turnierart;
     std::vector<std::string> ohne;
     std::string startgruppe; // leer = alle (WDSF: „Juvenile I“ tanzt nur drei Tänze)
+    int anzahl = 0;
 };
 
 // Zulässige Startklassen je Startgruppe (F I 2.1).
 struct Gruppenklassen {
     std::string startgruppe;
     std::vector<std::string> klassen;
+    std::string turnierart; // leer = alle (F III 71.1: Senioren V nur Standard)
 };
+
+struct Regeldaten;
 
 struct Wettbewerbsart {
     std::string name; // "Einzel"
@@ -52,6 +76,36 @@ struct Wettbewerbsart {
     std::vector<Turnierform> turnierformen;
     std::vector<Klassentaenze> taenzeJeKlasse;
     std::vector<Gruppenklassen> startklassenJeGruppe;
+    std::vector<Zusammenlegung> gruppenZusammen; // „zusammenlegungen“ (optional)
+    std::vector<Zusammenlegung> klassenZusammen;
+    // Eigene Regeln der Art („regeln“ an der Art, optional): vollständiger Satz,
+    // beim Laden aus den Regeln der Fassung und den Abweichungen zusammengesetzt.
+    std::shared_ptr<const Regeldaten> eigeneRegeln;
+    // Fundstellen in festen Texten des Programms (F I …) → Fundstelle der Art
+    // (F III …), längster Anfang zuerst.
+    std::vector<std::pair<std::string, std::string>> fundstellenErsatz;
+
+    static std::vector<std::string> teile(const std::vector<Zusammenlegung> &l, const std::string &name)
+    {
+        for (const auto &z : l)
+            if (z.name == name)
+                return z.aus;
+        return {name};
+    }
+    // Einzelne Startgruppen/Startklassen hinter einem Namen; ohne Zusammenlegung der Name selbst.
+    std::vector<std::string> einzelgruppen(const std::string &gruppe) const { return teile(gruppenZusammen, gruppe); }
+    std::vector<std::string> einzelklassen(const std::string &klasse) const { return teile(klassenZusammen, klasse); }
+    // Vorgeschriebene Zusammenlegung, zu der ein einzelner Wert gehört; nullptr = keine.
+    // Bei Startklassen mit `gruppe` und `art`: nur, wenn die Gruppe sie so tanzt.
+    static const Zusammenlegung *zusammenMit(const std::vector<Zusammenlegung> &l, const std::string &einzeln, const std::string &form,
+                                             const std::string &gruppe = {}, const Wettbewerbsart *art = nullptr)
+    {
+        const auto hat = [](const std::vector<std::string> &x, const std::string &y) { return std::find(x.begin(), x.end(), y) != x.end(); };
+        for (const auto &z : l)
+            if (!z.fundstelle.empty() && hat(z.aus, einzeln) && !hat(z.nichtBei, form) && (!art || art->klasseZulaessig(gruppe, z.name)))
+                return &z;
+        return nullptr;
+    }
 
     const Turnierform *turnierform(const std::string &k) const
     {
@@ -67,6 +121,7 @@ struct Wettbewerbsart {
         return f ? (f->wertungsrichterSoll > 0 ? f->wertungsrichterSoll : f->wertungsrichterMin) : 0;
     }
     // Tänze der Turnierart für die Startklasse (F I 3.2); leer = Turnierart unbekannt.
+    // Bei tanzanzahl() > 0 sind es die wählbaren, nicht die getanzten.
     std::vector<std::string> taenzeFuer(const std::string &art, const std::string &klasse, const std::string &gruppe = {}) const
     {
         const Turnierart *a = turnierart(art);
@@ -84,17 +139,65 @@ struct Wettbewerbsart {
         }
         return l;
     }
-    // Ist die Klasse in der Startgruppe zulässig? true, wenn die Gruppe nicht erfasst ist.
-    bool klasseZulaessig(const std::string &gruppe, const std::string &klasse) const
+    // Zahl der Tänze, wenn die Klasse nur eine Auswahl tanzt (E: 1); 0 = alle aus taenzeFuer.
+    int tanzanzahl(const std::string &art, const std::string &klasse, const std::string &gruppe = {}) const
     {
-        for (const auto &g : startklassenJeGruppe)
-            if (g.startgruppe == gruppe) {
-                for (const auto &k : g.klassen)
-                    if (k == klasse)
-                        return true;
-                return false;
-            }
-        return true;
+        for (const auto &k : taenzeJeKlasse)
+            if (k.anzahl > 0 && k.klasse == klasse && k.turnierart == art && (k.startgruppe.empty() || k.startgruppe == gruppe))
+                return k.anzahl;
+        return 0;
+    }
+    // Vorbelegung eines neuen Turniers. Leer, wenn unter mehr Tänzen zu wählen ist:
+    // Die TSO sagt nicht, welcher Tanz es ist, also rät das Programm auch nicht.
+    std::vector<std::string> vorbelegteTaenze(const std::string &art, const std::string &klasse, const std::string &gruppe = {}) const
+    {
+        const auto l = taenzeFuer(art, klasse, gruppe);
+        const int n = tanzanzahl(art, klasse, gruppe);
+        return n > 0 && static_cast<std::size_t>(n) < l.size() ? std::vector<std::string>{} : l;
+    }
+    // Entsprechen die Tänze eines Turniers der Klasse? Die Reihenfolge ist verbindlich (F I 3.3).
+    bool taenzeRegelgerecht(const std::vector<std::string> &taenze, const std::string &art, const std::string &klasse,
+                            const std::string &gruppe = {}) const
+    {
+        const auto l = taenzeFuer(art, klasse, gruppe);
+        const int n = tanzanzahl(art, klasse, gruppe);
+        if (n <= 0)
+            return taenze == l;
+        if (taenze.size() != static_cast<std::size_t>(n))
+            return false;
+        std::size_t i = 0; // Teilfolge von l
+        for (const auto &t : l)
+            if (i < taenze.size() && taenze[i] == t)
+                ++i;
+        return i == taenze.size();
+    }
+    // Ist die Klasse in der Startgruppe zulässig? true, wenn die Gruppe nicht erfasst ist.
+    // Mit `turnierart` zählen nur die Angaben für diese Turnierart (oder für alle).
+    bool klasseZulaessig(const std::string &gruppe, const std::string &klasse, const std::string &turnierart = {}) const
+    {
+        bool erfasst = false;
+        for (const auto &g : startklassenJeGruppe) {
+            if (g.startgruppe != gruppe)
+                continue;
+            erfasst = true;
+            if (!turnierart.empty() && !g.turnierart.empty() && g.turnierart != turnierart)
+                continue;
+            if (std::find(g.klassen.begin(), g.klassen.end(), klasse) != g.klassen.end())
+                return true;
+        }
+        return !erfasst;
+    }
+    // Lässt die Turnierform die Klasse in der Startgruppe zu? true ohne Angabe.
+    bool klasseInFormZulaessig(const std::string &form, const std::string &gruppe, const std::string &klasse) const
+    {
+        const Turnierform *f = turnierform(form);
+        if (!f || f->klassen.empty())
+            return true;
+        for (const auto &k : f->klassen)
+            if ((k.startgruppen.empty() || std::find(k.startgruppen.begin(), k.startgruppen.end(), gruppe) != k.startgruppen.end())
+                && std::find(k.klassen.begin(), k.klassen.end(), klasse) != k.klassen.end())
+                return true;
+        return false;
     }
     bool gruppeErfasst(const std::string &gruppe) const
     {
@@ -410,10 +513,37 @@ struct Regelwerk {
     // Eingebettete Kopie eines Stands einer mitgelieferten Fassung (seit
     // 2026-12-21 wird jede Fassung eingebettet). Gilt nicht als eigene Fassung.
     bool mitgeliefertStand = false;
+    // Fassungen für Wettbewerbsarten mit eigenen Regeln (registriereRegelwerk):
+    // gleiches Regelwerk, `regeln` durch die der Art ersetzt. regelnDesTurniers
+    // liefert sie für Turniere dieser Art.
+    std::vector<std::shared_ptr<const Regelwerk>> varianten;
+    std::string fuerArt;     // nur in einer Variante: Name der Wettbewerbsart
 
     bool eigen() const
     {
         return herkunft == Regelherkunft::Eigen || (herkunft == Regelherkunft::Eingebettet && !mitgeliefertStand);
+    }
+
+    // Regelwerk für Turniere der Art: die Variante, sonst dieses selbst.
+    const Regelwerk &fuerWettbewerbsart(const std::string &art) const
+    {
+        for (const auto &x : varianten)
+            if (x->fuerArt == art)
+                return *x;
+        return *this;
+    }
+    void bildeVarianten()
+    {
+        varianten.clear();
+        std::vector<std::shared_ptr<const Regelwerk>> neu;
+        for (const auto &w : wettbewerbsarten)
+            if (w.eigeneRegeln) {
+                auto x = std::make_shared<Regelwerk>(*this);
+                x->regeln = *w.eigeneRegeln;
+                x->fuerArt = w.name;
+                neu.push_back(std::move(x));
+            }
+        varianten = std::move(neu);
     }
 
     const Wettbewerbsart *wettbewerbsart(const std::string &n) const

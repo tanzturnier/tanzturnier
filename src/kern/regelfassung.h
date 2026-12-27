@@ -110,6 +110,8 @@ TurnierRegelwerk regelwerkDesTurniers(const Veranstaltung &v, const Turnier &t);
 // gespeicherte Prüfsumme), sonst die angemeldete gleicher Kennung. Ist keine
 // geladen, ein Platzhalter mit `fehlt = true` und leeren Regeldaten – nie
 // stillschweigend eine andere Fassung (regelwerkFehlt liefert die Meldung).
+// Hat die Wettbewerbsart eigene Regeln (`regeln` an der Art, z. B. Solo nach TSO
+// F III), stehen in `regeln` die der Art; alles andere ist gleich.
 const Regelwerk &regelnDesTurniers(const Veranstaltung &v, const Turnier &t);
 const Regelwerk &regelnDerVeranstaltung(const Veranstaltung &v, Verband verband);
 // Meldung, wenn das Regelwerk des Turniers nicht geladen ist; sonst leer.

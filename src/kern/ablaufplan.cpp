@@ -1108,13 +1108,15 @@ Ablaufplan ablaufplanDerArt(const Regelwerk &r, const std::string &art, const st
         return p;
     }
     if (o.bezeichnung.standard() && aa && !aa->bezeichnungStarter.empty()) {
+        if (const Wettbewerbsart *w = r.wettbewerbsart(art))
+            o.bezeichnung.fundstellenErsatz = w->fundstellenErsatz;
         o.bezeichnung.einzahl = aa->bezeichnungStarter;
         o.bezeichnung.mehrzahl = aa->bezeichnungStarterMehrzahl.empty() ? aa->bezeichnungStarter
                                                                         : aa->bezeichnungStarterMehrzahl;
         o.bezeichnung.einzahlEnglisch = aa->bezeichnungStarterEnglisch;
         o.bezeichnung.mehrzahlEnglisch = aa->bezeichnungStarterMehrzahlEnglisch;
     }
-    Ablaufplan p = baueAblaufplan(*d, *a, &r, o);
+    Ablaufplan p = baueAblaufplan(*d, *a, &r.fuerWettbewerbsart(art), o);
     p.art = art;
     if (aa && aa->ablauf != name)
         for (const auto &[form, ablauf] : aa->ablaufJeForm)
@@ -1130,7 +1132,7 @@ Ablaufplan ablaufplanDerArt(const Regelwerk &r, const std::string &art, const st
             p.sperrgruende.push_back(s);
     }
     if (!d->implizit)
-        for (const auto &s : nichtAusfuehrbar(*d, *a, r))
+        for (const auto &s : nichtAusfuehrbar(*d, *a, r.fuerWettbewerbsart(art)))
             p.sperrgruende.push_back(s);
     ohneDoppel(p.sperrgruende);
     setzeKopf(p, o);

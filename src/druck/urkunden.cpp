@@ -183,7 +183,8 @@ void starterWerte(QHash<QString, QString> &w, const Starter *st, int nummer)
 QString klasseText(const Turnier &t)
 {
     QStringList teile;
-    for (const std::string *x : {&t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t);
+    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
         if (!x->empty())
             teile << q(*x);
     return bezeichnung(teile.join(QLatin1Char(' ')));

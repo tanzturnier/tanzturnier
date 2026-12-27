@@ -773,7 +773,8 @@ QString videoTurnierName(const Turnier &t)
     if (!t.titel.empty())
         return anzeigeBezeichnung(q(t.titel));
     QStringList teile;
-    for (const std::string *x : {&t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t);
+    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
         if (!x->empty())
             teile << q(*x);
     return anzeigeBezeichnung(teile.join(QLatin1Char(' ')));

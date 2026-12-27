@@ -34,6 +34,8 @@ std::string tagVon(const Turnier &t) { return t.datum.substr(0, std::min<std::si
 bool grenzeAusTabelle(const Veranstaltung &v, const Turnier &t, const Aufstiegstabellenwahl &wahl, Startbuchsektion &s)
 {
     const Regelwerk &r = regelnDesTurniers(v, t);
+    if (!r.fuerArt.empty())
+        return false; // die Tabelle gilt für Paare (Anhang 5 zu F I)
     if (!wahl || r.fehlt || r.regeln.schalter.aufstiegstabelle.empty())
         return false;
     const Aufstiegstabelle *tab = wahl(r.regeln.schalter.aufstiegstabelle);
@@ -63,12 +65,28 @@ const char *startbuchhinweisText(Startbuchhinweis h)
     return "";
 }
 
+bool klasseGehoertZum(const Veranstaltung &v, const Turnier &t, const std::string &startklasse)
+{
+    if (gross(startklasse) == gross(t.startklasse))
+        return true;
+    const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
+    if (!w)
+        return false;
+    const auto l = w->einzelklassen(t.startklasse);
+    return std::any_of(l.begin(), l.end(), [&](const std::string &k) { return gross(k) == gross(startklasse); });
+}
+
 bool hatStartbuchbezug(const Veranstaltung &v, const Turnier &t)
 {
-    (void)v;
     if (verbandDesTurniers(t) != Verband::DTV)
         return false;
-    if (aufstiegsTurnierart(t.turnierart).empty() || aufstiegsStartgruppe(t.startgruppe).empty())
+    if (aufstiegsTurnierart(t.turnierart).empty())
+        return false;
+    // Arten mit eigenen Startgruppen („Unter 8“, „Junioren I/II“): was das Regelwerk führt.
+    const Regelwerk &r = regelnDesTurniers(v, t);
+    const Wettbewerbsart *w = r.fuerArt.empty() ? nullptr : r.wettbewerbsart(t.wettbewerbsart);
+    if (aufstiegsStartgruppe(t.startgruppe).empty()
+        && !(w && std::find(w->startgruppen.begin(), w->startgruppen.end(), t.startgruppe) != w->startgruppen.end()))
         return false;
     const std::string klasse = gross(t.startklasse);
     if (klasse.empty() || klasse == "BSW")
@@ -84,7 +102,7 @@ Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &
 {
     Startbuchpruefung p;
     const Starter *starter = findeStarter(v, starterId);
-    if (!starter || starter->art != StarterArt::Paar)
+    if (!starter || starter->art == StarterArt::Team)
         return p;
     for (const Checkinzeile &z : meldungenZumCheckin(v, b, starterId)) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(z.turnier)];
@@ -116,7 +134,7 @@ Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &
             grenzeAusTabelle(v, t, tabelle, *s);
         if (!s->daten) {
             s->hinweis = Startbuchhinweis::KeineDaten;
-        } else if (regulaer && klasse != gross(s->stand.startklasse)) {
+        } else if (regulaer && !klasseGehoertZum(v, t, s->stand.startklasse)) {
             s->hinweis = std::max(s->hinweis, Startbuchhinweis::KlasseWeichtAb);
         }
     }
@@ -148,12 +166,12 @@ std::vector<int> abweichendeKlassen(const Veranstaltung &v, const Turnier &t)
             || m.anwesenheit == Anwesenheit::FehltUnentschuldigt || m.sonderstart != Sonderstart::Keine)
             continue;
         const Starter *s = findeStarter(v, m.starterId);
-        if (!s || s->art != StarterArt::Paar)
+        if (!s || s->art == StarterArt::Team)
             continue;
         const auto b = std::find_if(s->startbuch.begin(), s->startbuch.end(), [&](const Startbuchstand &x) {
             return aufstiegsTurnierart(x.turnierart) == art && !x.startklasse.empty();
         });
-        if (b != s->startbuch.end() && gross(b->startklasse) != gross(t.startklasse))
+        if (b != s->startbuch.end() && !klasseGehoertZum(v, t, b->startklasse))
             r.push_back(m.startnummer);
     }
     std::sort(r.begin(), r.end());

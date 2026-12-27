@@ -1528,13 +1528,30 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             (void)z;
         }
         if (const Wettbewerbsart *w = k.wettbewerbsart) {
-            if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse))
+            if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse, t.turnierart))
                 h.push_back(satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
                                  t.startgruppe));
+            else if (!t.startklasse.empty() && !w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse))
+                h.push_back(satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
+                                 t.startklasse, t.startgruppe, t.turnierform));
+            // Zusammen durchzuführende Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
+            const auto zusammen = [&](const Zusammenlegung *z, const std::string &was) {
+                if (z)
+                    h.push_back(satz("%1 wird zusammen durchgeführt als „%2“; getrennt nur mit Genehmigung des LTV auf Antrag (%3).", was,
+                                     z->name, regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + z->fundstelle));
+            };
+            zusammen(Wettbewerbsart::zusammenMit(w->gruppenZusammen, t.startgruppe, t.turnierform), t.startgruppe);
+            if (const Zusammenlegung *z = Wettbewerbsart::zusammenMit(w->klassenZusammen, t.startklasse, t.turnierform, t.startgruppe, w))
+                zusammen(z, satz("Klasse %1", t.startklasse));
             const auto soll = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
-            if (!soll.empty() && soll != t.taenze)
-                h.push_back(
-                    satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
+            if (!soll.empty() && !w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)) {
+                if (const int n = w->tanzanzahl(t.turnierart, t.startklasse, t.startgruppe))
+                    h.push_back(satz("Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).", t.startklasse, t.turnierart, n,
+                                     verbinde(soll, ", ")));
+                else
+                    h.push_back(
+                        satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
+            }
         }
         if (!t.rollen.beisitzerIds.size())
             h.push_back(satz("Kein Beisitzer benannt."));

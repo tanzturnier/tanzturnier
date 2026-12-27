@@ -198,7 +198,12 @@ struct Starterbezeichnung {
     std::string mehrzahl = "Paare";
     std::string einzahlEnglisch;  // leer = deutsches Wort
     std::string mehrzahlEnglisch;
-    bool standard() const { return einzahl == "Paar" && mehrzahl == "Paare"; }
+    // Fundstellen der Art statt der festen „F I …“ (Wettbewerbsart::fundstellenErsatz).
+    std::vector<std::pair<std::string, std::string>> fundstellenErsatz;
+    // Nur „Paare/Paaren“ ersetzen: für fertige Sätze des Kerns, in denen die
+    // Einzahl mit Artikel stehen kann („das Paar“).
+    bool nurMehrzahl = false;
+    bool standard() const { return einzahl == "Paar" && mehrzahl == "Paare" && fundstellenErsatz.empty(); }
 };
 Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln);
 // Zentrale Ersetzung in festen Texten (Druck, HTML, Monitor, App): ganze Wörter
@@ -208,7 +213,9 @@ Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
 // Wörter („Tanzpaar“, „Paarlauf“) und „paar“ klein bleiben. Bei Standard
 // unverändert. Grenze: Artikel und Genus passen sich nicht an („ein Paar“ →
 // „ein Formation“); Texte mit Artikel brauchen eigene Fassungen.
+// Zuvor treten die Fundstellen der Art an die Stelle der festen (fundstellenErsatz).
 std::string mitStarterbezeichnung(const std::string &text, const Starterbezeichnung &b, bool englisch);
+std::string mitFundstellen(const std::string &text, const std::vector<std::pair<std::string, std::string>> &ersatz);
 
 // Phase der Runde im Ablauf: Runde::phase, sonst die Ableitung (phaseDerRunde).
 // Implizit kennt „einzel“ keine Hoffnungsrunde: sie gilt als „zwischenrunde“.

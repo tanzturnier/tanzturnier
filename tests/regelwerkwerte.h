@@ -52,7 +52,7 @@ inline QString regelwerkWerteText(const Regelwerk &r)
                      .arg(f.wertungsrichterSoll)
                      .arg(zahlen(f.wertungsrichterZulaessig), jn(f.wertungsrichterGenehmigungMoeglich));
         for (const auto &k : w.taenzeJeKlasse)
-            o << QStringLiteral("  klassentaenze %1 %2 ohne=%3").arg(s(k.klasse), s(k.turnierart), texte(k.ohne));
+            o << QStringLiteral("  klassentaenze %1 %2 ohne=%3").arg(s(k.klasse), s(k.turnierart), texte(k.ohne)) + (k.anzahl ? QStringLiteral(" anzahl=%1").arg(k.anzahl) : QString());
         for (const auto &g : w.startklassenJeGruppe)
             o << QStringLiteral("  gruppenklassen %1 %2").arg(s(g.startgruppe), texte(g.klassen));
     }

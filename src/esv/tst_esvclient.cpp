@@ -645,8 +645,16 @@ private slots:
             QVERIFY2(esvTurnierUebernehmbar(t) && esvIstJmc(t.wettbewerbsart), art);
             QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), t.wettbewerbsart);
             t.turnierart = QStringLiteral("Std");
+            // Nur Solo und Duo gibt es auch in Standard und Latein (TSO F III; ESV-Schlüssel angenommen).
+            const bool stdLat = qstrcmp(art, "Solo") == 0 || qstrcmp(art, "Duo") == 0;
+            QVERIFY2(esvTurnierUebernehmbar(t) == stdLat, art);
+            QVERIFY2(esvIstJmc(t.wettbewerbsart, t.turnierart) != stdLat, art);
+            t.turnierart = QStringLiteral("Kmb");
             QVERIFY2(!esvTurnierUebernehmbar(t), art);
         }
+        QCOMPARE(esvWettbewerbsartIntern(QStringLiteral("Solo"), QStringLiteral("Std")), QStringLiteral("SoloStdLat"));
+        QCOMPARE(esvWettbewerbsartIntern(QStringLiteral("Duo"), QStringLiteral("Lat")), QStringLiteral("Synchro Duo"));
+        QCOMPARE(esvWettbewerbsartIntern(QStringLiteral("Duo"), QStringLiteral("JMC")), QStringLiteral("Duo"));
         QCOMPARE(esvLigaLang(QStringLiteral("2BL")), QStringLiteral("2. Bundesliga"));
         QCOMPARE(esvLigaLang(QStringLiteral("OL")), QStringLiteral("Oberliga"));
         QCOMPARE(esvLigaLang(QStringLiteral("D")), QStringLiteral("D"));

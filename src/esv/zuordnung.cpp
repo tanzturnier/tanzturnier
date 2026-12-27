@@ -68,12 +68,19 @@ QString startklasse(const std::string &s)
     return suche(s, liste);
 }
 
+bool istSoloDuoStdLat(const std::string &wettbewerbsart)
+{
+    return wettbewerbsart == "SoloStdLat" || wettbewerbsart == "Synchro Duo";
+}
+
 // Enum `wettbewerbsart`. Nur eindeutige Zuordnungen; "Formation" allein ist
 // zweideutig (Std/Lat oder JMC) und bleibt unbekannt.
 QString wettbewerbsart(const std::string &s)
 {
     if (normiert(s).isEmpty())
         return QStringLiteral("Einzel");
+    if (istSoloDuoStdLat(s)) // Annahme, docs/wettbewerbsarten/solo-synchro-dtv.md
+        return s == "Synchro Duo" ? QStringLiteral("Duo") : QStringLiteral("Solo");
     static const QStringList liste = {"Einzel", "FormationStdLat", "Mannschaft", "Solo", "SoloMaennlich",
                                       "SoloWeiblich", "Duo", "SmallGroup", "FormationJMC"};
     const QString k = suche(s, liste);

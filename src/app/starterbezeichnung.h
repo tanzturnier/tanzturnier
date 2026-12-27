@@ -38,6 +38,18 @@ inline QString starterText(const Veranstaltung &v, const Turnier &t, const QStri
     return mitBezeichnung(text, b);
 }
 
+// Fertiger, schon übersetzter Satz des Kerns: Fundstellen der Art und „Paare“ in
+// der Mehrzahl. Nur bei Arten mit eigenen Fundstellen (Solo und Synchro Duo
+// Standard/Latein); sonst unverändert.
+inline QString regelText(const Veranstaltung &v, const Turnier &t, const QString &text)
+{
+    Starterbezeichnung b = starterbezeichnung(t, regelnDesTurniers(v, t));
+    if (b.fundstellenErsatz.empty())
+        return text;
+    b.nurMehrzahl = true;
+    return mitBezeichnung(text, b);
+}
+
 // Gilt für das Turnier eine andere Bezeichnung als „Paar/Paare“? Dann nehmen
 // Sätze mit Artikel oder Genus („das Paar“, „des Paares“) eine neutrale Fassung
 // (meist in der Mehrzahl); bei Einzel bleibt der bisherige Satz.

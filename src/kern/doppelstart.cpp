@@ -208,6 +208,11 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
     }
     if (eigen == ziel)
         return b;
+    // Zusammen durchgeführte Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
+    const Wettbewerbsart *wa = rw.wettbewerbsart(t.wettbewerbsart.empty() ? std::string("Einzel") : t.wettbewerbsart);
+    const std::vector<std::string> ziele = wa ? wa->einzelgruppen(ziel) : std::vector<std::string>{ziel};
+    if (enthaelt(ziele, eigen))
+        return b; // „Kinder I“ in „Kinder“: die eigene Startgruppe
     const std::string kopf = satz("Doppelstart %1 → %2", startgruppeKurz(eigen), anzeige(ziel));
     if (!d.vorhanden) {
         b.art = Doppelstartart::NichtPruefbar;
@@ -217,7 +222,8 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
     }
     const Doppelstartzeile *z = d.zeile(eigen);
     const bool zielInMatrix = std::any_of(d.matrix.begin(), d.matrix.end(), [&](const Doppelstartzeile &x) {
-        return x.einstufung == ziel || enthaelt(x.startberechtigt, ziel);
+        return std::any_of(ziele.begin(), ziele.end(),
+                           [&](const std::string &g) { return x.einstufung == g || enthaelt(x.startberechtigt, g); });
     });
     if (!z || !zielInMatrix) {
         b.art = Doppelstartart::NichtPruefbar;
@@ -234,7 +240,7 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
                           fsSchluessel(rw, "ausgeschlosseneKlassen"));
             return b;
         }
-    if (!enthaelt(z->startberechtigt, ziel)) {
+    if (std::none_of(ziele.begin(), ziele.end(), [&](const std::string &g) { return enthaelt(z->startberechtigt, g); })) {
         std::vector<std::string> erlaubt;
         for (const std::string &g : z->startberechtigt)
             if (g != eigen)
@@ -247,13 +253,13 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
     b.art = Doppelstartart::Zulaessig;
     b.satz = satz("%1 zulässig %2", kopf, fs(rw, z->fundstelle));
     for (const auto &[g, text] : z->strittig)
-        if (g == ziel)
+        if (enthaelt(ziele, g))
             b.zusatz.push_back(kopf + ": " + text + " " + fs(rw, z->fundstelle));
-    if (!eigeneKlasse.empty() && !turnierKlasse.empty() && eigeneKlasse != turnierKlasse) {
+    if (!eigeneKlasse.empty() && !turnierKlasse.empty() && !klasseGehoertZum(v, t, eigeneKlasse)) {
         const Doppelstartklassenausnahme *ausnahme = nullptr;
         for (const Doppelstartklassenausnahme &x : d.klassenausnahmen)
-            if (enthaelt(x.einstufungen, eigen) && gross(x.klasse) == eigeneKlasse && x.startgruppe == ziel
-                && gross(x.startklasse) == turnierKlasse)
+            if (enthaelt(x.einstufungen, eigen) && gross(x.klasse) == eigeneKlasse && enthaelt(ziele, x.startgruppe)
+                && klasseGehoertZum(v, t, x.startklasse))
                 ausnahme = &x;
         if (ausnahme)
             b.zusatz.push_back(satz(
@@ -316,7 +322,7 @@ std::vector<std::string> doppelstarthinweiseImBereich(const Veranstaltung &v, co
         const Meldung *m = meldungVon(t, starterId);
         if (!m || m->status == Meldestatus::Abgemeldet)
             continue;
-        const std::string titel = t.titel.empty() ? t.startgruppe + " " + t.startklasse + " " + t.turnierart : t.titel;
+        const std::string titel = t.titel.empty() ? artzusatz(t, " ") + t.startgruppe + " " + t.startklasse + " " + t.turnierart : t.titel;
         for (const std::string &x : doppelstarthinweise(v, t, *s, m->startnummer, true, false))
             h.push_back(turniere.size() == 1 ? x : titel + " – " + x);
     }

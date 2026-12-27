@@ -180,7 +180,74 @@
    "erwartet": "Feld ablaeufe.mannschaftskampf.begegnungen: unbekannt (in Schema 2 nicht zulässig)"
   },
   {
-   "regel": "Regeln je Art noch nicht umgesetzt",
+   "regel": "Zusammenlegung mit unbekannter Startgruppe",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "zusammenlegungen"
+     ],
+     "wert": {
+      "startgruppen": [
+       {
+        "name": "Kinder I",
+        "aus": [
+         "Kinder I",
+         "Unbekannt"
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].zusammenlegungen.startgruppen[0].aus: „Unbekannt“ nicht in startgruppen"
+  },
+  {
+   "regel": "Turnierform mit unbekannter Startklasse",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "turnierformen",
+      0,
+      "klassen"
+     ],
+     "wert": [
+      {
+       "klassen": [
+        "X"
+       ]
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].turnierformen[0].klassen[0].klassen: „X“ nicht in startklassen"
+  },
+  {
+   "regel": "Fundstellenersatz ohne Ziel",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "fundstellenErsatz"
+     ],
+     "wert": [
+      [
+       "F I 6."
+      ]
+     ]
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].fundstellenErsatz[0]: Paar aus zwei Fundstellen erwartet (Text des Programms, Fundstelle der Art)"
+  },
+  {
+   "regel": "Regeln je Art: nur bekannte Blöcke",
    "basis": "einzel-dtv.json",
    "aenderungen": [
     {
@@ -189,10 +256,12 @@
       0,
       "regeln"
      ],
-     "wert": {}
+     "wert": {
+      "schalter": {}
+     }
     }
    ],
-   "erwartet": "Feld wettbewerbsarten[0].regeln: Regeln je Wettbewerbsart sind in diesem Programmstand noch nicht umgesetzt"
+   "erwartet": "Feld wettbewerbsarten[0].regeln.schalter: unbekannt (in Schema 2 nicht zulässig)"
   },
   {
    "regel": "Falscher Typ",
