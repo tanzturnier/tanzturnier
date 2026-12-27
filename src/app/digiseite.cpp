@@ -373,15 +373,15 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_hinweis->setWordWrap(true);
     info->addWidget(m_hinweis);
     auto *aktionen = new QHBoxLayout;
-    m_frei = new QPushButton(tr("Runde freigeben"));
-    m_sperren = new QPushButton(tr("Runde sperren"));
+    m_frei = new QPushButton; // nur absolute Wertung: nächster Tanz
+    m_frei->setObjectName(QStringLiteral("digiTanzFrei"));
     m_pinFrei = new QPushButton(tr("PINs freigeben"));
     m_pinFrei->setObjectName(QStringLiteral("digiPinFrei"));
-    m_pinFrei->setToolTip(tr("Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich dann schon vor "
-                             "der ersten Runde anmelden. Mit der Freigabe einer Runde geschieht das von selbst."));
+    m_pinFrei->setToolTip(tr("Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich schon vor der ersten "
+                             "Runde anmelden, jede Runde öffnet sich mit „Wertungen erfassen“ von selbst. Zurückgenommen nimmt "
+                             "der Rechner keine Wertungen von Digis mehr an."));
     aktionen->addWidget(m_pinFrei);
     aktionen->addWidget(m_frei);
-    aktionen->addWidget(m_sperren);
     auto *pruefen = new QPushButton(tr("Verbindung prüfen …"));
     pruefen->setObjectName(QStringLiteral("verbindungPruefen"));
     pruefen->setToolTip(tr("Sagt, warum ein Digi keine Verbindung hat und was zu tun ist"));
@@ -572,11 +572,6 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         d.setzePinFreigabe(m_id, !d.pinsFrei(m_id), qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
         aktualisiere();
     });
-    connect(m_sperren, &QPushButton::clicked, this, [this] {
-        if (auto *t = turnier(); t && t->id == m_id)
-            m_k.server->digi().sperre(m_id, t->ablauf.runde);
-        aktualisiere();
-    });
     connect(m_korrektur, &QPushButton::clicked, this, [this] {
         const auto *i = m_liste->item(m_liste->currentRow(), 0);
         const auto *t = turnier();
@@ -739,7 +734,6 @@ void DigiSeite::aktualisiere()
     zeigeBrowserweg();
     const Turnier *t = turnier();
     m_frei->setEnabled(false);
-    m_sperren->setEnabled(false);
     m_korrektur->setEnabled(false);
     if (!t || t->id != m_id)
         return;
@@ -921,11 +915,11 @@ void DigiSeite::aktualisiere()
                 feld->setText(!wert ? QString() : istPlatzierungsrunde(*r) ? QString::number(wert) : tr("×"));
             }
     }
-    m_sperren->setEnabled(!jeTanz.isEmpty());
-    m_frei->setText(!ajs ? tr("Runde freigeben")
-                    : naechster < 0 ? tr("Alle Tänze freigegeben")
-                                    : tr("Tanz freigeben: %1").arg(anzeigeTanz(taenze[static_cast<size_t>(naechster)])));
-    m_pinFrei->setText(d.pinsFrei(m_id) ? tr("PIN-Freigabe zurücknehmen") : tr("PINs freigeben"));
+    const bool pins = d.pinsFrei(m_id);
+    m_frei->setVisible(ajs);
+    m_frei->setText(naechster < 0 ? tr("Alle Tänze freigegeben")
+                                  : tr("Tanz freigeben: %1").arg(anzeigeTanz(taenze[static_cast<size_t>(naechster)])));
+    m_pinFrei->setText(pins ? tr("PIN-Freigabe zurücknehmen") : tr("PINs freigeben"));
     const Turnierzustand zustand = turnierstand(*t).zustand;
     m_pinFrei->setEnabled(m_k.server->port() && zustand != Turnierzustand::Abgeschlossen && zustand != Turnierzustand::Ausgefallen);
     QString grund;
@@ -936,11 +930,14 @@ void DigiSeite::aktualisiere()
     else if (turnierstand(*t).zustand == Turnierzustand::Ausgefallen)
         grund = tr("Turnier ausgefallen. Keine Freigabe möglich.");
     else if (!bereit)
-        grund = tr("Im Ablauf bis „Wertungen erfassen“ weitergehen, um die Runde freizugeben.");
+        grund = pins ? tr("PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald der Ablauf bei „Wertungen erfassen“ steht.")
+                     : tr("PINs nicht freigegeben.");
     else if (r->eingabeart == Eingabeart::Kreuzsumme)
         grund = tr("Für Digis in der Rundenermittlung Einzelkreuze auswählen.");
+    else if (!pins)
+        grund = tr("PINs nicht freigegeben. Mit der Freigabe öffnet sich die Runde auf den Digis.");
     else if (ajs) {
-        // Je Tanz eine Freigabe: der Knopf gibt den nächsten Tanz frei, solange einer fehlt.
+        // Je Tanz eine Freigabe: der erste öffnet sich von selbst, der Knopf gibt den nächsten frei, solange einer fehlt.
         m_frei->setEnabled(naechster >= 0);
         grund = tr("%1 von %2 Tänzen freigegeben").arg(freieTaenze).arg(nTaenze);
         if (frei)
@@ -950,8 +947,8 @@ void DigiSeite::aktualisiere()
         else if (!aktiv.isEmpty())
             grund += tr(" · Runde geändert – Tanz erneut freigeben");
     } else {
-        m_frei->setEnabled(!frei);
-        grund = frei ? tr("Freigegeben") : aktiv.isEmpty() ? tr("Gesperrt") : tr("Runde geändert – erneut freigeben");
+        const QString hindernis = frei ? QString() : d.freigabeHindernis(m_id, ri, -1);
+        grund = frei ? tr("Runde offen") : hindernis.isEmpty() ? tr("Runde wird geöffnet …") : kernText(hindernis);
         grund += tr(" · %1 von %2 Bögen erfasst").arg(anzahl).arg(ids.size());
     }
     if (const QString f = d.ablageFehler(); !f.isEmpty())

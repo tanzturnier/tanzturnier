@@ -6,9 +6,9 @@ Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/dig
 
 ## Im Turnierfenster
 
-Im Turnierfenster im Reiter **Digis** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Verlassen des Reiters werden sie ausgeblendet. Für die App gibt ein Knopf die PINs des Turniers frei (die Freigabe einer Runde tut das mit), **Digis …** zeigt die gemeldeten Geräte (`digi-app.md`).
+Im Turnierfenster im Reiter **Digis** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Verlassen des Reiters werden sie ausgeblendet. **Digis …** zeigt die gemeldeten Geräte (`digi-app.md`).
 
-**Runde freigeben** öffnet die aktuelle Wertung für die eingeteilten Wertungsrichter. Kreuzrunden benötigen Einzelkreuze. Der erste übernommene Bogen markiert die Runde als digital. Bereits manuell ausgefüllte Zettel sind vor Überschreiben geschützt. Die Tabelle zeigt Verbindung, Kontakt, Akku, Tanzfortschritt und erfasste Bögen. Über **Runde sperren** lässt sich die Annahme unterbrechen.
+**PINs freigeben** genügt einmal je Turnier, für die App wie für den Browser. Danach öffnet sich jede Runde von selbst für die eingeteilten Wertungsrichter, sobald der Ablauf bei „Wertungen erfassen“ steht; eine eigene Freigabe oder Sperre je Runde gibt es seit 2026-12-27 nicht mehr. Bei absoluter Wertung (AJS) öffnet sich der erste Tanz, die weiteren gibt **Tanz freigeben** im Takt der Musik frei. Kreuzrunden benötigen Einzelkreuze. Der erste übernommene Bogen markiert die Runde als digital. Bereits manuell ausgefüllte Zettel sind vor Überschreiben geschützt. Die Tabelle zeigt Verbindung, Kontakt, Akku, Tanzfortschritt und erfasste Bögen. **PIN-Freigabe zurücknehmen** beendet die Annahme, auch für schon angemeldete Geräte; die Bögen bleiben erhalten und stehen nach erneuter Freigabe wieder da.
 
 Für eine Korrektur die Zeile auswählen, **Name am Turnierrechner** und **Begründung** (Pflicht) eintragen und bestätigen. Die bisherige Spalte wird aus der Wertung entfernt und der Bogen am Gerät zur Bearbeitung geöffnet. Erst die erneute Abgabe übernimmt die Werte wieder. Über **Zur Wertung im Ablauf** die Eingaben kontrollieren und mit **Weiter** auswerten. Beim Schrittwechsel endet die Freigabe.
 
@@ -62,18 +62,18 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
 2. Auf dem Turnierrechner unter `http://localhost:P/verwaltung/digis`:
    - QR-Code der Server-Adresse (alle LAN-Adressen, die bevorzugte zuerst, VPN-Tunnel zuletzt),
    - WR-PIN-Liste mit je einem QR-Code pro Wertungsrichter (Adresse + Einmal-Token),
-   - Runden freigeben/sperren,
+   - PINs je Turnier freigeben, Stand der Runden, nächster AJS-Tanz,
    - Gerätestatus.
 3. Der Wertungsrichter scannt den QR-Code mit der normalen Kamera-App, die Seite `/digi` öffnet sich.
    - Persönlicher QR-Code: sofort angemeldet.
    - Adress-QR-Code oder Adresse von Hand eingetippt: PIN (6 Ziffern) auf der eigenen Zifferntastatur der Seite eingeben.
 4. Ist der Wertungsrichter schon auf einem anderen Gerät angemeldet, fragt die Seite nach. Erst nach „Dieses Gerät übernehmen“ wird das alte Gerät abgemeldet; es zeigt dann einen Hinweis.
-5. Der Turnierrechner gibt eine Runde frei. Das Gerät fragt alle 3 s nach und zeigt sie an.
+5. Mit „Wertungen erfassen“ im Ablauf öffnet der Turnierrechner die Runde, sofern die PINs des Turniers freigegeben sind. Das Gerät fragt alle 3 s nach und zeigt sie an.
    - Eine Auswahl gibt es auf dem Gerät nicht: Es zeigt immer genau die eine Runde, die der Turnierrechner vorgibt (`DigiDienst::vorgabe`).
    - Sind mehrere Runden freigegeben, gilt je Wertungsrichter: Eine begonnene Runde bleibt bis zum Absenden. Danach folgt eine zur Korrektur geöffnete, dann die am längsten freigegebene offene.
    - Hat der Turnierrechner die Wertung schon vom Papier und ist am Gerät nichts eingetragen, wird die Runde übergangen.
    - Nach dem Absenden bleibt die Quittung stehen. Wartet schon eine Runde, führt „Zur nächsten Runde“ dorthin, im Browser nach 10 s von selbst.
-   - Annahme: Mehr als eine offene Runde ist die Ausnahme. Soll ein Gerät eine begonnene Runde verlassen, sperrt der Turnierrechner sie.
+   - Annahme: Mehr als eine offene Runde ist die Ausnahme. Eine begonnene Runde verlässt ein Gerät, wenn der Ablauf weitergeht oder die PIN-Freigabe zurückgenommen wird.
    - Eine neue Runde beginnt mit ihrer Startseite: Turnier, Runde, Zahl der Paare, verlangte Kreuze oder Plätze, der Wertungsrichter und die Tänze mit ihrem Stand. Offene Tänze lassen sich in beliebiger Reihenfolge antippen. Wer schon gewertet hat, landet gleich im Tanz; AJS hat keine Startseite.
 6. Kreuzrunde:
    - alle Gruppen eines Tanzes untereinander auf einer Seite, je Gruppe ein Band mit der Zahl der noch tanzenden Paare (gespeicherte Auslosung, sonst eine Gruppe nach Nummern). Nur bei fester Kreuzzahl (`kreuzzahlFest`, WDSF) je Gruppe eine Seite, dazwischen geht es frei vor und zurück,
@@ -163,7 +163,7 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 | GET | `/verwaltung/digis` | Verwaltungsseite |
 | GET | `/api/digi/v1/verwaltung/status` | `{status, runden, browser, adressen}`; `browser`: Werten im Browser erlaubt, sonst `adressen` leer |
 | GET | `/api/digi/v1/verwaltung/pins` | `{pins:[{id,kennung,name,pin,anmeldeUrl}]}`; ohne `anmeldeUrl`, wenn der Browserweg aus ist |
-| POST | `/api/digi/v1/verwaltung/freigabe` | `{turnierId, runde, frei}` → `{freigabe}` bzw. 422 mit `text` |
+| POST | `/api/digi/v1/verwaltung/freigabe` | `{turnierId, runde, frei}` → `{freigabe}` bzw. 422 mit `text`; nur noch für Tests, die Verwaltungsseite nutzt `pins_freigeben`/`pins_zuruecknehmen` |
 | POST | `/api/digi/v1/verwaltung/entsperren` | `{turnierId, runde, wertungsrichterId, begruendung, wer}`; ohne `begruendung` 422 `begruendung_fehlt` |
 | POST | `/api/digi/v1/verwaltung/pins/neu` | neue PINs, alle Sitzungen enden |
 | GET | `/api/digi/v1/verwaltung/qr?text=…[&format=png]` | QR-Code als SVG/PNG |
@@ -258,6 +258,7 @@ Rechner → App:
 
 `Webserver::digi()` liefert den `DigiDienst` (`src/server/digidienst.h`), ohne Widgets:
 
+- `setzePinFreigabe(turnierId, frei, wer)`; bei freien PINs öffnet `setzeVeranstaltung` die Runde, die im Ablauf bei „Wertungen erfassen“ steht
 - `gibFrei(turnierId, rundenIndex, &fehler)` / `sperre(...)` / `entsperreBogen(t, r, wr, begruendung, wer)`
 - `setzeAblage(veranstaltungsPfad)`, `speichereAblage()`, `ablageFehler()`, `protokoll()`, `pruefeProtokoll()`, `meldeUebernahme(...)`, `meldeAbgesendeteNach()` und das Signal `protokollErweitert()` (Ablage in `digiablage.cpp`, Kette in `digiprotokoll.h`)
 - Druck: `wrPinListe(...)` und `digiProtokollListe(...)` in `src/druck/digilisten.h`; die App reicht die QR-Modulmatrix hinein, `druck` hängt nicht von `server` ab.
@@ -274,7 +275,7 @@ Jede Freigabe merkt sich einen Fingerabdruck: Startnummern, Tänze, Wertungsrich
 - Die Freigabe gilt als „geändert“.
 - Geräte können nicht mehr absenden.
 - Es wird nichts in falsche Zellen geschrieben.
-- Erneutes Freigeben erzeugt eine neue ID; nicht mehr passende Bögen werden verworfen.
+- Der Turnierrechner öffnet sie von selbst neu (AJS: über **Tanz freigeben**). Das erzeugt eine neue ID; nicht mehr passende Bögen werden verworfen.
 
 Kreuzsummen-Runden (`Eingabeart::Kreuzsumme`) lassen sich nicht freigeben.
 

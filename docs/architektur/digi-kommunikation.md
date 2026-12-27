@@ -72,7 +72,7 @@ flowchart LR
     DIGI -->|"Runde, Quittung, Hinweise"| WR
     DIGI -->|"Anmeldung, Entwurf, Bogen"| TR
     TR -->|"Auftrag, Freigaben, Bogenstand"| DIGI
-    TL -->|"PINs und Runde freigeben,<br/>Digi zuordnen, Bogen zurückgeben"| TR
+    TL -->|"PINs freigeben,<br/>Digi zuordnen, Bogen zurückgeben"| TR
     TR -->|"Gerätestatus, Live-Ansicht"| TL
     TR <-->|"abgesendeter Bogen, geänderte Runde"| MODELL
 ```
@@ -246,7 +246,7 @@ Ist das Digi einem Wertungsrichter fest zugeordnet, schickt die App statt der PI
 
 Der persönliche QR-Code enthält hinter `#t=` ein Einmal-Token. Dieser Teil der Adresse geht nicht an den Server; die Seite liest ihn aus, löscht ihn aus der Adresszeile und schickt das Token mit `anmelden`. Der allgemeine QR-Code führt nur zur Seite, dort folgt die PIN. Nach der Anmeldung ist das Token verbraucht, die PIN gilt weiter.
 
-Die PIN-Freigabe je Turnier betrifft nur die App. Im Browser nimmt der Rechner eine gültige PIN jederzeit an, solange der Browserweg eingeschaltet ist.
+Im Browser nimmt der Rechner eine gültige PIN jederzeit an, solange der Browserweg eingeschaltet ist. Zu werten gibt es dort wie in der App erst etwas, wenn die PINs des Turniers freigegeben sind: Daran hängt, ob sich die Runden öffnen.
 
 Ausschalten lässt er sich im Reiter „Digis“ mit „Werten im Browser erlauben (unverschlüsselt)“. Die Wahl gilt für den ganzen Rechner, bleibt nach einem Neustart erhalten und steht ab Werk auf an. Ist sie aus, beantwortet der HTTP-Port jede Anfrage der Geräteschnittstelle mit 403 `nur_app`; ausgenommen ist nur das Abmelden. Über TLS ändert sich für die App nichts. Einmal-Tokens aus älteren QR-Codes gelten dann auf keinem Weg mehr, und QR-Codes und Browseradressen verschwinden aus dem Reiter, der PIN-Liste und der Verwaltungsseite.
 
@@ -337,7 +337,7 @@ Nur der Turnierrechner kann einen Bogen wieder öffnen, und nur mit Begründung.
 
 Jede Freigabe merkt sich Startnummern, Tänze, Wertungsrichter, die AJS-Festlegung und die Bausteine der Runde. Das Hauptfenster übergibt dem Server jede Änderung am Modell nach 300 ms. Passt die Runde nicht mehr zur Freigabe, liefert der Auftrag `passt: false`, und Entwürfe wie Abgaben enden mit 409 `runde_geaendert`.
 
-Eine neue Freigabe erhält eine neue Kennung. Bögen mit gleichen Startnummern, Tänzen und gleicher AJS-Festlegung ziehen um, am Rechner und auf dem Gerät. Wechselt nur das Wertungsgericht, behält die Freigabe ihre Kennung, damit die übrigen Wertungsrichter ohne Unterbrechung weiterarbeiten.
+Sind die PINs des Turniers frei, gibt der Dienst die geänderte Runde im selben Zug neu frei; bei AJS tut das die Turnierleitung je Tanz. Eine neue Freigabe erhält eine neue Kennung. Bögen mit gleichen Startnummern, Tänzen und gleicher AJS-Festlegung ziehen um, am Rechner und auf dem Gerät. Wechselt nur das Wertungsgericht, behält die Freigabe ihre Kennung, damit die übrigen Wertungsrichter ohne Unterbrechung weiterarbeiten.
 
 ### 6.9 Digi fest an einen Rechner binden [gebaut]
 

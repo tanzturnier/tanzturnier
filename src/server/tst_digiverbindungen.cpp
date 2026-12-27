@@ -510,7 +510,12 @@ private slots:
         Rechner r("Saal 1");
         App a;
         QVERIFY(a.verbinde(r));
-        QVERIFY(!r.dienst().gibFrei(7, 0).isEmpty());
+        Veranstaltung v = erfunden();
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        v.turniere[0].ablauf.schritt = Ablaufschritt::Wertung;
+        v.turniere[0].ablauf.runde = 0;
+        r.server.setzeVeranstaltung(v);
+        r.dienst().setzePinFreigabe(7, true, "Test"); // öffnet die laufende Runde
         QVERIFY(r.dienst().bereit(1));
         QString sitzung = melde(r, a.fragePin(r.dienst().pin(1))["schein"].toString());
         a.stand("zustand", "wertung");

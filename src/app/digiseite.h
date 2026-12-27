@@ -47,7 +47,7 @@ private:
     QCheckBox *m_pins;
     QCheckBox *m_autoWeiter;
     QCheckBox *m_browser; // gilt für den ganzen Rechner, nicht nur für dieses Turnier
-    QPushButton *m_pinFrei, *m_frei, *m_sperren, *m_korrektur;
+    QPushButton *m_pinFrei, *m_frei, *m_korrektur;
     QTimer *m_takt;
 };
 }

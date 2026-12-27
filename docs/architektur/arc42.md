@@ -432,9 +432,10 @@ sequenceDiagram
     participant G as Digi im Browser
     actor WR as Wertungsrichter
 
-    TB->>DS: Runde freigeben
-    DS->>D: gibFrei(turnierId, runde)
-    D-->>DS: Freigabe-ID mit Fingerabdruck
+    TB->>DS: PINs freigeben (einmal je Turnier)
+    DS->>D: setzePinFreigabe(turnierId)
+    HF->>D: setzeVeranstaltung (Ablauf bei „Wertungen erfassen“)
+    D->>D: Runde öffnen, Freigabe-ID mit Fingerabdruck
     WR->>G: QR scannen, PIN oder Token
     G->>D: POST /api/digi/v1/anmelden
     D-->>G: Sitzung
@@ -1615,3 +1616,4 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2026-12-27 | KI-Assistent Stufe 2 (5.1, 8.8, ADR-37 „Umsetzung der Stufe 2“): Fragen zur Bedienung und zum Stand, nur lesend; `docs/hilfe-turniertag.md` neu; Selbsttest gegen Personendaten in Kernmeldungen | Nutzerauftrag |
 | 2026-12-27 | ADR-37 „Einrichtung durch den Anwender“: Knopf „Mit ChatGPT verbinden“; Tests in `tst_assistent` und `assistent_werkzeuge` | Nutzerauftrag |
 | 2026-12-27 | Regel-Engine (ADR-21, Entwurf 2.4a, 2.6, A10.31–A10.34): zulässige Wertungen je Runde (`weitereWertungen`), Übergangsbedingung `wertung`, Einzel als Ablauf in `dtv-tso-2027` und `wdsf-2027` (Revision 5, `"fuehrung": "einzel"`), Übersicht aller Abläufe; Einzel rechnet gleich (Vergleichslauf: nur Revisionszeilen), Test `tst_wertungsarten` | Nutzerauftrag „Engine erweitern“ |
+| 2026-12-27 | Digitale Wertung: Die PIN-Freigabe ist die einzige Freigabe. „Runde freigeben“ und „Runde sperren“ entfallen, die Runde öffnet sich mit „Wertungen erfassen“ (`DigiDienst::oeffneLaufendeRunden`), zurückgenommene PINs schließen sie; AJS-Tänze nach dem ersten weiter von Hand (6.3, `digitale-wertung.md`) | Rückmeldung eines Anwenders |
