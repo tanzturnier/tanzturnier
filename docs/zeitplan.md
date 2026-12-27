@@ -206,6 +206,10 @@ Je Veranstaltung, je Turnier übersteuerbar.
 - Reihenfolge und Verschachtelung der Turniere legt der Nutzer einmal fest.
 - Paarzahlen, Gruppen und Dauern rechnen sich bei jeder Änderung der
   Meldungen neu, nach dem Check-in mit den Anwesenden.
+- Vor den Meldungen rechnet der Plan mit „Erwartete Paare“ aus der Turnierseite
+  (`Turnier::erwartetePaare`, additiv 2026-12-27). Die Anzeige schreibt dann
+  „etwa 14“, auch im Ausdruck. Das gilt, solange weniger Paare gemeldet sind,
+  längstens bis zum Check-in; dann zählen nur noch die Meldungen.
 - Ändert sich die Rundenzahl eines Turniers (eine Zwischenrunde fällt weg oder
   kommt hinzu), erscheint ein Hinweis mit Vorschlag. Das Programm baut den
   Plan nicht still um. Eine entfallene Runde bleibt markiert stehen und zählt

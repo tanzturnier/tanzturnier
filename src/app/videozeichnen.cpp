@@ -49,6 +49,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPainter>
+#include <QScopeGuard>
 #include <QPainterPath>
 #include <QAbstractButton>
 #include <QPixmap>
@@ -175,6 +176,21 @@ std::atomic_int gekuerzteTexte = 0; // zählt mit für die Proben in schreibeVid
 QMutex gekuerztSperre;
 QStringList gekuerztZuletzt; // höchstens 100, für nimmGekuerzteTexte
 
+// Mitschrift für zeichenliste(): was dieser Faden gerade an Flächen und Texten eigener Elemente zeichnet.
+thread_local QList<Zeichenteil> *mitschrift = nullptr;
+thread_local const Vorlagenelement *mitElement = nullptr;
+thread_local int mitZeile = -1;
+
+Zeichenteil *schreibeMit(const QPainter &p, const QRectF &r, bool text)
+{
+    if (!mitschrift || !mitElement)
+        return nullptr;
+    const double k = p.deviceTransform().m11();
+    const QRectF g = p.deviceTransform().mapRect(r);
+    *mitschrift << Zeichenteil{mitElement, mitZeile, text, QRectF(g.topLeft() / k, g.size() / k), {}, {}, false, {}, 0, false};
+    return &mitschrift->last();
+}
+
 // Text in `r` einpassen: zu lang → mit „…“ gekürzt.
 void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const QColor &farbe,
           Qt::Alignment ausrichtung = Qt::AlignLeft | Qt::AlignVCenter)
@@ -183,7 +199,18 @@ void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const 
         return;
     const QFontMetricsF fm(f);
     const QString kurz = fm.elidedText(t, Qt::ElideRight, r.width() + 1.0); // ein gerundetes Feld kürzt nicht
-    if (kurz != t) {
+    if (Zeichenteil *z = schreibeMit(p, r, true)) {
+        z->farbe = farbe;
+        z->inhalt = t;
+        z->groesse = f.pixelSize();
+        z->gekuerzt = kurz != t;
+        // Nur so breit wie die Schrift, für Kontrast und Überlappung.
+        const double b = std::min(z->feld.width(), fm.horizontalAdvance(kurz));
+        const double frei = z->feld.width() - b;
+        z->feld.adjust(ausrichtung & Qt::AlignHCenter ? frei / 2 : ausrichtung & Qt::AlignRight ? frei : 0.0, 0.0,
+                       ausrichtung & Qt::AlignHCenter ? -frei / 2 : ausrichtung & Qt::AlignRight ? 0.0 : -frei, 0.0);
+    }
+    if (kurz != t && !mitschrift) { // eine Prüfung zählt nicht als Bild der Oberfläche
         ++gekuerzteTexte;
         const QMutexLocker halt(&gekuerztSperre);
         if (gekuerztZuletzt.size() < 100)
@@ -1422,6 +1449,17 @@ void elementinhalt(QPainter &p, const QRectF &r, const Videoszene &s, const Vorl
 {
     const bool inZeile = zeile >= 0 && zeile < s.zeilen.size();
     const int rang = inZeile ? s.zeilen.at(zeile).rang : s.rang;
+    if (mitschrift) {
+        mitElement = &e;
+        mitZeile = zeile;
+        if (e.art != Elementart::Text)
+            if (Zeichenteil *z = schreibeMit(p, r, false)) {
+                z->farbe = stilfarbe(e.farbe, g, rang);
+                z->farbeBis = e.verlauf ? stilfarbe(e.farbeBis, g, rang) : z->farbe;
+                z->senkrecht = e.verlaufSenkrecht;
+            }
+    }
+    const auto fertig = qScopeGuard([] { mitElement = nullptr; });
     switch (e.art) {
     case Elementart::Baustein:
         break;
@@ -2674,6 +2712,19 @@ QStringList messeVideowege(int *fehler)
                            .arg(gewechselt ? QStringLiteral(" – FEHLER: unterwegs auf den Prozessor zurückgefallen") : QString());
         }
     return bericht;
+}
+
+QList<Zeichenteil> zeichenliste(const Videoszene &s, const Videogestaltung &g)
+{
+    QList<Zeichenteil> liste;
+    QImage bild(960, 540, QImage::Format_ARGB32_Premultiplied);
+    Videogestaltung durch = g;
+    durch.hintergrund = Videohintergrund::Durchsichtig;
+    QPainter p(&bild);
+    const auto ende = qScopeGuard([] { mitschrift = nullptr; });
+    mitschrift = &liste;
+    zeichneVideoszene(p, bild.rect(), s, durch);
+    return liste;
 }
 
 QStringList nimmGekuerzteTexte()

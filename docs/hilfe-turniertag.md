@@ -1,0 +1,115 @@
+# Ein Turnier durchführen
+
+Diese Anleitung folgt dem Reiter „Ablauf“ im Turnierfenster. Wer den KI-Assistenten eingerichtet hat, kann auch ihn fragen, wenn es nicht weitergeht (`docs/assistent.md`).
+
+## Der Ablauf im Überblick
+
+Öffnen Sie die Veranstaltung und darin das Turnier mit einem Doppelklick. Tragen Sie Turnierleiter, Beisitzer und Wertungsrichter ein, dann checken Sie die Paare ein und legen die erste Runde an. Danach wiederholt sich dasselbe: Runde festlegen und auslosen, Listen und Wertungszettel drucken, Wertungen erfassen, die Paare für die nächste Runde bestimmen. Nach der Endrunde drucken Sie Ergebnisliste und Turnierbericht, lassen unterschreiben und schließen das Turnier ab.
+
+Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer steht ihm zur Seite und unterschreibt die Unterlagen mit. Sitzen Sie nur am Rechner, fragen Sie den Turnierleiter, wenn das Programm eine Entscheidung verlangt.
+
+## Turnierfenster öffnen und Schritte verstehen
+
+Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.
+
+Im Reiter „Ablauf“ steht oben, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
+
+## Warum lässt sich das Turnier nicht beginnen?
+
+Im Schritt „Prüfung vor dem Start“ braucht das Turnier mindestens drei Wertungsrichter, festgelegte Tänze, zwei gemeldete Paare und einen Turnierleiter. Den Turnierleiter und den Beisitzer wählen Sie direkt in diesem Schritt aus. Wertungsrichter teilen Sie über „Wertungsrichter zuteilen …“ zu.
+
+Sind es weniger Wertungsrichter, als das Regelwerk für die Turnierform vorsieht, verlangt das Programm eine Genehmigung. Tragen Sie unter „Genehmigt durch, am“ ein, wer sie wann erteilt hat, und klicken Sie auf „Genehmigung liegt vor“. Nach der TSO des DTV genehmigt das der Sportwart des Landestanzsportverbands oder die Chairperson (D 8.1.8). Tragen Sie die Genehmigung erst ein, wenn sie wirklich vorliegt.
+
+Ein roter Kasten, zum Beispiel wegen zweier Wertungsrichter aus demselben Verein, sperrt den Start nicht. Der Knopf heißt dann „Trotzdem beginnen“, und die Entscheidung liegt beim Turnierleiter. So heißt er auch, wenn er aus einem anderen Grund noch grau ist; der Grund steht links daneben. Fehlt ein Beisitzer, erscheint ein Hinweis; vor dem Abschluss muss er benannt sein.
+
+Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem davon, dem führenden. Im anderen bleibt der Knopf grau, und die Meldung daneben nennt den Titel des führenden Turniers. Das ist kein Fehler. Öffnen Sie das führende Turnier mit einem Doppelklick in der Liste; die Plätze für beide Turniere ermittelt das Programm dort.
+
+## Check-in
+
+Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie mit „Paar nachmelden …“ auf.
+
+Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren Anwesenheit noch offen ist, halten den Ablauf nicht auf, fehlen aber in der ersten Runde. Das Programm fragt deshalb nach, wenn Sie „Erste Runde festlegen“ wählen und noch Paare offen sind.
+
+Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Fehlt einer, warnt das Programm nur.
+
+## Ein Paar kommt zu spät
+
+Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie „Paar nachmelden …“.
+
+Ist die erste Runde schon angelegt, gehen Sie im „Ablauf“ mit „‹ Zurück“ bis zum Check-in und vermerken das Paar dort. Beim nächsten Klick auf den Knopf unten rechts meldet das Programm, dass sich die Anwesenheit geändert hat, und bietet an, die erste Runde neu anzulegen. Losen Sie danach neu aus. Alte Startlisten und Wertungszettel sammeln Sie ein und drucken neue.
+
+Vorsicht, wenn in der Runde schon Wertungen erfasst sind: Mit der neuen Runde fallen sie weg. Das Programm nennt ihre Zahl und fragt vorher.
+
+## Warum kann ich die Runde nicht starten?
+
+Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwischenrunde braucht eine Kreuzvorgabe und eine Auslosung. Die Kreuzvorgabe sagt, wie viele Paare jeder Wertungsrichter je Tanz ankreuzt. Es sind so viele, wie in die nächste Runde kommen sollen: Tanzen 12 Paare und sollen 6 weiterkommen, ist sie 6. Sie muss kleiner sein als die Zahl der Paare in dieser Runde. Unter „Auslosung der Gruppen“ stellen Sie die Zahl der Gruppen ein und klicken auf „Auslosen“.
+
+Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich seit dem Auslosen etwas geändert, zum Beispiel durch ein nachgemeldetes Paar. Klicken Sie auf „Neu auslosen …“. Schon gedruckte Listen und Zettel sind danach ungültig: einsammeln, über „Drucken …“ neu drucken und verteilen. Wurde anderswo gelost, geben Sie das Ergebnis über „Sonderfall …“ und „Auslosung eingeben …“ ein.
+
+In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen: Dort wird die Startfolge gelost.
+
+Steht bei den Hinweisen „Frühestens ab … Uhr“, läuft noch die vorgeschriebene Pause seit der letzten Runde. Der Hinweis sperrt nichts.
+
+## Wertungen erfassen
+
+Im Schritt „Wertungen erfassen“ tippen Sie die Zettel ab oder erhalten sie von den Digis. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.
+
+Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel trotzdem. In der Endrunde muss jeder Platz je Wertungsrichter und Tanz genau einmal vorkommen; doppelte Plätze werden rot.
+
+## Nächste Runde und geteilte Plätze
+
+Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau.
+
+Ist nach der Endrunde Platz 1 geteilt und sieht das Regelwerk eine Stichrunde vor, muss erst darüber entschieden werden. Dazu dient „Stichrunde um Platz 1 …“.
+
+## Turnier abschließen
+
+Im Schritt „Turnierende“ führt das Programm auf, was noch offen ist, etwa Ergebnisliste, Turnierbericht, Unterschriften oder die ESV-Ergebnisdatei. Ist alles erledigt, wählen Sie „Turnier abschließen“.
+
+Lässt sich ein Punkt nicht mehr beheben, hilft „Trotzdem abschließen …“. Das Programm verlangt dafür eine Begründung, sie steht mit den offenen Punkten im Turnierbericht.
+
+Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für sie erzeugen Sie im Schritt „Turnierende“ mit „ESV-Ergebnisdatei speichern …“.
+
+## Abgeschlossenes Turnier korrigieren
+
+War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im Reiter „Ablauf“ auf „Korrektur: Turnier wieder öffnen …“ und geben eine Begründung ein. Das Turnier steht dann wieder im Schritt „Turnierende“; mit „‹ Zurück“ kommen Sie zur Endrunde und weiter bis zu der Runde, in der etwas zu berichtigen ist. Danach schließen Sie das Turnier wieder ab. Hat sich das Endergebnis geändert, muss die Ergebnisdatei noch einmal an die ESV.
+
+## Paar oder Wertungsrichter fällt aus
+
+Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“ und ab der zweiten Runde „Paar nachrücken lassen …“, während der Wertung „Ausfall / Disqualifikation …“. „Wertungsrichter fällt aus …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
+
+Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
+
+## Digis: PINs freigeben und Probleme lösen
+
+Damit Wertungsrichter auf einem Tablet oder Handy werten können, wechseln Sie in den Reiter „Digis“ und klicken auf „PINs freigeben“. Das genügt einmal je Turnier. Die Wertungsrichter können sich dann anmelden, und jede Runde öffnet sich auf den Geräten von selbst, sobald der „Ablauf“ bei „Wertungen erfassen“ steht. Bei absoluter Wertung (AJS, die Punktwertung der WDSF) öffnet sich so nur der erste Tanz; die weiteren geben Sie mit „Tanz freigeben“ einzeln frei.
+
+Öffnet sich eine Runde nicht, steht der Grund in der Zeile unter den Knöpfen. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“, oder die PINs sind nicht freigegeben. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. „PINs freigeben“ ist grau, wenn der Webserver nicht läuft oder das Turnier abgeschlossen ist. Mit „PIN-Freigabe zurücknehmen“ schließen Sie die Geräte wieder; abgegebene Bögen bleiben erhalten.
+
+Findet ein Gerät keine Verbindung, klicken Sie auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn mit „Bogen korrigieren …“.
+
+## Startnummer oder Paar nachsehen
+
+Welches Paar eine Startnummer hat, steht in der Startliste des Turniers. Der KI-Assistent kann das nicht beantworten, er bekommt weder Namen noch Startnummern.
+
+## Speichern und Sicherungen
+
+Tanzturnier speichert von selbst, sobald die Veranstaltung eine Datei hat. „Jetzt speichern“ im Menü „Datei“ (am Mac „Ablage“) ist nur nötig, wenn Sie sofort sicher sein wollen. Frühere Stände finden Sie im selben Menü unter „Sicherungen …“.
+
+## Mehrere Rechner
+
+Ein Rechner ist der Hauptrechner und stellt die Veranstaltung bereit, über „Netzwerk → Bereitstellung im Netz …“. Die anderen finden sie mit „Netzwerk → Veranstaltung im Netz suchen …“ und arbeiten als Arbeitsplatz.
+
+Jedes Turnier kann immer nur ein Rechner bearbeiten. Steht im Turnierfenster „Nur Ansicht“, ist es gerade an einem anderen Rechner offen, und der Knopf für den nächsten Schritt ist grau. Schließen Sie das Turnierfenster dort und klicken Sie hier auf „Bearbeiten übernehmen“.
+
+Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern.
+
+## Drucken und Ergebnisse veröffentlichen
+
+„Drucken …“ im Turnierfenster zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
+
+Als Webseiten geben Sie die Ergebnisse über „Datei → Ergebnisse als Webseiten exportieren …“ aus. Dort lässt sich auch einstellen, dass die Seiten von selbst aktuell bleiben. Das Endergebnis erscheint im Netz erst, wenn das Turnier abgeschlossen ist, und die Kreuze einer Runde erst nach dem Anlegen der nächsten.
+
+## Hilfe holen
+
+Mit „Hilfe → Problem melden …“ schicken Sie eine Beschreibung samt den nötigen technischen Angaben ab. Unter Windows und Linux geht das auch mit Strg+F1. Notieren Sie sich die Nummer, die das Programm danach nennt. Ohne Internet wartet der Bericht auf dem Rechner und geht später hinaus. Auf eine Antwort können Sie im laufenden Turnier nicht warten: Geht es gar nicht weiter, lassen Sie auf Papier werten, heben Sie die Zettel auf und sagen Sie dem Turnierleiter Bescheid.

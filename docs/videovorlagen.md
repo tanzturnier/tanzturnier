@@ -65,6 +65,28 @@ Ein Layout mit Baustein zeigt die mitgelieferte Einblendung und davor oder dahin
 
 Manche Einblendungen wechseln mit dem Inhalt ihre Form: Einteilung und Qualifizierte zeigen ab 25 Paaren Kacheln mit Startnummern statt Zeilen. Ein Layout ohne Baustein gilt nur für die Form, für die es gebaut ist; in der anderen zeichnet das Programm die mitgelieferte Fassung in den Farben des Stils.
 
+## Werte und Vorgaben
+
+Fehlt ein Schlüssel, gilt die Vorgabe. Zahlen außerhalb des Bereichs meldet nur der KI-Assistent (`docs/assistent.md`), das Laden begrenzt oder ersetzt sie still. Die Tabelle steht im Quelltext in `src/app/videoformat.cpp`.
+
+| Schlüssel | Bereich | Vorgabe |
+|---|---|---|
+| `x`, `y` | -1920 bis 3840, -1080 bis 2160 | je Art |
+| `b`, `h` | 1 bis 3840, 1 bis 2160 | je Art |
+| `deckkraft` | 0 bis 1 | 1 |
+| `radius` | 0 bis 540 | 0 |
+| `mindestbreite`, `spaltenbreite` | 0 bis 1920 | 0 (aus) |
+| `groesse`, `kleinste` | 8 bis 600 | 48 und 28 |
+| `fett` | `true`, `false` | `true` |
+| `kursiv`, `versalien`, `zweizeilig`, `jeZeile`, `nachZeilen` | `true`, `false` | `false` |
+| `ausrichtung` | `links`, `mitte`, `rechts` | `links` |
+| `farbe` | Farbe | Fläche `@balkenVon`, Text `@text` |
+| `farbeBis` | Farbe, nur mit `verlauf` | `@balkenBis` |
+| `bewegung`, `richtung` | siehe unten; `links`, `rechts`, `oben`, `unten`, `mitte` | `wischen`, `links` |
+| `verzoegerung`, `dauer` | 0 bis 5000 ms | 0 und 350 |
+
+Schrift braucht ungefähr das 1,2-Fache ihrer Größe als Höhe. Text, Flagge und Logo gehören zwischen x 96 und 1824 und zwischen y 54 und 1026, weil manche Bildschirme den Rand abschneiden. `@akzent` färbt auch das Feld von Platz 1: Wer es für die Vereinsfarbe nimmt, verliert das Gold auf Podest und Ergebnisliste.
+
 ## Platzhalter
 
 Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Programm; die Sperren gegen vorzeitige Veröffentlichung gelten unverändert, weil die Vorlage nur zeichnet, was die Szene enthält.
@@ -80,7 +102,7 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | `{runde}`, `{tanz}` | Runde und Tanz, bei Einblendungen zu einer Runde oder einem Tanz |
 | `{uhrzeit}`, `{datum}` | Uhrzeit und Datum des Rechners |
 | `{spalte1}` …, `{spalten}` | Spaltenköpfe einer Tabelle, einzeln oder alle |
-| `{links}`, `{mitte}`, `{rechts}`, `{rechtsUnten}`, `{kuerzel}`, `{nr}`, `{wert1}` …, `{werte}` | Felder der jeweiligen Zeile, nur in Elementen mit `jeZeile` |
+| `{links}`, `{mitte}`, `{rechts}`, `{rechtsUnten}`, `{kuerzel}`, `{nr}`, `{wert1}` …, `{werte}` | Felder der jeweiligen Zeile, nur in Elementen mit `jeZeile`. `{nr}` ist die laufende Nummer der Zeile, nicht die Startnummer; Platz oder Startnummer stehen in `{links}` |
 
 Steht `{werte}` oder `{spalten}` allein in einem Text, teilt das Programm dessen Feld in so viele Spalten, wie die Tabelle Köpfe hat, und setzt jeden Eintrag mittig in seine. Zwei Felder mit gleicher linker Kante und gleicher Breite, eines im Kopf und eines je Zeile, ergeben so eine Tabelle, deren Zahlen unter ihren Köpfen stehen. Die Spalten sind gleich breit; hat die Tabelle eine Summe, ist deren Spalte am Ende 1,4-mal so breit wie die anderen. Alle Zeilen bekommen dieselbe Schriftgröße; sie wird erst kleiner, wenn ein Eintrag nicht in seine eigene Spalte passt, die Summe also nicht in die breitere. Lange Köpfe wie „Langsamer Walzer“ oder „Cha-Cha-Cha“ stehen in zwei Zeilen, und eine 1 oder 1,5 erscheint in der Akzentfarbe. Mit `spaltenbreite` über 0 wird keine Spalte breiter als dieser Wert, die Summe nicht breiter als sein 1,4-Faches; bei wenigen Spalten stehen sie dann nach der `ausrichtung` des Texts links, mittig oder rechts im Feld. Ein anderer Text derselben Zeile, dessen Feld unter solche Spalten reicht, endet 20 Rasterpunkte vor der ersten Spalte. Die mitgelieferten Tabellen setzen 130 und rechtsbündig und ziehen das Feld des Namens bis an den rechten Rand: Je weniger Spalten das Turnier hat, desto mehr Platz bleibt dem Namen; lange Paare stehen in zwei Zeilen. Zusammen mit anderem Text in einem Element stehen die Einträge wie bisher nebeneinander.
 

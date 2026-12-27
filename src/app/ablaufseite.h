@@ -294,6 +294,11 @@ public:
     QSpinBox *zuschauer() const { return m_zuschauer; }
     QPushButton *esvKnopf() const { return m_esvDatei; }
 
+    // Was „Weiter“ prüft und wie der Knopf heißt, auch ohne offenes Fenster (KI-Assistent). Der Text
+    // ist leer, wo er von der Folgerunde abhängt.
+    static Ablaufkontext kontextFuer(const Veranstaltung &v, const Turnier *t, const Regelwerk *regelwerk);
+    static QString weiterText(Ablaufschritt schritt, bool trotzdem = false);
+
 private:
     Ablaufkontext kontext() const;
     std::string jetzt() const;
