@@ -794,7 +794,8 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
             tanzliste()->item(2)->setCheckState(Qt::Checked);
         ok = ok && t.taenze == std::vector<std::string>{"Rumba"} && waehle("Latein") && t.taenze.size() == 1;
         ok = ok && waehle("D") && t.taenze == std::vector<std::string>{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"};
-        pruefe(ok, QStringLiteral("Klasse E: kein Tanz vorbelegt, einer gewählt und behalten, zurück in Klasse D mit deren Tänzen"));
+        ok = ok && waehle("C") && t.taenze.size() == 5 && waehle("D") && t.taenze.size() == 4;
+        pruefe(ok, QStringLiteral("Klasse E: kein Tanz vorbelegt, einer gewählt und behalten, zurück in Klasse D mit deren Tänzen, Wechsel zwischen D und C zieht mit"));
     }
 
     // Speichern/Laden im Format 2 mit allen Listen.
