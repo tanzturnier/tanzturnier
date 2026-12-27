@@ -1,4 +1,4 @@
-# Vergleichslauf WDSF 2027 (Revision 4)
+# Vergleichslauf WDSF 2027 (Revision 5)
 ## Rundenfolge (Paare: mit General Look | ohne | Kreuzvorgabe erste Runde)
 1: - | - | 0
 2: - | - | 0

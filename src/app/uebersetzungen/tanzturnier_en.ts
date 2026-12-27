@@ -6061,6 +6061,30 @@ Chairperson’s password:</translation>
         <source>Weitere Einsätze am selben Tag: Ohne Uhrzeiten ist nicht prüfbar, ob sie sich überschneiden</source>
         <translation>Other assignments on the same day: without start times it cannot be checked whether they overlap</translation>
     </message>
+    <message>
+        <source>Kreuze</source>
+        <translation>Marks</translation>
+    </message>
+    <message>
+        <source>Skating</source>
+        <translation>Skating</translation>
+    </message>
+    <message>
+        <source>Plätze (Majorität)</source>
+        <translation>Places (majority)</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung (AJS)</source>
+        <translation>Absolute Judging System (AJS)</translation>
+    </message>
+    <message>
+        <source>Die Wertung %1 ist für diese Runde nicht zugelassen.</source>
+        <translation>Scoring %1 is not permitted for this round.</translation>
+    </message>
+    <message>
+        <source>AJS %1 ist für %2 in dieser Runde wählbar.</source>
+        <translation>AJS %1 can be selected for %2 in this round.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8483,14 +8507,6 @@ Confirmed.</translation>
         <translation>Type of late entry</translation>
     </message>
     <message>
-        <source>Skating</source>
-        <translation>Skating</translation>
-    </message>
-    <message>
-        <source>Absolute Wertung (AJS)</source>
-        <translation>Absolute Judging System (AJS)</translation>
-    </message>
-    <message>
         <source>Einzelkreuze nach der Runde (Zettel für Zettel)</source>
         <translation>Individual marks after the round (sheet by sheet)</translation>
     </message>
@@ -10086,6 +10102,94 @@ Continue anyway?</translation>
     <message>
         <source> · Turnierform %1</source>
         <translation> · Competition form %1</translation>
+    </message>
+    <message>
+        <source>Alle Abläufe aller Fassungen: Runden, zulässige Wertungen (Vorgabe zuerst) und was danach folgt. Doppelklick oder Eingabetaste öffnet den Plan.</source>
+        <translation>All procedures of all rules versions: rounds, permitted scoring (default first) and what follows. Double-click or press Enter to open the chart.</translation>
+    </message>
+    <message>
+        <source>Übersicht aller Abläufe</source>
+        <translation>Overview of all procedures</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart / Runde</source>
+        <translation>Competition type / round</translation>
+    </message>
+    <message>
+        <source>Turnierformen</source>
+        <translation>Competition forms</translation>
+    </message>
+    <message>
+        <source>Zulässige Wertungen</source>
+        <translation>Permitted scoring</translation>
+    </message>
+    <message>
+        <source>Danach</source>
+        <translation>Then</translation>
+    </message>
+    <message>
+        <source>Übersicht</source>
+        <translation>Overview</translation>
+    </message>
+    <message>
+        <source> (gesperrt)</source>
+        <translation> (blocked)</translation>
+    </message>
+    <message>
+        <source>alle</source>
+        <translation>all</translation>
+    </message>
+    <message>
+        <source>alle übrigen</source>
+        <translation>all others</translation>
+    </message>
+    <message>
+        <source>Ablauf %1</source>
+        <translation>Procedure %1</translation>
+    </message>
+    <message>
+        <source> (auch mehrmals)</source>
+        <translation> (may repeat)</translation>
+    </message>
+    <message>
+        <source>Schnitt nicht eindeutig: Turnierleitung entscheidet</source>
+        <translation>Cut not clear: competition management decides</translation>
+    </message>
+    <message>
+        <source>%1 (%2 entscheidet)</source>
+        <translation>%1 (%2 decides)</translation>
+    </message>
+    <message>
+        <source> oder </source>
+        <translation> or </translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Turnierleiter</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Veranstalter</source>
+        <translation>Organiser</translation>
+    </message>
+    <message>
+        <source>Turnierleitung</source>
+        <translation>competition management</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>ohne Wertung</source>
+        <translation>no scoring</translation>
+    </message>
+    <message>
+        <source>Ende</source>
+        <translation>End</translation>
     </message>
 </context>
 <context>
@@ -21417,14 +21521,6 @@ To install it, quit Tanzturnier and open the package.</translation>
         <translation>WDSF</translation>
     </message>
     <message>
-        <source>Ablaufplan …</source>
-        <translation>Flow chart …</translation>
-    </message>
-    <message>
-        <source>Rundenablauf der Wettbewerbsarten dieser Fassung als Plan zeigen und drucken</source>
-        <translation>Show and print the sequence of rounds of the competition types in this version as a chart</translation>
-    </message>
-    <message>
         <source>Regelwerk</source>
         <translation>Rules</translation>
     </message>
@@ -21731,6 +21827,14 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Es sind über 900 Starter gemeldet, die dreistelligen Nummern werden knapp. Empfehlung: Nummern bis %1 zuerst an Starter der WDSF-Turniere vergeben.</source>
         <translation>More than 900 entrants are registered, three-digit numbers are running short. Recommendation: assign numbers up to %1 to entrants of WDSF competitions first.</translation>
+    </message>
+    <message>
+        <source>Abläufe …</source>
+        <translation>Procedures …</translation>
+    </message>
+    <message>
+        <source>Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken</source>
+        <translation>Show rounds, permitted scoring and transitions of all competition types, print as a chart</translation>
     </message>
 </context>
 <context>

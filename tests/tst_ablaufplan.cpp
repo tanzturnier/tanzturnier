@@ -298,10 +298,9 @@ private slots:
         const Planknoten &planung = knoten(p, "planung");
         QVERIFY(enthaelt(planung.zeilen, "Baustein: wdsf-open-runden@1"));
         QVERIFY(enthaelt(planung.zeilen, "Wertung je Runde: ajs-geltung@1"));
-        QCOMPARE(echteKnoten(p).size(), std::size_t(7));
-        QCOMPARE(p.kanten.size(), std::size_t(8));
-        QCOMPARE(ebene(p, "phase:endrunde"), 3);
-        QCOMPARE(ebene(p, "ende"), 4);
+        // Nach absoluter Wertung bestimmt die Chairperson die nächste Runde (2026-12-27).
+        QVERIFY(enthaelt(knoten(p, "phase:vorrunde").zeilen, "oder Wertung: ajs"));
+        QCOMPARE(echteKnoten(p).size(), std::size_t(9));
     }
 
     void einzelSchema2()

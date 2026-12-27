@@ -3219,9 +3219,15 @@ void AblaufSeite::fuelleRundenermittlung()
     const bool kreuz = vorrunde && !ajs;
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     m_wertungsverfahren->clear();
-    m_wertungsverfahren->addItem(vorrunde ? tr("Kreuze") : tr("Skating"), static_cast<int>(Wertungsverfahren::Kreuze));
-    if (ajs || ajsRegelnFuer(regeln, *t, t->ablauf.runde).vorhanden)
-        m_wertungsverfahren->addItem(tr("Absolute Wertung (AJS)"), static_cast<int>(Wertungsverfahren::Ajs));
+    // Zur Wahl steht, was der Ablauf der Regelfassung für diese Runde zulässt.
+    for (const Wertungsangebot &w : zulaessigeWertungen(*t, t->ablauf.runde, regeln)) {
+        const auto verfahren = w.erfassung == "ajsWerte" ? Wertungsverfahren::Ajs : Wertungsverfahren::Kreuze;
+        m_wertungsverfahren->addItem(anzeigeWertung(w.erfassung, w.auswertung), static_cast<int>(verfahren));
+        m_wertungsverfahren->setItemData(m_wertungsverfahren->count() - 1, QString::fromStdString(w.name), Qt::UserRole + 1);
+    }
+    if (m_wertungsverfahren->findData(static_cast<int>(r->verfahren)) < 0) // Altdaten
+        m_wertungsverfahren->addItem(ajs ? kernText("Absolute Wertung (AJS)") : vorrunde ? kernText("Kreuze") : kernText("Skating"),
+                                     static_cast<int>(r->verfahren));
     m_wertungsverfahren->setCurrentIndex(m_wertungsverfahren->findData(static_cast<int>(r->verfahren)));
     const bool waehlbar = m_wertungsverfahren->count() > 1 && !r->einzelvortrag;
     m_wertungsverfahren->setEnabled(waehlbar);
@@ -3425,8 +3431,8 @@ void AblaufSeite::waehleWertungsverfahren()
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const bool ajs = verfahren == Wertungsverfahren::Ajs;
     std::string fehler;
-    const bool ok = ajs ? stelleRundeAufAjsUm(*t, ri, regeln, &fehler)
-                        : stelleRundeAufKreuzeUm(*t, ri, &fehler);
+    const std::string wertung = m_wertungsverfahren->currentData(Qt::UserRole + 1).toString().toStdString();
+    const bool ok = stelleRundeAufWertungUm(*t, ri, wertung, regeln, &fehler);
     if (ok) {
         vermerke(*t, jetzt(), "AJS",
                  ajs ? satz("Runde auf absolute Wertung (AJS %1) umgestellt", r->ajs.regeln.fassung)

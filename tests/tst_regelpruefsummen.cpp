@@ -48,8 +48,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage fb3ef01dbe14b7a56fd5503ea2021c729ad389b8da464db6a6f68ed0b0efa4cb.
     // Revision 4 (2026-12-26): Turnierablauf JMC (Formation, Small Group, Solo, Duo); alles andere
     // unverändert (tst_vergleichslauf).
-    {"dtv-tso-2027.json", 4, "a7a7ce46bc94bea60832c01a7342481e817e6930a783d15fd0eeb7d419f8abee",
-     "a8142a694a0dc9fd4a9982337d79a635827f86c43a58f156d930636ddda9c937"},
+    // Revision 4: a7a7ce46bc94bea60832c01a7342481e817e6930a783d15fd0eeb7d419f8abee /
+    // Rechengrundlage a8142a694a0dc9fd4a9982337d79a635827f86c43a58f156d930636ddda9c937.
+    // Revision 5 (2026-12-27): Einzel als Ablauf in der Datei statt aus den Regeln abgeleitet;
+    // rechnet gleich (tst_vergleichslauf, tst_wertungsarten).
+    {"dtv-tso-2027.json", 5, "d28b35bbe45781a2c53573f6e748e2d29d5c34df24df30b2896adc6bf6e08d04",
+     "adc4fb962451e64c5f7d0c999981505088ca060de7fb7018ccf4a0d195ee65ed"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
@@ -68,8 +72,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage dc9c4ebb85586d058b19dfb3fbafe5a120a12eaedbe7ebd279fc7f1abe3e10e1.
     // Revision 4 (2026-12-26): Solo, Synchro, Choreographic, Finale mit Solotänzen, Vorschlag der
     // Rundenfolge über 192 bzw. 280 Paare; Paare und Formation bis dahin unverändert.
-    {"wdsf-2027.json", 4, "da1c5a0c9cd1bd91c0a83f7dd36269b40403065b4e52e41658f6599483351b9a",
-     "7f2284defbe9d454136acfd0bea7dbde0e9b87013d418db841255c2c12e40c7c"},
+    // Revision 4: da1c5a0c9cd1bd91c0a83f7dd36269b40403065b4e52e41658f6599483351b9a /
+    // Rechengrundlage 7f2284defbe9d454136acfd0bea7dbde0e9b87013d418db841255c2c12e40c7c.
+    // Revision 5 (2026-12-27): Einzel, Solo und Synchro Duo/Trio als Abläufe in der Datei mit den
+    // zulässigen Wertungen je Runde; rechnet gleich (tst_vergleichslauf, tst_wertungsarten).
+    {"wdsf-2027.json", 5, "efddfb2ee14d4ea9832976d31a4a098a3d9ab6c3021b9f46aca724e0f8ed3f71",
+     "4a6d5f172a4e5250e4d6f309b60a89559b45ee1c38b8601d4a3b0ba80acc3978"},
 };
 
 } // namespace

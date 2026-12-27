@@ -132,9 +132,16 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
   - `starter`, `gewaehlt`, `uebrige`: Zahl mit `{bis}`, `{ab}`, `{gleich}`
   - `getanzt`: `{phase, ab|bis}` (z. B. „nach einer Zwischenrunde“)
   - `turnierform`: Liste von Kürzeln
+  - `wertung`: Liste der Wertungen, mit denen die Runde getanzt wurde (seit 2026-12-27; nur in `weiter`)
 - `{"sonst": true}` als letzter Eintrag ist Pflicht, außer die Fälle sind nachweislich vollständig.
 - Kein Rechnen, keine Verweise auf andere Felder, kein „oder“. Was sich damit nicht sagen lässt, gehört in einen Baustein.
 - Ziel `entscheidung` ist ein vollwertiger Ausgang: `{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": [...], "begruendungPflicht": true}`. Die Engine hält an, fragt, vermerkt im Turnierbericht (wie heute `Entscheidung::Turnierleitung`, `Runde::schnittBegruendung`).
+
+### 2.4a Zulässige Wertungen je Phase (2026-12-27)
+
+- Eine Phase nennt ihre Vorgabe (`wertung`) und weitere zulässige Wertungen (`weitereWertungen`), je Wertung bei Bedarf mit eigenem Auswahlbaustein und eigener Kreuzvorgabe. Im Kern ist jede weitere Wertung eine fertige Kopie der Phase (`Phase::alternativen`); `phaseMitWertung` liefert die Fassung, mit der eine Runde läuft.
+- Die Wertung einer Runde wird nicht zusätzlich gespeichert: Sie folgt aus der Erfassung der Runde. Deshalb hat jede zulässige Wertung einer Phase eine andere Erfassung.
+- Oberfläche: `zulaessigeWertungen` füllt die Auswahl „Wertungssystem“, `stelleRundeAufWertungUm` stellt um.
 
 ### 2.5 Bausteinkatalog (Startbestand)
 
@@ -172,6 +179,8 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
   - Die Form- und Art-Erkennung aus `istWdsfOpenPaarturnier` (heute im Code, einschließlich `starts_with("solo")`) wandert **unverändert in diesen Baustein**. Sie entfällt erst, wenn eine Schema-2-Datei die Zuordnung über `ablaufJeForm` selbst trägt.
   - AJS-Geltung: gekapselter Baustein `ajs-geltung@1` um `ajsVorgesehen`, `ajsRundentypImTurnier`, `ajsToleranzvorgabe`, `belegeAjsVor` (Rundentyp-Erkennung mit den Ausnahmen 25–28 und 13–14 Paare). Er wählt je Runde zwischen den Wertungen `kreuze`/`plaetze-skating` und `ajs`.
   - Freilose (`wdsfGesetztePaare`, `wdsfGesetzteInFolgerunde`) bleiben Teil von `wdsf-open-runden@1`.
+
+- Seit 2026-12-27 steht dieser Ablauf in `dtv-tso-2027` und `wdsf-2027` ausdrücklich in der Datei (`"fuehrung": "einzel"`, A10.31). Gekapselt bleiben die Bausteine; ältere Fassungen und eingebettete Stände werden weiter implizit gelesen.
 
 ### 2.6a Abgrenzung: was nicht in die Engine gehört
 
@@ -743,3 +752,9 @@ Diese Punkte hat die Umsetzung (Schritte 0–8) selbst entschieden, weil Regelte
 - A10.29 Review-Funde 5, 7, 8: Ab Format 3 lehnt das Laden einer Veranstaltungsdatei eine fehlende oder unbekannte `runde.art` und eine fehlende oder unbekannte `ausfaelle[].art` mit Feldpfad ab (Format 1/2 lesen wie bisher mit Ersatzwert). In Regeldateien sind `wenn.ausgang: ""` und ganze Zahlen außerhalb des int-Bereichs (z. B. 1e10, 1e300) Ladefehler statt undefiniertem Umwandeln.
 - A10.30 Review-Fund 10: Die Bausteinkataloge (`bausteinkatalog`, Planungs- und Auswahlbausteine der Engine) liegen in `std::deque`; Zeiger aus `findeBaustein`/`findePlanungsbaustein`/`findeAuswahlbaustein` bleiben gültig, wenn ein Test Bausteine anmeldet.
 
+### Wertungen je Runde und Einzel in der Datei (2026-12-27)
+
+- A10.31 `"fuehrung": "einzel"` ist eine ausdrückliche Angabe am Ablauf und wird nicht aus den Bausteinen erraten: Sie entscheidet, ob der Kern den Schnitt frei wählen lässt. Abweichungen vom Kernverhalten sperren (`nichtAusfuehrbar`).
+- A10.32 Nach einer absolut gewerteten Runde nennt der Einzel-Ablauf die Entscheidung der Chairperson zwischen Zwischenrunde und Endrunde. Gewählt wird wie bisher im AJS-Dialog; das Ergebnis ist unverändert.
+- A10.33 Die mitgelieferten Abläufe für WDSF-Formation, Synchro- und Choreographic-Teams bleiben je Turnierform bei einer Wertung (AJS oder Kreuze/Plätze). Eine Wahl je Runde wäre eine Regelentscheidung und keine technische.
+- A10.34 Die Vorschau der Rundenfolge rechnet mit der Vorgabewertung jeder Phase.

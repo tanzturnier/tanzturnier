@@ -528,7 +528,7 @@
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
        Endrunde | 6 | – | – | 
   -- Regelgrundlage
-    k Regelwerk: WDSF Competition Rules 2027, Revision 4
+    k Regelwerk: WDSF Competition Rules 2027, Revision 5
     k Ablauf: einzel (aus den Regeln der Fassung abgeleitet)
     s Runde | Bausteine
        Endrunde | Auswertung: ajs-3; Planung: wdsf-open-runden@1; Planung: ajs-geltung@1
@@ -574,7 +574,7 @@
     s Round | Couples | Marks | Qualified | Decision / reason
        Final | 6 | – | – | 
   -- Rules basis
-    k Rules: WDSF Competition Rules 2027, revision 4
+    k Rules: WDSF Competition Rules 2027, revision 5
     k Procedure: einzel (derived from the rules of this version)
     s Round | Building blocks
        Final | Scoring: ajs-3; Planning: wdsf-open-runden@1; Planning: ajs-geltung@1

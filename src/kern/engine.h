@@ -91,6 +91,7 @@ struct Graphlage {
     int uebrige = -1;
     std::vector<std::pair<std::string, int>> getanzt; // Phase → Zahl der getanzten Runden (einschließlich der aktuellen)
     std::string turnierform;
+    std::string wertung; // Wertung der gerade getanzten Runde (Name des Schemas)
     // Gewählte Option einer Entscheidung (Phasen-id). Gilt nur, wenn der
     // getroffene Übergang eine Entscheidung mit dieser Option ist.
     std::string option;
@@ -163,7 +164,9 @@ struct Ablaufbezug {
     std::shared_ptr<const Ablaufdaten> daten;
     const Artablauf *art = nullptr;          // nullptr: implizit ohne Angaben zur Art
     const Ablaufdefinition *ablauf = nullptr;
-    bool implizit = false;                   // Schema 1 oder ohne Ablaufdaten
+    // Rundenführung des Einzels: Schema 1, ohne Ablaufdaten oder ein Ablauf der
+    // Datei mit „fuehrung“: „einzel“ (Ablaufdefinition::einzelfuehrung).
+    bool implizit = false;
     // Leer = startbar und von der Engine ausführbar. Sonst Feldpfad: Grund.
     std::vector<std::string> sperrgruende;
     bool ausfuehrbar() const { return ablauf && sperrgruende.empty(); }
@@ -211,6 +214,25 @@ std::string mitStarterbezeichnung(const std::string &text, const Starterbezeichn
 // Implizit kennt „einzel“ keine Hoffnungsrunde: sie gilt als „zwischenrunde“.
 std::string phaseImAblauf(const Turnier &t, int rundenIndex, const Ablaufbezug &b);
 
+// Die Phase, wie sie mit der Wertung der Runde läuft: die Vorgabe oder die
+// Alternative, deren Erfassung zur Runde passt (in einer Phase hat jede zulässige
+// Wertung eine andere Erfassung, nichtAusfuehrbar). Der Verweis gilt so lange wie `p`.
+const Phase &phaseMitWertung(const Phase &p, const Ablaufdaten &d, const Runde &r);
+
+// Zulässige Wertungen einer Runde aus dem Ablauf, Vorgabe zuerst (2026-12-27).
+struct Wertungsangebot {
+    std::string name;       // Schlüssel in „wertungen“
+    std::string erfassung;  // "kreuze", "plaetze", "ajsWerte"
+    std::string auswertung; // Bausteinkennung
+};
+std::vector<Wertungsangebot> zulaessigeWertungen(const Turnier &t, int ri, const Regelwerk &regeln);
+// Wertung, mit der die Runde läuft (Name des Schemas); leer = Phase unbekannt.
+std::string wertungDerRunde(const Turnier &t, int ri, const Regelwerk &regeln);
+// Stellt die Runde auf eine andere zulässige Wertung um, solange nichts erfasst ist.
+// Im eigenen Ablauf folgen Kreuzvorgabe, WR-Gruppen und Rechenbaustein der Wertung.
+bool stelleRundeAufWertungUm(Turnier &t, int ri, const std::string &wertung, const Regelwerk &regeln,
+                             std::string *fehler = nullptr);
+
 struct Einstiegsangaben {
     int paare = 0;
     int gesetzte = 0;
@@ -239,7 +261,8 @@ void setzePhase(Runde &r, const Schrittziel &z, int ausRunde);
 // Anzeigename der Phase, Rechenbaustein, Einzelvortrag (Startfolge
 // folge-gelost-je-runde@1), WR-Gruppen (noch ungelost) und die Gruppe für den
 // Gleichstand. Beim impliziten Ablauf unverändert leer. Nach setzePhase aufrufen.
-void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln);
+// `wertung`: Name einer zulässigen Wertung der Phase, leer = Vorgabe.
+void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, const std::string &wertung = {});
 // Mindestzahl der Starter einer Phase (mindestStarter, ohne Angabe 2).
 int mindestStarter(const Phase &p);
 // Hält den Bausteinschnappschuss der fertig angelegten Runde `ri` fest

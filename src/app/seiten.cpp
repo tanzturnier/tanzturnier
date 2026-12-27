@@ -517,9 +517,9 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     fassung->addWidget(new QLabel(tr("WDSF"), this));
     fassung->addWidget(m_wdsf, 1);
     // Ablaufplan (2026-12-21): Rundenablauf je Wettbewerbsart, aus den Regeldaten gezeichnet.
-    auto *ablaufplan = new QPushButton(tr("Ablaufplan …"), this);
+    auto *ablaufplan = new QPushButton(tr("Abläufe …"), this);
     ablaufplan->setObjectName(QStringLiteral("ablaufplanRegelwerk"));
-    ablaufplan->setToolTip(tr("Rundenablauf der Wettbewerbsarten dieser Fassung als Plan zeigen und drucken"));
+    ablaufplan->setToolTip(tr("Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken"));
     fassung->addWidget(ablaufplan);
     connect(ablaufplan, &QPushButton::clicked, this, [this] {
         auto *d = new AblaufplanAnsicht("DTV", m_tso->currentData().toString().toStdString(), this);

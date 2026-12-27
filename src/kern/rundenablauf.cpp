@@ -251,6 +251,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
         lage.starter = feld;
         lage.gewaehlt = gewaehlt;
         lage.uebrige = feld - gewaehlt;
+        lage.wertung = auswahl->wertung; // Vorschau mit der Vorgabe der Phase
         if (auswahl->auswahl && auswahl->auswahl->kennung == kKreuzschnitt)
             lage.ausgang = kreuzschnittZurEndrunde(*auswahl, gewaehlt) ? "endrunde" : "zwischenrunde";
         const auto g = std::find_if(lage.getanzt.begin(), lage.getanzt.end(), [&](const auto &x) { return x.first == auswahl->id; });

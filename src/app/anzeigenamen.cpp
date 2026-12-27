@@ -29,6 +29,11 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "fertig"),
     QT_TRANSLATE_NOOP("Kern", "Turnierende offen"),
     QT_TRANSLATE_NOOP("Kern", "Platz 1 geteilt"),
+    // anzeigeWertung
+    QT_TRANSLATE_NOOP("Kern", "Kreuze"),
+    QT_TRANSLATE_NOOP("Kern", "Skating"),
+    QT_TRANSLATE_NOOP("Kern", "Plätze (Majorität)"),
+    QT_TRANSLATE_NOOP("Kern", "Absolute Wertung (AJS)"),
     // schrittName
     QT_TRANSLATE_NOOP("Kern", "Prüfung vor dem Start"),
     QT_TRANSLATE_NOOP("Kern", "Check-in"),
@@ -208,6 +213,17 @@ QString anzeigeWettbewerbsart(const std::string &art)
         if (art == schluessel)
             return kernText(name);
     return kernText(art);
+}
+
+QString anzeigeWertung(const std::string &erfassung, const std::string &auswertung)
+{
+    if (erfassung == "kreuze")
+        return kernText("Kreuze");
+    if (erfassung == "ajsWerte")
+        return kernText("Absolute Wertung (AJS)");
+    if (erfassung == "plaetze")
+        return auswertung == "majoritaet@1" ? kernText("Plätze (Majorität)") : kernText("Skating");
+    return QString::fromStdString(erfassung);
 }
 
 QString anzeigeTanz(const std::string &tanz)

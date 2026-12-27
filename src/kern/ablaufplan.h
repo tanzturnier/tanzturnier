@@ -150,6 +150,28 @@ struct Ablaufvariante {
 };
 std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r);
 
+// Übersicht (2026-12-27): alle Abläufe einer Fassung mit Runden, zulässigen
+// Wertungen und Folgerunden, in der Reihenfolge der Datei.
+struct Uebersichtsfolge {
+    std::vector<std::string> wertungen; // nur nach diesen Wertungen (Namen), leer = immer
+    std::vector<std::string> ziele;     // Namen der möglichen nächsten Runden, leer = Schnitt nicht eindeutig
+    std::string durch;                  // Entscheidung: zuständige Stelle, sonst leer
+};
+struct Uebersichtsrunde {
+    std::string id;
+    std::string name;
+    Phasentyp typ = Phasentyp::Auswahl;
+    bool wiederholbar = false;
+    std::vector<Wertungsangebot> wertungen; // Vorgabe zuerst; leer = ohne Wertung
+    std::vector<Uebersichtsfolge> danach;   // leer = Ende
+};
+struct Ablaufuebersicht {
+    Ablaufvariante variante;
+    std::vector<Uebersichtsrunde> runden;
+    bool gesperrt = false; // nach diesem Ablauf kann kein Turnier beginnen
+};
+std::vector<Ablaufuebersicht> ablaufuebersicht(const Regelwerk &r);
+
 // Plan eines Ablaufs einer Art (Regelwerks-/Fassungsansicht, ohne Turnier).
 // Sperrgründe wie ablaufDesTurniers: Art offen, Ablauf nicht startbar (mit
 // seinen Gründen), nichtAusfuehrbar. Starterbezeichnung der Art, wenn
