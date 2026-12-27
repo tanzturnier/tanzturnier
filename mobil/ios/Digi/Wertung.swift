@@ -108,6 +108,8 @@ final class Wertung {
     private let rechner: String
     private let geraet: String
     private let geraetesprache: String
+    /// Übung ohne Turnierrechner (Training.swift): Abmelden gibt es nicht, zurück geht es zur Übersicht.
+    let training: Bool
 
     private var sitzung: String?
     private(set) var wr: Wertungsrichter?
@@ -145,7 +147,8 @@ final class Wertung {
     private var letzterTipp = -doppeltippZeit
     var akku: (prozent: Int, laedt: Bool)?
 
-    init(_ u: Wertungsumgebung, _ ablage: Ablage, rechner: String, geraet: String, geraetesprache: String) {
+    init(_ u: Wertungsumgebung, _ ablage: Ablage, rechner: String, geraet: String, geraetesprache: String, training: Bool = false) {
+        self.training = training
         self.u = u; self.ablage = ablage; self.rechner = rechner; self.geraet = geraet; self.geraetesprache = geraetesprache
     }
 
@@ -859,7 +862,7 @@ final class Wertung {
     }
     /// Überschrift, solange die Quittung fehlt.
     var wartetext: Satz { Satz(rechnerfehler ? "nichtGespeichert" : "ausstehend") }
-    var kannAbmelden: Bool { sitzung != nil }
+    var kannAbmelden: Bool { sitzung != nil && !training }
     var versionstext: Satz? { versionsfehler.map { Satz($0) } }
     func hinweis(_ r: Runde) -> Satz? { hinweise[r.freigabe].map { Satz($0) } }
 

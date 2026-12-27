@@ -49,4 +49,8 @@
     <string name="fest_an">%1$s, fest gebunden</string>
     <string name="fest_weg">%1$s, keine Verbindung</string>
     <string name="suche_weiter">Ist dieses Gerät im WLAN der Veranstaltung? Die App sucht weiter.</string>
+    <string name="training">Trainingsmodus</string>
+    <string name="training_text">Jede Wertungsart zum Ausprobieren, mit erfundenen Paaren. Es wird nichts übertragen.</string>
+    <string name="training_zurueck">Startseite</string>
+    <string name="m_training_ende">Training beenden</string>
 </resources>

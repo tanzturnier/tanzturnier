@@ -305,7 +305,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         if (w.restBisRueckkehr != null) {
             dazu(knopf(t("fertig"), HAUPT) { w.kehreZurueck() }, 2 * R8)
             val rest = text("", GRAD_KLEIN, s.leise).also { dazu(it, R8) }
-            zeiten += { w.restBisRueckkehr?.let { n -> t("zurueckIn", n).let { if (rest.text.toString() != it) rest.text = it } } }
+            zeiten += { w.restBisRueckkehr?.let { n -> t(if (w.training) "zurueckInTraining" else "zurueckIn", n).let { if (rest.text.toString() != it) rest.text = it } } }
         } else if (w.hatNaechste) dazu(knopf(t("naechste"), HAUPT) { w.naechsteRunde() }, 2 * R8)
         else if (b.abgesendet) leise(t("wartenHinweis"))
     }

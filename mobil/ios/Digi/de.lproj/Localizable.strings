@@ -49,3 +49,7 @@
 "fest_an" = "%@, fest gebunden";
 "fest_weg" = "%@, keine Verbindung";
 "suche_weiter" = "Ist dieses Gerät im WLAN der Veranstaltung und „Lokales Netzwerk“ für diese App erlaubt? Die App sucht weiter.";
+"training" = "Trainingsmodus";
+"training_text" = "Jede Wertungsart zum Ausprobieren, mit erfundenen Paaren. Es wird nichts übertragen.";
+"training_zurueck" = "Startseite";
+"m_training_ende" = "Training beenden";

@@ -10,6 +10,9 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private let einstellungen = Einstellungen()
     private let ablage = Dateiablage(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("wertung"))
     private let texte = Texte(Bundle.main.url(forResource: "wertung", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
+    private let uebungen = Uebung.lies(Bundle.main.url(forResource: "training", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
+    private var training = false       // statt der Startseite die Übersicht der Übungen
+    private var uebt: Bool { wertung != nil && zentrale.wertung == nil }
     private(set) var wertung: Wertung?
     private var wirt: Wirt?
     private(set) var maske: Maske?
@@ -17,7 +20,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private let saal = Buehne()        // hinter allem
     private let netz = Netz()
     private(set) var zentrale: Zentrale!
-    private struct Anzeige: Equatable { let b: Startbild, ip: String, vergeblich: Bool, dunkel: Bool, em: CGFloat, flaeche: CGSize }
+    private struct Anzeige: Equatable { let b: Startbild, ip: String, vergeblich: Bool, training: Bool, dunkel: Bool, em: CGFloat, flaeche: CGSize }
     private var gezeigt: Anzeige?      // steht gerade auf der Startseite
     private var ohneRechnerAb: Double? // seit wann kein Turnierrechner verbunden ist
     var geduld = 30.0                  // Sekunden, dann heißt es „Kein Turnierrechner gefunden“
@@ -159,9 +162,12 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         func punkt(_ s: String, _ tu: @escaping () -> Void) {
             a.addAction(UIAlertAction(title: text(s), style: .default) { _ in tu() })
         }
-        punkt(zentrale.wertung == nil ? "m_zu" : "m_weiter") { [weak self] in self?.zurueckZurWertung() }
+        punkt(wertung == nil ? "m_zu" : "m_weiter") { [weak self] in self?.zurueckZurWertung() }
         if zentrale.wertung != nil {
             punkt("m_verlassen") { [weak self] in self?.frageVerlassen() }
+        }
+        if uebt {
+            punkt("m_training_ende") { [weak self] in self?.zurueckZurWertung(); self?.verlasseWertung("") }
         }
         if zentrale.bindung.besitzer != nil {
             punkt("m_loesen") { [weak self] in self.map { $0.zentrale.loeseBindung($0.jetzt); $0.zurueckZurWertung() } }
@@ -256,14 +262,31 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     }
 
     func oeffneWertung(_ r: Rechner, _ schein: String?) {
+        let w = oeffneMaske(ablage, rechner: r.k, geraet: geraetename(Einstellungen.geheimnis(), r.k), training: false) { [weak self] methode, pfad, koerper, sitzung, fertig in
+            guard let self else { return }
+            self.netz.anfrage(self.zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+        }
+        Altspeicher.hole(zentrale.aktuell(r), ablage) { [weak self] in if self?.wertung === w { w.starte(schein) } }
+    }
+
+    private func oeffneUebung(_ x: Uebung) {
+        guard wertung == nil else { return }
+        let rechner = Uebungsrechner(x)
+        oeffneMaske(Uebungsablage(), rechner: "training", geraet: "training", training: true) { _, pfad, koerper, _, fertig in
+            DispatchQueue.main.async { fertig(rechner.antworte(pfad, koerper, ProcessInfo.processInfo.systemUptime)) }
+        }.starte("training")
+    }
+
+    private func oeffneMaske(_ ablage: Ablage, rechner: String, geraet: String, training: Bool, _ sende: @escaping Wirt.Sender) -> Wertung {
+        raeumeMaske() // eine Übung weicht der echten Wertung
         pinfeld.text = ""
         pinfeld.resignFirstResponder()
         setzeMeldung("")
         gezeigt = nil
         entferneDecke()
         let geraetesprache = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "de"
-        let u = Wirt(self, r, geraetesprache == "de" ? "de" : "en")
-        let w = Wertung(u, ablage, rechner: r.k, geraet: geraetename(Einstellungen.geheimnis(), r.k), geraetesprache: geraetesprache)
+        let u = Wirt(self, geraetesprache == "de" ? "de" : "en", sende)
+        let w = Wertung(u, ablage, rechner: rechner, geraet: geraet, geraetesprache: geraetesprache, training: training)
         let m = Maske(w, texte, einstellungen, saal)
         wirt = u
         wertung = w
@@ -275,19 +298,19 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         let neu = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.wertung?.takt() } }
         RunLoop.main.add(neu, forMode: .common) // auch beim Rollen
         takt = neu
-        Altspeicher.hole(zentrale.aktuell(r), ablage) { [weak self] in if self?.wertung === w { w.starte(schein) } }
+        return w
     }
 
     /// Die Seite der App für eine Wertung: Uhr, Netz, Bildschirm.
     @MainActor private final class Wirt: Wertungsumgebung {
         private weak var h: HauptController?
-        private let r: Rechner
+        typealias Sender = (String, String, Nachricht?, String?, @escaping (Antwort) -> Void) -> Void
         private let sprache: String
-        init(_ h: HauptController, _ r: Rechner, _ sprache: String) { self.h = h; self.r = r; self.sprache = sprache }
+        private let sende: Sender
+        init(_ h: HauptController, _ sprache: String, _ sende: @escaping Sender) { self.h = h; self.sprache = sprache; self.sende = sende }
         var jetzt: Double { ProcessInfo.processInfo.systemUptime }
         func anfrage(_ methode: String, _ pfad: String, _ koerper: Nachricht?, _ sitzung: String?, _ fertig: @escaping (Antwort) -> Void) {
-            guard let h else { return }
-            h.netz.anfrage(h.zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+            sende(methode, pfad, koerper, sitzung, fertig)
         }
         func zeichne() { h?.maske?.zeichne() }
         func frage(_ f: Rueckfrage) { h?.maske?.frage(f) }
@@ -333,12 +356,16 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         if !b.rechner.isEmpty { ohneRechnerAb = nil } else if ohneRechnerAb == nil { ohneRechnerAb = jetzt }
         let vergeblich = ohneRechnerAb.map { jetzt - $0 >= geduld } ?? false
         let s = stil()
-        let neu = Anzeige(b: b, ip: ip, vergeblich: vergeblich, dunkel: s.dunkel, em: s.em, flaeche: view.bounds.size)
+        if !b.turniere.isEmpty { training = false } // jetzt wird ernsthaft gewertet
+        // Die Übersicht hängt nicht an der Suche: Sie soll beim Rollen nicht neu entstehen.
+        let neu = training ? Anzeige(b: Startbild(wr: nil, turniere: [], rechner: [], fest: nil, name: ""), ip: "", vergeblich: false, training: true, dunkel: s.dunkel, em: s.em, flaeche: view.bounds.size)
+            : Anzeige(b: b, ip: ip, vergeblich: vergeblich, training: false, dunkel: s.dunkel, em: s.em, flaeche: view.bounds.size)
         if neu == gezeigt && decke != nil { zeigeTastatur(); return }
         let hatteFeld = pinfeld.window != nil
         let tippt = pinfeld.isFirstResponder
         let vorher = gezeigt
         gezeigt = neu
+        if training { zeigeUebersicht(s); return }
         // Das Paar steht frei im Saal, solange es nichts zu lesen oder einzugeben gibt, auch wenn kein Turnierrechner gefunden wird.
         // Das Licht sagt dasselbe wie der Text: kühl sucht, aus heißt nichts gefunden, warm verbunden.
         let seite = Startseite(s, gross: b.wr == nil && b.turniere.isEmpty, flaeche: view.bounds.size, saal: saal,
@@ -364,6 +391,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         if b.turniere.isEmpty && b.rechner.isEmpty {
             if vergeblich { erklaere("suche_weiter") }
             seite.dazu(Laufstreifen(s), 2)
+            if vergeblich { seite.dazu(knopf(s, .normal, 3.1, text("training")) { [weak self] in self?.training = true; self?.zeigeStart() }, 2) }
         }
         if !b.turniere.isEmpty && b.wr == nil {
             seite.dazu(titel(text("pin_wr")))
@@ -373,9 +401,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
             seite.dazu(pinfeld, 2)
             setzeMeldung(meldungstext, fehler: meldungFehler)
             seite.dazu(hinweis, 1)
-            let weiter = Knopf(s, .haupt, hoch: 3.1, text("weiter")) { [weak self] in self?.gibPin() }
-            weiter.heightAnchor.constraint(equalToConstant: s.e(3.1)).isActive = true
-            seite.dazu(weiter, 2)
+            seite.dazu(knopf(s, .haupt, 3.1, text("weiter")) { [weak self] in self?.gibPin() }, 2)
         }
         for t in b.turniere { seite.turnier(t.name, [t.flaeche, t.rechner].filter { !$0.isEmpty }.joined(separator: ", ")) }
         if pinfeld.superview == nil && meldungFehler { meldungstext = ""; meldungFehler = false } // galt der PIN
@@ -391,14 +417,42 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         seite.angabe(text("z_ip"), ip.isEmpty ? "–" : ip)
         seite.angabe(text("z_digi"), b.name.isEmpty ? zentrale.digi : "\(b.name) (\(zentrale.digi))")
 
+        zeige(seite)
+        tastaturFaellig = pinfeld.superview != nil && (tippt || !hatteFeld || tastaturFaellig)
+        zeigeTastatur()
+        if let vorher, vorher.b.rechner.isEmpty != b.rechner.isEmpty || vorher.vergeblich != vergeblich { UIAccessibility.post(notification: .announcement, argument: satz) }
+    }
+
+    /// Trainingsmodus: je Wertungsmodus eine Übung. Nach der Unterschrift geht es hierher zurück.
+    private func zeigeUebersicht(_ s: Stil) {
+        let sprache = Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? "en" : "de"
+        let seite = Startseite(s, gross: false, flaeche: view.bounds.size, saal: saal, licht: .warm, kopfzeile: "", mitDaten: false)
+        seite.dazu(knopf(s, .normal, 3.1, text("training_zurueck"), bild: "chevron.left") { [weak self] in self?.training = false; self?.zeigeStart() })
+        let titel = seite.text(text("training"), Grad.gross, s.tinte, true)
+        titel.accessibilityTraits = .header
+        seite.dazu(titel, 2)
+        seite.dazu(seite.text(text("training_text"), Grad.text, s.leise), 1)
+        for (i, x) in uebungen.enumerated() {
+            let k = knopf(s, .haupt, 3.8, "") { [weak self] in self?.oeffneUebung(x) }
+            k.beschrifte(texte.name(sprache, x.name, x.nameEn), klein: texte.name(sprache, x.hinweis, x.hinweisEn))
+            seite.dazu(k, i == 0 ? 2 : 1)
+        }
+        zeige(seite)
+        UIAccessibility.post(notification: .screenChanged, argument: titel)
+    }
+
+    private func knopf(_ s: Stil, _ art: Knopf.Art, _ hoch: Double, _ titel: String, bild: String? = nil, _ tu: @escaping () -> Void) -> Knopf {
+        let k = Knopf(s, art, hoch: hoch, titel, bild: bild, tu)
+        k.heightAnchor.constraint(greaterThanOrEqualToConstant: s.e(hoch)).isActive = true
+        return k
+    }
+
+    private func zeige(_ seite: Startseite) {
         entferneDecke()
         seite.frame = view.bounds
         seite.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(seite)
         decke = seite
-        tastaturFaellig = pinfeld.superview != nil && (tippt || !hatteFeld || tastaturFaellig)
-        zeigeTastatur()
-        if let vorher, vorher.b.rechner.isEmpty != b.rechner.isEmpty || vorher.vergeblich != vergeblich { UIAccessibility.post(notification: .announcement, argument: satz) }
     }
 
     /// Mit dem PIN-Feld geht die Tastatur auf, aber nicht über einem Dialog. Wer sie schließt, bekommt sie erst mit dem nächsten Feld wieder.
@@ -427,8 +481,17 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     }
 
     private func verlasseWertung(_ meldung: String) {
-        guard let w = wertung else { return }
-        w.schliesse()
+        guard wertung != nil else { return }
+        let uebung = uebt
+        raeumeMaske()
+        gezeigt = nil
+        setNeedsStatusBarAppearanceUpdate()
+        setzeMeldung(meldung)
+        if uebung { zeigeStart() } else { zentrale.zurueck(jetzt) }
+    }
+
+    private func raeumeMaske() {
+        wertung?.schliesse()
         takt?.invalidate()
         takt = nil
         maske?.beende()
@@ -436,10 +499,6 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         maske = nil
         wertung = nil
         wirt = nil
-        gezeigt = nil
-        setNeedsStatusBarAppearanceUpdate()
-        setzeMeldung(meldung)
-        zentrale.zurueck(jetzt)
     }
 
     @objc private func meldeAkku() {

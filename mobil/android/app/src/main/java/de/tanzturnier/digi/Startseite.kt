@@ -75,7 +75,7 @@ class Pulspunkt(kontext: Context, private val s: Stil) : Lebenszeichen(kontext) 
  * Das Paar behält seinen Platz, gleich was in der Tafel steht.
  */
 @SuppressLint("ViewConstructor")
-class Startseite(kontext: Context, private val s: Stil, private val gross: Boolean, private val buehne: Buehne, licht: Licht, kopfzeile: String) : LinearLayout(kontext) {
+class Startseite(kontext: Context, private val s: Stil, private val gross: Boolean, private val buehne: Buehne, licht: Licht, kopfzeile: String, mitDaten: Boolean = true) : LinearLayout(kontext) {
     private val lage = resources.configuration
     private val quer = lage.screenWidthDp > lage.screenHeightDp && lage.screenWidthDp >= 560
     private val eng = lage.screenWidthDp < 360
@@ -107,7 +107,7 @@ class Startseite(kontext: Context, private val s: Stil, private val gross: Boole
             rechts.addView(tafel, LayoutParams(MATCH, WRAP))
             rechts.addView(liste, LayoutParams(MATCH, WRAP).apply { setMargins(polster(), s.r(2.0), polster(), s.r(3.0)) })
             frei()
-            rechts.addView(glas(daten), LayoutParams(MATCH, WRAP))
+            if (mitDaten) rechts.addView(glas(daten), LayoutParams(MATCH, WRAP))
         }
         if (quer) addView(View(context), LayoutParams(0, MATCH, 0.5f))
         addView(ScrollView(context).apply { isFillViewport = true; clipToPadding = false; addView(rechts) }, LayoutParams(0, MATCH, if (quer) 0.5f else 1f))

@@ -49,3 +49,7 @@
 "fest_an" = "%@, assigned";
 "fest_weg" = "%@, no connection";
 "suche_weiter" = "Is this device on the event Wi-Fi and “Local Network” allowed for this app? The app keeps searching.";
+"training" = "Training mode";
+"training_text" = "Try every way of judging with made-up couples. Nothing is sent.";
+"training_zurueck" = "Start screen";
+"m_training_ende" = "End training";

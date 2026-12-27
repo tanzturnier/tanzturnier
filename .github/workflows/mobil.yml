@@ -68,6 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Tests im Simulator
+        timeout-minutes: 15 # sonst 4 bis 8; hängt er, bleiben so Protokoll und Bilder erhalten
         env:
           TEST_RUNNER_BILDER: ${{ github.workspace }}/bilder
         run: |

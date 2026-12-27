@@ -382,7 +382,7 @@ final class Maske: UIView {
             inhalt.dazu(knopf(t("fertig"), .haupt) { [w] in w.kehreZurueck() }, s.r(2))
             let rest = text("", Grad.klein, s.leise)
             inhalt.dazu(rest, s.r(1))
-            zeiten.append { [unowned self] in if let n = w.restBisRueckkehr { schreibe(rest, t("zurueckIn", n)) } }
+            zeiten.append { [unowned self] in if let n = w.restBisRueckkehr { schreibe(rest, t(w.training ? "zurueckInTraining" : "zurueckIn", n)) } }
         } else if w.hatNaechste { inhalt.dazu(knopf(t("naechste"), .haupt) { [w] in w.naechsteRunde() }, s.r(2)) }
         else if b.abgesendet { leise(t("wartenHinweis")) }
     }
