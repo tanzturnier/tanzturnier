@@ -3,6 +3,7 @@
 #include "assistent/mcpserver.h"
 #include "assistent/ort.h"
 #include "assistent/schema.h"
+#include "assistent/tomleintrag.h"
 #include "assistent/zugang.h"
 
 #include <QDir>
@@ -478,6 +479,154 @@ private slots:
         rest.close();
 #endif
         QVERIFY2(b.starte(&f), qPrintable(f));
+    }
+
+    // --- Eintrag in der config.toml von ChatGPT ---
+
+    void tomlHinUndZurueck_data()
+    {
+        QTest::addColumn<QByteArray>("vorher");
+        const QByteArray haupt = "# Meine Einstellungen\nmodel = \"gpt\"   # Kommentar\n\n[mcp_servers.wetter]\ncommand = \"npx\"\nargs = [\n  \"-y\", # erst\n  'x',\n]\n"
+                                 "[mcp_servers.wetter.env]\nKEY = \"geheim=\\\"1\\\"\"\n\n[features]\na = true\nb = 1_000\nc = 1979-05-27 07:32:00Z\nd = { x = 1, 'y z'.w = [1.5e3, inf] }\n";
+        QByteArray crlf = haupt;
+        crlf.replace("\n", "\r\n");
+        QTest::newRow("leer") << QByteArray();
+        QTest::newRow("nur BOM") << QByteArray("\xEF\xBB\xBF");
+        QTest::newRow("nur Zeilenende") << QByteArray("\n");
+        QTest::newRow("üblich") << haupt;
+        QTest::newRow("CRLF") << crlf;
+        QTest::newRow("BOM und CRLF") << "\xEF\xBB\xBF" + crlf;
+        QTest::newRow("ohne Zeilenende") << haupt.chopped(1);
+        QTest::newRow("CRLF ohne Zeilenende") << crlf.chopped(2);
+        QTest::newRow("Leerzeilen am Schluss") << haupt + "\n\n";
+        QTest::newRow("Leerzeichen am Schluss") << haupt + "  ";
+        QTest::newRow("nur Kommentar ohne Zeilenende") << QByteArray("# [mcp_servers.tanzturnier]");
+        QTest::newRow("Kommentar sieht aus wie der Eintrag") << haupt + "# [mcp_servers.tanzturnier]\n# command = \"x\"\n";
+        QTest::newRow("Text sieht aus wie der Eintrag") << haupt + "[x]\na = \"\"\"\n[mcp_servers.tanzturnier]\ncommand = \"falsch\" \\\"\"\" \\\n   \"\"\"\"\"\nb = '''\n[mcp_servers.\"tanzturnier\"]\n\\'''\n";
+        QTest::newRow("Liste über Zeilen mit Klammer") << haupt + "[x]\na = [\n\"[mcp_servers.tanzturnier]\",\n[ [] ],\n# ]\n]\n";
+        QTest::newRow("ähnliche Namen") << QByteArray("[mcp_servers.tanzturnier2]\ncommand = 'a'\n[mcp_servers.\"tanz.turnier\"]\ncommand = 'b'\n[anders.mcp_servers.tanzturnier]\ncommand = 'c'\n");
+        QTest::newRow("Tabelle mcp_servers") << QByteArray("[mcp_servers]\nwetter = { command = \"x\" }\n");
+        QTest::newRow("gepunktete andere Einträge") << QByteArray("mcp_servers.wetter.command = \"x\"\n");
+        QTest::newRow("Umlaute") << QByteArray("name = \"Käthe\" # für später\n");
+    }
+    void tomlHinUndZurueck()
+    {
+        QFETCH(QByteArray, vorher);
+        for (const QString &p : {QStringLiteral("/Programme/Tanz turnier"), QStringLiteral("C:\\Program Files\\neu\\tanzturnier.exe"), QStringLiteral("/opt/O'Brien \"x\"\\ä\t")}) {
+            QCOMPARE(tomlStand(vorher, p), Tomlstand::Fehlt);
+            const auto mit = tomlEintragen(vorher, p);
+            QVERIFY(mit && mit->startsWith(vorher) && tomlStand(*mit, p) == Tomlstand::Vorhanden);
+            QCOMPARE(tomlStand(*mit, QStringLiteral("/anderswo")), Tomlstand::Anders);
+            QVERIFY(!vorher.contains("\r\n") || QByteArray(*mit).replace("\r\n", "").count('\n') == 0); // Zeilenenden wie im Bestand
+            QCOMPARE(tomlEintragen(*mit, p), mit);
+            QCOMPARE(tomlEintragen(*tomlEintragen(*mit, QStringLiteral("/anderswo")), p), mit);
+            QCOMPARE(tomlAustragen(*mit), std::optional(vorher));
+            // Weitere Tabellen dahinter, etwa von der App selbst geschrieben.
+            const QByteArray danach = "\n# Kommentar dazu\n[spaeter]\nx = 1\n";
+            if (mit->endsWith('\n'))
+                QCOMPARE(tomlAustragen(*mit + danach), std::optional(vorher + danach));
+        }
+        QCOMPARE(tomlAustragen(vorher), std::optional(vorher));
+    }
+
+    // Vorhandene Tabelle: nur was für die Verbindung nötig ist.
+    void tomlErgaenzen_data()
+    {
+        QTest::addColumn<QByteArray>("vorher");
+        QTest::addColumn<QByteArray>("nachher");
+        QTest::addColumn<QByteArray>("ohne");
+        QTest::newRow("anderer Ort, eigene Angaben bleiben")
+            << QByteArray("a = 1\n\n[mcp_servers.tanzturnier] # meins\nstartup_timeout_sec = 30\ncommand = \"/alt\" # Ort\nargs = [\n \"--x\", # ?\n]\n\n# Wetter\n[mcp_servers.wetter]\ncommand = \"w\"\n")
+            << QByteArray("a = 1\n\n[mcp_servers.tanzturnier] # meins\nstartup_timeout_sec = 30\ncommand = '/neu' # Ort\nargs = [\"--assistent\"]\n\n# Wetter\n[mcp_servers.wetter]\ncommand = \"w\"\n")
+            << QByteArray("a = 1\n\n# Wetter\n[mcp_servers.wetter]\ncommand = \"w\"\n");
+        QTest::newRow("abgeschaltet, Name in Anführungszeichen, Untertabelle abseits")
+            << QByteArray("[mcp_servers . \"tanzturnier\"]\n\"command\" = \"/neu\"\nargs = ['--assistent']\nenabled = false\n[b]\nx = 1\n[mcp_servers.'tanzturnier'.env]\nA = \"1\"\n[c]\n")
+            << QByteArray("[mcp_servers . \"tanzturnier\"]\n\"command\" = \"/neu\"\nargs = ['--assistent']\nenabled = true\n[b]\nx = 1\n[mcp_servers.'tanzturnier'.env]\nA = \"1\"\n[c]\n")
+            << QByteArray("[b]\nx = 1\n[c]\n");
+        QTest::newRow("nur Untertabelle")
+            << QByteArray("[mcp_servers.tanzturnier.env]\nA = \"1\"\n")
+            << QByteArray("[mcp_servers.tanzturnier.env]\nA = \"1\"\n\n[mcp_servers.tanzturnier]\ncommand = '/neu'\nargs = [\"--assistent\"]\n") << QByteArray();
+        QTest::newRow("leere Tabelle ohne Zeilenende")
+            << QByteArray("a = 1\r\n[mcp_servers.tanzturnier]") << QByteArray("a = 1\r\n[mcp_servers.tanzturnier]\r\ncommand = '/neu'\r\nargs = [\"--assistent\"]") << QByteArray("a = 1");
+        QTest::newRow("Untertabelle am Schluss ohne Zeilenende")
+            << QByteArray("a = 1\n\n[mcp_servers.tanzturnier]\nargs = []\n\n[mcp_servers.tanzturnier.env]\nA = '1'")
+            << QByteArray("a = 1\n\n[mcp_servers.tanzturnier]\ncommand = '/neu'\nargs = [\"--assistent\"]\n\n[mcp_servers.tanzturnier.env]\nA = '1'") << QByteArray("a = 1");
+    }
+    void tomlErgaenzen()
+    {
+        QFETCH(QByteArray, vorher);
+        QFETCH(QByteArray, nachher);
+        QFETCH(QByteArray, ohne);
+        const QString p = QStringLiteral("/neu");
+        QCOMPARE(tomlEintragen(vorher, p).value_or("nichts"), nachher);
+        QCOMPARE(tomlAustragen(vorher).value_or("nichts"), ohne);
+        QCOMPARE(tomlAustragen(nachher).value_or("nichts"), ohne);
+    }
+
+    void tomlNichtAnfassen_data()
+    {
+        QTest::addColumn<QByteArray>("inhalt");
+        QTest::addColumn<bool>("gueltig");
+        QTest::addColumn<bool>("andere"); // der eigene Eintrag fehlt: Entfernen hat nichts zu tun
+        const auto fremd = [](const char *n, const QByteArray &b, bool andere = false) { QTest::newRow(n) << b << true << andere; };
+        const auto kaputt = [](const char *n, const QByteArray &b) { QTest::newRow(n) << b << false << false; };
+        fremd("Inline-Form", "mcp_servers = { wetter = { command = \"x\" } }\n", true);
+        fremd("Inline-Form mit Eintrag", "mcp_servers = { wetter = {}, \"tanzturnier\" = { command = \"x\" } }\n");
+        fremd("Inline-Form gepunktet", "mcp_servers = { tanzturnier.command = \"x\" }\n");
+        fremd("Eintrag als Inline-Tafel", "[mcp_servers]\ntanzturnier = { command = \"x\" }\n");
+        fremd("gepunktete Schlüssel", "mcp_servers.tanzturnier.command = \"x\"\n");
+        fremd("gepunktet in der Tabelle", "[mcp_servers]\n'tanzturnier'.command = \"x\"\n");
+        fremd("Feld von Tabellen", "[[mcp_servers]]\nx = 1\n", true);
+        fremd("eigenes Feld von Tabellen", "[[mcp_servers.tanzturnier]]\ncommand = \"x\"\n");
+        fremd("Server im Netz", "[mcp_servers.tanzturnier]\nurl = \"https://example.org\"\n");
+        fremd("kein Behälter", "mcp_servers = 5\n", true);
+        kaputt("doppelte Tabelle", "[mcp_servers.tanzturnier]\ncommand = 'a'\n[mcp_servers.'tanzturnier']\ncommand = 'b'\n");
+        kaputt("doppelter Schlüssel", "[mcp_servers.tanzturnier]\ncommand = 'a'\ncommand = 'b'\n");
+        kaputt("offene Kette", "a = \"x\nb = 1\n");
+        kaputt("offene mehrzeilige Kette", "a = \"\"\"x\n[mcp_servers.tanzturnier]\ncommand = 'x'\n");
+        kaputt("offene Liste", "a = [1,\n");
+        kaputt("offene Tafel", "a = { b = 1\n");
+        kaputt("fehlendes Komma", "a = [1 2]\n");
+        kaputt("offene Kopfzeile", "[mcp_servers.tanzturnier\ncommand = 'x'\n");
+        kaputt("Text hinter der Kopfzeile", "[a] b\n");
+        kaputt("leerer Name", "[a..b]\n");
+        kaputt("kein Wert", "a =\n");
+        kaputt("Wort ohne Anführungszeichen", "a = hallo\n");
+        kaputt("zwei Angaben in einer Zeile", "a = 1 b = 2\n");
+        kaputt("falsche Maske", "a = \"C:\\Programme\"\n");
+        kaputt("JSON", "{ \"mcpServers\": {} }\n");
+        kaputt("kein UTF-8", "a = \"\xE4\"\n");
+        kaputt("UTF-16", QByteArray("\xFF\xFE" "a\0 \0=\0", 8));
+        kaputt("Nullzeichen", QByteArray("a = 1\n\0\n", 8));
+        kaputt("einzelner Wagenrücklauf", "a = 1\rb = 2\r");
+        kaputt("tief verschachtelt", "a = " + QByteArray(100'000, '['));
+    }
+    void tomlNichtAnfassen()
+    {
+        QFETCH(QByteArray, inhalt);
+        QFETCH(bool, gueltig);
+        QFETCH(bool, andere);
+        QCOMPARE(tomlStand(inhalt, QStringLiteral("x")), gueltig ? Tomlstand::Fremdform : Tomlstand::Unlesbar);
+        QVERIFY(!tomlEintragen(inhalt, QStringLiteral("x")));
+        QCOMPARE(tomlAustragen(inhalt), andere ? std::optional(inhalt) : std::nullopt);
+    }
+
+    // Jeder Abbruch mitten in der Datei: nie ein Absturz, nie etwas anderes als der eigene Teil geändert.
+    void tomlAbgeschnitten()
+    {
+        const QString p = QStringLiteral("/neu");
+        const QByteArray ganz = "a = \"\"\"x\n\"\"\" # k\r\n[mcp_servers.tanzturnier]\ncommand = \"/alt\"\nargs = [ '--x' ]\n\n[mcp_servers.tanzturnier.env]\nA = { b = 'c' }\n\n[z]\nq = 1.5\n";
+        int gut = 0;
+        for (qsizetype i = 0; i <= ganz.size(); ++i) {
+            const QByteArray b = ganz.left(i);
+            if (const auto neu = tomlEintragen(b, p)) {
+                ++gut;
+                QCOMPARE(tomlStand(*neu, p), Tomlstand::Vorhanden);
+                QCOMPARE(tomlAustragen(*neu).has_value(), true);
+                QCOMPARE(tomlStand(*tomlAustragen(*neu), p), Tomlstand::Fehlt);
+            }
+        }
+        QVERIFY(gut > 20);
     }
 
     // Feste Sperre im Quelltext: Der Assistent-Teil des Programms kennt keine Funktion, die

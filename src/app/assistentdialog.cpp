@@ -7,6 +7,7 @@
 #include "systemmeldung.h"
 #include "videoausgabe.h"
 #include "vorlagenprobe.h"
+#include "assistent/bruecke.h"
 
 #include <QCheckBox>
 #include <QClipboard>
@@ -60,12 +61,12 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     setMinimumWidth(560);
     resize(660, 560);
     auto *l = new QVBoxLayout(this);
-    l->addWidget(absatz(tr("Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht "
+    l->addWidget(absatz(tr("Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht "
                            "weitergeht, oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.")));
     m_an = new QCheckBox(tr("KI-Assistent erlauben"));
     m_an->setObjectName(QStringLiteral("assistentAn"));
     l->addWidget(m_an);
-    l->addWidget(absatz(tr("An den Anbieter des KI-Programms (bei Claude ist das Anthropic) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, "
+    l->addWidget(absatz(tr("An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, "
                            "Regelwerk, Beginn und Runde der Turniere, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.")));
     l->addWidget(absatz(tr("Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: "
                            "Schreiben Sie dort keine Namen hinein.")));
@@ -119,9 +120,22 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     andere->setMenu(menue);
     knoepfe->addWidget(m_verbinden);
     knoepfe->addWidget(m_entfernen);
-    knoepfe->addWidget(andere);
     knoepfe->addStretch(1);
     e->addLayout(knoepfe);
+    m_chatgpt = absatz(QString());
+    m_chatgpt->setObjectName(QStringLiteral("assistentChatgptText"));
+    m_chatgpt->setTextInteractionFlags(Qt::TextSelectableByMouse); // darin kann der Befehl zum Abschreiben stehen
+    e->addWidget(m_chatgpt);
+    auto *knoepfe2 = new QHBoxLayout;
+    m_verbindenChatgpt = new QPushButton(tr("Mit ChatGPT verbinden …"));
+    m_verbindenChatgpt->setObjectName(QStringLiteral("assistentVerbindenChatgpt"));
+    m_entfernenChatgpt = new QPushButton(tr("Aus ChatGPT entfernen"));
+    m_entfernenChatgpt->setObjectName(QStringLiteral("assistentEntfernenChatgpt"));
+    knoepfe2->addWidget(m_verbindenChatgpt);
+    knoepfe2->addWidget(m_entfernenChatgpt);
+    knoepfe2->addWidget(andere);
+    knoepfe2->addStretch(1);
+    e->addLayout(knoepfe2);
     l->addWidget(einrichten);
 
     auto *stand = new QGroupBox(tr("3. Verbindung"));
@@ -148,6 +162,8 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     connect(m_video, &QComboBox::activated, this, &AssistentDialog::uebernimm);
     connect(m_verbinden, &QPushButton::clicked, this, &AssistentDialog::verbindeClaude);
     connect(m_entfernen, &QPushButton::clicked, this, &AssistentDialog::entferneClaude);
+    connect(m_verbindenChatgpt, &QPushButton::clicked, this, &AssistentDialog::verbindeChatgpt);
+    connect(m_entfernenChatgpt, &QPushButton::clicked, this, &AssistentDialog::entferneChatgpt);
     connect(m_wieder, &QPushButton::clicked, this, [this] { m_a.zugang().erlaubeWieder(); aktualisiere(); });
     connect(&m_a, &AssistentAnbindung::geaendert, this, &AssistentDialog::aktualisiere);
     aktualisiere();
@@ -178,7 +194,18 @@ void AssistentDialog::aktualisiere()
         irgendwo |= x == einrichtung::Eintrag::Vorhanden || x == einrichtung::Eintrag::AndererOrt;
         unlesbar |= x == einrichtung::Eintrag::Unlesbar;
     }
-    const bool verbunden = r.an && !m_a.zugang().verbundene().isEmpty();
+    const QStringList chatgpt = einrichtung::chatgptDateien();
+    bool chatgptDrin = !chatgpt.isEmpty(), chatgptAnders = false, chatgptUnlesbar = false, chatgptFremd = false, chatgptIrgendwo = false;
+    for (const QString &d : chatgpt) {
+        const auto x = einrichtung::chatgptEintrag(d, ort.pfad);
+        chatgptDrin &= x == einrichtung::Eintrag::Vorhanden;
+        chatgptAnders |= x == einrichtung::Eintrag::AndererOrt;
+        chatgptIrgendwo |= x == einrichtung::Eintrag::Vorhanden || x == einrichtung::Eintrag::AndererOrt;
+        chatgptUnlesbar |= x == einrichtung::Eintrag::Unlesbar;
+        chatgptFremd |= x == einrichtung::Eintrag::Fremdform;
+    }
+    // Welches der beiden verbunden ist, lässt sich nicht sagen: Dann bleibt der Hinweis zum Neustart.
+    const bool verbunden = r.an && !chatgptDrin && !m_a.zugang().verbundene().isEmpty();
 #if defined(Q_OS_WIN)
     const QString beenden = tr("Das Schließen des Fensters genügt nicht: Klicken Sie unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude und beenden Sie es dort.");
 #elif defined(Q_OS_MACOS)
@@ -194,6 +221,22 @@ void AssistentDialog::aktualisiere()
                                         : tr("Claude Desktop ist installiert, kennt Tanzturnier aber noch nicht."));
     m_verbinden->setEnabled(!dateien.isEmpty() && !unlesbar && !drin && ort.hinweis.isEmpty());
     m_entfernen->setVisible(irgendwo);
+    // Tasten und „ganz beenden“ laut learn.chatgpt.com/docs/reference/commands und …/enterprise/manage-app-updates.
+#if defined(Q_OS_MACOS)
+    const QString neustart = tr("Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Befehl und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.");
+#else
+    const QString neustart = tr("Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Strg und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.");
+#endif
+    const QString nurApp = tr("Das geht nur mit der ChatGPT-App auf diesem Rechner, nicht mit ChatGPT im Browser oder auf dem Handy.");
+    m_chatgpt->setText(chatgpt.isEmpty() ? tr("ChatGPT ist auf diesem Rechner nicht eingerichtet. Installieren Sie die App von chatgpt.com/download, melden Sie sich dort an und öffnen Sie dann dieses Fenster neu.") + QLatin1Char(' ') + nurApp
+                       : chatgptUnlesbar ? tr("Die Einstellungsdatei von ChatGPT ist nicht lesbar oder enthält einen Schreibfehler. Tanzturnier ändert sie deshalb nicht.")
+                       : chatgptFremd    ? tr("Die Einstellungsdatei von ChatGPT ist so geschrieben, dass Tanzturnier sie nicht sicher ändern kann. Tragen Sie es in der ChatGPT-App selbst ein, dort unter „Settings“, „MCP servers“, „Add server“: "
+                                              "Name „tanzturnier“, Art „STDIO“, Argument „%1“, Befehl:\n%2").arg(QLatin1String(assistent::kSchalter), QDir::toNativeSeparators(ort.pfad))
+                       : chatgptDrin     ? tr("ChatGPT kennt Tanzturnier.") + QLatin1Char(' ') + neustart + QLatin1Char(' ') + nurApp
+                       : chatgptAnders   ? tr("ChatGPT kennt Tanzturnier, aber der Eintrag ist abgeschaltet oder gehört zu einem anderen Ort. Verbinden Sie es neu.")
+                                         : tr("ChatGPT kennt Tanzturnier noch nicht.") + QLatin1Char(' ') + nurApp);
+    m_verbindenChatgpt->setEnabled(!chatgpt.isEmpty() && !chatgptUnlesbar && !chatgptFremd && !chatgptDrin && ort.hinweis.isEmpty());
+    m_entfernenChatgpt->setVisible(chatgptIrgendwo);
 
     const QStringList da = m_a.zugang().verbundene();
     const bool gesperrt = r.an && m_a.zugang().gesperrt();
@@ -218,7 +261,7 @@ void AssistentDialog::aktualisiere()
             t += QLatin1Char('\n') + tr("Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in "
                                          "Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.");
         rolle = Farbrolle::Erfolg;
-    } else if (!drin && !dateien.isEmpty()) {
+    } else if (!drin && !chatgptDrin && !(dateien.isEmpty() && chatgpt.isEmpty())) {
         t = tr("Noch nicht verbunden. Zuerst Schritt 2: das KI-Programm verbinden.");
     } else {
         t = tr("Noch nicht verbunden. Tanzturnier wartet auf das KI-Programm. Tut sich nichts, beenden Sie das KI-Programm ganz und starten Sie es neu.");
@@ -293,6 +336,36 @@ void AssistentDialog::entferneClaude()
     for (const QString &d : einrichtung::claudeDateien())
         if (QString f; !einrichtung::entferne(d, &f)) {
             Systemmeldung::warning(this, tr("Aus Claude Desktop entfernen"), f);
+            break;
+        }
+    aktualisiere();
+}
+
+void AssistentDialog::verbindeChatgpt()
+{
+    const QStringList dateien = einrichtung::chatgptDateien();
+    const QString programm = einrichtung::programmort().pfad;
+    if (dateien.isEmpty()
+        || !Systemmeldung::bestaetige(this, tr("Mit ChatGPT verbinden"),
+                                      tr("Soll die ChatGPT-App auf diesem Rechner Tanzturnier kennenlernen? Ihre Einstellungen in ChatGPT bleiben erhalten, und mit „Aus ChatGPT entfernen“ nehmen Sie es jederzeit "
+                                         "zurück. ChatGPT im Browser und auf dem Handy kann Tanzturnier nicht erreichen.\n\nBeenden Sie die ChatGPT-App danach ganz und öffnen Sie sie neu.\n\nFür Fachleute: Tanzturnier ergänzt den "
+                                         "Eintrag „tanzturnier“ in %1 und legt vorher eine Kopie der Datei an. Codex auf diesem Rechner nutzt dieselbe Datei.")
+                                          .arg(QDir::toNativeSeparators(dateien.join(QStringLiteral(", ")))),
+                                      tr("Verbinden")))
+        return;
+    for (const QString &d : dateien)
+        if (QString kopie, f; !einrichtung::trageEinChatgpt(d, programm, &kopie, &f)) {
+            Systemmeldung::warning(this, tr("Mit ChatGPT verbinden"), f);
+            break;
+        }
+    aktualisiere();
+}
+
+void AssistentDialog::entferneChatgpt()
+{
+    for (const QString &d : einrichtung::chatgptDateien())
+        if (QString f; !einrichtung::entferneChatgpt(d, &f)) {
+            Systemmeldung::warning(this, tr("Aus ChatGPT entfernen"), f);
             break;
         }
     aktualisiere();

@@ -29,6 +29,8 @@ private:
     void uebernimm(); // Schalter → Rechte
     void verbindeClaude();
     void entferneClaude();
+    void verbindeChatgpt();
+    void entferneChatgpt();
     void passeHoeheAn(); // Umbruchtexte brauchen je nach Breite mehr Zeilen
     void resizeEvent(QResizeEvent *e) override;
     void showEvent(QShowEvent *e) override;
@@ -38,8 +40,8 @@ private:
     QComboBox *m_video, *m_hilfe;
     QLabel *m_hilfeAus;
     QWidget *m_bereiche, *m_einrichtung;
-    QLabel *m_claude, *m_stand, *m_ort;
-    QPushButton *m_verbinden, *m_entfernen, *m_wieder, *m_trennen;
+    QLabel *m_claude, *m_chatgpt, *m_stand, *m_ort;
+    QPushButton *m_verbinden, *m_entfernen, *m_verbindenChatgpt, *m_entfernenChatgpt, *m_wieder, *m_trennen;
     bool m_fuellt = false;
 };
 

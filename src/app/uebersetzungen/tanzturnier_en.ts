@@ -582,14 +582,6 @@ Chairperson’s password:</translation>
 <context>
     <name>Einrichtung</name>
     <message>
-        <source>Die Einstellungsdatei von Claude ließ sich nicht sichern: %1</source>
-        <translation>The settings file of Claude could not be backed up: %1</translation>
-    </message>
-    <message>
-        <source>Die Einstellungsdatei von Claude ließ sich nicht schreiben: %1</source>
-        <translation>The settings file of Claude could not be written: %1</translation>
-    </message>
-    <message>
         <source>Tanzturnier liegt noch im Ordner „Downloads“. Verschieben Sie die Datei zuerst an einen festen Ort, sonst findet das KI-Programm sie später nicht mehr.</source>
         <translation>Tanzturnier is still in the “Downloads” folder. Move the file to a permanent place first, otherwise the AI program will not find it later.</translation>
     </message>
@@ -601,6 +593,50 @@ Chairperson’s password:</translation>
         <source>Die Einstellungsdatei von Claude ist nicht lesbar und wurde nicht verändert:
 %1</source>
         <translation>The settings file of Claude cannot be read and was not changed:
+%1</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von %1 ließ sich nicht sichern: %2</source>
+        <translation>The settings file of %1 could not be backed up: %2</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von %1 ließ sich nicht schreiben: %2</source>
+        <translation>The settings file of %1 could not be written: %2</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von ChatGPT ist nicht lesbar und wurde nicht verändert:
+%1</source>
+        <translation>The settings file of ChatGPT cannot be read and was not changed:
+%1</translation>
+    </message>
+    <message>
+        <source>Den Ordner für die Einstellungen von ChatGPT gibt es nicht. Installieren Sie die ChatGPT-App und starten Sie sie einmal:
+%1</source>
+        <translation>The folder for the ChatGPT settings does not exist. Install the ChatGPT app and start it once:
+%1</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von ChatGPT ist schreibgeschützt und wurde nicht verändert. Heben Sie den Schreibschutz auf und versuchen Sie es noch einmal:
+%1</source>
+        <translation>The settings file of ChatGPT is write-protected and was not changed. Remove the write protection and try again:
+%1</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von ChatGPT ist mit einer zweiten Datei fest verknüpft. Tanzturnier hat sie deshalb nicht verändert:
+%1</source>
+        <translation>The settings file of ChatGPT is hard-linked to a second file. Tanzturnier therefore did not change it:
+%1</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von ChatGPT enthält einen Schreibfehler und wurde nicht verändert. Lassen Sie sie von jemandem prüfen, der sich damit auskennt:
+%1</source>
+        <translation>The settings file of ChatGPT contains a syntax error and was not changed. Have it checked by someone who knows about this:
+%1</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von ChatGPT ist so geschrieben, dass Tanzturnier sie nicht sicher ändern kann. Sie wurde nicht verändert:
+%1</source>
+        <translation>The settings file of ChatGPT is written in a way that Tanzturnier cannot change safely. It was not changed:
 %1</translation>
     </message>
 </context>
@@ -10803,8 +10839,8 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>Connect</translation>
     </message>
     <message>
-        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht weitergeht, oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.</source>
-        <translation>An AI program on this computer, for example Claude Desktop, can help you with Tanzturnier. You ask it, for instance, why a competition will not continue, or describe how your overlays should look. Only you can apply suggestions, here in the program.</translation>
+        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht weitergeht, oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.</source>
+        <translation>An AI program on this computer, for example Claude Desktop or the ChatGPT app, can help you with Tanzturnier. You ask it, for instance, why a competition will not continue, or describe how your overlays should look. Only you can apply suggestions, here in the program.</translation>
     </message>
     <message>
         <source>Er liest die Anleitung und den Stand der Turniere und erklärt, was zu tun ist. Ändern kann er dabei nichts.</source>
@@ -10831,8 +10867,8 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>To order a video template, write for example: “Make me a video template for Tanzturnier. Our colours are red and white, logo on the right, name larger.” The finished suggestion appears here in Tanzturnier under “Help → Suggestions from the assistant …” and in the bar at the bottom.</translation>
     </message>
     <message>
-        <source>An den Anbieter des KI-Programms (bei Claude ist das Anthropic) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.</source>
-        <translation>The following goes over the internet to the provider of the AI program (for Claude, that is Anthropic): your questions, and whatever the assistant reads here. Examples are the age group, class, rules, start time and round of the competitions, the number of couples and marking sheets, program messages without names, and the colours of a template.</translation>
+        <source>An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.</source>
+        <translation>The following goes over the internet to the provider of the AI program (Anthropic for Claude, OpenAI for ChatGPT): your questions, and whatever the assistant reads here. Examples are the age group, class, rules, start time and round of the competitions, the number of couples and marking sheets, program messages without names, and the colours of a template.</translation>
     </message>
     <message>
         <source>Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: Schreiben Sie dort keine Namen hinein.</source>
@@ -10845,6 +10881,68 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>So kann er nicht nachsehen, warum es im Turnier nicht weitergeht. Wählen Sie dafür „nur ansehen und erklären“.</source>
         <translation>Like this, it cannot look up why a competition is stuck. To allow that, choose “only view and explain”.</translation>
+    </message>
+    <message>
+        <source>Mit ChatGPT verbinden …</source>
+        <translation>Connect to ChatGPT …</translation>
+    </message>
+    <message>
+        <source>Aus ChatGPT entfernen</source>
+        <translation>Remove from ChatGPT</translation>
+    </message>
+    <message>
+        <source>Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Befehl und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.</source>
+        <translation>After connecting, quit the ChatGPT app completely once with the keys Command and Q, then open it again. Just closing the window is often not enough.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Strg und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.</source>
+        <translation>After connecting, quit the ChatGPT app completely once with the keys Ctrl and Q, then open it again. Just closing the window is often not enough.</translation>
+    </message>
+    <message>
+        <source>Das geht nur mit der ChatGPT-App auf diesem Rechner, nicht mit ChatGPT im Browser oder auf dem Handy.</source>
+        <translation>This only works with the ChatGPT app on this computer, not with ChatGPT in the browser or on a phone.</translation>
+    </message>
+    <message>
+        <source>ChatGPT ist auf diesem Rechner nicht eingerichtet. Installieren Sie die App von chatgpt.com/download, melden Sie sich dort an und öffnen Sie dann dieses Fenster neu.</source>
+        <translation>ChatGPT is not set up on this computer. Install the app from chatgpt.com/download, sign in there and then open this window again.</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von ChatGPT ist nicht lesbar oder enthält einen Schreibfehler. Tanzturnier ändert sie deshalb nicht.</source>
+        <translation>The settings file of ChatGPT cannot be read or contains a syntax error. Tanzturnier therefore does not change it.</translation>
+    </message>
+    <message>
+        <source>Die Einstellungsdatei von ChatGPT ist so geschrieben, dass Tanzturnier sie nicht sicher ändern kann. Tragen Sie es in der ChatGPT-App selbst ein, dort unter „Settings“, „MCP servers“, „Add server“: Name „tanzturnier“, Art „STDIO“, Argument „%1“, Befehl:
+%2</source>
+        <translation>The settings file of ChatGPT is written in a way that Tanzturnier cannot change safely. Add it in the ChatGPT app yourself, there under “Settings”, “MCP servers”, “Add server”: name “tanzturnier”, type “STDIO”, argument “%1”, command:
+%2</translation>
+    </message>
+    <message>
+        <source>ChatGPT kennt Tanzturnier.</source>
+        <translation>ChatGPT knows Tanzturnier.</translation>
+    </message>
+    <message>
+        <source>ChatGPT kennt Tanzturnier, aber der Eintrag ist abgeschaltet oder gehört zu einem anderen Ort. Verbinden Sie es neu.</source>
+        <translation>ChatGPT knows Tanzturnier, but the entry is switched off or belongs to a different location. Connect it again.</translation>
+    </message>
+    <message>
+        <source>ChatGPT kennt Tanzturnier noch nicht.</source>
+        <translation>ChatGPT does not know Tanzturnier yet.</translation>
+    </message>
+    <message>
+        <source>Mit ChatGPT verbinden</source>
+        <translation>Connect to ChatGPT</translation>
+    </message>
+    <message>
+        <source>Soll die ChatGPT-App auf diesem Rechner Tanzturnier kennenlernen? Ihre Einstellungen in ChatGPT bleiben erhalten, und mit „Aus ChatGPT entfernen“ nehmen Sie es jederzeit zurück. ChatGPT im Browser und auf dem Handy kann Tanzturnier nicht erreichen.
+
+Beenden Sie die ChatGPT-App danach ganz und öffnen Sie sie neu.
+
+Für Fachleute: Tanzturnier ergänzt den Eintrag „tanzturnier“ in %1 und legt vorher eine Kopie der Datei an. Codex auf diesem Rechner nutzt dieselbe Datei.</source>
+        <translation>Should the ChatGPT app on this computer get to know Tanzturnier? Your settings in ChatGPT are kept, and you can take this back at any time with “Remove from ChatGPT”. ChatGPT in the browser and on a phone cannot reach Tanzturnier.
+
+Afterwards, quit the ChatGPT app completely and open it again.
+
+For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy of the file first. Codex on this computer uses the same file.</translation>
     </message>
 </context>
 <context>

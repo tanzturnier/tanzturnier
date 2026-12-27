@@ -39,6 +39,7 @@
 #include <QTimer>
 
 #include <cmath>
+#include <filesystem>
 #include <functional>
 
 namespace tz {
@@ -460,11 +461,13 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
         }
     });
     wache.start(1000);
-    // Eigener Treffpunkt und eigene Claude-Einstellungen: Der Test berührt nichts von diesem Rechner.
+    // Eigener Treffpunkt und eigene Einstellungen von Claude und ChatGPT: Der Test berührt nichts von diesem Rechner.
     qputenv("TANZTURNIER_ASSISTENT_ORT", ort.filePath(QStringLiteral("s")).toLocal8Bit());
     const QString claude = ort.filePath(QStringLiteral("claude"));
     QDir().mkpath(claude);
     qputenv("TANZTURNIER_ASSISTENT_CLAUDE", claude.toLocal8Bit());
+    const QString chatgpt = ort.filePath(QStringLiteral("codex"));
+    qputenv("TANZTURNIER_ASSISTENT_CHATGPT", chatgpt.toLocal8Bit());
     AssistentAnbindung &a = *f.assistent();
 
     // --- Veranstaltung voller Kunstnamen, mit Runden, Auslosung und Ergebnissen ---------
@@ -942,6 +945,92 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
 #endif
              , QStringLiteral("Befehl für Claude Code"));
     }
+    { // ChatGPT: Umgang mit der Datei; was darin geschieht, prüft tst_assistent.
+        const QString konfig = chatgpt + QStringLiteral("/config.toml"), programm = QStringLiteral("/Programme/Tanz turnier");
+        const auto schreibe = [&](const QByteArray &x) { QFile q(konfig); return q.open(QIODevice::WriteOnly) && q.write(x) == x.size(); };
+        const auto lies = [](const QString &x) { QFile q(x); return q.open(QIODevice::ReadOnly) ? q.readAll() : QByteArray(); };
+        const auto inhalt = [&] { return QDir(chatgpt).entryList(QDir::Files | QDir::Hidden | QDir::System); };
+        const auto ein = [&](QString *kopie = nullptr) { fehler.clear(); return einrichtung::trageEinChatgpt(konfig, programm, kopie, &fehler); };
+        const auto aus = [&] { fehler.clear(); return einrichtung::entferneChatgpt(konfig, &fehler); };
+        const auto stand = [&] { return einrichtung::chatgptEintrag(konfig, programm); };
+        using enum einrichtung::Eintrag;
+        QString kopie;
+        sage(einrichtung::chatgptDateien().isEmpty() && !ein() && !fehler.isEmpty() && aus() && !QDir(chatgpt).exists(), QStringLiteral("ChatGPT: ohne Ordner nichts anlegen"));
+        QDir().mkpath(chatgpt);
+        sage(einrichtung::chatgptDateien() == QStringList{konfig} && stand() == Fehlt && ein(&kopie) && kopie.isEmpty() && stand() == Vorhanden
+                 && einrichtung::chatgptEintrag(konfig, QStringLiteral("/anderswo")) == AndererOrt && einrichtung::trageEinChatgpt(konfig, QStringLiteral("/anderswo"), &kopie, &fehler)
+                 && kopie.isEmpty() && aus() && inhalt().isEmpty(),
+             QStringLiteral("ChatGPT: ohne Datei anlegen und wieder löschen"));
+        const QByteArray fremd = "# von Hand\r\nmodel = \"x\"\r\n\r\n[mcp_servers.wetter]\r\ncommand = \"w\"\r\nenv = { KEY = \"1\" }";
+        schreibe(fremd);
+        const auto nurIch = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+        QFile::setPermissions(konfig, nurIch);
+        const auto rechte = QFile::permissions(konfig);
+        const bool dazu = ein(&kopie) && kopie == konfig + QStringLiteral(".vor-tanzturnier") && lies(kopie) == fremd && QFile::permissions(kopie) == rechte && lies(konfig).startsWith(fremd)
+            && stand() == Vorhanden && QFile::permissions(konfig) == rechte;
+        const bool nochmal = ein(&kopie) && kopie.isEmpty() && inhalt().size() == 2;
+        const bool umzug = einrichtung::trageEinChatgpt(konfig, QStringLiteral("/anderswo"), &kopie, &fehler) && kopie.endsWith(QLatin1String(".vorher")) && lies(konfig + QStringLiteral(".vor-tanzturnier")) == fremd;
+        sage(dazu && nochmal && umzug && aus() && lies(konfig) == fremd && inhalt() == QStringList{QStringLiteral("config.toml")},
+             QStringLiteral("ChatGPT: eintragen und entfernen lässt die Datei Byte für Byte, wie sie war"));
+        schreibe({});
+        sage(ein() && aus() && QFile::exists(konfig) && lies(konfig).isEmpty(), QStringLiteral("ChatGPT: eine leere Datei bleibt da"));
+        bool unberuehrt = true;
+        for (const auto &[b, erwartet] : {std::pair<QByteArray, einrichtung::Eintrag>{"[mcp_servers.x\n", Unlesbar}, {"mcp_servers = { tanzturnier = {} }\n", Fremdform}}) {
+            schreibe(b);
+            unberuehrt &= stand() == erwartet && !ein() && !fehler.isEmpty() && !aus() && !fehler.isEmpty() && lies(konfig) == b && inhalt().size() == 1;
+        }
+        sage(unberuehrt, QStringLiteral("ChatGPT: eine unlesbare oder anders geschriebene Datei bleibt unberührt"));
+        const QByteArray mit = "[mcp_servers.tanzturnier]\ncommand = 'x'\n";
+        schreibe(mit);
+        QFile::setPermissions(konfig, QFileDevice::ReadOwner);
+        sage(!ein() && fehler.contains(QStringLiteral("schreibgeschützt")) && !aus() && fehler.contains(QStringLiteral("schreibgeschützt")) && lies(konfig) == mit && inhalt().size() == 1,
+             QStringLiteral("ChatGPT: eine schreibgeschützte Datei bleibt unberührt"));
+        QFile::setPermissions(konfig, nurIch);
+        QFile::remove(konfig);
+        QDir().mkpath(konfig);
+        sage(stand() == Unlesbar && !ein() && !aus() && QDir(konfig).exists(), QStringLiteral("ChatGPT: ein Ordner an Stelle der Datei"));
+        QDir().rmdir(konfig);
+#ifndef Q_OS_WIN // dort legt QFile::link eine .lnk-Datei an
+        const QString echt = ort.filePath(QStringLiteral("echt.toml"));
+        QFile::link(echt, konfig);
+        const bool insLeere = stand() == Unlesbar && !ein() && !aus() && !QFile::exists(echt);
+        QFile(echt).open(QIODevice::WriteOnly | QIODevice::NewOnly);
+        const bool leer = ein() && QFileInfo(konfig).isSymLink() && stand() == Vorhanden && aus() && QFileInfo(konfig).isSymLink() && QFile::exists(echt) && lies(echt).isEmpty();
+        {
+            QFile q(echt);
+            q.open(QIODevice::WriteOnly);
+            q.write(fremd);
+        }
+        const bool verknuepft = ein() && QFileInfo(konfig).isSymLink() && lies(echt).startsWith(fremd) && lies(echt).size() > fremd.size() && aus() && QFileInfo(konfig).isSymLink() && lies(echt) == fremd;
+        QFile::remove(konfig);
+        std::error_code e;
+        std::filesystem::create_hard_link(echt.toStdString(), konfig.toStdString(), e);
+        const bool fest = !e && !ein() && !fehler.isEmpty() && lies(konfig) == fremd && inhalt().size() == 1;
+        sage(insLeere && leer && verknuepft && fest, QStringLiteral("ChatGPT: Verknüpfungen bleiben, das Ziel wird geändert; ins Leere und fest verknüpft wird nichts angefasst"));
+        QFile::remove(konfig);
+#endif
+        // CODEX_HOME und der Ordner in einem erfundenen Benutzerordner.
+        const QByteArray heim = qgetenv("HOME"), codex = qgetenv("CODEX_HOME");
+        const QString h = ort.filePath(QStringLiteral("heim"));
+        QDir().mkpath(h + QStringLiteral("/.codex"));
+        QDir().mkpath(h + QStringLiteral("/anders"));
+        qunsetenv("TANZTURNIER_ASSISTENT_CHATGPT");
+#ifndef Q_OS_WIN // dort kommt der Benutzerordner nicht aus HOME
+        qputenv("HOME", h.toLocal8Bit());
+        qunsetenv("CODEX_HOME");
+        const bool ueblich = einrichtung::chatgptDateien() == QStringList{h + QStringLiteral("/.codex/config.toml")};
+        qputenv("CODEX_HOME", (h + QStringLiteral("/anders/")).toLocal8Bit());
+        const bool beide = einrichtung::chatgptDateien() == QStringList{h + QStringLiteral("/anders/config.toml"), h + QStringLiteral("/.codex/config.toml")};
+        qputenv("CODEX_HOME", (h + QStringLiteral("/.codex")).toLocal8Bit());
+        const bool einmal = einrichtung::chatgptDateien().size() == 1;
+        qputenv("CODEX_HOME", (h + QStringLiteral("/fehlt")).toLocal8Bit());
+        const bool fehlt = einrichtung::chatgptDateien().size() == 1;
+        sage(ueblich && beide && einmal && fehlt, QStringLiteral("ChatGPT: Lage der Datei mit und ohne CODEX_HOME"));
+        qputenv("HOME", heim);
+#endif
+        codex.isNull() ? qunsetenv("CODEX_HOME") : qputenv("CODEX_HOME", codex);
+        qputenv("TANZTURNIER_ASSISTENT_CHATGPT", chatgpt.toLocal8Bit());
+    }
     a.zeigeEinrichtung();
     AssistentDialog *e = a.einrichtung();
     lasseLaufen(50);
@@ -964,6 +1053,46 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
     a.setzeRechte(an, false);
     lasseLaufen(50);
     bild(e, "assistent-eingetragen");
+    { // Knöpfe für ChatGPT: erst fragen, dann eintragen
+        const QString konfig = chatgpt + QStringLiteral("/config.toml");
+        auto *verbinden = e->findChild<QPushButton *>(QStringLiteral("assistentVerbindenChatgpt")), *entfernen = e->findChild<QPushButton *>(QStringLiteral("assistentEntfernenChatgpt"));
+        auto *text = e->findChild<QLabel *>(QStringLiteral("assistentChatgptText"));
+        QString frage;
+        const auto druecke = [&](bool ja) {
+            frage.clear();
+            QTimer::singleShot(100, e, [&frage, ja] {
+                auto *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!b)
+                    return;
+                frage = b->text() + b->informativeText();
+                for (QAbstractButton *k : b->buttons())
+                    if ((b->buttonRole(k) == QMessageBox::RejectRole) != ja)
+                        return k->click();
+            });
+            verbinden->click();
+            lasseLaufen(150);
+        };
+        const bool bereit = verbinden->isEnabled() && !entfernen->isVisible() && text->text().contains(QLatin1String("Browser"));
+        druecke(false);
+        const bool gefragt = frage.contains(QLatin1String("Browser")) && frage.contains(QLatin1String("ganz")) && frage.contains(QDir::toNativeSeparators(konfig)) && !QFile::exists(konfig);
+        druecke(true);
+        const bool drin = einrichtung::chatgptEintrag(konfig, einrichtung::programmort().pfad) == einrichtung::Eintrag::Vorhanden && !verbinden->isEnabled() && entfernen->isVisible();
+        lasseLaufen(50);
+        bild(e, "assistent-chatgpt");
+        entfernen->click();
+        sage(bereit && gefragt && drin && !QFile::exists(konfig) && verbinden->isEnabled() && !entfernen->isVisible(), QStringLiteral("Knöpfe für ChatGPT: fragen, eintragen, entfernen %1").arg(frage));
+        QFile q(konfig);
+        q.open(QIODevice::WriteOnly);
+        q.write("mcp_servers = {}\n");
+        q.close();
+        a.setzeRechte(an, false);
+        lasseLaufen(50);
+        bild(e, "assistent-chatgpt-fremd");
+        sage(!verbinden->isEnabled() && !entfernen->isVisible() && text->text().contains(QLatin1String("Add server")), QStringLiteral("ChatGPT: anders geschriebene Datei sagt, was zu tun ist"));
+        QFile::remove(konfig);
+        a.setzeRechte(an, false);
+        lasseLaufen(50);
+    }
 
     // --- Verbindung über den echten Sockel: Rückfrage, Freigabe, Abbruch ------------------------------------
     {
@@ -1037,6 +1166,7 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
     f.setzeVeranstaltung(Veranstaltung{});
     qunsetenv("TANZTURNIER_ASSISTENT_ORT");
     qunsetenv("TANZTURNIER_ASSISTENT_CLAUDE");
+    qunsetenv("TANZTURNIER_ASSISTENT_CHATGPT");
 }
 
 // `--assistent-pruefstand ORDNER`: das Programm ohne Bildschirm mit der Demo-Veranstaltung, der

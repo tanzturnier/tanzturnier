@@ -1434,6 +1434,14 @@ Jedes Werkzeug hat ein Eingabeschema mit `additionalProperties: false`. Der Date
 2. „Mit Claude Desktop verbinden“ trägt das Programm in dessen Einstellungsdatei ein. Vorher zeigt es, was eingetragen wird, und legt eine Kopie an; andere Einträge bleiben, eine unlesbare Datei wird nicht angefasst. Für andere KI-Programme gibt es „Angaben kopieren“, für Claude Code den fertigen Befehl.
 3. KI-Programm neu starten, Rückfrage in Tanzturnier bestätigen. „Verbindung prüfen“ nennt, was fehlt.
 
+Für ChatGPT gibt es „Mit ChatGPT verbinden“ mit denselben Zusagen (2026-12-27, Dokumentation von OpenAI unter learn.chatgpt.com/docs, Seiten `extend/mcp`, `config-file/config-reference`, `config-file/environment-variables`, `windows/windows-app`):
+
+- Eintrag `[mcp_servers.tanzturnier]` mit `command` und `args` in `~/.codex/config.toml`, unter Windows `%USERPROFILE%\.codex\config.toml`. App, Codex im Terminal und Editor-Erweiterung teilen die Datei. Ist `CODEX_HOME` gesetzt, bekommen beide Ordner den Eintrag, weil die Dokumentation die Variable nicht für die App nennt.
+- Die Datei wird nicht neu geschrieben, sondern nur an der eigenen Tabelle geändert (`assistent/tomleintrag`): ein eigener kleiner Leser für TOML statt einer Abhängigkeit, im Zweifel „nicht lesbar“. Inline-Form, gepunktete Schlüssel, Schreibschutz und feste Verknüpfungen führen zur Ablehnung mit Erklärung. Fehlt der Ordner, gilt ChatGPT als nicht eingerichtet.
+- Zeitgrenzen (10 s Start, 60 s je Aufruf) und Rückfragen je Werkzeug bleiben auf der Vorgabe von ChatGPT.
+- ChatGPT merkt sich Werkzeuglisten und startet einen Server dann erst beim ersten Aufruf. Abschalten lässt sich das nur für alle Server zugleich (`features.mcp_lazy_stdio_startup`); `required = true` erzwänge den Start nur für unseren, ließe aber ChatGPT scheitern, wenn Tanzturnier fehlt. Beides setzt Tanzturnier nicht.
+- Offen, Test mit der echten App auf Windows, macOS und Linux: ob `tools/list_changed` beachtet wird und die gemerkte Liste erneuert, ob die Store-Fassung den Prozess ohne Einschränkung startet, und was gilt, wenn der Agent der App unter Windows in WSL läuft.
+
 „Entfernen“ nimmt den Eintrag wieder heraus. Ein Logo wählt immer der Anwender in Tanzturnier, der Assistent bekommt keinen Zugriff auf Dateien.
 
 **Tests**
@@ -1605,4 +1613,5 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2026-12-27 | Entwurf ADR-37 „KI-Assistent über einen eingebauten MCP-Server“ samt Ergebnis des Vorabtests, freigegeben am selben Tag | Nutzerauftrag, Nutzerentscheidung |
 | 2026-12-27 | KI-Assistent Stufe 1 (5.1 Modul `assistent`, 8.8, R26, ADR-37 „Umsetzung“): Videoeinblendungen vorschlagen, prüfen, ansehen, übernehmen und zurücknehmen; `docs/assistent.md`, `docs/videovorlagen.md` „Werte und Vorgaben“; Tests `tst_assistent`, `assistent_werkzeuge` | Nutzerauftrag |
 | 2026-12-27 | KI-Assistent Stufe 2 (5.1, 8.8, ADR-37 „Umsetzung der Stufe 2“): Fragen zur Bedienung und zum Stand, nur lesend; `docs/hilfe-turniertag.md` neu; Selbsttest gegen Personendaten in Kernmeldungen | Nutzerauftrag |
+| 2026-12-27 | ADR-37 „Einrichtung durch den Anwender“: Knopf „Mit ChatGPT verbinden“; Tests in `tst_assistent` und `assistent_werkzeuge` | Nutzerauftrag |
 | 2026-12-27 | Regel-Engine (ADR-21, Entwurf 2.4a, 2.6, A10.31–A10.34): zulässige Wertungen je Runde (`weitereWertungen`), Übergangsbedingung `wertung`, Einzel als Ablauf in `dtv-tso-2027` und `wdsf-2027` (Revision 5, `"fuehrung": "einzel"`), Übersicht aller Abläufe; Einzel rechnet gleich (Vergleichslauf: nur Revisionszeilen), Test `tst_wertungsarten` | Nutzerauftrag „Engine erweitern“ |

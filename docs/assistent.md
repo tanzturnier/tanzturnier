@@ -1,6 +1,6 @@
 # KI-Assistent
 
-Ein KI-Programm wie Claude Desktop kann sich mit Tanzturnier verbinden. Es beantwortet Fragen zur Bedienung, sieht nach, warum es in einem Turnier nicht weitergeht, und bereitet Videovorlagen vor. Vorschläge übernehmen nur Sie, in Tanzturnier. Ab Werk ist das ausgeschaltet. Wer es nicht einschaltet, merkt davon nichts.
+Ein KI-Programm wie Claude Desktop oder die ChatGPT-App kann sich mit Tanzturnier verbinden. Es beantwortet Fragen zur Bedienung, sieht nach, warum es in einem Turnier nicht weitergeht, und bereitet Videovorlagen vor. Vorschläge übernehmen nur Sie, in Tanzturnier. Ab Werk ist das ausgeschaltet. Wer es nicht einschaltet, merkt davon nichts.
 
 ## Was der Assistent sieht und darf
 
@@ -20,13 +20,21 @@ Was der Assistent liest, geht in der Regel über das Internet an den Anbieter de
 
 ## Einrichten
 
-Sie brauchen ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop (claude.ai/download), ein Konto beim Anbieter und Internet. Richten Sie es am besten vor dem Turniertag ein und stellen Sie eine Probefrage.
+Sie brauchen ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop (claude.ai/download) oder die ChatGPT-App (siehe unten), ein Konto beim Anbieter und Internet. Richten Sie es am besten vor dem Turniertag ein und stellen Sie eine Probefrage.
 
 Öffnen Sie „Hilfe → KI-Assistent …“ und setzen Sie den Haken „KI-Assistent erlauben“. Darunter wählen Sie, wobei er helfen darf. Die Videoeinblendungen sind vorgewählt; Fragen zur Bedienung und zum Stand geben Sie dort eigens frei, sonst sieht der Assistent davon nichts. Klicken Sie dann auf „Mit Claude Desktop verbinden …“ und bestätigen Sie. Tanzturnier ergänzt einen Eintrag in der Einstellungsdatei von Claude und legt vorher eine Kopie der Datei an.
 
 Claude liest die Einstellung nur beim Start. Beenden Sie es deshalb vollständig, unter Windows mit der rechten Maustaste auf dem Symbol neben der Uhr (eventuell hinter dem kleinen Pfeil), am Mac mit Befehl und Q, und öffnen Sie es wieder. Sobald Claude auf Tanzturnier zugreift, fragt das Programm: „Ein KI-Programm möchte sich verbinden.“ Haben Sie Claude gerade gestartet, wählen Sie „Zulassen“. Eingerichtet wird nur einmal. Die Freigabe gilt aber nur, bis Sie Tanzturnier beenden oder die Verbindung trennen; danach fragt das Programm wieder, und Sie wählen wieder „Zulassen“.
 
 Für Claude Code und andere KI-Programme steht der nötige Eintrag im selben Fenster unter „Anderes KI-Programm“.
+
+## Mit ChatGPT verbinden
+
+Das geht nur mit der ChatGPT-App auf diesem Rechner (Windows, macOS, Linux). ChatGPT im Browser und auf dem Handy kann Tanzturnier nicht erreichen. Installieren Sie die App, melden Sie sich dort an und klicken Sie in „Hilfe → KI-Assistent …“ auf „Mit ChatGPT verbinden …“. Tanzturnier ergänzt den Eintrag „tanzturnier“ in der Datei `config.toml` im Ordner `.codex` Ihres Benutzerordners und legt vorher eine Kopie an. Alles andere darin bleibt Zeichen für Zeichen, wie es war. Codex auf demselben Rechner nutzt dieselbe Datei und kennt Tanzturnier danach auch.
+
+Beenden Sie die ChatGPT-App danach ganz, unter Windows und Linux mit Strg und Q, am Mac mit Befehl und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht. Die Rückfrage „Ein KI-Programm möchte sich verbinden.“ kommt mitunter erst, wenn Sie ChatGPT etwas zu Tanzturnier fragen. Sieht ChatGPT nach „Zulassen“ oder nach einer geänderten Freigabe nicht, was es darf, beenden Sie es noch einmal ganz und beginnen Sie eine neue Unterhaltung, während Tanzturnier läuft.
+
+Ist die Datei schreibgeschützt, fehlerhaft oder ungewöhnlich geschrieben, ändert Tanzturnier nichts und sagt, was zu tun ist. „Aus ChatGPT entfernen“ nimmt den Eintrag wieder heraus und löscht die Kopie.
 
 ## Fragen zur Bedienung stellen
 
