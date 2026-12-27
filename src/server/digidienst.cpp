@@ -966,6 +966,7 @@ bool DigiDienst::entsperreBogen(int turnierId, int rundenIndex, int wertungsrich
     geaendert(true);
     emit bogenEntsperrt(turnierId, rundenIndex, wertungsrichterId, tanz, begruendung.trimmed(), wer.trimmed());
     emit statusGeaendert();
+    oeffneLaufendeRunden(); // waren die PINs zurückgenommen, ist die Runde noch zu
     return true;
 }
 
