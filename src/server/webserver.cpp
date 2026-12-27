@@ -284,7 +284,7 @@ DigiDienst::Antwort vermerkt(const char *was, const HttpAnfrage &a, const DigiDi
 {
     if (immer || e.status >= 400)
         Flugschreiber::vermerke(QStringLiteral("digis"),
-                                QStringLiteral("%1 von %2%3: %4 %5").arg(QLatin1String(was), a.remoteAddress().toString(),
+                                QStringLiteral("%1 von %2%3: %4 %5").arg(QLatin1String(was), lesbareAdresse(a.remoteAddress()),
                                                                           a.verschluesselt() ? QStringLiteral(" (App)") : QStringLiteral(" (Browser)"))
                                     .arg(e.status).arg(e.inhalt["fehler"].toString()));
     return e;
@@ -430,7 +430,7 @@ void Webserver::routenDigi()
         if (a.body().size() > kBytes)
             return HttpAntwort(Status::PayloadTooLarge);
         m_geraeteprotokolle.removeIf([](auto it) { return it.value().hasExpired(); });
-        const QString adresse = a.remoteAddress().toString();
+        const QString adresse = lesbareAdresse(a.remoteAddress());
         if (m_geraeteprotokolle.contains(adresse) || m_geraeteprotokolle.size() >= kAdressen)
             return jsonFehler(Status::TooManyRequests, "zu_oft");
         m_geraeteprotokolle.insert(adresse, QDeadlineTimer(kAbstandMs));

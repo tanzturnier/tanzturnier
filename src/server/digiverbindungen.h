@@ -31,8 +31,10 @@ constexpr int kDigiGetrenntMs = 5000;
 // Kennung eines Digis am Rechner: Kurzform und ein Hash seines Geheimnisses.
 QString digiKennung(const QString &digi, const QString &geheimnis);
 
+// Rechner mit IPv6 melden IPv4-Gegenstellen als ::ffff:192.168.1.5; im Protokoll steht nur der hintere Teil.
+QString lesbareAdresse(const QHostAddress &a);
 // Protokoll, das ein Digi selbst geführt hat (docs/diagnose.md), in den Kanal
-// „digis“ des Flugschreibers. Was von einem Gerät kommt, wird gekürzt.
+// „digi-geraete“ des Flugschreibers. Was von einem Gerät kommt, wird gekürzt.
 void vermerkeGeraeteprotokoll(const QString &wer, const QJsonArray &zeilen);
 
 // Ein Digi in der Übersicht.

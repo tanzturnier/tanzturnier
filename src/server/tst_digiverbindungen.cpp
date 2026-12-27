@@ -195,6 +195,15 @@ QString melde(Rechner &r, const QString &schein, bool ersetzen = false)
 class TstDigiVerbindungen : public QObject {
     Q_OBJECT
 private slots:
+    void cleanup() { Flugschreiber::beende(); } // auch nach einem Fehlschlag, sonst scheitert der nächste Test mit
+
+    void adressenImProtokoll()
+    {
+        QCOMPARE(lesbareAdresse(QHostAddress("::ffff:192.168.1.5")), QStringLiteral("192.168.1.5"));
+        QCOMPARE(lesbareAdresse(QHostAddress("192.168.1.5")), QStringLiteral("192.168.1.5"));
+        QCOMPARE(lesbareAdresse(QHostAddress("fe80::1")), QStringLiteral("fe80::1"));
+    }
+
     void initTestCase()
     {
         if (!QSslSocket::supportsSsl())

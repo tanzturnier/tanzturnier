@@ -41,6 +41,13 @@ QString digiKennung(const QString &digi, const QString &geheimnis)
     return digi + QLatin1Char('-') + QString::fromLatin1(h.toHex().left(16));
 }
 
+QString lesbareAdresse(const QHostAddress &a)
+{
+    bool v4 = false;
+    const QHostAddress kurz(a.toIPv4Address(&v4));
+    return v4 ? kurz.toString() : a.toString();
+}
+
 void vermerkeGeraeteprotokoll(const QString &wer, const QJsonArray &zeilen)
 {
     constexpr int kZeilen = 100, kZeichen = 300;
@@ -113,7 +120,7 @@ void DigiVerbindungen::neueVerbindung()
     while (QWebSocket *s = m_server.nextPendingConnection()) {
         s->setParent(this);
         if (m_sockets.size() >= kHoechstens) {
-            Flugschreiber::vermerke(kKanal, QStringLiteral("Zu viele Verbindungen, abgewiesen: %1").arg(s->peerAddress().toString()));
+            Flugschreiber::vermerke(kKanal, QStringLiteral("Zu viele Verbindungen, abgewiesen: %1").arg(lesbareAdresse(s->peerAddress())));
             s->abort();
             s->deleteLater();
             continue;
@@ -154,7 +161,7 @@ void DigiVerbindungen::empfange(QWebSocket *s, const QString &text)
         const QString geheimnis = o["geraet"].toString();
         const QString digi = kurz(o, "digi", 8);
         if (art != QLatin1String("hallo") || geheimnis.size() < 16 || geheimnis.size() > 128 || digi.isEmpty()) {
-            Flugschreiber::vermerke(kKanal, QStringLiteral("Unverständliche Anmeldung von %1").arg(s->peerAddress().toString()));
+            Flugschreiber::vermerke(kKanal, QStringLiteral("Unverständliche Anmeldung von %1").arg(lesbareAdresse(s->peerAddress())));
             trenne(s);
             return;
         }
@@ -172,7 +179,7 @@ void DigiVerbindungen::empfange(QWebSocket *s, const QString &text)
         daten.remove("geraet"); // das Geheimnis nicht aufheben
         uebernimm(geraet, daten, true);
         Flugschreiber::vermerke(kKanal, QStringLiteral("%1: verbunden von %2, %3, App %4, WLAN %5 %6 %, Akku %7 %")
-                                            .arg(anzeige(geraet), s->peerAddress().toString(), kurz(o, "system", 40), kurz(o, "app", 20), kurz(o, "wlan", 40))
+                                            .arg(anzeige(geraet), lesbareAdresse(s->peerAddress()), kurz(o, "system", 40), kurz(o, "app", 20), kurz(o, "wlan", 40))
                                             .arg(o["signal"].toInt(-1)).arg(o["akku"].toInt(-1)));
         sendeStand(m_digis[geraet], geraet);
         sendePuls(m_digis[geraet], geraet);
