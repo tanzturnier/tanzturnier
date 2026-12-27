@@ -104,6 +104,7 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //                                    Bildschirmfotos der echten Fenster (Sichtprüfung der Systemoptik)
 //   tanzturnier --video-beispiele ORDNER
 //                                    alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
+//   tanzturnier --video-bedienen SOCKEL  Steuerfenster mit Demodaten, von außen bedient (werkzeuge/video-bedienen.py)
 //   tanzturnier --video-messen       Zeichenwege der Videoausgabe (Prozessor, Grafikkarte) prüfen und messen,
 //                                    öffnet dafür für etwa eine halbe Minute Ausgabefenster
 //   tanzturnier --video-signale [bild|takt|ndi|sdi]
@@ -207,6 +208,12 @@ int main(int argc, char *argv[])
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, einstellungen.path());
         return tz::starteVideoPruefstand();
+    }
+    if (const qsizetype b = argumente.indexOf(QStringLiteral("--video-bedienen")); b >= 0 && b + 1 < argumente.size()) {
+        QTemporaryDir einstellungen; // wie beim Prüfstand
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, einstellungen.path());
+        return tz::starteVideoBedienung(argumente.at(b + 1));
     }
     if (const qsizetype s = argumente.indexOf(QStringLiteral("--video-signale")); s >= 0) {
         const QString nur = argumente.value(s + 1);

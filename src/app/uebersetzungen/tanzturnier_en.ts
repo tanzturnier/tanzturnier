@@ -7410,6 +7410,74 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Row: running number</translation>
     </message>
     <message>
+        <source>Aufgabe</source>
+        <translation>Role</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Zeile darüber</source>
+        <translation>Line above</translation>
+    </message>
+    <message>
+        <source>Hervorgehobene Zeile</source>
+        <translation>Highlighted line</translation>
+    </message>
+    <message>
+        <source>Erklärung</source>
+        <translation>Explanation</translation>
+    </message>
+    <message>
+        <source>Veranstaltung</source>
+        <translation>Event</translation>
+    </message>
+    <message>
+        <source>Ort</source>
+        <translation>Venue</translation>
+    </message>
+    <message>
+        <source>Alle Spaltenköpfe</source>
+        <translation>All column headings</translation>
+    </message>
+    <message>
+        <source>Zeile links</source>
+        <translation>Row left</translation>
+    </message>
+    <message>
+        <source>Zeile Mitte</source>
+        <translation>Row centre</translation>
+    </message>
+    <message>
+        <source>Zeile rechts</source>
+        <translation>Row right</translation>
+    </message>
+    <message>
+        <source>Zeile rechts unten</source>
+        <translation>Row bottom right</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Nation</translation>
+    </message>
+    <message>
+        <source>Alle Zahlen</source>
+        <translation>All numbers</translation>
+    </message>
+    <message>
+        <source>Laufende Nummer</source>
+        <translation>Consecutive number</translation>
+    </message>
+    <message>
+        <source>Zahl %1</source>
+        <translation>Number %1</translation>
+    </message>
+    <message>
+        <source>Spaltenkopf %1</source>
+        <translation>Column heading %1</translation>
+    </message>
+    <message>
         <source>Baustein (mitgelieferte Einblendung)</source>
         <translation>Building block (built-in graphic)</translation>
     </message>
@@ -7474,10 +7542,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Name</translation>
     </message>
     <message>
-        <source>Zweite Zeile</source>
-        <translation>Second line</translation>
-    </message>
-    <message>
         <source>Tafel</source>
         <translation>Board</translation>
     </message>
@@ -7488,6 +7552,22 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Feld</source>
         <translation>Box</translation>
+    </message>
+    <message>
+        <source>Name (mit Flagge)</source>
+        <translation>Name (with flag)</translation>
+    </message>
+    <message>
+        <source>Verein, Zusatz (mit Flagge)</source>
+        <translation>Club, addition (with flag)</translation>
+    </message>
+    <message>
+        <source>Name (ohne Flagge)</source>
+        <translation>Name (without flag)</translation>
+    </message>
+    <message>
+        <source>Verein, Zusatz (ohne Flagge)</source>
+        <translation>Club, addition (without flag)</translation>
     </message>
     <message>
         <source>Zeile</source>
@@ -7630,20 +7710,8 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Line, start</translation>
     </message>
     <message>
-        <source>Name neben der Flagge</source>
-        <translation>Name next to the flag</translation>
-    </message>
-    <message>
-        <source>Zweite Zeile neben der Flagge</source>
-        <translation>Second line next to the flag</translation>
-    </message>
-    <message>
         <source>Die Schrift „%1“ fehlt auf diesem Rechner; gezeichnet wird mit der mitgelieferten Schrift.</source>
         <translation>The font “%1” is missing on this computer; the built-in font is used instead.</translation>
-    </message>
-    <message>
-        <source>Die Schrift „%1“ ist nicht in der Vorlage enthalten und fehlt auf einem anderen Rechner vielleicht. „Schriftdatei laden“ im Reiter „Stil“ nimmt sie auf.</source>
-        <translation>The font “%1” is not embedded in the template and may be missing on another computer. “Load font file” on the “Style” tab embeds it.</translation>
     </message>
     <message>
         <source>Ein Bild der Vorlage fehlt; an seiner Stelle bleibt das Bild leer.</source>
@@ -7724,6 +7792,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Endrunde · Tanz 2 von 5</source>
         <translation>Final · dance 2 of 5</translation>
+    </message>
+    <message>
+        <source>Hier ist mit der Schrift „%1“ alles in Ordnung. Auf einem Rechner ohne diese Schrift erscheint stattdessen die mitgelieferte.</source>
+        <translation>Here everything is fine with the font “%1”. On a computer without this font, the built-in one appears instead.</translation>
     </message>
     <message>
         <source>„%1“ steht unter der letzten Zeile und passt bei %2 Zeilen nicht mehr ins Bild.</source>
@@ -21517,10 +21589,6 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
 <context>
     <name>tz::VideoEditor</name>
     <message>
-        <source>Feste Farbe</source>
-        <translation>Fixed colour</translation>
-    </message>
-    <message>
         <source>Balken links</source>
         <translation>Bar left</translation>
     </message>
@@ -21529,24 +21597,8 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
         <translation>Bar right</translation>
     </message>
     <message>
-        <source>Akzent</source>
-        <translation>Accent</translation>
-    </message>
-    <message>
         <source>Schrift</source>
         <translation>Font</translation>
-    </message>
-    <message>
-        <source>Dunkel</source>
-        <translation>Dark</translation>
-    </message>
-    <message>
-        <source>Farbe des Platzes</source>
-        <translation>Colour of the place</translation>
-    </message>
-    <message>
-        <source>Schrift auf Platzfarbe</source>
-        <translation>Text on place colour</translation>
     </message>
     <message>
         <source>Farben des Stils ändern sich mit, wenn der Stil geändert wird.
@@ -21587,6 +21639,10 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
         <translation>Canvas background</translation>
     </message>
     <message>
+        <source>Nur zum Ansehen hier im Editor; auf Sendung steht dahinter das Kamerabild.</source>
+        <translation>Only for viewing here in the editor; on air, the camera picture is behind it.</translation>
+    </message>
+    <message>
         <source>Durchsichtig</source>
         <translation>Transparent</translation>
     </message>
@@ -21619,6 +21675,10 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
         <translation>Sample data with very long names: shows whether text shrinks or is truncated</translation>
     </message>
     <message>
+        <source>Hintergrund:</source>
+        <translation>Background:</translation>
+    </message>
+    <message>
         <source>Element</source>
         <translation>Element</translation>
     </message>
@@ -21641,10 +21701,6 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>&amp;Wiederholen</source>
         <translation>&amp;Redo</translation>
-    </message>
-    <message>
-        <source>Übernehmen</source>
-        <translation>Apply</translation>
     </message>
     <message>
         <source>Vorlagen in die Veranstaltung übernehmen und die gezeigte wählen</source>
@@ -21723,6 +21779,10 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
         <translation>Save video template</translation>
     </message>
     <message>
+        <source>✓ Gespeichert: %1</source>
+        <translation>✓ Saved: %1</translation>
+    </message>
+    <message>
         <source>&amp;Einblendungen</source>
         <translation>&amp;Graphics</translation>
     </message>
@@ -21731,12 +21791,20 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
         <translation>A dot after the name: this graphic has its own layout in the template.</translation>
     </message>
     <message>
-        <source>E&amp;lemente (vorn zuerst)</source>
-        <translation>E&amp;lements (front first)</translation>
-    </message>
-    <message>
         <source>Hinzufügen</source>
         <translation>Add</translation>
+    </message>
+    <message>
+        <source>Text mit farbigem Hintergrund</source>
+        <translation>Text with coloured background</translation>
+    </message>
+    <message>
+        <source>Farbige Fläche</source>
+        <translation>Coloured area</translation>
+    </message>
+    <message>
+        <source>Bild …</source>
+        <translation>Image …</translation>
     </message>
     <message>
         <source>Bild wählen</source>
@@ -21745,6 +21813,14 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Bilder (*.png *.jpg *.jpeg *.bmp *.webp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp *.webp)</translation>
+    </message>
+    <message>
+        <source>Flagge des Paars</source>
+        <translation>Flag of the couple</translation>
+    </message>
+    <message>
+        <source>Logo aus dem Reiter „Stil“</source>
+        <translation>Logo from the “Style” tab</translation>
     </message>
     <message>
         <source>Entfernen</source>
@@ -21761,6 +21837,20 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Nach hinten</source>
         <translation>Send backward</translation>
+    </message>
+    <message>
+        <source>Gewähltes Element noch einmal, leicht versetzt (%1)</source>
+        <translation>The selected element once more, slightly offset (%1)</translation>
+    </message>
+    <message>
+        <source>Gewähltes Element merken (%1), um es hier, in einer anderen Einblendung
+oder in einer anderen Vorlage einzufügen</source>
+        <translation>Remember the selected element (%1) to paste it here, in another graphic
+or in another template</translation>
+    </message>
+    <message>
+        <source>Gemerktes Element in diese Einblendung einfügen (%1)</source>
+        <translation>Paste the remembered element into this graphic (%1)</translation>
     </message>
     <message>
         <source>Name in der Liste</source>
@@ -21853,24 +21943,12 @@ not with a key colour.</translation>
         <translation>Rounded corners:</translation>
     </message>
     <message>
-        <source>Fester Text und Platzhalter in geschweiften Klammern, zum Beispiel „Nr. {kennung}“</source>
-        <translation>Fixed text and placeholders in curly brackets, for example “No. {kennung}”</translation>
-    </message>
-    <message>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message>
         <source>Text:</source>
         <translation>Text:</translation>
-    </message>
-    <message>
-        <source>Platzhalter einfügen</source>
-        <translation>Insert placeholder</translation>
-    </message>
-    <message>
-        <source>Schrift des Stils</source>
-        <translation>Font of the style</translation>
     </message>
     <message>
         <source>Schrift des Textes</source>
@@ -21991,6 +22069,14 @@ form of the name, and only then truncates with “…”.</translation>
         <translation>Fit:</translation>
     </message>
     <message>
+        <source>Weitere Einstellungen</source>
+        <translation>More settings</translation>
+    </message>
+    <message>
+        <source>Mindestbreite:</source>
+        <translation>Minimum width:</translation>
+    </message>
+    <message>
         <source>immer</source>
         <translation>always</translation>
     </message>
@@ -22025,12 +22111,61 @@ Placeholders such as {links}, {mitte} and {rechts} then refer to that row.</tran
         <translation>Per row</translation>
     </message>
     <message>
-        <source>Der Auftritt des gewählten Elements. Beim Abgang läuft dieselbe Bewegung schnell rückwärts. Der Baustein bringt seine eigene Bewegung mit.</source>
-        <translation>The in-animation of the selected element. On the way out the same animation runs backwards quickly. The building block brings its own animation.</translation>
+        <source>Mit diesen Beispieldaten nicht zu sehen; erscheint auf Sendung, wenn es passt (etwa mit Flagge oder Logo).</source>
+        <translation>Not visible with this sample data; appears on air when it applies (for example with a flag or logo).</translation>
+    </message>
+    <message>
+        <source>„%1“ ist in dieser Vorlage angepasst.</source>
+        <translation>“%1” is customised in this template.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Teile sind gemeinsam gewählt. Im Bild lassen sie sich zusammen verschieben und in der Größe ändern, im Reiter „Bewegung“ zusammen bewegen.
+
+Um Text, Farbe oder Schrift eines Teils zu ändern, klicken Sie dieses Teil im Bild noch einmal an oder wählen es links in der Liste.</source>
+        <translation>
+            <numerusform>%n part is selected. In the picture it can be moved and resized, and animated in the “Animation” tab.
+
+To change the text, colour or font of a part, click this part in the picture once more or select it in the list on the left.</numerusform>
+            <numerusform>%n parts are selected together. In the picture they can be moved and resized together, and animated together in the “Animation” tab.
+
+To change the text, colour or font of one part, click this part in the picture once more or select it in the list on the left.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Das ist die mitgelieferte Einblendung als Ganzes. Name, Verein, Balken und Schriftgrößen lassen sich einzeln ändern, sobald sie zerlegt ist: Knopf über dem Bild.
+</source>
+        <translation>This is the built-in graphic as a whole. Name, club, bar and font sizes can be changed individually once it is split up: button above the picture.
+</translation>
+    </message>
+    <message>
+        <source>Nichts gewählt. Klicken Sie im Bild auf das, was Sie ändern möchten.
+
+Farben, Schrift und Logo aller Einblendungen stehen im Reiter „Stil“.</source>
+        <translation>Nothing selected. Click what you want to change in the picture.
+
+Colours, font and logo of all graphics are in the “Style” tab.</translation>
+    </message>
+    <message>
+        <source>Angabe aus dem Turnier einsetzen …</source>
+        <translation>Insert tournament data …</translation>
+    </message>
+    <message>
+        <source>Hinweis zur Übertragung: Hier sind Ränder weich oder Teile durchscheinend (auch Schrift ohne Fläche dahinter). Blendet Ihr Streamingprogramm eine Grundfarbe aus (Key-Farbe), bleibt dort ein farbiger Saum; eine Fläche dahinter hilft. Über NDI oder SDI ist alles in Ordnung.</source>
+        <translation>Note on transmission: some edges here are soft or some parts are see-through (including text without an area behind it). If your streaming software removes a base colour (key colour), a coloured fringe remains there; an area behind it helps. Via NDI or SDI everything is fine.</translation>
     </message>
     <message>
         <source>keine</source>
         <translation>none</translation>
+    </message>
+    <message>
+        <source>Fester Text und Platzhalter in geschweiften Klammern, zum Beispiel „Nr. {Startnummer}“</source>
+        <translation>Fixed text and placeholders in curly brackets, for example “No. {Start number}”</translation>
+    </message>
+    <message>
+        <source>Für einen Text, der nur {Alle Zahlen} oder {Alle Spaltenköpfe} enthält: Keine Spalte wird breiter als dieser Wert.
+Bei wenigen Spalten stehen sie dann nach der Ausrichtung links, mittig oder rechts im Feld.</source>
+        <translation>For a text that contains only {All numbers} or {All column headings}: no column becomes wider than this value.
+With few columns they then stand left, centred or right in the box, according to the alignment.</translation>
     </message>
     <message>
         <source>aufwischen</source>
@@ -22043,10 +22178,6 @@ Placeholders such as {links}, {mitte} and {rechts} then refer to that row.</tran
     <message>
         <source>einblenden</source>
         <translation>fade in</translation>
-    </message>
-    <message>
-        <source>frei (Stützpunkte)</source>
-        <translation>free (keyframes)</translation>
     </message>
     <message>
         <source>Aufwischen und Hereinschieben bewegen nur deckende Flächen und gehen auch über eine Key-Farbe.
@@ -22157,34 +22288,12 @@ direction. In between, the element moves with the chosen easing.</translation>
         <translation>Remove keyframe</translation>
     </message>
     <message>
-        <source>Eigenes Layout beginnen</source>
-        <translation>Start a custom layout</translation>
-    </message>
-    <message>
-        <source>Die mitgelieferte Einblendung bleibt als Baustein stehen. Sie lässt sich verschieben und in der Größe ändern,
-davor und dahinter kommen eigene Flächen, Bilder und Texte.</source>
-        <translation>The built-in graphic stays as a building block. It can be moved and resized,
-with your own areas, images and texts in front of and behind it.</translation>
-    </message>
-    <message>
-        <source>Aus einzelnen Elementen aufbauen</source>
-        <translation>Build from single elements</translation>
-    </message>
-    <message>
-        <source>Ersetzt die mitgelieferte Einblendung durch einzelne Flächen und Texte mit Platzhaltern,
-die sich frei setzen lassen. Wertung, Zwischenstand und Punkte im Tanz behalten den Baustein,
-weil ihre Zahlenspalten vom Turnier abhängen.</source>
-        <translation>Replaces the built-in graphic with single areas and texts with placeholders
-that can be placed freely. Marks, standings and scores per dance keep the building block
-because their columns depend on the competition.</translation>
-    </message>
-    <message>
         <source>Zurück zum Auslieferungszustand</source>
         <translation>Back to the factory design</translation>
     </message>
     <message>
-        <source>Elemente „je Zeile“</source>
-        <translation>Elements “per row”</translation>
+        <source>Danach sind Balken, Name, Verein und die übrigen Teile einzeln zu ändern: Größe, Farbe, Schrift, Inhalt. Lage und eigene Ergänzungen bleiben, und als Gruppe lässt sich alles weiter gemeinsam verschieben.</source>
+        <translation>After that, bar, name, club and the other parts can be changed individually: size, colour, font, content. Position and your own additions are kept, and as a group everything can still be moved together.</translation>
     </message>
     <message>
         <source>nie</source>
@@ -22249,6 +22358,10 @@ because their columns depend on the competition.</translation>
     <message>
         <source>Schrift der Einblendungen</source>
         <translation>Font of the graphics</translation>
+    </message>
+    <message>
+        <source>Schriftart:</source>
+        <translation>Font:</translation>
     </message>
     <message>
         <source>Schriftdatei laden …</source>
@@ -22317,35 +22430,12 @@ please check yourself whether the font licence allows that.</translation>
         <translation> (per row)</translation>
     </message>
     <message>
-        <source>Durch einzelne Elemente ersetzen</source>
-        <translation>Replace with single elements</translation>
-    </message>
-    <message>
         <source>Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.</source>
         <translation>The factory design cannot be changed. “New” creates a template that looks the same.</translation>
-    </message>
-    <message numerus="yes">
-        <source>„%1“ hat in dieser Vorlage ein eigenes Layout mit %n Element(en).</source>
-        <translation>
-            <numerusform>“%1” has its own layout with %n element in this template.</numerusform>
-            <numerusform>“%1” has its own layout with %n elements in this template.</numerusform>
-        </translation>
     </message>
     <message>
         <source>„%1“ sieht aus wie im Auslieferungszustand, mit den Farben und der Schrift des Stils.</source>
         <translation>“%1” looks like the factory design, with the colours and font of the style.</translation>
-    </message>
-    <message>
-        <source>Diese Einblendung hat noch kein eigenes Layout. Im Reiter „Einblendung“ lässt sich eines beginnen; Farben, Schrift und Logo stehen im Reiter „Stil“.</source>
-        <translation>This graphic has no layout of its own yet. You can start one on the “Graphic” tab; colours, font and logo are on the “Style” tab.</translation>
-    </message>
-    <message>
-        <source>Kein Element gewählt. In die Zeichenfläche oder in die Liste links klicken.</source>
-        <translation>No element selected. Click in the canvas or in the list on the left.</translation>
-    </message>
-    <message>
-        <source>Platzhalter einfügen …</source>
-        <translation>Insert placeholder …</translation>
     </message>
     <message>
         <source>  – hier: %1</source>
@@ -22358,6 +22448,10 @@ please check yourself whether the font licence allows that.</translation>
     <message>
         <source>Zeile hervorgehoben</source>
         <translation>Row highlighted</translation>
+    </message>
+    <message>
+        <source>Das Programm setzt hier ein: %1</source>
+        <translation>The program inserts here: %1</translation>
     </message>
     <message>
         <source>gleichmäßig</source>
@@ -22374,14 +22468,6 @@ please check yourself whether the font licence allows that.</translation>
     <message>
         <source>weich</source>
         <translation>ease in and out</translation>
-    </message>
-    <message>
-        <source>aus dem Steuerfenster</source>
-        <translation>from the control window</translation>
-    </message>
-    <message>
-        <source>%1 × %2 Bildpunkte</source>
-        <translation>%1 × %2 pixels</translation>
     </message>
     <message>
         <source>Neue Vorlage</source>
@@ -22440,8 +22526,76 @@ please check yourself whether the font licence allows that.</translation>
         <translation>Layer</translation>
     </message>
     <message>
+        <source>Gruppieren</source>
+        <translation>Group</translation>
+    </message>
+    <message>
+        <source>Gruppierung aufheben</source>
+        <translation>Ungroup</translation>
+    </message>
+    <message>
         <source>Lage</source>
         <translation>Position</translation>
+    </message>
+    <message>
+        <source>In Teile zerlegen</source>
+        <translation>Split into parts</translation>
+    </message>
+    <message>
+        <source>Hintergrund</source>
+        <translation>Background</translation>
+    </message>
+    <message>
+        <source>Wie soll Ihre Vorlage heißen?</source>
+        <translation>What should your template be called?</translation>
+    </message>
+    <message>
+        <source>Das ist das mitgelieferte Aussehen; es bleibt immer erhalten. Für ein eigenes legen Sie eine Vorlage an, die genauso beginnt.</source>
+        <translation>This is the built-in look; it is always kept. For your own, create a template that starts out exactly like it.</translation>
+    </message>
+    <message>
+        <source>Neue Vorlage …</source>
+        <translation>New template …</translation>
+    </message>
+    <message>
+        <source>Farben und Schrift kommen aus dem Reiter „Stil“. Für mehr zerlegen Sie dieses Stück in seine Teile.</source>
+        <translation>Colours and font come from the “Style” tab. For more, split this piece into its parts.</translation>
+    </message>
+    <message>
+        <source>Klicken Sie im Bild an, was Sie verschieben oder ändern möchten. „Hinzufügen“ links unten bringt Texte und Bilder dazu. Farben, Schrift und Logo für alle Einblendungen: Reiter „Stil“.</source>
+        <translation>In the picture, click what you want to move or change. “Add” at the bottom left adds texts and images. Colours, font and logo for all graphics: “Style” tab.</translation>
+    </message>
+    <message>
+        <source>Eine ganze Gruppe ist gewählt: Ziehen verschiebt sie, die gelben Ecken ändern die Größe. Um nur ein Teil zu ändern, etwa den Namen, klicken Sie es jetzt noch einmal an.</source>
+        <translation>A whole group is selected: dragging moves it, the yellow corners change its size. To change only one part, such as the name, click it once more now.</translation>
+    </message>
+    <message>
+        <source>Mehrere Teile sind gewählt: Ziehen verschiebt sie zusammen. Als Gruppe bleiben sie auch später zusammen.</source>
+        <translation>Several parts are selected: dragging moves them together. As a group they also stay together later.</translation>
+    </message>
+    <message>
+        <source>Gruppe auflösen</source>
+        <translation>Ungroup</translation>
+    </message>
+    <message>
+        <source>Die ganze Einblendung ist gewählt: Ziehen verschiebt sie, die gelben Ecken ändern die Größe. Um Name, Verein oder Balken einzeln zu ändern, zerlegen Sie sie in ihre Teile; Lage und Ergänzungen bleiben.</source>
+        <translation>The whole graphic is selected: dragging moves it, the yellow corners change its size. To change name, club or bar individually, split it into its parts; position and additions are kept.</translation>
+    </message>
+    <message>
+        <source>Gewählt: %1. Ziehen verschiebt, die gelben Ecken ändern die Größe, rechts stehen die Eigenschaften.</source>
+        <translation>Selected: %1. Dragging moves it, the yellow corners change its size, its properties are on the right.</translation>
+    </message>
+    <message>
+        <source>Ein Doppelklick ändert den Text.</source>
+        <translation>Double-click to change the text.</translation>
+    </message>
+    <message>
+        <source>Das Teil gibt es in zwei Fassungen (etwa mit und ohne Flagge); Änderungen gelten für beide.</source>
+        <translation>This part exists in two versions (for example with and without flag); changes apply to both.</translation>
+    </message>
+    <message>
+        <source>Ganze Gruppe wählen</source>
+        <translation>Select whole group</translation>
     </message>
     <message>
         <source>Stützpunkte</source>
@@ -22450,10 +22604,6 @@ please check yourself whether the font licence allows that.</translation>
     <message>
         <source>&amp;Anhalten</source>
         <translation>&amp;Stop</translation>
-    </message>
-    <message>
-        <source>Halbdurchsichtig: Diese Einblendung geht sauber nur über NDI oder über SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume.</source>
-        <translation>Semi-transparent: this graphic only goes out cleanly over NDI or SDI with key and fill. A key colour would leave colour fringes.</translation>
     </message>
     <message>
         <source>Über den Sicherheitsrand (gelb) hinaus: %1. Am Rand schneiden manche Bildschirme ab.</source>
@@ -22472,6 +22622,122 @@ please check yourself whether the font licence allows that.</translation>
         <translation>Placeholder of the condition</translation>
     </message>
     <message>
+        <source>Eigene Farbe</source>
+        <translation>Custom colour</translation>
+    </message>
+    <message>
+        <source>Stil: Balken links</source>
+        <translation>Style: bar left</translation>
+    </message>
+    <message>
+        <source>Stil: Balken rechts</source>
+        <translation>Style: bar right</translation>
+    </message>
+    <message>
+        <source>Stil: Akzent</source>
+        <translation>Style: accent</translation>
+    </message>
+    <message>
+        <source>Stil: Schrift</source>
+        <translation>Style: text</translation>
+    </message>
+    <message>
+        <source>Stil: Schrift, blasser</source>
+        <translation>Style: text, paler</translation>
+    </message>
+    <message>
+        <source>Stil: Dunkel</source>
+        <translation>Style: dark</translation>
+    </message>
+    <message>
+        <source>Stil: Zeile, heller</source>
+        <translation>Style: row, lighter</translation>
+    </message>
+    <message>
+        <source>Stil: Zeile, hervorgehoben</source>
+        <translation>Style: row, highlighted</translation>
+    </message>
+    <message>
+        <source>Stil: Platte des Logos</source>
+        <translation>Style: plate of the logo</translation>
+    </message>
+    <message>
+        <source>Stil: Farbe des Platzes</source>
+        <translation>Style: colour of the place</translation>
+    </message>
+    <message>
+        <source>Stil: Schrift auf Platzfarbe</source>
+        <translation>Style: text on place colour</translation>
+    </message>
+    <message>
+        <source>Übernehmen und schließen</source>
+        <translation>Apply and close</translation>
+    </message>
+    <message>
+        <source>E&amp;lemente dieser Einblendung (vorn zuerst)</source>
+        <translation>E&amp;lements of this graphic (front first)</translation>
+    </message>
+    <message>
+        <source>Angabe aus dem Turnier einsetzen</source>
+        <translation>Insert tournament data</translation>
+    </message>
+    <message>
+        <source>Setzt eine Angabe ein, die das Programm auf Sendung selbst ausfüllt, etwa Name oder Uhrzeit.
+Im Textfeld steht dafür ein Wort in geschweiften Klammern.</source>
+        <translation>Inserts data that the program fills in by itself on air, such as name or time.
+In the text field it is shown as a word in curly brackets.</translation>
+    </message>
+    <message>
+        <source>Ihr Text</source>
+        <translation>Your text</translation>
+    </message>
+    <message>
+        <source>Schrift wie im Stil</source>
+        <translation>Font as in the style</translation>
+    </message>
+    <message>
+        <source>Der Auftritt des gewählten Elements. Beim Abgang läuft dieselbe Bewegung schnell rückwärts. Die mitgelieferte Einblendung bringt ihre eigene Bewegung mit.</source>
+        <translation>How the selected element animates in. When it goes off, the same animation runs quickly in reverse. The built-in graphic brings its own animation.</translation>
+    </message>
+    <message>
+        <source>frei (für Geübte)</source>
+        <translation>free (for experienced users)</translation>
+    </message>
+    <message>
+        <source>Als Ganzes verschieben und ergänzen</source>
+        <translation>Move as a whole and add to it</translation>
+    </message>
+    <message>
+        <source>In einzelne Teile zerlegen</source>
+        <translation>Split into individual parts</translation>
+    </message>
+    <message>
+        <source>Die Einblendung bleibt, wie sie ist; sie lässt sich verschieben und in der Größe ändern, eigene Texte und Bilder kommen dazu. Dasselbe geschieht, wenn Sie die Einblendung im Bild anklicken.</source>
+        <translation>The graphic stays as it is; it can be moved and resized, and your own texts and images can be added. The same happens when you click the graphic in the picture.</translation>
+    </message>
+    <message>
+        <source>Entfernt alles, was Sie an dieser Einblendung geändert haben. Farben, Schrift und Logo aus dem Reiter „Stil“ bleiben.</source>
+        <translation>Removes everything you have changed on this graphic. Colours, font and logo from the “Style” tab are kept.</translation>
+    </message>
+    <message>
+        <source>Aufbau einer anderen Einblendung hierher kopieren</source>
+        <translation>Copy the structure of another graphic here</translation>
+    </message>
+    <message>
+        <source>Einblendung, deren Aufbau kopiert wird</source>
+        <translation>Graphic whose structure is copied</translation>
+    </message>
+    <message>
+        <source>Ersetzt den Aufbau dieser Einblendung durch den der gewählten. Sinnvoll zwischen Einblendungen derselben Art,
+etwa von „Paar“ nach „Offizielle“ oder von „Ergebnis“ nach „Ausgeschiedene“.</source>
+        <translation>Replaces the structure of this graphic with that of the chosen one. Useful between graphics of the same kind,
+for example from “Couple” to “Officials” or from “Result” to “Eliminated”.</translation>
+    </message>
+    <message>
+        <source>Abstand der Zeilen in der Liste</source>
+        <translation>Spacing of the rows in the list</translation>
+    </message>
+    <message>
         <source>letzte Zeile zuerst</source>
         <translation>last row first</translation>
     </message>
@@ -22482,22 +22748,6 @@ please check yourself whether the font licence allows that.</translation>
     <message>
         <source>Reihenfolge</source>
         <translation>Order</translation>
-    </message>
-    <message>
-        <source>Schrift, blasser</source>
-        <translation>Text, paler</translation>
-    </message>
-    <message>
-        <source>Zeile, heller</source>
-        <translation>Row, lighter</translation>
-    </message>
-    <message>
-        <source>Zeile, hervorgehoben</source>
-        <translation>Row, highlighted</translation>
-    </message>
-    <message>
-        <source>Platte des Logos</source>
-        <translation>Logo plate</translation>
     </message>
     <message>
         <source>Zeilen wie Demo</source>
@@ -22530,22 +22780,8 @@ where the program shows them next to this graphic: this reveals what is in their
         <translation>Duplicate</translation>
     </message>
     <message>
-        <source>Gewähltes Element noch einmal, leicht versetzt (Strg+D)</source>
-        <translation>Selected element once more, slightly offset (Ctrl+D)</translation>
-    </message>
-    <message>
-        <source>Gewähltes Element merken (Strg+C), um es hier, in einer anderen Einblendung
-oder in einer anderen Vorlage einzufügen</source>
-        <translation>Remember the selected element (Ctrl+C) to paste it here, into another graphic
-or into another template</translation>
-    </message>
-    <message>
         <source>Einfügen</source>
         <translation>Paste</translation>
-    </message>
-    <message>
-        <source>Gemerktes Element in diese Einblendung einfügen (Strg+V)</source>
-        <translation>Paste the remembered element into this graphic (Ctrl+V)</translation>
     </message>
     <message>
         <source>unter der letzten Zeile</source>
@@ -22562,18 +22798,8 @@ that moves with the length of the list. It is placed at the position of the firs
         <translation>Below the last row</translation>
     </message>
     <message>
-        <source>Einblendung, deren Layout übernommen wird</source>
-        <translation>Graphic whose layout is taken over</translation>
-    </message>
-    <message>
         <source>Layout übernehmen</source>
         <translation>Take over layout</translation>
-    </message>
-    <message>
-        <source>Ersetzt das Layout dieser Einblendung durch das der gewählten. Sinnvoll zwischen Einblendungen derselben Art,
-etwa von „Paar“ nach „Offizieller“ oder von „Ergebnis“ nach „Ausgeschiedene“.</source>
-        <translation>Replaces the layout of this graphic with that of the selected one. Useful between graphics of the same kind,
-e.g. from “Couple” to “Official” or from “Result” to “Eliminated”.</translation>
     </message>
     <message>
         <source>jede zweite Zeile</source>
@@ -22582,6 +22808,18 @@ e.g. from “Couple” to “Official” or from “Result” to “Eliminated�
     <message>
         <source>Logo vorhanden</source>
         <translation>logo present</translation>
+    </message>
+    <message>
+        <source>noch keines</source>
+        <translation>none yet</translation>
+    </message>
+    <message>
+        <source>das aus dem Fenster „Videoausgabe“</source>
+        <translation>the one from the “Video output” window</translation>
+    </message>
+    <message>
+        <source>eigenes, %1 × %2 Bildpunkte</source>
+        <translation>custom, %1 × %2 pixels</translation>
     </message>
     <message>
         <source>Element duplizieren</source>
@@ -22606,22 +22844,12 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <translation>Width follows text</translation>
     </message>
     <message>
-        <source>Schmal bis:</source>
-        <translation>Narrow down to:</translation>
-    </message>
-    <message>
         <source>Flaggen in der Liste</source>
         <translation>Flags in the list</translation>
     </message>
     <message>
         <source>ganzes Feld</source>
         <translation>whole field</translation>
-    </message>
-    <message>
-        <source>Für einen Text, der nur {werte} oder {spalten} enthält: Keine Spalte wird breiter als dieser Wert.
-Bei wenigen Spalten stehen sie dann nach der Ausrichtung links, mittig oder rechts im Feld.</source>
-        <translation>For a text that contains only {werte} or {spalten}: no column becomes wider than this value.
-With few columns they then sit left, centred or right in the field, following the alignment.</translation>
     </message>
     <message>
         <source>Spaltenbreite</source>

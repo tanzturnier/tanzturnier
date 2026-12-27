@@ -27,6 +27,7 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <functional>
 #include <cmath>
 
 namespace tz {
@@ -168,12 +169,18 @@ QJsonObject json(const Vorlagenelement &e)
         o["nur"] = kBedingung[static_cast<int>(e.bedingung)];
         o["nurFeld"] = e.bedingungFeld;
     }
+    if (!e.gruppe.isEmpty())
+        o["gruppe"] = e.gruppe;
+    if (!e.fassung.isEmpty())
+        o["fassung"] = e.fassung;
     if (e.jeZeile)
         o["jeZeile"] = true;
     if (e.nachZeilen)
         o["nachZeilen"] = true;
     if (e.art == Elementart::Flaeche && e.mindestbreite > 0)
         o["mindestbreite"] = e.mindestbreite;
+    if (!e.folgt.isEmpty())
+        o["folgt"] = e.folgt;
     o["bewegung"] = kBewegung[static_cast<int>(e.bewegung)];
     if (e.bewegung == Bewegungsart::Frei) {
         QJsonArray k;
@@ -220,6 +227,9 @@ Vorlagenelement element(const QJsonObject &o)
     e.einpassen = static_cast<Einpassen>(index(kEinpassen, o["einpassen"].toString(), 0));
     e.bedingung = static_cast<Zeigebedingung>(index(kBedingung, o["nur"].toString(), 0));
     e.bedingungFeld = o["nurFeld"].toString();
+    e.gruppe = o["gruppe"].toString();
+    e.fassung = o["fassung"].toString();
+    e.folgt = o["folgt"].toString();
     e.jeZeile = o["jeZeile"].toBool();
     e.nachZeilen = !e.jeZeile && o["nachZeilen"].toBool();
     if (e.art == Elementart::Flaeche)
@@ -784,6 +794,75 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
     return p;
 }
 
+QString platzhalterKlarname(const QString &name, Videobild b)
+{
+    const bool paar = b == Videobild::Paar || b == Videobild::KissAndCry || b == Videobild::Siegerehrung;
+    if (name == QLatin1String("titel")) return paar || b == Videobild::Offizieller ? tr("Name") : tr("Überschrift");
+    if (name == QLatin1String("untertitel")) return paar ? tr("Verein") : b == Videobild::Offizieller ? tr("Aufgabe") : tr("Unterzeile");
+    if (name == QLatin1String("kennung"))
+        return b == Videobild::Siegerehrung ? tr("Platz") : paar ? tr("Startnummer") : b == Videobild::AlsNaechstes ? tr("Beginn") : tr("Feld links");
+    if (name == QLatin1String("oberzeile")) return tr("Zeile darüber");
+    if (name == QLatin1String("hervorgehoben")) return tr("Hervorgehobene Zeile");
+    if (name == QLatin1String("legende")) return tr("Erklärung");
+    if (name == QLatin1String("turnier")) return tr("Turnier");
+    if (name == QLatin1String("runde")) return tr("Runde");
+    if (name == QLatin1String("tanz")) return tr("Tanz");
+    if (name == QLatin1String("veranstaltung")) return tr("Veranstaltung");
+    if (name == QLatin1String("ort")) return tr("Ort");
+    if (name == QLatin1String("uhrzeit")) return tr("Uhrzeit");
+    if (name == QLatin1String("datum")) return tr("Datum");
+    if (name == QLatin1String("spalten")) return tr("Alle Spaltenköpfe");
+    if (name == QLatin1String("links")) return tr("Zeile links");
+    if (name == QLatin1String("mitte")) return tr("Zeile Mitte");
+    if (name == QLatin1String("rechts")) return tr("Zeile rechts");
+    if (name == QLatin1String("rechtsUnten")) return tr("Zeile rechts unten");
+    if (name == QLatin1String("kuerzel")) return tr("Nation");
+    if (name == QLatin1String("werte")) return tr("Alle Zahlen");
+    if (name == QLatin1String("nr")) return tr("Laufende Nummer");
+    static const QRegularExpression nummer(QStringLiteral("^(spalte|wert)(\\d{1,2})$"));
+    if (const auto m = nummer.match(name); m.hasMatch())
+        return (m.captured(1) == QLatin1String("wert") ? tr("Zahl %1") : tr("Spaltenkopf %1")).arg(m.captured(2));
+    return name;
+}
+
+namespace {
+
+QString klammernErsetzt(const QString &text, const std::function<QString(const QString &)> &f)
+{
+    static const QRegularExpression klammer(QStringLiteral("\\{([^{}]+)\\}"));
+    QString aus;
+    qsizetype ende = 0;
+    for (auto it = klammer.globalMatch(text); it.hasNext();) {
+        const auto m = it.next();
+        aus += QStringView(text).mid(ende, m.capturedStart() - ende);
+        aus += QLatin1Char('{') + f(m.captured(1)) + QLatin1Char('}');
+        ende = m.capturedEnd();
+    }
+    return aus + QStringView(text).mid(ende);
+}
+
+} // namespace
+
+QString mitKlarnamen(const QString &text, Videobild b)
+{
+    return klammernErsetzt(text, [b](const QString &n) { return platzhalterKlarname(n, b); });
+}
+
+QString ohneKlarnamen(const QString &text, Videobild b)
+{
+    QStringList namen;
+    for (const Platzhalter &p : vorlagenPlatzhalter(true))
+        namen << p.name;
+    for (int i = 1; i <= 20; ++i)
+        namen << QStringLiteral("spalte%1").arg(i) << QStringLiteral("wert%1").arg(i);
+    return klammernErsetzt(text, [&](const QString &n) {
+        for (const QString &x : std::as_const(namen))
+            if (n == x || platzhalterKlarname(x, b).compare(n.trimmed(), Qt::CaseInsensitive) == 0)
+                return x;
+        return n;
+    });
+}
+
 int vorlagenzeilen(const Videoszene &s)
 {
     return static_cast<int>(s.form == Videoform::Nummern ? s.nummern.size() : s.zeilen.size());
@@ -1074,6 +1153,13 @@ Vorlagenelement wennLeer(Vorlagenelement e, const QString &feld)
     return e;
 }
 
+// Dasselbe Teil in zwei Fassungen, von denen die Bedingung eine wählt: Der Editor ändert beide zusammen.
+Vorlagenelement fassung(Vorlagenelement e, const char *kennung)
+{
+    e.fassung = QLatin1String(kennung);
+    return e;
+}
+
 Vorlagenelement jeZeile(Vorlagenelement e)
 {
     e.jeZeile = true;
@@ -1155,7 +1241,17 @@ Vorlagenlayout rohlayout(Videobild b)
     case Videoform::Leer:
         break;
     case Videoform::Bauchbinde: {
-        l.elemente << wennGefuellt(flaeche(tr("Oberzeile, Feld"), QRectF(96, 812, 760, 48), QStringLiteral("dunkel"), 200), QStringLiteral("oberzeile"))
+        // Balken und Linie sind so breit wie der längere Text, wie in der mitgelieferten Einblendung; das Logo folgt ihnen.
+        const auto mit = [](Vorlagenelement e, double mindestens = 0) {
+            e.folgt = QStringLiteral("balken");
+            e.mindestbreite = mindestens;
+            return e;
+        };
+        const auto oben = [](Vorlagenelement e) {
+            e.mindestbreite = 200;
+            return e;
+        };
+        l.elemente << oben(wennGefuellt(flaeche(tr("Oberzeile, Feld"), QRectF(96, 812, 760, 48), QStringLiteral("dunkel"), 200), QStringLiteral("oberzeile")))
                    << wennGefuellt(text(tr("Oberzeile"), QRectF(124, 812, 704, 48), QStringLiteral("{oberzeile}"), 28, 20, true, 0,
                                         QStringLiteral("akzent"), 300),
                                    QStringLiteral("oberzeile"))
@@ -1166,7 +1262,8 @@ Vorlagenlayout rohlayout(Videobild b)
                    // Ohne Nummer oder Platz beginnt der Balken am Rand.
                    << wennLeer(flaeche(tr("Balken, Anfang"), QRectF(96, 860, 180, 156), QStringLiteral("balkenVon")), QStringLiteral("kennung"))
                    << wennLeer(flaeche(tr("Linie, Anfang"), QRectF(96, 1008, 180, 8), QStringLiteral("akzent")), QStringLiteral("kennung"))
-                   << balken(tr("Balken"), QRectF(276, 860, 1100, 156), 100) << flaeche(tr("Linie"), QRectF(276, 1008, 1100, 8), QStringLiteral("akzent"), 100);
+                   << mit(balken(tr("Balken"), QRectF(276, 860, 1100, 156), 100), 680)
+                   << mit(flaeche(tr("Linie"), QRectF(276, 1008, 1100, 8), QStringLiteral("akzent"), 100), 680);
         Vorlagenelement fl = neuesElement(Elementart::Flagge);
         fl.feld = QRectF(312, 884, 132, 100);
         fl.bewegung = Bewegungsart::Schieben;
@@ -1180,16 +1277,16 @@ Vorlagenlayout rohlayout(Videobild b)
             logo.bewegung = Bewegungsart::Wischen;
             logo.verzoegerung = 280;
             logo.dauer = 250;
-            l.elemente << wennGefuellt(flaeche(tr("Logo, Platte"), QRectF(1376, 860, 448, 156), QStringLiteral("logoplatte"), 200), QStringLiteral("logo"))
-                       << wennGefuellt(logo, QStringLiteral("logo"));
+            l.elemente << mit(wennGefuellt(flaeche(tr("Logo, Platte"), QRectF(1376, 860, 448, 156), QStringLiteral("logoplatte"), 200), QStringLiteral("logo")))
+                       << mit(wennGefuellt(logo, QStringLiteral("logo")));
         }
         // Ohne Flagge rückt die Schrift an ihren Platz; je eine Fassung, die Bedingung wählt.
         const QString flagge = QStringLiteral("flagge");
         l.elemente << fl
-                   << wennGefuellt(text(tr("Name neben der Flagge"), QRectF(472, 872, 880, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge)
-                   << wennGefuellt(text(tr("Zweite Zeile neben der Flagge"), QRectF(472, 948, 880, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge)
-                   << wennLeer(text(tr("Name"), QRectF(308, 872, 1044, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge)
-                   << wennLeer(text(tr("Zweite Zeile"), QRectF(308, 948, 1044, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge);
+                   << mit(fassung(wennGefuellt(text(tr("Name (mit Flagge)"), QRectF(472, 872, 856, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge), "name"))
+                   << mit(fassung(wennGefuellt(text(tr("Verein, Zusatz (mit Flagge)"), QRectF(472, 948, 856, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge), "zusatz"))
+                   << mit(fassung(wennLeer(text(tr("Name (ohne Flagge)"), QRectF(308, 872, 1020, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge), "name"))
+                   << mit(fassung(wennLeer(text(tr("Verein, Zusatz (ohne Flagge)"), QRectF(308, 948, 1020, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge), "zusatz"));
         break;
     }
     case Videoform::Tafel: {
@@ -1211,9 +1308,9 @@ Vorlagenlayout rohlayout(Videobild b)
         l.zeileDy = 90;
         // Mit Zahlenspalten stehen ihre Köpfe rechts im Kopf, genau über den Zahlen der Zeilen.
         // Die Überschrift macht ihnen Platz, die Unterzeile behält die ganze Breite für Leseregel und Seitenzahl.
-        l.elemente[l.elemente.size() - 2] = wennLeer(l.elemente.at(l.elemente.size() - 2), QStringLiteral("spalte1"));
-        l.elemente << wennGefuellt(text(tr("Überschrift neben den Spaltenköpfen"), QRectF(132, 74, 868, 66), QStringLiteral("{titel}"), 56, 32, true),
-                                   QStringLiteral("spalte1"))
+        l.elemente[l.elemente.size() - 2] = fassung(wennLeer(l.elemente.at(l.elemente.size() - 2), QStringLiteral("spalte1")), "titel");
+        l.elemente << fassung(wennGefuellt(text(tr("Überschrift neben den Spaltenköpfen"), QRectF(132, 74, 868, 66), QStringLiteral("{titel}"), 56, 32, true),
+                                           QStringLiteral("spalte1")), "titel")
                    << wennGefuellt(spalten(text(tr("Spaltenköpfe"), QRectF(1020, 72, 780, 66), QStringLiteral("{spalten}"), 28, 20, true, 1, QStringLiteral("blass"))),
                                    QStringLiteral("spalte1"));
         l.elemente << jeZeile(flaeche(tr("Zeile"), QRectF(96, 200, 1728, 82), QStringLiteral("dunkel"), 200))
@@ -1529,6 +1626,8 @@ QPointF versatz(const Vorlagenlayout &l, int i)
 
 } // namespace
 
+QPointF vorlagenversatz(const Vorlagenlayout &l, int i) { return versatz(l, i); }
+
 bool videoBrauchtAlpha(const Videoszene &s, const Videogestaltung &g)
 {
     const QList<Videoszene> rand = randszenen(s);
@@ -1613,8 +1712,7 @@ QStringList vorlagenmaengel(const Videoszene &s)
         if (!QFontDatabase::hasFamily(f))
             m << tr("Die Schrift „%1“ fehlt auf diesem Rechner; gezeichnet wird mit der mitgelieferten Schrift.").arg(f);
         else
-            m << tr("Die Schrift „%1“ ist nicht in der Vorlage enthalten und fehlt auf einem anderen Rechner vielleicht. "
-                    "„Schriftdatei laden“ im Reiter „Stil“ nimmt sie auf.").arg(f);
+            m << tr("Hier ist mit der Schrift „%1“ alles in Ordnung. Auf einem Rechner ohne diese Schrift erscheint stattdessen die mitgelieferte.").arg(f);
     }
     bilder.removeDuplicates();
     for (const QString &k : std::as_const(bilder))

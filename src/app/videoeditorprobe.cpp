@@ -7,6 +7,7 @@
 #include "demo.h"
 
 #include <QDir>
+#include <QKeyEvent>
 #include <QPainter>
 #include <QMouseEvent>
 #include <QTabWidget>
@@ -1112,6 +1113,108 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         ed.grab().save(QDir(ordner).filePath(QStringLiteral("vorlageneditor-volle-liste.png")));
         ed.setzeBeispielzeilen(0);
         ed.zeigeRandstuecke(false);
+        while (ed.verlauf()->index() > anfang)
+            ed.verlauf()->undo();
+        ed.zeigeEinblendung(Videobild::Paar);
+    }
+
+    // 3b. Der Weg eines Ungeübten: Einblendung anklicken und ziehen, ergänzen, zerlegen, einzelne Teile ändern.
+    {
+        const int anfang = ed.verlauf()->index();
+        ed.zeigeEinblendung(Videobild::Offizieller);
+        pruefe(!ed.layout(), QStringLiteral("Offizielle haben schon ein Layout"));
+        auto *flaeche = ed.findChild<QWidget *>(QStringLiteral("zeichenflaeche"));
+        QCoreApplication::processEvents();
+        const double k = std::min(flaeche->width() / 1920.0, flaeche->height() / 1080.0);
+        const QPointF null((flaeche->width() - 1920 * k) / 2, (flaeche->height() - 1080 * k) / 2);
+        const auto maus = [&](QEvent::Type art, const QPointF &raster, Qt::MouseButton knopf, Qt::MouseButtons gedrueckt,
+                              Qt::KeyboardModifiers mit = Qt::NoModifier) {
+            const QPointF ort = null + raster * k;
+            QMouseEvent e(art, ort, flaeche->mapToGlobal(ort), knopf, gedrueckt, mit);
+            QCoreApplication::sendEvent(flaeche, &e);
+        };
+        const auto ziehe = [&](const QPointF &von, const QPointF &nach) {
+            maus(QEvent::MouseButtonPress, von, Qt::LeftButton, Qt::LeftButton);
+            maus(QEvent::MouseMove, (von + nach) / 2, Qt::NoButton, Qt::LeftButton);
+            maus(QEvent::MouseMove, nach, Qt::NoButton, Qt::LeftButton);
+            maus(QEvent::MouseButtonRelease, nach, Qt::LeftButton, Qt::NoButton);
+        };
+        const auto klick = [&](const QPointF &p, Qt::KeyboardModifiers mit = Qt::NoModifier) {
+            maus(QEvent::MouseButtonPress, p, Qt::LeftButton, Qt::LeftButton, mit);
+            maus(QEvent::MouseButtonRelease, p, Qt::LeftButton, Qt::NoButton, mit);
+        };
+        const QRectF inhalt = ed.bausteinInhalt();
+        pruefe(inhalt.width() < 1900 && inhalt.height() < 400 && inhalt.top() > 700, QStringLiteral("sichtbarer Teil der Bauchbinde falsch bestimmt"));
+        klick(QPointF(960, 300));
+        pruefe(!ed.layout(), QStringLiteral("Klick neben die Einblendung legt ein Layout an"));
+        ziehe(inhalt.center(), inhalt.center() - QPointF(0, 300));
+        pruefe(ed.layout() && ed.layout()->hatBaustein() && std::abs(ed.rahmen().top() - (inhalt.top() - 300)) <= 6,
+               QStringLiteral("Einblendung lässt sich nicht gleich anfassen und verschieben"));
+        ed.fuegeNeuEin(Elementart::Text, true);
+        pruefe(ed.layout()->elemente.size() == 3 && !videoBrauchtAlpha(ed.szene(), ed.gestaltung()), QStringLiteral("Text mit Hintergrund stimmt nicht"));
+        pruefe(ed.gruppeVon(ed.auswahl()).size() == 2, QStringLiteral("Text und Hintergrund sind keine Gruppe"));
+        const Vorlagenelement eigener = ed.layout()->elemente.last();
+        const QRectF rahmenVorher = ed.rahmenVon(0);
+        ed.zerlege();
+        pruefe(ed.layout() && !ed.layout()->hatBaustein() && ed.layout()->elemente.last() == eigener, QStringLiteral("Zerlegen verliert eigene Elemente"));
+        pruefe(ed.gewaehlte().size() > 5 && std::abs(ed.rahmen().top() - rahmenVorher.top()) <= 8 && std::abs(ed.rahmen().left() - rahmenVorher.left()) <= 8,
+               QStringLiteral("Zerlegen verliert die Lage der Einblendung"));
+        pruefe(std::abs(ed.rahmen().width() - rahmenVorher.width()) <= 40, QStringLiteral("Zerlegen ändert die Breite: %1 statt %2").arg(ed.rahmen().width()).arg(rahmenVorher.width()));
+        // Die Gruppe als Ganzes ziehen, dann mit einem zweiten Klick nur den Namen wählen.
+        int name = -1;
+        for (int i = 0; i < ed.layout()->elemente.size(); ++i)
+            if (ed.layout()->elemente.at(i).fassung == QLatin1String("name") && ed.istZuSehen(i))
+                name = i;
+        pruefe(name >= 0, QStringLiteral("kein Name unter den Teilen"));
+        const auto feld = [&](int i) { return ed.layout()->elemente.at(i).feld; };
+        const QRectF nameVorher = feld(name), erstesVorher = feld(0);
+        const int schritte = ed.verlauf()->index();
+        ziehe(nameVorher.center(), nameVorher.center() + QPointF(0, 100));
+        const QPointF d = feld(name).topLeft() - nameVorher.topLeft();
+        pruefe(d.y() > 90 && feld(0).topLeft() - erstesVorher.topLeft() == d && feld(name).size() == nameVorher.size(), QStringLiteral("Gruppe bleibt beim Ziehen nicht zusammen"));
+        pruefe(ed.verlauf()->index() == schritte + 1, QStringLiteral("Ziehen einer Gruppe ist nicht ein Schritt"));
+        klick(feld(name).center());
+        pruefe(ed.gewaehlte() == QList<int>{name}, QStringLiteral("zweiter Klick wählt nicht das einzelne Teil"));
+        // Änderungen gelten für beide Fassungen (mit und ohne Flagge).
+        ed.setzeSchriftgroesse(90);
+        int gross = 0;
+        for (const Vorlagenelement &e : ed.layout()->elemente)
+            gross += e.fassung == QLatin1String("name") && e.groesse == 90;
+        pruefe(gross == 2, QStringLiteral("nur %1 von 2 Fassungen des Namens geändert").arg(gross));
+        klick(QPointF(1700, 60));
+        pruefe(ed.gewaehlte().isEmpty(), QStringLiteral("Klick ins Leere hebt die Auswahl nicht auf"));
+        klick(feld(name).center());
+        pruefe(ed.gewaehlte().size() > 5, QStringLiteral("erster Klick wählt nicht die Gruppe"));
+        // Der größere Name schiebt die zweite Zeile weiter, der Balken trägt beide.
+        for (int i = 0; i < ed.layout()->elemente.size(); ++i)
+            if (ed.layout()->elemente.at(i).fassung == QLatin1String("zusatz") && ed.istZuSehen(i))
+                pruefe(feld(i).top() >= feld(name).bottom() - 1 && feld(name).height() >= 100, QStringLiteral("größerer Name überdeckt die zweite Zeile"));
+        for (int i = 0; i < ed.layout()->elemente.size(); ++i)
+            if (ed.layout()->elemente.at(i).folgt == QLatin1String("balken") && ed.layout()->elemente.at(i).mindestbreite > 0 && feld(i).height() > 100)
+                pruefe(feld(i).top() <= feld(name).top() && feld(i).bottom() >= feld(name).bottom() + 50, QStringLiteral("Balken wächst nicht mit dem Namen"));
+        // Größer ziehen: Schrift und Abstände gehen im selben Maß mit.
+        const QRectF ganz = ed.rahmen();
+        ed.setzeRahmen(QRectF(ganz.topLeft(), ganz.size() * 0.5));
+        pruefe(ed.layout()->elemente.at(name).groesse == 45 && std::abs(ed.rahmen().width() - ganz.width() / 2) < 1, QStringLiteral("Gruppe verkleinert die Schrift nicht mit"));
+        ed.loescheAuswahl();
+        pruefe(ed.layout()->elemente.size() == 2, QStringLiteral("Löschen einer Gruppe lässt Teile stehen"));
+        // Die Eingabetaste gehört dem Feld und schließt den Editor nicht.
+        QKeyEvent eingabe(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QCoreApplication::sendEvent(&ed, &eingabe);
+        pruefe(ed.result() == 0, QStringLiteral("Eingabetaste schließt den Editor"));
+        // Doppelklick auf den eigenen Text führt ins Textfeld.
+        maus(QEvent::MouseButtonDblClick, eigener.feld.center(), Qt::LeftButton, Qt::LeftButton);
+        maus(QEvent::MouseButtonRelease, eigener.feld.center(), Qt::LeftButton, Qt::NoButton);
+        pruefe(ed.gewaehlte().size() == 1 && ed.layout()->elemente.at(ed.auswahl()).text == eigener.text, QStringLiteral("Doppelklick wählt den Text nicht"));
+        // Verständliche Namen im Textfeld, die alten Schlüssel in der Datei.
+        for (const Videobild b : {Videobild::Paar, Videobild::Ergebnis, Videobild::Tanz, Videobild::Siegerehrung})
+            for (const Platzhalter &x : vorlagenPlatzhalter(true)) {
+                const QString t = QStringLiteral("Nr. {%1} – {unbekannt}").arg(x.name);
+                pruefe(ohneKlarnamen(mitKlarnamen(t, b), b) == t, QStringLiteral("Klarname von {%1} ist nicht eindeutig").arg(x.name));
+            }
+        // Zerlegen und Gruppen überstehen die Datei.
+        Videovorlage zurueck;
+        pruefe(vorlageAusText(vorlageAlsText(*ed.aktuell()), zurueck) && zurueck == *ed.aktuell(), QStringLiteral("Gruppen gehen in der Datei verloren"));
         while (ed.verlauf()->index() > anfang)
             ed.verlauf()->undo();
         ed.zeigeEinblendung(Videobild::Paar);

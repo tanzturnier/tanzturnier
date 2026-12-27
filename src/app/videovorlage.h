@@ -71,6 +71,8 @@ struct Vorlagenelement {
     Elementart art = Elementart::Flaeche;
     QString name; // im Editor; leer = nach der Art
     QRectF feld = QRectF(96, 860, 600, 120);
+    QString gruppe;  // gleiche Kennung = im Editor gemeinsam gewählt und verschoben; das Zeichnen kennt sie nicht
+    QString fassung; // gleiche Kennung = dasselbe Teil für zwei Fälle (mit und ohne Flagge): Der Editor ändert beide
     double deckkraft = 1; // unter 1: nur über NDI oder SDI mit Key und Fill sauber
     // Fläche
     Vorlagenfarbe farbe{QStringLiteral("balkenVon"), {}};
@@ -102,6 +104,9 @@ struct Vorlagenelement {
     // Fläche: > 0 = sie wird so schmal, wie die Texte in ihr es zulassen, aber nicht schmaler als das.
     // Das Feld ist dann die größte Breite; die linke Kante bleibt stehen.
     double mindestbreite = 0;
+    // Teile mit derselben Kennung halten zusammen, wenn eine solche Fläche schmaler wird: Ihre Texte bestimmen die
+    // Breite (statt der Texte, die in ihr liegen), alles ohne Text und ohne `mindestbreite` rückt nach, etwa das Logo.
+    QString folgt;
     // Auftritt; der Abgang läuft dieselbe Bewegung schnell rückwärts.
     Bewegungsart bewegung = Bewegungsart::Wischen;
     Richtung richtung = Richtung::Links;
@@ -216,6 +221,8 @@ QString einblendungsname(Videobild b);
 // Szene, aus der ein Randstück seine Elemente füllt ({titel}, {untertitel} oder die Uhrzeit);
 // Form `Leer`, wenn die Vorlage der Szene dafür kein Layout hat.
 Videoszene randszene(const Videoszene &s, Videobild stueck);
+// Farbe eines Elements, wie sie mit dem Stil in `g` gezeichnet wird (videozeichnen.cpp).
+QColor vorlagenfarbeAls(const Vorlagenfarbe &f, const Videogestaltung &g, int rang);
 // Trifft die Bedingung des Elements zu? `logo`: Es gibt ein Logo (Bedingung „logo“).
 bool elementGezeigt(const Vorlagenelement &e, const Videoszene &s, int zeile, bool logo);
 // Szene mit ihrer Vorlage versehen (nur, wenn sie für diese Einblendung ein Layout hat).
@@ -234,6 +241,15 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile);
 QString fuellePlatzhalter(const QString &text, const Videoszene &s, int zeile = -1);
 // Zahl der Wiederholungen für Elemente „je Zeile“ (Listenzeilen oder Nummern).
 int vorlagenzeilen(const Videoszene &s);
+// Versatz der Zeile `i` (ab 0) für Elemente „je Zeile“.
+QPointF vorlagenversatz(const Vorlagenlayout &l, int i);
+// Name eines Platzhalters, wie ihn der Editor zeigt („Startnummer“ statt „kennung“), passend zur Einblendung.
+QString platzhalterKlarname(const QString &name, Videobild b);
+// Text mit Platzhaltern für den Editor und zurück; Unbekanntes bleibt stehen.
+QString mitKlarnamen(const QString &text, Videobild b);
+QString ohneKlarnamen(const QString &text, Videobild b);
+// Feld eines Elements, wie es in `s` wirklich gezeichnet wird (`mindestbreite`, `folgt`); ohne den Versatz der Zeilen.
+QRectF gezeichnetesFeld(const Videoszene &s, const Vorlagenlayout &l, const Vorlagenelement &e, const Videogestaltung &basis);
 
 // --- Bewegung ------------------------------------------------------------------
 // Stützpunkte des Auftritts; die einfachen Bewegungen werden dazu ausgeschrieben.

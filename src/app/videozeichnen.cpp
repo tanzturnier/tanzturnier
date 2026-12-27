@@ -1581,6 +1581,12 @@ QRectF elementfeld(const Videoszene &s, const Vorlagenlayout &l, const Vorlagene
     return e.nachZeilen ? e.feld.translated(zeilenversatz(l, vorlagenzeilen(s))) : e.feld;
 }
 
+// Bestimmt der Text `t` die Breite der Fläche `f`? Mit `folgt` die Texte derselben Kennung, sonst die in ihr.
+bool misst(const Vorlagenelement &f, const Vorlagenelement &t)
+{
+    return f.folgt.isEmpty() ? f.feld.contains(t.feld) : t.folgt == f.folgt;
+}
+
 // Breite einer Fläche, die sich den Texten in ihr anpasst (`mindestbreite`); sonst die des Felds.
 double flaechenbreite(const Videoszene &s, const Vorlagenlayout &l, const Vorlagenelement &e, const Videogestaltung &g, int zeile)
 {
@@ -1588,7 +1594,7 @@ double flaechenbreite(const Videoszene &s, const Vorlagenlayout &l, const Vorlag
         return e.feld.width();
     double b = e.mindestbreite;
     for (const Vorlagenelement &t : l.elemente) {
-        if (t.art != Elementart::Text || t.jeZeile != e.jeZeile || t.nachZeilen != e.nachZeilen || !e.feld.contains(t.feld) || !stehtIn(s, t, zeile, g))
+        if (t.art != Elementart::Text || t.jeZeile != e.jeZeile || t.nachZeilen != e.nachZeilen || !misst(e, t) || !stehtIn(s, t, zeile, g))
             continue;
         QFont f = schrift(t.groesse, t.fett);
         if (!t.schrift.isEmpty())
@@ -1599,6 +1605,22 @@ double flaechenbreite(const Videoszene &s, const Vorlagenlayout &l, const Vorlag
         b = std::max(b, rand + std::ceil(QFontMetricsF(f).horizontalAdvance(t.versalien ? inhalt.toUpper() : inhalt)));
     }
     return std::min(b, e.feld.width());
+}
+
+// Feld, wie es gezeichnet wird: Flächen nach ihrem Text, und was ihnen folgt (Logo), rückt nach.
+QRectF passendesFeld(const Videoszene &s, const Vorlagenlayout &l, const Vorlagenelement &e, const Videogestaltung &g, int zeile)
+{
+    QRectF r = elementfeld(s, l, e, zeile);
+    if (e.mindestbreite > 0) {
+        r.setWidth(flaechenbreite(s, l, e, g, zeile));
+    } else if (!e.folgt.isEmpty() && e.art != Elementart::Text) {
+        for (const Vorlagenelement &f : l.elemente)
+            if (f.art == Elementart::Flaeche && f.mindestbreite > 0 && f.folgt == e.folgt) {
+                r.translate(std::round(flaechenbreite(s, l, f, g, zeile) - f.feld.width()), 0);
+                break;
+            }
+    }
+    return r;
 }
 
 // Ein Element eines eigenen Layouts, `t` ms nach Beginn des Auftritts. Mit `wechsel`
@@ -1618,8 +1640,7 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
         if (von && vorher && !jetzt) {
             const int alt = vorlagenzeilen(*von);
             const double versetzt = (e.jeZeile ? (l.zeilenVonHinten ? alt - 1 - i : i) : e.nachZeilen && !l.zeilenVonHinten ? alt : 0) * l.zeilentakt;
-            QRectF feldAlt = elementfeld(*von, l, e, zeile);
-            feldAlt.setWidth(flaechenbreite(*von, l, e, g, zeile));
+            QRectF feldAlt = passendesFeld(*von, l, e, g, zeile);
             feldAlt.setRight(std::max(feldAlt.left() + 1.0, std::min(feldAlt.right(), textrechts)));
             elementstueck(p, feldAlt, *von, e, g, zeile,
                           geht(e, wechsel.ms, e.jeZeile ? wechsel.gesamtZeile : wechsel.gesamtFest, wechsel.stand - versetzt));
@@ -1627,10 +1648,12 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
         }
         if (!jetzt)
             return;
-        QRectF r = elementfeld(s, l, e, zeile);
-        if (e.mindestbreite > 0) { // beim Wechsel des Texts wächst oder schrumpft die Fläche mit
-            const double neu = flaechenbreite(s, l, e, g, zeile);
-            r.setWidth(von && vorher && wechsel.w < 1.0 ? std::round(zwischen(flaechenbreite(*von, l, e, g, zeile), neu, wechsel.w)) : neu);
+        QRectF r = passendesFeld(s, l, e, g, zeile);
+        // Beim Wechsel des Texts wächst oder schrumpft die Fläche mit, und was ihr folgt, wandert.
+        if (von && vorher && wechsel.w < 1.0 && (e.mindestbreite > 0 || !e.folgt.isEmpty())) {
+            const QRectF alt = passendesFeld(*von, l, e, g, zeile);
+            r.moveLeft(std::round(zwischen(alt.left(), r.left(), wechsel.w)));
+            r.setWidth(std::round(zwischen(alt.width(), r.width(), wechsel.w)));
         }
         r.setRight(std::max(r.left() + 1.0, std::min(r.right(), textrechts)));
         if (von && !vorher) { // neu in der stehenden Einblendung: eigener Auftritt, ohne zu warten
@@ -1657,7 +1680,7 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
     const Vorlagenelement *platte = nullptr;
     if (e.art == Elementart::Text)
         for (const Vorlagenelement &x : l.elemente)
-            if (x.art == Elementart::Flaeche && x.mindestbreite > 0 && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && x.feld.contains(e.feld))
+            if (x.art == Elementart::Flaeche && x.mindestbreite > 0 && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && misst(x, e))
                 platte = &x;
     // Ein Text, dessen Feld unter Zahlenspalten reicht, endet vor der ersten Spalte: Bei wenigen Spalten hat er mehr Platz.
     QList<const Vorlagenelement *> zahlen;
@@ -4128,5 +4151,25 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
     fehler += pruefeVideoEditor(ordner, bericht);
     return fehler;
 }
+
+QRectF gezeichnetesFeld(const Videoszene &s, const Vorlagenlayout &l, const Vorlagenelement &e, const Videogestaltung &basis)
+{
+    if (e.art == Elementart::Baustein || (e.mindestbreite <= 0 && e.folgt.isEmpty() && e.art != Elementart::Text))
+        return e.feld;
+    const Videogestaltung g = mitStil(basis, s.vorlage.p.get());
+    const Stilschrift halt(g.schrift, s.vorlage.p.get());
+    const int zeile = e.jeZeile ? 0 : -1;
+    if (e.art != Elementart::Text)
+        return passendesFeld(s, l, e, g, zeile).translated(e.feld.topLeft() - elementfeld(s, l, e, zeile).topLeft());
+    QRectF r = e.feld;
+    for (const Vorlagenelement &x : l.elemente)
+        if (x.art == Elementart::Flaeche && x.mindestbreite > 0 && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && misst(x, e)) {
+            r.setRight(std::max(r.left() + 1.0, e.feld.right() - x.feld.width() + flaechenbreite(s, l, x, g, zeile)));
+            break;
+        }
+    return r;
+}
+
+QColor vorlagenfarbeAls(const Vorlagenfarbe &f, const Videogestaltung &g, int rang) { return stilfarbe(f, g, rang); }
 
 } // namespace tz

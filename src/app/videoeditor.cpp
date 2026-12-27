@@ -48,6 +48,23 @@
 namespace tz {
 
 namespace {
+// Reihenfolge der Reiter rechts
+constexpr int kReiterElement = 0, kReiterBewegung = 1, kReiterStil = 3;
+}
+
+namespace {
+// Die Auswahl samt den Fassungen für den anderen Fall (mit und ohne Flagge).
+QList<int> mitFassungen(const Vorlagenlayout &l, QList<int> welche)
+{
+    for (int i = 0; i < l.elemente.size(); ++i)
+        if (!l.elemente.at(i).fassung.isEmpty() && !welche.contains(i)
+            && std::any_of(welche.begin(), welche.end(), [&](int k) { return l.elemente.at(k).fassung == l.elemente.at(i).fassung; }))
+            welche << i;
+    return welche;
+}
+} // namespace
+
+namespace {
 
 constexpr double kRasterB = 1920.0, kRasterH = 1080.0;
 constexpr double kHaltMs = 700.0; // so lange steht das Bild beim Abspielen
@@ -89,34 +106,38 @@ public:
         l->setContentsMargins(0, 0, 0, 0);
         m_art = new QComboBox;
         m_art->setAccessibleName(titel);
-        m_art->addItem(VideoEditor::tr("Feste Farbe"), QString());
-        m_art->addItem(VideoEditor::tr("Balken links"), QStringLiteral("balkenVon"));
-        m_art->addItem(VideoEditor::tr("Balken rechts"), QStringLiteral("balkenBis"));
-        m_art->addItem(VideoEditor::tr("Akzent"), QStringLiteral("akzent"));
-        m_art->addItem(VideoEditor::tr("Schrift"), QStringLiteral("text"));
-        m_art->addItem(VideoEditor::tr("Schrift, blasser"), QStringLiteral("blass"));
-        m_art->addItem(VideoEditor::tr("Dunkel"), QStringLiteral("dunkel"));
-        m_art->addItem(VideoEditor::tr("Zeile, heller"), QStringLiteral("zeileHell"));
-        m_art->addItem(VideoEditor::tr("Zeile, hervorgehoben"), QStringLiteral("hervor"));
-        m_art->addItem(VideoEditor::tr("Platte des Logos"), QStringLiteral("logoplatte"));
-        m_art->addItem(VideoEditor::tr("Farbe des Platzes"), QStringLiteral("platz"));
-        m_art->addItem(VideoEditor::tr("Schrift auf Platzfarbe"), QStringLiteral("platztext"));
+        m_art->addItem(VideoEditor::tr("Eigene Farbe"), QString());
+        m_art->addItem(VideoEditor::tr("Stil: Balken links"), QStringLiteral("balkenVon"));
+        m_art->addItem(VideoEditor::tr("Stil: Balken rechts"), QStringLiteral("balkenBis"));
+        m_art->addItem(VideoEditor::tr("Stil: Akzent"), QStringLiteral("akzent"));
+        m_art->addItem(VideoEditor::tr("Stil: Schrift"), QStringLiteral("text"));
+        m_art->addItem(VideoEditor::tr("Stil: Schrift, blasser"), QStringLiteral("blass"));
+        m_art->addItem(VideoEditor::tr("Stil: Dunkel"), QStringLiteral("dunkel"));
+        m_art->addItem(VideoEditor::tr("Stil: Zeile, heller"), QStringLiteral("zeileHell"));
+        m_art->addItem(VideoEditor::tr("Stil: Zeile, hervorgehoben"), QStringLiteral("hervor"));
+        m_art->addItem(VideoEditor::tr("Stil: Platte des Logos"), QStringLiteral("logoplatte"));
+        m_art->addItem(VideoEditor::tr("Stil: Farbe des Platzes"), QStringLiteral("platz"));
+        m_art->addItem(VideoEditor::tr("Stil: Schrift auf Platzfarbe"), QStringLiteral("platztext"));
         m_art->setToolTip(VideoEditor::tr("Farben des Stils ändern sich mit, wenn der Stil geändert wird.\n"
                                           "„Farbe des Platzes“: Gold, Silber, Bronze, sonst Blau."));
         m_knopf = new QPushButton(VideoEditor::tr("Farbe …"));
         l->addWidget(m_art, 1);
         l->addWidget(m_knopf);
         connect(m_art, &QComboBox::activated, this, [this] {
+            if (m_art->currentData().toString().isEmpty()) // weiter mit der Farbe, die gerade gilt
+                m_f.farbe = gilt();
             m_f.stil = m_art->currentData().toString();
             zeige();
             if (geaendert)
                 geaendert(m_f);
         });
         connect(m_knopf, &QPushButton::clicked, this, [this] {
-            const QColor c = QColorDialog::getColor(m_f.farbe, this, m_titel, QColorDialog::ShowAlphaChannel);
+            const QColor c = QColorDialog::getColor(gilt(), this, m_titel, QColorDialog::ShowAlphaChannel);
             if (!c.isValid())
                 return;
             m_f.farbe = c;
+            m_f.stil.clear(); // eine gewählte Farbe löst die des Stils ab
+            m_art->setCurrentIndex(0);
             zeige();
             if (geaendert)
                 geaendert(m_f);
@@ -130,12 +151,13 @@ public:
         zeige();
     }
     std::function<void(const Vorlagenfarbe &)> geaendert;
+    std::function<QColor(const Vorlagenfarbe &)> aufgeloest; // Farbe des Stils, wie sie gezeichnet wird
 
 private:
+    QColor gilt() const { return !m_f.stil.isEmpty() && aufgeloest ? aufgeloest(m_f) : m_f.farbe; }
     void zeige()
     {
-        m_knopf->setEnabled(m_f.stil.isEmpty());
-        m_knopf->setIcon(farbmuster(m_f.farbe));
+        m_knopf->setIcon(farbmuster(gilt()));
     }
     QString m_titel;
     Vorlagenfarbe m_f;
@@ -205,19 +227,27 @@ protected:
         const Vorlagenlayout *l = m_e->layout();
         if (!l || m_e->spielzeit() >= 0)
             return;
-        // Rahmen aller Elemente, die Auswahl mit Griffen.
+        // Rahmen aller sichtbaren Elemente, die Auswahl mit Griffen.
         p.setRenderHint(QPainter::Antialiasing, false);
+        p.setBrush(Qt::NoBrush);
+        const QList<int> gewaehlt = m_e->gewaehlte();
         for (int i = 0; i < l->elemente.size(); ++i) {
-            if (i == m_e->auswahl())
+            if (gewaehlt.contains(i) && gewaehlt.size() == 1)
                 continue;
-            QPen stift(QColor(255, 255, 255, 150), 1, Qt::DotLine);
-            p.setPen(stift);
-            p.setBrush(Qt::NoBrush);
-            p.drawRect(ausRaster(l->elemente.at(i).feld).adjusted(0, 0, -1, -1));
+            if (!m_e->istZuSehen(i))
+                continue;
+            p.setPen(QPen(gewaehlt.contains(i) ? QColor(255, 210, 0) : QColor(255, 255, 255, 150), 1, Qt::DotLine));
+            p.drawRect(ausRaster(m_e->rahmenVon(i)).adjusted(0, 0, -1, -1));
         }
-        if (m_e->auswahl() < 0 || m_e->auswahl() >= l->elemente.size())
+        if (m_gummi) {
+            p.setPen(QPen(QColor(0, 120, 215), 1));
+            p.setBrush(QColor(0, 120, 215, 50));
+            p.drawRect(QRectF(ausRaster(QRectF(m_start, m_ende).normalized())));
+        }
+        if (gewaehlt.isEmpty())
             return;
-        const QRectF r = ausRaster(l->elemente.at(m_e->auswahl()).feld);
+        const QRectF r = ausRaster(m_e->rahmen());
+        p.setBrush(Qt::NoBrush);
         p.setPen(QPen(QColor(0, 0, 0), 3));
         p.drawRect(r);
         p.setPen(QPen(QColor(255, 210, 0), 1));
@@ -232,31 +262,71 @@ protected:
     void mousePressEvent(QMouseEvent *e) override
     {
         setFocus();
-        const Vorlagenlayout *l = m_e->layout();
-        if (!l || e->button() != Qt::LeftButton)
-            return;
         m_griff = -1;
-        m_zieht = false;
-        if (m_e->auswahl() >= 0 && m_e->auswahl() < l->elemente.size()) {
-            const QList<QPointF> g = griffe(ausRaster(l->elemente.at(m_e->auswahl()).feld));
+        m_zieht = m_gedrueckt = m_gummi = false;
+        m_einzeln = -1;
+        if (e->button() != Qt::LeftButton || !m_e->aktuell())
+            return;
+        m_e->zeigeStand();
+        m_start = m_ende = insRaster(e->position());
+        // Ohne eigenes Layout: Der Klick auf die mitgelieferte Einblendung macht sie beweglich.
+        if (!m_e->layout()) {
+            if (istRandstueck(m_e->einblendung()) || !m_e->bausteinInhalt().contains(m_start))
+                return;
+            m_e->beginneLayout(false);
+            m_e->waehle(0);
+        }
+        const bool dazu = e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier);
+        const QList<int> vorher = m_e->gewaehlte();
+        if (!vorher.isEmpty() && !dazu) {
+            const QList<QPointF> g = griffe(ausRaster(m_e->rahmen()));
             for (int i = 0; i < g.size(); ++i)
                 if (QLineF(g.at(i), e->position()).length() <= 8)
                     m_griff = i;
         }
-        if (m_griff < 0)
-            m_e->waehle(elementAn(insRaster(e->position())));
-        l = m_e->layout();
-        if (!l || m_e->auswahl() < 0)
+        if (m_griff < 0) {
+            const int treffer = elementAn(m_start);
+            if (treffer < 0) { // ins Leere: Auswahl weg, Rahmen aufziehen
+                if (!dazu)
+                    m_e->waehle(-1);
+                m_gummi = true;
+                return;
+            }
+            const QList<int> gruppe = m_e->gruppeVon(treffer);
+            if (dazu) {
+                QList<int> neu = vorher;
+                const bool drin = vorher.contains(treffer);
+                for (const int i : gruppe) {
+                    neu.removeAll(i);
+                    if (!drin)
+                        neu << i;
+                }
+                m_e->waehleMehrere(neu, drin ? -1 : treffer);
+                return;
+            }
+            if (vorher.contains(treffer)) {
+                if (vorher.size() > 1)
+                    m_einzeln = treffer; // erst beim Loslassen ohne Ziehen
+            } else if (vorher.size() == 1 && gruppe.contains(vorher.first())) {
+                m_e->waehle(treffer); // schon in der Gruppe unterwegs
+            } else {
+                m_e->waehleMehrere(gruppe, treffer);
+            }
+        }
+        if (m_e->gewaehlte().isEmpty())
             return;
-        m_start = insRaster(e->position());
-        m_feld = l->elemente.at(m_e->auswahl()).feld;
+        m_feld = m_e->rahmen();
         m_gedrueckt = true;
     }
 
     void mouseMoveEvent(QMouseEvent *e) override
     {
-        const Vorlagenlayout *l = m_e->layout();
-        if (!m_gedrueckt || !l || m_e->auswahl() < 0 || m_e->auswahl() >= l->elemente.size()) {
+        if (m_gummi) {
+            m_ende = insRaster(e->position());
+            update();
+            return;
+        }
+        if (!m_gedrueckt || !m_e->layout() || m_e->gewaehlte().isEmpty()) {
             zeigeMauszeiger(e->position());
             return;
         }
@@ -268,7 +338,6 @@ protected:
             m_e->beginneZiehen();
         }
         const bool frei = e->modifiers() & Qt::AltModifier;
-        const bool baustein = l->elemente.at(m_e->auswahl()).art == Elementart::Baustein;
         QRectF r = m_feld;
         if (m_griff < 0) {
             r.translate(d);
@@ -287,25 +356,54 @@ protected:
                 r.setTop(std::min(kante(m_feld.top() + d.y()), r.bottom() - 8));
             if (unten)
                 r.setBottom(std::max(kante(m_feld.bottom() + d.y()), r.top() + 8));
-            if (baustein) { // bleibt 16:9, die Breite bestimmt
+            if (m_e->proportional()) { // die Breite bestimmt, an den Griffen oben und unten die Höhe
+                const double v = m_feld.height() / std::max(1.0, m_feld.width());
                 if (!links && !rechts)
-                    r.setWidth(r.height() * kRasterB / kRasterH);
-                const double h = r.width() * kRasterH / kRasterB;
+                    r.setWidth(r.height() / v);
+                const double h = r.width() * v;
                 if (oben && !unten)
                     r.setTop(r.bottom() - h);
                 else
                     r.setHeight(h);
             }
         }
-        m_e->zieheFeld(r);
+        m_e->zieheRahmen(r);
     }
 
     void mouseReleaseEvent(QMouseEvent *) override
     {
-        if (m_zieht)
+        if (m_gummi) {
+            m_gummi = false;
+            const QRectF r = QRectF(m_start, m_ende).normalized();
+            QList<int> drin;
+            if (const Vorlagenlayout *l = m_e->layout(); l && r.width() + r.height() > 8)
+                for (int i = 0; i < l->elemente.size(); ++i)
+                    if (m_e->istZuSehen(i) && r.intersects(m_e->rahmenVon(i)))
+                        for (const int k : m_e->gruppeVon(i))
+                            if (!drin.contains(k))
+                                drin << k;
+            if (!drin.isEmpty())
+                m_e->waehleMehrere(drin);
+            update();
+        } else if (m_zieht) {
             m_e->beendeZiehen();
+        } else if (m_einzeln >= 0) {
+            m_e->waehle(m_einzeln);
+        }
         m_gedrueckt = m_zieht = false;
-        m_griff = -1;
+        m_griff = m_einzeln = -1;
+    }
+
+    // Doppelklick auf einen Text: gleich schreiben.
+    void mouseDoubleClickEvent(QMouseEvent *e) override
+    {
+        const int treffer = m_e->layout() && e->button() == Qt::LeftButton ? elementAn(insRaster(e->position())) : -1;
+        m_gedrueckt = m_zieht = m_gummi = false;
+        m_griff = m_einzeln = -1;
+        if (treffer < 0)
+            return;
+        m_e->waehle(treffer);
+        m_e->bearbeiteText();
     }
 
     void keyPressEvent(QKeyEvent *e) override
@@ -313,6 +411,13 @@ protected:
         const Vorlagenlayout *l = m_e->layout();
         if (l && e->matches(QKeySequence::Paste)) {
             m_e->fuegeKopieEin();
+            return;
+        }
+        if (l && e->matches(QKeySequence::SelectAll)) {
+            QList<int> alle;
+            for (int i = 0; i < l->elemente.size(); ++i)
+                alle << i;
+            m_e->waehleMehrere(alle);
             return;
         }
         if (!l || m_e->auswahl() < 0 || m_e->auswahl() >= l->elemente.size()) {
@@ -338,7 +443,7 @@ protected:
         case Qt::Key_Backspace: m_e->loescheAuswahl(); return;
         default: QWidget::keyPressEvent(e); return;
         }
-        m_e->setzeFeld(m_e->auswahl(), l->elemente.at(m_e->auswahl()).feld.translated(d));
+        m_e->verschiebe(d);
     }
 
 private:
@@ -347,7 +452,7 @@ private:
         return {r.topLeft(), QPointF(r.center().x(), r.top()), r.topRight(), QPointF(r.right(), r.center().y()),
                 r.bottomRight(), QPointF(r.center().x(), r.bottom()), r.bottomLeft(), QPointF(r.left(), r.center().y())};
     }
-    // Oberstes Element unter dem Punkt; der Baustein füllt das Bild und zählt nur, wenn sonst nichts dort liegt.
+    // Oberstes sichtbares Element unter dem Punkt; der Baustein zählt nur, wenn sonst nichts dort liegt.
     int elementAn(const QPointF &p) const
     {
         const Vorlagenlayout *l = m_e->layout();
@@ -355,7 +460,7 @@ private:
             return -1;
         int baustein = -1;
         for (int i = static_cast<int>(l->elemente.size()) - 1; i >= 0; --i) {
-            if (!l->elemente.at(i).feld.contains(p))
+            if (!m_e->istZuSehen(i) || !m_e->rahmenVon(i).contains(p))
                 continue;
             if (l->elemente.at(i).art != Elementart::Baustein)
                 return i;
@@ -375,8 +480,11 @@ private:
     {
         const Vorlagenlayout *l = m_e->layout();
         Qt::CursorShape form = Qt::ArrowCursor;
-        if (l && m_e->auswahl() >= 0 && m_e->auswahl() < l->elemente.size()) {
-            const QList<QPointF> g = griffe(ausRaster(l->elemente.at(m_e->auswahl()).feld));
+        if (!l) {
+            if (m_e->aktuell() && !istRandstueck(m_e->einblendung()) && m_e->bausteinInhalt().contains(insRaster(pos)))
+                form = Qt::SizeAllCursor;
+        } else {
+            const QList<QPointF> g = m_e->gewaehlte().isEmpty() ? QList<QPointF>() : griffe(ausRaster(m_e->rahmen()));
             const Qt::CursorShape formen[] = {Qt::SizeFDiagCursor, Qt::SizeVerCursor, Qt::SizeBDiagCursor, Qt::SizeHorCursor,
                                               Qt::SizeFDiagCursor, Qt::SizeVerCursor, Qt::SizeBDiagCursor, Qt::SizeHorCursor};
             for (int i = 0; i < g.size(); ++i)
@@ -389,10 +497,10 @@ private:
     }
 
     VideoEditor *m_e;
-    QPointF m_start;
-    QRectF m_feld;
-    int m_griff = -1;
-    bool m_gedrueckt = false, m_zieht = false;
+    QPointF m_start, m_ende;
+    QRectF m_feld; // Rahmen der Auswahl beim Drücken
+    int m_griff = -1, m_einzeln = -1;
+    bool m_gedrueckt = false, m_zieht = false, m_gummi = false;
 };
 
 // Rückgängig über ganze Zustände: Vorlagen sind klein, Bilder werden geteilt.
@@ -469,6 +577,19 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     ml->setContentsMargins(0, 0, 0, 0);
     m_flaeche = new VideoEditorFlaeche(this);
     m_flaeche->setObjectName(QStringLiteral("zeichenflaeche"));
+    // Über dem Bild steht immer, was gerade geht, mit dem nächsten Schritt als Knopf.
+    auto *anleitung = new QHBoxLayout;
+    m_anleitung = new QLabel;
+    m_anleitung->setWordWrap(true);
+    m_anleitung->setMinimumHeight(fontMetrics().lineSpacing() * 3);
+    m_anleitungKnopf = new QPushButton;
+    connect(m_anleitungKnopf, &QPushButton::clicked, this, [this] {
+        if (m_anleitungTut)
+            m_anleitungTut();
+    });
+    anleitung->addWidget(m_anleitung, 1);
+    anleitung->addWidget(m_anleitungKnopf);
+    ml->addLayout(anleitung);
     ml->addWidget(m_flaeche, 1);
     auto *leiste = new QHBoxLayout;
     m_abspielen = new QPushButton(tr("&Abspielen"));
@@ -485,6 +606,7 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     });
     m_hgWahl = new QComboBox;
     m_hgWahl->setAccessibleName(tr("Hintergrund der Zeichenfläche"));
+    m_hgWahl->setToolTip(tr("Nur zum Ansehen hier im Editor; auf Sendung steht dahinter das Kamerabild."));
     m_hgWahl->addItems({tr("Durchsichtig"), tr("Key-Farbe"), tr("Schwarz"), tr("Hell")});
     connect(m_hgWahl, &QComboBox::currentIndexChanged, this, [this] { m_flaeche->update(); });
     m_linien = new QCheckBox(tr("Sicherheitsränder"));
@@ -496,6 +618,9 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     connect(m_lang, &QCheckBox::toggled, this, [this] { zustandGeaendert(); });
     leiste->addWidget(m_abspielen);
     leiste->addWidget(m_zeit, 1);
+    ml->addLayout(leiste);
+    leiste = new QHBoxLayout;
+    leiste->addWidget(new QLabel(tr("Hintergrund:")));
     leiste->addWidget(m_hgWahl);
     leiste->addWidget(m_linien);
     leiste->addWidget(m_lang);
@@ -512,10 +637,11 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
                           "wo das Programm sie neben dieser Einblendung zeigt: So fällt auf, was ihnen im Weg steht."));
     connect(m_rand, &QCheckBox::toggled, this, [this] { zustandGeaendert(); });
     leiste->addWidget(m_rand);
+    leiste->addStretch(1);
     ml->addLayout(leiste);
     m_hinweis = new QLabel;
     m_hinweis->setWordWrap(true);
-    m_hinweis->setMinimumHeight(fontMetrics().height() * 2);
+    m_hinweis->setMinimumHeight(fontMetrics().lineSpacing() * 4); // Platz lassen, damit das Bild bei Hinweisen nicht springt
     m_hinweis->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     ml->addWidget(m_hinweis);
     teiler->addWidget(mitte);
@@ -526,7 +652,6 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
         auto *s = new QScrollArea;
         s->setWidgetResizable(true);
         s->setFrameShape(QFrame::NoFrame);
-        s->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         s->setWidget(w);
         return s;
     };
@@ -534,7 +659,12 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     m_reiter->addTab(rollbar(baueBewegungsseite()), tr("Bewegung"));
     m_reiter->addTab(rollbar(baueLayoutseite()), tr("Einblendung"));
     m_reiter->addTab(rollbar(baueStilseite()), tr("Stil"));
-    m_reiter->setMinimumWidth(460);
+    // So breit, dass nichts abgeschnitten ist: der breiteste Reiter samt Rollbalken.
+    int breite = 460;
+    for (int i = 0; i < m_reiter->count(); ++i)
+        if (const auto *s = qobject_cast<QScrollArea *>(m_reiter->widget(i)))
+            breite = std::max(breite, s->widget()->minimumSizeHint().width() + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 16);
+    m_reiter->setMinimumWidth(breite);
     teiler->addWidget(m_reiter);
     teiler->setStretchFactor(0, 0);
     teiler->setStretchFactor(1, 1);
@@ -552,7 +682,7 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     connect(m_verlauf, &QUndoStack::canUndoChanged, zurueck, &QWidget::setEnabled);
     connect(m_verlauf, &QUndoStack::canRedoChanged, wieder, &QWidget::setEnabled);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen"));
+    knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen und schließen"));
     knoepfe->button(QDialogButtonBox::Ok)->setToolTip(tr("Vorlagen in die Veranstaltung übernehmen und die gezeigte wählen"));
     knoepfe->button(QDialogButtonBox::Ok)->setAutoDefault(false);
     knoepfe->button(QDialogButtonBox::Ok)->setDefault(false);
@@ -564,8 +694,11 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     unten->addStretch(1);
     unten->addWidget(knoepfe);
     haupt->addLayout(unten);
+    // Die Eingabetaste gehört den Feldern, kein Knopf soll sie abbekommen.
+    for (QPushButton *k : findChildren<QPushButton *>())
+        k->setAutoDefault(false);
 
-    resize(1500, 900);
+    resize(1500, 940);
     zustandGeaendert();
 }
 
@@ -600,7 +733,7 @@ void VideoEditor::baueLinks(QWidget *w)
     auto *weg = knopf(tr("Löschen"), tr("Die gezeigte Vorlage löschen"));
     auto *laden = knopf(tr("Datei laden …"), tr("Vorlage aus einer Datei (*.tzvideo) dazunehmen"));
     auto *speichern = knopf(tr("Als Datei speichern …"), tr("Die gezeigte Vorlage samt Bildern und Schriften in eine Datei schreiben"));
-    connect(neu, &QPushButton::clicked, this, [this] { neueVorlage(); });
+    connect(neu, &QPushButton::clicked, this, [this] { legeVorlageAn(); });
     connect(kopie, &QPushButton::clicked, this, [this] { kopiereVorlage(); });
     connect(weg, &QPushButton::clicked, this, [this] { loescheVorlage(); });
     connect(name, &QPushButton::clicked, this, [this] {
@@ -631,8 +764,12 @@ void VideoEditor::baueLinks(QWidget *w)
         if (!pfad.endsWith(QLatin1Char('.') + QLatin1String(kVideovorlageEndung), Qt::CaseInsensitive))
             pfad += QLatin1Char('.') + QLatin1String(kVideovorlageEndung);
         QString fehler;
-        if (!speichereDatei(pfad, &fehler))
+        if (!speichereDatei(pfad, &fehler)) {
             Systemmeldung::warning(this, tr("Videovorlage speichern"), fehler);
+            return;
+        }
+        m_meldung = tr("✓ Gespeichert: %1").arg(QDir::toNativeSeparators(pfad));
+        m_hinweis->setText(hinweise());
     });
     vk->addWidget(neu, 0, 0);
     vk->addWidget(kopie, 0, 1);
@@ -659,12 +796,18 @@ void VideoEditor::baueLinks(QWidget *w)
     l->addWidget(bTitel);
     l->addWidget(m_bilderliste, 2);
 
-    auto *eTitel = new QLabel(tr("E&lemente (vorn zuerst)"));
+    auto *eTitel = new QLabel(tr("E&lemente dieser Einblendung (vorn zuerst)"));
     m_elementliste = new QListWidget;
+    m_elementliste->setSelectionMode(QAbstractItemView::ExtendedSelection);
     eTitel->setBuddy(m_elementliste);
-    connect(m_elementliste, &QListWidget::currentRowChanged, this, [this](int zeile) {
-        if (!m_laden && zeile >= 0)
-            waehle(m_elementliste->item(zeile)->data(Qt::UserRole).toInt());
+    connect(m_elementliste, &QListWidget::itemSelectionChanged, this, [this] {
+        if (m_laden)
+            return;
+        QList<int> welche;
+        for (const QListWidgetItem *i : m_elementliste->selectedItems())
+            welche << i->data(Qt::UserRole).toInt();
+        const QListWidgetItem *jetzt = m_elementliste->currentItem();
+        waehleMehrere(welche, jetzt ? jetzt->data(Qt::UserRole).toInt() : -1);
     });
     l->addWidget(eTitel);
     l->addWidget(m_elementliste, 2);
@@ -673,17 +816,25 @@ void VideoEditor::baueLinks(QWidget *w)
     plus->setText(tr("Hinzufügen"));
     plus->setPopupMode(QToolButton::InstantPopup);
     auto *menue = new QMenu(plus);
-    for (const Elementart a : {Elementart::Flaeche, Elementart::Text, Elementart::Bild, Elementart::Flagge, Elementart::Logo, Elementart::Baustein})
-        menue->addAction(elementartName(a), this, [this, a] {
-            if (a != Elementart::Bild) {
-                fuegeEin(a);
-                return;
-            }
-            const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(), tr("Bilder (*.png *.jpg *.jpeg *.bmp *.webp)"));
-            QString fehler;
-            if (!pfad.isEmpty() && !fuegeBildEin(pfad, &fehler))
-                Systemmeldung::warning(this, tr("Bild wählen"), fehler);
-        });
+    const auto eintrag = [this, menue](const QString &text, Elementart a, bool mitHintergrund = false) {
+        menue->addAction(text, this, [this, a, mitHintergrund] { fuegeNeuEin(a, mitHintergrund); });
+    };
+    eintrag(tr("Text mit farbigem Hintergrund"), Elementart::Text, true);
+    eintrag(tr("Text"), Elementart::Text);
+    eintrag(tr("Farbige Fläche"), Elementart::Flaeche);
+    menue->addAction(tr("Bild …"), this, [this] {
+        const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(), tr("Bilder (*.png *.jpg *.jpeg *.bmp *.webp)"));
+        if (pfad.isEmpty())
+            return;
+        if (!layout())
+            beginneLayout(false);
+        QString fehler;
+        if (!fuegeBildEin(pfad, &fehler))
+            Systemmeldung::warning(this, tr("Bild wählen"), fehler);
+    });
+    eintrag(tr("Flagge des Paars"), Elementart::Flagge);
+    eintrag(tr("Logo aus dem Reiter „Stil“"), Elementart::Logo);
+    eintrag(elementartName(Elementart::Baustein), Elementart::Baustein);
     plus->setMenu(menue);
     auto *loeschen = knopf(tr("Entfernen"), tr("Gewähltes Element entfernen (Entf)"));
     auto *vor = knopf(tr("Nach vorn"), QString());
@@ -697,10 +848,10 @@ void VideoEditor::baueLinks(QWidget *w)
     ek->addWidget(hinter);
     l->addLayout(ek);
     auto *ek2 = new QHBoxLayout;
-    auto *doppelt = knopf(tr("Duplizieren"), tr("Gewähltes Element noch einmal, leicht versetzt (Strg+D)"));
-    auto *kopieren = knopf(tr("Kopieren"), tr("Gewähltes Element merken (Strg+C), um es hier, in einer anderen Einblendung\n"
-                                              "oder in einer anderen Vorlage einzufügen"));
-    m_einfuegen = knopf(tr("Einfügen"), tr("Gemerktes Element in diese Einblendung einfügen (Strg+V)"));
+    auto *doppelt = knopf(tr("Duplizieren"), tr("Gewähltes Element noch einmal, leicht versetzt (%1)").arg(QKeySequence(Qt::CTRL | Qt::Key_D).toString(QKeySequence::NativeText)));
+    auto *kopieren = knopf(tr("Kopieren"), tr("Gewähltes Element merken (%1), um es hier, in einer anderen Einblendung\n"
+                                              "oder in einer anderen Vorlage einzufügen").arg(QKeySequence(QKeySequence::Copy).toString(QKeySequence::NativeText)));
+    m_einfuegen = knopf(tr("Einfügen"), tr("Gemerktes Element in diese Einblendung einfügen (%1)").arg(QKeySequence(QKeySequence::Paste).toString(QKeySequence::NativeText)));
     connect(doppelt, &QPushButton::clicked, this, [this] { dupliziere(); });
     connect(kopieren, &QPushButton::clicked, this, [this] { kopiere(); });
     connect(m_einfuegen, &QPushButton::clicked, this, [this] { fuegeKopieEin(); });
@@ -708,7 +859,7 @@ void VideoEditor::baueLinks(QWidget *w)
     ek2->addWidget(kopieren);
     ek2->addWidget(m_einfuegen);
     l->addLayout(ek2);
-    m_nurLayout << plus;
+    m_nurEigene << plus;
     m_nurElement << loeschen << vor << hinter << doppelt << kopieren;
 }
 
@@ -730,7 +881,7 @@ QWidget *VideoEditor::baueElementseite()
     m_name->setPlaceholderText(tr("Name in der Liste"));
     connect(m_name, &QLineEdit::editingFinished, this, [this] {
         if (!m_laden)
-            aendereElement(tr("Name"), [n = m_name->text()](Vorlagenelement &e) { e.name = n; });
+            aendereElement(tr("Name"), [n = m_name->text()](Vorlagenelement &e) { e.name = n; }, QString(), true);
     });
     f->addRow(tr("Name:"), m_name);
 
@@ -747,10 +898,11 @@ QWidget *VideoEditor::baueElementseite()
         connect(z, &QDoubleSpinBox::valueChanged, this, [this] {
             if (m_laden || !layout() || auswahl() < 0)
                 return;
-            QRectF r(m_x->value(), m_y->value(), m_b->value(), m_h->value());
+            const QRectF r(m_x->value(), m_y->value(), m_b->value(), m_h->value());
             if (layout()->elemente.at(auswahl()).art == Elementart::Baustein)
-                r.setHeight(r.width() * kRasterH / kRasterB);
-            setzeFeld(auswahl(), r);
+                setzeRahmen(r);
+            else
+                setzeFeld(auswahl(), r);
         });
     }
     lage->addWidget(m_x);
@@ -806,29 +958,40 @@ QWidget *VideoEditor::baueElementseite()
         if (!m_laden)
             aendereElement(tr("Breite nach Text"), [v](Vorlagenelement &e) { e.mindestbreite = v; });
     });
-    f->addRow(tr("Schmal bis:"), m_mindestbreite);
-    m_fuerFlaeche << m_farbe << f->labelForField(m_farbe) << m_mitVerlauf << m_farbeBis << m_senkrecht << m_radius << f->labelForField(m_radius)
-                  << m_mindestbreite << f->labelForField(m_mindestbreite);
+    m_fuerFlaeche << m_farbe << f->labelForField(m_farbe) << m_mitVerlauf << m_farbeBis << m_senkrecht << m_radius << f->labelForField(m_radius);
 
     // Text
     m_text = new QLineEdit;
-    m_text->setToolTip(tr("Fester Text und Platzhalter in geschweiften Klammern, zum Beispiel „Nr. {kennung}“"));
+    m_text->setToolTip(tr("Fester Text und Platzhalter in geschweiften Klammern, zum Beispiel „Nr. {Startnummer}“"));
     connect(m_text, &QLineEdit::editingFinished, this, [this] {
         if (!m_laden)
-            aendereElement(tr("Text"), [t = m_text->text()](Vorlagenelement &e) { e.text = t; });
+            aendereElement(tr("Text"), [t = ohneKlarnamen(m_text->text(), m_bild)](Vorlagenelement &e) { e.text = t; }, QStringLiteral("text"));
+    });
+    connect(m_text, &QLineEdit::textEdited, this, [this](const QString &t) { // schon beim Tippen im Bild
+        aendereElement(tr("Text"), [x = ohneKlarnamen(t, m_bild)](Vorlagenelement &e) { e.text = x; }, QStringLiteral("text"));
     });
     f->addRow(tr("Text:"), m_text);
     m_platzhalter = new QComboBox;
-    m_platzhalter->setAccessibleName(tr("Platzhalter einfügen"));
+    m_platzhalter->setAccessibleName(tr("Angabe aus dem Turnier einsetzen"));
+    m_platzhalter->setToolTip(tr("Setzt eine Angabe ein, die das Programm auf Sendung selbst ausfüllt, etwa Name oder Uhrzeit.\n"
+                                 "Im Textfeld steht dafür ein Wort in geschweiften Klammern."));
     connect(m_platzhalter, &QComboBox::activated, this, [this](int i) {
         if (i <= 0)
             return;
-        m_text->insert(QLatin1Char('{') + m_platzhalter->itemData(i).toString() + QLatin1Char('}'));
+        // Steht im Feld nur eine Angabe (oder der Beispieltext), tritt die neue an ihre Stelle.
+        static const QRegularExpression eine(QStringLiteral("^\\{[^{}]+\\}$"));
+        if (eine.match(m_text->text().trimmed()).hasMatch() || m_text->text() == tr("Ihr Text"))
+            m_text->selectAll();
+        m_text->insert(QLatin1Char('{') + platzhalterKlarname(m_platzhalter->itemData(i).toString(), m_bild) + QLatin1Char('}'));
         m_platzhalter->setCurrentIndex(0);
-        aendereElement(tr("Text"), [t = m_text->text()](Vorlagenelement &e) { e.text = t; });
+        aendereElement(tr("Text"), [t = ohneKlarnamen(m_text->text(), m_bild)](Vorlagenelement &e) { e.text = t; });
     });
+    m_textZeigt = new QLabel;
+    m_textZeigt->setWordWrap(true);
+    m_textZeigt->setMinimumWidth(260); // sonst rechnet das Formular mit vielen kurzen Zeilen
+    f->addRow(QString(), m_textZeigt);
     f->addRow(QString(), m_platzhalter);
-    m_stilschrift = new QCheckBox(tr("Schrift des Stils"));
+    m_stilschrift = new QCheckBox(tr("Schrift wie im Stil"));
     m_schrift = new QFontComboBox;
     m_schrift->setAccessibleName(tr("Schrift des Textes"));
     connect(m_stilschrift, &QCheckBox::toggled, this, [this](bool an) {
@@ -846,7 +1009,7 @@ QWidget *VideoEditor::baueElementseite()
                               "Fassung des Namens, und erst zuletzt kürzt es mit „…“."));
     connect(m_groesse, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (!m_laden)
-            aendereElement(tr("Schriftgröße"), [v](Vorlagenelement &e) { e.groesse = v; e.kleinste = std::min(e.kleinste, v); }, QStringLiteral("groesse"));
+            setzeSchriftgroesse(v);
     });
     connect(m_kleinste, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (!m_laden)
@@ -888,19 +1051,18 @@ QWidget *VideoEditor::baueElementseite()
     f->addRow(tr("Ausrichtung:"), m_ausrichtung);
     m_spaltenbreite = zahl(0, 1920, 2);
     m_spaltenbreite->setSpecialValueText(tr("ganzes Feld"));
-    m_spaltenbreite->setToolTip(tr("Für einen Text, der nur {werte} oder {spalten} enthält: Keine Spalte wird breiter als dieser Wert.\n"
+    m_spaltenbreite->setToolTip(tr("Für einen Text, der nur {Alle Zahlen} oder {Alle Spaltenköpfe} enthält: Keine Spalte wird breiter als dieser Wert.\n"
                                    "Bei wenigen Spalten stehen sie dann nach der Ausrichtung links, mittig oder rechts im Feld."));
     connect(m_spaltenbreite, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (!m_laden)
             aendereElement(tr("Spaltenbreite"), [v](Vorlagenelement &e) { e.spaltenbreite = v; });
     });
-    f->addRow(tr("Spalten bis:"), m_spaltenbreite);
     m_textfarbe = new Farbwahl(tr("Farbe der Schrift"));
     m_textfarbe->geaendert = [this](const Vorlagenfarbe &c) { aendereElement(tr("Schriftfarbe"), [c](Vorlagenelement &e) { e.textfarbe = c; }); };
     f->addRow(tr("Schriftfarbe:"), m_textfarbe);
     auto *gzw = f->labelForField(gz);
     m_fuerText << m_text << f->labelForField(m_text) << m_platzhalter << m_stilschrift << m_schrift << m_groesse << m_kleinste << gzw
-               << schnittw << m_ausrichtung << f->labelForField(m_ausrichtung) << m_spaltenbreite << f->labelForField(m_spaltenbreite) << m_textfarbe << f->labelForField(m_textfarbe);
+               << schnittw << m_ausrichtung << f->labelForField(m_ausrichtung) << m_textfarbe << f->labelForField(m_textfarbe);
     for (int i = 0; i < gz->count(); ++i)
         if (QWidget *w = gz->itemAt(i)->widget())
             m_fuerText << w;
@@ -932,6 +1094,29 @@ QWidget *VideoEditor::baueElementseite()
     f->addRow(tr("Einpassen:"), m_einpassen);
     m_fuerBild << m_bildwahl << f->labelForField(m_bildwahl) << m_einpassen << f->labelForField(m_einpassen);
 
+    for (Farbwahl *w : {m_farbe, m_farbeBis, m_textfarbe})
+        w->aufgeloest = [this](const Vorlagenfarbe &c) {
+            const Videoszene s = szene();
+            return vorlagenfarbeAls(c, mitStil(m_basis, aktuell()), s.zeilen.isEmpty() ? s.rang : s.zeilen.first().rang);
+        };
+    // Selten gebraucht, erst auf Wunsch zu sehen
+    m_mehr = new QToolButton;
+    m_mehr->setText(tr("Weitere Einstellungen"));
+    m_mehr->setCheckable(true);
+    m_mehr->setArrowType(Qt::RightArrow);
+    m_mehr->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_mehr->setAutoRaise(true);
+    connect(m_mehr, &QToolButton::toggled, this, [this](bool an) {
+        m_mehr->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
+        ladeEigenschaften();
+    });
+    f->addRow(m_mehr);
+    f->addRow(tr("Mindestbreite:"), m_mindestbreite);
+    f->addRow(tr("Spalten bis:"), m_spaltenbreite);
+    m_fuerFlaeche << m_mindestbreite << f->labelForField(m_mindestbreite);
+    m_fuerText << m_spaltenbreite << f->labelForField(m_spaltenbreite);
+    m_fuerMehr << m_mindestbreite << f->labelForField(m_mindestbreite) << m_spaltenbreite << f->labelForField(m_spaltenbreite);
+
     // Für alle außer dem Baustein
     auto *bed = new QHBoxLayout;
     m_bedingung = new QComboBox;
@@ -943,10 +1128,10 @@ QWidget *VideoEditor::baueElementseite()
             e.bedingung = static_cast<Zeigebedingung>(i);
             if (e.bedingungFeld.isEmpty())
                 e.bedingungFeld = feld;
-        });
+        }, QString(), true);
     });
     connect(m_bedingungFeld, &QComboBox::activated, this, [this](int i) {
-        aendereElement(tr("Zeigen"), [feld = m_bedingungFeld->itemData(i).toString()](Vorlagenelement &e) { e.bedingungFeld = feld; });
+        aendereElement(tr("Zeigen"), [feld = m_bedingungFeld->itemData(i).toString()](Vorlagenelement &e) { e.bedingungFeld = feld; }, QString(), true);
     });
     bed->addWidget(m_bedingung);
     bed->addWidget(m_bedingungFeld, 1);
@@ -963,7 +1148,7 @@ QWidget *VideoEditor::baueElementseite()
                 e.jeZeile = an;
                 if (an)
                     e.nachZeilen = false;
-            });
+            }, QString(), true);
     });
     f->addRow(QString(), m_jeZeile);
     m_nachZeilen = new QCheckBox(tr("unter der letzten Zeile"));
@@ -971,10 +1156,19 @@ QWidget *VideoEditor::baueElementseite()
                                 "der mit der Länge der Liste wandert. Gesetzt wird es an der Stelle der ersten Zeile."));
     connect(m_nachZeilen, &QCheckBox::toggled, this, [this](bool an) {
         if (!m_laden)
-            aendereElement(tr("Unter der letzten Zeile"), [an](Vorlagenelement &e) { e.nachZeilen = an; });
+            aendereElement(tr("Unter der letzten Zeile"), [an](Vorlagenelement &e) { e.nachZeilen = an; }, QString(), true);
     });
     f->addRow(QString(), m_nachZeilen);
-    m_nichtBaustein << bedw << f->labelForField(bedw) << m_jeZeile << m_nachZeilen;
+    // Lange Einträge dürfen die Spalte nicht breiter machen, als sie ist.
+    for (QComboBox *k : std::initializer_list<QComboBox *>{m_platzhalter, m_schrift, m_bedingungFeld, m_farbe->findChild<QComboBox *>(),
+                                                          m_farbeBis->findChild<QComboBox *>(), m_textfarbe->findChild<QComboBox *>()}) {
+        k->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        k->setMinimumContentsLength(10);
+        k->setMinimumWidth(80);
+        k->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+    m_nichtBaustein << m_mehr << bedw << f->labelForField(bedw) << m_jeZeile << m_nachZeilen;
+    m_fuerMehr << bedw << f->labelForField(bedw) << m_jeZeile << m_nachZeilen;
     return m_elementseite;
 }
 
@@ -983,7 +1177,7 @@ QWidget *VideoEditor::baueBewegungsseite()
     auto *w = new QWidget;
     auto *aussen = new QVBoxLayout(w);
     auto *erklaerung = new QLabel(tr("Der Auftritt des gewählten Elements. Beim Abgang läuft dieselbe Bewegung schnell rückwärts. "
-                                     "Der Baustein bringt seine eigene Bewegung mit."));
+                                     "Die mitgelieferte Einblendung bringt ihre eigene Bewegung mit."));
     erklaerung->setWordWrap(true);
     aussen->addWidget(erklaerung);
     auto *kasten = new QWidget;
@@ -992,7 +1186,7 @@ QWidget *VideoEditor::baueBewegungsseite()
     aussen->addWidget(kasten, 1);
     m_nurElement << kasten;
     m_bewegung = new QComboBox;
-    m_bewegung->addItems({tr("keine"), tr("aufwischen"), tr("hereinschieben"), tr("einblenden"), tr("frei (Stützpunkte)")});
+    m_bewegung->addItems({tr("keine"), tr("aufwischen"), tr("hereinschieben"), tr("einblenden"), tr("frei (für Geübte)")});
     m_bewegung->setToolTip(tr("Aufwischen und Hereinschieben bewegen nur deckende Flächen und gehen auch über eine Key-Farbe.\n"
                               "Einblenden braucht NDI oder SDI mit Key und Fill."));
     connect(m_bewegung, &QComboBox::activated, this, [this](int i) {
@@ -1000,23 +1194,23 @@ QWidget *VideoEditor::baueBewegungsseite()
             bewegungFrei();
             return;
         }
-        aendereElement(tr("Bewegung"), [i](Vorlagenelement &e) { e.bewegung = static_cast<Bewegungsart>(i); });
+        aendereAuswahl(tr("Bewegung"), [i](Vorlagenelement &e) { e.bewegung = static_cast<Bewegungsart>(i); });
     });
     f->addRow(tr("Bewegung:"), m_bewegung);
     m_richtung = new QComboBox;
     m_richtung->addItems({tr("von links"), tr("von rechts"), tr("von oben"), tr("von unten"), tr("aus der Mitte")});
     connect(m_richtung, &QComboBox::activated, this,
-            [this](int i) { aendereElement(tr("Richtung"), [i](Vorlagenelement &e) { e.richtung = static_cast<Richtung>(i); }); });
+            [this](int i) { aendereAuswahl(tr("Richtung"), [i](Vorlagenelement &e) { e.richtung = static_cast<Richtung>(i); }); });
     f->addRow(tr("Richtung:"), m_richtung);
     m_verzoegerung = zahl(0, kVorlageBewegungMax, 20, tr(" ms"));
     m_dauer = zahl(0, kVorlageBewegungMax, 20, tr(" ms"));
     connect(m_verzoegerung, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (!m_laden)
-            aendereElement(tr("Beginn"), [v](Vorlagenelement &e) { e.verzoegerung = v; }, QStringLiteral("verzoegerung"));
+            aendereAuswahl(tr("Beginn"), [v](Vorlagenelement &e) { e.verzoegerung = v; }, QStringLiteral("verzoegerung"));
     });
     connect(m_dauer, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (!m_laden)
-            aendereElement(tr("Dauer"), [v](Vorlagenelement &e) { e.dauer = v; }, QStringLiteral("dauer"));
+            aendereAuswahl(tr("Dauer"), [v](Vorlagenelement &e) { e.dauer = v; }, QStringLiteral("dauer"));
     });
     f->addRow(tr("Beginnt nach:"), m_verzoegerung);
     f->addRow(tr("Dauert:"), m_dauer);
@@ -1088,38 +1282,51 @@ QWidget *VideoEditor::baueLayoutseite()
     m_layoutstand = new QLabel;
     m_layoutstand->setWordWrap(true);
     aussen->addWidget(m_layoutstand);
-    m_mitBaustein = new QPushButton(tr("Eigenes Layout beginnen"));
-    m_mitBaustein->setToolTip(tr("Die mitgelieferte Einblendung bleibt als Baustein stehen. Sie lässt sich verschieben und in der Größe ändern,\n"
-                                 "davor und dahinter kommen eigene Flächen, Bilder und Texte."));
-    m_ausElementen = new QPushButton(tr("Aus einzelnen Elementen aufbauen"));
-    m_ausElementen->setToolTip(tr("Ersetzt die mitgelieferte Einblendung durch einzelne Flächen und Texte mit Platzhaltern,\n"
-                                  "die sich frei setzen lassen. Wertung, Zwischenstand und Punkte im Tanz behalten den Baustein,\n"
-                                  "weil ihre Zahlenspalten vom Turnier abhängen."));
+    const auto erklaert = [aussen](QPushButton *k, const QString &text) {
+        auto *e = new QLabel(text);
+        e->setWordWrap(true);
+        aussen->addSpacing(8);
+        aussen->addWidget(k);
+        aussen->addWidget(e);
+        return e;
+    };
+    m_mitBaustein = new QPushButton(tr("Als Ganzes verschieben und ergänzen"));
+    m_ausElementen = new QPushButton(tr("In einzelne Teile zerlegen"));
     m_ohneLayout = new QPushButton(tr("Zurück zum Auslieferungszustand"));
-    connect(m_mitBaustein, &QPushButton::clicked, this, [this] { beginneLayout(false); });
-    connect(m_ausElementen, &QPushButton::clicked, this, [this] { beginneLayout(true); });
+    m_mitBausteinText = erklaert(m_mitBaustein, tr("Die Einblendung bleibt, wie sie ist; sie lässt sich verschieben und in der Größe ändern, eigene Texte und "
+                                                   "Bilder kommen dazu. Dasselbe geschieht, wenn Sie die Einblendung im Bild anklicken."));
+    m_ausElementenText = erklaert(m_ausElementen, tr("Danach sind Balken, Name, Verein und die übrigen Teile einzeln zu ändern: Größe, Farbe, Schrift, Inhalt. "
+                                                     "Lage und eigene Ergänzungen bleiben, und als Gruppe lässt sich alles weiter gemeinsam verschieben."));
+    connect(m_mitBaustein, &QPushButton::clicked, this, [this] {
+        beginneLayout(false);
+        waehle(0);
+    });
+    connect(m_ausElementen, &QPushButton::clicked, this, [this] { zerlege(); });
     connect(m_ohneLayout, &QPushButton::clicked, this, [this] { entferneLayout(); });
-    aussen->addWidget(m_mitBaustein);
-    aussen->addWidget(m_ausElementen);
+    aussen->addSpacing(8);
     aussen->addWidget(m_ohneLayout);
-    auto *quelle = new QHBoxLayout;
+    m_ohneLayout->setToolTip(tr("Entfernt alles, was Sie an dieser Einblendung geändert haben. Farben, Schrift und Logo aus dem Reiter „Stil“ bleiben."));
+    m_quellkasten = new QGroupBox(tr("Aufbau einer anderen Einblendung hierher kopieren"));
+    auto *quelle = new QHBoxLayout(m_quellkasten);
     m_layoutquelle = new QComboBox;
-    m_layoutquelle->setAccessibleName(tr("Einblendung, deren Layout übernommen wird"));
-    auto *nimm = new QPushButton(tr("Layout übernehmen"));
-    nimm->setToolTip(tr("Ersetzt das Layout dieser Einblendung durch das der gewählten. Sinnvoll zwischen Einblendungen derselben Art,\n"
-                        "etwa von „Paar“ nach „Offizieller“ oder von „Ergebnis“ nach „Ausgeschiedene“."));
+    m_layoutquelle->setAccessibleName(tr("Einblendung, deren Aufbau kopiert wird"));
+    auto *nimm = new QPushButton(tr("Kopieren"));
+    nimm->setToolTip(tr("Ersetzt den Aufbau dieser Einblendung durch den der gewählten. Sinnvoll zwischen Einblendungen derselben Art,\n"
+                        "etwa von „Paar“ nach „Offizielle“ oder von „Ergebnis“ nach „Ausgeschiedene“."));
     connect(nimm, &QPushButton::clicked, this, [this] {
         if (m_layoutquelle->currentIndex() >= 0)
             uebernimmLayoutVon(static_cast<Videobild>(m_layoutquelle->currentData().toInt()));
     });
     quelle->addWidget(m_layoutquelle, 1);
     quelle->addWidget(nimm);
-    aussen->addLayout(quelle);
+    aussen->addSpacing(8);
+    aussen->addWidget(m_quellkasten);
     m_nurEigene << m_layoutquelle << nimm;
     m_nurEigene << m_mitBaustein << m_ausElementen;
     m_nurLayout << m_ohneLayout;
 
-    auto *kasten = new QGroupBox(tr("Elemente „je Zeile“"));
+    auto *kasten = new QGroupBox(tr("Abstand der Zeilen in der Liste"));
+    m_zeilenkasten = kasten;
     auto *f = new QFormLayout(kasten);
     m_zeileDx = zahl(-2000, 2000, 2);
     m_zeileDy = zahl(-2000, 2000, 2);
@@ -1200,7 +1407,7 @@ QWidget *VideoEditor::baueStilseite()
     farbe(tr("Balken links"), &Vorlagenstil::balkenVon);
     farbe(tr("Balken rechts"), &Vorlagenstil::balkenBis);
     farbe(tr("Akzent und Platz 1"), &Vorlagenstil::akzent);
-    farbe(tr("Schrift"), &Vorlagenstil::text);
+    farbe(tr("Schriftfarbe"), &Vorlagenstil::text);
     farbe(tr("Platz 2"), &Vorlagenstil::silber);
     farbe(tr("Platz 3"), &Vorlagenstil::bronze);
     m_stilInter = new QCheckBox(tr("mitgelieferte Schrift (Inter)"));
@@ -1214,7 +1421,12 @@ QWidget *VideoEditor::baueStilseite()
         if (!m_laden)
             aendereStil(tr("Schrift"), [fam = x.family()](Vorlagenstil &s) { s.schrift = fam; });
     });
-    f->addRow(m_stilInter, m_stilSchrift);
+    m_stilSchrift->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_stilSchrift->setMinimumContentsLength(10);
+    m_stilSchrift->setMinimumWidth(80);
+    m_stilSchrift->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    f->addRow(tr("Schriftart:"), m_stilSchrift);
+    f->addRow(QString(), m_stilInter);
     auto *datei = new QPushButton(tr("Schriftdatei laden …"));
     datei->setToolTip(tr("Eine Schrift (TTF, OTF) in die Vorlage aufnehmen. Sie wandert mit der Vorlage und der Veranstaltung;\n"
                          "ob die Lizenz der Schrift das erlaubt, prüfen Sie bitte selbst."));
@@ -1238,8 +1450,10 @@ QWidget *VideoEditor::baueStilseite()
     connect(logoWeg, &QPushButton::clicked, this, [this] { aendereStil(tr("Logo"), [](Vorlagenstil &s) { s.logo.clear(); }); });
     logo->addWidget(logoWahl);
     logo->addWidget(logoWeg);
-    logo->addWidget(m_logoInfo, 1);
+    logo->addStretch(1);
     f->addRow(tr("Logo:"), logo);
+    m_logoInfo->setWordWrap(true);
+    f->addRow(QString(), m_logoInfo);
     m_ohnePlatte = new QCheckBox(tr("ohne Platte"));
     m_ohnePlatte->setToolTip(tr("Das Logo steht dann direkt auf dem Balken. Sinnvoll bei Logos mit durchsichtigem Hintergrund."));
     connect(m_ohnePlatte, &QCheckBox::toggled, this, [this](bool an) {
@@ -1297,6 +1511,9 @@ void VideoEditor::aendere(const QString &text, const std::function<void(Zustand 
         setzeZustand(neu);
         return;
     }
+    // Wer die Auswahl versetzt, meint nur dieses Element.
+    if (neu.auswahl != m_z.auswahl && neu.mit == m_z.mit)
+        neu.mit.clear();
     m_verlauf->push(new Befehl(this, m_z, neu, text, schluessel.isEmpty() ? QString() : schluessel + QLatin1Char('|') + QString::number(m_z.auswahl)));
 }
 
@@ -1310,8 +1527,31 @@ void VideoEditor::setzeZustand(const Zustand &z)
 void VideoEditor::zustandGeaendert()
 {
     m_zeigerAlt = true;
-    if (const Vorlagenlayout *l = layout(); !l || m_z.auswahl >= l->elemente.size())
+    m_meldung.clear();
+    const Vorlagenlayout *jetzt = layout();
+    if (!jetzt || m_z.auswahl >= jetzt->elemente.size())
         m_z.auswahl = -1;
+    if (m_z.auswahl < 0)
+        m_z.mit.clear();
+    m_z.mit.removeIf([&](int i) { return i < 0 || i == m_z.auswahl || i >= jetzt->elemente.size(); });
+    if (!m_zieht)
+        m_inhaltAlt = true;
+    m_sichtbar.clear();
+    const Videoszene daten = jetzt && istRandstueck(m_bild) ? randszene(szene(), m_bild) : szene();
+    m_zeilenzahl = vorlagenzeilen(daten);
+    if (jetzt) {
+        const bool logo = !aktuell()->stil.logo.isEmpty() || !m_basis.logoPfad.isEmpty();
+        for (int i = 0; i < jetzt->elemente.size(); ++i) {
+            const Vorlagenelement &e = jetzt->elemente.at(i);
+            bool da = e.art == Elementart::Baustein || (!e.jeZeile && elementGezeigt(e, daten, -1, logo));
+            for (int z = 0; e.jeZeile && z < m_zeilenzahl && !da; ++z)
+                da = elementGezeigt(e, daten, z, logo);
+            if ((e.art == Elementart::Logo && !logo) || (e.art == Elementart::Flagge && !e.jeZeile && daten.flagge.isEmpty()))
+                da = false;
+            if (da)
+                m_sichtbar << i;
+        }
+    }
     m_laden = true;
     fuelleVorlagen();
     fuelleEinblendungen();
@@ -1361,22 +1601,32 @@ void VideoEditor::fuelleEinblendungen()
 
 void VideoEditor::fuelleElemente()
 {
-    m_elementliste->clear();
     const Vorlagenlayout *l = layout();
-    if (!l)
-        return;
-    for (int i = static_cast<int>(l->elemente.size()) - 1; i >= 0; --i) {
+    const int n = l ? static_cast<int>(l->elemente.size()) : 0;
+    // Nicht neu aufbauen, was schon dasteht: Die Liste meldet gerade vielleicht selbst eine Auswahl.
+    while (m_elementliste->count() > n)
+        delete m_elementliste->takeItem(m_elementliste->count() - 1);
+    while (m_elementliste->count() < n)
+        m_elementliste->addItem(QString());
+    const QList<int> gewaehlt = gewaehlte();
+    for (int zeile = 0; zeile < n; ++zeile) {
+        const int i = n - 1 - zeile;
         const Vorlagenelement &e = l->elemente.at(i);
         QString name = e.name.isEmpty() ? elementartName(e.art) : e.name;
         if (e.art == Elementart::Text && e.name.isEmpty())
-            name = tr("Text %1").arg(e.text);
+            name = tr("Text %1").arg(mitKlarnamen(e.text, m_bild));
         if (e.jeZeile)
             name += tr(" (je Zeile)");
-        auto *eintrag = new QListWidgetItem(name);
+        const bool da = istZuSehen(i);
+        QListWidgetItem *eintrag = m_elementliste->item(zeile);
+        eintrag->setText(name);
         eintrag->setData(Qt::UserRole, i);
-        m_elementliste->addItem(eintrag);
-        if (i == m_z.auswahl)
-            m_elementliste->setCurrentItem(eintrag);
+        eintrag->setForeground(palette().brush(da ? QPalette::Active : QPalette::Disabled, QPalette::Text));
+        eintrag->setToolTip(da ? QString() : tr("Mit diesen Beispieldaten nicht zu sehen; erscheint auf Sendung, wenn es passt (etwa mit Flagge oder Logo)."));
+        if (i == m_z.auswahl && m_elementliste->currentItem() != eintrag)
+            m_elementliste->setCurrentItem(eintrag, QItemSelectionModel::NoUpdate);
+        if (eintrag->isSelected() != gewaehlt.contains(i))
+            eintrag->setSelected(gewaehlt.contains(i));
     }
 }
 
@@ -1393,6 +1643,11 @@ void VideoEditor::ladeEigenschaften()
     for (QWidget *w : m_nurElement)
         w->setEnabled(e != nullptr);
     m_mitBaustein->setVisible(!l && !istRandstueck(m_bild)); // Tafel und Uhr gibt es nicht als Baustein
+    m_mitBausteinText->setVisible(!l && !istRandstueck(m_bild));
+    m_ausElementen->setVisible(!l || l->hatBaustein());
+    m_ausElementenText->setVisible(!l || l->hatBaustein());
+    m_ohneLayout->setVisible(l != nullptr);
+    m_zeilenkasten->setVisible(l && m_zeilenzahl > 0 && std::any_of(l->elemente.begin(), l->elemente.end(), [](const Vorlagenelement &x) { return x.jeZeile; }));
     m_einfuegen->setEnabled(l != nullptr && m_ablage.has_value());
     m_rand->setEnabled(!istRandstueck(m_bild));
     m_layoutquelle->clear();
@@ -1403,29 +1658,35 @@ void VideoEditor::ladeEigenschaften()
             if (b != m_bild && istRandstueck(b) == istRandstueck(m_bild))
                 m_layoutquelle->addItem(einblendungsname(b), it.key());
         }
-    m_layoutquelle->setEnabled(v && m_layoutquelle->count() > 0);
-    m_ausElementen->setText(l ? tr("Durch einzelne Elemente ersetzen") : tr("Aus einzelnen Elementen aufbauen"));
+    m_quellkasten->setVisible(m_layoutquelle->count() > 0);
     m_layoutstand->setText(!v  ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
-                           : l ? tr("„%1“ hat in dieser Vorlage ein eigenes Layout mit %n Element(en).", nullptr, static_cast<int>(l->elemente.size())).arg(einblendungsname(m_bild))
+                           : l ? tr("„%1“ ist in dieser Vorlage angepasst.").arg(einblendungsname(m_bild))
                                : tr("„%1“ sieht aus wie im Auslieferungszustand, mit den Farben und der Schrift des Stils.").arg(einblendungsname(m_bild)));
-    m_keinElement->setVisible(!e);
-    m_keinElement->setText(!v  ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
-                           : !l ? tr("Diese Einblendung hat noch kein eigenes Layout. Im Reiter „Einblendung“ lässt sich eines beginnen; "
-                                     "Farben, Schrift und Logo stehen im Reiter „Stil“.")
-                                : tr("Kein Element gewählt. In die Zeichenfläche oder in die Liste links klicken."));
-    m_elementkasten->setVisible(e != nullptr);
+    const bool mehrere = !m_z.mit.isEmpty();
+    m_keinElement->setVisible(!e || mehrere || e->art == Elementart::Baustein);
+    m_keinElement->setText(!v ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
+                           : mehrere ? tr("%n Teile sind gemeinsam gewählt. Im Bild lassen sie sich zusammen verschieben und in der Größe ändern, "
+                                          "im Reiter „Bewegung“ zusammen bewegen.\n\nUm Text, Farbe oder Schrift eines Teils zu ändern, "
+                                          "klicken Sie dieses Teil im Bild noch einmal an oder wählen es links in der Liste.", nullptr, static_cast<int>(m_z.mit.size()) + 1)
+                           : e ? tr("Das ist die mitgelieferte Einblendung als Ganzes. Name, Verein, Balken und Schriftgrößen lassen sich einzeln ändern, "
+                                    "sobald sie zerlegt ist: Knopf über dem Bild.\n")
+                           : tr("Nichts gewählt. Klicken Sie im Bild auf das, was Sie ändern möchten.\n\n"
+                                "Farben, Schrift und Logo aller Einblendungen stehen im Reiter „Stil“."));
+    m_elementkasten->setVisible(e != nullptr && !mehrere);
 
     // Platzhalter passend zur Einblendung
     const bool mitZeilen = vorlagenzeilen(szene()) > 0;
     m_platzhalter->clear();
-    m_platzhalter->addItem(tr("Platzhalter einfügen …"));
+    m_platzhalter->addItem(tr("Angabe aus dem Turnier einsetzen …"));
     m_bedingungFeld->clear();
     // Tafel und kleine Uhr füllen ihre Platzhalter aus dem Tanz und der Runde am Rand.
     const Videoszene bsp = istRandstueck(m_bild) && layout() ? randszene(szene(), m_bild) : szene();
     for (const Platzhalter &p : vorlagenPlatzhalter(mitZeilen)) {
         const QString jetzt = fuellePlatzhalter(QLatin1Char('{') + p.name + QLatin1Char('}'), bsp, mitZeilen ? 0 : -1);
-        m_platzhalter->addItem(QStringLiteral("{%1}  %2%3").arg(p.name, p.beschreibung, jetzt.isEmpty() ? QString() : tr("  – hier: %1").arg(jetzt)), p.name);
-        m_bedingungFeld->addItem(QStringLiteral("{%1}").arg(p.name), p.name);
+        const QString klar = platzhalterKlarname(p.name, m_bild);
+        m_platzhalter->addItem(klar + (jetzt.isEmpty() ? QStringLiteral("  – %1").arg(p.beschreibung) : tr("  – hier: %1").arg(jetzt)), p.name);
+        m_platzhalter->setItemData(m_platzhalter->count() - 1, p.beschreibung, Qt::ToolTipRole);
+        m_bedingungFeld->addItem(klar, p.name);
     }
     m_bedingungFeld->addItem(tr("Flagge"), QStringLiteral("flagge"));
     m_bedingungFeld->addItem(tr("Flaggen in der Liste"), QStringLiteral("flaggen"));
@@ -1439,10 +1700,11 @@ void VideoEditor::ladeEigenschaften()
     if (e) {
         const bool baustein = e->art == Elementart::Baustein;
         m_name->setText(e->name);
-        m_x->setValue(e->feld.x());
-        m_y->setValue(e->feld.y());
-        m_b->setValue(e->feld.width());
-        m_h->setValue(e->feld.height());
+        const QRectF lage = baustein ? rahmenVon(m_z.auswahl) : gezeigtesFeld(m_z.auswahl);
+        m_x->setValue(lage.x());
+        m_y->setValue(lage.y());
+        m_b->setValue(lage.width());
+        m_h->setValue(lage.height());
         m_h->setEnabled(!baustein);
         m_deckkraft->setValue(static_cast<int>(std::lround(e->deckkraft * 100)));
         m_farbe->setze(e->farbe);
@@ -1453,11 +1715,11 @@ void VideoEditor::ladeEigenschaften()
         m_senkrecht->setChecked(e->verlaufSenkrecht);
         m_radius->setValue(e->radius);
         m_mindestbreite->setValue(e->mindestbreite);
-        m_text->setText(e->text);
+        if (ohneKlarnamen(m_text->text(), m_bild) != e->text) // die Schreibmarke bleibt sonst beim Tippen nicht stehen
+            m_text->setText(mitKlarnamen(e->text, m_bild));
         m_stilschrift->setChecked(e->schrift.isEmpty());
-        m_schrift->setEnabled(!e->schrift.isEmpty());
-        if (!e->schrift.isEmpty())
-            m_schrift->setCurrentFont(QFont(e->schrift));
+        // Gezeigt wird immer die Schrift, die gilt; eine andere zu wählen löst den Haken.
+        m_schrift->setCurrentFont(QFont(!e->schrift.isEmpty() ? e->schrift : !v->stil.schrift.isEmpty() ? v->stil.schrift : QStringLiteral("Inter")));
         m_groesse->setValue(e->groesse);
         m_kleinste->setValue(e->kleinste);
         m_fett->setChecked(e->fett);
@@ -1481,8 +1743,15 @@ void VideoEditor::ladeEigenschaften()
             w->setVisible(e->art == Elementart::Text);
         for (QWidget *w : m_fuerBild)
             w->setVisible(e->art == Elementart::Bild);
+        const bool klammern = e->art == Elementart::Text && e->text.contains(QLatin1Char('{'));
+        m_textZeigt->setVisible(klammern);
+        if (klammern)
+            m_textZeigt->setText(tr("Das Programm setzt hier ein: %1").arg(fuellePlatzhalter(e->text, bsp, mitZeilen ? 0 : -1)));
         for (QWidget *w : m_nichtBaustein)
             w->setVisible(!baustein);
+        if (!m_mehr->isChecked())
+            for (QWidget *w : m_fuerMehr)
+                w->setVisible(false);
         // Bewegung
         m_bewegung->setCurrentIndex(static_cast<int>(e->bewegung));
         m_bewegung->setEnabled(!baustein);
@@ -1496,6 +1765,9 @@ void VideoEditor::ladeEigenschaften()
         m_dauer->setEnabled(einfach);
         m_frei->setEnabled(einfach);
         m_keyframes->setEnabled(frei);
+        for (QWidget *w : std::initializer_list<QWidget *>{m_keyframes, m_kfPlus, m_kfMinus})
+            w->setVisible(frei && !mehrere);
+        m_frei->setVisible(!mehrere);
         m_kfPlus->setEnabled(frei);
         m_kfMinus->setEnabled(frei);
         const QList<Vorlagenkeyframe> k = baustein ? QList<Vorlagenkeyframe>() : bewegungAlsKeyframes(*e);
@@ -1519,6 +1791,8 @@ void VideoEditor::ladeEigenschaften()
         }
     } else {
         m_keyframes->setRowCount(0);
+        for (QWidget *w : std::initializer_list<QWidget *>{m_keyframes, m_kfPlus, m_kfMinus})
+            w->setVisible(false);
     }
     // Layout
     if (l) {
@@ -1535,12 +1809,11 @@ void VideoEditor::ladeEigenschaften()
     for (const auto &[knopf, feld] : m_stilfarben)
         knopf->setIcon(farbmuster(stil.*feld));
     m_stilInter->setChecked(stil.schrift.isEmpty());
-    m_stilSchrift->setEnabled(v && !stil.schrift.isEmpty());
-    if (!stil.schrift.isEmpty())
-        m_stilSchrift->setCurrentFont(QFont(stil.schrift));
+    m_stilSchrift->setCurrentFont(QFont(stil.schrift.isEmpty() ? QStringLiteral("Inter") : stil.schrift));
     m_ohnePlatte->setChecked(stil.logoplatte.alpha() == 0);
     const QImage logo = stil.logo.isEmpty() ? QImage() : vorlagenbild(stil.logo, aktuell());
-    m_logoInfo->setText(stil.logo.isEmpty() ? tr("aus dem Steuerfenster") : tr("%1 × %2 Bildpunkte").arg(logo.width()).arg(logo.height()));
+    ladeAnleitung();
+    m_logoInfo->setText(stil.logo.isEmpty() ? (m_basis.logoPfad.isEmpty() ? tr("noch keines") : tr("das aus dem Fenster „Videoausgabe“")) : tr("eigenes, %1 × %2 Bildpunkte").arg(logo.width()).arg(logo.height()));
     m_laden = false;
 }
 
@@ -1553,6 +1826,7 @@ void VideoEditor::zeigeEinblendung(Videobild b)
     m_bild = b;
     m_z.bild = b;
     m_z.auswahl = -1;
+    m_z.mit.clear();
     m_spielzeit = -1;
     m_takt->stop();
     zustandGeaendert();
@@ -1577,12 +1851,12 @@ QString VideoEditor::eindeutigerName(const QString &basis) const
     return name;
 }
 
-void VideoEditor::neueVorlage()
+void VideoEditor::neueVorlage(const QString &name)
 {
-    aendere(tr("Neue Vorlage"), [this](Zustand &z) {
+    aendere(tr("Neue Vorlage"), [this, name](Zustand &z) {
         Videovorlage v;
         v.kennung = neueVorlagenkennung();
-        v.name = eindeutigerName(tr("Eigene Vorlage"));
+        v.name = eindeutigerName(name.isEmpty() ? tr("Eigene Vorlage") : name);
         // Beginnt mit den Farben, die im Steuerfenster eingestellt sind.
         v.stil.balkenVon = m_basis.balkenVon;
         v.stil.balkenBis = m_basis.balkenBis;
@@ -1723,8 +1997,12 @@ void VideoEditor::loescheAuswahl()
         Vorlagenlayout *l = layoutIn(z);
         if (!l || z.auswahl < 0 || z.auswahl >= l->elemente.size())
             return;
-        l->elemente.removeAt(z.auswahl);
+        QList<int> weg = mitFassungen(*l, gewaehlte());
+        std::sort(weg.begin(), weg.end(), std::greater<>());
+        for (const int i : weg)
+            l->elemente.removeAt(i);
         z.auswahl = -1;
+        z.mit.clear();
     });
 }
 
@@ -1732,14 +2010,42 @@ void VideoEditor::dupliziere()
 {
     aendere(tr("Element duplizieren"), [this](Zustand &z) {
         Vorlagenlayout *l = layoutIn(z);
-        if (!l || z.auswahl < 0 || z.auswahl >= l->elemente.size() || l->elemente.at(z.auswahl).art == Elementart::Baustein)
+        if (!l || z.auswahl < 0 || z.auswahl >= l->elemente.size())
             return;
-        Vorlagenelement e = l->elemente.at(z.auswahl);
-        e.feld.translate(24, 24);
-        if (!e.name.isEmpty())
-            e.name = tr("%1 (Kopie)").arg(e.name);
-        l->elemente.insert(z.auswahl + 1, e);
-        ++z.auswahl;
+        // Mehrere hintereinander über das oberste Original, als eigene Gruppe.
+        const QList<int> welche = gewaehlte();
+        QList<Vorlagenelement> neu;
+        const QString gruppe = welche.size() > 1 ? neueVorlagenkennung() : QString();
+        for (const int i : welche) {
+            Vorlagenelement e = l->elemente.at(i);
+            if (e.art == Elementart::Baustein)
+                continue;
+            if (gruppe.isEmpty() && !e.folgt.isEmpty()) { // allein: so breit und dort, wo es zu sehen war
+                e.feld = gezeigtesFeld(i);
+                e.mindestbreite = 0;
+                e.folgt.clear();
+            } else if (!e.folgt.isEmpty()) {
+                e.folgt += QLatin1Char('+') + gruppe;
+            }
+            e.feld.translate(24, 24);
+            e.gruppe = gruppe;
+            if (!gruppe.isEmpty() && !e.fassung.isEmpty())
+                e.fassung += QLatin1Char('+') + gruppe;
+            else
+                e.fassung.clear();
+            if (!e.name.isEmpty())
+                e.name = tr("%1 (Kopie)").arg(e.name);
+            neu << e;
+        }
+        if (neu.isEmpty())
+            return;
+        const int stelle = welche.last() + 1;
+        for (int i = 0; i < neu.size(); ++i)
+            l->elemente.insert(stelle + i, neu.at(i));
+        z.auswahl = stelle;
+        z.mit.clear();
+        for (int i = 1; i < neu.size(); ++i)
+            z.mit << stelle + i;
     });
 }
 
@@ -1750,6 +2056,13 @@ void VideoEditor::kopiere()
     if (!l || !v || m_z.auswahl < 0 || m_z.auswahl >= l->elemente.size())
         return;
     m_ablage = l->elemente.at(m_z.auswahl);
+    m_ablage->gruppe.clear(); // allein unterwegs
+    m_ablage->fassung.clear();
+    if (!m_ablage->folgt.isEmpty()) {
+        m_ablage->feld = gezeigtesFeld(m_z.auswahl);
+        m_ablage->mindestbreite = 0;
+        m_ablage->folgt.clear();
+    }
     m_ablageBild.reset();
     for (const Vorlagenbild &b : v->bilder)
         if (m_ablage->art == Elementart::Bild && b.kennung == m_ablage->bild)
@@ -1837,27 +2150,533 @@ void VideoEditor::waehle(int index)
 {
     const Vorlagenlayout *l = layout();
     const int neu = l && index >= 0 && index < l->elemente.size() ? index : -1;
-    if (neu == m_z.auswahl)
-        return;
-    m_z.auswahl = neu; // die Auswahl ist kein Schritt zum Rückgängigmachen
-    zustandGeaendert();
+    waehleMehrere(neu < 0 ? QList<int>() : QList<int>{neu}, neu);
 }
 
-void VideoEditor::setzeFeld(int index, const QRectF &feld)
+void VideoEditor::waehleMehrere(const QList<int> &indizes, int haupt)
 {
-    aendere(tr("Lage"), [this, index, feld](Zustand &z) {
-        Vorlagenlayout *l = layoutIn(z);
-        if (l && index >= 0 && index < l->elemente.size() && feld.width() >= 1 && feld.height() >= 1)
-            l->elemente[index].feld = feld;
+    QSet<int> alle;
+    if (const Vorlagenlayout *l = layout())
+        for (const int i : indizes)
+            if (i >= 0 && i < l->elemente.size())
+                alle << i;
+    const int erstes = alle.isEmpty() ? -1 : alle.contains(haupt) ? haupt : *std::min_element(alle.begin(), alle.end());
+    alle.remove(erstes);
+    if (erstes == m_z.auswahl && alle == m_z.mit)
+        return;
+    m_z.auswahl = erstes; // die Auswahl ist kein Schritt zum Rückgängigmachen
+    m_z.mit = alle;
+    zustandGeaendert();
+    // Wer etwas anklickt, will seine Eigenschaften sehen; die Bewegung bleibt offen, wenn sie es war.
+    if (erstes >= 0 && m_reiter->currentIndex() != kReiterBewegung)
+        m_reiter->setCurrentIndex(kReiterElement);
+}
+
+QList<int> VideoEditor::gewaehlte() const
+{
+    QList<int> l(m_z.mit.begin(), m_z.mit.end());
+    if (m_z.auswahl >= 0)
+        l << m_z.auswahl;
+    std::sort(l.begin(), l.end());
+    return l;
+}
+
+QList<int> VideoEditor::gruppeVon(int index) const
+{
+    const Vorlagenlayout *l = layout();
+    if (!l || index < 0 || index >= l->elemente.size())
+        return {};
+    const QString g = l->elemente.at(index).gruppe;
+    if (g.isEmpty())
+        return {index};
+    QList<int> alle;
+    for (int i = 0; i < l->elemente.size(); ++i)
+        if (l->elemente.at(i).gruppe == g)
+            alle << i;
+    return alle;
+}
+
+void VideoEditor::gruppiere()
+{
+    if (m_z.mit.isEmpty())
+        return;
+    aendere(tr("Gruppieren"), [this, welche = gewaehlte(), g = neueVorlagenkennung()](Zustand &z) {
+        if (Vorlagenlayout *l = layoutIn(z))
+            for (const int i : welche)
+                if (l->elemente.at(i).art != Elementart::Baustein)
+                    l->elemente[i].gruppe = g;
+    });
+}
+
+void VideoEditor::loeseGruppe()
+{
+    aendere(tr("Gruppierung aufheben"), [this, welche = gewaehlte()](Zustand &z) {
+        if (Vorlagenlayout *l = layoutIn(z))
+            for (const int i : welche)
+                l->elemente[i].gruppe.clear();
+    });
+}
+
+bool VideoEditor::istZuSehen(int index) const { return m_sichtbar.contains(index); }
+
+bool VideoEditor::proportional() const
+{
+    const Vorlagenlayout *l = layout();
+    return l && m_z.auswahl >= 0 && (!m_z.mit.isEmpty() || l->elemente.at(m_z.auswahl).art == Elementart::Baustein);
+}
+
+QRectF VideoEditor::bausteinInhalt() const
+{
+    if (!m_inhaltAlt)
+        return m_inhalt;
+    m_inhaltAlt = false;
+    m_inhalt = QRectF(0, 0, kRasterB, kRasterH);
+    auto nurStil = std::make_shared<Videovorlage>(aktuell() ? *aktuell() : Videovorlage());
+    nurStil->layouts.clear();
+    QImage b(640, 360, QImage::Format_ARGB32_Premultiplied);
+    b.fill(Qt::transparent);
+    QPainter p(&b);
+    Videogestaltung g = m_basis;
+    g.hintergrund = Videohintergrund::Durchsichtig;
+    zeichneVideoszene(p, b.rect(), mitVorlage(videoBeispielszene(m_bild, m_lang && m_lang->isChecked(), m_beispielzeilen ? m_beispielzeilen->value() : 0), nurStil), g);
+    p.end();
+    int x0 = b.width(), y0 = b.height(), x1 = -1, y1 = -1;
+    for (int y = 0; y < b.height(); ++y) {
+        const auto *z = reinterpret_cast<const QRgb *>(b.constScanLine(y));
+        for (int x = 0; x < b.width(); ++x)
+            if (qAlpha(z[x])) {
+                x0 = std::min(x0, x);
+                x1 = std::max(x1, x);
+                y0 = std::min(y0, y);
+                y1 = std::max(y1, y);
+            }
+    }
+    if (x1 >= x0)
+        m_inhalt = QRectF(x0 * 3, y0 * 3, (x1 - x0 + 1) * 3, (y1 - y0 + 1) * 3);
+    return m_inhalt;
+}
+
+QRectF VideoEditor::rahmenVon(int index) const
+{
+    const Vorlagenlayout *l = layout();
+    if (!l || index < 0 || index >= l->elemente.size())
+        return {};
+    const Vorlagenelement &e = l->elemente.at(index);
+    if (e.art == Elementart::Baustein) {
+        const QRectF i = bausteinInhalt();
+        const double k = e.feld.width() / kRasterB;
+        return QRectF(e.feld.topLeft() + i.topLeft() * k, i.size() * k);
+    }
+    if (e.nachZeilen)
+        return gezeigtesFeld(index).translated(vorlagenversatz(*l, m_zeilenzahl));
+    const QRectF feld = gezeigtesFeld(index);
+    QRectF r = feld;
+    for (int z = 1; e.jeZeile && z < m_zeilenzahl; ++z)
+        r |= feld.translated(vorlagenversatz(*l, z));
+    return r;
+}
+
+QRectF VideoEditor::gezeigtesFeld(int index) const
+{
+    const Vorlagenlayout *l = layout();
+    if (!l || index < 0 || index >= l->elemente.size())
+        return {};
+    return gezeichnetesFeld(istRandstueck(m_bild) ? randszene(szene(), m_bild) : szene(), *l, l->elemente.at(index), m_basis);
+}
+
+QRectF VideoEditor::rahmen() const
+{
+    const Vorlagenlayout *l = layout();
+    if (!l || m_z.auswahl < 0)
+        return {};
+    // Ein einzelnes Element „je Zeile“ zeigt sein Feld in der ersten Zeile, nur das lässt sich ziehen.
+    if (m_z.mit.isEmpty())
+        return l->elemente.at(m_z.auswahl).jeZeile ? gezeigtesFeld(m_z.auswahl) : rahmenVon(m_z.auswahl);
+    QRectF r;
+    for (const int i : gewaehlte())
+        if (istZuSehen(i))
+            r |= rahmenVon(i);
+    return r.isEmpty() ? l->elemente.at(m_z.auswahl).feld : r;
+}
+
+// Bildet den Rahmen `von` auf `nach` ab, Schrift und Zeilenabstand gehen im selben Maß mit.
+void VideoEditor::rahmeUm(Zustand &, Vorlagenlayout &l, const QList<int> &welche, const QRectF &von, const QRectF &nach)
+{
+    const double k = von.width() > 0 ? nach.width() / von.width() : 1;
+    const bool gleich = std::abs(k - 1) < 1e-6;
+    bool zeilen = false;
+    for (const int i : welche) {
+        Vorlagenelement &e = l.elemente[i];
+        zeilen = zeilen || e.jeZeile;
+        if (gleich) {
+            e.feld.translate(nach.topLeft() - von.topLeft());
+            continue;
+        }
+        e.feld = QRectF(nach.topLeft() + (e.feld.topLeft() - von.topLeft()) * k, e.feld.size() * k);
+        e.groesse = std::max(8.0, std::round(e.groesse * k));
+        e.kleinste = std::clamp(std::round(e.kleinste * k), 8.0, e.groesse);
+        e.radius *= k;
+        e.mindestbreite *= k;
+        e.spaltenbreite *= k;
+        for (Vorlagenkeyframe &x : e.keyframes) {
+            x.dx *= k;
+            x.dy *= k;
+        }
+    }
+    if (zeilen && !gleich) {
+        l.zeileDx *= k;
+        l.zeileDy *= k;
+        l.umbruchDx *= k;
+        l.umbruchDy *= k;
+    }
+}
+
+void VideoEditor::setzeRahmen(const QRectF &r)
+{
+    aendere(tr("Lage"), [this, r, von = rahmen(), welche = gewaehlte()](Zustand &z) {
+        if (Vorlagenlayout *l = layoutIn(z); l && !welche.isEmpty() && r.width() >= 1)
+            rahmeUm(z, *l, mitFassungen(*l, welche), von, r);
     }, QStringLiteral("feld"));
 }
 
-void VideoEditor::aendereElement(const QString &text, const std::function<void(Vorlagenelement &)> &f, const QString &schluessel)
+void VideoEditor::verschiebe(const QPointF &d) { setzeRahmen(rahmen().translated(d)); }
+
+void VideoEditor::zieheRahmen(const QRectF &r)
+{
+    const Vorlagenlayout *l = layout();
+    if (!l || m_z.auswahl < 0)
+        return;
+    if (!proportional()) {
+        const Vorlagenelement &e = l->elemente.at(m_z.auswahl);
+        setzeFeld(m_z.auswahl, e.nachZeilen ? r.translated(-vorlagenversatz(*l, m_zeilenzahl)) : r);
+        return;
+    }
+    // Immer vom Anfang des Ziehens aus gerechnet, sonst summieren sich Rundungen.
+    aendere(tr("Lage"), [this, r](Zustand &z) {
+        Zustand anfang = m_vorZiehen;
+        Vorlagenlayout *l = layoutIn(anfang);
+        if (!l)
+            return;
+        rahmeUm(anfang, *l, mitFassungen(*l, gewaehlte()), m_rahmenVorZiehen, r);
+        z = anfang;
+    });
+}
+
+void VideoEditor::zeigeStand()
+{
+    if (m_spielzeit < 0)
+        return;
+    m_takt->stop();
+    m_spielzeit = -1;
+    m_abspielen->setText(tr("&Abspielen"));
+    zustandGeaendert();
+}
+
+void VideoEditor::bearbeiteText()
+{
+    const Vorlagenlayout *l = layout();
+    if (!l || m_z.auswahl < 0 || !m_z.mit.isEmpty() || l->elemente.at(m_z.auswahl).art != Elementart::Text)
+        return;
+    m_reiter->setCurrentIndex(kReiterElement);
+    m_text->setFocus();
+    m_text->selectAll();
+}
+
+void VideoEditor::zerlege()
+{
+    if (!aktuell())
+        return;
+    aendere(tr("In Teile zerlegen"), [this](Zustand &z) {
+        Videovorlage *v = bearbeitbar(z);
+        Vorlagenlayout teile = elementlayout(m_bild);
+        const QString gruppe = neueVorlagenkennung();
+        // Die Platte des Logos so breit wie sein Bild, wie in der mitgelieferten Einblendung.
+        const QImage logo = v->stil.logo.isEmpty() ? QImage(m_basis.logoPfad) : vorlagenbild(v->stil.logo, v);
+        for (Vorlagenelement &e : teile.elemente) {
+            e.gruppe = gruppe;
+            if (videoformVon(m_bild) != Videoform::Bauchbinde || logo.isNull())
+                continue;
+            if (e.art == Elementart::Logo) {
+                const double b = std::min(e.feld.width(), e.feld.height() * logo.width() / std::max(1, logo.height()));
+                for (Vorlagenelement &platte : teile.elemente)
+                    if (platte.art == Elementart::Flaeche && platte.farbe.stil == QLatin1String("logoplatte"))
+                        platte.feld.setWidth(b + e.feld.left() * 2 - platte.feld.left() * 2);
+                e.feld.setWidth(b);
+            }
+        }
+        if (videoformVon(m_bild) == Videoform::Bauchbinde && !logo.isNull())
+            for (const Vorlagenelement &platte : std::as_const(teile.elemente))
+                if (platte.art == Elementart::Flaeche && platte.farbe.stil == QLatin1String("logoplatte"))
+                    for (Vorlagenelement &e : teile.elemente)
+                        if (!e.folgt.isEmpty() && e.mindestbreite > 0)
+                            e.mindestbreite = std::max(200.0, 680.0 - std::round(platte.feld.width()));
+        Vorlagenlayout *alt = layoutIn(z);
+        int stelle = 0;
+        if (alt && alt->hatBaustein()) {
+            // An derselben Stelle, in derselben Größe und Ebene wie bisher das Ganze.
+            stelle = static_cast<int>(std::find_if(alt->elemente.begin(), alt->elemente.end(), [](const Vorlagenelement &e) { return e.art == Elementart::Baustein; })
+                                      - alt->elemente.begin());
+            QList<int> alle;
+            for (int i = 0; i < teile.elemente.size(); ++i)
+                alle << i;
+            rahmeUm(z, teile, alle, QRectF(0, 0, kRasterB, kRasterH), alt->elemente.at(stelle).feld);
+            QList<Vorlagenelement> neu = alt->elemente;
+            neu.removeAt(stelle);
+            for (int i = 0; i < teile.elemente.size(); ++i)
+                neu.insert(stelle + i, teile.elemente.at(i));
+            const int n = static_cast<int>(teile.elemente.size());
+            teile.elemente = neu;
+            z.auswahl = stelle;
+            z.mit.clear();
+            for (int i = 1; i < n; ++i)
+                z.mit << stelle + i;
+        } else if (alt) {
+            return; // besteht schon aus Teilen
+        } else {
+            z.auswahl = 0;
+            z.mit.clear();
+            for (int i = 1; i < teile.elemente.size(); ++i)
+                z.mit << i;
+        }
+        v->layouts.insert(static_cast<int>(m_bild), teile);
+    });
+    m_reiter->setCurrentIndex(kReiterElement);
+}
+
+void VideoEditor::fuegeNeuEin(Elementart art, bool mitHintergrund)
+{
+    if (!aktuell())
+        return;
+    if (!layout())
+        beginneLayout(false);
+    if (!layout())
+        return;
+    if (art == Elementart::Baustein) {
+        fuegeEin(art);
+        return;
+    }
+    Vorlagenelement e = neuesElement(art);
+    if (art == Elementart::Text) {
+        e.text = tr("Ihr Text");
+        e.ausrichtung = mitHintergrund ? 1 : 0;
+    }
+    QRectF platz(QPointF(96, 54), art == Elementart::Text ? QSizeF(620, 84) : art == Elementart::Flaeche ? QSizeF(620, 120) : e.feld.size());
+    // Der erste freie Platz von oben, damit Neues nicht auf dem Balken liegt.
+    for (double y = 54; y + platz.height() < 1026; y += 24) {
+        platz.moveTop(y);
+        bool frei = true;
+        for (int i = 0; i < layout()->elemente.size() && frei; ++i)
+            frei = !istZuSehen(i) || !rahmenVon(i).intersects(platz);
+        if (frei)
+            break;
+        if (y + platz.height() + 24 >= 1026)
+            platz.moveTop(54);
+    }
+    e.feld = platz;
+    aendere(tr("Element hinzufügen"), [this, &e, mitHintergrund](Zustand &z) {
+        Vorlagenlayout *l = layoutIn(z);
+        if (!l)
+            return;
+        if (mitHintergrund) {
+            Vorlagenelement f = neuesElement(Elementart::Flaeche);
+            f.feld = e.feld;
+            f.verlauf = true;
+            f.name = tr("Hintergrund");
+            f.gruppe = e.gruppe = neueVorlagenkennung();
+            e.feld = f.feld.adjusted(20, 4, -20, -4);
+            e.verzoegerung = std::max(e.verzoegerung, f.verzoegerung + f.dauer); // erst wenn die Fläche steht
+            l->elemente << f;
+        }
+        l->elemente << e;
+        z.auswahl = static_cast<int>(l->elemente.size()) - 1;
+        z.mit.clear();
+    });
+    m_reiter->setCurrentIndex(kReiterElement);
+    bearbeiteText();
+}
+
+void VideoEditor::legeVorlageAn()
+{
+    bool ok = false;
+    const QString n = QInputDialog::getText(this, tr("Neue Vorlage"), tr("Wie soll Ihre Vorlage heißen?"), QLineEdit::Normal, eindeutigerName(tr("Eigene Vorlage")), &ok);
+    if (!ok)
+        return;
+    neueVorlage(n.trimmed());
+    m_reiter->setCurrentIndex(kReiterStil);
+}
+
+void VideoEditor::ladeAnleitung()
+{
+    const Vorlagenlayout *l = layout();
+    QString text, knopf;
+    m_anleitungTut = nullptr;
+    if (!aktuell()) {
+        text = tr("Das ist das mitgelieferte Aussehen; es bleibt immer erhalten. Für ein eigenes legen Sie eine Vorlage an, die genauso beginnt.");
+        knopf = tr("Neue Vorlage …");
+        m_anleitungTut = [this] { legeVorlageAn(); };
+    } else if (!l && istRandstueck(m_bild)) {
+        text = tr("Farben und Schrift kommen aus dem Reiter „Stil“. Für mehr zerlegen Sie dieses Stück in seine Teile.");
+        knopf = tr("In einzelne Teile zerlegen");
+        m_anleitungTut = [this] { zerlege(); };
+    } else if (m_z.auswahl < 0) {
+        text = tr("Klicken Sie im Bild an, was Sie verschieben oder ändern möchten. „Hinzufügen“ links unten bringt Texte und Bilder dazu. "
+                  "Farben, Schrift und Logo für alle Einblendungen: Reiter „Stil“.");
+    } else if (!m_z.mit.isEmpty()) {
+        const QList<int> alle = gewaehlte();
+        const bool gruppe = !l->elemente.at(m_z.auswahl).gruppe.isEmpty() && gruppeVon(m_z.auswahl) == alle;
+        text = gruppe ? tr("Eine ganze Gruppe ist gewählt: Ziehen verschiebt sie, die gelben Ecken ändern die Größe. "
+                           "Um nur ein Teil zu ändern, etwa den Namen, klicken Sie es jetzt noch einmal an.")
+                      : tr("Mehrere Teile sind gewählt: Ziehen verschiebt sie zusammen. Als Gruppe bleiben sie auch später zusammen.");
+        knopf = gruppe ? tr("Gruppe auflösen") : tr("Gruppieren");
+        m_anleitungTut = [this, gruppe] { gruppe ? loeseGruppe() : gruppiere(); };
+    } else if (l->elemente.at(m_z.auswahl).art == Elementart::Baustein) {
+        text = tr("Die ganze Einblendung ist gewählt: Ziehen verschiebt sie, die gelben Ecken ändern die Größe. "
+                  "Um Name, Verein oder Balken einzeln zu ändern, zerlegen Sie sie in ihre Teile; Lage und Ergänzungen bleiben.");
+        knopf = tr("In einzelne Teile zerlegen");
+        m_anleitungTut = [this] { zerlege(); };
+    } else {
+        const Vorlagenelement &e = l->elemente.at(m_z.auswahl);
+        const QString name = e.name.isEmpty() ? elementartName(e.art) : e.name;
+        text = tr("Gewählt: %1. Ziehen verschiebt, die gelben Ecken ändern die Größe, rechts stehen die Eigenschaften.").arg(name);
+        if (e.art == Elementart::Text)
+            text += QLatin1Char(' ') + tr("Ein Doppelklick ändert den Text.");
+        if (!e.fassung.isEmpty())
+            text += QLatin1Char(' ') + tr("Das Teil gibt es in zwei Fassungen (etwa mit und ohne Flagge); Änderungen gelten für beide.");
+        if (!e.gruppe.isEmpty() && gruppeVon(m_z.auswahl).size() > 1) {
+            knopf = tr("Ganze Gruppe wählen");
+            m_anleitungTut = [this] { waehleMehrere(gruppeVon(m_z.auswahl), m_z.auswahl); };
+        }
+    }
+    m_anleitung->setText(text);
+    m_anleitungKnopf->setText(knopf);
+    m_anleitungKnopf->setVisible(!knopf.isEmpty());
+}
+
+void VideoEditor::keyPressEvent(QKeyEvent *e)
+{
+    if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
+        if (auto *k = qobject_cast<QPushButton *>(focusWidget()))
+            k->click();
+        return;
+    }
+    QDialog::keyPressEvent(e);
+}
+
+// `feld` ist das Feld, wie es im Bild steht; an den gespeicherten Feldern ändert sich dasselbe Maß.
+void VideoEditor::setzeFeld(int index, const QRectF &feld)
+{
+    aendere(tr("Lage"), [this, index, feld, alt = gezeigtesFeld(index)](Zustand &z) {
+        Vorlagenlayout *l = layoutIn(z);
+        if (!l || index < 0 || index >= l->elemente.size() || feld.width() < 1 || feld.height() < 1)
+            return;
+        Vorlagenelement &e = l->elemente[index];
+        const double links = feld.left() - alt.left(), oben = feld.top() - alt.top();
+        const double rechts = feld.right() - alt.right(), unten = feld.bottom() - alt.bottom();
+        if (e.art == Elementart::Flaeche && e.mindestbreite > 0 && std::abs(feld.width() - alt.width()) >= 0.5) {
+            // Eine Fläche nach Text: Was gezogen wird, ist ihre Mindestbreite. Linie, Text und Logo gehen mit.
+            const QString folgt = e.folgt;
+            const double anfang = e.feld.left();
+            const double mehr = std::abs(links) < 0.5 ? std::max(0.0, feld.width() - e.feld.width()) : 0.0;
+            for (int i = 0; i < l->elemente.size(); ++i) {
+                Vorlagenelement &x = l->elemente[i];
+                if (i != index && (folgt.isEmpty() || x.folgt != folgt))
+                    continue;
+                if (x.mindestbreite > 0 && x.feld.left() == anfang) {
+                    x.feld.adjust(links, 0, mehr, 0);
+                    x.mindestbreite = std::min(feld.width(), x.feld.width());
+                } else if (x.art == Elementart::Text) {
+                    x.feld.adjust(0, 0, mehr, 0);
+                } else {
+                    x.feld.translate(mehr, 0);
+                }
+            }
+            e.feld.adjust(0, oben, 0, unten);
+            return;
+        }
+        for (const int i : mitFassungen(*l, {index})) { // die andere Fassung rückt um dasselbe Maß
+            QRectF &f = l->elemente[i].feld;
+            f.adjust(links, oben, rechts, unten);
+            if (i != index)
+                f.setSize(f.size().expandedTo(QSizeF(8, 8)));
+        }
+        if (alt.size() == e.feld.size().expandedTo(alt.size()) && e.folgt.isEmpty() && e.mindestbreite <= 0 && e.art != Elementart::Text)
+            e.feld = feld; // ohne Rundungsreste
+    }, QStringLiteral("feld"));
+}
+
+// Größere Schrift braucht mehr Höhe: Was in der Gruppe darunter steht, rückt weiter, Flächen dahinter wachsen mit.
+void VideoEditor::setzeSchriftgroesse(double v)
+{
+    aendere(tr("Schriftgröße"), [this, v](Zustand &z) {
+        Vorlagenlayout *l = layoutIn(z);
+        if (!l || z.auswahl < 0 || z.auswahl >= l->elemente.size())
+            return;
+        const QList<int> welche = mitFassungen(*l, {z.auswahl});
+        const Vorlagenelement haupt = l->elemente.at(z.auswahl);
+        const QRectF alt = haupt.feld;
+        // Eng um die Schrift gelegte Felder behalten ihr Verhältnis, geräumige wachsen erst, wenn es nötig ist.
+        double hoch = alt.height();
+        if (alt.height() < haupt.groesse * 1.5)
+            hoch = std::round(alt.height() * v / std::max(1.0, haupt.groesse));
+        else
+            hoch = std::max(hoch, std::ceil(v * 1.3));
+        const double d = haupt.zweizeilig ? 0 : hoch - alt.height();
+        const bool imVerbund = !haupt.gruppe.isEmpty() && !haupt.jeZeile && !haupt.nachZeilen;
+        for (const int i : welche) {
+            Vorlagenelement &e = l->elemente[i];
+            e.groesse = v;
+            e.kleinste = std::min(e.kleinste, v);
+            if (imVerbund)
+                e.feld.setHeight(std::max(8.0, e.feld.height() + d));
+            else if (d > 0)
+                e.feld.adjust(0, -d / 2, 0, d / 2);
+        }
+        if (!imVerbund || d == 0)
+            return;
+        double unterkante = 0;
+        QList<int> gruppe;
+        for (int i = 0; i < l->elemente.size(); ++i) {
+            Vorlagenelement &e = l->elemente[i];
+            if (e.gruppe != haupt.gruppe)
+                continue;
+            gruppe << i;
+            if (!welche.contains(i)) {
+                if (e.feld.top() >= alt.bottom() - 2)
+                    e.feld.translate(0, d);
+                else if (e.feld.bottom() > alt.bottom() + 2) {
+                    if (e.art == Elementart::Flaeche || e.art == Elementart::Text)
+                        e.feld.setHeight(std::max(8.0, e.feld.height() + d));
+                    else
+                        e.feld.translate(0, std::round(d / 2));
+                }
+            }
+            unterkante = std::max(unterkante, e.feld.bottom());
+        }
+        // Unten am Rand wächst der Balken nach oben.
+        if (const double ueber = unterkante - 1026; d > 0 && ueber > 0)
+            for (const int i : std::as_const(gruppe))
+                l->elemente[i].feld.translate(0, -std::min(ueber, d));
+    }, QStringLiteral("groesse"));
+}
+
+void VideoEditor::aendereElement(const QString &text, const std::function<void(Vorlagenelement &)> &f, const QString &schluessel, bool nurDieses)
+{
+    aendere(text, [this, &f, nurDieses](Zustand &z) {
+        Vorlagenlayout *l = layoutIn(z);
+        if (!l || z.auswahl < 0 || z.auswahl >= l->elemente.size())
+            return;
+        for (const int i : nurDieses ? QList<int>{z.auswahl} : mitFassungen(*l, {z.auswahl}))
+            f(l->elemente[i]);
+    }, schluessel);
+}
+
+void VideoEditor::aendereAuswahl(const QString &text, const std::function<void(Vorlagenelement &)> &f, const QString &schluessel)
 {
     aendere(text, [this, &f](Zustand &z) {
-        Vorlagenlayout *l = layoutIn(z);
-        if (l && z.auswahl >= 0 && z.auswahl < l->elemente.size())
-            f(l->elemente[z.auswahl]);
+        if (Vorlagenlayout *l = layoutIn(z))
+            for (const int i : mitFassungen(*l, gewaehlte()))
+                if (l->elemente.at(i).art != Elementart::Baustein)
+                    f(l->elemente[i]);
     }, schluessel);
 }
 
@@ -1938,6 +2757,7 @@ void VideoEditor::bewegungFrei()
 void VideoEditor::beginneZiehen()
 {
     m_vorZiehen = m_z;
+    m_rahmenVorZiehen = rahmen();
     m_zieht = true;
 }
 
@@ -2027,14 +2847,22 @@ QImage VideoEditor::bild(const QSize &groesse, double ms) const
 QString VideoEditor::hinweise() const
 {
     QStringList h;
+    if (!m_meldung.isEmpty())
+        h << m_meldung;
     nimmGekuerzteTexte();
     bild(QSize(960, 540)); // zählt, was im stehenden Bild gekürzt wird
     const QStringList kurz = nimmGekuerzteTexte();
     if (videoBrauchtAlpha(szene(), gestaltung()))
-        h << tr("Halbdurchsichtig: Diese Einblendung geht sauber nur über NDI oder über SDI mit Key und Fill hinaus. Über eine "
-                "Key-Farbe gäbe es Farbsäume.");
+        h << tr("Hinweis zur Übertragung: Hier sind Ränder weich oder Teile durchscheinend (auch Schrift ohne Fläche dahinter). Blendet Ihr "
+                "Streamingprogramm eine Grundfarbe aus (Key-Farbe), bleibt dort ein farbiger Saum; eine Fläche dahinter hilft. Über NDI oder SDI ist alles in Ordnung.");
+    const auto sichtbareTeile = [this](Vorlagenlayout l) {
+        for (int i = static_cast<int>(l.elemente.size()) - 1; i >= 0; --i)
+            if (!istZuSehen(i))
+                l.elemente.removeAt(i);
+        return l;
+    };
     if (const Vorlagenlayout *l = layout())
-        if (const QStringList aussen = elementeAusserhalb(*l); !aussen.isEmpty())
+        if (const QStringList aussen = elementeAusserhalb(sichtbareTeile(*l)); !aussen.isEmpty())
             h << tr("Über den Sicherheitsrand (gelb) hinaus: %1. Am Rand schneiden manche Bildschirme ab.").arg(aussen.join(QStringLiteral(", ")));
     if (!kurz.isEmpty())
         h << tr("Mit „…“ gekürzt: %1").arg(kurz.first());

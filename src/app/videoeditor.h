@@ -12,6 +12,7 @@
 #include "videovorlage.h"
 
 #include <QDialog>
+#include <QSet>
 #include <optional>
 
 #include <functional>
@@ -30,6 +31,7 @@ class QSpinBox;
 class QTabWidget;
 class QTableWidget;
 class QTimer;
+class QToolButton;
 class QUndoStack;
 
 namespace tz {
@@ -58,7 +60,7 @@ public:
     int auswahl() const { return m_z.auswahl; }
     void zeigeEinblendung(Videobild b);
     void zeigeVorlage(const QString &kennung);
-    void neueVorlage();
+    void neueVorlage(const QString &name = {});
     void kopiereVorlage();
     void loescheVorlage();
     void benenneUm(const QString &name);
@@ -83,8 +85,30 @@ public:
     void zeigeRandstuecke(bool an);
     void ebene(int richtung); // +1 nach vorn, -1 nach hinten
     void waehle(int index);
+    // Mehrere Elemente gemeinsam: `haupt` zeigt seine Eigenschaften, die übrigen gehen beim Verschieben mit.
+    void waehleMehrere(const QList<int> &indizes, int haupt = -1);
+    QList<int> gewaehlte() const; // aufsteigend
+    QList<int> gruppeVon(int index) const; // alle Elemente seiner Gruppe, ohne Gruppe nur es selbst
+    void gruppiere();
+    void loeseGruppe();
+    // Zerlegt die mitgelieferte Einblendung an Ort und Stelle in ihre Teile; eigene Elemente bleiben.
+    void zerlege();
+    // Aus dem Menü: neues Element an einem freien Platz, die Einblendung bekommt bei Bedarf erst ihr Layout.
+    void fuegeNeuEin(Elementart art, bool mitHintergrund = false);
+    // Rahmen der Auswahl, wie er zu sehen ist: beim Baustein und bei Gruppen um den Inhalt.
+    QRectF rahmen() const;
+    QRectF rahmenVon(int index) const;
+    bool proportional() const; // Baustein und Gruppen behalten beim Größerziehen ihr Seitenverhältnis
+    bool istZuSehen(int index) const; // trifft seine Bedingung auf die Beispieldaten zu?
+    void setzeRahmen(const QRectF &r);
+    void verschiebe(const QPointF &d);
     void setzeFeld(int index, const QRectF &feld);
-    void aendereElement(const QString &text, const std::function<void(Vorlagenelement &)> &f, const QString &schluessel = {});
+    void setzeSchriftgroesse(double v);
+    QRectF gezeigtesFeld(int index) const; // wie im Bild, ohne den Versatz der Zeilen
+    void aendereElement(const QString &text, const std::function<void(Vorlagenelement &)> &f, const QString &schluessel = {},
+                       bool nurDieses = false);
+    // Bewegung: gilt für alle gewählten Elemente.
+    void aendereAuswahl(const QString &text, const std::function<void(Vorlagenelement &)> &f, const QString &schluessel = {});
     // Für Änderungen, die erst nach dem laufenden Ereignis greifen: Ziel ist das Element von damals.
     void aendereElementBei(const QString &kennung, Videobild bild, int index, const QString &text,
                            const std::function<void(Vorlagenelement &)> &f);
@@ -103,6 +127,10 @@ public:
     // Für die Zeichenfläche: Ziehen fasst viele Schritte zu einem Rückgängig zusammen.
     void beginneZiehen();
     void zieheFeld(const QRectF &feld);
+    void zieheRahmen(const QRectF &r);
+    QRectF bausteinInhalt() const; // sichtbarer Teil der mitgelieferten Einblendung im Raster
+    void zeigeStand(); // Wiedergabe beenden, das fertige Bild zeigen
+    void bearbeiteText(); // Textfeld der Auswahl, alles markiert
     void beendeZiehen();
     Videoszene szene() const;          // Beispielszene mit der gezeigten Vorlage
     Videogestaltung gestaltung() const; // mit dem Stil der gezeigten Vorlage
@@ -111,6 +139,10 @@ public:
     double spielzeit() const { return m_spielzeit; }
     static QString vorlagenOrdner() { return videovorlagenOrdner(); }
 
+protected:
+    void keyPressEvent(QKeyEvent *e) override; // Eingabetaste schließt den Editor nicht
+
+public:
     void reject() override; // fragt, wenn Änderungen verloren gingen
 
 private:
@@ -118,6 +150,7 @@ private:
         QList<Videovorlage> vorlagen;
         QString kennung; // gezeigte Vorlage, "" = Auslieferungszustand
         int auswahl = -1;
+        QSet<int> mit; // weitere gewählte Elemente
         Videobild bild{}; // gezeigte Einblendung: Rückgängig springt dorthin, wo geändert wurde
         bool operator==(const Zustand &) const = default;
     };
@@ -133,6 +166,9 @@ private:
     void fuelleEinblendungen();
     void fuelleElemente();
     void ladeEigenschaften();
+    void ladeAnleitung();
+    void legeVorlageAn(); // fragt nach dem Namen
+    static void rahmeUm(Zustand &z, Vorlagenlayout &l, const QList<int> &welche, const QRectF &von, const QRectF &nach);
     void baueLinks(QWidget *w);
     QWidget *baueElementseite();
     QWidget *baueBewegungsseite();
@@ -147,6 +183,9 @@ private:
     Zustand m_z;
     Zustand m_anfang;
     Zustand m_vorZiehen;
+    QRectF m_rahmenVorZiehen;
+    QSet<int> m_sichtbar; // Elemente, deren Bedingung auf die Beispieldaten zutrifft
+    int m_zeilenzahl = 0; // Zeilen der Beispieldaten
     bool m_zieht = false;
     Videobild m_bild;
     Videogestaltung m_basis;
@@ -168,6 +207,17 @@ private:
     QSlider *m_zeit;
     QPushButton *m_abspielen;
     QTimer *m_takt;
+    QLabel *m_textZeigt = nullptr;
+    QLabel *m_anleitung = nullptr;
+    QPushButton *m_anleitungKnopf = nullptr;
+    std::function<void()> m_anleitungTut;
+    QString m_meldung; // einmalige Rückmeldung unter dem Bild, bis zur nächsten Änderung
+    mutable QRectF m_inhalt; // Zwischenspeicher von bausteinInhalt()
+    mutable bool m_inhaltAlt = true;
+    QToolButton *m_mehr = nullptr;
+    QList<QWidget *> m_fuerMehr; // nur unter „Weitere Einstellungen“
+    QWidget *m_zeilenkasten = nullptr, *m_quellkasten = nullptr;
+    QLabel *m_ausElementenText = nullptr, *m_mitBausteinText = nullptr;
     QList<QWidget *> m_nurEigene;  // nur mit einer eigenen Vorlage bedienbar
     QList<QWidget *> m_nurLayout;  // nur mit eigenem Layout
     QList<QWidget *> m_nurElement; // nur mit gewähltem Element

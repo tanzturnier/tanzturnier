@@ -306,6 +306,9 @@ QStringList nimmGekuerzteTexte();
 // Nimmt Befehle als JSON-Zeilen an und bedient damit das Steuerfenster ohne
 // Anzeige (videopruefstand.cpp). Für `--video-pruefstand`, genutzt von tests/behave.
 int starteVideoPruefstand();
+// Dasselbe Fenster, bedient mit Maus und Tastatur auf Bildpunkten (videobedienprobe.cpp).
+// Für `--video-bedienen SOCKEL`, gesteuert von werkzeuge/video-bedienen.py.
+int starteVideoBedienung(const QString &sockel);
 
 // Womit das Ausgabefenster arbeitet. Gezeichnet wird auf beiden Wegen vom
 // selben Code in dieselben Bildpunkte; „Grafikkarte“ zeigt die Bilder über
