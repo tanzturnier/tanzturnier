@@ -110,6 +110,9 @@ class Geraeteprotokoll(beginn: Long, alt: List<String> = emptyList(), private va
         return if (teil.isEmpty()) null else ab to teil
     }
 
+    /** Nummer der letzten Zeile. Mehr kann kein Rechner bestätigen; die Nummer kommt aus dem Netz. */
+    val letzte get() = erste + zeilen.size - 1
+
     fun quittiert(bis: Long) { if (bis > bestaetigt) { bestaetigt = bis; stand++ } }
     fun ungesendet(): List<String> = zeilen.drop((bestaetigt + 1 - erste).coerceAtLeast(0).toInt())
 
@@ -307,7 +310,7 @@ class Zentrale(
                 }
             }
             "protokoll" -> {
-                x.protokollBis = maxOf(x.protokollBis, (n["bis"] as? Number)?.toLong() ?: 0)
+                x.protokollBis = maxOf(x.protokollBis, minOf((n["bis"] as? Number)?.toLong() ?: 0, protokoll.letzte))
                 x.protokollUm = 0
                 x.protokollVersuche = 0
                 protokoll.quittiert(x.protokollBis)

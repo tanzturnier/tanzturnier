@@ -124,6 +124,9 @@ final class Geraeteprotokoll {
         return teil.isEmpty ? nil : (ab, teil)
     }
 
+    /// Nummer der letzten Zeile. Mehr kann kein Rechner bestätigen; die Nummer kommt aus dem Netz.
+    var letzte: Int { erste + alle.count - 1 }
+
     func quittiert(_ bis: Int) { if bis > bestaetigt { bestaetigt = bis; stand += 1 } }
     func ungesendet() -> [String] { Array(alle.dropFirst(max(0, bestaetigt + 1 - erste))) }
 }
@@ -344,7 +347,7 @@ final class Zentrale {
                 meldeStand(jetzt)
             }
         case "protokoll":
-            x.protokollBis = max(x.protokollBis, n["bis"] as? Int ?? 0)
+            x.protokollBis = max(x.protokollBis, min(n["bis"] as? Int ?? 0, protokoll.letzte))
             x.protokollUm = nil
             x.protokollVersuche = 0
             protokoll.quittiert(x.protokollBis)

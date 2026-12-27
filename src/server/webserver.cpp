@@ -423,7 +423,9 @@ void Webserver::routenDigi()
                  });
     // Eigenes Protokoll der Seite im Browser. Ohne Sitzung, denn auch eine
     // gescheiterte Anmeldung soll sich nachvollziehen lassen; dafür knapp bemessen.
-    m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this](const HttpAnfrage &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
+        if (gesperrt(a))
+            return jsonFehler(Status::Forbidden, "nur_app");
         constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kAdressen = 500;
         if (a.body().size() > kBytes)
             return HttpAntwort(Status::PayloadTooLarge);

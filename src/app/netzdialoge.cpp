@@ -528,7 +528,12 @@ QString NetzAnbindung::frageText(const QString &titel, const QString &text)
 {
     if (eingabe)
         return eingabe(titel, text);
-    return QInputDialog::getText(m_fenster, titel, text);
+    QInputDialog d(m_fenster);
+    d.setWindowTitle(titel);
+    d.setLabelText(text);
+    QWidget *feld = d.findChild<QLineEdit *>();
+    schwaerzeImBericht(feld ? feld : &d); // hier wird der Kopplungscode getippt
+    return d.exec() == QDialog::Accepted ? d.textValue() : QString();
 }
 
 void NetzAnbindung::melde(const QString &titel, const QString &text, bool modal)

@@ -1,6 +1,7 @@
 // Videoausgabe, dritte Schicht: Ausgabefenster und Steuerfenster (siehe
 // videoausgabe.h). Das Steuerfenster liest das Modell nur; es ändert nichts
 // und ist deshalb auch am Arbeitsplatz „nur Ansicht“ erreichbar.
+#include "diagnoseanbindung.h"
 #include "videoausgabe.h"
 #include "systemmeldung.h"
 #include "videoeditor.h"
@@ -2195,6 +2196,7 @@ void VideoSteuerung::zeigeFernadressen()
     const auto adressen = m_fern->adressen();
     auto *tabelle = new QTableWidget(static_cast<int>(adressen.size()), 2);
     tabelle->setHorizontalHeaderLabels({tr("Taste"), tr("Adresse")});
+    schwaerzeImBericht(tabelle, 1);
     tabelle->verticalHeader()->hide();
     tabelle->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tabelle->setSelectionBehavior(QAbstractItemView::SelectRows);

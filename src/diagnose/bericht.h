@@ -50,6 +50,7 @@ QString berichtsendung(); // Endung mit Punkt
 // Wahl des Anwenders (Vorgabe: an) und Notbremse gegen Absturzschleifen.
 bool berichteAutomatisch();
 void setzeBerichteAutomatisch(bool an);
+void verwirfAutomatische(const QString &basis); // wartende Absturzberichte; von Hand gemeldete bleiben
 bool automatischErlaubt(const QString &basis);
 
 } // namespace tz

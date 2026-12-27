@@ -1,5 +1,7 @@
 #include "lizenzdialog.h"
 
+#include "diagnoseanbindung.h"
+
 #include "sprache.h"
 #include "systemfarben.h"
 
@@ -128,6 +130,7 @@ LizenzDialog::LizenzDialog(QWidget *eltern, const QList<QByteArray> &geheimnisse
     m_eingabe = new QLineEdit(neu);
     m_eingabe->setPlaceholderText(QStringLiteral("XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"));
     m_eingabe->setMaxLength(60);
+    schwaerzeImBericht(m_eingabe);
     QFont fest = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     fest.setPointSizeF(m_eingabe->font().pointSizeF());
     m_eingabe->setFont(fest);

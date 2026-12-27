@@ -39,6 +39,16 @@ soll "fremde Nummer" "$(code -H "X-Zugang: $wort" "$url?nummer=ZZZ-999")" 404
 soll "Liste im Leser" "$("$leser" --liste | grep -c "$nummer")" 1
 "$leser" --holen "$nummer" --nach "$ort/gelesen" >"$ort/leser.txt"
 soll "geholt und geöffnet" "$(grep -rl Probebericht "$ort/gelesen" | wc -l)" 1
+# Ein zweiter Bericht mit derselben Nummer verdeckt den ersten nicht.
+sed '2s/"kennung":"[0-9a-f]\{8\}/"kennung":"00000000/' "$datei" >"$ort/zweiter"
+soll "fremder Bericht mit gleicher Nummer" "$(code -X PUT --data-binary "@$ort/zweiter" "$url")" 200
+"$leser" --holen "$nummer" --nach "$ort/beide" >"$ort/leser.txt" 2>&1 || true
+soll "beide geholt, der echte lesbar" "$(grep -rl Probebericht "$ort"/beide* | wc -l)" 1
+for _ in 1 2 3; do
+    { printf 'TZBERICHT1\n{"nummer":"AAA-111","kennung":"%s"}\n' "$(cat /proc/sys/kernel/random/uuid)"; head -c 60000000 /dev/zero; } >"$ort/gross"
+    letzter=$(code -X PUT --data-binary "@$ort/gross" "$url")
+done
+soll "Tagesmenge je Absender" "$letzter" 429
 for _ in $(seq 40); do letzter=$(code -X PUT --data-binary Unsinn "$url"); done
 soll "zu viele von einem Absender" "$letzter" 429
 grep -E 'Warning|Notice|Fatal|Deprecated' "$ort/php.log" && exit 1

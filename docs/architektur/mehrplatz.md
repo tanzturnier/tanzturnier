@@ -215,7 +215,7 @@ sequenceDiagram
 ### 5.1b Protokolle für Fehlerberichte [gebaut 2026-12-27, ADR-36]
 
 - „Problem melden“ schickt `diagnose` mit einer Nummer an alle verbundenen Rechner, sie antworten mit `diagnoseAntwort`. Ein Arbeitsplatz erreicht nur den Hauptrechner.
-- Jede Antwort ist mit dem Berichtsschlüssel verschlossen, der fragende Rechner kann sie nicht lesen. Ohne Schlüssel ist sie leer. Dieselbe Antwort gilt 20 Sekunden lang, damit viele Fragen den Rechner nicht belasten.
+- Jede Antwort ist mit dem Berichtsschlüssel verschlossen, der fragende Rechner kann sie nicht lesen. Ohne Schlüssel ist sie leer. Dieselbe Antwort gilt 20 Sekunden lang, und je Verbindung gibt es höchstens alle 10 Sekunden eine; dazwischen und solange die vorige noch nicht abgeholt ist, kommt sie leer.
 - Ältere Stände überlesen die Nachricht, die Protokollversion bleibt 3.
 
 ### 5.2 Verbindungsanzeige (Ampel) [bestätigt Farben V5; Schwellen Entwurf]

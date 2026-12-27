@@ -138,6 +138,17 @@ QStringList ausgang(const QString &basis)
 }
 
 bool berichteAutomatisch() { return QSettings().value(QLatin1String(kAutomatisch), true).toBool(); }
+void verwirfAutomatische(const QString &basis)
+{
+    for (const QString &d : ausgang(basis)) {
+        QFile f(d);
+        if (!f.open(QIODevice::ReadOnly) || siegelkopf(f.readAll())[QStringLiteral("art")].toString() == QLatin1String("problem"))
+            continue;
+        f.close();
+        QFile::remove(d);
+    }
+}
+
 void setzeBerichteAutomatisch(bool an) { QSettings().setValue(QLatin1String(kAutomatisch), an); }
 
 bool automatischErlaubt(const QString &basis)
@@ -147,8 +158,8 @@ bool automatischErlaubt(const QString &basis)
     int heute = 0;
     const QDateTime seit = QDateTime::currentDateTime().addDays(-1);
     for (const QString &o : Flugschreiber::laeufe(basis))
-        if (const QFileInfo i(o + QLatin1Char('/') + QLatin1String(Flugschreiber::kGemeldet)); i.exists() && i.lastModified() > seit)
-            ++heute;
+        for (const QFileInfo &i : QDir(o).entryInfoList({QStringLiteral("automatisch-*.txt")}, QDir::Files)) // je Bericht, schreibt der Wächter
+            heute += i.lastModified() > seit;
     return heute < kAmTag;
 }
 

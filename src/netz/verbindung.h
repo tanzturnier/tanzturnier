@@ -28,6 +28,7 @@
 #include "netz/sperrverwaltung.h"
 #include "netz/uhr.h"
 
+#include <QDeadlineTimer>
 #include <QHash>
 #include <QHostAddress>
 #include <QObject>
@@ -112,6 +113,7 @@ private:
         QString rechner;
         QString name;
         QString programm;
+        QDeadlineTimer diagnosePause;
     };
     void neueVerbindung();
     void textEmpfangen(QWebSocket *ws, const QString &text);
@@ -271,6 +273,7 @@ private:
     QJsonArray m_sperren;
     QSet<QString> m_gewuenscht;
     std::function<QByteArray()> m_diagnose;
+    QDeadlineTimer m_diagnosePause;
     void geisterFreigeben();
 };
 

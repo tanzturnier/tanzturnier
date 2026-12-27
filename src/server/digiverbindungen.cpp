@@ -45,7 +45,8 @@ void vermerkeGeraeteprotokoll(const QString &wer, const QJsonArray &zeilen)
 {
     constexpr int kZeilen = 100, kZeichen = 300;
     for (int i = 0; i < std::min<int>(kZeilen, zeilen.size()); ++i)
-        Flugschreiber::vermerke(kKanal, wer + QStringLiteral(" | ") + zeilen.at(i).toString().simplified().left(kZeichen));
+        // Eigener Kanal: Ein Gerät, das viel schickt, soll die Vermerke dieses Rechners nicht verdrängen.
+        Flugschreiber::vermerke(QStringLiteral("digi-geraete"), wer + QStringLiteral(" | ") + zeilen.at(i).toString().simplified().left(kZeichen));
 }
 
 DigiVerbindungen::DigiVerbindungen(DigiDienst &dienst, QObject *eltern)
@@ -198,6 +199,19 @@ void DigiVerbindungen::empfange(QWebSocket *s, const QString &text)
         Stand &st = m_digis[geraet];
         const qint64 ab = o["ab"].toInteger();
         QJsonArray neu = o["zeilen"].toArray();
+        constexpr qint64 kNummerMax = 1LL << 53;
+        constexpr int kJeGeraet = 400, kAlle = 4000; // Zeilen je Minute; ein Digi hält höchstens 300 vor
+        if (ab < 0 || ab > kNummerMax)
+            return;
+        const qint64 minute = m_uhr() / 60'000;
+        if (st.protokollMinute != minute)
+            st.protokollMinute = minute, st.protokollZeilen = 0;
+        if (m_protokollMinute != minute)
+            m_protokollMinute = minute, m_protokollZeilen = 0;
+        st.protokollZeilen += int(neu.size());
+        m_protokollZeilen += int(neu.size());
+        if (st.protokollZeilen > kJeGeraet || m_protokollZeilen > kAlle)
+            return; // ohne Antwort wiederholt es das Digi später
         const qint64 bis = ab + neu.size() - 1;
         for (qint64 n = ab; n <= st.protokollBis && !neu.isEmpty(); ++n)
             neu.removeFirst();

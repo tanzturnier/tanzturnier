@@ -270,6 +270,18 @@ class ZentraleTest {
         assertEquals(Geraeteprotokoll.VERSUCHE, u.an(a, "protokoll").size)
     }
 
+    @Test fun falscheQuittungSchadetNicht() {
+        for (bis in listOf(Long.MAX_VALUE, Long.MIN_VALUE, 100L + Int.MAX_VALUE + 1)) {
+            val p = Geraeteprotokoll(100, listOf("alt"))
+            val z = Zentrale(u, "geheimnis-eins-123", "", null, emptySet(), null, 0, p)
+            z.da(a, "Saal 1")
+            z.nachricht(a, mapOf("art" to "protokoll", "bis" to bis), 1_000)
+            p.vermerke("neu")
+            z.takt(1_500)
+            assertEquals("neu", p.ungesendet().last())
+        }
+    }
+
     @Test fun protokollBleibtKlein() {
         val p = Geraeteprotokoll(1)
         for (i in 0 until 1000) p.vermerke("Zeile $i " + "x".repeat(400))

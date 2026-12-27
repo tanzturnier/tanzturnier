@@ -271,6 +271,18 @@ final class ZentraleTests: XCTestCase {
         XCTAssertEqual(u.an(a, "protokoll").last?["zeilen"] as? [String], ["Anmeldung gescheitert: Falsch"])
     }
 
+    func testFalscheQuittungSchadetNicht() {
+        for bis in [Int.max, Int.min] {
+            let p = Geraeteprotokoll(100, ["alt"])
+            let z = Zentrale(u, geheimnis: "geheimnis-eins-123", name: "", besitzer: nil, geloest: [], laufend: nil, jetzt: 0, protokoll: p)
+            da(z, a, "Saal 1")
+            z.nachricht(a, ["art": "protokoll", "bis": bis], 1)
+            p.vermerke("neu")
+            z.takt(1.5)
+            XCTAssertEqual(p.ungesendet().last, "neu")
+        }
+    }
+
     func testProtokollBleibtKlein() {
         let p = Geraeteprotokoll(1)
         for i in 0..<1000 { p.vermerke("Zeile \(i) " + String(repeating: "x", count: 400)) }

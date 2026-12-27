@@ -105,11 +105,12 @@ int entpacke(const QByteArray &datei, const QString &ziel, const QByteArray &pri
     return 0;
 }
 
-QByteArray hole(const QUrl &basis, const QString &was, const QString &wert, QString *grund)
+QByteArray hole(const QUrl &basis, const QString &was, const QString &wert, QString *grund, int n = 1, int *anzahl = nullptr)
 {
     QUrl u = basis;
     QUrlQuery q;
     q.addQueryItem(was, wert);
+    q.addQueryItem(QStringLiteral("n"), QString::number(n));
     u.setQuery(q);
     QNetworkRequest r(u);
     r.setRawHeader("X-Zugang", liesHex(zugangsdatei()));
@@ -124,6 +125,8 @@ QByteArray hole(const QUrl &basis, const QString &was, const QString &wert, QStr
     if (s != 200)
         *grund = s == 403 ? QStringLiteral("Der Server nimmt den Zugang nicht an (%1).").arg(zugangsdatei())
                           : s ? QStringLiteral("Der Server antwortet mit %1.").arg(s) : a->errorString();
+    if (anzahl)
+        *anzahl = a->rawHeader("X-Anzahl").toInt();
     return s == 200 ? a->readAll() : QByteArray();
 }
 
@@ -190,11 +193,12 @@ int main(int argc, char *argv[])
         return probe(server, privat);
     QByteArray datei;
     QString nummer;
+    int anzahl = 0;
     if (p.isSet(holen)) {
         nummer = berichtsnummerAus(p.value(holen));
         if (nummer.isEmpty())
             return ende(QStringLiteral("Eine Nummer sieht so aus: KMT-427"));
-        datei = hole(server, QStringLiteral("nummer"), nummer, &grund);
+        datei = hole(server, QStringLiteral("nummer"), nummer, &grund, 1, &anzahl);
         if (!grund.isEmpty())
             return ende(grund);
     } else if (!p.positionalArguments().isEmpty()) {
@@ -210,5 +214,14 @@ int main(int argc, char *argv[])
     }
     if (privat.size() != 32 && !datei.startsWith("PK"))
         return ende(QStringLiteral("Kein privater Schlüssel unter %1").arg(privatdatei()));
-    return entpacke(datei, p.isSet(nach) ? p.value(nach) : QStringLiteral("berichte/") + nummer, privat);
+    const QString ziel = p.isSet(nach) ? p.value(nach) : QStringLiteral("berichte/") + nummer;
+    int code = entpacke(datei, ziel, privat);
+    // Nummern sind kurz und können doppelt vorkommen, auch absichtlich. Dann alle zeigen.
+    if (anzahl > 1)
+        aus << anzahl << " Berichte tragen diese Nummer, der neueste zuerst." << Qt::endl;
+    for (int n = 2; n <= anzahl; ++n) {
+        const QByteArray d = hole(server, QStringLiteral("nummer"), nummer, &grund, n);
+        code |= grund.isEmpty() ? entpacke(d, QStringLiteral("%1-%2").arg(ziel).arg(n), privat) : ende(grund);
+    }
+    return code;
 }

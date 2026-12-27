@@ -87,7 +87,12 @@ private:
         qint64 kontakt = 0;
         QString gesendet; // letzter Stand an das Digi
         qint64 protokollBis = 0; // letzte übernommene Zeile seines Protokolls
+        qint64 protokollMinute = -1; // Bremse
+        int protokollZeilen = 0;
     };
+
+    qint64 m_protokollMinute = -1;
+    int m_protokollZeilen = 0;
 
     void neueVerbindung();
     void empfange(QWebSocket *s, const QString &text);

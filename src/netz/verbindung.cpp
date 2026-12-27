@@ -109,8 +109,16 @@ QJsonObject diagnoseFrage(quint64 nr)
 }
 
 // Auch ohne Protokolle antworten, sonst wartet der andere Rechner bis zum Ablauf der Frist.
-QJsonObject diagnoseAntwort(const QJsonObject &frage, const std::function<QByteArray()> &quelle)
+// Leer, wenn dieselbe Gegenseite gerade erst gefragt hat oder ihre vorige Antwort noch nicht
+// abgeholt ist: Eine Antwort hat mehrere MB, viele Fragen füllten sonst den Speicher.
+QJsonObject diagnoseAntwort(const QJsonObject &frage, std::function<QByteArray()> quelle, const QWebSocket *ws, QDeadlineTimer &pause)
 {
+    constexpr int kPauseMs = 10'000;
+    constexpr qint64 kUngelesen = 256 * 1024;
+    if (!pause.hasExpired() || (ws && ws->bytesToWrite() > kUngelesen))
+        quelle = nullptr;
+    else
+        pause.setRemainingTime(kPauseMs);
     return {{QStringLiteral("typ"), QStringLiteral("diagnoseAntwort")},
             {QStringLiteral("nr"), frage.value(QStringLiteral("nr"))},
             {QStringLiteral("daten"), QString::fromLatin1((quelle ? quelle() : QByteArray()).toBase64())}};
@@ -437,7 +445,7 @@ void HauptrechnerDienst::nachricht(QWebSocket *ws, const QJsonObject &o)
         if (!b.isEmpty())
             sperreFreigeben(b, s.rechner);
     } else if (typ == QLatin1String("diagnose")) {
-        senden(ws, diagnoseAntwort(o, m_diagnose));
+        senden(ws, diagnoseAntwort(o, m_diagnose, ws, m_sitzungen[ws].diagnosePause));
     } else if (typ == QLatin1String("diagnoseAntwort")) {
         emit diagnoseEmpfangen(zahlAus(o.value(QStringLiteral("nr"))), s.name, diagnoseDaten(o));
     }
@@ -827,7 +835,7 @@ void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
 {
     const QString typ = o.value(QStringLiteral("typ")).toString();
     if (typ == QLatin1String("diagnose"))
-        senden(diagnoseAntwort(o, m_diagnose));
+        senden(diagnoseAntwort(o, m_diagnose, m_ws, m_diagnosePause));
     else if (typ == QLatin1String("diagnoseAntwort"))
         emit diagnoseEmpfangen(zahlAus(o.value(QStringLiteral("nr"))), m_hrName, diagnoseDaten(o));
     if (typ == QLatin1String("puls")) {

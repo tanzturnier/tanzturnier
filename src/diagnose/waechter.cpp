@@ -175,6 +175,8 @@ private:
             return {};
         }
         notiere(QStringLiteral("Bericht %1 (%2)").arg(b.nummer, art));
+        if (QFile f(m_lauf + QStringLiteral("/automatisch-%1.txt").arg(b.nummer)); f.open(QIODevice::WriteOnly)) // zählt für automatischErlaubt()
+            f.write(art.toUtf8());
         if (!m_sender) {
             m_sender = std::make_unique<Berichtsender>(m_basis);
             const auto weiter = [this] {

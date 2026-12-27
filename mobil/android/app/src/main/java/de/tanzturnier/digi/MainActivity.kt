@@ -102,11 +102,13 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         // Vor dem Absturzdialog von Android festhalten; der Turnierrechner bekommt es nach dem Neustart.
         val vorher = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { faden, fehler ->
-            generateSequence(fehler) { it.cause }.take(3).forEach { f ->
-                protokoll.vermerke("ABSTURZ $f")
-                f.stackTrace.take(12).forEach { protokoll.vermerke("  $it") }
-            }
-            sichereProtokoll()
+            try {
+                generateSequence(fehler) { it.cause }.take(3).forEach { f ->
+                    protokoll.vermerke("ABSTURZ $f")
+                    f.stackTrace.take(12).forEach { protokoll.vermerke("  $it") }
+                }
+                sichereProtokoll()
+            } catch (e: Exception) { /* der Absturz selbst muss Android trotzdem erreichen */ }
             vorher?.uncaughtException(faden, fehler)
         }
     }

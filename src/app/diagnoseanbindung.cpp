@@ -305,7 +305,11 @@ void DiagnoseAnbindung::baueMenue(QMenu *hilfe)
     selbst->setCheckable(true);
     selbst->setChecked(berichteAutomatisch());
     selbst->setToolTip(tr("Nach einem Absturz geht ein verschlüsselter Bericht an den Hersteller"));
-    connect(selbst, &QAction::toggled, this, [](bool an) { setzeBerichteAutomatisch(an); });
+    connect(selbst, &QAction::toggled, this, [](bool an) {
+        setzeBerichteAutomatisch(an);
+        if (!an)
+            verwirfAutomatische(basis()); // auch was noch auf Internet wartet
+    });
 }
 
 void DiagnoseAnbindung::starte()

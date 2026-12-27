@@ -217,8 +217,11 @@ private slots:
         QTemporaryDir ordner;
         QVERIFY(Flugschreiber::starte(ordner.path(), QStringLiteral("1")));
         const auto log = [] {
-            QFile f(Flugschreiber::lauf() + QStringLiteral("/digis.log"));
-            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+            QByteArray alles;
+            for (const char *n : {"/digis.log", "/digi-geraete.log"})
+                if (QFile f(Flugschreiber::lauf() + QLatin1String(n)); f.open(QIODevice::ReadOnly))
+                    alles += f.readAll();
+            return alles;
         };
         {
             Rechner r("Saal 1");
@@ -237,6 +240,15 @@ private slots:
             QCOMPARE(p.count("10:02 wieder da"), 1);
             QVERIFY(!p.contains("4711"));
             QVERIFY(p.contains("Tablet 3 (K7M4): verbunden von 127.0.0.1"));
+            // Flut: ab der Grenze keine Antwort und kein Eintrag mehr.
+            a.eingang.clear();
+            QJsonArray viele;
+            for (int i = 0; i < 100; ++i)
+                viele.append(QStringLiteral("flut %1").arg(i));
+            for (int i = 0; i < 10; ++i)
+                a.sende({{"art", "protokoll"}, {"ab", 1000 + i * 100}, {"zeilen", viele}});
+            QTest::qWait(300);
+            QVERIFY(log().count("flut 7\n") <= 4);
             r.uhr += 6000;
             r.verb().takt();
             QVERIFY(log().contains("kein Lebenszeichen"));
@@ -254,7 +266,7 @@ private slots:
             QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", rumpf).status, 200);
             QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", rumpf).status, 429); // nicht im Sekundentakt
             QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", {{"zeilen", QString(20'000, QLatin1Char('x'))}}).status, 413);
-            QFile f(Flugschreiber::lauf() + QStringLiteral("/digis.log"));
+            QFile f(Flugschreiber::lauf() + QStringLiteral("/digi-geraete.log"));
             QVERIFY(f.open(QIODevice::ReadOnly));
             QVERIFY(f.readAll().contains("Browser abcdef12 (127.0.0.1) | Keine Verbindung"));
         }

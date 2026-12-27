@@ -24,7 +24,10 @@ Ohne diese Schritte sendet kein Programm etwas. „Problem melden“ bietet dann
    - `ablage`: ein Ordner außerhalb des Webroots, für PHP beschreibbar (bei Plesk etwa neben `httpdocs`)
    - `zugang_sha256`: die Prüfsumme aus Schritt 1
    - `mail_an`: Adresse für die Nachricht bei jedem neuen Bericht
-3. Prüfen: `berichtleser --probe` schickt einen Probebericht und nennt die Nummer, `berichtleser --holen <Nummer>` holt ihn wieder. Kommt 403 oder 405 zurück, sperrt der Webserver oder dessen Firewall `PUT`.
+3. Eine geplante Aufgabe anlegen, die `https://download.tanzturnier.app/berichte/` täglich abruft. Die Antwort 403 ist dabei richtig; der Aufruf löscht Abgelaufenes.
+4. Prüfen: `berichtleser --probe` schickt einen Probebericht und nennt die Nummer, `berichtleser --holen <Nummer>` holt ihn wieder. Kommt 403 oder 405 zurück, sperrt der Webserver oder dessen Firewall `PUT`.
+
+Grenzen des Empfängers: 64 MB je Bericht, 30 Berichte in der Stunde und 150 MB am Tag je Absender, 5 GB insgesamt, 20 Mails in der Stunde.
 
 Vor dem Hochladen lässt sich der Empfänger auf dem eigenen Rechner prüfen: `werkzeuge/berichte-server/pruefe.sh build/…/src/diagnose` (braucht PHP und curl).
 
@@ -43,7 +46,7 @@ Vor dem Hochladen lässt sich der Empfänger auf dem eigenen Rechner prüfen: `w
 | `system.json`, `digis.json`, `veranstaltung-kurz.json` | Rechner, Drucker, Netze; Digis mit Akku und WLAN; Turniere mit Rundenzahl |
 | `bild-1.png` … | alle Fenster des Programms beim Öffnen von „Problem melden“, nicht der übrige Bildschirm |
 | `laeufe/<Zeit>/programm.log` | Programmablauf: Fenster, Knöpfe, Menüs, Meldungen, Öffnen, Speichern, Drucken |
-| `laeufe/<Zeit>/netz.log`, `digis.log` | Mehrplatzbetrieb; Verbindungen der Digis samt deren eigenem Protokoll |
+| `laeufe/<Zeit>/netz.log`, `digis.log`, `digi-geraete.log` | Mehrplatzbetrieb; Verbindungen der Digis; was die Digis selbst aufgezeichnet haben |
 | `laeufe/<Zeit>/absturz.txt`, `haenger.txt`, `absturz.dmp` | Aufrufstapel; `.dmp` nur unter Windows |
 | `rechner/<Name>/…` | dasselbe von jedem verbundenen Rechner |
 | `digiprotokoll-kurz.jsonl` | Protokoll der digitalen Wertung ohne Namen, Wertungen und Unterschriften |
@@ -61,16 +64,17 @@ Die Pakete enthalten keine Zeilennummern. Jeder Lauf von `paket.yml` legt sie al
 - Der Flugschreiber läuft immer, außer bei Prüfläufen wie `--selbsttest`. Ordner: `diagnose` in den lokalen Programmdaten des Benutzers, je Programmlauf ein Unterordner. Alte Läufe und zu lange Protokolle räumt er selbst weg.
 - Eingetippte Texte zeichnet er nicht auf. PINs, Kopplungscodes, Kennwörter und Tokens filtert er heraus.
 - Ein zweiter Prozess ohne Fenster (`--waechter`) beobachtet das Programm. Er berichtet, wenn es abstürzt, beendet wird oder 20 Sekunden lang nicht reagiert. Nach einem Stromausfall gibt es keinen Bericht, nur einen Vermerk im nächsten Protokoll.
-- Die Digi-App und die Wertungsseite im Browser führen ein eigenes kleines Protokoll und geben es ab, sobald sie wieder verbunden sind. Der Turnierrechner legt es in `digis.log`.
+- Die Digi-App und die Wertungsseite im Browser führen ein eigenes kleines Protokoll und geben es ab, sobald sie wieder verbunden sind. Der Turnierrechner legt es in `digi-geraete.log`.
 - „Problem melden“ fragt alle verbundenen Rechner nach ihren Protokollen und wartet höchstens acht Sekunden. Jeder Rechner verschließt seine Antwort selbst; der Rechner, der fragt, kann sie nicht lesen.
 
 ## Datenschutz
 
-- Berichte sind mit dem öffentlichen Schlüssel verschlossen (X25519, HKDF-SHA-256, AES-256-GCM). Server, WLAN und USB-Stick sehen nur Nummer, Art, Programmversion und Betriebssystem. Die Protokolle auf dem Rechner selbst liegen unverschlüsselt im Benutzerkonto.
-- Ein Bericht kann Namen enthalten: in Bildern, Dateinamen, Fenstertiteln und in der Beschreibung. Auf Bildern sind PINs und Kopplungscodes geschwärzt.
+- Berichte sind mit dem öffentlichen Schlüssel verschlossen (X25519, HKDF-SHA-256, AES-256-GCM). Im Klartext stehen nur Nummer, Kennung, Art, Uhrzeit, Programmversion und Betriebssystem. Der Server sieht zusätzlich die IP-Adresse des Absenders. Die Protokolle auf dem Rechner selbst liegen unverschlüsselt im Benutzerkonto.
+- Ein Bericht kann Namen enthalten: in Bildern, Dateinamen, Fenstertiteln und in der Beschreibung. Auf Bildern sind PINs, Kopplungscodes, der Lizenzschlüssel und die Adressen der Video-Fernsteuerung geschwärzt.
 - Die Datei `.digi` mit den PINs wird nie mitgeschickt.
-- Absturzberichte gehen ohne Rückfrage hinaus. Abschalten: „Hilfe → Absturzberichte automatisch senden“, je Rechner. Höchstens zehn am Tag. „Problem melden“ sendet immer erst auf Knopfdruck.
-- Der Server löscht nach 90 Tagen. Zur Begrenzung der Menge je Absender merkt er sich eine Stunde lang einen Hashwert der IP-Adresse.
+- `absturz.dmp` (Windows) enthält nur die Aufrufkette, der übrige Inhalt des Stapels ist genullt. `system.ips` (Mac) ist der Absturzbericht von macOS und wird unverändert mitgeschickt.
+- Absturzberichte gehen ohne Rückfrage hinaus. Abschalten: „Hilfe → Absturzberichte automatisch senden“, je Rechner; auch noch wartende Absturzberichte werden dann gelöscht. Höchstens zehn am Tag, Hänger mitgezählt. „Problem melden“ sendet immer erst auf Knopfdruck.
+- Der Server löscht nach 90 Tagen. Zur Begrenzung der Menge je Absender merkt er sich einen Tag lang einen Prüfwert der IP-Adresse, der sich ohne das Geheimnis aus `konfig.php` nicht zurückrechnen lässt. Beides räumt er nur bei einem Aufruf weg, deshalb die tägliche Aufgabe unter „Einrichten“.
 - Auf die eigene Datenschutzseite gehört ein Hinweis auf diese Berichte: Zweck Fehlerbehebung, Inhalt wie oben, Frist 90 Tage, Abschalten im Menü „Hilfe“. [offen]
 
 ## Fernwartung

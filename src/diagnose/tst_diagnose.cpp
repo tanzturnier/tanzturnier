@@ -228,6 +228,26 @@ private slots:
         QVERIFY(ausgang(basis()).isEmpty());
     }
 
+    void hoechstensZehnAmTagUndAbschaltbar()
+    {
+        const QString lauf = basis() + QStringLiteral("/laeufe/20260101-000000-000-1");
+        QVERIFY(QDir().mkpath(lauf));
+        QVERIFY(automatischErlaubt(basis()));
+        for (int i = 0; i < 10; ++i) {
+            QFile f(lauf + QStringLiteral("/automatisch-KMT-%1.txt").arg(i));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+        }
+        QVERIFY(!automatischErlaubt(basis()));
+        for (const char *art : {"haenger", "problem"}) {
+            Bericht b;
+            b.art = QString::fromLatin1(art);
+            QVERIFY(legeInAusgang(b, basis()));
+        }
+        verwirfAutomatische(basis());
+        QCOMPARE(ausgang(basis()).size(), 1);
+        QVERIFY(ausgang(basis()).constFirst().contains(QStringLiteral("problem")));
+    }
+
     void sendenUndWiederholen()
     {
         Empfaenger e;

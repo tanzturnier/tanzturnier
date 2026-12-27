@@ -270,6 +270,25 @@ private slots:
         return a1.v.turniere.size() == hr.v.turniere.size() && a2.v.turniere.size() == hr.v.turniere.size();
     }
 
+    // „Problem melden“ holt die Protokolle der anderen Rechner, in beide Richtungen.
+    void protokolleDerAnderenRechner()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-diagnose")));
+        for (Platz *p : {&hr, &a1, &a2})
+            p->b->setzeDiagnosequelle([p, &hr] { return QByteArray(p == &hr ? "Hauptrechner" : "Arbeitsplatz"); });
+        for (Platz *p : {&hr, &a1}) {
+            const bool haupt = p == &hr;
+            QSignalSpy da(p->b, &Netzbetrieb::diagnoseEmpfangen);
+            QCOMPARE(p->b->frageDiagnose(7), haupt ? 2 : 1);
+            QTRY_COMPARE_WITH_TIMEOUT(da.size(), haupt ? 2 : 1, 3000);
+            QCOMPARE(da[0][0].toULongLong(), 7ULL);
+            QVERIFY(!da[0][1].toString().isEmpty());
+            QCOMPARE(da[0][2].toByteArray(), QByteArray(haupt ? "Arbeitsplatz" : "Hauptrechner"));
+        }
+    }
+
     void sperreHolenAbgebenAbgelehnt()
     {
         Feld f;

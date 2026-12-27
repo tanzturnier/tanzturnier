@@ -84,8 +84,10 @@ bool schreibeDump(HANDLE prozess, DWORD pid, const QString &datei, MINIDUMP_EXCE
     const HANDLE f = CreateFileW(w(QDir::toNativeSeparators(datei)).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (f == INVALID_HANDLE_VALUE)
         return false;
-    // Stapel und was davon aus erreichbar ist, nicht der ganze Speicher (Größe, Datenschutz).
-    const auto art = MINIDUMP_TYPE(MiniDumpNormal | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules | MiniDumpWithIndirectlyReferencedMemory);
+    // Nur die Aufrufkette: FilterMemory nullt im Stapel alles, was dafür nicht nötig ist. Dort
+    // stünden sonst PINs, Kennwörter und Namen, und das Abbild geht ohne Rückfrage hinaus.
+    const auto art = MINIDUMP_TYPE(MiniDumpNormal | MiniDumpFilterMemory | MiniDumpFilterModulePaths | MiniDumpWithThreadInfo
+                                   | MiniDumpWithUnloadedModules);
     const bool ok = MiniDumpWriteDump(prozess, pid, f, art, info, nullptr, nullptr);
     CloseHandle(f);
     return ok;
