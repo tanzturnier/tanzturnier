@@ -71,7 +71,7 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
 // AJS-Block, der für das Turnier gilt: regeln.ajs, bei einem eigenen Ablauf
 // (Schema 2) allein der Block seiner Wertung (wertungen.<name>.ajs.regeln);
 // ohne solchen Block `vorhanden = false` – nie die Komponenten einer anderen Art.
-// `ri` ≥ 0: nur, wenn die Phase dieser Runde so gewertet wird.
+// `ri` ≥ 0: nur, wenn die Phase dieser Runde die absolute Wertung zulässt.
 const AjsRegeln &ajsRegelnFuer(const Regelwerk &regeln, const Turnier &t, int ri = -1);
 // Wie oben für Runde `ri` (Rundentyp nach ajsRundentypImTurnier).
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int ri);
@@ -88,7 +88,9 @@ void belegeAjsVor(Turnier &t, int ri, const Regelwerk &regeln);
 // Nur, solange keine Wertungen erfasst sind. false mit Grund in `fehler`.
 bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::string *fehler = nullptr);
 // Zurück auf Kreuze/Skating (nur ohne AJS-Wertungen).
-bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler = nullptr);
+// `zugelassen`: Der Ablauf erlaubt es auch bei eigenem AJS-Block (geprüft in
+// stelleRundeAufWertungUm, kern/engine.h).
+bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler = nullptr, bool zugelassen = false);
 // Vorschlag: WR abwechselnd auf die Gruppen verteilen (A, B, A, B …).
 std::vector<std::vector<int>> schlageAjsGruppenVor(const std::vector<int> &wertungsrichterIds, int gruppen);
 // Gruppen nach einem Wechsel des Wertungsgerichts von `alt` zu `neu`: Ein Ersatz

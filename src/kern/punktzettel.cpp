@@ -40,8 +40,11 @@ bool nullErlaubt(const std::string &gebiet, const Turnier &t, const Regelwerk &r
         return false;
     // Den Lift nennt nur das Schema der Platzrunden; er gilt in allen Runden des Ablaufs.
     return std::any_of(b.ablauf->phasen.begin(), b.ablauf->phasen.end(), [&](const Phase &p) {
-        const Wertungsschema *w = regeln.ablaeufe.wertung(p.wertung);
-        return w && std::find(w->sonderfaelle.begin(), w->sonderfaelle.end(), "lift") != w->sonderfaelle.end();
+        const auto l = phasenvarianten(p);
+        return std::any_of(l.begin(), l.end(), [&](const Phase *v) {
+            const Wertungsschema *w = regeln.ablaeufe.wertung(v->wertung);
+            return w && std::find(w->sonderfaelle.begin(), w->sonderfaelle.end(), "lift") != w->sonderfaelle.end();
+        });
     });
 }
 

@@ -13,10 +13,10 @@ Grundsatz: Der Ablauf (Phasen, Übergänge, Wahl der Bausteine) steht als Daten 
 
 ## 2. Regeldatei schreiben
 
-- Ausgangspunkt: `tests/daten/regelwerke/schema2/einzel-dtv.json` (vollständig, startbar) oder die Entwurfsbeispiele `formation-dtv.json`, `mannschaft-dtv.json`, `showdance-wdsf.json` (gültig, aber „offen“).
+- Ausgangspunkt: ein Ablauf aus `regelwerk/dtv-tso-2027.json` oder `regelwerk/wdsf-2027.json`, die Testdatei `tests/daten/regelwerke/schema2/einzel-dtv.json` (vollständig, startbar) oder die Entwurfsbeispiele `formation-dtv.json`, `mannschaft-dtv.json`, `showdance-wdsf.json` (gültig, aber „offen“).
 - Kopf und `regeln` wie Schema 1, dazu `"schema": 2`.
 - `wertungen`: je Wertungsschema Erfassung, Einheit, Auswertungsbaustein, Rang, Sonderfälle, Gleichstand.
-- `ablaeufe`: Phasen mit Typ (`sichtung`/`auswahl`/`platzierung`), Wertung, Auswahlbaustein, Übergängen (`weiter`) und Platzbereich (`plaetze`). Entscheidungen der Turnierleitung als Ziel `entscheidung` mit `optionen` und ggf. `begruendungPflicht` (im Programm: Entscheidungsdialog, Vermerk im Turnierbericht).
+- `ablaeufe`: Phasen mit Typ (`sichtung`/`auswahl`/`platzierung`), Wertung, Auswahlbaustein, Übergängen (`weiter`) und Platzbereich (`plaetze`). Darf eine Runde verschieden gewertet werden: weitere zulässige Wertungen in `weitereWertungen`, Übergänge danach mit `"wenn": {"wertung": [...]}`. Entscheidungen der Turnierleitung als Ziel `entscheidung` mit `optionen` und ggf. `begruendungPflicht` (im Programm: Entscheidungsdialog, Vermerk im Turnierbericht).
 - `wettbewerbsarten[]`: `teilnehmer`, `ablauf` bzw. `ablaufJeForm`, `bezeichnungen` (z. B. „Mannschaft/Mannschaften“, englisch „team/teams“ – erscheint in Druck, HTML und Oberfläche statt „Paar“), `esv`, `fundstellen`.
 - `bausteine.erfordert`: genau die verwendeten Bausteine.
 - `fundstellen` an Art, Ablauf, Phase und Bausteinverweis eintragen (Fundstelle des Regeltexts, z. B. „TSO 2027 G I 15.3“).
@@ -36,7 +36,7 @@ Grundsatz: Der Ablauf (Phasen, Übergänge, Wahl der Bausteine) steht als Daten 
 
 ## 3a. Ablaufplan prüfen
 
-- Den Ablauf der neuen Datei als Plan ansehen: Veranstaltungsseite → Zeile „Regelwerk“ → „Ablaufplan …“, Fassung und Wettbewerbsart wählen (eigene Fassung vorher über „Regelwerke verwalten“ einspielen).
+- Den Ablauf der neuen Datei als Plan ansehen: Veranstaltungsseite → Zeile „Regelwerk“ → „Abläufe …“. Der Reiter „Übersicht“ zeigt alle Abläufe aller Fassungen mit Runden, zulässigen Wertungen und Folgerunden; Doppelklick öffnet den Plan (eigene Fassung vorher über „Regelwerke verwalten“ einspielen).
 - Der Plan wird allein aus den Regeldaten gezeichnet: Phasen (blau Auswahl, grün Platzierung, grau Sichtung), Entscheidungen der Turnierleitung (orange Sechseck, Kanten danach gestrichelt), Wege der Rundentabelle (grau), wiederholbare Runden mit Kreispfeil und Höchstzahl.
 - Prüfen: jede Phase erreichbar, jede Kante mit der gemeinten Bedingung („wenige Paare“, „sonst“, Bereiche) und Feldherkunft (alle/gewählte/übrige), Platzbereiche und Stichrunden unter dem Plan, „Offen: …“ nur, wo gewollt. Sperrgründe stehen über dem Plan.
 - Zum Abstimmen mit dem Verband: „Drucken …“ (Vorschau, PDF, auch englisch). Im Test: `TZ_ABLAUFPLAN_AUSGABE=1 tst_ablaufplan` gibt den Plan als Text aus; `tst_ablaufplan` um die neue Datei erweitern (Knoten, Kanten, Ebenen).

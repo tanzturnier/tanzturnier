@@ -124,6 +124,9 @@ struct Bedingung {
     std::string getanztPhase;               // getanzt: {phase, ab|bis}
     Zahlbedingung getanzt;
     std::vector<std::string> turnierformen; // Kürzel
+    // Wertung, mit der die Runde getanzt wurde (Name aus der Phase, 2026-12-27).
+    // Nur nach einer Runde, nicht beim Einstieg.
+    std::vector<std::string> wertungen;
 };
 
 struct Ziel {
@@ -167,7 +170,11 @@ struct Phase {
     std::string id;
     std::string name;
     Phasentyp typ = Phasentyp::Auswahl;
-    std::string wertung;      // Name eines Wertungsschemas (nicht bei sichtung)
+    std::string wertung;      // Name eines Wertungsschemas (nicht bei sichtung); Vorgabe
+    // Weitere zulässige Wertungen („weitereWertungen“, 2026-12-27): je Eintrag die
+    // Phase, wie sie mit dieser Wertung läuft (`wertung`, gegebenenfalls eigene
+    // `auswahl` und `kreuzvorgabe`, sonst gleich). Nachschlagen: phaseMitWertung.
+    std::vector<Phase> alternativen;
     std::string bekanntgabe;  // überschreibt die des Wertungsschemas (optional)
     bool wiederholbar = false;
     int hoechstens = 0;       // Höchstzahl der Wiederholungen (wiederholbar)
@@ -185,6 +192,13 @@ struct Phase {
     std::string kommentar;
     std::vector<std::string> fundstellen;
 };
+
+// Lässt an der fertig gelesenen Phase eine weitere Wertung zu. `auswahl` ersetzt den
+// Auswahlbaustein samt Kreuzvorgabe; ohne ihn gelten die der Phase.
+void lasseWertungZu(Phase &p, const std::string &wertung, const std::optional<Bausteinbezug> &auswahl = std::nullopt,
+                    const Kreuzvorgabe &kreuzvorgabe = {});
+// Die Phase und ihre Alternativen, Vorgabe zuerst.
+std::vector<const Phase *> phasenvarianten(const Phase &p);
 
 struct Stichrundenregel {
     std::string zweck;                      // "platzEins", "meisterschaft", "" = nach Platzbereich
@@ -245,6 +259,10 @@ struct Ablaufdefinition {
     // Ablauf „einzel“ aus den Werten von regeln.runden (impliziteAblaufdaten),
     // auch in einer Schema-2-Datei für Arten ohne eigenen Ablauf.
     bool implizit = false;
+    // „fuehrung“: „einzel“ (2026-12-27): Der Ablauf steht in der Datei, die Runden
+    // führt der Kern wie im Einzel (Rundentabelle, Freilose, Sternchenpaare, freie
+    // Wahl des Schnitts, keine Rückfrage). Beim impliziten Ablauf immer gesetzt.
+    bool einzelfuehrung = false;
 
     const Phase *phase(const std::string &id) const
     {
@@ -359,6 +377,7 @@ struct Artablauf {
 
 struct Beispielrunde {
     std::string phase;
+    std::string wertung;        // gewählte Wertung, leer = Vorgabe der Phase
     std::vector<int> starter;   // leer = alle des Beispiels
     // Wertungen [tanz][starter][wr] wie Runde::wertungen (Kreuze 0/1, Plätze,
     // Ziffern in Halben). Leer bei sichtung.

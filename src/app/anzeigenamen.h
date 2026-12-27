@@ -24,6 +24,9 @@ QString kernText(const std::string &deutsch);
 QString anzeigeBezeichnung(const QString &deutsch);
 // Name einer Wettbewerbsart: „FormationJMC“ (Schlüssel der ESV) → „Formation JMC“.
 QString anzeigeWettbewerbsart(const std::string &art);
+// Name einer Wertung aus Erfassung und Auswertungsbaustein: „Kreuze“, „Skating“,
+// „Plätze (Majorität)“, „Absolute Wertung (AJS)“.
+QString anzeigeWertung(const std::string &erfassung, const std::string &auswertung);
 QString anzeigeTanz(const std::string &tanz);
 QString anzeigeTanzkuerzel(const std::string &tanz);
 // Rundenname in Worten: „1. Zwischenrunde“ → „Intermediate round 1“.

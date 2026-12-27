@@ -9,7 +9,7 @@
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance, Formation",
  "stand": "2026-12-26",
- "revision": 4,
+ "revision": 5,
  "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md.",
  "regeln": {
   "runden": {
@@ -368,7 +368,7 @@
  "wettbewerbsarten": [
   {
    "name": "Einzel",
-   "ablauf": "implizit",
+   "ablauf": "einzel",
    "teilnehmer": {"art": "paar"},
    "startgruppen": [
     "Adult",
@@ -591,7 +591,7 @@
   },
   {
    "name": "SoloWeiblich",
-   "ablauf": "implizit",
+   "ablauf": "einzel-skating",
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Einzelstarter", "starterMehrzahl": "Einzelstarter", "starterEnglisch": "Athlete", "starterMehrzahlEnglisch": "Athletes"},
    "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
@@ -615,7 +615,7 @@
   },
   {
    "name": "SoloMaennlich",
-   "ablauf": "implizit",
+   "ablauf": "einzel-skating",
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Einzelstarter", "starterMehrzahl": "Einzelstarter", "starterEnglisch": "Athlete", "starterMehrzahlEnglisch": "Athletes"},
    "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
@@ -639,7 +639,7 @@
   },
   {
    "name": "Synchro Duo weiblich",
-   "ablauf": "implizit",
+   "ablauf": "einzel-skating",
    "teilnehmer": {"art": "duo"},
    "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "Duo", "starterMehrzahlEnglisch": "Duos"},
    "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
@@ -662,7 +662,7 @@
   },
   {
    "name": "Synchro Duo männlich",
-   "ablauf": "implizit",
+   "ablauf": "einzel-skating",
    "teilnehmer": {"art": "duo"},
    "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "Duo", "starterMehrzahlEnglisch": "Duos"},
    "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
@@ -685,7 +685,7 @@
   },
   {
    "name": "Synchro Trio weiblich",
-   "ablauf": "implizit",
+   "ablauf": "einzel-skating",
    "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 3, "startendMax": 3},
    "bezeichnungen": {"starter": "Trio", "starterMehrzahl": "Trios", "starterEnglisch": "Trio", "starterMehrzahlEnglisch": "Trios"},
    "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
@@ -708,7 +708,7 @@
   },
   {
    "name": "Synchro Trio männlich",
-   "ablauf": "implizit",
+   "ablauf": "einzel-skating",
    "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 3, "startendMax": 3},
    "bezeichnungen": {"starter": "Trio", "starterMehrzahl": "Trios", "starterEnglisch": "Trio", "starterMehrzahlEnglisch": "Trios"},
    "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
@@ -731,7 +731,7 @@
   },
   {
    "name": "Synchro Trio mix",
-   "ablauf": "implizit",
+   "ablauf": "einzel-skating",
    "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 3, "startendMax": 3},
    "bezeichnungen": {"starter": "Trio", "starterMehrzahl": "Trios", "starterEnglisch": "Trio", "starterMehrzahlEnglisch": "Trios"},
    "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Juvenile I/II", "Junior I/II", "Senior"],
@@ -843,6 +843,11 @@
  ],
  "bausteine": {
   "erfordert": [
+   "wdsf-open-runden@1",
+   "einzel-tso-schnitt@1",
+   "gruppen-gelost@1",
+   "ajs-geltung@1",
+   "skating@1",
    "kreuzsumme@1",
    "majoritaet@1",
    "geteilt-mittelwert@1",
@@ -854,6 +859,29 @@
   ]
  },
  "wertungen": {
+  "kreuze": {
+   "erfassung": "kreuze",
+   "einheit": "tanz",
+   "auswertung": "kreuzsumme@1",
+   "rang": "hoeherBesser",
+   "bekanntgabe": "geschlossen"
+  },
+  "plaetze-skating": {
+   "erfassung": "plaetze",
+   "einheit": "tanz",
+   "auswertung": "skating@1",
+   "rang": "niedrigerBesser",
+   "bekanntgabe": "wahl",
+   "sonderfaelle": ["lift", "ausfall"]
+  },
+  "ajs": {
+   "erfassung": "ajsWerte",
+   "einheit": "tanz",
+   "auswertung": "ajs-3",
+   "rang": "hoeherBesser",
+   "bekanntgabe": "wahl",
+   "kommentar": "Komponenten, Gewichte, Toleranzen und Geltung stehen in regeln.ajs."
+  },
   "formation-ajs": {
    "erfassung": "ajsWerte",
    "einheit": "vortrag",
@@ -924,6 +952,112 @@
   }
  },
  "ablaeufe": {
+  "einzel": {
+   "fuehrung": "einzel",
+   "planung": "wdsf-open-runden@1",
+   "wertungswahl": "ajs-geltung@1",
+   "start": [
+    {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "weitereWertungen": ["ajs"],
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "tabelle"},
+     "auswahl": "einzel-tso-schnitt@1",
+     "weiter": [
+      {"wenn": {"wertung": ["ajs"]}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "optionen": ["zwischenrunde", "endrunde"]}]},
+      {"wenn": {"ausgang": "zwischenrunde"}, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "entscheidung", "durch": "schnittgrenze", "begruendungPflicht": true}]}
+     ],
+     "ausgeschiedene": "platz-nach-rangschluessel@1"
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "weitereWertungen": ["ajs"],
+     "wiederholbar": true,
+     "hoechstens": "ausRegeln",
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "tabelle"},
+     "auswahl": "einzel-tso-schnitt@1",
+     "weiter": [
+      {"wenn": {"wertung": ["ajs"]}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "optionen": ["zwischenrunde", "endrunde"]}]},
+      {"wenn": {"ausgang": "zwischenrunde"}, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "entscheidung", "durch": "schnittgrenze", "begruendungPflicht": true}]}
+     ],
+     "ausgeschiedene": "platz-nach-rangschluessel@1"
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "plaetze-skating",
+     "weitereWertungen": ["ajs"],
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "kommentar": "Jede Runde wird mit Kreuzen bzw. Plätzen oder absolut (AJS) gewertet; wo AJS vorgesehen ist, steht in regeln.ajs.geltung. Nach einer absolut gewerteten Runde bestimmt die Chairperson die nächste Runde."
+  },
+  "einzel-skating": {
+   "fuehrung": "einzel",
+   "planung": "wdsf-open-runden@1",
+   "start": [
+    {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "tabelle"},
+     "auswahl": "einzel-tso-schnitt@1",
+     "weiter": [
+      {"wenn": {"ausgang": "zwischenrunde"}, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "entscheidung", "durch": "schnittgrenze", "begruendungPflicht": true}]}
+     ],
+     "ausgeschiedene": "platz-nach-rangschluessel@1"
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "wiederholbar": true,
+     "hoechstens": "ausRegeln",
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "tabelle"},
+     "auswahl": "einzel-tso-schnitt@1",
+     "weiter": [
+      {"wenn": {"ausgang": "zwischenrunde"}, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "entscheidung", "durch": "schnittgrenze", "begruendungPflicht": true}]}
+     ],
+     "ausgeschiedene": "platz-nach-rangschluessel@1"
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "plaetze-skating",
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "kommentar": "Wie „einzel“, aber ohne absolute Wertung: regeln.ajs gilt nur für die Art Einzel."
+  },
   "formation-ajs": {
    "start": [{"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
    "phasen": [
@@ -1193,6 +1327,54 @@
   }
  },
  "beispiele": [
+  {
+   "name": "Einzel: 8 Paare, 5 WR, Kreuze und Plätze",
+   "ablauf": "einzel",
+   "wettbewerbsart": "Einzel",
+   "turnierform": "WDSF Open",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 5,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [[[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 0], [1, 1, 1, 0, 1], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1]]]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [[[1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [3, 3, 3, 3, 3], [4, 4, 4, 4, 4], [5, 5, 5, 5, 5], [6, 6, 6, 6, 6]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "endrunde"],
+    "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}]
+   },
+   "kommentar": "Je Wertungsrichter 6 Kreuze; Nr. 1 bis 4 mit 5, Nr. 5 und 6 mit 4, Nr. 7 und 8 mit 1 Kreuz: Schnitt bei 6 eindeutig, Endrunde nach Platzziffern."
+  },
+  {
+   "name": "Solo: 8 Starter, 5 WR, Kreuze und Plätze",
+   "ablauf": "einzel-skating",
+   "wettbewerbsart": "SoloWeiblich",
+   "turnierform": "WDSF Open",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 5,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [[[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 0], [1, 1, 1, 0, 1], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1]]]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [[[1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [3, 3, 3, 3, 3], [4, 4, 4, 4, 4], [5, 5, 5, 5, 5], [6, 6, 6, 6, 6]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "endrunde"],
+    "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}]
+   },
+   "kommentar": "Je Wertungsrichter 6 Kreuze; Nr. 1 bis 4 mit 5, Nr. 5 und 6 mit 4, Nr. 7 und 8 mit 1 Kreuz: Schnitt bei 6 eindeutig, Endrunde nach Platzziffern."
+  },
   {
    "name": "Formation, WM Latein, Wiener Neustadt 2025-12-13",
    "ablauf": "formation-ajs",

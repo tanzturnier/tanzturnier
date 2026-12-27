@@ -84,6 +84,8 @@ target_compile_definitions(tst_engine PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR
 tz_test(tst_formation daten)
 target_compile_definitions(tst_formation PRIVATE TZ_AJS_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/ajs/testvektoren.json")
 tz_test(tst_wdsfarten daten)
+# Zulässige Wertungen je Runde, Übergänge nach der Wertung, Einzel als Ablauf der Regeldatei
+tz_test(tst_wertungsarten daten)
 tz_test(tst_jmc daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)

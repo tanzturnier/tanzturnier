@@ -325,8 +325,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
                              .arg(regeln.revision);
         const Ablaufbezug b = ablaufDesTurniers(t, regeln);
         if (b.ausfuehrbar())
-            rg.kopfzeilen << (b.implizit ? tx("Ablauf: %1 (aus den Regeln der Fassung abgeleitet)")
-                                         : tx("Ablauf: %1"))
+            rg.kopfzeilen << (b.ablauf->implizit ? tx("Ablauf: %1 (aus den Regeln der Fassung abgeleitet)")
+                                                  : tx("Ablauf: %1"))
                                  .arg(q(b.ablauf->name));
         else if (!b.sperrgruende.empty())
             rg.kopfzeilen << tx("Ablauf gesperrt: %1").arg(q(b.sperrgruende.front()));

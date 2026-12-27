@@ -1161,13 +1161,25 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         pruefe(ed.layout() && !ed.layout()->hatBaustein() && ed.layout()->elemente.last() == eigener, QStringLiteral("Zerlegen verliert eigene Elemente"));
         pruefe(ed.gewaehlte().size() > 5 && std::abs(ed.rahmen().top() - rahmenVorher.top()) <= 8 && std::abs(ed.rahmen().left() - rahmenVorher.left()) <= 8,
                QStringLiteral("Zerlegen verliert die Lage der Einblendung"));
-        pruefe(std::abs(ed.rahmen().width() - rahmenVorher.width()) <= 40, QStringLiteral("Zerlegen ändert die Breite: %1 statt %2").arg(ed.rahmen().width()).arg(rahmenVorher.width()));
+        pruefe(std::abs(ed.rahmen().width() - rahmenVorher.width()) <= 1, QStringLiteral("Zerlegen ändert die Breite: %1 statt %2").arg(ed.rahmen().width()).arg(rahmenVorher.width()));
         // Die Gruppe als Ganzes ziehen, dann mit einem zweiten Klick nur den Namen wählen.
         int name = -1;
         for (int i = 0; i < ed.layout()->elemente.size(); ++i)
             if (ed.layout()->elemente.at(i).fassung == QLatin1String("name") && ed.istZuSehen(i))
                 name = i;
         pruefe(name >= 0, QStringLiteral("kein Name unter den Teilen"));
+        // Anderer Inhalt: Der mitgelieferte Name geht, ein eigener bleibt; Ergänzen ändert nichts.
+        {
+            Vorlagenelement x = ed.layout()->elemente.at(name);
+            const QString mitgeliefert = x.name;
+            ed.setzeText(x, QStringLiteral("Paar: ") + x.text);
+            pruefe(!mitgeliefert.isEmpty() && x.name == mitgeliefert, QStringLiteral("Ergänzter Text verliert den Namen"));
+            ed.setzeText(x, QStringLiteral("{uhrzeit}"));
+            pruefe(x.name.isEmpty() && x.text == QLatin1String("{uhrzeit}"), QStringLiteral("Name passt nicht mehr zum Inhalt"));
+            x.name = QStringLiteral("Meine Uhr");
+            ed.setzeText(x, QStringLiteral("{ort}"));
+            pruefe(x.name == QLatin1String("Meine Uhr"), QStringLiteral("eigener Name geht verloren"));
+        }
         const auto feld = [&](int i) { return ed.layout()->elemente.at(i).feld; };
         const QRectF nameVorher = feld(name), erstesVorher = feld(0);
         const int schritte = ed.verlauf()->index();
@@ -1309,6 +1321,35 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         // Eine zweite Steuerung liest die Vorlagen aus der Veranstaltung.
         VideoSteuerung zweite(v);
         pruefe(zweite.vorlagen().size() == 2 && zweite.vorlagenkennung() == st.vorlagenkennung(), QStringLiteral("Vorlagen nicht aus der Veranstaltung gelesen"));
+    }
+
+    // 5a. Zerlegen verrutscht nichts: Bild jeder Bauchbinde vorher und nachher gleich, bis auf Kantenglättung; mit und ohne Logo.
+    // Nicht die Siegerehrung: Sie zeichnet den ersten Platz größer, die Teile gelten für alle Plätze.
+    for (const bool mitLogo : {false, true}) {
+        Videogestaltung g = basis;
+        QImage logo(400, 300, QImage::Format_ARGB32);
+        logo.fill(QColor(20, 120, 60));
+        g.logoPfad = mitLogo ? QDir(ordner).filePath(QStringLiteral("zerlegen-logo.png")) : QString();
+        if (mitLogo)
+            logo.save(g.logoPfad);
+        VideoEditor e({}, QString(), g);
+        e.neueVorlage();
+        for (const Videobild b : {Videobild::Tanz, Videobild::Paar, Videobild::Offizieller, Videobild::Infotext, Videobild::AlsNaechstes}) {
+            e.zeigeEinblendung(b);
+            const QImage ganz = e.bild(QSize(1920, 1080));
+            e.zerlege();
+            const QImage teile = e.bild(QSize(1920, 1080));
+            int anders = 0;
+            for (int y = 0; y < ganz.height(); ++y)
+                for (int x = 0; x < ganz.width(); ++x) {
+                    const QRgb p = ganz.pixel(x, y), q = teile.pixel(x, y);
+                    anders += std::max({std::abs(qRed(p) - qRed(q)), std::abs(qGreen(p) - qGreen(q)), std::abs(qBlue(p) - qBlue(q))}) > 60;
+                }
+            const QString datei = QStringLiteral("zerlegen-%1-%2").arg(static_cast<int>(b)).arg(mitLogo ? QStringLiteral("logo") : QStringLiteral("ohne"));
+            ganz.save(QDir(ordner).filePath(datei + QStringLiteral("-vorher.png")));
+            teile.save(QDir(ordner).filePath(datei + QStringLiteral("-nachher.png")));
+            pruefe(anders < 300, QStringLiteral("%1: Zerlegen verändert das Bild an %2 Punkten").arg(datei).arg(anders));
+        }
     }
 
     // 5b. Programmende bei offenem Editor: Das Textfeld gibt beim Abbau den Fokus ab, seine Änderung darf nicht ins Leere gehen.

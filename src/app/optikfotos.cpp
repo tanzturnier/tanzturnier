@@ -1,5 +1,6 @@
 #include "optikfotos.h"
 
+#include "ablaufplanansicht.h"
 #include "druckdialog.h"
 #include "hauptfenster.h"
 #include "nativ/nativformular.h"
@@ -118,6 +119,10 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
     {
         DruckDialog d(fenster.veranstaltung(), 0, -1, ordner, &fenster);
         dialogfoto(d, "09-druckdialog", [&] { d.exec(); });
+    }
+    {
+        AblaufplanAnsicht d("WDSF", "2027", &fenster);
+        dialogfoto(d, "21-ablaeufe", [&] { d.exec(); });
     }
     {
         QMessageBox d(QMessageBox::Question, QStringLiteral("Turnier löschen"),

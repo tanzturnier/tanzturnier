@@ -1185,7 +1185,7 @@ std::vector<Uebergang> leseUebergaenge(Pruefer &p, const QJsonObject &o, const Q
         } else {
             const QString W = U + QStringLiteral(".wenn");
             const QJsonObject w = p.objekt(u, U, "wenn");
-            p.nurBekannte(w, W, {"ausgang", "starter", "gewaehlt", "uebrige", "getanzt", "turnierform"});
+            p.nurBekannte(w, W, {"ausgang", "starter", "gewaehlt", "uebrige", "getanzt", "turnierform", "wertung"});
             if (u.value(QLatin1String("wenn")).isObject() && w.isEmpty())
                 p.fehl(W, QStringLiteral("mindestens eine Bedingung erwartet (sonst {\"sonst\": true})"));
             x.wenn.ausgang = p.text(w, W, "ausgang", false);
@@ -1208,6 +1208,11 @@ std::vector<Uebergang> leseUebergaenge(Pruefer &p, const QJsonObject &o, const Q
                 x.wenn.turnierformen = p.texte(w, W, "turnierform");
                 if (x.wenn.turnierformen.empty())
                     p.fehl(W + QStringLiteral(".turnierform"), QStringLiteral("mindestens ein Kürzel erwartet"));
+            }
+            if (w.contains(QLatin1String("wertung"))) {
+                x.wenn.wertungen = p.texte(w, W, "wertung");
+                if (x.wenn.wertungen.empty())
+                    p.fehl(W + QStringLiteral(".wertung"), QStringLiteral("mindestens eine Wertung erwartet"));
             }
         }
         const QJsonArray zl = p.liste(u, U, "ziele");
@@ -1310,7 +1315,7 @@ constexpr std::initializer_list<const char *> kErfassung = {"kreuze", "plaetze",
 
 Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
 {
-    p.nurBekannte(o, P, {"id", "name", "typ", "wertung", "bekanntgabe", "wiederholbar", "hoechstens", "startfolge", "kreuzvorgabe",
+    p.nurBekannte(o, P, {"id", "name", "typ", "wertung", "weitereWertungen", "bekanntgabe", "wiederholbar", "hoechstens", "startfolge", "kreuzvorgabe",
                          "auswahl", "weiter", "plaetze", "ausgeschiedene", "mindestStarter", "hoechstensStarter", "status",
                          "kommentar", "fundstellen"});
     Phase x;
@@ -1351,6 +1356,25 @@ Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
     x.offen = statusOffen(p, o, P);
     x.kommentar = p.text(o, P, "kommentar", false);
     x.fundstellen = fundstellenListe(p, o, P);
+    // Zuletzt: jede weitere Wertung übernimmt die übrigen Angaben der Phase.
+    const QJsonArray ww = p.liste(o, P, "weitereWertungen", false);
+    for (int i = 0; i < ww.size(); ++i) {
+        const QString V = QStringLiteral("%1.weitereWertungen[%2]").arg(P).arg(i);
+        if (ww[i].isString()) {
+            lasseWertungZu(x, ww[i].toString().toStdString());
+        } else if (ww[i].isObject()) {
+            const QJsonObject vo = ww[i].toObject();
+            p.nurBekannte(vo, V, {"wertung", "auswahl", "kreuzvorgabe", "kommentar"});
+            const std::optional<Bausteinbezug> auswahl = leseBezugFeld(p, vo, V, "auswahl");
+            Kreuzvorgabe k;
+            leseKreuzvorgabe(p, vo, V, k);
+            if (!auswahl && vo.contains(QLatin1String("kreuzvorgabe")))
+                p.fehl(V + QStringLiteral(".kreuzvorgabe"), QStringLiteral("nur zusammen mit „auswahl“"));
+            lasseWertungZu(x, p.text(vo, V, "wertung"), auswahl, k);
+        } else {
+            p.fehl(V, QStringLiteral("Name einer Wertung oder Objekt erwartet"));
+        }
+    }
     return x;
 }
 
@@ -1415,7 +1439,7 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
 {
     Ablaufdefinition a;
     a.name = name;
-    static const std::set<QString> bekannt = {"start", "planung", "wertungswahl", "phasen", "stichrunde", "platzziffern",
+    static const std::set<QString> bekannt = {"fuehrung", "start", "planung", "wertungswahl", "phasen", "stichrunde", "platzziffern",
                                               "pflichtschritte", "pausen", "status", "kommentar", "fundstellen"};
     for (auto it = o.begin(); it != o.end(); ++it) {
         if (bekannt.count(it.key()))
@@ -1430,6 +1454,8 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
     a.offen = statusOffen(p, o, A);
     a.kommentar = p.text(o, A, "kommentar", false);
     a.fundstellen = fundstellenListe(p, o, A);
+    if (o.contains(QLatin1String("fuehrung")))
+        a.einzelfuehrung = p.auswahl(o, A, "fuehrung", {"einzel"}) == "einzel";
     a.planung = leseBezugFeld(p, o, A, "planung");
     a.wertungswahl = leseBezugFeld(p, o, A, "wertungswahl");
     a.start = leseUebergaenge(p, o, A, "start", false);
@@ -1720,9 +1746,10 @@ void leseBeispiele(Pruefer &p, const QJsonObject &o, Ablaufdaten &d)
                 continue;
             }
             const QJsonObject ro = rl[k].toObject();
-            p.nurBekannte(ro, R, {"phase", "starter", "wertungen", "toleranz", "entscheidung", "kommentar"});
+            p.nurBekannte(ro, R, {"phase", "wertung", "starter", "wertungen", "toleranz", "entscheidung", "kommentar"});
             Beispielrunde br;
             br.phase = p.text(ro, R, "phase");
+            br.wertung = p.text(ro, R, "wertung", false);
             br.starter = p.zahlen(ro, R, "starter", false);
             br.toleranz = p.zahl(ro, R, "toleranz", 1, 0, false);
             br.entscheidung = p.text(ro, R, "entscheidung", false);

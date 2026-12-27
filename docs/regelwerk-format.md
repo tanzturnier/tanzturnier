@@ -249,6 +249,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 | Feld | Pflicht | Inhalt |
 |---|---|---|
 | `phasen` | ja, nicht leer | Liste der Phasen (unten) |
+| `fuehrung` | nein | nur `"einzel"` (seit 2026-12-27): Der Kern führt die Runden wie im Einzel (Rundentabelle, Freilose, Sternchenpaare, freie Wahl des Schnitts, keine Rückfrage). Siehe „Einzel als Ablauf in der Datei“ |
 | `start` | nein | Einstieg als Übergangsliste, nur mit Ziel-Feld `alle`. `ausgang` bezieht sich auf die Ausgänge der Planung, z. B. `einzel-tso-runden@1`: `vorrunde`, `endrunde`. Liefert die Planung Ausgänge, ist `start` Pflicht; liefert sie im Turnier keinen, kann das Turnier nicht beginnen (kein Rückfall auf `sonst`) |
 | `planung` | nein | Baustein der Facette Planung. `rundentabelle@1` mit Parameter `tabelle`: `[{von, bis, folge[{phase, starter}]}]`, lückenlos ab 1, `bis` 0 = unbegrenzt (nur in der letzten Zeile) |
 | `wertungswahl` | nein | Baustein der Facette Planung, der die Wertung je Runde wählt (`ajs-geltung@1`) |
@@ -268,7 +269,8 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `id` | ja | Kennung aus Kleinbuchstaben, Ziffern, Bindestrich. `entscheidung` ist reserviert |
 | `name` | nein | Anzeigename |
 | `typ` | ja | `sichtung`, `auswahl`, `platzierung` |
-| `wertung` | bei `auswahl` und `platzierung` | Name eines Wertungsschemas |
+| `wertung` | bei `auswahl` und `platzierung` | Name eines Wertungsschemas: Vorgabe der Runde |
+| `weitereWertungen` | nein | Weitere zulässige Wertungen dieser Runde (seit 2026-12-27). Je Eintrag ein Name oder `{"wertung", "auswahl", "kreuzvorgabe"}`, siehe unten |
 | `auswahl` | bei `auswahl` | Baustein der Facette Auswahl |
 | `weiter` | bei `sichtung` und `auswahl`; bei `platzierung` verboten | Übergänge (unten) |
 | `plaetze` | bei `platzierung` | `{"ab": n}` oder `{"anschliessendAn": "<phase>"}` |
@@ -276,6 +278,36 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `startfolge`, `ausgeschiedene` | nein | Bausteine der Facetten Startfolge und Platzierung |
 | `kreuzvorgabe` | nein | `{art: tabelle/anteil/fest/stufen, stufen[{bis, kreuze}] (nur bei `stufen`, aufsteigend, letzte ohne `bis`), zaehler, nenner, rundung (ab/auf/kaufmaennisch oder offen; Pflicht bei anteil), hoechstens, fest, jeForm{Form: Zahl}, status}` |
 | `bekanntgabe`, `mindestStarter`, `hoechstensStarter`, `status`, `kommentar`, `fundstellen` | nein | – |
+
+### Zulässige Wertungen je Runde (seit 2026-12-27)
+
+- `wertung` und `weitereWertungen` zusammen sind die Auswahl „Wertungssystem“ in der Rundenermittlung. Steht nur eine Wertung da, zeigt das Programm keine Auswahl. Jede neue Runde beginnt mit der Vorgabe; nur im Einzel belegt `ajs-geltung@1` die Runde nach `regeln.ajs.geltung` vor.
+- Eine weitere Wertung übernimmt alle übrigen Angaben der Phase. Braucht sie einen anderen Auswahlbaustein, steht er im Objekt; dann gilt auch dessen `kreuzvorgabe` statt der der Phase (`kreuzvorgabe` ohne `auswahl` ist ein Fehler).
+- Jede zulässige Wertung einer Phase braucht eine andere `erfassung` (`kreuze`, `plaetze`, `ajsWerte`). Zwei Wertungen gleicher Erfassung sperren den Start, weil die gespeicherte Runde sie nicht unterscheidet.
+- Umgestellt wird nur, solange nichts erfasst ist.
+
+```json
+{
+  "id": "vorrunde", "typ": "auswahl", "wertung": "formation-ajs",
+  "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2]}},
+  "weitereWertungen": [
+    {"wertung": "formation-kreuze",
+     "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mindestAnteil": [1, 2]}},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"}}
+  ],
+  "weiter": [
+    {"wenn": {"wertung": ["formation-kreuze"]}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+    {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]}
+  ]
+}
+```
+
+### Einzel als Ablauf in der Datei (seit 2026-12-27)
+
+- `dtv-tso-2027` und `wdsf-2027` (Revision 5) beschreiben Einzel als Ablauf `einzel`, WDSF Solo und Synchro Duo/Trio als `einzel-skating` (ohne absolute Wertung). Beide tragen `"fuehrung": "einzel"`.
+- Die Rechnung bleibt in den gekapselten Bausteinen `einzel-tso-runden@1` bzw. `wdsf-open-runden@1` und `einzel-tso-schnitt@1`. Weicht der Ablauf von dem ab, was der Kern bei dieser Führung tut (anderer Auswahlbaustein, andere Phasennamen, eigene Kreuzvorgabe …), ist er gesperrt.
+- Eine Wertung mit `ajsWerte` ohne eigenen Block `ajs` gilt nach `regeln.ajs`; dann ist `"wertungswahl": "ajs-geltung@1"` Pflicht und die Wertung nur als `weitereWertungen` zulässig.
+- `"ablauf": "implizit"` und Schema 1 werden weiter gelesen: Veranstaltungen tragen ihren Regelstand eingebettet.
 
 ### Übergänge und Bedingungen (feste Menge, keine Sprache)
 
@@ -286,6 +318,7 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
   - `starter`, `gewaehlt`, `uebrige`: `{ab, bis}` oder `{gleich}`. Im Einstieg gibt es `gewaehlt` und `uebrige` nicht.
   - `getanzt`: `{phase, ab|bis}`.
   - `turnierform`: Liste von Kürzeln, die eine Wettbewerbsart der Datei führt.
+  - `wertung`: Liste von Wertungen, mit denen die Runde getanzt wurde (seit 2026-12-27). Nur in `weiter`, nur Wertungen, die die Phase zulässt.
   - Jeder andere Schlüssel ist ein Fehler (kein „oder“, kein Rechnen).
 - Ziel: `{"ziel": "<phase>", "feld": "alle|gewaehlte|uebrige"}`.
 - Oder als Entscheidung: `{"ziel": "entscheidung", "durch": …, "optionen": [<phasen>], "begruendungPflicht": true}`.
@@ -317,13 +350,14 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 - Ein Ziel `{"ziel": "entscheidung", "optionen": [...], "durch": …, "begruendungPflicht": …}` hält den geführten Ablauf nach der Runde an: Die Turnierleitung wählt im Entscheidungsdialog eine Option (Anzeige: `name` der Phase) und gibt bei `begruendungPflicht` eine Begründung an. Ohne Wahl wird keine Runde angelegt.
 - Der Turnierbericht vermerkt die Entscheidung (Vermerkart „Entscheidung“: Runde, Zahl der Weiterkommenden, gewählte Phase, Zuständigkeit, Begründung).
 - Ein Ziel `entscheidung` **ohne** `optionen` (wie in Einzel: `"durch": "schnittgrenze"`) ist die bisherige Schnittentscheidung: Die Turnierleitung wählt die Zahl der Weiterkommenden, das Programm die Phase. Kein Dialog.
-- Schema 1 (impliziter Ablauf `einzel`) kennt keine Entscheidung mit Optionen; der Dialog erscheint dort nie.
+- Bei `"fuehrung": "einzel"` und in Schema 1 erscheint der Dialog nie: Nach einer absolut gewerteten Runde nennt der Ablauf zwar die Optionen, gewählt wird aber wie bisher im AJS-Dialog.
 
 ### `beispiele` (Beispielrechnungen; Format vorläufig)
 
-- Liste der Beispiele, je Beispiel: `{name, ablauf, wettbewerbsart?, turnierform?, starter[Startnummern], wertungsrichter, runden[{phase, starter?, wertungen[tanz][starter][wr], entscheidung?}], erwartet{folge[phasen], plaetze[{startnummer, platz}]}}`.
+- Liste der Beispiele, je Beispiel: `{name, ablauf, wettbewerbsart?, turnierform?, starter[Startnummern], wertungsrichter, runden[{phase, wertung?, starter?, wertungen[tanz][starter][wr], entscheidung?}], erwartet{folge[phasen], plaetze[{startnummer, platz}]}}`.
 - Schritt 4 prüft nur die Form: Verweise, Abmessungen der Wertungsmatrix, ganze Zahlen ≥ 0, Startnummern, Folge passend zu `runden`.
 - Der Lader rechnet jedes Beispiel eines startbaren Ablaufs über den geführten Ablauf nach (Engine, `fuehreBeispieleAus`): erste Runde wie beim Turnierbeginn, Wertungen der Runde eintragen, Folgerunde mit der Zahl der Starter der nächsten Beispielrunde (bzw. der Option aus `entscheidung`). Abweichende Phase, abweichendes Feld, abweichende `erwartet.folge` oder abweichender Platz lehnt die Datei ab (Feldpfad `beispiele[i]…`). Plätze geteilt = Mittelwert. Erfasst werden Kreuze und Plätze; AJS-Runden kann ein Beispiel nicht erfassen.
+- `runden[].wertung`: gewählte Wertung aus `weitereWertungen` der Phase (ohne Angabe die Vorgabe).
 - `runden[].entscheidung`: Phase, die die Turnierleitung nach dieser Runde wählt, wenn der Ablauf dort eine Entscheidung mit Optionen verlangt (wie im Dialog, Begründung „Beispielrechnung“).
 - Welcher Ablauf ein Turnier führt: Schema 1 immer `einzel`; Schema 2 die Art mit dem Namen `Turnier::wettbewerbsart`, darin `ablaufJeForm` zur Turnierform, sonst `ablauf`. Leerer Name (seit Schritt 8): hat die Datei genau eine Art, gilt sie; sonst die Art „Einzel“, falls vorhanden; sonst ist das Turnier gesperrt („nennt keine Wettbewerbsart“). Fehlt Art oder Ablauf, ist er nicht startbar oder kann die Engine ihn noch nicht ausführen, beginnt das Turnier nicht.
 - Jeder startbare Ablauf braucht mindestens ein Beispiel (Entwurf 4.5, Entscheidung 10).

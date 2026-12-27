@@ -158,6 +158,27 @@ Uebergang sonst(Ziel z)
 
 } // namespace
 
+void lasseWertungZu(Phase &p, const std::string &wertung, const std::optional<Bausteinbezug> &auswahl,
+                    const Kreuzvorgabe &kreuzvorgabe)
+{
+    Phase v = p;
+    v.alternativen.clear();
+    v.wertung = wertung;
+    if (auswahl) {
+        v.auswahl = auswahl;
+        v.kreuzvorgabe = kreuzvorgabe;
+    }
+    p.alternativen.push_back(std::move(v));
+}
+
+std::vector<const Phase *> phasenvarianten(const Phase &p)
+{
+    std::vector<const Phase *> l{&p};
+    for (const Phase &v : p.alternativen)
+        l.push_back(&v);
+    return l;
+}
+
 Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
 {
     Ablaufdaten d;
@@ -197,6 +218,7 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
     Ablaufdefinition e;
     e.name = "einzel";
     e.implizit = true;
+    e.einzelfuehrung = true;
     e.kommentar = "implizit aus Schema 1 (Regel-Engine-Entwurf 2.6)";
     e.planung = bezug(r.regeln.runden.wdsfOpen.empty() ? "einzel-tso-runden@1" : "wdsf-open-runden@1");
     if (ajs)
@@ -210,7 +232,7 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
     e.start.push_back(wennAusgang("endrunde", ziel("endrunde", "alle")));
     e.start.push_back(sonst(ziel("vorrunde", "alle")));
 
-    auto auswahlphase = [](const std::string &id, const std::string &name, bool wiederholbar) {
+    auto auswahlphase = [ajs](const std::string &id, const std::string &name, bool wiederholbar) {
         Phase p;
         p.id = id;
         p.name = name;
@@ -221,6 +243,16 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
         p.startfolge = bezug("gruppen-gelost@1");
         p.kreuzvorgabe.art = "tabelle";
         p.auswahl = bezug("einzel-tso-schnitt@1");
+        if (ajs) { // nach Punkten bestimmt die Chairperson, wie es weitergeht (kein Schnitt nach Kreuzen)
+            Uebergang u;
+            u.wenn.wertungen = {"ajs"};
+            Ziel z;
+            z.ziel = kZielEntscheidung;
+            z.durch = "chairperson";
+            z.optionen = {"zwischenrunde", "endrunde"};
+            u.ziele.push_back(z);
+            p.weiter.push_back(u);
+        }
         p.weiter.push_back(wennAusgang("zwischenrunde", ziel("zwischenrunde", "gewaehlte")));
         p.weiter.push_back(wennAusgang("endrunde", ziel("endrunde", "gewaehlte")));
         Ziel ent;
@@ -229,6 +261,8 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
         ent.begruendungPflicht = true;
         p.weiter.push_back(sonst(ent));
         p.ausgeschiedene = bezug("platz-nach-rangschluessel@1");
+        if (ajs)
+            lasseWertungZu(p, "ajs");
         return p;
     };
     e.phasen.push_back(auswahlphase("vorrunde", "Vorrunde", false));
@@ -239,6 +273,8 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
     end.typ = Phasentyp::Platzierung;
     end.wertung = "plaetze-skating";
     end.plaetzeAb = 1;
+    if (ajs)
+        lasseWertungZu(end, "ajs");
     e.phasen.push_back(end);
     if (auswertungAusRegeldatei(r.regeln.verfahrenFuer("stichrunde"))) {
         Stichrundenregel s1;
@@ -494,15 +530,33 @@ private:
         bool genutzt = d.implizit || w.implizit;
         for (const auto &a : d.ablaeufe)
             for (const auto &p : a.phasen)
-                genutzt = genutzt || p.wertung == w.name;
+                for (const Phase *v : phasenvarianten(p))
+                    genutzt = genutzt || v->wertung == w.name;
         if (!genutzt)
             fehl(W, "wird von keiner Phase verwendet");
     }
 
     void pruefeBedingung(const Bedingung &b, const std::string &pfad, const Ablaufdefinition &a,
-                         const Bausteinbeschreibung *ausgangsquelle, const std::string &quellenText, bool istStart)
+                         const Bausteinbeschreibung *ausgangsquelle, const std::string &quellenText, const Phase *von)
     {
-        if (!b.ausgang.empty()) {
+        const bool istStart = von == nullptr;
+        for (std::size_t i = 0; i < b.wertungen.size(); ++i) {
+            const std::string W = pfad + ".wertung[" + std::to_string(i) + "]";
+            if (istStart) {
+                fehl(W, "„wertung“ gibt es erst nach einer Runde, nicht beim Einstieg");
+                continue;
+            }
+            const auto l = phasenvarianten(*von);
+            if (std::none_of(l.begin(), l.end(), [&](const Phase *v) { return v->wertung == b.wertungen[i]; }))
+                fehl(W, "Wertung " + q(b.wertungen[i]) + " ist in Phase " + q(von->id) + " nicht zugelassen");
+        }
+        // Eine andere Wertung kann eine eigene Auswahl mit eigenen Ausgängen haben.
+        bool ausAlternative = false;
+        if (von)
+            for (const Phase &v : von->alternativen)
+                if (const Bausteinbeschreibung *x = v.auswahl ? findeBaustein(v.auswahl->kennung) : nullptr)
+                    ausAlternative = ausAlternative || std::find(x->ausgaenge.begin(), x->ausgaenge.end(), b.ausgang) != x->ausgaenge.end();
+        if (!b.ausgang.empty() && !ausAlternative) {
             if (!ausgangsquelle) {
                 if (quellenText.empty())
                     fehl(pfad + ".ausgang", "Bedingung „ausgang“ braucht einen Baustein, der Ausgänge liefert (hier keiner)");
@@ -540,7 +594,7 @@ private:
             if (u.wenn.sonst && i + 1 != l.size())
                 fehl(U + ".sonst", "„sonst“ ist nur als letzter Eintrag erlaubt");
             if (!u.wenn.sonst)
-                pruefeBedingung(u.wenn, U + ".wenn", a, quelle, quellenText, istStart);
+                pruefeBedingung(u.wenn, U + ".wenn", a, quelle, quellenText, von);
             if (u.uebrige)
                 pruefeBezug(*u.uebrige, U + ".uebrige", Facette::Platzierung, kontextOffen);
             for (std::size_t k = 0; k < u.ziele.size(); ++k) {
@@ -708,6 +762,22 @@ private:
             for (std::size_t k = 0; k < p.kreuzvorgabe.jeForm.size(); ++k)
                 pruefeForm(P + ".kreuzvorgabe.jeForm." + p.kreuzvorgabe.jeForm[k].first, p.kreuzvorgabe.jeForm[k].first);
             pruefeUebergaenge(p.weiter, P + ".weiter", a, &p, offen, p.auswahl);
+            if (!p.alternativen.empty() && p.typ == Phasentyp::Sichtung)
+                fehl(P + ".weitereWertungen", "nicht bei Typ sichtung");
+            std::set<std::string> zugelassen{p.wertung};
+            for (std::size_t k = 0; k < p.alternativen.size(); ++k) {
+                const Phase &v = p.alternativen[k];
+                const std::string V = P + ".weitereWertungen[" + std::to_string(k) + "]";
+                if (!d.wertung(v.wertung))
+                    fehl(V, "Wertungsschema " + q(v.wertung) + " gibt es nicht");
+                if (!zugelassen.insert(v.wertung).second)
+                    fehl(V, "Wertung " + q(v.wertung) + " ist in dieser Phase schon zugelassen");
+                if (v.auswahl && (!p.auswahl || v.auswahl->kennung != p.auswahl->kennung)) {
+                    if (p.typ != Phasentyp::Auswahl)
+                        fehl(V + ".auswahl", "nur bei Typ auswahl");
+                    pruefeBezug(*v.auswahl, V + ".auswahl", Facette::Auswahl, offen);
+                }
+            }
         }
         for (std::size_t i = 0; i < a.stichrunde.size(); ++i) {
             const Stichrundenregel &s = a.stichrunde[i];
@@ -915,8 +985,12 @@ private:
                                                             + " Wertungsrichter zu; verlangt ist eine gerade Zahl");
                 if (!a || z % 2 == 0)
                     continue;
+                std::vector<const Phase *> alle;
                 for (const Phase &p : a->phasen)
-                    if (const Wertungsschema *ws = d.wertung(p.wertung); ws && ws->wrGruppen && ws->wrGruppen->gleichGross) {
+                    for (const Phase *v : phasenvarianten(p))
+                        alle.push_back(v);
+                for (const Phase *p : alle)
+                    if (const Wertungsschema *ws = d.wertung(p->wertung); ws && ws->wrGruppen && ws->wrGruppen->gleichGross) {
                         fehl(W + ".turnierformen", "Turnierform " + q(f.kuerzel) + " lässt " + std::to_string(z)
                                                        + " Wertungsrichter zu, Wertung " + q(ws->name)
                                                        + " verlangt gleich große WR-Gruppen (nur mit gerader Zahl)");
@@ -1038,8 +1112,19 @@ private:
                     g.push_back(P + ".kreuzvorgabe.rundung: status offen");
                 for (std::size_t k = 0; k < p.weiter.size(); ++k)
                     sammleOffenesBezug(p.weiter[k].uebrige, P + ".weiter[" + std::to_string(k) + "].uebrige", g);
-                if (!p.wertung.empty())
-                    wertungen.insert(p.wertung);
+                for (const Phase *v : phasenvarianten(p))
+                    if (!v->wertung.empty())
+                        wertungen.insert(v->wertung);
+                for (std::size_t k = 0; k < p.alternativen.size(); ++k) {
+                    const Phase &v = p.alternativen[k];
+                    const std::string V = P + ".weitereWertungen[" + std::to_string(k) + "]";
+                    if (v.auswahl && (!p.auswahl || v.auswahl->kennung != p.auswahl->kennung))
+                        sammleOffenesBezug(v.auswahl, V + ".auswahl", g);
+                    if (v.kreuzvorgabe.offen && !p.kreuzvorgabe.offen)
+                        g.push_back(V + ".kreuzvorgabe: status offen");
+                    if (v.kreuzvorgabe.rundungOffen && !p.kreuzvorgabe.rundungOffen)
+                        g.push_back(V + ".kreuzvorgabe.rundung: status offen");
+                }
             }
             for (const auto &n : wertungen)
                 if (const Wertungsschema *w = d.wertung(n))
@@ -1116,7 +1201,18 @@ private:
             if (!br.entscheidung.empty() && a && !a->phase(br.entscheidung))
                 fehl(R + ".entscheidung", "Phase " + q(br.entscheidung) + " gibt es im Ablauf nicht");
             const std::size_t zahl = br.starter.empty() ? b.starter.size() : br.starter.size();
-            const Wertungsschema *schema = p ? d.wertung(p->wertung) : nullptr;
+            const Phase *gewaehlt = p;
+            if (p && !br.wertung.empty()) {
+                gewaehlt = nullptr;
+                for (const Phase *v : phasenvarianten(*p))
+                    if (v->wertung == br.wertung)
+                        gewaehlt = v;
+                if (!gewaehlt)
+                    fehl(R + ".wertung", "Wertung " + q(br.wertung) + " ist in Phase " + q(p->id) + " nicht zugelassen");
+            }
+            const Wertungsschema *schema = gewaehlt ? d.wertung(gewaehlt->wertung) : nullptr;
+            if (schema && schema->erfassung == "ajsWerte" && !schema->ajs.regeln.vorhanden)
+                fehl(R + ".wertung", "die absolute Wertung nach regeln.ajs kann ein Beispiel nicht erfassen");
             const int jeWr = schema && schema->ajs.regeln.vorhanden ? 2 : 1; // absolute Wertung eines Vortrags
             if (br.wertungen.empty() && p && p->typ != Phasentyp::Sichtung)
                 fehl(R + ".wertungen", "fehlt (Pflichtfeld außer bei Typ sichtung)");

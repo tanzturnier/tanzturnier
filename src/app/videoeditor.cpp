@@ -962,10 +962,10 @@ QWidget *VideoEditor::baueElementseite()
     m_text->setToolTip(tr("Fester Text und Platzhalter in geschweiften Klammern, zum Beispiel „Nr. {Startnummer}“"));
     connect(m_text, &QLineEdit::editingFinished, this, [this] {
         if (!m_laden)
-            aendereElement(tr("Text"), [t = ohneKlarnamen(m_text->text(), m_bild)](Vorlagenelement &e) { e.text = t; }, QStringLiteral("text"));
+            aendereElement(tr("Text"), [this, t = ohneKlarnamen(m_text->text(), m_bild)](Vorlagenelement &e) { setzeText(e, t); }, QStringLiteral("text"));
     });
     connect(m_text, &QLineEdit::textEdited, this, [this](const QString &t) { // schon beim Tippen im Bild
-        aendereElement(tr("Text"), [x = ohneKlarnamen(t, m_bild)](Vorlagenelement &e) { e.text = x; }, QStringLiteral("text"));
+        aendereElement(tr("Text"), [this, x = ohneKlarnamen(t, m_bild)](Vorlagenelement &e) { setzeText(e, x); }, QStringLiteral("text"));
     });
     f->addRow(tr("Text:"), m_text);
     m_platzhalter = new QComboBox;
@@ -981,7 +981,7 @@ QWidget *VideoEditor::baueElementseite()
             m_text->selectAll();
         m_text->insert(QLatin1Char('{') + platzhalterKlarname(m_platzhalter->itemData(i).toString(), m_bild) + QLatin1Char('}'));
         m_platzhalter->setCurrentIndex(0);
-        aendereElement(tr("Text"), [t = ohneKlarnamen(m_text->text(), m_bild)](Vorlagenelement &e) { e.text = t; });
+        aendereElement(tr("Text"), [this, t = ohneKlarnamen(m_text->text(), m_bild)](Vorlagenelement &e) { setzeText(e, t); });
     });
     m_textZeigt = new QLabel;
     m_textZeigt->setWordWrap(true);
@@ -2372,6 +2372,18 @@ void VideoEditor::zeigeStand()
     zustandGeaendert();
 }
 
+// Steht etwas anderes im Text, passt der mitgelieferte Name („Verein, Zusatz“) nicht mehr;
+// ohne Namen zeigt die Liste den Inhalt. Ein selbst vergebener Name bleibt.
+void VideoEditor::setzeText(Vorlagenelement &e, const QString &text) const
+{
+    if (!e.name.isEmpty() && !text.contains(e.text)) {
+        const Vorlagenlayout teile = elementlayout(m_bild);
+        if (std::any_of(teile.elemente.begin(), teile.elemente.end(), [&e](const Vorlagenelement &x) { return x.name == e.name; }))
+            e.name.clear();
+    }
+    e.text = text;
+}
+
 void VideoEditor::bearbeiteText()
 {
     const Vorlagenlayout *l = layout();
@@ -2397,7 +2409,8 @@ void VideoEditor::zerlege()
             if (videoformVon(m_bild) != Videoform::Bauchbinde || logo.isNull())
                 continue;
             if (e.art == Elementart::Logo) {
-                const double b = std::min(e.feld.width(), e.feld.height() * logo.width() / std::max(1, logo.height()));
+                const double rand = 2 * (e.feld.left() - 1376.0), hoch = 156.0; // Platte: Rand links und rechts, Höhe
+                const double b = std::min(300.0, std::round(std::clamp(e.feld.height() * logo.width() / std::max(1, logo.height()) + rand, hoch, 3 * hoch))) - rand;
                 for (Vorlagenelement &platte : teile.elemente)
                     if (platte.art == Elementart::Flaeche && platte.farbe.stil == QLatin1String("logoplatte"))
                         platte.feld.setWidth(b + e.feld.left() * 2 - platte.feld.left() * 2);
@@ -2409,7 +2422,7 @@ void VideoEditor::zerlege()
                 if (platte.art == Elementart::Flaeche && platte.farbe.stil == QLatin1String("logoplatte"))
                     for (Vorlagenelement &e : teile.elemente)
                         if (!e.folgt.isEmpty() && e.mindestbreite > 0)
-                            e.mindestbreite = std::max(200.0, 680.0 - std::round(platte.feld.width()));
+                            e.mindestbreite = std::max(200.0, e.mindestbreite - std::round(platte.feld.width()));
         Vorlagenlayout *alt = layoutIn(z);
         int stelle = 0;
         if (alt && alt->hatBaustein()) {

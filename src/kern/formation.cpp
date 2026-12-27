@@ -130,6 +130,8 @@ const Phase *kreuzphase(const Turnier &t, int ri, const Regelwerk &regeln)
     if (b.implizit || !b.ablauf)
         return nullptr;
     const Phase *p = b.ablauf->phase(phaseDerRunde(t, ri));
+    if (p)
+        p = &phaseMitWertung(*p, *b.daten, t.runden[static_cast<std::size_t>(ri)]);
     return p && p->auswahl && (p->auswahl->kennung == kKreuzmehrheit || p->auswahl->kennung == kKreuzschnitt) ? p : nullptr;
 }
 
@@ -254,6 +256,7 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         lage.gewaehlt = k;
         lage.uebrige = n - k;
         lage.turnierform = t.turnierform;
+        lage.wertung = p.wertung;
         for (int i = 0; i <= ri; ++i)
             lage.getanzt.push_back({phaseDerRunde(t, i), 1});
         const Engineschritt s = naechsterSchritt(*bezug.ablauf, p.id, lage);
@@ -415,6 +418,8 @@ const Phase *punkteschnittphase(const Turnier &t, int ri, const Regelwerk &regel
         return nullptr;
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
     const Phase *p = b.implizit || !b.ablauf ? nullptr : b.ablauf->phase(phaseDerRunde(t, ri));
+    if (p)
+        p = &phaseMitWertung(*p, *b.daten, t.runden[static_cast<std::size_t>(ri)]);
     return p && p->auswahl && p->auswahl->kennung == kPunkteschnitt ? p : nullptr;
 }
 

@@ -159,6 +159,8 @@ std::string bedingungText(const Texte &tx, const Ablaufdefinition &a, const Bedi
                                                  bereichText(tx, b.getanzt)}));
     if (!b.turnierformen.empty())
         teile.push_back(tx.f("Turnierform %1", {verbinde(b.turnierformen, ", ")}));
+    if (!b.wertungen.empty())
+        teile.push_back(tx.f("Wertung %1", {verbinde(b.wertungen, tx.t(" oder "))}));
     if (teile.empty())
         return tx.t("immer");
     return verbinde(teile, ", ");
@@ -295,9 +297,11 @@ struct Bau {
         k.zeilen.push_back(ph.typ == Phasentyp::Auswahl       ? tx.t("Auswahlrunde")
                            : ph.typ == Phasentyp::Platzierung ? tx.t("Platzierungsrunde")
                                                               : tx.t("Sichtungsrunde"));
-        if (!ph.wertung.empty()) {
-            std::string w = ph.wertung;
-            if (const Wertungsschema *s = d.wertung(ph.wertung)) {
+        for (const Phase *v : phasenvarianten(ph)) {
+            if (v->wertung.empty())
+                continue;
+            std::string w = v->wertung;
+            if (const Wertungsschema *s = d.wertung(v->wertung)) {
                 if (s->auswertung && !s->auswertung->kennung.empty()) {
                     w += " (" + s->auswertung->kennung + ")";
                     k.bausteine.push_back(s->auswertung->kennung);
@@ -305,7 +309,11 @@ struct Bau {
                     w += " (" + tx.t("offen") + ")";
                 }
             }
-            k.zeilen.push_back(tx.f("Wertung: %1", {w}));
+            k.zeilen.push_back(tx.f(v == &ph ? "Wertung: %1" : "oder Wertung: %1", {w}));
+            if (v != &ph && v->auswahl && ph.auswahl && v->auswahl->kennung != ph.auswahl->kennung) {
+                k.zeilen.push_back(tx.f("damit Auswahl: %1", {bezugText(tx, v->auswahl)}));
+                k.bausteine.push_back(v->auswahl->kennung);
+            }
         }
         if (ph.auswahl) {
             k.zeilen.push_back(tx.f("Auswahl: %1", {bezugText(tx, ph.auswahl)}));
@@ -1034,6 +1042,52 @@ std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r)
         v.insert(v.end(), eigene.begin(), eigene.end());
     }
     return v;
+}
+
+std::vector<Ablaufuebersicht> ablaufuebersicht(const Regelwerk &r)
+{
+    const auto d = datenVon(r);
+    std::vector<Ablaufuebersicht> l;
+    for (const Ablaufvariante &v : ablaufvarianten(r)) {
+        Ablaufuebersicht x;
+        x.variante = v;
+        x.gesperrt = !ablaufplanDerArt(r, v.art, v.ablauf, {}).sperrgruende.empty();
+        if (const Ablaufdefinition *a = d->ablaufdefinition(v.ablauf)) {
+            auto name = [&](const std::string &id) {
+                const Phase *p = a->phase(id);
+                return p && !p->name.empty() ? p->name : id;
+            };
+            for (const Phase &p : a->phasen) {
+                Uebersichtsrunde u;
+                u.id = p.id;
+                u.name = name(p.id);
+                u.typ = p.typ;
+                u.wiederholbar = p.wiederholbar;
+                for (const Phase *w : phasenvarianten(p))
+                    if (const Wertungsschema *s = d->wertung(w->wertung))
+                        u.wertungen.push_back({s->name, s->erfassung, s->auswertung ? s->auswertung->kennung : std::string()});
+                for (const Uebergang &w : p.weiter)
+                    for (const Ziel &z : w.ziele) {
+                        const bool entscheidung = z.ziel == kZielEntscheidung;
+                        std::vector<std::string> ziele;
+                        for (const auto &o : entscheidung ? z.optionen : std::vector<std::string>{z.ziel})
+                            ziele.push_back(name(o));
+                        const std::string durch = entscheidung ? z.durch : std::string();
+                        // Gleiche Bedingung der Wertung und Zuständigkeit: eine Zeile, jedes Ziel einmal.
+                        const auto it = std::find_if(u.danach.begin(), u.danach.end(), [&](const Uebersichtsfolge &f) {
+                            return f.wertungen == w.wenn.wertungen && f.durch == durch && f.ziele.empty() == ziele.empty();
+                        });
+                        Uebersichtsfolge &f = it != u.danach.end() ? *it : u.danach.emplace_back(Uebersichtsfolge{w.wenn.wertungen, {}, durch});
+                        for (const auto &o : ziele)
+                            if (std::find(f.ziele.begin(), f.ziele.end(), o) == f.ziele.end())
+                                f.ziele.push_back(o);
+                    }
+                x.runden.push_back(std::move(u));
+            }
+        }
+        l.push_back(std::move(x));
+    }
+    return l;
 }
 
 Ablaufplan ablaufplanDerArt(const Regelwerk &r, const std::string &art, const std::string &ablaufname, Planoptionen o)

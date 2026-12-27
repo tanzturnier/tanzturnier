@@ -287,19 +287,26 @@ const AjsRegeln &ajsRegelnFuer(const Regelwerk &regeln, const Turnier &t, int ri
     if (regeln.ablaeufe.ablaeufe.empty() || regeln.ablaeufe.implizit)
         return regeln.regeln.ajs;
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    // Lässt eine Phase des Ablaufs (mit `ri`: die der Runde) eine Wertung dieser Art zu?
+    const std::string phase = b.ablauf && ri >= 0 && ri < static_cast<int>(t.runden.size()) ? phaseImAblauf(t, ri, b) : std::string();
+    std::vector<const Wertungsschema *> schemata;
+    if (b.ablauf)
+        for (const Phase &p : b.ablauf->phasen)
+            if (phase.empty() || p.id == phase || (b.implizit && !b.ablauf->phase(phase)))
+                for (const Phase *v : phasenvarianten(p))
+                    if (const Wertungsschema *w = b.daten->wertung(v->wertung); w && w->erfassung == "ajsWerte")
+                        schemata.push_back(w);
     if (b.implizit) {
+        if (b.ablauf && schemata.empty())
+            return keine;
         const auto &arten = regeln.regeln.ajs.wettbewerbsarten;
         return arten.empty() || enthaelt(arten, t.wettbewerbsart.empty() ? std::string(kArtOhneAngabe) : t.wettbewerbsart)
                    ? regeln.regeln.ajs
                    : keine;
     }
-    if (!b.ablauf)
-        return keine;
-    const std::string phase = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<std::size_t>(ri)].phase : "";
-    for (const Phase &p : b.ablauf->phasen)
-        if (phase.empty() || p.id == phase)
-            if (const Wertungsschema *w = b.daten->wertung(p.wertung); w && w->erfassung == "ajsWerte" && w->ajs.regeln.vorhanden)
-                return w->ajs.regeln;
+    for (const Wertungsschema *w : schemata)
+        if (w->ajs.regeln.vorhanden)
+            return w->ajs.regeln;
     return keine;
 }
 
@@ -310,6 +317,19 @@ bool eigenerAjsAblauf(const Regelwerk &regeln, const Turnier &t, int ri)
 {
     const AjsRegeln &g = ajsRegelnFuer(regeln, t, ri);
     return g.vorhanden && &g != &regeln.regeln.ajs;
+}
+
+// Ist die absolute Wertung die Vorgabe der Phase (sonst nur wählbar)?
+bool ajsIstVorgabe(const Regelwerk &regeln, const Turnier &t, int ri)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    if (!b.ablauf)
+        return false;
+    const std::string phase = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? phaseImAblauf(t, ri, b) : std::string();
+    return std::any_of(b.ablauf->phasen.begin(), b.ablauf->phasen.end(), [&](const Phase &p) {
+        const Wertungsschema *w = b.daten->wertung(p.wertung);
+        return (phase.empty() || p.id == phase) && w && w->erfassung == "ajsWerte";
+    });
 }
 } // namespace
 
@@ -335,8 +355,14 @@ std::string ajsWertungsrichterHinweis(const Regelwerk &regeln, const Turnier &t)
 
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int ri)
 {
-    if (eigenerAjsAblauf(regeln, t, ri))
-        return ajsVorgesehen(regeln, t, 0, false);
+    if (eigenerAjsAblauf(regeln, t, ri)) {
+        AjsGeltungspruefung p = ajsVorgesehen(regeln, t, 0, false);
+        if (p.vorhanden && !ajsIstVorgabe(regeln, t, ri)) {
+            p.vorgesehen = false;
+            p.text = satz("AJS %1 ist für %2 in dieser Runde wählbar.", ajsRegelnFuer(regeln, t, ri).fassung, t.turnierform);
+        }
+        return p;
+    }
     const int paare = ri >= 0 && ri < static_cast<int>(t.runden.size())
                           ? static_cast<int>(t.runden[static_cast<std::size_t>(ri)].startnummern.size())
                           : 0;
@@ -376,6 +402,10 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
         return p;
     }
     p.vorhanden = true;
+    if (&g != &regeln.regeln.ajs && !ajsIstVorgabe(regeln, t, -1)) {
+        p.text = satz("AJS %1 ist für %2 in dieser Runde wählbar.", g.fassung, t.turnierform);
+        return p;
+    }
     if (&g != &regeln.regeln.ajs) {
         p.vorgesehen = true;
         p.text = satz("AJS %1 ist für %2 in dieser Runde vorgesehen.", g.fassung, t.turnierform);
@@ -571,7 +601,7 @@ static void nimmAusgefalleneAusDemGericht(Turnier &t, Runde &r)
     }
 }
 
-bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler)
+bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler, bool zugelassen)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size())) {
         if (fehler)
@@ -584,7 +614,7 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler)
             *fehler = satz("In der Runde sind schon AJS-Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden.");
         return false;
     }
-    if (r.ajs.regeln.immerZweiWerte) { // Der Ablauf kennt für diese Phase keine andere Wertung.
+    if (r.ajs.regeln.immerZweiWerte && !zugelassen) { // Der Ablauf kennt für diese Phase keine andere Wertung.
         if (fehler)
             *fehler = satz("Für diese Turnierform ist die absolute Wertung (AJS) vorgesehen. Mit Kreuzen und Plätzen wird "
                            "gewertet, wenn eine entsprechende Turnierform gewählt ist.");
@@ -1068,6 +1098,12 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     const AjsRegeln &gn = t.runden.back().ajs.regeln; // `g` kann nach push_back ungültig sein
     t.runden.back().ajs.toleranz = ajsToleranzvorgabe(gn, t.turnierform, ajsRundentypImTurnier(gn, t, ni)).hundertstel;
     halteSchnappschussFest(t, ni, regeln);
+    // Die absolute Wertung geht nur weiter, wo die neue Phase sie zulässt; im
+    // eigenen Ablauf gilt immer die Vorgabe der Phase.
+    const std::vector<Wertungsangebot> angebot = zulaessigeWertungen(t, ni, regeln);
+    const bool erlaubt = std::any_of(angebot.begin(), angebot.end(), [](const Wertungsangebot &x) { return x.erfassung == "ajsWerte"; });
+    if (!angebot.empty() && (!erlaubt || rang) && angebot.front().erfassung != "ajsWerte")
+        return stelleRundeAufWertungUm(t, ni, angebot.front().name, regeln, fehler);
     return true;
 }
 

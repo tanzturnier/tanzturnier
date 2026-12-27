@@ -1911,6 +1911,16 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
                     alle = alle && r.plan().fehler.empty() && !r.plan().knoten.empty();
                 }
             }
+            // Übersicht: jede Zeile öffnet ihren Plan
+            bool zeilen = r.uebersicht()->topLevelItemCount() == r.fassungsauswahl()->count();
+            for (int i = 0; i < r.uebersicht()->topLevelItemCount(); ++i)
+                for (int k = 0; k < r.uebersicht()->topLevelItem(i)->childCount(); ++k) {
+                    QTreeWidgetItem *z = r.uebersicht()->topLevelItem(i)->child(k);
+                    r.oeffnePlan(z);
+                    zeilen = zeilen && z->childCount() > 0 && r.fassungsauswahl()->currentIndex() == i
+                             && r.artauswahl()->currentIndex() == k && r.plan().fehler.empty();
+                }
+            pruefe(zeilen, QStringLiteral("Ablaufübersicht: alle Fassungen und Abläufe, jede Zeile öffnet ihren Plan"));
             pruefe(alle, QStringLiteral("Ablaufplan: jede Wettbewerbsart jeder angemeldeten Fassung gezeichnet"));
         }
         tf->close();

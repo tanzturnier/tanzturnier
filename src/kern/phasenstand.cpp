@@ -50,7 +50,8 @@ Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Re
     const Ablaufbezug bezug = r.fehlt ? Ablaufbezug{} : ablaufDesTurniers(t, r);
     const Ablaufdefinition *a = bezug.ablauf;
     const Ablaufdaten *d = bezug.daten.get();
-    const Phase *p = a ? a->phase(phaseDerRunde(t, ri)) : nullptr;
+    const Phase *vorgabe = a ? a->phase(phaseDerRunde(t, ri)) : nullptr;
+    const Phase *p = vorgabe ? &phaseMitWertung(*vorgabe, *d, rd) : nullptr;
     // Wertungsschema: das der Phase, wenn seine Auswertung die der Runde ist,
     // sonst das erste mit dieser Auswertung (AJS-Runde in einer Kreuzphase:
     // Wertungswahl ajs-geltung@1).
@@ -61,7 +62,7 @@ Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Re
             w = x;
         for (const Wertungsschema &x : d->wertungen)
             if (!w && x.auswertung && x.auswertung->kennung == auswertung
-                && !(a->implizit && x.ajs.regeln.vorhanden)) // der eigene AJS-Block gilt nur im eigenen Ablauf
+                && !(bezug.implizit && x.ajs.regeln.vorhanden)) // der eigene AJS-Block gilt nur im eigenen Ablauf
                 w = &x;
     }
     if (a)
@@ -72,7 +73,7 @@ Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Re
                                                                       : std::vector<std::pair<std::string, std::string>>{});
     if (a) {
         vermerke(s, Facette::Planung, a->planung);
-        if (w && w->name != (p ? p->wertung : std::string()))
+        if (w && w->name != (vorgabe ? vorgabe->wertung : std::string()))
             vermerke(s, Facette::Planung, a->wertungswahl);
     }
     if (p) {
