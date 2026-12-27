@@ -137,7 +137,7 @@ flowchart LR
 | Browser Tablets/Monitore | Server → Browser | HTTP `/tablet`, `/monitor`, `/api/veranstaltung`, `/api/turnier/<id>/ergebnis`; WebSocket P+1 (`geaendert`) | [teilweise] |
 | Browser des Turnierrechners (Verwaltung) | beidseitig, nur Loopback | `/verwaltung/digis`, `/api/digi/v1/verwaltung/…` | [gebaut] |
 | Andere Turnierrechner (Updates) | beidseitig | Meldungen über UDP 47802, Pakete über HTTP, TCP 47802; geschützt durch die Unterschrift des Verzeichnisses (`docs/updates.md`) | [gebaut 2026-12-26]: nur in Tests |
-| Empfänger für Fehlerberichte | System → `download.tanzturnier.app/berichte/` | verschlossener Bericht per HTTPS `PUT` (`docs/diagnose.md`) | [teilweise 2026-12-27]: gegen den Empfänger (Repository `webseite`) auf dem eigenen Rechner geprüft, auf dem Server noch ohne Zugang |
+| Empfänger für Fehlerberichte | System → `error.tanzturnier.app` | verschlossener Bericht per HTTPS `PUT` (`docs/diagnose.md`) | [teilweise 2026-12-27]: gegen den Empfänger (Repository `webseite`) auf dem eigenen Rechner geprüft, auf dem Server noch ohne Zugang |
 | Drucker / PDF | System → Drucker | `QPrinter`/`QPdfWriter` über Vorschau | [gebaut] (CUPS unter Linux nicht geprüft) |
 | DTV-ESV-Portal | System → ESV | JSON-Ergebnisdatei (1.6.2 / 2.0.0-wip) | [teilweise]: nur Datei. Versand nur als abstrakte Schnittstelle `Ergebnisversand` ohne Implementierung |
 | WDSF-API | WDSF → System | REST v2 (JSON) über https, Token im Kopf `X-WDSF-API-Key`; nur GET (`src/wdsf`, `docs/schnittstelle-wdsf.md` Abschnitt 7) | [teilweise 2026-12-24]: lesender Client und Token-Dialog, gegen Nachbau und einmal lesend gegen die echte API geprüft; Oberfläche für die Abrufe und alles Schreibende [geplant] |

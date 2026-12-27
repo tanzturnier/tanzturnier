@@ -174,7 +174,7 @@ int main(int argc, char *argv[])
 
     if (p.isSet(anlegen))
         return legeAn();
-    const QUrl server(qEnvironmentVariable("TANZTURNIER_BERICHT_URL", QStringLiteral("https://download.tanzturnier.app/berichte/")));
+    const QUrl server(qEnvironmentVariable("TANZTURNIER_BERICHT_URL", QStringLiteral("https://error.tanzturnier.app/")));
     QString grund;
     if (p.isSet(liste)) {
         const QByteArray a = hole(server, QStringLiteral("liste"), QStringLiteral("1"), &grund);

@@ -15,7 +15,7 @@ namespace tz {
 
 QUrl Berichtsender::adresse()
 {
-    const QUrl u(qEnvironmentVariable("TANZTURNIER_BERICHT_URL", QStringLiteral("https://download.tanzturnier.app/berichte/")));
+    const QUrl u(qEnvironmentVariable("TANZTURNIER_BERICHT_URL", QStringLiteral("https://error.tanzturnier.app/")));
     const bool hier = u.host() == QLatin1String("127.0.0.1") || u.host() == QLatin1String("localhost");
     return u.scheme() == QLatin1String("https") || (hier && u.scheme() == QLatin1String("http")) ? u : QUrl();
 }

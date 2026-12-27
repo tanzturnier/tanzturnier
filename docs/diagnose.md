@@ -20,7 +20,7 @@ Ohne diese Schritte sendet kein Programm etwas. „Problem melden“ bietet dann
    - Der private Schlüssel liegt danach in `~/.config/tanzturnier/berichte.schluessel`. Eine Kopie gehört in den Passwortspeicher: Ohne ihn ist kein Bericht lesbar.
    - Der öffentliche steht in `src/diagnose/berichtschluessel.txt`. Diese Datei einchecken; ab dem nächsten Bau senden die Programme.
    - Der Befehl gibt die Prüfsumme des Serverzugangs aus, sie wird in Schritt 2 gebraucht.
-2. Der Empfänger gehört zum Repository `webseite` (`download/berichte/index.php`). Dort als Secrets eintragen und den Workflow `hochladen` starten:
+2. Der Empfänger gehört zum Repository `webseite` und läuft unter https://error.tanzturnier.app. Einrichten wie in der README dort beschrieben, unter anderem mit diesen Secrets:
    - `TANZTURNIER_BERICHTE_ZUGANG_SHA256`: die Prüfsumme aus Schritt 1
    - `TANZTURNIER_BERICHTE_MAIL_AN`: Adresse für die Nachricht bei jedem neuen Bericht
 3. Prüfen: `berichtleser --probe` schickt einen Probebericht und nennt die Nummer, `berichtleser --holen <Nummer>` holt ihn wieder. Kommt 403 oder 405 zurück, sperrt der Webserver oder dessen Firewall `PUT`.
