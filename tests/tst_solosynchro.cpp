@@ -236,7 +236,8 @@ private slots:
         QCOMPARE(hoechstzahlZwischenrunden(48, solo), 2);
         QCOMPARE(hoechstzahlZwischenrunden(49, solo), 3);
         QCOMPARE(hoechstzahlZwischenrunden(80, solo), 4);
-        QCOMPARE(hoechstzahlZwischenrunden(80, paare), 3); // Paare unverändert
+        QCOMPARE(hoechstzahlZwischenrunden(79, paare), 3);
+        QCOMPARE(hoechstzahlZwischenrunden(80, paare), 4); // Paare ebenso (F I 6.5.1.1)
         QVERIFY(!solo.regeln.sternchen.vorhanden && paare.regeln.sternchen.vorhanden);
         QVERIFY(!solo.regeln.equality.vorhanden && paare.regeln.equality.vorhanden);
         QVERIFY(&paare.fuerWettbewerbsart("Einzel") == &paare);

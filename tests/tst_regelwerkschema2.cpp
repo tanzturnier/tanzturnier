@@ -330,7 +330,10 @@ private slots:
         };
         const QStringList n = ohneFormation(neu).split(u'\n'), a = ohneFormation(alt).split(u'\n');
         for (qsizetype i = 0; i < std::min(n.size(), a.size()); ++i)
-            QVERIFY2(n[i] == a[i], qPrintable(n[i] + QStringLiteral("\n  statt ") + a[i]));
+            if (datei == QLatin1String("dtv-tso-2027.json") && a[i] == QLatin1String("runden.zwischenrundenHoechstens ab=97 hoechstens=4"))
+                QCOMPARE(n[i], QStringLiteral("runden.zwischenrundenHoechstens ab=80 hoechstens=4")); // F I 6.5.1.1
+            else
+                QVERIFY2(n[i] == a[i], qPrintable(n[i] + QStringLiteral("\n  statt ") + a[i]));
         QCOMPARE(n.size(), a.size());
     }
 

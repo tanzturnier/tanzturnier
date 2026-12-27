@@ -93,7 +93,7 @@ Bisherige Quelle (Fassung 2026):
   - Kombination (Std/Lat-Klassenpaar): Junioren I/II C/B, B/C, B/B; Jugend B/A, A/B, A/A; U21, Hauptgruppe bis Senioren III A/A, A/S, S/A, S/S (Senioren IV und V ohne Kombination)
   - E-Klasse (Tabelle in 2.1): in allen Startgruppen Kinder I bis Senioren V, Senioren IV/V nur Standard-Spalte; Einzeltänze (LW, TG, WW, SF, QS, SB, CC, RB, PD, JV)
 - Rundenablauf (F Teil I 6.5)
-  - 6.5.1.1: Endrunde, ggf. Vorrunde, höchstens zwei Zwischenrunden; ab 49 Paaren muss eine dritte, ab 97 eine vierte Zwischenrunde sein
+  - 6.5.1.1: Endrunde, ggf. Vorrunde, höchstens zwei Zwischenrunden; ab 49 Paaren muss eine dritte, ab 97 (TSO 2027: ab 80) eine vierte Zwischenrunde sein
   - 6.5.1.2: Kombination höchstens vier Runden
   - 6.5.1.4: Pause zwischen Runden mindestens 10 Minuten (bei DTV-Turnieren)
   - 6.5.3: Gruppeneinteilung je Tanz ausgelost; ab der 96er Runde Gruppen für alle Tänze (feste Auslosung entfällt bei elektronischen Geräten)
@@ -248,7 +248,7 @@ Umsetzung in `src/kern/qualifikation.*`, `gesamtergebnis.*`, `sonderfaelle.*`, `
   - F I 6.5.4.3: Platzgleichheit am Teiler → alle Platzgleichen weiter, nächste Runde mit ursprünglichem Teiler
   - F I 6.5.4.4: Endrunde mit 6; Platzgleichheit bis 7 nach einer Zwischenrunde → 7 Pflicht („muss"); nach Vorrunde bis 12 Paare → 7 möglich („kann"); Vorrunde 11/12 Paare und Gleichheit bis 8+ → Zwischenrunde (sinnvoll 9 oder 10); nach zweiter Zwischenrunde → größtmögliche Endrunde bis 6
   - F I 6.5.4.5: internationale und Einladungsturniere → Turnierleiter entscheidet, Endrunde 3 bis 7
-  - F I 6.5.1.1: höchstens 2 Zwischenrunden, ab 49 Paaren 3, ab 97 Paaren 4
+  - F I 6.5.1.1: höchstens 2 Zwischenrunden, ab 49 Paaren 3, ab 97 Paaren 4 (TSO 2027: ab 80)
   - D 4.5.1/4.5.2: Turnierleiter entscheidet über Zwischenrunden und Paarzahl; C 16.3.2 (2026: C 16.2): Entscheidungen mit Begründung in den Turnierbericht
   - Nicht geregelt (→ „Turnierleitung"): Gleichheit bis 7 nach Vorrunde mit mehr als 12 Paaren; Gleichheit bis 8+ nach der ersten Zwischenrunde oder nach Vorrunden ≠ 11/12 Paare
 - Plätze und Gesamtergebnis (`setzeGesamtergebnis`)

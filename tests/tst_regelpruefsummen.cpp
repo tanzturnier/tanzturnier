@@ -66,8 +66,8 @@ const Festgenagelt kFestgenagelt[] = {
     // Arten mit eigenen Regeln; Mindestanteil deutscher Startender (G I 11.12, G II 61.12) und
     // Trickbegrenzung (G I 8.3) für Formationen; Ligarangliste JMC (I 23.1); vierte Zwischenrunde
     // ab 80 Paaren (F I 6.5.1.1); errechnete Kombination (F I 4.2.2, 6.8.3.2); alles andere unverändert (tst_vergleichslauf).
-    {"dtv-tso-2027.json", 7, "18278631e09c3f785a7848ccea7ebee28de6c69f0563a0c4e7d95b0205fe61c1",
-     "90b11e075f7372798a357cf68e76eedf4374bba94495b4b4cb5b1fb8cddcd331"},
+    {"dtv-tso-2027.json", 7, "b3be7ed2f5e418b2c0afe564f8433bcda1cc92501ef76ab9dc0f0aa94c9c4fd7",
+     "eee3b44179077e778c553f14cb3efc24b3189985dffa0354cdcd715d4158c1e4"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
