@@ -2541,13 +2541,18 @@ int pruefeZeichenwege(QStringList *bericht)
     st.setzeZeichenweg(Zeichenweg::Grafikkarte);
     probe(warteBis(gpuZeigt), QStringLiteral("erneut auf die Grafikkarte"));
     warteBis([] { return false; }, 400); // bis kein Bild mehr aussteht
-    a->gpuflaeche()->simuliereAusfall();
-    QElapsedTimer z;
-    z.start();
-    const bool bemerkt = warteBis([&] { return !a->gpuflaeche(); });
-    probe(bemerkt, QStringLiteral("Ausfall bei stehendem Bild bemerkt nach %1 ms").arg(z.elapsed()));
-    probe(st.zeichenweg() == Zeichenweg::Prozessor && !st.zeichenhinweis().isEmpty() && zeigtSendung(),
-          QStringLiteral("Prozessor übernimmt dasselbe Bild, das Steuerfenster meldet es"));
+    // Die Fläche kann schon von selbst ausgefallen sein; das ist ein Fehler, kein Absturz.
+    if (a->gpuflaeche()) {
+        a->gpuflaeche()->simuliereAusfall();
+        QElapsedTimer z;
+        z.start();
+        const bool bemerkt = warteBis([&] { return !a->gpuflaeche(); });
+        probe(bemerkt, QStringLiteral("Ausfall bei stehendem Bild bemerkt nach %1 ms").arg(z.elapsed()));
+        probe(st.zeichenweg() == Zeichenweg::Prozessor && !st.zeichenhinweis().isEmpty() && zeigtSendung(),
+              QStringLiteral("Prozessor übernimmt dasselbe Bild, das Steuerfenster meldet es"));
+    } else {
+        probe(false, QStringLiteral("Grafikkarte vor dem simulierten Ausfall weggefallen: %1").arg(st.zeichenhinweis()));
+    }
 
     // Esc kommt beim Kindfenster der Grafikkarte an und beendet trotzdem die Ausgabe.
     st.setzeZeichenweg(Zeichenweg::Grafikkarte);

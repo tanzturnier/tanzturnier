@@ -240,7 +240,7 @@ Schreibt jede Einblendung der Demo als PNG (1920×1080), dazu ein Bild des Steue
 
 `tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte.
 
-Die Kantenproben laufen zusätzlich über die Grafikkarte, jeder Bildpunkt muss dem Bild des Prozessors gleichen. Ist kein Treiber da, steht im Bericht „Kantenprobe Grafikkarte übersprungen“; ein Software-Treiber (Linux: Mesa) genügt. Umschalten und Rückfall prüft der Schalter nur mit `QT_QPA_PLATFORM=offscreen`, sonst ginge ein Ausgabefenster auf; dafür gibt es `--video-messen`. OpenGL braucht unter Linux auch offscreen einen X-Server:
+Die Kantenproben laufen zusätzlich über die Grafikkarte, jeder Bildpunkt muss dem Bild des Prozessors gleichen. Ist kein Treiber da, steht im Bericht „Kantenprobe Grafikkarte übersprungen“; ein Software-Treiber (Linux: Mesa) genügt. Umschalten und Rückfall prüft der Schalter nur mit `QT_QPA_PLATFORM=offscreen`, sonst ginge ein Ausgabefenster auf; dafür gibt es `--video-messen`. Auf dem Mac zeigt Metal nur in echten Fenstern; offscreen überspringt der Schalter dort den Teil mit der Grafikkarte. OpenGL braucht unter Linux auch offscreen einen X-Server:
 
 ```
 xvfb-run -s "-screen 0 3840x2160x24" env QT_QPA_PLATFORM=offscreen tanzturnier --video-beispiele ORDNER

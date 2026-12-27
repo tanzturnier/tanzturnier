@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QEvent>
 #include <QFile>
+#include <QGuiApplication>
 #include <QOffscreenSurface>
 #include <QPlatformSurfaceEvent>
 #include <QSize>
@@ -194,6 +195,14 @@ void Gpukern::ketteWeg()
 
 VideoGpuflaeche *VideoGpuflaeche::erzeuge(Maler maler, QObject *tastenziel, QString *grund)
 {
+#if defined(Q_OS_MACOS)
+    // Metal zeigt nur in Cocoa-Fenstern. Unter „offscreen“ entstünde die Fläche,
+    // zeigte aber nie ein Bild und fiele erst nach zwei Sekunden aus.
+    if (QGuiApplication::platformName() != QLatin1String("cocoa")) {
+        *grund = QCoreApplication::translate("tz::VideoAusgabe", "Es ist kein nutzbarer Grafiktreiber da.");
+        return nullptr;
+    }
+#endif
     std::unique_ptr<Gpukern> kern = Gpukern::erzeuge(false, grund);
     return kern ? new VideoGpuflaeche(std::move(kern), std::move(maler), tastenziel) : nullptr;
 }
