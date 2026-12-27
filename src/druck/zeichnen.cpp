@@ -28,6 +28,9 @@ namespace {
 
 QPageLayout seitenLayout(const Dokument &d)
 {
+    // Zettel der Formationen: Ränder des DTV-Formulars, damit drei auf ein Blatt passen.
+    if (!d.zettel.isEmpty() && !d.zettel.front().gebiete.isEmpty())
+        return QPageLayout(QPageSize(QPageSize::A4), QPageLayout::Portrait, QMarginsF(10, 8, 10, 8), QPageLayout::Millimeter);
     return QPageLayout(QPageSize(QPageSize::A4), d.querformat ? QPageLayout::Landscape : QPageLayout::Portrait,
                        QMarginsF(18, 14, 15, 12), QPageLayout::Millimeter);
 }
@@ -603,6 +606,8 @@ private:
     double zettelHoehe(const WrZettel &z) const
     {
         using namespace druckintern::zettelmass;
+        if (!z.gebiete.isEmpty())
+            return rjsHoehe(static_cast<int>(z.gebiete.size())) * mm;
         return (kenn + kopfkasten + bloeckeHoehe(bloecke(z), static_cast<int>(z.taenze.size()), z.summenzeile)
                 + fuss(fussZeilen(z)))
                * mm;
@@ -625,10 +630,95 @@ private:
         painter->drawLine(a, b);
     }
 
+    // Zettel für Formationen in der Form des DTV-Formulars „Formationen Standard/Latein
+    // RJS“ (Stand 1.1.2026), ohne Logo. Was das Formular nicht kennt (Kreuzvorgabe,
+    // Folgeseite, Kennzeile), steht klein über dem Rahmen.
+    void zeichneRjsZettel(const WrZettel &z, double y0)
+    {
+        using namespace druckintern::zettelmass;
+        ++zettel;
+        const QFont klein = schrift(7.5), bez = schrift(9), titel = schrift(11.5), nummer = schrift(12, true),
+                    wert = schrift(9.5, true);
+        const double dick = 0.7, mittel = 0.5;
+
+        QStringList oben;
+        if (!z.vorgabe.isEmpty())
+            oben << z.vorgabe;
+        if (z.seite > 1)
+            oben << tx(dok.sprache, "Seite %1").arg(z.seite);
+        if (!z.hinweis.isEmpty())
+            oben << z.hinweis;
+        const double kennB = textBreite(klein, z.kennzeile) + 2 * mm;
+        text(klein, QRectF(breite - kennB, y0, kennB, kenn * mm), Qt::AlignRight, z.kennzeile);
+        text(schrift(8.5, true), QRectF(0, y0, breite - kennB - 3 * mm, kenn * mm), Qt::AlignLeft, oben.join(QStringLiteral("  ·  ")));
+
+        // Kopf: zwei Zeilen rechts vom Platz des Logos, dort das Turnierkürzel
+        const double yk = y0 + kenn * mm, kz = rjsKopfzeile * mm, xl = 16 * mm;
+        wasserzeichenText(QRectF(0, yk, xl, 2 * kz));
+        strich({xl, yk + kz}, {breite, yk + kz}, mittel);
+        auto feld = [&](double x, double bis, int zeile, const QString &name, const QString &inhalt) {
+            const double b = textBreite(bez, name) + 1.5 * mm, platz = bis - x - b - 1 * mm;
+            text(bez, QRectF(x, yk + zeile * kz, b, kz), Qt::AlignLeft, name);
+            QFont f = wert; // notfalls kleiner setzen statt kürzen
+            while (f.pointSizeF() > 6 && textBreite(f, inhalt) > platz)
+                f.setPointSizeF(f.pointSizeF() - 0.5);
+            text(f, QRectF(x + b, yk + zeile * kz, platz, kz), Qt::AlignLeft, inhalt);
+        };
+        const double x0 = 16.8 * mm, xName = 48.2 * mm, xDatum = 81 * mm, xBereich = 124.8 * mm, xArt = 157.4 * mm;
+        feld(x0, xName, 0, dok.sprache == DruckSprache::Englisch ? QStringLiteral("Adjudicator") : QStringLiteral("Wertungsrichter"), z.kuerzel);
+        feld(xName, xBereich, 0, tx(dok.sprache, "Name"), z.name);
+        feld(xBereich, xArt, 0, tx(dok.sprache, "Bereich"), z.bereich);
+        feld(xArt, breite, 0, tx(dok.sprache, "Turnierart"), z.turnierart);
+        feld(x0, xDatum, 1, tx(dok.sprache, "Turnierort"), z.ort);
+        feld(xDatum, xBereich, 1, tx(dok.sprache, "Datum"), z.datum);
+        feld(xBereich, xArt, 1, tx(dok.sprache, "Liga"), z.liga);
+        feld(xArt, breite, 1, tx(dok.sprache, "Runde"), z.runde);
+
+        // Raster: Startnummer, Gebiete, Summe, Kreuz / Platz
+        const double yr = yk + 2 * kz, zh = rjsZeile * mm, tb = rjsTitelspalte * mm, fb = (breite - tb) / rjsFelder;
+        const int anzahl = static_cast<int>(z.gebiete.size()), zeilen = anzahl + 3;
+        for (int i = 0; i < zeilen; ++i) {
+            const double yz = yr + i * zh;
+            strich({0, yz}, {breite, yz}, i == 0 ? dick : mittel);
+            if (i > 0 && i <= anzahl) {
+                const auto &[kurz, name] = z.gebiete[i - 1];
+                text(titel, QRectF(1 * mm, yz, 7.5 * mm, zh), Qt::AlignLeft, kurz);
+                painter->setFont(schrift(8.5));
+                painter->setPen(Qt::black);
+                painter->drawText(QRectF(8.8 * mm, yz, tb - 9 * mm, zh), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, name);
+            } else {
+                text(titel, QRectF(1 * mm, yz, tb - 2 * mm, zh), Qt::AlignLeft,
+                     i == 0            ? tx(dok.sprache, "Startnummer")
+                     : i == zeilen - 1 ? tx(dok.sprache, "Kreuz / Platz")
+                                       : tx(dok.sprache, "Summe"));
+            }
+            const QStringList werte = i == 0 ? z.nummern : i == zeilen - 1 ? z.eintraege.value(0) : QStringList();
+            zahlenZelle = true;
+            for (int s = 0; s < rjsFelder && s < werte.size(); ++s)
+                text(nummer, QRectF(tb + s * fb + 0.4 * mm, yz, fb - 0.8 * mm, zh), Qt::AlignHCenter, werte[s]);
+            zahlenZelle = false;
+        }
+        const double yf = yr + zeilen * zh, fh = rjsFuss * mm;
+        for (int s = 0; s < rjsFelder; ++s)
+            strich({tb + s * fb, yr}, {tb + s * fb, yf}, mittel);
+        strich({0, yf}, {breite, yf}, dick);
+
+        // Fuß: Unterschrift und Standort
+        const double yu = yf + fh - 2.8 * mm;
+        text(bez, QRectF(0, yu - 5 * mm, tb - 1.8 * mm, 5 * mm), Qt::AlignRight, tx(dok.sprache, "Unterschrift"));
+        strich({tb, yu}, {tb + 10 * fb, yu}, mittel);
+        text(schrift(12, true), QRectF(tb + 10 * fb, yf, 4 * fb - 4.5 * mm, fh), Qt::AlignRight, z.standort);
+        rahmen(QRectF(0, yk, breite, yf + fh - yk), dick);
+    }
+
     void zeichneZettel(const WrZettel &z, double y0)
     {
         if (!painter)
             return;
+        if (!z.gebiete.isEmpty()) {
+            zeichneRjsZettel(z, y0);
+            return;
+        }
         using namespace druckintern::zettelmass;
         ++zettel;
         const QFont klein = schrift(7.5);
@@ -754,16 +844,21 @@ private:
     }
 
     // Zettel der Reihe nach auf die Blätter: höchstens `zettelJeBlatt` je
-    // Blatt und nur, solange der nächste noch ganz darauf passt.
+    // Blatt und nur, solange der nächste noch ganz darauf passt. Jeder
+    // Wertungsrichter beginnt ein neues Blatt.
     int setzeZettel()
     {
-        const double abstand = 4 * mm; // fünf Endrundenzettel passen auf ein Blatt
+        // fünf Endrundenzettel eines Wertungsrichters passen auf ein Blatt
+        const double abstand = (dok.zettel.front().gebiete.isEmpty() ? 4 : druckintern::zettelmass::rjsAbstand) * mm;
         const int jeBlatt = std::clamp(dok.zettelJeBlatt, 1, druckintern::zettelmass::hoechstensJeBlatt);
         double yPos = 0;
         int aufBlatt = 0;
+        const WrZettel *davor = nullptr;
         for (const WrZettel &z : dok.zettel) {
             const double h = zettelHoehe(z);
-            if (aufBlatt > 0 && (aufBlatt >= jeBlatt || yPos + h > unten())) {
+            const bool neuerWr = davor && (davor->kuerzel != z.kuerzel || davor->name != z.name);
+            davor = &z;
+            if (aufBlatt > 0 && (neuerWr || aufBlatt >= jeBlatt || yPos + h > unten())) {
                 beendeSeite();
                 if (painter)
                     geraet.newPage();

@@ -37,4 +37,15 @@ werden sie in `src/druck/zeichnen.cpp`.
 - Formular mit Rahmen; das Turnierkürzel steht grau im Kopf.
 - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und Summenzeile, in
   Blöcken zu 15 Startnummern. Passt das nicht auf ein Blatt, je Tanz ein Zettel.
-- Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf je Blatt.
+- Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf desselben Wertungsrichters je Blatt.
+- Formation und Solo-Formation (RJS, TSO G I 17.5, D 12.2; seit 2026-12-27): Zettel in der
+  Form des DTV-Formulars „Formationen Standard/Latein RJS“ vom 01.01.2026
+  (`wr_a4_form_stdlat-rjs.pdf`), ohne Logo. Erst UNTEN (TQ, MM), dann OBEN
+  (TS, CP), Startnummern in Auftrittsfolge (G I 18.2), 14 je Zettel, der Rest auf einem Folgezettel.
+  - Name, Liga, Runde usw. sind eingedruckt. „Bereich“ ist die Staffel der 2. Bundesliga
+    (Ligabereich, G I 5.1.1); so gelesen, das Formular erklärt das Feld nicht.
+  - Über dem Rahmen, zusätzlich zum Formular: Kreuzvorgabe, Folgeseite und Kennzeile.
+  - Druck erst, wenn die WR-Gruppen gelost sind.
+  - Ausgefüllte Zettel zeigen Kreuz oder Platz. Punkte gibt es nur im Ausdruck der digitalen
+    Wertungsbögen; bei Papier erfasst sie das Programm nicht.
+  - Stichrunden haben noch den allgemeinen Zettel, weil für sie keine WR-Gruppen gelost werden.

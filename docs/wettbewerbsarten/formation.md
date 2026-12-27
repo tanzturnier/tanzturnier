@@ -353,6 +353,9 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 | F-A10 | Das Kleine Finale wird vor dem Großen getanzt und beginnt mit dem Platz hinter dessen Feld. | G I 15.3 |
 | F-A11 | Wer disqualifiziert ist oder abgebrochen hat, tanzt in keiner weiteren Runde. | C 19.1 |
 | F-A12 | Beim Lift-Verstoß zählen nur die unteren Wertungsrichter; „Mehrzahl“ heißt mehr als die Hälfte. | G I 17.6 |
+| F-A13 | Bei höchstens fünf Formationen beginnt das Ligaturnier mit dem Finale. Der Text „Finale mit allen Startern der Vorrunde“ lässt sich auch so lesen, dass vorher eine Vorrunde getanzt wird. | G I 15.3.3 |
+
+Abgleich am 2026-12-27 mit der Synopse „Einführung RJS bei Formationen“ (SK-Beschluss vom 21.10.2025, gültig ab 01.01.2026, `91_2026-01-01_…_TOP_03.04_SK-07-2025.pdf`): Wertungsgebiete, Punkte 1–10, Lift, Zuordnung per Los, Kreuzvorgaben, Majorität, Stichrunden und WR-Zahlen stimmen mit dem Ablauf überein. Zu F-A2 (Rechenweg der unteren WR) und F-A6 (sieben im Finale) enthält sie keine Begründung und kein Beispiel; beides bleibt offen.
 
 Trainer und Musikthema stehen in den Stammdaten des Teams und erscheinen in der Videoausgabe. Noch nicht umgesetzt: Aufstellung mit Ersatz, die ESV-Datei (das Programm lehnt sie mit Meldung ab).
 

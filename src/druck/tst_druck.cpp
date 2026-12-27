@@ -10,6 +10,7 @@
 #include "kern/ablaufdefinition.h"
 #include "kern/engine.h"
 #include "kern/equality.h"
+#include "kern/formation.h"
 #include "kern/kombiniert.h"
 #include "kern/phasenstand.h"
 #include "kern/regelfassung.h"
@@ -963,8 +964,112 @@ private slots:
         QPdfWriter pdf3(dir.filePath(QStringLiteral("wr-er-3.pdf")));
         pdf3.setResolution(300);
         QCOMPARE(drucke(fuenf, pdf3), 5);
+        // Auch wenn mehr Zettel auf das Blatt passen: jeder Wertungsrichter beginnt ein neues.
+        a.zettelJeBlatt = 4;
+        QPdfWriter pdf4(dir.filePath(QStringLiteral("wr-er-4.pdf")));
+        pdf4.setResolution(300);
+        QCOMPARE(drucke(erzeuge(w, a), pdf4), 10);
         a.zettelJeBlatt = 9;
         QCOMPARE(erzeuge(w, a).zettelJeBlatt, 5);
+    }
+
+    // Formation (RJS, TSO G I 17.5): Zettel nach dem DTV-Formular, erst UNTEN (TQ, MM), dann OBEN (TS, CP).
+    void wrZettelFormation()
+    {
+        Veranstaltung v = beispiel();
+        v.turniere.resize(1);
+        Turnier t;
+        t.id = 1;
+        t.kuerzel = "F1";
+        t.wettbewerbsart = "Formation";
+        t.turnierform = "LT";
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "2. Bundesliga Süd";
+        t.turnierart = "Latein";
+        t.taenze = {"Vortrag"};
+        t.turnierNummer = "900003";
+        v.wertungsrichter.clear();
+        for (int i = 1; i <= 6; ++i) {
+            Wertungsrichter w;
+            w.id = i;
+            w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            w.name = "Richterin " + w.kennung + ". Erfunden";
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(i);
+        }
+        for (int nr = 1; nr <= 8; ++nr)
+            meldePaar(v, t, nr, "", "", "", "", "Beispielclub " + std::to_string(nr), "Bayern", Anwesenheit::Anwesend);
+        const Regelwerk &rw = tso("2027");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        v.turniere[0] = t;
+        Runde &r = v.turniere[0].runden[0];
+        // Ungelost steht nicht fest, wer welche Gebiete wertet.
+        QVERIFY(nichtVerfuegbar(v, {Liste::Wertungsrichterzettel, 0, 0}).contains(QStringLiteral("nicht gelost")));
+        loseStartfolge(v.turniere[0], 0, 7, "2027-01-16T10:00:00");
+        r.wrGruppen[0].wertungsrichterIds = {2, 3, 6};
+        r.wrGruppen[1].wertungsrichterIds = {1, 4, 5};
+        const Dokument d = erzeuge(v, {Liste::Wertungsrichterzettel, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QStringList folge, wer;
+        for (int nr : startfolge(v.turniere[0], r))
+            folge << QString::number(nr);
+        for (const WrZettel &z : d.zettel) {
+            wer << z.kuerzel + u' ' + z.standort + u' ' + z.gebiete.value(0).first + u' ' + z.gebiete.value(1).first;
+            QCOMPARE(z.nummern, folge);
+            QVERIFY(z.gruppen.isEmpty() && z.eintraege.isEmpty());
+        }
+        QCOMPARE(wer, (QStringList{"B UNTEN TQ MM", "C UNTEN TQ MM", "F UNTEN TQ MM", "A OBEN TS CP", "D OBEN TS CP", "E OBEN TS CP"}));
+        QCOMPARE(d.zettel[0].gebiete[0].second, QStringLiteral("Technical Quality"));
+        QCOMPARE(d.zettel[0].liga, QStringLiteral("2. Bundesliga"));
+        QCOMPARE(d.zettel[0].bereich, QStringLiteral("Süd"));
+        QCOMPARE(d.zettel[0].turnierart, QStringLiteral("Latein"));
+        QCOMPARE(d.zettel[0].vorgabe, QStringLiteral("5 Kreuze"));
+        Druckstatistik st;
+        const QString ordner = qEnvironmentVariableIsSet("TZ_DRUCK_BEISPIEL") ? qEnvironmentVariable("TZ_DRUCK_BEISPIEL") : dir.path();
+        QPdfWriter pdf(QDir(ordner).filePath(QStringLiteral("wr-formation.pdf")));
+        pdf.setResolution(300);
+        QCOMPARE(drucke(d, pdf, &st), 6); // je Wertungsrichter ein Blatt
+        QCOMPARE(st.zettel, 6);
+        QCOMPARE(st.gekuerzteZahlen, 0);
+        QVERIFY(st.gekuerzteTexte <= 6); // höchstens die Fußzeile je Blatt, nichts auf den Zetteln
+
+        // Ausgefüllt: die Wertung des richtigen Wertungsrichters in „Kreuz / Platz“.
+        for (std::size_t s = 0; s < 8; ++s)
+            for (std::size_t w = 0; w < 6; ++w)
+                r.wertungen[0][s][w] = (s + w) % 8 < 5 ? 1 : 0;
+        const Dokument a = erzeuge(v, {Liste::AusgefuellteZettel, 0, 0});
+        QVERIFY2(a.fehler.isEmpty(), qPrintable(a.fehler));
+        for (const WrZettel &z : a.zettel) {
+            const int w = z.kuerzel[0].unicode() - 'A';
+            for (int i = 0; i < 8; ++i) {
+                const auto s = std::find(r.startnummern.begin(), r.startnummern.end(), z.nummern[i].toInt()) - r.startnummern.begin();
+                QCOMPARE(z.eintraege[0][i], (s + w) % 8 < 5 ? QStringLiteral("X") : QStringLiteral("-"));
+            }
+        }
+
+        // Englisch, und mehr Formationen als Spalten: Folgezettel.
+        Druckauftrag en{Liste::Wertungsrichterzettel, 0, 0};
+        en.sprache = DruckSprache::Englisch;
+        const Dokument e = erzeuge(v, en);
+        QCOMPARE(e.zettel[0].standort, QStringLiteral("LOWER"));
+        QPdfWriter pdfEn(QDir(ordner).filePath(QStringLiteral("wr-formation-en.pdf")));
+        pdfEn.setResolution(300);
+        QCOMPARE(drucke(e, pdfEn, &st), 6);
+        QCOMPARE(st.gekuerzteZahlen, 0);
+        QVERIFY(st.gekuerzteTexte <= 6); // höchstens die Fußzeile je Blatt, nichts auf den Zetteln
+        Turnier gross = t;
+        gross.runden.clear();
+        for (int nr = 9; nr <= 16; ++nr)
+            meldePaar(v, gross, nr, "", "", "", "", "Beispielclub " + std::to_string(nr), "Bayern", Anwesenheit::Anwesend);
+        QVERIFY2(legeErsteRundeAn(gross, true, rw, &f), f.c_str());
+        loseWrGruppen(gross, 0, 7);
+        v.turniere[0] = gross;
+        const Dokument g = erzeuge(v, {Liste::Wertungsrichterzettel, 0, 0});
+        QCOMPARE(g.zettel.size(), 12);
+        QCOMPARE(g.zettel[0].nummern.size(), 14);
+        QCOMPARE(g.zettel[1].nummern.size(), 2);
+        QCOMPARE(g.zettel[1].seite, 2);
     }
 
     // 15er-Blöcke: bei 16 und mehr Paaren ein weiterer Block auf demselben

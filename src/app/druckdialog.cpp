@@ -175,7 +175,7 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     m_zettelJeBlatt = new QComboBox(this);
     for (int n = 1; n <= 5; ++n) // fünf Endrundenzettel füllen ein Blatt
         m_zettelJeBlatt->addItem(QString::number(n), n);
-    m_zettelJeBlatt->setToolTip(tr("Wertungsrichterzettel untereinander auf einem Blatt (zum Abtrennen)"));
+    m_zettelJeBlatt->setToolTip(tr("Zettel desselben Wertungsrichters untereinander auf einem Blatt (zum Abtrennen, etwa je Tanz der Endrunde). Jeder Wertungsrichter beginnt ein neues Blatt."));
     unten->addWidget(m_zettelJeBlatt);
     unten->addSpacing(12);
     unten->addWidget(new QLabel(tr("Siegerehrung:"), this));

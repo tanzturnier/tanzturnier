@@ -49,3 +49,5 @@ Aus code-einzel-annahmen.md:
 - Breitensport: Quelle der Erwartung „zwei Vorrunden, kleines/großes Finale, Wahltänze“ (steht nicht in der TSO).
 - ShowDance: Einzelheiten des angepassten AJS (Toleranz, Rundung, Gleichstand).
 - Quellen fehlen: RT-TSO des DBS, New-Vogue-Ordnung, WDSF-PD-Regeln.
+
+Abgleich mit den Beschlüssen der DTV-Sportkommission (2026-12-27), mit Lücken und Widersprüchen: `sk-beschluesse.md`.

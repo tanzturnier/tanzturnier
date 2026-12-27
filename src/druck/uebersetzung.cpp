@@ -214,6 +214,15 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Plätze 1 bis %1 je Tanz, jeder Platz genau einmal", "Places 1 to %1 per dance, each place exactly once"},
 
         // --- Wertungsrichterzettel, Stichrunde, AJS -----------------------------------
+        {"Turnierort", "Venue"},
+        {"Datum", "Date"},
+        {"Bereich", "Region"},
+        {"Liga", "League"},
+        {"Startnummer", "Number"},
+        {"Kreuz / Platz", "Mark / place"},
+        {"Unterschrift", "Signature"},
+        {"UNTEN", "LOWER"},
+        {"OBEN", "UPPER"},
         {"%1 Kreuze je Tanz", "%1 marks per dance"},
         {"%1 Kreuze", "%1 marks"},
         {"Kreuzvorgabe", "Marks required"},

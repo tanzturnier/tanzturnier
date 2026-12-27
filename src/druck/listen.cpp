@@ -9,6 +9,7 @@
 #include "kern/ajs.h"
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
+#include "kern/punktzettel.h"
 #include "intern.h"
 #include "kern/verfahren.h"
 
@@ -618,6 +619,17 @@ QString klassenText(const Turnier &t)
     return bezeichnung(teile.isEmpty() ? turnierBezeichnung(t) : teile.join(u' '));
 }
 
+// „2. Bundesliga Süd“ → Liga und Bereich (Staffel); ohne Himmelsrichtung nur die Liga.
+QPair<QString, QString> ligaUndBereich(const std::string &klasse)
+{
+    static const QStringList bereiche{QStringLiteral("Nord"), QStringLiteral("Ost"), QStringLiteral("Süd"), QStringLiteral("West")};
+    const QString k = q(klasse).trimmed();
+    const auto i = k.lastIndexOf(u' ');
+    if (i > 0 && bereiche.contains(k.mid(i + 1)))
+        return {k.left(i), k.mid(i + 1)};
+    return {k, QString()};
+}
+
 // `ausgefuellt`: mit den erfassten Wertungen statt als Formular.
 Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuellt = false)
 {
@@ -651,13 +663,28 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
         if (!d.fehler.isEmpty())
             return d;
     }
+    // Formation (RJS): Zettel nach dem DTV-Formular, erst die unteren, dann die oberen
+    // Wertungsrichter. Ohne Losung stünde nicht fest, wer welche Gebiete wertet.
+    const bool rjs = !istAjsRunde(*r) && !r->wrGruppen.empty();
+    std::vector<int> spalten(ids.size()); // Reihenfolge der Zettel
+    for (std::size_t i = 0; i < ids.size(); ++i)
+        spalten[i] = static_cast<int>(i);
+    if (rjs) {
+        if (std::any_of(ids.begin(), ids.end(), [&](int id) { return !wrGruppe(*r, id); })) {
+            d.fehler = q(wrGruppenHindernis(t, *r));
+            return d;
+        }
+        std::stable_sort(spalten.begin(), spalten.end(), [&](int x, int y) {
+            return wrGruppe(*r, ids[static_cast<std::size_t>(x)]) < wrGruppe(*r, ids[static_cast<std::size_t>(y)]);
+        });
+    }
     const Auslosung *los = nullptr;
     if (kreuzrunde && !ausgefuellt && hatAuslosung(*r)) {
         los = auslosungFuer(d, t, *r);
         if (!los)
             return d;
-        if (los->front().size() <= 1)
-            los = nullptr; // eine Gruppe: keine Gruppenangabe nötig
+        if (los->front().size() <= 1 || rjs)
+            los = nullptr; // eine Gruppe oder Einzelvorträge: keine Gruppenangabe nötig
     }
     // Einzelvorträge (Formation): in Auftrittsfolge, sobald sie gelost ist (WDSF CR F.7.6).
     std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
@@ -698,7 +725,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     if (ausgefuellt)
         hinweis = tx("Ausgefüllt aus den erfassten Wertungen");
     const bool alleTaenze =
-        kreuzrunde && zettelmass::zettelHoehe(n, anzahlTaenze, true, 2) <= zettelmass::blattHoehe
+        kreuzrunde && !rjs && zettelmass::zettelHoehe(n, anzahlTaenze, true, 2) <= zettelmass::blattHoehe
         // Nach Gruppen sortiert steht jeder Tanz auf seinem Zettel, wenn die Gruppen je Tanz wechseln.
         && !(a.nachGruppen && los && std::any_of(gruppeVon.begin(), gruppeVon.end(), [&](const auto &g) { return g != gruppeVon.front(); }));
     int jeSeite = n; // Startnummern je Zettel
@@ -707,9 +734,11 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
             jeSeite -= zettelFelder;
     if (!alleTaenze && jeSeite < n)
         jeSeite -= jeSeite % zettelFelder; // volle Blöcke, der Rest steht auf der letzten Seite
+    if (rjs)
+        jeSeite = rjsFelder;
 
-    d.zettelJeBlatt = std::clamp(a.zettelJeBlatt, 1, zettelmass::hoechstensJeBlatt);
-    for (int k = 0; k < kennung.size(); ++k) {
+    d.zettelJeBlatt = rjs ? zettelmass::rjsJeBlatt : std::clamp(a.zettelJeBlatt, 1, zettelmass::hoechstensJeBlatt);
+    for (const int k : spalten) {
         const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
         const QString id = w ? q(verbandsnummer(*w, t)).trimmed() : QString();
         for (int ti = 0; ti < (alleTaenze ? 1 : anzahlTaenze); ++ti) {
@@ -774,6 +803,16 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
                 z.position = kreuzrunde ? 0 : k + 1;
                 z.vorgabe = vorgabe;
                 z.hinweis = hinweis;
+                if (rjs) {
+                    const Wrgruppe *g = wrGruppe(*r, ids[static_cast<std::size_t>(k)]);
+                    for (const std::string &x : g->gebiete)
+                        z.gebiete << qMakePair(q(x), q(gebietsname(x)));
+                    z.standort = g->name == "untere" ? tx("UNTEN") : g->name == "obere" ? tx("OBEN") : q(g->name).toUpper();
+                    const auto [liga, bereich] = ligaUndBereich(t.startklasse);
+                    z.liga = bezeichnung(liga);
+                    z.bereich = bezeichnung(bereich);
+                    z.turnierart = bezeichnung(q(t.turnierart));
+                }
                 d.zettel << z;
             }
         }

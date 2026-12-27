@@ -11893,8 +11893,8 @@ Switch off judging in the browser now?</translation>
         <translation>Adjudicator sheets per page:</translation>
     </message>
     <message>
-        <source>Wertungsrichterzettel untereinander auf einem Blatt (zum Abtrennen)</source>
-        <translation>Adjudicator marking sheets one below the other on a page (to be cut apart)</translation>
+        <source>Zettel desselben Wertungsrichters untereinander auf einem Blatt (zum Abtrennen, etwa je Tanz der Endrunde). Jeder Wertungsrichter beginnt ein neues Blatt.</source>
+        <translation>Marking sheets of the same adjudicator one below the other on a page (to be cut apart, for example per dance of the final). Each adjudicator starts a new page.</translation>
     </message>
     <message>
         <source>Siegerehrung:</source>

@@ -140,6 +140,7 @@ struct FreieSeite {
 // aus `zettelFelder` Startnummern (passt das Feld nicht auf ein Blatt, weitere Zettel mit
 // fortlaufender Seite), je Tanz eine Zeile zum Eintragen.
 constexpr int zettelFelder = 15;
+constexpr int rjsFelder = 14; // Spalten des DTV-Zettels „Formationen Standard/Latein RJS“
 struct WrZettel {
     QString kennzeile;                // "<Turniernummer> # <Rundenkürzel> # <Verbands-ID>", fehlende Teile leer
     QString datum, ort, klasse, runde;
@@ -163,6 +164,12 @@ struct WrZettel {
     // in der Summenzeile. Leer: Formular zum Ausfüllen.
     QList<QStringList> eintraege;
     QStringList summen;
+    // Formation (RJS, TSO D 12.2, G I 17.5), additiv 2026-12-27: gesetzt = Zettel in der
+    // Form des DTV-Formulars, je Gebiet („TQ“, „Technical Quality“) eine Zeile für die
+    // Punkte, darunter Summe und „Kreuz / Platz“ (eintraege[0]).
+    QList<QPair<QString, QString>> gebiete;
+    QString standort;                 // „UNTEN“ / „OBEN“
+    QString liga, bereich, turnierart; // „2. Bundesliga“, „Süd“, „Latein“
 };
 
 struct Dokument {
@@ -285,7 +292,7 @@ struct Druckauftrag {
     int turnierIndex = 0;             // Index in Veranstaltung::turniere (Veranstaltungslisten: egal)
     int rundenIndex = -1;             // Index in Turnier::runden; -1 = keine Runde
     Ausrichtung ausrichtung = Ausrichtung::Vorgabe;
-    int zettelJeBlatt = 1;            // Wertungsrichterzettel: 1–5 je Blatt
+    int zettelJeBlatt = 1;            // Wertungsrichterzettel: 1–5 desselben Wertungsrichters je Blatt
     DruckSprache sprache = DruckSprache::Deutsch;
     // Siegerehrungsliste: false (Vorgabe) vom letzten Endrundenplatz zu Platz 1, true von Platz 1 abwärts.
     bool siegerehrungAbPlatzEins = false;

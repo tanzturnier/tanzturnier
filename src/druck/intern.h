@@ -135,6 +135,10 @@ inline constexpr double zettelHoehe(int nummern, int taenze, bool summe, int fus
 {
     return kenn + kopfkasten + bloeckeHoehe(bloecke(nummern), taenze, summe) + fuss(fussZeilen);
 }
+// Zettel der Formationen (RJS), abgemessen am DTV-Formular: 190 mm breit; bis zu drei Folgezettel desselben Wertungsrichters je Blatt.
+inline constexpr double rjsKopfzeile = 9.1, rjsZeile = 9.75, rjsFuss = 14.3, rjsTitelspalte = 36.6, rjsAbstand = 7.5;
+inline constexpr int rjsJeBlatt = 3;
+inline constexpr double rjsHoehe(int gebiete) { return kenn + 2 * rjsKopfzeile + (gebiete + 3) * rjsZeile + rjsFuss; }
 } // namespace zettelmass
 
 QString paar(const Starter &s);
