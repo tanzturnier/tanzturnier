@@ -1340,7 +1340,7 @@ flowchart LR
 
 ### ADR-37: KI-Assistent über einen eingebauten MCP-Server, der nur vorschlägt
 
-- **Status:** Entwurf 2026-12-27, wartet auf die Freigabe des Nutzers. Nichts davon ist gebaut [geplant].
+- **Status:** Angenommen 2026-12-27 (Nutzerentscheidung). Stufe 1 in Arbeit, Stufe 2 und 3 [geplant], jede mit eigener Freigabe.
 - **Kontext:** Ein KI-Assistent soll bei Konfiguration, Diagnose und Vorbereitung helfen (Nutzerauftrag 2026-12-27). In der Veranstaltung stehen Personendaten, auch von Kindern, und Ergebnisse, an denen die DTV-Zertifizierung hängt. Am Rechner sitzen Laien. Das Programm muss ohne Internet und ohne Assistenten arbeiten wie bisher.
 - **Grundlage:** MCP-Fassung 2026-07-28, in der offiziellen Dokumentation nachgelesen am 2026-12-27. Sie ist zustandslos: kein `initialize`, jede Anfrage nennt ihre Fassung in `_meta`, `server/discover` ist Pflicht, Änderungen der Werkzeugliste gehen nur an Abonnenten von `subscriptions/listen`. Ältere Clients (bis 2025-11-25) beginnen weiter mit `initialize`.
 
@@ -1572,4 +1572,4 @@ Der Assistent hat vor allem das Bild vermisst. Mit Vorschau, zerlegtem Ausgangsl
 | 2026-12-27 | Digi-App: Trainingsmodus ohne Turnierrechner (`digi-app.md`), eine Übung je Wertungsmodus aus `mobil/gemeinsam/training.json`; `Wertung` und Maske unverändert die echten, Netz und Ablage nachgestellt (`Training.kt`, `Training.swift`) | Nutzerauftrag |
 | 2026-12-27 | Videovorlagen, Bedienung für Ungeübte (ADR-29): Mehrfachauswahl und Gruppen (`gruppe`), Fassungen eines Teils (`fassung`), Teile, die einer Fläche nach Text folgen (`folgt`), Klarnamen der Platzhalter, Zerlegen der mitgelieferten Einblendung ohne Verlust von Lage und eigenen Elementen, Anleitung über dem Bild; Bedienprobe `--video-bedienen` mit `werkzeuge/video-bedienen.py` und Prüferrolle `pruefer-video-laie`. |
 | 2026-12-27 | Fehlerberichte (3.2, 5.1, 8.6, 8.8, ADR-36 neu): Modul `src/diagnose`, „Hilfe → Problem melden“, „Verbindung prüfen“, „Fernwartung“, Protokolle der Digis und Arbeitsplätze, Empfänger im Repository `webseite`, Symbole je Version aus der CI; Tests `tst_diagnose`, Selbsttest | Nutzerauftrag |
-| 2026-12-27 | Entwurf ADR-37 „KI-Assistent über einen eingebauten MCP-Server“ samt Ergebnis des Vorabtests, noch nicht freigegeben und nicht gebaut | Nutzerauftrag |
+| 2026-12-27 | Entwurf ADR-37 „KI-Assistent über einen eingebauten MCP-Server“ samt Ergebnis des Vorabtests, freigegeben am selben Tag | Nutzerauftrag, Nutzerentscheidung |
