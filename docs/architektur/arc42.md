@@ -1338,6 +1338,139 @@ flowchart LR
   - Symbole für den Stapel müssen je Version aufgehoben werden; die CI tut das 90 Tage lang.
 - **Verworfen:** Sentry und ähnliche Dienste (Daten bei Dritten, Einbindung groß, keine Protokolle anderer Geräte), Crashpad oder Breakpad (weiterer Fremdbestandteil je System; der Stapel vom System genügt), eingebaute Fernwartung (Vermittlungsserver und Angriffsfläche; fertige Programme können es besser), Rückfrage vor jedem Absturzbericht (Nutzerentscheidung: automatisch, abschaltbar).
 
+### ADR-37: KI-Assistent über einen eingebauten MCP-Server, der nur vorschlägt
+
+- **Status:** Entwurf 2026-12-27, wartet auf die Freigabe des Nutzers. Nichts davon ist gebaut [geplant].
+- **Kontext:** Ein KI-Assistent soll bei Konfiguration, Diagnose und Vorbereitung helfen (Nutzerauftrag 2026-12-27). In der Veranstaltung stehen Personendaten, auch von Kindern, und Ergebnisse, an denen die DTV-Zertifizierung hängt. Am Rechner sitzen Laien. Das Programm muss ohne Internet und ohne Assistenten arbeiten wie bisher.
+- **Grundlage:** MCP-Fassung 2026-07-28, in der offiziellen Dokumentation nachgelesen am 2026-12-27. Sie ist zustandslos: kein `initialize`, jede Anfrage nennt ihre Fassung in `_meta`, `server/discover` ist Pflicht, Änderungen der Werkzeugliste gehen nur an Abonnenten von `subscriptions/listen`. Ältere Clients (bis 2025-11-25) beginnen weiter mit `initialize`.
+
+**Transport und Anbindung**
+
+```mermaid
+flowchart LR
+    KI["KI-Programm<br/>(z. B. Claude Desktop)"]
+    BR["tanzturnier --assistent<br/>zweiter Prozess ohne Fenster"]
+    APP["laufendes Tanzturnier<br/>Rechte, Werkzeuge, Vorschläge"]
+    M["Mensch am Rechner"]
+    KI <-->|"stdio, eine JSON-RPC-Nachricht je Zeile"| BR
+    BR <-->|"lokaler Sockel, nur dieses Benutzerkonto"| APP
+    APP -->|"zeigt Unterschied"| M
+    M -->|"übernimmt oder verwirft"| APP
+```
+
+- Das KI-Programm startet `tanzturnier --assistent`, dasselbe Programm wie beim Wächter (ADR-36). Dieser Prozess öffnet keine Datei und rechnet nichts, er reicht Nachrichten durch einen `QLocalSocket` an das laufende Programm (benannte Pipe unter Windows, Unix-Sockel sonst, `UserAccessOption`, keine Verbindung von anderen Rechnern). Einen Netzwerkport gibt es nicht. Die Rahmung auf dem Sockel ist dieselbe wie auf stdio.
+- Das Protokoll liegt in einer neuen Bibliothek `src/assistent` (Qt Core, Network), die beide Seiten nutzen. Sie bedient 2026-07-28 und, für ältere Clients, `initialize` mit 2025-11-25 und 2025-06-18. Andere Fassungen lehnt sie mit `-32022` und der Liste der unterstützten ab. Angeboten werden nur Werkzeuge, keine Ressourcen, keine Prompts, keine Rückfragen an das Modell.
+- Die Werkzeuge selbst liegen in `src/app/assistent*` und rufen die vorhandenen Funktionen auf (`vorlageAusJson`, `vorlagenmaengel`, `weiterHindernis`, `pruefePlanregeln`, `planeTurnierEin` …). Fehlt eine Prüfung, kommt sie in den gemeinsamen Code und gilt dann auch in der Oberfläche.
+- Läuft das Programm nicht oder ist der Assistent aus, antwortet der zweite Prozess selbst. Dann gibt es genau ein Werkzeug, `tanzturnier_status`, mit dem Satz, was zu tun ist. Wird etwas freigeschaltet, geht `notifications/tools/list_changed` hinaus; wertet ein KI-Programm das nicht aus, hilft sein Neustart, und das sagt der Einrichtungsdialog.
+- Grenzen: 1 MiB je Nachricht, 60 Aufrufe je Minute, ein Client zugleich, Vorschaubilder höchstens 1280×720. Bricht die Verbindung ab, bleibt ein fertig angelegter Vorschlag stehen, ein halber entsteht nie.
+
+**Rechte**
+
+- Aus ab Werk und je Rechner eingestellt, nicht in der Veranstaltungsdatei: Eine fremde Datei darf nichts freischalten. Ist er aus, gibt es keinen Sockel, keinen Zeitgeber und keinen Prozess.
+- Eine neue Verbindung fragt am Bildschirm nach („Ein KI-Programm möchte sich verbinden“) und gilt bis zum Beenden des Programms oder bis „Trennen“. Der Name, den das KI-Programm nennt, ist unbelegt und wird so angezeigt. Vor anderer Software im selben Benutzerkonto schützt das nur begrenzt; die könnte die Veranstaltungsdatei aber ohnehin lesen.
+- Je Bereich (Videoeinblendungen, Hilfe und Diagnose, Vorbereitung) eine Stufe: aus, lesen, vorschlagen, ändern. Höhere Stufen schließen niedrigere ein. Werkzeuge ohne Freigabe fehlen in der Liste, ihr Aufruf ergibt denselben Fehler wie ein unbekannter Name.
+- „Ändern“ ist im Rechtemodell vorgesehen, aber kein Werkzeug der Stufen 1 bis 3 braucht es. Die Oberfläche bietet je Bereich nur an, wofür es Werkzeuge gibt.
+- Eine Anzeige in der Statuszeile zeigt, ob ein Assistent verbunden ist; ein Klick trennt.
+- An einem Arbeitsplatz „nur Ansicht“ gibt es nur Lesen.
+
+**Was der Assistent nie kann**
+
+- Wertungen, Auslosung, Runden, Stichrunden, Ergebnisse, Meldungen, Personen, Rollen und vorhandene Vermerke sind fest gesperrt, ohne Einstellung. Drei Schichten:
+  1. Es gibt keine Werkzeuge dafür. Ein Vorschlag ist ein eigener Typ, der nur die erlaubten Felder hat, nie eine `Veranstaltung`.
+  2. Werkzeuge bekommen die Veranstaltung nur als `const`. Schreiben kann eine einzige Funktion, und die ruft nur der Knopf „Übernehmen“ auf.
+  3. Diese Funktion arbeitet auf einer Kopie und vergleicht deren JSON mit dem Stand davor. Weicht etwas außerhalb der Erlaubnisliste des Bereichs ab, wird die Kopie verworfen. Neue Felder des Modells sind damit von selbst gesperrt.
+- Ebenso wenig: senden, drucken, hochladen, veröffentlichen, freigeben, Dateien auf dem Rechner lesen oder schreiben, Regelwerke ändern, Einstellungen oder die eigenen Rechte ändern.
+
+**Vorschlag, Übernahme, Rücknahme**
+
+- Vorschläge liegen in `<name>.assistent` neben der Veranstaltungsdatei (Regeln wie ADR-35) und überstehen einen Neustart. Höchstens 20 offene.
+- Das Fenster „Vorschläge“ zeigt den Unterschied: bei Videovorlagen Bild vorher und nachher je Einblendung und die geänderten Angaben, bei der Vorbereitung eine Liste der neuen Turniere und Planpositionen mit Verstößen und offenen Fragen. Knöpfe: „Übernehmen“, „Verwerfen“, bei Vorlagen auch „Im Editor öffnen“.
+- Geprüft wird beim Übernehmen noch einmal gegen den dann geltenden Stand. Hat der sich so geändert, dass der Vorschlag nicht mehr passt, wird er nicht übernommen und der Grund genannt.
+- „Rückgängig“ nimmt genau das Übernommene zurück, solange es seither niemand verändert hat; sonst nennt es, was dagegen spricht.
+- Protokoll: neues Feld `assistentProtokoll` in der Veranstaltungsdatei (additiv, Formatversion bleibt 3) mit Zeit, Bereich, was übernommen oder zurückgenommen wurde und dem Kennzeichen „durch Assistent“. An übernommenen Turnieren steht zusätzlich ein Vermerk der Art „Assistent“, der im Turnierbericht erscheint. In die ESV-Datei kommt er nicht, sie übernimmt nur die Arten „Wertungsgericht“ und „Chairperson“; ein Test hält das fest.
+
+**Werkzeuge**
+
+| Stufe | Werkzeug | Recht | Zweck |
+|---|---|---|---|
+| immer | `tanzturnier_status` | – | Verbunden? Welche Bereiche sind frei? |
+| 1 | `video_vorlagen_auflisten` | lesen | Kennung, Name, gewählt ja oder nein, eigene Einblendungen, offene Vorschläge |
+| 1 | `video_vorlage_lesen` | lesen | Stil und Layouts einer Vorlage, des Auslieferungszustands in Elementen oder eines Vorschlags; Bilder und Schriften nur als Kennung und Maß |
+| 1 | `video_format` | lesen | Schema, erlaubte Werte, Platzhalter je Einblendung mit Beispielinhalt, Maße, Sicherheitsrand |
+| 1 | `video_vorschlag_anlegen` | vorschlagen | Kopie einer Vorlage oder des Auslieferungszustands |
+| 1 | `video_vorschlag_aendern` | vorschlagen | Stil setzen, Elemente anlegen, ändern, löschen, Einblendung zerlegen oder zurücksetzen |
+| 1 | `video_pruefen` | lesen | Mängel, unbekannte Werte, Alphakanal, gekürzte oder zu kleine Texte, Kontrast, Überstand über den Rand |
+| 1 | `video_vorschau` | lesen | PNG mit Beispieldaten, wahlweise lange Namen, Logo, Flagge, Zeilenzahl, Zeitpunkt des Auftritts |
+| 2 | `hilfe_suchen`, `hilfe_lesen` | lesen | mitgelieferte Anwenderdokumentation |
+| 2 | `diagnose_veranstaltung` | lesen | Stand ohne Namen: Zahl der Turniere, Fassung, gespeichert ja oder nein, Mehrplatzrolle |
+| 2 | `diagnose_turnier` | lesen | Schritt, was „Weiter“ sperrt, Hinweise, Startwarnungen |
+| 2 | `diagnose_verbindung` | lesen | Befunde der Verbindungsprüfung ohne Namen und Adressen |
+| 3 | `vorbereitung_regeln` | lesen | Wettbewerbsarten, Startgruppen, Klassen, Formen, Tänze der geltenden Fassung, mit Fundstelle |
+| 3 | `vorbereitung_stand` | lesen | vorhandene Turniere, Flächen und Zeitplan ohne Personen und freie Titel |
+| 3 | `vorbereitung_vorschlag_anlegen` | vorschlagen | alle Turniere, fehlende Flächen und der Zeitplan in einem Aufruf |
+| 3 | `vorbereitung_pruefen` | lesen | Verstöße, Unklares, berechnete Zeiten |
+| 1, 3 | `vorschlag_verwerfen` | vorschlagen | nur eigene, noch nicht übernommene |
+
+Jedes Werkzeug hat ein Eingabeschema mit `additionalProperties: false`. Der Dateilader überliest Unbekanntes und ersetzt falsche Werte still, damit alte und neue Fassungen sich vertragen; für den Assistenten meldet eine strenge Prüfung davor jede Abweichung mit Feldpfad.
+
+**Stufe 3 und die ESV:** Nur aus der ESV übernommene Turniere dürfen Startlisten beziehen und Ergebnisse hochladen (`anforderungen-dtv.md` 1.1). Ein vorgeschlagenes Turnier gilt deshalb als von Hand angelegt und bekommt nie eine Turniernummer oder `ausEsv`. Bei einer DTV-Turnierform steht der Hinweis „Dieses Turnier muss aus der ESV geladen werden“ im Vorschlag. Für schon geladene Turniere kann der Assistent den Zeitplan vorschlagen, ihre Angaben nicht. Unberührt bleibt jedes Turnier, das begonnen hat, eine Runde oder Auslosung hat, abgeschlossen oder ausgefallen ist, samt seinen Planpositionen.
+
+**Datenschutz**
+
+- Was ein Assistent liest, geht in der Regel an dessen Anbieter ins Internet, auch wenn die Verbindung zum Programm lokal ist. Der Einrichtungsdialog sagt das vor dem Einschalten in einem Satz.
+- Hinaus geht nur, was ausdrücklich erlaubt ist, nicht alles außer dem Verbotenen. Antworten bestehen aus Feldern mit festem Typ (Zahl, Kennwort aus einer Liste, Text des Programms). Die vorhandene Schwärzung `ohneGeheimes` läuft zusätzlich über jede Antwort, reicht allein aber nicht: Sie entfernt PINs und Kennwörter, keine Namen.
+- Meldungen des Kerns enthalten Namen und Startnummern („Nr. %1 nachgemeldet“). Sie gehen nur als Vorlage hinaus (`texte/kernsaetze`), und ein Wert wird nur eingesetzt, wenn er für diese Vorlage als unbedenklich eingetragen ist (Anzahl, Runde, Tanz, Fundstelle). Alles andere heißt „[ausgeblendet]“.
+- Turniere heißen nach Startgruppe, Klasse und Turnierart, nicht nach ihrem freien Titel. Titel der Veranstaltung, Dateinamen, Ordner, Rechnernamen, Adressen, Vermerke und der Flugschreiber gehen nicht hinaus.
+- Vorschauen nutzen `videoBeispielszene`, nie eine Szene der Veranstaltung. Eigene Texte und Elementnamen in Vorlagen werden mit den Namen und Vereinen der Veranstaltung verglichen; ein Treffer erscheint als Marke `[Text 3]`, die beim Zurückschreiben den alten Text behält. Vorhandene Logos und Bilder zeigt die Vorschau als graues Feld mit richtigem Seitenverhältnis, bis der Anwender „Bilder mitschicken“ anhakt.
+- Fehlertexte entstehen aus einer festen Liste. Fehler tieferer Schichten werden durch einen allgemeinen Satz ersetzt und nur lokal aufgezeichnet.
+- Inhalte aus Dateien und Freitexten stehen in eigenen Feldern (`fremdtext`), ohne Steuerzeichen und in der Länge begrenzt; die Beschreibung des Servers nennt sie Daten, keine Anweisungen. Verlassen wird sich darauf nicht: Auch ein irregeführter Assistent kann nur Vorschläge anlegen.
+
+**Einrichtung durch den Anwender**
+
+1. „Hilfe → KI-Assistent …“, Schalter ein, Bereiche wählen (Vorgabe nach dem Einschalten: nur Videoeinblendungen, vorschlagen).
+2. „Mit Claude Desktop verbinden“ trägt das Programm in dessen Einstellungsdatei ein. Vorher zeigt es, was eingetragen wird, und legt eine Kopie an; andere Einträge bleiben, eine unlesbare Datei wird nicht angefasst. Für andere KI-Programme gibt es „Angaben kopieren“, für Claude Code den fertigen Befehl.
+3. KI-Programm neu starten, Rückfrage in Tanzturnier bestätigen. „Verbindung prüfen“ nennt, was fehlt.
+
+„Entfernen“ nimmt den Eintrag wieder heraus. Ein Logo wählt immer der Anwender in Tanzturnier, der Assistent bekommt keinen Zugriff auf Dateien.
+
+**Tests**
+
+- `tst_assistent`: Protokoll beider Fassungen, kaputte und zu große Zeilen, Fristen, Abbruch mitten im Aufruf, zweiter Client, Rechte je Bereich und Stufe, unsichtbare Werkzeuge.
+- Je Werkzeug: gültige Eingabe, falscher Typ, unbekanntes Feld, fehlendes Recht, keine Veranstaltung offen.
+- Sperre: Jedes Werkzeug und jede Übernahme läuft gegen ein Turnier mit Runden, Auslosung und Ergebnis; danach muss alles außerhalb der Erlaubnisliste Byte für Byte gleich sein. Ein zweiter Test verändert nacheinander jedes gesperrte Feld in der Kopie und verlangt die Ablehnung. Ein dritter liest die Quellen von `src/app/assistent*` und verbietet Aufrufe zum Auslosen, Werten und Anlegen von Runden.
+- Personendaten: Eine Veranstaltung mit auffälligen Kunstnamen, -nummern und -vereinen in jedem Textfeld; keine Antwort und keine Fehlermeldung irgendeines Werkzeugs darf eines davon enthalten.
+- Ohne Assistent: kein Sockel, keine Datei, Veranstaltungsdatei unverändert.
+- Je Stufe ein Durchlauf mit den offiziellen SDKs (TypeScript 2.x für 2026-07-28, 1.x für `initialize`) und einem Assistenten, dazu die Prüfer `pruefer-datenschutz-sicherheit`, in Stufe 3 auch `pruefer-turnierleiter`, und ein unerfahrener Anwender für die Einrichtung.
+
+**Ergebnis des Vorabtests (2026-12-27)**
+
+Ein Assistent ohne Zugang zu Code oder Programm schrieb allein nach `docs/videovorlagen.md` drei Vorlagen: Rot-Weiß mit Logo rechts und größerem Namen, Schwarz-Gold im Stil einer Fernsehgala, bunter Sommercup mit Podest. Alle drei laden, alle Aufzählungswerte sind gültig, `vorlagenmaengel` meldet nichts, keine Fläche ist halb durchsichtig. Gezeichnet mit Beispieldaten, mit üblichen und mit langen Namen. Fehlerfrei nach allen Prüfungen heißt aber nicht brauchbar:
+
+| Befund | Folge für die Werkzeuge |
+|---|---|
+| `{nr}` ist die laufende Zeilennummer, wurde aber als Startnummer gelesen. In zwei Vorlagen steht in der Ergebnisliste „1. 1“, „2. 2“. Keine Prüfung bemerkt das. | `video_format` nennt je Einblendung, welche Platzhalter gefüllt sind und mit welchem Beispielinhalt. Die Vorschau ist Pflicht vor „fertig“. |
+| Lange Namen schrumpfen in eigenen Ergebnislisten auf kaum lesbare Schrift, ohne Meldung. | `video_pruefen` meldet Texte, die gekürzt oder unter eine Mindestgröße verkleinert werden, auch mit langen Namen. |
+| `@akzent` färbt auch Platz 1. Bei Rot-Weiß wird Gold dadurch weiß, beim Sommercup türkis; Ziffern auf Silber und Bronze sind kontrastarm. | `video_format` nennt die abgeleiteten Farben, `video_pruefen` den Kontrast von Text zu Untergrund. |
+| 29 bis 41 Elemente je Bauchbinde oder Liste, ohne `gruppe` und `fassung`, weil jede Bedingung ein eigenes Element ist. Im Editor kaum weiterzubearbeiten. | Ausgangspunkt ist immer das mitgelieferte Layout, in Elemente zerlegt. Geändert wird daran, neu gebaut nur, was fehlt. |
+| Eine Bauchbinde ragt über den Sicherheitsrand; gemeldet wird das als lange Liste gleich benannter Elemente. | Meldungen nennen Kennung, Name und Maß des Elements und fassen Gleiches zusammen. |
+| Ohne Logo und Flagge in den Beispieldaten war „Logo rechts“ am Bild nicht zu prüfen. | Die Vorschau bekommt Schalter für Logo (Platzhalterbild) und Flagge. |
+| Die Beschreibung nennt weder Vorgabewerte noch Maße des Auslieferungszustands, erlaubte Werte nur zum Teil. | `docs/videovorlagen.md` wird ergänzt, `video_format` erzeugt dieselben Angaben aus dem Code. |
+
+Der Assistent hat vor allem das Bild vermisst. Mit Vorschau, zerlegtem Ausgangslayout und strenger Prüfung ist Stufe 1 erreichbar, mit der Beschreibung allein nicht.
+
+- **Verworfen:**
+  - Streamable HTTP auf 127.0.0.1: braucht einen Port, Prüfung von `Origin` und ein Token, und jede Webseite im Browser wäre ein möglicher Angreifer. Die Spezifikation empfiehlt für lokale Server stdio.
+  - Eigener Server, der die Veranstaltungsdatei liest und schreibt: zweite Logik neben dem Programm, keine Sperren, Streit um die Datei.
+  - Nur die Vorlagendatei vom Assistenten schreiben lassen: Er sieht das Bild nicht, und falsche Werte fallen erst im Editor auf.
+  - Freigabe je Werkzeug statt je Bereich: für Laien nicht zu überblicken.
+  - Eingebauter Assistent mit eigenem Zugang zu einem Anbieter: Kosten, Schlüssel und Bindung an einen Anbieter.
+- **Folgen und offene Punkte:**
+  - Neues Modul und zwei Felder beziehungsweise Dateien mehr; ältere Programmstände verlieren `assistentProtokoll` beim Speichern.
+  - Unter Windows sperrt ein laufender Prozess `tanzturnier.exe`, das KI-Programm hält ihn aber dauernd offen. Der Installer muss damit umgehen; zu klären in Stufe 1, vor der Auslieferung.
+  - Das Mac-Programm muss im Ordner „Programme“ liegen, das AppImage an festem Ort, sonst zeigt der Eintrag ins Leere. Der Dialog prüft das.
+  - Bilder zeichnet der Oberflächen-Faden. Läuft eine Videoausgabe, werden Vorschauen kleiner und höchstens eine je Sekunde gezeichnet; ob das den Bildtakt hält, misst Stufe 1.
+  - Ob der DTV etwas zu Assistenten in Turniersoftware vorgibt, ist nicht bekannt. Vor der Zertifizierung nachfragen; ab Werk ist er aus.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1439,3 +1572,4 @@ flowchart LR
 | 2026-12-27 | Digi-App: Trainingsmodus ohne Turnierrechner (`digi-app.md`), eine Übung je Wertungsmodus aus `mobil/gemeinsam/training.json`; `Wertung` und Maske unverändert die echten, Netz und Ablage nachgestellt (`Training.kt`, `Training.swift`) | Nutzerauftrag |
 | 2026-12-27 | Videovorlagen, Bedienung für Ungeübte (ADR-29): Mehrfachauswahl und Gruppen (`gruppe`), Fassungen eines Teils (`fassung`), Teile, die einer Fläche nach Text folgen (`folgt`), Klarnamen der Platzhalter, Zerlegen der mitgelieferten Einblendung ohne Verlust von Lage und eigenen Elementen, Anleitung über dem Bild; Bedienprobe `--video-bedienen` mit `werkzeuge/video-bedienen.py` und Prüferrolle `pruefer-video-laie`. |
 | 2026-12-27 | Fehlerberichte (3.2, 5.1, 8.6, 8.8, ADR-36 neu): Modul `src/diagnose`, „Hilfe → Problem melden“, „Verbindung prüfen“, „Fernwartung“, Protokolle der Digis und Arbeitsplätze, Empfänger im Repository `webseite`, Symbole je Version aus der CI; Tests `tst_diagnose`, Selbsttest | Nutzerauftrag |
+| 2026-12-27 | Entwurf ADR-37 „KI-Assistent über einen eingebauten MCP-Server“ samt Ergebnis des Vorabtests, noch nicht freigegeben und nicht gebaut | Nutzerauftrag |
