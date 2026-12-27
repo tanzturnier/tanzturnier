@@ -139,7 +139,7 @@ class Startseite(kontext: Context, private val s: Stil, private val gross: Boole
 
     fun turnier(name: String, ort: String) {
         liste.addView(text(name, GRAD_TEXT, s.tinte, true), LayoutParams(MATCH, WRAP).apply { topMargin = s.r(1.0) })
-        liste.addView(text(ort, GRAD_KLEIN, s.leise), LayoutParams(MATCH, WRAP))
+        liste.addView(text(ort, GRAD_KLEIN, s.tinte), LayoutParams(MATCH, WRAP))
     }
 
     /** Angabe zum Gerät: oben klein was, darunter der Wert. */

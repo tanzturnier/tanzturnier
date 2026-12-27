@@ -190,7 +190,7 @@ final class Startseite: UIView {
     func turnier(_ name: String, _ ort: String) {
         if let letzte = liste.arrangedSubviews.last { liste.setCustomSpacing(s.r(1), after: letzte) }
         liste.addArrangedSubview(text(name, Grad.text, s.tinte, true))
-        liste.addArrangedSubview(text(ort, Grad.klein, s.leise))
+        liste.addArrangedSubview(text(ort, Grad.klein, s.tinte))
     }
 
     func angabe(_ was: String, _ wert: String, farbe: UIColor? = nil, punkt: Bool = false) { daten.angabe(was, wert, farbe: farbe, punkt: punkt) }

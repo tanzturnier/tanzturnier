@@ -345,7 +345,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                     (if (st.n == 0 && !fest) t("offen") else if (st.v > 0) t("kreuze", st.n, st.v) else t("kreuzeOhneVorgabe", st.n)) to if (st.ok) s.gut else if (st.n > 0) s.warn else s.leise
                 }
             }
-            listenzeile(text(name(tz), GRAD_TEXT, s.tinte), text((if (fest) "✓ " else "") + stand.ifEmpty { t(if (fest) "bestaetigt" else "plaetzeVoll") }, GRAD_TEXT, farbe, true), if (fest) null else ({ w.waehleTanz(i) }))
+            listenzeile(text(name(tz), GRAD_TEXT, s.tinte), text((if (fest && farbe == s.gut) "✓ " else "") + stand.ifEmpty { t(if (fest) "bestaetigt" else "plaetzeVoll") }, GRAD_TEXT, farbe, true), if (fest) null else ({ w.waehleTanz(i) }))
         }
     }
 
@@ -550,7 +550,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val zaehlt = links != null && links !is Taste
             links?.minimumWidth = s.e(4.0)
             if (links != null) addView(links, LinearLayout.LayoutParams(if (zaehlt) 0 else WRAP, WRAP, if (zaehlt) 1f else 0f))
-            addView(rechts, LinearLayout.LayoutParams(if (zaehlt) WRAP else 0, WRAP, if (zaehlt) 0f else 1f).apply { leftMargin = s.e(0.4) })
+            addView(rechts, LinearLayout.LayoutParams(if (zaehlt) WRAP else 0, WRAP, if (zaehlt) 0f else 1f).apply { if (links != null) leftMargin = s.r(1.0) })
             rechts.minimumWidth = s.e(if (weit && !quer) 16.0 else 9.0)
         }
         if (quer && darueber != null) fuss.addView(zeile(darueber to LinearLayout.LayoutParams(0, WRAP, 1.1f), knoepfe to LinearLayout.LayoutParams(0, WRAP, 1f)), LinearLayout.LayoutParams(MATCH, WRAP))
@@ -569,7 +569,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val erste = s.e(2.6)
         val platz = minOf(width, s.e(56.0)) - inhalt.paddingLeft - inhalt.paddingRight
         val breite = maxOf(nummernbreite(r, text("", if (gross) 1.3 else 0.95, s.tinte, true), 0.0) - s.e(0.3), (platz - erste) / r.folge.size + s.strich)
-        val seitlich = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+        val seitlich = HorizontalScrollView(context).apply { isScrollbarFadingEnabled = false }
         fun zelle(x: String, groesse: Double, hoehe: Double, grund: Int) = mitte(text(x, groesse, s.tinte, true)).apply { background = s.flaeche(grund, s.linie); height = s.e(hoehe); maxLines = 1 }
         fun reihe(kopf: View, zellen: List<View>) = LinearLayout(context).apply {
             addView(kopf, LinearLayout.LayoutParams(erste, WRAP))
@@ -809,7 +809,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         }
         if (eigene) { dazu(fuelle(ganze, 1), ganze.size.toFloat()); dazu(fuelle(rest, 1), rest.size.toFloat()) }
         else dazu(LinearLayout(context).apply {
-            addView(fuelle(ganze, if (quer) 2 else 1), LinearLayout.LayoutParams(0, MATCH, if (quer) 2f else 1f))
+            val spalten = if (hoch < 700) 2 else 1 // sonst sind zehn Tasten übereinander zu flach
+            addView(fuelle(ganze, spalten), LinearLayout.LayoutParams(0, MATCH, spalten.toFloat()))
             addView(fuelle(rest, 1), LinearLayout.LayoutParams(0, MATCH, 1f).apply { leftMargin = -s.strich })
         }, 1f)
         return saeule

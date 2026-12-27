@@ -418,7 +418,7 @@ final class Maske: UIView {
             let fest = r.istAjs ? Regeln.allesBestaetigt(r, b) : Regeln.istFest(r, b, i)
             let (stand, farbe) = tanzstand(r, b, i, fest)
             let aussage = stand.isEmpty ? t(fest ? "bestaetigt" : "plaetzeVoll") : stand
-            let zeile = listenzeile(text(name(tz), Grad.text, s.tinte), text((fest ? "✓ " : "") + aussage, Grad.text, farbe), fest ? nil : { [w] in w.waehleTanz(i) })
+            let zeile = listenzeile(text(name(tz), Grad.text, s.tinte), text((fest && farbe == s.gut ? "✓ " : "") + aussage, Grad.text, farbe), fest ? nil : { [w] in w.waehleTanz(i) })
             if !fest { zeile.accessibilityLabel = "\(name(tz)), \(aussage)" }
             liste.dazu(zeile)
         }
@@ -962,7 +962,8 @@ final class Maske: UIView {
             }
         }
         if eigene { return Saeule(kopf, [(v: Fuellraster(ganze, 1), gewicht: CGFloat(ganze.count)), (v: Fuellraster(rest, 1), gewicht: CGFloat(rest.count))], gestapelt: true) }
-        return Saeule(kopf, [(v: Fuellraster(ganze, quer ? 2 : 1), gewicht: quer ? 2 : 1), (v: Fuellraster(rest, 1), gewicht: 1)], gestapelt: false)
+        let spalten = hoch < 700 ? 2 : 1 // sonst sind zehn Tasten übereinander zu flach
+        return Saeule(kopf, [(v: Fuellraster(ganze, spalten), gewicht: CGFloat(spalten)), (v: Fuellraster(rest, 1), gewicht: 1)], gestapelt: false)
     }
 
     // MARK: Übersicht und Unterschrift

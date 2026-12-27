@@ -219,7 +219,7 @@ final class Rolle: UIScrollView {
         super.init(frame: .zero)
         contentInsetAdjustmentBehavior = .never
         delaysContentTouches = false // Tasten sprechen sofort an; ein Wischen bricht sie ab
-        showsHorizontalScrollIndicator = false
+        showsHorizontalScrollIndicator = quer
         alwaysBounceVertical = false
         addSubview(inhalt)
     }

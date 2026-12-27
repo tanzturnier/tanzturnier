@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
                 override fun onTextChanged(t: CharSequence?, a: Int, n: Int, m: Int) {}
                 override fun afterTextChanged(t: Editable?) { if (meldungFehler && !t.isNullOrEmpty()) setzeMeldung("") }
             })
-            imeOptions = EditorInfo.IME_ACTION_GO
+            imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI // quer sonst ein Eingabefeld über den ganzen Schirm
             setOnEditorActionListener { _, _, _ -> gibPin(); true }
         }
         meldung = TextView(this).apply { textSize = 17f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
