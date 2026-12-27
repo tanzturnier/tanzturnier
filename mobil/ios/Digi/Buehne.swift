@@ -220,7 +220,7 @@ final class Buehne: UIView {
             guard let g = bild.image?.size, g.height > 0 else { return }
             let l = Lage(flaeche: bounds.size, quer: quer)
             let seiten = g.width / g.height
-            let oben = safeAreaInsets.top + 16
+            let oben = safeAreaInsets.top + (haken && !quer ? 80 : 16) // neben dem Haken steht der Knopf „Aa“
             let unten = quer ? min(l.fuesse, bounds.height - 16) : min(l.fuesse, grenze - 16)
             let platz = unten - oben
             var h = min(platz, bounds.height * (quer ? 0.6 : 0.45), bounds.width * (quer ? 0.44 : 0.86) / seiten)

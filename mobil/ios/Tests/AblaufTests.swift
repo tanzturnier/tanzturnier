@@ -68,6 +68,7 @@ import XCTest
     func testPinSeite() {
         let h = starte()
         XCTAssertFalse(alle(fenster!).contains { $0 is UITextField }, "ohne Freigabe keine PIN")
+        verbinde(h, [])
         verbinde(h, [["name": "Hgr S Standard", "flaeche": "Fläche A"]])
         let felder = alle(fenster!).filter { $0 is UITextField }
         XCTAssertEqual(felder.count, 1)
@@ -77,6 +78,8 @@ import XCTest
         XCTAssertEqual(felder.first?.isFirstResponder, false, "bleibt zu, wenn man sie schließt")
         XCTAssertTrue(texte().contains("Fläche A, Saal 1"))
         sagt("pin_hinweis", "pin_wr")
+        let tafel = alle(fenster!).first { $0 is Glas }
+        XCTAssertEqual(tafel?.bounds.width ?? 0, 358, accuracy: 1, "volle Breite")
         h.pinErgebnis(.falsch)
         sagt("pin_unbekannt")
     }

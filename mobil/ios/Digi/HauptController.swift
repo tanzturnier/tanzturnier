@@ -416,7 +416,8 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         let s = stil()
         hinweis.text = !t.isEmpty ? t : pinfeld.superview != nil ? text("pin_hinweis") : ""
         hinweis.textColor = fehler ? s.warn : t.isEmpty ? s.leise : s.tinte
-        hinweis.isHidden = hinweis.text?.isEmpty != false
+        let weg = hinweis.text?.isEmpty != false
+        if hinweis.isHidden != weg { hinweis.isHidden = weg } // UIStackView zählt mit: zweimal verborgen bleibt nach einmal Zeigen verborgen
         pinfeld.layer.borderColor = (fehler ? s.warn : s.aktion).cgColor
         if neu && !t.isEmpty { UIAccessibility.post(notification: .announcement, argument: t) }
     }

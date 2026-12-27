@@ -203,7 +203,7 @@ class Buehne(kontext: Context) : FrameLayout(kontext) {
             val haken = b.figur == Figur.HAKEN
             val d = context.getDrawable(if (haken) if (b.s.dunkel) R.drawable.haken_dunkel else R.drawable.haken else if (b.s.dunkel) R.drawable.logo_dunkel else R.drawable.logo) ?: return
             val seiten = d.intrinsicWidth.toFloat() / d.intrinsicHeight
-            val oben = rand + 16 * dp
+            val oben = rand + (if (haken && !quer) 80 else 16) * dp // neben dem Haken steht der Knopf „Aa“
             val unten = if (quer) minOf(fuesse, height - 16 * dp) else minOf(fuesse, grenze - 16 * dp)
             val platz = unten - oben
             var h = minOf(platz, height * if (quer) 0.6f else 0.45f, width * (if (quer) 0.44f else 0.86f) / seiten)

@@ -90,6 +90,7 @@ final class Startseite: UIView {
     private let s: Stil
     private let frei: Bool // die Tafel bestimmt, wie weit das Paar herunterreicht
     private let inhalt = UIStackView()
+    private let texte = UIStackView()
     private let liste = UIStackView()
     private let daten: Angabenraster
     private let tafel: Glas
@@ -108,10 +109,12 @@ final class Startseite: UIView {
         if !frei { saal.grenze = .greatestFiniteMagnitude }
         let polster = s.r(eng ? 2 : 3)
         let stapel = UIStackView()
-        for x in [stapel, inhalt, liste] { x.axis = .vertical }
+        for x in [stapel, inhalt, texte, liste] { x.axis = .vertical }
         func luft() -> UIView { let v = UIView(); v.setContentHuggingPriority(.init(1), for: .vertical); return v }
 
         fuelle(tafel, inhalt, polster)
+        inhalt.spacing = s.r(3)
+        inhalt.addArrangedSubview(texte)
         if gross {
             let oben = luft()
             stapel.addArrangedSubview(oben)
@@ -138,7 +141,7 @@ final class Startseite: UIView {
         addSubview(rolle)
         for v in [stapel, rolle] { v.translatesAutoresizingMaskIntoConstraints = false }
         let breite = stapel.widthAnchor.constraint(equalToConstant: 480)
-        breite.priority = .defaultHigh
+        breite.priority = .init(999) // vor den Wunschbreiten der Texte
         NSLayoutConstraint.activate([
             rolle.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor),
             rolle.leadingAnchor.constraint(equalTo: quer ? safeAreaLayoutGuide.centerXAnchor : safeAreaLayoutGuide.leadingAnchor),
@@ -176,15 +179,13 @@ final class Startseite: UIView {
         zeile.spacing = s.r(1.5)
         zeile.isLayoutMarginsRelativeArrangement = true
         zeile.layoutMargins = UIEdgeInsets(top: 0, left: s.r(1), bottom: 0, right: s.r(1))
-        name.setContentHuggingPriority(.required, for: .horizontal)
+        name.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         return zeile
     }
 
     func dazu(_ v: UIView, _ abstand: Double = 0) {
-        let vor = inhalt.arrangedSubviews.firstIndex(of: daten) ?? inhalt.arrangedSubviews.count
-        inhalt.insertArrangedSubview(v, at: vor)
-        if vor > 0 { inhalt.setCustomSpacing(s.r(abstand), after: inhalt.arrangedSubviews[vor - 1]) }
-        inhalt.setCustomSpacing(s.r(3), after: v) // vor den Angaben
+        if let letzte = texte.arrangedSubviews.last { texte.setCustomSpacing(s.r(abstand), after: letzte) }
+        texte.addArrangedSubview(v)
     }
 
     func turnier(_ name: String, _ ort: String) {
