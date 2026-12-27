@@ -990,8 +990,12 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
         for (int k = 0; k < tk.size(); ++k) {
             const QString T = QStringLiteral("%1.taenzeJeKlasse[%2]").arg(W).arg(k);
             const QJsonObject ko = tk[k].toObject();
-            p.nurBekannte(ko, T, {"klasse", "startgruppe", "turnierart", "ohne", "kommentar"});
-            w.taenzeJeKlasse.push_back({p.text(ko, T, "klasse"), p.text(ko, T, "turnierart"), p.texte(ko, T, "ohne"), p.text(ko, T, "startgruppe", false)});
+            p.nurBekannte(ko, T, {"klasse", "startgruppe", "turnierart", "ohne", "anzahl", "kommentar"});
+            w.taenzeJeKlasse.push_back({p.text(ko, T, "klasse"), p.text(ko, T, "turnierart"), p.texte(ko, T, "ohne"), p.text(ko, T, "startgruppe", false),
+                                        p.zahl(ko, T, "anzahl", 1, 0, false)});
+            const Klassentaenze &e = w.taenzeJeKlasse.back();
+            if (const auto waehlbar = w.taenzeFuer(e.turnierart, e.klasse, e.startgruppe); e.anzahl > static_cast<int>(waehlbar.size()))
+                p.fehl(T + QStringLiteral(".anzahl"), QStringLiteral("höchstens %1 erwartet (wählbare Tänze), gefunden %2").arg(waehlbar.size()).arg(e.anzahl));
         }
         const QJsonArray kg = p.liste(j, W, "startklassenJeGruppe", false);
         for (int k = 0; k < kg.size(); ++k) {

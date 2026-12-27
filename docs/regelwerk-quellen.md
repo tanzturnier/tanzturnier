@@ -74,7 +74,9 @@ Bisherige Quelle (Fassung 2026):
 
 ## Was das Schema nicht abbildet, aber die Software braucht
 - Tänze je Startklasse (F Teil I 3.2)
-  - E: ein Tanz aus allen zehn
+  - E: ein Tanz aus allen zehn (wörtlich „ein Tanz aus LW, TG, WW, SF, QS, SB, CC, RB, PD, JV“, 3.2 und 4.9.2; am 2026-12-27 am PDF „TSO ab 2027-01-01“, Stand Dezember 2026, nachgelesen)
+    - In den Regeldateien seit 2026-12-27 als `anzahl: 1` bei `taenzeJeKlasse`, je Turnierart: Standard einer der fünf Standardtänze, Latein einer der fünf Lateintänze (Spalten in 2.1 und 4.9.1). Eine Kombination gibt es in der E-Klasse nicht (2.1).
+    - Wer den Tanz festlegt, steht nicht in der TSO. Das Programm belegt deshalb keinen vor.
   - D Standard: LW, TG, SF, QU (ohne Wiener Walzer); D Latein: SB, CC, RB, JV (ohne Paso Doble)
   - C, B, A, S: alle fünf Tänze je Turnierart
   - Auffälligkeit: die E-Zeile nennt "QS" für Quickstep, sonst "QU"; ich habe "QU" angenommen

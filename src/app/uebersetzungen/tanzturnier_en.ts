@@ -527,6 +527,10 @@
         <source>DJ</source>
         <translation>DJ</translation>
     </message>
+    <message>
+        <source>%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).</source>
+        <translation>%1: The ESV does not name the dance. Please choose it in the competition details (number under the rules: %2).</translation>
+    </message>
 </context>
 <context>
     <name>ChairFreigabe</name>
@@ -6084,6 +6088,10 @@ Chairperson’s password:</translation>
     <message>
         <source>AJS %1 ist für %2 in dieser Runde wählbar.</source>
         <translation>AJS %1 can be selected for %2 in this round.</translation>
+    </message>
+    <message>
+        <source>Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).</source>
+        <translation>The dances differ from the rules (%1 %2: number %3, to choose from %4).</translation>
     </message>
 </context>
 <context>
@@ -20386,6 +20394,14 @@ Reason for the competition report:</translation>
     <message>
         <source>Die Liste „Turnierleitung“ der Veranstaltung ist noch leer. Dort zuerst die Personen anlegen.</source>
         <translation>The event’s “Officials” list is still empty. Add the people there first.</translation>
+    </message>
+    <message>
+        <source>Nach dem Regelwerk zu wählen: %1.</source>
+        <translation>To be chosen under the rules: %1.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Tänze&lt;/b&gt; (nach dem Regelwerk zu wählen: %1)</source>
+        <translation>&lt;b&gt;Dances&lt;/b&gt; (to be chosen under the rules: %1)</translation>
     </message>
 </context>
 <context>

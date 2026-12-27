@@ -388,7 +388,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.ablauf.turnierrang = et.turnierrang == 1 ? "I" : et.turnierrang == 2 ? "II" : "";
         const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
         if (w)
-            t.taenze = w->taenzeFuer(t.turnierart, t.startklasse);
+            t.taenze = w->vorbelegteTaenze(t.turnierart, t.startklasse);
         if (!einzel) {
             // Formation und JMC zeigen eine Choreografie je Runde.
             if (t.taenze.empty())
@@ -399,6 +399,9 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             if (w && std::find(w->startklassen.begin(), w->startklassen.end(), t.startklasse) == w->startklassen.end())
                 b.hinweise << L::tr("%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.")
                                   .arg(kurz, QString::fromStdString(t.startklasse));
+        } else if (const int n = w ? w->tanzanzahl(t.turnierart, t.startklasse) : 0; n && t.taenze.empty()) {
+            // Klasse E: Die ESV nennt den Tanz nicht (nur Standard oder Latein), also ist er zu wählen.
+            b.hinweise << L::tr("%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).").arg(kurz).arg(n);
         } else if (t.taenze.empty()) {
             // Ohne Regelwerk alle Tänze der Turnierart; D- und C-Klassen tanzen weniger.
             static const std::vector<std::string> standard{"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};

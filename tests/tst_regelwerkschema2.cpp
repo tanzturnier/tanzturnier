@@ -79,7 +79,8 @@ QJsonValue aendere(const QJsonValue &v, const QJsonArray &pfad, int i, const QJs
 }
 
 // dtv-tso-2027 und wdsf-2027 stehen seit Revision 3 (Formation) in Schema 2.
-// Revision 2 bleibt hier eingefroren und prüft weiter, wie Schema 1 gelesen wird.
+// Revision 2 bleibt hier eingefroren und prüft weiter, wie Schema 1 gelesen wird;
+// ebenso Revision 1 der TSO 2026 (vor der E-Klasse mit einem Tanz).
 const QString kDtvSchema1 = QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1/dtv-tso-2027.json");
 QString inSchema1(const QDir &d, const QString &name)
 {
@@ -285,12 +286,26 @@ private slots:
     }
 
     // Revision 3 der TSO 2027 bringt nur die Formation dazu, Revision 4 nur JMC:
-    // Für Einzel stehen dieselben Werte darin wie in Revision 2.
-    void dtv2027EinzelUnveraendert()
+    // Für Einzel stehen dieselben Werte darin wie in Revision 2. Einzige Ausnahme ist
+    // die Klasse E mit einem Tanz (Revision 6; TSO 2026 Revision 2).
+    void dtvEinzelUnveraendert_data()
     {
+        QTest::addColumn<QString>("datei");
+        QTest::newRow("2026") << QStringLiteral("dtv-tso-2026.json");
+        QTest::newRow("2027") << QStringLiteral("dtv-tso-2027.json");
+    }
+    void dtvEinzelUnveraendert()
+    {
+        QFETCH(QString, datei);
         Regelwerk alt, neu;
-        QVERIFY(lade(lies(kDtvSchema1), alt));
-        QVERIFY(lade(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json")), neu));
+        QVERIFY(lade(lies(QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1/") + datei), alt));
+        QVERIFY(lade(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/") + datei), neu));
+        QStringList klasseE;
+        for (const QString &z : regelwerkWerteText(neu).split(u'\n'))
+            if (z.startsWith(QLatin1String("  klassentaenze E ")))
+                klasseE << z.trimmed();
+        QCOMPARE(klasseE, (QStringList{QStringLiteral("klassentaenze E Standard ohne=[] anzahl=1"),
+                                       QStringLiteral("klassentaenze E Latein ohne=[] anzahl=1")}));
         auto ohneFormation = [](const Regelwerk &r) {
             QStringList z = regelwerkWerteText(r).split(u'\n');
             bool formation = false; // eingerückte Zeilen gehören zur Art darüber
@@ -298,7 +313,7 @@ private slots:
                 if (!x.startsWith(u' '))
                     formation = x.startsWith(QLatin1String("art "))
                                 && QRegularExpression(QStringLiteral("Formation|SmallGroup|Solo|Duo")).match(x).hasMatch();
-                if (formation)
+                if (formation || x.startsWith(QLatin1String("  klassentaenze E ")))
                     return true;
                 for (const char *k : {"schema=", "bezeichnung=", "stand=", "quelle=", "pruefsumme=", "rechengrundlage=", "inhaltLaenge=", "revision="})
                     if (x.startsWith(QLatin1String(k)))
