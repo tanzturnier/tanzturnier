@@ -317,6 +317,7 @@ private:
     QDateEdit *m_datum;
     QTimeEdit *m_uhrzeit;
     QComboBox *m_flaeche;
+    QLineEdit *m_erwartet; // Turnier::erwartetePaare
     QComboBox *m_wettbewerbsart, *m_turnierform, *m_startgruppe, *m_startklasse, *m_turnierart;
     QListWidget *m_taenze;
     QTableWidget *m_wr;

@@ -3607,6 +3607,28 @@ void Hauptfenster::turnierlisteLoslassen()
         nb->bereichFreigeben(kSperreTurniere, QStringLiteral("aktion"));
 }
 
+QString Hauptfenster::vorbereitungHalten()
+{
+    if (const QString grund = turnierlisteHalten(); !grund.isEmpty())
+        return grund;
+    Netzbetrieb *nb = aktiverNetzbetrieb();
+    if (!nb)
+        return {};
+    nb->bereichAnfordern(kSperreFlaechen, QStringLiteral("aktion"));
+    if (nb->haeltBereich(kSperreFlaechen))
+        return {};
+    const QString bei = nb->bereichBei(kSperreFlaechen);
+    vorbereitungLoslassen();
+    return bei.isEmpty() ? tr("Die Flächen können gerade nicht bearbeitet werden.") : tr("Die Flächen werden gerade an Rechner „%1“ bearbeitet.").arg(bei);
+}
+
+void Hauptfenster::vorbereitungLoslassen()
+{
+    if (Netzbetrieb *nb = aktiverNetzbetrieb(); nb && !m_nurAnsicht)
+        nb->bereichFreigeben(kSperreFlaechen, QStringLiteral("aktion"));
+    turnierlisteLoslassen();
+}
+
 Netzbetrieb *Hauptfenster::aktiverNetzbetrieb() const
 {
     if (!m_netz || !m_netz->hatBetrieb())

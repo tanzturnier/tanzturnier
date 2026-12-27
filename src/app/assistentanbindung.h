@@ -53,7 +53,8 @@ public:
     VorschlagDialog *vorschlagfenster() const;
 
     // --- Handlungen des Menschen ------------------------------------------------
-    bool uebernimm(const QString &kennung, bool imEditor, QString *fehler);
+    // `gesehen`: Zeit des Vorschlags, den der Mensch vor sich hatte; weicht sie ab, wird nichts übernommen.
+    bool uebernimm(const QString &kennung, bool imEditor, QString *fehler, const QDateTime &gesehen = {});
     bool nimmZurueck(const QString &kennung, QString *fehler);
     bool setzeLogo(const QString &kennung, const QString &bilddatei, QString *fehler);
     void verwirf(const QString &kennung);
@@ -69,6 +70,7 @@ private:
     void zeigeStatus();
     void meldeAenderung(const QString &kennung);
     void nachAenderungAnVorlagen();
+    bool tueVorbereitung(Vorbereitungsvorschlag x, bool uebernehmen, QString *fehler);
 
     Hauptfenster *m_fenster;
     Assistentrechte m_rechte;

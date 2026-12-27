@@ -6146,6 +6146,10 @@ Chairperson’s password:</translation>
         <source>AJS %1 ist für %2 in dieser Runde wählbar.</source>
         <translation>AJS %1 can be selected for %2 in this round.</translation>
     </message>
+    <message>
+        <source>Vom KI-Assistenten vorgeschlagen, vom Anwender geprüft und übernommen.</source>
+        <translation>Suggested by the AI assistant, checked and applied by the user.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7972,6 +7976,190 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Das lässt sich nicht rückgängig machen.</source>
         <translation>This cannot be undone.</translation>
+    </message>
+    <message>
+        <source>ohne Fläche</source>
+        <translation>no floor</translation>
+    </message>
+    <message>
+        <source>Eine Fläche mit diesem Kürzel gibt es schon. Der Vorschlag legt eine zweite an.</source>
+        <translation>A floor with this code already exists. The suggestion creates a second one.</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung hat noch kein Datum. Tragen Sie es unter „Veranstaltung“ ein.</source>
+        <translation>The event has no date yet. Enter it under “Event”.</translation>
+    </message>
+    <message>
+        <source>Eine Fläche, auf die sich der Vorschlag bezieht, gibt es nicht mehr.</source>
+        <translation>A floor that the suggestion refers to no longer exists.</translation>
+    </message>
+    <message>
+        <source>Die Klasse %1 gibt es in der Startgruppe %2 nach dem Regelwerk nicht.</source>
+        <translation>According to the rules, class %1 does not exist in age group %2.</translation>
+    </message>
+    <message>
+        <source>Die Startklasse fehlt.</source>
+        <translation>The class is missing.</translation>
+    </message>
+    <message>
+        <source>In der Klasse E wird ein einzelner Tanz ausgetragen. Welcher, geht aus dem Vorschlag nicht hervor.</source>
+        <translation>Class E competitions are held in a single dance. The suggestion does not say which one.</translation>
+    </message>
+    <message>
+        <source>Die Tänze weichen vom Regelwerk ab. Vorgesehen: %1.</source>
+        <translation>The dances differ from the rules. Expected: %1.</translation>
+    </message>
+    <message>
+        <source>Der eigene Titel nennt eine andere Startgruppe oder Klasse als das Turnier.</source>
+        <translation>The custom title names a different age group or class than the competition.</translation>
+    </message>
+    <message>
+        <source>Der %1 liegt außerhalb der Veranstaltung.</source>
+        <translation>%1 is outside the dates of the event.</translation>
+    </message>
+    <message>
+        <source>Ein Turnier „%1“ gibt es an diesem Tag schon. Danach stünde es zweimal da.</source>
+        <translation>A competition “%1” already exists on this day. It would then appear twice.</translation>
+    </message>
+    <message>
+        <source>Ein Turnier mit derselben Startgruppe, Klasse und Turnierart gibt es an diesem Tag schon.</source>
+        <translation>A competition with the same age group, class and discipline already exists on this day.</translation>
+    </message>
+    <message>
+        <source>Dieses Turnier steht zweimal im Vorschlag.</source>
+        <translation>This competition appears twice in the suggestion.</translation>
+    </message>
+    <message>
+        <source>%1, Fläche %2</source>
+        <translation>%1, floor %2</translation>
+    </message>
+    <message>
+        <source>Für diesen Tag ist schon ein Beginn eingetragen: %1 Uhr. Er bleibt.</source>
+        <translation>A start time is already entered for this day: %1. It stays.</translation>
+    </message>
+    <message>
+        <source>Dort steht schon ein Plan. Der Vorschlag wird hinten angehängt, der Beginn des Tages bleibt.</source>
+        <translation>There is already a plan here. The suggestion is added at the end; the start of the day stays.</translation>
+    </message>
+    <message>
+        <source>Der Zeitplan lässt sich an dieser Stelle nicht ergänzen.</source>
+        <translation>The timetable cannot be extended at this point.</translation>
+    </message>
+    <message>
+        <source>Ein Turnier, das der Vorschlag einplant, gibt es nicht mehr.</source>
+        <translation>A competition that the suggestion schedules no longer exists.</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier ist ausgelost, läuft oder ist beendet. Seinen Zeitplan ändert ein Vorschlag nicht.</source>
+        <translation>%1: The competition has been drawn, is running or has ended. A suggestion does not change its timetable.</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier steht schon im Zeitplan. Ein Vorschlag stellt einen vorhandenen Plan nicht um.</source>
+        <translation>%1: The competition is already in the timetable. A suggestion does not rearrange an existing plan.</translation>
+    </message>
+    <message>
+        <source>Beim Turnier ist eine andere oder keine Fläche eingetragen.</source>
+        <translation>The competition has a different floor entered, or none.</translation>
+    </message>
+    <message>
+        <source>Das Turnier wird in einem anderen mitgetanzt und hat keinen eigenen Platz im Zeitplan.</source>
+        <translation>The competition is danced as part of another one and has no place of its own in the timetable.</translation>
+    </message>
+    <message>
+        <source>Nicht eingeplant: Ohne erwartete Paare oder Meldungen lässt sich die Dauer nicht berechnen.</source>
+        <translation>Not scheduled: without expected couples or entries the duration cannot be calculated.</translation>
+    </message>
+    <message>
+        <source>Nicht eingeplant: Für diese Zahl der Paare kennt das Regelwerk keine Rundenfolge.</source>
+        <translation>Not scheduled: the rules have no sequence of rounds for this number of couples.</translation>
+    </message>
+    <message>
+        <source>Der Beginn fehlt.</source>
+        <translation>The start time is missing.</translation>
+    </message>
+    <message>
+        <source>Die erwartete Zahl der Paare fehlt. Ohne sie gibt es keinen Zeitplan, bis Meldungen da sind.</source>
+        <translation>The expected number of couples is missing. Without it there is no timetable until entries arrive.</translation>
+    </message>
+    <message>
+        <source>Die Fläche fehlt.</source>
+        <translation>The floor is missing.</translation>
+    </message>
+    <message>
+        <source>Steht nicht im Zeitplan.</source>
+        <translation>Not in the timetable.</translation>
+    </message>
+    <message>
+        <source>Mindestens ein Turniertag liegt in der Vergangenheit.</source>
+        <translation>At least one competition day is in the past.</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung stammt aus der ESV, die neuen Turniere nicht. Für sie gibt es dort keine Startliste, und ihre Ergebnisse lassen sich nicht an die ESV senden. Steht ein Turnier in der ESV und fehlt hier, legen Sie die Veranstaltung noch einmal aus der ESV an.</source>
+        <translation>This event comes from the ESV, the new competitions do not. There is no start list for them there, and their results cannot be sent to the ESV. If a competition is in the ESV but missing here, create the event from the ESV again.</translation>
+    </message>
+    <message>
+        <source>Stehen diese Turniere in der ESV des DTV oder kommen sie noch dorthin, legen Sie stattdessen die ganze Veranstaltung mit „Aus der ESV …“ an. Nachträglich geht das nicht: Zu hier angelegten Turnieren gibt es keine Startliste aus der ESV, und ihre Ergebnisse lassen sich nicht dorthin senden.</source>
+        <translation>If these competitions are in the ESV of the DTV, or will be, create the whole event with “From the ESV …” instead. Once the event exists, this can no longer be done: competitions created here get no start list from the ESV, and their results cannot be sent there.</translation>
+    </message>
+    <message>
+        <source>Der Beginn des Tages fehlt, deshalb gibt es keine Uhrzeiten.</source>
+        <translation>The start of the day is missing, so there are no times.</translation>
+    </message>
+    <message>
+        <source>Der Plan reicht über Mitternacht, bis %1 Uhr.</source>
+        <translation>The plan runs past midnight, until %1.</translation>
+    </message>
+    <message>
+        <source>Dieses vorhandene Turnier beginnt um %1 Uhr auf derselben Fläche. Der Vorschlag belegt sie dann schon.</source>
+        <translation>This existing competition starts at %1 on the same floor. The suggestion already occupies it at that time.</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag passt nicht mehr zum Regelwerk oder zu den Turnieren dieser Veranstaltung. Bitten Sie den Assistenten um einen neuen.</source>
+        <translation>The suggestion no longer fits the rules or the competitions of this event. Ask the assistant for a new one.</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung hat sich seit dem Vorschlag geändert. Übernommen wurde nichts.</source>
+        <translation>The event has changed since the suggestion was made. Nothing was applied.</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag enthält nichts, was sich übernehmen ließe.</source>
+        <translation>The suggestion contains nothing that could be applied.</translation>
+    </message>
+    <message>
+        <source>Hier ist nichts rückgängig zu machen.</source>
+        <translation>There is nothing to undo here.</translation>
+    </message>
+    <message>
+        <source>Damit diese Arbeit nicht verloren geht, löschen Sie bei Bedarf selbst, was Sie nicht brauchen.</source>
+        <translation>So that this work is not lost, delete what you do not need yourself.</translation>
+    </message>
+    <message>
+        <source>Ein übernommenes Turnier wurde seither gelöscht.</source>
+        <translation>An applied competition has since been deleted.</translation>
+    </message>
+    <message>
+        <source>„%1“ wurde seit dem Übernehmen bearbeitet.</source>
+        <translation>“%1” has been edited since it was applied.</translation>
+    </message>
+    <message>
+        <source>Die Turnierliste wurde seit dem Übernehmen umgestellt.</source>
+        <translation>The list of competitions has been rearranged since the suggestion was applied.</translation>
+    </message>
+    <message>
+        <source>Der Zeitplan wurde seit dem Übernehmen bearbeitet.</source>
+        <translation>The timetable has been edited since the suggestion was applied.</translation>
+    </message>
+    <message>
+        <source>Eine übernommene Fläche wurde seither bearbeitet.</source>
+        <translation>An applied floor has since been edited.</translation>
+    </message>
+    <message>
+        <source>„%1“ findet auf einer der übernommenen Flächen statt.</source>
+        <translation>“%1” takes place on one of the applied floors.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist mit einem der übernommenen Turniere kombiniert.</source>
+        <translation>“%1” is combined with one of the applied competitions.</translation>
     </message>
 </context>
 <context>
@@ -10675,6 +10863,18 @@ Continue anyway?</translation>
         <source>Schließen Sie zuerst den Vorlageneditor.</source>
         <translation>Close the template editor first.</translation>
     </message>
+    <message>
+        <source>Der Assistent hat diesen Vorschlag gerade geändert. Übernommen wurde nichts. Sehen Sie ihn sich noch einmal an.</source>
+        <translation>The assistant has just changed this suggestion. Nothing was applied. Please look at it again.</translation>
+    </message>
+    <message>
+        <source>Schließen Sie zuerst die Fenster der übernommenen Turniere.</source>
+        <translation>First close the windows of the applied competitions.</translation>
+    </message>
+    <message>
+        <source>Eines der übernommenen Turniere wird gerade an Rechner „%1“ bearbeitet.</source>
+        <translation>One of the applied competitions is being edited on computer “%1”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AssistentDialog</name>
@@ -10779,10 +10979,6 @@ Continue anyway?</translation>
         <translation>The settings file of Claude Desktop cannot be read. Tanzturnier therefore does not change it.</translation>
     </message>
     <message>
-        <source>Claude Desktop ist eingerichtet. Hier ist nichts mehr zu tun.</source>
-        <translation>Claude Desktop is set up. There is nothing left to do here.</translation>
-    </message>
-    <message>
         <source>Claude Desktop kennt Tanzturnier jetzt. Starten Sie es neu, dann fragt Tanzturnier nach, ob Sie die Verbindung zulassen.</source>
         <translation>Claude Desktop now knows Tanzturnier. Restart it, then Tanzturnier will ask whether you allow the connection.</translation>
     </message>
@@ -10839,10 +11035,6 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>Connect</translation>
     </message>
     <message>
-        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht weitergeht, oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.</source>
-        <translation>An AI program on this computer, for example Claude Desktop or the ChatGPT app, can help you with Tanzturnier. You ask it, for instance, why a competition will not continue, or describe how your overlays should look. Only you can apply suggestions, here in the program.</translation>
-    </message>
-    <message>
         <source>Er liest die Anleitung und den Stand der Turniere und erklärt, was zu tun ist. Ändern kann er dabei nichts.</source>
         <translation>It reads the guide and the status of the competitions and explains what to do. It cannot change anything.</translation>
     </message>
@@ -10865,14 +11057,6 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.</source>
         <translation>To order a video template, write for example: “Make me a video template for Tanzturnier. Our colours are red and white, logo on the right, name larger.” The finished suggestion appears here in Tanzturnier under “Help → Suggestions from the assistant …” and in the bar at the bottom.</translation>
-    </message>
-    <message>
-        <source>An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.</source>
-        <translation>The following goes over the internet to the provider of the AI program (Anthropic for Claude, OpenAI for ChatGPT): your questions, and whatever the assistant reads here. Examples are the age group, class, rules, start time and round of the competitions, the number of couples and marking sheets, program messages without names, and the colours of a template.</translation>
-    </message>
-    <message>
-        <source>Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: Schreiben Sie dort keine Namen hinein.</source>
-        <translation>Names, start numbers, clubs, marks and places stay here. Preview images show made-up names. Tanzturnier cannot protect what you type into the AI program yourself: do not enter any names there.</translation>
     </message>
     <message>
         <source>Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab.</source>
@@ -10943,6 +11127,42 @@ Für Fachleute: Tanzturnier ergänzt den Eintrag „tanzturnier“ in %1 und leg
 Afterwards, quit the ChatGPT app completely and open it again.
 
 For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy of the file first. Codex on this computer uses the same file.</translation>
+    </message>
+    <message>
+        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht weitergeht, geben ihm eine Ausschreibung oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.</source>
+        <translation>An AI program on this computer, for example Claude Desktop or the ChatGPT app, can help you with Tanzturnier. You ask it, for instance, why a competition will not continue, give it an event announcement, or describe how your overlays should look. Only you can apply suggestions, here in the program.</translation>
+    </message>
+    <message>
+        <source>An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, der Zeitplan, die Größe der Flächen, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.</source>
+        <translation>The following goes over the internet to the provider of the AI program (Anthropic for Claude, OpenAI for ChatGPT): your questions, and whatever the assistant reads here. Examples are the age group, class, rules, start time and round of the competitions, the timetable, the size of the floors, the number of couples and marking sheets, program messages without names, and the colours of a template.</translation>
+    </message>
+    <message>
+        <source>Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: Schreiben Sie dort keine Namen hinein, und löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie einfügen.</source>
+        <translation>Names, start numbers, clubs, marks and places stay here. Preview images show made-up names. Tanzturnier cannot protect what you type into the AI program yourself: do not enter any names there, and delete names, phone numbers and e-mail addresses from an event announcement before you paste it.</translation>
+    </message>
+    <message>
+        <source>Er macht aus einer Ausschreibung einen Vorschlag für Turniere, Flächen und Zeitplan. Vorhandene Turniere ändert er nicht, Meldungen und Personen sieht er nicht.</source>
+        <translation>It turns an event announcement into a suggestion for competitions, floors and timetable. It does not change existing competitions and does not see entries or people.</translation>
+    </message>
+    <message>
+        <source>Turniere und Zeitplan vorbereiten:</source>
+        <translation>Prepare competitions and timetable:</translation>
+    </message>
+    <message>
+        <source>Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort. Der Assistent hilft dann beim Zeitplan.</source>
+        <translation>Please load competitions that are already in the ESV of the DTV from there. The assistant then helps with the timetable.</translation>
+    </message>
+    <message>
+        <source>So kann er aus einer Ausschreibung keine Turniere vorschlagen. Wählen Sie dafür „ansehen und Vorschläge machen“.</source>
+        <translation>Like this, it cannot suggest competitions from an event announcement. To allow that, choose “view and make suggestions”.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist eingerichtet. Nach jedem Neustart von Tanzturnier werden Sie einmal gefragt, ob es sich verbinden darf.</source>
+        <translation>Claude Desktop is set up. Each time Tanzturnier is restarted, you are asked once whether it may connect.</translation>
+    </message>
+    <message>
+        <source>Für die Vorbereitung fügen Sie dort Ihre Ausschreibung ohne Namen und Telefonnummern ein und schreiben dazu: „Leg daraus in Tanzturnier die Turniere und einen Zeitplan an.“ Sagen Sie auch, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Der Vorschlag erscheint unter „Hilfe → Vorschläge des Assistenten …“.</source>
+        <translation>To prepare an event, paste your event announcement there, without names and phone numbers, and add: “Use this to create the competitions and a timetable in Tanzturnier.” Also say how many couples you expect in each competition; an estimate is enough. The suggestion appears under “Help → Suggestions from the assistant …”.</translation>
     </message>
 </context>
 <context>
@@ -14844,6 +15064,14 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Problem melden, auch wenn gerade ein Dialog offen ist</source>
         <translation>Report a problem, even while a dialog is open</translation>
+    </message>
+    <message>
+        <source>Die Flächen können gerade nicht bearbeitet werden.</source>
+        <translation>The floors cannot be edited at the moment.</translation>
+    </message>
+    <message>
+        <source>Die Flächen werden gerade an Rechner „%1“ bearbeitet.</source>
+        <translation>The floors are being edited on computer “%1”.</translation>
     </message>
 </context>
 <context>
@@ -20839,6 +21067,18 @@ Reason for the competition report:</translation>
         <source>Die Liste „Turnierleitung“ der Veranstaltung ist noch leer. Dort zuerst die Personen anlegen.</source>
         <translation>The event’s “Officials” list is still empty. Add the people there first.</translation>
     </message>
+    <message>
+        <source>für den Zeitplan, bis genug Meldungen da sind</source>
+        <translation>for the timetable, until there are enough entries</translation>
+    </message>
+    <message>
+        <source>Damit rechnet der Zeitplan bis zum Check-in, solange weniger Paare gemeldet sind. Danach zählen nur die gemeldeten Paare. Leer lassen, wenn der Zeitplan nur mit den Meldungen rechnen soll.</source>
+        <translation>The timetable uses this number until check-in, as long as fewer couples have entered. After that only the entered couples count. Leave empty if the timetable should use the entries only.</translation>
+    </message>
+    <message>
+        <source>Erwartete Paare</source>
+        <translation>Expected couples</translation>
+    </message>
 </context>
 <context>
     <name>tz::TurniereSeite</name>
@@ -25140,6 +25380,170 @@ On air it only applies from the next graphic.</translation>
         <source>%1 nachher</source>
         <translation>%1 after</translation>
     </message>
+    <message>
+        <source>Vergleichen Sie alles mit der Ausschreibung. Ob der Assistent eine Klasse oder eine Uhrzeit verwechselt hat, kann Tanzturnier nicht erkennen. „Übernehmen“ legt alles auf einmal an; was schon da ist, bleibt unverändert.</source>
+        <translation>Compare everything with the event announcement. Tanzturnier cannot tell whether the assistant has mixed up a class or a time. “Apply” creates everything at once; what already exists stays unchanged.</translation>
+    </message>
+    <message>
+        <source>So nicht zu übernehmen</source>
+        <translation>Cannot be applied like this</translation>
+    </message>
+    <message>
+        <source>Verstößt gegen das Regelwerk</source>
+        <translation>Breaks the rules</translation>
+    </message>
+    <message>
+        <source>Offene Fragen des Assistenten</source>
+        <translation>Open questions from the assistant</translation>
+    </message>
+    <message>
+        <source>Fehlt oder ist unklar</source>
+        <translation>Missing or unclear</translation>
+    </message>
+    <message>
+        <source>Hinweise</source>
+        <translation>Notices</translation>
+    </message>
+    <message>
+        <source>Neue Turniere (%1)</source>
+        <translation>New competitions (%1)</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Day</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Eigener Titel</source>
+        <translation>Custom title</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <source>Tänze</source>
+        <translation>Dances</translation>
+    </message>
+    <message>
+        <source>Fläche</source>
+        <translation>Floor</translation>
+    </message>
+    <message>
+        <source>Erwartete Paare</source>
+        <translation>Expected couples</translation>
+    </message>
+    <message>
+        <source>Zulassung</source>
+        <translation>Eligibility</translation>
+    </message>
+    <message>
+        <source>Neue Flächen (%1)</source>
+        <translation>New floors (%1)</translation>
+    </message>
+    <message>
+        <source>Kürzel</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>Belag</source>
+        <translation>Surface</translation>
+    </message>
+    <message>
+        <source>Größe</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>Höchstens Paare zugleich</source>
+        <translation>Max. couples at once</translation>
+    </message>
+    <message>
+        <source>etwa %1</source>
+        <translation>about %1</translation>
+    </message>
+    <message>
+        <source>Zeitplan %1, Fläche %2, hinter dem vorhandenen Plan</source>
+        <translation>Timetable %1, floor %2, after the existing plan</translation>
+    </message>
+    <message>
+        <source>Zeitplan %1, Fläche %2</source>
+        <translation>Timetable %1, floor %2</translation>
+    </message>
+    <message>
+        <source>Von</source>
+        <translation>From</translation>
+    </message>
+    <message>
+        <source>Bis</source>
+        <translation>To</translation>
+    </message>
+    <message>
+        <source>Was</source>
+        <translation>What</translation>
+    </message>
+    <message>
+        <source>Paare</source>
+        <translation>Couples</translation>
+    </message>
+    <message>
+        <source>Runden</source>
+        <translation>Rounds</translation>
+    </message>
+    <message>
+        <source>Die übernommenen Turniere, Flächen und der Zeitplan bleiben. „Rückgängig“ geht danach nicht mehr.</source>
+        <translation>The applied competitions, floors and timetable stay. “Undo” is no longer possible after that.</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Vorbereitung</source>
+        <translation>Preparation</translation>
+    </message>
+    <message>
+        <source>Legt alles aus diesem Vorschlag an. Vorhandene Turniere, Flächen und der bisherige Zeitplan bleiben, wie sie sind.</source>
+        <translation>Creates everything in this suggestion. Existing competitions, floors and the current timetable stay as they are.</translation>
+    </message>
+    <message>
+        <source>Übernommen. Sie finden alles unter „Turniere“ und „Zeitplan“. „Rückgängig“ nimmt es wieder heraus, solange niemand etwas daran geändert hat.</source>
+        <translation>Applied. You will find everything under “Competitions” and “Timetable”. “Undo” takes it out again as long as nobody has changed any of it.</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag passt nicht mehr zum Stand der Veranstaltung. Bitten Sie den Assistenten um einen neuen.</source>
+        <translation>The suggestion no longer fits the state of the event. Ask the assistant for a new one.</translation>
+    </message>
+    <message>
+        <source>Der Vorschlag verstößt gegen das Regelwerk (siehe unten). Schreiben Sie dem Assistenten in Ihrem KI-Programm, was er ändern soll; er ersetzt diesen Vorschlag dann.</source>
+        <translation>The suggestion breaks the rules (see below). Tell the assistant in your AI program what to change; it will then replace this suggestion.</translation>
+    </message>
+    <message>
+        <source>Etwas ist noch offen (siehe unten). Antworten Sie dem Assistenten in Ihrem KI-Programm, dann ersetzt er diesen Vorschlag. Sie können auch jetzt übernehmen und es danach selbst ändern.</source>
+        <translation>Something is still open (see below). Answer the assistant in your AI program and it will replace this suggestion. You can also apply it now and change it yourself afterwards.</translation>
+    </message>
+    <message>
+        <source>Bei der Prüfung gegen das Regelwerk ist nichts aufgefallen.</source>
+        <translation>The check against the rules found nothing.</translation>
+    </message>
+    <message>
+        <source>Der Assistent hat diesen Vorschlag gerade geändert. Übernommen wurde nichts. Sehen Sie ihn sich noch einmal an.</source>
+        <translation>The assistant has just changed this suggestion. Nothing was applied. Please look at it again.</translation>
+    </message>
+    <message>
+        <source>Verstöße gegen das Regelwerk: %1.</source>
+        <translation>Breaches of the rules: %1.</translation>
+    </message>
+    <message>
+        <source>Trotzdem übernehmen? „Rückgängig“ geht nur, solange niemand etwas daran geändert hat.</source>
+        <translation>Apply anyway? “Undo” only works as long as nobody has changed any of it.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfAktualisierenDialog</name>
@@ -26751,10 +27155,6 @@ On air it only applies from the next graphic.</translation>
         <translation> – no rounds can be calculated yet</translation>
     </message>
     <message>
-        <source>Zu wenige Meldungen, Teil eines kombinierten Turniers oder keine Rundentabelle im Regelwerk. Bei Bedarf einen eigenen Block einplanen.</source>
-        <translation>Too few entries, part of a combined competition or no table of rounds in the rules. Schedule a custom block if needed.</translation>
-    </message>
-    <message>
         <source> – teilweise</source>
         <translation> – partly</translation>
     </message>
@@ -27261,6 +27661,22 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Start melden</source>
         <translation>Report start</translation>
+    </message>
+    <message>
+        <source>etwa %1</source>
+        <translation>about %1</translation>
+    </message>
+    <message>
+        <source>etwa %1 Paare erwartet, %2 Gruppen, %3 Tänze</source>
+        <translation>about %1 couples expected, %2 heats, %3 dances</translation>
+    </message>
+    <message>
+        <source>Zu wenige Meldungen, Teil eines kombinierten Turniers oder keine Rundentabelle im Regelwerk. Vor den Meldungen hilft „Erwartete Paare“ im Turnier, sonst ein eigener Block.</source>
+        <translation>Too few entries, part of a combined competition or no table of rounds in the rules. Before entries arrive, “Expected couples” in the competition helps; otherwise use a custom block.</translation>
+    </message>
+    <message>
+        <source>%1, etwa %2 Paare</source>
+        <translation>%1, about %2 couples</translation>
     </message>
 </context>
 <context>

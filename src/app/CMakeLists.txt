@@ -104,6 +104,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     checkinselbsttest.cpp
     diagnoseselbsttest.cpp
     assistentselbsttest.cpp
+    assistentvorbereitungselbsttest.cpp
     erfassungsselbsttest.cpp
     eingabetabelle.h
     eingabetabelle.cpp
@@ -183,6 +184,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     assistentrechte.cpp
     assistentschutz.cpp
     assistentsperre.cpp
+    assistentvorbereitung.cpp
     assistentvorschlag.cpp
     assistentwerkzeuge.cpp
     videoformat.cpp

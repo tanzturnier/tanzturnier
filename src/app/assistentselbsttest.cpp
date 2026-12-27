@@ -44,6 +44,9 @@
 
 namespace tz {
 
+// assistentvorbereitungselbsttest.cpp
+void vorbereitungTest(Hauptfenster &f, const std::function<void(QWidget *, const char *)> &bild, const QString &zeichen, const std::function<void(bool, const QString &)> &sage);
+
 namespace {
 
 const QString kZeichen = QStringLiteral("Zzqx"); // steht in jedem Kunstnamen und sonst nirgends
@@ -214,7 +217,7 @@ void hilfeUndDiagnoseTest(Hauptfenster &f, Assistentwerkzeuge &w, const std::fun
     // Typische Fragen: Der richtige Abschnitt muss unter den ersten drei stehen.
     QStringList verfehlt;
     for (const auto &[frage, titel] : {std::pair{"Warum kann ich die Runde nicht starten?", "Warum kann ich die Runde nicht starten?"}, std::pair{"Turnier beginnen geht nicht", "Warum lässt sich das Turnier nicht beginnen?"},
-                                       std::pair{"Genehmigung Wertungsrichterzahl", "Warum lässt sich das Turnier nicht beginnen?"}, std::pair{"Runde freigeben grau Digis", "Digis: Runde freigeben und Probleme lösen"},
+                                       std::pair{"Genehmigung Wertungsrichterzahl", "Warum lässt sich das Turnier nicht beginnen?"}, std::pair{"Runde öffnet sich nicht auf den Digis", "Digis: PINs freigeben und Probleme lösen"},
                                        std::pair{"Nur Ansicht Bearbeiten übernehmen", "Mehrere Rechner"}, std::pair{"Wo finde ich alte Stände, Sicherung", "Speichern und Sicherungen"},
                                        std::pair{"abgeschlossenes Turnier wieder öffnen", "Abgeschlossenes Turnier korrigieren"}, std::pair{"Kreuzzahl stimmt nicht", "Prüfungen und Anzeige"}, std::pair{"Zettel Kreuze eingeben", "Wertungen erfassen"}, std::pair{"Paar zu spät gekommen, Runde schon angelegt", "Ein Paar kommt zu spät"}, std::pair{"Runde starten gesperrt", "Warum kann ich die Runde nicht starten?"},
                                        std::pair{"Turnier abgeschlossen Wertung korrigieren", "Abgeschlossenes Turnier korrigieren"}, std::pair{"Startnummer Paar suchen", "Startnummer oder Paar nachsehen"},
@@ -868,6 +871,8 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
         sage(ok && !voll.legeAn(x, &fehler), QStringLiteral("höchstens zwanzig offene Vorschläge"));
     }
 
+    vorbereitungTest(f, bild, kZeichen, sage);
+
     // --- Arbeitsplatz „nur Ansicht“ und keine Veranstaltung --------------------------------------------
     {
         Vorschlagspeicher leer;
@@ -1200,6 +1205,7 @@ int assistentPruefstand(Hauptfenster &f, const QString &ordner)
     Assistentrechte r;
     r.an = true;
     r.hilfe = Assistentstufe::Lesen;
+    r.vorbereitung = Assistentstufe::Vorschlagen;
     if (!a.setzeRechte(r, false, &fehler)) {
         qWarning("%s", qPrintable(fehler));
         return 2;

@@ -8,6 +8,7 @@
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
 #include "starterbezeichnung.h"
+#include <QIntValidator>
 #include <QScopeGuard>
 #include <QFileDialog>
 #include "daten/regelwerkdatei.h"
@@ -1200,6 +1201,17 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         }
     });
     form->addRow(tr("Fläche"), m_flaeche);
+    m_erwartet = new QLineEdit(allgemein);
+    m_erwartet->setValidator(new QIntValidator(0, 999, m_erwartet));
+    m_erwartet->setPlaceholderText(tr("für den Zeitplan, bis genug Meldungen da sind"));
+    m_erwartet->setToolTip(tr("Damit rechnet der Zeitplan bis zum Check-in, solange weniger Paare gemeldet sind. Danach zählen nur die gemeldeten Paare. Leer lassen, wenn der Zeitplan nur mit den Meldungen rechnen soll."));
+    connect(m_erwartet, &QLineEdit::textEdited, this, [this](const QString &text) {
+        if (Turnier *t = turnier()) {
+            t->erwartetePaare = std::clamp(text.trimmed().toInt(), 0, 999);
+            m_k.geaendert();
+        }
+    });
+    form->addRow(tr("Erwartete Paare"), m_erwartet);
     spalten->addLayout(form, 3);
     spalten->addSpacing(16);
 
@@ -1227,6 +1239,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.feld(tr("Datum"), m_datum);
         f.feld(tr("Beginn"), m_uhrzeit);
         f.feld(tr("Fläche"), m_flaeche);
+        f.feld(tr("Erwartete Paare"), m_erwartet);
         f.gruppe(tr("Wettbewerb"));
         f.feld(tr("Wettbewerbsart"), m_wettbewerbsart);
         f.feld(tr("Turnierform"), m_turnierform);
@@ -1441,6 +1454,7 @@ void TurnierSeite::zeige(int index)
         m_flaeche->addItem(text, f.id);
     }
     m_flaeche->setCurrentIndex(std::max(0, m_flaeche->findData(t->flaecheId)));
+    m_erwartet->setText(t->erwartetePaare > 0 ? QString::number(t->erwartetePaare) : QString());
     m_fuellt = false;
     fuelleAuswahl();
     fuelleTaenze();

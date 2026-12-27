@@ -42,6 +42,15 @@ constexpr Freigabe kErlaubt[] = {
     {"%1 von %2 Paaren anwesend, %3 offen", "ppp"},
     {"%1 – mindestens zwei anwesende Paare nötig.", "s"},
     {"%1 von %2 Zetteln", "zz"},
+    // Zeitplan (kern/planregeln.cpp); „läuft gleichzeitig mit …“ nennt einen Titel und bleibt hier
+    {"eingetragen ist %1 Uhr, nach dem Plan beginnt der Block erst um %2 Uhr (%3 min später)", "uuz"},
+    {"davor nur %1 von %2 Minuten Pflichtpause", "zz"},
+    {"davor nur %1 von %2 empfohlenen Minuten Pause", "zz"},
+    {"zum Umziehen bleiben nur %1 von %2 Minuten", "zz"},
+    {"endet um %1 Uhr, erlaubt ist bis %2 Uhr", "uu"},
+    {"beginnt um %1 Uhr, angekündigt ist %2 Uhr; vorverlegen nur, wenn alle startbereit sind", "uu"},
+    {"beginnt um %1 Uhr, empfohlen ist nicht vor 9 Uhr", "u"},
+    {"davor %1 Minuten Pause, empfohlen sind höchstens 240", "z"},
     {"%1 von %2 Kreuzsummen", "zz"},
     {"%1 von %2 Tänzen", "zz"},
     {"%1 erfasst", "s"},
@@ -99,6 +108,8 @@ constexpr Freigabe kErlaubt[] = {
 // Sätze und Satzteile ohne Werte. Auch fester Text geht nur hinaus, wenn er hier oder oben steht: Ein Satz
 // wie „Equality-Paar …: Mindestalter bestätigen“ sagt ohne jeden Namen etwas über ein einzelnes Paar.
 constexpr const char *kErlaubtFest[] = {
+    "beginnt, bevor die Runde davor zu Ende ist",
+    "liegt an einem anderen Tag als die erste Runde",
     "fehlt",
     "fehlen",
     "Punkt",
@@ -222,6 +233,8 @@ const QHash<QString, QString> &ersatz()
     return h;
 }
 
+} // namespace
+
 // Startgruppen, Klassen, Turnierarten und -formen der mitgelieferten Regelwerke. Eigene Regeldateien
 // und freie Eingaben können dort beliebigen Text haben.
 bool bekannterBegriff(const QString &s)
@@ -246,6 +259,8 @@ bool bekannterBegriff(const QString &s)
     }();
     return liste.contains(s) || !englischerBegriff(s.toStdString()).empty();
 }
+
+namespace {
 
 bool bekannteRunde(const QString &s)
 {

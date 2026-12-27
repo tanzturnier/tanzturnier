@@ -248,6 +248,15 @@ Zeitvorgaben zeitvorgabenDesTurniers(const Veranstaltung &v, const Turnier &t, i
     return z;
 }
 
+bool rechnetMitErwarteten(const Turnier &t)
+{
+    if (t.erwartetePaare < 2 || !t.runden.empty())
+        return false;
+    // Einzelne frühe Meldungen werfen den Plan nicht um; ab dem Check-in zählt, wer da ist.
+    const auto gemeldet = static_cast<int>(t.meldungen.size());
+    return gemeldet < 2 ? t.ablauf.schritt <= Ablaufschritt::Checkin : gemeldet < t.erwartetePaare && t.ablauf.schritt < Ablaufschritt::Checkin;
+}
+
 std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
 {
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen || fuehrendesTurnier(v, t))
@@ -292,7 +301,17 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
     // Rest aus dem Rundenplan.
     const bool nurAnwesende = t.runden.empty() && t.ablauf.schritt > Ablaufschritt::Checkin
                               && nummernErsteRunde(t, true).size() >= 2;
-    std::vector<GeplanteRunde> plan = rundenplanDesTurniers(t, nurAnwesende, regeln);
+    std::vector<GeplanteRunde> plan;
+    const bool erwartet = rechnetMitErwarteten(t);
+    if (erwartet) { // so viele namenlose Meldungen wie erwartet, nur für diese Rechnung
+        Turnier probe = t;
+        probe.meldungen.assign(static_cast<std::size_t>(t.erwartetePaare), Meldung{});
+        for (std::size_t i = 0; i < probe.meldungen.size(); ++i)
+            probe.meldungen[i].startnummer = static_cast<int>(i) + 1;
+        plan = rundenplanDesTurniers(probe, false, regeln);
+    } else {
+        plan = rundenplanDesTurniers(t, nurAnwesende, regeln);
+    }
     plan.erase(plan.begin(), plan.begin() + std::min(plan.size(), static_cast<std::size_t>(auswahlrunden)));
     if (!t.runden.empty() && !hatEigenenRundenplan(t, regeln)) {
         // Ein schon gewählter Schnitt geht dem Plan vor: er bestimmt Paarzahl
@@ -322,6 +341,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         p.art = g.art;
         p.generalLook = g.generalLook;
         p.paare = g.paare;
+        p.erwartet = erwartet;
         p.taenze = t.taenze;
         p.einzelvortrag = g.einzelvortrag;
         const bool weiterePhase = &g != &plan.back() && !g.phase.empty(); // Kleines Finale vor dem Großen
@@ -432,6 +452,7 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v)
             z.gruppen = b.gruppen;
             if (b.runde) {
                 z.paare = b.runde->paare;
+                z.erwartet = b.runde->erwartet;
                 z.generalLook = b.runde->generalLook;
                 z.taenze = Kontext::taenze(p, *b.runde);
                 if (p.art == Positionsart::Tanz)

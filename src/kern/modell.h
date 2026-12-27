@@ -736,6 +736,9 @@ struct Turnier {
     Kombination kombination; // kombiniertes Turnier, nur am führenden Turnier (additiv 2026-12-21)
     // Zeitplan (additiv 2026-12-24)
     ZeitvorgabenTurnier zeitvorgaben;
+    // So viele Paare erwartet der Veranstalter; nur für den Zeitplan und nur, bis zwei Paare
+    // gemeldet sind (kern/zeitplan.h, planrunden). 0 = keine Angabe. Additiv 2026-12-27.
+    int erwartetePaare = 0;
     Istzeit siegerehrungIst;
     // Aus der Veranstaltungsschnittstelle der ESV angelegt (additiv 2026-12-26).
     bool ausEsv = false;

@@ -88,6 +88,10 @@ public:
     // Nur für „Übernehmen“ und „Rückgängig“ eines Vorschlags; danach meldeBearbeitet().
     Veranstaltung &bearbeitbareVeranstaltung() { return m_veranstaltung; }
     void meldeBearbeitet() { m_kontext.geaendert(); }
+    void meldeTurnierliste() { m_kontext.turnierliste(); } // Turniere, Flächen oder Zeitplan kamen dazu oder fielen weg
+    // Im Netz nur, solange niemand Turnierliste oder Flächen bearbeitet; Grund oder leer. Danach vorbereitungLoslassen().
+    QString vorbereitungHalten();
+    void vorbereitungLoslassen();
     VideoSteuerung *video() const { return m_video; }
     // Verdeckt QMainWindow::statusBar(): Mit nativem Rahmen steht die Zeile unter der Arbeitsseite.
     QStatusBar *statusBar() const { return m_statuszeile ? m_statuszeile : QMainWindow::statusBar(); }
@@ -117,6 +121,8 @@ public:
     bool geaendert() const { return m_geaendert; }
     // Sofort speichern (nur mit Dateipfad). Fehler erscheinen in der Statuszeile.
     bool speichereJetzt(QString *fehler = nullptr);
+    // Rechner, an dem das Turnier gerade offen ist; leer = keiner.
+    QString turnierBearbeitetVon(int turnierId) const { return m_kontext.turnierBearbeitetVon ? m_kontext.turnierBearbeitetVon(turnierId) : QString(); }
     // Speichert und löst die Datei vom Fenster (danach kein automatisches Speichern).
     bool schliesseDatei();
     bool speicherTaktLaeuft() const;

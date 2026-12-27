@@ -33,6 +33,8 @@ struct Programmlage {
 
 // Meldung des Kerns ohne Personen, Vereine, Startnummern und freie Texte.
 QString kernmeldungOhnePersonen(const QString &meldung);
+// Begriff eines mitgelieferten Regelwerks; in eigenen Regeldateien kann beliebiger Text stehen.
+bool bekannterBegriff(const QString &s);
 // Vorlagen, an denen Werte hinausgehen; für den Test gegen kernvorlagen().
 QStringList freigegebeneKernvorlagen();
 // „Hgr. B Standard“ aus geprüften Begriffen, nie der Titel des Turniers.

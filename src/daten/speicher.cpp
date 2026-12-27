@@ -999,6 +999,8 @@ QJsonObject json(const Turnier &t)
     }
     if (t.zeitvorgaben != ZeitvorgabenTurnier{}) // Zeitplan (additiv 2026-12-24)
         o["zeitvorgaben"] = json(t.zeitvorgaben);
+    if (t.erwartetePaare > 0) // additiv 2026-12-27
+        o["erwartetePaare"] = t.erwartetePaare;
     if (t.siegerehrungIst != Istzeit{})
         o["siegerehrungIst"] = json(t.siegerehrungIst);
     if (t.ausEsv) // additiv 2026-12-26
@@ -1101,6 +1103,7 @@ Turnier turnier(const QJsonValue &v)
         t.kombination.genehmigtAm = s(k["genehmigtAm"]);
     }
     t.zeitvorgaben = zeitvorgabenTurnier(o["zeitvorgaben"].toObject()); // fehlt: Vorgaben der Veranstaltung
+    t.erwartetePaare = std::clamp(o["erwartetePaare"].toInt(), 0, 999);
     t.siegerehrungIst = istzeit(o["siegerehrungIst"]);
     return t;
 }

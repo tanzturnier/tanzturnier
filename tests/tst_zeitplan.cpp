@@ -189,6 +189,42 @@ private slots:
         QCOMPARE(berechneZeitplan(v).zeit(p.id)->dauer, 1234);
     }
 
+    // Bis zum Check-in rechnet der Plan mit der erwarteten Zahl, solange weniger gemeldet sind.
+    void erwartetePaare()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 0), turnier(2, 20)});
+        Turnier &t = v.turniere[0];
+        QVERIFY(planrunden(v, t).empty());
+        QVERIFY(!planeTurnierEin(v, 1, kTag, 1));
+        t.erwartetePaare = 20;
+        const auto soll = planrunden(v, v.turniere[1]), ist = planrunden(v, t);
+        QCOMPARE(ist.size(), soll.size());
+        for (std::size_t i = 0; i < ist.size(); ++i) {
+            QCOMPARE(ist[i].kennung, soll[i].kennung);
+            QCOMPARE(ist[i].paare, soll[i].paare);
+            QVERIFY(ist[i].erwartet && !soll[i].erwartet);
+        }
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(berechneZeitplan(v).zeiten.front().erwartet);
+        QVERIFY(t.meldungen.empty());
+        Veranstaltung w;
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(w.turniere[0].erwartetePaare, 20);
+        QVERIFY(!turnierNachJson(v.turniere[1]).contains(QLatin1String("erwartetePaare")));
+        setzePaare(t, 5);
+        QVERIFY(rechnetMitErwarteten(t)); // erst fünf von zwanzig
+        QCOMPARE(planrunden(v, t).front().paare, 20);
+        setzePaare(t, 20);
+        QVERIFY(!rechnetMitErwarteten(t));
+        setzePaare(t, 5);
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        QVERIFY(!rechnetMitErwarteten(t));
+        QCOMPARE(planrunden(v, t).front().paare, 5);
+        setzePaare(t, 0);
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        QVERIFY(planrunden(v, t).empty());
+    }
+
     void paareJeGruppeFlaecheTurnierRunde()
     {
         Veranstaltung v = veranstaltung({turnier(1, 24)}); // Vorrunde 24, Zwischenrunde 12

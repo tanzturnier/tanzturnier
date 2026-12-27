@@ -3,7 +3,9 @@
 
 #include "assistentvorschlag.h"
 
+#include <QDateTime>
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QTimer>
 
@@ -34,11 +36,13 @@ private:
     void passeHoeheAn(); // Umbruchtexte brauchen je nach Breite mehr Zeilen
     void resizeEvent(QResizeEvent *e) override;
     void showEvent(QShowEvent *e) override;
+    int wunschhoehe() const;
+    QWidget *m_inhalt = nullptr, *m_unten = nullptr;
 
     AssistentAnbindung &m_a;
     QCheckBox *m_an, *m_bilder;
-    QComboBox *m_video, *m_hilfe;
-    QLabel *m_hilfeAus;
+    QComboBox *m_video, *m_hilfe, *m_vorbereitung;
+    QLabel *m_hilfeAus, *m_vorbereitungInfo;
     QWidget *m_bereiche, *m_einrichtung;
     QLabel *m_claude, *m_chatgpt, *m_stand, *m_ort;
     QPushButton *m_verbinden, *m_entfernen, *m_verbindenChatgpt, *m_entfernenChatgpt, *m_wieder, *m_trennen;
@@ -55,6 +59,7 @@ public:
 
 private:
     void zeige();
+    void zeigeVorbereitung(const Vorbereitungsvorschlag &v);
     void zeichneNaechstes();
     void resizeEvent(QResizeEvent *e) override;
     void tue(bool (AssistentAnbindung::*was)(const QString &, QString *), const QString &titel);
@@ -66,6 +71,9 @@ private:
     };
 
     AssistentAnbindung &m_a;
+    QString m_gezeigt;        // Kennung und Zeit des Vorschlags, der zu sehen ist
+    QDateTime m_gezeigtZeit;
+    QElapsedTimer m_getauscht; // läuft, seit der Assistent ihn unter der Hand ausgetauscht hat
     QListWidget *m_liste;
     QLabel *m_name, *m_notiz, *m_angaben, *m_ergebnis, *m_protokoll;
     QWidget *m_bilder;
@@ -77,6 +85,9 @@ private:
     int m_bildbreite = 0;
     std::shared_ptr<const Videovorlage> m_vorher, m_nachher;
 };
+
+// Der ganze Vorschlag als Seite: Prüfung, neue Turniere, Flächen, Zeitplan (HTML, Eingaben maskiert).
+QString vorbereitungsseite(const Veranstaltung &v, const Vorbereitungsvorschlag &x, const Vorbereitungsprobe &p);
 
 // Was sich zwischen Grundlage und Vorschlag unterscheidet, in Sätzen für den Anwender.
 QStringList vorschlagsunterschiede(const Videovorlage &vorher, const Videovorlage &nachher);

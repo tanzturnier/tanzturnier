@@ -57,6 +57,30 @@ bool ausJson(const QJsonObject &o, Videovorschlag &v)
     return true;
 }
 
+QJsonObject json(const Vorbereitungsvorschlag &v)
+{
+    return {{"kennung", v.kennung},
+            {"name", v.name},
+            {"notiz", v.notiz},
+            {"zeit", v.zeit.toString(Qt::ISODate)},
+            {"stand", v.stand == Vorbereitungsvorschlag::Stand::Uebernommen ? "uebernommen" : "offen"},
+            {"inhalt", v.inhalt},
+            {"zugang", v.zugang}};
+}
+
+Vorbereitungsvorschlag vorbereitungAusJson(const QJsonObject &o)
+{
+    Vorbereitungsvorschlag v;
+    v.kennung = o["kennung"].toString();
+    v.name = o["name"].toString();
+    v.notiz = o["notiz"].toString();
+    v.zeit = QDateTime::fromString(o["zeit"].toString(), Qt::ISODate);
+    v.stand = o["stand"].toString() == QLatin1String("uebernommen") ? Vorbereitungsvorschlag::Stand::Uebernommen : Vorbereitungsvorschlag::Stand::Offen;
+    v.inhalt = o["inhalt"].toObject();
+    v.zugang = o["zugang"].toObject();
+    return v;
+}
+
 std::string jetzt() { return QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(); }
 
 } // namespace
@@ -95,6 +119,7 @@ void Vorschlagspeicher::oeffne(const QString &veranstaltungspfad, const QString 
     }
     m_pfad = neu;
     m_alle.clear();
+    m_vorbereitungen.clear();
     m_naechste = 1;
     m_gespeichert = true;
     QFile f(m_pfad);
@@ -108,22 +133,27 @@ void Vorschlagspeicher::oeffne(const QString &veranstaltungspfad, const QString 
     for (const QJsonValue &w : o["videovorschlaege"].toArray())
         if (Videovorschlag v; ausJson(w.toObject(), v))
             m_alle << v;
+    for (const QJsonValue &w : o["vorbereitungen"].toArray())
+        if (const Vorbereitungsvorschlag v = vorbereitungAusJson(w.toObject()); !v.kennung.isEmpty())
+            m_vorbereitungen << v;
 }
 
 void Vorschlagspeicher::speichere()
 {
     if (m_pfad.isEmpty())
         return;
-    if (m_alle.isEmpty()) {
+    if (leer()) {
         QFile::remove(m_pfad);
         return;
     }
-    QJsonArray a;
+    QJsonArray a, b;
     for (const Videovorschlag &v : std::as_const(m_alle))
         a.append(json(v));
+    for (const Vorbereitungsvorschlag &v : std::as_const(m_vorbereitungen))
+        b.append(json(v));
     QSaveFile f(m_pfad);
     m_gespeichert = f.open(QIODevice::WriteOnly)
-        && f.write(QJsonDocument(QJsonObject{{"art", "tanzturnier-assistent"}, {"format", 1}, {"veranstaltung", m_veranstaltung}, {"naechste", m_naechste}, {"videovorschlaege", a}})
+        && f.write(QJsonDocument(QJsonObject{{"art", "tanzturnier-assistent"}, {"format", 1}, {"veranstaltung", m_veranstaltung}, {"naechste", m_naechste}, {"videovorschlaege", a}, {"vorbereitungen", b}})
                        .toJson(QJsonDocument::Compact)) >= 0
         && f.commit();
     if (!m_gespeichert)
@@ -136,18 +166,60 @@ const Videovorschlag *Vorschlagspeicher::finde(const QString &kennung) const
     return it == m_alle.cend() ? nullptr : &*it;
 }
 
+const Vorbereitungsvorschlag *Vorschlagspeicher::findeVorbereitung(const QString &kennung) const
+{
+    const auto it = std::find_if(m_vorbereitungen.cbegin(), m_vorbereitungen.cend(), [&](const Vorbereitungsvorschlag &v) { return v.kennung == kennung; });
+    return it == m_vorbereitungen.cend() ? nullptr : &*it;
+}
+
 int Vorschlagspeicher::offene() const
 {
-    return static_cast<int>(std::count_if(m_alle.begin(), m_alle.end(), [](const Videovorschlag &v) { return v.stand == Videovorschlag::Stand::Offen; }));
+    return static_cast<int>(std::count_if(m_alle.begin(), m_alle.end(), [](const Videovorschlag &v) { return v.stand == Videovorschlag::Stand::Offen; })
+                            + std::count_if(m_vorbereitungen.begin(), m_vorbereitungen.end(), [](const Vorbereitungsvorschlag &v) { return v.stand == Vorbereitungsvorschlag::Stand::Offen; }));
+}
+
+bool Vorschlagspeicher::platz(QString *fehler) const
+{
+    if (offene() < kOffenHoechstens)
+        return true;
+    if (fehler)
+        *fehler = QStringLiteral("Es liegen schon %1 offene Vorschläge vor. Ändere einen davon oder verwirf einen mit vorschlag_verwerfen.").arg(kOffenHoechstens);
+    return false;
+}
+
+void Vorschlagspeicher::kuerze()
+{
+    qsizetype zuviel = m_alle.size() + m_vorbereitungen.size() - offene() - kUebernommenHoechstens;
+    m_alle.removeIf([&zuviel](const Videovorschlag &x) { return x.stand == Videovorschlag::Stand::Uebernommen && zuviel-- > 0; });
+    m_vorbereitungen.removeIf([&zuviel](const Vorbereitungsvorschlag &x) { return x.stand == Vorbereitungsvorschlag::Stand::Uebernommen && zuviel-- > 0; });
+}
+
+bool Vorschlagspeicher::legeAn(Vorbereitungsvorschlag &v, QString *fehler)
+{
+    if (!platz(fehler))
+        return false;
+    v.kennung = QStringLiteral("v%1").arg(m_naechste++);
+    v.zeit = QDateTime::currentDateTime();
+    m_vorbereitungen << v;
+    speichere();
+    return true;
+}
+
+bool Vorschlagspeicher::ersetze(const Vorbereitungsvorschlag &v)
+{
+    const auto it = std::find_if(m_vorbereitungen.begin(), m_vorbereitungen.end(), [&](const Vorbereitungsvorschlag &x) { return x.kennung == v.kennung; });
+    if (it == m_vorbereitungen.end())
+        return false;
+    *it = v;
+    kuerze();
+    speichere();
+    return true;
 }
 
 bool Vorschlagspeicher::legeAn(Videovorschlag &v, QString *fehler)
 {
-    if (offene() >= kOffenHoechstens) {
-        if (fehler)
-            *fehler = QStringLiteral("Es liegen schon %1 offene Vorschläge vor. Ändere einen davon oder verwirf einen mit vorschlag_verwerfen.").arg(kOffenHoechstens);
+    if (!platz(fehler))
         return false;
-    }
     // Jede Änderung schreibt die ganze Datei; große Bilder und Schriften stecken in jedem Vorschlag.
     qsizetype groesse = 0;
     const auto zaehle = [&groesse](const Videovorschlag &x) {
@@ -176,16 +248,14 @@ bool Vorschlagspeicher::ersetze(const Videovorschlag &v)
     if (it == m_alle.end())
         return false;
     *it = v;
-    // Übernommenes bleibt für „Rückgängig“, aber nicht ewig.
-    int zuviel = static_cast<int>(m_alle.size()) - offene() - kUebernommenHoechstens;
-    m_alle.removeIf([&zuviel](const Videovorschlag &x) { return x.stand == Videovorschlag::Stand::Uebernommen && zuviel-- > 0; });
+    kuerze();
     speichere();
     return true;
 }
 
 bool Vorschlagspeicher::entferne(const QString &kennung)
 {
-    const bool weg = m_alle.removeIf([&](const Videovorschlag &v) { return v.kennung == kennung; }) > 0;
+    const bool weg = m_alle.removeIf([&](const Videovorschlag &v) { return v.kennung == kennung; }) + m_vorbereitungen.removeIf([&](const Vorbereitungsvorschlag &v) { return v.kennung == kennung; }) > 0;
     if (weg)
         speichere();
     return weg;

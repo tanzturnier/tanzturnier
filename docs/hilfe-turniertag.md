@@ -80,11 +80,11 @@ Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Rund
 
 Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
 
-## Digis: Runde freigeben und Probleme lösen
+## Digis: PINs freigeben und Probleme lösen
 
-Damit Wertungsrichter auf einem Tablet oder Handy werten können, gehen Sie im „Ablauf“ bis „Wertungen erfassen“ und wechseln dann in den Reiter „Digis“. Dort wählen Sie „Runde freigeben“. Bei absoluter Wertung (AJS, die Punktwertung der WDSF) wird jeder Tanz einzeln freigegeben. „PINs freigeben“ zeigt das Turnier schon vorher in der App, damit sich die Wertungsrichter anmelden können.
+Damit Wertungsrichter auf einem Tablet oder Handy werten können, wechseln Sie in den Reiter „Digis“ und klicken auf „PINs freigeben“. Das genügt einmal je Turnier. Die Wertungsrichter können sich dann anmelden, und jede Runde öffnet sich auf den Geräten von selbst, sobald der „Ablauf“ bei „Wertungen erfassen“ steht. Bei absoluter Wertung (AJS, die Punktwertung der WDSF) öffnet sich so nur der erste Tanz; die weiteren geben Sie mit „Tanz freigeben“ einzeln frei.
 
-Ist „Runde freigeben“ grau, steht der Grund in der Zeile darunter. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. Steht dort „Runde geändert – erneut freigeben“, geben Sie die Runde noch einmal frei.
+Öffnet sich eine Runde nicht, steht der Grund in der Zeile unter den Knöpfen. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“, oder die PINs sind nicht freigegeben. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. „PINs freigeben“ ist grau, wenn der Webserver nicht läuft oder das Turnier abgeschlossen ist. Mit „PIN-Freigabe zurücknehmen“ schließen Sie die Geräte wieder; abgegebene Bögen bleiben erhalten.
 
 Findet ein Gerät keine Verbindung, klicken Sie auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn mit „Bogen korrigieren …“.
 

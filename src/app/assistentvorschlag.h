@@ -4,6 +4,7 @@
 // Sie liegen in „<name>.assistent“ neben der Veranstaltungsdatei und überstehen einen Neustart.
 #pragma once
 
+#include "assistentvorbereitung.h"
 #include "videovorlage.h"
 
 #include <QDateTime>
@@ -41,17 +42,26 @@ public:
 
     const QList<Videovorschlag> &alle() const { return m_alle; }
     const Videovorschlag *finde(const QString &kennung) const;
+    const QList<Vorbereitungsvorschlag> &vorbereitungen() const { return m_vorbereitungen; }
+    const Vorbereitungsvorschlag *findeVorbereitung(const QString &kennung) const;
+    // Beide Arten zusammen: Nummern und Obergrenzen gelten gemeinsam.
+    bool leer() const { return m_alle.isEmpty() && m_vorbereitungen.isEmpty(); }
     int offene() const;
     bool legeAn(Videovorschlag &v, QString *fehler); // vergibt die Kennung
-    bool ersetze(const Videovorschlag &v);           // speichert
+    bool legeAn(Vorbereitungsvorschlag &v, QString *fehler);
+    bool ersetze(const Videovorschlag &v); // speichert
+    bool ersetze(const Vorbereitungsvorschlag &v);
     bool entferne(const QString &kennung);
     bool gespeichert() const { return m_gespeichert; } // false: Ordner nicht beschreibbar
 
 private:
     void speichere();
+    bool platz(QString *fehler) const;
+    void kuerze(); // Übernommenes bleibt für „Rückgängig“, aber nicht ewig
 
     QString m_pfad, m_veranstaltung;
     QList<Videovorschlag> m_alle;
+    QList<Vorbereitungsvorschlag> m_vorbereitungen;
     int m_naechste = 1;
     bool m_gespeichert = true;
 };

@@ -92,7 +92,7 @@ ctest --preset windows
 - `docs/offene-punkte.md`: offene Fragen und nächste Schritte
 - `docs/diagnose.md`: Fehlerberichte, Verbindungsprüfung und Fernwartung, einmalige Einrichtung
 - `docs/hilfe-turniertag.md`: ein Turnier Schritt für Schritt durchführen, was den nächsten Schritt sperrt
-- `docs/assistent.md`: KI-Assistent einrichten, Fragen stellen, Videovorlagen vorschlagen lassen, Datenschutz, Prüfstand
+- `docs/assistent.md`: KI-Assistent einrichten, Fragen stellen, Turniere und Zeitplan aus einer Ausschreibung vorschlagen lassen, Videovorlagen, Datenschutz, Prüfstand
 - `docs/videoausgabe.md`: Einblendungen für Livestream und Saalbild (linke Leiste „Videoausgabe“ oder Menü „Turnier → Videoausgabe …“)
 
 ## Lizenz und Support

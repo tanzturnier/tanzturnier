@@ -34,7 +34,7 @@ const QList<Datei> &kAbschnitte()
                           "Fernsteuerung mit dem Stream Deck", "Schutz vor vorzeitiger Veröffentlichung"}},
         {"testmodus", {"Testmodus", "Demo-Veranstaltung mitten im Turniertag"}},
         {"diagnose", {"Was die Leute vor Ort tun"}},
-        {"assistent", {"KI-Assistent", "Was der Assistent sieht und darf", "Einrichten", "Mit ChatGPT verbinden", "Eine Vorlage bestellen", "Fragen zur Bedienung stellen", "Wenn etwas nicht geht"}},
+        {"assistent", {"KI-Assistent", "Was der Assistent sieht und darf", "Einrichten", "Mit ChatGPT verbinden", "Turniere aus der Ausschreibung anlegen", "Eine Vorlage bestellen", "Fragen zur Bedienung stellen", "Wenn etwas nicht geht"}},
     };
     return d;
 }

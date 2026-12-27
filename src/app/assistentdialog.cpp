@@ -1,12 +1,16 @@
 #include "assistentdialog.h"
 
 #include "assistentanbindung.h"
+#include "anzeigenamen.h"
 #include "assistenteinrichtung.h"
+#include "assistentschutz.h"
 #include "hauptfenster.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 #include "videoausgabe.h"
 #include "vorlagenprobe.h"
+#include "kern/begriffe.h"
 #include "assistent/bruecke.h"
 
 #include <QCheckBox>
@@ -19,12 +23,14 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QScrollArea>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -60,16 +66,27 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     setWindowTitle(tr("KI-Assistent"));
     setMinimumWidth(560);
     resize(660, 560);
-    auto *l = new QVBoxLayout(this);
+    // Rollbar, damit alles auch auf einen Bildschirm mit 768 Zeilen passt; „Schließen“ bleibt stehen.
+    auto *aussen = new QVBoxLayout(this);
+    aussen->setContentsMargins(0, 0, 0, 0);
+    auto *rolle = new QScrollArea;
+    rolle->setFrameShape(QFrame::NoFrame);
+    rolle->setWidgetResizable(true);
+    rolle->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto *inhalt = new QWidget;
+    rolle->setWidget(inhalt);
+    m_inhalt = inhalt;
+    aussen->addWidget(rolle, 1);
+    auto *l = new QVBoxLayout(inhalt);
     l->addWidget(absatz(tr("Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht "
-                           "weitergeht, oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.")));
+                           "weitergeht, geben ihm eine Ausschreibung oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.")));
     m_an = new QCheckBox(tr("KI-Assistent erlauben"));
     m_an->setObjectName(QStringLiteral("assistentAn"));
     l->addWidget(m_an);
     l->addWidget(absatz(tr("An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, "
-                           "Regelwerk, Beginn und Runde der Turniere, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.")));
+                           "Regelwerk, Beginn und Runde der Turniere, der Zeitplan, die Größe der Flächen, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.")));
     l->addWidget(absatz(tr("Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: "
-                           "Schreiben Sie dort keine Namen hinein.")));
+                           "Schreiben Sie dort keine Namen hinein, und löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie einfügen.")));
     l->addWidget(absatz(tr("Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab."), Farbrolle::Gedaempft));
 
     auto *bereiche = new QGroupBox(tr("1. Wobei darf er helfen?"));
@@ -84,6 +101,16 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     m_hilfeAus = absatz(tr("So kann er nicht nachsehen, warum es im Turnier nicht weitergeht. Wählen Sie dafür „nur ansehen und erklären“."), Farbrolle::Wartet);
     m_hilfeAus->setObjectName(QStringLiteral("assistentHilfeAus"));
     f->addRow(QString(), m_hilfeAus);
+    m_vorbereitung = new QComboBox;
+    m_vorbereitung->setObjectName(QStringLiteral("assistentVorbereitung"));
+    m_vorbereitung->addItem(tr("nicht"), static_cast<int>(Assistentstufe::Aus));
+    m_vorbereitung->addItem(tr("nur ansehen und erklären"), static_cast<int>(Assistentstufe::Lesen));
+    m_vorbereitung->addItem(tr("ansehen und Vorschläge machen"), static_cast<int>(Assistentstufe::Vorschlagen));
+    m_vorbereitung->setToolTip(tr("Er macht aus einer Ausschreibung einen Vorschlag für Turniere, Flächen und Zeitplan. Vorhandene Turniere ändert er nicht, Meldungen und Personen sieht er nicht."));
+    f->addRow(tr("Turniere und Zeitplan vorbereiten:"), m_vorbereitung);
+    m_vorbereitungInfo = absatz(QString(), Farbrolle::Wartet);
+    m_vorbereitungInfo->setObjectName(QStringLiteral("assistentVorbereitungInfo"));
+    f->addRow(QString(), m_vorbereitungInfo);
     m_video = new QComboBox;
     m_video->setObjectName(QStringLiteral("assistentVideo"));
     m_video->addItem(tr("nicht"), static_cast<int>(Assistentstufe::Aus));
@@ -154,11 +181,16 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     auto *zu = new QDialogButtonBox(QDialogButtonBox::Close);
     zu->button(QDialogButtonBox::Close)->setText(tr("Schließen"));
     connect(zu, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    l->addWidget(zu);
+    m_unten = zu;
+    auto *unten = new QHBoxLayout;
+    unten->setContentsMargins(11, 0, 11, 11);
+    unten->addWidget(zu);
+    aussen->addLayout(unten);
 
     connect(m_an, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
     connect(m_bilder, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
     connect(m_hilfe, &QComboBox::activated, this, &AssistentDialog::uebernimm);
+    connect(m_vorbereitung, &QComboBox::activated, this, &AssistentDialog::uebernimm);
     connect(m_video, &QComboBox::activated, this, &AssistentDialog::uebernimm);
     connect(m_verbinden, &QPushButton::clicked, this, &AssistentDialog::verbindeClaude);
     connect(m_entfernen, &QPushButton::clicked, this, &AssistentDialog::entferneClaude);
@@ -177,7 +209,13 @@ void AssistentDialog::aktualisiere()
     m_bilder->setChecked(r.bilder);
     m_video->setCurrentIndex(std::max(0, m_video->findData(static_cast<int>(r.video))));
     m_hilfe->setCurrentIndex(std::max(0, m_hilfe->findData(static_cast<int>(r.hilfe))));
+    m_vorbereitung->setCurrentIndex(std::max(0, m_vorbereitung->findData(static_cast<int>(r.vorbereitung))));
     m_hilfeAus->setVisible(r.an && r.hilfe == Assistentstufe::Aus);
+    const bool bestellen = r.vorbereitung == Assistentstufe::Vorschlagen;
+    m_vorbereitungInfo->setVisible(r.an);
+    m_vorbereitungInfo->setText(bestellen ? tr("Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort. Der Assistent hilft dann beim Zeitplan.")
+                                          : tr("So kann er aus einer Ausschreibung keine Turniere vorschlagen. Wählen Sie dafür „ansehen und Vorschläge machen“."));
+    setzeTextrolle(m_vorbereitungInfo, bestellen ? Farbrolle::Gedaempft : Farbrolle::Wartet);
     m_bereiche->setEnabled(r.an);
     m_einrichtung->setEnabled(r.an);
     m_bilder->setEnabled(r.video != Assistentstufe::Aus);
@@ -215,7 +253,7 @@ void AssistentDialog::aktualisiere()
 #endif
     m_claude->setText(dateien.isEmpty() ? tr("Claude Desktop ist auf diesem Rechner nicht eingerichtet. Installieren Sie es von claude.ai/download, starten Sie es einmal und öffnen Sie dann dieses Fenster neu.")
                       : unlesbar        ? tr("Die Einstellungsdatei von Claude Desktop ist nicht lesbar. Tanzturnier ändert sie deshalb nicht.")
-                      : drin && verbunden ? tr("Claude Desktop ist eingerichtet. Hier ist nichts mehr zu tun.")
+                      : drin && verbunden ? tr("Claude Desktop ist eingerichtet. Nach jedem Neustart von Tanzturnier werden Sie einmal gefragt, ob es sich verbinden darf.")
                       : drin            ? tr("Claude Desktop kennt Tanzturnier jetzt. Starten Sie es neu, dann fragt Tanzturnier nach, ob Sie die Verbindung zulassen.") + QLatin1Char(' ') + beenden
                       : woanders        ? tr("Claude Desktop kennt Tanzturnier noch von einem anderen Ort. Verbinden Sie es neu.")
                                         : tr("Claude Desktop ist installiert, kennt Tanzturnier aber noch nicht."));
@@ -257,6 +295,9 @@ void AssistentDialog::aktualisiere()
             t += QLatin1Char('\n') + tr("Öffnen Sie jetzt die Veranstaltung, um die es geht.");
         if (m_a.veranstaltungOffen() && r.hilfe != Assistentstufe::Aus)
             t += QLatin1Char('\n') + tr("Fragen Sie dort zum Beispiel: „Warum kann ich in Tanzturnier die Runde nicht starten?“");
+        if (m_a.veranstaltungOffen() && r.vorbereitung == Assistentstufe::Vorschlagen)
+            t += QLatin1Char('\n') + tr("Für die Vorbereitung fügen Sie dort Ihre Ausschreibung ohne Namen und Telefonnummern ein und schreiben dazu: „Leg daraus in Tanzturnier die Turniere und einen Zeitplan an.“ "
+                                         "Sagen Sie auch, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Der Vorschlag erscheint unter „Hilfe → Vorschläge des Assistenten …“.");
         if (m_a.veranstaltungOffen() && r.video == Assistentstufe::Vorschlagen)
             t += QLatin1Char('\n') + tr("Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in "
                                          "Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.");
@@ -278,11 +319,18 @@ void AssistentDialog::passeHoeheAn()
 {
     for (QWidget *w : findChildren<QWidget *>()) // auch in den Feldern, sonst zählt der alte Text
         w->updateGeometry();
-    layout()->activate();
-    const int h = layout()->totalHeightForWidth(width());
-    setMinimumHeight(h);
-    if (height() < h)
+    if (const int h = wunschhoehe(); height() < h)
         resize(width(), h);
+}
+
+// So hoch wie der Inhalt, aber nicht höher als der Bildschirm; der Rest lässt sich rollen.
+int AssistentDialog::wunschhoehe() const
+{
+    m_inhalt->layout()->activate();
+    layout()->activate();
+    const int h = m_inhalt->layout()->totalHeightForWidth(width()) + m_unten->sizeHint().height() + 11;
+    const int platz = screen() ? screen()->availableGeometry().height() - 60 : h; // Titelleiste
+    return std::min(h, std::max(400, platz));
 }
 
 void AssistentDialog::resizeEvent(QResizeEvent *e)
@@ -296,7 +344,7 @@ void AssistentDialog::showEvent(QShowEvent *e)
 {
     QDialog::showEvent(e);
     if (!e->spontaneous())
-        resize(width(), layout()->totalHeightForWidth(width()));
+        resize(width(), wunschhoehe());
 }
 
 void AssistentDialog::uebernimm()
@@ -307,6 +355,7 @@ void AssistentDialog::uebernimm()
     r.an = m_an->isChecked();
     r.bilder = m_bilder->isChecked();
     r.video = static_cast<Assistentstufe>(m_video->currentData().toInt());
+    r.vorbereitung = static_cast<Assistentstufe>(m_vorbereitung->currentData().toInt());
     r.hilfe = static_cast<Assistentstufe>(m_hilfe->currentData().toInt());
     if (QString f; !m_a.setzeRechte(r, true, &f))
         Systemmeldung::warning(this, tr("KI-Assistent"), f);
@@ -442,6 +491,122 @@ QList<Videobild> betroffeneEinblendungen(const Videovorlage &vorher, const Video
     return l;
 }
 
+// --- Vorbereitung ----------------------------------------------------------------
+
+QString vorbereitungsseite(const Veranstaltung &v, const Vorbereitungsvorschlag &x, const Vorbereitungsprobe &p)
+{
+    using Art = Vorbereitungsbefund::Art;
+    const auto sicher = [](const QString &t) { return t.toHtmlEscaped(); };
+    const auto kopf = [&](const QString &t) { return QStringLiteral("<h3>%1</h3>").arg(sicher(t)); };
+    const auto tag = [](const QString &iso) { return QLocale(anzeigeLocale()).toString(QDate::fromString(iso, Qt::ISODate), QStringLiteral("ddd dd.MM.yyyy")); };
+    const auto zeile = [&](const QStringList &felder, const char *art = "td") {
+        QString s = QStringLiteral("<tr>");
+        for (const QString &f : felder)
+            s += QStringLiteral("<%1 align=\"left\" valign=\"top\" style=\"padding:2px 14px 2px 0\">%2</%1>").arg(QLatin1String(art), sicher(f));
+        return s + QStringLiteral("</tr>");
+    };
+    // Spalten, in denen nirgends etwas steht, fallen weg.
+    const auto tabelle = [&](QStringList spalten, QList<QStringList> zeilen) {
+        for (qsizetype i = spalten.size() - 1; i >= 0; --i)
+            if (std::all_of(zeilen.cbegin(), zeilen.cend(), [i](const QStringList &z) { return z.at(i).isEmpty() || z.at(i) == QStringLiteral("–"); })) {
+                spalten.removeAt(i);
+                for (QStringList &z : zeilen)
+                    z.removeAt(i);
+            }
+        QString s = QStringLiteral("<table cellspacing=\"0\">") + zeile(spalten, "th");
+        for (const QStringList &z : std::as_const(zeilen))
+            s += zeile(z);
+        return s + QStringLiteral("</table>");
+    };
+    const bool offen = x.stand == Vorbereitungsvorschlag::Stand::Offen;
+    QString s;
+    const auto punkte = [&](const QString &titel, const QStringList &l, Farbrolle rolle) {
+        if (l.isEmpty())
+            return;
+        s += QStringLiteral("<h3 style=\"color:%1\">%2</h3><ul>").arg(farbe(rolle).name(), sicher(titel));
+        for (const QString &t : l)
+            s += QStringLiteral("<li>%1</li>").arg(sicher(t));
+        s += QStringLiteral("</ul>");
+    };
+    if (offen) {
+        if (p.fehler.isEmpty())
+            s += QStringLiteral("<p>%1</p>").arg(sicher(VorschlagDialog::tr("Vergleichen Sie alles mit der Ausschreibung. Ob der Assistent eine Klasse oder eine Uhrzeit verwechselt hat, kann Tanzturnier nicht erkennen. "
+                                                                             "„Übernehmen“ legt alles auf einmal an; was schon da ist, bleibt unverändert.")));
+        const auto befunde = [&](Art a) {
+            QStringList l;
+            for (const Vorbereitungsbefund &b : p.befunde)
+                if (b.art == a)
+                    l << (b.wer.isEmpty() ? QString() : b.wer + QStringLiteral(": ")) + b.text + (b.fundstelle.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(b.fundstelle));
+            return l;
+        };
+        punkte(VorschlagDialog::tr("So nicht zu übernehmen"), p.fehler, Farbrolle::Fehler);
+        punkte(VorschlagDialog::tr("Verstößt gegen das Regelwerk"), befunde(Art::Verstoss), Farbrolle::Fehler);
+        QStringList fragen;
+        for (const QJsonValue &f : x.inhalt["offene_fragen"].toArray())
+            fragen << saubererText(f.toString(), 300);
+        punkte(VorschlagDialog::tr("Offene Fragen des Assistenten"), fragen, Farbrolle::Wartet);
+        punkte(VorschlagDialog::tr("Fehlt oder ist unklar"), befunde(Art::Unklar), Farbrolle::Wartet);
+        punkte(VorschlagDialog::tr("Hinweise"), befunde(Art::Hinweis), Farbrolle::Gedaempft);
+    }
+    const QJsonObject neu = offen ? (p.fehler.isEmpty() ? zugangAus(p) : QJsonObject()) : x.zugang;
+    const Veranstaltung &stand = offen ? p.danach : v;
+    const auto flaeche = [&](int id) {
+        const auto it = std::find_if(stand.flaechen.begin(), stand.flaechen.end(), [id](const Flaeche &f) { return f.id == id; });
+        return it == stand.flaechen.end() ? QStringLiteral("–") : QString::fromStdString(it->kuerzel);
+    };
+    const auto oder = [](const QString &t) { return t.isEmpty() ? QStringLiteral("–") : t; };
+    if (const QJsonArray l = neu["turniere"].toArray(); !l.isEmpty()) {
+        QList<QStringList> z;
+        QStringList legende; // was die Kürzel heißen
+        const auto merke = [&legende](const QString &kurz, const QString &lang) {
+            if (const QString x = kurz + QStringLiteral(" = ") + lang; !kurz.isEmpty() && !lang.isEmpty() && kurz != lang && !legende.contains(x))
+                legende << x;
+        };
+        for (const QJsonValue &t : l) {
+            const auto it = std::find_if(stand.turniere.begin(), stand.turniere.end(), [id = t["id"].toInt()](const Turnier &y) { return y.id == id; });
+            const Wettbewerbsart *wa = it == stand.turniere.end() ? nullptr : regelnDesTurniers(stand, *it).wettbewerbsart(it->wettbewerbsart);
+            if (wa)
+                for (const Turnierform &form : wa->turnierformen)
+                    if (form.kuerzel == it->turnierform)
+                        merke(t["turnierform"].toString(), kernText(form.name));
+            QStringList taenze;
+            for (const QJsonValue &tanz : t["taenze"].toArray()) {
+                const QString lang = kernText(tanz.toString()), kurz = QString::fromStdString(tanzkuerzel(tanz.toString().toStdString()));
+                taenze << (kurz.isEmpty() ? lang : kurz);
+                merke(kurz, lang);
+            }
+            QStringList was{t["startgruppe"].toString(), t["startklasse"].toString(), t["turnierart"].toString()};
+            was.removeAll(QString());
+            z << QStringList{tag(t["datum"].toString()), oder(t["uhrzeit"].toString()), was.join(QLatin1Char(' ')), oder(t["titel"].toString()), t["turnierform"].toString(), taenze.join(QStringLiteral(", ")),
+                        flaeche(t["flaeche"].toInt()), t["erwartetePaare"].toInt() ? QString::number(t["erwartetePaare"].toInt()) : QStringLiteral("–"), oder(t["zulassung"].toString())};
+        }
+        s += kopf(VorschlagDialog::tr("Neue Turniere (%1)").arg(l.size()))
+            + tabelle({VorschlagDialog::tr("Tag"), VorschlagDialog::tr("Beginn"), VorschlagDialog::tr("Turnier"), VorschlagDialog::tr("Eigener Titel"), VorschlagDialog::tr("Form"), VorschlagDialog::tr("Tänze"),
+                       VorschlagDialog::tr("Fläche"), VorschlagDialog::tr("Erwartete Paare"), VorschlagDialog::tr("Zulassung")}, z);
+        if (!legende.isEmpty())
+            s += QStringLiteral("<p style=\"color:%1\">%2</p>").arg(farbe(Farbrolle::Gedaempft).name(), sicher(legende.join(QStringLiteral(", "))));
+    }
+    if (const QJsonArray l = neu["flaechen"].toArray(); !l.isEmpty()) {
+        QList<QStringList> z;
+        const QLocale o = anzeigeLocale();
+        for (const QJsonValue &t : l)
+            z << QStringList{t["kuerzel"].toString(), oder(t["belag"].toString()), t["laenge"].toDouble() > 0 ? QStringLiteral("%1 × %2 m").arg(o.toString(t["laenge"].toDouble()), o.toString(t["breite"].toDouble())) : QStringLiteral("–"),
+                        t["maxPaare"].toInt() ? QString::number(t["maxPaare"].toInt()) : QStringLiteral("–")};
+        s += kopf(VorschlagDialog::tr("Neue Flächen (%1)").arg(l.size()))
+            + tabelle({VorschlagDialog::tr("Kürzel"), VorschlagDialog::tr("Belag"), VorschlagDialog::tr("Größe"), VorschlagDialog::tr("Höchstens Paare zugleich")}, z);
+    }
+    if (offen)
+        for (const Vorbereitungstag &t : p.tage) {
+            QList<QStringList> z;
+            const auto uhr = [](const std::string &iso) { return iso.size() >= 16 ? QString::fromStdString(iso.substr(11, 5)) : QStringLiteral("–"); };
+            for (const Vorbereitungszeile &y : t.zeilen)
+                z << QStringList{uhr(y.beginn), uhr(y.ende), y.titel, y.paare ? (y.erwartet ? VorschlagDialog::tr("etwa %1") : QStringLiteral("%1")).arg(y.paare) : QString(), y.runden};
+            s += kopf((t.ergaenzt ? VorschlagDialog::tr("Zeitplan %1, Fläche %2, hinter dem vorhandenen Plan") : VorschlagDialog::tr("Zeitplan %1, Fläche %2")).arg(tag(t.tag), t.flaeche))
+                + tabelle({VorschlagDialog::tr("Von"), VorschlagDialog::tr("Bis"), VorschlagDialog::tr("Was"), VorschlagDialog::tr("Paare"), VorschlagDialog::tr("Runden")}, z);
+        }
+    return s;
+}
+
 // --- Vorschläge ---------------------------------------------------------------------
 
 VorschlagDialog::VorschlagDialog(AssistentAnbindung &a, QWidget *eltern) : QDialog(eltern), m_a(a)
@@ -489,7 +654,6 @@ VorschlagDialog::VorschlagDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     m_uebernehmen = new QPushButton(tr("Übernehmen"));
     m_uebernehmen->setObjectName(QStringLiteral("vorschlagUebernehmen"));
     m_uebernehmen->setProperty("hauptaktion", true);
-    m_uebernehmen->setToolTip(tr("Nimmt den Vorschlag als neue Videovorlage auf. Vorhandene Vorlagen und die Videoausgabe bleiben, wie sie sind."));
     m_editor = new QPushButton(tr("Übernehmen und im Editor öffnen"));
     m_editor->setObjectName(QStringLiteral("vorschlagEditor"));
     m_logo = new QPushButton(tr("Logo wählen …"));
@@ -534,6 +698,14 @@ VorschlagDialog::VorschlagDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
             Systemmeldung::warning(this, tr("Logo wählen"), f);
     });
     connect(m_verwerfen, &QPushButton::clicked, this, [this] {
+        if (const Vorbereitungsvorschlag *x = m_a.vorschlaege().findeVorbereitung(gewaehlt())) {
+            const QString k = x->kennung;
+            if (x->stand == Vorbereitungsvorschlag::Stand::Uebernommen
+                    ? Systemmeldung::bestaetige(this, tr("Aus der Liste nehmen"), tr("Die übernommenen Turniere, Flächen und der Zeitplan bleiben. „Rückgängig“ geht danach nicht mehr."), tr("Aus der Liste nehmen"))
+                    : Systemmeldung::bestaetige(this, tr("Vorschlag verwerfen"), tr("Der Vorschlag „%1“ wird gelöscht.").arg(x->name), tr("Verwerfen")))
+                m_a.verwirf(k);
+            return;
+        }
         const Videovorschlag *v = m_a.vorschlaege().finde(gewaehlt());
         if (!v)
             return;
@@ -557,14 +729,24 @@ void VorschlagDialog::aktualisiere(const QString &kennung)
     {
         const QSignalBlocker sperre(m_liste);
         m_liste->clear();
-        const auto &alle = m_a.vorschlaege().alle();
-        for (qsizetype i = alle.size() - 1; i >= 0; --i) { // neueste oben
-            const Videovorschlag &v = alle.at(i);
-            auto *z = new QListWidgetItem(v.name + QLatin1Char('\n')
-                                          + (v.stand == Videovorschlag::Stand::Uebernommen ? tr("übernommen") : tr("offen, %1").arg(v.zeit.toString(QStringLiteral("HH:mm")))));
-            z->setData(Qt::UserRole, v.kennung);
+        struct Eintrag {
+            QString kennung, text;
+        };
+        QList<Eintrag> alle;
+        const auto dazu = [&alle](const auto &v, const QString &art, bool uebernommen) {
+            alle << Eintrag{v.kennung, v.name + QLatin1Char('\n') + art + QStringLiteral(" · ") + (uebernommen ? tr("übernommen") : tr("offen, %1").arg(v.zeit.toString(QStringLiteral("HH:mm"))))};
+        };
+        for (const Videovorschlag &v : m_a.vorschlaege().alle())
+            dazu(v, tr("Video"), v.stand == Videovorschlag::Stand::Uebernommen);
+        for (const Vorbereitungsvorschlag &v : m_a.vorschlaege().vorbereitungen())
+            dazu(v, tr("Vorbereitung"), v.stand == Vorbereitungsvorschlag::Stand::Uebernommen);
+        // Neueste oben; die Nummern zählen über beide Arten.
+        std::stable_sort(alle.begin(), alle.end(), [](const Eintrag &a, const Eintrag &b) { return std::pair(a.kennung.size(), a.kennung) > std::pair(b.kennung.size(), b.kennung); });
+        for (const Eintrag &e : std::as_const(alle)) {
+            auto *z = new QListWidgetItem(e.text);
+            z->setData(Qt::UserRole, e.kennung);
             m_liste->addItem(z);
-            if (v.kennung == wahl)
+            if (e.kennung == wahl)
                 m_liste->setCurrentItem(z);
         }
         if (!m_liste->currentItem() && m_liste->count())
@@ -585,10 +767,24 @@ void VorschlagDialog::aktualisiere(const QString &kennung)
 
 void VorschlagDialog::zeige()
 {
+    {
+        const QString k = gewaehlt();
+        const auto *a = m_a.vorschlaege().finde(k);
+        const auto *b = m_a.vorschlaege().findeVorbereitung(k);
+        const QDateTime zeit = a ? a->zeit : b ? b->zeit : QDateTime();
+        // Unter der Hand getauscht, nicht vom Menschen gewählt: Ein Klick darf nicht den Falschen treffen.
+        if (isVisible() && !m_gezeigt.isEmpty() && (k == m_gezeigt ? zeit != m_gezeigtZeit : !m_a.vorschlaege().finde(m_gezeigt) && !m_a.vorschlaege().findeVorbereitung(m_gezeigt)))
+            m_getauscht.start();
+        m_gezeigt = k;
+        m_gezeigtZeit = zeit;
+    }
     m_zeichner.stop();
     m_paare.clear();
     delete m_bilder->layout();
     qDeleteAll(m_bilder->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly));
+    if (const Vorbereitungsvorschlag *x = m_a.vorschlaege().findeVorbereitung(gewaehlt()))
+        return zeigeVorbereitung(*x);
+    m_uebernehmen->setToolTip(tr("Nimmt den Vorschlag als neue Videovorlage auf. Vorhandene Vorlagen und die Videoausgabe bleiben, wie sie sind."));
     const Videovorschlag *v = m_a.vorschlaege().finde(gewaehlt());
     const bool offen = v && v->stand == Videovorschlag::Stand::Offen, frei = !m_a.nurAnsicht();
     for (QPushButton *b : {m_uebernehmen, m_editor, m_logo}) {
@@ -650,6 +846,42 @@ void VorschlagDialog::zeige()
         m_zeichner.start();
 }
 
+void VorschlagDialog::zeigeVorbereitung(const Vorbereitungsvorschlag &v)
+{
+    auto *fenster = qobject_cast<Hauptfenster *>(parentWidget());
+    const bool offen = v.stand == Vorbereitungsvorschlag::Stand::Offen, frei = !m_a.nurAnsicht();
+    const Vorbereitungsprobe p = offen ? pruefeVorbereitung(fenster->veranstaltung(), v.inhalt, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()) : Vorbereitungsprobe{};
+    for (QWidget *w : std::initializer_list<QWidget *>{m_editor, m_logo, m_video, m_lang, m_angaben})
+        w->setVisible(false);
+    m_uebernehmen->setVisible(offen);
+    m_uebernehmen->setEnabled(offen && frei && p.fehler.isEmpty());
+    m_uebernehmen->setToolTip(tr("Legt alles aus diesem Vorschlag an. Vorhandene Turniere, Flächen und der bisherige Zeitplan bleiben, wie sie sind."));
+    m_rueckgaengig->setVisible(!offen);
+    m_rueckgaengig->setEnabled(frei);
+    m_verwerfen->setText(offen ? tr("Verwerfen") : tr("Aus der Liste nehmen"));
+    m_verwerfen->setEnabled(frei);
+    m_name->setText(v.name);
+    m_notiz->setVisible(!v.notiz.isEmpty());
+    m_notiz->setText(tr("Der Assistent schreibt: %1").arg(v.notiz));
+    const int verstoesse = p.zahl(Vorbereitungsbefund::Art::Verstoss), unklar = p.zahl(Vorbereitungsbefund::Art::Unklar) + static_cast<int>(v.inhalt["offene_fragen"].toArray().size());
+    m_ergebnis->setVisible(true);
+    m_ergebnis->setText(!offen                 ? tr("Übernommen. Sie finden alles unter „Turniere“ und „Zeitplan“. „Rückgängig“ nimmt es wieder heraus, solange niemand etwas daran geändert hat.")
+                        : !p.fehler.isEmpty()  ? tr("Der Vorschlag passt nicht mehr zum Stand der Veranstaltung. Bitten Sie den Assistenten um einen neuen.")
+                        : verstoesse           ? tr("Der Vorschlag verstößt gegen das Regelwerk (siehe unten). Schreiben Sie dem Assistenten in Ihrem KI-Programm, was er ändern soll; er ersetzt diesen Vorschlag dann.")
+                        : unklar               ? tr("Etwas ist noch offen (siehe unten). Antworten Sie dem Assistenten in Ihrem KI-Programm, dann ersetzt er diesen Vorschlag. Sie können auch jetzt übernehmen und es danach selbst ändern.")
+                                               : tr("Bei der Prüfung gegen das Regelwerk ist nichts aufgefallen."));
+    setzeTextrolle(m_ergebnis, !offen ? Farbrolle::Erfolg : !p.fehler.isEmpty() || verstoesse ? Farbrolle::Fehler : unklar ? Farbrolle::Wartet : Farbrolle::Hinweis);
+    auto *l = new QVBoxLayout(m_bilder);
+    auto *seite = new QLabel(vorbereitungsseite(fenster->veranstaltung(), v, p));
+    seite->setObjectName(QStringLiteral("vorbereitungsseite"));
+    seite->setTextFormat(Qt::RichText);
+    seite->setWordWrap(true);
+    seite->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    seite->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    l->addWidget(seite);
+    l->addStretch(1);
+}
+
 void VorschlagDialog::resizeEvent(QResizeEvent *e)
 {
     QDialog::resizeEvent(e);
@@ -682,7 +914,24 @@ void VorschlagDialog::tue(bool (AssistentAnbindung::*was)(const QString &, QStri
 
 void VorschlagDialog::uebernimm(bool imEditor)
 {
-    if (QString f; !m_a.uebernimm(gewaehlt(), imEditor, &f))
+    // Gemerkt wird, was zu sehen war: Während der Rückfrage kann der Assistent den Vorschlag ersetzen oder verwerfen.
+    const QString kennung = m_gezeigt;
+    const QDateTime gesehen = m_gezeigtZeit;
+    if (m_getauscht.isValid() && m_getauscht.elapsed() < 1000) {
+        Systemmeldung::warning(this, tr("Übernehmen"), tr("Der Assistent hat diesen Vorschlag gerade geändert. Übernommen wurde nichts. Sehen Sie ihn sich noch einmal an."));
+        return;
+    }
+    if (const Vorbereitungsvorschlag *x = m_a.vorschlaege().findeVorbereitung(kennung)) {
+        const auto p = pruefeVorbereitung(qobject_cast<Hauptfenster *>(parentWidget())->veranstaltung(), x->inhalt, {});
+        QStringList fragen = p.rueckfragen;
+        if (const int n = p.zahl(Vorbereitungsbefund::Art::Verstoss))
+            fragen.prepend(tr("Verstöße gegen das Regelwerk: %1.").arg(n));
+        if (!fragen.isEmpty() && p.fehler.isEmpty()
+            && !Systemmeldung::bestaetige(this, tr("Übernehmen"),
+                                          fragen.join(QStringLiteral("\n\n")) + QStringLiteral("\n\n") + tr("Trotzdem übernehmen? „Rückgängig“ geht nur, solange niemand etwas daran geändert hat."), tr("Übernehmen")))
+            return;
+    }
+    if (QString f; !m_a.uebernimm(kennung, imEditor, &f, gesehen))
         Systemmeldung::warning(this, tr("Übernehmen"), f);
 }
 

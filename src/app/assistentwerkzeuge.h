@@ -1,4 +1,5 @@
-// Werkzeuge des KI-Assistenten (ADR-37), Stufe 1: Videoeinblendungen, Stufe 2: Hilfe und Diagnose.
+// Werkzeuge des KI-Assistenten (ADR-37), Stufe 1: Videoeinblendungen, Stufe 2: Hilfe und Diagnose,
+// Stufe 3: Vorbereitung.
 //
 // Sie sehen die Veranstaltung nur als const und schreiben allein in den Vorschlagspeicher.
 // Was hinausgeht, entsteht hier aus einzelnen erlaubten Angaben; freie Texte laufen durch den

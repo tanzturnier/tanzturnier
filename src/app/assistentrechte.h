@@ -4,7 +4,7 @@
 
 namespace tz {
 
-enum class Assistentbereich { Video, Hilfe };
+enum class Assistentbereich { Video, Hilfe, Vorbereitung };
 // Jede Stufe schließt die davor ein. `Aendern` vergibt die Oberfläche nicht: Kein Werkzeug braucht es.
 enum class Assistentstufe { Aus, Lesen, Vorschlagen, Aendern };
 
@@ -12,6 +12,7 @@ struct Assistentrechte {
     bool an = false;
     Assistentstufe video = Assistentstufe::Vorschlagen; // Vorgabe nach dem Einschalten
     Assistentstufe hilfe = Assistentstufe::Aus; // Hilfe und Diagnose, nie mehr als lesen; eigens freizugeben (ADR-37)
+    Assistentstufe vorbereitung = Assistentstufe::Aus; // Turniere und Zeitplan, höchstens vorschlagen; eigens freizugeben
     bool bilder = false; // Logos und Bilder der Vorlagen in Vorschauen zeigen
 
     static Assistentrechte laden();

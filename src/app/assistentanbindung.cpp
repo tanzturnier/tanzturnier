@@ -17,6 +17,7 @@
 #include <QDateTime>
 #include <QMenu>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QStatusBar>
 #include <QTimer>
 
@@ -46,7 +47,7 @@ AssistentAnbindung::AssistentAnbindung(Hauptfenster *fenster)
         QMenu m;
         const int offen = vorschlaege().offene();
         QAction *a = m.addAction(offen ? tr("Vorschläge ansehen (%1) …").arg(offen) : tr("Vorschläge ansehen …"), this, [this] { zeigeVorschlaege(); });
-        a->setEnabled(!vorschlaege().alle().isEmpty());
+        a->setEnabled(!vorschlaege().leer());
         QAction *t = m.addAction(tr("Verbindung trennen"), this, [this] { m_zugang.trenneAlle(); });
         t->setEnabled(!m_zugang.verbundene().isEmpty());
         m.addSeparator();
@@ -136,7 +137,7 @@ void AssistentAnbindung::baueMenue(QMenu *hilfe)
     // Erst beim Öffnen nachsehen: Auch wer den Assistenten wieder ausschaltet, kommt an seine Vorschläge.
     connect(hilfe, &QMenu::aboutToShow, this, [this] {
         const int offen = vorschlaege().offene();
-        m_menueVorschlaege->setVisible(m_rechte.an || !m_speicher.alle().isEmpty());
+        m_menueVorschlaege->setVisible(m_rechte.an || !m_speicher.leer());
         m_menueVorschlaege->setEnabled(veranstaltungOffen());
         m_menueVorschlaege->setText(offen ? tr("Vorschläge des &Assistenten (%1) …").arg(offen) : tr("Vorschläge des &Assistenten …"));
     });
@@ -299,7 +300,7 @@ void AssistentAnbindung::nachAenderungAnVorlagen()
         v->aktualisiere(); // die neue Vorlage steht in der Auswahl, gewählt bleibt die alte
 }
 
-bool AssistentAnbindung::uebernimm(const QString &kennung, bool imEditor, QString *fehler)
+bool AssistentAnbindung::uebernimm(const QString &kennung, bool imEditor, QString *fehler, const QDateTime &gesehen)
 {
     const auto nein = [fehler](const QString &g) {
         if (fehler)
@@ -308,6 +309,12 @@ bool AssistentAnbindung::uebernimm(const QString &kennung, bool imEditor, QStrin
     };
     if (nurAnsicht() || !veranstaltungOffen())
         return nein(tr("An diesem Arbeitsplatz lassen sich Vorschläge nicht übernehmen."));
+    // Der Assistent arbeitet weiter, während ein Mensch liest oder eine Rückfrage offen ist.
+    const auto anders = [&gesehen](const auto *x) { return gesehen.isValid() && x && x->zeit != gesehen; };
+    if (anders(vorschlaege().findeVorbereitung(kennung)) || anders(vorschlaege().finde(kennung)))
+        return nein(tr("Der Assistent hat diesen Vorschlag gerade geändert. Übernommen wurde nichts. Sehen Sie ihn sich noch einmal an."));
+    if (const Vorbereitungsvorschlag *x = vorschlaege().findeVorbereitung(kennung))
+        return tueVorbereitung(*x, true, fehler);
     const Videovorschlag *p = vorschlaege().finde(kennung);
     if (!p)
         return nein(tr("Diesen Vorschlag gibt es nicht mehr."));
@@ -326,8 +333,44 @@ bool AssistentAnbindung::uebernimm(const QString &kennung, bool imEditor, QStrin
     return true;
 }
 
+bool AssistentAnbindung::tueVorbereitung(Vorbereitungsvorschlag x, bool uebernehmen, QString *fehler)
+{
+    const auto nein = [fehler](const QString &g) {
+        if (fehler)
+            *fehler = g;
+        return false;
+    };
+    // Ein offenes Turnierfenster zeigte sonst auf ein Turnier, das es nicht mehr gibt.
+    if (!uebernehmen)
+        for (const TurnierFenster *t : m_fenster->turnierfenster())
+            for (const QJsonValue &neu : x.zugang["turniere"].toArray())
+                if (neu["id"].toInt() == t->turnierId())
+                    return nein(tr("Schließen Sie zuerst die Fenster der übernommenen Turniere."));
+    if (!uebernehmen)
+        for (const QJsonValue &neu : x.zugang["turniere"].toArray())
+            if (const QString bei = m_fenster->turnierBearbeitetVon(neu["id"].toInt()); !bei.isEmpty())
+                return nein(tr("Eines der übernommenen Turniere wird gerade an Rechner „%1“ bearbeitet.").arg(bei));
+    if (const QString grund = m_fenster->vorbereitungHalten(); !grund.isEmpty())
+        return nein(grund);
+    const auto loslassen = qScopeGuard([this] { m_fenster->vorbereitungLoslassen(); });
+    Veranstaltung &v = m_fenster->bearbeitbareVeranstaltung();
+    if (!(uebernehmen ? uebernimmVorbereitung(v, x, fehler) : nimmVorbereitungZurueck(v, x, fehler)))
+        return false;
+    if (!uebernehmen) {
+        x.stand = Vorbereitungsvorschlag::Stand::Offen;
+        x.zugang = {};
+    }
+    m_speicher.ersetze(x);
+    m_fenster->meldeTurnierliste();
+    m_fenster->speichereJetzt(); // Der Vorschlag gilt auf der Platte schon als übernommen; einen Fehler meldet das Fenster
+    meldeAenderung(x.kennung);
+    return true;
+}
+
 bool AssistentAnbindung::nimmZurueck(const QString &kennung, QString *fehler)
 {
+    if (const Vorbereitungsvorschlag *x = vorschlaege().findeVorbereitung(kennung); x && !nurAnsicht() && veranstaltungOffen() && x->stand == Vorbereitungsvorschlag::Stand::Uebernommen)
+        return tueVorbereitung(*x, false, fehler);
     const Videovorschlag *p = vorschlaege().finde(kennung);
     if (nurAnsicht() || !veranstaltungOffen() || !p || p->stand != Videovorschlag::Stand::Uebernommen) {
         if (fehler)
