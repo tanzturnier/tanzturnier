@@ -5371,16 +5371,18 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                         l << x->reiter()->tabText(i);
                 return l.join(QLatin1Char('|'));
             };
-            pruefe(texte(a) == QStringLiteral("Startliste|○ Check-in|✓ Vorrunde (9)|✓ Endrunde (6)|Ergebnis|Digis")
+            pruefe(texte(a) == QStringLiteral("Startliste|✓ Vorrunde (9)|✓ Endrunde (6)|Ergebnis|Digis")
                        && texte(b) == QStringLiteral("Startliste|○ Check-in|Runden|Ergebnis|Digis"),
                    QStringLiteral("Rundenreiter: je Runde einer, vor der ersten Runde nur „Runden“ (%1; %2)").arg(texte(a), texte(b)));
             a->reiter()->setCurrentIndex(2);
             const bool vr = a->runden()->aktuelleRunde() == 0 && a->runden()->isVisibleTo(a);
             a->reiter()->setCurrentIndex(3);
-            const bool er = a->runden()->aktuelleRunde() == 1 && a->runden()->isVisibleTo(a);
-            a->runden()->waehleRunde(0);
-            pruefe(vr && er && a->reiter()->currentIndex() == 2 && a->runden()->isVisibleTo(a),
-                   QStringLiteral("Rundenreiter: Reiter wählt die Runde, die Seite nimmt den Reiter mit"));
+            const bool er = a->ablauf()->isVisibleTo(a) && !a->runden()->isVisibleTo(a); // hier steht das Turnier
+            a->reiter()->setCurrentIndex(2);
+            a->runden()->waehleRunde(1);
+            QApplication::processEvents();
+            pruefe(vr && er && a->reiter()->currentIndex() == 3 && a->ablauf()->isVisibleTo(a),
+                   QStringLiteral("Rundenreiter: Reiter wählt die Runde, die Seite nimmt den Reiter mit, die laufende zeigt den Ablauf"));
 
             // Endrunde weg: ihr Reiter bleibt als geplante Runde stehen und verschwindet nicht.
             Turnier &t0 = const_cast<Turnier &>(f.veranstaltung().turniere[0]);

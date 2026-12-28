@@ -380,7 +380,8 @@ void TurnierFenster::aktualisiereRundenreiter()
     const int i = turnierIndex();
     if (i < 0)
         return;
-    const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+    Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+    begrenzeSchritt(t); // wie AblaufSeite: ältere Dateien ohne Stand des Ablaufs machen an der letzten Runde weiter
     m_stationen = rundenstationen(*m_k.v, t);
     const size_t anzahl = std::max<size_t>(1, m_stationen.size());
     const int vorher = rundenreiter();
@@ -458,6 +459,8 @@ void TurnierFenster::aktualisiereRundenreiter()
         if (wandert) {
             m_reiter->setCurrentWidget(ziel);
             legeEin(ziel, m_ablauf);
+            if (m_ablaufrunde >= 0)
+                m_runden->zeigeRunde(i, m_ablaufrunde); // im Hintergrund, siehe zeigeReiter
         }
         for (QWidget *w : {m_checkinreiter, m_abschlussreiter})
             if (w != ziel)
