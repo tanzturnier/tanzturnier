@@ -124,6 +124,10 @@ struct Wertungsgerichtslage {
     int sollAnzahl = 0;               // regelmäßige Zahl nach D 8.1 für die Turnierform
     bool abweichungGenehmigt = false; // D 8.1.8
     std::vector<int> zulaessig;       // D 8.1: Zahlen ohne Genehmigung (Regeldatei), leer = nur Soll
+    // Gerade Zahl vorgesehen, auch wenn `zulaessig` nichts sagt: zwei gleich große
+    // Gruppen bei Formationen (TSO D 8.1.9) und absoluter Wertung (AJS).
+    bool geradeVorgesehen = false;
+    bool wdsf = false; // WDSF-Turnier: Hinweise zur Zahl ohne Fundstellen der TSO
     std::vector<WrEintrag> wertungsrichter;
     std::vector<std::string> vereineDerStarter;
     std::vector<std::string> personenAktivAmTag; // Personenschlüssel aller Tanzenden des Tages (11.10)

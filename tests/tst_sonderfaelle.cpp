@@ -5,6 +5,7 @@
 
 #include "testregelwerk.h"
 #include "kern/abschluss.h"
+#include "kern/auswertung.h"
 #include "kern/qualifikation.h"
 #include "kern/skating.h"
 #include "kern/fundstellen.h"
@@ -347,6 +348,39 @@ private slots:
         QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 1); // gerade
         l.wertungsrichter.resize(2);
         QVERIFY(fehlerZahl(pruefeWertungsgericht(l)) >= 2); // < 3 und gerade
+    }
+
+    // Formation und AJS: zwei gleich große Gruppen, gerade Zahl ist richtig. Auch,
+    // wenn die Regelfassung die Formation nicht kennt (WM am 19.12.2026, Fassung 2026).
+    void geradeZahlBeiFormationUndAjs()
+    {
+        Veranstaltung v;
+        v.datumVon = "2026-12-19";
+        Turnier t;
+        t.datum = "2026-12-19";
+        t.turnierform = "WDSF WM";
+        t.wettbewerbsart = "Formation";
+        for (int i = 0; i < 10; ++i) {
+            Wertungsrichter w;
+            w.id = i + 1;
+            w.kennung = std::string(1, static_cast<char>('A' + i));
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(w.id);
+        }
+        QVERIFY(pruefeWertungsgericht(wertungsgerichtslage(v, t, 0)).empty());
+        t.turnierform = "LT"; // DTV-Formation (D 8.1.9)
+        QVERIFY(pruefeWertungsgericht(wertungsgerichtslage(v, t, 0)).empty());
+
+        t.wettbewerbsart = "Einzel";
+        QVERIFY(enthaelt({pruefeWertungsgericht(wertungsgerichtslage(v, t, 0)).at(0).text}, "TSO D 8.1.1"));
+        t.turnierform = "WDSF SubKM"; // Skating: Hinweis bleibt, aber ohne TSO
+        const auto h = pruefeWertungsgericht(wertungsgerichtslage(v, t, 0));
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(h[0].text.find("Gerade Zahl") == 0 && h[0].text.find("TSO") == std::string::npos);
+        Runde r;
+        r.verfahren = Wertungsverfahren::Ajs;
+        t.runden.push_back(r);
+        QVERIFY(pruefeWertungsgericht(wertungsgerichtslage(v, t, 0)).empty());
     }
 
     void wertungsgerichtVereine()

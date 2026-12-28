@@ -13,6 +13,7 @@
 #include "personalplanseite.h"
 #include "starterbezeichnung.h"
 
+#include "flaggen.h"
 #include "druckoptionen.h"
 #include "runden.h"
 #include "stichrundendialog.h"
@@ -2711,16 +2712,47 @@ bool AblaufSeite::aufstellungGeprueft(int runde)
                  tr("Trotzdem fortfahren"));
 }
 
+namespace {
+
+// Wertungsgericht untereinander, Spalten ohne Rahmen: Kennung, Name und beim
+// WDSF-Turnier das Land, sonst Verein und Landesverband (Ausland: Nation).
+QString gerichtstabelle(const std::vector<const Wertungsrichter *> &gericht, bool wdsf)
+{
+    QString html = QStringLiteral("<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">");
+    for (const Wertungsrichter *w : gericht) {
+        const Verein &v = w->verein;
+        // Manche Quellen liefern das Land nur als Vereinsnamen („Belgium“).
+        QString land = laenderkennung(v.nation.empty() ? v.name : v.nation);
+        if (land.isEmpty() && v.nation.empty() && !v.ltv.empty())
+            land = QStringLiteral("GER");
+        QStringList spalten{qs(w->kennung), qs(w->name)};
+        if (wdsf) {
+            spalten << (!land.isEmpty() ? laendername(land) : qs(v.nation.empty() ? v.name : v.nation));
+        } else {
+            const bool nurLand = !land.isEmpty() && laenderkennung(v.name) == land;
+            const bool ausland = !land.isEmpty() && land != QLatin1String("GER");
+            spalten << (nurLand ? laendername(land) : qs(v.name))
+                    << (!v.ltv.empty() ? qs(v.ltv) : ausland && !nurLand ? laendername(land) : QString());
+        }
+        html += QStringLiteral("<tr>");
+        for (const QString &s : std::as_const(spalten))
+            html += QStringLiteral("<td style=\"padding-right:18px\">%1</td>").arg(s.toHtmlEscaped());
+        html += QStringLiteral("</tr>");
+    }
+    return html + QStringLiteral("</table>");
+}
+
+} // namespace
+
 void AblaufSeite::fuellePruefung()
 {
     Turnier *t = turnier();
     m_aufstellungVorher->setVisible(hatAufstellung(*t));
     const Veranstaltung &v = *m_k.v;
-    QStringList wr;
+    std::vector<const Wertungsrichter *> gericht;
     for (int id : t->wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            wr << qs(w->kennung).toHtmlEscaped() + QStringLiteral(" ") + qs(w->name).toHtmlEscaped()
-                      + (w->verein.name.empty() ? QString() : QStringLiteral(" (%1)").arg(qs(w->verein.name).toHtmlEscaped()));
+            gericht.push_back(w);
     QStringList taenze;
     for (const auto &x : t->taenze)
         taenze << anzeigeTanz(x).toHtmlEscaped();
@@ -2732,8 +2764,9 @@ void AblaufSeite::fuellePruefung()
                                       : qs(t->datum),
                                   qs(t->uhrzeit))
                              .arg(taenze.isEmpty() ? tr("–") : taenze.join(QStringLiteral(", ")))
-                             .arg(wr.size())
-                             .arg(wr.isEmpty() ? tr("–") : wr.join(QStringLiteral(", "))));
+                             .arg(gericht.size())
+                             .arg(gericht.empty() ? tr("–") : QString())
+                         + (gericht.empty() ? QString() : gerichtstabelle(gericht, verbandDesTurniers(*t) == Verband::WDSF)));
     // Dürfen Equality-Paare starten (TSO 2027 Anhang 8)? Nur, wenn eines gemeldet ist.
     {
         const Equalitystatus eq = equalityImTurnier(v, *t);

@@ -3240,6 +3240,10 @@ Chairperson’s password:</translation>
         <translation>At least three adjudicators (TSO D 8.1.5/8.1.8: smallest odd number for couple competitions)</translation>
     </message>
     <message>
+        <source>Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben</source>
+        <translation>Even number of adjudicators (%1): majorities may remain tied</translation>
+    </message>
+    <message>
         <source>Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 bis 8.1.5, 8.1.8)</source>
         <translation>Even number of adjudicators (%1); only odd numbers for couple competitions (TSO D 8.1.1 to 8.1.5, 8.1.8)</translation>
     </message>

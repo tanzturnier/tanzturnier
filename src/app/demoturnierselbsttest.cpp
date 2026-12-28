@@ -5,6 +5,7 @@
 #include "ablaufseite.h"
 #include "auswahl.h"
 #include "demoturnier.h"
+#include "flaggen.h"
 #include "druckoptionen.h"
 #include "hauptfenster.h"
 #include "turnierfenster.h"
@@ -282,6 +283,46 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
             lt.ablauf.vermerke = vermerkeVorher;
         }
         f.schliesseTurnierfenster();
+    }
+    // Prüfung vor dem Start: Wertungsgericht untereinander, WDSF mit Land, DTV mit Verein und
+    // Landesverband; zehn Wertungsrichter bei der Formations-WM sind kein Fehler (auch Fassung 2026).
+    {
+        Veranstaltung &w = const_cast<Veranstaltung &>(v);
+        const auto pruefseite = [&](int i, const char *name) {
+            Turnier &t = w.turniere[static_cast<std::size_t>(i)];
+            t.runden.clear();
+            t.ablauf = {};
+            TurnierFenster *tf = f.oeffneTurnierfenster(i);
+            tf->resize(1200, 760);
+            tf->ablauf()->aktualisiere();
+            QApplication::processEvents();
+            foto(*tf, name);
+            QString text;
+            for (const QLabel *l : tf->ablauf()->findChildren<QLabel *>())
+                if (l->isVisibleTo(tf))
+                    text += l->text() + u'\n';
+            f.schliesseTurnierfenster();
+            return text;
+        };
+        const auto richter = [&](int i, int nr) -> Wertungsrichter & {
+            const int id = turnier(i).wertungsrichterIds[static_cast<std::size_t>(nr)];
+            return *std::ranges::find(w.wertungsrichter, id, &Wertungsrichter::id);
+        };
+        const auto zelle = [](const QString &x) { return u'>' + x.toHtmlEscaped() + QStringLiteral("</td>"); };
+        w.regelwerk.wdsf = "2026";
+        richter(wm, 0).verein = {"Belgium", "", ""}; // Land nur als Vereinsname
+        richter(wm, 1).verein = {"TSC Beispiel", "TBW", "GER"};
+        const QString international = pruefseite(wm, "pruefung-wertungsgericht-wdsf");
+        pruefe(turnier(wm).wertungsrichterIds.size() == 10 && !international.contains(QStringLiteral("Gerade Zahl"))
+                   && international.count(QStringLiteral("<tr>")) == 10 && international.contains(zelle(laendername(QStringLiteral("BEL"))))
+                   && international.contains(zelle(laendername(QStringLiteral("GER")))) && !international.contains(QStringLiteral("TSC Beispiel")),
+               QStringLiteral("Prüfung vor dem Start: Formations-WM mit zehn Wertungsrichtern ohne Fehler, untereinander mit Land"));
+        richter(hgrD, 0).verein = {"TSC Beispiel", "TBW", "GER"};
+        richter(hgrD, 1).verein = {"Niederlande", "", "NED"};
+        const QString national = pruefseite(hgrD, "pruefung-wertungsgericht-dtv");
+        pruefe(national.contains(zelle(QStringLiteral("TSC Beispiel")) + QStringLiteral("<td style=\"padding-right:18px\"") + zelle(QStringLiteral("TBW")))
+                   && national.count(laendername(QStringLiteral("NED"))) == 1,
+               QStringLiteral("Prüfung vor dem Start: DTV-Turnier mit Verein und Landesverband, Ausland mit Nation"));
     }
     f.uebersichtSeite()->setzeJetzt({});
     f.zeitplanSeite()->setzeUhr({});
