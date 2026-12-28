@@ -48,6 +48,7 @@ Section "Tanzturnier" SEC_MAIN
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\Tanzturnier"
   CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier.lnk" "$INSTDIR\tanzturnier.exe"
+  CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk" "$INSTDIR\tanzturnier.exe" "--checkin"
   CreateShortCut "$DESKTOP\Tanzturnier.lnk" "$INSTDIR\tanzturnier.exe"
 SectionEnd
 
@@ -55,6 +56,7 @@ Section "Uninstall"
   SetShellVarContext all
   Delete "$DESKTOP\Tanzturnier.lnk"
   Delete "$SMPROGRAMS\Tanzturnier\Tanzturnier.lnk"
+  Delete "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk"
   RMDir "$SMPROGRAMS\Tanzturnier"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR"

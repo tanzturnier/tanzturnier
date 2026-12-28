@@ -1614,14 +1614,95 @@ bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
     return true;
 }
 
+bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
+{
+    const QString e = m_nurAnsicht || zeigtAuswahl() ? tr("Die Veranstaltung ist am Hauptrechner nicht geöffnet.")
+                                                     : QString::fromStdString(tz::bucheCheckin(m_veranstaltung, b));
+    if (!e.isEmpty()) {
+        if (fehler)
+            *fehler = e;
+        return false;
+    }
+    bearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
+    zeigeStartlisteNeu();
+    if (!m_pfad.isEmpty())
+        speichereJetzt(); // bestätigt ist nur, was auch in der Datei steht
+    return true;
+}
+
+void Hauptfenster::trageCheckinNach(int turnierId, const Checkinbuchung &b)
+{
+    const auto it = std::ranges::find(m_veranstaltung.turniere, turnierId, &Turnier::id);
+    if (!m_nurAnsicht || it == m_veranstaltung.turniere.end() || !trageCheckinEin(*it, b))
+        return;
+    zieheLeisteNach();
+    zeigeStartlisteNeu();
+}
+
+// Die gezeigte Startliste nach einem Check-in von außen neu laden, aber nicht,
+// solange darin getippt wird.
+void Hauptfenster::zeigeStartlisteNeu()
+{
+    if (zeigtAuswahl() || seitenwahl().art != Seitenart::Startliste)
+        return;
+    QWidget *fokus = QApplication::focusWidget();
+    if (fokus && m_stapel->isAncestorOf(fokus) && fokus->inherits("QLineEdit")) {
+        QTimer::singleShot(700, this, &Hauptfenster::zeigeStartlisteNeu);
+        return;
+    }
+    zeigeWieder(seitenwahl());
+}
+
+QString Hauptfenster::checkinTagHeute() const
+{
+    const bool tag = istTurniertag(m_veranstaltung) && turniereNachTagen(m_veranstaltung).size() > 1;
+    return !tag ? QString()
+           : m_tagFilter->currentIndex() > 0
+               ? m_tagFilter->currentData().toString()
+               : QString::fromStdString(aktuellerTag(m_veranstaltung, turnierdatum().toString(Qt::ISODate).toStdString()));
+}
+
 // Am Turniertag gleich auf den Tag eingestellt, sonst alle Tage.
 void Hauptfenster::oeffneCheckinHeute()
 {
-    const bool tag = istTurniertag(m_veranstaltung) && turniereNachTagen(m_veranstaltung).size() > 1;
-    oeffneCheckin(-1, !tag ? QString()
-                      : m_tagFilter->currentIndex() > 0
-                          ? m_tagFilter->currentData().toString()
-                          : QString::fromStdString(aktuellerTag(m_veranstaltung, turnierdatum().toString(Qt::ISODate).toStdString())));
+    oeffneCheckin(-1, checkinTagHeute());
+}
+
+CheckinFenster *Hauptfenster::bettCheckinEin(QWidget *eltern)
+{
+    if (zeigtAuswahl() || m_checkin)
+        return nullptr;
+    baueCheckin(eltern);
+    m_checkin->setWindowFlags(Qt::Widget);
+    m_checkin->aktualisiere();
+    m_checkin->setzeBereich({checkinTagHeute().toStdString(), -1});
+    return m_checkin;
+}
+
+void Hauptfenster::baueCheckin(QWidget *eltern)
+{
+    Netzbetrieb *netz = m_netz && m_netz->hatBetrieb() ? m_netz->betrieb() : nullptr;
+    const bool arbeitsplatz = netz && netz->modus() == Netzbetrieb::Modus::Arbeitsplatz;
+    m_checkin = new CheckinFenster(
+        m_veranstaltung,
+        [this] {
+            m_kontext.geaendert();
+            m_kontext.verteile();
+        },
+        m_kontext.vorschau, eltern);
+    m_checkin->setAttribute(Qt::WA_DeleteOnClose);
+    connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
+    // Am Arbeitsplatz entscheidet der Hauptrechner, ob gebucht werden kann.
+    if (!arbeitsplatz)
+        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
+    // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
+    m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
+                                Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
+                                arbeitsplatz);
+    if (arbeitsplatz) {
+        m_checkin->setzeCheckinweg([this](const Checkinbuchung &b, QString *f) { return m_netz->betrieb()->checkinStellen(b, f); });
+        m_checkin->setzeVerbunden(netz->checkinMoeglich());
+    }
 }
 
 CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
@@ -1634,22 +1715,8 @@ CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
         statusBar()->showMessage(nurAnsichtText(), 6000);
         return nullptr;
     }
-    if (!m_checkin) {
-        m_checkin = new CheckinFenster(
-            m_veranstaltung,
-            [this] {
-                m_kontext.geaendert();
-                m_kontext.verteile();
-            },
-            m_kontext.vorschau, this);
-        m_checkin->setAttribute(Qt::WA_DeleteOnClose);
-        connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
-        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
-        // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
-        m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
-                                    Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
-                                    arbeitsplatz);
-    }
+    if (!m_checkin)
+        baueCheckin(this);
     m_checkin->aktualisiere();
     m_checkin->setzeBereich({tag.toStdString(), turnier});
     m_checkin->show();

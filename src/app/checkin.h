@@ -13,9 +13,14 @@
 //
 // Startgeld (2026-12-20): Im Paar-Dialog der Bereich „Startgeld“ (offener
 // Betrag, „bezahlt buchen“, rücknehmbar), gebucht sofort über den Zahlungsweg
-// (nicht erst mit „Speichern“: Geld ist dann schon geflossen). Am Arbeitsplatz
-// öffnet der Check-in nur zum Kassieren; Anwesenheit bleibt dem Hauptrechner.
+// (nicht erst mit „Speichern“: Geld ist dann schon geflossen).
 // Knopf „Startgeld …“ öffnet die Übersicht (startgeld.h).
+//
+// Check-in-Platz (2026-12-28): Am Arbeitsplatz gehen Anwesenheit und Nachmeldung
+// als Buchung an den Hauptrechner (kern/checkin.h, netzbetrieb.h). Der Dialog
+// bleibt offen, bis der Hauptrechner bestätigt hat; das Modell ändert nur er.
+// Ohne Verbindung nimmt der Check-in nichts an. checkinplatz.h bettet das
+// Fenster in das reine Check-in-Programm ein.
 #pragma once
 
 #include "esv/esvtypen.h"
@@ -47,6 +52,35 @@ namespace tz {
 
 // Uhr für den Zeitpunkt des Eincheckens (ISO 8601); leer = Systemuhr.
 using Checkinuhr = std::function<std::string()>;
+
+// Stellt eine Buchung an den Hauptrechner; false mit Grund, wenn das nicht geht.
+using Checkinweg = std::function<bool(const Checkinbuchung &, QString *fehler)>;
+
+// Eine gestellte Buchung: fertig, wenn der Hauptrechner bestätigt hat und sein
+// Stand hier angekommen ist. Hält ein anderer Rechner das Turnier, kann der Stand
+// länger brauchen; dann genügt nach kFristMs die Bestätigung.
+class Checkinwarten : public QObject {
+    Q_OBJECT
+public:
+    static constexpr int kFristMs = 4000;
+    using QObject::QObject;
+    // `sichtbar`: Steht die Buchung schon im Stand dieses Rechners?
+    bool stelle(const Checkinweg &weg, Checkinbuchung b, std::function<bool()> sichtbar, QString *fehler);
+    bool wartet() const { return !m_kennung.isEmpty(); }
+    // Antwort des Hauptrechners; false, wenn sie nicht zu dieser Buchung gehört.
+    bool ergebnis(const QString &kennung, bool gebucht, const QString &grund);
+    void standNeu(); // neuer Stand vom Hauptrechner
+
+signals:
+    void fertig();
+    void abgelehnt(const QString &grund);
+
+private:
+    void schliesseAb();
+    QString m_kennung;
+    bool m_bestaetigt = false;
+    std::function<bool()> m_sichtbar;
+};
 
 class PaarCheckinDialog : public QDialog {
     Q_OBJECT
@@ -80,8 +114,13 @@ public:
 
     // Startgeld: Buchungsweg und Kasse; ohne Weg ist der Bereich nur Anzeige.
     void setzeZahlungsweg(Zahlungsweg w, const Kasse &k, bool ueberNetz = false);
-    // Arbeitsplatz: nur kassieren (Anwesenheit, Nachmelden, Speichern gesperrt).
-    void setzeNurStartgeld(bool an);
+    // Arbeitsplatz: über das Netz buchen statt ins Modell.
+    void setzeCheckinweg(Checkinweg w);
+    // „Speichern“ bzw. „Speichern und Startnummer drucken“. Am Arbeitsplatz schließt
+    // der Dialog erst nach der Antwort des Hauptrechners.
+    void schliesseAb(bool drucken);
+    Checkinwarten *warten() const { return m_warten; }
+    void standNeu(); // Arbeitsplatz: neuer Stand vom Hauptrechner
     StartgeldBereich *startgeldBereich() const { return m_startgeld; }
 
     QTableWidget *tabelle() const { return m_tabelle; }
@@ -94,6 +133,7 @@ public:
 
 private:
     void fuelle();
+    void nachmeldenFreigeben();
     void fuelleStartbuch();
     int nachmeldeTurnier() const; // Index des ersten nachgemeldeten Turniers mit Erlaubnis der ESV, -1 = keins
     void gleicheMitEsvAb();
@@ -125,8 +165,12 @@ private:
     Checkinuhr m_uhr;
     bool m_drucken = false;
     StartgeldBereich *m_startgeld = nullptr;
-    QList<QWidget *> m_checkinBedienung; // im Modus „nur Startgeld“ gesperrt
-    bool m_nurStartgeld = false;
+    QList<QWidget *> m_checkinBedienung; // gesperrt, solange eine Buchung unterwegs ist
+    Checkinweg m_weg;                    // Arbeitsplatz
+    Checkinwarten *m_warten;
+    Checkinbuchung buchung() const;
+    void sperreBedienung(bool an);
+    void nachBuchung(const Checkinbuchung &b);
 };
 
 // Ein Wertungsrichter an einem Tag: Name, Einsätze, Einchecken/Auschecken.
@@ -143,6 +187,10 @@ public:
     void setzeHinweis(const QString &text);
     void setzeUhr(Checkinuhr uhr) { m_uhr = std::move(uhr); }
     QLabel *zustandAnzeige() const { return m_zustand; }
+    // Arbeitsplatz: wie PaarCheckinDialog.
+    void setzeCheckinweg(Checkinweg w) { m_weg = std::move(w); }
+    void schliesseAb(WrAnwesenheit z);
+    Checkinwarten *warten() const { return m_warten; }
 
 private:
     bool setze(WrAnwesenheit z, QString *fehler);
@@ -153,6 +201,9 @@ private:
     QLabel *m_zustand;
     QLabel *m_meldung;
     Checkinuhr m_uhr;
+    Checkinweg m_weg;
+    Checkinwarten *m_warten;
+    QList<QWidget *> m_bedienung;
 };
 
 class CheckinFenster : public QDialog {
@@ -181,6 +232,12 @@ public:
     // Startgeld: Buchungsweg (Hauptfenster::bucheStartgeld) und Kasse.
     // `ueberNetz`: Arbeitsplatz (Buchung geht an den Hauptrechner).
     void setzeZahlungsweg(Zahlungsweg w, const Kasse &k, bool ueberNetz = false);
+    // Arbeitsplatz: Check-in über das Netz. Die Einstellungen ändert dann nur der Hauptrechner.
+    void setzeCheckinweg(Checkinweg w);
+    // Arbeitsplatz: ohne Verbindung Hinweis zeigen und keine Dialoge öffnen.
+    void setzeVerbunden(bool an);
+    // Antwort des Hauptrechners; false, wenn kein offener Dialog darauf wartet.
+    bool checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund);
     // Übersicht „Startgeld“ öffnen (auch Knopf „Startgeld …“).
     StartgeldFenster *oeffneStartgeld();
     // Arbeitsplatz: der Hauptrechner hat eine Buchung abgelehnt oder nicht mehr
@@ -192,9 +249,12 @@ public:
     QTableWidget *treffer() const { return m_treffer; }
     QComboBox *bereichWahl() const { return m_bereichWahl; }
     QLabel *stand() const { return m_stand; }
+    QLabel *verbindungshinweis() const { return m_verbindung; }
     // „Einstellungen …“ (Nachmeldungen, Entschuldigte einchecken) im eigenen Dialog.
     QPushButton *einstellungenKnopf() const { return m_einstellungenKnopf; }
     QDialog *einstellungenDialog() const { return m_einstellungen; }
+
+    void reject() override; // eingebettet (Check-in-Platz) schließt Esc nicht
 
 protected:
     bool eventFilter(QObject *o, QEvent *e) override;
@@ -221,7 +281,10 @@ private:
     QLineEdit *m_suche;
     QTableWidget *m_treffer;
     QLabel *m_stand;
-    bool m_nurAnzeige = false;
+    Checkinweg m_weg; // Arbeitsplatz, sonst leer
+    bool m_verbunden = true;
+    QLabel *m_verbindung;
+    QPointer<WrCheckinDialog> m_wrDialog;
     Zahlungsweg m_zahlungsweg;
     Kasse m_kasse;
     bool m_ueberNetz = false;

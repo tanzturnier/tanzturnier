@@ -32,6 +32,18 @@ Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren A
 
 Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Fehlt einer, warnt das Programm nur.
 
+## Check-in an einem eigenen Rechner
+
+Für den Check-in am Eingang starten Sie auf dem zweiten Rechner „Tanzturnier Check-in“ aus dem Startmenü. Auf dem Mac öffnen Sie Tanzturnier und wählen auf der Startseite „Netzwerk → Diesen Rechner nur für den Check-in nutzen …“. Der Rechner zeigt dann nur den Check-in.
+
+Er sucht die Veranstaltung im Netz und verbindet sich von selbst. Findet er mehrere, wählen Sie die richtige aus. Am Hauptrechner muss die Veranstaltung geöffnet sein. Verlangt er einen Kopplungscode, steht dieser dort unter „Netzwerk → Bereitstellung im Netz …“.
+
+Einchecken, Nachmelden, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Das Fenster eines Paares schließt sich, sobald der Hauptrechner den Check-in gespeichert hat. Die Check-in-Einstellungen und den Abgleich mit der ESV gibt es nur am Hauptrechner.
+
+Steht oben „Warten auf Verbindung zum Hauptrechner“, lässt sich niemand einchecken. Schreiben Sie solange auf Papier mit und tragen Sie es nach, sobald oben „Verbunden“ steht.
+
+Meldet das Programm beim Speichern, dass der Check-in an einem anderen Rechner geändert wurde, hat ein anderer Helfer dasselbe Paar bearbeitet. Schließen Sie das Fenster, öffnen Sie das Paar neu und prüfen Sie den Stand.
+
 ## Ein Paar kommt zu spät
 
 Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie „Paar nachmelden …“.

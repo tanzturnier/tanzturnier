@@ -284,6 +284,57 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     return m.startnummer;
 }
 
+// --- Buchung über das Netz ----------------------------------------------------
+
+std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
+{
+    if (b.wertungsrichterId > 0) {
+        const WrAnwesenheit ist = wrAnwesenheit(v, b.wertungsrichterId, b.tag);
+        if (ist != b.wrVorher && ist != b.wrNeu)
+            return satz("Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
+        return checkeWrEin(v, b.wertungsrichterId, b.tag, b.wrNeu, b.zeitpunkt);
+    }
+    if (b.starterId <= 0 || b.eintraege.empty())
+        return satz("Die Check-in-Buchung ist nicht lesbar.");
+    Veranstaltung kandidat = v;
+    for (const Checkinbuchung::Eintrag &e : b.eintraege) {
+        const auto t = std::find_if(kandidat.turniere.begin(), kandidat.turniere.end(), [&](const Turnier &x) { return x.id == e.turnierId; });
+        if (t == kandidat.turniere.end())
+            return satz("Turnier nicht gefunden.");
+        const int i = static_cast<int>(t - kandidat.turniere.begin());
+        const Meldung *m = meldungVon(*t, b.starterId);
+        std::string fehler;
+        if (e.nachmeldung) {
+            if (m && m->status != Meldestatus::Abgemeldet)
+                continue; // schon da: doppelt gesendet oder anderswo nachgemeldet
+            if (meldeNachImCheckin(kandidat, i, b.starterId, &fehler, b.zeitpunkt, e.sonderstart) == 0)
+                return fehler;
+            continue;
+        }
+        if (m && m->anwesenheit != e.vorher && m->anwesenheit != e.neu)
+            return satz("Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
+        if (fehler = checkeEin(kandidat, i, b.starterId, e.neu, b.zeitpunkt); !fehler.empty())
+            return fehler;
+    }
+    v = std::move(kandidat);
+    return {};
+}
+
+bool trageCheckinEin(Turnier &t, const Checkinbuchung &b)
+{
+    for (const Checkinbuchung::Eintrag &e : b.eintraege) {
+        if (e.turnierId != t.id || e.nachmeldung)
+            continue;
+        Meldung *m = meldungVon(t, b.starterId);
+        if (!m || m->status == Meldestatus::Abgemeldet || m->anwesenheit == e.neu)
+            return false;
+        m->anwesenheit = e.neu;
+        m->eingechecktUm = e.neu == Anwesenheit::Anwesend ? b.zeitpunkt : std::string();
+        return true;
+    }
+    return false;
+}
+
 // --- Wertungsrichter ---------------------------------------------------------
 
 std::string checkintag(const Veranstaltung &v, const Checkinbereich &b)

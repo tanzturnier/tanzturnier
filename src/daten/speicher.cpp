@@ -11,6 +11,7 @@
 
 #include "daten/layoutdatei.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/checkin.h"
 #include "kern/jmc.h"
 #include "kern/phasenstand.h"
 #include "kern/regelfassung.h"
@@ -1435,6 +1436,72 @@ bool zahlungAusJson(const QJsonObject &o, Zahlung &z)
     z.ruecknahmeVon = s(o["ruecknahmeVon"]);
     z.vermerk = s(o["vermerk"]);
     return !z.kennung.empty() && z.starterId > 0 && z.betrag != 0;
+}
+
+QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
+{
+    QJsonObject o{{"kennung", q(b.kennung)}, {"zeitpunkt", q(b.zeitpunkt)}};
+    if (b.wertungsrichterId > 0) {
+        o["wertungsrichter"] = b.wertungsrichterId;
+        o["tag"] = q(b.tag);
+        o["vorher"] = kWrAnwesenheit[static_cast<int>(b.wrVorher)];
+        o["neu"] = kWrAnwesenheit[static_cast<int>(b.wrNeu)];
+        return o;
+    }
+    QJsonArray l;
+    for (const Checkinbuchung::Eintrag &e : b.eintraege) {
+        QJsonObject x{{"turnier", e.turnierId}};
+        if (e.nachmeldung) {
+            x["nachmeldung"] = true;
+            x["sonderstart"] = static_cast<int>(e.sonderstart);
+        } else {
+            x["vorher"] = kAnwesenheit[static_cast<int>(e.vorher)];
+            x["neu"] = kAnwesenheit[static_cast<int>(e.neu)];
+        }
+        l.append(x);
+    }
+    o["starter"] = b.starterId;
+    o["eintraege"] = l;
+    return o;
+}
+
+bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b)
+{
+    // Unbekannte Zustände ablehnen, nicht als „offen“ lesen: Das löschte einen Check-in.
+    bool ok = true;
+    const auto zustand = [&ok](const auto &namen, const QJsonValue &w) {
+        const int i = index(namen, w.toString(), -1);
+        ok = ok && i >= 0;
+        return std::max(0, i);
+    };
+    b = {};
+    b.kennung = s(o["kennung"]);
+    b.zeitpunkt = s(o["zeitpunkt"]);
+    b.wertungsrichterId = o["wertungsrichter"].toInt();
+    if (b.wertungsrichterId > 0) {
+        b.tag = s(o["tag"]);
+        b.wrVorher = static_cast<WrAnwesenheit>(zustand(kWrAnwesenheit, o["vorher"]));
+        b.wrNeu = static_cast<WrAnwesenheit>(zustand(kWrAnwesenheit, o["neu"]));
+        return ok && !b.kennung.empty() && !b.tag.empty();
+    }
+    b.starterId = o["starter"].toInt();
+    for (const auto &w : o["eintraege"].toArray()) {
+        const QJsonObject x = w.toObject();
+        Checkinbuchung::Eintrag e;
+        e.turnierId = x["turnier"].toInt();
+        e.nachmeldung = x["nachmeldung"].toBool();
+        if (e.nachmeldung) {
+            const int art = x["sonderstart"].toInt();
+            ok = ok && art >= 0 && art <= static_cast<int>(Sonderstart::Aufsteiger);
+            e.sonderstart = static_cast<Sonderstart>(art);
+            e.vorher = e.neu = Anwesenheit::Offen;
+        } else {
+            e.vorher = static_cast<Anwesenheit>(zustand(kAnwesenheit, x["vorher"]));
+            e.neu = static_cast<Anwesenheit>(zustand(kAnwesenheit, x["neu"]));
+        }
+        b.eintraege.push_back(e);
+    }
+    return ok && !b.kennung.empty() && b.starterId > 0 && !b.eintraege.empty();
 }
 
 QJsonObject turnierNachJson(const Turnier &t)

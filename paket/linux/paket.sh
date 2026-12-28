@@ -138,6 +138,17 @@ Icon=tanzturnier
 Categories=Office;
 StartupWMClass=Tanzturnier
 EINTRAG
+cat > "$BAUM/usr/share/applications/tanzturnier-checkin.desktop" <<'EINTRAG'
+[Desktop Entry]
+Type=Application
+Name=Tanzturnier Check-in
+Comment=Nur Check-in, verbunden mit einer Veranstaltung im Netz
+Comment[en]=Check-in only, connected to an event on the network
+Exec=tanzturnier --checkin
+Icon=tanzturnier
+Categories=Office;
+StartupWMClass=Tanzturnier
+EINTRAG
 
 # Fertige Pakete: „<Ordner auf dem Server> <Datei>“. Hochgeladen wird erst, wenn
 # alle da sind, sonst stünden verschiedene Versionen auf der Download-Seite.
@@ -275,6 +286,7 @@ bau_rpm() {
         echo "/usr/bin/tanzturnier"
         echo "/usr/lib/tanzturnier"
         echo "/usr/share/applications/tanzturnier.desktop"
+        echo "/usr/share/applications/tanzturnier-checkin.desktop"
         echo "/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
     } > "$W/tanzturnier.spec"
     rpmbuild -bb --quiet --target "$ARCH-linux" --define "_topdir $W" --define "_dbpath $W/db" --define "_rpmdir $W/aus" \

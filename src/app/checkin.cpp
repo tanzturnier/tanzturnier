@@ -7,7 +7,6 @@
 #include "kern/doppelstart.h"
 
 #include "druckoptionen.h"
-#include "netzdialoge.h"
 #include "seiten.h"
 #include "startnummerndialog.h"
 #include "starterbezeichnung.h"
@@ -35,7 +34,9 @@
 #include <QSpinBox>
 #include <QTabBar>
 #include <QTableWidget>
+#include <QTimer>
 #include <QToolButton>
+#include <QUuid>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -132,6 +133,51 @@ QString ids(const Starter &s)
 }
 
 } // namespace
+
+// --- Buchung am Arbeitsplatz ----------------------------------------------------------
+
+bool Checkinwarten::stelle(const Checkinweg &weg, Checkinbuchung b, std::function<bool()> sichtbar, QString *fehler)
+{
+    b.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    m_kennung = qs(b.kennung);
+    m_bestaetigt = false;
+    m_sichtbar = std::move(sichtbar);
+    if (weg(b, fehler))
+        return true;
+    m_kennung.clear();
+    return false;
+}
+
+bool Checkinwarten::ergebnis(const QString &kennung, bool gebucht, const QString &grund)
+{
+    if (kennung.isEmpty() || kennung != m_kennung)
+        return false;
+    if (!gebucht) {
+        m_kennung.clear();
+        emit abgelehnt(grund);
+        return true;
+    }
+    m_bestaetigt = true;
+    standNeu();
+    if (wartet())
+        QTimer::singleShot(kFristMs, this, [this, kennung] {
+            if (kennung == m_kennung)
+                schliesseAb();
+        });
+    return true;
+}
+
+void Checkinwarten::standNeu()
+{
+    if (wartet() && m_bestaetigt && m_sichtbar())
+        schliesseAb();
+}
+
+void Checkinwarten::schliesseAb()
+{
+    m_kennung.clear();
+    emit fertig();
+}
 
 // --- Dialog je Paar -------------------------------------------------------------------
 
@@ -245,17 +291,13 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
                         static_cast<Sonderstart>(m_sonderart->currentData().toInt())))
             m_meldung->setText(f);
     });
-    auto abschluss = [this](bool druck) {
-        QString f;
-        if (!speichere(&f)) {
-            m_meldung->setText(f);
-            return;
-        }
-        m_drucken = druck;
-        accept();
-    };
-    connect(drucken, &QPushButton::clicked, this, [abschluss] { abschluss(true); });
-    connect(nurSpeichern, &QPushButton::clicked, this, [abschluss] { abschluss(false); });
+    connect(drucken, &QPushButton::clicked, this, [this] { schliesseAb(true); });
+    connect(nurSpeichern, &QPushButton::clicked, this, [this] { schliesseAb(false); });
+    m_warten = new Checkinwarten(this);
+    connect(m_warten, &Checkinwarten::abgelehnt, this, [this](const QString &grund) {
+        sperreBedienung(false);
+        m_meldung->setText(tr("Nicht gespeichert: %1").arg(kernText(grund)));
+    });
     connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     m_zeilen = meldungenZumCheckin(v, b, starterId);
@@ -337,7 +379,6 @@ void PaarCheckinDialog::fuelle()
                               Anwesenheit::FehltUnentschuldigt})
             box->addItem(zustandText(a), static_cast<int>(a));
         box->setCurrentIndex(box->findData(static_cast<int>(c.anwesenheit)));
-        box->setEnabled(!m_nurStartgeld);
         connect(box, &QComboBox::activated, this,
                 [this, z, box] { m_zeilen[static_cast<size_t>(z)].anwesenheit = static_cast<Anwesenheit>(box->currentData().toInt()); });
         m_tabelle->setCellWidget(z, 2, box);
@@ -347,9 +388,14 @@ void PaarCheckinDialog::fuelle()
     m_nachTurnier->clear();
     for (int i : nachmeldbareTurniere(m_entwurf, m_bereich, m_starter))
         m_nachTurnier->addItem(anzeigeTitel(m_entwurf.turniere[static_cast<size_t>(i)], i), i);
+    nachmeldenFreigeben();
+}
+
+void PaarCheckinDialog::nachmeldenFreigeben()
+{
     const bool modus = m_entwurf.checkin.nachmeldung != Nachmeldemodus::NichtErlauben;
-    const bool erlaubt = modus && m_nachTurnier->count() > 0 && !m_nurStartgeld;
-    const QString grund = erlaubt || m_nurStartgeld ? QString()
+    const bool erlaubt = modus && m_nachTurnier->count() > 0;
+    const QString grund = erlaubt ? QString()
                           : !modus ? tr("Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.")
                                    : tr("Das Paar ist in diesem Bereich schon überall gemeldet.");
     // Knopf und Sonderart zusammen mit der Auswahl sperren: Ein Klick bei leerer Auswahl träfe sonst Turnier 0.
@@ -371,19 +417,110 @@ void PaarCheckinDialog::setzeZahlungsweg(Zahlungsweg w, const Kasse &k, bool ueb
         m_startgeld->setzeUhr(m_uhr);
 }
 
-void PaarCheckinDialog::setzeNurStartgeld(bool an)
+void PaarCheckinDialog::setzeCheckinweg(Checkinweg w)
 {
-    m_nurStartgeld = an;
-    if (an) // gespeicherter Stand statt des Vorschlags „anwesend“
-        m_zeilen = meldungenZumCheckin(m_v, m_bereich, m_starter);
+    m_weg = std::move(w);
+    fuelleStartbuch(); // Abgleich mit der ESV gehört zum Hauptrechner
+}
+
+// Nur was sich gegenüber dem geöffneten Stand ändert. Hat inzwischen jemand anders
+// etwas eingetragen, lehnt der Hauptrechner ab, statt es zu überschreiben.
+Checkinbuchung PaarCheckinDialog::buchung() const
+{
+    Checkinbuchung b;
+    b.starterId = m_starter;
+    b.zeitpunkt = jetztVon(m_uhr);
+    for (const Checkinzeile &c : m_zeilen) {
+        const Turnier &t = m_entwurf.turniere[static_cast<size_t>(c.turnier)];
+        const Meldung *m = meldungVon(t, m_starter);
+        const Anwesenheit vorher = m ? m->anwesenheit : Anwesenheit::Offen;
+        if (std::find(m_nachmeldungen.begin(), m_nachmeldungen.end(), c.turnier) != m_nachmeldungen.end()) {
+            const auto so = m_sonderstarts.find(c.turnier);
+            b.eintraege.push_back({t.id, Anwesenheit::Offen, Anwesenheit::Offen, true, so != m_sonderstarts.end() ? so->second : Sonderstart::Keine});
+        }
+        if (c.anwesenheit != vorher)
+            b.eintraege.push_back({t.id, vorher, c.anwesenheit, false, Sonderstart::Keine});
+    }
+    return b;
+}
+
+void PaarCheckinDialog::sperreBedienung(bool an)
+{
     for (QWidget *w : std::as_const(m_checkinBedienung))
         w->setEnabled(!an);
-    m_startgeld->setVisible(m_startgeld->isVisible() || an);
-    fuelle();
-    if (an) {
-        m_meldung->setText(tr("An diesem Arbeitsplatz wird nur kassiert. Anwesenheit und Nachmeldung am Hauptrechner."));
-        m_startgeld->betragFeld()->setFocus();
+    m_tabelle->setEnabled(!an);
+    if (!an)
+        nachmeldenFreigeben(); // je nach Einstellung und Auswahl
+}
+
+void PaarCheckinDialog::schliesseAb(bool drucken)
+{
+    QString f;
+    if (!m_weg) {
+        if (!speichere(&f)) {
+            m_meldung->setText(f);
+            return;
+        }
+        m_drucken = drucken;
+        accept();
+        return;
     }
+    if (m_warten->wartet())
+        return;
+    const Checkinbuchung b = buchung();
+    disconnect(m_warten, &Checkinwarten::fertig, this, nullptr);
+    connect(m_warten, &Checkinwarten::fertig, this, [this, b, drucken] {
+        nachBuchung(b);
+        m_drucken = drucken;
+        accept();
+    });
+    if (b.eintraege.empty()) { // nichts geändert, z. B. nur die Startnummer noch einmal drucken
+        nachBuchung(b);
+        m_drucken = drucken;
+        accept();
+        return;
+    }
+    const auto sichtbar = [this, b] {
+        return std::all_of(b.eintraege.begin(), b.eintraege.end(), [&](const Checkinbuchung::Eintrag &e) {
+            for (const Turnier &t : m_v.turniere)
+                if (t.id == e.turnierId) {
+                    const Meldung *m = meldungVon(t, m_starter);
+                    return m && m->status != Meldestatus::Abgemeldet && (e.nachmeldung || m->anwesenheit == e.neu);
+                }
+            return false;
+        });
+    };
+    sperreBedienung(true);
+    m_meldung->setText(tr("Wird an den Hauptrechner übertragen …"));
+    if (!m_warten->stelle(m_weg, b, sichtbar, &f)) {
+        sperreBedienung(false);
+        m_meldung->setText(f);
+    }
+}
+
+// Für den Druck gilt der Stand des Hauptrechners: Er vergibt die Nummer einer Nachmeldung.
+void PaarCheckinDialog::nachBuchung(const Checkinbuchung &b)
+{
+    if (m_bereich.turnier >= 0) { // Die Turnierliste kann sich inzwischen verschoben haben.
+        const int id = m_entwurf.turniere[static_cast<size_t>(m_bereich.turnier)].id;
+        const auto t = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [id](const Turnier &x) { return x.id == id; });
+        if (t == m_v.turniere.end()) {
+            m_zeilen.clear();
+            return;
+        }
+        m_bereich.turnier = static_cast<int>(t - m_v.turniere.begin());
+    }
+    m_zeilen = meldungenZumCheckin(m_v, m_bereich, m_starter);
+    for (Checkinzeile &c : m_zeilen)
+        for (const Checkinbuchung::Eintrag &e : b.eintraege)
+            if (!e.nachmeldung && e.turnierId == m_v.turniere[static_cast<size_t>(c.turnier)].id)
+                c.anwesenheit = e.neu; // bestätigt, auch wenn der Stand noch unterwegs ist
+}
+
+void PaarCheckinDialog::standNeu()
+{
+    m_startgeld->aktualisiereStand();
+    m_warten->standNeu();
 }
 
 void PaarCheckinDialog::setzeAufstiegstabellen(Aufstiegstabellenwahl wahl)
@@ -395,7 +532,7 @@ void PaarCheckinDialog::setzeAufstiegstabellen(Aufstiegstabellenwahl wahl)
 void PaarCheckinDialog::fuelleStartbuch()
 {
     const Startbuchpruefung p = pruefeStartbuch(m_entwurf, m_bereich, m_starter, m_tabellen);
-    m_esvAbgleich->setVisible(nachmeldeTurnier() >= 0);
+    m_esvAbgleich->setVisible(!m_weg && nachmeldeTurnier() >= 0);
     m_startbuch->setVisible(!p.sektionen.empty());
     m_startbuchTabelle->setRowCount(static_cast<int>(p.sektionen.size()));
     QStringList quellen;
@@ -499,11 +636,6 @@ void PaarCheckinDialog::alleAnwesend()
 
 bool PaarCheckinDialog::speichere(QString *fehler)
 {
-    if (m_nurStartgeld) {
-        if (fehler)
-            *fehler = tr("An diesem Arbeitsplatz wird nur kassiert.");
-        return false;
-    }
     // Erst vollständig prüfen: Abbrechen und fehlgeschlagene Übernahmen
     // dürfen weder Nachmeldungen noch teilweise geänderte Anwesenheit hinterlassen.
     Veranstaltung kandidat = m_v;
@@ -513,6 +645,17 @@ bool PaarCheckinDialog::speichere(QString *fehler)
             || kandidat.turniere[static_cast<size_t>(c.turnier)].id != m_entwurf.turniere[static_cast<size_t>(c.turnier)].id) {
             if (fehler)
                 *fehler = tr("Die Turnierliste wurde geändert. Bitte den Paar-Dialog erneut öffnen.");
+            return false;
+        }
+    }
+    // Ein Check-in-Platz im Netz kann dasselbe Paar inzwischen eingecheckt haben.
+    for (const Checkinzeile &c : m_zeilen) {
+        const Meldung *jetzt = meldungVon(m_v.turniere[static_cast<size_t>(c.turnier)], m_starter);
+        const Meldung *gesehen = meldungVon(m_entwurf.turniere[static_cast<size_t>(c.turnier)], m_starter);
+        if (jetzt && gesehen && jetzt->anwesenheit != gesehen->anwesenheit && jetzt->anwesenheit != c.anwesenheit
+            && std::find(m_nachmeldungen.begin(), m_nachmeldungen.end(), c.turnier) == m_nachmeldungen.end()) {
+            if (fehler)
+                *fehler = kernText("Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
             return false;
         }
     }
@@ -575,6 +718,15 @@ bool PaarCheckinDialog::speichere(QString *fehler)
 bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art)
 {
     std::string f;
+    if (m_weg) { // Eine andere Nummer gälte auch in anderen Turnieren: das bleibt beim Hauptrechner.
+        Veranstaltung probe = m_entwurf;
+        if (meldeNachImCheckin(probe, turnier, m_starter, &f, {}, art) > 0
+            && wdsfNummerUnzulaessig(probe, probe.turniere[static_cast<size_t>(turnier)], m_starter)) {
+            if (fehler)
+                *fehler = tr("Die Startnummer ist im WDSF-Turnier nicht zulässig. Bitte am Hauptrechner nachmelden, dort gibt es eine freie Nummer.");
+            return false;
+        }
+    }
     if (meldeNachImCheckin(m_entwurf, turnier, m_starter, &f, {}, art) == 0) {
         if (fehler)
             *fehler = kernText(f);
@@ -690,22 +842,55 @@ WrCheckinDialog::WrCheckinDialog(Veranstaltung &v, const std::string &tag, int w
     l->addStretch();
     l->addWidget(knoepfe);
     resize(440, 260);
-    connect(ein, &QPushButton::clicked, this, [this] {
-        QString f;
-        if (einchecken(&f))
-            accept();
-        else
-            m_meldung->setText(f);
-    });
-    connect(aus, &QPushButton::clicked, this, [this] {
-        QString f;
-        if (auschecken(&f))
-            accept();
-        else
-            m_meldung->setText(f);
+    connect(ein, &QPushButton::clicked, this, [this] { schliesseAb(WrAnwesenheit::Anwesend); });
+    connect(aus, &QPushButton::clicked, this, [this] { schliesseAb(WrAnwesenheit::Abgemeldet); });
+    m_bedienung = {ein, aus};
+    m_warten = new Checkinwarten(this);
+    connect(m_warten, &Checkinwarten::fertig, this, &QDialog::accept);
+    connect(m_warten, &Checkinwarten::abgelehnt, this, [this](const QString &grund) {
+        for (QWidget *w : std::as_const(m_bedienung))
+            w->setEnabled(true);
+        zeigeZustand();
+        m_meldung->setText(tr("Nicht gespeichert: %1").arg(kernText(grund)));
     });
     connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
     zeigeZustand();
+}
+
+void WrCheckinDialog::schliesseAb(WrAnwesenheit z)
+{
+    QString f;
+    if (!m_weg) {
+        if (setze(z, &f))
+            accept();
+        else
+            m_meldung->setText(f);
+        return;
+    }
+    if (m_warten->wartet())
+        return;
+    if (m_tag.empty()) {
+        m_meldung->setText(tr("Wertungsrichter checken je Tag ein: bitte einen Tag oder ein Turnier als Arbeitsbereich wählen."));
+        return;
+    }
+    Checkinbuchung b;
+    b.wertungsrichterId = m_wr;
+    b.tag = m_tag;
+    b.zeitpunkt = jetztVon(m_uhr);
+    b.wrVorher = wrAnwesenheit(m_v, m_wr, m_tag);
+    b.wrNeu = z;
+    if (b.wrVorher == z) {
+        accept();
+        return;
+    }
+    for (QWidget *w : std::as_const(m_bedienung))
+        w->setEnabled(false);
+    m_meldung->setText(tr("Wird an den Hauptrechner übertragen …"));
+    if (!m_warten->stelle(m_weg, b, [this, z] { return wrAnwesenheit(m_v, m_wr, m_tag) == z; }, &f)) {
+        for (QWidget *w : std::as_const(m_bedienung))
+            w->setEnabled(true);
+        m_meldung->setText(f);
+    }
 }
 
 void WrCheckinDialog::zeigeZustand()
@@ -802,6 +987,11 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_stand->setObjectName(QStringLiteral("ablaufstatus"));
     m_stand->setTextFormat(Qt::RichText);
     m_stand->setWordWrap(true);
+    m_verbindung = new QLabel(tr("Warten auf Verbindung zum Hauptrechner. Solange lässt sich niemand einchecken."), this);
+    m_verbindung->setWordWrap(true);
+    setzeBandrolle(m_verbindung, Farbrolle::Fehler, true, 10);
+    m_verbindung->hide();
+    l->addWidget(m_verbindung);
     l->addLayout(form);
     l->addWidget(m_modus);
     l->addWidget(m_suche);
@@ -810,18 +1000,6 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     resize(820, 560);
 
     fuelleBereiche();
-    if (auto *anbindung = parentWidget() ? parentWidget()->findChild<NetzAnbindung *>() : nullptr;
-        anbindung && anbindung->hatBetrieb()) {
-        m_nurAnzeige = anbindung->betrieb()->modus() == Netzbetrieb::Modus::Arbeitsplatz;
-        if (m_nurAnzeige) {
-            m_nachmeldung->setEnabled(false);
-            m_entschuldigte->setEnabled(false);
-            m_einstellungenKnopf->setToolTip(tr("An diesem Arbeitsplatz nur zur Ansicht; geändert wird am Hauptrechner."));
-            m_stand->setToolTip(tr("Check-in-Änderungen werden vom Arbeitsplatz erst unterstützt, wenn die feinere "
-                                   "Check-in-Sperre im Netzprotokoll vorhanden ist. Startgeld kann hier kassiert "
-                                   "werden; die Buchung geht an den Hauptrechner."));
-        }
-    }
     m_nachmeldung->setCurrentIndex(static_cast<int>(v.checkin.nachmeldung));
     m_entschuldigte->setChecked(v.checkin.entschuldigteEinchecken);
     connect(m_bereichWahl, &QComboBox::currentIndexChanged, this, [this] { suche(m_suche->text()); });
@@ -920,8 +1098,49 @@ void CheckinFenster::aktualisiere()
     suche(m_suche->text());
     if (m_startgeldFenster)
         m_startgeldFenster->aktualisiere();
-    if (m_paarDialog && m_paarDialog->startgeldBereich())
-        m_paarDialog->startgeldBereich()->aktualisiereStand();
+    if (m_paarDialog)
+        m_paarDialog->standNeu();
+    if (m_wrDialog)
+        m_wrDialog->warten()->standNeu();
+}
+
+void CheckinFenster::setzeCheckinweg(Checkinweg w)
+{
+    m_weg = std::move(w);
+    for (QWidget *x : {static_cast<QWidget *>(m_nachmeldung), static_cast<QWidget *>(m_entschuldigte)})
+        x->setEnabled(!m_weg);
+    m_einstellungenKnopf->setToolTip(m_weg ? tr("An diesem Arbeitsplatz nur zur Ansicht; geändert wird am Hauptrechner.") : QString());
+}
+
+void CheckinFenster::setzeVerbunden(bool an)
+{
+    if (an == m_verbunden)
+        return;
+    m_verbunden = an;
+    m_verbindung->setVisible(!an);
+    // Eine gestellte Buchung geht nach dem Wiederverbinden von selbst noch hinaus.
+    const QString text = an ? tr("Wird an den Hauptrechner übertragen …")
+                            : tr("Noch nicht gespeichert: Warten auf Verbindung zum Hauptrechner …");
+    if (m_paarDialog && m_paarDialog->warten()->wartet())
+        m_paarDialog->setzeHinweis(text);
+    if (m_wrDialog && m_wrDialog->warten()->wartet())
+        m_wrDialog->setzeHinweis(text);
+}
+
+bool CheckinFenster::checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund)
+{
+    return (m_paarDialog && m_paarDialog->warten()->ergebnis(kennung, gebucht, grund))
+           || (m_wrDialog && m_wrDialog->warten()->ergebnis(kennung, gebucht, grund));
+}
+
+void CheckinFenster::reject()
+{
+    if (isWindow()) {
+        QDialog::reject();
+        return;
+    }
+    m_suche->clear();
+    m_suche->setFocus();
 }
 
 void CheckinFenster::zahlungNichtGebucht(const std::string &kennung, const QString &grund)
@@ -1205,7 +1424,7 @@ StartgeldFenster *CheckinFenster::oeffneStartgeld()
     }
     m_startgeldFenster->setzeZahlungsweg(m_zahlungsweg);
     m_startgeldFenster->setzeKasse(m_kasse);
-    m_startgeldFenster->setzeNurKasse(m_nurAnzeige);
+    m_startgeldFenster->setzeNurKasse(static_cast<bool>(m_weg));
     m_startgeldFenster->aktualisiere();
     m_startgeldFenster->show();
     m_startgeldFenster->raise();
@@ -1214,25 +1433,23 @@ StartgeldFenster *CheckinFenster::oeffneStartgeld()
 
 void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
 {
-    if (m_nurAnzeige && !startgeldGenutzt(m_v)) {
-        m_stand->setText(tr("Check-in am Arbeitsplatz ist derzeit nur zur Anzeige geöffnet; Änderungen werden am Hauptrechner vorgenommen."));
-        return;
-    }
+    if (!m_verbunden)
+        return; // der Hinweis steht oben
     PaarCheckinDialog d(m_v, bereich(), starterId, this);
     d.setzeSperrpruefung(m_bearbeitetVon);
     m_paarDialog = &d;
     d.setzeUhr(m_uhr);
     d.setzeZahlungsweg(m_zahlungsweg, m_kasse, m_ueberNetz);
-    if (m_nurAnzeige)
-        d.setzeNurStartgeld(true); // Arbeitsplatz: nur kassieren
+    if (m_weg)
+        d.setzeCheckinweg(m_weg);
     if (!hinweis.isEmpty())
         d.setzeHinweis(hinweis);
     connect(d.startgeldBereich(), &StartgeldBereich::gebucht, this, [this] {
         if (m_startgeldFenster)
             m_startgeldFenster->aktualisiere();
     });
-    const bool ok = (m_ersatz ? m_ersatz(d) : d.exec() == QDialog::Accepted) && !m_nurAnzeige;
-    if (ok && m_geaendert)
+    const bool ok = m_ersatz ? m_ersatz(d) : d.exec() == QDialog::Accepted;
+    if (ok && !m_weg && m_geaendert) // am Arbeitsplatz hat der Hauptrechner gebucht
         m_geaendert();
     if (ok && d.druckGewuenscht() && m_vorschau) {
         const QList<Dokument> docs = d.startnummernDokumente();
@@ -1256,17 +1473,17 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
 
 void CheckinFenster::oeffneWertungsrichter(int wertungsrichterId, const QString &hinweis)
 {
-    if (m_nurAnzeige) {
-        m_stand->setText(tr("Check-in am Arbeitsplatz ist derzeit nur zur Anzeige geöffnet; Änderungen werden am Hauptrechner vorgenommen."));
+    if (!m_verbunden)
         return;
-    }
     const std::string tag = checkintag(m_v, bereich());
     WrCheckinDialog d(m_v, tag, wertungsrichterId, this);
+    m_wrDialog = &d;
     d.setzeUhr(m_uhr);
+    d.setzeCheckinweg(m_weg);
     if (!hinweis.isEmpty())
         d.setzeHinweis(hinweis);
     const bool ok = m_wrErsatz ? m_wrErsatz(d) : d.exec() == QDialog::Accepted;
-    if (ok && m_geaendert)
+    if (ok && !m_weg && m_geaendert)
         m_geaendert(); // wie beim Paar: Speichern und Mehrplatzabgleich über den gemeinsamen Weg
     suche(m_suche->text());
     m_suche->selectAll();

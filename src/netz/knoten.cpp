@@ -432,7 +432,10 @@ void Knoten::abgleichen()
                     port = m_manuellerPort;
                     fp = m_manuellerFingerabdruck;
                 }
-                if (!adr.isEmpty()
+                // Zwei Adressen (LAN und WLAN) melden sich abwechselnd: Eine stehende
+                // Verbindung zu demselben Rechner bleibt, gewechselt wird erst nach Abriss.
+                const bool steht = m_verbindung->angemeldet() && !fp.isEmpty() && fp == m_verbindung->zielFingerabdruck();
+                if (!adr.isEmpty() && !steht
                     && (adr != m_verbindung->zielAdresse() || port != m_verbindung->zielPort()
                         || fp != m_verbindung->zielFingerabdruck()))
                     m_verbindung->verbindeMit(adr, port, fp);

@@ -42,6 +42,65 @@ Veranstaltung veranstaltung()
 class TstCheckin : public QObject {
     Q_OBJECT
 private slots:
+    // Buchung eines Check-in-Platzes über das Netz.
+    void buchungGanzOderGarNicht()
+    {
+        Veranstaltung v = veranstaltung();
+        v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
+        Checkinbuchung b;
+        b.kennung = "c-1";
+        b.zeitpunkt = "2026-12-19T09:00:00";
+        b.starterId = 1;
+        b.eintraege = {{11, Anwesenheit::Offen, Anwesenheit::Anwesend, false, Sonderstart::Keine},
+                       {12, Anwesenheit::Offen, Anwesenheit::FehltEntschuldigt, false, Sonderstart::Keine}};
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QCOMPARE(v.turniere[0].meldungen[0].anwesenheit, Anwesenheit::Anwesend);
+        QCOMPARE(v.turniere[0].meldungen[0].eingechecktUm, b.zeitpunkt);
+        QCOMPARE(v.turniere[1].meldungen[0].anwesenheit, Anwesenheit::FehltEntschuldigt);
+        QCOMPARE(bucheCheckin(v, b), std::string()); // doppelt gesendet
+        QCOMPARE(v.turniere[0].meldungen[0].anwesenheit, Anwesenheit::Anwesend);
+        // Jemand anders hat inzwischen etwas Drittes eingetragen: nichts wird geändert.
+        b.eintraege = {{11, Anwesenheit::Anwesend, Anwesenheit::Offen, false, Sonderstart::Keine},
+                       {12, Anwesenheit::Offen, Anwesenheit::Anwesend, false, Sonderstart::Keine}};
+        QVERIFY(!bucheCheckin(v, b).empty());
+        QCOMPARE(v.turniere[0].meldungen[0].anwesenheit, Anwesenheit::Anwesend);
+        b.eintraege = {{99, Anwesenheit::Offen, Anwesenheit::Anwesend, false, Sonderstart::Keine}};
+        QVERIFY(!bucheCheckin(v, b).empty());
+    }
+
+    void buchungNachmeldungUndWertungsrichter()
+    {
+        Veranstaltung v = veranstaltung();
+        v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
+        Checkinbuchung b;
+        b.kennung = "c-2";
+        b.zeitpunkt = "2026-12-19T09:00:00";
+        b.starterId = 2;
+        b.eintraege = {{12, {}, {}, true, Sonderstart::Keine}};
+        v.checkin.nachmeldung = Nachmeldemodus::NichtErlauben;
+        QVERIFY(!bucheCheckin(v, b).empty());
+        QCOMPARE(v.turniere[1].meldungen.size(), size_t(1));
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QCOMPARE(v.turniere[1].meldungen.size(), size_t(2));
+        QCOMPARE(v.turniere[1].meldungen[1].anwesenheit, Anwesenheit::Anwesend);
+
+        Wertungsrichter w;
+        w.id = 7;
+        v.wertungsrichter.push_back(w);
+        v.turniere[0].wertungsrichterIds = {7};
+        Checkinbuchung wr;
+        wr.kennung = "c-3";
+        wr.zeitpunkt = b.zeitpunkt;
+        wr.wertungsrichterId = 7;
+        wr.tag = "2026-12-19";
+        QCOMPARE(bucheCheckin(v, wr), std::string());
+        QCOMPARE(wrAnwesenheit(v, 7, wr.tag), WrAnwesenheit::Anwesend);
+        wr.wrNeu = WrAnwesenheit::Abgemeldet; // sah noch „offen“
+        QVERIFY(!bucheCheckin(v, wr).empty());
+    }
+
     void bereichNachTagOderTurnier()
     {
         const Veranstaltung v = veranstaltung();

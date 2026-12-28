@@ -16,6 +16,7 @@
 #include "daten/speicher.h"
 #include "kern/startgeld.h"
 #include "checkin.h"
+#include "checkinplatz.h"
 #include "pruefliste.h"
 
 #include <QApplication>
@@ -27,6 +28,7 @@
 #include <QDialog>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QListWidget>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QTableWidget>
@@ -251,10 +253,10 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
                && ap.windowTitle().contains(QStringLiteral("nur Ansicht")),
            QStringLiteral("Nur Ansicht, ohne eigene Datei: %1").arg(ap.windowTitle()));
     pruefe(ap.oeffneTurnierfenster(0) == nullptr, QStringLiteral("Turnierfenster am Arbeitsplatz gesperrt"));
-    // Check-in am Arbeitsplatz: nur Anzeige, Startgeld kassieren (2026-12-20).
+    // Check-in am Arbeitsplatz: Die Einstellungen bleiben beim Hauptrechner.
     if (CheckinFenster *c = ap.oeffneCheckin()) {
         pruefe(c->einstellungenKnopf()->toolTip().contains(QStringLiteral("nur zur Ansicht")),
-               QStringLiteral("Check-in am Arbeitsplatz nur zur Ansicht (Kassieren möglich)"));
+               QStringLiteral("Check-in am Arbeitsplatz: Einstellungen nur zur Ansicht"));
         c->close();
     } else {
         pruefe(false, QStringLiteral("Check-in am Arbeitsplatz zum Kassieren öffnet nicht"));
@@ -291,6 +293,49 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
                QStringLiteral("Buchung am Hauptrechner sofort gespeichert"));
         pruefe(freiNachher && ap.veranstaltung().zahlungen.size() == 1 && standNachher.contains(QStringLiteral("offen 0,00")),
                QStringLiteral("Arbeitsplatz: Buchung erscheint im offenen Dialog, Buchen wieder frei (%1)").arg(standNachher));
+        // Anwesenheit: Der Dialog schließt erst mit der Bestätigung des Hauptrechners.
+        const int starter = ap.veranstaltung().turniere.front().meldungen.front().starterId;
+        bool offenBisBestaetigt = false, geschlossen = false;
+        c->setzeDialogErsatz([&](PaarCheckinDialog &d) {
+            d.setzeZustand(0, Anwesenheit::Anwesend);
+            QObject::connect(&d, &QDialog::accepted, c, [&geschlossen] { geschlossen = true; });
+            d.schliesseAb(false);
+            offenBisBestaetigt = d.warten()->wartet() && !geschlossen
+                                 && meldungVon(ap.veranstaltung().turniere.front(), starter)->anwesenheit == Anwesenheit::Offen;
+            warteBis([&] { return geschlossen; }, 6000);
+            return geschlossen;
+        });
+        c->oeffnePaar(starter);
+        pruefe(offenBisBestaetigt && geschlossen, QStringLiteral("Arbeitsplatz: Paar einchecken wartet auf den Hauptrechner und schließt dann (%1/%2)").arg(offenBisBestaetigt).arg(geschlossen));
+        pruefe(meldungVon(f.veranstaltung().turniere.front(), starter)->anwesenheit == Anwesenheit::Anwesend
+                   && meldungVon(ap.veranstaltung().turniere.front(), starter)->anwesenheit == Anwesenheit::Anwesend
+                   && lade(f.pfad(), gespeichertHr)
+                   && meldungVon(gespeichertHr.turniere.front(), starter)->anwesenheit == Anwesenheit::Anwesend,
+               QStringLiteral("Check-in steht am Hauptrechner, in der Datei und am Arbeitsplatz"));
+        // Am Hauptrechner ist dasselbe Paar offen, während der Arbeitsplatz bucht: Der
+        // ältere Stand überschreibt den Check-in nicht.
+        if (CheckinFenster *h = f.oeffneCheckin()) {
+            QString grund;
+            bool gespeichert = true;
+            h->setzeDialogErsatz([&](PaarCheckinDialog &d) {
+                d.setzeZustand(0, Anwesenheit::FehltUnentschuldigt);
+                Checkinbuchung b;
+                b.kennung = "selbsttest-konflikt";
+                b.zeitpunkt = "2027-01-01T09:00:00";
+                b.starterId = starter;
+                b.eintraege = {{f.veranstaltung().turniere.front().id, Anwesenheit::Anwesend, Anwesenheit::FehltEntschuldigt, false, Sonderstart::Keine}};
+                apb->checkinStellen(b);
+                warteBis([&] { return meldungVon(f.veranstaltung().turniere.front(), starter)->anwesenheit == Anwesenheit::FehltEntschuldigt; }, 5000);
+                gespeichert = d.speichere(&grund);
+                return false;
+            });
+            h->oeffnePaar(starter);
+            pruefe(!gespeichert && grund.contains(QStringLiteral("anderen Rechner"))
+                       && meldungVon(f.veranstaltung().turniere.front(), starter)->anwesenheit == Anwesenheit::FehltEntschuldigt,
+                   QStringLiteral("Hauptrechner überschreibt einen gleichzeitigen Check-in vom Arbeitsplatz nicht (%1)").arg(grund));
+            h->setzeDialogErsatz({});
+            h->close();
+        }
         c->setzeDialogErsatz({});
         c->close();
     } else {
@@ -299,6 +344,41 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
 
     pruefe(warteBis([&] { return apb->istAngeheftet(ziel->hauptrechner); }, 3000),
            QStringLiteral("Fingerabdruck still angeheftet"));
+
+    // Check-in-Platz (checkinplatz.h): findet die Veranstaltung und verbindet sich von selbst.
+    {
+        Hauptfenster kasse;
+        kasse.setzeVeranstaltungsordner(dir.filePath(QStringLiteral("leer")), false);
+        kasse.zeigeAuswahl();
+        NetzAnbindung *kn = kasse.netz();
+        Netzbetrieb *kb = testbetrieb(dir.filePath(QStringLiteral("checkin")), QStringLiteral("Check-in-Test"), netz, kn);
+        kn->setzeBetrieb(kb);
+        QStringList meldungen;
+        kn->hinweis = [&meldungen](const QString &t, const QString &x) { meldungen << t + QStringLiteral(": ") + x; };
+        CheckinPlatz platz(kasse);
+        platz.show();
+        const bool da = warteBis([&] { return platz.checkin() && kb->kannBuchen(); }, 12000);
+        pruefe(da && !kasse.isVisible() && !platz.checkin()->isWindow() && platz.checkin()->verbindungshinweis()->isHidden(),
+               QStringLiteral("Check-in-Platz: verbindet sich von selbst und zeigt nur den Check-in (%1)").arg(meldungen.join(QLatin1Char(' '))));
+        if (da) {
+            platz.pruefe();
+            pruefe(platz.checkin()->treffer()->rowCount() > 0, QStringLiteral("Check-in-Platz: Paare in der Liste"));
+            platz.checkin()->reject();
+            pruefe(platz.checkin() && platz.checkin()->isVisible(), QStringLiteral("Check-in-Platz: Esc schließt den Check-in nicht"));
+            // Vom Hauptrechner getrennt: nichts öffnet mehr.
+            platz.checkin()->setzeVerbunden(false);
+            bool geoeffnet = false;
+            platz.checkin()->setzeDialogErsatz([&geoeffnet](PaarCheckinDialog &) { return !(geoeffnet = true); });
+            platz.checkin()->oeffnePaar(kasse.veranstaltung().starter.front().id);
+            pruefe(!geoeffnet && !platz.checkin()->verbindungshinweis()->isHidden(),
+                   QStringLiteral("Check-in-Platz: ohne Verbindung Hinweis statt Check-in"));
+            platz.waehleNeu();
+            pruefe(!platz.checkin() && kb->modus() == Netzbetrieb::Modus::Aus && kasse.zeigtAuswahl()
+                       && platz.liste()->count() == 1 && platz.verbindenKnopf()->isEnabled(),
+                   QStringLiteral("Check-in-Platz: „Andere Veranstaltung“ führt zur Auswahl zurück"));
+        }
+        platz.close();
+    }
 
     // Zweite Kopie derselben Veranstaltung auf einem dritten Rechner: stellt
     // nicht von selbst bereit, sondern fragt „als Arbeitsplatz verbinden?“.

@@ -106,6 +106,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     digiuebersicht.h
     checkin.h
     checkin.cpp
+    checkinplatz.h
+    checkinplatz.cpp
     checkinselbsttest.cpp
     diagnoseselbsttest.cpp
     assistentselbsttest.cpp

@@ -7,6 +7,7 @@
 
 #include "kern/startgeld.h"
 #include "checkin.h"
+#include "checkinplatz.h"
 
 #include "auswahl.h"
 #include "hauptfenster.h"
@@ -122,6 +123,11 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
     m_bereitstellen = menue->addAction(tr("&Bereitstellung im Netz …"), this, &NetzAnbindung::bereitstellenDialog);
     m_suchen = menue->addAction(tr("Veranstaltung im Netz &suchen …"), this, &NetzAnbindung::suchenDialog);
     menue->addSeparator();
+    m_nurCheckin = menue->addAction(tr("Diesen Rechner nur für den &Check-in nutzen …"), this, [this] {
+        if (m_fenster->zeigtAuswahl())
+            CheckinPlatz::uebernehme(*m_fenster);
+    });
+    menue->addSeparator();
     m_status = menue->addAction(tr("Netzwerk&status …"), this, &NetzAnbindung::statusDialog);
     m_beenden = menue->addAction(tr("Bereitstellung beenden"), this, [this] { beenden(); });
     m_beenden->setEnabled(false);
@@ -136,6 +142,8 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
         const Netzeinstellungen &e = betrieb()->einstellungen();
         m_vonSelbstAktion->setChecked(e.vonSelbstBereitstellen);
         m_codeAktion->setChecked(e.kopplungscodeVerlangen);
+        // Nur ohne offene Veranstaltung: Der Check-in-Platz sucht sich seine im Netz.
+        m_nurCheckin->setEnabled(m_fenster->zeigtAuswahl() && !m_fenster->nurAnsicht());
     });
     connect(m_vonSelbstAktion, &QAction::triggered, this, [this](bool an) {
         betrieb()->setzeVonSelbstBereitstellen(an);
@@ -485,6 +493,22 @@ void NetzAnbindung::verknuepfen()
         if (CheckinFenster *c = m_fenster ? m_fenster->checkinFenster() : nullptr)
             c->zahlungNichtGebucht(z.kennung, tr("Verbindung beendet, Buchung unbestätigt – am Hauptrechner prüfen"));
     }, Qt::QueuedConnection);
+    // Check-in (2026-12-28), Wege wie beim Startgeld.
+    connect(m_betrieb, &Netzbetrieb::checkinEmpfangen, this, [this](const Checkinbuchung &b, const QString &von) {
+        if (!m_betrieb || m_betrieb->modus() != Netzbetrieb::Modus::Hauptrechner)
+            return;
+        QString f;
+        if (!m_fenster->bucheCheckin(b, &f))
+            melde(tr("Check-in nicht übernommen"), tr("Ein Check-in von „%1“ wurde nicht übernommen: %2").arg(von, kernText(f)), false);
+    });
+    connect(m_betrieb, &Netzbetrieb::checkinEintragen, this,
+            [this](int turnier, const Checkinbuchung &b) { m_fenster->trageCheckinNach(turnier, b); });
+    connect(m_betrieb, &Netzbetrieb::checkinErgebnis, this, [this](const QString &kennung, bool gebucht, const QString &grund) {
+        CheckinFenster *c = m_fenster->checkinFenster();
+        if ((c && c->checkinErgebnis(kennung, gebucht, grund)) || gebucht)
+            return;
+        melde(tr("Check-in nicht gespeichert"), kernText(grund), false); // Dialog inzwischen geschlossen
+    }, Qt::QueuedConnection);
     // Verzögert: nicht mitten im Rückruf der Netzverbindung einen modalen Dialog öffnen.
     connect(m_betrieb, &Netzbetrieb::fehler, this, &NetzAnbindung::fehlerMelden, Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::sondiert, this, &NetzAnbindung::sondiert);
@@ -517,18 +541,25 @@ QString NetzAnbindung::sperrenText() const
     return zeilen.join(QStringLiteral(" · "));
 }
 
+QWidget *NetzAnbindung::eltern() const
+{
+    if (m_eltern)
+        return m_eltern;
+    return m_fenster;
+}
+
 bool NetzAnbindung::frage(const QString &titel, const QString &text)
 {
     if (rueckfrage)
         return rueckfrage(titel, text);
-    return Systemmeldung::question(m_fenster, titel, text) == QMessageBox::Yes;
+    return Systemmeldung::question(eltern(), titel, text) == QMessageBox::Yes;
 }
 
 QString NetzAnbindung::frageText(const QString &titel, const QString &text)
 {
     if (eingabe)
         return eingabe(titel, text);
-    QInputDialog d(m_fenster);
+    QInputDialog d(eltern());
     d.setWindowTitle(titel);
     d.setLabelText(text);
     QWidget *feld = d.findChild<QLineEdit *>();
@@ -543,10 +574,10 @@ void NetzAnbindung::melde(const QString &titel, const QString &text, bool modal)
         return;
     }
     if (modal) {
-        Systemmeldung::information(m_fenster, titel, text);
+        Systemmeldung::information(eltern(), titel, text);
         return;
     }
-    auto *box = new QMessageBox(QMessageBox::Information, titel, text, QMessageBox::Ok, m_fenster);
+    auto *box = new QMessageBox(QMessageBox::Information, titel, text, QMessageBox::Ok, eltern());
     box->setAttribute(Qt::WA_DeleteOnClose);
     box->setWindowModality(Qt::NonModal);
     box->show();
@@ -556,6 +587,8 @@ void NetzAnbindung::zustandAnzeigen()
 {
     const Netzbetrieb::Modus modus = m_betrieb ? m_betrieb->modus() : Netzbetrieb::Modus::Aus;
     const QString sperren = sperrenText();
+    if (CheckinFenster *c = m_fenster->checkinFenster())
+        c->setzeVerbunden(!m_fenster->nurAnsicht() || (modus == Netzbetrieb::Modus::Arbeitsplatz && m_betrieb->checkinMoeglich()));
     if (m_sperrenStatus) {
         m_sperrenStatus->setText(sperren);
         m_sperrenStatus->setVisible(!sperren.isEmpty());
@@ -791,7 +824,7 @@ void NetzAnbindung::suchenDialog()
         m_suche->activateWindow();
         return;
     }
-    auto *dlg = new QDialog(m_fenster);
+    auto *dlg = new QDialog(eltern());
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->setWindowTitle(tr("Veranstaltung im Netz suchen"));
     dlg->resize(720, 380);

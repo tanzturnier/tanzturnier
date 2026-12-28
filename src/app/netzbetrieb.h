@@ -36,6 +36,18 @@
 // erscheint die Buchung im Arbeitsstand des Arbeitsplatzes (der Kopf-Wächter
 // bleibt unberührt). Ohne Verbindung wird nicht gebucht („warten auf Verbindung“).
 //
+// Check-in (2026-12-28): Der Check-in-Platz stellt Anwesenheit und Nachmeldung
+// als Buchung (kern/checkin.h) im Bereich „checkin:s<StarterId>“ bzw.
+// „checkin:w<WertungsrichterId>“, ohne Sperre und ohne Versionsprüfung. Der
+// Hauptrechner prüft (pruefeAuftrag), bucht, speichert und verteilt. Hält ein
+// anderer Rechner das Turnier, überschriebe dessen nächster Stand die Buchung.
+// Deshalb sieht auch er sie im Protokoll, trägt sie in seinen Arbeitsstand ein
+// (checkinEintragen) und nennt mit jedem Turnier-Auftrag die Kennungen der
+// eingetragenen Buchungen („checkin“). Fehlt dort eine, trägt sie der
+// Hauptrechner vor der Übernahme nach. So darf der Sperrinhaber eine
+// Anwesenheit danach auch bewusst wieder ändern. Nachmeldungen in ein fremd
+// gehaltenes Turnier werden abgelehnt: Sie vergeben eine Startnummer.
+//
 // Sperrbereiche (2026-12-21, Nutzervorgabe „netzwerkweites Locking“): Neben
 // „turnier:<id>“ gibt es Sperren für Ausschnitte des Kopfs: „veranstaltung“
 // (Kopffelder der Seite Veranstaltung), „flaechen“, „turniere“ (Turnierliste:
@@ -53,6 +65,7 @@
 // Hauptfenster) werden gezählt; frei wird erst, wenn keiner mehr hält.
 #pragma once
 
+#include "kern/checkin.h"
 #include "kern/modell.h"
 #include "netz/knoten.h"
 
@@ -316,6 +329,13 @@ public:
     int zahlungenUnterwegs() const { return static_cast<int>(m_zahlungUnterwegs.size()); }
     // Hauptrechner/Einzelplatz: eigene Buchung ins Netzprotokoll schreiben.
     void zahlungVermerken(const Zahlung &z, const QString &ergebnis);
+    // --- Check-in (2026-12-28) -----------------------------------------------
+    // Arbeitsplatz: Buchung an den Hauptrechner stellen; Antwort über
+    // checkinErgebnis. false mit Grund, wenn nichts gestellt wurde.
+    // Angemeldet und Ampel nicht rot: Ein eingefrorener Hauptrechner hält die
+    // Verbindung offen, antwortet aber nicht.
+    bool checkinMoeglich() const { return kannBuchen() && (m_modus != Modus::Arbeitsplatz || ampel() != netz::Ampelfarbe::Rot); }
+    bool checkinStellen(const Checkinbuchung &b, QString *grund = nullptr);
     // Zuletzt gemessene Größen (Bericht/Test): Bytes der letzten Nutzlast.
     qint64 letzteNutzlastBytes() const { return m_letzteNutzlastBytes; }
     // --- Prüfliste (2026-12-21, pruefliste.h) --------------------------------
@@ -408,6 +428,14 @@ signals:
     // Arbeitsplatz: Verbindung beendet, bevor der Hauptrechner bestätigt hat
     // (ob gebucht wurde, zeigt der Hauptrechner).
     void zahlungUnbestaetigt(const tz::Zahlung &z);
+    // Check-in. Hauptrechner: Buchung eines Arbeitsplatzes -> bucheCheckin,
+    // speichern, standGeaendert().
+    void checkinEmpfangen(const tz::Checkinbuchung &b, const QString &vonRechner);
+    // Arbeitsplatz, der das Turnier hält: Buchung in den Arbeitsstand eintragen
+    // (trageCheckinEin). Gesendet wird danach von selbst.
+    void checkinEintragen(int turnierId, const tz::Checkinbuchung &b);
+    // Arbeitsplatz: gestellte Buchung bestätigt (`grund` leer) oder nicht.
+    void checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund);
     // Prüfliste: Übernahme abgeschlossen (übernommen = bestätigt und abgelegt;
     // sonst bleibt die Datei offen, `text` sagt warum).
     void pruefeintragErledigt(const QString &pfad, bool uebernommen, const QString &text);
@@ -447,6 +475,9 @@ private:
     void pruefeintragFrei(const QString &bereich);
     QStringList gehalteneKopfbereiche() const;
     QString pruefeAuftrag(const netz::Auftrag &a) const;
+    void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
+    // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
+    QStringList nachmeldungGesperrtBei(const Checkinbuchung &b) const;
     std::optional<Veranstaltung> zusammenbauen(QString *fehler = nullptr) const;
 
     Netzeinstellungen m_e;
@@ -519,6 +550,11 @@ private:
     QSet<int> m_schmutzig;                   // AP: bearbeitet, noch nicht gestellt
     QTimer m_apTakt;
     QHash<quint64, Zahlung> m_zahlungUnterwegs; // AP: Auftragsnummer -> Buchung
+    QHash<quint64, QString> m_checkinUnterwegs; // AP: Auftragsnummer -> Kennung der Buchung
+    // HR: gebucht, aber noch nicht mit dem Turnier verteilt. AP: seit dem letzten
+    // Stand des Turniers gesehen. Turnier-ID -> Buchungen in ihrer Reihenfolge.
+    QHash<int, QList<Checkinbuchung>> m_checkinOffen;
+    QHash<int, QStringList> m_checkinEingetragen; // AP: im Arbeitsstand des gehaltenen Turniers
     // Sperrbereiche des Kopfs (2026-12-21), beide Modi bzw. AP
     QHash<QString, QSet<QString>> m_halter;  // Sperrbereich -> Halter dieses Rechners
     QHash<QString, Halt> m_kopfHalte;        // eigene Kopf-Sperren

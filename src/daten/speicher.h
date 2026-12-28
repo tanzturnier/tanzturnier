@@ -13,6 +13,8 @@
 
 namespace tz {
 
+struct Checkinbuchung; // kern/checkin.h
+
 // Version 2: zentrale Starter-/Wertungsrichterlisten mit Meldungen und
 // Zuteilungen je Turnier. Version-1-Dateien werden beim Laden überführt.
 // Neue Felder kommen additiv ohne neue Version (fehlt → Vorgabe), damit ältere
@@ -45,6 +47,9 @@ QJsonObject turnierNachJson(const Turnier &t);
 // (ohne Kennung, Starter oder Betrag).
 QJsonObject zahlungNachJson(const Zahlung &z);
 bool zahlungAusJson(const QJsonObject &o, Zahlung &z);
+// Check-in-Buchung für das Netz (kern/checkin.h); steht nie in der Datei.
+QJsonObject checkinbuchungNachJson(const Checkinbuchung &b);
+bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b);
 
 // Schreibt über eine temporäre Datei, damit ein Absturz mitten im Speichern
 // die vorhandene Datei nicht beschädigt.

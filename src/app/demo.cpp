@@ -1892,7 +1892,8 @@ void checkinTest(Hauptfenster &f, const QString &bildPfad)
         if (menue->menu())
             for (auto *a : menue->menu()->actions())
                 if (a->text().contains(QStringLiteral("Check-in"))
-                    && !a->text().contains(QStringLiteral("Liste")))   // nicht die Druckliste mit Codes
+                    && !a->text().contains(QStringLiteral("Liste"))     // nicht die Druckliste mit Codes
+                    && !a->text().contains(QStringLiteral("Rechner")))   // nicht der Check-in-Platz (Menü „Netzwerk“)
                     checkinAktion = a;
     if (checkinAktion)
         checkinAktion->trigger();

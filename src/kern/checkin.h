@@ -93,6 +93,38 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
 int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler = nullptr,
                        const std::string &jetzt = {}, Sonderstart art = Sonderstart::Keine);
 
+// --- Buchung über das Netz (2026-12-28) ----------------------------------------
+// Ein Check-in-Platz ändert nichts am Modell, er stellt eine Buchung. Sie nennt
+// nur, was sich ändert, und passt deshalb auch in ein Turnier, das gerade ein
+// anderer Rechner bearbeitet.
+struct Checkinbuchung {
+    struct Eintrag {
+        int turnierId = 0;
+        Anwesenheit vorher = Anwesenheit::Offen; // Stand, den der Absender sah
+        Anwesenheit neu = Anwesenheit::Anwesend;
+        bool nachmeldung = false;                // `neu` und `vorher` gelten dann nicht
+        Sonderstart sonderstart = Sonderstart::Keine;
+        bool operator==(const Eintrag &) const = default;
+    };
+    std::string kennung;   // UUID
+    std::string zeitpunkt; // ISO 8601
+    // Entweder ein Starter mit Einträgen …
+    int starterId = 0;
+    std::vector<Eintrag> eintraege;
+    // … oder ein Wertungsrichter an einem Tag.
+    int wertungsrichterId = 0;
+    std::string tag;
+    WrAnwesenheit wrVorher = WrAnwesenheit::Offen;
+    WrAnwesenheit wrNeu = WrAnwesenheit::Anwesend;
+    bool operator==(const Checkinbuchung &) const = default;
+};
+// Bucht ganz oder gar nicht; Fehlertext oder leer. Hat inzwischen jemand anders
+// etwas Drittes eingetragen, wird abgelehnt. Dieselbe Buchung zweimal schadet nicht.
+std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b);
+// Trägt die Anwesenheit aus der Buchung in das einzelne Turnier ein (ohne
+// Nachmeldungen). true, wenn sich etwas geändert hat.
+bool trageCheckinEin(Turnier &t, const Checkinbuchung &b);
+
 // --- Wertungsrichter ---------------------------------------------------------
 // Anwesenheit gilt veranstaltungsweit je Turniertag.
 

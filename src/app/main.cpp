@@ -9,6 +9,7 @@
 #include "daten/speicher.h"
 #include "optikfotos.h"
 #include "tabellenoptik.h"
+#include "checkinplatz.h"
 #include "hauptfenster.h"
 #include "sprache.h"
 #include "systemfarben.h"
@@ -96,6 +97,7 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 
 // Aufruf:
 //   tanzturnier                      Auswahl der Veranstaltungen im Veranstaltungsordner
+//   tanzturnier --checkin            nur Check-in: verbindet sich mit einer Veranstaltung im Netz (checkinplatz.h)
 //   tanzturnier --demo               mit Beispielveranstaltung
 //   tanzturnier --demo-turniertag [HH:MM] [--speichern DATEI]
 //                                    Demo mitten im Turniertag (wie der Knopf der Startseite), auf Wunsch
@@ -277,6 +279,15 @@ int main(int argc, char *argv[])
 
     auto hauptfenster = std::make_unique<tz::Hauptfenster>();
     tz::Hauptfenster &fenster = *hauptfenster; // nur bis zum ersten Sprachwechsel
+    // Check-in-Platz: Das Hauptfenster bleibt verborgen und liefert Netz, Druck und Updates.
+    if (argumente.contains(QStringLiteral("--checkin")) && !selbsttest) {
+        fenster.zeigeAuswahl();
+        tz::CheckinPlatz platz(fenster);
+        platz.show();
+        fenster.update()->pruefeBeimStart();
+        fenster.diagnose()->starte();
+        return app.exec();
+    }
     fenster.show();
     const bool serverOk = fenster.starteServer();
 
