@@ -842,6 +842,12 @@ std::string ablaufsperre(const Turnier &t, const Regelwerk &regeln)
 Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
 {
     Starterbezeichnung s;
+    // Die Fassungen 2026 kennen die Wettbewerbsart nicht; Paare sind es trotzdem nicht.
+    if (t.wettbewerbsart == "Formation" || t.wettbewerbsart == "Solo-Formation" || t.wettbewerbsart == "FormationJMC") {
+        s.einzahl = s.einzahlEnglisch = "Formation";
+        s.mehrzahl = "Formationen";
+        s.mehrzahlEnglisch = "Formations";
+    }
     if (regeln.ablaeufe.ablaeufe.empty() || regeln.ablaeufe.implizit)
         return s;
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);

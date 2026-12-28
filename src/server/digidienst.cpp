@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <set>
+#include <tuple>
 
 namespace tz {
 
@@ -148,6 +149,18 @@ bool gleicheAjsEintraege(const std::vector<AjsEintrag> &a, const std::vector<Ajs
            });
 }
 
+// Die Reihenfolge zählt nicht: Jeder Bogen trägt seine Lifts neu ein.
+bool gleicheLifts(const std::vector<Liftwertung> &a, const std::vector<Liftwertung> &b)
+{
+    const auto sortiert = [](const std::vector<Liftwertung> &l) {
+        std::multiset<std::tuple<int, std::string, int>> m;
+        for (const Liftwertung &x : l)
+            m.emplace(x.startnummer, x.tanz, x.wertungsrichterId);
+        return m;
+    };
+    return sortiert(a) == sortiert(b);
+}
+
 // Ausgefallene Paare eines Tanzes (Runde::ausfaelle, ab diesem Tanz): für sie
 // wird kein Wert verlangt (AJS: werteAjs zählt sie ab abTanz nicht).
 std::set<int> ausgefalleneImTanz(const Runde &r, int tanz)
@@ -160,6 +173,12 @@ std::set<int> ausgefalleneImTanz(const Runde &r, int tanz)
 }
 
 } // namespace
+
+// Startnummern mit „L“ in einem Tanz des Bogens.
+static std::vector<int> liftsImTanz(const std::vector<std::vector<int>> &lifts, std::size_t tanz)
+{
+    return tanz < lifts.size() ? lifts[tanz] : std::vector<int>{};
+}
 
 // Wie viele Paare teilen sich den letzten Platz `n`, wenn die übrigen genau
 // 1 bis zur Zahl der übrigen haben? 0 = das Muster passt nicht.
@@ -301,9 +320,11 @@ void entferneAjsDigiWerte(Runde &r, int wertungsrichterId, int tanz)
 }
 
 // Wortlaut wie bei der Erfassung vom Papier, damit eine Korrektur nach dem Rundenende einen Vermerk ergibt.
-static std::string digiWertText(const Runde &r, int wert)
+static std::string digiWertText(const Runde &r, int wert, bool lift = false)
 {
-    return istPlatzierungsrunde(r) ? platzwertText(wert) : kreuzText(wert > 0);
+    if (istPlatzierungsrunde(r))
+        return platzwertText(lift ? -1 : wert);
+    return lift ? platzwertText(-1) : kreuzText(wert > 0);
 }
 
 static std::string digiAjsText(int wert1, int wert2)
@@ -340,9 +361,11 @@ void nimmBogenHeraus(Veranstaltung &v, int turnierId, int ri, int wertungsrichte
         for (std::size_t s = 0; s < r.wertungen[d].size(); ++s)
             if (j < static_cast<int>(r.wertungen[d][s].size())) {
                 int &feld = r.wertungen[d][s][static_cast<std::size_t>(j)];
-                vermerkeKorrektur(*t, ri, zeit, wertungsfeld(v, *t, r, j, static_cast<int>(d), static_cast<int>(s)), digiWertText(r, feld), digiWertText(r, 0));
+                const bool lift = feldIstLift(*t, r, static_cast<int>(d), static_cast<int>(s), j);
+                vermerkeKorrektur(*t, ri, zeit, wertungsfeld(v, *t, r, j, static_cast<int>(d), static_cast<int>(s)), digiWertText(r, feld, lift), digiWertText(r, 0));
                 feld = 0;
             }
+    std::erase_if(r.lifts, [&](const Liftwertung &l) { return l.wertungsrichterId == wertungsrichterId; });
     setzeZettelErfasst(r, wertungsrichterId, false); // auch einzeln übernommene Tanzzettel
 }
 
@@ -404,10 +427,16 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
     for (std::size_t tanz = 0; tanz < b.werte.size(); ++tanz)
         for (std::size_t s = 0; s < b.werte[tanz].size() && s < r.startnummern.size(); ++s) {
             int &feld = r.wertungen[tanz][s][static_cast<std::size_t>(j)];
+            const std::vector<int> neu = liftsImTanz(b.lifts, tanz);
             vermerkeKorrektur(*t, b.rundenIndex, zeit, wertungsfeld(v, *t, r, j, static_cast<int>(tanz), static_cast<int>(s)),
-                              digiWertText(r, feld), digiWertText(r, b.werte[tanz][s]));
+                              digiWertText(r, feld, feldIstLift(*t, r, static_cast<int>(tanz), static_cast<int>(s), j)),
+                              digiWertText(r, b.werte[tanz][s], std::count(neu.begin(), neu.end(), r.startnummern[s]) > 0));
             feld = b.werte[tanz][s];
         }
+    std::erase_if(r.lifts, [&](const Liftwertung &l) { return l.wertungsrichterId == b.wertungsrichterId; });
+    for (std::size_t tanz = 0; tanz < b.lifts.size() && tanz < b.taenze.size(); ++tanz)
+        for (int nr : b.lifts[tanz])
+            r.lifts.push_back({nr, b.taenze[tanz], b.wertungsrichterId});
     setzeZettelErfasst(r, b.wertungsrichterId, true);
     return true;
 }
@@ -598,7 +627,7 @@ bool DigiDienst::wendeAn(Veranstaltung &v) const
             const Runde *alt = findeRunde(vorher, b.turnierId, b.rundenIndex);
             const Runde *neu = findeRunde(v, b.turnierId, b.rundenIndex);
             geaendert = geaendert || !alt || alt->wertungen != neu->wertungen
-                        || alt->erfassteZettel != neu->erfassteZettel
+                        || alt->erfassteZettel != neu->erfassteZettel || !gleicheLifts(alt->lifts, neu->lifts)
                         || !gleicheAjsEintraege(alt->ajs.wertungen, neu->ajs.wertungen);
         }
     }
@@ -1307,6 +1336,7 @@ bool DigiDienst::verwirfEntwurf(int turnierId, int rundenIndex, int wertungsrich
     b.fest.clear();
     b.gebiete.clear();
     b.punkte.clear();
+    b.lifts.clear();
     b.werte.assign(b.tanz >= 0 ? 1 : b.taenze.size(), std::vector<int>(b.startnummern.size(), b.tanz >= 0 ? -1 : 0));
     b.werte2 = b.tanz >= 0 ? std::vector<std::vector<int>>(1, std::vector<int>(b.startnummern.size(), -1)) : std::vector<std::vector<int>>{};
     QJsonObject d = rundenDaten(turnierId, rundenIndex, b.freigabeId);
@@ -1532,7 +1562,48 @@ int DigiDienst::wdsfPruefsummeDerRunde(const DigiFreigabe &f, int wertungsrichte
     return r ? wdsfPruefsumme(std::move(texte)) : -1;
 }
 
-int DigiDienst::fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte) const
+// Der Wertungsrichter erkennt einen Lift und wertet „L“ (TSO F I 6.7.2), in jeder Runde. WDSF und absolute
+// Wertung kennen das nicht, bei Formationen sind es 0 Punkte in TQ (G I 17.6).
+bool DigiDienst::liftErlaubt(const DigiFreigabe &f) const
+{
+    const Runde *r = runde(f);
+    const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
+    return r && t && f.tanz < 0 && !r->einzelvortrag && regelnDesTurniers(m_veranstaltung, *t).regeln.schalter.liftVermerkDurchWr;
+}
+
+// „lifts“ der Anfrage: je Tanz die Startnummern mit L. Fehlt es (Digi-App ohne Liftwertung), bleibt der Stand am Turnierrechner.
+bool DigiDienst::leseLifts(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *lifts) const
+{
+    if (!liftErlaubt(f)) {
+        lifts->clear();
+        return true;
+    }
+    bool ok = true;
+    if (anfrage.contains("lifts")) {
+        const QJsonArray taenze = anfrage["lifts"].toArray();
+        if (!taenze.isEmpty() && taenze.size() != static_cast<int>(f.taenze.size()))
+            return false;
+        lifts->clear();
+        for (const QJsonValue &z : taenze)
+            lifts->push_back(zahlenAusJson(z, &ok));
+    }
+    const Runde *r = runde(f);
+    bool leer = true;
+    for (std::size_t i = 0; i < lifts->size(); ++i) {
+        std::vector<int> &z = (*lifts)[i];
+        std::sort(z.begin(), z.end());
+        z.erase(std::unique(z.begin(), z.end()), z.end());
+        ok = ok && std::all_of(z.begin(), z.end(), [&](int nr) { return spalte(f.startnummern, nr) >= 0; });
+        const std::set<int> aus = ausgefalleneImTanz(*r, static_cast<int>(i));
+        std::erase_if(z, [&](int nr) { return aus.count(nr) > 0; });
+        leer = leer && z.empty();
+    }
+    if (leer)
+        lifts->clear(); // ohne Lift bleiben Protokoll und Prüfsumme, wie sie waren
+    return ok;
+}
+
+int DigiDienst::fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte, const std::vector<std::vector<int>> &lifts) const
 {
     const Runde *r = runde(f);
     const bool endrunde = istEndrunde(f);
@@ -1542,15 +1613,17 @@ int DigiDienst::fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vect
     for (const auto &tanz : werte) {
         ++d;
         if (endrunde) { // Plätze nur für die Paare, die diesen Tanz noch tanzen
-            const std::set<int> aus = r ? ausgefalleneImTanz(*r, d) : std::set<int>{};
-            std::set<int> plaetze;
-            int paare = 0;
+            std::set<int> aus = r ? ausgefalleneImTanz(*r, d) : std::set<int>{};
+            for (int nr : liftsImTanz(lifts, static_cast<std::size_t>(d)))
+                aus.insert(nr);
+            std::vector<int> plaetze;
             for (std::size_t s = 0; s < tanz.size() && s < f.startnummern.size(); ++s)
-                if (!aus.count(f.startnummern[s])) {
-                    plaetze.insert(tanz[s]);
-                    ++paare;
-                }
-            fertig += (static_cast<int>(tanz.size()) == n && static_cast<int>(plaetze.size()) == paare && !plaetze.count(0) && *plaetze.rbegin() == paare) ? 1 : 0;
+                if (!aus.count(f.startnummern[s]))
+                    plaetze.push_back(tanz[s]);
+            const int paare = static_cast<int>(plaetze.size());
+            const std::set<int> verschieden(plaetze.begin(), plaetze.end());
+            const bool jeEinmal = static_cast<int>(verschieden.size()) == paare && (paare == 0 || (*verschieden.begin() == 1 && *verschieden.rbegin() == paare));
+            fertig += static_cast<int>(tanz.size()) == n && (jeEinmal || mehrereLetzte(plaetze, paare) > 0) ? 1 : 0;
         } else {
             const int kreuze = static_cast<int>(std::count(tanz.begin(), tanz.end(), 1));
             fertig += (vorgabe > 0 ? kreuze == vorgabe : kreuze > 0) ? 1 : 0;
@@ -1595,7 +1668,7 @@ QJsonObject DigiDienst::status() const
                 o["pruefsumme"] = b ? b->pruefsumme : QString();
                 o["kurz"] = b ? kurzePruefsumme(b->pruefsumme) : QString();
             } else {
-                o["fertig"] = b ? fertigeTaenze(f, b->werte) : 0;
+                o["fertig"] = b ? fertigeTaenze(f, b->werte, b->lifts) : 0;
                 o["taenze"] = static_cast<int>(f.taenze.size());
             }
             o["abgesendet"] = b && b->abgesendet;
@@ -1679,6 +1752,17 @@ DigiRundenstand DigiDienst::rundenstand(int turnierId, int rundenIndex) const
                         for (const QString &s : punktBefunde(*f, g, b->gebiete == g ? b->punkte : std::vector<std::vector<int>>{}, b->werte[0]))
                             stand.befunde << QSATZ("%1: %2").arg(wrText(wr), s);
             }
+            // Lift (F I 6.7.2), auch vom Papier: ab der Mehrheit der Wertungsrichter muss disqualifiziert werden.
+            for (const std::string &tanz : f->taenze)
+                for (int nr : f->startnummern) {
+                    const auto k = std::count_if(r->lifts.begin(), r->lifts.end(), [&](const Liftwertung &l) { return l.startnummer == nr && l.tanz == tanz; });
+                    if (!k || r->einzelvortrag)
+                        continue;
+                    stand.befunde << (2 * k > static_cast<int>(f->wertungsrichterIds.size())
+                                          ? QSATZ("%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift. Disqualifikation Pflicht (TSO F I 6.7.2).")
+                                          : QSATZ("%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift."))
+                                         .arg(q(tanz)).arg(nr).arg(k).arg(f->wertungsrichterIds.size());
+                }
             // Lift-Verstoß (G I 17.6): die Mehrzahl der Wertungsrichter einer Gruppe gibt 0 Punkte in TQ.
             for (const Wrgruppe &g : r->wrGruppen)
                 for (std::size_t s = 0; s < f->startnummern.size(); ++s) {
@@ -2123,8 +2207,10 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
     if (kreuzzahlFest(f))
         o["kreuzzahlFest"] = true;
-    if (plaetze && verbandDesTurniers(*t) == Verband::WDSF)
-        o["mehrereLetzte"] = true; // WDSF 7.20: Paare, die aufgehört haben, teilen sich den letzten Platz
+    if (plaetze)
+        o["mehrereLetzte"] = true; // Paare, die aufgehört haben zu tanzen, teilen sich den letzten Platz (WDSF 7.20, TSO F I 6.7.5)
+    if (liftErlaubt(f))
+        o["lift"] = true;
     if (meldetPaare(f) && !plaetze && !r->einzelvortrag)
         o["paarMelden"] = true;
 
@@ -2175,7 +2261,8 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
                                  {"fest", alsJson(b->fest)},
                                  {"wdsf", b->wdsfPruefsumme},
                                  {"verworfen", b->verworfen},
-                                 {"fertig", fertigeTaenze(f, b->werte)}};
+                                 {"fertig", fertigeTaenze(f, b->werte, b->lifts)},
+                                 {"lifts", alsJson(b->lifts)}};
     else
         o["bogen"] = QJsonValue();
     if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId);
@@ -2492,21 +2579,33 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     std::vector<std::vector<int>> punkte;
     if (!lesePunkte(*f, anfrage, punktgebiete, &punkte))
         return fehlerAntwort(422, "werte_ungueltig", QSATZ("Ungültiger Wert."));
-    // Endrunde: Wer den Tanz nicht mehr tanzt, bekommt keinen Platz; die übrigen teilen sich 1 bis n (F I 6.7.5).
+    const Schluessel schluessel{f->turnierId, f->rundenIndex, wrId, -1};
+    auto it = m_boegen.find(schluessel);
+    std::vector<std::vector<int>> lifts = it != m_boegen.end() ? it->second.lifts : std::vector<std::vector<int>>{};
+    if (!leseLifts(*f, anfrage, &lifts))
+        return fehlerAntwort(422, "werte_ungueltig", QSATZ("Ungültiger Wert."));
+    // „L“ steht an der Stelle des Kreuzes (F I 6.7.2: „so gibt er in seiner Wertung ein L“).
+    for (std::size_t i = 0; i < werte.size(); ++i)
+        for (int nr : liftsImTanz(lifts, i))
+            if (const int s = spalte(f->startnummern, nr); s >= 0)
+                werte[i][static_cast<std::size_t>(s)] = 0;
+    // Endrunde: Wer den Tanz nicht mehr tanzt (F I 6.7.5) oder ein „L“ hat (6.7.2), bekommt keinen Platz; die übrigen teilen sich 1 bis n.
     std::vector<int> paareImTanz(werte.size(), static_cast<int>(f->startnummern.size()));
     if (istEndrunde(*f))
         if (const Runde *lr = runde(*f))
-            for (std::size_t i = 0; i < werte.size(); ++i)
-                for (int nr : ausgefalleneImTanz(*lr, static_cast<int>(i)))
+            for (std::size_t i = 0; i < werte.size(); ++i) {
+                std::set<int> ohne = ausgefalleneImTanz(*lr, static_cast<int>(i));
+                for (int nr : liftsImTanz(lifts, i))
+                    ohne.insert(nr);
+                for (int nr : ohne)
                     if (const int s = spalte(f->startnummern, nr); s >= 0) {
                         werte[i][static_cast<std::size_t>(s)] = 0;
                         --paareImTanz[i];
                     }
+            }
 
-    const Schluessel schluessel{f->turnierId, f->rundenIndex, wrId, -1};
-    auto it = m_boegen.find(schluessel);
     if (it != m_boegen.end() && it->second.abgesendet) {
-        if (!nurEntwurf && it->second.werte == werte)
+        if (!nurEntwurf && it->second.werte == werte && it->second.lifts == lifts)
             return {200, QJsonObject{{"abgesendet", true}, {"wiederholt", true}, {"revision", it->second.revision},
                                      {"wdsf", it->second.wdsfPruefsumme}}};
         return fehlerAntwort(409, "abgesendet",
@@ -2530,7 +2629,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         for (std::size_t i = 0; i < fest.size(); ++i) {
             if (!alt.fest[i] || alt.fest[i] != festStand(*f, static_cast<int>(i)))
                 continue; // offen, oder Vorgabe/Ausfälle haben sich seither geändert
-            if (alt.werte[i] != werte[i] || (!punkte.empty() && alt.gebiete == punktgebiete && alt.punkte != punkte))
+            if (alt.werte[i] != werte[i] || liftsImTanz(alt.lifts, i) != liftsImTanz(lifts, i) || (!punkte.empty() && alt.gebiete == punktgebiete && alt.punkte != punkte))
                 return fehlerAntwort(409, "tanz_bestaetigt", QSATZ("Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner."));
             fest[i] = alt.fest[i];
         }
@@ -2540,16 +2639,14 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     if (!nurEntwurf) {
         QJsonArray meldungen;
         const int vorgabe = kreuzvorgabe(*f);
-        const Turnier *ft = findeTurnier(m_veranstaltung, f->turnierId);
-        const bool wdsf = ft && verbandDesTurniers(*ft) == Verband::WDSF;
         bool plaetzeFalsch = false;
         for (std::size_t i = 0; i < werte.size(); ++i) {
             const QString tanz = q(f->taenze[i]);
             const int n = paareImTanz[i];
             if (istEndrunde(*f)) {
-                // WDSF 7.20: Haben mehrere aufgehört zu tanzen, bekommen sie alle den letzten Platz, die übrigen 1 bis n ohne Lücke.
+                // Haben mehrere aufgehört zu tanzen, bekommen sie alle den letzten Platz, die übrigen 1 bis n ohne Lücke (WDSF 7.20, TSO F I 6.7.5).
                 // Gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt.
-                if (const int k = wdsf ? mehrereLetzte(werte[i], n) : 0; k > 0) {
+                if (const int k = mehrereLetzte(werte[i], n); k > 0) {
                     meldungen.append(QSATZ("%1: Platz %2 für %3 Paare, die aufgehört haben zu tanzen.").arg(tanz).arg(n).arg(k));
                     continue;
                 }
@@ -2608,7 +2705,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                              && std::all_of(b.werte.begin(), b.werte.end(), [&](const std::vector<int> &z) {
                                     return z.size() == f->startnummern.size();
                                 });
-    const int fertigVorher = gleicheForm ? fertigeTaenze(*f, b.werte) : -1;
+    const int fertigVorher = gleicheForm ? fertigeTaenze(*f, b.werte, b.lifts) : -1;
     // Änderung je Zelle für das Protokoll: Tanz, Startnummer, alt → neu.
     QJsonArray aenderungen;
     int gesetzt = 0;
@@ -2621,6 +2718,10 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                                                {"startnummer", f->startnummern[s2]},
                                                {"alt", alt},
                                                {"neu", werte[i][s2]}});
+            const int nr = f->startnummern[s2];
+            const auto hat = [nr](const std::vector<int> &l) { return std::count(l.begin(), l.end(), nr) > 0; };
+            if (const bool lift = hat(liftsImTanz(lifts, i)); lift != hat(liftsImTanz(b.lifts, i)))
+                aenderungen.append(QJsonObject{{"tanz", q(f->taenze[i])}, {"startnummer", nr}, {"lift", lift}});
         }
     const DigiBogen vorher = b;
     b.freigabeId = f->id;
@@ -2632,11 +2733,12 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     b.werte = werte;
     b.gebiete = punkte.empty() ? std::vector<std::string>{} : punktgebiete;
     b.punkte = punkte;
+    b.lifts = lifts;
     b.fest = fest;
     b.revision = std::max(b.revision, revision);
     b.zeitpunkt = jetzt();
     b.geraet = s->geraet;
-    const int fertig = fertigeTaenze(*f, werte);
+    const int fertig = fertigeTaenze(*f, werte, lifts);
     QJsonObject d = rundenDaten(f->turnierId, f->rundenIndex, f->id);
     d["wertungsrichterId"] = wrId;
     d["geraet"] = s->geraet;
@@ -2648,6 +2750,10 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         QStringList teile;
         for (const QJsonValue &a : std::as_const(aenderungen)) {
             const QJsonObject o = a.toObject();
+            if (o.contains("lift")) {
+                teile << (o["lift"].toBool() ? QSATZ("%1 Nr. %2: L") : QSATZ("%1 Nr. %2: L zurückgenommen")).arg(o["tanz"].toString()).arg(o["startnummer"].toInt());
+                continue;
+            }
             teile << QSATZ("%1 Nr. %2: %3→%4")
                          .arg(o["tanz"].toString())
                          .arg(o["startnummer"].toInt())
@@ -2696,6 +2802,8 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         bogenJson["gebiete"] = g;
         bogenJson["punkte"] = alsJson(b.punkte);
     }
+    if (!b.lifts.empty())
+        bogenJson["lifts"] = alsJson(b.lifts);
     const QString pruefsumme = QStringLiteral("sha256:")
                                + QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(bogenJson).toJson(
                                                                                   QJsonDocument::Compact),

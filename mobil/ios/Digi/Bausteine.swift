@@ -308,10 +308,18 @@ final class Taste: UIControl {
         if an { faerbe(s.akzent, radius == 0 ? s.linie : s.akzent, s.aufAkzent, an: true) } else { faerbe(s.papier, s.linie, s.tinte) }
     }
     func frei(_ ja: Bool) { isEnabled = ja; male() }
-    func beschrifte(_ t: String) {
-        if schrift.text == t { return }
-        schrift.text = t
-        schrift.numberOfLines = t.contains(" ") || t.contains("\n") ? 0 : 1 // ein einzelnes Wort wird eher kleiner als umbrochen
+    /// `klein`: zweite Zeile unter der Aufschrift.
+    func beschrifte(_ t: String, klein: String = "") {
+        let ganz = klein.isEmpty ? t : t + "\n" + klein
+        if schrift.text == ganz { return }
+        if klein.isEmpty { schrift.text = t } else {
+            let x = NSMutableAttributedString(string: ganz, attributes: [.font: schrift.font as Any])
+            x.addAttribute(.font, value: UIFont.systemFont(ofSize: s.e(0.8), weight: .semibold), range: NSRange(location: (t as NSString).length, length: (klein as NSString).length + 1))
+            schrift.attributedText = x
+            schrift.textAlignment = .center
+            schrift.textColor = isEnabled ? soll.2 : s.leise
+        }
+        schrift.numberOfLines = ganz.contains(" ") || ganz.contains("\n") ? 0 : 1 // ein einzelnes Wort wird eher kleiner als umbrochen
     }
     override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.5 : 1 } }
 

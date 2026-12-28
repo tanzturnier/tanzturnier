@@ -3240,6 +3240,10 @@ Chairperson’s password:</translation>
         <translation>At least three adjudicators (TSO D 8.1.5/8.1.8: smallest odd number for couple competitions)</translation>
     </message>
     <message>
+        <source>Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben</source>
+        <translation>Even number of adjudicators (%1): majorities may remain tied</translation>
+    </message>
+    <message>
         <source>Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 bis 8.1.5, 8.1.8)</source>
         <translation>Even number of adjudicators (%1); only odd numbers for couple competitions (TSO D 8.1.1 to 8.1.5, 8.1.8)</translation>
     </message>
@@ -4450,6 +4454,22 @@ Chairperson’s password:</translation>
     <message>
         <source>%1 Nr. %2: %3→%4</source>
         <translation>%1 No. %2: %3→%4</translation>
+    </message>
+    <message>
+        <source>%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift. Disqualifikation Pflicht (TSO F I 6.7.2).</source>
+        <translation>%1, No. %2: %3 of %4 adjudicators mark a lift. Disqualification mandatory (TSO F I 6.7.2).</translation>
+    </message>
+    <message>
+        <source>%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift.</source>
+        <translation>%1, No. %2: %3 of %4 adjudicators mark a lift.</translation>
+    </message>
+    <message>
+        <source>%1 Nr. %2: L</source>
+        <translation>%1 No. %2: L</translation>
+    </message>
+    <message>
+        <source>%1 Nr. %2: L zurückgenommen</source>
+        <translation>%1 No. %2: L withdrawn</translation>
     </message>
     <message>
         <source>keine Zelle geändert</source>
@@ -8550,8 +8570,20 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Opens the preview; print or save as PDF there.</translation>
     </message>
     <message>
-        <source>&lt;p&gt;&lt;b&gt;Angesetzt:&lt;/b&gt; %1 %2&lt;br&gt;&lt;b&gt;Tänze:&lt;/b&gt; %3&lt;br&gt;&lt;b&gt;Wertungsgericht (%4):&lt;/b&gt; %5&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;Scheduled:&lt;/b&gt; %1 %2&lt;br&gt;&lt;b&gt;Dances:&lt;/b&gt; %3&lt;br&gt;&lt;b&gt;Adjudicator panel (%4):&lt;/b&gt; %5&lt;/p&gt;</translation>
+        <source>&lt;b&gt;Angesetzt:&lt;/b&gt; %1 %2</source>
+        <translation>&lt;b&gt;Scheduled:&lt;/b&gt; %1 %2</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Disziplin:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Discipline:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Tänze:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Dances:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Wertungsgericht (%1):&lt;/b&gt; %2</source>
+        <translation>&lt;b&gt;Adjudicator panel (%1):&lt;/b&gt; %2</translation>
     </message>
     <message>
         <source>–</source>

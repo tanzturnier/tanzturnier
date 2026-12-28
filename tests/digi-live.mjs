@@ -75,18 +75,20 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
     pruefsumme: (x) => f.wdsfSumme(x.runde, x.bogen),
     pruefsummeAjs: (x) => f.wdsfPruefsumme(x.runden.map((r, i) => [r.taenze[0].nameEn, f.wdsfText(r, x.boegen[i], 0)])),
     kreuzStand: (x) => { const { n, v, ok } = f.kreuzStand(x.runde, x.bogen.werte[x.tanz]); return { n, v, ok }; },
-    platzStand: (x) => { const { letzte, ...stand } = f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz); return stand; },
+    platzStand: (x) => { const { letzte, ...stand } = f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz, x.bogen); return stand; },
     fest: (x) => x.runde.taenze.map((_, i) => f.istFest(x.runde, x.bogen, i)),
     offenerTanz: (x) => f.offenerTanz(x.runde, x.bogen, x.ab),
     ajsHeat: (x) => f.ajsHeat(x.runde, x.bogen),
     ajsOffen: (x) => f.ajsOffen(x.runde, x.bogen, f.heats(x.runde, 0)[x.heat]).map((o) => [o.nr, o.zweiter ? 2 : 1]),
+    kreuz: (x) => { const b = f.wechsleKreuz(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
+    lift: (x) => { const b = f.wechsleLift(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
     ajsTeile: (x) => f.ajsTeile(x.runde.ajs),
     unterschrift: (x) => f.unterschriftGueltig(x.striche),
     punktsummen: (x) => f.punktsummen(x.runde, x.bogen),
@@ -389,6 +391,15 @@ function seite(ablage = {}) {
   assert.deepEqual([fuss(0).textContent, fuss(1).textContent], ["‹ Gruppe 1", "Tanz bestätigenAbschluss ›"]);
   fuss(0).loese("click"); a = ansicht();
   assert.deepEqual(nummern(), [11, 13, 15], "zurück zum ersten Heat");
+  // Ab drei Gruppen führt eine Leiste direkt zu jeder.
+  assert.equal(a.alle("gruppenleiste").length, 0);
+  const viele = { ...runde, freigabe: "m5", taenze: [{ ...runde.taenze[0], gruppen: [[11], [12, 14], [13], [15]] }] };
+  const leiste = () => { a = s.ansichtKreuze(viele, s.bogenVon(viele)); return a.alle("gruppenleiste")[0].kinder; };
+  assert.deepEqual(leiste().map((k) => k.text), ["1", "2", "3", "4"]);
+  leiste()[3].loese("click"); leiste();
+  assert.deepEqual(nummern(), [15]);
+  assert.deepEqual(leiste().map((k) => /\ban\b/.test(k.className)), [false, false, false, true]);
+  leiste()[0].loese("click"); a = ansicht();
   a.alle("nummer")[1].loese("click"); // WDSF 7.9: ein Tipp genügt
   assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
   s.sprachwahlFest("en");

@@ -4,7 +4,9 @@
 // Zeile, defekte Zustandsdatei. Alle Namen sind erfunden.
 #include "server/digidienst.h"
 
+#include "daten/regelwerkdatei.h"
 #include "kern/eingabemaske.h"
+#include "kern/regelfassung.h"
 #include "kern/ablauf.h"
 
 #include <QDir>
@@ -55,6 +57,27 @@ Veranstaltung erfunden(const char *titel = "Testball")
     vorrunde.eingabe = Eingabeweg::Digital;
     t.runden = {vorrunde};
     v.turniere = {t};
+    return v;
+}
+
+// Mit den mitgelieferten Regeln der TSO 2027; ohne Regelwerk sind alle Schalter aus.
+Veranstaltung mitTso(Veranstaltung v)
+{
+    static const Regelwerk regeln = [] {
+        QFile datei(QFileInfo(QStringLiteral(__FILE__)).dir().filePath(QStringLiteral("../../regelwerk/dtv-tso-2027.json")));
+        Regelwerk r;
+        QString fehler;
+        std::string regelfehler;
+        if (!datei.open(QIODevice::ReadOnly) || !ladeRegelwerk(datei.readAll(), r, &fehler))
+            qFatal("%s", qPrintable(fehler));
+        r.herkunft = Regelherkunft::Eingebettet;
+        r.pruefsumme = "test-digi-tso";
+        if (!registriereRegelwerk(r, &regelfehler))
+            qFatal("%s", regelfehler.c_str());
+        return r;
+    }();
+    v.regelwerk.tso = regeln.fassung;
+    v.regelwerk.tsoPruefsumme = regeln.pruefsumme;
     return v;
 }
 
@@ -238,7 +261,7 @@ private slots:
         {
             DigiDienst d;
             d.setzeUhr([&] { return uhr; });
-            d.setzeVeranstaltung(erfunden());
+            d.setzeVeranstaltung(mitTso(erfunden()));
             d.setzeAblage(pfad);
             QVERIFY(QFile::exists(dir.filePath("ball.digi")));
             QVERIFY(QFile::exists(dir.filePath("ball.digiprotokoll")));
@@ -255,7 +278,7 @@ private slots:
             QVERIFY(d.bindeGeraet(1, "Wertungsgerät 1", "Testleitung", &bindFehler));
             QVERIFY(bindFehler.isEmpty());
             QCOMPARE(d.speichereEntwurf(sitzung1, freigabe, {{"werte", werte({{1, 1, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}})},
-                                                             {"revision", 2}})
+                                                             {"revision", 2}, {"lifts", werte({{}, {12}})}})
                          .status,
                      200);
             // Entprellt: spätestens nach ~1 s auf Platte.
@@ -276,7 +299,7 @@ private slots:
         DigiDienst d;
         uhr += 60'000;
         d.setzeUhr([&] { return uhr; });
-        d.setzeVeranstaltung(erfunden());
+        d.setzeVeranstaltung(mitTso(erfunden()));
         d.setzeAblage(pfad);
         QVERIFY2(d.ablageFehler().isEmpty(), qPrintable(d.ablageFehler()));
         for (int i = 1; i <= 3; ++i)
@@ -289,8 +312,9 @@ private slots:
         const DigiBogen *b1 = d.bogen(7, 0, 1);
         QVERIFY(b1 && !b1->abgesendet && b1->revision == 2 && b1->geraet == "Tablet-1");
         QCOMPARE(b1->werte, (std::vector<std::vector<int>>{{1, 1, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}}));
+        QCOMPARE(b1->lifts, (std::vector<std::vector<int>>{{}, {12}}));
         const DigiBogen *b2 = d.bogen(7, 0, 2);
-        QVERIFY(b2 && b2->abgesendet && b2->revision == 4);
+        QVERIFY(b2 && b2->abgesendet && b2->revision == 4 && b2->lifts.empty());
         QCOMPARE(d.veranstaltung().turniere[0].runden[0].erfassteZettel, std::vector<int>{2});
         // Sitzung übersteht den Neustart: das Gerät arbeitet ohne neue Anmeldung weiter.
         const auto auftrag = d.auftrag(sitzung1, -1, -1);

@@ -6,6 +6,7 @@
 
 #include "daten/regelwerkdatei.h"
 #include "kern/ablauf.h"
+#include "kern/auswertung.h"
 #include "kern/engine.h"
 #include "kern/stammdaten.h"
 #include "kern/regelfassung.h"
@@ -72,6 +73,27 @@ Veranstaltung erfunden()
     endrunde.startnummern = {11, 12, 13};
     t.runden = {vorrunde, endrunde};
     v.turniere = {t};
+    return v;
+}
+
+// Mit den mitgelieferten Regeln der TSO 2027; ohne Regelwerk sind alle Schalter aus.
+Veranstaltung mitTso(Veranstaltung v)
+{
+    static const Regelwerk regeln = [] {
+        QFile datei(QFileInfo(QStringLiteral(__FILE__)).dir().filePath(QStringLiteral("../../regelwerk/dtv-tso-2027.json")));
+        Regelwerk r;
+        QString fehler;
+        std::string regelfehler;
+        if (!datei.open(QIODevice::ReadOnly) || !ladeRegelwerk(datei.readAll(), r, &fehler))
+            qFatal("%s", qPrintable(fehler));
+        r.herkunft = Regelherkunft::Eingebettet;
+        r.pruefsumme = "test-digi-tso";
+        if (!registriereRegelwerk(r, &regelfehler))
+            qFatal("%s", regelfehler.c_str());
+        return r;
+    }();
+    v.regelwerk.tso = regeln.fassung;
+    v.regelwerk.tsoPruefsumme = regeln.pruefsumme;
     return v;
 }
 
@@ -1082,8 +1104,8 @@ private slots:
         QCOMPARE(runden[0].toObject()["bogen"].toObject()["werte"].toArray()[0].toArray().size(), 7);
     }
 
-    // WDSF-Zertifizierung 7.20: Mehrere Paare auf dem letzten Platz, wenn sie aufgehört haben zu tanzen.
-    void mehrereLetzteNurWdsf()
+    // WDSF-Zertifizierung 7.20, TSO F I 6.7.5: Mehrere Paare auf dem letzten Platz, wenn sie aufgehört haben zu tanzen.
+    void mehrereLetzte()
     {
         const auto vorlage = [](const char *zulassung) {
             Veranstaltung v = erfunden();
@@ -1091,21 +1113,15 @@ private slots:
             return v;
         };
         for (const char *zulassung : {"", "WDSF"}) {
-            const bool wdsf = *zulassung;
             m_server.digi().zuruecksetzen();
             m_server.setzeVeranstaltung(vorlage(zulassung));
             const QString freigabe = m_server.digi().gibFrei(7, 1);
             QVERIFY(!freigabe.isEmpty());
             const QString a = anmelden(1, "gA");
-            QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["mehrereLetzte"].toBool(), wdsf);
+            QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["mehrereLetzte"].toBool(), true);
             const QString pfad = "/api/digi/v1/runde/" + freigabe + "/absenden";
             const auto werte = matrix({{3, 1, 3}, {2, 1, 3}});
             Http h = sende("POST", pfad, {{"werte", werte}}, a);
-            if (!wdsf) {
-                QCOMPARE(h.status, 422);
-                QCOMPARE(sende("POST", pfad, {{"werte", werte}, {"bestaetigt", true}}, a).status, 422);
-                continue;
-            }
             QCOMPARE(h.status, 409); // erst mit Rückfrage
             QCOMPARE(h.json["fehler"].toString(), QString("warnung"));
             QCOMPARE(h.json["warnungen"].toArray().size(), 1);
@@ -1117,6 +1133,93 @@ private slots:
         }
         m_server.digi().zuruecksetzen();
         m_server.setzeVeranstaltung(erfunden());
+    }
+
+    // TSO F I 6.7.2: In jeder Runde kann der Wertungsrichter „L“ werten; Kreuze bleiben, wie sie sind.
+    void liftInDerVorrunde()
+    {
+        DigiDienst &d = m_server.digi();
+        d.zuruecksetzen();
+        m_server.setzeVeranstaltung(mitTso(erfunden()));
+        const QString freigabe = d.gibFrei(7, 0);
+        const QString a = anmelden(1, "gA"), b = anmelden(2, "gB");
+        const QString pfad = "/api/digi/v1/runde/" + freigabe;
+        const auto ohneLift = matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}});
+        const auto kreuze = matrix({{1, 1, 1, 0, 1, 0}, {0, 1, 1, 1, 1, 0}}); // je eins zu viel, das „L“ an die Stelle eines Kreuzes setzt
+        const auto runde = [&](const QString &s) { return sende("GET", "/api/digi/v1/auftrag", {}, s).json["runden"].toArray()[0].toObject(); };
+        QVERIFY(runde(a)["lift"].toBool());
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", kreuze}, {"lifts", matrix({{12, 11, 12}, {}})}}, a).status, 200);
+        QCOMPARE(d.bogen(7, 0, 1)->lifts, (std::vector<std::vector<int>>{{11, 12}, {}}));
+        QCOMPARE(runde(a)["bogen"].toObject()["lifts"].toArray(), matrix({{11, 12}, {}}));
+        // Unbekannte Startnummer oder falsche Zahl der Tänze: abgelehnt.
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 2}, {"werte", kreuze}, {"lifts", matrix({{99}, {}})}}, a).status, 422);
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 2}, {"werte", kreuze}, {"lifts", matrix({{11}})}}, a).status, 422);
+        // Eine Digi-App ohne Liftwertung nennt keine: Was schon dasteht, bleibt.
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 3}, {"werte", kreuze}}, a).status, 200);
+        QCOMPARE(d.bogen(7, 0, 1)->lifts, (std::vector<std::vector<int>>{{11, 12}, {}}));
+        // Bestätigter Tanz: Auch ein „L“ ist dann fest.
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 4}, {"werte", kreuze}, {"lifts", matrix({{11}, {}})}, {"fest", QJsonArray{runde(a)["taenze"].toArray()[0].toObject()["stand"], 0}}}, a).status, 200);
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 5}, {"werte", kreuze}, {"lifts", QJsonArray()}}, a).json["fehler"].toString(), QString("tanz_bestaetigt"));
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 5}, {"werte", kreuze}, {"lifts", matrix({{11}, {14}})}}, a).status, 200);
+
+        // „L“ zählt nicht als Kreuz: Sonst fehlt eins, und der Turnierrechner fragt nach.
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", matrix({{1, 1, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}})}, {"lifts", matrix({{11}, {14}})}}, a).json["fehler"].toString(), QString("warnung"));
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", kreuze}, {"lifts", matrix({{11}, {14}})}}, a).status, 200);
+        const auto r = [&]() -> const Runde & { return d.veranstaltung().turniere[0].runden[0]; };
+        QCOMPARE(r().lifts.size(), std::size_t(2));
+        QCOMPARE(r().wertungen[0][0][0], 0); // „L“ statt Kreuz
+        QCOMPARE(r().wertungen[0][2][0], 1);
+        QVERIFY(sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", kreuze}, {"lifts", matrix({{11}, {14}})}}, a).json["wiederholt"].toBool());
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 7}, {"werte", kreuze}, {"lifts", QJsonArray()}}, a).status, 409);
+        // Einer von dreien ist ein Hinweis, zwei sind die Mehrheit.
+        QVERIFY(d.rundenstand(7, 0).befunde.contains("Langsamer Walzer, Nr. 11: 1 von 3 Wertungsrichtern werten Lift."));
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 1}, {"werte", matrix({{1, 1, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}})}, {"lifts", matrix({{11}, {}})}}, b).status, 200);
+        QCOMPARE(r().lifts.size(), std::size_t(3));
+        QVERIFY(d.rundenstand(7, 0).befunde.contains("Langsamer Walzer, Nr. 11: 2 von 3 Wertungsrichtern werten Lift. Disqualifikation Pflicht (TSO F I 6.7.2)."));
+        // Wieder geöffnet: Die Lifts dieses Wertungsrichters verlassen die Runde, der Bogen behält sie.
+        QVERIFY(d.entsperreBogen(7, 0, 1, "Verschrieben", "Testleitung"));
+        Veranstaltung v = d.veranstaltung(); // die Runde ändert das Hauptfenster
+        nimmBogenHeraus(v, 7, 0, 1, -1, "2026-12-28T10:05:00", "Verschrieben", "Testleitung");
+        QCOMPARE(v.turniere[0].runden[0].lifts.size(), std::size_t(1));
+        QCOMPARE(v.turniere[0].runden[0].lifts[0].wertungsrichterId, 2);
+        QCOMPARE(d.bogen(7, 0, 1)->lifts, (std::vector<std::vector<int>>{{11}, {14}}));
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 20}, {"werte", ohneLift}, {"lifts", QJsonArray()}}, a).status, 200);
+        QCOMPARE(r().lifts.size(), std::size_t(1));
+    }
+
+    // In der Endrunde hat das Paar mit „L“ keinen Platz und zählt als Letztes, die übrigen teilen sich die Plätze davor.
+    void liftInDerEndrunde()
+    {
+        DigiDienst &d = m_server.digi();
+        d.zuruecksetzen();
+        m_server.setzeVeranstaltung(mitTso(erfunden()));
+        const QString freigabe = d.gibFrei(7, 1);
+        const QString a = anmelden(1, "gA");
+        const QString pfad = "/api/digi/v1/runde/" + freigabe + "/absenden";
+        QCOMPARE(sende("POST", pfad, {{"werte", matrix({{1, 3, 2}, {2, 1, 3}})}, {"lifts", matrix({{12}, {}})}}, a).status, 200);
+        const Turnier &t = d.veranstaltung().turniere[0];
+        QCOMPARE(t.runden[1].wertungen[0][0][0], 1);
+        QCOMPARE(t.runden[1].wertungen[0][2][0], 2);
+        QVERIFY(feldIstLift(t, t.runden[1], 0, 1, 0));
+        QVERIFY(!feldIstLift(t, t.runden[1], 1, 1, 0));
+        QCOMPARE(d.bogen(7, 1, 1)->werte[0], (std::vector<int>{1, 0, 2}));
+        // Platz 3 gibt es neben einem „L“ nicht mehr.
+        const QString b = anmelden(2, "gB");
+        QCOMPARE(sende("POST", pfad, {{"werte", matrix({{1, 2, 3}, {2, 1, 3}})}, {"lifts", matrix({{12}, {}})}}, b).status, 422);
+    }
+
+    // WDSF, Formation und absolute Wertung kennen das „L“ des Wertungsrichters nicht.
+    void keinLiftBeiWdsf()
+    {
+        Veranstaltung v = erfunden();
+        v.turniere[0].zulassung = "WDSF";
+        m_server.digi().zuruecksetzen();
+        m_server.setzeVeranstaltung(v);
+        const QString freigabe = m_server.digi().gibFrei(7, 0);
+        const QString a = anmelden(1, "gA");
+        QVERIFY(!sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject().contains("lift"));
+        QCOMPARE(sende("PUT", "/api/digi/v1/runde/" + freigabe + "/entwurf", {{"revision", 1}, {"werte", matrix({{1, 0, 1, 0, 1, 0}, {0, 0, 0, 0, 0, 0}})}, {"lifts", matrix({{11}, {}})}}, a).status, 200);
+        QVERIFY(m_server.digi().bogen(7, 0, 1)->lifts.empty());
     }
 
     // WDSF-Zertifizierung 7.18: Bei WDSF-Turnieren hilft auch „Trotzdem bestätigen“ nicht.

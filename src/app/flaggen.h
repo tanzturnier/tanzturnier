@@ -25,6 +25,9 @@ QString unbekannteHerkunft(const Verein &verein, const Turnier &t);
 // Ländercode der WDSF-Liste ("GER"); versteht auch ISO-Codes ("CHE") und
 // Ländernamen deutsch und englisch. Leer = unbekannt.
 QString laenderkennung(const std::string &nation);
+// Ländername zur Kennung in der Sprache der Oberfläche: "BEL" → „Belgien“ bzw.
+// „Belgium“; unbekannte Kennungen unverändert.
+QString laendername(const QString &kennung);
 // Schlüssel des Landesverbands ("TBW"); versteht auch Bundesländer und
 // ausgeschriebene Verbandsnamen ("Bayern", "LTV Bayern"). Leer = unbekannt.
 QString bundeslandkennung(const std::string &ltv);

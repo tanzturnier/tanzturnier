@@ -42,7 +42,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 25 | Kreuze je WR und Tanz eingeben (Papierzettel) | F I 6.7.4 | erfüllt | Selbsttest `ablaufTest` (Tastatureingabe, Tanzwechsel); `tst_auswertung::siebenPaareVonPruefungBisEnde` |
 | 26 | Kreuzzahl je WR und Tanz gegen die Vorgabe prüfen | F I 6.7.3 (D 5.6) | erfüllt als Warnung, Zettel wird wie abgegeben gewertet (F11) | `tst_sonderfaelle::kreuzzahlJeWertungsrichter` |
 | 27 | Endrundenplätze eingeben und auf Vollständigkeit prüfen | F I 6.7.5, Anhang 2 | erfüllt | `tst_skating::pruefeEndrunde`; Selbsttest `ablaufTest` |
-| 28 | Lift „L": Endrunde wie schlechteste Wertung, Mehrheit → Disqualifikation | F I 6.7.2 | erfüllt (nur Endrunde, F6) | `tst_sonderfaelle::lift`, `tst_auswertung::endrundeMitAusfallUndLift` |
+| 28 | Lift „L": Endrunde wie schlechteste Wertung, Mehrheit → Disqualifikation | F I 6.7.2 | erfüllt (Rechnung nur Endrunde, F6; am Digi in jeder Runde wertbar) | `tst_sonderfaelle::lift`, `tst_auswertung::endrundeMitAusfallUndLift`, `tst_digi::liftInDerVorrunde`, `tst_digi::liftInDerEndrunde` |
 | | **Auswertung** | | | |
 | 29 | Kreuzsummen und Reihenfolge | F I 6.8.1 | erfüllt | `tst_vorrunde::*` |
 | 30 | Skating Regeln 5–11 | F I 6.8.2, Anhang 2 | erfüllt | `tst_skating::*` (TSO-Beispiele, Zufallsvergleich) |
@@ -93,7 +93,7 @@ Die Festlegungen stehen als benannte Schalter in `src/kern/annahmen.h` (entschie
 - **F3** Zwei Ausfälle im selben Endrundentanz: beide erhalten den letzten Platz. → Zeile 35
 - **F4** Disqualifiziert oder ganz ausgefallen in der Endrunde: „bleibt Letzter" – mit Vermerk am Ende, Plätze der übrigen wie gerechnet (kein Aufrücken, keine Neuauswertung). Offener Fund A1 in `docs/pruefung-regelkern.md`. → Zeilen 33, 36
 - **F5** Nachrücken: nächstplatziertes ausgeschiedenes Paar (bei Gleichstand alle) wird angeboten, der Turnierleiter entscheidet. → Zeile 37
-- **F6** Lift nur in der Endrunde; Kreuze in Vor-/Zwischenrunden bleiben wie gegeben. → Zeile 28
+- **F6** Lift rechnet nur in der Endrunde; Kreuze in Vor-/Zwischenrunden bleiben wie gegeben. → Zeile 28
 - **F7a** Gleichstand um Platz 1: geteilter Platz als Vorgabe; nach TSO 2027 entscheidet der Veranstalter über Stichrunde oder geteilten Platz (Anhang 2 Regel 11), unter TSO 2026 Text wie bisher (geändert 2026-12-19). → Zeilen 31, 38
 - **F10** Nur anwesende Paare gehen in die erste Runde. → Zeile 7 (`tst_auswertung::nurAnwesendeInErsteRunde`)
 - **F11** Falsche Kreuzzahl: Warnung, Wertung wie abgegeben. → Zeile 26

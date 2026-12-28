@@ -1035,7 +1035,7 @@ flowchart LR
 | Hoffnungsrunde | Zusätzliche Runde, in der ausgeschiedene Paare eine zweite Chance bekommen. Im Modell als Zwischenrunde geführt. |
 | Kreuzrunde | Vor- oder Zwischenrunde. Jeder Wertungsrichter kreuzt je Tanz die Paare an, die weiterkommen sollen. |
 | Kreuzvorgabe | Zahl der Kreuze, die jeder Wertungsrichter je Tanz vergeben soll. |
-| Lift („L") | Wertung für eine unzulässige Hebefigur. Wirkt hier nur in der Endrunde (Annahme F6). |
+| Lift („L") | Wertung für eine unzulässige Hebefigur. Am Digi in jeder DTV-Runde wertbar; gerechnet wird damit nur in der Endrunde (Annahme F6), ab der Mehrheit ist die Disqualifikation Pflicht. |
 | Majoritätssystem / Skating-System | Auswertung der Endrunde nach Platzmehrheit der Wertungsrichter (Regeln 1–9 je Tanz, 10–11 für das Gesamtergebnis). |
 | Meldung | Verbindung eines Starters mit einem Turnier (Startnummer, Status, Anwesenheit). |
 | Nachrücken | Ein ausgeschiedenes Paar ersetzt ein qualifiziertes, das nicht antritt. Turnierleiter entscheidet (F5). |
@@ -1654,3 +1654,4 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2026-12-28 | Fenster „KI-Assistent“ vereinfacht (ADR-37 „Einrichtung durch den Anwender“): drei Aufgaben zum Anhaken statt Stufen, Schritte erst nach dem Einschalten, ausführlicher Datenschutz zum Aufklappen, Neustart als Schrittfolge; geprüft von zwei unerfahrenen Anwendern an Bildern | Nutzerauftrag |
 | 2026-12-28 | Zertifizierung DTV und WDSF als Behave-Szenarien (`tests/behave/zertifizierung`), je Punkt der Kataloge mindestens eins. Schalter `--zertifizierung-pruefstand` steuert dafür das echte Hauptfenster (`src/app/zertifizierungspruefstand.*`), spricht nur mit Nachbauten auf demselben Rechner und arbeitet in einem Wegwerfordner; `esv_testserver` und `wdsf_testserver` lassen sich über die Eingabe stellen (`src/http/attrappensteuerung.h`) |
 | 2026-12-28 | ESV-Ergebnis für Formation Standard/Latein, dazu JMC und Small Group (`src/esv/ergebnis.cpp`, `zuordnung.cpp`): Tanz nach Turnierart, A- und B-Finale, Stichrunden als PSR. Rechenweg unverändert; Zuordnung und Annahmen in `schnittstelle-esv.md` 8.12 |
+| 2026-12-28 | Digi: „L“ in jeder DTV-Runde (`DigiBogen::lifts` → `Runde::lifts`), geteilter letzter Platz auch nach DTV, AJS ohne vorbelegten Bruchteil, Solotanz Starter für Starter (`heats()` in Seite und Apps), Trainingsmodus nach 3 s und jederzeit abbrechbar | Rückmeldung aus dem Test |

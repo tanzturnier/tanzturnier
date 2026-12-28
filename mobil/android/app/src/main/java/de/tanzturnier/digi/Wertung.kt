@@ -17,7 +17,7 @@ class Antwort(val status: Int, val json: Nachricht = emptyMap(), val fremd: Bool
     val spaeter get() = status == 0 || status >= 500
 }
 
-/** Rückfrage oder Hinweis über der Maske. Ohne Knopf [art] „haupt“ ist keiner vorbelegt. [nummer]: darunter Ziffern für eine Startnummer. */
+/** Rückfrage oder Hinweis über der Maske. Ohne Knopf [art] „haupt“ ist keiner vorbelegt. Darunter [nummer]: Ziffern für eine Startnummer. */
 class Rueckfrage(val titel: Satz, val zeilen: List<Satz>, val knoepfe: List<Knopf>, val nummer: Nummernfeld? = null) {
     class Knopf(val text: Satz, val art: Art, val tu: () -> Unit)
     enum class Art { HAUPT, NORMAL, GEFAHR }
@@ -90,6 +90,7 @@ class Wertung(
     var heat = 0; private set
     private var startseite = false              // Startseite der Runde, bis der erste Tanz geöffnet ist
     var feld: AjsFeld? = null; private set      // darein schreibt die AJS-Tastatur
+    private val ganze = HashMap<AjsFeld, Int>() // ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
     private var punkteingabe: String? = null    // Formation: Freigabe, deren Punkteingabe offen ist
     var punktfeld: Punktfeld? = null; private set // darein schreibt die Punkttastatur
     var striche = listOf<List<Int>>(); private set
@@ -385,8 +386,9 @@ class Wertung(
         waehle(v.freigabe)
     }
 
-    /** Punkte je Wertungsgebiet gehen nur bei Runden mit, die danach fragen. */
-    private fun punktdaten(r: Runde, b: Bogen): Nachricht = if (r.gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to b.gebiete, "punkte" to b.punkte)
+    /** Punkte je Wertungsgebiet und Lifts gehen nur bei Runden mit, die danach fragen. */
+    private fun zusatz(r: Runde, b: Bogen): Nachricht =
+        (if (r.gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to b.gebiete, "punkte" to b.punkte)) + if (r.lift) mapOf("lifts" to b.lifts) else emptyMap()
 
     private fun sendeAb(r: Runde, danach: (Boolean) -> Unit) {
         val s = sitzung ?: return danach(false)
@@ -394,7 +396,7 @@ class Wertung(
         u.anfrage("POST", "runde/${r.freigabe}/absenden", mapOf(
             "revision" to b.revision, "werte" to b.werte, "werte2" to b.werte2, "verworfen" to b.verworfen, "bestaetigt" to b.bestaetigt, "fest" to b.fest,
             "unterschrift" to b.unterschrift,
-        ) + punktdaten(r, b), s) { a ->
+        ) + zusatz(r, b), s) { a ->
             if (zu) return@anfrage
             netz(a)
             if (sitzung != s) return@anfrage danach(false)
@@ -421,6 +423,7 @@ class Wertung(
                     b.werte2 = leer.werte2
                     b.verworfen++
                     b.fest = emptyList()
+                    b.lifts = emptyList()
                     b.vergissPunkte()
                 }
                 a.fehler == "warnung" -> frageAbweichung(r, Regeln.abweichungen(r, b).ifEmpty { liste(a.json["warnungen"]).map { Satz("roh", wort(it)) } })
@@ -450,7 +453,7 @@ class Wertung(
         val revision = b.revision
         u.anfrage("PUT", "runde/${r.freigabe}/entwurf", mapOf(
             "revision" to revision, "werte" to b.werte.map { it.toList() }, "werte2" to b.werte2.map { it.toList() }, "verworfen" to b.verworfen, "fest" to b.fest,
-        ) + punktdaten(r, b), s) { a ->
+        ) + zusatz(r, b), s) { a ->
             laufend.remove("$s:${r.freigabe}")
             if (zu) return@anfrage
             netz(a)
@@ -482,8 +485,21 @@ class Wertung(
         zeige()
     }
 
-    fun kreuz(nr: Int) = aendere { r, b -> r.spalte(nr).let { b.werte[tanz][it] = 1 - b.werte[tanz][it] } }
+    fun kreuz(nr: Int) { if (liftAn) lift(nr) else aendere { r, b -> Regeln.wechsleKreuz(r, b, tanz, nr) } }
     fun platz(nr: Int, p: Int) = aendere { r, b -> r.spalte(nr).let { b.werte[tanz][it] = if (b.werte[tanz][it] == p) 0 else p } }
+    /** Nach „L“ in der Fußzeile gibt der nächste Tipp auf ein Paar ein „L“, danach wird wieder normal gewertet. */
+    val liftAn get() = liftFuer != null && liftFuer == aktiv to tanz
+    private var liftFuer: Pair<String?, Int>? = null
+    fun liftWerten() {
+        if (aktiveRunde?.takeIf { it.passt && it.bekannt && it.lift } == null) return
+        liftFuer = if (liftAn) null else aktiv to tanz
+        zeige()
+    }
+    /** „L“ für ein Paar im gezeigten Tanz, noch einmal nimmt es zurück. */
+    fun lift(nr: Int) {
+        liftFuer = null
+        if (aktiveRunde?.lift == true) aendere { r, b -> Regeln.wechsleLift(r, b, tanz, nr) }
+    }
     /** Merkpunkt für den gezeigten Tanz. Keine neue Revision: Es gibt nichts zu senden. */
     fun merke(nr: Int) {
         val r = aktiveRunde?.takeIf { it.passt && it.bekannt && it.merkpunkte } ?: return
@@ -495,12 +511,28 @@ class Wertung(
         zeige()
     }
     fun waehleFeld(f: AjsFeld) { feld = f; zeige() }
-    /** [weiter]: Der Wert ist vollständig, es geht zum nächsten offenen Feld. */
-    fun ajs(wert: Int, weiter: Boolean) {
+    private fun ajsWert(r: Runde, f: AjsFeld) = (if (f.zweiter) bogen(r).werte2 else bogen(r).werte)[0][r.spalte(f.nr)]
+    /** Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt. */
+    fun ajsGanze(f: AjsFeld): Int = aktiveRunde?.takeIf { it.istAjs && f.nr in it.startnummern }?.let { r -> ajsWert(r, f).let { if (it >= 0) it / 100 else ganze[f] } } ?: -1
+    /** Erster Tipp: Der Bruchteil ist nie vorbelegt, bis er getippt ist, fehlt der Wert. Nur wo es keine Wahl gibt (10), steht er gleich fest. */
+    fun ajsTippeGanze(z: Int) {
         val f = feld ?: return
+        val r = aktiveRunde ?: return
+        val a = r.ajs ?: return
+        if (z == ajsGanze(f)) return
+        val teile = Regeln.ajsTeile(a).filter { z * 100 + it in a.min..a.max }
+        if (teile.size == 1) return ajs(z * 100 + teile[0])
+        ganze[f] = z
+        if (ajsWert(r, f) >= 0) aendere { _, b -> (if (f.zweiter) b.werte2 else b.werte)[0][r.spalte(f.nr)] = -1 } else zeige()
+    }
+    /** Zweiter Tipp. */
+    fun ajsTippeTeil(teil: Int) { feld?.let { f -> ajsGanze(f).let { if (it >= 0) ajs(it * 100 + teil) } } }
+    /** Ein vollständiger Wert; es geht zum nächsten offenen Feld. */
+    fun ajs(wert: Int) {
+        val f = feld ?: return
+        ganze.remove(f)
         aendere { r, b ->
             (if (f.zweiter) b.werte2 else b.werte)[0][r.spalte(f.nr)] = wert
-            if (!weiter) return@aendere
             val h = Regeln.heats(r, 0)[heat]
             fun ort(x: AjsFeld) = h.indexOf(x.nr) * 2 + (if (x.zweiter) 1 else 0)
             val offen = Regeln.ajsOffen(r, b, h)
@@ -526,9 +558,9 @@ class Wertung(
         aendere { r, b -> Regeln.uebernimmPunkte(r, b); punkteingabe = null; punktfeld = null }
     }
     fun aenderePunkte() { punkteingabe = aktiv; zeige() }
-    fun waehleTanz(i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
+    fun waehleTanz(i: Int) { liftFuer = null; tanz = i; heat = 0; startseite = false; zeige() }
     fun waehleHeat(h: Int) { heat = h; startseite = false; zeige() }
-    fun zeigeStart() { startseite = true; zeige() }
+    fun zeigeStart() { liftFuer = null; startseite = true; zeige() }
     /** Der Turnierrechner gibt genau eine Runde vor, ausgewählt wird hier nie. Ein älterer Rechner nennt keine: dann die erste offene. */
     private val vorgabe: Runde? get() = runden.find { it.freigabe == vorgegeben } ?: wertbar.find { !bogen(it).abgesendet } ?: runden.lastOrNull()
     /** Was nach der Quittung folgt; null = nichts mehr offen. */
@@ -544,6 +576,7 @@ class Wertung(
         heat = 0
         startseite = unberuehrt
         feld = null
+        ganze.clear()
         punktfeld = null
         striche = emptyList()
     }
@@ -599,6 +632,16 @@ class Wertung(
     }
     /** AJS: Danach ist kein Heat mehr offen. */
     val letzterHeat: Boolean get() = aktiveRunde?.let { r -> Regeln.heats(r, 0).drop(heat + 1).none { Regeln.ajsHeatOffen(r, bogen(r), it) } } == true
+
+    // --- Training -----------------------------------------------------------------------------------------
+    /** Eine Übung mittendrin beenden: zurück zur Übersicht der Übungen. */
+    fun trainingBeenden() {
+        if (!training) return
+        u.frage(Rueckfrage(Satz("trainingBeenden"), listOf(Satz("trainingBeendenText")), listOf(
+            Rueckfrage.Knopf(Satz("trainingBeenden"), Rueckfrage.Art.GEFAHR) { if (!zu) { zu = true; u.zurStartseite(null) } },
+            Rueckfrage.Knopf(Satz("weiterUeben"), Rueckfrage.Art.HAUPT) {},
+        )))
+    }
 
     // --- Fehlendes Paar melden (WDSF 7.21) ---------------------------------------------------------------
     fun paarFehlt() {

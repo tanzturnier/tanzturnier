@@ -8,7 +8,7 @@ Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske
 
 - Suche: Sie findet alle Turnierrechner im Netz von selbst (Bonjour) und hält zu jedem eine verschlüsselte Verbindung. Kein QR-Scan, keine Adresseingabe. Technik: `digitale-wertung.md`, Abschnitt „Digi-App: Suche und Verbindung“
 - Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld (die Tastatur ist gleich offen), sonst das Logo. Darunter Turnierrechner, Digi-ID, IP-Adresse und Version
-- Suchstand: „Sucht Turnierrechner …“, nach 30 s ohne Fund rot „Kein Turnierrechner gefunden“, gesucht wird weiter. Der laufende Streifen zeigt, dass die App sucht oder noch sendet
+- Suchstand: „Sucht Turnierrechner …“, nach 3 s ohne Fund rot „Kein Turnierrechner gefunden“, gesucht wird weiter. Der laufende Streifen zeigt, dass die App sucht oder noch sendet
 - Hintergrund von Startseite, Warten und Quittung ist ein Saal mit Parkett und Scheinwerfer (`Buehne.kt`/`Buehne.swift`), der Text steht auf Glastafeln. Das Licht folgt dem Zustand, der Text nennt ihn immer auch: kühl und schwenkend sucht oder sendet, aus ohne Verbindung, warm verbunden oder angekommen. In der Wertung selbst gibt es nur das farbige Kopfband
 - Drei Schriftgrade (`GRAD_…`/`Grad`) und Abstände im 8er-Raster (`r()`)
 - Hell und dunkel nach der Einstellung des Geräts, in der Wertung unter „Aa“ änderbar
@@ -25,7 +25,9 @@ Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernomme
 
 - Startseite je Runde mit den Tänzen und ihrem Stand; die Übersicht folgt erst, wenn alle Tänze bestätigt sind
 - Kreuze: alle Gruppen eines Tanzes auf einer Seite, nur bei fester Kreuzzahl (`kreuzzahlFest`) je Gruppe eine Seite; Zählleiste
-- Plätze als Raster, absolute Wertung mit Säule (ganze Zahl, dann Bruchteil) je Tanz und Heat
+- Plätze als Raster; den letzten Platz können sich mehrere Paare teilen, wenn sie abgebrochen haben (mit Rückfrage)
+- „L“ in der Fußzeile jeder DTV-Runde: danach das Paar antippen (`digitale-wertung.md`, „Lift“)
+- Absolute Wertung mit Säule je Tanz und Heat: ganze Zahl, dann Bruchteil. Der Bruchteil ist nie vorbelegt. Im Solotanz ein Starter nach dem anderen, beide Werte nebeneinander
 - Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
 - Formation: erst die Punkte je Wertungsgebiet in Startfolge, daraus vorbelegt Kreuze oder Plätze; Summen an den Tasten, „Punkte ändern“, Rückfrage, wenn die Wertung den Punkten widerspricht (`digitale-wertung.md`, „Punkte je Wertungsgebiet“). Die 0 (Lift) ist gesperrt, wo sie nicht erlaubt ist; die Seite blendet sie aus
 - Rückfrage bei abweichender Kreuzzahl, Mängel bei Plätzen, Ablehnungen des Rechners, ausgefallene Paare
@@ -60,7 +62,7 @@ Ist das Digi einem Wertungsrichter fest zugeordnet, steht sein Name groß auf de
 
 ## Trainingsmodus
 
-Findet die App 30 Sekunden lang keinen Turnierrechner, steht unter „Kein Turnierrechner gefunden“ der Knopf „Trainingsmodus“. Er führt zur Übersicht mit einem Knopf je Wertungsmodus und „Startseite“ zum Zurückgehen:
+Findet die App 3 Sekunden lang keinen Turnierrechner, steht unter „Kein Turnierrechner gefunden“ der Knopf „Trainingsmodus“. Er führt zur Übersicht mit einem Knopf je Wertungsmodus und „Startseite“ zum Zurückgehen:
 
 | Übung | Inhalt |
 | --- | --- |
@@ -69,11 +71,11 @@ Findet die App 30 Sekunden lang keinen Turnierrechner, steht unter „Kein Turni
 | Plätze | DTV, Endrunde |
 | Plätze WDSF | Endrunde, ein Tanz mit Solo |
 | Absolute Wertung | AJS, Halbfinale: ein Wert je Paar, Countdown |
-| Absolute Wertung mit Solo | AJS, Endrunde: im Solotanz zwei Werte |
+| Absolute Wertung mit Solo | AJS, Endrunde: im Solotanz zwei Werte, Paar für Paar |
 | Formation, Kreuze / Plätze | erst Punkte je Wertungsgebiet, dann Kreuze oder Plätze |
 | Formation, absolute Wertung | AJS, zwei Werte je Formation |
 
-- Gewertet wird mit der echten Maske bis zur Unterschrift, danach geht es zurück zur Übersicht. „Abmelden“ gibt es nicht. Vorzeitig beendet nur die Turnierleitung (fünfmal in die Ecke tippen, PIN, „Training beenden“) oder ein Neustart der App.
+- Gewertet wird mit der echten Maske bis zur Unterschrift, danach geht es zurück zur Übersicht. „Abmelden“ gibt es nicht. Vorzeitig endet eine Übung mit „✕“ im Kopf, nach Rückfrage; ebenso über das Menü der Turnierleitung oder mit einem Neustart der App.
 - Jede Seite ist mit „Training: …“ überschrieben. Nichts wird gesendet oder gespeichert.
 - Das Turnier geht vor: Sobald eines freigegeben ist, erscheint statt der Übersicht die PIN-Eingabe, nach einer laufenden Übung ebenso. Öffnet sich auf einem fest zugeordneten Digi die Wertung, bricht sie die Übung ab.
 - Die Übungen stehen in `mobil/gemeinsam/training.json` und gelten für beide Apps. Kommt ein Wertungsmodus dazu, gehört dort eine Übung hinein.

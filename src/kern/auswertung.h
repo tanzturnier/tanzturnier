@@ -145,6 +145,12 @@ std::vector<Aufstiegszeile> aufstiegImTurnier(const Turnier &t, const Gesamterge
 
 // --- Wertungsgericht, Klassen, Tänze -----------------------------------------
 
+// Zwei gleich große Gruppen, also eine gerade Zahl von Wertungsrichtern:
+// Formation und Solo-Formation (TSO D 8.1.9), jedes Turnier mit einer
+// AJS-Runde. Gilt auch, wenn die Regelfassung die Wettbewerbsart nicht kennt
+// (Formation in den Fassungen 2026).
+bool geradeWertungsrichterzahlVorgesehen(const Turnier &t);
+
 // Lage für pruefeWertungsgericht: Soll aus dem Regelwerk, Vereine der
 // startenden Paare, Personen, die am selben Tag tanzen (11.10).
 Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier &t, int sollAnzahl);

@@ -20,7 +20,7 @@ struct Antwort {
     var spaeter: Bool { status == 0 || status >= 500 }
 }
 
-/// Rückfrage oder Hinweis über der Maske. `nummer`: darunter Ziffern für eine Startnummer.
+/// Rückfrage oder Hinweis über der Maske. Darunter `nummer`: Ziffern für eine Startnummer.
 struct Rueckfrage {
     enum Art { case haupt, normal, gefahr }
     struct Knopf {
@@ -33,7 +33,9 @@ struct Rueckfrage {
     let zeilen: [Satz]
     let knoepfe: [Knopf]
     let nummer: Nummernfeld?
-    init(_ titel: Satz, _ zeilen: [Satz], _ knoepfe: [Knopf], nummer: Nummernfeld? = nil) { self.titel = titel; self.zeilen = zeilen; self.knoepfe = knoepfe; self.nummer = nummer }
+    init(_ titel: Satz, _ zeilen: [Satz], _ knoepfe: [Knopf], nummer: Nummernfeld? = nil) {
+        self.titel = titel; self.zeilen = zeilen; self.knoepfe = knoepfe; self.nummer = nummer
+    }
 }
 
 /// Eine getippte Startnummer, höchstens vier Stellen.
@@ -125,6 +127,7 @@ final class Wertung {
     private(set) var heat = 0
     private var startseite = false              // Startseite der Runde, bis der erste Tanz geöffnet ist
     private(set) var feld: AjsFeld?             // darein schreibt die AJS-Tastatur
+    private var ganze: [String: Int] = [:]     // AJS: ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
     private var punkteingabe: String?           // Formation: Freigabe, deren Punkteingabe offen ist
     private(set) var punktfeld: Punktfeld?      // darein schreibt die Punkttastatur
     private(set) var striche: [[Int]] = []
@@ -440,19 +443,18 @@ final class Wertung {
         waehle(v.freigabe)
     }
 
-    /// Punkte je Wertungsgebiet gehen nur bei Runden mit, die danach fragen.
-    private func mitPunkten(_ n: Nachricht, _ r: Runde, _ b: Bogen) -> Nachricht {
-        if r.gebiete.isEmpty { return n }
+    /// Punkte je Wertungsgebiet und Lifts gehen nur bei Runden mit, die danach fragen.
+    private func mitZusatz(_ n: Nachricht, _ r: Runde, _ b: Bogen) -> Nachricht {
         var x = n
-        x["gebiete"] = b.gebiete
-        x["punkte"] = b.punkte
+        if !r.gebiete.isEmpty { x["gebiete"] = b.gebiete; x["punkte"] = b.punkte }
+        if r.lift { x["lifts"] = b.lifts }
         return x
     }
 
     private func sendeAb(_ r: Runde, _ danach: @escaping (Bool) -> Void) {
         guard let s = sitzung else { danach(false); return }
         let b = bogen(r)
-        u.anfrage("POST", "runde/\(r.freigabe)/absenden", mitPunkten([
+        u.anfrage("POST", "runde/\(r.freigabe)/absenden", mitZusatz([
             "revision": b.revision, "werte": b.werte, "werte2": b.werte2, "verworfen": b.verworfen, "bestaetigt": b.bestaetigt, "fest": b.fest,
             "unterschrift": b.unterschrift,
         ], r, b), s) { [weak self] a in
@@ -480,6 +482,7 @@ final class Wertung {
                 b.werte2 = leer.werte2
                 b.verworfen += 1
                 b.fest = []
+                b.lifts = []
                 b.vergissPunkte()
             } else if a.fehler == "warnung" {
                 let selbst = Regeln.abweichungen(r, b)
@@ -510,7 +513,7 @@ final class Wertung {
         guard !b.abgesendet, !b.ausstehend, b.revision > b.gesendet, laufend.insert("\(s):\(r.freigabe)").inserted else { return }
         let revision = b.revision
         let koerper: Nachricht = ["revision": revision, "werte": b.werte, "werte2": b.werte2, "verworfen": b.verworfen, "fest": b.fest]
-        u.anfrage("PUT", "runde/\(r.freigabe)/entwurf", mitPunkten(koerper, r, b), s) { [weak self] a in
+        u.anfrage("PUT", "runde/\(r.freigabe)/entwurf", mitZusatz(koerper, r, b), s) { [weak self] a in
             guard let self else { return }
             self.laufend.remove("\(s):\(r.freigabe)")
             if self.zu { return }
@@ -544,8 +547,21 @@ final class Wertung {
         zeige()
     }
 
-    func kreuz(_ nr: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = 1 - b.werte[tanz][r.spalte(nr)] } }
+    func kreuz(_ nr: Int) { if liftAn { lift(nr) } else { aendere { r, b in Regeln.wechsleKreuz(r, b, tanz, nr) } } }
     func platz(_ nr: Int, _ p: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = b.werte[tanz][r.spalte(nr)] == p ? 0 : p } }
+    /// Nach „L“ in der Fußzeile gibt der nächste Tipp auf ein Paar ein „L“, danach wird wieder normal gewertet.
+    var liftAn: Bool { liftFuer.map { $0.freigabe == aktiv && $0.tanz == tanz } ?? false }
+    private var liftFuer: (freigabe: String, tanz: Int)?
+    func liftWerten() {
+        guard let r = wertbareRunde, r.lift else { return }
+        liftFuer = liftAn ? nil : (r.freigabe, tanz)
+        zeige()
+    }
+    /// „L“ für ein Paar im gezeigten Tanz, noch einmal nimmt es zurück.
+    func lift(_ nr: Int) {
+        liftFuer = nil
+        if aktiveRunde?.lift == true { aendere { r, b in Regeln.wechsleLift(r, b, tanz, nr) } }
+    }
     /// Merkpunkt für den gezeigten Tanz. Keine neue Revision: Es gibt nichts zu senden.
     func merke(_ nr: Int) {
         guard let r = wertbareRunde, r.merkpunkte, sitzung != nil, !r.taenze[tanz].ausgefallen.contains(nr) else { return }
@@ -557,12 +573,36 @@ final class Wertung {
         zeige()
     }
     func waehleFeld(_ f: AjsFeld) { feld = f; zeige() }
-    /// `weiter`: Der Wert ist vollständig, es geht zum nächsten offenen Feld.
-    func ajs(_ wert: Int, weiter: Bool) {
+    private func feldname(_ f: AjsFeld) -> String { "\(f.nr)\(f.zweiter ? "b" : "a")" }
+    private func setze(_ r: Runde, _ b: Bogen, _ f: AjsFeld, _ wert: Int) {
+        if f.zweiter { b.werte2[0][r.spalte(f.nr)] = wert } else { b.werte[0][r.spalte(f.nr)] = wert }
+    }
+    private func ajsWert(_ r: Runde, _ f: AjsFeld) -> Int { (f.zweiter ? bogen(r).werte2 : bogen(r).werte)[0][r.spalte(f.nr)] }
+    /// Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt.
+    func ajsGanze(_ f: AjsFeld) -> Int {
+        guard let r = aktiveRunde, r.istAjs, r.startnummern.contains(f.nr) else { return -1 }
+        let v = ajsWert(r, f)
+        return v >= 0 ? v / 100 : ganze[feldname(f)] ?? -1
+    }
+    /// Erster Tipp: Der Bruchteil ist nie vorbelegt, bis er getippt ist, fehlt der Wert. Nur wo es keine Wahl gibt (10), steht er gleich fest.
+    func ajsTippeGanze(_ z: Int) {
+        guard let f = feld, let r = aktiveRunde, let a = r.ajs, z != ajsGanze(f) else { return }
+        let teile = Regeln.ajsTeile(a).filter { z * 100 + $0 >= a.min && z * 100 + $0 <= a.max }
+        if teile.count == 1 { ajs(z * 100 + teile[0]); return }
+        ganze[feldname(f)] = z
+        if ajsWert(r, f) >= 0 { aendere { r, b in setze(r, b, f, -1) } } else { zeige() }
+    }
+    /// Zweiter Tipp.
+    func ajsTippeTeil(_ teil: Int) {
+        guard let f = feld, ajsGanze(f) >= 0 else { return }
+        ajs(ajsGanze(f) * 100 + teil)
+    }
+    /// Ein vollständiger Wert; es geht zum nächsten offenen Feld.
+    func ajs(_ wert: Int) {
         guard let f = feld else { return }
+        ganze[feldname(f)] = nil
         aendere { r, b in
-            if f.zweiter { b.werte2[0][r.spalte(f.nr)] = wert } else { b.werte[0][r.spalte(f.nr)] = wert }
-            if !weiter { return }
+            setze(r, b, f, wert)
             let h = Regeln.heats(r, 0)[heat]
             func ort(_ x: AjsFeld) -> Int { (h.firstIndex(of: x.nr) ?? -1) * 2 + (x.zweiter ? 1 : 0) }
             let offen = Regeln.ajsOffen(r, b, h)
@@ -594,9 +634,9 @@ final class Wertung {
         }
     }
     func aenderePunkte() { punkteingabe = aktiv; zeige() }
-    func waehleTanz(_ i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
+    func waehleTanz(_ i: Int) { liftFuer = nil; tanz = i; heat = 0; startseite = false; zeige() }
     func waehleHeat(_ h: Int) { heat = h; startseite = false; zeige() }
-    func zeigeStart() { startseite = true; zeige() }
+    func zeigeStart() { liftFuer = nil; startseite = true; zeige() }
     /// Der Turnierrechner gibt genau eine Runde vor, ausgewählt wird hier nie. Ein älterer Rechner nennt keine: dann die erste offene.
     private var vorgabe: Runde? { runden.first { $0.freigabe == vorgegeben } ?? wertbar.first { !bogen($0).abgesendet } ?? runden.last }
     /// Was nach der Quittung folgt; nil = nichts mehr offen.
@@ -615,6 +655,7 @@ final class Wertung {
         heat = 0
         startseite = unberuehrt
         feld = nil
+        ganze = [:]
         punktfeld = nil
         striche = []
     }
@@ -671,6 +712,16 @@ final class Wertung {
     var letzterHeat: Bool {
         guard let r = wertbareRunde else { return false }
         return !Regeln.heats(r, 0).dropFirst(heat + 1).contains { Regeln.ajsHeatOffen(r, bogen(r), $0) }
+    }
+
+    // MARK: Training
+
+    /// Eine Übung mittendrin beenden: zurück zur Übersicht der Übungen.
+    func trainingBeenden() {
+        if !training { return }
+        u.frage(Rueckfrage(Satz("trainingBeenden"), [Satz("trainingBeendenText")], [
+            .init(Satz("trainingBeenden"), .gefahr) { [weak self] in if let self, !self.zu { self.zu = true; self.u.zurStartseite(nil) } }, .init(Satz("weiterUeben"), .haupt),
+        ]))
     }
 
     // MARK: Fehlendes Paar melden (WDSF 7.21)

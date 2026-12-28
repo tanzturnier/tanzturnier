@@ -4779,6 +4779,13 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         ablaufTest(f, 14, bildPfad);
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("turniertag")) { // nur der Demo-Turniertag
+        const QFileInfo ziel(bildPfad);
+        demoturniertagTest(f, bildPfad.isEmpty() ? std::function<QString(const QString &)>() : [ziel](const QString &name) {
+            return ziel.dir().filePath(ziel.completeBaseName() + QLatin1Char('-') + name + QStringLiteral(".png"));
+        }, [](bool ok, const QString &text) { pruefe(ok, text); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("wdsf")) { // nur Zugang, Abrufe und Lizenzen der WDSF
         wdsfTest([](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;

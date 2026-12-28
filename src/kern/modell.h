@@ -300,7 +300,8 @@ struct Nachruecker {
     bool operator==(const Nachruecker &) const = default;
 };
 
-// Wertung „L“ (Lift) eines Wertungsrichters in der Endrunde (F I 6.7.2).
+// Wertung „L“ (Lift) eines Wertungsrichters (F I 6.7.2). In der Endrunde zählt sie als schlechteste
+// Wertung, in Vor- und Zwischenrunden (vom Digi) bleiben die Kreuze, wie sie sind (annahmen.h, F6).
 struct Liftwertung {
     int startnummer = 0;
     std::string tanz;
@@ -559,7 +560,7 @@ struct Runde {
     std::vector<int> kreuzsummen;        // nur Eingabeart::Kreuzsumme; je Starter wie `startnummern`, -1 = offen
     std::vector<int> erfassteZettel;     // Wertungsrichter-IDs, deren Zettel vollständig eingegeben ist
     std::vector<Rundenausfall> ausfaelle;
-    std::vector<Liftwertung> lifts;      // nur Endrunde
+    std::vector<Liftwertung> lifts;      // Endrunde: Papier und Digi; davor nur vom Digi
     std::vector<Schrittvermerk> schrittvermerke; // F I 10.2, je Paar höchstens einer
     std::vector<Trickvermerk> trickvermerke;     // G I 8.3.1 (Formation, additiv 2026-12-27)
     // Entscheidung über die nächste Runde (nur Kreuzrunden): gewählte Paarzahl

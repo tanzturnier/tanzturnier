@@ -76,15 +76,15 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
    - Annahme: Mehr als eine offene Runde ist die Ausnahme. Eine begonnene Runde verlässt ein Gerät, wenn der Ablauf weitergeht oder die PIN-Freigabe zurückgenommen wird.
    - Eine neue Runde beginnt mit ihrer Startseite: Turnier, Runde, Zahl der Paare, verlangte Kreuze oder Plätze, der Wertungsrichter und die Tänze mit ihrem Stand. Offene Tänze lassen sich in beliebiger Reihenfolge antippen. Wer schon gewertet hat, landet gleich im Tanz; AJS hat keine Startseite.
 6. Kreuzrunde:
-   - alle Gruppen eines Tanzes untereinander auf einer Seite, je Gruppe ein Band mit der Zahl der noch tanzenden Paare (gespeicherte Auslosung, sonst eine Gruppe nach Nummern). Nur bei fester Kreuzzahl (`kreuzzahlFest`, WDSF) je Gruppe eine Seite, dazwischen geht es frei vor und zurück,
+   - alle Gruppen eines Tanzes untereinander auf einer Seite, je Gruppe ein Band mit der Zahl der noch tanzenden Paare (gespeicherte Auslosung, sonst eine Gruppe nach Nummern). Nur bei fester Kreuzzahl (`kreuzzahlFest`, WDSF) je Gruppe eine Seite, dazwischen geht es frei vor und zurück, ab drei Gruppen auch direkt über die Leiste mit den Gruppennummern,
    - große Nummernfelder im Raster, ein Tipp setzt oder entfernt das Kreuz; Zahl der Paare und der Weiterkommenden,
    - Zählleiste unten: verlangte Kreuze, mit Merkpunkten vorgemerkte Paare ohne Kreuz (je 1, 2 und 3 Punkte), gesetzte Kreuze und was fehlt oder zu viel ist.
    - **Tanz bestätigen** macht den Tanz fest; er lässt sich dann nicht mehr ändern. Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem bestätigen“ (Entscheidung des Nutzers: „warnen, trotzdem werten“), bei fester Kreuzzahl nur „Zurück zur Wertung“.
 7. Endrunde:
    - Platzraster: je Paar eine Zeile mit den Plätzen 1…n. Ein vergebener Platz verschwindet bei den anderen Paaren, ein zweiter Tipp auf den eigenen gibt ihn wieder frei,
-   - die Leiste unten nennt die vergebenen Plätze; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist (letzter Platz bei WDSF mehrfach, mit Rückfrage).
+   - die Leiste unten nennt die vergebenen Plätze; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist (letzter Platz auch mehrfach, für Paare, die abgebrochen haben, mit Rückfrage; WDSF 7.20, TSO F I 6.7.5).
 8. Erst wenn alle Tänze bestätigt sind, folgt die Übersicht. Der Wertungsrichter unterschreibt mit dem Finger und sendet ab. Die Quittung zeigt die WDSF-Prüfsumme der Runde; frühere stehen unter „Aa“.
-   - AJS: je Tanz eine Abgabe. Die Komponente steht groß über den Paaren, vor dem Finale bei CP mit „nur Presentation“. Eingegeben wird an einer Säule: erst die ganze Zahl, dann der Bruchteil; quer auf dem Tablet hat jedes Paar (im Solotanz jeder Wert) seine eigene Säule. Zu sehen ist nur die laufende Gruppe, ein Zurück gibt es nicht. Bestätigen geht erst mit einem Wert für jedes Paar. Unterschrieben wird mit dem letzten Tanz.
+   - AJS: je Tanz eine Abgabe. Die Komponente steht groß über den Paaren, vor dem Finale bei CP mit „nur Presentation“. Eingegeben wird an einer Säule: erst die ganze Zahl, dann der Bruchteil. Der Bruchteil ist nie vorbelegt: Bis er getippt ist, steht „7,–“ da und der Wert fehlt (nur die 10 ist gleich fertig). Quer auf dem Tablet hat jedes Paar seine eigene Säule. Im Solotanz erscheint ein Starter nach dem anderen mit seinen beiden Werten nebeneinander; „Nr. … bestätigen“ führt zum nächsten. Zu sehen ist nur die laufende Gruppe, ein Zurück gibt es nicht. Bestätigen geht erst mit einem Wert für jedes Paar. Unterschrieben wird mit dem letzten Tanz.
 9. Nach dem Absenden ist der Bogen gesperrt. Nur der Turnierrechner kann ihn zur Korrektur freigeben.
 10. Der Server trägt den Bogen in seine Kopie der Veranstaltung ein (`Runde::wertungen`, Spalte des Wertungsrichters, `erfassteZettel`) und meldet `bogenAbgesendet`. Das Hauptfenster übernimmt den einzelnen Bogen mit `trageBogenEin` und stößt die übliche Speicherung an.
 
@@ -123,6 +123,18 @@ DTV-Zertifizierung 1.9.2, TSO D 12.2 und G I 17.5. Gilt in Runden mit WR-Gruppen
 - Gibt die Mehrzahl einer WR-Gruppe 0 Punkte in TQ, erscheint bei der Turnierleitung der Hinweis auf den Lift-Verstoß (G I 17.6). Disqualifizieren muss sie selbst.
 - Beide Apps können die Punkteingabe wie die Seite (gemeinsame Fälle in `tests/digi-regeln.json` und `tests/digi-ablauf.json`). Ältere Apps ohne Punkteingabe schicken `gebiete` nicht mit. Am Gerät gibt es dann keine Rückfrage, die Turnierleitung sieht, dass die Punkte fehlen.
 - Freigabe erst, wenn die WR-Gruppen gelost sind. Der Ausdruck „Wertungsbögen“ zeigt Punkte, Summe und Kreuz oder Platz.
+
+### Lift
+
+Erkennt ein Wertungsrichter einen Lift, wertet er in dem Tanz „L“ (TSO F I 6.7.2). Das geht in jeder Runde nach DTV-Regeln (Schalter `liftVermerkDurchWr` im Regelwerk). Die WDSF und die absolute Wertung kennen das nicht, bei Formationen sind es 0 Punkte in TQ.
+
+- Bedienung: „L“ in der Fußzeile antippen, dann das Paar. Das gilt für einen Tipp, danach wird wieder normal gewertet. Genauso lässt sich „L“ zurücknehmen.
+- Vor- und Zwischenrunde: „L“ steht an der Stelle des Kreuzes, das Paar bekommt in dem Tanz keins. Ein Kreuz löst „L“ wieder ab. Andere Kreuze ändert das Programm nicht (Annahme F6).
+- Endrunde: Das Paar bekommt keinen Platz und zählt als Letztes, die übrigen teilen sich die Plätze davor. Wer hinter ihm lag, rückt am Gerät auf.
+- Die Turnierleitung sieht in der Runde, wie viele Wertungsrichter Lift werten. Ab der Mehrheit steht dort „Disqualifikation Pflicht“. Disqualifizieren muss sie selbst.
+- Protokoll: `lifts` im Bogen, in `entwurf` und in `absenden`, je Tanz die Startnummern, `[]` = keine. Fehlt das Feld (ältere App), bleiben die Lifts am Turnierrechner, wie sie sind.
+- Für bestätigte Tänze ist auch „L“ fest.
+- Am Turnierrechner lässt sich „L“ von Hand weiter nur in der Endrunde eintragen.
 
 ## Schnittstelle v1
 
@@ -177,6 +189,8 @@ Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte o
 
 - `kreuzzahlFest` (nur WDSF-Turniere): Die Kreuzzahl muss stimmen; der Server lehnt den Bogen sonst mit 422 `kreuzzahl` ab, auch mit `bestaetigt`.
 - `merkpunkte`, `paarMelden` (nur WDSF-Turniere): Das Gerät bietet Merkpunkte (Tipp auf die drei Kreise unter der Nummer, 0 bis 3; bleiben auf dem Gerät) und „Paar fehlt“ an.
+- `mehrereLetzte` (Endrunde): Der letzte Platz darf mehrfach stehen. Der Server warnt mit 409 `warnung` und nimmt ihn mit `bestaetigt` an.
+- `lift` (nur DTV, nicht bei Formation und absoluter Wertung): Das Gerät bietet „Lift werten“ an, siehe „Lift“.
 - `gebiete` (Formation Standard, Latein und JMC): Punkte je Wertungsgebiet, daraus Kreuz oder Platz.
 - `bogen.fest`: bestätigte Wertungen. Kreuze und Plätze: je Tanz der bestätigte Stand `taenze[i].stand`, 0 = offen. Der Stand ändert sich, wenn ein Paar ausfällt oder die Kreuzzahl neu gesetzt wird; dann ist der Tanz wieder offen. AJS: je Startnummer 1 oder 0.
 - Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`. Eine Freigabe zur Korrektur öffnet alles wieder.
@@ -291,7 +305,7 @@ Annahmen des Machbarkeitsnachweises:
 
 Für den Echtbetrieb fehlt:
 - TLS für den Browserweg (eigenes Zertifikat bzw. lokale CA). Erst damit gibt es dort Wake Lock, Akkustand und `crypto.randomUUID`. In der App ist TLS gebaut.
-- Helpmarks (WDSF 7.6/7.7), Lifts („L“) in der Endrunde, Behandlung ausgefallener Paare in der Endrunde (zurzeit nur markiert).
+- Helpmarks (WDSF 7.6/7.7), Behandlung ausgefallener Paare in der Endrunde (zurzeit nur markiert).
 - Signatur oder externe Verankerung des Protokolls (die Hash-Kette erkennt Änderungen, verhindert aber kein vollständiges Neuschreiben beider Begleitdateien).
 - Vorsitzenden-/Chairman-Funktionen (Freigabe, Korrektur, Einsicht) und die Rechte dazu.
 - Mehrere Säle/Server im Browser: je Rechner eine eigene Adresse. In der App gebaut.
@@ -331,4 +345,4 @@ Für den Echtbetrieb fehlt:
 
 ## AJS auf dem Gerät
 
-Je Tanz eine Freigabe. Der Wertungsrichter sieht nur die Komponenten seiner Gruppe, nie Werte anderer, Mediane oder die Toleranz. Eingegeben wird mit zwei Tippern (ganze Zahl, dann ,00 ,25 ,50 ,75), danach springt die Auswahl zum nächsten Paar. Gleiche Werte sind erlaubt, die volle Skala bleibt offen. Im Solotanz hat jedes Paar zwei Felder, je Komponente eines. Der Server prüft Vollständigkeit und Raster (`pruefeAjsWert`) und übernimmt über `setzeAjsWertung`.
+Je Tanz eine Freigabe. Der Wertungsrichter sieht nur die Komponenten seiner Gruppe, nie Werte anderer, Mediane oder die Toleranz. Eingegeben wird mit zwei Tippern (ganze Zahl, dann ,00 ,25 ,50 ,75), danach springt die Auswahl zum nächsten Paar. Gleiche Werte sind erlaubt, die volle Skala bleibt offen. Im Solotanz hat jedes Paar zwei Felder, je Komponente eines, und jeder Starter gilt als eigene Gruppe. Der Server prüft Vollständigkeit und Raster (`pruefeAjsWert`) und übernimmt über `setzeAjsWertung`.
