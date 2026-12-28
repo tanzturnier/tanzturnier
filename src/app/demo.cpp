@@ -5391,8 +5391,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             t0.runden.pop_back();
             t0.ablauf = {};
             a->aktualisiere();
+            const bool mit = a->reiter()->currentIndex() == 2 && a->ablauf()->isVisibleTo(a); // zurück zur Vorrunde
+            a->reiter()->setCurrentIndex(3);
             auto *hinweis = a->reiter()->currentWidget()->findChild<QLabel *>(QStringLiteral("rundeGeplant"));
-            pruefe(texte(a).contains(QStringLiteral("|● Vorrunde (9)|○ ")) && hinweis && hinweis->isVisibleTo(a)
+            pruefe(mit && texte(a).contains(QStringLiteral("|● Vorrunde (9)|○ ")) && hinweis && hinweis->isVisibleTo(a)
                        && !a->runden()->isVisibleTo(a),
                    QStringLiteral("Rundenreiter: geplante Runde mit Hinweis statt Eingabe (%1)").arg(texte(a)));
             if (!bildPfad.isEmpty()) {

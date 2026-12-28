@@ -210,12 +210,8 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
             tf->zeigeRunde(hf - 1);
             QApplication::processEvents();
             foto(*tf, "demotag-reiter-viertelfinale");
-            const auto &davor = turnier(i).runden[static_cast<std::size_t>(hf) - 1];
-            const QTableWidget *erg = tf->runden()->ajsErgebnis();
-            pruefe(!istAjsRunde(davor)
-                       || (erg->isVisibleTo(tf) && erg->rowCount() == static_cast<int>(davor.startnummern.size())
-                           && !erg->item(0, 2)->text().isEmpty() && erg->item(0, erg->columnCount() - 1)->text() == QStringLiteral("✓")),
-                   QStringLiteral("Rundenreiter: frühere AJS-Runde zeigt Ergebnis mit Paaren und wer weiterkam"));
+            pruefe(tf->runden()->isVisibleTo(tf) && !tf->ablauf()->isVisibleTo(tf),
+                   QStringLiteral("Rundenreiter: frühere Runde zeigt ihre Wertung und Auswertung"));
             tf->zeigeRunde(hf);
         }
         const bool durch = tf->ablauf()->laufeBisEndrunde();
@@ -229,6 +225,19 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
             pruefe(text.startsWith(QStringLiteral("● Endrunde")) && tf->ablauf()->isVisibleTo(tf),
                    QStringLiteral("Rundenreiter: Ablauf nimmt den Reiter zur nächsten Runde mit (%1)").arg(text));
             foto(*tf, "demotag-reiter-endrunde");
+            const int hf = t.ablauf.runde - 1;
+            const Runde &davorRunde = t.runden[static_cast<std::size_t>(hf)];
+            tf->zeigeRunde(hf);
+            QApplication::processEvents();
+            foto(*tf, "demotag-reiter-halbfinale-fertig");
+            const QTableWidget *erg = tf->runden()->ajsErgebnis();
+            int weiter = 0;
+            for (int z = 0; z < erg->rowCount(); ++z)
+                weiter += erg->item(z, erg->columnCount() - 1)->text() == QStringLiteral("✓");
+            pruefe(istAjsRunde(davorRunde) && erg->isVisibleTo(tf) && erg->rowCount() == static_cast<int>(davorRunde.startnummern.size())
+                       && !erg->item(0, 2)->text().isEmpty() && weiter == static_cast<int>(t.runden[static_cast<std::size_t>(hf) + 1].startnummern.size()),
+                   QStringLiteral("Rundenreiter: frühere AJS-Runde zeigt Ergebnis mit Paaren und wer weiterkam (%1 von %2)").arg(weiter).arg(erg->rowCount()));
+            tf->waehleReiter(0);
             tf->ablauf()->zurueck();
             tf->ablauf()->zurueck();
             const QString davor = tf->reiter()->tabText(tf->reiter()->currentIndex());
