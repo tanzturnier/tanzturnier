@@ -10780,26 +10780,6 @@ Continue anyway?</translation>
         <translation>Allow AI assistant</translation>
     </message>
     <message>
-        <source>1. Wobei darf er helfen?</source>
-        <translation>1. What may it help with?</translation>
-    </message>
-    <message>
-        <source>nicht</source>
-        <translation>nothing</translation>
-    </message>
-    <message>
-        <source>nur ansehen und erklären</source>
-        <translation>view and explain only</translation>
-    </message>
-    <message>
-        <source>ansehen und Vorschläge machen</source>
-        <translation>view and make suggestions</translation>
-    </message>
-    <message>
-        <source>Videoeinblendungen:</source>
-        <translation>Video overlays:</translation>
-    </message>
-    <message>
         <source>2. KI-Programm verbinden (einmalig)</source>
         <translation>2. Connect AI program (once)</translation>
     </message>
@@ -10810,10 +10790,6 @@ Continue anyway?</translation>
     <message>
         <source>Aus Claude Desktop entfernen</source>
         <translation>Remove from Claude Desktop</translation>
-    </message>
-    <message>
-        <source>Anderes KI-Programm</source>
-        <translation>Other AI program</translation>
     </message>
     <message>
         <source>Befehl für Claude Code kopieren</source>
@@ -10832,10 +10808,6 @@ Continue anyway?</translation>
         <translation>The details are on the clipboard. Paste them into your AI program where it asks for a local “MCP server”.</translation>
     </message>
     <message>
-        <source>3. Verbindung</source>
-        <translation>3. Connection</translation>
-    </message>
-    <message>
         <source>Verbindungen wieder erlauben</source>
         <translation>Allow connections again</translation>
     </message>
@@ -10848,18 +10820,6 @@ Continue anyway?</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <source>Das Schließen des Fensters genügt nicht: Klicken Sie unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude und beenden Sie es dort.</source>
-        <translation>Closing the window is not enough: right-click the Claude icon at the bottom right next to the clock and quit it there.</translation>
-    </message>
-    <message>
-        <source>Das Schließen des Fensters genügt nicht: Drücken Sie in Claude die Tasten Befehl und Q.</source>
-        <translation>Closing the window is not enough: in Claude, press Command and Q.</translation>
-    </message>
-    <message>
-        <source>Das Schließen des Fensters genügt nicht, wenn Claude im Hintergrund weiterläuft: Beenden Sie es über sein Menü.</source>
-        <translation>Closing the window is not enough if Claude keeps running in the background: quit it from its menu.</translation>
-    </message>
-    <message>
         <source>Claude Desktop ist auf diesem Rechner nicht eingerichtet. Installieren Sie es von claude.ai/download, starten Sie es einmal und öffnen Sie dann dieses Fenster neu.</source>
         <translation>Claude Desktop is not set up on this computer. Install it from claude.ai/download, start it once and then open this window again.</translation>
     </message>
@@ -10868,20 +10828,8 @@ Continue anyway?</translation>
         <translation>The settings file of Claude Desktop cannot be read. Tanzturnier therefore does not change it.</translation>
     </message>
     <message>
-        <source>Claude Desktop kennt Tanzturnier jetzt. Starten Sie es neu, dann fragt Tanzturnier nach, ob Sie die Verbindung zulassen.</source>
-        <translation>Claude Desktop now knows Tanzturnier. Restart it, then Tanzturnier will ask whether you allow the connection.</translation>
-    </message>
-    <message>
         <source>Claude Desktop kennt Tanzturnier noch von einem anderen Ort. Verbinden Sie es neu.</source>
         <translation>Claude Desktop knows Tanzturnier from a different location. Connect it again.</translation>
-    </message>
-    <message>
-        <source>Claude Desktop ist installiert, kennt Tanzturnier aber noch nicht.</source>
-        <translation>Claude Desktop is installed but does not know Tanzturnier yet.</translation>
-    </message>
-    <message>
-        <source>Der KI-Assistent ist aus. Es ist keine Verbindung möglich.</source>
-        <translation>The AI assistant is off. No connection is possible.</translation>
     </message>
     <message>
         <source>Sie haben eine Verbindung abgelehnt oder getrennt. Bis Sie es wieder erlauben, kommt keine neue Rückfrage.</source>
@@ -10904,10 +10852,6 @@ Continue anyway?</translation>
         <translation>Not connected yet. Step 2 first: connect the AI program.</translation>
     </message>
     <message>
-        <source>Noch nicht verbunden. Tanzturnier wartet auf das KI-Programm. Tut sich nichts, beenden Sie das KI-Programm ganz und starten Sie es neu.</source>
-        <translation>Not connected yet. Tanzturnier is waiting for the AI program. If nothing happens, quit the AI program completely and start it again.</translation>
-    </message>
-    <message>
         <source>Mit Claude Desktop verbinden</source>
         <translation>Connect to Claude Desktop</translation>
     </message>
@@ -10924,36 +10868,8 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>Connect</translation>
     </message>
     <message>
-        <source>Er liest die Anleitung und den Stand der Turniere und erklärt, was zu tun ist. Ändern kann er dabei nichts.</source>
-        <translation>It reads the guide and the status of the competitions and explains what to do. It cannot change anything.</translation>
-    </message>
-    <message>
-        <source>Fragen zur Bedienung und zum Stand:</source>
-        <translation>Questions about use and status:</translation>
-    </message>
-    <message>
-        <source>Logos und Bilder der Vorlagen zeigen</source>
-        <translation>Show logos and images of the templates</translation>
-    </message>
-    <message>
-        <source>Ohne den Haken sieht er graue Felder. Steht im Logo ein Vereinsname, geht er mit dem Haken hinaus.</source>
-        <translation>Without this tick it sees grey boxes. If the logo contains a club name, ticking this sends it out too.</translation>
-    </message>
-    <message>
-        <source>Fragen Sie dort zum Beispiel: „Warum kann ich in Tanzturnier die Runde nicht starten?“</source>
-        <translation>Ask there, for example: “Why can I not start the round in Tanzturnier?”</translation>
-    </message>
-    <message>
-        <source>Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.</source>
-        <translation>To order a video template, write for example: “Make me a video template for Tanzturnier. Our colours are red and white, logo on the right, name larger.” The finished suggestion appears here in Tanzturnier under “Help → Suggestions from the assistant …” and in the bar at the bottom.</translation>
-    </message>
-    <message>
         <source>Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab.</source>
         <translation>The assistant can never change marks, the draw or results. Tanzturnier does not charge for this; whether the AI program costs anything depends on your account there.</translation>
-    </message>
-    <message>
-        <source>So kann er nicht nachsehen, warum es im Turnier nicht weitergeht. Wählen Sie dafür „nur ansehen und erklären“.</source>
-        <translation>Like this, it cannot look up why a competition is stuck. To allow that, choose “only view and explain”.</translation>
     </message>
     <message>
         <source>Mit ChatGPT verbinden …</source>
@@ -10962,18 +10878,6 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Aus ChatGPT entfernen</source>
         <translation>Remove from ChatGPT</translation>
-    </message>
-    <message>
-        <source>Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Befehl und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.</source>
-        <translation>After connecting, quit the ChatGPT app completely once with the keys Command and Q, then open it again. Just closing the window is often not enough.</translation>
-    </message>
-    <message>
-        <source>Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Strg und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.</source>
-        <translation>After connecting, quit the ChatGPT app completely once with the keys Ctrl and Q, then open it again. Just closing the window is often not enough.</translation>
-    </message>
-    <message>
-        <source>Das geht nur mit der ChatGPT-App auf diesem Rechner, nicht mit ChatGPT im Browser oder auf dem Handy.</source>
-        <translation>This only works with the ChatGPT app on this computer, not with ChatGPT in the browser or on a phone.</translation>
     </message>
     <message>
         <source>ChatGPT ist auf diesem Rechner nicht eingerichtet. Installieren Sie die App von chatgpt.com/download, melden Sie sich dort an und öffnen Sie dann dieses Fenster neu.</source>
@@ -10990,16 +10894,8 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
 %2</translation>
     </message>
     <message>
-        <source>ChatGPT kennt Tanzturnier.</source>
-        <translation>ChatGPT knows Tanzturnier.</translation>
-    </message>
-    <message>
         <source>ChatGPT kennt Tanzturnier, aber der Eintrag ist abgeschaltet oder gehört zu einem anderen Ort. Verbinden Sie es neu.</source>
         <translation>ChatGPT knows Tanzturnier, but the entry is switched off or belongs to a different location. Connect it again.</translation>
-    </message>
-    <message>
-        <source>ChatGPT kennt Tanzturnier noch nicht.</source>
-        <translation>ChatGPT does not know Tanzturnier yet.</translation>
     </message>
     <message>
         <source>Mit ChatGPT verbinden</source>
@@ -11018,40 +10914,148 @@ Afterwards, quit the ChatGPT app completely and open it again.
 For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy of the file first. Codex on this computer uses the same file.</translation>
     </message>
     <message>
-        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht weitergeht, geben ihm eine Ausschreibung oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.</source>
-        <translation>An AI program on this computer, for example Claude Desktop or the ChatGPT app, can help you with Tanzturnier. You ask it, for instance, why a competition will not continue, give it an event announcement, or describe how your overlays should look. Only you can apply suggestions, here in the program.</translation>
+        <source>Claude oder ChatGPT auf diesem Rechner kann Ihnen bei Tanzturnier helfen. Sie schreiben dort, was Sie möchten. Der Assistent macht nur Vorschläge: Übernehmen können nur Sie, hier im Programm.</source>
+        <translation>Claude or ChatGPT on this computer can help you with Tanzturnier. You write there what you would like. The assistant only makes suggestions: only you can apply them, here in the program.</translation>
     </message>
     <message>
-        <source>An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, der Zeitplan, die Größe der Flächen, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.</source>
-        <translation>The following goes over the internet to the provider of the AI program (Anthropic for Claude, OpenAI for ChatGPT): your questions, and whatever the assistant reads here. Examples are the age group, class, rules, start time and round of the competitions, the timetable, the size of the floors, the number of couples and marking sheets, program messages without names, and the colours of a template.</translation>
+        <source>Der Anbieter ist bei Claude Anthropic, bei ChatGPT OpenAI. Der Assistent liest zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, den Zeitplan, die Größe der Flächen, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage. Vereinsnamen sieht er nur, wenn sie in einem Logo stehen und Sie ihm die Logos zeigen. Vorschaubilder zeigen erfundene Namen.</source>
+        <translation>The provider is Anthropic for Claude and OpenAI for ChatGPT. The assistant reads, for example, age group, class, rules, start time and round of the competitions, the schedule, the size of the floors, the number of couples and judging sheets, program messages without names and the colours of a template. It sees club names only if they are part of a logo and you show it the logos. Preview images show invented names.</translation>
     </message>
     <message>
-        <source>Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: Schreiben Sie dort keine Namen hinein, und löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie einfügen.</source>
-        <translation>Names, start numbers, clubs, marks and places stay here. Preview images show made-up names. Tanzturnier cannot protect what you type into the AI program yourself: do not enter any names there, and delete names, phone numbers and e-mail addresses from an event announcement before you paste it.</translation>
+        <source>Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen. Löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie dort einfügen.</source>
+        <translation>Tanzturnier cannot protect what you type into the AI program yourself. Delete names, phone numbers and e-mail addresses from an announcement before you paste it there.</translation>
     </message>
     <message>
-        <source>Er macht aus einer Ausschreibung einen Vorschlag für Turniere, Flächen und Zeitplan. Vorhandene Turniere ändert er nicht, Meldungen und Personen sieht er nicht.</source>
-        <translation>It turns an event announcement into a suggestion for competitions, floors and timetable. It does not change existing competitions and does not see entries or people.</translation>
+        <source>1. Was soll er für Sie tun?</source>
+        <translation>1. What should it do for you?</translation>
     </message>
     <message>
-        <source>Turniere und Zeitplan vorbereiten:</source>
-        <translation>Prepare competitions and timetable:</translation>
+        <source>Fragen beantworten</source>
+        <translation>Answer questions</translation>
     </message>
     <message>
-        <source>Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort. Der Assistent hilft dann beim Zeitplan.</source>
-        <translation>Please load competitions that are already in the ESV of the DTV from there. The assistant then helps with the timetable.</translation>
+        <source>Zum Beispiel: „Warum kann ich die Runde nicht starten?“ Er liest dafür die Anleitung und den Stand der Turniere.</source>
+        <translation>For example: “Why can&apos;t I start the round?” To do this it reads the guide and the state of the competitions.</translation>
     </message>
     <message>
-        <source>So kann er aus einer Ausschreibung keine Turniere vorschlagen. Wählen Sie dafür „ansehen und Vorschläge machen“.</source>
-        <translation>Like this, it cannot suggest competitions from an event announcement. To allow that, choose “view and make suggestions”.</translation>
+        <source>Turniere und Zeitplan vorschlagen</source>
+        <translation>Suggest competitions and schedule</translation>
     </message>
     <message>
-        <source>Claude Desktop ist eingerichtet. Nach jedem Neustart von Tanzturnier werden Sie einmal gefragt, ob es sich verbinden darf.</source>
-        <translation>Claude Desktop is set up. Each time Tanzturnier is restarted, you are asked once whether it may connect.</translation>
+        <source>Videoeinblendungen gestalten</source>
+        <translation>Design video graphics</translation>
     </message>
     <message>
-        <source>Für die Vorbereitung fügen Sie dort Ihre Ausschreibung ohne Namen und Telefonnummern ein und schreiben dazu: „Leg daraus in Tanzturnier die Turniere und einen Zeitplan an.“ Sagen Sie auch, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Der Vorschlag erscheint unter „Hilfe → Vorschläge des Assistenten …“.</source>
-        <translation>To prepare an event, paste your event announcement there, without names and phone numbers, and add: “Use this to create the competitions and a timetable in Tanzturnier.” Also say how many couples you expect in each competition; an estimate is enough. The suggestion appears under “Help → Suggestions from the assistant …”.</translation>
+        <source>Er entwirft neue Vorlagen mit Farben, Schriften und Anordnung. Zum Beispiel: „Mach mir eine Vorlage in Rot und Weiß, Logo rechts.“</source>
+        <translation>It designs new templates with colours, fonts and layout. For example: “Make me a template in red and white, logo on the right.”</translation>
+    </message>
+    <message>
+        <source>Angaben kopieren</source>
+        <translation>Copy details</translation>
+    </message>
+    <message>
+        <source>Ein anderes KI-Programm, etwa Claude Code</source>
+        <translation>Another AI program, such as Claude Code</translation>
+    </message>
+    <message>
+        <source>3. Loslegen</source>
+        <translation>3. Get started</translation>
+    </message>
+    <message>
+        <source>Beenden Sie Claude ganz: unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude klicken und dort beenden.</source>
+        <translation>Quit Claude completely: right-click the Claude icon at the bottom right next to the clock and quit it there.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie Claude ganz: in Claude die Tasten Befehl und Q drücken.</source>
+        <translation>Quit Claude completely: press Command and Q in Claude.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie Claude ganz, über das Menü von Claude. Nur das Fenster zu schließen genügt oft nicht.</source>
+        <translation>Quit Claude completely, using Claude&apos;s menu. Closing the window is often not enough.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist eingerichtet.</source>
+        <translation>Claude Desktop is set up.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist noch nicht verbunden.</source>
+        <translation>Claude Desktop is not connected yet.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie die ChatGPT-App ganz: dort die Tasten Befehl und Q drücken.</source>
+        <translation>Quit the ChatGPT app completely: press Command and Q there.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie die ChatGPT-App ganz: dort die Tasten Strg und Q drücken.</source>
+        <translation>Quit the ChatGPT app completely: press Ctrl and Q there.</translation>
+    </message>
+    <message>
+        <source>Es muss die App auf diesem Rechner sein, nicht ChatGPT im Browser oder auf dem Handy.</source>
+        <translation>It must be the app on this computer, not ChatGPT in the browser or on your phone.</translation>
+    </message>
+    <message>
+        <source>ChatGPT ist eingerichtet.</source>
+        <translation>ChatGPT is set up.</translation>
+    </message>
+    <message>
+        <source>ChatGPT ist noch nicht verbunden.</source>
+        <translation>ChatGPT is not connected yet.</translation>
+    </message>
+    <message>
+        <source>Setzen Sie oben bei 1. mindestens einen Haken, sonst kann der Assistent nichts für Sie tun.</source>
+        <translation>Tick at least one box under 1. above, otherwise the assistant cannot do anything for you.</translation>
+    </message>
+    <message>
+        <source>Schreiben Sie jetzt im KI-Programm, was Sie möchten, und nennen Sie dabei „Tanzturnier“.</source>
+        <translation>Now write in the AI program what you would like, and mention “Tanzturnier”.</translation>
+    </message>
+    <message>
+        <source>Zur Ausschreibung schreiben Sie dazu, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Löschen Sie vorher Namen und Telefonnummern.</source>
+        <translation>With the announcement, also write how many couples you expect per competition; an estimate is enough. Delete names and phone numbers first.</translation>
+    </message>
+    <message>
+        <source>Seine Vorschläge finden Sie hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“.</source>
+        <translation>You will find its suggestions here in Tanzturnier under “Help → Suggestions from the assistant …”.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie das KI-Programm ganz. Nur das Fenster zu schließen genügt oft nicht.</source>
+        <translation>Quit the AI program completely. Closing the window is often not enough.</translation>
+    </message>
+    <message>
+        <source>Öffnen Sie es wieder.</source>
+        <translation>Open it again.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier fragt, ob es sich verbinden darf. Klicken Sie auf „Zulassen“. Kommt keine Frage, schreiben Sie im KI-Programm etwas zu Tanzturnier.</source>
+        <translation>Tanzturnier asks whether it may connect. Click “Allow”. If no question appears, write something about Tanzturnier in the AI program.</translation>
+    </message>
+    <message>
+        <source>Was Sie dort schreiben und was der Assistent hier nachsieht, geht über das Internet an den Anbieter des KI-Programms. Namen, Startnummern, Wertungen und Plätze gibt Tanzturnier nicht heraus. Schreiben Sie dort auch selbst keine Namen hinein.</source>
+        <translation>What you write there and what the assistant looks up here goes over the internet to the provider of the AI program. Tanzturnier does not pass on names, start numbers, marks or places. Do not enter any names there yourself either.</translation>
+    </message>
+    <message>
+        <source>Mehr zu Datenschutz und Kosten</source>
+        <translation>More about privacy and costs</translation>
+    </message>
+    <message>
+        <source>Sie kopieren den Text der Ausschreibung ohne Namen in das KI-Programm. Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort; dann hilft er nur beim Zeitplan.</source>
+        <translation>You copy the text of the announcement, without names, into the AI program. If competitions are already in the DTV&apos;s ESV, please load them from there; it then only helps with the schedule.</translation>
+    </message>
+    <message>
+        <source>Er darf dabei unsere Logos und Bilder sehen (sie gehen dann ins Internet)</source>
+        <translation>It may see our logos and images for this (they then go over the internet)</translation>
+    </message>
+    <message>
+        <source>Damit kann er die Farben auf Ihr Logo abstimmen.</source>
+        <translation>This lets it match the colours to your logo.</translation>
+    </message>
+    <message>
+        <source>Nicht nötig: Er kann das Logo auch so anordnen, sieht dann aber nur ein graues Feld.</source>
+        <translation>Not required: it can position the logo anyway, but then only sees a grey box.</translation>
+    </message>
+    <message>
+        <source>Fast fertig. So geht es weiter:</source>
+        <translation>Almost done. Next steps:</translation>
     </message>
 </context>
 <context>

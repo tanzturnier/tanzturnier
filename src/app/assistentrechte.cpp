@@ -18,6 +18,10 @@ Assistentrechte Assistentrechte::laden()
     r.hilfe = static_cast<Assistentstufe>(std::clamp(s.value(QStringLiteral("hilfe"), static_cast<int>(r.hilfe)).toInt(), 0, static_cast<int>(Assistentstufe::Lesen)));
     r.vorbereitung = static_cast<Assistentstufe>(
         std::clamp(s.value(QStringLiteral("vorbereitung"), static_cast<int>(r.vorbereitung)).toInt(), 0, static_cast<int>(Assistentstufe::Vorschlagen)));
+    // „Nur ansehen“ gab es hier bis 2026-12-28 zur Wahl. Der Haken kennt nur an und aus: Dann aus, nie still mehr.
+    for (Assistentstufe *x : {&r.video, &r.vorbereitung})
+        if (*x == Assistentstufe::Lesen)
+            *x = Assistentstufe::Aus;
     r.bilder = s.value(QStringLiteral("bilder"), false).toBool();
     return r;
 }

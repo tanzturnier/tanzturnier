@@ -558,7 +558,7 @@ Assistentwerkzeuge::Ergebnis Assistentwerkzeuge::rufe(const Assistentrechte &r, 
         if (!u.veranstaltung)
             o["zu_tun"] = "Der Anwender muss in Tanzturnier zuerst eine Veranstaltung öffnen.";
         else if (r.video == Assistentstufe::Aus || r.hilfe == Assistentstufe::Aus || r.vorbereitung == Assistentstufe::Aus)
-            o["zu_tun"] = "Der Anwender kann weitere Bereiche unter „Hilfe → KI-Assistent …“ freigeben.";
+            o["zu_tun"] = "Der Anwender kann unter „Hilfe → KI-Assistent …“ weitere Aufgaben anhaken.";
         return antwort(alsText(o));
     }
     if (name == QLatin1String("video_format")) {
