@@ -326,7 +326,7 @@ Drei Wege in der Oberfläche:
 
 - „Aus WDSF-Datenbank …“ in der Veranstaltungsauswahl: Ankreuzfeld „Runden mit Wertungen mit übernehmen“, vorbelegt.
 - Menü Turnier, „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“: Ankreuzfeld „Ergebnisse“ für ein einzelnes Turnier.
-- Knopf „WDSF aktualisieren“ unten in der Statusleiste der geöffneten Veranstaltung (auch Menü Turnier, „WDSF: Alle Turniere aktualisieren …“, Strg+Umschalt+W): holt für alle Turniere mit Wettbewerbsnummer der WDSF den aktuellen Stand, zeigt je Turnier die Änderungen und übernimmt auf Knopfdruck. Der Abruf beginnt beim Öffnen des Dialogs und lässt sich beliebig oft wiederholen. Der Knopf erscheint nur, wenn die Veranstaltung ein WDSF-Turnier mit Nummer hat.
+- Knopf „WDSF aktualisieren“ unten in der Statusleiste der geöffneten Veranstaltung (auch Menü Turnier, „WDSF: Alle Turniere aktualisieren …“, Strg+Umschalt+W): holt für alle Turniere mit Wettbewerbsnummer der WDSF den aktuellen Stand, zeigt je Turnier die Änderungen und übernimmt auf Knopfdruck. Der Abruf beginnt beim Öffnen des Dialogs und lässt sich beliebig oft wiederholen. Der Knopf erscheint nur, wenn die Veranstaltung ein WDSF-Turnier mit Nummer hat. Für Turniere in Deutschland, die nicht aus der ESV stammen, fragt „Übernehmen“ vorher nach (`schnittstelle-esv.md` 9.5b).
 
 Zuordnung:
 

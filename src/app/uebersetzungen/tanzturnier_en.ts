@@ -26206,6 +26206,30 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfAktualisierenDialog</name>
     <message>
+        <source>Turniere in Deutschland, die nicht aus der ESV stammen: %1. „Übernehmen“ fragt deshalb nach.</source>
+        <translation>Competitions in Germany that do not come from the ESV: %1. “Import” will therefore ask for confirmation.</translation>
+    </message>
+    <message>
+        <source>Ohne die ESV aktualisieren?</source>
+        <translation>Update without the ESV?</translation>
+    </message>
+    <message>
+        <source>Turniere in Deutschland, die nicht aus der ESV stammen: %1.
+
+Vorgesehen ist, sie zuerst über „Aus der ESV …“ anzulegen. Ohne die ESV lassen sich ihre Ergebnisse nicht an die ESV senden.
+
+Daten der WDSF trotzdem übernehmen?</source>
+        <translation>Competitions in Germany that do not come from the ESV: %1.
+
+The intended way is to create them via “From the ESV …” first. Without the ESV, their results cannot be sent to the ESV.
+
+Import the WDSF data anyway?</translation>
+    </message>
+    <message>
+        <source>Trotzdem übernehmen</source>
+        <translation>Import anyway</translation>
+    </message>
+    <message>
         <source>WDSF-Daten aktualisieren</source>
         <translation>Update WDSF data</translation>
     </message>
@@ -27364,12 +27388,12 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Diese Veranstaltung findet in Deutschland statt und gehört zuerst aus der ESV angelegt.
 
-Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, ihre Ergebnisse lassen sich nicht an die ESV senden, und „WDSF aktualisieren“ ist für sie gesperrt. Das lässt sich später nicht nachholen, nur durch neues Anlegen über „Aus der ESV …“.
+Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, und ihre Ergebnisse lassen sich nicht an die ESV senden. Das lässt sich später nicht nachholen, nur durch neues Anlegen über „Aus der ESV …“.
 
 Trotzdem aus der WDSF herunterladen?</source>
         <translation>This event takes place in Germany and should be created from the ESV first.
 
-If created directly from the WDSF, its competitions get no starting list from the ESV, their results cannot be sent to the ESV, and “Update WDSF” is blocked for them. This cannot be made up for later, except by creating the event anew via “From the ESV …”.
+If created directly from the WDSF, its competitions get no starting list from the ESV, and their results cannot be sent to the ESV. This cannot be made up for later, except by creating the event anew via “From the ESV …”.
 
 Download from the WDSF anyway?</translation>
     </message>
