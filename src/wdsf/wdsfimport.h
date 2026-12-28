@@ -32,7 +32,13 @@ struct WdsfVeranstaltungsdaten {
 // Kann das Programm diesen Wettbewerb führen? Standard, Latein und Zehn Tänze
 // für Paare, Solo und Formationen Standard und Latein; sonst steht in `grund`,
 // warum nicht.
+// Wettbewerbe in Deutschland lassen sich nicht aus der WDSF anlegen (wdsfErstEsvGrund).
 bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund = nullptr);
+
+// WDSF-Turniere in Deutschland kommen zuerst aus der ESV, erst danach folgt die WDSF (Anforderung 1.1
+// des DTV; docs/schnittstelle-esv.md 9.5b). Nicht leer: Der Wettbewerb findet in Deutschland statt und
+// `turnier` stammt nicht aus der ESV; dann wird nichts übernommen.
+QString wdsfErstEsvGrund(const WdsfWettbewerb &w, const Turnier &turnier);
 
 // Begriffe der WDSF in die des Programms (Regelwerksdatei wdsf-*.json).
 QString wdsfTurnierform(const QString &art);         // „WORLD OPEN NS“ → „WDSF World Open“
@@ -104,7 +110,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 // Alles nach `was` in einem Zug, für die Dialoge: mit `rundenErsetzen` fallen
 // zuerst die Runden des Turniers weg (nur wenn die WDSF mindestens so viele
 // Runden, die Wertungen, das Endergebnis und den Abschluss hat wie das Turnier), dann Offizielle und Startliste, dann die Ergebnisse. Das Regelwerk
-// ist das des Turniers (regelnDesTurniers).
+// ist das des Turniers (regelnDesTurniers). Steht wdsfErstEsvGrund entgegen, bleibt alles, wie es ist, und der Bericht nennt es.
 int wdsfRundenzahl(const WdsfWettbewerbsdaten &d); // Runden, zu denen die WDSF Wertungen hat
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &bericht,
                    const std::function<QString(const QString &)> &nation, const std::string &jetzt);

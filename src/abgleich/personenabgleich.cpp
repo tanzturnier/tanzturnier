@@ -47,14 +47,6 @@ QString wdsfGruppeZurDtvGruppe(const QString &dtv)
     return {};
 }
 
-QString dtvGruppeZurWdsfGruppe(const QString &wdsf)
-{
-    for (const auto &[d, w] : kGruppen)
-        if (wdsf.trimmed().compare(QLatin1String(w), Qt::CaseInsensitive) == 0)
-            return QString::fromLatin1(d);
-    return {};
-}
-
 Gleichheit gleichePersonen(const Starter &a, const Starter &b, bool *getauscht)
 {
     if (getauscht)

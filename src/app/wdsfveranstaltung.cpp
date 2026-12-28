@@ -125,8 +125,12 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
             z->setCheckState(0, ok ? Qt::Checked : Qt::Unchecked);
             moeglich += ok;
         }
+        const bool erstEsv = std::any_of(l.begin(), l.end(), [](const WdsfWettbewerb &w) { return !wdsfErstEsvGrund(w, Turnier{}).isEmpty(); });
         zeige(l.isEmpty() ? tr("Zu dieser Veranstaltung führt die WDSF keine Wettbewerbe.")
-                          : tr("%1 von %2 Wettbewerben lassen sich übernehmen.").arg(moeglich).arg(l.size()));
+              : erstEsv   ? tr("Diese Veranstaltung findet in Deutschland statt. Bitte zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten "
+                               "Veranstaltung „WDSF aktualisieren“ wählen.")
+                          : tr("%1 von %2 Wettbewerben lassen sich übernehmen.").arg(moeglich).arg(l.size()),
+              erstEsv);
         aktualisiere();
     });
     connect(&m_lader, &WdsfVeranstaltungslader::fortschritt, this, [this](int erledigt, int gesamt) {

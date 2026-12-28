@@ -358,6 +358,13 @@ void WdsfTurnierDialog::rufeAb()
             aktualisiere();
             return;
         }
+        if (const QString grund = turnier() ? wdsfErstEsvGrund(e.wert, *turnier()) : QString(); !grund.isEmpty()) {
+            m_laedt = false;
+            m_fortschritt->hide();
+            zeige(grund, true);
+            aktualisiere();
+            return;
+        }
         m_lader.ladeDaten({}, {e.wert}, was);
     });
 }
@@ -479,6 +486,10 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
             for (Turnier &t : kopie.turniere) {
                 if (wdsfWettbewerbsnummer(t) != d.wettbewerb.id)
                     continue;
+                if (const QString grund = wdsfErstEsvGrund(d.wettbewerb, t); !grund.isEmpty()) {
+                    text << turniername(t) << grund << QString();
+                    break;
+                }
                 WdsfImportbericht b;
                 uebernimmWdsf(kopie, t, d, auswahl(), b, [this](const QString &land) { return kuerzel(land); }, jetzt);
                 text << turniername(t) << wdsfUebernahmeText(b, auswahl()) << QString();

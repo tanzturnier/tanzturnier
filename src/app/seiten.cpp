@@ -1172,8 +1172,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         return e;
     };
     m_nummer = textfeld(tr("Turniernummer"), &Turnier::turnierNummer);
-    m_nummer->setToolTip(tr("Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld. Bei einem "
-                             "WDSF-Turnier in Deutschland holt „ESV: Startliste aktualisieren …“ (Menü Turnier) damit die Daten der ESV dazu."));
+    m_nummer->setToolTip(tr("Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld."));
     m_wdsfNummer = textfeld(tr("WDSF-Nummer"), &Turnier::wdsfNummer);
     m_wdsfNummer->setPlaceholderText(tr("Nummer des Wettbewerbs bei der WDSF"));
     m_wdsfNummer->setToolTip(tr("Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in "

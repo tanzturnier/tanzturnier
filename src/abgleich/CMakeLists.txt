@@ -6,7 +6,7 @@ target_link_libraries(abgleich PUBLIC kern Qt6::Core)
 
 if(BUILD_TESTING)
     add_executable(tst_esvwdsf tst_esvwdsf.cpp)
-    target_link_libraries(tst_esvwdsf PRIVATE esvnetz esvattrappe wdsf daten Qt6::Test)
+    target_link_libraries(tst_esvwdsf PRIVATE esvnetz wdsf daten Qt6::Test)
     target_compile_definitions(tst_esvwdsf PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_esvwdsf COMMAND tst_esvwdsf)
 endif()

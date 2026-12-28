@@ -103,9 +103,10 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
     const auto json = [&](const char *typ, const QByteArray &inhalt) {
         return HttpAntwort(QByteArray("application/vnd.worlddancesport.") + typ + "+json", inhalt);
     };
+    QByteArray land = "Austria"; // Austragungsland; in Deutschland geht die ESV vor
     http.route(QStringLiteral("/api/2/group"), HttpMethode::Get, [&](const HttpAnfrage &a) {
         const bool passt = a.query().queryItemValue("Location", QUrl::FullyDecoded) != QLatin1String("Nirgendwo");
-        return json("groups", passt ? "[{\"id\":5,\"location\":\"Musterstadt\",\"country\":\"Germany\",\"startDate\":\"2027-03-13\",\"endDate\":\"2027-03-14\"}]" : "[]");
+        return json("groups", passt ? "[{\"id\":5,\"location\":\"Musterstadt\",\"country\":\"" + land + "\",\"startDate\":\"2027-03-13\",\"endDate\":\"2027-03-14\"}]" : QByteArray("[]"));
     });
     http.route(QStringLiteral("/api/2/competition"), HttpMethode::Get, [&] {
         return json("competitions",
@@ -209,7 +210,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         if (id != 1001)
             return HttpAntwort(HttpStatus::NotFound);
         return json("competition", "{\"id\":1001,\"name\":\"Open Latin Youth\",\"discipline\":\"LATIN\",\"age\":\"YOUTH\","
-                                   "\"division\":\"General\",\"status\":\"Registering\",\"date\":\"2027-03-14\",\"type\":\"OPEN\"}");
+                                   "\"division\":\"General\",\"status\":\"Registering\",\"date\":\"2027-03-14\",\"type\":\"OPEN\",\"country\":\"" + land + "\"}");
     });
     for (HttpMethode m : {HttpMethode::Post, HttpMethode::Put, HttpMethode::Delete}) {
         http.route(QStringLiteral("/api/2/<arg>"), m, [&](const QString &) {
@@ -277,6 +278,49 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         const bool leer = warte([&] { return d.meldung()->text().startsWith(QStringLiteral("Keine Veranstaltung gefunden")); });
         pruefe(leer && d.gruppenliste()->rowCount() == 0 && !d.anlegeKnopf()->isEnabled(),
                QStringLiteral("WDSF-Veranstaltung: unbekannter Ort liefert nichts, Anlegen bleibt gesperrt"));
+    }
+    // WDSF-Turnier in Deutschland: zuerst die ESV, dann die WDSF.
+    {
+        land = "Germany";
+        WdsfVeranstaltungDialog neu(QStringLiteral("nur-im-speicher"));
+        neu.setzeBasis(basis);
+        neu.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        neu.setzeZeitraum(QDate(2027, 3, 1), QDate(2027, 3, 31));
+        neu.suchKnopf()->click();
+        const bool gesperrt = warte([&] { return neu.wettbewerbsliste()->topLevelItemCount() == 3; }) && !neu.anlegeKnopf()->isEnabled()
+                              && !(neu.wettbewerbsliste()->topLevelItem(0)->flags() & Qt::ItemIsEnabled)
+                              && neu.meldung()->text().contains(QStringLiteral("Aus der ESV"));
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Turnier t;
+        t.id = 4;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.startgruppe = "Youth";
+        t.turnierart = "Latein";
+        t.datum = "2027-03-14";
+        t.wdsfNummer = "1001";
+        v.turniere.push_back(t);
+        bool einzeln[2] = {}, alle[2] = {};
+        for (const int ausEsv : {0, 1}) {
+            v.turniere[0].ausEsv = ausEsv;
+            WdsfTurnierDialog d(QStringLiteral("nur-im-speicher"), v, 4);
+            d.setzeBasis(basis);
+            d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+            d.nummernfeld()->setText(QStringLiteral("1001"));
+            d.abrufKnopf()->click();
+            einzeln[ausEsv] = warte([&] { return d.uebernehmKnopf()->isEnabled() || d.meldung()->text().contains(QStringLiteral("Aus der ESV")); })
+                              && d.uebernehmKnopf()->isEnabled();
+            WdsfAktualisierenDialog a(QStringLiteral("nur-im-speicher"), v);
+            a.setzeBasis(basis);
+            a.client().setzeAbstaende(0, 0, 0, 0, 5000);
+            alle[ausEsv] = warte([&] { return !a.vorschau()->toPlainText().isEmpty(); }) && a.uebernehmKnopf()->isEnabled();
+        }
+        pruefe(gesperrt && !einzeln[0] && !alle[0] && einzeln[1] && alle[1],
+               QStringLiteral("WDSF in Deutschland: ohne ESV gesperrt mit Hinweis, nach der ESV frei (%1%2%3%4%5)")
+                   .arg(gesperrt).arg(einzeln[0]).arg(alle[0]).arg(einzeln[1]).arg(alle[1]));
+        land = "Austria";
     }
     // Offizielle und Startliste in ein bestehendes Turnier.
     {

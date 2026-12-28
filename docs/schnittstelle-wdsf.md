@@ -277,7 +277,7 @@ Probe 2026-12-24 an einer abgeschlossenen Veranstaltung: eine Gruppe mit 9 Wettb
 
 ### Veranstaltung aus der WDSF-Datenbank anlegen
 
-In der Veranstaltungsauswahl steht neben „Neue Veranstaltung …“ der Knopf „Aus WDSF-Datenbank …“ (`app/wdsfveranstaltung.h`). Fehlt das Token, öffnet sich zuerst der Dialog „Zugangsdaten DTV/WDSF“ mit dem Reiter „WDSF“. Danach: Zeitraum und wahlweise Ort eingeben, suchen, eine Veranstaltung auswählen, Wettbewerbe an- oder abwählen, Titel prüfen, „Anlegen und öffnen“. Das Laden übernimmt `WdsfVeranstaltungslader`, die Abbildung ins Datenmodell `veranstaltungAusWdsf` (beide `wdsf/wdsfimport.h`, ohne Oberfläche testbar).
+In der Veranstaltungsauswahl steht neben „Neue Veranstaltung …“ der Knopf „Aus WDSF-Datenbank …“ (`app/wdsfveranstaltung.h`). Fehlt das Token, öffnet sich zuerst der Dialog „Zugangsdaten DTV/WDSF“ mit dem Reiter „WDSF“. Danach: Zeitraum und wahlweise Ort eingeben, suchen, eine Veranstaltung auswählen, Wettbewerbe an- oder abwählen, Titel prüfen, „Anlegen und öffnen“. Wettbewerbe in Deutschland sind seit 2026-12-28 gesperrt: Sie kommen zuerst aus der ESV (`schnittstelle-esv.md` 9.5b). Das Laden übernimmt `WdsfVeranstaltungslader`, die Abbildung ins Datenmodell `veranstaltungAusWdsf` (beide `wdsf/wdsfimport.h`, ohne Oberfläche testbar).
 
 Was übernommen wird:
 

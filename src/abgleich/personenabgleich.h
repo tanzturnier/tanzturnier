@@ -16,9 +16,8 @@
 
 namespace tz {
 
-// Startgruppe des DTV („Hauptgruppe“) in der Schreibweise der WDSF („Adult“) und zurück; leer = keine Entsprechung.
+// Startgruppe des DTV („Hauptgruppe“) in der Schreibweise der WDSF („Adult“); leer = keine Entsprechung.
 QString wdsfGruppeZurDtvGruppe(const QString &dtv);
-QString dtvGruppeZurWdsfGruppe(const QString &wdsf);
 
 enum class Gleichheit {
     Nein,

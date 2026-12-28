@@ -372,14 +372,6 @@ public:
         for (const auto &l : e.funktionaere)
             m_personen.insert(l.id, l);
     }
-    // Schon vorhandene Personen: DTV-Nummer und Stammdaten der ESV.
-    void ergaenzeVorhandene()
-    {
-        for (const EsvLizenztraeger &l : std::as_const(m_personen)) {
-            vorhanden(m_v.wertungsrichter, l);
-            vorhanden(m_v.funktionaere, l);
-        }
-    }
     int richter(const QString &pid)
     {
         if (pid.isEmpty())
@@ -438,14 +430,7 @@ private:
     template <typename P>
     P *vorhanden(std::vector<P> &liste, const EsvLizenztraeger &l)
     {
-        P *p = findeOffiziellen(liste, ss(l.id), ss(l.wdsfMin));
-        if (p && p->verbandsId != ss(l.id)) {
-            if (!p->verbandsId.empty() && p->wdsfId.empty())
-                p->wdsfId = p->verbandsId; // ältere Dateien führen die MIN als Verbands-ID
-            p->verbandsId = ss(l.id);
-            uebernimmEsvStammdaten(*p, l);
-        }
-        return p;
+        return findeOffiziellen(liste, ss(l.id), ss(l.wdsfMin));
     }
 
     Veranstaltung &m_v;
@@ -675,13 +660,9 @@ bool esvMeldestandFehlt(const Veranstaltung &v, const QDate &heute)
 
 QString esvAbgleichGrund(const Veranstaltung &v)
 {
-    if (v.esv.veranstaltung <= 0) {
-        if (std::none_of(v.turniere.begin(), v.turniere.end(), istWdsfTurnier))
-            return EsvVeranstaltungslader::tr("Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über "
-                         "„Aus der ESV …“ angelegt sind, und für WDSF-Turniere, bei denen die Turniernummer des DTV eingetragen ist.");
-        if (std::none_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.turnierNummer.empty() || !t.wdsfNummer.empty(); }))
-            return EsvVeranstaltungslader::tr("Bitte zuerst in den Turnierdaten der WDSF-Turniere die Turniernummer des DTV eintragen.");
-    }
+    if (v.esv.veranstaltung <= 0)
+        return EsvVeranstaltungslader::tr("Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über "
+                     "„Aus der ESV …“ angelegt sind.");
     if (v.esv.status == 2)
         for (const Turnier &t : v.turniere)
             if (gestartet(t))
@@ -690,129 +671,15 @@ QString esvAbgleichGrund(const Veranstaltung &v)
     return {};
 }
 
-QHash<int, int> esvZuordnung(const Veranstaltung &v, const EsvVeranstaltung &e, QStringList *hinweise)
-{
-    QHash<int, int> aus;
-    QSet<int> vergeben, bekannt;
-    for (const Turnier &t : v.turniere)
-        if (t.ausEsv)
-            bekannt.insert(QString::fromStdString(t.turnierNummer).toInt());
-    const auto nummer = [](const std::string &s) { return QString::fromStdString(s).trimmed().toInt(); };
-    // Erst die eingetragene Nummer des DTV, dann die der WDSF.
-    for (const bool ueberWdsf : {false, true})
-        for (const EsvTurnier &et : e.turniere) {
-            if (bekannt.contains(et.id) || aus.contains(et.id) || !esvTurnierUebernehmbar(et))
-                continue;
-            for (std::size_t i = 0; i < v.turniere.size(); ++i) {
-                const Turnier &t = v.turniere[i];
-                const int wdsf = nummer(t.wdsfNummer);
-                if (t.ausEsv || vergeben.contains(static_cast<int>(i)) || !istWdsfTurnier(t)
-                    || (ueberWdsf ? !t.turnierNummer.empty() || wdsf <= 0 || wdsf != et.wdsfTurnierId : nummer(t.turnierNummer) != et.id))
-                    continue;
-                const auto nein = [&](const QString &grund) {
-                    if (hinweise)
-                        *hinweise << EsvVeranstaltungslader::tr("%1: nicht mit dem Turnier %2 der ESV (%3) verknüpft: %4. Bitte die Turniernummer prüfen.")
-                                         .arg(turnierKurz(t)).arg(et.id).arg(esvTurnierKurz(et), grund);
-                };
-                const QString art = esvWettbewerbsartIntern(et.wettbewerbsart, et.turnierart);
-                const QString hier = QString::fromStdString(t.wettbewerbsart.empty() ? std::string("Einzel") : t.wettbewerbsart);
-                const QString gruppe = wdsfGruppeZurDtvGruppe(esvStartgruppeLang(et.startgruppe));
-                const QString eigene = QString::fromStdString(t.startgruppe);
-                const bool gleicheNummer = wdsf > 0 && wdsf == et.wdsfTurnierId;
-                if (wdsf > 0 && et.wdsfTurnierId > 0 && !gleicheNummer)
-                    nein(EsvVeranstaltungslader::tr("die ESV nennt dafür die WDSF-Nummer %1, eingetragen ist %2").arg(et.wdsfTurnierId).arg(wdsf));
-                else if (esvTurnierartLang(et.turnierart).toStdString() != t.turnierart
-                         || (art != hier && !(art.startsWith(QLatin1String("Solo")) && (hier.startsWith(QLatin1String("Solo")) || hier == QLatin1String("Einzel")))))
-                    nein(EsvVeranstaltungslader::tr("Wettbewerbs- oder Turnierart ist eine andere"));
-                else if (!gleicheNummer && !gruppe.isEmpty() && !dtvGruppeZurWdsfGruppe(eigene).isEmpty() && eigene.compare(gruppe, Qt::CaseInsensitive) != 0)
-                    nein(EsvVeranstaltungslader::tr("die Startgruppe ist eine andere"));
-                else {
-                    aus.insert(et.id, static_cast<int>(i));
-                    vergeben.insert(static_cast<int>(i));
-                    break;
-                }
-            }
-        }
-    return aus;
-}
-
-namespace {
-// Ein WDSF-Turnier zum ersten Mal mit seinem Turnier der ESV verknüpfen: Leeres füllen, Eingetragenes lassen.
-void verknuepfe(Veranstaltung &v, Turnier &t, const EsvTurnier &et, const EsvVeranstaltung &e, Offiziellenanlage &offizielle, const QHash<QString, int> &flaechen)
-{
-    t.ausEsv = true;
-    t.turnierNummer = std::to_string(et.id);
-    if (t.wdsfNummer.empty())
-        setzeWdsfNummer(t, et);
-    if (t.uhrzeit.empty())
-        t.uhrzeit = ss(uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert));
-    if (t.datum.empty())
-        t.datum = ss((et.von.isValid() ? et.von.date() : e.von).toString(Qt::ISODate));
-    if (const Cent c = cent(et.startgebuehr); t.startgeld <= 0 && c >= 0)
-        t.startgeld = c;
-    if (!t.flaecheId)
-        t.flaecheId = flaechen.value(et.flaeche);
-    if (!t.rollen.turnierleiterId)
-        t.rollen.turnierleiterId = offizielle.funktionaer(et.turnierleiter, EsvVeranstaltungslader::tr("Turnierleiter"));
-    if (t.rollen.beisitzerIds.empty())
-        if (const int id = offizielle.funktionaer(et.beisitzer, EsvVeranstaltungslader::tr("Beisitzer")))
-            t.rollen.beisitzerIds.push_back(id);
-    if (!t.rollen.chairmanId)
-        t.rollen.chairmanId = offizielle.funktionaer(et.chairman, EsvVeranstaltungslader::tr("Chairperson"));
-    if (t.wertungsrichterIds.empty() && !gestartet(t)) {
-        std::vector<int> gericht;
-        for (const QString &pid : et.wertungsrichter)
-            if (const int id = offizielle.richter(pid); id && std::find(gericht.begin(), gericht.end(), id) == gericht.end())
-                gericht.push_back(id);
-        setzeWertungsrichter(t, gericht);
-    }
-    const auto ergaenze = [](std::string &ziel, const QString &wert) {
-        if (ziel.empty())
-            ziel = ss(wert);
-    };
-    ergaenze(v.turnierstaette.name, e.staetteName);
-    ergaenze(v.turnierstaette.anschrift, e.staetteAnschrift);
-    ergaenze(v.turnierstaette.plz, e.staettePlz);
-    ergaenze(v.turnierstaette.ort, e.staetteOrt);
-    if (v.veranstalter.name.empty())
-        v.veranstalter = vereinAus(e.veranstalter, QStringLiteral("GER"));
-    if (v.ausrichter.name.empty())
-        v.ausrichter = vereinAus(e.ausrichter, QStringLiteral("GER"));
-}
-} // namespace
-
 EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsdaten &daten)
 {
     EsvAbgleichbericht b;
     b.fehler = esvAbgleichGrund(v);
-    const QHash<int, int> zuVerknuepfen = b.fehler.isEmpty() ? esvZuordnung(v, daten.veranstaltung, &b.hinweise) : QHash<int, int>();
-    if (b.fehler.isEmpty() && v.esv.veranstaltung <= 0 && zuVerknuepfen.isEmpty())
-        b.fehler = (QStringList{EsvVeranstaltungslader::tr("Zu keinem WDSF-Turnier dieser Veranstaltung gibt es ein Turnier der ESV. Bitte in den Turnierdaten die "
-                                      "Turniernummer des DTV prüfen.")}
-                    + b.hinweise)
-                       .join(QLatin1Char('\n'));
-    // Vor dem Beginn der Meldungen gibt es noch keine Starter; verknüpfen lässt sich das Turnier trotzdem.
-    if (b.fehler.isEmpty() && daten.startliste.starter.isEmpty() && zuVerknuepfen.isEmpty())
+    if (b.fehler.isEmpty() && daten.startliste.starter.isEmpty())
         b.fehler = EsvVeranstaltungslader::tr("Die ESV liefert eine leere Startliste. Der vorhandene Stand bleibt.");
     if (!b.fehler.isEmpty())
         return b;
 
-    if (!zuVerknuepfen.isEmpty()) {
-        v.esv.veranstaltung = daten.veranstaltung.id;
-        const bool ohneRichter = v.wertungsrichter.empty();
-        Offiziellenanlage offizielle(v, daten.veranstaltung, b.hinweise);
-        offizielle.ergaenzeVorhandene();
-        const QHash<QString, int> flaechen = legeFlaechenAn(v, daten.veranstaltung);
-        for (const EsvTurnier &et : daten.veranstaltung.turniere)
-            if (const auto it = zuVerknuepfen.constFind(et.id); it != zuVerknuepfen.constEnd()) {
-                Turnier &t = v.turniere[static_cast<std::size_t>(*it)];
-                verknuepfe(v, t, et, daten.veranstaltung, offizielle, flaechen);
-                b.hinweise << EsvVeranstaltungslader::tr("%1: mit dem Turnier %2 der ESV verknüpft.").arg(turnierKurz(t)).arg(et.id);
-            }
-        if (ohneRichter)
-            for (const EsvLizenztraeger &l : daten.veranstaltung.wertungsrichter)
-                offizielle.richter(l.id);
-    }
     // Die WDSF-Nummer kann bei der ESV nachträglich dazukommen.
     for (Turnier &t : v.turniere)
         for (const EsvTurnier &et : daten.veranstaltung.turniere)
@@ -825,13 +692,6 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                                       .arg(turnierKurz(t)).arg(et.wdsfTurnierId).arg(QString::fromStdString(t.wdsfNummer));
                 }
             }
-    for (const Turnier &t : v.turniere)
-        if (!t.ausEsv && istWdsfTurnier(t) && !t.turnierNummer.empty() && !t.wdsfNummer.empty()
-            && std::none_of(daten.veranstaltung.turniere.begin(), daten.veranstaltung.turniere.end(),
-                            [&](const EsvTurnier &et) { return t.turnierNummer == std::to_string(et.id); }))
-            b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV führt in dieser Veranstaltung kein Turnier mit der Nummer %2.")
-                              .arg(turnierKurz(t), QString::fromStdString(t.turnierNummer));
-
     QHash<int, int> turniere; // ESV-Turnier-ID → Index
     for (std::size_t i = 0; i < v.turniere.size(); ++i) {
         Turnier &t = v.turniere[i];
@@ -1089,47 +949,6 @@ void EsvVeranstaltungslader::ladeListe()
         QList<EsvVeranstaltungKurz> l = e.wert;
         std::stable_sort(l.begin(), l.end(), [](const EsvVeranstaltungKurz &a, const EsvVeranstaltungKurz &b) { return a.von < b.von; });
         emit listeGeladen(l);
-    });
-}
-
-void EsvVeranstaltungslader::ladeStartliste(const Veranstaltung &v)
-{
-    if (v.esv.veranstaltung > 0)
-        return ladeDaten(v.esv.veranstaltung);
-    const int lauf = ++m_lauf;
-    m_client.veranstaltungen([this, lauf, v](const EsvErgebnis<QList<EsvVeranstaltungKurz>> &e) {
-        if (lauf != m_lauf)
-            return;
-        if (!e.ok()) {
-            emit fehlgeschlagen(e.fehler.text);
-            return;
-        }
-        const QDate von = QDate::fromString(QString::fromStdString(v.datumVon), Qt::ISODate);
-        const QDate ende = QDate::fromString(QString::fromStdString(v.datumBis), Qt::ISODate), bis = ende.isValid() ? ende : von;
-        QList<int> kandidaten;
-        for (const EsvVeranstaltungKurz &k : e.wert)
-            if (!von.isValid() || !k.von.isValid() || (k.von <= bis && (k.bis.isValid() ? k.bis : k.von) >= von))
-                kandidaten << k.id;
-        sucheIn(lauf, v, kandidaten, {});
-    });
-}
-
-void EsvVeranstaltungslader::sucheIn(int lauf, const Veranstaltung &v, QList<int> kandidaten, const QString &letzterFehler)
-{
-    if (kandidaten.isEmpty()) {
-        emit fehlgeschlagen(letzterFehler.isEmpty()
-                                ? tr("Bei der ESV gibt es im Zeitraum dieser Veranstaltung keine, zu der eines der WDSF-Turniere gehört. Bitte in den "
-                                     "Turnierdaten Datum und Turniernummer des DTV prüfen.")
-                                : letzterFehler);
-        return;
-    }
-    const int id = kandidaten.takeFirst();
-    m_client.veranstaltung(id, [this, lauf, v, kandidaten, letzterFehler, id](const EsvErgebnis<EsvVeranstaltung> &e) {
-        if (lauf != m_lauf)
-            return;
-        if (e.ok() && !esvZuordnung(v, e.wert).isEmpty())
-            return ladeDaten(id);
-        sucheIn(lauf, v, kandidaten, e.ok() ? letzterFehler : e.fehler.text);
     });
 }
 

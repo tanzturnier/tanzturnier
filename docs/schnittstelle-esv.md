@@ -662,7 +662,7 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 
 ### 9.5a Startliste erneut laden (2026-12-26)
 
-Menü Turnier → „ESV: Startliste aktualisieren …“, für Veranstaltungen, die aus der ESV angelegt wurden (`Veranstaltung::esv`: ID, Meldestand, Zeitpunkt), und für WDSF-Turniere mit Turniernummer des DTV (9.5b). Der Dialog lädt, zeigt die Änderungen und übernimmt erst auf Knopfdruck (`aktualisiereAusEsv`).
+Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltungen, die aus der ESV angelegt wurden (`Veranstaltung::esv`: ID, Meldestand, Zeitpunkt). Der Dialog lädt, zeigt die Änderungen und übernimmt erst auf Knopfdruck (`aktualisiereAusEsv`).
 
 - Überschrieben: Stammdaten, Startbuch, Aufstellung, Meldungen, Nachmelde-Kennzeichen, Meldestand.
 - Entfernt: Meldungen mit Startsperre und Meldungen aus der ESV, die sie nicht mehr nennt. Wer hier schon eingecheckt ist, bleibt mit Hinweis stehen.
@@ -673,10 +673,12 @@ Menü Turnier → „ESV: Startliste aktualisieren …“, für Veranstaltungen,
 
 ### 9.5b WDSF-Turniere in Deutschland: ESV und WDSF zusammen (2026-12-28)
 
-Ein WDSF-Turnier in Deutschland steht in beiden Systemen. Beide Reihenfolgen gehen:
+Ein WDSF-Turnier in Deutschland steht in beiden Systemen. Nach Anforderung 1.1 des DTV beziehen nur Turniere aus der ESV Startlisten und laden Ergebnisse hoch. Die Reihenfolge ist deshalb fest:
 
-1. Erst die ESV (Regelfall). Nennt sie `wdsfTurnierId`, steht die Nummer danach im Feld „WDSF-Nummer“. Das Turnier gilt als WDSF-Turnier, seine Startgruppe heißt wie bei der WDSF („Hauptgruppe“ → „Adult“). Danach holt „WDSF aktualisieren“ Offizielle und Startliste dazu und setzt die Turnierform der WDSF.
-2. Erst die WDSF. Danach in den Turnierdaten die Turniernummer des DTV eintragen und „ESV: Startliste aktualisieren …“ wählen. Das Programm sucht die Veranstaltung der ESV im Zeitraum, in der diese Nummer steht (`EsvVeranstaltungslader::ladeStartliste`). Ohne eingetragene Nummer genügt es, wenn die ESV die WDSF-Nummer des Turniers nennt. Passen Turnierart, Startgruppe oder WDSF-Nummer nicht, bleibt das Turnier unverknüpft und der Dialog nennt den Grund. Beim ersten Mal füllt die ESV leere Felder: Uhrzeit, Startgeld, Fläche, Turnierstätte, Veranstalter, Ausrichter, Turnierleiter, Beisitzer, Chairperson, Wertungsgericht. Danach gilt das Turnier als aus der ESV übernommen, auch für das Hochladen.
+1. Zuerst die ESV: Veranstaltung mit „Aus der ESV …“ anlegen. Nennt sie `wdsfTurnierId`, steht die Nummer danach im Feld „WDSF-Nummer“, sonst wird sie dort von Hand eingetragen. Das Turnier gilt als WDSF-Turnier, seine Startgruppe heißt wie bei der WDSF („Hauptgruppe“ → „Adult“).
+2. Danach die WDSF: „WDSF aktualisieren“ holt Offizielle und Startliste dazu und setzt die Turnierform der WDSF. Beide lassen sich später beliebig oft neu laden.
+
+Umgekehrt geht es nicht (`wdsfErstEsvGrund`): Nennt die WDSF als Land Deutschland, lässt sich der Wettbewerb nicht über „Aus WDSF-Datenbank …“ anlegen, und ein Turnier, das nicht aus der ESV stammt, nimmt keine Daten der WDSF an. Die Dialoge nennen den Grund. Turniere im Ausland betrifft das nicht.
 
 Starter und Offizielle werden nur an Kennungen wiedererkannt, nie am Namen (`src/abgleich/personenabgleich.h`):
 

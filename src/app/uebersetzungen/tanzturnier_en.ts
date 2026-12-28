@@ -13550,14 +13550,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Lade die Startliste von der ESV …</source>
         <translation>Loading the start list from the ESV …</translation>
     </message>
-    <message>
-        <source>Diese Veranstaltung stammt aus der WDSF. Das Programm sucht bei der ESV die Veranstaltung, zu der ihre Turniere gehören, an der Turniernummer des DTV oder an der WDSF-Nummer.
-
-Übernommen werden Meldungen, DTV-Nummern, Verein und Startbuch, dazu fehlende Turnierdaten. Starter und Offizielle der WDSF werden an der MIN erkannt und nur ergänzt, nicht doppelt angelegt. Fehlt die MIN bei der ESV, steht das unten.</source>
-        <translation>This event comes from the WDSF. The program looks for the ESV event its competitions belong to, using the DTV competition number or the WDSF number.
-
-Entries, DTV numbers, club and start book are taken over, along with missing competition data. Starters and officials from the WDSF are recognised by their MIN and only completed, not created twice. If the ESV gives no MIN, this is stated below.</translation>
-    </message>
 </context>
 <context>
     <name>tz::EsvVeranstaltungDialog</name>
@@ -13683,10 +13675,6 @@ Entries, DTV numbers, club and start book are taken over, along with missing com
         <translation>Chairperson</translation>
     </message>
     <message>
-        <source>Bei der ESV gibt es im Zeitraum dieser Veranstaltung keine, zu der eines der WDSF-Turniere gehört. Bitte in den Turnierdaten Datum und Turniernummer des DTV prüfen.</source>
-        <translation>The ESV has no event in the period of this event to which one of the WDSF competitions belongs. Please check the date and the DTV competition number in the competition data.</translation>
-    </message>
-    <message>
         <source>Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
         <translation>Adjudicator %1: the ESV gives only the number; please add the name.</translation>
     </message>
@@ -13767,44 +13755,12 @@ Entries, DTV numbers, club and start book are taken over, along with missing com
         <translation>unknown</translation>
     </message>
     <message>
-        <source>Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über „Aus der ESV …“ angelegt sind, und für WDSF-Turniere, bei denen die Turniernummer des DTV eingetragen ist.</source>
-        <translation>This event was not created from the ESV. Starting lists are only available for events created via “From the ESV …” and for WDSF competitions with the DTV competition number entered.</translation>
-    </message>
-    <message>
-        <source>Bitte zuerst in den Turnierdaten der WDSF-Turniere die Turniernummer des DTV eintragen.</source>
-        <translation>Please enter the DTV competition number in the competition data of the WDSF competitions first.</translation>
-    </message>
-    <message>
         <source>Der finale Meldestand ist geladen und %1 hat begonnen. Ab dann lässt sich die Startliste nicht mehr neu laden.</source>
         <translation>The final entry status has been loaded and %1 has started. From then on the start list can no longer be reloaded.</translation>
     </message>
     <message>
-        <source>%1: nicht mit dem Turnier %2 der ESV (%3) verknüpft: %4. Bitte die Turniernummer prüfen.</source>
-        <translation>%1: not linked to competition %2 of the ESV (%3): %4. Please check the competition number.</translation>
-    </message>
-    <message>
-        <source>die ESV nennt dafür die WDSF-Nummer %1, eingetragen ist %2</source>
-        <translation>the ESV gives WDSF number %1 for it, but %2 is entered</translation>
-    </message>
-    <message>
-        <source>Wettbewerbs- oder Turnierart ist eine andere</source>
-        <translation>the type of competition or discipline differs</translation>
-    </message>
-    <message>
-        <source>die Startgruppe ist eine andere</source>
-        <translation>the age group differs</translation>
-    </message>
-    <message>
-        <source>Zu keinem WDSF-Turnier dieser Veranstaltung gibt es ein Turnier der ESV. Bitte in den Turnierdaten die Turniernummer des DTV prüfen.</source>
-        <translation>None of the WDSF competitions of this event has a matching competition in the ESV. Please check the DTV competition number in the competition data.</translation>
-    </message>
-    <message>
         <source>Die ESV liefert eine leere Startliste. Der vorhandene Stand bleibt.</source>
         <translation>The ESV returned an empty start list. The existing data is kept.</translation>
-    </message>
-    <message>
-        <source>%1: mit dem Turnier %2 der ESV verknüpft.</source>
-        <translation>%1: linked to competition %2 of the ESV.</translation>
     </message>
     <message>
         <source>%1: WDSF-Nummer %2 aus der ESV übernommen.</source>
@@ -13813,10 +13769,6 @@ Entries, DTV numbers, club and start book are taken over, along with missing com
     <message>
         <source>%1: Die ESV nennt die WDSF-Nummer %2, eingetragen ist %3; bitte prüfen.</source>
         <translation>%1: The ESV gives WDSF number %2, but %3 is entered; please check.</translation>
-    </message>
-    <message>
-        <source>%1: Die ESV führt in dieser Veranstaltung kein Turnier mit der Nummer %2.</source>
-        <translation>%1: The ESV has no competition with number %2 in this event.</translation>
     </message>
     <message>
         <source>%1: als derselbe Starter geführt wie %2, erkannt nur an einem Teil der Nummern; bitte prüfen.</source>
@@ -13861,6 +13813,10 @@ Entries, DTV numbers, club and start book are taken over, along with missing com
     <message>
         <source>%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.</source>
         <translation>%1: entered twice (same DTV number or MIN), please check: %2.</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über „Aus der ESV …“ angelegt sind.</source>
+        <translation>This event was not created from the ESV. Start lists are only available for events created via “From the ESV …”.</translation>
     </message>
 </context>
 <context>
@@ -21690,8 +21646,8 @@ Reason for the competition report:</translation>
         <translation>&lt;b&gt;Dances&lt;/b&gt; (to be chosen under the rules: %1)</translation>
     </message>
     <message>
-        <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld. Bei einem WDSF-Turnier in Deutschland holt „ESV: Startliste aktualisieren …“ (Menü Turnier) damit die Daten der ESV dazu.</source>
-        <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field. For a WDSF competition in Germany, “ESV: Update start list …” (Competition menu) uses it to add the ESV data.</translation>
+        <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
+        <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
     </message>
 </context>
 <context>
@@ -27317,6 +27273,10 @@ On air it only applies from the next graphic.</translation>
         <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet. Eine Programmlizenz ist dafür nicht nötig.</source>
         <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF. No program licence is needed for this.</translation>
     </message>
+    <message>
+        <source>Diese Veranstaltung findet in Deutschland statt. Bitte zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten Veranstaltung „WDSF aktualisieren“ wählen.</source>
+        <translation>This event takes place in Germany. Please create it with “From the ESV …” first, then choose “Update WDSF” in the opened event.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfVeranstaltungslader</name>
@@ -27550,6 +27510,14 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.</source>
         <translation>There is no world ranking for discipline “%1” and age group “%2”.</translation>
+    </message>
+    <message>
+        <source>Das Turnier findet in Deutschland statt. Es muss zuerst über „Aus der ESV …“ angelegt sein, erst danach lassen sich die Daten der WDSF dazuholen.</source>
+        <translation>The competition takes place in Germany. It must first be created via “From the ESV …”; only then can the WDSF data be added.</translation>
+    </message>
+    <message>
+        <source>Turnier in Deutschland: zuerst über „Aus der ESV …“ anlegen.</source>
+        <translation>Competition in Germany: create via “From the ESV …” first.</translation>
     </message>
 </context>
 <context>

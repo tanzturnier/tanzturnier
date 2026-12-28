@@ -1,16 +1,14 @@
-// WDSF-Turnier in Deutschland: ESV und WDSF in beiden Reihenfolgen, niemand doppelt. Verglichen wird nur an
+// WDSF-Turnier in Deutschland: zuerst die ESV, dann die WDSF, niemand doppelt. Verglichen wird nur an
 // Kennungen (MIN, DTV-Nummer, WDSF-Kennung), nie am Namen. Daten erfunden.
 #include "abgleich/personenabgleich.h"
 #include "daten/regelwerkdatei.h"
 #include "daten/speicher.h"
-#include "esv/esvattrappe.h"
 #include "esv/esvimport.h"
 #include "esv/zuordnung.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "wdsf/wdsfimport.h"
 
-#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -100,6 +98,7 @@ WdsfWettbewerbsdaten wdsfDaten(const QList<WdsfTeilnehmer> &teilnehmer)
 {
     WdsfWettbewerbsdaten d;
     d.wettbewerb.id = kWdsf;
+    d.wettbewerb.land = QStringLiteral("Germany");
     d.wettbewerb.name = QStringLiteral("WDSF Open Latin Adult");
     d.wettbewerb.disziplin = QStringLiteral("LATIN");
     d.wettbewerb.altersgruppe = QStringLiteral("ADULT");
@@ -118,15 +117,6 @@ WdsfWettbewerbsdaten wdsfDaten(const QList<WdsfTeilnehmer> &teilnehmer)
 }
 
 QString ger(const QString &land) { return land == QLatin1String("Germany") ? QStringLiteral("GER") : QString(); }
-
-Veranstaltung ausWdsf(const WdsfWettbewerbsdaten &w)
-{
-    WdsfVeranstaltungsdaten d;
-    d.gruppe.ort = QStringLiteral("Musterstadt");
-    d.gruppe.von = d.gruppe.bis = QDate(2027, 3, 13);
-    d.wettbewerbe = {w};
-    return veranstaltungAusWdsf(d, QStringLiteral("Musterstadt Open"), nullptr, ger);
-}
 
 const Starter *mitMin(const Veranstaltung &v, const char *min)
 {
@@ -218,12 +208,13 @@ private slots:
         QCOMPARE(nachgetragen.starter.size(), std::size_t(1));
         QCOMPARE(nachgetragen.starter[0].partnerin.wdsfId, std::string("101"));
 
-        // Umgekehrt ebenso
-        Veranstaltung u = ausWdsf(w);
-        u.turniere[0].turnierNummer = "9101";
+        // Steht das Paar schon von der WDSF da und kommt erst später aus der ESV: ebenso
+        Veranstaltung u = veranstaltungAusEsv(esvDaten({}));
+        WdsfImportbericht b3;
+        uebernimmWdsf(u, u.turniere[0], w, {}, b3, ger, "2027-03-01T10:00:00");
         const EsvAbgleichbericht a = aktualisiereAusEsv(u, e);
         QCOMPARE(u.starter.size(), std::size_t(2));
-        QVERIFY2(a.hinweise.first().contains(QStringLiteral("keine MIN")), qPrintable(a.hinweise.join('\n')));
+        QVERIFY2(a.hinweise.join(' ').contains(QStringLiteral("keine MIN")), qPrintable(a.hinweise.join('\n')));
 
         // Trägt jemand die MIN erst danach ein, fällt das doppelte Paar beim nächsten Abruf auf.
         v.starter[0].partner.wdsfId = "100";
@@ -233,17 +224,45 @@ private slots:
         QVERIFY(doppeltGemeldet(v, v.turniere[0]).isEmpty());
     }
 
-    // Erst WDSF, dann die Turniernummer des DTV von Hand, dann die ESV.
-    void erstWdsf()
+    // Anforderung 1.1: In Deutschland kommt die ESV zuerst, vorher übernimmt das Programm nichts von der WDSF.
+    void reihenfolge()
+    {
+        const WdsfWettbewerbsdaten w = wdsfDaten({wdsfPaar(1, 21, "Muster", 100, "Beispiel", 101)});
+        QString grund;
+        QVERIFY(!wdsfWettbewerbUebernehmbar(w.wettbewerb, &grund));
+        QVERIFY(grund.contains(QStringLiteral("Aus der ESV")));
+
+        Veranstaltung v = veranstaltungAusEsv(esvDaten({}));
+        Veranstaltung vonHand = v;
+        vonHand.turniere[0].ausEsv = false;
+        WdsfImportbericht b;
+        uebernimmWdsf(vonHand, vonHand.turniere[0], w, {}, b, ger, "2027-03-01T10:00:00");
+        QVERIFY(vonHand.starter.empty() && vonHand.turniere[0].meldungen.empty());
+        QCOMPARE(b.hinweise.size(), 1);
+        uebernimmWdsf(v, v.turniere[0], w, {}, b, ger, "2027-03-01T10:00:00");
+        QCOMPARE(v.starter.size(), std::size_t(1));
+
+        // Im Ausland geht es ohne ESV; auch das Kürzel zählt als Deutschland.
+        WdsfWettbewerbsdaten fremd = w;
+        fremd.wettbewerb.land = QStringLiteral("Austria");
+        QVERIFY(wdsfWettbewerbUebernehmbar(fremd.wettbewerb));
+        uebernimmWdsf(vonHand, vonHand.turniere[0], fremd, {}, b, ger, "2027-03-01T10:00:00");
+        QCOMPARE(vonHand.starter.size(), std::size_t(1));
+        fremd.wettbewerb.land = QStringLiteral("GER");
+        QVERIFY(!wdsfWettbewerbUebernehmbar(fremd.wettbewerb));
+    }
+
+    // Ein Paar steht zuerst nur bei der WDSF und kommt mit der nächsten Startliste der ESV: ergänzt, nicht doppelt.
+    void spaeterAuchBeiDerEsv()
     {
         const WdsfWettbewerbsdaten w = wdsfDaten({wdsfPaar(1, 21, "Muster", 100, "Beispiel", 101), wdsfPaar(3, 23, "Fremd", 300, "Gast", 301)});
-        Veranstaltung v = ausWdsf(w);
+        Veranstaltung v = veranstaltungAusEsv(esvDaten({}, 0));
         Turnier &t = v.turniere[0];
-        QVERIFY(!t.ausEsv);
-        t.turnierNummer = "9101";
-        QVERIFY(esvAbgleichGrund(v).isEmpty());
-        // Die ESV kennt ihre WDSF-Nummer nicht; die eingetragene Turniernummer genügt.
-        const EsvVeranstaltungsdaten e = esvDaten({esvPaar(501, "Muster", 100, "Beispiel", 101), esvPaar(502, "Probe", 200, "Test", 201)}, 0);
+        QVERIFY(t.wdsfNummer.empty());
+        WdsfImportbericht b;
+        uebernimmWdsf(v, t, w, {}, b, ger, "2027-03-01T10:00:00");
+        QCOMPARE(v.starter.size(), std::size_t(2));
+        const EsvVeranstaltungsdaten e = esvDaten({esvPaar(501, "Muster", 100, "Beispiel", 101), esvPaar(502, "Probe", 200, "Test", 201)});
         for (const bool nochmal : {false, true}) {
             const EsvAbgleichbericht a = aktualisiereAusEsv(v, e);
             QVERIFY2(a.fehler.isEmpty(), qPrintable(a.fehler));
@@ -252,15 +271,7 @@ private slots:
             QCOMPARE(t.meldungen.size(), std::size_t(3));
             QCOMPARE(v.wertungsrichter.size(), std::size_t(1));
         }
-        QVERIFY(t.ausEsv);
-        QCOMPARE(v.esv.veranstaltung, 77);
-        QCOMPARE(t.uhrzeit, std::string("14:00"));
-        QCOMPARE(t.startgeld, Cent(3000));
-        QCOMPARE(t.turnierform, std::string("WDSF Open"));
-        QCOMPARE(v.turnierstaette.name, std::string("Stadthalle"));
-        QVERIFY(t.rollen.turnierleiterId > 0);
-        QCOMPARE(v.wertungsrichter[0].verbandsId, std::string("DE900001"));
-        QCOMPARE(v.wertungsrichter[0].wdsfId, std::string("10090001"));
+        QCOMPARE(t.wdsfNummer, std::string("65310"));
         const Starter *s = mitMin(v, "100");
         QCOMPARE(s->partner.dtvId, std::string("DE5011"));
         QCOMPARE(s->paarId, std::string("501"));
@@ -268,10 +279,9 @@ private slots:
         QCOMPARE(s->verein.name, std::string("TSC Beispiel"));
         QCOMPARE(meldungVon(t, s->id)->startnummer, 21);
         QVERIFY(meldungVon(t, mitMin(v, "300")->id)); // nur bei der WDSF: bleibt
-        // Danach wieder die WDSF
-        WdsfImportbericht b;
-        uebernimmWdsf(v, t, w, {}, b, ger, "2027-03-01T10:00:00");
-        QCOMPARE(b.paare + b.meldungen + b.wertungsrichterNeu, 0);
+        WdsfImportbericht b2;
+        uebernimmWdsf(v, t, w, {}, b2, ger, "2027-03-01T10:00:00");
+        QCOMPARE(b2.paare + b2.meldungen + b2.wertungsrichterNeu, 0);
 
         QTemporaryDir ordner;
         const QString pfad = ordner.filePath(QStringLiteral("v.json"));
@@ -283,47 +293,14 @@ private slots:
         QCOMPARE(mitMin(gelesen, "100")->paarId, std::string("501"));
     }
 
-    // Ohne eingetragene Nummer reicht die WDSF-Nummer, wenn die ESV sie nennt; eine falsche Nummer verknüpft nichts.
-    void verknuepfung()
-    {
-        const WdsfWettbewerbsdaten w = wdsfDaten({wdsfPaar(1, 21, "Muster", 100, "Beispiel", 101)});
-        const QList<EsvStarter> starter{esvPaar(501, "Muster", 100, "Beispiel", 101)};
-        Veranstaltung v = ausWdsf(w);
-        QVERIFY(aktualisiereAusEsv(v, esvDaten(starter)).fehler.isEmpty());
-        QCOMPARE(v.turniere[0].turnierNummer, std::string("9101"));
-
-        for (int fall = 0; fall < 3; ++fall) {
-            Veranstaltung x = ausWdsf(w);
-            x.turniere[0].turnierNummer = "9101";
-            EsvVeranstaltungsdaten e = esvDaten(starter, fall == 0 ? 11111 : 0);
-            if (fall == 1)
-                e.veranstaltung.turniere[0].turnierart = QStringLiteral("Std");
-            if (fall == 2)
-                e.veranstaltung.turniere[0].startgruppe = QStringLiteral("Jug");
-            const EsvAbgleichbericht a = aktualisiereAusEsv(x, e);
-            QVERIFY(!a.fehler.isEmpty());
-            QVERIFY(!x.turniere[0].ausEsv && x.esv.veranstaltung == 0 && x.starter[0].paarId.empty());
-        }
-        // Von Hand angelegte DTV-Turniere bleiben ohne Startliste (Anforderung 1.1)
-        Veranstaltung dtv;
-        Turnier t;
-        t.id = 1;
-        t.turnierNummer = "9101";
-        t.turnierart = "Latein";
-        dtv.turniere.push_back(t);
-        QVERIFY(!esvAbgleichGrund(dtv).isEmpty());
-        // Vor Beginn der Meldungen: verknüpft, die Starter der WDSF bleiben
-        Veranstaltung frueh = ausWdsf(w);
-        QVERIFY(aktualisiereAusEsv(frueh, esvDaten({})).fehler.isEmpty());
-        QVERIFY(frueh.turniere[0].ausEsv && frueh.turniere[0].meldungen.size() == 1);
-    }
-
     // Startsperre der ESV: Die Startliste der WDSF bringt das Paar nicht wieder herein.
     void startsperre()
     {
         const WdsfWettbewerbsdaten w = wdsfDaten({wdsfPaar(1, 21, "Muster", 100, "Beispiel", 101), wdsfPaar(2, 22, "Probe", 200, "Test", 201)});
         const EsvVeranstaltungsdaten e = esvDaten({esvPaar(501, "Muster", 100, "Beispiel", 101, true), esvPaar(502, "Probe", 200, "Test", 201)});
-        Veranstaltung v = veranstaltungAusEsv(e), u = ausWdsf(w);
+        Veranstaltung v = veranstaltungAusEsv(e), u = veranstaltungAusEsv(esvDaten({})); // u: Sperre erst nach dem Abruf der WDSF
+        WdsfImportbericht vorher;
+        uebernimmWdsf(u, u.turniere[0], w, {}, vorher, ger, "2027-03-01T10:00:00");
         QCOMPARE(v.turniere[0].esvGesperrt.size(), std::size_t(1));
         const EsvAbgleichbericht a = aktualisiereAusEsv(u, e);
         QCOMPARE(a.gesperrt, 1);
@@ -368,32 +345,6 @@ private slots:
         QCOMPARE(findeGleichenStarter(v, team(0, false, {1, 2, 3, 4}), &v.turniere[0]).starterId, 1);
         QCOMPARE(findeGleichenStarter(v, team(0, false, {4, 8, 9, 10}), &v.turniere[0]).starterId, 0); // nur ein gemeinsamer Tänzer
         QCOMPARE(findeGleichenStarter(v, team(0, false, {}), &v.turniere[0]).starterId, 0);
-    }
-
-    // Der Lader findet die Veranstaltung der ESV zur Turniernummer selbst.
-    void veranstaltungSuchen()
-    {
-        EsvAttrappe api("verein", "geheim", "token");
-        QVERIFY(api.starte());
-        EsvClient client;
-        QVERIFY(client.setzeBasis(QUrl(api.basis())));
-        client.setzeProgramm(QStringLiteral("Tanzturnier"), QStringLiteral("27.0314.0900"));
-        client.setzeZugang({QStringLiteral("verein"), QStringLiteral("geheim"), QStringLiteral("token")});
-        EsvVeranstaltungslader lader(client);
-        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen), fehler(&lader, &EsvVeranstaltungslader::fehlgeschlagen);
-        WdsfWettbewerbsdaten w = wdsfDaten({wdsfPaar(1, 21, "Muster", 100, "Beispiel", 101)});
-        Veranstaltung v = ausWdsf(w);
-        v.turniere[0].turnierNummer = std::to_string(EsvAttrappe::kTurnierLatein);
-        lader.ladeStartliste(v);
-        QTRY_COMPARE(geladen.size() + fehler.size(), 1);
-        QCOMPARE(geladen.size(), 1);
-        QVERIFY(aktualisiereAusEsv(v, geladen.at(0).at(0).value<EsvVeranstaltungsdaten>()).fehler.isEmpty());
-        QCOMPARE(v.esv.veranstaltung, EsvAttrappe::kVeranstaltung);
-
-        Veranstaltung fremd = ausWdsf(w);
-        fremd.turniere[0].turnierNummer = "1";
-        lader.ladeStartliste(fremd);
-        QTRY_COMPARE(fehler.size(), 1);
     }
 };
 

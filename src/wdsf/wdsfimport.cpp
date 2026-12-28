@@ -158,6 +158,22 @@ QString wdsfTurnierform(const QString &art)
     return a.isEmpty() ? QStringLiteral("WDSF Open") : QStringLiteral("WDSF ") + wortweise(a);
 }
 
+namespace {
+bool inDeutschland(const WdsfWettbewerb &w)
+{
+    static const QStringList namen{QStringLiteral("GERMANY"), QStringLiteral("GER"), QStringLiteral("DE"), QStringLiteral("DEU"), QStringLiteral("DEUTSCHLAND")};
+    return namen.contains(w.land.trimmed().toUpper());
+}
+} // namespace
+
+QString wdsfErstEsvGrund(const WdsfWettbewerb &w, const Turnier &turnier)
+{
+    if (turnier.ausEsv || !inDeutschland(w))
+        return {};
+    return WdsfVeranstaltungslader::tr("Das Turnier findet in Deutschland statt. Es muss zuerst über „Aus der ESV …“ angelegt sein, erst danach lassen "
+                                       "sich die Daten der WDSF dazuholen.");
+}
+
 bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund)
 {
     const auto nein = [&](const QString &g) {
@@ -169,6 +185,8 @@ bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund)
         return nein(WdsfVeranstaltungslader::tr("Disziplin „%1“ führt das Programm nicht.").arg(w.disziplin));
     if (w.status.compare(QLatin1String("Canceled"), Qt::CaseInsensitive) == 0)
         return nein(WdsfVeranstaltungslader::tr("Der Wettbewerb ist abgesagt."));
+    if (inDeutschland(w))
+        return nein(WdsfVeranstaltungslader::tr("Turnier in Deutschland: zuerst über „Aus der ESV …“ anlegen."));
     return true;
 }
 
@@ -750,6 +768,10 @@ double wertungsumfang(const Runde &r)
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &b,
                    const std::function<QString(const QString &)> &nation, const std::string &jetzt)
 {
+    if (const QString grund = wdsfErstEsvGrund(d.wettbewerb, turnier); !grund.isEmpty()) {
+        b.hinweise << grund;
+        return;
+    }
     // „Ersetzen“ erst an einer Kopie: Was hier steht, weicht nur einem Stand der WDSF, der mindestens so weit ist.
     const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return &t == &turnier; });
     if (was.ergebnisse && was.rundenErsetzen && !turnier.runden.empty() && it != v.turniere.end()
@@ -907,12 +929,15 @@ void WdsfVeranstaltungslader::ladeWettbewerbe(const WdsfGruppe &gruppe)
     m_gescheitert = false;
     WdsfWettbewerbFilter f;
     f.gruppe = gruppe.id;
-    m_client.wettbewerbe(f, [this, lauf](const WdsfErgebnis<QList<WdsfWettbewerb>> &e) {
+    m_client.wettbewerbe(f, [this, lauf, gruppe](const WdsfErgebnis<QList<WdsfWettbewerb>> &e) {
         if (lauf != m_lauf)
             return;
         if (!e.ok())
             return fehler(e.fehler);
         QList<WdsfWettbewerb> l = e.wert;
+        for (WdsfWettbewerb &w : l)
+            if (w.land.isEmpty())
+                w.land = gruppe.land;
         std::stable_sort(l.begin(), l.end(), [](const WdsfWettbewerb &a, const WdsfWettbewerb &b) { return a.datum < b.datum; });
         emit wettbewerbeGeladen(l);
     });
@@ -964,6 +989,7 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
                     w.disziplin = e.wert.disziplin;
                     w.altersgruppe = e.wert.altersgruppe;
                     w.art = e.wert.art;
+                    w.land = e.wert.land;
                 }
                 --m_offen;
                 schritt();

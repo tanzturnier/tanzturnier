@@ -814,7 +814,15 @@ private slots:
         QCOMPARE(fertig.size(), 1);
         QCOMPARE(schritte.last().at(0).toInt(), schritte.last().at(1).toInt());
         QCOMPARE(schritte.last().at(1).toInt(), 8); // je Wettbewerb Offizielle, Liste, zwei Paare
-        const auto daten = fertig.first().first().value<WdsfVeranstaltungsdaten>();
+        auto daten = fertig.first().first().value<WdsfVeranstaltungsdaten>();
+
+        // In Deutschland geht die ESV vor: aus der WDSF entsteht dort kein Turnier.
+        WdsfImportbericht inDeutschland;
+        QVERIFY(veranstaltungAusWdsf(daten, QStringLiteral("Musterstadt"), &inDeutschland).turniere.empty());
+        QCOMPARE(inDeutschland.hinweise.size(), 2);
+        QVERIFY(inDeutschland.hinweise.first().contains(QStringLiteral("Aus der ESV")));
+        for (WdsfWettbewerbsdaten &w : daten.wettbewerbe)
+            w.wettbewerb.land = QStringLiteral("AUT");
 
         WdsfImportbericht b;
         const Veranstaltung v = veranstaltungAusWdsf(daten, QStringLiteral("Musterstadt"), &b);
