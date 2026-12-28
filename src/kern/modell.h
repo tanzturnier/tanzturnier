@@ -746,7 +746,7 @@ struct Turnier {
     std::vector<int> wertungsrichterIds; // Reihenfolge = Spalten der Wertung
     Rollen rollen;
     std::vector<Runde> runden;
-    Losart losart = Losart::JeTanz; // Auswahl für das nächste Auslosen, nur WDSF-Turniere
+    Losart losart = Losart::JeTanz; // Auswahl für das nächste Auslosen; es gilt losartDesTurniers (kern/auslosung.h)
     // --- Turnierablauf (additiv) ---
     Turnierablauf ablauf;
     std::vector<Stichrunde> stichrunden;

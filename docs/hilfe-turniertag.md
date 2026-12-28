@@ -42,11 +42,11 @@ Vorsicht, wenn in der Runde schon Wertungen erfasst sind: Mit der neuen Runde fa
 
 ## Warum kann ich die Runde nicht starten?
 
-Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwischenrunde braucht eine Kreuzvorgabe und eine Auslosung. Die Kreuzvorgabe sagt, wie viele Paare jeder Wertungsrichter je Tanz ankreuzt. Es sind so viele, wie in die nächste Runde kommen sollen: Tanzen 12 Paare und sollen 6 weiterkommen, ist sie 6. Sie muss kleiner sein als die Zahl der Paare in dieser Runde. Unter „Auslosung der Gruppen“ stellen Sie die Zahl der Gruppen ein und klicken auf „Auslosen“.
+Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwischenrunde braucht eine Kreuzvorgabe und eine Auslosung. Die Kreuzvorgabe sagt, wie viele Paare jeder Wertungsrichter je Tanz ankreuzt. Es sind so viele, wie in die nächste Runde kommen sollen: Tanzen 12 Paare und sollen 6 weiterkommen, ist sie 6. Sie muss kleiner sein als die Zahl der Paare in dieser Runde. Unter „Auslosung der Gruppen“ stellen Sie die Zahl der Gruppen ein und klicken auf „Auslosen“. Gelost wird je Tanz neu. Bei großen Feldern können Sie daneben „gleich für alle Tänze“ wählen, dann bleiben die Gruppen in allen Tänzen der Runde zusammen. Die Wahl bleibt für die nächsten Runden stehen, gelost wird trotzdem in jeder Runde neu.
 
 Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich seit dem Auslosen etwas geändert, zum Beispiel durch ein nachgemeldetes Paar. Klicken Sie auf „Neu auslosen …“. Schon gedruckte Listen und Zettel sind danach ungültig: einsammeln, über „Drucken …“ neu drucken und verteilen. Wurde anderswo gelost, geben Sie das Ergebnis über „Sonderfall …“ und „Auslosung eingeben …“ ein.
 
-In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen: Dort wird die Startfolge gelost.
+In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen: Dort wird die Startfolge gelost. Wurde sie von Hand gezogen, etwa bei Formationen, klicken Sie nicht auf „Auslosen“, sondern tragen sie über „Sonderfall …“ und „Auslosung eingeben …“ ein: je Zeile eine Startnummer, in der gezogenen Reihenfolge.
 
 Steht bei den Hinweisen „Frühestens ab … Uhr“, läuft noch die vorgeschriebene Pause seit der letzten Runde. Der Hinweis sperrt nichts.
 
