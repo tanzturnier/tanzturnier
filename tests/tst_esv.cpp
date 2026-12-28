@@ -1,8 +1,11 @@
 // Tests für die ESV-Ergebnisdatei (src/esv). Das Turnier ist ERFUNDEN
 // (Namen, IDs, Vereine). Geprüft wird gegen die offiziellen JSON-Schemata und
 // Beispielfragmente aus tests/daten/esv (Quelle: README dort).
+#include "testregelwerk.h"
+
 #include "esv/esv.h"
 #include "esv/zuordnung.h"
+#include "kern/ajs.h"
 #include "kern/stammdaten.h"
 
 #include <QCryptographicHash>
@@ -839,23 +842,63 @@ private slots:
         QVERIFY(esv::wettbewerbsart("Formation", "JMC").isEmpty());
         QVERIFY(esv::wettbewerbsart("Solo-Formation", "Latein").isEmpty()); // kein Schlüssel bei der ESV
         QVERIFY(esv::tanzKuerzel("Vortrag", "Kombination").isEmpty());
-        Veranstaltung v = formation("Formation", "Latein", false);
-        v.turniere[0].runden[2].verfahren = Wertungsverfahren::Ajs;
-        QVERIFY(fehlertexte(esv::pruefeErgebnis(v, 0, {esv::Version::V2_0_0, true})).join(QLatin1Char(' ')).contains(QStringLiteral("absolute Wertung")));
-        // Absolute Wertung auch im Einzel nicht, in Kreuzrunde und Endrunde; keine Nullen als Wertung.
-        for (const std::size_t i : {0, 2}) {
-            v = testturnier();
-            v.turniere[0].runden[i].verfahren = Wertungsverfahren::Ajs;
-            const auto d = esv::erzeugeErgebnis(v, 0, {esv::Version::V2_0_0, true});
-            QVERIFY(fehlertexte(d.befunde).join(QLatin1Char(' ')).contains(QStringLiteral("Runde %1: absolute Wertung").arg(i + 1)));
-            QVERIFY(esv::uploadSperre(v.turniere[0], true).contains(QStringLiteral("absoluter Wertung"))); // nicht übergehbar
-            QVERIFY(starterMitNr(d.dokument.object(), 1)["wertung"][static_cast<qsizetype>(i)].isNull());
-        }
-        QVERIFY(esv::uploadSperre(testturnier().turniere[0], true).isEmpty());
         // Im Einzel bleibt eine zweite Endrunde ein Fehler.
-        v = testturnier();
+        Veranstaltung v = testturnier();
         v.turniere[0].runden.push_back(v.turniere[0].runden.back());
         QVERIFY(fehlertexte(esv::pruefeErgebnis(v, 0, {esv::Version::V2_0_0, true})).join(QLatin1Char(' ')).contains(QStringLiteral("nicht die letzte Runde")));
+    }
+
+    // Absolute Wertung: Typ JS, je Starter die Punktsumme der Runde; keine Sperre, kein Fehler.
+    void absoluteWertung()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        Veranstaltung v = testturnier();
+        Turnier &t = v.turniere[0];
+        t.wertungsrichterIds = {1, 2};
+        for (const std::size_t i : {std::size_t(1), std::size_t(2)}) {
+            Runde &r = t.runden[i];
+            r.verfahren = Wertungsverfahren::Ajs;
+            r.wertungen.clear();
+            r.ausfaelle.clear();
+            r.ajs.regeln = wdsf->regeln.ajs;
+            r.ajs.regeln.wertungsrichter.clear(); // hier genügen zwei
+            r.ajs.toleranz = 100;
+            r.ajs.gruppen = {{1}, {2}};
+            r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+            for (int tanz = 0; tanz < 2; ++tanz)
+                for (int nr : r.startnummern)
+                    for (int wr : {1, 2})
+                        setzeAjsWertung(r.ajs, tanz, nr, wr, 925 - 25 * nr);
+        }
+        setzeAjsAbzug(t.runden[2].ajs, 1, 1, 126); // damit Nachkommastellen übrig bleiben
+        QVERIFY(esv::uploadSperre(t, true).isEmpty());
+        for (const auto fassung : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
+            const auto d = esv::erzeugeErgebnis(v, 0, {fassung, true});
+            const QJsonObject doc = d.dokument.object();
+            QVERIFY2(d.fehlerfrei(), qPrintable(fehlertexte(d.befunde).join(QLatin1Char('\n'))));
+            Schemapruefer p = pruefer();
+            const QStringList f = p.pruefe(doc, p.definition(fassung == esv::Version::V2_0_0 ? QStringLiteral("ergebnis-l2") : QStringLiteral("ergebnis-l1")));
+            QVERIFY2(f.isEmpty(), qPrintable(f.join(QLatin1Char('\n'))));
+            QCOMPARE(doc["ablauf"][0]["typ"].toString(), QStringLiteral("K")); // gemischt mit Kreuzen
+            for (const int i : {1, 2}) {
+                QCOMPARE(doc["ablauf"][i]["typ"].toString(), QStringLiteral("JS"));
+                QVERIFY(!doc["ablauf"][i]["kreuzvorgabe"].isObject());
+                for (const int nr : {1, 2}) {
+                    const AjsAuswertung e = werteAjsRunde(t, t.runden[static_cast<std::size_t>(i)]);
+                    QVERIFY(e.auswertbar && e.paare[static_cast<std::size_t>(nr - 1)].gesamt > 0);
+                    QCOMPARE(starterMitNr(doc, nr)["wertung"][i].toDouble(), e.paare[static_cast<std::size_t>(nr - 1)].gesamt / 1000.0);
+                }
+            }
+            QCOMPARE(doc["endrundentabellen"].toArray(), QJsonArray());
+            QCOMPARE(doc["skatingtabellen"].toArray(), QJsonArray());
+            QVERIFY(std::any_of(d.befunde.begin(), d.befunde.end(), [](const auto &b) { return b.text.contains(QStringLiteral("Punktsumme")); }));
+        }
+        // Unvollständig: null statt einer falschen Summe; in der Endrunde eines Endergebnisses ein Fehler wie sonst auch.
+        t.runden[2].ajs.wertungen.pop_back();
+        const auto d = esv::erzeugeErgebnis(v, 0, {esv::Version::V2_0_0, true});
+        QVERIFY(starterMitNr(d.dokument.object(), 1)["wertung"][2].isNull() && !d.fehlerfrei());
     }
 
     void ungueltigerTurnierindex()

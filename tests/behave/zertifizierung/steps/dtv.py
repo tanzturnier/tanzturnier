@@ -406,10 +406,22 @@ def s(context):
     f.naechste_runde(6)
 
 
-@given("die letzte Runde hat absolute Wertung")
+@given("das Turnier stammt als Nummer {nr} aus der ESV und ist abgeschlossen")
+def s(context, nr):
+    def tue(v):
+        v["turniere"][context.T].update(turnierNummer=nr, ausEsv=True)
+    context.programm.aendere(tue)
+    context.programm.tu("abschliessen", turnier=context.T)
+    schliesse_ab(context, context.T)
+
+
+@then("jeder Starter hat bei der ESV seine Punktsumme aus der Rechentabelle")
 def s(context):
-    context.programm.aendere(lambda v: v["turniere"][context.T]["runden"][-1].update(verfahren="ajs"))
-    assert turnier(context)["runden"][-1]["verfahren"] == "ajs"
+    r = ergebnis(context)
+    assert [(x["runde"], x["typ"]) for x in r["ablauf"]] == [("F", "JS")], r["ablauf"]
+    ist = [starter_im_ergebnis(context, 11 + i)["wertung"] for i in range(6)]
+    assert ist == [[summe / 1000] for summe in context.fall["erwartet_regel"]["summe"]], ist
+    assert not r["endrundentabellen"] and not r["skatingtabellen"], r
 
 
 @given("die nächste Runde ist ein Hoffnungslauf ohne die Besten der Vorrunde")

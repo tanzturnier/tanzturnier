@@ -1080,8 +1080,12 @@ Chairperson’s password:</translation>
         <translation>Final and placing round are sent as A and B final (FA, FB); for JMC this is not explicitly documented.</translation>
     </message>
     <message>
-        <source>Runde %1: absolute Wertung (Wertungstyp JS) ist nicht abbildbar.</source>
-        <translation>Round %1: absolute judging (judging type JS) cannot be represented.</translation>
+        <source>Runde %1: absolute Wertung, übertragen als Punktsumme (Wertungstyp JS). Ob die ESV sie so erwartet, ist noch nicht bestätigt.</source>
+        <translation>Round %1: absolute judging, transmitted as total points (scoring type JS). Whether the ESV expects it this way is not yet confirmed.</translation>
+    </message>
+    <message>
+        <source>Runde %1: absolute Wertung noch nicht vollständig, Punkte werden als null übertragen.</source>
+        <translation>Round %1: absolute judging not yet complete, points are transmitted as null.</translation>
     </message>
     <message>
         <source>Stichrunde(n) nicht übertragen: die ESV-Schlüssel PSR/RSR gelten laut Doku nur für Gruppen- und Formationswettbewerbe.</source>
@@ -5206,10 +5210,6 @@ Chairperson’s password:</translation>
     <message>
         <source>Die ESV erlaubt zu diesem Turnier keine Nachmeldungen. Mittanzende Sieger und Aufsteiger bitte im Check-in als solche nachmelden.</source>
         <translation>The ESV does not allow late entries for this competition. Please enter winners dancing on and promoted couples as such at check-in.</translation>
-    </message>
-    <message>
-        <source>Runden mit absoluter Wertung (AJS) kann das Programm noch nicht an die ESV übertragen. Das Ergebnis bitte auf anderem Weg an den DTV geben.</source>
-        <translation>The program cannot send rounds with absolute judging (AJS) to the ESV yet. Please pass the result to the DTV by other means.</translation>
     </message>
     <message>
         <source>Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach.</source>
@@ -17254,8 +17254,8 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>Program Licence</translation>
     </message>
     <message>
-        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF (Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
-        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. A licence with the DTV module unlocks sending to the ESV; sending to the WDSF (WDSF module) is in preparation. It also entitles you to support. It is checked without internet access.</translation>
+        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Das Senden an die ESV braucht eine Lizenz mit dem Modul DTV, das Senden an die WDSF eine mit dem Modul WDSF. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
+        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. Sending to the ESV needs a licence with the DTV module, sending to the WDSF one with the WDSF module. It also entitles you to support. It is checked without internet access.</translation>
     </message>
 </context>
 <context>

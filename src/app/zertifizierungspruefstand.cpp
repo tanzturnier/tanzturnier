@@ -50,6 +50,7 @@
 #include "wdsf/wdsfupload.h"
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -863,7 +864,13 @@ private:
             return QJsonObject{{"ohneBestaetigung", ohneBestaetigung}, {"vorschau", d.vorschau()->toPlainText()}, {"gesendet", e.gesendet},
                                {"offen", e.offen}, {"meldungen", liste(e.fehler)}, {"abbruch", e.abbruch}, {"meldung", d.meldung()->text()}};
         };
-        m_befehle["wdsfFreigegeben"] = [](const QJsonObject &) { return QJsonObject{{"wert", Hauptfenster::kWdsfHochladenFreigegeben}}; };
+        m_befehle["menue"] = [this](const QJsonObject &) { // was sich im Hauptfenster gerade wählen lässt
+            QStringList namen;
+            for (const QAction *a : m_fenster.findChildren<QAction *>())
+                if (a->isVisible() && a->isEnabled() && !a->text().isEmpty())
+                    namen << a->text().remove(QLatin1Char('&'));
+            return QJsonObject{{"eintraege", liste(namen)}};
+        };
         m_befehle["wdsfSternpaare"] = [this](const QJsonObject &o) {
             Turnier &t = turnier(o);
             WdsfRanglisteDialog d(m_token, v(), t.id);

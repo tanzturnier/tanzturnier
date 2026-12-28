@@ -675,6 +675,12 @@ def s(context, n):
                         assert (9001 + i in je_wr) == (wert == 1), (nr, tanz, werte)
 
 
+@then("steht „{eintrag}“ im Menü")
+def s(context, eintrag):
+    eintraege = context.programm.tu("menue")["eintraege"]
+    assert eintrag in eintraege, eintraege
+
+
 @then("hat die WDSF keine Änderung bekommen")
 def s(context):
     u = context.upload

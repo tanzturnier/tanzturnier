@@ -6,6 +6,7 @@
 #include "kern/satz.h"
 #include "esv/zuordnung.h"
 
+#include "kern/ajs.h"
 #include "kern/equality.h"
 #include "kern/aufstellung.h"
 #include "kern/formation.h"
@@ -454,7 +455,7 @@ private:
     QJsonArray nurEigeneZeilen(const QJsonArray &zeilen, const std::vector<int> &startnummern) const;
     // Finals einer Formation oder Gruppe: „FA“ (A-Finale) und „FB“ (B-Finale), wenn es beide gibt, sonst „F“.
     QString finalschluessel(int rundenIndex) const;
-    // Absolute Wertung (Typ JS): Aufbau bei der ESV offen, wird abgewiesen (docs/schnittstelle-esv.md 8.13).
+    // Absolute Wertung: Typ JS, je Starter die Punktsumme der Runde (docs/schnittstelle-esv.md 8.13).
     static bool absolut(const Runde &r) { return erfassungsart(r) == Erfassungsart::AjsWerte; }
     void stichrunden(); // füllt stichrunden_, stichrundentabellen_ und stichrundenwertung_
 
@@ -480,6 +481,12 @@ private:
     Gesamtergebnis gesamt_;
     std::vector<int> disqualifiziert_;
     std::map<int, Endrundenauswertung> endrunden_; // Rundenindex → Auswertung
+    std::map<int, AjsAuswertung> punkte_;          // ebenso, Runden mit absoluter Wertung
+    const AjsAuswertung &punkte(int rundenIndex)
+    {
+        const auto it = punkte_.find(rundenIndex);
+        return it != punkte_.end() ? it->second : punkte_.emplace(rundenIndex, werteAjsRunde(t_, t_.runden[static_cast<std::size_t>(rundenIndex)])).first->second;
+    }
     QJsonArray stichrunden_, stichrundentabellen_;
     std::map<int, QJsonObject> stichrundenwertung_; // Startnummer → Wertung, höchstens eine
     std::map<int, int> position_;     // Startnummer → Position im Starter-Array
@@ -580,10 +587,13 @@ QJsonValue Erzeuger::ablauf()
         const bool nurFinalsDanach = std::all_of(t_.runden.begin() + static_cast<long>(i), t_.runden.end(), istPlatzierungsrunde);
         if (er && i + 1 != t_.runden.size() && !(istGruppenwettbewerb(wettbewerbsart_) && nurFinalsDanach))
             fehler(QSATZ("Runde %1: Endrunde ist nicht die letzte Runde.").arg(i + 1));
-        if (absolut(r))
-            fehler(QSATZ("Runde %1: absolute Wertung (Wertungstyp JS) ist nicht abbildbar.").arg(i + 1));
-        const QString typ = this->typ(er ? Rundenart::Endrunde : r.art);
-        if (!er && r.eingabeart == Eingabeart::Kreuzsumme)
+        const bool js = absolut(r);
+        if (js)
+            hinweis(QSATZ("Runde %1: absolute Wertung, übertragen als Punktsumme (Wertungstyp JS). Ob die ESV sie so erwartet, ist noch nicht bestätigt.").arg(i + 1));
+        if (js && !er && !punkte(static_cast<int>(i)).auswertbar) // die Endrunde meldet erzeuge()
+            hinweis(QSATZ("Runde %1: absolute Wertung noch nicht vollständig, Punkte werden als null übertragen.").arg(i + 1));
+        const QString typ = js ? QStringLiteral("JS") : this->typ(er ? Rundenart::Endrunde : r.art);
+        if (!js && !er && r.eingabeart == Eingabeart::Kreuzsumme)
             hinweis(QSATZ("Runde %1: nur Kreuzsummen je Paar erfasst – Einzelkreuze und Summe je Wertungsrichter werden als null "
                           "übertragen.")
                         .arg(i + 1));
@@ -608,13 +618,13 @@ QJsonValue Erzeuger::ablauf()
                     hinweis(QSATZ("Runde %1: keine Startfolge ausgelost, übertragen als null.").arg(i + 1));
             }
             o.insert(QStringLiteral("startreihenfolge"), folge.isEmpty() ? nullWert() : QJsonValue(folge));
-            if (!er && r.zuQualifizieren > 0) {
+            if (!js && !er && r.zuQualifizieren > 0) { // laut Doku nur bei K, FK und JK
                 QJsonObject k;
                 k.insert(QStringLiteral("von"), r.zuQualifizieren);
                 k.insert(QStringLiteral("bis"), r.zuQualifizieren);
                 o.insert(QStringLiteral("kreuzvorgabe"), k);
             } else {
-                if (!er)
+                if (!js && !er)
                     hinweis(QSATZ("Runde %1: Kreuzvorgabe fehlt, übertragen als null.").arg(i + 1));
                 o.insert(QStringLiteral("kreuzvorgabe"), nullWert());
             }
@@ -832,7 +842,8 @@ QJsonValue Erzeuger::wertungDesStarters(int startnummer)
         }
         const int idx = static_cast<int>(it - r.startnummern.begin());
         if (absolut(r)) {
-            a.append(nullWert());
+            const AjsAuswertung &p = punkte(i);
+            a.append(p.auswertbar ? zahl(p.paare.at(static_cast<std::size_t>(idx)).gesamt / 1000.0) : nullWert());
             continue;
         }
         a.append(istPlatzierungsrunde(r) ? endrunde(i, idx) : kreuzrunde(r, idx, startnummer));
@@ -1065,7 +1076,7 @@ QJsonArray Erzeuger::skatingtabellen()
     if (typ(Rundenart::Endrunde) != QLatin1String("P"))
         return a; // „nur bei Platzwertungen P“
     for (const auto &[i, e] : endrunden_) {
-        if (!e.auswertbar)
+        if (!e.auswertbar || absolut(t_.runden[i]))
             continue;
         const auto &p = e.ergebnis.plaetze;
         if (std::none_of(p.begin(), p.end(), [](const Endplatz &x) { return x.regel >= 10; })) {
@@ -1386,9 +1397,6 @@ Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex, co
 
 QString uploadSperre(const Turnier &t, bool endergebnis)
 {
-    if (std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return erfassungsart(r) == Erfassungsart::AjsWerte; }))
-        return QSATZ("Runden mit absoluter Wertung (AJS) kann das Programm noch nicht an die ESV übertragen. "
-                     "Das Ergebnis bitte auf anderem Weg an den DTV geben.");
     for (int i = 0; i + 1 < static_cast<int>(t.runden.size()); ++i)
         if (folgerundeOhneBeste(t, i))
             return QSATZ("Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach.");

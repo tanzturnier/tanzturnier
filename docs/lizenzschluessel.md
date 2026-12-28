@@ -14,7 +14,7 @@ Der Name steht nicht im Schlüssel, er gehört aber zum Schlüssel: Mit einem an
 | Modul | Kennung | Schaltet frei |
 |---|---|---|
 | DTV | `dtv` | Versand an die ESV: Ergebnisse, Zwischenstände, Ausfallmeldungen |
-| WDSF | `wdsf` | Versand der Ergebnisse an die WDSF (das Hochladen selbst ist noch abgeschaltet, `kWdsfHochladenFreigegeben`) |
+| WDSF | `wdsf` | Versand der Ergebnisse an die WDSF |
 
 Alles andere läuft ohne Lizenz, auch das Herunterladen von der ESV und der WDSF und das Erzeugen der ESV-Ergebnisdatei.
 

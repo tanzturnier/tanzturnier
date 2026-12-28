@@ -209,14 +209,14 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
     Und die ESV hat kein Ergebnis bekommen
 
   @dtv-1.6
-  Szenario: Ein Ergebnis mit absoluter Wertung geht nicht an die ESV
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
-    Und das Turnier ist gelaufen und abgeschlossen
-    Und die letzte Runde hat absolute Wertung
+  Szenario: Ein Ergebnis mit absoluter Wertung geht als Punktsumme an die ESV
+    Annahme, bis die ESV den Aufbau bestätigt: Wertungstyp JS, je Starter die Summe über alle Tänze.
+    Angenommen der Zugang zur ESV ist eingerichtet
+    Und ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS
+    Und das Turnier stammt als Nummer 9001 aus der ESV und ist abgeschlossen
     Wenn ich das Ergebnis an die ESV sende
-    Dann ist nichts gesendet
-    Und das Programm nennt als Grund „absoluter Wertung“
-    Und die ESV hat kein Ergebnis bekommen
+    Dann ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt
+    Und jeder Starter hat bei der ESV seine Punktsumme aus der Rechentabelle
 
   @dtv-1.6
   Szenariogrundriss: Ohne gültige Programmlizenz geht kein Ergebnis an die ESV: Lizenz <lizenz>

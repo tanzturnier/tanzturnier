@@ -57,10 +57,16 @@ Funktionalität: WDSF 4 – Datenaustausch
     Wenn ich das Ergebnis an die WDSF sende
     Dann hat die WDSF für alle 8 Paare Platz, Runden und jede Einzelwertung
 
+  @wdsf-4.1 @wdsf-4.3
+  Szenario: Der Upload steht im Menü des Programms
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Dann steht „WDSF: Ergebnisse hochladen …“ im Menü
+
   @wdsf-4.1 @offen
-  Szenario: Der Upload ist im ausgelieferten Programm freigeschaltet
-    Abgeschaltet, bis ein Testzugang der WDSF vorliegt und der Upload dort erprobt ist.
-    Dann bietet das Programm „Ergebnis an die WDSF senden“ an
+  Szenario: Offizielle, Teilnehmer und Status des Wettbewerbs werden gemeldet
+    Im Client vorhanden, aber ohne Bedienung im Programm. Gegen die echte Schnittstelle ist noch nichts erprobt.
+    Wenn ich Offizielle und Teilnehmer an die WDSF melde
+    Dann führt die WDSF sie im Wettbewerb
 
   @wdsf-4.2
   Szenario: Ergebnis als HTML
@@ -74,8 +80,3 @@ Funktionalität: WDSF 4 – Datenaustausch
     Wenn ich das Ergebnis an die WDSF sende
     Dann führt die WDSF Startnummer 17 als „Excused“
     Und die WDSF führt Startnummer 18 als „Noshow“
-
-  @wdsf-4.3 @offen
-  Szenario: Fehlende Paare werden aus dem ausgelieferten Programm gemeldet
-    Teil des Uploads und mit ihm abgeschaltet, siehe 4.1.
-    Dann bietet das Programm „Ergebnis an die WDSF senden“ an
