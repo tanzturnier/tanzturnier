@@ -1681,6 +1681,9 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     pruefe(stand.erfassteZettel.size() == 5 && stand.eingabe == Eingabeweg::Digital
                && stand.wertungen[0][0][4] == 1 && stand.wertungen[0][6][4] == 0 && f.geaendert(),
            QStringLiteral("Digi-Wertungen im speicherbaren Veranstaltungsmodell"));
+    warteMs(500); // Abgleich der Fenster ist entprellt
+    pruefe(tf->ablauf()->statusZeile()->text().contains(QStringLiteral("5 von 5 Zetteln")),
+           QStringLiteral("Statuszeile der Runde folgt den Digi-Bögen (%1)").arg(tf->ablauf()->statusZeile()->text()));
     if (!bildPfad.isEmpty())
         pruefe(tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis.png"))),
                QStringLiteral("Bildschirmfoto Digis"));

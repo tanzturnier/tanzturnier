@@ -559,6 +559,7 @@ void TurnierFenster::changeEvent(QEvent *e)
 
 void TurnierFenster::closeEvent(QCloseEvent *e)
 {
+    m_digis->einrichtung()->close(); // eigenes Fenster, bliebe sonst stehen
     m_schliesst = true;
     if (m_netzbetrieb)
         m_netzbetrieb->sperreFreigeben(m_id);

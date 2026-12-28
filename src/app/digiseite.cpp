@@ -412,7 +412,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_vorschau->setAlternatingRowColors(true);
     bogen->addWidget(m_vorschau, 1);
     teilung->addWidget(rechts);
-    teilung->setSizes({620, 420});
+    teilung->setSizes({430, 420});
     teilung->setChildrenCollapsible(false);
     l->addWidget(teilung, 1);
     auto *unten = new QHBoxLayout;
