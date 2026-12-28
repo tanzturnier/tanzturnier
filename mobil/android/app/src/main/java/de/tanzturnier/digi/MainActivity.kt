@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private lateinit var uebungen: List<Uebung>
     private var training = false               // statt der Startseite die Übersicht der Übungen
     private val uebt get() = wertung != null && zentrale.wertung == null
+    var geduld = 3_000L                         // Millisekunden, dann heißt es „Kein Turnierrechner gefunden“
     private var ohneRechnerAb: Long? = null    // seit wann kein Turnierrechner verbunden ist
     private lateinit var pinfeld: EditText     // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
     private lateinit var meldung: TextView
@@ -432,7 +433,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         if (zentrale.wertung != null || wertung != null) return
         val b = zentrale.startbild(jetzt())
         if (b.rechner.isNotEmpty()) ohneRechnerAb = null else if (ohneRechnerAb == null) ohneRechnerAb = jetzt()
-        val vergeblich = ohneRechnerAb?.let { jetzt() - it >= 30_000 } == true
+        val vergeblich = ohneRechnerAb?.let { jetzt() - it >= geduld } == true
         if (b.turniere.isNotEmpty()) training = false // jetzt wird ernsthaft gewertet
         val neu: Any = if (training) UEBUNGEN else Anzeige(b, netz.ip, vergeblich)
         if (neu == gezeigt && decke != null) { zeigeTastatur(); return }

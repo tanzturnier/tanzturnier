@@ -34,6 +34,7 @@ import XCTest
 
     private func oeffneUebersicht() -> HauptController {
         let h = HauptController()
+        XCTAssertEqual(h.geduld, 3)
         h.geduld = 1
         let f = UIWindow(windowScene: UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!)
         f.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
@@ -73,7 +74,7 @@ import XCTest
             w.bestaetige()
         case .ajs:
             let heat = Regeln.heats(r, 0)[w.heat]
-            for _ in 0..<(heat.count * 2) where !Regeln.ajsOffen(r, b, heat).isEmpty { w.ajs(725, weiter: true) }
+            for _ in 0..<(heat.count * 2) where !Regeln.ajsOffen(r, b, heat).isEmpty { w.ajs(725) }
             w.bestaetige()
         case .uebersicht:
             XCTAssertFalse(w.kannAbsenden, "ohne Unterschrift kein Ende")
@@ -112,6 +113,31 @@ import XCTest
         uebersichtDa()
         tippe(text("training_zurueck"))
         XCTAssertTrue(texte().contains(text("kein_rechner")))
+    }
+
+    /// „✕“ im Kopf: mitten in der Übung aufhören, nach Rückfrage.
+    func testUebungAbbrechen() {
+        let h = oeffneUebersicht()
+        for x in uebungen {
+            tippe(name(x))
+            warte(0.5)
+            let w = h.wertung
+            XCTAssertNotNil(w)
+            tippe("✕")
+            warte(1) // länger als die Sperre gegen Doppeltipp
+            tippe(maske("weiterUeben"))
+            warte(0.2)
+            XCTAssertTrue(h.wertung === w, "weiter in derselben Übung")
+            tippe("✕")
+            warte(1)
+            tippe(maske("trainingBeenden"))
+            warte(0.5)
+            XCTAssertNil(h.wertung)
+            uebersichtDa()
+        }
+    }
+    private func maske(_ x: String) -> String {
+        Texte((try? Data(contentsOf: Bundle.main.url(forResource: "wertung", withExtension: "json")!)) ?? Data()).text(Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? "en" : "de", Satz(x))
     }
 
     /// Das Turnier geht vor: Eine echte Wertung löst die Übung sofort ab, eine Freigabe schließt die Übersicht.

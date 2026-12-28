@@ -76,8 +76,9 @@ final class Runde {
     let freigabe: String, turnierId: Int, runde: Int, tanz: Int?
     let passt: Bool, fertig: Bool, art: String
     let turnier: String, turnierEn: String, name: String, nameEn: String, starter: String, starterEn: String
-    let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, kreuzzahlFest: Bool, mehrereLetzte: Bool, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
+    let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, kreuzzahlFest: Bool, mehrereLetzte: Bool, lift: Bool, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
     /// WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe `Bogen.merk`. 7.21: Ein Paar, das auf dem Bogen fehlt, lässt sich melden.
+    /// `mehrereLetzte`: WDSF 7.20, TSO F I 6.7.5. `lift`: DTV, in jeder Runde erkennt der Wertungsrichter einen Lift und wertet „L“ (TSO F I 6.7.2), siehe `Bogen.lifts`.
     let merkpunkte: Bool, paarMelden: Bool
     /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
     let gebiete: [Gebiet], punkteMax: Int
@@ -92,7 +93,7 @@ final class Runde {
         turnier = wort(n["turnier"]); turnierEn = wort(n["turnierEn"]); name = wort(n["rundenName"]); nameEn = wort(n["rundenNameEn"])
         starter = wort(n["starter"]); starterEn = wort(n["starterEn"])
         startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
-        kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]); mehrereLetzte = wahr(n["mehrereLetzte"]) // WDSF: nur mit genau der verlangten Kreuzzahl
+        kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]); mehrereLetzte = wahr(n["mehrereLetzte"]); lift = wahr(n["lift"]) // WDSF: nur mit genau der verlangten Kreuzzahl
         ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
         merkpunkte = wahr(n["merkpunkte"]); paarMelden = wahr(n["paarMelden"])
         taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
@@ -143,6 +144,8 @@ final class Bogen {
     // Formation: punkte[Gebiet][Starter], -1 = offen; gebiete = Kürzel, zu denen sie gehören.
     var gebiete: [String] = []
     var punkte: [[Int]] = []
+    /// Je Tanz die Startnummern mit „L“, aufsteigend; leer = nirgends. In der Endrunde haben sie keinen Platz, sonst bleibt ihr Kreuz, wie es ist.
+    var lifts: [[Int]] = []
     static let merkMax = 3
     /// Merkpunkte, „Tanzindex:Startnummer“ → 1 bis `merkMax`. Sie bleiben auf dem Gerät, werden nie gesendet und nie zu einem Kreuz (WDSF 7.7).
     var merk: [String: Int] = [:]
@@ -161,7 +164,7 @@ final class Bogen {
         abgesendet = wahr(n["abgesendet"]); ausstehend = wahr(n["ausstehend"]); bestaetigt = wahr(n["bestaetigt"]); verworfen = zahl(n["verworfen"]) ?? 0
         fest = zahlen(n["fest"]); unterschrift = tafel(n["unterschrift"]); kurz = wort(n["kurz"]); wdsf = zahl(n["wdsf"])
         turnierId = zahl(n["turnierId"]) ?? 0; runde = zahl(n["runde"]) ?? 0; tanz = zahl(n["tanz"]); abdruck = wort(n["abdruck"])
-        gebiete = liste(n["gebiete"]).map { wort($0) }; punkte = tafel(n["punkte"])
+        gebiete = liste(n["gebiete"]).map { wort($0) }; punkte = tafel(n["punkte"]); lifts = tafel(n["lifts"])
         merk = (karte(n["merk"]) ?? [:]).compactMapValues { zahl($0) }
     }
 
@@ -174,6 +177,7 @@ final class Bogen {
         if let wdsf { n["wdsf"] = wdsf }
         if let tanz { n["tanz"] = tanz }
         if !gebiete.isEmpty { n["gebiete"] = gebiete; n["punkte"] = punkte }
+        if !lifts.isEmpty { n["lifts"] = lifts }
         if !merk.isEmpty { n["merk"] = merk }
         return n
     }
@@ -181,6 +185,7 @@ final class Bogen {
     /// Etwas, das der Turnierrechner noch nicht hat.
     var offen: Bool { ausstehend || (!abgesendet && revision > gesendet) }
 
+    func liftsIn(_ tanz: Int) -> [Int] { tanz < lifts.count ? lifts[tanz] : [] }
     func merkpunkte(_ tanz: Int, _ nr: Int) -> Int { merk["\(tanz):\(nr)"] ?? 0 }
     /// 0, 1, 2, 3 und wieder 0.
     func merkeWeiter(_ tanz: Int, _ nr: Int) {
@@ -216,6 +221,7 @@ final class Bogen {
             let passt = neu.passtZu(r)
             werte = passt ? neu.werte : leer.werte // ohne Bogen schickt der Rechner bei AJS eine leere Zeile
             werte2 = passt && !neu.werte2.isEmpty ? neu.werte2 : leer.werte2
+            lifts = passt ? neu.lifts : []
             revision = sRevision
             gesendet = sRevision
             // Der Rechner schickt Punkte nur, wenn sie zu den Gebieten der Runde gehören.
@@ -272,9 +278,29 @@ enum Regeln {
 
     static func kreuzStand(_ r: Runde, _ b: Bogen, _ i: Int) -> Kreuzstand { Kreuzstand(n: b.werte[i].filter { $0 == 1 }.count, v: r.kreuzvorgabe) }
 
-    /// Ausgefallene bekommen keinen Platz; die übrigen teilen sich 1 bis n (wie am Turnierrechner).
+    /// Wer im Finale in diesem Tanz keinen Platz bekommt: ausgefallen oder mit „L“ gewertet.
+    static func ohnePlatz(_ r: Runde, _ b: Bogen, _ i: Int) -> Set<Int> { r.taenze[i].ausgefallen.union(b.liftsIn(i)) }
+    /// „L“ setzen oder zurücknehmen. In der Endrunde gibt das Paar seinen Platz frei, wer dahinter lag, rückt auf:
+    /// Die Reihenfolge des Wertungsrichters bleibt. Kreuze ändert „L“ nicht.
+    static func wechsleLift(_ r: Runde, _ b: Bogen, _ i: Int, _ nr: Int) {
+        if !r.lift || !r.startnummern.contains(nr) || r.taenze[i].ausgefallen.contains(nr) { return }
+        let neu = !b.liftsIn(i).contains(nr)
+        var lifts = r.taenze.indices.map { b.liftsIn($0) }
+        lifts[i] = neu ? (lifts[i] + [nr]).sorted() : lifts[i].filter { $0 != nr }
+        b.lifts = lifts.allSatisfy(\.isEmpty) ? [] : lifts
+        if !r.istPlaetze || !neu { return }
+        var w = b.werte[i]
+        let platz = w[r.spalte(nr)]
+        w[r.spalte(nr)] = 0
+        if platz > 0 { w = w.map { $0 > platz ? $0 - 1 : $0 } }
+        let n = r.startnummern.count - ohnePlatz(r, b, i).count
+        let frei = !w.contains(n) // sonst wäre der letzte Platz unbemerkt doppelt
+        b.werte[i] = w.map { $0 > n ? (frei ? n : 0) : $0 }
+    }
+
+    /// Wer keinen Platz bekommt, zählt nicht; die übrigen teilen sich 1 bis n (wie am Turnierrechner).
     static func platzStand(_ r: Runde, _ b: Bogen, _ i: Int) -> Platzstand {
-        let aus = r.taenze[i].ausgefallen
+        let aus = ohnePlatz(r, b, i)
         let werte = zip(r.startnummern, b.werte[i]).filter { !aus.contains($0.0) }.map(\.1)
         let n = werte.count, k = werte.filter { $0 == n }.count
         if r.mehrereLetzte && k > 1 && k < n && werte.filter({ $0 != n }).sorted() == Array(1...(n - k)) {
@@ -299,7 +325,8 @@ enum Regeln {
     static func seiten(_ r: Runde, _ i: Int) -> Int { r.istAjs || (r.istKreuze && r.kreuzzahlFest) ? heats(r, i).count : 1 }
     static func heats(_ r: Runde, _ i: Int) -> [[Int]] {
         let g = r.taenze[i].gruppen.map { $0.filter { r.startnummern.contains($0) } }.filter { !$0.isEmpty }
-        return g.isEmpty ? [r.startnummern] : g
+        let alle = g.isEmpty ? [r.startnummern] : g
+        return r.ajs?.solo == true ? alle.flatMap { $0 }.map { [$0] } : alle // Solotanz: einer nach dem anderen, gewertet wird nach jedem Auftritt
     }
 
     /// AJS: Paare, die in diesem Heat noch unbestätigt sind.

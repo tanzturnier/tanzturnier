@@ -266,6 +266,8 @@ QJsonObject DigiDienst::zustandAlsJson() const
             bj["gebiete"] = texte(b.gebiete);
             bj["punkte"] = zahlen(b.punkte);
         }
+        if (!b.lifts.empty()) // additiv 2026-12-28: „L“ je Tanz
+            bj["lifts"] = zahlen(b.lifts);
         boegen.append(bj);
     }
     // WDSF 7.23: Prüfsummen nie im Klartext, je Wertungsrichter mit seiner PIN verschlüsselt. Ohne
@@ -415,6 +417,10 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
             b.gebiete.clear();
             b.punkte.clear();
         }
+        for (const QJsonValue &z : v["lifts"].toArray())
+            b.lifts.push_back(zahlenAus(z));
+        if (b.lifts.size() > b.taenze.size())
+            b.lifts.clear();
         // Form gegen Tänze × Startnummern prüfen; Anzeige und Eintragen
         // greifen sonst ungeprüft zu.
         const bool formOk = (b.tanz >= 0 ? b.werte.size() == 1 : b.werte.size() == b.taenze.size())

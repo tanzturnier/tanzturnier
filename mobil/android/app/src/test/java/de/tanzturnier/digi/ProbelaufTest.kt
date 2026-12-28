@@ -233,7 +233,7 @@ class ProbelaufTest {
             warte("Tanz $tanz") { a.wertung?.ansicht == Ansicht.AJS && w().gezeigteRunde!!.tanz == tanz }
             if (tanz == 0) { tippe("7"); tippe(",25"); bild("ajs-tablet") }
             while (a.wertung?.ansicht == Ansicht.AJS && w().gezeigteRunde!!.tanz == tanz) {
-                while (w().feld != null && !w().kannBestaetigen) { w().ajs(800, false); w().ajs(850, true) }
+                while (w().feld != null && !w().kannBestaetigen) { w().ajsTippeGanze(8); w().ajsTippeTeil(50) }
                 laeuft(600)
                 w().bestaetige()
                 laeuft(600)
@@ -304,7 +304,7 @@ class ProbelaufTest {
         starte()
         melde(s.pins["C"]!!)
         assertEquals(1, a.wertung!!.gezeigteRunde!!.tanz)
-        a.wertung!!.ajs(750, true)
+        a.wertung!!.ajs(750)
         bild("solo-$name")
         tippe(sicht().first { it is Taste && it.text.endsWith("Aa") }.contentDescription.toString())
         bild("einstellungen-$name")

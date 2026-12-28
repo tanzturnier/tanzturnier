@@ -110,8 +110,8 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
 Details in `digitale-wertung.md`.
 - Reiter „Digis“ im Turnierfenster ist eingebunden. Die lokale Verwaltungsseite bleibt verfügbar.
 - Digi-Zustand (PINs, abgesendete Bögen) nur im Speicher. Für die WR-PIN-Liste im Druck und nach einem Neustart fehlt ein Platz im Modell bzw. in der Datei.
-- Echtbetrieb: TLS im Browser, Vorsitzenden-Funktionen, Lifts.
-- WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: Helpmarks, Remember points, mehrere Paare auf dem letzten Platz, Paar am Gerät nachtragen, zentrale Weiterschaltung der AJS-Gruppen, Vereinbarung der Prüfsummen als Ausdruck.
+- Echtbetrieb: TLS im Browser, Vorsitzenden-Funktionen, „L“ in Vor- und Zwischenrunden vom Papier (am Digi geht es seit 2026-12-28).
+- WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: Helpmarks, Remember points, Paar am Gerät nachtragen, zentrale Weiterschaltung der AJS-Gruppen, Vereinbarung der Prüfsummen als Ausdruck.
 - Echte Geräte ungeprüft.
 
 ## Antworten des Nutzers vom 2026-12-20

@@ -66,8 +66,10 @@ class Runde(n: Nachricht) {
     val kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?: 0
     /** WDSF: Bestätigen und Absenden nur mit genau der verlangten Kreuzzahl. */
     val kreuzzahlFest = n["kreuzzahlFest"] == true
-    /** WDSF 7.20: Paare, die aufgehört haben zu tanzen, teilen sich im Finale den letzten Platz. */
+    /** Paare, die aufgehört haben zu tanzen, teilen sich im Finale den letzten Platz (WDSF 7.20, TSO F I 6.7.5). */
     val mehrereLetzte = n["mehrereLetzte"] == true
+    /** DTV, in jeder Runde: Der Wertungsrichter erkennt einen Lift und wertet „L“ (TSO F I 6.7.2), siehe [Bogen.lifts]. */
+    val lift = n["lift"] == true
     val ajs = karte(n["ajs"])?.let { AjsVorgabe(it) }
     val unterschrift = n["unterschrift"] == true
     /** WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe [Bogen.merk]. */
@@ -125,6 +127,8 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     // Formation: punkte[Gebiet][Starter], -1 = offen; gebiete = Kürzel, zu denen sie gehören.
     var gebiete = listOf<String>()
     var punkte = listOf<List<Int>>()
+    /** Je Tanz die Startnummern mit „L“, aufsteigend; leer = nirgends. In der Endrunde haben sie keinen Platz, sonst bleibt ihr Kreuz, wie es ist. */
+    var lifts = listOf<List<Int>>()
     /** Merkpunkte, „Tanzindex:Startnummer“ → 1 bis [MERK_MAX]. Sie bleiben auf dem Gerät, werden nie gesendet und nie zu einem Kreuz (WDSF 7.7). */
     var merk = mapOf<String, Int>()
     var kurz = ""
@@ -138,6 +142,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     /** Etwas, das der Turnierrechner noch nicht hat. */
     val offen get() = ausstehend || (!abgesendet && revision > gesendet)
 
+    fun liftsIn(tanz: Int) = lifts.getOrElse(tanz) { emptyList() }
     fun merkpunkte(tanz: Int, nr: Int) = merk["$tanz:$nr"] ?: 0
     /** 0, 1, 2, 3 und wieder 0. */
     fun merkeWeiter(tanz: Int, nr: Int) {
@@ -155,7 +160,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
         "werte" to werte, "werte2" to werte2, "revision" to revision, "gesendet" to gesendet, "abgesendet" to abgesendet, "ausstehend" to ausstehend,
         "bestaetigt" to bestaetigt, "verworfen" to verworfen, "fest" to fest, "unterschrift" to unterschrift, "kurz" to kurz, "wdsf" to wdsf,
         "turnierId" to turnierId, "runde" to runde, "tanz" to tanz, "abdruck" to abdruck,
-    ) + (if (gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to gebiete, "punkte" to punkte)) + if (merk.isEmpty()) emptyMap() else mapOf("merk" to merk)
+    ) + (if (gebiete.isEmpty()) emptyMap() else mapOf("gebiete" to gebiete, "punkte" to punkte)) + (if (lifts.isEmpty()) emptyMap() else mapOf("lifts" to lifts)) + if (merk.isEmpty()) emptyMap() else mapOf("merk" to merk)
 
     companion object {
         const val MERK_MAX = 3
@@ -170,6 +175,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
             unterschrift = tafel(n["unterschrift"])
             gebiete = liste(n["gebiete"]).map { wort(it) }
             punkte = tafel(n["punkte"])
+            lifts = tafel(n["lifts"])
             merk = karte(n["merk"]).orEmpty().mapNotNull { (k, x) -> zahl(x)?.let { k to it } }.toMap()
             kurz = wort(n["kurz"])
             wdsf = zahl(n["wdsf"])
@@ -209,6 +215,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
             val passt = neu.passtZu(r)
             werte = if (passt) neu.werte else leer.werte // ohne Bogen schickt der Rechner bei AJS eine leere Zeile
             werte2 = if (passt && neu.werte2.isNotEmpty()) neu.werte2 else leer.werte2
+            lifts = if (passt) neu.lifts else emptyList()
             revision = sRevision
             gesendet = sRevision
             // Der Rechner schickt Punkte nur, wenn sie zu den Gebieten der Runde gehören.
@@ -250,9 +257,30 @@ object Regeln {
 
     fun kreuzStand(r: Runde, b: Bogen, i: Int) = Kreuzstand(b.werte[i].count { it == 1 }, r.kreuzvorgabe)
 
-    /** Ausgefallene bekommen keinen Platz; die übrigen teilen sich 1 bis n (wie am Turnierrechner). */
+    /** Wer im Finale in diesem Tanz keinen Platz bekommt: ausgefallen oder mit „L“ gewertet. */
+    fun ohnePlatz(r: Runde, b: Bogen, i: Int): Set<Int> = r.taenze[i].ausgefallen + b.liftsIn(i)
+    /**
+     * „L“ setzen oder zurücknehmen. In der Endrunde gibt das Paar seinen Platz frei, wer dahinter lag, rückt auf:
+     * Die Reihenfolge des Wertungsrichters bleibt. Kreuze ändert „L“ nicht.
+     */
+    fun wechsleLift(r: Runde, b: Bogen, i: Int, nr: Int) {
+        if (!r.lift || nr !in r.startnummern || nr in r.taenze[i].ausgefallen) return
+        val neu = nr !in b.liftsIn(i)
+        val lifts = r.taenze.indices.map { t -> b.liftsIn(t).let { if (t != i) it else if (neu) (it + nr).sorted() else it - nr } }
+        b.lifts = if (lifts.all { it.isEmpty() }) emptyList() else lifts
+        if (!r.istPlaetze || !neu) return
+        val w = b.werte[i]
+        val platz = w[r.spalte(nr)]
+        w[r.spalte(nr)] = 0
+        if (platz > 0) for (s in w.indices) if (w[s] > platz) w[s]--
+        val n = r.startnummern.size - ohnePlatz(r, b, i).size
+        val frei = w.none { it == n } // sonst wäre der letzte Platz unbemerkt doppelt
+        for (s in w.indices) if (w[s] > n) w[s] = if (frei) n else 0
+    }
+
+    /** Wer keinen Platz bekommt, zählt nicht; die übrigen teilen sich 1 bis n (wie am Turnierrechner). */
     fun platzStand(r: Runde, b: Bogen, i: Int): Platzstand {
-        val aus = r.taenze[i].ausgefallen
+        val aus = ohnePlatz(r, b, i)
         val werte = b.werte[i].filterIndexed { s, _ -> r.startnummern[s] !in aus }
         val alle = 1..r.startnummern.size
         val n = werte.size
@@ -273,6 +301,7 @@ object Regeln {
     fun seiten(r: Runde, i: Int) = if (r.istAjs || (r.istKreuze && r.kreuzzahlFest)) heats(r, i).size else 1
     fun heats(r: Runde, i: Int): List<List<Int>> =
         r.taenze[i].gruppen.map { g -> g.filter { it in r.startnummern } }.filter { it.isNotEmpty() }.ifEmpty { listOf(r.startnummern) }
+            .let { if (r.ajs?.solo == true) it.flatten().map { nr -> listOf(nr) } else it } // Solotanz: einer nach dem anderen, gewertet wird nach jedem Auftritt
 
     /** AJS: Paare, die in diesem Heat noch unbestätigt sind. */
     fun ajsHeatOffen(r: Runde, b: Bogen, heat: List<Int>) = heat.any { it !in r.taenze[0].ausgefallen && b.fest.getOrElse(r.spalte(it)) { 0 } == 0 }

@@ -4452,6 +4452,22 @@ Chairperson’s password:</translation>
         <translation>%1 No. %2: %3→%4</translation>
     </message>
     <message>
+        <source>%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift. Disqualifikation Pflicht (TSO F I 6.7.2).</source>
+        <translation>%1, No. %2: %3 of %4 adjudicators mark a lift. Disqualification mandatory (TSO F I 6.7.2).</translation>
+    </message>
+    <message>
+        <source>%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift.</source>
+        <translation>%1, No. %2: %3 of %4 adjudicators mark a lift.</translation>
+    </message>
+    <message>
+        <source>%1 Nr. %2: L</source>
+        <translation>%1 No. %2: L</translation>
+    </message>
+    <message>
+        <source>%1 Nr. %2: L zurückgenommen</source>
+        <translation>%1 No. %2: L withdrawn</translation>
+    </message>
+    <message>
         <source>keine Zelle geändert</source>
         <translation>no cell changed</translation>
     </message>

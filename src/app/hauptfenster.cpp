@@ -612,8 +612,16 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             return effektiveTaenze(*t, *r) == b.taenze && ajsBogenStehtImModell(*r, b);
         if (r->startnummern != b.startnummern || effektiveTaenze(*t, *r) != b.taenze
             || r->wertungen.size() != b.werte.size()
-            || !std::ranges::count(r->erfassteZettel, b.wertungsrichterId)
-            || std::ranges::any_of(r->lifts, [&](const auto &l) { return l.wertungsrichterId == b.wertungsrichterId; }))
+            || !std::ranges::count(r->erfassteZettel, b.wertungsrichterId))
+            return false;
+        std::set<std::pair<std::string, int>> liftsImModell, liftsAufDemBogen;
+        for (const auto &l : r->lifts)
+            if (l.wertungsrichterId == b.wertungsrichterId)
+                liftsImModell.emplace(l.tanz, l.startnummer);
+        for (size_t d = 0; d < b.lifts.size() && d < b.taenze.size(); ++d)
+            for (int nr : b.lifts[d])
+                liftsAufDemBogen.emplace(b.taenze[d], nr);
+        if (liftsImModell != liftsAufDemBogen)
             return false;
         const auto &ids = effektiveWertungsrichter(*t, *r);
         const size_t j = std::find(ids.begin(), ids.end(), b.wertungsrichterId) - ids.begin();

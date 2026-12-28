@@ -35,7 +35,7 @@ class AblaufTest {
     private fun tastaturOffen() = shadowOf(app.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).isSoftInputVisible
     private fun dialog() = ShadowAlertDialog.getLatestDialog() as AlertDialog
 
-    private fun starte() = Robolectric.buildActivity(MainActivity::class.java).setup().windowFocusChanged(true).get().also { laeuft() }
+    private fun starte(geduld: Long? = null) = Robolectric.buildActivity(MainActivity::class.java).also { c -> geduld?.let { c.get().geduld = it } }.setup().windowFocusChanged(true).get().also { laeuft() }
 
     private fun tippe(a: MainActivity, mal: Int, x: Float = 10f) {
         repeat(mal) {
@@ -94,12 +94,12 @@ class AblaufTest {
         stumm.close()
     }
 
-    /** Sucht noch, 30 Sekunden vergeblich, gefunden, Verbindung weg: Die Startseite sagt jedes Mal, woran es liegt. */
+    /** Sucht noch, 3 Sekunden vergeblich, gefunden, Verbindung weg: Die Startseite sagt jedes Mal, woran es liegt. */
     @Test fun startseiteSagtObEinTurnierrechnerDaIst() {
-        val a = starte()
+        val a = starte(10_000)
         fun sagt(vararg x: Int) = assertTrue("${texte(a)}", texte(a).containsAll(x.map { app.getString(it) }))
         sagt(R.string.sucht, R.string.noch_keiner)
-        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(33))
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11))
         sagt(R.string.kein_rechner, R.string.suche_weiter, R.string.nicht_gefunden)
         val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
         a.zentrale.gefunden(r, SystemClock.elapsedRealtime())

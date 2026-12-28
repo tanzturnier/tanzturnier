@@ -4471,10 +4471,8 @@ bool AblaufSeite::setzeWertung(int zeile, int tanz, int spalte, int wert)
     const bool platzrunde = istPlatzierungsrunde(*r);
     vermerkeKorrektur(*t, t->ablauf.runde, jetzt(), wertungsfeld(*m_k.v, *t, *r, spalte, tanz, zeile),
                       platzrunde ? platzwertText(lift ? -1 : feld) : kreuzText(feld > 0), platzrunde ? platzwertText(wert) : kreuzText(wert > 0));
-    lifts.erase(std::remove_if(lifts.begin(), lifts.end(),
-                               [&](const Liftwertung &l) { return l.startnummer == nr && l.tanz == name && l.wertungsrichterId == wrId; }),
-                lifts.end());
-    if (platzrunde) {
+    if (platzrunde) { // in Vor- und Zwischenrunden steht „L“ vom Digi neben dem Kreuz und bleibt
+        std::erase_if(lifts, [&](const Liftwertung &l) { return l.startnummer == nr && l.tanz == name && l.wertungsrichterId == wrId; });
         feld = std::max(0, wert);
         if (wert < 0)
             lifts.push_back({nr, name, wrId});

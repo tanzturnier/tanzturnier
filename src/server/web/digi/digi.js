@@ -45,6 +45,8 @@ const TEXTE = {
     ajsWert: "Wert",
     heatVon: "Gruppe {0} von {1}",
     heatBestaetigen: "Gruppe bestätigen",
+    soloVon: "Nr. {0}, Auftritt {1} von {2}",
+    soloBestaetigen: "Nr. {0} bestätigen",
     bestaetigenAbsenden: "Bestätigen und absenden",
     nurPraesentation: "Nur Presentation werten, nicht die Choreographie.",
     jetztBestaetigen: "Jetzt bestätigen",
@@ -70,6 +72,13 @@ const TEXTE = {
     soloTanz: "erst solo, dann in der Gruppe: eine Wertung",
     mehrereLetzte: "Platz {0} für {1} Paare: nur, wenn sie aufgehört haben zu tanzen.",
     platzFehlt: "Platz {0} fehlt",
+    lift: "Lift",
+    liftWerten: "Lift werten",
+    liftPlaetzeText: "Paar mit Lift antippen. Es bekommt „L“ statt eines Platzes und zählt damit als Letztes, die übrigen teilen sich die Plätze davor.",
+    liftKreuzeText: "Paar mit Lift antippen. „L“ geht an die Turnierleitung, die Kreuze bleiben, wie sie sind.",
+    liftZeile: "Lift, zählt als letzter Platz",
+    liftBei: "Lift: {0}",
+    liftTaste: "Nr. {0}, Lift",
     zumStart: "Start",
     abschluss: "Abschluss",
     paareInGruppen: "{0} Paare in {1} Gruppen",
@@ -179,6 +188,8 @@ const TEXTE = {
     ajsWert: "Score",
     heatVon: "Heat {0} of {1}",
     heatBestaetigen: "Confirm heat",
+    soloVon: "No. {0}, performance {1} of {2}",
+    soloBestaetigen: "Confirm no. {0}",
     bestaetigenAbsenden: "Confirm and submit",
     nurPraesentation: "Judge presentation only, not choreography.",
     jetztBestaetigen: "Confirm now",
@@ -204,6 +215,13 @@ const TEXTE = {
     soloTanz: "solo first, then as a group: one mark",
     mehrereLetzte: "Place {0} for {1} couples: only if they have stopped dancing.",
     platzFehlt: "Place {0} missing",
+    lift: "Lift",
+    liftWerten: "Mark a lift",
+    liftPlaetzeText: "Tap the couple with a lift. It gets “L” instead of a place and counts as last, the others share the places before it.",
+    liftKreuzeText: "Tap the couple with a lift. “L” goes to the tournament office, the marks stay as they are.",
+    liftZeile: "Lift, counts as last place",
+    liftBei: "Lift: {0}",
+    liftTaste: "No. {0}, lift",
     zumStart: "Start",
     abschluss: "Finish",
     paareInGruppen: "{0} couples in {1} heats",
@@ -382,6 +400,7 @@ const Z = {
   hinweise: {},           // Freigabe-ID → Textschlüssel (korrektur, rundeGeaendert, anderesGeraet)
   heat: 0,                // Kreuzrunde: angezeigte Gruppe des Tanzes
   ajsWahl: null,          // {freigabe, nr, zweiter}: Feld, in das die AJS-Tastatur schreibt
+  ajsGanze: {},           // ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
   punkte: null,           // Formation: Freigabe-ID, deren Punkteingabe offen ist
   punktwahl: null,        // {freigabe, nr, gebiet}: Feld, in das die Punkttastatur schreibt
   uhren: {},              // Freigabe-ID → Ende des Countdowns (performance.now)
@@ -706,10 +725,11 @@ async function abgleich() {
         b.werte = s.werte; b.revision = s.revision; b.gesendet = s.revision;
         if (s.werte2) b.werte2 = s.werte2;
         if (runde.gebiete) { b.gebiete = s.punkte ? gebietsliste(runde) : []; b.punkte = s.punkte || []; }
+        b.lifts = s.lifts || [];
         if (s.fest) b.fest = s.fest;
       }
       if (s && Number(s.verworfen || 0) > Number(b.verworfen || 0) && !b.ausstehend) {
-        b.werte = s.werte; b.werte2 = s.werte2 || []; b.fest = [];
+        b.werte = s.werte; b.werte2 = s.werte2 || []; b.fest = []; b.lifts = s.lifts || [];
         if (runde.gebiete) { b.gebiete = []; b.punkte = []; }
         b.revision = s.revision; b.gesendet = s.revision; b.verworfen = s.verworfen;
       }
@@ -746,7 +766,7 @@ async function sendeAb(runde, b) {
   const a = await api("POST", "/api/digi/v1/runde/" + encodeURIComponent(runde.freigabe) + "/absenden",
                       { revision: b.revision, werte: b.werte, werte2: b.werte2, verworfen: b.verworfen,
                         bestaetigt: !!b.bestaetigt, fest: b.fest || [], unterschrift: b.unterschrift || [],
-                        gebiete: runde.gebiete ? b.gebiete : undefined, punkte: runde.gebiete ? b.punkte : undefined });
+                        gebiete: runde.gebiete ? b.gebiete : undefined, punkte: runde.gebiete ? b.punkte : undefined, lifts: runde.lift ? b.lifts || [] : undefined });
   if (a.netz) return false;
   if (a.status === 401) { sitzungVerloren(a); return false; }
   // Nicht angenommen, aber auch nicht abgelehnt: Die Abgabe bleibt ausstehend.
@@ -766,7 +786,7 @@ async function sendeAb(runde, b) {
   } else if (a.status === 409 && a.json.fehler === "entwurf_verworfen") {
     neu.abgesendet = false; neu.ausstehend = false; neu.werte = runde.art === "ajs" ? [runde.startnummern.map(() => -1)] : runde.taenze.map(() => runde.startnummern.map(() => 0));
     neu.werte2 = runde.art === "ajs" && runde.ajs && runde.ajs.solo ? [runde.startnummern.map(() => -1)] : [];
-    neu.verworfen = Number(neu.verworfen || 0) + 1; neu.fest = [];
+    neu.verworfen = Number(neu.verworfen || 0) + 1; neu.fest = []; neu.lifts = [];
     if (runde.gebiete) { neu.gebiete = []; neu.punkte = []; }
   } else if (a.status === 409 && a.json.fehler === "warnung") {
     const eigene = abweichungen(runde, neu);
@@ -802,7 +822,7 @@ async function sendeEntwurf(runde) {
       if (b.abgesendet || b.ausstehend || b.revision <= b.gesendet) break;
       const e = await api("PUT", "/api/digi/v1/runde/" + encodeURIComponent(runde.freigabe) + "/entwurf",
                           { revision: b.revision, werte: b.werte, werte2: b.werte2, verworfen: b.verworfen, fest: b.fest || [],
-                            gebiete: runde.gebiete ? b.gebiete : undefined, punkte: runde.gebiete ? b.punkte : undefined });
+                            gebiete: runde.gebiete ? b.gebiete : undefined, punkte: runde.gebiete ? b.punkte : undefined, lifts: runde.lift ? b.lifts || [] : undefined });
       if (Z.sitzung !== sitzung) return;
       if (e.status === 401) { sitzungVerloren(e); return; }
       if (e.status === 409 && e.json.fehler === "tanz_bestaetigt") { // Stand des Turnierrechners gilt
@@ -892,16 +912,33 @@ function kreuzStand(runde, werte) {
   const v = runde.kreuzvorgabe || 0;
   return { n, v, ok: v ? n === v : n > 0, abweichend: v ? n !== v : false };
 }
-function platzStand(runde, alle, i) {
-  // Ausgefallene bekommen keinen Platz; die übrigen teilen sich 1 bis n (wie am Server).
-  const aus = new Set(runde.taenze[i].ausgefallen || []);
+// „L“ für einen Lift (DTV, TSO F I 6.7.2): b.lifts[Tanz] = Startnummern, aufsteigend; [] = nirgends.
+// In der Endrunde haben sie keinen Platz, sonst bleibt ihr Kreuz, wie es ist.
+function liftsIn(b, i) { return (b.lifts || [])[i] || []; }
+// Setzen oder zurücknehmen. In der Endrunde gibt das Paar seinen Platz frei, wer dahinter lag, rückt auf.
+function wechsleLift(runde, b, i, nr) {
+  if (!runde.lift || !runde.startnummern.includes(nr) || (runde.taenze[i].ausgefallen || []).includes(nr)) return b;
+  const neu = !liftsIn(b, i).includes(nr);
+  const lifts = runde.taenze.map((_, t) => (t !== i ? liftsIn(b, t) : neu ? liftsIn(b, t).concat(nr).sort((x, y) => x - y) : liftsIn(b, t).filter((x) => x !== nr)));
+  b.lifts = lifts.some((l) => l.length) ? lifts : [];
+  if (runde.art !== "plaetze" || !neu) return b;
+  const w = b.werte[i], s = runde.startnummern.indexOf(nr), platz = w[s];
+  w[s] = 0;
+  if (platz > 0) w.forEach((p, k) => { if (p > platz) w[k] = p - 1; });
+  const n = platzStand(runde, w, i, b).n, frei = !w.includes(n); // sonst wäre der letzte Platz unbemerkt doppelt
+  w.forEach((p, k) => { if (p > n) w[k] = frei ? n : 0; });
+  return b;
+}
+function platzStand(runde, alle, i, b) {
+  // Wer ausgefallen ist oder „L“ hat, bekommt keinen Platz; die übrigen teilen sich 1 bis n (wie am Server).
+  const aus = new Set((runde.taenze[i].ausgefallen || []).concat(liftsIn(b || {}, i)));
   const werte = alle.filter((p, s) => !aus.has(runde.startnummern[s]));
   const n = werte.length;
   const zaehl = new Array(runde.startnummern.length + 1).fill(0);
   werte.forEach((p) => { if (p > 0) zaehl[p] += 1; });
   const doppelt = [], fehlt = [];
   for (let p = 1; p < zaehl.length; ++p) { if (zaehl[p] > 1) doppelt.push(p); if (p <= n && zaehl[p] === 0) fehlt.push(p); }
-  // WDSF 7.20: Wer aufgehört hat zu tanzen, teilt sich den letzten Platz; die übrigen haben 1 bis zu ihrer Zahl.
+  // WDSF 7.20, TSO F I 6.7.5: Wer aufgehört hat zu tanzen, teilt sich den letzten Platz; die übrigen haben 1 bis zu ihrer Zahl.
   const k = zaehl[n];
   const letzte = runde.mehrereLetzte && k > 1 && k < n && doppelt.length === 1 && fehlt.length === k - 1 && fehlt.every((p) => p > n - k) ? k : 0;
   return { n, vergeben: werte.filter((p) => p > 0).length, doppelt: letzte ? [] : doppelt, fehlt: letzte ? [] : fehlt, letzte,
@@ -909,7 +946,7 @@ function platzStand(runde, alle, i) {
 }
 function tanzOk(runde, b, i) {
   if (runde.art === "ajs") return ajsStand(runde, b).fehlend === 0;
-  return runde.art === "plaetze" ? platzStand(runde, b.werte[i], i).ok : kreuzStand(runde, b.werte[i]).ok;
+  return runde.art === "plaetze" ? platzStand(runde, b.werte[i], i, b).ok : kreuzStand(runde, b.werte[i]).ok;
 }
 
 // Was dem Absenden entgegensteht, als Texte (Plätze doppelt/fehlend, AJS-Werte offen).
@@ -920,7 +957,7 @@ function maengel(runde, b) {
     if (n) liste.push(t("ajsFehlend", n));
   } else if (runde.art === "plaetze") {
     runde.taenze.forEach((tz, i) => {
-      const st = platzStand(runde, b.werte[i], i);
+      const st = platzStand(runde, b.werte[i], i, b);
       st.doppelt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzDoppelt", p)));
       st.fehlt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzFehlt", p)));
     });
@@ -938,9 +975,9 @@ function kreuzabweichungen(runde, b) {
   });
   return liste;
 }
-// Tänze mit mehreren Paaren auf dem letzten Platz (nur WDSF): zulässig, aber nur mit Rückfrage.
+// Tänze mit mehreren Paaren auf dem letzten Platz: zulässig, aber nur mit Rückfrage.
 function geteilteLetzte(runde, b) {
-  return runde.taenze.map((tz, i) => [tz, platzStand(runde, b.werte[i], i)]).filter(([, st]) => st.letzte)
+  return runde.taenze.map((tz, i) => [tz, platzStand(runde, b.werte[i], i, b)]).filter(([, st]) => st.letzte)
     .map(([tz, st]) => bezeichne(tz, "name") + ": " + t("mehrereLetzte", st.n, st.letzte));
 }
 function abweichungen(runde, b) {
@@ -970,7 +1007,8 @@ function offenerTanz(runde, b, ab) {
 // Gruppen (Heats) des Tanzes; bei AJS sind bestätigte Paare fest.
 function heats(runde, i) {
   const alle = ((runde.taenze[i] && runde.taenze[i].gruppen) || []).map((g) => g.filter((nr) => runde.startnummern.includes(nr))).filter((g) => g.length);
-  return alle.length ? alle : [runde.startnummern];
+  const g = alle.length ? alle : [runde.startnummern];
+  return runde.ajs && runde.ajs.solo ? g.flat().map((nr) => [nr]) : g; // Solotanz: einer nach dem anderen, gewertet wird nach jedem Auftritt
 }
 function ajsAusgefallen(runde) { return new Set((runde.taenze[0] && runde.taenze[0].ausgefallen) || []); }
 // Laufender AJS-Heat: der erste, in dem noch ein Paar unbestätigt ist; -1 = alle bestätigt.
@@ -1286,7 +1324,7 @@ function ansichtStart(runde, b) {
   box.appendChild(el("p", "start-runde", bezeichne(runde, "rundenName")));
   const paare = runde.startnummern.length, gruppen = heats(runde, 0).length;
   box.appendChild(el("p", "", runde.starter ? t("starter", paare, bezeichne(runde, "starter")) : gruppen > 1 ? t("paareInGruppen", paare, gruppen) : t("paare", paare)));
-  if (runde.art === "plaetze") box.appendChild(el("p", "", t("plaetzeBis", platzStand(runde, b.werte[0], 0).n)));
+  if (runde.art === "plaetze") box.appendChild(el("p", "", t("plaetzeBis", platzStand(runde, b.werte[0], 0, b).n)));
   else if (runde.kreuzvorgabe) box.appendChild(el("p", "", t("kreuzeOhneVorgabe", runde.kreuzvorgabe)));
   if (Z.wr) {
     const wr = el("div", "start-wr");
@@ -1315,20 +1353,43 @@ function komponentenText(runde, i) { return ((runde.ajs.komponentenNamen || [])[
 function setzeAjs(runde, feld, wert) {
   const neu = bogenVon(runde);
   (feld.zweiter ? neu.werte2 : neu.werte)[0][runde.startnummern.indexOf(feld.nr)] = wert;
+  delete Z.ajsGanze[ajsFeldname(runde, feld)];
   geaendert(runde, neu);
   return neu;
 }
+function ajsFeldname(runde, feld) { return runde.freigabe + ":" + feld.nr + (feld.zweiter ? "b" : "a"); }
+// Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt.
+function ajsGanze(runde, b, feld) {
+  const v = ajsWertVon(runde, b, feld), z = Z.ajsGanze[ajsFeldname(runde, feld)];
+  return v >= 0 ? Math.floor(v / 100) : z === undefined ? -1 : z;
+}
+// Erster Tipp: Der Bruchteil ist nie vorbelegt, bis er getippt ist, fehlt der Wert. Nur wo es keine Wahl gibt (10),
+// steht er gleich fest; dann ist das Ergebnis der Bogen, sonst null.
+function ajsTippeGanze(runde, feld, z) {
+  const b = bogenVon(runde), a = runde.ajs;
+  if (z === ajsGanze(runde, b, feld)) return null;
+  const teile = ajsTeile(a).filter((x) => z * 100 + x >= a.min && z * 100 + x <= a.max);
+  if (teile.length === 1) return setzeAjs(runde, feld, z * 100 + teile[0]);
+  if (ajsWertVon(runde, b, feld) >= 0) setzeAjs(runde, feld, -1);
+  Z.ajsGanze[ajsFeldname(runde, feld)] = z;
+  return null;
+}
+// „7,–“, solange nach der ganzen Zahl der Bruchteil fehlt.
+function ajsText(runde, b, feld) {
+  const v = ajsWertVon(runde, b, feld), z = ajsGanze(runde, b, feld);
+  return v < 0 && z >= 0 ? z + t("komma") + "–" : ajsZahl(v);
+}
 // Säule mit den Werten eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil.
-function ajsSaeule(runde, b, feld, beiGanzer, beiFertig) {
+function ajsSaeule(runde, b, feld, beiFertig) {
   const saeule = el("div", "saeule");
   saeule.setAttribute("role", "group");
   saeule.setAttribute("aria-label", t("nr", feld.nr) + ", " + komponentenText(runde, feld.zweiter ? 1 : 0));
   const a = runde.ajs, teile = ajsTeile(a), wert = ajsWertVon(runde, b, feld);
   const nummer = el("div", "saeule-nr" + (wert < 0 ? "" : " fertig"), feld.nr);
-  if (a.solo) nummer.appendChild(el("small", "", komponentenText(runde, feld.zweiter ? 1 : 0)));
+  if (a.solo) nummer.appendChild(el("small", "", komponentenText(runde, feld.zweiter ? 1 : 0) + "\u2002" + ajsText(runde, b, feld)));
   saeule.appendChild(nummer);
-  const taste = (text, ziel, an, danach) => {
-    const k = knopf(text, "taste" + (an ? " an" : ""), () => danach(setzeAjs(runde, feld, ziel)));
+  const taste = (text, ziel, an, tu) => {
+    const k = knopf(text, "taste" + (an ? " an" : ""), tu || (() => beiFertig(setzeAjs(runde, feld, ziel))));
     k.disabled = ziel < a.min || ziel > a.max;
     k.setAttribute("aria-label", t("ajsTaste", ajsZahl(ziel)));
     k.setAttribute("aria-pressed", an ? "true" : "false");
@@ -1337,17 +1398,17 @@ function ajsSaeule(runde, b, feld, beiGanzer, beiFertig) {
   const tasten = el("div", "saeule-tasten");
   if (teile.length) {
     const ganze = el("div", "ganze"), rest = el("div", "teile");
-    const g = wert < 0 ? -1 : Math.floor(wert / 100);
-    for (let z = Math.floor(a.max / 100); z >= Math.ceil(a.min / 100); --z) ganze.appendChild(taste(z, z * 100, z === g, beiGanzer));
+    const g = ajsGanze(runde, b, feld);
+    for (let z = Math.floor(a.max / 100); z >= Math.ceil(a.min / 100); --z) ganze.appendChild(taste(z, z * 100, z === g, () => { const neu = ajsTippeGanze(runde, feld, z); if (neu) beiFertig(neu); else zeichne(); }));
     for (const teil of teile.slice().reverse()) {
-      const k = taste(t("komma") + String(teil).padStart(2, "0"), (g < 0 ? 0 : g * 100) + teil, g >= 0 && wert % 100 === teil, beiFertig);
+      const k = taste(t("komma") + String(teil).padStart(2, "0"), (g < 0 ? 0 : g * 100) + teil, wert >= 0 && wert % 100 === teil);
       if (g < 0) k.disabled = true;
       rest.appendChild(k);
     }
     tasten.append(ganze, rest);
   } else { // ungewöhnliches Raster: jeden Wert einzeln
     const alle = el("div", "alle"), schritt = Math.max(1, a.schritt || 1);
-    for (let w = a.min + Math.floor((a.max - a.min) / schritt) * schritt; w >= a.min; w -= schritt) alle.appendChild(taste(ajsZahl(w), w, w === wert, beiFertig));
+    for (let w = a.min + Math.floor((a.max - a.min) / schritt) * schritt; w >= a.min; w -= schritt) alle.appendChild(taste(ajsZahl(w), w, w === wert));
     tasten.appendChild(alle);
   }
   saeule.appendChild(tasten);
@@ -1363,7 +1424,7 @@ function passeSaeuleEin() {
     platz.style.setProperty("--frei", Math.floor(window.innerHeight - oben - unten - 8) + "px");
   });
 }
-// Quer auf dem Tablet hat jedes Feld seine eigene Säule, sonst gibt es Kacheln und eine Säule für die gewählte.
+// Quer auf dem Tablet und im Solotanz hat jedes Feld seine eigene Säule, sonst gibt es Kacheln und eine Säule für die gewählte.
 function ajsNebeneinander(felder) { return window.innerWidth >= 900 && window.innerHeight >= 560 && felder * 76 + 300 <= window.innerWidth; }
 function ansichtAjs(runde, b, h) {
   const box = el("div", "ajs");
@@ -1385,8 +1446,9 @@ function ansichtAjs(runde, b, h) {
   }
   if (runde.ajs.nurPraesentation) komponenten.lastChild.appendChild(el("em", "", t("nurPraesentation")));
   // Mit Gruppen zählt die Zeile die noch tanzenden Paare dieser Gruppe.
-  const angaben = tanzangaben(runde, 0, alle.length > 1 ? heat : null);
-  if (alle.length > 1) angaben.textContent = t("heatVon", h + 1, alle.length) + ", " + angaben.textContent;
+  const solo = runde.ajs.solo;
+  const angaben = solo ? el("p", "angaben", t("soloVon", heat[0], h + 1, alle.length)) : tanzangaben(runde, 0, alle.length > 1 ? heat : null);
+  if (!solo && alle.length > 1) angaben.textContent = t("heatVon", h + 1, alle.length) + ", " + angaben.textContent;
 
   const offen = ajsOffen(runde, b, heat);
   const passt = Z.ajsWahl && Z.ajsWahl.freigabe === runde.freigabe && heat.includes(Z.ajsWahl.nr) && !aus.has(Z.ajsWahl.nr) && (!Z.ajsWahl.zweiter || runde.ajs.solo);
@@ -1396,7 +1458,7 @@ function ansichtAjs(runde, b, h) {
   const letzter = h === alle.length - 1 || alle.slice(h + 1).every((g) => g.every((nr) => aus.has(nr) || (b.fest || [])[runde.startnummern.indexOf(nr)]));
   const zaehler = el("div", "zaehler " + (offen.length ? "" : "gut"), offen.length ? t("ajsFehlend", offen.length) : "✓");
   // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.
-  const ok = knopf(t(letzter && !runde.unterschrift ? "bestaetigenAbsenden" : "heatBestaetigen"), "knopf haupt", () => {
+  const ok = knopf(letzter && !runde.unterschrift ? t("bestaetigenAbsenden") : solo ? t("soloBestaetigen", heat[0]) : t("heatBestaetigen"), "knopf haupt", () => {
     if (!tippFrei()) return;
     const neu = bogenVon(runde);
     neu.fest = runde.startnummern.map((nr, i) => ((neu.fest || [])[i] || heat.includes(nr) ? 1 : 0));
@@ -1413,8 +1475,8 @@ function ansichtAjs(runde, b, h) {
     box.classList.add("nebeneinander");
     const seite = el("aside", "ajs-seite");
     seite.append(komponenten, angaben, uhr, zaehler, ok);
-    const saeulen = el("div", "saeulen saeulenplatz");
-    for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne(), () => zeichne()));
+    const saeulen = el("div", "saeulen saeulenplatz" + (solo ? " solo" : ""));
+    for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne()));
     box.append(seite, saeulen);
     for (const nr of heat) if (aus.has(nr)) seite.insertBefore(el("p", "hinweis", t("nr", nr) + ": " + t("ausgefallen")), zaehler);
     fuss(null);
@@ -1422,20 +1484,27 @@ function ansichtAjs(runde, b, h) {
   }
 
   box.append(komponenten, angaben, uhr);
+  if (solo) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+    const saeulen = el("div", "saeulen saeulenplatz solo");
+    for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne()));
+    box.appendChild(saeulen);
+    fuss([zaehler, ok]);
+    return box;
+  }
   const flaeche = el("div", "ajs-flaeche");
-  const liste = el("div", "ajs-kacheln" + (runde.ajs.solo ? " solo" : ""));
+  const liste = el("div", "ajs-kacheln");
   for (const nr of heat) {
     const kachel = el("div", "ajs-kachel" + (aus.has(nr) ? " aus" : Z.ajsWahl.nr === nr ? " gewaehlt" : ""));
     kachel.appendChild(el("div", "nr", nr));
     if (aus.has(nr)) kachel.appendChild(el("span", "hinweis", t("ausgefallen")));
-    else for (let w = 0; w < anzahl; ++w) {
-      const feld = { freigabe: runde.freigabe, nr, zweiter: w === 1 };
+    else {
+      const feld = { freigabe: runde.freigabe, nr, zweiter: false };
       const v = ajsWertVon(runde, b, feld);
-      const an = Z.ajsWahl.nr === nr && !!Z.ajsWahl.zweiter === (w === 1);
-      const k = knopf(ajsZahl(v), "ajs-wert" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.ajsWahl = feld; zeichne(); });
-      k.setAttribute("aria-label", t("nr", nr) + ", " + komponentenText(runde, w) + ": " + ajsZahl(v));
+      const an = Z.ajsWahl.nr === nr;
+      const k = knopf(ajsText(runde, b, feld), "ajs-wert" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.ajsWahl = feld; zeichne(); });
+      k.setAttribute("aria-label", t("nr", nr) + ", " + komponentenText(runde, 0) + ": " + ajsText(runde, b, feld));
       k.setAttribute("aria-pressed", an ? "true" : "false");
-      if (!w) kachel.querySelector(".nr").addEventListener("click", () => { Z.ajsWahl = feld; zeichne(); });
+      kachel.querySelector(".nr").addEventListener("click", () => { Z.ajsWahl = feld; zeichne(); });
       kachel.appendChild(k);
     }
     liste.appendChild(kachel);
@@ -1449,7 +1518,7 @@ function ansichtAjs(runde, b, h) {
     zeichne();
   };
   const platz = el("div", "saeulenplatz");
-  platz.appendChild(ajsSaeule(runde, b, wahl, () => zeichne(), weiter));
+  platz.appendChild(ajsSaeule(runde, b, wahl, weiter));
   flaeche.append(liste, platz);
   box.appendChild(flaeche);
   fuss([zaehler, ok]);
@@ -1575,6 +1644,33 @@ function merkfeld(runde, b, i, nr) {
   k.setAttribute("aria-label", t("merkpunktTaste", nr, n));
   return k;
 }
+// Lift werten: die Paare zum Antippen, noch ein Tipp nimmt „L“ zurück.
+function liftKnopf(runde, i) {
+  return knopf(t("liftWerten"), "knopf klein lift-werten", () => {
+    const frei = performance.now() + DIALOG_SPERRE_MS;
+    const raster = el("div", "nummern"), aus = runde.taenze[i].ausgefallen || [];
+    for (const nr of runde.startnummern.filter((x) => !aus.includes(x)).sort((x, y) => x - y)) {
+      const kachel = el("div", "kachel lift");
+      const zeige = () => {
+        const an = liftsIn(bogenVon(runde), i).includes(nr);
+        kachel.classList.toggle("an", an);
+        k.setAttribute("aria-pressed", an ? "true" : "false");
+      };
+      const k = knopf(nr, "nummer", () => {
+        const b = bogenVon(runde);
+        if (performance.now() < frei || b.abgesendet || b.ausstehend || istFest(runde, b, i)) return;
+        geaendert(runde, wechsleLift(runde, b, i, nr));
+        zeige();
+        zeichne();
+      });
+      k.setAttribute("aria-label", t("liftTaste", nr));
+      kachel.appendChild(k);
+      zeige();
+      raster.appendChild(kachel);
+    }
+    zeigeDialog(t("liftWerten"), [el("p", "", t(runde.art === "plaetze" ? "liftPlaetzeText" : "liftKreuzeText")), raster], [[t("fertig"), "knopf haupt breit", () => {}]]);
+  });
+}
 // Fehlendes Paar melden (WDSF 7.21).
 function paarFehltKnopf(runde) {
   return knopf(t("paarFehlt"), "knopf klein paar-fehlt", () => {
@@ -1625,6 +1721,7 @@ function ansichtKreuze(runde, b) {
         zeichne();
       });
       k.setAttribute("aria-pressed", an ? "true" : "false");
+      if (liftsIn(b, i).includes(nr)) { k.appendChild(el("small", "", t("lift"))); k.setAttribute("aria-label", t("liftTaste", nr)); }
       if (aus && !an) k.disabled = true; // ein schon gesetztes Kreuz darf weg und neu vergeben werden
       kachel.appendChild(k);
       if (summen && !aus) kachel.appendChild(el("div", "punktzahl", summen[s]));
@@ -1634,6 +1731,7 @@ function ansichtKreuze(runde, b) {
     box.appendChild(raster);
   });
   if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
+  if (runde.lift) box.appendChild(liftKnopf(runde, i));
   if (runde.paarMelden) box.appendChild(paarFehltKnopf(runde));
   fussNavigation(runde, zaehlleiste(runde, b, i), seiten);
   return box;
@@ -1664,19 +1762,20 @@ function zaehlleiste(runde, b, i) {
 function ansichtPlaetze(runde, b) {
   const box = el("div", "platzliste");
   const i = Z.tanz;
-  const st = platzStand(runde, b.werte[i], i);
+  const st = platzStand(runde, b.werte[i], i, b);
   const n = st.n;
-  const aus = new Set(runde.taenze[i].ausgefallen || []);
-  const vergeben = new Set(b.werte[i].filter((p, s) => p > 0 && !aus.has(runde.startnummern[s])));
-  if (runde.mehrereLetzte) vergeben.delete(n); // WDSF 7.20: den letzten Platz können sich mehrere teilen
+  const aus = new Set(runde.taenze[i].ausgefallen || []), lifts = liftsIn(b, i);
+  const vergeben = new Set(b.werte[i].filter((p, s) => p > 0 && !aus.has(runde.startnummern[s]) && !lifts.includes(runde.startnummern[s])));
+  if (runde.mehrereLetzte) vergeben.delete(n); // den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben
   const summen = runde.gebiete ? punktsummen(runde, b) : null;
   for (const nr of runde.startnummern.slice().sort((x, y) => x - y)) {
     const s = runde.startnummern.indexOf(nr);
-    const eigener = b.werte[i][s];
+    const eigener = b.werte[i][s] > n ? 0 : b.werte[i][s]; // den Platz gibt es seit einem Ausfall nicht mehr
     const zeile = el("div", "platzzeile" + (eigener && !aus.has(nr) && st.doppelt.includes(eigener) ? " doppelt" : ""));
     const links = el("div", "nr", nr);
     zeile.appendChild(links);
     if (aus.has(nr)) { zeile.classList.add("aus"); zeile.appendChild(el("span", "hinweis", t("ausgefallen"))); box.appendChild(zeile); continue; }
+    if (lifts.includes(nr)) { zeile.classList.add("lift"); zeile.appendChild(el("strong", "", t("liftZeile"))); box.appendChild(zeile); continue; }
     if (summen) links.appendChild(el("small", "punktzahl", summen[s]));
     if (runde.merkpunkte) links.appendChild(merkfeld(runde, b, i, nr));
     const knoepfe = el("div", "platzknoepfe");
@@ -1699,6 +1798,7 @@ function ansichtPlaetze(runde, b) {
     box.appendChild(zeile);
   }
   if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
+  if (runde.lift) box.appendChild(liftKnopf(runde, i));
   const leiste = el("div", "zaehlleiste");
   leiste.setAttribute("role", "status");
   const stand = el("div", st.ok ? "gut" : st.doppelt.length ? "fehler" : "");
@@ -1745,7 +1845,7 @@ function frageBestaetigen(runde) {
     return;
   }
   const punkte = punktmaengel(runde, bogenVon(runde));
-  const letzte = runde.art === "plaetze" && platzStand(runde, bogenVon(runde).werte[i], i).letzte;
+  const letzte = runde.art === "plaetze" && platzStand(runde, bogenVon(runde).werte[i], i, bogenVon(runde)).letzte;
   if (punkte.length || letzte) {
     const ul = el("ul");
     abweichungen(runde, bogenVon(runde)).forEach((x) => ul.appendChild(el("li", "", x)));
@@ -1783,7 +1883,7 @@ function tanzliste(runde, b, waehle) {
     if (runde.art === "ajs") {
       const st = ajsStand(runde, b); klasse = st.fertig ? "gut" : "fehler"; stand = st.fertig ? "" : t("ajsFehlend", st.fehlend);
     } else if (runde.art === "plaetze") {
-      const st = platzStand(runde, b.werte[i], i);
+      const st = platzStand(runde, b.werte[i], i, b);
       klasse = st.ok ? "gut" : st.vergeben ? "fehler" : "";
       stand = st.ok ? "" : st.vergeben ? t("plaetzeOffen", st.vergeben, st.n) : t("offen");
     } else {
@@ -1793,7 +1893,9 @@ function tanzliste(runde, b, waehle) {
     }
     const zeile = el("tr", klasse + (fest ? " fest" : ""));
     zeile.appendChild(el("td", "", bezeichne(tz, "name")));
-    zeile.appendChild(el("td", "stand", (fest ? "✓ " : "") + (stand || t(fest ? "bestaetigt" : "plaetzeVoll"))));
+    const feld = el("td", "stand", (fest ? "✓ " : "") + (stand || t(fest ? "bestaetigt" : "plaetzeVoll")));
+    if (liftsIn(b, i).length) feld.appendChild(el("small", "", t("liftBei", liftsIn(b, i).join(", "))));
+    zeile.appendChild(feld);
     zeile.appendChild(el("td", "pfeil", fest ? "" : "›"));
     if (!fest) zeile.addEventListener("click", () => waehle(i));
     koerper.appendChild(zeile);

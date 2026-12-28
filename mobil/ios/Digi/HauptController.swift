@@ -23,7 +23,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private struct Anzeige: Equatable { let b: Startbild, ip: String, vergeblich: Bool, training: Bool, dunkel: Bool, em: CGFloat, flaeche: CGSize }
     private var gezeigt: Anzeige?      // steht gerade auf der Startseite
     private var ohneRechnerAb: Double? // seit wann kein Turnierrechner verbunden ist
-    var geduld = 30.0                  // Sekunden, dann heißt es „Kein Turnierrechner gefunden“
+    var geduld = 3.0                   // Sekunden, dann heißt es „Kein Turnierrechner gefunden“
     private var tastaturFaellig = false // das PIN-Feld ist neu da, die Tastatur noch nicht
     private var meldungstext = ""
     private var meldungFehler = false

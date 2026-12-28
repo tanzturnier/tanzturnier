@@ -255,7 +255,7 @@ private slots:
             QVERIFY(d.bindeGeraet(1, "Wertungsgerät 1", "Testleitung", &bindFehler));
             QVERIFY(bindFehler.isEmpty());
             QCOMPARE(d.speichereEntwurf(sitzung1, freigabe, {{"werte", werte({{1, 1, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}})},
-                                                             {"revision", 2}})
+                                                             {"revision", 2}, {"lifts", werte({{}, {12}})}})
                          .status,
                      200);
             // Entprellt: spätestens nach ~1 s auf Platte.
@@ -289,8 +289,9 @@ private slots:
         const DigiBogen *b1 = d.bogen(7, 0, 1);
         QVERIFY(b1 && !b1->abgesendet && b1->revision == 2 && b1->geraet == "Tablet-1");
         QCOMPARE(b1->werte, (std::vector<std::vector<int>>{{1, 1, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}}));
+        QCOMPARE(b1->lifts, (std::vector<std::vector<int>>{{}, {12}}));
         const DigiBogen *b2 = d.bogen(7, 0, 2);
-        QVERIFY(b2 && b2->abgesendet && b2->revision == 4);
+        QVERIFY(b2 && b2->abgesendet && b2->revision == 4 && b2->lifts.empty());
         QCOMPARE(d.veranstaltung().turniere[0].runden[0].erfassteZettel, std::vector<int>{2});
         // Sitzung übersteht den Neustart: das Gerät arbeitet ohne neue Anmeldung weiter.
         const auto auftrag = d.auftrag(sitzung1, -1, -1);

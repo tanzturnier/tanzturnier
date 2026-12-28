@@ -75,7 +75,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
             w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
-            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
+            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
             w.restBisRueckkehr != null, w.hatNaechste, w.meldung, w.pin.isEmpty(),
         )
         if (neu != bau) { bau = neu; baue(r) }
@@ -221,7 +221,14 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         fun rest() = LinearLayout.LayoutParams(0, WRAP, 1f)
         val links = if (aufBuehne) stand else if (quer) zeile(turnier to rest(), runde to rechts(), titel to rechts(1.2), wer to rechts(1.2), stand to rechts())
         else spalte(*listOfNotNull(r?.let { zeile(turnier to rest(), runde to rechts()) }, titel, zeile(wer to rest(), stand to rechts())).toTypedArray())
-        return zeile(links to rest(), wr to LinearLayout.LayoutParams(s.e(if (quer) 4.0 else 3.6), WRAP).apply { leftMargin = s.e(0.7) }).apply {
+        // Üben darf jederzeit aufhören, werten nicht.
+        val ende = if (!w.training) null else Taste(context, s, RUND, 1.2, if (quer) 2.6 else 3.4).apply {
+            text = "✕"
+            contentDescription = t("trainingBeenden")
+            if (aufBuehne) faerbe(s.glas, s.glasrand, s.tinte) else faerbe(Color.TRANSPARENT, 0x73ffffff, s.aufKopf)
+            setOnClickListener { w.trainingBeenden() }
+        }
+        return zeile(*listOfNotNull(links to rest(), ende?.let { it to LinearLayout.LayoutParams(s.e(if (quer) 3.2 else 3.0), WRAP).apply { leftMargin = s.e(0.7) } }, wr to LinearLayout.LayoutParams(s.e(if (quer) 4.0 else 3.6), WRAP).apply { leftMargin = s.e(0.7) }).toTypedArray()).apply {
             setPadding(s.r(2.0), s.r(if (quer) 0.5 else 1.0), s.r(2.0), s.r(if (quer) 0.5 else 1.0))
         }
     }
@@ -345,7 +352,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                     (if (st.n == 0 && !fest) t("offen") else if (st.v > 0) t("kreuze", st.n, st.v) else t("kreuzeOhneVorgabe", st.n)) to if (st.ok) s.gut else if (st.n > 0) s.warn else s.leise
                 }
             }
-            listenzeile(text(name(tz), GRAD_TEXT, s.tinte), text((if (fest && farbe == s.gut) "✓ " else "") + stand.ifEmpty { t(if (fest) "bestaetigt" else "plaetzeVoll") }, GRAD_TEXT, farbe, true), if (fest) null else ({ w.waehleTanz(i) }))
+            listenzeile(text(name(tz), GRAD_TEXT, s.tinte), text((if (fest && farbe == s.gut) "✓ " else "") + stand.ifEmpty { t(if (fest) "bestaetigt" else "plaetzeVoll") } + b.liftsIn(i).let { if (it.isEmpty()) "" else "\n" + t("liftBei", it.joinToString(", ")) }, GRAD_TEXT, farbe, true), if (fest) null else ({ w.waehleTanz(i) }))
         }
     }
 
@@ -402,9 +409,14 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val raster = Raster(context, 0, maxOf(nummernbreite(r, probe, 0.0), s.e(if (gross) 6.0 else if (r.startnummern.size <= 24) 4.4 else 3.4)), -s.strich) // große Felder, solange es nicht ums Rollen geht
             for (nr in gruppe) {
                 val fehlt = nr in aus
-                val k = feld(if (gross) 2.0 else GRAD_GROSS, if (gross) 4.9 else 3.4).apply { text = "$nr"; eckzeichen = "✕"; setOnClickListener { w.kreuz(nr) } }
+                val k = feld(if (gross) 2.0 else GRAD_GROSS, if (gross) 4.9 else 3.4).apply { text = "$nr"; maxLines = 2; eckzeichen = "✕"; setOnClickListener { w.kreuz(nr) } }
                 if (fehlt) { k.paintFlags = k.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG; k.contentDescription = "$nr, ${t("ausgefallen")}" }
                 else if (r.gebiete.isNotEmpty()) immer += { k.contentDescription = nummerntext(r, nr) }
+                if (r.lift && !fehlt) immer += {
+                    val lift = nr in w.bogen(r).liftsIn(i)
+                    if (lift) k.beschrifte("$nr", t("lift")) else k.beschrifte("$nr")
+                    k.contentDescription = if (lift) t("liftTaste", nr) else null
+                }
                 immer += { k.waehle(an(nr)); k.frei(!fehlt || an(nr)) } // ein schon gesetztes Kreuz darf weg und neu vergeben werden
                 val kachel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
                 kachel.addView(k, LinearLayout.LayoutParams(MATCH, WRAP, 1f))
@@ -416,9 +428,12 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             dazu(raster, if (alle.size > 1) 0.0 else 0.5) // ohne Band braucht das Raster Abstand nach oben
         }
         if (r.merkpunkte) leise(t("merkpunkte"))
+        if (r.lift) liftknopf()
         if (r.paarMelden) dazu(zeile(knopf(t("paarFehlt"), NORMAL) { w.paarFehlt() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
         navigation(r, zaehlleiste(r, i), seiten)
     }
+
+    private fun liftknopf() = dazu(zeile(knopf(t("liftWerten"), NORMAL) { w.liftWerten() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
 
     /** Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz). */
     private fun zaehlleiste(r: Runde, i: Int): View {
@@ -454,6 +469,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private fun plaetze(r: Runde) {
         val i = w.tanz
         val aus = r.taenze[i].ausgefallen
+        val lifts = w.bogen(r).liftsIn(i)
         fun stand() = Regeln.platzStand(r, w.bogen(r), i)
         val n = stand().n
         val gross = weit && !quer
@@ -472,16 +488,22 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 dazu(linie())
                 continue
             }
+            if (nr in lifts) {
+                zeile.addView(text(t("liftZeile"), GRAD_TEXT, s.tinte, true))
+                dazu(zeile)
+                dazu(linie())
+                continue
+            }
             if (r.gebiete.isNotEmpty()) links.addView(mitte(text("", GRAD_KLEIN, s.leise, true)).apply { immer += { text = punktsumme(r, nr); contentDescription = t("punkteSumme", text) } })
             if (r.merkpunkte) links.addView(merktaste(r, nr, 1.8, Color.TRANSPARENT), LinearLayout.LayoutParams(MATCH, WRAP))
             // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen.
             val knoepfe = Raster(context, if (n <= 8) n else (n + 1) / 2, 0, -s.strich)
-            fun eigener() = w.bogen(r).werte[i][r.spalte(nr)]
+            fun eigener() = w.bogen(r).werte[i][r.spalte(nr)].let { if (it > n) 0 else it } // den Platz gibt es seit einem Ausfall nicht mehr
             for (p in 1..n) {
                 val k = feld(1.4, 3.6).apply { contentDescription = t("nrPlatz", nr, p); setOnClickListener { w.platz(nr, p) } }
                 immer += {
                     val an = eigener() == p
-                    // WDSF 7.20: Den letzten Platz können sich mehrere teilen.
+                    // Den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben.
                     val vergeben = !(r.mehrereLetzte && p == n) && r.startnummern.any { it !in aus && w.bogen(r).werte[i][r.spalte(it)] == p }
                     val frei = an || (eigener() == 0 && !vergeben)
                     k.beschrifte(if (frei) "$p" else "")
@@ -498,6 +520,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         dazu(linie())
         (inhalt.getChildAt(inhalt.childCount - 1).layoutParams as LinearLayout.LayoutParams).topMargin = -s.strich // auch unten nur eine Linie
         if (r.merkpunkte) leise(t("merkpunkte"))
+        if (r.lift) liftknopf()
         val zaehler = zaehler {
             val st = stand()
             Zaehler(if (st.ok) t("plaetzeVoll") else t("plaetzeOffen", st.vergeben, st.n), if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte, st.doppelt.joinToString(", ") { t("platzDoppelt", it) })
@@ -644,7 +667,10 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private fun komponente(a: AjsVorgabe, i: Int) = a.komponenten.getOrNull(i)?.joinToString(" + ") { it.kuerzel }?.ifEmpty { null } ?: t("ajsWert")
     private fun ajsWert(r: Runde, f: AjsFeld) = (if (f.zweiter) w.bogen(r).werte2 else w.bogen(r).werte)[0][r.spalte(f.nr)]
 
-    /** Links die Felder, rechts die Säule für das gewählte. Quer auf dem Tablet hat jedes Feld seine eigene Säule. */
+    /** „7,–“, solange nach der ganzen Zahl der Bruchteil fehlt. */
+    private fun ajsText(r: Runde, f: AjsFeld): String = ajsWert(r, f).let { v -> if (v < 0 && w.ajsGanze(f) >= 0) "${w.ajsGanze(f)}${t("komma")}–" else zahl(v) }
+
+    /** Links die Felder, rechts die Säule für das gewählte. Quer auf dem Tablet und im Solotanz hat jedes Feld seine eigene Säule. */
     private fun ajs(r: Runde) {
         val a = r.ajs ?: return
         val alle = Regeln.heats(r, 0)
@@ -664,7 +690,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         }
         dazu(Raster(context, if (nebeneinander) 1 else anzahl, 0, s.e(0.3)).apply { baender.forEach { addView(it) } })
         val uhr = uhr()
-        val paare = angaben(r, 0, if (alle.size > 1) t("heatVon", w.heat + 1, alle.size) else null, heat)
+        val paare = if (a.solo) text(t("soloVon", heat[0], w.heat + 1, alle.size), 0.95, s.leise).also { dazu(it) }
+        else angaben(r, 0, if (alle.size > 1) t("heatVon", w.heat + 1, alle.size) else null, heat)
         // Handy quer teilen sich Zahl der Paare und Restzeit eine Zeile, sonst ist die Säule unten abgeschnitten.
         if (quer) {
             inhalt.removeView(paare)
@@ -673,7 +700,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
         val stand = zaehler { Regeln.ajsOffen(r, w.bogen(r), heat).size.let { if (it > 0) Zaehler(t("ajsFehlend", it), s.tinte, "") else Zaehler("✓", s.gut, "") } }
         // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.
-        val ok = knopf(t(if (w.letzterHeat && !r.unterschrift) "bestaetigenAbsenden" else "heatBestaetigen"), HAUPT) { w.bestaetige() }
+        val ok = knopf(if (w.letzterHeat && !r.unterschrift) t("bestaetigenAbsenden") else if (a.solo) t("soloBestaetigen", heat[0]) else t("heatBestaetigen"), HAUPT) { w.bestaetige() }
         immer += { ok.frei(w.kannBestaetigen) }
         val rand = inhalt.paddingLeft
 
@@ -694,6 +721,14 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
         inhalt.setPadding(rand, s.e(if (quer) 0.25 else 0.5), rand, s.e(0.3))
         aussen.addView(begrenze(inhalt), LinearLayout.LayoutParams(MATCH, WRAP))
+        if (a.solo) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+            aussen.addView(begrenze(LinearLayout(context).apply {
+                setPadding(rand, 0, rand, s.e(if (quer) 0.2 else 0.4))
+                felder.forEachIndexed { i, f -> addView(saeule(r, a, true) { f }, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = s.e(0.6) }) }
+            }, MATCH), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            fussknoepfe(stand.apply { setPadding(s.e(0.4), 0, 0, 0) }, ok)
+            return
+        }
         val gross = weit && !quer
         val liste = Raster(context, 0, maxOf(nummernbreite(r, text("", 1.5, s.tinte, true), 0.0), s.e((if (gross) 6.0 else 4.0) * anzahl)), -s.strich)
         for (nr in heat) {
@@ -717,8 +752,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                         immer += {
                             val v = ajsWert(r, f)
                             val an = w.feld == f
-                            k.beschrifte(zahl(v))
-                            k.contentDescription = "${t("nr", nr)}, ${komponente(a, i)}: ${zahl(v)}"
+                            k.beschrifte(ajsText(r, f))
+                            k.contentDescription = "${t("nr", nr)}, ${komponente(a, i)}: ${ajsText(r, f)}"
                             k.faerbe(if (an) s.marke else s.papier, s.linie, if (an) s.aufMarke else if (v < 0) s.leise else s.akzent, an)
                             if (an && !war) k.post { rolle?.zeige(kachel) } // das gewählte Feld darf nicht verdeckt sein
                             war = an
@@ -771,7 +806,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     /** Die Werte eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil; der springt zum nächsten offenen Feld. */
     private fun saeule(r: Runde, a: AjsVorgabe, eigene: Boolean, feld: () -> AjsFeld?): View {
         fun wert() = feld()?.let { ajsWert(r, it) } ?: -1
-        fun setze(v: Int, weiter: Boolean) { feld()?.let { if (eigene) w.waehleFeld(it); w.ajs(v, weiter) } }
+        fun ganze() = feld()?.let { w.ajsGanze(it) } ?: -1
+        fun setze(tu: () -> Unit) { feld()?.let { if (eigene) w.waehleFeld(it); tu() } }
         fun taste(aufschrift: String, rest: Boolean, ziel: () -> Int, an: () -> Boolean, geht: () -> Boolean = { true }, tu: () -> Unit) = feld(if (eigene) 1.1 else 1.2, 0.0).apply {
             text = aufschrift
             setOnClickListener { tu() }
@@ -788,7 +824,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val nummer = mitte(text("", if (eigene) 1.2 else 1.35, s.tinte, true)).apply { setPadding(0, s.e(0.2), 0, s.e(0.2)); maxLines = 2 }
             immer += {
                 val f = feld()
-                val x = f?.nr?.toString().orEmpty() + if (f != null && a.solo) (if (eigene) "\n" else "  ") + komponente(a, if (f.zweiter) 1 else 0) else ""
+                val x = f?.nr?.toString().orEmpty() + if (f != null && a.solo) "\n${komponente(a, if (f.zweiter) 1 else 0)}  ${ajsText(r, f)}" else ""
                 nummer.text = SpannableString(x).apply { f?.let { setSpan(RelativeSizeSpan(0.65f), "${it.nr}".length, length, 0) } }
                 val fertig = eigene && wert() >= 0
                 nummer.background = s.flaeche(if (!eigene) s.marke else if (fertig) s.akzent else s.band, s.linie)
@@ -799,15 +835,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         fun dazu(v: View, gewicht: Float) = saeule.addView(v, LinearLayout.LayoutParams(MATCH, 0, gewicht).apply { if (saeule.childCount > 0) topMargin = -s.strich })
         val teile = Regeln.ajsTeile(a)
         if (teile.isEmpty()) { // ungewöhnliches Raster: jeden Wert einzeln
-            val werte = (a.min..a.max step maxOf(1, a.schritt)).reversed().map { v -> taste(zahl(v), false, { v }, { v == wert() }) { setze(v, true) }.apply { minHeight = s.e(2.6); minimumHeight = s.e(2.6) } }
+            val werte = (a.min..a.max step maxOf(1, a.schritt)).reversed().map { v -> taste(zahl(v), false, { v }, { v == wert() }) { setze { w.ajs(v) } }.apply { minHeight = s.e(2.6); minimumHeight = s.e(2.6) } }
             dazu(ScrollView(context).apply { addView(Raster(context, 1, 0, -s.strich).apply { werte.forEach { addView(it) } }) }, 1f)
             return saeule
         }
-        val ganze = (a.max / 100 downTo (a.min + 99) / 100).map { z -> taste("$z", false, { z * 100 }, { wert() >= 0 && wert() / 100 == z }) { setze(z * 100, false) } }
+        val ganze = (a.max / 100 downTo (a.min + 99) / 100).map { z -> taste("$z", false, { z * 100 }, { ganze() == z }) { setze { w.ajsTippeGanze(z) } } }
         val rest = teile.reversed().map { teil ->
-            taste(t("komma") + "$teil".padStart(2, '0'), true, { maxOf(0, wert()) / 100 * 100 + teil }, { wert() >= 0 && wert() % 100 == teil }, { wert() >= 0 }) { if (wert() >= 0) setze(wert() / 100 * 100 + teil, true) }
+            taste(t("komma") + "$teil".padStart(2, '0'), true, { maxOf(0, ganze()) * 100 + teil }, { wert() >= 0 && wert() % 100 == teil }, { ganze() >= 0 }) { setze { w.ajsTippeTeil(teil) } }
         }
-        if (eigene) { dazu(fuelle(ganze, 1), ganze.size.toFloat()); dazu(fuelle(rest, 1), rest.size.toFloat()) }
+        if (eigene && !a.solo) { dazu(fuelle(ganze, 1), ganze.size.toFloat()); dazu(fuelle(rest, 1), rest.size.toFloat()) }
         else dazu(LinearLayout(context).apply {
             val spalten = if (hoch < 700) 2 else 1 // sonst sind zehn Tasten übereinander zu flach
             addView(fuelle(ganze, spalten), LinearLayout.LayoutParams(0, MATCH, spalten.toFloat()))
@@ -844,13 +880,23 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     fun frage(f: Rueckfrage) {
         dialogbau = {
             val zeilen = f.zeilen.map { text(t(it), GRAD_TEXT, s.tinte) }
-            val tasten = listOfNotNull(f.nummer?.let { ziffern(it) })
+            val tasten = listOfNotNull(f.nummer?.let { ziffern(it) }, f.paare?.let { paarwahl(it) })
             zeigeDialog(t(f.titel), if (flach) tasten + zeilen else zeilen + tasten, f.knoepfe.map { k ->
                 Dialogknopf(t(k.text), when (k.art) { Rueckfrage.Art.HAUPT -> HAUPT; Rueckfrage.Art.NORMAL -> NORMAL; Rueckfrage.Art.GEFAHR -> GEFAHR }, k.tu)
             })
         }
         dialogAb = SystemClock.elapsedRealtime() + DIALOGSPERRE_MS
         if (bau.isNotEmpty()) dialogbau?.invoke()
+    }
+
+    private fun paarwahl(p: Paarwahl): View = Raster(context, 0, s.e(4.4), -s.strich).apply {
+        for (nr in p.nummern) addView(Taste(context, s, 0.0, GRAD_GROSS, 3.4, true).apply {
+            text = "$nr"
+            eckzeichen = "L"
+            contentDescription = t("liftTaste", nr)
+            waehle(p.an(nr))
+            setOnClickListener { if (SystemClock.elapsedRealtime() >= dialogAb) { p.tippe(nr); waehle(p.an(nr)) } }
+        })
     }
 
     /** Eigene Ziffern statt der Bildschirmtastatur: Sie verschiebt nichts und verdeckt keinen Knopf. */

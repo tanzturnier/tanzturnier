@@ -112,6 +112,9 @@ struct DigiBogen {
     // -1 = offen; `gebiete` nennt die Zeilen. Leer = Runde ohne Gebiete oder Gerät ohne Punkteingabe.
     std::vector<std::string> gebiete;
     std::vector<std::vector<int>> punkte;
+    // „L“ je Tanz (additiv 2026-12-28, TSO F I 6.7.2): Startnummern aufsteigend. In der Endrunde haben diese
+    // Paare keinen Platz (0), in Vor- und Zwischenrunden ändert L die Kreuze nicht. Leer = kein Lift.
+    std::vector<std::vector<int>> lifts;
     int wdsfPruefsumme = -1;        // 0..9999 beim Absenden, -1 = keine (AJS: erst mit dem letzten Tanz)
 };
 
@@ -451,7 +454,9 @@ private:
                              const std::vector<std::vector<int>> &punkte, const std::vector<int> &werte) const;
     bool leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *werte,
                    QString *fehler) const;
-    int fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte) const;
+    int fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte, const std::vector<std::vector<int>> &lifts) const;
+    bool liftErlaubt(const DigiFreigabe &f) const;
+    bool leseLifts(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *lifts) const;
     bool istEndrunde(const DigiFreigabe &f) const;
     int kreuzvorgabe(const DigiFreigabe &f) const;
     // WDSF-Turnier (Zertifizierung 7.18): nur genau die Vorgabe gilt, solange noch so viele Paare tanzen.

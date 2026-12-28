@@ -45,10 +45,12 @@ class TrainingTest {
     }
 
     private fun oeffneUebersicht() {
-        a = Robolectric.buildActivity(MainActivity::class.java).setup().windowFocusChanged(true).get()
-        warte(1)
+        val c = Robolectric.buildActivity(MainActivity::class.java)
+        assertEquals("nach 3 Sekunden", 3_000L, c.get().geduld)
+        c.get().geduld = 10_000 // setup() lässt die Uhr schon einige Sekunden laufen
+        a = c.setup().windowFocusChanged(true).get()
         assertNull("erst nach vergeblicher Suche", taste("Trainingsmodus"))
-        warte(33)
+        warte(11)
         bild("start")
         tippe("Trainingsmodus")
     }
@@ -69,7 +71,7 @@ class TrainingTest {
             Ansicht.PLAETZE -> { if (r.gebiete.isEmpty()) r.startnummern.forEachIndexed { i, nr -> if (b.werte[w.tanz][i] != i + 1) { if (b.werte[w.tanz][i] > 0) w.platz(nr, b.werte[w.tanz][i]); w.platz(nr, i + 1) } }; w.bestaetige() }
             Ansicht.AJS -> {
                 val heat = Regeln.heats(r, 0)[w.heat]
-                while (Regeln.ajsOffen(r, b, heat).isNotEmpty()) w.ajs(725, true)
+                while (Regeln.ajsOffen(r, b, heat).isNotEmpty()) w.ajs(725)
                 w.bestaetige()
             }
             Ansicht.UEBERSICHT -> {
@@ -143,6 +145,56 @@ class TrainingTest {
         turnierrechner(listOf(mapOf("name" to "Hgr S Standard", "flaeche" to "A")))
         assertTrue("${texte()}", texte().contains("Hgr S Standard"))
         assertNull(taste("‹ Startseite"))
+    }
+
+    /** „✕“ im Kopf: mitten in der Übung aufhören, nach Rückfrage. */
+    @Test fun uebungAbbrechen() {
+        oeffneUebersicht()
+        for (x in uebungen) {
+            tippe(x.name)
+            warte(1)
+            val w = a.wertung!!
+            tippe("✕")
+            warte(1)
+            tippe("Weiter üben")
+            warte(1)
+            assertSame("weiter in derselben Übung", w, a.wertung)
+            tippe("✕")
+            warte(1)
+            bild("abbrechen")
+            tippe("Training beenden")
+            warte(1)
+            assertNull(a.wertung)
+            uebersichtDa()
+        }
+    }
+
+    /** Lift und geteilter letzter Platz in der Übung, wie sie auf dem Schirm stehen. */
+    @Test fun liftInDerUebung() {
+        oeffneUebersicht()
+        tippe("Kreuze")
+        warte(1)
+        a.wertung!!.waehleTanz(0)
+        a.wertung!!.kreuz(12)
+        tippe("Lift werten")
+        warte(1)
+        a.wertung!!.lift(12)
+        a.wertung!!.lift(18)
+        bild("lift-frage")
+        tippe("Fertig")
+        warte(1)
+        bild("lift-kreuze")
+        assertEquals("${texte()}", 2, texte().count { it.endsWith("\nLift") })
+        tippe("✕"); warte(1); tippe("Training beenden"); warte(1)
+        tippe("Plätze")
+        warte(1)
+        val w = a.wertung!!
+        w.waehleTanz(0)
+        val nr = w.gezeigteRunde!!.startnummern
+        w.lift(nr[1])
+        warte(1)
+        bild("lift-plaetze")
+        assertTrue("${texte()}", texte().contains("Lift, zählt als letzter Platz"))
     }
 
     @Test fun turnierleitungBeendetUebung() {
