@@ -225,6 +225,7 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
     if (kopie.ausEsv)
         kopie.turnierNummer.clear();
     kopie.ausEsv = kopie.esvNachmeldung = false;
+    kopie.esvGesperrt.clear();
     kopie.ablauf.gerichtswechsel.clear();
     if (mitMeldungen) {
         for (Meldung &m : kopie.meldungen) {

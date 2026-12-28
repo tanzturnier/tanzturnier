@@ -69,13 +69,20 @@ struct EsvAbgleichbericht {
     QStringList hinweise;
     QString fehler;        // nicht leer: nichts übernommen
 };
-// Darf die Startliste noch einmal geladen werden? Leer = ja. Nur Veranstaltungen aus der ESV;
+// Darf die Startliste geladen werden? Leer = ja. Nur Veranstaltungen aus der ESV und solche mit einem
+// WDSF-Turnier, dessen Turniernummer des DTV nachgetragen ist (oder dessen WDSF-Nummer die ESV nennt);
 // nach dem finalen Meldestand nur, solange kein Turnier begonnen hat.
 QString esvAbgleichGrund(const Veranstaltung &v);
 // Überschreibt Stammdaten, Startbuch und Meldungen mit dem Stand der ESV. Stehen bleiben
 // Startnummern, Check-in, von Hand Gemeldetes und Abmeldungen im Programm (sie gehen vor);
 // begonnene Turniere behalten ihr Starterfeld.
+// WDSF-Turniere, die nicht aus der ESV stammen, werden dabei mit ihrem Turnier der ESV verknüpft
+// (esvZuordnung) und ergänzt: Uhrzeit, Startgeld, Fläche, Turnierleitung, DTV-Nummern. Starter und Offizielle,
+// die schon von der WDSF da sind, werden wiedererkannt (abgleich/personenabgleich.h), nicht doppelt angelegt.
 EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsdaten &daten);
+// Turniere der ESV → Index der noch nicht verknüpften WDSF-Turniere in `v`: gleiche Turniernummer, sonst die
+// WDSF-Nummer. Widersprechen Turnierart, Startgruppe oder WDSF-Nummer, bleibt das Turnier weg und steht in `hinweise`.
+QHash<int, int> esvZuordnung(const Veranstaltung &v, const EsvVeranstaltung &e, QStringList *hinweise = nullptr);
 // Am Vortag und an den Veranstaltungstagen fehlt der finale Meldestand.
 bool esvMeldestandFehlt(const Veranstaltung &v, const QDate &heute);
 QString esvMeldestandText(int status); // „final“, „nicht final“ …
@@ -102,6 +109,9 @@ public:
     void ladeListe();
     // Veranstaltung, Startliste und alle Lizenzträger. Fehlen nur die Lizenzträger, kommt der Rest mit Hinweis.
     void ladeDaten(int veranstaltung);
+    // Startliste zu dieser Veranstaltung. Ist sie noch keiner der ESV zugeordnet, sucht der Lader im Zeitraum
+    // die Veranstaltung, zu der eines ihrer WDSF-Turniere gehört.
+    void ladeStartliste(const Veranstaltung &v);
     void abbrechen();                  // danach kommt kein Signal mehr
 
 signals:
@@ -110,6 +120,7 @@ signals:
     void fehlgeschlagen(const QString &text);
 
 private:
+    void sucheIn(int lauf, const Veranstaltung &v, QList<int> kandidaten, const QString &letzterFehler);
     void ladeZusatz(int lauf);
     void ladeNachmelder(int lauf, QStringList arten);
 

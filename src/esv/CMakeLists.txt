@@ -7,7 +7,7 @@ add_library(esv STATIC
     versand.h
 )
 target_include_directories(esv PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(esv PUBLIC kern Qt6::Core)
+target_link_libraries(esv PUBLIC abgleich kern Qt6::Core)
 
 # ESV-Schnittstelle im Netz: lesen und senden, Fassungen 1.6.2 und 2.0.0-wip
 # (docs/schnittstelle-esv.md Abschnitt 9). Nur Qt Network, keine Oberfläche;

@@ -58,6 +58,13 @@ QString startgruppe(const std::string &s)
     static const QStringList liste = {"KinI", "KinII", "Kin",  "JunI", "JunII", "Jug",
                                       "Hgr",  "HgrII", "SenI", "SenII", "SenIII", "SenIV",
                                       "U21",  "MCI",   "MCII", "G55",  "Ls66"};
+    // Ein WDSF-Turnier führt die Startgruppe der WDSF; die ESV kennt nur ihre eigenen.
+    static const std::pair<const char *, const char *> wdsf[] = {
+        {"Juvenile I", "KinI"}, {"Juvenile II", "KinII"}, {"Junior I", "JunI"}, {"Junior II", "JunII"}, {"Youth", "Jug"}, {"Under 21", "U21"},
+        {"Adult", "Hgr"}, {"Senior I", "SenI"}, {"Senior II", "SenII"}, {"Senior III", "SenIII"}, {"Senior IV", "SenIV"}};
+    for (const auto &[name, schluessel] : wdsf)
+        if (normiert(s).compare(normiert(name), Qt::CaseInsensitive) == 0)
+            return QString::fromLatin1(schluessel);
     return suche(s, liste);
 }
 

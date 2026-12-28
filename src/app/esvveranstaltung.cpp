@@ -232,6 +232,11 @@ EsvStartlisteDialog::EsvStartlisteDialog(const Veranstaltung &v, QWidget *eltern
                                       .arg(stand.isValid() ? stand.toString(datumsmuster(QStringLiteral("dd.MM.yyyy hh:mm"))) : tr("nie"),
                                            esvMeldestandText(v.esv.status)),
                                   this);
+    if (v.esv.veranstaltung <= 0)
+        erklaerung->setText(tr("Diese Veranstaltung stammt aus der WDSF. Das Programm sucht bei der ESV die Veranstaltung, zu der ihre Turniere gehören, "
+                               "an der Turniernummer des DTV oder an der WDSF-Nummer.\n\nÜbernommen werden Meldungen, DTV-Nummern, Verein und Startbuch, "
+                               "dazu fehlende Turnierdaten. Starter und Offizielle der WDSF werden an der MIN erkannt und nur ergänzt, nicht doppelt "
+                               "angelegt. Fehlt die MIN bei der ESV, steht das unten."));
     erklaerung->setWordWrap(true);
     erklaerung->setMinimumWidth(560);
     layout->addWidget(erklaerung);
@@ -288,7 +293,7 @@ void EsvStartlisteDialog::lade()
     setzeTextrolle(m_meldung, bereit ? Farbrolle::Keine : Farbrolle::Fehler);
     m_laden->setEnabled(!bereit);
     if (bereit)
-        m_lader.ladeDaten(m_veranstaltung.esv.veranstaltung);
+        m_lader.ladeStartliste(m_veranstaltung);
 }
 
 void EsvStartlisteDialog::reject()

@@ -752,10 +752,10 @@ private slots:
         QCOMPARE(sb->partner.nachname, std::string("Muster"));
         QCOMPARE(sb->partner.wdsfId, std::string("200"));
         QCOMPARE(sb->partnerin.wdsfId, std::string("201"));
-        QCOMPARE(sb->paarId, std::string("b"));
+        QCOMPARE(sb->wdsfKennung, std::string("b"));
         QCOMPARE(sb->verein.nation, std::string("GER"));
         QCOMPARE(starterMitNummer(v, st, 7), sb);
-        QCOMPARE(starterMitNummer(v, la, 7)->paarId, std::string("a"));
+        QCOMPARE(starterMitNummer(v, la, 7)->wdsfKennung, std::string("a"));
         QCOMPARE(findeMeldung(const_cast<Turnier &>(la), 9)->anwesenheit, Anwesenheit::FehltEntschuldigt);
         // Doppelte Startnummer: das Paar ist gemeldet, mit anderer Nummer, und der Bericht sagt es.
         const QString alles = b.hinweise.join(QLatin1Char('|'));
@@ -878,12 +878,13 @@ private slots:
         };
         const auto nation = [](const QString &land) { return land == QLatin1String("Germany") ? QStringLiteral("GER") : QString(); };
 
-        // Bestand: ein Wertungsrichter ohne MIN, ein gemeldetes Paar ohne Kennungen, ein Paar nur hier.
+        // Bestand: ein Wertungsrichter, ein gemeldetes Paar mit MIN, ein Paar ohne MIN nur hier.
         Veranstaltung v;
         Wertungsrichter w;
         w.id = 1;
         w.kennung = "X";
-        w.name = "person 1"; // andere Schreibweise
+        w.name = "person 1"; // andere Schreibweise; erkannt wird nur an der MIN
+        w.wdsfId = "10090001";
         v.wertungsrichter.push_back(w);
         Starter alt;
         alt.id = 1;
@@ -892,6 +893,8 @@ private slots:
         Starter nurHier = alt;
         nurHier.id = 2;
         nurHier.partner.vorname = "Otto";
+        alt.partner.wdsfId = "100";
+        alt.partnerin.wdsfId = "101";
         v.starter = {alt, nurHier};
         Turnier t;
         t.id = 1;
@@ -933,7 +936,7 @@ private slots:
         QCOMPARE(b.ergaenzt, 1);
         QCOMPARE(b.nummernGeaendert, 1);
         QCOMPARE(v.starter[0].partner.wdsfId, std::string("100"));
-        QCOMPARE(v.starter[0].paarId, std::string("a"));
+        QCOMPARE(v.starter[0].wdsfKennung, std::string("a"));
         QCOMPARE(v.starter[0].verein.nation, std::string("GER"));
         QCOMPARE(meldungVon(turnier, 1)->startnummer, 7);
         QCOMPARE(v.starter[0].globaleNummer, 7); // einheitliche Startnummern
@@ -1107,7 +1110,7 @@ private slots:
         QCOMPARE(s->art, StarterArt::Team);
         QCOMPARE(s->teamname, std::string("Grün-Gold-Club Bremen"));
         QCOMPARE(s->musikthema, std::string("The last dance"));
-        QCOMPARE(s->paarId, std::string("1252"));
+        QCOMPARE(s->wdsfKennung, std::string("1252"));
         QVERIFY(s->partner.nachname.empty());
         // Tänzerinnen und Tänzer der Meldung; wer davon tanzt, wird je Runde aufgestellt
         QCOMPARE(s->aufstellung.size(), size_t(1));
@@ -1663,7 +1666,7 @@ private slots:
             s.id = id;
             s.partner = {vh, nh, {}, mh};
             s.partnerin = {vd, nd, {}, md};
-            s.paarId = paarId;
+            s.wdsfKennung = paarId;
             v.starter.push_back(s);
             Meldung m;
             m.starterId = id;
@@ -1704,7 +1707,7 @@ private slots:
         QCOMPARE(p.vorschlaege, 2);
 
         QCOMPARE(ergaenzeWdsfKennungen(v, p), 2);
-        QCOMPARE(v.starter[0].paarId, std::string("rls-1"));
+        QCOMPARE(v.starter[0].wdsfKennung, std::string("rls-1"));
         QCOMPARE(v.starter[1].partner.wdsfId, std::string("202"));
         QCOMPARE(v.starter[1].partnerin.wdsfId, std::string("201"));
         QCOMPARE(pruefeWdsfLizenzen(v, {}, g).vorschlaege, 0);
@@ -2050,8 +2053,9 @@ private slots:
         QVERIFY(daten.wettbewerbe.first().teilnehmer.isEmpty());
         for (const QString &anfrage : a.api.anfragen)
             QVERIFY2(!anfrage.contains(QStringLiteral("participant")), qPrintable(anfrage));
-        QVERIFY(daten.wettbewerbe.first().wettbewerb.status.isEmpty());
-        // Mit Ergebnissen holt der Lader den fehlenden Status nach: Daran hängt der Abschluss.
+        // Nur die Nummer ist bekannt: Der Lader holt den Wettbewerb dazu. Die Disziplin zeigt eine falsche Nummer, am Status hängt
+        // bei Ergebnissen der Abschluss.
+        QVERIFY(!daten.wettbewerbe.first().wettbewerb.disziplin.isEmpty());
         WdsfUebernahme was;
         was.ergebnisse = true;
         lader.ladeDaten({}, {w}, was);

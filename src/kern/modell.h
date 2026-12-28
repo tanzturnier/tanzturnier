@@ -89,7 +89,7 @@ struct Starter {
     std::string musikthema;   // nur Team: Titel der Choreografie/Musik
     Verein verein;
     int globaleNummer = 0; // 0 = keine
-    std::string paarId;    // optionale Paar-/Team-ID des Verbands
+    std::string paarId;    // optionale Paar-/Team-ID des Verbands (ESV: Starter-ID), nicht die der WDSF
     // Startbuch je Turnierart, wie geliefert (Check-in-Kontrolle, additiv 2026-12-20).
     std::vector<Startbuchstand> startbuch;
     // Equality-Paar über den DVET (additiv 2026-12-21; Datei: "zulassung": "dvet-equality").
@@ -99,6 +99,9 @@ struct Starter {
     // Nur Team (additiv 2026-12-26): Aktive und Grenzen der Aufstellung laut Startliste, -1 = keine.
     std::vector<Aktiver> aufstellung;
     int aufstellungMin = -1, aufstellungMax = -1, aufstellungAusland = -1;
+    // Paarkennung („rls-…“) oder Team-ID bei der WDSF (additiv 2026-12-28). Eigenes Feld, weil ein Starter
+    // eines WDSF-Turniers in Deutschland auch eine Starter-ID der ESV hat (`paarId`).
+    std::string wdsfKennung;
 };
 
 enum class Meldestatus { Regulaer, Nachgemeldet, Abgemeldet };
@@ -763,6 +766,9 @@ struct Turnier {
     bool ausEsv = false;
     bool esvNachmeldung = false; // Nachmeldungen laut Startliste der ESV erlaubt
     std::vector<int> trickProbe; // Starter-Ids mit Verwarnung wegen Trickbegrenzung aus der Probe (G I 8.3.1, additiv 2026-12-27)
+    // Nur WDSF-Turniere: Starter mit Startsperre laut ESV. Sie sind nicht gemeldet; die Liste verhindert, dass
+    // die Startliste der WDSF sie wieder hereinbringt (additiv 2026-12-28).
+    std::vector<Starter> esvGesperrt;
 };
 
 // Ohne Titel hieße ein Solo oder Synchro Duo Standard/Latein wie das Paarturnier

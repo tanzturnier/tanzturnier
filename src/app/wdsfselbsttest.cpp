@@ -345,7 +345,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         for (int i = 0; i < 2; ++i) {
             Starter s;
             s.id = i + 1;
-            s.paarId = i ? "rls-502" : "rls-501";
+            s.wdsfKennung = i ? "rls-502" : "rls-501";
             s.partner = {"Herr", i ? "Probe" : "Muster", {}, {}};
             s.partnerin = {"Dame", i ? "Test" : "Beispiel", {}, {}};
             v.starter.push_back(s);
@@ -408,7 +408,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                       && d.tabelle()->rowCount() == 2;
             d.suchfeld()->setText(QStringLiteral("probe"));
             suche = d.treffer()->rowCount() == 2; // das Paar und die Person
-            eingetragen = ergaenzeWdsfKennungen(v, d.pruefung()) == 2 && v.starter[0].paarId == "rls-501" && v.starter[1].paarId == "rls-502"
+            eingetragen = ergaenzeWdsfKennungen(v, d.pruefung()) == 2 && v.starter[0].wdsfKennung == "rls-501" && v.starter[1].wdsfKennung == "rls-502"
                           && v.starter[1].partner.wdsfId == "10000502" && v.starter[1].partnerin.wdsfId == "10001502";
             d.onlineWahl()->setChecked(true);
             d.pruefKnopf()->click();

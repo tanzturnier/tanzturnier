@@ -1,5 +1,7 @@
 #include "wdsfturnier.h"
 
+#include "abgleich/personenabgleich.h"
+
 #include "anzeigenamen.h"
 #include "seiten.h" // anzeigeTitel()
 #include "flaggen.h"
@@ -265,6 +267,10 @@ void WdsfTurnierDialog::aktualisiere()
 
 void WdsfTurnierDialog::sucheWettbewerbe()
 {
+    const auto wdsfGruppe = [](const QString &g) {
+        const QString w = wdsfGruppeZurDtvGruppe(g);
+        return w.isEmpty() ? g : w;
+    };
     const Turnier *t = turnier();
     const QDate tag = QDate::fromString(QString::fromStdString(t && !t->datum.empty() ? t->datum : m_v.datumVon).left(10), Qt::ISODate);
     if (!t || !tag.isValid() || !m_client.hatToken()) {
@@ -280,7 +286,7 @@ void WdsfTurnierDialog::sucheWettbewerbe()
     WdsfWettbewerbFilter f;
     f.von = f.bis = tag;
     const QString wettbewerbsart = QString::fromStdString(t->wettbewerbsart);
-    const QString art = QString::fromStdString(t->turnierart), gruppe = QString::fromStdString(t->startgruppe),
+    const QString art = QString::fromStdString(t->turnierart), gruppe = wdsfGruppe(QString::fromStdString(t->startgruppe)),
                   ort = QString::fromStdString(m_v.turnierstaette.ort);
     m_client.wettbewerbe(f, [this, wettbewerbsart, art, gruppe, ort, tag](const WdsfErgebnis<QList<WdsfWettbewerb>> &e) {
         m_liste->clear();
@@ -291,9 +297,13 @@ void WdsfTurnierDialog::sucheWettbewerbe()
         }
         // Passende zuerst: gleiche Turnierart und Startgruppe, dann gleicher Ort.
         QList<WdsfWettbewerb> l;
+        QList<WdsfWettbewerb> andereGruppe; // z. B. Startgruppe des DTV ohne Entsprechung bei der WDSF
         for (const WdsfWettbewerb &w : e.wert)
-            if (wdsfWettbewerbsart(w.disziplin) == wettbewerbsart && wdsfTurnierart(w.disziplin) == art && wdsfStartgruppe(w.altersgruppe).compare(gruppe, Qt::CaseInsensitive) == 0)
-                l << w;
+            if (wdsfWettbewerbsart(w.disziplin) == wettbewerbsart && wdsfTurnierart(w.disziplin) == art)
+                (wdsfStartgruppe(w.altersgruppe).compare(gruppe, Qt::CaseInsensitive) == 0 ? l : andereGruppe) << w;
+        const bool gruppePasst = !l.isEmpty();
+        if (!gruppePasst)
+            l = andereGruppe;
         std::stable_sort(l.begin(), l.end(), [&](const WdsfWettbewerb &a, const WdsfWettbewerb &b) {
             const bool ao = a.ort.compare(ort, Qt::CaseInsensitive) == 0, bo = b.ort.compare(ort, Qt::CaseInsensitive) == 0;
             return ao != bo ? ao : a.ort.compare(b.ort, Qt::CaseInsensitive) < 0;
@@ -315,7 +325,7 @@ void WdsfTurnierDialog::sucheWettbewerbe()
                 treffer = i;
             }
         }
-        if (nummer == 0 && (amOrt == 1 || l.size() == 1)) {
+        if (nummer == 0 && gruppePasst && (amOrt == 1 || l.size() == 1)) {
             const int i = amOrt == 1 ? treffer : 0;
             m_liste->setCurrentIndex(i + 1);
             m_nummer->setText(QString::number(l.at(i).id));

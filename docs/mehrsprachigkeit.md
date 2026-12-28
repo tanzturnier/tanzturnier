@@ -42,6 +42,7 @@ Regeln:
 
 - Eigene Fensterklassen brauchen `Q_OBJECT`, Klassen in `.cpp`-Dateien `Q_DECLARE_TR_FUNCTIONS`. Sonst sucht Qt den Text unter dem Namen der Basisklasse und findet ihn nicht. Der Test `uebersetzungskontexte` meldet solche Klassen.
 - Freie Funktionen `tr()` im Namensraum `tz` nutzen den Kontext `tz`.
+- Den Klassennamen vor `::tr(` ausschreiben, nie über `using L = …;` abkürzen: lupdate löst die Abkürzung nicht auf, der Text bleibt zur Laufzeit deutsch.
 - Texte, die in die Veranstaltungsdatei gehen, nicht übersetzen. Das gilt auch für Vermerke: Sie entstehen mit `satz()` und werden bei der Anzeige übersetzt. Tanznamen in Auswahllisten deshalb aus den Daten des Eintrags lesen, nicht aus dem angezeigten Text. Der Zeitplan speichert deshalb „Pause“ immer deutsch und übersetzt nur die Anzeige.
 - `tst_sprache` prüft, dass Übersetzungen dieselben Platzhalter (`%1` …) nennen.
 

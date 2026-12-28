@@ -62,7 +62,7 @@ const WrCheckin *wrEintrag(const Veranstaltung &v, int id, const std::string &ta
 
 bool idPasst(const Starter &s, const std::string &e)
 {
-    for (const std::string *id : {&s.partner.dtvId, &s.partner.wdsfId, &s.partnerin.dtvId, &s.partnerin.wdsfId, &s.paarId})
+    for (const std::string *id : {&s.partner.dtvId, &s.partner.wdsfId, &s.partnerin.dtvId, &s.partnerin.wdsfId, &s.paarId, &s.wdsfKennung})
         if (!id->empty() && klein(*id) == klein(e))
             return true;
     return false;

@@ -69,7 +69,7 @@ struct WdsfImportbericht {
 
 // Offizielle und Startliste eines Wettbewerbs in ein Turnier der Veranstaltung
 // übernehmen; das Turnier kann schon Wertungsrichter und Meldungen haben.
-// Bekannte Personen und Paare werden wiedererkannt (MIN, Paar-ID, sonst Name)
+// Bekannte Personen und Paare, auch die aus der ESV, werden wiedererkannt (abgleich/personenabgleich.h)
 // und nur ergänzt, nie überschrieben; niemand wird abgemeldet oder entfernt.
 // Hat das Turnier schon Runden, bleiben Wertungsgericht, Meldungen und
 // Startnummern stehen, und der Bericht nennt die Abweichungen.

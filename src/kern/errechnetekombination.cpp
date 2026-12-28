@@ -144,7 +144,7 @@ Quelle quelle(const Veranstaltung &v, const Turnier &t)
     return q;
 }
 
-// Dasselbe Paar: gleicher Eintrag der Starterliste, sonst gleiche Paar-ID oder
+// Dasselbe Paar: gleicher Eintrag der Starterliste, sonst gleiche Paar-ID, gleiche Kennung der WDSF oder
 // dieselben beiden Personen nach DTV-ID (doppelter Eintrag aus zwei Einlesevorgängen).
 bool selbesPaar(const Starter &a, const Starter &b)
 {
@@ -154,6 +154,8 @@ bool selbesPaar(const Starter &a, const Starter &b)
         return false;
     if (!a.paarId.empty() && !b.paarId.empty())
         return a.paarId == b.paarId;
+    if (!a.wdsfKennung.empty() && a.wdsfKennung == b.wdsfKennung)
+        return true;
     return !a.partner.dtvId.empty() && a.partner.dtvId == b.partner.dtvId && a.partnerin.dtvId == b.partnerin.dtvId
            && (a.art != StarterArt::Paar || !a.partnerin.dtvId.empty());
 }

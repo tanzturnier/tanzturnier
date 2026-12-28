@@ -1017,6 +1017,13 @@ QJsonObject json(const Turnier &t)
         o["ausEsv"] = true;
     if (t.esvNachmeldung)
         o["esvNachmeldung"] = true;
+    if (!t.esvGesperrt.empty()) { // additiv 2026-12-28
+        QJsonArray l;
+        for (const Starter &x : t.esvGesperrt)
+            l.append(QJsonObject{{"art", kStarterArt[static_cast<int>(x.art)]}, {"partner", json(x.partner)}, {"partnerin", json(x.partnerin)},
+                                 {"teamname", q(x.teamname)}, {"paarId", q(x.paarId)}});
+        o["esvGesperrt"] = l;
+    }
     return o;
 }
 Turnier turnier(const QJsonValue &v)
@@ -1037,6 +1044,17 @@ Turnier turnier(const QJsonValue &v)
     }
     t.ausEsv = o["ausEsv"].toBool();                 // fehlt in alten Dateien: nein
     t.esvNachmeldung = o["esvNachmeldung"].toBool(); // ebenso
+    for (const auto &e : o["esvGesperrt"].toArray()) {
+        const auto j = e.toObject();
+        Starter x;
+        x.art = static_cast<StarterArt>(index(kStarterArt, j["art"].toString(), 0));
+        x.partner = person(j["partner"]);
+        x.partnerin = person(j["partnerin"]);
+        x.teamname = s(j["teamname"]);
+        x.paarId = s(j["paarId"]);
+        x.ausEsv = true;
+        t.esvGesperrt.push_back(std::move(x));
+    }
     t.kuerzel = s(o["kuerzel"]);
     t.zulassung = s(o["zulassung"]);
     t.flaecheId = o["flaeche"].toInt();
@@ -1442,6 +1460,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["musikthema"] = q(st.musikthema);
         if (!st.paarId.empty())
             o["paarId"] = q(st.paarId);
+        if (!st.wdsfKennung.empty()) // additiv 2026-12-28
+            o["wdsfKennung"] = q(st.wdsfKennung);
         if (st.zulassung == Startzulassung::DvetEquality) // Equality-Paar (additiv 2026-12-21)
             o["zulassung"] = QStringLiteral("dvet-equality");
         if (!st.startbuch.empty()) { // Startbuch wie geliefert (additiv 2026-12-20)
@@ -1772,6 +1792,10 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         st.verein = verein(j["club"]);
         st.globaleNummer = j["globaleNummer"].toInt();
         st.paarId = s(j["paarId"]);
+        st.wdsfKennung = s(j["wdsfKennung"]);
+        // Dateien vor dem 2026-12-28 führen die Paarkennung der WDSF als Paar-ID.
+        if (st.wdsfKennung.empty() && (st.paarId.starts_with("rls-") || st.paarId.starts_with("wdsf-")))
+            st.wdsfKennung = std::exchange(st.paarId, {});
         if (j["zulassung"].toString() == QLatin1String("dvet-equality"))
             st.zulassung = Startzulassung::DvetEquality;
         for (const auto &b : j["startbuch"].toArray()) {

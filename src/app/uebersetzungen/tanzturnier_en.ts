@@ -2,541 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_GB" sourcelanguage="de_DE">
 <context>
-    <name></name>
-    <message>
-        <source>%1: Das Turnier läuft schon; die Chairperson bleibt, wie sie ist (WDSF: %2).</source>
-        <translation>%1: the competition has already started; the chairperson stays as it is (WDSF: %2).</translation>
-    </message>
-    <message>
-        <source>%1: Das Turnier läuft schon; das Wertungsgericht bleibt, wie es ist. Die WDSF nennt: %2.</source>
-        <translation>%1: the competition has already started; the panel stays as it is. The WDSF lists: %2.</translation>
-    </message>
-    <message>
-        <source>%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.</source>
-        <translation>%1: %2 has number %3 at the WDSF, %4 in the program; not changed.</translation>
-    </message>
-    <message>
-        <source>%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.</source>
-        <translation>%1: number %2 of %3 is already taken; the couple has number %4.</translation>
-    </message>
-    <message>
-        <source>%1: „%2“ ist kein Team und wurde nicht übernommen.</source>
-        <translation>%1: “%2” is not a team and was not imported.</translation>
-    </message>
-    <message>
-        <source>%1: Team „%2“ nicht übernommen.</source>
-        <translation>%1: team “%2” not imported.</translation>
-    </message>
-    <message>
-        <source>%1: Das Turnier läuft schon; nicht nachgemeldet: %2.</source>
-        <translation>%1: the competition has already started; not entered: %2.</translation>
-    </message>
-    <message>
-        <source>%1: gemeldet, aber nicht in der Startliste der WDSF: %2.</source>
-        <translation>%1: entered, but not on the WDSF start list: %2.</translation>
-    </message>
-    <message>
-        <source>%1: Buchstaben bei der WDSF anders als im Programm (in Klammern): %2. Die Reihenfolge im Wertungsgericht ist die der WDSF.</source>
-        <translation>%1: letters at the WDSF differ from those in the program (in brackets): %2. The order in the panel is that of the WDSF.</translation>
-    </message>
-    <message>
-        <source>Das Turnier hat schon Runden; die Ergebnisse der WDSF wurden nicht übernommen.</source>
-        <translation>The competition already has rounds; the WDSF results were not imported.</translation>
-    </message>
-    <message>
-        <source>%1 hat bei der WDSF Wertungen, ist im Turnier aber nicht gemeldet; ohne dieses Paar sind die Runden unvollständig. Ergebnisse nicht übernommen.</source>
-        <translation>%1 has marks at the WDSF but is not entered in the competition; without this couple the rounds are incomplete. Results not imported.</translation>
-    </message>
-    <message>
-        <source>Runde %1 mit %2 Startern sieht der Rundenplan des Regelwerks so nicht vor; sie steht, wie die WDSF sie führt.</source>
-        <translation>Round %1 with %2 entries is not provided for by the round plan of the rules; it is set up as the WDSF has it.</translation>
-    </message>
-    <message>
-        <source>Runde %1 mit %2 Startern steht, wie die WDSF sie führt (%3).</source>
-        <translation>Round %1 with %2 entries is set up as the WDSF has it (%3).</translation>
-    </message>
-    <message>
-        <source>Runde %1 hat die Wertungsart „%2“, die das Programm nicht führt; ab hier nicht übernommen.</source>
-        <translation>Round %1 uses the judging type “%2”, which the program does not support; not imported from here on.</translation>
-    </message>
-    <message>
-        <source>Runde %1 hat weniger als zwei Starter; ab hier nicht übernommen.</source>
-        <translation>Round %1 has fewer than two entries; not imported from here on.</translation>
-    </message>
-    <message>
-        <source>Redance</source>
-        <translation>Redance</translation>
-    </message>
-    <message>
-        <source>andere Rundenfolge</source>
-        <translation>different sequence of rounds</translation>
-    </message>
-    <message>
-        <source>andere Rundenart</source>
-        <translation>different type of round</translation>
-    </message>
-    <message>
-        <source>Runde %1: Das Starterfeld der WDSF (%2) weicht von dem ab, das das Programm errechnet (%3); es gilt das der WDSF.</source>
-        <translation>Round %1: the field of the WDSF (%2) differs from the one the program calculates (%3); the WDSF field applies.</translation>
-    </message>
-    <message>
-        <source>Runde %1: Wertungen von Personen, die nicht im Wertungsgericht des Turniers stehen; ab hier nicht übernommen.</source>
-        <translation>Round %1: marks from persons who are not on the panel of the competition; not imported from here on.</translation>
-    </message>
-    <message>
-        <source>Runde %1 lässt sich nicht auf das Wertungsverfahren der WDSF umstellen (%2); ab hier nicht übernommen.</source>
-        <translation>Round %1 cannot be switched to the judging system of the WDSF (%2); not imported from here on.</translation>
-    </message>
-    <message>
-        <source>von der WDSF übernommen</source>
-        <translation>imported from the WDSF</translation>
-    </message>
-    <message>
-        <source>Runde %1: Abzüge der Chairperson übernommen; bitte prüfen.</source>
-        <translation>Round %1: deductions by the chairperson imported; please check.</translation>
-    </message>
-    <message>
-        <source>Runde %1: Die absolute Wertung ist im Programm noch nicht auswertbar (%2).</source>
-        <translation>Round %1: the absolute judging cannot be evaluated in the program yet (%2).</translation>
-    </message>
-    <message>
-        <source>Wertungen fehlen</source>
-        <translation>marks missing</translation>
-    </message>
-    <message>
-        <source>Runde %1: Tänze der WDSF, die das Turnier nicht hat: %2.</source>
-        <translation>Round %1: WDSF dances the competition does not have: %2.</translation>
-    </message>
-    <message>
-        <source>Bemerkung der ESV zur Veranstaltung: %1</source>
-        <translation>ESV remark on the event: %1</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
-        <translation>Adjudicator %1: the ESV gives only the number; please add the name.</translation>
-    </message>
-    <message>
-        <source>%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
-        <translation>%1 %2: the ESV gives only the number; please add the name.</translation>
-    </message>
-    <message>
-        <source>%1 nicht übernommen: %2</source>
-        <translation>%1 not imported: %2</translation>
-    </message>
-    <message>
-        <source>%1: Die Tänze der Klasse ließen sich nicht bestimmen, bitte prüfen.</source>
-        <translation>%1: the dances of the class could not be determined, please check.</translation>
-    </message>
-    <message>
-        <source>%1: Startgebühr laut ESV „%2“, bitte von Hand eintragen.</source>
-        <translation>%1: entry fee according to the ESV “%2”, please enter by hand.</translation>
-    </message>
-    <message>
-        <source>%1: Bemerkung der ESV: %2</source>
-        <translation>%1: ESV remark: %2</translation>
-    </message>
-    <message>
-        <source>Turnierleiter</source>
-        <translation>Tournament Director</translation>
-    </message>
-    <message>
-        <source>Beisitzer</source>
-        <translation>Assessor</translation>
-    </message>
-    <message>
-        <source>Chairperson</source>
-        <translation>Chairperson</translation>
-    </message>
-    <message>
-        <source>Die Turniermeldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
-        <translation>Entries have not yet opened at the ESV; the start list is empty or incomplete.</translation>
-    </message>
-    <message>
-        <source>Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.</source>
-        <translation>The ESV entries are not yet final. The final state is available on the day before the competition at the earliest.</translation>
-    </message>
-    <message>
-        <source>%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.</source>
-        <translation>%1: ESV start number %2 is already taken; %3 is kept.</translation>
-    </message>
-    <message>
-        <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
-        <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
-    </message>
-    <message>
-        <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
-        <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
-    </message>
-    <message>
-        <source>Plätze weichen von der WDSF ab bei Startnummer %1.</source>
-        <translation>Places differ from the WDSF for number %1.</translation>
-    </message>
-    <message>
-        <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>
-        <translation>The last imported round is a redance. The rules in the program no longer provide for a redance; please check the field of the next round (seeded couples, directly qualified couples and those qualified from the redance) by hand.</translation>
-    </message>
-    <message>
-        <source>Das Turnier ist kein WDSF-Turnier.</source>
-        <translation>The competition is not a WDSF competition.</translation>
-    </message>
-    <message>
-        <source>Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination.</source>
-        <translation>Byes by world ranking exist only for couples in Standard, Latin and Ten Dance.</translation>
-    </message>
-    <message>
-        <source>Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.</source>
-        <translation>There is no world ranking for discipline “%1” and age group “%2”.</translation>
-    </message>
-    <message>
-        <source>Der Bestand lässt sich nicht speichern (%1): %2</source>
-        <translation>The database cannot be saved (%1): %2</translation>
-    </message>
-    <message>
-        <source>Der gespeicherte Bestand ist nicht lesbar. Bitte neu herunterladen.</source>
-        <translation>The stored database cannot be read. Please download it again.</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2): keine Lizenz als %3.</source>
-        <translation>%1 (MIN %2): no licence as %3.</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4, gültig bis %5).</source>
-        <translation>%1 (MIN %2): licence as %3 not valid (status %4, valid until %5).</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4).</source>
-        <translation>%1 (MIN %2): licence as %3 not valid (status %4).</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2): Lizenz nur in der Division %3.</source>
-        <translation>%1 (MIN %2): licence only in division %3.</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2): für Ranglistenturniere gesperrt bis %3.</source>
-        <translation>%1 (MIN %2): blocked for ranking competitions until %3.</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2): für Meisterschaften und Cups gesperrt bis %3.</source>
-        <translation>%1 (MIN %2): blocked for championships and cups until %3.</translation>
-    </message>
-    <message>
-        <source>MIN %1 gehört bei der WDSF zu %2, gemeldet ist %3.</source>
-        <translation>At the WDSF, MIN %1 belongs to %2; entered is %3.</translation>
-    </message>
-    <message>
-        <source>%1: MIN fehlt.</source>
-        <translation>%1: MIN missing.</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2) steht nicht im Bestand: keine aktive Lizenz bei der WDSF.</source>
-        <translation>%1 (MIN %2) is not in the database: no active WDSF licence.</translation>
-    </message>
-    <message>
-        <source>%1 (MIN %2): bei der WDSF nicht gefunden.</source>
-        <translation>%1 (MIN %2): not found at the WDSF.</translation>
-    </message>
-    <message>
-        <source>Solo</source>
-        <translation>Solo</translation>
-    </message>
-    <message>
-        <source>Athlet</source>
-        <translation>athlete</translation>
-    </message>
-    <message>
-        <source>Paar</source>
-        <translation>Couple</translation>
-    </message>
-    <message>
-        <source>MIN fehlt; im Bestand über die Namen gefunden: %1 (MIN %2 und %3).</source>
-        <translation>MIN missing; found in the database by name: %1 (MIN %2 and %3).</translation>
-    </message>
-    <message>
-        <source>MIN fehlt; im Bestand stehen %1 Paare mit diesen Namen.</source>
-        <translation>MIN missing; the database has %1 couples with these names.</translation>
-    </message>
-    <message>
-        <source>Die beiden sind bei der WDSF nicht als aktives Paar geführt.</source>
-        <translation>The two are not listed as an active couple at the WDSF.</translation>
-    </message>
-    <message>
-        <source>Das Paar ist bei der WDSF nicht zu finden.</source>
-        <translation>The couple cannot be found at the WDSF.</translation>
-    </message>
-    <message>
-        <source>Paar %1 besteht bei der WDSF aus MIN %2 und %3, gemeldet sind %4 und %5.</source>
-        <translation>At the WDSF, couple %1 consists of MIN %2 and %3; entered are %4 and %5.</translation>
-    </message>
-    <message>
-        <source>Paar %1 ist bei der WDSF nicht aktiv (Status %2).</source>
-        <translation>Couple %1 is not active at the WDSF (status %2).</translation>
-    </message>
-    <message>
-        <source>Paar %1 endet bei der WDSF am %2.</source>
-        <translation>Couple %1 ends at the WDSF on %2.</translation>
-    </message>
-    <message>
-        <source>Paar für Ranglistenturniere gesperrt bis %1.</source>
-        <translation>Couple blocked for ranking competitions until %1.</translation>
-    </message>
-    <message>
-        <source>Paar für Meisterschaften und Cups gesperrt bis %1.</source>
-        <translation>Couple blocked for championships and cups until %1.</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter %1</source>
-        <translation>Adjudicator %1</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter</source>
-        <translation>adjudicator</translation>
-    </message>
-    <message>
-        <source>anwesend</source>
-        <translation>present</translation>
-    </message>
-    <message>
-        <source>fehlt entschuldigt</source>
-        <translation>absent, excused</translation>
-    </message>
-    <message>
-        <source>nicht erschienen</source>
-        <translation>did not appear</translation>
-    </message>
-    <message>
-        <source>zurückgezogen</source>
-        <translation>withdrawn</translation>
-    </message>
-    <message>
-        <source>disqualifiziert</source>
-        <translation>disqualified</translation>
-    </message>
-    <message>
-        <source>Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten.</source>
-        <translation>The competition has no WDSF number. It is part of the competition data.</translation>
-    </message>
-    <message>
-        <source>Das Turnier ist mit einem anderen kombiniert. Die Schnittstelle der WDSF kennt nur getrennte Wettbewerbe.</source>
-        <translation>The competition is combined with another one. The WDSF interface only knows separate competitions.</translation>
-    </message>
-    <message>
-        <source>Zu diesem Turnier fehlen die Kennungen der WDSF. Bitte zuerst „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ mit Offiziellen und Startliste ausführen.</source>
-        <translation>The WDSF identifiers for this competition are missing. Please first run “WDSF: import officials, start list and results …” with officials and start list.</translation>
-    </message>
-    <message>
-        <source>Die Kennungen der WDSF gehören zum Wettbewerb %1, das Turnier trägt die Nummer %2. Bitte Offizielle und Startliste neu übernehmen.</source>
-        <translation>The WDSF identifiers belong to competition %1, but the competition carries the number %2. Please take over officials and starting list again.</translation>
-    </message>
-    <message>
-        <source>%1: wird nicht gesendet, die WDSF führt diese Runde nicht.</source>
-        <translation>%1: is not sent, the WDSF does not keep this round.</translation>
-    </message>
-    <message>
-        <source>Das Turnier hat mehr als eine Endrunde. Die Schnittstelle der WDSF kennt nur eine.</source>
-        <translation>The competition has more than one final. The WDSF interface only knows one.</translation>
-    </message>
-    <message>
-        <source>%1: noch nicht vollständig gewertet, wird nicht gesendet.</source>
-        <translation>%1: not completely scored yet, is not sent.</translation>
-    </message>
-    <message>
-        <source>%1: Es sind nur Kreuzsummen erfasst. Die WDSF verlangt die Kreuze jedes Wertungsrichters.</source>
-        <translation>%1: Only mark totals have been entered. The WDSF requires the marks of each adjudicator.</translation>
-    </message>
-    <message>
-        <source>%1: wird erst gesendet, wenn die nächste Runde angelegt ist.</source>
-        <translation>%1: is only sent once the next round has been created.</translation>
-    </message>
-    <message>
-        <source>Das Turnier hat mehr als neun Runden vor der Endrunde. Die WDSF kennt dafür keinen Namen.</source>
-        <translation>The competition has more than nine rounds before the final. The WDSF has no name for that.</translation>
-    </message>
-    <message>
-        <source>Den Tanz „%1“ kann das Programm keinem Namen der WDSF zuordnen.</source>
-        <translation>The program cannot assign the dance “%1” to any WDSF name.</translation>
-    </message>
-    <message>
-        <source>Es gibt noch keine vollständig gewertete Runde.</source>
-        <translation>There is no completely scored round yet.</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.</source>
-        <translation>Adjudicator %1 is not registered with the WDSF for this competition or has not been assigned yet.</translation>
-    </message>
-    <message>
-        <source>Nach der letzten Runde ist noch nicht entschieden, wer weiterkommt. Ihre Paare werden ohne Platz gesendet.</source>
-        <translation>After the last round it is not yet decided who advances. Its couples are sent without a place.</translation>
-    </message>
-    <message>
-        <source>Die Komponente „%1“ der absoluten Wertung kann das Programm der WDSF nicht zuordnen.</source>
-        <translation>The program cannot assign the component “%1” of the absolute judging system to the WDSF.</translation>
-    </message>
-    <message>
-        <source>%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.</source>
-        <translation>%1: There are deductions by the Chairperson, but the Chairperson is not assigned to any WDSF official.</translation>
-    </message>
-    <message>
-        <source>Abzüge der Chairperson gehen als eigene Wertung mit ihrer Kennung mit. Bitte auf der Seite der WDSF nachsehen.</source>
-        <translation>Deductions by the Chairperson are sent as a separate score with the Chairperson&apos;s identifier. Please check them on the WDSF website.</translation>
-    </message>
-    <message>
-        <source>Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort bekommen, beschreibt die Schnittstelle nicht.</source>
-        <translation>Disqualified couples: with this status the WDSF deletes the couple&apos;s place and scores. The interface does not describe which place they get there.</translation>
-    </message>
-    <message>
-        <source>%1 ist gemeldet, steht aber in keiner Runde; wird nicht gesendet.</source>
-        <translation>%1 is entered but is not in any round; is not sent.</translation>
-    </message>
-    <message>
-        <source>%1 hat bei der WDSF keine Kennung in diesem Wettbewerb. Bitte dort melden und die Startliste neu übernehmen.</source>
-        <translation>%1 has no WDSF identifier in this competition. Please register the starter there and take over the starting list again.</translation>
-    </message>
-    <message>
-        <source>%1 (%2) hat bei der WDSF keine Kennung in diesem Wettbewerb; wird nicht gesendet.</source>
-        <translation>%1 (%2) has no WDSF identifier in this competition; is not sent.</translation>
-    </message>
-    <message>
-        <source>%1 teilt sich die Kennung der WDSF mit einem anderen Starter. Bitte die Startliste neu übernehmen.</source>
-        <translation>%1 shares its WDSF identifier with another starter. Please take over the starting list again.</translation>
-    </message>
-    <message>
-        <source>%1 (gesetzt)</source>
-        <translation>%1 (seeded)</translation>
-    </message>
-    <message>
-        <source>%1 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.</source>
-        <translation>%1 dropped out during the final; from then on the last places are sent, as calculated by the program.</translation>
-    </message>
-    <message>
-        <source>%1 ist in Runde %2 ausgefallen; für die Tänze ab dann werden keine Wertungen gesendet.</source>
-        <translation>%1 dropped out in round %2; no scores are sent for the dances from then on.</translation>
-    </message>
-    <message>
-        <source>Die Wertung „L“ (Lift) kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet.</source>
-        <translation>The interface does not know the score “L” (lift); the last place is sent, as calculated by the program.</translation>
-    </message>
-    <message>
-        <source>%1: Platz %2, Runden %3</source>
-        <translation>%1: place %2, rounds %3</translation>
-    </message>
-    <message>
-        <source>%1: noch ohne Platz, Runden %2</source>
-        <translation>%1: no place yet, rounds %2</translation>
-    </message>
-    <message>
-        <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
-        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
-    </message>
-    <message>
-        <source>die WDSF führt keine Endrunde</source>
-        <translation>the WDSF has no final</translation>
-    </message>
-    <message>
-        <source>die Endrunde ist nicht übernommen</source>
-        <translation>the final was not imported</translation>
-    </message>
-    <message>
-        <source>in der Endrunde fehlen Wertungen</source>
-        <translation>marks are missing in the final</translation>
-    </message>
-    <message>
-        <source>%1 ist hier nicht gemeldet</source>
-        <translation>%1 is not registered here</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
-        <translation>adjudicators are missing in the list of officials</translation>
-    </message>
-    <message>
-        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
-        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
-    </message>
-    <message>
-        <source>%1: %2 hat jetzt überall die Startnummer %3 der WDSF statt %4. Schon gedruckte Startnummer austauschen.</source>
-        <translation>%1: %2 now has the WDSF start number %3 everywhere instead of %4. Exchange a start number already printed.</translation>
-    </message>
-    <message>
-        <source>%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.</source>
-        <translation>%1: start number %2 of %3 is above %4 and not allowed in WDSF competitions; the couple has number %5.</translation>
-    </message>
-    <message>
-        <source>%1: Startnummern an die WDSF angeglichen: %2. Schon gedruckte Startnummern austauschen.</source>
-        <translation>%1: Start numbers matched to the WDSF: %2. Replace start numbers already printed.</translation>
-    </message>
-    <message>
-        <source>Meldungen noch nicht begonnen</source>
-        <translation>Entries not yet open</translation>
-    </message>
-    <message>
-        <source>nicht final</source>
-        <translation>not final</translation>
-    </message>
-    <message>
-        <source>final</source>
-        <translation>final</translation>
-    </message>
-    <message>
-        <source>unbekannt</source>
-        <translation>unknown</translation>
-    </message>
-    <message>
-        <source>Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über „Aus der ESV …“ angelegt sind.</source>
-        <translation>This event was not created from the ESV. Start lists are only available for events created via “From the ESV …”.</translation>
-    </message>
-    <message>
-        <source>Der finale Meldestand ist geladen und %1 hat begonnen. Ab dann lässt sich die Startliste nicht mehr neu laden.</source>
-        <translation>The final entry status has been loaded and %1 has started. From then on the start list can no longer be reloaded.</translation>
-    </message>
-    <message>
-        <source>Die ESV liefert eine leere Startliste. Der vorhandene Stand bleibt.</source>
-        <translation>The ESV returned an empty start list. The existing data is kept.</translation>
-    </message>
-    <message>
-        <source>%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.</source>
-        <translation>%1 is already entered in the combined competition; the entry for %2 is left out.</translation>
-    </message>
-    <message>
-        <source>%1: %2 hat begonnen, die Meldung bleibt dort unverändert.</source>
-        <translation>%1: %2 has started, the entry there remains unchanged.</translation>
-    </message>
-    <message>
-        <source>%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.</source>
-        <translation>%1: withdrawn from %2 according to the ESV but checked in here; please check.</translation>
-    </message>
-    <message>
-        <source>%1: im Programm zu %2 abgemeldet, laut ESV gemeldet; die Abmeldung bleibt.</source>
-        <translation>%1: withdrawn from %2 in the program but entered according to the ESV; the withdrawal is kept.</translation>
-    </message>
-    <message>
-        <source>%1: laut ESV nicht mehr zu %2 gemeldet, hier aber eingecheckt; bitte prüfen.</source>
-        <translation>%1: no longer entered in %2 according to the ESV but checked in here; please check.</translation>
-    </message>
-    <message>
-        <source>%1: laut ESV nicht mehr zu %2 gemeldet, Meldung entfernt.</source>
-        <translation>%1: no longer entered in %2 according to the ESV, entry removed.</translation>
-    </message>
-    <message>
-        <source>%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.</source>
-        <translation>%1 (ESV no. %2) is listed in the ESV but not in this event.</translation>
-    </message>
-    <message>
-        <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
-        <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
-    </message>
-    <message>
-        <source>Solo und Synchro Duo Standard/Latein (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt diese Wettbewerbsarten nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
-        <translation>Solo and Synchro Duo Standard/Latin (%1): competition, competitors and entries have been created. The selected rules do not include these event types; to run them, please choose TSO 2027.</translation>
-    </message>
-    <message>
-        <source>DJ</source>
-        <translation>DJ</translation>
-    </message>
-    <message>
-        <source>%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).</source>
-        <translation>%1: The ESV does not name the dance. Please choose it in the competition details (number under the rules: %2).</translation>
-    </message>
-</context>
-<context>
     <name>ChairFreigabe</name>
     <message>
         <source>Kennwort der Chairperson</source>
@@ -14065,6 +13530,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Lade die Startliste von der ESV …</source>
         <translation>Loading the start list from the ESV …</translation>
     </message>
+    <message>
+        <source>Diese Veranstaltung stammt aus der WDSF. Das Programm sucht bei der ESV die Veranstaltung, zu der ihre Turniere gehören, an der Turniernummer des DTV oder an der WDSF-Nummer.
+
+Übernommen werden Meldungen, DTV-Nummern, Verein und Startbuch, dazu fehlende Turnierdaten. Starter und Offizielle der WDSF werden an der MIN erkannt und nur ergänzt, nicht doppelt angelegt. Fehlt die MIN bei der ESV, steht das unten.</source>
+        <translation>This event comes from the WDSF. The program looks for the ESV event its competitions belong to, using the DTV competition number or the WDSF number.
+
+Entries, DTV numbers, club and start book are taken over, along with missing competition data. Starters and officials from the WDSF are recognised by their MIN and only completed, not created twice. If the ESV gives no MIN, this is stated below.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvVeranstaltungDialog</name>
@@ -14176,6 +13649,198 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Die Starterliste „%1“ für Nachmeldungen ließ sich nicht laden: %2</source>
         <translation>The starter list “%1” for late entries could not be loaded: %2</translation>
+    </message>
+    <message>
+        <source>Turnierleiter</source>
+        <translation>Tournament Director</translation>
+    </message>
+    <message>
+        <source>Beisitzer</source>
+        <translation>Assessor</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Bei der ESV gibt es im Zeitraum dieser Veranstaltung keine, zu der eines der WDSF-Turniere gehört. Bitte in den Turnierdaten Datum und Turniernummer des DTV prüfen.</source>
+        <translation>The ESV has no event in the period of this event to which one of the WDSF competitions belongs. Please check the date and the DTV competition number in the competition data.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
+        <translation>Adjudicator %1: the ESV gives only the number; please add the name.</translation>
+    </message>
+    <message>
+        <source>%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
+        <translation>%1 %2: the ESV gives only the number; please add the name.</translation>
+    </message>
+    <message>
+        <source>Bemerkung der ESV zur Veranstaltung: %1</source>
+        <translation>ESV remark on the event: %1</translation>
+    </message>
+    <message>
+        <source>%1 nicht übernommen: %2</source>
+        <translation>%1 not imported: %2</translation>
+    </message>
+    <message>
+        <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
+        <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
+    </message>
+    <message>
+        <source>%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).</source>
+        <translation>%1: The ESV does not name the dance. Please choose it in the competition details (number under the rules: %2).</translation>
+    </message>
+    <message>
+        <source>%1: Die Tänze der Klasse ließen sich nicht bestimmen, bitte prüfen.</source>
+        <translation>%1: the dances of the class could not be determined, please check.</translation>
+    </message>
+    <message>
+        <source>%1: Startgebühr laut ESV „%2“, bitte von Hand eintragen.</source>
+        <translation>%1: entry fee according to the ESV “%2”, please enter by hand.</translation>
+    </message>
+    <message>
+        <source>%1: Bemerkung der ESV: %2</source>
+        <translation>%1: ESV remark: %2</translation>
+    </message>
+    <message>
+        <source>WDSF-Turniere mit ihrer Nummer bei der WDSF übernommen: %1. Als Nächstes „WDSF aktualisieren“ wählen; Starter und Offizielle, die schon aus der ESV da sind, werden dabei ergänzt und nicht doppelt angelegt.</source>
+        <translation>WDSF competitions taken over with their WDSF number: %1. Next choose “Update WDSF”; starters and officials already loaded from the ESV are completed and not created twice.</translation>
+    </message>
+    <message>
+        <source>Solo und Synchro Duo Standard/Latein (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt diese Wettbewerbsarten nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
+        <translation>Solo and Synchro Duo Standard/Latin (%1): competition, competitors and entries have been created. The selected rules do not include these event types; to run them, please choose TSO 2027.</translation>
+    </message>
+    <message>
+        <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
+        <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
+    </message>
+    <message>
+        <source>Die Turniermeldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
+        <translation>Entries have not yet opened at the ESV; the start list is empty or incomplete.</translation>
+    </message>
+    <message>
+        <source>Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.</source>
+        <translation>The ESV entries are not yet final. The final state is available on the day before the competition at the earliest.</translation>
+    </message>
+    <message>
+        <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
+        <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.</source>
+        <translation>%1: ESV start number %2 is already taken; %3 is kept.</translation>
+    </message>
+    <message>
+        <source>Meldungen noch nicht begonnen</source>
+        <translation>Entries not yet open</translation>
+    </message>
+    <message>
+        <source>nicht final</source>
+        <translation>not final</translation>
+    </message>
+    <message>
+        <source>final</source>
+        <translation>final</translation>
+    </message>
+    <message>
+        <source>unbekannt</source>
+        <translation>unknown</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über „Aus der ESV …“ angelegt sind, und für WDSF-Turniere, bei denen die Turniernummer des DTV eingetragen ist.</source>
+        <translation>This event was not created from the ESV. Starting lists are only available for events created via “From the ESV …” and for WDSF competitions with the DTV competition number entered.</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst in den Turnierdaten der WDSF-Turniere die Turniernummer des DTV eintragen.</source>
+        <translation>Please enter the DTV competition number in the competition data of the WDSF competitions first.</translation>
+    </message>
+    <message>
+        <source>Der finale Meldestand ist geladen und %1 hat begonnen. Ab dann lässt sich die Startliste nicht mehr neu laden.</source>
+        <translation>The final entry status has been loaded and %1 has started. From then on the start list can no longer be reloaded.</translation>
+    </message>
+    <message>
+        <source>%1: nicht mit dem Turnier %2 der ESV (%3) verknüpft: %4. Bitte die Turniernummer prüfen.</source>
+        <translation>%1: not linked to competition %2 of the ESV (%3): %4. Please check the competition number.</translation>
+    </message>
+    <message>
+        <source>die ESV nennt dafür die WDSF-Nummer %1, eingetragen ist %2</source>
+        <translation>the ESV gives WDSF number %1 for it, but %2 is entered</translation>
+    </message>
+    <message>
+        <source>Wettbewerbs- oder Turnierart ist eine andere</source>
+        <translation>the type of competition or discipline differs</translation>
+    </message>
+    <message>
+        <source>die Startgruppe ist eine andere</source>
+        <translation>the age group differs</translation>
+    </message>
+    <message>
+        <source>Zu keinem WDSF-Turnier dieser Veranstaltung gibt es ein Turnier der ESV. Bitte in den Turnierdaten die Turniernummer des DTV prüfen.</source>
+        <translation>None of the WDSF competitions of this event has a matching competition in the ESV. Please check the DTV competition number in the competition data.</translation>
+    </message>
+    <message>
+        <source>Die ESV liefert eine leere Startliste. Der vorhandene Stand bleibt.</source>
+        <translation>The ESV returned an empty start list. The existing data is kept.</translation>
+    </message>
+    <message>
+        <source>%1: mit dem Turnier %2 der ESV verknüpft.</source>
+        <translation>%1: linked to competition %2 of the ESV.</translation>
+    </message>
+    <message>
+        <source>%1: WDSF-Nummer %2 aus der ESV übernommen.</source>
+        <translation>%1: WDSF number %2 taken over from the ESV.</translation>
+    </message>
+    <message>
+        <source>%1: Die ESV nennt die WDSF-Nummer %2, eingetragen ist %3; bitte prüfen.</source>
+        <translation>%1: The ESV gives WDSF number %2, but %3 is entered; please check.</translation>
+    </message>
+    <message>
+        <source>%1: Die ESV führt in dieser Veranstaltung kein Turnier mit der Nummer %2.</source>
+        <translation>%1: The ESV has no competition with number %2 in this event.</translation>
+    </message>
+    <message>
+        <source>%1: als derselbe Starter geführt wie %2, erkannt nur an einem Teil der Nummern; bitte prüfen.</source>
+        <translation>%1: treated as the same starter as %2, recognised by only some of the numbers; please check.</translation>
+    </message>
+    <message>
+        <source>%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.</source>
+        <translation>%1 is already entered in the combined competition; the entry for %2 is left out.</translation>
+    </message>
+    <message>
+        <source>%1: %2 hat begonnen, die Meldung bleibt dort unverändert.</source>
+        <translation>%1: %2 has started, the entry there remains unchanged.</translation>
+    </message>
+    <message>
+        <source>%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.</source>
+        <translation>%1: withdrawn from %2 according to the ESV but checked in here; please check.</translation>
+    </message>
+    <message>
+        <source>%1: im Programm zu %2 abgemeldet, laut ESV gemeldet; die Abmeldung bleibt.</source>
+        <translation>%1: withdrawn from %2 in the program but entered according to the ESV; the withdrawal is kept.</translation>
+    </message>
+    <message>
+        <source>%1: laut ESV nicht mehr zu %2 gemeldet, hier aber eingecheckt; bitte prüfen.</source>
+        <translation>%1: no longer entered in %2 according to the ESV but checked in here; please check.</translation>
+    </message>
+    <message>
+        <source>%1: laut ESV nicht mehr zu %2 gemeldet, steht aber in der Startliste der WDSF; die Meldung bleibt.</source>
+        <translation>%1: no longer entered for %2 according to the ESV, but still in the WDSF starting list; the entry remains.</translation>
+    </message>
+    <message>
+        <source>%1: laut ESV nicht mehr zu %2 gemeldet, Meldung entfernt.</source>
+        <translation>%1: no longer entered in %2 according to the ESV, entry removed.</translation>
+    </message>
+    <message>
+        <source>%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.</source>
+        <translation>%1 (ESV no. %2) is listed in the ESV but not in this event.</translation>
+    </message>
+    <message>
+        <source>Die ESV nennt zu diesen Startern keine MIN (bei Teams: im Programm fehlt die WDSF-Kennung): %1. Sie lassen sich nicht mit der Startliste der WDSF abgleichen und werden neu angelegt. Stehen sie dort auch, sind sie danach doppelt: vorher beim Starter der WDSF die DTV-Nummern oder die Paar- bzw. Teamnummer nachtragen.</source>
+        <translation>The ESV gives no MIN for these starters (teams: the WDSF ID is missing in the program): %1. They cannot be matched with the WDSF starting list and are created as new. If they are also listed there, they will then exist twice: first add the DTV numbers or the couple or team number to the WDSF starter.</translation>
+    </message>
+    <message>
+        <source>%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.</source>
+        <translation>%1: entered twice (same DTV number or MIN), please check: %2.</translation>
     </message>
 </context>
 <context>
@@ -20673,6 +20338,18 @@ Differences:
         <source>„%1“ kommt aus der Startliste der ESV und kann nicht gelöscht werden; bitte stattdessen in den Turnieren abmelden.</source>
         <translation>“%1” comes from the ESV start list and cannot be deleted; please withdraw the entries in the competitions instead.</translation>
     </message>
+    <message>
+        <source>z. B. rls-12345, optional</source>
+        <translation>e.g. rls-12345, optional</translation>
+    </message>
+    <message>
+        <source>Kennung des Paares oder Teams bei der WDSF; kommt mit der Startliste der WDSF.</source>
+        <translation>WDSF ID of the couple or team; comes with the WDSF starting list.</translation>
+    </message>
+    <message>
+        <source>WDSF-Kennung</source>
+        <translation>WDSF ID</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldBereich</name>
@@ -21921,10 +21598,6 @@ The round is created once the previous round has been evaluated.</translation>
         <translation>%1 – has started</translation>
     </message>
     <message>
-        <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
-        <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
-    </message>
-    <message>
         <source>WDSF-Nummer</source>
         <translation>WDSF number</translation>
     </message>
@@ -21934,7 +21607,7 @@ The round is created once the previous round has been evaluated.</translation>
     </message>
     <message>
         <source>Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in Deutschland hat zusätzlich eine Turniernummer des DTV.</source>
-        <translation>“Update from WDSF” uses this number to fetch officials, start list and results. A WDSF competition in Germany additionally has a DTV competition number.</translation>
+        <translation>“Update WDSF” uses this number to fetch officials, start list and results. A WDSF competition in Germany additionally has a DTV competition number.</translation>
     </message>
     <message>
         <source>Zuteilung berichtigen</source>
@@ -21995,6 +21668,10 @@ Reason for the competition report:</translation>
     <message>
         <source>&lt;b&gt;Tänze&lt;/b&gt; (nach dem Regelwerk zu wählen: %1)</source>
         <translation>&lt;b&gt;Dances&lt;/b&gt; (to be chosen under the rules: %1)</translation>
+    </message>
+    <message>
+        <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld. Bei einem WDSF-Turnier in Deutschland holt „ESV: Startliste aktualisieren …“ (Menü Turnier) damit die Daten der ESV dazu.</source>
+        <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field. For a WDSF competition in Germany, “ESV: Update start list …” (Competition menu) uses it to add the ESV data.</translation>
     </message>
 </context>
 <context>
@@ -26531,6 +26208,118 @@ On air it only applies from the next graphic.</translation>
         <source>Die WDSF hat einen leeren Bestand geliefert.</source>
         <translation>The WDSF returned an empty database.</translation>
     </message>
+    <message>
+        <source>Der Bestand lässt sich nicht speichern (%1): %2</source>
+        <translation>The database cannot be saved (%1): %2</translation>
+    </message>
+    <message>
+        <source>Der gespeicherte Bestand ist nicht lesbar. Bitte neu herunterladen.</source>
+        <translation>The stored database cannot be read. Please download it again.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): keine Lizenz als %3.</source>
+        <translation>%1 (MIN %2): no licence as %3.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4, gültig bis %5).</source>
+        <translation>%1 (MIN %2): licence as %3 not valid (status %4, valid until %5).</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4).</source>
+        <translation>%1 (MIN %2): licence as %3 not valid (status %4).</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): Lizenz nur in der Division %3.</source>
+        <translation>%1 (MIN %2): licence only in division %3.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): für Ranglistenturniere gesperrt bis %3.</source>
+        <translation>%1 (MIN %2): blocked for ranking competitions until %3.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): für Meisterschaften und Cups gesperrt bis %3.</source>
+        <translation>%1 (MIN %2): blocked for championships and cups until %3.</translation>
+    </message>
+    <message>
+        <source>MIN %1 gehört bei der WDSF zu %2, gemeldet ist %3.</source>
+        <translation>At the WDSF, MIN %1 belongs to %2; entered is %3.</translation>
+    </message>
+    <message>
+        <source>%1: MIN fehlt.</source>
+        <translation>%1: MIN missing.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2) steht nicht im Bestand: keine aktive Lizenz bei der WDSF.</source>
+        <translation>%1 (MIN %2) is not in the database: no active WDSF licence.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): bei der WDSF nicht gefunden.</source>
+        <translation>%1 (MIN %2): not found at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Solo</source>
+        <translation>Solo</translation>
+    </message>
+    <message>
+        <source>Athlet</source>
+        <translation>athlete</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>MIN fehlt; im Bestand über die Namen gefunden: %1 (MIN %2 und %3).</source>
+        <translation>MIN missing; found in the database by name: %1 (MIN %2 and %3).</translation>
+    </message>
+    <message>
+        <source>MIN fehlt; im Bestand stehen %1 Paare mit diesen Namen.</source>
+        <translation>MIN missing; the database has %1 couples with these names.</translation>
+    </message>
+    <message>
+        <source>Die beiden sind bei der WDSF nicht als aktives Paar geführt.</source>
+        <translation>The two are not listed as an active couple at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Das Paar ist bei der WDSF nicht zu finden.</source>
+        <translation>The couple cannot be found at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Paar %1 besteht bei der WDSF aus MIN %2 und %3, gemeldet sind %4 und %5.</source>
+        <translation>At the WDSF, couple %1 consists of MIN %2 and %3; entered are %4 and %5.</translation>
+    </message>
+    <message>
+        <source>Paar %1 ist bei der WDSF nicht aktiv (Status %2).</source>
+        <translation>Couple %1 is not active at the WDSF (status %2).</translation>
+    </message>
+    <message>
+        <source>Paar %1 endet bei der WDSF am %2.</source>
+        <translation>Couple %1 ends at the WDSF on %2.</translation>
+    </message>
+    <message>
+        <source>Paar für Ranglistenturniere gesperrt bis %1.</source>
+        <translation>Couple blocked for ranking competitions until %1.</translation>
+    </message>
+    <message>
+        <source>Paar für Meisterschaften und Cups gesperrt bis %1.</source>
+        <translation>Couple blocked for championships and cups until %1.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1</source>
+        <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter</source>
+        <translation>adjudicator</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>DJ</source>
+        <translation>DJ</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfClient</name>
@@ -26723,6 +26512,138 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Auf Wunsch abgebrochen.</source>
         <translation>Stopped on request.</translation>
+    </message>
+    <message>
+        <source>anwesend</source>
+        <translation>present</translation>
+    </message>
+    <message>
+        <source>fehlt entschuldigt</source>
+        <translation>absent, excused</translation>
+    </message>
+    <message>
+        <source>nicht erschienen</source>
+        <translation>did not appear</translation>
+    </message>
+    <message>
+        <source>zurückgezogen</source>
+        <translation>withdrawn</translation>
+    </message>
+    <message>
+        <source>disqualifiziert</source>
+        <translation>disqualified</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten.</source>
+        <translation>The competition has no WDSF number. It is part of the competition data.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist mit einem anderen kombiniert. Die Schnittstelle der WDSF kennt nur getrennte Wettbewerbe.</source>
+        <translation>The competition is combined with another one. The WDSF interface only knows separate competitions.</translation>
+    </message>
+    <message>
+        <source>Zu diesem Turnier fehlen die Kennungen der WDSF. Bitte zuerst „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ mit Offiziellen und Startliste ausführen.</source>
+        <translation>The WDSF identifiers for this competition are missing. Please first run “WDSF: import officials, start list and results …” with officials and start list.</translation>
+    </message>
+    <message>
+        <source>Die Kennungen der WDSF gehören zum Wettbewerb %1, das Turnier trägt die Nummer %2. Bitte Offizielle und Startliste neu übernehmen.</source>
+        <translation>The WDSF identifiers belong to competition %1, but the competition carries the number %2. Please take over officials and starting list again.</translation>
+    </message>
+    <message>
+        <source>%1: wird nicht gesendet, die WDSF führt diese Runde nicht.</source>
+        <translation>%1: is not sent, the WDSF does not keep this round.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat mehr als eine Endrunde. Die Schnittstelle der WDSF kennt nur eine.</source>
+        <translation>The competition has more than one final. The WDSF interface only knows one.</translation>
+    </message>
+    <message>
+        <source>%1: noch nicht vollständig gewertet, wird nicht gesendet.</source>
+        <translation>%1: not completely scored yet, is not sent.</translation>
+    </message>
+    <message>
+        <source>%1: Es sind nur Kreuzsummen erfasst. Die WDSF verlangt die Kreuze jedes Wertungsrichters.</source>
+        <translation>%1: Only mark totals have been entered. The WDSF requires the marks of each adjudicator.</translation>
+    </message>
+    <message>
+        <source>%1: wird erst gesendet, wenn die nächste Runde angelegt ist.</source>
+        <translation>%1: is only sent once the next round has been created.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat mehr als neun Runden vor der Endrunde. Die WDSF kennt dafür keinen Namen.</source>
+        <translation>The competition has more than nine rounds before the final. The WDSF has no name for that.</translation>
+    </message>
+    <message>
+        <source>Den Tanz „%1“ kann das Programm keinem Namen der WDSF zuordnen.</source>
+        <translation>The program cannot assign the dance “%1” to any WDSF name.</translation>
+    </message>
+    <message>
+        <source>Es gibt noch keine vollständig gewertete Runde.</source>
+        <translation>There is no completely scored round yet.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.</source>
+        <translation>Adjudicator %1 is not registered with the WDSF for this competition or has not been assigned yet.</translation>
+    </message>
+    <message>
+        <source>Nach der letzten Runde ist noch nicht entschieden, wer weiterkommt. Ihre Paare werden ohne Platz gesendet.</source>
+        <translation>After the last round it is not yet decided who advances. Its couples are sent without a place.</translation>
+    </message>
+    <message>
+        <source>Die Komponente „%1“ der absoluten Wertung kann das Programm der WDSF nicht zuordnen.</source>
+        <translation>The program cannot assign the component “%1” of the absolute judging system to the WDSF.</translation>
+    </message>
+    <message>
+        <source>%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.</source>
+        <translation>%1: There are deductions by the Chairperson, but the Chairperson is not assigned to any WDSF official.</translation>
+    </message>
+    <message>
+        <source>Abzüge der Chairperson gehen als eigene Wertung mit ihrer Kennung mit. Bitte auf der Seite der WDSF nachsehen.</source>
+        <translation>Deductions by the Chairperson are sent as a separate score with the Chairperson&apos;s identifier. Please check them on the WDSF website.</translation>
+    </message>
+    <message>
+        <source>Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort bekommen, beschreibt die Schnittstelle nicht.</source>
+        <translation>Disqualified couples: with this status the WDSF deletes the couple&apos;s place and scores. The interface does not describe which place they get there.</translation>
+    </message>
+    <message>
+        <source>%1 ist gemeldet, steht aber in keiner Runde; wird nicht gesendet.</source>
+        <translation>%1 is entered but is not in any round; is not sent.</translation>
+    </message>
+    <message>
+        <source>%1 hat bei der WDSF keine Kennung in diesem Wettbewerb. Bitte dort melden und die Startliste neu übernehmen.</source>
+        <translation>%1 has no WDSF identifier in this competition. Please register the starter there and take over the starting list again.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) hat bei der WDSF keine Kennung in diesem Wettbewerb; wird nicht gesendet.</source>
+        <translation>%1 (%2) has no WDSF identifier in this competition; is not sent.</translation>
+    </message>
+    <message>
+        <source>%1 teilt sich die Kennung der WDSF mit einem anderen Starter. Bitte die Startliste neu übernehmen.</source>
+        <translation>%1 shares its WDSF identifier with another starter. Please take over the starting list again.</translation>
+    </message>
+    <message>
+        <source>%1 (gesetzt)</source>
+        <translation>%1 (seeded)</translation>
+    </message>
+    <message>
+        <source>%1 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.</source>
+        <translation>%1 dropped out during the final; from then on the last places are sent, as calculated by the program.</translation>
+    </message>
+    <message>
+        <source>%1 ist in Runde %2 ausgefallen; für die Tänze ab dann werden keine Wertungen gesendet.</source>
+        <translation>%1 dropped out in round %2; no scores are sent for the dances from then on.</translation>
+    </message>
+    <message>
+        <source>Die Wertung „L“ (Lift) kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet.</source>
+        <translation>The interface does not know the score “L” (lift); the last place is sent, as calculated by the program.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2, Runden %3</source>
+        <translation>%1: place %2, rounds %3</translation>
+    </message>
+    <message>
+        <source>%1: noch ohne Platz, Runden %2</source>
+        <translation>%1: no place yet, rounds %2</translation>
     </message>
 </context>
 <context>
@@ -27421,6 +27342,194 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
         <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat schon Runden; die Ergebnisse der WDSF wurden nicht übernommen.</source>
+        <translation>The competition already has rounds; the WDSF results were not imported.</translation>
+    </message>
+    <message>
+        <source>%1 ist hier nicht gemeldet</source>
+        <translation>%1 is not registered here</translation>
+    </message>
+    <message>
+        <source>%1 hat bei der WDSF Wertungen, ist im Turnier aber nicht gemeldet; ohne dieses Paar sind die Runden unvollständig. Ergebnisse nicht übernommen.</source>
+        <translation>%1 has marks at the WDSF but is not entered in the competition; without this couple the rounds are incomplete. Results not imported.</translation>
+    </message>
+    <message>
+        <source>Runde %1 mit %2 Startern sieht der Rundenplan des Regelwerks so nicht vor; sie steht, wie die WDSF sie führt.</source>
+        <translation>Round %1 with %2 entries is not provided for by the round plan of the rules; it is set up as the WDSF has it.</translation>
+    </message>
+    <message>
+        <source>Runde %1 mit %2 Startern steht, wie die WDSF sie führt (%3).</source>
+        <translation>Round %1 with %2 entries is set up as the WDSF has it (%3).</translation>
+    </message>
+    <message>
+        <source>Runde %1 hat die Wertungsart „%2“, die das Programm nicht führt; ab hier nicht übernommen.</source>
+        <translation>Round %1 uses the judging type “%2”, which the program does not support; not imported from here on.</translation>
+    </message>
+    <message>
+        <source>Runde %1 hat weniger als zwei Starter; ab hier nicht übernommen.</source>
+        <translation>Round %1 has fewer than two entries; not imported from here on.</translation>
+    </message>
+    <message>
+        <source>Redance</source>
+        <translation>Redance</translation>
+    </message>
+    <message>
+        <source>andere Rundenfolge</source>
+        <translation>different sequence of rounds</translation>
+    </message>
+    <message>
+        <source>andere Rundenart</source>
+        <translation>different type of round</translation>
+    </message>
+    <message>
+        <source>Runde %1: Das Starterfeld der WDSF (%2) weicht von dem ab, das das Programm errechnet (%3); es gilt das der WDSF.</source>
+        <translation>Round %1: the field of the WDSF (%2) differs from the one the program calculates (%3); the WDSF field applies.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
+        <translation>adjudicators are missing in the list of officials</translation>
+    </message>
+    <message>
+        <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
+        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Wertungen von Personen, die nicht im Wertungsgericht des Turniers stehen; ab hier nicht übernommen.</source>
+        <translation>Round %1: marks from persons who are not on the panel of the competition; not imported from here on.</translation>
+    </message>
+    <message>
+        <source>Runde %1 lässt sich nicht auf das Wertungsverfahren der WDSF umstellen (%2); ab hier nicht übernommen.</source>
+        <translation>Round %1 cannot be switched to the judging system of the WDSF (%2); not imported from here on.</translation>
+    </message>
+    <message>
+        <source>von der WDSF übernommen</source>
+        <translation>imported from the WDSF</translation>
+    </message>
+    <message>
+        <source>Runde %1: Abzüge der Chairperson übernommen; bitte prüfen.</source>
+        <translation>Round %1: deductions by the chairperson imported; please check.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Die absolute Wertung ist im Programm noch nicht auswertbar (%2).</source>
+        <translation>Round %1: the absolute judging cannot be evaluated in the program yet (%2).</translation>
+    </message>
+    <message>
+        <source>Wertungen fehlen</source>
+        <translation>marks missing</translation>
+    </message>
+    <message>
+        <source>Runde %1: Tänze der WDSF, die das Turnier nicht hat: %2.</source>
+        <translation>Round %1: WDSF dances the competition does not have: %2.</translation>
+    </message>
+    <message>
+        <source>die WDSF führt keine Endrunde</source>
+        <translation>the WDSF has no final</translation>
+    </message>
+    <message>
+        <source>die Endrunde ist nicht übernommen</source>
+        <translation>the final was not imported</translation>
+    </message>
+    <message>
+        <source>in der Endrunde fehlen Wertungen</source>
+        <translation>marks are missing in the final</translation>
+    </message>
+    <message>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
+        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
+    </message>
+    <message>
+        <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>
+        <translation>The last imported round is a redance. The rules in the program no longer provide for a redance; please check the field of the next round (seeded couples, directly qualified couples and those qualified from the redance) by hand.</translation>
+    </message>
+    <message>
+        <source>Plätze weichen von der WDSF ab bei Startnummer %1.</source>
+        <translation>Places differ from the WDSF for number %1.</translation>
+    </message>
+    <message>
+        <source>%1: Der Wettbewerb %2 der WDSF ist „%3“. Bitte die WDSF-Nummer prüfen.</source>
+        <translation>%1: WDSF competition %2 is “%3”. Please check the WDSF number.</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft schon; die Chairperson bleibt, wie sie ist (WDSF: %2).</source>
+        <translation>%1: the competition has already started; the chairperson stays as it is (WDSF: %2).</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft schon; das Wertungsgericht bleibt, wie es ist. Die WDSF nennt: %2.</source>
+        <translation>%1: the competition has already started; the panel stays as it is. The WDSF lists: %2.</translation>
+    </message>
+    <message>
+        <source>%1: Buchstaben bei der WDSF anders als im Programm (in Klammern): %2. Die Reihenfolge im Wertungsgericht ist die der WDSF.</source>
+        <translation>%1: letters at the WDSF differ from those in the program (in brackets): %2. The order in the panel is that of the WDSF.</translation>
+    </message>
+    <message>
+        <source>%1: %2 als derselbe Starter geführt wie %3, erkannt nur an einem Teil der Nummern; bitte prüfen.</source>
+        <translation>%1: %2 treated as the same starter as %3, recognised by only some of the numbers; please check.</translation>
+    </message>
+    <message>
+        <source>%1: %2 ist nur an der WDSF-Kennung erkannt; die MIN bitte selbst eintragen.</source>
+        <translation>%1: %2 was recognised by the WDSF ID only; please enter the MINs yourself.</translation>
+    </message>
+    <message>
+        <source>%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.</source>
+        <translation>%1: %2 has number %3 at the WDSF, %4 in the program; not changed.</translation>
+    </message>
+    <message>
+        <source>%1: %2 hat jetzt überall die Startnummer %3 der WDSF statt %4. Schon gedruckte Startnummer austauschen.</source>
+        <translation>%1: %2 now has the WDSF start number %3 everywhere instead of %4. Exchange a start number already printed.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.</source>
+        <translation>%1: start number %2 of %3 is above %4 and not allowed in WDSF competitions; the couple has number %5.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.</source>
+        <translation>%1: number %2 of %3 is already taken; the couple has number %4.</translation>
+    </message>
+    <message>
+        <source>%1: „%2“ ist kein Team und wurde nicht übernommen.</source>
+        <translation>%1: “%2” is not a team and was not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Team „%2“ nicht übernommen.</source>
+        <translation>%1: team “%2” not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummern an die WDSF angeglichen: %2. Schon gedruckte Startnummern austauschen.</source>
+        <translation>%1: Start numbers matched to the WDSF: %2. Replace start numbers already printed.</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft schon; nicht nachgemeldet: %2.</source>
+        <translation>%1: the competition has already started; not entered: %2.</translation>
+    </message>
+    <message>
+        <source>%1: Startsperre laut ESV, nicht aus der Startliste der WDSF gemeldet: %2.</source>
+        <translation>%1: suspended from starting according to the ESV, not entered from the WDSF starting list: %2.</translation>
+    </message>
+    <message>
+        <source>%1: Diese Starter haben im Programm keine MIN (Teams: keine WDSF-Kennung) und lassen sich nicht mit der Startliste der WDSF abgleichen: %2. Stehen sie dort auch, sind sie danach doppelt: vorher MIN oder WDSF-Kennung eintragen.</source>
+        <translation>%1: These starters have no MIN in the program (teams: no WDSF ID) and cannot be matched with the WDSF starting list: %2. If they are also listed there, they will then exist twice: first enter the MIN or WDSF ID.</translation>
+    </message>
+    <message>
+        <source>%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.</source>
+        <translation>%1: entered twice (same DTV number or MIN), please check: %2.</translation>
+    </message>
+    <message>
+        <source>%1: gemeldet, aber nicht in der Startliste der WDSF: %2.</source>
+        <translation>%1: entered, but not on the WDSF start list: %2.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist kein WDSF-Turnier.</source>
+        <translation>The competition is not a WDSF competition.</translation>
+    </message>
+    <message>
+        <source>Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination.</source>
+        <translation>Byes by world ranking exist only for couples in Standard, Latin and Ten Dance.</translation>
+    </message>
+    <message>
+        <source>Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.</source>
+        <translation>There is no world ranking for discipline “%1” and age group “%2”.</translation>
     </message>
 </context>
 <context>

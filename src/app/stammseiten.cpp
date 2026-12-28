@@ -1186,6 +1186,9 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     m_paarId = feld(tr("optional"));
     m_beschriftungId = new QLabel(tr("Paar-ID"), m_detail);
     form->addRow(m_beschriftungId, m_paarId);
+    m_wdsfKennung = feld(tr("z. B. rls-12345, optional"));
+    m_wdsfKennung->setToolTip(tr("Kennung des Paares oder Teams bei der WDSF; kommt mit der Startliste der WDSF."));
+    form->addRow(tr("WDSF-Kennung"), m_wdsfKennung);
     m_equality = new QCheckBox(tr("Equality-Paar (DVET-Zulassung)"), m_detail);
     m_equality->setToolTip(tr("Gleichgeschlechtliches oder geschlechtsunabhängiges Paar mit DVET-Zulassung (Pilot, TSO Anhang 8): "
                               "startet ohne Aufstiegswertung; Startberechtigung je Turnier wird als Hinweis geprüft."));
@@ -1674,7 +1677,7 @@ void StarterSeite::zeigeDetail()
         {m_dameDtv, x.partnerin.dtvId}, {m_dameWdsf, x.partnerin.wdsfId}, {m_team, x.teamname},
         {m_musik, x.musikthema}, {m_trainer, x.trainer},
         {m_verein, x.verein.name},      {m_ltv, x.verein.ltv},            {m_nation, x.verein.nation},
-        {m_paarId, x.paarId}};
+        {m_paarId, x.paarId}, {m_wdsfKennung, x.wdsfKennung}};
     for (const auto &[e, wert] : felder) {
         e->setText(qs(wert));
         e->setCursorPosition(0);
@@ -1795,6 +1798,7 @@ void StarterSeite::detailGeaendert()
     s->verein.ltv = ss(m_ltv->text());
     s->verein.nation = ss(m_nation->text());
     s->paarId = ss(m_paarId->text());
+    s->wdsfKennung = ss(m_wdsfKennung->text());
     s->zulassung = m_equality->isChecked() ? Startzulassung::DvetEquality : Startzulassung::Regulaer;
     zeigeZulassung(s);
     // Nur die Zeile in der Liste nachziehen, das Eingabefeld behält den Fokus.

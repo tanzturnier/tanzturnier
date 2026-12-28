@@ -124,7 +124,7 @@ QString wrZustandText(WrAnwesenheit z, const std::string &seit)
 QString ids(const Starter &s)
 {
     QStringList l;
-    for (const std::string *id : {&s.partner.dtvId, &s.partnerin.dtvId, &s.partner.wdsfId, &s.partnerin.wdsfId, &s.paarId})
+    for (const std::string *id : {&s.partner.dtvId, &s.partnerin.dtvId, &s.partner.wdsfId, &s.partnerin.wdsfId, &s.paarId, &s.wdsfKennung})
         if (!id->empty())
             l << qs(*id);
     l.removeDuplicates();

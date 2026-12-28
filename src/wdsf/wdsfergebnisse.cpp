@@ -19,7 +19,6 @@ namespace tz {
 
 namespace {
 
-using L = WdsfVeranstaltungslader;
 
 enum class Art { Kreuze, Plaetze, Ajs, Unbekannt };
 
@@ -90,7 +89,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
     const QString kurz = QStringLiteral("%1 %2").arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.turnierart)).simplified();
     const auto hinweis = [&](const QString &text) { b.hinweise << QStringLiteral("%1: %2").arg(kurz, text); };
     if (!t.runden.empty()) {
-        hinweis(L::tr("Das Turnier hat schon Runden; die Ergebnisse der WDSF wurden nicht übernommen."));
+        hinweis(WdsfVeranstaltungslader::tr("Das Turnier hat schon Runden; die Ergebnisse der WDSF wurden nicht übernommen."));
         return false;
     }
 
@@ -103,8 +102,8 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         const int starter = b.starterZuTeilnehmer.value(p.id);
         const Meldung *m = starter ? meldungVon(t, starter) : nullptr;
         if (!m) {
-            b.nichtZugeordnet = L::tr("%1 ist hier nicht gemeldet").arg(p.name);
-            hinweis(L::tr("%1 hat bei der WDSF Wertungen, ist im Turnier aber nicht gemeldet; ohne dieses Paar sind die Runden "
+            b.nichtZugeordnet = WdsfVeranstaltungslader::tr("%1 ist hier nicht gemeldet").arg(p.name);
+            hinweis(WdsfVeranstaltungslader::tr("%1 hat bei der WDSF Wertungen, ist im Turnier aber nicht gemeldet; ohne dieses Paar sind die Runden "
                           "unvollständig. Ergebnisse nicht übernommen.").arg(p.name));
             return false;
         }
@@ -195,19 +194,19 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         t.runden.push_back(r);
         normalisiere(t);
         ++b.rundenRoh;
-        hinweis(grund.isEmpty() ? L::tr("Runde %1 mit %2 Startern sieht der Rundenplan des Regelwerks so nicht vor; sie steht, wie die WDSF sie führt.")
+        hinweis(grund.isEmpty() ? WdsfVeranstaltungslader::tr("Runde %1 mit %2 Startern sieht der Rundenplan des Regelwerks so nicht vor; sie steht, wie die WDSF sie führt.")
                                       .arg(q.name).arg(q.feld.size())
-                                : L::tr("Runde %1 mit %2 Startern steht, wie die WDSF sie führt (%3).").arg(q.name).arg(q.feld.size()).arg(grund));
+                                : WdsfVeranstaltungslader::tr("Runde %1 mit %2 Startern steht, wie die WDSF sie führt (%3).").arg(q.name).arg(q.feld.size()).arg(grund));
     };
 
     for (qsizetype i = 0; i < quelle.size(); ++i) {
         const Quellrunde &q = quelle[i];
         if (q.art == Art::Unbekannt) {
-            hinweis(L::tr("Runde %1 hat die Wertungsart „%2“, die das Programm nicht führt; ab hier nicht übernommen.").arg(q.name, q.wertungsart));
+            hinweis(WdsfVeranstaltungslader::tr("Runde %1 hat die Wertungsart „%2“, die das Programm nicht führt; ab hier nicht übernommen.").arg(q.name, q.wertungsart));
             break;
         }
         if (q.feld.size() < 2) {
-            hinweis(L::tr("Runde %1 hat weniger als zwei Starter; ab hier nicht übernommen.").arg(q.name));
+            hinweis(WdsfVeranstaltungslader::tr("Runde %1 hat weniger als zwei Starter; ab hier nicht übernommen.").arg(q.name));
             break;
         }
         // --- anlegen: erst über den Ablauf des Programms, sonst roh ------------------
@@ -223,7 +222,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             std::string fehler;
             bool ok = false;
             if (redance) {
-                fehler = L::tr("Redance").toStdString();
+                fehler = WdsfVeranstaltungslader::tr("Redance").toStdString();
             } else {
                 const Rundenart art = q.art == Art::Plaetze || lage(q.name) >= 1000 ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
                 ok = davor.art == Art::Ajs ? legeFolgerundeNachAjsAn(t, ri, anzahl, art, regeln, &fehler)
@@ -231,7 +230,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                 // Mehr als eine Folgerunde (parallele Phasen) oder gar keine: nicht das, was die WDSF führt.
                 if (ok && static_cast<int>(t.runden.size()) != ri + 2) {
                     ok = false;
-                    fehler = L::tr("andere Rundenfolge").toStdString();
+                    fehler = WdsfVeranstaltungslader::tr("andere Rundenfolge").toStdString();
                 }
             }
             if (!ok) {
@@ -250,9 +249,9 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                                                      : (q.art == Art::Plaetze) != (istPlatzierungsrunde(r) && !istAjsRunde(r));
             if (andereArt) {
                 t.runden.pop_back();
-                legeRohAn(i, L::tr("andere Rundenart"));
+                legeRohAn(i, WdsfVeranstaltungslader::tr("andere Rundenart"));
             } else if (r.startnummern != q.feld) {
-                hinweis(L::tr("Runde %1: Das Starterfeld der WDSF (%2) weicht von dem ab, das das Programm errechnet (%3); es gilt das der WDSF.")
+                hinweis(WdsfVeranstaltungslader::tr("Runde %1: Das Starterfeld der WDSF (%2) weicht von dem ab, das das Programm errechnet (%3); es gilt das der WDSF.")
                             .arg(q.name).arg(q.feld.size()).arg(r.startnummern.size()));
                 r.startnummern = q.feld;
                 r.wertungen.clear();
@@ -272,8 +271,8 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                         richterDerRunde << id;
                 }
         if (!unbekannt.isEmpty()) {
-            b.nichtZugeordnet = L::tr("Wertungsrichter fehlen in der Liste der Offiziellen");
-            hinweis(L::tr("Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; "
+            b.nichtZugeordnet = WdsfVeranstaltungslader::tr("Wertungsrichter fehlen in der Liste der Offiziellen");
+            hinweis(WdsfVeranstaltungslader::tr("Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; "
                           "diese Wertungen fehlen, das Ergebnis kann abweichen.").arg(q.name).arg(unbekannt.size()));
         }
         {
@@ -283,7 +282,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                 if (richterDerRunde.contains(id))
                     ids.push_back(id);
             if (ids.size() != static_cast<std::size_t>(richterDerRunde.size())) {
-                hinweis(L::tr("Runde %1: Wertungen von Personen, die nicht im Wertungsgericht des Turniers stehen; ab hier nicht übernommen.").arg(q.name));
+                hinweis(WdsfVeranstaltungslader::tr("Runde %1: Wertungen von Personen, die nicht im Wertungsgericht des Turniers stehen; ab hier nicht übernommen.").arg(q.name));
                 t.runden.pop_back();
                 break;
             }
@@ -298,7 +297,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         const bool ajs = q.art == Art::Ajs;
         if (ajs != istAjsRunde(t.runden[static_cast<std::size_t>(ri)])
             && !(ajs ? stelleRundeAufAjsUm(t, ri, regeln, &fehler) : stelleRundeAufKreuzeUm(t, ri, &fehler))) {
-            hinweis(L::tr("Runde %1 lässt sich nicht auf das Wertungsverfahren der WDSF umstellen (%2); ab hier nicht übernommen.")
+            hinweis(WdsfVeranstaltungslader::tr("Runde %1 lässt sich nicht auf das Wertungsverfahren der WDSF umstellen (%2); ab hier nicht übernommen.")
                         .arg(q.name, QString::fromStdString(fehler)));
             t.runden.pop_back();
             break;
@@ -386,19 +385,19 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                     }
                     if (abzugPunkte > 0) {
                         setzeAjsAbzug(r.ajs, ti, r.startnummern[s], static_cast<int>(std::lround(abzugPunkte * 1000)),
-                                      L::tr("von der WDSF übernommen").toStdString());
+                                      WdsfVeranstaltungslader::tr("von der WDSF übernommen").toStdString());
                         abzug = true;
                     }
                 }
             }
             if (abzug)
-                hinweis(L::tr("Runde %1: Abzüge der Chairperson übernommen; bitte prüfen.").arg(q.name));
+                hinweis(WdsfVeranstaltungslader::tr("Runde %1: Abzüge der Chairperson übernommen; bitte prüfen.").arg(q.name));
             if (const AjsAuswertung e = werteAjsRunde(t, r); !e.auswertbar)
-                hinweis(L::tr("Runde %1: Die absolute Wertung ist im Programm noch nicht auswertbar (%2).")
-                            .arg(q.name, e.fehler.empty() ? L::tr("Wertungen fehlen") : QString::fromStdString(e.fehler.front())));
+                hinweis(WdsfVeranstaltungslader::tr("Runde %1: Die absolute Wertung ist im Programm noch nicht auswertbar (%2).")
+                            .arg(q.name, e.fehler.empty() ? WdsfVeranstaltungslader::tr("Wertungen fehlen") : QString::fromStdString(e.fehler.front())));
         }
         if (!fremdeTaenze.isEmpty())
-            hinweis(L::tr("Runde %1: Tänze der WDSF, die das Turnier nicht hat: %2.").arg(q.name, fremdeTaenze.join(QStringLiteral(", "))));
+            hinweis(WdsfVeranstaltungslader::tr("Runde %1: Tänze der WDSF, die das Turnier nicht hat: %2.").arg(q.name, fremdeTaenze.join(QStringLiteral(", "))));
         r.erfassteZettel = richter;
         r.zettelstandBekannt = true;
         if (i + 1 < quelle.size()) {
@@ -418,20 +417,20 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
     const bool endrundeDa = static_cast<qsizetype>(t.runden.size()) == quelle.size() && wdsfHatEndrunde;
     // Zu Ende, aber ohne vollständiges Ergebnis: Das bleibt offen, und der Bericht sagt, was zu tun ist.
     if ((vorbei || wdsfHatEndrunde) && !(endrundeDa && endergebnisSteht(t))) {
-        QString grund = !wdsfHatEndrunde ? L::tr("die WDSF führt keine Endrunde") : L::tr("die Endrunde ist nicht übernommen");
+        QString grund = !wdsfHatEndrunde ? WdsfVeranstaltungslader::tr("die WDSF führt keine Endrunde") : WdsfVeranstaltungslader::tr("die Endrunde ist nicht übernommen");
         if (endrundeDa) {
             const Rundenergebnis e = werteRunde(t, t.runden.back());
-            grund = e.fehler.empty() ? L::tr("in der Endrunde fehlen Wertungen") : QString::fromStdString(e.fehler.front());
+            grund = e.fehler.empty() ? WdsfVeranstaltungslader::tr("in der Endrunde fehlen Wertungen") : QString::fromStdString(e.fehler.front());
         }
         b.ohneEndergebnis = grund;
-        hinweis(L::tr("Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen "
+        hinweis(WdsfVeranstaltungslader::tr("Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen "
                       "ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.").arg(grund));
     }
     if (t.runden.empty())
         return false;
 
     if (istRedance(static_cast<qsizetype>(t.runden.size()) - 1))
-        hinweis(L::tr("Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der "
+        hinweis(WdsfVeranstaltungslader::tr("Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der "
                       "nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen."));
     // Der Ablauf steht an der letzten Runde bei der Wertung, mit Endergebnis beim Ergebnis: von dort geht es im Programm weiter.
     const std::string beginnVorher = t.ablauf.beginn;
@@ -474,7 +473,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         b.plaetzeVerglichen += verglichen;
         b.plaetzeGleich += verglichen - static_cast<int>(anders.size());
         if (!anders.isEmpty())
-            hinweis(L::tr("Plätze weichen von der WDSF ab bei Startnummer %1.").arg(anders.join(QStringLiteral(", "))));
+            hinweis(WdsfVeranstaltungslader::tr("Plätze weichen von der WDSF ab bei Startnummer %1.").arg(anders.join(QStringLiteral(", "))));
     }
     return true;
 }

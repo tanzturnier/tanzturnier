@@ -190,7 +190,9 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | turnierart | `turnierart` („Standard") | ~ (ESV: Std/Lat/Kmb/JMC/…) |
 | zulassung[] | `zulassung` (ein String) | ~ (ESV: Array) |
 | wanderpokal, turnierrang, aufstiegsturnier | – | ✘ |
-| ranglistenId, wdsfTurnierId, startgebuehr, bemerkungen | – | ✘ |
+| wdsfTurnierId | `Turnier::wdsfNummer` | ✔ (seit 2026-12-28) |
+| startgebuehr | `Turnier::startgeld` | ✔, Freitext nur als Hinweis |
+| ranglistenId, bemerkungen | – | ✘ |
 | flaechenId | `flaecheId` | ✔ |
 | wertungsrichter[] / turnierleiter / beisitzer / chairman | `wertungsrichterIds`, `Rollen` (+ `protokollIds`, `musikIds`) | ✔ (Protokoll = ESV Level 2; Moderatoren fehlen) |
 | turnierNummer, kuerzel | `turnierNummer`, `kuerzel` | ✔ (kein ESV-Pendant) |
@@ -198,7 +200,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 ### Starter / Meldung
 | ESV-Feld | Unser Feld | Status |
 |---|---|---|
-| starter.id | `Starter::paarId` (Text) | ~ (lokale `id` int getrennt, gut) |
+| starter.id | `Starter::paarId` (Text) | ~ (lokale `id` int getrennt, gut; die Paarkennung der WDSF steht seit 2026-12-28 getrennt in `Starter::wdsfKennung`) |
 | personen[].id (DTV-Nr.) | `Person::dtvId` | ✔ |
 | personen[].vorname/nachname | `Person` | ✔ |
 | titel, geschlecht, nationalitaet, startaufstellung | – | ✘ |
@@ -660,7 +662,7 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 
 ### 9.5a Startliste erneut laden (2026-12-26)
 
-Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltungen, die aus der ESV angelegt wurden (`Veranstaltung::esv`: ID, Meldestand, Zeitpunkt). Der Dialog lädt, zeigt die Änderungen und übernimmt erst auf Knopfdruck (`aktualisiereAusEsv`).
+Menü Turnier → „ESV: Startliste aktualisieren …“, für Veranstaltungen, die aus der ESV angelegt wurden (`Veranstaltung::esv`: ID, Meldestand, Zeitpunkt), und für WDSF-Turniere mit Turniernummer des DTV (9.5b). Der Dialog lädt, zeigt die Änderungen und übernimmt erst auf Knopfdruck (`aktualisiereAusEsv`).
 
 - Überschrieben: Stammdaten, Startbuch, Aufstellung, Meldungen, Nachmelde-Kennzeichen, Meldestand.
 - Entfernt: Meldungen mit Startsperre und Meldungen aus der ESV, die sie nicht mehr nennt. Wer hier schon eingecheckt ist, bleibt mit Hinweis stehen.
@@ -668,6 +670,25 @@ Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltun
 - Eine leere Startliste ändert nichts.
 - Nach dem finalen Meldestand geht es nur, solange kein Turnier begonnen hat.
 - Beim Öffnen am Vortag und an den Veranstaltungstagen warnt das Programm, solange der Meldestand nicht final ist, und bietet den Abruf an.
+
+### 9.5b WDSF-Turniere in Deutschland: ESV und WDSF zusammen (2026-12-28)
+
+Ein WDSF-Turnier in Deutschland steht in beiden Systemen. Beide Reihenfolgen gehen:
+
+1. Erst die ESV (Regelfall). Nennt sie `wdsfTurnierId`, steht die Nummer danach im Feld „WDSF-Nummer“. Das Turnier gilt als WDSF-Turnier, seine Startgruppe heißt wie bei der WDSF („Hauptgruppe“ → „Adult“). Danach holt „WDSF aktualisieren“ Offizielle und Startliste dazu und setzt die Turnierform der WDSF.
+2. Erst die WDSF. Danach in den Turnierdaten die Turniernummer des DTV eintragen und „ESV: Startliste aktualisieren …“ wählen. Das Programm sucht die Veranstaltung der ESV im Zeitraum, in der diese Nummer steht (`EsvVeranstaltungslader::ladeStartliste`). Ohne eingetragene Nummer genügt es, wenn die ESV die WDSF-Nummer des Turniers nennt. Passen Turnierart, Startgruppe oder WDSF-Nummer nicht, bleibt das Turnier unverknüpft und der Dialog nennt den Grund. Beim ersten Mal füllt die ESV leere Felder: Uhrzeit, Startgeld, Fläche, Turnierstätte, Veranstalter, Ausrichter, Turnierleiter, Beisitzer, Chairperson, Wertungsgericht. Danach gilt das Turnier als aus der ESV übernommen, auch für das Hochladen.
+
+Starter und Offizielle werden nur an Kennungen wiedererkannt, nie am Namen (`src/abgleich/personenabgleich.h`):
+
+- Die ESV nennt Starter-ID, DTV-Nummern und, wenn vorhanden, die MIN. Die WDSF nennt Paarkennung und MIN, aber keine Nummer des DTV. Gemeinsam ist also nur die MIN.
+- Ein Paar gilt als dasselbe, wenn beide Personen an einer Nummer übereinstimmen, auch in getauschter Reihenfolge. Ist nur eine Person belegt und fehlt bei der anderen die gemeinsame Nummer, zählt das innerhalb desselben Turniers, mit Hinweis. Widerspricht eine Nummer, sind es zwei Paare.
+- Teams haben keine gemeinsame Kennung. Sie werden erkannt, wenn mehr als der halbe kleinere Kader an den MIN übereinstimmt, sonst über die von Hand eingetragene „WDSF-Kennung“.
+- Fehlt die MIN, wird der Starter neu angelegt. Die Vorschau nennt diese Starter vor dem Übernehmen; mit nachgetragener Nummer passt der Abgleich. Dieselbe Person zweimal in einem Turnier steht nach jedem Abruf im Bericht.
+- Stammdaten der ESV gelten. MIN, WDSF-Kennung und Startnummer bleiben, auch wenn die ESV sie nicht nennt.
+- Nennt die ESV einen Starter nicht mehr, der bei der WDSF noch steht, bleibt er mit Hinweis gemeldet.
+- Startsperre der ESV: Der Starter steht in `Turnier::esvGesperrt`, damit ihn die Startliste der WDSF nicht wieder meldet.
+
+Nicht am echten Arbeitssystem geprüft: ob und wie oft die ESV `wdsfTurnierId` und `wdsfMin` tatsächlich füllt.
 
 ### 9.6 Senden
 

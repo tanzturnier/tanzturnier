@@ -18,18 +18,17 @@ namespace tz {
 
 namespace {
 
-using H = WdsfHochlader;
 
 QString qs(const std::string &s) { return QString::fromStdString(s); }
 bool enthaelt(const std::vector<int> &l, int wert) { return std::find(l.begin(), l.end(), wert) != l.end(); }
 
 QString statusText(const QString &status)
 {
-    return status == QLatin1String("Present")        ? H::tr("anwesend")
-           : status == QLatin1String("Excused")      ? H::tr("fehlt entschuldigt")
-           : status == QLatin1String("Noshow")       ? H::tr("nicht erschienen")
-           : status == QLatin1String("Withdrawn")    ? H::tr("zurückgezogen")
-           : status == QLatin1String("Disqualified") ? H::tr("disqualifiziert")
+    return status == QLatin1String("Present")        ? WdsfHochlader::tr("anwesend")
+           : status == QLatin1String("Excused")      ? WdsfHochlader::tr("fehlt entschuldigt")
+           : status == QLatin1String("Noshow")       ? WdsfHochlader::tr("nicht erschienen")
+           : status == QLatin1String("Withdrawn")    ? WdsfHochlader::tr("zurückgezogen")
+           : status == QLatin1String("Disqualified") ? WdsfHochlader::tr("disqualifiziert")
                                                      : status;
 }
 
@@ -99,18 +98,18 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
             plan.hinweise << text;
     };
     if (plan.wettbewerb <= 0) {
-        halt(H::tr("Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten."));
+        halt(WdsfHochlader::tr("Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten."));
         return plan;
     }
     if (istKombiniert(v, t)) {
-        halt(H::tr("Das Turnier ist mit einem anderen kombiniert. Die Schnittstelle der WDSF kennt nur getrennte Wettbewerbe."));
+        halt(WdsfHochlader::tr("Das Turnier ist mit einem anderen kombiniert. Die Schnittstelle der WDSF kennt nur getrennte Wettbewerbe."));
         return plan;
     }
     if (t.wdsfZuordnung.wettbewerb != plan.wettbewerb) {
         halt(t.wdsfZuordnung.wettbewerb == 0
-                 ? H::tr("Zu diesem Turnier fehlen die Kennungen der WDSF. Bitte zuerst „WDSF: Offizielle, Startliste und Ergebnisse "
+                 ? WdsfHochlader::tr("Zu diesem Turnier fehlen die Kennungen der WDSF. Bitte zuerst „WDSF: Offizielle, Startliste und Ergebnisse "
                          "übernehmen …“ mit Offiziellen und Startliste ausführen.")
-                 : H::tr("Die Kennungen der WDSF gehören zum Wettbewerb %1, das Turnier trägt die Nummer %2. Bitte Offizielle und Startliste neu übernehmen.")
+                 : WdsfHochlader::tr("Die Kennungen der WDSF gehören zum Wettbewerb %1, das Turnier trägt die Nummer %2. Bitte Offizielle und Startliste neu übernehmen.")
                        .arg(t.wdsfZuordnung.wettbewerb).arg(plan.wettbewerb));
         return plan;
     }
@@ -124,21 +123,21 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         const Runde &r = t.runden[static_cast<std::size_t>(i)];
         const QString name = qs(rundenName(t, i));
         if (istGeneralLook(r) && !hatWertungen(r) && !istAjsRunde(r)) {
-            hinweis(H::tr("%1: wird nicht gesendet, die WDSF führt diese Runde nicht.").arg(name));
+            hinweis(WdsfHochlader::tr("%1: wird nicht gesendet, die WDSF führt diese Runde nicht.").arg(name));
             letzteVollstaendige = i;
             continue;
         }
         if (istPlatzierungsrunde(r) && i + 1 < anzahl) {
-            halt(H::tr("Das Turnier hat mehr als eine Endrunde. Die Schnittstelle der WDSF kennt nur eine."));
+            halt(WdsfHochlader::tr("Das Turnier hat mehr als eine Endrunde. Die Schnittstelle der WDSF kennt nur eine."));
             return plan;
         }
         const Rundenergebnis e = werteRunde(t, r);
         if (!e.vollstaendig || !e.auswertbar) {
-            hinweis(H::tr("%1: noch nicht vollständig gewertet, wird nicht gesendet.").arg(name));
+            hinweis(WdsfHochlader::tr("%1: noch nicht vollständig gewertet, wird nicht gesendet.").arg(name));
             break;
         }
         if (!istAjsRunde(r) && !istPlatzierungsrunde(r) && r.eingabeart == Eingabeart::Kreuzsumme) {
-            halt(H::tr("%1: Es sind nur Kreuzsummen erfasst. Die WDSF verlangt die Kreuze jedes Wertungsrichters.").arg(name));
+            halt(WdsfHochlader::tr("%1: Es sind nur Kreuzsummen erfasst. Die WDSF verlangt die Kreuze jedes Wertungsrichters.").arg(name));
             return plan;
         }
         Senderunde s;
@@ -146,7 +145,7 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         s.redance = istHoffnungsrunde(t, i);
         if (!s.redance && r.bezeichnung == "Redance") {
             // Wer an ihr vorbei weiterkam, steht erst mit der nächsten Runde fest.
-            hinweis(H::tr("%1: wird erst gesendet, wenn die nächste Runde angelegt ist.").arg(name));
+            hinweis(WdsfHochlader::tr("%1: wird erst gesendet, wenn die nächste Runde angelegt ist.").arg(name));
             redanceOffen = true;
             break;
         }
@@ -154,13 +153,13 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         s.nummer = nummer;
         s.name = s.redance ? QStringLiteral("R") : istPlatzierungsrunde(r) ? QStringLiteral("F") : QString::number(nummer);
         if (s.name.size() > 1) {
-            halt(H::tr("Das Turnier hat mehr als neun Runden vor der Endrunde. Die WDSF kennt dafür keinen Namen."));
+            halt(WdsfHochlader::tr("Das Turnier hat mehr als neun Runden vor der Endrunde. Die WDSF kennt dafür keinen Namen."));
             return plan;
         }
         for (const std::string &tanz : effektiveTaenze(t, r)) {
             const QString wdsf = wdsfTanzname(t, tanz);
             if (wdsf.isEmpty())
-                halt(H::tr("Den Tanz „%1“ kann das Programm keinem Namen der WDSF zuordnen.").arg(qs(tanz)));
+                halt(WdsfHochlader::tr("Den Tanz „%1“ kann das Programm keinem Namen der WDSF zuordnen.").arg(qs(tanz)));
             s.taenze << wdsf;
         }
         runden.push_back(s);
@@ -168,7 +167,7 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         letzteVollstaendige = i;
     }
     if (runden.empty()) {
-        halt(H::tr("Es gibt noch keine vollständig gewertete Runde."));
+        halt(WdsfHochlader::tr("Es gibt noch keine vollständig gewertete Runde."));
         return plan;
     }
 
@@ -185,7 +184,7 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         for (int id : effektiveWertungsrichter(t, t.runden[static_cast<std::size_t>(s.index)]))
             if (!offizielle.contains(id)) {
                 const auto w = std::find_if(v.wertungsrichter.begin(), v.wertungsrichter.end(), [&](const Wertungsrichter &x) { return x.id == id; });
-                halt(H::tr("Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.")
+                halt(WdsfHochlader::tr("Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.")
                          .arg(w == v.wertungsrichter.end() ? QString::number(id) : qs(w->kennung + " " + w->name)));
             }
 
@@ -218,7 +217,7 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
                 plaetze.insert(z.startnummer, z.platz.von);
         }
         if (weiterOffen || (letzteVollstaendige + 1 == anzahl && !platzierungErreicht(t)))
-            hinweis(H::tr("Nach der letzten Runde ist noch nicht entschieden, wer weiterkommt. Ihre Paare werden ohne Platz gesendet."));
+            hinweis(WdsfHochlader::tr("Nach der letzten Runde ist noch nicht entschieden, wer weiterkommt. Ihre Paare werden ohne Platz gesendet."));
     }
 
     // --- Runden je Paar ------------------------------------------------------------
@@ -263,7 +262,7 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
                                                                    {QStringLiteral("CP"), QStringLiteral("cp")}};
                         const QString name = namen.value(qs(regel.kuerzel));
                         if (name.isEmpty())
-                            halt(H::tr("Die Komponente „%1“ der absoluten Wertung kann das Programm der WDSF nicht zuordnen.").arg(qs(regel.kuerzel)));
+                            halt(WdsfHochlader::tr("Die Komponente „%1“ der absoluten Wertung kann das Programm der WDSF nicht zuordnen.").arg(qs(regel.kuerzel)));
                         else if (wert >= 0)
                             x.komponenten.insert(name, wert / 100.0);
                     }
@@ -280,11 +279,11 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
             }
             if (const int abzug = ajs && !gesetzt ? ajsAbzug(r.ajs, ti, m.startnummer) : 0; abzug > 0) {
                 if (!chair)
-                    halt(H::tr("%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.").arg(qs(rundenName(t, s.index))));
+                    halt(WdsfHochlader::tr("%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.").arg(qs(rundenName(t, s.index))));
                 WdsfWertung e = wertung("onScale3", chair);
                 e.komponenten.insert(QStringLiteral("reduction"), abzug / 1000.0);
                 tanz.wertungen << e;
-                hinweis(H::tr("Abzüge der Chairperson gehen als eigene Wertung mit ihrer Kennung mit. Bitte auf der Seite der WDSF nachsehen."));
+                hinweis(WdsfHochlader::tr("Abzüge der Chairperson gehen als eigene Wertung mit ihrer Kennung mit. Bitte auf der Seite der WDSF nachsehen."));
             }
             w.taenze << tanz;
         }
@@ -313,7 +312,7 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
 
         if (enthaelt(dq, m.startnummer)) {
             a.status = QStringLiteral("Disqualified");
-            hinweis(H::tr("Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort "
+            hinweis(WdsfHochlader::tr("Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort "
                           "bekommen, beschreibt die Schnittstelle nicht."));
         } else if (nieDa && nieDa->art == Ausfallart::NichtAngetreten) {
             a.status = nieDa->entschuldigt ? QStringLiteral("Excused") : QStringLiteral("Noshow");
@@ -328,19 +327,19 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         } else if (m.anwesenheit == Anwesenheit::FehltUnentschuldigt) {
             a.status = QStringLiteral("Noshow");
         } else {
-            hinweis(H::tr("%1 ist gemeldet, steht aber in keiner Runde; wird nicht gesendet.").arg(wer));
+            hinweis(WdsfHochlader::tr("%1 ist gemeldet, steht aber in keiner Runde; wird nicht gesendet.").arg(wer));
             continue;
         }
         const bool dabei = a.status == QLatin1String("Present");
         if (a.id <= 0) {
             if (dabei)
-                halt(H::tr("%1 hat bei der WDSF keine Kennung in diesem Wettbewerb. Bitte dort melden und die Startliste neu übernehmen.").arg(wer));
+                halt(WdsfHochlader::tr("%1 hat bei der WDSF keine Kennung in diesem Wettbewerb. Bitte dort melden und die Startliste neu übernehmen.").arg(wer));
             else
-                hinweis(H::tr("%1 (%2) hat bei der WDSF keine Kennung in diesem Wettbewerb; wird nicht gesendet.").arg(wer, statusText(a.status)));
+                hinweis(WdsfHochlader::tr("%1 (%2) hat bei der WDSF keine Kennung in diesem Wettbewerb; wird nicht gesendet.").arg(wer, statusText(a.status)));
             continue;
         }
         if (kennungen.contains(a.id)) {
-            halt(H::tr("%1 teilt sich die Kennung der WDSF mit einem anderen Starter. Bitte die Startliste neu übernehmen.").arg(wer));
+            halt(WdsfHochlader::tr("%1 teilt sich die Kennung der WDSF mit einem anderen Starter. Bitte die Startliste neu übernehmen.").arg(wer));
             continue;
         }
         kennungen.insert(a.id);
@@ -359,23 +358,23 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
                 if (!tanzt && !gesetzt)
                     continue;
                 l << baueRunde(s, m, gesetzt);
-                namen << (gesetzt ? H::tr("%1 (gesetzt)").arg(s.name) : s.name);
+                namen << (gesetzt ? WdsfHochlader::tr("%1 (gesetzt)").arg(s.name) : s.name);
                 if (tanzt)
                     for (const Rundenausfall &x : r.ausfaelle)
                         if (x.startnummer == m.startnummer)
                             hinweis(istPlatzierungsrunde(r) && !istAjsRunde(r)
-                                        ? H::tr("%1 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.").arg(wer)
-                                        : H::tr("%1 ist in Runde %2 ausgefallen; für die Tänze ab dann werden keine Wertungen gesendet.").arg(wer, s.name));
+                                        ? WdsfHochlader::tr("%1 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.").arg(wer)
+                                        : WdsfHochlader::tr("%1 ist in Runde %2 ausgefallen; für die Tänze ab dann werden keine Wertungen gesendet.").arg(wer, s.name));
                 if (tanzt && !r.lifts.empty())
-                    hinweis(H::tr("Die Wertung „L“ (Lift) kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet."));
+                    hinweis(WdsfHochlader::tr("Die Wertung „L“ (Lift) kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet."));
             }
             a.runden = l;
             a.platz = plaetze.value(m.startnummer, 0);
         }
         plan.teilnehmer << a;
         plan.schritte << (!dabei            ? QStringLiteral("%1: %2").arg(wer, statusText(a.status))
-                          : *a.platz > 0 ? H::tr("%1: Platz %2, Runden %3").arg(wer).arg(*a.platz).arg(namen.join(QStringLiteral(", ")))
-                                         : H::tr("%1: noch ohne Platz, Runden %2").arg(wer, namen.join(QStringLiteral(", "))));
+                          : *a.platz > 0 ? WdsfHochlader::tr("%1: Platz %2, Runden %3").arg(wer).arg(*a.platz).arg(namen.join(QStringLiteral(", ")))
+                                         : WdsfHochlader::tr("%1: noch ohne Platz, Runden %2").arg(wer, namen.join(QStringLiteral(", "))));
     }
     if (!plan.hindernisse.isEmpty()) {
         plan.teilnehmer.clear();

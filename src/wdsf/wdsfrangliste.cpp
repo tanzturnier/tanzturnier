@@ -10,22 +10,21 @@ namespace tz {
 
 bool wdsfRanglisteZumTurnier(const Turnier &t, WdsfRanglistenFilter &f, QString *grund)
 {
-    using L = WdsfVeranstaltungslader;
     const auto nicht = [&](const QString &text) {
         if (grund)
             *grund = text;
         return false;
     };
     if (verbandDesTurniers(t) != Verband::WDSF)
-        return nicht(L::tr("Das Turnier ist kein WDSF-Turnier."));
+        return nicht(WdsfVeranstaltungslader::tr("Das Turnier ist kein WDSF-Turnier."));
     if (t.wettbewerbsart != "Einzel" && t.wettbewerbsart != "SoloWeiblich" && t.wettbewerbsart != "SoloMaennlich")
-        return nicht(L::tr("Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination."));
+        return nicht(WdsfVeranstaltungslader::tr("Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination."));
     static const QHash<QString, QString> disziplin{{QStringLiteral("Standard"), QStringLiteral("Standard")},
                                                    {QStringLiteral("Latein"), QStringLiteral("Latin")},
                                                    {QStringLiteral("Kombination"), QStringLiteral("Ten Dance")}};
     const QString d = disziplin.value(QString::fromStdString(t.turnierart));
     if (d.isEmpty() || t.startgruppe.empty())
-        return nicht(L::tr("Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.")
+        return nicht(WdsfVeranstaltungslader::tr("Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.")
                          .arg(QString::fromStdString(t.turnierart), QString::fromStdString(t.startgruppe)));
     f = {};
     f.altersgruppe = QString::fromStdString(t.startgruppe);
@@ -50,8 +49,8 @@ WdsfSternvorschlag wdsfSternpaare(const Veranstaltung &v, const Turnier &t, cons
         if (!s || s->art != StarterArt::Paar)
             continue;
         e.paare += startet(m);
-        if (!s->paarId.empty())
-            nachPaar.insert(QString::fromStdString(s->paarId).toLower(), &m);
+        if (!s->wdsfKennung.empty())
+            nachPaar.insert(QString::fromStdString(s->wdsfKennung).toLower(), &m);
         if (!s->partner.wdsfId.empty() && !s->partnerin.wdsfId.empty())
             nachMin.insert(QString::fromStdString(s->partner.wdsfId + "/" + s->partnerin.wdsfId), &m);
     }
