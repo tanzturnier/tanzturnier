@@ -26,6 +26,7 @@
 #include <QCoreApplication>
 #include <QDialog>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QLabel>
@@ -287,9 +288,33 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         neu.client().setzeAbstaende(0, 0, 0, 0, 5000);
         neu.setzeZeitraum(QDate(2027, 3, 1), QDate(2027, 3, 31));
         neu.suchKnopf()->click();
-        const bool gesperrt = warte([&] { return neu.wettbewerbsliste()->topLevelItemCount() == 3; }) && !neu.anlegeKnopf()->isEnabled()
-                              && !(neu.wettbewerbsliste()->topLevelItem(0)->flags() & Qt::ItemIsEnabled)
-                              && neu.meldung()->text().contains(QStringLiteral("Aus der ESV"));
+        const bool hinweis = warte([&] { return neu.wettbewerbsliste()->topLevelItemCount() == 3; }) && neu.anlegeKnopf()->isEnabled()
+                             && neu.wettbewerbsliste()->topLevelItem(0)->checkState(0) == Qt::Checked
+                             && neu.meldung()->text().contains(QStringLiteral("Aus der ESV"));
+        // „Anlegen und öffnen“ fragt nach; Vorgabe ist Abbrechen, erst die Bestätigung lädt.
+        int rueckfragen = 0;
+        const auto antworte = [&](bool ja) {
+            QTimer::singleShot(0, &neu, [&rueckfragen, ja] {
+                auto *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!b)
+                    return;
+                ++rueckfragen;
+                QAbstractButton *knopf = b->defaultButton();
+                for (QAbstractButton *k : b->buttons())
+                    if (ja && k->text().remove(QLatin1Char('&')) == WdsfVeranstaltungDialog::tr("Trotzdem herunterladen"))
+                        knopf = k;
+                knopf->click();
+            });
+            neu.anlegeKnopf()->click();
+        };
+        antworte(false);
+        const bool abgebrochen = rueckfragen == 1 && neu.anlegeKnopf()->isEnabled() && neu.result() != QDialog::Accepted;
+        antworte(true);
+        const bool trotzdem = rueckfragen == 2 && warte([&] { return neu.result() == QDialog::Accepted; })
+                              && neu.veranstaltung().turniere.size() == 2 && neu.bericht().meldungen == 4
+                              && !neu.veranstaltung().turniere[0].ausEsv;
+        pruefe(hinweis && abgebrochen && trotzdem,
+               QStringLiteral("WDSF in Deutschland: Anlegen erst nach Rückfrage, Abbrechen lädt nichts (%1%2%3)").arg(hinweis).arg(abgebrochen).arg(trotzdem));
         Veranstaltung v;
         v.datumVon = v.datumBis = "2027-03-14";
         Turnier t;
@@ -317,9 +342,9 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             a.client().setzeAbstaende(0, 0, 0, 0, 5000);
             alle[ausEsv] = warte([&] { return !a.vorschau()->toPlainText().isEmpty(); }) && a.uebernehmKnopf()->isEnabled();
         }
-        pruefe(gesperrt && !einzeln[0] && !alle[0] && einzeln[1] && alle[1],
-               QStringLiteral("WDSF in Deutschland: ohne ESV gesperrt mit Hinweis, nach der ESV frei (%1%2%3%4%5)")
-                   .arg(gesperrt).arg(einzeln[0]).arg(alle[0]).arg(einzeln[1]).arg(alle[1]));
+        pruefe(!einzeln[0] && !alle[0] && einzeln[1] && alle[1],
+               QStringLiteral("WDSF in Deutschland: Aktualisieren ohne ESV gesperrt, nach der ESV frei (%1%2%3%4)")
+                   .arg(einzeln[0]).arg(alle[0]).arg(einzeln[1]).arg(alle[1]));
         land = "Austria";
     }
     // Offizielle und Startliste in ein bestehendes Turnier.

@@ -27274,8 +27274,28 @@ On air it only applies from the next graphic.</translation>
         <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF. No program licence is needed for this.</translation>
     </message>
     <message>
-        <source>Diese Veranstaltung findet in Deutschland statt. Bitte zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten Veranstaltung „WDSF aktualisieren“ wählen.</source>
-        <translation>This event takes place in Germany. Please create it with “From the ESV …” first, then choose “Update WDSF” in the opened event.</translation>
+        <source>Diese Veranstaltung findet in Deutschland statt. Vorgesehen ist: zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten Veranstaltung „WDSF aktualisieren“ wählen. Direkt aus der WDSF geht es nur nach Rückfrage.</source>
+        <translation>This event takes place in Germany. The intended way is to create it with “From the ESV …” first, then choose “Update WDSF” in the opened event. Creating it directly from the WDSF requires confirmation.</translation>
+    </message>
+    <message>
+        <source>Ohne die ESV anlegen?</source>
+        <translation>Create without the ESV?</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung findet in Deutschland statt und gehört zuerst aus der ESV angelegt.
+
+Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, ihre Ergebnisse lassen sich nicht an die ESV senden, und „WDSF aktualisieren“ ist für sie gesperrt. Das lässt sich später nicht nachholen, nur durch neues Anlegen über „Aus der ESV …“.
+
+Trotzdem aus der WDSF herunterladen?</source>
+        <translation>This event takes place in Germany and should be created from the ESV first.
+
+If created directly from the WDSF, its competitions get no starting list from the ESV, their results cannot be sent to the ESV, and “Update WDSF” is blocked for them. This cannot be made up for later, except by creating the event anew via “From the ESV …”.
+
+Download from the WDSF anyway?</translation>
+    </message>
+    <message>
+        <source>Trotzdem herunterladen</source>
+        <translation>Download anyway</translation>
     </message>
 </context>
 <context>

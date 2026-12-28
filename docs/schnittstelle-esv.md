@@ -673,12 +673,12 @@ Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltun
 
 ### 9.5b WDSF-Turniere in Deutschland: ESV und WDSF zusammen (2026-12-28)
 
-Ein WDSF-Turnier in Deutschland steht in beiden Systemen. Nach Anforderung 1.1 des DTV beziehen nur Turniere aus der ESV Startlisten und laden Ergebnisse hoch. Die Reihenfolge ist deshalb fest:
+Ein WDSF-Turnier in Deutschland steht in beiden Systemen. Nach Anforderung 1.1 des DTV beziehen nur Turniere aus der ESV Startlisten und laden Ergebnisse hoch. Vorgesehen ist deshalb diese Reihenfolge:
 
 1. Zuerst die ESV: Veranstaltung mit „Aus der ESV …“ anlegen. Nennt sie `wdsfTurnierId`, steht die Nummer danach im Feld „WDSF-Nummer“, sonst wird sie dort von Hand eingetragen. Das Turnier gilt als WDSF-Turnier, seine Startgruppe heißt wie bei der WDSF („Hauptgruppe“ → „Adult“).
 2. Danach die WDSF: „WDSF aktualisieren“ holt Offizielle und Startliste dazu und setzt die Turnierform der WDSF. Beide lassen sich später beliebig oft neu laden.
 
-Umgekehrt geht es nicht (`wdsfErstEsvGrund`): Nennt die WDSF als Land Deutschland, lässt sich der Wettbewerb nicht über „Aus WDSF-Datenbank …“ anlegen, und ein Turnier, das nicht aus der ESV stammt, nimmt keine Daten der WDSF an. Die Dialoge nennen den Grund. Turniere im Ausland betrifft das nicht.
+Nennt die WDSF als Land Deutschland (`wdsfErstEsvGrund`), warnt „Aus WDSF-Datenbank …“ und legt die Veranstaltung erst an, wenn die Rückfrage mit „Trotzdem herunterladen“ bestätigt ist (`WdsfUebernahme::ohneEsv`). Solche Turniere stammen nicht aus der ESV: Sie beziehen keine Startliste von dort und laden keine Ergebnisse hoch. In ein bestehendes Turnier ohne ESV übernimmt das Programm weiter keine Daten der WDSF, auch „WDSF aktualisieren“ nicht. Die Dialoge nennen den Grund. Turniere im Ausland betrifft das nicht.
 
 Starter und Offizielle werden nur an Kennungen wiedererkannt, nie am Namen (`src/abgleich/personenabgleich.h`):
 
