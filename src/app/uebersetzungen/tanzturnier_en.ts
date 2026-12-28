@@ -1052,6 +1052,42 @@ Chairperson’s password:</translation>
         <translation>End time of the competition missing.</translation>
     </message>
     <message>
+        <source>Stichrunde nicht übertragen. %1</source>
+        <translation>Dance-off not sent. %1</translation>
+    </message>
+    <message>
+        <source>%1: Die Startfolge der Stichrunde ist im Programm nicht erfasst, übertragen als null.</source>
+        <translation>%1: The starting order of the dance-off is not recorded in the program, sent as null.</translation>
+    </message>
+    <message>
+        <source>Stichrunde(n) nicht übertragen: Die ESV nimmt sie erst mit Schnittstelle 2.0.0 an.</source>
+        <translation>Dance-off(s) not sent: The ESV accepts them only from interface 2.0.0 on.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Platz %2 nach den Wertungen der unteren Wertungsrichter; die Endrundentabelle zeigt den geteilten Platz davor.</source>
+        <translation>Start number %1: place %2 after the marks of the lower adjudicators; the table of the final shows the tied place before that.</translation>
+    </message>
+    <message>
+        <source>%1 nicht übertragen: Welchen Schlüssel die ESV dafür erwartet (PSR oder RSR), ist nicht eindeutig dokumentiert.</source>
+        <translation>%1 not sent: It is not clearly documented which key the ESV expects for it (PSR or RSR).</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Die ESV nimmt je Starter nur eine Stichrunde an.</source>
+        <translation>Start number %1: The ESV accepts only one dance-off per competitor.</translation>
+    </message>
+    <message>
+        <source>Endrunde und Platzierungsrunde werden als A- und B-Finale (FA, FB) übertragen; für JMC ist das nicht ausdrücklich dokumentiert.</source>
+        <translation>Final and placing round are sent as A and B final (FA, FB); for JMC this is not explicitly documented.</translation>
+    </message>
+    <message>
+        <source>Runde %1: absolute Wertung, übertragen als Punktsumme (Wertungstyp JS). Ob die ESV sie so erwartet, ist noch nicht bestätigt.</source>
+        <translation>Round %1: absolute judging, transmitted as total points (scoring type JS). Whether the ESV expects it this way is not yet confirmed.</translation>
+    </message>
+    <message>
+        <source>Runde %1: absolute Wertung noch nicht vollständig, Punkte werden als null übertragen.</source>
+        <translation>Round %1: absolute judging not yet complete, points are transmitted as null.</translation>
+    </message>
+    <message>
         <source>Stichrunde(n) nicht übertragen: die ESV-Schlüssel PSR/RSR gelten laut Doku nur für Gruppen- und Formationswettbewerbe.</source>
         <translation>Dance-off(s) not sent: according to the documentation the ESV keys PSR/RSR apply only to group and formation competitions.</translation>
     </message>
@@ -13287,6 +13323,14 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>To send to the ESV you need a program licence with the DTV module that is valid on the day of the competition (%1).</translation>
     </message>
     <message>
+        <source>Zum Senden an die WDSF brauchen Sie eine Programmlizenz mit dem Modul WDSF, die am Tag des Turniers gilt (%1).</source>
+        <translation>To send to the WDSF you need a program licence with the WDSF module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Ihre Daten bleiben erhalten.</source>
+        <translation>Your data is kept.</translation>
+    </message>
+    <message>
         <source>Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.</source>
         <translation>Your data is kept. You can save the file without a licence.</translation>
     </message>
@@ -17210,8 +17254,8 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>Program Licence</translation>
     </message>
     <message>
-        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF (Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
-        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. A licence with the DTV module unlocks sending to the ESV; sending to the WDSF (WDSF module) is in preparation. It also entitles you to support. It is checked without internet access.</translation>
+        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Das Senden an die ESV braucht eine Lizenz mit dem Modul DTV, das Senden an die WDSF eine mit dem Modul WDSF. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
+        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. Sending to the ESV needs a licence with the DTV module, sending to the WDSF one with the WDSF module. It also entitles you to support. It is checked without internet access.</translation>
     </message>
 </context>
 <context>
@@ -26471,6 +26515,10 @@ On air it only applies from the next graphic.</translation>
         <translation>Done: the WDSF accepted all %1 entries.</translation>
     </message>
     <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul WDSF für den Turniertag.</source>
+        <translation>Not sent: a program licence with the WDSF module for the day of the competition is missing.</translation>
+    </message>
+    <message>
         <source>Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.</source>
         <translation>Incomplete: the WDSF accepted %1 of %2 entries. It is safe to send again.</translation>
     </message>
@@ -27278,8 +27326,28 @@ On air it only applies from the next graphic.</translation>
         <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF. No program licence is needed for this.</translation>
     </message>
     <message>
-        <source>Diese Veranstaltung findet in Deutschland statt. Bitte zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten Veranstaltung „WDSF aktualisieren“ wählen.</source>
-        <translation>This event takes place in Germany. Please create it with “From the ESV …” first, then choose “Update WDSF” in the opened event.</translation>
+        <source>Diese Veranstaltung findet in Deutschland statt. Vorgesehen ist: zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten Veranstaltung „WDSF aktualisieren“ wählen. Direkt aus der WDSF geht es nur nach Rückfrage.</source>
+        <translation>This event takes place in Germany. The intended way is to create it with “From the ESV …” first, then choose “Update WDSF” in the opened event. Creating it directly from the WDSF requires confirmation.</translation>
+    </message>
+    <message>
+        <source>Ohne die ESV anlegen?</source>
+        <translation>Create without the ESV?</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung findet in Deutschland statt und gehört zuerst aus der ESV angelegt.
+
+Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, ihre Ergebnisse lassen sich nicht an die ESV senden, und „WDSF aktualisieren“ ist für sie gesperrt. Das lässt sich später nicht nachholen, nur durch neues Anlegen über „Aus der ESV …“.
+
+Trotzdem aus der WDSF herunterladen?</source>
+        <translation>This event takes place in Germany and should be created from the ESV first.
+
+If created directly from the WDSF, its competitions get no starting list from the ESV, their results cannot be sent to the ESV, and “Update WDSF” is blocked for them. This cannot be made up for later, except by creating the event anew via “From the ESV …”.
+
+Download from the WDSF anyway?</translation>
+    </message>
+    <message>
+        <source>Trotzdem herunterladen</source>
+        <translation>Download anyway</translation>
     </message>
 </context>
 <context>

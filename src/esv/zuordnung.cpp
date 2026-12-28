@@ -50,6 +50,17 @@ QString tanzKuerzel(const std::string &tanz)
     return suche(tanz, kuerzel);
 }
 
+QString tanzKuerzel(const std::string &tanz, const std::string &turnierart)
+{
+    if (tanz != "Vortrag")
+        return tanzKuerzel(tanz);
+    static const std::pair<const char *, const char *> tabelle[] = {{"Standard", "STD"}, {"Latein", "LAT"}, {"JMC", "JMC"}, {"Jazz", "JAZZ"}};
+    for (const auto &[art, kuerzel] : tabelle)
+        if (turnierart == art)
+            return QLatin1String(kuerzel);
+    return {};
+}
+
 // Enum `startgruppe`. Unsere Schreibweise "Hgr.", "Hgr. II", "Sen. I", "Jun. II"
 // wird ohne Punkte/Leerzeichen verglichen. Kombinationen ("Jug./Hgr.") sind
 // kein einzelner Schlüssel → leer.
@@ -96,6 +107,18 @@ QString wettbewerbsart(const std::string &s)
     if (normiert(s).compare(QStringLiteral("Paar"), Qt::CaseInsensitive) == 0)
         return QStringLiteral("Einzel");
     return {};
+}
+
+QString wettbewerbsart(const std::string &s, const std::string &turnierart)
+{
+    if (s == "Formation" && (turnierart == "Standard" || turnierart == "Latein"))
+        return QStringLiteral("FormationStdLat");
+    return wettbewerbsart(s);
+}
+
+bool istGruppenwettbewerb(const QString &wa)
+{
+    return wa == QLatin1String("FormationStdLat") || wa == QLatin1String("FormationJMC") || wa == QLatin1String("SmallGroup");
 }
 
 // Enum `ltv-schluessel`.

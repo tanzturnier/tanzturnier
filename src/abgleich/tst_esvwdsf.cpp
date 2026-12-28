@@ -231,6 +231,7 @@ private slots:
         QString grund;
         QVERIFY(!wdsfWettbewerbUebernehmbar(w.wettbewerb, &grund));
         QVERIFY(grund.contains(QStringLiteral("Aus der ESV")));
+        QVERIFY(wdsfWettbewerbUebernehmbar(w.wettbewerb, nullptr, true));
 
         Veranstaltung v = veranstaltungAusEsv(esvDaten({}));
         Veranstaltung vonHand = v;

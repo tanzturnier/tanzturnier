@@ -39,6 +39,7 @@ public:
     QCheckBox *ergebnisseWahl() const { return m_ergebnisse; }
     QLineEdit *ortfeld() const { return m_ort; }
     QLabel *meldung() const { return m_meldung; }
+    static bool ohneEsv(const QList<WdsfWettbewerb> &l); // mindestens ein Wettbewerb in Deutschland
 
     void reject() override; // bricht laufende Abrufe ab
 

@@ -64,6 +64,10 @@ ExportErsatz &exportErsatz();
 QDate lizenztag(const Veranstaltung &v, const Turnier &t);
 // Programmlizenz an diesem Tag (im Selbsttest über exportErsatz().lizenz ersetzt).
 Lizenzpruefung programmlizenzAm(const QDate &tag);
+// Sperre vor jedem Senden an ESV und WDSF: Gilt am Turniertag eine Lizenz mit dem Modul?
+// Sonst nennt ein Dialog den Mangel; darin lässt sie sich eintragen, mit `dateiSpeichern`
+// auch die Datei ablegen. Falsch = nicht senden.
+bool lizenzZumSenden(QWidget *eltern, const QDate &tag, Lizenzmodul modul, const std::function<void()> &dateiSpeichern = {});
 // Hat die Veranstaltung ein Turnier mit ESV-Nummer, dessen Ergebnis sich mangels
 // Programmlizenz nicht senden lässt? Testveranstaltungen und Turniere mit schon
 // gespeicherter ESV-Datei zählen nicht.

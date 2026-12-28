@@ -12,6 +12,7 @@
 #include "http/httpserver.h"
 
 #include <QJsonObject>
+#include <QMap>
 #include <QStringList>
 
 namespace tz {
@@ -35,6 +36,7 @@ public:
     bool leiteWeiter = false;   // 307 auf /api/v1/fremd
     bool fehlerImRumpf = false; // Schreibzugriffe: HTTP 200, der Code 604 steht nur im Antwortobjekt
     bool nurLevel1 = false;     // Level-2-Medientypen werden mit 406 abgelehnt
+    QMap<QByteArray, QByteArray> ersatz; // Medienname („startliste“, „veranstaltung“ …) → JSON statt der erfundenen Daten
 
     // Beobachtet
     QStringList anfragen;       // „GET /api/v1/…“, in der Reihenfolge des Eingangs

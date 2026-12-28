@@ -32,8 +32,8 @@ struct WdsfVeranstaltungsdaten {
 // Kann das Programm diesen Wettbewerb führen? Standard, Latein und Zehn Tänze
 // für Paare, Solo und Formationen Standard und Latein; sonst steht in `grund`,
 // warum nicht.
-// Wettbewerbe in Deutschland lassen sich nicht aus der WDSF anlegen (wdsfErstEsvGrund).
-bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund = nullptr);
+// Wettbewerbe in Deutschland lassen sich nur mit `ohneEsv` aus der WDSF anlegen (wdsfErstEsvGrund).
+bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund = nullptr, bool ohneEsv = false);
 
 // WDSF-Turniere in Deutschland kommen zuerst aus der ESV, erst danach folgt die WDSF (Anforderung 1.1
 // des DTV; docs/schnittstelle-esv.md 9.5b). Nicht leer: Der Wettbewerb findet in Deutschland statt und
@@ -86,6 +86,8 @@ struct WdsfUebernahme {
     bool ergebnisse = false;
     // Nur mit `ergebnisse`: Runden, die das Turnier schon hat, vorher verwerfen.
     bool rundenErsetzen = false;
+    // Turnier in Deutschland trotzdem ohne ESV übernehmen; nur beim Anlegen nach ausdrücklicher Bestätigung.
+    bool ohneEsv = false;
 };
 void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const WdsfUebernahme &was,
                              WdsfImportbericht &bericht, const std::function<QString(const QString &)> &nation = {});
@@ -160,8 +162,9 @@ int uebernimmSternpaare(Turnier &t, const WdsfSternvorschlag &vorschlag, const Q
 // Neue Veranstaltung aus den Daten. Wettbewerbe, die nicht übernehmbar sind,
 // bleiben weg und stehen im Bericht. `nation` wandelt den Ländernamen der WDSF
 // („Germany“) in das Kürzel des Programms („GER“); ohne sie bleibt der Name.
+// `ohneEsv`: Wettbewerbe in Deutschland trotzdem anlegen (docs/schnittstelle-esv.md 9.5b).
 Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const QString &titel, WdsfImportbericht *bericht = nullptr,
-                                   const std::function<QString(const QString &)> &nation = {});
+                                   const std::function<QString(const QString &)> &nation = {}, bool ohneEsv = false);
 
 // Holt eine Veranstaltung in zwei Schritten: erst die Wettbewerbe der Gruppe
 // (zur Auswahl), dann zu den gewählten die Offiziellen und die Teilnehmer.

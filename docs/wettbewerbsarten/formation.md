@@ -366,7 +366,7 @@ Abgleich am 2026-12-27 mit der Synopse „Einführung RJS bei Formationen“ (SK
 
 Trainer und Musikthema stehen in den Stammdaten des Teams und erscheinen in der Videoausgabe. Trickbegrenzung (Revision 6): `trickbegrenzung` im Regelwerk nennt die Ligen (bis Regionalliga), Kern `src/kern/trickbegrenzung.h`. Sie steht neben der Lift-Disqualifikation (17.6), die weiter ein gewöhnlicher Ausfall ist; jede lässt sich für sich zurücknehmen.
 
-Noch nicht umgesetzt: die ESV-Datei (das Programm lehnt sie mit Meldung ab).
+ESV-Ergebnisdatei seit 2026-12-28 (`../schnittstelle-esv.md` 8.12). Die Solo-Formation lehnt das Programm dabei weiter ab: Die ESV nennt für sie keinen Schlüssel.
 
 ## 11. WDSF-Formation: Umsetzung, Belege und Annahmen (Stand 2026-12-24)
 

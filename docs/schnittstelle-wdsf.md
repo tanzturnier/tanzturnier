@@ -210,7 +210,7 @@ Fehlt im Modell insgesamt: WDSF-Wettbewerb-ID und Teilnehmer-/Offiziellen-IDs au
 
 ## 7 Zugriff im Programm (lesend gebaut 2026-12-24, schreibend 2026-12-25)
 
-Anbindung an die API v2: zuerst lesend, das Hochladen von Ergebnissen ist gebaut, aber in der Oberfläche abgeschaltet (Unterabschnitt „Ergebnisse hochladen“; nur gegen den Nachbau erprobt). Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Die Tests laufen gegen einen Nachbau (`wdsfattrappe`). Am 2026-12-24 liefen dazu alle Aufrufe einmal lesend gegen die echte API, Ergebnis unter „Befund gegen die echte API“.
+Anbindung an die API v2: zuerst lesend, das Hochladen von Ergebnissen ist gebaut (Unterabschnitt „Ergebnisse hochladen“; nur gegen den Nachbau erprobt). Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Die Tests laufen gegen einen Nachbau (`wdsfattrappe`). Am 2026-12-24 liefen dazu alle Aufrufe einmal lesend gegen die echte API, Ergebnis unter „Befund gegen die echte API“.
 
 ### Aufbau
 
@@ -277,7 +277,7 @@ Probe 2026-12-24 an einer abgeschlossenen Veranstaltung: eine Gruppe mit 9 Wettb
 
 ### Veranstaltung aus der WDSF-Datenbank anlegen
 
-In der Veranstaltungsauswahl steht neben „Neue Veranstaltung …“ der Knopf „Aus WDSF-Datenbank …“ (`app/wdsfveranstaltung.h`). Fehlt das Token, öffnet sich zuerst der Dialog „Zugangsdaten DTV/WDSF“ mit dem Reiter „WDSF“. Danach: Zeitraum und wahlweise Ort eingeben, suchen, eine Veranstaltung auswählen, Wettbewerbe an- oder abwählen, Titel prüfen, „Anlegen und öffnen“. Wettbewerbe in Deutschland sind seit 2026-12-28 gesperrt: Sie kommen zuerst aus der ESV (`schnittstelle-esv.md` 9.5b). Das Laden übernimmt `WdsfVeranstaltungslader`, die Abbildung ins Datenmodell `veranstaltungAusWdsf` (beide `wdsf/wdsfimport.h`, ohne Oberfläche testbar).
+In der Veranstaltungsauswahl steht neben „Neue Veranstaltung …“ der Knopf „Aus WDSF-Datenbank …“ (`app/wdsfveranstaltung.h`). Fehlt das Token, öffnet sich zuerst der Dialog „Zugangsdaten DTV/WDSF“ mit dem Reiter „WDSF“. Danach: Zeitraum und wahlweise Ort eingeben, suchen, eine Veranstaltung auswählen, Wettbewerbe an- oder abwählen, Titel prüfen, „Anlegen und öffnen“. Wettbewerbe in Deutschland gehören zuerst aus der ESV angelegt (`schnittstelle-esv.md` 9.5b): Der Dialog weist darauf hin und lädt sie erst nach einer Rückfrage (Vorgabe: Abbrechen). Das Laden übernimmt `WdsfVeranstaltungslader`, die Abbildung ins Datenmodell `veranstaltungAusWdsf` (beide `wdsf/wdsfimport.h`, ohne Oberfläche testbar).
 
 Was übernommen wird:
 
@@ -418,7 +418,7 @@ Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, 
 
 ### Ergebnisse hochladen
 
-Stand 2026-12-25: in der Oberfläche abgeschaltet. Vorerst wird bei der WDSF nur abgerufen. `Hauptfenster::kWdsfHochladenFreigegeben` steht auf `false`: Es gibt keinen Menüeintrag, das Programm sendet nichts. Code, Nachbau und Tests bleiben; freigegeben wird erst nach einem mit der WDSF abgesprochenen Versuch.
+Stand 2026-12-28: freigeschaltet, Menü Turnier, „WDSF: Ergebnisse hochladen …“ (Entscheidung des Nutzers). Gesperrt ist das Senden nur ohne Programmlizenz mit dem Modul WDSF; dazu kommen Hindernisse, bei denen der Schnittstelle Angaben fehlen (unten).
 
 Gebaut 2026-12-25: `src/wdsf/wdsfupload.*` (`planeWdsfUpload`, `WdsfHochlader`), Dialog `src/app/wdsfhochladen.*`, Menü Turnier, „WDSF: Ergebnisse hochladen …“ für das gewählte Turnier. **Erprobt nur gegen den Nachbau (`wdsfattrappe`), noch nie gegen die echte API.**
 
@@ -445,7 +445,7 @@ Was gesendet wird: je gemeldetem Teilnehmer eine Änderung mit Startnummer, Stat
 - Hindernisse sperren den ganzen Lauf, damit kein halber Stand entsteht: keine WDSF-Nummer, fehlende oder fremde Kennungen, kombiniertes Turnier, nur Kreuzsummen erfasst, Tanz ohne Namen bei der WDSF, mehr als eine Endrunde, mehr als neun Runden davor, Abzüge ohne zugeordnete Chairperson, noch keine fertige Runde.
 - Gesendet wird ein Teilnehmer nach dem anderen. Lehnt die WDSF einen ab, geht es mit dem nächsten weiter, und der Bericht nennt ihn. Bei Token, Rechten, Netz, Serverfehler, abgeschlossenem Wettbewerb (3002, 3003) und fehlender Auswerterlizenz (9500 bis 9503) endet der Lauf.
 - Der Wettbewerb selbst wird nicht verändert, insbesondere nicht abgeschlossen: „Closed“ ist bei der WDSF endgültig.
-- Der Dialog zeigt Zieladresse und Wettbewerb, Hindernisse, Hinweise und je Teilnehmer eine Zeile. Senden geht erst nach dem Häkchen „Ich habe die Vorschau geprüft …“ und dem Knopf; jeder weitere Lauf braucht ein neues Häkchen. Am Arbeitsplatz im Netz ist der Eintrag gesperrt.
+- Der Dialog zeigt Zieladresse und Wettbewerb, Hindernisse, Hinweise und je Teilnehmer eine Zeile. Senden geht erst nach dem Häkchen „Ich habe die Vorschau geprüft …“ und dem Knopf; jeder weitere Lauf braucht ein neues Häkchen. Ohne Programmlizenz mit dem Modul WDSF am Turniertag geht nichts hinaus (seit 2026-12-28, `docs/lizenzschluessel.md`). Am Arbeitsplatz im Netz ist der Eintrag gesperrt.
 
 Annahmen, die Wiki und OpenAPI nicht klären und die ein Versuch gegen die echte API bestätigen muss:
 

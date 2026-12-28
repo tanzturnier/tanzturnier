@@ -29,9 +29,9 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 3.12 | Final result with calculation and Skating table | Implemented |
 | 3.13 | List of missing or excused couples | Section of the corrected start list. Couples who withdraw later are not in this section |
 | 3.14 | Scoring checksum report in three copies with signature lines | "Scoring Checksum Agreement": one per adjudicator with all rounds, three copies, signature lines for adjudicator, scrutineer and chairperson. The WDSF gives no layout, please confirm |
-| 4.1 | Submit results through the WDSF API | Built and tested against a simulated server only. Switched off until a test access is available |
+| 4.1 | Submit results through the WDSF API | Implemented, available in the menu "Turnier". Tested against a simulated server only, never against the real API. Reporting officials, participants and the competition status has no user interface yet |
 | 4.2 | Export results as HTML | Implemented |
-| 4.3 | Report missing couples through the API | Part of the upload, see 4.1 |
+| 4.3 | Report missing couples through the API | Part of the upload, see 4.1; tested against a simulated server only |
 | 5.1 | Random drawing for each dance | Implemented |
 | 5.2 | Random drawing, same heats for all dances | Implemented |
 | 5.3 | Fixed heats by number | Implemented |
@@ -68,7 +68,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 7.14 | The adjudicator is identified by name, the competition is shown | Implemented |
 | 7.15 | Return to earlier heats of the same dance | Implemented. With the absolute judging system only the current heat is shown |
 | 7.16 | Show number of couples and number of qualifying couples | Implemented |
-| 7.17 | Remember points | Long press on a number, up to three points for each dance |
+| 7.17 | Remember points | Tap on the three circles below a number, up to three points for each dance |
 | 7.18 | Next dance only with the correct number of couples | Device and computer reject a different number at WDSF competitions |
 | 7.19 | Duplicate places in the final are shown as an error or blocked | Blocked |
 | 7.20 | Several couples in last place if two or more stop dancing | The adjudicator can give the last place to several couples on the device, after a confirmation. The result is calculated when the scrutineer has marked these couples |
