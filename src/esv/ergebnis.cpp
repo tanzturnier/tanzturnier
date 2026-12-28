@@ -454,8 +454,8 @@ private:
     QJsonArray nurEigeneZeilen(const QJsonArray &zeilen, const std::vector<int> &startnummern) const;
     // Finals einer Formation oder Gruppe: „FA“ (A-Finale) und „FB“ (B-Finale), wenn es beide gibt, sonst „F“.
     QString finalschluessel(int rundenIndex) const;
-    // Absolute Wertung bei Formation und Gruppen (WDSF): nicht abbildbar, wird abgewiesen.
-    bool gruppeMitAjs(const Runde &r) const { return istGruppenwettbewerb(wettbewerbsart_) && erfassungsart(r) == Erfassungsart::AjsWerte; }
+    // Absolute Wertung (Typ JS): Aufbau bei der ESV offen, wird abgewiesen (docs/schnittstelle-esv.md 8.13).
+    static bool absolut(const Runde &r) { return erfassungsart(r) == Erfassungsart::AjsWerte; }
     void stichrunden(); // füllt stichrunden_, stichrundentabellen_ und stichrundenwertung_
 
     const Veranstaltung &v_;
@@ -580,7 +580,7 @@ QJsonValue Erzeuger::ablauf()
         const bool nurFinalsDanach = std::all_of(t_.runden.begin() + static_cast<long>(i), t_.runden.end(), istPlatzierungsrunde);
         if (er && i + 1 != t_.runden.size() && !(istGruppenwettbewerb(wettbewerbsart_) && nurFinalsDanach))
             fehler(QSATZ("Runde %1: Endrunde ist nicht die letzte Runde.").arg(i + 1));
-        if (gruppeMitAjs(r))
+        if (absolut(r))
             fehler(QSATZ("Runde %1: absolute Wertung (Wertungstyp JS) ist nicht abbildbar.").arg(i + 1));
         const QString typ = this->typ(er ? Rundenart::Endrunde : r.art);
         if (!er && r.eingabeart == Eingabeart::Kreuzsumme)
@@ -785,7 +785,7 @@ QJsonValue Erzeuger::endrunde(int rundenIndex, int idx)
 {
     const Runde &r = t_.runden[rundenIndex];
     const Endrundenauswertung &e = endrunden_.at(rundenIndex);
-    if (!e.auswertbar || gruppeMitAjs(r))
+    if (!e.auswertbar)
         return nullWert();
     const auto &rt = effektiveTaenze(t_, r);
     std::vector<std::optional<std::vector<int>>> jeTanz;
@@ -831,6 +831,10 @@ QJsonValue Erzeuger::wertungDesStarters(int startnummer)
             continue;
         }
         const int idx = static_cast<int>(it - r.startnummern.begin());
+        if (absolut(r)) {
+            a.append(nullWert());
+            continue;
+        }
         a.append(istPlatzierungsrunde(r) ? endrunde(i, idx) : kreuzrunde(r, idx, startnummer));
     }
     return a;
@@ -1014,7 +1018,7 @@ QJsonValue Erzeuger::endrundentabellen()
         return nullWert(); // „vor Turnierende NULL“
     QJsonArray a;
     for (const auto &[i, e] : endrunden_) {
-        if (!e.auswertbar || gruppeMitAjs(t_.runden[i]))
+        if (!e.auswertbar || absolut(t_.runden[i]))
             continue;
         const std::vector<int> folge = reihenfolge(t_.runden[i].startnummern);
         std::vector<TanzWertungen> w;
@@ -1382,6 +1386,9 @@ Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex, co
 
 QString uploadSperre(const Turnier &t, bool endergebnis)
 {
+    if (std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return erfassungsart(r) == Erfassungsart::AjsWerte; }))
+        return QSATZ("Runden mit absoluter Wertung (AJS) kann das Programm noch nicht an die ESV übertragen. "
+                     "Das Ergebnis bitte auf anderem Weg an den DTV geben.");
     for (int i = 0; i + 1 < static_cast<int>(t.runden.size()); ++i)
         if (folgerundeOhneBeste(t, i))
             return QSATZ("Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach.");

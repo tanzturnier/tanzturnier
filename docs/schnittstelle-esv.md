@@ -591,8 +591,18 @@ Belegt in 2.0.0-wip, Abschnitt Ergebnis: „bei Formations A-Finale = FA, bei B-
 - Lösen die unteren Wertungsrichter einen Gleichstand (TSO G I 19.3), zeigt die Endrundentabelle den geteilten Platz davor, Platzziffer und `platzGesamt` den endgültigen. Ein Hinweis nennt die Startnummer. Wie die ESV das erwartet, ist nicht dokumentiert.
 - Stichrunde um einen Platz: `stichrunden` mit `PSR` und dem umstrittenen Platz, `stichrundentabellen`, je Starter `stichrundenwertung` mit dem Index ab 0. Nur Schnittstelle 2.0.0; mit 1.6.2 gehen die Plätze nach der Stichrunde und ein Hinweis. `startreihenfolge` ist dort null, das Programm lost für Stichrunden keine Folge. Eine unvollständige Stichrunde sperrt das Endergebnis.
 - Nicht übertragen, mit Hinweis: Stichrunde zur Meisterschaft (JMC-Regionalmeisterschaft). Bei uns ändert sie keinen Platz, das wäre RSR; die ESV nennt Regionalmeisterschaften aber als Beispiel für PSR.
-- Abgewiesen: Solo-Formation (kein Schlüssel) und Runden mit absoluter Wertung (Typ JS).
-- Offen im Einzel: Runden mit absoluter Wertung gehen dort weiter als K und P mit lauter Nullen als Wertung hinaus, ohne eigene Meldung. Richtig wäre Typ JS oder eine Ablehnung.
+- Abgewiesen: Solo-Formation (kein Schlüssel) und absolute Wertung (8.13).
+
+### 8.13 Absolute Wertung, Typ JS (gesperrt seit 2026-12-28)
+
+Hat ein Turnier eine Runde mit absoluter Wertung, sendet das Programm kein Ergebnis an die ESV, in keiner Wettbewerbsart (`esv::uploadSperre`, nicht übergehbar). Die Datei lässt sich trotz Fehlermeldung speichern; die Wertung dieser Runden ist darin `null`. Bis dahin standen im Einzel Nullen als Kreuze und Plätze darin; beim Endergebnis meldete die Prüfung nur eine abweichende Endrundentabelle, und das ließ sich übergehen.
+
+Belegt: Typ `JS` für alle Fassungen einschließlich AJS, je Starter und Runde eine Zahl („JS-Score“). Offen, Frage an die ESV:
+
+- Ist die Zahl die Summe über alle Tänze der Runde, und mit wie vielen Nachkommastellen?
+- Gilt `JS` auch für das Finale, und was steht dann in `endrundentabellen` (laut Doku nur P, FP, JP)?
+- Dürfen in einem Turnier Runden mit Kreuzen und Runden mit `JS` gemischt vorkommen?
+- Gilt `JS` auch für Formationen?
 
 ## 9. Netzanbindung im Programm (gebaut 2026-12-24)
 

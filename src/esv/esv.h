@@ -80,7 +80,7 @@ Ergebnisdatei erzeugeErgebnis(const Veranstaltung &v, int turnierIndex, const Op
 // ist im öffentlichen Repository nicht enthalten – Struktur nur aus dem
 // Doku-Text. Nutzt dieselbe Ergebnisdatei-Struktur (ohne Prüfsumme).
 // Darf der jetzige Stand nicht hochgeladen werden (docs/anforderungen-dtv.md 1.7.2, 1.7.3)? Leer = erlaubt, sonst der
-// Grund: Die Besten einer Runde stehen in keiner Folgerunde (Hoffnungsrunde oder B-Finale zuerst angelegt), oder es ist
+// Grund: Eine Runde hat absolute Wertung (docs/schnittstelle-esv.md 8.13), die Besten einer Runde stehen in keiner Folgerunde (Hoffnungsrunde oder B-Finale zuerst angelegt), oder es ist
 // ein Zwischenstand einer Formation oder Gruppe (eine Stichrunde könnte ihn noch ändern).
 QString uploadSperre(const Turnier &t, bool endergebnis);
 

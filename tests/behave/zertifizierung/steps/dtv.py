@@ -406,6 +406,12 @@ def s(context):
     f.naechste_runde(6)
 
 
+@given("die letzte Runde hat absolute Wertung")
+def s(context):
+    context.programm.aendere(lambda v: v["turniere"][context.T]["runden"][-1].update(verfahren="ajs"))
+    assert turnier(context)["runden"][-1]["verfahren"] == "ajs"
+
+
 @given("die nächste Runde ist ein Hoffnungslauf ohne die Besten der Vorrunde")
 def s(context):
     f = fahrt(context).beginne()

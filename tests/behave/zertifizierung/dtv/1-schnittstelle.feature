@@ -208,6 +208,16 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
     Und das Programm nennt als Grund „Hoffnungsrunde“
     Und die ESV hat kein Ergebnis bekommen
 
+  @dtv-1.6
+  Szenario: Ein Ergebnis mit absoluter Wertung geht nicht an die ESV
+    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Und das Turnier ist gelaufen und abgeschlossen
+    Und die letzte Runde hat absolute Wertung
+    Wenn ich das Ergebnis an die ESV sende
+    Dann ist nichts gesendet
+    Und das Programm nennt als Grund „absoluter Wertung“
+    Und die ESV hat kein Ergebnis bekommen
+
   @dtv-1.7.2
   Szenario: Mit einer gewöhnlichen Folgerunde ist der Upload frei
     Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0

@@ -5208,6 +5208,10 @@ Chairperson’s password:</translation>
         <translation>The ESV does not allow late entries for this competition. Please enter winners dancing on and promoted couples as such at check-in.</translation>
     </message>
     <message>
+        <source>Runden mit absoluter Wertung (AJS) kann das Programm noch nicht an die ESV übertragen. Das Ergebnis bitte auf anderem Weg an den DTV geben.</source>
+        <translation>The program cannot send rounds with absolute judging (AJS) to the ESV yet. Please pass the result to the DTV by other means.</translation>
+    </message>
+    <message>
         <source>Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach.</source>
         <translation>This round is followed by a redance or a small final; uploading is possible only afterwards.</translation>
     </message>

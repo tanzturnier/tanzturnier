@@ -842,6 +842,16 @@ private slots:
         Veranstaltung v = formation("Formation", "Latein", false);
         v.turniere[0].runden[2].verfahren = Wertungsverfahren::Ajs;
         QVERIFY(fehlertexte(esv::pruefeErgebnis(v, 0, {esv::Version::V2_0_0, true})).join(QLatin1Char(' ')).contains(QStringLiteral("absolute Wertung")));
+        // Absolute Wertung auch im Einzel nicht, in Kreuzrunde und Endrunde; keine Nullen als Wertung.
+        for (const std::size_t i : {0, 2}) {
+            v = testturnier();
+            v.turniere[0].runden[i].verfahren = Wertungsverfahren::Ajs;
+            const auto d = esv::erzeugeErgebnis(v, 0, {esv::Version::V2_0_0, true});
+            QVERIFY(fehlertexte(d.befunde).join(QLatin1Char(' ')).contains(QStringLiteral("Runde %1: absolute Wertung").arg(i + 1)));
+            QVERIFY(esv::uploadSperre(v.turniere[0], true).contains(QStringLiteral("absoluter Wertung"))); // nicht übergehbar
+            QVERIFY(starterMitNr(d.dokument.object(), 1)["wertung"][static_cast<qsizetype>(i)].isNull());
+        }
+        QVERIFY(esv::uploadSperre(testturnier().turniere[0], true).isEmpty());
         // Im Einzel bleibt eine zweite Endrunde ein Fehler.
         v = testturnier();
         v.turniere[0].runden.push_back(v.turniere[0].runden.back());
