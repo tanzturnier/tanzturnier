@@ -3,6 +3,8 @@
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QDateTime>
+#include <QRegularExpression>
 
 namespace tz {
 
@@ -183,7 +185,7 @@ O startliste(bool veranstaltung, bool level2, bool formation)
             personen.append(p);
         }
         starter.append(O{{"id", 80001},
-                         {"team", O{{"name", "TSC Erfunden A"}, {"kapitaen", "Vorname0 Nachname0"}, {"trainer", "Toni Trainer"}, {"musikTitel", "Stadt im Licht"}}},
+                         {"team", O{{"name", "TSC Erfunden A"}, {"kapitaen", "Vorname0 Nachname0"}, {"trainer", "Toni Trainer"}, {"musikTitel", "Stadt im Licht"}, {"aufstellungVersion", 3}}},
                          {"personen", personen},
                          {"club", verein(501, "TSC Erfunden Musterstadt")},
                          {"staat", "GER"},
@@ -219,7 +221,8 @@ O startliste(bool veranstaltung, bool level2, bool formation)
                          {"meldungen", A{meldung(EsvAttrappe::kTurnierJmcDuo, true)}}, {"startbuch", jmcBuch("Duo", QJsonValue(), "A")},
                          {"aufstellung", QJsonValue()}});
     }
-    return {{"status", veranstaltung ? QJsonValue(1) : QJsonValue()},
+    return {{"digitaleStartaufstellung", veranstaltung && level2 ? A{EsvAttrappe::kTurnierFormation} : A{}},
+            {"status", veranstaltung ? QJsonValue(1) : QJsonValue()},
             {"nachmeldungen", veranstaltung ? A{EsvAttrappe::kTurnierStandard} : A{}},
             {"starter", starter}};
 }
@@ -268,6 +271,39 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
         if (id != kVeranstaltung)
             return meldung(404, fehlertext(404));
         return daten("startliste", l2, json(startliste(true, l2, false)));
+    });
+    get(QStringLiteral("/startaufstellung/<arg>/<arg>"), [this](int turnier, int team, const HttpAnfrage &a) {
+        bool l2 = false;
+        if (auto v = vorab(QStringLiteral("GET /api/v1/startaufstellung/%1/%2").arg(turnier).arg(team), a, "startaufstellung", false, &l2))
+            return *v;
+        const auto wert = [&](const char *name) { return a.query().queryItemValue(QLatin1String(name), QUrl::FullyDecoded); };
+        abfragen << a.query().toString(QUrl::FullyDecoded);
+        bool ok = false;
+        const int karte = wert("startkarte").toInt(&ok);
+        const QString runde = wert("gelesen"), zeitpunkt = wert("zeitpunkt");
+        static const QRegularExpression kuerzel(QStringLiteral("^[A-Za-z0-9._-]{1,10}$"));
+        if (!ok || (a.query().hasQueryItem(QStringLiteral("gelesen")) && !kuerzel.match(runde).hasMatch())
+            || (!zeitpunkt.isEmpty() && !QDateTime::fromString(zeitpunkt, Qt::ISODate).isValid()))
+            return meldung(400, fehlertext(400));
+        if (turnier != kTurnierFormation || team != kTeamFormation)
+            return meldung(404, QStringLiteral("Mannschaft nicht gefunden"));
+        if (aufstellungVersion == 0)
+            return meldung(404, QStringLiteral("Keine Startaufstellung vorhanden"));
+        if (karte > startkarte || karte < startkarteGenuegt)
+            return meldung(409, QStringLiteral("Startkartenversion %1 ist veraltet, aktuell ist Version %2").arg(karte).arg(startkarte));
+        if (!runde.isEmpty())
+            gelesen << runde;
+        const auto personen = [](const QStringList &ids) {
+            A l;
+            for (const QString &id : ids)
+                l.append(O{{"id", id}, {"vorname", "Vorname"}, {"nachname", "Nachname"}, {"geschlecht", "w"}});
+            return l;
+        };
+        return HttpAntwort("application/json",
+                           json(O{{"turnier", turnier}, {"mannschaft", team}, {"startkarte", startkarte}, {"version", aufstellungVersion},
+                                  {"erstelltAm", "2027-03-13T13:41:07+01:00"},
+                                  {"gelesenAm", gelesen.isEmpty() ? QJsonValue() : QJsonValue("2027-03-13T14:02:11+01:00")},
+                                  {"einsatz", personen(einsatz)}, {"ersatz", personen(ersatzleute)}}));
     });
     get(QStringLiteral("/startliste/wettbewerbsart/<arg>"), [this](const QString &art, const HttpAnfrage &a) {
         bool l2 = false;
@@ -416,6 +452,7 @@ std::optional<HttpAntwort> EsvAttrappe::vorab(const QString &zeile, const HttpAn
     anfragen << zeile;
     userAgents << a.value("User-Agent");
     annehmen = a.value("Accept");
+    xToken = a.value("X-Token");
     if (a.value("Authorization") != m_anmeldung)
         return meldung(403, fehlertext(403));
     // „Software/Version; Token=…“

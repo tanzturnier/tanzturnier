@@ -74,6 +74,17 @@ In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen: Dort wird d
 
 Steht bei den Hinweisen „Frühestens ab … Uhr“, läuft noch die vorgeschriebene Pause seit der letzten Runde. Der Hinweis sperrt nichts.
 
+## Aufstellung von Formationen und Gruppen
+
+Wer aus einem Team tanzt, steht unter „Aufstellungen …“. Dort kreuzen Sie vor jeder Runde an, wer startet, und ändern es bei Bedarf bis zur nächsten.
+
+Stellen die Teams online auf, gibt es in diesem Fenster den Kasten „Digitale Startaufstellung (ESV)“. Klicken Sie kurz vor der Runde auf „Alle Teams übernehmen …“. Vorsicht: Danach dürfen die Teams in diesem Turnier nur noch zwischen den Personen wechseln, die im Einsatz oder als Ersatz stehen. Zum Nachsehen nehmen Sie „Vorschau“, sie ändert nichts.
+
+- **Warnzeichen am Team:** Die Aufstellung passt nicht zur Startkarte. Reden Sie mit dem Team. Danach „Dieses Team übernehmen …“ oder von Hand ankreuzen.
+- **Keine Aufstellung bei der ESV:** Es gilt der Papierausdruck, von Hand ankreuzen.
+- **Das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
+- **Kein Internet:** Es gilt der letzte bekannte Stand. Fragen Sie das Team, ob er stimmt.
+
 ## Wertungen erfassen
 
 Im Schritt „Wertungen erfassen“ tippen Sie die Zettel ab oder erhalten sie von den Digis. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.

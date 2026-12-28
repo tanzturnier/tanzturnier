@@ -102,6 +102,10 @@ struct Starter {
     // Paarkennung („rls-…“) oder Team-ID bei der WDSF (additiv 2026-12-28). Eigenes Feld, weil ein Starter
     // eines WDSF-Turniers in Deutschland auch eine Starter-ID der ESV hat (`paarId`).
     std::string wdsfKennung;
+    // Digitale Startaufstellung der ESV (additiv 2026-12-28, kern/aufstellung.h). `startkarte`: Version der Startkarte
+    // beim ersten Laden; ein neuer Abruf ändert sie nie. `startkarteEsv`: Version laut zuletzt geladener Startliste.
+    // -1 = nicht geliefert, 0 = die ESV nennt keine. Es gilt vorliegendeStartkarte.
+    int startkarte = -1, startkarteEsv = -1;
 };
 
 enum class Meldestatus { Regulaer, Nachgemeldet, Abgemeldet };
@@ -521,6 +525,26 @@ struct Rundenaufstellung {
     std::vector<std::string> aktive;
 };
 
+// Antwort der ESV auf den Abruf einer Startaufstellung (additiv 2026-12-28, kern/aufstellung.h).
+enum class Abrufstand {
+    Vorschau,         // nur angesehen, bei der ESV nicht als gelesen vermerkt
+    Uebernommen,      // für die Runde gelesen und übernommen
+    KeineAufstellung, // 404: es gilt der Papierausdruck
+    Konflikt,         // 409 oder nicht zuzuordnen: nichts übernommen, mit dem Team reden
+    Veraltet,         // ESV nicht erreicht: es gilt der letzte bekannte Stand
+};
+struct DigitaleAufstellung {
+    int starterId = 0;
+    Abrufstand stand = Abrufstand::Vorschau;
+    std::string kuerzel;    // Runde, wie sie der ESV gemeldet wurde („VR“); leer = Vorschau
+    int startkarte = -1;    // aktuelle Version laut Antwort, nur zur Anzeige
+    int version = 0;        // Version der Aufstellung; 0 = keine geliefert
+    std::string erstelltAm; // ISO 8601, wie geliefert
+    std::string abgerufen;  // ISO 8601
+    std::string meldung;    // Wortlaut bei KeineAufstellung, Konflikt und Veraltet
+    std::vector<std::string> einsatz, ersatz; // DTV-Nummern
+};
+
 struct Runde {
     Rundenart art = Rundenart::Endrunde;
     std::vector<int> startnummern;
@@ -580,6 +604,7 @@ struct Runde {
     std::vector<Zettelsumme> zettelsummen; // nur Summenzettel; `kreuzsummen` folgt daraus (kern/eingabemaske.h)
     // Formation, Gruppe (additiv 2026-12-26): Aufstellung dieser Runde, wenn sie geändert wurde (kern/aufstellung.h).
     std::vector<Rundenaufstellung> aufstellungen;
+    std::vector<DigitaleAufstellung> digitaleAufstellungen; // verbindliche Abrufe für diese Runde, je Team der letzte
     // Finale mit Solotänzen unter Skating (additiv 2026-12-26, kern/solofinale.h): Namen der Solotänze; nach jedem folgt derselbe Tanz in der Gruppe.
     std::vector<std::string> solotaenze;
 };
@@ -769,6 +794,16 @@ struct Turnier {
     // Nur WDSF-Turniere: Starter mit Startsperre laut ESV. Sie sind nicht gemeldet; die Liste verhindert, dass
     // die Startliste der WDSF sie wieder hereinbringt (additiv 2026-12-28).
     std::vector<Starter> esvGesperrt;
+    // Digitale Startaufstellung (additiv 2026-12-28): laut Startliste der ESV möglich; je Team die letzte
+    // gelieferte Aufstellung, auch aus einer Vorschau, für den Fall ohne Netz.
+    bool digitaleAufstellung = false;
+    std::vector<DigitaleAufstellung> letzteAufstellungen;
+    // Neuere Startkarten, die jemand für dieses Turnier als geprüft bestätigt hat. Am Turnier, damit es auch vom
+    // Arbeitsplatz aus geht (Starterdaten sind dort gesperrt).
+    struct Startkarte {
+        int starterId = 0, version = 0;
+    };
+    std::vector<Startkarte> startkarten;
 };
 
 // Ohne Titel hieße ein Solo oder Synchro Duo Standard/Latein wie das Paarturnier

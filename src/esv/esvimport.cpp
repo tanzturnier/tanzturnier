@@ -212,6 +212,10 @@ bool fuelleStarter(Starter &s, const EsvStarter &es, bool gruppenturnier)
         s.aufstellungMin = es.aufstellungMin;
         s.aufstellungMax = es.aufstellungMax;
         s.aufstellungAusland = es.aufstellungAusland;
+        // Die geprüfte Startkarte bleibt, auch wenn die ESV inzwischen eine neuere führt.
+        if (const bool dieselbe = vorher.paarId == std::to_string(es.id); !dieselbe || vorher.startkarte < 0)
+            s.startkarte = es.aufstellungVersion;
+        s.startkarteEsv = es.aufstellungVersion;
     } else {
         // Reihenfolge der ESV; bei einem gemischten Paar der Herr zuerst.
         EsvPerson erste = es.personen.first(), zweite = es.personen.value(1);
@@ -494,6 +498,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.uhrzeit = ss(uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert));
         t.ausEsv = true;
         t.esvNachmeldung = daten.startliste.nachmeldungen.contains(et.id);
+        t.digitaleAufstellung = daten.startliste.digitaleStartaufstellung.contains(et.id);
         t.turnierNummer = std::to_string(et.id); // ESV-Turnier-ID, Schlüssel für den Ergebnis-Upload
         t.zulassung = ss(et.zulassung.join(QStringLiteral(", ")));
         setzeWdsfNummer(t, et);
@@ -700,6 +705,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
         const int nummer = QString::fromStdString(t.turnierNummer).toInt();
         turniere.insert(nummer, static_cast<int>(i));
         t.esvNachmeldung = daten.startliste.nachmeldungen.contains(nummer);
+        t.digitaleAufstellung = daten.startliste.digitaleStartaufstellung.contains(nummer);
         t.esvGesperrt.clear();
     }
     QStringList ohneMin; // neu aus der ESV in ein Turnier mit Startern der WDSF, ohne gemeinsame Nummer
@@ -736,6 +742,14 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                                   .arg(name, QString::fromStdString(anzeigename(s)));
             ergaenzeStarter(v, s, neu, es, gruppe);
             ++b.aktualisiert;
+            for (const EsvMeldung &m : es.meldungen)
+                if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd() && daten.startliste.digitaleStartaufstellung.contains(m.turnierId))
+                    if (const int geprueft = vorliegendeStartkarte(*meldeort(v, v.turniere[static_cast<std::size_t>(*it)]).turnier, s); s.startkarteEsv > geprueft) {
+                        b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV führt Startkarte Version %2, geprüft ist Version %3. Sie gilt weiter, bis unter "
+                                                                 "„Aufstellungen …“ die neue als geprüft bestätigt ist.")
+                                          .arg(name).arg(s.startkarteEsv).arg(geprueft);
+                        break;
+                    }
         }
         for (const EsvMeldung &em : es.meldungen) {
             const auto it = turniere.constFind(em.turnierId);

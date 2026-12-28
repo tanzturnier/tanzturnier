@@ -2650,18 +2650,48 @@ void AblaufSeite::aufstellungen()
         return;
     const int runde = t->runden.empty() ? 0 : t->ablauf.runde, id = t->id;
     AufstellungsDialog d(*m_k.v, id, runde, this);
-    if (!fuehreAus(d) || (d.geaendert().empty() && d.stammaenderungen().empty()))
+    if (!fuehreAus(d) || (d.geaendert().empty() && d.stammaenderungen().empty() && d.abrufe().empty() && d.bestaetigteStartkarten().empty()))
         return;
     t = turnier();
     if (!t || t->id != id)
         return;
     for (const Aktivenaenderung &a : d.stammaenderungen())
         aendereAktive(*m_k.v, a);
+    const auto nummer = [&](int starterId) {
+        const Meldung *m = meldungVon(*t, starterId);
+        return m ? m->startnummer : 0;
+    };
+    for (const int s : d.bestaetigteStartkarten())
+        if (const Starter *x = findeStarter(*m_k.v, s)) {
+            bestaetigeStartkarte(*t, *x);
+            vermerke(*t, jetzt(), "Aufstellung", satz("Startkarte von Nr. %1 geprüft, es gilt Version %2.", nummer(s), x->startkarteEsv));
+        }
+    for (const AufstellungsDialog::Abruf &a : d.abrufe()) {
+        merkeAbruf(*t, a.runde, a.aufstellung);
+        if (a.aufstellung.stand == Abrufstand::Konflikt)
+            vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung der ESV für Nr. %2 nicht übernommen (%3).", rundenName(*t, a.runde),
+                                                      nummer(a.aufstellung.starterId), a.aufstellung.meldung));
+    }
+    const auto ausEsv = [&](const AufstellungsDialog::Aenderung &a) -> const DigitaleAufstellung * { // in diesem Dialog geholt und so geblieben
+        const Starter *s = findeStarter(*m_k.v, a.starterId);
+        const bool geholt = std::any_of(d.abrufe().begin(), d.abrufe().end(), [&](const AufstellungsDialog::Abruf &x) {
+            return x.runde == a.runde && x.aufstellung.starterId == a.starterId && x.aufstellung.stand != Abrufstand::Vorschau;
+        });
+        return s && geholt && entsprichtAbruf(*t, a.runde, *s) ? rundenabruf(*t, a.runde, a.starterId) : nullptr;
+    };
     for (const AufstellungsDialog::Aenderung &a : d.geaendert()) {
         berichtigeStartende(*m_k.v, *t, a.runde, a.starterId, a.aktive);
         if (!t->runden.empty()) // nach dem Start nachvollziehbar
             for (const Meldung &m : t->meldungen)
-                if (m.starterId == a.starterId)
+                if (m.starterId != a.starterId)
+                    continue;
+                else if (const DigitaleAufstellung *e = ausEsv(a); e && e->stand == Abrufstand::Uebernommen)
+                    vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 aus der ESV übernommen, Version %3, %4 Aktive.", rundenName(*t, a.runde),
+                                                              m.startnummer, e->version, a.aktive.size()));
+                else if (e)
+                    vermerke(*t, jetzt(), "Aufstellung", satz("%1: ESV nicht erreichbar, für Nr. %2 gilt der letzte bekannte Stand, Version %3, %4 Aktive.",
+                                                              rundenName(*t, a.runde), m.startnummer, e->version, a.aktive.size()));
+                else
                     vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 geändert, %3 Aktive.", rundenName(*t, a.runde), m.startnummer, a.aktive.size()));
     }
     geaendert();
@@ -6411,7 +6441,8 @@ bool AblaufSeite::weiter()
                        tr("Turnier beginnen")))
                 return false;
         }
-        if (!aufstellungGeprueft(0))
+        // Digital aufgestellt wird erst zur Runde; dann prüft der Schritt davor.
+        if (!(t->runden.empty() && hatDigitaleAufstellung(*m_k.v, *t)) && !aufstellungGeprueft(0))
             return false;
         beginneTurnier(*t, jetzt());
         break;

@@ -6,6 +6,7 @@
 #include "esv/esvclient.h"
 #include "esv/esvimport.h"
 #include "esv/esvjson.h"
+#include "kern/aufstellung.h"
 #include "kern/stammdaten.h"
 
 #include <QFile>
@@ -915,6 +916,86 @@ private slots:
         QVERIFY(istDerselbeStarter(s, es));
         s.partner.dtvId = "DE200000093";
         QVERIFY(!istDerselbeStarter(s, es));
+    }
+
+    // Digitale Startaufstellung: Parameter, Antwort, Fehler
+    void startaufstellung()
+    {
+        Aufbau a;
+        const auto ruf = [&](int team, int karte, const QString &gelesen = {}, const QDateTime &zeitpunkt = {}) {
+            return hole<EsvStartaufstellung>([&](auto r) {
+                a.client.startaufstellung(EsvAttrappe::kTurnierFormation, team, karte, gelesen, zeitpunkt, r);
+            });
+        };
+        // Vorschau: kein Vermerk bei der ESV
+        auto e = ruf(EsvAttrappe::kTeamFormation, 3);
+        QVERIFY2(e.ok(), qPrintable(e.fehler.text));
+        QCOMPARE(e.wert.version, 2);
+        QCOMPARE(e.wert.einsatz.size(), 2);
+        QCOMPARE(e.wert.einsatz.at(1).id, QStringLiteral("DE300000001"));
+        QCOMPARE(e.wert.ersatz.size(), 1);
+        QVERIFY(e.wert.erstelltAm.isValid() && !e.wert.gelesenAm.isValid());
+        QCOMPARE(a.api.abfragen.last(), QStringLiteral("startkarte=3"));
+        QVERIFY(a.api.gelesen.isEmpty());
+        QCOMPARE(a.api.xToken, kToken);
+        // Zeitpunkt: das „+“ kommt als Plus an, nicht als Leerzeichen
+        QVERIFY(ruf(EsvAttrappe::kTeamFormation, 3, {}, QDateTime::fromString(QStringLiteral("2027-03-13T14:00:00+01:00"), Qt::ISODate)).ok());
+        QCOMPARE(a.api.abfragen.last(), QStringLiteral("startkarte=3&zeitpunkt=2027-03-13T14:00:00+01:00"));
+        QVERIFY(a.api.gelesen.isEmpty());
+        // Verbindlich; eine ältere Startkarte genügt, wenn alle darauf stehen
+        e = ruf(EsvAttrappe::kTeamFormation, 2, QStringLiteral("VR"));
+        QVERIFY(e.ok() && e.wert.startkarte == 3);
+        QCOMPARE(a.api.gelesen, QStringList{QStringLiteral("VR")});
+        // 409 und 404 mit dem Wortlaut der ESV, ohne Wiederholung
+        const qsizetype vorher = a.api.anfragen.size();
+        e = ruf(EsvAttrappe::kTeamFormation, 1, QStringLiteral("ER"));
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Konflikt);
+        QCOMPARE(e.fehler.text, QStringLiteral("Startkartenversion 1 ist veraltet, aktuell ist Version 3"));
+        QCOMPARE(a.api.anfragen.size(), vorher + 1);
+        e = ruf(1, 3);
+        QVERIFY(e.fehler.art == EsvFehler::Art::NichtGefunden && e.fehler.text == QStringLiteral("Mannschaft nicht gefunden"));
+        QCOMPARE(a.api.gelesen.size(), 1);
+        // Unvollständige oder fremde Antwort zählt nicht als leere Aufstellung
+        bool ok = true;
+        liesEsvStartaufstellung(R"({"turnier":1,"mannschaft":2,"version":1})", &ok);
+        QVERIFY(!ok);
+    }
+
+    // Kennzeichen und Startkarte aus der Startliste; die geprüfte Version ändert ein erneuter Abruf nicht
+    void digitaleAufstellungAusStartliste()
+    {
+        Aufbau a;
+        EsvVeranstaltungslader lader(a.client);
+        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 1);
+        auto daten = geladen.at(0).at(0).value<EsvVeranstaltungsdaten>();
+        QCOMPARE(daten.startliste.digitaleStartaufstellung, QList<int>{EsvAttrappe::kTurnierFormation});
+        Veranstaltung v = veranstaltungAusEsv(daten);
+        const Turnier &f = v.turniere[2];
+        Starter &team = v.starter[2];
+        QVERIFY(f.digitaleAufstellung && !v.turniere[0].digitaleAufstellung && !v.turniere[3].digitaleAufstellung);
+        QCOMPARE(team.startkarte, 3);
+        QCOMPARE(v.starter[3].startkarte, -1); // nicht geliefert
+        const Aufstellungsanfrage q = aufstellungsanfrage(v, f, team.id);
+        QVERIFY(q.turnier == EsvAttrappe::kTurnierFormation && q.mannschaft == EsvAttrappe::kTeamFormation && q.startkarte == 3);
+        for (EsvStarter &s : daten.startliste.starter)
+            if (s.id == EsvAttrappe::kTeamFormation)
+                s.aufstellungVersion = 5;
+        const EsvAbgleichbericht b = aktualisiereAusEsv(v, daten);
+        QVERIFY(v.starter[2].startkarte == 3 && v.starter[2].startkarteEsv == 5);
+        QVERIFY(b.hinweise.join(QLatin1Char('\n')).contains(QStringLiteral("Startkarte Version 5, geprüft ist Version 3")));
+        bestaetigeStartkarte(v.turniere[2], v.starter[2]);
+        QCOMPARE(aufstellungsanfrage(v, v.turniere[2], v.starter[2].id).startkarte, 5);
+        QVERIFY(!aktualisiereAusEsv(v, daten).hinweise.join(QLatin1Char('\n')).contains(QStringLiteral("Startkarte")));
+        // Das Kennzeichen kann wegfallen; dann wird nicht mehr abgefragt
+        daten.startliste.digitaleStartaufstellung.clear();
+        aktualisiereAusEsv(v, daten);
+        QVERIFY(!v.turniere[2].digitaleAufstellung && aufstellungsanfrage(v, v.turniere[2], v.starter[2].id).turnier == 0);
+        // Unter 1.6.2 und in alten Antworten fehlen beide Felder; null heißt 0
+        bool ok = false;
+        const EsvStartliste l = liesEsvStartliste(R"({"starter":[{"id":1,"team":{"name":"A","aufstellungVersion":null}},{"id":2,"team":{"name":"B"}}]})", &ok);
+        QVERIFY(ok && l.digitaleStartaufstellung.isEmpty() && l.starter.at(0).aufstellungVersion == 0 && l.starter.at(1).aufstellungVersion == -1);
     }
 
     // Startliste noch einmal in dieselbe Veranstaltung (Zertifizierungsanforderungen 1.2 bis 1.2.4, 1.2.10)

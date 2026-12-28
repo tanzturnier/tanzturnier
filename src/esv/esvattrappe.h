@@ -38,6 +38,16 @@ public:
     bool nurLevel1 = false;     // Level-2-Medientypen werden mit 406 abgelehnt
     QMap<QByteArray, QByteArray> ersatz; // Medienname („startliste“, „veranstaltung“ …) → JSON statt der erfundenen Daten
 
+    // Startaufstellung (Level 2; docs/schnittstelle-esv.md 9.5c): Team kTeamFormation, Turnier kTurnierFormation.
+    static constexpr int kTeamFormation = 80001;
+    int startkarte = 3;                 // aktuelle Version
+    int startkarteGenuegt = 2;          // ab dieser Version standen alle Aufgestellten schon darauf
+    int aufstellungVersion = 2;         // 0 = das Team hat keine gespeichert
+    QStringList einsatz{QStringLiteral("DE300000000"), QStringLiteral("DE300000001")}, ersatzleute{QStringLiteral("DE300000003")};
+    QStringList gelesen;                // Rundenkürzel, die als gelesen vermerkt wurden
+    QStringList abfragen;               // Teil nach dem „?“, wie er ankam (entschlüsselt)
+    QByteArray xToken;                  // Kopf X-Token der letzten Anfrage
+
     // Beobachtet
     QStringList anfragen;       // „GET /api/v1/…“, in der Reihenfolge des Eingangs
     QList<QByteArray> userAgents;

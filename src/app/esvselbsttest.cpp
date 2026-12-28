@@ -5,6 +5,7 @@
 #include "checkin.h"
 #include "esvausfaelle.h"
 #include "kern/ablauf.h"
+#include "kern/aufstellung.h"
 #include <QListWidget>
 #include "esvveranstaltung.h"
 #include "esvlizenzen.h"
@@ -28,6 +29,8 @@
 #include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QGroupBox>
+#include <QHash>
 #include <QLabel>
 #include <QLineEdit>
 #include <QFile>
@@ -145,6 +148,19 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         };
         return HttpAntwort("application/json", "{\"status\":2,\"nachmeldungen\":[],\"starter\":[" + s(70001, "Max", "Muster", "Erika", "Beispiel", 95)
                                                    + "," + s(70002, "Paul", "Probe", "Tina", "Test", 20) + "]}");
+    });
+    // Startaufstellung: je Team-ID eine Antwort, unbekannte 404; die verlangten Kürzel werden notiert
+    QHash<int, std::pair<HttpStatus, QByteArray>> aufstellungen;
+    QStringList aufstellungsabrufe;
+    http.route(QStringLiteral("/api/v1/startaufstellung/<arg>/<arg>"), HttpMethode::Get, [&](int turnier, int team, const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        aufstellungsabrufe << QStringLiteral("%1/%2 %3 %4").arg(turnier).arg(team).arg(a.query().queryItemValue(QStringLiteral("startkarte")),
+                                                                                       a.query().queryItemValue(QStringLiteral("gelesen")));
+        const auto da = aufstellungen.constFind(team);
+        return da == aufstellungen.constEnd()
+                   ? HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Keine Startaufstellung vorhanden\"}", HttpStatus::NotFound)
+                   : HttpAntwort("application/json", da->second, da->first);
     });
     QList<int> ausfaelle;
     http.route(QStringLiteral("/api/v1/ausgefallen/<arg>"), HttpMethode::Post, [&](int id, const HttpAnfrage &a) {
@@ -542,6 +558,132 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                               return !w.turniere[0].ablauf.esvErstellt;
                           }(),
                    QStringLiteral("ESV: ausgefallene Turniere gesammelt gemeldet, abgelehnte bleiben offen"));
+        }
+        // Digitale Startaufstellung: Vorschau, verbindlich, Konflikt, ohne Aufstellung, ohne Netz; von Hand geht weiter
+        {
+            Veranstaltung w;
+            Turnier t;
+            t.id = 1;
+            t.wettbewerbsart = "FormationJMC";
+            t.turnierNummer = "61234";
+            t.digitaleAufstellung = true;
+            w.turniere.push_back(t);
+            for (int i = 1; i <= 3; ++i) {
+                Starter s;
+                s.id = i;
+                s.art = StarterArt::Team;
+                s.ausEsv = true;
+                s.teamname = "Team Erfunden " + std::to_string(i);
+                s.paarId = std::to_string(4710 + i);
+                s.startkarte = 3;
+                s.startkarteEsv = i == 2 ? 4 : 3;
+                s.aufstellungMin = 1; // sonst warnt schon die Mindestbesetzung
+                for (int k = 1; k <= 3; ++k)
+                    s.aufstellung.push_back({{"Vorname" + std::to_string(k), "Nachname" + std::to_string(i), "DE" + std::to_string(i) + "0" + std::to_string(k), ""},
+                                             "w", "GER", false});
+                w.starter.push_back(s);
+                melde(w, w.turniere[0], i);
+            }
+            const auto antwort = [](int team, int version, const char *einsatz, const char *ersatz) {
+                return QStringLiteral("{\"turnier\":61234,\"mannschaft\":%1,\"startkarte\":3,\"version\":%2,\"erstelltAm\":\"2027-03-13T13:41:07+01:00\","
+                                      "\"gelesenAm\":null,\"einsatz\":[%3],\"ersatz\":[%4]}")
+                    .arg(team).arg(version).arg(QLatin1String(einsatz), QLatin1String(ersatz)).toUtf8();
+            };
+            aufstellungen[4711] = {HttpStatus::Ok, antwort(4711, 2, "{\"id\":\"DE101\"},{\"id\":\"DE102\"}", "{\"id\":\"DE103\"}")};
+            aufstellungen[4712] = {HttpStatus::Conflict, "{\"code\":409,\"fehler\":\"Startkartenversion 3 ist veraltet, aktuell ist Version 4\"}"};
+            int fragen = 0;
+            bool ja = false;
+            exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return ja; };
+            const auto haken = [](const AufstellungsDialog &d) {
+                int n = 0;
+                for (int i = 0; i < d.aktive()->count(); ++i)
+                    n += d.aktive()->item(i)->checkState() == Qt::Checked;
+                return n;
+            };
+            {
+                AufstellungsDialog d(w, 1, 0); // noch keine Runde: nur Vorschau, ohne Rückfrage und ohne Kürzel
+                const bool gesperrt = !d.esvKasten()->isHidden() && !d.esvAlle()->isEnabled() && !d.esvTeam()->isEnabled() && d.esvVorschau()->isEnabled();
+                d.esvVorschau()->click();
+                const bool da = warte([&] { return !d.laeuft(); });
+                pruefe(gesperrt && da && fragen == 0 && haken(d) == 0 && aufstellungsabrufe == QStringList{QStringLiteral("61234/4711 3 ")} && d.geaendert().empty()
+                           && d.aktive()->item(0)->text().endsWith(QStringLiteral("ESV: Einsatz")) && d.aktive()->item(2)->text().endsWith(QStringLiteral("ESV: Ersatz"))
+                           && d.esvStand()->text().contains(QStringLiteral("2 im Einsatz, 1 Ersatz")),
+                       QStringLiteral("Digitale Aufstellung: Vorschau zeigt Einsatz und Ersatz, ändert nichts und meldet nichts als gelesen"));
+            }
+            w.turniere[0].runden.resize(1);
+            for (const Meldung &m : w.turniere[0].meldungen)
+                w.turniere[0].runden[0].startnummern.push_back(m.startnummer);
+            aufstellungsabrufe.clear();
+            AufstellungsDialog d(w, 1, 0);
+            d.esvAlle()->click();
+            const bool nein = fragen == 1 && !d.laeuft() && aufstellungsabrufe.isEmpty();
+            ja = true;
+            d.esvAlle()->click();
+            const bool fertigAbgerufen = warte([&] { return !d.laeuft(); });
+            const bool erstes = haken(d) == 2 && d.esvStand()->text().contains(QStringLiteral("Übernommen für ER: Version 2"));
+            d.teams()->setCurrentRow(1);
+            const bool zweites = haken(d) == 0 && d.teams()->item(1)->text().startsWith(QStringLiteral("⚠")) && d.esvStand()->text().contains(QStringLiteral("aktuell ist Version 4"));
+            d.teams()->setCurrentRow(2);
+            const bool drittes = d.esvStand()->text().contains(QStringLiteral("Papierausdruck"));
+            pruefe(nein && fertigAbgerufen && erstes && zweites && drittes && d.geaendert().size() == 1 && d.abrufe().size() == 3
+                       && aufstellungsabrufe == QStringList{QStringLiteral("61234/4711 3 ER"), QStringLiteral("61234/4712 3 ER"), QStringLiteral("61234/4713 3 ER")},
+                   QStringLiteral("Digitale Aufstellung: übernommen erst nach Rückfrage, Konflikt und fehlende Aufstellung ändern nichts"));
+            // Alle noch einmal: nur das Team ohne Aufstellung; der Konflikt wird nicht von selbst wiederholt
+            aufstellungsabrufe.clear();
+            d.esvAlle()->click();
+            warte([&] { return !d.laeuft(); });
+            const bool nurOffen = aufstellungsabrufe == QStringList{QStringLiteral("61234/4713 3 ER")};
+            // Startkarte: nur auf ausdrückliche Bestätigung, dann einzeln
+            d.teams()->setCurrentRow(1);
+            const bool angeboten = !d.esvStartkarte()->isHidden();
+            d.esvStartkarte()->click();
+            aufstellungsabrufe.clear();
+            d.esvTeam()->click();
+            warte([&] { return !d.laeuft(); });
+            pruefe(nurOffen && angeboten && d.esvStartkarte()->isHidden() && d.bestaetigteStartkarten() == std::vector<int>{2}
+                       && aufstellungsabrufe == QStringList{QStringLiteral("61234/4712 4 ER")},
+                   QStringLiteral("Digitale Aufstellung: Konflikt nicht wiederholt, neue Startkarte erst nach Bestätigung"));
+            // Von Hand nach dem Abruf und bei einem Team, das die ESV ablehnt
+            d.kreuzeAlleAn();
+            d.teams()->setCurrentRow(0);
+            d.aktive()->item(2)->setCheckState(Qt::Checked);
+            const bool vonHand = d.geaendert().size() == 2 && d.geaendert()[0].aktive.size() == 3 && d.geaendert()[1].aktive.size() == 3
+                                 && d.esvStand()->text().contains(QStringLiteral("von Hand geändert")) && !d.teams()->item(1)->text().startsWith(QStringLiteral("⚠"));
+            ja = false;
+            d.show();
+            d.reject(); // Gelesenes nicht versehentlich verwerfen
+            const bool bleibt = d.isVisible();
+            pruefe(vonHand && bleibt, QStringLiteral("Digitale Aufstellung: danach von Hand änderbar, Abbrechen fragt nach"));
+            ja = true;
+            // Eine andere Version desselben Teams; dann ist die ESV weg: letzter Stand, gekennzeichnet
+            for (const AufstellungsDialog::Abruf &a : d.abrufe())
+                merkeAbruf(w.turniere[0], a.runde, a.aufstellung);
+            for (const AufstellungsDialog::Aenderung &a : d.geaendert())
+                berichtigeStartende(w, w.turniere[0], a.runde, a.starterId, a.aktive);
+            w.turniere[0].runden.push_back(w.turniere[0].runden[0]);
+            w.turniere[0].runden[1].aufstellungen.clear();
+            w.turniere[0].runden[1].digitaleAufstellungen.clear();
+            aufstellungen[4711] = {HttpStatus::Ok, antwort(4711, 5, "{\"id\":\"DE103\"}", "")};
+            AufstellungsDialog n(w, 1, 1);
+            n.esvVorschau()->click();
+            warte([&] { return !n.laeuft(); });
+            const int vorher = haken(n);
+            aufstellungen[4711] = {HttpStatus::ServiceUnavailable, "{}"};
+            aufstellungsabrufe.clear();
+            n.esvAlle()->click();
+            warte([&] { return !n.laeuft(); });
+            pruefe(vorher == 3 && haken(n) == 1 && aufstellungsabrufe.size() == 1 && n.teams()->item(0)->text().startsWith(QStringLiteral("⚠"))
+                       && n.esvStand()->text().contains(QStringLiteral("Nicht aktuell")) && n.esvStand()->text().contains(QStringLiteral("Version 5")),
+                   QStringLiteral("Digitale Aufstellung: ohne ESV gilt der letzte bekannte Stand, als nicht aktuell gekennzeichnet"));
+            // Testveranstaltung: nie verbindlich. Turnier ohne Kennzeichen: Dialog wie bisher
+            w.titel = "Test: Probe";
+            AufstellungsDialog probe(w, 1, 1);
+            w.titel.clear();
+            w.turniere[0].digitaleAufstellung = false;
+            AufstellungsDialog papier(w, 1, 1);
+            pruefe(!probe.esvAlle()->isEnabled() && !probe.esvTeam()->isEnabled() && papier.esvKasten()->isHidden() && papier.aktive()->isEnabled(),
+                   QStringLiteral("Digitale Aufstellung: in Testveranstaltungen nur Vorschau, ohne Kennzeichen der ESV bleibt es bei Hand"));
+            exportErsatz().rueckfrage = [](const QString &, const QString &) { return true; };
         }
         // Zwischenstand, solange die Besten in keiner Folgerunde stehen, und bei Formationen: gesperrt
         {
