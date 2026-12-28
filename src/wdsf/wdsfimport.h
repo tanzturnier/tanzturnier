@@ -86,7 +86,7 @@ struct WdsfUebernahme {
     bool ergebnisse = false;
     // Nur mit `ergebnisse`: Runden, die das Turnier schon hat, vorher verwerfen.
     bool rundenErsetzen = false;
-    // Turnier in Deutschland trotzdem ohne ESV übernehmen; nur beim Anlegen nach ausdrücklicher Bestätigung.
+    // Turnier in Deutschland trotzdem ohne ESV übernehmen; nur nach ausdrücklicher Bestätigung im Dialog.
     bool ohneEsv = false;
 };
 void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const WdsfUebernahme &was,

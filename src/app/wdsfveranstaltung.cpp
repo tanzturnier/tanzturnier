@@ -259,8 +259,8 @@ void WdsfVeranstaltungDialog::lade()
     if (ohneEsv(wahl)
         && !Systemmeldung::bestaetige(this, tr("Ohne die ESV anlegen?"),
                                       tr("Diese Veranstaltung findet in Deutschland statt und gehört zuerst aus der ESV angelegt.\n\n"
-                                         "Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, ihre Ergebnisse "
-                                         "lassen sich nicht an die ESV senden, und „WDSF aktualisieren“ ist für sie gesperrt. Das lässt sich "
+                                         "Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, und ihre "
+                                         "Ergebnisse lassen sich nicht an die ESV senden. Das lässt sich "
                                          "später nicht nachholen, nur durch neues Anlegen über „Aus der ESV …“.\n\n"
                                          "Trotzdem aus der WDSF herunterladen?"),
                                       tr("Trotzdem herunterladen"), QMessageBox::Warning))
