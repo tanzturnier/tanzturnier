@@ -10549,8 +10549,8 @@ Continue anyway?</translation>
         <translation>fixed heats by number</translation>
     </message>
     <message>
-        <source>Wie die Gruppen gebildet werden (WDSF)</source>
-        <translation>How the heats are formed (WDSF)</translation>
+        <source>Wie die Gruppen gebildet werden</source>
+        <translation>How the heats are formed</translation>
     </message>
     <message>
         <source>Startfolge neu bilden</source>
@@ -19868,8 +19868,8 @@ The expected procedure is shown above. The majority of marks decides how many co
         <translation>fixed heats by number</translation>
     </message>
     <message>
-        <source>Wie die Gruppen gebildet werden (WDSF)</source>
-        <translation>How the heats are formed (WDSF)</translation>
+        <source>Wie die Gruppen gebildet werden</source>
+        <translation>How the heats are formed</translation>
     </message>
     <message>
         <source>%1 – %2</source>

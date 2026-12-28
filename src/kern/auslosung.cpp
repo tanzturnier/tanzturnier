@@ -1,4 +1,5 @@
 #include "auslosung.h"
+#include "kern/regelfassung.h"
 #include "kern/satz.h"
 
 #include <algorithm>
@@ -91,6 +92,11 @@ Auslosung festeGruppen(std::vector<int> nummern, int taenze, int gruppen)
     }
     std::fill(a.begin(), a.end(), tanz);
     return a;
+}
+
+Losart losartDesTurniers(const Turnier &t)
+{
+    return t.losart == Losart::FesteGruppen && verbandDesTurniers(t) != Verband::WDSF ? Losart::JeTanz : t.losart;
 }
 
 void loseRunde(const Turnier &t, Runde &r, Losart art, int gruppen, std::uint64_t startwert, const std::string &zeitpunkt)

@@ -901,11 +901,11 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_gruppen->setToolTip(tr("Zahl der Gruppen für das nächste Auslosen"));
     m_losen = knopf(tr("Auslosen"), los);
     m_losen->setAutoDefault(true); // Eingabetaste löst aus: der Knopf hat nach dem Schrittwechsel den Fokus
-    // Nur WDSF-Turniere (Zertifizierung 5.1 bis 5.3); nach der TSO wird je Tanz neu gelost.
+    // Vorgabe je Tanz neu (TSO F I 6.5.3); bei großen Feldern wählt der Turnierleiter eine Auslosung für alle Tänze.
     m_losart = new QComboBox(los);
     m_losart->setObjectName(QStringLiteral("losart"));
-    m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze"), tr("feste Gruppen nach Startnummer")});
-    m_losart->setToolTip(tr("Wie die Gruppen gebildet werden (WDSF)"));
+    m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze")});
+    m_losart->setToolTip(tr("Wie die Gruppen gebildet werden"));
     connect(m_losart, &QComboBox::activated, this, [this](int i) {
         if (Turnier *t = turnier(); t && t->losart != static_cast<Losart>(i)) {
             t->losart = static_cast<Losart>(i);
@@ -3310,8 +3310,12 @@ void AblaufSeite::fuelleRundenermittlung()
     // Liegt eine Auslosung vor, zeigt das Feld ihre Gruppenzahl, sonst den Vorschlag.
     m_gruppen->setValue(gelost ? gruppenzahl(r->auslosung.gruppen) : gruppenvorschlag(*m_k.v, *t, t->ablauf.runde));
     m_gruppen->setVisible(losbar && !vortrag);
-    m_losart->setVisible(losbar && !vortrag && verbandDesTurniers(*t) == Verband::WDSF);
-    m_losart->setCurrentIndex(static_cast<int>(t->losart));
+    m_losart->setVisible(losbar && !vortrag);
+    // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
+    m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
+    if (verbandDesTurniers(*t) == Verband::WDSF)
+        m_losart->addItem(tr("feste Gruppen nach Startnummer"));
+    m_losart->setCurrentIndex(static_cast<int>(losartDesTurniers(*t)));
     m_losen->setVisible(losbar);
     m_losen->setText(r->folgeNachNummer ? tr("Startfolge neu bilden") : gelost ? tr("Neu auslosen …") : tr("Auslosen"));
     m_losen->setToolTip(r->folgeNachNummer ? tr("Nach Startnummern: in der ersten Runde aufsteigend, danach abwechselnd ab- und aufsteigend (TSO I 17.2, I 60.4.1).") : QString());
@@ -3526,7 +3530,7 @@ bool AblaufSeite::lose(int gruppen)
         aktualisiereStatus();
         return true;
     }
-    loseRunde(*t, *r, verbandDesTurniers(*t) == Verband::WDSF ? t->losart : Losart::JeTanz, gruppen, startwert, jetzt());
+    loseRunde(*t, *r, losartDesTurniers(*t), gruppen, startwert, jetzt());
     geaendert();
     fuelleRundenermittlung();
     aktualisiereStatus();

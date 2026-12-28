@@ -12,6 +12,7 @@
 #include "ajsdialog.h"
 #include <QPlainTextEdit>
 #include "kern/beschluss.h"
+#include "kern/formation.h"
 #include "kern/testmodus.h"
 #include "kern/ajs.h"
 #include "exportdialoge.h"
@@ -5050,6 +5051,27 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                    && geladen.turniere[0].runden[static_cast<size_t>(ri)].auslosung.gruppen == gespeichert().gruppen
                    && geladen.turniere[0].runden[static_cast<size_t>(ri)].auslosung.herkunft == Losherkunft::Extern,
                QStringLiteral("Auslosung nach Speichern/Laden identisch"));
+        // DTV-Turnier: eine Auslosung für alle Tänze wählbar, feste Gruppen nicht
+        auto *losart = rs->findChild<QComboBox *>(QStringLiteral("losart"));
+        losart->setCurrentIndex(1);
+        emit losart->activated(1);
+        rs->gruppenzahl()->setValue(2);
+        pruefe(!losart->isHidden() && losart->count() == 2 && rs->lose() && !gespeichert().jeTanz
+                   && gespeichert().gruppen.size() == 5 && gespeichert().gruppen[0].size() == 2
+                   && gespeichert().gruppen[4] == gespeichert().gruppen[0],
+               QStringLiteral("DTV-Turnier: Auslosung „gleich für alle Tänze“ wählbar"));
+        // Formation: von Hand gezogene Startfolge, auch in einer Zeile, bleibt in dieser Reihenfolge
+        Veranstaltung vortrag = f.veranstaltung();
+        vortrag.turniere[0].runden[static_cast<size_t>(ri)].einzelvortrag = true;
+        f.setzeVeranstaltung(vortrag);
+        f.zeigeSeite(Seitenart::Runden, 0);
+        rs = f.rundenSeite();
+        rs->waehleRunde(ri);
+        pruefe(rs->uebernehmeExtern({zeilen.join(u' ')}, true, &fehler)
+                   && startfolge(f.veranstaltung().turniere[0], f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)])
+                          == std::vector<int>(nummern.rbegin(), nummern.rend())
+                   && rs->findChild<QComboBox *>(QStringLiteral("losart"))->isHidden(),
+               QStringLiteral("Vortrag: von Hand gezogene Startfolge übernommen"));
         rs->setzeRueckfrage({});
         f.setzeVeranstaltung(demo);
         f.zeigeSeite(Seitenart::Runden, 0);

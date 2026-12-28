@@ -368,8 +368,8 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     // Nur WDSF-Turniere (Zertifizierung 5.1 bis 5.3); nach der TSO wird je Tanz neu gelost.
     m_losart = new QComboBox(los);
     m_losart->setObjectName(QStringLiteral("losart"));
-    m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze"), tr("feste Gruppen nach Startnummer")});
-    m_losart->setToolTip(tr("Wie die Gruppen gebildet werden (WDSF)"));
+    m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze")});
+    m_losart->setToolTip(tr("Wie die Gruppen gebildet werden"));
     connect(m_losart, &QComboBox::activated, this, [this](int i) {
         if (Turnier *t = turnier(); t && t->losart != static_cast<Losart>(i)) {
             t->losart = static_cast<Losart>(i);
@@ -588,8 +588,12 @@ void RundenSeite::waehleRunde(int index)
     m_vorgabe->setEnabled(!abgeschlossen(false));
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
-    m_losart->setVisible(!r->einzelvortrag && verbandDesTurniers(*t) == Verband::WDSF);
-    m_losart->setCurrentIndex(static_cast<int>(t->losart));
+    m_losart->setVisible(!r->einzelvortrag);
+    // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
+    m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
+    if (verbandDesTurniers(*t) == Verband::WDSF)
+        m_losart->addItem(tr("feste Gruppen nach Startnummer"));
+    m_losart->setCurrentIndex(static_cast<int>(losartDesTurniers(*t)));
     if (hatAuslosung(*r) && !r->auslosung.gruppen.front().empty()) {
         m_gruppenzahl->setValue(static_cast<int>(r->auslosung.gruppen.front().size()));
         if (r->auslosung.herkunft == Losherkunft::Ausgelost)
@@ -960,7 +964,7 @@ bool RundenSeite::lose()
         m_k.geaendert();
         return true;
     }
-    loseRunde(*t, *r, verbandDesTurniers(*t) == Verband::WDSF ? t->losart : Losart::JeTanz, m_gruppenzahl->value(),
+    loseRunde(*t, *r, losartDesTurniers(*t), m_gruppenzahl->value(),
               static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
     aktualisiereAuslosung();
     m_k.geaendert();

@@ -1090,6 +1090,14 @@ private slots:
         loseRunde(t, r, Losart::FesteGruppen, 3, 7, "2026-12-26T10:00:00");
         QVERIFY(auslosungPasst(t, r));
         QCOMPARE(r.auslosung.gruppen[2], (std::vector<std::vector<int>>{{21, 22, 23, 24, 25, 26, 27}, {28, 29, 30, 31, 32, 33, 34}, {35, 36, 37, 38, 39, 40}}));
+        // DTV: je Tanz neu oder für alle Tänze gleich; feste Gruppen nur WDSF.
+        QCOMPARE(losartDesTurniers(t), Losart::JeTanz);
+        t.losart = Losart::AlleTaenzeGleich;
+        QCOMPARE(losartDesTurniers(t), Losart::AlleTaenzeGleich);
+        t.losart = Losart::FesteGruppen;
+        QCOMPARE(losartDesTurniers(t), Losart::JeTanz);
+        t.zulassung = "WDSF Open";
+        QCOMPARE(losartDesTurniers(t), Losart::FesteGruppen);
         // Von Hand eingegeben oder angepasst: ebenfalls aufsteigend, die Einteilung bleibt.
         r.startnummern = {5, 1, 9, 3, 2};
         const Auslosung neu = passeAuslosungAn({{{9, 1}, {5, 3}}}, r.startnummern, 1);

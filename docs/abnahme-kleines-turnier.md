@@ -35,7 +35,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 19 | Rundenfolge und Kreuzvorgabe aus der Paarzahl, General Look bis 6 Paare | F I 6.5.1, 6.5.4.6 | erfüllt | `tst_rundenablauf::rundenfolge`, `::kreuzvorgabe`, `::endrundeOhneGeneralLook`; Selbsttest `ablaufTest` (7 und 14 Paare) |
 | 20 | Qualifikation bei Gleichstand: alle Schnitte mit Bewertung, Wahl des Turnierleiters prüfen | F I 6.5.4.1–6.5.4.5, D 4.5 | erfüllt | `tst_rundenablauf::gleichheitAmTeilerAlleKommenWeiter`, `tst_sonderfaelle::gleichstandAmTeiler`; Selbsttest 14 Paare |
 | 21 | Qualifizierte schriftlich bekanntgeben | C 16.2.1, D 4.5.4 | erfüllt | `tst_druck::qualifizierteUndAusgeschiedene` |
-| 22 | Gruppen je Tanz auslosen, ab 96er-Runde für alle Tänze | F I 6.5.3 | erfüllt | `tst_rundenablauf::jeTanzNeuGemischt`, `::auslosungDerRunde`, `::jedesPaarGenauEinmalJeTanz` |
+| 22 | Gruppen je Tanz auslosen, ab 96er-Runde für alle Tänze (wählbar, nicht automatisch) | F I 6.5.3 | erfüllt | `tst_rundenablauf::jeTanzNeuGemischt`, `::auslosungDerRunde`, `::jedesPaarGenauEinmalJeTanz` |
 | 23 | Vorhandene Auslosung nicht stillschweigend ersetzen, externe Auslosung übernehmen | – (Nutzervorgabe) | erfüllt | `tst_rundenablauf::externeAuslosung`; Selbsttest „abgelehntes Neulosen lässt Auslosung unverändert" |
 | 24 | Pause zwischen Runden (10 Minuten Pflicht bei DM/DC/RLT, sonst Empfehlung; 5 nach General Look) | F I 6.5.1.4, 6.5.5 | teilweise: Hinweis im Schritt Rundenermittlung nach Fassung der Veranstaltung; keine Zeitplansteuerung | `kern/auswertung.cpp` `pausenvorgabe`, `kern/ablauf.cpp` `schrittHinweise`; `tst_auswertung` |
 | | **Wertungseingabe** | | | |
