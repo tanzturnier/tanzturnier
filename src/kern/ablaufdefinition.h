@@ -342,10 +342,12 @@ struct Wertungsschema {
 // --- Angaben je Wettbewerbsart (Entwurf 2.2) --------------------------------
 
 // Mindestanteil einer Staatsangehörigkeit unter den Startenden (TSO 2027 G I 11.12,
-// G II 61.12; additiv 2026-12-27). Betroffen: Startklasse oder Turnierform genannt.
+// G II 61.12; additiv 2026-12-27) oder Mindestzahl (WDSF F.1.2; additiv 2026-12-28).
+// Betroffen: Startklasse oder Turnierform genannt; ist beides leer, jedes Turnier.
 struct Staatsangehoerigkeitsregel {
-    std::string nation;           // Code wie Aktiver::nationalitaet, z. B. "GER"
-    int mindestanteilProzent = 0; // 0 = keine Regel
+    std::string nation;           // Code wie Aktiver::nationalitaet, z. B. "GER"; leer = Land des Teams
+    int mindestanteilProzent = 0; // 0 = kein Anteil verlangt
+    int mindestanzahl = 0;        // 0 = keine Zahl verlangt
     std::vector<std::string> startklassen;
     std::vector<std::string> turnierformen;
     std::string fundstelle;
@@ -364,6 +366,7 @@ struct Teilnehmerangabe {
     int startendMax = 0;
     int ersatzMax = 0;
     Staatsangehoerigkeitsregel staatsangehoerigkeit;
+    std::string nurEinTeam; // Fundstelle: niemand darf im selben Turnier in zwei Teams tanzen (WDSF F.1.1); leer = keine Regel
 };
 
 struct Esvangabe {

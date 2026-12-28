@@ -90,8 +90,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 7f2284defbe9d454136acfd0bea7dbde0e9b87013d418db841255c2c12e40c7c.
     // Revision 5 (2026-12-27): Einzel, Solo und Synchro Duo/Trio als Abläufe in der Datei mit den
     // zulässigen Wertungen je Runde; rechnet gleich (tst_vergleichslauf, tst_wertungsarten).
-    {"wdsf-2027.json", 5, "efddfb2ee14d4ea9832976d31a4a098a3d9ab6c3021b9f46aca724e0f8ed3f71",
-     "4a6d5f172a4e5250e4d6f309b60a89559b45ee1c38b8601d4a3b0ba80acc3978"},
+    // Revision 5: efddfb2ee14d4ea9832976d31a4a098a3d9ab6c3021b9f46aca724e0f8ed3f71 /
+    // Rechengrundlage 4a6d5f172a4e5250e4d6f309b60a89559b45ee1c38b8601d4a3b0ba80acc3978.
+    // Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start
+    // in nur einem Team (F.1.1), beides nur Warnungen; rechnet gleich (tst_vergleichslauf).
+    {"wdsf-2027.json", 6, "5f319a7d4bfb3f4fb9d36e846e0ff2e06191f0e751a35156fbf7a52fc2c981fd",
+     "303e18cef8709f94049ec270ce6a48005576d24e97f8d2cb34d3de28507f7c3d"},
 };
 
 } // namespace

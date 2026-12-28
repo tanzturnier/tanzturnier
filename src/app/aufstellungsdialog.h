@@ -10,6 +10,7 @@
 
 #include <QDialog>
 
+class QComboBox;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -21,8 +22,12 @@ class AufstellungsDialog : public QDialog {
 public:
     AufstellungsDialog(const Veranstaltung &v, int turnierId, int runde, QWidget *eltern = nullptr);
 
-    // Geänderte Aufstellungen: Starter-ID → Schlüssel der Startenden
-    const std::vector<Rundenaufstellung> &geaendert() const { return m_geaendert; }
+    // Geänderte Aufstellungen je Runde und Team, in der Folge der ersten Änderung; anwenden mit berichtigeStartende
+    struct Aenderung {
+        int runde = 0, starterId = 0;
+        std::vector<std::string> aktive;
+    };
+    const std::vector<Aenderung> &geaendert() const { return m_geaendert; }
 
     // Eingetragene, geänderte und entfernte Aktive in dieser Folge; vor `geaendert` anwenden (aendereAktive)
     const std::vector<Aktivenaenderung> &stammaenderungen() const { return m_stamm; }
@@ -32,11 +37,13 @@ public:
     void kreuzeAlleAn();
 
     // Für den Selbsttest
+    QComboBox *rundenwahl() const { return m_rundenwahl; }
     QListWidget *teams() const { return m_teams; }
     QListWidget *aktive() const { return m_aktive; }
     QLabel *befund() const { return m_befund; }
 
 private:
+    void zeigeRunde();
     void zeigeTeam();
     void uebernimm();
     void bearbeite(bool neu);
@@ -49,7 +56,8 @@ private:
     Veranstaltung m_v; // Arbeitskopie
     int m_turnier, m_runde;
     bool m_fuellt = false;
-    std::vector<Rundenaufstellung> m_geaendert;
+    std::vector<Aenderung> m_geaendert;
+    QComboBox *m_rundenwahl = nullptr; // nur, wenn es mehrere Runden gibt
     std::vector<Aktivenaenderung> m_stamm;
     QListWidget *m_teams, *m_aktive;
     QPushButton *m_neu, *m_bearbeiten, *m_entfernen, *m_alle;

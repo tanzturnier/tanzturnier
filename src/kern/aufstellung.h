@@ -44,7 +44,11 @@ enum class Aktivenfehler { Keiner, NichtBearbeitbar, NameFehlt, Doppelt, Unbekan
 // Ändert sich dabei der Schlüssel, ziehen die Aufstellungen der Runden mit. Wer in einer Runde aufgestellt ist, lässt sich nicht entfernen.
 Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a);
 
-// Mindestanteil einer Staatsangehörigkeit für dieses Turnier (TSO 2027 G I 11.12, G II 61.12); nullptr = keiner.
+// Setzt die Aufstellung einer Runde, ohne spätere zu verändern: Folgt schon eine Runde, die sie übernommen hat, behält
+// die ihren Stand. War dort niemand aufgestellt, übernimmt sie den neuen.
+void berichtigeStartende(Veranstaltung &v, Turnier &t, int runde, int starterId, const std::vector<std::string> &aktive);
+
+// Mindestanteil oder Mindestzahl einer Staatsangehörigkeit für dieses Turnier (TSO 2027 G I 11.12, G II 61.12; WDSF F.1.2); nullptr = keiner.
 const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, const Regelwerk &regeln);
 // Fehlende Angabe der Aktiven, Verstöße gegen Mindest-, Höchst- und Ausländerzahl der ESV und gegen den
 // Mindestanteil des Regelwerks; leer = in Ordnung. Ohne Zahlen der ESV gilt die Teamgröße des Regelwerks
@@ -54,8 +58,9 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &re
 // Wer in Runde `runde` tanzt und in der ersten Runde des Teams nicht dabei war, aus allen Runden bis dahin zusammen
 // (Ersatz nach TSO G I 2.2, 11.11; WDSF F.1.3).
 int ersatzeinsaetze(const Turnier &t, const Starter &s, int startnummer, int runde);
-// Beides für ein Team vor Runde `runde`: pruefeAufstellung und die Zahl der Ersatzleute.
-std::vector<std::string> aufstellungsbefund(const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde);
+// Alles für ein Team vor Runde `runde`: pruefeAufstellung, die Zahl der Ersatzleute und wer im selben Turnier schon
+// in einem anderen Team tanzt (WDSF F.1.1; erkannt an DTV-ID oder MIN, ohne Nummer am Namen).
+std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde);
 // Je Team mit Verstoß eine Zeile „Nr. 3 Name: …“, für alle Antretenden vor Runde `runde`.
 std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turnier &t, int runde);
 
