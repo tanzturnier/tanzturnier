@@ -322,7 +322,7 @@ void AufstellungsDialog::pruefeTeam(int zeile)
         return;
     const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
     auto fehler = aufstellungsbefund(m_v, t, regelnDesTurniers(m_v, t), *s, i->data(Qt::UserRole + 2).toInt(), m_runde);
-    if (rundenabruf(t, m_runde, s->id)) // was noch gar nicht abgerufen ist, bekommt kein Warnzeichen
+    if (!kDigitaleAufstellungErprobung && rundenabruf(t, m_runde, s->id)) // was noch gar nicht abgerufen ist, bekommt kein Warnzeichen
         if (const std::string f = digitalerBefund(m_v, t, s->id, m_runde); !f.empty())
             fehler.push_back(f);
     i->setText((fehler.empty() ? QString() : QStringLiteral("⚠ ")) + i->data(Qt::UserRole + 1).toString());
@@ -641,7 +641,7 @@ void AufstellungsDialog::beantworte(int id, const EsvErgebnis<EsvStartaufstellun
                 alt.meldung = e.fehler.text.toStdString();
                 if (!l)
                     alt.abgerufen.clear();
-                const bool gilt = letzterStandGilt(t, m_runde, x);
+                const bool gilt = !kDigitaleAufstellungErprobung && letzterStandGilt(t, m_runde, x);
                 merke(alt);
                 m_vorschau.remove(offen);
                 if (gilt) {
@@ -689,8 +689,10 @@ void AufstellungsDialog::beendeAbruf(const QString &fehler)
     }
     if (!fehler.isEmpty())
         l << fehler;
+    if (kDigitaleAufstellungErprobung && lief && m_verbindlich && (!fehler.isEmpty() || m_konflikte))
+        l << tr("Wo nichts übernommen wurde, bleibt die Aufstellung, wie sie ist.");
     m_esvMeldung->setText(l.join(QLatin1Char('\n')));
-    setzeTextrolle(m_esvMeldung, fehler.isEmpty() && !(m_verbindlich && m_konflikte) ? Farbrolle::Keine : Farbrolle::Fehler);
+    setzeTextrolle(m_esvMeldung, kDigitaleAufstellungErprobung || (fehler.isEmpty() && !(m_verbindlich && m_konflikte)) ? Farbrolle::Keine : Farbrolle::Fehler);
     m_esvMeldung->setVisible(!l.isEmpty());
     for (int i = 0; i < m_teams->count(); ++i)
         pruefeTeam(i);
@@ -777,7 +779,7 @@ void AufstellungsDialog::zeigeEsv()
     if (karte)
         l << tr("Geprüft ist Startkarte Version %1, die ESV führt Version %2.").arg(geprueft).arg(s->startkarteEsv);
     m_esvStand->setText(l.join(QLatin1Char('\n')));
-    setzeTextrolle(m_esvStand, warnen ? Farbrolle::Fehler : Farbrolle::Keine);
+    setzeTextrolle(m_esvStand, warnen && !kDigitaleAufstellungErprobung ? Farbrolle::Fehler : Farbrolle::Keine);
 }
 
 void AufstellungsDialog::reject()

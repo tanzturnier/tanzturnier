@@ -2671,7 +2671,7 @@ void AblaufSeite::aufstellungen()
         }
     for (const AufstellungsDialog::Abruf &a : d.abrufe()) {
         merkeAbruf(*t, a.runde, a.aufstellung);
-        if (a.aufstellung.stand == Abrufstand::Konflikt)
+        if (a.aufstellung.stand == Abrufstand::Konflikt && !kDigitaleAufstellungErprobung)
             vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung der ESV für Nr. %2 nicht übernommen (%3).", rundenName(*t, a.runde),
                                                       nummer(a.aufstellung.starterId), a.aufstellung.meldung));
     }

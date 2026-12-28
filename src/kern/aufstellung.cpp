@@ -339,7 +339,7 @@ std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turn
         std::string text;
         for (const std::string &x : aufstellungsbefund(v, t, regeln, *s, m->startnummer, runde))
             text += (text.empty() ? "" : "; ") + x;
-        if (const std::string x = digitalerBefund(v, t, s->id, runde); !x.empty())
+        if (const std::string x = kDigitaleAufstellungErprobung ? std::string() : digitalerBefund(v, t, s->id, runde); !x.empty())
             text += (text.empty() ? "" : "; ") + x;
         if (!text.empty())
             r.push_back(satz("Nr. %1 %2: %3", m->startnummer, anzeigename(*s), text));

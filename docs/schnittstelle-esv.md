@@ -746,6 +746,8 @@ Bedienung im Dialog „Aufstellungen …“, Kasten „Digitale Startaufstellung
 
 Gespeichert werden die Antworten in der Veranstaltungsdatei: je Runde (`digitaleAufstellungen`) und je Team die letzte (`letzteAufstellungen`). Übernahme und Ablehnung stehen als Vermerk im Turnier. Vor dem Rundenbeginn weist das Programm auf Teams hin, die weder abgerufen noch von Hand aufgestellt sind; fortfahren geht trotzdem.
 
+Erprobung (seit 2026-12-28): Die Schnittstelle ist freiwillig und wird noch getestet. Solange `kDigitaleAufstellungErprobung` (`kern/aufstellung.h`) gesetzt ist, bleiben fehlende und gescheiterte Abrufe ohne Folgen, abweichend von der Tabelle: kein Warnzeichen, keine Rückfrage vor dem Rundenbeginn, kein Vermerk über eine Ablehnung, und auch ohne Netz bleiben die Haken, wie sie sind. Der Text der ESV steht nur im Kasten.
+
 Nicht gegen die echte ESV erprobt, nur gegen den Nachbau (`esvattrappe`).
 
 ### 9.6 Senden

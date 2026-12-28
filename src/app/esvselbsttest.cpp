@@ -695,9 +695,9 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             aufstellungsabrufe.clear();
             n.esvAlle()->click();
             warte([&] { return !n.laeuft(); });
-            pruefe(vorher == 3 && haken(n) == 1 && aufstellungsabrufe.size() == 1 && n.teams()->item(0)->text().startsWith(QStringLiteral("⚠"))
+            pruefe(vorher == 3 && haken(n) == 3 && aufstellungsabrufe.size() == 1 && !n.teams()->item(0)->text().startsWith(QStringLiteral("⚠"))
                        && n.esvStand()->text().contains(QStringLiteral("Nicht aktuell")) && n.esvStand()->text().contains(QStringLiteral("Version 5")),
-                   QStringLiteral("Digitale Aufstellung: ohne ESV gilt der letzte bekannte Stand, als nicht aktuell gekennzeichnet"));
+                   QStringLiteral("Digitale Aufstellung: Fehler der ESV ändert nichts und warnt nicht, steht nur im Kasten"));
             // Testveranstaltung: nie verbindlich. Turnier ohne Kennzeichen: Dialog wie bisher
             w.titel = "Test: Probe";
             AufstellungsDialog probe(w, 1, 1);

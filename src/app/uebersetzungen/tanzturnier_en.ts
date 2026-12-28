@@ -11491,6 +11491,10 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <source>Einsetzbar ist nur, wer in der ersten Runde des Teams getanzt hat oder dort als Ersatz gemeldet ist. Zum Berichtigen oben die erste Runde wählen.</source>
         <translation>Only those who danced in the team’s first round or are registered there as substitutes can be used. To correct this, select the first round above.</translation>
     </message>
+    <message>
+        <source>Wo nichts übernommen wurde, bleibt die Aufstellung, wie sie ist.</source>
+        <translation>Where nothing was taken over, the line-up stays as it is.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AuswahlSeite</name>

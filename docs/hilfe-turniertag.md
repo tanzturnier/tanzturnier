@@ -82,10 +82,10 @@ Den Ersatz melden Sie einmal: Kreuzen Sie in der ersten Runde des Teams in der S
 
 Stellen die Teams online auf, gibt es in diesem Fenster den Kasten „Digitale Startaufstellung (ESV)“. Klicken Sie kurz vor der Runde auf „Alle Teams übernehmen …“. Vorsicht: Danach dürfen die Teams in diesem Turnier nur noch zwischen den Personen wechseln, die im Einsatz oder als Ersatz stehen. Zum Nachsehen nehmen Sie „Vorschau“, sie ändert nichts.
 
-- **Warnzeichen am Team:** Die Aufstellung passt nicht zur Startkarte. Reden Sie mit dem Team. Danach „Dieses Team übernehmen …“ oder von Hand ankreuzen.
+- **Die ESV meldet einen Fehler:** Er ändert nichts, das Turnier läuft normal weiter. Es gelten die Haken im Fenster, Änderungen tragen Sie von Hand ein.
 - **Keine Aufstellung bei der ESV:** Es gilt der Papierausdruck, von Hand ankreuzen.
 - **Das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
-- **Kein Internet:** Es gilt der letzte bekannte Stand. Fragen Sie das Team, ob er stimmt.
+- **Kein Internet:** Auch dann gelten die Haken im Fenster.
 
 ## Wertungen erfassen
 

@@ -448,7 +448,7 @@ private slots:
         merkeAbruf(t, 1, k);
         QCOMPARE(letzteAufstellung(t, 7)->version, 2); // ein Konflikt löscht den letzten Stand nicht
         QVERIFY(digitalerBefund(v, t, 7, 1).find("mit dem Team") != std::string::npos);
-        QVERIFY(!aufstellungshinweise(v, t, 1).empty());
+        QCOMPARE(aufstellungshinweise(v, t, 1).empty(), kDigitaleAufstellungErprobung); // in der Erprobung ohne Folgen
         berichtigeStartende(v, t, 1, 7, {"DE1", "DE2", "DE3"});
         QVERIFY(digitalerBefund(v, t, 7, 1).empty());
 

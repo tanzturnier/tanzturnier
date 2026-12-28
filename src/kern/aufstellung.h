@@ -111,6 +111,10 @@ bool entsprichtAbruf(const Turnier &t, int runde, const Starter &s);
 int vorliegendeStartkarte(const Turnier &t, const Starter &s);
 // Jemand hat die Startkarte des Teams geprüft: ab jetzt gilt die Version der zuletzt geladenen Startliste.
 void bestaetigeStartkarte(Turnier &t, const Starter &s);
+// Die Schnittstelle ist noch in der Erprobung und freiwillig: Ein fehlender oder gescheiterter Abruf bleibt ohne Folgen,
+// also kein Warnzeichen, keine Rückfrage vor dem Start, kein Vermerk und keine geänderte Aufstellung. Er steht nur im
+// Kasten der ESV. Auf false setzen, sobald sie verbindlich ist.
+inline constexpr bool kDigitaleAufstellungErprobung = true;
 // Was vor der Runde zur digitalen Aufstellung noch offen ist; leer = nichts, auch wenn von Hand aufgestellt wurde.
 std::string digitalerBefund(const Veranstaltung &v, const Turnier &t, int starterId, int runde);
 
