@@ -294,7 +294,6 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
             t.ablauf = {};
             TurnierFenster *tf = f.oeffneTurnierfenster(i);
             tf->resize(1200, 760);
-            tf->ablauf()->aktualisiere();
             QApplication::processEvents();
             foto(*tf, name);
             QString text;
