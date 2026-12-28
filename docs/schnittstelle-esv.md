@@ -337,13 +337,13 @@ Pflicht laut Schema heißt: Das Feld muss vorhanden sein, oft mit `null` als Wer
 | `vorkommnisse` | null/string | Pflicht | Pflicht | optional | `Turnierablauf::vorkommnisse` |
 | `beginn`, `ende` | null/ISO 8601 (Sekunden Pflicht, Zone optional) | Pflicht | Pflicht | Beginn-/Endzeit | `Turnierablauf::beginn/ende` (`HH:MM` → `:00` ergänzt) |
 | `ablauf` | null/Rundenablauf[] | Pflicht | Pflicht | NULL nur bei reiner Startliste | `Turnier::runden` |
-| `stichrunden` | null/Rundenablauf[] | – | Pflicht | nur PSR/RSR, Gruppen/Formation | immer `null` (siehe 8.7) |
+| `stichrunden` | null/Rundenablauf[] | – | Pflicht | nur PSR/RSR, Gruppen/Formation | Formation und Gruppen: PSR (8.12); sonst `null` (8.7) |
 | `kombiniertMit` | null/int | Pflicht | Pflicht | optional | kombiniertes Turnier (seit 2026-12-21): ESV-ID (`turnierNummer`) des anderen Turniers; sonst `null` (AP1.23) |
 | `zuschauer` | null/int | Pflicht | Pflicht | Zuschauerzahl | `Turnierablauf::zuschauer` (0 → null) |
 | `starter` | Starter[] | Pflicht | Pflicht | alle inkl. Abwesender | Meldungen des Turniers |
 | `endrundentabellen` | null/Tabelle[] | Pflicht | Pflicht | nur P/FP/JP; vor Turnierende NULL; 1.6.2 zusätzlich „nur bei B/A-Finals relevant“ | eigene Ausrechnung, gegen `werteTanz()` geprüft |
 | `skatingtabellen` | null/Skatingtabelle[] (Element **nicht** null-bar) | Pflicht | Pflicht | vor Turnierende leeres Array; ohne Skating Element NULL | `[]`, wenn Regel 10/11 nicht nötig (siehe 8.7) |
-| `stichrundentabellen` | null/Tabelle[] | – | Pflicht | NULL ohne Stichrunden | immer `null` |
+| `stichrundentabellen` | null/Tabelle[] | – | Pflicht | NULL ohne Stichrunden | wie `stichrunden` |
 
 Funktionär (`ergebnis-funktionaer-l1/-l2`):
 - `kuerzel`: nur L2, 1–3 Zeichen. Laut Doku für WR eindeutig, alphanumerisch.
@@ -422,13 +422,15 @@ Wertungsformen ([D162-E]/[D200-E], [S-BSP]):
 |---|---|
 | Tänze „Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive“ | LW, TG, WW, SF, QU, SB, CC, RB, PD, JV |
 | Rundenart Vorrunde/Zwischenrunde (n-te Kreuzrunde) | `n` (Zahl 1–9), Typ K (Einzel), FK (Formation Std/Lat), JK (JMC) |
-| Rundenart Endrunde | `"F"`, Typ P / FP / JP |
+| Rundenart Endrunde | `"F"`, Typ P / FP / JP; Großes und Kleines Finale `"FA"`, `"FB"` (8.12) |
+| Tanz „Vortrag“ nach Turnierart Standard, Latein, JMC, Jazz | STD, LAT, JMC, JAZZ |
 | Anwesenheit Anwesend / FehltEntschuldigt / FehltUnentschuldigt | status 1 / 2 / 3 |
 | Meldestatus Regulär / Nachgemeldet | meldungsTyp 1 / 2 |
 | Ausfallart Disqualifikation | vd 3 und `platzGesamt` = Position (siehe 8.7) |
 | Ausfallart NichtAngetreten/Aufgabe/Verletzung | kein eigener Wert; Kreuzrunde: Tänze ab Ausfall `null`; Endrunde: schlechteste Wertung wie gerechnet |
 | Startgruppe „Hgr.“, „Hgr. II“, „Sen. I“ … | Hgr, HgrII, SenI … (Punkte/Leerzeichen entfernt) |
-| Wettbewerbsart leer/„Einzel“/„Paar“ | Einzel; „Formation“ allein ist zweideutig → Fehler |
+| Wettbewerbsart leer/„Einzel“/„Paar“ | Einzel |
+| „Formation“ mit Turnierart Standard oder Latein | FormationStdLat; andere Turnierart oder „Solo-Formation“ → Fehler |
 | Landesverband | LTV-Enum, sonst `null` mit Hinweis |
 
 ### 8.5 Unterschiede 1.6.2 → 2.0.0-wip (Ergebnis)
@@ -579,6 +581,18 @@ Bei uns:
 - Unterschriften und Rohwerte je Gerät fehlen im Modell (Modellbedarf).
 - Ein Erzeuger für `wrzetteldigi` ist noch nicht gebaut.
 - Schema `wrzettel-level1/2.json` ist öffentlich nicht im Repository.
+
+### 8.12 Formation und Gruppen (seit 2026-12-28)
+
+Belegt in 2.0.0-wip, Abschnitt Ergebnis: „bei Formations A-Finale = FA, bei B-Finale = FB“, PSR für Stichrunden mit Wirkung auf das Ergebnis, RSR ohne.
+
+- Großes und Kleines Finale stehen als `FA` und `FB` im Ablauf, in der getanzten Folge (das Kleine zuerst). Gibt es nur ein Finale, ist es `F`. Annahme: Bei JMC gilt das auch für Endrunde und Platzierungsrunde; das Programm weist vor dem Senden darauf hin.
+- `endrundentabellen` nennt beide Finals in der Folge des Ablaufs. `skatingtabellen` ist leer, sie gilt nur für Typ P.
+- Lösen die unteren Wertungsrichter einen Gleichstand (TSO G I 19.3), zeigt die Endrundentabelle den geteilten Platz davor, Platzziffer und `platzGesamt` den endgültigen. Ein Hinweis nennt die Startnummer. Wie die ESV das erwartet, ist nicht dokumentiert.
+- Stichrunde um einen Platz: `stichrunden` mit `PSR` und dem umstrittenen Platz, `stichrundentabellen`, je Starter `stichrundenwertung` mit dem Index ab 0. Nur Schnittstelle 2.0.0; mit 1.6.2 gehen die Plätze nach der Stichrunde und ein Hinweis. `startreihenfolge` ist dort null, das Programm lost für Stichrunden keine Folge. Eine unvollständige Stichrunde sperrt das Endergebnis.
+- Nicht übertragen, mit Hinweis: Stichrunde zur Meisterschaft (JMC-Regionalmeisterschaft). Bei uns ändert sie keinen Platz, das wäre RSR; die ESV nennt Regionalmeisterschaften aber als Beispiel für PSR.
+- Abgewiesen: Solo-Formation (kein Schlüssel) und Runden mit absoluter Wertung (Typ JS).
+- Offen im Einzel: Runden mit absoluter Wertung gehen dort weiter als K und P mit lauter Nullen als Wertung hinaus, ohne eigene Meldung. Richtig wäre Typ JS oder eine Ablehnung.
 
 ## 9. Netzanbindung im Programm (gebaut 2026-12-24)
 

@@ -16,6 +16,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 
 #include <QCryptographicHash>
@@ -447,10 +448,15 @@ private:
     QJsonValue endrunde(int rundenIndex, int idx);
     QJsonValue endrundentabellen();
     QJsonArray skatingtabellen();
-    std::vector<int> reihenfolgeInRunde(const Runde &r) const;
+    std::vector<int> reihenfolge(const std::vector<int> &startnummern) const;
 
     // Zeilen der Tabellen nur für die eigenen Starter (kombiniertes Turnier).
-    QJsonArray nurEigeneZeilen(const QJsonArray &zeilen, const Runde &r) const;
+    QJsonArray nurEigeneZeilen(const QJsonArray &zeilen, const std::vector<int> &startnummern) const;
+    // Finals einer Formation oder Gruppe: „FA“ (A-Finale) und „FB“ (B-Finale), wenn es beide gibt, sonst „F“.
+    QString finalschluessel(int rundenIndex) const;
+    // Absolute Wertung bei Formation und Gruppen (WDSF): nicht abbildbar, wird abgewiesen.
+    bool gruppeMitAjs(const Runde &r) const { return istGruppenwettbewerb(wettbewerbsart_) && erfassungsart(r) == Erfassungsart::AjsWerte; }
+    void stichrunden(); // füllt stichrunden_, stichrundentabellen_ und stichrundenwertung_
 
     const Veranstaltung &v_;
     const Turnier &t_;
@@ -474,6 +480,8 @@ private:
     Gesamtergebnis gesamt_;
     std::vector<int> disqualifiziert_;
     std::map<int, Endrundenauswertung> endrunden_; // Rundenindex → Auswertung
+    QJsonArray stichrunden_, stichrundentabellen_;
+    std::map<int, QJsonObject> stichrundenwertung_; // Startnummer → Wertung, höchstens eine
     std::map<int, int> position_;     // Startnummer → Position im Starter-Array
     QList<Befund> befunde_;
 };
@@ -566,12 +574,15 @@ QJsonValue Erzeuger::ablauf()
     for (size_t i = 0; i < t_.runden.size(); ++i) {
         const Runde &r = t_.runden[i];
         const bool er = istPlatzierungsrunde(r);
-        const QJsonValue schluessel = rundenschluessel(r.art, er ? 0 : ++kreuzrunde);
+        const QJsonValue schluessel = er ? QJsonValue(finalschluessel(static_cast<int>(i))) : rundenschluessel(r.art, ++kreuzrunde);
         if (schluessel.isNull())
             fehler(QSATZ("Runde %1: mehr als 9 Vor-/Zwischenrunden sind nicht abbildbar.").arg(i + 1));
-        if (er && i + 1 != t_.runden.size())
+        const bool nurFinalsDanach = std::all_of(t_.runden.begin() + static_cast<long>(i), t_.runden.end(), istPlatzierungsrunde);
+        if (er && i + 1 != t_.runden.size() && !(istGruppenwettbewerb(wettbewerbsart_) && nurFinalsDanach))
             fehler(QSATZ("Runde %1: Endrunde ist nicht die letzte Runde.").arg(i + 1));
-        const QString typ = this->typ(r.art);
+        if (gruppeMitAjs(r))
+            fehler(QSATZ("Runde %1: absolute Wertung (Wertungstyp JS) ist nicht abbildbar.").arg(i + 1));
+        const QString typ = this->typ(er ? Rundenart::Endrunde : r.art);
         if (!er && r.eingabeart == Eingabeart::Kreuzsumme)
             hinweis(QSATZ("Runde %1: nur Kreuzsummen je Paar erfasst – Einzelkreuze und Summe je Wertungsrichter werden als null "
                           "übertragen.")
@@ -620,14 +631,86 @@ QJsonValue Erzeuger::ablauf()
     return a;
 }
 
-QJsonArray Erzeuger::nurEigeneZeilen(const QJsonArray &zeilen, const Runde &r) const
+QString Erzeuger::finalschluessel(int rundenIndex) const
+{
+    if (!istGruppenwettbewerb(wettbewerbsart_) || std::count_if(t_.runden.begin(), t_.runden.end(), istPlatzierungsrunde) < 2)
+        return QStringLiteral("F");
+    return rundenIndex == indexDerPlatzierungsrunde(t_) ? QStringLiteral("FA") : QStringLiteral("FB");
+}
+
+void Erzeuger::stichrunden()
+{
+    if (!l2_ || !istGruppenwettbewerb(wettbewerbsart_))
+        return;
+    const Regelwerk &regeln = regelnDesTurniers(v_, t_);
+    for (const Stichrunde &s : t_.stichrunden) {
+        const QString name = QString::fromStdString(stichrundenName(s));
+        if (s.zweck != Stichrundenzweck::PlatzEins) {
+            // JMC-Regionalmeisterschaft: bei uns ohne Wirkung auf die Plätze (wäre RSR), die ESV nennt sie als Beispiel für PSR.
+            hinweis(QSATZ("%1 nicht übertragen: Welchen Schlüssel die ESV dafür erwartet (PSR oder RSR), ist nicht eindeutig dokumentiert.").arg(name));
+            continue;
+        }
+        if (const std::string grund = stichrundeUnvollstaendig(t_, s, regeln); !grund.empty()) {
+            const QString text = QSATZ("Stichrunde nicht übertragen. %1").arg(QString::fromStdString(grund));
+            endergebnis_ ? fehler(text) : hinweis(text);
+            continue;
+        }
+        const std::vector<int> folge = reihenfolge(s.startnummern);
+        std::vector<TanzWertungen> w;
+        for (const TanzWertungen &tanz : s.wertungen) {
+            TanzWertungen x;
+            for (int i : folge)
+                x.push_back(tanz[static_cast<std::size_t>(i)]);
+            w.push_back(x);
+        }
+        std::vector<std::vector<double>> plaetze;
+        QJsonArray tabelle;
+        for (const QJsonValue &tanz : endrundentabelle(w, &plaetze))
+            tabelle.append(nurEigeneZeilen(tanz.toArray(), s.startnummern));
+
+        QJsonObject o;
+        o.insert(QStringLiteral("runde"), QStringLiteral("PSR")); // RSR (Relegation) führt das Programm nicht
+        o.insert(QStringLiteral("typ"), typ(Rundenart::Endrunde));
+        o.insert(QStringLiteral("platz"), std::max(1, s.platzVon));
+        o.insert(QStringLiteral("startreihenfolge"), nullWert());
+        o.insert(QStringLiteral("kreuzvorgabe"), nullWert());
+        hinweis(QSATZ("%1: Die Startfolge der Stichrunde ist im Programm nicht erfasst, übertragen als null.").arg(name));
+
+        const std::vector<int> &richter = richterDerStichrunde(t_, s);
+        for (std::size_t k = 0; k < folge.size(); ++k) {
+            const int nr = s.startnummern[static_cast<std::size_t>(folge[k])];
+            if (!position_.count(nr))
+                continue;
+            std::vector<std::optional<std::vector<int>>> jeTanz;
+            std::vector<double> pz;
+            for (std::size_t d = 0; d < w.size(); ++d) {
+                std::vector<int> zeile;
+                for (int id : wrIds_) {
+                    const auto it = std::find(richter.begin(), richter.end(), id);
+                    zeile.push_back(it == richter.end() ? -1 : w[d][k][static_cast<std::size_t>(it - richter.begin())]);
+                }
+                jeTanz.push_back(std::move(zeile));
+                pz.push_back(plaetze[d][k]);
+            }
+            QJsonObject x;
+            x.insert(QStringLiteral("stichrunde"), static_cast<int>(stichrunden_.size()));
+            x.insert(QStringLiteral("wertung"), platzwertung(jeTanz, pz));
+            if (!stichrundenwertung_.emplace(nr, x).second)
+                fehler(QSATZ("Startnummer %1: Die ESV nimmt je Starter nur eine Stichrunde an.").arg(nr));
+        }
+        stichrunden_.append(o);
+        stichrundentabellen_.append(tabelle);
+    }
+}
+
+QJsonArray Erzeuger::nurEigeneZeilen(const QJsonArray &zeilen, const std::vector<int> &startnummern) const
 {
     // Die Tabelle ist über alle Paare der Runde gerechnet (Spalten hängen vom
-    // ganzen Feld ab); die eigenen Starter stehen in reihenfolgeInRunde vorn.
+    // ganzen Feld ab); die eigenen Starter stehen in reihenfolge() vorn.
     if (!kombiniert_)
         return zeilen;
     int eigene = 0;
-    for (int nr : r.startnummern)
+    for (int nr : startnummern)
         eigene += position_.count(nr) ? 1 : 0;
     QJsonArray a;
     for (int i = 0; i < std::min<int>(eigene, static_cast<int>(zeilen.size())); ++i)
@@ -635,16 +718,16 @@ QJsonArray Erzeuger::nurEigeneZeilen(const QJsonArray &zeilen, const Runde &r) c
     return a;
 }
 
-std::vector<int> Erzeuger::reihenfolgeInRunde(const Runde &r) const
+std::vector<int> Erzeuger::reihenfolge(const std::vector<int> &startnummern) const
 {
     // Indizes der Runde in der Reihenfolge des Starter-Arrays (Doku 2.0.0:
     // Tabellenzeilen „in Reihenfolge der an der Runde teilnehmenden Starter aus
     // dem Starter-Array“).
-    std::vector<int> idx(r.startnummern.size());
+    std::vector<int> idx(startnummern.size());
     for (size_t i = 0; i < idx.size(); ++i)
         idx[i] = static_cast<int>(i);
     std::stable_sort(idx.begin(), idx.end(), [&](int a, int b) {
-        const auto pa = position_.find(r.startnummern[a]), pb = position_.find(r.startnummern[b]);
+        const auto pa = position_.find(startnummern[a]), pb = position_.find(startnummern[b]);
         const int xa = pa == position_.end() ? 1 << 30 : pa->second;
         const int xb = pb == position_.end() ? 1 << 30 : pb->second;
         return xa < xb;
@@ -702,7 +785,7 @@ QJsonValue Erzeuger::endrunde(int rundenIndex, int idx)
 {
     const Runde &r = t_.runden[rundenIndex];
     const Endrundenauswertung &e = endrunden_.at(rundenIndex);
-    if (!e.auswertbar)
+    if (!e.auswertbar || gruppeMitAjs(r))
         return nullWert();
     const auto &rt = effektiveTaenze(t_, r);
     std::vector<std::optional<std::vector<int>>> jeTanz;
@@ -830,9 +913,7 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         // z. B. beim Doppelstart; Paket 1), je Wert nur, wenn geliefert und ein
         // ESV-Schlüssel; sonst wie bisher die des Turniers (siehe Befund).
         const bool einzelStdLat = wettbewerbsart_ == QLatin1String("Einzel") || soloDuoStdLat_;
-        const bool gruppe = wettbewerbsart_ == QLatin1String("FormationStdLat")
-                            || wettbewerbsart_ == QLatin1String("FormationJMC")
-                            || wettbewerbsart_ == QLatin1String("SmallGroup");
+        const bool gruppe = istGruppenwettbewerb(wettbewerbsart_);
         QString sg = startgruppe(soloDuoStdLat_ ? startgruppeKurz(u_.startgruppe) : u_.startgruppe);
         QString sk = startklasse(u_.startklasse);
         if (const Startbuchstand *buch = einzelStdLat ? einstufungZurTurnierart(*s, u_) : nullptr) {
@@ -920,8 +1001,10 @@ QJsonObject Erzeuger::starter(const Meldung &m)
     }
     o.insert(QStringLiteral("ergebnis"), ergebnis);
     o.insert(QStringLiteral("wertung"), nieDa ? nullWert() : wertungDesStarters(nr));
-    if (l2_)
-        o.insert(QStringLiteral("stichrundenwertung"), nullWert());
+    if (l2_) {
+        const auto st = stichrundenwertung_.find(nr);
+        o.insert(QStringLiteral("stichrundenwertung"), st == stichrundenwertung_.end() ? nullWert() : QJsonValue(st->second));
+    }
     return o;
 }
 
@@ -931,9 +1014,9 @@ QJsonValue Erzeuger::endrundentabellen()
         return nullWert(); // „vor Turnierende NULL“
     QJsonArray a;
     for (const auto &[i, e] : endrunden_) {
-        if (!e.auswertbar)
+        if (!e.auswertbar || gruppeMitAjs(t_.runden[i]))
             continue;
-        const std::vector<int> folge = reihenfolgeInRunde(t_.runden[i]);
+        const std::vector<int> folge = reihenfolge(t_.runden[i].startnummern);
         std::vector<TanzWertungen> w;
         for (const TanzWertungen &tanz : e.wertungen) {
             TanzWertungen x;
@@ -949,14 +1032,23 @@ QJsonValue Erzeuger::endrundentabellen()
             } else {
                 QJsonArray je;
                 for (const QJsonValue &tanz : tab)
-                    je.append(nurEigeneZeilen(tanz.toArray(), t_.runden[i]));
+                    je.append(nurEigeneZeilen(tanz.toArray(), t_.runden[i].startnummern));
                 a.append(je);
             }
         }
         for (size_t d = 0; d < plaetze.size(); ++d)
             for (size_t k = 0; k < folge.size(); ++k)
-                if (plaetze[d][k] != e.ergebnis.tanzplaetze[d][folge[k]])
-                    fehler(QSATZ("Endrundentabelle Tanz %1: Ausrechnung weicht von der Auswertung ab.").arg(d + 1));
+                if (const double platz = e.ergebnis.tanzplaetze[d][folge[k]]; plaetze[d][k] != platz) {
+                    // Gleichstand, den die unteren Wertungsrichter lösen (TSO G I 19.3): Die Tabelle endet beim geteilten Platz.
+                    const double spanne = (static_cast<double>(std::count(plaetze[d].begin(), plaetze[d].end(), plaetze[d][k])) - 1) / 2;
+                    if (!t_.runden[i].gleichstandGruppe.empty() && std::abs(platz - plaetze[d][k]) <= spanne)
+                        hinweis(QSATZ("Startnummer %1: Platz %2 nach den Wertungen der unteren Wertungsrichter; die Endrundentabelle zeigt "
+                                      "den geteilten Platz davor.")
+                                    .arg(t_.runden[i].startnummern[folge[k]])
+                                    .arg(platz));
+                    else
+                        fehler(QSATZ("Endrundentabelle Tanz %1: Ausrechnung weicht von der Auswertung ab.").arg(d + 1));
+                }
     }
     return a;
 }
@@ -966,6 +1058,8 @@ QJsonArray Erzeuger::skatingtabellen()
     QJsonArray a;
     if (!endergebnis_)
         return a; // „vor Turnierende leeres Array“
+    if (typ(Rundenart::Endrunde) != QLatin1String("P"))
+        return a; // „nur bei Platzwertungen P“
     for (const auto &[i, e] : endrunden_) {
         if (!e.auswertbar)
             continue;
@@ -976,7 +1070,7 @@ QJsonArray Erzeuger::skatingtabellen()
             continue;
         }
         // In die Reihenfolge des Starter-Arrays bringen.
-        const std::vector<int> folge = reihenfolgeInRunde(t_.runden[i]);
+        const std::vector<int> folge = reihenfolge(t_.runden[i].startnummern);
         std::vector<std::vector<double>> tp;
         for (const auto &tanz : e.ergebnis.tanzplaetze) {
             std::vector<double> x;
@@ -998,7 +1092,7 @@ QJsonArray Erzeuger::skatingtabellen()
         if (kombiniert_)
             for (const QString &k : {QStringLiteral("regel10"), QStringLiteral("regel11")})
                 if (sk.value(k).isArray())
-                    sk.insert(k, nurEigeneZeilen(sk.value(k).toArray(), t_.runden[i]));
+                    sk.insert(k, nurEigeneZeilen(sk.value(k).toArray(), t_.runden[i].startnummern));
         a.append(sk);
     }
     return a;
@@ -1042,7 +1136,7 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
                     .arg(QString::fromStdString(u_.titel), QString::fromStdString(t_.titel)));
     }
 
-    wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart); // Solo männlich/weiblich kombiniert: die eigene
+    wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart, u_.turnierart); // Solo männlich/weiblich kombiniert: die eigene
     soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart);
     if (soloDuoStdLat_)
         hinweis(QSATZ("Solo und Synchro Duo Standard/Latein: Der ESV-Schlüssel der Wettbewerbsart („%1“, Wertungstyp K/P) ist nicht "
@@ -1055,7 +1149,7 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
 
     QJsonArray taenze;
     for (const std::string &tanz : t_.taenze) {
-        const QString k = tanzKuerzel(tanz);
+        const QString k = tanzKuerzel(tanz, t_.turnierart);
         if (k.isEmpty())
             fehler(QSATZ("Tanz „%1“ hat kein ESV-Kürzel.").arg(QString::fromStdString(tanz)));
         taenze.append(k.isEmpty() ? QString::fromStdString(tanz) : k);
@@ -1099,6 +1193,7 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
     folge.insert(folge.end(), rest.begin(), rest.end());
     for (size_t i = 0; i < folge.size(); ++i)
         position_[folge[i]->startnummer] = static_cast<int>(i);
+    stichrunden();
     for (const Runde &r : t_.runden)
         for (int nr : r.startnummern)
             if (!findeMeldung(t_, nr))
@@ -1166,13 +1261,20 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
         fehler(QSATZ("Endzeit des Turniers fehlt."));
 
     root.insert(QStringLiteral("ablauf"), ablauf());
+    if (istGruppenwettbewerb(wettbewerbsart_) && wettbewerbsart_ != QLatin1String("FormationStdLat")
+        && std::count_if(t_.runden.begin(), t_.runden.end(), istPlatzierungsrunde) > 1)
+        hinweis(QSATZ("Endrunde und Platzierungsrunde werden als A- und B-Finale (FA, FB) übertragen; für JMC ist das nicht "
+                      "ausdrücklich dokumentiert."));
     if (l2_)
-        root.insert(QStringLiteral("stichrunden"), nullWert());
-    if (!t_.stichrunden.empty())
+        root.insert(QStringLiteral("stichrunden"), stichrunden_.isEmpty() ? nullWert() : QJsonValue(stichrunden_));
+    const bool gruppe = istGruppenwettbewerb(wettbewerbsart_);
+    if (gruppe && !l2_ && !t_.stichrunden.empty())
+        hinweis(QSATZ("Stichrunde(n) nicht übertragen: Die ESV nimmt sie erst mit Schnittstelle 2.0.0 an."));
+    if (!gruppe && !t_.stichrunden.empty())
         hinweis(QSATZ("Stichrunde(n) nicht übertragen: die ESV-Schlüssel PSR/RSR gelten laut Doku nur für Gruppen- und "
                       "Formationswettbewerbe."));
     for (const Stichrunde &st : t_.stichrunden)
-        if (st.zweck == Stichrundenzweck::PlatzEins)
+        if (!gruppe && st.zweck == Stichrundenzweck::PlatzEins)
             hinweis(QSATZ("Stichrunde um Platz 1: übertragen werden die Plätze nach der Stichrunde, die Endrundentabelle "
                                    "zeigt aber den geteilten Platz %1. Wie ESV eine Einzel-Stichrunde darstellt, ist nicht "
                                    "dokumentiert (offener Punkt) – bitte vor dem Hochladen mit der Ergebnisstelle klären.")
@@ -1196,7 +1298,7 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
     root.insert(QStringLiteral("endrundentabellen"), endrundentabellen());
     root.insert(QStringLiteral("skatingtabellen"), skatingtabellen());
     if (l2_)
-        root.insert(QStringLiteral("stichrundentabellen"), nullWert());
+        root.insert(QStringLiteral("stichrundentabellen"), stichrundentabellen_.isEmpty() ? nullWert() : QJsonValue(stichrundentabellen_));
 
     hinweis(
         QSATZ("Punkte, Platzierungen und Aufstieg nicht berechnet (rechnet die ESV): punkte, platzierungenGesamt, punkteGesamt = "

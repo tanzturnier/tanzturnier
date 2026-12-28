@@ -28,14 +28,28 @@ Funktionalität: DTV – zusätzliche Anforderungen für Formationen und JMC
     Wenn ich das Ergebnis an die ESV sende
     Dann nennt die Ergebnisdatei je Runde die ausgeloste Startreihenfolge
 
-  @dtv-1.6 @dtv-1.6.3 @offen
+  @dtv-1.6 @dtv-1.6.3
   Szenario: Ergebnisdatei und Startreihenfolge für Formationen Standard/Latein
-    Fehlt im Programm: Der Ergebnis-Upload kennt für „Formation“ keinen ESV-Schlüssel und für „Vortrag“ kein
-    Tanzkürzel; die Startreihenfolge bleibt deshalb leer.
     Angenommen ein gelaufenes Formationsturnier der ESV mit 6 Teams
     Wenn ich das Ergebnis an die ESV sende
     Dann nimmt die Prüfung vor dem Senden die Ergebnisdatei ohne Fehler an
+    Und die Ergebnisdatei nennt den Tanz „LAT“ und die Runden „1 FK, FB FP, FA FP“
     Und die Ergebnisdatei nennt je Runde die ausgeloste Startreihenfolge
+
+  @dtv-1.6
+  Szenario: Ergebnisdatei für Formationen JMC
+    Angenommen ein gelaufenes JMC-Formationsturnier der ESV mit 8 Teams
+    Wenn ich das Ergebnis an die ESV sende
+    Dann nimmt die Prüfung vor dem Senden die Ergebnisdatei ohne Fehler an
+    Und die Ergebnisdatei nennt den Tanz „JMC“ und die Runden „1 JK, FB JP, FA JP“
+
+  @dtv-1.6 @dtv-1.6.2
+  Szenario: Die Stichrunde steht im neuen Upload
+    Angenommen ein Aufstiegsturnier für Formationen der ESV mit 6 Teams, drei davon gleichauf an der Spitze
+    Wenn eine Stichrunde um Platz 1 gewertet wird
+    Und ich das Ergebnis an die ESV sende
+    Dann nimmt die Prüfung vor dem Senden die Ergebnisdatei ohne Fehler an
+    Und die Ergebnisdatei nennt eine Stichrunde um Platz 1 mit 3 Teams und ihren Wertungen
 
   @dtv-1.7.3
   Szenario: Kein Zwischenergebnis, solange eine Stichrunde möglich ist

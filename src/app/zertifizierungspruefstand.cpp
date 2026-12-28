@@ -677,7 +677,7 @@ private:
         };
         m_befehle["esvSenden"] = [this](const QJsonObject &o) {
             // Über das Hauptfenster, wie aus dem Ablauf: Danach fragt es nach Ausfällen und merkt sich die Stichrunden.
-            QStringList befunde;
+            QStringList befunde, fehler;
             bool versucht = false, gesendet = false;
             QString status;
             const auto sonst = druckoptionenAbfangen();
@@ -686,8 +686,11 @@ private:
                 if (!d)
                     return sonst(x);
                 d->setzeVersion(o["fassung"].toString() == QLatin1String("2.0.0") ? esv::Version::V2_0_0 : esv::Version::V1_6_2);
-                for (const esv::Befund &b : d->befunde())
+                for (const esv::Befund &b : d->befunde()) {
                     befunde << b.text;
+                    if (b.schwere == esv::Schwere::Fehler)
+                        fehler << b.text;
+                }
                 if (d->hatFehler())
                     d->setzeTrotzdem(true);
                 versucht = d->sende();
@@ -699,7 +702,7 @@ private:
             };
             const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
             m_fenster.oeffneEsvDatei(index(o), o["art"].toString() == QLatin1String("ausfall"));
-            return QJsonObject{{"ok", gesendet}, {"versucht", versucht}, {"status", status}, {"befunde", liste(befunde)}};
+            return QJsonObject{{"ok", gesendet}, {"versucht", versucht}, {"status", status}, {"befunde", liste(befunde)}, {"blockierend", liste(fehler)}};
         };
         m_befehle["esvSperre"] = [this](const QJsonObject &o) {
             return QJsonObject{{"sperre", esv::uploadSperre(turnier(o), o["endergebnis"].toBool())}, {"erneut", erneuterUploadNoetig(turnier(o), regelnDesTurniers(v(), turnier(o)))}};

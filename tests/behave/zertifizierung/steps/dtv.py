@@ -948,7 +948,25 @@ def s(context, n):
 @then("nimmt die Prüfung vor dem Senden die Ergebnisdatei ohne Fehler an")
 def s(context):
     ergebnis(context)
-    assert not [b for b in context.antwort["befunde"] if "hat keinen ESV-Schlüssel" in b or "kein ESV-Kürzel" in b], context.antwort["befunde"]
+    assert not context.antwort["blockierend"], context.antwort["blockierend"]
+
+
+@then("die Ergebnisdatei nennt den Tanz „{tanz}“ und die Runden „{runden}“")
+def s(context, tanz, runden):
+    e = ergebnis(context)
+    assert e["taenze"] == [tanz], e["taenze"]
+    assert ", ".join("%s %s" % (r["runde"], r["typ"]) for r in e["ablauf"]) == runden, e["ablauf"]
+
+
+@then("die Ergebnisdatei nennt eine Stichrunde um Platz {platz:d} mit {n:d} Teams und ihren Wertungen")
+def s(context, platz, n):
+    e = ergebnis(context)
+    assert [(r["runde"], r["typ"], r["platz"]) for r in e["stichrunden"]] == [("PSR", "FP", platz)], e["stichrunden"]
+    dabei = [s for s in e["starter"] if s["stichrundenwertung"]]
+    assert len(dabei) == n and len(e["stichrundentabellen"][0][0]) == n, dabei
+    # Platz der Stichrunde (vorletzte Zahl) und Platz im Turnier passen zusammen.
+    for s in dabei:
+        assert s["stichrundenwertung"]["wertung"][0][-2] + platz - 1 == (s["ergebnis"]["platzGesamtVon"] + s["ergebnis"]["platzGesamtBis"]) / 2, s
 
 
 @given("ein Aufstiegsturnier für Formationen der ESV mit {n:d} Teams, drei davon gleichauf an der Spitze")

@@ -1052,6 +1052,38 @@ Chairperson’s password:</translation>
         <translation>End time of the competition missing.</translation>
     </message>
     <message>
+        <source>Stichrunde nicht übertragen. %1</source>
+        <translation>Dance-off not sent. %1</translation>
+    </message>
+    <message>
+        <source>%1: Die Startfolge der Stichrunde ist im Programm nicht erfasst, übertragen als null.</source>
+        <translation>%1: The starting order of the dance-off is not recorded in the program, sent as null.</translation>
+    </message>
+    <message>
+        <source>Stichrunde(n) nicht übertragen: Die ESV nimmt sie erst mit Schnittstelle 2.0.0 an.</source>
+        <translation>Dance-off(s) not sent: The ESV accepts them only from interface 2.0.0 on.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Platz %2 nach den Wertungen der unteren Wertungsrichter; die Endrundentabelle zeigt den geteilten Platz davor.</source>
+        <translation>Start number %1: place %2 after the marks of the lower adjudicators; the table of the final shows the tied place before that.</translation>
+    </message>
+    <message>
+        <source>%1 nicht übertragen: Welchen Schlüssel die ESV dafür erwartet (PSR oder RSR), ist nicht eindeutig dokumentiert.</source>
+        <translation>%1 not sent: It is not clearly documented which key the ESV expects for it (PSR or RSR).</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Die ESV nimmt je Starter nur eine Stichrunde an.</source>
+        <translation>Start number %1: The ESV accepts only one dance-off per competitor.</translation>
+    </message>
+    <message>
+        <source>Endrunde und Platzierungsrunde werden als A- und B-Finale (FA, FB) übertragen; für JMC ist das nicht ausdrücklich dokumentiert.</source>
+        <translation>Final and placing round are sent as A and B final (FA, FB); for JMC this is not explicitly documented.</translation>
+    </message>
+    <message>
+        <source>Runde %1: absolute Wertung (Wertungstyp JS) ist nicht abbildbar.</source>
+        <translation>Round %1: absolute judging (judging type JS) cannot be represented.</translation>
+    </message>
+    <message>
         <source>Stichrunde(n) nicht übertragen: die ESV-Schlüssel PSR/RSR gelten laut Doku nur für Gruppen- und Formationswettbewerbe.</source>
         <translation>Dance-off(s) not sent: according to the documentation the ESV keys PSR/RSR apply only to group and formation competitions.</translation>
     </message>
