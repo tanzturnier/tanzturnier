@@ -2,6 +2,7 @@
 // Störungen, Hochladen von Ergebnissen. Gegenstelle ist der Nachbau (wdsfattrappe). Daten erfunden.
 #include "wdsf/wdsfattrappe.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/aufstellung.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/regelfassung.h"
@@ -764,6 +765,31 @@ private slots:
         QVERIFY(alles.contains(QStringLiteral("Person 1 A (C)"))); // Person 1: zuerst Standard (C), dann Latein (A)
     }
 
+    // Formation: zum Teilnehmer kommt der Abruf des Teams; scheitert er, bleibt die Übernahme bei den Namen der Meldung.
+    void teamsLaden()
+    {
+        Aufbau a;
+        a.api.teilnehmer[901] = QJsonObject{{"id", 901}, {"competitionId", 4799}, {"art", "team"}, {"number", 3}, {"name", "TSC Beispiel A"},
+                                            {"team", "TSC Beispiel A"}, {"teamId", 301}, {"country", "GER"}, {"status", "Present"},
+                                            {"athletes", QJsonArray{QJsonObject{{"min", 10000001}, {"name", "Max"}, {"surname", "Muster"}}}}};
+        WdsfWettbewerb w;
+        w.id = 4799;
+        w.disziplin = QStringLiteral("FORMATION LATIN");
+        w.altersgruppe = QStringLiteral("ADULT");
+        w.art = QStringLiteral("WORLD CHAMPIONSHIP");
+        w.datum = QDate(2027, 3, 6);
+        WdsfVeranstaltungslader lader(a.client);
+        QSignalSpy fertig(&lader, &WdsfVeranstaltungslader::datenGeladen);
+        lader.ladeDaten({}, {w});
+        QVERIFY(fertig.wait(10000));
+        const auto daten = fertig.first().first().value<WdsfVeranstaltungsdaten>();
+        QCOMPARE(daten.wettbewerbe.at(0).teilnehmer.at(0).mitglieder.size(), 1);
+        const Veranstaltung v = veranstaltungAusWdsf(daten, QStringLiteral("WM"), nullptr);
+        QCOMPARE(v.starter.size(), size_t(1));
+        QCOMPARE(v.starter[0].aufstellung.size(), size_t(1));
+        QCOMPARE(aktiverText(v.starter[0].aufstellung[0]), std::string("Muster, Max / Germany (m)"));
+    }
+
     void veranstaltungLaden()
     {
         Aufbau a;
@@ -1082,7 +1108,12 @@ private slots:
         QCOMPARE(s->teamname, std::string("Grün-Gold-Club Bremen"));
         QCOMPARE(s->musikthema, std::string("The last dance"));
         QCOMPARE(s->paarId, std::string("1252"));
-        QVERIFY(s->partner.nachname.empty()); // die Tänzerinnen und Tänzer führt das Programm nicht einzeln
+        QVERIFY(s->partner.nachname.empty());
+        // Tänzerinnen und Tänzer der Meldung; wer davon tanzt, wird je Runde aufgestellt
+        QCOMPARE(s->aufstellung.size(), size_t(1));
+        QCOMPARE(s->aufstellung[0].person.nachname, std::string("Iglesias"));
+        QCOMPARE(s->aufstellung[0].person.wdsfId, std::string("10066710"));
+        QVERIFY(!s->aufstellung[0].startet && aktiveBearbeitbar(*s));
         QVERIFY(starterMitNummer(v, t, 2));
 
         // Zweiter Lauf ins bestehende Turnier: Teams wiedererkannt, Thema nachgetragen.
@@ -1095,6 +1126,27 @@ private slots:
         QCOMPARE(b2.meldungen, 0);
         QCOMPARE(b2.ergaenzt, 1);
         QCOMPARE(starterMitNummer(v, v.turniere[0], 2)->musikthema, std::string("Phoenix"));
+        QCOMPARE(starterMitNummer(v, v.turniere[0], 2)->aufstellung.size(), size_t(1)); // nicht doppelt
+
+        // Geschlecht und Nationalität kommen aus dem Abruf des Teams. Nennt die Meldung niemanden, gelten dessen aktive Mitglieder.
+        const QList<WdsfTeammitglied> mitglieder{{10066710, QStringLiteral("Iglesias, Marisa"), QStringLiteral("Germany"), {}, QStringLiteral("Female"), QStringLiteral("Active"), {}},
+                                                 {10000002, QStringLiteral("Erik Muster"), QStringLiteral("Austria"), {}, QStringLiteral("Male"), QStringLiteral("Active"), {}},
+                                                 {10000003, QStringLiteral("Alt, Anna"), QStringLiteral("Austria"), {}, QStringLiteral("Female"), QStringLiteral("Retired"), {}}};
+        WdsfTeilnehmer mitTeam = team;
+        mitTeam.mitglieder = mitglieder;
+        mitThema.mitglieder = mitglieder;
+        mitThema.athleten.clear();
+        wm.teilnehmer = {mitTeam, mitThema};
+        WdsfImportbericht b3;
+        uebernimmWdsfWettbewerb(v, v.turniere[0], wm, {}, b3);
+        QCOMPARE(b3.ergaenzt, 2);
+        const Starter *eins = starterMitNummer(v, v.turniere[0], 5), *zwei = starterMitNummer(v, v.turniere[0], 2);
+        QCOMPARE(eins->aufstellung.size(), size_t(1));
+        QCOMPARE(eins->aufstellung[0].geschlecht, std::string("w"));
+        QCOMPARE(eins->aufstellung[0].nationalitaet, std::string("Germany")); // Kürzel nur mit Ländertabelle
+        QCOMPARE(zwei->aufstellung.size(), size_t(2));
+        QCOMPARE(zwei->aufstellung[1].person.nachname, std::string("Muster"));
+        QCOMPARE(zwei->aufstellung[1].person.vorname, std::string("Erik"));
     }
 
     // --- Ergebnisse -------------------------------------------------------------

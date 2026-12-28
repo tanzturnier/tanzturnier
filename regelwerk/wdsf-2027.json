@@ -8,9 +8,9 @@
  "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF Solo Competition Rules; WDSF Synchro Competition Rules; WDSF Choreographic Competition Rules; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance, Formation",
- "stand": "2026-12-26",
- "revision": 5,
- "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md.",
+ "stand": "2026-12-28",
+ "revision": 6,
+ "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1).",
  "regeln": {
   "runden": {
    "tabelle": [],
@@ -578,7 +578,8 @@
      "kommentar": "AJS mit zwei gleich großen Gruppen; bei WM und EM 2022 bis 2025 immer 10. F.7.7: mindestens 7 aus 7 Verbänden."
     }
    ],
-   "teilnehmer": {"art": "gruppe", "einheit": "paar", "startendMin": 6, "startendMax": 8, "ersatzMax": 4},
+   "teilnehmer": {"art": "gruppe", "einheit": "paar", "startendMin": 6, "startendMax": 8, "ersatzMax": 4,
+    "staatsangehoerigkeit": {"mindestanzahl": 12, "fundstelle": "WDSF CR F.1.2"}, "nurEinTeam": "WDSF CR F.1.1"},
    "bezeichnungen": {
     "starter": "Formation",
     "starterMehrzahl": "Formationen",

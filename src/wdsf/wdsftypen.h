@@ -104,6 +104,12 @@ struct WdsfRunde {
     QList<WdsfTanz> taenze;
 };
 
+struct WdsfTeammitglied {
+    int min = 0;
+    QString name, staatsangehoerigkeit, altersgruppe, geschlecht, status;
+    QDate gueltigBis;
+};
+
 struct WdsfTeilnehmer {
     WdsfTeilnehmerart art = WdsfTeilnehmerart::Paar;
     int id = 0;
@@ -119,6 +125,7 @@ struct WdsfTeilnehmer {
     double basispunkte = 0;
     int platz = 0; // 0 = noch keiner
     QList<WdsfAthlet> athleten;
+    QList<WdsfTeammitglied> mitglieder; // nur Teams, aus dem Abruf des Teams (Geschlecht, Staatsangehörigkeit)
     QList<WdsfTrainer> trainerliste;
     QList<WdsfRunde> runden;
 };
@@ -165,12 +172,6 @@ struct WdsfPaar {
     // Nur im Export:
     QString vornameHerr, nachnameHerr, staatHerr;
     QString vornameDame, nachnameDame, staatDame;
-};
-
-struct WdsfTeammitglied {
-    int min = 0;
-    QString name, staatsangehoerigkeit, altersgruppe, geschlecht, status;
-    QDate gueltigBis;
 };
 
 struct WdsfTeam {

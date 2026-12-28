@@ -3,6 +3,7 @@
 #include "daten/wdsfpruefsumme.h"
 #include "druck/druck.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/aufstellung.h"
 #include "kern/ablaufplan.h"
 
 #include "kern/auslosung.h"
@@ -559,6 +560,34 @@ private slots:
             for (const Zeile &z : a.zeilen)
                 plaetze << z.zellen[0] + u'/' + z.zellen[1]; // Platz/Nr.
         QCOMPARE(plaetze, (QStringList{"1./1", "2./2", "3./3", "4./4", "5./5", "6./7", "7./6", "8./8"}));
+
+        // Turnierbericht: wer in welchen Runden getanzt hat (TSO G I 11.11); Nr. 1 tauscht im Finale, Nr. 2 ist nicht erfasst
+        {
+            Veranstaltung w = v;
+            Starter &s = *findeStarter(w, w.turniere[0].meldungen[0].starterId);
+            s.art = StarterArt::Team;
+            s.teamname = "Beispielclub 1 A";
+            s.aufstellung = {{{"Max", "Muster", "DE1", "101"}, "m", "GER", true},
+                             {{"Erika", "Muster", "DE2", "102"}, "w", "GER", true},
+                             {{"Udo", "Ersatz", "DE3", "103"}, "m", "AUT", false},
+                             {{"Ida", "Bank", "DE4", "104"}, "w", "GER", false}};
+            const int finale = static_cast<int>(getanzteRunden(w.turniere[0], 1).back());
+            setzeStartende(w, w.turniere[0], finale, s.id, {"DE2", "DE3"});
+            const auto teil = [](const Dokument &b, const QString &anfang) {
+                for (const Abschnitt &a : b.abschnitte)
+                    if (a.ueberschrift.startsWith(anfang))
+                        return a;
+                return Abschnitt{};
+            };
+            const Abschnitt a = teil(turnierbericht(w, 0), QStringLiteral("Eingesetzte Aktive: Nr. 1 "));
+            QCOMPARE(a.zeilen.size(), 3); // ohne Ida Bank
+            QCOMPARE(a.zeilen[0].zellen, (QStringList{"Ersatz, Udo / AUT (m)", "DE3", "Großes Finale"}));
+            QCOMPARE(a.zeilen[1].zellen, (QStringList{"Muster, Erika / GER (w)", "DE2", "alle"}));
+            QCOMPARE(a.zeilen[2].zellen[2], QStringLiteral("Vorrunde"));
+            QVERIFY(a.hinweise.isEmpty());
+            QVERIFY(teil(turnierbericht(w, 0), QStringLiteral("Eingesetzte Aktive: Nr. 2 ")).hinweise.value(0).startsWith(QStringLiteral("Aktive nicht erfasst: ")));
+            QCOMPARE(teil(turnierbericht(w, 0, DruckSprache::Englisch), QStringLiteral("Dancers used: No. 1 ")).zeilen.size(), 3);
+        }
 
         // Trickbegrenzung (G I 8.3.1): Probe, Verwarnung, Disqualifikation in Ergebnisliste und Turnierbericht
         QVERIFY(!::textabzug(turnierbericht(v, 0)).contains(QStringLiteral("Trickbegrenzung")));

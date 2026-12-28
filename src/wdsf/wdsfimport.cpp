@@ -1,6 +1,7 @@
 #include "wdsfimport.h"
 
 #include "kern/ajs.h"
+#include "kern/aufstellung.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -427,6 +428,57 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         const auto person = [](const WdsfAthlet &a) {
             return Person{ss(a.vorname), ss(a.nachname), {}, a.min ? std::to_string(a.min) : std::string()};
         };
+        // Tänzerinnen und Tänzer eines Teams. Wer davon tanzt, sagt die WDSF nicht: Das wird je Runde aufgestellt.
+        const auto geschlecht = [](const WdsfTeammitglied &m) {
+            const QString g = m.geschlecht.left(1).toUpper(); // „Male“, „Female“
+            return std::string(g == QLatin1String("M") ? "m" : g == QLatin1String("F") || g == QLatin1String("W") ? "w" : "");
+        };
+        const auto mitglieder = [&](Starter &team) {
+            std::vector<Aktiver> liste;
+            for (const WdsfAthlet &a : p.athleten) {
+                Aktiver x;
+                x.person = person(a);
+                for (const WdsfTeammitglied &m : p.mitglieder)
+                    if (m.min > 0 && m.min == a.min) {
+                        x.geschlecht = geschlecht(m);
+                        x.nationalitaet = herkunft(m.staatsangehoerigkeit).nation;
+                    }
+                liste.push_back(x);
+            }
+            if (p.athleten.isEmpty()) // die Meldung nennt niemanden: alle aktiven Mitglieder des Teams
+                for (const WdsfTeammitglied &m : p.mitglieder) {
+                    if (!m.status.isEmpty() && m.status.compare(QLatin1String("Active"), Qt::CaseInsensitive) != 0)
+                        continue;
+                    // „Muster, Max“, sonst gilt das letzte Wort als Nachname
+                    const QString name = m.name.simplified();
+                    const qsizetype komma = name.indexOf(QLatin1Char(',')), leer = name.lastIndexOf(QLatin1Char(' '));
+                    Aktiver x;
+                    x.person.nachname = ss((komma >= 0 ? name.left(komma) : name.mid(leer + 1)).trimmed());
+                    x.person.vorname = ss((komma >= 0 ? name.mid(komma + 1) : name.left(std::max<qsizetype>(leer, 0))).trimmed());
+                    x.person.wdsfId = m.min ? std::to_string(m.min) : std::string();
+                    x.geschlecht = geschlecht(m);
+                    x.nationalitaet = herkunft(m.staatsangehoerigkeit).nation;
+                    liste.push_back(x);
+                }
+            bool neuesDabei = false;
+            for (const Aktiver &x : liste) {
+                const auto da = std::find_if(team.aufstellung.begin(), team.aufstellung.end(), [&](const Aktiver &y) {
+                    return !x.person.wdsfId.empty() && !y.person.wdsfId.empty()
+                               ? x.person.wdsfId == y.person.wdsfId
+                               : x.person.nachname == y.person.nachname && x.person.vorname == y.person.vorname;
+                });
+                if (da == team.aufstellung.end()) {
+                    neuesDabei |= aendereAktive(v, {team.id, {}, x}) == Aktivenfehler::Keiner;
+                } else {
+                    Aktiver y = *da;
+                    bool anders = ergaenze(y.person.wdsfId, x.person.wdsfId);
+                    anders |= ergaenze(y.geschlecht, x.geschlecht);
+                    anders |= ergaenze(y.nationalitaet, x.nationalitaet);
+                    neuesDabei |= anders && aendereAktive(v, {team.id, aktivenschluessel(*da), y}) == Aktivenfehler::Keiner;
+                }
+            }
+            return neuesDabei;
+        };
         if (!s && p.art == WdsfTeilnehmerart::Team) {
             Starter neu;
             neu.id = naechsteId(v.starter);
@@ -438,11 +490,13 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             neu.paarId = ss(p.paarId);
             v.starter.push_back(neu);
             s = &v.starter.back();
+            mitglieder(*s);
             ++b.paare;
         } else if (s && p.art == WdsfTeilnehmerart::Team) {
             bool neuesDabei = ergaenze(s->paarId, ss(p.paarId));
             neuesDabei |= ergaenze(s->musikthema, ss(p.auftrittsname));
             neuesDabei |= ergaenze(s->verein.nation, herkunft(p.land).nation);
+            neuesDabei |= mitglieder(*s);
             b.ergaenzt += neuesDabei;
         } else if (!s) {
             Starter neu;
@@ -912,8 +966,20 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
                     if (!m_mitErgebnissen)
                         ganz.runden.clear();
                     m_daten.wettbewerbe[i].teilnehmer[k] = ganz;
-                    --m_offen;
-                    schritt();
+                    const int teamId = ganz.art == WdsfTeilnehmerart::Team ? ganz.paarId.toInt() : 0;
+                    if (teamId <= 0) {
+                        --m_offen;
+                        return schritt();
+                    }
+                    // Geschlecht und Staatsangehörigkeit stehen nur beim Team. Scheitert das, bleibt es bei den Namen der Meldung.
+                    m_client.team(teamId, [this, lauf, i, k](const WdsfErgebnis<WdsfTeam> &g) {
+                        if (lauf != m_lauf)
+                            return;
+                        if (g.ok())
+                            m_daten.wettbewerbe[i].teilnehmer[k].mitglieder = g.wert.mitglieder;
+                        --m_offen;
+                        schritt();
+                    });
                 });
             schritt();
         });

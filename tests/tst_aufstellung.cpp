@@ -2,6 +2,7 @@
 // 1.6.1, 2.10 bis 2.10.2). Alle Namen sind erfunden.
 #include "daten/speicher.h"
 #include "kern/aufstellung.h"
+#include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/startnummern.h"
 #include "testregelwerk.h"
@@ -92,7 +93,9 @@ private slots:
         Veranstaltung v = veranstaltung("Formation");
         Turnier &t = v.turniere[0];
         Starter &s = v.starter[0];
-        QVERIFY(aufstellungshinweise(v, t, 0).empty()); // keine Grenzen geliefert
+        // Keine Zahlen der ESV: Teamgröße des Regelwerks (TSO G I 2.1, 5 bis 8 Paare)
+        QCOMPARE(aufstellungshinweise(v, t, 0), (std::vector<std::string>{"Nr. " + std::to_string(t.meldungen[0].startnummer)
+                                                                         + " Team Erfunden: Aktive: 4 aufgestellt, mindestens 10 verlangt"}));
         s.aufstellungMin = 2;
         s.aufstellungMax = 2;
         QVERIFY(aufstellungshinweise(v, t, 0).empty()); // 2 Herren, 2 Damen
@@ -127,6 +130,7 @@ private slots:
             t.datum = "2027-02-06";
             t.turnierform = "LT";
             t.startklasse = "2. Bundesliga Nord";
+            s.aufstellungMin = 0; // die Teamgröße prüft `grenzen`
             const std::vector<std::string> einDeutscher = {"DE1", "DE3", "DE4"}; // GER, AUT, TUR
             QVERIFY(!staatsangehoerigkeitsregel(t, rw));
             QVERIFY(pruefeAufstellung(t, rw, s, einDeutscher).empty());
@@ -145,7 +149,7 @@ private slots:
             QCOMPARE(h[1], fehlt);
             QCOMPARE(pruefeAufstellung(t, rw, s, {"DE1", "DE2", "DE5", "DE6"}), std::vector<std::string>{fehlt}); // 3 von 4
             s.aufstellung[1].nationalitaet = "GER";
-            QVERIFY(pruefeAufstellung(t, rw, s, {}).empty()); // niemand aufgestellt: kein Anteil
+            QCOMPARE(pruefeAufstellung(t, rw, s, {}), std::vector<std::string>{"niemand aufgestellt"}); // kein Anteil
             // je Runde nach den dort Startenden
             t.runden.resize(2);
             for (Runde &r : t.runden)
@@ -166,6 +170,159 @@ private slots:
         jmc.wettbewerbsart = "FormationJMC";
         jmc.startklasse = "1. Bundesliga";
         QVERIFY(!staatsangehoerigkeitsregel(jmc, rw));
+    }
+
+    // TSO G I 11.5, 11.11: Ohne Namen der Tanzenden wird gewarnt
+    void angabePflicht()
+    {
+        Veranstaltung v = veranstaltung("Formation");
+        Turnier &t = v.turniere[0];
+        for (Aktiver &a : v.starter[0].aufstellung)
+            a.startet = false;
+        QVERIFY(aufstellungshinweise(v, t, 0).at(0).ends_with("niemand aufgestellt"));
+        v.starter[0].aufstellung.clear();
+        QVERIFY(aufstellungshinweise(v, t, 0).at(0).ends_with("keine Aktiven erfasst"));
+    }
+
+    // TSO G I 2.2, WDSF F.1.3: höchstens vier Ersatzleute, über alle Runden gezählt
+    void ersatz()
+    {
+        Veranstaltung v = veranstaltung("Formation");
+        Turnier &t = v.turniere[0];
+        Starter &s = v.starter[0];
+        const int nr = t.meldungen[0].startnummer;
+        s.aufstellung.clear();
+        const auto id = [](int i) { return "P" + std::to_string(i); };
+        for (int i = 0; i < 15; ++i)
+            s.aufstellung.push_back(aktiver(id(i).c_str(), "X", id(i).c_str(), i % 2 ? "w" : "m", "GER", i < 10));
+        t.runden.resize(3);
+        for (Runde &r : t.runden)
+            r.startnummern = {nr};
+        const auto ab = [&](int von) {
+            std::vector<std::string> l;
+            for (int i = von; i < von + 10; ++i)
+                l.push_back(id(i));
+            return l;
+        };
+        QVERIFY(aufstellungshinweise(v, t, 0).empty());
+        setzeStartende(v, t, 1, 7, ab(4));
+        QCOMPARE(ersatzeinsaetze(t, s, nr, 1), 4);
+        QVERIFY(aufstellungshinweise(v, t, 1).empty());
+        std::vector<std::string> l = ab(0);
+        l[0] = id(14); // ein fünfter Ersatz, der Rest wie in der ersten Runde
+        setzeStartende(v, t, 2, 7, l);
+        QCOMPARE(ersatzeinsaetze(t, s, nr, 2), 5);
+        QVERIFY(aufstellungshinweise(v, t, 2).at(0).ends_with("5 Ersatzleute im Turnier eingesetzt, höchstens 4 erlaubt"));
+        // Runden je Person; eine Runde, zu der das Team nicht antrat, zählt nicht
+        QCOMPARE(einsaetze(t, s, nr).size(), std::size_t(15));
+        t.runden[2].ausfaelle.push_back({nr, 0, Ausfallart::NichtAngetreten, false, {}, {}});
+        QCOMPARE(getanzteRunden(t, nr), (std::vector<int>{0, 1}));
+        const auto e = einsaetze(t, s, nr);
+        QCOMPARE(e.size(), std::size_t(14));
+        for (const Einsatz &x : e)
+            QCOMPARE(x.runden.size(), std::size_t(x.aktiver->person.dtvId.size() == 2 && x.aktiver->person.dtvId >= "P4" ? 2 : 1));
+    }
+
+    // Frühere Runde berichtigen: spätere behalten ihren Stand, leere übernehmen
+    void berichtigen()
+    {
+        Veranstaltung v = veranstaltung("Formation");
+        Turnier &t = v.turniere[0];
+        const Starter &s = v.starter[0];
+        t.runden.resize(3);
+        for (Runde &r : t.runden)
+            r.startnummern = {t.meldungen[0].startnummer};
+        const std::vector<std::string> alle{"DE1", "DE2", "DE3", "DE4"};
+        berichtigeStartende(v, t, 0, 7, {"DE5"});
+        QCOMPARE(startende(t, 0, s), std::vector<std::string>{"DE5"});
+        QCOMPARE(startende(t, 1, s), alle);
+        QCOMPARE(startende(t, 2, s), alle);
+        berichtigeStartende(v, t, 1, 7, {});
+        QCOMPARE(startende(t, 2, s), alle);
+        setzeStartende(v, t, 2, 7, {});
+        t.runden[2].aufstellungen.clear(); // Runde 3 übernimmt die leere Runde 2
+        berichtigeStartende(v, t, 1, 7, {"DE6"});
+        QCOMPARE(startende(t, 2, s), std::vector<std::string>{"DE6"});
+    }
+
+    // WDSF F.1.1 (nur ein Team) und F.1.2 (zwölf mit Pass des Landes)
+    void wdsfTeamregeln()
+    {
+        const Regelwerk *rw = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(rw);
+        Veranstaltung v = veranstaltung("Formation");
+        Turnier &t = v.turniere[0];
+        t.turnierform = "WDSF WM";
+        const auto team = [](int id, int von, int fremde) {
+            Starter s;
+            s.id = id;
+            s.art = StarterArt::Team;
+            s.teamname = "Team " + std::to_string(id);
+            s.verein.nation = "GER";
+            for (int i = 0; i < 12 + fremde; ++i) {
+                Aktiver a = aktiver(("N" + std::to_string(von + i)).c_str(), "X", "", i % 2 ? "w" : "m", i < 12 ? "GER" : "AUT", true);
+                a.person.wdsfId = std::to_string(von + i);
+                a.vonHand = true;
+                s.aufstellung.push_back(a);
+            }
+            return s;
+        };
+        v.starter = {team(7, 100, 4), team(8, 200, 4)};
+        melde(v, t, 8);
+        const int nr = t.meldungen[0].startnummer;
+        const auto befund = [&] { return aufstellungsbefund(v, t, *rw, v.starter[0], nr, 0); };
+        QCOMPARE(befund(), std::vector<std::string>{});
+        v.starter[0].aufstellung[0].nationalitaet = "AUT";
+        QCOMPARE(befund(), std::vector<std::string>{"11 von 16 Startenden mit Nationalität GER, mindestens 12 verlangt (WDSF CR F.1.2)"});
+        v.starter[0].aufstellung[0].nationalitaet = "GER";
+        v.starter[0].verein.nation.clear();
+        QVERIFY(befund().at(0).starts_with("Land des Teams fehlt"));
+        v.starter[0].verein.nation = "GER";
+        v.starter[1].aufstellung[3].person = v.starter[0].aufstellung[5].person;
+        QCOMPARE(befund(), std::vector<std::string>{"X N105 tanzt auch in Nr. " + std::to_string(t.meldungen[1].startnummer) + " Team 8, erlaubt ist nur ein Team (WDSF CR F.1.1)"});
+        v.starter[1].aufstellung[3].startet = false; // steht nur auf der Liste
+        QCOMPARE(befund(), std::vector<std::string>{});
+        v.starter[1].aufstellung[3].startet = true;
+        v.starter[1].aufstellung[3].person.wdsfId = "999"; // namensgleich, andere MIN
+        QCOMPARE(befund(), std::vector<std::string>{});
+        // Die TSO kennt die Regel nicht
+        v.starter[1].aufstellung[3].person.wdsfId = "105";
+        QCOMPARE(aufstellungsbefund(v, t, tso("2027"), v.starter[0], nr, 0), std::vector<std::string>{});
+    }
+
+    // Aktive von Hand (ohne ESV, WDSF ohne Namen)
+    void vonHand()
+    {
+        Veranstaltung v = veranstaltung("Formation");
+        Turnier &t = v.turniere[0];
+        Starter &s = v.starter[0];
+        s.ausEsv = true; // aus der Startliste der ESV: gesperrt (G I 11.4)
+        const Aktiver neu = aktiver("Neu", "Nele", "", "w", "GER", true);
+        QVERIFY(!aktiveBearbeitbar(s));
+        QVERIFY(aendereAktive(v, {7, {}, neu}) == Aktivenfehler::NichtBearbeitbar);
+        s.aufstellung.clear();
+        QVERIFY(aktiveBearbeitbar(s));
+        QVERIFY(aendereAktive(v, {7, {}, neu}) == Aktivenfehler::Keiner);
+        QVERIFY(!s.aufstellung[0].startet && s.aufstellung[0].vonHand);
+        QVERIFY(aendereAktive(v, {7, {}, neu}) == Aktivenfehler::Doppelt);
+        QVERIFY(aendereAktive(v, {7, {}, aktiver("Neu", "", "", "", "", false)}) == Aktivenfehler::NameFehlt);
+        Aktiver zweite = neu;
+        zweite.person.wdsfId = "10000099"; // namensgleich, an der MIN unterschieden
+        QVERIFY(aendereAktive(v, {7, {}, zweite}) == Aktivenfehler::Keiner);
+        t.runden.resize(1);
+        t.runden[0].startnummern = {t.meldungen[0].startnummer};
+        setzeStartende(v, t, 0, 7, {"Neu, Nele"});
+        QVERIFY(aendereAktive(v, {7, "Neu, Nele", std::nullopt}) == Aktivenfehler::HatGetanzt);
+        QVERIFY(aendereAktive(v, {7, "10000099", std::nullopt}) == Aktivenfehler::Keiner);
+        // Berichtigter Name: Die Aufstellung der Runde zieht mit
+        Aktiver richtig = neu;
+        richtig.person.nachname = "Neumann";
+        QVERIFY(aendereAktive(v, {7, "Neu, Nele", richtig}) == Aktivenfehler::Keiner);
+        QCOMPARE(eingesetzteAktive(t, s, t.meldungen[0].startnummer).size(), std::size_t(1));
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(nachJson(v), w, &fehler), qPrintable(fehler));
+        QVERIFY(w.starter[0].aufstellung[0].vonHand && aktiveBearbeitbar(w.starter[0]));
     }
 };
 

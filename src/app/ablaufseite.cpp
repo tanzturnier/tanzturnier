@@ -2610,15 +2610,6 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
     return l;
 }
 
-// Die ESV liefert für Solo-Formationen keine Aufstellung: Dort erscheint der Knopf nur, wenn eine da ist.
-static bool aufstellungBedienbar(const Veranstaltung &v, const Turnier &t)
-{
-    return hatAufstellung(t) && (t.wettbewerbsart != "Solo-Formation" || std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
-        const Starter *s = findeStarter(v, m.starterId);
-        return s && !s->aufstellung.empty();
-    }));
-}
-
 void AblaufSeite::aufstellungen()
 {
     Turnier *t = turnier();
@@ -2626,17 +2617,19 @@ void AblaufSeite::aufstellungen()
         return;
     const int runde = t->runden.empty() ? 0 : t->ablauf.runde, id = t->id;
     AufstellungsDialog d(*m_k.v, id, runde, this);
-    if (!fuehreAus(d) || d.geaendert().empty())
+    if (!fuehreAus(d) || (d.geaendert().empty() && d.stammaenderungen().empty()))
         return;
     t = turnier();
     if (!t || t->id != id)
         return;
-    for (const Rundenaufstellung &a : d.geaendert()) {
-        setzeStartende(*m_k.v, *t, runde, a.starterId, a.aktive);
+    for (const Aktivenaenderung &a : d.stammaenderungen())
+        aendereAktive(*m_k.v, a);
+    for (const AufstellungsDialog::Aenderung &a : d.geaendert()) {
+        berichtigeStartende(*m_k.v, *t, a.runde, a.starterId, a.aktive);
         if (!t->runden.empty()) // nach dem Start nachvollziehbar
             for (const Meldung &m : t->meldungen)
                 if (m.starterId == a.starterId)
-                    vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 geändert, %3 Aktive.", rundenName(*t, runde), m.startnummer, a.aktive.size()));
+                    vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 geändert, %3 Aktive.", rundenName(*t, a.runde), m.startnummer, a.aktive.size()));
     }
     geaendert();
     aktualisiere();
@@ -2658,7 +2651,7 @@ bool AblaufSeite::aufstellungGeprueft(int runde)
 void AblaufSeite::fuellePruefung()
 {
     Turnier *t = turnier();
-    m_aufstellungVorher->setVisible(aufstellungBedienbar(*m_k.v, *t));
+    m_aufstellungVorher->setVisible(hatAufstellung(*t));
     const Veranstaltung &v = *m_k.v;
     QStringList wr;
     for (int id : t->wertungsrichterIds)
@@ -3250,7 +3243,7 @@ void AblaufSeite::waehleSolotaenze()
 void AblaufSeite::fuelleRundenermittlung()
 {
     Turnier *t = turnier();
-    m_rundenForm->setRowVisible(m_aufstellungRunde, aufstellungBedienbar(*m_k.v, *t));
+    m_rundenForm->setRowVisible(m_aufstellungRunde, hatAufstellung(*t));
     Runde *r = runde();
     if (!r)
         return;

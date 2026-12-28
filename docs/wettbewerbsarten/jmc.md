@@ -305,7 +305,7 @@ Schreibweise der Fundstellen:
 - Wettbewerbsart ohne Tänze: ein Durchgang je Runde. Die Regeldatei braucht `turnierarten` mit einer Pseudo-„Tanz“-Liste oder ein eigenes Feld.
 - Startende sind Einzelpersonen, Duos oder Gruppen statt Paare:
   - Mannschafts-ID
-  - Aufstellung mit Ersatztänzern
+  - Aufstellung mit Ersatztänzern (umgesetzt, `formation.md` Abschnitt 12)
   - Wechsel vor jeder Runde, mit Protokoll (I 13.4)
 - Weiterkommen nach Majorität der Kreuze (SG/Formation) statt nach fester Kreuzvorgabe. Ein neues Verfahren, Kennung z. B. `"kreuzmajoritaet"`.
 - Kreuzvorgabe als Anteil (1/2, 2/3, höchstens 6) statt als Tabelle
