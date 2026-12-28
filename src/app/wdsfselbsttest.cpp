@@ -2,6 +2,7 @@
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
 #include "esvlizenzen.h"
+#include "exportdialoge.h"
 #include "hauptfenster.h"
 #include "auswahl.h"
 #include "personalplanseite.h"
@@ -27,6 +28,7 @@
 #include <QDialog>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QScopeGuard>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QLabel>
@@ -867,6 +869,24 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         d.bestaetigung()->setChecked(true);
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         gesperrt += !d.laeuft() && geaendert.isEmpty() && schreibend == 0;
+        // Ohne Lizenz mit dem Modul WDSF am Turniertag geht nichts hinaus.
+        const auto lizenzVorher = exportErsatz().lizenz;
+        const auto wahlVorher = exportErsatz().lizenzwahl;
+        const auto zurueck = qScopeGuard([&] { exportErsatz().lizenz = lizenzVorher; exportErsatz().lizenzwahl = wahlVorher; });
+        QString mangel;
+        QDate gefragt;
+        QStringList module{QStringLiteral("dtv")};
+        exportErsatz().lizenz = [&](const QDate &tag) {
+            gefragt = tag;
+            return Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), module, QDate(2026, 1, 1), {}}};
+        };
+        exportErsatz().lizenzwahl = [&](const QString &x) { mangel = x; return Lizenzwahl::Abbrechen; };
+        d.sendeKnopf()->click();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        pruefe(!d.laeuft() && !d.client().schreibenErlaubt() && geaendert.isEmpty() && schreibend == 0 && gefragt == lizenztag(v, v.turniere[0])
+                   && mangel.contains(QStringLiteral("Modul WDSF")) && d.meldung()->text().contains(QStringLiteral("Programmlizenz")),
+               QStringLiteral("WDSF-Hochladen: ohne Programmlizenz mit dem Modul WDSF für den Turniertag geht nichts hinaus"));
+        module = QStringList{QStringLiteral("wdsf")};
         d.sendeKnopf()->click();
         const bool durch = warte([&] { return !d.laeuft(); }) && d.ergebnis().gesendet == 2 && d.ergebnis().ganz();
         const bool danach = !d.client().schreibenErlaubt() && !d.sendeKnopf()->isEnabled();

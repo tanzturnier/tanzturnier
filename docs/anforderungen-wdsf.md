@@ -137,7 +137,7 @@ Quelle: Q-REQ. „Alle“ = alle Turnierarten, sofern nichts anderes steht. Das 
 - 7.15 gilt nicht für AJS: Dort zeigt das Gerät nach dem Handbuch nur die laufende Gruppe.
 - 7.18: Bei WDSF-Turnieren sperrt eine falsche Kreuzzahl, bei DTV-Turnieren warnt sie nur (Entscheidung 2026-12-26).
 - Seit 2026-12-26 dazu: 3.14 Prüfsummenbeleg, 7.7 und 7.17 Merkpunkte, 7.21 fehlendes Paar melden.
-- Offen: 7.5 qualifizierte digitale Signatur, 7.20 mehrere Letzte direkt am Gerät.
+- Offen: 7.5 qualifizierte digitale Signatur.
 - Aus dem Chairpersons’ Handbook 4.1 umgesetzt: Komponente groß, Hinweis „nur Presentation“, Countdown mit roten letzten 15 Sekunden, Bestätigen erst mit allen Paaren. Offen: Der Turnierrechner schaltet die Gruppen nicht zentral weiter.
 
 ## Prüfsumme (Scoring checksum)
@@ -246,9 +246,9 @@ Abkürzungen:
 #### 4 Export
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 26 (4.1) | P | teilweise | `src/wdsf/wdsfupload.cpp:planeWdsfUpload`; `src/app/wdsfhochladen.*`; Schalter `src/app/hauptfenster.h:221 kWdsfHochladenFreigegeben = false` | `tst_wdsf::hochladenHinUndZurueck`, `tst_wdsf::hochladenAbsoluteWertung`, `tst_wdsf::hochladenFormation`, `tst_wdsf::hochladenZwischendurch`, `tst_wdsf::schreibenIstAbgeschaltet` | Abgeschaltet, nie gegen die echte Schnittstelle erprobt. Offizielle, Teilnehmer und Wettbewerbsstatus melden: im Client vorhanden, ohne Bedienung. |
+| 26 (4.1) | P | teilweise | `src/wdsf/wdsfupload.cpp:planeWdsfUpload`; `src/app/wdsfhochladen.*`; Menü Turnier | `tst_wdsf::hochladenHinUndZurueck`, `tst_wdsf::hochladenAbsoluteWertung`, `tst_wdsf::hochladenFormation`, `tst_wdsf::hochladenZwischendurch`, `tst_wdsf::schreibenIstAbgeschaltet` | Seit 2026-12-28 freigeschaltet, nie gegen die echte Schnittstelle erprobt. Offizielle, Teilnehmer und Wettbewerbsstatus melden: im Client vorhanden, ohne Bedienung. |
 | 27 (4.2) | S | erfüllt | `src/html/htmlexport.cpp:exportiereHtml` | `tst_html::dateienUndLinks`, `tst_html::platzierungenWieKern`, `tst_html::skatingRechenweg`, `tst_html::optionen` | – |
-| 28 (4.3) | P | teilweise | `wdsfupload.cpp` ~318–332 (Excused/Noshow/Withdrawn) | `tst_wdsf::hochladenStatusUndHindernisse` | Wirkt erst mit freigegebenem Upload |
+| 28 (4.3) | P | erfüllt | `wdsfupload.cpp` ~318–332 (Excused/Noshow/Withdrawn) | `tst_wdsf::hochladenStatusUndHindernisse` | Mit dem Upload seit 2026-12-28 freigeschaltet, nie gegen die echte Schnittstelle erprobt |
 
 #### 5 Allgemein
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
@@ -307,7 +307,7 @@ Abkürzungen:
 
 ### Offene Punkte (2026-12-26)
 
-- **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 Zählweise mehrerer Letzter, 4.1 und 4.3 Upload (gebaut, abgeschaltet, ohne Testzugang nicht erprobt).
+- **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 Zählweise mehrerer Letzter, 4.1 und 4.3 Upload (gebaut, ohne Testzugang nicht erprobt).
 - **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384), onScaleSkating und das Duell-Finale.
 - **5.14:** Bleibt so (Entscheidung des Auftraggebers, 2026-12-26): Der Buchstabe gilt für die ganze Veranstaltung, wie in der Praxis üblich. Kein eigener Buchstabe je Wettbewerb. Nennt die WDSF für dieselbe Person verschiedene, steht ein Hinweis im Importbericht.
 - **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.

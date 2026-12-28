@@ -9,6 +9,7 @@
 
 #include "http/httpserver.h"
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QMap>
 #include <QStringList>
@@ -34,6 +35,9 @@ public:
     int retryAfter = 0;       // Sekunden
     int antworteMit = 0;      // > 0: jede Anfrage mit diesem Status
     bool leiteWeiter = false; // 307 auf /api/2/fremd
+
+    QJsonObject wettbewerbsangaben; // überschreibt Felder jedes Wettbewerbs, z. B. „country“
+    QMap<QByteArray, QJsonArray> listen; // Medienname („ranking“) → Einträge statt der erfundenen
 
     bool nurLesen = false;    // das Token darf nicht schreiben: 403, Meldung 101
 

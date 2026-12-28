@@ -408,7 +408,7 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
 
 HttpAntwort EsvAttrappe::daten(const QByteArray &name, bool level2, const QByteArray &json) const
 {
-    return HttpAntwort(level2 ? "application/vnd.tanzsport.esv.v1." + name + ".l2+json" : QByteArray("application/json"), json);
+    return HttpAntwort(level2 ? "application/vnd.tanzsport.esv.v1." + name + ".l2+json" : QByteArray("application/json"), ersatz.value(name, json));
 }
 
 std::optional<HttpAntwort> EsvAttrappe::vorab(const QString &zeile, const HttpAnfrage &a, const QByteArray &name, bool schreiben, bool *level2)

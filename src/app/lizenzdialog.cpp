@@ -100,8 +100,8 @@ LizenzDialog::LizenzDialog(QWidget *eltern, const QList<QByteArray> &geheimnisse
     setWindowTitle(tr("Programmlizenz"));
     auto *l = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und "
-                              "der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF "
-                              "(Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet."),
+                              "der WDSF. Das Senden an die ESV braucht eine Lizenz mit dem Modul DTV, das Senden an die WDSF eine "
+                              "mit dem Modul WDSF. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet."),
                            this);
     was->setWordWrap(true);
     l->addWidget(was);
