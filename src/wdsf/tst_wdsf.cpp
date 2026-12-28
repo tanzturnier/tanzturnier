@@ -821,6 +821,12 @@ private slots:
         QVERIFY(veranstaltungAusWdsf(daten, QStringLiteral("Musterstadt"), &inDeutschland).turniere.empty());
         QCOMPARE(inDeutschland.hinweise.size(), 2);
         QVERIFY(inDeutschland.hinweise.first().contains(QStringLiteral("Aus der ESV")));
+        // Ausdrücklich bestätigt entsteht es doch, gilt aber nicht als aus der ESV: kein Hochladen dorthin.
+        const Veranstaltung trotzdem = veranstaltungAusWdsf(daten, QStringLiteral("Musterstadt"), nullptr, {}, true);
+        QCOMPARE(trotzdem.turniere.size(), std::size_t(2));
+        QVERIFY(!trotzdem.starter.empty());
+        for (const Turnier &t : trotzdem.turniere)
+            QVERIFY(!t.ausEsv && !t.meldungen.empty());
         for (WdsfWettbewerbsdaten &w : daten.wettbewerbe)
             w.wettbewerb.land = QStringLiteral("AUT");
 

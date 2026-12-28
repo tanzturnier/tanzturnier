@@ -468,6 +468,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_sonderMenue = new QMenu(m_sonderfall);
     m_sonderMenue->setToolTipsVisible(true);
     m_sonderfall->setMenu(m_sonderMenue);
+    m_neuBeginnen = new QAction(tr("Alle Runden löschen und neu beginnen …"), this);
     // Zeitplan: Startsignal der Runde bzw. der Siegerehrung. Nur sichtbar, wenn
     // sie für heute eingeplant ist.
     m_laufText = new QLabel(this);
@@ -585,6 +586,8 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     setzeHauptaktion(m_weiter, true);
     unten->addWidget(m_zurueck);
     unten->addWidget(m_sonderfall);
+    m_sonderMenue->addSeparator();
+    m_sonderMenue->addAction(m_neuBeginnen); // löscht am meisten, steht deshalb zuletzt
     // Kein Sonderfall: Wo die Regel gilt, gehört der Beschluss zum Ablauf und ist kein offener Abschlusspunkt.
     m_beschlussKnopf = knopf(tr("Aufstieg durch Beschluss …"), this);
     unten->addWidget(m_beschlussKnopf);
@@ -995,6 +998,14 @@ QWidget *AblaufSeite::baueRundenermittlung()
         m_runden->zeige(m_turnier);
         m_runden->waehleRunde(turnier() ? turnier()->ablauf.runde : -1);
         m_runden->externKnopf();
+        aktualisiere();
+    });
+    // Im Reiter der laufenden Runde steht diese Seite; der Neubeginn der RundenSeite ist deshalb hier.
+    connect(m_neuBeginnen, &QAction::triggered, this, [this] {
+        if (!m_runden)
+            return;
+        m_runden->zeige(m_turnier);
+        m_runden->ersteRundeKnopf();
         aktualisiere();
     });
     connect(m_nachruecken, &QAction::triggered, this, &AblaufSeite::nachrueckDialog);
@@ -2319,6 +2330,8 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_wrWechselZurueck->setEnabled(sperre.isEmpty());
     m_wrWechselZurueck->setToolTip(sperre.isEmpty() ? wrWechselText() : sperre);
     const bool ergebnis = s == Ablaufschritt::Endrundenergebnis;
+    m_neuBeginnen->setVisible(r && s >= Ablaufschritt::Rundenermittlung && s <= Ablaufschritt::Endrundenergebnis
+                              && t->ablauf.zustand == Ablaufzustand::Laeuft);
     m_stichWeg->setVisible(ergebnis && !t->stichrunden.empty());
     {
         const Beschlussrahmen rahmen = beschlussrahmen(*t, regelnDesTurniers(*m_k.v, *t));
@@ -3895,6 +3908,22 @@ void AblaufSeite::fuelleWertung()
         fuelleZettel();
 }
 
+QString AblaufSeite::ajsKopfText(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const auto richter = richterDerRunde(v, t, r);
+    const auto &ids = effektiveWertungsrichter(t, r);
+    QStringList kopf{r.ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r.ajs.toleranz)))
+                                         : tr("Toleranz noch nicht gewählt")};
+    for (std::size_t g = 0; g < r.ajs.gruppen.size() && g < r.ajs.regeln.gruppen.size(); ++g) {
+        QStringList wer;
+        for (std::size_t i = 0; i < ids.size(); ++i)
+            if (ajsGruppeVon(r.ajs, ids[i]) == static_cast<int>(g))
+                wer << kennungText(richter, static_cast<int>(i));
+        kopf << tr("Gruppe %1: %2").arg(qs(r.ajs.regeln.gruppen[g]), wer.join(QStringLiteral(", ")));
+    }
+    return kopf.join(QStringLiteral("  ·  "));
+}
+
 void AblaufSeite::fuelleAjsStand()
 {
     const Turnier *t = turnier();
@@ -3904,16 +3933,7 @@ void AblaufSeite::fuelleAjsStand()
     const auto richter = richterDerRunde(*m_k.v, *t, *r);
     const auto &ids = effektiveWertungsrichter(*t, *r);
     const auto &taenze = effektiveTaenze(*t, *r);
-    QStringList kopf{r->ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r->ajs.toleranz)))
-                                         : tr("Toleranz noch nicht gewählt")};
-    for (std::size_t g = 0; g < r->ajs.gruppen.size() && g < r->ajs.regeln.gruppen.size(); ++g) {
-        QStringList wer;
-        for (std::size_t i = 0; i < ids.size(); ++i)
-            if (ajsGruppeVon(r->ajs, ids[i]) == static_cast<int>(g))
-                wer << kennungText(richter, static_cast<int>(i));
-        kopf << tr("Gruppe %1: %2").arg(qs(r->ajs.regeln.gruppen[g]), wer.join(QStringLiteral(", ")));
-    }
-    m_ajsKopf->setText(kopf.join(QStringLiteral("  ·  ")));
+    m_ajsKopf->setText(ajsKopfText(*m_k.v, *t, *r));
 
     m_ajsStand->setRowCount(static_cast<int>(ids.size()));
     m_ajsStand->setColumnCount(static_cast<int>(taenze.size()));

@@ -29,7 +29,7 @@ Verfügbarkeit“, auch für mehrere zusammen). Die Meldung nennt die Turniere, 
 jetzt Ersatz brauchen. Dort die Person anklicken, einen Vorschlag wählen, „Statt …
 einteilen“.
 
-Ausfall nach dem Beginn: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt
+Ausfall nach dem Beginn: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt
 aus …“. Die Liste „Ersatz“ steht in derselben Reihenfolge, die Gründe darunter. Der
 Tausch bekommt dort den Vermerk für den Turnierbericht.
 

@@ -92,7 +92,7 @@ Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst
 
 ## Ablauf: so wenig Text wie möglich
 
-Zielgruppe des Reiters „Ablauf“ ist, wer Turniere kennt (Entscheidung 2026-12-25). Der Bildschirm zeigt Daten, Zahlen und Knöpfe; er erklärt weder Regeln noch Bedienung.
+Zielgruppe des geführten Ablaufs (Reiter „Check-in“, laufende Runde, „Abschluss“) ist, wer Turniere kennt (Entscheidung 2026-12-25). Der Bildschirm zeigt Daten, Zahlen und Knöpfe; er erklärt weder Regeln noch Bedienung.
 
 - Kein Text, der wiederholt, was Knopf, Überschrift oder Tabelle schon sagen. Erklärungen gehören in den Tooltip, Tasten in die Hilfe hinter `?`.
 - Sichtbar bleibt, was den nächsten Schritt sperrt, ein Regelverstoß oder eine Eingabe, die nicht stimmt, mit Zahl, Stelle und Fundstelle.

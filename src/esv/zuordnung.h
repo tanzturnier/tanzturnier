@@ -19,6 +19,8 @@ namespace tz::esv {
 
 // Tanzkürzel (LW, TG, WW, SF, QU, SB, CC, RB, PD, JV …); leer = unbekannt.
 QString tanzKuerzel(const std::string &tanz);
+// Der eine Vortrag bei Formation und JMC heißt bei der ESV nach der Turnierart: STD, LAT, JMC, JAZZ. Sonst wie oben.
+QString tanzKuerzel(const std::string &tanz, const std::string &turnierart);
 // Startgruppe nach Enum `startgruppe` (z. B. "Hgr." → "Hgr"); leer = keine
 // einzelne bekannte Gruppe (auch kombinierte wie "Jug./Hgr.").
 QString startgruppe(const std::string &s);
@@ -27,6 +29,8 @@ QString startklasse(const std::string &s);
 // Wettbewerbsart nach Enum `wettbewerbsart`; leer = unbekannt. Leer im Modell
 // gilt als "Einzel" (Vorgabe für Paarturniere).
 QString wettbewerbsart(const std::string &s);
+// Wie oben, dazu „Formation“ in Standard oder Latein: FormationStdLat.
+QString wettbewerbsart(const std::string &s, const std::string &turnierart);
 // Solo oder Synchro Duo in Standard/Latein (TSO F III; intern „SoloStdLat“,
 // „Synchro Duo“)? Der ESV-Schlüssel ist als Annahme derselbe wie bei JMC (Solo,
 // Duo), die Disziplin steht in der Turnierart; Wertungstyp K/P wie Einzel.
@@ -44,6 +48,9 @@ bool istPlatzwertung(const QString &typ); // P, FP, JP
 // Zeichenketten). `nummer` = 1 für die erste Kreuzrunde. Ungültig (null) bei
 // mehr als 9 Kreuzrunden.
 QJsonValue rundenschluessel(Rundenart art, int nummer);
+
+// Formation, Small Group: Wettbewerbe mit Teams, A- und B-Finale (FA, FB) und Stichrunden (PSR).
+bool istGruppenwettbewerb(const QString &wettbewerbsart);
 
 // Teilnahmestatus 1 (teilgenommen), 2 (fehlt entschuldigt), 3 (fehlt
 // unentschuldigt); leer = nicht bestimmbar (Anwesenheit offen und in keiner Runde).

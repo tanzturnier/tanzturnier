@@ -423,7 +423,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             grund = e.fehler.empty() ? WdsfVeranstaltungslader::tr("in der Endrunde fehlen Wertungen") : QString::fromStdString(e.fehler.front());
         }
         b.ohneEndergebnis = grund;
-        hinweis(WdsfVeranstaltungslader::tr("Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen "
+        hinweis(WdsfVeranstaltungslader::tr("Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Turnierfenster prüfen, fehlende Wertungen "
                       "ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.").arg(grund));
     }
     if (t.runden.empty())

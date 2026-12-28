@@ -1,5 +1,7 @@
 # Behave-Szenarien der Videoausgabe
 
+Die Szenarien der Zertifizierung bei DTV und WDSF stehen in [`zertifizierung/`](zertifizierung/README.md).
+
 Die Anforderungen des Prüfers für Fernsehgrafik (`.claude/agents/pruefer-tv-grafik.md`) als ausführbare Szenarien auf Deutsch. Sie steuern das gebaute Programm (`tanzturnier --video-pruefstand`): dieselbe Videosteuerung wie im Betrieb, mit Beispielturnieren. Farben, Kanten, Ränder und Bewegungen misst Python in den Bildern, unabhängig vom Zeichencode.
 
 ## Einrichten und starten

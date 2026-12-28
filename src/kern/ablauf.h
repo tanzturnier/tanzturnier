@@ -237,7 +237,7 @@ struct Hindernis {
     Hindernisart art = Hindernisart::Keins;
     std::string text;  // Grund; leer bei Keins
     // Stand des Schritts, z. B. „5 von 5 Zetteln erfasst“ (auch bei Keins; leer = keiner). Runde und
-    // Paarzahl gehören nicht hinein: sie stehen in der Überschrift des Reiters „Ablauf“.
+    // Paarzahl gehören nicht hinein: sie stehen in der Überschrift des geführten Ablaufs.
     std::string stand;
 };
 

@@ -1,7 +1,11 @@
 // Tests für die ESV-Ergebnisdatei (src/esv). Das Turnier ist ERFUNDEN
 // (Namen, IDs, Vereine). Geprüft wird gegen die offiziellen JSON-Schemata und
 // Beispielfragmente aus tests/daten/esv (Quelle: README dort).
+#include "testregelwerk.h"
+
 #include "esv/esv.h"
+#include "esv/zuordnung.h"
+#include "kern/ajs.h"
 #include "kern/stammdaten.h"
 
 #include <QCryptographicHash>
@@ -683,6 +687,218 @@ private slots:
         QCOMPARE(d.turnierId, std::optional<int>(424242));
         t.ablauf.zustand = Ablaufzustand::Laeuft;
         QVERIFY(!esv::erzeugeAusfallmeldung(v, 0).fehlerfrei());
+    }
+
+    // Formation Standard/Latein (docs/schnittstelle-esv.md 8.12): Vorrunde mit 6 Teams, dann Kleines Finale (Nr. 5, 6) und
+    // Großes Finale (Nr. 1 bis 4). Die Nummern 1 und 2 stehen nach der Majorität gleich; `untere` lässt die untere Gruppe entscheiden.
+    static Veranstaltung formation(const std::string &art, const std::string &turnierart, bool untere)
+    {
+        Veranstaltung v = testturnier();
+        v.wertungsrichter.push_back({v.wertungsrichter[0]});
+        v.wertungsrichter.back().id = 4;
+        v.wertungsrichter.back().kennung = "D";
+        Turnier &t = v.turniere[0];
+        t.wettbewerbsart = art;
+        t.turnierart = turnierart;
+        t.startklasse = "Regionalliga";
+        t.taenze = {"Vortrag"};
+        t.wertungsrichterIds = {1, 2, 3, 4};
+        std::erase_if(t.meldungen, [](const Meldung &m) { return m.startnummer > 6; });
+        t.runden.clear();
+        auto runde = [&](Rundenart ra, std::vector<int> nummern, std::vector<std::vector<int>> w, const std::string &name, int ab) {
+            Runde r;
+            r.art = ra;
+            r.startnummern = nummern;
+            r.wertungen = {w};
+            r.erfassteZettel = t.wertungsrichterIds;
+            r.bezeichnung = name;
+            r.plaetze.ab = ab;
+            r.einzelvortrag = true;
+            std::reverse(nummern.begin(), nummern.end());
+            r.auslosung.gruppen.resize(1);
+            for (int nr : nummern)
+                r.auslosung.gruppen[0].push_back({nr});
+            r.wrGruppen.resize(2);
+            r.wrGruppen[0].name = "obere";
+            r.wrGruppen[0].wertungsrichterIds = {1, 2};
+            r.wrGruppen[1].name = "untere";
+            r.wrGruppen[1].wertungsrichterIds = {3, 4};
+            if (untere)
+                r.gleichstandGruppe = "untere";
+            t.runden.push_back(r);
+        };
+        runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6}, {{1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}}, "", 0);
+        t.runden[0].zuQualifizieren = 4;
+        runde(Rundenart::Endrunde, {5, 6}, {{2, 2, 2, 1}, {1, 1, 1, 2}}, "Kleines Finale", 5);
+        runde(Rundenart::Endrunde, {1, 2, 3, 4}, {{2, 2, 1, 1}, {1, 1, 2, 2}, {3, 3, 3, 3}, {4, 4, 4, 4}}, "Großes Finale", 1);
+        return v;
+    }
+
+    void formationMitZweiFinals_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("turnierart");
+        QTest::addColumn<QString>("schluessel");
+        QTest::addColumn<QString>("tanz");
+        QTest::addColumn<QString>("typ"); // erster Buchstabe
+        QTest::newRow("Standard") << "Formation" << "Standard" << "FormationStdLat" << "STD" << "F";
+        QTest::newRow("Latein") << "Formation" << "Latein" << "FormationStdLat" << "LAT" << "F";
+        QTest::newRow("JMC") << "FormationJMC" << "JMC" << "FormationJMC" << "JMC" << "J";
+        QTest::newRow("Jazz") << "SmallGroup" << "Jazz" << "SmallGroup" << "JAZZ" << "J";
+    }
+    void formationMitZweiFinals()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, turnierart);
+        QFETCH(QString, schluessel);
+        QFETCH(QString, tanz);
+        QFETCH(QString, typ);
+        QCOMPARE(esv::wettbewerbsart(art.toStdString(), turnierart.toStdString()), schluessel);
+        const Veranstaltung v = formation(art.toStdString(), turnierart.toStdString(), true);
+        for (const auto version : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
+            const auto d = esv::erzeugeErgebnis(v, 0, {version, true});
+            QVERIFY2(d.fehlerfrei(), fehlertexte(d.befunde).join(QLatin1Char('\n')).toUtf8());
+            const QJsonObject doc = d.dokument.object();
+            Schemapruefer p = pruefer();
+            const QStringList f = p.pruefe(doc, p.definition(version == esv::Version::V2_0_0 ? QStringLiteral("ergebnis-l2") : QStringLiteral("ergebnis-l1")));
+            QVERIFY2(f.isEmpty(), f.join(QLatin1Char('\n')).toUtf8());
+            QCOMPARE(doc["taenze"].toArray(), QJsonArray{tanz});
+            const QJsonArray ablauf = doc["ablauf"].toArray();
+            QCOMPARE(ablauf.size(), 3);
+            QCOMPARE(ablauf[0]["runde"].toInt(), 1);
+            QCOMPARE(ablauf[1]["runde"].toString(), QStringLiteral("FB"));
+            QCOMPARE(ablauf[2]["runde"].toString(), QStringLiteral("FA"));
+            QCOMPARE(ablauf[0]["typ"].toString(), typ + QLatin1Char('K'));
+            QCOMPARE(ablauf[1]["typ"].toString(), typ + QLatin1Char('P'));
+            QCOMPARE(ablauf[2]["typ"].toString(), typ + QLatin1Char('P'));
+            QCOMPARE(std::any_of(d.befunde.begin(), d.befunde.end(), [](const auto &b) { return b.text.contains(QStringLiteral("A- und B-Finale")); }),
+                     typ == QLatin1String("J"));
+            if (version == esv::Version::V2_0_0) {
+                QCOMPARE(ablauf[1]["startreihenfolge"].toArray(), (QJsonArray{6, 5}));
+                QCOMPARE(ablauf[2]["startreihenfolge"].toArray(), (QJsonArray{4, 3, 2, 1}));
+                QVERIFY(doc["stichrunden"].isNull() && doc["stichrundentabellen"].isNull());
+            }
+            // Die unteren Wertungsrichter setzen Nr. 1 vor Nr. 2.
+            QCOMPARE(starterMitNr(doc, 1)["ergebnis"].toObject()["platzGesamtVon"].toInt(), 1);
+            QCOMPARE(starterMitNr(doc, 2)["ergebnis"].toObject()["platzGesamtVon"].toInt(), 2);
+            QCOMPARE(starterMitNr(doc, 6)["ergebnis"].toObject()["platzGesamtVon"].toInt(), 5);
+            QCOMPARE(starterMitNr(doc, 5)["ergebnis"].toObject()["platzGesamtVon"].toInt(), 6);
+            // Nicht getanzte Runden null, nach dem Ausscheiden nichts mehr. Platz im Tanz, Summe.
+            QCOMPARE(starterMitNr(doc, 1)["wertung"].toArray().size(), 3);
+            QVERIFY(starterMitNr(doc, 1)["wertung"][1].isNull());
+            QCOMPARE(starterMitNr(doc, 1)["wertung"][2].toArray(), (QJsonArray{QJsonArray{2, 2, 1, 1, 1, 1}}));
+            QCOMPARE(starterMitNr(doc, 5)["wertung"].toArray().size(), 2);
+            QCOMPARE(doc["endrundentabellen"].toArray().size(), 2);
+            QCOMPARE(doc["endrundentabellen"][0][0].toArray().size(), 2); // Kleines Finale zuerst, wie im Ablauf
+            QCOMPARE(doc["endrundentabellen"][1][0].toArray().size(), 4);
+            QVERIFY(doc["skatingtabellen"].toArray().isEmpty()); // nur bei Typ P
+        }
+    }
+
+    void formationMitStichrunde()
+    {
+        Veranstaltung v = formation("Formation", "Latein", false);
+        Turnier &t = v.turniere[0];
+        QCOMPARE(starterMitNr(esv::erzeugeErgebnis(v, 0, {esv::Version::V2_0_0, true}).dokument.object(), 2)["ergebnis"].toObject()["platzGesamtBis"].toInt(), 2);
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.nachRunde = 2;
+        s.startnummern = {1, 2};
+        s.platzVon = 1;
+        s.platzBis = 2;
+        s.taenze = t.taenze;
+        s.wertungsrichterIds = t.wertungsrichterIds;
+        s.wertungen = {{{2, 2, 2, 1}, {0, 0, 0, 0}}};
+        t.stichrunden.push_back(s);
+        QVERIFY(fehlertexte(esv::pruefeErgebnis(v, 0, {esv::Version::V2_0_0, true})).join(QLatin1Char(' ')).contains(QStringLiteral("Stichrunde nicht übertragen")));
+
+        t.stichrunden[0].wertungen[0][1] = {1, 1, 1, 2};
+        const auto d = esv::erzeugeErgebnis(v, 0, {esv::Version::V2_0_0, true});
+        QVERIFY2(d.fehlerfrei(), fehlertexte(d.befunde).join(QLatin1Char('\n')).toUtf8());
+        const QJsonObject doc = d.dokument.object();
+        Schemapruefer p = pruefer();
+        const QStringList f = p.pruefe(doc, p.definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(f.isEmpty(), f.join(QLatin1Char('\n')).toUtf8());
+        QCOMPARE(doc["stichrunden"].toArray(),
+                 (QJsonArray{QJsonObject{{"runde", "PSR"}, {"typ", "FP"}, {"platz", 1}, {"startreihenfolge", QJsonValue()}, {"kreuzvorgabe", QJsonValue()}}}));
+        QCOMPARE(doc["stichrundentabellen"].toArray().size(), 1);
+        QCOMPARE(doc["stichrundentabellen"][0][0].toArray().size(), 2);
+        QCOMPARE(doc["ablauf"].toArray().size(), 3); // Stichrunden stehen nicht im Ablauf
+        QCOMPARE(starterMitNr(doc, 2)["ergebnis"].toObject()["platzGesamtVon"].toInt(), 1);
+        QCOMPARE(starterMitNr(doc, 1)["ergebnis"].toObject()["platzGesamtVon"].toInt(), 2);
+        QCOMPARE(starterMitNr(doc, 1)["stichrundenwertung"].toObject(),
+                 (QJsonObject{{"stichrunde", 0}, {"wertung", QJsonArray{QJsonArray{2, 2, 2, 1, 2, 2}}}}));
+        QVERIFY(starterMitNr(doc, 3)["stichrundenwertung"].isNull());
+        QCOMPARE(starterMitNr(doc, 1)["wertung"].toArray().size(), 3);
+        // Schnittstelle 1.6.2 kennt das Feld nicht: Plätze nach der Stichrunde, dazu ein Hinweis.
+        const auto alt = esv::erzeugeErgebnis(v, 0, {esv::Version::V1_6_2, true});
+        QVERIFY(alt.fehlerfrei() && !alt.dokument.object().contains(QStringLiteral("stichrunden")));
+        QVERIFY(std::any_of(alt.befunde.begin(), alt.befunde.end(), [](const auto &b) { return b.text.contains(QStringLiteral("erst mit Schnittstelle 2.0.0")); }));
+    }
+
+    // Was bei der Formation nicht geht, wird abgewiesen statt falsch übertragen.
+    void formationNichtAbbildbar()
+    {
+        QVERIFY(esv::wettbewerbsart("Formation", "JMC").isEmpty());
+        QVERIFY(esv::wettbewerbsart("Solo-Formation", "Latein").isEmpty()); // kein Schlüssel bei der ESV
+        QVERIFY(esv::tanzKuerzel("Vortrag", "Kombination").isEmpty());
+        // Im Einzel bleibt eine zweite Endrunde ein Fehler.
+        Veranstaltung v = testturnier();
+        v.turniere[0].runden.push_back(v.turniere[0].runden.back());
+        QVERIFY(fehlertexte(esv::pruefeErgebnis(v, 0, {esv::Version::V2_0_0, true})).join(QLatin1Char(' ')).contains(QStringLiteral("nicht die letzte Runde")));
+    }
+
+    // Absolute Wertung: Typ JS, je Starter die Punktsumme der Runde; keine Sperre, kein Fehler.
+    void absoluteWertung()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        Veranstaltung v = testturnier();
+        Turnier &t = v.turniere[0];
+        t.wertungsrichterIds = {1, 2};
+        for (const std::size_t i : {std::size_t(1), std::size_t(2)}) {
+            Runde &r = t.runden[i];
+            r.verfahren = Wertungsverfahren::Ajs;
+            r.wertungen.clear();
+            r.ausfaelle.clear();
+            r.ajs.regeln = wdsf->regeln.ajs;
+            r.ajs.regeln.wertungsrichter.clear(); // hier genügen zwei
+            r.ajs.toleranz = 100;
+            r.ajs.gruppen = {{1}, {2}};
+            r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+            for (int tanz = 0; tanz < 2; ++tanz)
+                for (int nr : r.startnummern)
+                    for (int wr : {1, 2})
+                        setzeAjsWertung(r.ajs, tanz, nr, wr, 925 - 25 * nr);
+        }
+        setzeAjsAbzug(t.runden[2].ajs, 1, 1, 126); // damit Nachkommastellen übrig bleiben
+        QVERIFY(esv::uploadSperre(t, true).isEmpty());
+        for (const auto fassung : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
+            const auto d = esv::erzeugeErgebnis(v, 0, {fassung, true});
+            const QJsonObject doc = d.dokument.object();
+            QVERIFY2(d.fehlerfrei(), qPrintable(fehlertexte(d.befunde).join(QLatin1Char('\n'))));
+            Schemapruefer p = pruefer();
+            const QStringList f = p.pruefe(doc, p.definition(fassung == esv::Version::V2_0_0 ? QStringLiteral("ergebnis-l2") : QStringLiteral("ergebnis-l1")));
+            QVERIFY2(f.isEmpty(), qPrintable(f.join(QLatin1Char('\n'))));
+            QCOMPARE(doc["ablauf"][0]["typ"].toString(), QStringLiteral("K")); // gemischt mit Kreuzen
+            for (const int i : {1, 2}) {
+                QCOMPARE(doc["ablauf"][i]["typ"].toString(), QStringLiteral("JS"));
+                QVERIFY(!doc["ablauf"][i]["kreuzvorgabe"].isObject());
+                for (const int nr : {1, 2}) {
+                    const AjsAuswertung e = werteAjsRunde(t, t.runden[static_cast<std::size_t>(i)]);
+                    QVERIFY(e.auswertbar && e.paare[static_cast<std::size_t>(nr - 1)].gesamt > 0);
+                    QCOMPARE(starterMitNr(doc, nr)["wertung"][i].toDouble(), e.paare[static_cast<std::size_t>(nr - 1)].gesamt / 1000.0);
+                }
+            }
+            QCOMPARE(doc["endrundentabellen"].toArray(), QJsonArray());
+            QCOMPARE(doc["skatingtabellen"].toArray(), QJsonArray());
+            QVERIFY(std::any_of(d.befunde.begin(), d.befunde.end(), [](const auto &b) { return b.text.contains(QStringLiteral("Punktsumme")); }));
+        }
+        // Unvollständig: null statt einer falschen Summe; in der Endrunde eines Endergebnisses ein Fehler wie sonst auch.
+        t.runden[2].ajs.wertungen.pop_back();
+        const auto d = esv::erzeugeErgebnis(v, 0, {esv::Version::V2_0_0, true});
+        QVERIFY(starterMitNr(d.dokument.object(), 1)["wertung"][2].isNull() && !d.fehlerfrei());
     }
 
     void ungueltigerTurnierindex()

@@ -237,10 +237,7 @@ public:
     bool nimmFehlendesPaarAuf(int turnierId, int rundenIndex, int startnummer, const QString &wer);
     void wdsfLizenzen();      // Bestand herunterladen, Lizenzen prüfen, im Bestand suchen
     void wdsfRangliste();     // Weltrangliste und Sternpaare zum gewählten Turnier
-    // Vorerst aus: Bei der WDSF wird nur abgerufen, nichts gesendet. Ohne diese Freigabe gibt es keinen
-    // Menüeintrag, und der Aufruf tut nichts.
-    static constexpr bool kWdsfHochladenFreigegeben = false;
-    void wdsfHochladen();     // Ergebnisse des gewählten Turniers zur WDSF, mit Vorschau und Bestätigung
+    void wdsfHochladen();     // Ergebnisse des gewählten Turniers zur WDSF, mit Vorschau, Bestätigung und Programmlizenz
     void zeigeWdsfKnopf();
     QPushButton *m_wdsfKnopf = nullptr;
     void zeigeLizenz();         // Hilfe → Programmlizenz …

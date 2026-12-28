@@ -1264,50 +1264,61 @@ bool EsvDialog::speichere(const QString &pfad)
 
 QString EsvDialog::statusText() const { return m_status->text(); }
 
-bool EsvDialog::lizenzVorhanden()
+bool lizenzZumSenden(QWidget *eltern, const QDate &tag, Lizenzmodul modul, const std::function<void()> &dateiSpeichern)
 {
-    const QDate tag = lizenztag(m_v, m_v.turniere[static_cast<size_t>(m_turnier)]);
     const Lizenzpruefung p = lizenzAm(tag);
-    if (p.erlaubt(Lizenzmodul::Dtv))
+    if (p.erlaubt(modul))
         return true;
-    const QString titel = tr("Programmlizenz fehlt");
+    const QString titel = EsvDialog::tr("Programmlizenz fehlt");
     // Nur wahre Auswege nennen: Ein selbst gebautes Programm nimmt keine Lizenz an.
     const bool eintragbar = p.befund != Lizenzbefund::KeinGeheimnis;
-    QString text = tr("Zum Senden an die ESV brauchen Sie eine Programmlizenz mit dem Modul DTV, die am Tag des Turniers gilt (%1).")
+    QString text = (modul == Lizenzmodul::Wdsf
+                        ? EsvDialog::tr("Zum Senden an die WDSF brauchen Sie eine Programmlizenz mit dem Modul WDSF, die am Tag des Turniers gilt (%1).")
+                        : EsvDialog::tr("Zum Senden an die ESV brauchen Sie eine Programmlizenz mit dem Modul DTV, die am Tag des Turniers gilt (%1)."))
                        .arg(anzeigeLocale().toString(tag, datumsmuster(QStringLiteral("dd.MM.yyyy"))))
-                   + QLatin1Char('\n') + lizenzmangel(p, Lizenzmodul::Dtv) + QStringLiteral("\n\n")
-                   + tr("Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.");
+                   + QLatin1Char('\n') + lizenzmangel(p, modul) + QStringLiteral("\n\n")
+                   + (dateiSpeichern ? EsvDialog::tr("Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.")
+                                     : EsvDialog::tr("Ihre Daten bleiben erhalten."));
     if (eintragbar)
-        text += QLatin1Char(' ') + tr("Eine Lizenz lässt sich auch nach dem Turnier noch erwerben, wenn sie den Turniertag einschließt.");
+        text += QLatin1Char(' ') + EsvDialog::tr("Eine Lizenz lässt sich auch nach dem Turnier noch erwerben, wenn sie den Turniertag einschließt.");
 
     Lizenzwahl wahl = Lizenzwahl::Abbrechen;
     if (exportErsatz().lizenzwahl) {
         wahl = exportErsatz().lizenzwahl(text);
     } else {
-        QMessageBox m(QMessageBox::Information, titel, text, QMessageBox::NoButton, this);
+        QMessageBox m(QMessageBox::Information, titel, text, QMessageBox::NoButton, eltern);
         alsSheet(&m);
-        QPushButton *eintragen = eintragbar ? m.addButton(tr("Lizenz eintragen …"), QMessageBox::ActionRole) : nullptr;
-        QPushButton *datei = m.addButton(tr("Datei speichern …"), QMessageBox::AcceptRole);
-        m.setEscapeButton(m.addButton(tr("Abbrechen"), QMessageBox::RejectRole));
-        m.setDefaultButton(eintragen ? eintragen : datei);
+        QPushButton *eintragen = eintragbar ? m.addButton(EsvDialog::tr("Lizenz eintragen …"), QMessageBox::ActionRole) : nullptr;
+        QPushButton *datei = dateiSpeichern ? m.addButton(EsvDialog::tr("Datei speichern …"), QMessageBox::AcceptRole) : nullptr;
+        QPushButton *abbrechen = m.addButton(EsvDialog::tr("Abbrechen"), QMessageBox::RejectRole);
+        m.setEscapeButton(abbrechen);
+        m.setDefaultButton(eintragen ? eintragen : datei ? datei : abbrechen);
         Systemmeldung::zeige(m, titel);
         if (eintragen && m.clickedButton() == eintragen)
             wahl = Lizenzwahl::Eintragen;
-        else if (m.clickedButton() == datei)
+        else if (datei && m.clickedButton() == datei)
             wahl = Lizenzwahl::DateiSpeichern;
     }
-    if (wahl == Lizenzwahl::DateiSpeichern) {
-        speichere();
+    if (wahl == Lizenzwahl::DateiSpeichern && dateiSpeichern)
+        dateiSpeichern();
+    if (wahl != Lizenzwahl::Eintragen)
         return false;
-    }
-    if (wahl == Lizenzwahl::Eintragen) {
-        LizenzDialog d(this);
-        d.setzeTurniertag(tag);
-        fuehreAus(d);
-        if (lizenzAm(tag).erlaubt(Lizenzmodul::Dtv))
-            return true; // weiter mit der Rückfrage vor dem Senden
-    }
-    m_status->setText(fehlerSpan(esc(tr("Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul DTV für den Turniertag."))));
+    LizenzDialog d(eltern);
+    d.setzeTurniertag(tag);
+    fuehreAus(d);
+    return lizenzAm(tag).erlaubt(modul);
+}
+
+bool EsvDialog::lizenzVorhanden()
+{
+    bool datei = false;
+    if (lizenzZumSenden(this, lizenztag(m_v, m_v.turniere[static_cast<size_t>(m_turnier)]), Lizenzmodul::Dtv, [&] {
+            datei = true;
+            speichere();
+        }))
+        return true; // weiter mit der Rückfrage vor dem Senden
+    if (!datei) // sonst steht dort, was mit der Datei ist
+        m_status->setText(fehlerSpan(esc(tr("Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul DTV für den Turniertag."))));
     return false;
 }
 

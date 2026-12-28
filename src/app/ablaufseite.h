@@ -1,4 +1,4 @@
-// Geführter Turnierablauf im Turnierfenster (Reiter „Ablauf“): ein Schritt
+// Geführter Turnierablauf im Turnierfenster (steht im Reiter der laufenden Runde, davor in „Check-in“, danach in „Abschluss“): ein Schritt
 // nach dem anderen von der Prüfung vor dem Start bis zum Turnierende, für ein
 // Einzelturnier mit Papierwertung. Oben Turnier, Runde und Schritt; unten
 // „Zurück“ (reine Navigation), „Sonderfall …“ (Menü mit allem Seltenen), der
@@ -275,6 +275,8 @@ public:
     QPushButton *ajsErfassenKnopf() const { return m_ajsErfassen; }
     QTableWidget *ajsStand() const { return m_ajsStand; }
     QLabel *ajsKopf() const { return m_ajsKopf; }
+    static QString ajsKopfText(const Veranstaltung &v, const Turnier &t, const Runde &r); // Toleranz und Gruppen
+    QAction *neuBeginnenAktion() const { return m_neuBeginnen; }
     ZettelLeiste *zettelLeiste() const { return m_zettelLeiste; }
     QLabel *zettelName() const { return m_zettelName; }
     ZettelTabelle *zettel() const { return m_zettel; }
@@ -403,6 +405,7 @@ private:
     bool m_nurAnsicht = false;
     bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;
+    QAction *m_neuBeginnen;
     QObject *m_radsperre; // Mausrad verstellt keine Felder in rollenden Listen und Seiten
     bool m_fuellt = false;
     std::function<bool(const QString &, const QString &)> m_frage;

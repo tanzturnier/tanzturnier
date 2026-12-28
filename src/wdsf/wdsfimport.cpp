@@ -174,7 +174,7 @@ QString wdsfErstEsvGrund(const WdsfWettbewerb &w, const Turnier &turnier)
                                        "sich die Daten der WDSF dazuholen.");
 }
 
-bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund)
+bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund, bool ohneEsv)
 {
     const auto nein = [&](const QString &g) {
         if (grund)
@@ -185,7 +185,7 @@ bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund)
         return nein(WdsfVeranstaltungslader::tr("Disziplin „%1“ führt das Programm nicht.").arg(w.disziplin));
     if (w.status.compare(QLatin1String("Canceled"), Qt::CaseInsensitive) == 0)
         return nein(WdsfVeranstaltungslader::tr("Der Wettbewerb ist abgesagt."));
-    if (inDeutschland(w))
+    if (!ohneEsv && inDeutschland(w))
         return nein(WdsfVeranstaltungslader::tr("Turnier in Deutschland: zuerst über „Aus der ESV …“ anlegen."));
     return true;
 }
@@ -733,7 +733,7 @@ void fuehreUebernahmeAus(Veranstaltung &v, Turnier &turnier, const WdsfWettbewer
             turnier.ablauf.schritt = Ablaufschritt::Turnierende;
             ++b.abgeschlossen;
         } else if (b.runden > vorher && turnier.ablauf.zustand != Ablaufzustand::Abgeschlossen && endergebnisSteht(turnier)) {
-            b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt "
+            b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Abschluss“ selbst abschließen: Das gibt "
                                                       "das Ergebnis im Saal frei.")
                               .arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart));
         }
@@ -768,7 +768,7 @@ double wertungsumfang(const Runde &r)
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &b,
                    const std::function<QString(const QString &)> &nation, const std::string &jetzt)
 {
-    if (const QString grund = wdsfErstEsvGrund(d.wettbewerb, turnier); !grund.isEmpty()) {
+    if (const QString grund = wdsfErstEsvGrund(d.wettbewerb, turnier); !was.ohneEsv && !grund.isEmpty()) {
         b.hinweise << grund;
         return;
     }
@@ -804,7 +804,7 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
 }
 
 Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const QString &titel, WdsfImportbericht *bericht,
-                                   const std::function<QString(const QString &)> &nation)
+                                   const std::function<QString(const QString &)> &nation, bool ohneEsv)
 {
     WdsfImportbericht b;
     Veranstaltung v;
@@ -833,7 +833,7 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
     for (const WdsfWettbewerbsdaten &d : sortiert) {
         const WdsfWettbewerb &w = d.wettbewerb;
         QString grund;
-        if (!wdsfWettbewerbUebernehmbar(w, &grund)) {
+        if (!wdsfWettbewerbUebernehmbar(w, &grund, ohneEsv)) {
             b.hinweise << WdsfVeranstaltungslader::tr("%1 nicht übernommen: %2").arg(w.name, grund);
             continue;
         }
@@ -884,6 +884,7 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
         v.turniere.push_back(std::move(t));
         // Ergebnisse, soweit der Lader sie mitgebracht hat (WdsfUebernahme::ergebnisse beim Laden).
         WdsfUebernahme was;
+        was.ohneEsv = ohneEsv;
         was.ergebnisse = std::any_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return !p.runden.isEmpty(); });
         uebernimmWdsf(v, v.turniere.back(), d, was, b, nation, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         ++b.turniere;
