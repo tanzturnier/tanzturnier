@@ -80,21 +80,26 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_startliste = new StartlisteSeite(m_k);
     m_runden = new RundenSeite(m_k);
     m_ergebnis = new ErgebnisSeite(m_k);
-    // Geführter Ablauf zuerst; die freien Seiten bleiben für Korrekturen.
+    // Von links nach rechts durch das Turnier: Startliste, Check-in, Runden, Ergebnis, Abschluss. Der geführte
+    // Ablauf wandert mit; die freien Seiten bleiben für Korrekturen.
     m_ablauf = new AblaufSeite(m_k, m_runden);
     for (QWidget *s : std::initializer_list<QWidget *>{m_ablauf, m_startliste, m_runden, m_ergebnis})
         s->layout()->setContentsMargins(4, 10, 4, 4);
-    m_reiter->addTab(m_ablauf, tr("Ablauf"));
+    m_checkinreiter = baueRundenreiter();
+    m_checkinreiter->layout()->addWidget(m_ablauf);
+    m_abschlussreiter = baueRundenreiter();
     m_reiter->addTab(m_startliste, tr("Startliste"));
+    m_reiter->addTab(m_checkinreiter, tr("Check-in"));
     m_rundenreiter.push_back(baueRundenreiter());
     m_rundenreiter.front()->layout()->addWidget(m_runden);
     m_reiter->addTab(m_rundenreiter.front(), tr("Runden"));
     m_reiter->addTab(m_ergebnis, tr("Ergebnis"));
+    m_reiter->addTab(m_abschlussreiter, tr("Abschluss"));
     m_digis = new DigiSeite(m_k, m_id);
     m_reiter->addTab(m_digis, tr("Digis"));
     m_reiter->setUsesScrollButtons(true); // viele Runden: blättern statt das Fenster zu verbreitern
     connect(m_runden, &RundenSeite::rundeGewaehlt, this, &TurnierFenster::folgeRunde);
-    connect(m_digis, &DigiSeite::zumAblauf, this, [this] { m_reiter->setCurrentWidget(m_ablauf); });
+    connect(m_digis, &DigiSeite::zumAblauf, this, [this] { waehleReiter(0); });
     // Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
     // Turnier und der gezeigten Runde). B18: nicht mehr in der Eckzone der Reiterleiste,
     // dort war das Zustandsfeld in der Höhe abgeschnitten.
@@ -121,8 +126,11 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     el->addWidget(m_drucken);
     layout->addWidget(ecke);
     connect(m_drucken, &QPushButton::clicked, this, [this] {
-        if (m_k.druckDialog)
-            m_k.druckDialog(turnierIndex(), aktuelleSeite() == m_runden ? m_runden->aktuelleRunde() : -1);
+        if (!m_k.druckDialog)
+            return;
+        const int runde = rundenreiter();
+        const bool angelegt = runde >= 0 && runde < static_cast<int>(m_stationen.size()) && m_stationen[static_cast<size_t>(runde)].rundenIndex >= 0;
+        m_k.druckDialog(turnierIndex(), angelegt ? runde : -1);
     });
     layout->addWidget(m_reiter, 1);
     connect(m_sperrErneut, &QPushButton::clicked, this, [this] {
@@ -135,6 +143,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     connect(m_reiter, &QTabWidget::currentChanged, this, &TurnierFenster::zeigeReiter);
     resize(1100, 760);
     aktualisiere();
+    waehleReiter(0); // dort anfangen, wo das Turnier steht
 
     verbindeNetz();
 }
@@ -284,9 +293,9 @@ void TurnierFenster::aktualisiereStand()
     if (!m_sperrInhaber.isEmpty())
         sperre = tr(" · wird an Rechner „%1“ bearbeitet").arg(m_sperrInhaber);
     m_standText = kern + kurz + sperre;
-    // Im Reiter „Ablauf“ stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuszeile.
+    // Im geführten Ablauf stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuszeile.
     // Der Zusatz zu „fertig“ steht auch dort: Darunter folgen noch offene Punkte.
-    m_stand->setText(m_reiter->currentWidget() == m_ablauf && !st.endeOffen && !st.gleichstandOffen ? kern + sperre : m_standText);
+    m_stand->setText(aktuelleSeite() == m_ablauf && !st.endeOffen && !st.gleichstandOffen ? kern + sperre : m_standText);
     if (m_stand->property("zustand").toString() != zustand) {
         m_stand->setProperty("zustand", zustand);
         m_stand->style()->unpolish(m_stand);
@@ -302,7 +311,10 @@ QString TurnierFenster::standText() const
 void TurnierFenster::waehleReiter(int index)
 {
     switch (index) {
-    case 0: m_reiter->setCurrentWidget(m_ablauf); break;
+    case 0:
+        aktualisiereRundenreiter();
+        m_reiter->setCurrentWidget(ablaufreiter());
+        break;
     case 1: m_reiter->setCurrentWidget(m_startliste); break;
     case 2: zeigeRunde(m_runden->aktuelleRunde()); break;
     case 3: m_reiter->setCurrentWidget(m_ergebnis); break;
@@ -316,7 +328,7 @@ void TurnierFenster::zeigeRunde(int runde)
     const int angelegt = static_cast<int>(std::count_if(m_stationen.begin(), m_stationen.end(),
                                                         [](const Rundenstation &s) { return s.rundenIndex >= 0; }));
     if (runde < 0 || runde >= static_cast<int>(m_rundenreiter.size()))
-        runde = std::max(0, angelegt - 1);
+        runde = m_ablaufrunde >= 0 ? m_ablaufrunde : std::max(0, angelegt - 1);
     m_reiter->setCurrentIndex(kErsteRunde + runde);
 }
 
@@ -328,11 +340,37 @@ int TurnierFenster::rundenreiter() const
 
 Seite *TurnierFenster::aktuelleSeite() const
 {
+    if (m_reiter->currentWidget() == ablaufreiter())
+        return m_ablauf;
     const int runde = rundenreiter();
     if (runde < 0)
         return dynamic_cast<Seite *>(m_reiter->currentWidget());
     const bool geplant = runde < static_cast<int>(m_stationen.size()) && m_stationen[static_cast<size_t>(runde)].rundenIndex < 0;
     return geplant ? nullptr : m_runden;
+}
+
+QWidget *TurnierFenster::ablaufreiter() const
+{
+    if (m_ablaufrunde >= 0 && m_ablaufrunde < static_cast<int>(m_rundenreiter.size()))
+        return m_rundenreiter[static_cast<size_t>(m_ablaufrunde)];
+    const int i = turnierIndex();
+    return i >= 0 && m_k.v->turniere[static_cast<size_t>(i)].ablauf.schritt > Ablaufschritt::Checkin ? m_abschlussreiter
+                                                                                                    : m_checkinreiter;
+}
+
+void TurnierFenster::legeEin(QWidget *reiter, Seite *seite)
+{
+    if (auto *geplant = reiter->findChild<QLabel *>(QStringLiteral("rundeGeplant"), Qt::FindDirectChildrenOnly))
+        geplant->setVisible(!seite);
+    for (Seite *s : std::initializer_list<Seite *>{m_ablauf, m_runden}) {
+        if (s == seite) {
+            if (s->parentWidget() != reiter)
+                reiter->layout()->addWidget(s);
+            s->show();
+        } else if (s->parentWidget() == reiter) {
+            s->hide();
+        }
+    }
 }
 
 // Je Runde ein Reiter mit Zeichen (wie Turnierliste) und Paarzahl. Geändert wird an Ort und
@@ -346,6 +384,13 @@ void TurnierFenster::aktualisiereRundenreiter()
     m_stationen = rundenstationen(*m_k.v, t);
     const size_t anzahl = std::max<size_t>(1, m_stationen.size());
     const int vorher = rundenreiter();
+    // Der Ablauf im Reiter seiner Runde nimmt den Reiter mit, wenn er weiter- oder zurückgeht.
+    const bool ablaufGezeigt = m_ablauf->parentWidget() == m_reiter->currentWidget() && !m_ablauf->isHidden();
+    const bool inRunde = t.ablauf.zustand != Ablaufzustand::Abgeschlossen && t.ablauf.zustand != Ablaufzustand::Ausgefallen
+                         && t.ablauf.schritt >= Ablaufschritt::Rundenermittlung
+                         && t.ablauf.schritt <= Ablaufschritt::Endrundenergebnis && t.ablauf.runde >= 0
+                         && t.ablauf.runde < static_cast<int>(t.runden.size());
+    m_ablaufrunde = inRunde ? t.ablauf.runde : -1;
     {
         const QSignalBlocker b(m_reiter);
         while (m_rundenreiter.size() < anzahl) {
@@ -354,6 +399,8 @@ void TurnierFenster::aktualisiereRundenreiter()
         }
         while (m_rundenreiter.size() > anzahl) {
             QWidget *w = m_rundenreiter.back();
+            if (m_ablauf->parentWidget() == w)
+                m_checkinreiter->layout()->addWidget(m_ablauf);
             if (m_runden->parentWidget() == w) {
                 m_rundenreiter.front()->layout()->addWidget(m_runden);
                 m_runden->show();
@@ -396,23 +443,45 @@ void TurnierFenster::aktualisiereRundenreiter()
                 ->setText(tr("%1: noch nicht angelegt, %2.\n\nDie Runde entsteht, sobald die Runde davor ausgewertet ist.").arg(name, paare)
                           + QStringLiteral("\n\n") + plan);
     }
-    if (vorher >= static_cast<int>(anzahl))
+    QWidget *ziel = ablaufreiter();
+    const bool wandert = ablaufGezeigt && m_reiter->currentWidget() != ziel;
+    {
+        const QSignalBlocker b(m_reiter); // die Seite füllt sich selbst
+        const int ci = m_reiter->indexOf(m_checkinreiter), ab = m_reiter->indexOf(m_abschlussreiter);
+        const QString zeichen = zustandsZeichen(turnierstand(t).zustand) + QLatin1Char(' ');
+        m_reiter->setTabText(ci, zeichen + tr("Check-in"));
+        m_reiter->setTabText(ab, zeichen + tr("Abschluss"));
+        // Erst zeigen, dann wechseln, dann verbergen: sonst wählt die Leiste selbst einen Nachbarn.
+        for (QWidget *w : {m_checkinreiter, m_abschlussreiter})
+            if (w == ziel)
+                m_reiter->setTabVisible(m_reiter->indexOf(w), true);
+        if (wandert) {
+            m_reiter->setCurrentWidget(ziel);
+            legeEin(ziel, m_ablauf);
+        }
+        for (QWidget *w : {m_checkinreiter, m_abschlussreiter})
+            if (w != ziel)
+                m_reiter->setTabVisible(m_reiter->indexOf(w), false);
+    }
+    if (!wandert && vorher >= static_cast<int>(anzahl))
         QTimer::singleShot(0, this, &TurnierFenster::zeigeReiter); // nicht mitten in der Änderung neu aufbauen
 }
 
 void TurnierFenster::folgeRunde(int runde)
 {
-    if (const int gewaehlt = rundenreiter(); gewaehlt < 0 || gewaehlt == std::max(0, runde))
-        return;
+    if (const int gewaehlt = rundenreiter(); gewaehlt < 0 || gewaehlt == std::max(0, runde)
+                                             || m_runden->parentWidget() != m_reiter->currentWidget() || m_runden->isHidden())
+        return; // auch: Der Ablauf bedient die RundenSeite im Hintergrund
     aktualisiereRundenreiter();
     if (runde < 0 || runde >= static_cast<int>(m_rundenreiter.size()))
         return;
     const QSignalBlocker b(m_reiter); // die Seite baut sich gerade selbst auf
     QWidget *ziel = m_rundenreiter[static_cast<size_t>(runde)];
-    ziel->findChild<QLabel *>(QStringLiteral("rundeGeplant"))->hide();
-    ziel->layout()->addWidget(m_runden);
-    m_runden->show();
     m_reiter->setCurrentWidget(ziel);
+    if (runde == m_ablaufrunde)
+        QTimer::singleShot(0, this, &TurnierFenster::zeigeReiter); // dort arbeitet der Ablauf
+    else
+        legeEin(ziel, m_runden);
 }
 
 void TurnierFenster::zeigeReiter()
@@ -420,20 +489,15 @@ void TurnierFenster::zeigeReiter()
     const int i = turnierIndex();
     if (i < 0)
         return;
-    aktualisiereStand(); // Kurzstand nur außerhalb des Reiters „Ablauf“
+    aktualisiereStand(); // Kurzstand nur außerhalb des geführten Ablaufs
     Seite *s = aktuelleSeite();
-    if (const int runde = rundenreiter(); runde >= 0) {
-        QWidget *ziel = m_rundenreiter[static_cast<size_t>(runde)];
-        auto *geplant = ziel->findChild<QLabel *>(QStringLiteral("rundeGeplant"));
-        geplant->setVisible(!s);
-        if (s && m_runden->parentWidget() != ziel)
-            ziel->layout()->addWidget(m_runden);
-        m_runden->setVisible(s || m_runden->parentWidget() != ziel);
-        if (s)
-            m_runden->zeigeRunde(i, runde);
-    } else if (s) {
+    const int runde = rundenreiter();
+    if (runde >= 0 || s == m_ablauf)
+        legeEin(m_reiter->currentWidget(), s);
+    if (s && s == m_runden)
+        m_runden->zeigeRunde(i, runde);
+    else if (s)
         s->zeige(i);
-    }
     if (!m_bearbeiten)
         setzeBearbeiten(false, m_sperrInhaber); // die Seite hat neue, bedienbare Felder angelegt
 }
@@ -468,7 +532,7 @@ void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
     m_sperrErneut->setEnabled(!erlaubt);
     m_reiter->setEnabled(true);
     m_ablauf->setzeNurAnsicht(!erlaubt); // zuletzt: stellt auch „Weiter“ wieder nach dem Stand des Ablaufs
-    if (const int i = turnierIndex(); erlaubt && i >= 0 && m_reiter->currentWidget() != m_ablauf)
+    if (const int i = turnierIndex(); erlaubt && i >= 0 && aktuelleSeite() != m_ablauf)
         if (Seite *s = aktuelleSeite())
             s->zeige(i); // welche Felder gelten, sagt der Stand des Turniers; die übrigen Reiter füllt der Wechsel
     if (erlaubt && m_fokusVorher) // beim Bereitstellen kurz gesperrt: Die Eingabemarke steht wieder, wo sie war
@@ -480,7 +544,7 @@ void TurnierFenster::changeEvent(QEvent *e)
     QWidget::changeEvent(e);
     // Zurück aus dem Hauptfenster (z. B. nach „Wertungsrichter zuteilen …“):
     // Statuszeile und Prüfung neu, ohne laufende Eingaben neu aufzubauen.
-    if (e->type() == QEvent::ActivationChange && isActiveWindow() && m_reiter->currentWidget() == m_ablauf)
+    if (e->type() == QEvent::ActivationChange && isActiveWindow() && aktuelleSeite() == m_ablauf)
         m_ablauf->auffrischen();
 }
 

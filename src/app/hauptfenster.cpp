@@ -3522,7 +3522,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
 }
 
 // Merker der Abschlussliste: Turnierbericht und Ergebnisliste gelten als erstellt, gleich über
-// welchen Weg sie in die Vorschau gingen (bisher nur über den Reiter „Ablauf“). Wie esvErstellt.
+// welchen Weg sie in die Vorschau gingen (bisher nur über den geführten Ablauf). Wie esvErstellt.
 void Hauptfenster::merkeDruck(Liste liste, int turnier)
 {
     if (m_nurAnsicht || turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))

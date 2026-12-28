@@ -733,7 +733,7 @@ void fuehreUebernahmeAus(Veranstaltung &v, Turnier &turnier, const WdsfWettbewer
             turnier.ablauf.schritt = Ablaufschritt::Turnierende;
             ++b.abgeschlossen;
         } else if (b.runden > vorher && turnier.ablauf.zustand != Ablaufzustand::Abgeschlossen && endergebnisSteht(turnier)) {
-            b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt "
+            b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Abschluss“ selbst abschließen: Das gibt "
                                                       "das Ergebnis im Saal frei.")
                               .arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart));
         }

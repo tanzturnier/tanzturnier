@@ -478,7 +478,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     unten->addWidget(pinListe);
     unten->addWidget(protokoll);
     unten->addStretch();
-    auto *zurueck = new QPushButton(tr("Zur Wertung im Ablauf"));
+    auto *zurueck = new QPushButton(tr("Zur Wertung der Runde"));
     unten->addWidget(zurueck);
     l->addLayout(unten);
     connect(zurueck, &QPushButton::clicked, this, &DigiSeite::zumAblauf);

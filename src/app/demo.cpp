@@ -526,7 +526,7 @@ void kombiniertTest(Hauptfenster &f)
     a->setzeRueckfrage([](const QString &, const QString &) { return true; });
     QStringList meldungen;
     a->setzeMeldung([&](const QString &, const QString &text) { meldungen << text; });
-    tf->reiter()->setCurrentWidget(a);
+    tf->waehleReiter(0);
     warte();
     const int idx = a->kombiPartner()->findData(f.veranstaltung().turniere[1].id);
     a->kombiPartner()->setCurrentIndex(idx);
@@ -564,7 +564,7 @@ void kombiniertTest(Hauptfenster &f)
     TurnierFenster *tp = f.oeffneTurnierfenster(1);
     AblaufSeite *p = tp->ablauf();
     p->setzeMeldung([](const QString &, const QString &) {});
-    tp->reiter()->setCurrentWidget(p);
+    tp->waehleReiter(0);
     warte();
     pruefe(!p->weiter() && !p->kombiPartner()->isEnabled() && !p->kombiKnopf()->isVisible()
                && p->kombiText()->text().contains(QStringLiteral("kombiniert"), Qt::CaseInsensitive),
@@ -575,7 +575,7 @@ void kombiniertTest(Hauptfenster &f)
     a = tf->ablauf();
     a->setzeRueckfrage([](const QString &, const QString &) { return true; });
     a->setzeMeldung([](const QString &, const QString &) {});
-    tf->reiter()->setCurrentWidget(a);
+    tf->waehleReiter(0);
     warte();
     a->kombiLoesenKnopf()->click();
     warte();
@@ -1601,7 +1601,7 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
             uebersicht->close();
     }
     {
-        tf->reiter()->setCurrentWidget(tf->ablauf());
+        tf->waehleReiter(0);
         auto *uebernehmen = tf->findChild<QPushButton *>(QStringLiteral("bearbeitenUebernehmen"));
         pruefe(uebernehmen && uebernehmen->text() == QStringLiteral("Bearbeiten übernehmen") && uebernehmen->isHidden(),
                QStringLiteral("Turnierfenster: Knopf „Bearbeiten übernehmen“ (statt „Sperre …“), im Einzelplatz verborgen"));
@@ -1683,7 +1683,7 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     pruefe(d.entsperreBogen(t.id, 0, 5, QStringLiteral("Selbsttest: Korrektur"), QStringLiteral("Selbsttest")) && stand.erfassteZettel.size() == 4 && !stand.wertungen[0][0][4]
                && stand.wertungen[0][0][3] && d.sendeAb(sitzung, id, anfrage).status == 200,
            QStringLiteral("Digi-Korrektur öffnet nur den gewählten Zettel"));
-    klick(seite, QStringLiteral("Zur Wertung im Ablauf"));
+    klick(seite, QStringLiteral("Zur Wertung der Runde"));
     tf->ablauf()->zettelLeiste()->waehle(0);
     tf->ablauf()->zettel()->trageEin(0, 0, 0);
     pruefe(!d.entsperreBogen(t.id, 0, 1, QStringLiteral("Selbsttest"), QStringLiteral("Selbsttest")) && stand.wertungen[0][1][0] == 1,
@@ -4629,7 +4629,7 @@ void digiAjsTest(Hauptfenster &f)
     t.ablauf.zustand = Ablaufzustand::Laeuft;
     f.setzeVeranstaltung(v);
     TurnierFenster *tf = f.oeffneTurnierfenster(0);
-    tf->reiter()->setCurrentWidget(tf->ablauf());
+    tf->waehleReiter(0);
     auto &d = f.server().digi();
     const Runde &r = f.veranstaltung().turniere.front().runden.front();
     const int n = static_cast<int>(r.startnummern.size()), a = t.wertungsrichterIds[0], b = t.wertungsrichterIds[1];
@@ -5356,7 +5356,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                QStringLiteral("„Turnier öffnen“: Tag mit Zustand je Turnier (%1)").arg(alle.left(160)));
         TurnierFenster *a = f.oeffneTurnierfenster(0);
         TurnierFenster *b = f.oeffneTurnierfenster(1);
-        if (b) // erster Reiter ist der geführte Ablauf; der Abgleich hier prüft die Startliste
+        if (b) // das Fenster beginnt im geführten Ablauf; der Abgleich hier prüft die Startliste
             b->reiter()->setCurrentWidget(b->startliste());
         warte();
         pruefe(a && b && a != b && f.oeffneTurnierfenster(0) == a && f.turnierfenster().size() == 2
@@ -5367,11 +5367,12 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             auto texte = [&](TurnierFenster *x) {
                 QStringList l;
                 for (int i = 0; i < x->reiter()->count(); ++i)
-                    l << x->reiter()->tabText(i);
+                    if (x->reiter()->isTabVisible(i))
+                        l << x->reiter()->tabText(i);
                 return l.join(QLatin1Char('|'));
             };
-            pruefe(texte(a) == QStringLiteral("Ablauf|Startliste|✓ Vorrunde (9)|✓ Endrunde (6)|Ergebnis|Digis")
-                       && texte(b) == QStringLiteral("Ablauf|Startliste|Runden|Ergebnis|Digis"),
+            pruefe(texte(a) == QStringLiteral("Startliste|○ Check-in|✓ Vorrunde (9)|✓ Endrunde (6)|Ergebnis|Digis")
+                       && texte(b) == QStringLiteral("Startliste|○ Check-in|Runden|Ergebnis|Digis"),
                    QStringLiteral("Rundenreiter: je Runde einer, vor der ersten Runde nur „Runden“ (%1; %2)").arg(texte(a), texte(b)));
             a->reiter()->setCurrentIndex(2);
             const bool vr = a->runden()->aktuelleRunde() == 0 && a->runden()->isVisibleTo(a);
@@ -5399,7 +5400,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             t0.runden.clear();
             a->aktualisiere();
             QApplication::processEvents();
-            pruefe(a->reiter()->count() == 5 && a->runden()->isVisibleTo(a) && a->runden()->aktuelleRunde() == -1,
+            pruefe(texte(a) == QStringLiteral("Startliste|○ Check-in|Runden|Ergebnis|Digis") && a->runden()->isVisibleTo(a) && a->runden()->aktuelleRunde() == -1,
                    QStringLiteral("Rundenreiter: ohne Runden wieder ein Reiter (%1)").arg(texte(a)));
             t0 = merk;
             a->aktualisiere();

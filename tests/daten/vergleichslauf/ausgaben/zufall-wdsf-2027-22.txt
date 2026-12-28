@@ -1359,7 +1359,7 @@
        105 |  | 
     h Reihenfolge nach Startnummer. 6 Paare. Ohne Wertungen und Plätze.
 === veranstaltung medaillenspiegel
-  fehler Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Ablauf“.
+  fehler Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Abschluss“.
 === veranstaltung startgeld-abrechnung
   kopf Startgeld-Abrechnung | Vergleichslauf | 01.01.2027 |  |  |  |  |  | quer
   -- Je Turnier

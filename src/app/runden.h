@@ -92,6 +92,7 @@ public:
     // Für den Selbsttest.
     EndrundeSeite *endrundeSeite() const { return m_endrunde; }
     QStackedWidget *inhalt() const { return m_inhalt; }
+    QTableWidget *ajsErgebnis() const { return m_ajsErgebnis; }
     QWidget *kreuzAnsicht() const { return m_kreuzAnsicht; }
     QTabWidget *kreuzTaenze() const { return m_tabs; }
     KreuzTabelle *kreuzTabelle(int tanz) const;
@@ -121,6 +122,7 @@ signals:
 private:
     Runde *runde() const;
     void zeigePlan();
+    void fuelleAjs();
     void baueKreuzTabellen();
     void markiere(int tanz);
     void aktualisiereAuswertung();
@@ -137,6 +139,10 @@ private:
     QPushButton *m_erste;
     QStackedWidget *m_inhalt;
     QLabel *m_leer;
+    QWidget *m_ajsAnsicht; // AJS-Runde: Toleranz, Gruppen, Ergebnis; gewertet wird im Ablauf
+    QLabel *m_ajsInfo;
+    QTableWidget *m_ajsErgebnis;
+    QPlainTextEdit *m_ajsDetail;
     EndrundeSeite *m_endrunde;
 
     QWidget *m_kreuzAnsicht;

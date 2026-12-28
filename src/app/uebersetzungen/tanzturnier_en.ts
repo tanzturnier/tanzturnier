@@ -4952,8 +4952,8 @@ Chairperson’s password:</translation>
         <translation>Adjudicator %1 also drops out of the current round</translation>
     </message>
     <message>
-        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zur Qualifikation zurück und entscheiden (TSO %2)</source>
-        <translation>%1: After a correction the field no longer matches the result of the previous round. Go back to the qualification on the “Procedure” tab and decide (TSO %2)</translation>
+        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zur Qualifikation gehen und entscheiden (TSO %2)</source>
+        <translation>%1: After a correction the field no longer matches the result of the previous round. Use “Back” to go to the qualification and decide (TSO %2)</translation>
     </message>
     <message>
         <source>. Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung).</source>
@@ -4988,8 +4988,8 @@ Chairperson’s password:</translation>
         <translation>AJS: %1 couples advance, the round already created stays</translation>
     </message>
     <message>
-        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zu dieser Runde zurück und entscheiden</source>
-        <translation>%1: After a correction the field no longer matches the result of the previous round. Go back to this round on the “Procedure” tab and decide</translation>
+        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zu dieser Runde gehen und entscheiden</source>
+        <translation>%1: After a correction the field no longer matches the result of the previous round. Use “Back” to go to this round and decide</translation>
     </message>
     <message>
         <source>Stichrunde(n) offen</source>
@@ -11867,8 +11867,8 @@ File: %1</translation>
         <translation>Log …</translation>
     </message>
     <message>
-        <source>Zur Wertung im Ablauf</source>
-        <translation>To judging in the procedure</translation>
+        <source>Zur Wertung der Runde</source>
+        <translation>To the marks of the round</translation>
     </message>
     <message>
         <source>Freigabe</source>
@@ -19163,8 +19163,8 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>The competition is currently being edited on computer “%1”.</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge.</source>
-        <translation>The competition has started. Dropout or replacement: competition window, tab “Procedure”, “Adjudicator drops out …”. It offers the same suggestions.</translation>
+        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge.</source>
+        <translation>The competition has started. Dropout or replacement: competition window, tab of the current round, “Adjudicator drops out …”. It offers the same suggestions.</translation>
     </message>
     <message>
         <source>Trotzdem einteilen?</source>
@@ -19716,8 +19716,8 @@ The expected procedure is shown above. The majority of marks decides how many co
         <translation>DSQ</translation>
     </message>
     <message>
-        <source>⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung entscheidet im Reiter „Ablauf“: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.</source>
-        <translation>⚠ With this result other couples would advance than in the next round already created. The competition management decides on the “Procedure” tab: “Back” to the qualification, then “Create next round”.</translation>
+        <source>⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung entscheidet im Reiter der laufenden Runde: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.</source>
+        <translation>⚠ With this result other couples would advance than in the next round already created. The competition management decides on the tab of the current round: “Back” to the qualification, then “Create next round”.</translation>
     </message>
     <message>
         <source>Weiter mit einer &lt;b&gt;Zwischenrunde&lt;/b&gt;.</source>
@@ -19771,8 +19771,8 @@ The expected procedure is shown above. The majority of marks decides how many co
         <translation>Opens the print preview; print or save as PDF from there.</translation>
     </message>
     <message>
-        <source>Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier wieder öffnen …“ im Reiter „Ablauf“ möglich (mit Vermerk im Turnierbericht).</source>
-        <translation>The competition is closed. Changes are only possible after “Correction: reopen competition …” on the “Procedure” tab (recorded in the competition report).</translation>
+        <source>Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier wieder öffnen …“ im Reiter „Abschluss“ möglich (mit Vermerk im Turnierbericht).</source>
+        <translation>The competition is closed. Changes are only possible after “Correction: reopen competition …” on the “Completion” tab (recorded in the competition report).</translation>
     </message>
     <message>
         <source>Turnier abgeschlossen</source>
@@ -21590,24 +21590,24 @@ The round is created once the previous round has been evaluated.</translation>
         <translation>Correct assignment</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.
+        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.
 
 Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.
 
 Begründung für den Turnierbericht:</source>
-        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …”.
+        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.
 
 OK confirms: the entry was wrong and is being corrected, nobody is being replaced.
 
 Reason for the competition report:</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.</source>
-        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …”.</translation>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.</source>
+        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.</translation>
     </message>
     <message>
-        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter „Ablauf“, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
-        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab “Procedure”, “Special case …”, “Adjudicator drops out …”.</translation>
+        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
+        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab of the current round, “Special case …”, “Adjudicator drops out …”.</translation>
     </message>
     <message>
         <source>Eine oder mehrere Personen wählen</source>
@@ -27285,8 +27285,8 @@ On air it only applies from the next graphic.</translation>
         <translation>rounds or marks are missing</translation>
     </message>
     <message>
-        <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
-        <translation>%1 %2: The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+        <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Abschluss“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
+        <translation>%1 %2: The final result is available. Please complete the competition yourself on the “Completion” tab: this releases the result in the hall.</translation>
     </message>
     <message>
         <source>%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und das Ergebnis hier bleiben, wie sie sind.</source>
@@ -27416,8 +27416,8 @@ On air it only applies from the next graphic.</translation>
         <translation>marks are missing in the final</translation>
     </message>
     <message>
-        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
-        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Turnierfenster prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
+        <translation>No complete final result (%1); the competition stays open. Please check it in the competition window, add missing marks or record the withdrawal and complete the competition there.</translation>
     </message>
     <message>
         <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>

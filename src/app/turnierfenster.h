@@ -69,11 +69,12 @@ private:
     void folgeRunde(int runde); // RundenSeite hat selbst gewechselt (z. B. nächste Runde angelegt)
     int rundenreiter() const;   // Runde des gewählten Reiters, -1 = kein Rundenreiter
     Seite *aktuelleSeite() const;
+    void legeEin(QWidget *reiter, Seite *seite); // Seite in den Reiter umziehen; nullptr = Hinweis der geplanten Runde
     void setzeBearbeiten(bool erlaubt, const QString &inhaber = {});
     Kontext m_k;
     int m_id;
     QLabel *m_stand;
-    QString m_standText; // vollständiger Stand (die Plakette kürzt ihn im Reiter „Ablauf“)
+    QString m_standText; // vollständiger Stand (die Plakette kürzt ihn über dem geführten Ablauf)
     QLabel *m_sperrHinweis;
     QTabWidget *m_reiter;
     AblaufSeite *m_ablauf;
@@ -81,6 +82,11 @@ private:
     RundenSeite *m_runden; // eine Seite für alle Runden, liegt im gewählten Rundenreiter
     std::vector<QWidget *> m_rundenreiter; // stets mindestens einer, ab Stelle kErsteRunde
     std::vector<Rundenstation> m_stationen; // dazu; leer = noch keine Runde
+    // m_ablauf hat keinen festen Reiter: Er steht dort, wo das Turnier gerade ist. „Check-in“ und
+    // „Abschluss“ sind nur sichtbar, solange er dort steht, dazwischen nimmt ihn der Reiter der Runde auf.
+    QWidget *m_checkinreiter, *m_abschlussreiter;
+    QWidget *ablaufreiter() const;
+    int m_ablaufrunde = -1;   // Runde, an der der Ablauf arbeitet: Ihr Reiter zeigt m_ablauf statt m_runden
     DigiSeite *m_digis;
     ErgebnisSeite *m_ergebnis;
     QPushButton *m_drucken;
