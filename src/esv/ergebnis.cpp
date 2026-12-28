@@ -794,7 +794,8 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         if (s->art != StarterArt::Einzel)
             person(s->partnerin);
     }
-    if (personen.isEmpty())
+    // Ein Team, das nie auf der Fläche stand, hat niemanden eingesetzt.
+    if (personen.isEmpty() && !(s->art == StarterArt::Team && !s->aufstellung.empty() && getanzteRunden(t_, nr).empty()))
         fehler(wer + QSATZ(": keine Personen erfasst."));
     o.insert(QStringLiteral("personen"), personen);
 

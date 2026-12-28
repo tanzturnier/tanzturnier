@@ -2,6 +2,7 @@
 
 #include <QSet>
 
+#include "kern/aufstellung.h"
 #include "kern/auswertung.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
@@ -204,7 +205,9 @@ bool fuelleStarter(Starter &s, const EsvStarter &es, bool gruppenturnier)
         s.trainer = es.trainer.isEmpty() ? vorher.trainer : ss(es.trainer);
         s.musikthema = es.musikTitel.isEmpty() ? vorher.musikthema : ss(es.musikTitel);
         for (const EsvPerson &p : es.personen)
-            s.aufstellung.push_back({person(p), ss(p.geschlecht), ss(p.nationalitaet), p.startaufstellung});
+            s.aufstellung.push_back({person(p), ss(p.geschlecht), ss(p.nationalitaet), p.startaufstellung, false});
+        if (es.personen.isEmpty() && aktiveBearbeitbar(vorher))
+            s.aufstellung = vorher.aufstellung; // von Hand eingetragen
         s.aufstellungMin = es.aufstellungMin;
         s.aufstellungMax = es.aufstellungMax;
         s.aufstellungAusland = es.aufstellungAusland;

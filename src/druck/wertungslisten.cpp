@@ -566,6 +566,7 @@ Dokument druckintern::wdsfTurnierbericht(const Veranstaltung &v, int ti)
     }
     st.zeilen << getanzt << gesetzt;
     d.abschnitte << st;
+    d.abschnitte << eingesetzteAbschnitte(v, t);
     return d;
 }
 

@@ -1467,11 +1467,15 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["ausEsv"] = true;
         if (!st.aufstellung.empty()) { // Formation, Gruppe (additiv 2026-12-26)
             QJsonArray aktive;
-            for (const Aktiver &a : st.aufstellung)
-                aktive.append(QJsonObject{{"person", json(a.person)},
-                                          {"geschlecht", q(a.geschlecht)},
-                                          {"nationalitaet", q(a.nationalitaet)},
-                                          {"startet", a.startet}});
+            for (const Aktiver &a : st.aufstellung) {
+                QJsonObject x{{"person", json(a.person)},
+                              {"geschlecht", q(a.geschlecht)},
+                              {"nationalitaet", q(a.nationalitaet)},
+                              {"startet", a.startet}};
+                if (a.vonHand) // additiv 2026-12-28
+                    x["vonHand"] = true;
+                aktive.append(x);
+            }
             o["aufstellung"] = QJsonObject{{"aktive", aktive},
                                            {"min", st.aufstellungMin},
                                            {"max", st.aufstellungMax},
@@ -1790,7 +1794,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         if (const auto a = j["aufstellung"].toObject(); !a.isEmpty()) { // fehlt: keine Aufstellung
             for (const auto &x : a["aktive"].toArray()) {
                 const auto p = x.toObject();
-                st.aufstellung.push_back({person(p["person"]), s(p["geschlecht"]), s(p["nationalitaet"]), p["startet"].toBool()});
+                st.aufstellung.push_back({person(p["person"]), s(p["geschlecht"]), s(p["nationalitaet"]), p["startet"].toBool(), p["vonHand"].toBool()});
             }
             st.aufstellungMin = a["min"].toInt(-1);
             st.aufstellungMax = a["max"].toInt(-1);

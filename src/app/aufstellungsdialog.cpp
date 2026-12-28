@@ -4,13 +4,19 @@
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "anzeigenamen.h"
+#include "druckoptionen.h"
 #include "sprache.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
+#include <QComboBox>
 #include <QDialogButtonBox>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QPushButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -36,7 +42,23 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     m_aktive->setMinimumSize(420, 340);
     m_teams->setMinimumWidth(260);
     z->addWidget(m_teams, 1);
-    z->addWidget(m_aktive, 2);
+    auto *rechts = new QVBoxLayout;
+    rechts->addWidget(m_aktive, 1);
+    auto *leiste = new QHBoxLayout;
+    const auto knopf = [&](const QString &text, auto &&tut) {
+        auto *b = new QPushButton(text, this);
+        b->setAutoDefault(false);
+        connect(b, &QPushButton::clicked, this, tut);
+        leiste->addWidget(b);
+        return b;
+    };
+    m_neu = knopf(tr("Hinzufügen …"), [this] { bearbeite(true); });
+    m_bearbeiten = knopf(tr("Bearbeiten …"), [this] { bearbeite(false); });
+    m_entfernen = knopf(tr("Entfernen"), [this] { entferne(); });
+    leiste->addStretch();
+    m_alle = knopf(tr("Alle ankreuzen"), [this] { kreuzeAlleAn(); });
+    rechts->addLayout(leiste);
+    z->addLayout(rechts, 2);
     l->addLayout(z, 1);
     m_befund = new QLabel(this);
     m_befund->setWordWrap(true);
@@ -59,13 +81,135 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
             if (const Starter *s = findeStarter(m_v, m->starterId)) {
                 auto *i = new QListWidgetItem(m_teams);
                 i->setData(Qt::UserRole, s->id);
+                i->setData(Qt::UserRole + 2, m->startnummer);
                 i->setData(Qt::UserRole + 1, QStringLiteral("%1  %2").arg(m->startnummer).arg(QString::fromStdString(anzeigename(*s))));
                 pruefeTeam(m_teams->count() - 1);
             }
     }
     connect(m_teams, &QListWidget::currentRowChanged, this, &AufstellungsDialog::zeigeTeam);
     connect(m_aktive, &QListWidget::itemChanged, this, &AufstellungsDialog::uebernimm);
+    connect(m_aktive, &QListWidget::currentRowChanged, this, &AufstellungsDialog::setzeKnoepfe);
     m_teams->setCurrentRow(0);
+    setzeKnoepfe();
+}
+
+const Starter *AufstellungsDialog::gewaehlt() const
+{
+    const QListWidgetItem *team = m_teams->currentItem();
+    return team ? findeStarter(m_v, team->data(Qt::UserRole).toInt()) : nullptr;
+}
+
+void AufstellungsDialog::setzeKnoepfe()
+{
+    const Starter *s = gewaehlt();
+    const bool offen = s && aktiveBearbeitbar(*s);
+    m_neu->setEnabled(offen);
+    m_bearbeiten->setEnabled(offen && m_aktive->currentItem());
+    m_entfernen->setEnabled(offen && m_aktive->currentItem());
+    m_alle->setEnabled(m_aktive->count() > 0);
+    m_neu->setToolTip(s && !offen ? tr("Die Aktiven dieses Teams kommen aus der ESV und lassen sich nur dort ändern.") : QString());
+}
+
+QString AufstellungsDialog::aendere(const std::string &alt, const std::optional<Aktiver> &neu)
+{
+    const Starter *s = gewaehlt();
+    if (!s)
+        return {};
+    const Aktivenaenderung a{s->id, alt, neu};
+    switch (aendereAktive(m_v, a)) {
+    case Aktivenfehler::Keiner: break;
+    case Aktivenfehler::NameFehlt: return tr("Bitte Vor- und Nachnamen eintragen.");
+    case Aktivenfehler::Doppelt: return tr("Diese Person steht schon in der Liste. Namensgleiche brauchen eine DTV-ID oder MIN.");
+    case Aktivenfehler::HatGetanzt: return tr("Diese Person ist in einer Runde aufgestellt und lässt sich deshalb nicht entfernen.");
+    case Aktivenfehler::NichtBearbeitbar: return tr("Die Aktiven dieses Teams kommen aus der ESV und lassen sich nur dort ändern.");
+    case Aktivenfehler::Unbekannt: return tr("Diese Person steht nicht mehr in der Liste.");
+    }
+    m_stamm.push_back(a);
+    for (Rundenaufstellung &r : m_geaendert) // Schlüssel kann neu sein
+        if (r.starterId == a.starterId)
+            r.aktive = stand(a.starterId);
+    zeigeTeam();
+    if (neu)
+        for (int i = 0; i < m_aktive->count(); ++i) {
+            Aktiver x = *neu;
+            x.vonHand = true;
+            if (m_aktive->item(i)->data(Qt::UserRole).toString().toStdString() == aktivenschluessel(x))
+                m_aktive->setCurrentRow(i);
+        }
+    return {};
+}
+
+void AufstellungsDialog::kreuzeAlleAn()
+{
+    m_fuellt = true;
+    for (int i = 0; i < m_aktive->count(); ++i)
+        m_aktive->item(i)->setCheckState(Qt::Checked);
+    m_fuellt = false;
+    uebernimm();
+}
+
+void AufstellungsDialog::entferne()
+{
+    if (const QListWidgetItem *i = m_aktive->currentItem())
+        if (const QString f = aendere(i->data(Qt::UserRole).toString().toStdString(), std::nullopt); !f.isEmpty())
+            QMessageBox::information(this, tr("Aktive entfernen"), f);
+}
+
+void AufstellungsDialog::bearbeite(bool neu)
+{
+    const Starter *s = gewaehlt();
+    Aktiver a;
+    std::string alt;
+    if (!s)
+        return;
+    if (!neu) {
+        if (!m_aktive->currentItem())
+            return;
+        alt = m_aktive->currentItem()->data(Qt::UserRole).toString().toStdString();
+        for (const Aktiver &x : s->aufstellung)
+            if (aktivenschluessel(x) == alt)
+                a = x;
+    } else {
+        a.nationalitaet = s->verein.nation;
+    }
+    QDialog d(this);
+    d.setWindowTitle(neu ? tr("Aktive hinzufügen") : tr("Aktive bearbeiten"));
+    auto *f = new QFormLayout(&d);
+    const auto feld = [&](const QString &name, const std::string &wert) {
+        auto *e = new QLineEdit(QString::fromStdString(wert), &d);
+        f->addRow(name, e);
+        return e;
+    };
+    auto *nach = feld(tr("Nachname"), a.person.nachname);
+    auto *vor = feld(tr("Vorname"), a.person.vorname);
+    auto *geschlecht = new QComboBox(&d);
+    geschlecht->addItem(tr("keine Angabe"), QString());
+    geschlecht->addItem(tr("Herr"), QStringLiteral("m"));
+    geschlecht->addItem(tr("Dame"), QStringLiteral("w"));
+    geschlecht->setCurrentIndex(std::max(0, geschlecht->findData(QString::fromStdString(a.geschlecht))));
+    f->addRow(tr("Geschlecht"), geschlecht);
+    auto *nation = feld(tr("Nationalität"), a.nationalitaet);
+    nation->setPlaceholderText(tr("Kürzel, z. B. GER"));
+    nation->setMaxLength(3);
+    auto *dtv = feld(tr("DTV-ID"), a.person.dtvId);
+    auto *min = feld(tr("MIN (WDSF)"), a.person.wdsfId);
+    auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    f->addRow(k);
+    connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    connect(k, &QDialogButtonBox::accepted, &d, [&] {
+        const auto text = [](const QLineEdit *e) { return e->text().simplified().toStdString(); };
+        a.person.nachname = text(nach);
+        a.person.vorname = text(vor);
+        a.person.dtvId = text(dtv);
+        a.person.wdsfId = text(min);
+        a.geschlecht = geschlecht->currentData().toString().toStdString();
+        a.nationalitaet = nation->text().trimmed().toUpper().toStdString();
+        if (const QString grund = aendere(alt, a); !grund.isEmpty())
+            QMessageBox::information(&d, d.windowTitle(), grund);
+        else
+            d.accept();
+    });
+    fuehreAus(d);
 }
 
 std::vector<std::string> AufstellungsDialog::stand(int starterId) const
@@ -81,7 +225,7 @@ void AufstellungsDialog::pruefeTeam(int zeile)
     if (!s)
         return;
     const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
-    const auto fehler = pruefeAufstellung(t, regelnDesTurniers(m_v, t), *s, stand(s->id));
+    const auto fehler = aufstellungsbefund(t, regelnDesTurniers(m_v, t), *s, i->data(Qt::UserRole + 2).toInt(), m_runde);
     i->setText((fehler.empty() ? QString() : QStringLiteral("⚠ ")) + i->data(Qt::UserRole + 1).toString());
     i->setForeground(fehler.empty() ? QBrush() : QBrush(farbe(Farbrolle::Fehler)));
     if (zeile != m_teams->currentRow())
@@ -89,7 +233,7 @@ void AufstellungsDialog::pruefeTeam(int zeile)
     QStringList text{tr("%n Aktive aufgestellt.", nullptr, static_cast<int>(stand(s->id).size()))};
     for (const std::string &f : fehler)
         text << kernText(f);
-    m_befund->setText(s->aufstellung.empty() ? tr("Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV.") : text.join(QLatin1Char('\n')));
+    m_befund->setText(s->aufstellung.empty() ? tr("Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV oder der WDSF, oder Sie tragen sie hier ein.") : text.join(QLatin1Char('\n')));
     setzeTextrolle(m_befund, fehler.empty() ? Farbrolle::Keine : Farbrolle::Fehler);
 }
 
@@ -110,6 +254,7 @@ void AufstellungsDialog::zeigeTeam()
     }
     m_fuellt = false;
     pruefeTeam(m_teams->currentRow());
+    setzeKnoepfe();
 }
 
 void AufstellungsDialog::uebernimm()

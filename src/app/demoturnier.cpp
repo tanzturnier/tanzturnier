@@ -133,6 +133,21 @@ struct Bau {
         s.trainer = trainer;
         s.musikthema = thema;
         s.verein = {verein, {}, nation};
+        // Acht Paare und vier Ersatzleute
+        const auto land = std::ranges::find(kNationen, std::string_view(nation), [](const Nation &n) { return std::string_view(n.kuerzel); });
+        for (int i = 0; i < 20 && land != std::end(kNationen); ++i) {
+            const bool herr = i % 2 == 0;
+            const int k = i / 2;
+            Aktiver a;
+            a.person.vorname = (herr ? land->vornamenM : land->vornamenW)[k % 4];
+            a.person.nachname = land->nachnamen[(k + k / 4 + (herr ? 0 : 2)) % 5];
+            a.person.wdsfId = std::to_string(10300000 + 100 * s.id + i);
+            a.geschlecht = herr ? "m" : "w";
+            a.nationalitaet = nation;
+            a.startet = i < 16;
+            a.vonHand = true;
+            s.aufstellung.push_back(a);
+        }
         s.globaleNummer = naechsteNummer++;
         v.starter.push_back(s);
         return s.id;

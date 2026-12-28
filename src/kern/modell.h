@@ -73,6 +73,7 @@ struct Aktiver {
     std::string geschlecht;    // "m", "w"; leer = nicht geliefert
     std::string nationalitaet; // z. B. "GER"; leer = nicht geliefert
     bool startet = false;      // gehört zur Startaufstellung
+    bool vonHand = false;      // im Programm eingetragen oder von der WDSF, nicht aus der ESV (additiv 2026-12-28)
 };
 
 // Eintrag der zentralen Starterliste: ein Paar (Partner + Partnerin), ein

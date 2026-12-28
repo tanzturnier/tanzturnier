@@ -2036,15 +2036,15 @@ Chairperson’s password:</translation>
     </message>
     <message>
         <source>Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der A-Klasse nur die Plätze 1 bis 3, aus der S-Klasse niemand (%2). Es gilt die Startklasse laut Startbuch.</source>
-        <translation>Regional championship %1: by decision of the regional association, finalists can be promoted from class B, only places 1 to 3 from class A and nobody from class S (%2). The class in the competitor's book applies.</translation>
+        <translation>Regional championship %1: by decision of the regional association, finalists can be promoted from class B, only places 1 to 3 from class A and nobody from class S (%2). The class in the competitor&apos;s book applies.</translation>
     </message>
     <message>
         <source>Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der A-Klasse nur die Plätze 1 bis 3 (%2). Es gilt die Startklasse laut Startbuch.</source>
-        <translation>Regional championship %1: by decision of the regional association, finalists can be promoted from class B and only places 1 to 3 from class A (%2). The class in the competitor's book applies.</translation>
+        <translation>Regional championship %1: by decision of the regional association, finalists can be promoted from class B and only places 1 to 3 from class A (%2). The class in the competitor&apos;s book applies.</translation>
     </message>
     <message>
         <source>Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV nur aus der A-Klasse die Plätze 1 bis 3 (%2). Es gilt die Startklasse laut Startbuch.</source>
-        <translation>Regional championship %1: by decision of the regional association, only places 1 to 3 from class A can be promoted (%2). The class in the competitor's book applies.</translation>
+        <translation>Regional championship %1: by decision of the regional association, only places 1 to 3 from class A can be promoted (%2). The class in the competitor&apos;s book applies.</translation>
     </message>
     <message>
         <source>Solo und Synchro Duo Standard/Latein: Der ESV-Schlüssel der Wettbewerbsart („%1“, Wertungstyp K/P) ist nicht dokumentiert und angenommen; vor dem Upload klären.</source>
@@ -6429,6 +6429,22 @@ Chairperson’s password:</translation>
     <message>
         <source>Errechnete Kombination</source>
         <translation>Calculated combined result</translation>
+    </message>
+    <message>
+        <source>keine Aktiven erfasst</source>
+        <translation>no dancers recorded</translation>
+    </message>
+    <message>
+        <source>niemand aufgestellt</source>
+        <translation>nobody in the line-up</translation>
+    </message>
+    <message>
+        <source>%1 Aktive ergeben keine ganzen Paare</source>
+        <translation>%1 dancers do not make up whole couples</translation>
+    </message>
+    <message>
+        <source>%1 Ersatzleute im Turnier eingesetzt, höchstens %2 erlaubt</source>
+        <translation>%1 substitutes used in the competition, at most %2 allowed</translation>
     </message>
 </context>
 <context>
@@ -11535,8 +11551,96 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         </translation>
     </message>
     <message>
-        <source>Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV.</source>
-        <translation>There are no dancers for this team. They come with the ESV start list.</translation>
+        <source>Hinzufügen …</source>
+        <translation>Add …</translation>
+    </message>
+    <message>
+        <source>Bearbeiten …</source>
+        <translation>Edit …</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Alle ankreuzen</source>
+        <translation>Tick all</translation>
+    </message>
+    <message>
+        <source>Die Aktiven dieses Teams kommen aus der ESV und lassen sich nur dort ändern.</source>
+        <translation>The dancers of this team come from the ESV and can only be changed there.</translation>
+    </message>
+    <message>
+        <source>Bitte Vor- und Nachnamen eintragen.</source>
+        <translation>Please enter first name and surname.</translation>
+    </message>
+    <message>
+        <source>Diese Person steht schon in der Liste. Namensgleiche brauchen eine DTV-ID oder MIN.</source>
+        <translation>This person is already in the list. People with the same name need a DTV ID or MIN.</translation>
+    </message>
+    <message>
+        <source>Diese Person ist in einer Runde aufgestellt und lässt sich deshalb nicht entfernen.</source>
+        <translation>This person is in the line-up of a round and therefore cannot be removed.</translation>
+    </message>
+    <message>
+        <source>Diese Person steht nicht mehr in der Liste.</source>
+        <translation>This person is no longer in the list.</translation>
+    </message>
+    <message>
+        <source>Aktive entfernen</source>
+        <translation>Remove dancer</translation>
+    </message>
+    <message>
+        <source>Aktive hinzufügen</source>
+        <translation>Add dancer</translation>
+    </message>
+    <message>
+        <source>Aktive bearbeiten</source>
+        <translation>Edit dancer</translation>
+    </message>
+    <message>
+        <source>Nachname</source>
+        <translation>Surname</translation>
+    </message>
+    <message>
+        <source>Vorname</source>
+        <translation>First name</translation>
+    </message>
+    <message>
+        <source>keine Angabe</source>
+        <translation>not specified</translation>
+    </message>
+    <message>
+        <source>Herr</source>
+        <translation>Man</translation>
+    </message>
+    <message>
+        <source>Dame</source>
+        <translation>Woman</translation>
+    </message>
+    <message>
+        <source>Geschlecht</source>
+        <translation>Gender</translation>
+    </message>
+    <message>
+        <source>Nationalität</source>
+        <translation>Nationality</translation>
+    </message>
+    <message>
+        <source>Kürzel, z. B. GER</source>
+        <translation>Code, e.g. GER</translation>
+    </message>
+    <message>
+        <source>DTV-ID</source>
+        <translation>DTV ID</translation>
+    </message>
+    <message>
+        <source>MIN (WDSF)</source>
+        <translation>MIN (WDSF)</translation>
+    </message>
+    <message>
+        <source>Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV oder der WDSF, oder Sie tragen sie hier ein.</source>
+        <translation>There are no dancers for this team. They come with the start list of the ESV or the WDSF, or you enter them here.</translation>
     </message>
 </context>
 <context>
@@ -16229,6 +16333,145 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Im Internet:</source>
         <translation>On the internet:</translation>
+    </message>
+</context>
+<context>
+    <name>tz::KombinationsDialog</name>
+    <message>
+        <source>Errechnete Kombination</source>
+        <translation>Calculated combined result</translation>
+    </message>
+    <message>
+        <source>Aus einem Standard- und einem Lateinturnier entsteht das Ergebnis der Kombination, ohne dass sie getanzt wird. Gewertet werden nur Paare, die in beiden gestartet sind. Das Ergebnis folgt jeder Korrektur der beiden Turniere.</source>
+        <translation>The combined result is calculated from a Standard and a Latin competition without being danced. Only couples who started in both count. The result follows every correction of the two competitions.</translation>
+    </message>
+    <message>
+        <source>Neue Kombination</source>
+        <translation>New combination</translation>
+    </message>
+    <message>
+        <source>Vorschlag</source>
+        <translation>Suggestion</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Latein</source>
+        <translation>Latin</translation>
+    </message>
+    <message>
+        <source>Anlegen</source>
+        <translation>Create</translation>
+    </message>
+    <message>
+        <source>Angelegte Kombinationen</source>
+        <translation>Existing combinations</translation>
+    </message>
+    <message>
+        <source>Entfernen …</source>
+        <translation>Remove …</translation>
+    </message>
+    <message>
+        <source>Angelegt</source>
+        <translation>Existing</translation>
+    </message>
+    <message>
+        <source>Bezeichnung</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Nr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>bereinigt</source>
+        <translation>adjusted</translation>
+    </message>
+    <message>
+        <source>Summe</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>Ergebnis der Kombination</source>
+        <translation>Combined result</translation>
+    </message>
+    <message>
+        <source>Liste drucken …</source>
+        <translation>Print list …</translation>
+    </message>
+    <message>
+        <source>Siegerehrungsliste …</source>
+        <translation>Award ceremony list …</translation>
+    </message>
+    <message>
+        <source>Urkunden …</source>
+        <translation>Certificates …</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Kombination entfernen</source>
+        <translation>Remove combination</translation>
+    </message>
+    <message>
+        <source>„%1“ entfernen? Die beiden Turniere und ihre Ergebnisse bleiben.</source>
+        <translation>Remove “%1”? The two competitions and their results are kept.</translation>
+    </message>
+    <message>
+        <source>%1 + %2</source>
+        <translation>%1 + %2</translation>
+    </message>
+    <message>
+        <source>%1 (DM laut TSO errechnet)</source>
+        <translation>%1 (championship, calculated according to the TSO)</translation>
+    </message>
+    <message>
+        <source>keine passende Paarung gefunden</source>
+        <translation>no matching pair found</translation>
+    </message>
+    <message>
+        <source>Dafür braucht die Veranstaltung ein Standard- und ein Lateinturnier.</source>
+        <translation>This needs a Standard and a Latin competition in the event.</translation>
+    </message>
+    <message>
+        <source>Standard- und Lateinturnier wählen.</source>
+        <translation>Select a Standard and a Latin competition.</translation>
+    </message>
+    <message>
+        <source>Noch keine Kombination angelegt.</source>
+        <translation>No combination created yet.</translation>
+    </message>
+    <message>
+        <source>Errechnet nach %1: bereinigt = Reihenfolge nur der Paare, die in beiden gestartet sind; kleinste Summe gewinnt, gleiche Summe = geteilter Platz.</source>
+        <translation>Calculated according to %1: adjusted = order of only the couples who started in both; the lowest total wins, equal total = shared place.</translation>
+    </message>
+    <message>
+        <source>Noch kein Ergebnis: %1</source>
+        <translation>No result yet: %1</translation>
+    </message>
+    <message>
+        <source>Geteilte bereinigte Plätze gehen mit ihrem Mittelwert in die Summe ein.</source>
+        <translation>Shared adjusted places count towards the total with their average.</translation>
+    </message>
+    <message>
+        <source>Nicht gewertet: Nr. %1 %2 (%3)</source>
+        <translation>Not counted: No. %1 %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Urkunden – nicht möglich</source>
+        <translation>Certificates – not possible</translation>
     </message>
 </context>
 <context>
@@ -28507,145 +28750,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Der Export nennt auch Turniere. Die Zuteilung wird nicht übernommen, bitte im jeweiligen Turnier ankreuzen.</source>
         <translation>The export also lists competitions. The assignment is not imported; please tick it in each competition.</translation>
-    </message>
-</context>
-<context>
-    <name>tz::KombinationsDialog</name>
-    <message>
-        <source>Errechnete Kombination</source>
-        <translation>Calculated combined result</translation>
-    </message>
-    <message>
-        <source>Aus einem Standard- und einem Lateinturnier entsteht das Ergebnis der Kombination, ohne dass sie getanzt wird. Gewertet werden nur Paare, die in beiden gestartet sind. Das Ergebnis folgt jeder Korrektur der beiden Turniere.</source>
-        <translation>The combined result is calculated from a Standard and a Latin competition without being danced. Only couples who started in both count. The result follows every correction of the two competitions.</translation>
-    </message>
-    <message>
-        <source>Neue Kombination</source>
-        <translation>New combination</translation>
-    </message>
-    <message>
-        <source>Vorschlag</source>
-        <translation>Suggestion</translation>
-    </message>
-    <message>
-        <source>Standard</source>
-        <translation>Standard</translation>
-    </message>
-    <message>
-        <source>Latein</source>
-        <translation>Latin</translation>
-    </message>
-    <message>
-        <source>Anlegen</source>
-        <translation>Create</translation>
-    </message>
-    <message>
-        <source>Angelegte Kombinationen</source>
-        <translation>Existing combinations</translation>
-    </message>
-    <message>
-        <source>Entfernen …</source>
-        <translation>Remove …</translation>
-    </message>
-    <message>
-        <source>Angelegt</source>
-        <translation>Existing</translation>
-    </message>
-    <message>
-        <source>Bezeichnung</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <source>Platz</source>
-        <translation>Place</translation>
-    </message>
-    <message>
-        <source>Nr.</source>
-        <translation>No.</translation>
-    </message>
-    <message>
-        <source>Paar</source>
-        <translation>Couple</translation>
-    </message>
-    <message>
-        <source>bereinigt</source>
-        <translation>adjusted</translation>
-    </message>
-    <message>
-        <source>Summe</source>
-        <translation>Total</translation>
-    </message>
-    <message>
-        <source>Ergebnis der Kombination</source>
-        <translation>Combined result</translation>
-    </message>
-    <message>
-        <source>Liste drucken …</source>
-        <translation>Print list …</translation>
-    </message>
-    <message>
-        <source>Siegerehrungsliste …</source>
-        <translation>Award ceremony list …</translation>
-    </message>
-    <message>
-        <source>Urkunden …</source>
-        <translation>Certificates …</translation>
-    </message>
-    <message>
-        <source>Schließen</source>
-        <translation>Close</translation>
-    </message>
-    <message>
-        <source>Kombination entfernen</source>
-        <translation>Remove combination</translation>
-    </message>
-    <message>
-        <source>„%1“ entfernen? Die beiden Turniere und ihre Ergebnisse bleiben.</source>
-        <translation>Remove “%1”? The two competitions and their results are kept.</translation>
-    </message>
-    <message>
-        <source>%1 + %2</source>
-        <translation>%1 + %2</translation>
-    </message>
-    <message>
-        <source>%1 (DM laut TSO errechnet)</source>
-        <translation>%1 (championship, calculated according to the TSO)</translation>
-    </message>
-    <message>
-        <source>keine passende Paarung gefunden</source>
-        <translation>no matching pair found</translation>
-    </message>
-    <message>
-        <source>Dafür braucht die Veranstaltung ein Standard- und ein Lateinturnier.</source>
-        <translation>This needs a Standard and a Latin competition in the event.</translation>
-    </message>
-    <message>
-        <source>Standard- und Lateinturnier wählen.</source>
-        <translation>Select a Standard and a Latin competition.</translation>
-    </message>
-    <message>
-        <source>Noch keine Kombination angelegt.</source>
-        <translation>No combination created yet.</translation>
-    </message>
-    <message>
-        <source>Errechnet nach %1: bereinigt = Reihenfolge nur der Paare, die in beiden gestartet sind; kleinste Summe gewinnt, gleiche Summe = geteilter Platz.</source>
-        <translation>Calculated according to %1: adjusted = order of only the couples who started in both; the lowest total wins, equal total = shared place.</translation>
-    </message>
-    <message>
-        <source>Noch kein Ergebnis: %1</source>
-        <translation>No result yet: %1</translation>
-    </message>
-    <message>
-        <source>Geteilte bereinigte Plätze gehen mit ihrem Mittelwert in die Summe ein.</source>
-        <translation>Shared adjusted places count towards the total with their average.</translation>
-    </message>
-    <message>
-        <source>Nicht gewertet: Nr. %1 %2 (%3)</source>
-        <translation>Not counted: No. %1 %2 (%3)</translation>
-    </message>
-    <message>
-        <source>Urkunden – nicht möglich</source>
-        <translation>Certificates – not possible</translation>
     </message>
 </context>
 </TS>

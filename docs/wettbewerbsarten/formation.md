@@ -397,4 +397,30 @@ Aus diesen Wertungen abgelesen: zehn Wertungsrichter in zwei Gruppen zu fünf, j
 | F-W8 | Punkte erscheinen in der Videoausgabe nur im Finale, nie die Noten einzelner Wertungsrichter. | E.8.6.3 |
 | F-W9 | Kreuzvorgabe der ersten Runde beim Einladungsturnier: zwei Drittel. Teil F nennt keine Zahl. | F.7 |
 
-Zettel und Wertungsgeräte führen die Formationen in der gelosten Auftrittsfolge (F.7.6). Verstöße bei Hebefiguren erfasst die Chairperson als Disqualifikation (F.8). Nicht geprüft werden Teamgröße, Reserven und Staatsangehörigkeit (F.1), solange die Aufstellung fehlt.
+Zettel und Wertungsgeräte führen die Formationen in der gelosten Auftrittsfolge (F.7.6). Verstöße bei Hebefiguren erfasst die Chairperson als Disqualifikation (F.8). Teamgröße und Reserven prüft das Programm seit 2026-12-28 (Abschnitt 12), die Staatsangehörigkeit (F.1.2) und den Start in zwei Teams (F.1.1) nicht.
+
+## 12. Wer getanzt hat (Stand 2026-12-28)
+
+Zu jedem Team gehört die Angabe, welche Tänzerinnen und Tänzer in welcher Runde getanzt haben.
+
+| Verband | Regel | Stelle |
+|---|---|---|
+| DTV | Die Mannschaftsaufstellung nennt alle Aktiven, Startaufstellung und Ersatz sind eindeutig zu erkennen. | G I 11.5, G II 61.5, I 13.3.2 |
+| DTV | Ersatz nur vor Beginn einer Runde, vorher namentlich gemeldet; der Einsatz kommt in die Mannschaftsaufstellung und ins ESV-Portal. | G I 11.11, G II 61.11, I 13.4 |
+| DTV | Der Beisitzer sorgt dafür, dass die Aufstellung nach dem Turnier im Portal liegt. | D 7.1.1 |
+| WDSF | Sechs bis acht Paare; bis zu vier Mitglieder dürfen durch bis zu vier Reserven ersetzt werden. | F.1.1, F.1.3 |
+
+Am 2026-12-28 nachgelesen in der TSO auf tso.turnierprotokoll.de und in den WDSF Competition Rules 2026. In den WDSF-Regeln steht keine ausdrückliche Pflicht, die Namen der Tanzenden zu melden; das Programm führt sie dort genauso.
+
+Umsetzung (`src/kern/aufstellung.*`, Dialog „Aufstellungen …“ vor dem Turnier und vor jeder Runde):
+
+- ESV: Aktive und Startaufstellung kommen mit der Startliste. Diese Namen sind im Programm gesperrt, weil nur antreten darf, wer im Portal steht (G I 11.4).
+- WDSF: Namen und MIN kommen aus der Meldung (`athletes`), Geschlecht und Nationalität aus dem Abruf des Teams. Nennt die Meldung niemanden, gelten die aktiven Mitglieder des Teams. Wer davon tanzt, sagt die WDSF nicht; niemand ist vorab angekreuzt.
+- Von Hand: Bei allen Teams ohne Aktive aus der ESV lassen sich Aktive eintragen, ändern und entfernen.
+- Vor jeder Runde warnt das Programm, wenn Aktive fehlen, niemand aufgestellt ist, die Teamgröße nicht stimmt oder mehr Ersatzleute eingesetzt sind als erlaubt. Der Turnierleiter kann trotzdem fortfahren.
+- Turnierbericht und WDSF-Turnierbericht führen je Team, wer in welchen Runden getanzt hat. Die ESV-Ergebnisdatei nennt nur diese Personen. Beim Hochladen zur WDSF gehen keine Namen mit.
+
+| Nr. | Annahme | Stelle |
+|---|---|---|
+| F-A21 | Ersatz ist, wer in der ersten Runde des Teams nicht dabei war. Gezählt wird über das ganze Turnier. | G I 2.2, 11.11, WDSF F.1.3 |
+| F-A22 | Ohne Zahlen der ESV gilt die Teamgröße des Regelwerks als Gesamtzahl der Personen, weil gleichgeschlechtliche Paare möglich sind. | G I 2.1 |

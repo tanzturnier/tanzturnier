@@ -3,6 +3,7 @@
 // Ergebnisse kommen aus dem einen Auswertungsweg in kern/auswertung.
 
 #include "druck.h"
+#include "kern/aufstellung.h"
 #include "kern/auslosung.h"
 #include "kern/regelfassung.h"
 #include "kern/equality.h"
@@ -142,6 +143,43 @@ void druckintern::setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, cons
                           + tx(" – Signatur digital in der ESV (TSO D 7.2)");
 }
 
+QList<Abschnitt> druckintern::eingesetzteAbschnitte(const Veranstaltung &v, const Turnier &t)
+{
+    QList<Abschnitt> l;
+    if (!hatAufstellung(t))
+        return l;
+    std::vector<const Meldung *> ms;
+    for (const Meldung &m : t.meldungen)
+        if (!getanzteRunden(t, m.startnummer).empty())
+            ms.push_back(&m);
+    std::sort(ms.begin(), ms.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    const bool wdsf = verbandDesTurniers(t) == Verband::WDSF;
+    for (const Meldung *m : ms) {
+        const Starter *s = findeStarter(v, m->starterId);
+        if (!s)
+            continue;
+        Abschnitt a;
+        a.ueberschrift = tx("Eingesetzte Aktive: Nr. %1 %2").arg(QString::number(m->startnummer), paar(*s));
+        a.spalten = {{tx("Name"), 4}, {wdsf ? tx("MIN") : tx("DTV-ID"), 2}, {tx("Runden"), 4}};
+        const auto getanzt = getanzteRunden(t, m->startnummer);
+        QStringList ohne;
+        for (int i : getanzt)
+            if (startende(t, i, *s).empty())
+                ohne << rundeName(t, i);
+        for (const Einsatz &e : einsaetze(t, *s, m->startnummer)) {
+            QStringList runden;
+            for (int i : e.runden)
+                runden << rundeName(t, i);
+            a.zeilen.append({{q(aktiverText(*e.aktiver)), q(wdsf ? e.aktiver->person.wdsfId : e.aktiver->person.dtvId),
+                              e.runden.size() == getanzt.size() ? tx("alle") : runden.join(QStringLiteral(", "))}});
+        }
+        if (!ohne.isEmpty())
+            a.hinweise << tx("Aktive nicht erfasst: %1").arg(ohne.join(QStringLiteral(", ")));
+        l << a;
+    }
+    return l;
+}
+
 // --- Turnierbericht ---------------------------------------------------------------
 
 Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
@@ -205,6 +243,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     }
     if (!runden.zeilen.isEmpty())
         d.abschnitte << runden;
+    d.abschnitte << eingesetzteAbschnitte(v, t);
 
     Abschnitt aus;
     aus.ueberschrift = tx("Ausfälle und Disqualifikationen");

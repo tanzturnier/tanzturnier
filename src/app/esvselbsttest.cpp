@@ -336,6 +336,18 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             d.aktive()->item(0)->setCheckState(Qt::Checked);
             pruefe(vorher && !d.teams()->item(0)->text().startsWith(QStringLiteral("⚠")) && d.geaendert().size() == 1 && d.geaendert()[0].aktive.size() == 2,
                    QStringLiteral("Aufstellung: Aktive in der Form des Formblatts, Grenzen geprüft, Änderung übernommen"));
+            // Ohne ESV von Hand: eintragen, ankreuzen, berichtigen
+            w.starter[0].aufstellung.clear();
+            AufstellungsDialog h(w, 1, 0);
+            const Aktiver neu{{"Nele", "Neu", "", ""}, "w", "GER", false};
+            Aktiver besser = neu;
+            besser.person.nachname = "Neumann";
+            const bool angelegt = h.aktive()->count() == 0 && h.aendere({}, neu).isEmpty() && !h.aendere({}, neu).isEmpty() && h.aktive()->count() == 1;
+            h.kreuzeAlleAn();
+            const bool geaendert = h.aendere("Neu, Nele", besser).isEmpty() && h.aktive()->item(0)->checkState() == Qt::Checked;
+            pruefe(angelegt && geaendert && h.stammaenderungen().size() == 2 && h.geaendert().size() == 1
+                       && h.geaendert()[0].aktive == std::vector<std::string>{"Neumann, Nele"},
+                   QStringLiteral("Aufstellung: Aktive von Hand eintragen, ankreuzen und berichtigen"));
         }
 
         // Nachmelder im Check-in: Startbuch aus der Starterliste der ESV, erst mit dem Speichern
