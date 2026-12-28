@@ -127,7 +127,7 @@ struct Wertungsgerichtslage {
     // Gerade Zahl vorgesehen, auch wenn `zulaessig` nichts sagt: zwei gleich große
     // Gruppen bei Formationen (TSO D 8.1.9) und absoluter Wertung (AJS).
     bool geradeVorgesehen = false;
-    bool wdsf = false; // WDSF-Turnier: Hinweise zur Zahl ohne Fundstellen der TSO
+    bool wdsf = false; // WDSF-Turnier: Hinweise zur Zahl ohne Fundstellen der TSO, keine Vereinsregel (D 8.3.3)
     std::vector<WrEintrag> wertungsrichter;
     std::vector<std::string> vereineDerStarter;
     std::vector<std::string> personenAktivAmTag; // Personenschlüssel aller Tanzenden des Tages (11.10)

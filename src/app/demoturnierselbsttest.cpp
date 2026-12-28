@@ -311,14 +311,19 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         w.regelwerk.wdsf = "2026";
         richter(wm, 0).verein = {"Belgium", "", ""}; // Land nur als Vereinsname
         richter(wm, 1).verein = {"TSC Beispiel", "TBW", "GER"};
+        richter(wm, 2).verein = richter(wm, 3).verein = richter(wm, 4).verein = {"Germany", "", ""}; // TSO D 8.3.3 gilt hier nicht
         const QString international = pruefseite(wm, "pruefung-wertungsgericht-wdsf");
         pruefe(turnier(wm).wertungsrichterIds.size() == 10 && !international.contains(QStringLiteral("Gerade Zahl"))
+                   && !international.contains(QStringLiteral("Vortrag")) && !international.contains(QStringLiteral("8.3.3"))
                    && international.count(QStringLiteral("<tr>")) == 10 && international.contains(zelle(laendername(QStringLiteral("BEL"))))
                    && international.contains(zelle(laendername(QStringLiteral("GER")))) && !international.contains(QStringLiteral("TSC Beispiel")),
                QStringLiteral("Prüfung vor dem Start: Formations-WM mit zehn Wertungsrichtern ohne Fehler, untereinander mit Land"));
         richter(hgrD, 0).verein = {"TSC Beispiel", "TBW", "GER"};
         richter(hgrD, 1).verein = {"Niederlande", "", "NED"};
         const QString national = pruefseite(hgrD, "pruefung-wertungsgericht-dtv");
+        pruefe(national.contains(QStringLiteral("<br>•&nbsp;Tango<br>•&nbsp;Slowfox<br>•&nbsp;Quickstep<br><br><b>")),
+               QStringLiteral("Prüfung vor dem Start: mehrere Tänze als Liste, Leerzeile vor dem Wertungsgericht"));
+        pruefseite(zehn, "pruefung-wertungsgericht-zehn-taenze");
         pruefe(national.contains(zelle(QStringLiteral("TSC Beispiel")) + QStringLiteral("<td style=\"padding-right:18px\"") + zelle(QStringLiteral("TBW")))
                    && national.count(laendername(QStringLiteral("NED"))) == 1,
                QStringLiteral("Prüfung vor dem Start: DTV-Turnier mit Verein und Landesverband, Ausland mit Nation"));

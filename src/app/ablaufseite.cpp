@@ -2753,19 +2753,30 @@ void AblaufSeite::fuellePruefung()
     for (int id : t->wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
             gericht.push_back(w);
-    QStringList taenze;
-    for (const auto &x : t->taenze)
-        taenze << anzeigeTanz(x).toHtmlEscaped();
-    // Die Zahl der gemeldeten Paare steht in der Überschrift.
-    m_pruefInfo->setText(tr("<p><b>Angesetzt:</b> %1 %2<br><b>Tänze:</b> %3<br>"
-                            "<b>Wertungsgericht (%4):</b> %5</p>")
-                             .arg(QDate::fromString(qs(t->datum), Qt::ISODate).isValid()
-                                      ? QDate::fromString(qs(t->datum), Qt::ISODate).toString(datumsmuster(QStringLiteral("dd.MM.yyyy")))
-                                      : qs(t->datum),
-                                  qs(t->uhrzeit))
-                             .arg(taenze.isEmpty() ? tr("–") : taenze.join(QStringLiteral(", ")))
-                             .arg(gericht.size())
-                             .arg(gericht.empty() ? tr("–") : QString())
+    const QDate tag = QDate::fromString(qs(t->datum), Qt::ISODate);
+    QString info = tr("<b>Angesetzt:</b> %1 %2")
+                       .arg((tag.isValid() ? tag.toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))) : qs(t->datum)).toHtmlEscaped(),
+                            qs(t->uhrzeit).toHtmlEscaped())
+                   + QStringLiteral("<br>");
+    if (t->taenze.size() == 1 && t->taenze.front() == "Vortrag") {
+        // „Vortrag“ steht nur in den Daten für „keine einzelnen Tänze“ (Formation u. a.):
+        // Dann sagt die Zeile, was getanzt wird, z. B. „Formation Latein“.
+        const QString art = anzeigeWettbewerbsart(t->wettbewerbsart), tanzart = anzeigeBezeichnung(qs(t->turnierart));
+        const bool nurTanzart = t->wettbewerbsart.empty() || t->wettbewerbsart == "Einzel";
+        info += tr("<b>Disziplin:</b> %1")
+                    .arg((nurTanzart ? tanzart : tanzart.isEmpty() || art.contains(tanzart) ? art : art + u' ' + tanzart).toHtmlEscaped());
+    } else if (t->taenze.size() > 1) { // mehrere untereinander
+        QString liste;
+        for (const auto &x : t->taenze)
+            liste += QStringLiteral("<br>•&nbsp;") + anzeigeTanz(x).toHtmlEscaped();
+        info += tr("<b>Tänze:</b> %1").arg(liste);
+    } else {
+        info += tr("<b>Tänze:</b> %1").arg(t->taenze.empty() ? tr("–") : anzeigeTanz(t->taenze.front()).toHtmlEscaped());
+    }
+    // Leerzeile vor dem Wertungsgericht. Die Zahl der gemeldeten Paare steht in der Überschrift.
+    info += QStringLiteral("<br><br>")
+            + tr("<b>Wertungsgericht (%1):</b> %2").arg(gericht.size()).arg(gericht.empty() ? tr("–") : QString());
+    m_pruefInfo->setText(QStringLiteral("<p>%1</p>").arg(info)
                          + (gericht.empty() ? QString() : gerichtstabelle(gericht, verbandDesTurniers(*t) == Verband::WDSF)));
     // Dürfen Equality-Paare starten (TSO 2027 Anhang 8)? Nur, wenn eines gemeldet ist.
     {

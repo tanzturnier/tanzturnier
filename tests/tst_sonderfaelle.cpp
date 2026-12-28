@@ -391,6 +391,11 @@ private slots:
         QVERIFY(pruefeWertungsgericht(l).empty());
         l.vereineDerStarter = {"X"};
         QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 1);
+        l.wdsf = true; // keine Vereinsregel, auch nicht bei dreien mit „Germany“ als Verein
+        l.wertungsrichter[2].verein = "X";
+        QVERIFY(pruefeWertungsgericht(l).empty());
+        l.wdsf = false;
+        l.wertungsrichter[2].verein = "V3";
         l.vereineDerStarter.clear();
         l.wertungsrichter[3].verein = "V3"; // zweites Doppel
         QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 1);

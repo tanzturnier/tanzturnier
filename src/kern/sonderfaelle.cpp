@@ -259,7 +259,10 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
             h.push_back(fehler(satz("Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)", w.kennung)));
     }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn
-    // kein Paar dieses Vereins startet; sonst je Verein höchstens einer.
+    // kein Paar dieses Vereins startet; sonst je Verein höchstens einer. Die WDSF
+    // kennt keine Vereinsregel, dort steht oft das Land als Verein.
+    if (lage.wdsf)
+        return h;
     int doppelte = 0;
     for (const auto &[verein, anzahl] : jeVerein) {
         if (anzahl < 2)
