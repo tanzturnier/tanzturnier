@@ -707,6 +707,7 @@ QWidget *AblaufSeite::bauePruefung()
     connect(m_kombiKnopf, &QPushButton::clicked, this, [this] { kombinieren(); });
     connect(m_kombiLoesen, &QPushButton::clicked, this, [this] { kombinationLoesen(); });
     l->addWidget(m_pruefInfo);
+    l->addSpacing(m_pruefInfo->fontMetrics().lineSpacing()); // Leerzeile nach dem Wertungsgericht
     l->addLayout(form);
     l->addWidget(m_genehmigungBox);
     l->addWidget(m_kombiBox);
@@ -2757,7 +2758,7 @@ void AblaufSeite::fuellePruefung()
     QString info = tr("<b>Angesetzt:</b> %1 %2")
                        .arg((tag.isValid() ? tag.toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))) : qs(t->datum)).toHtmlEscaped(),
                             qs(t->uhrzeit).toHtmlEscaped())
-                   + QStringLiteral("<br>");
+                   + QStringLiteral("<br><br>");
     if (t->taenze.size() == 1 && t->taenze.front() == "Vortrag") {
         // „Vortrag“ steht nur in den Daten für „keine einzelnen Tänze“ (Formation u. a.):
         // Dann sagt die Zeile, was getanzt wird, z. B. „Formation Latein“.
@@ -2773,7 +2774,7 @@ void AblaufSeite::fuellePruefung()
     } else {
         info += tr("<b>Tänze:</b> %1").arg(t->taenze.empty() ? tr("–") : anzeigeTanz(t->taenze.front()).toHtmlEscaped());
     }
-    // Leerzeile vor dem Wertungsgericht. Die Zahl der gemeldeten Paare steht in der Überschrift.
+    // Leerzeile auch vor dem Wertungsgericht (dahinter: bauePruefung). Die Zahl der gemeldeten Paare steht in der Überschrift.
     info += QStringLiteral("<br><br>")
             + tr("<b>Wertungsgericht (%1):</b> %2").arg(gericht.size()).arg(gericht.empty() ? tr("–") : QString());
     m_pruefInfo->setText(QStringLiteral("<p>%1</p>").arg(info)
