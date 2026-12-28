@@ -284,8 +284,8 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         v.datumVon = v.datumBis = "2027-03-14";
         Starter bekannt;
         bekannt.id = 1;
-        bekannt.partner = {"Max", "Muster", {}, {}};
-        bekannt.partnerin = {"Erika", "Beispiel", {}, {}};
+        bekannt.partner = {"Max", "Muster", {}, "10000501"};
+        bekannt.partnerin = {"Erika", "Beispiel", {}, "10001501"};
         v.starter.push_back(bekannt);
         Turnier t;
         t.id = 4;
