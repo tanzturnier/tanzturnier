@@ -137,7 +137,7 @@ Quelle: Q-REQ. „Alle“ = alle Turnierarten, sofern nichts anderes steht. Das 
 - 7.15 gilt nicht für AJS: Dort zeigt das Gerät nach dem Handbuch nur die laufende Gruppe.
 - 7.18: Bei WDSF-Turnieren sperrt eine falsche Kreuzzahl, bei DTV-Turnieren warnt sie nur (Entscheidung 2026-12-26).
 - Seit 2026-12-26 dazu: 3.14 Prüfsummenbeleg, 7.7 und 7.17 Merkpunkte, 7.21 fehlendes Paar melden.
-- Offen: 7.5 qualifizierte digitale Signatur, 7.20 mehrere Letzte direkt am Gerät.
+- Offen: 7.5 qualifizierte digitale Signatur.
 - Aus dem Chairpersons’ Handbook 4.1 umgesetzt: Komponente groß, Hinweis „nur Presentation“, Countdown mit roten letzten 15 Sekunden, Bestätigen erst mit allen Paaren. Offen: Der Turnierrechner schaltet die Gruppen nicht zentral weiter.
 
 ## Prüfsumme (Scoring checksum)

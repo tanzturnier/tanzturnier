@@ -19,7 +19,43 @@ def umgebung():
     return e
 
 
-class Pruefstand:
+class Zeilenprozess:
+    """Ein Programm, das je JSON-Zeile auf der Eingabe eine JSON-Zeile ausgibt."""
+
+    def __init__(self, aufruf, protokoll, umgebungsvariablen):
+        self.fehlerdatei = open(protokoll, "w")
+        self.lauf = subprocess.Popen(aufruf, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=self.fehlerdatei, env=umgebungsvariablen, text=True, encoding="utf-8")
+
+    def sende(self, inhalt):
+        self.lauf.stdin.write(json.dumps(inhalt) + "\n")
+        self.lauf.stdin.flush()
+        zeile = self.lauf.stdout.readline()
+        if not zeile:
+            self.fehlerdatei.flush()
+            with open(self.fehlerdatei.name, encoding="utf-8", errors="replace") as d:
+                raise RuntimeError("Das Programm ist beendet bei „%s“:\n%s" % (inhalt.get("befehl", ""), d.read()[-2000:]))
+        return json.loads(zeile)
+
+    def roh(self, befehl, wert="", **mehr):
+        return self.sende({"befehl": befehl, "wert": wert, **mehr})
+
+    def tu(self, befehl, wert="", **mehr):
+        antwort = self.roh(befehl, wert, **mehr)
+        assert "fehler" not in antwort, "%s %s: %s" % (befehl, wert, antwort["fehler"])
+        return antwort
+
+    def beende(self):
+        self.lauf.stdin.close()
+        try:
+            self.lauf.wait(20)
+        except subprocess.TimeoutExpired:
+            self.lauf.kill()
+            self.lauf.wait()
+        self.fehlerdatei.close()
+
+
+class Pruefstand(Zeilenprozess):
     def __init__(self, ordner, schirme=1):
         self.ordner = ordner
         self.nummer = 0
@@ -31,25 +67,8 @@ class Pruefstand:
                 json.dump({"screens": [{"name": "Schirm %d" % (i + 1), "x": 1920 * i, "y": 0, "width": 1920, "height": 1080}
                                        for i in range(schirme)]}, d)
             e["QT_QPA_PLATFORM"] = "offscreen:configfile=" + plan
-        self.fehlerdatei = open(os.path.join(ordner, "programm.log"), "w")
-        self.lauf = subprocess.Popen([programm(), "--video-pruefstand"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=self.fehlerdatei, env=e, text=True, encoding="utf-8")
+        super().__init__([programm(), "--video-pruefstand"], os.path.join(ordner, "programm.log"), e)
         self.basis = None
-
-    def roh(self, befehl, wert="", **mehr):
-        self.lauf.stdin.write(json.dumps({"befehl": befehl, "wert": wert, **mehr}) + "\n")
-        self.lauf.stdin.flush()
-        zeile = self.lauf.stdout.readline()
-        if not zeile:
-            self.fehlerdatei.flush()
-            with open(self.fehlerdatei.name, encoding="utf-8", errors="replace") as d:
-                raise RuntimeError("Das Programm ist beendet bei „%s“:\n%s" % (befehl, d.read()[-2000:]))
-        return json.loads(zeile)
-
-    def tu(self, befehl, wert="", **mehr):
-        antwort = self.roh(befehl, wert, **mehr)
-        assert "fehler" not in antwort, "%s %s: %s" % (befehl, wert, antwort["fehler"])
-        return antwort
 
     def stand(self):
         return self.tu("stand")
@@ -75,11 +94,3 @@ class Pruefstand:
         antwort = self.tu("fernsteuerung")
         self.adressen = antwort["adressen"]
         return antwort
-
-    def beende(self):
-        self.lauf.stdin.close()
-        try:
-            self.lauf.wait(20)
-        except subprocess.TimeoutExpired:
-            self.lauf.kill()
-        self.fehlerdatei.close()

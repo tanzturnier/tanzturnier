@@ -25,7 +25,7 @@
   - WDSF: Rundentabellen für alle Paarformen und Ten Dance sind gebaut (2026-12-24, `wdsf-regeln-abgleich.md` N8). Offen: automatische Freilose nach der Weltrangliste, vier Tänze in frühen Runden über 60 Paaren, Bestätigung der Ten-Dance-Ableitung ab 33 Paaren. Redance entfällt seit 2026.
   - DTV-Sternchenpaare über denselben Freilos-Baustein: hängt am vorigen Punkt.
   - AJS (Absolute Judging System): die Datei `Overview_WDSF_Judging_Systems_2026` ist leer (0 Byte); es fehlen das AJS-Regelwerk (Kriterien, Gewichte, Trimmed Mean, Panelaufteilung) und Beispielrechnungen.
-  - Formation: umgesetzt 2026-12-24 für DTV und WDSF; Annahmen F-A1 bis F-A20 und F-W1 bis F-W9 in `wettbewerbsarten/formation.md`. Aufstellung mit Ersatz je Runde seit 2026-12-28 auch bei der WDSF und von Hand (Abschnitt 12 dort). Offen: ESV-Darstellung (PSR/RSR), schriftliche Vorgaben der WDSF zu Toleranz und Rundengrößen bei Formationen.
+  - Formation: umgesetzt 2026-12-24 für DTV und WDSF; Annahmen F-A1 bis F-A20 und F-W1 bis F-W9 in `wettbewerbsarten/formation.md`. Aufstellung mit Ersatz je Runde seit 2026-12-28 auch bei der WDSF und von Hand (Abschnitt 12 dort). Offen: Ergebnis an die ESV senden (kein Schlüssel für „Formation“, kein Kürzel für „Vortrag“, Szenario `@dtv-1.6.3`), ESV-Darstellung (PSR/RSR), schriftliche Vorgaben der WDSF zu Toleranz und Rundengrößen bei Formationen.
   - Mannschaft: fehlen TSO-Abschnitte in prüfbarer Form samt ESV-Darstellung und Beispieldaten.
   - Kombinierte Turniere: umgesetzt 2026-12-21 (TSO 2027 F I 6.1/6.2, 7.1.10; AP1.20–AP1.27). Offen: ein ESV-Beispiel für `kombiniertMit`, die Form ist angenommen (AP1.23).
   - Solo, Synchro, Choreographic: WDSF-Dokumente liegen vor, aber ohne DTV-Gegenstück und ohne Wertungsbeispiele; nicht begonnen.

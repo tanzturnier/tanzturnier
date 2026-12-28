@@ -68,7 +68,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 7.14 | The adjudicator is identified by name, the competition is shown | Implemented |
 | 7.15 | Return to earlier heats of the same dance | Implemented. With the absolute judging system only the current heat is shown |
 | 7.16 | Show number of couples and number of qualifying couples | Implemented |
-| 7.17 | Remember points | Long press on a number, up to three points for each dance |
+| 7.17 | Remember points | Tap on the three circles below a number, up to three points for each dance |
 | 7.18 | Next dance only with the correct number of couples | Device and computer reject a different number at WDSF competitions |
 | 7.19 | Duplicate places in the final are shown as an error or blocked | Blocked |
 | 7.20 | Several couples in last place if two or more stop dancing | The adjudicator can give the last place to several couples on the device, after a confirmation. The result is calculated when the scrutineer has marked these couples |

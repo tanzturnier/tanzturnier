@@ -102,6 +102,20 @@ QJsonObject teilnehmerGanz(int id)
 
 HttpAntwort WdsfAttrappe::antwort(const QByteArray &typ, const QByteArray &inhalt) const
 {
+    if (listen.contains(typ))
+        return HttpAntwort("application/vnd.worlddancesport." + typ + "+json", json(listen.value(typ)));
+    if (!wettbewerbsangaben.isEmpty() && (typ == "competition" || typ == "competitions")) {
+        const auto mit = [this](QJsonObject o) {
+            for (auto e = wettbewerbsangaben.begin(); e != wettbewerbsangaben.end(); ++e)
+                o[e.key()] = e.value();
+            return o;
+        };
+        const QJsonDocument d = QJsonDocument::fromJson(inhalt);
+        QJsonArray l;
+        for (const QJsonValue &w : d.array())
+            l << mit(w.toObject());
+        return HttpAntwort("application/vnd.worlddancesport." + typ + "+json", d.isArray() ? json(l) : json(mit(d.object())));
+    }
     return HttpAntwort("application/vnd.worlddancesport." + typ + "+json", inhalt);
 }
 

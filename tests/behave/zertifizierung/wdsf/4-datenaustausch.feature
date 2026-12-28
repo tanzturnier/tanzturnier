@@ -1,0 +1,58 @@
+# language: de
+@wdsf
+Funktionalität: WDSF 4 – Datenaustausch
+  Gegenüber steht die nachgebaute WDSF-API (wdsf_testserver), nie die echte.
+
+  @wdsf-4.1
+  Szenario: Das Token wird an der API geprüft
+    Wenn ich das Token der WDSF eintrage und prüfe
+    Dann nimmt die WDSF das Token an
+
+  @wdsf-4.1
+  Szenario: Ein falsches Token wird gemeldet
+    Wenn ich ein falsches Token der WDSF eintrage und prüfe
+    Dann nimmt die WDSF das Token nicht an
+
+  @wdsf-4.1
+  Szenario: Das Ergebnis geht mit allen Runden und Einzelwertungen an die WDSF
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Wenn ich das Ergebnis an die WDSF sende
+    Dann hat die WDSF für alle 8 Paare Platz, Runden und jede Einzelwertung
+    Und ohne Bestätigung ließ sich nichts senden
+
+  @wdsf-4.1
+  Szenario: Lehnt die WDSF ein Paar ab, nennt das Programm es und sendet die übrigen
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Und die WDSF kennt Startnummer 13 nicht
+    Wenn ich das Ergebnis an die WDSF sende
+    Dann sind 7 Paare gesendet, und das Programm nennt Startnummer 13
+
+  @wdsf-4.1
+  Szenario: Darf das Token nicht schreiben, bleibt das Ergebnis offen
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Und das Token darf bei der WDSF nur lesen
+    Wenn ich das Ergebnis an die WDSF sende
+    Dann ist kein Paar gesendet, und das Programm nennt den Grund
+
+  @wdsf-4.1 @offen
+  Szenario: Der Upload ist im ausgelieferten Programm freigeschaltet
+    Abgeschaltet, bis ein Testzugang der WDSF vorliegt und der Upload dort erprobt ist.
+    Dann bietet das Programm „Ergebnis an die WDSF senden“ an
+
+  @wdsf-4.2
+  Szenario: Ergebnis als HTML
+    Angenommen ein gelaufenes WDSF-Turnier mit 8 Paaren
+    Wenn ich das Ergebnis auf Englisch als HTML ausgebe
+    Dann nennen die Seiten alle 8 Paare mit Platz
+
+  @wdsf-4.3
+  Szenario: Fehlende Paare gehen mit ihrem Status an die WDSF
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist, Startnummer 17 fehlte entschuldigt und Startnummer 18 unentschuldigt
+    Wenn ich das Ergebnis an die WDSF sende
+    Dann führt die WDSF Startnummer 17 als „Excused“
+    Und die WDSF führt Startnummer 18 als „Noshow“
+
+  @wdsf-4.3 @offen
+  Szenario: Fehlende Paare werden aus dem ausgelieferten Programm gemeldet
+    Teil des Uploads und mit ihm abgeschaltet, siehe 4.1.
+    Dann bietet das Programm „Ergebnis an die WDSF senden“ an

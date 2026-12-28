@@ -1,0 +1,947 @@
+#include "zertifizierungspruefstand.h"
+
+#include "ablaufseite.h"
+#include "ajsdialog.h"
+#include "aufstellungsdialog.h"
+#include "chairfreigabe.h"
+#include "checkin.h"
+#include "digiseite.h"
+#include "druckoptionen.h"
+#include "esvausfaelle.h"
+#include "esvlizenzen.h"
+#include "esvveranstaltung.h"
+#include "esvzugang.h"
+#include "exportdialoge.h"
+#include "hauptfenster.h"
+#include "netzbetrieb.h"
+#include "netzdialoge.h"
+#include "ordner.h"
+#include "runden.h"
+#include "seiten.h"
+#include "sprache.h"
+#include "stammseiten.h"
+#include "turnierfenster.h"
+#include "vorschau.h"
+#include "wdsfdialog.h"
+#include "wdsfhochladen.h"
+#include "wdsfrangliste.h"
+#include "wdsfveranstaltung.h"
+
+#include "daten/chairkennwort.h"
+#include "daten/sicherung.h"
+#include "daten/speicher.h"
+#include "daten/wdsfpruefsumme.h"
+#include "druck/druck.h"
+#include "esv/esv.h"
+#include "esv/esvbestand.h"
+#include "esv/esvimport.h"
+#include "html/htmlexport.h"
+#include "kern/ablauf.h"
+#include "kern/aufstellung.h"
+#include "kern/auswertung.h"
+#include "kern/kombiniert.h"
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
+#include "kern/startbuch.h"
+#include "kern/stichrunde.h"
+#include "netz/ankuendigung.h"
+#include "server/webserver.h"
+#include "upload/zugangsdaten.h"
+#include "wdsf/wdsfupload.h"
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QHeaderView>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSettings>
+#include <QTableWidget>
+#include <QTemporaryDir>
+#include <QScopeGuard>
+#include <QTimer>
+#include <QTreeWidget>
+
+#include <functional>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <thread>
+
+namespace tz {
+
+namespace {
+
+QString q(const std::string &s) { return QString::fromStdString(s); }
+
+QJsonArray liste(const QStringList &l) { return QJsonArray::fromStringList(l); }
+
+template <class T> QJsonArray zahlen(const T &l)
+{
+    QJsonArray a;
+    for (const auto &x : l)
+        a << static_cast<int>(x);
+    return a;
+}
+
+
+std::vector<std::string> folge(const QJsonValue &w)
+{
+    std::vector<std::string> a;
+    for (const QJsonValue &x : w.toArray())
+        a.push_back(x.toString().toStdString());
+    return a;
+}
+
+struct Ablehnung : std::runtime_error {
+    explicit Ablehnung(const QString &t) : std::runtime_error(t.toStdString()) {}
+};
+
+bool warte(const std::function<bool()> &fertig, int ms = 15000)
+{
+    QElapsedTimer uhr;
+    uhr.start();
+    while (!fertig() && uhr.elapsed() < ms)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    return fertig();
+}
+
+// Ein Druckstück als Daten: was auf dem Papier steht, ohne PDF zu lesen.
+QJsonObject json(const Dokument &d)
+{
+    const auto paare = [](const QList<QPair<QString, QString>> &l) {
+        QJsonArray a;
+        for (const auto &p : l)
+            a << QJsonArray{p.first, p.second};
+        return a;
+    };
+    const auto tabelle = [](const QList<QStringList> &l) {
+        QJsonArray a;
+        for (const QStringList &z : l)
+            a << liste(z);
+        return a;
+    };
+    QJsonArray abschnitte, zettel;
+    for (const Abschnitt &a : d.abschnitte) {
+        QStringList spalten;
+        for (const Spalte &s : a.spalten)
+            spalten << s.titel;
+        QList<QStringList> zeilen;
+        for (const Zeile &z : a.zeilen)
+            zeilen << z.zellen;
+        abschnitte << QJsonObject{{"ueberschrift", a.ueberschrift}, {"kopfzeilen", liste(a.kopfzeilen)}, {"spalten", liste(spalten)},
+                                  {"zeilen", tabelle(zeilen)}, {"hinweise", liste(a.hinweise)}, {"unterschriften", liste(a.unterschriften)},
+                                  {"unterschriebeneStriche", static_cast<int>(a.unterschriftStriche.size())}, {"neueSeite", a.neueSeite}};
+    }
+    for (const WrZettel &z : d.zettel)
+        zettel << QJsonObject{{"kennzeile", z.kennzeile}, {"runde", z.runde}, {"nummern", liste(z.nummern)}, {"taenze", liste(z.taenze)},
+                              {"kuerzel", z.kuerzel}, {"name", z.name}, {"vorgabe", z.vorgabe}, {"gruppen", tabelle(z.gruppen)},
+                              {"eintraege", tabelle(z.eintraege)}, {"hinweis", z.hinweis}};
+    return {{"liste", d.liste}, {"titel", d.titel}, {"turnier", d.turnier}, {"runde", d.runde}, {"druckfehler", d.fehler},
+            {"angaben", paare(d.angabenLinks + d.angabenRechts)}, {"abschnitte", abschnitte}, {"zettel", zettel}};
+}
+
+class Zertifizierungspruefstand : public QObject {
+public:
+    Zertifizierungspruefstand()
+    {
+        setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+        QDir().mkpath(m_ordner.filePath(QStringLiteral("veranstaltungen")));
+        setzeEsvBestandDatei(m_ordner.filePath(QStringLiteral("bestand.tze")));
+        const auto frage = [this](const QString &titel, const QString &text) { return antworte(titel, text); };
+        exportErsatz().rueckfrage = frage;
+        exportErsatz().lizenz = [](const QDate &) {
+            return Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("Prüfstand"), {QStringLiteral("dtv"), QStringLiteral("wdsf")}, QDate(2026, 1, 1), {}}};
+        };
+        leitungslizenzErsatz() = [this](const QString &t) { merke(QStringLiteral("Lizenz"), t); };
+        chairKennwortErsatz() = [this](const QString &t) {
+            merke(QStringLiteral("Kennwort"), t);
+            return m_kennwoerter.isEmpty() ? QString() : m_kennwoerter.takeFirst();
+        };
+        druckoptionenAbfangen() = [this](QDialog &d) {
+            // Absolute Wertung: Aus dem Ergebnis der Runde entsteht die nächste mit der vorgeschlagenen Zahl der Paare.
+            if (antworte(QStringLiteral("Dialog"), d.windowTitle()) && qobject_cast<AjsRundenDialog *>(&d))
+                for (auto *k : d.findChildren<QPushButton *>())
+                    if (k->text().startsWith(QStringLiteral("Folgerunde anlegen")) && k->isEnabled()) {
+                        k->click();
+                        return true;
+                    }
+            return false;
+        };
+        qApp->installEventFilter(this);
+        m_fenster.show();
+        m_fenster.setzeVeranstaltungsordner(m_ordner.filePath(QStringLiteral("veranstaltungen")), false);
+        befehle();
+    }
+
+    QJsonObject fuehreAus(const QJsonObject &o)
+    {
+        const QString name = o["befehl"].toString();
+        const auto b = m_befehle.find(name);
+        if (b == m_befehle.end())
+            return {{"fehler", QStringLiteral("unbekannter Befehl „%1“").arg(name)}};
+        m_fragen = {};
+        try {
+            QJsonObject aus = b->second(o);
+            QCoreApplication::processEvents();
+            aus["fragen"] = m_fragen;
+            return aus;
+        } catch (const Ablehnung &e) {
+            return {{"fehler", QString::fromStdString(e.what())}, {"fragen", m_fragen}};
+        }
+    }
+
+protected:
+    // Kein Meldungsfenster hält den Prüfstand an: Text merken, dann wie angesagt antworten.
+    bool eventFilter(QObject *ziel, QEvent *e) override
+    {
+        if (e->type() == QEvent::Show)
+            if (auto *box = qobject_cast<QMessageBox *>(ziel); box && !box->property("gesehen").toBool()) {
+                box->setProperty("gesehen", true);
+                QTimer::singleShot(0, box, [this, box] {
+                    const bool ja = antworte(box->windowTitle(), box->text() + QLatin1Char(' ') + box->informativeText());
+                    QAbstractButton *knopf = nullptr;
+                    for (QAbstractButton *k : box->buttons()) {
+                        const auto rolle = box->buttonRole(k);
+                        const bool zustimmend = rolle == QMessageBox::YesRole || rolle == QMessageBox::AcceptRole || rolle == QMessageBox::DestructiveRole;
+                        if (zustimmend == ja)
+                            knopf = k;
+                    }
+                    knopf ? knopf->click() : box->reject();
+                });
+            }
+        // Alle anderen Fragen: wie Eingabetaste, sonst Abbrechen. Kein Dialog darf den Prüfstand anhalten.
+        if (auto *d = qobject_cast<QDialog *>(ziel); d && e->type() == QEvent::Show && !qobject_cast<QMessageBox *>(ziel) && !d->property("gesehen").toBool()) {
+            d->setProperty("gesehen", true);
+            QTimer::singleShot(0, d, [this, d] {
+                if (!d->isModal())
+                    return;
+                if (auto *a = qobject_cast<EsvAusfallDialog *>(d)) {
+                    merke(QStringLiteral("Dialog"), d->windowTitle());
+                    a->sendeKnopf()->click();
+                    warte([&] { return !a->laeuft(); });
+                    return a->reject();
+                }
+                const bool ja = antworte(QStringLiteral("Dialog"), d->windowTitle());
+                auto *knoepfe = d->findChild<QDialogButtonBox *>();
+                QPushButton *ok = knoepfe ? knoepfe->button(QDialogButtonBox::Ok) : nullptr;
+                ja && ok && ok->isEnabled() ? ok->click() : d->reject();
+            });
+        }
+        return QObject::eventFilter(ziel, e);
+    }
+
+private:
+    using Befehl = std::function<QJsonObject(const QJsonObject &)>;
+
+    void merke(const QString &titel, const QString &text) { m_fragen << QString(titel + QStringLiteral(": ") + text); }
+    bool antworte(const QString &titel, const QString &text)
+    {
+        merke(titel, text);
+        return m_antworten.isEmpty() ? m_vorgabe : m_antworten.takeFirst().toBool();
+    }
+    static void verlange(bool ok, const QString &sonst)
+    {
+        if (!ok)
+            throw Ablehnung(sonst);
+    }
+
+    Veranstaltung &v() { return m_fenster.bearbeitbareVeranstaltung(); }
+    int index(const QJsonObject &o)
+    {
+        const int i = o["turnier"].toInt();
+        verlange(i >= 0 && i < static_cast<int>(v().turniere.size()), QStringLiteral("kein Turnier %1").arg(i));
+        return i;
+    }
+    Turnier &turnier(const QJsonObject &o) { return v().turniere[static_cast<std::size_t>(index(o))]; }
+    int runde(const QJsonObject &o)
+    {
+        const int r = o["runde"].toInt();
+        verlange(r >= 0 && r < static_cast<int>(turnier(o).runden.size()), QStringLiteral("keine Runde %1").arg(r));
+        return r;
+    }
+
+    TurnierFenster &fenster(const QJsonObject &o)
+    {
+        TurnierFenster *f = m_fenster.oeffneTurnierfenster(index(o));
+        verlange(f, QStringLiteral("Turnierfenster öffnet nicht"));
+        AblaufSeite *a = f->ablauf();
+        a->setzeRueckfrage([this](const QString &t, const QString &x) { return antworte(t, x); });
+        a->setzeMeldung([this](const QString &t, const QString &x) { merke(t, x); });
+        a->setzeTexteingabe([this](const QString &t, const QString &x) {
+            merke(t, x);
+            return m_eingaben.isEmpty() ? QStringLiteral("Prüfstand") : m_eingaben.takeFirst();
+        });
+        f->runden()->setzeRueckfrage([this](const QString &t, const QString &x) { return antworte(t, x); });
+        return *f;
+    }
+    QJsonObject ablaufstand(const QJsonObject &o, bool ok)
+    {
+        const Turnier &t = turnier(o);
+        AblaufSeite *a = fenster(o).ablauf();
+        QStringList unterlagen, wahl;
+        for (const auto &u : a->unterlagen())
+            unterlagen << u.name;
+        for (int i = 0; i < a->eingabeart()->count(); ++i)
+            wahl << a->eingabeart()->itemText(i);
+        QJsonArray vermerke;
+        for (const auto &x : t.ablauf.vermerke)
+            vermerke << QJsonObject{{"art", q(x.art)}, {"text", q(x.text)}};
+        return {{"ok", ok}, {"schritt", QString::fromUtf8(schrittName(t.ablauf.schritt))}, {"runde", t.ablauf.runde},
+                {"gesperrt", a->statusZeile()->toolTip()}, {"hinweise", a->hinweise()->text()}, {"warnung", a->startwarnung()->text()},
+                {"unterlagen", liste(unterlagen)}, {"eingabearten", liste(wahl)}, {"vermerke", vermerke}};
+    }
+
+    void setzeVeranstaltung(const Veranstaltung &neu)
+    {
+        m_fenster.schliesseTurnierfenster();
+        m_fenster.schliesseDatei();
+        sperreChairFreigaben();
+        m_fenster.setzeVeranstaltung(neu);
+    }
+
+    void befehle()
+    {
+        befehleGrund();
+        befehleAblauf();
+        befehleEsv();
+        befehleWdsf();
+        befehleDigi();
+    }
+
+    void befehleGrund()
+    {
+        m_befehle["stand"] = [this](const QJsonObject &) { return QJsonObject{{"veranstaltung", nachJson(v())}}; };
+        m_befehle["laden"] = [this](const QJsonObject &o) {
+            Veranstaltung neu;
+            QString fehler;
+            verlange(ausJson(o["veranstaltung"].toObject(), neu, &fehler), fehler);
+            setzeVeranstaltung(neu);
+            return QJsonObject{};
+        };
+        // Vorab: „antworten“ auf die nächsten Rückfragen (danach gilt „vorgabe“), „eingaben“ und „kennwoerter“ für die nächsten Eingaben.
+        m_befehle["antworten"] = [this](const QJsonObject &o) {
+            m_antworten = o["antworten"].toArray().toVariantList();
+            m_vorgabe = o["vorgabe"].toBool();
+            m_eingaben = o["eingaben"].toVariant().toStringList();
+            m_kennwoerter = o["kennwoerter"].toVariant().toStringList();
+            return QJsonObject{};
+        };
+        m_befehle["druck"] = [this](const QJsonObject &o) {
+            Druckauftrag a;
+            const auto &katalog = listenkatalog();
+            const auto e = std::find_if(katalog.begin(), katalog.end(), [&](const Listeneintrag &x) { return x.kennung == o["liste"].toString(); });
+            if (e == katalog.end()) {
+                QStringList alle;
+                for (const Listeneintrag &x : katalog)
+                    alle << x.kennung;
+                throw Ablehnung(QStringLiteral("keine Liste „%1“: %2").arg(o["liste"].toString(), alle.join(QStringLiteral(", "))));
+            }
+            a.liste = e->liste;
+            a.turnierIndex = o["turnier"].toInt();
+            a.rundenIndex = o["runde"].toInt(-1);
+            a.nachGruppen = o["nachGruppen"].toBool();
+            a.sprache = o["sprache"].toString() == QLatin1String("en") ? DruckSprache::Englisch : DruckSprache::Deutsch;
+            return json(erzeuge(v(), a));
+        };
+        m_befehle["listen"] = [](const QJsonObject &) {
+            QJsonArray a;
+            for (const Listeneintrag &x : listenkatalog())
+                a << QJsonObject{{"kennung", x.kennung}, {"name", x.name}, {"ebene", static_cast<int>(x.ebene)}};
+            return QJsonObject{{"listen", a}};
+        };
+        m_befehle["html"] = [this](const QJsonObject &o) {
+            HtmlExportOptionen w;
+            w.sprache = o["sprache"].toString() == QLatin1String("en") ? HtmlSprache::Englisch : HtmlSprache::Deutsch;
+            const HtmlExportErgebnis e = exportiereHtml(v(), o["ordner"].toString(), w);
+            verlange(e.ok, e.fehler.join(QLatin1Char('\n')));
+            return QJsonObject{{"dateien", liste(e.dateien)}};
+        };
+        m_befehle["sprache"] = [this](const QJsonObject &o) {
+            verlange(englischVerfuegbar(), QStringLiteral("Englisch nicht verfügbar"));
+            const Oberflaechensprache vorher = aktiveSprache();
+            richteSpracheEin(o["wert"].toString() == QLatin1String("en") ? Oberflaechensprache::Englisch : Oberflaechensprache::Deutsch);
+            Hauptfenster neu; // die Oberfläche übersetzt sich beim Aufbau, wie nach dem Wechsel im Programm
+            neu.setzeVeranstaltung(v());
+            QStringList t;
+            for (const QAction *a : neu.findChildren<QAction *>())
+                t << a->text().remove(QLatin1Char('&'));
+            for (const QAbstractButton *b : neu.findChildren<QAbstractButton *>())
+                t << b->text().remove(QLatin1Char('&'));
+            TurnierFenster *f = neu.oeffneTurnierfenster(0);
+            for (const QLabel *l : f->findChildren<QLabel *>())
+                t << l->text();
+            for (const QAbstractButton *b : f->findChildren<QAbstractButton *>())
+                t << b->text().remove(QLatin1Char('&'));
+            neu.schliesseTurnierfenster();
+            richteSpracheEin(vorher);
+            t.removeAll(QString());
+            t.removeDuplicates();
+            return QJsonObject{{"texte", liste(t)}};
+        };
+        m_befehle["ergebnis"] = [this](const QJsonObject &o) {
+            const Turnier &t = turnier(o);
+            QJsonArray zeilen;
+            for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regelnDesTurniers(v(), t)).zeilen)
+                zeilen << QJsonObject{{"startnummer", z.startnummer}, {"platz", q(platzText(z.platz))}, {"von", z.platz.von}, {"bis", z.platz.bis},
+                                      {"disqualifiziert", z.status == Ergebnisstatus::Disqualifiziert}, {"letzteRunde", z.letzteRunde}};
+            return QJsonObject{{"zeilen", zeilen}};
+        };
+        m_befehle["kennwort"] = [this](const QJsonObject &o) {
+            const QString tun = o["tun"].toString(), w = o["wert"].toString();
+            if (tun == QLatin1String("setzen")) {
+                sperreChairFreigaben();
+                return QJsonObject{{"ok", setzeChairKennwort(v(), w)}};
+            }
+            return QJsonObject{{"ok", pruefeChairKennwort(v(), w)}, {"gesetzt", hatChairKennwort(v())}};
+        };
+        m_befehle["speichern"] = [this](const QJsonObject &o) {
+            QString fehler;
+            verlange(tz::speichere(v(), o["pfad"].toString(), &fehler), fehler);
+            return QJsonObject{};
+        };
+        m_befehle["oeffnen"] = [this](const QJsonObject &o) {
+            QString fehler;
+            m_fenster.schliesseTurnierfenster();
+            m_fenster.schliesseDatei();
+            verlange(m_fenster.oeffneVeranstaltungsdatei(o["pfad"].toString(), &fehler), fehler);
+            return QJsonObject{{"pfad", m_fenster.pfad()}};
+        };
+        m_befehle["sicherungen"] = [this](const QJsonObject &) {
+            QJsonArray a;
+            for (const Sicherungseintrag &e : sicherungen(m_fenster.pfad()))
+                a << QJsonObject{{"pfad", e.pfad}, {"anlass", anlassKennung(e.anlass)}, {"lesbar", e.lesbar}, {"runden", e.runden}};
+            return QJsonObject{{"sicherungen", a}};
+        };
+        m_befehle["sichern"] = [this](const QJsonObject &o) {
+            Sicherungseinstellungen e;
+            e.zweitesZiel = o["zweitesZiel"].toString();
+            const Sicherungsergebnis r = legeSicherungAn(v(), m_fenster.pfad(), Sicherungsanlass::VonHand, e);
+            verlange(r.ok, r.fehler);
+            return QJsonObject{{"pfad", r.pfad}, {"zweitFehler", r.zweitFehler}};
+        };
+        m_befehle["wiederherstellen"] = [this](const QJsonObject &o) {
+            Veranstaltung neu;
+            QString vor, fehler;
+            verlange(stelleSicherungWiederHer(o["pfad"].toString(), m_fenster.pfad(), v(), {}, &neu, &vor, &fehler), fehler);
+            return QJsonObject{{"vorSicherung", vor}, {"veranstaltung", nachJson(neu)}};
+        };
+        m_befehle["ablegen"] = [this](const QJsonObject &o) { // in den Veranstaltungsordner
+            const QString pfad = ordner::freierPfadFuer(m_fenster.veranstaltungsordner(), o["name"].toString());
+            QString fehler;
+            verlange(ordner::speichereNeu(v(), pfad, &fehler), fehler);
+            return QJsonObject{{"pfad", pfad}};
+        };
+        m_befehle["nachbartage"] = [this](const QJsonObject &o) {
+            const auto tag = [&](const char *k) { return QDate::fromString(o[QLatin1String(k)].toString(), Qt::ISODate); };
+            return QJsonObject{{"warnung", liste(ordner::anNachbartagen(ordner::liste(m_fenster.veranstaltungsordner()), tag("von"), tag("bis")))}};
+        };
+        // Mehrplatz: ein zweites Hauptfenster als Arbeitsplatz, gefunden über das In-Speicher-Netz, verbunden über TLS auf localhost.
+        m_befehle["arbeitsplatz"] = [this](const QJsonObject &o) {
+            if (o["tun"].toString() == QLatin1String("trennen")) {
+                m_arbeitsplatz.reset();
+                m_fenster.netz()->beenden(false);
+                m_fenster.netz()->setzeBetrieb(nullptr);
+                m_netz.reset();
+                return QJsonObject{};
+            }
+            if (!m_arbeitsplatz) {
+                m_netz = std::make_unique<netz::Speichernetz>();
+                m_arbeitsplatz = std::make_unique<Hauptfenster>();
+                for (Hauptfenster *f : {&m_fenster, m_arbeitsplatz.get()}) {
+                    Netzeinstellungen e = Netzeinstellungen::laden(m_ordner.filePath(f == &m_fenster ? QStringLiteral("hr") : QStringLiteral("ap")));
+                    e.rechnerName = f == &m_fenster ? QStringLiteral("Hauptrechner") : QStringLiteral("Arbeitsplatz");
+                    e.dienstPort = 0;
+                    auto *b = new Netzbetrieb(e, f->netz());
+                    b->setzeKanal(m_netz->neuerKanal(b));
+                    b->setzeDienstAdresse(QHostAddress::LocalHost);
+                    b->setzeFluechtig(true);
+                    f->netz()->rueckfrage = [](const QString &, const QString &) { return true; };
+                    f->netz()->hinweis = [this](const QString &t, const QString &x) { merke(t, x); };
+                    f->netz()->setzeBetrieb(b);
+                }
+                QString fehler;
+                verlange(m_fenster.netz()->bereitstellen(&fehler), fehler);
+                Netzbetrieb *b = m_arbeitsplatz->netz()->betrieb();
+                b->starte();
+                verlange(warte([&] { return !b->gefunden().isEmpty(); }), QStringLiteral("Arbeitsplatz findet die Veranstaltung nicht"));
+                verlange(m_arbeitsplatz->netz()->verbindeMit(b->gefunden().first()), QStringLiteral("Arbeitsplatz verbindet nicht"));
+                verlange(warte([&] { return m_arbeitsplatz->veranstaltung().titel == v().titel; }), QStringLiteral("Arbeitsplatz bekommt den Stand nicht"));
+            }
+            // Der Arbeitsplatz soll denselben Stand zeigen wie der Hauptrechner.
+            const auto starter = [](const Veranstaltung &x) -> QJsonValue { return nachJson(x)["starter"]; };
+            const bool gleich = warte([&] { return starter(m_arbeitsplatz->veranstaltung()) == starter(v()); }, 8000);
+            return QJsonObject{{"gleich", gleich}, {"veranstaltung", nachJson(m_arbeitsplatz->veranstaltung())}};
+        };
+        m_befehle["startbuch"] = [this](const QJsonObject &o) {
+            Starter *s = findeStarter(v(), o["starter"].toInt());
+            verlange(s, QStringLiteral("kein solcher Starter"));
+            Startbuchstand b;
+            b.turnierart = "Standard";
+            b.startklasse = "D";
+            b.punkte = o["punkte"].toInt();
+            b.verwarnungSchritt = true;
+            s->startbuch = {b};
+            m_fenster.meldeBearbeitet();
+            if (m_arbeitsplatz)
+                m_fenster.netz()->betrieb()->standGeaendert();
+            return QJsonObject{};
+        };
+        m_befehle["kombinieren"] = [this](const QJsonObject &o) {
+            const int zweites = o["mit"].toInt();
+            const std::string f = kombiniere(v(), turnier(o).id, v().turniere.at(static_cast<std::size_t>(zweites)).id, "Lena Sportwart", "2027-03-13 09:30");
+            verlange(f.empty(), q(f));
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{};
+        };
+        m_befehle["duplizieren"] = [this](const QJsonObject &o) {
+            return QJsonObject{{"turnier", dupliziereTurnier(v(), index(o), true)}};
+        };
+    }
+
+    void befehleAblauf()
+    {
+        const auto ablauf = [this](const QString &name, std::function<bool(AblaufSeite &, const QJsonObject &)> tun) {
+            m_befehle[name] = [this, tun](const QJsonObject &o) {
+                const bool ok = tun(*fenster(o).ablauf(), o);
+                QCoreApplication::processEvents();
+                return ablaufstand(o, ok);
+            };
+        };
+        ablauf(QStringLiteral("ablauf"), [](AblaufSeite &, const QJsonObject &) { return true; });
+        ablauf(QStringLiteral("weiter"), [](AblaufSeite &a, const QJsonObject &) { return a.weiter(); });
+        ablauf(QStringLiteral("alleAnwesend"), [](AblaufSeite &a, const QJsonObject &) { a.alleAnwesend(); return true; });
+        ablauf(QStringLiteral("anwesenheit"), [](AblaufSeite &a, const QJsonObject &o) {
+            const QString w = o["wert"].toString();
+            a.setzeAnwesenheit(o["nummer"].toInt(), w == QLatin1String("anwesend") ? Anwesenheit::Anwesend
+                                                    : w == QLatin1String("entschuldigt") ? Anwesenheit::FehltEntschuldigt : Anwesenheit::FehltUnentschuldigt);
+            return true;
+        });
+        ablauf(QStringLiteral("losart"), [](AblaufSeite &a, const QJsonObject &o) {
+            auto *k = a.findChild<QComboBox *>(QStringLiteral("losart"));
+            const int i = k ? k->findText(o["wert"].toString()) : -1;
+            verlange(i >= 0, QStringLiteral("keine Auslosungsart „%1“").arg(o["wert"].toString()));
+            k->setCurrentIndex(i);
+            emit k->activated(i);
+            return true;
+        });
+        ablauf(QStringLiteral("lose"), [](AblaufSeite &a, const QJsonObject &o) {
+            if (o.contains("startwert"))
+                a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
+            return a.lose(o["gruppen"].toInt(1));
+        });
+        ablauf(QStringLiteral("tanzfolge"), [](AblaufSeite &a, const QJsonObject &o) { return a.setzeTanzfolgeDerRunde(folge(o["taenze"])); });
+        ablauf(QStringLiteral("ausfall"), [](AblaufSeite &a, const QJsonObject &o) {
+            Rundenausfall x;
+            x.startnummer = o["nummer"].toInt();
+            x.abTanz = o["abTanz"].toInt();
+            x.art = o["art"].toString() == QLatin1String("Disqualifikation") ? Ausfallart::Disqualifikation
+                    : o["art"].toString() == QLatin1String("Aufgabe") ? Ausfallart::Aufgabe : Ausfallart::NichtAngetreten;
+            x.entschuldigt = o["entschuldigt"].toBool();
+            x.begruendung = "Prüfstand";
+            a.trageAusfallEin(x);
+            return true;
+        });
+        ablauf(QStringLiteral("schrittbegrenzung"), [](AblaufSeite &a, const QJsonObject &o) {
+            return a.vermerkeSchrittbegrenzung(o["nummer"].toInt(), o["disqualifikation"].toBool());
+        });
+        ablauf(QStringLiteral("schnitt"), [](AblaufSeite &a, const QJsonObject &o) { a.waehleSchnitt(o["paare"].toInt()); return true; });
+        ablauf(QStringLiteral("stichrunde"), [](AblaufSeite &a, const QJsonObject &) { a.stichrunde(true); return true; });
+        // Leertaste auf einem Feld der Wertungstabelle, wie sie der Auswerter drückt.
+        m_befehle["tippe"] = [this](const QJsonObject &o) {
+            const int r = runde(o), tanz = o["tanz"].toInt();
+            TurnierFenster &f = fenster(o);
+            f.zeigeRunde(r);
+            f.runden()->zeigeRunde(index(o), r);
+            KreuzTabelle *k = f.runden()->kreuzTabelle(tanz);
+            verlange(k, QStringLiteral("keine Kreuztabelle"));
+            k->setCurrentCell(o["zeile"].toInt(), o["wr"].toInt());
+            QKeyEvent e(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+            QCoreApplication::sendEvent(k, &e);
+            return QJsonObject{};
+        };
+        m_befehle["pruefsumme"] = [this](const QJsonObject &o) {
+            return QJsonObject{{"pruefsumme", wdsfPruefsummeDerRunde(turnier(o), runde(o), o["wr"].toInt())}, {"runde", q(wdsfRundenkuerzel(turnier(o), runde(o)))}};
+        };
+        m_befehle["abschliessen"] = [this](const QJsonObject &o) {
+            schliesseTurnierAb(turnier(o), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{};
+        };
+        m_befehle["aufstellung"] = [this](const QJsonObject &o) {
+            Turnier &t = turnier(o);
+            AufstellungsDialog d(v(), t.id, o["runde"].toInt());
+            const QJsonArray an = o["aktive"].toArray();
+            QStringList vorher;
+            for (int i = 0; i < d.aktive()->count(); ++i)
+                vorher << d.aktive()->item(i)->text();
+            const QString befundVorher = d.befund()->text();
+            if (o.contains("aktive"))
+                for (int i = 0; i < d.aktive()->count(); ++i)
+                    d.aktive()->item(i)->setCheckState(an.contains(d.aktive()->item(i)->text().section(QLatin1Char(','), 0, 0)) ? Qt::Checked : Qt::Unchecked);
+            for (const auto &x : d.geaendert())
+                berichtigeStartende(v(), t, x.runde, x.starterId, x.aktive);
+            const QString befund = d.befund()->text();
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{{"aktive", liste(vorher)}, {"befundVorher", befundVorher}, {"befund", befund}};
+        };
+        m_befehle["eingesetzt"] = [this](const QJsonObject &o) {
+            QStringList namen;
+            const Turnier &t = turnier(o);
+            const Starter *s = nullptr;
+            for (const Meldung &m : t.meldungen)
+                if (m.startnummer == o["nummer"].toInt())
+                    s = findeStarter(v(), m.starterId);
+            verlange(s, QStringLiteral("keine solche Startnummer"));
+            for (const Aktiver *a : eingesetzteAktive(t, *s, o["nummer"].toInt()))
+                namen << q(aktiverText(*a));
+            return QJsonObject{{"aktive", liste(namen)}};
+        };
+    }
+
+    // Nur die Nachbauten auf diesem Rechner; „.example“ ist für Beispiele reserviert und führt nirgendwohin (RFC 2606).
+    static void verlangeNachbau(const QUrl &basis)
+    {
+        const QString host = basis.host();
+        verlange(host == QLatin1String("127.0.0.1") || host == QLatin1String("localhost") || host.endsWith(QLatin1String(".example")),
+                 QStringLiteral("Der Prüfstand spricht nur mit den Nachbauten auf diesem Rechner, nicht mit „%1“").arg(host));
+    }
+
+    void befehleEsv()
+    {
+        m_befehle["esvZugang"] = [this](const QJsonObject &o) {
+            verlangeNachbau(QUrl(o["basis"].toString()));
+            EsvZugangSeite s;
+            s.fassungWahl()->setCurrentIndex(o["fassung"].toString() == QLatin1String("2.0.0") ? 1 : 0);
+            s.setzeEingabe(o["basis"].toString(), o["benutzer"].toString(), o["kennwort"].toString(), o["token"].toString());
+            s.meldung()->clear();
+            s.pruefKnopf()->click();
+            verlange(warte([&] { return s.pruefKnopf()->isEnabled() && !s.meldung()->text().isEmpty(); }), QStringLiteral("keine Antwort"));
+            const QString text = s.meldung()->text();
+            const bool gespeichert = s.speichere();
+            QSettings einst;
+            einst.sync();
+            QJsonObject klar;
+            for (const QString &k : einst.allKeys())
+                klar[k] = einst.value(k).toString();
+            return QJsonObject{{"meldung", text}, {"gespeichert", gespeichert}, {"einstellungen", klar}, {"adresse", esvAdresse()}};
+        };
+        m_befehle["esvVeranstaltung"] = [this](const QJsonObject &o) {
+            EsvVeranstaltungDialog d;
+            verlange(warte([&] { return d.veranstaltungsliste()->rowCount() > 0; }), QStringLiteral("keine Veranstaltung: %1").arg(d.meldung()->text()));
+            d.veranstaltungsliste()->selectRow(0);
+            verlange(warte([&] { return d.turnierliste()->topLevelItemCount() > 0; }), QStringLiteral("keine Turniere: %1").arg(d.meldung()->text()));
+            QStringList namen;
+            const QStringList nur = o["nur"].toVariant().toStringList();
+            for (int i = 0; i < d.turnierliste()->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *z = d.turnierliste()->topLevelItem(i);
+                namen << z->text(0);
+                if (!nur.isEmpty() && (z->flags() & Qt::ItemIsUserCheckable))
+                    z->setCheckState(0, std::any_of(nur.begin(), nur.end(), [&](const QString &x) { return z->text(0).contains(x); }) ? Qt::Checked : Qt::Unchecked);
+            }
+            d.anlegeKnopf()->click();
+            verlange(warte([&] { return d.result() == QDialog::Accepted; }), QStringLiteral("nicht angelegt: %1").arg(d.meldung()->text()));
+            setzeVeranstaltung(d.veranstaltung());
+            return QJsonObject{{"turniere", liste(namen)}, {"hinweise", liste(d.bericht().hinweise)}};
+        };
+        m_befehle["esvStartliste"] = [this](const QJsonObject &) {
+            if (const QString grund = esvAbgleichGrund(v()); !grund.isEmpty())
+                throw Ablehnung(grund);
+            EsvStartlisteDialog d(v());
+            verlange(warte([&] { return d.uebernehmenKnopf()->isEnabled(); }), d.meldung()->text());
+            const QString text = d.meldung()->text();
+            d.uebernehmenKnopf()->click();
+            const EsvAbgleichbericht b = aktualisiereAusEsv(v(), d.daten());
+            verlange(b.fehler.isEmpty(), b.fehler);
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{{"meldung", text}, {"bericht", esvAbgleichText(b)}};
+        };
+        m_befehle["esvMeldestand"] = [this](const QJsonObject &) { // wie beim Öffnen der Veranstaltung
+            m_fenster.pruefeEsvMeldestand();
+            return QJsonObject{{"status", v().esv.status}};
+        };
+        m_befehle["esvSenden"] = [this](const QJsonObject &o) {
+            // Über das Hauptfenster, wie aus dem Ablauf: Danach fragt es nach Ausfällen und merkt sich die Stichrunden.
+            QStringList befunde;
+            bool versucht = false, gesendet = false;
+            QString status;
+            const auto sonst = druckoptionenAbfangen();
+            druckoptionenAbfangen() = [&](QDialog &x) {
+                auto *d = qobject_cast<EsvDialog *>(&x);
+                if (!d)
+                    return sonst(x);
+                d->setzeVersion(o["fassung"].toString() == QLatin1String("2.0.0") ? esv::Version::V2_0_0 : esv::Version::V1_6_2);
+                for (const esv::Befund &b : d->befunde())
+                    befunde << b.text;
+                if (d->hatFehler())
+                    d->setzeTrotzdem(true);
+                versucht = d->sende();
+                if (versucht)
+                    warte([&] { return !d->sendet(); });
+                gesendet = d->gesendet();
+                status = d->statusText();
+                return false;
+            };
+            const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
+            m_fenster.oeffneEsvDatei(index(o), o["art"].toString() == QLatin1String("ausfall"));
+            return QJsonObject{{"ok", gesendet}, {"versucht", versucht}, {"status", status}, {"befunde", liste(befunde)}};
+        };
+        m_befehle["esvSperre"] = [this](const QJsonObject &o) {
+            return QJsonObject{{"sperre", esv::uploadSperre(turnier(o), o["endergebnis"].toBool())}, {"erneut", erneuterUploadNoetig(turnier(o), regelnDesTurniers(v(), turnier(o)))}};
+        };
+        m_befehle["esvAusfaelle"] = [this](const QJsonObject &) {
+            EsvAusfallDialog d(v());
+            QStringList offen;
+            for (int i = 0; i < d.liste()->count(); ++i)
+                offen << d.liste()->item(i)->text();
+            d.sendeKnopf()->click();
+            warte([&] { return !d.laeuft(); });
+            return QJsonObject{{"offen", liste(offen)}, {"danach", d.liste()->count()}, {"meldung", d.meldung()->text()}};
+        };
+        m_befehle["turnierAusfallen"] = [this](const QJsonObject &o) {
+            lasseTurnierAusfallen(turnier(o), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "zu wenig Paare");
+            return QJsonObject{};
+        };
+        m_befehle["esvLizenztraeger"] = [](const QJsonObject &o) {
+            EsvLizenzsucheDialog s(QDate::currentDate().year());
+            s.nummer()->setText(o["wert"].toString());
+            s.sucheKnopf()->click();
+            warte([&] { return s.sucheKnopf()->isEnabled(); });
+            QFile roh(esvBestandDatei());
+            return QJsonObject{{"ergebnis", s.ergebnis()->text()}, {"bestand", QString::fromLatin1(roh.open(QIODevice::ReadOnly) ? roh.readAll().toHex() : QByteArray())}};
+        };
+        m_befehle["leitung"] = [this](const QJsonObject &o) {
+            Turnier &t = turnier(o);
+            const Rollen vorher = t.rollen;
+            const int id = o["funktionaer"].toInt();
+            const QString rolle = o["rolle"].toString();
+            if (rolle == QLatin1String("Turnierleiter"))
+                t.rollen.turnierleiterId = id;
+            else if (rolle == QLatin1String("Beisitzer"))
+                t.rollen.beisitzerIds = {id};
+            else
+                t.rollen.chairmanId = id;
+            warneLeitungslizenz(&m_fenster, v(), t, vorher);
+            return QJsonObject{};
+        };
+        // Welche Stammdaten lassen sich auf den Seiten noch ändern?
+        m_befehle["stammdaten"] = [this](const QJsonObject &o) {
+            Kontext k;
+            k.v = &v();
+            k.geaendert = [] {};
+            StarterSeite s(k);
+            s.zeige(-1);
+            s.waehleStarter(o["starter"].toInt());
+            TurnierSeite t(k);
+            t.zeige(index(o));
+            WertungsrichterSeite w(k);
+            w.zeige(-1);
+            QJsonObject richter;
+            for (int i = 0; i < w.tabelle()->columnCount() && w.tabelle()->rowCount(); ++i)
+                richter[w.tabelle()->horizontalHeaderItem(i)->text()] = bool(w.tabelle()->item(0, i) && (w.tabelle()->item(0, i)->flags() & Qt::ItemIsEditable));
+            return QJsonObject{{"nachnameFrei", !s.nachname()->isReadOnly()}, {"turniernummerFrei", !t.turnierNummer()->isReadOnly()}, {"richterFrei", richter}};
+        };
+        m_befehle["nachmelden"] = [this](const QJsonObject &o) {
+            Starter neu;
+            neu.id = 1;
+            for (const Starter &s : v().starter)
+                neu.id = std::max(neu.id, s.id + 1);
+            const QJsonObject p = o["paar"].toObject();
+            neu.partner = {p["vorname"].toString().toStdString(), p["nachname"].toString().toStdString(), p["dtvId"].toString().toStdString(), {}};
+            neu.partnerin = {p["vorname2"].toString().toStdString(), p["nachname2"].toString().toStdString(), p["dtvId2"].toString().toStdString(), {}};
+            v().starter.push_back(neu);
+            PaarCheckinDialog d(v(), {}, neu.id);
+            d.setzeRueckfrage([this](const QString &t) { return antworte(QStringLiteral("Check-in"), t); });
+            QString fehler;
+            const bool ok = d.nachmelden(index(o), &fehler);
+            const bool abgleich = ok && !d.esvAbgleichKnopf()->isHidden();
+            if (abgleich)
+                d.esvAbgleichKnopf()->click();
+            const bool gespeichert = ok && d.speichere(&fehler);
+            if (!ok)
+                v().starter.pop_back();
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{{"ok", ok && gespeichert}, {"grund", fehler}, {"abgleich", abgleich}, {"starter", neu.id}, {"meldung", d.meldung()->text()}};
+        };
+        m_befehle["checkin"] = [this](const QJsonObject &o) { // was der Check-in-Dialog zu einem Paar anzeigt
+            PaarCheckinDialog d(v(), {}, o["starter"].toInt());
+            QStringList t;
+            for (const QLabel *l : d.findChildren<QLabel *>())
+                t << l->text();
+            for (const QTableWidget *x : d.findChildren<QTableWidget *>())
+                for (int z = 0; z < x->rowCount(); ++z)
+                    for (int s = 0; s < x->columnCount(); ++s)
+                        if (x->item(z, s))
+                            t << x->item(z, s)->text();
+            t.removeAll(QString());
+            return QJsonObject{{"texte", liste(t)}, {"startbuch", !d.startbuchBereich()->isHidden()}};
+        };
+    }
+
+    void befehleWdsf()
+    {
+        m_befehle["wdsfZugang"] = [this](const QJsonObject &o) {
+            verlangeNachbau(QUrl(o["basis"].toString()));
+            m_wdsf = QUrl(o["basis"].toString());
+            m_token = o["token"].toString();
+            WdsfZugangSeite s;
+            s.setzeBasis(m_wdsf);
+            s.setzeEingabe(m_token);
+            s.pruefKnopf()->click();
+            warte([&] { return s.pruefKnopf()->isEnabled() && !s.meldung()->text().isEmpty(); });
+            return QJsonObject{{"meldung", s.meldung()->text()}};
+        };
+        m_befehle["wdsfVeranstaltung"] = [this](const QJsonObject &o) {
+            WdsfVeranstaltungDialog d(m_token);
+            d.setzeBasis(m_wdsf);
+            d.setzeZeitraum(QDate(2027, 3, 1), QDate(2027, 3, 31));
+            d.ergebnisseWahl()->setChecked(o["ergebnisse"].toBool());
+            d.suchKnopf()->click();
+            verlange(warte([&] { return d.gruppenliste()->rowCount() > 0; }), QStringLiteral("keine Veranstaltung: %1").arg(d.meldung()->text()));
+            d.gruppenliste()->selectRow(0);
+            verlange(warte([&] { return d.wettbewerbsliste()->topLevelItemCount() > 0; }), d.meldung()->text());
+            for (int i = 0; i < d.wettbewerbsliste()->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *z = d.wettbewerbsliste()->topLevelItem(i);
+                if (z->flags() & Qt::ItemIsUserCheckable)
+                    z->setCheckState(0, i == o["wettbewerb"].toInt() ? Qt::Checked : Qt::Unchecked);
+            }
+            verlange(warte([&] { return d.anlegeKnopf()->isEnabled(); }), QStringLiteral("nicht übernehmbar: %1").arg(d.meldung()->text()));
+            d.anlegeKnopf()->click();
+            verlange(warte([&] { return d.result() == QDialog::Accepted; }), d.meldung()->text());
+            setzeVeranstaltung(d.veranstaltung());
+            return QJsonObject{{"hinweise", liste(d.bericht().hinweise)}, {"verglichen", d.bericht().plaetzeVerglichen}, {"gleich", d.bericht().plaetzeGleich}};
+        };
+        m_befehle["wdsfPlan"] = [this](const QJsonObject &o) {
+            const WdsfUploadplan p = planeWdsfUpload(v(), turnier(o));
+            return QJsonObject{{"schritte", liste(p.schritte)}, {"runden", liste(p.runden)}, {"hindernisse", liste(p.hindernisse)}, {"hinweise", liste(p.hinweise)}};
+        };
+        m_befehle["wdsfHochladen"] = [this](const QJsonObject &o) {
+            WdsfHochladenDialog d(m_token, v(), index(o));
+            d.setzeBasis(m_wdsf);
+            const bool ohneBestaetigung = d.sendeKnopf()->isEnabled();
+            d.bestaetigung()->setChecked(o["bestaetigt"].toBool(true));
+            if (d.sendeKnopf()->isEnabled()) {
+                d.sendeKnopf()->click();
+                warte([&] { return !d.laeuft(); });
+            }
+            const WdsfUploadergebnis &e = d.ergebnis();
+            return QJsonObject{{"ohneBestaetigung", ohneBestaetigung}, {"vorschau", d.vorschau()->toPlainText()}, {"gesendet", e.gesendet},
+                               {"offen", e.offen}, {"meldungen", liste(e.fehler)}, {"abbruch", e.abbruch}};
+        };
+        m_befehle["wdsfFreigegeben"] = [](const QJsonObject &) { return QJsonObject{{"wert", Hauptfenster::kWdsfHochladenFreigegeben}}; };
+        m_befehle["wdsfSternpaare"] = [this](const QJsonObject &o) {
+            Turnier &t = turnier(o);
+            WdsfRanglisteDialog d(m_token, v(), t.id);
+            d.setzeBasis(m_wdsf);
+            d.abrufKnopf()->click();
+            verlange(warte([&] { return d.abrufKnopf()->isEnabled() && d.tabelle()->rowCount() > 0; }), d.meldung()->text());
+            const int freilose = uebernimmSternpaare(t, d.vorschlag(), d.gesetzt(), d.stand());
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{{"freilose", freilose}, {"hoechstens", d.vorschlag().hoechstens}, {"uebersicht", d.uebersicht()->text()}};
+        };
+    }
+
+    void befehleDigi()
+    {
+        m_befehle["server"] = [this](const QJsonObject &) {
+            if (!m_fenster.server().port())
+                verlange(m_fenster.starteServer(), QStringLiteral("kein Port frei"));
+            m_fenster.server().setzeSprache(QStringLiteral("de"));
+            return QJsonObject{{"port", m_fenster.server().port()}};
+        };
+        m_befehle["pins"] = [this](const QJsonObject &o) {
+            DigiDienst &d = m_fenster.server().digi();
+            if (o.contains("frei"))
+                d.setzePinFreigabe(turnier(o).id, o["frei"].toBool(), QStringLiteral("Prüfstand"));
+            return QJsonObject{{"pins", d.pinListe()}};
+        };
+        m_befehle["freigeben"] = [this](const QJsonObject &o) {
+            QString fehler;
+            DigiDienst &d = m_fenster.server().digi();
+            const QString id = d.gibFrei(turnier(o).id, runde(o), &fehler);
+            verlange(!id.isEmpty(), fehler);
+            return QJsonObject{{"freigabe", id}};
+        };
+        m_befehle["entsperren"] = [this](const QJsonObject &o) {
+            return QJsonObject{{"ok", m_fenster.server().digi().entsperreBogen(turnier(o).id, runde(o), o["wr"].toInt(), QStringLiteral("Tippfehler"), QStringLiteral("Prüfstand"))}};
+        };
+        m_befehle["digiBoegen"] = [this](const QJsonObject &o) {
+            const DigiBogen *b = m_fenster.server().digi().bogen(turnier(o).id, runde(o), o["wr"].toInt());
+            verlange(b, QStringLiteral("kein Bogen"));
+            return QJsonObject{{"abgesendet", b->abgesendet}, {"pruefsumme", b->wdsfPruefsumme}, {"unterschrift", static_cast<int>(b->unterschrift.size())}};
+        };
+        // „Bögen drucken“ der Digi-Seite: was in der Druckvorschau stünde.
+        m_befehle["digiDruck"] = [this](const QJsonObject &o) {
+            TurnierFenster &f = fenster(o);
+            auto *seite = f.findChild<DigiSeite *>();
+            verlange(seite, QStringLiteral("keine Digi-Seite"));
+            seite->zeige(index(o));
+            QJsonObject blatt;
+            vorschauAbfangen() = [&](const QList<Dokument> &d) { blatt = json(d.first()); };
+            const auto zurueck = qScopeGuard([] { vorschauAbfangen() = nullptr; });
+            seite->findChild<QPushButton *>(QStringLiteral("digiBoegen"))->click();
+            verlange(!blatt.isEmpty(), QStringLiteral("nichts gedruckt"));
+            return blatt;
+        };
+        // Der Rechner fällt aus: Datei zu, wieder auf; der Zustand kommt aus der Begleitdatei.
+        m_befehle["neustart"] = [this](const QJsonObject &) {
+            const QString pfad = m_fenster.pfad();
+            verlange(!pfad.isEmpty(), QStringLiteral("Veranstaltung ist nicht gespeichert"));
+            QString fehler;
+            verlange(m_fenster.speichereJetzt(&fehler), fehler);
+            m_fenster.schliesseTurnierfenster();
+            m_fenster.schliesseDatei();
+            verlange(m_fenster.oeffneVeranstaltungsdatei(pfad, &fehler), fehler);
+            return QJsonObject{};
+        };
+    }
+
+    QTemporaryDir m_ordner;
+    Hauptfenster m_fenster;
+    std::unique_ptr<netz::Speichernetz> m_netz;
+    std::unique_ptr<Hauptfenster> m_arbeitsplatz;
+    std::map<QString, Befehl> m_befehle;
+    QJsonArray m_fragen;
+    QVariantList m_antworten;
+    bool m_vorgabe = false;
+    QStringList m_eingaben, m_kennwoerter;
+    QUrl m_wdsf;
+    QString m_token;
+};
+
+} // namespace
+
+int starteZertifizierungspruefstand()
+{
+    auto stand = std::make_shared<Zertifizierungspruefstand>();
+    // Lesen blockiert, darum in einem eigenen Faden; ausgeführt wird im Hauptfaden.
+    std::thread leser([stand] {
+        std::string zeile;
+        while (std::getline(std::cin, zeile))
+            QMetaObject::invokeMethod(qApp, [stand, roh = QByteArray::fromStdString(zeile)] {
+                const QJsonObject aus = stand->fuehreAus(QJsonDocument::fromJson(roh).object());
+                std::cout << QJsonDocument(aus).toJson(QJsonDocument::Compact).toStdString() << std::endl;
+            });
+        QMetaObject::invokeMethod(qApp, [] { QCoreApplication::exit(0); });
+    });
+    const int rc = QCoreApplication::exec();
+    leser.join();
+    return rc;
+}
+
+} // namespace tz
