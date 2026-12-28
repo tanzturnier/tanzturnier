@@ -1,5 +1,7 @@
 #include "systemmeldung.h"
 
+#include "gestaltung.h"
+
 #include "diagnose/flugschreiber.h"
 
 #include <QApplication>
@@ -91,9 +93,9 @@ int Systemmeldung::zeige(QMessageBox &box, const QString &titel)
         l->setFont(text);
     // Als Stylesheet: Eine mit setFont() gesetzte Schrift überschreibt Qt beim Anzeigen wieder.
     if (auto *l = box.findChild<QLabel *>(QStringLiteral("qt_msgbox_label")))
-        l->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 600;"));
+        l->setStyleSheet(QStringLiteral("font-size: %1; font-weight: 600;").arg(schriftmass(Schriftstufe::Titel)));
     if (box.layout())
-        box.layout()->setContentsMargins(4, 12, 24, 20); // links kommt die leere Symbolspalte dazu
+        box.layout()->setContentsMargins(abstand::kEng, abstand::kMittel, abstand::kWeit, abstand::kGruppe); // links kommt die leere Symbolspalte dazu
 #endif
     return box.exec();
 }

@@ -6035,6 +6035,22 @@ Chairperson’s password:</translation>
         <source>Ersatz von Nr. %1 gemeldet: %2 Aktive.</source>
         <translation>Substitutes of no. %1 registered: %2 dancers.</translation>
     </message>
+    <message>
+        <source>Mindestens zwei anwesende Paare nötig.</source>
+        <translation>At least two couples must be present.</translation>
+    </message>
+    <message>
+        <source>Noch %1 offen</source>
+        <translation>%1 still open</translation>
+    </message>
+    <message>
+        <source>%1 davon mit abweichender Kreuzzahl</source>
+        <translation>%1 of them with a different number of marks</translation>
+    </message>
+    <message>
+        <source>Offen: %1.</source>
+        <translation>Open: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10277,6 +10293,26 @@ Continue anyway?</translation>
         <source>Digis · %1</source>
         <translation>Digis · %1</translation>
     </message>
+    <message>
+        <source>Paare anwesend</source>
+        <translation>couples present</translation>
+    </message>
+    <message>
+        <source>Zettel erfasst</source>
+        <translation>sheets entered</translation>
+    </message>
+    <message>
+        <source>Kreuzsummen erfasst</source>
+        <translation>totals of marks entered</translation>
+    </message>
+    <message>
+        <source>Tänze erfasst</source>
+        <translation>dances entered</translation>
+    </message>
+    <message>
+        <source>%1 von %2</source>
+        <translation>%1 of %2</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -11879,10 +11915,6 @@ An event lasting several days belongs in one file, otherwise start book data doe
         <translation>–</translation>
     </message>
     <message>
-        <source>&lt;b&gt;CHECK-IN&lt;/b&gt;&lt;br&gt;%1 Paare · %2 Meldungen: %3 anwesend, %4 offen</source>
-        <translation>&lt;b&gt;CHECK-IN&lt;/b&gt;&lt;br&gt;%1 couples · %2 entries: %3 present, %4 open</translation>
-    </message>
-    <message>
         <source>Nachname (Teil), Kennbuchstabe oder gescannter Code – Pfeil runter zu den Treffern, Eingabe öffnet</source>
         <translation>Surname (part), code letter or scanned code – arrow down to the results, Enter opens</translation>
     </message>
@@ -11901,14 +11933,6 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>Wertungsrichter checken je Tag ein: bitte einen Tag oder ein Turnier als Arbeitsbereich wählen.</source>
         <translation>Adjudicators check in per day: please choose a day or a competition as the scope.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;CHECK-IN WERTUNGSRICHTER&lt;/b&gt;&lt;br&gt;Wertungsrichter am %1: %2 von %3 anwesend</source>
-        <translation>&lt;b&gt;ADJUDICATOR CHECK-IN&lt;/b&gt;&lt;br&gt;Adjudicators on %1: %2 of %3 present</translation>
-    </message>
-    <message>
-        <source>, %1 abgemeldet</source>
-        <translation>, %1 signed off</translation>
     </message>
     <message>
         <source>Unbekannter Code „%1“ – kein Paar und kein Wertungsrichter dieser Veranstaltung.</source>
@@ -11953,6 +11977,46 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>Gespeichert: %1</source>
         <translation>Saved: %1</translation>
+    </message>
+    <message>
+        <source>Stand des Check-ins</source>
+        <translation>Check-in status</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter</source>
+        <translation>Adjudicators</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter anwesend</source>
+        <translation>adjudicators present</translation>
+    </message>
+    <message>
+        <source>%1 abgemeldet</source>
+        <translation>%1 signed off</translation>
+    </message>
+    <message>
+        <source>Paare anwesend</source>
+        <translation>couples present</translation>
+    </message>
+    <message>
+        <source>Meldungen anwesend</source>
+        <translation>entries present</translation>
+    </message>
+    <message>
+        <source>%1 Paare</source>
+        <translation>%1 couples</translation>
+    </message>
+    <message>
+        <source>%1 offen</source>
+        <translation>%1 open</translation>
+    </message>
+    <message>
+        <source>keine offen</source>
+        <translation>none open</translation>
+    </message>
+    <message>
+        <source>%1 von %2</source>
+        <translation>%1 of %2</translation>
     </message>
 </context>
 <context>

@@ -5,6 +5,7 @@
 #include "kern/auswertung.h"
 #include "kern/kombiniert.h"
 #include "kern/satz.h"
+#include "gestaltung.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
@@ -254,7 +255,7 @@ PersonalplanSeite::PersonalplanSeite(Kontext &k, QWidget *eltern) : Seite(k, elt
     auto *layout = new QVBoxLayout(this);
     auto *kopf = new QHBoxLayout;
     kopf->addWidget(ueberschrift(tr("Personalplanung")));
-    kopf->addSpacing(12);
+    kopf->addSpacing(abstand::kMittel);
     m_stand = new QLabel(this);
     m_stand->setObjectName(QStringLiteral("personalStand"));
     kopf->addWidget(m_stand, 1);
@@ -284,7 +285,7 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
 
     auto *links = new QWidget(teiler);
     auto *ll = new QVBoxLayout(links);
-    ll->setContentsMargins(0, 0, 6, 0);
+    ll->setContentsMargins(0, 0, abstand::kKlein, 0);
     auto *filter = new QHBoxLayout;
     m_tag = new QComboBox(links);
     m_tag->setAccessibleName(tr("Tag"));
@@ -301,7 +302,7 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
 
     auto *rechts = new QWidget(teiler);
     auto *rl = new QVBoxLayout(rechts);
-    rl->setContentsMargins(6, 0, 0, 0);
+    rl->setContentsMargins(abstand::kKlein, 0, 0, 0);
     m_titel = new QLabel(rechts);
     m_titel->setWordWrap(true);
     setzeTextrolle(m_titel, Farbrolle::Keine, true);

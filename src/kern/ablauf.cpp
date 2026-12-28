@@ -1186,11 +1186,15 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
     auto wartet = [&h](std::string text) {
         h.art = Hindernisart::Wartet;
         h.text = std::move(text);
+        if (h.rest.empty())
+            h.rest = h.text;
         return h;
     };
     auto blockiert = [&h](std::string text) {
         h.art = Hindernisart::Blockiert;
         h.text = std::move(text);
+        if (h.rest.empty())
+            h.rest = h.text;
         return h;
     };
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
@@ -1235,12 +1239,19 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 anwesend += m.anwesenheit == Anwesenheit::Anwesend;
             }
         h.stand = satz("%1 von %2 Paaren anwesend", anwesend, gemeldet);
+        h.einheit = Hindernis::Einheit::Paare;
+        h.ist = anwesend;
+        h.soll = gemeldet;
         if (nummernErsteRunde(t, false).size() < 2)
             return blockiert(satz("Weniger als zwei gemeldete Paare."));
-        if (nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2)
+        if (nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2) {
+            h.rest = satz("Mindestens zwei anwesende Paare nötig.");
             return wartet(satz("%1 – mindestens zwei anwesende Paare nötig.", h.stand));
-        if (const int offen = offeneAnwesenheiten(t, regelnDesTurniers(v, t)); offen > 0)
+        }
+        if (const int offen = offeneAnwesenheiten(t, regelnDesTurniers(v, t)); offen > 0) {
             h.stand = satz("%1 von %2 Paaren anwesend, %3 offen", anwesend, gemeldet, offen);
+            h.rest = satz("Noch %1 offen", offen);
+        }
         return h;
     }
     case Ablaufschritt::Rundenermittlung:
@@ -1280,7 +1291,18 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         zettelstand(t, *r, ist, soll, was);
         if (soll > 0 && (istKreuzrunde(*r) || erfassungsart(*r) == Erfassungsart::Plaetze || r->zettelstandBekannt || !r->erfassteZettel.empty()))
             h.stand = satz("%1 erfasst", vonText(ist, soll, was));
+        auto zeigeZahl = [&] {
+            h.einheit = was == Zaehlung::Kreuzsummen ? Hindernis::Einheit::Kreuzsummen
+                        : was == Zaehlung::Taenze    ? Hindernis::Einheit::Taenze
+                                                     : Hindernis::Einheit::Zettel;
+            h.ist = ist;
+            h.soll = soll;
+        };
+        if (!h.stand.empty())
+            zeigeZahl();
         auto zettelOffen = [&] {
+            zeigeZahl();
+            h.rest = satz("Noch %1 offen", soll - ist);
             return satz("%1 erfasst – %2 %3 noch.", vonText(ist, soll, was), soll - ist,
                         (soll - ist == 1 ? satz("fehlt") : satz("fehlen")));
         };
@@ -1289,6 +1311,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             if (t.ablauf.zustand == Ablaufzustand::Unbestimmt && !r->zettelstandBekannt && r->erfassteZettel.empty()
                 && r->eingabeart == Eingabeart::Einzelkreuze && kreuzeLiegenVor(*r)) {
                 h.stand.clear();
+                h.soll = 0;
                 return h;
             }
             if (r->startnummern.empty())
@@ -1309,8 +1332,10 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                     for (std::size_t d = 0; d < soll; ++d)
                         ab += tanzzustand(t, *r, static_cast<int>(d)) == Zettelzustand::Abweichend;
                 }
-                if (ab > 0)
+                if (ab > 0) {
                     h.stand = satz("%1 · %2 davon mit abweichender Kreuzzahl", h.stand, ab);
+                    h.rest = satz("%1 davon mit abweichender Kreuzzahl", ab);
+                }
             }
             return h;
         }
@@ -1319,6 +1344,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             const AjsZettelstand z = ajsZettelstandDerRunde(t, *r);
             ist = static_cast<std::size_t>(z.ist);
             soll = static_cast<std::size_t>(z.soll);
+            zeigeZahl();
             if (e.auswertbar) {
                 h.stand = satz("%1 erfasst", vonText(ist, soll, Zaehlung::Zettel));
                 return h;
@@ -1327,6 +1353,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             if (!e.vollstaendig) {
                 if (const auto maengel = pruefeAjsFestlegung(t, *r); !maengel.empty())
                     return wartet(satz("AJS-Festlegung unvollständig: %1", maengel.front()));
+                h.rest = satz("Offen: %1.", offeneAjsZettel(v, t, *r));
                 return wartet(satz("%1: %2 erfasst. Offen: %3.", rundenName(t, ri), vonText(ist, soll, Zaehlung::Zettel), offeneAjsZettel(v, t, *r)));
             }
             return blockiert(e.fehler.empty() ? satz("%1: Wertungen unvollständig", rundenName(t, ri)) : e.fehler.front());
@@ -1336,6 +1363,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         // Doppelte oder fehlende Plätze gleich nennen, nicht erst nach dem letzten Zettel.
         if (const std::string m = zettelmaengelText(v, t, *r); !m.empty()) {
             const std::string text = satz("%1 erfasst. %2.", vonText(ist, soll, was), m);
+            zeigeZahl();
+            h.rest = m;
             return e.vollstaendig ? blockiert(text) : wartet(text);
         }
         if (!e.vollstaendig && erfassungsart(*r) == Erfassungsart::Plaetze && ist < soll)

@@ -2,6 +2,7 @@
 
 #include "anzeigenamen.h"
 
+#include "gestaltung.h"
 #include "sprache.h"
 #include "displaysdialog.h"
 #include "kern/planoptimierung.h"
@@ -162,7 +163,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
 
     auto *kopf = new QHBoxLayout;
     kopf->addWidget(ueberschrift(tr("Zeitplan")));
-    kopf->addSpacing(12);
+    kopf->addSpacing(abstand::kMittel);
     m_stand = new QLabel(this);
     m_stand->setObjectName(QStringLiteral("zeitplanStand"));
     kopf->addWidget(m_stand, 1);
@@ -223,22 +224,22 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     connect(m_verlauf, &QUndoStack::canRedoChanged, vor, &QAction::setEnabled);
     zurueck->setEnabled(false);
     vor->setEnabled(false);
-    zeile->addSpacing(12);
+    zeile->addSpacing(abstand::kMittel);
     befehl(QStringLiteral("▲"), tr("Nach oben verschieben"), QKeySequence(Qt::ALT | Qt::Key_Up), [this] { verschiebeAuswahl(-1); }, true);
     befehl(QStringLiteral("▼"), tr("Nach unten verschieben"), QKeySequence(Qt::ALT | Qt::Key_Down), [this] { verschiebeAuswahl(1); }, true);
     befehl(QStringLiteral("◀"), tr("Auf die Fläche links verschieben"), QKeySequence(Qt::ALT | Qt::Key_Left), [this] { wechsleFlaeche(-1); }, true);
     befehl(QStringLiteral("▶"), tr("Auf die Fläche rechts verschieben"), QKeySequence(Qt::ALT | Qt::Key_Right), [this] { wechsleFlaeche(1); }, true);
-    zeile->addSpacing(12);
+    zeile->addSpacing(abstand::kMittel);
     befehl(tr("Bearbeiten …"), tr("Gruppen, Paare je Gruppe, Tänze, Dauer und „nicht vor“ der gewählten Position"), {},
            [this] { if (!m_auswahl.isEmpty()) bearbeite(m_auswahl.first()); }, true);
     befehl(tr("Aus dem Plan nehmen"), tr("Gewählte Positionen in den Vorrat zurücklegen"), QKeySequence::Delete,
            [this] { entferneAuswahl(); }, true);
-    zeile->addSpacing(12);
+    zeile->addSpacing(abstand::kMittel);
     m_start = befehl(tr("Start melden"), tr("Turniertag: Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit"), {},
                      [this] { if (m_auswahl.size() == 1) starte(m_auswahl.first()); }, false);
     m_ende = befehl(tr("Beendet"), tr("Turniertag: Der gewählte Block ist zu Ende, ohne dass schon der nächste beginnt"), {},
                     [this] { if (m_auswahl.size() == 1) beende(m_auswahl.first()); }, false);
-    zeile->addSpacing(12);
+    zeile->addSpacing(abstand::kMittel);
     befehl(tr("Zeitvorgaben …"), tr("Minuten je Tanz und Gruppe, Paare je Gruppe, Siegerehrung"), {}, [this] { bearbeiteVorgaben(0); }, false);
     m_optimieren = befehl(tr("Optimieren …"), tr("Den gezeigten Tag so umordnen, dass möglichst wenig Leerlauf bleibt. Eingetragene Uhrzeiten und Pausen gelten weiter."), {},
                           [this] { optimiere(); }, false);
@@ -274,7 +275,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_unten = new QTabWidget(links);
     auto *vorratSeite = new QWidget;
     auto *vl = new QVBoxLayout(vorratSeite);
-    vl->setContentsMargins(0, 6, 0, 0);
+    vl->setContentsMargins(0, abstand::kKlein, 0, 0);
     auto *liste = new Vorratsliste(vorratSeite);
     liste->zurueck = [this](const QList<int> &ids) {
         uebernimmAuswahl(ids);
@@ -296,7 +297,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
 
     auto *hinweisSeite = new QWidget;
     auto *hl = new QVBoxLayout(hinweisSeite);
-    hl->setContentsMargins(0, 6, 0, 0);
+    hl->setContentsMargins(0, abstand::kKlein, 0, 0);
     m_hinweise = new QTreeWidget(hinweisSeite);
     m_hinweise->setHeaderHidden(true);
     m_hinweise->setRootIsDecorated(false);

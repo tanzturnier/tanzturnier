@@ -254,7 +254,8 @@ public:
     QLineEdit *suchfeld() const { return m_suche; }
     QTableWidget *treffer() const { return m_treffer; }
     QComboBox *bereichWahl() const { return m_bereichWahl; }
-    QLabel *stand() const { return m_stand; }
+    QLabel *zahl() const { return m_zahl; }   // Stand im Kopfband: „2 von 9 Paare anwesend · 7 offen“
+    QLabel *stand() const { return m_stand; } // Meldung unter der Liste, sonst verborgen
     QLabel *verbindungshinweis() const { return m_verbindung; }
     // „Einstellungen …“ (Nachmeldungen, Entschuldigte einchecken) im eigenen Dialog.
     QPushButton *einstellungenKnopf() const { return m_einstellungenKnopf; }
@@ -271,6 +272,8 @@ private:
     QString starterImBereich(const QString &text) const;
     void fuelleBereiche();
     void sucheWertungsrichter(const QString &text);
+    void zeigeZahl();
+    void melde(const QString &text); // leer = verbergen
     void oeffneZeile(int zeile);
     Veranstaltung &m_v;
     std::function<void()> m_geaendert;
@@ -286,6 +289,7 @@ private:
     QTabBar *m_modus;
     QLineEdit *m_suche;
     QTableWidget *m_treffer;
+    QLabel *m_zahl;
     QLabel *m_stand;
     Checkinweg m_weg; // Arbeitsplatz, sonst leer
     bool m_verbunden = true;

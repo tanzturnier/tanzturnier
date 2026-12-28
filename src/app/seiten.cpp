@@ -1,5 +1,6 @@
 #include "seiten.h"
 #include "esvlizenzen.h"
+#include "gestaltung.h"
 #include "wdsflizenzen.h"
 #include "startnummerndialog.h"
 
@@ -587,7 +588,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_zusammenfassung = new QLabel(this);
     m_zusammenfassung->setObjectName(QStringLiteral("hinweis"));
     m_zusammenfassung->setWordWrap(true);
-    layout->addSpacing(12);
+    layout->addSpacing(abstand::kMittel);
     layout->addWidget(m_zusammenfassung);
     layout->addStretch();
     m_spiegel = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
@@ -1125,7 +1126,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     // --- Reiter „Allgemein“: Angaben links, Tänze rechts
     auto *allgemein = new QWidget;
     auto *spalten = new QHBoxLayout(allgemein);
-    spalten->setContentsMargins(0, 10, 0, 0);
+    spalten->setContentsMargins(0, abstand::kMittel, 0, 0);
     auto *form = new QFormLayout;
     form->setLabelAlignment(Qt::AlignRight);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -1214,7 +1215,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     });
     form->addRow(tr("Erwartete Paare"), m_erwartet);
     spalten->addLayout(form, 3);
-    spalten->addSpacing(16);
+    spalten->addSpacing(abstand::kGruppe);
 
     auto *taenze = new QVBoxLayout;
     m_taenzeHinweis = new QLabel(allgemein);
@@ -1264,7 +1265,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     // --- Reiter „Wertungsrichter“: Ankreuzen aus der zentralen Liste
     auto *wrSeite = new QWidget;
     auto *wrLayout = new QVBoxLayout(wrSeite);
-    wrLayout->setContentsMargins(0, 10, 0, 0);
+    wrLayout->setContentsMargins(0, abstand::kMittel, 0, 0);
     auto *wrKopf = new QHBoxLayout;
     m_wrZaehler = new QLabel(wrSeite);
     wrKopf->addWidget(m_wrZaehler, 1);
@@ -1312,7 +1313,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     // --- Reiter „Turnierleitung“: Rollen aus der Liste der Offiziellen
     auto *rollenSeite = new QWidget;
     auto *rollenLayout = new QVBoxLayout(rollenSeite);
-    rollenLayout->setContentsMargins(0, 10, 0, 0);
+    rollenLayout->setContentsMargins(0, abstand::kMittel, 0, 0);
     auto *rollenForm = new QFormLayout;
     rollenForm->setLabelAlignment(Qt::AlignRight);
     rollenForm->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -1355,7 +1356,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     // --- Reiter „Startgeld“ (2026-12-20): Gebühr je Meldung und Nachmeldezuschlag
     auto *geldSeite = new QWidget;
     auto *geldLayout = new QVBoxLayout(geldSeite);
-    geldLayout->setContentsMargins(0, 10, 0, 0);
+    geldLayout->setContentsMargins(0, abstand::kMittel, 0, 0);
     auto *geldForm = new QFormLayout;
     geldForm->setLabelAlignment(Qt::AlignRight);
     geldForm->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -2068,7 +2069,7 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     knoepfe->addStretch();
     m_zaehler = new QLabel(this);
     knoepfe->addWidget(m_zaehler);
-    knoepfe->addSpacing(12);
+    knoepfe->addSpacing(abstand::kMittel);
     knoepfe->addWidget(druckKnopf(tr("Startliste drucken …"), Liste::Startliste));
     layout->addLayout(knoepfe);
 
@@ -2512,9 +2513,7 @@ WertungsTabelle::WertungsTabelle(QWidget *eltern)
     horizontalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     verticalHeader()->setDefaultSectionSize(30);
-    QFont f = font();
-    f.setPointSizeF(f.pointSizeF() * 1.15);
-    setFont(f);
+    setFont(schrift(font(), Schriftstufe::Titel));
 }
 
 void WertungsTabelle::setzeWert(int zeile, int spalte, int platz)
@@ -2830,7 +2829,7 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
 
     auto *unten = new QWidget(split);
     auto *untenLayout = new QVBoxLayout(unten);
-    untenLayout->setContentsMargins(0, 8, 0, 0);
+    untenLayout->setContentsMargins(0, abstand::kKlein, 0, 0);
     m_ergebnisStatus = new QLabel(unten);
     m_ergebnisStatus->setObjectName(QStringLiteral("ablaufstatus"));
     m_ergebnisStatus->setWordWrap(true);
@@ -2859,7 +2858,7 @@ Runde *EndrundeSeite::platzrunde(Turnier &t) const
 void EndrundeSeite::setzeEingebettet()
 {
     m_kopf->hide();
-    layout()->setContentsMargins(0, 6, 0, 0);
+    layout()->setContentsMargins(0, abstand::kKlein, 0, 0);
 }
 
 WertungsTabelle *EndrundeSeite::tabelle(int tanz) const

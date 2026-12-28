@@ -4,6 +4,7 @@
 #include "app/liveexport.h"
 
 #include "anzeigenamen.h"
+#include "gestaltung.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
@@ -463,7 +464,18 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_wrZuteilen = knopf(tr("Wertungsrichter zuteilen …"), this);
     m_wrZuteilen->setToolTip(tr("Öffnet die Turnierdaten mit der Zuteilung der Wertungsrichter"));
     m_wrZuteilen->setVisible(false);
-    l->addWidget(m_kopf);
+    // Die Zahl des Schritts steht groß neben der Überschrift, damit der Tabelle keine Zeile verloren geht.
+    m_kopf->setWordWrap(true);
+    m_zahl = new QLabel(this);
+    m_zahl->setObjectName(QStringLiteral("standzahl"));
+    m_zahl->setTextFormat(Qt::RichText);
+    m_zahl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_zahl->hide();
+    auto *kopfZeile = new QHBoxLayout;
+    kopfZeile->addWidget(m_kopf, 1);
+    kopfZeile->addSpacing(abstand::kGruppe);
+    kopfZeile->addWidget(m_zahl);
+    l->addLayout(kopfZeile);
     l->addWidget(m_leiste);
     // Alles Seltene an einer Stelle: ein Knopf mit Menü; welche Einträge gelten, sagt aktualisiereSonderfaelle.
     m_sonderfall = knopf(tr("Sonderfall …"), this);
@@ -548,9 +560,9 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     // Unter den Listen: Ansicht und Export, kein Druck des Schritts.
     m_druckRaster = new QGridLayout; // links die Liste, rechts bündig der Druckknopf
     m_druckRaster->setColumnStretch(0, 1);
-    m_druckRaster->setVerticalSpacing(4);
+    m_druckRaster->setVerticalSpacing(abstand::kEng);
     felder->addLayout(m_druckRaster);
-    felder->addSpacing(12);
+    felder->addSpacing(abstand::kMittel);
     m_ablaufplan = knopf(tr("Ablaufplan …"), m_unterlagenFeld);
     m_ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
     connect(m_ablaufplan, &QPushButton::clicked, this, [this] {
@@ -601,7 +613,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
                                "Schon eingetragene Wertungen bleiben."));
     unten->addWidget(m_durchlauf);
     connect(m_durchlauf, &QPushButton::clicked, this, [this] { laufeBisEndrunde(); });
-    unten->addSpacing(8);
+    unten->addSpacing(abstand::kKlein);
     unten->addWidget(m_status, 1); // nimmt die freie Breite, damit auch ein langer Sperrgrund kaum umbricht
     unten->addWidget(m_wrZuteilen);
     unten->addStretch(); // greift nur ohne Statuszeile
@@ -1104,12 +1116,12 @@ QWidget *AblaufSeite::baueWertung()
     m_zettelFertig->setToolTip(zettelKuerzel());
     m_zettelFertig->setFocusPolicy(Qt::TabFocus); // nach einem Klick bleibt die Tastatur auf dem Zettel
     kopf->addWidget(m_zettelLeiste);
-    kopf->addSpacing(6);
+    kopf->addSpacing(abstand::kKlein);
     kopf->addWidget(m_zettelName);
     m_zettelSeite = new QLabel(zw);
     m_zettelSeite->setObjectName(QStringLiteral("hinweis"));
     m_zettelSeite->setToolTip(tr("Seite des gedruckten Zettels (15 Startnummern je Seite)"));
-    kopf->addSpacing(6);
+    kopf->addSpacing(abstand::kKlein);
     kopf->addWidget(m_zettelSeite);
     kopf->addStretch(1);
     kopf->addWidget(m_zettelFertig);
@@ -1842,9 +1854,9 @@ QWidget *AblaufSeite::baueEnde()
     // Nach dem Drucken geändert, wäre der Bericht wieder offen.
     l->addLayout(form);
     l->addWidget(m_papierhaft);
-    l->addSpacing(8);
+    l->addSpacing(abstand::kKlein);
     l->addWidget(m_offen);
-    l->addSpacing(8);
+    l->addSpacing(abstand::kKlein);
     l->addWidget(m_unterschrieben);
     l->addWidget(m_eingesandt);
     l->addWidget(m_genehmigt);
@@ -2157,6 +2169,20 @@ void AblaufSeite::aktualisiereStart()
     m_laufText->setText(geplant.empty() ? tr("im Zeitplan") : tr("geplant um %1 Uhr").arg(qs(geplant.substr(11, 5))));
 }
 
+QString AblaufSeite::zahltext(const Hindernis &h) const
+{
+    QString was;
+    switch (h.einheit) {
+    case Hindernis::Einheit::Paare: was = starterText(*m_k.v, *const_cast<AblaufSeite *>(this)->turnier(), tr("Paare anwesend")); break;
+    case Hindernis::Einheit::Zettel: was = tr("Zettel erfasst"); break;
+    case Hindernis::Einheit::Kreuzsummen: was = tr("Kreuzsummen erfasst"); break;
+    case Hindernis::Einheit::Taenze: was = tr("Tänze erfasst"); break;
+    }
+    return QStringLiteral("<span style='font-size:%1; font-weight:600'>%2</span>&nbsp; <span style='color:%3'>%4</span>")
+        .arg(schriftmass(Schriftstufe::Zahl), tr("%1 von %2").arg(h.ist).arg(h.soll).toHtmlEscaped().replace(QLatin1Char(' '), QStringLiteral("&nbsp;")),
+             htmlFarbe(Farbrolle::Gedaempft), was.toHtmlEscaped().replace(QLatin1Char(' '), QStringLiteral("&nbsp;")));
+}
+
 void AblaufSeite::aktualisiereStatus()
 {
     Turnier *t = turnier();
@@ -2308,12 +2334,18 @@ void AblaufSeite::aktualisiereStatus()
         wort = tr("Wartet");
         status = m_zettelAbweichung;
     }
+    // Die Zahl steht groß im Kopf; neben „Weiter“ bleibt nur, was sie nicht sagt.
+    const bool mitZahl = hindernis.soll > 0 && !ende;
+    m_status->setAccessibleDescription(status.isEmpty() ? wort : wort + QStringLiteral(": ") + status);
+    if (mitZahl && (status == grundText || status == regelsatz(hindernis.stand)))
+        status = regelsatz(hindernis.rest);
+    m_zahl->setText(mitZahl ? zahltext(hindernis) : QString());
+    m_zahl->setVisible(mitZahl);
     m_status->setText(status.isEmpty() ? QString()
                                           : (statusZustand == QStringLiteral("bereit") ? QString() : statuszeichen(statusZustand))
                                                 + status.toHtmlEscaped());
     m_status->setVisible(!status.isEmpty());
     m_status->setToolTip(regelsatz(grund));
-    m_status->setAccessibleDescription(status.isEmpty() ? wort : wort + QStringLiteral(": ") + status);
     m_status->setProperty("zustand", statusZustand);
     m_status->style()->unpolish(m_status);
     m_status->style()->polish(m_status);
@@ -3254,9 +3286,9 @@ QString nummernText(const std::vector<int> &nummern, const QString &trenner)
 }
 
 // Was angesagt wird, etwas größer als die übrige Seite.
-QString grossesHtml(const QFont &schrift, const QString &html)
+QString grossesHtml(const QString &html)
 {
-    return QStringLiteral("<div style='font-size:%1pt'>%2</div>").arg(schrift.pointSizeF() * 1.25, 0, 'f', 1).arg(html);
+    return QStringLiteral("<div style='font-size:%1'>%2</div>").arg(schriftmass(Schriftstufe::Titel), html);
 }
 
 int gruppenzahl(const Auslosung &a)
@@ -3305,7 +3337,7 @@ QString AblaufSeite::auslosungHtml(const Turnier &t, const Runde &r) const
         if (breit)
             zeilen += QStringLiteral("</tr>");
     }
-    return grossesHtml(font(), QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
+    return grossesHtml(QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
 }
 
 void AblaufSeite::waehleSolotaenze()
@@ -3440,7 +3472,7 @@ void AblaufSeite::fuelleRundenermittlung()
         const std::vector<int> folge = startfolge(*t, *r);
         los = !gelost         ? QString()
               : folge.empty() ? fehlerText(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder unter „Sonderfall …“ eingeben."))
-                              : grossesHtml(font(), nummernText(folge, QStringLiteral(", ")));
+                              : grossesHtml(nummernText(folge, QStringLiteral(", ")));
         QStringList gruppen;
         for (const Wrgruppe &g : r->wrGruppen) {
             QStringList wr;
@@ -3473,7 +3505,7 @@ void AblaufSeite::fuelleRundenermittlung()
                           + (ajs && ajsTanzart(*r, static_cast<int>(d)) == AjsTanzart::Solo ? tr("%1 (solo)").arg(name) : name)
                                 .toHtmlEscaped();
         }
-        los = grossesHtml(font(), zeilen.join(QStringLiteral("<br>")));
+        los = grossesHtml(zeilen.join(QStringLiteral("<br>")));
     } else if (!gelost) {
         // leer: Dass die Auslosung fehlt, steht neben „Weiter“.
     } else {
@@ -4016,9 +4048,7 @@ void AblaufSeite::fuelleWertung()
         }
         m_zettelLeiste->setze(zettel, m_zettelLeiste->gewaehlteId());
         // Platz für den längsten Namen, damit die Leiste beim Blättern nicht wandert.
-        QFont fett = m_zettelName->font();
-        fett.setBold(true);
-        fett.setPointSizeF(font().pointSizeF() * 1.2); // wie #zettelname (hauptfenster.cpp)
+        const QFont fett = schrift(m_zettelName->font(), Schriftstufe::Titel, true); // wie #zettelname (hauptfenster.cpp)
         int breite = 0;
         for (const auto &z : zettel)
             breite = std::max(breite, QFontMetrics(fett).horizontalAdvance(z.kennung + QLatin1Char(' ') + z.name));
@@ -6407,7 +6437,7 @@ void AblaufSeite::fuelleEnde()
         zeile->setAutoFillBackground(true);
         zeile->setBackgroundRole(QPalette::Base);
         auto *zl = new QHBoxLayout(zeile);
-        zl->setContentsMargins(4, 2, 4, 2);
+        zl->setContentsMargins(abstand::kEng, 0, abstand::kEng, 0);
         auto *text = new QLabel(i->text(), zeile);
         text->setTextFormat(Qt::PlainText);
         text->setWordWrap(true);

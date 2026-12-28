@@ -6,6 +6,7 @@
 
 #include "anzeigenamen.h"
 
+#include "gestaltung.h"
 #include "sprache.h"
 #include "daten/regelwerkdatei.h"
 
@@ -271,28 +272,27 @@ QString hauptStil()
     auto rd = [](Farbrolle r) { return randfarbe(r).name(); };
     // Schriftgrößen relativ zur Systemschrift (macOS 13 pt, Windows 9 pt Segoe UI),
     // damit Systemeinstellungen und Plattformgewohnheit greifen (docs/native-optik.md G1).
-    const double basis = QApplication::font().pointSizeF() > 0 ? QApplication::font().pointSizeF() : 13.0;
-    auto pt = [basis](double faktor) { return QStringLiteral("%1pt").arg(basis * faktor, 0, 'f', 1); };
+    const QString klein = schriftmass(Schriftstufe::Klein), titel = schriftmass(Schriftstufe::Titel);
     QString s;
     // Navigationsbäume und die Liste der offenen Fenster bekommen bewusst kein
     // Stylesheet: Sonst zeichnet Qt sie selbst statt mit dem Systemstil (G2).
     // Rahmen und Zeilenabstand setzt der Konstruktor im Code.
     s += QStringLiteral("QWidget#navigationsleiste { background: palette(base); }\n"
                         "QLabel#hinweis { color: palette(placeholder-text); }\n"
-                        "QLineEdit#filter { margin: 2px 8px 4px 8px; }\n");
-    s += QStringLiteral("QLabel#ueberschrift { font-size: %1; font-weight: 600; padding: 2px 0 8px 0; }\n").arg(pt(1.5));
-    s += QStringLiteral("QLabel#version { font-size: %1; font-weight: 600; padding: 2px 0 8px 0; }\n").arg(pt(1.15));
-    s += QStringLiteral("QLabel#marke { font-size: %1; font-weight: 600; padding: 10px 8px 6px 10px; }\n").arg(pt(1.15));
+                        "QLineEdit#filter { margin: 4px 8px 4px 8px; }\n");
+    s += QStringLiteral("QLabel#ueberschrift { font-size: %1; font-weight: 600; padding: 0 0 8px 0; }\n").arg(titel);
+    s += QStringLiteral("QLabel#version { font-weight: 600; padding: 0 0 8px 0; }\n");
+    s += QStringLiteral("QLabel#marke { font-weight: 600; padding: 12px 8px 8px 8px; }\n");
     s += QStringLiteral("QLabel#warnung { color: %1; }\nQLabel#erfolg { color: %2; }\n").arg(f(Farbrolle::Fehler), f(Farbrolle::Erfolg));
     s += QStringLiteral("QLabel#abschnitt { font-size: %1; font-weight: 700; letter-spacing: 0.4px; color: %2; "
                         "background: %3; border-top: 1px solid %4; "
-                        "padding: 9px 10px 4px 10px; margin-top: 6px; }\n")
-             .arg(pt(0.85), f(Farbrolle::Gedaempft), flaeche, rand);
+                        "padding: 8px 8px 4px 8px; margin-top: 8px; }\n")
+             .arg(klein, f(Farbrolle::Gedaempft), flaeche, rand);
     s += QStringLiteral("QLabel#speicherfehler { color: %1; font-weight: 600; }\n").arg(f(Farbrolle::Fehler));
     // Statuskästen: Fläche, Rand und Text immer aus demselben Schema.
     s += QStringLiteral("QLabel#ablaufstatus { background: %1; border: 1px solid %2; "
-                        "border-left: 4px solid %3; border-radius: 4px; color: %4; padding: 9px 12px; margin: 4px 0 8px 0; }\n"
-                        "QLabel#ablaufstatus[leiste=\"true\"] { padding: 5px 10px; margin: 0; }\n"
+                        "border-left: 4px solid %3; border-radius: 4px; color: %4; padding: 8px 12px; margin: 4px 0 8px 0; }\n"
+                        "QLabel#ablaufstatus[leiste=\"true\"] { padding: 4px 8px; margin: 0; }\n"
                         "QLabel#ablaufstatus[leiste=\"true\"][zustand=\"bereit\"] { background: transparent; border: none; }\n")
              .arg(flaeche, rand, akzent, text);
     s += QStringLiteral("QSplitter#arbeitsteiler::handle { background: %1; }\n").arg(rand);
@@ -312,9 +312,9 @@ QString hauptStil()
     s += QStringLiteral("QLabel#ablaufstatus[zustand=\"alarm\"] { background: %1; color: %2; }\n"
                         "QLabel#ablaufstatus[zustand=\"alarm\"][puls=\"true\"] { background: %2; color: %1; }\n")
              .arg(f(Farbrolle::Fehler), fl(Farbrolle::Fehler));
-    s += QStringLiteral("QLabel#turnierstand { font-size: %4; font-weight: 600; border: 1px solid %1; border-radius: 4px; "
-                        "padding: 3px 10px; margin-right: 6px; background: %2; color: %3; }\n")
-             .arg(rand, flaeche, text, pt(1.1));
+    s += QStringLiteral("QLabel#turnierstand { font-weight: 600; border: 1px solid %1; border-radius: 4px; "
+                        "padding: 4px 8px; margin-right: 8px; background: %2; color: %3; }\n")
+             .arg(rand, flaeche, text);
     // Zettel je Wertungsrichter (zettelleiste.h): gewählt = fett mit kräftigem Rahmen.
     s += QStringLiteral("QPushButton#zettelwahl { background: %1; border: 1px solid %2; border-radius: 4px; padding: 0; color: %3; }\n")
              .arg(flaeche, rand, text);
@@ -327,12 +327,12 @@ QString hauptStil()
     s += QStringLiteral("QPushButton#zettelwahl:hover, QPushButton#zettelwahl:focus { border-color: %1; }\n"
                         "QPushButton#zettelwahl:checked { border: 2px solid %1; font-weight: 700; }\n"
                         "QLabel#zettelname { font-weight: 700; font-size: %2; }\n")
-             .arg(akzent, pt(1.2));
+             .arg(akzent, titel);
     // Hauptaktion: gefüllt und größer; gesperrt ohne Füllung. Der Tastaturfokus ist ein Rahmen in Textfarbe.
     const QString haupt = QStringLiteral("QPushButton[hauptaktion=\"true\"]");
     const Knopffarben kn = hauptaktionsfarben(akzentfarbe());
     s += QStringLiteral("%1 { background: %2; color: %3; border: 2px solid %2; border-radius: 6px; "
-                        "padding: 6px 16px; font-weight: 600; }\n")
+                        "padding: 8px 16px; font-weight: 600; }\n")
              .arg(haupt, kn.flaeche.name(), kn.schrift.name());
     s += QStringLiteral("%1:hover { background: %2; }\n%1:pressed { background: %3; }\n%1:focus { border-color: %4; }\n")
              .arg(haupt, kn.flaeche.darker(110).name(), kn.flaeche.darker(125).name(), text);
@@ -860,8 +860,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Auswahl nach Tag und Fläche; nur sichtbar, wenn es mehr als einen Tag
     // bzw. mehr als eine Fläche gibt.
     auto *auswahlZeile = new QHBoxLayout;
-    auswahlZeile->setContentsMargins(8, 2, 8, 6);
-    auswahlZeile->setSpacing(6);
+    auswahlZeile->setContentsMargins(abstand::kKlein, abstand::kEng, abstand::kKlein, abstand::kKlein);
+    auswahlZeile->setSpacing(abstand::kKlein);
     m_tagFilter = new QComboBox;
     m_tagFilter->setObjectName(QStringLiteral("tagfilter"));
     m_tagFilter->setToolTip(tr("Nur Turniere dieses Tages zeigen"));
@@ -921,14 +921,14 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_offeneListe->setFocusPolicy(Qt::NoFocus);
     m_offeneListe->setToolTip(tr("Klick holt das Turnierfenster nach vorne"));
     leisteLayout->addWidget(m_offeneListe);
-    leisteLayout->addSpacing(6);
+    leisteLayout->addSpacing(abstand::kKlein);
     leisteLayout->addWidget(m_navigation);
     connect(m_offeneListe, &QListWidget::itemClicked, this, [this](QListWidgetItem *i) {
         const auto *f = m_fenster.value(m_offeneListe->row(i)).data();
         if (f)
             oeffneTurnierfenster(f->turnierIndex());
     });
-    leisteLayout->addSpacing(6);
+    leisteLayout->addSpacing(abstand::kKlein);
     auto *knoepfe = new QHBoxLayout;
     knoepfe->setContentsMargins(8, 0, 8, 0);
     auto *oeffnen = new QPushButton(tr("Turnier öffnen"));
@@ -983,7 +983,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     for (QWidget *s : std::initializer_list<QWidget *>{m_veranstaltungSeite, m_wertungsrichter, m_offizielle, m_starter,
                                                        m_turnierSeite, m_startliste, m_runden, m_ergebnis, m_turniere,
                                                        m_flaechen, m_panels, m_uebersicht, m_zeitplan, m_personalplan}) {
-        s->layout()->setContentsMargins(20, 14, 20, 14);
+        s->layout()->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
         m_stapel->addWidget(s);
     }
 
@@ -1072,8 +1072,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         auto stil = [this] {
             m_statuszeile->setStyleSheet(QStringLiteral("QStatusBar { background: transparent; border: none; }"
                                                         "QStatusBar::item { border: none; }"
-                                                        "QStatusBar, QStatusBar QLabel { font-size: 11px; color: %1; }")
-                                             .arg(farbe(Farbrolle::Gedaempft).name()));
+                                                        "QStatusBar, QStatusBar QLabel { font-size: %2; color: %1; }")
+                                             .arg(farbe(Farbrolle::Gedaempft).name(), schriftmass(Schriftstufe::Klein)));
         };
         stil();
         connect(Farbschema::instanz(), &Farbschema::geaendert, m_statuszeile, stil);

@@ -1,7 +1,9 @@
 #include "checkinplatz.h"
 
 #include "checkin.h"
+#include "gestaltung.h"
 #include "hauptfenster.h"
+#include "kopfband.h"
 #include "netzbetrieb.h"
 #include "netzdialoge.h"
 #include "systemfarben.h"
@@ -33,13 +35,16 @@ CheckinPlatz::CheckinPlatz(Hauptfenster &haupt)
 {
     setWindowTitle(tr("Tanzturnier Check-in"));
     auto *l = new QVBoxLayout(this);
-    auto *kopf = new QHBoxLayout;
+    l->setContentsMargins(0, 0, 0, 0);
+    l->setSpacing(0);
+    // Randlos; das Band mit der Zahl im Check-in-Fenster schließt darunter nahtlos an.
+    auto *band = new Kopfband(this);
+    auto *kopf = new QHBoxLayout(band);
+    kopf->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kKlein);
+    kopf->setSpacing(abstand::kKlein);
     m_name = new QLabel(this);
     m_name->setTextFormat(Qt::PlainText);
-    QFont f = m_name->font();
-    f.setBold(true);
-    f.setPointSizeF(f.pointSizeF() * 1.3);
-    m_name->setFont(f);
+    m_name->setFont(schrift(m_name->font(), Schriftstufe::Titel, true));
     m_punkt = new QLabel(this);
     m_stand = new QLabel(this);
     m_stand->setTextFormat(Qt::PlainText);
@@ -50,12 +55,14 @@ CheckinPlatz::CheckinPlatz(Hauptfenster &haupt)
     kopf->addWidget(m_punkt);
     kopf->addWidget(m_stand);
     kopf->addWidget(m_andere);
-    l->addLayout(kopf);
+    l->addWidget(band);
 
     m_stapel = new QStackedWidget(this);
     l->addWidget(m_stapel, 1);
     auto *suche = new QWidget;
     auto *s = new QVBoxLayout(suche);
+    s->setContentsMargins(abstand::kGruppe, abstand::kGruppe, abstand::kGruppe, abstand::kMittel);
+    s->setSpacing(abstand::kMittel);
     m_hinweis = new QLabel(suche);
     m_hinweis->setWordWrap(true);
     s->addWidget(m_hinweis);
@@ -151,7 +158,8 @@ void CheckinPlatz::pruefe()
     m_andere->setVisible(teilnahme || m_checkin);
     m_andere->setText(m_checkin ? tr("Andere Veranstaltung …") : tr("Abbrechen"));
     m_stand->setText(verbunden ? tr("Verbunden") : tr("Warten auf Verbindung …"));
-    m_punkt->setPixmap(farbpunkt(verbunden ? Farbrolle::Erfolg : Farbrolle::Fehler).pixmap(12, 12));
+    // Helle Zeichen statt der Statusfarben: auf dem dunklen Band wären die kaum zu sehen. Den Zustand nennt der Text daneben.
+    m_punkt->setText(verbunden ? QStringLiteral("●") : QStringLiteral("○"));
     m_liste->setEnabled(!teilnahme);
     m_adresse->setEnabled(!teilnahme);
     if (teilnahme && !m_checkin) {

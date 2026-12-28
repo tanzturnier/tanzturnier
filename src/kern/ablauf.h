@@ -239,6 +239,11 @@ struct Hindernis {
     // Stand des Schritts, z. B. „5 von 5 Zetteln erfasst“ (auch bei Keins; leer = keiner). Runde und
     // Paarzahl gehören nicht hinein: sie stehen in der Überschrift des geführten Ablaufs.
     std::string stand;
+    // Derselbe Stand in Teilen: die Zahl steht groß im Kopf, der Rest neben „Weiter“. soll == 0: keine Zahl.
+    enum class Einheit { Paare, Zettel, Kreuzsummen, Taenze };
+    std::size_t ist = 0, soll = 0;
+    Einheit einheit = Einheit::Zettel;
+    std::string rest; // Grund bzw. Stand ohne die Zahl; nur mit soll > 0
 };
 
 // Hindernis vor „Weiter“ mit Art und Stand. Die Art kommt aus der Prüfung selbst.

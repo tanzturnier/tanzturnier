@@ -2,6 +2,7 @@
 
 #include "anzeigenamen.h"
 
+#include "gestaltung.h"
 #include "sprache.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
@@ -84,7 +85,7 @@ protected:
         p.setRenderHint(QPainter::Antialiasing);
         const QFontMetrics fm(font());
         QFont klein = font();
-        klein.setPointSizeF(klein.pointSizeF() * 0.88);
+        klein.setPointSizeF(schriftgroesse(Schriftstufe::Klein));
         int wertBreite = 0;
         bool balken = false;
         for (const Balkenzeile &z : m_zeilen) {
@@ -193,12 +194,12 @@ private:
     int m_unterMaus = -1;
 };
 
-QLabel *beschriftung(const QString &text, double faktor, bool halbfett, bool gedaempft)
+QLabel *beschriftung(const QString &text, Schriftstufe stufe, bool halbfett, bool gedaempft)
 {
     auto *l = new QLabel(text);
     l->setTextFormat(Qt::PlainText);
-    l->setStyleSheet(QStringLiteral("font-size: %1pt; font-weight: %2; background: transparent; border: none;%3")
-                         .arg(QFont().pointSizeF() * faktor)
+    l->setStyleSheet(QStringLiteral("font-size: %1; font-weight: %2; background: transparent; border: none;%3")
+                         .arg(schriftmass(stufe))
                          .arg(halbfett ? 600 : 400)
                          .arg(gedaempft ? QStringLiteral(" color: %1;").arg(farbe(Farbrolle::Gedaempft).name()) : QString()));
     return l;
@@ -211,10 +212,10 @@ QFrame *karte(const QString &titel, QVBoxLayout **inhalt)
     k->setStyleSheet(QStringLiteral("QFrame#karte { background: palette(base); border: 1px solid %1; border-radius: 8px; }")
                          .arg(randfarbe(Farbrolle::Keine).name()));
     auto *l = new QVBoxLayout(k);
-    l->setContentsMargins(14, 12, 14, 12);
-    l->setSpacing(6);
+    l->setContentsMargins(abstand::kMittel, abstand::kMittel, abstand::kMittel, abstand::kMittel);
+    l->setSpacing(abstand::kKlein);
     if (!titel.isEmpty())
-        l->addWidget(beschriftung(titel, 1.05, true, false));
+        l->addWidget(beschriftung(titel, Schriftstufe::Text, true, false));
     *inhalt = l;
     return k;
 }
@@ -255,10 +256,10 @@ QFrame *kachel(const QString &name, const QString &wert, const QString &zusatz, 
     if (klick)
         new Klickflaeche(k, std::move(klick));
     k->setToolTip(hinweis);
-    l->setSpacing(1);
-    l->addWidget(beschriftung(name, 0.95, false, true));
-    l->addWidget(beschriftung(wert, 1.9, true, false));
-    auto *z = beschriftung(zusatz, 0.9, false, true);
+    l->setSpacing(0);
+    l->addWidget(beschriftung(name, Schriftstufe::Klein, false, true));
+    l->addWidget(beschriftung(wert, Schriftstufe::Zahl, true, false));
+    auto *z = beschriftung(zusatz, Schriftstufe::Klein, false, true);
     if (rolle != Farbrolle::Keine)
         setzeTextrolle(z, rolle, true);
     l->addWidget(z);
@@ -272,7 +273,7 @@ QWidget *kachelreihe(const QList<QFrame *> &kacheln)
     w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     auto *l = new QHBoxLayout(w);
     l->setContentsMargins(0, 0, 0, 0);
-    l->setSpacing(12);
+    l->setSpacing(abstand::kMittel);
     for (QFrame *k : kacheln)
         l->addWidget(k, 1);
     return w;
@@ -465,8 +466,8 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
 {
     auto *w = new QWidget;
     auto *l = new QVBoxLayout(w);
-    l->setContentsMargins(0, 8, 0, 8);
-    l->setSpacing(12);
+    l->setContentsMargins(0, abstand::kKlein, 0, abstand::kKlein);
+    l->setSpacing(abstand::kMittel);
     const int anzahl = u.gesamt();
     QList<QFrame *> kacheln{
         kachel(tr("Turniere"), QString::number(anzahl),
@@ -482,7 +483,7 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
     l->addWidget(kachelreihe(kacheln));
 
     auto *raster = new QGridLayout;
-    raster->setSpacing(12);
+    raster->setSpacing(abstand::kMittel);
     raster->setColumnStretch(0, 1);
     raster->setColumnStretch(1, 1);
     l->addLayout(raster);
@@ -538,7 +539,7 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
         z.klick = beiKlick(i, &UebersichtSeite::turnierGewuenscht);
         zeilen.push_back(std::move(z));
     }
-    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Noch keine Meldungen."), 1, false, true))
+    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Noch keine Meldungen."), Schriftstufe::Text, false, true))
                                 : new Balkenliste(std::move(zeilen)));
     k->addStretch();
     raster->addWidget(groesse, 0, 1);
@@ -556,7 +557,7 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
         z.hinweis = tr("%1: %2").arg(z.text, plural(zahl, tr("Start"), tr("Starts")));
         zeilen.push_back(std::move(z));
     }
-    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Noch keine Meldungen."), 1, false, true))
+    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Noch keine Meldungen."), Schriftstufe::Text, false, true))
                                 : new Balkenliste(std::move(zeilen)));
     k->addStretch();
     raster->addWidget(vereine, 1, 0);
@@ -581,7 +582,7 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
         menge(tagName(g.tag), g);
     for (const Standgruppe &g : u.jeFlaeche)
         menge(flaechenName(g.flaecheId), g);
-    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Noch keine Turniere."), 1, false, true))
+    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Noch keine Turniere."), Schriftstufe::Text, false, true))
                                 : new Balkenliste(std::move(zeilen)));
     k->addStretch();
     raster->addWidget(plan, 1, 1);
@@ -593,8 +594,8 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
 {
     auto *w = new QWidget;
     auto *l = new QVBoxLayout(w);
-    l->setContentsMargins(0, 8, 0, 8);
-    l->setSpacing(12);
+    l->setContentsMargins(0, abstand::kKlein, 0, abstand::kKlein);
+    l->setSpacing(abstand::kMittel);
     const int anzahl = u.gesamt();
 
     QString plan = tr("–"), planText = tr("noch kein Beginn erfasst");
@@ -641,13 +642,13 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     l->addWidget(kachelreihe(kacheln));
     if (m_reste > 0) {
         auto *reste = beschriftung(m_reste == 1 ? tr("⚠ Ein Turnier eines früheren Tages ist nicht abgeschlossen.")
-                                                : tr("⚠ %1 Turniere früherer Tage sind nicht abgeschlossen.").arg(m_reste), 1, true, false);
+                                                : tr("⚠ %1 Turniere früherer Tage sind nicht abgeschlossen.").arg(m_reste), Schriftstufe::Text, true, false);
         setzeTextrolle(reste, Farbrolle::Wartet, true);
         l->addWidget(reste);
     }
 
     auto *raster = new QGridLayout;
-    raster->setSpacing(12);
+    raster->setSpacing(abstand::kMittel);
     raster->setColumnStretch(0, 1);
     raster->setColumnStretch(1, 1);
     l->addLayout(raster);
@@ -706,7 +707,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         z.klick = beiKlick(i, &UebersichtSeite::turnierGewuenscht);
         zeilen.push_back(std::move(z));
     }
-    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Gerade läuft kein Turnier."), 1, false, true))
+    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Gerade läuft kein Turnier."), Schriftstufe::Text, false, true))
                                 : new Balkenliste(std::move(zeilen)));
     k->addStretch();
     raster->addWidget(laeuft, 0, 0);
@@ -746,10 +747,10 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(u.laufen        ? tr("Alle Turniere sind begonnen.")
                                                                       : anzahl == 0 ? tr("Keine Turniere.")
                                                                       : !u.ohneTurnierende.empty() ? tr("Alle Turniere haben ein Ergebnis; Turnierende noch offen.")
-                                                                                    : tr("Alle Turniere sind erledigt."), 1, false, true))
+                                                                                    : tr("Alle Turniere sind erledigt."), Schriftstufe::Text, false, true))
                                 : new Balkenliste(std::move(zeilen)));
     if (u.naechste.size() > 6)
-        k->addWidget(beschriftung(tr("und %1 weitere").arg(u.naechste.size() - 6), 0.9, false, true));
+        k->addWidget(beschriftung(tr("und %1 weitere").arg(u.naechste.size() - 6), Schriftstufe::Klein, false, true));
     k->addStretch();
     raster->addWidget(naechste, 0, 1);
 

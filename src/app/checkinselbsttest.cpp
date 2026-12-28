@@ -155,15 +155,15 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     c.setzeWrModus(true);
     const int wrZeilen = c.treffer()->rowCount();
     const int wrId = wrZeilen ? c.treffer()->item(0, 0)->data(Qt::UserRole).toInt() : 0;
-    pruefe(wrZeilen > 0 && c.stand()->text().contains(QStringLiteral("0 von %1 anwesend").arg(wrZeilen)),
-           QStringLiteral("Check-in+: WR-Modus listet die eingesetzten WR des Tages (%1)").arg(c.stand()->text()));
+    pruefe(wrZeilen > 0 && c.zahl()->text().contains(QStringLiteral("0 von %1<").arg(wrZeilen)) && c.zahl()->text().contains(QStringLiteral("Wertungsrichter anwesend")),
+           QStringLiteral("Check-in+: WR-Modus listet die eingesetzten WR des Tages (%1)").arg(c.zahl()->text()));
     c.setzeWrDialogErsatz([&](WrCheckinDialog &d) {
         foto(d, "checkin-wr-dialog.png");
         return d.einchecken();
     });
     c.oeffneWertungsrichter(wrId);
     pruefe(wrAnwesenheit(v, wrId, "2026-12-19") == WrAnwesenheit::Anwesend
-               && c.stand()->text().contains(QStringLiteral("1 von %1 anwesend").arg(wrZeilen))
+               && c.zahl()->text().contains(QStringLiteral("1 von %1<").arg(wrZeilen))
                && zelle(c.treffer(), 0, 4) == QStringLiteral("anwesend 09:42"),
            QStringLiteral("Check-in+: WR eingecheckt mit Uhrzeit, Zusammenfassung „1 von %1“").arg(wrZeilen));
     foto(c, "checkin-wr-modus.png");
@@ -354,12 +354,12 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         f.setzeBereich({"", 0});
         f.suche(QString());
         const QString kopf = f.treffer()->horizontalHeaderItem(1) ? f.treffer()->horizontalHeaderItem(1)->text() : QString();
-        pruefe(kopf == QStringLiteral("Formation") && f.stand()->text().contains(QStringLiteral(" Formationen · ")),
-               QStringLiteral("Check-in: Formation-Turnier zeigt „Formation(en)“ (%1 / %2)").arg(kopf, f.stand()->text()));
+        pruefe(kopf == QStringLiteral("Formation") && f.zahl()->text().contains(QStringLiteral(" Formationen anwesend")),
+               QStringLiteral("Check-in: Formation-Turnier zeigt „Formation(en)“ (%1 / %2)").arg(kopf, f.zahl()->text()));
         c.setzeBereich({"", 0});
         c.suche(QString());
         const QString kopfEinzel = c.treffer()->horizontalHeaderItem(1) ? c.treffer()->horizontalHeaderItem(1)->text() : QString();
-        pruefe(kopfEinzel == QStringLiteral("Paar") && c.stand()->text().contains(QStringLiteral(" Paare · ")),
+        pruefe(kopfEinzel == QStringLiteral("Paar") && c.zahl()->text().contains(QStringLiteral(" Paare anwesend")),
                QStringLiteral("Check-in: Einzel-Turnier bleibt bei „Paar(e)“ (%1)").arg(kopfEinzel));
         // Gemischter Bereich (Formation und Einzel): unverändert „Paar“. Ein
         // zweites Turnier mit einer Art ohne Bezeichnung (nicht auflösbar = Standard).
@@ -376,7 +376,7 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
             fg.setzeBereich({"", -1}); // alle Tage: Formation und Einzel gemischt
             fg.suche(QString());
             const QString kg = fg.treffer()->horizontalHeaderItem(1) ? fg.treffer()->horizontalHeaderItem(1)->text() : QString();
-            pruefe(kg == QStringLiteral("Paar") && fg.stand()->text().contains(QStringLiteral(" Paare · ")),
+            pruefe(kg == QStringLiteral("Paar") && fg.zahl()->text().contains(QStringLiteral(" Paare")),
                    QStringLiteral("Check-in: gemischter Bereich (alle Tage) bleibt bei „Paar(e)“ (%1)").arg(kg));
             fg.setzeBereich({"", 0});
             fg.suche(QString());

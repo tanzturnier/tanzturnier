@@ -1,5 +1,7 @@
 #include "checkin.h"
 #include "esvlizenzen.h"
+#include "gestaltung.h"
+#include "kopfband.h"
 #include "systemfarben.h"
 
 #include "anzeigenamen.h"
@@ -937,7 +939,22 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     , m_vorschau(std::move(vorschau))
 {
     setWindowTitle(tr("Check-in"));
-    auto *l = new QVBoxLayout(this);
+    // Randloses Band mit der Zahl des Arbeitsbereichs, darunter die Arbeitsfläche.
+    auto *rahmen = new QVBoxLayout(this);
+    rahmen->setContentsMargins(0, 0, 0, 0);
+    rahmen->setSpacing(0);
+    auto *band = new Kopfband(this);
+    auto *bl = new QHBoxLayout(band);
+    bl->setContentsMargins(abstand::kGruppe, abstand::kKlein, abstand::kGruppe, abstand::kKlein);
+    m_zahl = new QLabel(band);
+    m_zahl->setTextFormat(Qt::RichText);
+    m_zahl->setAccessibleName(tr("Stand des Check-ins"));
+    bl->addWidget(m_zahl, 1);
+    rahmen->addWidget(band);
+    auto *l = new QVBoxLayout;
+    l->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
+    l->setSpacing(abstand::kKlein);
+    rahmen->addLayout(l, 1);
     auto *form = new QFormLayout;
     m_bereichWahl = new QComboBox(this);
     m_bereichWahl->setAccessibleName(tr("Arbeitsbereich für den Check-in"));
@@ -1001,9 +1018,11 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_stand->setObjectName(QStringLiteral("ablaufstatus"));
     m_stand->setTextFormat(Qt::RichText);
     m_stand->setWordWrap(true);
+    m_stand->setProperty("zustand", QStringLiteral("wartet")); // nur Meldungen, die eine Handlung verlangen
+    m_stand->hide();
     m_verbindung = new QLabel(QString(), this);
     m_verbindung->setWordWrap(true);
-    setzeBandrolle(m_verbindung, Farbrolle::Fehler, true, 10);
+    setzeBandrolle(m_verbindung, Farbrolle::Fehler, true, abstand::kKlein);
     m_verbindung->hide();
     l->addWidget(m_verbindung);
     l->addLayout(form);
@@ -1198,6 +1217,8 @@ void CheckinFenster::zahlungNichtGebucht(const std::string &kennung, const QStri
 void CheckinFenster::suche(const QString &text)
 {
     m_modus->setTabText(0, starterImBereich(tr("&Paare"))); // Starterbezeichnung des Bereichs
+    melde(QString());
+    zeigeZahl();
     if (wrModus() && !leseCheckincode(text.toStdString()).art) {
         sucheWertungsrichter(text);
         return;
@@ -1236,7 +1257,6 @@ void CheckinFenster::suche(const QString &text)
         treffer = sucheZumCheckin(m_v, b, text.toStdString());
     }
     m_treffer->setRowCount(static_cast<int>(treffer.size()));
-    int offen = 0, anwesend = 0, gesamt = 0;
     for (int z = 0; z < static_cast<int>(treffer.size()); ++z) {
         const Checkintreffer &t = treffer[static_cast<size_t>(z)];
         if (t.wertungsrichterId) {
@@ -1268,12 +1288,9 @@ void CheckinFenster::suche(const QString &text)
             einheitlich = einheitlich && c.anwesenheit == erster;
             ++alle;
             da += c.anwesenheit == Anwesenheit::Anwesend;
-            offen += c.anwesenheit == Anwesenheit::Offen;
             if (!c.eingechecktUm.empty() && (frueheste.empty() || c.eingechecktUm < frueheste))
                 frueheste = c.eingechecktUm;
         }
-        anwesend += da;
-        gesamt += alle;
         auto *erste = fest(nr.join(QStringLiteral(", ")));
         erste->setData(Qt::UserRole, t.starterId);
         erste->setData(Qt::UserRole + 1, QStringLiteral("S"));
@@ -1341,14 +1358,53 @@ void CheckinFenster::suche(const QString &text)
     }
     if (m_treffer->rowCount())
         m_treffer->setCurrentCell(0, 0);
-    m_stand->setText(starterImBereich(tr("<b>CHECK-IN</b><br>%1 Paare · %2 Meldungen: %3 anwesend, %4 offen"))
-                         .arg(treffer.size())
-                         .arg(gesamt)
-                         .arg(anwesend)
-                         .arg(offen));
-    m_stand->setProperty("zustand", offen == 0 ? QStringLiteral("erledigt") : QStringLiteral("wartet"));
-    m_stand->style()->unpolish(m_stand);
-    m_stand->style()->polish(m_stand);
+}
+
+// Zahl im Kopfband. Sie gilt für den ganzen Arbeitsbereich, nicht für die gerade gesuchten Zeilen.
+void CheckinFenster::zeigeZahl()
+{
+    int da = 0, alle = 0;
+    QStringList rest;
+    if (wrModus()) {
+        const std::string tag = checkintag(m_v, bereich());
+        if (tag.empty()) {
+            m_zahl->setText(tr("Wertungsrichter")); // welcher Tag fehlt, sagt die Meldung unter der Liste
+            return;
+        }
+        const WrZusammenfassung s = wrZusammenfassung(m_v, tag);
+        da = s.anwesend;
+        alle = s.gesamt;
+        rest << tr("Wertungsrichter anwesend") << datumText(tag);
+        if (s.abgemeldet)
+            rest << tr("%1 abgemeldet").arg(s.abgemeldet);
+    } else {
+        int offen = 0;
+        std::set<int> starter;
+        for (int i : turniereImBereich(m_v, bereich()))
+            for (const Meldung &m : m_v.turniere[static_cast<size_t>(i)].meldungen) {
+                if (m.status == Meldestatus::Abgemeldet)
+                    continue;
+                ++alle;
+                da += m.anwesenheit == Anwesenheit::Anwesend;
+                offen += m.anwesenheit == Anwesenheit::Offen;
+                starter.insert(m.starterId);
+            }
+        // Tanzt jemand mehrere Turniere, zählen die Meldungen; sonst sind es Paare.
+        if (static_cast<int>(starter.size()) == alle)
+            rest << starterImBereich(tr("Paare anwesend"));
+        else
+            rest << tr("Meldungen anwesend") << starterImBereich(tr("%1 Paare")).arg(starter.size());
+        rest << (offen ? tr("%1 offen").arg(offen) : tr("keine offen"));
+    }
+    m_zahl->setText(QStringLiteral("<span style='font-size:%1; font-weight:600'>%2</span>&nbsp; %3")
+                        .arg(schriftmass(Schriftstufe::Zahl), tr("%1 von %2").arg(da).arg(alle).toHtmlEscaped(),
+                             rest.join(QStringLiteral(" · ")).toHtmlEscaped()));
+}
+
+void CheckinFenster::melde(const QString &text)
+{
+    m_stand->setText(text);
+    m_stand->setVisible(!text.isEmpty());
 }
 
 void CheckinFenster::sucheWertungsrichter(const QString &text)
@@ -1366,7 +1422,7 @@ void CheckinFenster::sucheWertungsrichter(const QString &text)
     const std::string tag = checkintag(m_v, bereich());
     if (tag.empty()) {
         m_treffer->setRowCount(0);
-        m_stand->setText(tr("Wertungsrichter checken je Tag ein: bitte einen Tag oder ein Turnier als Arbeitsbereich wählen."));
+        melde(tr("Wertungsrichter checken je Tag ein: bitte einen Tag oder ein Turnier als Arbeitsbereich wählen."));
         return;
     }
     const std::vector<int> ids = sucheWrZumCheckin(m_v, tag, text.toStdString());
@@ -1391,17 +1447,6 @@ void CheckinFenster::sucheWertungsrichter(const QString &text)
     }
     if (m_treffer->rowCount())
         m_treffer->setCurrentCell(0, 0);
-    const WrZusammenfassung s = wrZusammenfassung(m_v, tag);
-    QString stand = tr("<b>CHECK-IN WERTUNGSRICHTER</b><br>Wertungsrichter am %1: %2 von %3 anwesend")
-                        .arg(datumText(tag))
-                        .arg(s.anwesend)
-                        .arg(s.gesamt);
-    if (s.abgemeldet)
-        stand += tr(", %1 abgemeldet").arg(s.abgemeldet);
-    m_stand->setText(stand);
-    m_stand->setProperty("zustand", s.anwesend == s.gesamt ? QStringLiteral("erledigt") : QStringLiteral("wartet"));
-    m_stand->style()->unpolish(m_stand);
-    m_stand->style()->polish(m_stand);
 }
 
 void CheckinFenster::oeffneZeile(int zeile)
@@ -1423,7 +1468,7 @@ void CheckinFenster::bestaetigeEingabe()
         // für den nächsten Scan leer.
         const std::vector<Checkintreffer> t = sucheZumCheckin(m_v, bereich(), text.toStdString());
         if (t.size() != 1) {
-            m_stand->setText(tr("Unbekannter Code „%1“ – kein Paar und kein Wertungsrichter dieser Veranstaltung.").arg(text));
+            melde(tr("Unbekannter Code „%1“ – kein Paar und kein Wertungsrichter dieser Veranstaltung.").arg(text));
             m_suche->selectAll();
             m_suche->setFocus();
             return;
@@ -1440,13 +1485,10 @@ void CheckinFenster::bestaetigeEingabe()
     // Eine Startnummer, die zwei Startern gehört: nicht einfach den ersten öffnen.
     const QString nummer = QString(text).remove(QLatin1Char(' ')).remove(QLatin1Char('*')); // wie die Suche
     if (bool zahl = false; !wrModus() && nummer.toInt(&zahl) > 0 && zahl && m_treffer->rowCount() > 1) {
-        m_stand->setText(tr("<b>Nr. %1 gibt es %2-mal.</b><br>Bitte Namen, Art und Tag vergleichen, mit den Pfeiltasten wählen und mit der "
+        melde(tr("<b>Nr. %1 gibt es %2-mal.</b><br>Bitte Namen, Art und Tag vergleichen, mit den Pfeiltasten wählen und mit der "
                             "Eingabetaste öffnen.")
                              .arg(nummer)
                              .arg(m_treffer->rowCount()));
-        m_stand->setProperty("zustand", QStringLiteral("wartet"));
-        m_stand->style()->unpolish(m_stand);
-        m_stand->style()->polish(m_stand);
         m_treffer->setCurrentCell(0, 0);
         m_treffer->setFocus();
         return;

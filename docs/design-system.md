@@ -56,26 +56,39 @@ Kontrast: Text und Statuslabel müssen auch ohne Farbwahrnehmung unterscheidbar 
 
 ## Typografie
 
-| Ebene | Empfehlung |
-|---|---|
-| Seitenname | 20 px, semibold |
-| Turniername | 18 px, semibold |
-| Abschnitt | 14 px, semibold |
-| Standardtext | 13–14 px |
-| Zusatztext | 12–13 px, nicht als einzige Erklärung |
-| Status / Fortschritt | 14 px, semibold |
+Vier Stufen, alle relativ zur Systemschrift (macOS 13 pt, Windows 10,5 pt). Keine festen Pixelgrößen. Quelle ist `Schriftstufe` in `src/app/gestaltung.h`.
 
-Regel: Hinweise, die eine Entscheidung verhindern, dürfen nicht kleiner oder kontrastärmer sein als der umgebende Standardtext.
+| Stufe | Faktor | Verwendung |
+|---|---|---|
+| `Klein` | 0,87 | Zusatz, Abschnitt der Seitenleiste, Statusleiste; nie die einzige Erklärung |
+| `Text` | 1 | alles Übrige; Abschnitte, Zustand und Kartentitel halbfett |
+| `Titel` | 1,3 | Seite, Turnier, Zettel, Wertungstabelle, Auslosung und andere Angaben zum Ansagen |
+| `Zahl` | 2 | die eine Zahl des Schritts, Kennzahlen der Übersicht |
+
+Regeln:
+
+- Innerhalb einer Stufe wird mit Fettdruck oder gedämpfter Farbe unterschieden, nicht mit einer Zwischengröße.
+- Größer als `Zahl` sind nur Codes zum Abtippen (Kopplung) und das Zeichen im Problemdialog.
+- Hinweise, die eine Entscheidung verhindern, dürfen nicht kleiner oder kontrastärmer sein als der umgebende Standardtext.
+
+## Die eine Zahl
+
+Zählt ein Schritt etwas, steht die Zahl groß rechts neben der Überschrift: „2 von 9 Paare anwesend“, „3 von 5 Zettel erfasst“ (`#standzahl`). Sie kommt in Teilen aus `weiterHindernis` (`ist`, `soll`, `einheit`), nicht aus dem Text. In der Statuszeile neben „Weiter“ steht dann nur, was die Zahl nicht sagt: „Noch 7 offen“ (`rest`). Zählt der Schritt nichts, bleibt der Platz leer. Höchstens eine große Zahl je Seite, außer in der Übersicht.
 
 ## Abstände und Layout
 
-- Basiseinheit: 4 px
+- Raster 4 px mit fünf Stufen (`abstand` in `src/app/gestaltung.h`): 4 zusammengehörende Zeilen, 8 Teile einer Gruppe, 12 Karten und Felder nebeneinander, 16 zwischen Gruppen und am Fensterrand, 24 Einrückung. Kein reines 8er-Raster: In Tabellen und Masken kostet es zu viele Zeilen.
+- Wo nichts gesetzt ist, gilt der Abstand des Systemstils.
 - Komponentenhöhe: mindestens 32 px
 - Primäre Aktion: mindestens 36 px Höhe
-- Abstand zwischen Gruppen: 16 px
-- Innenabstand in Statuskarten: 12–16 px
 - Linke und rechte Hauptspalte: klare Trennung statt vieler verschachtelter Rahmen
 - Eine Seite hat genau eine primäre Aktion
+
+## Kopfband im Check-in
+
+Das Check-in-Fenster und „Tanzturnier Check-in“ tragen oben ein randloses Band in Marineblau und Petrol (`Kopfband`), den Farben der Digi-App. Darauf stehen Veranstaltung, Verbindung und die Zahl des Arbeitsbereichs. Die Zahl gilt immer für den ganzen Arbeitsbereich, auch während einer Suche. Meldungen, die eine Handlung verlangen (unbekannter Code, doppelte Startnummer), stehen in einem Kasten unter der Liste, der sonst fehlt.
+
+Sonst gibt es am Desktop keine Schmuckflächen, kein Glas und kein Stimmungslicht: Farbe bedeutet dort einen Zustand.
 
 ## Zustandsmodell
 
@@ -88,7 +101,7 @@ Regel: Hinweise, die eine Entscheidung verhindern, dürfen nicht kleiner oder ko
 | `Erledigt` | Haken | „Runde abgeschlossen“ | `success` |
 | `Hinweis` | Info | „Nach TSO werden 6 Paare weitergenommen“ | `info` |
 
-Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst (`weiterHindernis` in `src/kern/ablauf.h`), nicht aus dem Text. `Wartet` = normaler Arbeitsstand, es fehlt noch eine Eingabe (Anwesenheit, Zettel, Auslosung, Begründung, Turnierleiter; am Turnierende fehlende Unterlagen wie Ergebnisliste, Turnierbericht, Bereitlegen der Zettel: „5 Punkte vor dem Abschluss offen“). `Blockiert` = Fehler oder Regelverstoß (z. B. zu wenige Wertungsrichter ohne Genehmigung, Auslosung passt nicht, Endrunde nicht auswertbar; am Turnierende Fehler im Wertungsgericht, Eingabefehler, keine Endrunde). Ist nichts offen, nennt die Statuszeile höchstens eine Zahl („5 von 5 Zetteln erfasst“, ohne Kasten) oder entfällt. Turnier, Runde und Paarzahl stehen nur in der Überschrift. Der Grund steht genau einmal, direkt neben dem gesperrten Knopf.
+Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst (`weiterHindernis` in `src/kern/ablauf.h`), nicht aus dem Text. `Wartet` = normaler Arbeitsstand, es fehlt noch eine Eingabe (Anwesenheit, Zettel, Auslosung, Begründung, Turnierleiter; am Turnierende fehlende Unterlagen wie Ergebnisliste, Turnierbericht, Bereitlegen der Zettel: „5 Punkte vor dem Abschluss offen“). `Blockiert` = Fehler oder Regelverstoß (z. B. zu wenige Wertungsrichter ohne Genehmigung, Auslosung passt nicht, Endrunde nicht auswertbar; am Turnierende Fehler im Wertungsgericht, Eingabefehler, keine Endrunde). Ist nichts offen, entfällt die Statuszeile; die Zahl steht im Kopf (siehe „Die eine Zahl“). Turnier, Runde und Paarzahl stehen nur in der Überschrift. Der Grund steht genau einmal, direkt neben dem gesperrten Knopf.
 
 ## Ablauf: so wenig Text wie möglich
 

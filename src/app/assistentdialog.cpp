@@ -4,6 +4,7 @@
 #include "anzeigenamen.h"
 #include "assistenteinrichtung.h"
 #include "assistentschutz.h"
+#include "gestaltung.h"
 #include "hauptfenster.h"
 #include "sprache.h"
 #include "systemfarben.h"
@@ -94,7 +95,7 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     auto *genauer = new QWidget;
     genauer->setObjectName(QStringLiteral("assistentGenauer"));
     auto *g = new QVBoxLayout(genauer);
-    g->setContentsMargins(20, 0, 0, 0);
+    g->setContentsMargins(abstand::kWeit, 0, 0, 0);
     g->addWidget(absatz(tr("Der Anbieter ist bei Claude Anthropic, bei ChatGPT OpenAI. Der Assistent liest zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, den Zeitplan, die Größe der Flächen, "
                            "die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage. Vereinsnamen sieht er nur, wenn sie in einem Logo stehen und Sie ihm die Logos zeigen. "
                            "Vorschaubilder zeigen erfundene Namen.")));
@@ -117,7 +118,7 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
         c->setAccessibleDescription(erklaerung);
         f->addWidget(c);
         auto *t = absatz(erklaerung, Farbrolle::Gedaempft);
-        t->setContentsMargins(24, 0, 0, 6);
+        t->setContentsMargins(abstand::kWeit, 0, 0, abstand::kKlein);
         f->addWidget(t);
         return c;
     };
@@ -130,11 +131,11 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     m_bilder->setObjectName(QStringLiteral("assistentBilder"));
     m_bilder->setToolTip(tr("Damit kann er die Farben auf Ihr Logo abstimmen."));
     auto *b = new QHBoxLayout;
-    b->setContentsMargins(24, 0, 0, 0);
+    b->setContentsMargins(abstand::kWeit, 0, 0, 0);
     b->addWidget(m_bilder);
     f->addLayout(b);
     auto *ohne = absatz(tr("Nicht nötig: Er kann das Logo auch so anordnen, sieht dann aber nur ein graues Feld."), Farbrolle::Gedaempft);
-    ohne->setContentsMargins(48, 0, 0, 0);
+    ohne->setContentsMargins(2 * abstand::kWeit, 0, 0, 0);
     f->addWidget(ohne);
     l->addWidget(bereiche);
 
@@ -199,7 +200,7 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     connect(zu, &QDialogButtonBox::rejected, this, &QDialog::reject);
     m_unten = zu;
     auto *unten = new QHBoxLayout;
-    unten->setContentsMargins(11, 0, 11, 11);
+    unten->setContentsMargins(abstand::kMittel, 0, abstand::kMittel, abstand::kMittel);
     unten->addWidget(zu);
     aussen->addLayout(unten);
 
@@ -650,10 +651,7 @@ VorschlagDialog::VorschlagDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
 
     auto *r = new QVBoxLayout;
     m_name = absatz(QString());
-    QFont gross = m_name->font();
-    gross.setPointSizeF(gross.pointSizeF() * 1.35);
-    gross.setBold(true);
-    m_name->setFont(gross);
+    m_name->setFont(schrift(m_name->font(), Schriftstufe::Titel, true));
     r->addWidget(m_name);
     m_ergebnis = absatz(QString(), Farbrolle::Erfolg);
     m_ergebnis->setObjectName(QStringLiteral("vorschlagErgebnis"));

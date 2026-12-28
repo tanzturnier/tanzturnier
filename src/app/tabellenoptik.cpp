@@ -1,6 +1,7 @@
 #include "tabellenoptik.h"
 
 #include "ablaufseite.h"
+#include "gestaltung.h"
 #include "runden.h"
 #include "seiten.h"
 
@@ -89,7 +90,7 @@ private:
         if (qobject_cast<QMessageBox *>(d))
             d->setFont(QApplication::font()); // eigene, kleinere Meldungsschrift von Windows
         else if (QLayout *l = d->layout(); l && l->contentsMargins().left() > 0 && l->contentsMargins().left() < 24)
-            l->setContentsMargins(24, 20, 24, 20);
+            l->setContentsMargins(abstand::kWeit, abstand::kGruppe, abstand::kWeit, abstand::kGruppe);
 #endif
 #ifdef Q_OS_MACOS
         // Qt lässt Textfelder in Formularen auf dem Mac sonst auf Mindestbreite.

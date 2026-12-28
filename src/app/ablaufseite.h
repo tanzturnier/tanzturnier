@@ -252,6 +252,7 @@ public:
     // Für den Selbsttest
     QLabel *kopf() const { return m_kopf; }
     QLabel *schrittleiste() const { return m_leiste; }
+    QLabel *standzahl() const { return m_zahl; } // „3 von 5 Zettel erfasst“, die Zahl groß
     QLabel *statusZeile() const { return m_status; } // Tooltip: der volle Sperrgrund, leer = „Weiter“ geht
     QPushButton *sonderfallKnopf() const { return m_sonderfall; }
     QPushButton *wrZuteilenKnopf() const { return m_wrZuteilen; }
@@ -431,7 +432,7 @@ private:
     std::mt19937 m_startwerte{QRandomGenerator::global()->generate()}; // Testmodus
     std::optional<std::mt19937> m_losung; // nur mit setzeStartwert
 
-    QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise;
+    QLabel *m_kopf, *m_zahl, *m_leiste, *m_status, *m_hinweise;
     QPushButton *m_sonderfall = nullptr, *m_ablaufplan = nullptr, *m_webseiten = nullptr;
     QGridLayout *m_druckRaster = nullptr;
     QMenu *m_sonderMenue = nullptr;
@@ -444,6 +445,7 @@ private:
     void setzeZettelAbweichung(const QString &text);
     QString regelsatz(const QString &deutsch) const;
     QString regelsatz(const std::string &deutsch) const;
+    QString zahltext(const Hindernis &h) const; // Kopf: „3 von 5 Zettel erfasst“
     QString folgerundenText(const Turnier &t) const; // Knopf „Weiter“ in der Qualifikation
     void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
     void pulse(bool an);

@@ -1710,8 +1710,8 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                && stand.wertungen[0][0][4] == 1 && stand.wertungen[0][6][4] == 0 && f.geaendert(),
            QStringLiteral("Digi-Wertungen im speicherbaren Veranstaltungsmodell"));
     warteMs(500); // Abgleich der Fenster ist entprellt
-    pruefe(tf->ablauf()->statusZeile()->text().contains(QStringLiteral("5 von 5 Zetteln")),
-           QStringLiteral("Statuszeile der Runde folgt den Digi-Bögen (%1)").arg(tf->ablauf()->statusZeile()->text()));
+    pruefe(tf->ablauf()->standzahl()->text().contains(QStringLiteral("5&nbsp;von&nbsp;5")),
+           QStringLiteral("Zahl im Kopf der Runde folgt den Digi-Bögen (%1)").arg(tf->ablauf()->standzahl()->text()));
     if (!bildPfad.isEmpty())
         pruefe(tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis.png"))),
                QStringLiteral("Bildschirmfoto Digis"));
@@ -2503,7 +2503,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         pruefe(false, QStringLiteral("Ablauf: Check-in-Fenster geöffnet"));
     }
     pruefe(!a->weiter() && a->statusZeile()->property("zustand").toString() == QStringLiteral("wartet")
-               && a->statusZeile()->text().contains(QStringLiteral("0 von %1 Paaren anwesend").arg(paare)),
+               && a->standzahl()->isVisibleTo(a) && a->standzahl()->text().contains(QStringLiteral("0&nbsp;von&nbsp;%1<").arg(paare))
+               && a->statusZeile()->text().contains(QStringLiteral("Mindestens zwei anwesende Paare nötig.")),
            QStringLiteral("Ablauf: ohne anwesende Paare bleibt Weiter gesperrt (WARTET mit Zahl, nicht BLOCKIERT)"));
     {
         // Mausrad über dem Auswahlfeld: nicht angenommen, also Sache der Liste; die Anwesenheit bleibt.
@@ -2542,7 +2543,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                    && offenGefragt == QStringLiteral("%1 Paare sind noch offen. Runde mit 4 Paaren anlegen?").arg(paare - 4),
                QStringLiteral("Check-in: mit offenen Paaren erst nach Rückfrage weiter (%1)").arg(offenGefragt));
         pruefe(a->statusZeile()->property("zustand").toString() == QStringLiteral("wartet")
-                   && a->statusZeile()->text().contains(QStringLiteral("4 von %1 Paaren anwesend, %2 offen").arg(paare).arg(paare - 4)),
+                   && a->standzahl()->text().contains(QStringLiteral("4&nbsp;von&nbsp;%1<").arg(paare))
+                   && a->statusZeile()->text().endsWith(QStringLiteral("Noch %1 offen").arg(paare - 4)),
                QStringLiteral("Check-in: offene Paare gelb in der Statuszeile (%1)").arg(a->statusZeile()->text()));
         bild(QStringLiteral("checkin-teilweise"));
         meldungen = vorCheckin;
@@ -2867,13 +2869,13 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 }
             if (!end)
                 a->zettelFertig()->setChecked(true);
-            // Leiste und Statuszeile zählen in Kreuz- und Platzierungsrunde gleich mit.
+            // Leiste und Kopf zählen in Kreuz- und Platzierungsrunde gleich mit.
             const int alle = a->zettelLeiste()->anzahl();
             pruefe(zettelErfasst(t, r, a->zettelLeiste()->id(w)) && a->zettelLeiste()->knopf(w)->isChecked()
                        && a->zettelLeiste()->knopf(w)->property("zustand") != QLatin1String("offen")
                        && a->zettelName()->text() == a->zettelLeiste()->gewaehlterName()
-                       && a->statusZeile()->text().contains(QStringLiteral("%1 von %2").arg(w + 1).arg(alle)),
-                   QStringLiteral("Zettel %1 von %2: Leiste und Statuszeile zeigen ihn als vollständig").arg(w + 1).arg(alle));
+                       && a->standzahl()->text().contains(QStringLiteral("%1&nbsp;von&nbsp;%2<").arg(w + 1).arg(alle)),
+                   QStringLiteral("Zettel %1 von %2: Leiste und Zahl im Kopf zeigen ihn als vollständig").arg(w + 1).arg(alle));
         }
         if (end) {
             // Platzierungsrunde: Zettelstand folgt aus den Plätzen, der Haken entfällt.
@@ -2907,7 +2909,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                                   && !a->zettelStand()->isVisibleTo(a); // steht einmal, in der Statuszeile
             const QString kasten = a->statusZeile()->text();
             const bool gesperrt = !a->weiterKnopf()->isEnabled() && a->statusZeile()->property("zustand").toString() == QStringLiteral("blockiert")
-                                  && kasten.contains(QStringLiteral("%1 von %2 Zetteln erfasst").arg(letzter).arg(letzter + 1))
+                                  && a->standzahl()->text().contains(QStringLiteral("%1&nbsp;von&nbsp;%2<").arg(letzter).arg(letzter + 1))
                                   && kasten.contains(QStringLiteral("Zettel %1, %2 – Platz 2 doppelt, Platz 1 fehlt")
                                                          .arg(leiste->eintraege()[letzter].kennung, tanz));
             bild(QStringLiteral("runde-%1-wertung-fehlerhaft").arg(ri));
@@ -4426,7 +4428,7 @@ void ajsTest()
                    && ablauf.ajsKopf()->text().contains(QStringLiteral("A, C, E, G, I")) && ablauf.ajsErfassenKnopf()->isDefault()
                    && ablauf.zufallKnopf()->isHidden() == false,
                QStringLiteral("AJS-Wertung: Stand je Wertungsrichter und Tanz, Kopfzeile mit Toleranz und Gruppen"));
-        pruefe(status && status->text().contains(QStringLiteral("0 von 50 Zetteln")) && !status->text().contains(QStringLiteral("runde")),
+        pruefe(status && ablauf.standzahl()->text().contains(QStringLiteral("0&nbsp;von&nbsp;50<")) && status->text().contains(QStringLiteral("Offen: ")) && !status->text().contains(QStringLiteral("runde")),
                QStringLiteral("AJS-Wertung: Statuszeile nennt offene Zettel, nicht die Runde"));
         QString gewaehlt;
         // Zettel von A im ersten Tanz füllen; „währenddessen“ trifft ein Digi-Wert von B ein.

@@ -1,6 +1,7 @@
 #include "turnierfenster.h"
 
 #include "anzeigenamen.h"
+#include "gestaltung.h"
 #include "systemfarben.h"
 #include "digiseite.h"
 #include "starterbezeichnung.h"
@@ -59,7 +60,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
 {
     setAttribute(Qt::WA_DeleteOnClose);
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(16, 10, 16, 12);
+    layout->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
     // Änderungen dieses Fensters: eigener Stand sofort, die anderen über das Hauptfenster.
     m_k.geaendert = [this] {
         aktualisiereStand();
@@ -68,7 +69,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
         emit geaendert(this);
     };
     // Turnierzustand als farbiges Feld mit Zeichen (design-system: Zustandsmodell,
-    // „Status / Fortschritt 14 px, semibold“; Farbe trägt nie allein die Bedeutung).
+    // Textstufe, halbfett; Farbe trägt nie allein die Bedeutung).
     m_stand = new QLabel(this);
     m_stand->setObjectName(QStringLiteral("turnierstand"));
     m_stand->setAccessibleName(tr("Zustand des Turniers"));
@@ -84,7 +85,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     // Ablauf wandert mit; die freien Seiten bleiben für Korrekturen.
     m_ablauf = new AblaufSeite(m_k, m_runden);
     for (QWidget *s : std::initializer_list<QWidget *>{m_ablauf, m_startliste, m_runden, m_ergebnis})
-        s->layout()->setContentsMargins(4, 10, 4, 4);
+        s->layout()->setContentsMargins(abstand::kEng, abstand::kMittel, abstand::kEng, abstand::kEng);
     m_checkinreiter = baueRundenreiter();
     m_checkinreiter->layout()->addWidget(m_ablauf);
     m_abschlussreiter = baueRundenreiter();
@@ -104,7 +105,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     // dort war das Zustandsfeld in der Höhe abgeschnitten.
     auto *ecke = new QWidget(this);
     auto *el = new QHBoxLayout(ecke);
-    el->setContentsMargins(0, 0, 0, 4);
+    el->setContentsMargins(0, 0, 0, abstand::kEng);
     el->addWidget(m_stand);
     m_sperrHinweis = new QLabel(ecke);
     m_sperrHinweis->setObjectName(QStringLiteral("sperrhinweis"));

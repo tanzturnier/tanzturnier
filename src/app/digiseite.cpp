@@ -4,6 +4,7 @@
 
 #include "anzeigenamen.h"
 #include "digiuebersicht.h"
+#include "gestaltung.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "kern/rundenablauf.h"
@@ -441,7 +442,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     teilung->addWidget(m_liste);
     auto *rechts = new QWidget;
     auto *bogen = new QVBoxLayout(rechts);
-    bogen->setContentsMargins(6, 0, 0, 0);
+    bogen->setContentsMargins(abstand::kKlein, 0, 0, 0);
     auto *tanzZeile = new QHBoxLayout;
     m_tanzText = new QLabel(tr("Tanz:"));
     m_tanz = new QComboBox;

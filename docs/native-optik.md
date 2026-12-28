@@ -98,7 +98,7 @@ Nicht fotografiert (nur im echten Fenster sichtbar, Bedienung nötig):
 - Relativ und bewusst groß, unkritisch:
   - `seiten.cpp` Wertungstabelle `× 1,15`, `videofenster.cpp` `× 1,15`, `digiseite.cpp` Kopplungscode `× 2 + 6`, `netzdialoge.cpp` Kopplungscode 34 pt (Anzeige zum Abtippen).
 - Fest, aber nur im gezeichneten Symbol: `seiten.cpp` Zustandszeichen 13 px im 16-px-Bild.
-- Konflikt mit der Doku: `docs/design-system.md` schreibt feste Pixelgrößen vor (Seitenname 20 px, Text 13–14 px). Das widerspricht „relativ zur Systemschrift“ und muss mit angepasst werden.
+- Konflikt mit der Doku: `docs/design-system.md` schreibt feste Pixelgrößen vor (Seitenname 20 px, Text 13–14 px). Das widerspricht „relativ zur Systemschrift“ und muss mit angepasst werden. Erledigt 2026-12-28: vier relative Stufen.
 
 ### Menüs, Rollen, Kurzbefehle
 

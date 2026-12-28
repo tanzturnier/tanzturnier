@@ -1,4 +1,5 @@
 #include "zeitachse.h"
+#include "gestaltung.h"
 #include "systemfarben.h"
 
 #include <QApplication>
@@ -360,8 +361,7 @@ void Zeitachse::paintEvent(QPaintEvent *)
         const Achsenspalte &s = m_spalten[i];
         QRectF feld(kAchse + i * spaltenbreite() + 6, oben, spaltenbreite() - 12, kKopf);
         if (!s.verspaetung.isEmpty()) { // groß, rechts neben dem Namen der Fläche
-            QFont gross = fett;
-            gross.setPointSizeF(fett.pointSizeF() * 1.25);
+            const QFont gross = schrift(fett, Schriftstufe::Titel, true);
             const double breite = QFontMetricsF(gross).horizontalAdvance(s.verspaetung);
             p.setFont(gross);
             p.setPen(s.verspaetet ? farbe(Farbrolle::Wartet) : pal.color(QPalette::WindowText));

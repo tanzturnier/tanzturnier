@@ -4,6 +4,7 @@
 #include "ajsdialog.h"
 
 #include "anzeigenamen.h"
+#include "gestaltung.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "entscheidungsdialog.h"
@@ -276,7 +277,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     // --- AJS-Runde ----------------------------------------------------------
     m_ajsAnsicht = new QWidget(this);
     auto *al = new QVBoxLayout(m_ajsAnsicht);
-    al->setContentsMargins(0, 6, 0, 0);
+    al->setContentsMargins(0, abstand::kKlein, 0, 0);
     m_ajsInfo = new QLabel(m_ajsAnsicht);
     m_ajsInfo->setWordWrap(true);
     al->addWidget(m_ajsInfo);
@@ -305,7 +306,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     // --- Kreuzrunde ---------------------------------------------------------
     m_kreuzAnsicht = new QWidget(this);
     auto *kl = new QVBoxLayout(m_kreuzAnsicht);
-    kl->setContentsMargins(0, 6, 0, 0);
+    kl->setContentsMargins(0, abstand::kKlein, 0, 0);
     auto *info = new QHBoxLayout;
     m_rundenInfo = new QLabel(m_kreuzAnsicht);
     info->addWidget(m_rundenInfo, 1);
@@ -349,7 +350,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
 
     auto *rechts = new QWidget(split);
     auto *rl = new QVBoxLayout(rechts);
-    rl->setContentsMargins(8, 0, 0, 0);
+    rl->setContentsMargins(abstand::kKlein, 0, 0, 0);
     rl->addWidget(new QLabel(tr("<b>Auswertung</b>"), rechts));
     m_auswertung = new QTableWidget(0, 5, rechts);
     m_auswertung->setHorizontalHeaderLabels({tr("Platz"), tr("Nr."), tr("Paar"), tr("Kreuze"), tr("Weiter")});
@@ -410,7 +411,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     });
     lz->addWidget(m_gruppenzahl);
     lz->addWidget(m_losart);
-    lz->addSpacing(8);
+    lz->addSpacing(abstand::kKlein);
     // Startwert nur für Nachvollzug/Wiederholung: im einklappbaren Bereich „Erweitert“.
     m_erweitertKnopf = new QToolButton(los);
     m_erweitertKnopf->setText(tr("Erweitert"));
@@ -442,7 +443,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     lz->addWidget(m_losen);
     lz->addWidget(m_anpassen);
     lz->addWidget(m_extern);
-    lz->addSpacing(8);
+    lz->addSpacing(abstand::kKlein);
     lz->addWidget(m_erweitertKnopf);
     lz->addWidget(erweitert);
     lo->addLayout(lz);
@@ -454,8 +455,8 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_gruppen->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     m_gruppen->verticalHeader()->setDefaultSectionSize(22);
     m_gruppen->setMaximumHeight(150);
-    lo->setContentsMargins(8, 4, 8, 6);
-    lo->setSpacing(4);
+    lo->setContentsMargins(abstand::kKlein, abstand::kEng, abstand::kKlein, abstand::kKlein);
+    lo->setSpacing(abstand::kEng);
     lo->addWidget(m_gruppen);
     kl->addWidget(los);
     connect(m_losen, &QPushButton::clicked, this, [this] { lose(); });
