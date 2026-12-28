@@ -498,6 +498,8 @@ void TurnierFenster::zeigeReiter()
         m_runden->zeigeRunde(i, runde);
     else if (s)
         s->zeige(i);
+    if (runde >= 0 && s == m_ablauf)
+        m_runden->zeigeRunde(i, runde); // der Ablauf bedient sie im Hintergrund (Auslosung eingeben, neu beginnen)
     if (!m_bearbeiten)
         setzeBearbeiten(false, m_sperrInhaber); // die Seite hat neue, bedienbare Felder angelegt
 }
