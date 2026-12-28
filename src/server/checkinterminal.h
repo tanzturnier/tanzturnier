@@ -27,7 +27,8 @@ struct Terminaleinstellung {
 };
 
 // Suche am Terminal. `art`: "leer", "keine", "viele" (zu ungenau), "auswahl"
-// (treffer: id, name, verein), "paar" (paar wie terminalPaar) oder
+// (treffer: id, name, verein), "paar" (paar wie terminalPaar), "altcode"
+// (gedruckter Code mit falschem Zusatz, bei `nurKennung` auch ohne) oder
 // "wertungsrichter". Mehr als kTerminalTreffer Treffer gibt es nie zurück: Das
 // Terminal soll keine Startliste zum Blättern sein.
 inline constexpr int kTerminalTreffer = 6;

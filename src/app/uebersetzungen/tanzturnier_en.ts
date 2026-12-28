@@ -16877,8 +16877,8 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>Search by ID number or printed code only, not by name or start number</translation>
     </message>
     <message>
-        <source>Erschwert es, ein fremdes Paar einzuchecken. Der gedruckte Code ist nicht geheim und lässt sich erraten.</source>
-        <translation>Makes it harder to check in another couple. The printed code is not secret and can be guessed.</translation>
+        <source>Wer nur den Namen eines Paars kennt, kann es dann nicht einchecken. Check-in-Listen mit alten Codes (nur Ziffern am Ende) bitte neu drucken.</source>
+        <translation>Someone who only knows a couple&apos;s name can then not check them in. Please reprint check-in lists with old codes (ending in digits only).</translation>
     </message>
     <message>
         <source>Auch mit offenem Startgeld einchecken lassen</source>

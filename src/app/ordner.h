@@ -80,6 +80,9 @@ Einordnung raeumeEin(const QString &ordner, int ruheSekunden = kRuheSekunden);
 // „Neu“, „Duplizieren“, „Speichern unter“ und beim ersten Speichern alter
 // Dateien ohne Kennung.
 QString neueVeranstaltungskennung();
+// Neues Geheimnis für die gedruckten Check-in-Codes (kern/checkin.h). „Speichern
+// unter“ behält das alte, damit gedruckte Codes weiter gelten.
+std::string neuerCodeschluessel();
 // Neue, leere Veranstaltung anlegen; liefert den Pfad oder leer (fehler).
 QString neu(const QString &ordner, const QString &titel, const QString &datumIso, const QString &ort,
             QString *fehler = nullptr);

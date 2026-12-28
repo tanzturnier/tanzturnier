@@ -14,6 +14,7 @@
 #include <QDateTime>
 #include <QDeadlineTimer>
 #include <QHash>
+#include <QSet>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
@@ -112,6 +113,9 @@ private:
     Leitungszugang m_leitung;
     Leitungszugang m_terminals;
     Terminaleinstellung m_terminal;
+    // Sitzung → Paare der letzten Suche. Nur sie darf das Terminal zeigen und
+    // einchecken, sonst ließen sich an der Suche vorbei alle Nummern abfragen.
+    QHash<QString, QSet<int>> m_terminalGefunden;
     HttpServer m_http;
     QWebSocketServer m_ws;
     QList<QWebSocket *> m_clients;

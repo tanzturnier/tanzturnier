@@ -451,6 +451,7 @@ QString AuswahlSeite::demoVeranstaltung(const QDateTime &jetzt, QString *fehler)
 QString AuswahlSeite::uebernimmVeranstaltung(Veranstaltung v, QString *fehler)
 {
     v.kennung = ordner::neueVeranstaltungskennung().toStdString();
+    v.checkin.codeSchluessel = ordner::neuerCodeschluessel();
     belegeRegelwerkVor(v); // das Datum bestimmt die Vorgabe der Regelwerksfassung
     const QString pfad = ordner::freierPfad(m_ordner, QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
     if (!ordner::speichereNeu(v, pfad, fehler))

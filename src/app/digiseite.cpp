@@ -330,7 +330,7 @@ private:
         const Terminaleinstellung e = m_server.terminal();
         auto *kennung = new QCheckBox(tr("Nur mit ID-Nummer oder gedrucktem Code suchen, nicht mit Name oder Startnummer"));
         kennung->setObjectName(QStringLiteral("terminalNurKennung"));
-        kennung->setToolTip(tr("Erschwert es, ein fremdes Paar einzuchecken. Der gedruckte Code ist nicht geheim und lässt sich erraten."));
+        kennung->setToolTip(tr("Wer nur den Namen eines Paars kennt, kann es dann nicht einchecken. Check-in-Listen mit alten Codes (nur Ziffern am Ende) bitte neu drucken."));
         kennung->setChecked(e.nurKennung);
         auto *geld = new QCheckBox(tr("Auch mit offenem Startgeld einchecken lassen"));
         geld->setObjectName(QStringLiteral("terminalStartgeld"));

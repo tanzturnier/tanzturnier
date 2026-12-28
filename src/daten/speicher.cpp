@@ -1686,6 +1686,7 @@ QJsonObject nachJson(const Veranstaltung &v)
             {"regelwerk", regelwerkJson(v)},
             {"checkin", QJsonObject{{"nachmeldung", static_cast<int>(v.checkin.nachmeldung)},
                                     {"entschuldigteEinchecken", v.checkin.entschuldigteEinchecken},
+                                    {"codeSchluessel", q(v.checkin.codeSchluessel)}, // additiv 2026-12-28
                                     {"wertungsrichter", [&] { // je Tag (additiv 2026-12-20)
                                          QJsonArray a;
                                          for (const WrCheckin &w : v.wrCheckin)
@@ -1828,6 +1829,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         const auto c = o["checkin"].toObject();
         v.checkin.nachmeldung = static_cast<Nachmeldemodus>(std::clamp(c["nachmeldung"].toInt(1), 0, 2));
         v.checkin.entschuldigteEinchecken = c["entschuldigteEinchecken"].toBool();
+        v.checkin.codeSchluessel = s(c["codeSchluessel"]); // fehlt in alten Dateien
         for (const auto &e : c["wertungsrichter"].toArray()) { // fehlt in alten Dateien
             const auto j = e.toObject();
             WrCheckin w;

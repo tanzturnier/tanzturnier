@@ -1266,7 +1266,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
     });
-    QAction *terminalAktion = turnier->addAction(tr("Check-in-Ter&minal …"), this, [this] { zeigeTerminalDialog(m_server, this); });
+    QAction *terminalAktion = turnier->addAction(tr("Check-in-Ter&minal …"), this, [this] {
+        sichereCodeschluessel();
+        zeigeTerminalDialog(m_server, this);
+    });
     turnier->addAction(tr("Di&gis …"), this, [this] { zeigeDigiUebersicht(m_server, this); });
     QAction *kombinationAktion = turnier->addAction(tr("Errechnete K&ombination …"), this, [this] { m_kontext.errechneteKombination(); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
@@ -3560,8 +3563,20 @@ QString Hauptfenster::druckOrdner() const
     return m_pfad.isEmpty() ? QString() : QFileInfo(m_pfad).dir().path();
 }
 
+// Alte Dateien haben noch kein Geheimnis für die gedruckten Codes. Es entsteht erst,
+// wenn es gebraucht wird: vor dem Drucken der Codes und vor dem Koppeln eines Terminals.
+void Hauptfenster::sichereCodeschluessel()
+{
+    if (m_nurAnsicht || zeigtAuswahl() || !m_veranstaltung.checkin.codeSchluessel.empty())
+        return;
+    m_veranstaltung.checkin.codeSchluessel = ordner::neuerCodeschluessel();
+    bearbeitet(); // speichern und an die Arbeitsplätze verteilen
+}
+
 void Hauptfenster::druckeListe(Liste liste, int turnier)
 {
+    if (liste == Liste::CheckinCodes)
+        sichereCodeschluessel();
     const QString name = kernText(listenName(liste));
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
     const bool alleTurniere = liste == Liste::Startnummern && turnier < 0; // Auswahl im Dialog
@@ -3643,6 +3658,9 @@ void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
 {
     if (m_druckDialog)
         m_druckDialog->close();
+    // Dort lassen sich auch Codes drucken; Vergangenes bleibt unverändert.
+    if (QString::fromStdString(m_veranstaltung.datumBis) >= QDate::currentDate().toString(Qt::ISODate))
+        sichereCodeschluessel();
     m_druckDialog = new DruckDialog(m_veranstaltung, turnier, runde, druckOrdner(), this);
     m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
     m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);

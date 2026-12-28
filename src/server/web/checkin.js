@@ -21,6 +21,7 @@
     "Dazu haben wir heute keine Meldung gefunden. Bitte die Eingabe prüfen oder zum Check-in-Schalter gehen.": "We found no entry for this today. Please check your input or go to the check-in desk.",
     "Das passt auf zu viele. Bitte den ganzen Nachnamen, auch mit Vornamen, oder die Startnummer eingeben.": "Too many matches. Please enter your full surname, with first name if needed, or your start number.",
     "Wertungsrichter melden sich bitte am Check-in-Schalter.": "Adjudicators, please report to the check-in desk.",
+    "Dieser Code gilt hier nicht. Bitte gehen Sie zum Check-in-Schalter.": "This code is not valid here. Please go to the check-in desk.",
     "Wer sind Sie?": "Who are you?",
     "Nicht dabei": "None of these",
     "Zurück": "Back",
@@ -153,6 +154,7 @@
     if (p) zeigePaar(p);
     else if (d.art === "auswahl") zeigeAuswahl(d.treffer);
     else if (d.art === "viele") zeigeStart("Das passt auf zu viele. Bitte den ganzen Nachnamen, auch mit Vornamen, oder die Startnummer eingeben.", rumpf.eingabe);
+    else if (d.art === "altcode") zeigeStart("Dieser Code gilt hier nicht. Bitte gehen Sie zum Check-in-Schalter.");
     else if (d.art === "wertungsrichter") zeigeStart("Wertungsrichter melden sich bitte am Check-in-Schalter.");
     else zeigeStart("Dazu haben wir heute keine Meldung gefunden. Bitte die Eingabe prüfen oder zum Check-in-Schalter gehen.", rumpf.eingabe);
   };

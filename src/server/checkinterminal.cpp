@@ -104,8 +104,13 @@ QJsonObject terminalSuche(const Veranstaltung &v, const std::string &tag, const 
     const QString text = eingabe.left(100).simplified();
     if (text.isEmpty())
         return antwort("leer");
-    if (const Checkincode c = leseCheckincode(text.toStdString()); c.art)
+    if (const Checkincode c = leseCheckincode(text.toStdString()); c.art) {
+        // Ohne Zusatz ist der Code nur eine laufende Nummer: So viel wert wie die Startnummer.
+        const Codepruefung p = pruefeCheckincode(v, c);
+        if (p == Codepruefung::Falsch || (p == Codepruefung::OhneZusatz && e.nurKennung))
+            return antwort("altcode");
         return c.art == 'W' ? antwort("wertungsrichter") : paar(c.id);
+    }
     for (const Wertungsrichter &w : v.wertungsrichter)
         if ((!w.verbandsId.empty() && q(w.verbandsId).compare(text, Qt::CaseInsensitive) == 0)
             || (!w.wdsfId.empty() && q(w.wdsfId).compare(text, Qt::CaseInsensitive) == 0))

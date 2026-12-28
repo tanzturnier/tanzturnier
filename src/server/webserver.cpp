@@ -640,12 +640,22 @@ void Webserver::routenTerminal()
     m_http.route(QStringLiteral("/api/terminal/suche"), Methode::Post, [this, tag](const HttpAnfrage &a) {
         if (!m_terminals.pruefe(sitzungAus(a)))
             return HttpAntwort(Status::Unauthorized);
-        return antwortFuer(a, terminalSuche(m_veranstaltung, tag(), m_terminal, koerper(a)["eingabe"].toString()));
+        const QJsonObject o = terminalSuche(m_veranstaltung, tag(), m_terminal, koerper(a)["eingabe"].toString());
+        QSet<int> gefunden;
+        for (const QJsonValue &t : o["treffer"].toArray())
+            gefunden.insert(t["id"].toInt());
+        if (const int id = o["paar"]["id"].toInt())
+            gefunden.insert(id);
+        m_terminalGefunden.insert(sitzungAus(a), gefunden);
+        return antwortFuer(a, o);
     });
     m_http.route(QStringLiteral("/api/terminal/paar"), Methode::Post, [this, tag](const HttpAnfrage &a) {
         if (!m_terminals.pruefe(sitzungAus(a)))
             return HttpAntwort(Status::Unauthorized);
-        const QJsonObject p = terminalPaar(m_veranstaltung, tag(), m_terminal, koerper(a)["id"].toInt());
+        const int id = koerper(a)["id"].toInt();
+        if (!m_terminalGefunden.value(sitzungAus(a)).contains(id))
+            return HttpAntwort(Status::NotFound);
+        const QJsonObject p = terminalPaar(m_veranstaltung, tag(), m_terminal, id);
         return p.isEmpty() ? HttpAntwort(Status::NotFound) : antwortFuer(a, p);
     });
     m_http.route(QStringLiteral("/api/terminal/einchecken"), Methode::Post, [this, tag](const HttpAnfrage &a) {
@@ -653,6 +663,8 @@ void Webserver::routenTerminal()
             return HttpAntwort(Status::Unauthorized);
         const QJsonObject k = koerper(a);
         const int id = k["id"].toInt();
+        if (!m_terminalGefunden.value(sitzungAus(a)).contains(id))
+            return jsonFehler(Status::Conflict, "nicht_gebucht");
         std::vector<int> turniere;
         for (const QJsonValue &t : k["turniere"].toArray())
             turniere.push_back(t.toInt());

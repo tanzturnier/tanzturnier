@@ -862,6 +862,7 @@ private slots:
         v.urkunden.bildPfad = "/tmp/logo.png";
         v.checkin.nachmeldung = Nachmeldemodus::NurEintragen;
         v.checkin.entschuldigteEinchecken = true;
+        v.checkin.codeSchluessel = "geheim";
         Turnier &t = v.turniere.at(0);
         t.ablauf.zustand = Ablaufzustand::Laeuft;
         t.ablauf.schritt = Ablaufschritt::Qualifikation;
@@ -912,7 +913,7 @@ private slots:
         QCOMPARE(QJsonDocument(nachJson(w)), QJsonDocument(json));
         const Turnier &u = w.turniere.at(0);
         QVERIFY(w.aufstiegBerechnen && w.urkunden.aufVordruck && w.urkunden.obenMm == 77.5);
-        QVERIFY(w.checkin.nachmeldung == Nachmeldemodus::NurEintragen && w.checkin.entschuldigteEinchecken);
+        QVERIFY(w.checkin.nachmeldung == Nachmeldemodus::NurEintragen && w.checkin.entschuldigteEinchecken && w.checkin.codeSchluessel == "geheim");
         QCOMPARE(u.ablauf.zustand, Ablaufzustand::Laeuft);
         QCOMPARE(u.ablauf.schritt, Ablaufschritt::Qualifikation);
         QCOMPARE(u.ablauf.vermerke.size(), size_t(1));

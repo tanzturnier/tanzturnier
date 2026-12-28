@@ -1,10 +1,12 @@
 #include "kern/checkin.h"
 #include "kern/satz.h"
 
+#include "kern/sha256.h"
 #include "kern/stammdaten.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <set>
 #include <tuple>
 
@@ -90,8 +92,42 @@ std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich 
     return r;
 }
 
-std::string checkincodeStarter(int starterId) { return "TZ-S-" + std::to_string(starterId); }
-std::string checkincodeWertungsrichter(int wertungsrichterId) { return "TZ-W-" + std::to_string(wertungsrichterId); }
+namespace {
+
+constexpr std::size_t kZusatz = 5;
+constexpr char kZusatzzeichen[] = "BCDFGHJKLMNPQRSTVWX"; // Y und Z tauscht ein falsch eingestellter Scanner
+
+std::string codezusatz(const Veranstaltung &v, char art, int id)
+{
+    if (v.checkin.codeSchluessel.empty())
+        return {};
+    const auto h = sha256(v.checkin.codeSchluessel + "|" + art + "|" + std::to_string(id));
+    std::uint64_t zahl = 0;
+    for (std::size_t i = 0; i < 8; ++i)
+        zahl = (zahl << 8) | h[i];
+    std::string z;
+    for (std::size_t i = 0; i < kZusatz; ++i, zahl /= sizeof kZusatzzeichen - 1)
+        z += kZusatzzeichen[zahl % (sizeof kZusatzzeichen - 1)];
+    return z;
+}
+
+} // namespace
+
+std::string checkincodeStarter(const Veranstaltung &v, int starterId)
+{
+    return "TZ-S-" + std::to_string(starterId) + codezusatz(v, 'S', starterId);
+}
+std::string checkincodeWertungsrichter(const Veranstaltung &v, int wertungsrichterId)
+{
+    return "TZ-W-" + std::to_string(wertungsrichterId) + codezusatz(v, 'W', wertungsrichterId);
+}
+
+Codepruefung pruefeCheckincode(const Veranstaltung &v, const Checkincode &c)
+{
+    if (c.zusatz.empty() || v.checkin.codeSchluessel.empty())
+        return Codepruefung::OhneZusatz;
+    return c.zusatz == codezusatz(v, c.art, c.id) ? Codepruefung::Gueltig : Codepruefung::Falsch;
+}
 
 Checkincode leseCheckincode(const std::string &eingabe)
 {
@@ -124,13 +160,16 @@ Checkincode leseCheckincode(const std::string &eingabe)
     const char art = e[p++];
     if (!trenner())
         return {};
-    const std::string ziffern = e.substr(p);
+    const std::size_t ende = std::min(e.find_first_not_of("0123456789", p), e.size());
+    const std::string ziffern = e.substr(p, ende - p), zusatz = e.substr(ende);
+    if (!zusatz.empty() && (zusatz.size() != kZusatz || zusatz.find_first_not_of(kZusatzzeichen) != std::string::npos))
+        return {};
     if (!nurZiffern(ziffern) || ziffern.size() > 9)
         return {};
     const int id = std::stoi(ziffern);
     if (id <= 0)
         return {};
-    return {art, id};
+    return {art, id, zusatz};
 }
 
 void sortiereTreffer(const Veranstaltung &v, std::vector<Checkintreffer> &treffer)
@@ -147,6 +186,8 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
 {
     std::vector<Checkintreffer> treffer;
     if (const Checkincode c = leseCheckincode(eingabe); c.art) {
+        if (pruefeCheckincode(v, c) == Codepruefung::Falsch)
+            return treffer;
         // Gedruckter Code: genau dieser Treffer, unabhängig vom Bereich.
         Checkintreffer tr;
         tr.perCode = true;

@@ -244,10 +244,16 @@ QString neueVeranstaltungskennung()
     return QUuid::createUuid().toString(QUuid::WithoutBraces);
 }
 
+std::string neuerCodeschluessel()
+{
+    return QUuid::createUuid().toString(QUuid::Id128).toStdString(); // 122 Bit aus dem Systemzufall
+}
+
 QString neu(const QString &ordner, const QString &titel, const QString &datumIso, const QString &ort, QString *fehler)
 {
     Veranstaltung v;
     v.kennung = neueVeranstaltungskennung().toStdString(); // Mehrplatz
+    v.checkin.codeSchluessel = neuerCodeschluessel();
     v.titel = titel.trimmed().toStdString();
     v.datumVon = v.datumBis = datumIso.toStdString();
     v.turnierstaette.ort = ort.trimmed().toStdString();
@@ -265,6 +271,7 @@ QString dupliziere(const QString &pfad, QString *fehler)
         return {};
     v.titel = (QString::fromStdString(v.titel).trimmed() + QObject::tr(" (Kopie)")).trimmed().toStdString();
     v.kennung = neueVeranstaltungskennung().toStdString(); // Kopie = neue Veranstaltung (Mehrplatz)
+    v.checkin.codeSchluessel = neuerCodeschluessel(); // Codes des Originals gelten hier nicht
     const QString ziel =
         freierPfad(ordnerVon(pfad), QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
     if (!speichereNeu(v, ziel, fehler))

@@ -1,9 +1,12 @@
 // Check-in über die Veranstaltung: Bereich, Schnellsuche, Anwesenheit, Nachmeldung.
 // Nur erfundene Namen.
 #include "kern/checkin.h"
+#include "kern/sha256.h"
 #include "kern/startbuch.h"
 #include "kern/stammdaten.h"
 
+#include <QCryptographicHash>
+#include <QRegularExpression>
 #include <QtTest>
 
 using namespace tz;
@@ -99,6 +102,43 @@ private slots:
         QCOMPARE(wrAnwesenheit(v, 7, wr.tag), WrAnwesenheit::Anwesend);
         wr.wrNeu = WrAnwesenheit::Abgemeldet; // sah noch „offen“
         QVERIFY(!bucheCheckin(v, wr).empty());
+    }
+
+    void codeMitZusatz()
+    {
+        const auto hex = [](const std::string &s) {
+            const auto h = sha256(s);
+            return QByteArray(reinterpret_cast<const char *>(h.data()), 32).toHex();
+        };
+        // Prüfwerte aus FIPS 180-4; dazu die Längen um die Blockgrenze gegen Qt.
+        QCOMPARE(hex("abc"), QByteArray("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+        for (int n = 0; n < 200; ++n)
+            QCOMPARE(hex(std::string(static_cast<std::size_t>(n), '\xE4')),
+                     QCryptographicHash::hash(QByteArray(n, '\xE4'), QCryptographicHash::Sha256).toHex());
+
+        Veranstaltung v = veranstaltung();
+        QCOMPARE(checkincodeStarter(v, 1), std::string("TZ-S-1")); // noch kein Geheimnis
+        v.checkin.codeSchluessel = "geheim-a";
+        const std::string code = checkincodeStarter(v, 1);
+        QVERIFY(QRegularExpression("^TZ-S-1[BCDFGHJKLMNPQRSTVWX]{5}$").match(QString::fromStdString(code)).hasMatch());
+        const auto pruefe = [&](const std::string &c) { return pruefeCheckincode(v, leseCheckincode(c)); };
+        QCOMPARE(pruefe(code), Codepruefung::Gueltig);
+        QCOMPARE(leseCheckincode(code).id, 1);
+        // Scanner mit anderer Belegung: klein, Y statt Z, ß statt Bindestrich
+        QCOMPARE(pruefe(QString::fromStdString(code).toLower().replace("tz-s-", QString::fromUtf8("tyßsß")).toStdString()), Codepruefung::Gueltig);
+        QCOMPARE(pruefe("TZ-S-1"), Codepruefung::OhneZusatz);
+        QCOMPARE(pruefe("TZ-S-2" + code.substr(6)), Codepruefung::Falsch); // Zusatz eines anderen Paars
+        QCOMPARE(pruefe("TZ-W-1" + code.substr(6)), Codepruefung::Falsch);
+        for (const char *kaputt : {"TZ-S-1BCD", "TZ-S-1BCDFGH", "TZ-S-1BCDAE", "TZ-S-1-23", "TZ-S-BCDFG"})
+            QCOMPARE(leseCheckincode(kaputt).art, char(0));
+
+        // Am Schalter: richtig und alt findet das Paar, falsch nicht.
+        QCOMPARE(sucheZumCheckin(v, {}, code).size(), std::size_t(1));
+        QCOMPARE(sucheZumCheckin(v, {}, "TZ-S-1").size(), std::size_t(1));
+        QVERIFY(sucheZumCheckin(v, {}, "TZ-S-2" + code.substr(6)).empty());
+        // Andere Veranstaltung, anderer Zusatz.
+        v.checkin.codeSchluessel = "geheim-b";
+        QCOMPARE(pruefe(code), Codepruefung::Falsch);
     }
 
     void bereichNachTagOderTurnier()

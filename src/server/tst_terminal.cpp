@@ -52,6 +52,7 @@ Veranstaltung veranstaltung(const std::string &heute = kTag, const std::string &
     Veranstaltung v;
     v.kennung = "terminal-test";
     v.titel = "Frühlingsball (Testdaten)";
+    v.checkin.codeSchluessel = "testgeheimnis";
     v.datumVon = heute;
     v.datumBis = morgen;
     starter(v, 1, "Müller", "Groß");
@@ -148,7 +149,9 @@ private slots:
         const Veranstaltung v = veranstaltung();
         for (const char *e : {"Müller", "mueller", "MULLER", "Groß", "gross", "Pat Müller", "müller groß", "11", "DE10001", "de10001", " Müller "})
             QCOMPARE(art(v, QString::fromUtf8(e)), QStringLiteral("paar1"));
-        QCOMPARE(art(v, QStringLiteral("TZ-S-1")), QStringLiteral("paar1")); // gedruckter Code
+        QCOMPARE(art(v, QString::fromStdString(checkincodeStarter(v, 1))), QStringLiteral("paar1")); // gedruckter Code
+        QCOMPARE(art(v, QStringLiteral("TZ-S-1")), QStringLiteral("paar1")); // alte Liste, so viel wert wie die Startnummer
+        QCOMPARE(art(v, QStringLiteral("TZ-S-1BCDFG")), QStringLiteral("altcode"));
         QCOMPARE(art(v, QStringLiteral("  ")), QStringLiteral("leer"));
         QCOMPARE(art(v, QStringLiteral("Pat")), QStringLiteral("keine")); // nur Vorname reicht nicht
         QCOMPARE(art(v, QStringLiteral("Mü")), QStringLiteral("keine"));  // zu kurz
@@ -180,7 +183,10 @@ private slots:
         QCOMPARE(art(v, QStringLiteral("Müller"), e), QStringLiteral("keine"));
         QCOMPARE(art(v, QStringLiteral("11"), e), QStringLiteral("keine"));
         QCOMPARE(art(v, QStringLiteral("DE10001"), e), QStringLiteral("paar1"));
-        QCOMPARE(art(v, QStringLiteral("TZ-S-1"), e), QStringLiteral("paar1"));
+        QCOMPARE(art(v, QString::fromStdString(checkincodeStarter(v, 1)), e), QStringLiteral("paar1"));
+        // Hochzählen hilft nicht.
+        for (const char *c : {"TZ-S-1", "TZ-S-2", "TZ-S-1BCDFG", "TZ-S-99"})
+            QCOMPARE(art(v, QString::fromLatin1(c), e), QStringLiteral("altcode"));
     }
 
     void wasAnDenSchalterGeht()
@@ -286,6 +292,10 @@ private slots:
         QCOMPARE(suche.json().value("paar")["id"].toInt(), 1);
         QVERIFY(!suche.inhalt.contains("DE1000")); // Kennungen gehen nicht hinaus
         QCOMPARE(post("paar", R"({"id":4})").status, 404);
+        // Nur was die letzte Suche fand, nicht jede Nummer.
+        QCOMPARE(post("paar", R"({"id":1})").status, 200);
+        QCOMPARE(post("paar", R"({"id":2})").status, 404);
+        QCOMPARE(post("einchecken", R"({"id":2,"turniere":[1]})").status, 409);
 
         // Ohne Rückruf (nicht am Hauptrechner) und bei Ablehnung: 409, kein Erfolg.
         QCOMPARE(post("einchecken", R"({"id":1,"turniere":[1,2]})").status, 409);
@@ -316,6 +326,7 @@ private slots:
         s.setzeVeranstaltung(spaeter);
         QCOMPARE(post("suche", R"({"eingabe":"mueller"})").json()["art"].toString(), QStringLiteral("keine"));
         QCOMPARE(post("einchecken", R"({"id":1,"turniere":[2]})").status, 409);
+        QCOMPARE(gebucht, 1);
 
         s.terminals().widerrufeAlle();
         QCOMPARE(anfrage(port, QStringLiteral("/api/terminal/start"), terminal).status, 401);

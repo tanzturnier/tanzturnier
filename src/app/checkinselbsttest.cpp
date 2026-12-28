@@ -187,9 +187,9 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         ++wrDialoge;
         return d.einchecken();
     });
-    scanne(c.suchfeld(), QString::fromStdString(checkincodeStarter(v.starter[2].id)));
+    scanne(c.suchfeld(), QString::fromStdString(checkincodeStarter(v, v.starter[2].id)));
     const bool feldLeer1 = c.suchfeld()->text().isEmpty();
-    scanne(c.suchfeld(), QString::fromStdString(checkincodeWertungsrichter(wrId)));
+    scanne(c.suchfeld(), QString::fromStdString(checkincodeWertungsrichter(v, wrId)));
     pruefe(paarDialoge == 1 && wrDialoge == 1 && feldLeer1 && c.suchfeld()->text().isEmpty()
                && meldungVon(v.turniere.front(), v.starter[2].id)->anwesenheit == Anwesenheit::Anwesend
                && wrAnwesenheit(v, wrId, "2026-12-19") == WrAnwesenheit::Anwesend,

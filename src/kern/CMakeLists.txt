@@ -16,7 +16,7 @@ add_library(kern STATIC
     auslosung.h
     auslosung.cpp
     qualifikation.cpp gesamtergebnis.cpp sonderfaelle.cpp aufstieg.cpp abschluss.cpp
-    annahmen.h ajsregeln.h ajs.h ajs.cpp auswertung.h auswertung.cpp stichrunde.h stichrunde.cpp ablauf.h ablauf.cpp checkin.h checkin.cpp
+    annahmen.h ajsregeln.h ajs.h ajs.cpp auswertung.h auswertung.cpp stichrunde.h stichrunde.cpp ablauf.h ablauf.cpp checkin.h checkin.cpp sha256.h sha256.cpp
     startbuch.h startbuch.cpp strichcode.h strichcode.cpp begriffe.h begriffe.cpp
     beschluss.h beschluss.cpp
     aufstellung.h aufstellung.cpp

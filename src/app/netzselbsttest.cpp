@@ -94,6 +94,8 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
     const QString kopie = ordner::dupliziere(neu);
     pruefe(!kopie.isEmpty() && lade(kopie, b) && !b.kennung.empty() && b.kennung != a.kennung,
            QStringLiteral("Duplizieren vergibt eine neue Kennung"));
+    pruefe(a.checkin.codeSchluessel.size() == 32 && b.checkin.codeSchluessel.size() == 32 && a.checkin.codeSchluessel != b.checkin.codeSchluessel,
+           QStringLiteral("Neue und duplizierte Veranstaltung haben je ein eigenes Geheimnis für die Check-in-Codes"));
     QJsonObject alt = nachJson(a);
     alt.remove(QStringLiteral("kennung"));
     const QString altPfad = dir.filePath(QStringLiteral("alt.json"));
@@ -362,12 +364,16 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         f.server().bucheCheckin(offen);
         const bool vorherOffen = stand(f) == Anwesenheit::Offen && warteBis([&] { return stand(ap) == Anwesenheit::Offen; }, 5000);
         b.eintraege = {{turnierId, stand(f), Anwesenheit::Anwesend, false, Sonderstart::Keine}};
+        f.sichereCodeschluessel(); // wie vor dem Drucken der Codes
         const QString grund = f.server().bucheCheckin(b);
         Veranstaltung datei;
         pruefe(vorherOffen && grund.isEmpty() && stand(f) == Anwesenheit::Anwesend && lade(f.pfad(), datei)
                    && meldungVon(datei.turniere.front(), starter)->anwesenheit == Anwesenheit::Anwesend
                    && warteBis([&] { return stand(ap) == Anwesenheit::Anwesend; }, 5000),
                QStringLiteral("Check-in-Terminal: gebucht, gespeichert und am Arbeitsplatz angekommen (%1)").arg(grund));
+        pruefe(!f.veranstaltung().checkin.codeSchluessel.empty() && datei.checkin.codeSchluessel == f.veranstaltung().checkin.codeSchluessel
+                   && ap.veranstaltung().checkin.codeSchluessel == f.veranstaltung().checkin.codeSchluessel,
+               QStringLiteral("Check-in-Codes: Geheimnis gespeichert und an allen Rechnern gleich"));
         pruefe(!ap.server().bucheCheckin(b).isEmpty(), QStringLiteral("Check-in-Terminal: Der Arbeitsplatz selbst nimmt nichts an"));
     }
 

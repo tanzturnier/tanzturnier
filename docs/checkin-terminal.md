@@ -49,7 +49,7 @@ Sie gelten sofort und bleiben am Hauptrechner gespeichert.
 
 | Einstellung | Vorgabe | Wirkung |
 |---|---|---|
-| Nur mit ID-Nummer oder gedrucktem Code suchen | aus | Name und Startnummer finden nichts. Erschwert das Einchecken fremder Paare, verhindert es nicht (siehe „Zugriff und Daten“) |
+| Nur mit ID-Nummer oder gedrucktem Code suchen | aus | Name und Startnummer finden nichts. Wer nur den Namen eines Paars kennt, kann es nicht einchecken. Codes aus Listen von vor dem 28.12.2026 gelten dann am Terminal nicht, bitte neu drucken |
 | Auch mit offenem Startgeld einchecken lassen | aus | Das Paar wird eingecheckt und am Ende an das Startgeld erinnert |
 | Hinweis nach dem Check-in | leer | Freier Text auf der letzten Seite, z. B. wo es die Startnummern gibt |
 
@@ -59,9 +59,18 @@ Sie gelten sofort und bleiben am Hauptrechner gespeichert.
 - Terminal und Tablet der Turnierleitung haben getrennte Codes und Sitzungen. Ein Terminal kann keine Wertungen lesen.
 - Die Seite bekommt Name, Verein, Startnummer, die Turniere des Tages mit Stand und Uhrzeit des Check-ins, den Grund für den Schalter (auch „Abwesenheit vermerkt“) und ob Startgeld offen ist. Beträge und ID-Nummern bekommt sie nicht.
 - Startlisten mit Name, Verein und Startnummer liefert derselbe Webserver ohnehin offen, etwa für den Saalmonitor. Ohne „Nur mit ID-Nummer …“ kann deshalb jeder am Terminal jedes Paar einchecken.
-- Auch mit dieser Einstellung bleibt eine Lücke: Der gedruckte Code besteht aus einer laufenden Nummer (`TZ-S-17`) und lässt sich durchprobieren. Ausweise prüft nur der Schalter.
+- Mit dieser Einstellung zählen nur ID-Nummern und Codes mit gültigem Zusatz (siehe unten). Beides kann weitergegeben oder abfotografiert werden. Ausweise prüft nur der Schalter.
+- Zeigen und einchecken lässt das Terminal nur Paare aus der letzten Suche derselben Sitzung.
 - Die Verbindung ist wie bei allen Browserseiten des Programms **nicht verschlüsselt** (HTTP). Wer im selben Netz mitliest, sieht Namen und die Kennung der Sitzung und kann damit vom eigenen Gerät aus suchen und einchecken. Das Turniernetz gehört deshalb nicht ins offene Gäste-WLAN.
 - Eingaben gehen im Rumpf der Anfrage, nicht in der Adresse.
+
+## Gedruckter Code
+
+Der Code auf der Check-in-Liste lautet zum Beispiel `TZ-S-17KRMTX`: laufende Nummer und fünf Buchstaben. Die Buchstaben folgen aus einem Geheimnis, das in der Veranstaltungsdatei steht (`checkin.codeSchluessel`), und lassen sich ohne die Datei nicht berechnen. Es gibt rund 2,5 Millionen Möglichkeiten je Paar.
+
+Bei älteren Dateien entsteht das Geheimnis am Hauptrechner, sobald dort Codes gedruckt oder Terminals gekoppelt werden. Druckt vorher ein Arbeitsplatz die Liste, fehlen die Buchstaben.
+
+Eine Liste von früher hat Codes ohne Buchstaben (`TZ-S-17`). Sie gelten am Schalter weiter, am Terminal nur ohne „Nur mit ID-Nummer …“. Ein falscher Zusatz gilt nirgends. „Speichern unter“ behält das Geheimnis, eine duplizierte Veranstaltung bekommt ein neues; dort gelten die Codes des Originals nicht.
 
 ## Technik
 

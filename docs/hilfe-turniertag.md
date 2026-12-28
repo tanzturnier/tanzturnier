@@ -50,7 +50,7 @@ Dafür stellen Sie ein Tablet oder einen Rechner mit Browser auf und verbinden i
 
 Die Paare suchen sich mit Nachname, Startnummer oder ID-Nummer und bestätigen ihre Turniere. Ein Handscanner liest auch den gedruckten Code. Wer noch Startgeld zahlen muss, als fehlend vermerkt ist oder nicht gemeldet ist, wird an den Check-in-Schalter geschickt. Dasselbe gilt, wenn die erste Runde schon angelegt ist. Besetzen Sie den Schalter also weiterhin.
 
-Im selben Fenster stellen Sie ein, ob nur ID-Nummer und Code gelten, ob Paare auch mit offenem Startgeld einchecken dürfen und welcher Hinweis am Ende erscheint, etwa wo es die Startnummern gibt.
+Im selben Fenster stellen Sie ein, ob nur ID-Nummer und gedruckter Code gelten (das empfiehlt sich, wenn niemand beim Terminal steht; eine ältere Check-in-Liste mit Codes drucken Sie dafür neu), ob Paare auch mit offenem Startgeld einchecken dürfen und welcher Hinweis am Ende erscheint, etwa wo es die Startnummern gibt.
 
 Steht am Terminal „Zurzeit keine Verbindung“, prüfen Sie das Netz und ob am Hauptrechner das Programm läuft.
 

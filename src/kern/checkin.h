@@ -35,18 +35,30 @@ struct Checkintreffer {
 };
 
 // --- Codes für den Handscanner ----------------------------------------------
-// Inhalt "TZ-S-<StarterId>" bzw. "TZ-W-<WertungsrichterId>": nur Großbuchstaben,
-// Ziffern und Bindestrich (Code 128, Zeichensatz B).
-std::string checkincodeStarter(int starterId);
-std::string checkincodeWertungsrichter(int wertungsrichterId);
+// Inhalt "TZ-S-<StarterId><Zusatz>" bzw. "TZ-W-<WertungsrichterId><Zusatz>", z. B.
+// "TZ-S-17KRMTX": nur Großbuchstaben, Ziffern und Bindestrich (Code 128, Zeichensatz B).
+// Der Zusatz (fünf Buchstaben, ohne Vokale, Y und Z) folgt aus dem Geheimnis der
+// Veranstaltung (Checkineinstellung::codeSchluessel). Ohne ihn ließen sich fremde
+// Codes am Self-Service-Terminal durch Hochzählen erraten. Fehlt das Geheimnis,
+// entsteht der Code ohne Zusatz.
+std::string checkincodeStarter(const Veranstaltung &v, int starterId);
+std::string checkincodeWertungsrichter(const Veranstaltung &v, int wertungsrichterId);
 struct Checkincode {
     char art = 0; // 'S' Starter, 'W' Wertungsrichter, 0 = kein Code
     int id = 0;
+    std::string zusatz; // leer bei Codes aus Listen von vor dem 28.12.2026
 };
 // Erkennt einen Code tolerant: Klein-/Großschreibung egal, „Y“ statt „Z“ und
 // „ß“ oder ein anderes Satzzeichen statt „-“ (Scanner mit anderer
 // Tastaturbelegung als der Rechner), Leerzeichen am Rand egal.
+// Prüft den Zusatz nicht, dafür pruefeCheckincode.
 Checkincode leseCheckincode(const std::string &eingabe);
+enum class Codepruefung {
+    Gueltig,
+    OhneZusatz, // alte Liste, oder die Veranstaltung hat noch kein Geheimnis: am Schalter in Ordnung
+    Falsch,     // Zusatz passt nicht: erraten, vertippt oder von einer anderen Veranstaltung
+};
+Codepruefung pruefeCheckincode(const Veranstaltung &v, const Checkincode &c);
 
 // Schnellsuche mit einem Feld:
 // - nur Ziffern: Startnummer im Bereich, außerdem gleiche Verbands-ID / WDSF-ID / Paar-ID;
@@ -58,7 +70,7 @@ Checkincode leseCheckincode(const std::string &eingabe);
 // an verschiedenen Tagen); dann stehen alle in der Liste, Paare zuerst.
 // Ein gedruckter Code (leseCheckincode) liefert genau seinen Starter bzw.
 // Wertungsrichter, auch ohne Meldung/Einsatz im Bereich (dann mit `hinweis`);
-// ein unbekannter Code liefert nichts (keine Namenssuche).
+// ein unbekannter Code oder ein falscher Zusatz liefert nichts (keine Namenssuche).
 std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checkinbereich &b,
                                             const std::string &eingabe);
 // Nach kleinster Startnummer, dann Starterart und ID.
