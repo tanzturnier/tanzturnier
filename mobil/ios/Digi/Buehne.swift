@@ -173,7 +173,8 @@ final class Buehne: UIView {
                 if let g = farben(0.8, 0.2) { c.drawLinearGradient(g, start: CGPoint(x: 0, y: -60), end: CGPoint(x: 0, y: unten), options: []) }
             }
             var weich = kegel
-            if let ein = CIImage(image: kegel), let aus = CIContext().createCGImage(ein.applyingGaussianBlur(sigma: Double(12 * klein)), from: ein.extent) { weich = UIImage(cgImage: aus) }
+            // Auf dem Prozessor: Metal hält sonst eine Sperre auf seinem Shader-Cache, und macOS beendet die App beim Anhalten (0xDEAD10CC).
+            if let ein = CIImage(image: kegel), let aus = CIContext(options: [.useSoftwareRenderer: true]).createCGImage(ein.applyingGaussianBlur(sigma: Double(12 * klein)), from: ein.extent) { weich = UIImage(cgImage: aus) }
             return maler.image { x in
                 weich.draw(at: .zero)
                 let c = x.cgContext
