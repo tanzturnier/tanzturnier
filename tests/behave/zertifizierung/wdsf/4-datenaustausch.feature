@@ -34,6 +34,29 @@ Funktionalität: WDSF 4 – Datenaustausch
     Wenn ich das Ergebnis an die WDSF sende
     Dann ist kein Paar gesendet, und das Programm nennt den Grund
 
+  @wdsf-4.1
+  Szenariogrundriss: Ohne gültige Programmlizenz geht kein Ergebnis an die WDSF: Lizenz <lizenz>
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Und die Programmlizenz <lizenz>
+    Wenn ich das Ergebnis an die WDSF sende
+    Dann hat die WDSF keine Änderung bekommen
+    Und das Programm verlangt eine Programmlizenz mit dem Modul WDSF
+
+    Beispiele:
+      | lizenz                          |
+      | fehlt                           |
+      | hat nur das Modul DTV           |
+      | endet am Tag vor dem Turnier    |
+      | beginnt am Tag nach dem Turnier |
+      | ist gefälscht                   |
+
+  @wdsf-4.1
+  Szenario: Für die WDSF genügt eine Programmlizenz mit dem Modul WDSF
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Und die Programmlizenz hat nur das Modul WDSF
+    Wenn ich das Ergebnis an die WDSF sende
+    Dann hat die WDSF für alle 8 Paare Platz, Runden und jede Einzelwertung
+
   @wdsf-4.1 @offen
   Szenario: Der Upload ist im ausgelieferten Programm freigeschaltet
     Abgeschaltet, bis ein Testzugang der WDSF vorliegt und der Upload dort erprobt ist.

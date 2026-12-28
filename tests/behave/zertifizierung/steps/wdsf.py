@@ -675,6 +675,13 @@ def s(context, n):
                         assert (9001 + i in je_wr) == (wert == 1), (nr, tanz, werte)
 
 
+@then("hat die WDSF keine Änderung bekommen")
+def s(context):
+    u = context.upload
+    assert u["gesendet"] == 0 and u["meldung"].startswith("Nicht gesendet"), u
+    assert wdsf(context).stand()["anfragen"] == [], wdsf(context).stand()["anfragen"]
+
+
 @then("ohne Bestätigung ließ sich nichts senden")
 def s(context):
     assert context.upload["ohneBestaetigung"] is False

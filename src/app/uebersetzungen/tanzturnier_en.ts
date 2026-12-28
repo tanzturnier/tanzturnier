@@ -13323,6 +13323,14 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>To send to the ESV you need a program licence with the DTV module that is valid on the day of the competition (%1).</translation>
     </message>
     <message>
+        <source>Zum Senden an die WDSF brauchen Sie eine Programmlizenz mit dem Modul WDSF, die am Tag des Turniers gilt (%1).</source>
+        <translation>To send to the WDSF you need a program licence with the WDSF module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Ihre Daten bleiben erhalten.</source>
+        <translation>Your data is kept.</translation>
+    </message>
+    <message>
         <source>Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.</source>
         <translation>Your data is kept. You can save the file without a licence.</translation>
     </message>
@@ -26501,6 +26509,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Fertig: Die WDSF hat alle %1 Einträge angenommen.</source>
         <translation>Done: the WDSF accepted all %1 entries.</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul WDSF für den Turniertag.</source>
+        <translation>Not sent: a program licence with the WDSF module for the day of the competition is missing.</translation>
     </message>
     <message>
         <source>Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.</source>

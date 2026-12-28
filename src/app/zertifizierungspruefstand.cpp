@@ -68,6 +68,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QSettings>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -165,8 +166,12 @@ public:
         setzeEsvBestandDatei(m_ordner.filePath(QStringLiteral("bestand.tze")));
         const auto frage = [this](const QString &titel, const QString &text) { return antworte(titel, text); };
         exportErsatz().rueckfrage = frage;
-        exportErsatz().lizenz = [](const QDate &) {
-            return Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("Prüfstand"), {QStringLiteral("dtv"), QStringLiteral("wdsf")}, QDate(2026, 1, 1), {}}};
+        // Echte Lizenzprüfung, nur mit einem Geheimnis, das es allein in diesem Lauf gibt: Der Bau braucht dafür keins.
+        QRandomGenerator::system()->generate(m_geheimnis.begin(), m_geheimnis.end());
+        exportErsatz().lizenz = [this](const QDate &tag) { return pruefeLizenz(kLizenzinhaber, m_schluessel, {geheimnis()}, tag); };
+        exportErsatz().lizenzwahl = [this](const QString &t) {
+            merke(QStringLiteral("Programmlizenz fehlt"), t);
+            return Lizenzwahl::Abbrechen;
         };
         leitungslizenzErsatz() = [this](const QString &t) { merke(QStringLiteral("Lizenz"), t); };
         chairKennwortErsatz() = [this](const QString &t) {
@@ -340,6 +345,18 @@ private:
             m_vorgabe = o["vorgabe"].toBool();
             m_eingaben = o["eingaben"].toVariant().toStringList();
             m_kennwoerter = o["kennwoerter"].toVariant().toStringList();
+            return QJsonObject{};
+        };
+        // Zeitweilige Programmlizenz ausstellen; ohne „module“ keine, mit „fremd“ von einem anderen Aussteller.
+        m_befehle["programmlizenz"] = [this](const QJsonObject &o) {
+            m_schluessel.clear();
+            const QStringList module = o["module"].toVariant().toStringList();
+            if (module.isEmpty())
+                return QJsonObject{};
+            const Lizenz l{kLizenzinhaber, module, QDate::fromString(o["ab"].toString(QStringLiteral("2026-01-01")), Qt::ISODate),
+                           QDate::fromString(o["bis"].toString(), Qt::ISODate)};
+            m_schluessel = lizenzschluessel(l, o["fremd"].toBool() ? QByteArray(kLizenzGeheimnisBytes, 'x') : geheimnis());
+            verlange(!m_schluessel.isEmpty(), QStringLiteral("unzulässige Angaben zur Lizenz"));
             return QJsonObject{};
         };
         m_befehle["druck"] = [this](const QJsonObject &o) {
@@ -844,7 +861,7 @@ private:
             }
             const WdsfUploadergebnis &e = d.ergebnis();
             return QJsonObject{{"ohneBestaetigung", ohneBestaetigung}, {"vorschau", d.vorschau()->toPlainText()}, {"gesendet", e.gesendet},
-                               {"offen", e.offen}, {"meldungen", liste(e.fehler)}, {"abbruch", e.abbruch}};
+                               {"offen", e.offen}, {"meldungen", liste(e.fehler)}, {"abbruch", e.abbruch}, {"meldung", d.meldung()->text()}};
         };
         m_befehle["wdsfFreigegeben"] = [](const QJsonObject &) { return QJsonObject{{"wert", Hauptfenster::kWdsfHochladenFreigegeben}}; };
         m_befehle["wdsfSternpaare"] = [this](const QJsonObject &o) {
@@ -914,6 +931,11 @@ private:
         };
     }
 
+    QByteArray geheimnis() const { return {reinterpret_cast<const char *>(m_geheimnis.data()), kLizenzGeheimnisBytes}; }
+
+    static inline const QString kLizenzinhaber = QStringLiteral("Prüfstand");
+    std::array<quint32, kLizenzGeheimnisBytes / 4> m_geheimnis{};
+    QString m_schluessel;
     QTemporaryDir m_ordner;
     Hauptfenster m_fenster;
     std::unique_ptr<netz::Speichernetz> m_netz;

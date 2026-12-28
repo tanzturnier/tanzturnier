@@ -218,6 +218,32 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
     Und das Programm nennt als Grund „absoluter Wertung“
     Und die ESV hat kein Ergebnis bekommen
 
+  @dtv-1.6
+  Szenariogrundriss: Ohne gültige Programmlizenz geht kein Ergebnis an die ESV: Lizenz <lizenz>
+    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Und das Turnier ist gelaufen und abgeschlossen
+    Und die Programmlizenz <lizenz>
+    Wenn ich das Ergebnis an die ESV sende
+    Dann ist nichts gesendet
+    Und das Programm verlangt eine Programmlizenz mit dem Modul DTV
+    Und die ESV hat keine Anfrage bekommen
+
+    Beispiele:
+      | lizenz                          |
+      | fehlt                           |
+      | hat nur das Modul WDSF          |
+      | endet am Tag vor dem Turnier    |
+      | beginnt am Tag nach dem Turnier |
+      | ist gefälscht                   |
+
+  @dtv-1.6
+  Szenario: Die Programmlizenz muss nur am Turniertag gelten
+    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Und das Turnier ist gelaufen und abgeschlossen
+    Und die Programmlizenz gilt nur am Turniertag
+    Wenn ich das Ergebnis an die ESV sende
+    Dann ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt
+
   @dtv-1.7.2
   Szenario: Mit einer gewöhnlichen Folgerunde ist der Upload frei
     Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
@@ -233,6 +259,15 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
     Dann nennt das Programm beide Turniere mit ihrem Tag
     Und die ESV hat Ausfallmeldungen zu den Turnieren 9001 und 9002 bekommen
     Und es ist kein Ausfall mehr offen
+
+  @dtv-1.8
+  Szenario: Ohne Programmlizenz geht keine Ausfallmeldung an die ESV
+    Angenommen eine Veranstaltung aus der ESV
+    Und das Turnier „Hauptgruppe D Standard“ fällt aus
+    Und die Programmlizenz fehlt
+    Wenn ich die ausgefallenen Turniere melde
+    Dann verweigert das Programm die Ausfallmeldung ohne Programmlizenz
+    Und die ESV hat keine Anfrage bekommen
 
   @dtv-1.8
   Szenario: Nach dem Endergebnis werden offene Ausfälle desselben Tages angeboten

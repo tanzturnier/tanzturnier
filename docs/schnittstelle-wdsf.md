@@ -445,7 +445,7 @@ Was gesendet wird: je gemeldetem Teilnehmer eine Änderung mit Startnummer, Stat
 - Hindernisse sperren den ganzen Lauf, damit kein halber Stand entsteht: keine WDSF-Nummer, fehlende oder fremde Kennungen, kombiniertes Turnier, nur Kreuzsummen erfasst, Tanz ohne Namen bei der WDSF, mehr als eine Endrunde, mehr als neun Runden davor, Abzüge ohne zugeordnete Chairperson, noch keine fertige Runde.
 - Gesendet wird ein Teilnehmer nach dem anderen. Lehnt die WDSF einen ab, geht es mit dem nächsten weiter, und der Bericht nennt ihn. Bei Token, Rechten, Netz, Serverfehler, abgeschlossenem Wettbewerb (3002, 3003) und fehlender Auswerterlizenz (9500 bis 9503) endet der Lauf.
 - Der Wettbewerb selbst wird nicht verändert, insbesondere nicht abgeschlossen: „Closed“ ist bei der WDSF endgültig.
-- Der Dialog zeigt Zieladresse und Wettbewerb, Hindernisse, Hinweise und je Teilnehmer eine Zeile. Senden geht erst nach dem Häkchen „Ich habe die Vorschau geprüft …“ und dem Knopf; jeder weitere Lauf braucht ein neues Häkchen. Am Arbeitsplatz im Netz ist der Eintrag gesperrt.
+- Der Dialog zeigt Zieladresse und Wettbewerb, Hindernisse, Hinweise und je Teilnehmer eine Zeile. Senden geht erst nach dem Häkchen „Ich habe die Vorschau geprüft …“ und dem Knopf; jeder weitere Lauf braucht ein neues Häkchen. Ohne Programmlizenz mit dem Modul WDSF am Turniertag geht nichts hinaus (seit 2026-12-28, `docs/lizenzschluessel.md`). Am Arbeitsplatz im Netz ist der Eintrag gesperrt.
 
 Annahmen, die Wiki und OpenAPI nicht klären und die ein Versuch gegen die echte API bestätigen muss:
 

@@ -469,6 +469,12 @@ def s(context):
     context.gesendet = esv(context).stand()
 
 
+@then("verweigert das Programm die Ausfallmeldung ohne Programmlizenz")
+def s(context):
+    a = context.antwort
+    assert a["danach"] == len(a["offen"]) == 1 and "Programmlizenz mit dem Modul DTV" in a["meldung"], a
+
+
 @then("nennt das Programm beide Turniere mit ihrem Tag")
 def s(context):
     offen = context.antwort["offen"]
