@@ -10137,6 +10137,10 @@ Continue anyway?</translation>
         <source>Hier ist schon eine Verwarnung vermerkt.</source>
         <translation>A warning is already recorded here.</translation>
     </message>
+    <message>
+        <source>Alle Runden löschen und neu beginnen …</source>
+        <translation>Delete all rounds and start over …</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -12659,10 +12663,6 @@ Sie wird aus allen gemeldeten und anwesenden Paaren der Startliste angelegt.</so
         <translation>There is no final for this competition yet.
 
 It is created from all entered and present couples in the start list.</translation>
-    </message>
-    <message>
-        <source>Diese Endrunde wird mit AJS gewertet. Einstellungen und Wertung finden Sie im Reiter „Ablauf“.</source>
-        <translation>This final is judged with AJS. Settings and marks are on the “Procedure” tab.</translation>
     </message>
     <message>
         <source>fehlt: %1</source>
@@ -19508,10 +19508,6 @@ Oben steht der Rundenplan aus der Zahl der Paare. Die erste Runde wird aus allen
 The round plan based on the number of couples is shown above. The first round is created from all entered and present couples in the start list: up to 6 couples go straight to the final, otherwise there is a first round.</translation>
     </message>
     <message>
-        <source>Diese Runde wird mit AJS gewertet. Einstellungen und Wertung finden Sie im Reiter „Ablauf“.</source>
-        <translation>This round is judged with AJS. Settings and marks are on the “Procedure” tab.</translation>
-    </message>
-    <message>
         <source>Leertaste oder X setzt/löscht das Kreuz und springt zur nächsten Startnummer. Eingabetaste springt weiter, Entf löscht. Doppelklick schaltet um.</source>
         <translation>Space or X sets/deletes the mark and moves to the next start number. Enter moves on, Del deletes. Double-click toggles.</translation>
     </message>
@@ -19762,6 +19758,10 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>%1 Paare · %2 Wertungsrichter · %3 Tänze</source>
         <translation>%1 couples · %2 adjudicators · %3 dances</translation>
+    </message>
+    <message>
+        <source>Ergebnis der Runde</source>
+        <translation>Result of the round</translation>
     </message>
 </context>
 <context>
@@ -21247,10 +21247,6 @@ Change to the free No. %5?</translation>
         <translation>State of the competition</translation>
     </message>
     <message>
-        <source>Ablauf</source>
-        <translation>Procedure</translation>
-    </message>
-    <message>
         <source>Startliste</source>
         <translation>Start list</translation>
     </message>
@@ -21341,6 +21337,14 @@ Die Runde entsteht, sobald die Runde davor ausgewertet ist.</source>
         <translation>%1: not created yet, %2.
 
 The round is created once the previous round has been evaluated.</translation>
+    </message>
+    <message>
+        <source>Check-in</source>
+        <translation>Check-in</translation>
+    </message>
+    <message>
+        <source>Abschluss</source>
+        <translation>Completion</translation>
     </message>
 </context>
 <context>

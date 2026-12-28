@@ -12,6 +12,7 @@
 #include <functional>
 #include <vector>
 
+class QPlainTextEdit;
 class QComboBox;
 class QGroupBox;
 class QLabel;
