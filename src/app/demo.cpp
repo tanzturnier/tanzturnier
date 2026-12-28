@@ -5067,11 +5067,15 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         f.zeigeSeite(Seitenart::Runden, 0);
         rs = f.rundenSeite();
         rs->waehleRunde(ri);
-        pruefe(rs->uebernehmeExtern({zeilen.join(u' ')}, true, &fehler)
+        rs->setzeRueckfrage([](const QString &, const QString &) { return true; }); // die Seite ist neu
+        fehler.clear();
+        const bool eingetragen = rs->uebernehmeExtern({zeilen.join(u' ')}, true, &fehler);
+        pruefe(eingetragen
                    && startfolge(f.veranstaltung().turniere[0], f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)])
-                          == std::vector<int>(nummern.rbegin(), nummern.rend())
-                   && rs->findChild<QComboBox *>(QStringLiteral("losart"))->isHidden(),
-               QStringLiteral("Vortrag: von Hand gezogene Startfolge übernommen"));
+                          == std::vector<int>(nummern.rbegin(), nummern.rend()),
+               QStringLiteral("Vortrag: von Hand gezogene Startfolge übernommen %1").arg(fehler));
+        pruefe(rs->findChild<QComboBox *>(QStringLiteral("losart"))->isHidden(),
+               QStringLiteral("Vortrag: keine Wahl der Gruppenbildung"));
         rs->setzeRueckfrage({});
         f.setzeVeranstaltung(demo);
         f.zeigeSeite(Seitenart::Runden, 0);

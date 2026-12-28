@@ -1018,6 +1018,14 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
         for (const auto &x : f)
             hinweise.push_back((alleGleich ? std::string() : taenze[static_cast<size_t>(d)] + ", ") + x);
     }
+    if (r->einzelvortrag) // je Auftritt eine Startnummer, auch wenn alle in einer Zeile stehen; vor dem Sortieren der Gruppen
+        for (auto &tanz : jeTanz) {
+            std::vector<std::vector<int>> einzeln;
+            for (const auto &g : tanz)
+                for (int nr : g)
+                    einzeln.push_back({nr});
+            tanz = std::move(einzeln);
+        }
     const Auslosung a = baueAuslosung(jeTanz, nt, alleGleich);
     if (hinweise.empty()) {
         std::vector<std::string> namen = alleGleich ? std::vector<std::string>(taenze.size(), "Alle Tänze") : taenze;
@@ -1040,16 +1048,6 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
                                    "Zettel werden ungültig.\n\nÜbernehmen?"))))
         return false;
     r->auslosung.gruppen = a;
-    if (r->einzelvortrag) // je Auftritt eine Startnummer, auch wenn alle in einer Zeile stehen
-        for (auto &tanz : r->auslosung.gruppen) {
-            std::vector<std::vector<int>> einzeln;
-            for (const auto &g : tanz)
-                for (int nr : g)
-                    einzeln.push_back({nr});
-            tanz = std::move(einzeln);
-        }
-    else
-        sortiereGruppen(r->auslosung.gruppen);
     r->auslosung.herkunft = Losherkunft::Extern;
     r->auslosung.jeTanz = !alleGleich;
     r->auslosung.startwert = 0;
