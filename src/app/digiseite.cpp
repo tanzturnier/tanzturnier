@@ -417,56 +417,20 @@ void speichereTerminaleinstellung(const Terminaleinstellung &e)
 
 DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
 {
+    baueEinrichtung();
     auto *l = new QVBoxLayout(this);
-    m_titel = ueberschrift(tr("Digitale Wertung"));
-    l->addWidget(m_titel);
+    l->setContentsMargins(0, 0, 0, 0);
     auto *oben = new QHBoxLayout;
-    m_qr = new QLabel;
-    oben->addWidget(m_qr);
-    auto *info = new QVBoxLayout;
-    m_info = new QLabel;
-    m_info->setWordWrap(true);
-    info->addWidget(m_info);
-    m_adresse = new QComboBox;
-    info->addWidget(m_adresse);
-    m_browser = new QCheckBox(tr("Werten im Browser erlauben (unverschlüsselt)"));
-    m_browser->setObjectName(QStringLiteral("digiBrowser"));
-    m_browser->setToolTip(tr("Im Browser kann jeder im selben WLAN PINs und Wertungen mitlesen. Ausgeschaltet wertet nur noch die "
-                             "Digi-App, sie verschlüsselt. Gilt für alle Turniere an diesem Rechner."));
-    connect(m_browser, &QCheckBox::clicked, this, &DigiSeite::stelleBrowserUm);
-    info->addWidget(m_browser);
-    m_pins = new QCheckBox(tr("PINs anzeigen"));
-    info->addWidget(m_pins);
-    m_autoWeiter = new QCheckBox(tr("Nach vollständiger Digi-Abgabe automatisch zur Auswertung weitergehen"));
-    m_autoWeiter->setChecked(QSettings().value(QStringLiteral("digi/automatischZurAuswertung"), false).toBool());
-    m_autoWeiter->setToolTip(tr("Nur wenn alle erwarteten Bögen übernommen sind, keine Korrektur offen ist und der Ablauf keine Sperre meldet."));
-    info->addWidget(m_autoWeiter);
     m_hinweis = new QLabel;
     m_hinweis->setWordWrap(true);
-    info->addWidget(m_hinweis);
-    auto *aktionen = new QHBoxLayout;
+    oben->addWidget(m_hinweis, 1);
     m_frei = new QPushButton; // nur absolute Wertung: nächster Tanz
     m_frei->setObjectName(QStringLiteral("digiTanzFrei"));
-    m_pinFrei = new QPushButton(tr("PINs freigeben"));
-    m_pinFrei->setObjectName(QStringLiteral("digiPinFrei"));
-    m_pinFrei->setToolTip(tr("Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich schon vor der ersten "
-                             "Runde anmelden, jede Runde öffnet sich mit „Wertungen erfassen“ von selbst. Zurückgenommen nimmt "
-                             "der Rechner keine Wertungen von Digis mehr an."));
-    aktionen->addWidget(m_pinFrei);
-    aktionen->addWidget(m_frei);
-    auto *pruefen = new QPushButton(tr("Verbindung prüfen …"));
-    pruefen->setObjectName(QStringLiteral("verbindungPruefen"));
-    pruefen->setToolTip(tr("Sagt, warum ein Digi keine Verbindung hat und was zu tun ist"));
-    aktionen->addWidget(pruefen);
-    connect(pruefen, &QPushButton::clicked, this, [this] { zeigeVerbindungspruefung(window()); });
-    aktionen->addStretch();
-    info->addLayout(aktionen);
-    oben->addLayout(info, 1);
+    oben->addWidget(m_frei);
     l->addLayout(oben);
-    m_liste = new QTableWidget(0, 7);
-    schwaerzeImBericht(m_liste, 1);
-    m_liste->setHorizontalHeaderLabels({tr("Wertungsrichter"), tr("PIN"), tr("Verbindung"), tr("Kontakt"),
-                                       tr("Akku"), tr("Tänze"), tr("Bogen")});
+    m_liste = new QTableWidget(0, 6);
+    m_liste->setHorizontalHeaderLabels({tr("Wertungsrichter"), tr("Verbindung"), tr("Kontakt"), tr("Akku"),
+                                       tr("Tänze"), tr("Bogen")});
     m_liste->verticalHeader()->hide();
     m_liste->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_liste->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -520,77 +484,27 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_vorschau->setAlternatingRowColors(true);
     bogen->addWidget(m_vorschau, 1);
     teilung->addWidget(rechts);
-    teilung->setSizes({620, 420});
+    teilung->setSizes({430, 420});
     teilung->setChildrenCollapsible(false);
     l->addWidget(teilung, 1);
     auto *unten = new QHBoxLayout;
     m_korrektur = new QPushButton(tr("Bogen korrigieren …"));
     unten->addWidget(m_korrektur);
-    // Kopplung des Tablets der Turnierleitung; auch bei Papierwertung gebraucht.
-    auto *tablet = new QPushButton(tr("Tablet koppeln …"));
-    tablet->setObjectName(QStringLiteral("tabletKnopf"));
-    tablet->setToolTip(tr("Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, "
-                          "gekoppelte Geräte widerrufen"));
-    unten->addWidget(tablet);
-    connect(tablet, &QPushButton::clicked, this, [this] { zeigeTabletDialog(*m_k.server, this); });
-    auto *digis = new QPushButton(tr("Digis …"));
-    digis->setObjectName(QStringLiteral("digisKnopf"));
-    digis->setToolTip(tr("Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen"));
-    unten->addWidget(digis);
-    connect(digis, &QPushButton::clicked, this, [this] { zeigeDigiUebersicht(*m_k.server, window()); });
-    auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
-    setzeDrucksymbol(pinListe);
-    auto *protokoll = new QPushButton(tr("Protokoll …"));
     auto *boegen = new QPushButton(tr("Wertungsbögen drucken …"));
     boegen->setObjectName(QStringLiteral("digiBoegen"));
     boegen->setToolTip(tr("Digital abgegebene Bögen der Runde mit WDSF-Prüfsumme und Unterschrift"));
     setzeDrucksymbol(boegen);
     unten->addWidget(boegen);
-    connect(boegen, &QPushButton::clicked, this, &DigiSeite::druckeBoegen);
-    unten->addWidget(pinListe);
-    unten->addWidget(protokoll);
+    connect(boegen, &QPushButton::clicked, this, [this] { druckeBoegen(false); });
     unten->addStretch();
-    auto *zurueck = new QPushButton(tr("Zur Wertung im Ablauf"));
-    unten->addWidget(zurueck);
     l->addLayout(unten);
-    connect(zurueck, &QPushButton::clicked, this, &DigiSeite::zumAblauf);
-    connect(pinListe, &QPushButton::clicked, this, [this] {
-        // Persönlicher QR-Code je Wertungsrichter: Adresse mit Einmal-Token.
-        auto &d = m_k.server->digi();
-        d.setzeVeranstaltung(*m_k.v);
-        const bool browser = m_k.server->browserwertung();
-        const QString basis = !browser ? QString() : m_adresse->currentText().isEmpty()
-                                  ? (m_k.server->port() ? QStringLiteral("http://localhost:%1/digi").arg(m_k.server->port())
-                                                        : QString())
-                                  : m_adresse->currentText();
-        QList<WrPinEintrag> liste;
-        for (const QJsonValue &w : d.pinListe()) {
-            const QJsonObject o = w.toObject();
-            WrPinEintrag e{o["kennung"].toString(), o["name"].toString(), o["pin"].toString(), {}, {}};
-            if (!basis.isEmpty()) {
-                e.anmeldeUrl = basis + QStringLiteral("#t=") + d.anmeldeToken(o["id"].toInt());
-                if (const auto code = qr::erzeuge(e.anmeldeUrl.toUtf8()); code.gueltig())
-                    e.qr = code.module;
-            }
-            liste << e;
-        }
-        d.speichereAblage(); // Tokens der gedruckten QR-Codes sofort sichern
-        const QStringList app = browser ? QStringList() : digiAdressen(m_k.server->appPort());
-        const QString adresse = app.isEmpty() ? basis : QUrl(app.first()).authority();
-        zeigeVorschau({wrPinListe(*m_k.v, liste, adresse, druckSprache(), !browser)}, this, {}, {}, true);
-    });
-    connect(protokoll, &QPushButton::clicked, this, [this] {
-        const Turnier *t = turnier();
-        (new DigiProtokollDialog(m_k, m_id, t ? t->ablauf.runde : -1, this))->show();
-    });
-    connect(m_adresse, &QComboBox::currentTextChanged, this, [this](const QString &url) {
-        QPixmap bild;
-        if (!url.isEmpty())
-            bild.loadFromData(qr::alsPng(qr::erzeuge(url.toUtf8()), 5));
-        m_qr->setPixmap(bild);
-    });
     m_takt = new QTimer(this);
-    connect(m_takt, &QTimer::timeout, this, &DigiSeite::aktualisiere);
+    connect(m_takt, &QTimer::timeout, this, [this] {
+        if (sichtbar())
+            aktualisiere();
+        else
+            m_takt->stop();
+    });
     connect(m_pins, &QCheckBox::toggled, this, &DigiSeite::aktualisiere);
     connect(m_autoWeiter, &QCheckBox::toggled, this, [](bool an) {
         QSettings().setValue(QStringLiteral("digi/automatischZurAuswertung"), an);
@@ -613,12 +527,13 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         aktualisiere();
     });
     connect(&k.server->digi(), &DigiDienst::entwurfGeaendert, this, [this](int id, int, int) {
-        if (isVisible() && id == m_id)
+        if (sichtbar() && id == m_id)
             aktualisiere();
     }, Qt::QueuedConnection);
     connect(&k.server->digi(), &DigiDienst::statusGeaendert, this, [this] {
-        if (isVisible())
+        if (sichtbar())
             aktualisiere();
+        emit standGeaendert();
         pruefeAutomatischeWeiterleitung();
     }, Qt::QueuedConnection);
     connect(&k.server->digi(), &DigiDienst::bogenAbgesendet, this,
@@ -643,6 +558,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         d.setzeVeranstaltung(*m_k.v);
         d.setzePinFreigabe(m_id, !d.pinsFrei(m_id), qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
         aktualisiere();
+        emit standGeaendert();
     });
     connect(m_korrektur, &QPushButton::clicked, this, [this] {
         const auto *i = m_liste->item(m_liste->currentRow(), 0);
@@ -685,6 +601,180 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     });
 }
 
+// Gilt für das ganze Turnier und wird schon vor der ersten Runde gebraucht.
+void DigiSeite::baueEinrichtung()
+{
+    m_einrichtung = new QDialog(this);
+    m_einrichtung->setObjectName(QStringLiteral("digiEinrichtung"));
+    m_einrichtung->setWindowTitle(tr("Digis einrichten"));
+    m_einrichtung->resize(820, 560);
+    auto *l = new QVBoxLayout(m_einrichtung);
+    auto *oben = new QHBoxLayout;
+    m_qr = new QLabel;
+    oben->addWidget(m_qr);
+    auto *info = new QVBoxLayout;
+    m_info = new QLabel;
+    m_info->setWordWrap(true);
+    info->addWidget(m_info);
+    m_adresse = new QComboBox;
+    info->addWidget(m_adresse);
+    m_browser = new QCheckBox(tr("Werten im Browser erlauben (unverschlüsselt)"));
+    m_browser->setObjectName(QStringLiteral("digiBrowser"));
+    m_browser->setToolTip(tr("Im Browser kann jeder im selben WLAN PINs und Wertungen mitlesen. Ausgeschaltet wertet nur noch die "
+                             "Digi-App, sie verschlüsselt. Gilt für alle Turniere an diesem Rechner."));
+    connect(m_browser, &QCheckBox::clicked, this, &DigiSeite::stelleBrowserUm);
+    info->addWidget(m_browser);
+    m_pins = new QCheckBox(tr("PINs anzeigen"));
+    info->addWidget(m_pins);
+    m_autoWeiter = new QCheckBox(tr("Nach vollständiger Digi-Abgabe automatisch zur Auswertung weitergehen"));
+    m_autoWeiter->setChecked(QSettings().value(QStringLiteral("digi/automatischZurAuswertung"), false).toBool());
+    m_autoWeiter->setToolTip(tr("Nur wenn alle erwarteten Bögen übernommen sind, keine Korrektur offen ist und der Ablauf keine Sperre meldet."));
+    info->addWidget(m_autoWeiter);
+    m_zugangStand = new QLabel;
+    m_zugangStand->setWordWrap(true);
+    info->addWidget(m_zugangStand);
+    auto *aktionen = new QHBoxLayout;
+    m_pinFrei = new QPushButton(tr("PINs freigeben"));
+    m_pinFrei->setObjectName(QStringLiteral("digiPinFrei"));
+    m_pinFrei->setToolTip(tr("Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich schon vor der ersten "
+                             "Runde anmelden, jede Runde öffnet sich mit „Wertungen erfassen“ von selbst. Zurückgenommen nimmt "
+                             "der Rechner keine Wertungen von Digis mehr an."));
+    aktionen->addWidget(m_pinFrei);
+    auto *pruefen = new QPushButton(tr("Verbindung prüfen …"));
+    pruefen->setObjectName(QStringLiteral("verbindungPruefen"));
+    pruefen->setToolTip(tr("Sagt, warum ein Digi keine Verbindung hat und was zu tun ist"));
+    aktionen->addWidget(pruefen);
+    connect(pruefen, &QPushButton::clicked, this, [this] { zeigeVerbindungspruefung(m_einrichtung->parentWidget()->window()); });
+    aktionen->addStretch();
+    info->addLayout(aktionen);
+    oben->addLayout(info, 1);
+    l->addLayout(oben);
+    m_zugang = new QTableWidget(0, 4);
+    m_zugang->setObjectName(QStringLiteral("digiZugang"));
+    schwaerzeImBericht(m_zugang, 1);
+    m_zugang->setHorizontalHeaderLabels({tr("Wertungsrichter"), tr("PIN"), tr("Verbindung"), tr("Akku")});
+    m_zugang->verticalHeader()->hide();
+    m_zugang->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_zugang->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_zugang->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_zugang->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    l->addWidget(m_zugang, 1);
+    auto *unten = new QHBoxLayout;
+    // Kopplung des Tablets der Turnierleitung; auch bei Papierwertung gebraucht.
+    auto *tablet = new QPushButton(tr("Tablet koppeln …"));
+    tablet->setObjectName(QStringLiteral("tabletKnopf"));
+    tablet->setToolTip(tr("Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, "
+                          "gekoppelte Geräte widerrufen"));
+    unten->addWidget(tablet);
+    connect(tablet, &QPushButton::clicked, this, [this] { zeigeTabletDialog(*m_k.server, m_einrichtung); });
+    auto *digis = new QPushButton(tr("Alle Geräte …"));
+    digis->setObjectName(QStringLiteral("digisKnopf"));
+    digis->setToolTip(tr("Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen"));
+    unten->addWidget(digis);
+    connect(digis, &QPushButton::clicked, this, [this] { zeigeDigiUebersicht(*m_k.server, m_einrichtung); });
+    auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
+    setzeDrucksymbol(pinListe);
+    auto *protokoll = new QPushButton(tr("Protokoll …"));
+    unten->addWidget(pinListe);
+    unten->addWidget(protokoll);
+    auto *alleBoegen = new QPushButton(tr("Wertungsbögen aller Runden …"));
+    alleBoegen->setToolTip(tr("Digital abgegebene Bögen aller Runden mit WDSF-Prüfsumme und Unterschrift"));
+    setzeDrucksymbol(alleBoegen);
+    unten->addWidget(alleBoegen);
+    connect(alleBoegen, &QPushButton::clicked, this, [this] { druckeBoegen(true); });
+    unten->addStretch();
+    auto *zu = new QPushButton(tr("Schließen"));
+    unten->addWidget(zu);
+    connect(zu, &QPushButton::clicked, m_einrichtung, &QDialog::close);
+    connect(m_einrichtung, &QDialog::finished, this, [this] { m_pins->setChecked(false); });
+    l->addLayout(unten);
+    connect(pinListe, &QPushButton::clicked, this, [this] {
+        // Persönlicher QR-Code je Wertungsrichter: Adresse mit Einmal-Token.
+        auto &d = m_k.server->digi();
+        d.setzeVeranstaltung(*m_k.v);
+        const bool browser = m_k.server->browserwertung();
+        const QString basis = !browser ? QString() : m_adresse->currentText().isEmpty()
+                                  ? (m_k.server->port() ? QStringLiteral("http://localhost:%1/digi").arg(m_k.server->port())
+                                                        : QString())
+                                  : m_adresse->currentText();
+        QList<WrPinEintrag> liste;
+        for (const QJsonValue &w : d.pinListe()) {
+            const QJsonObject o = w.toObject();
+            WrPinEintrag e{o["kennung"].toString(), o["name"].toString(), o["pin"].toString(), {}, {}};
+            if (!basis.isEmpty()) {
+                e.anmeldeUrl = basis + QStringLiteral("#t=") + d.anmeldeToken(o["id"].toInt());
+                if (const auto code = qr::erzeuge(e.anmeldeUrl.toUtf8()); code.gueltig())
+                    e.qr = code.module;
+            }
+            liste << e;
+        }
+        d.speichereAblage(); // Tokens der gedruckten QR-Codes sofort sichern
+        const QStringList app = browser ? QStringList() : digiAdressen(m_k.server->appPort());
+        const QString adresse = app.isEmpty() ? basis : QUrl(app.first()).authority();
+        zeigeVorschau({wrPinListe(*m_k.v, liste, adresse, druckSprache(), !browser)}, m_einrichtung, {}, {}, true);
+    });
+    connect(protokoll, &QPushButton::clicked, this, [this] {
+        const Turnier *t = turnier();
+        (new DigiProtokollDialog(m_k, m_id, t ? t->ablauf.runde : -1, m_einrichtung))->show();
+    });
+    connect(m_adresse, &QComboBox::currentTextChanged, this, [this](const QString &url) {
+        QPixmap bild;
+        if (!url.isEmpty())
+            bild.loadFromData(qr::alsPng(qr::erzeuge(url.toUtf8()), 5));
+        m_qr->setPixmap(bild);
+    });
+}
+
+void DigiSeite::zeigeEinrichtung(int turnier)
+{
+    zeige(turnier);
+    m_einrichtung->show();
+    m_einrichtung->raise();
+    m_einrichtung->activateWindow();
+}
+
+bool DigiSeite::sichtbar() const
+{
+    return isVisible() || m_einrichtung->isVisible();
+}
+
+const Turnier *DigiSeite::meinTurnier() const
+{
+    for (const Turnier &t : m_k.v->turniere)
+        if (t.id == m_id)
+            return &t;
+    return nullptr;
+}
+
+bool DigiSeite::imEinsatz() const
+{
+    const Turnier *t = meinTurnier();
+    if (!t || !m_k.server)
+        return false;
+    const auto &d = m_k.server->digi();
+    if (d.pinsFrei(m_id))
+        return true;
+    const int ri = t->ablauf.runde;
+    if (ri < 0 || ri >= static_cast<int>(t->runden.size()))
+        return false;
+    const Runde &r = t->runden[static_cast<size_t>(ri)];
+    const int taenze = istAjsRunde(r) ? static_cast<int>(effektiveTaenze(*t, r).size()) : 0;
+    for (const int id : effektiveWertungsrichter(*t, r))
+        for (int tanz = taenze ? 0 : -1; tanz < taenze; ++tanz)
+            if (d.bogen(m_id, ri, id, tanz))
+                return true;
+    return false;
+}
+
+QString DigiSeite::kurzstand() const
+{
+    const Turnier *t = meinTurnier();
+    if (!t || !m_k.server)
+        return {};
+    const DigiRundenstand s = m_k.server->digi().rundenstand(m_id, t->ablauf.runde);
+    return s.eingeteilt ? tr("%1 von %2 Bögen").arg(s.da).arg(s.eingeteilt) : QString();
+}
+
 void DigiSeite::zeige(int turnier)
 {
     m_turnier = turnier;
@@ -700,11 +790,10 @@ void DigiSeite::zeige(int turnier)
     m_takt->start(1000);
 }
 
-void DigiSeite::hideEvent(QHideEvent *e)
+void DigiSeite::showEvent(QShowEvent *e)
 {
-    m_takt->stop();
-    m_pins->setChecked(false);
-    Seite::hideEvent(e);
+    Seite::showEvent(e);
+    m_takt->start(1000);
 }
 
 int DigiSeite::gewaehlterTanz() const
@@ -712,12 +801,11 @@ int DigiSeite::gewaehlterTanz() const
     return !m_tanz->isHidden() && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1;
 }
 
-void DigiSeite::druckeBoegen()
+QList<DigiWertungsbogen> DigiSeite::boegen(int ri) const
 {
-    const Turnier *t = turnier();
-    if (!t || t->id != m_id || t->ablauf.runde < 0 || t->ablauf.runde >= static_cast<int>(t->runden.size()))
-        return;
-    const int ri = t->ablauf.runde;
+    const Turnier *t = meinTurnier();
+    if (!t || ri < 0 || ri >= static_cast<int>(t->runden.size()))
+        return {};
     const Runde &r = t->runden[static_cast<size_t>(ri)];
     const auto taenze = effektiveTaenze(*t, r);
     const bool ajs = istAjsRunde(r);
@@ -761,11 +849,25 @@ void DigiSeite::druckeBoegen()
         b.abgegeben = QDateTime::fromMSecsSinceEpoch(zeit).toString(QStringLiteral("HH:mm:ss"));
         liste << b;
     }
-    if (liste.isEmpty()) {
-        Systemmeldung::information(this, tr("Wertungsbögen"), tr("Für diese Runde ist noch kein Bogen digital abgegeben."));
+    return liste;
+}
+
+void DigiSeite::druckeBoegen(bool alleRunden)
+{
+    const Turnier *t = meinTurnier();
+    if (!t)
+        return;
+    QList<Dokument> blaetter;
+    for (int ri = alleRunden ? 0 : t->ablauf.runde; ri < static_cast<int>(t->runden.size()) && (alleRunden || ri == t->ablauf.runde); ++ri)
+        if (const auto liste = boegen(ri); !liste.isEmpty())
+            blaetter << digiWertungsboegen(*m_k.v, QString::fromStdString(t->titel), QString::fromStdString(rundenName(*t, ri)), liste, druckSprache());
+    QWidget *eltern = alleRunden ? static_cast<QWidget *>(m_einrichtung) : this;
+    if (blaetter.isEmpty()) {
+        Systemmeldung::information(eltern, tr("Wertungsbögen"), alleRunden ? tr("In diesem Turnier ist noch kein Bogen digital abgegeben.")
+                                                                          : tr("Für diese Runde ist noch kein Bogen digital abgegeben."));
         return;
     }
-    zeigeVorschau({digiWertungsboegen(*m_k.v, QString::fromStdString(t->titel), QString::fromStdString(rundenName(*t, ri)), liste, druckSprache())}, this);
+    zeigeVorschau(blaetter, eltern);
 }
 
 void DigiSeite::zeigeBrowserweg()
@@ -859,12 +961,12 @@ void DigiSeite::aktualisiere()
     const QJsonObject aktiv = jeTanz.value(tanz);
     const bool frei = aktiv["passt"].toBool();
     const bool bereit = r && t->ablauf.schritt == Ablaufschritt::Wertung && turnierstand(*t).zustand == Turnierzustand::Laeuft;
-    m_titel->setText(r ? tr("Digitale Wertung · %1").arg(anzeigeRunde(*t, ri)) : tr("Digitale Wertung"));
     const auto &ids = r ? effektiveWertungsrichter(*t, *r) : t->wertungsrichterIds;
     const auto daten = (frei ? aktiv : status)["wertungsrichter"].toArray();
     const QSignalBlocker block(m_liste);
     m_liste->setRowCount(static_cast<int>(ids.size()));
-    m_liste->setColumnHidden(1, !m_pins->isChecked());
+    m_zugang->setRowCount(static_cast<int>(ids.size()));
+    m_zugang->setColumnHidden(1, !m_pins->isChecked());
     if (m_liste->currentRow() < 0 && !ids.empty()) {
         int auswahl = 0;
         for (const auto &eintrag : daten) {
@@ -886,18 +988,27 @@ void DigiSeite::aktualisiere()
         for (const auto &x : daten)
             if (x.toObject()["id"].toInt() == id)
                 w = x.toObject();
-        auto feld = [&](int sp, const QString &text) {
-            auto *i = m_liste->item(z, sp);
+        auto setze = [z](QTableWidget *tabelle, int sp, const QString &text) {
+            auto *i = tabelle->item(z, sp);
             if (!i)
-                m_liste->setItem(z, sp, i = new QTableWidgetItem);
+                tabelle->setItem(z, sp, i = new QTableWidgetItem);
             i->setText(text);
             return i;
         };
+        auto feld = [&](int sp, const QString &text) { return setze(m_liste, sp, text); };
         // Absolute Wertung: Ein Ausgefallener bleibt in seiner Gruppe stehen, wertet aber nicht mehr.
         const bool weg = ajs && ajsAusgefallen(r->ajs, id);
         const Wertungsrichter *wr = findeWertungsrichter(*m_k.v, id);
         const QString name = w.isEmpty() && wr ? QString::fromStdString(wr->kennung + "  " + wr->name) : w["kennung"].toString() + "  " + w["name"].toString();
         feld(0, weg ? tr("%1 (ausgefallen)").arg(name) : name)->setData(Qt::UserRole, id);
+        const bool online = w["verbunden"].toBool();
+        const QString verbindung = online ? tr("● Verbunden") : w["angemeldet"].toBool() ? tr("● Getrennt") : tr("Nicht angemeldet");
+        const QBrush farbton = online ? farbe(Farbrolle::Erfolg) : w["angemeldet"].toBool() ? farbe(Farbrolle::Fehler) : palette().text().color();
+        const QString akku = w["akku"].isDouble() ? tr("%1 %").arg(w["akku"].toInt()) : tr("–");
+        setze(m_zugang, 0, m_liste->item(z, 0)->text());
+        setze(m_zugang, 1, m_pins->isChecked() ? d.pin(id) : QString());
+        setze(m_zugang, 2, verbindung)->setForeground(farbton);
+        setze(m_zugang, 3, akku);
         if (weg) {
             for (int sp = 1; sp < m_liste->columnCount(); ++sp)
                 feld(sp, QStringLiteral("–"))->setForeground(palette().text().color());
@@ -905,14 +1016,11 @@ void DigiSeite::aktualisiere()
                 beschriftung = m_liste->item(z, 0)->text();
             continue;
         }
-        feld(1, m_pins->isChecked() ? d.pin(id) : QString());
-        const bool online = w["verbunden"].toBool();
-        feld(2, online ? tr("● Verbunden") : w["angemeldet"].toBool() ? tr("● Getrennt") : tr("Nicht angemeldet"))
-            ->setForeground(online ? farbe(Farbrolle::Erfolg) : w["angemeldet"].toBool() ? farbe(Farbrolle::Fehler) : palette().text().color());
-        feld(3, w["angemeldet"].toBool() ? tr("vor %1 s").arg(w["sekundenSeitKontakt"].toInt()) : tr("–"));
-        feld(4, w["akku"].isDouble() ? tr("%1 %").arg(w["akku"].toInt()) : tr("–"));
+        feld(1, verbindung)->setForeground(farbton);
+        feld(2, w["angemeldet"].toBool() ? tr("vor %1 s").arg(w["sekundenSeitKontakt"].toInt()) : tr("–"));
+        feld(3, akku);
         // AJS: Spalte nennt die offenen Werte des gewählten Tanzes statt fertiger Tänze.
-        feld(5, !frei ? tr("–")
+        feld(4, !frei ? tr("–")
                 : ajs ? (w["fertig"].toBool() ? tr("vollständig") : tr("%1 offen").arg(w["fehlend"].toInt()))
                       : tr("%1 / %2").arg(w["fertig"].toInt()).arg(w["taenze"].toInt()));
         const auto *b = d.bogen(m_id, ri, id, tanz);
@@ -921,7 +1029,7 @@ void DigiSeite::aktualisiere()
         // AJS kennt keinen Zettel je Runde: erfasst ist der Tanz, wenn sein Bogen übernommen wurde.
         const bool fertig = ajs ? b && b->abgesendet && b->uebernommen : r && zettelzustand(*t, *r, id) != Zettelzustand::Offen;
         anzahl += fertig;
-        feld(6, fertig ? (w["warnungBestaetigt"].toBool() ? tr("Abweichung bestätigt") : tr("Erfasst"))
+        feld(5, fertig ? (w["warnungBestaetigt"].toBool() ? tr("Abweichung bestätigt") : tr("Erfasst"))
                        : b && !b->abgesendet ? tr("Entwurf") : ajs && b ? tr("Abgesendet") : tr("Offen"));
         if (z == m_liste->currentRow()) {
             auswahl = b;
@@ -1002,7 +1110,7 @@ void DigiSeite::aktualisiere()
     else if (turnierstand(*t).zustand == Turnierzustand::Ausgefallen)
         grund = tr("Turnier ausgefallen. Keine Freigabe möglich.");
     else if (!bereit)
-        grund = pins ? tr("PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald der Ablauf bei „Wertungen erfassen“ steht.")
+        grund = pins ? tr("PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald sie bei „Wertungen erfassen“ steht.")
                      : tr("PINs nicht freigegeben.");
     else if (r->eingabeart == Eingabeart::Kreuzsumme)
         grund = tr("Für Digis in der Rundenermittlung Einzelkreuze auswählen.");
@@ -1026,6 +1134,7 @@ void DigiSeite::aktualisiere()
     if (const QString f = d.ablageFehler(); !f.isEmpty())
         grund += QStringLiteral("\n⚠ ") + f;
     m_hinweis->setText(kernText(grund));
+    m_zugangStand->setText(m_hinweis->text());
 }
 
 void DigiSeite::pruefeAutomatischeWeiterleitung()
@@ -1056,6 +1165,6 @@ void DigiSeite::pruefeAutomatischeWeiterleitung()
     m_k.server->digi().meldeAlleBoegenDa(m_id, t->ablauf.runde, true, {});
     if (m_k.geaendert)
         m_k.geaendert();
-    aktualisiere();
+    emit weitergegangen();
 }
 }

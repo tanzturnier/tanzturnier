@@ -1052,6 +1052,42 @@ Chairperson’s password:</translation>
         <translation>End time of the competition missing.</translation>
     </message>
     <message>
+        <source>Stichrunde nicht übertragen. %1</source>
+        <translation>Dance-off not sent. %1</translation>
+    </message>
+    <message>
+        <source>%1: Die Startfolge der Stichrunde ist im Programm nicht erfasst, übertragen als null.</source>
+        <translation>%1: The starting order of the dance-off is not recorded in the program, sent as null.</translation>
+    </message>
+    <message>
+        <source>Stichrunde(n) nicht übertragen: Die ESV nimmt sie erst mit Schnittstelle 2.0.0 an.</source>
+        <translation>Dance-off(s) not sent: The ESV accepts them only from interface 2.0.0 on.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Platz %2 nach den Wertungen der unteren Wertungsrichter; die Endrundentabelle zeigt den geteilten Platz davor.</source>
+        <translation>Start number %1: place %2 after the marks of the lower adjudicators; the table of the final shows the tied place before that.</translation>
+    </message>
+    <message>
+        <source>%1 nicht übertragen: Welchen Schlüssel die ESV dafür erwartet (PSR oder RSR), ist nicht eindeutig dokumentiert.</source>
+        <translation>%1 not sent: It is not clearly documented which key the ESV expects for it (PSR or RSR).</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Die ESV nimmt je Starter nur eine Stichrunde an.</source>
+        <translation>Start number %1: The ESV accepts only one dance-off per competitor.</translation>
+    </message>
+    <message>
+        <source>Endrunde und Platzierungsrunde werden als A- und B-Finale (FA, FB) übertragen; für JMC ist das nicht ausdrücklich dokumentiert.</source>
+        <translation>Final and placing round are sent as A and B final (FA, FB); for JMC this is not explicitly documented.</translation>
+    </message>
+    <message>
+        <source>Runde %1: absolute Wertung, übertragen als Punktsumme (Wertungstyp JS). Ob die ESV sie so erwartet, ist noch nicht bestätigt.</source>
+        <translation>Round %1: absolute judging, transmitted as total points (scoring type JS). Whether the ESV expects it this way is not yet confirmed.</translation>
+    </message>
+    <message>
+        <source>Runde %1: absolute Wertung noch nicht vollständig, Punkte werden als null übertragen.</source>
+        <translation>Round %1: absolute judging not yet complete, points are transmitted as null.</translation>
+    </message>
+    <message>
         <source>Stichrunde(n) nicht übertragen: die ESV-Schlüssel PSR/RSR gelten laut Doku nur für Gruppen- und Formationswettbewerbe.</source>
         <translation>Dance-off(s) not sent: according to the documentation the ESV keys PSR/RSR apply only to group and formation competitions.</translation>
     </message>
@@ -4952,8 +4988,8 @@ Chairperson’s password:</translation>
         <translation>Adjudicator %1 also drops out of the current round</translation>
     </message>
     <message>
-        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zur Qualifikation zurück und entscheiden (TSO %2)</source>
-        <translation>%1: After a correction the field no longer matches the result of the previous round. Go back to the qualification on the “Procedure” tab and decide (TSO %2)</translation>
+        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zur Qualifikation gehen und entscheiden (TSO %2)</source>
+        <translation>%1: After a correction the field no longer matches the result of the previous round. Use “Back” to go to the qualification and decide (TSO %2)</translation>
     </message>
     <message>
         <source>. Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung).</source>
@@ -4988,8 +5024,8 @@ Chairperson’s password:</translation>
         <translation>AJS: %1 couples advance, the round already created stays</translation>
     </message>
     <message>
-        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zu dieser Runde zurück und entscheiden</source>
-        <translation>%1: After a correction the field no longer matches the result of the previous round. Go back to this round on the “Procedure” tab and decide</translation>
+        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zu dieser Runde gehen und entscheiden</source>
+        <translation>%1: After a correction the field no longer matches the result of the previous round. Use “Back” to go to this round and decide</translation>
     </message>
     <message>
         <source>Stichrunde(n) offen</source>
@@ -10145,6 +10181,22 @@ Continue anyway?</translation>
         <source>Hier ist schon eine Verwarnung vermerkt.</source>
         <translation>A warning is already recorded here.</translation>
     </message>
+    <message>
+        <source>Alle Runden löschen und neu beginnen …</source>
+        <translation>Delete all rounds and start over …</translation>
+    </message>
+    <message>
+        <source>Erfassung</source>
+        <translation>Entry</translation>
+    </message>
+    <message>
+        <source>Digis</source>
+        <translation>Digis</translation>
+    </message>
+    <message>
+        <source>Digis · %1</source>
+        <translation>Digis · %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -10736,26 +10788,6 @@ Continue anyway?</translation>
         <translation>Allow AI assistant</translation>
     </message>
     <message>
-        <source>1. Wobei darf er helfen?</source>
-        <translation>1. What may it help with?</translation>
-    </message>
-    <message>
-        <source>nicht</source>
-        <translation>nothing</translation>
-    </message>
-    <message>
-        <source>nur ansehen und erklären</source>
-        <translation>view and explain only</translation>
-    </message>
-    <message>
-        <source>ansehen und Vorschläge machen</source>
-        <translation>view and make suggestions</translation>
-    </message>
-    <message>
-        <source>Videoeinblendungen:</source>
-        <translation>Video overlays:</translation>
-    </message>
-    <message>
         <source>2. KI-Programm verbinden (einmalig)</source>
         <translation>2. Connect AI program (once)</translation>
     </message>
@@ -10766,10 +10798,6 @@ Continue anyway?</translation>
     <message>
         <source>Aus Claude Desktop entfernen</source>
         <translation>Remove from Claude Desktop</translation>
-    </message>
-    <message>
-        <source>Anderes KI-Programm</source>
-        <translation>Other AI program</translation>
     </message>
     <message>
         <source>Befehl für Claude Code kopieren</source>
@@ -10788,10 +10816,6 @@ Continue anyway?</translation>
         <translation>The details are on the clipboard. Paste them into your AI program where it asks for a local “MCP server”.</translation>
     </message>
     <message>
-        <source>3. Verbindung</source>
-        <translation>3. Connection</translation>
-    </message>
-    <message>
         <source>Verbindungen wieder erlauben</source>
         <translation>Allow connections again</translation>
     </message>
@@ -10804,18 +10828,6 @@ Continue anyway?</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <source>Das Schließen des Fensters genügt nicht: Klicken Sie unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude und beenden Sie es dort.</source>
-        <translation>Closing the window is not enough: right-click the Claude icon at the bottom right next to the clock and quit it there.</translation>
-    </message>
-    <message>
-        <source>Das Schließen des Fensters genügt nicht: Drücken Sie in Claude die Tasten Befehl und Q.</source>
-        <translation>Closing the window is not enough: in Claude, press Command and Q.</translation>
-    </message>
-    <message>
-        <source>Das Schließen des Fensters genügt nicht, wenn Claude im Hintergrund weiterläuft: Beenden Sie es über sein Menü.</source>
-        <translation>Closing the window is not enough if Claude keeps running in the background: quit it from its menu.</translation>
-    </message>
-    <message>
         <source>Claude Desktop ist auf diesem Rechner nicht eingerichtet. Installieren Sie es von claude.ai/download, starten Sie es einmal und öffnen Sie dann dieses Fenster neu.</source>
         <translation>Claude Desktop is not set up on this computer. Install it from claude.ai/download, start it once and then open this window again.</translation>
     </message>
@@ -10824,20 +10836,8 @@ Continue anyway?</translation>
         <translation>The settings file of Claude Desktop cannot be read. Tanzturnier therefore does not change it.</translation>
     </message>
     <message>
-        <source>Claude Desktop kennt Tanzturnier jetzt. Starten Sie es neu, dann fragt Tanzturnier nach, ob Sie die Verbindung zulassen.</source>
-        <translation>Claude Desktop now knows Tanzturnier. Restart it, then Tanzturnier will ask whether you allow the connection.</translation>
-    </message>
-    <message>
         <source>Claude Desktop kennt Tanzturnier noch von einem anderen Ort. Verbinden Sie es neu.</source>
         <translation>Claude Desktop knows Tanzturnier from a different location. Connect it again.</translation>
-    </message>
-    <message>
-        <source>Claude Desktop ist installiert, kennt Tanzturnier aber noch nicht.</source>
-        <translation>Claude Desktop is installed but does not know Tanzturnier yet.</translation>
-    </message>
-    <message>
-        <source>Der KI-Assistent ist aus. Es ist keine Verbindung möglich.</source>
-        <translation>The AI assistant is off. No connection is possible.</translation>
     </message>
     <message>
         <source>Sie haben eine Verbindung abgelehnt oder getrennt. Bis Sie es wieder erlauben, kommt keine neue Rückfrage.</source>
@@ -10860,10 +10860,6 @@ Continue anyway?</translation>
         <translation>Not connected yet. Step 2 first: connect the AI program.</translation>
     </message>
     <message>
-        <source>Noch nicht verbunden. Tanzturnier wartet auf das KI-Programm. Tut sich nichts, beenden Sie das KI-Programm ganz und starten Sie es neu.</source>
-        <translation>Not connected yet. Tanzturnier is waiting for the AI program. If nothing happens, quit the AI program completely and start it again.</translation>
-    </message>
-    <message>
         <source>Mit Claude Desktop verbinden</source>
         <translation>Connect to Claude Desktop</translation>
     </message>
@@ -10880,36 +10876,8 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>Connect</translation>
     </message>
     <message>
-        <source>Er liest die Anleitung und den Stand der Turniere und erklärt, was zu tun ist. Ändern kann er dabei nichts.</source>
-        <translation>It reads the guide and the status of the competitions and explains what to do. It cannot change anything.</translation>
-    </message>
-    <message>
-        <source>Fragen zur Bedienung und zum Stand:</source>
-        <translation>Questions about use and status:</translation>
-    </message>
-    <message>
-        <source>Logos und Bilder der Vorlagen zeigen</source>
-        <translation>Show logos and images of the templates</translation>
-    </message>
-    <message>
-        <source>Ohne den Haken sieht er graue Felder. Steht im Logo ein Vereinsname, geht er mit dem Haken hinaus.</source>
-        <translation>Without this tick it sees grey boxes. If the logo contains a club name, ticking this sends it out too.</translation>
-    </message>
-    <message>
-        <source>Fragen Sie dort zum Beispiel: „Warum kann ich in Tanzturnier die Runde nicht starten?“</source>
-        <translation>Ask there, for example: “Why can I not start the round in Tanzturnier?”</translation>
-    </message>
-    <message>
-        <source>Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.</source>
-        <translation>To order a video template, write for example: “Make me a video template for Tanzturnier. Our colours are red and white, logo on the right, name larger.” The finished suggestion appears here in Tanzturnier under “Help → Suggestions from the assistant …” and in the bar at the bottom.</translation>
-    </message>
-    <message>
         <source>Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab.</source>
         <translation>The assistant can never change marks, the draw or results. Tanzturnier does not charge for this; whether the AI program costs anything depends on your account there.</translation>
-    </message>
-    <message>
-        <source>So kann er nicht nachsehen, warum es im Turnier nicht weitergeht. Wählen Sie dafür „nur ansehen und erklären“.</source>
-        <translation>Like this, it cannot look up why a competition is stuck. To allow that, choose “only view and explain”.</translation>
     </message>
     <message>
         <source>Mit ChatGPT verbinden …</source>
@@ -10918,18 +10886,6 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Aus ChatGPT entfernen</source>
         <translation>Remove from ChatGPT</translation>
-    </message>
-    <message>
-        <source>Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Befehl und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.</source>
-        <translation>After connecting, quit the ChatGPT app completely once with the keys Command and Q, then open it again. Just closing the window is often not enough.</translation>
-    </message>
-    <message>
-        <source>Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Strg und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.</source>
-        <translation>After connecting, quit the ChatGPT app completely once with the keys Ctrl and Q, then open it again. Just closing the window is often not enough.</translation>
-    </message>
-    <message>
-        <source>Das geht nur mit der ChatGPT-App auf diesem Rechner, nicht mit ChatGPT im Browser oder auf dem Handy.</source>
-        <translation>This only works with the ChatGPT app on this computer, not with ChatGPT in the browser or on a phone.</translation>
     </message>
     <message>
         <source>ChatGPT ist auf diesem Rechner nicht eingerichtet. Installieren Sie die App von chatgpt.com/download, melden Sie sich dort an und öffnen Sie dann dieses Fenster neu.</source>
@@ -10946,16 +10902,8 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
 %2</translation>
     </message>
     <message>
-        <source>ChatGPT kennt Tanzturnier.</source>
-        <translation>ChatGPT knows Tanzturnier.</translation>
-    </message>
-    <message>
         <source>ChatGPT kennt Tanzturnier, aber der Eintrag ist abgeschaltet oder gehört zu einem anderen Ort. Verbinden Sie es neu.</source>
         <translation>ChatGPT knows Tanzturnier, but the entry is switched off or belongs to a different location. Connect it again.</translation>
-    </message>
-    <message>
-        <source>ChatGPT kennt Tanzturnier noch nicht.</source>
-        <translation>ChatGPT does not know Tanzturnier yet.</translation>
     </message>
     <message>
         <source>Mit ChatGPT verbinden</source>
@@ -10974,40 +10922,148 @@ Afterwards, quit the ChatGPT app completely and open it again.
 For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy of the file first. Codex on this computer uses the same file.</translation>
     </message>
     <message>
-        <source>Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht weitergeht, geben ihm eine Ausschreibung oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.</source>
-        <translation>An AI program on this computer, for example Claude Desktop or the ChatGPT app, can help you with Tanzturnier. You ask it, for instance, why a competition will not continue, give it an event announcement, or describe how your overlays should look. Only you can apply suggestions, here in the program.</translation>
+        <source>Claude oder ChatGPT auf diesem Rechner kann Ihnen bei Tanzturnier helfen. Sie schreiben dort, was Sie möchten. Der Assistent macht nur Vorschläge: Übernehmen können nur Sie, hier im Programm.</source>
+        <translation>Claude or ChatGPT on this computer can help you with Tanzturnier. You write there what you would like. The assistant only makes suggestions: only you can apply them, here in the program.</translation>
     </message>
     <message>
-        <source>An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, der Zeitplan, die Größe der Flächen, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.</source>
-        <translation>The following goes over the internet to the provider of the AI program (Anthropic for Claude, OpenAI for ChatGPT): your questions, and whatever the assistant reads here. Examples are the age group, class, rules, start time and round of the competitions, the timetable, the size of the floors, the number of couples and marking sheets, program messages without names, and the colours of a template.</translation>
+        <source>Der Anbieter ist bei Claude Anthropic, bei ChatGPT OpenAI. Der Assistent liest zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, den Zeitplan, die Größe der Flächen, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage. Vereinsnamen sieht er nur, wenn sie in einem Logo stehen und Sie ihm die Logos zeigen. Vorschaubilder zeigen erfundene Namen.</source>
+        <translation>The provider is Anthropic for Claude and OpenAI for ChatGPT. The assistant reads, for example, age group, class, rules, start time and round of the competitions, the schedule, the size of the floors, the number of couples and judging sheets, program messages without names and the colours of a template. It sees club names only if they are part of a logo and you show it the logos. Preview images show invented names.</translation>
     </message>
     <message>
-        <source>Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: Schreiben Sie dort keine Namen hinein, und löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie einfügen.</source>
-        <translation>Names, start numbers, clubs, marks and places stay here. Preview images show made-up names. Tanzturnier cannot protect what you type into the AI program yourself: do not enter any names there, and delete names, phone numbers and e-mail addresses from an event announcement before you paste it.</translation>
+        <source>Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen. Löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie dort einfügen.</source>
+        <translation>Tanzturnier cannot protect what you type into the AI program yourself. Delete names, phone numbers and e-mail addresses from an announcement before you paste it there.</translation>
     </message>
     <message>
-        <source>Er macht aus einer Ausschreibung einen Vorschlag für Turniere, Flächen und Zeitplan. Vorhandene Turniere ändert er nicht, Meldungen und Personen sieht er nicht.</source>
-        <translation>It turns an event announcement into a suggestion for competitions, floors and timetable. It does not change existing competitions and does not see entries or people.</translation>
+        <source>1. Was soll er für Sie tun?</source>
+        <translation>1. What should it do for you?</translation>
     </message>
     <message>
-        <source>Turniere und Zeitplan vorbereiten:</source>
-        <translation>Prepare competitions and timetable:</translation>
+        <source>Fragen beantworten</source>
+        <translation>Answer questions</translation>
     </message>
     <message>
-        <source>Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort. Der Assistent hilft dann beim Zeitplan.</source>
-        <translation>Please load competitions that are already in the ESV of the DTV from there. The assistant then helps with the timetable.</translation>
+        <source>Zum Beispiel: „Warum kann ich die Runde nicht starten?“ Er liest dafür die Anleitung und den Stand der Turniere.</source>
+        <translation>For example: “Why can&apos;t I start the round?” To do this it reads the guide and the state of the competitions.</translation>
     </message>
     <message>
-        <source>So kann er aus einer Ausschreibung keine Turniere vorschlagen. Wählen Sie dafür „ansehen und Vorschläge machen“.</source>
-        <translation>Like this, it cannot suggest competitions from an event announcement. To allow that, choose “view and make suggestions”.</translation>
+        <source>Turniere und Zeitplan vorschlagen</source>
+        <translation>Suggest competitions and schedule</translation>
     </message>
     <message>
-        <source>Claude Desktop ist eingerichtet. Nach jedem Neustart von Tanzturnier werden Sie einmal gefragt, ob es sich verbinden darf.</source>
-        <translation>Claude Desktop is set up. Each time Tanzturnier is restarted, you are asked once whether it may connect.</translation>
+        <source>Videoeinblendungen gestalten</source>
+        <translation>Design video graphics</translation>
     </message>
     <message>
-        <source>Für die Vorbereitung fügen Sie dort Ihre Ausschreibung ohne Namen und Telefonnummern ein und schreiben dazu: „Leg daraus in Tanzturnier die Turniere und einen Zeitplan an.“ Sagen Sie auch, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Der Vorschlag erscheint unter „Hilfe → Vorschläge des Assistenten …“.</source>
-        <translation>To prepare an event, paste your event announcement there, without names and phone numbers, and add: “Use this to create the competitions and a timetable in Tanzturnier.” Also say how many couples you expect in each competition; an estimate is enough. The suggestion appears under “Help → Suggestions from the assistant …”.</translation>
+        <source>Er entwirft neue Vorlagen mit Farben, Schriften und Anordnung. Zum Beispiel: „Mach mir eine Vorlage in Rot und Weiß, Logo rechts.“</source>
+        <translation>It designs new templates with colours, fonts and layout. For example: “Make me a template in red and white, logo on the right.”</translation>
+    </message>
+    <message>
+        <source>Angaben kopieren</source>
+        <translation>Copy details</translation>
+    </message>
+    <message>
+        <source>Ein anderes KI-Programm, etwa Claude Code</source>
+        <translation>Another AI program, such as Claude Code</translation>
+    </message>
+    <message>
+        <source>3. Loslegen</source>
+        <translation>3. Get started</translation>
+    </message>
+    <message>
+        <source>Beenden Sie Claude ganz: unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude klicken und dort beenden.</source>
+        <translation>Quit Claude completely: right-click the Claude icon at the bottom right next to the clock and quit it there.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie Claude ganz: in Claude die Tasten Befehl und Q drücken.</source>
+        <translation>Quit Claude completely: press Command and Q in Claude.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie Claude ganz, über das Menü von Claude. Nur das Fenster zu schließen genügt oft nicht.</source>
+        <translation>Quit Claude completely, using Claude&apos;s menu. Closing the window is often not enough.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist eingerichtet.</source>
+        <translation>Claude Desktop is set up.</translation>
+    </message>
+    <message>
+        <source>Claude Desktop ist noch nicht verbunden.</source>
+        <translation>Claude Desktop is not connected yet.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie die ChatGPT-App ganz: dort die Tasten Befehl und Q drücken.</source>
+        <translation>Quit the ChatGPT app completely: press Command and Q there.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie die ChatGPT-App ganz: dort die Tasten Strg und Q drücken.</source>
+        <translation>Quit the ChatGPT app completely: press Ctrl and Q there.</translation>
+    </message>
+    <message>
+        <source>Es muss die App auf diesem Rechner sein, nicht ChatGPT im Browser oder auf dem Handy.</source>
+        <translation>It must be the app on this computer, not ChatGPT in the browser or on your phone.</translation>
+    </message>
+    <message>
+        <source>ChatGPT ist eingerichtet.</source>
+        <translation>ChatGPT is set up.</translation>
+    </message>
+    <message>
+        <source>ChatGPT ist noch nicht verbunden.</source>
+        <translation>ChatGPT is not connected yet.</translation>
+    </message>
+    <message>
+        <source>Setzen Sie oben bei 1. mindestens einen Haken, sonst kann der Assistent nichts für Sie tun.</source>
+        <translation>Tick at least one box under 1. above, otherwise the assistant cannot do anything for you.</translation>
+    </message>
+    <message>
+        <source>Schreiben Sie jetzt im KI-Programm, was Sie möchten, und nennen Sie dabei „Tanzturnier“.</source>
+        <translation>Now write in the AI program what you would like, and mention “Tanzturnier”.</translation>
+    </message>
+    <message>
+        <source>Zur Ausschreibung schreiben Sie dazu, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Löschen Sie vorher Namen und Telefonnummern.</source>
+        <translation>With the announcement, also write how many couples you expect per competition; an estimate is enough. Delete names and phone numbers first.</translation>
+    </message>
+    <message>
+        <source>Seine Vorschläge finden Sie hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“.</source>
+        <translation>You will find its suggestions here in Tanzturnier under “Help → Suggestions from the assistant …”.</translation>
+    </message>
+    <message>
+        <source>Beenden Sie das KI-Programm ganz. Nur das Fenster zu schließen genügt oft nicht.</source>
+        <translation>Quit the AI program completely. Closing the window is often not enough.</translation>
+    </message>
+    <message>
+        <source>Öffnen Sie es wieder.</source>
+        <translation>Open it again.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier fragt, ob es sich verbinden darf. Klicken Sie auf „Zulassen“. Kommt keine Frage, schreiben Sie im KI-Programm etwas zu Tanzturnier.</source>
+        <translation>Tanzturnier asks whether it may connect. Click “Allow”. If no question appears, write something about Tanzturnier in the AI program.</translation>
+    </message>
+    <message>
+        <source>Was Sie dort schreiben und was der Assistent hier nachsieht, geht über das Internet an den Anbieter des KI-Programms. Namen, Startnummern, Wertungen und Plätze gibt Tanzturnier nicht heraus. Schreiben Sie dort auch selbst keine Namen hinein.</source>
+        <translation>What you write there and what the assistant looks up here goes over the internet to the provider of the AI program. Tanzturnier does not pass on names, start numbers, marks or places. Do not enter any names there yourself either.</translation>
+    </message>
+    <message>
+        <source>Mehr zu Datenschutz und Kosten</source>
+        <translation>More about privacy and costs</translation>
+    </message>
+    <message>
+        <source>Sie kopieren den Text der Ausschreibung ohne Namen in das KI-Programm. Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort; dann hilft er nur beim Zeitplan.</source>
+        <translation>You copy the text of the announcement, without names, into the AI program. If competitions are already in the DTV&apos;s ESV, please load them from there; it then only helps with the schedule.</translation>
+    </message>
+    <message>
+        <source>Er darf dabei unsere Logos und Bilder sehen (sie gehen dann ins Internet)</source>
+        <translation>It may see our logos and images for this (they then go over the internet)</translation>
+    </message>
+    <message>
+        <source>Damit kann er die Farben auf Ihr Logo abstimmen.</source>
+        <translation>This lets it match the colours to your logo.</translation>
+    </message>
+    <message>
+        <source>Nicht nötig: Er kann das Logo auch so anordnen, sieht dann aber nur ein graues Feld.</source>
+        <translation>Not required: it can position the logo anyway, but then only sees a grey box.</translation>
+    </message>
+    <message>
+        <source>Fast fertig. So geht es weiter:</source>
+        <translation>Almost done. Next steps:</translation>
     </message>
 </context>
 <context>
@@ -11906,10 +11962,6 @@ File: %1</translation>
 <context>
     <name>tz::DigiSeite</name>
     <message>
-        <source>Digitale Wertung</source>
-        <translation>Digital judging</translation>
-    </message>
-    <message>
         <source>PINs anzeigen</source>
         <translation>Show PINs</translation>
     </message>
@@ -11958,10 +12010,6 @@ File: %1</translation>
         <translation>Sheet</translation>
     </message>
     <message>
-        <source>Digis …</source>
-        <translation>Digis …</translation>
-    </message>
-    <message>
         <source>Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen</source>
         <translation>All devices with the Digi app on the network: name them, assign them to this computer or to an adjudicator</translation>
     </message>
@@ -11972,10 +12020,6 @@ File: %1</translation>
     <message>
         <source>Protokoll …</source>
         <translation>Log …</translation>
-    </message>
-    <message>
-        <source>Zur Wertung im Ablauf</source>
-        <translation>To judging in the procedure</translation>
     </message>
     <message>
         <source>Freigabe</source>
@@ -12016,10 +12060,6 @@ File: %1</translation>
     <message>
         <source>Server nicht gestartet</source>
         <translation>Server not started</translation>
-    </message>
-    <message>
-        <source>Digitale Wertung · %1</source>
-        <translation>Digital judging · %1</translation>
     </message>
     <message>
         <source>● Verbunden</source>
@@ -12098,10 +12138,6 @@ No input from the device yet</translation>
     <message>
         <source>Turnier ausgefallen. Keine Freigabe möglich.</source>
         <translation>Competition cancelled. Release not possible.</translation>
-    </message>
-    <message>
-        <source>PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald der Ablauf bei „Wertungen erfassen“ steht.</source>
-        <translation>PINs released. The round opens on the devices as soon as the procedure reaches “Enter marks”.</translation>
     </message>
     <message>
         <source>PINs nicht freigegeben.</source>
@@ -12302,6 +12338,38 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Sagt, warum ein Digi keine Verbindung hat und was zu tun ist</source>
         <translation>Tells you why a Digi has no connection and what to do</translation>
+    </message>
+    <message>
+        <source>Digis einrichten</source>
+        <translation>Set up Digis</translation>
+    </message>
+    <message>
+        <source>Alle Geräte …</source>
+        <translation>All devices …</translation>
+    </message>
+    <message>
+        <source>Wertungsbögen aller Runden …</source>
+        <translation>Adjudicators’ sheets of all rounds …</translation>
+    </message>
+    <message>
+        <source>Digital abgegebene Bögen aller Runden mit WDSF-Prüfsumme und Unterschrift</source>
+        <translation>Digitally submitted sheets of all rounds with WDSF checksum and signature</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Bögen</source>
+        <translation>%1 of %2 sheets</translation>
+    </message>
+    <message>
+        <source>In diesem Turnier ist noch kein Bogen digital abgegeben.</source>
+        <translation>No sheet has been submitted digitally in this competition yet.</translation>
+    </message>
+    <message>
+        <source>PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald sie bei „Wertungen erfassen“ steht.</source>
+        <translation>PINs released. The round opens on the Digis as soon as it reaches “Enter marks”.</translation>
     </message>
 </context>
 <context>
@@ -12766,10 +12834,6 @@ Sie wird aus allen gemeldeten und anwesenden Paaren der Startliste angelegt.</so
         <translation>There is no final for this competition yet.
 
 It is created from all entered and present couples in the start list.</translation>
-    </message>
-    <message>
-        <source>Diese Endrunde wird mit AJS gewertet. Einstellungen und Wertung finden Sie im Reiter „Ablauf“.</source>
-        <translation>This final is judged with AJS. Settings and marks are on the “Procedure” tab.</translation>
     </message>
     <message>
         <source>fehlt: %1</source>
@@ -13392,6 +13456,14 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Zum Senden an die ESV brauchen Sie eine Programmlizenz mit dem Modul DTV, die am Tag des Turniers gilt (%1).</source>
         <translation>To send to the ESV you need a program licence with the DTV module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Zum Senden an die WDSF brauchen Sie eine Programmlizenz mit dem Modul WDSF, die am Tag des Turniers gilt (%1).</source>
+        <translation>To send to the WDSF you need a program licence with the WDSF module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Ihre Daten bleiben erhalten.</source>
+        <translation>Your data is kept.</translation>
     </message>
     <message>
         <source>Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.</source>
@@ -17365,8 +17437,8 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>Program Licence</translation>
     </message>
     <message>
-        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF (Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
-        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. A licence with the DTV module unlocks sending to the ESV; sending to the WDSF (WDSF module) is in preparation. It also entitles you to support. It is checked without internet access.</translation>
+        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Das Senden an die ESV braucht eine Lizenz mit dem Modul DTV, das Senden an die WDSF eine mit dem Modul WDSF. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
+        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. Sending to the ESV needs a licence with the DTV module, sending to the WDSF one with the WDSF module. It also entitles you to support. It is checked without internet access.</translation>
     </message>
 </context>
 <context>
@@ -19382,8 +19454,8 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>The competition is currently being edited on computer “%1”.</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge.</source>
-        <translation>The competition has started. Dropout or replacement: competition window, tab “Procedure”, “Adjudicator drops out …”. It offers the same suggestions.</translation>
+        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge.</source>
+        <translation>The competition has started. Dropout or replacement: competition window, tab of the current round, “Adjudicator drops out …”. It offers the same suggestions.</translation>
     </message>
     <message>
         <source>Trotzdem einteilen?</source>
@@ -19727,10 +19799,6 @@ Oben steht der Rundenplan aus der Zahl der Paare. Die erste Runde wird aus allen
 The round plan based on the number of couples is shown above. The first round is created from all entered and present couples in the start list: up to 6 couples go straight to the final, otherwise there is a first round.</translation>
     </message>
     <message>
-        <source>Diese Runde wird mit AJS gewertet. Einstellungen und Wertung finden Sie im Reiter „Ablauf“.</source>
-        <translation>This round is judged with AJS. Settings and marks are on the “Procedure” tab.</translation>
-    </message>
-    <message>
         <source>Leertaste oder X setzt/löscht das Kreuz und springt zur nächsten Startnummer. Eingabetaste springt weiter, Entf löscht. Doppelklick schaltet um.</source>
         <translation>Space or X sets/deletes the mark and moves to the next start number. Enter moves on, Del deletes. Double-click toggles.</translation>
     </message>
@@ -19935,8 +20003,8 @@ The expected procedure is shown above. The majority of marks decides how many co
         <translation>DSQ</translation>
     </message>
     <message>
-        <source>⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung entscheidet im Reiter „Ablauf“: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.</source>
-        <translation>⚠ With this result other couples would advance than in the next round already created. The competition management decides on the “Procedure” tab: “Back” to the qualification, then “Create next round”.</translation>
+        <source>⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung entscheidet im Reiter der laufenden Runde: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.</source>
+        <translation>⚠ With this result other couples would advance than in the next round already created. The competition management decides on the tab of the current round: “Back” to the qualification, then “Create next round”.</translation>
     </message>
     <message>
         <source>Weiter mit einer &lt;b&gt;Zwischenrunde&lt;/b&gt;.</source>
@@ -19982,6 +20050,10 @@ The expected procedure is shown above. The majority of marks decides how many co
         <source>%1 Paare · %2 Wertungsrichter · %3 Tänze</source>
         <translation>%1 couples · %2 adjudicators · %3 dances</translation>
     </message>
+    <message>
+        <source>Ergebnis der Runde</source>
+        <translation>Result of the round</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
@@ -19990,8 +20062,8 @@ The expected procedure is shown above. The majority of marks decides how many co
         <translation>Opens the print preview; print or save as PDF from there.</translation>
     </message>
     <message>
-        <source>Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier wieder öffnen …“ im Reiter „Ablauf“ möglich (mit Vermerk im Turnierbericht).</source>
-        <translation>The competition is closed. Changes are only possible after “Correction: reopen competition …” on the “Procedure” tab (recorded in the competition report).</translation>
+        <source>Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier wieder öffnen …“ im Reiter „Abschluss“ möglich (mit Vermerk im Turnierbericht).</source>
+        <translation>The competition is closed. Changes are only possible after “Correction: reopen competition …” on the “Completion” tab (recorded in the competition report).</translation>
     </message>
     <message>
         <source>Turnier abgeschlossen</source>
@@ -21466,10 +21538,6 @@ Change to the free No. %5?</translation>
         <translation>State of the competition</translation>
     </message>
     <message>
-        <source>Ablauf</source>
-        <translation>Procedure</translation>
-    </message>
-    <message>
         <source>Startliste</source>
         <translation>Start list</translation>
     </message>
@@ -21480,10 +21548,6 @@ Change to the free No. %5?</translation>
     <message>
         <source>Ergebnis</source>
         <translation>Result</translation>
-    </message>
-    <message>
-        <source>Digis</source>
-        <translation>Devices</translation>
     </message>
     <message>
         <source>Bearbeiten übernehmen</source>
@@ -21560,6 +21624,22 @@ Die Runde entsteht, sobald die Runde davor ausgewertet ist.</source>
         <translation>%1: not created yet, %2.
 
 The round is created once the previous round has been evaluated.</translation>
+    </message>
+    <message>
+        <source>Check-in</source>
+        <translation>Check-in</translation>
+    </message>
+    <message>
+        <source>Abschluss</source>
+        <translation>Completion</translation>
+    </message>
+    <message>
+        <source>Digis einrichten …</source>
+        <translation>Set up Digis …</translation>
+    </message>
+    <message>
+        <source>PINs freigeben, Geräte und Tablet koppeln, Verbindung prüfen</source>
+        <translation>Release PINs, pair devices and tablet, check the connection</translation>
     </message>
 </context>
 <context>
@@ -21809,24 +21889,24 @@ The round is created once the previous round has been evaluated.</translation>
         <translation>Correct assignment</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.
+        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.
 
 Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.
 
 Begründung für den Turnierbericht:</source>
-        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …”.
+        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.
 
 OK confirms: the entry was wrong and is being corrected, nobody is being replaced.
 
 Reason for the competition report:</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.</source>
-        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab “Procedure”, “Adjudicator drops out …”.</translation>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.</source>
+        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.</translation>
     </message>
     <message>
-        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter „Ablauf“, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
-        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab “Procedure”, “Special case …”, “Adjudicator drops out …”.</translation>
+        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
+        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab of the current round, “Special case …”, “Adjudicator drops out …”.</translation>
     </message>
     <message>
         <source>Eine oder mehrere Personen wählen</source>
@@ -26349,6 +26429,30 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfAktualisierenDialog</name>
     <message>
+        <source>Turniere in Deutschland, die nicht aus der ESV stammen: %1. „Übernehmen“ fragt deshalb nach.</source>
+        <translation>Competitions in Germany that do not come from the ESV: %1. “Import” will therefore ask for confirmation.</translation>
+    </message>
+    <message>
+        <source>Ohne die ESV aktualisieren?</source>
+        <translation>Update without the ESV?</translation>
+    </message>
+    <message>
+        <source>Turniere in Deutschland, die nicht aus der ESV stammen: %1.
+
+Vorgesehen ist, sie zuerst über „Aus der ESV …“ anzulegen. Ohne die ESV lassen sich ihre Ergebnisse nicht an die ESV senden.
+
+Daten der WDSF trotzdem übernehmen?</source>
+        <translation>Competitions in Germany that do not come from the ESV: %1.
+
+The intended way is to create them via “From the ESV …” first. Without the ESV, their results cannot be sent to the ESV.
+
+Import the WDSF data anyway?</translation>
+    </message>
+    <message>
+        <source>Trotzdem übernehmen</source>
+        <translation>Import anyway</translation>
+    </message>
+    <message>
         <source>WDSF-Daten aktualisieren</source>
         <translation>Update WDSF data</translation>
     </message>
@@ -26684,6 +26788,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Fertig: Die WDSF hat alle %1 Einträge angenommen.</source>
         <translation>Done: the WDSF accepted all %1 entries.</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul WDSF für den Turniertag.</source>
+        <translation>Not sent: a program licence with the WDSF module for the day of the competition is missing.</translation>
     </message>
     <message>
         <source>Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.</source>
@@ -27493,8 +27601,28 @@ On air it only applies from the next graphic.</translation>
         <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF. No program licence is needed for this.</translation>
     </message>
     <message>
-        <source>Diese Veranstaltung findet in Deutschland statt. Bitte zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten Veranstaltung „WDSF aktualisieren“ wählen.</source>
-        <translation>This event takes place in Germany. Please create it with “From the ESV …” first, then choose “Update WDSF” in the opened event.</translation>
+        <source>Diese Veranstaltung findet in Deutschland statt. Vorgesehen ist: zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten Veranstaltung „WDSF aktualisieren“ wählen. Direkt aus der WDSF geht es nur nach Rückfrage.</source>
+        <translation>This event takes place in Germany. The intended way is to create it with “From the ESV …” first, then choose “Update WDSF” in the opened event. Creating it directly from the WDSF requires confirmation.</translation>
+    </message>
+    <message>
+        <source>Ohne die ESV anlegen?</source>
+        <translation>Create without the ESV?</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung findet in Deutschland statt und gehört zuerst aus der ESV angelegt.
+
+Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, und ihre Ergebnisse lassen sich nicht an die ESV senden. Das lässt sich später nicht nachholen, nur durch neues Anlegen über „Aus der ESV …“.
+
+Trotzdem aus der WDSF herunterladen?</source>
+        <translation>This event takes place in Germany and should be created from the ESV first.
+
+If created directly from the WDSF, its competitions get no starting list from the ESV, and their results cannot be sent to the ESV. This cannot be made up for later, except by creating the event anew via “From the ESV …”.
+
+Download from the WDSF anyway?</translation>
+    </message>
+    <message>
+        <source>Trotzdem herunterladen</source>
+        <translation>Download anyway</translation>
     </message>
 </context>
 <context>
@@ -27504,8 +27632,8 @@ On air it only applies from the next graphic.</translation>
         <translation>rounds or marks are missing</translation>
     </message>
     <message>
-        <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
-        <translation>%1 %2: The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+        <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Abschluss“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
+        <translation>%1 %2: The final result is available. Please complete the competition yourself on the “Completion” tab: this releases the result in the hall.</translation>
     </message>
     <message>
         <source>%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und das Ergebnis hier bleiben, wie sie sind.</source>
@@ -27635,8 +27763,8 @@ On air it only applies from the next graphic.</translation>
         <translation>marks are missing in the final</translation>
     </message>
     <message>
-        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
-        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Turnierfenster prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
+        <translation>No complete final result (%1); the competition stays open. Please check it in the competition window, add missing marks or record the withdrawal and complete the competition there.</translation>
     </message>
     <message>
         <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>

@@ -35,6 +35,10 @@ public:
     AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int rundenIndex, const Regelwerk &regeln,
                     QWidget *eltern = nullptr, AjsDialogSeite seite = AjsDialogSeite::Erfassung);
     const Turnier &turnier() const { return m_t; }
+    // Ergebnis einer AJS-Runde, auch für die Rundenreiter: füllt die Tabelle (leer, solange nicht
+    // auswertbar) und liefert Hinweise oder was noch fehlt; Aufschlüsselung einer Zeile daraus.
+    static QString fuelleErgebnistabelle(QTableWidget *tabelle, const Veranstaltung &v, const Turnier &t, const Runde &r);
+    static QString aufschluesselung(const Veranstaltung &v, const Turnier &t, const Runde &r, int zeile);
     int rundenIndex() const { return m_ri; }
     std::vector<std::string> vermerke() const { return m_vermerke; }
     std::size_t vermerkeVorFolgerunde() const { return m_vorFolgerunde; } // danach nur noch, was zur Folgerunde gehört

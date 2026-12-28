@@ -6,13 +6,13 @@ Zum schnellen Durchspielen von Rundenabläufen, ohne Kreuze und Plätze von Hand
 - **Testpaare anlegen …:** Knopf in der Startliste. Fragt nach der Zahl (1 bis 500) und legt so viele erfundene Starter zusätzlich an („Test-<Nr.>“, mit Verein und Startnummer).
   - Je nach Turnier Paare, Teams (Formation, Mannschaft; Knopf „Testteams anlegen …“) oder Einzelstarter (Solo; „Teststarter anlegen …“). Maßgeblich ist `teilnehmer` der Wettbewerbsart in der Regeldatei, sonst ihr Name.
   - Sie stehen auch in der zentralen Starterliste. Anwesenheit bleibt offen; im Check-in setzt „Alle offenen anwesend“ sie auf einmal. Im Netzbetrieb nur am Hauptrechner.
-- **Offene Wertungen zufällig ausfüllen:** Knopf im Reiter „Ablauf“, Schritt „Wertung“. Füllt alle offenen Zettel der Runde und vermerkt sie als vollständig.
+- **Offene Wertungen zufällig ausfüllen:** Knopf im Reiter der laufenden Runde, Schritt „Wertung“. Füllt alle offenen Zettel der Runde und vermerkt sie als vollständig.
   - Kreuzrunde: je Wertungsrichter und Tanz genau die Kreuzvorgabe, auch bei Eingabe als Kreuzsumme.
   - Endrunde: je Wertungsrichter und Tanz jeder Platz einmal.
   - AJS: zulässige Werte; Gruppen und Toleranz müssen wie sonst festgelegt sein.
   - Schon eingetragene Wertungen, Lifts und Ausfälle bleiben.
   - Jedes Paar bekommt je Runde eine zufällige Stärke, um die die Wertungsrichter streuen. Kreuzgleichheit am Schnitt kommt vor.
-- **Test: bis zur Endrunde durchlaufen:** Knopf unten im Reiter „Ablauf“, ab jedem Schritt vor der Endrunde.
+- **Test: bis zur Endrunde durchlaufen:** Knopf unten im Turnierfenster, ab jedem Schritt vor der Endrunde.
   - Setzt offene Anwesenheiten auf anwesend, lost aus (übliche Gruppenzahl), füllt die Wertungen und legt die nächsten Runden an. Hält bei der Wertung der Endrunde; sie bleibt offen.
   - Schnitt: Vorschlag des Programms, sonst die am besten eingestufte Paarzahl mit der Begründung „Testmodus: automatisch gewählt“. Ist wegen Kreuzgleichheit keine Paarzahl zulässig, wird neu gewürfelt.
   - AJS: Bei Gleichstand am Schnitt kommen alle Gleichstehenden weiter, das Feld wird also größer. Bei Formationen fasst das Finale höchstens sieben (F.7.4); wären es mehr, kommt keine der gleichstehenden weiter. Lässt auch das die Hälfte nicht übrig (F.7.3), wird neu gewürfelt; stehen die Wertungen schon fest, hält der Durchlauf mit einer Meldung an.

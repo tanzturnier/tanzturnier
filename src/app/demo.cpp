@@ -526,7 +526,7 @@ void kombiniertTest(Hauptfenster &f)
     a->setzeRueckfrage([](const QString &, const QString &) { return true; });
     QStringList meldungen;
     a->setzeMeldung([&](const QString &, const QString &text) { meldungen << text; });
-    tf->reiter()->setCurrentWidget(a);
+    tf->waehleReiter(0);
     warte();
     const int idx = a->kombiPartner()->findData(f.veranstaltung().turniere[1].id);
     a->kombiPartner()->setCurrentIndex(idx);
@@ -564,7 +564,7 @@ void kombiniertTest(Hauptfenster &f)
     TurnierFenster *tp = f.oeffneTurnierfenster(1);
     AblaufSeite *p = tp->ablauf();
     p->setzeMeldung([](const QString &, const QString &) {});
-    tp->reiter()->setCurrentWidget(p);
+    tp->waehleReiter(0);
     warte();
     pruefe(!p->weiter() && !p->kombiPartner()->isEnabled() && !p->kombiKnopf()->isVisible()
                && p->kombiText()->text().contains(QStringLiteral("kombiniert"), Qt::CaseInsensitive),
@@ -575,7 +575,7 @@ void kombiniertTest(Hauptfenster &f)
     a = tf->ablauf();
     a->setzeRueckfrage([](const QString &, const QString &) { return true; });
     a->setzeMeldung([](const QString &, const QString &) {});
-    tf->reiter()->setCurrentWidget(a);
+    tf->waehleReiter(0);
     warte();
     a->kombiLoesenKnopf()->click();
     warte();
@@ -1550,12 +1550,14 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
             }
         return false;
     };
-    if (seite)
-        tf->reiter()->setCurrentWidget(seite);
-    pruefe(seite && tf->reiter()->currentWidget() == seite, QStringLiteral("Reiter „Digis“ öffnen"));
+    pruefe(seite && klick(tf, QStringLiteral("Digis einrichten …")) && seite->einrichtung()->isVisible() && !seite->isVisible()
+               && !tf->ablauf()->digiAnsichtKnopf()->isVisible(),
+           QStringLiteral("„Digis einrichten …“ öffnen; ohne PIN-Freigabe bleibt der Reiter der Runde ohne Digis"));
     if (seite) {
+        if (!bildPfad.isEmpty())
+            seite->einrichtung()->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis-einrichten.png")));
         pruefe(klick(tf, QStringLiteral("Tablet koppeln …")),
-               QStringLiteral("Tablet-Dialog bei offenem Reiter „Digis“ öffnen"));
+               QStringLiteral("Tablet-Dialog aus „Digis einrichten“ öffnen"));
         auto *dialog = tf->findChild<QDialog *>(QStringLiteral("leitungsDialog"));
         auto *adresse = dialog ? dialog->findChild<QLabel *>(QStringLiteral("leitungsAdresse")) : nullptr;
         auto *code = dialog ? dialog->findChild<QLabel *>(QStringLiteral("leitungsCode")) : nullptr;
@@ -1614,7 +1616,7 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
         // Digi-Übersicht: ein gebundenes Digi steht da, auch wenn es sich noch nicht gemeldet hat.
         auto &digi = f.server().digi();
         digi.bindeDigi(QStringLiteral("K7M4-test"), QStringLiteral("K7M4"), QStringLiteral("Selbsttest"));
-        pruefe(klick(tf, QStringLiteral("Digis …")), QStringLiteral("Digi-Übersicht bei offenem Reiter „Digis“ öffnen"));
+        pruefe(klick(tf, QStringLiteral("Alle Geräte …")), QStringLiteral("Digi-Übersicht aus „Digis einrichten“ öffnen"));
         auto *uebersicht = tf->findChild<QDialog *>(QStringLiteral("digiUebersicht"));
         auto *digis = uebersicht ? uebersicht->findChild<QTableWidget *>(QStringLiteral("digiListe")) : nullptr;
         pruefe(digis && digis->rowCount() == 1 && digis->item(0, 0)->text() == QStringLiteral("K7M4"),
@@ -1629,11 +1631,10 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
             uebersicht->close();
     }
     {
-        tf->reiter()->setCurrentWidget(tf->ablauf());
+        tf->waehleReiter(0);
         auto *uebernehmen = tf->findChild<QPushButton *>(QStringLiteral("bearbeitenUebernehmen"));
         pruefe(uebernehmen && uebernehmen->text() == QStringLiteral("Bearbeiten übernehmen") && uebernehmen->isHidden(),
                QStringLiteral("Turnierfenster: Knopf „Bearbeiten übernehmen“ (statt „Sperre …“), im Einzelplatz verborgen"));
-        tf->reiter()->setCurrentWidget(seite);
     }
     auto &d = f.server().digi();
     if (!seite || !klick(seite, QStringLiteral("PINs freigeben")) || d.freigaben().size() != 1) {
@@ -1656,12 +1657,15 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     tf = f.oeffneTurnierfenster(0);
     seite = tf->findChild<DigiSeite *>();
     if (seite)
-        tf->reiter()->setCurrentWidget(seite);
+        klick(tf, QStringLiteral("Digis einrichten …"));
     if (!seite || !klick(seite, QStringLiteral("PINs freigeben"))
         || d.freigaben().size() != 1) {
         pruefe(false, QStringLiteral("Importierte Vorrunde für Digis freigeben"));
         return;
     }
+    seite->einrichtung()->close();
+    pruefe(seite->isVisible() && tf->ablauf()->digiAnsichtKnopf()->isVisible() && tf->ablauf()->isAncestorOf(seite),
+           QStringLiteral("Nach der PIN-Freigabe stehen die Digis im Reiter der laufenden Runde"));
     id = d.freigaben().first().id;
     QString sitzung;
     for (int wr : t.wertungsrichterIds) {
@@ -1705,13 +1709,19 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     pruefe(stand.erfassteZettel.size() == 5 && stand.eingabe == Eingabeweg::Digital
                && stand.wertungen[0][0][4] == 1 && stand.wertungen[0][6][4] == 0 && f.geaendert(),
            QStringLiteral("Digi-Wertungen im speicherbaren Veranstaltungsmodell"));
+    warteMs(500); // Abgleich der Fenster ist entprellt
+    pruefe(tf->ablauf()->statusZeile()->text().contains(QStringLiteral("5 von 5 Zetteln")),
+           QStringLiteral("Statuszeile der Runde folgt den Digi-Bögen (%1)").arg(tf->ablauf()->statusZeile()->text()));
     if (!bildPfad.isEmpty())
         pruefe(tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis.png"))),
                QStringLiteral("Bildschirmfoto Digis"));
     pruefe(d.entsperreBogen(t.id, 0, 5, QStringLiteral("Selbsttest: Korrektur"), QStringLiteral("Selbsttest")) && stand.erfassteZettel.size() == 4 && !stand.wertungen[0][0][4]
                && stand.wertungen[0][0][3] && d.sendeAb(sitzung, id, anfrage).status == 200,
            QStringLiteral("Digi-Korrektur öffnet nur den gewählten Zettel"));
-    klick(seite, QStringLiteral("Zur Wertung im Ablauf"));
+    pruefe(tf->ablauf()->digiAnsichtKnopf()->text() == QStringLiteral("Digis · 5 von 5 Bögen"),
+           QStringLiteral("Umschaltung nennt den Stand der Digis (%1)").arg(tf->ablauf()->digiAnsichtKnopf()->text()));
+    pruefe(klick(tf, QStringLiteral("Erfassung")) && !seite->isVisible() && tf->ablauf()->zettel()->isVisible(),
+           QStringLiteral("Von den Digis zur Erfassung umschalten"));
     tf->ablauf()->zettelLeiste()->waehle(0);
     tf->ablauf()->zettel()->trageEin(0, 0, 0);
     pruefe(!d.entsperreBogen(t.id, 0, 1, QStringLiteral("Selbsttest"), QStringLiteral("Selbsttest")) && stand.wertungen[0][1][0] == 1,
@@ -1787,7 +1797,7 @@ void digiAblageTest(Hauptfenster &f)
         return false;
     };
     if (seite)
-        tf->reiter()->setCurrentWidget(seite);
+        seite->zeigeEinrichtung(0);
     bool pinGedruckt = false;
     if (seite && klick(seite, QStringLiteral("WR-PIN-Liste drucken …")) && vorschauen.size() == 1)
         for (const FreieSeite &blatt : vorschauen.first().first().freieSeiten)
@@ -1799,7 +1809,7 @@ void digiAblageTest(Hauptfenster &f)
     auto *tabelle = dialog ? dialog->findChild<QTableWidget *>("digiProtokollTabelle") : nullptr;
     pruefe(tabelle && tabelle->rowCount() > 0 && klick(dialog, QStringLiteral("Drucken …")) && vorschauen.size() == 2
                && vorschauen.last().first().liste == QStringLiteral("Protokoll der digitalen Wertung"),
-           QStringLiteral("Digis-Reiter: Protokoll mit Filter, Druck je Runde über die Vorschau"));
+           QStringLiteral("Digis einrichten: Protokoll mit Filter, Druck je Runde über die Vorschau"));
     if (dialog)
         dialog->close();
     vorschauAbfangen() = nullptr;
@@ -4490,7 +4500,7 @@ void ajsTest()
         v.turniere[0].runden[0].ajs = vorher; // r gilt nach dem Neuanlegen nicht mehr
         ablauf.zeige(0);
     }
-    // Reiter „Digis“ am Hauptrechner: AJS wird Tanz für Tanz freigegeben; Stand, Bogen und
+    // Digis am Hauptrechner: AJS wird Tanz für Tanz freigegeben; Stand, Bogen und
     // Korrektur gelten für den gewählten Tanz.
     {
         Webserver web;
@@ -4659,7 +4669,7 @@ void digiAjsTest(Hauptfenster &f)
     t.ablauf.zustand = Ablaufzustand::Laeuft;
     f.setzeVeranstaltung(v);
     TurnierFenster *tf = f.oeffneTurnierfenster(0);
-    tf->reiter()->setCurrentWidget(tf->ablauf());
+    tf->waehleReiter(0);
     auto &d = f.server().digi();
     const Runde &r = f.veranstaltung().turniere.front().runden.front();
     const int n = static_cast<int>(r.startnummern.size()), a = t.wertungsrichterIds[0], b = t.wertungsrichterIds[1];
@@ -4683,21 +4693,18 @@ void digiAjsTest(Hauptfenster &f)
                && zelle(0).contains(QStringLiteral("vollständig")) && zelle(1).contains(QStringLiteral("offen")),
            QStringLiteral("Digis (AJS): Bogen steht im Veranstaltungsmodell, der Stand im Ablauf folgt (%1, %2, %3)")
                .arg(status).arg(zelle(0), zelle(1)));
-    // Countdown im Reiter „Digis“: Vorgabe der WDSF, Start und Stopp mit demselben Knopf.
+    // Countdown in der Ansicht „Digis“ der Runde: Vorgabe der WDSF, Start und Stopp mit demselben Knopf.
     auto *uhr = tf->findChild<QPushButton *>(QStringLiteral("digiUhr"));
     auto *dauer = tf->findChild<QSpinBox *>(QStringLiteral("digiUhrDauer"));
     if (uhr) {
-        QWidget *vorher = tf->reiter()->currentWidget();
-        for (int i = 0; i < tf->reiter()->count(); ++i)
-            if (tf->reiter()->widget(i)->isAncestorOf(uhr))
-                tf->reiter()->setCurrentIndex(i);
+        tf->ablauf()->zeigeDigiAnsicht(true);
         warteMs(50);
         uhr->click();
         const auto rest = d.uhrRest(t.id, 0, 0);
         uhr->click();
         pruefe(dauer && dauer->value() == ajsMusikdauer(r, 0) && rest && *rest > 60000 && !d.uhrRest(t.id, 0, 0),
                QStringLiteral("Digis (AJS): Countdown mit Vorgabe %1 s startet und stoppt").arg(dauer ? dauer->value() : -1));
-        tf->reiter()->setCurrentWidget(vorher);
+        tf->ablauf()->zeigeDigiAnsicht(false);
     } else {
         pruefe(false, QStringLiteral("Digis (AJS): Knopf für den Countdown vorhanden"));
     }
@@ -5386,7 +5393,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                QStringLiteral("„Turnier öffnen“: Tag mit Zustand je Turnier (%1)").arg(alle.left(160)));
         TurnierFenster *a = f.oeffneTurnierfenster(0);
         TurnierFenster *b = f.oeffneTurnierfenster(1);
-        if (b) // erster Reiter ist der geführte Ablauf; der Abgleich hier prüft die Startliste
+        if (b) // das Fenster beginnt im geführten Ablauf; der Abgleich hier prüft die Startliste
             b->reiter()->setCurrentWidget(b->startliste());
         warte();
         pruefe(a && b && a != b && f.oeffneTurnierfenster(0) == a && f.turnierfenster().size() == 2
@@ -5397,19 +5404,22 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             auto texte = [&](TurnierFenster *x) {
                 QStringList l;
                 for (int i = 0; i < x->reiter()->count(); ++i)
-                    l << x->reiter()->tabText(i);
+                    if (x->reiter()->isTabVisible(i))
+                        l << x->reiter()->tabText(i);
                 return l.join(QLatin1Char('|'));
             };
-            pruefe(texte(a) == QStringLiteral("Ablauf|Startliste|✓ Vorrunde (9)|✓ Endrunde (6)|Ergebnis|Digis")
-                       && texte(b) == QStringLiteral("Ablauf|Startliste|Runden|Ergebnis|Digis"),
+            pruefe(texte(a) == QStringLiteral("Startliste|✓ Vorrunde (9)|✓ Endrunde (6)|Ergebnis")
+                       && texte(b) == QStringLiteral("Startliste|○ Check-in|Runden|Ergebnis"),
                    QStringLiteral("Rundenreiter: je Runde einer, vor der ersten Runde nur „Runden“ (%1; %2)").arg(texte(a), texte(b)));
             a->reiter()->setCurrentIndex(2);
             const bool vr = a->runden()->aktuelleRunde() == 0 && a->runden()->isVisibleTo(a);
             a->reiter()->setCurrentIndex(3);
-            const bool er = a->runden()->aktuelleRunde() == 1 && a->runden()->isVisibleTo(a);
-            a->runden()->waehleRunde(0);
-            pruefe(vr && er && a->reiter()->currentIndex() == 2 && a->runden()->isVisibleTo(a),
-                   QStringLiteral("Rundenreiter: Reiter wählt die Runde, die Seite nimmt den Reiter mit"));
+            const bool er = a->ablauf()->isVisibleTo(a) && !a->runden()->isVisibleTo(a); // hier steht das Turnier
+            a->reiter()->setCurrentIndex(2);
+            a->runden()->waehleRunde(1);
+            QApplication::processEvents();
+            pruefe(vr && er && a->reiter()->currentIndex() == 3 && a->ablauf()->isVisibleTo(a),
+                   QStringLiteral("Rundenreiter: Reiter wählt die Runde, die Seite nimmt den Reiter mit, die laufende zeigt den Ablauf"));
 
             // Endrunde weg: ihr Reiter bleibt als geplante Runde stehen und verschwindet nicht.
             Turnier &t0 = const_cast<Turnier &>(f.veranstaltung().turniere[0]);
@@ -5418,8 +5428,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             t0.runden.pop_back();
             t0.ablauf = {};
             a->aktualisiere();
+            const bool mit = a->reiter()->currentIndex() == 2 && a->ablauf()->isVisibleTo(a); // zurück zur Vorrunde
+            a->reiter()->setCurrentIndex(3);
             auto *hinweis = a->reiter()->currentWidget()->findChild<QLabel *>(QStringLiteral("rundeGeplant"));
-            pruefe(texte(a).contains(QStringLiteral("|● Vorrunde (9)|○ ")) && hinweis && hinweis->isVisibleTo(a)
+            pruefe(mit && texte(a).contains(QStringLiteral("|● Vorrunde (9)|○ ")) && hinweis && hinweis->isVisibleTo(a)
                        && !a->runden()->isVisibleTo(a),
                    QStringLiteral("Rundenreiter: geplante Runde mit Hinweis statt Eingabe (%1)").arg(texte(a)));
             if (!bildPfad.isEmpty()) {
@@ -5429,7 +5441,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             t0.runden.clear();
             a->aktualisiere();
             QApplication::processEvents();
-            pruefe(a->reiter()->count() == 5 && a->runden()->isVisibleTo(a) && a->runden()->aktuelleRunde() == -1,
+            pruefe(texte(a) == QStringLiteral("Startliste|○ Check-in|Runden|Ergebnis") && a->runden()->isVisibleTo(a) && a->runden()->aktuelleRunde() == -1,
                    QStringLiteral("Rundenreiter: ohne Runden wieder ein Reiter (%1)").arg(texte(a)));
             t0 = merk;
             a->aktualisiere();

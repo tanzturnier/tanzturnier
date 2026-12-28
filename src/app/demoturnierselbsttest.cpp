@@ -172,7 +172,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         s->setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
         s->setzeMeldung([&halt, i](const QString &, const QString &text) { halt << QStringLiteral("%1: %2").arg(i).arg(text); });
         s->setzeUhr([uhr] { return uhr; });
-        tf->reiter()->setCurrentWidget(s);
+        tf->waehleReiter(0);
         QApplication::processEvents();
         return tf;
     };
@@ -198,12 +198,53 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
             const QString kopf = tf->ablauf()->kopf()->text();
             pruefe(kopf.startsWith(QStringLiteral("Adult Standard (WDSF World Open) – Halbfinale (")),
                    QStringLiteral("Demo: Ablauf nennt Turnierform und Halbfinale (%1)").arg(kopf));
+
+            // Reiter der laufenden Runde: die ganze Arbeitsansicht; frühere AJS-Runde: ihr Ergebnis.
+            const int hf = turnier(i).ablauf.runde;
+            tf->zeigeRunde(hf);
+            QApplication::processEvents();
+            foto(*tf, "demotag-reiter-halbfinale");
+            pruefe(tf->ablauf()->isVisibleTo(tf) && !tf->runden()->isVisibleTo(tf) && tf->ablauf()->ajsStand()->isVisibleTo(tf)
+                       && tf->ablauf()->ajsStand()->rowCount() > 0,
+                   QStringLiteral("Rundenreiter: laufende AJS-Runde zeigt Stand und Erfassung"));
+            tf->zeigeRunde(hf - 1);
+            QApplication::processEvents();
+            foto(*tf, "demotag-reiter-viertelfinale");
+            pruefe(tf->runden()->isVisibleTo(tf) && !tf->ablauf()->isVisibleTo(tf),
+                   QStringLiteral("Rundenreiter: frühere Runde zeigt ihre Wertung und Auswertung"));
+            tf->zeigeRunde(hf);
         }
         const bool durch = tf->ablauf()->laufeBisEndrunde();
         const Turnier &t = turnier(i);
         pruefe(durch && !t.runden.empty() && istPlatzierungsrunde(t.runden.back()) && t.ablauf.schritt == Ablaufschritt::Wertung,
                QStringLiteral("Demo weiterführen: %1 in einem Zug bis zur Endrunde (%2 Runden) %3")
                    .arg(QString::fromUtf8(name)).arg(t.runden.size()).arg(halt.join(u'|')));
+        if (i == offenStandard) {
+            QApplication::processEvents();
+            const QString text = tf->reiter()->tabText(tf->reiter()->currentIndex());
+            pruefe(text.startsWith(QStringLiteral("● Endrunde")) && tf->ablauf()->isVisibleTo(tf),
+                   QStringLiteral("Rundenreiter: Ablauf nimmt den Reiter zur nächsten Runde mit (%1)").arg(text));
+            foto(*tf, "demotag-reiter-endrunde");
+            const int hf = t.ablauf.runde - 1;
+            const Runde &davorRunde = t.runden[static_cast<std::size_t>(hf)];
+            tf->zeigeRunde(hf);
+            QApplication::processEvents();
+            foto(*tf, "demotag-reiter-halbfinale-fertig");
+            const QTableWidget *erg = tf->runden()->ajsErgebnis();
+            int weiter = 0;
+            for (int z = 0; z < erg->rowCount(); ++z)
+                weiter += erg->item(z, erg->columnCount() - 1)->text() == QStringLiteral("✓");
+            pruefe(istAjsRunde(davorRunde) && erg->isVisibleTo(tf) && erg->rowCount() == static_cast<int>(davorRunde.startnummern.size())
+                       && !erg->item(0, 2)->text().isEmpty() && weiter == static_cast<int>(t.runden[static_cast<std::size_t>(hf) + 1].startnummern.size()),
+                   QStringLiteral("Rundenreiter: frühere AJS-Runde zeigt Ergebnis mit Paaren und wer weiterkam (%1 von %2)").arg(weiter).arg(erg->rowCount()));
+            tf->waehleReiter(0);
+            tf->ablauf()->zurueck();
+            tf->ablauf()->zurueck();
+            const QString davor = tf->reiter()->tabText(tf->reiter()->currentIndex());
+            tf->waehleReiter(0);
+            pruefe(davor.startsWith(QStringLiteral("● Halbfinale")) && tf->ablauf()->isVisibleTo(tf),
+                   QStringLiteral("Rundenreiter: „Zurück“ führt zum Reiter der Runde davor (%1)").arg(davor));
+        }
         if (i == liga && durch) { // Trickbegrenzung (TSO G I 8.3.1) im Dialog: Probe verwarnen, Finale disqualifizieren, beides zurücknehmen
             AblaufSeite *seite = tf->ablauf();
             Turnier &lt = const_cast<Turnier &>(t);

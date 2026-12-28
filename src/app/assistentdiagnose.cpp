@@ -95,8 +95,8 @@ constexpr Freigabe kErlaubt[] = {
     {"%1: Qualifizierte nicht schriftlich bekanntgegeben (TSO %2, D 4.5.4)", "rf"},
     {"%1: Ergebnis der Ausgeschiedenen nicht ausgehängt", "r"},
     {"%1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO %2)", "rf"},
-    {"%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zu dieser Runde zurück und entscheiden", "r"},
-    {"%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zur Qualifikation zurück und entscheiden (TSO %2)", "rf"},
+    {"%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zu dieser Runde gehen und entscheiden", "r"},
+    {"%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zur Qualifikation gehen und entscheiden (TSO %2)", "rf"},
     {"Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)", "f"},
     {"Turnierform verschieden (%1 / %2) – es gilt die des führenden Turniers.", "kk"},
     {"%1 Wertung(en) fehlen (zuerst %2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.", "z-"},
@@ -493,7 +493,7 @@ QJsonObject diagnoseTurnier(const Veranstaltung &v, const Turnier &t, int nummer
     if (const Turnier *f = fuehrendesTurnier(v, t)) // die Meldung nennt nur den Titel, und der bleibt verdeckt
         o["getanzt_wird_in_nummer"] = static_cast<int>(f - v.turniere.data()) + 1;
     if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen) {
-        o["erklaerung"] = "Das Turnier ist abgeschlossen. Ändern geht nur über „Korrektur: Turnier wieder öffnen …“ im Reiter „Ablauf“, mit Begründung.";
+        o["erklaerung"] = "Das Turnier ist abgeschlossen. Ändern geht nur über „Korrektur: Turnier wieder öffnen …“ im Reiter „Abschluss“, mit Begründung.";
         return o;
     }
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen) {

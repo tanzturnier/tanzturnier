@@ -358,7 +358,7 @@ bool Seite::abgeschlossen(bool melden)
     if (melden)
         Systemmeldung::information(this, tr("Turnier abgeschlossen"),
                                    tr("Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier "
-                                      "wieder öffnen …“ im Reiter „Ablauf“ möglich (mit Vermerk im Turnierbericht)."));
+                                      "wieder öffnen …“ im Reiter „Abschluss“ möglich (mit Vermerk im Turnierbericht)."));
     return true;
 }
 
@@ -1276,7 +1276,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     auto *kopieren = knopf(tr("Zuteilung in andere Turniere kopieren …"), wrSeite);
     wrKopf->addWidget(kopieren);
     wrLayout->addLayout(wrKopf);
-    m_wrGesperrt = new QLabel(tr("Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter „Ablauf“, „Sonderfall …“, "
+    m_wrGesperrt = new QLabel(tr("Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, "
                                  "„Wertungsrichter fällt aus …“."),
                               wrSeite);
     m_wrGesperrt->setObjectName(QStringLiteral("ablaufstatus"));
@@ -1709,7 +1709,7 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
     if (turnierHatBegonnen(*t)) {
         const QString titel = tr("Zuteilung berichtigen");
         const QString text = tr("Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch "
-                                "berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.\n\n"
+                                "berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.\n\n"
                                 "Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.\n\n"
                                 "Begründung für den Turnierbericht:");
         const QString grund = (m_abfrage ? m_abfrage(titel, text) : QInputDialog::getText(this, titel, text)).trimmed();
@@ -1779,7 +1779,7 @@ void TurnierSeite::panelMenue()
                          [this, id] { uebernehmePanel(id); })
             ->setEnabled(!begonnen);
     }
-    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“.")
+    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.")
                                       : tr("Wertungsrichter eines WR-Panels der Veranstaltung übernehmen"));
 }
 
@@ -1817,7 +1817,7 @@ void TurnierSeite::kopierenDialog()
         item->setCheckState(Qt::Unchecked);
         item->setData(Qt::UserRole, i);
         if (begonnen)
-            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter „Ablauf“, „Wertungsrichter fällt aus …“."));
+            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“."));
     }
     l->addWidget(liste);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -2896,7 +2896,7 @@ void EndrundeSeite::zeige(int index)
         hinweis << tr("Keine Tänze gewählt (Seite Turnier).");
     m_hinweis->setText(hinweis.join(QStringLiteral(" — ")));
     // Eigener Ablauf (Großes und Kleines Finale): Welche Runde folgt, bestimmt die
-    // Auswertung davor; angelegt wird von dort oder im Reiter „Ablauf“.
+    // Auswertung davor; angelegt wird von dort oder im geführten Ablauf.
     m_anlegen->setVisible(!hatEigenenRundenplan(*t, regelnDesTurniers(*m_k.v, *t)));
 
     const int kreuzrunde = letzteKreuzrunde(*t);
@@ -2918,11 +2918,6 @@ void EndrundeSeite::zeige(int index)
                                         : tr("Für dieses Turnier gibt es noch keine Endrunde.\n\n"
                                              "Sie wird aus allen gemeldeten und anwesenden Paaren der Startliste "
                                              "angelegt.")));
-        m_inhalt->setCurrentIndex(0);
-        return;
-    }
-    if (istAjsRunde(*r)) {
-        m_leer->setText(tr("Diese Endrunde wird mit AJS gewertet. Einstellungen und Wertung finden Sie im Reiter „Ablauf“."));
         m_inhalt->setCurrentIndex(0);
         return;
     }

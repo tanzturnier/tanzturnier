@@ -337,13 +337,13 @@ Pflicht laut Schema heißt: Das Feld muss vorhanden sein, oft mit `null` als Wer
 | `vorkommnisse` | null/string | Pflicht | Pflicht | optional | `Turnierablauf::vorkommnisse` |
 | `beginn`, `ende` | null/ISO 8601 (Sekunden Pflicht, Zone optional) | Pflicht | Pflicht | Beginn-/Endzeit | `Turnierablauf::beginn/ende` (`HH:MM` → `:00` ergänzt) |
 | `ablauf` | null/Rundenablauf[] | Pflicht | Pflicht | NULL nur bei reiner Startliste | `Turnier::runden` |
-| `stichrunden` | null/Rundenablauf[] | – | Pflicht | nur PSR/RSR, Gruppen/Formation | immer `null` (siehe 8.7) |
+| `stichrunden` | null/Rundenablauf[] | – | Pflicht | nur PSR/RSR, Gruppen/Formation | Formation und Gruppen: PSR (8.12); sonst `null` (8.7) |
 | `kombiniertMit` | null/int | Pflicht | Pflicht | optional | kombiniertes Turnier (seit 2026-12-21): ESV-ID (`turnierNummer`) des anderen Turniers; sonst `null` (AP1.23) |
 | `zuschauer` | null/int | Pflicht | Pflicht | Zuschauerzahl | `Turnierablauf::zuschauer` (0 → null) |
 | `starter` | Starter[] | Pflicht | Pflicht | alle inkl. Abwesender | Meldungen des Turniers |
 | `endrundentabellen` | null/Tabelle[] | Pflicht | Pflicht | nur P/FP/JP; vor Turnierende NULL; 1.6.2 zusätzlich „nur bei B/A-Finals relevant“ | eigene Ausrechnung, gegen `werteTanz()` geprüft |
 | `skatingtabellen` | null/Skatingtabelle[] (Element **nicht** null-bar) | Pflicht | Pflicht | vor Turnierende leeres Array; ohne Skating Element NULL | `[]`, wenn Regel 10/11 nicht nötig (siehe 8.7) |
-| `stichrundentabellen` | null/Tabelle[] | – | Pflicht | NULL ohne Stichrunden | immer `null` |
+| `stichrundentabellen` | null/Tabelle[] | – | Pflicht | NULL ohne Stichrunden | wie `stichrunden` |
 
 Funktionär (`ergebnis-funktionaer-l1/-l2`):
 - `kuerzel`: nur L2, 1–3 Zeichen. Laut Doku für WR eindeutig, alphanumerisch.
@@ -422,13 +422,15 @@ Wertungsformen ([D162-E]/[D200-E], [S-BSP]):
 |---|---|
 | Tänze „Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive“ | LW, TG, WW, SF, QU, SB, CC, RB, PD, JV |
 | Rundenart Vorrunde/Zwischenrunde (n-te Kreuzrunde) | `n` (Zahl 1–9), Typ K (Einzel), FK (Formation Std/Lat), JK (JMC) |
-| Rundenart Endrunde | `"F"`, Typ P / FP / JP |
+| Rundenart Endrunde | `"F"`, Typ P / FP / JP; Großes und Kleines Finale `"FA"`, `"FB"` (8.12) |
+| Tanz „Vortrag“ nach Turnierart Standard, Latein, JMC, Jazz | STD, LAT, JMC, JAZZ |
 | Anwesenheit Anwesend / FehltEntschuldigt / FehltUnentschuldigt | status 1 / 2 / 3 |
 | Meldestatus Regulär / Nachgemeldet | meldungsTyp 1 / 2 |
 | Ausfallart Disqualifikation | vd 3 und `platzGesamt` = Position (siehe 8.7) |
 | Ausfallart NichtAngetreten/Aufgabe/Verletzung | kein eigener Wert; Kreuzrunde: Tänze ab Ausfall `null`; Endrunde: schlechteste Wertung wie gerechnet |
 | Startgruppe „Hgr.“, „Hgr. II“, „Sen. I“ … | Hgr, HgrII, SenI … (Punkte/Leerzeichen entfernt) |
-| Wettbewerbsart leer/„Einzel“/„Paar“ | Einzel; „Formation“ allein ist zweideutig → Fehler |
+| Wettbewerbsart leer/„Einzel“/„Paar“ | Einzel |
+| „Formation“ mit Turnierart Standard oder Latein | FormationStdLat; andere Turnierart oder „Solo-Formation“ → Fehler |
 | Landesverband | LTV-Enum, sonst `null` mit Hinweis |
 
 ### 8.5 Unterschiede 1.6.2 → 2.0.0-wip (Ergebnis)
@@ -580,6 +582,28 @@ Bei uns:
 - Ein Erzeuger für `wrzetteldigi` ist noch nicht gebaut.
 - Schema `wrzettel-level1/2.json` ist öffentlich nicht im Repository.
 
+### 8.12 Formation und Gruppen (seit 2026-12-28)
+
+Belegt in 2.0.0-wip, Abschnitt Ergebnis: „bei Formations A-Finale = FA, bei B-Finale = FB“, PSR für Stichrunden mit Wirkung auf das Ergebnis, RSR ohne.
+
+- Großes und Kleines Finale stehen als `FA` und `FB` im Ablauf, in der getanzten Folge (das Kleine zuerst). Gibt es nur ein Finale, ist es `F`. Annahme: Bei JMC gilt das auch für Endrunde und Platzierungsrunde; das Programm weist vor dem Senden darauf hin.
+- `endrundentabellen` nennt beide Finals in der Folge des Ablaufs. `skatingtabellen` ist leer, sie gilt nur für Typ P.
+- Lösen die unteren Wertungsrichter einen Gleichstand (TSO G I 19.3), zeigt die Endrundentabelle den geteilten Platz davor, Platzziffer und `platzGesamt` den endgültigen. Ein Hinweis nennt die Startnummer. Wie die ESV das erwartet, ist nicht dokumentiert.
+- Stichrunde um einen Platz: `stichrunden` mit `PSR` und dem umstrittenen Platz, `stichrundentabellen`, je Starter `stichrundenwertung` mit dem Index ab 0. Nur Schnittstelle 2.0.0; mit 1.6.2 gehen die Plätze nach der Stichrunde und ein Hinweis. `startreihenfolge` ist dort null, das Programm lost für Stichrunden keine Folge. Eine unvollständige Stichrunde sperrt das Endergebnis.
+- Nicht übertragen, mit Hinweis: Stichrunde zur Meisterschaft (JMC-Regionalmeisterschaft). Bei uns ändert sie keinen Platz, das wäre RSR; die ESV nennt Regionalmeisterschaften aber als Beispiel für PSR.
+- Als Fehler gemeldet: Solo-Formation (kein Schlüssel). Absolute Wertung: 8.13.
+
+### 8.13 Absolute Wertung, Typ JS (Annahme, seit 2026-12-28)
+
+Eine Runde mit absoluter Wertung geht als Typ `JS` an die ESV, in jeder Wettbewerbsart: je Starter die Summe der Punkte über alle Tänze der Runde nach Abzügen, mit bis zu drei Nachkommastellen; ohne Kreuzvorgabe, Endrunden- und Skatingtabelle. Sind die Wertungen unvollständig, steht dort `null`. Gesperrt ist nichts, die Prüfung weist nur auf die Annahme hin (Entscheidung des Nutzers: Das Senden sperrt nur die fehlende Programmlizenz, dazu die Vorgaben 1.1, 1.7.2 und 1.7.3 des DTV).
+
+Belegt: Typ `JS` für alle Fassungen einschließlich AJS, je Starter und Runde eine Zahl („JS-Score“). Offen, Frage an die ESV:
+
+- Ist die Zahl die Summe über alle Tänze der Runde, und mit wie vielen Nachkommastellen?
+- Gilt `JS` auch für das Finale, und was steht dann in `endrundentabellen` (laut Doku nur P, FP, JP)?
+- Dürfen in einem Turnier Runden mit Kreuzen und Runden mit `JS` gemischt vorkommen?
+- Gilt `JS` auch für Formationen?
+
 ## 9. Netzanbindung im Programm (gebaut 2026-12-24)
 
 Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstelle. Quelle sind allein die beiden Dokuseiten (1.6.2 und 2.0.0-wip). **Gegen die echte ESV ist nichts davon erprobt:** Beim Bau gab es keinen Kennschlüssel. Geprüft ist gegen einen Nachbau (`esvattrappe`), der nur abbildet, was die Doku sagt.
@@ -673,12 +697,12 @@ Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltun
 
 ### 9.5b WDSF-Turniere in Deutschland: ESV und WDSF zusammen (2026-12-28)
 
-Ein WDSF-Turnier in Deutschland steht in beiden Systemen. Nach Anforderung 1.1 des DTV beziehen nur Turniere aus der ESV Startlisten und laden Ergebnisse hoch. Die Reihenfolge ist deshalb fest:
+Ein WDSF-Turnier in Deutschland steht in beiden Systemen. Nach Anforderung 1.1 des DTV beziehen nur Turniere aus der ESV Startlisten und laden Ergebnisse hoch. Vorgesehen ist deshalb diese Reihenfolge:
 
 1. Zuerst die ESV: Veranstaltung mit „Aus der ESV …“ anlegen. Nennt sie `wdsfTurnierId`, steht die Nummer danach im Feld „WDSF-Nummer“, sonst wird sie dort von Hand eingetragen. Das Turnier gilt als WDSF-Turnier, seine Startgruppe heißt wie bei der WDSF („Hauptgruppe“ → „Adult“).
 2. Danach die WDSF: „WDSF aktualisieren“ holt Offizielle und Startliste dazu und setzt die Turnierform der WDSF. Beide lassen sich später beliebig oft neu laden.
 
-Umgekehrt geht es nicht (`wdsfErstEsvGrund`): Nennt die WDSF als Land Deutschland, lässt sich der Wettbewerb nicht über „Aus WDSF-Datenbank …“ anlegen, und ein Turnier, das nicht aus der ESV stammt, nimmt keine Daten der WDSF an. Die Dialoge nennen den Grund. Turniere im Ausland betrifft das nicht.
+Nennt die WDSF als Land Deutschland (`wdsfErstEsvGrund`), warnt „Aus WDSF-Datenbank …“ und legt die Veranstaltung erst an, wenn die Rückfrage mit „Trotzdem herunterladen“ bestätigt ist (`WdsfUebernahme::ohneEsv`). Solche Turniere stammen nicht aus der ESV: Sie beziehen keine Startliste von dort und laden keine Ergebnisse hoch. „WDSF aktualisieren“ zeigt für sie die Vorschau und übernimmt erst nach einer zweiten Rückfrage („Trotzdem übernehmen“, bei jedem Lauf neu). Gesperrt bleibt „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ für ein einzelnes Turnier ohne ESV; der Dialog nennt den Grund. Turniere im Ausland betrifft das nicht.
 
 Starter und Offizielle werden nur an Kennungen wiedererkannt, nie am Namen (`src/abgleich/personenabgleich.h`):
 

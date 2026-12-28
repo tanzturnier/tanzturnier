@@ -164,5 +164,27 @@ if(LINUX AND TARGET tanzturnier)
                 SKIP_REGULAR_EXPRESSION "\n0 scenarios passed, 0 failed" # nur am Gerät: übersprungen, nicht bestanden
                 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;TZ_ATTRAPPEN=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
         endforeach()
+
+        # Zertifizierung DTV und WDSF gegen die nachgebauten Schnittstellen; die digitale Wertung im echten Browser.
+        execute_process(COMMAND "${behave_python}" -W ignore -c "import playwright"
+            RESULT_VARIABLE playwright_fehlt OUTPUT_QUIET ERROR_QUIET)
+        if(playwright_fehlt)
+            message(WARNING "Behave-Szenarien der Zertifizierung laufen NICHT in ctest: playwright fehlt (tests/behave/zertifizierung/README.md)")
+        else()
+            add_test(NAME behave_zertifizierung_vollstaendig
+                COMMAND "${behave_python}" -W ignore "${CMAKE_CURRENT_SOURCE_DIR}/behave/zertifizierung/vollstaendig.py")
+            set_tests_properties(behave_zertifizierung_vollstaendig PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+            foreach(verband dtv wdsf)
+                file(GLOB behave_dateien CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/behave/zertifizierung/${verband}/*.feature")
+                foreach(datei ${behave_dateien})
+                    get_filename_component(name "${datei}" NAME_WE)
+                    add_test(NAME behave_zertifizierung_${verband}_${name}
+                        COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "${datei}"
+                        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+                    set_tests_properties(behave_zertifizierung_${verband}_${name} PROPERTIES TIMEOUT 300
+                        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;ESV_TESTSERVER=$<TARGET_FILE:esv_testserver>;WDSF_TESTSERVER=$<TARGET_FILE:wdsf_testserver>")
+                endforeach()
+            endforeach()
+        endif()
     endif()
 endif()

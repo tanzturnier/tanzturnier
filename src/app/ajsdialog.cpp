@@ -810,39 +810,40 @@ void AjsRundenDialog::zeigeErfassungsstand()
 
 void AjsRundenDialog::fuelleErgebnis()
 {
-    const Runde &r = runde();
-    m_ergebnis->clear();
-    m_detail->clear();
+    m_detail->setPlainText(fuelleErgebnistabelle(m_ergebnis, m_v, m_t, runde()));
+}
+
+QString AjsRundenDialog::fuelleErgebnistabelle(QTableWidget *tabelle, const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    tabelle->clear();
     if (!istAjsRunde(r))
-        return;
-    const AjsAuswertung e = werteAjsRunde(m_t, r);
-    const auto &taenze = effektiveTaenze(m_t, r);
+        return {};
+    const AjsAuswertung e = werteAjsRunde(t, r);
+    const auto &taenze = effektiveTaenze(t, r);
     QStringList kopf{tr("Platz"), tr("Nr.")};
-    for (const auto &t : taenze)
-        kopf << anzeigeTanz(t);
+    for (const auto &tanz : taenze)
+        kopf << anzeigeTanz(tanz);
     kopf << tr("Gesamt");
-    m_ergebnis->setColumnCount(static_cast<int>(kopf.size()));
-    m_ergebnis->setHorizontalHeaderLabels(kopf);
+    tabelle->setColumnCount(static_cast<int>(kopf.size()));
+    tabelle->setHorizontalHeaderLabels(kopf);
     if (!e.auswertbar) {
-        m_ergebnis->setRowCount(0);
-        m_detail->setPlainText(tr("Noch nicht auswertbar:\n") + starterText(m_v, m_t, zeilen(e.fehler)));
-        return;
+        tabelle->setRowCount(0);
+        return tr("Noch nicht auswertbar:\n") + starterText(v, t, zeilen(e.fehler));
     }
-    m_ergebnis->setRowCount(static_cast<int>(e.rangfolge.size()));
+    tabelle->setRowCount(static_cast<int>(e.rangfolge.size()));
     for (int z = 0; z < static_cast<int>(e.rangfolge.size()); ++z) {
         const AjsPaarergebnis &p = e.paare[e.rangfolge[static_cast<std::size_t>(z)]];
-        m_ergebnis->setItem(z, 0, festesItem(qs(platzText(p.platz))
+        tabelle->setItem(z, 0, festesItem(qs(platzText(p.platz))
                                              + (p.disqualifiziert ? tr(" (D)")
                                                 : p.gewertetBis >= 0 ? tr(" (Rückzug)")
                                                                      : QString())));
-        m_ergebnis->setItem(z, 1, festesItem(QString::number(p.startnummer)));
+        tabelle->setItem(z, 1, festesItem(QString::number(p.startnummer)));
         for (int d = 0; d < static_cast<int>(p.taenze.size()); ++d)
-            m_ergebnis->setItem(z, 2 + d, festesItem(anzeigeZahl(ajsPunkteText(p.taenze[static_cast<std::size_t>(d)].summe))));
-        m_ergebnis->setItem(z, 2 + static_cast<int>(p.taenze.size()), festesItem(anzeigeZahl(ajsPunkteText(p.gesamt))));
+            tabelle->setItem(z, 2 + d, festesItem(anzeigeZahl(ajsPunkteText(p.taenze[static_cast<std::size_t>(d)].summe))));
+        tabelle->setItem(z, 2 + static_cast<int>(p.taenze.size()), festesItem(anzeigeZahl(ajsPunkteText(p.gesamt))));
     }
-    m_ergebnis->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    if (!e.hinweise.empty())
-        m_detail->setPlainText(starterText(m_v, m_t, zeilen(e.hinweise)));
+    tabelle->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    return e.hinweise.empty() ? QString() : starterText(v, t, zeilen(e.hinweise));
 }
 
 void AjsRundenDialog::zeigeErgebnisFuerTest()
@@ -854,14 +855,19 @@ void AjsRundenDialog::zeigeErgebnisFuerTest()
 
 void AjsRundenDialog::zeigeDetail(int zeile)
 {
-    const Runde &r = runde();
-    const AjsAuswertung e = werteAjsRunde(m_t, r);
+    if (const QString text = aufschluesselung(m_v, m_t, runde(), zeile); !text.isEmpty())
+        m_detail->setPlainText(text);
+}
+
+QString AjsRundenDialog::aufschluesselung(const Veranstaltung &v, const Turnier &t, const Runde &r, int zeile)
+{
+    const AjsAuswertung e = werteAjsRunde(t, r);
     if (!e.auswertbar || zeile < 0 || zeile >= static_cast<int>(e.rangfolge.size()))
-        return;
+        return {};
     const AjsPaarergebnis &p = e.paare[e.rangfolge[static_cast<std::size_t>(zeile)]];
-    const auto &taenze = effektiveTaenze(m_t, r);
+    const auto &taenze = effektiveTaenze(t, r);
     QStringList l;
-    l << starterText(m_v, m_t, tr("Paar %1: Platz %2, %3 Punkte (Toleranz %4)"))
+    l << starterText(v, t, tr("Paar %1: Platz %2, %3 Punkte (Toleranz %4)"))
              .arg(p.startnummer)
              .arg(qs(platzText(p.platz)), anzeigeZahl(ajsPunkteText(p.gesamt)), anzeigeZahl(ajsToleranzText(r.ajs.toleranz)));
     for (std::size_t d = 0; d < p.taenze.size(); ++d) {
@@ -881,7 +887,7 @@ void AjsRundenDialog::zeigeDetail(int zeile)
             l << tr("  Abzug der Chairperson: −%1").arg(anzeigeZahl(ajsPunkteText(te.abzug)));
     }
     l << QString() << tr("[ ] = außerhalb des Toleranzfensters gestrichen");
-    m_detail->setPlainText(l.join(u'\n'));
+    return l.join(u'\n');
 }
 
 bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)

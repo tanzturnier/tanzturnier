@@ -80,7 +80,7 @@ Findet die App 30 Sekunden lang keinen Turnierrechner, steht unter „Kein Turni
 
 ## Digis verwalten (Turnierrechner)
 
-**Turnier → Digis …** oder **Digis …** im Reiter „Digis“ zeigt alle Digis, die sich bei diesem Rechner gemeldet haben:
+**Turnier → Digis …** oder **Alle Geräte …** in „Digis einrichten …“ des Turnierfensters zeigt alle Digis, die sich bei diesem Rechner gemeldet haben:
 
 - Name vergeben („Tablet 3“)
 - **Fest binden**: Das Digi hört nur noch auf diesen Rechner. Meldet er sich 60 s nicht, ist es frei; kommt er zurück, gilt die Bindung wieder, außer es wird gerade woanders gewertet. Ein zweiter Rechner sieht „fest zugeordnet bei …“ und kann es nicht wegnehmen.

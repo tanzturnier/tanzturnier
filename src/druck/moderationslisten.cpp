@@ -290,7 +290,7 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
     }
     if (eingeflossen.isEmpty() && !ohneEnde.isEmpty()) {
         d.fehler = QStringLiteral("Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der "
-                                  "Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Ablauf“.");
+                                  "Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Abschluss“.");
         return d;
     }
     if (eingeflossen.isEmpty()) {

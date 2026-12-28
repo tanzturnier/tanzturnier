@@ -14,6 +14,7 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
+#include "zertifizierungspruefstand.h"
 #include "videoeditor.h"
 #include "videosignal.h"
 #include "systemmeldung.h"
@@ -225,6 +226,17 @@ int main(int argc, char *argv[])
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, einstellungen.path());
         return tz::starteVideoPruefstand();
+    }
+    if (argumente.contains(QStringLiteral("--zertifizierung-pruefstand"))) {
+        // Alles Eigene in einen Wegwerfordner: Einstellungen, Regelwerke, Veranstaltungen.
+        QTemporaryDir eigen;
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, eigen.path());
+        qputenv("TANZTURNIER_REGELWERKE", eigen.filePath(QStringLiteral("regelwerke")).toLocal8Bit());
+        qputenv("TANZTURNIER_VERANSTALTUNGEN", eigen.filePath(QStringLiteral("veranstaltungen")).toLocal8Bit());
+        qputenv("TANZTURNIER_KEIN_NETZ", "1"); // nichts im Hallennetz ankündigen
+        tz::wdsfPrueferErsatz() = {QUrl(QStringLiteral("http://localhost:9/api/2")), eigen.filePath(QStringLiteral("kein-wdsf-bestand.tzb"))};
+        return tz::starteZertifizierungspruefstand();
     }
     if (const qsizetype b = argumente.indexOf(QStringLiteral("--video-bedienen")); b >= 0 && b + 1 < argumente.size()) {
         QTemporaryDir einstellungen; // wie beim Prüfstand

@@ -53,8 +53,8 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
     }
 
     for (const std::string &name : l.feldAbweichend)
-        neu((wdsf ? satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zu dieser Runde zurück und entscheiden", name) : satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zur "
-                 "Qualifikation zurück und entscheiden (TSO %2)", name, fs(Fundstelle::Turnierbericht))));
+        neu((wdsf ? satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zu dieser Runde gehen und entscheiden", name) : satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zur "
+                 "Qualifikation gehen und entscheiden (TSO %2)", name, fs(Fundstelle::Turnierbericht))));
     if (l.stichrundenOffen > 0)
         neu(anzahl(l.stichrundenOffen, (wdsf ? satz("Stichrunde(n) offen") : satz("Stichrunde(n) offen (TSO %1)", fs(Fundstelle::StichrundePflicht)))));
     if (l.stichrundenWeiterGeteilt > 0)

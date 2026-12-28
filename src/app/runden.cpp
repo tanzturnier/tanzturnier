@@ -1,5 +1,8 @@
 #include "runden.h"
 
+#include "ablaufseite.h"
+#include "ajsdialog.h"
+
 #include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
@@ -270,6 +273,35 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_leer->setWordWrap(true);
     m_inhalt->addWidget(m_leer);
 
+    // --- AJS-Runde ----------------------------------------------------------
+    m_ajsAnsicht = new QWidget(this);
+    auto *al = new QVBoxLayout(m_ajsAnsicht);
+    al->setContentsMargins(0, 6, 0, 0);
+    m_ajsInfo = new QLabel(m_ajsAnsicht);
+    m_ajsInfo->setWordWrap(true);
+    al->addWidget(m_ajsInfo);
+    auto *ajsTeiler = new QSplitter(Qt::Horizontal, m_ajsAnsicht);
+    m_ajsErgebnis = new QTableWidget(ajsTeiler);
+    m_ajsErgebnis->setAccessibleName(tr("Ergebnis der Runde"));
+    m_ajsErgebnis->verticalHeader()->hide();
+    m_ajsErgebnis->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_ajsErgebnis->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_ajsDetail = new QPlainTextEdit(ajsTeiler);
+    m_ajsDetail->setReadOnly(true);
+    ajsTeiler->setStretchFactor(0, 3);
+    ajsTeiler->setStretchFactor(1, 2);
+    ajsTeiler->setChildrenCollapsible(false);
+    al->addWidget(ajsTeiler, 1);
+    connect(m_ajsErgebnis, &QTableWidget::currentCellChanged, this, [this](int z) {
+        const Turnier *t = turnier();
+        const Runde *r = runde();
+        if (m_fuellt || !t || !r)
+            return;
+        if (const QString text = AjsRundenDialog::aufschluesselung(*m_k.v, *t, *r, z); !text.isEmpty())
+            m_ajsDetail->setPlainText(text);
+    });
+    m_inhalt->addWidget(m_ajsAnsicht);
+
     // --- Kreuzrunde ---------------------------------------------------------
     m_kreuzAnsicht = new QWidget(this);
     auto *kl = new QVBoxLayout(m_kreuzAnsicht);
@@ -519,12 +551,53 @@ void RundenSeite::zeigePlan()
     const QString art = !plan.empty() ? qs(plan.front().name)
                         : vorrunde ? rundenName(Rundenart::Vorrunde) : rundenName(Rundenart::Endrunde);
     const bool gewertet = std::any_of(t->runden.begin(), t->runden.end(), hatWertungen);
+    // Im geführten Ablauf steht der Neubeginn unter „Sonderfall …“ der laufenden Runde, nicht an jeder früheren.
+    m_erste->setVisible(t->runden.empty() || t->ablauf.zustand != Ablaufzustand::Laeuft);
     m_erste->setText(t->runden.empty() ? starterText(*m_k.v, *t, tr("%1 aus Startliste anlegen (%2 Paare)")).arg(art).arg(startend)
                                        : tr("Alle Runden löschen und neu beginnen …"));
     m_erste->setToolTip(gewertet ? tr("Löscht alle Runden samt ihren Wertungen und legt die erste Runde neu an "
                                       "(mit Rückfrage).")
                                  : starterText(*m_k.v, *t, tr("Legt die erste Runde aus allen gemeldeten und anwesenden Paaren an; "
                                       "vorhandene Runden werden ersetzt.")));
+}
+
+void RundenSeite::fuelleAjs()
+{
+    const Turnier &t = *turnier();
+    const Runde &r = *runde();
+    m_ajsInfo->setText(starterText(*m_k.v, t, tr("%1 Paare · %2 Wertungsrichter · %3 Tänze"))
+                           .arg(r.startnummern.size())
+                           .arg(effektiveWertungsrichter(t, r).size())
+                           .arg(effektiveTaenze(t, r).size())
+                       + QLatin1Char('\n') + AblaufSeite::ajsKopfText(*m_k.v, t, r));
+    m_fuellt = true;
+    const QString hinweis = AjsRundenDialog::fuelleErgebnistabelle(m_ajsErgebnis, *m_k.v, t, r);
+    m_ajsErgebnis->insertColumn(2);
+    m_ajsErgebnis->setHorizontalHeaderItem(2, new QTableWidgetItem(starterText(*m_k.v, t, tr("Paar"))));
+    // Wer weitergekommen ist, sagt die angelegte Folgerunde.
+    const bool folgt = m_runde + 1 < static_cast<int>(t.runden.size());
+    const int weiter = m_ajsErgebnis->columnCount();
+    if (folgt) {
+        m_ajsErgebnis->insertColumn(weiter);
+        m_ajsErgebnis->setHorizontalHeaderItem(weiter, new QTableWidgetItem(tr("Weiter")));
+    }
+    for (int z = 0; z < m_ajsErgebnis->rowCount(); ++z) {
+        const int nr = m_ajsErgebnis->item(z, 1)->text().toInt();
+        const Starter *s = starterMitNummer(*m_k.v, t, nr);
+        m_ajsErgebnis->setItem(z, 2, festesItem(s ? paarName(*s) : QString()));
+        if (folgt) {
+            const bool dabei = std::any_of(t.runden.begin() + m_runde + 1, t.runden.end(), [nr](const Runde &x) {
+                return std::find(x.startnummern.begin(), x.startnummern.end(), nr) != x.startnummern.end();
+            });
+            m_ajsErgebnis->setItem(z, weiter, festesItem(dabei ? QStringLiteral("✓") : QStringLiteral("–"), Qt::AlignCenter));
+        }
+    }
+    m_ajsErgebnis->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_ajsErgebnis->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    m_fuellt = false;
+    m_ajsDetail->setPlainText(hinweis);
+    if (m_ajsErgebnis->rowCount() > 0 && hinweis.isEmpty())
+        m_ajsErgebnis->setCurrentCell(0, 0); // Aufschlüsselung des Ersten
 }
 
 void RundenSeite::waehleRunde(int index)
@@ -551,15 +624,15 @@ void RundenSeite::waehleRunde(int index)
         m_inhalt->setCurrentWidget(m_leer);
         return;
     }
+    if (istAjsRunde(*r)) {
+        fuelleAjs();
+        m_inhalt->setCurrentWidget(m_ajsAnsicht);
+        return;
+    }
     if (istPlatzierungsrunde(*r)) {
         m_inhalt->setCurrentWidget(m_endrunde);
         m_endrunde->setzeRunde(m_runde);
         m_endrunde->zeige(m_turnier);
-        return;
-    }
-    if (istAjsRunde(*r)) {
-        m_leer->setText(tr("Diese Runde wird mit AJS gewertet. Einstellungen und Wertung finden Sie im Reiter „Ablauf“."));
-        m_inhalt->setCurrentWidget(m_leer);
         return;
     }
     m_fuellt = true;
@@ -759,7 +832,7 @@ void RundenSeite::aktualisiereAuswertung()
     if (feldNachKorrekturOffen(*t, m_runde, regelnDesTurniers(*m_k.v, *t)))
         abwText += (abwText.isEmpty() ? QString() : QStringLiteral("\n"))
                    + tr("⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung "
-                        "entscheidet im Reiter „Ablauf“: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.");
+                        "entscheidet im Reiter der laufenden Runde: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.");
     m_abweichung->setText(abwText);
 
     const Kreuzauswertung a = werteKreuzrunde(*t, m_runde, regelnDesTurniers(*m_k.v, *t));

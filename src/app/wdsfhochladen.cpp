@@ -1,5 +1,6 @@
 #include "wdsfhochladen.h"
 
+#include "exportdialoge.h" // Programmlizenz
 #include "systemfarben.h"
 #include "seiten.h"
 
@@ -20,6 +21,7 @@ WdsfHochladenDialog::WdsfHochladenDialog(const QString &token, const Veranstaltu
     m_client.setzeToken(token);
     const Turnier &t = v.turniere.at(static_cast<std::size_t>(index));
     m_plan = planeWdsfUpload(v, t);
+    m_lizenztag = lizenztag(v, t);
 
     auto *layout = new QVBoxLayout(this);
     auto *kopf = new QLabel(tr("%1: Das Programm sendet je Paar Startnummer, Status, Platz und Wertungen und ersetzt damit, was bei der WDSF "
@@ -103,6 +105,11 @@ void WdsfHochladenDialog::sende()
 {
     if (laeuft() || !m_plan.moeglich() || !m_bestaetigung->isChecked())
         return;
+    if (!lizenzZumSenden(this, m_lizenztag, Lizenzmodul::Wdsf)) {
+        m_meldung->setText(tr("Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul WDSF für den Turniertag."));
+        setzeTextrolle(m_meldung, Farbrolle::Fehler);
+        return;
+    }
     m_bestaetigung->setEnabled(false);
     m_senden->setEnabled(false);
     m_schliessen->setText(tr("Anhalten"));

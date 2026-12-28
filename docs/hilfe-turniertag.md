@@ -1,6 +1,6 @@
 # Ein Turnier durchführen
 
-Diese Anleitung folgt dem Reiter „Ablauf“ im Turnierfenster. Wer den KI-Assistenten eingerichtet hat, kann auch ihn fragen, wenn es nicht weitergeht (`docs/assistent.md`).
+Diese Anleitung folgt den Reitern im Turnierfenster von links nach rechts. Wer den KI-Assistenten eingerichtet hat, kann auch ihn fragen, wenn es nicht weitergeht (`docs/assistent.md`).
 
 ## Der Ablauf im Überblick
 
@@ -12,7 +12,9 @@ Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer s
 
 Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.
 
-Im Reiter „Ablauf“ steht oben, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
+Im Turnierfenster gehen Sie die Reiter von links nach rechts durch: „Startliste“, „Check-in“, dann ein Reiter je Runde, „Ergebnis“ und zuletzt „Abschluss“. Das Fenster öffnet sich dort, wo das Turnier gerade steht, und geht mit jedem Schritt von selbst weiter. ● ist die aktuelle Runde, ✓ eine abgeschlossene, ○ eine, die noch kommt. „Check-in“ verschwindet mit der ersten Runde, „Abschluss“ erscheint nach der Endrunde.
+
+Oben steht, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
 
 ## Warum lässt sich das Turnier nicht beginnen?
 
@@ -58,7 +60,7 @@ Steht am Terminal „Zurzeit keine Verbindung“, prüfen Sie das Netz und ob am
 
 Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie „Paar nachmelden …“.
 
-Ist die erste Runde schon angelegt, gehen Sie im „Ablauf“ mit „‹ Zurück“ bis zum Check-in und vermerken das Paar dort. Beim nächsten Klick auf den Knopf unten rechts meldet das Programm, dass sich die Anwesenheit geändert hat, und bietet an, die erste Runde neu anzulegen. Losen Sie danach neu aus. Alte Startlisten und Wertungszettel sammeln Sie ein und drucken neue.
+Ist die erste Runde schon angelegt, gehen Sie im Reiter der laufenden Runde mit „‹ Zurück“ bis zum Check-in und vermerken das Paar dort. Beim nächsten Klick auf den Knopf unten rechts meldet das Programm, dass sich die Anwesenheit geändert hat, und bietet an, die erste Runde neu anzulegen. Losen Sie danach neu aus. Alte Startlisten und Wertungszettel sammeln Sie ein und drucken neue.
 
 Vorsicht, wenn in der Runde schon Wertungen erfasst sind: Mit der neuen Runde fallen sie weg. Das Programm nennt ihre Zahl und fragt vorher.
 
@@ -94,7 +96,7 @@ Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für si
 
 ## Abgeschlossenes Turnier korrigieren
 
-War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im Reiter „Ablauf“ auf „Korrektur: Turnier wieder öffnen …“ und geben eine Begründung ein. Das Turnier steht dann wieder im Schritt „Turnierende“; mit „‹ Zurück“ kommen Sie zur Endrunde und weiter bis zu der Runde, in der etwas zu berichtigen ist. Danach schließen Sie das Turnier wieder ab. Hat sich das Endergebnis geändert, muss die Ergebnisdatei noch einmal an die ESV.
+War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im Reiter „Abschluss“ auf „Korrektur: Turnier wieder öffnen …“ und geben eine Begründung ein. Das Turnier steht dann wieder im Schritt „Turnierende“; mit „‹ Zurück“ kommen Sie zur Endrunde und weiter bis zu der Runde, in der etwas zu berichtigen ist. Danach schließen Sie das Turnier wieder ab. Hat sich das Endergebnis geändert, muss die Ergebnisdatei noch einmal an die ESV.
 
 ## Paar oder Wertungsrichter fällt aus
 
@@ -104,11 +106,13 @@ Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie i
 
 ## Digis: PINs freigeben und Probleme lösen
 
-Damit Wertungsrichter auf einem Tablet oder Handy werten können, wechseln Sie in den Reiter „Digis“ und klicken auf „PINs freigeben“. Das genügt einmal je Turnier. Die Wertungsrichter können sich dann anmelden, und jede Runde öffnet sich auf den Geräten von selbst, sobald der „Ablauf“ bei „Wertungen erfassen“ steht. Bei absoluter Wertung (AJS, die Punktwertung der WDSF) öffnet sich so nur der erste Tanz; die weiteren geben Sie mit „Tanz freigeben“ einzeln frei.
+Damit Wertungsrichter auf einem Tablet oder Handy werten können, klicken Sie im Turnierfenster oben rechts auf „Digis einrichten …“ und dort auf „PINs freigeben“. Das genügt einmal je Turnier. Die Wertungsrichter können sich dann anmelden, und jede Runde öffnet sich auf den Geräten von selbst, sobald sie bei „Wertungen erfassen“ steht. Bei absoluter Wertung (AJS, die Punktwertung der WDSF) öffnet sich so nur der erste Tanz; die weiteren geben Sie mit „Tanz freigeben“ einzeln frei.
 
-Öffnet sich eine Runde nicht, steht der Grund in der Zeile unter den Knöpfen. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“, oder die PINs sind nicht freigegeben. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. „PINs freigeben“ ist grau, wenn der Webserver nicht läuft oder das Turnier abgeschlossen ist. Mit „PIN-Freigabe zurücknehmen“ schließen Sie die Geräte wieder; abgegebene Bögen bleiben erhalten.
+Mit der Freigabe erscheint im Reiter der laufenden Runde bei „Wertungen erfassen“ die Umschaltung „Erfassung“ und „Digis“. Unter „Digis“ sehen Sie, wer verbunden ist, welche Bögen da sind und was ein Wertungsrichter gerade eingibt. Unter „Erfassung“ tragen Sie Papierzettel ein; beides geht nebeneinander.
 
-Findet ein Gerät keine Verbindung, klicken Sie auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn mit „Bogen korrigieren …“.
+Öffnet sich eine Runde nicht, steht der Grund oben in „Digis einrichten …“ und in der Ansicht „Digis“ der Runde. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“, oder die PINs sind nicht freigegeben. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. „PINs freigeben“ ist grau, wenn der Webserver nicht läuft oder das Turnier abgeschlossen ist. Mit „PIN-Freigabe zurücknehmen“ schließen Sie die Geräte wieder; abgegebene Bögen bleiben erhalten.
+
+Findet ein Gerät keine Verbindung, klicken Sie in „Digis einrichten …“ auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn in der Ansicht „Digis“ der Runde mit „Bogen korrigieren …“.
 
 ## Startnummer oder Paar nachsehen
 

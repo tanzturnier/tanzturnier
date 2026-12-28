@@ -1287,10 +1287,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
-    // Abgeschaltet (2026-12-25): Vorerst wird bei der WDSF nur abgerufen. Das Hochladen ist gebaut, aber nur gegen
-    // den Nachbau erprobt; freigegeben wird es erst nach einem abgesprochenen Versuch (docs/schnittstelle-wdsf.md).
-    if (kWdsfHochladenFreigegeben)
-        turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
+    turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
     m_arbeitsAktionen << turnier->addAction(tr("&Kennwort der Chairperson …"), this, [this] {
         if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
@@ -3359,8 +3356,7 @@ void Hauptfenster::wdsfLizenzen()
 
 void Hauptfenster::wdsfHochladen()
 {
-    bool freigegeben = kWdsfHochladenFreigegeben; // nicht const: MSVC meldet sonst eine konstante Bedingung (C4127)
-    if (!freigegeben || zeigtAuswahl() || m_nurAnsicht)
+    if (zeigtAuswahl() || m_nurAnsicht)
         return;
     const int index = gewaehltesTurnier();
     if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
@@ -3622,7 +3618,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
 }
 
 // Merker der Abschlussliste: Turnierbericht und Ergebnisliste gelten als erstellt, gleich über
-// welchen Weg sie in die Vorschau gingen (bisher nur über den Reiter „Ablauf“). Wie esvErstellt.
+// welchen Weg sie in die Vorschau gingen (bisher nur über den geführten Ablauf). Wie esvErstellt.
 void Hauptfenster::merkeDruck(Liste liste, int turnier)
 {
     if (m_nurAnsicht || turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))

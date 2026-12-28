@@ -10,7 +10,6 @@
 #include <QTimer>
 
 class QCheckBox;
-class QComboBox;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -33,18 +32,18 @@ private:
     void entferneClaude();
     void verbindeChatgpt();
     void entferneChatgpt();
+    void zeigeSchritt3();
     void passeHoeheAn(); // Umbruchtexte brauchen je nach Breite mehr Zeilen
     void resizeEvent(QResizeEvent *e) override;
     void showEvent(QShowEvent *e) override;
     int wunschhoehe() const;
     QWidget *m_inhalt = nullptr, *m_unten = nullptr;
+    QScrollArea *m_rolle = nullptr;
 
     AssistentAnbindung &m_a;
-    QCheckBox *m_an, *m_bilder;
-    QComboBox *m_video, *m_hilfe, *m_vorbereitung;
-    QLabel *m_hilfeAus, *m_vorbereitungInfo;
-    QWidget *m_bereiche, *m_einrichtung;
-    QLabel *m_claude, *m_chatgpt, *m_stand, *m_ort;
+    QCheckBox *m_an, *m_bilder, *m_video, *m_hilfe, *m_vorbereitung;
+    QWidget *m_bereiche, *m_einrichtung, *m_loslegen;
+    QLabel *m_claude, *m_chatgpt, *m_andere, *m_stand, *m_ort;
     QPushButton *m_verbinden, *m_entfernen, *m_verbindenChatgpt, *m_entfernenChatgpt, *m_wieder, *m_trennen;
     bool m_fuellt = false;
 };

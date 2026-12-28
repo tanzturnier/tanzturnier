@@ -1,12 +1,13 @@
 // Dialog „WDSF: Ergebnisse hochladen …“ im Menü „Turnier“: zeigt, was an die
 // WDSF gesendet würde, und sendet erst, wenn jemand das bestätigt und auf den
-// Knopf drückt (docs/schnittstelle-wdsf.md Abschnitt 7, „Ergebnisse
+// Knopf drückt; dazu braucht es eine Programmlizenz mit dem Modul WDSF (docs/schnittstelle-wdsf.md Abschnitt 7, „Ergebnisse
 // hochladen“). Nur hier schaltet das Programm das Schreiben am Client ein, für
 // die Dauer eines Laufs.
 #pragma once
 
 #include "wdsf/wdsfupload.h"
 
+#include <QDate>
 #include <QDialog>
 
 class QCheckBox;
@@ -46,6 +47,7 @@ private:
     WdsfClient m_client;
     WdsfHochlader m_hochlader;
     WdsfUploadplan m_plan;
+    QDate m_lizenztag;
     WdsfUploadergebnis m_ergebnis;
     QLabel *m_ziel, *m_meldung;
     QPlainTextEdit *m_vorschau;

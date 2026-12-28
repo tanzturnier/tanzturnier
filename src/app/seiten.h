@@ -197,7 +197,7 @@ public:
 protected:
     Turnier *turnier() const;
     // true: Das Turnier ist abgeschlossen, die Eingabe wird abgelehnt. Korrekturen gehen nur
-    // über „Turnier wieder öffnen“ im Reiter „Ablauf“ (mit Vermerk im Turnierbericht).
+    // über „Turnier wieder öffnen“ im Reiter „Abschluss“ (mit Vermerk im Turnierbericht).
     bool abgeschlossen(bool melden = true);
     QLabel *ueberschrift(const QString &text);
     // Knopf „… “ für eine Liste: öffnet die Druckvorschau (von dort drucken oder PDF).

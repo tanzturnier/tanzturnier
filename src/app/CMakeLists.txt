@@ -180,6 +180,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignal.h
     videosignal.cpp
     videopruefstand.cpp
+    zertifizierungspruefstand.h zertifizierungspruefstand.cpp
     videobedienprobe.cpp
     videosignalprobe.cpp
     videovorlage.h

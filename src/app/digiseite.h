@@ -6,33 +6,50 @@ class QCheckBox;
 class QSpinBox;
 class QComboBox;
 class QTimer;
+class QDialog;
 
 namespace tz {
+struct DigiWertungsbogen;
 // Dialog „Tablet der Turnierleitung“ (Kopplungscode, gekoppelte Geräte) öffnen;
-// nicht modal, schließt sich selbst. Aufruf aus dem Reiter „Digis“ und aus der
-// Ecke des Turnierfensters (B6).
+// nicht modal, schließt sich selbst. Aufruf aus „Digis einrichten …“ des
+// Turnierfensters (B6).
 void zeigeTabletDialog(Webserver &server, QWidget *eltern);
 // Self-Service-Terminals des Check-ins koppeln und einstellen (docs/checkin-terminal.md).
 void zeigeTerminalDialog(Webserver &server, QWidget *eltern);
 Terminaleinstellung ladeTerminaleinstellung();
 void speichereTerminaleinstellung(const Terminaleinstellung &e);
 
+// Digitale Wertung der laufenden Runde: Stand je Wertungsrichter, Bogen, Tanzfreigabe, Countdown, Korrektur. Steht im
+// Schritt „Wertungen erfassen“ der AblaufSeite. Was für das ganze Turnier gilt (PINs, Zugang, Geräte), liegt im
+// Dialog „Digis einrichten“, den das Turnierfenster öffnet.
 class DigiSeite : public Seite {
     Q_OBJECT
 public:
     DigiSeite(Kontext &k, int id);
     void zeige(int turnier) override;
+    void zeigeEinrichtung(int turnier);
+    QDialog *einrichtung() const { return m_einrichtung; }
+    bool imEinsatz() const;    // PINs frei oder schon ein Bogen dieser Runde da
+    QString kurzstand() const; // „3 von 5 Bögen“; leer ohne offene Runde
 signals:
-    void zumAblauf();
+    void standGeaendert();
+    void weitergegangen(); // nach vollständiger Abgabe selbst zur Auswertung
 private:
     void aktualisiere();
     void pruefeAutomatischeWeiterleitung();
-    void hideEvent(QHideEvent *e) override;
-    void druckeBoegen();
+    void showEvent(QShowEvent *e) override;
+    void baueEinrichtung();
+    bool sichtbar() const;
+    const Turnier *meinTurnier() const;
+    QList<DigiWertungsbogen> boegen(int ri) const;
+    void druckeBoegen(bool alleRunden);
     void stelleBrowserUm(bool an);
     void zeigeBrowserweg();
     int m_id;
-    QLabel *m_titel, *m_qr, *m_info, *m_hinweis;
+    QDialog *m_einrichtung;
+    QLabel *m_zugangStand; // Grund wie m_hinweis, im Dialog
+    QTableWidget *m_zugang; // Wertungsrichter, PIN, Verbindung, Akku
+    QLabel *m_qr, *m_info, *m_hinweis;
     QTableWidget *m_liste, *m_vorschau;
     QLabel *m_stand;
     QComboBox *m_adresse;

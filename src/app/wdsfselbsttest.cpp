@@ -2,6 +2,7 @@
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
 #include "esvlizenzen.h"
+#include "exportdialoge.h"
 #include "hauptfenster.h"
 #include "auswahl.h"
 #include "personalplanseite.h"
@@ -26,6 +27,8 @@
 #include <QCoreApplication>
 #include <QDialog>
 #include <QListWidget>
+#include <QMessageBox>
+#include <QScopeGuard>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QLabel>
@@ -287,9 +290,33 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         neu.client().setzeAbstaende(0, 0, 0, 0, 5000);
         neu.setzeZeitraum(QDate(2027, 3, 1), QDate(2027, 3, 31));
         neu.suchKnopf()->click();
-        const bool gesperrt = warte([&] { return neu.wettbewerbsliste()->topLevelItemCount() == 3; }) && !neu.anlegeKnopf()->isEnabled()
-                              && !(neu.wettbewerbsliste()->topLevelItem(0)->flags() & Qt::ItemIsEnabled)
-                              && neu.meldung()->text().contains(QStringLiteral("Aus der ESV"));
+        const bool hinweis = warte([&] { return neu.wettbewerbsliste()->topLevelItemCount() == 3; }) && neu.anlegeKnopf()->isEnabled()
+                             && neu.wettbewerbsliste()->topLevelItem(0)->checkState(0) == Qt::Checked
+                             && neu.meldung()->text().contains(QStringLiteral("Aus der ESV"));
+        // „Anlegen und öffnen“ fragt nach; Vorgabe ist Abbrechen, erst die Bestätigung lädt.
+        int rueckfragen = 0;
+        const auto antworteAuf = [&rueckfragen](QPushButton *ausloeser, const QString &verb) { // leer: Vorgabe
+            QTimer::singleShot(0, ausloeser, [&rueckfragen, verb] {
+                auto *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!b)
+                    return;
+                ++rueckfragen;
+                QAbstractButton *knopf = b->defaultButton();
+                for (QAbstractButton *k : b->buttons())
+                    if (!verb.isEmpty() && k->text().remove(QLatin1Char('&')) == verb)
+                        knopf = k;
+                knopf->click();
+            });
+            ausloeser->click();
+        };
+        antworteAuf(neu.anlegeKnopf(), {});
+        const bool abgebrochen = rueckfragen == 1 && neu.anlegeKnopf()->isEnabled() && neu.result() != QDialog::Accepted;
+        antworteAuf(neu.anlegeKnopf(), WdsfVeranstaltungDialog::tr("Trotzdem herunterladen"));
+        const bool trotzdem = rueckfragen == 2 && warte([&] { return neu.result() == QDialog::Accepted; })
+                              && neu.veranstaltung().turniere.size() == 2 && neu.bericht().meldungen == 4
+                              && !neu.veranstaltung().turniere[0].ausEsv;
+        pruefe(hinweis && abgebrochen && trotzdem,
+               QStringLiteral("WDSF in Deutschland: Anlegen erst nach Rückfrage, Abbrechen lädt nichts (%1%2%3)").arg(hinweis).arg(abgebrochen).arg(trotzdem));
         Veranstaltung v;
         v.datumVon = v.datumBis = "2027-03-14";
         Turnier t;
@@ -302,7 +329,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         t.datum = "2027-03-14";
         t.wdsfNummer = "1001";
         v.turniere.push_back(t);
-        bool einzeln[2] = {}, alle[2] = {};
+        bool einzeln[2] = {}, alle[2] = {}, gefragt = false;
         for (const int ausEsv : {0, 1}) {
             v.turniere[0].ausEsv = ausEsv;
             WdsfTurnierDialog d(QStringLiteral("nur-im-speicher"), v, 4);
@@ -316,10 +343,26 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             a.setzeBasis(basis);
             a.client().setzeAbstaende(0, 0, 0, 0, 5000);
             alle[ausEsv] = warte([&] { return !a.vorschau()->toPlainText().isEmpty(); }) && a.uebernehmKnopf()->isEnabled();
+            rueckfragen = 0;
+            if (ausEsv) { // ohne Rückfrage
+                a.uebernehmKnopf()->click();
+                alle[1] = alle[1] && a.result() == QDialog::Accepted && !a.auswahl().ohneEsv;
+                continue;
+            }
+            antworteAuf(a.uebernehmKnopf(), {});
+            gefragt = rueckfragen == 1 && a.result() != QDialog::Accepted && !a.auswahl().ohneEsv;
+            antworteAuf(a.uebernehmKnopf(), WdsfAktualisierenDialog::tr("Trotzdem übernehmen"));
+            gefragt = gefragt && rueckfragen == 2 && a.result() == QDialog::Accepted && a.auswahl().ohneEsv && a.posten().size() == 1;
+            if (gefragt) {
+                Veranstaltung ziel = v;
+                WdsfImportbericht b;
+                uebernimmWdsf(ziel, ziel.turniere[0], a.posten()[0].daten, a.auswahl(), b, {}, "2027-03-14T12:00:00");
+                gefragt = ziel.turniere[0].meldungen.size() == 2;
+            }
         }
-        pruefe(gesperrt && !einzeln[0] && !alle[0] && einzeln[1] && alle[1],
-               QStringLiteral("WDSF in Deutschland: ohne ESV gesperrt mit Hinweis, nach der ESV frei (%1%2%3%4%5)")
-                   .arg(gesperrt).arg(einzeln[0]).arg(alle[0]).arg(einzeln[1]).arg(alle[1]));
+        pruefe(!einzeln[0] && alle[0] && gefragt && einzeln[1] && alle[1],
+               QStringLiteral("WDSF in Deutschland: Aktualisieren ohne ESV erst nach Rückfrage, Übernehmen ins einzelne Turnier gesperrt, nach der ESV frei (%1%2%3%4%5)")
+                   .arg(einzeln[0]).arg(alle[0]).arg(gefragt).arg(einzeln[1]).arg(alle[1]));
         land = "Austria";
     }
     // Offizielle und Startliste in ein bestehendes Turnier.
@@ -842,6 +885,24 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         d.bestaetigung()->setChecked(true);
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         gesperrt += !d.laeuft() && geaendert.isEmpty() && schreibend == 0;
+        // Ohne Lizenz mit dem Modul WDSF am Turniertag geht nichts hinaus.
+        const auto lizenzVorher = exportErsatz().lizenz;
+        const auto wahlVorher = exportErsatz().lizenzwahl;
+        const auto zurueck = qScopeGuard([&] { exportErsatz().lizenz = lizenzVorher; exportErsatz().lizenzwahl = wahlVorher; });
+        QString mangel;
+        QDate gefragt;
+        QStringList module{QStringLiteral("dtv")};
+        exportErsatz().lizenz = [&](const QDate &tag) {
+            gefragt = tag;
+            return Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), module, QDate(2026, 1, 1), {}}};
+        };
+        exportErsatz().lizenzwahl = [&](const QString &x) { mangel = x; return Lizenzwahl::Abbrechen; };
+        d.sendeKnopf()->click();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        pruefe(!d.laeuft() && !d.client().schreibenErlaubt() && geaendert.isEmpty() && schreibend == 0 && gefragt == lizenztag(v, v.turniere[0])
+                   && mangel.contains(QStringLiteral("Modul WDSF")) && d.meldung()->text().contains(QStringLiteral("Programmlizenz")),
+               QStringLiteral("WDSF-Hochladen: ohne Programmlizenz mit dem Modul WDSF für den Turniertag geht nichts hinaus"));
+        module = QStringList{QStringLiteral("wdsf")};
         d.sendeKnopf()->click();
         const bool durch = warte([&] { return !d.laeuft(); }) && d.ergebnis().gesendet == 2 && d.ergebnis().ganz();
         const bool danach = !d.client().schreibenErlaubt() && !d.sendeKnopf()->isEnabled();

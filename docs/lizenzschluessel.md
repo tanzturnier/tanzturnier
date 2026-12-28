@@ -14,7 +14,7 @@ Der Name steht nicht im Schlüssel, er gehört aber zum Schlüssel: Mit einem an
 | Modul | Kennung | Schaltet frei |
 |---|---|---|
 | DTV | `dtv` | Versand an die ESV: Ergebnisse, Zwischenstände, Ausfallmeldungen |
-| WDSF | `wdsf` | Versand an die WDSF-API [geplant, schaltet derzeit nichts frei] |
+| WDSF | `wdsf` | Versand der Ergebnisse an die WDSF |
 
 Alles andere läuft ohne Lizenz, auch das Herunterladen von der ESV und der WDSF und das Erzeugen der ESV-Ergebnisdatei.
 
@@ -22,7 +22,7 @@ Ohne Lizenz weist das Programm an drei Stellen darauf hin:
 
 - In den Dialogen, die von der ESV herunterladen, steht, dass erst das Senden eine Lizenz braucht.
 - In der Statuszeile steht „Senden an die ESV: Programmlizenz fehlt“, wenn die Veranstaltung ein Turnier mit ESV-Nummer enthält und am Turniertag keine Lizenz gilt. Der Hinweis entfällt bei Testveranstaltungen, für Turniere mit schon gespeicherter ESV-Datei und am Arbeitsplatz „nur Ansicht“.
-- Beim Senden nennt ein Dialog den Grund und bietet „Lizenz eintragen …“ und „Datei speichern …“ an. Nach dem Eintragen geht es mit der Rückfrage vor dem Senden weiter.
+- Beim Senden an ESV oder WDSF nennt ein Dialog den Grund und bietet „Lizenz eintragen …“ an, bei der ESV auch „Datei speichern …“. Nach dem Eintragen geht es bei der ESV mit der Rückfrage vor dem Senden weiter; bei der WDSF ist die Bestätigung schon gegeben, sie sendet gleich. Ausfallmeldungen, die gesammelt gemeldet werden, nennen nur den Grund.
 
 Maßgeblich ist der Tag des Turniers, ersatzweise der erste Tag der Veranstaltung. Eine Lizenz lässt sich also auch nach dem Turnier noch ausstellen, wenn ihr Beginn (`--ab`) am Turniertag oder davor liegt. Ist sie inzwischen abgelaufen, lässt sie sich nur über den Hinweis beim Senden eintragen, nicht über das Menü.
 
@@ -75,12 +75,14 @@ Grenzen: Beginn 2026 bis 2115, Laufzeit bis 89 Jahre, 10 Module. Bits unbekannte
 
 ## Für Entwickler
 
-Vor einer lizenzpflichtigen Funktion mit dem Tag des Turniers fragen:
+Vor jedem Senden an ESV oder WDSF steht `lizenzZumSenden(…)` (`src/app/exportdialoge.h`): prüft das Modul am Turniertag und zeigt sonst den Hinweis. Für andere lizenzpflichtige Funktionen mit dem Tag des Turniers fragen:
 
 ```cpp
 if (!eingetrageneLizenz(turniertag).erlaubt(Lizenzmodul::Dtv))
     return; // Hinweis auf „Hilfe → Programmlizenz …“
 ```
+
+Die Behave-Szenarien der Zertifizierung umgehen die Sperre nicht. Der Prüfstand würfelt beim Start ein eigenes Geheimnis, stellt damit eine zeitweilige Lizenz aus (Befehl `programmlizenz`) und prüft sie mit `pruefeLizenz` wie jede andere. Der Bau braucht dafür kein Geheimnis, und die Schlüssel gelten nirgends sonst.
 
 Neues Modul: `Lizenzmodul` und `lizenzmodule()` in `src/lizenz/lizenz.*` mit dem nächsten freien Bit ergänzen, dazu die Tabelle oben. Ein vergebenes Bit nie umwidmen. Der Dialog zeigt das Modul dann von selbst, der Generator nach dem Aktualisieren seines Submoduls.
 

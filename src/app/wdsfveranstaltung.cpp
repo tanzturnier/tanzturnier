@@ -3,6 +3,7 @@
 #include "flaggen.h"
 #include "sprache.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
 #include <QDateEdit>
 #include <QCheckBox>
@@ -119,16 +120,16 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
         int moeglich = 0;
         for (const WdsfWettbewerb &w : l) {
             QString grund;
-            const bool ok = wdsfWettbewerbUebernehmbar(w, &grund);
+            const bool ok = wdsfWettbewerbUebernehmbar(w, &grund, true); // Deutschland: mit Hinweis und Rückfrage
             auto *z = new QTreeWidgetItem(m_wettbewerbe, {w.name, tag(w.datum), wdsfTurnierform(w.art), ok ? w.status : grund});
             z->setFlags(ok ? z->flags() | Qt::ItemIsUserCheckable : z->flags() & ~Qt::ItemIsEnabled);
             z->setCheckState(0, ok ? Qt::Checked : Qt::Unchecked);
             moeglich += ok;
         }
-        const bool erstEsv = std::any_of(l.begin(), l.end(), [](const WdsfWettbewerb &w) { return !wdsfErstEsvGrund(w, Turnier{}).isEmpty(); });
+        const bool erstEsv = ohneEsv(l);
         zeige(l.isEmpty() ? tr("Zu dieser Veranstaltung führt die WDSF keine Wettbewerbe.")
-              : erstEsv   ? tr("Diese Veranstaltung findet in Deutschland statt. Bitte zuerst mit „Aus der ESV …“ anlegen, danach in der geöffneten "
-                               "Veranstaltung „WDSF aktualisieren“ wählen.")
+              : erstEsv   ? tr("Diese Veranstaltung findet in Deutschland statt. Vorgesehen ist: zuerst mit „Aus der ESV …“ anlegen, danach in der "
+                               "geöffneten Veranstaltung „WDSF aktualisieren“ wählen. Direkt aus der WDSF geht es nur nach Rückfrage.")
                           : tr("%1 von %2 Wettbewerben lassen sich übernehmen.").arg(moeglich).arg(l.size()),
               erstEsv);
         aktualisiere();
@@ -149,7 +150,7 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
             // Die WDSF nennt das Land mit englischem Namen; das Programm führt Kürzel.
             const QString eigen = laenderkennung(land.toStdString());
             return eigen.isEmpty() ? m_kuerzel.value(land.toLower()) : eigen;
-        });
+        }, true); // bestätigt in lade()
         accept();
     });
     aktualisiere();
@@ -174,6 +175,11 @@ QList<WdsfWettbewerb> WdsfVeranstaltungDialog::gewaehlt() const
         if (m_wettbewerbe->topLevelItem(i)->checkState(0) == Qt::Checked)
             l << m_liste.at(i);
     return l;
+}
+
+bool WdsfVeranstaltungDialog::ohneEsv(const QList<WdsfWettbewerb> &l)
+{
+    return std::any_of(l.begin(), l.end(), [](const WdsfWettbewerb &w) { return !wdsfErstEsvGrund(w, Turnier{}).isEmpty(); });
 }
 
 void WdsfVeranstaltungDialog::aktualisiere()
@@ -249,6 +255,15 @@ void WdsfVeranstaltungDialog::lade()
     const int z = m_gruppen->currentRow();
     const QList<WdsfWettbewerb> wahl = gewaehlt();
     if (m_laedt || z < 0 || z >= m_treffer.size() || wahl.isEmpty())
+        return;
+    if (ohneEsv(wahl)
+        && !Systemmeldung::bestaetige(this, tr("Ohne die ESV anlegen?"),
+                                      tr("Diese Veranstaltung findet in Deutschland statt und gehört zuerst aus der ESV angelegt.\n\n"
+                                         "Direkt aus der WDSF angelegt, bekommen ihre Turniere keine Startliste aus der ESV, und ihre "
+                                         "Ergebnisse lassen sich nicht an die ESV senden. Das lässt sich "
+                                         "später nicht nachholen, nur durch neues Anlegen über „Aus der ESV …“.\n\n"
+                                         "Trotzdem aus der WDSF herunterladen?"),
+                                      tr("Trotzdem herunterladen"), QMessageBox::Warning))
         return;
     m_laedt = true;
     m_fortschritt->setRange(0, 0);

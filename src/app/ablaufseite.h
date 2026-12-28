@@ -1,4 +1,4 @@
-// Geführter Turnierablauf im Turnierfenster (Reiter „Ablauf“): ein Schritt
+// Geführter Turnierablauf im Turnierfenster (steht im Reiter der laufenden Runde, davor in „Check-in“, danach in „Abschluss“): ein Schritt
 // nach dem anderen von der Prüfung vor dem Start bis zum Turnierende, für ein
 // Einzelturnier mit Papierwertung. Oben Turnier, Runde und Schritt; unten
 // „Zurück“ (reine Navigation), „Sonderfall …“ (Menü mit allem Seltenen), der
@@ -38,6 +38,8 @@ class QStackedWidget;
 class QTimer;
 
 namespace tz {
+
+class DigiSeite;
 
 class RundenSeite;
 class Tanzmaske;
@@ -275,6 +277,11 @@ public:
     QPushButton *ajsErfassenKnopf() const { return m_ajsErfassen; }
     QTableWidget *ajsStand() const { return m_ajsStand; }
     QLabel *ajsKopf() const { return m_ajsKopf; }
+    static QString ajsKopfText(const Veranstaltung &v, const Turnier &t, const Runde &r); // Toleranz und Gruppen
+    void setzeDigis(DigiSeite *digis); // Ansicht „Digis“ im Schritt „Wertungen erfassen“
+    void zeigeDigiAnsicht(bool digis);
+    QPushButton *digiAnsichtKnopf() const { return m_zuDigis; }
+    QAction *neuBeginnenAktion() const { return m_neuBeginnen; }
     ZettelLeiste *zettelLeiste() const { return m_zettelLeiste; }
     QLabel *zettelName() const { return m_zettelName; }
     ZettelTabelle *zettel() const { return m_zettel; }
@@ -403,6 +410,13 @@ private:
     bool m_nurAnsicht = false;
     bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;
+    QAction *m_neuBeginnen;
+    // Erfassung am Rechner oder Digis; die Wahl steht nur da, wenn in diesem Turnier Digis im Einsatz sind.
+    DigiSeite *m_digis = nullptr;
+    QWidget *m_ansichtLeiste;
+    QPushButton *m_zurErfassung, *m_zuDigis;
+    bool m_digisDa = false, m_digiAnsicht = false;
+    void zeigeWertungsansicht();
     QObject *m_radsperre; // Mausrad verstellt keine Felder in rollenden Listen und Seiten
     bool m_fuellt = false;
     std::function<bool(const QString &, const QString &)> m_frage;

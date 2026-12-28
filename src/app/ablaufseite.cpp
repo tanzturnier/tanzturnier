@@ -1,4 +1,6 @@
 #include "ablaufseite.h"
+
+#include "digiseite.h"
 #include "app/liveexport.h"
 
 #include "anzeigenamen.h"
@@ -468,6 +470,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_sonderMenue = new QMenu(m_sonderfall);
     m_sonderMenue->setToolTipsVisible(true);
     m_sonderfall->setMenu(m_sonderMenue);
+    m_neuBeginnen = new QAction(tr("Alle Runden löschen und neu beginnen …"), this);
     // Zeitplan: Startsignal der Runde bzw. der Siegerehrung. Nur sichtbar, wenn
     // sie für heute eingeplant ist.
     m_laufText = new QLabel(this);
@@ -585,6 +588,8 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     setzeHauptaktion(m_weiter, true);
     unten->addWidget(m_zurueck);
     unten->addWidget(m_sonderfall);
+    m_sonderMenue->addSeparator();
+    m_sonderMenue->addAction(m_neuBeginnen); // löscht am meisten, steht deshalb zuletzt
     // Kein Sonderfall: Wo die Regel gilt, gehört der Beschluss zum Ablauf und ist kein offener Abschlusspunkt.
     m_beschlussKnopf = knopf(tr("Aufstieg durch Beschluss …"), this);
     unten->addWidget(m_beschlussKnopf);
@@ -997,6 +1002,14 @@ QWidget *AblaufSeite::baueRundenermittlung()
         m_runden->externKnopf();
         aktualisiere();
     });
+    // Im Reiter der laufenden Runde steht diese Seite; der Neubeginn der RundenSeite ist deshalb hier.
+    connect(m_neuBeginnen, &QAction::triggered, this, [this] {
+        if (!m_runden)
+            return;
+        m_runden->zeige(m_turnier);
+        m_runden->ersteRundeKnopf();
+        aktualisiere();
+    });
     connect(m_nachruecken, &QAction::triggered, this, &AblaufSeite::nachrueckDialog);
     connect(m_rueckzug, &QAction::triggered, this, &AblaufSeite::rueckzugDialog);
     return w;
@@ -1020,6 +1033,23 @@ QWidget *AblaufSeite::baueWertung()
     testLayout->addStretch();
     seite->addWidget(m_testleiste);
     connect(m_zufall, &QPushButton::clicked, this, &AblaufSeite::fuelleZufaellig);
+    m_ansichtLeiste = new QWidget(w);
+    auto *ansicht = new QHBoxLayout(m_ansichtLeiste);
+    ansicht->setContentsMargins(0, 0, 0, 0);
+    ansicht->setSpacing(0);
+    m_zurErfassung = knopf(tr("Erfassung"), m_ansichtLeiste);
+    m_zuDigis = knopf(tr("Digis"), m_ansichtLeiste);
+    m_zuDigis->setObjectName(QStringLiteral("zuDigis"));
+    for (QPushButton *k : {m_zurErfassung, m_zuDigis}) {
+        k->setCheckable(true);
+        k->setAutoExclusive(true);
+        ansicht->addWidget(k);
+    }
+    ansicht->addStretch();
+    m_ansichtLeiste->hide();
+    seite->addWidget(m_ansichtLeiste);
+    connect(m_zurErfassung, &QPushButton::clicked, this, [this] { zeigeDigiAnsicht(false); });
+    connect(m_zuDigis, &QPushButton::clicked, this, [this] { zeigeDigiAnsicht(true); });
     m_klassischeWertung = new QWidget(w);
     auto *l = new QVBoxLayout(m_klassischeWertung);
     l->setContentsMargins(0, 0, 0, 0);
@@ -2133,6 +2163,7 @@ void AblaufSeite::aktualisiereStatus()
     aktualisiereStart();
     if (m_nurAnsicht)
         sperreSchritte(); // ein neu gefüllter Schritt schaltet seine Felder wieder ein
+    zeigeWertungsansicht();
     const bool test = istTestveranstaltung(*m_k.v); // folgt dem Namen der Veranstaltung
     m_testleiste->setVisible(test);
     m_durchlauf->setVisible(test && !vorEndrundeFertig(*t));
@@ -2319,6 +2350,8 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_wrWechselZurueck->setEnabled(sperre.isEmpty());
     m_wrWechselZurueck->setToolTip(sperre.isEmpty() ? wrWechselText() : sperre);
     const bool ergebnis = s == Ablaufschritt::Endrundenergebnis;
+    m_neuBeginnen->setVisible(r && s >= Ablaufschritt::Rundenermittlung && s <= Ablaufschritt::Endrundenergebnis
+                              && t->ablauf.zustand == Ablaufzustand::Laeuft);
     m_stichWeg->setVisible(ergebnis && !t->stichrunden.empty());
     {
         const Beschlussrahmen rahmen = beschlussrahmen(*t, regelnDesTurniers(*m_k.v, *t));
@@ -3813,6 +3846,52 @@ void AblaufSeite::rueckeNachAn(const std::vector<int> &nummern)
     aktualisiereStatus();
 }
 
+void AblaufSeite::setzeDigis(DigiSeite *digis)
+{
+    m_digis = digis;
+    digis->hide();
+    static_cast<QVBoxLayout *>(m_stapel->widget(static_cast<int>(Ablaufschritt::Wertung))->layout())->addWidget(digis, 1);
+    connect(digis, &DigiSeite::standGeaendert, this, &AblaufSeite::zeigeWertungsansicht);
+    connect(digis, &DigiSeite::weitergegangen, this, &AblaufSeite::aktualisiere);
+}
+
+void AblaufSeite::zeigeDigiAnsicht(bool digis)
+{
+    m_digiAnsicht = digis;
+    zeigeWertungsansicht();
+    if (!digis)
+        beginneErfassung();
+}
+
+void AblaufSeite::zeigeWertungsansicht()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || t->ablauf.schritt != Ablaufschritt::Wertung)
+        return;
+    const bool da = m_digis && m_digis->imEinsatz();
+    if (da && !m_digisDa)
+        m_digiAnsicht = true; // PINs gerade freigegeben: zeigen, was kommt; danach gilt die Wahl des Benutzers
+    m_digisDa = da;
+    const bool digis = da && m_digiAnsicht;
+    m_ansichtLeiste->setVisible(da);
+    if (da) {
+        const QString stand = m_digis->kurzstand();
+        m_zuDigis->setText(stand.isEmpty() ? tr("Digis") : tr("Digis · %1").arg(stand));
+        (digis ? m_zuDigis : m_zurErfassung)->setChecked(true);
+        for (QWidget *w : {m_ansichtLeiste, static_cast<QWidget *>(m_zurErfassung), static_cast<QWidget *>(m_zuDigis)})
+            w->setEnabled(true); // auch bei „Nur Ansicht“: ändert nichts
+    }
+    m_klassischeWertung->setVisible(!digis && !istAjsRunde(*r));
+    m_ajsWertung->setVisible(!digis && istAjsRunde(*r));
+    if (!m_digis)
+        return;
+    const bool neu = digis && m_digis->isHidden();
+    m_digis->setVisible(digis);
+    if (neu)
+        m_digis->zeige(m_turnier);
+}
+
 void AblaufSeite::fuelleWertung()
 {
     Turnier *t = turnier();
@@ -3820,8 +3899,7 @@ void AblaufSeite::fuelleWertung()
     if (!r)
         return;
     const bool ajs = istAjsRunde(*r);
-    m_klassischeWertung->setVisible(!ajs);
-    m_ajsWertung->setVisible(ajs);
+    zeigeWertungsansicht();
     if (ajs) {
         fuelleAjsStand();
         return;
@@ -3895,6 +3973,22 @@ void AblaufSeite::fuelleWertung()
         fuelleZettel();
 }
 
+QString AblaufSeite::ajsKopfText(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const auto richter = richterDerRunde(v, t, r);
+    const auto &ids = effektiveWertungsrichter(t, r);
+    QStringList kopf{r.ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r.ajs.toleranz)))
+                                         : tr("Toleranz noch nicht gewählt")};
+    for (std::size_t g = 0; g < r.ajs.gruppen.size() && g < r.ajs.regeln.gruppen.size(); ++g) {
+        QStringList wer;
+        for (std::size_t i = 0; i < ids.size(); ++i)
+            if (ajsGruppeVon(r.ajs, ids[i]) == static_cast<int>(g))
+                wer << kennungText(richter, static_cast<int>(i));
+        kopf << tr("Gruppe %1: %2").arg(qs(r.ajs.regeln.gruppen[g]), wer.join(QStringLiteral(", ")));
+    }
+    return kopf.join(QStringLiteral("  ·  "));
+}
+
 void AblaufSeite::fuelleAjsStand()
 {
     const Turnier *t = turnier();
@@ -3904,16 +3998,7 @@ void AblaufSeite::fuelleAjsStand()
     const auto richter = richterDerRunde(*m_k.v, *t, *r);
     const auto &ids = effektiveWertungsrichter(*t, *r);
     const auto &taenze = effektiveTaenze(*t, *r);
-    QStringList kopf{r->ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r->ajs.toleranz)))
-                                         : tr("Toleranz noch nicht gewählt")};
-    for (std::size_t g = 0; g < r->ajs.gruppen.size() && g < r->ajs.regeln.gruppen.size(); ++g) {
-        QStringList wer;
-        for (std::size_t i = 0; i < ids.size(); ++i)
-            if (ajsGruppeVon(r->ajs, ids[i]) == static_cast<int>(g))
-                wer << kennungText(richter, static_cast<int>(i));
-        kopf << tr("Gruppe %1: %2").arg(qs(r->ajs.regeln.gruppen[g]), wer.join(QStringLiteral(", ")));
-    }
-    m_ajsKopf->setText(kopf.join(QStringLiteral("  ·  ")));
+    m_ajsKopf->setText(ajsKopfText(*m_k.v, *t, *r));
 
     m_ajsStand->setRowCount(static_cast<int>(ids.size()));
     m_ajsStand->setColumnCount(static_cast<int>(taenze.size()));

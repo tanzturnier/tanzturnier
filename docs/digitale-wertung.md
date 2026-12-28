@@ -6,7 +6,7 @@ Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/dig
 
 ## Im Turnierfenster
 
-Im Turnierfenster im Reiter **Digis** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Verlassen des Reiters werden sie ausgeblendet. **Digis …** zeigt die gemeldeten Geräte (`digi-app.md`).
+Im Turnierfenster unter **Digis einrichten …** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Schließen des Dialogs werden sie ausgeblendet. **Digis …** zeigt die gemeldeten Geräte (`digi-app.md`).
 
 **PINs freigeben** genügt einmal je Turnier, für die App wie für den Browser. Danach öffnet sich jede Runde von selbst für die eingeteilten Wertungsrichter, sobald der Ablauf bei „Wertungen erfassen“ steht; eine eigene Freigabe oder Sperre je Runde gibt es seit 2026-12-27 nicht mehr. Bei absoluter Wertung (AJS) öffnet sich der erste Tanz, die weiteren gibt **Tanz freigeben** im Takt der Musik frei. Kreuzrunden benötigen Einzelkreuze. Der erste übernommene Bogen markiert die Runde als digital. Bereits manuell ausgefüllte Zettel sind vor Überschreiben geschützt. Die Tabelle zeigt Verbindung, Kontakt, Akku, Tanzfortschritt und erfasste Bögen. **PIN-Freigabe zurücknehmen** beendet die Annahme, auch für schon angemeldete Geräte; die Bögen bleiben erhalten und stehen nach erneuter Freigabe wieder da.
 
@@ -32,7 +32,7 @@ Sobald die Veranstaltung in einer Datei liegt, schreibt der Turnierrechner den D
 - Fehlt nach einem Absturz ein abgesendeter Bogen in der Veranstaltungsdatei, holt das Programm ihn beim Öffnen nach (gleiche Prüfungen wie beim Absenden, Eintrag `nachgeholt`).
 - Veranstaltungswechsel und Öffnen laden den Zustand der Veranstaltung. Speichern lädt nie: erstes Speichern und „Speichern unter“ nehmen Zustand und Protokoll an den Namen mit; vorhandene (auch verwaiste) Begleitdateien am Ziel werden in `*.ersetzt-<zeit>` umbenannt. „In den Papierkorb“ in der Auswahl nimmt den Unterordner mit, bei einzeln liegenden Dateien `.digi` und `.digiprotokoll`.
 - Ohne Datei (neue, noch nie gespeicherte Veranstaltung) bleibt der Zustand im Speicher und wird beim ersten Speichern samt Protokoll angelegt.
-- Eine unlesbare `.digi` wird in `*.defekt-<zeit>` umbenannt, nie überschrieben; der Reiter Digis zeigt den Hinweis.
+- Eine unlesbare `.digi` wird in `*.defekt-<zeit>` umbenannt, nie überschrieben; „Digis einrichten …“ und die Ansicht „Digis“ zeigen den Hinweis.
 - WDSF-Prüfsummen (7.23) stehen in `.digi` nur verschlüsselt, Feld `summen`: je Wertungsrichter ein Block, AES-256-GCM, Schlüssel per PBKDF2-HMAC-SHA-256 (100 000 Runden) aus seiner PIN. Ein veränderter Block wird beim Laden verworfen und gemeldet. Das Protokoll nennt sie nicht mehr. Weil die PINs in derselben Datei stehen, schützt das nicht vor jemandem mit Zugriff auf den Turnierrechner. Ältere Dateien mit Klartext werden weiter gelesen.
 - PINs stehen im Klartext in `.digi` (die WR-PIN-Liste muss jederzeit neu druckbar sein), die Datei wird nur für den Besitzer les- und schreibbar angelegt (unter Windows wirkungslos). Begleitdateien nicht mit der Veranstaltung weitergeben.
 
@@ -90,7 +90,7 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
 
 ## Live-Ansicht und Geräteausfall
 
-Im Turnierfenster unter **Digis** links einen Wertungsrichter wählen. Rechts erscheint sein letzter empfangener Bogen mit Uhrzeit. Ein Entwurf zählt erst nach dem Absenden. Auch bei getrennter Verbindung bleibt der letzte Stand lesbar.
+Im Reiter der laufenden Runde unter **Digis** links einen Wertungsrichter wählen. Rechts erscheint sein letzter empfangener Bogen mit Uhrzeit. Ein Entwurf zählt erst nach dem Absenden. Auch bei getrennter Verbindung bleibt der letzte Stand lesbar.
 
 Das Digi schickt Änderungen sofort. Läuft noch eine Übertragung, folgt direkt danach der neueste vollständige Stand. „Am Rechner gesichert“ bestätigt den Empfang im laufenden Programm. Bei Ausfall auf einem Ersatzgerät mit derselben PIN anmelden und die Übernahme bestätigen. Die alte Sitzung verliert den Schreibzugriff. Vor dem Weiterwerten die letzten Eingaben prüfen, besonders nach einem WLAN-Ausfall.
 
@@ -189,7 +189,7 @@ Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderung
 
 ## Digi-App: Suche und Verbindung
 
-Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt. Er lässt sich im Reiter „Digis“ ausschalten; über http antwortet die Schnittstelle dann 403 `nur_app` (`architektur/digi-kommunikation.md`, 6.3).
+Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt. Er lässt sich in „Digis einrichten …“ ausschalten; über http antwortet die Schnittstelle dann 403 `nur_app` (`architektur/digi-kommunikation.md`, 6.3).
 
 ### Suche
 
