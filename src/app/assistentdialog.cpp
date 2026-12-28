@@ -15,11 +15,9 @@
 
 #include <QCheckBox>
 #include <QClipboard>
-#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
-#include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
@@ -75,51 +73,69 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     rolle->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto *inhalt = new QWidget;
     rolle->setWidget(inhalt);
+    m_rolle = rolle;
     m_inhalt = inhalt;
     aussen->addWidget(rolle, 1);
     auto *l = new QVBoxLayout(inhalt);
-    l->addWidget(absatz(tr("Ein KI-Programm auf diesem Rechner, zum Beispiel Claude Desktop oder die ChatGPT-App, kann Ihnen bei Tanzturnier helfen. Sie fragen dort etwa, warum es im Turnier nicht "
-                           "weitergeht, geben ihm eine Ausschreibung oder beschreiben, wie Ihre Einblendungen aussehen sollen. Vorschläge übernehmen können nur Sie, hier im Programm.")));
+    l->addWidget(absatz(tr("Claude oder ChatGPT auf diesem Rechner kann Ihnen bei Tanzturnier helfen. Sie schreiben dort, was Sie möchten. Der Assistent macht nur Vorschläge: Übernehmen können nur Sie, hier im Programm.")));
     m_an = new QCheckBox(tr("KI-Assistent erlauben"));
     m_an->setObjectName(QStringLiteral("assistentAn"));
     l->addWidget(m_an);
-    l->addWidget(absatz(tr("An den Anbieter des KI-Programms (bei Claude Anthropic, bei ChatGPT OpenAI) gehen über das Internet: Ihre Fragen und das, was der Assistent hier liest. Das sind zum Beispiel Startgruppe, Klasse, "
-                           "Regelwerk, Beginn und Runde der Turniere, der Zeitplan, die Größe der Flächen, die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage.")));
-    l->addWidget(absatz(tr("Hier bleiben Namen, Startnummern, Vereine, Wertungen und Plätze. Vorschaubilder zeigen erfundene Namen. Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen: "
-                           "Schreiben Sie dort keine Namen hinein, und löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie einfügen.")));
-    l->addWidget(absatz(tr("Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab."), Farbrolle::Gedaempft));
+    l->addWidget(absatz(tr("Was Sie dort schreiben und was der Assistent hier nachsieht, geht über das Internet an den Anbieter des KI-Programms. Namen, Startnummern, Wertungen und Plätze gibt Tanzturnier nicht heraus. "
+                           "Schreiben Sie dort auch selbst keine Namen hinein.")));
+    auto *mehr = new QToolButton;
+    mehr->setObjectName(QStringLiteral("assistentMehr"));
+    mehr->setText(tr("Mehr zu Datenschutz und Kosten"));
+    mehr->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mehr->setArrowType(Qt::RightArrow);
+    mehr->setAutoRaise(true);
+    mehr->setCheckable(true);
+    l->addWidget(mehr, 0, Qt::AlignLeft);
+    auto *genauer = new QWidget;
+    genauer->setObjectName(QStringLiteral("assistentGenauer"));
+    auto *g = new QVBoxLayout(genauer);
+    g->setContentsMargins(20, 0, 0, 0);
+    g->addWidget(absatz(tr("Der Anbieter ist bei Claude Anthropic, bei ChatGPT OpenAI. Der Assistent liest zum Beispiel Startgruppe, Klasse, Regelwerk, Beginn und Runde der Turniere, den Zeitplan, die Größe der Flächen, "
+                           "die Zahl der Paare und Zettel, Meldungen des Programms ohne Namen und die Farben einer Vorlage. Vereinsnamen sieht er nur, wenn sie in einem Logo stehen und Sie ihm die Logos zeigen. "
+                           "Vorschaubilder zeigen erfundene Namen.")));
+    g->addWidget(absatz(tr("Was Sie selbst in das KI-Programm tippen, kann Tanzturnier nicht schützen. Löschen Sie Namen, Telefonnummern und E-Mail-Adressen aus einer Ausschreibung, bevor Sie sie dort einfügen.")));
+    g->addWidget(absatz(tr("Wertungen, Auslosung und Ergebnisse kann der Assistent nie ändern. Tanzturnier berechnet nichts dafür; ob das KI-Programm etwas kostet, hängt von Ihrem Konto dort ab.")));
+    genauer->hide();
+    l->addWidget(genauer);
+    connect(mehr, &QToolButton::toggled, this, [this, mehr, genauer](bool auf) {
+        mehr->setArrowType(auf ? Qt::DownArrow : Qt::RightArrow);
+        genauer->setVisible(auf);
+        passeHoeheAn();
+    });
 
-    auto *bereiche = new QGroupBox(tr("1. Wobei darf er helfen?"));
+    auto *bereiche = new QGroupBox(tr("1. Was soll er für Sie tun?"));
     m_bereiche = bereiche;
-    auto *f = new QFormLayout(bereiche);
-    m_hilfe = new QComboBox;
-    m_hilfe->setObjectName(QStringLiteral("assistentHilfe"));
-    m_hilfe->addItem(tr("nicht"), static_cast<int>(Assistentstufe::Aus));
-    m_hilfe->addItem(tr("nur ansehen und erklären"), static_cast<int>(Assistentstufe::Lesen));
-    m_hilfe->setToolTip(tr("Er liest die Anleitung und den Stand der Turniere und erklärt, was zu tun ist. Ändern kann er dabei nichts."));
-    f->addRow(tr("Fragen zur Bedienung und zum Stand:"), m_hilfe);
-    m_hilfeAus = absatz(tr("So kann er nicht nachsehen, warum es im Turnier nicht weitergeht. Wählen Sie dafür „nur ansehen und erklären“."), Farbrolle::Wartet);
-    m_hilfeAus->setObjectName(QStringLiteral("assistentHilfeAus"));
-    f->addRow(QString(), m_hilfeAus);
-    m_vorbereitung = new QComboBox;
-    m_vorbereitung->setObjectName(QStringLiteral("assistentVorbereitung"));
-    m_vorbereitung->addItem(tr("nicht"), static_cast<int>(Assistentstufe::Aus));
-    m_vorbereitung->addItem(tr("nur ansehen und erklären"), static_cast<int>(Assistentstufe::Lesen));
-    m_vorbereitung->addItem(tr("ansehen und Vorschläge machen"), static_cast<int>(Assistentstufe::Vorschlagen));
-    m_vorbereitung->setToolTip(tr("Er macht aus einer Ausschreibung einen Vorschlag für Turniere, Flächen und Zeitplan. Vorhandene Turniere ändert er nicht, Meldungen und Personen sieht er nicht."));
-    f->addRow(tr("Turniere und Zeitplan vorbereiten:"), m_vorbereitung);
-    m_vorbereitungInfo = absatz(QString(), Farbrolle::Wartet);
-    m_vorbereitungInfo->setObjectName(QStringLiteral("assistentVorbereitungInfo"));
-    f->addRow(QString(), m_vorbereitungInfo);
-    m_video = new QComboBox;
-    m_video->setObjectName(QStringLiteral("assistentVideo"));
-    m_video->addItem(tr("nicht"), static_cast<int>(Assistentstufe::Aus));
-    m_video->addItem(tr("nur ansehen und erklären"), static_cast<int>(Assistentstufe::Lesen));
-    m_video->addItem(tr("ansehen und Vorschläge machen"), static_cast<int>(Assistentstufe::Vorschlagen));
-    f->addRow(tr("Videoeinblendungen:"), m_video);
-    m_bilder = new QCheckBox(tr("Logos und Bilder der Vorlagen zeigen"));
-    m_bilder->setToolTip(tr("Ohne den Haken sieht er graue Felder. Steht im Logo ein Vereinsname, geht er mit dem Haken hinaus."));
-    f->addRow(QString(), m_bilder);
+    auto *f = new QVBoxLayout(bereiche);
+    const auto aufgabe = [f](const QString &titel, const char *name, const QString &erklaerung) {
+        auto *c = new QCheckBox(titel);
+        c->setObjectName(QLatin1String(name));
+        c->setAccessibleDescription(erklaerung);
+        f->addWidget(c);
+        auto *t = absatz(erklaerung, Farbrolle::Gedaempft);
+        t->setContentsMargins(24, 0, 0, 6);
+        f->addWidget(t);
+        return c;
+    };
+    m_hilfe = aufgabe(tr("Fragen beantworten"), "assistentHilfe", tr("Zum Beispiel: „Warum kann ich die Runde nicht starten?“ Er liest dafür die Anleitung und den Stand der Turniere."));
+    m_vorbereitung = aufgabe(tr("Turniere und Zeitplan vorschlagen"), "assistentVorbereitung",
+                             tr("Sie kopieren den Text der Ausschreibung ohne Namen in das KI-Programm. Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort; dann hilft er nur beim Zeitplan."));
+    m_video = aufgabe(tr("Videoeinblendungen gestalten"), "assistentVideo",
+                      tr("Er entwirft neue Vorlagen mit Farben, Schriften und Anordnung. Zum Beispiel: „Mach mir eine Vorlage in Rot und Weiß, Logo rechts.“"));
+    m_bilder = new QCheckBox(tr("Er darf dabei unsere Logos und Bilder sehen (sie gehen dann ins Internet)"));
+    m_bilder->setObjectName(QStringLiteral("assistentBilder"));
+    m_bilder->setToolTip(tr("Damit kann er die Farben auf Ihr Logo abstimmen."));
+    auto *b = new QHBoxLayout;
+    b->setContentsMargins(24, 0, 0, 0);
+    b->addWidget(m_bilder);
+    f->addLayout(b);
+    auto *ohne = absatz(tr("Nicht nötig: Er kann das Logo auch so anordnen, sieht dann aber nur ein graues Feld."), Farbrolle::Gedaempft);
+    ohne->setContentsMargins(48, 0, 0, 0);
+    f->addWidget(ohne);
     l->addWidget(bereiche);
 
     auto *einrichten = new QGroupBox(tr("2. KI-Programm verbinden (einmalig)"));
@@ -128,44 +144,44 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
     m_ort = absatz(QString(), Farbrolle::Wartet);
     e->addWidget(m_ort);
     m_claude = absatz(QString());
-    e->addWidget(m_claude);
-    auto *knoepfe = new QHBoxLayout;
     m_verbinden = new QPushButton(tr("Mit Claude Desktop verbinden …"));
     m_verbinden->setObjectName(QStringLiteral("assistentVerbinden"));
     m_entfernen = new QPushButton(tr("Aus Claude Desktop entfernen"));
-    auto *andere = new QPushButton(tr("Anderes KI-Programm"));
+    auto *andere = new QPushButton(tr("Angaben kopieren"));
     auto *menue = new QMenu(andere);
     const QString programm = einrichtung::programmort().pfad;
     menue->addAction(tr("Befehl für Claude Code kopieren"), this, [this, programm] {
         QGuiApplication::clipboard()->setText(einrichtung::claudeCodeBefehl(programm));
-        m_claude->setText(tr("Der Befehl für Claude Code liegt in der Zwischenablage. Fügen Sie ihn im Terminal ein."));
+        m_andere->setText(tr("Der Befehl für Claude Code liegt in der Zwischenablage. Fügen Sie ihn im Terminal ein."));
     });
     menue->addAction(tr("Angaben für andere Programme kopieren"), this, [this, programm] {
         QGuiApplication::clipboard()->setText(einrichtung::eintragstext(programm));
-        m_claude->setText(tr("Die Angaben liegen in der Zwischenablage. Fügen Sie sie in Ihrem KI-Programm dort ein, wo es nach einem lokalen „MCP-Server“ fragt."));
+        m_andere->setText(tr("Die Angaben liegen in der Zwischenablage. Fügen Sie sie in Ihrem KI-Programm dort ein, wo es nach einem lokalen „MCP-Server“ fragt."));
     });
     andere->setMenu(menue);
-    knoepfe->addWidget(m_verbinden);
-    knoepfe->addWidget(m_entfernen);
-    knoepfe->addStretch(1);
-    e->addLayout(knoepfe);
+    // Je Programm eine Zeile: links der Stand, rechts der Knopf.
+    const auto zeile = [e](QLabel *text, std::initializer_list<QPushButton *> knoepfe) {
+        auto *z = new QHBoxLayout;
+        z->addWidget(text, 1);
+        for (QPushButton *k : knoepfe)
+            z->addWidget(k);
+        e->addLayout(z);
+    };
+    zeile(m_claude, {m_verbinden, m_entfernen});
     m_chatgpt = absatz(QString());
     m_chatgpt->setObjectName(QStringLiteral("assistentChatgptText"));
     m_chatgpt->setTextInteractionFlags(Qt::TextSelectableByMouse); // darin kann der Befehl zum Abschreiben stehen
-    e->addWidget(m_chatgpt);
-    auto *knoepfe2 = new QHBoxLayout;
     m_verbindenChatgpt = new QPushButton(tr("Mit ChatGPT verbinden …"));
     m_verbindenChatgpt->setObjectName(QStringLiteral("assistentVerbindenChatgpt"));
     m_entfernenChatgpt = new QPushButton(tr("Aus ChatGPT entfernen"));
     m_entfernenChatgpt->setObjectName(QStringLiteral("assistentEntfernenChatgpt"));
-    knoepfe2->addWidget(m_verbindenChatgpt);
-    knoepfe2->addWidget(m_entfernenChatgpt);
-    knoepfe2->addWidget(andere);
-    knoepfe2->addStretch(1);
-    e->addLayout(knoepfe2);
+    zeile(m_chatgpt, {m_verbindenChatgpt, m_entfernenChatgpt});
+    m_andere = absatz(tr("Ein anderes KI-Programm, etwa Claude Code"));
+    zeile(m_andere, {andere});
     l->addWidget(einrichten);
 
-    auto *stand = new QGroupBox(tr("3. Verbindung"));
+    auto *stand = new QGroupBox(tr("3. Loslegen"));
+    m_loslegen = stand;
     auto *s = new QVBoxLayout(stand);
     m_stand = absatz(QString());
     m_stand->setObjectName(QStringLiteral("assistentStand"));
@@ -189,9 +205,9 @@ AssistentDialog::AssistentDialog(AssistentAnbindung &a, QWidget *eltern) : QDial
 
     connect(m_an, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
     connect(m_bilder, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
-    connect(m_hilfe, &QComboBox::activated, this, &AssistentDialog::uebernimm);
-    connect(m_vorbereitung, &QComboBox::activated, this, &AssistentDialog::uebernimm);
-    connect(m_video, &QComboBox::activated, this, &AssistentDialog::uebernimm);
+    connect(m_hilfe, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
+    connect(m_vorbereitung, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
+    connect(m_video, &QCheckBox::toggled, this, &AssistentDialog::uebernimm);
     connect(m_verbinden, &QPushButton::clicked, this, &AssistentDialog::verbindeClaude);
     connect(m_entfernen, &QPushButton::clicked, this, &AssistentDialog::entferneClaude);
     connect(m_verbindenChatgpt, &QPushButton::clicked, this, &AssistentDialog::verbindeChatgpt);
@@ -207,17 +223,12 @@ void AssistentDialog::aktualisiere()
     const Assistentrechte r = m_a.rechte();
     m_an->setChecked(r.an);
     m_bilder->setChecked(r.bilder);
-    m_video->setCurrentIndex(std::max(0, m_video->findData(static_cast<int>(r.video))));
-    m_hilfe->setCurrentIndex(std::max(0, m_hilfe->findData(static_cast<int>(r.hilfe))));
-    m_vorbereitung->setCurrentIndex(std::max(0, m_vorbereitung->findData(static_cast<int>(r.vorbereitung))));
-    m_hilfeAus->setVisible(r.an && r.hilfe == Assistentstufe::Aus);
-    const bool bestellen = r.vorbereitung == Assistentstufe::Vorschlagen;
-    m_vorbereitungInfo->setVisible(r.an);
-    m_vorbereitungInfo->setText(bestellen ? tr("Turniere, die schon in der ESV des DTV stehen, laden Sie bitte von dort. Der Assistent hilft dann beim Zeitplan.")
-                                          : tr("So kann er aus einer Ausschreibung keine Turniere vorschlagen. Wählen Sie dafür „ansehen und Vorschläge machen“."));
-    setzeTextrolle(m_vorbereitungInfo, bestellen ? Farbrolle::Gedaempft : Farbrolle::Wartet);
-    m_bereiche->setEnabled(r.an);
-    m_einrichtung->setEnabled(r.an);
+    m_hilfe->setChecked(r.hilfe >= Assistentstufe::Lesen);
+    m_vorbereitung->setChecked(r.vorbereitung >= Assistentstufe::Vorschlagen);
+    m_video->setChecked(r.video >= Assistentstufe::Vorschlagen);
+    m_bereiche->setVisible(r.an);
+    m_einrichtung->setVisible(r.an);
+    m_loslegen->setVisible(r.an);
     m_bilder->setEnabled(r.video != Assistentstufe::Aus);
 
     const auto ort = einrichtung::programmort();
@@ -242,70 +253,68 @@ void AssistentDialog::aktualisiere()
         chatgptUnlesbar |= x == einrichtung::Eintrag::Unlesbar;
         chatgptFremd |= x == einrichtung::Eintrag::Fremdform;
     }
-    // Welches der beiden verbunden ist, lässt sich nicht sagen: Dann bleibt der Hinweis zum Neustart.
-    const bool verbunden = r.an && !chatgptDrin && !m_a.zugang().verbundene().isEmpty();
 #if defined(Q_OS_WIN)
-    const QString beenden = tr("Das Schließen des Fensters genügt nicht: Klicken Sie unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude und beenden Sie es dort.");
+    const QString claudeEnde = tr("Beenden Sie Claude ganz: unten rechts neben der Uhr mit der rechten Maustaste auf das Symbol von Claude klicken und dort beenden.");
 #elif defined(Q_OS_MACOS)
-    const QString beenden = tr("Das Schließen des Fensters genügt nicht: Drücken Sie in Claude die Tasten Befehl und Q.");
+    const QString claudeEnde = tr("Beenden Sie Claude ganz: in Claude die Tasten Befehl und Q drücken.");
 #else
-    const QString beenden = tr("Das Schließen des Fensters genügt nicht, wenn Claude im Hintergrund weiterläuft: Beenden Sie es über sein Menü.");
+    const QString claudeEnde = tr("Beenden Sie Claude ganz, über das Menü von Claude. Nur das Fenster zu schließen genügt oft nicht.");
 #endif
     m_claude->setText(dateien.isEmpty() ? tr("Claude Desktop ist auf diesem Rechner nicht eingerichtet. Installieren Sie es von claude.ai/download, starten Sie es einmal und öffnen Sie dann dieses Fenster neu.")
                       : unlesbar        ? tr("Die Einstellungsdatei von Claude Desktop ist nicht lesbar. Tanzturnier ändert sie deshalb nicht.")
-                      : drin && verbunden ? tr("Claude Desktop ist eingerichtet. Nach jedem Neustart von Tanzturnier werden Sie einmal gefragt, ob es sich verbinden darf.")
-                      : drin            ? tr("Claude Desktop kennt Tanzturnier jetzt. Starten Sie es neu, dann fragt Tanzturnier nach, ob Sie die Verbindung zulassen.") + QLatin1Char(' ') + beenden
+                      : drin            ? tr("Claude Desktop ist eingerichtet.")
                       : woanders        ? tr("Claude Desktop kennt Tanzturnier noch von einem anderen Ort. Verbinden Sie es neu.")
-                                        : tr("Claude Desktop ist installiert, kennt Tanzturnier aber noch nicht."));
+                                        : tr("Claude Desktop ist noch nicht verbunden."));
     m_verbinden->setEnabled(!dateien.isEmpty() && !unlesbar && !drin && ort.hinweis.isEmpty());
+    m_verbinden->setVisible(!drin);
     m_entfernen->setVisible(irgendwo);
     // Tasten und „ganz beenden“ laut learn.chatgpt.com/docs/reference/commands und …/enterprise/manage-app-updates.
 #if defined(Q_OS_MACOS)
-    const QString neustart = tr("Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Befehl und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.");
+    const QString chatgptEnde = tr("Beenden Sie die ChatGPT-App ganz: dort die Tasten Befehl und Q drücken.");
 #else
-    const QString neustart = tr("Beenden Sie die ChatGPT-App nach dem Verbinden einmal ganz, mit den Tasten Strg und Q, und öffnen Sie sie neu. Nur das Fenster zu schließen genügt oft nicht.");
+    const QString chatgptEnde = tr("Beenden Sie die ChatGPT-App ganz: dort die Tasten Strg und Q drücken.");
 #endif
-    const QString nurApp = tr("Das geht nur mit der ChatGPT-App auf diesem Rechner, nicht mit ChatGPT im Browser oder auf dem Handy.");
+    const QString nurApp = tr("Es muss die App auf diesem Rechner sein, nicht ChatGPT im Browser oder auf dem Handy.");
     m_chatgpt->setText(chatgpt.isEmpty() ? tr("ChatGPT ist auf diesem Rechner nicht eingerichtet. Installieren Sie die App von chatgpt.com/download, melden Sie sich dort an und öffnen Sie dann dieses Fenster neu.") + QLatin1Char(' ') + nurApp
                        : chatgptUnlesbar ? tr("Die Einstellungsdatei von ChatGPT ist nicht lesbar oder enthält einen Schreibfehler. Tanzturnier ändert sie deshalb nicht.")
                        : chatgptFremd    ? tr("Die Einstellungsdatei von ChatGPT ist so geschrieben, dass Tanzturnier sie nicht sicher ändern kann. Tragen Sie es in der ChatGPT-App selbst ein, dort unter „Settings“, „MCP servers“, „Add server“: "
                                               "Name „tanzturnier“, Art „STDIO“, Argument „%1“, Befehl:\n%2").arg(QLatin1String(assistent::kSchalter), QDir::toNativeSeparators(ort.pfad))
-                       : chatgptDrin     ? tr("ChatGPT kennt Tanzturnier.") + QLatin1Char(' ') + neustart + QLatin1Char(' ') + nurApp
+                       : chatgptDrin     ? tr("ChatGPT ist eingerichtet.")
                        : chatgptAnders   ? tr("ChatGPT kennt Tanzturnier, aber der Eintrag ist abgeschaltet oder gehört zu einem anderen Ort. Verbinden Sie es neu.")
-                                         : tr("ChatGPT kennt Tanzturnier noch nicht.") + QLatin1Char(' ') + nurApp);
+                                         : tr("ChatGPT ist noch nicht verbunden.") + QLatin1Char(' ') + nurApp);
     m_verbindenChatgpt->setEnabled(!chatgpt.isEmpty() && !chatgptUnlesbar && !chatgptFremd && !chatgptDrin && ort.hinweis.isEmpty());
+    m_verbindenChatgpt->setVisible(!chatgptDrin);
     m_entfernenChatgpt->setVisible(chatgptIrgendwo);
 
     const QStringList da = m_a.zugang().verbundene();
     const bool gesperrt = r.an && m_a.zugang().gesperrt();
     Farbrolle rolle = Farbrolle::Keine;
     QString t;
-    if (!r.an) {
-        t = tr("Der KI-Assistent ist aus. Es ist keine Verbindung möglich.");
-        rolle = Farbrolle::Gedaempft;
-    } else if (gesperrt) {
+    if (gesperrt) {
         t = tr("Sie haben eine Verbindung abgelehnt oder getrennt. Bis Sie es wieder erlauben, kommt keine neue Rückfrage.");
         rolle = Farbrolle::Wartet;
     } else if (!m_a.zugang().anfragen().isEmpty()) {
         t = tr("Ein KI-Programm wartet auf Ihre Antwort. Die Rückfrage steht in einem eigenen Fenster.");
         rolle = Farbrolle::Wartet;
     } else if (!da.isEmpty()) {
-        t = tr("Verbunden: %1").arg(da.join(QStringLiteral(", ")));
+        t = tr("Verbunden: %1").arg(da.join(QStringLiteral(", "))) + QLatin1Char('\n');
         if (!m_a.veranstaltungOffen())
-            t += QLatin1Char('\n') + tr("Öffnen Sie jetzt die Veranstaltung, um die es geht.");
-        if (m_a.veranstaltungOffen() && r.hilfe != Assistentstufe::Aus)
-            t += QLatin1Char('\n') + tr("Fragen Sie dort zum Beispiel: „Warum kann ich in Tanzturnier die Runde nicht starten?“");
-        if (m_a.veranstaltungOffen() && r.vorbereitung == Assistentstufe::Vorschlagen)
-            t += QLatin1Char('\n') + tr("Für die Vorbereitung fügen Sie dort Ihre Ausschreibung ohne Namen und Telefonnummern ein und schreiben dazu: „Leg daraus in Tanzturnier die Turniere und einen Zeitplan an.“ "
-                                         "Sagen Sie auch, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Der Vorschlag erscheint unter „Hilfe → Vorschläge des Assistenten …“.");
-        if (m_a.veranstaltungOffen() && r.video == Assistentstufe::Vorschlagen)
-            t += QLatin1Char('\n') + tr("Eine Videovorlage bestellen Sie zum Beispiel so: „Mach mir eine Videovorlage für Tanzturnier. Unsere Farben sind Rot und Weiß, Logo rechts, Name größer.“ Der fertige Vorschlag erscheint hier in "
-                                         "Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“ und in der Leiste unten.");
+            t += tr("Öffnen Sie jetzt die Veranstaltung, um die es geht.");
+        else if (!m_hilfe->isChecked() && !m_vorbereitung->isChecked() && !m_video->isChecked())
+            t += tr("Setzen Sie oben bei 1. mindestens einen Haken, sonst kann der Assistent nichts für Sie tun.");
+        else
+            t += tr("Schreiben Sie jetzt im KI-Programm, was Sie möchten, und nennen Sie dabei „Tanzturnier“.");
+        if (m_a.veranstaltungOffen() && m_vorbereitung->isChecked())
+            t += QLatin1Char('\n') + tr("Zur Ausschreibung schreiben Sie dazu, mit wie vielen Paaren Sie je Turnier rechnen; eine Schätzung genügt. Löschen Sie vorher Namen und Telefonnummern.");
+        if (m_a.veranstaltungOffen() && (m_vorbereitung->isChecked() || m_video->isChecked()))
+            t += QLatin1Char('\n') + tr("Seine Vorschläge finden Sie hier in Tanzturnier unter „Hilfe → Vorschläge des Assistenten …“.");
         rolle = Farbrolle::Erfolg;
     } else if (!drin && !chatgptDrin && !(dateien.isEmpty() && chatgpt.isEmpty())) {
         t = tr("Noch nicht verbunden. Zuerst Schritt 2: das KI-Programm verbinden.");
     } else {
-        t = tr("Noch nicht verbunden. Tanzturnier wartet auf das KI-Programm. Tut sich nichts, beenden Sie das KI-Programm ganz und starten Sie es neu.");
+        const QString ende = drin == chatgptDrin ? tr("Beenden Sie das KI-Programm ganz. Nur das Fenster zu schließen genügt oft nicht.") : drin ? claudeEnde : chatgptEnde;
+        t = tr("Fast fertig. So geht es weiter:") + QStringLiteral("\n1. ") + ende + QStringLiteral("\n2. ") + tr("Öffnen Sie es wieder.") + QStringLiteral("\n3. ")
+            + tr("Tanzturnier fragt, ob es sich verbinden darf. Klicken Sie auf „Zulassen“. Kommt keine Frage, schreiben Sie im KI-Programm etwas zu Tanzturnier.");
     }
     m_stand->setText(t);
     setzeTextrolle(m_stand, rolle);
@@ -328,7 +337,7 @@ int AssistentDialog::wunschhoehe() const
 {
     m_inhalt->layout()->activate();
     layout()->activate();
-    const int h = m_inhalt->layout()->totalHeightForWidth(width()) + m_unten->sizeHint().height() + 11;
+    const int h = m_inhalt->layout()->totalHeightForWidth(width()) + m_unten->sizeHint().height() + 11 + layout()->spacing();
     const int platz = screen() ? screen()->availableGeometry().height() - 60 : h; // Titelleiste
     return std::min(h, std::max(400, platz));
 }
@@ -354,11 +363,22 @@ void AssistentDialog::uebernimm()
     Assistentrechte r = m_a.rechte();
     r.an = m_an->isChecked();
     r.bilder = m_bilder->isChecked();
-    r.video = static_cast<Assistentstufe>(m_video->currentData().toInt());
-    r.vorbereitung = static_cast<Assistentstufe>(m_vorbereitung->currentData().toInt());
-    r.hilfe = static_cast<Assistentstufe>(m_hilfe->currentData().toInt());
+    // Nur was der Anwender umgestellt hat: Kein anderer Haken darf eine Stufe nebenbei anheben.
+    const auto stufe = [](Assistentstufe &x, const QCheckBox *c, Assistentstufe an) {
+        if (c->isChecked() != (x >= an))
+            x = c->isChecked() ? an : Assistentstufe::Aus;
+    };
+    stufe(r.hilfe, m_hilfe, Assistentstufe::Lesen);
+    stufe(r.vorbereitung, m_vorbereitung, Assistentstufe::Vorschlagen);
+    stufe(r.video, m_video, Assistentstufe::Vorschlagen);
     if (QString f; !m_a.setzeRechte(r, true, &f))
         Systemmeldung::warning(this, tr("KI-Assistent"), f);
+}
+
+// Auf kleinen Bildschirmen läge der nächste Schritt sonst unter dem Rand.
+void AssistentDialog::zeigeSchritt3()
+{
+    QTimer::singleShot(0, this, [this] { m_rolle->ensureWidgetVisible(m_loslegen); });
 }
 
 void AssistentDialog::verbindeClaude()
@@ -378,6 +398,7 @@ void AssistentDialog::verbindeClaude()
             break;
         }
     aktualisiere();
+    zeigeSchritt3();
 }
 
 void AssistentDialog::entferneClaude()
@@ -408,6 +429,7 @@ void AssistentDialog::verbindeChatgpt()
             break;
         }
     aktualisiere();
+    zeigeSchritt3();
 }
 
 void AssistentDialog::entferneChatgpt()

@@ -38,6 +38,7 @@
 #include <QTemporaryDir>
 #include <QPointer>
 #include <QTimer>
+#include <QToolButton>
 
 #include <cmath>
 #include <filesystem>
@@ -1049,17 +1050,45 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
     sage(!a.zugang().laeuft(), QStringLiteral("Fenster öffnen schaltet nichts ein"));
     Assistentrechte an;
     an.an = true;
-    auto *hinweis = e->findChild<QLabel *>(QStringLiteral("assistentHilfeAus"));
-    const bool schonDa = hinweis && hinweis->isVisible();
+    const auto haken = [e](const char *n) { return e->findChild<QCheckBox *>(QLatin1String(n)); };
+    QCheckBox *hilfe = haken("assistentHilfe"), *vorb = haken("assistentVorbereitung"), *video = haken("assistentVideo");
+    const bool schonDa = hilfe->isVisible();
     a.setzeRechte(an, false, &fehler);
     lasseLaufen(50);
     bild(e, "assistent-vorgabe");
-    const bool ohne = hinweis && hinweis->isVisible();
+    sage(!schonDa && hilfe->isVisible() && !hilfe->isChecked() && !vorb->isChecked() && video->isChecked(), QStringLiteral("Dialog zeigt die Aufgaben erst nach dem Einschalten, nur Video angehakt"));
     an.hilfe = Assistentstufe::Lesen;
     sage(a.setzeRechte(an, false, &fehler) && a.zugang().laeuft(), QStringLiteral("einschalten öffnet den Zugang %1").arg(fehler));
     lasseLaufen(50);
     bild(e, "assistent-an");
-    sage(!schonDa && ohne && !hinweis->isVisible(), QStringLiteral("eingeschaltet ohne Hilfe: Der Dialog sagt, was fehlt"));
+    {
+        QSettings q; // Klicks speichern: danach wie vorher
+        q.beginGroup(QStringLiteral("assistent"));
+        QMap<QString, QVariant> vorher;
+        for (const QString &k : q.childKeys())
+            vorher[k] = q.value(k);
+        Assistentrechte nurLesen = an;
+        nurLesen.video = Assistentstufe::Lesen;
+        a.setzeRechte(nurLesen, false);
+        vorb->click();
+        const bool einzeln = a.rechte().vorbereitung == Assistentstufe::Vorschlagen && a.rechte().video == Assistentstufe::Lesen && a.rechte().hilfe == Assistentstufe::Lesen;
+        hilfe->click();
+        video->click();
+        const bool beide = a.rechte().hilfe == Assistentstufe::Aus && a.rechte().video == Assistentstufe::Vorschlagen;
+        nurLesen.speichern();
+        const bool alt = Assistentrechte::laden().video == Assistentstufe::Aus;
+        q.remove(QString());
+        for (auto it = vorher.cbegin(); it != vorher.cend(); ++it)
+            q.setValue(it.key(), it.value());
+        q.sync();
+        sage(einzeln && beide && alt, QStringLiteral("jeder Haken ändert nur sein Recht, altes „nur ansehen“ wird aus"));
+        auto *mehr = e->findChild<QToolButton *>(QStringLiteral("assistentMehr"));
+        mehr->click();
+        lasseLaufen(50);
+        bild(e, "assistent-genauer");
+        mehr->click();
+        a.setzeRechte(an, false);
+    }
     einrichtung::trageEin(claude + QStringLiteral("/claude_desktop_config.json"), einrichtung::programmort().pfad, nullptr, &fehler);
     a.setzeRechte(an, false);
     lasseLaufen(50);
