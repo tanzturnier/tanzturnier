@@ -324,7 +324,7 @@ static std::string digiWertText(const Runde &r, int wert, bool lift = false)
 {
     if (istPlatzierungsrunde(r))
         return platzwertText(lift ? -1 : wert);
-    return lift ? kreuzText(wert > 0) + " " + platzwertText(-1) : kreuzText(wert > 0);
+    return lift ? platzwertText(-1) : kreuzText(wert > 0);
 }
 
 static std::string digiAjsText(int wert1, int wert2)
@@ -2584,6 +2584,11 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     std::vector<std::vector<int>> lifts = it != m_boegen.end() ? it->second.lifts : std::vector<std::vector<int>>{};
     if (!leseLifts(*f, anfrage, &lifts))
         return fehlerAntwort(422, "werte_ungueltig", QSATZ("Ungültiger Wert."));
+    // „L“ steht an der Stelle des Kreuzes (F I 6.7.2: „so gibt er in seiner Wertung ein L“).
+    for (std::size_t i = 0; i < werte.size(); ++i)
+        for (int nr : liftsImTanz(lifts, i))
+            if (const int s = spalte(f->startnummern, nr); s >= 0)
+                werte[i][static_cast<std::size_t>(s)] = 0;
     // Endrunde: Wer den Tanz nicht mehr tanzt (F I 6.7.5) oder ein „L“ hat (6.7.2), bekommt keinen Platz; die übrigen teilen sich 1 bis n.
     std::vector<int> paareImTanz(werte.size(), static_cast<int>(f->startnummern.size()));
     if (istEndrunde(*f))

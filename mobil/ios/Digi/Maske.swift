@@ -109,7 +109,7 @@ final class Maske: UIView {
         var x: [Any?] = [w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, platz, dunkel, e.schrift, schriftmass, w.warnung.map(t), w.wr?.kennung, w.wr?.name, w.veranstaltung]
         x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, r?.merkpunkte, r?.paarMelden, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
         x += [w.restBisRueckkehr != nil, w.hatNaechste, w.meldung.map(t), w.pin.isEmpty]
-        x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift]
+        x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn]
         if r?.istPlaetze == true { x.append(b?.lifts) }
         let taenze = r?.taenze.map { "\($0.name)|\($0.nameEn)|\($0.gruppen)|\($0.ausgefallen.sorted())|\($0.stand ?? -1)" } ?? []
         return (x.map { $0.map { "\($0)" } ?? "-" } + taenze).joined(separator: "\n")
@@ -551,12 +551,9 @@ final class Maske: UIView {
             inhalt.dazu(raster, alle.count > 1 ? 0 : s.e(0.5)) // ohne Band braucht das Raster Abstand nach oben
         }
         if r.merkpunkte { leise(t("merkpunkte")) }
-        if r.lift { liftknopf() }
         if r.paarMelden { inhalt.dazu(Zeile([.init(v: knopf(t("paarFehlt"), .normal) { [w] in w.paarFehlt() }, breite: .wunsch)]), s.e(0.6)) }
         navigation(r, zaehlleiste(r, i), seiten)
     }
-
-    private func liftknopf() { inhalt.dazu(Zeile([.init(v: knopf(t("liftWerten"), .normal) { [w] in w.liftWerten() }, breite: .wunsch)]), s.e(0.6)) }
 
     /// Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz).
     private func zaehlleiste(_ r: Runde, _ i: Int) -> UIView {
@@ -621,6 +618,13 @@ final class Maske: UIView {
                 inhalt.dazu(trennlinie())
                 continue
             }
+            if w.liftAn {
+                let k = feld(Grad.text, 3.6, t("lift")) { [w] in w.lift(nr) }
+                k.hilfe = t("liftTaste", nr)
+                k.waehle(lifts.contains(nr))
+                inhalt.dazu(Zeile([.init(v: nummer, breite: .fest(breite)), .init(v: k, breite: .teil(1))]), -1)
+                continue
+            }
             if lifts.contains(nr) {
                 let zeile = Zeile([.init(v: nummer, breite: .fest(breite)), .init(v: text(t("liftZeile"), Grad.text, s.tinte, true), breite: .teil(1))])
                 zeile.mindesthoehe = s.e(3.5)
@@ -662,7 +666,6 @@ final class Maske: UIView {
         }
         inhalt.dazu(trennlinie(), -1)
         if r.merkpunkte { leise(t("merkpunkte")) }
-        if r.lift { liftknopf() }
         let zaehler = Zeile([.init(v: zaehler { [unowned self] in
             let st = stand()
             return Zaehler(text: st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n), farbe: st.ok ? s.gut : st.doppelt.isEmpty ? s.tinte : s.fehler, klein: st.doppelt.map { t("platzDoppelt", $0) }.joined(separator: ", "))
@@ -708,14 +711,24 @@ final class Maske: UIView {
         k.beschrifte(t("tanzBestaetigen"), klein: ziel.map { name(r.taenze[$0]) } ?? t("abschluss"))
         k.accessibilityLabel = t("tanzBestaetigen")
         immer.append { [w] in k.frei(w.kannBestaetigen) }
-        fussknoepfe(zurueck, k, leiste)
+        guard r.lift else { fussknoepfe(zurueck, k, leiste); return }
+        // „L“ bleibt in der Fußzeile, auch bei vielen Gruppen. Nach dem Tipp darauf wird das nächste angetippte Paar damit gewertet.
+        let l = knopf("L", w.liftAn ? .haupt : .normal) { [w] in w.liftWerten() }
+        l.accessibilityLabel = t("liftWerten")
+        if w.liftAn { l.accessibilityTraits.insert(.selected) }
+        if !w.liftAn { fussknoepfe(zurueck, k, leiste, l); return }
+        let hinweis = Spalte([text(t("liftHinweis"), Grad.text, s.tinte, true)])
+        hinweis.rand = UIEdgeInsets(top: s.r(1), left: s.r(2), bottom: 0, right: s.r(2))
+        fussknoepfe(zurueck, k, hinweis, l)
     }
 
     /// Handy quer: `darueber` steht links neben den Knöpfen, sonst darüber.
-    private func fussknoepfe(_ links: UIView?, _ rechts: Knopf, _ darueber: UIView? = nil) {
+    private func fussknoepfe(_ links: UIView?, _ rechts: Knopf, _ darueber: UIView? = nil, _ dazwischen: Knopf? = nil) {
         (links as? Knopf)?.mindestbreite = s.e(4)
         rechts.mindestbreite = s.e(weit && !quer ? 16 : 9)
-        let knoepfe = Zeile((links.map { [Zeile.Teil(v: $0, breite: .wunsch)] } ?? []) +
+        var vorn: [Zeile.Teil] = links.map { [Zeile.Teil(v: $0, breite: .wunsch)] } ?? []
+        if let dazwischen { vorn.append(Zeile.Teil(v: dazwischen, breite: .fest(s.e(3.4)), links: s.e(0.2))) }
+        let knoepfe = Zeile(vorn +
             // Neben einem Zähler nur so breit wie nötig, sonst füllt der Knopf die Zeile.
             (links == nil || links is Knopf ? [Zeile.Teil(v: rechts, breite: .teil(1), links: s.e(links == nil ? 0 : 0.4))]
                 : [Zeile.Teil(v: UIView(), breite: .teil(1), hoch: 0), Zeile.Teil(v: rechts, breite: .wunsch, links: s.e(0.4))]))
@@ -1041,7 +1054,7 @@ final class Maske: UIView {
     func frage(_ f: Rueckfrage) {
         dialogbau = { [unowned self] in
             let zeilen: [UIView] = f.zeilen.map { text(t($0), Grad.text, s.tinte) }
-            let tasten = (f.nummer.map { [ziffern($0)] } ?? []) + (f.paare.map { [paarwahl($0)] } ?? [])
+            let tasten: [UIView] = f.nummer.map { [ziffern($0)] } ?? []
             let flach = hoch <= 480 && breit >= 560 // Handy quer: Ziffern über dem Text, damit alle zu sehen sind
             zeigeDialog(t(f.titel), flach ? tasten + zeilen : zeilen + tasten, f.knoepfe.map { k in
                 Dialogknopf(text: t(k.text), art: k.art == .haupt ? .haupt : k.art == .gefahr ? .gefahr : .normal, tu: k.tu)
@@ -1049,24 +1062,6 @@ final class Maske: UIView {
         }
         dialogAb = ProcessInfo.processInfo.systemUptime + Self.dialogsperre
         if bau != nil { dialogbau?() }
-    }
-
-    private func paarwahl(_ p: Paarwahl) -> UIView {
-        let raster = Raster(0, mindest: s.e(4.4), luecke: -1)
-        for nr in p.nummern {
-            weak var taste: Taste?
-            let k = feld(Grad.gross, 3.4, "\(nr)") { [unowned self] in
-                if ProcessInfo.processInfo.systemUptime < dialogAb { return }
-                p.tippe(nr)
-                taste?.waehle(p.an(nr))
-            }
-            taste = k
-            k.eckzeichen = "L"
-            k.hilfe = t("liftTaste", nr)
-            k.waehle(p.an(nr))
-            raster.addSubview(k)
-        }
-        return raster
     }
 
     /// Eigene Ziffern statt der Bildschirmtastatur: Sie verschiebt nichts und verdeckt keinen Knopf.

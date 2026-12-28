@@ -257,19 +257,26 @@ object Regeln {
 
     fun kreuzStand(r: Runde, b: Bogen, i: Int) = Kreuzstand(b.werte[i].count { it == 1 }, r.kreuzvorgabe)
 
+    /** Kreuz setzen oder zurücknehmen. Je Paar gilt eine Wertung: Ein Kreuz löst „L“ ab. */
+    fun wechsleKreuz(r: Runde, b: Bogen, i: Int, nr: Int) {
+        if (nr in b.liftsIn(i)) wechsleLift(r, b, i, nr)
+        b.werte[i][r.spalte(nr)] = 1 - b.werte[i][r.spalte(nr)]
+    }
+
     /** Wer im Finale in diesem Tanz keinen Platz bekommt: ausgefallen oder mit „L“ gewertet. */
     fun ohnePlatz(r: Runde, b: Bogen, i: Int): Set<Int> = r.taenze[i].ausgefallen + b.liftsIn(i)
     /**
      * „L“ setzen oder zurücknehmen. In der Endrunde gibt das Paar seinen Platz frei, wer dahinter lag, rückt auf:
-     * Die Reihenfolge des Wertungsrichters bleibt. Kreuze ändert „L“ nicht.
+     * Die Reihenfolge des Wertungsrichters bleibt. In den anderen Runden steht „L“ an der Stelle des Kreuzes.
      */
     fun wechsleLift(r: Runde, b: Bogen, i: Int, nr: Int) {
         if (!r.lift || nr !in r.startnummern || nr in r.taenze[i].ausgefallen) return
         val neu = nr !in b.liftsIn(i)
         val lifts = r.taenze.indices.map { t -> b.liftsIn(t).let { if (t != i) it else if (neu) (it + nr).sorted() else it - nr } }
         b.lifts = if (lifts.all { it.isEmpty() }) emptyList() else lifts
-        if (!r.istPlaetze || !neu) return
+        if (!neu) return
         val w = b.werte[i]
+        if (!r.istPlaetze) { w[r.spalte(nr)] = 0; return }
         val platz = w[r.spalte(nr)]
         w[r.spalte(nr)] = 0
         if (platz > 0) for (s in w.indices) if (w[s] > platz) w[s]--

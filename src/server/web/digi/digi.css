@@ -202,7 +202,6 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 .kachel.an .nummer { background: var(--akzent); color: var(--auf-akzent); }
 .kachel.an .nummer::after { content: "✕"; position: absolute; top: .1rem; right: .3rem; font-size: .75rem; }
 .nummer small { display: block; font-size: .8rem; line-height: 1.1; }
-.kachel.lift.an .nummer::after { content: "L"; }
 .uebersicht .stand small { display: block; }
 .kachel.aus { background: var(--gesperrt); }
 .kachel.aus .nummer { color: var(--leise); text-decoration: line-through; }
@@ -213,7 +212,7 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 .kreise i.voll { background: var(--tinte); border-color: var(--tinte); }
 .punktzahl { display: block; text-align: center; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .kachel .punktzahl { padding: .2rem 0; border-top: 1px solid var(--linie); }
-.punkte-aendern, .paar-fehlt, .lift-werten { margin-bottom: .6rem; }
+.punkte-aendern, .paar-fehlt { margin-bottom: .6rem; }
 
 /* Endrunde: je Paar eine Zeile mit einer durchgehenden Reihe von Plätzen */
 .platzliste { border-bottom: 1px solid var(--linie); }
@@ -330,6 +329,8 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
 .fuss-innen.allein { justify-content: flex-end; }
 .fuss .knopf { min-height: 3.2rem; min-width: 38%; padding: .3rem 1rem; }
 .fuss .knopf:not(.haupt) { min-width: 0; padding: .3rem .6rem; border-color: transparent; background: transparent; white-space: nowrap; }
+.fuss .knopf.lift-werten { min-width: 3.4rem; border-color: var(--linie); font-size: 1.2rem; font-weight: 700; }
+.fuss .knopf.lift-werten.an { background: var(--akzent); color: var(--auf-akzent); }
 .knopf.zweizeilig { flex-direction: column; gap: 0; line-height: 1.2; }
 .knopf small { font-size: .82rem; font-weight: 600; }
 .zaehler { flex: 1; min-width: 0; font-weight: 700; font-size: 1.05rem; }

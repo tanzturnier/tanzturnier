@@ -75,7 +75,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
             w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
-            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
+            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
             w.restBisRueckkehr != null, w.hatNaechste, w.meldung, w.pin.isEmpty(),
         )
         if (neu != bau) { bau = neu; baue(r) }
@@ -428,12 +428,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             dazu(raster, if (alle.size > 1) 0.0 else 0.5) // ohne Band braucht das Raster Abstand nach oben
         }
         if (r.merkpunkte) leise(t("merkpunkte"))
-        if (r.lift) liftknopf()
         if (r.paarMelden) dazu(zeile(knopf(t("paarFehlt"), NORMAL) { w.paarFehlt() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
         navigation(r, zaehlleiste(r, i), seiten)
     }
-
-    private fun liftknopf() = dazu(zeile(knopf(t("liftWerten"), NORMAL) { w.liftWerten() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
 
     /** Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz). */
     private fun zaehlleiste(r: Runde, i: Int): View {
@@ -488,6 +485,12 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 dazu(linie())
                 continue
             }
+            if (w.liftAn) {
+                zeile.addView(feld(GRAD_TEXT, 3.6).apply { text = t("lift"); contentDescription = t("liftTaste", nr); waehle(nr in lifts); setOnClickListener { w.lift(nr) } }, LinearLayout.LayoutParams(0, WRAP, 1f))
+                dazu(zeile)
+                (zeile.layoutParams as LinearLayout.LayoutParams).topMargin = -s.strich
+                continue
+            }
             if (nr in lifts) {
                 zeile.addView(text(t("liftZeile"), GRAD_TEXT, s.tinte, true))
                 dazu(zeile)
@@ -520,7 +523,6 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         dazu(linie())
         (inhalt.getChildAt(inhalt.childCount - 1).layoutParams as LinearLayout.LayoutParams).topMargin = -s.strich // auch unten nur eine Linie
         if (r.merkpunkte) leise(t("merkpunkte"))
-        if (r.lift) liftknopf()
         val zaehler = zaehler {
             val st = stand()
             Zaehler(if (st.ok) t("plaetzeVoll") else t("plaetzeOffen", st.vergeben, st.n), if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte, st.doppelt.joinToString(", ") { t("platzDoppelt", it) })
@@ -561,11 +563,17 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             k.contentDescription = t("tanzBestaetigen")
             immer += { k.frei(w.kannBestaetigen) }
         }
-        fussknoepfe(zurueck, weiter, leiste)
+        // „L“ bleibt in der Fußzeile, auch bei vielen Gruppen. Nach dem Tipp darauf wird das nächste angetippte Paar damit gewertet.
+        val l = if (!r.lift) null else knopf("L", NORMAL) { w.liftWerten() }.apply {
+            setPadding(0, 0, 0, 0)
+            contentDescription = t("liftWerten")
+            if (w.liftAn) faerbe(s.marke, s.marke, s.aufMarke, true)
+        }
+        fussknoepfe(zurueck, weiter, if (w.liftAn) spalte(text(t("liftHinweis"), GRAD_TEXT, s.tinte, true)).apply { setPadding(s.r(2.0), s.r(1.0), s.r(2.0), 0); accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE } else leiste, l)
     }
 
     /** Handy quer: [darueber] steht links neben den Knöpfen, sonst darüber. */
-    private fun fussknoepfe(links: View?, rechts: View, darueber: View? = null) {
+    private fun fussknoepfe(links: View?, rechts: View, darueber: View? = null, dazwischen: View? = null) {
         val knoepfe = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(s.r(if (links is Taste) 1.0 else 2.0), s.r(if (quer) 0.5 else 1.0), s.r(2.0), s.r(if (quer) 0.5 else 1.0))
@@ -573,6 +581,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val zaehlt = links != null && links !is Taste
             links?.minimumWidth = s.e(4.0)
             if (links != null) addView(links, LinearLayout.LayoutParams(if (zaehlt) 0 else WRAP, WRAP, if (zaehlt) 1f else 0f))
+            if (dazwischen != null) addView(dazwischen, LinearLayout.LayoutParams(s.e(3.4), WRAP).apply { leftMargin = s.r(0.5) })
             addView(rechts, LinearLayout.LayoutParams(if (zaehlt) WRAP else 0, WRAP, if (zaehlt) 0f else 1f).apply { if (links != null) leftMargin = s.r(1.0) })
             rechts.minimumWidth = s.e(if (weit && !quer) 16.0 else 9.0)
         }
@@ -880,23 +889,13 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     fun frage(f: Rueckfrage) {
         dialogbau = {
             val zeilen = f.zeilen.map { text(t(it), GRAD_TEXT, s.tinte) }
-            val tasten = listOfNotNull(f.nummer?.let { ziffern(it) }, f.paare?.let { paarwahl(it) })
+            val tasten = listOfNotNull(f.nummer?.let { ziffern(it) })
             zeigeDialog(t(f.titel), if (flach) tasten + zeilen else zeilen + tasten, f.knoepfe.map { k ->
                 Dialogknopf(t(k.text), when (k.art) { Rueckfrage.Art.HAUPT -> HAUPT; Rueckfrage.Art.NORMAL -> NORMAL; Rueckfrage.Art.GEFAHR -> GEFAHR }, k.tu)
             })
         }
         dialogAb = SystemClock.elapsedRealtime() + DIALOGSPERRE_MS
         if (bau.isNotEmpty()) dialogbau?.invoke()
-    }
-
-    private fun paarwahl(p: Paarwahl): View = Raster(context, 0, s.e(4.4), -s.strich).apply {
-        for (nr in p.nummern) addView(Taste(context, s, 0.0, GRAD_GROSS, 3.4, true).apply {
-            text = "$nr"
-            eckzeichen = "L"
-            contentDescription = t("liftTaste", nr)
-            waehle(p.an(nr))
-            setOnClickListener { if (SystemClock.elapsedRealtime() >= dialogAb) { p.tippe(nr); waehle(p.an(nr)) } }
-        })
     }
 
     /** Eigene Ziffern statt der Bildschirmtastatur: Sie verschiebt nichts und verdeckt keinen Knopf. */

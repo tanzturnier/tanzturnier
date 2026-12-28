@@ -36,6 +36,7 @@ final class WertungTests: XCTestCase {
             case "offenerTanz": ist = Regeln.offenerTanz(r!, b!, zahl(f["ab"])!)
             case "ajsHeat": ist = Regeln.ajsHeat(r!, b!)
             case "ajsOffen": ist = Regeln.ajsOffen(r!, b!, Regeln.heats(r!, 0)[zahl(f["heat"])!]).map { [$0.nr, $0.zweiter ? 2 : 1] }
+            case "kreuz": Regeln.wechsleKreuz(r!, b!, 0, zahl(f["nr"])!); ist = [b!.werte[0], b!.lifts] as [Any]
             case "lift": Regeln.wechsleLift(r!, b!, 0, zahl(f["nr"])!); ist = [b!.werte[0], b!.lifts] as [Any]
             case "ajsTeile": ist = Regeln.ajsTeile(r!.ajs!)
             case "unterschrift": ist = Regeln.unterschriftGueltig(tafel(f["striche"]))
@@ -212,7 +213,7 @@ private final class Spiel: Wertungsumgebung {
         case "ajsGanze": w.ajsTippeGanze(n(1))
         case "ajsTeil": w.ajsTippeTeil(n(1))
         case "liftWerten": w.liftWerten()
-        case "lift": if let p = dialog?.paare { p.tippe(n(1)) } else { w.lift(n(1)) }
+        case "lift": w.lift(n(1))
         case "feld": w.waehleFeld(AjsFeld(nr: n(1), zweiter: wahr(s[2])))
         case "punktfeld": w.waehlePunktfeld(Punktfeld(nr: n(1), gebiet: n(2)))
         case "punkte": zahlen(s[1]).forEach { w.punkte($0) }
@@ -264,7 +265,7 @@ private final class Spiel: Wertungsumgebung {
         case "merk": ist = b?.merk
         case "lifts": ist = b?.lifts
         case "ajsGanze": ist = w.feld.map { w.ajsGanze($0) }
-        case "paarwahl": ist = dialog?.paare?.nummern
+        case "liftAn": ist = w.liftAn
         case "fest": ist = b?.fest
         case "revision": ist = b?.revision
         case "gesendet": ist = b?.gesendet

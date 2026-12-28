@@ -278,17 +278,24 @@ enum Regeln {
 
     static func kreuzStand(_ r: Runde, _ b: Bogen, _ i: Int) -> Kreuzstand { Kreuzstand(n: b.werte[i].filter { $0 == 1 }.count, v: r.kreuzvorgabe) }
 
+    /// Kreuz setzen oder zurücknehmen. Je Paar gilt eine Wertung: Ein Kreuz löst „L“ ab.
+    static func wechsleKreuz(_ r: Runde, _ b: Bogen, _ i: Int, _ nr: Int) {
+        if b.liftsIn(i).contains(nr) { wechsleLift(r, b, i, nr) }
+        b.werte[i][r.spalte(nr)] = 1 - b.werte[i][r.spalte(nr)]
+    }
+
     /// Wer im Finale in diesem Tanz keinen Platz bekommt: ausgefallen oder mit „L“ gewertet.
     static func ohnePlatz(_ r: Runde, _ b: Bogen, _ i: Int) -> Set<Int> { r.taenze[i].ausgefallen.union(b.liftsIn(i)) }
     /// „L“ setzen oder zurücknehmen. In der Endrunde gibt das Paar seinen Platz frei, wer dahinter lag, rückt auf:
-    /// Die Reihenfolge des Wertungsrichters bleibt. Kreuze ändert „L“ nicht.
+    /// Die Reihenfolge des Wertungsrichters bleibt. In den anderen Runden steht „L“ an der Stelle des Kreuzes.
     static func wechsleLift(_ r: Runde, _ b: Bogen, _ i: Int, _ nr: Int) {
         if !r.lift || !r.startnummern.contains(nr) || r.taenze[i].ausgefallen.contains(nr) { return }
         let neu = !b.liftsIn(i).contains(nr)
         var lifts = r.taenze.indices.map { b.liftsIn($0) }
         lifts[i] = neu ? (lifts[i] + [nr]).sorted() : lifts[i].filter { $0 != nr }
         b.lifts = lifts.allSatisfy(\.isEmpty) ? [] : lifts
-        if !r.istPlaetze || !neu { return }
+        if !neu { return }
+        if !r.istPlaetze { b.werte[i][r.spalte(nr)] = 0; return }
         var w = b.werte[i]
         let platz = w[r.spalte(nr)]
         w[r.spalte(nr)] = 0

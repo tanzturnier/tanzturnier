@@ -128,7 +128,8 @@ DTV-Zertifizierung 1.9.2, TSO D 12.2 und G I 17.5. Gilt in Runden mit WR-Gruppen
 
 Erkennt ein Wertungsrichter einen Lift, wertet er in dem Tanz „L“ (TSO F I 6.7.2). Das geht in jeder Runde nach DTV-Regeln (Schalter `liftVermerkDurchWr` im Regelwerk). Die WDSF und die absolute Wertung kennen das nicht, bei Formationen sind es 0 Punkte in TQ.
 
-- Vor- und Zwischenrunde: Die Kreuze bleiben, wie sie sind (Annahme F6). „L“ ist ein Vermerk für die Turnierleitung.
+- Bedienung: „L“ in der Fußzeile antippen, dann das Paar. Das gilt für einen Tipp, danach wird wieder normal gewertet. Genauso lässt sich „L“ zurücknehmen.
+- Vor- und Zwischenrunde: „L“ steht an der Stelle des Kreuzes, das Paar bekommt in dem Tanz keins. Ein Kreuz löst „L“ wieder ab. Andere Kreuze ändert das Programm nicht (Annahme F6).
 - Endrunde: Das Paar bekommt keinen Platz und zählt als Letztes, die übrigen teilen sich die Plätze davor. Wer hinter ihm lag, rückt am Gerät auf.
 - Die Turnierleitung sieht in der Runde, wie viele Wertungsrichter Lift werten. Ab der Mehrheit steht dort „Disqualifikation Pflicht“. Disqualifizieren muss sie selbst.
 - Protokoll: `lifts` im Bogen, in `entwurf` und in `absenden`, je Tanz die Startnummern, `[]` = keine. Fehlt das Feld (ältere App), bleiben die Lifts am Turnierrechner, wie sie sind.

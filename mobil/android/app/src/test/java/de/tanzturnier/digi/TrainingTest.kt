@@ -176,13 +176,17 @@ class TrainingTest {
         warte(1)
         a.wertung!!.waehleTanz(0)
         a.wertung!!.kreuz(12)
-        tippe("Lift werten")
+        tippe("L")
         warte(1)
-        a.wertung!!.lift(12)
-        a.wertung!!.lift(18)
+        assertTrue("${texte()}", texte().contains("„L“ statt einer Wertung: Paar antippen"))
         bild("lift-frage")
-        tippe("Fertig")
+        a.wertung!!.kreuz(12) // „L“ löst das Kreuz ab
+        tippe("L")
         warte(1)
+        a.wertung!!.kreuz(18)
+        a.wertung!!.kreuz(24) // danach wieder normal
+        warte(1)
+        assertEquals(listOf(12, 18), a.wertung!!.bogen(a.wertung!!.gezeigteRunde!!).liftsIn(0))
         bild("lift-kreuze")
         assertEquals("${texte()}", 2, texte().count { it.endsWith("\nLift") })
         tippe("✕"); warte(1); tippe("Training beenden"); warte(1)
@@ -191,6 +195,9 @@ class TrainingTest {
         val w = a.wertung!!
         w.waehleTanz(0)
         val nr = w.gezeigteRunde!!.startnummern
+        tippe("L")
+        warte(1)
+        bild("lift-plaetze-frage")
         w.lift(nr[1])
         warte(1)
         bild("lift-plaetze")

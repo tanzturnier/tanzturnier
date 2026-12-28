@@ -39,6 +39,7 @@ class WertungTest {
                 "offenerTanz" -> Regeln.offenerTanz(r!!, b!!, zahl(f["ab"])!!)
                 "ajsHeat" -> Regeln.ajsHeat(r!!, b!!)
                 "ajsOffen" -> Regeln.ajsOffen(r!!, b!!, Regeln.heats(r, 0)[zahl(f["heat"])!!]).map { listOf(it.nr, if (it.zweiter) 2 else 1) }
+                "kreuz" -> { Regeln.wechsleKreuz(r!!, b!!, 0, zahl(f["nr"])!!); listOf(b.werte[0], b.lifts) }
                 "lift" -> { Regeln.wechsleLift(r!!, b!!, 0, zahl(f["nr"])!!); listOf(b.werte[0], b.lifts) }
                 "ajsTeile" -> Regeln.ajsTeile(r!!.ajs!!)
                 "unterschrift" -> Regeln.unterschriftGueltig(tafel(f["striche"]))
@@ -202,7 +203,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "ajsGanze" -> w.ajsTippeGanze(n(1))
             "ajsTeil" -> w.ajsTippeTeil(n(1))
             "liftWerten" -> w.liftWerten()
-            "lift" -> dialog?.paare?.tippe?.invoke(n(1)) ?: w.lift(n(1))
+            "lift" -> w.lift(n(1))
             "feld" -> w.waehleFeld(AjsFeld(n(1), s[2] as Boolean))
             "punktfeld" -> w.waehlePunktfeld(Punktfeld(n(1), n(2)))
             "punkte" -> liste(s[1]).forEach { w.punkte(zahl(it)!!) }
@@ -245,7 +246,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "merk" -> b?.merk
             "lifts" -> b?.lifts
             "ajsGanze" -> w.feld?.let { w.ajsGanze(it) }
-            "paarwahl" -> dialog?.paare?.nummern
+            "liftAn" -> w.liftAn
             "fest" -> b?.fest
             "revision" -> b?.revision
             "gesendet" -> b?.gesendet

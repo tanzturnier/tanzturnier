@@ -1143,7 +1143,8 @@ private slots:
         QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", kreuze}, {"lifts", matrix({{11}, {14}})}}, a).status, 200);
         const auto r = [&]() -> const Runde & { return d.veranstaltung().turniere[0].runden[0]; };
         QCOMPARE(r().lifts.size(), std::size_t(2));
-        QCOMPARE(r().wertungen[0][0][0], 1);
+        QCOMPARE(r().wertungen[0][0][0], 0); // „L“ statt Kreuz
+        QCOMPARE(r().wertungen[0][2][0], 1);
         QVERIFY(sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", kreuze}, {"lifts", matrix({{11}, {14}})}}, a).json["wiederholt"].toBool());
         QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 7}, {"werte", kreuze}, {"lifts", QJsonArray()}}, a).status, 409);
         // Einer von dreien ist ein Hinweis, zwei sind die Mehrheit.

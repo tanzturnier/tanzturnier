@@ -74,8 +74,7 @@ const TEXTE = {
     platzFehlt: "Platz {0} fehlt",
     lift: "Lift",
     liftWerten: "Lift werten",
-    liftPlaetzeText: "Paar mit Lift antippen. Es bekommt „L“ statt eines Platzes und zählt damit als Letztes, die übrigen teilen sich die Plätze davor.",
-    liftKreuzeText: "Paar mit Lift antippen. „L“ geht an die Turnierleitung, die Kreuze bleiben, wie sie sind.",
+    liftHinweis: "„L“ statt einer Wertung: Paar antippen",
     liftZeile: "Lift, zählt als letzter Platz",
     liftBei: "Lift: {0}",
     liftTaste: "Nr. {0}, Lift",
@@ -217,8 +216,7 @@ const TEXTE = {
     platzFehlt: "Place {0} missing",
     lift: "Lift",
     liftWerten: "Mark a lift",
-    liftPlaetzeText: "Tap the couple with a lift. It gets “L” instead of a place and counts as last, the others share the places before it.",
-    liftKreuzeText: "Tap the couple with a lift. “L” goes to the tournament office, the marks stay as they are.",
+    liftHinweis: "“L” instead of a mark: tap the couple",
     liftZeile: "Lift, counts as last place",
     liftBei: "Lift: {0}",
     liftTaste: "No. {0}, lift",
@@ -385,6 +383,7 @@ const Z = {
   auftrag: null,          // letzte Antwort von /auftrag
   aktiv: speicher.lies("tz-digi-aktiv", null), // Freigabe-ID der gewählten Runde
   tanz: 0,
+  liftFuer: null,         // „Freigabe/Tanz“, solange der nächste Tipp „L“ gibt
   ansicht: null,          // wertung | start (Startseite der Runde); null = nach dem Laden noch offen
   pin: "",
   meldung: null,          // {art, text: () => Text} auf der Anmeldeseite
@@ -913,7 +912,7 @@ function kreuzStand(runde, werte) {
   return { n, v, ok: v ? n === v : n > 0, abweichend: v ? n !== v : false };
 }
 // „L“ für einen Lift (DTV, TSO F I 6.7.2): b.lifts[Tanz] = Startnummern, aufsteigend; [] = nirgends.
-// In der Endrunde haben sie keinen Platz, sonst bleibt ihr Kreuz, wie es ist.
+// Je Paar gilt eine Wertung: „L“ steht an der Stelle von Platz oder Kreuz.
 function liftsIn(b, i) { return (b.lifts || [])[i] || []; }
 // Setzen oder zurücknehmen. In der Endrunde gibt das Paar seinen Platz frei, wer dahinter lag, rückt auf.
 function wechsleLift(runde, b, i, nr) {
@@ -921,12 +920,19 @@ function wechsleLift(runde, b, i, nr) {
   const neu = !liftsIn(b, i).includes(nr);
   const lifts = runde.taenze.map((_, t) => (t !== i ? liftsIn(b, t) : neu ? liftsIn(b, t).concat(nr).sort((x, y) => x - y) : liftsIn(b, t).filter((x) => x !== nr)));
   b.lifts = lifts.some((l) => l.length) ? lifts : [];
-  if (runde.art !== "plaetze" || !neu) return b;
+  if (!neu) return b;
   const w = b.werte[i], s = runde.startnummern.indexOf(nr), platz = w[s];
   w[s] = 0;
+  if (runde.art !== "plaetze") return b;
   if (platz > 0) w.forEach((p, k) => { if (p > platz) w[k] = p - 1; });
   const n = platzStand(runde, w, i, b).n, frei = !w.includes(n); // sonst wäre der letzte Platz unbemerkt doppelt
   w.forEach((p, k) => { if (p > n) w[k] = frei ? n : 0; });
+  return b;
+}
+function wechsleKreuz(runde, b, i, nr) {
+  if (liftsIn(b, i).includes(nr)) wechsleLift(runde, b, i, nr);
+  const s = runde.startnummern.indexOf(nr);
+  b.werte[i][s] = b.werte[i][s] === 1 ? 0 : 1;
   return b;
 }
 function platzStand(runde, alle, i, b) {
@@ -1331,7 +1337,7 @@ function ansichtStart(runde, b) {
     wr.append(el("strong", "", Z.wr.kennung), el("span", "", Z.wr.name));
     box.appendChild(wr);
   }
-  box.appendChild(tanzliste(runde, b, (i) => { Z.tanz = i; Z.heat = 0; Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); }));
+  box.appendChild(tanzliste(runde, b, (i) => { Z.tanz = i; Z.heat = 0; Z.liftFuer = null; Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); }));
   if (runde.taenze.length > 1) box.appendChild(el("p", "hinweis", t("uebersichtHinweis")));
   box.appendChild(sprachwahl(zeichne));
   fuss([knopf(bezeichne(runde.taenze[Z.tanz], "name") + " ›", "knopf haupt", () => { Z.ansicht = "wertung"; zeichne(); window.scrollTo(0, 0); })]);
@@ -1644,32 +1650,19 @@ function merkfeld(runde, b, i, nr) {
   k.setAttribute("aria-label", t("merkpunktTaste", nr, n));
   return k;
 }
-// Lift werten: die Paare zum Antippen, noch ein Tipp nimmt „L“ zurück.
-function liftKnopf(runde, i) {
-  return knopf(t("liftWerten"), "knopf klein lift-werten", () => {
-    const frei = performance.now() + DIALOG_SPERRE_MS;
-    const raster = el("div", "nummern"), aus = runde.taenze[i].ausgefallen || [];
-    for (const nr of runde.startnummern.filter((x) => !aus.includes(x)).sort((x, y) => x - y)) {
-      const kachel = el("div", "kachel lift");
-      const zeige = () => {
-        const an = liftsIn(bogenVon(runde), i).includes(nr);
-        kachel.classList.toggle("an", an);
-        k.setAttribute("aria-pressed", an ? "true" : "false");
-      };
-      const k = knopf(nr, "nummer", () => {
-        const b = bogenVon(runde);
-        if (performance.now() < frei || b.abgesendet || b.ausstehend || istFest(runde, b, i)) return;
-        geaendert(runde, wechsleLift(runde, b, i, nr));
-        zeige();
-        zeichne();
-      });
-      k.setAttribute("aria-label", t("liftTaste", nr));
-      kachel.appendChild(k);
-      zeige();
-      raster.appendChild(kachel);
-    }
-    zeigeDialog(t("liftWerten"), [el("p", "", t(runde.art === "plaetze" ? "liftPlaetzeText" : "liftKreuzeText")), raster], [[t("fertig"), "knopf haupt breit", () => {}]]);
-  });
+// „L“ in der Fußzeile: Der nächste Tipp auf ein Paar wertet es damit, danach wird wieder normal gewertet.
+function liftAn(runde) { return !!runde.lift && Z.liftFuer === runde.freigabe + "/" + Z.tanz; }
+function liftKnopf(runde) {
+  const an = liftAn(runde);
+  const k = knopf("L", "knopf lift-werten" + (an ? " an" : ""), () => { Z.liftFuer = an ? null : runde.freigabe + "/" + Z.tanz; zeichne(); });
+  k.setAttribute("aria-label", t("liftWerten"));
+  k.setAttribute("aria-pressed", an ? "true" : "false");
+  return k;
+}
+function tippeLift(runde, i, nr) {
+  Z.liftFuer = null;
+  geaendert(runde, wechsleLift(runde, bogenVon(runde), i, nr));
+  zeichne();
 }
 // Fehlendes Paar melden (WDSF 7.21).
 function paarFehltKnopf(runde) {
@@ -1715,9 +1708,8 @@ function ansichtKreuze(runde, b) {
       const aus = ausgefallen.has(nr), an = b.werte[i][s] === 1;
       const kachel = el("div", "kachel" + (an ? " an" : "") + (aus ? " aus" : ""));
       const k = knopf(nr, "nummer", () => {
-        const neu = bogenVon(runde);
-        neu.werte[i][s] = neu.werte[i][s] === 1 ? 0 : 1;
-        geaendert(runde, neu);
+        if (liftAn(runde) && !aus) { tippeLift(runde, i, nr); return; }
+        geaendert(runde, wechsleKreuz(runde, bogenVon(runde), i, nr));
         zeichne();
       });
       k.setAttribute("aria-pressed", an ? "true" : "false");
@@ -1731,7 +1723,6 @@ function ansichtKreuze(runde, b) {
     box.appendChild(raster);
   });
   if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
-  if (runde.lift) box.appendChild(liftKnopf(runde, i));
   if (runde.paarMelden) box.appendChild(paarFehltKnopf(runde));
   fussNavigation(runde, zaehlleiste(runde, b, i), seiten);
   return box;
@@ -1775,6 +1766,16 @@ function ansichtPlaetze(runde, b) {
     const links = el("div", "nr", nr);
     zeile.appendChild(links);
     if (aus.has(nr)) { zeile.classList.add("aus"); zeile.appendChild(el("span", "hinweis", t("ausgefallen"))); box.appendChild(zeile); continue; }
+    if (liftAn(runde)) {
+      const an = lifts.includes(nr), k = knopf(t("lift"), "platz" + (an ? " an" : ""), () => tippeLift(runde, i, nr));
+      k.setAttribute("aria-label", t("liftTaste", nr));
+      k.setAttribute("aria-pressed", an ? "true" : "false");
+      const knoepfe = el("div", "platzknoepfe");
+      knoepfe.appendChild(k);
+      zeile.appendChild(knoepfe);
+      box.appendChild(zeile);
+      continue;
+    }
     if (lifts.includes(nr)) { zeile.classList.add("lift"); zeile.appendChild(el("strong", "", t("liftZeile"))); box.appendChild(zeile); continue; }
     if (summen) links.appendChild(el("small", "punktzahl", summen[s]));
     if (runde.merkpunkte) links.appendChild(merkfeld(runde, b, i, nr));
@@ -1798,7 +1799,6 @@ function ansichtPlaetze(runde, b) {
     box.appendChild(zeile);
   }
   if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
-  if (runde.lift) box.appendChild(liftKnopf(runde, i));
   const leiste = el("div", "zaehlleiste");
   leiste.setAttribute("role", "status");
   const stand = el("div", st.ok ? "gut" : st.doppelt.length ? "fehler" : "");
@@ -1822,7 +1822,8 @@ function fussNavigation(runde, leiste, gruppen) {
   const hin = (aktion) => () => { aktion(); zeichne(); window.scrollTo(0, 0); };
   const teile = [Z.heat > 0 && gruppen > 1
     ? knopf("‹ " + t("gruppe", Z.heat), "knopf", hin(() => { Z.heat -= 1; }))
-    : knopf("‹ " + t("zumStart"), "knopf", hin(() => { Z.ansicht = "start"; }))];
+    : knopf("‹ " + t("zumStart"), "knopf", hin(() => { Z.ansicht = "start"; Z.liftFuer = null; }))];
+  if (runde.lift) teile.push(liftKnopf(runde));
   if (gruppen > 1 && Z.heat < gruppen - 1) {
     teile.push(knopf(t("gruppe", Z.heat + 2) + " ›", "knopf haupt", hin(() => { Z.heat += 1; })));
   } else {
@@ -1834,6 +1835,13 @@ function fussNavigation(runde, leiste, gruppen) {
     ok.appendChild(el("small", "", (ziel < 0 ? t("abschluss") : bezeichne(runde.taenze[ziel], "name")) + " ›"));
     ok.disabled = runde.art === "plaetze" && !tanzOk(runde, b, Z.tanz);
     teile.push(ok);
+  }
+  if (liftAn(runde)) {
+    leiste = el("div", "zaehlleiste");
+    leiste.setAttribute("role", "status");
+    const x = el("div");
+    x.appendChild(el("strong", "", t("liftHinweis")));
+    leiste.appendChild(x);
   }
   fuss(teile, leiste);
 }

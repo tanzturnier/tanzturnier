@@ -26,7 +26,7 @@ Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernomme
 - Startseite je Runde mit den Tänzen und ihrem Stand; die Übersicht folgt erst, wenn alle Tänze bestätigt sind
 - Kreuze: alle Gruppen eines Tanzes auf einer Seite, nur bei fester Kreuzzahl (`kreuzzahlFest`) je Gruppe eine Seite; Zählleiste
 - Plätze als Raster; den letzten Platz können sich mehrere Paare teilen, wenn sie abgebrochen haben (mit Rückfrage)
-- „Lift werten“ in jeder DTV-Runde: Paar antippen, noch ein Tipp nimmt „L“ zurück (`digitale-wertung.md`, „Lift“)
+- „L“ in der Fußzeile jeder DTV-Runde: danach das Paar antippen (`digitale-wertung.md`, „Lift“)
 - Absolute Wertung mit Säule je Tanz und Heat: ganze Zahl, dann Bruchteil. Der Bruchteil ist nie vorbelegt. Im Solotanz ein Starter nach dem anderen, beide Werte nebeneinander
 - Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
 - Formation: erst die Punkte je Wertungsgebiet in Startfolge, daraus vorbelegt Kreuze oder Plätze; Summen an den Tasten, „Punkte ändern“, Rückfrage, wenn die Wertung den Punkten widerspricht (`digitale-wertung.md`, „Punkte je Wertungsgebiet“). Die 0 (Lift) ist gesperrt, wo sie nicht erlaubt ist; die Seite blendet sie aus

@@ -17,14 +17,11 @@ class Antwort(val status: Int, val json: Nachricht = emptyMap(), val fremd: Bool
     val spaeter get() = status == 0 || status >= 500
 }
 
-/** Rückfrage oder Hinweis über der Maske. Ohne Knopf [art] „haupt“ ist keiner vorbelegt. Darunter [nummer]: Ziffern für eine Startnummer, [paare]: die Paare zum Antippen. */
-class Rueckfrage(val titel: Satz, val zeilen: List<Satz>, val knoepfe: List<Knopf>, val nummer: Nummernfeld? = null, val paare: Paarwahl? = null) {
+/** Rückfrage oder Hinweis über der Maske. Ohne Knopf [art] „haupt“ ist keiner vorbelegt. Darunter [nummer]: Ziffern für eine Startnummer. */
+class Rueckfrage(val titel: Satz, val zeilen: List<Satz>, val knoepfe: List<Knopf>, val nummer: Nummernfeld? = null) {
     class Knopf(val text: Satz, val art: Art, val tu: () -> Unit)
     enum class Art { HAUPT, NORMAL, GEFAHR }
 }
-
-/** Startnummern zum Antippen; [an] = gerade gewählt. */
-class Paarwahl(val nummern: List<Int>, val an: (Int) -> Boolean, val tippe: (Int) -> Unit)
 
 /** Eine getippte Startnummer, höchstens vier Stellen. */
 class Nummernfeld {
@@ -488,18 +485,20 @@ class Wertung(
         zeige()
     }
 
-    fun kreuz(nr: Int) = aendere { r, b -> r.spalte(nr).let { b.werte[tanz][it] = 1 - b.werte[tanz][it] } }
+    fun kreuz(nr: Int) { if (liftAn) lift(nr) else aendere { r, b -> Regeln.wechsleKreuz(r, b, tanz, nr) } }
     fun platz(nr: Int, p: Int) = aendere { r, b -> r.spalte(nr).let { b.werte[tanz][it] = if (b.werte[tanz][it] == p) 0 else p } }
-    /** „L“ für ein Paar im gezeigten Tanz, noch ein Tipp nimmt es zurück. */
-    fun lift(nr: Int) { if (aktiveRunde?.lift == true) aendere { r, b -> Regeln.wechsleLift(r, b, tanz, nr) } }
+    /** Nach „L“ in der Fußzeile gibt der nächste Tipp auf ein Paar ein „L“, danach wird wieder normal gewertet. */
+    val liftAn get() = liftFuer != null && liftFuer == aktiv to tanz
+    private var liftFuer: Pair<String?, Int>? = null
     fun liftWerten() {
-        val r = aktiveRunde?.takeIf { it.passt && it.bekannt && it.lift } ?: return
-        val i = tanz
-        val hier = { aktiv == r.freigabe && tanz == i }
-        u.frage(Rueckfrage(
-            Satz("liftWerten"), listOf(Satz(if (r.istPlaetze) "liftPlaetzeText" else "liftKreuzeText")), listOf(Rueckfrage.Knopf(Satz("fertig"), Rueckfrage.Art.HAUPT) {}),
-            paare = Paarwahl(r.startnummern.filter { it !in r.taenze[i].ausgefallen }.sorted(), { it in bogen(r).liftsIn(i) }) { if (hier()) lift(it) },
-        ))
+        if (aktiveRunde?.takeIf { it.passt && it.bekannt && it.lift } == null) return
+        liftFuer = if (liftAn) null else aktiv to tanz
+        zeige()
+    }
+    /** „L“ für ein Paar im gezeigten Tanz, noch einmal nimmt es zurück. */
+    fun lift(nr: Int) {
+        liftFuer = null
+        if (aktiveRunde?.lift == true) aendere { r, b -> Regeln.wechsleLift(r, b, tanz, nr) }
     }
     /** Merkpunkt für den gezeigten Tanz. Keine neue Revision: Es gibt nichts zu senden. */
     fun merke(nr: Int) {
@@ -559,9 +558,9 @@ class Wertung(
         aendere { r, b -> Regeln.uebernimmPunkte(r, b); punkteingabe = null; punktfeld = null }
     }
     fun aenderePunkte() { punkteingabe = aktiv; zeige() }
-    fun waehleTanz(i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
+    fun waehleTanz(i: Int) { liftFuer = null; tanz = i; heat = 0; startseite = false; zeige() }
     fun waehleHeat(h: Int) { heat = h; startseite = false; zeige() }
-    fun zeigeStart() { startseite = true; zeige() }
+    fun zeigeStart() { liftFuer = null; startseite = true; zeige() }
     /** Der Turnierrechner gibt genau eine Runde vor, ausgewählt wird hier nie. Ein älterer Rechner nennt keine: dann die erste offene. */
     private val vorgabe: Runde? get() = runden.find { it.freigabe == vorgegeben } ?: wertbar.find { !bogen(it).abgesendet } ?: runden.lastOrNull()
     /** Was nach der Quittung folgt; null = nichts mehr offen. */

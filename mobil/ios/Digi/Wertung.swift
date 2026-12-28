@@ -20,7 +20,7 @@ struct Antwort {
     var spaeter: Bool { status == 0 || status >= 500 }
 }
 
-/// Rückfrage oder Hinweis über der Maske. Darunter `nummer`: Ziffern für eine Startnummer, `paare`: die Paare zum Antippen.
+/// Rückfrage oder Hinweis über der Maske. Darunter `nummer`: Ziffern für eine Startnummer.
 struct Rueckfrage {
     enum Art { case haupt, normal, gefahr }
     struct Knopf {
@@ -33,17 +33,9 @@ struct Rueckfrage {
     let zeilen: [Satz]
     let knoepfe: [Knopf]
     let nummer: Nummernfeld?
-    let paare: Paarwahl?
-    init(_ titel: Satz, _ zeilen: [Satz], _ knoepfe: [Knopf], nummer: Nummernfeld? = nil, paare: Paarwahl? = nil) {
-        self.titel = titel; self.zeilen = zeilen; self.knoepfe = knoepfe; self.nummer = nummer; self.paare = paare
+    init(_ titel: Satz, _ zeilen: [Satz], _ knoepfe: [Knopf], nummer: Nummernfeld? = nil) {
+        self.titel = titel; self.zeilen = zeilen; self.knoepfe = knoepfe; self.nummer = nummer
     }
-}
-
-/// Startnummern zum Antippen; `an` = gerade gewählt.
-struct Paarwahl {
-    let nummern: [Int]
-    let an: (Int) -> Bool
-    let tippe: (Int) -> Void
 }
 
 /// Eine getippte Startnummer, höchstens vier Stellen.
@@ -555,18 +547,20 @@ final class Wertung {
         zeige()
     }
 
-    func kreuz(_ nr: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = 1 - b.werte[tanz][r.spalte(nr)] } }
+    func kreuz(_ nr: Int) { if liftAn { lift(nr) } else { aendere { r, b in Regeln.wechsleKreuz(r, b, tanz, nr) } } }
     func platz(_ nr: Int, _ p: Int) { aendere { r, b in b.werte[tanz][r.spalte(nr)] = b.werte[tanz][r.spalte(nr)] == p ? 0 : p } }
-    /// „L“ für ein Paar im gezeigten Tanz, noch ein Tipp nimmt es zurück.
-    func lift(_ nr: Int) { if aktiveRunde?.lift == true { aendere { r, b in Regeln.wechsleLift(r, b, tanz, nr) } } }
+    /// Nach „L“ in der Fußzeile gibt der nächste Tipp auf ein Paar ein „L“, danach wird wieder normal gewertet.
+    var liftAn: Bool { liftFuer.map { $0.freigabe == aktiv && $0.tanz == tanz } ?? false }
+    private var liftFuer: (freigabe: String, tanz: Int)?
     func liftWerten() {
         guard let r = wertbareRunde, r.lift else { return }
-        let i = tanz
-        u.frage(Rueckfrage(Satz("liftWerten"), [Satz(r.istPlaetze ? "liftPlaetzeText" : "liftKreuzeText")], [.init(Satz("fertig"), .haupt)], paare: Paarwahl(
-            nummern: r.startnummern.filter { !r.taenze[i].ausgefallen.contains($0) }.sorted(),
-            an: { [weak self] nr in self?.bogen(r).liftsIn(i).contains(nr) == true },
-            tippe: { [weak self] nr in if let self, self.aktiv == r.freigabe, self.tanz == i { self.lift(nr) } }
-        )))
+        liftFuer = liftAn ? nil : (r.freigabe, tanz)
+        zeige()
+    }
+    /// „L“ für ein Paar im gezeigten Tanz, noch einmal nimmt es zurück.
+    func lift(_ nr: Int) {
+        liftFuer = nil
+        if aktiveRunde?.lift == true { aendere { r, b in Regeln.wechsleLift(r, b, tanz, nr) } }
     }
     /// Merkpunkt für den gezeigten Tanz. Keine neue Revision: Es gibt nichts zu senden.
     func merke(_ nr: Int) {
@@ -640,9 +634,9 @@ final class Wertung {
         }
     }
     func aenderePunkte() { punkteingabe = aktiv; zeige() }
-    func waehleTanz(_ i: Int) { tanz = i; heat = 0; startseite = false; zeige() }
+    func waehleTanz(_ i: Int) { liftFuer = nil; tanz = i; heat = 0; startseite = false; zeige() }
     func waehleHeat(_ h: Int) { heat = h; startseite = false; zeige() }
-    func zeigeStart() { startseite = true; zeige() }
+    func zeigeStart() { liftFuer = nil; startseite = true; zeige() }
     /// Der Turnierrechner gibt genau eine Runde vor, ausgewählt wird hier nie. Ein älterer Rechner nennt keine: dann die erste offene.
     private var vorgabe: Runde? { runden.first { $0.freigabe == vorgegeben } ?? wertbar.first { !bogen($0).abgesendet } ?? runden.last }
     /// Was nach der Quittung folgt; nil = nichts mehr offen.

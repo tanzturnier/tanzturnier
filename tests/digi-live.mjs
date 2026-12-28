@@ -75,7 +75,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, wechsleLift, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
@@ -87,6 +87,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     offenerTanz: (x) => f.offenerTanz(x.runde, x.bogen, x.ab),
     ajsHeat: (x) => f.ajsHeat(x.runde, x.bogen),
     ajsOffen: (x) => f.ajsOffen(x.runde, x.bogen, f.heats(x.runde, 0)[x.heat]).map((o) => [o.nr, o.zweiter ? 2 : 1]),
+    kreuz: (x) => { const b = f.wechsleKreuz(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
     lift: (x) => { const b = f.wechsleLift(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
     ajsTeile: (x) => f.ajsTeile(x.runde.ajs),
     unterschrift: (x) => f.unterschriftGueltig(x.striche),
