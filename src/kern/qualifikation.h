@@ -65,7 +65,7 @@ struct Schnittanalyse {
 };
 
 // Höchstzahl der Zwischenrunden nach 6.5.1.1 aus runden.zwischenrundenHoechstens
-// der Regeldatei (DTV: 2; ab 49 Paaren 3, ab 97 Paaren 4).
+// der Regeldatei (DTV: 2; ab 49 Paaren 3, ab 80 Paaren 4, bis 2026 ab 97).
 int hoechstzahlZwischenrunden(int paareDerVorrunde, const Regelwerk &regeln);
 
 // Bewertet alle möglichen Schnitte (Vorrundenergebnis::moeglicheSchnitte).
