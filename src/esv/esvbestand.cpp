@@ -107,7 +107,7 @@ QJsonArray starterText(const EsvStarter &s)
         buch.append(QJsonArray{b.wettbewerbsart, b.turnierart, b.startgruppe, b.startliga, b.startklasse, b.naechsteStartklasse, b.punkteIst, b.punkteZiel,
                                b.platzierungenIst, b.platzierungenZiel, b.minPunkte, b.platzierungBis, b.laufzettel, b.verwarnungSchrittbegrenzung});
     return {s.id, s.team, s.teamName, s.kapitaen, s.trainer, s.musikTitel, personen, vereinText(s.club), s.staat, buch,
-            s.aufstellungMin, s.aufstellungMax, s.aufstellungAusland};
+            s.aufstellungMin, s.aufstellungMax, s.aufstellungAusland, s.aufstellungVersion};
 }
 EsvStarter starterAus(const QJsonArray &a)
 {
@@ -133,6 +133,7 @@ EsvStarter starterAus(const QJsonArray &a)
     s.aufstellungMin = a[10].toInt(-1);
     s.aufstellungMax = a[11].toInt(-1);
     s.aufstellungAusland = a[12].toInt(-1);
+    s.aufstellungVersion = a[13].toInt(-1); // fehlt in älteren Beständen
     return s;
 }
 } // namespace

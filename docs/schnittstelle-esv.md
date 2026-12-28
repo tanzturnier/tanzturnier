@@ -625,7 +625,7 @@ Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstell
   - Testsystem (QA) `https://ev-qa.tanzsport-portal.de` (`kEsvTestsystem`), Auskunft der ESV vom 2026-12-26; vom Programm aus noch nicht erprobt. Die bis dahin hinterlegte Adresse `dtv-esv-qa.azurewebsites.net` ist alt und liegt hinter dem Lastverteiler; ist sie noch gespeichert, benutzt das Programm die neue.
 - Der Zugangsdialog bietet „Arbeitssystem“, „Testsystem (QA)“ und „Andere Adresse“. Ist noch nichts eingetragen, steht das Arbeitssystem als Vorschlag im Feld; gespeichert und benutzt wird eine Adresse erst nach OK. Wird mit OK nur das Token der WDSF eingetragen, bleibt der Vorschlag ungespeichert. Eingetragen wird ohne `/api/v1` (ein angehängtes wird abgeschnitten).
 - Die ESV meldet einen fehlenden oder falschen Kennschlüssel mit 403 und dem Wort „Token“ im Text, nicht nur mit 601. Der Client meldet das als abgelehnten Kennschlüssel und zeigt den Wortlaut der ESV.
-- Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: <Kennung>; Token=<Kennschlüssel>`.
+- Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: <Kennung>; Token=<Kennschlüssel>` und seit 2026-12-28 `X-Token: <Kennschlüssel>`.
 - Kennung und Kennschlüssel sind vorerst beide Felder im Zugangsdialog, nichts davon ist im Programm fest hinterlegt. Die Kennung („Name/Version“) hat die Vorgabe `Tanzturnier/<Programmversion>` und steht in den Einstellungen (`esvNetz/userAgent`), der Kennschlüssel im Geheimspeicher. Der Dialog zeigt den Kopf so, wie er hinausgeht, mit verdecktem Kennschlüssel. Für `esv_abfrage`: `ESV_USERAGENT`.
 - Benutzer, Kennwort und Kennschlüssel liegen nur im Geheimspeicher (`upload/zugangsdaten.h`, Konto `esv-api|zugang`). Adresse und Fassung stehen in den Einstellungen (`esvNetz/adresse`, `esvNetz/fassung`).
 - Nur https; http nur zu diesem Rechner (Tests). Weiterleitungen werden nicht befolgt. Ohne vollständigen Zugang geht keine Anfrage hinaus. Kennwort und Kennschlüssel stehen in keiner Meldung.
@@ -654,6 +654,7 @@ Vorgabe im Zugangsdialog ist 1.6.2, die gültige Fassung. Der ESV-Dialog überni
 | `veranstaltungen` | `GET /veranstaltungen` | `veranstaltungsliste` |
 | `veranstaltung` | `GET /turniere/{veranstaltungsId}` | `veranstaltung` |
 | `startliste` | `GET /startliste/veranstaltung/{id}` | `startliste` |
+| `startaufstellung` | `GET /startaufstellung/{turnierId}/{mannschaftId}` | – |
 | `startlisteWettbewerbsart` | `GET /startliste/wettbewerbsart/{art}` | `startliste` |
 | `ranglisten` | `GET /ranglisten/{ids}` bzw. `/ranglisten/{ttmmjjjj}/{ids}` | `ranglisten` |
 | `funktionaer`, `funktionaere` | `GET /funktionaer/{id}[/{jahr}]`, `GET /funktionaere[/{jahr}]` | `funktionaer`, `funktionaere` |
@@ -665,7 +666,7 @@ Vorgabe im Zugangsdialog ist 1.6.2, die gültige Fassung. Der ESV-Dialog überni
 
 Gesendet werden genau die Bytes, die `esv::erzeugeErgebnis` bzw. `erzeugeAusfallmeldung` liefern. Fehler kommen als `EsvFehler` mit Art, Code und einem Satz für die Oberfläche; das Feld `detail` der ESV wird mit angezeigt. Antwortet die ESV mit HTTP 200 und einem Fehlercode im Rumpf, gilt der Code im Rumpf.
 
-In der Oberfläche benutzt sind bisher Veranstaltungsliste, Veranstaltung, Startliste, Ergebnis und Ausfallmeldung. Ranglisten, Funktionäre, Aufstiegstabellen und die beiden Zettel-Uploads sind im Client und in `esv_abfrage` vorhanden, aber an keinen Dialog angeschlossen. Für die digitalen Zettel fehlt weiter der Erzeuger (Abschnitt 8.11).
+In der Oberfläche benutzt sind bisher Veranstaltungsliste, Veranstaltung, Startliste, Startaufstellung, Ergebnis und Ausfallmeldung. Ranglisten, Funktionäre, Aufstiegstabellen und die beiden Zettel-Uploads sind im Client und in `esv_abfrage` vorhanden, aber an keinen Dialog angeschlossen. Für die digitalen Zettel fehlt weiter der Erzeuger (Abschnitt 8.11).
 
 ### 9.5 Veranstaltung laden
 
@@ -715,6 +716,37 @@ Starter und Offizielle werden nur an Kennungen wiedererkannt, nie am Namen (`src
 - Startsperre der ESV: Der Starter steht in `Turnier::esvGesperrt`, damit ihn die Startliste der WDSF nicht wieder meldet.
 
 Nicht am echten Arbeitssystem geprüft: ob und wie oft die ESV `wdsfTurnierId` und `wdsfMin` tatsächlich füllt.
+
+### 9.5c Digitale Startaufstellung (2026-12-28)
+
+Quelle: „Digitale Startaufstellung: API für Turnierprogramme“ (Hanno, 2026-12-28). Formationen und Small Groups legen online fest, wer startet; das Programm holt die Aufstellung vor jeder Runde. Ein Zusatz: Von Hand ankreuzen geht vor jeder Runde und dazwischen wie bisher, auch nach einem Abruf.
+
+`GET /startaufstellung/{turnierId}/{mannschaftId}?startkarte=N[&gelesen=VR][&zeitpunkt=…]` (`EsvClient::startaufstellung`). `turnierId` ist die Turniernummer, `mannschaftId` die Starter-ID der ESV. Alle Anfragen an die ESV tragen den Kennschlüssel jetzt zusätzlich im Kopf `X-Token`, wie es diese Beschreibung verlangt; der bisherige `User-Agent` mit `Token=` bleibt.
+
+Aus der Startliste (nur 2.0.0-wip, Level 2):
+
+- `digitaleStartaufstellung` (Turnier-IDs) → `Turnier::digitaleAufstellung`. Jeder neue Abruf der Startliste setzt es neu. Ohne das Kennzeichen sieht der Dialog aus wie bisher, und das Programm fragt nichts ab.
+- `team.aufstellungVersion` → `Starter::startkarte`, nur beim ersten Laden. Lädt jemand die Startliste erneut und die ESV führt eine neuere, bleibt die alte in Kraft, und der Bericht nennt das Team. Ersetzt wird sie nur mit „Neue Startkarte geprüft …“ im Dialog und einer Rückfrage (`Turnier::startkarten`, mit Vermerk im Turnierbericht). Eine Version aus der Antwort oder nach einem 409 übernimmt das Programm nie.
+- `personen[].startaufstellung` ist bei der neuen Schnittstelle immer `false`; vorab ist also niemand angekreuzt. Die Prüfung vor dem Turnierbeginn entfällt deshalb bei digitalen Turnieren, die vor jeder Runde bleibt.
+
+Bedienung im Dialog „Aufstellungen …“, Kasten „Digitale Startaufstellung (ESV)“:
+
+- „Alle Teams übernehmen …“ und „Dieses Team übernehmen …“ rufen mit `gelesen` ab. Das legt die Teams unwiderruflich auf diese Personen fest, deshalb fragt das Programm vorher. Es geht nur für die anstehende oder laufende Runde und nie in einer Veranstaltung „Test: …“.
+- „Vorschau“ fragt ohne `gelesen` ab und zeigt Einsatz und Ersatz in der Liste. Bei einer früheren Runde heißt der Knopf „Stand zu Rundenbeginn“ und schickt deren Beginn als `zeitpunkt`.
+- Von selbst fragt das Programm nie ab.
+- Kürzel (`aufstellungskuerzel`): `VR`, `HR`, `ZR1`, `ZR2` …, `KF`, `ER`.
+
+| Antwort | Folge |
+|---|---|
+| 200 | Haken wie `einsatz`. Steht jemand nicht in der geladenen Startliste oder ist niemand im Einsatz, wird nichts übernommen (wie 409). Mindest- und Höchstzahl prüft das Programm wie bei Eingabe von Hand. |
+| 404 | Text der ESV, Hinweis auf den Papierausdruck; die Haken bleiben. |
+| 409 | Warnzeichen am Team, Text der ESV, nichts übernommen. „Alle Teams“ lässt das Team danach aus; nach der Klärung einzeln abrufen oder von Hand ankreuzen. |
+| Netz, 5xx | Der Abruf hält an, die übrigen Teams werden nicht mehr gefragt. Es gilt der letzte bekannte Stand, wenn er neuer ist als der übernommene oder niemand aufgestellt ist, als „nicht aktuell“ gekennzeichnet. |
+| 400, 401, 403, 601 | Der Abruf hält an, nichts ändert sich. |
+
+Gespeichert werden die Antworten in der Veranstaltungsdatei: je Runde (`digitaleAufstellungen`) und je Team die letzte (`letzteAufstellungen`). Übernahme und Ablehnung stehen als Vermerk im Turnier. Vor dem Rundenbeginn weist das Programm auf Teams hin, die weder abgerufen noch von Hand aufgestellt sind; fortfahren geht trotzdem.
+
+Nicht gegen die echte ESV erprobt, nur gegen den Nachbau (`esvattrappe`).
 
 ### 9.6 Senden
 

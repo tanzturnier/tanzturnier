@@ -121,6 +121,7 @@ struct EsvStarter {
     QList<EsvStartbuch> startbuch;
     // Ab Level 2, nur Gruppen und Formationen; -1 = nicht geliefert bzw. keine Grenze.
     int aufstellungMin = -1, aufstellungMax = -1, aufstellungAusland = -1;
+    int aufstellungVersion = -1; // Version der Startkarte (team.aufstellungVersion); null = 0, -1 = nicht geliefert
 };
 
 struct EsvStartliste {
@@ -128,7 +129,17 @@ struct EsvStartliste {
     // 2 = final; -1 = nicht geliefert (Gesamtliste einer Wettbewerbsart).
     int status = -1;
     QList<int> nachmeldungen; // Turnier-IDs mit Nachmeldeerlaubnis
+    QList<int> digitaleStartaufstellung; // Turnier-IDs, bei denen die Teams digital aufstellen
     QList<EsvStarter> starter;
+};
+
+// Startaufstellung eines Teams für ein Turnier (GET /startaufstellung/…).
+struct EsvStartaufstellung {
+    int turnier = 0, mannschaft = 0;
+    int startkarte = 0; // aktuelle Version der Startkarte, nur zur Anzeige: weiter die eigene senden
+    int version = 0;    // Version der Aufstellung
+    QDateTime erstelltAm, gelesenAm;
+    QList<EsvPerson> einsatz, ersatz;
 };
 
 struct EsvRanglistenplatz {

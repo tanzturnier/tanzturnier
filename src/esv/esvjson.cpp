@@ -189,6 +189,8 @@ EsvStarter starter(const O &o)
         s.kapitaen = text(t["kapitaen"]);
         s.trainer = text(t["trainer"]);
         s.musikTitel = text(t["musikTitel"]);
+        if (t.contains("aufstellungVersion"))
+            s.aufstellungVersion = esvZahl(t["aufstellungVersion"]);
     }
     s.personen = liste<EsvPerson>(o["personen"], person);
     s.club = verein(o["club"]);
@@ -279,8 +281,29 @@ EsvStartliste liesEsvStartliste(const QByteArray &json, bool *ok)
     for (const auto &e : o["nachmeldungen"].toArray())
         if (const int id = esvZahl(e); id > 0)
             l.nachmeldungen << id;
+    for (const auto &e : o["digitaleStartaufstellung"].toArray())
+        if (const int id = esvZahl(e); id > 0)
+            l.digitaleStartaufstellung << id;
     l.starter = liste<EsvStarter>(o["starter"], starter);
     return l;
+}
+
+EsvStartaufstellung liesEsvStartaufstellung(const QByteArray &json, bool *ok)
+{
+    bool lesbar = false;
+    const O o = dokument(json, false, &lesbar).object();
+    EsvStartaufstellung a;
+    a.turnier = esvZahl(o["turnier"]);
+    a.mannschaft = esvZahl(o["mannschaft"]);
+    a.startkarte = esvZahl(o["startkarte"]);
+    a.version = esvZahl(o["version"]);
+    a.erstelltAm = zeit(o["erstelltAm"]);
+    a.gelesenAm = zeit(o["gelesenAm"]);
+    a.einsatz = liste<EsvPerson>(o["einsatz"], person);
+    a.ersatz = liste<EsvPerson>(o["ersatz"], person);
+    if (ok) // eine Aufstellung darf nicht versehentlich leer ausfallen
+        *ok = lesbar && a.version > 0 && o["einsatz"].isArray();
+    return a;
 }
 
 QList<EsvRangliste> liesEsvRanglisten(const QByteArray &json, bool *ok)

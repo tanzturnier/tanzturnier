@@ -64,6 +64,38 @@ std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnie
 // Je Team mit Verstoß eine Zeile „Nr. 3 Name: …“, für alle Antretenden vor Runde `runde`.
 std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turnier &t, int runde);
 
+// --- Digitale Startaufstellung der ESV (additiv 2026-12-28; docs/schnittstelle-esv.md 9.5c) ---
+// Ein Zusatz: Die Aufstellung lässt sich weiter vor jeder Runde und dazwischen von Hand ändern.
+
+// Kürzel der Runde für die ESV, je Turnier eindeutig: VR, ZR1, ZR2, HR, KF, ER; leer = die Runde gibt es noch nicht.
+std::string aufstellungskuerzel(const Turnier &t, int runde);
+// Womit die ESV nach der Aufstellung eines Teams gefragt wird; turnier 0 = für dieses Team geht es nicht digital.
+// Im kombinierten Turnier zählt das Turnier, zu dem das Team gemeldet ist.
+struct Aufstellungsanfrage {
+    int turnier = 0, mannschaft = 0, startkarte = 0;
+};
+Aufstellungsanfrage aufstellungsanfrage(const Veranstaltung &v, const Turnier &t, int starterId);
+// Mindestens ein gemeldetes Team dieses Turniers hat eine digitale Aufstellung.
+bool hatDigitaleAufstellung(const Veranstaltung &v, const Turnier &t);
+
+const DigitaleAufstellung *rundenabruf(const Turnier &t, int runde, int starterId);
+const DigitaleAufstellung *letzteAufstellung(const Turnier &t, int starterId);
+// Merkt eine Antwort: verbindliche an der Runde, gelieferte Aufstellungen zusätzlich als letzten Stand des Teams.
+void merkeAbruf(Turnier &t, int runde, const DigitaleAufstellung &a);
+// Schlüssel der Aktiven im Einsatz. Leer mit Grund, wenn niemand im Einsatz ist oder jemand nicht in der Liste des Teams steht.
+std::vector<std::string> aktiveImEinsatz(const Starter &s, const DigitaleAufstellung &a, std::string *grund = nullptr);
+// ESV nicht erreicht: Soll der letzte bekannte Stand gelten? Ja, wenn niemand aufgestellt ist oder er neuer ist als der
+// zuletzt übernommene; sonst bleibt die Aufstellung, wie sie ist.
+bool letzterStandGilt(const Turnier &t, int runde, const Starter &s);
+// Tanzt in der Runde genau, wer im Abruf für sie im Einsatz steht? false auch ohne Abruf.
+bool entsprichtAbruf(const Turnier &t, int runde, const Starter &s);
+// Version der Startkarte, die dem Turnier vorliegt und geprüft ist: die des ersten Ladens, außer jemand hat eine neuere bestätigt.
+int vorliegendeStartkarte(const Turnier &t, const Starter &s);
+// Jemand hat die Startkarte des Teams geprüft: ab jetzt gilt die Version der zuletzt geladenen Startliste.
+void bestaetigeStartkarte(Turnier &t, const Starter &s);
+// Was vor der Runde zur digitalen Aufstellung noch offen ist; leer = nichts, auch wenn von Hand aufgestellt wurde.
+std::string digitalerBefund(const Veranstaltung &v, const Turnier &t, int starterId, int runde);
+
 // Wer in welchen Runden getanzt hat (Index in Turnier::runden); sortiert wie das Formblatt. Runden, zu denen das Team
 // nicht angetreten ist, zählen nicht.
 struct Einsatz {

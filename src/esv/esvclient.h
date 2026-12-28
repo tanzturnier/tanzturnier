@@ -12,7 +12,8 @@
 // die Doku nicht: Die Adresse muss eingetragen werden (esvBasis).
 //
 // Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu der
-// Kennschlüssel des Programms im Kopf User-Agent („Name/Version; Token=…“).
+// Kennschlüssel des Programms im Kopf User-Agent („Name/Version; Token=…“) und,
+// für die neueren Aufrufe, im Kopf X-Token.
 //
 // Ablauf: Jeder Aufruf kehrt sofort zurück, die Antwort kommt später im
 // Thread der Oberfläche (Qt Network). Es läuft immer nur eine Anfrage; die
@@ -57,6 +58,7 @@ struct EsvFehler {
         Anmeldung,            // 401, 403: Login nicht korrekt
         Ungueltig,            // 400: Datenkonstrukt ungültig
         NichtGefunden,        // 404
+        Konflikt,             // 409: Aufstellung passt nicht zur vorliegenden Startkarte
         ZuFrueh,              // 405: Ergebnis erst ab Turnierbeginn
         Medientyp,            // 406
         ProgrammVeraltet,     // 415
@@ -145,6 +147,11 @@ public:
     void veranstaltung(int id, EsvRueckruf<EsvVeranstaltung> antwort);
     // Startliste einer Veranstaltung, mit Namen und Meldungen.
     void startliste(int veranstaltung, EsvRueckruf<EsvStartliste> antwort);
+    // Startaufstellung eines Teams (docs/schnittstelle-esv.md 9.5c). `gelesen`: Kürzel der Runde; leer = nur ansehen.
+    // Achtung: Mit `gelesen` legt sich das Team bei der ESV unwiderruflich auf die Personen dieser Version fest.
+    // `zeitpunkt`: der Stand von damals, ungültig = jetzt. Bei 404 und 409 steht der Wortlaut der ESV im Fehlertext.
+    void startaufstellung(int turnierId, int mannschaftId, int startkarte, const QString &gelesen, const QDateTime &zeitpunkt,
+                          EsvRueckruf<EsvStartaufstellung> antwort);
     // Gesamtstartliste einer Wettbewerbsart (z. B. „Einzel“), ohne Meldungen; bei 1.6.2 ohne Namen.
     void startlisteWettbewerbsart(const QString &wettbewerbsart, EsvRueckruf<EsvStartliste> antwort);
     // Ranglisten (z. B. „Hgr-Std“); ohne gültigen Stichtag der letzte Stand.
@@ -178,6 +185,7 @@ private:
     using Fertig = std::function<void(const Roh &)>;
     struct Auftrag {
         QString pfad;
+        QString abfrage; // nach dem „?“, schon kodiert
         bool schreiben = false;
         QByteArray annehmen;                               // Kopf Accept
         QByteArray inhaltstyp, rumpf;                      // nur schreiben

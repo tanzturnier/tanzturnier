@@ -4,13 +4,21 @@
 // Formblatts. Namen und Nummern aus der ESV sind nicht änderbar, nur die
 // Aufstellung. Bei allen anderen Teams lassen sich Aktive eintragen, ändern und
 // entfernen (kern/aufstellung.h, aktiveBearbeitbar).
+//
+// Digitale Startaufstellung (docs/schnittstelle-esv.md 9.5c): Erlaubt die ESV sie für
+// das Turnier, kommen die Haken auf Knopfdruck auch von dort. Von Hand ändern geht
+// davor und danach wie immer. Der verbindliche Abruf legt die Teams fest und fragt
+// deshalb nach; die Vorschau ändert nichts.
 #pragma once
 
+#include "esv/esvclient.h"
 #include "kern/aufstellung.h"
 
 #include <QDialog>
+#include <QHash>
 
 class QComboBox;
+class QGroupBox;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -32,6 +40,17 @@ public:
     // Eingetragene, geänderte und entfernte Aktive in dieser Folge; vor `geaendert` anwenden (aendereAktive)
     const std::vector<Aktivenaenderung> &stammaenderungen() const { return m_stamm; }
 
+    // Antworten der ESV in dieser Folge; mit merkeAbruf übernehmen (vor `geaendert`)
+    struct Abruf {
+        int runde = 0;
+        DigitaleAufstellung aufstellung;
+    };
+    const std::vector<Abruf> &abrufe() const { return m_abrufe; }
+    // Teams, deren neue Startkarte als geprüft bestätigt wurde (bestaetigeStartkarte)
+    const std::vector<int> &bestaetigteStartkarten() const { return m_bestaetigt; }
+
+    void reject() override; // hält einen laufenden Abruf an; fragt nach, wenn sonst Gelesenes verloren ginge
+
     // Wendet eine Änderung auf das gewählte Team an; leer = angenommen, sonst der Grund.
     QString aendere(const std::string &alt, const std::optional<Aktiver> &neu);
     void kreuzeAlleAn();
@@ -41,6 +60,14 @@ public:
     QListWidget *teams() const { return m_teams; }
     QListWidget *aktive() const { return m_aktive; }
     QLabel *befund() const { return m_befund; }
+    QGroupBox *esvKasten() const { return m_esv; }
+    QPushButton *esvAlle() const { return m_esvAlle; }
+    QPushButton *esvTeam() const { return m_esvTeam; }
+    QPushButton *esvVorschau() const { return m_esvVorschau; }
+    QPushButton *esvStartkarte() const { return m_esvStartkarte; }
+    QLabel *esvStand() const { return m_esvStand; }
+    QLabel *esvMeldung() const { return m_esvMeldung; }
+    bool laeuft() const { return m_laeuft; }
 
 private:
     void zeigeRunde();
@@ -52,6 +79,22 @@ private:
     const Starter *gewaehlt() const;
     std::vector<std::string> stand(int starterId) const;
     void pruefeTeam(int zeile);
+    void setzeAufstellung(int starterId, const std::vector<std::string> &aktive);
+
+    // ESV
+    const Turnier *turnier() const;
+    QString verbindlichGrund() const; // leer = für die gewählte Runde darf verbindlich abgerufen werden
+    QDateTime rundenbeginn() const;   // nur bei einer früheren Runde
+    bool fruehereRunde() const;
+    QList<int> offeneTeams() const;   // für die Runde noch nicht abgerufen
+    void rufeAb(const QList<int> &starter, bool verbindlich);
+    void naechsterAbruf();
+    void beantworte(int starterId, const EsvErgebnis<EsvStartaufstellung> &e);
+    void merke(const DigitaleAufstellung &a);
+    void beendeAbruf(const QString &fehler = {});
+    void bestaetigeKarte();
+    void zeigeEsv();
+    bool frage(const QString &text, const QString &verb);
 
     Veranstaltung m_v; // Arbeitskopie
     int m_turnier, m_runde;
@@ -62,6 +105,18 @@ private:
     QListWidget *m_teams, *m_aktive;
     QPushButton *m_neu, *m_bearbeiten, *m_entfernen, *m_alle;
     QLabel *m_befund;
+
+    const int m_aktuell; // Runde, vor der oder in der das Turnier steht
+    EsvClient m_client;
+    QList<int> m_offen; // Teams des laufenden Abrufs
+    bool m_laeuft = false, m_verbindlich = false, m_gelesen = false;
+    int m_uebernommen = 0, m_ohne = 0, m_konflikte = 0;
+    QHash<int, DigitaleAufstellung> m_vorschau; // Starter → zuletzt angesehen, für die gewählte Runde
+    std::vector<Abruf> m_abrufe;
+    std::vector<int> m_bestaetigt;
+    QGroupBox *m_esv;
+    QPushButton *m_esvAlle, *m_esvTeam, *m_esvVorschau, *m_esvStartkarte, *m_ok;
+    QLabel *m_esvStand, *m_esvMeldung;
 };
 
 } // namespace tz

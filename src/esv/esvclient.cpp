@@ -179,11 +179,14 @@ void EsvClient::weiter()
 
     QUrl url = m_basis;
     url.setPath(m_basis.path(QUrl::FullyEncoded) + kApi + auftrag.pfad, QUrl::StrictMode);
+    if (!auftrag.abfrage.isEmpty())
+        url.setQuery(auftrag.abfrage, QUrl::StrictMode);
     QNetworkRequest r(url);
     // Anmeldung gleich mitschicken (Doku: jeder Aufruf trägt sie), nicht erst auf Nachfrage.
     r.setRawHeader("Authorization", "Basic " + (m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64());
     r.setRawHeader("User-Agent", m_kennung.isEmpty() ? esvUserAgent(m_programm, m_programmversion, m_zugang.token)
                                                      : esvUserAgentAus(m_kennung, m_zugang.token));
+    r.setRawHeader("X-Token", kopfwert(m_zugang.token));
     if (!auftrag.annehmen.isEmpty())
         r.setRawHeader("Accept", auftrag.annehmen);
     for (const auto &[name, wert] : auftrag.koepfe)
@@ -274,6 +277,8 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     case 406:
         return f(Art::Medientyp, tr("Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter Zugangsdaten DTV/WDSF die andere "
                                     "Fassung wählen."));
+    case 409:
+        return f(Art::Konflikt, antwort.fehler.isEmpty() ? tr("Die Aufstellung passt nicht zur vorliegenden Startkarte (409).") : antwort.fehler.left(300));
     case 415:
         return f(Art::ProgrammVeraltet, tr("Die ESV verlangt eine neuere Version des Programms."));
     case 601:
@@ -381,6 +386,32 @@ void EsvClient::startliste(int veranstaltung, EsvRueckruf<EsvStartliste> antwort
 {
     hole(QStringLiteral("/startliste/veranstaltung/%1").arg(veranstaltung), "startliste",
          lesend<EsvStartliste>(std::move(antwort), liesEsvStartliste));
+}
+
+void EsvClient::startaufstellung(int turnierId, int mannschaftId, int startkarte, const QString &gelesen, const QDateTime &zeitpunkt,
+                                 EsvRueckruf<EsvStartaufstellung> antwort)
+{
+    Auftrag a;
+    a.pfad = QStringLiteral("/startaufstellung/%1/%2").arg(turnierId).arg(mannschaftId);
+    a.abfrage = QStringLiteral("startkarte=%1").arg(startkarte);
+    const auto dazu = [&](const char *name, const QString &wert) {
+        a.abfrage += QLatin1Char('&') + QLatin1String(name) + QLatin1Char('=') + QString::fromLatin1(QUrl::toPercentEncoding(wert)); // „+“ als %2B
+    };
+    if (!gelesen.isEmpty())
+        dazu("gelesen", gelesen);
+    if (zeitpunkt.isValid())
+        dazu("zeitpunkt", zeitpunkt.toOffsetFromUtc(zeitpunkt.offsetFromUtc()).toString(Qt::ISODate));
+    a.annehmen = "application/json"; // kein eigener Medientyp
+    a.fertig = [fertig = lesend<EsvStartaufstellung>(std::move(antwort), liesEsvStartaufstellung), turnierId, mannschaftId](Roh r) {
+        // 404 heißt hier meist „keine Aufstellung“; was genau, sagt nur die ESV.
+        if (const QString f = liesEsvAntwort(r.inhalt.left(256 * 1024)).fehler; r.fehler.art == EsvFehler::Art::NichtGefunden && !f.isEmpty())
+            r.fehler.text = f.left(300);
+        if (!r.fehler)
+            if (const EsvStartaufstellung e = liesEsvStartaufstellung(r.inhalt); e.turnier != turnierId || e.mannschaft != mannschaftId)
+                r.inhalt.clear(); // Antwort zu einem anderen Team: wie unlesbar
+        fertig(r);
+    };
+    stelle(std::move(a));
 }
 
 void EsvClient::startlisteWettbewerbsart(const QString &wettbewerbsart, EsvRueckruf<EsvStartliste> antwort)

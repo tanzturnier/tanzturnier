@@ -5959,6 +5959,42 @@ Chairperson’s password:</translation>
         <source>%1 %2 tanzt auch in Nr. %3 %4, erlaubt ist nur ein Team (%5)</source>
         <translation>%1 %2 also dances in no. %3 %4, only one team is allowed (%5)</translation>
     </message>
+    <message>
+        <source>%1: Aufstellung von Nr. %2 aus der ESV übernommen, Version %3, %4 Aktive.</source>
+        <translation>%1: line-up of no. %2 taken over from ESV, version %3, %4 dancers.</translation>
+    </message>
+    <message>
+        <source>%1: ESV nicht erreichbar, für Nr. %2 gilt der letzte bekannte Stand, Version %3, %4 Aktive.</source>
+        <translation>%1: ESV not reachable, the last known line-up applies for no. %2, version %3, %4 dancers.</translation>
+    </message>
+    <message>
+        <source>%1: Aufstellung der ESV für Nr. %2 nicht übernommen (%3).</source>
+        <translation>%1: ESV line-up for no. %2 not taken over (%3).</translation>
+    </message>
+    <message>
+        <source>Startkarte von Nr. %1 geprüft, es gilt Version %2.</source>
+        <translation>Start card of no. %1 checked, version %2 applies.</translation>
+    </message>
+    <message>
+        <source>Aufstellung nicht aktuell, die ESV war nicht erreichbar</source>
+        <translation>line-up not up to date, ESV was not reachable</translation>
+    </message>
+    <message>
+        <source>Aufstellung der ESV passt nicht zur Startkarte, bitte mit dem Team klären</source>
+        <translation>ESV line-up does not match the start card, please clarify with the team</translation>
+    </message>
+    <message>
+        <source>Aufstellung für diese Runde nicht aus der ESV übernommen</source>
+        <translation>line-up for this round not taken over from ESV</translation>
+    </message>
+    <message>
+        <source>nicht in der geladenen Startliste: %1</source>
+        <translation>not in the loaded start list: %1</translation>
+    </message>
+    <message>
+        <source>die ESV nennt niemanden im Einsatz</source>
+        <translation>ESV names nobody as dancing</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11171,6 +11207,190 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <source>Runde</source>
         <translation>Round</translation>
     </message>
+    <message>
+        <source>Digitale Startaufstellung (ESV)</source>
+        <translation>Digital line-up (ESV)</translation>
+    </message>
+    <message>
+        <source>Alle Teams übernehmen …</source>
+        <translation>Take over all teams …</translation>
+    </message>
+    <message>
+        <source>Dieses Team übernehmen …</source>
+        <translation>Take over this team …</translation>
+    </message>
+    <message>
+        <source>Vorschau</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Neue Startkarte geprüft …</source>
+        <translation>New start card checked …</translation>
+    </message>
+    <message>
+        <source>ESV: Einsatz</source>
+        <translation>ESV: dancing</translation>
+    </message>
+    <message>
+        <source>ESV: Ersatz</source>
+        <translation>ESV: substitute</translation>
+    </message>
+    <message>
+        <source>unbekannt</source>
+        <translation>unknown</translation>
+    </message>
+    <message>
+        <source>Übernommen wird vor jeder Runde, sobald sie angelegt ist. Bis dahin gibt es die Vorschau.</source>
+        <translation>Line-ups are taken over before each round, once it has been created. Until then, the preview is available.</translation>
+    </message>
+    <message>
+        <source>In einer Testveranstaltung gibt es nur die Vorschau: Der Abruf legt die Teams bei der ESV wirklich fest.</source>
+        <translation>In a test event only the preview is available: retrieving really commits the teams in ESV.</translation>
+    </message>
+    <message>
+        <source>Übernommen wird nur für die anstehende oder laufende Runde.</source>
+        <translation>Line-ups are taken over only for the upcoming or current round.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: Aufstellung von %n Team(s) bei der ESV abrufen und übernehmen? Was für diese Runde angekreuzt ist, wird ersetzt.</source>
+        <translation>
+            <numerusform>%1: retrieve the line-up of %n team from ESV and take it over? What is ticked for this round will be replaced.</numerusform>
+            <numerusform>%1: retrieve the line-ups of %n teams from ESV and take them over? What is ticked for this round will be replaced.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Die ESV vermerkt die Aufstellung als gelesen. Ab dem ersten Mal darf das Team in diesem Turnier nur noch zwischen den Personen wechseln, die dann im Einsatz oder als Ersatz stehen. Das lässt sich nicht zurücknehmen.</source>
+        <translation>ESV records the line-up as read. From the first time on, the team may only switch between the people who are then dancing or listed as substitutes in this competition. This cannot be undone.</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Take over</translation>
+    </message>
+    <message>
+        <source>Rufe die ESV ab …</source>
+        <translation>Retrieving from ESV …</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Team(s) übernommen.</source>
+        <translation>
+            <numerusform>%n team taken over.</numerusform>
+            <numerusform>%n teams taken over.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Team(s) ohne Aufstellung bei der ESV: Es gilt der Papierausdruck.</source>
+        <translation>
+            <numerusform>%n team without a line-up in ESV: the paper printout applies.</numerusform>
+            <numerusform>%n teams without a line-up in ESV: the paper printout applies.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Team(s) nicht übernommen: bitte mit dem Team klären.</source>
+        <translation>
+            <numerusform>%n team not taken over: please clarify with the team.</numerusform>
+            <numerusform>%n teams not taken over: please clarify with the teams.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1: Liegt Ihnen die Startkarte Version %2 vor, und haben Sie sie geprüft? Bisher gilt Version %3.</source>
+        <translation>%1: do you have start card version %2 in front of you, and have you checked it? So far version %3 applies.</translation>
+    </message>
+    <message>
+        <source>Startkarte geprüft</source>
+        <translation>Start card checked</translation>
+    </message>
+    <message>
+        <source>Alle Teams, die für diese Runde noch nicht abgerufen sind</source>
+        <translation>All teams not yet retrieved for this round</translation>
+    </message>
+    <message>
+        <source>Alle Teams sind für diese Runde abgerufen. Meldet ein Team eine Änderung, dieses Team einzeln übernehmen.</source>
+        <translation>All teams have been retrieved for this round. If a team reports a change, take over that team individually.</translation>
+    </message>
+    <message>
+        <source>Auch noch einmal, wenn das Team eine Änderung meldet</source>
+        <translation>Also again if the team reports a change</translation>
+    </message>
+    <message>
+        <source>Stand zu Rundenbeginn</source>
+        <translation>Line-up at start of round</translation>
+    </message>
+    <message>
+        <source>Der Beginn dieser Runde ist nicht festgehalten.</source>
+        <translation>The start of this round has not been recorded.</translation>
+    </message>
+    <message>
+        <source>Zeigt, wen die ESV im Einsatz und als Ersatz führt. Ändert nichts, auch nicht bei der ESV.</source>
+        <translation>Shows who ESV lists as dancing and as substitutes. Changes nothing, not in ESV either.</translation>
+    </message>
+    <message>
+        <source>Für dieses Team gibt es keine digitale Aufstellung.</source>
+        <translation>There is no digital line-up for this team.</translation>
+    </message>
+    <message>
+        <source>Version %1, vom Team gespeichert %2</source>
+        <translation>Version %1, saved by the team %2</translation>
+    </message>
+    <message>
+        <source>Für diese Runde noch nicht übernommen.</source>
+        <translation>Not yet taken over for this round.</translation>
+    </message>
+    <message>
+        <source>Letzter bekannter Stand: %1, abgerufen %2.</source>
+        <translation>Last known line-up: %1, retrieved %2.</translation>
+    </message>
+    <message>
+        <source>Übernommen für %1: %2, abgerufen %3.</source>
+        <translation>Taken over for %1: %2, retrieved %3.</translation>
+    </message>
+    <message>
+        <source>Danach von Hand geändert.</source>
+        <translation>Changed by hand afterwards.</translation>
+    </message>
+    <message>
+        <source>Es gilt der Papierausdruck. Bitte das Team ansprechen und von Hand ankreuzen.</source>
+        <translation>The paper printout applies. Please talk to the team and tick by hand.</translation>
+    </message>
+    <message>
+        <source>Nicht übernommen: %1</source>
+        <translation>Not taken over: %1</translation>
+    </message>
+    <message>
+        <source>Bitte mit dem Team klären. Danach dieses Team noch einmal übernehmen oder von Hand ankreuzen.</source>
+        <translation>Please clarify with the team. Then take over this team again or tick by hand.</translation>
+    </message>
+    <message>
+        <source>Nicht aktuell: %1</source>
+        <translation>Not up to date: %1</translation>
+    </message>
+    <message>
+        <source>Es liegt kein früherer Stand vor.</source>
+        <translation>No earlier line-up is available.</translation>
+    </message>
+    <message>
+        <source>Vorschau: %1, %2 im Einsatz, %3 Ersatz.</source>
+        <translation>Preview: %1, %2 dancing, %3 substitutes.</translation>
+    </message>
+    <message>
+        <source>Vorschau: %1</source>
+        <translation>Preview: %1</translation>
+    </message>
+    <message>
+        <source>Geprüft ist Startkarte Version %1, die ESV führt Version %2.</source>
+        <translation>Start card version %1 has been checked, ESV has version %2.</translation>
+    </message>
+    <message>
+        <source>Abruf angehalten.</source>
+        <translation>Retrieval stopped.</translation>
+    </message>
+    <message>
+        <source>Die ESV hat Aufstellungen aus diesem Dialog schon als gelesen vermerkt. Ohne OK übernimmt das Programm sie nicht. Trotzdem verwerfen?</source>
+        <translation>ESV has already recorded line-ups from this dialog as read. Without OK the program does not take them over. Discard anyway?</translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
+    </message>
 </context>
 <context>
     <name>tz::AuswahlSeite</name>
@@ -13101,6 +13321,10 @@ It is created from all entered and present couples in the start list.</translati
         <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter Zugangsdaten DTV/WDSF die andere Fassung wählen.</source>
         <translation>The ESV does not support this version of the interface here (406). Choose the other version under DTV/WDSF credentials.</translation>
     </message>
+    <message>
+        <source>Die Aufstellung passt nicht zur vorliegenden Startkarte (409).</source>
+        <translation>The line-up does not match the start card at hand (409).</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvDialog</name>
@@ -13865,6 +14089,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Diese Veranstaltung wurde nicht aus der ESV angelegt. Startlisten gibt es nur für Veranstaltungen, die über „Aus der ESV …“ angelegt sind.</source>
         <translation>This event was not created from the ESV. Start lists are only available for events created via “From the ESV …”.</translation>
+    </message>
+    <message>
+        <source>%1: Die ESV führt Startkarte Version %2, geprüft ist Version %3. Sie gilt weiter, bis unter „Aufstellungen …“ die neue als geprüft bestätigt ist.</source>
+        <translation>%1: ESV has start card version %2, version %3 has been checked. It remains in force until the new one is confirmed as checked under “Line-ups …”.</translation>
     </message>
 </context>
 <context>

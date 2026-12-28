@@ -21,6 +21,7 @@ EsvAntwort liesEsvAntwort(const QByteArray &json);
 QList<EsvVeranstaltungKurz> liesEsvVeranstaltungen(const QByteArray &json, bool *ok = nullptr);
 EsvVeranstaltung liesEsvVeranstaltung(const QByteArray &json, bool *ok = nullptr);
 EsvStartliste liesEsvStartliste(const QByteArray &json, bool *ok = nullptr);
+EsvStartaufstellung liesEsvStartaufstellung(const QByteArray &json, bool *ok = nullptr);
 QList<EsvRangliste> liesEsvRanglisten(const QByteArray &json, bool *ok = nullptr);
 EsvLizenztraeger liesEsvFunktionaer(const QByteArray &json, bool *ok = nullptr);
 QList<EsvLizenztraeger> liesEsvFunktionaere(const QByteArray &json, bool *ok = nullptr);

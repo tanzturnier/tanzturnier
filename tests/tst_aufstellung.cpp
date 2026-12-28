@@ -324,6 +324,110 @@ private slots:
         QVERIFY2(ausJson(nachJson(v), w, &fehler), qPrintable(fehler));
         QVERIFY(w.starter[0].aufstellung[0].vonHand && aktiveBearbeitbar(w.starter[0]));
     }
+
+    // Kürzel der Runde für die ESV: je Turnier eindeutig
+    void kuerzel()
+    {
+        Turnier t;
+        QCOMPARE(aufstellungskuerzel(t, 0), std::string()); // noch keine Runde
+        for (const char *phase : {"vorrunde", "hoffnungsrunde", "zwischenrunde", "zwischenrunde", "kleines-finale", "grosses-finale"}) {
+            Runde r;
+            r.phase = phase;
+            r.art = std::string(phase).ends_with("finale") ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
+            t.runden.push_back(r);
+        }
+        std::vector<std::string> l;
+        for (int i = 0; i < 6; ++i)
+            l.push_back(aufstellungskuerzel(t, i));
+        QCOMPARE(l, (std::vector<std::string>{"VR", "HR", "ZR1", "ZR2", "KF", "ER"}));
+        t.runden.push_back(t.runden.back());
+        QCOMPARE(aufstellungskuerzel(t, 6), std::string("ER2"));
+        t.runden = {Runde{}}; // eine einzige Runde
+        QCOMPARE(aufstellungskuerzel(t, 0), std::string("ER"));
+    }
+
+    // Digitale Startaufstellung: Abruf merken, letzter Stand ohne Netz, von Hand geht immer
+    void digital()
+    {
+        Veranstaltung v = veranstaltung("FormationJMC");
+        Turnier &t = v.turniere[0];
+        Starter &s = v.starter[0];
+        for (Aktiver &a : s.aufstellung)
+            a.startet = false; // die ESV liefert keine Vormerkung
+        t.turnierNummer = "61234";
+        s.paarId = "4711";
+        s.startkarte = 3;
+        QVERIFY(!hatDigitaleAufstellung(v, t) && aufstellungsanfrage(v, t, 7).turnier == 0);
+        t.digitaleAufstellung = true;
+        const Aufstellungsanfrage q = aufstellungsanfrage(v, t, 7);
+        QVERIFY(hatDigitaleAufstellung(v, t) && q.turnier == 61234 && q.mannschaft == 4711 && q.startkarte == 3);
+        s.startkarte = -1;
+        QCOMPARE(aufstellungsanfrage(v, t, 7).startkarte, 0);
+
+        t.runden.resize(1);
+        t.runden[0].startnummern = {t.meldungen[0].startnummer};
+        QVERIFY(digitalerBefund(v, t, 7, 0).ends_with("nicht aus der ESV übernommen"));
+        QVERIFY(!letzterStandGilt(t, 0, s));
+
+        // Vorschau: nur der letzte Stand, die Runde bleibt offen
+        DigitaleAufstellung a;
+        a.starterId = 7;
+        a.version = 1;
+        a.erstelltAm = "2027-03-13T13:41:07+01:00";
+        a.einsatz = {"DE1", "DE2"};
+        a.ersatz = {"DE5"};
+        merkeAbruf(t, 0, a);
+        QVERIFY(!rundenabruf(t, 0, 7) && letzteAufstellung(t, 7) && letzteAufstellung(t, 7)->version == 1);
+        QVERIFY(letzterStandGilt(t, 0, s)); // niemand aufgestellt
+
+        // Übernommen; danach von Hand geändert: kein Hinweis mehr, die nächste Runde ist wieder offen
+        a.stand = Abrufstand::Uebernommen;
+        a.kuerzel = "VR";
+        a.version = 2;
+        merkeAbruf(t, 0, a);
+        berichtigeStartende(v, t, 0, 7, aktiveImEinsatz(s, a));
+        QVERIFY(entsprichtAbruf(t, 0, s) && digitalerBefund(v, t, 7, 0).empty());
+        berichtigeStartende(v, t, 0, 7, {"DE1", "DE2", "DE5"});
+        QVERIFY(!entsprichtAbruf(t, 0, s) && digitalerBefund(v, t, 7, 0).empty());
+        t.runden.resize(2);
+        t.runden[1].startnummern = {t.meldungen[0].startnummer};
+        QVERIFY(!digitalerBefund(v, t, 7, 1).empty());
+        QVERIFY(!letzterStandGilt(t, 1, s)); // derselbe Stand: die Änderung von Hand bleibt
+
+        // Konflikt: offen, bis jemand von Hand aufstellt
+        DigitaleAufstellung k;
+        k.starterId = 7;
+        k.stand = Abrufstand::Konflikt;
+        k.meldung = "Startkartenversion 2 ist veraltet";
+        merkeAbruf(t, 1, k);
+        QCOMPARE(letzteAufstellung(t, 7)->version, 2); // ein Konflikt löscht den letzten Stand nicht
+        QVERIFY(digitalerBefund(v, t, 7, 1).find("mit dem Team") != std::string::npos);
+        QVERIFY(!aufstellungshinweise(v, t, 1).empty());
+        berichtigeStartende(v, t, 1, 7, {"DE1", "DE2", "DE3"});
+        QVERIFY(digitalerBefund(v, t, 7, 1).empty());
+
+        // Unbekannte Person: nichts wird halb übernommen
+        std::string grund;
+        a.einsatz = {"DE1", "DE99"};
+        QVERIFY(aktiveImEinsatz(s, a, &grund).empty() && grund.find("DE99") != std::string::npos);
+        a.einsatz.clear();
+        QVERIFY(aktiveImEinsatz(s, a, &grund).empty() && !grund.empty());
+
+        s.startkarte = 3;
+        s.startkarteEsv = 4;
+        QCOMPARE(vorliegendeStartkarte(t, s), 3);
+        bestaetigeStartkarte(t, s);
+        QCOMPARE(vorliegendeStartkarte(t, s), 4);
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(nachJson(v), w, &fehler), qPrintable(fehler));
+        const DigitaleAufstellung *x = rundenabruf(w.turniere[0], 0, 7), *y = rundenabruf(w.turniere[0], 1, 7);
+        QVERIFY(w.turniere[0].digitaleAufstellung && w.starter[0].startkarte == 3 && w.starter[0].startkarteEsv == 4
+                && vorliegendeStartkarte(w.turniere[0], w.starter[0]) == 4);
+        QVERIFY(x && x->stand == Abrufstand::Uebernommen && x->kuerzel == "VR" && x->version == 2 && x->einsatz.size() == 2 && x->ersatz.size() == 1
+                && x->erstelltAm == "2027-03-13T13:41:07+01:00");
+        QVERIFY(y && y->stand == Abrufstand::Konflikt && y->meldung == k.meldung && letzteAufstellung(w.turniere[0], 7)->version == 2);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstAufstellung)

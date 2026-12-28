@@ -1,10 +1,13 @@
 #include "kern/aufstellung.h"
 
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/satz.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 
 #include <algorithm>
+#include <charconv>
 #include <set>
 
 namespace tz {
@@ -310,10 +313,157 @@ std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turn
         std::string text;
         for (const std::string &x : aufstellungsbefund(v, t, regeln, *s, m->startnummer, runde))
             text += (text.empty() ? "" : "; ") + x;
+        if (const std::string x = digitalerBefund(v, t, s->id, runde); !x.empty())
+            text += (text.empty() ? "" : "; ") + x;
         if (!text.empty())
             r.push_back(satz("Nr. %1 %2: %3", m->startnummer, anzeigename(*s), text));
     }
     return r;
+}
+
+// --- Digitale Startaufstellung ---
+
+namespace {
+const DigitaleAufstellung *fuerTeam(const std::vector<DigitaleAufstellung> &l, int starterId)
+{
+    const auto da = std::find_if(l.begin(), l.end(), [&](const DigitaleAufstellung &a) { return a.starterId == starterId; });
+    return da == l.end() ? nullptr : &*da;
+}
+void ersetze(std::vector<DigitaleAufstellung> &l, const DigitaleAufstellung &a)
+{
+    std::erase_if(l, [&](const DigitaleAufstellung &x) { return x.starterId == a.starterId; });
+    l.push_back(a);
+}
+int nummer(const std::string &s)
+{
+    int n = 0;
+    const auto [ende, fehler] = std::from_chars(s.data(), s.data() + s.size(), n);
+    return fehler == std::errc() && ende == s.data() + s.size() && n > 0 ? n : 0;
+}
+std::string kuerzelstamm(const Turnier &t, int runde)
+{
+    const std::string p = phaseDerRunde(t, runde);
+    return p == "vorrunde"         ? "VR"
+           : p == "zwischenrunde"  ? "ZR"
+           : p == "hoffnungsrunde" ? "HR"
+           : p == "kleines-finale" ? "KF"
+           : istPlatzierungsrunde(t.runden[static_cast<std::size_t>(runde)]) ? "ER" : "ZR";
+}
+} // namespace
+
+std::string aufstellungskuerzel(const Turnier &t, int runde)
+{
+    if (runde < 0 || runde >= static_cast<int>(t.runden.size()))
+        return {};
+    const std::string stamm = kuerzelstamm(t, runde);
+    int n = 1;
+    for (int i = 0; i < runde; ++i)
+        n += kuerzelstamm(t, i) == stamm;
+    return stamm == "ZR" || n > 1 ? stamm + std::to_string(n) : stamm;
+}
+
+Aufstellungsanfrage aufstellungsanfrage(const Veranstaltung &v, const Turnier &t, int starterId)
+{
+    const Starter *s = findeStarter(v, starterId);
+    const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &x) { return x.starterId == starterId; });
+    if (!s || m == t.meldungen.end())
+        return {};
+    const int ursprung = ursprungDerMeldung(t, *m);
+    for (const Turnier &x : v.turniere)
+        if (x.id == ursprung && x.digitaleAufstellung)
+            if (const int turnier = nummer(x.turnierNummer), team = nummer(s->paarId); turnier && team)
+                return {turnier, team, std::max(0, vorliegendeStartkarte(t, *s))};
+    return {};
+}
+
+bool hatDigitaleAufstellung(const Veranstaltung &v, const Turnier &t)
+{
+    return hatAufstellung(t)
+           && std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return aufstellungsanfrage(v, t, m.starterId).turnier > 0; });
+}
+
+const DigitaleAufstellung *rundenabruf(const Turnier &t, int runde, int starterId)
+{
+    return runde < 0 || runde >= static_cast<int>(t.runden.size()) ? nullptr
+                                                                   : fuerTeam(t.runden[static_cast<std::size_t>(runde)].digitaleAufstellungen, starterId);
+}
+
+const DigitaleAufstellung *letzteAufstellung(const Turnier &t, int starterId) { return fuerTeam(t.letzteAufstellungen, starterId); }
+
+void merkeAbruf(Turnier &t, int runde, const DigitaleAufstellung &a)
+{
+    if (a.stand != Abrufstand::Vorschau && runde >= 0 && runde < static_cast<int>(t.runden.size()))
+        ersetze(t.runden[static_cast<std::size_t>(runde)].digitaleAufstellungen, a);
+    if (a.version > 0 && a.stand != Abrufstand::Veraltet) // „Veraltet“ wiederholt nur den letzten Stand
+        ersetze(t.letzteAufstellungen, a);
+}
+
+std::vector<std::string> aktiveImEinsatz(const Starter &s, const DigitaleAufstellung &a, std::string *grund)
+{
+    std::vector<std::string> r;
+    std::string fremd;
+    for (const std::string &id : a.einsatz) {
+        const auto da = std::find_if(s.aufstellung.begin(), s.aufstellung.end(), [&](const Aktiver &x) { return x.person.dtvId == id; });
+        if (da != s.aufstellung.end())
+            r.push_back(aktivenschluessel(*da));
+        else
+            fremd += (fremd.empty() ? "" : ", ") + id;
+    }
+    if (grund)
+        *grund = !fremd.empty() ? satz("nicht in der geladenen Startliste: %1", fremd) : r.empty() ? satz("die ESV nennt niemanden im Einsatz") : std::string();
+    return fremd.empty() ? r : std::vector<std::string>();
+}
+
+bool letzterStandGilt(const Turnier &t, int runde, const Starter &s)
+{
+    const DigitaleAufstellung *l = letzteAufstellung(t, s.id);
+    if (!l || aktiveImEinsatz(s, *l).empty())
+        return false;
+    int uebernommen = 0;
+    for (int i = 0; i <= runde; ++i)
+        if (const DigitaleAufstellung *a = rundenabruf(t, i, s.id); a && (a->stand == Abrufstand::Uebernommen || a->stand == Abrufstand::Veraltet))
+            uebernommen = std::max(uebernommen, a->version);
+    return startende(t, runde, s).empty() || l->version > uebernommen;
+}
+
+bool entsprichtAbruf(const Turnier &t, int runde, const Starter &s)
+{
+    const DigitaleAufstellung *a = rundenabruf(t, runde, s.id);
+    if (!a)
+        return false;
+    auto dort = aktiveImEinsatz(s, *a), hier = startende(t, runde, s);
+    std::sort(dort.begin(), dort.end());
+    std::sort(hier.begin(), hier.end());
+    return !dort.empty() && dort == hier;
+}
+
+int vorliegendeStartkarte(const Turnier &t, const Starter &s)
+{
+    const auto da = std::find_if(t.startkarten.begin(), t.startkarten.end(), [&](const Turnier::Startkarte &x) { return x.starterId == s.id; });
+    return da == t.startkarten.end() ? s.startkarte : std::max(da->version, s.startkarte);
+}
+
+void bestaetigeStartkarte(Turnier &t, const Starter &s)
+{
+    std::erase_if(t.startkarten, [&](const Turnier::Startkarte &x) { return x.starterId == s.id; });
+    t.startkarten.push_back({s.id, s.startkarteEsv});
+}
+
+std::string digitalerBefund(const Veranstaltung &v, const Turnier &t, int starterId, int runde)
+{
+    const Starter *s = findeStarter(v, starterId);
+    if (!s || runde < 0 || runde >= static_cast<int>(t.runden.size()) || aufstellungsanfrage(v, t, starterId).turnier == 0)
+        return {};
+    const auto &l = t.runden[static_cast<std::size_t>(runde)].aufstellungen;
+    const bool eigene = std::any_of(l.begin(), l.end(), [&](const Rundenaufstellung &a) { return a.starterId == starterId; });
+    const DigitaleAufstellung *a = rundenabruf(t, runde, starterId);
+    if (a && a->stand == Abrufstand::Veraltet) {
+        return !eigene || entsprichtAbruf(t, runde, *s) ? satz("Aufstellung nicht aktuell, die ESV war nicht erreichbar") : std::string();
+    }
+    if (eigene || (a && a->stand != Abrufstand::Konflikt))
+        return {};
+    return a ? satz("Aufstellung der ESV passt nicht zur Startkarte, bitte mit dem Team klären")
+             : satz("Aufstellung für diese Runde nicht aus der ESV übernommen");
 }
 
 std::vector<int> getanzteRunden(const Turnier &t, int startnummer)

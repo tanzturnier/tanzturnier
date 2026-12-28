@@ -365,6 +365,27 @@ std::vector<int> zahlen(const QJsonValue &v)
     return liste;
 }
 
+const char *kAbrufstand[] = {"vorschau", "uebernommen", "keine", "konflikt", "veraltet"};
+QJsonArray json(const std::vector<DigitaleAufstellung> &liste)
+{
+    QJsonArray l;
+    for (const DigitaleAufstellung &a : liste)
+        l.append(QJsonObject{{"starter", a.starterId}, {"stand", kAbrufstand[static_cast<int>(a.stand)]}, {"kuerzel", q(a.kuerzel)},
+                             {"startkarte", a.startkarte}, {"version", a.version}, {"erstelltAm", q(a.erstelltAm)}, {"abgerufen", q(a.abgerufen)},
+                             {"meldung", q(a.meldung)}, {"einsatz", json(a.einsatz)}, {"ersatz", json(a.ersatz)}});
+    return l;
+}
+std::vector<DigitaleAufstellung> digitaleAufstellungen(const QJsonValue &v)
+{
+    std::vector<DigitaleAufstellung> l;
+    for (const auto &e : v.toArray()) {
+        const auto o = e.toObject();
+        l.push_back({o["starter"].toInt(), static_cast<Abrufstand>(index(kAbrufstand, o["stand"].toString(), 0)), s(o["kuerzel"]),
+                     o["startkarte"].toInt(-1), o["version"].toInt(), s(o["erstelltAm"]), s(o["abgerufen"]), s(o["meldung"]), texte(o["einsatz"]),
+                     texte(o["ersatz"])});
+    }
+    return l;
+}
 QJsonObject json(const Runde &r)
 {
     QJsonArray taenze;
@@ -468,6 +489,8 @@ QJsonObject json(const Runde &r)
             a.append(QJsonObject{{"starter", x.starterId}, {"aktive", json(x.aktive)}});
         o["aufstellungen"] = a;
     }
+    if (!r.digitaleAufstellungen.empty()) // additiv 2026-12-28
+        o["digitaleAufstellungen"] = json(r.digitaleAufstellungen);
     if (r.schnitt > 0)
         o["schnitt"] = r.schnitt;
     if (r.schnittVorschlag > 0)
@@ -616,6 +639,7 @@ Runde runde(const QJsonValue &v, int format)
         r.trickvermerke.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["art"].toString() == "Disqualifikation"});
     for (const auto &e : o["aufstellungen"].toArray())
         r.aufstellungen.push_back({e.toObject()["starter"].toInt(), texte(e.toObject()["aktive"])});
+    r.digitaleAufstellungen = digitaleAufstellungen(o["digitaleAufstellungen"]);
     r.schnitt = o["schnitt"].toInt();
     r.schnittBegruendung = s(o["schnittBegruendung"]);
     r.schnittVorschlag = o["schnittVorschlag"].toInt();
@@ -1024,6 +1048,16 @@ QJsonObject json(const Turnier &t)
                                  {"teamname", q(x.teamname)}, {"paarId", q(x.paarId)}});
         o["esvGesperrt"] = l;
     }
+    if (t.digitaleAufstellung) // additiv 2026-12-28
+        o["digitaleAufstellung"] = true;
+    if (!t.letzteAufstellungen.empty())
+        o["letzteAufstellungen"] = json(t.letzteAufstellungen);
+    if (!t.startkarten.empty()) {
+        QJsonArray l;
+        for (const auto &x : t.startkarten)
+            l.append(QJsonObject{{"starter", x.starterId}, {"version", x.version}});
+        o["startkarten"] = l;
+    }
     return o;
 }
 Turnier turnier(const QJsonValue &v)
@@ -1044,6 +1078,10 @@ Turnier turnier(const QJsonValue &v)
     }
     t.ausEsv = o["ausEsv"].toBool();                 // fehlt in alten Dateien: nein
     t.esvNachmeldung = o["esvNachmeldung"].toBool(); // ebenso
+    t.digitaleAufstellung = o["digitaleAufstellung"].toBool();
+    t.letzteAufstellungen = digitaleAufstellungen(o["letzteAufstellungen"]);
+    for (const auto &e : o["startkarten"].toArray())
+        t.startkarten.push_back({e.toObject()["starter"].toInt(), e.toObject()["version"].toInt()});
     for (const auto &e : o["esvGesperrt"].toArray()) {
         const auto j = e.toObject();
         Starter x;
@@ -1501,6 +1539,10 @@ QJsonObject nachJson(const Veranstaltung &v)
                                            {"max", st.aufstellungMax},
                                            {"ausland", st.aufstellungAusland}};
         }
+        if (st.startkarte >= 0) // additiv 2026-12-28
+            o["startkarte"] = st.startkarte;
+        if (st.startkarteEsv >= 0)
+            o["startkarteEsv"] = st.startkarteEsv;
         starter.append(o);
     }
     const auto lizenzstand = [](const EsvLizenzstand &l) {
@@ -1824,6 +1866,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             st.aufstellungMax = a["max"].toInt(-1);
             st.aufstellungAusland = a["ausland"].toInt(-1);
         }
+        st.startkarte = j["startkarte"].toInt(-1);
+        st.startkarteEsv = j["startkarteEsv"].toInt(-1);
         v.starter.push_back(std::move(st));
     }
     const auto lizenzstand = [](const QJsonValue &w) {

@@ -417,6 +417,7 @@ Umsetzung (`src/kern/aufstellung.*`, Dialog „Aufstellungen …“ vor dem Turn
 - ESV: Aktive und Startaufstellung kommen mit der Startliste. Diese Namen sind im Programm gesperrt, weil nur antreten darf, wer im Portal steht (G I 11.4).
 - WDSF: Namen und MIN kommen aus der Meldung (`athletes`), Geschlecht und Nationalität aus dem Abruf des Teams. Nennt die Meldung niemanden, gelten die aktiven Mitglieder des Teams. Wer davon tanzt, sagt die WDSF nicht; niemand ist vorab angekreuzt.
 - Von Hand: Bei allen Teams ohne Aktive aus der ESV lassen sich Aktive eintragen, ändern und entfernen.
+- Digital (seit 2026-12-28): Erlaubt die ESV es für das Turnier, holt der Dialog die Aufstellung der Teams vor jeder Runde auf Knopfdruck von dort (`docs/schnittstelle-esv.md` 9.5c). Von Hand ändern geht weiterhin.
 - Vor jeder Runde warnt das Programm, wenn Aktive fehlen, niemand aufgestellt ist, die Teamgröße nicht stimmt oder mehr Ersatzleute eingesetzt sind als erlaubt. Der Turnierleiter kann trotzdem fortfahren.
 - Bei der WDSF warnt es auch, wenn weniger als zwölf Startende die Nationalität des Teams haben oder jemand schon in einem anderen Team desselben Turniers tanzt (Regeldatei `wdsf-2027`, Revision 6).
 - Frühere Runden lassen sich im selben Dialog über „Runde“ berichtigen. Spätere Runden behalten dabei ihre Aufstellung; war dort niemand aufgestellt, übernehmen sie die berichtigte. Jede Änderung steht als Vermerk im Turnier. Nach dem Abschluss muss das Turnier dafür wieder geöffnet werden.

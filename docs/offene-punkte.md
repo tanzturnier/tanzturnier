@@ -7,6 +7,7 @@
   - Fremde Tokens werden vermutlich abgelehnt.
   - Portale sind daher nur als Schnittstelle vorgesehen.
   - Nie gegen echte Server getestet.
+- Digitale Startaufstellung (`schnittstelle-esv.md` 9.5c): am Testsystem der ESV mit einem echten Turnier erproben, dabei auch den Kopf `X-Token`.
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
 - Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument.
 - Endgültiger Programmname.
