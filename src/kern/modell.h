@@ -805,6 +805,8 @@ struct Turnier {
         int starterId = 0, version = 0;
     };
     std::vector<Startkarte> startkarten;
+    // Formation, Gruppe (additiv 2026-12-28): je Team, wer als Ersatz gemeldet ist, einmal für das ganze Turnier (kern/aufstellung.h).
+    std::vector<Rundenaufstellung> ersatzleute;
 };
 
 // Ohne Titel hieße ein Solo oder Synchro Duo Standard/Latein wie das Paarturnier

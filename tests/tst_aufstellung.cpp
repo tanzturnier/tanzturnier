@@ -207,7 +207,31 @@ private slots:
         QVERIFY(aufstellungshinweise(v, t, 0).empty());
         setzeStartende(v, t, 1, 7, ab(4));
         QCOMPARE(ersatzeinsaetze(t, s, nr, 1), 4);
+        // Nur gemeldeter Ersatz darf in den Folgerunden tanzen, auch wenn mehr auf der Teamliste stehen
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        QVERIFY(aufstellungshinweise(v, t, 1).at(0).ends_with("nicht als Ersatz gemeldet: X P10, X P11, X P12, X P13"));
+        meldeErsatz(t, s, {"P13", "P12", "P11", "P10", "unbekannt"});
+        QCOMPARE(ersatzleute(t, 7), (std::vector<std::string>{"P10", "P11", "P12", "P13"}));
         QVERIFY(aufstellungshinweise(v, t, 1).empty());
+        QCOMPARE(stammrunde(t, s, nr, 0), 0);
+        QCOMPARE(stammrunde(t, s, nr, 2), 0);
+        QCOMPARE(einsetzbare(t, regeln, s, nr, 0).size(), std::size_t(15)); // in der ersten Runde alle
+        QCOMPARE(einsetzbare(t, regeln, s, nr, 1).size(), std::size_t(14)); // P14 steht nur auf der Liste
+        meldeErsatz(t, s, {"P10", "P11", "P12", "P13", "P14"});
+        QVERIFY(aufstellungshinweise(v, t, 0).at(0).ends_with("5 Ersatzleute gemeldet, höchstens 4 erlaubt"));
+        Veranstaltung gelesen;
+        QString fehler;
+        QVERIFY2(ausJson(nachJson(v), gelesen, &fehler), qPrintable(fehler));
+        QCOMPARE(ersatzleute(gelesen.turniere[0], 7).size(), std::size_t(5));
+        // Berichtigen und Entfernen ziehen die Meldung mit
+        for (Aktiver &a : s.aufstellung)
+            a.vonHand = true;
+        Aktiver besser = s.aufstellung[14];
+        besser.person.dtvId = "Q14";
+        QCOMPARE(aendereAktive(v, {7, "P14", besser}), Aktivenfehler::Keiner);
+        QCOMPARE(ersatzleute(t, 7).back(), std::string("Q14"));
+        besser.person.dtvId = "P14";
+        QCOMPARE(aendereAktive(v, {7, "Q14", besser}), Aktivenfehler::Keiner);
         std::vector<std::string> l = ab(0);
         l[0] = id(14); // ein fünfter Ersatz, der Rest wie in der ersten Runde
         setzeStartende(v, t, 2, 7, l);

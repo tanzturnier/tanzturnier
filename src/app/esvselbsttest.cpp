@@ -347,9 +347,9 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             w.starter.push_back(s);
             melde(w, w.turniere[0], 1);
             AufstellungsDialog d(w, 1, 0);
-            const bool vorher = d.aktive()->count() == 2 && d.aktive()->item(0)->text().startsWith(QStringLiteral("Äpfel, Erika / GER (w)"))
+            const bool vorher = d.aktive()->rowCount() == 2 && d.aktive()->item(0, 0)->text().startsWith(QStringLiteral("Äpfel, Erika / GER (w)"))
                                 && d.teams()->item(0)->text().startsWith(QStringLiteral("⚠")) && d.befund()->text().contains(QStringLiteral("Damen"));
-            d.aktive()->item(0)->setCheckState(Qt::Checked);
+            d.aktive()->item(0, 0)->setCheckState(Qt::Checked);
             pruefe(vorher && !d.teams()->item(0)->text().startsWith(QStringLiteral("⚠")) && d.geaendert().size() == 1 && d.geaendert()[0].aktive.size() == 2,
                    QStringLiteral("Aufstellung: Aktive in der Form des Formblatts, Grenzen geprüft, Änderung übernommen"));
             // Ohne ESV von Hand: eintragen, ankreuzen, berichtigen
@@ -358,9 +358,9 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             const Aktiver neu{{"Nele", "Neu", "", ""}, "w", "GER", false};
             Aktiver besser = neu;
             besser.person.nachname = "Neumann";
-            const bool angelegt = h.aktive()->count() == 0 && h.aendere({}, neu).isEmpty() && !h.aendere({}, neu).isEmpty() && h.aktive()->count() == 1;
+            const bool angelegt = h.aktive()->rowCount() == 0 && h.aendere({}, neu).isEmpty() && !h.aendere({}, neu).isEmpty() && h.aktive()->rowCount() == 1;
             h.kreuzeAlleAn();
-            const bool geaendert = h.aendere("Neu, Nele", besser).isEmpty() && h.aktive()->item(0)->checkState() == Qt::Checked;
+            const bool geaendert = h.aendere("Neu, Nele", besser).isEmpty() && h.aktive()->item(0, 0)->checkState() == Qt::Checked;
             pruefe(angelegt && geaendert && h.stammaenderungen().size() == 2 && h.geaendert().size() == 1
                        && h.geaendert()[0].aktive == std::vector<std::string>{"Neumann, Nele"},
                    QStringLiteral("Aufstellung: Aktive von Hand eintragen, ankreuzen und berichtigen"));
@@ -371,12 +371,35 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                 r.startnummern = {w.turniere[0].meldungen[0].startnummer};
             AufstellungsDialog b(w, 1, 1);
             b.rundenwahl()->setCurrentIndex(0);
-            b.aktive()->item(0)->setCheckState(Qt::Unchecked);
-            const bool erste = b.aktive()->item(0)->checkState() == Qt::Unchecked;
+            b.aktive()->item(0, 0)->setCheckState(Qt::Unchecked);
+            const bool erste = b.aktive()->item(0, 0)->checkState() == Qt::Unchecked;
             b.rundenwahl()->setCurrentIndex(1);
-            pruefe(erste && b.aktive()->item(0)->checkState() == Qt::Checked && b.geaendert().size() == 1 && b.geaendert()[0].runde == 0
+            pruefe(erste && b.aktive()->item(0, 0)->checkState() == Qt::Checked && b.geaendert().size() == 1 && b.geaendert()[0].runde == 0
                        && b.geaendert()[0].aktive.size() == 1,
                    QStringLiteral("Aufstellung: frühere Runde berichtigen, die Runde danach bleibt"));
+            // Ersatz: in der ersten Runde melden, in der zweiten nur diese einwechseln
+            w.starter[0].aufstellung.clear();
+            for (int i = 1; i <= 4; ++i)
+                w.starter[0].aufstellung.push_back({{"Vorname", "Name" + std::to_string(i), "", std::to_string(i)}, "w", "GER", i == 1, true});
+            AufstellungsDialog m(w, 1, 0);
+            const auto zelle = [](AufstellungsDialog &x, int zeile, int spalte) { return x.aktive()->item(zeile, spalte); };
+            zelle(m, 1, AufstellungsDialog::Tanzt)->setCheckState(Qt::Checked);
+            zelle(m, 1, AufstellungsDialog::Ersatz)->setCheckState(Qt::Checked); // Ersatz statt Tanzt
+            zelle(m, 2, AufstellungsDialog::Ersatz)->setCheckState(Qt::Checked);
+            zelle(m, 2, AufstellungsDialog::Tanzt)->setCheckState(Qt::Checked); // und umgekehrt
+            const auto ersatz = m.ersatzmeldungen();
+            const bool gemeldet = ersatz.size() == 1 && ersatz[0].aktive == std::vector<std::string>{"2"} && m.geaendert().size() == 1
+                                  && m.geaendert()[0].aktive == std::vector<std::string>{"1", "3"} && m.befund()->text().contains(QStringLiteral("2 Aktive"));
+            berichtigeStartende(w, w.turniere[0], 0, 1, m.geaendert()[0].aktive);
+            meldeErsatz(w.turniere[0], w.starter[0], ersatz[0].aktive);
+            AufstellungsDialog f(w, 1, 1);
+            const auto frei = [&](int zeile) { return zelle(f, zeile, AufstellungsDialog::Tanzt)->flags().testFlag(Qt::ItemIsEnabled); };
+            const bool gesperrt = frei(0) && frei(1) && frei(2) && !frei(3)
+                                  && !zelle(f, 1, AufstellungsDialog::Ersatz)->flags().testFlag(Qt::ItemIsUserCheckable);
+            f.kreuzeAlleAn();
+            pruefe(gemeldet && gesperrt && zelle(f, 1, AufstellungsDialog::Tanzt)->checkState() == Qt::Unchecked
+                       && zelle(f, 3, AufstellungsDialog::Tanzt)->checkState() == Qt::Unchecked,
+                   QStringLiteral("Aufstellung: Ersatz in der ersten Runde melden, danach nur diese Personen einsetzbar"));
         }
 
         // Nachmelder im Check-in: Startbuch aus der Starterliste der ESV, erst mit dem Speichern
@@ -596,8 +619,8 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return ja; };
             const auto haken = [](const AufstellungsDialog &d) {
                 int n = 0;
-                for (int i = 0; i < d.aktive()->count(); ++i)
-                    n += d.aktive()->item(i)->checkState() == Qt::Checked;
+                for (int i = 0; i < d.aktive()->rowCount(); ++i)
+                    n += d.aktive()->item(i, 0)->checkState() == Qt::Checked;
                 return n;
             };
             {
@@ -606,7 +629,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                 d.esvVorschau()->click();
                 const bool da = warte([&] { return !d.laeuft(); });
                 pruefe(gesperrt && da && fragen == 0 && haken(d) == 0 && aufstellungsabrufe == QStringList{QStringLiteral("61234/4711 3 ")} && d.geaendert().empty()
-                           && d.aktive()->item(0)->text().endsWith(QStringLiteral("ESV: Einsatz")) && d.aktive()->item(2)->text().endsWith(QStringLiteral("ESV: Ersatz"))
+                           && d.aktive()->item(0, 0)->text().endsWith(QStringLiteral("ESV: Einsatz")) && d.aktive()->item(2, 0)->text().endsWith(QStringLiteral("ESV: Ersatz"))
                            && d.esvStand()->text().contains(QStringLiteral("2 im Einsatz, 1 Ersatz")),
                        QStringLiteral("Digitale Aufstellung: Vorschau zeigt Einsatz und Ersatz, ändert nichts und meldet nichts als gelesen"));
             }
@@ -646,7 +669,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             // Von Hand nach dem Abruf und bei einem Team, das die ESV ablehnt
             d.kreuzeAlleAn();
             d.teams()->setCurrentRow(0);
-            d.aktive()->item(2)->setCheckState(Qt::Checked);
+            d.aktive()->item(2, 0)->setCheckState(Qt::Checked);
             const bool vonHand = d.geaendert().size() == 2 && d.geaendert()[0].aktive.size() == 3 && d.geaendert()[1].aktive.size() == 3
                                  && d.esvStand()->text().contains(QStringLiteral("von Hand geändert")) && !d.teams()->item(1)->text().startsWith(QStringLiteral("⚠"));
             ja = false;

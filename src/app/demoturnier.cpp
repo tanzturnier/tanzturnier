@@ -4,6 +4,7 @@
 #include "ajsdialog.h"
 #include "seiten.h"
 
+#include "kern/aufstellung.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
@@ -184,6 +185,13 @@ struct Bau {
     void melde(Turnier &t, int starterId)
     {
         Meldung &m = tz::melde(v, t, starterId);
+        if (const Starter *s = findeStarter(v, starterId); s && s->art == StarterArt::Team) {
+            std::vector<std::string> ersatz;
+            for (const Aktiver &a : s->aufstellung)
+                if (!a.startet)
+                    ersatz.push_back(aktivenschluessel(a));
+            meldeErsatz(t, *s, ersatz);
+        }
         m.meldedatum = QDate::fromString(QString::fromStdString(v.datumVon), Qt::ISODate).addDays(-9 - starterId % 12).toString(Qt::ISODate).toStdString();
     }
     void meldePaare(Turnier &t, int anzahl)

@@ -2650,7 +2650,8 @@ void AblaufSeite::aufstellungen()
         return;
     const int runde = t->runden.empty() ? 0 : t->ablauf.runde, id = t->id;
     AufstellungsDialog d(*m_k.v, id, runde, this);
-    if (!fuehreAus(d) || (d.geaendert().empty() && d.stammaenderungen().empty() && d.abrufe().empty() && d.bestaetigteStartkarten().empty()))
+    if (!fuehreAus(d) || (d.geaendert().empty() && d.stammaenderungen().empty() && d.abrufe().empty() && d.bestaetigteStartkarten().empty()
+                          && d.ersatzmeldungen().empty()))
         return;
     t = turnier();
     if (!t || t->id != id)
@@ -2694,6 +2695,12 @@ void AblaufSeite::aufstellungen()
                 else
                     vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 geändert, %3 Aktive.", rundenName(*t, a.runde), m.startnummer, a.aktive.size()));
     }
+    for (const Rundenaufstellung &a : d.ersatzmeldungen())
+        if (const Starter *s = findeStarter(*m_k.v, a.starterId)) {
+            meldeErsatz(*t, *s, a.aktive);
+            if (!t->runden.empty())
+                vermerke(*t, jetzt(), "Aufstellung", satz("Ersatz von Nr. %1 gemeldet: %2 Aktive.", nummer(a.starterId), a.aktive.size()));
+        }
     geaendert();
     aktualisiere();
 }

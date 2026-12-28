@@ -1,7 +1,8 @@
 // Dialog „Aufstellungen …“: wer aus einer Formation oder Gruppe in der
 // anstehenden Runde tanzt (docs/anforderungen-dtv.md 2.10 bis 2.10.2). Links die
 // Teams mit ihrem Prüfergebnis, rechts die Aktiven in der Reihenfolge des
-// Formblatts. Namen und Nummern aus der ESV sind nicht änderbar, nur die
+// Formblatts, mit Haken für „tanzt“ und in der ersten Runde des Teams auch für „Ersatz“.
+// In den Folgerunden lässt sich nur einsetzen, wer dort getanzt hat oder gemeldet ist. Namen und Nummern aus der ESV sind nicht änderbar, nur die
 // Aufstellung. Bei allen anderen Teams lassen sich Aktive eintragen, ändern und
 // entfernen (kern/aufstellung.h, aktiveBearbeitbar).
 //
@@ -21,6 +22,8 @@ class QComboBox;
 class QGroupBox;
 class QLabel;
 class QListWidget;
+class QTableWidget;
+class QTableWidgetItem;
 class QPushButton;
 
 namespace tz {
@@ -36,6 +39,9 @@ public:
         std::vector<std::string> aktive;
     };
     const std::vector<Aenderung> &geaendert() const { return m_geaendert; }
+
+    // Teams, deren Ersatzmeldung geändert wurde, mit dem neuen Stand; nach `geaendert` anwenden mit meldeErsatz
+    std::vector<Rundenaufstellung> ersatzmeldungen() const;
 
     // Eingetragene, geänderte und entfernte Aktive in dieser Folge; vor `geaendert` anwenden (aendereAktive)
     const std::vector<Aktivenaenderung> &stammaenderungen() const { return m_stamm; }
@@ -58,7 +64,8 @@ public:
     // Für den Selbsttest
     QComboBox *rundenwahl() const { return m_rundenwahl; }
     QListWidget *teams() const { return m_teams; }
-    QListWidget *aktive() const { return m_aktive; }
+    enum Spalte { Tanzt, Ersatz };
+    QTableWidget *aktive() const { return m_aktive; }
     QLabel *befund() const { return m_befund; }
     QGroupBox *esvKasten() const { return m_esv; }
     QPushButton *esvAlle() const { return m_esvAlle; }
@@ -72,7 +79,7 @@ public:
 private:
     void zeigeRunde();
     void zeigeTeam();
-    void uebernimm();
+    void uebernimm(QTableWidgetItem *was = nullptr);
     void bearbeite(bool neu);
     void entferne();
     void setzeKnoepfe();
@@ -80,6 +87,9 @@ private:
     std::vector<std::string> stand(int starterId) const;
     void pruefeTeam(int zeile);
     void setzeAufstellung(int starterId, const std::vector<std::string> &aktive);
+    void setzeErsatz(int starterId, const std::vector<std::string> &ersatz);
+    int startnummer(int starterId) const;
+    bool meldetErsatz(int starterId) const; // die gewählte Runde ist die erste des Teams, und das Regelwerk kennt Ersatz
 
     // ESV
     const Turnier *turnier() const;
@@ -102,7 +112,9 @@ private:
     std::vector<Aenderung> m_geaendert;
     QComboBox *m_rundenwahl = nullptr; // nur, wenn es mehrere Runden gibt
     std::vector<Aktivenaenderung> m_stamm;
-    QListWidget *m_teams, *m_aktive;
+    std::vector<int> m_ersatz; // Teams mit geänderter Ersatzmeldung
+    QListWidget *m_teams;
+    QTableWidget *m_aktive;
     QPushButton *m_neu, *m_bearbeiten, *m_entfernen, *m_alle;
     QLabel *m_befund;
 

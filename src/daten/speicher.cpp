@@ -1059,6 +1059,12 @@ QJsonObject json(const Turnier &t)
             l.append(QJsonObject{{"starter", x.starterId}, {"version", x.version}});
         o["startkarten"] = l;
     }
+    if (!t.ersatzleute.empty()) { // additiv 2026-12-28
+        QJsonArray l;
+        for (const auto &x : t.ersatzleute)
+            l.append(QJsonObject{{"starter", x.starterId}, {"aktive", json(x.aktive)}});
+        o["ersatzleute"] = l;
+    }
     return o;
 }
 Turnier turnier(const QJsonValue &v)
@@ -1083,6 +1089,8 @@ Turnier turnier(const QJsonValue &v)
     t.letzteAufstellungen = digitaleAufstellungen(o["letzteAufstellungen"]);
     for (const auto &e : o["startkarten"].toArray())
         t.startkarten.push_back({e.toObject()["starter"].toInt(), e.toObject()["version"].toInt()});
+    for (const auto &e : o["ersatzleute"].toArray())
+        t.ersatzleute.push_back({e.toObject()["starter"].toInt(), texte(e.toObject()["aktive"])});
     for (const auto &e : o["esvGesperrt"].toArray()) {
         const auto j = e.toObject();
         Starter x;

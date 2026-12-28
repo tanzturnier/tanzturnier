@@ -606,14 +606,17 @@ private:
             AufstellungsDialog d(v(), t.id, o["runde"].toInt());
             const QJsonArray an = o["aktive"].toArray();
             QStringList vorher;
-            for (int i = 0; i < d.aktive()->count(); ++i)
-                vorher << d.aktive()->item(i)->text();
+            for (int i = 0; i < d.aktive()->rowCount(); ++i)
+                vorher << d.aktive()->item(i, 0)->text();
             const QString befundVorher = d.befund()->text();
             if (o.contains("aktive"))
-                for (int i = 0; i < d.aktive()->count(); ++i)
-                    d.aktive()->item(i)->setCheckState(an.contains(d.aktive()->item(i)->text().section(QLatin1Char(','), 0, 0)) ? Qt::Checked : Qt::Unchecked);
+                for (int i = 0; i < d.aktive()->rowCount(); ++i)
+                    d.aktive()->item(i, 0)->setCheckState(an.contains(d.aktive()->item(i, 0)->text().section(QLatin1Char(','), 0, 0)) ? Qt::Checked : Qt::Unchecked);
             for (const auto &x : d.geaendert())
                 berichtigeStartende(v(), t, x.runde, x.starterId, x.aktive);
+            for (const auto &x : d.ersatzmeldungen())
+                if (const Starter *s = findeStarter(v(), x.starterId))
+                    meldeErsatz(t, *s, x.aktive);
             const QString befund = d.befund()->text();
             m_fenster.meldeBearbeitet();
             return QJsonObject{{"aktive", liste(vorher)}, {"befundVorher", befundVorher}, {"befund", befund}};

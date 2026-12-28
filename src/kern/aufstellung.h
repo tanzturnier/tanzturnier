@@ -4,6 +4,10 @@
 // Die Aktiven stehen am Starter (`Starter::aufstellung`). Für die erste Runde
 // gilt das Kennzeichen `startet` aus der Startliste, bis jemand es ändert. Jede
 // spätere Runde übernimmt die Aufstellung der Runde davor, bis sie geändert wird.
+//
+// Wer Ersatz ist, wird in der ersten Runde des Teams gemeldet und gilt für das ganze
+// Turnier (`Turnier::ersatzleute`). In den Folgerunden darf nur tanzen, wer in der
+// ersten Runde getanzt hat oder als Ersatz gemeldet ist (F-A21 in docs/wettbewerbsarten/formation.md).
 #pragma once
 
 #include "kern/ablaufdefinition.h"
@@ -55,10 +59,19 @@ const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, c
 // (TSO G I 2.1, G II 52.1, I 2.2; WDSF F.1.1), bei Paaren als Gesamtzahl, weil gleichgeschlechtliche Paare möglich sind. Formation Standard/Latein zählt Herren und Damen getrennt,
 // sonst alle zusammen. Ohne Nationalität zählt niemand als deutsch, das wird gesondert gemeldet.
 std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &regeln, const Starter &s, const std::vector<std::string> &aktive);
+// Kennt das Regelwerk für diese Art Ersatzleute? Nur dann gibt es die Meldung und ihre Prüfung.
+bool hatErsatz(const Turnier &t, const Regelwerk &regeln);
+// Die Runde bis `runde`, in der das Team zuerst mit erfasster Aufstellung getanzt hat; ohne eine solche `runde` selbst.
+int stammrunde(const Turnier &t, const Starter &s, int startnummer, int runde);
+// Als Ersatz gemeldete Aktive eines Teams (Schlüssel).
+std::vector<std::string> ersatzleute(const Turnier &t, int starterId);
+void meldeErsatz(Turnier &t, const Starter &s, const std::vector<std::string> &aktive);
+// Wer in Runde `runde` tanzen darf: in der Stammrunde alle, danach deren Startende und die Ersatzleute.
+std::vector<std::string> einsetzbare(const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde);
 // Wer in Runde `runde` tanzt und in der ersten Runde des Teams nicht dabei war, aus allen Runden bis dahin zusammen
 // (Ersatz nach TSO G I 2.2, 11.11; WDSF F.1.3).
 int ersatzeinsaetze(const Turnier &t, const Starter &s, int startnummer, int runde);
-// Alles für ein Team vor Runde `runde`: pruefeAufstellung, die Zahl der Ersatzleute und wer im selben Turnier schon
+// Alles für ein Team vor Runde `runde`: pruefeAufstellung, Zahl und Meldung der Ersatzleute und wer im selben Turnier schon
 // in einem anderen Team tanzt (WDSF F.1.1; erkannt an DTV-ID oder MIN, ohne Nummer am Namen).
 std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde);
 // Je Team mit Verstoß eine Zeile „Nr. 3 Name: …“, für alle Antretenden vor Runde `runde`.
@@ -84,6 +97,8 @@ const DigitaleAufstellung *letzteAufstellung(const Turnier &t, int starterId);
 void merkeAbruf(Turnier &t, int runde, const DigitaleAufstellung &a);
 // Schlüssel der Aktiven im Einsatz. Leer mit Grund, wenn niemand im Einsatz ist oder jemand nicht in der Liste des Teams steht.
 std::vector<std::string> aktiveImEinsatz(const Starter &s, const DigitaleAufstellung &a, std::string *grund = nullptr);
+// Schlüssel der Ersatzleute laut ESV, soweit sie in der Liste des Teams stehen.
+std::vector<std::string> aktiveAlsErsatz(const Starter &s, const DigitaleAufstellung &a);
 // ESV nicht erreicht: Soll der letzte bekannte Stand gelten? Ja, wenn niemand aufgestellt ist oder er neuer ist als der
 // zuletzt übernommene; sonst bleibt die Aufstellung, wie sie ist.
 bool letzterStandGilt(const Turnier &t, int runde, const Starter &s);

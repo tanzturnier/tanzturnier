@@ -150,6 +150,10 @@ Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a)
                 for (std::size_t i = 0; i < t.runden.size(); ++i)
                     if (const auto l = startende(t, static_cast<int>(i), *s); std::find(l.begin(), l.end(), a.alt) != l.end())
                         return Aktivenfehler::HatGetanzt;
+        for (Turnier &t : v.turniere)
+            for (Rundenaufstellung &x : t.ersatzleute)
+                if (x.starterId == s->id)
+                    std::erase(x.aktive, a.alt);
         s->aufstellung.erase(alt);
         return Aktivenfehler::Keiner;
     }
@@ -167,11 +171,16 @@ Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a)
     }
     neu.startet = alt->startet;
     *alt = neu;
-    for (Turnier &t : v.turniere)
+    const auto umbenennen = [&](std::vector<Rundenaufstellung> &l) {
+        for (Rundenaufstellung &x : l)
+            if (x.starterId == s->id)
+                std::replace(x.aktive.begin(), x.aktive.end(), a.alt, schluessel);
+    };
+    for (Turnier &t : v.turniere) {
+        umbenennen(t.ersatzleute);
         for (Runde &r : t.runden)
-            for (Rundenaufstellung &x : r.aufstellungen)
-                if (x.starterId == s->id)
-                    std::replace(x.aktive.begin(), x.aktive.end(), a.alt, schluessel);
+            umbenennen(r.aufstellungen);
+    }
     return Aktivenfehler::Keiner;
 }
 
@@ -262,6 +271,21 @@ std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnie
     const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
     if (const int n = ersatzeinsaetze(t, s, startnummer, runde); a && a->teilnehmer.ersatzMax > 0 && n > a->teilnehmer.ersatzMax)
         r.push_back(satz("%1 Ersatzleute im Turnier eingesetzt, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
+    if (hatErsatz(t, regeln)) {
+        if (stammrunde(t, s, startnummer, runde) == runde) {
+            if (const int n = static_cast<int>(ersatzleute(t, s.id).size()); n > a->teilnehmer.ersatzMax)
+                r.push_back(satz("%1 Ersatzleute gemeldet, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
+        } else {
+            const auto erlaubt = einsetzbare(t, regeln, s, startnummer, runde), tanzen = startende(t, runde, s);
+            std::string fremd;
+            for (const Aktiver *x : sortierteAktive(s))
+                if (const std::string id = aktivenschluessel(*x); std::find(tanzen.begin(), tanzen.end(), id) != tanzen.end()
+                                                                  && std::find(erlaubt.begin(), erlaubt.end(), id) == erlaubt.end())
+                    fremd += (fremd.empty() ? "" : ", ") + x->person.vorname + " " + x->person.nachname;
+            if (!fremd.empty())
+                r.push_back(satz("nicht als Ersatz gemeldet: %1", fremd));
+        }
+    }
     if (!a || a->teilnehmer.nurEinTeam.empty())
         return r;
     const auto dabei = startende(t, runde, s);
@@ -414,6 +438,15 @@ std::vector<std::string> aktiveImEinsatz(const Starter &s, const DigitaleAufstel
     return fremd.empty() ? r : std::vector<std::string>();
 }
 
+std::vector<std::string> aktiveAlsErsatz(const Starter &s, const DigitaleAufstellung &a)
+{
+    std::vector<std::string> r;
+    for (const Aktiver &x : s.aufstellung)
+        if (!x.person.dtvId.empty() && std::find(a.ersatz.begin(), a.ersatz.end(), x.person.dtvId) != a.ersatz.end())
+            r.push_back(aktivenschluessel(x));
+    return r;
+}
+
 bool letzterStandGilt(const Turnier &t, int runde, const Starter &s)
 {
     const DigitaleAufstellung *l = letzteAufstellung(t, s.id);
@@ -478,6 +511,55 @@ std::vector<int> getanzteRunden(const Turnier &t, int startnummer)
             l.push_back(static_cast<int>(i));
     }
     return l;
+}
+
+bool hatErsatz(const Turnier &t, const Regelwerk &regeln)
+{
+    const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
+    return a && a->teilnehmer.ersatzMax > 0;
+}
+
+int stammrunde(const Turnier &t, const Starter &s, int startnummer, int runde)
+{
+    for (int i : getanzteRunden(t, startnummer))
+        if (i < runde && !startende(t, i, s).empty())
+            return i;
+    return runde;
+}
+
+std::vector<std::string> ersatzleute(const Turnier &t, int starterId)
+{
+    for (const Rundenaufstellung &a : t.ersatzleute)
+        if (a.starterId == starterId)
+            return a.aktive;
+    return {};
+}
+
+void meldeErsatz(Turnier &t, const Starter &s, const std::vector<std::string> &aktive)
+{
+    std::vector<std::string> l;
+    for (const Aktiver &a : s.aufstellung)
+        if (const std::string id = aktivenschluessel(a); std::find(aktive.begin(), aktive.end(), id) != aktive.end())
+            l.push_back(id);
+    std::erase_if(t.ersatzleute, [&](const Rundenaufstellung &a) { return a.starterId == s.id; });
+    if (!l.empty())
+        t.ersatzleute.push_back({s.id, l});
+}
+
+std::vector<std::string> einsetzbare(const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde)
+{
+    const int stamm = stammrunde(t, s, startnummer, runde);
+    std::vector<std::string> r;
+    if (stamm == runde || !hatErsatz(t, regeln)) {
+        for (const Aktiver &a : s.aufstellung)
+            r.push_back(aktivenschluessel(a));
+        return r;
+    }
+    r = startende(t, stamm, s);
+    for (const std::string &a : ersatzleute(t, s.id))
+        if (std::find(r.begin(), r.end(), a) == r.end())
+            r.push_back(a);
+    return r;
 }
 
 int ersatzeinsaetze(const Turnier &t, const Starter &s, int startnummer, int runde)

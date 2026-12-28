@@ -19,8 +19,10 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QHeaderView>
 #include <QListWidget>
 #include <QPushButton>
+#include <QTableWidget>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -36,6 +38,9 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     setWindowTitle(tr("Aufstellungen"));
     auto *l = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Angekreuzt ist, wer in dieser Runde tanzt. Spätere Runden übernehmen die Aufstellung, bis sie geändert wird."), this);
+    if (turnier() && hatErsatz(*turnier(), regelnDesTurniers(m_v, *turnier())))
+        was->setText(was->text() + QLatin1Char('\n')
+                     + tr("Den Ersatz melden Sie einmal, in der ersten Runde des Teams. Danach lassen sich nur diese Personen einwechseln."));
     was->setWordWrap(true);
     l->addWidget(was);
     if (m_turnier >= 0 && m_v.turniere[static_cast<std::size_t>(m_turnier)].runden.size() > 1) {
@@ -58,9 +63,23 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     auto *z = new QHBoxLayout;
     m_teams = new QListWidget(this);
     m_teams->setAccessibleName(tr("Teams"));
-    m_aktive = new QListWidget(this);
+    m_aktive = new QTableWidget(0, 2, this);
+    m_aktive->setHorizontalHeaderLabels({tr("Tanzt"), tr("Ersatz")});
+    m_aktive->horizontalHeaderItem(Tanzt)->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_aktive->horizontalHeaderItem(Ersatz)->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_aktive->horizontalHeader()->setSectionResizeMode(Tanzt, QHeaderView::Stretch);
+    m_aktive->horizontalHeader()->setSectionResizeMode(Ersatz, QHeaderView::ResizeToContents);
+    m_aktive->horizontalHeader()->setSectionsClickable(false);
+    m_aktive->horizontalHeader()->setHighlightSections(false);
+    m_aktive->verticalHeader()->hide();
+    m_aktive->setShowGrid(false);
+    m_aktive->setAlternatingRowColors(true);
+    m_aktive->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_aktive->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_aktive->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_aktive->setTabKeyNavigation(false);
     m_aktive->setAccessibleName(tr("Aktive"));
-    m_aktive->setMinimumSize(420, 340);
+    m_aktive->setMinimumSize(480, 340);
     m_teams->setMinimumWidth(260);
     z->addWidget(m_teams, 1);
     auto *rechts = new QVBoxLayout;
@@ -123,8 +142,8 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     connect(k, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(k, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(m_teams, &QListWidget::currentRowChanged, this, &AufstellungsDialog::zeigeTeam);
-    connect(m_aktive, &QListWidget::itemChanged, this, &AufstellungsDialog::uebernimm);
-    connect(m_aktive, &QListWidget::currentRowChanged, this, &AufstellungsDialog::setzeKnoepfe);
+    connect(m_aktive, &QTableWidget::itemChanged, this, &AufstellungsDialog::uebernimm);
+    connect(m_aktive, &QTableWidget::currentCellChanged, this, &AufstellungsDialog::setzeKnoepfe);
     zeigeRunde();
 }
 
@@ -134,7 +153,7 @@ void AufstellungsDialog::zeigeRunde()
     const int id = vorher ? vorher->id : 0, runde = m_runde;
     m_fuellt = true;
     m_teams->clear();
-    m_aktive->clear();
+    m_aktive->setRowCount(0);
     m_befund->clear();
     if (m_turnier >= 0) {
         const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
@@ -175,9 +194,9 @@ void AufstellungsDialog::setzeKnoepfe()
     const Starter *s = gewaehlt();
     const bool offen = s && !m_laeuft && aktiveBearbeitbar(*s);
     m_neu->setEnabled(offen);
-    m_bearbeiten->setEnabled(offen && m_aktive->currentItem());
-    m_entfernen->setEnabled(offen && m_aktive->currentItem());
-    m_alle->setEnabled(!m_laeuft && m_aktive->count() > 0);
+    m_bearbeiten->setEnabled(offen && m_aktive->currentRow() >= 0);
+    m_entfernen->setEnabled(offen && m_aktive->currentRow() >= 0);
+    m_alle->setEnabled(!m_laeuft && m_aktive->rowCount() > 0);
     m_neu->setToolTip(s && !offen && !m_laeuft ? tr("Die Aktiven dieses Teams kommen aus der ESV und lassen sich nur dort ändern.") : QString());
 }
 
@@ -201,28 +220,34 @@ QString AufstellungsDialog::aendere(const std::string &alt, const std::optional<
             r.aktive = startende(m_v.turniere[static_cast<std::size_t>(m_turnier)], r.runde, *findeStarter(m_v, a.starterId));
     zeigeTeam();
     if (neu)
-        for (int i = 0; i < m_aktive->count(); ++i) {
+        for (int i = 0; i < m_aktive->rowCount(); ++i) {
             Aktiver x = *neu;
             x.vonHand = true;
-            if (m_aktive->item(i)->data(Qt::UserRole).toString().toStdString() == aktivenschluessel(x))
-                m_aktive->setCurrentRow(i);
+            if (m_aktive->item(i, Tanzt)->data(Qt::UserRole).toString().toStdString() == aktivenschluessel(x))
+                m_aktive->setCurrentCell(i, Tanzt);
         }
     return {};
 }
 
 void AufstellungsDialog::kreuzeAlleAn()
 {
+    const Starter *s = gewaehlt();
+    if (!s)
+        return;
+    const auto ersatz = ersatzleute(*turnier(), s->id);
     m_fuellt = true;
-    for (int i = 0; i < m_aktive->count(); ++i)
-        m_aktive->item(i)->setCheckState(Qt::Checked);
+    for (int i = 0; i < m_aktive->rowCount(); ++i) // ohne Ersatz und ohne alle, die nicht einsetzbar sind
+        if (QTableWidgetItem *x = m_aktive->item(i, Tanzt);
+            x->flags().testFlag(Qt::ItemIsEnabled) && std::find(ersatz.begin(), ersatz.end(), x->data(Qt::UserRole).toString().toStdString()) == ersatz.end())
+            x->setCheckState(Qt::Checked);
     m_fuellt = false;
     uebernimm();
 }
 
 void AufstellungsDialog::entferne()
 {
-    if (const QListWidgetItem *i = m_aktive->currentItem())
-        if (const QString f = aendere(i->data(Qt::UserRole).toString().toStdString(), std::nullopt); !f.isEmpty())
+    if (const int i = m_aktive->currentRow(); i >= 0)
+        if (const QString f = aendere(m_aktive->item(i, Tanzt)->data(Qt::UserRole).toString().toStdString(), std::nullopt); !f.isEmpty())
             QMessageBox::information(this, tr("Aktive entfernen"), f);
 }
 
@@ -234,9 +259,9 @@ void AufstellungsDialog::bearbeite(bool neu)
     if (!s)
         return;
     if (!neu) {
-        if (!m_aktive->currentItem())
+        if (m_aktive->currentRow() < 0)
             return;
-        alt = m_aktive->currentItem()->data(Qt::UserRole).toString().toStdString();
+        alt = m_aktive->item(m_aktive->currentRow(), Tanzt)->data(Qt::UserRole).toString().toStdString();
         for (const Aktiver &x : s->aufstellung)
             if (aktivenschluessel(x) == alt)
                 a = x;
@@ -305,6 +330,10 @@ void AufstellungsDialog::pruefeTeam(int zeile)
     if (zeile != m_teams->currentRow())
         return;
     QStringList text{tr("%n Aktive aufgestellt.", nullptr, static_cast<int>(stand(s->id).size()))};
+    if (meldetErsatz(s->id)) {
+        const int n = static_cast<int>(ersatzleute(t, s->id).size());
+        text[0] += QLatin1Char(' ') + (n ? tr("%1 als Ersatz gemeldet.").arg(n) : tr("Kein Ersatz gemeldet."));
+    }
     for (const std::string &f : fehler)
         text << kernText(f);
     m_befund->setText(s->aufstellung.empty() ? tr("Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV oder der WDSF, oder Sie tragen sie hier ein.") : text.join(QLatin1Char('\n')));
@@ -314,7 +343,7 @@ void AufstellungsDialog::pruefeTeam(int zeile)
 void AufstellungsDialog::zeigeTeam()
 {
     m_fuellt = true;
-    m_aktive->clear();
+    m_aktive->setRowCount(0);
     const QListWidgetItem *team = m_teams->currentItem();
     if (const Starter *s = team ? findeStarter(m_v, team->data(Qt::UserRole).toInt()) : nullptr) {
         const auto dabei = stand(s->id);
@@ -327,6 +356,10 @@ void AufstellungsDialog::zeigeTeam()
                                           : fruehereRunde() || !m_esv->isVisibleTo(this) ? nullptr
                                                                                          : letzteAufstellung(t, s->id);
         const auto steht = [](const std::vector<std::string> &l, const std::string &id) { return std::find(l.begin(), l.end(), id) != l.end(); };
+        const Regelwerk &regeln = regelnDesTurniers(m_v, t);
+        const bool melden = meldetErsatz(s->id);
+        const auto ersatz = ersatzleute(t, s->id), erlaubt = einsetzbare(t, regeln, *s, startnummer(s->id), m_runde);
+        m_aktive->setColumnHidden(Ersatz, !hatErsatz(t, regeln));
         for (const Aktiver *a : sortierteAktive(*s)) {
             const std::string id = aktivenschluessel(*a);
             QString text = QString::fromStdString(aktiverText(*a) + (a->person.dtvId.empty() ? "" : "   " + a->person.dtvId));
@@ -334,10 +367,31 @@ void AufstellungsDialog::zeigeTeam()
                 text += QStringLiteral("   · ") + tr("ESV: Einsatz");
             else if (laut && steht(laut->ersatz, a->person.dtvId))
                 text += QStringLiteral("   · ") + tr("ESV: Ersatz");
-            auto *i = new QListWidgetItem(text, m_aktive);
-            i->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
-            i->setCheckState(std::find(dabei.begin(), dabei.end(), id) != dabei.end() ? Qt::Checked : Qt::Unchecked);
+            const int zeile = m_aktive->rowCount();
+            m_aktive->insertRow(zeile);
+            auto *i = new QTableWidgetItem(text);
+            const bool einsetzbar = steht(erlaubt, id), tanzt = steht(dabei, id);
+            // Wer trotzdem angekreuzt ist (ältere Dateien), muss sich abwählen lassen.
+            i->setFlags(einsetzbar || tanzt ? Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable : Qt::NoItemFlags);
+            i->setCheckState(tanzt ? Qt::Checked : Qt::Unchecked);
             i->setData(Qt::UserRole, QString::fromStdString(id));
+            auto *e = new QTableWidgetItem;
+            if (melden) {
+                e->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+                e->setCheckState(steht(ersatz, id) ? Qt::Checked : Qt::Unchecked);
+                e->setData(Qt::AccessibleTextRole, tr("%1: Ersatz").arg(text));
+            } else {
+                e->setFlags(i->flags() & ~Qt::ItemIsUserCheckable);
+                e->setText(!einsetzbar ? tr("nicht gemeldet") : steht(ersatz, id) ? tr("gemeldet") : QString());
+                if (!einsetzbar) {
+                    const QString hilfe = tr("Einsetzbar ist nur, wer in der ersten Runde des Teams getanzt hat oder dort als Ersatz gemeldet ist. "
+                                             "Zum Berichtigen oben die erste Runde wählen.");
+                    i->setToolTip(hilfe);
+                    e->setToolTip(hilfe);
+                }
+            }
+            m_aktive->setItem(zeile, Tanzt, i);
+            m_aktive->setItem(zeile, Ersatz, e);
         }
     }
     m_fuellt = false;
@@ -346,18 +400,66 @@ void AufstellungsDialog::zeigeTeam()
     zeigeEsv();
 }
 
-void AufstellungsDialog::uebernimm()
+void AufstellungsDialog::uebernimm(QTableWidgetItem *was)
 {
     const QListWidgetItem *team = m_teams->currentItem();
     if (m_fuellt || !team)
         return;
     const int id = team->data(Qt::UserRole).toInt();
-    std::vector<std::string> neu;
-    for (int i = 0; i < m_aktive->count(); ++i)
-        if (m_aktive->item(i)->checkState() == Qt::Checked)
-            neu.push_back(m_aktive->item(i)->data(Qt::UserRole).toString().toStdString());
-    setzeAufstellung(id, neu);
+    const bool melden = meldetErsatz(id);
+    // Entweder tanzt jemand oder ist Ersatz: Der neue Haken nimmt den anderen weg.
+    if (melden && was && was->checkState() == Qt::Checked) {
+        m_fuellt = true;
+        m_aktive->item(was->row(), was->column() == Tanzt ? Ersatz : Tanzt)->setCheckState(Qt::Unchecked);
+        m_fuellt = false;
+    }
+    const auto angekreuzt = [&](int spalte) {
+        std::vector<std::string> l;
+        for (int i = 0; i < m_aktive->rowCount(); ++i)
+            if (m_aktive->item(i, spalte)->checkState() == Qt::Checked)
+                l.push_back(m_aktive->item(i, Tanzt)->data(Qt::UserRole).toString().toStdString());
+        return l;
+    };
+    if (melden)
+        setzeErsatz(id, angekreuzt(Ersatz));
+    if (const auto neu = angekreuzt(Tanzt); !was || was->column() == Tanzt || neu.size() != stand(id).size())
+        setzeAufstellung(id, neu);
+    else
+        pruefeTeam(m_teams->currentRow());
     zeigeEsv();
+}
+
+int AufstellungsDialog::startnummer(int starterId) const
+{
+    for (const Meldung &m : turnier()->meldungen)
+        if (m.starterId == starterId)
+            return m.startnummer;
+    return 0;
+}
+
+bool AufstellungsDialog::meldetErsatz(int starterId) const
+{
+    const Turnier *t = turnier();
+    const Starter *s = findeStarter(m_v, starterId);
+    return t && s && hatErsatz(*t, regelnDesTurniers(m_v, *t)) && stammrunde(*t, *s, startnummer(starterId), m_runde) == m_runde;
+}
+
+void AufstellungsDialog::setzeErsatz(int id, const std::vector<std::string> &ersatz)
+{
+    Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
+    const auto vorher = ersatzleute(t, id);
+    if (const Starter *s = findeStarter(m_v, id))
+        meldeErsatz(t, *s, ersatz);
+    if (ersatzleute(t, id) != vorher && std::find(m_ersatz.begin(), m_ersatz.end(), id) == m_ersatz.end())
+        m_ersatz.push_back(id);
+}
+
+std::vector<Rundenaufstellung> AufstellungsDialog::ersatzmeldungen() const
+{
+    std::vector<Rundenaufstellung> l;
+    for (const int id : m_ersatz)
+        l.push_back({id, ersatzleute(*turnier(), id)});
+    return l;
 }
 
 void AufstellungsDialog::setzeAufstellung(int id, const std::vector<std::string> &neu)
@@ -507,8 +609,11 @@ void AufstellungsDialog::beantworte(int id, const EsvErgebnis<EsvStartaufstellun
         a.stand = aktive.empty() ? Abrufstand::Konflikt : Abrufstand::Uebernommen;
         ++(aktive.empty() ? m_konflikte : m_uebernommen);
         merke(a);
-        if (!aktive.empty())
+        if (!aktive.empty()) {
+            if (meldetErsatz(id))
+                setzeErsatz(id, aktiveAlsErsatz(*s, a));
             setzeAufstellung(id, aktive);
+        }
         break;
     }
     case Art::NichtGefunden:
@@ -539,8 +644,11 @@ void AufstellungsDialog::beantworte(int id, const EsvErgebnis<EsvStartaufstellun
                 const bool gilt = letzterStandGilt(t, m_runde, x);
                 merke(alt);
                 m_vorschau.remove(offen);
-                if (gilt)
+                if (gilt) {
+                    if (meldetErsatz(offen))
+                        setzeErsatz(offen, aktiveAlsErsatz(x, alt));
                     setzeAufstellung(offen, aktiveImEinsatz(x, alt));
+                }
             }
         return beendeAbruf(e.fehler.text);
     default: // Zugang, Berechtigung, Programmfehler: träfe jedes weitere Team genauso

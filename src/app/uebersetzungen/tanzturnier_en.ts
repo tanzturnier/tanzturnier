@@ -6019,6 +6019,18 @@ Chairperson’s password:</translation>
         <source>die ESV nennt niemanden im Einsatz</source>
         <translation>ESV names nobody as dancing</translation>
     </message>
+    <message>
+        <source>%1 Ersatzleute gemeldet, höchstens %2 erlaubt</source>
+        <translation>%1 substitutes registered, at most %2 allowed</translation>
+    </message>
+    <message>
+        <source>nicht als Ersatz gemeldet: %1</source>
+        <translation>not registered as substitute: %1</translation>
+    </message>
+    <message>
+        <source>Ersatz von Nr. %1 gemeldet: %2 Aktive.</source>
+        <translation>Substitutes of no. %1 registered: %2 dancers.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11426,6 +11438,42 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Verwerfen</source>
         <translation>Discard</translation>
+    </message>
+    <message>
+        <source>Den Ersatz melden Sie einmal, in der ersten Runde des Teams. Danach lassen sich nur diese Personen einwechseln.</source>
+        <translation>Register the substitutes once, in the team’s first round. After that, only these people can be brought in.</translation>
+    </message>
+    <message>
+        <source>Tanzt</source>
+        <translation>Dances</translation>
+    </message>
+    <message>
+        <source>Ersatz</source>
+        <translation>Substitute</translation>
+    </message>
+    <message>
+        <source>%1 als Ersatz gemeldet.</source>
+        <translation>%1 registered as substitutes.</translation>
+    </message>
+    <message>
+        <source>Kein Ersatz gemeldet.</source>
+        <translation>No substitutes registered.</translation>
+    </message>
+    <message>
+        <source>%1: Ersatz</source>
+        <translation>%1: substitute</translation>
+    </message>
+    <message>
+        <source>nicht gemeldet</source>
+        <translation>not registered</translation>
+    </message>
+    <message>
+        <source>gemeldet</source>
+        <translation>registered</translation>
+    </message>
+    <message>
+        <source>Einsetzbar ist nur, wer in der ersten Runde des Teams getanzt hat oder dort als Ersatz gemeldet ist. Zum Berichtigen oben die erste Runde wählen.</source>
+        <translation>Only those who danced in the team’s first round or are registered there as substitutes can be used. To correct this, select the first round above.</translation>
     </message>
 </context>
 <context>

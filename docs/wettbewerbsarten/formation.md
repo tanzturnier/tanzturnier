@@ -418,6 +418,7 @@ Umsetzung (`src/kern/aufstellung.*`, Dialog „Aufstellungen …“ vor dem Turn
 - WDSF: Namen und MIN kommen aus der Meldung (`athletes`), Geschlecht und Nationalität aus dem Abruf des Teams. Nennt die Meldung niemanden, gelten die aktiven Mitglieder des Teams. Wer davon tanzt, sagt die WDSF nicht; niemand ist vorab angekreuzt.
 - Von Hand: Bei allen Teams ohne Aktive aus der ESV lassen sich Aktive eintragen, ändern und entfernen.
 - Digital (seit 2026-12-28): Erlaubt die ESV es für das Turnier, holt der Dialog die Aufstellung der Teams vor jeder Runde auf Knopfdruck von dort (`docs/schnittstelle-esv.md` 9.5c). Von Hand ändern geht weiterhin.
+- Ersatz (seit 2026-12-28): Auf der Teamliste dürfen mehr Personen stehen, als tanzen und Ersatz sein können. Deshalb wird der Ersatz einmal gemeldet, in der ersten Runde des Teams (Spalte „Ersatz“), und gilt für das ganze Turnier (`Turnier::ersatzleute`). In den Folgerunden lassen sich nur Startende der ersten Runde und gemeldete Ersatzleute ankreuzen, alle anderen sind grau. Zum Berichtigen wählt man im Dialog wieder die erste Runde. Kommt die Aufstellung der ersten Runde digital von der ESV, kommt der Ersatz mit. Mehr gemeldete Ersatzleute als erlaubt und Nichtgemeldete auf der Fläche (etwa in älteren Dateien) meldet das Programm als Hinweis. Kennt das Regelwerk keinen Ersatz (WDSF Synchro und Choreographic), entfällt die Spalte.
 - Vor jeder Runde warnt das Programm, wenn Aktive fehlen, niemand aufgestellt ist, die Teamgröße nicht stimmt oder mehr Ersatzleute eingesetzt sind als erlaubt. Der Turnierleiter kann trotzdem fortfahren.
 - Bei der WDSF warnt es auch, wenn weniger als zwölf Startende die Nationalität des Teams haben oder jemand schon in einem anderen Team desselben Turniers tanzt (Regeldatei `wdsf-2027`, Revision 6).
 - Frühere Runden lassen sich im selben Dialog über „Runde“ berichtigen. Spätere Runden behalten dabei ihre Aufstellung; war dort niemand aufgestellt, übernehmen sie die berichtigte. Jede Änderung steht als Vermerk im Turnier. Nach dem Abschluss muss das Turnier dafür wieder geöffnet werden.
@@ -425,7 +426,7 @@ Umsetzung (`src/kern/aufstellung.*`, Dialog „Aufstellungen …“ vor dem Turn
 
 | Nr. | Annahme | Stelle |
 |---|---|---|
-| F-A21 | Ersatz ist, wer in der ersten Runde des Teams nicht dabei war. Gezählt wird über das ganze Turnier. | G I 2.2, 11.11, WDSF F.1.3 |
+| F-A21 | Ersatz ist, wer in der ersten Runde des Teams als Ersatz gemeldet ist. Als eingesetzt zählt, wer später tanzt und in der ersten Runde nicht dabei war, über das ganze Turnier. | G I 2.2, 11.11, WDSF F.1.3 |
 | F-A22 | Ohne Zahlen der ESV gilt die Teamgröße des Regelwerks als Gesamtzahl der Personen, weil gleichgeschlechtliche Paare möglich sind. | G I 2.1 |
 | F-W10 | „Event“ in F.1.1 ist das einzelne Turnier. Ein Start in Standard und Latein bei derselben Veranstaltung wird nicht gemeldet. | WDSF F.1.1 |
 | F-W11 | Die zwölf mit Pass des Landes zählen unter den Startenden der Runde; Reserven, die nicht tanzen, zählen nicht. Maßgeblich ist die eine Nationalität am Aktiven. Die 50 % aus B.2.7.7 sind damit immer erfüllt. | WDSF F.1.2, B.2.7.7 |
