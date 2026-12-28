@@ -118,6 +118,7 @@ public:
 private:
     void rufeAb();
     void aktualisiere();
+    void uebernimm();
     void zeige(const QString &text, bool fehler = false);
 
     const Veranstaltung &m_v;
@@ -126,6 +127,8 @@ private:
     QList<Posten> m_posten;
     QHash<QString, QString> m_kuerzel;
     bool m_laedt = false, m_geladen = false;
+    int m_inDeutschland = 0;  // abgerufene Turniere in Deutschland, die nicht aus der ESV stammen
+    bool m_ohneEsv = false;   // für sie bestätigt
 
     QListWidget *m_liste;
     QCheckBox *m_ergebnisse, *m_ersetzen;

@@ -461,7 +461,7 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
     connect(m_ergebnisse, &QCheckBox::toggled, this, veraltet);
     connect(m_ersetzen, &QCheckBox::toggled, this, veraltet);
     connect(m_abrufen, &QPushButton::clicked, this, &WdsfAktualisierenDialog::rufeAb);
-    connect(m_uebernehmen, &QPushButton::clicked, this, &QDialog::accept);
+    connect(m_uebernehmen, &QPushButton::clicked, this, &WdsfAktualisierenDialog::uebernimm);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &WdsfAktualisierenDialog::reject);
     connect(&m_lader, &WdsfVeranstaltungslader::fortschritt, this, [this](int erledigt, int gesamt) {
         m_fortschritt->setRange(0, gesamt);
@@ -479,6 +479,7 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
         // Vorschau auf einer Kopie; übernommen wird später in den dann aktuellen Stand.
         Veranstaltung kopie = m_v;
         m_posten.clear();
+        m_inDeutschland = 0;
         QStringList text;
         int runden = 0;
         const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
@@ -486,12 +487,11 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
             for (Turnier &t : kopie.turniere) {
                 if (wdsfWettbewerbsnummer(t) != d.wettbewerb.id)
                     continue;
-                if (const QString grund = wdsfErstEsvGrund(d.wettbewerb, t); !grund.isEmpty()) {
-                    text << turniername(t) << grund << QString();
-                    break;
-                }
+                m_inDeutschland += !wdsfErstEsvGrund(d.wettbewerb, t).isEmpty();
                 WdsfImportbericht b;
-                uebernimmWdsf(kopie, t, d, auswahl(), b, [this](const QString &land) { return kuerzel(land); }, jetzt);
+                WdsfUebernahme was = auswahl();
+                was.ohneEsv = true; // nur die Vorschau; vor dem Übernehmen kommt die Rückfrage
+                uebernimmWdsf(kopie, t, d, was, b, [this](const QString &land) { return kuerzel(land); }, jetzt);
                 text << turniername(t) << wdsfUebernahmeText(b, auswahl()) << QString();
                 runden += b.runden;
                 m_posten << Posten{t.id, d};
@@ -499,10 +499,13 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
             }
         m_vorschau->setPlainText(text.join(QLatin1Char('\n')));
         m_geladen = !m_posten.isEmpty();
-        zeige(tr("Abgerufen um %1: %2 Turniere, %3 Runden mit Wertungen.")
-                  .arg(QTime::currentTime().toString(QStringLiteral("HH:mm")))
-                  .arg(m_posten.size())
-                  .arg(runden));
+        QString stand = tr("Abgerufen um %1: %2 Turniere, %3 Runden mit Wertungen.")
+                            .arg(QTime::currentTime().toString(QStringLiteral("HH:mm")))
+                            .arg(m_posten.size())
+                            .arg(runden);
+        if (m_inDeutschland > 0)
+            stand += QLatin1Char('\n') + tr("Turniere in Deutschland, die nicht aus der ESV stammen: %1. „Übernehmen“ fragt deshalb nach.").arg(m_inDeutschland);
+        zeige(stand, m_inDeutschland > 0);
         aktualisiere();
     });
     m_client.laender([this](const WdsfErgebnis<QList<WdsfLand>> &e) {
@@ -519,6 +522,7 @@ WdsfUebernahme WdsfAktualisierenDialog::auswahl() const
     WdsfUebernahme was;
     was.ergebnisse = m_ergebnisse->isChecked();
     was.rundenErsetzen = was.ergebnisse && m_ersetzen->isChecked();
+    was.ohneEsv = m_ohneEsv;
     return was;
 }
 
@@ -573,6 +577,20 @@ void WdsfAktualisierenDialog::rufeAb()
     zeige(tr("Rufe ab. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas."));
     aktualisiere();
     m_lader.ladeDaten({}, wettbewerbe, auswahl());
+}
+
+void WdsfAktualisierenDialog::uebernimm()
+{
+    if (m_inDeutschland > 0
+        && !Systemmeldung::bestaetige(this, tr("Ohne die ESV aktualisieren?"),
+                                      tr("Turniere in Deutschland, die nicht aus der ESV stammen: %1.\n\n"
+                                         "Vorgesehen ist, sie zuerst über „Aus der ESV …“ anzulegen. Ohne die ESV lassen sich ihre Ergebnisse "
+                                         "nicht an die ESV senden.\n\n"
+                                         "Daten der WDSF trotzdem übernehmen?").arg(m_inDeutschland),
+                                      tr("Trotzdem übernehmen"), QMessageBox::Warning))
+        return;
+    m_ohneEsv = m_inDeutschland > 0;
+    accept();
 }
 
 void WdsfAktualisierenDialog::reject()
