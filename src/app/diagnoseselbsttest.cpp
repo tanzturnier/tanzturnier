@@ -98,7 +98,7 @@ void diagnoseTest(Hauptfenster &f, const QString &bildPfad, const std::function<
     TurnierFenster *tf = f.oeffneTurnierfenster(0);
     auto *seite = tf->findChild<DigiSeite *>();
     if (seite)
-        tf->reiter()->setCurrentWidget(seite);
+        seite->zeigeEinrichtung(0);
     warteAuf([] { return false; }, 100);
 
     for (QCheckBox *b : tf->findChildren<QCheckBox *>())
@@ -115,11 +115,11 @@ void diagnoseTest(Hauptfenster &f, const QString &bildPfad, const std::function<
     if (liste && liste->rowCount() && liste->columnWidth(1) > 10) {
         const QList<QImage> fotos = fensterbilder();
         for (const QImage &b : fotos) {
-            if (b.size() != tf->size() * tf->devicePixelRatio())
+            if (b.size() != liste->window()->size() * tf->devicePixelRatio())
                 continue;
             const auto einfarbig = [&](int spalte) {
                 const QRect z(liste->columnViewportPosition(spalte), liste->rowViewportPosition(0), liste->columnWidth(spalte), liste->rowHeight(0));
-                const QRect r(liste->viewport()->mapTo(tf, z.topLeft()), z.size());
+                const QRect r(liste->viewport()->mapTo(liste->window(), z.topLeft()), z.size());
                 for (int y = r.top() + 1; y < r.bottom(); ++y)
                     for (int x = r.left() + 1; x < r.right(); ++x)
                         if (b.pixelColor(QPoint(x, y) * tf->devicePixelRatio()) != QColor(Qt::black))

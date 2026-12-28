@@ -10177,6 +10177,18 @@ Continue anyway?</translation>
         <source>Alle Runden löschen und neu beginnen …</source>
         <translation>Delete all rounds and start over …</translation>
     </message>
+    <message>
+        <source>Erfassung</source>
+        <translation>Entry</translation>
+    </message>
+    <message>
+        <source>Digis</source>
+        <translation>Digis</translation>
+    </message>
+    <message>
+        <source>Digis · %1</source>
+        <translation>Digis · %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -11839,10 +11851,6 @@ File: %1</translation>
 <context>
     <name>tz::DigiSeite</name>
     <message>
-        <source>Digitale Wertung</source>
-        <translation>Digital judging</translation>
-    </message>
-    <message>
         <source>PINs anzeigen</source>
         <translation>Show PINs</translation>
     </message>
@@ -11891,10 +11899,6 @@ File: %1</translation>
         <translation>Sheet</translation>
     </message>
     <message>
-        <source>Digis …</source>
-        <translation>Digis …</translation>
-    </message>
-    <message>
         <source>Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen</source>
         <translation>All devices with the Digi app on the network: name them, assign them to this computer or to an adjudicator</translation>
     </message>
@@ -11905,10 +11909,6 @@ File: %1</translation>
     <message>
         <source>Protokoll …</source>
         <translation>Log …</translation>
-    </message>
-    <message>
-        <source>Zur Wertung der Runde</source>
-        <translation>To the marks of the round</translation>
     </message>
     <message>
         <source>Freigabe</source>
@@ -11949,10 +11949,6 @@ File: %1</translation>
     <message>
         <source>Server nicht gestartet</source>
         <translation>Server not started</translation>
-    </message>
-    <message>
-        <source>Digitale Wertung · %1</source>
-        <translation>Digital judging · %1</translation>
     </message>
     <message>
         <source>● Verbunden</source>
@@ -12031,10 +12027,6 @@ No input from the device yet</translation>
     <message>
         <source>Turnier ausgefallen. Keine Freigabe möglich.</source>
         <translation>Competition cancelled. Release not possible.</translation>
-    </message>
-    <message>
-        <source>PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald der Ablauf bei „Wertungen erfassen“ steht.</source>
-        <translation>PINs released. The round opens on the devices as soon as the procedure reaches “Enter marks”.</translation>
     </message>
     <message>
         <source>PINs nicht freigegeben.</source>
@@ -12235,6 +12227,38 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Sagt, warum ein Digi keine Verbindung hat und was zu tun ist</source>
         <translation>Tells you why a Digi has no connection and what to do</translation>
+    </message>
+    <message>
+        <source>Digis einrichten</source>
+        <translation>Set up Digis</translation>
+    </message>
+    <message>
+        <source>Alle Geräte …</source>
+        <translation>All devices …</translation>
+    </message>
+    <message>
+        <source>Wertungsbögen aller Runden …</source>
+        <translation>Adjudicators’ sheets of all rounds …</translation>
+    </message>
+    <message>
+        <source>Digital abgegebene Bögen aller Runden mit WDSF-Prüfsumme und Unterschrift</source>
+        <translation>Digitally submitted sheets of all rounds with WDSF checksum and signature</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Bögen</source>
+        <translation>%1 of %2 sheets</translation>
+    </message>
+    <message>
+        <source>In diesem Turnier ist noch kein Bogen digital abgegeben.</source>
+        <translation>No sheet has been submitted digitally in this competition yet.</translation>
+    </message>
+    <message>
+        <source>PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald sie bei „Wertungen erfassen“ steht.</source>
+        <translation>PINs released. The round opens on the Digis as soon as it reaches “Enter marks”.</translation>
     </message>
 </context>
 <context>
@@ -21303,10 +21327,6 @@ Change to the free No. %5?</translation>
         <translation>Result</translation>
     </message>
     <message>
-        <source>Digis</source>
-        <translation>Devices</translation>
-    </message>
-    <message>
         <source>Bearbeiten übernehmen</source>
         <translation>Take over editing</translation>
     </message>
@@ -21389,6 +21409,14 @@ The round is created once the previous round has been evaluated.</translation>
     <message>
         <source>Abschluss</source>
         <translation>Completion</translation>
+    </message>
+    <message>
+        <source>Digis einrichten …</source>
+        <translation>Set up Digis …</translation>
+    </message>
+    <message>
+        <source>PINs freigeben, Geräte und Tablet koppeln, Verbindung prüfen</source>
+        <translation>Release PINs, pair devices and tablet, check the connection</translation>
     </message>
 </context>
 <context>

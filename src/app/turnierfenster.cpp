@@ -96,10 +96,9 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_reiter->addTab(m_ergebnis, tr("Ergebnis"));
     m_reiter->addTab(m_abschlussreiter, tr("Abschluss"));
     m_digis = new DigiSeite(m_k, m_id);
-    m_reiter->addTab(m_digis, tr("Digis"));
+    m_ablauf->setzeDigis(m_digis);
     m_reiter->setUsesScrollButtons(true); // viele Runden: blättern statt das Fenster zu verbreitern
     connect(m_runden, &RundenSeite::rundeGewaehlt, this, &TurnierFenster::folgeRunde);
-    connect(m_digis, &DigiSeite::zumAblauf, this, [this] { waehleReiter(0); });
     // Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
     // Turnier und der gezeigten Runde). B18: nicht mehr in der Eckzone der Reiterleiste,
     // dort war das Zustandsfeld in der Höhe abgeschnitten.
@@ -120,6 +119,11 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_sperrErneut->hide();
     el->addWidget(m_sperrErneut);
     el->addStretch(1);
+    m_digiKnopf = new QPushButton(tr("Digis einrichten …"), ecke);
+    m_digiKnopf->setObjectName(QStringLiteral("digisEinrichten"));
+    m_digiKnopf->setToolTip(tr("PINs freigeben, Geräte und Tablet koppeln, Verbindung prüfen"));
+    el->addWidget(m_digiKnopf);
+    connect(m_digiKnopf, &QPushButton::clicked, this, [this] { m_digis->zeigeEinrichtung(turnierIndex()); });
     m_drucken = new QPushButton(tr("Drucken …"), ecke);
     setzeDrucksymbol(m_drucken);
     m_drucken->setToolTip(tr("Listen dieses Turniers drucken (mit Vorschau)"));
@@ -318,7 +322,6 @@ void TurnierFenster::waehleReiter(int index)
     case 1: m_reiter->setCurrentWidget(m_startliste); break;
     case 2: zeigeRunde(m_runden->aktuelleRunde()); break;
     case 3: m_reiter->setCurrentWidget(m_ergebnis); break;
-    case 4: m_reiter->setCurrentWidget(m_digis); break;
     }
 }
 
@@ -534,6 +537,7 @@ void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
     }
     // Das Druckangebot ist unabhängig von der Bearbeitungssperre.
     m_drucken->setEnabled(true);
+    m_digiKnopf->setEnabled(true); // öffnet nur; die Knöpfe darin sind gesperrt
     m_sperrErneut->setEnabled(!erlaubt);
     m_reiter->setEnabled(true);
     m_ablauf->setzeNurAnsicht(!erlaubt); // zuletzt: stellt auch „Weiter“ wieder nach dem Stand des Ablaufs

@@ -49,6 +49,7 @@ public:
 
     QTabWidget *reiter() const { return m_reiter; }
     AblaufSeite *ablauf() const { return m_ablauf; }
+    DigiSeite *digis() const { return m_digis; }
     StartlisteSeite *startliste() const { return m_startliste; }
     RundenSeite *runden() const { return m_runden; }
     ErgebnisSeite *ergebnis() const { return m_ergebnis; }
@@ -87,7 +88,8 @@ private:
     QWidget *m_checkinreiter, *m_abschlussreiter;
     QWidget *ablaufreiter() const;
     int m_ablaufrunde = -1;   // Runde, an der der Ablauf arbeitet: Ihr Reiter zeigt m_ablauf statt m_runden
-    DigiSeite *m_digis;
+    DigiSeite *m_digis; // steht in m_ablauf
+    QPushButton *m_digiKnopf;
     ErgebnisSeite *m_ergebnis;
     QPushButton *m_drucken;
     QPushButton *m_sperrErneut;

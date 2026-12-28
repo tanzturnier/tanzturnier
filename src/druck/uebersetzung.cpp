@@ -510,7 +510,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Findet die Digi-App den Turnierrechner nicht: %1", "If the Digi app does not find the competition computer: %1"},
         {"Gerät mit dem Turnier-WLAN verbinden, in der Digi-App das Turnier wählen und PIN eingeben.",
          "Connect the device to the competition Wi-Fi, choose the competition in the Digi app and enter the PIN."},
-        {"Adresse: siehe Turnierrechner, Reiter „Digis“", "Address: see the competition computer, tab “Digis”"},
+        {"Adresse: siehe Turnierrechner, „Digis einrichten …“", "Address: see the competition computer, “Set up Digis …”"},
         {"Adresse für die Eingabe von Hand: %1", "Address for manual entry: %1"},
         {"Seite %1 von %2 · gedruckt %3", "Page %1 of %2 · printed %3"},
         {"PIN", "PIN"},

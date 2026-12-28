@@ -65,7 +65,7 @@ Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege
                              8)
                      << feld(kLinks, 24, 186, 5,
                              nurApp ? (adresse.isEmpty() ? QString() : tr("Findet die Digi-App den Turnierrechner nicht: %1").arg(adresse))
-                             : adresse.isEmpty() ? tr("Adresse: siehe Turnierrechner, Reiter „Digis“")
+                             : adresse.isEmpty() ? tr("Adresse: siehe Turnierrechner, „Digis einrichten …“")
                                                : tr("Adresse für die Eingabe von Hand: %1").arg(adresse),
                              8)
                      << feld(kLinks, 284, 186, 5,
