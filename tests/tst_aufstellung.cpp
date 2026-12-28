@@ -247,6 +247,28 @@ private slots:
             QCOMPARE(x.runden.size(), std::size_t(x.aktiver->person.dtvId.size() == 2 && x.aktiver->person.dtvId >= "P4" ? 2 : 1));
     }
 
+    // Unverändert übernommen: in den Folgerunden kein zweiter Hinweis, erst wieder nach einer Änderung
+    void unveraendertUebernommen()
+    {
+        Veranstaltung v = veranstaltung("Formation"); // vier Aktive, zu wenige
+        Turnier &t = v.turniere[0];
+        const int nr = t.meldungen[0].startnummer;
+        t.runden.resize(3);
+        for (Runde &r : t.runden)
+            r.startnummern = {nr};
+        QCOMPARE(aufstellungshinweise(v, t, 0).size(), std::size_t(1));
+        QVERIFY(aufstellungshinweise(v, t, 1).empty());
+        QVERIFY(aufstellungshinweise(v, t, 2).empty());
+        setzeStartende(v, t, 1, 7, {"DE1", "DE2", "DE3"});
+        QCOMPARE(aufstellungshinweise(v, t, 1).size(), std::size_t(1));
+        QVERIFY(aufstellungshinweise(v, t, 2).empty());
+        setzeStartende(v, t, 1, 7, {"DE4", "DE3", "DE2", "DE1"}); // zurückgenommen
+        QVERIFY(aufstellungshinweise(v, t, 1).empty());
+        setzeStartende(v, t, 0, 7, {}); // nie erfasst: bleibt gemeldet
+        t.runden[1].aufstellungen.clear();
+        QCOMPARE(aufstellungshinweise(v, t, 1).size(), std::size_t(1));
+    }
+
     // Frühere Runde berichtigen: spätere behalten ihren Stand, leere übernehmen
     void berichtigen()
     {

@@ -76,7 +76,7 @@ Steht bei den Hinweisen „Frühestens ab … Uhr“, läuft noch die vorgeschri
 
 ## Aufstellung von Formationen und Gruppen
 
-Wer aus einem Team tanzt, steht unter „Aufstellungen …“. Dort kreuzen Sie vor jeder Runde an, wer startet, und ändern es bei Bedarf bis zur nächsten.
+Wer aus einem Team tanzt, steht unter „Aufstellungen …“. Dort kreuzen Sie vor der ersten Runde an, wer startet. In den Runden danach gilt das weiter, Sie müssen nichts tun. Nur wenn das Team eine Änderung meldet, ändern Sie die Haken.
 
 Den Ersatz melden Sie einmal: Kreuzen Sie in der ersten Runde des Teams in der Spalte „Ersatz“ an, wer einspringen darf. In den Runden danach lassen sich nur diese Personen einwechseln, alle anderen sind grau. Haben Sie jemanden vergessen, wählen Sie oben unter „Runde“ die erste Runde und holen es nach.
 

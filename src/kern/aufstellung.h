@@ -63,6 +63,8 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &re
 bool hatErsatz(const Turnier &t, const Regelwerk &regeln);
 // Die Runde bis `runde`, in der das Team zuerst mit erfasster Aufstellung getanzt hat; ohne eine solche `runde` selbst.
 int stammrunde(const Turnier &t, const Starter &s, int startnummer, int runde);
+// Tanzt das Team in Runde `runde` genau so wie in seiner Runde davor? Nein, wenn niemand aufgestellt ist oder es keine davor gibt.
+bool unveraendert(const Turnier &t, const Starter &s, int startnummer, int runde);
 // Als Ersatz gemeldete Aktive eines Teams (Schlüssel).
 std::vector<std::string> ersatzleute(const Turnier &t, int starterId);
 void meldeErsatz(Turnier &t, const Starter &s, const std::vector<std::string> &aktive);
@@ -72,7 +74,8 @@ std::vector<std::string> einsetzbare(const Turnier &t, const Regelwerk &regeln, 
 // (Ersatz nach TSO G I 2.2, 11.11; WDSF F.1.3).
 int ersatzeinsaetze(const Turnier &t, const Starter &s, int startnummer, int runde);
 // Alles für ein Team vor Runde `runde`: pruefeAufstellung, Zahl und Meldung der Ersatzleute und wer im selben Turnier schon
-// in einem anderen Team tanzt (WDSF F.1.1; erkannt an DTV-ID oder MIN, ohne Nummer am Namen).
+// in einem anderen Team tanzt (WDSF F.1.1; erkannt an DTV-ID oder MIN, ohne Nummer am Namen). Eine unverändert
+// übernommene Aufstellung ist schon geprüft und bekommt keinen Befund mehr.
 std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde);
 // Je Team mit Verstoß eine Zeile „Nr. 3 Name: …“, für alle Antretenden vor Runde `runde`.
 std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turnier &t, int runde);

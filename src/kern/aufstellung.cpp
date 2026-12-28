@@ -267,6 +267,8 @@ static bool gleichePerson(const Person &a, const Person &b)
 
 std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde)
 {
+    if (unveraendert(t, s, startnummer, runde))
+        return {};
     std::vector<std::string> r = pruefeAufstellung(t, regeln, s, startende(t, runde, s));
     const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
     if (const int n = ersatzeinsaetze(t, s, startnummer, runde); a && a->teilnehmer.ersatzMax > 0 && n > a->teilnehmer.ersatzMax)
@@ -525,6 +527,20 @@ int stammrunde(const Turnier &t, const Starter &s, int startnummer, int runde)
         if (i < runde && !startende(t, i, s).empty())
             return i;
     return runde;
+}
+
+bool unveraendert(const Turnier &t, const Starter &s, int startnummer, int runde)
+{
+    int davor = -1;
+    for (int i : getanzteRunden(t, startnummer))
+        if (i < runde)
+            davor = i;
+    if (davor < 0)
+        return false;
+    auto vorher = startende(t, davor, s), jetzt = startende(t, runde, s);
+    std::sort(vorher.begin(), vorher.end());
+    std::sort(jetzt.begin(), jetzt.end());
+    return !jetzt.empty() && vorher == jetzt;
 }
 
 std::vector<std::string> ersatzleute(const Turnier &t, int starterId)
