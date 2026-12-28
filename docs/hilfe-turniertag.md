@@ -95,11 +95,13 @@ Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie i
 
 ## Digis: PINs freigeben und Probleme lösen
 
-Damit Wertungsrichter auf einem Tablet oder Handy werten können, wechseln Sie in den Reiter „Digis“ und klicken auf „PINs freigeben“. Das genügt einmal je Turnier. Die Wertungsrichter können sich dann anmelden, und jede Runde öffnet sich auf den Geräten von selbst, sobald sie bei „Wertungen erfassen“ steht. Bei absoluter Wertung (AJS, die Punktwertung der WDSF) öffnet sich so nur der erste Tanz; die weiteren geben Sie mit „Tanz freigeben“ einzeln frei.
+Damit Wertungsrichter auf einem Tablet oder Handy werten können, klicken Sie im Turnierfenster oben rechts auf „Digis einrichten …“ und dort auf „PINs freigeben“. Das genügt einmal je Turnier. Die Wertungsrichter können sich dann anmelden, und jede Runde öffnet sich auf den Geräten von selbst, sobald sie bei „Wertungen erfassen“ steht. Bei absoluter Wertung (AJS, die Punktwertung der WDSF) öffnet sich so nur der erste Tanz; die weiteren geben Sie mit „Tanz freigeben“ einzeln frei.
 
-Öffnet sich eine Runde nicht, steht der Grund in der Zeile unter den Knöpfen. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“, oder die PINs sind nicht freigegeben. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. „PINs freigeben“ ist grau, wenn der Webserver nicht läuft oder das Turnier abgeschlossen ist. Mit „PIN-Freigabe zurücknehmen“ schließen Sie die Geräte wieder; abgegebene Bögen bleiben erhalten.
+Mit der Freigabe erscheint im Reiter der laufenden Runde bei „Wertungen erfassen“ die Umschaltung „Erfassung“ und „Digis“. Unter „Digis“ sehen Sie, wer verbunden ist, welche Bögen da sind und was ein Wertungsrichter gerade eingibt. Unter „Erfassung“ tragen Sie Papierzettel ein; beides geht nebeneinander.
 
-Findet ein Gerät keine Verbindung, klicken Sie auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn mit „Bogen korrigieren …“.
+Öffnet sich eine Runde nicht, steht der Grund oben in „Digis einrichten …“ und in der Ansicht „Digis“ der Runde. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“, oder die PINs sind nicht freigegeben. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. „PINs freigeben“ ist grau, wenn der Webserver nicht läuft oder das Turnier abgeschlossen ist. Mit „PIN-Freigabe zurücknehmen“ schließen Sie die Geräte wieder; abgegebene Bögen bleiben erhalten.
+
+Findet ein Gerät keine Verbindung, klicken Sie in „Digis einrichten …“ auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn in der Ansicht „Digis“ der Runde mit „Bogen korrigieren …“.
 
 ## Startnummer oder Paar nachsehen
 

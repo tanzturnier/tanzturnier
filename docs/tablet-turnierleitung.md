@@ -8,7 +8,7 @@ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 
 ## Koppeln
 
-- Am Turnierrechner: im Turnierfenster im Reiter „Digis“ unten
+- Am Turnierrechner: im Turnierfenster in „Digis einrichten …“ unten
   „Tablet koppeln …“.
   Der Dialog zeigt die Adresse (`http://<rechner>:<port>/tablet`) und einen
   Kopplungscode mit 8 Zeichen.

@@ -1,4 +1,6 @@
 #include "ablaufseite.h"
+
+#include "digiseite.h"
 #include "app/liveexport.h"
 
 #include "anzeigenamen.h"
@@ -1031,6 +1033,23 @@ QWidget *AblaufSeite::baueWertung()
     testLayout->addStretch();
     seite->addWidget(m_testleiste);
     connect(m_zufall, &QPushButton::clicked, this, &AblaufSeite::fuelleZufaellig);
+    m_ansichtLeiste = new QWidget(w);
+    auto *ansicht = new QHBoxLayout(m_ansichtLeiste);
+    ansicht->setContentsMargins(0, 0, 0, 0);
+    ansicht->setSpacing(0);
+    m_zurErfassung = knopf(tr("Erfassung"), m_ansichtLeiste);
+    m_zuDigis = knopf(tr("Digis"), m_ansichtLeiste);
+    m_zuDigis->setObjectName(QStringLiteral("zuDigis"));
+    for (QPushButton *k : {m_zurErfassung, m_zuDigis}) {
+        k->setCheckable(true);
+        k->setAutoExclusive(true);
+        ansicht->addWidget(k);
+    }
+    ansicht->addStretch();
+    m_ansichtLeiste->hide();
+    seite->addWidget(m_ansichtLeiste);
+    connect(m_zurErfassung, &QPushButton::clicked, this, [this] { zeigeDigiAnsicht(false); });
+    connect(m_zuDigis, &QPushButton::clicked, this, [this] { zeigeDigiAnsicht(true); });
     m_klassischeWertung = new QWidget(w);
     auto *l = new QVBoxLayout(m_klassischeWertung);
     l->setContentsMargins(0, 0, 0, 0);
@@ -2144,6 +2163,7 @@ void AblaufSeite::aktualisiereStatus()
     aktualisiereStart();
     if (m_nurAnsicht)
         sperreSchritte(); // ein neu gefüllter Schritt schaltet seine Felder wieder ein
+    zeigeWertungsansicht();
     const bool test = istTestveranstaltung(*m_k.v); // folgt dem Namen der Veranstaltung
     m_testleiste->setVisible(test);
     m_durchlauf->setVisible(test && !vorEndrundeFertig(*t));
@@ -3856,6 +3876,52 @@ void AblaufSeite::rueckeNachAn(const std::vector<int> &nummern)
     aktualisiereStatus();
 }
 
+void AblaufSeite::setzeDigis(DigiSeite *digis)
+{
+    m_digis = digis;
+    digis->hide();
+    static_cast<QVBoxLayout *>(m_stapel->widget(static_cast<int>(Ablaufschritt::Wertung))->layout())->addWidget(digis, 1);
+    connect(digis, &DigiSeite::standGeaendert, this, &AblaufSeite::zeigeWertungsansicht);
+    connect(digis, &DigiSeite::weitergegangen, this, &AblaufSeite::aktualisiere);
+}
+
+void AblaufSeite::zeigeDigiAnsicht(bool digis)
+{
+    m_digiAnsicht = digis;
+    zeigeWertungsansicht();
+    if (!digis)
+        beginneErfassung();
+}
+
+void AblaufSeite::zeigeWertungsansicht()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || t->ablauf.schritt != Ablaufschritt::Wertung)
+        return;
+    const bool da = m_digis && m_digis->imEinsatz();
+    if (da && !m_digisDa)
+        m_digiAnsicht = true; // PINs gerade freigegeben: zeigen, was kommt; danach gilt die Wahl des Benutzers
+    m_digisDa = da;
+    const bool digis = da && m_digiAnsicht;
+    m_ansichtLeiste->setVisible(da);
+    if (da) {
+        const QString stand = m_digis->kurzstand();
+        m_zuDigis->setText(stand.isEmpty() ? tr("Digis") : tr("Digis · %1").arg(stand));
+        (digis ? m_zuDigis : m_zurErfassung)->setChecked(true);
+        for (QWidget *w : {m_ansichtLeiste, static_cast<QWidget *>(m_zurErfassung), static_cast<QWidget *>(m_zuDigis)})
+            w->setEnabled(true); // auch bei „Nur Ansicht“: ändert nichts
+    }
+    m_klassischeWertung->setVisible(!digis && !istAjsRunde(*r));
+    m_ajsWertung->setVisible(!digis && istAjsRunde(*r));
+    if (!m_digis)
+        return;
+    const bool neu = digis && m_digis->isHidden();
+    m_digis->setVisible(digis);
+    if (neu)
+        m_digis->zeige(m_turnier);
+}
+
 void AblaufSeite::fuelleWertung()
 {
     Turnier *t = turnier();
@@ -3863,8 +3929,7 @@ void AblaufSeite::fuelleWertung()
     if (!r)
         return;
     const bool ajs = istAjsRunde(*r);
-    m_klassischeWertung->setVisible(!ajs);
-    m_ajsWertung->setVisible(ajs);
+    zeigeWertungsansicht();
     if (ajs) {
         fuelleAjsStand();
         return;
