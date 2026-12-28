@@ -1510,6 +1510,30 @@ private slots:
         QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::FehltUnentschuldigt));
     }
 
+    // Self-Service-Terminal: Der Hauptrechner bucht selbst, während ein Arbeitsplatz das Turnier hält.
+    void checkinDesHauptrechnersInFremdGehaltenesTurnier()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c3t")));
+        QVERIFY(a2.sperre(1));
+        a2.turnier(1)->titel = "Turnier 1 – geändert";
+        a2.b->turnierBearbeitet(1);
+        const Checkinbuchung c = checkin("t-1", 1, {da(1)});
+        QVERIFY(!a1.b->checkinEinordnen(c)); // nur am Hauptrechner
+        QVERIFY(hr.b->checkinEinordnen(c));
+        QCOMPARE(bucheCheckin(hr.v, c), std::string());
+        hr.b->standGeaendert();
+        a2.b->standJetztSenden(); // kennt den Check-in noch nicht
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("Turnier 1 – geändert"), 5000);
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::Anwesend));
+        a2.turnier(1)->titel = "Turnier 1 – noch einmal";
+        a2.b->turnierBearbeitet(1);
+        a2.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("Turnier 1 – noch einmal"), 5000);
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::Anwesend));
+    }
+
     // Der Sperrinhaber fällt aus, ohne den Check-in zurückzusenden: Er kommt trotzdem überall an.
     void checkinUeberlebtAusfallDesSperrinhabers()
     {

@@ -2472,6 +2472,26 @@ bool Netzbetrieb::zahlungStellen(const Zahlung &z, QString *grund)
     return true;
 }
 
+static QString checkinBereich(const Checkinbuchung &b)
+{
+    return QLatin1String(kBereichCheckin)
+           + (b.wertungsrichterId > 0 ? QStringLiteral("w%1").arg(b.wertungsrichterId) : QStringLiteral("s%1").arg(b.starterId));
+}
+
+bool Netzbetrieb::checkinEinordnen(const Checkinbuchung &b)
+{
+    if (m_modus != Modus::Hauptrechner || !m_knoten || !m_knoten->protokoll())
+        return m_modus != Modus::Arbeitsplatz; // kein Netz: nichts einzuordnen
+    const quint64 vorher = m_knoten->protokoll()->position().nummer;
+    m_knoten->auftrag(checkinBereich(b), qCompress(kompakt(checkinbuchungNachJson(b)), 6), -1);
+    if (m_knoten->protokoll()->position().nummer == vorher)
+        return false; // z. B. zweiter Hauptrechner im Netz
+    for (const Checkinbuchung::Eintrag &e : b.eintraege)
+        m_checkinOffen[e.turnierId].append(b);
+    protokolliere(QStringLiteral("Check-in hier gebucht: %1 (%2)").arg(checkinBereich(b), QString::fromStdString(b.kennung)));
+    return true;
+}
+
 QString Netzbetrieb::checkinVeraltet() const
 {
     if (m_modus != Modus::Arbeitsplatz || m_kopf.isEmpty() || m_kopf.value(QLatin1String(kNimmtCheckin)).toBool())
@@ -2494,8 +2514,7 @@ bool Netzbetrieb::checkinStellen(const Checkinbuchung &b, QString *grund)
         return fehler(tr("Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert."));
     if (const QString alt = checkinVeraltet(); !alt.isEmpty())
         return fehler(alt);
-    const QString bereich = QLatin1String(kBereichCheckin)
-                            + (b.wertungsrichterId > 0 ? QStringLiteral("w%1").arg(b.wertungsrichterId) : QStringLiteral("s%1").arg(b.starterId));
+    const QString bereich = checkinBereich(b);
     const quint64 nr = m_knoten->auftrag(bereich, qCompress(kompakt(checkinbuchungNachJson(b)), 6), -1);
     if (nr == 0)
         return fehler(tr("Der Check-in konnte nicht an den Hauptrechner gestellt werden."));

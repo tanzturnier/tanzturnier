@@ -15281,6 +15281,18 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Die Veranstaltung ist am Hauptrechner nicht geöffnet.</source>
         <translation>The event is not open on the main computer.</translation>
     </message>
+    <message>
+        <source>Eingecheckt wird am Hauptrechner.</source>
+        <translation>Check-in is done on the main computer.</translation>
+    </message>
+    <message>
+        <source>Der Check-in konnte im Netz nicht eingeordnet werden.</source>
+        <translation>The check-in could not be recorded on the network.</translation>
+    </message>
+    <message>
+        <source>Check-in-Ter&amp;minal …</source>
+        <translation>Check-in ter&amp;minal …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -16841,16 +16853,48 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>Close</translation>
     </message>
     <message>
-        <source>Alle gekoppelten Tablets abmelden?</source>
-        <translation>Sign out all paired tablets?</translation>
-    </message>
-    <message>
         <source>Adresse: %1</source>
         <translation>Address: %1</translation>
     </message>
     <message>
         <source>Webserver nicht gestartet.</source>
         <translation>Web server not started.</translation>
+    </message>
+    <message>
+        <source>Check-in-Terminal</source>
+        <translation>Check-in terminal</translation>
+    </message>
+    <message>
+        <source>An einem Terminal checken sich die Paare selbst ein. Tablet oder Rechner mit dem Turniernetz verbinden, die Adresse im Browser öffnen und einmal diesen Code eingeben. Die Kopplung gilt bis zum Ende der Veranstaltung, nach einem Neustart dieses Programms den neuen Code eingeben.</source>
+        <translation>At a terminal, couples check themselves in. Connect a tablet or computer to the event network, open the address in a browser and enter this code once. Pairing lasts until the end of the event; after restarting this program, enter the new code.</translation>
+    </message>
+    <message>
+        <source>Alle gekoppelten Geräte abmelden?</source>
+        <translation>Sign out all paired devices?</translation>
+    </message>
+    <message>
+        <source>Nur mit ID-Nummer oder gedrucktem Code suchen, nicht mit Name oder Startnummer</source>
+        <translation>Search by ID number or printed code only, not by name or start number</translation>
+    </message>
+    <message>
+        <source>Erschwert es, ein fremdes Paar einzuchecken. Der gedruckte Code ist nicht geheim und lässt sich erraten.</source>
+        <translation>Makes it harder to check in another couple. The printed code is not secret and can be guessed.</translation>
+    </message>
+    <message>
+        <source>Auch mit offenem Startgeld einchecken lassen</source>
+        <translation>Allow check-in while the entry fee is still due</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet schickt das Terminal Paare mit offenem Startgeld an den Check-in-Schalter.</source>
+        <translation>When switched off, the terminal sends couples with an unpaid entry fee to the check-in desk.</translation>
+    </message>
+    <message>
+        <source>z. B. Startnummern bitte am Schalter abholen</source>
+        <translation>e.g. Please collect your start numbers at the desk</translation>
+    </message>
+    <message>
+        <source>&amp;Hinweis nach dem Check-in:</source>
+        <translation>&amp;Note after check-in:</translation>
     </message>
 </context>
 <context>

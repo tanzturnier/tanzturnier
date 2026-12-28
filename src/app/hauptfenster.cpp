@@ -29,6 +29,7 @@
 #include "druckoptionen.h"
 #include "kombinationsdialog.h"
 #include "exportdialoge.h"
+#include "digiseite.h"
 #include "digiuebersicht.h"
 #include "displaysdialog.h"
 #include "liveexport.h"
@@ -596,6 +597,21 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (m_stapel->currentWidget() == m_zeitplan)
             m_zeitplan->nachziehen();
         return {};
+    };
+    // Self-Service-Terminal: bucht wie ein Check-in-Arbeitsplatz, auch in Turniere,
+    // die gerade ein anderer Rechner hält.
+    m_server.bucheCheckin = [this](const Checkinbuchung &b) -> QString {
+        if (m_nurAnsicht || zeigtAuswahl())
+            return tr("Eingecheckt wird am Hauptrechner.");
+        Veranstaltung probe = m_veranstaltung;
+        if (const std::string e = tz::bucheCheckin(probe, b); !e.empty())
+            return kernText(e);
+        if (m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b))
+            return tr("Der Check-in konnte im Netz nicht eingeordnet werden.");
+        QString fehler;
+        bucheCheckin(b, &fehler);
+        m_server.setzeVeranstaltung(m_veranstaltung); // die Antwort zeigt den neuen Stand
+        return fehler;
     };
     m_kontext.webadresse = [this] {
         return m_server.port() ? QStringLiteral("http://%1:%2").arg(lokaleAdresse()).arg(m_server.port()) : QString();
@@ -1250,6 +1266,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
     });
+    QAction *terminalAktion = turnier->addAction(tr("Check-in-Ter&minal …"), this, [this] { zeigeTerminalDialog(m_server, this); });
     turnier->addAction(tr("Di&gis …"), this, [this] { zeigeDigiUebersicht(m_server, this); });
     QAction *kombinationAktion = turnier->addAction(tr("Errechnete K&ombination …"), this, [this] { m_kontext.errechneteKombination(); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
@@ -1294,7 +1311,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion;
-    m_designerAktionen << kombinationAktion; // ebenso, und nur am Hauptrechner
+    m_designerAktionen << kombinationAktion << terminalAktion; // ebenso, und nur am Hauptrechner
 
     // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
     QMenu *drucken = menuBar()->addMenu(tr("&Drucken"));
@@ -2171,6 +2188,7 @@ bool Hauptfenster::starteServer()
         if (m_server.starte(port)) {
             m_server.setzeVeranstaltung(m_veranstaltung);
             if (!QCoreApplication::arguments().contains(QStringLiteral("--selbsttest"))) { // keine Testturniere auf echten Geräten
+                m_server.setzeTerminal(ladeTerminaleinstellung());
                 m_server.setzeBrowserwertung(QSettings().value(QStringLiteral("digi/browserwertung"), true).toBool());
                 if (QString fehler; !m_server.starteApp(Netzeinstellungen::standardOrdner(), &fehler))
                     qWarning().noquote() << "Digi-App:" << fehler;

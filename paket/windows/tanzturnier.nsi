@@ -48,7 +48,7 @@ Section "Tanzturnier" SEC_MAIN
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\Tanzturnier"
   CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier.lnk" "$INSTDIR\tanzturnier.exe"
-  CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk" "$INSTDIR\tanzturnier.exe" "--checkin"
+  CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk" "$INSTDIR\Tanzturnier Check-in.exe"
   CreateShortCut "$DESKTOP\Tanzturnier.lnk" "$INSTDIR\tanzturnier.exe"
 SectionEnd
 

@@ -347,6 +347,30 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
     pruefe(warteBis([&] { return apb->istAngeheftet(ziel->hauptrechner); }, 3000),
            QStringLiteral("Fingerabdruck still angeheftet"));
 
+    // Self-Service-Terminal: Buchung über den Webserver des Hauptrechners kommt auch am Arbeitsplatz an.
+    {
+        const int turnierId = f.veranstaltung().turniere.front().id, starter = f.veranstaltung().turniere.front().meldungen.front().starterId;
+        const auto stand = [starter](const Hauptfenster &w) { return meldungVon(w.veranstaltung().turniere.front(), starter)->anwesenheit; };
+        Checkinbuchung b;
+        b.kennung = "selbsttest-terminal";
+        b.zeitpunkt = "2027-01-01T09:00:00";
+        b.starterId = starter;
+        // Von oben noch als entschuldigt vermerkt; das Terminal bucht nur offene.
+        Checkinbuchung offen = b;
+        offen.kennung = "selbsttest-terminal-offen";
+        offen.eintraege = {{turnierId, stand(f), Anwesenheit::Offen, false, Sonderstart::Keine}};
+        f.server().bucheCheckin(offen);
+        const bool vorherOffen = stand(f) == Anwesenheit::Offen && warteBis([&] { return stand(ap) == Anwesenheit::Offen; }, 5000);
+        b.eintraege = {{turnierId, stand(f), Anwesenheit::Anwesend, false, Sonderstart::Keine}};
+        const QString grund = f.server().bucheCheckin(b);
+        Veranstaltung datei;
+        pruefe(vorherOffen && grund.isEmpty() && stand(f) == Anwesenheit::Anwesend && lade(f.pfad(), datei)
+                   && meldungVon(datei.turniere.front(), starter)->anwesenheit == Anwesenheit::Anwesend
+                   && warteBis([&] { return stand(ap) == Anwesenheit::Anwesend; }, 5000),
+               QStringLiteral("Check-in-Terminal: gebucht, gespeichert und am Arbeitsplatz angekommen (%1)").arg(grund));
+        pruefe(!ap.server().bucheCheckin(b).isEmpty(), QStringLiteral("Check-in-Terminal: Der Arbeitsplatz selbst nimmt nichts an"));
+    }
+
     // Check-in-Platz (checkinplatz.h): findet die Veranstaltung und verbindet sich von selbst.
     {
         Hauptfenster kasse;

@@ -217,6 +217,18 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
 set_target_properties(tanzturnier PROPERTIES
     MACOSX_BUNDLE_ICON_FILE "tanzturnier.icns"
 )
+if(WIN32)
+    # Zweite Datei im Programmordner: startet tanzturnier.exe --checkin. Laufzeit fest
+    # eingebunden, sie soll ohne DLLs daneben starten und notfalls eine Meldung zeigen.
+    add_executable(checkinstarter WIN32 checkinstarter_win.cpp ${TANZTURNIER_ICON_RC})
+    set_target_properties(checkinstarter PROPERTIES OUTPUT_NAME "Tanzturnier Check-in" AUTOMOC OFF
+        MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    target_compile_definitions(checkinstarter PRIVATE UNICODE _UNICODE)
+    if(MINGW)
+        target_link_options(checkinstarter PRIVATE -municode -static)
+    endif()
+    add_dependencies(tanzturnier checkinstarter)
+endif()
 # Mehrplatz Stufe 2a: Kopplung Veranstaltung <-> Netzmodul, ohne Oberfläche
 # (eigene Bibliothek, damit tst_netzbetrieb sie ohne Fenster prüfen kann).
 add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefliste.cpp)

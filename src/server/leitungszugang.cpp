@@ -35,6 +35,8 @@ qint64 Leitungszugang::ablaufFuer(qint64 gekoppelt) const
     QDateTime ende(dann.date(), QTime(5, 0));
     if (ende <= dann)
         ende = QDateTime(dann.date().addDays(1), QTime(5, 0));
+    if (const QDate letzter = QDate::fromString(QString::fromStdString(m_letzterTag).left(10), Qt::ISODate); m_bisEnde && letzter.isValid())
+        ende = std::max(ende, QDateTime(letzter.addDays(1), QTime(5, 0)));
     return ende.toMSecsSinceEpoch();
 }
 
@@ -56,6 +58,7 @@ void Leitungszugang::raeumeAuf()
 
 void Leitungszugang::setzeVeranstaltung(const Veranstaltung &v)
 {
+    m_letzterTag = v.datumBis;
     const QString kennung = QString::fromStdString(v.kennung.empty() ? "titel:" + v.titel : v.kennung);
     if (m_hatVeranstaltung && kennung == m_veranstaltung)
         return;

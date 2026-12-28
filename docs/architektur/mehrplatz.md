@@ -247,9 +247,10 @@ Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufba
 - Grenze: Scheitert am Hauptrechner das Speichern (Platte voll), ist die Buchung schon bestätigt. Der Hauptrechner warnt; der Arbeitsplatz erfährt es nicht.
 - Der Dialog schließt erst, wenn der Hauptrechner bestätigt hat und sein Stand angekommen ist, spätestens 4 s nach der Bestätigung.
 - Der Kopf des Stands trägt `nimmtCheckin`. Fehlt es, ist der Hauptrechner älter, und der Arbeitsplatz stellt nichts.
+- Self-Service-Terminals (`docs/checkin-terminal.md`) buchen am Hauptrechner selbst. `Netzbetrieb::checkinEinordnen` legt diese Buchung genauso ins Protokoll, damit auch ein fremder Sperrinhaber sie einträgt.
 - Tests: `tst_netzbetrieb::checkin*`, `::nachmeldungUeberDasNetz`, `tst_checkin::buchung*`, Selbsttest.
 
-**Check-in-Platz [gebaut 2026-12-28]**: `tanzturnier --checkin` (`src/app/checkinplatz.*`) ist ein gewöhnlicher Arbeitsplatz mit verborgenem Hauptfenster. Er verbindet sich von selbst, wenn 3 s lang genau eine Veranstaltung zu sehen ist. Ein eigenes Programm wäre dieselbe Installation mit denselben Bibliotheken und einem zweiten Versionsstand, der zum Hauptrechner passen müsste.
+**Check-in-Platz [gebaut 2026-12-28]**: `tanzturnier --checkin` (`src/app/checkinplatz.*`) ist ein gewöhnlicher Arbeitsplatz mit verborgenem Hauptfenster. Er verbindet sich von selbst, wenn 3 s lang genau eine Veranstaltung zu sehen ist. Ein eigenes Programm wäre dieselbe Installation mit denselben Bibliotheken und einem zweiten Versionsstand, der zum Hauptrechner passen müsste. Die Startdatei „Tanzturnier Check-in“ (`checkinstarter_win.cpp`, `paket/mac/checkinstarter.c`, `tanzturnier-checkin` unter Linux) ruft deshalb nur `tanzturnier --checkin` auf.
 
 ## 6 Änderungsmodell [Entwurf, V15]
 

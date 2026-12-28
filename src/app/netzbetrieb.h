@@ -338,6 +338,10 @@ public:
     // Der Hauptrechner kennt Check-in-Buchungen nicht: Text, sonst leer.
     QString checkinVeraltet() const;
     int checkinsUnterwegs() const { return static_cast<int>(m_checkinUnterwegs.size()); }
+    // Hauptrechner: Buchung, die hier selbst entsteht (Self-Service-Terminal), einordnen
+    // wie die eines Arbeitsplatzes. Nur so übersteht sie den nächsten Stand eines Rechners,
+    // der das Turnier gerade hält. Danach ins Modell buchen. false: nicht eingeordnet.
+    bool checkinEinordnen(const Checkinbuchung &b);
     bool checkinStellen(const Checkinbuchung &b, QString *grund = nullptr);
     // Zuletzt gemessene Größen (Bericht/Test): Bytes der letzten Nutzlast.
     qint64 letzteNutzlastBytes() const { return m_letzteNutzlastBytes; }

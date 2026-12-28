@@ -34,7 +34,7 @@ Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken �
 
 ## Check-in an einem eigenen Rechner
 
-Für den Check-in am Eingang starten Sie auf dem zweiten Rechner „Tanzturnier Check-in“ aus dem Startmenü. Auf dem Mac öffnen Sie Tanzturnier und wählen auf der Startseite „Netzwerk → Diesen Rechner nur für den Check-in nutzen …“. Der Rechner zeigt dann nur den Check-in.
+Für den Check-in am Eingang starten Sie auf dem zweiten Rechner „Tanzturnier Check-in“. Unter Windows und Linux steht es im Startmenü, unter Windows auch als „Tanzturnier Check-in.exe“ im Installationsordner. Auf dem Mac liegt „Tanzturnier Check-in“ neben Tanzturnier in der DMG, ziehen Sie beide in den Ordner „Programme“. In jedem Fall geht auch „Netzwerk → Diesen Rechner nur für den Check-in nutzen …“ auf der Startseite von Tanzturnier. Der Rechner zeigt dann nur den Check-in.
 
 Er sucht die Veranstaltung im Netz und verbindet sich von selbst. Findet er mehrere, wählen Sie die richtige aus. Am Hauptrechner muss die Veranstaltung geöffnet sein. Verlangt er einen Kopplungscode, steht dieser dort unter „Netzwerk → Bereitstellung im Netz …“.
 
@@ -43,6 +43,16 @@ Einchecken, Nachmelden, Startgeld und Startnummern gehen wie am Hauptrechner, au
 Steht oben „Keine Verbindung zum Hauptrechner“, lässt sich niemand einchecken. Schreiben Sie solange auf Papier mit und tragen Sie es nach, sobald oben „Verbunden“ steht.
 
 Meldet das Programm beim Speichern, dass der Check-in an einem anderen Rechner geändert wurde, hat ein anderer Helfer dasselbe Paar bearbeitet. Schließen Sie das Fenster, öffnen Sie das Paar neu und prüfen Sie den Stand.
+
+## Paare checken sich selbst ein
+
+Dafür stellen Sie ein Tablet oder einen Rechner mit Browser auf und verbinden ihn mit dem Turniernetz. Am Hauptrechner wählen Sie „Turnier → Check-in-Terminal …“. Öffnen Sie am Terminal die Adresse, die dort steht, und geben Sie den Kopplungscode ein. Nach einem Neustart des Programms am Hauptrechner geben Sie den neuen Code ein.
+
+Die Paare suchen sich mit Nachname, Startnummer oder ID-Nummer und bestätigen ihre Turniere. Ein Handscanner liest auch den gedruckten Code. Wer noch Startgeld zahlen muss, als fehlend vermerkt ist oder nicht gemeldet ist, wird an den Check-in-Schalter geschickt. Dasselbe gilt, wenn die erste Runde schon angelegt ist. Besetzen Sie den Schalter also weiterhin.
+
+Im selben Fenster stellen Sie ein, ob nur ID-Nummer und Code gelten, ob Paare auch mit offenem Startgeld einchecken dürfen und welcher Hinweis am Ende erscheint, etwa wo es die Startnummern gibt.
+
+Steht am Terminal „Zurzeit keine Verbindung“, prüfen Sie das Netz und ob am Hauptrechner das Programm läuft.
 
 ## Ein Paar kommt zu spät
 

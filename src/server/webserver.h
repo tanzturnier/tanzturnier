@@ -3,7 +3,9 @@
 #pragma once
 
 #include "http/httpserver.h"
+#include "kern/checkin.h"
 #include "kern/modell.h"
+#include "server/checkinterminal.h"
 #include "server/digidienst.h"
 #include "server/digiverbindungen.h"
 #include "server/leitungszugang.h"
@@ -66,6 +68,15 @@ public:
     // Zugang der Turnierleitung zur Tablet-Seite (Kopplungscode, Sitzungen).
     Leitungszugang &leitung() { return m_leitung; }
 
+    // Self-Service-Check-in (/checkin, docs/checkin-terminal.md): eigene Kopplung,
+    // damit ein Terminal nie Wertungen lesen kann.
+    Leitungszugang &terminals() { return m_terminals; }
+    void setzeTerminal(const Terminaleinstellung &e) { m_terminal = e; }
+    const Terminaleinstellung &terminal() const { return m_terminal; }
+    // Bucht am Hauptrechner. Rückgabe: Grund der Ablehnung, leer = gebucht.
+    // Nicht gesetzt = hier kann niemand einchecken.
+    std::function<QString(const Checkinbuchung &)> bucheCheckin;
+
     // Logo und Sponsoren der Zeitplan-Displays, fertig gelesen (nur PNG, JPEG,
     // GIF, WebP; sonst bleibt der Platz leer). Gelten bis zum nächsten Aufruf.
     void setzeAnzeigebilder(const QByteArray &logo, const QList<QByteArray> &sponsoren);
@@ -88,6 +99,8 @@ private:
     void neueVerbindung();
     void routenDigi();
     void routenLeitung();
+    void routenTerminal();
+    void routenKopplung(const QString &pfad, Leitungszugang &zugang);
     void sendeAnAlle(const QString &nachricht);
 
     Veranstaltung m_veranstaltung;
@@ -97,6 +110,8 @@ private:
     QHash<QString, QDeadlineTimer> m_browserSitzungen; // Kennung → gilt so lange als verbunden
     QHash<QString, QDeadlineTimer> m_geraeteprotokolle; // Adresse → so lange kein weiteres annehmen
     Leitungszugang m_leitung;
+    Leitungszugang m_terminals;
+    Terminaleinstellung m_terminal;
     HttpServer m_http;
     QWebSocketServer m_ws;
     QList<QWebSocket *> m_clients;

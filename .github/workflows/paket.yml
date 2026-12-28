@@ -225,6 +225,13 @@ jobs:
           if ($p.ExitCode) { throw "Installer: Exitcode $($p.ExitCode)" }
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Qt\\|vcpkg|OpenSSL' }) -join ';'
           $exe = "$env:ProgramFiles\Tanzturnier\tanzturnier.exe"
+          # Ohne -Wait: das wartete auch auf das gestartete Programm.
+          $s = Start-Process "$env:ProgramFiles\Tanzturnier\Tanzturnier Check-in.exe" -PassThru
+          if (-not $s.WaitForExit(30000)) { throw 'Check-in-Starter endet nicht' }
+          Start-Sleep 5
+          $c = @(Get-CimInstance Win32_Process -Filter "Name='tanzturnier.exe'" | Where-Object CommandLine -match '--checkin')
+          if ($c.Count -ne 1) { throw 'Check-in-Starter startet das Programm nicht' }
+          Stop-Process -Id $c[0].ProcessId -Force
           $p = Start-Process $exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos",'--protokoll',"$PWD\fotos.log" -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Zeitüberschreitung' }
           'Exitcode 0x{0:x8}' -f $p.ExitCode

@@ -23,6 +23,7 @@
 #include <QString>
 
 #include <functional>
+#include <string>
 #include <utility>
 
 namespace tz {
@@ -51,6 +52,9 @@ public:
     explicit Leitungszugang(QObject *eltern = nullptr);
 
     void setzeUhr(Uhr uhr) { m_uhr = std::move(uhr); }
+    // Kopplung gilt bis zum Morgen nach dem letzten Veranstaltungstag statt nur
+    // bis zum nächsten Morgen (fest aufgestellte Geräte: Check-in-Terminals).
+    void setzeBisVeranstaltungsende(bool an) { m_bisEnde = an; }
 
     // Neue Fassung der Veranstaltung; bei anderer Veranstaltung enden alle
     // Sitzungen und ein neuer Code entsteht.
@@ -84,6 +88,8 @@ private:
     QString m_code;
     QString m_veranstaltung; // Kennung oder Titel
     bool m_hatVeranstaltung = false;
+    bool m_bisEnde = false;
+    std::string m_letzterTag; // Veranstaltung::datumBis
     QHash<QString, Sitzung> m_sitzungen; // Kennung → Sitzung
     QHash<QString, std::pair<int, qint64>> m_fehlversuche; // Adresse → Anzahl, Sperre bis
     int m_naechsteNummer = 1;

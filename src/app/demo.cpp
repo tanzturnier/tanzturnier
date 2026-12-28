@@ -1569,6 +1569,34 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                QStringLiteral("Tablet-Dialog zeigt Adresse, Kopplungscode und Sitzungstabelle"));
         if (dialog)
             dialog->close();
+        // Dasselbe Fenster für Self-Service-Terminals: eigener Code, Einstellungen gelten sofort.
+        const Terminaleinstellung terminalVorher = f.server().terminal();
+        const bool terminalGespeichert = QSettings().contains(QStringLiteral("terminal/nurKennung"));
+        const Terminaleinstellung terminalDatei = ladeTerminaleinstellung();
+        zeigeTerminalDialog(f.server(), tf);
+        auto *terminal = tf->findChild<QDialog *>(QStringLiteral("terminalDialog"));
+        auto *kennung = terminal ? terminal->findChild<QCheckBox *>(QStringLiteral("terminalNurKennung")) : nullptr;
+        auto *hinweis = terminal ? terminal->findChild<QLineEdit *>(QStringLiteral("terminalHinweis")) : nullptr;
+        auto *terminalCode = terminal ? terminal->findChild<QLabel *>(QStringLiteral("leitungsCode")) : nullptr;
+        auto *terminalAdresse = terminal ? terminal->findChild<QLabel *>(QStringLiteral("leitungsAdresse")) : nullptr;
+        if (kennung && hinweis) {
+            kennung->setChecked(true);
+            hinweis->setText(QStringLiteral("Startnummern am Schalter"));
+        }
+        pruefe(kennung && hinweis && terminalCode && !terminalCode->text().isEmpty()
+                   && f.server().terminals().code() != f.server().leitung().code()
+                   && terminalAdresse && (!f.server().port() || terminalAdresse->text().contains(QStringLiteral("/checkin")))
+                   && f.server().terminal().nurKennung && !f.server().terminal().trotzStartgeld
+                   && f.server().terminal().hinweis == QStringLiteral("Startnummern am Schalter")
+                   && ladeTerminaleinstellung().nurKennung,
+               QStringLiteral("Check-in-Terminal: eigener Code, Adresse und Einstellungen"));
+        if (terminal)
+            terminal->close();
+        f.server().setzeTerminal(terminalVorher);
+        if (terminalGespeichert)
+            speichereTerminaleinstellung(terminalDatei);
+        else
+            QSettings().remove(QStringLiteral("terminal"));
         // Browserweg: Schalter wirkt sofort am Server; die Adresse für Browser verschwindet.
         auto *browser = seite->findChild<QCheckBox *>(QStringLiteral("digiBrowser"));
         const QVariant gespeichert = QSettings().value(QStringLiteral("digi/browserwertung"));
@@ -1893,6 +1921,7 @@ void checkinTest(Hauptfenster &f, const QString &bildPfad)
             for (auto *a : menue->menu()->actions())
                 if (a->text().contains(QStringLiteral("Check-in"))
                     && !a->text().contains(QStringLiteral("Liste"))     // nicht die Druckliste mit Codes
+                    && !a->text().contains(QStringLiteral("Check-in-Ter")) // nicht das Self-Service-Terminal
                     && !a->text().contains(QStringLiteral("Rechner")))   // nicht der Check-in-Platz (Menü „Netzwerk“)
                     checkinAktion = a;
     if (checkinAktion)

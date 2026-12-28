@@ -135,6 +135,26 @@ int main(int argc, char **argv)
     d.runden = {vd};
     v.turniere = {a, b, c, d};
 
+    // 5, 6: Check-in offen, für das Self-Service-Terminal (/checkin, Code TESTCODE).
+    for (int id : {5, 6}) {
+        Turnier t = turnier(v, id, id == 5 ? "Sen. III B Standard" : "Sen. III B Latein", 0, 0, heute);
+        t.uhrzeit = id == 5 ? "15:00" : "17:30";
+        for (int i = 0; i < 10; ++i) {
+            if (id == 5)
+                melde(v, t, 501 + i);
+            else if (i < 5) { // dieselben Paare noch einmal
+                Meldung m;
+                m.starterId = v.turniere.back().meldungen[static_cast<std::size_t>(i)].starterId;
+                m.startnummer = 501 + i;
+                t.meldungen.push_back(m);
+            }
+        }
+        v.turniere.push_back(t);
+    }
+    // 502 tanzt nur eines, 503 ist in einem als fehlend vermerkt.
+    v.turniere[5].meldungen.erase(v.turniere[5].meldungen.begin() + 1);
+    v.turniere[5].meldungen[1].anwesenheit = Anwesenheit::FehltEntschuldigt;
+
     // Zeitplan: zwei Flächen ab einer Stunde vor jetzt; auf A läuft die Vorrunde.
     v.flaechen.resize(2);
     v.flaechen[0].id = 1;
@@ -162,6 +182,12 @@ int main(int argc, char **argv)
         QTimer::singleShot(0, &server, [&] { server.setzeVeranstaltung(v); });
         return QString();
     };
+    server.bucheCheckin = [&](const Checkinbuchung &b) {
+        const std::string grund = bucheCheckin(v, b);
+        server.setzeVeranstaltung(v);
+        return QString::fromStdString(grund);
+    };
+    server.setzeTerminal({false, false, QStringLiteral("Startnummern bitte am Schalter abholen.")});
     if (argc > 3) { // Bild als Logo und Sponsor
         QFile f(QString::fromLocal8Bit(argv[3]));
         if (f.open(QIODevice::ReadOnly)) {
@@ -174,6 +200,7 @@ int main(int argc, char **argv)
         return 1;
     }
     server.setzeVeranstaltung(v);
+    server.terminals().setzeCode(QStringLiteral("TESTCODE"));
     server.leitung().setzeCode(QStringLiteral("TESTCODE")); // fester Testcode für die Browserprüfung
     QTextStream(stdout) << "Saalmonitor: http://localhost:" << port << "/monitor\n";
     const QString ordner = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();

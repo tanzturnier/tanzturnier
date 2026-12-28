@@ -1,6 +1,6 @@
 include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake) # summenschutz.cpp (AES-256-GCM)
 add_library(server STATIC summenschutz.h summenschutz.cpp webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
-    leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
+    checkinterminal.h checkinterminal.cpp leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
     zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
     digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp
     digisuche.h digisuche.cpp digiverbindungen.h digiverbindungen.cpp
@@ -14,7 +14,7 @@ tz_vorkompiliert(server STD CORE NETZ)
 qt_add_resources(server web
     PREFIX "/web"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/web"
-    FILES web/index.html web/monitor.html web/tablet.html web/zeitplan.html web/zeitplan.js web/app.css web/app.js
+    FILES web/index.html web/monitor.html web/tablet.html web/zeitplan.html web/zeitplan.js web/checkin.html web/checkin.css web/checkin.js web/app.css web/app.js
           web/digi/digi.html web/digi/digi.css web/digi/digi.js
           web/digi/verwaltung.html web/digi/verwaltung.js)
 # Flaggen des Sprachknopfs, dieselben Bilder wie im Programm.
@@ -43,6 +43,11 @@ if(BUILD_TESTING)
     add_executable(tst_leitung tst_leitung.cpp)
     target_link_libraries(tst_leitung PRIVATE server Qt6::Test Qt6::Network)
     add_test(NAME tst_leitung COMMAND tst_leitung)
+
+    # Self-Service-Check-in: Suche, Verweis an den Schalter, Kopplung und Buchung.
+    add_executable(tst_terminal tst_terminal.cpp)
+    target_link_libraries(tst_terminal PRIVATE server Qt6::Test Qt6::Network)
+    add_test(NAME tst_terminal COMMAND tst_terminal)
 
     add_executable(tst_qrcode qr/tst_qrcode.cpp)
     target_link_libraries(tst_qrcode PRIVATE server Qt6::Test)
