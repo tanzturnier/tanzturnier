@@ -518,6 +518,17 @@ final class Maske: UIView {
         let aus = r.taenze[i].ausgefallen
         let gross = weit && !quer
         func an(_ nr: Int) -> Bool { w.bogen(r).werte[i][r.spalte(nr)] == 1 }
+        // Direkt zu jeder Gruppe, wenn jede ihre eigene Seite hat. Bei zweien genügen die Knöpfe im Fuß.
+        if seiten > 2 {
+            let leiste = Raster(0, mindest: s.e(2.8), luecke: s.e(0.3))
+            for n in 0..<seiten {
+                let k = Taste(s, 0.44, 1.05, 2.8, "\(n + 1)") { [w] in w.waehleHeat(n) }
+                k.hilfe = t("gruppe", n + 1)
+                k.waehle(n == w.heat)
+                leiste.addSubview(k)
+            }
+            inhalt.dazu(leiste, s.e(0.5))
+        }
         for (n, gruppe) in alle.enumerated() where seiten == 1 || n == w.heat {
             if alle.count > 1 { inhalt.dazu(band(t("heatVon", n + 1, alle.count), t("paare", gruppe.filter { !aus.contains($0) }.count)), s.e(n > 0 && seiten == 1 ? 0.9 : 0.5)) }
             let raster = Raster(0, mindest: nummernbreite(r, text("", gross ? 2 : Grad.gross, s.tinte, true), gross ? 6 : r.startnummern.count <= 24 ? 4.4 : 3.4), luecke: -1) // große Felder, solange es nicht ums Rollen geht

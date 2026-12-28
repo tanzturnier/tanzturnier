@@ -4,7 +4,9 @@
 // Zeile, defekte Zustandsdatei. Alle Namen sind erfunden.
 #include "server/digidienst.h"
 
+#include "daten/regelwerkdatei.h"
 #include "kern/eingabemaske.h"
+#include "kern/regelfassung.h"
 #include "kern/ablauf.h"
 
 #include <QDir>
@@ -55,6 +57,27 @@ Veranstaltung erfunden(const char *titel = "Testball")
     vorrunde.eingabe = Eingabeweg::Digital;
     t.runden = {vorrunde};
     v.turniere = {t};
+    return v;
+}
+
+// Mit den mitgelieferten Regeln der TSO 2027; ohne Regelwerk sind alle Schalter aus.
+Veranstaltung mitTso(Veranstaltung v)
+{
+    static const Regelwerk regeln = [] {
+        QFile datei(QFileInfo(QStringLiteral(__FILE__)).dir().filePath(QStringLiteral("../../regelwerk/dtv-tso-2027.json")));
+        Regelwerk r;
+        QString fehler;
+        std::string regelfehler;
+        if (!datei.open(QIODevice::ReadOnly) || !ladeRegelwerk(datei.readAll(), r, &fehler))
+            qFatal("%s", qPrintable(fehler));
+        r.herkunft = Regelherkunft::Eingebettet;
+        r.pruefsumme = "test-digi-tso";
+        if (!registriereRegelwerk(r, &regelfehler))
+            qFatal("%s", regelfehler.c_str());
+        return r;
+    }();
+    v.regelwerk.tso = regeln.fassung;
+    v.regelwerk.tsoPruefsumme = regeln.pruefsumme;
     return v;
 }
 
@@ -238,7 +261,7 @@ private slots:
         {
             DigiDienst d;
             d.setzeUhr([&] { return uhr; });
-            d.setzeVeranstaltung(erfunden());
+            d.setzeVeranstaltung(mitTso(erfunden()));
             d.setzeAblage(pfad);
             QVERIFY(QFile::exists(dir.filePath("ball.digi")));
             QVERIFY(QFile::exists(dir.filePath("ball.digiprotokoll")));
@@ -276,7 +299,7 @@ private slots:
         DigiDienst d;
         uhr += 60'000;
         d.setzeUhr([&] { return uhr; });
-        d.setzeVeranstaltung(erfunden());
+        d.setzeVeranstaltung(mitTso(erfunden()));
         d.setzeAblage(pfad);
         QVERIFY2(d.ablageFehler().isEmpty(), qPrintable(d.ablageFehler()));
         for (int i = 1; i <= 3; ++i)

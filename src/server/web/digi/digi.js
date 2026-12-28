@@ -74,6 +74,7 @@ const TEXTE = {
     platzFehlt: "Platz {0} fehlt",
     lift: "Lift",
     liftWerten: "Lift werten",
+    gruppenwahl: "Gruppe wählen",
     liftHinweis: "Paar mit Lift antippen",
     liftZeile: "Lift, zählt als letzter Platz",
     liftBei: "Lift: {0}",
@@ -216,6 +217,7 @@ const TEXTE = {
     platzFehlt: "Place {0} missing",
     lift: "Lift",
     liftWerten: "Mark a lift",
+    gruppenwahl: "Choose a heat",
     liftHinweis: "Tap the couple with a lift",
     liftZeile: "Lift, counts as last place",
     liftBei: "Lift: {0}",
@@ -1686,6 +1688,19 @@ function paarFehltKnopf(runde) {
   });
 }
 
+// Direkt zu jeder Gruppe, wenn jede ihre eigene Seite hat. Bei zweien genügen die Knöpfe im Fuß.
+function gruppenleiste(seiten) {
+  const leiste = el("nav", "gruppenleiste");
+  leiste.setAttribute("aria-label", t("gruppenwahl"));
+  for (let n = 0; n < seiten; ++n) {
+    const k = knopf(n + 1, n === Z.heat ? "an" : "", () => { Z.heat = n; zeichne(); window.scrollTo(0, 0); });
+    k.setAttribute("aria-label", t("gruppe", n + 1));
+    if (n === Z.heat) k.setAttribute("aria-current", "true");
+    leiste.appendChild(k);
+  }
+  return leiste;
+}
+
 // Kreuzrunde: je Gruppe ein Band, darunter die Kacheln. WDSF 7.9: dort je Heat eine eigene Seite.
 function ansichtKreuze(runde, b) {
   const box = el("div");
@@ -1695,6 +1710,7 @@ function ansichtKreuze(runde, b) {
   Z.heat = Math.min(Z.heat, seiten - 1);
   const ausgefallen = new Set(runde.taenze[i].ausgefallen || []);
   const summen = runde.gebiete ? punktsummen(runde, b) : null;
+  if (seiten > 2) box.appendChild(gruppenleiste(seiten));
   alle.forEach((gruppe, n) => {
     if (seiten > 1 && n !== Z.heat) return;
     if (alle.length > 1) {

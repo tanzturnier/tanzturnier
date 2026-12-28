@@ -391,6 +391,15 @@ function seite(ablage = {}) {
   assert.deepEqual([fuss(0).textContent, fuss(1).textContent], ["‹ Gruppe 1", "Tanz bestätigenAbschluss ›"]);
   fuss(0).loese("click"); a = ansicht();
   assert.deepEqual(nummern(), [11, 13, 15], "zurück zum ersten Heat");
+  // Ab drei Gruppen führt eine Leiste direkt zu jeder.
+  assert.equal(a.alle("gruppenleiste").length, 0);
+  const viele = { ...runde, freigabe: "m5", taenze: [{ ...runde.taenze[0], gruppen: [[11], [12, 14], [13], [15]] }] };
+  const leiste = () => { a = s.ansichtKreuze(viele, s.bogenVon(viele)); return a.alle("gruppenleiste")[0].kinder; };
+  assert.deepEqual(leiste().map((k) => k.text), ["1", "2", "3", "4"]);
+  leiste()[3].loese("click"); leiste();
+  assert.deepEqual(nummern(), [15]);
+  assert.deepEqual(leiste().map((k) => /\ban\b/.test(k.className)), [false, false, false, true]);
+  leiste()[0].loese("click"); a = ansicht();
   a.alle("nummer")[1].loese("click"); // WDSF 7.9: ein Tipp genügt
   assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
   s.sprachwahlFest("en");

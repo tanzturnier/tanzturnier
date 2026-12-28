@@ -76,6 +76,27 @@ Veranstaltung erfunden()
     return v;
 }
 
+// Mit den mitgelieferten Regeln der TSO 2027; ohne Regelwerk sind alle Schalter aus.
+Veranstaltung mitTso(Veranstaltung v)
+{
+    static const Regelwerk regeln = [] {
+        QFile datei(QFileInfo(QStringLiteral(__FILE__)).dir().filePath(QStringLiteral("../../regelwerk/dtv-tso-2027.json")));
+        Regelwerk r;
+        QString fehler;
+        std::string regelfehler;
+        if (!datei.open(QIODevice::ReadOnly) || !ladeRegelwerk(datei.readAll(), r, &fehler))
+            qFatal("%s", qPrintable(fehler));
+        r.herkunft = Regelherkunft::Eingebettet;
+        r.pruefsumme = "test-digi-tso";
+        if (!registriereRegelwerk(r, &regelfehler))
+            qFatal("%s", regelfehler.c_str());
+        return r;
+    }();
+    v.regelwerk.tso = regeln.fassung;
+    v.regelwerk.tsoPruefsumme = regeln.pruefsumme;
+    return v;
+}
+
 struct Http {
     int status = 0;
     QJsonObject json;
@@ -1119,11 +1140,12 @@ private slots:
     {
         DigiDienst &d = m_server.digi();
         d.zuruecksetzen();
-        m_server.setzeVeranstaltung(erfunden());
+        m_server.setzeVeranstaltung(mitTso(erfunden()));
         const QString freigabe = d.gibFrei(7, 0);
         const QString a = anmelden(1, "gA"), b = anmelden(2, "gB");
         const QString pfad = "/api/digi/v1/runde/" + freigabe;
-        const auto kreuze = matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}});
+        const auto ohneLift = matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}});
+        const auto kreuze = matrix({{1, 1, 1, 0, 1, 0}, {0, 1, 1, 1, 1, 0}}); // je eins zu viel, das „L“ an die Stelle eines Kreuzes setzt
         const auto runde = [&](const QString &s) { return sende("GET", "/api/digi/v1/auftrag", {}, s).json["runden"].toArray()[0].toObject(); };
         QVERIFY(runde(a)["lift"].toBool());
         QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", kreuze}, {"lifts", matrix({{12, 11, 12}, {}})}}, a).status, 200);
@@ -1140,6 +1162,8 @@ private slots:
         QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 5}, {"werte", kreuze}, {"lifts", QJsonArray()}}, a).json["fehler"].toString(), QString("tanz_bestaetigt"));
         QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 5}, {"werte", kreuze}, {"lifts", matrix({{11}, {14}})}}, a).status, 200);
 
+        // „L“ zählt nicht als Kreuz: Sonst fehlt eins, und der Turnierrechner fragt nach.
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", matrix({{1, 1, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}})}, {"lifts", matrix({{11}, {14}})}}, a).json["fehler"].toString(), QString("warnung"));
         QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", kreuze}, {"lifts", matrix({{11}, {14}})}}, a).status, 200);
         const auto r = [&]() -> const Runde & { return d.veranstaltung().turniere[0].runden[0]; };
         QCOMPARE(r().lifts.size(), std::size_t(2));
@@ -1149,15 +1173,17 @@ private slots:
         QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 7}, {"werte", kreuze}, {"lifts", QJsonArray()}}, a).status, 409);
         // Einer von dreien ist ein Hinweis, zwei sind die Mehrheit.
         QVERIFY(d.rundenstand(7, 0).befunde.contains("Langsamer Walzer, Nr. 11: 1 von 3 Wertungsrichtern werten Lift."));
-        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 1}, {"werte", kreuze}, {"lifts", matrix({{11}, {}})}}, b).status, 200);
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 1}, {"werte", matrix({{1, 1, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}})}, {"lifts", matrix({{11}, {}})}}, b).status, 200);
         QCOMPARE(r().lifts.size(), std::size_t(3));
         QVERIFY(d.rundenstand(7, 0).befunde.contains("Langsamer Walzer, Nr. 11: 2 von 3 Wertungsrichtern werten Lift. Disqualifikation Pflicht (TSO F I 6.7.2)."));
         // Wieder geöffnet: Die Lifts dieses Wertungsrichters verlassen die Runde, der Bogen behält sie.
         QVERIFY(d.entsperreBogen(7, 0, 1, "Verschrieben", "Testleitung"));
-        QCOMPARE(r().lifts.size(), std::size_t(1));
-        QCOMPARE(r().lifts[0].wertungsrichterId, 2);
+        Veranstaltung v = d.veranstaltung(); // die Runde ändert das Hauptfenster
+        nimmBogenHeraus(v, 7, 0, 1, -1, "2026-12-28T10:05:00", "Verschrieben", "Testleitung");
+        QCOMPARE(v.turniere[0].runden[0].lifts.size(), std::size_t(1));
+        QCOMPARE(v.turniere[0].runden[0].lifts[0].wertungsrichterId, 2);
         QCOMPARE(d.bogen(7, 0, 1)->lifts, (std::vector<std::vector<int>>{{11}, {14}}));
-        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 20}, {"werte", kreuze}, {"lifts", QJsonArray()}}, a).status, 200);
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 20}, {"werte", ohneLift}, {"lifts", QJsonArray()}}, a).status, 200);
         QCOMPARE(r().lifts.size(), std::size_t(1));
     }
 
@@ -1166,7 +1192,7 @@ private slots:
     {
         DigiDienst &d = m_server.digi();
         d.zuruecksetzen();
-        m_server.setzeVeranstaltung(erfunden());
+        m_server.setzeVeranstaltung(mitTso(erfunden()));
         const QString freigabe = d.gibFrei(7, 1);
         const QString a = anmelden(1, "gA");
         const QString pfad = "/api/digi/v1/runde/" + freigabe + "/absenden";

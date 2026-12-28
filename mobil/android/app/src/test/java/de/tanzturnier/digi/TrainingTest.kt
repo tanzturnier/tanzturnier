@@ -204,6 +204,27 @@ class TrainingTest {
         assertTrue("${texte()}", texte().contains("Lift, zählt als letzter Platz"))
     }
 
+    /** Ab drei Gruppen mit eigener Seite führt eine Leiste direkt zu jeder. */
+    @Test fun gruppenleiste() {
+        oeffneUebersicht()
+        tippe("Kreuze WDSF")
+        warte(1)
+        val w = a.wertung!!
+        w.waehleTanz(0)
+        warte(1)
+        assertNull(taste("2"))
+        w.waehleTanz(1)
+        warte(1)
+        tippe("4")
+        warte(1)
+        bild("gruppenleiste")
+        assertEquals(3, w.heat)
+        assertTrue(taste("4")!!.isSelected && !taste("1")!!.isSelected)
+        assertTrue("${texte()}", texte().contains("110") && !texte().contains("101"))
+        tippe("1")
+        assertEquals(0, w.heat)
+    }
+
     @Test fun turnierleitungBeendetUebung() {
         oeffneUebersicht()
         tippe("Plätze")

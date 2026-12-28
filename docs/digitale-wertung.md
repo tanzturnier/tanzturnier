@@ -76,7 +76,7 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
    - Annahme: Mehr als eine offene Runde ist die Ausnahme. Eine begonnene Runde verlässt ein Gerät, wenn der Ablauf weitergeht oder die PIN-Freigabe zurückgenommen wird.
    - Eine neue Runde beginnt mit ihrer Startseite: Turnier, Runde, Zahl der Paare, verlangte Kreuze oder Plätze, der Wertungsrichter und die Tänze mit ihrem Stand. Offene Tänze lassen sich in beliebiger Reihenfolge antippen. Wer schon gewertet hat, landet gleich im Tanz; AJS hat keine Startseite.
 6. Kreuzrunde:
-   - alle Gruppen eines Tanzes untereinander auf einer Seite, je Gruppe ein Band mit der Zahl der noch tanzenden Paare (gespeicherte Auslosung, sonst eine Gruppe nach Nummern). Nur bei fester Kreuzzahl (`kreuzzahlFest`, WDSF) je Gruppe eine Seite, dazwischen geht es frei vor und zurück,
+   - alle Gruppen eines Tanzes untereinander auf einer Seite, je Gruppe ein Band mit der Zahl der noch tanzenden Paare (gespeicherte Auslosung, sonst eine Gruppe nach Nummern). Nur bei fester Kreuzzahl (`kreuzzahlFest`, WDSF) je Gruppe eine Seite, dazwischen geht es frei vor und zurück, ab drei Gruppen auch direkt über die Leiste mit den Gruppennummern,
    - große Nummernfelder im Raster, ein Tipp setzt oder entfernt das Kreuz; Zahl der Paare und der Weiterkommenden,
    - Zählleiste unten: verlangte Kreuze, mit Merkpunkten vorgemerkte Paare ohne Kreuz (je 1, 2 und 3 Punkte), gesetzte Kreuze und was fehlt oder zu viel ist.
    - **Tanz bestätigen** macht den Tanz fest; er lässt sich dann nicht mehr ändern. Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem bestätigen“ (Entscheidung des Nutzers: „warnen, trotzdem werten“), bei fester Kreuzzahl nur „Zurück zur Wertung“.

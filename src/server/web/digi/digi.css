@@ -194,6 +194,11 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 .angaben + .band { margin-top: 0; }
 .band + .nummern { margin-top: -1px; } /* Band und erste Reihe teilen sich die Linie */
 
+/* Eine Taste je Gruppe, bricht bei vielen um */
+.gruppenleiste { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr)); gap: .3rem; margin-bottom: .6rem; }
+.gruppenleiste button { min-height: 2.8rem; padding: 0; border: 1px solid var(--linie); border-radius: .5rem; background: var(--flaeche); color: inherit; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gruppenleiste button.an { background: var(--akzent); color: var(--auf-akzent); }
+
 /* Kreuzrunde: Kacheln, oben die Nummer (Kreuz), unten die Merkpunkte */
 .nummern { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.4rem, 1fr)); padding: 0 1px 1px 0; }
 /* Felder teilen sich die Linie, wie auf dem Zettel. */

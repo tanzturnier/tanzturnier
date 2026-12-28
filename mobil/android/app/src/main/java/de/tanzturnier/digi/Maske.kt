@@ -402,6 +402,11 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val aus = r.taenze[i].ausgefallen
         val gross = weit && !quer
         fun an(nr: Int) = w.bogen(r).werte[i][r.spalte(nr)] == 1
+        // Direkt zu jeder Gruppe, wenn jede ihre eigene Seite hat. Bei zweien genügen die Knöpfe im Fuß.
+        if (seiten > 2) dazu(Raster(context, 0, s.e(2.8), s.e(0.3)).apply {
+            contentDescription = t("gruppenwahl")
+            for (n in 0 until seiten) addView(Taste(context, s, 0.44, 1.05, 2.8).apply { text = "${n + 1}"; contentDescription = t("gruppe", n + 1); waehle(n == w.heat); setOnClickListener { w.waehleHeat(n) } })
+        }, 0.5)
         alle.forEachIndexed { n, gruppe ->
             if (seiten > 1 && n != w.heat) return@forEachIndexed
             if (alle.size > 1) dazu(band(t("heatVon", n + 1, alle.size), t("paare", gruppe.count { it !in aus })), if (n > 0 && seiten == 1) 0.9 else 0.5)
