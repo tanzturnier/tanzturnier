@@ -841,6 +841,9 @@ enum class Nachmeldemodus { NichtErlauben, DirektEinchecken, NurEintragen };
 struct Checkineinstellung {
     Nachmeldemodus nachmeldung = Nachmeldemodus::DirektEinchecken;
     bool entschuldigteEinchecken = false; // ein als entschuldigt vermerktes Paar doch einchecken
+    // Geheimnis der Veranstaltung für den Zusatz der gedruckten Codes (checkin.h);
+    // leer in alten Dateien, bis jemand Codes druckt oder ein Terminal koppelt.
+    std::string codeSchluessel;
 };
 
 // Anwesenheit eines Wertungsrichters an einem Turniertag (Check-in, additiv

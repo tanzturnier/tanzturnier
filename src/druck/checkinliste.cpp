@@ -64,9 +64,10 @@ void zeile(FreieSeite &s, const Eintrag &e, double y)
         s.felder << text(kLinks, y + 6, kRechts - kLinks, 7, e.name, 12, true);
         return;
     }
-    s.felder << text(kLinks, y + 2, 95, 6, e.name, 11, true);
-    s.felder << text(kLinks, y + 8.5, 95, 5, e.verein, 9);
-    s.felder << text(112, y + 2, 30, 6, e.nummern, 11);
+    // Rechts bleiben bis zu 70 mm für den Code.
+    s.felder << text(kLinks, y + 1, 105, 6, e.name, 11, true);
+    s.felder << text(kLinks, y + 7, 105, 5, e.verein, 9);
+    s.felder << text(kLinks, y + 12.2, 105, 5.5, e.nummern, 11);
     const std::vector<bool> module = code128Module(code128BWerte(e.code.toStdString()));
     if (!module.empty()) {
         const double breite = std::min(kCodeHoechstens, static_cast<double>(module.size()) * kModulMm);
@@ -114,7 +115,7 @@ QList<Eintrag> eintraegeDesTages(const Veranstaltung &v, const std::string &tag)
             n << QString::number(x);
         l << Eintrag{q(anzeigename(*s)), q(s->verein.name), // Codeliste ohne Equality-Kennzeichen (frei gesetzt, keine Legende)
                       tx("Nr. ") + n.join(QStringLiteral(", ")),
-                     q(checkincodeStarter(s->id)), false};
+                     q(checkincodeStarter(v, s->id)), false};
     }
     const auto wr = wertungsrichterZumCheckin(v, tag);
     if (!wr.empty())
@@ -124,7 +125,7 @@ QList<Eintrag> eintraegeDesTages(const Veranstaltung &v, const std::string &tag)
         if (!w)
             continue;
         l << Eintrag{q(w->name), q(w->verein.name), tx("WR %1").arg(q(w->kennung)),
-                     q(checkincodeWertungsrichter(w->id)), false};
+                     q(checkincodeWertungsrichter(v, w->id)), false};
     }
     return l;
 }

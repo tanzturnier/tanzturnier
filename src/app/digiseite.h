@@ -1,5 +1,6 @@
 #pragma once
 #include "seiten.h"
+#include "server/checkinterminal.h"
 
 class QCheckBox;
 class QSpinBox;
@@ -13,6 +14,10 @@ struct DigiWertungsbogen;
 // nicht modal, schließt sich selbst. Aufruf aus „Digis einrichten …“ des
 // Turnierfensters (B6).
 void zeigeTabletDialog(Webserver &server, QWidget *eltern);
+// Self-Service-Terminals des Check-ins koppeln und einstellen (docs/checkin-terminal.md).
+void zeigeTerminalDialog(Webserver &server, QWidget *eltern);
+Terminaleinstellung ladeTerminaleinstellung();
+void speichereTerminaleinstellung(const Terminaleinstellung &e);
 
 // Digitale Wertung der laufenden Runde: Stand je Wertungsrichter, Bogen, Tanzfreigabe, Countdown, Korrektur. Steht im
 // Schritt „Wertungen erfassen“ der AblaufSeite. Was für das ganze Turnier gilt (PINs, Zugang, Geräte), liegt im

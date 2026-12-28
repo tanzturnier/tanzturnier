@@ -106,8 +106,11 @@ Webserver::Webserver(QObject *eltern)
 
     routenDigi();
     routenLeitung();
+    routenTerminal();
     routenZeitplan();
     m_leitung.setParent(this);
+    m_terminals.setParent(this);
+    m_terminals.setzeBisVeranstaltungsende(true);
     // Widerruf in der App: Tablets laden neu und fallen ohne Sitzung zur Code-Eingabe zurück.
     connect(&m_leitung, &Leitungszugang::geaendert, this,
             [this] { sendeAnAlle(QStringLiteral("{\"ereignis\":\"leitung\"}")); });
@@ -183,6 +186,7 @@ void Webserver::setzeVeranstaltung(const Veranstaltung &v)
 {
     m_veranstaltung = v;
     m_leitung.setzeVeranstaltung(v);
+    m_terminals.setzeVeranstaltung(v);
     sendeAnAlle(QStringLiteral("{\"ereignis\":\"geaendert\"}"));
     m_digi.setzeVeranstaltung(v);
 }
@@ -530,16 +534,14 @@ void Webserver::routenDigi()
 
 // --- Turnierleitung (Tablet) ------------------------------------------------
 
-void Webserver::routenLeitung()
+// Kopplung: Code gegen Sitzungskennung (Muster der digitalen Wertung).
+void Webserver::routenKopplung(const QString &pfad, Leitungszugang &zugang)
 {
     using Methode = HttpMethode;
     using Status = HttpStatus;
-
-    // Kopplung: Code gegen Sitzungskennung (Muster der digitalen Wertung).
-    m_http.route(QStringLiteral("/api/kopplung/leitung"), Methode::Post, [this](const HttpAnfrage &a) {
+    m_http.route(pfad, Methode::Post, [&zugang](const HttpAnfrage &a) {
         const QJsonObject k = koerper(a);
-        const Leitungszugang::Kopplung e =
-            m_leitung.koppeln(k["code"].toString(), k["geraet"].toString(), a.remoteAddress());
+        const Leitungszugang::Kopplung e = zugang.koppeln(k["code"].toString(), k["geraet"].toString(), a.remoteAddress());
         switch (e.ergebnis) {
         case Leitungszugang::Ergebnis::Ok: return HttpAntwort(QJsonObject{{"sitzung", e.sitzung}});
         case Leitungszugang::Ergebnis::Gesperrt:
@@ -550,10 +552,18 @@ void Webserver::routenLeitung()
         }
         return jsonFehler(Status::BadRequest, "code_fehlt");
     });
-    m_http.route(QStringLiteral("/api/kopplung/leitung/abmelden"), Methode::Post, [this](const HttpAnfrage &a) {
-        m_leitung.abmelden(sitzungAus(a));
+    m_http.route(pfad + QStringLiteral("/abmelden"), Methode::Post, [&zugang](const HttpAnfrage &a) {
+        zugang.abmelden(sitzungAus(a));
         return HttpAntwort(Status::NoContent);
     });
+}
+
+void Webserver::routenLeitung()
+{
+    using Methode = HttpMethode;
+    using Status = HttpStatus;
+
+    routenKopplung(QStringLiteral("/api/kopplung/leitung"), m_leitung);
 
     // Geschützte Daten: ohne gültige Sitzung 401 mit leerem Rumpf.
     const auto flaecheAus = [](const HttpAnfrage &a) {
@@ -595,6 +605,89 @@ void Webserver::routenLeitung()
                              return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1));
                      return HttpAntwort(Status::NotFound);
                  });
+}
+
+// --- Self-Service-Check-in (docs/checkin-terminal.md) -------------------------
+
+void Webserver::routenTerminal()
+{
+    using Methode = HttpMethode;
+    using Status = HttpStatus;
+    const auto datei = [](const char *pfad, const char *typ) {
+        QFile f(QString::fromLatin1(":/web/") + QLatin1String(pfad));
+        const QByteArray inhalt = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        HttpAntwort antwort(typ, inhalt, inhalt.isEmpty() ? Status::NotFound : Status::Ok);
+        antwort.setzeKopf("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'");
+        antwort.setzeKopf("Referrer-Policy", "no-referrer");
+        return antwort;
+    };
+    m_http.route(QStringLiteral("/checkin"), Methode::Get, [=] { return datei("checkin.html", "text/html; charset=utf-8"); });
+    m_http.route(QStringLiteral("/checkin.css"), Methode::Get, [=] { return datei("checkin.css", "text/css; charset=utf-8"); });
+    m_http.route(QStringLiteral("/checkin.js"), Methode::Get, [=] { return datei("checkin.js", "text/javascript; charset=utf-8"); });
+    routenKopplung(QStringLiteral("/api/kopplung/terminal"), m_terminals);
+
+    // Nur heute, nicht wie am Tablet der nächste Turniertag: Hier wird gebucht.
+    const auto tag = [this] { return jetzt().left(10).toStdString(); };
+    m_http.route(QStringLiteral("/api/terminal/start"), Methode::Get, [this, tag](const HttpAnfrage &a) {
+        if (!m_terminals.pruefe(sitzungAus(a)))
+            return HttpAntwort(Status::Unauthorized);
+        return HttpAntwort(QJsonObject{{"veranstaltung", QString::fromStdString(m_veranstaltung.titel)},
+                                       {"tag", QString::fromStdString(tag())},
+                                       {"nurKennung", m_terminal.nurKennung},
+                                       {"sprache", QString::fromStdString(grundsprache(m_veranstaltung))}});
+    });
+    // Eingaben gehen im Rumpf, nicht in der Adresse: Namen und IDs gehören in kein Protokoll.
+    m_http.route(QStringLiteral("/api/terminal/suche"), Methode::Post, [this, tag](const HttpAnfrage &a) {
+        if (!m_terminals.pruefe(sitzungAus(a)))
+            return HttpAntwort(Status::Unauthorized);
+        const QJsonObject o = terminalSuche(m_veranstaltung, tag(), m_terminal, koerper(a)["eingabe"].toString());
+        QSet<int> gefunden;
+        for (const QJsonValue &t : o["treffer"].toArray())
+            gefunden.insert(t["id"].toInt());
+        if (const int id = o["paar"]["id"].toInt())
+            gefunden.insert(id);
+        m_terminalGefunden.insert(sitzungAus(a), gefunden);
+        return antwortFuer(a, o);
+    });
+    m_http.route(QStringLiteral("/api/terminal/paar"), Methode::Post, [this, tag](const HttpAnfrage &a) {
+        if (!m_terminals.pruefe(sitzungAus(a)))
+            return HttpAntwort(Status::Unauthorized);
+        const int id = koerper(a)["id"].toInt();
+        if (!m_terminalGefunden.value(sitzungAus(a)).contains(id))
+            return HttpAntwort(Status::NotFound);
+        const QJsonObject p = terminalPaar(m_veranstaltung, tag(), m_terminal, id);
+        return p.isEmpty() ? HttpAntwort(Status::NotFound) : antwortFuer(a, p);
+    });
+    m_http.route(QStringLiteral("/api/terminal/einchecken"), Methode::Post, [this, tag](const HttpAnfrage &a) {
+        if (!m_terminals.pruefe(sitzungAus(a)))
+            return HttpAntwort(Status::Unauthorized);
+        const QJsonObject k = koerper(a);
+        const int id = k["id"].toInt();
+        if (!m_terminalGefunden.value(sitzungAus(a)).contains(id))
+            return jsonFehler(Status::Conflict, "nicht_gebucht");
+        std::vector<int> turniere;
+        for (const QJsonValue &t : k["turniere"].toArray())
+            turniere.push_back(t.toInt());
+        const auto b = terminalBuchung(m_veranstaltung, tag(), m_terminal, id, turniere, jetzt().toStdString());
+        const auto stand = [&] {
+            QJsonObject p = terminalPaar(m_veranstaltung, tag(), m_terminal, id);
+            p["hinweis"] = m_terminal.hinweis;
+            return p;
+        };
+        // Inzwischen am Schalter oder an einem anderen Terminal eingecheckt: auch gut.
+        if (const QJsonArray zeilen = stand()["turniere"].toArray();
+            !b && std::any_of(zeilen.begin(), zeilen.end(), [&](const QJsonValue &z) {
+                return z["lage"].toString() == QLatin1String("da") && std::find(turniere.begin(), turniere.end(), z["id"].toInt()) != turniere.end();
+            }))
+            return antwortFuer(a, stand());
+        // Der Grund ist für das Protokoll; am Terminal steht nur „bitte zum Schalter“.
+        const QString grund = !b ? QStringLiteral("nichts offen") : !bucheCheckin ? QStringLiteral("nicht am Hauptrechner") : bucheCheckin(*b);
+        Flugschreiber::vermerke(QStringLiteral("Check-in am Terminal %1, Starter %2: %3")
+                                    .arg(lesbareAdresse(a.remoteAddress())).arg(id).arg(grund.isEmpty() ? QStringLiteral("ok") : grund));
+        if (!grund.isEmpty())
+            return jsonFehler(Status::Conflict, "nicht_gebucht");
+        return antwortFuer(a, stand());
+    });
 }
 
 // --- Zeitplan (docs/zeitplan.md, Schritt 4) -----------------------------------

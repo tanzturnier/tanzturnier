@@ -510,6 +510,32 @@ private slots:
         QCOMPARE(w->uebersicht().veranstaltungen().size(), 1); // Auswahlliste zeigt sie
     }
 
+    // Hauptrechner mit LAN und WLAN: Seine Ankündigungen kommen abwechselnd von zwei
+    // Adressen. Die stehende Verbindung bleibt, statt bei jeder neu aufgebaut zu werden.
+    void zweiAdressenTrennenDieVerbindungNicht()
+    {
+        Feld f;
+        Speichernetz eigenes;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w = f.neu(QStringLiteral("W"), &eigenes); // hört M nur über die Weiterleitung
+        auto *ohr = f.netz.neuerKanal(w);
+        auto *kanal = w->findChild<Speicherkanal *>(QString(), Qt::FindDirectChildrenOnly);
+        QVERIFY(kanal && kanal != ohr);
+        int gehoert = 0;
+        connect(ohr, &AnkuendigungsKanal::empfangen, w, [&](const Ankuendigung &a, const QString &) {
+            emit kanal->empfangen(a, ++gehoert % 2 ? QStringLiteral("127.0.0.1") : QStringLiteral("127.0.0.2"));
+        });
+        m->teilnehmen(kA, kCodeA);
+        w->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(haengtAn(w, QStringLiteral("M")), 5000);
+        QSignalSpy wechsel(w->verbindung(), &ArbeitsplatzVerbindung::angemeldetGeaendert);
+        const int vorher = gehoert;
+        QTRY_VERIFY_WITH_TIMEOUT(gehoert > vorher + 6, 5000);
+        QCOMPARE(wechsel.count(), 0);
+        QVERIFY(haengtAn(w, QStringLiteral("M")));
+    }
+
     // Andere Protokollversion: in der Auswahlliste, aber nie für die Rollen.
     void anderesProtokollNurZurAnzeige()
     {

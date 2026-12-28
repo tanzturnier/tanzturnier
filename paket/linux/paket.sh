@@ -111,7 +111,13 @@ cat > "$STAGE/tanzturnier" <<'SKRIPT'
 HIER=$(dirname "$(readlink -f "$0")")
 exec "$HIER/bin/tanzturnier" "$@"
 SKRIPT
-chmod +x "$STAGE/tanzturnier"
+# Dasselbe Programm, nur für den Check-in.
+cat > "$STAGE/tanzturnier-checkin" <<'SKRIPT'
+#!/bin/sh
+HIER=$(dirname "$(readlink -f "$0")")
+exec "$HIER/bin/tanzturnier" --checkin "$@"
+SKRIPT
+chmod +x "$STAGE/tanzturnier" "$STAGE/tanzturnier-checkin"
 
 cp "$QUELLE/README.md" "$STAGE/README.md"
 
@@ -126,6 +132,7 @@ mkdir -p "$BAUM/usr/bin" "$BAUM/usr/lib" "$BAUM/usr/share/applications" "$BAUM/u
 cp -a "$STAGE" "$BAUM/usr/lib/tanzturnier"
 rm "$BAUM/usr/lib/tanzturnier/tanzturnier" "$BAUM/usr/lib/tanzturnier/README.md"
 ln -s ../lib/tanzturnier/bin/tanzturnier "$BAUM/usr/bin/tanzturnier"
+ln -s ../lib/tanzturnier/tanzturnier-checkin "$BAUM/usr/bin/tanzturnier-checkin"
 cp "$QUELLE/paket/linux/tanzturnier.png" "$BAUM/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
 cat > "$BAUM/usr/share/applications/tanzturnier.desktop" <<'EINTRAG'
 [Desktop Entry]
@@ -134,6 +141,17 @@ Name=Tanzturnier
 Comment=Turniersoftware für den Tanzsport
 Comment[en]=Dance competition software
 Exec=tanzturnier
+Icon=tanzturnier
+Categories=Office;
+StartupWMClass=Tanzturnier
+EINTRAG
+cat > "$BAUM/usr/share/applications/tanzturnier-checkin.desktop" <<'EINTRAG'
+[Desktop Entry]
+Type=Application
+Name=Tanzturnier Check-in
+Comment=Nur Check-in, verbunden mit einer Veranstaltung im Netz
+Comment[en]=Check-in only, connected to an event on the network
+Exec=tanzturnier-checkin
 Icon=tanzturnier
 Categories=Office;
 StartupWMClass=Tanzturnier
@@ -273,8 +291,10 @@ bau_rpm() {
         echo "%files"
         echo "%defattr(-,root,root,-)"
         echo "/usr/bin/tanzturnier"
+        echo "/usr/bin/tanzturnier-checkin"
         echo "/usr/lib/tanzturnier"
         echo "/usr/share/applications/tanzturnier.desktop"
+        echo "/usr/share/applications/tanzturnier-checkin.desktop"
         echo "/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
     } > "$W/tanzturnier.spec"
     rpmbuild -bb --quiet --target "$ARCH-linux" --define "_topdir $W" --define "_dbpath $W/db" --define "_rpmdir $W/aus" \

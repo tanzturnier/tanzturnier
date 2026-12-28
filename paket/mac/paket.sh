@@ -151,9 +151,35 @@ for bib in libcurl libssh2; do
 done
 echo "Hochladen: libcurl und libssh2 eingebettet."
 
+# Kleine zweite App: startet Tanzturnier mit --checkin.
+KENNUNG=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$CONTENTS/Info.plist")
+STARTER="$PAKET/Tanzturnier Check-in.app/Contents"
+mkdir -p "$STARTER/MacOS" "$STARTER/Resources"
+MINDEST=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$CONTENTS/Info.plist" 2>/dev/null || true)
+clang -Os -Wall -Wextra ${MINDEST:+-mmacosx-version-min=$MINDEST} -DTANZTURNIER_KENNUNG="\"$KENNUNG\"" \
+    "$WURZEL/paket/mac/checkinstarter.c" -o "$STARTER/MacOS/checkin"
+cp "$WURZEL/src/app/assets/tanzturnier.icns" "$STARTER/Resources/"
+cat > "$STARTER/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>$KENNUNG.checkin</string>
+    <key>CFBundleName</key><string>Tanzturnier Check-in</string>
+    <key>CFBundleExecutable</key><string>checkin</string>
+    <key>CFBundleIconFile</key><string>tanzturnier.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$VERSION</string>
+    <key>LSUIElement</key><true/>
+</dict>
+</plist>
+PLIST
+plutil -lint -s "$STARTER/Info.plist"
+codesign --force --sign - "$PAKET/Tanzturnier Check-in.app"
+
 DMG="$BAU/tanzturnier-$VERSION-macos-$ARCH.dmg"
 rm -f "$DMG"
-hdiutil create -quiet -volname "Tanzturnier $VERSION" -srcfolder "$PAKET/Tanzturnier.app" -ov -format UDZO "$DMG"
+hdiutil create -quiet -volname "Tanzturnier $VERSION" -srcfolder "$PAKET" -ov -format UDZO "$DMG"
 echo "App: $PAKET/Tanzturnier.app ($(du -sh "$PAKET/Tanzturnier.app" | cut -f1))"
 echo "DMG: $DMG ($(du -h "$DMG" | cut -f1))"
 

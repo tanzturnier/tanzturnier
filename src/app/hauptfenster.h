@@ -121,6 +121,7 @@ public:
     bool geaendert() const { return m_geaendert; }
     // Sofort speichern (nur mit Dateipfad). Fehler erscheinen in der Statuszeile.
     bool speichereJetzt(QString *fehler = nullptr);
+    void sichereCodeschluessel(); // Geheimnis der Check-in-Codes, falls die Datei noch keines hat
     // Rechner, an dem das Turnier gerade offen ist; leer = keiner.
     QString turnierBearbeitetVon(int turnierId) const { return m_kontext.turnierBearbeitetVon ? m_kontext.turnierBearbeitetVon(turnierId) : QString(); }
     // Speichert und löst die Datei vom Fenster (danach kein automatisches Speichern).
@@ -171,6 +172,12 @@ public:
     // Startgeld buchen (Zahlung oder Rücknahme): Hauptrechner/Einzelplatz ins
     // Modell und sofort speichern, Arbeitsplatz als Auftrag an den Hauptrechner.
     bool bucheStartgeld(const Zahlung &z, QString *fehler = nullptr);
+    // Hauptrechner: Check-in-Buchung eines Arbeitsplatzes; bucht, speichert, verteilt.
+    bool bucheCheckin(const Checkinbuchung &b, QString *fehler = nullptr);
+    // Arbeitsplatz, der das Turnier hält: Buchung in den eigenen Stand eintragen.
+    void trageCheckinNach(int turnierId, const Checkinbuchung &b);
+    // Fürs reine Check-in-Programm (checkinplatz.h): Fenster als Teil von `eltern`.
+    CheckinFenster *bettCheckinEin(QWidget *eltern);
     // Videoausgabe (Einblendungen); rein lesend, auch am Arbeitsplatz „nur Ansicht“.
     VideoSteuerung *oeffneVideo(int turnier = -1);
     // Export-Dialoge (exportdialoge.h); turnier -1 = gewähltes bzw. ganze Veranstaltung.
@@ -380,6 +387,9 @@ private:
     QList<QPair<QWidget *, QString>> m_zusatz;
     QLabel *m_adresse = nullptr;
     QPointer<DruckDialog> m_druckDialog;
+    void baueCheckin(QWidget *eltern);
+    QString checkinTagHeute() const;
+    void zeigeStartlisteNeu();
     QPointer<CheckinFenster> m_checkin;
     OnlineSender *m_online = nullptr;   // Zeitplan ans Online-Tool
     QLabel *m_onlineStatus = nullptr;

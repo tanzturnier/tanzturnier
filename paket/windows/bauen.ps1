@@ -80,6 +80,7 @@ $Stage = Join-Path $BinDir "paket\$Name"
 if (Test-Path (Split-Path $Stage)) { Remove-Item -Recurse -Force (Split-Path $Stage) }
 New-Item -ItemType Directory -Force $Stage | Out-Null
 Copy-Item $Exe $Stage
+Copy-Item (Join-Path (Split-Path $Exe) 'Tanzturnier Check-in.exe') $Stage # startet tanzturnier.exe --checkin
 # Zeilennummern fuer Absturzberichte, kommen in kein Paket (docs/diagnose.md)
 $Symbole = [IO.Path]::ChangeExtension($Exe, 'pdb')
 if ($Kit -eq 'msvc') { Compress-Archive -Path $Symbole, $Exe -DestinationPath (Join-Path $BinDir "$Name-Symbole.zip") -Force }

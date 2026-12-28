@@ -159,6 +159,7 @@ Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckke
 | `pv` | Programmversion (seit 2026-12-26, ADR-34), nur zur Anzeige. Nicht unter `m`: Ältere Stände kennen das Feld nicht und hielten die Ankündigung sonst für unecht |
 
 - Ein Hauptrechner gilt als verloren, wenn **7 s** keine Ankündigung und kein Puls kam (mehr als 3 verpasste Ankündigungen).
+- **Mehrere Adressen** (2026-12-28): Kündigt sich der Hauptrechner über LAN und WLAN an, wechselt die gehörte Adresse mit jeder Ankündigung. Eine stehende Verbindung zu demselben Fingerabdruck bleibt, solange die Ampel nicht rot ist; vorher wurde etwa alle 2 s neu verbunden (Test `zweiAdressenTrennenDieVerbindungNicht`).
 - **Ausweg ohne UDP** (Netz filtert Broadcast oder Multicast, z. B. WLAN mit Client-Isolation): Adresse und Port von Hand eingeben (`Knoten::manuelleAdresse`) oder per QR-Code am Hauptrechner (Stufe 2, QR-Erzeuger aus `src/server/qr` vorhanden). Der QR-Code enthält auch den Fingerabdruck. Dann ist er schon vor der ersten Verbindung angeheftet. Danach hält der Puls der bestehenden Verbindung die Rolle aufrecht (`Rollenautomat::lebenszeichen`). Getestet (`manuelleAdresseOhneAnkuendigung`).
 
 ---
@@ -236,6 +237,21 @@ Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufba
 
 ---
 
+**Anwesenheit über das Netz [gebaut 2026-12-28]**
+
+- Der Arbeitsplatz ändert sein Modell nicht. Er stellt eine Buchung (`Checkinbuchung`, `kern/checkin.h`) im Bereich `checkin:s<StarterId>` oder `checkin:w<WertungsrichterId>`, ohne Sperre und ohne erwarteten Bereichsstand. Sie nennt je Turnier den gesehenen und den neuen Zustand oder eine Nachmeldung.
+- Der Hauptrechner prüft vor dem Einordnen (`pruefeAuftrag`), bucht ganz oder gar nicht (`bucheCheckin`), speichert sofort und verteilt. Hat inzwischen jemand etwas Drittes eingetragen, lehnt er ab. Dieselbe Buchung zweimal schadet nicht.
+- Hält ein anderer Rechner das Turnier, überschriebe dessen nächster Stand die Buchung. Der Sperrinhaber liest sie deshalb im Protokoll, trägt sie in seinen Arbeitsstand ein und nennt in jedem Turnier-Auftrag die Kennungen der eingetragenen Buchungen (`checkin` in der Hülle). Fehlt eine, trägt der Hauptrechner sie vor der Übernahme nach. Eine Anwesenheit, die der Sperrinhaber danach selbst ändert, bleibt geändert.
+- Nachmeldungen in ein fremd gehaltenes Turnier lehnt der Hauptrechner ab: Sie vergeben eine Startnummer. Eine gebuchte Nachmeldung verteilt er sofort statt nach 400 ms. Sonst könnte ein Rechner das Turnier in der Zwischenzeit ohne das Paar übernehmen und es mit seinem nächsten Stand löschen.
+- Maßgeblich für „warten auf Verbindung“ ist die Ampel (`checkinMoeglich`), nicht die Anmeldung: Ein eingefrorener Hauptrechner hält die Verbindung offen. Eine schon gestellte Buchung bleibt im Ausgang und geht nach der Rückkehr hinaus. Der Dialog bietet dann „Fenster schließen“ statt „Abbrechen“ an, weil sich die Buchung nicht zurückholen lässt.
+- Grenze: Scheitert am Hauptrechner das Speichern (Platte voll), ist die Buchung schon bestätigt. Der Hauptrechner warnt; der Arbeitsplatz erfährt es nicht.
+- Der Dialog schließt erst, wenn der Hauptrechner bestätigt hat und sein Stand angekommen ist, spätestens 4 s nach der Bestätigung.
+- Der Kopf des Stands trägt `nimmtCheckin`. Fehlt es, ist der Hauptrechner älter, und der Arbeitsplatz stellt nichts.
+- Self-Service-Terminals (`docs/checkin-terminal.md`) buchen am Hauptrechner selbst. `Netzbetrieb::checkinEinordnen` legt diese Buchung genauso ins Protokoll, damit auch ein fremder Sperrinhaber sie einträgt.
+- Tests: `tst_netzbetrieb::checkin*`, `::nachmeldungUeberDasNetz`, `tst_checkin::buchung*`, Selbsttest.
+
+**Check-in-Platz [gebaut 2026-12-28]**: `tanzturnier --checkin` (`src/app/checkinplatz.*`) ist ein gewöhnlicher Arbeitsplatz mit verborgenem Hauptfenster. Er verbindet sich von selbst, wenn 3 s lang genau eine Veranstaltung zu sehen ist. Ein eigenes Programm wäre dieselbe Installation mit denselben Bibliotheken und einem zweiten Versionsstand, der zum Hauptrechner passen müsste. Die Startdatei „Tanzturnier Check-in“ (`checkinstarter_win.cpp`, `paket/mac/checkinstarter.c`, `tanzturnier-checkin` unter Linux) ruft deshalb nur `tanzturnier --checkin` auf.
+
 ## 6 Änderungsmodell [Entwurf, V15]
 
 - Ein Arbeitsplatz sendet **Aufträge**: Urheber, fortlaufende Auftragsnummer je Urheber, Bereich, optional erwarteter Bereichsstand, Nutzlast.
@@ -246,6 +262,7 @@ Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufba
 - **Kopf-Ausschnitte** (2026-12-21): Der Sperrinhaber sendet nur die Felder seines Bereichs, mit erwartetem Bereichsstand je `kopf:<x>` (nicht `stand:kopf`, den der Hauptrechner selbst fortschreibt). Feldlisten als reine Funktionen (`kopfteil`, `wendeKopfteilAn` in `netzbetrieb.h`): `veranstaltung` = Titel, Datum, Turnierstätte, Veranstalter, Ausrichter, Startnummern-Modus, Aufstieg, Regelwerk; `flaechen` = Flächenliste; `turniere` = Reihenfolge der Turnier-IDs plus Inhalt neu angelegter Turniere. Der Hauptrechner wendet nur diesen Ausschnitt an, speichert sofort und verteilt `stand:kopf`. Zahlungen, WR-Anwesenheit, Starter und Check-in werden **nie** überschrieben (Test `zahlungUeberlebtKopfauftrag`). Querwirkungen: Startnummern-Modus „einheitlich" vergibt globale Nummern; eine gelöschte Fläche nimmt sie den Turnieren weg, außer bei Turnieren, die ein Dritter hält. Der Kopf-Wächter am Arbeitsplatz lässt die gehaltenen Ausschnitte durch und verwirft den Rest wie bisher.
 - **Löschen eines Turniers**, das ein anderer Rechner hält: am Hauptrechner vor dem Einordnen abgelehnt (Auftragsprüfung `Netzbetrieb::pruefeAuftrag`, mit Rechnername); an der Turnierliste des Hauptrechners selbst mit Hinweis verweigert.
 - **Versionen je Datensatz**: Der Hauptrechner führt je Bereich die Nummer der letzten Änderung (`bereichsstand`). Ein Auftrag mit `erwarteterBereichsstand` wird abgelehnt („inzwischen von anderer Stelle geändert"), wenn der Bereich sich seitdem geändert hat. Das ist die optimistische Sperre für Check-in und Stammdaten. Ohne Erwartung (−1) gilt die zuletzt eintreffende Änderung.
+- **Auftrag aus der Zeit vor einem Neustart des Hauptrechners** (2026-12-28): Das neue Protokoll zählt wieder ab 0, ein erwarteter Bereichsstand 0 passte also immer. Turnier-Aufträge nennen deshalb die Amtszeit und die Prüfsumme des Turnierstands, von dem der Absender ausging. Stimmt die Amtszeit nicht, nimmt der Hauptrechner nur an, wenn sein Turnier noch diesem Stand entspricht. Sonst lehnt er ab, und der Arbeitsplatz sichert seine Eingabe (Test `auftragVonVorDemNeustart`).
 - **Nachholen**: Beim Verbinden und bei einer Lücke sendet der Arbeitsplatz seine Position. Passt sie zum Verlauf des Hauptrechners (`passt`: an dieser Nummer gleiche Amtszeit und gleicher ordnender Rechner), kommen nur die fehlenden Änderungen. Sonst kommt ein vollständiger **Abzug**.
 - **Abzug**: Eigene Änderungen, die im Abzug fehlen (Vergleich über Urheber und Auftragsnummer), kommen in die **Übernahmeliste**. Nichts geht still verloren.
 - Die Nutzlast ist im Netzmodul undurchsichtig (`QByteArray`). Was darin steht, legt Stufe 2 fest.
@@ -277,7 +294,7 @@ stateDiagram-v2
     Haengend --> Frei: vonHandLoesen() durch die Turnierleitung
 ```
 
-- Die Turniersperre hängt am offenen Turnierfenster und an den Turnierseiten; seit 2026-12-21 gibt es zusätzlich Sperren für Stammdaten, Flächen und Turnierliste (§7.1, V8 geändert). Der Check-in fordert keine Sperre an, lehnt das Speichern aber ab, solange ein anderer Rechner ein betroffenes Turnier hält.
+- Die Turniersperre hängt am offenen Turnierfenster und an den Turnierseiten; seit 2026-12-21 gibt es zusätzlich Sperren für Stammdaten, Flächen und Turnierliste (§7.1, V8 geändert). Der Check-in fordert keine Sperre an. Am Hauptrechner lehnt er das Speichern ab, solange ein anderer Rechner ein betroffenes Turnier hält; am Arbeitsplatz bucht er auch dann (seit 2026-12-28, §5.3).
 - Eine aktive Sperre läuft nicht von selbst ab. Eine hängende Sperre verfällt nach der Frist (`Zeiten::sperreVerfaelltAbMs`, im Netzbetrieb 30 s) oder wird von Hand gelöst. Eine aktive Sperre kann nur ihr Inhaber freigeben; die Turnierleitung kann am Hauptrechner jede fremde Sperre aufheben („Bearbeitung freigeben …").
 - Fordert derselbe Rechner nach einem Abbruch erneut an, wird die Sperre wieder erteilt.
 - Der Stand der Sperren geht mit jedem Puls und bei jeder Änderung an alle Kopien. Ein neuer Hauptrechner übernimmt ihn aus seiner Kopie. Die Frist für „hängend" beginnt dann neu.
@@ -297,6 +314,7 @@ stateDiagram-v2
 - **Annahmen** (dokumentiert, nicht mit dem Nutzer abgestimmt): Starter-, Wertungsrichter-, Offiziellen- und Panelseite sowie Check-in werden **nicht** gesperrt; dort gilt weiter die zuletzt eintreffende Änderung bzw. am Arbeitsplatz „nur Ansicht". Hält ein anderer Rechner das Turnier der Starterseite „nach Turnieren“, zeigt der Hinweis über der ganzen Starterseite; gesperrt ist dort aber nur die Startliste. Am Hauptrechner wirkt die Sperre nur über die Eingabe auf der Seite; Menü-, Import- und andere programmatische Wege (außer „Neues Turnier") prüfen sie nicht. Ein Turnier, das ein Dritter hält, behält beim Löschen seiner Fläche die Zuordnung (später am Hauptrechner nachziehen).
 - **Störfälle** (Befunde Netzwerk-Prüfer, behoben 2026-12-21):
   - Gehaltenes Turnier am Hauptrechner geändert (2026-12-25): Verfällt die Sperre während einer Trennung und ändert der Hauptrechner das Turnier, gibt der zurückkehrende Arbeitsplatz die Sperre ab, meldet es und übernimmt den Stand des Hauptrechners. Offene Eingaben werden gesichert (Test `rueckkehrNachNummernvergabe`).
+  - Check-in am Arbeitsplatz: eigene Buchung, auch in fremd gehaltene Turniere (2026-12-28, §5.3).
   - Check-in, Startnummern und Teilnahme am Hauptrechner (2026-12-25): Hält ein anderer Rechner ein betroffenes Turnier, wird die Eingabe mit Turnier- und Rechnername abgelehnt. Vorher ging sie mit dem nächsten Stand des Sperrinhabers still verloren. Einchecken ohne Änderung und Drucken bleiben möglich.
   - Abgelehnter Turnier-Auftrag: gesichert wird der aktuelle Arbeitsstand des Turniers (auch spätere, noch nicht gesendete Eingaben); der Arbeitsplatz meldet die Ablehnung mit Pfad und lädt den Stand des Hauptrechners.
   - Veraltete Kopf-Aufträge: Ändert der Hauptrechner einen Kopf-Ausschnitt selbst, zählt er dessen Bereichsstand mit einer leeren Stand-Marke `kopf:<x>` hoch (nicht, wenn die Änderung gerade aus dem Auftrag des Sperrinhabers stammt). Ein Auftrag auf älterem Stand wird abgelehnt und gesichert. Vor dem Freigeben einer Kopf-Sperre sendet der Hauptrechner seinen Stand. Die Turnierliste übernimmt nur Reihenfolge und neue IDs; Turniere, die der Absender nicht kannte (`bekannt`), bleiben.

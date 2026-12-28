@@ -237,17 +237,24 @@ private:
 // Tablet der Turnierleitung: Kopplungscode anzeigen, gekoppelte Geräte
 // einzeln oder gesamt widerrufen (server/leitungszugang.h). Der Code wird
 // nur hier gezeigt; Kennungen der Sitzungen sieht die App nicht.
+// Mit `terminal` dasselbe für die Self-Service-Terminals des Check-ins.
 class LeitungsDialog : public QDialog {
     Q_DECLARE_TR_FUNCTIONS(tz::LeitungsDialog)
 public:
-    LeitungsDialog(Webserver &server, QWidget *eltern) : QDialog(eltern), m_server(server)
+    LeitungsDialog(Webserver &server, bool terminal, QWidget *eltern)
+        : QDialog(eltern), m_server(server), m_zugang(terminal ? server.terminals() : server.leitung()),
+          m_seite(terminal ? QStringLiteral("/checkin") : QStringLiteral("/tablet"))
     {
-        setObjectName(QStringLiteral("leitungsDialog"));
+        setObjectName(terminal ? QStringLiteral("terminalDialog") : QStringLiteral("leitungsDialog"));
         setAttribute(Qt::WA_DeleteOnClose);
-        setWindowTitle(tr("Tablet der Turnierleitung"));
+        setWindowTitle(terminal ? tr("Check-in-Terminal") : tr("Tablet der Turnierleitung"));
         resize(720, 460);
         auto *l = new QVBoxLayout(this);
-        auto *text = new QLabel(tr("Turnierleiter und Beisitzer sehen auf dem Tablet Auslosung, Wertungen und "
+        auto *text = new QLabel(terminal
+                                ? tr("An einem Terminal checken sich die Paare selbst ein. Tablet oder Rechner mit dem Turniernetz "
+                                     "verbinden, die Adresse im Browser öffnen und einmal diesen Code eingeben. Die Kopplung gilt "
+                                     "bis zum Ende der Veranstaltung, nach einem Neustart dieses Programms den neuen Code eingeben.")
+                                : tr("Turnierleiter und Beisitzer sehen auf dem Tablet Auslosung, Wertungen und "
                                    "Ergebnisse vor der Siegerehrung. Tablet mit dem Turnier-WLAN verbinden, die "
                                    "Adresse öffnen und einmal diesen Code eingeben. Die Kopplung gilt bis zum "
                                    "nächsten Morgen (05:00) und nur für diese Veranstaltung."));
@@ -288,15 +295,24 @@ public:
         knoepfe->addWidget(zu);
         l->addLayout(knoepfe);
 
-        auto &z = m_server.leitung();
-        connect(einzeln, &QPushButton::clicked, this, [this, &z] {
+        if (terminal)
+            baueTerminal(l);
+        auto &z = m_zugang;
+        // Am Terminal wird der Code vor aller Augen eingegeben: Nach dem Abmelden gilt ein neuer.
+        connect(einzeln, &QPushButton::clicked, this, [this, &z, terminal] {
             const int zeile = m_liste->currentRow();
-            if (zeile >= 0 && m_liste->item(zeile, 0))
+            if (zeile >= 0 && m_liste->item(zeile, 0)) {
                 z.widerrufe(m_liste->item(zeile, 0)->text());
+                if (terminal)
+                    z.erneuereCode();
+            }
         });
-        connect(alle, &QPushButton::clicked, this, [this, &z] {
-            if (Systemmeldung::question(this, windowTitle(), tr("Alle gekoppelten Tablets abmelden?")) == QMessageBox::Yes)
-                z.widerrufeAlle();
+        connect(alle, &QPushButton::clicked, this, [this, &z, terminal] {
+            if (Systemmeldung::question(this, windowTitle(), tr("Alle gekoppelten Geräte abmelden?")) != QMessageBox::Yes)
+                return;
+            z.widerrufeAlle();
+            if (terminal)
+                z.erneuereCode();
         });
         connect(neu, &QPushButton::clicked, this, [&z] { z.erneuereCode(); }); // Gekoppelte bleiben gekoppelt
         connect(zu, &QPushButton::clicked, this, &QDialog::close);
@@ -308,13 +324,47 @@ public:
     }
 
 private:
+    // Was Paare am Terminal dürfen; gilt sofort und bleibt am Rechner gespeichert.
+    void baueTerminal(QVBoxLayout *l)
+    {
+        const Terminaleinstellung e = m_server.terminal();
+        auto *kennung = new QCheckBox(tr("Nur mit ID-Nummer oder gedrucktem Code suchen, nicht mit Name oder Startnummer"));
+        kennung->setObjectName(QStringLiteral("terminalNurKennung"));
+        kennung->setToolTip(tr("Wer nur den Namen eines Paars kennt, kann es dann nicht einchecken. Check-in-Listen mit alten Codes (nur Ziffern am Ende) bitte neu drucken."));
+        kennung->setChecked(e.nurKennung);
+        auto *geld = new QCheckBox(tr("Auch mit offenem Startgeld einchecken lassen"));
+        geld->setObjectName(QStringLiteral("terminalStartgeld"));
+        geld->setToolTip(tr("Ausgeschaltet schickt das Terminal Paare mit offenem Startgeld an den Check-in-Schalter."));
+        geld->setChecked(e.trotzStartgeld);
+        auto *hinweis = new QLineEdit(e.hinweis);
+        hinweis->setObjectName(QStringLiteral("terminalHinweis"));
+        hinweis->setMaxLength(200);
+        hinweis->setPlaceholderText(tr("z. B. Startnummern bitte am Schalter abholen"));
+        auto *zeile = new QHBoxLayout;
+        auto *name = new QLabel(tr("&Hinweis nach dem Check-in:"));
+        name->setBuddy(hinweis);
+        zeile->addWidget(name);
+        zeile->addWidget(hinweis, 1);
+        l->insertWidget(l->count() - 1, kennung);
+        l->insertWidget(l->count() - 1, geld);
+        l->insertLayout(l->count() - 1, zeile);
+        const auto merke = [this, kennung, geld, hinweis] {
+            const Terminaleinstellung neu{kennung->isChecked(), geld->isChecked(), hinweis->text().trimmed()};
+            m_server.setzeTerminal(neu);
+            speichereTerminaleinstellung(neu);
+        };
+        connect(kennung, &QCheckBox::toggled, this, merke);
+        connect(geld, &QCheckBox::toggled, this, merke);
+        connect(hinweis, &QLineEdit::textChanged, this, merke);
+    }
+
     void fuelle()
     {
-        auto &z = m_server.leitung();
+        auto &z = m_zugang;
         m_code->setText(z.code());
         const QStringList adressen = digiAdressen(m_server.port());
         QString basis = adressen.isEmpty() ? QStringLiteral("http://localhost:%1/digi").arg(m_server.port()) : adressen.first();
-        basis.replace(QStringLiteral("/digi"), QStringLiteral("/tablet"));
+        basis.replace(QStringLiteral("/digi"), m_seite);
         m_adresse->setText(m_server.port() ? tr("Adresse: %1").arg(basis) : tr("Webserver nicht gestartet."));
         const auto liste = z.sitzungen();
         m_liste->setRowCount(static_cast<int>(liste.size()));
@@ -332,6 +382,8 @@ private:
     }
 
     Webserver &m_server;
+    Leitungszugang &m_zugang;
+    const QString m_seite;
     QLabel *m_adresse, *m_code;
     QTableWidget *m_liste;
 };
@@ -340,7 +392,27 @@ private:
 
 void zeigeTabletDialog(Webserver &server, QWidget *eltern)
 {
-    (new LeitungsDialog(server, eltern))->open();
+    (new LeitungsDialog(server, false, eltern))->open();
+}
+
+void zeigeTerminalDialog(Webserver &server, QWidget *eltern)
+{
+    (new LeitungsDialog(server, true, eltern))->open();
+}
+
+Terminaleinstellung ladeTerminaleinstellung()
+{
+    const QSettings s;
+    return {s.value(QStringLiteral("terminal/nurKennung"), false).toBool(), s.value(QStringLiteral("terminal/trotzStartgeld"), false).toBool(),
+            s.value(QStringLiteral("terminal/hinweis")).toString()};
+}
+
+void speichereTerminaleinstellung(const Terminaleinstellung &e)
+{
+    QSettings s;
+    s.setValue(QStringLiteral("terminal/nurKennung"), e.nurKennung);
+    s.setValue(QStringLiteral("terminal/trotzStartgeld"), e.trotzStartgeld);
+    s.setValue(QStringLiteral("terminal/hinweis"), e.hinweis);
 }
 
 DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)

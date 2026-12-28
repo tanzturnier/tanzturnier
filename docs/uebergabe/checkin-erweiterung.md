@@ -37,7 +37,7 @@ Den vorhandenen Check-in um Wertungsrichter-Check-in mit Uhrzeit, die Uhrzeit de
   - Er ist leer, solange am Tag kein WR eingecheckt ist. Keine Sperre. `ablaufseite.cpp` ist unberührt.
 - Änderungsprotokoll: Eine „Eintragsart Checkin“ gibt es im Code nicht. WR-Änderungen laufen wie beim Paar über den `geaendert`-Rückruf (Speichern und Mehrplatz).
 - Codes:
-  - Aufbau `TZ-S-<StarterId>` / `TZ-W-<WrId>`.
+  - Aufbau `TZ-S-<StarterId>` / `TZ-W-<WrId>`, seit 2026-12-28 mit fünf Buchstaben als Zusatz (`docs/checkin-terminal.md`, „Gedruckter Code“).
   - `leseCheckincode` liest tolerant: Kleinbuchstaben, Y statt Z, ß oder anderes Satzzeichen statt „-“ (Scanner mit US-Belegung).
   - Ein unbekannter Code liefert nichts und fällt nicht in die Namenssuche.
   - Geöffnet wird nur bei Eingabe (`CheckinFenster::bestaetigeEingabe`), nie beim Tippen.

@@ -1,9 +1,12 @@
 // Check-in über die Veranstaltung: Bereich, Schnellsuche, Anwesenheit, Nachmeldung.
 // Nur erfundene Namen.
 #include "kern/checkin.h"
+#include "kern/sha256.h"
 #include "kern/startbuch.h"
 #include "kern/stammdaten.h"
 
+#include <QCryptographicHash>
+#include <QRegularExpression>
 #include <QtTest>
 
 using namespace tz;
@@ -42,6 +45,102 @@ Veranstaltung veranstaltung()
 class TstCheckin : public QObject {
     Q_OBJECT
 private slots:
+    // Buchung eines Check-in-Platzes über das Netz.
+    void buchungGanzOderGarNicht()
+    {
+        Veranstaltung v = veranstaltung();
+        v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
+        Checkinbuchung b;
+        b.kennung = "c-1";
+        b.zeitpunkt = "2026-12-19T09:00:00";
+        b.starterId = 1;
+        b.eintraege = {{11, Anwesenheit::Offen, Anwesenheit::Anwesend, false, Sonderstart::Keine},
+                       {12, Anwesenheit::Offen, Anwesenheit::FehltEntschuldigt, false, Sonderstart::Keine}};
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QCOMPARE(v.turniere[0].meldungen[0].anwesenheit, Anwesenheit::Anwesend);
+        QCOMPARE(v.turniere[0].meldungen[0].eingechecktUm, b.zeitpunkt);
+        QCOMPARE(v.turniere[1].meldungen[0].anwesenheit, Anwesenheit::FehltEntschuldigt);
+        QCOMPARE(bucheCheckin(v, b), std::string()); // doppelt gesendet
+        QCOMPARE(v.turniere[0].meldungen[0].anwesenheit, Anwesenheit::Anwesend);
+        // Jemand anders hat inzwischen etwas Drittes eingetragen: nichts wird geändert.
+        b.eintraege = {{11, Anwesenheit::Anwesend, Anwesenheit::Offen, false, Sonderstart::Keine},
+                       {12, Anwesenheit::Offen, Anwesenheit::Anwesend, false, Sonderstart::Keine}};
+        QVERIFY(!bucheCheckin(v, b).empty());
+        QCOMPARE(v.turniere[0].meldungen[0].anwesenheit, Anwesenheit::Anwesend);
+        b.eintraege = {{99, Anwesenheit::Offen, Anwesenheit::Anwesend, false, Sonderstart::Keine}};
+        QVERIFY(!bucheCheckin(v, b).empty());
+    }
+
+    void buchungNachmeldungUndWertungsrichter()
+    {
+        Veranstaltung v = veranstaltung();
+        v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
+        Checkinbuchung b;
+        b.kennung = "c-2";
+        b.zeitpunkt = "2026-12-19T09:00:00";
+        b.starterId = 2;
+        b.eintraege = {{12, {}, {}, true, Sonderstart::Keine}};
+        v.checkin.nachmeldung = Nachmeldemodus::NichtErlauben;
+        QVERIFY(!bucheCheckin(v, b).empty());
+        QCOMPARE(v.turniere[1].meldungen.size(), size_t(1));
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QCOMPARE(v.turniere[1].meldungen.size(), size_t(2));
+        QCOMPARE(v.turniere[1].meldungen[1].anwesenheit, Anwesenheit::Anwesend);
+
+        Wertungsrichter w;
+        w.id = 7;
+        v.wertungsrichter.push_back(w);
+        v.turniere[0].wertungsrichterIds = {7};
+        Checkinbuchung wr;
+        wr.kennung = "c-3";
+        wr.zeitpunkt = b.zeitpunkt;
+        wr.wertungsrichterId = 7;
+        wr.tag = "2026-12-19";
+        QCOMPARE(bucheCheckin(v, wr), std::string());
+        QCOMPARE(wrAnwesenheit(v, 7, wr.tag), WrAnwesenheit::Anwesend);
+        wr.wrNeu = WrAnwesenheit::Abgemeldet; // sah noch „offen“
+        QVERIFY(!bucheCheckin(v, wr).empty());
+    }
+
+    void codeMitZusatz()
+    {
+        const auto hex = [](const std::string &s) {
+            const auto h = sha256(s);
+            return QByteArray(reinterpret_cast<const char *>(h.data()), 32).toHex();
+        };
+        // Prüfwerte aus FIPS 180-4; dazu die Längen um die Blockgrenze gegen Qt.
+        QCOMPARE(hex("abc"), QByteArray("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+        for (int n = 0; n < 200; ++n)
+            QCOMPARE(hex(std::string(static_cast<std::size_t>(n), '\xE4')),
+                     QCryptographicHash::hash(QByteArray(n, '\xE4'), QCryptographicHash::Sha256).toHex());
+
+        Veranstaltung v = veranstaltung();
+        QCOMPARE(checkincodeStarter(v, 1), std::string("TZ-S-1")); // noch kein Geheimnis
+        v.checkin.codeSchluessel = "geheim-a";
+        const std::string code = checkincodeStarter(v, 1);
+        QVERIFY(QRegularExpression("^TZ-S-1[BCDFGHJKLMNPQRSTVWX]{5}$").match(QString::fromStdString(code)).hasMatch());
+        const auto pruefe = [&](const std::string &c) { return pruefeCheckincode(v, leseCheckincode(c)); };
+        QCOMPARE(pruefe(code), Codepruefung::Gueltig);
+        QCOMPARE(leseCheckincode(code).id, 1);
+        // Scanner mit anderer Belegung: klein, Y statt Z, ß statt Bindestrich
+        QCOMPARE(pruefe(QString::fromStdString(code).toLower().replace("tz-s-", QString::fromUtf8("tyßsß")).toStdString()), Codepruefung::Gueltig);
+        QCOMPARE(pruefe("TZ-S-1"), Codepruefung::OhneZusatz);
+        QCOMPARE(pruefe("TZ-S-2" + code.substr(6)), Codepruefung::Falsch); // Zusatz eines anderen Paars
+        QCOMPARE(pruefe("TZ-W-1" + code.substr(6)), Codepruefung::Falsch);
+        for (const char *kaputt : {"TZ-S-1BCD", "TZ-S-1BCDFGH", "TZ-S-1BCDAE", "TZ-S-1-23", "TZ-S-BCDFG"})
+            QCOMPARE(leseCheckincode(kaputt).art, char(0));
+
+        // Am Schalter: richtig und alt findet das Paar, falsch nicht.
+        QCOMPARE(sucheZumCheckin(v, {}, code).size(), std::size_t(1));
+        QCOMPARE(sucheZumCheckin(v, {}, "TZ-S-1").size(), std::size_t(1));
+        QVERIFY(sucheZumCheckin(v, {}, "TZ-S-2" + code.substr(6)).empty());
+        // Andere Veranstaltung, anderer Zusatz.
+        v.checkin.codeSchluessel = "geheim-b";
+        QCOMPARE(pruefe(code), Codepruefung::Falsch);
+    }
+
     void bereichNachTagOderTurnier()
     {
         const Veranstaltung v = veranstaltung();

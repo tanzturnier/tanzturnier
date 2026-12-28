@@ -5976,6 +5976,14 @@ Chairperson’s password:</translation>
         <translation>%1 %2 also dances in no. %3 %4, only one team is allowed (%5)</translation>
     </message>
     <message>
+        <source>Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.</source>
+        <translation>The check-in has since been changed on another computer. Please close the window, open it again and check the status.</translation>
+    </message>
+    <message>
+        <source>Die Check-in-Buchung ist nicht lesbar.</source>
+        <translation>The check-in entry cannot be read.</translation>
+    </message>
+    <message>
         <source>%1: Aufstellung von Nr. %2 aus der ESV übernommen, Version %3, %4 Aktive.</source>
         <translation>%1: line-up of no. %2 taken over from ESV, version %3, %4 dancers.</translation>
     </message>
@@ -11755,10 +11763,6 @@ An event lasting several days belongs in one file, otherwise start book data doe
         <translation>View only on this workstation; changes are made on the main computer.</translation>
     </message>
     <message>
-        <source>Check-in-Änderungen werden vom Arbeitsplatz erst unterstützt, wenn die feinere Check-in-Sperre im Netzprotokoll vorhanden ist. Startgeld kann hier kassiert werden; die Buchung geht an den Hauptrechner.</source>
-        <translation>Check-in changes from the workstation will only be supported once the finer check-in lock exists in the network protocol. Entry fees can be collected here; the payment is sent to the main computer.</translation>
-    </message>
-    <message>
         <source>Alle Tage</source>
         <translation>All days</translation>
     </message>
@@ -11843,10 +11847,6 @@ An event lasting several days belongs in one file, otherwise start book data doe
         <translation>Unknown code “%1” – no couple and no adjudicator of this event.</translation>
     </message>
     <message>
-        <source>Check-in am Arbeitsplatz ist derzeit nur zur Anzeige geöffnet; Änderungen werden am Hauptrechner vorgenommen.</source>
-        <translation>Check-in on the workstation is currently view only; changes are made on the main computer.</translation>
-    </message>
-    <message>
         <source>Startnummer</source>
         <translation>Start number</translation>
     </message>
@@ -11869,6 +11869,113 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>&lt;b&gt;Nr. %1 gibt es %2-mal.&lt;/b&gt;&lt;br&gt;Bitte Namen, Art und Tag vergleichen, mit den Pfeiltasten wählen und mit der Eingabetaste öffnen.</source>
         <translation>&lt;b&gt;No. %1 exists %2 times.&lt;/b&gt;&lt;br&gt;Please compare name, type and day, select with the arrow keys and open with Enter.</translation>
+    </message>
+    <message>
+        <source>Wird an den Hauptrechner übertragen …</source>
+        <translation>Sending to the main computer …</translation>
+    </message>
+    <message>
+        <source>Keine Verbindung zum Hauptrechner. Ankommende auf Papier notieren und später nachtragen. Das Programm verbindet sich von selbst wieder.</source>
+        <translation>No connection to the main computer. Note arrivals on paper and enter them later. The program reconnects automatically.</translation>
+    </message>
+    <message>
+        <source>Noch nicht gespeichert. Der Check-in ist vorgemerkt und wird übertragen, sobald die Verbindung wieder steht. Schließen nimmt ihn nicht zurück.</source>
+        <translation>Not saved yet. The check-in is queued and will be sent once the connection is back. Closing does not cancel it.</translation>
+    </message>
+    <message>
+        <source>Gespeichert: %1</source>
+        <translation>Saved: %1</translation>
+    </message>
+</context>
+<context>
+    <name>tz::CheckinPlatz</name>
+    <message>
+        <source>Tanzturnier Check-in</source>
+        <translation>Tanzturnier Check-in</translation>
+    </message>
+    <message>
+        <source>Veranstaltungen im Netz</source>
+        <translation>Events on the network</translation>
+    </message>
+    <message>
+        <source>Adresse von Hand …</source>
+        <translation>Enter address …</translation>
+    </message>
+    <message>
+        <source>Verbinden</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>Check-in</source>
+        <translation>Check-in</translation>
+    </message>
+    <message>
+        <source>Andere Veranstaltung …</source>
+        <translation>Other event …</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Verbunden</source>
+        <translation>Connected</translation>
+    </message>
+    <message>
+        <source>Warten auf Verbindung …</source>
+        <translation>Waiting for connection …</translation>
+    </message>
+    <message>
+        <source>Verbinde mit „%1“ …</source>
+        <translation>Connecting to “%1” …</translation>
+    </message>
+    <message>
+        <source>Hauptrechner „%1“</source>
+        <translation>main computer “%1”</translation>
+    </message>
+    <message>
+        <source>Die Suche im Netz ist nicht möglich (Programm zweimal gestartet? Firewall?). Mit „Adresse von Hand …“ geht es weiter.</source>
+        <translation>Searching the network is not possible (program started twice? firewall?). You can continue with “Enter address …”.</translation>
+    </message>
+    <message>
+        <source>Suche im Netz … Noch keine Veranstaltung gefunden. Am Hauptrechner muss die Veranstaltung geöffnet sein, beide Rechner müssen im selben Netz sein.</source>
+        <translation>Searching the network … No event found yet. The event must be open on the main computer, and both computers must be on the same network.</translation>
+    </message>
+    <message>
+        <source>Eine Veranstaltung gefunden, die Verbindung beginnt gleich von selbst.</source>
+        <translation>One event found, connecting automatically in a moment.</translation>
+    </message>
+    <message>
+        <source>Zum Einchecken mit der Veranstaltung verbinden.</source>
+        <translation>Connect to the event to start checking in.</translation>
+    </message>
+    <message>
+        <source>Mehrere Veranstaltungen gefunden. Bitte die richtige wählen.</source>
+        <translation>Several events found. Please choose the right one.</translation>
+    </message>
+    <message>
+        <source>Noch keine Verbindung zu „%1“. Ist der Hauptrechner an und im selben Netz? Das Programm versucht es weiter. Bleibt es dabei, sperrt vermutlich die Firewall des Hauptrechners: bitte die Turnierleitung holen.</source>
+        <translation>No connection to “%1” yet. Is the main computer on and on the same network? The program keeps trying. If this persists, the firewall of the main computer is probably blocking it: please get the competition management.</translation>
+    </message>
+    <message>
+        <source>Noch nicht gespeichert</source>
+        <translation>Not saved yet</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner hat noch nicht alles bestätigt, was hier eingegeben wurde. Wer jetzt trennt, muss dort nachsehen, ob es angekommen ist.
+
+Trotzdem trennen?</source>
+        <translation>The main computer has not yet confirmed everything entered here. If you disconnect now, check there whether it arrived.
+
+Disconnect anyway?</translation>
+    </message>
+    <message>
+        <source>Andere Veranstaltung</source>
+        <translation>Other event</translation>
+    </message>
+    <message>
+        <source>Verbindung zu „%1“ trennen und eine andere Veranstaltung wählen?</source>
+        <translation>Disconnect from “%1” and choose another event?</translation>
     </message>
 </context>
 <context>
@@ -15486,6 +15593,22 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Errechnete K&amp;ombination …</source>
         <translation>Calculated c&amp;ombined result …</translation>
     </message>
+    <message>
+        <source>Die Veranstaltung ist am Hauptrechner nicht geöffnet.</source>
+        <translation>The event is not open on the main computer.</translation>
+    </message>
+    <message>
+        <source>Eingecheckt wird am Hauptrechner.</source>
+        <translation>Check-in is done on the main computer.</translation>
+    </message>
+    <message>
+        <source>Der Check-in konnte im Netz nicht eingeordnet werden.</source>
+        <translation>The check-in could not be recorded on the network.</translation>
+    </message>
+    <message>
+        <source>Check-in-Ter&amp;minal …</source>
+        <translation>Check-in ter&amp;minal …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -17046,16 +17169,48 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>Close</translation>
     </message>
     <message>
-        <source>Alle gekoppelten Tablets abmelden?</source>
-        <translation>Sign out all paired tablets?</translation>
-    </message>
-    <message>
         <source>Adresse: %1</source>
         <translation>Address: %1</translation>
     </message>
     <message>
         <source>Webserver nicht gestartet.</source>
         <translation>Web server not started.</translation>
+    </message>
+    <message>
+        <source>Check-in-Terminal</source>
+        <translation>Check-in terminal</translation>
+    </message>
+    <message>
+        <source>An einem Terminal checken sich die Paare selbst ein. Tablet oder Rechner mit dem Turniernetz verbinden, die Adresse im Browser öffnen und einmal diesen Code eingeben. Die Kopplung gilt bis zum Ende der Veranstaltung, nach einem Neustart dieses Programms den neuen Code eingeben.</source>
+        <translation>At a terminal, couples check themselves in. Connect a tablet or computer to the event network, open the address in a browser and enter this code once. Pairing lasts until the end of the event; after restarting this program, enter the new code.</translation>
+    </message>
+    <message>
+        <source>Alle gekoppelten Geräte abmelden?</source>
+        <translation>Sign out all paired devices?</translation>
+    </message>
+    <message>
+        <source>Nur mit ID-Nummer oder gedrucktem Code suchen, nicht mit Name oder Startnummer</source>
+        <translation>Search by ID number or printed code only, not by name or start number</translation>
+    </message>
+    <message>
+        <source>Wer nur den Namen eines Paars kennt, kann es dann nicht einchecken. Check-in-Listen mit alten Codes (nur Ziffern am Ende) bitte neu drucken.</source>
+        <translation>Someone who only knows a couple&apos;s name can then not check them in. Please reprint check-in lists with old codes (ending in digits only).</translation>
+    </message>
+    <message>
+        <source>Auch mit offenem Startgeld einchecken lassen</source>
+        <translation>Allow check-in while the entry fee is still due</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet schickt das Terminal Paare mit offenem Startgeld an den Check-in-Schalter.</source>
+        <translation>When switched off, the terminal sends couples with an unpaid entry fee to the check-in desk.</translation>
+    </message>
+    <message>
+        <source>z. B. Startnummern bitte am Schalter abholen</source>
+        <translation>e.g. Please collect your start numbers at the desk</translation>
+    </message>
+    <message>
+        <source>&amp;Hinweis nach dem Check-in:</source>
+        <translation>&amp;Note after check-in:</translation>
     </message>
 </context>
 <context>
@@ -18373,6 +18528,30 @@ The file is moved to the folder “verworfen” and kept there.</translation>
         <source>–</source>
         <translation>–</translation>
     </message>
+    <message>
+        <source>Diesen Rechner nur für den &amp;Check-in nutzen …</source>
+        <translation>Use this computer for &amp;check-in only …</translation>
+    </message>
+    <message>
+        <source>Check-in nicht übernommen</source>
+        <translation>Check-in not applied</translation>
+    </message>
+    <message>
+        <source>Ein Check-in von „%1“ wurde nicht übernommen: %2</source>
+        <translation>A check-in from “%1” was not applied: %2</translation>
+    </message>
+    <message>
+        <source>Check-in nicht gespeichert</source>
+        <translation>Check-in not saved</translation>
+    </message>
+    <message>
+        <source>Der Check-in von %1 wurde NICHT gespeichert. Bitte noch einmal suchen und den Stand prüfen.
+
+%2</source>
+        <translation>The check-in of %1 was NOT saved. Please search again and check the status.
+
+%2</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -18699,6 +18878,34 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort.</source>
         <translation>It was changed on the main computer during the interruption. The version from there now applies.</translation>
+    </message>
+    <message>
+        <source>Die Check-in-Buchung ist nicht lesbar.</source>
+        <translation>The check-in entry cannot be read.</translation>
+    </message>
+    <message>
+        <source>Nachmelden geht gerade nicht: %1. Bitte dort die Turnierseite verlassen, dann hier noch einmal speichern.</source>
+        <translation>Late entries are not possible right now: %1. Please leave the competition page there, then save again here.</translation>
+    </message>
+    <message>
+        <source>Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.</source>
+        <translation>Waiting for the connection to the main computer. Nothing was saved.</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner hat einen älteren Programmstand und nimmt keinen Check-in über das Netz an. Bitte auf allen Rechnern dieselbe Programmversion installieren.</source>
+        <translation>The main computer runs an older program version and does not accept check-ins over the network. Please install the same program version on all computers.</translation>
+    </message>
+    <message>
+        <source>Der Check-in konnte nicht an den Hauptrechner gestellt werden.</source>
+        <translation>The check-in could not be sent to the main computer.</translation>
+    </message>
+    <message>
+        <source>%1 wird an Rechner „%2“ bearbeitet</source>
+        <translation>%1 is being edited on computer “%2”</translation>
+    </message>
+    <message>
+        <source>Die Verbindung wurde beendet, bevor der Hauptrechner bestätigt hat. Bitte dort prüfen.</source>
+        <translation>The connection ended before the main computer confirmed. Please check there.</translation>
     </message>
 </context>
 <context>
@@ -19033,10 +19240,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation> – double entry (classified as %1)</translation>
     </message>
     <message>
-        <source>An diesem Arbeitsplatz wird nur kassiert. Anwesenheit und Nachmeldung am Hauptrechner.</source>
-        <translation>Only payments are taken on this workstation. Attendance and late entries on the main computer.</translation>
-    </message>
-    <message>
         <source>%1 Punkte, %2 Platzierungen</source>
         <translation>%1 points, %2 placings</translation>
     </message>
@@ -19063,10 +19266,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>%1: Grenze nach %2</source>
         <translation>%1: limit according to %2</translation>
-    </message>
-    <message>
-        <source>An diesem Arbeitsplatz wird nur kassiert.</source>
-        <translation>Only payments are taken on this workstation.</translation>
     </message>
     <message>
         <source>Die Turnierliste wurde geändert. Bitte den Paar-Dialog erneut öffnen.</source>
@@ -19139,6 +19338,26 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Startbuch mit der ESV abgeglichen; es gilt mit dem Speichern.</source>
         <translation>Start book matched with the ESV; it takes effect when you save.</translation>
+    </message>
+    <message>
+        <source>Nicht gespeichert: %1</source>
+        <translation>Not saved: %1</translation>
+    </message>
+    <message>
+        <source>Wird an den Hauptrechner übertragen …</source>
+        <translation>Sending to the main computer …</translation>
+    </message>
+    <message>
+        <source>Die Startnummer ist im WDSF-Turnier nicht zulässig. Bitte am Hauptrechner nachmelden, dort gibt es eine freie Nummer.</source>
+        <translation>This start number is not allowed in the WDSF competition. Please add the late entry on the main computer, which offers a free number.</translation>
+    </message>
+    <message>
+        <source>Fenster schließen</source>
+        <translation>Close window</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
@@ -28181,6 +28400,18 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Stand: %1</source>
         <translation>Status: %1</translation>
+    </message>
+    <message>
+        <source>Nicht gespeichert: %1</source>
+        <translation>Not saved: %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter checken je Tag ein: bitte einen Tag oder ein Turnier als Arbeitsbereich wählen.</source>
+        <translation>Adjudicators check in per day: please choose a day or a competition as the scope.</translation>
+    </message>
+    <message>
+        <source>Wird an den Hauptrechner übertragen …</source>
+        <translation>Sending to the main computer …</translation>
     </message>
 </context>
 <context>

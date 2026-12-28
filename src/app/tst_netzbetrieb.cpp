@@ -17,6 +17,7 @@
 #include <QJsonObject>
 #include <QNetworkInterface>
 #include <QNetworkProxy>
+#include <QCryptographicHash>
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -183,10 +184,22 @@ struct Platz {
                 ++gespeichert;
             b->standGeaendert();
         });
+        // Check-in: wie Hauptfenster::bucheCheckin.
+        QObject::connect(b, &Netzbetrieb::checkinEmpfangen, b, [this](const Checkinbuchung &c, const QString &) {
+            if (!bucheCheckin(v, c).empty())
+                return;
+            if (!datei.isEmpty() && speichere(v, datei))
+                ++gespeichert;
+            b->standGeaendert();
+        });
     }
     void alsArbeitsplatz()
     {
         b->setzeArbeitsquelle([this] { return &v; });
+        QObject::connect(b, &Netzbetrieb::checkinEintragen, b, [this](int id, const Checkinbuchung &c) {
+            if (Turnier *t = turnier(id))
+                trageCheckinEin(*t, c);
+        });
         QObject::connect(b, &Netzbetrieb::veranstaltungEmpfangen, b, [this](const Veranstaltung &neu) {
             Veranstaltung m = neu;
             for (Turnier &t : m.turniere)
@@ -1382,6 +1395,273 @@ private slots:
         hr.b->beenden();
         QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 5000);
         QVERIFY(!a1.b->zahlungStellen(zahlung("z-4", 1, 100), &grund));
+        QVERIFY(grund.contains(QStringLiteral("Verbindung")));
+    }
+
+    // -------------------------------------------------------------- Check-in
+
+    static Checkinbuchung checkin(const char *kennung, int starter, std::vector<Checkinbuchung::Eintrag> eintraege)
+    {
+        Checkinbuchung b;
+        b.kennung = kennung;
+        b.zeitpunkt = "2027-03-14T09:30:00";
+        b.starterId = starter;
+        b.eintraege = std::move(eintraege);
+        return b;
+    }
+    // Mit den kurzen Zeiten hier ist die Ampel unter Last kurz rot.
+    static bool stelle(Platz &p, const Checkinbuchung &b)
+    {
+        return QTest::qWaitFor([&p] { return p.b->checkinMoeglich(); }, 5000) && p.b->checkinStellen(b);
+    }
+    static Checkinbuchung::Eintrag da(int turnier, Anwesenheit vorher = Anwesenheit::Offen)
+    {
+        return {turnier, vorher, Anwesenheit::Anwesend, false, Sonderstart::Keine};
+    }
+    static Anwesenheit stand(Platz &p, int turnier, int starter)
+    {
+        const Meldung *m = p.turnier(turnier) ? meldungVon(*p.turnier(turnier), starter) : nullptr;
+        return m ? m->anwesenheit : Anwesenheit::Offen;
+    }
+    // Übertragen, bestätigt und überall gleich, auch in der Datei.
+    static bool ueberall(Platz &hr, Platz &a1, Platz &a2, int turnier, int starter, Anwesenheit soll)
+    {
+        const bool netz = QTest::qWaitFor([&] {
+            return stand(hr, turnier, starter) == soll && stand(a1, turnier, starter) == soll && stand(a2, turnier, starter) == soll;
+        }, 6000);
+        Platz datei;
+        return netz && lade(hr.datei, datei.v) && stand(datei, turnier, starter) == soll;
+    }
+
+    void checkinVomArbeitsplatz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-c1");
+        Wertungsrichter w;
+        w.id = 7;
+        v.wertungsrichter.push_back(w);
+        v.turniere[0].wertungsrichterIds = {7};
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::checkinErgebnis);
+        QVERIFY(stelle(a1, checkin("c-1", 1, {da(1), da(2)})));
+        QCOMPARE(stand(a1, 1, 1), Anwesenheit::Offen); // ändert nur der Hauptrechner
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::Anwesend));
+        QVERIFY(ueberall(hr, a1, a2, 2, 1, Anwesenheit::Anwesend));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 3000);
+        QCOMPARE(ergebnis[0][0].toString(), QStringLiteral("c-1"));
+        QVERIFY(ergebnis[0][1].toBool());
+        // Beide Helfer gleichzeitig, verschiedene Paare.
+        QVERIFY(stelle(a1, checkin("c-2", 2, {da(1)})));
+        QVERIFY(stelle(a2, checkin("c-3", 3, {da(1)})));
+        QVERIFY(ueberall(hr, a1, a2, 1, 2, Anwesenheit::Anwesend));
+        QVERIFY(ueberall(hr, a1, a2, 1, 3, Anwesenheit::Anwesend));
+        // Wertungsrichter: steht im Kopf.
+        Checkinbuchung wr;
+        wr.kennung = "c-4";
+        wr.zeitpunkt = "2027-03-14T09:30:00";
+        wr.wertungsrichterId = 7;
+        wr.tag = "2027-03-14";
+        QVERIFY(stelle(a1, wr));
+        QTRY_COMPARE_WITH_TIMEOUT(wrAnwesenheit(a2.v, 7, wr.tag), WrAnwesenheit::Anwesend, 5000);
+    }
+
+    // Zwei Helfer am selben Paar: Der zweite überschreibt nichts, was er nicht gesehen hat.
+    void checkinKonfliktWirdAbgelehnt()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c2")));
+        meldungVon(*hr.turnier(1), 1)->anwesenheit = Anwesenheit::FehltEntschuldigt;
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::checkinErgebnis);
+        QVERIFY(stelle(a1, checkin("c-1", 1, {da(1)})));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 5000);
+        QCOMPARE(ergebnis[0][0].toString(), QStringLiteral("c-1"));
+        QVERIFY(!ergebnis[0][1].toBool());
+        QVERIFY(ergebnis[0][2].toString().contains(QStringLiteral("anderen Rechner")));
+        QCOMPARE(stand(hr, 1, 1), Anwesenheit::FehltEntschuldigt);
+    }
+
+    // Ein anderer Arbeitsplatz hält das Turnier: Check-in und dessen Änderungen bleiben beide.
+    void checkinInFremdGehaltenesTurnier()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c3")));
+        QVERIFY(a2.sperre(1));
+        a2.turnier(1)->titel = "Turnier 1 – geändert";
+        a2.b->turnierBearbeitet(1);
+        QVERIFY(stelle(a1, checkin("c-1", 1, {da(1)})));
+        a2.b->standJetztSenden(); // kennt den Check-in noch nicht
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::Anwesend));
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("Turnier 1 – geändert"), 5000);
+        a2.turnier(1)->titel = "Turnier 1 – noch einmal";
+        a2.b->turnierBearbeitet(1);
+        a2.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("Turnier 1 – noch einmal"), 5000);
+        QCOMPARE(stand(hr, 1, 1), Anwesenheit::Anwesend);
+        // Der Sperrinhaber darf die Anwesenheit danach bewusst ändern.
+        meldungVon(*a2.turnier(1), 1)->anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        a2.b->turnierBearbeitet(1);
+        a2.b->standJetztSenden();
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::FehltUnentschuldigt));
+        a2.b->sperreFreigeben(1);
+        QTest::qWait(600);
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::FehltUnentschuldigt));
+    }
+
+    // Self-Service-Terminal: Der Hauptrechner bucht selbst, während ein Arbeitsplatz das Turnier hält.
+    void checkinDesHauptrechnersInFremdGehaltenesTurnier()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c3t")));
+        QVERIFY(a2.sperre(1));
+        a2.turnier(1)->titel = "Turnier 1 – geändert";
+        a2.b->turnierBearbeitet(1);
+        const Checkinbuchung c = checkin("t-1", 1, {da(1)});
+        QVERIFY(!a1.b->checkinEinordnen(c)); // nur am Hauptrechner
+        QVERIFY(hr.b->checkinEinordnen(c));
+        QCOMPARE(bucheCheckin(hr.v, c), std::string());
+        hr.b->standGeaendert();
+        a2.b->standJetztSenden(); // kennt den Check-in noch nicht
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("Turnier 1 – geändert"), 5000);
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::Anwesend));
+        a2.turnier(1)->titel = "Turnier 1 – noch einmal";
+        a2.b->turnierBearbeitet(1);
+        a2.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("Turnier 1 – noch einmal"), 5000);
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::Anwesend));
+    }
+
+    // Der Sperrinhaber fällt aus, ohne den Check-in zurückzusenden: Er kommt trotzdem überall an.
+    void checkinUeberlebtAusfallDesSperrinhabers()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c4")));
+        QVERIFY(a2.sperre(1));
+        a2.b->beenden();
+        QVERIFY(stelle(a1, checkin("c-1", 1, {da(1)})));
+        QTRY_COMPARE_WITH_TIMEOUT(stand(hr, 1, 1), Anwesenheit::Anwesend, 5000);
+        hr.b->sperreAufheben(1);
+        QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 1), Anwesenheit::Anwesend, 6000);
+        QVERIFY(a1.sperre(1)); // beginnt mit dem Check-in
+        a1.turnier(1)->titel = "Turnier 1 – übernommen";
+        a1.b->turnierBearbeitet(1);
+        a1.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("Turnier 1 – übernommen"), 5000);
+        QCOMPARE(stand(hr, 1, 1), Anwesenheit::Anwesend);
+    }
+
+    void nachmeldungUeberDasNetz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-c5");
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        std::erase_if(v.turniere[1].meldungen, [](const Meldung &m) { return m.starterId == 1; });
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::checkinErgebnis);
+        const auto nach = [](const char *k) { return checkin(k, 1, {{2, {}, {}, true, Sonderstart::Keine}}); };
+        QVERIFY(a2.sperre(2)); // vergibt gerade selbst Startnummern
+        QVERIFY(stelle(a1, nach("n-1")));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 5000);
+        QVERIFY(!ergebnis[0][1].toBool());
+        QVERIFY(ergebnis[0][2].toString().contains(QStringLiteral("AP2")));
+        a2.b->sperreFreigeben(2);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+        QVERIFY(stelle(a1, nach("n-2")));
+        QVERIFY(ueberall(hr, a1, a2, 2, 1, Anwesenheit::Anwesend));
+        QCOMPARE(meldungVon(*a1.turnier(2), 1)->startnummer, meldungVon(*hr.turnier(2), 1)->startnummer);
+    }
+
+    // Verdichtet der Hauptrechner, erfährt ein neuer Platz trotzdem, dass er Check-ins annimmt.
+    void checkinNachVerdichten()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c7")));
+        hr.b->setzeVerdichtenAb(2);
+        for (int i = 1; i <= 3; ++i) {
+            QVERIFY(stelle(a1, checkin(qPrintable(QStringLiteral("c-%1").arg(i)), i, {da(1)})));
+            QVERIFY(ueberall(hr, a1, a2, 1, i, Anwesenheit::Anwesend));
+        }
+        neu.b = f.neu(QStringLiteral("AP3"));
+        neu.alsArbeitsplatz();
+        const QString kennung = QString::fromStdString(hr.v.kennung);
+        QTRY_VERIFY_WITH_TIMEOUT(finde(neu.b, kennung).has_value(), 3000);
+        QCOMPARE(neu.b->verbinden(*finde(neu.b, kennung)), Netzbetrieb::Verbinden::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(neu.b->empfangen().has_value(), 5000);
+        QCOMPARE(neu.b->checkinVeraltet(), QString());
+        QVERIFY(stelle(neu, checkin("c-9", 4, {da(1)})));
+        QVERIFY(ueberall(hr, a1, a2, 1, 4, Anwesenheit::Anwesend));
+    }
+
+    // Gleich nach der Bestätigung nimmt sich ein anderer Rechner das Turnier.
+    void nachmeldungUeberlebtSofortigeUebernahme()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-c8");
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        std::erase_if(v.turniere[1].meldungen, [](const Meldung &m) { return m.starterId == 1; });
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QSignalSpy gebucht(hr.b, &Netzbetrieb::checkinEmpfangen);
+        QVERIFY(stelle(a1, checkin("n-1", 1, {{2, {}, {}, true, Sonderstart::Keine}})));
+        QTRY_COMPARE_WITH_TIMEOUT(gebucht.size(), 1, 5000);
+        QVERIFY(a2.sperre(2));
+        a2.turnier(2)->titel = "Turnier 2 – übernommen";
+        a2.b->turnierBearbeitet(2);
+        a2.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(2)->titel, std::string("Turnier 2 – übernommen"), 5000);
+        QVERIFY(meldungVon(*hr.turnier(2), 1));
+    }
+
+    // Ein Auftrag aus der Zeit vor einem Neustart des Hauptrechners (Protokoll wieder bei 0)
+    // gilt nur, wenn er vom heutigen Stand ausging.
+    void auftragVonVorDemNeustart()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c9")));
+        QVERIFY(a2.sperre(1));
+        const auto teil = [](const Veranstaltung &v) { return nachJson(v).value(QStringLiteral("turniere")).toArray().first().toObject(); };
+        const auto summe = [](const QJsonObject &o) {
+            return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(o).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256).toHex());
+        };
+        const QString basisAlt = summe(teil(hr.v));
+        Veranstaltung w = hr.v;
+        w.turniere[0].titel = "ohne Verbindung geändert";
+        const auto stellen = [&](const QString &basis) {
+            const QJsonObject h{{QStringLiteral("t"), teil(w)}, {QStringLiteral("bis"), QStringLiteral("0")},
+                                {QStringLiteral("amtszeit"), QStringLiteral("0")}, {QStringLiteral("basis"), basis}};
+            a2.b->knoten()->auftrag(QStringLiteral("turnier:1"), qCompress(QJsonDocument(h).toJson(QJsonDocument::Compact)), 0);
+        };
+        meldungVon(*hr.turnier(1), 1)->anwesenheit = Anwesenheit::Anwesend; // inzwischen eingecheckt
+        QSignalSpy abgelehnt(a2.b, &Netzbetrieb::eingabeAbgelehnt);
+        stellen(basisAlt);
+        QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.size(), 1, 5000);
+        QCOMPARE(stand(hr, 1, 1), Anwesenheit::Anwesend);
+        QCOMPARE(hr.turnier(1)->titel, std::string("Turnier 1"));
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+        QVERIFY(a2.sperre(1));
+        w = hr.v;
+        const QString basisNeu = summe(teil(hr.v));
+        w.turniere[0].titel = "ohne Verbindung geändert";
+        stellen(basisNeu);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("ohne Verbindung geändert"), 5000);
+    }
+
+    void checkinOhneVerbindung()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-c6")));
+        hr.b->beenden();
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 5000);
+        QString grund;
+        QVERIFY(!a1.b->checkinStellen(checkin("c-1", 1, {da(1)}), &grund));
         QVERIFY(grund.contains(QStringLiteral("Verbindung")));
     }
 

@@ -432,7 +432,11 @@ void Knoten::abgleichen()
                     port = m_manuellerPort;
                     fp = m_manuellerFingerabdruck;
                 }
-                if (!adr.isEmpty()
+                // Zwei Adressen (LAN und WLAN) melden sich abwechselnd: Eine stehende
+                // Verbindung zu demselben Rechner bleibt, gewechselt wird erst, wenn er
+                // dort nicht mehr antwortet (Kabel gezogen: TCP merkt das erst spät).
+                const bool steht = m_verbindung->angemeldet() && m_verbindung->ampel() != Ampelfarbe::Rot && !fp.isEmpty() && fp == m_verbindung->zielFingerabdruck();
+                if (!adr.isEmpty() && !steht
                     && (adr != m_verbindung->zielAdresse() || port != m_verbindung->zielPort()
                         || fp != m_verbindung->zielFingerabdruck()))
                     m_verbindung->verbindeMit(adr, port, fp);

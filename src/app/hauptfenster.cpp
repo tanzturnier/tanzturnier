@@ -29,6 +29,7 @@
 #include "druckoptionen.h"
 #include "kombinationsdialog.h"
 #include "exportdialoge.h"
+#include "digiseite.h"
 #include "digiuebersicht.h"
 #include "displaysdialog.h"
 #include "liveexport.h"
@@ -596,6 +597,21 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (m_stapel->currentWidget() == m_zeitplan)
             m_zeitplan->nachziehen();
         return {};
+    };
+    // Self-Service-Terminal: bucht wie ein Check-in-Arbeitsplatz, auch in Turniere,
+    // die gerade ein anderer Rechner hält.
+    m_server.bucheCheckin = [this](const Checkinbuchung &b) -> QString {
+        if (m_nurAnsicht || zeigtAuswahl())
+            return tr("Eingecheckt wird am Hauptrechner.");
+        Veranstaltung probe = m_veranstaltung;
+        if (const std::string e = tz::bucheCheckin(probe, b); !e.empty())
+            return kernText(e);
+        if (m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b))
+            return tr("Der Check-in konnte im Netz nicht eingeordnet werden.");
+        QString fehler;
+        bucheCheckin(b, &fehler);
+        m_server.setzeVeranstaltung(m_veranstaltung); // die Antwort zeigt den neuen Stand
+        return fehler;
     };
     m_kontext.webadresse = [this] {
         return m_server.port() ? QStringLiteral("http://%1:%2").arg(lokaleAdresse()).arg(m_server.port()) : QString();
@@ -1258,6 +1274,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
     });
+    QAction *terminalAktion = turnier->addAction(tr("Check-in-Ter&minal …"), this, [this] {
+        sichereCodeschluessel();
+        zeigeTerminalDialog(m_server, this);
+    });
     turnier->addAction(tr("Di&gis …"), this, [this] { zeigeDigiUebersicht(m_server, this); });
     QAction *kombinationAktion = turnier->addAction(tr("Errechnete K&ombination …"), this, [this] { m_kontext.errechneteKombination(); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
@@ -1299,7 +1319,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion;
-    m_designerAktionen << kombinationAktion; // ebenso, und nur am Hauptrechner
+    m_designerAktionen << kombinationAktion << terminalAktion; // ebenso, und nur am Hauptrechner
 
     // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
     QMenu *drucken = menuBar()->addMenu(tr("&Drucken"));
@@ -1619,14 +1639,95 @@ bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
     return true;
 }
 
+bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
+{
+    const QString e = m_nurAnsicht || zeigtAuswahl() ? tr("Die Veranstaltung ist am Hauptrechner nicht geöffnet.")
+                                                     : QString::fromStdString(tz::bucheCheckin(m_veranstaltung, b));
+    if (!e.isEmpty()) {
+        if (fehler)
+            *fehler = e;
+        return false;
+    }
+    bearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
+    zeigeStartlisteNeu();
+    if (!m_pfad.isEmpty())
+        speichereJetzt(); // sofort; scheitert es, warnt der Hauptrechner und versucht es weiter
+    return true;
+}
+
+void Hauptfenster::trageCheckinNach(int turnierId, const Checkinbuchung &b)
+{
+    const auto it = std::ranges::find(m_veranstaltung.turniere, turnierId, &Turnier::id);
+    if (!m_nurAnsicht || it == m_veranstaltung.turniere.end() || !trageCheckinEin(*it, b))
+        return;
+    zieheLeisteNach();
+    zeigeStartlisteNeu();
+}
+
+// Die gezeigte Startliste nach einem Check-in von außen neu laden, aber nicht,
+// solange darin getippt wird.
+void Hauptfenster::zeigeStartlisteNeu()
+{
+    if (zeigtAuswahl() || seitenwahl().art != Seitenart::Startliste)
+        return;
+    QWidget *fokus = QApplication::focusWidget();
+    if (fokus && m_stapel->isAncestorOf(fokus) && fokus->inherits("QLineEdit")) {
+        QTimer::singleShot(700, this, &Hauptfenster::zeigeStartlisteNeu);
+        return;
+    }
+    zeigeWieder(seitenwahl());
+}
+
+QString Hauptfenster::checkinTagHeute() const
+{
+    const bool tag = istTurniertag(m_veranstaltung) && turniereNachTagen(m_veranstaltung).size() > 1;
+    return !tag ? QString()
+           : m_tagFilter->currentIndex() > 0
+               ? m_tagFilter->currentData().toString()
+               : QString::fromStdString(aktuellerTag(m_veranstaltung, turnierdatum().toString(Qt::ISODate).toStdString()));
+}
+
 // Am Turniertag gleich auf den Tag eingestellt, sonst alle Tage.
 void Hauptfenster::oeffneCheckinHeute()
 {
-    const bool tag = istTurniertag(m_veranstaltung) && turniereNachTagen(m_veranstaltung).size() > 1;
-    oeffneCheckin(-1, !tag ? QString()
-                      : m_tagFilter->currentIndex() > 0
-                          ? m_tagFilter->currentData().toString()
-                          : QString::fromStdString(aktuellerTag(m_veranstaltung, turnierdatum().toString(Qt::ISODate).toStdString())));
+    oeffneCheckin(-1, checkinTagHeute());
+}
+
+CheckinFenster *Hauptfenster::bettCheckinEin(QWidget *eltern)
+{
+    if (zeigtAuswahl() || m_checkin)
+        return nullptr;
+    baueCheckin(eltern);
+    m_checkin->setWindowFlags(Qt::Widget);
+    m_checkin->aktualisiere();
+    m_checkin->setzeBereich({checkinTagHeute().toStdString(), -1});
+    return m_checkin;
+}
+
+void Hauptfenster::baueCheckin(QWidget *eltern)
+{
+    Netzbetrieb *netz = m_netz && m_netz->hatBetrieb() ? m_netz->betrieb() : nullptr;
+    const bool arbeitsplatz = netz && netz->modus() == Netzbetrieb::Modus::Arbeitsplatz;
+    m_checkin = new CheckinFenster(
+        m_veranstaltung,
+        [this] {
+            m_kontext.geaendert();
+            m_kontext.verteile();
+        },
+        m_kontext.vorschau, eltern);
+    m_checkin->setAttribute(Qt::WA_DeleteOnClose);
+    connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
+    // Am Arbeitsplatz entscheidet der Hauptrechner, ob gebucht werden kann.
+    if (!arbeitsplatz)
+        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
+    // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
+    m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
+                                Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
+                                arbeitsplatz);
+    if (arbeitsplatz) {
+        m_checkin->setzeCheckinweg([this](const Checkinbuchung &b, QString *f) { return m_netz->betrieb()->checkinStellen(b, f); });
+        m_checkin->setzeVerbunden(netz->checkinMoeglich());
+    }
 }
 
 CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
@@ -1639,22 +1740,8 @@ CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
         statusBar()->showMessage(nurAnsichtText(), 6000);
         return nullptr;
     }
-    if (!m_checkin) {
-        m_checkin = new CheckinFenster(
-            m_veranstaltung,
-            [this] {
-                m_kontext.geaendert();
-                m_kontext.verteile();
-            },
-            m_kontext.vorschau, this);
-        m_checkin->setAttribute(Qt::WA_DeleteOnClose);
-        connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
-        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
-        // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
-        m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
-                                    Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
-                                    arbeitsplatz);
-    }
+    if (!m_checkin)
+        baueCheckin(this);
     m_checkin->aktualisiere();
     m_checkin->setzeBereich({tag.toStdString(), turnier});
     m_checkin->show();
@@ -2109,6 +2196,7 @@ bool Hauptfenster::starteServer()
         if (m_server.starte(port)) {
             m_server.setzeVeranstaltung(m_veranstaltung);
             if (!QCoreApplication::arguments().contains(QStringLiteral("--selbsttest"))) { // keine Testturniere auf echten Geräten
+                m_server.setzeTerminal(ladeTerminaleinstellung());
                 m_server.setzeBrowserwertung(QSettings().value(QStringLiteral("digi/browserwertung"), true).toBool());
                 if (QString fehler; !m_server.starteApp(Netzeinstellungen::standardOrdner(), &fehler))
                     qWarning().noquote() << "Digi-App:" << fehler;
@@ -3479,8 +3567,20 @@ QString Hauptfenster::druckOrdner() const
     return m_pfad.isEmpty() ? QString() : QFileInfo(m_pfad).dir().path();
 }
 
+// Alte Dateien haben noch kein Geheimnis für die gedruckten Codes. Es entsteht erst,
+// wenn es gebraucht wird: vor dem Drucken der Codes und vor dem Koppeln eines Terminals.
+void Hauptfenster::sichereCodeschluessel()
+{
+    if (m_nurAnsicht || zeigtAuswahl() || !m_veranstaltung.checkin.codeSchluessel.empty())
+        return;
+    m_veranstaltung.checkin.codeSchluessel = ordner::neuerCodeschluessel();
+    bearbeitet(); // speichern und an die Arbeitsplätze verteilen
+}
+
 void Hauptfenster::druckeListe(Liste liste, int turnier)
 {
+    if (liste == Liste::CheckinCodes)
+        sichereCodeschluessel();
     const QString name = kernText(listenName(liste));
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
     const bool alleTurniere = liste == Liste::Startnummern && turnier < 0; // Auswahl im Dialog
@@ -3562,6 +3662,9 @@ void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
 {
     if (m_druckDialog)
         m_druckDialog->close();
+    // Dort lassen sich auch Codes drucken; Vergangenes bleibt unverändert.
+    if (QString::fromStdString(m_veranstaltung.datumBis) >= QDate::currentDate().toString(Qt::ISODate))
+        sichereCodeschluessel();
     m_druckDialog = new DruckDialog(m_veranstaltung, turnier, runde, druckOrdner(), this);
     m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
     m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);

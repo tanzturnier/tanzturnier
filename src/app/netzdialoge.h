@@ -66,6 +66,7 @@ public:
 
     void bereitstellenDialog();
     void suchenDialog();
+    void adresseVonHand(); // fragt nach der Adresse und verbindet
     void statusDialog();
     // Prüfliste der nicht übertragenen Eingaben (2026-12-21, prueflistedialog.cpp):
     // je Eintrag Bereich, Zeit, Rechner und Vergleich mit dem aktuellen Stand;
@@ -77,6 +78,10 @@ public:
     int prueflisteAnzahl();
     QToolButton *statusAnzeige() const { return m_anzeige; }
     QDialog *offenerSuchdialog() const { return m_suche; }
+    // Fenster, zu dem Dialoge und Meldungen gehören; Vorgabe ist das Hauptfenster.
+    // Das Check-in-Programm hält es verborgen (checkinplatz.h).
+    void setzeDialogeltern(QWidget *w) { m_eltern = w; }
+    bool fragtOderMeldet() const { return m_meldungOffen; }
     QDialog *offenerBereitstellungsdialog() const { return m_bereit; }
 
 private:
@@ -91,7 +96,11 @@ private:
     void fuelleSuchliste();
     QString sperrenText() const;
 
+    QWidget *eltern() const;
+
     Hauptfenster *m_fenster;
+    QPointer<QWidget> m_eltern;
+    QAction *m_nurCheckin = nullptr;
     QPointer<Netzbetrieb> m_betrieb;
     QToolButton *m_anzeige = nullptr;
     QAction *m_bereitstellen = nullptr;
