@@ -178,7 +178,7 @@ class TrainingTest {
         a.wertung!!.kreuz(12)
         tippe("L")
         warte(1)
-        assertTrue("${texte()}", texte().contains("„L“ statt einer Wertung: Paar antippen"))
+        assertTrue("${texte()}", texte().contains("Paar mit Lift antippen"))
         bild("lift-frage")
         a.wertung!!.kreuz(12) // „L“ löst das Kreuz ab
         tippe("L")
