@@ -176,7 +176,7 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 | Windows (`windows-2022`, Qt 6.8.3) | libcurl aus vcpkg; `bauen.ps1 -OhneTests`; Installer still ausführen, starten, deinstallieren |
 | Android (`ubuntu-24.04`) | `mobil/android/paket.sh`: Tests der App, signierte APK; das Zertifikat muss das der verteilten App sein |
 | iOS (`xcode-27`: macOS 27, Xcode 27) | Tests im Simulator, signierte IPA (`mobil/ios/bauen.sh`) |
-| Hochladen | nur wenn alle grün sind: `paket/ci/hochladen.sh` prüft, dass je System genau ein Paket mit derselben Version da ist, lädt mit `paketablage` hoch (das liest jedes Paket zurück) und prüft danach, dass alle Systeme dieselbe Version anbieten |
+| Hochladen | nur wenn Tests, macOS, Linux, Windows und Android grün sind (iOS hält es nicht auf; bekam der Job keinen Rechner, im Lauf „Re-run failed jobs“, dann folgt auch TestFlight): `paket/ci/hochladen.sh` prüft, dass je System genau ein Paket mit derselben Version da ist, lädt mit `paketablage` hoch (das liest jedes Paket zurück) und prüft danach, dass alle Systeme dieselbe Version anbieten |
 | TestFlight, TestFlight freigeben | nur bei einem Push auf `main` und nach dem Hochladen: IPA zu Apple, dann Beta-Prüfung und Testergruppe (`digi-app.md`) |
 
 - **Push auf `main`:** baut, testet und bietet die Version allen Anwendern als Update an.

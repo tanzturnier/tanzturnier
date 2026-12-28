@@ -1,7 +1,7 @@
 # Testet einmal unter Linux und baut gleichzeitig die Pakete für macOS, Linux,
 # Windows, Android und iOS vom selben Commit, startet die Programme so, wie sie beim Anwender
-# ankommen, und lädt alles erst dann gemeinsam auf den Download-Server (docs/bauen.md „CI“, docs/updates.md),
-# die iOS-App danach zu TestFlight (docs/digi-app.md).
+# ankommen, und lädt die Pakete erst dann gemeinsam auf den Download-Server (docs/bauen.md „CI“, docs/updates.md),
+# die iOS-App danach zu TestFlight (docs/digi-app.md). Auf iOS wartet der Download-Server nicht.
 #
 # Von Hand (Actions → paket → Run workflow) geht nur Bauen oder Hochladen in den
 # Unterordner test. Allen Anwendern bietet nur ein Push auf main eine Version an.
@@ -342,11 +342,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Erst wenn alles gebaut und grün ist: sonst bekäme nur ein Teil der Rechner
-  # einer Veranstaltung die neue Version.
+  # Erst wenn alle Pakete gebaut und die Tests grün sind: sonst bekäme nur ein Teil der Rechner
+  # einer Veranstaltung die neue Version. Ohne iOS: Die App geht über TestFlight, und für xcode-27
+  # ist oft kein Rechner frei; das hielte sonst jedes Update auf.
   hochladen:
     name: Hochladen
-    needs: [tests, mac, linux, windows, android, ios]
+    needs: [tests, mac, linux, windows, android]
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.ziel == 'test')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
