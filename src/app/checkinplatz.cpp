@@ -5,6 +5,7 @@
 #include "netzbetrieb.h"
 #include "netzdialoge.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -78,11 +79,14 @@ CheckinPlatz::CheckinPlatz(Hauptfenster &haupt)
 
     NetzAnbindung *netz = m_haupt.netz();
     netz->setzeDialogeltern(this);
-    connect(m_andere, &QPushButton::clicked, this, &CheckinPlatz::waehleNeu);
+    connect(m_andere, &QPushButton::clicked, this, [this] {
+        if (darfTrennen(false))
+            waehleNeu();
+    });
     connect(m_verbinden, &QPushButton::clicked, this, &CheckinPlatz::verbindeGewaehlt);
     connect(m_liste, &QListWidget::itemActivated, this, &CheckinPlatz::verbindeGewaehlt);
     connect(m_liste, &QListWidget::currentRowChanged, this, [this](int z) { m_verbinden->setEnabled(z >= 0); });
-    connect(m_adresse, &QPushButton::clicked, netz, &NetzAnbindung::suchenDialog);
+    connect(m_adresse, &QPushButton::clicked, netz, &NetzAnbindung::adresseVonHand);
     // Abgelehnt (Kopplungscode, anderer Programmstand …): nicht von selbst wieder anklopfen.
     connect(netz->betrieb(), &Netzbetrieb::fehler, this, [this](Netzbetrieb::Fehlerart art, const QString &) {
         if (art != Netzbetrieb::Fehlerart::NichtErreichbar)
@@ -121,6 +125,7 @@ void CheckinPlatz::pruefe()
         b->starte();
     const bool teilnahme = b->modus() == Netzbetrieb::Modus::Arbeitsplatz;
     const bool verbunden = teilnahme && b->checkinMoeglich();
+    const QString veraltet = b->checkinVeraltet();
 
     if (!teilnahme && m_haupt.nurAnsicht() && !dialog)
         verlasseVeranstaltung(); // vom Hauptrechner abgelehnt oder beendet
@@ -135,7 +140,7 @@ void CheckinPlatz::pruefe()
         }
     }
     if (m_checkin)
-        m_checkin->setzeVerbunden(verbunden);
+        m_checkin->setzeVerbunden(verbunden && veraltet.isEmpty(), veraltet);
     else
         m_stapel->setCurrentIndex(0);
 
@@ -151,7 +156,14 @@ void CheckinPlatz::pruefe()
     m_adresse->setEnabled(!teilnahme);
     if (teilnahme && !m_checkin) {
         m_verbinden->setEnabled(false);
-        m_hinweis->setText(tr("Verbinde mit „%1“ …").arg(name));
+        if (!m_verbindetSeit.isValid())
+            m_verbindetSeit.start();
+        m_hinweis->setText(m_verbindetSeit.elapsed() < 10000
+                               ? tr("Verbinde mit „%1“ …").arg(name)
+                               : tr("Noch keine Verbindung zu „%1“. Ist der Hauptrechner an und im selben Netz? Das Programm versucht es "
+                                    "weiter. Bleibt es dabei, sperrt vermutlich die Firewall des Hauptrechners: bitte die Turnierleitung holen.").arg(name));
+    } else {
+        m_verbindetSeit.invalidate();
     }
     if (teilnahme || m_checkin)
         return;
@@ -235,8 +247,38 @@ void CheckinPlatz::waehleNeu()
     pruefe();
 }
 
+bool CheckinPlatz::darfTrennen(bool beenden)
+{
+    const Netzbetrieb *b = m_haupt.netz()->betrieb();
+    if (b->checkinsUnterwegs() > 0 || b->zahlungenUnterwegs() > 0)
+        return Systemmeldung::question(this, tr("Noch nicht gespeichert"),
+                                       tr("Der Hauptrechner hat noch nicht alles bestätigt, was hier eingegeben wurde. Wer jetzt trennt, "
+                                          "muss dort nachsehen, ob es angekommen ist.\n\nTrotzdem trennen?"),
+                                       QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+               == QMessageBox::Yes;
+    if (beenden || !m_checkin)
+        return true;
+    return Systemmeldung::question(this, tr("Andere Veranstaltung"),
+                                   tr("Verbindung zu „%1“ trennen und eine andere Veranstaltung wählen?").arg(m_name->text()),
+                                   QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+           == QMessageBox::Yes;
+}
+
 void CheckinPlatz::closeEvent(QCloseEvent *e)
 {
+    // Abmelden oder Beenden von außen bei offenem Paar-Fenster: Es ist Kind von
+    // m_checkin und liegt auf dem Stapel, also hier noch nichts löschen.
+    if (m_checkin && m_checkin->dialogOffen()) {
+        if (m_zurueck)
+            e->ignore();
+        else
+            e->accept(); // aufgeräumt wird im Destruktor
+        return;
+    }
+    if (!darfTrennen(true)) {
+        e->ignore();
+        return;
+    }
     verlasseVeranstaltung();
     if (m_zurueck) {
         m_haupt.netz()->setzeDialogeltern(nullptr);

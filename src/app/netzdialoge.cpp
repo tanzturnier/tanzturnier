@@ -505,9 +505,14 @@ void NetzAnbindung::verknuepfen()
             [this](int turnier, const Checkinbuchung &b) { m_fenster->trageCheckinNach(turnier, b); });
     connect(m_betrieb, &Netzbetrieb::checkinErgebnis, this, [this](const QString &kennung, bool gebucht, const QString &grund) {
         CheckinFenster *c = m_fenster->checkinFenster();
-        if ((c && c->checkinErgebnis(kennung, gebucht, grund)) || gebucht)
+        QString wer;
+        if ((c && c->checkinErgebnis(kennung, gebucht, grund, &wer)) || gebucht)
             return;
-        melde(tr("Check-in nicht gespeichert"), kernText(grund), false); // Dialog inzwischen geschlossen
+        // Fenster des Paares inzwischen geschlossen: sagen, um wen es geht.
+        melde(tr("Check-in nicht gespeichert"),
+              wer.isEmpty() ? kernText(grund)
+                            : tr("Der Check-in von %1 wurde NICHT gespeichert. Bitte noch einmal suchen und den Stand prüfen.\n\n%2").arg(wer, kernText(grund)),
+              false);
     }, Qt::QueuedConnection);
     // Verzögert: nicht mitten im Rückruf der Netzverbindung einen modalen Dialog öffnen.
     connect(m_betrieb, &Netzbetrieb::fehler, this, &NetzAnbindung::fehlerMelden, Qt::QueuedConnection);
@@ -588,7 +593,9 @@ void NetzAnbindung::zustandAnzeigen()
     const Netzbetrieb::Modus modus = m_betrieb ? m_betrieb->modus() : Netzbetrieb::Modus::Aus;
     const QString sperren = sperrenText();
     if (CheckinFenster *c = m_fenster->checkinFenster())
-        c->setzeVerbunden(!m_fenster->nurAnsicht() || (modus == Netzbetrieb::Modus::Arbeitsplatz && m_betrieb->checkinMoeglich()));
+        c->setzeVerbunden(!m_fenster->nurAnsicht() || (modus == Netzbetrieb::Modus::Arbeitsplatz && m_betrieb->checkinMoeglich()
+                                                       && m_betrieb->checkinVeraltet().isEmpty()),
+                          m_betrieb ? m_betrieb->checkinVeraltet() : QString());
     if (m_sperrenStatus) {
         m_sperrenStatus->setText(sperren);
         m_sperrenStatus->setVisible(!sperren.isEmpty());
@@ -870,39 +877,42 @@ void NetzAnbindung::suchenDialog()
         if (const auto z = gewaehlt())
             verbindeMit(*z);
     });
-    connect(hand, &QPushButton::clicked, dlg, [this] {
-        const QString vorgabe = m_betrieb->einstellungen().letzteAdresse;
-        QString t = frageText(tr("Adresse von Hand"),
-                              tr("Adresse des Hauptrechners, z. B. 192.168.1.20 oder 192.168.1.20:%1, oder den "
-                                 "Verbindungstext (tznetz:…) aus dem Bereitstellungsfenster:%2")
-                                  .arg(netz::kDienstPort)
-                                  .arg(vorgabe.isEmpty() ? QString() : tr("\n(zuletzt: %1)").arg(vorgabe)))
-                        .trimmed();
-        if (t.isEmpty())
-            return;
-        if (const auto z = Netzbetrieb::ausVerbindungstext(t)) {
-            verbindeMit(*z);
-            return;
-        }
-        quint16 port = m_betrieb->einstellungen().dienstPort;
-        if (const qsizetype d = t.lastIndexOf(QLatin1Char(':')); d > 0) {
-            port = static_cast<quint16>(t.mid(d + 1).toUInt());
-            t = t.left(d);
-        }
-        if (port == 0) {
-            melde(tr("Adresse von Hand"), tr("Ungültiger Port."));
-            return;
-        }
-        if (m_sucheHinweis)
-            m_sucheHinweis->setText(tr("Prüfe %1 (Port %2) … höchstens 6 Sekunden.").arg(t).arg(port));
-        m_betrieb->sondieren(t, port); // Ergebnis: sondiert() oder sondierungFehlgeschlagen
-    });
+    connect(hand, &QPushButton::clicked, this, &NetzAnbindung::adresseVonHand);
     auto *takt = new QTimer(dlg);
     takt->setInterval(1000);
     connect(takt, &QTimer::timeout, this, &NetzAnbindung::fuelleSuchliste);
     takt->start();
     fuelleSuchliste();
     dlg->show();
+}
+
+void NetzAnbindung::adresseVonHand()
+{
+    const QString vorgabe = m_betrieb->einstellungen().letzteAdresse;
+    QString t = frageText(tr("Adresse von Hand"),
+                          tr("Adresse des Hauptrechners, z. B. 192.168.1.20 oder 192.168.1.20:%1, oder den "
+                             "Verbindungstext (tznetz:…) aus dem Bereitstellungsfenster:%2")
+                              .arg(netz::kDienstPort)
+                              .arg(vorgabe.isEmpty() ? QString() : tr("\n(zuletzt: %1)").arg(vorgabe)))
+                    .trimmed();
+    if (t.isEmpty())
+        return;
+    if (const auto z = Netzbetrieb::ausVerbindungstext(t)) {
+        verbindeMit(*z);
+        return;
+    }
+    quint16 port = m_betrieb->einstellungen().dienstPort;
+    if (const qsizetype d = t.lastIndexOf(QLatin1Char(':')); d > 0) {
+        port = static_cast<quint16>(t.mid(d + 1).toUInt());
+        t = t.left(d);
+    }
+    if (port == 0) {
+        melde(tr("Adresse von Hand"), tr("Ungültiger Port."));
+        return;
+    }
+    if (m_sucheHinweis)
+        m_sucheHinweis->setText(tr("Prüfe %1 (Port %2) … höchstens 6 Sekunden.").arg(t).arg(port));
+    m_betrieb->sondieren(t, port); // Ergebnis: sondiert() oder sondierungFehlgeschlagen
 }
 
 void NetzAnbindung::fuelleSuchliste()

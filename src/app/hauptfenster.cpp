@@ -1626,7 +1626,7 @@ bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
     bearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
     zeigeStartlisteNeu();
     if (!m_pfad.isEmpty())
-        speichereJetzt(); // bestätigt ist nur, was auch in der Datei steht
+        speichereJetzt(); // sofort; scheitert es, warnt der Hauptrechner und versucht es weiter
     return true;
 }
 

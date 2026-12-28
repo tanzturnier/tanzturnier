@@ -38,9 +38,9 @@ Für den Check-in am Eingang starten Sie auf dem zweiten Rechner „Tanzturnier 
 
 Er sucht die Veranstaltung im Netz und verbindet sich von selbst. Findet er mehrere, wählen Sie die richtige aus. Am Hauptrechner muss die Veranstaltung geöffnet sein. Verlangt er einen Kopplungscode, steht dieser dort unter „Netzwerk → Bereitstellung im Netz …“.
 
-Einchecken, Nachmelden, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Das Fenster eines Paares schließt sich, sobald der Hauptrechner den Check-in gespeichert hat. Die Check-in-Einstellungen und den Abgleich mit der ESV gibt es nur am Hauptrechner.
+Einchecken, Nachmelden, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Das Fenster eines Paares schließt sich, sobald der Hauptrechner den Check-in gespeichert hat. Danach steht „Gespeichert:“ mit dem Namen unter dem Suchfeld. Die Check-in-Einstellungen und den Abgleich mit der ESV gibt es nur am Hauptrechner.
 
-Steht oben „Warten auf Verbindung zum Hauptrechner“, lässt sich niemand einchecken. Schreiben Sie solange auf Papier mit und tragen Sie es nach, sobald oben „Verbunden“ steht.
+Steht oben „Keine Verbindung zum Hauptrechner“, lässt sich niemand einchecken. Schreiben Sie solange auf Papier mit und tragen Sie es nach, sobald oben „Verbunden“ steht.
 
 Meldet das Programm beim Speichern, dass der Check-in an einem anderen Rechner geändert wurde, hat ein anderer Helfer dasselbe Paar bearbeitet. Schließen Sie das Fenster, öffnen Sie das Paar neu und prüfen Sie den Stand.
 

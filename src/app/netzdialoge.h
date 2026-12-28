@@ -66,6 +66,7 @@ public:
 
     void bereitstellenDialog();
     void suchenDialog();
+    void adresseVonHand(); // fragt nach der Adresse und verbindet
     void statusDialog();
     // Prüfliste der nicht übertragenen Eingaben (2026-12-21, prueflistedialog.cpp):
     // je Eintrag Bereich, Zeit, Rechner und Vergleich mit dem aktuellen Stand;

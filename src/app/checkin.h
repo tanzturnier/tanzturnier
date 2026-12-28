@@ -30,6 +30,7 @@
 #include "startgeld.h"
 
 #include <QDialog>
+#include <QHash>
 #include <QPointer>
 
 #include <functional>
@@ -168,6 +169,7 @@ private:
     QList<QWidget *> m_checkinBedienung; // gesperrt, solange eine Buchung unterwegs ist
     Checkinweg m_weg;                    // Arbeitsplatz
     Checkinwarten *m_warten;
+    QPushButton *m_schliessen;
     Checkinbuchung buchung() const;
     void sperreBedienung(bool an);
     void nachBuchung(const Checkinbuchung &b);
@@ -203,6 +205,7 @@ private:
     Checkinuhr m_uhr;
     Checkinweg m_weg;
     Checkinwarten *m_warten;
+    QPushButton *m_schliessen;
     QList<QWidget *> m_bedienung;
 };
 
@@ -235,9 +238,12 @@ public:
     // Arbeitsplatz: Check-in über das Netz. Die Einstellungen ändert dann nur der Hauptrechner.
     void setzeCheckinweg(Checkinweg w);
     // Arbeitsplatz: ohne Verbindung Hinweis zeigen und keine Dialoge öffnen.
-    void setzeVerbunden(bool an);
-    // Antwort des Hauptrechners; false, wenn kein offener Dialog darauf wartet.
-    bool checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund);
+    void setzeVerbunden(bool an, const QString &grund = {}); // grund: Text des Hinweises statt der Vorgabe
+    bool dialogOffen() const { return m_paarDialog || m_wrDialog; }
+    // Antwort des Hauptrechners; false, wenn der Dialog dazu schon geschlossen ist.
+    // `wer` nennt dann das Paar bzw. den Wertungsrichter der Buchung.
+    bool checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund, QString *wer = nullptr);
+    QLabel *bestaetigung() const { return m_bestaetigung; } // „Gespeichert: …“
     // Übersicht „Startgeld“ öffnen (auch Knopf „Startgeld …“).
     StartgeldFenster *oeffneStartgeld();
     // Arbeitsplatz: der Hauptrechner hat eine Buchung abgelehnt oder nicht mehr
@@ -285,6 +291,10 @@ private:
     bool m_verbunden = true;
     QLabel *m_verbindung;
     QPointer<WrCheckinDialog> m_wrDialog;
+    QLabel *m_bestaetigung;
+    QHash<QString, QString> m_gestellt; // Kennung -> wer, solange unbeantwortet
+    void bestaetige(const QString &wer);
+    Checkinweg wegFuer(const QString &wer);
     Zahlungsweg m_zahlungsweg;
     Kasse m_kasse;
     bool m_ueberNetz = false;

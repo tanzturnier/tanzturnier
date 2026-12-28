@@ -335,6 +335,9 @@ public:
     // Angemeldet und Ampel nicht rot: Ein eingefrorener Hauptrechner hält die
     // Verbindung offen, antwortet aber nicht.
     bool checkinMoeglich() const { return kannBuchen() && (m_modus != Modus::Arbeitsplatz || ampel() != netz::Ampelfarbe::Rot); }
+    // Der Hauptrechner kennt Check-in-Buchungen nicht: Text, sonst leer.
+    QString checkinVeraltet() const;
+    int checkinsUnterwegs() const { return static_cast<int>(m_checkinUnterwegs.size()); }
     bool checkinStellen(const Checkinbuchung &b, QString *grund = nullptr);
     // Zuletzt gemessene Größen (Bericht/Test): Bytes der letzten Nutzlast.
     qint64 letzteNutzlastBytes() const { return m_letzteNutzlastBytes; }

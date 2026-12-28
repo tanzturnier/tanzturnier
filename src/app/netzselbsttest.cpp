@@ -306,6 +306,8 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
             return geschlossen;
         });
         c->oeffnePaar(starter);
+        pruefe(!c->bestaetigung()->isHidden() && c->bestaetigung()->text().startsWith(QStringLiteral("Gespeichert: ")),
+               QStringLiteral("Arbeitsplatz: nach dem Speichern steht der Name (%1)").arg(c->bestaetigung()->text()));
         pruefe(offenBisBestaetigt && geschlossen, QStringLiteral("Arbeitsplatz: Paar einchecken wartet auf den Hauptrechner und schließt dann (%1/%2)").arg(offenBisBestaetigt).arg(geschlossen));
         pruefe(meldungVon(f.veranstaltung().turniere.front(), starter)->anwesenheit == Anwesenheit::Anwesend
                    && meldungVon(ap.veranstaltung().turniere.front(), starter)->anwesenheit == Anwesenheit::Anwesend

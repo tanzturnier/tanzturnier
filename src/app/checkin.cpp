@@ -134,6 +134,16 @@ QString ids(const Starter &s)
 
 } // namespace
 
+namespace {
+
+// Eine gestellte Buchung lässt sich nicht zurückholen: Dann heißt der Knopf nicht „Abbrechen“.
+QString schliessenText(bool unterwegs)
+{
+    return unterwegs ? PaarCheckinDialog::tr("Fenster schließen") : PaarCheckinDialog::tr("Abbrechen");
+}
+
+} // namespace
+
 // --- Buchung am Arbeitsplatz ----------------------------------------------------------
 
 bool Checkinwarten::stelle(const Checkinweg &weg, Checkinbuchung b, std::function<bool()> sichtbar, QString *fehler)
@@ -257,7 +267,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     auto *drucken = knoepfe->addButton(tr("Speichern und Startnummer &drucken"), QDialogButtonBox::AcceptRole);
     setzeDrucksymbol(drucken);
     auto *nurSpeichern = knoepfe->addButton(tr("Nur &speichern"), QDialogButtonBox::ApplyRole);
-    knoepfe->addButton(QDialogButtonBox::Cancel);
+    m_schliessen = knoepfe->addButton(QDialogButtonBox::Cancel);
     drucken->setDefault(true);
     l->addWidget(kopf);
     // Equality-Paar (TSO 2027 Anhang 8): Kennzeichen und Zulassungshinweise, keine Sperre.
@@ -449,6 +459,7 @@ void PaarCheckinDialog::sperreBedienung(bool an)
     for (QWidget *w : std::as_const(m_checkinBedienung))
         w->setEnabled(!an);
     m_tabelle->setEnabled(!an);
+    m_schliessen->setText(schliessenText(an));
     if (!an)
         nachmeldenFreigeben(); // je nach Einstellung und Auswahl
 }
@@ -833,7 +844,7 @@ WrCheckinDialog::WrCheckinDialog(Veranstaltung &v, const std::string &tag, int w
     auto *aus = knoepfe->addButton(tr("&Auschecken"), QDialogButtonBox::ActionRole);
     aus->setToolTip(tr("Vermerkt den Wertungsrichter für diesen Tag als abgemeldet (gegangen oder abgesagt). "
                        "Erneutes Einchecken ist jederzeit möglich."));
-    knoepfe->addButton(QDialogButtonBox::Cancel);
+    m_schliessen = knoepfe->addButton(QDialogButtonBox::Cancel);
     ein->setDefault(true);
     l->addWidget(kopf);
     l->addWidget(einsatz);
@@ -850,6 +861,7 @@ WrCheckinDialog::WrCheckinDialog(Veranstaltung &v, const std::string &tag, int w
     connect(m_warten, &Checkinwarten::abgelehnt, this, [this](const QString &grund) {
         for (QWidget *w : std::as_const(m_bedienung))
             w->setEnabled(true);
+        m_schliessen->setText(schliessenText(false));
         zeigeZustand();
         m_meldung->setText(tr("Nicht gespeichert: %1").arg(kernText(grund)));
     });
@@ -885,10 +897,12 @@ void WrCheckinDialog::schliesseAb(WrAnwesenheit z)
     }
     for (QWidget *w : std::as_const(m_bedienung))
         w->setEnabled(false);
+    m_schliessen->setText(schliessenText(true));
     m_meldung->setText(tr("Wird an den Hauptrechner übertragen …"));
     if (!m_warten->stelle(m_weg, b, [this, z] { return wrAnwesenheit(m_v, m_wr, m_tag) == z; }, &f)) {
         for (QWidget *w : std::as_const(m_bedienung))
             w->setEnabled(true);
+        m_schliessen->setText(schliessenText(false));
         m_meldung->setText(f);
     }
 }
@@ -987,7 +1001,7 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_stand->setObjectName(QStringLiteral("ablaufstatus"));
     m_stand->setTextFormat(Qt::RichText);
     m_stand->setWordWrap(true);
-    m_verbindung = new QLabel(tr("Warten auf Verbindung zum Hauptrechner. Solange lässt sich niemand einchecken."), this);
+    m_verbindung = new QLabel(QString(), this);
     m_verbindung->setWordWrap(true);
     setzeBandrolle(m_verbindung, Farbrolle::Fehler, true, 10);
     m_verbindung->hide();
@@ -995,6 +1009,12 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     l->addLayout(form);
     l->addWidget(m_modus);
     l->addWidget(m_suche);
+    m_bestaetigung = new QLabel(this);
+    m_bestaetigung->setTextFormat(Qt::PlainText);
+    setzeTextrolle(m_bestaetigung, Farbrolle::Erfolg, true);
+    m_bestaetigung->hide();
+    l->addWidget(m_bestaetigung);
+    connect(m_suche, &QLineEdit::textEdited, m_bestaetigung, &QWidget::hide);
     l->addWidget(m_treffer, 1);
     l->addWidget(m_stand);
     resize(820, 560);
@@ -1112,25 +1132,51 @@ void CheckinFenster::setzeCheckinweg(Checkinweg w)
     m_einstellungenKnopf->setToolTip(m_weg ? tr("An diesem Arbeitsplatz nur zur Ansicht; geändert wird am Hauptrechner.") : QString());
 }
 
-void CheckinFenster::setzeVerbunden(bool an)
+void CheckinFenster::setzeVerbunden(bool an, const QString &grund)
 {
+    m_verbindung->setText(!grund.isEmpty() ? grund
+                                           : tr("Keine Verbindung zum Hauptrechner. Ankommende auf Papier notieren und später nachtragen. "
+                                                "Das Programm verbindet sich von selbst wieder."));
     if (an == m_verbunden)
         return;
     m_verbunden = an;
     m_verbindung->setVisible(!an);
     // Eine gestellte Buchung geht nach dem Wiederverbinden von selbst noch hinaus.
     const QString text = an ? tr("Wird an den Hauptrechner übertragen …")
-                            : tr("Noch nicht gespeichert: Warten auf Verbindung zum Hauptrechner …");
+                            : tr("Noch nicht gespeichert. Der Check-in ist vorgemerkt und wird übertragen, sobald die Verbindung wieder steht. Schließen nimmt ihn nicht zurück.");
     if (m_paarDialog && m_paarDialog->warten()->wartet())
         m_paarDialog->setzeHinweis(text);
     if (m_wrDialog && m_wrDialog->warten()->wartet())
         m_wrDialog->setzeHinweis(text);
 }
 
-bool CheckinFenster::checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund)
+bool CheckinFenster::checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund, QString *wer)
 {
-    return (m_paarDialog && m_paarDialog->warten()->ergebnis(kennung, gebucht, grund))
-           || (m_wrDialog && m_wrDialog->warten()->ergebnis(kennung, gebucht, grund));
+    const QString name = m_gestellt.take(kennung);
+    if (wer)
+        *wer = name;
+    if ((m_paarDialog && m_paarDialog->warten()->ergebnis(kennung, gebucht, grund))
+        || (m_wrDialog && m_wrDialog->warten()->ergebnis(kennung, gebucht, grund)))
+        return true;
+    if (gebucht && !name.isEmpty())
+        bestaetige(name); // Fenster vorher geschlossen
+    return false;
+}
+
+Checkinweg CheckinFenster::wegFuer(const QString &wer)
+{
+    return [this, wer](const Checkinbuchung &b, QString *fehler) {
+        if (!m_weg(b, fehler))
+            return false;
+        m_gestellt.insert(qs(b.kennung), wer);
+        return true;
+    };
+}
+
+void CheckinFenster::bestaetige(const QString &wer)
+{
+    m_bestaetigung->setText(tr("Gespeichert: %1").arg(wer));
+    m_bestaetigung->show();
 }
 
 void CheckinFenster::reject()
@@ -1438,10 +1484,13 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
     PaarCheckinDialog d(m_v, bereich(), starterId, this);
     d.setzeSperrpruefung(m_bearbeitetVon);
     m_paarDialog = &d;
+    const Starter *starter = findeStarter(m_v, starterId);
+    const QString wer = starter ? paarName(*starter) : QString();
+    m_bestaetigung->hide();
     d.setzeUhr(m_uhr);
     d.setzeZahlungsweg(m_zahlungsweg, m_kasse, m_ueberNetz);
     if (m_weg)
-        d.setzeCheckinweg(m_weg);
+        d.setzeCheckinweg(wegFuer(wer));
     if (!hinweis.isEmpty())
         d.setzeHinweis(hinweis);
     connect(d.startgeldBereich(), &StartgeldBereich::gebucht, this, [this] {
@@ -1451,6 +1500,8 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
     const bool ok = m_ersatz ? m_ersatz(d) : d.exec() == QDialog::Accepted;
     if (ok && !m_weg && m_geaendert) // am Arbeitsplatz hat der Hauptrechner gebucht
         m_geaendert();
+    if (ok)
+        bestaetige(wer);
     if (ok && d.druckGewuenscht() && m_vorschau) {
         const QList<Dokument> docs = d.startnummernDokumente();
         QStringList fehler;
@@ -1479,12 +1530,18 @@ void CheckinFenster::oeffneWertungsrichter(int wertungsrichterId, const QString 
     WrCheckinDialog d(m_v, tag, wertungsrichterId, this);
     m_wrDialog = &d;
     d.setzeUhr(m_uhr);
-    d.setzeCheckinweg(m_weg);
+    const Wertungsrichter *wr = findeWertungsrichter(m_v, wertungsrichterId);
+    const QString wer = wr ? qs(wr->name) : QString();
+    m_bestaetigung->hide();
+    if (m_weg)
+        d.setzeCheckinweg(wegFuer(wer));
     if (!hinweis.isEmpty())
         d.setzeHinweis(hinweis);
     const bool ok = m_wrErsatz ? m_wrErsatz(d) : d.exec() == QDialog::Accepted;
     if (ok && !m_weg && m_geaendert)
         m_geaendert(); // wie beim Paar: Speichern und Mehrplatzabgleich über den gemeinsamen Weg
+    if (ok)
+        bestaetige(wer);
     suche(m_suche->text());
     m_suche->selectAll();
     m_suche->setFocus();

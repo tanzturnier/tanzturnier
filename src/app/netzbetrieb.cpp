@@ -15,6 +15,7 @@
 #include <QNetworkProxy>
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QHostInfo>
@@ -136,6 +137,11 @@ QJsonObject zusammensetzen(QJsonObject kopf, const QMap<int, QJsonObject> &teile
     }
     kopf.insert(QStringLiteral("turniere"), turniere);
     return kopf;
+}
+
+QString pruefsumme(const QJsonObject &teil)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(teil).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256).toHex());
 }
 
 QJsonObject turnierTeil(const Turnier &t)
@@ -689,6 +695,13 @@ bool Netzbetrieb::starte(QString *fehlerText)
                 if (!m_halte.contains(t))
                     return;
                 if (erteilt) {
+                    // Schon empfangene, noch nicht angewandte Änderungen zuerst: Ab jetzt gilt für
+                    // das Turnier der Arbeitsstand, sie kämen nicht mehr hinein.
+                    if (m_modus == Modus::Arbeitsplatz && m_halte.value(t) == Halt::Angefragt) {
+                        anwenden();
+                        if (!m_halte.contains(t))
+                            return;
+                    }
                     if (m_halte.value(t) == Halt::Angefragt) {
                         m_halte[t] = Halt::Gehalten;
                         m_gesendet[t] = m_teile.contains(t) ? kompakt(m_teile.value(t)) : QByteArray();
@@ -1107,7 +1120,11 @@ void Netzbetrieb::verdichtenWennNoetig()
         for (auto it = m_verteilt.constBegin(); it != m_verteilt.constEnd(); ++it)
             if (it.key().startsWith(QLatin1String("t:")))
                 teile.insert(it.key().mid(2).toInt(), QJsonDocument::fromJson(it.value()).object());
-        basis = qCompress(kompakt(zusammensetzen(kopf, teile)), 6);
+        QJsonObject doc = zusammensetzen(kopf, teile);
+        for (const char *feld : {kBausteinliste, kNimmtCheckin}) // Hülle des Kopfs, zusammensetzen nimmt sie heraus
+            if (kopf.contains(QLatin1String(feld)))
+                doc.insert(QLatin1String(feld), kopf.value(QLatin1String(feld)));
+        basis = qCompress(kompakt(doc), 6);
     } else if (!m_kopf.isEmpty()) {
         basis = qCompress(kompakt(zusammensetzen(m_kopf, m_teile)), 6);
     }
@@ -2076,9 +2093,21 @@ QString Netzbetrieb::pruefeAuftrag(const netz::Auftrag &a) const
     if (id) {
         if (std::none_of(v->turniere.begin(), v->turniere.end(), [&](const Turnier &t) { return t.id == *id; }))
             return tr("Das Turnier gibt es am Hauptrechner nicht (mehr).");
-        const auto t = turnierAus(objektAus(a.nutzlast).value(QStringLiteral("t")).toObject());
+        const QJsonObject huelle = objektAus(a.nutzlast);
+        const QJsonObject teil = huelle.value(QStringLiteral("t")).toObject();
+        const auto t = turnierAus(teil);
         if (!t || t->id != *id)
             return tr("Die Turnier-Änderung ist nicht lesbar.");
+        // Vor einem Neustart des Hauptrechners begonnen: Das Protokoll zählt wieder ab 0, der
+        // erwartete Stand sagt dann nichts. Es zählt, ob der Absender vom heutigen Stand ausging
+        // (oder sein Auftrag schon angewendet ist, nur die Bestätigung fehlte).
+        if (huelle.contains(QStringLiteral("amtszeit"))
+            && huelle.value(QStringLiteral("amtszeit")).toString().toULongLong() != m_knoten->protokoll()->position().amtszeit) {
+            const auto x = std::find_if(v->turniere.begin(), v->turniere.end(), [&](const Turnier &y) { return y.id == *id; });
+            const QString heute = pruefsumme(turnierTeil(*x));
+            if (heute != huelle.value(QStringLiteral("basis")).toString() && heute != pruefsumme(teil))
+                return netz::anordnungText(netz::Anordnung::VersionVeraltet);
+        }
         return {};
     }
     const QString b = a.bereich.mid(5);
@@ -2211,6 +2240,8 @@ void Netzbetrieb::apSenden()
         const quint64 erwartet = m_knoten->protokoll()->bereichsstand(turnierBereich(id));
         const QJsonObject huelle{{QStringLiteral("t"), it.value()},
                                  {QStringLiteral("bis"), QString::number(m_angewandt.nummer)},
+                                 {QStringLiteral("amtszeit"), QString::number(m_angewandt.amtszeit)},
+                                 {QStringLiteral("basis"), pruefsumme(m_teile.value(id))},
                                  {QStringLiteral("checkin"), QJsonArray::fromStringList(m_checkinEingetragen.value(id))}};
         const QByteArray n = qCompress(kompakt(huelle), 6);
         const quint64 nr = m_knoten->auftrag(turnierBereich(id), n, static_cast<qint64>(erwartet));
@@ -2441,6 +2472,14 @@ bool Netzbetrieb::zahlungStellen(const Zahlung &z, QString *grund)
     return true;
 }
 
+QString Netzbetrieb::checkinVeraltet() const
+{
+    if (m_modus != Modus::Arbeitsplatz || m_kopf.isEmpty() || m_kopf.value(QLatin1String(kNimmtCheckin)).toBool())
+        return {};
+    return tr("Der Hauptrechner hat einen älteren Programmstand und nimmt keinen Check-in über das Netz an. "
+              "Bitte auf allen Rechnern dieselbe Programmversion installieren.");
+}
+
 bool Netzbetrieb::checkinStellen(const Checkinbuchung &b, QString *grund)
 {
     auto fehler = [&](const QString &text) {
@@ -2453,9 +2492,8 @@ bool Netzbetrieb::checkinStellen(const Checkinbuchung &b, QString *grund)
         return fehler(tr("Dieser Rechner ist kein Arbeitsplatz."));
     if (!checkinMoeglich())
         return fehler(tr("Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert."));
-    if (!m_kopf.value(QLatin1String(kNimmtCheckin)).toBool())
-        return fehler(tr("Der Hauptrechner hat einen älteren Programmstand und nimmt keinen Check-in über das Netz an. "
-                         "Bitte auf allen Rechnern dieselbe Programmversion installieren."));
+    if (const QString alt = checkinVeraltet(); !alt.isEmpty())
+        return fehler(alt);
     const QString bereich = QLatin1String(kBereichCheckin)
                             + (b.wertungsrichterId > 0 ? QStringLiteral("w%1").arg(b.wertungsrichterId) : QStringLiteral("s%1").arg(b.starterId));
     const quint64 nr = m_knoten->auftrag(bereich, qCompress(kompakt(checkinbuchungNachJson(b)), 6), -1);
@@ -2524,6 +2562,10 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
         for (const Checkinbuchung::Eintrag &e : b.eintraege)
             m_checkinOffen[e.turnierId].append(b); // bis das Turnier verteilt oder vom Sperrinhaber zurück ist
         emit checkinEmpfangen(b, a.urheberName); // bucht, speichert und verteilt
+        // Nachmeldungen sofort: Nähme sich gleich danach jemand das Turnier, begänne er
+        // ohne das Paar, und sein nächster Stand löschte es (trageCheckinEin legt keins an).
+        if (std::any_of(b.eintraege.begin(), b.eintraege.end(), [](const Checkinbuchung::Eintrag &e) { return e.nachmeldung; }))
+            standJetztSenden();
         return;
     }
     if (istKopfAuftrag(a.bereich)) {
@@ -2859,6 +2901,12 @@ void Netzbetrieb::pruefen()
                     neu.adresse = z.adresse;
                     neu.port = z.port;
                     neu.fingerabdruck = z.fingerabdruck;
+                    // Nur eine andere Adresse desselben Rechners (LAN/WLAN): Das Netzmodul folgt
+                    // ihr selbst, und was noch nicht bestätigt ist, bleibt im Ausgang.
+                    if (z.port == m_ziel.port && z.fingerabdruck == m_ziel.fingerabdruck) {
+                        m_ziel = neu;
+                        break;
+                    }
                     const QString code = m_apCode;
                     // Neu anmelden wie beim ersten Verbinden (gleicher, getesteter Weg).
                     QTimer::singleShot(0, this, [this, neu, code] {

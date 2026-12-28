@@ -11579,16 +11579,20 @@ An event lasting several days belongs in one file, otherwise start book data doe
         <translation>&lt;b&gt;No. %1 exists %2 times.&lt;/b&gt;&lt;br&gt;Please compare name, type and day, select with the arrow keys and open with Enter.</translation>
     </message>
     <message>
-        <source>Warten auf Verbindung zum Hauptrechner. Solange lässt sich niemand einchecken.</source>
-        <translation>Waiting for the connection to the main computer. Nobody can be checked in until then.</translation>
-    </message>
-    <message>
         <source>Wird an den Hauptrechner übertragen …</source>
         <translation>Sending to the main computer …</translation>
     </message>
     <message>
-        <source>Noch nicht gespeichert: Warten auf Verbindung zum Hauptrechner …</source>
-        <translation>Not saved yet: waiting for the connection to the main computer …</translation>
+        <source>Keine Verbindung zum Hauptrechner. Ankommende auf Papier notieren und später nachtragen. Das Programm verbindet sich von selbst wieder.</source>
+        <translation>No connection to the main computer. Note arrivals on paper and enter them later. The program reconnects automatically.</translation>
+    </message>
+    <message>
+        <source>Noch nicht gespeichert. Der Check-in ist vorgemerkt und wird übertragen, sobald die Verbindung wieder steht. Schließen nimmt ihn nicht zurück.</source>
+        <translation>Not saved yet. The check-in is queued and will be sent once the connection is back. Closing does not cancel it.</translation>
+    </message>
+    <message>
+        <source>Gespeichert: %1</source>
+        <translation>Saved: %1</translation>
     </message>
 </context>
 <context>
@@ -11656,6 +11660,30 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>Mehrere Veranstaltungen gefunden. Bitte die richtige wählen.</source>
         <translation>Several events found. Please choose the right one.</translation>
+    </message>
+    <message>
+        <source>Noch keine Verbindung zu „%1“. Ist der Hauptrechner an und im selben Netz? Das Programm versucht es weiter. Bleibt es dabei, sperrt vermutlich die Firewall des Hauptrechners: bitte die Turnierleitung holen.</source>
+        <translation>No connection to “%1” yet. Is the main computer on and on the same network? The program keeps trying. If this persists, the firewall of the main computer is probably blocking it: please get the competition management.</translation>
+    </message>
+    <message>
+        <source>Noch nicht gespeichert</source>
+        <translation>Not saved yet</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner hat noch nicht alles bestätigt, was hier eingegeben wurde. Wer jetzt trennt, muss dort nachsehen, ob es angekommen ist.
+
+Trotzdem trennen?</source>
+        <translation>The main computer has not yet confirmed everything entered here. If you disconnect now, check there whether it arrived.
+
+Disconnect anyway?</translation>
+    </message>
+    <message>
+        <source>Andere Veranstaltung</source>
+        <translation>Other event</translation>
+    </message>
+    <message>
+        <source>Verbindung zu „%1“ trennen und eine andere Veranstaltung wählen?</source>
+        <translation>Disconnect from “%1” and choose another event?</translation>
     </message>
 </context>
 <context>
@@ -18156,6 +18184,14 @@ The file is moved to the folder “verworfen” and kept there.</translation>
         <source>Check-in nicht gespeichert</source>
         <translation>Check-in not saved</translation>
     </message>
+    <message>
+        <source>Der Check-in von %1 wurde NICHT gespeichert. Bitte noch einmal suchen und den Stand prüfen.
+
+%2</source>
+        <translation>The check-in of %1 was NOT saved. Please search again and check the status.
+
+%2</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -18954,6 +18990,14 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Die Startnummer ist im WDSF-Turnier nicht zulässig. Bitte am Hauptrechner nachmelden, dort gibt es eine freie Nummer.</source>
         <translation>This start number is not allowed in the WDSF competition. Please add the late entry on the main computer, which offers a free number.</translation>
+    </message>
+    <message>
+        <source>Fenster schließen</source>
+        <translation>Close window</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>

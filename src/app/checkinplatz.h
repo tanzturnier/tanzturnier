@@ -53,6 +53,7 @@ private:
     void fuelleListe();
     void verbindeGewaehlt();
     void verlasseVeranstaltung();
+    bool darfTrennen(bool beenden); // fragt nach, solange ein Check-in unterwegs ist
 
     Hauptfenster &m_haupt;
     QPointer<CheckinFenster> m_checkin;
@@ -67,6 +68,7 @@ private:
     QLabel *m_hinweis;
     QPushButton *m_verbinden;
     QPushButton *m_adresse;
+    QElapsedTimer m_verbindetSeit;
     QElapsedTimer m_alleinSeit;
     QString m_allein;       // Schlüssel der einzigen gefundenen Veranstaltung
     bool m_vonSelbst = true;
