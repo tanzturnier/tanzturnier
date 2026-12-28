@@ -111,6 +111,17 @@ void setzeStartende(Veranstaltung &v, Turnier &t, int runde, int starterId, cons
         liste.push_back({starterId, r});
 }
 
+void berichtigeStartende(Veranstaltung &v, Turnier &t, int runde, int starterId, const std::vector<std::string> &aktive)
+{
+    if (const Starter *s = findeStarter(v, starterId); s && runde >= 0 && runde + 1 < static_cast<int>(t.runden.size())) {
+        const auto &folge = t.runden[static_cast<std::size_t>(runde) + 1].aufstellungen;
+        const bool eigene = std::any_of(folge.begin(), folge.end(), [&](const Rundenaufstellung &a) { return a.starterId == starterId; });
+        if (const auto bisher = startende(t, runde + 1, *s); !eigene && !bisher.empty())
+            setzeStartende(v, t, runde + 1, starterId, bisher);
+    }
+    setzeStartende(v, t, runde, starterId, aktive);
+}
+
 bool aktiveBearbeitbar(const Starter &s)
 {
     return s.art == StarterArt::Team
@@ -164,11 +175,12 @@ Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a)
 const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, const Regelwerk &regeln)
 {
     const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
-    if (!a || a->teilnehmer.staatsangehoerigkeit.mindestanteilProzent <= 0)
+    if (!a || (a->teilnehmer.staatsangehoerigkeit.mindestanteilProzent <= 0 && a->teilnehmer.staatsangehoerigkeit.mindestanzahl <= 0))
         return nullptr;
     const Staatsangehoerigkeitsregel &r = a->teilnehmer.staatsangehoerigkeit;
     const auto hat = [](const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); };
-    return hat(r.startklassen, t.startklasse) || hat(r.turnierformen, t.turnierform) ? &r : nullptr;
+    const bool immer = r.startklassen.empty() && r.turnierformen.empty();
+    return immer || hat(r.startklassen, t.startklasse) || hat(r.turnierformen, t.turnierform) ? &r : nullptr;
 }
 
 std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &regeln, const Starter &s, const std::vector<std::string> &aktive)
@@ -180,13 +192,14 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &re
     if (aktive.empty())
         return {satz("niemand aufgestellt")};
     const Staatsangehoerigkeitsregel *anteil = staatsangehoerigkeitsregel(t, regeln);
+    const std::string nation = !anteil ? std::string() : anteil->nation.empty() ? s.verein.nation : anteil->nation;
     int herren = 0, damen = 0, unbekannt = 0, ausland = 0, inland = 0, ohneNation = 0;
     for (const Aktiver &a : s.aufstellung) {
         if (std::find(aktive.begin(), aktive.end(), aktivenschluessel(a)) == aktive.end())
             continue;
         ++(a.geschlecht == "m" ? herren : a.geschlecht == "w" ? damen : unbekannt);
         ausland += !a.nationalitaet.empty() && a.nationalitaet != "GER";
-        inland += anteil && a.nationalitaet == anteil->nation;
+        inland += !nation.empty() && a.nationalitaet == nation;
         ohneNation += a.nationalitaet.empty();
     }
     const auto grenzen = [&](int n, const std::string &wer) {
@@ -215,23 +228,61 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &re
     }
     if (s.aufstellungAusland >= 0 && ausland > s.aufstellungAusland)
         r.push_back(satz("%1 ausländische Aktive aufgestellt, höchstens %2 erlaubt", ausland, s.aufstellungAusland));
-    if (const int n = herren + damen + unbekannt; anteil && n > 0) {
+    if (anteil && nation.empty())
+        r.push_back(satz("Land des Teams fehlt, die Nationalität der Startenden ist nicht prüfbar (%1)", anteil->fundstelle));
+    if (const int n = herren + damen + unbekannt; anteil && !nation.empty() && n > 0) {
         const int noetig = (n * anteil->mindestanteilProzent + 99) / 100; // aufgerundet: 50 % von 13 sind 7
         if (inland < noetig)
-            r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5 %, %6)", inland, n, anteil->nation, noetig,
+            r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5 %, %6)", inland, n, nation, noetig,
                              anteil->mindestanteilProzent, anteil->fundstelle));
+        if (inland < anteil->mindestanzahl)
+            r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5)", inland, n, nation, anteil->mindestanzahl, anteil->fundstelle));
         if (ohneNation > 0)
-            r.push_back(satz("bei %1 Startenden fehlt die Nationalität, sie zählen nicht als %2 (%3)", ohneNation, anteil->nation, anteil->fundstelle));
+            r.push_back(satz("bei %1 Startenden fehlt die Nationalität, sie zählen nicht als %2 (%3)", ohneNation, nation, anteil->fundstelle));
     }
     return r;
 }
 
-std::vector<std::string> aufstellungsbefund(const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde)
+// Dieselbe Person? Gleiche Nummer; der Name zählt nur, wenn keine Nummer zum Vergleich da ist.
+static bool gleichePerson(const Person &a, const Person &b)
+{
+    if (!a.dtvId.empty() && !b.dtvId.empty())
+        return a.dtvId == b.dtvId;
+    if (!a.wdsfId.empty() && !b.wdsfId.empty())
+        return a.wdsfId == b.wdsfId;
+    return din5007(a.nachname) == din5007(b.nachname) && din5007(a.vorname) == din5007(b.vorname);
+}
+
+std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde)
 {
     std::vector<std::string> r = pruefeAufstellung(t, regeln, s, startende(t, runde, s));
     const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
     if (const int n = ersatzeinsaetze(t, s, startnummer, runde); a && a->teilnehmer.ersatzMax > 0 && n > a->teilnehmer.ersatzMax)
         r.push_back(satz("%1 Ersatzleute im Turnier eingesetzt, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
+    if (!a || a->teilnehmer.nurEinTeam.empty())
+        return r;
+    const auto dabei = startende(t, runde, s);
+    for (const Meldung &m : t.meldungen) {
+        const Starter *anderes = m.startnummer != startnummer && m.starterId != s.id ? findeStarter(v, m.starterId) : nullptr;
+        if (!anderes || m.status == Meldestatus::Abgemeldet)
+            continue;
+        // Wer dort bis zu dieser Runde getanzt hat; vor der ersten Runde die Vormerkung.
+        std::set<std::string> dort;
+        if (t.runden.empty())
+            for (const std::string &x : startende(t, 0, *anderes))
+                dort.insert(x);
+        for (int i : getanzteRunden(t, m.startnummer))
+            if (i <= runde)
+                for (const std::string &x : startende(t, i, *anderes))
+                    dort.insert(x);
+        for (const Aktiver &x : s.aufstellung)
+            if (std::find(dabei.begin(), dabei.end(), aktivenschluessel(x)) != dabei.end()
+                && std::any_of(anderes->aufstellung.begin(), anderes->aufstellung.end(), [&](const Aktiver &y) {
+                       return dort.count(aktivenschluessel(y)) && gleichePerson(x.person, y.person);
+                   }))
+                r.push_back(satz("%1 %2 tanzt auch in Nr. %3 %4, erlaubt ist nur ein Team (%5)", x.person.vorname, x.person.nachname, m.startnummer,
+                                 anzeigename(*anderes), a->teilnehmer.nurEinTeam));
+    }
     return r;
 }
 
@@ -257,7 +308,7 @@ std::vector<std::string> aufstellungshinweise(const Veranstaltung &v, const Turn
         if (!s)
             continue;
         std::string text;
-        for (const std::string &x : aufstellungsbefund(t, regeln, *s, m->startnummer, runde))
+        for (const std::string &x : aufstellungsbefund(v, t, regeln, *s, m->startnummer, runde))
             text += (text.empty() ? "" : "; ") + x;
         if (!text.empty())
             r.push_back(satz("Nr. %1 %2: %3", m->startnummer, anzeigename(*s), text));

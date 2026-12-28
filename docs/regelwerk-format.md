@@ -342,8 +342,9 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
-| `teilnehmer` | ja | `{art: paar/einzel/duo/gruppe/mannschaft, einheit: paar/person, startendMin, startendMax, ersatzMax, staatsangehoerigkeit}` |
-| `teilnehmer.staatsangehoerigkeit` | nein | `{nation, mindestanteilProzent, startklassen, turnierformen, fundstelle}`: So viele der Startenden müssen diese Nationalität haben, wenn Startklasse **oder** Turnierform genannt ist. Beide müssen in derselben Art vorkommen. Seit 2026-12-27, TSO G I 11.12 |
+| `teilnehmer` | ja | `{art: paar/einzel/duo/gruppe/mannschaft, einheit: paar/person, startendMin, startendMax, ersatzMax, staatsangehoerigkeit, nurEinTeam}` |
+| `teilnehmer.nurEinTeam` | nein | Fundstelle der Regel, dass niemand im selben Turnier in zwei Teams tanzen darf. Fehlt sie, prüft das Programm das nicht. Seit 2026-12-28, WDSF F.1.1 |
+| `teilnehmer.staatsangehoerigkeit` | nein | `{nation, mindestanteilProzent, startklassen, turnierformen, fundstelle}`, statt des Anteils auch `mindestanzahl` (dann ist `nation` freiwillig, ohne sie gilt das Land des Teams, und ohne Startklassen und Turnierformen gilt die Regel immer; seit 2026-12-28, WDSF F.1.2): So viele der Startenden müssen diese Nationalität haben, wenn Startklasse **oder** Turnierform genannt ist. Beide müssen in derselben Art vorkommen. Seit 2026-12-27, TSO G I 11.12 |
 | `trickbegrenzung` | nein | `{startklassen, fundstelle}`: Ligen mit begrenzten Figuren. Dort bietet der Ablauf „Trickbegrenzung …“ an. Seit 2026-12-27, TSO G I 8.3.1 |
 | `ablauf`, `ablaufJeForm` | eines davon | Vorgabe-Ablauf bzw. Turnierform → Ablauf. Jede Turnierform braucht einen Ablauf |
 | `bezeichnungen` | nein | `{starter, starterMehrzahl, starterEnglisch, starterMehrzahlEnglisch}`; die englischen Felder optional (seit Schritt 8). Ohne Angabe und in Schema 1: „Paar/Paare“ bzw. „couple/couples“. Siehe „Bezeichnungen“ unten |

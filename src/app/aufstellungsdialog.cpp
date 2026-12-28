@@ -34,6 +34,21 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     auto *was = new QLabel(tr("Angekreuzt ist, wer in dieser Runde tanzt. Spätere Runden übernehmen die Aufstellung, bis sie geändert wird."), this);
     was->setWordWrap(true);
     l->addWidget(was);
+    if (m_turnier >= 0 && m_v.turniere[static_cast<std::size_t>(m_turnier)].runden.size() > 1) {
+        const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
+        auto *zeile = new QFormLayout;
+        m_rundenwahl = new QComboBox(this);
+        for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
+            m_rundenwahl->addItem(anzeigeRunde(t, i));
+        m_rundenwahl->setCurrentIndex(m_runde);
+        m_rundenwahl->setToolTip(tr("Eine frühere Runde berichtigen. Die Runden danach behalten ihre Aufstellung."));
+        zeile->addRow(tr("Runde"), m_rundenwahl);
+        l->addLayout(zeile);
+        connect(m_rundenwahl, &QComboBox::currentIndexChanged, this, [this](int i) {
+            m_runde = i;
+            zeigeRunde();
+        });
+    }
     auto *z = new QHBoxLayout;
     m_teams = new QListWidget(this);
     m_teams->setAccessibleName(tr("Teams"));
@@ -67,6 +82,20 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     l->addWidget(k);
     connect(k, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(k, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(m_teams, &QListWidget::currentRowChanged, this, &AufstellungsDialog::zeigeTeam);
+    connect(m_aktive, &QListWidget::itemChanged, this, &AufstellungsDialog::uebernimm);
+    connect(m_aktive, &QListWidget::currentRowChanged, this, &AufstellungsDialog::setzeKnoepfe);
+    zeigeRunde();
+}
+
+void AufstellungsDialog::zeigeRunde()
+{
+    const Starter *vorher = gewaehlt();
+    const int id = vorher ? vorher->id : 0, runde = m_runde;
+    m_fuellt = true;
+    m_teams->clear();
+    m_aktive->clear();
+    m_befund->clear();
     if (m_turnier >= 0) {
         const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
         std::vector<const Meldung *> ms;
@@ -86,11 +115,13 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
                 pruefeTeam(m_teams->count() - 1);
             }
     }
-    connect(m_teams, &QListWidget::currentRowChanged, this, &AufstellungsDialog::zeigeTeam);
-    connect(m_aktive, &QListWidget::itemChanged, this, &AufstellungsDialog::uebernimm);
-    connect(m_aktive, &QListWidget::currentRowChanged, this, &AufstellungsDialog::setzeKnoepfe);
-    m_teams->setCurrentRow(0);
-    setzeKnoepfe();
+    m_fuellt = false;
+    int zeile = 0; // dasselbe Team, wenn es auch in dieser Runde tanzt
+    for (int i = 0; i < m_teams->count(); ++i)
+        if (m_teams->item(i)->data(Qt::UserRole).toInt() == id)
+            zeile = i;
+    m_teams->setCurrentRow(zeile);
+    zeigeTeam();
 }
 
 const Starter *AufstellungsDialog::gewaehlt() const
@@ -125,9 +156,9 @@ QString AufstellungsDialog::aendere(const std::string &alt, const std::optional<
     case Aktivenfehler::Unbekannt: return tr("Diese Person steht nicht mehr in der Liste.");
     }
     m_stamm.push_back(a);
-    for (Rundenaufstellung &r : m_geaendert) // Schlüssel kann neu sein
+    for (Aenderung &r : m_geaendert) // Schlüssel kann neu sein
         if (r.starterId == a.starterId)
-            r.aktive = stand(a.starterId);
+            r.aktive = startende(m_v.turniere[static_cast<std::size_t>(m_turnier)], r.runde, *findeStarter(m_v, a.starterId));
     zeigeTeam();
     if (neu)
         for (int i = 0; i < m_aktive->count(); ++i) {
@@ -225,7 +256,7 @@ void AufstellungsDialog::pruefeTeam(int zeile)
     if (!s)
         return;
     const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
-    const auto fehler = aufstellungsbefund(t, regelnDesTurniers(m_v, t), *s, i->data(Qt::UserRole + 2).toInt(), m_runde);
+    const auto fehler = aufstellungsbefund(m_v, t, regelnDesTurniers(m_v, t), *s, i->data(Qt::UserRole + 2).toInt(), m_runde);
     i->setText((fehler.empty() ? QString() : QStringLiteral("⚠ ")) + i->data(Qt::UserRole + 1).toString());
     i->setForeground(fehler.empty() ? QBrush() : QBrush(farbe(Farbrolle::Fehler)));
     if (zeile != m_teams->currentRow())
@@ -267,10 +298,17 @@ void AufstellungsDialog::uebernimm()
     for (int i = 0; i < m_aktive->count(); ++i)
         if (m_aktive->item(i)->checkState() == Qt::Checked)
             neu.push_back(m_aktive->item(i)->data(Qt::UserRole).toString().toStdString());
-    setzeStartende(m_v, m_v.turniere[static_cast<std::size_t>(m_turnier)], m_runde, id, neu);
-    std::erase_if(m_geaendert, [id](const Rundenaufstellung &a) { return a.starterId == id; });
-    m_geaendert.push_back({id, neu});
-    pruefeTeam(m_teams->currentRow());
+    Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
+    const auto da = std::find_if(m_geaendert.begin(), m_geaendert.end(), [&](const Aenderung &a) { return a.starterId == id && a.runde == m_runde; });
+    if (da == m_geaendert.end()) {
+        berichtigeStartende(m_v, t, m_runde, id, neu);
+        m_geaendert.push_back({m_runde, id, neu});
+    } else { // ob spätere Runden ihren Stand behalten, hat die erste Änderung entschieden
+        setzeStartende(m_v, t, m_runde, id, neu);
+        da->aktive = neu;
+    }
+    for (int i = 0; i < m_teams->count(); ++i) // auch andere Teams: niemand darf in zweien tanzen
+        pruefeTeam(i);
 }
 
 } // namespace tz

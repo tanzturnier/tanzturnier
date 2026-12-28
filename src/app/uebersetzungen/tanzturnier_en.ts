@@ -5911,6 +5911,18 @@ Chairperson’s password:</translation>
         <source>%1 Ersatzleute im Turnier eingesetzt, höchstens %2 erlaubt</source>
         <translation>%1 substitutes used in the competition, at most %2 allowed</translation>
     </message>
+    <message>
+        <source>%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5)</source>
+        <translation>%1 of %2 dancers with nationality %3, at least %4 required (%5)</translation>
+    </message>
+    <message>
+        <source>Land des Teams fehlt, die Nationalität der Startenden ist nicht prüfbar (%1)</source>
+        <translation>country of the team missing, the nationality of the dancers cannot be checked (%1)</translation>
+    </message>
+    <message>
+        <source>%1 %2 tanzt auch in Nr. %3 %4, erlaubt ist nur ein Team (%5)</source>
+        <translation>%1 %2 also dances in no. %3 %4, only one team is allowed (%5)</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11106,6 +11118,14 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Zu diesem Team liegen keine Aktiven vor. Sie kommen mit der Startliste der ESV oder der WDSF, oder Sie tragen sie hier ein.</source>
         <translation>There are no dancers for this team. They come with the start list of the ESV or the WDSF, or you enter them here.</translation>
+    </message>
+    <message>
+        <source>Eine frühere Runde berichtigen. Die Runden danach behalten ihre Aufstellung.</source>
+        <translation>Correct an earlier round. The rounds after it keep their line-up.</translation>
+    </message>
+    <message>
+        <source>Runde</source>
+        <translation>Round</translation>
     </message>
 </context>
 <context>

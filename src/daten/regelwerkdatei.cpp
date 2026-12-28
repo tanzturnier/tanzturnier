@@ -1798,12 +1798,13 @@ void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf
 {
     const QString T = W + QStringLiteral(".teilnehmer");
     const QJsonObject t = p.objekt(j, W, "teilnehmer");
-    p.nurBekannte(t, T, {"art", "einheit", "startendMin", "startendMax", "ersatzMax", "staatsangehoerigkeit", "kommentar"});
+    p.nurBekannte(t, T, {"art", "einheit", "startendMin", "startendMax", "ersatzMax", "staatsangehoerigkeit", "nurEinTeam", "kommentar"});
     a.teilnehmer.art = p.auswahl(t, T, "art", {"paar", "einzel", "duo", "gruppe", "mannschaft"});
     if (t.contains(QLatin1String("einheit")))
         a.teilnehmer.einheit = p.auswahl(t, T, "einheit", {"paar", "person"});
     a.teilnehmer.startendMin = p.zahl(t, T, "startendMin", 1, 0, false);
     a.teilnehmer.startendMax = p.zahl(t, T, "startendMax", 1, 0, false);
+    a.teilnehmer.nurEinTeam = p.text(t, T, "nurEinTeam", false);
     a.teilnehmer.ersatzMax = p.zahl(t, T, "ersatzMax", 0, 0, false);
     if (a.teilnehmer.startendMax > 0 && a.teilnehmer.startendMax < a.teilnehmer.startendMin)
         p.fehl(T + QStringLiteral(".startendMax"), QStringLiteral("kleiner als startendMin"));
@@ -1816,16 +1817,18 @@ void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf
                 }))
                 p.fehl(pfad, QStringLiteral("„%1“ steht nicht unter %2 dieser Wettbewerbsart").arg(QString::fromStdString(n), QLatin1String(liste)));
     };
-    if (t.contains(QLatin1String("staatsangehoerigkeit"))) { // TSO 2027 G I 11.12, G II 61.12
+    if (t.contains(QLatin1String("staatsangehoerigkeit"))) { // TSO 2027 G I 11.12, G II 61.12; WDSF F.1.2
         const QString S = T + QStringLiteral(".staatsangehoerigkeit");
         const QJsonObject o = p.objekt(t, T, "staatsangehoerigkeit");
-        p.nurBekannte(o, S, {"nation", "mindestanteilProzent", "startklassen", "turnierformen", "fundstelle", "kommentar"});
+        p.nurBekannte(o, S, {"nation", "mindestanteilProzent", "mindestanzahl", "startklassen", "turnierformen", "fundstelle", "kommentar"});
         Staatsangehoerigkeitsregel &r = a.teilnehmer.staatsangehoerigkeit;
-        r.nation = p.text(o, S, "nation");
-        r.mindestanteilProzent = p.zahl(o, S, "mindestanteilProzent", 1);
+        r.mindestanzahl = p.zahl(o, S, "mindestanzahl", 1, 0, false);
+        const bool anteil = r.mindestanzahl == 0; // eins von beiden ist Pflicht
+        r.nation = p.text(o, S, "nation", anteil);
+        r.mindestanteilProzent = p.zahl(o, S, "mindestanteilProzent", 1, 0, anteil);
         if (r.mindestanteilProzent > 100)
             p.fehl(S + QStringLiteral(".mindestanteilProzent"), QStringLiteral("größer als 100"));
-        r.startklassen = p.texte(o, S, "startklassen");
+        r.startklassen = p.texte(o, S, "startklassen", anteil);
         r.turnierformen = p.texte(o, S, "turnierformen", false);
         r.fundstelle = p.text(o, S, "fundstelle");
         verweise(r.startklassen, S + QStringLiteral(".startklassen"), "startklassen", nullptr);

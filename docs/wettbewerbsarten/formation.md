@@ -397,7 +397,7 @@ Aus diesen Wertungen abgelesen: zehn Wertungsrichter in zwei Gruppen zu fünf, j
 | F-W8 | Punkte erscheinen in der Videoausgabe nur im Finale, nie die Noten einzelner Wertungsrichter. | E.8.6.3 |
 | F-W9 | Kreuzvorgabe der ersten Runde beim Einladungsturnier: zwei Drittel. Teil F nennt keine Zahl. | F.7 |
 
-Zettel und Wertungsgeräte führen die Formationen in der gelosten Auftrittsfolge (F.7.6). Verstöße bei Hebefiguren erfasst die Chairperson als Disqualifikation (F.8). Teamgröße und Reserven prüft das Programm seit 2026-12-28 (Abschnitt 12), die Staatsangehörigkeit (F.1.2) und den Start in zwei Teams (F.1.1) nicht.
+Zettel und Wertungsgeräte führen die Formationen in der gelosten Auftrittsfolge (F.7.6). Verstöße bei Hebefiguren erfasst die Chairperson als Disqualifikation (F.8). Teamgröße, Reserven, Staatsangehörigkeit und den Start in zwei Teams (F.1) prüft das Programm seit 2026-12-28 (Abschnitt 12).
 
 ## 12. Wer getanzt hat (Stand 2026-12-28)
 
@@ -408,7 +408,7 @@ Zu jedem Team gehört die Angabe, welche Tänzerinnen und Tänzer in welcher Run
 | DTV | Die Mannschaftsaufstellung nennt alle Aktiven, Startaufstellung und Ersatz sind eindeutig zu erkennen. | G I 11.5, G II 61.5, I 13.3.2 |
 | DTV | Ersatz nur vor Beginn einer Runde, vorher namentlich gemeldet; der Einsatz kommt in die Mannschaftsaufstellung und ins ESV-Portal. | G I 11.11, G II 61.11, I 13.4 |
 | DTV | Der Beisitzer sorgt dafür, dass die Aufstellung nach dem Turnier im Portal liegt. | D 7.1.1 |
-| WDSF | Sechs bis acht Paare; bis zu vier Mitglieder dürfen durch bis zu vier Reserven ersetzt werden. | F.1.1, F.1.3 |
+| WDSF | Sechs bis acht Paare; niemand tanzt in zwei Teams; mindestens zwölf mit Pass des vertretenen Landes; bis zu vier Mitglieder dürfen durch bis zu vier Reserven ersetzt werden. | F.1.1, F.1.2, F.1.3 |
 
 Am 2026-12-28 nachgelesen in der TSO auf tso.turnierprotokoll.de und in den WDSF Competition Rules 2026. In den WDSF-Regeln steht keine ausdrückliche Pflicht, die Namen der Tanzenden zu melden; das Programm führt sie dort genauso.
 
@@ -418,9 +418,13 @@ Umsetzung (`src/kern/aufstellung.*`, Dialog „Aufstellungen …“ vor dem Turn
 - WDSF: Namen und MIN kommen aus der Meldung (`athletes`), Geschlecht und Nationalität aus dem Abruf des Teams. Nennt die Meldung niemanden, gelten die aktiven Mitglieder des Teams. Wer davon tanzt, sagt die WDSF nicht; niemand ist vorab angekreuzt.
 - Von Hand: Bei allen Teams ohne Aktive aus der ESV lassen sich Aktive eintragen, ändern und entfernen.
 - Vor jeder Runde warnt das Programm, wenn Aktive fehlen, niemand aufgestellt ist, die Teamgröße nicht stimmt oder mehr Ersatzleute eingesetzt sind als erlaubt. Der Turnierleiter kann trotzdem fortfahren.
+- Bei der WDSF warnt es auch, wenn weniger als zwölf Startende die Nationalität des Teams haben oder jemand schon in einem anderen Team desselben Turniers tanzt (Regeldatei `wdsf-2027`, Revision 6).
+- Frühere Runden lassen sich im selben Dialog über „Runde“ berichtigen. Spätere Runden behalten dabei ihre Aufstellung; war dort niemand aufgestellt, übernehmen sie die berichtigte. Jede Änderung steht als Vermerk im Turnier. Nach dem Abschluss muss das Turnier dafür wieder geöffnet werden.
 - Turnierbericht und WDSF-Turnierbericht führen je Team, wer in welchen Runden getanzt hat. Die ESV-Ergebnisdatei nennt nur diese Personen. Beim Hochladen zur WDSF gehen keine Namen mit.
 
 | Nr. | Annahme | Stelle |
 |---|---|---|
 | F-A21 | Ersatz ist, wer in der ersten Runde des Teams nicht dabei war. Gezählt wird über das ganze Turnier. | G I 2.2, 11.11, WDSF F.1.3 |
 | F-A22 | Ohne Zahlen der ESV gilt die Teamgröße des Regelwerks als Gesamtzahl der Personen, weil gleichgeschlechtliche Paare möglich sind. | G I 2.1 |
+| F-W10 | „Event“ in F.1.1 ist das einzelne Turnier. Ein Start in Standard und Latein bei derselben Veranstaltung wird nicht gemeldet. | WDSF F.1.1 |
+| F-W11 | Die zwölf mit Pass des Landes zählen unter den Startenden der Runde; Reserven, die nicht tanzen, zählen nicht. Maßgeblich ist die eine Nationalität am Aktiven. Die 50 % aus B.2.7.7 sind damit immer erfüllt. | WDSF F.1.2, B.2.7.7 |

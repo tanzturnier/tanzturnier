@@ -348,6 +348,19 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             pruefe(angelegt && geaendert && h.stammaenderungen().size() == 2 && h.geaendert().size() == 1
                        && h.geaendert()[0].aktive == std::vector<std::string>{"Neumann, Nele"},
                    QStringLiteral("Aufstellung: Aktive von Hand eintragen, ankreuzen und berichtigen"));
+            // Frühere Runde berichtigen; die laufende behält ihren Stand
+            w.starter[0].aufstellung = {{{"Max", "Muster", "", "1"}, "m", "GER", true, true}, {{"Erika", "Muster", "", "2"}, "w", "GER", true, true}};
+            w.turniere[0].runden.resize(2);
+            for (Runde &r : w.turniere[0].runden)
+                r.startnummern = {w.turniere[0].meldungen[0].startnummer};
+            AufstellungsDialog b(w, 1, 1);
+            b.rundenwahl()->setCurrentIndex(0);
+            b.aktive()->item(0)->setCheckState(Qt::Unchecked);
+            const bool erste = b.aktive()->item(0)->checkState() == Qt::Unchecked;
+            b.rundenwahl()->setCurrentIndex(1);
+            pruefe(erste && b.aktive()->item(0)->checkState() == Qt::Checked && b.geaendert().size() == 1 && b.geaendert()[0].runde == 0
+                       && b.geaendert()[0].aktive.size() == 1,
+                   QStringLiteral("Aufstellung: frühere Runde berichtigen, die Runde danach bleibt"));
         }
 
         // Nachmelder im Check-in: Startbuch aus der Starterliste der ESV, erst mit dem Speichern

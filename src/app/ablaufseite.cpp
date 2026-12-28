@@ -2624,12 +2624,12 @@ void AblaufSeite::aufstellungen()
         return;
     for (const Aktivenaenderung &a : d.stammaenderungen())
         aendereAktive(*m_k.v, a);
-    for (const Rundenaufstellung &a : d.geaendert()) {
-        setzeStartende(*m_k.v, *t, runde, a.starterId, a.aktive);
+    for (const AufstellungsDialog::Aenderung &a : d.geaendert()) {
+        berichtigeStartende(*m_k.v, *t, a.runde, a.starterId, a.aktive);
         if (!t->runden.empty()) // nach dem Start nachvollziehbar
             for (const Meldung &m : t->meldungen)
                 if (m.starterId == a.starterId)
-                    vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 geändert, %3 Aktive.", rundenName(*t, runde), m.startnummer, a.aktive.size()));
+                    vermerke(*t, jetzt(), "Aufstellung", satz("%1: Aufstellung von Nr. %2 geändert, %3 Aktive.", rundenName(*t, a.runde), m.startnummer, a.aktive.size()));
     }
     geaendert();
     aktualisiere();
