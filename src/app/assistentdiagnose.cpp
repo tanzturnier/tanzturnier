@@ -79,6 +79,7 @@ constexpr Freigabe kErlaubt[] = {
     {"Empfohlen ab %1 Uhr (Pause %2 Minuten, %3).", "uzf"},
     {"Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet).", "z-"},
     {"Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).", "z-"},
+    {"Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", "z"},
     {"Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 bis 8.1.5, 8.1.8)", "z"},
     {"Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung nach TSO D 8.1.8, im Turnierbericht vermerken", "zz"},
     {"Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8", "zz"},

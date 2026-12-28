@@ -715,11 +715,19 @@ std::vector<Aufstiegszeile> aufstiegImTurnier(const Turnier &t, const Gesamterge
 
 // --- Wertungsgericht -----------------------------------------------------------
 
+bool geradeWertungsrichterzahlVorgesehen(const Turnier &t)
+{
+    return t.wettbewerbsart == "Formation" || t.wettbewerbsart == "Solo-Formation"
+           || std::any_of(t.runden.begin(), t.runden.end(), istAjsRunde);
+}
+
 Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier &t, int soll)
 {
     Wertungsgerichtslage l;
     l.sollAnzahl = soll;
     l.abweichungGenehmigt = t.ablauf.abweichungGenehmigt;
+    l.geradeVorgesehen = geradeWertungsrichterzahlVorgesehen(t);
+    l.wdsf = verbandDesTurniers(t) == Verband::WDSF;
     // Zahlen ohne Genehmigung aus der Turnierform (z. B. 8/10/12 für AJS bei WDSF).
     if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart))
         if (const Turnierform *f = w->turnierform(t.turnierform))

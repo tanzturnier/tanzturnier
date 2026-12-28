@@ -1856,7 +1856,9 @@ void TurnierSeite::pruefeWertungsrichter()
                  .arg(n)
                  .arg(form.isEmpty() ? tr("diese Turnierform") : kernText(form))
                  .arg(minimum);
-    if (n > 0 && n % 2 == 0)
+    const std::vector<int> zulaessig = wertungsgerichtslage(*m_k.v, *t, 0).zulaessig;
+    if (n > 0 && n % 2 == 0 && !geradeWertungsrichterzahlVorgesehen(*t)
+        && std::find(zulaessig.begin(), zulaessig.end(), n) == zulaessig.end())
         w << tr("Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine "
                 "ungerade Zahl von Wertungsrichtern.");
     m_wrWarnung->setText(w.join(QLatin1Char('\n')));

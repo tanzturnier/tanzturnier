@@ -1,6 +1,7 @@
 #include "flaggen.h"
 
 #include "esv/zuordnung.h"
+#include "sprache.h"
 #include "kern/regelfassung.h"
 
 #include <QFile>
@@ -8,6 +9,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QList>
+#include <QLocale>
 #include <QStringList>
 
 #include <utility>
@@ -161,6 +163,17 @@ QString laenderkennung(const std::string &nation)
                 return QString::fromLatin1(l.code);
     }
     return {};
+}
+
+QString laendername(const QString &kennung)
+{
+    for (const Land &l : kLaender)
+        if (kennung == QLatin1String(l.code)) {
+            if (aktiveSprache() == Oberflaechensprache::Englisch)
+                return QLocale::territoryToString(QLocale::codeToTerritory(QString::fromLatin1(l.iso2)));
+            return QString::fromUtf8(l.namen).section(QLatin1Char('|'), 0, 0);
+        }
+    return kennung;
 }
 
 QString bundeslandkennung(const std::string &ltv)
