@@ -205,6 +205,7 @@ struct Starterbezeichnung {
     bool nurMehrzahl = false;
     bool standard() const { return einzahl == "Paar" && mehrzahl == "Paare" && fundstellenErsatz.empty(); }
 };
+// Aus der Regeldatei; Formationen heißen auch dann so, wenn die Fassung sie nicht kennt.
 Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln);
 // Zentrale Ersetzung in festen Texten (Druck, HTML, Monitor, App): ganze Wörter
 // „Paar“, „Paares“ → Einzahl, „Paare“, „Paaren“ → Mehrzahl; englisch „couple“,

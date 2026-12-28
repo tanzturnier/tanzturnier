@@ -314,7 +314,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         richter(wm, 2).verein = richter(wm, 3).verein = richter(wm, 4).verein = {"Germany", "", ""}; // TSO D 8.3.3 gilt hier nicht
         const QString international = pruefseite(wm, "pruefung-wertungsgericht-wdsf");
         pruefe(turnier(wm).wertungsrichterIds.size() == 10 && !international.contains(QStringLiteral("Gerade Zahl"))
-                   && !international.contains(QStringLiteral("Vortrag")) && !international.contains(QStringLiteral("8.3.3"))
+                   && international.contains(QStringLiteral("Formationen gemeldet)")) && !international.contains(QStringLiteral("Vortrag")) && !international.contains(QStringLiteral("8.3.3"))
                    && international.count(QStringLiteral("<tr>")) == 10 && international.contains(zelle(laendername(QStringLiteral("BEL"))))
                    && international.contains(zelle(laendername(QStringLiteral("GER")))) && !international.contains(QStringLiteral("TSC Beispiel")),
                QStringLiteral("Prüfung vor dem Start: Formations-WM mit zehn Wertungsrichtern ohne Fehler, untereinander mit Land"));
