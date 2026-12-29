@@ -15050,6 +15050,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>Window</translation>
     </message>
     <message>
+        <source>&amp;Fenster</source>
+        <translation>&amp;Window</translation>
+    </message>
+    <message>
+        <source>&amp;Hauptfenster</source>
+        <translation>&amp;Main window</translation>
+    </message>
+    <message>
         <source>Im Dock ablegen</source>
         <translation>Minimise</translation>
     </message>

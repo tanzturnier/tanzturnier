@@ -23,6 +23,7 @@
 
 #include "daten/speicher.h"
 #include "druckdialog.h"
+#include "freiesfenster.h"
 #include "vorschau.h"
 #include "displaysdialog.h"
 #include "startnummerndialog.h"
@@ -84,6 +85,9 @@
 #include <QShortcut>
 #include <QWheelEvent>
 #include <QPixmap>
+#include <QPointer>
+#include <QWindow>
+#include <qpa/qwindowsysteminterface.h>
 #include <QTabWidget>
 #include <QDialog>
 #include <QTemporaryDir>
@@ -94,6 +98,7 @@
 #include <algorithm>
 #include <map>
 #include <functional>
+#include <memory>
 #include <utility>
 
 namespace tz {
@@ -1951,7 +1956,7 @@ void checkinTest(Hauptfenster &f, const QString &bildPfad)
     for (auto *menue : f.menuBar()->actions())
         if (menue->menu())
             for (auto *a : menue->menu()->actions())
-                if (a->text().contains(QStringLiteral("Check-in"))
+                if (!checkinAktion && a->text().contains(QStringLiteral("Check-in")) // „Fenster“ nennt auch das offene Fenster
                     && !a->text().contains(QStringLiteral("Liste"))     // nicht die Druckliste mit Codes
                     && !a->text().contains(QStringLiteral("Check-in-Ter")) // nicht das Self-Service-Terminal
                     && !a->text().contains(QStringLiteral("Rechner")))   // nicht der Check-in-Platz (Menü „Netzwerk“)
@@ -5120,6 +5125,58 @@ void digiAjsTest(Hauptfenster &f)
 
 } // namespace
 
+// Wechsel zwischen Hauptfenster und Turnierfenstern: kein Fenster hält sich über dem Hauptfenster (freiesfenster.h).
+void fensterTest(Hauptfenster &f)
+{
+    f.setzeVeranstaltung(demoVeranstaltung());
+    QPointer<TurnierFenster> tf = f.oeffneTurnierfenster(0);
+    QPointer<CheckinFenster> checkin = f.oeffneCheckin(0);
+    f.oeffneDruckDialog(0, -1);
+    QPointer<DruckDialog> druck = f.druckDialog();
+    warte();
+    if (!tf || !checkin || !druck) {
+        pruefe(false, QStringLiteral("Fenster: Turnier, Check-in und Druckdialog offen"));
+        return;
+    }
+#ifndef Q_OS_MACOS
+    pruefe(!tf->windowHandle()->transientParent() && !checkin->windowHandle()->transientParent() && !druck->windowHandle()->transientParent(),
+           QStringLiteral("Fenster: Turnier, Check-in und Druckdialog lassen das Hauptfenster nach vorn"));
+#endif
+    druck->close();
+    QMenu *menue = f.findChild<QMenu *>(QStringLiteral("fenstermenue"));
+    if (menue)
+        emit menue->aboutToShow();
+    QStringList titel;
+    for (const QAction *a : menue ? menue->actions() : QList<QAction *>())
+        titel << a->text();
+    pruefe(titel.contains(tf->windowTitle().replace(QLatin1Char('&'), QLatin1String("&&"))) && titel.contains(checkin->windowTitle()),
+           QStringLiteral("Menü „Fenster“ nennt die offenen Fenster (%1)").arg(titel.join(QStringLiteral(" | "))));
+    tf->activateWindow();
+    warte();
+    const bool vorher = tf->isActiveWindow();
+    const QKeyCombination kuerzel = hauptfensterKuerzel()[0];
+    for (const QEvent::Type art : {QEvent::KeyPress, QEvent::KeyRelease})
+        QWindowSystemInterface::handleKeyEvent(tf->windowHandle(), art, kuerzel.key(), kuerzel.keyboardModifiers());
+    warte();
+    pruefe(vorher && f.isActiveWindow(), QStringLiteral("Tastenkürzel holt aus dem Turnierfenster das Hauptfenster nach vorn"));
+    tf->showMinimized();
+    pruefe(f.oeffneTurnierfenster(0) == tf && !tf->isMinimized(), QStringLiteral("Turnier aus der Taskleiste zurückgeholt"));
+    f.setzeVeranstaltung(demoVeranstaltung());
+    warte();
+    pruefe(!tf && !checkin && !druck, QStringLiteral("Veranstaltungswechsel schließt alle Fenster"));
+    // Abbau mit offenen Fenstern, wie beim Beenden: Alle gehen mit dem Hauptfenster.
+    auto neu = std::make_unique<Hauptfenster>();
+    neu->setzeVeranstaltung(demoVeranstaltung());
+    neu->show();
+    tf = neu->oeffneTurnierfenster(0);
+    checkin = neu->oeffneCheckin(0);
+    QPointer<VideoSteuerung> video = neu->oeffneVideo(0);
+    const bool offen = tf && checkin && video;
+    neu.reset();
+    pruefe(offen && !tf && !checkin && !video, QStringLiteral("Abbau des Hauptfensters nimmt offene Fenster mit"));
+    f.activateWindow();
+}
+
 int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
 {
     fehlerzahl = 0;
@@ -5165,6 +5222,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         ablaufTest(f, 14, bildPfad);
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("fenster")) { // nur der Wechsel zwischen den Fenstern
+        fensterTest(f);
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("startfolge")) { // nur ein Formationsturnier
         startfolgeTest(f, bildPfad);
         return fehlerzahl ? 1 : 0;
@@ -5180,6 +5241,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         wdsfTest([](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    fensterTest(f);
     checkinTest(f, bildPfad);
     checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     lizenzTest([](bool ok, const QString &was) { pruefe(ok, was); });
