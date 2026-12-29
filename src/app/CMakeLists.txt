@@ -40,6 +40,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     hauptfenster.cpp
     seiten.h
     seiten.cpp
+    paarsperre.h paarsperre.cpp
     stammseiten.h
     stammseiten.cpp
     uebersicht.h

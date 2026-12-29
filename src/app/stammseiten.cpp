@@ -1,4 +1,5 @@
 #include "stammseiten.h"
+#include "app/paarsperre.h"
 #include "tabellenaufbau.h"
 #include "esvlizenzen.h"
 #include "flaggen.h"
@@ -1130,6 +1131,11 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     auto *minus = knopf(tr("Löschen …"), links);
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
+    m_sperren = knopf(tr("Vorläufig sperren …"), links);
+    m_sperren->setObjectName(QStringLiteral("starterSperren"));
+    m_sperren->setToolTip(tr("Der Starter ist nirgends mehr öffentlich zu sehen und tanzt nicht weiter. Nichts wird gelöscht; "
+                             "die Sperre lässt sich jederzeit aufheben."));
+    knoepfe->addWidget(m_sperren);
     knoepfe->addStretch();
     m_zaehler = new QLabel(links);
     knoepfe->addWidget(m_zaehler);
@@ -1259,6 +1265,17 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
         (starter()->art == StarterArt::Team ? m_team : m_herrVor)->setFocus();
     });
     connect(minus, &QPushButton::clicked, this, &StarterSeite::loesche);
+    connect(m_sperren, &QPushButton::clicked, this, [this] {
+        if (m_starter > 0 && schalteSperre(this, m_k, m_starter))
+            zeige(-1);
+    });
+}
+
+void StarterSeite::zeigeSperrknopf()
+{
+    const Starter *s = starter();
+    m_sperren->setEnabled(s != nullptr);
+    m_sperren->setText(s && s->gesperrt ? tr("Sperre aufheben …") : tr("Vorläufig sperren …"));
 }
 
 Starter *StarterSeite::starter() const
@@ -1599,7 +1616,12 @@ void StarterSeite::fuelleListe()
         auto *nr = festesItem(nummern.join(QStringLiteral(", ")), Qt::AlignRight | Qt::AlignVCenter);
         nr->setData(Qt::UserRole, s.id);
         m_liste->setItem(z, 0, nr);
-        m_liste->setItem(z, 1, festesItem(listenName(v, s)));
+        auto *name = festesItem(s.gesperrt ? tr("%1 (gesperrt)").arg(listenName(v, s)) : listenName(v, s));
+        if (s.gesperrt) {
+            name->setIcon(style()->standardIcon(QStyle::SP_MessageBoxWarning));
+            name->setToolTip(tr("Vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter."));
+        }
+        m_liste->setItem(z, 1, name);
         QString verein = qs(s.verein.name);
         const std::string &land = s.verein.ltv.empty() ? s.verein.nation : s.verein.ltv;
         if (!land.empty())
@@ -1683,6 +1705,7 @@ void StarterSeite::zeigeDetail()
     m_wdsfMeldung->hide();
     const Starter *s = starter();
     m_detail->setEnabled(s != nullptr);
+    zeigeSperrknopf();
     m_fuellt = true;
     const Starter leer;
     const Starter &x = s ? *s : leer;
@@ -1918,12 +1941,13 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
             return std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
         });
         if (inRunde
-            && Systemmeldung::question(this, tr("Teilnahme zurücknehmen"),
+            && (Systemmeldung::question(this, tr("Teilnahme zurücknehmen"),
                                      tr("Nr. %1 steht in „%2“ schon in einer Runde; seine Wertungen dort werden "
                                         "gelöscht. Trotzdem zurücknehmen?")
                                          .arg(nr)
-                                         .arg(anzeigeTitel(t, ti)))
-                   != QMessageBox::Yes) {
+                                         .arg(anzeigeTitel(t, ti)) + QStringLiteral("\n\n") + herausnehmenText(m_k))
+                    != QMessageBox::Yes
+                || !sichereVorHerausnehmen(this, m_k))) {
             const QSignalBlocker b(m_teilnahme);
             item->setCheckState(Qt::Checked);
             return;
@@ -1968,7 +1992,15 @@ void StarterSeite::loesche()
         frage += QLatin1Char('\n')
                  + tr("Gemeldet in: %1. Die Meldungen und Wertungen dort werden gelöscht.")
                        .arg(turniere.join(QStringLiteral(", ")));
+    const bool inRunde = std::any_of(m_k.v->turniere.begin(), m_k.v->turniere.end(), [&](const Turnier &t) { return stehtInRunde(t, s->id); });
+    if (inRunde)
+        frage += QStringLiteral("\n\n") + herausnehmenText(m_k);
     if (Systemmeldung::question(this, tr("Starter löschen"), frage) != QMessageBox::Yes)
+        return;
+    if (inRunde && !sichereVorHerausnehmen(this, m_k))
+        return;
+    s = starter(); // nach der Sicherung neu holen
+    if (!s)
         return;
     entferneStarter(*m_k.v, s->id);
     m_starter = 0;

@@ -813,10 +813,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         const auto *dienst = findChild<Sicherungsdienst *>();
         return dienst && !m_pfad.isEmpty() && anlassAktiv(dienst->einstellungen(), Sicherungsanlass::VorRundenErsetzen);
     };
-    m_kontext.sichereVorErsetzen = [this](QString *fehler) {
+    const auto sichereJetzt = [this](Sicherungsanlass anlass, QString *fehler) {
         if (m_nurAnsicht) { // der Hauptrechner sichert beim Übernehmen; ohne Verbindung hier festhalten
             Netzbetrieb *nb = aktiverNetzbetrieb();
-            const bool ok = nb && nb->sichereGehaltene(tr("Vor dem Ersetzen von Runden"));
+            const bool ok = nb && nb->sichereGehaltene(anlass == Sicherungsanlass::VorHerausnehmen ? tr("Vor dem Herausnehmen eines Starters") : tr("Vor dem Ersetzen von Runden"));
             if (!ok && fehler)
                 *fehler = tr("Der Stand ließ sich an diesem Rechner nicht festhalten.");
             return ok;
@@ -827,10 +827,29 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 *fehler = tr("Keine Sicherung eingerichtet.");
             return false;
         }
-        const Sicherungsergebnis r = dienst->ereignis(Sicherungsanlass::VorRundenErsetzen);
+        const Sicherungsergebnis r = dienst->ereignis(anlass);
         if (!r.ok && fehler)
             *fehler = r.fehler.isEmpty() ? tr("Die Sicherung ist ausgeschaltet.") : r.fehler;
         return r.ok;
+    };
+    m_kontext.sichereVorErsetzen = [sichereJetzt](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorRundenErsetzen, fehler); };
+    m_kontext.sichereVorHerausnehmen = [sichereJetzt](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorHerausnehmen, fehler); };
+    m_kontext.veroeffentlicheSofort = [this]() -> QString {
+        if (m_nurAnsicht)
+            return {};
+        m_server.setzeVeranstaltung(m_veranstaltung);
+        if (m_video)
+            m_video->aktualisiere();
+        m_tvExport->ausloesen();
+        m_feed->ausloesen();
+        m_feedRegie->ausloesen();
+        const auto e = ladeExportEinstellungen(m_veranstaltung);
+        if (!e || e->ordner.trimmed().isEmpty())
+            return {}; // noch nie exportiert
+        if (e->live && !m_liveExport->andereDatei() && m_liveExport->aktualisiere())
+            return {};
+        return tr("Der automatische Webseiten-Export ist aus. Schon veröffentlichte Webseiten ändern sich erst, wenn Sie sie "
+                  "unter „Ergebnisse als Webseiten exportieren“ neu exportieren.");
     };
 
     // Programmweit, nicht nur am Hauptfenster: auch Fenster ohne Elternfenster

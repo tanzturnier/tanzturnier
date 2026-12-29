@@ -36,6 +36,7 @@ enum class Sicherungsanlass {
     VorWiederherstellen,// Stand vor dem Wiederherstellen einer Sicherung
     VorFassungswechsel, // vor dem Wechsel der Regelwerksfassung
     VorRundenErsetzen,  // vor dem Ersetzen von Runden samt Wertungen (Runden neu anlegen)
+    VorHerausnehmen,    // bevor ein Starter mit erfassten Runden aus Turnier oder Veranstaltung genommen wird
     Unbekannt,
 };
 

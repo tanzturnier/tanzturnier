@@ -15,6 +15,7 @@
 
 #include "kern/ajs.h"
 #include "kern/namensform.h"
+#include "kern/paarsperre.h"
 #include "kern/programm.h"
 #include "kern/auswertung.h"
 #include "kern/solofinale.h"
@@ -894,8 +895,10 @@ QString videoRundeTanz(const Turnier &t, int runde, int tanz)
     return n > 1 ? verbinde(name, tr("Tanz %1 von %2").arg(tanz + 1).arg(n)) : name;
 }
 
-Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
+Videoszene baueVideoszene(const Veranstaltung &alle, const Videowahl &w)
 {
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     Videoszene s = baueSzene(v, w);
     if (s.form == Videoform::Leer)
         return s;
@@ -931,6 +934,28 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
 
 namespace {
 
+// Die Runde mit ihren ersten Tänzen, in der öffentlichen Fassung samt der vollen Runde dahinter (kern/paarsperre.h).
+struct Teilrunde {
+    Runde voll, runde;
+    Teilrunde(const Runde &r, const std::vector<std::string> &taenze, std::size_t anzahl)
+        : runde(r)
+    {
+        const auto kuerze = [&](Runde &x) {
+            x.taenze.assign(taenze.begin(), taenze.begin() + static_cast<std::ptrdiff_t>(anzahl));
+            x.wertungen.resize(anzahl);
+            std::erase_if(x.ausfaelle, [&](const Rundenausfall &a) { return a.abTanz >= static_cast<int>(anzahl); });
+        };
+        kuerze(runde);
+        if (r.voll) {
+            voll = *r.voll;
+            kuerze(voll);
+            runde.voll = &voll;
+        }
+    }
+    Teilrunde(const Teilrunde &) = delete;
+    Teilrunde &operator=(const Teilrunde &) = delete;
+};
+
 // Skatingsystem: die Plätze im gewählten Tanz. Wertungen einzelner Wertungsrichter
 // stehen nicht darin, bei geschlossener Wertung dürfen sie nicht gezeigt werden (WDSF Rules E.8.6).
 Videoszene tanzergebnis(const Veranstaltung &v, const Turnier &t, const Runde &r, const Videowahl &w)
@@ -945,10 +970,8 @@ Videoszene tanzergebnis(const Veranstaltung &v, const Turnier &t, const Runde &r
     // Gerechnet wie im Zwischenstand: mit den Tänzen bis hierher.
     Endrundenauswertung e;
     if (ti < r.wertungen.size()) {
-        Runde teil = r;
-        teil.taenze.assign(taenze.begin(), taenze.begin() + w.tanz + 1);
-        teil.wertungen.resize(ti + 1);
-        std::erase_if(teil.ausfaelle, [&w](const Rundenausfall &a) { return a.abTanz > w.tanz; });
+        const Teilrunde halb(r, taenze, ti + 1);
+        const Runde &teil = halb.runde;
         e = werteEndrundeImTurnier(t, teil);
     }
     if (!e.auswertbar || ti >= e.ergebnis.tanzplaetze.size())
@@ -1440,10 +1463,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         for (std::size_t k = std::min(taenze.size(), r.wertungen.size()); k > 0; --k) {
             if (k == taenze.size())
                 continue;
-            Runde teil = r;
-            teil.taenze.assign(taenze.begin(), taenze.begin() + static_cast<std::ptrdiff_t>(k));
-            teil.wertungen.resize(k);
-            std::erase_if(teil.ausfaelle, [k](const Rundenausfall &a) { return a.abTanz >= static_cast<int>(k); });
+            const Teilrunde halb(r, taenze, k);
+            const Runde &teil = halb.runde;
             const Endrundenauswertung e = werteEndrundeImTurnier(t, teil);
             if (!e.auswertbar)
                 continue;

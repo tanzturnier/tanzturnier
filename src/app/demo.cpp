@@ -2,6 +2,7 @@
 #include "demo.h"
 #include "ordner.h"
 #include "daten/sicherung.h"
+#include "paarsperre.h"
 #include "ablaufplanansicht.h"
 #include "digiseite.h"
 #include "aufstellungsdialog.h"
@@ -3850,7 +3851,13 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 pruefe(!ankreuzbar && ordnung && !widerspruch && knoepfe >= 2 && a->trotzdemKnopf()->isVisibleTo(tf),
                        QStringLiteral("Turnierende: offene Punkte ohne Haken, zuerst, mit %1 Aktionsknöpfen; "
                                       "„Trotzdem abschließen …“ sichtbar").arg(knoepfe));
-                pruefe(!a->sonderfallKnopf()->isVisibleTo(tf), QStringLiteral("Turnierende: kein leeres Menü „Sonderfall …“"));
+                // Auch am Turnierende: Ein Paar muss sich aus dem veröffentlichten Ergebnis nehmen lassen.
+                QStringList sonder;
+                for (const QAction *x : a->sonderfallKnopf()->menu()->actions())
+                    if (x->isVisible() && !x->isSeparator())
+                        sonder << x->objectName();
+                pruefe(sonder == QStringList{QStringLiteral("starterSperren")},
+                       QStringLiteral("Turnierende: unter „Sonderfall …“ nur die vorläufige Sperre (%1)").arg(sonder.join(u' ')));
                 bild(QStringLiteral("abschluss-offen"));
                 auto alteVorschau = vorschauAbfangen();
                 QList<QList<Dokument>> gezeigt;
@@ -4150,6 +4157,45 @@ void sicherungTest(Hauptfenster &f)
                    && danach.size() == anzahlVorher + 1 && danach.first().anlass == Sicherungsanlass::VorRundenErsetzen
                    && QFileInfo(danach.first().pfad).fileName().contains(QStringLiteral("vor-runden-ersetzen")),
                QStringLiteral("Runden: Rückfrage kündigt Sicherung an, Sicherung „vor Ersetzen der Runden“ angelegt"));
+    }
+    {
+        // Ein Paar mit Wertungen aus dem Turnier nehmen: Der Stand davor liegt als Sicherung bereit.
+        StartlisteSeite *sl = f.startlisteSeite();
+        const auto &turniere = f.veranstaltung().turniere;
+        int ti = -1, zeile = -1, nr = 0;
+        for (std::size_t i = 0; i < turniere.size() && ti < 0; ++i)
+            for (std::size_t m = 0; m < turniere[i].meldungen.size() && ti < 0; ++m)
+                if (!turniere[i].meldungen[m].ausEsv && stehtInRunde(turniere[i], turniere[i].meldungen[m].starterId))
+                    ti = static_cast<int>(i), zeile = static_cast<int>(m), nr = turniere[i].meldungen[m].startnummer;
+        QPushButton *weg = nullptr;
+        for (QPushButton *b : sl->findChildren<QPushButton *>())
+            if (b->text() == QStringLiteral("Aus dem Turnier nehmen …"))
+                weg = b;
+        pruefe(ti >= 0 && weg, QStringLiteral("Startliste: Paar mit Runden und Knopf „Aus dem Turnier nehmen“ gefunden"));
+        if (ti >= 0 && weg) {
+            sl->zeige(ti);
+            sl->tabelle()->setCurrentCell(zeile, 0);
+            QString rueckfrage;
+            QTimer::singleShot(0, sl, [&rueckfrage] {
+                for (QWidget *w : QApplication::topLevelWidgets())
+                    if (auto *m = qobject_cast<QMessageBox *>(w); m && m->isVisible()) {
+                        rueckfrage = m->text();
+                        for (QAbstractButton *b : m->buttons())
+                            if (m->buttonRole(b) == QMessageBox::AcceptRole || m->buttonRole(b) == QMessageBox::YesRole
+                                || m->buttonRole(b) == QMessageBox::DestructiveRole)
+                                return b->click();
+                        m->reject();
+                    }
+            });
+            const std::size_t meldungen = turniere[static_cast<std::size_t>(ti)].meldungen.size();
+            weg->click();
+            const auto danach = sicherungen(pfad);
+            Veranstaltung davor;
+            const bool gesichert = !danach.isEmpty() && danach.first().anlass == Sicherungsanlass::VorHerausnehmen && lade(danach.first().pfad, davor);
+            pruefe(gesichert && rueckfrage.contains(QStringLiteral("Vorläufig sperren")) && starterMitNummer(davor, davor.turniere[static_cast<std::size_t>(ti)], nr)
+                       && f.veranstaltung().turniere[static_cast<std::size_t>(ti)].meldungen.size() + 1 == meldungen,
+                   QStringLiteral("Startliste: vor dem Herausnehmen eines Paares mit Wertungen wird gesichert (Nr. %1)").arg(nr));
+        }
     }
 
     // Hauptziel nicht beschreibbar: sichtbare Warnung statt stillem Scheitern.

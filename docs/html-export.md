@@ -304,6 +304,6 @@ Bewusst so gestaltet:
 - Weitere Exportarten (Pressebericht, XML) – nicht gebaut, siehe docs/offene-punkte.md. Text (UTF-8) ist gebaut.
 - Vorlage je Sprache (eigene Kopfzeile für englische Seiten) – heute eine Vorlage, `{{sprache}}` als Platzhalter.
 - Foto der Endrunde.
-- Sperrvermerk je Paar („Namen nicht veröffentlichen“) – nicht gebaut.
+- Vorläufig gesperrte Starter (`Starter::gesperrt`, `kern/paarsperre.h`) stehen auf keiner Seite; die Plätze der übrigen bleiben, wie sie sind. Ein dauerhafter Vermerk „Namen nicht veröffentlichen“, bei dem das Paar weitertanzt, ist nicht gebaut.
 - Datenschutz: ob Ausfälle öffentlich erscheinen dürfen und ob eine Einwilligung zur Veröffentlichung nötig ist (docs/offene-punkte.md).
 - Formation/Team und Einzeltänzer: Namen kommen aus `anzeigename`, Spaltentitel folgen der Starterbezeichnung des Regelwerks; einzelne feste Texte („noch im Turnier“, „Paare geschlagen“) sprechen von Paaren.

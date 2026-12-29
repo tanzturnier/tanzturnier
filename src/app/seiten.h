@@ -105,6 +105,11 @@ struct Kontext {
     std::function<bool()> arbeitsplatz;
     // Grund, wenn ein neuer Starter hier gerade nicht nachgemeldet werden kann. Leer = erlaubt.
     std::function<QString()> nachmeldenGesperrt;
+    // Ebenso, bevor ein Starter samt Wertungen herausgenommen wird (paarsperre.h).
+    std::function<bool(QString *fehler)> sichereVorHerausnehmen;
+    // Nach einer Sperre: alle öffentlichen Ausgaben jetzt, nicht erst nach ihrer Ruhezeit. Rückgabe: was von Hand
+    // zu tun bleibt, sonst leer.
+    std::function<QString()> veroeffentlicheSofort;
 };
 
 // Letzte Endrunde des Turniers oder nullptr.
@@ -374,7 +379,9 @@ private:
     void zelleGeaendert(QTableWidgetItem *item);
     void fuegeHinzu();
     void entferne();
+    void zeigeSperrknopf();
     void zeileFuellen(int zeile, const Meldung &m);
+    QPushButton *m_sperren;
     QPushButton *m_teststarter;
     QLabel *m_kopf;
     QTableWidget *m_tabelle;

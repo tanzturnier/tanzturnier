@@ -99,6 +99,7 @@ struct Ergebniszeile {
 struct Gesamtergebnis {
     std::vector<Ergebniszeile> zeilen; // bester Platz zuerst; D-Zeilen am Ende ihrer Runde
     std::vector<std::string> hinweise;
+    std::vector<Ergebniszeile> verborgen; // nur öffentliche Fassung: gesperrte Starter (kern/paarsperre.h), nie anzeigen
 };
 
 // Setzt das Gesamtergebnis aus allen Runden zusammen. In Runde i endet, wer in

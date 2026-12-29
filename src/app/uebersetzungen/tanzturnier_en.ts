@@ -7194,6 +7194,22 @@ Chairperson’s password:</translation>
         <source>Nr. %1 und Nr. %2 treffen im Duell-Finale mehr als einmal aufeinander.</source>
         <translation>No. %1 and No. %2 meet more than once in the duel final.</translation>
     </message>
+    <message>
+        <source>Nr. %1 tritt auf Entscheidung der Turnierleitung vorläufig nicht zur %2 an.</source>
+        <translation>By decision of the organisers, no. %1 does not take part in the %2 for now.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tritt zur %2 wieder an.</source>
+        <translation>No. %1 takes part in the %2 again.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.</source>
+        <translation>No. %1 is temporarily hidden: not visible to the public, does not dance on.</translation>
+    </message>
+    <message>
+        <source>vor Herausnehmen eines Paares</source>
+        <translation>before removing a couple</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -9400,6 +9416,80 @@ Reason for the competition report:</translation>
     <message>
         <source>Runde und Tanz</source>
         <translation>Round and dance</translation>
+    </message>
+    <message>
+        <source>Soll der Starter nur vorübergehend verschwinden, bitte stattdessen „Vorläufig sperren …“ benutzen: Dann bleiben alle Wertungen erhalten.</source>
+        <translation>If the entrant is only to disappear for a while, please use “Hide temporarily …” instead: all marks are then kept.</translation>
+    </message>
+    <message>
+        <source>Sicherung fehlgeschlagen</source>
+        <translation>Backup failed</translation>
+    </message>
+    <message>
+        <source>Die Sicherung vor dem Herausnehmen ist nicht gelungen:
+%1
+
+Ohne Sicherung sind die Wertungen danach nicht wiederherstellbar.</source>
+        <translation>The backup before the removal failed:
+%1
+
+Without a backup the marks cannot be restored afterwards.</translation>
+    </message>
+    <message>
+        <source>Trotzdem herausnehmen</source>
+        <translation>Remove anyway</translation>
+    </message>
+    <message>
+        <source>Vorläufig sperren</source>
+        <translation>Hide temporarily</translation>
+    </message>
+    <message>
+        <source>Sperre aufheben</source>
+        <translation>Show again</translation>
+    </message>
+    <message>
+        <source>Starter sperren und die Sperre aufheben geht nur am Hauptrechner.</source>
+        <translation>Entrants can only be hidden and shown again on the main computer.</translation>
+    </message>
+    <message>
+        <source>„%1“ vorläufig sperren?
+
+Der Starter verschwindet sofort von Webseiten, Monitoren, Ergebnisdaten, TV-Export und Videoausgabe, in allen Turnieren. Zu Runden, die noch nicht begonnen haben, tritt er nicht an. Alle Wertungen bleiben erhalten; „Sperre aufheben“ stellt alles wieder her.
+
+Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in Ausdrucken steht er weiterhin.</source>
+        <translation>Hide “%1” temporarily?
+
+The entrant disappears at once from web pages, monitors, result data, TV export and video output, in all competitions. They do not take part in rounds that have not started yet. All marks are kept; “Show again” restores everything.
+
+The entrant still appears in the program, on the devices of the adjudicators and organisers and in printouts.</translation>
+    </message>
+    <message>
+        <source>In der laufenden Runde von %1 bleibt er im Feld. Tanzt er dort nicht weiter, bitte wie sonst als Ausfall eintragen.</source>
+        <translation>In the current round of %1 the entrant stays in the field. If they do not continue there, please enter a withdrawal as usual.</translation>
+    </message>
+    <message>
+        <source>Dieselbe Person ist auch gemeldet als: %1. Das bleibt sichtbar, bis Sie es ebenfalls sperren.</source>
+        <translation>The same person is also entered as: %1. That stays visible until you hide it as well.</translation>
+    </message>
+    <message>
+        <source>Sperre von „%1“ aufheben?
+
+Der Starter ist mit allen Wertungen und Plätzen sofort wieder zu sehen und tritt zu Runden, die noch nicht begonnen haben, wieder an.</source>
+        <translation>Show “%1” again?
+
+The entrant is visible again at once with all marks and places and takes part again in rounds that have not started yet.</translation>
+    </message>
+    <message>
+        <source>Sperren</source>
+        <translation>Hide</translation>
+    </message>
+    <message>
+        <source>„%1“ wird an %2 bearbeitet. Das Feld der nächsten Runde passt dort „Weiter“ an.</source>
+        <translation>“%1” is being edited on %2. “Next” adjusts the field of the next round there.</translation>
+    </message>
+    <message>
+        <source>„%1“: Nr. %2 fehlt in einer Runde, die inzwischen begonnen hat. Soll es dort noch gewertet werden, bitte den Ausfall von Hand entfernen.</source>
+        <translation>“%1”: no. %2 is missing from a round that has started in the meantime. If it is still to be marked there, please remove the withdrawal by hand.</translation>
     </message>
 </context>
 <context>
@@ -12055,6 +12145,46 @@ Really change?</translation>
     <message>
         <source>Der Grand Slam in %1 endet mit einem Duell-Finale: bitte unter „Solotänze …“ wählen.</source>
         <translation>The Grand Slam in %1 ends with a duel final: please choose it under “Solo dances …”.</translation>
+    </message>
+    <message>
+        <source>Vorläufig sperren …</source>
+        <translation>Hide temporarily …</translation>
+    </message>
+    <message>
+        <source>Der Starter ist nirgends mehr öffentlich zu sehen und tanzt nicht weiter. Nichts wird gelöscht; die Sperre lässt sich jederzeit aufheben.</source>
+        <translation>The entrant is no longer visible to the public anywhere and does not dance on. Nothing is deleted; you can show the entrant again at any time.</translation>
+    </message>
+    <message>
+        <source>Sperre aufheben …</source>
+        <translation>Show again …</translation>
+    </message>
+    <message>
+        <source>✓ Nr. %1 vorläufig gesperrt, tritt nicht an</source>
+        <translation>✓ No. %1 temporarily hidden, does not take part</translation>
+    </message>
+    <message>
+        <source>Sperre aufheben</source>
+        <translation>Show again</translation>
+    </message>
+    <message>
+        <source>Vorläufig sperren</source>
+        <translation>Hide temporarily</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist vorläufig gesperrt und tritt nicht an.</source>
+        <translation>No. %1 is temporarily hidden and does not take part.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist nicht mehr gesperrt und tritt wieder an.</source>
+        <translation>No. %1 is no longer hidden and takes part again.</translation>
+    </message>
+    <message>
+        <source>Feld der Runde geändert</source>
+        <translation>Field of the round changed</translation>
+    </message>
+    <message>
+        <source>Bitte die Auslosung prüfen, gedruckte Listen neu drucken und dann noch einmal auf „Weiter“.</source>
+        <translation>Please check the draw, reprint printed lists and then press “Next” again.</translation>
     </message>
 </context>
 <context>
@@ -18122,6 +18252,10 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <translation>The start numbers apply to several competitions. Without a connection to the main computer none can be assigned here, because it might already have been given out on another computer. Please wait until the connection is back.</translation>
     </message>
     <message>
+        <source>Vor dem Herausnehmen eines Starters</source>
+        <translation>Before removing an entrant</translation>
+    </message>
+    <message>
         <source>Vor dem Ersetzen von Runden</source>
         <translation>Before replacing rounds</translation>
     </message>
@@ -18152,6 +18286,10 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Dateien für die ESV erstellt der Hauptrechner. Öffnen Sie das Turnier dort, sobald es hier abgeschlossen und das Turnierfenster geschlossen ist.</source>
         <translation>Files for the ESV are created on the main computer. Open the competition there once it is finished here and the competition window is closed.</translation>
+    </message>
+    <message>
+        <source>Der automatische Webseiten-Export ist aus. Schon veröffentlichte Webseiten ändern sich erst, wenn Sie sie unter „Ergebnisse als Webseiten exportieren“ neu exportieren.</source>
+        <translation>The automatic web page export is off. Web pages already published only change once you export them again under “Export results as web pages”.</translation>
     </message>
 </context>
 <context>
@@ -23796,6 +23934,26 @@ Differences:
         <source>WDSF-Kennung</source>
         <translation>WDSF ID</translation>
     </message>
+    <message>
+        <source>Vorläufig sperren …</source>
+        <translation>Hide temporarily …</translation>
+    </message>
+    <message>
+        <source>Der Starter ist nirgends mehr öffentlich zu sehen und tanzt nicht weiter. Nichts wird gelöscht; die Sperre lässt sich jederzeit aufheben.</source>
+        <translation>The entrant is no longer visible to the public anywhere and does not dance on. Nothing is deleted; you can show the entrant again at any time.</translation>
+    </message>
+    <message>
+        <source>Sperre aufheben …</source>
+        <translation>Show again …</translation>
+    </message>
+    <message>
+        <source>%1 (gesperrt)</source>
+        <translation>%1 (hidden)</translation>
+    </message>
+    <message>
+        <source>Vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.</source>
+        <translation>Temporarily hidden: not visible to the public, does not dance on.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldBereich</name>
@@ -24590,6 +24748,26 @@ Differences:
     <message>
         <source>Nr. %1 kommt aus der Startliste der ESV. Bitte in der Spalte „Meldung“ abmelden.</source>
         <translation>No. %1 comes from the ESV start list. Please withdraw it in the “Entry” column.</translation>
+    </message>
+    <message>
+        <source>Vorläufig sperren …</source>
+        <translation>Hide temporarily …</translation>
+    </message>
+    <message>
+        <source>Der Starter ist nirgends mehr öffentlich zu sehen und tanzt nicht weiter. Nichts wird gelöscht; die Sperre lässt sich jederzeit aufheben.</source>
+        <translation>The entrant is no longer visible to the public anywhere and does not dance on. Nothing is deleted; you can show the entrant again at any time.</translation>
+    </message>
+    <message>
+        <source>Sperre aufheben …</source>
+        <translation>Show again …</translation>
+    </message>
+    <message>
+        <source>Vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.</source>
+        <translation>Temporarily hidden: not visible to the public, does not dance on.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.</source>
+        <translation>No. %1 is temporarily hidden: not visible to the public, does not dance on.</translation>
     </message>
 </context>
 <context>

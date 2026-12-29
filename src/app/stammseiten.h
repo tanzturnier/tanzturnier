@@ -194,12 +194,14 @@ private:
     void teilnahmeGeaendert(QListWidgetItem *item);
     void nummerGeaendert();
     void loesche();
+    void zeigeSperrknopf();
     Starter *starter() const;
 
     QLineEdit *m_suche;
     QWidget *m_filterleiste;
     QButtonGroup *m_artFilter; // Kennung = StarterArt + 1, 0 = alle
     QComboBox *m_disziplin;
+    QPushButton *m_sperren;
     QTableWidget *m_liste;
     QLabel *m_zaehler;
     QWidget *m_detail;

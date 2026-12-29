@@ -25,6 +25,7 @@ add_library(kern STATIC
     trickbegrenzung.h trickbegrenzung.cpp
     equality.h equality.cpp
     doppelstart.h doppelstart.cpp
+    paarsperre.h paarsperre.cpp
     kombiniert.h kombiniert.cpp
     errechnetekombination.h errechnetekombination.cpp
     vorstellung.h vorstellung.cpp

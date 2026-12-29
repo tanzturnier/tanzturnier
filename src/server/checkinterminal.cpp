@@ -69,7 +69,7 @@ QJsonObject terminalPaar(const Veranstaltung &v, const std::string &tag, const T
 {
     const Starter *s = findeStarter(v, starterId);
     const auto zeilen = meldungenZumCheckin(v, {tag, -1}, starterId);
-    if (!s || zeilen.empty())
+    if (!s || s->gesperrt || zeilen.empty()) // steht im Foyer: Gesperrte schickt es zum Check-in
         return {};
     const bool offen = startgeldDesStarters(v, starterId).offen > 0;
     QJsonArray turniere;
@@ -121,6 +121,8 @@ QJsonObject terminalSuche(const Veranstaltung &v, const std::string &tag, const 
     const QStringList namen = woerter(text);
     std::vector<int> ids;
     for (const Starter &s : v.starter) {
+        if (s.gesperrt)
+            continue;
         const auto zeilen = meldungenZumCheckin(v, {tag, -1}, s.id);
         if (zeilen.empty())
             continue;

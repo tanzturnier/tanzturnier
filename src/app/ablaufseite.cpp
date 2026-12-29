@@ -23,6 +23,8 @@
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
 #include "druck/druck.h"
+#include "app/paarsperre.h"
+#include "kern/paarsperre.h"
 #include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/equality.h"
@@ -643,6 +645,14 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_stornoKnopf->setToolTip(m_storno->toolTip());
     connect(m_stornoKnopf, &QPushButton::clicked, m_storno, &QAction::trigger);
     unten->addWidget(m_stornoKnopf);
+    m_sperren = m_sonderMenue->addAction(tr("Vorläufig sperren …"));
+    m_sperren->setObjectName(QStringLiteral("starterSperren"));
+    m_sperren->setToolTip(tr("Der Starter ist nirgends mehr öffentlich zu sehen und tanzt nicht weiter. Nichts wird gelöscht; "
+                             "die Sperre lässt sich jederzeit aufheben."));
+    m_entsperren = m_sonderMenue->addAction(tr("Sperre aufheben …"));
+    m_entsperren->setObjectName(QStringLiteral("starterEntsperren"));
+    connect(m_sperren, &QAction::triggered, this, [this] { sperreDialog(false); });
+    connect(m_entsperren, &QAction::triggered, this, [this] { sperreDialog(true); });
     m_sonderMenue->addSeparator();
     m_sonderMenue->addAction(m_storno);
     m_sonderMenue->addAction(m_neuBeginnen); // löscht am meisten, steht deshalb zuletzt
@@ -1076,7 +1086,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
             return;
         QStringList wahl;
         for (const Rundenausfall &a : r->ausfaelle)
-            if (a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation) {
+            if (a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation && !a.sperre) {
                 const Starter *s = starterMitNummer(*m_k.v, *t, a.startnummer);
                 wahl << QStringLiteral("%1 %2").arg(a.startnummer).arg(s ? paarName(*s) : QString());
             }
@@ -2559,6 +2569,9 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_extern->setVisible(ermittlung && (istAuswahlrunde(*r) || istDuellfinale(*r)) && !r->einzelvortrag); // Vorträge: „Startfolge festlegen …“
     m_wrGruppen->setVisible(ermittlung && !r->wrGruppen.empty());
     m_rueckzug->setVisible(ermittlung);
+    const auto gesperrt = [&](const Meldung &m) { return istGesperrt(*m_k.v, m.starterId); };
+    m_sperren->setVisible(!std::all_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
+    m_entsperren->setVisible(std::any_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0); // erst ab der zweiten Runde, nicht bei absoluter Wertung
     m_ausfallPaar->setVisible(wertung);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
@@ -4162,13 +4175,17 @@ void AblaufSeite::fuelleRundenermittlung()
                                                                     "die nächstplatzierten ausgeschiedenen Paare an; der "
                                                                     "Turnierleiter entscheidet.")));
     QStringList zurueck;
+    bool rueckzuege = false; // eine Sperre endet nur mit „Sperre aufheben …“
     for (const Rundenausfall &a : r->ausfaelle)
-        if (a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation) {
+        if (a.sperre) {
+            zurueck << tr("✓ Nr. %1 vorläufig gesperrt, tritt nicht an").arg(a.startnummer);
+        } else if (a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation) {
+            rueckzuege = true;
             const auto n = std::find_if(r->nachgerueckt.begin(), r->nachgerueckt.end(), [&](const Nachruecker &x) { return x.fuer == a.startnummer; });
             zurueck << (n != r->nachgerueckt.end() ? tr("✓ Nr. %1 zurückgezogen, Nr. %2 rückt nach").arg(a.startnummer).arg(n->startnummer)
                                                    : tr("✓ Nr. %1 zurückgezogen").arg(a.startnummer));
         }
-    m_rueckzugWeg->setVisible(!zurueck.isEmpty());
+    m_rueckzugWeg->setVisible(rueckzuege);
     bool vonHand = false;
     for (const Nachruecker &n : r->nachgerueckt)
         if (n.fuer == 0) {
@@ -4677,6 +4694,37 @@ void AblaufSeite::rueckzugDialog()
     if (!fuehreAus(d) || paar->currentIndex() < 0)
         return;
     zieheZurueck(paar->currentData().toInt(), entsch->isChecked(), ruecktNach && nach->isChecked() ? kandidaten.front() : 0);
+}
+
+void AblaufSeite::sperreDialog(bool aufheben, int startnummer)
+{
+    const Turnier *t = turnier();
+    if (!t)
+        return;
+    std::vector<std::pair<int, int>> wahl; // Startnummer, Starter
+    for (const Meldung &m : t->meldungen)
+        if (istGesperrt(*m_k.v, m.starterId) == aufheben && (startnummer == 0 || m.startnummer == startnummer))
+            wahl.push_back({m.startnummer, m.starterId});
+    std::sort(wahl.begin(), wahl.end());
+    if (wahl.empty())
+        return;
+    std::size_t i = 0;
+    if (startnummer == 0 && (!aufheben || wahl.size() > 1)) {
+        QStringList namen;
+        for (const auto &[nr, id] : wahl) {
+            const Starter *s = findeStarter(*m_k.v, id);
+            namen << QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString());
+        }
+        bool ok = false;
+        const QString wer = QInputDialog::getItem(this, aufheben ? tr("Sperre aufheben") : tr("Vorläufig sperren"),
+                                                  starterText(*m_k.v, *t, tr("Paar")), namen, 0, false, &ok);
+        const qsizetype z = namen.indexOf(wer);
+        if (!ok || z < 0)
+            return;
+        i = static_cast<std::size_t>(z);
+    }
+    if (schalteSperre(this, m_k, wahl[i].second, {m_frage, m_meldung}))
+        aktualisiere();
 }
 
 void AblaufSeite::zieheZurueck(int startnummer, bool entschuldigt, int nachruecker)
@@ -7439,6 +7487,19 @@ bool AblaufSeite::weiter()
     const bool veroeffentlichen = schritt == Ablaufschritt::Qualifikation || schritt == Ablaufschritt::Endrundenergebnis
                                   || schritt == Ablaufschritt::Turnierende;
     const int id = t->id;
+    // Sperren (kern/paarsperre.h), die gesetzt oder aufgehoben wurden, während dieser Rechner das Turnier bearbeitete.
+    if (schritt == Ablaufschritt::Rundenermittlung)
+        if (const Sperrabgleich e = gleicheSperrenAb(*m_k.v, *t, jetzt()); !e.leer()) {
+            geaendert();
+            aktualisiere();
+            QStringList zeilen;
+            for (int nr : e.herausgenommen)
+                zeilen << tr("Nr. %1 ist vorläufig gesperrt und tritt nicht an.").arg(nr);
+            for (int nr : e.wiederDabei)
+                zeilen << tr("Nr. %1 ist nicht mehr gesperrt und tritt wieder an.").arg(nr);
+            meldung(tr("Feld der Runde geändert"), zeilen.join(QLatin1Char('\n')) + QStringLiteral("\n\n") + tr("Bitte die Auslosung prüfen, gedruckte Listen neu drucken und dann noch einmal auf „Weiter“."));
+            return false;
+        }
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
         if (const auto abweichend = abweichendeKlassen(*m_k.v, *t); !abweichend.empty()) {
@@ -7576,6 +7637,8 @@ bool AblaufSeite::weiter()
         vermerke(*t, jetzt(), "Abschluss", satz("Turnier abgeschlossen."));
         break;
     }
+    if (t->ablauf.schritt == Ablaufschritt::Rundenermittlung)
+        gleicheSperrenAb(*m_k.v, *t, jetzt()); // neue Runde: Gesperrte treten nicht an
     geaendert();
     aktualisiere();
     if (veroeffentlichen && m_k.rundeAbgeschlossen)
