@@ -4,7 +4,11 @@
 // öffentlichen Dateien dürfen nichts verraten, auch nicht über die Version.
 #include "feed/feedstand.h"
 
+#include "kern/ajs.h"
+#include "kern/formation.h"
 #include "kern/kombiniert.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
 #include "testregelwerk.h"
 
@@ -226,7 +230,8 @@ private slots:
     void nurAusdruecklichAbgeschlossen();
     void vortragAllein();
     void gemeinsamGetanzt();
-    void wasStufeEinsNichtKann();
+    void formationMitZweiFinals();
+    void absoluteWertung();
     void zustandUndNeuanfang();
     void schreiben();
     void fremderOrdner();
@@ -508,21 +513,167 @@ void TstFeed::gemeinsamGetanzt()
 }
 
 // Formation: nur die Startliste. Runde mit absoluter Wertung: kein Rundendokument.
-void TstFeed::wasStufeEinsNichtKann()
+// Acht Formationen: Vorrunde mit Mehrheit, dann Kleines und Großes Finale. Beide gelten
+// zusammen als offen, auch wenn das Kleine schon gewertet ist.
+void TstFeed::formationMitZweiFinals()
 {
     Veranstaltung v = veranstaltung(8);
-    v.turniere.push_back(v.turniere[0]);
-    Turnier &formation = v.turniere[0], &ajs = v.turniere[1];
-    ajs.id = 9;
-    formation.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
-    formation.runden[0].einzelvortrag = true;
-    formation.wettbewerbsart = "Formation";
-    ajs.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
-    ajs.runden[0].verfahren = Wertungsverfahren::Ajs;
-    formation.ablauf.zustand = ajs.ablauf.zustand = Ablaufzustand::Laeuft;
-    Empfaenger e(FeedZugang::Regie);
-    QCOMPARE(e.hole(v), (QStringList{"t7.entries", "t9.entries", "t9.ranking"}));
-    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+    for (Starter &s : v.starter) {
+        s.art = StarterArt::Team;
+        s.teamname = "Formation " + std::to_string(s.id);
+        s.trainer = "Geheimtrainer";
+    }
+    v.wertungsrichter.clear();
+    Turnier &t = v.turniere[0];
+    t.wettbewerbsart = "Formation";
+    t.turnierform = "LT";
+    t.startgruppe = "Hauptgruppe";
+    t.startklasse = "Regionalliga";
+    t.turnierart = "Latein";
+    t.taenze = {"Vortrag"};
+    t.wertungsrichterIds.clear();
+    for (int i = 1; i <= 6; ++i) {
+        v.wertungsrichter.push_back({i, std::string(1, char('A' + i - 1)), "Geheimrichter", {}, ""});
+        t.wertungsrichterIds.push_back(i);
+    }
+    for (Meldung &m : t.meldungen)
+        m.anwesenheit = Anwesenheit::Anwesend;
+    const Regelwerk &rw = regelnDesTurniers(v, t);
+    std::string f;
+    QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+    loseStartfolge(t, 0, 7, "2027-03-13T10:00:00");
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    const auto kreuze = [&](const std::vector<int> &summen) {
+        for (std::size_t s = 0; s < summen.size(); ++s)
+            for (std::size_t w = 0; w < 6; ++w)
+                t.runden[0].wertungen[0][s][w] = static_cast<int>(w) < summen[s];
+    };
+    const auto zettel = [&](int ri) { t.runden[static_cast<std::size_t>(ri)].erfassteZettel = t.wertungsrichterIds; };
+    Empfaenger saal(FeedZugang::Oeffentlich), regie(FeedZugang::Regie);
+    QCOMPARE(saal.hole(v), (QStringList{"t7.entries", "t7.r1.round", "t7.ranking"}));
+    QCOMPARE(saal.dok("t7.r1.round")["dances"].toArray(), (QJsonArray{QJsonObject{{"name", "Performance"}}}));
+    QCOMPARE(saal.dok("t7.r1.round")["heats"].toArray()[0].toArray().size(), 8); // Startfolge, je Auftritt eine
+    QCOMPARE(saal.dok("t7.r1.round")["round"].toObject()["advance"].toInt(), 5);
+    const QJsonObject eintrag = saal.dok("t7.entries")["entries"].toArray()[0].toObject()["entry"].toObject();
+    QCOMPARE(eintrag["type"].toString(), u"team"_s);
+    QVERIFY(!eintrag.contains("members"));
+
+    kreuze({6, 6, 5, 4, 4, 3, 1, 1});
+    zettel(0);
+    saal.hole(v);
+    QCOMPARE(saal.kopf("t7.r1.round"), u"live 2"_s);
+    QVERIFY2(legeNaechsteRundeAn(t, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+    saal.hole(v);
+    regie.hole(v);
+    QCOMPARE(saal.zeilen("t7.r1.round"), (QStringList{"1: q", "2: q", "3: q", "4: q", "5: q", "6: -", "7: -", "8: -"}));
+    const QJsonArray vor = saal.dok("t7.r1.round")["results"].toArray();
+    QCOMPARE(vor[4].toObject()["next"].toString(), u"t7.r3"_s);
+    QCOMPARE(vor[5].toObject()["next"].toString(), u"t7.r2"_s);
+    QCOMPARE(saal.dok("t7.r2.round")["round"], (QJsonObject{{"name", "B final"}, {"kind", "final"}, {"scoring", "majority"}, {"places", QJsonArray{6, 8}}}));
+    QCOMPARE(saal.dok("t7.r3.round")["round"], (QJsonObject{{"name", "A final"}, {"kind", "final"}, {"scoring", "majority"}, {"places", QJsonArray{1, 5}}}));
+
+    // Kleines Finale gewertet: nur die Regie erfährt davon.
+    t.runden[1].wertungen[0][0][0] = 2;
+    saal.hole(v);
+    QCOMPARE(saal.kopf("t7.r2.round"), u"live 2"_s);
+    t.runden[1].wertungen = {{{2, 2, 2, 2, 1, 1}, {1, 1, 1, 1, 2, 2}, {3, 3, 3, 3, 3, 3}}};
+    zettel(1);
+    QVERIFY(saal.hole(v).isEmpty());
+    QCOMPARE(regie.hole(v), QStringList{"t7.r2.round"});
+    QCOMPARE(regie.dok("t7.r2.round")["status"].toString(), u"unofficial"_s);
+    QCOMPARE(regie.dok("t7.r2.round")["results"].toArray()[0].toObject()["number"].toInt(), 7);
+
+    t.runden[2].wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 2, 2, 2, 2, 2}, {3, 3, 3, 3, 3, 3}, {4, 4, 4, 4, 4, 4}, {5, 5, 5, 5, 5, 5}}};
+    zettel(2);
+    QCOMPARE(saal.hole(v), QStringList{"t7.r3.round"}); // läuft
+    QCOMPARE(saal.kopf("t7.r3.round"), u"live 2"_s);
+    regie.hole(v);
+    const QStringList ende{"1:1-1", "2:2-2", "3:3-3", "4:4-4", "5:5-5", "7:6-6", "6:7-7", "8:8-8"};
+    QCOMPARE(regie.zeilen("t7.ranking"), ende);
+    QVERIFY(!saal.zeilen("t7.ranking").contains(u"7:6-6"_s));
+    t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    QCOMPARE(saal.hole(v), (QStringList{"t7.r2.round", "t7.r3.round", "t7.ranking"})); // die Vorrunde bleibt
+    QCOMPARE(saal.zeilen("t7.ranking"), ende);
+    QCOMPARE(saal.zeilen("t7.r2.round"), (QStringList{"7:6-6", "6:7-7", "8:8-8"}));
+    QVERIFY2(saal.fehler.isEmpty() && regie.fehler.isEmpty(), qPrintable(saal.fehler + regie.fehler));
+}
+
+// Absolute Wertung: Punkte erst mit der Freigabe, nie die Noten der Wertungsrichter.
+void TstFeed::absoluteWertung()
+{
+    Veranstaltung v = veranstaltung(4);
+    Turnier &t = v.turniere[0];
+    const auto ajs = [](Rundenart art, const std::vector<int> &nummern) {
+        Runde r = runde(art, nummern, 0);
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.wertungen.clear();
+        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        r.ajs.toleranz = 100;
+        r.ajs.gruppen = {{1, 2, 3, 4}, {5, 6, 7, 8}};
+        r.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7, 8};
+        r.ajs.tanzarten = {AjsTanzart::Solo, AjsTanzart::Gruppe};
+        return r;
+    };
+    for (int i = 4; i <= 8; ++i)
+        v.wertungsrichter.push_back({i, std::string(1, char('A' + i - 1)), "Geheimrichter", {}, ""});
+    const auto noten = [](Runde &r, int nr, int wert) {
+        for (int tanz = 0; tanz < 2; ++tanz)
+            for (int wr = 1; wr <= 8; ++wr)
+                setzeAjsWertung(r.ajs, tanz, nr, wr, wert, tanz == 0 ? wert : -1);
+    };
+    Empfaenger saal(FeedZugang::Oeffentlich), regie(FeedZugang::Regie);
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    t.runden = {ajs(Rundenart::Vorrunde, {1, 2, 3, 4})};
+    saal.hole(v);
+    regie.hole(v);
+    QCOMPARE(saal.kopf("t7.r1.round"), u"start_list 1"_s);
+    QCOMPARE(saal.dok("t7.r1.round")["round"], (QJsonObject{{"name", "First round"}, {"kind", "recall"}, {"scoring", "absolute"}}));
+    QCOMPARE(saal.dok("t7.r1.round")["dances"].toArray()[0].toObject()["solo"].toBool(), true);
+    QVERIFY(!saal.dok("t7.r1.round")["dances"].toArray()[1].toObject().contains("solo"));
+    noten(t.runden[0], 1, 800);
+    saal.hole(v);
+    QCOMPARE(saal.kopf("t7.r1.round"), u"live 2"_s);
+    noten(t.runden[0], 2, 925);
+    noten(t.runden[0], 3, 700);
+    noten(t.runden[0], 4, 650);
+    const AjsAuswertung probe = werteAjsRunde(t, t.runden[0]);
+    QVERIFY2(probe.auswertbar, probe.fehler.empty() ? "unvollständig" : probe.fehler.front().c_str());
+    QVERIFY(saal.hole(v).isEmpty());
+    QCOMPARE(regie.hole(v), QStringList{"t7.r1.round"});
+    QCOMPARE(regie.zeilen("t7.r1.round"), (QStringList{"2:", "1:", "3:", "4:"}));
+
+    const Runde vorher = t.runden[0];
+    t.runden.push_back(ajs(Rundenart::Endrunde, {1, 2}));
+    saal.hole(v);
+    QCOMPARE(saal.zeilen("t7.r1.round"), (QStringList{"2: q", "1: q", "3:3-3 -", "4:4-4 -"}));
+    const auto gesamt = [&](const Runde &r, std::size_t i) { return werteAjsRunde(t, r).paare[i].gesamt / 1000.0; };
+    const QJsonObject zwei = saal.dok("t7.r1.round")["results"].toArray()[0].toObject();
+    QCOMPARE(zwei["total"].toDouble(), gesamt(vorher, 1));
+    QVERIFY(zwei["total"].toDouble() > 30 && !zwei.contains("dancePoints") && !zwei.contains("marks")); // Punkte, keine Tausendstel
+    QVERIFY(!saal.dok("t7.r1.round").contains("judges"));
+
+    // Finale: 1 gewinnt, 2 gibt nach dem ersten Tanz auf.
+    Runde &fin = t.runden[1];
+    noten(fin, 1, 900);
+    noten(fin, 2, 800);
+    fin.ausfaelle = {ausfall(2, Ausfallart::Verletzung, 1)};
+    saal.hole(v);
+    QCOMPARE(saal.kopf("t7.r2.round"), u"live 2"_s);
+    QVERIFY(!saal.dok("t7.r2.round")["results"].toArray()[0].toObject().contains("total"));
+    regie.hole(v);
+    QCOMPARE(regie.zeilen("t7.ranking").mid(0, 2), (QStringList{"1:1-1", "2:2-2 DNF"}));
+    t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    QCOMPARE(saal.hole(v), (QStringList{"t7.r2.round", "t7.ranking"}));
+    const QJsonArray erg = saal.dok("t7.r2.round")["results"].toArray();
+    QCOMPARE(erg[0].toObject()["total"].toDouble(), gesamt(t.runden[1], 0));
+    QCOMPARE(erg[0].toObject()["dancePoints"].toArray().size(), 2);
+    QCOMPARE(erg[1].toObject()["dancePoints"].toArray().size(), 1);
+    // Vor der Runde zurückgezogen: keine Punkte statt null Punkte.
+    t.runden[1].ausfaelle[0].abTanz = 0;
+    saal.hole(v);
+    const QJsonObject weg = saal.dok("t7.r2.round")["results"].toArray()[1].toObject();
+    QVERIFY(weg["number"].toInt() == 2 && !weg.contains("total") && !weg.contains("dancePoints"));
+    QVERIFY2(saal.fehler.isEmpty() && regie.fehler.isEmpty(), qPrintable(saal.fehler + regie.fehler));
 }
 
 void TstFeed::zustandUndNeuanfang()

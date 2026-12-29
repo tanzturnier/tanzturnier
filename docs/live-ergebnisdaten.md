@@ -1,6 +1,6 @@
 # Live-Ergebnisdaten für Grafik und Medien
 
-Stand: 2026-12-29. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern) und Stufe 1 (Dokumente als Dateien) sind umgesetzt. Absolute Wertung, Formationen und der Versand per HTTPS fehlen noch.
+Stand: 2026-12-29. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern) Stufe 1 (Dokumente als Dateien) und Stufe 2 (absolute Wertung, Formationen) sind umgesetzt. Der Versand per HTTPS fehlt noch.
 
 Fernsehgrafik, Livestream und Medien sollen Startlisten, Rundenergebnisse und Endergebnisse maschinenlesbar bekommen und dabei erkennen, ob ein Stand vorläufig ist, ob er freigegeben ist und ob er einen früheren ersetzt. Vorbild ist der Olympic Data Feed (ODF) des IOC. Übernommen werden seine Grundgedanken, nicht sein Format.
 
@@ -85,7 +85,7 @@ Beispiel einer entschiedenen Vorrunde, auf zwei Paare gekürzt:
 
 `marks` ist nach Tanz und dann nach Wertungsrichter geordnet, wie in `dances` und `judges`. In der Endrunde stehen dort Plätze, `dancePlaces` nennt die Platzziffer je Tanz und `total` ihre Summe. `heats` enthält die Einteilung nach Tanz und Gruppe.
 
-Die Art der Runde steht in `kind`: `recall` ist eine Kreuzrunde, `redance` eine Hoffnungsrunde, `general_look` eine Sichtungsrunde ohne Wertung, dazu kommen `final` und `danceoff`. Bei den letzten beiden nennt `scoring` das Verfahren, bisher immer `skating`. Eine Stichrunde verweist mit `after` auf die Runde, deren Gleichstand sie auflöst.
+Die Art der Runde steht in `kind`: `recall` ist eine Kreuzrunde, `redance` eine Hoffnungsrunde, `general_look` eine Sichtungsrunde ohne Wertung, dazu kommen `final` und `danceoff`. Bei den letzten beiden nennt `scoring` das Verfahren: `skating`, `majority` (Formation nach TSO) oder `absolute`. Eine Stichrunde verweist mit `after` auf die Runde, deren Gleichstand sie auflöst.
 
 Wer sich qualifiziert hat, trägt noch keinen Platz. Wer erst durch die Hoffnungsrunde muss, ist mit `redance` gekennzeichnet. Im `ranking` steht bei Paaren, die noch tanzen, `competing` statt eines Platzes, bei allen anderen mit `lastRound` die letzte getanzte Runde. Geteilte Plätze gibt `rank` mit `rankTo` als Bereich wieder, denn „7.–9.“ ist bei uns der Normalfall und `RankEqual` allein sagt nicht, wie viele Paare sich den Platz teilen. `sort` ist die Reihenfolge der Anzeige, nie ein Platz.
 
@@ -95,9 +95,21 @@ Werden Turniere gemeinsam getanzt, gibt es Dokumente nur für das führende, `co
 
 Namen stehen voll darin. Für Kurzformen sind `entry.nameShort` und `short` je Person vorgesehen, geschrieben werden sie noch nicht.
 
-## Was Stufe 1 nicht enthält
+## Absolute Wertung
 
-Formationen haben nur die Startliste. Runden mit absoluter Wertung fehlen als `round`, ihre Plätze stehen aber im `ranking`. Ausgefallene Turniere haben keine Dokumente. Namen der Wertungsrichter gehen nirgends hinaus, auch wenn die Webseiten sie zeigen.
+Jede Runde mit absoluter Wertung trägt `"scoring": "absolute"`, auch die Vorrunde; `advance` fehlt dort. `total` sind die Punkte mit drei Nachkommastellen nach Abzügen, mehr ist besser. In der Endrunde nennt `dancePoints` sie zusätzlich je Tanz, in Vor- und Zwischenrunden nicht. Wer vor der Runde zurückzieht oder disqualifiziert wird, hat keine Punkte. Einzeln getanzte Tänze sind in `dances` mit `solo` gekennzeichnet.
+
+Noten der Wertungsrichter und Punkte je Komponente gehen in keinem Zugang hinaus, auch nicht an die Regie. Die WDSF erlaubt nur Platz und Punkte (Competition Rules E.8.6.3, Annahme AJS-A6). Die Punkte einer Vor- oder Zwischenrunde erscheinen mit der Folgerunde, wie auf den Webseiten. Die Videoausgabe ist strenger und zeigt sie nur im Finale.
+
+## Formationen
+
+`entry.type` ist `team`, `name` der Name der Formation; Tänzer und Trainer stehen nicht darin. Als Tanz steht `Performance`, `heats` enthält die Startfolge mit einer Formation je Gruppe.
+
+Folgen auf die Vorrunde zwei Finals, entstehen zwei Dokumente mit `kind` `final`, benannt „A final“ und „B final“. `places` nennt den Platzbereich, um den getanzt wird, zum Beispiel `[1, 5]` und `[6, 8]`. In der Vorrunde steht bei jeder Formation in `next`, welches Finale sie tanzt; `qualified` ist nur für das Große Finale wahr. Für die Freigabe gelten beide Finals zusammen als eine offene Runde. Ist das Kleine gewertet, sieht es nur die Regie, und auch sie bekommt die Plätze erst, wenn beide gewertet sind.
+
+## Was nicht enthalten ist
+
+Ausgefallene Turniere haben keine Dokumente. Namen der Wertungsrichter gehen nirgends hinaus, auch wenn die Webseiten sie zeigen.
 
 ## Status und Freigabe
 
@@ -143,9 +155,9 @@ Das eigene Format umgeht die Frage nach Möglichkeit: eigene Feldnamen, eigene G
 
 ## Reihenfolge der Umsetzung
 
-Stufe 0 und Stufe 1 sind erledigt. Stufe 1 liegt in `src/feed`: `feed.*` liest als reine Funktion das Modell, `feedstand.*` führt die Versionen und schreibt die Dateien, `src/app/feedausgabe.*` stößt beides an. `tst_feed` spielt ein Turnier mit Korrektur, Disqualifikation, geteiltem Platz, Stichrunde und Wiederöffnen durch und prüft jedes Dokument gegen das Schema. `tst_feedausgabe` prüft Neustart, verlorenen Zähler, Kopie und die Trennung der Ordner im Dialog. `tests/behave/zertifizierung/ablauf/ergebnisdaten.feature` fährt ein Turnier im echten Hauptfenster und liest die Ordner wie eine Grafik.
+Stufe 0 bis 2 sind erledigt. Der Code liegt in `src/feed`: `feed.*` liest als reine Funktion das Modell, `feedstand.*` führt die Versionen und schreibt die Dateien, `src/app/feedausgabe.*` stößt beides an. `tst_feed` spielt ein Turnier mit Korrektur, Disqualifikation, geteiltem Platz, Stichrunde und Wiederöffnen durch, dazu Formationen mit zwei Finals und die absolute Wertung, und prüft jedes Dokument gegen das Schema. `tst_feedausgabe` prüft Neustart, verlorenen Zähler, Kopie und die Trennung der Ordner im Dialog. `tests/behave/zertifizierung/ablauf/ergebnisdaten.feature` fährt ein Turnier im echten Hauptfenster und liest die Ordner wie eine Grafik.
 
-Absolute Wertung und Formationen mit parallelen Finals folgen als Stufe 2, der HTTPS-Versand mit einem Testempfänger nach dem Muster von `online_testserver` als Stufe 3. Eine Anpassung an ODF oder an das Format des WDSF-Medienteams (Anforderung 44 in `anforderungen-wdsf.md`) käme zuletzt und nur auf Bestellung.
+Der HTTPS-Versand mit einem Testempfänger nach dem Muster von `online_testserver` folgt als Stufe 3. Eine Anpassung an ODF oder an das Format des WDSF-Medienteams (Anforderung 44 in `anforderungen-wdsf.md`) käme zuletzt und nur auf Bestellung.
 
 ## Zu entscheiden
 

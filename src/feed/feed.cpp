@@ -7,6 +7,7 @@
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 #include "kern/testmodus.h"
@@ -72,6 +73,8 @@ QJsonArray tanzliste(const std::vector<std::string> &taenze)
     QJsonArray a;
     for (const std::string &tanz : taenze) {
         std::string en = englischerBegriff(tanz);
+        if (tanz == "Vortrag") // Formation: ein Vortrag statt einzelner Tänze
+            en = "Performance";
         QJsonObject o{{"name", q(en.empty() ? tanz : en)}};
         setze(o, "code", q(englischesTanzkuerzel(tanz)));
         a.append(o);
@@ -115,7 +118,7 @@ bool hatBegonnen(const Runde &r)
 {
     const auto wert = [](const std::vector<int> &l) { return std::any_of(l.begin(), l.end(), [](int w) { return w > 0; }); };
     if (std::any_of(r.istzeiten.begin(), r.istzeiten.end(), [](const Istzeit &i) { return !i.start.empty(); })
-        || !r.beendet.empty() || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty() || !r.zettelsummen.empty() || wert(r.kreuzsummen))
+        || !r.beendet.empty() || !r.ajs.wertungen.empty() || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty() || !r.zettelsummen.empty() || wert(r.kreuzsummen))
         return true;
     for (const auto &tanz : r.wertungen)
         if (std::any_of(tanz.begin(), tanz.end(), wert))
@@ -142,13 +145,10 @@ public:
     std::vector<FeedDokument> dokumente() const
     {
         std::vector<FeedDokument> l{startliste()};
-        const bool formation = std::any_of(t_.runden.begin(), t_.runden.end(), [](const Runde &r) { return !r.wrGruppen.empty() || !r.gebiete.empty(); })
-            || starterartDesTurniers(t_, regeln_) == StarterArt::Team;
-        if (formation || t_.runden.empty())
+        if (t_.runden.empty())
             return l;
         for (int ri = 0; ri < static_cast<int>(t_.runden.size()); ++ri)
-            if (!istAjsRunde(t_.runden[static_cast<std::size_t>(ri)]))
-                l.push_back(runde(ri));
+            l.push_back(runde(ri));
         for (std::size_t i = 0; i < t_.stichrunden.size(); ++i)
             if (stichrundeZeigen(t_.stichrunden[i]))
                 l.push_back(stichrunde(static_cast<int>(i)));
@@ -247,6 +247,20 @@ private:
             z["marks"] = wertungen(w, i);
     }
 
+    // Punkte eines Paares, je Tanz nur im Finale. Nicht gewertete Tänze fehlen am Ende.
+    static void setzePunkte(QJsonObject &z, const AjsAuswertung &a, std::size_t i, bool finale)
+    {
+        if (i >= a.paare.size() || a.paare[i].letzter)
+            return;
+        const AjsPaarergebnis &p = a.paare[i];
+        z["total"] = p.gesamt / 1000.0;
+        QJsonArray taenze;
+        for (std::size_t d = 0; finale && d < p.taenze.size() && (p.gewertetBis < 0 || static_cast<int>(d) < p.gewertetBis); ++d)
+            taenze.append(p.taenze[d].summe / 1000.0);
+        if (!taenze.isEmpty())
+            z["dancePoints"] = taenze;
+    }
+
     bool istHoffnung(int ri) const
     {
         return istHoffnungsrunde(t_, ri)
@@ -254,13 +268,27 @@ private:
                 && folgerundeOhneBeste(t_, ri - 1));
     }
 
+    static const char *wertung(const Runde &r) { return istAjsRunde(r) ? "absolute" : auswertungskennung(r) == kMajoritaet ? "majority" : "skating"; }
+
+    // Großes und Kleines Finale: Index des anderen, -1 = keines.
+    int anderesFinale(int ri) const
+    {
+        for (int i = 0; i < static_cast<int>(t_.runden.size()); ++i)
+            if (i != ri && istPlatzierungsrunde(t_.runden[static_cast<std::size_t>(i)]) && istPlatzierungsrunde(t_.runden[static_cast<std::size_t>(ri)]))
+                return i;
+        return -1;
+    }
+
     FeedDokument runde(int ri) const
     {
         const Runde &r = t_.runden[static_cast<std::size_t>(ri)];
-        const bool finale = istPlatzierungsrunde(r), sichtung = istGeneralLook(r);
+        // Absolute Wertung: Punkte, nie die Noten der Wertungsrichter (WDSF CR E.8.6.3).
+        const bool ajs = istAjsRunde(r);
+        const bool finale = istPlatzierungsrunde(r), sichtung = !ajs && istGeneralLook(r);
         const Endrundenauswertung e = finale ? werteEndrundeImTurnier(t_, r) : Endrundenauswertung();
         const bool frei = rundeFreigegeben(t_, frei_, ri) && (!finale || e.auswertbar);
-        const bool gewertet = finale ? e.auswertbar : !sichtung && kreuzrundeUnvollstaendig(t_, r).empty();
+        const AjsAuswertung punkte = ajs ? werteAjsRunde(t_, r) : AjsAuswertung();
+        const bool gewertet = finale ? e.auswertbar : ajs ? punkte.auswertbar : !sichtung && kreuzrundeUnvollstaendig(t_, r).empty();
         const bool zeigen = frei || (regie_ && gewertet);
         FeedDokument d = dokument("round", QStringLiteral(".r%1").arg(ri + 1),
                                   frei                ? QStringLiteral("official")
@@ -269,12 +297,23 @@ private:
                                                       : QStringLiteral("start_list"));
         QJsonObject kopf{{"name", istHoffnung(ri) ? QStringLiteral("Re-dance") : q(rundenNameEnglisch(t_, ri, regeln_))},
                          {"kind", finale ? "final" : sichtung ? "general_look" : istHoffnung(ri) ? "redance" : "recall"}};
-        if (finale)
-            kopf["scoring"] = "skating";
+        if (finale || ajs)
+            kopf["scoring"] = wertung(r);
         else if (!sichtung)
             kopf["advance"] = r.zuQualifizieren;
+        if (const int x = anderesFinale(ri); x >= 0) {
+            const int ab = r.plaetze.ab > 0 ? r.plaetze.ab : static_cast<int>(t_.runden[static_cast<std::size_t>(x)].startnummern.size()) + 1;
+            kopf["places"] = QJsonArray{ab, ab + static_cast<int>(r.startnummern.size()) - 1};
+        }
         d.inhalt["round"] = kopf;
-        d.inhalt["dances"] = tanzliste(effektiveTaenze(t_, r));
+        QJsonArray taenze = tanzliste(effektiveTaenze(t_, r));
+        for (int i = 0; i < taenze.size(); ++i)
+            if (ajs ? istAjsSolotanz(r, i) : istSolotanz(t_, r, i)) {
+                QJsonObject o = taenze[i].toObject();
+                o["solo"] = true;
+                taenze[i] = o;
+            }
+        d.inhalt["dances"] = taenze;
         QJsonArray gruppen;
         for (const auto &tanz : r.auslosung.gruppen) {
             QJsonArray g;
@@ -286,17 +325,22 @@ private:
             d.inhalt["heats"] = gruppen;
 
         // Ohne Kreuze (Import, General Look) steht nur fest, wer weiter ist.
-        const bool werte = zeigen && (finale || kreuzeLiegenVor(r));
-        const bool einzeln = werte && o_.einzelwertungen && (finale || r.eingabeart == Eingabeart::Einzelkreuze);
+        const bool werte = zeigen && (finale || (ajs ? punkte.auswertbar : kreuzeLiegenVor(r)));
+        const bool einzeln = werte && !ajs && o_.einzelwertungen && (finale || r.eingabeart == Eingabeart::Einzelkreuze);
         if (einzeln)
             d.inhalt["judges"] = buchstaben(effektiveWertungsrichter(t_, r));
 
-        const std::vector<int> summen = finale ? std::vector<int>() : kreuzsummenDerRunde(r);
-        const auto kreuze = finale ? std::vector<std::vector<std::vector<int>>>() : effektiveKreuze(r);
+        std::vector<int> summen = finale || ajs ? std::vector<int>() : kreuzsummenDerRunde(r);
+        if (ajs && werte)
+            for (const AjsPaarergebnis &p : punkte.paare)
+                summen.push_back(p.letzter ? 0 : p.gesamt);
+        const auto kreuze = finale || ajs ? std::vector<std::vector<std::vector<int>>>() : effektiveKreuze(r);
         // Weiter ist, wer in einer späteren Runde steht; wer erst durch die Hoffnungsrunde muss, noch nicht.
         const bool weiterBekannt = frei && !finale && ri + 1 < static_cast<int>(t_.runden.size());
         const std::vector<int> weiter = weiterBekannt ? weitergekommene(t_, ri) : std::vector<int>();
         const std::vector<int> hoffnung = weiterBekannt && istHoffnung(ri + 1) ? t_.runden[static_cast<std::size_t>(ri) + 1].startnummern : std::vector<int>();
+        // Nach der Vorrunde einer Formation tanzen alle weiter, im Großen oder im Kleinen Finale.
+        const bool geteilt = weiterBekannt && istPlatzierungsrunde(t_.runden[static_cast<std::size_t>(ri) + 1]) && anderesFinale(ri + 1) >= 0;
         const auto qualifiziert = [&](int nr) { return enthaelt(weiter, nr) && !enthaelt(hoffnung, nr); };
 
         QJsonArray results;
@@ -306,7 +350,10 @@ private:
             if (zeigen) {
                 if (const char *irm = ausfall(r, nr))
                     z["irm"] = irm;
-                if (finale)
+                if (ajs) {
+                    if (werte)
+                        setzePunkte(z, punkte, i, finale);
+                } else if (finale)
                     setzeSkating(z, e.wertungen, e.ergebnis, i);
                 else if (werte) {
                     z["total"] = i < summen.size() ? summen[i] : 0;
@@ -317,6 +364,9 @@ private:
                     z["qualified"] = qualifiziert(nr);
                     if (enthaelt(hoffnung, nr))
                         z["redance"] = true;
+                    for (int x = ri + 1; geteilt && x < static_cast<int>(t_.runden.size()); ++x)
+                        if (enthaelt(t_.runden[static_cast<std::size_t>(x)].startnummern, nr))
+                            z["next"] = QStringLiteral("t%1.r%2").arg(t_.id).arg(x + 1);
                 }
                 // Der Platz aus dem Gesamtstand, damit beide Dokumente dasselbe sagen.
                 if (const Platzbereich *p = platzAusRunde(nr, ri))

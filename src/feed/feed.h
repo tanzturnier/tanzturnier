@@ -43,8 +43,7 @@ struct FeedDokument {
 
 // Alle Dokumente der Veranstaltung, je Turnier entries, rounds, ranking.
 // Ausgefallene Turniere und solche, die in einem anderen mitgetanzt werden,
-// haben keine. Formationen und Runden mit absoluter Wertung folgen in Stufe 2:
-// Formationen haben nur die Startliste, bei absoluter Wertung fehlt die Runde.
+// haben keine. Bei absoluter Wertung stehen nur Punkte darin, keine Noten.
 std::vector<FeedDokument> feedDokumente(const Veranstaltung &v, const FeedOptionen &optionen = {});
 
 } // namespace tz
