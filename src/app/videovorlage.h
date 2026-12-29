@@ -213,6 +213,8 @@ QImage vorlagenbild(const QString &kennung, const Videovorlage *quelle = nullptr
 QString nimmBildAuf(Videovorlage &v, const QString &pfad, QString *fehler = nullptr);
 // Nimmt eine Schriftdatei auf und liefert die Schriftfamilie ("" bei Fehler).
 QString nimmSchriftAuf(Videovorlage &v, const QString &pfad, QString *fehler = nullptr);
+// Dasselbe aus Daten im Speicher (`typ`: "png" oder "jpg", passend zu den Daten).
+QString nimmBildAuf(Videovorlage &v, const QByteArray &daten, const QString &typ, const QImage &bild);
 // Nur Bilder, auf die Stil oder Layouts verweisen.
 void entferneUnbenutzteBilder(Videovorlage &v);
 

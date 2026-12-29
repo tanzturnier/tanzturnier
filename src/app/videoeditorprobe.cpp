@@ -5,7 +5,10 @@
 #include "videoeditor.h"
 
 #include "demo.h"
+#include "grafikordnerdialog.h"
+#include "videosaetze.h"
 
+#include <QComboBox>
 #include <QDir>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -1321,6 +1324,164 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         // Eine zweite Steuerung liest die Vorlagen aus der Veranstaltung.
         VideoSteuerung zweite(v);
         pruefe(zweite.vorlagen().size() == 2 && zweite.vorlagenkennung() == st.vorlagenkennung(), QStringLiteral("Vorlagen nicht aus der Veranstaltung gelesen"));
+    }
+
+    // 5-1. Mitgelieferte Sätze: alle Dateien da, jede Einblendung zeichnet, mit kurzen, langen und vielen Zeilen, ohne Mangel.
+    for (const Videosatz &satz : videosaetze()) {
+        const auto v = videosatz(satz.kennung);
+        pruefe(v && v->name == satz.name && v->kennung == satz.kennung, QStringLiteral("Satz %1 lässt sich nicht laden").arg(satz.kennung));
+        if (!v)
+            continue;
+        pruefe(videosatz(satz.kennung) == v, QStringLiteral("Satz %1 wird mehrmals geladen").arg(satz.kennung));
+        QSet<QString> benutzt;
+        for (const Vorlagenlayout &l : v->layouts)
+            for (const Vorlagenelement &e : l.elemente)
+                if (e.art == Elementart::Bild)
+                    benutzt << e.bild;
+        pruefe(benutzt.size() == v->bilder.size(), QStringLiteral("Satz %1: %2 Bilder, %3 benutzt").arg(satz.kennung).arg(v->bilder.size()).arg(benutzt.size()));
+        pruefe(v->layouts.contains(static_cast<int>(Videobild::Paar)) && v->layouts.contains(static_cast<int>(Videobild::Ergebnis)),
+               QStringLiteral("Satz %1 hat keine Bauchbinde oder kein Ergebnis").arg(satz.kennung));
+        for (const Videobild b : alleVideobilder())
+            for (const auto &[lang, zeilen] : {std::pair(false, 0), std::pair(true, 0), std::pair(false, kVideoZeilenJeSeite)}) {
+                if (zeilen && videoformVon(b) != Videoform::Liste)
+                    continue;
+                const Videoszene s = mitVorlage(videoBeispielszene(b, lang, zeilen), v);
+                const QImage bild = zeichne(s, basis);
+                pruefe(gedeckt(bild) > 500, QStringLiteral("Satz %1, %2: zeichnet nichts").arg(satz.kennung, videobildName(b)));
+                pruefe(vorlagenmaengel(s).isEmpty(), QStringLiteral("Satz %1, %2: %3").arg(satz.kennung, videobildName(b), vorlagenmaengel(s).join(QLatin1Char(' '))));
+                if (!zeilen)
+                    bild.save(QDir(ordner).filePath(QStringLiteral("%1-%2%3.png").arg(satz.kennung.mid(5), videobildKennung(b), lang ? QStringLiteral("-lang") : QString())));
+            }
+    }
+
+    // 5-2. Steuerfenster mit Satz: In der Veranstaltung steht nur die Kennung, je Turnier geht ein anderer.
+    {
+        Veranstaltung v = druckDemo();
+        VideoSteuerung st(v);
+        st.speichereVorlagen = [&](const QList<Videovorlage> &liste, const QString &wahl) { setzeVideovorlagen(v, liste, wahl); };
+        st.speichereTurniervorlage = [&](int t, const QString &k) { v.turniere.at(static_cast<std::size_t>(t)).videovorlage = k.toStdString(); };
+        st.setzeTurnier(0);
+        st.waehle(Videobild::Paar);
+        const QString dtv = QStringLiteral("satz:dtv"), pd = QStringLiteral("satz:wdsf-pd");
+        st.waehleVorlage(dtv);
+        pruefe(v.videovorlage == dtv.toStdString() && v.videovorlagen.empty(), QStringLiteral("Satz landet als Inhalt in der Veranstaltung"));
+        pruefe(gewaehlteVideovorlage(v) == videosatz(dtv) && st.geltendeVorlage() == dtv && st.vorschauBrauchtAlpha(), QStringLiteral("Satz gilt nicht"));
+        VideoSteuerung zweite(v);
+        zweite.setzeTurnier(0);
+        pruefe(zweite.geltendeVorlage() == dtv, QStringLiteral("zweites Fenster kennt den Satz nicht"));
+        st.waehleTurniervorlage(pd);
+        pruefe(st.geltendeVorlage() == pd && st.vorlagenkennung() == dtv, QStringLiteral("Vorlage des Turniers gilt nicht"));
+        zweite.aktualisiere();
+        pruefe(zweite.geltendeVorlage() == pd, QStringLiteral("Vorlage des Turniers kommt am zweiten Fenster nicht an"));
+        if (v.turniere.size() > 1) {
+            st.setzeTurnier(1);
+            pruefe(st.geltendeVorlage() == dtv, QStringLiteral("Vorlage eines Turniers gilt auch für ein anderes"));
+            st.setzeTurnier(0);
+            pruefe(st.geltendeVorlage() == pd, QStringLiteral("Vorlage des Turniers nach dem Zurückwechseln"));
+        }
+        st.resize(1400, 900);
+        for (QTabWidget *reiter : st.findChildren<QTabWidget *>())
+            for (int i = 0; i < reiter->count(); ++i)
+                if (reiter->tabText(i).contains(QStringLiteral("Darstellung")))
+                    reiter->setCurrentIndex(i);
+        if (auto *wahl = st.findChild<QComboBox *>(QStringLiteral("videoturniervorlage"))) {
+            pruefe(wahl->isEnabled() && wahl->currentData().toString() == pd && wahl->count() == 2 + videosaetze().size(), QStringLiteral("Auswahl der Turniervorlage"));
+            wahl->parentWidget()->grab().save(QDir(ordner).filePath(QStringLiteral("steuerfenster-satz.png")));
+        }
+        st.waehleTurniervorlage(QStringLiteral("-"));
+        pruefe(st.geltendeVorlage().isEmpty() && !st.vorschauBrauchtAlpha(), QStringLiteral("Auslieferungszustand für ein Turnier"));
+        st.waehleTurniervorlage(QStringLiteral("satz:gibt-es-nicht"));
+        pruefe(st.geltendeVorlage() == dtv, QStringLiteral("unbekannte Vorlage des Turniers: nicht wie die Veranstaltung"));
+        // Ein Satz einer neueren Fassung: Auslieferungszustand, die Wahl bleibt in der Datei stehen.
+        v.videovorlage = "satz:neuer";
+        VideoSteuerung dritte(v);
+        dritte.speichereVorlagen = st.speichereVorlagen;
+        pruefe(dritte.geltendeVorlage().isEmpty() && dritte.vorlagenkennung() == QLatin1String("satz:neuer"), QStringLiteral("Satz einer neueren Fassung"));
+
+        Turnier t;
+        pruefe(vorgeschlagenerVideosatz(t) == dtv, QStringLiteral("Vorschlag für ein DTV-Turnier"));
+        for (const auto &[form, soll] : {std::pair("WDSF Grand Slam", "satz:wdsf-grandslam"), std::pair("WDSF WM", "satz:wdsf-world-european"),
+                                         std::pair("WDSF KM", "satz:wdsf-world-european"), std::pair("WDSF World Open", "satz:wdsf-open"),
+                                         std::pair("WDSF Pd World Cup", "satz:wdsf-pd")}) {
+            t.turnierform = form;
+            pruefe(vorgeschlagenerVideosatz(t) == QLatin1String(soll), QStringLiteral("Vorschlag für %1: %2").arg(QLatin1String(form), vorgeschlagenerVideosatz(t)));
+        }
+    }
+
+    // 5-3. Editor: Ein Satz ist nur zu sehen, die Kopie lässt sich ändern.
+    {
+        const QString pd = QStringLiteral("satz:wdsf-pd");
+        VideoEditor e({}, pd, basis);
+        e.zeigeEinblendung(Videobild::KissAndCry);
+        pruefe(e.gewaehlt() == pd && e.gezeigt() && !e.aktuell() && !e.layout(), QStringLiteral("Editor: Satz ist änderbar"));
+        e.grab().save(QDir(ordner).filePath(QStringLiteral("vorlageneditor-satz.png")));
+        e.loescheVorlage();
+        pruefe(e.gewaehlt() == pd && e.vorlagen().isEmpty(), QStringLiteral("Editor: Satz gelöscht"));
+        e.kopiereVorlage();
+        pruefe(e.vorlagen().size() == 1 && e.aktuell() && e.layout() && e.aktuell()->bilder == videosatz(pd)->bilder && e.gewaehlt() != pd,
+               QStringLiteral("Editor: Kopie eines Satzes"));
+    }
+
+    // 5-4. Fertige Grafiken aus einem Ordner.
+    {
+        const QString pfad = QDir(ordner).filePath(QStringLiteral("grafiken"));
+        QDir(pfad).removeRecursively();
+        QDir().mkpath(pfad);
+        const auto lege = [&pfad](const QString &name, QSize gr, QRect voll, QColor f) {
+            QImage b(gr, QImage::Format_ARGB32);
+            b.fill(qRgba(200, 0, 0, 1)); // Alpha 1: zu sehen ist davon nichts
+            for (int y = voll.top(); y <= voll.bottom(); ++y)
+                for (int x = voll.left(); x <= voll.right(); ++x)
+                    b.setPixelColor(x, y, f);
+            b.save(pfad + QLatin1Char('/') + name);
+        };
+        lege(QStringLiteral("Couples Lower.png"), {3840, 2160}, {400, 1700, 3000, 240}, QColor(10, 200, 30, 180));
+        lege(QStringLiteral("Hintergrund.png"), {1920, 1080}, {0, 0, 1920, 1080}, QColor(20, 20, 90));
+        lege(QStringLiteral("Ergebnis Zeile.png"), {1500, 72}, {0, 0, 1500, 72}, QColor(200, 200, 200));
+        lege(QStringLiteral("leer.png"), {100, 100}, {0, 0, 0, 0}, Qt::black);
+        const QList<Grafikdatei> dateien = grafikenIn(pfad);
+        pruefe(dateien.size() == 4, QStringLiteral("Ordner: %1 Grafiken").arg(dateien.size()));
+        pruefe(saetzeMitDateinamen(dateien).isEmpty(), QStringLiteral("Ordner passt zu einem Satz"));
+        Videovorlage v;
+        QString grund;
+        pruefe(vorlageAusGrafiken(dateien, v, &grund), QStringLiteral("Ordner nicht eingelesen: %1").arg(grund));
+        const Vorlagenlayout paar = v.layouts.value(static_cast<int>(Videobild::Paar));
+        pruefe(!paar.elemente.isEmpty() && paar.elemente.first().art == Elementart::Bild && paar.elemente.first().feld == QRectF(200, 850, 1500, 120),
+               QStringLiteral("Grafik in doppelter Größe liegt nicht an ihrer Stelle"));
+        const Vorlagenlayout erg = v.layouts.value(static_cast<int>(Videobild::Ergebnis));
+        pruefe(erg.elemente.size() > 2 && erg.elemente.at(0).name == QLatin1String("Hintergrund") && !erg.elemente.at(0).jeZeile && erg.elemente.at(1).jeZeile,
+               QStringLiteral("Liste aus Grafiken: Hintergrund hinten, Balken je Zeile"));
+        pruefe(v.bilder.size() == 3, QStringLiteral("%1 Bilder statt 3").arg(v.bilder.size()));
+        meldeVorlageAn(v);
+        pruefe(vorlagenbild(paar.elemente.first().bild).size() == QSize(3000, 240), QStringLiteral("Rand der Grafik nicht abgeschnitten"));
+        pruefe(!vorlageAusGrafiken({}, v, &grund) && !grund.isEmpty(), QStringLiteral("leerer Ordner angenommen"));
+
+        // Dieselben Dateinamen wie ein mitgelieferter Satz: sein Aufbau, die neuen Bilder.
+        QDir(pfad).removeRecursively();
+        QDir().mkpath(pfad);
+        for (const char *n : {"mainbar.png", "startnr.png", "dance.png", "resultbar2.png", "resultbar3.png"})
+            lege(QString::fromLatin1(n), {400, 200}, {40, 20, 200, 100}, QColor(0, 0, 200));
+        const QList<Grafikdatei> wie = grafikenIn(pfad);
+        pruefe(saetzeMitDateinamen(wie) == QStringList{QStringLiteral("satz:dtv")}, QStringLiteral("Dateinamen des Satzes nicht erkannt"));
+        QStringList fehlt;
+        pruefe(vorlageWieSatz(QStringLiteral("satz:dtv"), wie, v, &fehlt, &grund), QStringLiteral("Aufbau eines Satzes: %1").arg(grund));
+        pruefe(fehlt.size() == 3 && fehlt.contains(QStringLiteral("background.jpg")), QStringLiteral("fehlende Dateien: %1").arg(fehlt.join(QLatin1Char(' '))));
+        const Vorlagenlayout alt = videosatz(QStringLiteral("satz:dtv"))->layouts.value(static_cast<int>(Videobild::Paar));
+        const Vorlagenlayout neu = v.layouts.value(static_cast<int>(Videobild::Paar));
+        pruefe(alt.elemente.size() == neu.elemente.size() && neu.elemente.first().bild != alt.elemente.first().bild
+                   && neu.elemente.last().text == alt.elemente.last().text,
+               QStringLiteral("Aufbau des Satzes nicht übernommen"));
+        // mainbar.png: 3024 Punkte breit auf halbe Größe ab 207/836; das neue Bild füllt dieselbe Breite.
+        const double k = 0.5 * 3024 / 400;
+        const QRectF soll(207 + 40 * k, 836 + 20 * k, 200 * k, 100 * k);
+        const QRectF ist = neu.elemente.first().feld;
+        pruefe(std::abs(ist.x() - soll.x()) < 1 && std::abs(ist.y() - soll.y()) < 1 && std::abs(ist.width() - soll.width()) < 1,
+               QStringLiteral("neues Bild liegt bei %1/%2 statt %3/%4").arg(ist.x()).arg(ist.y()).arg(soll.x()).arg(soll.y()));
+        Grafikordnerdialog d(pfad);
+        Videovorlage x;
+        pruefe(!d.leer() && d.baue(x, nullptr, &grund) && x.layouts == v.layouts, QStringLiteral("Dialog baut etwas anderes"));
+        d.grab().save(QDir(ordner).filePath(QStringLiteral("grafiken-aus-ordner.png")));
+        QDir(pfad).removeRecursively();
     }
 
     // 5a. Zerlegen verrutscht nichts: Bild jeder Bauchbinde vorher und nachher gleich, bis auf Kantenglättung; mit und ohne Logo.
