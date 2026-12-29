@@ -303,6 +303,7 @@ Tanzmaske::Tanzmaske(std::function<Daten()> daten, QWidget *eltern)
     was->setBuddy(m_schnell);
     auto *wie = new QLabel(tr("Nummer und Eingabe: Kreuz setzen, nochmals: zurücknehmen · Eingabe im leeren Feld: Zettel übernehmen"), m_schnellZeile);
     wie->setObjectName(QStringLiteral("hinweis"));
+    wie->setWordWrap(true); // sonst macht die Maske das Turnierfenster zu breit für 1280 Punkte
     sl->addWidget(was);
     sl->addWidget(m_schnell);
     sl->addWidget(wie, 1);

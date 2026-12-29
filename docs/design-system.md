@@ -192,6 +192,11 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Tabellenzeilen mindestens 32 px hoch.
 - Status nie nur über Hintergrundfarbe markieren.
 
+### Fenster und Dialoge
+
+- Nach jeder Änderung des Inhalts ist alles lesbar, ohne dass jemand am Fenster zieht. Dialoge (`QDialog`) wachsen dafür von selbst (`src/app/fenstergroesse.h`), bis zur Höhe des Bildschirms. Lange Dialoge und andere Fenster brauchen `rollbar()` (`src/app/systemfarben.h`). Prüfen lassen: `pruefer-fensterlayout`.
+- Jedes Fenster passt auf 1280 x 720 Punkte (1920 x 1080 bei 150 %). Lange Knopfreihen brechen um (`Umbruchzeile`), gestapelte Seiten liegen in einem `Seitenstapel` (`src/app/umbruchzeile.h`), damit eine verdeckte Seite das Fenster nicht verbreitert.
+
 ### Hinweise und TSO-Begründungen
 
 - Klartext zuerst.
