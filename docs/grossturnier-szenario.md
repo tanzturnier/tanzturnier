@@ -80,14 +80,14 @@ Die Zeiten sind die der gespielten Veranstaltung. Freitag und Sonntag laufen bei
 | S2 | Wertungsrichter meldet sich morgens krank | im Check-in für den Tag abmelden | jedes seiner Turniere warnt vor dem Start mit Namen, die anderen nicht | G2 | erfüllt |
 | S3 | Netz träge | Latenz 0,4 bis 1,2 s je Richtung (von Hand: weit entferntes WLAN) | jede Buchung kommt genau einmal an | G4 | erfüllt |
 | S4 | Netz hängt | Netzstecker des Routers ziehen, nach 30 s wieder ein | Ampel in 10 s rot, Buchung wird abgelehnt statt verschluckt, danach von selbst grün | G4 | erfüllt |
-| S5 | Hauptrechner fällt aus | Netzstecker und Akku weg, dann a) Neustart, b) Ersatzrechner | a) höchstens die letzten Sekunden fehlen, Arbeitsplätze kommen zurück; b) ein Arbeitsplatz übernimmt | G3, G4 | a) erfüllt; b) offen, nur mit gesicherter Datei und Verbinden von Hand |
+| S5 | Hauptrechner fällt aus | Netzstecker und Akku weg, dann a) Neustart, b) Ersatzrechner | a) höchstens die letzten Sekunden fehlen, Arbeitsplätze kommen zurück; b) ein Arbeitsplatz übernimmt | G3, G4 | a) erfüllt; b) offen, nur mit gesicherter Datei und Verbinden von Hand; Plan: `architektur/mehrplatz.md` 16.4 |
 | S6 | Paare treten nicht an | 9 von 194 fehlen, 4 weitere erst nach der Auslosung | Rundenfolge nach den Anwesenden; ausgehängte Gruppen bleiben, wie sie sind | G1 | erfüllt |
 | S7 | Nur vier Tänze in der Vorrunde | Chairperson streicht einen Tanz | Zettel, Digis und Bericht zeigen vier Tänze, die nächste Runde hat wieder fünf oder einen anderen weniger | G1 | offen |
 | S8 | Paar steht in der Tür | gemeldet, nicht auf der Startliste, Bundessportwart erlaubt den Start; a) vor, b) nach der Auslosung | a) tanzt mit; b) das Programm sagt, dass eine Gruppe fehlt; der Bericht nennt, wer entschieden hat | G6 | a) erfüllt; b) offen; Bericht offen |
 | S9 | Digi spinnt | Tablet ausschalten, WLAN aus, doppelt senden, Ersatzgerät nehmen | Zwischenstand bleibt, der Bogen zählt einmal, das alte Gerät ist gesperrt | G5 | erfüllt |
 | S10 | Drucker streikt bei den Urkunden | a) Drucker aus, b) Papier mitten im Auftrag herausnehmen, dann zweiter Drucker | a) Meldung, zweiter Drucker druckt alles; b) nur die fehlenden Plätze nachdrucken | G7 | a) erfüllt; b) nur vor Ort zu prüfen |
 | S11 | Wertungsrichter bricht in der laufenden Runde ab | nach drei von fünf Zetteln ausfallen lassen, Ersatz einsetzen | Wertungen der anderen bleiben, der Bericht nennt beide und wer entschieden hat | G2 | erfüllt |
-| S12 | Drei Protokollteams zugleich | jedes Team öffnet ein Turnier in seinem Saal | jedes führt seins und sieht die anderen | G4 | offen |
+| S12 | Drei Protokollteams zugleich | jedes Team öffnet ein Turnier in seinem Saal | jedes führt seins und sieht die anderen | G4 | offen: Turnierfenster nur am Hauptrechner; Plan: `architektur/mehrplatz.md` 16 |
 
 In den automatischen Szenarien steht eine PDF-Datei für den Drucker: Lässt sie sich nicht schreiben, ist er ausgefallen. Die Digis sprechen dort nur das Netzprotokoll, die Seite auf dem Tablet prüfen die Szenarien der Zertifizierung.
 

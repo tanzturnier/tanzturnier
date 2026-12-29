@@ -1,6 +1,6 @@
 # Mehrplatzbetrieb – Konzept (Detail zu arc42 7.2)
 
-Stand: 2026-12-19. Stufe 1: Konzept und Netzmodul `src/netz` sind gebaut und getestet. Die Verbindung ist mit TLS verschlüsselt (OpenSSL), der Fingerabdruck ist angeheftet. **Stufe 2a gebaut (2026-12-20):** Finden und Verbinden in der Oberfläche, Arbeitsplatz nur Ansicht (Abschnitt 15). Stufe 2b (Bearbeiten vom Arbeitsplatz, Sperren, Hauptrechnerwechsel in der Oberfläche) ist offen.
+Stand: 2026-12-19. Stufe 1: Konzept und Netzmodul `src/netz` sind gebaut und getestet. Die Verbindung ist mit TLS verschlüsselt (OpenSSL), der Fingerabdruck ist angeheftet. **Stufe 2a gebaut (2026-12-20):** Finden und Verbinden in der Oberfläche, Arbeitsplatz nur Ansicht (Abschnitt 15). **Stufe 2b teilweise gebaut (Stand 2026-12-29):** Am Arbeitsplatz gehen Check-in (§5.3), Stammdaten, Flächen, Turnierliste, Turnierseite und Startliste (§7.1), dazu die Prüfliste (§7.2). Offen sind das Turnierfenster am Arbeitsplatz und der Hauptrechnerwechsel in der Oberfläche; der Plan dafür steht in Abschnitt 16 und wartet auf Freigabe.
 
 Kennzeichnung in diesem Dokument:
 
@@ -548,4 +548,76 @@ Entscheidungen [Entwurf]:
 - **Aus** unter `--selbsttest` und mit `TANZTURNIER_KEIN_NETZ=1`.
 - **Folge:** Die Firewall-Abfrage kommt jetzt beim Programmstart.
 
-Bekannte Lücken von 2a: Stand je Arbeitsplatz zeigt der Hauptrechner nicht (gibt `HauptrechnerDienst` nicht heraus); kein „Hauptrechner werden …“; keine Sperren in der Oberfläche; Handprüfung zwischen zwei echten Rechnern steht aus (`docs/mehrplatz-erprobung.md`).
+Bekannte Lücken von 2a: Stand je Arbeitsplatz zeigt der Hauptrechner nicht (gibt `HauptrechnerDienst` nicht heraus); kein „Hauptrechner werden …“ (Plan: Abschnitt 16); Handprüfung zwischen zwei echten Rechnern steht aus (`docs/mehrplatz-erprobung.md`).
+
+---
+
+## 16 Stufe 2b, Rest: Turnier am Arbeitsplatz führen, Hauptrechnerwechsel [Entwurf 2026-12-29, zur Freigabe]
+
+Auftrag: Drei Protokollteams in drei Sälen führen gleichzeitig je ein Turnier derselben Veranstaltung (Großturnier-Szenario S12). Fällt der Hauptrechner aus, übernimmt ein Arbeitsplatz (S5 b). Von diesem Abschnitt ist noch nichts gebaut.
+
+### 16.1 Ausgangslage
+
+| Baustein | Stand |
+|---|---|
+| Sperre `turnier:<id>`, Auftrag mit ganzem Turnier, Prüfung am Hauptrechner, Sicherung bei Ablehnung | gebaut und getestet (`Netzbetrieb`, `tst_netzbetrieb`), von Turnierseite und Startliste benutzt |
+| Turnierfenster fordert die Sperre an, zeigt „Nur Ansicht“ und „Bearbeiten übernehmen“, gibt beim Schließen frei | gebaut, bisher nur am Hauptrechner erreichbar |
+| Turnierfenster am Arbeitsplatz | gesperrt: `Hauptfenster::oeffneTurnierfenster` bricht bei `m_nurAnsicht` ab, `netzselbsttest.cpp` prüft das so |
+| Eingaben am Arbeitsplatz | `Hauptfenster::bearbeitet` lässt sie nur zu, wenn die offene **Seite** gehalten wird. Eine Eingabe aus einem Turnierfenster würde heute zurückgesetzt |
+| Eingehender Netzstand am Arbeitsplatz | `uebernehmeNetzstand` schützt nur die gehaltene Seite, sonst wird das ganze Modell ersetzt |
+| Weiterarbeiten ohne Netz | die Sperre verfällt nach 30 s (`sperreVerfaelltAbMs`), der Ausgang liegt nur im Speicher |
+| Ernennen und Zurücktreten | im Netzmodul gebaut und getestet (`Knoten::ernennen`, `zuruecktreten`), `Netzbetrieb` und Oberfläche kennen beides nicht |
+
+Das Aufheben des Abbruchs in `oeffneTurnierfenster` allein genügt also nicht: Das Fenster ginge auf, und die Eingaben gingen verloren.
+
+### 16.2 Etappe 1: Turnier sperren und am Arbeitsplatz bearbeiten
+
+1. **Öffnen**: Das Turnierfenster öffnet am Arbeitsplatz auf denselben Wegen wie am Hauptrechner und fordert `turnier:<id>` an. Ist das Turnier frei, wird es bearbeitbar. Hält es ein anderer, öffnet es als „Nur Ansicht“ mit dem Rechnernamen und folgt dessen Stand. Bis die Antwort da ist, nimmt es keine Eingabe an.
+2. **Mehrere Fenster**: Ein Arbeitsplatz kann mehrere Turniere zugleich halten, je Fenster eine Sperre. Turnierseite und Fenster desselben Turniers am selben Rechner teilen sich die Sperre; sie fällt erst, wenn beide zu sind.
+3. **Eingaben**: `bearbeitet()` entscheidet je Turnier statt je Seite. Erlaubt ist, was über Seite oder Fenster gehalten wird; alles andere wird wie bisher zurückgesetzt. Gesendet wird über den vorhandenen Weg (`turnierBearbeitet`, ganzes Turnier, 300 ms gebündelt).
+4. **Eingehender Stand**: `uebernehmeNetzstand` behält die gehaltenen Turniere und ersetzt den Rest. Das bearbeitete Fenster wird nicht neu aufgebaut, sonst springt beim Erfassen der Cursor. Fenster fremder Turniere laden nach.
+5. **Was das Turnier verlässt**: Ein Auftrag trägt nur das eine Turnier. Kombinieren und Lösen, neue Wertungsrichter und einheitliche Startnummern sind am Arbeitsplatz schon abgefangen. „Paar nachmelden …“ im Reiter „Check-in“ des Turnierfensters ist es **nicht**: `AblaufSeite::nachmeldeDialog` legt einen neuen Starter in der zentralen Liste an, der beim Hauptrechner nie ankäme. Am Arbeitsplatz muss der Knopf den Buchungsweg des Check-ins nehmen (§5.3). Alle übrigen Schreibzugriffe des Turnierfensters werden vor dem Bau auf denselben Fall durchgesehen.
+6. **Sicherung vor dem Ersetzen einer Runde**: Am Arbeitsplatz gibt es keine Datei. Die Sicherung legt der Hauptrechner an, bevor er einen Auftrag übernimmt, der eine gewertete Runde entfernt.
+7. **Digis (E2)**: Tablets sprechen mit dem Rechner, an dem ihr Turnier offen ist. Dazu braucht der Arbeitsplatz eine eigene Ablage im Datenordner, die PINs des Turniers und das Digi-Protokoll. Wechselt das Turnier den Rechner, müssen die Tablets neu gekoppelt werden; das steht dann im Fenster.
+8. **Beim Hauptrechner** bleibt, was die ganze Veranstaltung betrifft: Speichern, ESV und WDSF, zentrale Starterliste, Kombinieren.
+
+### 16.3 Etappe 2: Verhalten bei Verbindungsverlust
+
+| Lage | Verhalten |
+|---|---|
+| Verbindung weg, Turnier gehalten | Das Team wertet weiter (V10). Das Fenster zeigt „Ohne Verbindung, n Änderungen nicht übertragen“ |
+| Verbindung weg, Turnier nicht gehalten | Nur Ansicht. „Bearbeiten übernehmen“ wartet auf die Verbindung |
+| Verbindung kommt zurück | Der Arbeitsplatz meldet sich an und sendet den letzten Stand des Turniers. Niemand muss etwas tun |
+| Arbeitsplatz stürzt ohne Netz ab | Der gehaltene Turnierstand liegt bei jeder Eingabe auf der Platte (Datenordner) und wird nach dem Neustart gesendet oder, falls das Turnier inzwischen weitergeführt wurde, in die Prüfliste gestellt |
+| Turnierleitung braucht das Turnier an einem anderen Rechner | „Bearbeitung freigeben …“ am Hauptrechner, mit Warnung und Rechnername. Was der getrennte Rechner danach nachliefert, geht in die Prüfliste (§7.2) und überschreibt nichts |
+| Hauptrechner startet neu | Die Halter fordern ihre Sperren erneut an und senden. Bis dahin hält er die Sperren aus dem letzten Lauf als hängend zurück, damit niemand schneller ist |
+
+Der Verfall der **Turniersperre** nach 30 s entfällt nach diesem Vorschlag, denn er widerspricht V9 und V10: Nach einem Ausfall von einer Minute könnte sonst ein anderer das Turnier nehmen, und die Wertungen des getrennten Teams landeten in der Prüfliste. Für Stammdaten, Flächen und Turnierliste bleibt es bei 30 s.
+
+### 16.4 Etappe 3: „Hauptrechner werden …“
+
+1. **Menü** „Netzwerk → Hauptrechner werden …“, nur am Arbeitsplatz. Der Dialog nennt den bisherigen Hauptrechner, den Zeitpunkt des letzten empfangenen Stands und die Folgen. Ist der alte noch erreichbar, ist eine zweite, ausdrückliche Bestätigung nötig (V3: nur von Hand, nie von selbst).
+2. **Ablauf** in `Netzbetrieb`: ernennen, Amtszeit sichern, den Stand als eigene Datei im Veranstaltungsordner speichern, Modus umschalten, Nur-Ansicht beenden. Offene Turnierfenster und Sperren bleiben. Schlägt das Speichern fehl, findet kein Wechsel statt.
+3. **Die anderen** folgen von selbst (V4), wenn sie die Ankündigung empfangen. Wer per Adresse verbunden ist oder in einem Netz ohne UDP-Rundruf steht, bekommt die Meldung, wohin er sich verbinden muss.
+4. **Der alte Hauptrechner kommt zurück**: Er nimmt nichts an und bietet an, sich als Arbeitsplatz zu verbinden. Hat er abgetrennt weitergearbeitet, werden seine abweichenden Stände vor dem Abzug gesichert und in der Prüfliste angezeigt. Die Übernahmeliste des Netzmoduls ist heute in der Oberfläche unsichtbar.
+5. **Verlust**: Was der alte Hauptrechner in den letzten Sekunden vor dem Ausfall noch nicht verteilt hatte, fehlt am neuen. Der Dialog sagt das.
+
+### 16.5 Nachweis
+
+- `4-netz.feature`, „Drei Protokollteams führen gleichzeitig je ein Turnier“: drei Arbeitsplätze, jeder führt ein eigenes Turnier von der Auslosung bis zum Ergebnis, sieht die anderen und kann sie nicht ändern; am Ende steht alles in der Datei des Hauptrechners. Die Schritte fehlen noch in `steps/schritte.py`. `@offen` fällt erst, wenn das Szenario besteht.
+- `3-rechnerausfall.feature`, „Ein anderer Rechner übernimmt als Hauptrechner“: Auch hier fehlen die Schritte. Der Prüfstand gibt jedem Prozess ein eigenes `Speichernetz`; für das Folgen von selbst braucht er einen gemeinsamen Ankündigungsweg.
+- Neue Szenarien zu 16.3: Kabel zwei Minuten gezogen und weitergewertet; Absturz ohne Netz; Sperre von Hand gelöst, während der andere wertet.
+- `netzselbsttest.cpp`: Die Prüfung „Turnierfenster am Arbeitsplatz gesperrt“ wird durch Öffnen, Halten und Ankommen am Hauptrechner ersetzt.
+- `messungGrosseVeranstaltung` mit drei gleichzeitig schreibenden Arbeitsplätzen, weil der Hauptrechner je Auftrag speichert und verteilt.
+- Danach die Prüfer für Netzstörungen, Protokollführung, Tablets und Datenschutz, dazu die Handprüfung mit echten Rechnern (`docs/mehrplatz-erprobung.md`). Hilfe und Drehbuch werden mit jeder Etappe nachgeführt.
+
+Etappe 1 geht nicht allein an Anwender: Ohne Etappe 2 kostet ein Netzausfall mitten in der Wertung im schlechtesten Fall die Eingaben. Etappe 3 ist davon unabhängig und kann später folgen.
+
+### 16.6 Vor dem Bau zu entscheiden
+
+| Nr | Frage | Vorschlag |
+|---|---|---|
+| E6 | Verfällt die Turniersperre nach 30 s ohne Verbindung (heute), oder löst sie nur die Turnierleitung? | Nur die Turnierleitung, wie V9 |
+| E7 | Dürfen Arbeitsplätze ohne Kopplungscode werten? Heute kommt jedes Gerät im Netz mit diesem Programm hinein und könnte dann Wertungen ändern (Abschnitt 15, „Offener Punkt für Stufe 2b“). | Mitlesen und Check-in wie heute. Beim ersten Turnierfenster eines Rechners fragt der Hauptrechner einmal „‹Rechner› darf Turniere führen?“ und merkt es sich für die Veranstaltung |
+| E5 | Wer darf ernennen und Sperren lösen? Rollen gibt es im Programm nicht. | Jeder am jeweiligen Rechner, mit Bestätigung und Eintrag im Netzprotokoll |
+| E8 | Digis am Arbeitsplatz schon in Etappe 1 oder danach? | Danach als eigene Etappe. Bis dahin werten Teams am Arbeitsplatz von Papier, digital gewertete Turniere bleiben am Hauptrechner |

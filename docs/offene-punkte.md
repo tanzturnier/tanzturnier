@@ -19,8 +19,8 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
 
 - Nachmeldung nach der Auslosung: Das Paar gilt als anwesend, steht aber in keiner Gruppe und auf keinem Zettel. Weder Check-in noch Ablauf weisen darauf hin. Ausweg: im Ablauf zurück zum Check-in und neu auslosen.
 - Die Chairperson kann für eine Runde keinen Tanz weglassen (vier Tänze über 60 Paaren, siehe WDSF unten).
-- An einem Arbeitsplatz lässt sich kein Turnier führen. Drei Protokollteams in drei Sälen können deshalb nicht in einer gemeinsamen Veranstaltung werten. Die Hilfe (`hilfe-turniertag.md`, „Mehrere Rechner“) beschreibt es anders.
-- „Hauptrechner werden …“ fehlt in der Oberfläche (`architektur/mehrplatz.md`). Ausweg: Ersatzrechner öffnet die gesicherte Datei, jeder Arbeitsplatz verbindet sich von Hand neu. War er über den Verbindungstext verbunden, nennt die Meldung am Arbeitsplatz die Kennung des Hauptrechners statt seines Namens.
+- An einem Arbeitsplatz lässt sich kein Turnier führen. Drei Protokollteams in drei Sälen können deshalb nicht in einer gemeinsamen Veranstaltung werten. Ausweg: mehrere Turnierfenster am Hauptrechner oder je Saal eine eigene Veranstaltung; so steht es seit 2026-12-29 in der Hilfe (`hilfe-turniertag.md`, „Mehrere Rechner“). Der Umsetzungsplan (`architektur/mehrplatz.md` 16) wartet auf Freigabe, vorher sind E5 bis E8 zu entscheiden.
+- „Hauptrechner werden …“ fehlt in der Oberfläche; im Netzmodul ist der Wechsel gebaut (Plan: `architektur/mehrplatz.md` 16.4, wartet auf Freigabe). Ausweg: Ersatzrechner öffnet die gesicherte Datei, jeder Arbeitsplatz verbindet sich von Hand neu. War er über den Verbindungstext verbunden, nennt die Meldung am Arbeitsplatz die Kennung des Hauptrechners statt seines Namens.
 - Wer eine Nachmeldung erlaubt hat, fragt der Check-in nicht. Ausweg: von Hand unter „Vorkommnisse“ eintragen.
 
 ## Fachlich offen

@@ -184,9 +184,15 @@ Um eine Veranstaltung an jemand anderen zu schicken, wählen Sie sie auf der Sta
 
 Ein Rechner ist der Hauptrechner und stellt die Veranstaltung bereit, über „Netzwerk → Bereitstellung im Netz …“. Die anderen finden sie mit „Netzwerk → Veranstaltung im Netz suchen …“ und arbeiten als Arbeitsplatz.
 
-Jedes Turnier kann immer nur ein Rechner bearbeiten. Steht im Turnierfenster „Nur Ansicht“, ist es gerade an einem anderen Rechner offen, und der Knopf für den nächsten Schritt ist grau. Schließen Sie das Turnierfenster dort und klicken Sie hier auf „Bearbeiten übernehmen“.
+Turniere führen Sie zurzeit nur am Hauptrechner. Das Turnierfenster mit Auslosung, Wertung, Ergebnis und der Wertung auf Tablets öffnet sich an einem Arbeitsplatz nicht. Laufen mehrere Turniere gleichzeitig, öffnen Sie am Hauptrechner für jedes ein eigenes Turnierfenster. Sollen Protokollteams in mehreren Sälen an eigenen Rechnern werten, braucht jeder Saal eine eigene Veranstaltung mit seinen Turnieren. Startnummern und Check-in sind dann getrennt, legen Sie das also vor dem Turniertag fest.
 
-Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern.
+Am Arbeitsplatz checken Sie Paare ein, nehmen dabei Nachmeldungen auf, kassieren Startgeld und drucken Listen. Auch Veranstaltungsdaten, Flächen, die Turnierliste, die Daten eines Turniers und seine Startliste lassen sich dort ändern. Klicken Sie dazu in die Seite: Solange Sie darauf bleiben, kann kein anderer Rechner sie ändern. Namen und Startnummern, die für alle Turniere gelten, ändern Sie am Hauptrechner.
+
+Steht am Hauptrechner im Turnierfenster „Nur Ansicht“, ändert gerade ein Arbeitsplatz die Daten oder die Startliste dieses Turniers, und der Knopf für den nächsten Schritt ist grau. Verlassen Sie dort die Seite und klicken Sie am Hauptrechner auf „Bearbeiten übernehmen“.
+
+Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. Der Check-in nimmt so lange nichts an. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern. Konnte eine andere Änderung nicht übertragen werden, finden Sie sie am Arbeitsplatz mit einem Klick auf die Netzanzeige unten im Fenster unter „Nicht übertragene Eingaben …“.
+
+Fällt der Hauptrechner aus, starten Sie ihn neu und öffnen die Veranstaltung. Die Arbeitsplätze verbinden sich von selbst wieder. Ein Arbeitsplatz kann zurzeit nicht zum Hauptrechner werden. Damit ein Ersatzrechner einspringen kann, exportieren Sie die Veranstaltung in den Pausen auf einen USB-Stick. Importieren und öffnen Sie sie im Notfall am Ersatzrechner, und verbinden Sie jeden Arbeitsplatz über „Netzwerk → Veranstaltung im Netz suchen …“ neu. Was nach dem letzten Exportieren eingegeben wurde, fehlt dort, und PINs für Tablets geben Sie dort neu frei. Lassen Sie den alten Hauptrechner danach ausgeschaltet.
 
 ## Drucken und Ergebnisse veröffentlichen
 
