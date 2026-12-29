@@ -68,6 +68,7 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - Vorlagen-Sprache für den Export.
 - Paketierung.
 - Builds unter Linux und Windows ungeprüft.
+- Fensterwechsel (2026-12-29) unter Windows ungeprüft: Hauptfenster bei offenem Turnier per Klick, Taskleiste und Alt+Tab nach vorn holen; nach einer Meldung im Turnierfenster bleibt dieses vorn.
 
 ## Nächste Schritte (in dieser Reihenfolge)
 
