@@ -399,6 +399,7 @@ struct Solofinalort {
     std::string ort;                       // „Blackpool“
     std::vector<std::string> formen;
     std::vector<Klassentaenze> folge;      // je Turnierart die Tanzfolge (Feld „ohne“ = Tänze), 2. und 4. solo
+    bool duell = false;                    // Finale als Duell statt mit Solotänzen; dann ohne `folge`
 };
 struct Solofinalregeln {
     bool vorhanden = false;

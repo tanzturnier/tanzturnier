@@ -1,6 +1,6 @@
 # AJS 24: absolute Wertung mit Skating
 
-Stand: 2026-12-29. Vorgabe für WDSF-Turniere ab 1. Januar 2027 (`regelwerk/wdsf-2027.json`, Revision 9). AJS 3.0 (`docs/wdsf-ajs-berechnung.md`) rechnet unverändert und bleibt je Runde wählbar. Formation und Show Dance bleiben bei AJS 3.0.
+Stand: 2026-12-29. Vorgabe für WDSF-Turniere ab 1. Januar 2027 (`regelwerk/wdsf-2027.json`, ab Revision 9). AJS 3.0 (`docs/wdsf-ajs-berechnung.md`) rechnet unverändert und bleibt je Runde wählbar. Formation und Show Dance bleiben bei AJS 3.0.
 
 ## 1 Kurzfassung
 
@@ -143,3 +143,27 @@ Grundlage sind die Anforderung und, wo sie nichts sagt, die Beobachtungen aus Ab
 | 8 | Abzug der Chairperson | gibt es nicht |
 
 Annahmen ohne Beleg: Super Grand Prix wie World Open; World Cup und Continental Cup wie Weltmeisterschaft, aber nur nach Ermessen des Sports Director.
+
+## 7 Duell-Finale (Schanghai)
+
+Die letzte Station der Grand Slams endet nicht mit Solo- und Gruppentänzen, sondern mit Duellen.
+
+| Quelle | Was sie belegt |
+|---|---|
+| Competition Rules 2026 und 2027, E.8.2.3 „Dual format“ | Format der letzten Grand-Slam-Station; die Chairperson bereitet den Plan mindestens 30 Minuten vor dem Finale vor. Kein Wort zu Paarung, Heats oder Gruppentänzen. Andere Wettbewerbe dürfen es mit Ankündigung eine Woche vorher nutzen |
+| Overview WDSF Judging Systems 2026 | „Final heats are selected in mode DUEL“, absolute Wertung ab Viertelfinale |
+| WDSF, 13. Juli 2026, Solotänze der Grand Slams | Die Liste der Solotänze gilt nicht für Schanghai |
+| WDSF, 13. Februar 2019, „The Duel format at 2019 WDSF PD Super GrandPrix“ | sechs Paare, zwei zugleich, drei Heats je Tanz, 15 insgesamt; ausgelost, jedes Paar trifft einmal auf jedes andere; Duelle ersetzen Solo- und Gruppentänze |
+| Öffentliche Ergebnisse aus Schanghai 2025 und 2026 | elf Wertungsrichter, je Paar und Tanz zwei Werte (TQ und PS, MM und CP), Plätze 1 bis 6 je Tanz nach Regel 5 bis 8, Summe nach Regel 9. Keine gewonnenen Duelle |
+| Musiklisten aus Schanghai 2024 und 2026 | drei Titel je Tanz |
+| Auskunft aus der Praxis, 29. Dezember 2026 | nur Schanghai, zwei Paare auf der Fläche, gerechnet wie sonst, wohl keine Gruppentänze, AJS 24 |
+
+So ist es gebaut:
+
+- Wählbar unter „Solotänze …“ als „Schanghai (Duell-Finale)“, vorgewählt nach dem Ort der Veranstaltung (Schanghai oder Shanghai). Nur mit absoluter Wertung und genau sechs Paaren, solange nichts erfasst ist.
+- Gelost wird, wer in welchem Tanz auf wen trifft und in welcher Reihenfolge die drei Heats tanzen. Den Plan der Chairperson trägt man über „Auslosung eingeben …“ ein; doppelte Begegnungen und mehr als zwei Paare je Heat lehnt das Programm ab.
+- Gerechnet wird wie ein Finale nur aus Gruppentänzen. Der Gegner spielt für den Platz keine Rolle.
+- Zieht ein Paar vor dem Finale zurück, tanzt sein Gegner in diesem Tanz allein.
+- Zeitplan: drei Heats je Tanz.
+
+Annahmen: Die Beschreibung von 2019 gilt weiter. Die Tanzfolge ist die des Turniers, eine eigene für Schanghai ist nicht veröffentlicht. 2023 standen vier Titel je Tanz in der Musikliste, der Grund ist nicht bekannt. Für fünf oder sieben Finalpaare nennt keine Quelle einen Ablauf.

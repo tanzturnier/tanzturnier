@@ -7126,6 +7126,34 @@ Chairperson’s password:</translation>
         <source>Bei dieser Turnierform, Rundengröße und Fläche tanzen höchstens %1 je Heat (%2).</source>
         <translation>For this type of competition, round size and floor at most %1 dance per heat (%2).</translation>
     </message>
+    <message>
+        <source>Die Duelle sind noch nicht gelost.</source>
+        <translation>The duels have not been drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die Auslosung der Duelle passt nicht zum Starterfeld.</source>
+        <translation>The draw of the duels does not match the starting field.</translation>
+    </message>
+    <message>
+        <source>Ein Duell-Finale gibt es nur mit absoluter Wertung (AJS).</source>
+        <translation>A duel final is only available with the absolute judging system (AJS).</translation>
+    </message>
+    <message>
+        <source>Ein Duell-Finale tanzen genau sechs Paare: Nur dann trifft in fünf Tänzen jedes Paar einmal auf jedes andere.</source>
+        <translation>A duel final is danced by exactly six couples: only then does every couple meet every other couple once in five dances.</translation>
+    </message>
+    <message>
+        <source>Im Duell-Finale gibt es je Tanz höchstens drei Gruppen.</source>
+        <translation>In a duel final there are at most three heats per dance.</translation>
+    </message>
+    <message>
+        <source>Im Duell-Finale tanzen höchstens zwei Paare gleichzeitig.</source>
+        <translation>In a duel final at most two couples dance at the same time.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 und Nr. %2 treffen im Duell-Finale mehr als einmal aufeinander.</source>
+        <translation>No. %1 and No. %2 meet more than once in the duel final.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11903,6 +11931,34 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Noten %1 bis %2, die kleinste Summe gewinnt</source>
         <translation>Marks %1 to %2, the lowest total wins</translation>
+    </message>
+    <message>
+        <source>%1 (Duell-Finale)</source>
+        <translation>%1 (duel final)</translation>
+    </message>
+    <message>
+        <source>Kein Tanz solo und keiner mit allen: Je Tanz tanzen dreimal zwei Paare, jedes Paar trifft einmal auf jedes andere.</source>
+        <translation>No solo dances and no dance with all couples: each dance has three heats of two couples, and every couple meets every other couple once.</translation>
+    </message>
+    <message>
+        <source>Die Duelle sind schon gelost. Die Auslosung entfällt; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The duels have already been drawn. The draw will be discarded; sheets and lists already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Tänze der Runde, Auslosung der Duelle</source>
+        <translation>Dances of the round, draw of the duels</translation>
+    </message>
+    <message>
+        <source>Duell-Finale: Je Tanz tanzen dreimal zwei Paare, jedes Paar trifft einmal auf jedes andere.</source>
+        <translation>Duel final: each dance has three heats of two couples, and every couple meets every other couple once.</translation>
+    </message>
+    <message>
+        <source>Der Grand Slam in %1 endet mit einem Duell-Finale: bitte unter „Solotänze …“ wählen.</source>
+        <translation>The Grand Slam in %1 ends with a duel final: please choose it under “Solo dances …”.</translation>
     </message>
 </context>
 <context>

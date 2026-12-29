@@ -150,8 +150,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 10 (2026-12-29): alle übrigen Wettbewerbsarten der WDSF, Altersgruppen und Turnierformen der
     // Paare, Heats, vier Tänze, Losart, Solotänze der Grand Slams, Sperre fremder Disziplinen
     // (docs/wdsf-wettbewerbsarten-pruefung-2027.md). Bisherige Abläufe rechnen gleich (tst_vergleichslauf).
-    {"wdsf-2027.json", 10, "24987f682dc617fefb7bbd89d22c00cf7f6b5f9293789db4ed02775b13566a40",
-     "f4fda92577842def1378f984c368963b6d7c15f52efe9408d62474a29e72be00"},
+    // Revision 10: 24987f682dc617fefb7bbd89d22c00cf7f6b5f9293789db4ed02775b13566a40 /
+    // Rechengrundlage f4fda92577842def1378f984c368963b6d7c15f52efe9408d62474a29e72be00.
+    // Revision 11 (2026-12-29): Duell-Finale für den Grand Slam in Schanghai, nur auf Wahl; alles andere
+    // unverändert (tst_ajs24::revision10ErgaenztNur, tst_wdsfarten::duellfinale).
+    {"wdsf-2027.json", 11, "60abfe77624141cc8d04782f87a584904026da7d0d8ec8cddff1c14bb06367fb",
+     "5ae0aa6b1aca90a7d49691959174e51903baaba26c173a17572cc294c74b974e"},
 };
 
 } // namespace

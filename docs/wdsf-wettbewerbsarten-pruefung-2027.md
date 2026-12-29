@@ -19,7 +19,7 @@ Der Bericht unten beschreibt den Stand vor der Umsetzung. Mit Revision 10 der Re
 | W7 | behoben: Halbfinale in zwei Heats, Heatgröße nach B.3.5 |
 | W8 | behoben: vier Tänze über 60 Paaren; welcher ausfällt, ist ein Vorschlag |
 | W9 | behoben: eine Auslosung für alle Tänze ab 97 Paaren, außer bei Meisterschaften und Cups |
-| W10 | Solotänze je Ort hinterlegt; das Duell-Finale fehlt weiter |
+| W10 | Solotänze je Ort hinterlegt; das Duell-Finale ist seit Revision 11 wählbar |
 | Caribbean, Stage, Hip Hop Choreography, Folklore, Street, Disco, Smooth | gebaut, teils mit Annahmen |
 | Breaking, Hip Hop Freestyle, Flamenco Duo, Flamenco Solo Triple Dance | nicht gebaut, als offen eingetragen und gesperrt |
 
@@ -106,7 +106,7 @@ Für die Grand Slams wählt man die Solotänze von Hand; `docs/wettbewerbsarten/
 | Stuttgart | S (R) Ch (P) J | LW (WW) T (SF) Q |
 | Rom | R (S) P (Ch) J | T (LW) SF (WW) Q |
 
-Das ist die Liste für 2026; eine für 2027 war nicht zu finden. Das Duell-Finale der letzten Grand-Slam-Station (E.8.2.3) ist nicht umgesetzt, das ist bekannt.
+Das ist die Liste für 2026; eine für 2027 war nicht zu finden. Das Duell-Finale der letzten Grand-Slam-Station (E.8.2.3) war bei der Prüfung nicht umgesetzt.
 
 ## Was stimmt
 

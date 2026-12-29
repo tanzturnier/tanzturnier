@@ -87,6 +87,58 @@ def s(context):
     assert context.fahrt.weiter()["schritt"] == "Endrundenergebnis"
 
 
+@given("ein Grand Slam in {ort} steht im Finale mit {n:d} Paaren")
+def s(context, ort, n):
+    v = modell.veranstaltung(n, richter=11, wdsf=True, turnierform="WDSF Grand Slam", startgruppe="Adult", turnierart="Latein",
+                             taenze=modell.WDSF_TAENZE)
+    v["regelwerk"] = {"wdsf": "2027"}
+    v.setdefault("turnierstaette", {})["ort"] = ort
+    context.programm.lade(v)
+    context.fahrt = modell.Fahrt(context.programm).beginne()
+    assert context.fahrt.runde()["ajs"]["regeln"]["fassung"] == "24"
+
+
+@when("ich den vorgeschlagenen Ablauf unter „Solotänze …“ übernehme")
+def s(context):
+    a = context.programm.tu("solotaenzeVorschlag", turnier=context.T)
+    assert a["ok"], a
+    assert context.fahrt.runde().get("duell") is True, context.fahrt.runde()
+
+
+@then("geht es nicht weiter, weil die Duelle fehlen")
+def s(context):
+    a = context.programm.tu("weiter", turnier=context.T)
+    assert not a["ok"] and "Die Duelle sind noch nicht gelost" in a["gesperrt"], a
+
+
+@when("ich die Duelle auslose")
+def s(context):
+    assert context.programm.tu("lose", turnier=context.T, startwert=4)["ok"]
+
+
+@then("trifft jedes Paar in den fünf Tänzen einmal auf jedes andere")
+def s(context):
+    r = context.fahrt.runde()
+    los = r["auslosung"]["gruppen"]
+    feld = sorted(r["startnummern"])
+    assert len(los) == 5 and all(len(tanz) == 3 and sorted(sum(tanz, [])) == feld for tanz in los), los
+    assert len({tuple(sorted(heat)) for tanz in los for heat in tanz}) == 15, los
+
+
+@then("Auslosung und Wertungsrichterzettel nennen die Duelle")
+def s(context):
+    r = context.fahrt.runde()
+    lauf = turnier(context)["ablauf"]["runde"]
+    a = context.programm.tu("druck", liste="auslosung-gruppen", turnier=context.T, runde=lauf)
+    assert not a["druckfehler"], a["druckfehler"]
+    gedruckt = [[[int(x) for x in z[1].split(", ")] for z in x["zeilen"]] for x in a["abschnitte"]]
+    assert gedruckt == r["auslosung"]["gruppen"], gedruckt
+    z = context.programm.tu("druck", liste="ajs-zettel", turnier=context.T, runde=lauf)
+    assert not z["druckfehler"], z["druckfehler"]
+    heats = " · ".join(" – ".join(str(x) for x in heat) for heat in r["auslosung"]["gruppen"][0])
+    assert len(z["abschnitte"]) == 11 and all(any(heats in h for h in x["hinweise"]) for x in z["abschnitte"]), z["abschnitte"][0]
+
+
 @step("ich die Startfolgen „{a}“ und „{b}“ festlege")
 def s(context, a, b):
     assert context.programm.tu("solofolge", turnier=context.T, folgen=[zahlen(a), zahlen(b)])["ok"]
