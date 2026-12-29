@@ -242,7 +242,7 @@ In den Listen liegt ein Hintergrundbild über dem ganzen Bild, wie in den Beispi
 
 „Video wählen …“ nimmt eine Videodatei. Das Programm spielt sie ohne Ton in Endlosschleife ab, in Vorschau und Sendebild, auf dem Ausgabebildschirm und über NDI, OMT, SDI sowie Key und Fill. Das Video läuft durch, wenn die Einblendung wechselt.
 
-- **Format:** Am besten MP4 mit H.264, 1920 × 1080, 25 oder 50 Bilder je Sekunde. Unter Linux und Windows gehen auch HEVC, VP9 und ProRes, AV1 nicht. Unter macOS geht, was der QuickTime Player abspielt. Ein anderes Seitenverhältnis füllt das Bild, was übersteht, fällt weg.
+- **Format:** Am besten MP4 mit H.264, 1920 × 1080, 25 oder 50 Bilder je Sekunde. 4K nicht nehmen: 3840 × 2160 ruckelte auf einem Rechner mit vier Kernen (rund 20 Bilder je Sekunde). Unter Linux und Windows gehen auch HEVC, VP9 und ProRes, AV1 nicht. Unter macOS geht, was der QuickTime Player abspielt. Ein anderes Seitenverhältnis füllt das Bild, was übersteht, fällt weg.
 - **Schleife:** Damit der Übergang nicht auffällt, müssen erstes und letztes Bild zueinander passen.
 - **Browserquelle:** Sie zeigt weiter das Bild der Vorlage. Sie überträgt nur Unterschiede zum vorigen Bild, und bei einem vollflächigen Video ist jedes Bild ganz neu (etwa 8 MB). Für OBS und vMix mit Video NDI oder OMT nehmen, oder „ohne Bild“ wählen und das Video im Mischer unter die Einblendungen legen. Auch die Bedienseite im Browser zeigt das Bild.
 - **Störung:** Fehlt die Datei oder lässt sie sich nicht abspielen, steht das Bild der Vorlage, und das Steuerfenster meldet es rot.
