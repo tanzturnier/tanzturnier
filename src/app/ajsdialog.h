@@ -104,6 +104,8 @@ private:
     void fuelleGrenzwahl();
     void wertGeaendert(QTableWidgetItem *i);
     void frageAusfall();
+    void redance();            // Gleichstand in der Setzliste (buchstaben@1)
+    int redanceGrenze() const; // so viele der Setzliste tanzen weiter
     void vermerke(const std::string &text);
     QString wrName(int id) const;
 
@@ -133,6 +135,7 @@ private:
     QComboBox *m_kriterien = nullptr;
     QSpinBox *m_kreuze = nullptr;
     QPushButton *m_vorschlag = nullptr;
+    QPushButton *m_redance = nullptr;
     QWidget *m_grenzwahl = nullptr;         // „Gleichstand an der Grenze“ unter dem Zettel
     std::vector<int> m_gewaehlt;            // dort schon angetippte Startnummern
     QTableWidget *m_gruppen = nullptr;

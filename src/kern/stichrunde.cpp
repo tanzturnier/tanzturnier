@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
@@ -50,6 +51,19 @@ bool gleicheKreuze(const Turnier &t, const Stichrunde &s)
     if (s.nachRunde < 0 || s.nachRunde >= static_cast<int>(t.runden.size()) || s.startnummern.empty())
         return false;
     const Runde &r = t.runden[static_cast<std::size_t>(s.nachRunde)];
+    if (istAjsRunde(r)) { // Buchstaben, Zahl der Buchstaben und Punktsumme gleich, ohne den Redance gerechnet
+        const AjsAuswertung e = werteAjs(r.ajs, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()), r.ausfaelle);
+        std::vector<int> gleiche, feld = s.startnummern;
+        const auto erster = std::find_if(e.paare.begin(), e.paare.end(), [&](const AjsPaarergebnis &p) { return p.startnummer == feld.front(); });
+        if (!e.auswertbar || erster == e.paare.end())
+            return false;
+        for (const AjsPaarergebnis &p : e.paare)
+            if (!p.letzter && p.platz.von == erster->platz.von)
+                gleiche.push_back(p.startnummer);
+        std::sort(gleiche.begin(), gleiche.end());
+        std::sort(feld.begin(), feld.end());
+        return gleiche == feld;
+    }
     const std::vector<int> summen = kreuzsummenDerRunde(r);
     std::map<int, int> kreuze;
     for (int nr : aktiveStarter(t, r)) {
@@ -242,7 +256,8 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
     for (const Stichrunde &s : t.stichrunden) {
         if (s.zweck != Stichrundenzweck::PlatzEins)
             continue;
-        if (redanceVorgesehen && stichrundeUeberholt(t, s) && siegerDerStichrundeDisqualifiziert(t, s))
+        // Auch die unentschiedenen davor sind damit erledigt.
+        if (redanceVorgesehen && stichrundeUeberholt(t, s) && siegerNachStichrundeDisqualifiziert(t))
             continue;
         wiederholung = std::max(wiederholung, s.wiederholung + 1);
         alleGewertet = alleGewertet && werteStichrundeImTurnier(t, s, regeln).auswertbar;
@@ -295,12 +310,41 @@ Stichrundenanlass redanceAmSchnitt(const Turnier &t, int ri, int grenze, const R
         return a;
     }
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
-    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || b.implizit || !b.ablauf || erfassungsart(t.runden[static_cast<std::size_t>(ri)]) != Erfassungsart::Kreuze
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || b.implizit || !b.ablauf || t.runden[static_cast<std::size_t>(ri)].begegnungen
+        || (erfassungsart(t.runden[static_cast<std::size_t>(ri)]) != Erfassungsart::Kreuze && !ajsBuchstaben(t.runden[static_cast<std::size_t>(ri)].ajs.regeln))
         || std::none_of(b.ablauf->stichrunde.begin(), b.ablauf->stichrunde.end(), [](const Stichrundenregel &r) { return r.zweck == "schnitt"; })) {
         a.grund = satz("Das Regelwerk sieht hier keinen Redance am Schnitt vor.");
         return a;
     }
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (istAjsRunde(r)) { // Setzliste: jeder Gleichstand bis zur Grenze zählt, denn er entscheidet über die Paarung (TAF E.1.6)
+        const AjsAuswertung e = werteAjsRunde(t, r);
+        for (std::size_t i : e.rangfolge) {
+            const AjsPaarergebnis &p = e.paare[i];
+            if (p.letzter || p.platz.von > grenze)
+                break;
+            if (p.platz.von == p.platz.bis || !a.startnummern.empty())
+                continue;
+            for (const AjsPaarergebnis &x : e.paare)
+                if (!x.letzter && x.platz == p.platz)
+                    a.startnummern.push_back(x.startnummer);
+            const bool schon = std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [&](const Stichrunde &s) {
+                return s.zweck == Stichrundenzweck::Schnitt && s.nachRunde == ri
+                       && std::any_of(s.startnummern.begin(), s.startnummern.end(), [&](int nr) { return std::find(a.startnummern.begin(), a.startnummern.end(), nr) != a.startnummern.end(); });
+            });
+            if (schon) {
+                a.startnummern.clear();
+                continue;
+            }
+            a.platz = p.platz;
+            a.freiePlaetze = std::min(p.platz.bis, grenze) - p.platz.von + 1;
+        }
+        a.moeglich = !a.startnummern.empty();
+        std::sort(a.startnummern.begin(), a.startnummern.end());
+        if (!a.moeglich)
+            a.grund = satz("In der Setzliste steht niemand gleich.");
+        return a;
+    }
     const std::vector<int> grenzen = kreuzgrenzen(t, r);
     const int n = static_cast<int>(aktiveStarter(t, r).size());
     if (grenze < 1 || grenze >= n || std::find(grenzen.begin(), grenzen.end(), grenze) != grenzen.end()) {
@@ -342,6 +386,12 @@ int redanceIndex(const Turnier &t, int ri)
 
 std::map<int, int> reihungNachRedance(const Turnier &t, const Runde &r)
 {
+    if (r.begegnungen) { // Verlierer im K.-o.: Reihenfolge der Setzliste (Annahme TAF-A32)
+        for (std::size_t i = 0; i < t.runden.size(); ++i)
+            if (&t.runden[i] == &r)
+                return setzplaetze(t, static_cast<int>(i));
+        return {};
+    }
     std::map<int, int> rang;
     for (const Stichrunde &s : t.stichrunden) {
         if (s.zweck != Stichrundenzweck::Schnitt || s.nachRunde < 0 || s.nachRunde >= static_cast<int>(t.runden.size())

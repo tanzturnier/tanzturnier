@@ -44,6 +44,7 @@
 #include "kern/sonderfaelle.h"
 #include "kern/startbuch.h"
 #include "kern/startbuchpunkte.h"
+#include "kern/partnerlosung.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
 #include "kern/stichrunde.h"
@@ -1011,6 +1012,11 @@ QWidget *AblaufSeite::baueRundenermittlung()
     lz->addWidget(m_gruppen);
     lz->addWidget(m_losart);
     lz->addWidget(m_losen);
+    m_partnerLosen = knopf(tr("Partner losen"), los);
+    m_partnerLosen->setObjectName(QStringLiteral("partnerLosen"));
+    m_partnerLosen->setToolTip(tr("Lost die Partner für diese Runde in beiden Turnieren zugleich, Leader und Follower, und bildet daraus die Gruppen"));
+    connect(m_partnerLosen, &QPushButton::clicked, this, [this] { losePartnerDerRunde(); });
+    lz->addWidget(m_partnerLosen);
     // Nur Vortragswettbewerbe: von Hand gezogen, sortiert oder umgekehrt zur vorigen Runde.
     m_folge = knopf(tr("Startfolge festlegen …"), los);
     m_folge->setObjectName(QStringLiteral("startfolgeFestlegen"));
@@ -1815,12 +1821,12 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
                 const AjsEintrag *e = ajsWertung(a, tz, nr, id);
                 if (!e)
                     return satz("leer");
-                int bis = 4;
+                int bis = kAjsWerteHoechstens;
                 while (bis > 1 && ajsWert(e, bis - 1) < 0)
                     --bis;
                 std::string l;
                 for (int i = 0; i < bis; ++i)
-                    l += (i ? " / " : "") + (ajsWert(e, i) < 0 ? satz("leer") : ajsWertText(ajsWert(e, i), a.regeln));
+                    l += (i ? " / " : "") + (ajsWert(e, i) < 0 ? satz("leer") : ajsWertText(ajsWert(e, i), a.regeln, i));
                 return l;
             };
             const auto &taenze = effektiveTaenze(*jetzt, lr);
@@ -2835,6 +2841,8 @@ void AblaufSeite::fuelleUnterlagen()
             add(tr("Startfolge: %1").arg(name), static_cast<int>(Liste::AuslosungGruppen), s);
             add(QStringLiteral("%1: %2").arg(kernText(listenName(zettel)), name), static_cast<int>(zettel), s);
         }
+        if (!t->runden[static_cast<std::size_t>(ri)].partner.empty())
+            liste(Liste::Partnerliste, ri);
         if (ri > 0)
             add(starterText(*m_k.v, *t, tr("Ausgeschiedene Paare (vorige Runde)")), static_cast<int>(Liste::AusgeschiedenePaare),
                 ri - 1);
@@ -3911,7 +3919,15 @@ void AblaufSeite::fuelleRundenermittlung()
     if (verbandDesTurniers(*t) == Verband::WDSF)
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
     m_losart->setCurrentIndex(static_cast<int>(losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t))));
-    m_losen->setVisible(losbar);
+    const bool partner = mitPartnerlosung(*t, regeln);
+    if (r->begegnungen || partner) { // Paarungen nach Setzliste bzw. zugeloste Partner bilden die Gruppen
+        m_gruppen->setVisible(false);
+        m_losart->setVisible(false);
+    }
+    m_losen->setVisible(losbar && !r->begegnungen && !partner);
+    m_partnerLosen->setVisible(partner);
+    m_partnerLosen->setText(r->partner.empty() ? tr("Partner losen") : tr("Partner neu losen …"));
+    setzeHauptaktion(m_partnerLosen, partner && r->partner.empty());
     m_folge->setVisible(vortrag || solo);
     m_folge->setToolTip(solo ? tr("Startfolge jedes Solotanzes von Hand eintragen oder ändern")
                              : tr("Von Hand gezogene Startfolge eintragen, nach Startnummern sortieren oder die vorige Runde umkehren"));
@@ -3958,6 +3974,18 @@ void AblaufSeite::fuelleRundenermittlung()
         if (!auslosungPasst(*t, *r))
             los = fehlerText(tr("Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben."));
         los += auslosungHtml(*t, *r);
+    }
+    if (partner) {
+        const int ti = m_k.v->turniere.empty() ? -1 : static_cast<int>(t - m_k.v->turniere.data());
+        const std::string h = partnerlosungHindernis(*m_k.v, ti, t->ablauf.runde, regeln);
+        if (!h.empty())
+            los.prepend(QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped()));
+        else if (r->partner.empty())
+            los.prepend(QStringLiteral("<p>%1</p>").arg(tr("Die Partner sind noch nicht gelost.").toHtmlEscaped()));
+        else if (!partnerlosungPasst(*m_k.v, ti, t->ablauf.runde, regeln))
+            los.prepend(fehlerText(tr("Die Partner passen nicht mehr zu den Antretenden, bitte neu losen.")));
+        else
+            los.prepend(QStringLiteral("<p>%1</p>").arg(tr("Partner gelost. Wer mit wem tanzt, steht in der Liste „Zugeloste Partner“.").toHtmlEscaped()));
     }
     m_losText->setText(los);
     m_losText->setVisible(!los.isEmpty());
@@ -4094,6 +4122,39 @@ bool AblaufSeite::setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze)
     vermerke(*t, jetzt(), "Tanzfolge", satz("%1: Tanzfolge geändert: %2", rundenName(*t, t->ablauf.runde), folge));
     geaendert();
     aktualisiere();
+    return true;
+}
+
+bool AblaufSeite::losePartnerDerRunde()
+{
+    Turnier *t = turnier();
+    if (!t || !runde())
+        return false;
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
+    const int ti = static_cast<int>(t - m_k.v->turniere.data()), ri = t->ablauf.runde;
+    if (const std::string h = partnerlosungHindernis(*m_k.v, ti, ri, regeln); !h.empty()) {
+        meldung(tr("Partner losen"), kernText(h));
+        return false;
+    }
+    const int pi = partnerturnier(*m_k.v, ti, regeln);
+    const auto gewertet = [ri](const Turnier &x) { return ri < static_cast<int>(x.runden.size()) && erfassteWertungen(x.runden[static_cast<std::size_t>(ri)]) > 0; };
+    if (gewertet(*t) || gewertet(m_k.v->turniere[static_cast<std::size_t>(pi)])) {
+        meldung(tr("Partner losen"), tr("Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind."));
+        return false;
+    }
+    if (!runde()->partner.empty()
+        && !frage(tr("Partner neu losen"), tr("Die Partner dieser Runde sind schon gelost. Die bisherige Losung wird in beiden Turnieren ersetzt; gedruckte Listen und Zettel "
+                                             "werden ungültig.\n\nWirklich neu losen?"), tr("Neu losen")))
+        return false;
+    const auto startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    const Ablaufbezug b = ablaufDesTurniers(*t, regeln);
+    const Phase *p = b.ablauf ? b.ablauf->phase(phaseDerRunde(*t, ri)) : nullptr;
+    const int je = p && p->gruppengroesse() > 0 ? p->gruppengroesse() : 6;
+    losePartner(*m_k.v, ti, ri, je, startwert, jetzt(), regeln);
+    geaendert();
+    fuelleRundenermittlung();
+    fuelleUnterlagen();
+    aktualisiereStatus();
     return true;
 }
 
@@ -4779,6 +4840,10 @@ QString AblaufSeite::ajsKopfText(const Veranstaltung &v, const Turnier &t, const
     }
     const auto richter = richterDerRunde(v, t, r);
     const auto &ids = effektiveWertungsrichter(t, r);
+    if (ajsBuchstaben(r.ajs.regeln))
+        return tr("Punkte und Buchstaben, daraus die Setzliste");
+    if (ajsEinstufung(r.ajs.regeln))
+        return tr("Sichtung: Das Ergebnis ist die Klasse");
     if (ajsNotensumme(r.ajs.regeln))
         return tr("Noten %1 bis %2, die kleinste Summe gewinnt").arg(anzeigeZahl(ajsWertText(r.ajs.regeln.wertMin, r.ajs.regeln)), anzeigeZahl(ajsWertText(r.ajs.regeln.wertMax, r.ajs.regeln)));
     QStringList kopf{r.ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r.ajs.toleranz)))

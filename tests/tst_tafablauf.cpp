@@ -476,7 +476,7 @@ private slots:
         const Dokument kreuzzettel = druck(mit(t, 20), Liste::Wertungsrichterzettel, 0);
         for (const QString &s : kreuzzettel.zettel.front().taenze)
             QVERIFY2(!s.contains(QStringLiteral("max.")), qPrintable(s));
-        QCOMPARE(musikangabe(t, t.runden[0], regeln()), std::string("Slow 80–110, Quick 110–136 Schläge/min, je 1:30 min"));
+        QCOMPARE(musikangabe(t, t.runden[0], regeln()), std::string("Slow 80–110, Quick 110–136 Schläge/min, je 1:30 min; auf Wunsch Präsentationsrunde 1:00 min alle zusammen (Quick)"));
     }
 
     // Einzelwertungen bleiben ab Werk ungenannt (F.2.7), im Regie-Feed und auf Wunsch sind sie da.

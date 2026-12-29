@@ -29,6 +29,10 @@ struct AjsKomponentenregel {
     int gruppe = 0;       // Index in AjsRegeln::gruppen: welche WR-Gruppe sie wertet
     int wert = 0;         // im Solotanz: erster (0) oder zweiter (1) Wert des WR; bei "ajs-skating@1" der Index 0..3
     int zusammen = 0;     // nur "ajs-skating@1": bei zwei Kriterien im Gruppentanz zählt sie zum ersten (0) oder zweiten (1)
+    // Beschriftete Stufen statt Zahlen (2026-12-30): Name und Hundertstel, etwa A = 400, X = 50 (TAF E.1.6). Steht eine
+    // Stufe auf 0, darf der Wert fehlen („kein Buchstabe“). Leer = Zahl nach wertMin/wertMax/schritt.
+    std::vector<std::pair<std::string, int>> stufen;
+    int hoechstens = 0;   // nur "einstufung@1" mit Punkten: Höchstwert dieses Kriteriums (Hundertstel), 0 = wertMax
 };
 
 // Wo AJS nach der Fassung gilt: Turnierformen (Kürzel der Regeldatei) und
@@ -82,6 +86,9 @@ struct AjsRegeln {
     bool immerZweiWerte = false;
     // Nur "ajs-skating@1": Eine gerade Zahl von Wertungsrichtern gibt einen Hinweis, keine Sperre.
     bool ungeradeWertungsrichter = false;
+    // nur "einstufung@1" mit Punkten (TAF D.9.2): Klasse und ab wie viel Prozent der möglichen Punkte, beste zuerst.
+    std::vector<std::pair<std::string, int>> klassenAbProzent;
+    int buchstabenJeWr = 0; // nur "buchstaben@1": so oft gibt ein Wertungsrichter A, B, C und D je; Abweichung ist ein Hinweis, 0 = frei
 };
 
 } // namespace tz

@@ -284,6 +284,7 @@ enum class Liste {
                                       // (abweichungslisten.cpp, kern/ajsabweichung.h, 2026-12-29)
     Platzabweichungen,                // Turnier: dasselbe für Endrunden mit Plätzen, vertraulich (kern/platzabweichung.h)
     DigiAbgleich,                     // Turnier: digital abgegebene gegen gültige Wertungen (nur Turnierleitung; digilisten.cpp, braucht Druckauftrag::digi)
+    Partnerliste,                     // Runde: zugeloste Partner je Tanz (Jack & Jill, kern/partnerlosung.h)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };

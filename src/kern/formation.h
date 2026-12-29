@@ -14,6 +14,7 @@
 #include "kern/qualifikation.h"
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -119,6 +120,20 @@ Punkteschnittwahl punkteschnittWahl(const Turnier &t, int rundenIndex, int anzah
 // Runde::folgeNachNummer: nicht gelost, sondern nach Startnummern, in der ersten
 // Runde aufsteigend, danach abwechselnd ab- und aufsteigend (I 17.2, 60.4.1).
 void loseStartfolge(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
+// Paarungen einer K.-o.-Runde (Runde::begegnungen): nach einer Runde mit Setzliste 1–16, 9–8, 5–12, 13–4 usw.
+// (TAF E.1.6), danach die Sieger benachbarter Paarungen. Gleiche Setzplätze reiht das Los (`startwert`).
+void setzeBegegnungen(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
+// Reihenfolge der Setzplätze im Turnierbaum mit 2, 4, 8 oder 16 Plätzen, je zwei bilden eine Paarung.
+std::vector<int> turnierbaum(int plaetze);
+// Setzplatz je Startnummer aus der Runde vor dem K.-o. (geteilte Plätze gleich); leer, wenn es keine gibt.
+std::map<int, int> setzplaetze(const Turnier &t, int rundenIndex);
+// Sieger einer Paarung: mehr als die Hälfte aller Wertungsrichter; wer allein übrig ist, gewinnt. 0 = noch offen.
+int siegerDerBegegnung(const Turnier &t, const Runde &r, const std::vector<int> &paarung);
+// Leer = jede Paarung ist entschieden. Sonst die erste offene.
+std::string offeneBegegnung(const Turnier &t, const Runde &r);
+Schnittanalyse begegnungsschnitte(const Turnier &t, int rundenIndex, const Phase &p);
+// Steht die Folge fest, ohne dass jemand lost (nach Startnummern, Turnierbaum)?
+inline bool folgeStehtFest(const Runde &r) { return r.folgeNachNummer || r.begegnungen; }
 // Wird statt einzelner Tänze ein Vortrag gezeigt (Formation, JMC …)?
 bool istVortragswettbewerb(const Turnier &t);
 // Startfolge ohne Losung durch das Programm: von Hand gezogen, sortiert oder aus der

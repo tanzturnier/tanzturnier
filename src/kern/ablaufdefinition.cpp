@@ -102,14 +102,17 @@ std::deque<Bausteinbeschreibung> &katalog()
         neu({kPunkteschnitt, Facette::Auswahl, true, "kern/formation, punkteschnittVorschlag/-Hindernis (absolute Wertung, WDSF F.7)",
              {P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}}, P{"vorschlagAnteil", Parametertyp::Bruch, 0, 0, {}},
               P{"alleBis", Parametertyp::Zahl, 1, 99, {}}, P{"hoechstens", Parametertyp::Zahl, 1, 99, {}},
-              P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}, P{"vorschlag", Parametertyp::Zahl, 1, 99, {}}},
+              P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}, P{"vorschlag", Parametertyp::Zahl, 1, 99, {}},
+              P{"turnierbaum", Parametertyp::Text, 0, 0, {"zweierpotenz"}}, P{"uebrige", Parametertyp::Zahl, 1, 99, {}}},
              {}});
+        neu({kBegegnung, Facette::Auswahl, true, "kern/formation, begegnungsschnitte (K.-o., TAF E.1.7.4)", {}, {}});
         // Platzierung
         neu({"platz-nach-rangschluessel@1", Facette::Platzierung, true, "ausgeschiedenePaare, setzeGesamtergebnis", {}, {}});
         // Startfolge
         neu({"gruppen-gelost@1", Facette::Startfolge, true, "kern/auslosung", {}, {}});
         neu({kFolgeJeRunde, Facette::Startfolge, true, "kern/formation, loseStartfolge (Gruppen zu je einer Nummer)", {}, {}});
         neu({kFolgeAufAb, Facette::Startfolge, true, "kern/formation, loseStartfolge nach Startnummern (JMC, TSO I 17.2, 60.4.1)", {}, {}});
+        neu({kSetzliste, Facette::Startfolge, true, "kern/formation, setzeBegegnungen", {}, {}});
         // Gleichstand
         neu({"stichrunde-skating@1", Facette::Gleichstand, true, "kern/stichrunde", {}, {}});
         neu({kUntereWr, Facette::Gleichstand, true, "kern/formation, loeseGleichstandMitGruppe (G I 19.3)", {}, {}});
@@ -156,7 +159,7 @@ std::vector<Rundenstaerke> rundenstaerken(const Bausteinbezug &b)
         if (zahlen.size() != 3)
             return {};
         const Rundenstaerke s{zahlen[0], zahlen[1], zahlen[2]};
-        if (s.mindestens < 2 || s.ziel < s.mindestens || s.hoechstens < s.ziel || (!l.empty() && s.mindestens <= l.back().hoechstens))
+        if (s.mindestens < 2 || s.ziel < s.mindestens || s.hoechstens < s.ziel || (!l.empty() && (s.ziel <= l.back().ziel || s.mindestens < l.back().mindestens || s.hoechstens < l.back().hoechstens)))
             return {};
         l.push_back(s);
         p = ende + 1;

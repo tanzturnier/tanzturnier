@@ -168,6 +168,7 @@ public:
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
     void alleAnwesend();
+    bool losePartnerDerRunde(); // Jack & Jill (kern/partnerlosung.h)
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)
     // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).
     bool legeStartfolgeFest(const std::vector<int> &folge, int ri = -1);
@@ -554,6 +555,7 @@ private:
     QGroupBox *m_losGruppe = nullptr;
     QGroupBox *m_losSpaeter = nullptr; // Startfolge des Großen Finales neben der des Kleinen
     QPushButton *m_losenSpaeter = nullptr, *m_folgeSpaeter = nullptr;
+    QPushButton *m_partnerLosen = nullptr;
     QLabel *m_losTextSpaeter = nullptr;
     // Wertung
     QStackedWidget *m_wertungStapel;

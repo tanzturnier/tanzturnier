@@ -82,6 +82,8 @@ inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
 inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMC, TSO I 17.2, 60.4.1
 inline constexpr const char *kKreuzschnitt = "kreuzschnitt@1";       // JMC Solo/Duo, TSO I 60.5
 inline constexpr const char *kRundenstaerke = "rundenstaerke@1";     // angestrebte Rundenstärken mit Spielraum (TAF L.3.2 a)
+inline constexpr const char *kBegegnung = "begegnung@1"; // K.-o.: je Paarung kommt weiter, wer die Majorität aller WR hat (TAF E.1.7.4)
+inline constexpr const char *kSetzliste = "setzliste@1"; // Startfolge: Paarungen nach Setzliste bzw. Turnierbaum
 inline constexpr const char *kUntereWr = "untere-wr@1";
 // Parameter von rundenstaerke@1: angestrebte Größe der nächsten Runde und ihr Spielraum, aufsteigend.
 struct Rundenstaerke {
@@ -425,6 +427,7 @@ struct Artablauf {
     std::string art;              // Name der Wettbewerbsart (Regelwerk::wettbewerbsarten[i].name)
     Teilnehmerangabe teilnehmer;
     std::string bezeichnungStarter;          // "Paar"; leer = wie bisher
+    std::string partner; // Wettbewerbsart der zugelosten Partner (Jack & Jill, kern/partnerlosung.h); leer = keine
     std::string bezeichnungStarterMehrzahl;  // "Paare"
     std::string bezeichnungStarterEnglisch;          // "couple"; leer = deutsches Wort (Schritt 8)
     std::string bezeichnungStarterMehrzahlEnglisch;  // "couples"

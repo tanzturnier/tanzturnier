@@ -169,9 +169,9 @@ private slots:
         QVERIFY(wechsleVerband(v, t, true));
         QCOMPARE(v.regelwerk.taf, std::string("2027"));
         QCOMPARE(t.wettbewerbsart, std::string("Discofox"));
-        QCOMPARE(t.startgruppe, std::string("Junioren"));
+        QCOMPARE(t.startgruppe, std::string("Mini Kids"));
         QCOMPARE(t.startklasse, std::string("C"));
-        QCOMPARE(t.turnierform, std::string("DM"));
+        QCOMPARE(t.turnierform, std::string("RT"));
         QCOMPARE(t.taenze, (std::vector<std::string>{"Slow", "Quick"}));
         QVERIFY(t.rollen.beisitzerIds.empty());
         QCOMPARE(regelnDesTurniers(v, t).verband, std::string("TAF"));

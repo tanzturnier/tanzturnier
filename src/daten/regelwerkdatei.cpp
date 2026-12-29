@@ -362,14 +362,88 @@ void leseNotensumme(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegel
         p.fehl(W + QStringLiteral(".max"), QStringLiteral("kleiner als min"));
 }
 
+// Punkte und Buchstaben (TAF E.1.6) und Einstufung (TAF F.2.8.10): eine WR-Gruppe, Zahlen oder beschriftete Stufen.
+void leseStufenwertung(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
+{
+    const bool buchstaben = ajsBuchstaben(a);
+    if (buchstaben)
+        p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "werte", "buchstabenJeWr", "kommentar"});
+    else
+        p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "werte", "klassenAbProzent", "kommentar"});
+    a.quelle = p.text(o, A, "quelle", false);
+    a.gruppen = {"alle"};
+    a.toleranzen.clear();
+    a.wertungsrichter.clear();
+    a.gruppenGleichGross = false;
+    a.abzug = "keiner";
+    a.immerZweiWerte = true;
+    if (buchstaben && o.contains(QLatin1String("buchstabenJeWr")))
+        a.buchstabenJeWr = p.zahl(o, A, "buchstabenJeWr", 1);
+    const QJsonArray ka = p.liste(o, A, "komponenten");
+    int mitStufen = 0;
+    for (int i = 0; i < ka.size(); ++i) {
+        const QString K = QStringLiteral("%1.komponenten[%2]").arg(A).arg(i);
+        if (!ka[i].isObject()) {
+            p.fehl(K, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject k = ka[i].toObject();
+        p.nurBekannte(k, K, {"kuerzel", "name", "stufen", "hoechstens", "kommentar"});
+        AjsKomponentenregel r;
+        r.kuerzel = p.text(k, K, "kuerzel");
+        r.name = p.text(k, K, "name", false);
+        r.wert = i;
+        if (k.contains(QLatin1String("stufen"))) {
+            const QJsonArray sa = p.liste(k, K, "stufen");
+            for (int j = 0; j < sa.size(); ++j) {
+                const QJsonArray s = sa[j].toArray();
+                if (s.size() != 2 || !s[0].isString() || s[0].toString().isEmpty() || !s[1].isDouble() || s[1].toInt() < 0 || s[1].toInt() != s[1].toDouble())
+                    p.fehl(QStringLiteral("%1.stufen[%2]").arg(K).arg(j), QStringLiteral("[Name, Hundertstel ab 0] erwartet"));
+                else
+                    r.stufen.emplace_back(s[0].toString().toStdString(), s[1].toInt());
+            }
+            mitStufen += !r.stufen.empty();
+        }
+        r.hoechstens = p.zahl(k, K, "hoechstens", 1, 0, false);
+        a.komponenten.push_back(std::move(r));
+    }
+    const QJsonArray ga = o.contains(QLatin1String("klassenAbProzent")) ? p.liste(o, A, "klassenAbProzent") : QJsonArray();
+    for (int i = 0; i < ga.size(); ++i) {
+        const QJsonArray x = ga[i].toArray();
+        const int prozent = x.size() == 2 && x[1].isDouble() ? x[1].toInt(-1) : -1;
+        if (x.size() != 2 || x[0].toString().isEmpty() || prozent < 0 || prozent > 100 || (!a.klassenAbProzent.empty() && prozent >= a.klassenAbProzent.back().second))
+            p.fehl(QStringLiteral("%1.klassenAbProzent[%2]").arg(A).arg(i), QStringLiteral("[Klasse, Prozent] erwartet, beste Klasse zuerst"));
+        else
+            a.klassenAbProzent.emplace_back(x[0].toString().toStdString(), prozent);
+    }
+    const bool mitPunkten = !buchstaben && !a.klassenAbProzent.empty();
+    a.werteJeWrSolo = std::max(1, static_cast<int>(a.komponenten.size()));
+    const bool passt = buchstaben ? mitStufen == 1 && a.komponenten.size() >= 2 && static_cast<int>(a.komponenten.size()) <= kAjsWerteHoechstens
+                      : mitPunkten ? mitStufen == 0 && !a.komponenten.empty() && static_cast<int>(a.komponenten.size()) <= kAjsWerteHoechstens
+                                  : mitStufen == 1 && a.komponenten.size() == 1;
+    if (o.value(QLatin1String("komponenten")).isArray() && !passt)
+        p.fehl(A + QStringLiteral(".komponenten"), buchstaben ? QStringLiteral("eine Komponente mit „stufen“ (die Buchstaben) und ein bis vier mit Punkten erwartet")
+                                                              : QStringLiteral("genau eine Komponente mit „stufen“ (die Klassen) erwartet, mit „klassenAbProzent“ ein bis fünf mit Punkten"));
+    if (!buchstaben && !mitPunkten)
+        return;
+    const QString W = A + QStringLiteral(".werte");
+    const QJsonObject wo = p.objekt(o, A, "werte");
+    p.nurBekannte(wo, W, {"min", "max", "schritt", "kommentar"});
+    a.wertMin = p.zahl(wo, W, "min", 0, 100);
+    a.wertMax = p.zahl(wo, W, "max", 1, 1000);
+    a.schritt = p.zahl(wo, W, "schritt", 1, 100);
+    if (a.wertMax < a.wertMin)
+        p.fehl(W + QStringLiteral(".max"), QStringLiteral("kleiner als min"));
+}
+
 // AJS-Block (eigenständig versioniert, kern/ajsregeln.h). Streng: unbekannte
 // Verfahren, Rundungen, Rückfälle … werden abgelehnt, nie umgedeutet.
 void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
 {
     AjsRegeln v;
     v.verfahren = o.value(QLatin1String("verfahren")).toString().toStdString();
-    const bool skating = ajsMitSkating(v), noten = ajsNotensumme(v);
-    if (!skating && !noten)
+    const bool skating = ajsMitSkating(v), noten = ajsNotensumme(v), stufen = ajsBuchstaben(v) || ajsEinstufung(v);
+    if (!skating && !noten && !stufen)
         p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "gruppen", "werte", "toleranzen", "toleranzVorgabe",
                              "fenster", "rundung", "gleichstand", "abzug", "fehlendeWertung", "wertungsrichter",
                              "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "wettbewerbsarten", "finaleTanzfolge", "immerZweiWerte", "kommentar"});
@@ -392,6 +466,8 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
         return leseAjsMitSkating(p, o, A, a);
     if (noten)
         return leseNotensumme(p, o, A, a);
+    if (stufen)
+        return leseStufenwertung(p, o, A, a);
     const bool vortrag = o.value(QLatin1String("immerZweiWerte")).toBool(); // bis fünf Werte je Vortrag
     a.quelle = p.text(o, A, "quelle", false);
     a.gruppen = p.texte(o, A, "gruppen");
@@ -1290,7 +1366,7 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
         const QJsonObject j = arten[i].toObject();
         if (schema2)
             p.nurBekannte(j, W, {"name", "startgruppen", "startklassen", "turnierarten", "turnierformen", "taenzeJeKlasse",
-                                 "startklassenJeGruppe", "kommentar", "teilnehmer", "bezeichnungen", "ablauf", "ablaufJeForm",
+                                 "startklassenJeGruppe", "kommentar", "teilnehmer", "partner", "bezeichnungen", "ablauf", "ablaufJeForm",
                                  "wertungsrichter", "trickbegrenzung", "esv", "status", "fundstellen", "regeln", "zusammenlegungen",
                                  "fundstellenErsatz", "startbuch"});
         else
@@ -2243,6 +2319,7 @@ void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf
         a.bezeichnungStarterEnglisch = p.text(b, B, "starterEnglisch", false);
         a.bezeichnungStarterMehrzahlEnglisch = p.text(b, B, "starterMehrzahlEnglisch", false);
     }
+    a.partner = p.text(j, W, "partner", false);
     a.ablauf = p.text(j, W, "ablauf", false);
     const QJsonObject jf = p.objekt(j, W, "ablaufJeForm", false);
     for (auto it = jf.begin(); it != jf.end(); ++it) {
@@ -2417,6 +2494,7 @@ bool leseAjsRegeln(const QJsonObject &o, AjsRegeln &a, QStringList *fehler, cons
 
 static QJsonObject ajsMitSkatingJson(const AjsRegeln &a);
 static QJsonObject notensummeJson(const AjsRegeln &a);
+static QJsonObject stufenwertungJson(const AjsRegeln &a);
 
 QJsonObject ajsRegelnJson(const AjsRegeln &a)
 {
@@ -2424,6 +2502,8 @@ QJsonObject ajsRegelnJson(const AjsRegeln &a)
         return ajsMitSkatingJson(a);
     if (ajsNotensumme(a))
         return notensummeJson(a);
+    if (ajsBuchstaben(a) || ajsEinstufung(a))
+        return stufenwertungJson(a);
     auto texte = [](const std::vector<std::string> &l) {
         QJsonArray r;
         for (const auto &s : l)
@@ -2499,6 +2579,36 @@ static QJsonObject notensummeJson(const AjsRegeln &a)
                   {"verfahren", QString::fromStdString(a.verfahren)},
                   {"komponenten", komp},
                   {"werte", QJsonObject{{"min", a.wertMin}, {"max", a.wertMax}, {"schritt", a.schritt}}}};
+    if (!a.quelle.empty())
+        o["quelle"] = QString::fromStdString(a.quelle);
+    return o;
+}
+
+static QJsonObject stufenwertungJson(const AjsRegeln &a)
+{
+    QJsonArray komp;
+    for (const auto &k : a.komponenten) {
+        QJsonObject x{{"kuerzel", QString::fromStdString(k.kuerzel)}, {"name", QString::fromStdString(k.name)}};
+        QJsonArray stufen;
+        for (const auto &[name, wert] : k.stufen)
+            stufen.append(QJsonArray{QString::fromStdString(name), wert});
+        if (!stufen.isEmpty())
+            x["stufen"] = stufen;
+        if (k.hoechstens > 0)
+            x["hoechstens"] = k.hoechstens;
+        komp.append(x);
+    }
+    QJsonObject o{{"fassung", QString::fromStdString(a.fassung)}, {"verfahren", QString::fromStdString(a.verfahren)}, {"komponenten", komp}};
+    QJsonArray klassen;
+    for (const auto &[name, prozent] : a.klassenAbProzent)
+        klassen.append(QJsonArray{QString::fromStdString(name), prozent});
+    if (!klassen.isEmpty())
+        o["klassenAbProzent"] = klassen;
+    if (ajsBuchstaben(a) || !klassen.isEmpty()) {
+        o["werte"] = QJsonObject{{"min", a.wertMin}, {"max", a.wertMax}, {"schritt", a.schritt}};
+        if (a.buchstabenJeWr > 0)
+            o["buchstabenJeWr"] = a.buchstabenJeWr;
+    }
     if (!a.quelle.empty())
         o["quelle"] = QString::fromStdString(a.quelle);
     return o;

@@ -1,12 +1,12 @@
 # TAF: alle Disziplinen und die Regel-Engine
 
-Stand: 2026-12-29. Analyse, nichts davon ist gebaut.
+Stand: 2026-12-30. Gebaut, bis auf die gesperrten Disziplinen in Abschnitt 6. Abschnitt 4 beschreibt, was dafür neu war.
 
 Quelle: TAF-Reglement 2027, Stand 27.08.2026 (Link und Leseweise in `taf-discofox.md`). Gelesen: B, D bis H, K, L.
 
 Frage: Lassen sich alle Wettbewerbe des TAF über dieselbe Regel-Engine abbilden?
 
-**Ergebnis:** Für die meisten Disziplinen ja. Sie nutzen Kreuze, Plätze und Majorität und unterscheiden sich in Angaben, die in die Regeldatei gehören. Zwei Formen brauchen eigene Bausteine: Battles (vier Disziplinen) und Jack & Jill.
+**Ergebnis:** ja, mit einigen neuen Bausteinen. Sie nutzen Kreuze, Plätze und Majorität und unterscheiden sich in Angaben, die in die Regeldatei gehören. Zwei Formen brauchten eigene Bausteine: Battles (vier Disziplinen) und Jack & Jill.
 
 ## 1. Was für alle gilt
 
@@ -27,7 +27,7 @@ Frage: Lassen sich alle Wettbewerbe des TAF über dieselbe Regel-Engine abbilden
 | D: Battles | Breaking (E.1), All Style (E.6), Pure HipHop (E.7), House (E.8) | Punkte und Buchstaben, Setzliste, K.-o.-Baum | eigener Baustein |
 | E: Jack & Jill | Discofox Jack & Jill (F.4) | Leader und Follower getrennt gewertet, Partner gelost | eigener Baustein |
 
-Gruppen und Formationen aus C tanzen meist auf eigene Musik und laufen dann wie B. Inclusive Dance (G.1) folgt der jeweiligen Disziplin. Für Acrobatic Dance, Folklore und Song & Dance wurden keine Ablaufregeln gefunden; K-Pop steht nur in der Liste A.2.
+Gruppen und Formationen aus C tanzen meist auf eigene Musik und laufen dann wie B. Inclusive Dance (G.1) folgt der jeweiligen Disziplin. 
 
 ## 3. Was in die Regeldatei gehört
 
@@ -41,7 +41,7 @@ Gruppen und Formationen aus C tanzen meist auf eigene Musik und laufen dann wie 
 | Gruppengröße auf der Fläche | bis 8 in der Vorrunde, 2 bis 3 im Semifinale, meist allein im Finale (E.5.6.4) |
 | Rundenplan | Musical und ShowOnly: bis 6 direkt Finale, sonst Vorrunde und Finale mit 3 (D.6.7.4, D.10.7.4). Production: ab 4 Startern ebenso (G.2.7.2) |
 
-## 4. Was neu gebaut werden muss
+## 4. Was neu gebaut wurde
 
 1. **Schnitt bei eigener Musik (L.3.2 b).** Kreuzvorgabe und Zahl der Weitergekommenen folgen einer Tabelle mit Spielraum, und nur Starter mit Majorität kommen weiter. `kreuzmehrheit@1` prüft bei einem Vortrag die richtige Schwelle, kennt aber die Tabelle nicht. Nötig ist ein neuer Baustein mit Tabelle als Parameter. Für 9 bis 12 Starter nennt der Text keine Regel.
 2. **Durchgänge je Runde.** Mehrere Auftritte, eine Wertung. Betrifft Startgruppen, Zeitplan, Aushang und Moderation, nicht die Rechnung.
@@ -56,33 +56,48 @@ Gruppen und Formationen aus C tanzen meist auf eigene Musik und laufen dann wie 
    - Dazu Erfassung, Tablet, Baum auf Monitor und Ausdruck.
 6. **Jack & Jill.** Einzelne Meldungen als Leader oder Follower, Partnerauslosung je Tanz, zwei getrennte Ergebnisse. Im Finale tanzt jeder mit jedem. Ist eine Seite in der Unterzahl, tanzt sie mehrfach, gewertet wird nur der erste Durchgang.
 
-## 5. Offene Punkte, vor dem jeweiligen Bau zu klären
+## 5. Annahmen
 
-- Battles: Welche Setzplätze treffen aufeinander? Wer bekommt welche Plätze unter den Verlierern einer Runde? Gibt es bei Solo und Duo ein Battle um Platz 3? Wie viele Buchstaben vergibt jeder Wertungsrichter?
-- Orientalischer Tanz: Die Improvisationsrunde fließt in die Wertung der Vorrunde ein (D.7.5), H.7 verbietet die Übernahme von Ergebnissen. Wie wird das gerechnet?
-- Latin Solo-Style: Starter wählen ihre Tänze frei. Annahme: Jeder Tanz ist ein eigenes Turnier mit eigenem Ergebnis.
-- Jack & Jill: Wie werden die Durchgänge im Finale zu einem Platz je Person?
-- Klassen und Altersklassen vieler Disziplinen stehen im Turnierkalender statt im Reglement. Sie müssen deshalb beim Anlegen frei eingebbar bleiben.
+TAF-A1 bis A19 stehen in `taf-discofox.md`. „IDO“ meint das IDO Rule Book 2024 und das Official's Book (Links dort).
 
-## 6. Aufstieg und Ranglisten
-
-- Startbuch mit Punkten gibt es nur beim Discofox vollständig (F.2.8). Andere Disziplinen steigen nach Platz auf, etwa DiscoDance (E.3.8.6), oder TAF gibt den Aufstieg am Saisonende bekannt, etwa Salsa (F.7.7.11).
-- Die deutsche Rangliste rechnet über mehrere Turniere (B.12). Sie gehört nicht in dieses Programm.
-
-## 7. Reihenfolge
-
-| Stufe | Inhalt | Ergebnis |
+| Nr. | Annahme | Grundlage |
 |---|---|---|
-| 1 | Discofox nach dem Plan in `taf-discofox.md` | erstes vollständiges TAF-Turnier; Unterbau für alle |
-| 2 | Salsa, danach Gruppe B und C mit den Punkten 1 und 2 aus Abschnitt 4 | die meisten Disziplinen |
-| 3 | Kriterienpunkte und Sichtung (Punkte 3 und 4) | Bundesliga-Einteilung, Mindestpunktzahl |
-| 4 | Battles | Breaking, All Style, Pure HipHop, House |
-| 5 | Jack & Jill | Discofox Jack & Jill |
+| TAF-A20 | Bei eigener Musik folgt auf 9 bis 12 Starter in der Runde ein Semifinale. | L.3.2 b regelt nur 7–8 (direkt Finale) und ab 13; auch die IDO lässt die Lücke |
+| TAF-A21 | Eine Präsentationsrunde ist ein Durchgang der Vorrunde ohne eigene Wertung. | K.3 |
+| TAF-A23 | Die Improvisationsrunde im Orientalischen Tanz ist ein Durchgang der Vorrunde. | D.7.5: „fließt in die Wertung der Vorrunde ein“ |
+| TAF-A24 | Tribal Style: Kriterien je höchstens 10 Punkte. | D.7 nennt keine Höchstwerte |
+| TAF-A25 | Ballett Repertoire: höchstens 5 Minuten im Zeitplan. | D.2 nennt keine Dauer |
+| TAF-A26 | Solo-Style: Jeder Tanz ist ein eigenes Turnier mit eigenem Ergebnis. „Ballroom“ sind die fünf Standardtänze. | F.5 |
+| TAF-A27 | Lady Style läuft wie Salsa Solo. | F.7 |
+| TAF-A28 | Inclusive Dance läuft wie ein Vortrag mit Technik, Choreografie und Image. | G.1 verweist auf die jeweilige Disziplin |
+| TAF-A30 | Sichtung: Es gilt die höchste Klasse, für die mehr als die Hälfte der Wertungsrichter ist. Wer eine höhere nennt, stimmt damit auch für die niedrigere. | K.2 und F.2.8.10 nennen keine Rechnung |
+| TAF-A31 | Sichtung Bundesliga: 50 % der möglichen Punkte ergeben die 1. Bundesliga (bei fünf Wertungsrichtern 150 von 300). | D.9.2, D.9.7.8 |
+| TAF-A32 | Wer in derselben K.-o.-Runde ausscheidet, wird nach der Setzliste gereiht. | keine Regel |
+| TAF-A33 | In die K.-o.-Runden kommen 16 ab 18 Startern, 8 ab 10, darunter 4. Die Turnierleitung kann eine andere Zahl wählen. Zwei Starter tanzen gleich das Finale. | E.1.6 nennt nur 16; die Grenzen aus IDO, Breaking |
+| TAF-A34 | Jeder Wertungsrichter vergibt A, B, C und D je viermal bei 16, je zweimal bei 8, je einmal bei 4 und bei Crews. X ist zusätzlich möglich. Eine Abweichung ist ein Hinweis, keine Sperre. | IDO, Breaking |
+| TAF-A35 | „Zahl der Buchstaben“ zählt A bis D, nicht X. | IDO: „C und D ist besser als B“ |
+| TAF-A36 | Die Paarungen bei 8 und 4 folgen der Form des 16er-Baums: 1–8, 5–4, 3–6, 7–2 und 1–4, 3–2. | Schaubild in E.1; die IDO-Tabelle für 8 ist anders beschriftet |
+| TAF-A37 | Bei Solo und Duo tanzen die Verlierer der Halbfinals um Platz 3. | Schaubild in E.1 |
+| TAF-A38 | Fehlt ein Gegner, kommt der andere kampflos weiter. | keine Regel |
+| TAF-A39 | Jack & Jill: Leader und Follower sind zwei Turniere. Je Tanz lost das Programm neue Partner. Tanzt jemand mehrfach, zählt der erste Durchgang. | F.4 |
+| TAF-A40 | Jack & Jill, Finale: Jeder tanzt mit jedem, die Wertungsrichter vergeben danach einen Platz je Person und Tanz. In beiden Finals sollten gleich viele stehen; das Programm erzwingt es nicht. | F.4 nennt keine Rechnung. IDO, Book 3, 3.15.2: gleich viele von beiden Seiten |
+| TAF-A41 | Klassen und Altersklassen, die nur im Turnierkalender stehen, bleiben beim Anlegen frei eingebbar. | B.3, D bis F |
 
-Damit Stufe 1 nicht umgebaut werden muss, gilt schon dort:
+## 6. Was nicht geht
 
-- Die Disziplin ist ein eigenes Merkmal des Turniers. Keine Abfrage setzt „TAF“ mit „Discofox“ gleich.
-- Kriterien, Tänze je Phase, Dauer, Rundenstärken und Klassen stehen in der Regeldatei.
-- Die Hoffnungsrunde wird je Disziplin eingeschaltet; Salsa braucht sie ebenfalls.
-- Das Startbuch hängt an der Disziplin, nicht am Verband.
-- Eine Disziplin erscheint erst in der Auswahl, wenn sie vollständig durchgespielt und geprüft ist.
+Gesperrt: Acrobatic Dance (das Reglement verweist auf die IDO), Folklore/Nationale Tänze und Song & Dance (Verweis auf den DWC), Rueda de Casino (weder Bewertung noch Runden genannt). Sie stehen in der Regeldatei mit Status „offen“, ein Turnier lässt sich nicht beginnen. K-Pop steht nur in der Liste A.2 und fehlt deshalb ganz.
+
+Grenzen, die beim Einsatz wichtig sind:
+
+- Punkte und Buchstaben der Battle-Vorrunde sowie Klassen der Sichtung gehen nur auf Papier und werden von Hand erfasst. Das Wertungsrichter-Tablet zeigt dafür einen Hinweis.
+- Das Ergebnis einer Sichtung überträgt die Turnierleitung selbst in die Turniere der Klassen und ins Startbuch.
+- Punkte der Bundesliga-Sichtung sind nicht zur Veröffentlichung bestimmt (D.9.7.8). Der Ausdruck trägt einen Hinweis.
+- Die deutsche Rangliste rechnet über mehrere Turniere (B.12) und gehört nicht in dieses Programm.
+
+## 7. Aufstieg
+
+Startbuch mit Punkten gibt es nur beim Discofox (F.2.8). Andere Disziplinen steigen nach Platz auf, etwa DiscoDance (E.3.8.6), oder TAF gibt den Aufstieg am Saisonende bekannt, etwa Salsa (F.7.7.11). Beides rechnet das Programm nicht aus. Das Startbuch hängt an der Disziplin, nicht am Verband.
+
+## 8. Prüfung
+
+`tst_tafarten` tanzt jede Disziplin mit 1 bis 110 Startern vom Anlegen bis zum Gesamtergebnis durch. Battles, Sichtung und Partnerlosung werden dort mit von Hand gerechneten Werten geprüft.

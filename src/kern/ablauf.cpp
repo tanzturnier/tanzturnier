@@ -532,7 +532,7 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     normalisiere(t);
     belegeAjsVor(t, 0, regeln);
     halteSchnappschussFest(t, 0, regeln);
-    if (t.runden.front().folgeNachNummer) // steht fest, muss niemand losen (JMC)
+    if (folgeStehtFest(t.runden.front())) // steht fest, muss niemand losen (JMC)
         loseStartfolge(t, 0, 0, {});
     return true;
 }
@@ -756,7 +756,7 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i)
         halteSchnappschussFest(t, i, regeln);
     for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i)
-        if (t.runden[static_cast<std::size_t>(i)].folgeNachNummer)
+        if (folgeStehtFest(t.runden[static_cast<std::size_t>(i)]))
             loseStartfolge(t, i, 0, {});
     return true;
 }
@@ -839,7 +839,7 @@ bool legeHoffnungsrundeAn(Turnier &t, int ri, int direkt, int aufsteiger, const 
     t.runden.push_back(std::move(neu));
     normalisiere(t);
     halteSchnappschussFest(t, ri + 1, regeln);
-    if (t.runden.back().folgeNachNummer)
+    if (folgeStehtFest(t.runden.back()))
         loseStartfolge(t, ri + 1, 0, {});
     return true;
 }
@@ -930,7 +930,7 @@ bool legeFinaleAn(Turnier &t, int ri, int grosses, const Regelwerk &regeln, std:
     normalisiere(t);
     for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i) {
         halteSchnappschussFest(t, i, regeln);
-        if (t.runden[static_cast<size_t>(i)].folgeNachNummer)
+        if (folgeStehtFest(t.runden[static_cast<size_t>(i)]))
             loseStartfolge(t, i, 0, {});
     }
     return true;

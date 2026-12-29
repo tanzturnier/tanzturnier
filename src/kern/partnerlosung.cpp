@@ -1,0 +1,234 @@
+#include "kern/partnerlosung.h"
+#include "kern/satz.h"
+
+#include "kern/ablaufdefinition.h"
+#include "kern/auslosung.h"
+#include "kern/engine.h"
+#include "kern/regelwerk.h"
+#include "kern/verfahren.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+
+#include <algorithm>
+#include <set>
+
+namespace tz {
+namespace {
+
+const std::string &partnerart(const Turnier &t, const Regelwerk &regeln)
+{
+    static const std::string leer;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    return b.art ? b.art->partner : leer;
+}
+
+using Plan = std::vector<std::vector<Partnerzuteilung>>; // je Tanz, Startnummer = größere Seite
+
+// Vor- und Zwischenrunde: Folge der größeren Seite gegen die kleinere, je Tanz um einen Platz verschoben.
+Plan rundenplan(const std::vector<int> &viele, const std::vector<int> &wenige, int taenze, int jeGruppe)
+{
+    const int m = static_cast<int>(wenige.size()), n = static_cast<int>(viele.size());
+    Plan plan;
+    for (int d = 0; d < taenze; ++d) {
+        std::vector<Partnerzuteilung> l(static_cast<std::size_t>(n));
+        for (int i = 0; i < n; ++i) {
+            const int k = (i + d) % n; // Platz im Tanz; die ersten m sind der erste Durchgang der kleineren Seite
+            l[static_cast<std::size_t>(k)] = {viele[static_cast<std::size_t>(i)], wenige[static_cast<std::size_t>(k % m)], 0, k < m};
+        }
+        const int je = std::max(1, std::min(jeGruppe, m)); // niemand zweimal in derselben Gruppe
+        int gruppe = 0, darin = je;
+        for (int k = 0; k < n; ++k) {
+            if (darin == je || k % m == 0) {
+                ++gruppe;
+                darin = 0;
+            }
+            ++darin;
+            l[static_cast<std::size_t>(k)].gruppe = gruppe;
+        }
+        plan.push_back(std::move(l));
+    }
+    return plan;
+}
+
+// Finale: jeder mit jedem, je Durchgang alle gleichzeitig; bei ungleicher Zahl setzt die größere Seite aus.
+Plan finalplan(const std::vector<int> &viele, const std::vector<int> &wenige, int taenze)
+{
+    std::vector<Partnerzuteilung> l;
+    const std::size_t n = viele.size();
+    for (std::size_t k = 0; k < n; ++k)
+        for (std::size_t i = 0; i < wenige.size(); ++i)
+            l.push_back({viele[(i + k) % n], wenige[i], static_cast<int>(k) + 1, true});
+    return Plan(static_cast<std::size_t>(taenze), l);
+}
+
+bool gleicherPartner(const Plan &plan)
+{
+    std::set<std::pair<int, int>> da;
+    for (const auto &tanz : plan)
+        for (const Partnerzuteilung &p : tanz)
+            if (!da.insert({p.startnummer, p.partner}).second)
+                return true;
+    return false;
+}
+
+Plan umgedreht(Plan plan)
+{
+    for (auto &tanz : plan)
+        for (Partnerzuteilung &p : tanz)
+            std::swap(p.startnummer, p.partner);
+    return plan;
+}
+
+// Runde der anderen Seite, die mit Runde `ri` zusammen getanzt wird; -1 = noch keine. `nurPartner`: Drüben steht schon
+// das Finale, hier noch nicht (viel weniger Starter); dann tanzen die Finalisten nur als Partner mit.
+int gegenrunde(const Turnier &t, const Turnier &p, int ri, bool *nurPartner = nullptr)
+{
+    if (nurPartner)
+        *nurPartner = false;
+    const Runde &a = t.runden[static_cast<std::size_t>(ri)];
+    const int n = static_cast<int>(p.runden.size());
+    if (istPlatzierungsrunde(a)) {
+        for (int i = 0; i < n; ++i) // Kleines Finale zu Kleinem Finale
+            if (istPlatzierungsrunde(p.runden[static_cast<std::size_t>(i)]) && p.runden[static_cast<std::size_t>(i)].phase == a.phase)
+                return i;
+        return n > 0 && istPlatzierungsrunde(p.runden.back()) ? n - 1 : -1;
+    }
+    if (ri < n && !istPlatzierungsrunde(p.runden[static_cast<std::size_t>(ri)]))
+        return ri;
+    if (n == 0 || !istPlatzierungsrunde(p.runden.back()))
+        return -1;
+    if (nurPartner)
+        *nurPartner = true;
+    return n - 1;
+}
+
+// Gruppen eines Turniers: Wer im gewerteten Durchgang in welcher Gruppe tanzt.
+void setzeGruppen(Runde &r, const Plan &plan, std::uint64_t startwert, const std::string &zeitpunkt)
+{
+    r.partner = plan;
+    if (istPlatzierungsrunde(r))
+        return; // im Finale tanzen alle
+    std::vector<std::vector<std::vector<int>>> jeTanz;
+    for (const auto &tanz : plan) {
+        std::vector<std::vector<int>> gruppen;
+        for (const Partnerzuteilung &p : tanz) {
+            if (!p.gewertet)
+                continue;
+            if (gruppen.size() < static_cast<std::size_t>(p.gruppe))
+                gruppen.resize(static_cast<std::size_t>(p.gruppe));
+            gruppen[static_cast<std::size_t>(p.gruppe) - 1].push_back(p.startnummer);
+        }
+        std::erase_if(gruppen, [](const auto &g) { return g.empty(); });
+        jeTanz.push_back(std::move(gruppen));
+    }
+    r.auslosung = {};
+    r.auslosung.gruppen = std::move(jeTanz);
+    sortiereGruppen(r.auslosung.gruppen);
+    r.auslosung.herkunft = Losherkunft::Ausgelost;
+    r.auslosung.startwert = static_cast<int>(startwert % 1000000);
+    r.auslosung.zeitpunkt = zeitpunkt;
+}
+
+} // namespace
+
+bool mitPartnerlosung(const Turnier &t, const Regelwerk &regeln) { return !partnerart(t, regeln).empty(); }
+
+int partnerturnier(const Veranstaltung &v, int ti, const Regelwerk &regeln)
+{
+    if (ti < 0 || ti >= static_cast<int>(v.turniere.size()))
+        return -1;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+    const std::string &art = partnerart(t, regeln);
+    for (std::size_t i = 0; i < v.turniere.size() && !art.empty(); ++i) {
+        const Turnier &x = v.turniere[i];
+        if (static_cast<int>(i) != ti && x.wettbewerbsart == art && x.startgruppe == t.startgruppe && x.startklasse == t.startklasse && x.turnierform == t.turnierform)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+std::string partnerlosungHindernis(const Veranstaltung &v, int ti, int ri, const Regelwerk &regeln)
+{
+    const int pi = partnerturnier(v, ti, regeln);
+    if (pi < 0)
+        return ti >= 0 && ti < static_cast<int>(v.turniere.size())
+                   ? satz("Das Turnier der Partner fehlt: Wettbewerbsart „%1“ mit derselben Startgruppe, Klasse und Form anlegen.", partnerart(v.turniere[static_cast<std::size_t>(ti)], regeln))
+                   : satz("Das Turnier fehlt.");
+    const Turnier &t = v.turniere[static_cast<std::size_t>(ti)], &p = v.turniere[static_cast<std::size_t>(pi)];
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return satz("Die Runde gibt es nicht.");
+    const int gi = gegenrunde(t, p, ri);
+    if (gi < 0)
+        return satz("Das Turnier der Partner ist noch nicht so weit. Dort zuerst bis zu dieser Runde gehen.");
+    const Runde &a = t.runden[static_cast<std::size_t>(ri)], &b = p.runden[static_cast<std::size_t>(gi)];
+    if (antretendePaare(a).empty() || antretendePaare(b).empty())
+        return satz("Auf einer Seite tritt niemand an.");
+    if (effektiveTaenze(t, a).size() != effektiveTaenze(p, b).size())
+        return satz("Beide Runden brauchen dieselben Tänze.");
+    return {};
+}
+
+std::string losePartner(Veranstaltung &v, int ti, int ri, int jeGruppe, std::uint64_t startwert, const std::string &zeitpunkt, const Regelwerk &regeln)
+{
+    if (std::string h = partnerlosungHindernis(v, ti, ri, regeln); !h.empty())
+        return h;
+    Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+    Turnier &p = v.turniere[static_cast<std::size_t>(partnerturnier(v, ti, regeln))];
+    bool nurPartner = false;
+    const int gi = gegenrunde(t, p, ri, &nurPartner);
+    Runde &a = t.runden[static_cast<std::size_t>(ri)], &b = p.runden[static_cast<std::size_t>(gi)];
+    std::vector<int> x = antretendePaare(a), y = antretendePaare(b);
+    const bool aIstGroesser = x.size() >= y.size();
+    if (!aIstGroesser)
+        std::swap(x, y);
+    const int taenze = static_cast<int>(effektiveTaenze(t, a).size());
+    Zufall z(startwert);
+    const auto mische = [&z](std::vector<int> &l) {
+        std::sort(l.begin(), l.end());
+        for (std::size_t i = l.size(); i > 1; --i)
+            std::swap(l[i - 1], l[z.unter(i)]);
+    };
+    mische(x);
+    mische(y);
+    Plan plan;
+    if (istPlatzierungsrunde(a)) {
+        plan = finalplan(x, y, taenze);
+    } else {
+        plan = rundenplan(x, y, taenze, jeGruppe);
+        // Trifft sich ein Paar trotz Verschiebung in zwei Tänzen (ungleiche Zahlen), jeden Tanz einzeln neu mischen.
+        for (int versuch = 0; versuch < 500 && static_cast<int>(y.size()) >= taenze && gleicherPartner(plan); ++versuch) {
+            plan.clear();
+            for (int d = 0; d < taenze; ++d) {
+                mische(x);
+                plan.push_back(rundenplan(x, y, 1, jeGruppe).front());
+            }
+        }
+    }
+    const Plan wenige = umgedreht(plan);
+    for (auto &tanz : plan) // auf der größeren Seite tanzt jeder einmal je Tanz, das zählt immer
+        for (Partnerzuteilung &z1 : tanz)
+            z1.gewertet = true;
+    setzeGruppen(a, aIstGroesser ? plan : wenige, startwert, zeitpunkt);
+    if (!nurPartner)
+        setzeGruppen(b, aIstGroesser ? wenige : plan, startwert, zeitpunkt);
+    return {};
+}
+
+bool partnerlosungPasst(const Veranstaltung &v, int ti, int ri, const Regelwerk &regeln)
+{
+    if (!partnerlosungHindernis(v, ti, ri, regeln).empty())
+        return false;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(ti)], &p = v.turniere[static_cast<std::size_t>(partnerturnier(v, ti, regeln))];
+    const Runde &a = t.runden[static_cast<std::size_t>(ri)], &b = p.runden[static_cast<std::size_t>(gegenrunde(t, p, ri))];
+    std::set<int> eigene, andere;
+    if (a.partner.size() != effektiveTaenze(t, a).size())
+        return false;
+    for (const Partnerzuteilung &x : a.partner.front()) {
+        eigene.insert(x.startnummer);
+        andere.insert(x.partner);
+    }
+    const std::vector<int> x = antretendePaare(a), y = antretendePaare(b);
+    return eigene == std::set<int>(x.begin(), x.end()) && andere == std::set<int>(y.begin(), y.end());
+}
+
+} // namespace tz

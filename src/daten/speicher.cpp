@@ -572,6 +572,18 @@ QJsonObject json(const Runde &r)
         o["einzelvortrag"] = true;
     if (r.folgeNachNummer)
         o["folgeNachNummer"] = true;
+    if (r.begegnungen)
+        o["begegnungen"] = true;
+    if (!r.partner.empty()) { // je Tanz [Startnummer, Partner, Gruppe, gewertet]
+        QJsonArray tanz;
+        for (const auto &l : r.partner) {
+            QJsonArray x;
+            for (const Partnerzuteilung &p : l)
+                x.append(QJsonArray{p.startnummer, p.partner, p.gruppe, p.gewertet ? 1 : 0});
+            tanz.append(x);
+        }
+        o["partner"] = tanz;
+    }
     if (!r.gebiete.empty())
         o["gebiete"] = json(r.gebiete);
     if (!r.solotaenze.empty())
@@ -713,6 +725,15 @@ Runde runde(const QJsonValue &v, int format)
     r.auswertung = s(o["auswertung"]);
     r.einzelvortrag = o["einzelvortrag"].toBool();
     r.folgeNachNummer = o["folgeNachNummer"].toBool();
+    r.begegnungen = o["begegnungen"].toBool();
+    for (const QJsonValue &tanz : o["partner"].toArray()) {
+        std::vector<Partnerzuteilung> l;
+        for (const QJsonValue &x : tanz.toArray()) {
+            const QJsonArray p = x.toArray();
+            l.push_back({p.at(0).toInt(), p.at(1).toInt(), p.at(2).toInt(), p.at(3).toInt() != 0});
+        }
+        r.partner.push_back(std::move(l));
+    }
     r.gebiete = texte(o["gebiete"]);
     r.solotaenze = texte(o["solotaenze"]);
     for (const auto &e : o["wrGruppen"].toArray()) {

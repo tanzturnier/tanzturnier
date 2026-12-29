@@ -556,6 +556,15 @@ struct DigitaleAufstellung {
     std::vector<std::string> einsatz, ersatz; // DTV-Nummern
 };
 
+// Zugeloster Partner in einem Tanz (Jack & Jill, kern/partnerlosung.h). `partner` ist die Startnummer im Turnier der
+// anderen Seite; `gewertet` = false: weiterer Durchgang dessen, der hier mehrfach tanzt.
+struct Partnerzuteilung {
+    int startnummer = 0;
+    int partner = 0;
+    int gruppe = 0; // Gruppe bzw. Durchgang im Finale, ab 1
+    bool gewertet = true;
+};
+
 struct Runde {
     Rundenart art = Rundenart::Endrunde;
     std::vector<int> startnummern;
@@ -608,6 +617,10 @@ struct Runde {
     std::string auswertung;              // Rechenbaustein („majoritaet@1“); leer = nach Erfassung
     bool einzelvortrag = false;          // Startfolge je Runde gelost, ein Starter je Auftritt
     bool folgeNachNummer = false;        // Startfolge nach Startnummern statt gelost: Runde 1 auf-, 2 absteigend usw. (JMC, additiv 2026-12-26)
+    // Begegnungen im K.-o. (setzliste@1, additiv 2026-12-30): Die Gruppen der Auslosung sind Paarungen in der Reihenfolge
+    // des Turnierbaums, je Paarung gibt ein Wertungsrichter ein Kreuz. Eine Gruppe mit einem Starter ist ein Freilos.
+    bool begegnungen = false;
+    std::vector<std::vector<Partnerzuteilung>> partner; // je Tanz; leer = keine zugelosten Partner (additiv 2026-12-30)
     std::vector<std::string> gebiete;    // Wertungsgebiete aller Wertungsrichter (JMC, additiv 2026-12-26); mit WR-Gruppen stehen sie dort
     std::vector<Wrgruppe> wrGruppen;
     std::string gleichstandGruppe;       // WR-Gruppe, die bei Gleichstand entscheidet (untere-wr@1)

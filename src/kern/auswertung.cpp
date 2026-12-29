@@ -394,7 +394,7 @@ std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r)
         if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) == r.erfassteZettel.end())
             offen.push_back(std::to_string(id));
     if (offen.empty())
-        return {};
+        return r.begegnungen ? offeneBegegnung(t, r) : std::string();
     return satz("Noch %1 von %2 Wertungsrichterzetteln nicht vollständig eingegeben.", offen.size(), wr.size());
 }
 
@@ -422,6 +422,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
         return direktschnitte(t, ri);
     if (const Phase *p = kreuzphase(t, ri, regeln))
         return p->auswahl->kennung == kAufsteiger     ? aufsteigerschnitte(t, ri, *p)
+               : p->auswahl->kennung == kBegegnung     ? begegnungsschnitte(t, ri, *p)
                : p->auswahl->kennung == kRundenstaerke ? staerkeschnitte(t, ri, *p)
                : p->auswahl->kennung == kKreuzschnitt ? kreuzschnitte(t, ri, *p, regeln) : mehrheitsschnitte(t, ri, *p, regeln);
     const Vorrundenergebnis e = vorrundenergebnis(t, ri);

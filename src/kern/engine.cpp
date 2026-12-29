@@ -407,6 +407,19 @@ Auswahl punkteschnittAuswahl(const Auswahllage &l)
         w.gewaehlte.push_back(e.paare[e.rangfolge[i]].startnummer);
     std::sort(w.gewaehlte.begin(), w.gewaehlte.end());
     w.uebrige = ohne(r.startnummern, w.gewaehlte);
+    // „uebrige“: Nur die nächsten so vielen tanzen noch (Crew-Battle um Platz 3, TAF E.1.7.4), die anderen scheiden aus.
+    int hoechstens = 0;
+    if (l.phase && l.phase->auswahl)
+        for (const auto &[name, wert] : l.phase->auswahl->parameter)
+            if (name == "uebrige")
+                hoechstens = std::atoi(wert.c_str());
+    if (hoechstens > 0) {
+        w.uebrige.clear();
+        for (std::size_t i = w.gewaehlte.size(); i < e.rangfolge.size() && static_cast<int>(w.uebrige.size()) < hoechstens; ++i)
+            if (!e.paare[e.rangfolge[i]].letzter)
+                w.uebrige.push_back(e.paare[e.rangfolge[i]].startnummer);
+        std::sort(w.uebrige.begin(), w.uebrige.end());
+    }
     return w;
 }
 
@@ -437,7 +450,7 @@ std::deque<Auswahlbaustein> &auswahlen()
 {
     static std::deque<Auswahlbaustein> l{{"einzel-tso-schnitt@1", einzelSchnitt}, {kKreuzmehrheit, mehrheitAuswahl},
                                          {kKreuzschnitt, kreuzschnittAuswahl}, {kAufsteiger, aufsteigerAuswahl},
-                                         {kRundenstaerke, mehrheitAuswahl},
+                                         {kRundenstaerke, mehrheitAuswahl}, {kBegegnung, mehrheitAuswahl},
                                          {kPunkteschnitt, punkteschnittAuswahl}, {"entscheidung@1", entscheidungAuswahl}};
     return l;
 }
@@ -611,8 +624,13 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(S + ".plaetze: Stichrunde ohne Zweck und ohne Platzbereich" + kann);
         if (st.zweck == "schnitt") // rechnet kern/formation nur dort ein
             for (const Phase &p : a.phasen)
-                if (p.typ == Phasentyp::Auswahl && (!p.auswahl || (p.auswahl->kennung != kRundenstaerke && p.auswahl->kennung != kAufsteiger)))
-                    g.push_back(S + ".zweck: „schnitt“ nach der Auswahl der Phase " + q(p.id) + kann + " (nur " + kRundenstaerke + " und " + kAufsteiger + ")");
+                if (p.typ == Phasentyp::Auswahl
+                    && (!p.auswahl
+                        || (p.auswahl->kennung != kRundenstaerke && p.auswahl->kennung != kAufsteiger
+                            && p.auswahl->kennung != kBegegnung // K.-o.: am Schnitt nie gleich, sonst nächster Eingang
+                            && !(d.wertung(p.wertung) && d.wertung(p.wertung)->auswertung && d.wertung(p.wertung)->auswertung->kennung == kBuchstaben)))) // Setzliste
+                    g.push_back(S + ".zweck: „schnitt“ nach der Auswahl der Phase " + q(p.id) + kann + " (nur " + kRundenstaerke + ", " + kAufsteiger + ", " + kBegegnung + " und "
+                                + kBuchstaben + ")");
         if (st.baustein.kennung != "stichrunde-skating@1")
             g.push_back(S + ".baustein: " + (st.baustein.kennung.empty() ? std::string("keiner") : st.baustein.kennung) + kann
                         + " (nur stichrunde-skating@1)");
@@ -669,6 +687,12 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(P + ".hoffnungsrunde: nach dieser Auswahl" + kann + " (nur " + kKreuzmehrheit + ", " + kKreuzschnitt + " und " + kRundenstaerke + ")");
         if (const Wertungsschema *hw = d.wertung(p.wertung); hw && (aufsteiger || !p.hoffnungsrunde.empty()) && hw->erfassung != "kreuze")
             g.push_back(P + ".wertung: eine Hoffnungsrunde ohne Kreuze" + kann);
+        // K.-o.: Paarungen und Auswahl gehören zusammen.
+        const bool begegnung = p.auswahl && p.auswahl->kennung == kBegegnung;
+        if (begegnung != (p.startfolge && p.startfolge->kennung == kSetzliste))
+            g.push_back(P + ".startfolge: " + kSetzliste + " und " + kBegegnung + kann + " (nur zusammen)");
+        if (begegnung && (p.kreuzvorgabe.art != "anteil" || 2 * p.kreuzvorgabe.zaehler != p.kreuzvorgabe.nenner))
+            g.push_back(P + ".kreuzvorgabe: Begegnungen" + kann + " (nur mit dem Anteil 1/2)");
         if (p.finalaufteilung.vorgesehen() && (!p.auswahl || p.auswahl->kennung != kRundenstaerke))
             g.push_back(P + ".finalaufteilung: nach dieser Auswahl" + kann + " (nur " + kRundenstaerke + ")");
         if (p.hoechstensStarter > 0)
@@ -1392,6 +1416,7 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, con
     r.bezeichnung = p->name;
     r.folgeNachNummer = p->startfolge && p->startfolge->kennung == kFolgeAufAb;
     r.einzelvortrag = r.folgeNachNummer || (p->startfolge && p->startfolge->kennung == kFolgeJeRunde);
+    r.begegnungen = p->startfolge && p->startfolge->kennung == kSetzliste;
     r.gebiete.clear();
     r.auswertung.clear();
     r.wrGruppen.clear();
@@ -1558,6 +1583,8 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
                 return;
             }
         }
+        if (rd.begegnungen && rd.auslosung.gruppen.empty()) // K.-o.-Runde nach einer Kreuz- oder AJS-Runde
+            loseStartfolge(t, static_cast<int>(ri), 0, {});
         rd.erfassteZettel = t.wertungsrichterIds;
         rd.zettelstandBekannt = true;
         if (ri + 1 == b.runden.size())

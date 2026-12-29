@@ -1,11 +1,12 @@
 # Regelanalyse TAF-Discofox und Umsetzungsplan
 
-Stand: 2026-12-29. Schritte 1 und 2 des Plans (Abschnitt 5) sind gebaut. Abschnitt 4 beschreibt den Stand davor.
+Stand: 2026-12-30. Alle Schritte des Plans (Abschnitt 5) sind gebaut. Abschnitt 4 beschreibt den Stand davor.
 
 Quelle: TAF-Reglement 2027 (The Actiondance Federation Germany e.V.), Stand 27.08.2026, 132 Seiten,
 https://taf-germany.de/assets/downloads/downloads-2026/taf-reglement-2027-mit-deckblatt-20260827.pdf (gelesen 2026-12-29 mit `pdftotext -layout`).
 
 - „F.2.5“ ist die Ziffer im Reglement. „TAF-A3“ ist eine Annahme aus Abschnitt 3, auf die sich Code-Kommentare beziehen können.
+- Zum Vergleich gelesen, weil das TAF-Reglement an vielen Stellen dem der IDO gleicht: IDO Rule Book 2024 (https://www.ido-dance.com/files/ido/downloads/2024-IDO-Rule-Book.pdf) und IDO Official's Book (https://www.ido-dance.com/files/ido/downloads/IDO-DOC-OFFICIALS-BOOK.pdf). Sie gelten für TAF-Turniere nicht, stützen aber einzelne Annahmen.
 - Umfang: Discofox-Paarturniere (F.2). Alle anderen Disziplinen des TAF und ihre Reihenfolge stehen in `taf-disziplinen.md`; der Plan hier ist dort Stufe 1.
 
 ## 1. Regeln
@@ -95,7 +96,7 @@ Bis zu einer anderen Entscheidung gilt:
 
 | Nr. | Annahme | Grundlage |
 |---|---|---|
-| TAF-A1 | Weiter kommt, wer nach Kreuzsumme innerhalb des Schnitts liegt; vorgeschlagen wird die Rundenstärke nach L.3.2 a. Paare im Schnitt mit höchstens der Hälfte der möglichen Kreuze werden gekennzeichnet, aber nicht ausgeschlossen. | Lücke 1 |
+| TAF-A1 | Majorität heißt mehr als die Hälfte. Bei Ausrichtermusik kommt weiter, wer nach Kreuzsumme innerhalb des Schnitts liegt; vorgeschlagen wird die Rundenstärke nach L.3.2 a. Paare im Schnitt ohne Majorität werden gekennzeichnet, aber nicht ausgeschlossen. Bei eigener Musik (L.3.2 b) ist die Majorität Pflicht. | Lücke 1. IDO Official's Book: „majority … means 3 from 5, 4 from 7, 5 from 9“; haben zu wenige eine Majorität, entscheidet dort die Leitung |
 | TAF-A2 | Eine Hoffnungsrunde gibt es höchstens einmal, direkt nach der Vorrunde. Das steht in der Regeldatei und lässt sich dort ändern. | F.2.5 nennt sie zwischen Vor- und Zwischenrunde |
 | TAF-A3 | Beide Zahlen (direkt weiter, über die Hoffnungsrunde) gibt die Turnierleitung ein. Das Programm nennt keine Vorgabe, zeigt aber die Rundenstärke, die daraus folgt. | Lücke 2 |
 | TAF-A4 | Alle übrigen Paare tanzen die Hoffnungsrunde, außer Disqualifizierten und Zurückgezogenen. | K.5 „für alle“ |
@@ -109,8 +110,17 @@ Bis zu einer anderen Entscheidung gilt:
 | TAF-A12 | Das Alter wird nur als Hinweis geprüft, nie als Sperre. | Lücke 4 |
 | TAF-A13 | Das Redance nach Disqualifikation des Siegers tanzen alle Paare, die nach dem Aufrücken auf den beiden ersten Plätzen stehen, bei geteiltem Zweiten also mehr als zwei. Nötig ist es nur, wenn alle Paare auf Platz 1 des gerechneten Finales disqualifiziert sind. | L.3.5 |
 | TAF-A14 | Bei geteiltem Platz bekommt jedes Paar die Mindestpunkte des besseren Platzes. | F.2.8.15.2 nennt nur ganze Plätze |
+| TAF-A15 | Teilen sich im Kleinen Finale mehrere den ersten Platz und klärt die Stichrunde es nicht, tanzen alle Ersten im Großen Finale mit. | K.8 nennt nur einen Sieger |
+| TAF-A16 | Klein und groß geteilt wird nur nach einer Runde, aus der 7 bis 15 Starter ins Finale kommen. Niemand scheidet dabei aus. Auch das Kleine Finale gilt fürs Startbuch als Finale. | K.8 |
+| TAF-A17 | Ist auch die Stichrunde um Platz 1 gleich, wird sie wiederholt. | L.3.3 „muss“ |
+| TAF-A18 | Wird der Sieger einer Stichrunde disqualifiziert, tanzen die beiden Nächsten ein Redance. | L.3.5 |
+| TAF-A19 | Mit Hoffnungsrunde gilt die Rundenstärke für direkt Qualifizierte und Aufsteiger zusammen. | L.3.2 a; auch die IDO nennt keine Aufteilung |
 
-## 4. Was im Programm fehlt
+Annahmen zu den übrigen Disziplinen (TAF-A20 bis A41) stehen in `taf-disziplinen.md`, Abschnitt 5.
+
+Was der Vergleich mit den IDO-Regeln ergab: TAF-A2 passt zur Rundenfolge dort (Hoffnungsrunde nach der ersten Runde, in Book 3, 3.11 sogar Pflicht; das TAF-Reglement sagt „können“). Bestätigt ist, dass bei einer Disqualifikation der letzte Platz der Runde frei bleibt. Zu TAF-A15, A16 und A19 wurde nichts gefunden.
+
+## 4. Was im Programm fehlte
 
 ### 4.1 Verband
 
@@ -186,15 +196,21 @@ Prüfung: `tst_taf`, Selbsttest `taf_ablauf`.
 
 Prüfung: `tst_tafablauf` spielt ein Turnier mit Vorrunde, Hoffnungsrunde, Zwischenrunde und Finale durch, mit Speichern und Laden nach jeder Runde und allen Ausdrucken. `tst_regelpruefsummen` hält die Datei fest, `tst_vergleichslauf` bekam dafür eine eigene Referenz; die der anderen Fassungen blieben unverändert.
 
-### Schritt 4: Startbuch
+### Schritt 4: Startbuch (gebaut 2026-12-29)
 
 1. Check-in: Klasse, Punkte und Platzierungen anzeigen, Hinweis bei Abweichung. Junioren ohne Startbuch. Ein Starter ist ein Paar, ein neues Paar beginnt also bei null.
 2. Nach dem Turnier: Punkte, Platzierung und Aufstieg je Paar mit Rechenweg als Liste. Bei der DM der Direktaufstieg; ob der Sieger schon aufgestiegen war, gibt die Turnierleitung an.
 3. Weitere Turniere derselben Veranstaltung: Hinweis auf einen erreichten Aufstieg, keine automatische Ummeldung.
 
-### Schritt 5: nur auf Wunsch
+### Schritt 5: Weitere Runden (gebaut 2026-12-30)
 
-Kleines und Großes Finale mit „+1“, Präsentationsrunde, Sichtung, Kür, Redance bei Kreuzgleichstand am Schnitt.
+1. Kleines und Großes Finale mit „+1“: Im Schritt „Qualifikation“ bietet das Programm die Aufteilung nach der Tabelle in K.8 an. Der Sieger des Kleinen Finales kommt ins Große. Gesamtergebnis, Siegerehrung und Startbuch rechnen mit beiden.
+2. Redance am Schnitt: Liegen Starter einer Kreuzrunde am Schnitt gleichauf, kann die Turnierleitung sie tanzen lassen (L.3.4). Das Ergebnis löst nur diesen Gleichstand auf.
+3. Präsentationsrunde: ein Durchgang der Vorrunde, nur Quick, freiwillig. Sie steht im Zeitplan und in der Musikangabe und hat keine Wertung.
+4. Sichtung: eigene Disziplin „Discofox Sichtung“. Die Wertungsrichter nennen je Paar eine Klasse. Die Starter trägt die Turnierleitung danach in die Turniere ihrer Klasse ein.
+5. Kür: eigene Disziplin „Discofox Kür“ mit eigener Musik, Dauer 1:45 bis 2:15.
+
+Prüfung: `tst_tafablauf`, `tst_tafarten`.
 
 ### Abnahme
 

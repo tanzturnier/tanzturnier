@@ -182,7 +182,7 @@ std::string ajsUnklarText(const AjsRunde &a, const AjsUnklar &u)
 std::string ajsErgebnisText(const AjsAuswertung &e, const AjsPaarergebnis &p)
 {
     switch (e.art) {
-    case AjsErgebnisart::Punkte: return ajsPunkteText(p.gesamt);
+    case AjsErgebnisart::Punkte: return p.klasse.empty() ? ajsPunkteText(p.gesamt) : p.klasse;
     case AjsErgebnisart::Kreuze: return std::to_string(p.gesamt);
     case AjsErgebnisart::Plaetze: break;
     }
