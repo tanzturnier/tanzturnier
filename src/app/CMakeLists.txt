@@ -204,6 +204,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     messlauf.h messlauf.cpp
     videobedienprobe.cpp
     videosignalprobe.cpp
+    hintergrundvideo.h
+    hintergrundvideo.cpp
     videovorlage.h
     assistentanbindung.cpp
     assistentdiagnose.cpp
@@ -271,6 +273,10 @@ target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten netz Qt6::Core
 
 target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feed upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
+if(TARGET Qt6::Multimedia)
+    target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
+    set_property(SOURCE hintergrundvideo.cpp APPEND PROPERTY COMPILE_DEFINITIONS TANZTURNIER_HINTERGRUNDVIDEO)
+endif()
 tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 # windows.h und C++/WinRT vertragen die Qt-Makros (emit, slots) nicht vorneweg.
 set_source_files_properties(main.cpp wachhalten.cpp videodecklink.cpp videosignal.cpp

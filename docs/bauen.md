@@ -15,6 +15,7 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
 
 - CMake ≥ 3.21, Ninja (Windows/MSVC: Visual Studio 2022), C++20-Compiler.
 - Qt ≥ 6.8 mit: Core, Gui, Widgets, PrintSupport, Network, Test, **WebSockets**.
+  - **Multimedia** für das Hintergrundvideo der Einblendungen (ADR-39), ebenfalls ein Zusatzmodul (`qtmultimedia`), Debian/Ubuntu `qt6-multimedia-dev`. Zum Entwickeln entbehrlich: Fehlt es, meldet CMake das und die Wahl „Video statt Bild“ entfällt. Mit `TANZTURNIER_PAKET=ON` ist es Pflicht.
   - WebSockets ist im Qt-Installer ein „Zusatzmodul“ (Additional Libraries). Qt HTTP Server wird nicht gebraucht (ADR-27).
   - Dazu die privaten Header von Qt Gui (Ziel `Qt6::GuiPrivate`) für QRhi, die Videoausgabe über die Grafikkarte (ADR-24). Der Qt-Installer, aqtinstall und Homebrew liefern sie mit, Debian/Ubuntu im Paket `qt6-base-private-dev`. Fehlen sie, bricht CMake mit diesem Hinweis ab. Ein weiteres Qt-Modul (OpenGL, OpenGLWidgets, ShaderTools) ist nicht nötig; die Shader liegen fertig übersetzt in `src/app/assets/video/`.
   - Weil QRhi keine feste Binärschnittstelle hat, muss das Programm mit derselben Qt-Fassung laufen, mit der es gebaut wurde. Die Pakete bringen ihr Qt mit. Nach einem Qt-Update auf dem Entwicklungsrechner neu bauen. Übersetzt mit Qt 6.8.3 und 6.11.3.
@@ -94,7 +95,7 @@ TANZTURNIER_SIGNATUR="Developer ID Application" NOTAR_PROFIL=tanzturnier TANZTUR
 Direkt (Distribution mit Qt ≥ 6.8, z. B. Debian 13, Fedora 41+, Ubuntu 25.04):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-l10n-tools qt6-translations-l10n qt6-websockets-dev libgl-dev libcups2-dev \
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-l10n-tools qt6-translations-l10n qt6-websockets-dev qt6-multimedia-dev libgl-dev libcups2-dev \
                  libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev
 cmake --preset linux
 cmake --build --preset linux
@@ -158,7 +159,7 @@ paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.
 Voraussetzungen:
 
 - Visual Studio 2022 mit Workload „Desktopentwicklung mit C++“ (oder MinGW aus dem Qt-Installer).
-- Qt ≥ 6.8, Kit `msvc2022_64` (bzw. `mingw_64`), Zusatzmodul „Qt WebSockets“.
+- Qt ≥ 6.8, Kit `msvc2022_64` (bzw. `mingw_64`), Zusatzmodule „Qt WebSockets“ und „Qt Multimedia“.
 - CMake und Ninja (`winget install Kitware.CMake Ninja-build.Ninja`).
 
 Befehle:
@@ -243,6 +244,14 @@ Die Pakete enthalten `libomt` und `libvmx` für die Videoausgabe über Open Medi
 - Ohne OMT packen: macOS `PAKET_OMT=0`, Windows `-OhneOmt`, Linux `OMT_ORDNER=` (leer).
 - `libvmx` wird anders übersetzt als vom Projekt selbst: AVX2 nur für `vmxcodec_avx2.cpp`. Mit AVX2 überall bricht sie auf Prozessoren ohne AVX2 ab (2026-12-29 mit QEMU, Modell Nehalem, nachgestellt); so gebaut liefert sie dort und auf neuen Prozessoren dieselben Bytes.
 - Paket prüfen: `TZ_OMT_PAKET=1 tanzturnier --video-signale omt` sendet ein Bild an sich selbst, empfängt es zurück und vergleicht Farbe und Alpha. Fehlen die Bibliotheken, endet es mit Fehler. Braucht IPv6, unter Linux Avahi. Die CI macht das mit den fertigen Paketen.
+
+## Hintergrundvideo (FFmpeg)
+
+Qt Multimedia spielt unter Linux und Windows mit FFmpeg ab, unter macOS mit AVFoundation (Homebrew baut Qt dort ohne FFmpeg).
+
+- Windows: `windeployqt` legt das FFmpeg aus dem Qt-Installer bei; `bauen.ps1` bricht ab, wenn etwas davon fehlt.
+- Linux: Das Dockerfile baut ein schlankes FFmpeg aus dem Quelltextpaket von Debian nach `/opt/ffmpeg-schlank`, `paket.sh` legt es allen Paketen bei. Ohne Hintergrundvideo packen: `FFMPEG_SCHLANK=` (leer). Die Fassung muss zu der passen, gegen die Debians Qt Multimedia gebunden ist (`libavcodec.so.61`).
+- Paket prüfen: `TZ_HINTERGRUNDVIDEO=tests/behave/daten/hintergrund.mp4 tanzturnier --video-signale video`. Die CI macht das mit den fertigen Paketen.
 
 ## CI
 

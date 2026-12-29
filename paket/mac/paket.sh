@@ -80,6 +80,8 @@ erwartete_meldungen_ausblenden() {
     | erwartete_meldungen_ausblenden
 
 CONTENTS="$PAKET/Tanzturnier.app/Contents"
+# Hintergrundvideo der Videoausgabe: Qt Multimedia, spielt mit AVFoundation ab.
+ls "$CONTENTS"/PlugIns/multimedia/*.dylib >/dev/null || { echo "Fehler: Das Plugin von Qt Multimedia fehlt im Bündel (Homebrew: qtmultimedia)" >&2; exit 1; }
 # Alle Mach-O-Dateien des Bündels. Die Binärdateien in den Qt-Frameworks
 # (Versions/A/QtGui …) sind nicht ausführbar markiert und müssen mit hinein,
 # sonst gelten z. B. QtDBus als unbenutzt und Verweise darin bleiben ungeprüft.

@@ -621,6 +621,26 @@ bool pruefeSolofolgen(Dokument &d, const Turnier &t, const Runde &r)
     return d.fehler.isEmpty();
 }
 
+// Duell-Finale: je Tanz eine Zeile „Samba: 11 – 14 · 12 – 16 · 13 – 15“, damit der Wertungsrichter sieht, wer tanzt.
+QStringList duellZeilen(const Turnier &t, const Runde &r)
+{
+    QStringList l;
+    if (!istDuellfinale(r) || !duelleGelost(t, r))
+        return l;
+    const auto &taenze = effektiveTaenze(t, r);
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+        QStringList heats;
+        for (const auto &heat : r.auslosung.gruppen[ti]) {
+            QStringList nr;
+            for (int x : heat)
+                nr << QString::number(x);
+            heats << nr.join(QStringLiteral(" – "));
+        }
+        l << tanzName(taenze[ti]) + QStringLiteral(": ") + heats.join(QStringLiteral(" · "));
+    }
+    return l;
+}
+
 // „1. Cha-Cha-Cha (Gruppe) · 2. Samba (Solo) …“
 QString auftrittsfolge(const Turnier &t, const Runde &r)
 {
@@ -1077,7 +1097,7 @@ void ajsZettelMitSkating(Dokument &d, const Veranstaltung &v, const Turnier &t, 
         }
         if (!positionen.empty())
             ab.hinweise << tx("Pos. = Startposition des Paares im Solotanz.");
-        ab.hinweise << ajsVermerkZeilen(v, t, r).mid(0, 1);
+        ab.hinweise << duellZeilen(t, r) << ajsVermerkZeilen(v, t, r).mid(0, 1);
         ab.unterschriften << tx("Unterschrift Wertungsrichter");
         d.abschnitte << ab;
     }
@@ -1164,6 +1184,7 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
                 ab.spalten.append({tanzKuerzel(taenze[ti]), 1.2, false, true});
             }
         }
+        ab.hinweise << duellZeilen(t, *r);
         for (int nr : nummern) {
             QStringList z{QString::number(nr)};
             for (int c = 1; c < ab.spalten.size(); ++c) {

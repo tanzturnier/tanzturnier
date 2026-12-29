@@ -247,6 +247,7 @@ Bau baueStammdaten(const QDate &tag, Demoturniere &ids)
         f.funktion = o[0];
         f.name = o[1];
         f.verein.name = o[2];
+        f.verein.nation = "GER";
         v.funktionaere.push_back(f);
     }
 
@@ -491,6 +492,9 @@ void Turniertag::lose(Turnier &t, int ri)
     } else if (hatSolotaenze(t, r)) { // Finale der World Open: zwei Solotänze
         if (!hatAuslosung(r))
             loseSolofolgen(t, r, startwert, m_uhr);
+    } else if (istDuellfinale(r)) {
+        if (!hatAuslosung(r))
+            loseDuelle(t, r, startwert, m_uhr);
     } else if (istAuswahlrunde(r) && !istAjsRunde(r) && !hatAuslosung(r)) {
         r.auslosung.gruppen = loseGruppen(r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()),
                                           gruppenvorschlag(m_v, t, ri), startwert);

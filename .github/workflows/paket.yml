@@ -122,6 +122,9 @@ jobs:
           dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --demo --optikfotos "$PWD/fotos"
           # OMT aus den mitgelieferten Bibliotheken: ein Bild an sich selbst
           TZ_OMT_PAKET=1 dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --video-signale omt
+          # Hintergrundvideo: spielt das Paket eine Datei ab?
+          TZ_HINTERGRUNDVIDEO="$PWD/tests/behave/daten/hintergrund.mp4" \
+            dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --video-signale video
       # Die übrigen Tests laufen nur unter Linux; den Austausch des Programms gibt es nur hier.
       - name: "Update einspielen, von ad hoc signiert auf dieses Paket"
         env:
@@ -223,7 +226,7 @@ jobs:
         with:
           version: "6.8.3"
           arch: win64_msvc2022_64
-          modules: qtwebsockets
+          modules: qtwebsockets qtmultimedia
           cache: true
       - run: choco install nsis -y --no-progress
       # libcurl mit SFTP und FTPS, damit das Paket Ergebnisse hochladen kann wie auf Mac und Linux.
@@ -312,6 +315,12 @@ jobs:
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'OMT: Zeitüberschreitung' }
           Get-Content omt.log -Encoding UTF8
           if ($p.ExitCode) { throw "OMT: Exitcode $($p.ExitCode)" }
+          # Hintergrundvideo: spielt das Paket eine Datei ab?
+          $env:TZ_HINTERGRUNDVIDEO = "$PWD\tests\behave\daten\hintergrund.mp4"
+          $p = Start-Process $exe -ArgumentList '--video-signale','video','--protokoll',"$PWD\video.log" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Hintergrundvideo: Zeitüberschreitung' }
+          Get-Content video.log -Encoding UTF8
+          if ($p.ExitCode) { throw "Hintergrundvideo: Exitcode $($p.ExitCode)" }
           Start-Process "$env:ProgramFiles\Tanzturnier\Uninstall.exe" -ArgumentList '/S' -Wait
           Start-Sleep 5
           "Reste nach Deinstallation: $(Test-Path $exe)"
