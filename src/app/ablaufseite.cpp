@@ -6740,6 +6740,10 @@ bool AblaufSeite::weiter()
         beginneTurnier(*t, jetzt());
         break;
     case Ablaufschritt::Checkin: {
+        if (rundenOhneCheckin(*t)) { // keine Anwesenheit erfasst: kein Anlass, die Runden zu ersetzen
+            schrittWeiter(*t);
+            break;
+        }
         const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde;
         const auto nummern = nummernErsteRunde(*t, nurAnwesende);
         const bool neu = t->runden.empty();
