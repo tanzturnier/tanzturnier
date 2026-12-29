@@ -1,5 +1,7 @@
 #include "server/digidienst.h"
 
+#include "kern/ajs.h"
+
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -127,6 +129,34 @@ private slots:
         const DigiBogen *geladen = neu.bogen(7, 0, 1, 0);
         QVERIFY(geladen && geladen->abgesendet);
         QCOMPARE(geladen->pruefsumme, b->pruefsumme);
+    }
+
+    // Abgleich: je Tanz ein Bogen; eine Änderung am Turnierrechner steht mit altem und neuem Wert im Protokoll.
+    void handaenderungImProtokoll()
+    {
+        DigiDienst d;
+        d.setzeBediener("tina");
+        Veranstaltung v = ajsVeranstaltung();
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        const QString sitzung = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        QCOMPARE(d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 1}}).status, 200);
+        QVERIFY(d.wendeAn(v));
+        d.meldeUebernahme(7, 0, 1, true, 0);
+        setzeAjsWertung(v.turniere[0].runden[0].ajs, 0, 12, 1, 850);
+        d.setzeVeranstaltung(v);
+        const QJsonObject o = d.protokoll().last();
+        QCOMPARE(o["art"].toString(), QStringLiteral("handaenderung"));
+        QVERIFY2(o["text"].toString().contains(QStringLiteral("Nr. 12: 9,00 → 8,50")), qPrintable(o["text"].toString()));
+        const DigiRundenvergleich r = vergleicheDigital(v.turniere[0], d.vergleichsdaten(7)).at(0);
+        QCOMPARE(r.abweichungen(), 1);
+        for (const DigiBogenstand &b : r.boegen)
+            for (const DigiAbweichung &x : b.abweichungen) {
+                QCOMPARE(x.zelle.alt.wert, 900);
+                QCOMPARE(x.zelle.neu.wert, 850);
+                QCOMPARE(x.wer, std::string("tina"));
+            }
     }
 
     // Handbook 4.1: nur der laufende Heat, bestätigte Werte sind fest, Unterschrift nach dem letzten Tanz.

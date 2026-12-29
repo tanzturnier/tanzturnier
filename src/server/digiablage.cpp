@@ -329,6 +329,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
     m_bindungen.clear();
     m_freigaben.clear();
     m_boegen.clear();
+    m_handstand.clear();
     m_summenschluessel.clear();
     for (const QJsonValue &v : o["pins"].toArray())
         if (const QString pin = v["pin"].toString(); !pin.isEmpty())
@@ -539,6 +540,8 @@ void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
             pruefeDigiHerkunft();
             for (DigiFreigabe &fr : m_freigaben)
                 fr.passt = passtNoch(fr);
+            leseHandstand();
+            pruefeHandaenderungen(m_veranstaltung, {}, true); // vor dem Eintragen: noch steht hier der Stand der Datei
             for (const auto &[schluessel, b] : m_boegen)
                 if (b.abgesendet)
                     trageBogenEin(m_veranstaltung, b);

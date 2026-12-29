@@ -378,6 +378,8 @@ private:
             a.rundenIndex = o["runde"].toInt(-1);
             a.nachGruppen = o["nachGruppen"].toBool();
             a.sprache = o["sprache"].toString() == QLatin1String("en") ? DruckSprache::Englisch : DruckSprache::Deutsch;
+            if (a.liste == Liste::DigiAbgleich)
+                a.digi = m_fenster.digiVergleichsdaten(a.turnierIndex);
             return json(erzeuge(v(), a));
         };
         m_befehle["listen"] = [](const QJsonObject &) {
