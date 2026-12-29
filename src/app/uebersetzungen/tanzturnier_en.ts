@@ -7339,6 +7339,10 @@ Reason for the competition report:</translation>
         <source> (importiert)</source>
         <translation> (imported)</translation>
     </message>
+    <message>
+        <source>Der Hauptrechner sichert vorher den jetzigen Stand (wenn dort die Sicherung eingeschaltet ist). Ohne Verbindung bleibt er an diesem Rechner unter „Nicht übertragene Eingaben“ im Netzwerkstatus.</source>
+        <translation>The main computer first backs up the current state (if backups are switched on there). Without a connection it stays on this computer under “Input not transferred” in the network status.</translation>
+    </message>
 </context>
 <context>
     <name>Zugang</name>
@@ -17063,14 +17067,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>About Tanzturnier</translation>
     </message>
     <message>
-        <source>Dieser Rechner zeigt nur an; geändert wird am Hauptrechner.</source>
-        <translation>This computer only displays; changes are made on the main computer.</translation>
-    </message>
-    <message>
-        <source>Dieser Rechner zeigt nur an; geändert wird am Hauptrechner „%1“.</source>
-        <translation>This computer only displays; changes are made on the main computer “%1”.</translation>
-    </message>
-    <message>
         <source>Netzwerk</source>
         <translation>Network</translation>
     </message>
@@ -17556,6 +17552,30 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Baue die Seiten der Veranstaltung auf …</source>
         <translation>Building the pages of the event …</translation>
+    </message>
+    <message>
+        <source>Die Startnummern gelten für mehrere Turniere. Ohne Verbindung zum Hauptrechner lässt sich hier keine vergeben, sie könnte schon an einem anderen Rechner ausgegeben sein. Bitte warten, bis die Verbindung steht.</source>
+        <translation>The start numbers apply to several competitions. Without a connection to the main computer none can be assigned here, because it might already have been given out on another computer. Please wait until the connection is back.</translation>
+    </message>
+    <message>
+        <source>Vor dem Ersetzen von Runden</source>
+        <translation>Before replacing rounds</translation>
+    </message>
+    <message>
+        <source>Der Stand ließ sich an diesem Rechner nicht festhalten.</source>
+        <translation>The current state could not be saved on this computer.</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner ist nicht mit dem Hauptrechner verbunden. Netzwerk → Verbindung trennen, dann neu suchen.</source>
+        <translation>This computer is not connected to the main computer. Choose Network → Disconnect, then search again.</translation>
+    </message>
+    <message>
+        <source>Dieses Fenster zeigt nur an; geändert wird am Hauptrechner. Ein Turnier lässt sich hier im Turnierfenster führen.</source>
+        <translation>This window is view only; changes are made on the main computer. You can run a competition here in the competition window.</translation>
+    </message>
+    <message>
+        <source>Dieses Fenster zeigt nur an; geändert wird am Hauptrechner „%1“. Ein Turnier lässt sich hier im Turnierfenster führen.</source>
+        <translation>This window is view only; changes are made on the main computer “%1”. You can run a competition here in the competition window.</translation>
     </message>
 </context>
 <context>
@@ -20217,10 +20237,6 @@ Pairing code (12 characters):</translation>
         <translation>No other computer is editing anything at the moment.</translation>
     </message>
     <message>
-        <source>Nicht übertragene Eingaben dieses Rechners gehen verloren. Welche Bearbeitung freigeben?</source>
-        <translation>Input on this computer that has not been transferred will be lost. Which editing should be released?</translation>
-    </message>
-    <message>
         <source>Die Bearbeitung konnte nicht freigegeben werden.</source>
         <translation>Editing could not be released.</translation>
     </message>
@@ -20530,6 +20546,74 @@ The file is moved to the folder “verworfen” and kept there.</translation>
 
 %2</translation>
     </message>
+    <message>
+        <source>%1: Eingaben von vor der Unterbrechung übernommen.</source>
+        <translation>%1: entries from before the interruption applied.</translation>
+    </message>
+    <message>
+        <source>Eingaben nicht übertragen</source>
+        <translation>Input not transferred</translation>
+    </message>
+    <message>
+        <source>%1 wurde inzwischen an einem anderen Rechner bearbeitet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
+        <translation>%1 has since been edited on another computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
+    </message>
+    <message>
+        <source>Turniere an „%1“ führen</source>
+        <translation>Run competitions on “%1”</translation>
+    </message>
+    <message>
+        <source>Rechner „%1“ möchte ein Turnier dieser Veranstaltung führen. Darf er Turniere führen?
+
+Die Antwort gilt für die ganze Veranstaltung und lässt sich im Netzwerkstatus ändern. Ansehen und Check-in gehen auch ohne.</source>
+        <translation>Computer “%1” wants to run a competition of this event. May it run competitions?
+
+The answer applies to the whole event and can be changed in the network status. Viewing and check-in work without it.</translation>
+    </message>
+    <message>
+        <source>Darf Turniere führen</source>
+        <translation>May run competitions</translation>
+    </message>
+    <message>
+        <source>Nicht erlauben</source>
+        <translation>Do not allow</translation>
+    </message>
+    <message>
+        <source>Wer darf Turniere führen?</source>
+        <translation>Who may run competitions?</translation>
+    </message>
+    <message>
+        <source>Mit Kopplungscode darf jeder verbundene Rechner Turniere führen: Wer den Code hat, ist eingeladen.</source>
+        <translation>With a pairing code, every connected computer may run competitions: whoever has the code is invited.</translation>
+    </message>
+    <message>
+        <source>Es ist kein anderer Rechner verbunden.</source>
+        <translation>No other computer is connected.</translation>
+    </message>
+    <message>
+        <source>Verbundene Rechner. Ohne Haken bleiben Ansehen und Check-in möglich. Ein Turnier, das der Rechner gerade führt, behält er, bis es dort geschlossen oder hier freigegeben wird.</source>
+        <translation>Connected computers. Without a tick, viewing and check-in remain possible. A competition the computer is running now stays with it until it is closed there or released here.</translation>
+    </message>
+    <message>
+        <source>Danach kann ein anderer Rechner weiterarbeiten. Was der bisherige noch nicht übertragen hat, kommt nicht mehr von selbst an: Es liegt dann dort unter „Nicht übertragene Eingaben“.
+
+Welche Bearbeitung freigeben?</source>
+        <translation>Another computer can then continue. Anything the previous one has not yet transferred will no longer arrive by itself: it is kept there under “Input not transferred”.
+
+Which editing lock do you want to release?</translation>
+    </message>
+    <message>
+        <source>%1
+
+Wirklich freigeben? Bitte vorher dort nachfragen, ob noch gewertet wird.</source>
+        <translation>%1
+
+Really release it? Please ask there first whether scoring is still going on.</translation>
+    </message>
+    <message>
+        <source>Wer darf Turniere führen? …</source>
+        <translation>Who may run competitions? …</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -20700,10 +20784,6 @@ A saved event must be open on the main computer – it is then shared automatica
     <message>
         <source>Sperre aufgehoben</source>
         <translation>Lock removed</translation>
-    </message>
-    <message>
-        <source>Der Hauptrechner hat das Bearbeiten an diesem Rechner beendet (dort freigegeben oder nach längerer Unterbrechung der Verbindung verfallen).</source>
-        <translation>The main computer has ended editing on this computer (released there or expired after a longer interruption of the connection).</translation>
     </message>
     <message>
         <source>Der Hauptrechner hat das Bearbeiten von „%1“ an diesem Rechner beendet (dort freigegeben oder nach längerer Unterbrechung der Verbindung verfallen).</source>
@@ -20884,6 +20964,34 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Die Verbindung wurde beendet, bevor der Hauptrechner bestätigt hat. Bitte dort prüfen.</source>
         <translation>The connection ended before the main computer confirmed. Please check there.</translation>
+    </message>
+    <message>
+        <source>Keine Verbindung zum Hauptrechner. Sobald sie steht, wird das Turnier von selbst angefragt.</source>
+        <translation>No connection to the main computer. The competition will be requested automatically once it is back.</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner lässt diesen Rechner keine Turniere führen. Ändern lässt sich das dort unter Netzwerk → Netzwerkstatus.</source>
+        <translation>The main computer does not let this computer run competitions. This can be changed there under Network → Network status.</translation>
+    </message>
+    <message>
+        <source>Am Hauptrechner wird gerade gefragt, ob dieser Rechner Turniere führen darf …</source>
+        <translation>The main computer is asking whether this computer may run competitions …</translation>
+    </message>
+    <message>
+        <source>Programm beendet, bevor der Hauptrechner bestätigt hat</source>
+        <translation>Program closed before the main computer confirmed</translation>
+    </message>
+    <message>
+        <source>Die Startnummer %1 ist inzwischen anderweitig vergeben.</source>
+        <translation>Start number %1 has been assigned elsewhere in the meantime.</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner hat das Bearbeiten an diesem Rechner beendet (dort freigegeben).</source>
+        <translation>The main computer has ended editing on this computer (released there).</translation>
+    </message>
+    <message>
+        <source>nicht verbunden · führt weiter: %1</source>
+        <translation>not connected · still running: %1</translation>
     </message>
 </context>
 <context>
@@ -24463,6 +24571,22 @@ The round is created once the previous round has been evaluated.</translation>
     <message>
         <source>PINs freigeben, Geräte und Tablet koppeln, Verbindung prüfen</source>
         <translation>Release PINs, pair devices and tablet, check the connection</translation>
+    </message>
+    <message>
+        <source>Nur Ansicht: %1</source>
+        <translation>View only: %1</translation>
+    </message>
+    <message>
+        <source>Nur Ansicht: Dieser Rechner ist nicht mit dem Hauptrechner verbunden.</source>
+        <translation>View only: this computer is not connected to the main computer.</translation>
+    </message>
+    <message>
+        <source>Ohne Verbindung zum Hauptrechner. Sie können hier weiterarbeiten; übertragen wird, sobald die Verbindung steht. Noch nicht übertragene Änderungen: %1</source>
+        <translation>No connection to the main computer. You can keep working here; everything is transferred once the connection is back. Changes not yet transferred: %1</translation>
+    </message>
+    <message>
+        <source>Digital gewertet wird am Hauptrechner. An diesem Rechner werden die Wertungen von Papier eingegeben.</source>
+        <translation>Digital scoring is done on the main computer. On this computer, marks are entered from paper.</translation>
     </message>
 </context>
 <context>

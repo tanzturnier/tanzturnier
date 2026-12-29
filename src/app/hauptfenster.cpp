@@ -106,6 +106,7 @@
 #include "zeitplanseite.h"
 
 #include <QScopeGuard>
+#include <QScopedValueRollback>
 #include <QSettings>
 #include <QScrollBar>
 #include <QTabBar>
@@ -684,6 +685,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                                       tr("Aufnehmen")))
             nimmFehlendesPaarAuf(id, ri, nr, wer);
     }, Qt::QueuedConnection);
+    connect(&digi, &DigiDienst::statusGeaendert, this, &Hauptfenster::gleicheDigiSperrenAb);
     m_kontext.v = &m_veranstaltung;
     m_kontext.regelwerk = &m_regelwerk;
     m_kontext.geaendert = [this] { bearbeitet(); };
@@ -704,6 +706,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         return m_nurAnsicht ? tr("Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale "
                                  "Starterliste); hier nur Meldungen dieses Turniers.")
                             : QString();
+    };
+    m_kontext.arbeitsplatz = [this] { return m_nurAnsicht; };
+    m_kontext.nachmeldenGesperrt = [this] {
+        if (!m_nurAnsicht || m_veranstaltung.startnummernModus == StartnummernModus::JeTurnier)
+            return QString();
+        const Netzbetrieb *nb = aktiverNetzbetrieb();
+        return nb && nb->kannBuchen() ? QString()
+                                      : tr("Die Startnummern gelten für mehrere Turniere. Ohne Verbindung zum Hauptrechner lässt sich hier keine "
+                                           "vergeben, sie könnte schon an einem anderen Rechner ausgegeben sein. Bitte warten, bis die Verbindung steht.");
     };
     m_kontext.wertungsrichterGesperrt = [this] {
         return m_nurAnsicht ? tr("Steht die Person nicht in der Liste, trägt sie der Hauptrechner unter „Wertungsrichter“ ein.") : QString();
@@ -771,6 +782,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(this, &Hauptfenster::standGeaendert, m_online, &OnlineSender::aenderung);
     m_kontext.onlineTool = [this] { OnlineDialog(m_veranstaltung, *m_online, this).exec(); };
     m_kontext.rundeAbgeschlossen = [this](int turnierId) {
+        if (m_nurAnsicht)
+            return; // exportiert der Hauptrechner, sobald der Stand dort ist (uebernehmeTurnier)
         m_liveExport->ausloesen(turnierId);
         m_tvExport->ausloesen();
         m_feed->ausloesen();
@@ -795,10 +808,19 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         holeNachVorn(this);
     };
     m_kontext.kannSichern = [this] {
+        if (m_nurAnsicht)
+            return aktiverNetzbetrieb() != nullptr;
         const auto *dienst = findChild<Sicherungsdienst *>();
         return dienst && !m_pfad.isEmpty() && anlassAktiv(dienst->einstellungen(), Sicherungsanlass::VorRundenErsetzen);
     };
     m_kontext.sichereVorErsetzen = [this](QString *fehler) {
+        if (m_nurAnsicht) { // der Hauptrechner sichert beim Übernehmen; ohne Verbindung hier festhalten
+            Netzbetrieb *nb = aktiverNetzbetrieb();
+            const bool ok = nb && nb->sichereGehaltene(tr("Vor dem Ersetzen von Runden"));
+            if (!ok && fehler)
+                *fehler = tr("Der Stand ließ sich an diesem Rechner nicht festhalten.");
+            return ok;
+        }
         auto *dienst = findChild<Sicherungsdienst *>();
         if (!dienst) {
             if (fehler)
@@ -981,7 +1003,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(m_uebersicht, &UebersichtSeite::seiteGewuenscht, this, [this](int art) { zeigeSeite(static_cast<Seitenart>(art)); });
     connect(m_uebersicht, &UebersichtSeite::turnierGewuenscht, this, [this](int turnier) {
         // Vorbereitung: Turnierdaten; Turniertag: gleich das Turnierfenster.
-        if (m_uebersicht->zeigtTurniertag() && !m_nurAnsicht)
+        if (m_uebersicht->zeigtTurniertag())
             oeffneTurnierfenster(turnier);
         else
             zeigeSeite(Seitenart::Turnier, turnier);
@@ -1489,19 +1511,33 @@ void Hauptfenster::bearbeitet()
         // Arbeitsplatz mit gehaltenem Kopf-Ausschnitt (2026-12-21): als Auftrag
         // an den Hauptrechner, nicht zurücksetzen.
         Netzbetrieb *nb = aktiverNetzbetrieb();
+        if (nb && m_quelleJetzt && nb->haeltSperre(m_quelleJetzt->turnierId())) {
+            // Turnierfenster: Den Auftrag hat das Fenster schon gestellt, hier folgen die anderen Ansichten.
+            m_abgleichQuellen.insert(m_quelleJetzt);
+            m_abgleichTakt->start();
+            zieheLeisteNach();
+            return;
+        }
         if (nb && apBearbeitbar(m_seitenBereich) && nb->haeltBereich(m_seitenBereich)) {
             if (const auto id = netz::turnierAusBereich(m_seitenBereich))
                 nb->turnierBearbeitet(*id); // Turnierseite/Startliste mit Turniersperre
             else
                 nb->kopfBearbeitet(m_seitenBereich);
+            m_abgleichAusHaupt = true; // ein Turnierfenster kann dasselbe Turnier zeigen, es schreibt nach Zeilen
+            m_abgleichTakt->start();
             aktualisiereTitel();
             zieheLeisteNach();
             return;
         }
         // Sicherheitsnetz: am Arbeitsplatz gilt nur der Stand des Hauptrechners.
         if (m_netz && m_netz->hatBetrieb() && m_netz->betrieb()->empfangen()) {
-            const Veranstaltung v = *m_netz->betrieb()->empfangen();
-            QTimer::singleShot(0, this, [this, v] { uebernehmeNetzstand(v); });
+            if (nb && m_quelleJetzt)
+                if (const QString pfad = nb->sichereVerspaetete(m_quelleJetzt->turnierId()); !pfad.isEmpty()) {
+                    nb->zeigeEmpfangenes();
+                    statusBar()->showMessage(tr("Das Turnier wird hier nicht mehr geführt. Die letzte Eingabe liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus)."), 20000);
+                    return;
+                }
+            QTimer::singleShot(0, m_netz->betrieb(), &Netzbetrieb::zeigeEmpfangenes);
         }
         statusBar()->showMessage(tr("Änderung nicht übernommen. %1").arg(nurAnsichtText()), 5000);
         return;
@@ -1524,11 +1560,13 @@ void Hauptfenster::bearbeitet()
     // Wer zügig tippt, darf das Speichern nicht immer weiter hinausschieben.
     if (!m_pfad.isEmpty() && (!m_speicherTakt->isActive() || m_offenSeit.elapsed() < kSpeicherHoechstens))
         m_speicherTakt->start();
-    if (m_quelleJetzt)
-        m_abgleichQuellen.insert(m_quelleJetzt);
-    else
-        m_abgleichAusHaupt = true;
-    m_abgleichTakt->start();
+    if (!m_ausNetz) { // aus dem Netz: uebernehmeTurnier lädt selbst nach
+        if (m_quelleJetzt)
+            m_abgleichQuellen.insert(m_quelleJetzt);
+        else
+            m_abgleichAusHaupt = true;
+        m_abgleichTakt->start();
+    }
     zieheLeisteNach();
 }
 
@@ -1546,8 +1584,8 @@ void Hauptfenster::aktualisiereNavigationsfarben()
 
 TurnierFenster *Hauptfenster::oeffneTurnierfenster(int turnier)
 {
-    if (m_nurAnsicht) {
-        statusBar()->showMessage(nurAnsichtText(), 6000);
+    if (m_nurAnsicht && !aktiverNetzbetrieb()) { // Kopie ohne Verbindung: nichts mehr zu führen
+        statusBar()->showMessage(tr("Dieser Rechner ist nicht mit dem Hauptrechner verbunden. Netzwerk → Verbindung trennen, dann neu suchen."), 8000);
         return nullptr;
     }
     if (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
@@ -1733,6 +1771,8 @@ void Hauptfenster::trageCheckinNach(int turnierId, const Checkinbuchung &b)
         return;
     zieheLeisteNach();
     zeigeStartlisteNeu();
+    m_abgleichAusHaupt = true;
+    m_abgleichTakt->start(); // Check-in im Turnierfenster
 }
 
 // Die gezeigte Startliste nach einem Check-in von außen neu laden, aber nicht,
@@ -3412,6 +3452,10 @@ void Hauptfenster::oeffneHtmlExport(int turnier)
 
 void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
 {
+    if (m_nurAnsicht) { // die Merker (Endzeit, erstellt) kämen sonst nicht beim Hauptrechner an
+        Systemmeldung::information(this, tr("ESV-Datei"), tr("Dateien für die ESV erstellt der Hauptrechner. Öffnen Sie das Turnier dort, sobald es hier abgeschlossen und das Turnierfenster geschlossen ist."));
+        return;
+    }
     // Korrektur-Knöpfe im ESV-Dialog führen zur Stelle, an der nachgetragen wird.
     auto korrigieren = [this, turnier](EsvDialog::Korrektur k) {
         using K = EsvDialog::Korrektur;
@@ -3852,8 +3896,18 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
 // welchen Weg sie in die Vorschau gingen (bisher nur über den geführten Ablauf). Wie esvErstellt.
 void Hauptfenster::merkeDruck(Liste liste, int turnier)
 {
-    if (m_nurAnsicht || turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
+    if (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
         return;
+    TurnierFenster *fenster = nullptr;
+    if (m_nurAnsicht) { // Arbeitsplatz: nur im hier geführten Turnier
+        const int id = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].id;
+        const Netzbetrieb *nb = aktiverNetzbetrieb();
+        for (TurnierFenster *f : turnierfenster())
+            if (f->turnierId() == id && nb && nb->haeltSperre(id))
+                fenster = f;
+        if (!fenster)
+            return;
+    }
     if (!ausdruckZaehlt(m_veranstaltung.turniere[static_cast<std::size_t>(turnier)]))
         return;
     auto &a = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf;
@@ -3861,7 +3915,13 @@ void Hauptfenster::merkeDruck(Liste liste, int turnier)
     if ((liste != Liste::Turnierbericht && liste != Liste::Ergebnisliste) || merker)
         return;
     merker = true;
-    bearbeitet();
+    if (!fenster) {
+        bearbeitet();
+        return;
+    }
+    aktiverNetzbetrieb()->turnierBearbeitet(fenster->turnierId());
+    aenderungAusFenster(fenster);
+    fenster->aktualisiere();
 }
 
 void Hauptfenster::oeffneDesigner(LayoutArt art)
@@ -3937,11 +3997,39 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
         return false;
     }
     m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename()); // eigene Eingaben aus dem laufenden Takt
+    // Drüben fallen erfasste Wertungen weg: vorher sichern, wie beim Ersetzen von Runden hier (R13).
+    for (size_t i = 0; i < it->runden.size(); ++i)
+        if (erfassteWertungen(it->runden[i]) > 0 && (i >= t.runden.size() || erfassteWertungen(t.runden[i]) == 0)) {
+            if (QString f; m_kontext.kannSichern() && !m_kontext.sichereVorErsetzen(&f))
+                statusBar()->showMessage(tr("Sicherung fehlgeschlagen: %1").arg(f), 20000);
+            break;
+        }
+    const auto vorher = it->ablauf;
     *it = t;
     m_server.digi().pruefeHandaenderungen(m_veranstaltung, QStringLiteral("Rechner „%1“").arg(von)); // Protokoll: geändert hat es der andere
-    zeigeWieder(seitenwahl());
-    abgleichen(); // offene Turnierfenster nachziehen
-    bearbeitet();
+    // Mehrere Arbeitsplätze schreiben im Sekundentakt: Nachgeladen wird nur, was dieses Turnier zeigt,
+    // sonst verlöre die Eingabe hier ständig ihre Stelle.
+    const Seitenwahl gezeigt = seitenwahl();
+    QWidget *fokus = QApplication::focusWidget();
+    const bool tippt = fokus && m_stapel->isAncestorOf(fokus) && (fokus->inherits("QLineEdit") || fokus->inherits("QAbstractSpinBox") || fokus->inherits("QComboBox") || QApplication::activePopupWidget());
+    if (gezeigt.turnierId == t.id || ((gezeigt.art == Seitenart::Turniere || gezeigt.art == Seitenart::Starter) && !tippt))
+        zeigeWieder(gezeigt);
+    for (TurnierFenster *f : turnierfenster())
+        if (f->turnierId() == t.id)
+            f->aktualisiere();
+    fuelleOffeneListe();
+    if (m_checkin)
+        m_checkin->aktualisiere();
+    if (m_video)
+        m_video->aktualisiere();
+    {
+        const QScopedValueRollback<bool> ausNetz(m_ausNetz, true);
+        bearbeitet();
+    }
+    // Wie m_kontext.rundeAbgeschlossen am eigenen Fenster: nächste Runde, Ergebnis oder Abschluss.
+    if (t.ablauf.runde > vorher.runde || (t.ablauf.schritt > Ablaufschritt::Endrundenergebnis && vorher.schritt <= Ablaufschritt::Endrundenergebnis)
+        || (t.ablauf.zustand == Ablaufzustand::Abgeschlossen && vorher.zustand != Ablaufzustand::Abgeschlossen))
+        m_kontext.rundeAbgeschlossen(t.id);
     if (!m_pfad.isEmpty())
         speichereJetzt();
     statusBar()->showMessage(tr("%1: Änderung von „%2“ übernommen")
@@ -4346,11 +4434,52 @@ void Hauptfenster::zeigeUeber()
                                                      "<a href=\"mailto:johannes.rudolph@gmx.com\">johannes.rudolph@gmx.com</a>")));
 }
 
+void Hauptfenster::uebernehmeStarter(const Starter &s)
+{
+    if (!m_nurAnsicht && !zeigtAuswahl() && !findeStarter(m_veranstaltung, s.id))
+        m_veranstaltung.starter.push_back(s); // gespeichert und verteilt mit dem Turnier
+}
+
+void Hauptfenster::uebernehmeLaufenden(const Turnier &t, const QList<Starter> &neueStarter)
+{
+    const auto it = std::ranges::find(m_veranstaltung.turniere, t.id, &Turnier::id);
+    if (!m_nurAnsicht || it == m_veranstaltung.turniere.end())
+        return;
+    for (const Starter &s : neueStarter)
+        if (!findeStarter(m_veranstaltung, s.id))
+            m_veranstaltung.starter.push_back(s);
+    *it = t;
+    m_abgleichTakt->start();
+    zieheLeisteNach();
+}
+
+void Hauptfenster::gleicheDigiSperrenAb()
+{
+    Netzbetrieb *nb = aktiverNetzbetrieb();
+    if (!nb || nb->modus() != Netzbetrieb::Modus::Hauptrechner || zeigtAuswahl()) {
+        m_digiSperren.clear();
+        return;
+    }
+    const DigiDienst &d = m_server.digi();
+    QSet<int> digital;
+    for (const auto &f : d.freigaben())
+        digital.insert(f.turnierId);
+    for (const Turnier &t : m_veranstaltung.turniere)
+        if (d.pinsFrei(t.id))
+            digital.insert(t.id);
+    const QString halter = QStringLiteral("digi");
+    const QSet<int> vorher = std::exchange(m_digiSperren, digital);
+    for (int id : digital - vorher)
+        nb->bereichAnfordern(netz::turnierSperrbereich(id), halter);
+    for (int id : vorher - digital)
+        nb->bereichFreigeben(netz::turnierSperrbereich(id), halter);
+}
+
 QString Hauptfenster::nurAnsichtText() const
 {
     const QString name = m_netz && m_netz->hatBetrieb() ? m_netz->betrieb()->hauptrechnerName() : QString();
-    return name.isEmpty() ? tr("Dieser Rechner zeigt nur an; geändert wird am Hauptrechner.")
-                          : tr("Dieser Rechner zeigt nur an; geändert wird am Hauptrechner „%1“.").arg(name);
+    return name.isEmpty() ? tr("Dieses Fenster zeigt nur an; geändert wird am Hauptrechner. Ein Turnier lässt sich hier im Turnierfenster führen.")
+                          : tr("Dieses Fenster zeigt nur an; geändert wird am Hauptrechner „%1“. Ein Turnier lässt sich hier im Turnierfenster führen.").arg(name);
 }
 
 // ---------------------------------------------------------------------------
@@ -4469,12 +4598,33 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
     // Rest kommt vom Hauptrechner; die bearbeitete Seite wird nicht neu gebaut.
     Netzbetrieb *nb = aktiverNetzbetrieb();
     const bool haelt = nb && apBearbeitbar(m_seitenBereich) && nb->haeltBereich(m_seitenBereich) && !zeigtAuswahl();
-    std::optional<Veranstaltung> gemischt = haelt ? nb->mitEmpfangenemKopf(m_veranstaltung) : std::nullopt;
+    // Ebenso Turniere, die hier in einem Fenster geführt werden (oder deren Fenster zu ist, der Stand aber noch unterwegs).
+    std::optional<Veranstaltung> gemischt = nb && !zeigtAuswahl() && (haelt || nb->fuehrtTurniere()) ? nb->mitEmpfangenemKopf(m_veranstaltung) : std::nullopt;
     const Veranstaltung &v = gemischt ? *gemischt : empfangen;
     const Seitenwahl gezeigt = seitenwahl();
-    if (gemischt) {
+    const auto ids = [this] {
+        QList<int> l;
+        for (const Turnier &t : m_veranstaltung.turniere)
+            l << t.id;
+        return l;
+    };
+    const QList<int> vorher = ids();
+    // Geführte Fenster bleiben, wie sie sind (Eingabemarke); alle anderen zeigen den neuen Stand.
+    const auto fensterNachziehen = [&] {
+        const bool verschoben = ids() != vorher;
+        const QList<int> jetzt = ids();
+        for (TurnierFenster *f : turnierfenster())
+            if ((jetzt.indexOf(f->turnierId()) != vorher.indexOf(f->turnierId()) || !nb || !nb->haeltSperre(f->turnierId())) && !f->aktualisiere())
+                f->close(); // Turnier gelöscht
+        if (m_druckDialog && verschoben)
+            m_druckDialog->close(); // gehört zum bisherigen Stand
+        else if (m_druckDialog)
+            m_druckDialog->aktualisiere();
+    };
+    if (gemischt && haelt) {
         m_veranstaltung = v;
         normalisiere(m_veranstaltung);
+        fensterNachziehen();
         if (m_checkin)
             m_checkin->aktualisiere();
         m_server.setzeVeranstaltung(m_veranstaltung);
@@ -4489,8 +4639,6 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
             zieheLeisteNach();
         return;
     }
-    if (m_druckDialog)
-        m_druckDialog->close(); // gehört zum bisherigen Stand
     m_veranstaltung = v;
     normalisiere(m_veranstaltung);
     ergaenzeTurniertageAusTiteln(m_veranstaltung);
@@ -4505,6 +4653,7 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
     if (m_checkin)
         m_checkin->aktualisiere(); // Startgeld-Buchungen vom Hauptrechner
     zeigeWieder(gezeigt);
+    fensterNachziehen();
     m_serverTakt->stop();
     m_server.setzeVeranstaltung(m_veranstaltung);
     aktualisiereTitel();

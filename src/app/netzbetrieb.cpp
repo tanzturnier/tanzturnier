@@ -10,6 +10,7 @@
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
+#include "kern/startnummern.h"
 #include "kern/zeitplan.h"
 
 #include <QNetworkProxy>
@@ -428,6 +429,13 @@ Netzeinstellungen Netzeinstellungen::laden(const QString &ordner)
         e.letzterPort = static_cast<quint16>(l.value(QStringLiteral("port")).toInt());
         e.vonSelbstBereitstellen = o.value(QStringLiteral("vonSelbstBereitstellen")).toBool(true);
         e.kopplungscodeVerlangen = o.value(QStringLiteral("kopplungscodeVerlangen")).toBool(false);
+        const QJsonObject tr = o.value(QStringLiteral("turnierRechner")).toObject();
+        for (auto it = tr.constBegin(); it != tr.constEnd(); ++it)
+            for (const QJsonValue &w : it.value().toArray())
+                e.turnierRechner[it.key()] << w.toString();
+        const QJsonObject sp = o.value(QStringLiteral("turniersperren")).toObject();
+        for (auto it = sp.constBegin(); it != sp.constEnd(); ++it)
+            e.turniersperren.insert(it.key(), it.value().toObject());
     }
     if (e.rechnerKennung.isEmpty())
         e.rechnerKennung = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -464,6 +472,13 @@ bool Netzeinstellungen::speichern(QString *fehler) const
     o[QStringLiteral("kopplungscodes")] = hashAlsJson(kopplungscodes);
     o[QStringLiteral("vonSelbstBereitstellen")] = vonSelbstBereitstellen;
     o[QStringLiteral("kopplungscodeVerlangen")] = kopplungscodeVerlangen;
+    QJsonObject rechner, sperren;
+    for (auto it = turnierRechner.constBegin(); it != turnierRechner.constEnd(); ++it)
+        rechner.insert(it.key(), QJsonArray::fromStringList(it.value()));
+    for (auto it = turniersperren.constBegin(); it != turniersperren.constEnd(); ++it)
+        sperren.insert(it.key(), it.value());
+    o[QStringLiteral("turnierRechner")] = rechner;
+    o[QStringLiteral("turniersperren")] = sperren;
     QJsonObject a;
     for (auto it = amtszeiten.constBegin(); it != amtszeiten.constEnd(); ++it)
         a.insert(it.key(), static_cast<double>(it.value()));
@@ -521,8 +536,8 @@ Netzbetrieb::Netzbetrieb(Netzeinstellungen e, QObject *eltern) : QObject(eltern)
     connect(&m_anwendeTakt, &QTimer::timeout, this, &Netzbetrieb::anwenden);
     m_pruefTakt.setInterval(250);
     connect(&m_pruefTakt, &QTimer::timeout, this, &Netzbetrieb::pruefen);
-    // Stufe 2b: Eingaben am Arbeitsplatz entprellt stellen; hängende Sperren
-    // verfallen nach 30 s ohne Verbindung (Teil 1: kein Offline-Weiterarbeiten).
+    // Stufe 2b: Eingaben am Arbeitsplatz entprellt stellen; hängende Sperren des
+    // Kopfs verfallen nach 30 s ohne Verbindung, die eines Turniers nie.
     m_apTakt.setSingleShot(true);
     m_apTakt.setInterval(300);
     connect(&m_apTakt, &QTimer::timeout, this, &Netzbetrieb::apSenden);
@@ -652,89 +667,19 @@ bool Netzbetrieb::starte(QString *fehlerText)
         else if (m_modus == Modus::Hauptrechner)
             fremdeAenderungAmHauptrechner(a);
     });
-    m_knoten->setzeAuftragspruefung([this](const netz::Auftrag &a) { return pruefeAuftrag(a); });
-    connect(m_knoten.get(), &netz::Knoten::sperreBeantwortet, this,
-            [this](const QString &bereich, bool erteilt, const QString &name) {
-                if (!netz::turnierAusBereich(bereich)) {
-                    // Kopf-Ausschnitt (2026-12-21)
-                    const bool erneut = m_kopfNeuAngefragt.remove(bereich);
-                    protokolliere(QStringLiteral("Sperre %1: %2%3")
-                                      .arg(bereich, erteilt ? QStringLiteral("erteilt") : QStringLiteral("nicht erteilt"),
-                                           name.isEmpty() ? QString() : QStringLiteral(" (Inhaber „%1“)").arg(name)));
-                    if (!m_kopfHalte.contains(bereich))
-                        return;
-                    if (erteilt) {
-                        if (m_kopfHalte.value(bereich) == Halt::Angefragt) {
-                            m_kopfHalte[bereich] = Halt::Gehalten;
-                            // Grundlage: zuletzt empfangener Ausschnitt (gleicher Stand wird nicht gesendet).
-                            if (m_modus == Modus::Arbeitsplatz && !m_kopf.isEmpty()) {
-                                QSet<int> bekannt;
-                                for (auto it = m_teile.constBegin(); it != m_teile.constEnd(); ++it)
-                                    bekannt.insert(it.key());
-                                if (const auto v = zusammenbauen())
-                                    m_kopfGesendet[bereich] = kompakt(kopfteil(*v, bereich, bekannt));
-                            }
-                            emit bereichErgebnis(bereich, true, name);
-                        }
-                    } else if (m_kopfHalte.value(bereich) == Halt::Gehalten && erneut) {
-                        kopfVerlieren(bereich, tr("„%1“ wird inzwischen an Rechner „%2“ bearbeitet.")
-                                                   .arg(sperrbereichName(m_empfangen.value_or(Veranstaltung()), bereich), name),
-                                      sichereKopfteil(bereich, tr("Sperre vergeben")));
-                    } else if (m_kopfHalte.value(bereich) == Halt::Angefragt) {
-                        m_kopfHalte.remove(bereich);
-                        m_halter.remove(bereich);
-                        emit bereichErgebnis(bereich, false, name);
-                    }
-                    emit uebertragungGeaendert();
-                    return;
-                }
-                const int t = *netz::turnierAusBereich(bereich);
-                const bool erneut = m_neuAngefragt.remove(t);
-                protokolliere(QStringLiteral("Sperre Turnier %1: %2%3")
-                                  .arg(t)
-                                  .arg(erteilt ? QStringLiteral("erteilt") : QStringLiteral("nicht erteilt"))
-                                  .arg(name.isEmpty() ? QString() : QStringLiteral(" (Inhaber „%1“)").arg(name)));
-                if (!m_halte.contains(t))
-                    return;
-                if (erteilt) {
-                    // Schon empfangene, noch nicht angewandte Änderungen zuerst: Ab jetzt gilt für
-                    // das Turnier der Arbeitsstand, sie kämen nicht mehr hinein.
-                    if (m_modus == Modus::Arbeitsplatz && m_halte.value(t) == Halt::Angefragt) {
-                        anwenden();
-                        if (!m_halte.contains(t))
-                            return;
-                    }
-                    if (m_halte.value(t) == Halt::Angefragt) {
-                        m_halte[t] = Halt::Gehalten;
-                        m_gesendet[t] = m_teile.contains(t) ? kompakt(m_teile.value(t)) : QByteArray();
-                        m_checkinEingetragen.remove(t);
-                        emit sperreErgebnis(t, true, name);
-                        checkinsEintragen(t); // gebucht, aber im empfangenen Stand noch nicht enthalten
-                    }
-                } else if (m_halte.value(t) == Halt::Gehalten && erneut) {
-                    // Nach dem Wiederverbinden: inzwischen an einen anderen vergeben.
-                    sperrenPruefen();
-                    if (m_halte.contains(t)) {
-                        const QString pfad = m_schmutzig.contains(t) && m_arbeit && m_arbeit()
-                                                 ? [&]() -> QString {
-                                                       for (const Turnier &x : m_arbeit()->turniere)
-                                                           if (x.id == t)
-                                                               return sichereEingabe(t, kompakt(turnierTeil(x)),
-                                                                                     tr("Sperre vergeben"));
-                                                       return {};
-                                                   }()
-                                                 : QString();
-                        m_halte.remove(t);
-                        m_schmutzig.remove(t);
-                        m_freigebenNach.remove(t);
-                        emit sperreVerloren(t, tr("Das Turnier ist inzwischen an Rechner „%1“ geöffnet.").arg(name), pfad);
-                    }
-                } else if (m_halte.value(t) == Halt::Angefragt) {
-                    m_halte.remove(t);
-                    emit sperreErgebnis(t, false, name);
-                }
-                emit uebertragungGeaendert();
-            });
+    m_knoten->setzeAuftragspruefung([this](netz::Auftrag &a) { return pruefeAuftrag(a); });
+    connect(m_knoten.get(), &netz::Knoten::sperreBeantwortet, this, &Netzbetrieb::sperreAntwort);
+    connect(m_knoten.get(), &netz::Knoten::freigabeOffen, this, [this](const QString &bereich, bool verneint) {
+        const auto id = netz::turnierAusBereich(bereich);
+        if (!id || m_modus != Modus::Arbeitsplatz)
+            return;
+        m_freigabeWartet.insert(*id, verneint);
+        protokolliere(verneint ? QStringLiteral("Turnier %1: Der Hauptrechner lässt diesen Rechner keine Turniere führen").arg(*id)
+                               : QStringLiteral("Turnier %1: Der Hauptrechner fragt, ob dieser Rechner Turniere führen darf").arg(*id));
+        if (!verneint)
+            emit freigabeWartet(*id);
+    });
+    m_knoten->setzeFreigabepruefung([this](const QString &rechner, const QString &name) { return pruefeFreigabe(rechner, name); });
     connect(m_knoten.get(), &netz::Knoten::sperrenGeaendert, this, [this] { sperrenPruefen(); });
     connect(m_knoten.get(), &netz::Knoten::angehefteteGeaendert, this, [this] {
         m_e.angeheftet = m_knoten->angeheftete();
@@ -768,6 +713,355 @@ bool Netzbetrieb::starte(QString *fehlerText)
     if (fehlerText)
         fehlerText->clear();
     return true;
+}
+
+void Netzbetrieb::sperreAntwort(const QString &bereich, bool erteilt, const QString &name)
+{
+    if (!netz::turnierAusBereich(bereich)) {
+        // Kopf-Ausschnitt (2026-12-21)
+        const bool erneut = m_kopfNeuAngefragt.remove(bereich);
+        protokolliere(QStringLiteral("Sperre %1: %2%3")
+                          .arg(bereich, erteilt ? QStringLiteral("erteilt") : QStringLiteral("nicht erteilt"),
+                               name.isEmpty() ? QString() : QStringLiteral(" (Inhaber „%1“)").arg(name)));
+        if (!m_kopfHalte.contains(bereich))
+            return;
+        if (erteilt) {
+            if (m_kopfHalte.value(bereich) == Halt::Angefragt) {
+                m_kopfHalte[bereich] = Halt::Gehalten;
+                // Grundlage: zuletzt empfangener Ausschnitt (gleicher Stand wird nicht gesendet).
+                if (m_modus == Modus::Arbeitsplatz && !m_kopf.isEmpty()) {
+                    QSet<int> bekannt;
+                    for (auto it = m_teile.constBegin(); it != m_teile.constEnd(); ++it)
+                        bekannt.insert(it.key());
+                    if (const auto v = zusammenbauen())
+                        m_kopfGesendet[bereich] = kompakt(kopfteil(*v, bereich, bekannt));
+                }
+                emit bereichErgebnis(bereich, true, name);
+            }
+        } else if (m_kopfHalte.value(bereich) == Halt::Gehalten && erneut) {
+            kopfVerlieren(bereich, tr("„%1“ wird inzwischen an Rechner „%2“ bearbeitet.")
+                                       .arg(sperrbereichName(m_empfangen.value_or(Veranstaltung()), bereich), name),
+                          sichereKopfteil(bereich, tr("Sperre vergeben")));
+        } else if (m_kopfHalte.value(bereich) == Halt::Angefragt) {
+            m_kopfHalte.remove(bereich);
+            m_halter.remove(bereich);
+            emit bereichErgebnis(bereich, false, name);
+        }
+        emit uebertragungGeaendert();
+        return;
+    }
+    const int t = *netz::turnierAusBereich(bereich);
+    if (erteilt && m_modus == Modus::Arbeitsplatz && m_aufschub && m_aufschub()) {
+        // Der Arbeitsstand muss erst nachziehen, sonst ginge ein alter als neuer hinaus.
+        QTimer::singleShot(200, this, [this, bereich, name] { 
+            // Inzwischen kann der Hauptrechner sie gelöst und ein anderer sie bekommen haben.
+            QString bei;
+            bool meins = false;
+            for (const netz::Sperre &s : sperren())
+                if (s.bereich == bereich) {
+                    meins = s.inhaber == m_e.rechnerKennung;
+                    bei = s.inhaberName;
+                }
+            sperreAntwort(bereich, meins, meins ? name : bei);
+        });
+        return;
+    }
+    const bool erneut = m_neuAngefragt.remove(t);
+    protokolliere(QStringLiteral("Sperre Turnier %1: %2%3")
+                      .arg(t)
+                      .arg(erteilt ? QStringLiteral("erteilt") : QStringLiteral("nicht erteilt"))
+                      .arg(name.isEmpty() ? QString() : QStringLiteral(" (Inhaber „%1“)").arg(name)));
+    if (erteilt)
+        m_freigabeWartet.remove(t);
+    if (!m_halte.contains(t))
+        return;
+    if (erteilt) {
+        // Schon empfangene, noch nicht angewandte Änderungen zuerst: Ab jetzt gilt für
+        // das Turnier der Arbeitsstand, sie kämen nicht mehr hinein.
+        if (m_modus == Modus::Arbeitsplatz && m_halte.value(t) == Halt::Angefragt) {
+            anwenden();
+            // Was hier bearbeitet wird, muss der Stand des Hauptrechners sein, sonst überschriebe ihn die erste Eingabe.
+            if (const Veranstaltung *v = m_arbeit ? m_arbeit() : nullptr; v && m_empfangen)
+                for (const Turnier &x : v->turniere)
+                    if (x.id == t && kompakt(turnierTeil(x)) != kompakt(m_teile.value(t))) {
+                        zeigeEmpfangenes();
+                        break;
+                    }
+            if (!m_halte.contains(t))
+                return;
+        }
+        if (m_halte.value(t) == Halt::Angefragt) {
+            m_halte[t] = Halt::Gehalten;
+            m_gesendet[t] = m_teile.contains(t) ? kompakt(m_teile.value(t)) : QByteArray();
+            m_checkinEingetragen.remove(t);
+            nimmLaufendAuf(t, true); // vor dem Fenster: Es zeigt dann gleich den eigenen Stand
+            emit sperreErgebnis(t, true, name);
+            checkinsEintragen(t); // gebucht, aber im empfangenen Stand noch nicht enthalten
+        }
+    } else if (m_halte.value(t) == Halt::Gehalten && erneut) {
+        // Nach dem Wiederverbinden: inzwischen an einen anderen vergeben.
+        sperrenPruefen();
+        if (m_halte.contains(t))
+            verliereTurnier(t, hindernis(t).isEmpty() ? tr("Das Turnier ist inzwischen an Rechner „%1“ geöffnet.").arg(name) : hindernis(t),
+                            tr("Sperre vergeben"));
+    } else if (m_halte.value(t) == Halt::Angefragt) {
+        m_halte.remove(t);
+        nimmLaufendAuf(t, false);
+        emit sperreErgebnis(t, false, name);
+    }
+    emit uebertragungGeaendert();
+}
+
+// Gehaltene Turniersperre ist weg. Nicht Gestelltes geht in die Prüfliste; über einen
+// gestellten Auftrag entscheidet noch die Antwort des Hauptrechners.
+void Netzbetrieb::verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund)
+{
+    QString pfad;
+    if (m_schmutzig.contains(turnierId) && m_arbeit && m_arbeit())
+        for (const Turnier &x : m_arbeit()->turniere)
+            if (x.id == turnierId)
+                pfad = sichereEingabe(turnierId, kompakt(turnierTeil(x)), sicherungsgrund);
+    if (!pfad.isEmpty() && m_unterwegs.contains(turnierId))
+        m_verlustGesichert.insert(turnierId);
+    m_halte.remove(turnierId);
+    m_schmutzig.remove(turnierId);
+    m_freigebenNach.remove(turnierId);
+    m_gesendet.remove(turnierId);
+    m_aenderungen.remove(turnierId);
+    if (m_knoten && m_knoten->verbindung())
+        m_knoten->verbindung()->sperreFreigeben(netz::turnierSperrbereich(turnierId)); // nicht erneut anfordern
+    protokolliere(QStringLiteral("Sperre Turnier %1 verloren: %2").arg(turnierId).arg(grund));
+    emit sperreVerloren(turnierId, grund, pfad);
+}
+
+// --- Wer darf Turniere führen? ---------------------------------------------
+
+netz::HauptrechnerDienst::Freigabe Netzbetrieb::pruefeFreigabe(const QString &rechner, const QString &name)
+{
+    using F = netz::HauptrechnerDienst::Freigabe;
+    if (darfTurniereFuehren(rechner))
+        return F::Erlaubt;
+    if (m_freigabeVerneint.contains(rechner))
+        return F::Verweigert;
+    if (!m_freigabeGefragt.contains(rechner)) {
+        m_freigabeGefragt.insert(rechner, name);
+        protokolliere(QStringLiteral("„%1“ (%2) möchte ein Turnier führen: Frage an die Turnierleitung").arg(name, rechner));
+        emit freigabeErbeten(rechner, name);
+    }
+    return F::Offen;
+}
+
+bool Netzbetrieb::darfTurniereFuehren(const QString &rechner) const
+{
+    return !m_freigabePflicht || m_codeVerlangt || m_e.turnierRechner.value(m_kennung).contains(rechner);
+}
+
+void Netzbetrieb::entscheideFreigabe(const QString &rechner, bool erlaubt)
+{
+    if (m_modus != Modus::Hauptrechner || !m_knoten || !m_knoten->dienst())
+        return;
+    protokolliere(QStringLiteral("„%1“ darf Turniere führen: %2")
+                      .arg(m_apNamen.value(rechner, m_freigabeGefragt.value(rechner, rechner)), erlaubt ? QStringLiteral("ja") : QStringLiteral("nein")));
+    m_freigabeGefragt.remove(rechner);
+    QStringList &l = m_e.turnierRechner[m_kennung];
+    l.removeAll(rechner);
+    if (erlaubt) {
+        l.append(rechner);
+        m_freigabeVerneint.remove(rechner);
+    } else {
+        m_freigabeVerneint.insert(rechner);
+    }
+    einstellungenSichern();
+    m_knoten->dienst()->freigabeEntschieden(rechner);
+}
+
+QMap<QString, QString> Netzbetrieb::verbundeneRechner() const
+{
+    QMap<QString, QString> m;
+    if (m_knoten && m_knoten->dienst())
+        for (const QString &r : m_knoten->dienst()->arbeitsplaetze())
+            m.insert(r, m_apNamen.value(r, r));
+    return m;
+}
+
+QString Netzbetrieb::hindernis(int turnierId) const
+{
+    if (m_modus != Modus::Arbeitsplatz)
+        return {};
+    if (!kannBuchen())
+        return tr("Keine Verbindung zum Hauptrechner. Sobald sie steht, wird das Turnier von selbst angefragt.");
+    const auto it = m_freigabeWartet.constFind(turnierId);
+    if (it == m_freigabeWartet.constEnd())
+        return {};
+    return *it ? tr("Der Hauptrechner lässt diesen Rechner keine Turniere führen. Ändern lässt sich das dort unter Netzwerk → Netzwerkstatus.")
+               : tr("Am Hauptrechner wird gerade gefragt, ob dieser Rechner Turniere führen darf …");
+}
+
+// Hauptrechner: Turniersperren der Arbeitsplätze für einen Neustart merken.
+void Netzbetrieb::merkeTurniersperren()
+{
+    QJsonArray liste;
+    for (const netz::Sperre &s : sperren())
+        if (s.turnier > 0 && s.inhaber != m_e.rechnerKennung)
+            liste.append(QJsonObject{{QStringLiteral("bereich"), s.bereich},
+                                     {QStringLiteral("inhaber"), s.inhaber},
+                                     {QStringLiteral("inhaberName"), s.inhaberName}});
+    const QJsonObject bisher = m_e.turniersperren.value(m_kennung);
+    const bool frisch = QDateTime::fromString(bisher.value(QStringLiteral("zeit")).toString(), Qt::ISODate).secsTo(QDateTime::currentDateTimeUtc()) < 3600;
+    if (liste == bisher.value(QStringLiteral("liste")).toArray() && (frisch || liste.isEmpty()))
+        return; // stündlich auffrischen: Die Frist beim Neustart zählt ab dem letzten Betrieb
+    if (liste.isEmpty())
+        m_e.turniersperren.remove(m_kennung);
+    else
+        m_e.turniersperren.insert(m_kennung, {{QStringLiteral("zeit"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
+                                              {QStringLiteral("liste"), liste}});
+    einstellungenSichern();
+}
+
+// --- Laufender Stand auf der Platte ------------------------------------------
+// Was der Hauptrechner noch nicht bestätigt hat, steht auch auf der Platte dieses
+// Rechners. Stürzt er ohne Verbindung ab, nimmt er das Turnier nach dem nächsten
+// Verbinden damit wieder auf (gleiches Format wie die Prüfliste, dazu „bekannt“:
+// Prüfsummen der Stände am Hauptrechner, auf denen es aufsetzt).
+
+QString Netzbetrieb::laufendPfad(int turnierId) const
+{
+    const QByteArray k = QCryptographicHash::hash(m_kennung.toUtf8(), QCryptographicHash::Sha256).toHex().left(16);
+    return QDir(m_e.datenOrdner).filePath(QStringLiteral("laufend/%1-%2.json").arg(QString::fromLatin1(k)).arg(turnierId));
+}
+
+void Netzbetrieb::schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter)
+{
+    const QByteArray j = kompakt(teil);
+    if (m_laufendStand.value(turnierId) == j)
+        return;
+    const QString pfad = laufendPfad(turnierId);
+    QDir().mkpath(QFileInfo(pfad).path());
+    const QJsonObject o{{QStringLiteral("veranstaltung"), m_kennung},
+                        {QStringLiteral("veranstaltungName"), veranstaltungName()},
+                        {QStringLiteral("turnier"), turnierId},
+                        {QStringLiteral("bereich"), netz::turnierSperrbereich(turnierId)},
+                        {QStringLiteral("grund"), tr("Programm beendet, bevor der Hauptrechner bestätigt hat")},
+                        {QStringLiteral("zeit"), QDateTime::currentDateTime().toString(Qt::ISODate)},
+                        {QStringLiteral("rechner"), m_e.rechnerName},
+                        {QStringLiteral("rechnerKennung"), m_e.rechnerKennung},
+                        {QStringLiteral("hauptrechner"), hauptrechnerName()},
+                        {QStringLiteral("bekannt"), QJsonArray::fromStringList(QStringList(m_gestellt.value(turnierId)) << pruefsumme(m_teile.value(turnierId)))},
+                        {QStringLiteral("starter"), starter},
+                        {QStringLiteral("stand"), teil}};
+    QSaveFile f(pfad);
+    if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+        || f.write(QJsonDocument(o).toJson(QJsonDocument::Compact)) < 0 || !f.commit()) {
+        protokolliere(QStringLiteral("FEHLER Turnier %1: Stand nicht auf diesem Rechner gesichert: %2").arg(turnierId).arg(f.errorString()));
+        return;
+    }
+    m_laufendStand.insert(turnierId, j);
+}
+
+void Netzbetrieb::loescheLaufend(int turnierId)
+{
+    m_laufendStand.remove(turnierId);
+    m_laufend.remove(turnierId); // m_gestellt bleibt: Bei offenem Dialog hinkt m_teile dem Hauptrechner nach
+    QFile::remove(laufendPfad(turnierId));
+}
+
+bool Netzbetrieb::sichereGehaltene(const QString &grund)
+{
+    if (m_modus != Modus::Arbeitsplatz || !m_arbeit || !m_arbeit())
+        return false;
+    standJetztSenden();
+    if (kannBuchen())
+        return true;
+    bool ok = true;
+    for (const Turnier &t : m_arbeit()->turniere)
+        if (haeltSperre(t.id) && m_aenderungen.value(t.id) > 0)
+            ok = !sichereEingabe(t.id, kompakt(turnierTeil(t)), grund).isEmpty() && ok;
+    apSenden(); // der laufende Stand gehört weiter auf die Platte
+    return ok;
+}
+
+// Beim Verbinden: Sperren der Turniere mit offenem Stand gehören zu den gewünschten
+// und werden mit der Anmeldung angefordert, bevor sie jemand anders bekommt.
+void Netzbetrieb::fordereLaufende()
+{
+    m_laufend.clear();
+    const QFileInfo muster(laufendPfad(0));
+    const QString anfang = muster.fileName().chopped(6); // ohne „0.json“
+    for (const QFileInfo &fi : muster.dir().entryInfoList({anfang + QStringLiteral("*.json")}, QDir::Files)) {
+        bool ok = false;
+        const int id = fi.completeBaseName().mid(anfang.size()).toInt(&ok);
+        if (!ok || !m_knoten->verbindung())
+            continue;
+        const QString b = netz::turnierSperrbereich(id);
+        m_laufend.insert(id);
+        m_halter[b].insert(QStringLiteral("wiederaufnahme"));
+        m_halte.insert(id, Halt::Angefragt);
+        m_knoten->verbindung()->sperreAnfordern(b);
+        protokolliere(QStringLiteral("Turnier %1: nicht übertragener Stand gefunden, wird wieder aufgenommen").arg(id));
+    }
+}
+
+void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
+{
+    if (!m_laufend.contains(turnierId))
+        return;
+    QFile f(laufendPfad(turnierId));
+    const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+    f.close();
+    const QJsonObject teil = o.value(QStringLiteral("stand")).toObject();
+    const QJsonArray starter = o.value(QStringLiteral("starter")).toArray();
+    const auto t = turnierAus(teil);
+    const QString heute = pruefsumme(m_teile.value(turnierId)), b = netz::turnierSperrbereich(turnierId);
+    m_laufend.remove(turnierId);
+    QString pfad;
+    if (!t && QFile::exists(laufendPfad(turnierId))) { // nicht lesbar: aufheben, die Prüfliste zeigt sie an
+        QDir().mkpath(nichtUebertragenOrdner());
+        pfad = QDir(nichtUebertragenOrdner()).filePath(QStringLiteral("%1-turnier%2.json").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz"))).arg(turnierId));
+        const bool ok = QFile::rename(laufendPfad(turnierId), pfad);
+        protokolliere(QStringLiteral("FEHLER Turnier %1: laufender Stand nicht lesbar, %2: %3").arg(turnierId).arg(ok ? QStringLiteral("aufgehoben unter") : QStringLiteral("nicht verschoben nach"), QDir::toNativeSeparators(pfad)));
+        if (ok) {
+            loescheLaufend(turnierId);
+            emit laufendErledigt(turnierId, pfad);
+        }
+    } else if (t && heute != pruefsumme(teil)) {
+        if (erteilt && o.value(QStringLiteral("bekannt")).toArray().contains(heute)) {
+            m_gestellt.insert(turnierId, {heute});
+            emit laufenderStand(*t, starterAus(starter));
+            m_schmutzig.insert(turnierId);
+            m_aenderungen.insert(turnierId, 1);
+            m_apTakt.start();
+        } else {
+            pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId),
+                                QJsonObject{{QStringLiteral("turnier"), turnierId}, {QStringLiteral("bereich"), b}, {QStringLiteral("starter"), starter}},
+                                teil, erteilt ? tr("Am Hauptrechner geändert") : tr("Sperre vergeben"));
+            if (pfad.isEmpty())
+                return; // Datei bleibt liegen, nächstes Verbinden versucht es wieder
+            loescheLaufend(turnierId);
+        }
+        protokolliere(QStringLiteral("Turnier %1: laufender Stand %2").arg(turnierId).arg(pfad.isEmpty() ? QStringLiteral("wieder aufgenommen") : QStringLiteral("in die Prüfliste gelegt")));
+        emit laufendErledigt(turnierId, pfad);
+    } else {
+        loescheLaufend(turnierId);
+    }
+    if (erteilt) // nach dem Fenster, das vielleicht mithält
+        QTimer::singleShot(0, this, [this, b] { bereichFreigeben(b, QStringLiteral("wiederaufnahme")); });
+}
+
+// Am Arbeitsplatz nachgemeldete Starter dieses Turniers, die der Hauptrechner noch nicht kennt.
+QJsonArray Netzbetrieb::neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const
+{
+    if (m_modus != Modus::Arbeitsplatz || !m_halte.contains(turnierId))
+        return {};
+    QSet<int> bekannt, gemeldet;
+    for (const QJsonValue &w : m_kopf.value(QStringLiteral("starter")).toArray())
+        bekannt.insert(w.toObject().value(QStringLiteral("id")).toInt());
+    for (const QJsonValue &w : teil.value(QStringLiteral("meldungen")).toArray())
+        gemeldet.insert(w.toObject().value(QStringLiteral("starter")).toInt());
+    QJsonArray l;
+    for (const QJsonValue &w : kopf.value(QStringLiteral("starter")).toArray())
+        if (const int id = w.toObject().value(QStringLiteral("id")).toInt(); gemeldet.contains(id) && !bekannt.contains(id))
+            l.append(w);
+    return l;
 }
 
 // --- Hauptrechner ----------------------------------------------------------
@@ -881,6 +1175,12 @@ Netzbetrieb::Bereitstellung Netzbetrieb::bereitstellen(std::function<const Veran
     if (m_knoten->teilnehmen(angabe, code) != netz::Knoten::Teilnahme::Ok)
         return Bereitstellung::SchonInVeranstaltung;
     m_knoten->automat()->kenneAmtszeit(m_e.amtszeiten.value(kennung));
+    if (const QJsonObject frueher = m_e.turniersperren.value(kennung);
+        QDateTime::fromString(frueher.value(QStringLiteral("zeit")).toString(), Qt::ISODate).secsTo(QDateTime::currentDateTimeUtc()) < 24 * 3600)
+        m_knoten->setzeFruehereSperren(frueher.value(QStringLiteral("liste")).toArray());
+    for (auto it = m_e.turniersperren.begin(); it != m_e.turniersperren.end();) // Einträge alter Veranstaltungen
+        it = QDateTime::fromString(it->value(QStringLiteral("zeit")).toString(), Qt::ISODate).secsTo(QDateTime::currentDateTimeUtc()) < 24 * 3600
+                 ? std::next(it) : m_e.turniersperren.erase(it);
     if (m_knoten->ernennen(trotzAktivem) != netz::Rollenautomat::Ernennung::Ernannt) {
         m_knoten->verlassen();
         protokolliere(QStringLiteral("Bereitstellung abgelehnt: anderer Hauptrechner für „%1“ aktiv").arg(angabe.name));
@@ -900,6 +1200,8 @@ Netzbetrieb::Bereitstellung Netzbetrieb::bereitstellen(std::function<const Veran
     m_kennung = kennung;
     m_name = angabe.name;
     m_quelle = std::move(quelle);
+    m_freigabeGefragt.clear();
+    m_freigabeVerneint.clear();
     m_letzteNutzlast.clear();
     m_apNamen.clear();
     m_verteilt.clear();
@@ -1360,6 +1662,12 @@ Netzbetrieb::Verbinden Netzbetrieb::verbinden(const Netzziel &ziel, const QStrin
     m_gesendet.clear();
     m_schmutzig.clear();
     m_zahlungUnterwegs.clear();
+    m_aenderungen.clear();
+    m_gestellteAenderungen.clear();
+    m_verlustGesichert.clear();
+    m_freigabeWartet.clear();
+    m_laufendStand.clear();
+    m_gestellt.clear();
     m_warAngemeldet = false;
     m_nichtErreichbarGemeldet = false;
     m_seitVerbinden.start();
@@ -1367,6 +1675,7 @@ Netzbetrieb::Verbinden Netzbetrieb::verbinden(const Netzziel &ziel, const QStrin
     // falschen Code ausdrücklich (über Ankündigungen allein bliebe es stumm).
     m_knoten->manuelleAdresse(ziel.adresse, ziel.port, ziel.fingerabdruck);
     verbindungVerknuepfen();
+    fordereLaufende();
     m_e.letzteVeranstaltung = ziel.kennung;
     m_e.letzteVeranstaltungName = ziel.name;
     m_e.letzteAdresse = ziel.adresse;
@@ -1461,8 +1770,19 @@ void Netzbetrieb::anwenden()
         return;
     const netz::Aenderungsprotokoll *p = m_knoten->protokoll();
     const netz::Position pos = p->position();
-    if (pos == m_angewandt)
+    if (pos == m_angewandt && !m_neuZeigen)
         return;
+    if (m_aufschub && m_aufschub()) {
+        m_anwendeTakt.start(300);
+        return;
+    }
+    m_anwendeTakt.setInterval(60);
+    const bool zeigen = std::exchange(m_neuZeigen, false) && m_empfangen;
+    if (pos == m_angewandt) {
+        if (zeigen)
+            emit veranstaltungEmpfangen(*m_empfangen);
+        return;
+    }
     QElapsedTimer uhr;
     uhr.start();
     const netz::Abzug z = p->abzug();
@@ -1473,6 +1793,7 @@ void Netzbetrieb::anwenden()
     QMap<int, QJsonObject> teile = voll ? QMap<int, QJsonObject>() : m_teile;
     bool kopfNeu = voll;
     QList<int> neu;
+    QSet<int> echo; // im empfangenen Stand nachziehen, aber nicht anzeigen
     QSet<int> checkinTurniere;
     if (voll)
         m_checkinOffen.clear();
@@ -1511,8 +1832,10 @@ void Netzbetrieb::anwenden()
             } else {
                 m_checkinOffen.remove(*id);
             }
-            // Eigenes Echo: der Arbeitsstand ist schon weiter oder gleich.
-            if (a.urheber != m_e.rechnerKennung && !neu.contains(*id))
+            // Eigenes Echo: Solange das Turnier hier geführt wird, ist der Arbeitsstand schon weiter oder gleich.
+            if (a.urheber == m_e.rechnerKennung && m_halte.contains(*id))
+                echo.insert(*id);
+            else if (!neu.contains(*id))
                 neu.append(*id);
         }
     }
@@ -1580,7 +1903,11 @@ void Netzbetrieb::anwenden()
         // Erst alle neuen Turnierteile lesen, dann übernehmen: ein streng
         // abgelehnter Teil lässt den bisherigen Stand unverändert.
         std::vector<std::pair<int, Turnier>> gelesen;
-        for (int id : std::as_const(neu)) {
+        QList<int> lesen = neu;
+        for (int id : std::as_const(echo))
+            if (!lesen.contains(id))
+                lesen.append(id);
+        for (int id : std::as_const(lesen)) {
             QString grund;
             const auto t = turnierAus(m_teile.value(id), &grund);
             if (t) {
@@ -1606,8 +1933,8 @@ void Netzbetrieb::anwenden()
                 *stelle = g.second;
         }
     }
-    // Ein gehaltenes Turnier kommt geändert zurück: Der Hauptrechner hat es bearbeitet, während die
-    // Sperre dort verfallen war. Der Stand hier ist überholt; sonst überschriebe die nächste Eingabe
+    // Ein gehaltenes Turnier kommt geändert zurück: Der Hauptrechner hat es bearbeitet, nachdem
+    // die Sperre dort gelöst war. Der Stand hier ist überholt; sonst überschriebe die nächste Eingabe
     // still, was dort inzwischen eingegeben wurde (z. B. neu vergebene Startnummern).
     const QList<int> gehalten = m_halte.keys();
     for (int id : gehalten) {
@@ -1616,20 +1943,8 @@ void Netzbetrieb::anwenden()
         const QByteArray jetzt = m_teile.contains(id) ? kompakt(m_teile.value(id)) : QByteArray();
         if (!(voll || neu.contains(id)) || jetzt.isEmpty() || jetzt == m_gesendet.value(id))
             continue;
-        QString pfad;
-        if (m_schmutzig.contains(id) && m_arbeit && m_arbeit())
-            for (const Turnier &x : m_arbeit()->turniere)
-                if (x.id == id)
-                    pfad = sichereEingabe(id, kompakt(turnierTeil(x)), tr("Am Hauptrechner geändert"));
-        m_halte.remove(id);
-        m_schmutzig.remove(id);
-        m_freigebenNach.remove(id);
-        m_gesendet.remove(id);
-        if (m_knoten->verbindung())
-            m_knoten->verbindung()->sperreFreigeben(netz::turnierSperrbereich(id));
-        const QString grund = tr("Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort.");
-        protokolliere(QStringLiteral("Sperre Turnier %1 verloren: %2").arg(id).arg(grund));
-        emit sperreVerloren(id, grund, pfad);
+        verliereTurnier(id, tr("Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort."),
+                        tr("Am Hauptrechner geändert"));
         if (!neu.contains(id))
             neu.append(id);
     }
@@ -1645,11 +1960,27 @@ void Netzbetrieb::anwenden()
                       .arg(kopfNeu ? QStringLiteral("Kopf/vollständig, ") : QString())
                       .arg(neu.size())
                       .arg(uhr.elapsed()));
-    if (kopfNeu || !neu.isEmpty())
+    if (kopfNeu || !neu.isEmpty() || zeigen)
         emit veranstaltungEmpfangen(*m_empfangen);
     for (int id : std::as_const(checkinTurniere)) // nach der Übernahme, in den Arbeitsstand
         checkinsEintragen(id);
     emit zustandGeaendert();
+}
+
+void Netzbetrieb::zeigeEmpfangenes()
+{
+    m_neuZeigen = true;
+    anwenden();
+}
+
+QString Netzbetrieb::sichereVerspaetete(int turnierId)
+{
+    if (m_modus != Modus::Arbeitsplatz || !m_arbeit || !m_arbeit() || !m_teile.contains(turnierId) || m_halte.contains(turnierId))
+        return {};
+    for (const Turnier &x : m_arbeit()->turniere)
+        if (x.id == turnierId && kompakt(turnierTeil(x)) != kompakt(m_teile.value(turnierId)))
+            return sichereEingabe(turnierId, kompakt(turnierTeil(x)), tr("Sperre aufgehoben"));
+    return {};
 }
 
 void Netzbetrieb::checkinsEintragen(int turnierId)
@@ -1704,9 +2035,24 @@ std::optional<Veranstaltung> Netzbetrieb::mitEmpfangenemKopf(const Veranstaltung
                 if (!m_teile.contains(it.key()))
                     teile.insert(it.key(), it.value());
     }
-    for (const Turnier &t : arbeit.turniere)
-        if (m_halte.contains(t.id) || m_freigebenNach.contains(t.id))
-            teile.insert(t.id, turnierTeil(t));
+    QJsonArray starter = kopf.value(QStringLiteral("starter")).toArray();
+    std::optional<QJsonObject> eigenerKopf;
+    for (const Turnier &t : arbeit.turniere) {
+        // Nur angefragt heißt: Hier wird noch nichts bearbeitet, es gilt der Stand des Hauptrechners.
+        if (m_halte.value(t.id, Halt::Angefragt) != Halt::Gehalten && !m_freigebenNach.contains(t.id))
+            continue;
+        const QJsonObject teil = turnierTeil(t);
+        teile.insert(t.id, teil);
+        if (!eigenerKopf) {
+            Veranstaltung nurKopf = arbeit;
+            nurKopf.turniere.clear();
+            eigenerKopf = nachJson(nurKopf);
+        }
+        for (const QJsonValue &w : neueStarter(t.id, *eigenerKopf, teil))
+            starter.append(w);
+    }
+    if (eigenerKopf)
+        kopf.insert(QStringLiteral("starter"), starter);
     Veranstaltung v;
     if (kopf.isEmpty() || !ausJson(zusammensetzen(kopf, teile), v))
         return std::nullopt;
@@ -1765,6 +2111,9 @@ void Netzbetrieb::turnierFreigeben(int turnierId)
     m_gesendet.remove(turnierId);
     m_checkinEingetragen.remove(turnierId);
     m_freigebenNach.remove(turnierId);
+    m_aenderungen.remove(turnierId);
+    if (m_modus == Modus::Arbeitsplatz)
+        loescheLaufend(turnierId); // alles bestätigt
     if (m_modus == Modus::Hauptrechner)
         standJetztSenden(); // erst verteilen, dann freigeben: Der nächste Rechner beginnt nicht mit einem alten Stand
     if (m_knoten && m_knoten->nimmtTeil())
@@ -1778,6 +2127,11 @@ bool Netzbetrieb::haeltSperre(int turnierId) const
 {
     return m_halte.value(turnierId, Halt::Angefragt) == Halt::Gehalten && m_halte.contains(turnierId)
            && !m_freigebenNach.contains(turnierId);
+}
+
+bool Netzbetrieb::fuehrtTurniere() const
+{
+    return !m_freigebenNach.isEmpty() || std::any_of(m_halte.cbegin(), m_halte.cend(), [](Halt h) { return h == Halt::Gehalten; });
 }
 
 QList<netz::Sperre> Netzbetrieb::sperren() const
@@ -1995,7 +2349,7 @@ QString Netzbetrieb::sichereDatei(const QString &bereich, const QString &dateiTe
     kopf.insert(QStringLiteral("hauptrechner"), hauptrechnerName());
     kopf.insert(QStringLiteral("stand"), stand);
     QSaveFile f(pfad);
-    if (!f.open(QIODevice::WriteOnly)) {
+    if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)) { // enthält Starterdaten
         protokolliere(QStringLiteral("FEHLER Eingabe nicht gesichert: %1").arg(f.errorString()));
         return {};
     }
@@ -2067,7 +2421,7 @@ void Netzbetrieb::pruefeintragFrei(const QString &bereich)
 
 // Hauptrechner: fachliche Prüfung vor dem Einordnen. Löschen eines Turniers,
 // das ein anderer Rechner hält, wird abgelehnt (mit Rechnername).
-QString Netzbetrieb::pruefeAuftrag(const netz::Auftrag &a) const
+QString Netzbetrieb::pruefeAuftrag(netz::Auftrag &a) const
 {
     // Angenommen heißt angewendet (2026-12-21): Aufträge, die der Hauptrechner
     // nicht anwenden könnte, werden vor dem Einordnen abgelehnt; der
@@ -2077,6 +2431,9 @@ QString Netzbetrieb::pruefeAuftrag(const netz::Auftrag &a) const
     const bool kopf = istKopfAuftrag(a.bereich);
     const auto id = netz::turnierAusBereich(a.bereich);
     const bool checkin = istCheckinBereich(a.bereich);
+    // Ganze Stände verteilt nur der Hauptrechner; ein anders geschriebenes „turnier:01“ ginge an der Sperre vorbei.
+    if ((!kopf && !id && !checkin && !istStartgeldBereich(a.bereich)) || (id && a.bereich != netz::turnierSperrbereich(*id)))
+        return tr("Diese Änderung nimmt nur der Hauptrechner vor.");
     if (!kopf && !id && !checkin)
         return {};
     const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
@@ -2107,8 +2464,24 @@ QString Netzbetrieb::pruefeAuftrag(const netz::Auftrag &a) const
             && huelle.value(QStringLiteral("amtszeit")).toString().toULongLong() != m_knoten->protokoll()->position().amtszeit) {
             const auto x = std::find_if(v->turniere.begin(), v->turniere.end(), [&](const Turnier &y) { return y.id == *id; });
             const QString heute = pruefsumme(turnierTeil(*x));
-            if (heute != huelle.value(QStringLiteral("basis")).toString() && heute != pruefsumme(teil))
+            if (heute != huelle.value(QStringLiteral("basis")).toString() && heute != pruefsumme(teil)
+                && !huelle.value(QStringLiteral("gestellt")).toArray().contains(heute))
                 return netz::anordnungText(netz::Anordnung::VersionVeraltet);
+            a.erwarteterBereichsstand = -1; // gezählt im alten Protokoll
+        }
+        // Am Arbeitsplatz nachgemeldet: Bei gemeinsamen Nummern kann sie ein anderer Rechner gleichzeitig vergeben haben.
+        if (v->startnummernModus != StartnummernModus::JeTurnier) {
+            const auto x = std::find_if(v->turniere.begin(), v->turniere.end(), [&](const Turnier &y) { return y.id == *id; });
+            for (const Meldung &m : t->meldungen) {
+                if (m.startnummer <= 0
+                    || std::any_of(x->meldungen.begin(), x->meldungen.end(), [&](const Meldung &y) { return y.starterId == m.starterId; }))
+                    continue;
+                Veranstaltung probe = *v;
+                Turnier &y = probe.turniere[static_cast<size_t>(x - v->turniere.begin())];
+                y = *t;
+                if (!startnummerFrei(probe, y, m.startnummer, m.starterId))
+                    return tr("Die Startnummer %1 ist inzwischen anderweitig vergeben.").arg(m.startnummer);
+            }
         }
         return {};
     }
@@ -2137,6 +2510,8 @@ QString Netzbetrieb::pruefeAuftrag(const netz::Auftrag &a) const
     for (const Turnier &t : v->turniere) {
         if (bleibt.contains(t.id))
             continue;
+        if (!t.runden.empty() && !darfTurniereFuehren(a.urheber))
+            return tr("„%1“ hat schon Runden. Löschen darf es nur ein Rechner, der Turniere führen darf.").arg(QString::fromStdString(t.titel));
         for (const netz::Sperre &s : m_knoten->sperren())
             if (s.turnier == t.id && s.inhaber != a.urheber)
                 return tr("„%1“ wird gerade an Rechner „%2“ bearbeitet und kann nicht gelöscht werden.")
@@ -2154,6 +2529,7 @@ void Netzbetrieb::turnierBearbeitet(int turnierId)
     if (m_modus != Modus::Arbeitsplatz || !haeltSperre(turnierId))
         return;
     m_schmutzig.insert(turnierId);
+    ++m_aenderungen[turnierId];
     m_apTakt.start();
     emit uebertragungGeaendert();
 }
@@ -2230,22 +2606,37 @@ void Netzbetrieb::apSenden()
             m_schmutzig.remove(id);
             continue;
         }
+        const auto it = teile.constFind(id);
+        const QJsonArray starter = it == teile.constEnd() ? QJsonArray() : neueStarter(id, kopf, it.value());
+        if (it != teile.constEnd())
+            schreibeLaufend(id, it.value(), starter); // zuerst auf die Platte
         if (m_unterwegs.contains(id))
             continue; // nach der Bestätigung (erwarteter Stand) erneut
         m_schmutzig.remove(id);
-        const auto it = teile.constFind(id);
         if (it == teile.constEnd())
             continue;
         const QByteArray j = kompakt(it.value());
-        if (j == m_gesendet.value(id))
+        if (j == m_gesendet.value(id)) {
+            m_aenderungen.remove(id); // zurückgenommen, der Hauptrechner hat diesen Stand schon
+            loescheLaufend(id);
             continue;
+        }
         const quint64 erwartet = m_knoten->protokoll()->bereichsstand(turnierBereich(id));
-        const QJsonObject huelle{{QStringLiteral("t"), it.value()},
+        QJsonObject huelle{{QStringLiteral("t"), it.value()},
                                  {QStringLiteral("bis"), QString::number(m_angewandt.nummer)},
                                  {QStringLiteral("amtszeit"), QString::number(m_angewandt.amtszeit)},
                                  {QStringLiteral("basis"), pruefsumme(m_teile.value(id))},
                                  {QStringLiteral("checkin"), QJsonArray::fromStringList(m_checkinEingetragen.value(id))}};
+        if (!starter.isEmpty())
+            huelle.insert(QStringLiteral("starter"), starter);
+        if (m_gestellt.contains(id)) // eigene, vielleicht schon übernommene Stände
+            huelle.insert(QStringLiteral("gestellt"), QJsonArray::fromStringList(m_gestellt.value(id)));
         const QByteArray n = qCompress(kompakt(huelle), 6);
+        QStringList &gestellt = m_gestellt[id];
+        gestellt.append(pruefsumme(it.value()));
+        if (gestellt.size() > 3)
+            gestellt.removeFirst();
+        m_gestellteAenderungen.insert(id, m_aenderungen.value(id));
         const quint64 nr = m_knoten->auftrag(turnierBereich(id), n, static_cast<qint64>(erwartet));
         m_unterwegs.insert(id, nr);
         m_gesendet.insert(id, j);
@@ -2303,6 +2694,11 @@ void Netzbetrieb::apErledigt(quint64 auftragNr)
         const int id = it.key();
         m_unterwegs.erase(it);
         protokolliere(QStringLiteral("Turnier %1: Auftrag %2 bestätigt").arg(id).arg(auftragNr));
+        m_verlustGesichert.remove(id);
+        if (int &offen = m_aenderungen[id]; (offen -= m_gestellteAenderungen.take(id)) <= 0)
+            m_aenderungen.remove(id);
+        if (!m_schmutzig.contains(id))
+            loescheLaufend(id);
         if (!m_schmutzig.contains(id))
             pruefeintragFrei(netz::turnierSperrbereich(id));
         if (m_schmutzig.contains(id) || m_freigebenNach.contains(id))
@@ -2351,18 +2747,26 @@ void Netzbetrieb::apAbgelehnt(const netz::Auftrag &a, const QString &grund)
         return;
     if (m_unterwegs.value(*id) == a.auftragNr)
         m_unterwegs.remove(*id);
+    m_gestellteAenderungen.remove(*id);
+    if (m_verlustGesichert.remove(*id)) { // Sperre schon weg, der spätere Stand liegt in der Prüfliste
+        emit uebertragungGeaendert();
+        return;
+    }
     // Gesichert wird der aktuelle Arbeitsstand des Turniers: er enthält den
-    // abgelehnten Auftrag und alle späteren, noch nicht gesendeten Eingaben.
+    // abgelehnten Auftrag und alle späteren, noch nicht gesendeten Eingaben. Ist
+    // die Sperre schon weg, zeigt der Arbeitsstand wieder den Hauptrechner: Dann
+    // gilt der Auftrag selbst.
     QByteArray stand = kompakt(objektAus(a.nutzlast).value(QStringLiteral("t")).toObject());
-    if (const Veranstaltung *arbeit = m_arbeit ? m_arbeit() : nullptr)
+    if (const Veranstaltung *arbeit = m_arbeit && m_halte.contains(*id) ? m_arbeit() : nullptr)
         for (const Turnier &x : arbeit->turniere)
             if (x.id == *id)
                 stand = kompakt(turnierTeil(x));
-    const QString pfad = sichereEingabe(*id, stand, grund);
+    const QString pfad = sichereEingabe(*id, stand, grund, objektAus(a.nutzlast).value(QStringLiteral("starter")).toArray());
     m_halte.remove(*id);
     m_schmutzig.remove(*id);
     m_freigebenNach.remove(*id);
     m_gesendet.remove(*id);
+    m_aenderungen.remove(*id);
     if (m_knoten && m_knoten->verbindung())
         m_knoten->sperreFreigeben(*id); // nicht erneut anfordern
     emit eingabeAbgelehnt(*id, grund, pfad);
@@ -2386,22 +2790,10 @@ void Netzbetrieb::sperrenPruefen()
                 }
             if (meins)
                 continue;
-            QString pfad;
-            if (m_schmutzig.contains(id) && m_arbeit && m_arbeit())
-                for (const Turnier &x : m_arbeit()->turniere)
-                    if (x.id == id)
-                        pfad = sichereEingabe(id, kompakt(turnierTeil(x)), tr("Sperre aufgehoben"));
-            m_halte.remove(id);
-            m_schmutzig.remove(id);
-            m_freigebenNach.remove(id);
-            m_gesendet.remove(id);
-            if (m_knoten->verbindung())
-                m_knoten->verbindung()->sperreFreigeben(netz::turnierSperrbereich(id)); // nicht erneut anfordern
-            const QString grund = bei.isEmpty() ? tr("Der Hauptrechner hat das Bearbeiten an diesem Rechner beendet (dort freigegeben oder nach "
-                                                     "längerer Unterbrechung der Verbindung verfallen).")
-                                                : tr("Das Turnier ist inzwischen an Rechner „%1“ geöffnet.").arg(bei);
-            protokolliere(QStringLiteral("Sperre Turnier %1 verloren: %2").arg(id).arg(grund));
-            emit sperreVerloren(id, grund, pfad);
+            verliereTurnier(id,
+                            bei.isEmpty() ? tr("Der Hauptrechner hat das Bearbeiten an diesem Rechner beendet (dort freigegeben).")
+                                          : tr("Das Turnier ist inzwischen an Rechner „%1“ geöffnet.").arg(bei),
+                            tr("Sperre aufgehoben"));
         }
         // Kopf-Ausschnitte (2026-12-21)
         const QList<QString> kopfGehalten = m_kopfHalte.keys();
@@ -2431,17 +2823,30 @@ void Netzbetrieb::sperrenPruefen()
     // Hauptrechner: Der Sperrinhaber ist weg, seine Buchungen verteilt jetzt dieser Rechner.
     if (m_modus == Modus::Hauptrechner && !m_checkinOffen.isEmpty())
         standGeaendert();
+    if (m_modus == Modus::Hauptrechner)
+        merkeTurniersperren();
     emit sperrenGeaendert();
     emit uebertragungGeaendert();
 }
 
-QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund)
+QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag)
 {
     // Nichts geht still verloren: nicht übernommene Eingaben als Datei.
     const QString b = netz::turnierSperrbereich(turnierId);
-    return sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId),
-                        QJsonObject{{QStringLiteral("turnier"), turnierId}, {QStringLiteral("bereich"), b}},
-                        QJsonDocument::fromJson(teilJson).object(), grund);
+    const QJsonObject teil = QJsonDocument::fromJson(teilJson).object();
+    QJsonObject kopf{{QStringLiteral("turnier"), turnierId}, {QStringLiteral("bereich"), b}};
+    if (!starterImAuftrag.isEmpty())
+        kopf.insert(QStringLiteral("starter"), starterImAuftrag);
+    if (const Veranstaltung *v = m_arbeit ? m_arbeit() : nullptr) { // am Arbeitsplatz nachgemeldete Starter
+        Veranstaltung nurKopf = *v;
+        nurKopf.turniere.clear();
+        if (const QJsonArray l = neueStarter(turnierId, nachJson(nurKopf), teil); !l.isEmpty())
+            kopf.insert(QStringLiteral("starter"), l);
+    }
+    const QString pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId), kopf, teil, grund);
+    if (!pfad.isEmpty())
+        loescheLaufend(turnierId);
+    return pfad;
 }
 
 bool Netzbetrieb::kannBuchen() const
@@ -2639,7 +3044,12 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
                       .arg(a.urheberName)
                       .arg(a.nummer)
                       .arg(a.nutzlast.size()));
+    const QList<Starter> neu = starterAus(huelle.value(QStringLiteral("starter")).toArray());
+    for (const Starter &x : neu)
+        emit starterEmpfangen(x);
     emit turnierEmpfangen(*t, a.urheberName);
+    if (!neu.isEmpty())
+        standJetztSenden(); // die anderen sollen das Turnier nicht ohne seinen Starter sehen
     // Darstellung des eigenen Modells gilt als verteilt (kein Echo) – außer mit
     // nachgetragenen Check-ins: Die gehen nach der Sperre hinaus.
     if (nachgetragen) {
@@ -2657,6 +3067,11 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
 
 void Netzbetrieb::beenden(const QString &grund)
 {
+    beendeTeilnahme(grund, false);
+}
+
+void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
+{
     const Modus vorher = m_modus;
     m_sendeTakt.stop();
     m_apTakt.stop();
@@ -2665,7 +3080,13 @@ void Netzbetrieb::beenden(const QString &grund)
         for (auto it = m_unterwegs.constBegin(); it != m_unterwegs.constEnd(); ++it)
             offen.insert(it.key());
         for (const Turnier &x : m_arbeit()->turniere)
-            if (offen.contains(x.id)) {
+            if (offen.contains(x.id) && wechsel) {
+                // Gleich wieder verbunden: Der Stand bleibt auf der Platte und wird dort aufgenommen.
+                const QJsonObject teil = turnierTeil(x);
+                Veranstaltung nurKopf = *m_arbeit();
+                nurKopf.turniere.clear();
+                schreibeLaufend(x.id, teil, neueStarter(x.id, nachJson(nurKopf), teil));
+            } else if (offen.contains(x.id)) {
                 const QString pfad = sichereEingabe(x.id, kompakt(turnierTeil(x)), tr("Verbindung beendet"));
                 emit sperreVerloren(x.id, tr("Die Verbindung zum Hauptrechner wurde beendet."), pfad);
             }
@@ -2705,6 +3126,8 @@ void Netzbetrieb::beenden(const QString &grund)
     m_unterwegs.clear();
     m_gesendet.clear();
     m_schmutzig.clear();
+    m_aenderungen.clear();
+    m_laufend.clear();
     m_halter.clear();
     m_kopfHalte.clear();
     m_kopfNeuAngefragt.clear();
@@ -2868,9 +3291,10 @@ QList<Netzbetrieb::Rechnerzeile> Netzbetrieb::rechnerliste() const
                       h.isEmpty() ? tr("verbunden") : tr("verbunden · bearbeitet: %1").arg(h.join(QStringLiteral(", "))),
                       tr("–"), false, programm, !programm.isEmpty() && programm != m_programm});
         }
-        for (const netz::Sperre &s : sp) // Sperre eines getrennten Arbeitsplatzes (verfällt nach Frist)
+        for (const netz::Sperre &s : sp) // Sperre eines getrennten Arbeitsplatzes
             if (s.inhaber != m_e.rechnerKennung && !verbunden.contains(s.inhaber))
                 l.append({s.inhaberName, tr("Arbeitsplatz"),
+                          s.turnier > 0 ? tr("nicht verbunden · führt weiter: %1").arg(titel(s)) :
                           tr("nicht verbunden · hält: %1 (verfällt nach %2 s)")
                               .arg(titel(s))
                               .arg(m_zeiten.sperreVerfaelltAbMs / 1000),
@@ -2892,6 +3316,10 @@ QList<Netzbetrieb::Rechnerzeile> Netzbetrieb::rechnerliste() const
 
 void Netzbetrieb::pruefen()
 {
+    if (m_modus == Modus::Hauptrechner && (!m_sperrenMerkUhr.isValid() || m_sperrenMerkUhr.elapsed() > 600'000)) {
+        m_sperrenMerkUhr.start();
+        merkeTurniersperren();
+    }
     if (!m_knoten)
         return;
     verbindungVerknuepfen();
@@ -2933,8 +3361,11 @@ void Netzbetrieb::pruefen()
                     QTimer::singleShot(0, this, [this, neu, code] {
                         if (m_modus != Modus::Arbeitsplatz)
                             return;
-                        beenden(QStringLiteral("Hauptrechner unter neuer Adresse"));
+                        m_wechselt = true;
+                        beendeTeilnahme(QStringLiteral("Hauptrechner unter neuer Adresse"), true);
                         verbinden(neu, code);
+                        m_wechselt = false;
+                        emit zustandGeaendert();
                     });
                     break;
                 }

@@ -628,6 +628,208 @@ def s(context, n):
     assert lauf["ok"], (lauf, hr(context).fragen)
 
 
+# --- S12 Mehrere Protokollteams -------------------------------------------------------------------
+
+SAELE = ["Open Senior II Standard", "Hauptgruppe C Latein", "Hauptgruppe B Standard"]
+
+
+def turnier(context, name, titel):
+    v = context.rechner[name].stand()
+    return v["turniere"][index(context, titel, v)]
+
+
+def oeffne(context, name, titel, frist=10000):
+    return context.rechner[name].tu("turnierOeffnen", turnier=index(context, titel, context.v), frist=frist)
+
+
+def fuehre(context, name, titel, **was):
+    p = context.rechner[name]
+    a = p.tu("zufall", turnier=index(context, titel, p.stand()), **was)
+    assert a["ok"], (a, p.fragen)
+
+
+def beginne(context, name, titel):
+    """Bis zur ausgelosten ersten Runde; gewertet wird sie im Szenario."""
+    p = context.rechner[name]
+    i = index(context, titel, p.stand())
+    assert p.tu("weiter", turnier=i)["ok"], p.fragen
+    p.tu("alleAnwesend", turnier=i)
+    assert p.tu("weiter", turnier=i)["ok"], p.fragen
+    p.tu("lose", turnier=i, gruppen=2, startwert=4)
+    assert p.tu("weiter", turnier=i)["ok"], p.fragen
+
+
+def werte(context, name, titel, startwert=1):
+    p = context.rechner[name]
+    p.tu("zufall", turnier=index(context, titel, p.stand()), startwert=startwert)
+    context.gewertet = turnier(context, name, titel)["runden"]
+    assert any(x for tanz in context.gewertet[0]["wertungen"] for z in tanz for x in z), "nichts gewertet"
+
+
+@when("jedes Protokollteam an seinem Rechner ein Turnier öffnet")
+@given("jedes Protokollteam hat an seinem Rechner ein Turnier geöffnet")
+def s(context):
+    context.saal = dict(zip(context.plaetze, SAELE))
+    antworten = zugleich(*[lambda n=n, t=t: oeffne(context, n, t) for n, t in context.saal.items()])
+    assert all(a["fuehrt"] and not a["hinweis"] for a in antworten), antworten
+    fragen = [m for m in netz(context, HR)["meldungen"] if "führen" in m]
+    assert len(fragen) == len(context.plaetze), fragen  # je Rechner einmal gefragt
+
+
+@then("kann jedes Team sein Turnier führen und sieht die der anderen")
+def s(context):
+    beginn = time.monotonic()
+    zugleich(*[lambda n=n, t=t: fuehre(context, n, t, bisEndrunde=True) for n, t in context.saal.items()])
+    context.messwerte.append(("drei Turniere zugleich bis zur Endrunde", "%.1f s" % (time.monotonic() - beginn)))
+    beginn = time.monotonic()
+    for platz, titel in context.saal.items():
+        soll = turnier(context, platz, titel)
+        assert len(soll["runden"]) > 1, titel
+        for name in context.rechner:
+            bis(lambda: turnier(context, name, titel) == soll, 20, "%s an %s" % (titel, name))
+    context.messwerte.append(("überall derselbe Stand nach", "%.1f s" % (time.monotonic() - beginn)))
+    bis(lambda: all(turnier(context, p, t) == next(x for x in datei(context)["turniere"] if x["titel"] == turnier(context, p, t)["titel"])
+                    for p, t in context.saal.items()), 20, "in der Datei des Hauptrechners")
+
+
+@then("ein Turnier, das ein Team führt, öffnet sich an den anderen Rechnern nur zur Ansicht")
+def s(context):
+    platz, titel = next(iter(context.saal.items()))
+    for name in [HR, *context.plaetze[1:]]:
+        a = oeffne(context, name, titel, 1500)
+        assert a["offen"] and not a["fuehrt"] and platz in a["hinweis"], a
+
+
+@when("am ersten Arbeitsplatz das Kabel {n:d} Sekunden gezogen ist und das Team dort weiterwertet")
+def s(context, n):
+    platz = context.plaetze[0]
+    beginne(context, platz, SAELE[0])
+    context.strecken[0].ziehe_kabel()
+    bis(lambda: netz(context, platz)["ampel"] == "rot", 15, "Ampel rot")
+    ende = time.monotonic() + n
+    werte(context, platz, SAELE[0], 1)
+    time.sleep(max(0.0, ende - time.monotonic()))  # länger, als eine Sperre des Kopfs hält
+    werte(context, platz, SAELE[0], 2)
+    a = oeffne(context, platz, SAELE[0])
+    assert a["fuehrt"] and "Ohne Verbindung" in a["ohneVerbindung"] and a["offeneAenderungen"] > 0, a
+
+
+@then("bleibt sein Turnier für die anderen Rechner gesperrt")
+def s(context):
+    for name in (HR, context.plaetze[1]):
+        a = oeffne(context, name, SAELE[0], 1500)
+        assert not a["fuehrt"] and context.plaetze[0] in a["hinweis"], (name, a)
+
+
+@then("steht sein Turnier am Hauptrechner so wie am Arbeitsplatz")
+@then("steht sein Turnier am Hauptrechner so, wie es vor dem Absturz gewertet war")
+def s(context):
+    dauer = bis(lambda: turnier(context, HR, SAELE[0])["runden"] == context.gewertet, 30, "Wertungen am Hauptrechner")
+    context.messwerte.append(("Wertungen am Hauptrechner nach", "%.1f s" % dauer))
+    bis(lambda: turnier(context, context.plaetze[0], SAELE[0])["runden"] == context.gewertet, 10, "Wertungen am Arbeitsplatz")
+
+
+@then("nichts liegt dort als nicht übertragen")
+def s(context):
+    assert context.rechner[context.plaetze[0]].tu("pruefliste")["eintraege"] == []
+    a = oeffne(context, context.plaetze[0], SAELE[0])
+    assert a["fuehrt"] and not a["ohneVerbindung"] and a["offeneAenderungen"] == 0, a
+
+
+@when("am ersten Arbeitsplatz das Kabel gezogen ist und das Team weiterwertet")
+def s(context):
+    platz = context.plaetze[0]
+    beginne(context, platz, SAELE[0])
+    bis(lambda: turnier(context, HR, SAELE[0]) == turnier(context, platz, SAELE[0]), 20, "ausgeloste Runde am Hauptrechner")
+    context.strecken[0].ziehe_kabel()
+    bis(lambda: netz(context, platz)["ampel"] == "rot", 15, "Ampel rot")
+    werte(context, platz, SAELE[0])
+    time.sleep(2)
+
+
+@when("am ersten Arbeitsplatz das Kabel gezogen ist, das Team weiterwertet und der Rechner hart ausgeht")
+def s(context):
+    context.execute_steps("Wenn am ersten Arbeitsplatz das Kabel gezogen ist und das Team weiterwertet")
+    p = context.rechner[context.plaetze[0]]
+    p.lauf.kill()
+    p.lauf.wait()
+
+
+@when("der Arbeitsplatz neu startet und sich wieder verbindet")
+def s(context):
+    name, strecke = context.plaetze[0], context.strecken[0]
+    strecke.stecke_kabel()
+    context.starte(name)
+    netz(context, name, tun="verbinden", text=netz(context, HR)["text"], port=strecke.port)
+
+
+@when("die Turnierleitung das Turnier am Hauptrechner freigibt und der zweite Arbeitsplatz es übernimmt")
+def s(context):
+    assert hr(context).tu("sperreAufheben", turnier=index(context, SAELE[0]))["ok"]
+    a = oeffne(context, context.plaetze[1], SAELE[0])
+    assert a["fuehrt"], a
+
+
+@then("führt der zweite Arbeitsplatz das Turnier")
+def s(context):
+    erster, zweiter = context.plaetze
+    bis(lambda: netz(context, erster)["ampel"] == "grün", 20, "Ampel grün")
+    werte(context, zweiter, SAELE[0], 3)
+    neu = context.gewertet
+    bis(lambda: turnier(context, HR, SAELE[0])["runden"] == neu, 20, "Wertungen des zweiten am Hauptrechner")
+    bis(lambda: turnier(context, erster, SAELE[0])["runden"] == neu, 20, "Wertungen des zweiten am ersten")
+    a = oeffne(context, erster, SAELE[0], 1500)
+    assert not a["fuehrt"] and zweiter in a["hinweis"], a
+
+
+@then("die Wertungen des ersten liegen dort zum Nachtragen bereit")
+def s(context):
+    eintraege = context.rechner[context.plaetze[0]].tu("pruefliste")["eintraege"]
+    assert len(eintraege) == 1 and any(x for tanz in eintraege[0]["stand"]["runden"][0]["wertungen"] for z in tanz for x in z), eintraege
+
+
+@when("das erste Team sein Turnier bis zur Endrunde wertet und das Turnierfenster schließt")
+def s(context):
+    platz = context.plaetze[0]
+    fuehre(context, platz, SAELE[0], bisEndrunde=True)
+    context.gewertet = turnier(context, platz, SAELE[0])["runden"]
+    assert len(context.gewertet) > 1
+    bis(lambda: turnier(context, HR, SAELE[0])["runden"] == context.gewertet, 20, "Wertungen am Hauptrechner")
+    context.rechner[platz].tu("turnierSchliessen", turnier=index(context, SAELE[0]))
+
+
+@when("das zweite Team sein Turnier weiterführt")
+def s(context):
+    platz = context.plaetze[1]
+    beginne(context, platz, SAELE[1])
+    soll = turnier(context, platz, SAELE[1])["runden"]
+    bis(lambda: turnier(context, context.plaetze[0], SAELE[1])["runden"] == soll, 20, "Turnier des zweiten am ersten")
+
+
+@when("das erste Team sein Turnier wieder öffnet")
+def s(context):
+    a = oeffne(context, context.plaetze[0], SAELE[0])
+    assert a["fuehrt"], a
+
+
+@then("steht sein Turnier an beiden Rechnern unverändert")
+def s(context):
+    for name in (context.plaetze[0], HR):
+        assert turnier(context, name, SAELE[0])["runden"] == context.gewertet, name
+
+
+@when("der Hauptrechner die Frage nach dem Führen von Turnieren verneint")
+def s(context):
+    hr(context).tu("antworten", antworten=[False], vorgabe=False)
+    context.antwort = oeffne(context, context.plaetze[0], SAELE[0], 3000)
+
+
+@then("öffnet sich ein Turnier dort nur zur Ansicht, mit dem Grund")
+def s(context):
+    a = context.antwort
+    assert a["offen"] and not a["fuehrt"] and "keine Turniere führen" in a["hinweis"], a
+
+
 # --- G5 Digis -------------------------------------------------------------------------------------
 
 @given("eine Vorrunde auf fünf Digis")

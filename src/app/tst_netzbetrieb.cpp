@@ -7,6 +7,7 @@
 #include "daten/speicher.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
+#include "kern/startnummern.h"
 #include "netz/ankuendigung.h"
 
 #include <QDir>
@@ -66,10 +67,12 @@ struct Feld {
     netz::Speichernetz netz;
     std::vector<std::unique_ptr<Netzbetrieb>> betriebe;
 
-    Netzbetrieb *neu(const QString &name, bool mitCode = false)
+    Netzbetrieb *neu(const QString &name, bool mitCode = false, const QString &kennung = {})
     {
         Netzeinstellungen e = Netzeinstellungen::laden(dir.filePath(name));
         e.rechnerName = name;
+        if (!kennung.isEmpty())
+            e.rechnerKennung = kennung; // derselbe Rechner nach einem Neustart
         e.kopplungscodeVerlangen = mitCode;
         e.dienstPort = 0;
         auto b = std::make_unique<Netzbetrieb>(e);
@@ -153,6 +156,10 @@ struct Platz {
     void alsHauptrechner()
     {
         b->setzeArbeitsquelle([this] { return &v; });
+        QObject::connect(b, &Netzbetrieb::starterEmpfangen, b, [this](const Starter &s) {
+            if (!findeStarter(v, s.id))
+                v.starter.push_back(s);
+        });
         QObject::connect(b, &Netzbetrieb::turnierEmpfangen, b, [this](const Turnier &t, const QString &) {
             for (Turnier &x : v.turniere)
                 if (x.id == t.id)
@@ -408,7 +415,8 @@ private slots:
         QVERIFY(hr.b->knoten()->abgelehnt().isEmpty());
     }
 
-    void sperreVerfaelltBeiVerbindungsverlust()
+    // Eine Turniersperre verfällt nicht, nur die Turnierleitung löst sie.
+    void turniersperreUeberstehtVerbindungsverlust()
     {
         Feld f;
         Platz hr, a1, a2;
@@ -416,8 +424,10 @@ private slots:
         QVERIFY(a1.sperre(1));
         a1.b->knoten()->setzeNetzUnterbrochen(true);
         QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().size() == 1 && hr.b->sperren().first().haengend, 3000);
-        QVERIFY(!a2.sperre(1)); // hängend, noch nicht verfallen
-        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 3000);
+        QTest::qWait(1500); // weit über die Frist der Kopfsperren hinaus
+        QVERIFY(!a2.sperre(1));
+        QCOMPARE(a2.b->sperreBei(1), QStringLiteral("AP1"));
+        QVERIFY(hr.b->sperreAufheben(1));
         QVERIFY(a2.sperre(1));
         // AP1 kommt zurück: Sperre ist vergeben -> klare Meldung.
         QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren);
@@ -435,7 +445,7 @@ private slots:
         QVERIFY(a1.b->statusText().contains(QStringLiteral("Hauptrechner „HR“")));
     }
 
-    // Sperre verfallen, am Hauptrechner Startnummern neu vergeben, Arbeitsplatz kommt zurück und
+    // Sperre von Hand gelöst, am Hauptrechner Startnummern neu vergeben, Arbeitsplatz kommt zurück und
     // bearbeitet weiter: Die neuen Nummern bleiben, eine offene Eingabe ist gesichert.
     void rueckkehrNachNummernvergabe()
     {
@@ -447,7 +457,7 @@ private slots:
             QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren);
             QSignalSpy abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
             a1.b->knoten()->setzeNetzUnterbrochen(true);
-            QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 4000);
+            QVERIFY(hr.b->sperreAufheben(1));
             hr.v.startnummernModus = StartnummernModus::JeTag;
             hr.v.startnummernWdsfZuerst = true;
             QVERIFY(vergebeStartnummern(hr.v).fehler.empty());
@@ -530,7 +540,7 @@ private slots:
         a1.turnier(1)->titel = "zu spät";
         a1.b->turnierBearbeitet(1);
         a1.b->standJetztSenden();
-        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 4000);
+        QVERIFY(hr.b->sperreAufheben(1));
         QVERIFY(a2.sperre(1));
         QSignalSpy abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
         QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren);
@@ -544,6 +554,368 @@ private slots:
         QVERIFY(d.readAll().contains("zu spät"));
         QCOMPARE(hr.turnier(1)->titel, std::string("Turnier 1"));
         QCOMPARE(a1.b->nichtUebertragen(), 0);
+    }
+
+    // Ohne Verbindung wird weitergewertet; danach kommt alles an und steht nirgends mehr als offen.
+    void ohneVerbindungWeiterarbeiten()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-o1")));
+        QVERIFY(a1.sperre(1));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 3000);
+        for (int i = 1; i <= 3; ++i) {
+            a1.turnier(1)->titel = "ohne Netz " + std::to_string(i);
+            a1.b->turnierBearbeitet(1);
+            a1.b->standJetztSenden();
+        }
+        QCOMPARE(a1.b->offeneAenderungen(1), 3);
+        hr.turnier(2)->titel = "inzwischen";
+        hr.b->standGeaendert();
+        QTest::qWait(1500);
+        QVERIFY(a1.b->haeltSperre(1));
+        QCOMPARE(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).size(), 1);
+        a1.b->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("ohne Netz 3"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->offeneAenderungen(1), 0, 3000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(2)->titel, std::string("inzwischen"), 5000);
+        QVERIFY(a1.b->haeltSperre(1));
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).isEmpty());
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).isEmpty());
+    }
+
+    // Absturz ohne Verbindung: Der neu gestartete Rechner nimmt den Stand wieder auf. Hat inzwischen ein
+    // anderer das Turnier übernommen, liegt er in der Prüfliste.
+    void absturzOhneVerbindung()
+    {
+        for (const bool uebernommen : {false, true}) {
+            Feld f;
+            Platz hr, a1, a2, neu;
+            Veranstaltung v = probe2b(uebernommen ? "kennung-o3" : "kennung-o2");
+            v.startnummernModus = StartnummernModus::JeTurnier;
+            QVERIFY(aufbau(f, hr, a1, a2, v));
+            const QString id = a1.b->einstellungen().rechnerKennung;
+            QVERIFY(a1.sperre(1));
+            a1.b->knoten()->setzeNetzUnterbrochen(true);
+            Starter s;
+            s.id = 4711;
+            s.partner = {"Nora", "Nachgemeldet", {}, {}};
+            a1.v.starter.push_back(s);
+            melde(a1.v, *a1.turnier(1), s.id);
+            a1.turnier(1)->titel = "vor dem Absturz";
+            a1.b->turnierBearbeitet(1);
+            a1.b->standJetztSenden();
+            // Absturz: Die Datei bleibt, wie sie ist; beenden() liefe beim ordentlichen Ende.
+            const QDir laufend(f.dir.filePath(QStringLiteral("AP1/laufend")));
+            QCOMPARE(laufend.entryList(QDir::Files).size(), 1);
+            const QString datei = laufend.filePath(laufend.entryList(QDir::Files).first());
+            QCOMPARE(QFile::permissions(datei) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());
+            QVERIFY(QFile::copy(datei, f.dir.filePath(QStringLiteral("absturz.json"))));
+            std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == a1.b; });
+            QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).removeRecursively();
+            QVERIFY(QDir().mkpath(laufend.path()));
+            QFile::remove(datei);
+            QVERIFY(QFile::copy(f.dir.filePath(QStringLiteral("absturz.json")), datei));
+            if (uebernommen) {
+                QVERIFY(hr.b->sperreAufheben(1));
+                QVERIFY(a2.sperre(1));
+            }
+            neu.b = f.neu(QStringLiteral("AP1"), false, id);
+            QVERIFY(neu.b);
+            neu.alsArbeitsplatz();
+            QObject::connect(neu.b, &Netzbetrieb::laufenderStand, neu.b, [&neu](const Turnier &t, const QList<Starter> &l) {
+                for (const Starter &x : l)
+                    neu.v.starter.push_back(x);
+                *neu.turnier(t.id) = t;
+            });
+            QSignalSpy erledigt(neu.b, &Netzbetrieb::laufendErledigt);
+            const QString kennung = QString::fromStdString(hr.v.kennung);
+            QTRY_VERIFY_WITH_TIMEOUT(finde(neu.b, kennung).has_value(), 3000);
+            QCOMPARE(neu.b->verbinden(*finde(neu.b, kennung)), Netzbetrieb::Verbinden::Ok);
+            QTRY_COMPARE_WITH_TIMEOUT(erledigt.size(), 1, 8000);
+            QVERIFY(!QFile::exists(datei) || !uebernommen);
+            const QString gesichert = erledigt.first().at(1).toString();
+            if (uebernommen) {
+                const GesicherteEingabe e = leseGesicherteEingabe(gesichert);
+                QVERIFY(e.lesbar());
+                Veranstaltung ziel = hr.v;
+                QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
+                QCOMPARE(ziel.turniere.front().titel, std::string("vor dem Absturz"));
+                QVERIFY(findeStarter(ziel, 4711));
+                QCOMPARE(hr.turnier(1)->titel, std::string("Turnier 1"));
+                QCOMPARE(hr.b->sperreBei(1), QStringLiteral("AP2"));
+            } else {
+                QVERIFY(gesichert.isEmpty());
+                QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("vor dem Absturz"), 5000);
+                QVERIFY(findeStarter(hr.v, 4711) && meldungVon(*hr.turnier(1), 4711));
+                QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000); // kein Fenster offen: wieder frei
+                QTRY_VERIFY_WITH_TIMEOUT(!QFile::exists(datei), 3000);
+                QTRY_VERIFY_WITH_TIMEOUT(findeStarter(a2.v, 4711) != nullptr, 5000);
+            }
+        }
+    }
+
+    // Der Hauptrechner startet neu, während ein Arbeitsplatz ein Turnier führt: Es bleibt belegt.
+    void turniersperreUeberstehtNeustartDesHauptrechners()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-o4")));
+        QVERIFY(a1.sperre(1));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.b->sperren().size(), 1, 3000);
+        const Netzeinstellungen e = hr.b->einstellungen();
+        QCOMPARE(e.turniersperren.value(QStringLiteral("kennung-o4")).value(QStringLiteral("liste")).toArray().size(), 1);
+        e.speichern(); // im Test hält der Betrieb seine Einstellungen nur im Speicher
+        const Veranstaltung v = hr.v;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        neu.b = f.neu(QStringLiteral("HR"));
+        neu.v = v;
+        neu.alsHauptrechner();
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }), Netzbetrieb::Bereitstellung::Ok);
+        QCOMPARE(neu.b->sperren().size(), 1);
+        QCOMPARE(neu.b->sperreBei(1), QStringLiteral("AP1"));
+        QVERIFY(!neu.sperre(1));
+    }
+
+    // Eigene, bestätigte Eingaben bleiben am Arbeitsplatz sichtbar, wenn das Turnier zu ist oder am
+    // Hauptrechner freigegeben wurde; wieder geöffnet, überschreibt er nichts mit altem Stand.
+    void eigenerStandBleibtNachDemFreigeben()
+    {
+        for (const bool vonHand : {false, true}) {
+            Feld f;
+            Platz hr, a1, a2;
+            QVERIFY(aufbau(f, hr, a1, a2, probe2b(vonHand ? "kennung-e2" : "kennung-e1")));
+            QVERIFY(a1.sperre(1));
+            a1.turnier(1)->titel = "gewertet";
+            a1.b->turnierBearbeitet(1);
+            QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("gewertet"), 5000);
+            QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+            if (vonHand)
+                QVERIFY(hr.b->sperreAufheben(1));
+            else
+                a1.b->sperreFreigeben(1);
+            QTRY_VERIFY_WITH_TIMEOUT(!a1.b->haeltSperre(1) && hr.b->sperren().isEmpty(), 3000);
+            a1.b->zeigeEmpfangenes();
+            QCOMPARE(a1.turnier(1)->titel, std::string("gewertet"));
+            QVERIFY(a2.sperre(2)); // ein anderer ändert etwas anderes
+            a2.turnier(2)->titel = "nebenan";
+            a2.b->turnierBearbeitet(2);
+            QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(2)->titel, std::string("nebenan"), 5000);
+            QCOMPARE(a1.turnier(1)->titel, std::string("gewertet"));
+            a1.turnier(1)->titel = "aus Versehen alt"; // selbst dann gilt beim Übernehmen der Stand des Hauptrechners
+            QVERIFY(a1.sperre(1));
+            QCOMPARE(a1.turnier(1)->titel, std::string("gewertet"));
+        }
+    }
+
+    // Hauptrechner startet neu, nachdem er Eingaben bestätigt hat: Was seither gewertet wurde, kommt an.
+    void neustartDesHauptrechnersNachBestaetigung()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-n1")));
+        QVERIFY(a1.sperre(1));
+        for (const char *t : {"eins", "zwei"}) {
+            a1.turnier(1)->titel = t;
+            a1.b->turnierBearbeitet(1);
+            QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string(t), 5000);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+        const QString id = hr.b->einstellungen().rechnerKennung;
+        hr.b->einstellungen().speichern();
+        neu.v = hr.v;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        a1.turnier(1)->titel = "während des Neustarts";
+        a1.b->turnierBearbeitet(1);
+        QTest::qWait(600);
+        neu.b = f.neu(QStringLiteral("HR"), false, id);
+        QVERIFY(neu.b);
+        neu.alsHauptrechner();
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string("während des Neustarts"), 15000);
+        QVERIFY(a1.b->haeltSperre(1));
+        a1.turnier(1)->titel = "danach";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string("danach"), 5000);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
+    }
+
+    // Erteilte Sperre wartet auf einen offenen Dialog und wird inzwischen einem anderen gegeben.
+    void aufgeschobeneErteilungVerfaellt()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-d1")));
+        bool dialog = true;
+        a1.b->setzeAufschub([&dialog] { return dialog; });
+        a1.b->sperreAnfordern(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.b->sperren().size(), 1, 3000);
+        QTest::qWait(100);
+        QVERIFY(hr.b->sperreAufheben(1));
+        QVERIFY(a2.sperre(1));
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::sperreErgebnis);
+        dialog = false;
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 3000);
+        QVERIFY(!ergebnis[0][1].toBool() && !a1.b->haeltSperre(1) && a2.b->haeltSperre(1));
+    }
+
+    // Dialog offen, während der Hauptrechner freigibt: Der Stand darunter bleibt, bis der Dialog zu ist.
+    void offenerDialogBehaeltSeinenStand()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-d2")));
+        QVERIFY(a1.sperre(1));
+        bool dialog = true;
+        a1.b->setzeAufschub([&dialog] { return dialog; });
+        QSignalSpy stand(a1.b, &Netzbetrieb::veranstaltungEmpfangen);
+        QVERIFY(hr.b->sperreAufheben(1));
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->haeltSperre(1), 3000);
+        a1.b->zeigeEmpfangenes();
+        QTest::qWait(400);
+        QCOMPARE(stand.size(), 0);
+        a1.turnier(1)->titel = "aus dem Dialog";
+        QVERIFY(!a1.b->sichereVerspaetete(1).isEmpty());
+        dialog = false;
+        QTRY_VERIFY_WITH_TIMEOUT(stand.size() > 0, 3000);
+        QVERIFY(a1.turnier(1)->titel != "aus dem Dialog");
+    }
+
+    // An der Freigabe vorbei: ganze Stände, anders geschriebene Bereiche, Löschen über die Turnierliste.
+    void freigabeLaesstSichNichtUmgehen()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-f2")));
+        hr.b->setzeFreigabePflicht(true);
+        hr.turnier(1)->runden.emplace_back();
+        hr.b->standJetztSenden();
+        const std::string titel = hr.turnier(1)->titel;
+        QTRY_VERIFY_WITH_TIMEOUT(a1.turnier(1) && a1.turnier(1)->runden.size() == 1 && a2.turnier(1)->runden.size() == 1, 5000);
+        Veranstaltung falsch = a1.v;
+        falsch.turniere.front().titel = "gefälscht";
+        const QByteArray voll = qCompress(QJsonDocument(nachJson(falsch)).toJson(QJsonDocument::Compact));
+        const QByteArray teil = qCompress(QJsonDocument(QJsonObject{{"t", nachJson(falsch).value("turniere").toArray().first()}}).toJson(QJsonDocument::Compact));
+        const auto stand = hr.b->knoten()->protokoll()->position().nummer;
+        a1.b->knoten()->auftrag(QStringLiteral("veranstaltung"), voll);
+        a1.b->knoten()->auftrag(QStringLiteral("stand:kopf"), voll);
+        a1.b->knoten()->auftrag(QStringLiteral("turnier:01"), teil);
+        QTest::qWait(500);
+        QCOMPARE(hr.b->knoten()->protokoll()->position().nummer, stand);
+        QCOMPARE(hr.turnier(1)->titel, titel);
+        QCOMPARE(a2.turnier(1)->titel, titel);
+        // Löschen über die Turnierliste.
+        a1.b->bereichAnfordern(QStringLiteral("turniere"));
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->haeltBereich(QStringLiteral("turniere")), 3000);
+        std::erase_if(a1.v.turniere, [](const Turnier &t) { return t.id == 1; });
+        a1.b->kopfBearbeitet(QStringLiteral("turniere"));
+        QTest::qWait(1000);
+        QVERIFY(hr.turnier(1));
+    }
+
+    // Unlesbarer laufender Stand: nicht löschen, sondern zur Prüfliste legen.
+    void unlesbarerStandBleibtErhalten()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-o4")));
+        QVERIFY(a1.sperre(1));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        a1.turnier(1)->titel = "abgeschnitten";
+        a1.b->turnierBearbeitet(1);
+        a1.b->standJetztSenden();
+        const QDir laufend(f.dir.filePath(QStringLiteral("AP1/laufend")));
+        QCOMPARE(laufend.entryList(QDir::Files).size(), 1);
+        const QString name = laufend.entryList(QDir::Files).first();
+        const QString id = a1.b->einstellungen().rechnerKennung;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == a1.b; });
+        const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+        QDir(liste).removeRecursively();
+        QVERIFY(QDir().mkpath(laufend.path()));
+        QFile datei(laufend.filePath(name));
+        QVERIFY(datei.open(QIODevice::WriteOnly) && datei.write("{\"stand\": {\"id\": 1, \"ti") > 0);
+        datei.close();
+        Platz neu;
+        neu.b = f.neu(QStringLiteral("AP1"), false, id);
+        QVERIFY(neu.b);
+        neu.alsArbeitsplatz();
+        const QString kennung = QString::fromStdString(hr.v.kennung);
+        QTRY_VERIFY_WITH_TIMEOUT(finde(neu.b, kennung).has_value(), 3000);
+        QCOMPARE(neu.b->verbinden(*finde(neu.b, kennung)), Netzbetrieb::Verbinden::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(liste.entryList(QDir::Files).size(), 1, 5000);
+        QVERIFY(laufend.entryList(QDir::Files).isEmpty());
+    }
+
+    // Zum ersten Mal ein Turnier führen: Der Hauptrechner wird gefragt und merkt sich das Ja.
+    void turniereFuehrenNurMitFreigabe()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-f1")));
+        hr.b->setzeFreigabePflicht(true);
+        QSignalSpy frage(hr.b, &Netzbetrieb::freigabeErbeten);
+        QSignalSpy wartet(a1.b, &Netzbetrieb::freigabeWartet);
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::sperreErgebnis);
+        a1.b->sperreAnfordern(1);
+        a1.b->sperreAnfordern(2);
+        QTRY_COMPARE_WITH_TIMEOUT(wartet.size(), 2, 3000);
+        QCOMPARE(frage.size(), 1); // eine Frage je Rechner
+        QCOMPARE(frage[0][1].toString(), QStringLiteral("AP1"));
+        QVERIFY(a1.b->hindernis(1).contains(QStringLiteral("gefragt")));
+        QVERIFY(ergebnis.isEmpty() && hr.b->sperren().isEmpty());
+        hr.b->entscheideFreigabe(frage[0][0].toString(), true);
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 2, 3000);
+        QVERIFY(ergebnis[0][1].toBool() && ergebnis[1][1].toBool() && a1.b->hindernis(1).isEmpty());
+        QVERIFY(hr.b->einstellungen().turnierRechner.value(QStringLiteral("kennung-f1")).contains(a1.b->einstellungen().rechnerKennung));
+        // Zurückgenommen: Das laufende Turnier geht zu Ende, ein neues beginnt der Rechner nicht mehr.
+        a1.b->sperreFreigeben(2);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.b->sperren().size(), 1, 3000);
+        hr.b->entscheideFreigabe(frage[0][0].toString(), false);
+        a1.turnier(1)->titel = "zu Ende geführt";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("zu Ende geführt"), 5000);
+        QVERIFY(!a1.sperre(2));
+        QVERIFY(a1.b->hindernis(2).contains(QStringLiteral("keine Turniere führen")));
+        // Der andere Rechner: Nein.
+        QSignalSpy ergebnis2(a2.b, &Netzbetrieb::sperreErgebnis);
+        a2.b->sperreAnfordern(2);
+        QTRY_COMPARE_WITH_TIMEOUT(frage.size(), 2, 3000);
+        hr.b->entscheideFreigabe(frage[1][0].toString(), false);
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis2.size(), 1, 3000);
+        QVERIFY(!ergebnis2[0][1].toBool());
+    }
+
+    // Nachmeldung am Arbeitsplatz im selbst geführten Turnier: Der Starter kommt mit, eine doppelte
+    // gemeinsame Startnummer lehnt der Hauptrechner ab.
+    void nachgemeldeterStarterVomArbeitsplatz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-f2")));
+        QVERIFY(a1.sperre(1));
+        const auto nach = [&](int id, int nummer) {
+            Starter s;
+            s.id = id;
+            s.partner = {"Nora", "Nachgemeldet", {}, {}};
+            a1.v.starter.push_back(s);
+            Meldung &m = melde(a1.v, *a1.turnier(1), id);
+            if (nummer)
+                m.startnummer = nummer;
+            a1.b->turnierBearbeitet(1);
+            a1.b->standJetztSenden();
+        };
+        nach(5000001, 0);
+        QTRY_VERIFY_WITH_TIMEOUT(findeStarter(hr.v, 5000001) && meldungVon(*hr.turnier(1), 5000001), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(findeStarter(a2.v, 5000001) && meldungVon(*a2.turnier(1), 5000001), 5000);
+        QVERIFY(meldungVon(*a1.turnier(1), 5000001)); // eigener Arbeitsstand unverändert
+        QSignalSpy abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
+        nach(5000002, 201); // hat Starter 1 in Turnier 2
+        QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.size(), 1, 5000);
+        QVERIFY(abgelehnt[0][1].toString().contains(QStringLiteral("201")));
+        QVERIFY(!findeStarter(hr.v, 5000002));
+        QCOMPARE(leseGesicherteEingabe(abgelehnt[0][2].toString()).starter.size(), 1);
     }
 
     void stammdatenAmArbeitsplatzGesperrt()

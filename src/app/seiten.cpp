@@ -247,6 +247,9 @@ QString strgPlus()
 QString sicherungVorErsetzenText(const Kontext &k)
 {
     const bool sichern = k.kannSichern && k.sichereVorErsetzen && k.kannSichern();
+    if (sichern && k.arbeitsplatz && k.arbeitsplatz())
+        return QObject::tr("Der Hauptrechner sichert vorher den jetzigen Stand (wenn dort die Sicherung eingeschaltet ist). Ohne "
+                           "Verbindung bleibt er an diesem Rechner unter „Nicht übertragene Eingaben“ im Netzwerkstatus.");
     return sichern ? mitMenuenamen(QObject::tr("Vorher wird automatisch eine Sicherung des jetzigen Stands angelegt "
                                                "(wiederherstellbar über Datei → Sicherungen …)."))
                    : QObject::tr("Eine automatische Sicherung ist nicht möglich (Veranstaltung noch nicht gespeichert "

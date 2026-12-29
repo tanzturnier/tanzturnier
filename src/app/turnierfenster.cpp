@@ -130,6 +130,12 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_drucken->setToolTip(tr("Listen dieses Turniers drucken (mit Vorschau)"));
     el->addWidget(m_drucken);
     layout->addWidget(ecke);
+    m_ohneVerbindung = new QLabel(this);
+    m_ohneVerbindung->setObjectName(QStringLiteral("ohneVerbindung"));
+    m_ohneVerbindung->setWordWrap(true);
+    setzeTextrolle(m_ohneVerbindung, Farbrolle::Wartet, true);
+    m_ohneVerbindung->hide();
+    layout->addWidget(m_ohneVerbindung);
     connect(m_drucken, &QPushButton::clicked, this, [this] {
         if (!m_k.druckDialog)
             return;
@@ -176,16 +182,27 @@ void TurnierFenster::verbindeNetz()
             m_hatte = erteilt;
         }
         setzeBearbeiten(erteilt, erteilt ? QString() : inhaber);
+        m_wartetAufNetz = !erteilt && inhaber.isEmpty() && amArbeitsplatz() && !m_netzbetrieb->kannBuchen();
+        const QString hindernis = m_netzbetrieb->hindernis(m_id);
         if (erteilt) {
             m_sperrHinweis->clear();
             m_sperrHinweis->hide();
             m_sperrErneut->hide();
         } else {
-            zeigeNurAnsicht(inhaber.isEmpty() ? tr("Nur Ansicht: Der Hauptrechner hat das Bearbeiten an diesem Rechner nicht freigegeben.")
+            zeigeNurAnsicht(inhaber.isEmpty() && !hindernis.isEmpty() ? tr("Nur Ansicht: %1").arg(hindernis)
+                            : inhaber.isEmpty() ? tr("Nur Ansicht: Der Hauptrechner hat das Bearbeiten an diesem Rechner nicht freigegeben.")
                                               : tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
         }
+        zeigeVerbindung();
         aktualisiereStand();
     });
+    connect(m_netzbetrieb, &Netzbetrieb::freigabeWartet, this, [this](int id) {
+        if (id != m_id || m_schliesst || !m_anfrageOffen)
+            return;
+        zeigeNurAnsicht(tr("Nur Ansicht: %1").arg(m_netzbetrieb->hindernis(m_id)));
+        m_sperrErneut->setEnabled(false); // die Antwort kommt von selbst
+    });
+    connect(m_netzbetrieb, &Netzbetrieb::uebertragungGeaendert, this, &TurnierFenster::zeigeVerbindung);
     connect(m_netzbetrieb, &Netzbetrieb::sperrenGeaendert, this, [this] {
         if (m_schliesst || m_anfrageOffen || m_netzbetrieb->haeltSperre(m_id))
             return;
@@ -207,13 +224,20 @@ void TurnierFenster::verbindeNetz()
         zeigeNurAnsicht(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
         m_sperrHinweis->setToolTip(grund);
         m_stand->setToolTip(grund);
+        zeigeVerbindung();
         aktualisiereStand();
     });
     // Mit dem Bereitstellen beginnen alle Sperren neu: Fenster, die bearbeiten durften, melden sich wieder an, sonst stünden
     // sie auf „Nur Ansicht“. Wird nur ein fremd bearbeitetes Turnier frei, bleibt es beim Angebot „Bearbeiten übernehmen“:
     // Der andere Rechner will es vielleicht gleich wieder. Ohne Netz gibt es keinen anderen.
     connect(m_netzbetrieb, &Netzbetrieb::zustandGeaendert, this, [this] {
-        if (m_schliesst || m_anfrageOffen)
+        if (m_schliesst)
+            return;
+        if (amArbeitsplatz()) {
+            netzGeaendertAmArbeitsplatz();
+            return;
+        }
+        if (m_anfrageOffen)
             return;
         const auto modus = m_netzbetrieb->modus();
         if (modus == Netzbetrieb::Modus::Hauptrechner && m_bearbeiten && !m_hatte && !m_netzbetrieb->haeltSperre(m_id)) {
@@ -235,8 +259,39 @@ void TurnierFenster::verbindeNetz()
     fordereAn();
 }
 
+// Eine gehaltene Sperre übersteht die Unterbrechung, dann wird weitergewertet. Ist die Teilnahme ganz
+// beendet (neue Adresse des Hauptrechners, Ablehnung), fordert das Fenster nach dem Verbinden neu an.
+void TurnierFenster::netzGeaendertAmArbeitsplatz()
+{
+    if (m_netzbetrieb->modus() != Netzbetrieb::Modus::Arbeitsplatz) {
+        m_wartetAufNetz |= m_hatte || m_anfrageOffen;
+        m_hatte = m_anfrageOffen = false;
+        setzeBearbeiten(false);
+        zeigeNurAnsicht(tr("Nur Ansicht: Dieser Rechner ist nicht mit dem Hauptrechner verbunden."));
+    } else if (m_wartetAufNetz && !m_anfrageOffen && m_netzbetrieb->kannBuchen()) {
+        m_wartetAufNetz = false;
+        fordereAn();
+    }
+    zeigeVerbindung();
+}
+
+void TurnierFenster::zeigeVerbindung()
+{
+    const bool getrennt = m_netzbetrieb && !m_schliesst && m_bearbeiten && amArbeitsplatz() && !m_netzbetrieb->kannBuchen();
+    if (getrennt)
+        m_ohneVerbindung->setText(tr("Ohne Verbindung zum Hauptrechner. Sie können hier weiterarbeiten; übertragen wird, sobald die "
+                                     "Verbindung steht. Noch nicht übertragene Änderungen: %1").arg(m_netzbetrieb->offeneAenderungen(m_id)));
+    m_ohneVerbindung->setVisible(getrennt);
+}
+
 void TurnierFenster::fordereAn()
 {
+    // Ohne Teilnahme gälte der Rechner als Einzelplatz; hier steht aber nur eine Kopie.
+    if (amArbeitsplatz() && m_netzbetrieb->modus() != Netzbetrieb::Modus::Arbeitsplatz) {
+        m_wartetAufNetz = true;
+        zeigeNurAnsicht(tr("Nur Ansicht: Dieser Rechner ist nicht mit dem Hauptrechner verbunden."));
+        return;
+    }
     m_anfrageOffen = true; // die Antwort kann sofort kommen
     m_netzbetrieb->sperreAnfordern(m_id);
 }
@@ -539,7 +594,9 @@ void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
     // Das Druckangebot ist unabhängig von der Bearbeitungssperre.
     m_drucken->setEnabled(true);
     m_ablauf->druckeinstellungenKnopf()->setEnabled(true); // gehört zum Rechner, nicht zum Turnier
-    m_digiKnopf->setEnabled(true); // öffnet nur; die Knöpfe darin sind gesperrt
+    m_digiKnopf->setEnabled(!amArbeitsplatz()); // öffnet nur; die Knöpfe darin sind gesperrt
+    if (amArbeitsplatz())
+        m_digiKnopf->setToolTip(tr("Digital gewertet wird am Hauptrechner. An diesem Rechner werden die Wertungen von Papier eingegeben."));
     m_sperrErneut->setEnabled(!erlaubt);
     m_reiter->setEnabled(true);
     m_ablauf->setzeNurAnsicht(!erlaubt); // zuletzt: stellt auch „Weiter“ wieder nach dem Stand des Ablaufs

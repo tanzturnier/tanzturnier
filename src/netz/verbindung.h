@@ -79,8 +79,18 @@ public:
     // einen Ablehnungsgrund oder leer. Das Netzmodul kennt die Nutzlast nicht;
     // die Kopplungsschicht prüft z. B., ob ein zu löschendes Turnier bei einem
     // anderen Rechner gesperrt ist.
-    void setzeAuftragspruefung(std::function<QString(const Auftrag &)> f) { m_pruefung = std::move(f); }
-    // Stufe 2b: Sperren ohne Herzschlag seit Zeiten::sperreVerfaelltAbMs
+    // Darf erwarteterBereichsstand auf -1 setzen, wenn sie die Grundlage selbst geprüft hat.
+    void setzeAuftragspruefung(std::function<QString(Auftrag &)> f) { m_pruefung = std::move(f); }
+    // Darf dieser Rechner Turniere führen? Gefragt vor jeder Turniersperre und
+    // jedem Turnier-Auftrag eines Arbeitsplatzes; ohne Prüfung darf es jeder.
+    // „Offen“: Die Turnierleitung wird gerade gefragt. Der Arbeitsplatz erfährt
+    // das („sperreFragt“), seine Aufträge bleiben so lange in seinem Ausgang.
+    enum class Freigabe { Erlaubt, Verweigert, Offen };
+    using Freigabepruefung = std::function<Freigabe(const QString &rechner, const QString &name)>;
+    void setzeFreigabepruefung(Freigabepruefung f) { m_freigabe = std::move(f); }
+    // Die Turnierleitung hat entschieden: wartende Anfragen des Rechners beantworten.
+    void freigabeEntschieden(const QString &rechner);
+    // Stufe 2b: Kopf-Sperren ohne Herzschlag seit Zeiten::sperreVerfaelltAbMs
     // entfernen und verteilen (Takt des Knotens). Liefert die Anzahl.
     int sperrenVerfallenLassen();
     QStringList arbeitsplaetze() const;
@@ -113,6 +123,7 @@ private:
         QString rechner;
         QString name;
         QString programm;
+        QStringList wartend; // Turniersperren, über die noch nicht entschieden ist
         QDeadlineTimer diagnosePause;
     };
     void neueVerbindung();
@@ -126,6 +137,8 @@ private:
     void abgleichen(QWebSocket *ws, const Position &p);
     QJsonObject puls() const;
     void sperrenVerteilen();
+    void sperreBeantworten(QWebSocket *ws, const QString &bereich);
+    Freigabe freigabe(const QString &bereich, const Sitzung &s) const;
 
     QString m_veranstaltung;
     QString m_ich;
@@ -139,7 +152,8 @@ private:
     Zeiten m_zeiten;
     quint64 m_amtszeit = 0;
     bool m_annahme = true;
-    std::function<QString(const Auftrag &)> m_pruefung;
+    std::function<QString(Auftrag &)> m_pruefung;
+    Freigabepruefung m_freigabe;
     std::function<QByteArray()> m_diagnose;
     QWebSocketServer m_server;
     QHash<QWebSocket *, Sitzung> m_sitzungen;
@@ -205,6 +219,9 @@ signals:
     void auftragErledigt(quint64 auftragNr, quint64 nummer);
     void auftragAbgelehnt(const tz::netz::Auftrag &a, const QString &grund);
     void sperreBeantwortet(const QString &bereich, bool erteilt, const QString &inhaberName);
+    // Vor einer Antwort: Am Hauptrechner wird gefragt, ob dieser Rechner Turniere führen darf
+    // (`verweigert` false), bzw. es wurde verneint (true; sperreBeantwortet folgt).
+    void freigabeOffen(const QString &bereich, bool verweigert);
     void sperrenGeaendert();
     void anmeldungAbgelehnt(const QString &grund);
     // Programmversion des Hauptrechners (ADR-34), sein Zertifikat ist da schon geprüft.

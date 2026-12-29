@@ -99,7 +99,13 @@ public:
     }
     // Fachliche Auftragsprüfung am Hauptrechner (HauptrechnerDienst::
     // setzeAuftragspruefung); gilt auch für einen später gestarteten Dienst.
-    void setzeAuftragspruefung(std::function<QString(const Auftrag &)> f);
+    void setzeAuftragspruefung(std::function<QString(Auftrag &)> f);
+    // Wie HauptrechnerDienst; gilt auch für einen später gestarteten Dienst.
+    void setzeFreigabepruefung(HauptrechnerDienst::Freigabepruefung f);
+    // Zwischen teilnehmen() und ernennen(): Sperren von vor einem Neustart des
+    // Hauptrechners. Sie bleiben belegt, bis ihr Rechner sich meldet oder die
+    // Turnierleitung sie löst.
+    void setzeFruehereSperren(const QJsonArray &a) { m_sperrenKopie = a; }
     QList<Sperre> sperren() const;
     // Protokolle der verbundenen Rechner holen (HauptrechnerDienst::setzeDiagnosequelle).
     // Antworten kommen einzeln über diagnoseEmpfangen; Rückgabe = erwartete Anzahl.
@@ -126,6 +132,7 @@ signals:
     void ampelGeaendert(tz::netz::Ampelfarbe f);
     void aenderung(const tz::netz::Aenderung &a);
     void sperreBeantwortet(const QString &bereich, bool erteilt, const QString &inhaberName);
+    void freigabeOffen(const QString &bereich, bool verweigert); // wie ArbeitsplatzVerbindung
     void sperrenGeaendert();
     void uebernahmelisteGeaendert();
     void auftragAbgelehnt(const tz::netz::Auftrag &a, const QString &grund);
@@ -163,7 +170,8 @@ private:
     Sperrverwaltung m_sperren;
     QJsonArray m_sperrenKopie; // letzter vom Hauptrechner verteilter Stand
     HauptrechnerDienst *m_dienst = nullptr;
-    std::function<QString(const Auftrag &)> m_pruefung;
+    std::function<QString(Auftrag &)> m_pruefung;
+    HauptrechnerDienst::Freigabepruefung m_freigabe;
     ArbeitsplatzVerbindung *m_verbindung = nullptr;
     Netzuebersicht m_uebersicht;
     QString m_manuelleAdresse;

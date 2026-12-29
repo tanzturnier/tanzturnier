@@ -97,6 +97,11 @@ private:
     QString m_sperrInhaber;
     void fordereAn();
     void zeigeNurAnsicht(const QString &text);
+    bool amArbeitsplatz() const { return m_k.arbeitsplatz && m_k.arbeitsplatz(); }
+    void netzGeaendertAmArbeitsplatz();
+    void zeigeVerbindung(); // „Ohne Verbindung …“, solange hier weitergewertet wird
+    QLabel *m_ohneVerbindung;
+    bool m_wartetAufNetz = false; // Arbeitsplatz: anfordern, sobald die Verbindung steht
     bool m_anfrageOffen = false; // Antwort auf „Bearbeiten“ steht aus
     bool m_hatte = false;        // dieses Fenster durfte zuletzt bearbeiten
     bool m_nurWeilAus = false;   // Antrag aus „Nur Ansicht“, weil das Netz gerade aus ist

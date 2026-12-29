@@ -90,6 +90,8 @@ private:
     void empfangen(const Veranstaltung &v);
     void fehlerMelden(Netzbetrieb::Fehlerart art, const QString &text);
     void sondiert(const Netzziel &z);
+    void frageFreigabe(const QString &rechner, const QString &name);
+    void freigabenDialog(QWidget *eltern);
     bool frage(const QString &titel, const QString &text);
     QString frageText(const QString &titel, const QString &text);
     void melde(const QString &titel, const QString &text, bool modal = true);

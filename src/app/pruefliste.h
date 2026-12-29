@@ -24,6 +24,7 @@
 #include "kern/modell.h"
 
 #include <QDateTime>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QSet>
@@ -41,9 +42,12 @@ struct GesicherteEingabe {
     QString rechner;            // Name des sichernden Rechners (alte Dateien: leer)
     QString hauptrechner;       // Hauptrechner zur Zeit der Sicherung (alte Dateien: leer)
     QJsonObject stand;
+    QJsonArray starter;         // am Arbeitsplatz nachgemeldet, dem Hauptrechner noch unbekannt
     QString fehler;             // nicht leer: Datei unlesbar (wird trotzdem gelistet)
     bool lesbar() const { return fehler.isEmpty(); }
 };
+
+QList<Starter> starterAus(const QJsonArray &l);
 
 // Unterordner für die gesicherten Eingaben.
 QString nichtUebertragenOrdner(const QString &datenOrdner);

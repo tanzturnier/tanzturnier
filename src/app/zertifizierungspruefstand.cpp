@@ -17,6 +17,7 @@
 #include "hauptfenster.h"
 #include "netzbetrieb.h"
 #include "netzdialoge.h"
+#include "pruefliste.h"
 #include "ordner.h"
 #include "pruefungsfenster.h"
 #include "runden.h"
@@ -305,6 +306,10 @@ private:
     {
         TurnierFenster *f = m_fenster.oeffneTurnierfenster(index(o));
         verlange(f, QStringLiteral("Turnierfenster öffnet nicht"));
+        if (m_fenster.nurAnsicht()) { // Arbeitsplatz: erst mit der Sperre vom Hauptrechner
+            Netzbetrieb *b = m_fenster.netz()->betrieb();
+            verlange(warte([&] { return b->haeltSperre(f->turnierId()); }, 10000), sperrhinweis(f));
+        }
         AblaufSeite *a = f->ablauf();
         a->setzeRueckfrage([this](const QString &t, const QString &x) { return antworte(t, x); });
         a->setzeMeldung([this](const QString &t, const QString &x) { merke(t, x); });
@@ -314,6 +319,11 @@ private:
         });
         f->runden()->setzeRueckfrage([this](const QString &t, const QString &x) { return antworte(t, x); });
         return *f;
+    }
+    static QString sperrhinweis(const TurnierFenster *f)
+    {
+        const auto *h = f->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
+        return h && h->isVisibleTo(f) ? h->text() : QString();
     }
     QJsonObject ablaufstand(const QJsonObject &o, bool ok)
     {
@@ -1184,7 +1194,7 @@ private:
                 auto *b = new Netzbetrieb(e, m_fenster.netz());
                 b->setzeKanal(m_netz->neuerKanal(b));
                 b->setzeDienstAdresse(QHostAddress::LocalHost);
-                b->setzeFluechtig(true);
+                b->setzeFluechtig(ordner.isEmpty());
                 m_fenster.netz()->rueckfrage = [this](const QString &t, const QString &x) {
                     const bool ja = antworte(t, x);
                     m_netzmeldungen << QString(t + QStringLiteral(": ") + x + (ja ? QStringLiteral(" [ja]") : QStringLiteral(" [nein]")));
@@ -1264,10 +1274,36 @@ private:
                 a << m_buchungen[k];
             return QJsonObject{{"buchungen", a}};
         };
-        // Lässt sich das Turnier an diesem Rechner öffnen und führen?
+        // Lässt sich das Turnier an diesem Rechner öffnen und führen? „frist“: so lange auf die Sperre warten.
+        m_befehle["turnierSchliessen"] = [this](const QJsonObject &o) {
+            const int id = v().turniere[static_cast<size_t>(index(o))].id;
+            for (TurnierFenster *f : m_fenster.turnierfenster())
+                if (f->turnierId() == id)
+                    f->close();
+            Netzbetrieb *b = m_fenster.netz()->betrieb();
+            verlange(warte([&] { return !b->haeltSperre(id); }, 5000), QStringLiteral("Turnier bleibt gehalten"));
+            return QJsonObject{{"ok", true}};
+        };
         m_befehle["turnierOeffnen"] = [this](const QJsonObject &o) {
             TurnierFenster *f = m_fenster.oeffneTurnierfenster(index(o));
-            return QJsonObject{{"offen", f != nullptr}};
+            if (!f)
+                return QJsonObject{{"offen", false}, {"fuehrt", false}};
+            Netzbetrieb *b = m_fenster.netz()->betrieb();
+            warte([&] { return b->haeltSperre(f->turnierId()); }, o["frist"].toInt(10000));
+            const auto *ohne = f->findChild<QLabel *>(QStringLiteral("ohneVerbindung"));
+            return QJsonObject{{"offen", true}, {"fuehrt", b->haeltSperre(f->turnierId()) && f->ablauf()->isEnabled()},
+                               {"hinweis", sperrhinweis(f)}, {"ohneVerbindung", ohne && ohne->isVisibleTo(f) ? ohne->text() : QString()},
+                               {"offeneAenderungen", b->offeneAenderungen(f->turnierId())}};
+        };
+        // Turnierleitung am Hauptrechner: Bearbeitung eines hängenden Rechners freigeben (Netzwerkstatus).
+        m_befehle["sperreAufheben"] = [this](const QJsonObject &o) {
+            return QJsonObject{{"ok", m_fenster.netz()->betrieb()->sperreAufheben(turnier(o).id)}};
+        };
+        m_befehle["pruefliste"] = [this](const QJsonObject &) {
+            QJsonArray a;
+            for (const GesicherteEingabe &e : gesicherteEingaben(m_fenster.netz()->betrieb()->einstellungen().datenOrdner))
+                a << QJsonObject{{"bereich", e.bereich}, {"grund", e.grund}, {"stand", e.stand}};
+            return QJsonObject{{"eintraege", a}};
         };
         // Testmodus (docs/testmodus.md): die laufende Runde zufällig werten bzw. bis zur Endrunde durchlaufen.
         m_befehle["zufall"] = [this](const QJsonObject &o) {

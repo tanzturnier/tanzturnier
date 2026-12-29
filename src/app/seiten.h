@@ -101,6 +101,10 @@ struct Kontext {
     // Ebenso für neue Einträge in der Wertungsrichterliste. Leer = erlaubt.
     std::function<QString()> wertungsrichterGesperrt;
     std::function<bool(QString *fehler)> sichereVorErsetzen;
+    // Dieser Rechner ist Arbeitsplatz (Stand vom Hauptrechner, auch wenn die Verbindung gerade fehlt).
+    std::function<bool()> arbeitsplatz;
+    // Grund, wenn ein neuer Starter hier gerade nicht nachgemeldet werden kann. Leer = erlaubt.
+    std::function<QString()> nachmeldenGesperrt;
 };
 
 // Letzte Endrunde des Turniers oder nullptr.

@@ -81,6 +81,7 @@
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QScrollArea>
 #include <QRegularExpression>
 #include <QRadioButton>
@@ -3381,6 +3382,15 @@ void AblaufSeite::nachmeldeDialog()
     Turnier *t = turnier();
     if (!t)
         return;
+    const auto gesperrt = [this] {
+        const QString grund = m_k.nachmeldenGesperrt ? m_k.nachmeldenGesperrt() : QString();
+        if (!grund.isEmpty())
+            meldung(tr("Paar nachmelden"), grund);
+        return !grund.isEmpty();
+    };
+    if (gesperrt())
+        return;
+    const bool arbeitsplatz = m_k.arbeitsplatz && m_k.arbeitsplatz();
     QDialog d(this);
     d.setWindowTitle(starterText(*m_k.v, *t, tr("Paar nachmelden")));
     auto *form = new QFormLayout(&d);
@@ -3483,7 +3493,7 @@ void AblaufSeite::nachmeldeDialog()
     form->addRow(k);
     connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
-    if (d.exec() != QDialog::Accepted || partner->text().trimmed().isEmpty())
+    if (d.exec() != QDialog::Accepted || partner->text().trimmed().isEmpty() || gesperrt())
         return;
     // Schon in der Veranstaltung (anderes Turnier): denselben Starter melden, nicht verdoppeln.
     Starter *vorhanden = nullptr;
@@ -3495,8 +3505,17 @@ void AblaufSeite::nachmeldeDialog()
         Systemmeldung::information(this, tr("Paar nachmelden"), tr("%1 ist in diesem Turnier schon gemeldet.").arg(paarName(*vorhanden)));
         return;
     }
+    // Die gemeinsame Nummer eines schon geführten Starters steht in der Starterliste des Hauptrechners.
+    if (arbeitsplatz && vorhanden && m_k.v->startnummernModus != StartnummernModus::JeTurnier && brauchtNeueNummer(*m_k.v, *t, vorhanden->id)) {
+        meldung(tr("Paar nachmelden"), m_k.starterGesperrt());
+        return;
+    }
     Starter s;
-    s.id = vorhanden ? vorhanden->id : naechsteId(m_k.v->starter);
+    // Am Arbeitsplatz aus einem eigenen Bereich: Der Hauptrechner oder ein anderer
+    // Arbeitsplatz vergibt vielleicht gerade dieselbe nächste ID.
+    s.id = vorhanden ? vorhanden->id
+           : arbeitsplatz ? QRandomGenerator::global()->bounded(1'000'000, 1'000'000'000)
+                          : naechsteId(m_k.v->starter);
     s.art = starterart;
     if (starterart == StarterArt::Team) {
         s.teamname = partner->text().trimmed().toStdString();
@@ -3505,7 +3524,7 @@ void AblaufSeite::nachmeldeDialog()
         s.partnerin = personAus(partnerin->text());
     }
     s.verein.name = verein->text().trimmed().toStdString();
-    if (esvStarter)
+    if (esvStarter && !(arbeitsplatz && vorhanden)) // vorhandene Starterdaten ändert nur der Hauptrechner
         uebernimmNachmelder(vorhanden ? *vorhanden : s, *esvStarter, *t);
     if (!vorhanden)
         m_k.v->starter.push_back(s);

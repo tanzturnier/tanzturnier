@@ -131,6 +131,12 @@ struct Netzeinstellungen {
     // von selbst im Netz bereitgestellt, ohne Kopplungscode. Beides abschaltbar.
     bool vonSelbstBereitstellen = true;
     bool kopplungscodeVerlangen = false;
+    // Hauptrechner: Rechner, die Turniere führen dürfen (Veranstaltung -> Rechnerkennungen), einmal
+    // gefragt. Die Kennung gibt der Rechner selbst an: Schutz vor Versehen, nicht vor Angreifern.
+    QHash<QString, QStringList> turnierRechner;
+    // Hauptrechner: Turniersperren anderer Rechner (Veranstaltung -> {zeit, liste}). Nach einem Absturz
+    // bleiben sie belegt; drüben wird vielleicht ohne Verbindung weitergewertet.
+    QHash<QString, QJsonObject> turniersperren;
 
     static QString standardOrdner();
     // Lädt oder legt an (Rechnerkennung, Rechnername = Hostname).
@@ -264,6 +270,10 @@ public:
     Verbinden verbinden(const Netzziel &ziel, const QString &kopplungscode = {});
     const Netzziel &ziel() const { return m_ziel; }
     const std::optional<Veranstaltung> &empfangen() const { return m_empfangen; }
+    // Arbeitsplatz: Arbeitsstand auf den des Hauptrechners zurücksetzen (geführte Turniere bleiben), nach einem offenen Dialog.
+    void zeigeEmpfangenes();
+    // Arbeitsplatz: Eingabe in ein Turnier, dessen Sperre inzwischen weg ist (Dialog war noch offen). Pfad der Sicherung oder leer.
+    QString sichereVerspaetete(int turnierId);
     quint64 empfangenerStand() const { return m_angewandt.nummer; }
     // Was die letzte Übernahme geändert hat (für die Oberfläche): Kopf
     // (Stammdaten, Turnierliste) und/oder einzelne Turniere (IDs).
@@ -299,11 +309,37 @@ public:
     // als „kopf:<bereich>“ senden; Hauptrechner -> Stand verteilen.
     void kopfBearbeitet(const QString &bereich);
     bool haeltSperre(int turnierId) const;
+    // Turniere, deren eigener Stand gilt: gehalten oder geschlossen und noch nicht bestätigt.
+    bool fuehrtTurniere() const;
     // Inhaber einer fremden Sperre (Name) oder leer.
     QString sperreBei(int turnierId) const;
     QList<netz::Sperre> sperren() const;
     // Nur am Hauptrechner, nach Rückfrage: hebt auch eine aktive Sperre auf.
+    // Turniersperren verfallen nicht: Nur so (oder durch ihren Rechner) werden sie frei.
     bool sperreAufheben(int turnierId);
+    // --- Wer darf Turniere führen? ------------------------------------------
+    // Hauptrechner: vor der ersten Turniersperre eines Rechners fragen
+    // (freigabeErbeten). Mit Kopplungscode entfällt die Frage: Wer ihn kennt, darf.
+    void setzeFreigabePflicht(bool an) { m_freigabePflicht = an; }
+    // „Ja“ gilt für die Veranstaltung, „Nein“ bis zum Ende der Bereitstellung.
+    void entscheideFreigabe(const QString &rechner, bool erlaubt);
+    void vertageFreigabe(const QString &rechner) { m_freigabeGefragt.remove(rechner); } // ohne Antwort: beim nächsten Versuch wieder fragen
+    bool darfTurniereFuehren(const QString &rechner) const;
+    // Verbundene Arbeitsplätze: Rechnerkennung -> Name.
+    QMap<QString, QString> verbundeneRechner() const;
+    // Arbeitsplatz: warum das Turnier hier gerade nicht zu bearbeiten ist, wenn es
+    // kein anderer Rechner hält. Leer: kein besonderer Grund bekannt.
+    QString hindernis(int turnierId) const;
+    // Arbeitsplatz: Änderungen am Turnier, die der Hauptrechner noch nicht bestätigt hat.
+    int offeneAenderungen(int turnierId) const { return m_aenderungen.value(turnierId); }
+    // Arbeitsplatz, bevor Runden ersetzt werden: Verbunden geht der letzte Stand noch hinaus (der
+    // Hauptrechner sichert), ohne Verbindung kommt er in die Prüfliste.
+    bool sichereGehaltene(const QString &grund);
+    // Arbeitsplatz: Verbindung wird gerade auf eine neue Adresse des Hauptrechners umgestellt.
+    bool wechselt() const { return m_wechselt; }
+    // Arbeitsplatz: Solange `f` true liefert, wird kein neuer Stand angewandt (ein Dialog
+    // des Turnierfensters arbeitet noch mit dem alten).
+    void setzeAufschub(std::function<bool()> f) { m_aufschub = std::move(f); }
     // Arbeitsplatz: Turnier im Arbeitsstand bearbeitet -> entprellt senden.
     void turnierBearbeitet(int turnierId);
     // Eingaben, die noch nicht vom Hauptrechner bestätigt sind (alle Turniere).
@@ -409,6 +445,17 @@ signals:
     void sperreVerloren(int turnierId, const QString &grund, const QString &gesichert);
     // Turnier-Auftrag abgelehnt (veraltet/gesperrt). `gesichert` wie oben.
     void eingabeAbgelehnt(int turnierId, const QString &grund, const QString &gesichert);
+    // Hauptrechner: Ein Rechner will zum ersten Mal ein Turnier führen -> fragen, dann entscheideFreigabe().
+    void freigabeErbeten(const QString &rechner, const QString &name);
+    // Arbeitsplatz: Am Hauptrechner wird das gerade gefragt; sperreErgebnis folgt.
+    void freigabeWartet(int turnierId);
+    // Arbeitsplatz: Stand vor einem Absturz oder Adresswechsel, noch nicht übertragen -> sofort
+    // (direkt verbunden) in den Arbeitsstand übernehmen. Gesendet wird danach von selbst.
+    void laufenderStand(const tz::Turnier &t, const QList<tz::Starter> &neueStarter);
+    // Arbeitsplatz: was aus so einem Stand geworden ist; `gesichert`: Datei der Prüfliste oder leer.
+    void laufendErledigt(int turnierId, const QString &gesichert);
+    // Hauptrechner: am Arbeitsplatz nachgemeldeter Starter, kommt vor seinem Turnier.
+    void starterEmpfangen(const tz::Starter &s);
     // Hauptrechner: Turnier vom Arbeitsplatz übernommen -> Modell aktualisieren.
     void turnierEmpfangen(const tz::Turnier &t, const QString &vonRechner);
     // 2026-12-21. Antwort auf bereichAnfordern (alle Bereiche, auch Turniere).
@@ -464,7 +511,19 @@ private:
     void apErledigt(quint64 auftragNr);
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
-    QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund);
+    void sperreAntwort(const QString &bereich, bool erteilt, const QString &name);
+    void verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund);
+    netz::HauptrechnerDienst::Freigabe pruefeFreigabe(const QString &rechner, const QString &name);
+    void merkeTurniersperren();
+    QJsonArray neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const;
+    // Stand eines gehaltenen Turniers, solange er nicht bestätigt ist (`<datenOrdner>/laufend/`).
+    QString laufendPfad(int turnierId) const;
+    void schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter);
+    void loescheLaufend(int turnierId);
+    void fordereLaufende();
+    void nimmLaufendAuf(int turnierId, bool erteilt);
+    void beendeTeilnahme(const QString &grund, bool wechsel);
+    QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag = {});
     // 2026-12-21
     void turnierAnfordern(int turnierId);
     void turnierFreigeben(int turnierId);
@@ -481,7 +540,7 @@ private:
     QByteArray arbeitsstandVon(const QString &bereich) const;
     void pruefeintragFrei(const QString &bereich);
     QStringList gehalteneKopfbereiche() const;
-    QString pruefeAuftrag(const netz::Auftrag &a) const;
+    QString pruefeAuftrag(netz::Auftrag &a) const;
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
     QStringList nachmeldungGesperrtBei(const Checkinbuchung &b) const;
@@ -556,6 +615,20 @@ private:
     QHash<int, QByteArray> m_gesendet;       // AP: zuletzt gestellter Teil je Turnier
     QSet<int> m_schmutzig;                   // AP: bearbeitet, noch nicht gestellt
     QTimer m_apTakt;
+    QHash<int, int> m_aenderungen;           // AP: Änderungen seit der letzten Bestätigung
+    QHash<int, int> m_gestellteAenderungen;  // AP: davon im Auftrag unterwegs
+    QSet<int> m_verlustGesichert;            // AP: Sperre weg, Eingaben schon in der Prüfliste
+    QHash<int, bool> m_freigabeWartet;       // AP: true = verneint, false = wird gefragt
+    QSet<int> m_laufend;                     // AP: Stände auf der Platte, die auf ihre Sperre warten
+    QHash<int, QByteArray> m_laufendStand;   // AP: zuletzt geschriebener Stand
+    QHash<int, QStringList> m_gestellt;      // AP: Prüfsummen der letzten Aufträge
+    bool m_wechselt = false;
+    std::function<bool()> m_aufschub;
+    QElapsedTimer m_sperrenMerkUhr;
+    bool m_neuZeigen = false; // AP: empfangenen Stand auch ohne neue Änderung zeigen
+    bool m_freigabePflicht = false;          // HR
+    QHash<QString, QString> m_freigabeGefragt; // HR: Kennung -> Name, Antwort steht aus
+    QSet<QString> m_freigabeVerneint;        // HR
     QHash<quint64, Zahlung> m_zahlungUnterwegs; // AP: Auftragsnummer -> Buchung
     QHash<quint64, QString> m_checkinUnterwegs; // AP: Auftragsnummer -> Kennung der Buchung
     // HR: gebucht, aber noch nicht mit dem Turnier verteilt. AP: seit dem letzten

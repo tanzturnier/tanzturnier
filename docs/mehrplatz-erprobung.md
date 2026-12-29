@@ -66,7 +66,11 @@ Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die 
    - Klicks und Tippen in Felder bewirken nichts.
    - Menü „Turnier“ sowie „Speichern“ und „Speichern unter“ sind gesperrt.
    - Drucken (Vorschau) geht.
-   - Ein Doppelklick auf ein Turnier öffnet kein Turnierfenster, sondern zeigt einen Hinweis in der Statuszeile.
+7. Turnier am Arbeitsplatz führen:
+   - Doppelklick auf ein Turnier: Das Turnierfenster öffnet sich, am Mac erscheint die Frage „darf Turniere führen?“. Nach „Darf Turniere führen“ verschwindet in Windows der Hinweis „Nur Ansicht“.
+   - Einchecken, auslosen und eine Runde eingeben. Am Mac steht der Stand nach etwa 1 Sekunde. Dort öffnet sich dasselbe Turnier nur zur Ansicht.
+   - Netzwerkkabel der VM zwei Minuten trennen und weiterwerten: Das Fenster zeigt „Ohne Verbindung …“. Nach dem Verbinden steht alles am Mac.
+   - Kabel trennen, weiterwerten, Programm in Windows über den Task-Manager beenden, neu starten, verbinden: Die Wertungen sind am Mac.
 
 ## 4 Änderungen und Abbrüche
 

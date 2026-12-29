@@ -413,7 +413,7 @@ private slots:
         QVERIFY(s.anfordern(7, QStringLiteral("b"), QStringLiteral("B")).erteilt);
     }
 
-    // Stufe 2b: Verfall nach Frist (außer beim Hauptrechner selbst) und
+    // Verfall nach Frist nur für Kopfbereiche (nie Turniere, nie der Hauptrechner selbst) und
     // erzwungenes Lösen einer aktiven Sperre.
     void sperre_verfallUndErzwungenesLoesen()
     {
@@ -421,16 +421,18 @@ private slots:
         Zeiten z;
         Sperrverwaltung s(u, z);
         s.anfordern(7, QStringLiteral("a"), QStringLiteral("A"));
+        s.anfordern(QStringLiteral("flaechen"), QStringLiteral("a"), QStringLiteral("A"));
         s.anfordern(8, QStringLiteral("hr"), QStringLiteral("HR"));
+        s.anfordern(QStringLiteral("veranstaltung"), QStringLiteral("hr"), QStringLiteral("HR"));
         QVERIFY(s.verfallenLassen(0, QStringLiteral("hr")).isEmpty()); // 0 = nie
         u.vor(9999);
         QVERIFY(s.verfallenLassen(10000, QStringLiteral("hr")).isEmpty());
         u.vor(1);
         const auto weg = s.verfallenLassen(10000, QStringLiteral("hr"));
         QCOMPARE(weg.size(), 1);
-        QCOMPARE(weg.first().turnier, 7);
-        QVERIFY(!s.gesperrt(7));
-        QVERIFY(s.gesperrt(8)); // Hauptrechner selbst verfällt nicht
+        QCOMPARE(weg.first().bereich, QStringLiteral("flaechen"));
+        QVERIFY(s.gesperrt(7)); // dort wird vielleicht ohne Verbindung weitergewertet
+        QVERIFY(s.gesperrt(8) && s.gesperrt(QStringLiteral("veranstaltung"))); // Hauptrechner selbst verfällt nicht
         QCOMPARE(s.vonHandLoesen(8), Sperrverwaltung::Loesung::Geloest); // hängt seit 10 s
         s.anfordern(9, QStringLiteral("b"), QStringLiteral("B"));
         QCOMPARE(s.vonHandLoesen(9), Sperrverwaltung::Loesung::NichtHaengend);

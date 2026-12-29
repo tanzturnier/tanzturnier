@@ -1,6 +1,7 @@
 #include "pruefliste.h"
 
 #include "daten/speicher.h"
+#include "kern/stammdaten.h"
 #include "netz/knoten.h"
 #include "netzbetrieb.h"
 
@@ -253,6 +254,14 @@ QString nichtUebertragenOrdner(const QString &datenOrdner)
     return QDir(datenOrdner).filePath(QStringLiteral("nicht-uebertragen"));
 }
 
+QList<Starter> starterAus(const QJsonArray &l)
+{
+    Veranstaltung v;
+    if (l.isEmpty() || !ausJson({{QStringLiteral("format"), kFormatVersion}, {QStringLiteral("starter"), l}}, v))
+        return {};
+    return QList<Starter>(v.starter.begin(), v.starter.end());
+}
+
 GesicherteEingabe leseGesicherteEingabe(const QString &pfad)
 {
     GesicherteEingabe e;
@@ -278,6 +287,7 @@ GesicherteEingabe leseGesicherteEingabe(const QString &pfad)
     if (const QDateTime z = QDateTime::fromString(o.value(QStringLiteral("zeit")).toString(), Qt::ISODate); z.isValid())
         e.zeit = z;
     e.stand = o.value(QStringLiteral("stand")).toObject();
+    e.starter = o.value(QStringLiteral("starter")).toArray();
     e.bereich = o.value(QStringLiteral("bereich")).toString();
     if (e.bereich.isEmpty() && o.value(QStringLiteral("turnier")).toInt() > 0) // Format vor 2026-12-21
         e.bereich = netz::turnierSperrbereich(o.value(QStringLiteral("turnier")).toInt());
@@ -389,6 +399,9 @@ bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, cons
         const auto t = gesichertesTurnier(e.stand, &f);
         if (!t)
             return fehlschlag(f.isEmpty() ? tr("Der gesicherte Turnierstand ist nicht lesbar.") : f);
+        for (const Starter &s : starterAus(e.starter))
+            if (!findeStarter(v, s.id))
+                v.starter.push_back(s);
         for (Turnier &x : v.turniere)
             if (x.id == *id)
                 x = *t;

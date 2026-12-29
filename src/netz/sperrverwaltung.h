@@ -9,9 +9,11 @@
 //   zusätzlich „turnier“ (int); gelesen wird „bereich“ oder ersatzweise
 //   „turnier“ (Stand älterer Programme).
 // - Gehalten durch den Herzschlag des Inhabers. Bleibt er aus, wird die
-//   Sperre „hängend". Von selbst verfällt sie nur, wenn eine Frist gesetzt
-//   ist (Zeiten::sperreVerfaelltAbMs; Vorgabe 0 = nie, im Netzbetrieb der
-//   Oberfläche 30 s, HauptrechnerDienst::verfallenLassen).
+//   Sperre „hängend". Die Sperre eines Turniers verfällt nie von selbst: Der
+//   Rechner wertet ohne Verbindung weiter und gleicht danach ab (V9, V10).
+//   Sperren des Kopfs verfallen, wenn eine Frist gesetzt ist
+//   (Zeiten::sperreVerfaelltAbMs; Vorgabe 0 = nie, im Netzbetrieb der
+//   Oberfläche 30 s, HauptrechnerDienst::sperrenVerfallenLassen).
 // - Lösen von Hand durch die Turnierleitung (hängend; am Hauptrechner der
 //   Oberfläche auch aktiv: „Bearbeitung freigeben …“).
 #pragma once
@@ -78,7 +80,7 @@ public:
     }
     // Stufe 2b: Sperren, deren Inhaber seit `fristMs` keinen Herzschlag
     // gesendet hat, entfernen (außer denen von `ausser`, dem Hauptrechner
-    // selbst). Liefert die entfernten Sperren.
+    // selbst, und außer denen eines Turniers). Liefert die entfernten Sperren.
     QList<Sperre> verfallenLassen(qint64 fristMs, const QString &ausser);
 
     bool gesperrt(const QString &bereich) const { return m_sperren.contains(bereich); }

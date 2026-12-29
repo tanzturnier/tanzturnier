@@ -15,6 +15,7 @@
 #include "systemmeldung.h"
 #include "updateanbindung.h"
 
+#include <QCheckBox>
 #include <QApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -373,6 +374,31 @@ void NetzAnbindung::verknuepfen()
 {
     if (!m_betrieb)
         return;
+    m_betrieb->setzeFreigabePflicht(true);
+    connect(m_betrieb, &Netzbetrieb::freigabeErbeten, this, &NetzAnbindung::frageFreigabe, Qt::QueuedConnection);
+    // Ein Dialog aus einem Turnierfenster arbeitet noch mit dem Turnier im alten Stand: erst danach übernehmen.
+    m_betrieb->setzeAufschub([] {
+        for (const QWidget *w = QApplication::activeModalWidget(); w; w = w->parentWidget())
+            if (qobject_cast<const TurnierFenster *>(w))
+                return true;
+        return false;
+    });
+    connect(m_betrieb, &Netzbetrieb::starterEmpfangen, this, [this](const Starter &s) { m_fenster->uebernehmeStarter(s); });
+    connect(m_betrieb, &Netzbetrieb::laufenderStand, this,
+            [this](const Turnier &t, const QList<Starter> &neu) { m_fenster->uebernehmeLaufenden(t, neu); });
+    connect(m_betrieb, &Netzbetrieb::laufendErledigt, this,
+            [this](int turnier, const QString &gesichert) {
+                const QString name = turnierName(m_fenster->veranstaltung(), turnier);
+                if (gesichert.isEmpty())
+                    m_fenster->statusBar()->showMessage(tr("%1: Eingaben von vor der Unterbrechung übernommen.").arg(name), 15000);
+                else
+                    melde(tr("Eingaben nicht übertragen"),
+                          tr("%1 wurde inzwischen an einem anderen Rechner bearbeitet. Was an diesem Rechner noch nicht übertragen war, "
+                             "liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.").arg(name),
+                          false);
+            },
+            Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::zustandGeaendert, this, [this] { m_fenster->gleicheDigiSperrenAb(); });
     connect(m_betrieb, &Netzbetrieb::zustandGeaendert, this, &NetzAnbindung::zustandAnzeigen);
     connect(m_betrieb, &Netzbetrieb::sperrenGeaendert, this, &NetzAnbindung::zustandAnzeigen);
     connect(m_betrieb, &Netzbetrieb::sperreErgebnis, this,
@@ -413,7 +439,7 @@ void NetzAnbindung::verknuepfen()
                 // (gesichert sind sie schon unter nicht-uebertragen/).
                 if (m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Arbeitsplatz && m_fenster->nurAnsicht()
                     && m_betrieb->empfangen())
-                    m_fenster->uebernehmeNetzstand(*m_betrieb->empfangen());
+                    m_betrieb->zeigeEmpfangenes(); // wartet auf einen offenen Dialog, der noch im alten Stand arbeitet
                 if (netz::turnierAusBereich(bereich))
                     return; // Turnier: eigene Meldung über sperreVerloren
                 const QString zusatz = gesichert.isEmpty()
@@ -529,6 +555,81 @@ void NetzAnbindung::verknuepfen()
     });
 }
 
+// Nicht modal und ohne Fokus: Am Hauptrechner wird vielleicht gerade gewertet, ein Enter soll nichts erlauben.
+void NetzAnbindung::frageFreigabe(const QString &rechner, const QString &name)
+{
+    if (!m_betrieb || m_betrieb->modus() != Netzbetrieb::Modus::Hauptrechner || m_betrieb->darfTurniereFuehren(rechner))
+        return;
+    const QString titel = tr("Turniere an „%1“ führen").arg(name);
+    const QString text = tr("Rechner „%1“ möchte ein Turnier dieser Veranstaltung führen. Darf er Turniere führen?\n\nDie Antwort gilt für die "
+                            "ganze Veranstaltung und lässt sich im Netzwerkstatus ändern. Ansehen und Check-in gehen auch ohne.").arg(name);
+    if (rueckfrage) {
+        m_betrieb->entscheideFreigabe(rechner, rueckfrage(titel, text));
+        return;
+    }
+    auto *box = new QMessageBox(QMessageBox::Question, titel, text, QMessageBox::NoButton, eltern());
+    box->setObjectName(QStringLiteral("freigabeFrage"));
+    box->setTextFormat(Qt::PlainText); // den Namen nennt der andere Rechner
+    QPushButton *ja = box->addButton(tr("Darf Turniere führen"), QMessageBox::YesRole);
+    QPushButton *nein = box->addButton(tr("Nicht erlauben"), QMessageBox::NoRole);
+    for (QPushButton *b : {ja, nein})
+        b->setAutoDefault(false);
+    box->setEscapeButton(nein);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setAttribute(Qt::WA_ShowWithoutActivating);
+    box->setWindowFlag(Qt::WindowStaysOnTopHint); // sonst hinter dem Turnierfenster, in dem gerade gewertet wird
+    box->setWindowModality(Qt::NonModal);
+    connect(box, &QMessageBox::buttonClicked, this, [this, rechner, ja](QAbstractButton *b) {
+        if (m_betrieb)
+            m_betrieb->entscheideFreigabe(rechner, b == ja);
+    });
+    connect(box, &QDialog::finished, this, [this, rechner, box] { // Fensterkreuz: keine Antwort
+        if (m_betrieb && !box->clickedButton())
+            m_betrieb->vertageFreigabe(rechner);
+    });
+    connect(m_betrieb, &Netzbetrieb::bereitstellungBeendet, box, &QWidget::close);
+    box->show();
+}
+
+void NetzAnbindung::freigabenDialog(QWidget *eltern)
+{
+    if (!m_betrieb || m_betrieb->modus() != Netzbetrieb::Modus::Hauptrechner)
+        return;
+    const QString titel = tr("Wer darf Turniere führen?");
+    if (m_betrieb->codeVerlangt()) {
+        melde(titel, tr("Mit Kopplungscode darf jeder verbundene Rechner Turniere führen: Wer den Code hat, ist eingeladen."));
+        return;
+    }
+    const auto rechner = m_betrieb->verbundeneRechner();
+    if (rechner.isEmpty()) {
+        melde(titel, tr("Es ist kein anderer Rechner verbunden."));
+        return;
+    }
+    QDialog d(eltern);
+    d.setWindowTitle(titel);
+    auto *l = new QVBoxLayout(&d);
+    auto *hinweis = new QLabel(tr("Verbundene Rechner. Ohne Haken gehen dort weiter Ansehen, Check-in und die Vorbereitung (Veranstaltungsdaten, Flächen, Turnierliste). Ein Turnier, das der Rechner gerade "
+                                  "führt, behält er, bis es dort geschlossen oder hier freigegeben wird."), &d);
+    hinweis->setWordWrap(true);
+    l->addWidget(hinweis);
+    QHash<QString, QCheckBox *> haken;
+    for (auto it = rechner.constBegin(); it != rechner.constEnd(); ++it) {
+        auto *h = new QCheckBox(it.value(), &d);
+        h->setChecked(m_betrieb->darfTurniereFuehren(it.key()));
+        l->addWidget(h);
+        haken.insert(it.key(), h);
+    }
+    auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    l->addWidget(k);
+    connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    if (d.exec() != QDialog::Accepted || !m_betrieb)
+        return;
+    for (auto it = haken.constBegin(); it != haken.constEnd(); ++it)
+        if (it.value()->isChecked() != m_betrieb->darfTurniereFuehren(it.key()))
+            m_betrieb->entscheideFreigabe(it.key(), it.value()->isChecked());
+}
+
 QString NetzAnbindung::sperrenText() const
 {
     if (!m_betrieb || m_betrieb->modus() == Netzbetrieb::Modus::Aus)
@@ -584,6 +685,8 @@ void NetzAnbindung::melde(const QString &titel, const QString &text, bool modal)
     }
     auto *box = new QMessageBox(QMessageBox::Information, titel, text, QMessageBox::Ok, eltern());
     box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setAttribute(Qt::WA_ShowWithoutActivating); // ein Enter beim Werten schlösse die Meldung ungelesen
+    box->setWindowFlag(Qt::WindowStaysOnTopHint);
     box->setWindowModality(Qt::NonModal);
     box->show();
 }
@@ -1151,16 +1254,21 @@ void NetzAnbindung::statusDialog()
         }
         bool ok = false;
         const QString wahl = QInputDialog::getItem(dlg, tr("Bearbeitung freigeben"),
-                                                   tr("Nicht übertragene Eingaben dieses Rechners gehen verloren. "
-                                                      "Welche Bearbeitung freigeben?"),
+                                                   tr("Danach kann ein anderer Rechner weiterarbeiten. Was der bisherige noch nicht übertragen "
+                                                      "hat, kommt nicht mehr von selbst an: Es liegt dann dort unter „Nicht übertragene "
+                                                      "Eingaben“.\n\nWelche Bearbeitung freigeben?"),
                                                    namen, 0, false, &ok);
-        if (!ok)
+        if (!ok || !frage(tr("Bearbeitung freigeben"), tr("%1\n\nWirklich freigeben? Bitte vorher dort nachfragen, ob noch gewertet wird.").arg(wahl)))
             return;
         const QString bereich = bereiche.value(namen.indexOf(wahl));
         if (!m_betrieb->bereichAufheben(bereich))
             melde(tr("Bearbeitung freigeben"), tr("Die Bearbeitung konnte nicht freigegeben werden."));
         zustandAnzeigen();
     });
+    auto *duerfen = knoepfe->addButton(tr("Wer darf Turniere führen? …"), QDialogButtonBox::ActionRole);
+    duerfen->setObjectName(QStringLiteral("turnierRechner"));
+    duerfen->setVisible(m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Hauptrechner);
+    connect(duerfen, &QPushButton::clicked, dlg, [this, dlg] { freigabenDialog(dlg); });
     // Prüfliste der nicht übertragenen Eingaben (2026-12-21, prueflistedialog.cpp).
     auto *pruef = knoepfe->addButton(tr("Nicht übertragene Eingaben …"), QDialogButtonBox::ActionRole);
     pruef->setObjectName(QStringLiteral("prueflisteOeffnen"));

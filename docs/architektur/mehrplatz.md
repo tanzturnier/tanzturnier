@@ -1,6 +1,6 @@
 # Mehrplatzbetrieb – Konzept (Detail zu arc42 7.2)
 
-Stand: 2026-12-19. Stufe 1: Konzept und Netzmodul `src/netz` sind gebaut und getestet. Die Verbindung ist mit TLS verschlüsselt (OpenSSL), der Fingerabdruck ist angeheftet. **Stufe 2a gebaut (2026-12-20):** Finden und Verbinden in der Oberfläche, Arbeitsplatz nur Ansicht (Abschnitt 15). **Stufe 2b teilweise gebaut (Stand 2026-12-29):** Am Arbeitsplatz gehen Check-in (§5.3), Stammdaten, Flächen, Turnierliste, Turnierseite und Startliste (§7.1), dazu die Prüfliste (§7.2). Offen sind das Turnierfenster am Arbeitsplatz und der Hauptrechnerwechsel in der Oberfläche; der Plan dafür steht in Abschnitt 16 und wartet auf Freigabe.
+Stand: 2026-12-19. Stufe 1: Konzept und Netzmodul `src/netz` sind gebaut und getestet. Die Verbindung ist mit TLS verschlüsselt (OpenSSL), der Fingerabdruck ist angeheftet. **Stufe 2a gebaut (2026-12-20):** Finden und Verbinden in der Oberfläche, Arbeitsplatz nur Ansicht (Abschnitt 15). **Stufe 2b fast vollständig gebaut (Stand 2026-12-29):** Am Arbeitsplatz gehen Check-in (§5.3), Stammdaten, Flächen, Turnierliste, Turnierseite und Startliste (§7.1), das Turnierfenster samt Weiterwerten ohne Verbindung (Abschnitt 16), dazu die Prüfliste (§7.2). Offen sind Digis am Arbeitsplatz und der Hauptrechnerwechsel in der Oberfläche (16.4).
 
 Kennzeichnung in diesem Dokument:
 
@@ -270,11 +270,11 @@ Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufba
 ### 6.1 Wiedereinspielen nach Netzverlust am Turnierrechner [bestätigt V10, Regeln Entwurf]
 
 1. Der Rechner, der das Turnier hält, wertet ohne Verbindung weiter. Seine Aufträge sammeln sich im **Ausgang**, die Oberfläche zeigt sie sofort an.
-2. Der Hauptrechner sieht keinen Herzschlag mehr. Nach **5 s** ist die Sperre **hängend**, bleibt aber belegt. Kein anderer kann das Turnier öffnen. Im Netzbetrieb der Oberfläche verfällt sie nach **30 s** ohne Herzschlag (`sperreVerfaelltAbMs`, 2026-12-21 angeglichen); im Netzmodul ohne gesetzte Frist nie.
+2. Der Hauptrechner sieht keinen Herzschlag mehr. Nach **5 s** ist die Sperre **hängend**, bleibt aber belegt. Kein anderer kann das Turnier öffnen. Eine Turniersperre verfällt nie von selbst (E6, 2026-12-29), nur die Sperren des Kopfs (Stammdaten, Flächen, Turnierliste) nach **30 s** ohne Herzschlag (`sperreVerfaelltAbMs`).
 3. Kommt die Verbindung zurück, meldet der Rechner sich an und holt nach. Mit dem ersten Rahmen ist die Sperre wieder aktiv. Danach sendet er den Ausgang in der ursprünglichen Reihenfolge, und der Hauptrechner ordnet ihn hinter die inzwischen angefallenen Änderungen ein.
 4. Hat die Turnierleitung die hängende Sperre inzwischen von Hand gelöst, werden die späten Turnier-Aufträge abgelehnt („Turnier ist bei X geöffnet") und in die **Prüfliste** (`abgelehnt()`) gestellt. Der Turnierleiter entscheidet, was davon gilt. In der Oberfläche (2026-12-21): Der Arbeitsplatz sichert den abgelehnten Stand als Datei unter `nicht-uebertragen/`; die Prüfliste (§7.2) zeigt sie zum Übernehmen oder Verwerfen. Die Liste `abgelehnt()` des Netzmoduls wird nicht angezeigt.
 5. Nimmt der Hauptrechner gerade nichts an (Konflikt), bleiben die Aufträge im Ausgang und werden später gesendet.
-6. Der Ausgang liegt in Stufe 1 nur im Speicher. In Stufe 2 muss er neben der Veranstaltungsdatei gesichert werden, damit ein Absturz während des Netzausfalls nichts kostet.
+6. Der Ausgang liegt nur im Speicher. Damit ein Absturz während des Netzausfalls nichts kostet, schreibt der Arbeitsplatz jeden noch nicht bestätigten Turnierstand vor dem Senden unter `laufend/` in seinen Datenordner (16.3, gebaut 2026-12-29).
 
 Getestet: `weiterwertenOhneNetzUndAbgleich` (beide Fälle).
 
@@ -290,25 +290,25 @@ stateDiagram-v2
     Aktiv --> Haengend: 5 s kein Herzschlag
     Haengend --> Aktiv: Inhaber meldet sich wieder
     Aktiv --> Frei: freigeben() beim Schließen des Turnierfensters bzw. beim Verlassen der Seite
-    Haengend --> Frei: Verfall nach der Frist (Netzbetrieb: 30 s)
+    Haengend --> Frei: Verfall nach 30 s, nur Kopfbereiche, nie ein Turnier
     Haengend --> Frei: vonHandLoesen() durch die Turnierleitung
 ```
 
 - Die Turniersperre hängt am offenen Turnierfenster und an den Turnierseiten; seit 2026-12-21 gibt es zusätzlich Sperren für Stammdaten, Flächen und Turnierliste (§7.1, V8 geändert). Der Check-in fordert keine Sperre an. Am Hauptrechner lehnt er das Speichern ab, solange ein anderer Rechner ein betroffenes Turnier hält; am Arbeitsplatz bucht er auch dann (seit 2026-12-28, §5.3).
-- Eine aktive Sperre läuft nicht von selbst ab. Eine hängende Sperre verfällt nach der Frist (`Zeiten::sperreVerfaelltAbMs`, im Netzbetrieb 30 s) oder wird von Hand gelöst. Eine aktive Sperre kann nur ihr Inhaber freigeben; die Turnierleitung kann am Hauptrechner jede fremde Sperre aufheben („Bearbeitung freigeben …").
+- Eine aktive Sperre läuft nicht von selbst ab. Eine hängende Turniersperre löst nur die Turnierleitung von Hand (E6). Eine hängende Sperre des Kopfs verfällt nach der Frist (`Zeiten::sperreVerfaelltAbMs`, im Netzbetrieb 30 s). Der Hauptrechner merkt sich fremde Turniersperren in `netz.json` und hält sie nach einem Neustart weiter belegt, wenn sie jünger als 24 Stunden sind. Eine aktive Sperre kann nur ihr Inhaber freigeben; die Turnierleitung kann am Hauptrechner jede fremde Sperre aufheben („Bearbeitung freigeben …").
 - Fordert derselbe Rechner nach einem Abbruch erneut an, wird die Sperre wieder erteilt.
 - Der Stand der Sperren geht mit jedem Puls und bei jeder Änderung an alle Kopien. Ein neuer Hauptrechner übernimmt ihn aus seiner Kopie. Die Frist für „hängend" beginnt dann neu.
-- Rechte: „von Hand lösen" ist in Stufe 1 eine Funktion am Hauptrechner. Wer sie bedienen darf, hängt an den fehlenden Rollen und Rechten (arc42 R16) und wird in Stufe 2 geklärt.
+- Rechte: „von Hand lösen" ist in Stufe 1 eine Funktion am Hauptrechner. Bedienen darf sie jeder am Hauptrechner, mit Bestätigung und Eintrag im Netzprotokoll (E5, 2026-12-29). Rollen und Rechte gibt es im Programm nicht (arc42 R16).
 
 ### 7.1 Sperrbereiche für Stammdaten, Flächen, Turnierliste und Turnierseiten [geändert 2026-12-21, V8]
 
 - **Schlüssel** der Sperrverwaltung ist ein Text: `veranstaltung` (Stammdaten der Veranstaltung), `flaechen`, `turniere` (Turnierliste: Anlegen, Löschen, Reihenfolge), `turnier:<id>`. Turnierfenster, Turnierseite, Startliste, Runden- und Ergebnisseite teilen sich die Sperre `turnier:<id>` (eine Sperre je Schreibeinheit). Am selben Rechner zählt `Netzbetrieb` die Halter („fenster", „seite"); frei wird erst, wenn alle abgegeben haben.
 - **Format**: JSON mit `bereich`; bei Turniersperren zusätzlich die alte Zahl `turnier`. Alte Stände ohne `bereich` werden als `turnier:<id>` gelesen (Test `sperre_altformatUndAuftragsbereiche`).
 - **Auch der Hauptrechner fordert an** (lokal, sofort beantwortet). Im Einzelplatz (Netz aus) wird sofort erteilt; sichtbar ändert sich nichts.
-- **Lebenszyklus „vorerst"**: angefordert wird bei der **ersten Eingabe** (Klick, Taste, Rad auf Eingabeelementen) auf einer Seite mit Sperrbereich – robuster als der Fokus, der auch beim Blättern wandert. Am Hauptrechner kommt die Antwort sofort, die Eingabe geht bei Erteilung durch. Am Arbeitsplatz wird die erste Eingabe geschluckt, bis die Antwort da ist (Hinweis „Bearbeiten wird beim Hauptrechner angefragt …"). Freigegeben wird beim Verlassen der Seite, beim Wechsel oder Schließen der Veranstaltung, beim Beenden des Programms und beim Trennen (ausdrücklich, vor dem Abmelden; Rahmen werden vor dem Schließen der Verbindung noch hinausgeschrieben). Fällt die Freigabe trotzdem aus, verfällt die Sperre nach der Frist (30 s) oder die Turnierleitung hebt sie im Netzwerkstatus auf („Bearbeitung freigeben …", mit lesbaren Namen).
+- **Lebenszyklus „vorerst"**: angefordert wird bei der **ersten Eingabe** (Klick, Taste, Rad auf Eingabeelementen) auf einer Seite mit Sperrbereich – robuster als der Fokus, der auch beim Blättern wandert. Am Hauptrechner kommt die Antwort sofort, die Eingabe geht bei Erteilung durch. Am Arbeitsplatz wird die erste Eingabe geschluckt, bis die Antwort da ist (Hinweis „Bearbeiten wird beim Hauptrechner angefragt …"). Freigegeben wird beim Verlassen der Seite, beim Wechsel oder Schließen der Veranstaltung, beim Beenden des Programms und beim Trennen (ausdrücklich, vor dem Abmelden; Rahmen werden vor dem Schließen der Verbindung noch hinausgeschrieben). Fällt die Freigabe trotzdem aus, verfällt eine Kopfsperre nach der Frist (30 s), ein Turnier gibt der Rechner beim nächsten Anmelden frei oder die Turnierleitung hebt sie im Netzwerkstatus auf („Bearbeitung freigeben …", mit lesbaren Namen).
 - **Anzeige**: Hält ein anderer Rechner den Bereich, steht über der Seite „Wird gerade an Rechner „X" bearbeitet – nur Ansicht", live über `sperrenGeaendert`; Eingaben werden geschluckt. Das Turnierfenster zeigt wie bisher, bei wem das Turnier offen ist.
 - **Arbeitsplatz**: bleibt grundsätzlich „nur Ansicht". Hält er `veranstaltung`, `flaechen` oder `turniere`, ist genau diese Seite bearbeitbar; Änderungen gehen als `kopf:<x>` an den Hauptrechner, empfangene Stände werden mit dem gehaltenen Ausschnitt gemischt (`mitEmpfangenemKopf`). Lehnt der Hauptrechner ab (veraltet, Sperre weg, Löschen eines fremd gehaltenen Turniers), wird die Eingabe unter `nicht-uebertragen/` gesichert, die Sperre abgegeben und der Stand des Hauptrechners geladen.
-- **Turnierseite und Startliste am Arbeitsplatz** (Nutzerentscheidung 2026-12-21): Hält der Arbeitsplatz `turnier:<id>`, sind die Turnierseite und die Startliste (im Hauptfenster: Starterseite, Ansicht „nach Turnieren“, eingebettete Startliste) bearbeitbar; Änderungen gehen als Turnier-Auftrag `turnier:<id>` (ganzes Turnier) an den Hauptrechner (`Hauptfenster::uebernehmeTurnier`, speichert sofort und verteilt). Empfangene Stände behalten das gehaltene Turnier, alles andere wird übernommen. In der Starterseite ist nur die eingebettete Startliste gesperrt; Umschalten der Ansicht und Turnierwahl sind frei, ein Turnierwechsel gibt die Sperre zurück. Runden- und Ergebnisseite bleiben am Arbeitsplatz nur Ansicht, das Turnierfenster ist dort weiterhin nicht zu öffnen (eigene Baustelle).
+- **Turnierseite und Startliste am Arbeitsplatz** (Nutzerentscheidung 2026-12-21): Hält der Arbeitsplatz `turnier:<id>`, sind die Turnierseite und die Startliste (im Hauptfenster: Starterseite, Ansicht „nach Turnieren“, eingebettete Startliste) bearbeitbar; Änderungen gehen als Turnier-Auftrag `turnier:<id>` (ganzes Turnier) an den Hauptrechner (`Hauptfenster::uebernehmeTurnier`, speichert sofort und verteilt). Empfangene Stände behalten das gehaltene Turnier, alles andere wird übernommen. In der Starterseite ist nur die eingebettete Startliste gesperrt; Umschalten der Ansicht und Turnierwahl sind frei, ein Turnierwechsel gibt die Sperre zurück. Runden und Ergebnis bearbeitet der Arbeitsplatz im Turnierfenster (Abschnitt 16).
 - **Startnummern an alle vergeben** (Seite „Starter“) geht nur am Hauptrechner und nur, solange kein anderer Rechner ein Turnier hält; geprüft wird vor dem Dialog und noch einmal beim Vergeben. Hat sich die Vorschau seit dem Öffnen des Dialogs geändert, wird nichts vergeben und der Dialog neu gezeigt. Die neuen Nummern gehen sofort hinaus, nicht erst mit dem Sendetakt. Die Nummern je Turniertag und die WDSF-Einstellung kennen nur Programmstände ab 2026-12-25. Ein älterer liest `"jeTag"` als einheitlich und verliert die Einstellung beim Speichern. Protokoll 3 ist noch nicht ausgeliefert, deshalb keine neue Version: alle Rechner einer Veranstaltung auf denselben Stand bringen.
 - **Starterdaten aus der Startliste** gehören zur zentralen Starterliste (Kopf) und damit dem Hauptrechner. Am Arbeitsplatz bewusst gesperrt, mit Hinweis: Namen/Verein in der Startliste, „Neuen Starter anlegen", bei einheitlichen Startnummern (und je Turniertag) das Ändern der Nummer und das Melden eines Starters ohne globale Nummer (beides schreibt `Starter::globaleNummer` bzw. Meldungen anderer Turniere). Erlaubt sind Melden vorhandener Starter, Herausnehmen und – bei Startnummern je Turnier – das Ändern der Nummer. Begründung: ein Kopf-Weg für Starter bräuchte eine Sperre je Starter oder für die ganze Liste; das ist nicht Teil dieser Vorgabe.
 - **Annahmen** (dokumentiert, nicht mit dem Nutzer abgestimmt): Starter-, Wertungsrichter-, Offiziellen- und Panelseite sowie Check-in werden **nicht** gesperrt; dort gilt weiter die zuletzt eintreffende Änderung bzw. am Arbeitsplatz „nur Ansicht". Hält ein anderer Rechner das Turnier der Starterseite „nach Turnieren“, zeigt der Hinweis über der ganzen Starterseite; gesperrt ist dort aber nur die Startliste. Am Hauptrechner wirkt die Sperre nur über die Eingabe auf der Seite; Menü-, Import- und andere programmatische Wege (außer „Neues Turnier") prüfen sie nicht. Ein Turnier, das ein Dritter hält, behält beim Löschen seiner Fläche die Zuordnung (später am Hauptrechner nachziehen).
@@ -466,7 +466,10 @@ Damals erwogene Wege (Stand vor E3):
 | E2 | Digis an den Arbeitsplatz des Turniers oder an den Hauptrechner? | **Entschieden 2026-12-19:** Arbeitsplatz des Turniers (Abschnitt 8) |
 | E3 | Verschlüsselung: OpenSSL `libcrypto` für ein selbst erzeugtes Zertifikat einbinden, oder unverschlüsselt im Hallennetz? | **Entschieden 2026-12-19:** OpenSSL einbinden, gebaut |
 | E4 | Schwellen: Ankündigung 2 s, verloren 7 s, Herzschlag 1 s, gelb ab 2,5 s, rot ab 6 s, Sperre hängend ab 5 s. Passt das zu den Hallen-WLANs? | Erst in einer echten Halle messen |
-| E5 | Wer darf ernennen, zurücktreten und Sperren lösen (Rollen, R16)? | Nur Turnierleitung, mit Bestätigung |
+| E5 | Wer darf ernennen, zurücktreten und Sperren lösen (Rollen, R16)? | **Entschieden 2026-12-29:** jeder am jeweiligen Rechner, mit Bestätigung und Eintrag im Netzprotokoll |
+| E6 | Verfällt die Turniersperre ohne Verbindung? | **Entschieden 2026-12-29:** nein, nur die Turnierleitung löst sie |
+| E7 | Dürfen Arbeitsplätze ohne Kopplungscode werten? | **Entschieden 2026-12-29:** ja, nach einer Freigabe je Rechner am Hauptrechner (16.6) |
+| E8 | Digis am Arbeitsplatz gleich mitbauen? | **Entschieden 2026-12-29:** nein, eigene Etappe |
 
 ## 14 Gebaut in Stufe 1 (`src/netz`)
 
@@ -536,7 +539,7 @@ Entscheidungen [Entwurf]:
   - Ohne Code kann **jedes Gerät im selben Netz** mit diesem Programm die Veranstaltung mitlesen, mit Namen und Geburtsdaten der Sportler.
   - Die Verbindung bleibt verschlüsselt (TLS, angehefteter Fingerabdruck), ist aber **nicht zugangsbeschränkt**. Wer im Netz ist, kann außerdem Rollen stören (Ankündigungs-HMAC ohne Geheimnis).
   - Empfehlung: eigenes Turniernetz, oder bei offenem Hallen-WLAN „Kopplungscode verlangen“ einschalten.
-  - **Offener Punkt für Stufe 2b:** Sobald Arbeitsplätze bearbeiten dürfen, muss die Zugangsfrage neu entschieden werden. Ohne Geheimnis könnte dann jedes Gerät im Netz Änderungen einspielen.
+  - **Offener Punkt für Stufe 2b:** Sobald Arbeitsplätze bearbeiten dürfen, muss die Zugangsfrage neu entschieden werden. Ohne Geheimnis könnte dann jedes Gerät im Netz Änderungen einspielen. Entschieden mit E7 (16.6): Turniere führt ein Rechner erst nach Freigabe am Hauptrechner.
 
 **Nachtrag 2026-12-20: Netzeinträge in der Startauswahl.** Nutzerauftrag, wörtlich: „auf der startzseite möchte ich dirket alles sehen was ich im netzwerk gefunden habe als anwendung parallel zu den "lokalen" turneiren“.
 
@@ -552,11 +555,11 @@ Bekannte Lücken von 2a: Stand je Arbeitsplatz zeigt der Hauptrechner nicht (gib
 
 ---
 
-## 16 Stufe 2b, Rest: Turnier am Arbeitsplatz führen, Hauptrechnerwechsel [Entwurf 2026-12-29, zur Freigabe]
+## 16 Stufe 2b, Rest: Turnier am Arbeitsplatz führen [gebaut 2026-12-29], Hauptrechnerwechsel [Entwurf]
 
-Auftrag: Drei Protokollteams in drei Sälen führen gleichzeitig je ein Turnier derselben Veranstaltung (Großturnier-Szenario S12). Fällt der Hauptrechner aus, übernimmt ein Arbeitsplatz (S5 b). Von diesem Abschnitt ist noch nichts gebaut.
+Auftrag: Drei Protokollteams in drei Sälen führen gleichzeitig je ein Turnier derselben Veranstaltung (Großturnier-Szenario S12). Fällt der Hauptrechner aus, übernimmt ein Arbeitsplatz (S5 b). Etappe 1 und 2 sind gebaut, Etappe 3 ist nicht beauftragt. 16.2 und 16.3 sind der freigegebene Plan; wie er umgesetzt ist, steht in 16.7.
 
-### 16.1 Ausgangslage
+### 16.1 Ausgangslage (vor dem Bau)
 
 | Baustein | Stand |
 |---|---|
@@ -613,7 +616,7 @@ Der Verfall der **Turniersperre** nach 30 s entfällt nach diesem Vorschlag, den
 
 Etappe 1 geht nicht allein an Anwender: Ohne Etappe 2 kostet ein Netzausfall mitten in der Wertung im schlechtesten Fall die Eingaben. Etappe 3 ist davon unabhängig und kann später folgen.
 
-### 16.6 Vor dem Bau zu entscheiden
+### 16.6 Entschieden vor dem Bau (2026-12-29, jeweils wie vorgeschlagen)
 
 | Nr | Frage | Vorschlag |
 |---|---|---|
@@ -621,3 +624,15 @@ Etappe 1 geht nicht allein an Anwender: Ohne Etappe 2 kostet ein Netzausfall mit
 | E7 | Dürfen Arbeitsplätze ohne Kopplungscode werten? Heute kommt jedes Gerät im Netz mit diesem Programm hinein und könnte dann Wertungen ändern (Abschnitt 15, „Offener Punkt für Stufe 2b“). | Mitlesen und Check-in wie heute. Beim ersten Turnierfenster eines Rechners fragt der Hauptrechner einmal „‹Rechner› darf Turniere führen?“ und merkt es sich für die Veranstaltung |
 | E5 | Wer darf ernennen und Sperren lösen? Rollen gibt es im Programm nicht. | Jeder am jeweiligen Rechner, mit Bestätigung und Eintrag im Netzprotokoll |
 | E8 | Digis am Arbeitsplatz schon in Etappe 1 oder danach? | Danach als eigene Etappe. Bis dahin werten Teams am Arbeitsplatz von Papier, digital gewertete Turniere bleiben am Hauptrechner |
+
+### 16.7 Umsetzung der Etappen 1 und 2
+
+- **Öffnen und Halten**: `Hauptfenster::oeffneTurnierfenster` öffnet auch am Arbeitsplatz. Nur eine Kopie ohne Teilnahme (Verbindung getrennt oder abgelehnt) bleibt gesperrt, denn dort gälte der Rechner als Einzelplatz.
+- **Eingehender Stand**: `uebernehmeNetzstand` mischt über `mitEmpfangenemKopf` die hier geführten Turniere hinein und baut deren Fenster nicht neu. Ein nur angefragtes Turnier zeigt weiter den Hauptrechner. Solange ein modaler Dialog aus einem Turnierfenster offen ist, wartet die Übernahme (`Netzbetrieb::setzeAufschub`), weil der Dialog mit dem alten Turnier arbeitet. Am Hauptrechner lädt `uebernehmeTurnier` nur die Ansichten des betroffenen Turniers nach.
+- **Freigabe (E7)**: `HauptrechnerDienst::setzeFreigabepruefung` entscheidet je Rechner vor der ersten Turniersperre. Bei „offen“ bekommt der Arbeitsplatz `sperreFragt` und wartet. „Ja“ steht je Veranstaltung in `netz.json`, „Nein“ gilt bis zum Ende der Bereitstellung. Mit Kopplungscode entfällt die Frage. Die Rechnerkennung nennt der Rechner selbst: Das schützt vor Versehen, nicht vor einem Angreifer im Hallennetz. Dafür ist der Kopplungscode da.
+- **An der Freigabe vorbei**: Ganze Stände (`veranstaltung`, `stand:kopf`) nimmt der Hauptrechner von keinem Arbeitsplatz an, ebenso wenig anders geschriebene Turnierbereiche. Ein Turnier mit Runden löscht nur ein freigegebener Rechner. Turnierliste, Stammdaten und Flächen gehen sonst weiter ohne Freigabe, und ohne Kopplungscode kann ein verändertes Programm eine fremde Rechnerkennung angeben: Die Kennungen stehen in der Sperrliste, die alle Verbundenen erhalten.
+- **Stand auf der Platte**: `laufend/<Veranstaltung>-<Turnier>.json` im Datenordner, nur für den angemeldeten Benutzer lesbar, geschrieben vor jedem Senden, gelöscht mit der Bestätigung. Nach einem Neustart fordert der Arbeitsplatz mit dem Verbinden die Sperre an (Halter „wiederaufnahme“). Entspricht der Stand am Hauptrechner einem, auf dem die Datei aufsetzt, geht sie hinaus, sonst in die Prüfliste.
+- **Nachmelden im Turnierfenster**: Der neue Starter reist mit dem Turnier-Auftrag (`starter`), mit einer ID aus einem eigenen Bereich. Das weicht vom Plan (16.2 Nr. 5, Buchungsweg) ab, denn der Check-in-Weg lehnt Nachmeldungen für gehaltene Turniere ab. Gelten Startnummern für mehrere Turniere, geht es nur mit Verbindung, und der Hauptrechner lehnt eine inzwischen vergebene Nummer ab.
+- **Digis**: Turniere mit freigegebenen PINs oder Bögen hält der Hauptrechner selbst (Halter „digi“).
+- **Sicherung**: Fallen durch einen Auftrag gewertete Runden weg, sichert der Hauptrechner vorher (R13).
+- **Nachweis**: fünf Szenarien in `4-netz.feature`, neue Fälle in `tst_netzbetrieb` und `tst_netzlogik`, Selbsttest „Turnierfenster am Arbeitsplatz führt das Turnier“.

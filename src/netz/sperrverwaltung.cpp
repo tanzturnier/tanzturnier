@@ -89,7 +89,7 @@ QList<Sperre> Sperrverwaltung::verfallenLassen(qint64 fristMs, const QString &au
         return weg;
     const qint64 jetzt = m_uhr.jetztMs();
     for (auto it = m_sperren.begin(); it != m_sperren.end();) {
-        if (it->inhaber != ausser && jetzt - it->letzterHerzschlagMs >= fristMs) {
+        if (it->turnier == 0 && it->inhaber != ausser && jetzt - it->letzterHerzschlagMs >= fristMs) {
             weg.append(*it);
             it = m_sperren.erase(it);
         } else {

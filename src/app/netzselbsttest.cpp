@@ -33,6 +33,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
+#include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QTableWidget>
@@ -258,7 +259,25 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
     pruefe(ap.veranstaltung().turniere.size() == 1 && ap.pfad().isEmpty()
                && ap.windowTitle().contains(QStringLiteral("nur Ansicht")),
            QStringLiteral("Nur Ansicht, ohne eigene Datei: %1").arg(ap.windowTitle()));
-    pruefe(ap.oeffneTurnierfenster(0) == nullptr, QStringLiteral("Turnierfenster am Arbeitsplatz gesperrt"));
+    // Turnierfenster am Arbeitsplatz: hält das Turnier, der Hauptrechner sieht es nur noch an.
+    if (QPointer<TurnierFenster> tf = ap.oeffneTurnierfenster(0)) {
+        const int id = tf->turnierId();
+        auto *hinweis = tf->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
+        pruefe(warteBis([&] { return apb->haeltSperre(id); }, 5000) && hinweis && !hinweis->isVisibleTo(tf) && !hr->sperreBei(id).isEmpty(),
+               QStringLiteral("Turnierfenster am Arbeitsplatz führt das Turnier"));
+        auto *digis = tf->findChild<QPushButton *>(QStringLiteral("digisEinrichten"));
+        pruefe(digis && !digis->isEnabled(), QStringLiteral("Digis am Arbeitsplatz gesperrt"));
+        if (QPointer<TurnierFenster> dort = f.oeffneTurnierfenster(0)) {
+            auto *h = dort->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
+            pruefe(h && h->isVisibleTo(dort) && h->text().contains(QStringLiteral("Arbeitsplatz-Test")) && !hr->haeltSperre(id),
+                   QStringLiteral("Dasselbe Turnier am Hauptrechner: nur Ansicht mit Rechnername"));
+            dort->close();
+        }
+        tf->close();
+        pruefe(warteBis([&] { return hr->sperren().isEmpty(); }, 5000), QStringLiteral("Turnierfenster geschlossen, Turnier wieder frei"));
+    } else {
+        pruefe(false, QStringLiteral("Turnierfenster am Arbeitsplatz öffnet nicht"));
+    }
     // Check-in am Arbeitsplatz: Die Einstellungen bleiben beim Hauptrechner.
     if (CheckinFenster *c = ap.oeffneCheckin()) {
         pruefe(c->einstellungenKnopf()->toolTip().contains(QStringLiteral("nur zur Ansicht")),

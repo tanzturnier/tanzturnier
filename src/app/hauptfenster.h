@@ -235,6 +235,12 @@ public:
     // Hauptrechner: Turnier eines Sperrinhabers (Turnierseite/Startliste am
     // Arbeitsplatz) übernehmen, speichern und verteilen.
     bool uebernehmeTurnier(const Turnier &t, const QString &von);
+    // Hauptrechner: am Arbeitsplatz nachgemeldeter Starter (kommt vor seinem Turnier).
+    void uebernehmeStarter(const Starter &s);
+    // Arbeitsplatz: noch nicht übertragener Stand von vor einem Absturz oder Adresswechsel.
+    void uebernehmeLaufenden(const Turnier &t, const QList<Starter> &neueStarter);
+    // Hauptrechner: Turniere mit freigegebenen PINs oder Bögen hält er selbst, dort wird digital gewertet.
+    void gleicheDigiSperrenAb();
     bool uebernehmeKopfteil(const QString &bereich, const QJsonObject &teil, const QString &von,
                             const QString &vonKennung = QString(), QString *fehler = nullptr);
     // Prüfliste (2026-12-21): gesicherte, nicht übertragene Eingabe in die
@@ -390,6 +396,8 @@ private:
     QSet<TurnierFenster *> m_abgleichQuellen; // Fenster, aus denen Änderungen kamen
     bool m_abgleichAusHaupt = false;
     TurnierFenster *m_quelleJetzt = nullptr;
+    bool m_ausNetz = false; // bearbeitet() für ein Turnier vom Arbeitsplatz: nur dessen Fenster nachladen
+    QSet<int> m_digiSperren;
     VeranstaltungSeite *m_veranstaltungSeite = nullptr;
     WertungsrichterSeite *m_wertungsrichter = nullptr;
     OffizielleSeite *m_offizielle = nullptr;

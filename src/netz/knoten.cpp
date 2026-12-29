@@ -193,11 +193,18 @@ Sperrverwaltung::Loesung Knoten::sperreVonHandLoesen(const QString &bereich, boo
     return m_dienst->sperreVonHandLoesen(bereich, auchAktiv);
 }
 
-void Knoten::setzeAuftragspruefung(std::function<QString(const Auftrag &)> f)
+void Knoten::setzeAuftragspruefung(std::function<QString(Auftrag &)> f)
 {
     m_pruefung = std::move(f);
     if (m_dienst)
         m_dienst->setzeAuftragspruefung(m_pruefung);
+}
+
+void Knoten::setzeFreigabepruefung(HauptrechnerDienst::Freigabepruefung f)
+{
+    m_freigabe = std::move(f);
+    if (m_dienst)
+        m_dienst->setzeFreigabepruefung(m_freigabe);
 }
 
 QList<Sperre> Knoten::sperren() const
@@ -238,7 +245,7 @@ void Knoten::takt()
     if (m_automat && m_automat->binHauptrechner() && !m_unterbrochen
         && m_uhr.jetztMs() - m_letzteAnkuendigung >= m_zeiten.ankuendigungMs)
         ankuendigen();
-    // Stufe 2b: hängende Sperren nach der Frist freigeben (0 = nie).
+    // Stufe 2b: hängende Kopf-Sperren nach der Frist freigeben (0 = nie).
     if (m_dienst && m_zeiten.sperreVerfaelltAbMs > 0)
         m_dienst->sperrenVerfallenLassen();
     abgleichen();
@@ -312,6 +319,7 @@ void Knoten::dienstStarten()
     m_dienst = new HauptrechnerDienst(m_veranstaltung.kennung, m_ich, m_name, m_schluessel,
                                       m_identitaet, *m_protokoll, m_sperren, m_uhr, m_zeiten, this);
     m_dienst->setzeAuftragspruefung(m_pruefung);
+    m_dienst->setzeFreigabepruefung(m_freigabe);
     m_dienst->setzeProgramm(m_programm);
     m_dienst->setzeDiagnosequelle([this] { return diagnose(); });
     connect(m_dienst, &HauptrechnerDienst::diagnoseEmpfangen, this, &Knoten::diagnoseEmpfangen);
@@ -360,6 +368,7 @@ void Knoten::verbindungAnlegen()
                 emit auftragAbgelehnt(a, grund);
             });
     connect(m_verbindung, &ArbeitsplatzVerbindung::sperreBeantwortet, this, &Knoten::sperreBeantwortet);
+    connect(m_verbindung, &ArbeitsplatzVerbindung::freigabeOffen, this, &Knoten::freigabeOffen);
     connect(m_verbindung, &ArbeitsplatzVerbindung::sperrenGeaendert, this, [this] {
         m_sperrenKopie = m_verbindung->sperren();
         emit sperrenGeaendert();

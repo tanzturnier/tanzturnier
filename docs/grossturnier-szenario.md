@@ -87,7 +87,7 @@ Die Zeiten sind die der gespielten Veranstaltung. Freitag und Sonntag laufen bei
 | S9 | Digi spinnt | Tablet ausschalten, WLAN aus, doppelt senden, Ersatzgerät nehmen | Zwischenstand bleibt, der Bogen zählt einmal, das alte Gerät ist gesperrt | G5 | erfüllt |
 | S10 | Drucker streikt bei den Urkunden | a) Drucker aus, b) Papier mitten im Auftrag herausnehmen, dann zweiter Drucker | a) Meldung, zweiter Drucker druckt alles; b) nur die fehlenden Plätze nachdrucken | G7 | a) erfüllt; b) nur vor Ort zu prüfen |
 | S11 | Wertungsrichter bricht in der laufenden Runde ab | nach drei von fünf Zetteln ausfallen lassen, Ersatz einsetzen | Wertungen der anderen bleiben, der Bericht nennt beide und wer entschieden hat | G2 | erfüllt |
-| S12 | Drei Protokollteams zugleich | jedes Team öffnet ein Turnier in seinem Saal | jedes führt seins und sieht die anderen | G4 | offen: Turnierfenster nur am Hauptrechner; Plan: `architektur/mehrplatz.md` 16 |
+| S12 | Drei Protokollteams zugleich | jedes Team öffnet ein Turnier in seinem Saal | jedes führt seins und sieht die anderen | G4 | erfüllt (`4-netz.feature`), auch mit gezogenem Kabel, Absturz und Übernahme durch einen anderen Rechner; am Arbeitsplatz nur Wertung von Papier |
 
 In den automatischen Szenarien steht eine PDF-Datei für den Drucker: Lässt sie sich nicht schreiben, ist er ausgefallen. Die Digis sprechen dort nur das Netzprotokoll, die Seite auf dem Tablet prüfen die Szenarien der Zertifizierung.
 

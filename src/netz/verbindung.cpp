@@ -356,7 +356,7 @@ void HauptrechnerDienst::hallo(QWebSocket *ws, const QJsonObject &o)
     s.schutz = Rahmenschutz(sitzungsschluessel(m_schluessel, s.nonce, nonceC, m_fingerabdruck));
     s.angemeldet = true;
     s.rechner = rechner;
-    s.name = o.value(QStringLiteral("name")).toString();
+    s.name = o.value(QStringLiteral("name")).toString().simplified().left(64); // steht in Fragen und im Protokoll
     s.programm = o.value(QStringLiteral("programm")).toString().left(32);
     m_sperren.herzschlag(rechner);
     QJsonObject w;
@@ -417,7 +417,15 @@ void HauptrechnerDienst::nachricht(QWebSocket *ws, const QJsonObject &o)
             nr = zahlAus(o.value(QStringLiteral("auftrag")).toObject().value(QStringLiteral("auftragNr")));
         } else {
             nr = a->auftragNr;
-            e = auftragAusfuehren(*a);
+            switch (freigabe(a->bereich, s)) {
+            case Freigabe::Erlaubt: e = auftragAusfuehren(*a); break;
+            case Freigabe::Offen: // bleibt im Ausgang, bis die Turnierleitung entschieden hat
+                e = {Anordnung::NimmtNichtAn, 0, anordnungText(Anordnung::NimmtNichtAn)};
+                break;
+            case Freigabe::Verweigert:
+                e = {Anordnung::Gesperrt, 0, QSATZ("Der Hauptrechner lässt diesen Rechner keine Turniere führen")};
+                break;
+            }
         }
         QJsonObject r;
         r[QStringLiteral("typ")] = QStringLiteral("ergebnis");
@@ -434,20 +442,62 @@ void HauptrechnerDienst::nachricht(QWebSocket *ws, const QJsonObject &o)
         const QString b = sperrbereichAus(o);
         if (b.isEmpty())
             return;
-        const auto e = sperreAnfordern(b, s.rechner, s.name);
-        QJsonObject r = sperrbereichJson(b);
-        r[QStringLiteral("typ")] = QStringLiteral("sperre");
-        r[QStringLiteral("erteilt")] = e.erteilt;
-        r[QStringLiteral("inhaberName")] = e.inhaberName;
-        senden(ws, r);
+        sperreBeantworten(ws, b);
     } else if (typ == QLatin1String("sperreFreigeben")) {
         const QString b = sperrbereichAus(o);
+        m_sitzungen[ws].wartend.removeAll(b);
         if (!b.isEmpty())
             sperreFreigeben(b, s.rechner);
     } else if (typ == QLatin1String("diagnose")) {
         senden(ws, diagnoseAntwort(o, m_diagnose, ws, m_sitzungen[ws].diagnosePause));
     } else if (typ == QLatin1String("diagnoseAntwort")) {
         emit diagnoseEmpfangen(zahlAus(o.value(QStringLiteral("nr"))), s.name, diagnoseDaten(o));
+    }
+}
+
+HauptrechnerDienst::Freigabe HauptrechnerDienst::freigabe(const QString &bereich, const Sitzung &s) const
+{
+    // Wer die Sperre hält, führt das Turnier zu Ende, auch wenn die Freigabe inzwischen zurückgenommen ist.
+    if (!m_freigabe || !turnierAusBereich(bereich) || (m_sperren.gesperrt(bereich) && m_sperren.inhaber(bereich) == s.rechner))
+        return Freigabe::Erlaubt;
+    return m_freigabe(s.rechner, s.name);
+}
+
+void HauptrechnerDienst::sperreBeantworten(QWebSocket *ws, const QString &bereich)
+{
+    const Sitzung s = m_sitzungen.value(ws);
+    QJsonObject r = sperrbereichJson(bereich);
+    // Hält es ein anderer, gibt es nichts zu entscheiden.
+    const bool fremd = m_sperren.gesperrt(bereich) && m_sperren.inhaber(bereich) != s.rechner;
+    const Freigabe f = fremd ? Freigabe::Erlaubt : freigabe(bereich, s);
+    if (f == Freigabe::Offen) {
+        if (QStringList &w = m_sitzungen[ws].wartend; !w.contains(bereich))
+            w.append(bereich);
+        r[QStringLiteral("typ")] = QStringLiteral("sperreFragt"); // ältere Programmstände warten einfach weiter
+        senden(ws, r);
+        return;
+    }
+    Sperrverwaltung::Ergebnis e;
+    if (f == Freigabe::Erlaubt)
+        e = sperreAnfordern(bereich, s.rechner, s.name);
+    r[QStringLiteral("typ")] = QStringLiteral("sperre");
+    r[QStringLiteral("erteilt")] = e.erteilt;
+    r[QStringLiteral("inhaberName")] = e.inhaberName;
+    if (f == Freigabe::Verweigert)
+        r[QStringLiteral("verweigert")] = true;
+    senden(ws, r);
+}
+
+void HauptrechnerDienst::freigabeEntschieden(const QString &rechner)
+{
+    for (auto it = m_sitzungen.begin(); it != m_sitzungen.end(); ++it) {
+        if (!it->angemeldet || it->rechner != rechner)
+            continue;
+        QWebSocket *ws = it.key();
+        const QStringList wartend = std::exchange(it->wartend, {});
+        for (const QString &b : wartend)
+            sperreBeantworten(ws, b);
+        return;
     }
 }
 
@@ -483,12 +533,13 @@ AnordnungsErgebnis HauptrechnerDienst::auftragAusfuehren(const Auftrag &a)
             return {Anordnung::Gesperrt, 0, grund};
         }
     }
+    Auftrag geprueft = a;
     if (m_pruefung) {
-        if (const QString grund = m_pruefung(a); !grund.isEmpty())
+        if (const QString grund = m_pruefung(geprueft); !grund.isEmpty())
             return {Anordnung::Gesperrt, 0, grund};
     }
     const AnordnungsErgebnis e =
-        m_protokoll.anordnen(a, m_amtszeit, QDateTime::currentMSecsSinceEpoch(), m_ich);
+        m_protokoll.anordnen(geprueft, m_amtszeit, QDateTime::currentMSecsSinceEpoch(), m_ich);
     if (e.art == Anordnung::Angenommen) {
         const Aenderung &n = m_protokoll.aenderungen().last();
         QJsonObject o;
@@ -901,7 +952,11 @@ void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
         const bool erteilt = o.value(QStringLiteral("erteilt")).toBool();
         if (!erteilt)
             m_gewuenscht.remove(b);
+        if (o.value(QStringLiteral("verweigert")).toBool())
+            emit freigabeOffen(b, true);
         emit sperreBeantwortet(b, erteilt, o.value(QStringLiteral("inhaberName")).toString());
+    } else if (typ == QLatin1String("sperreFragt")) {
+        emit freigabeOffen(sperrbereichAus(o), false);
     } else if (typ == QLatin1String("sperren")) {
         m_sperren = o.value(QStringLiteral("liste")).toArray();
         emit sperrenGeaendert();
@@ -1023,7 +1078,7 @@ void ArbeitsplatzVerbindung::sperreFreigeben(const QString &bereich)
 {
     m_gewuenscht.remove(bereich);
     if (!m_angemeldet)
-        return; // verfällt am Hauptrechner nach der Frist bzw. wird nicht erneut angefordert
+        return; // geht nach dem nächsten Anmelden hinaus (geisterFreigeben)
     QJsonObject o = sperrbereichJson(bereich);
     o[QStringLiteral("typ")] = QStringLiteral("sperreFreigeben");
     senden(o);

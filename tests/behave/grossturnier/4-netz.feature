@@ -47,9 +47,47 @@ Funktionalität: G4 Das Hallennetz hat Latenzen und hängt
     Dann wird die Ampel am Arbeitsplatz spätestens nach 25 Sekunden grün
     Und ein Check-in wird dort bestätigt
 
-  @offen
   Szenario: Drei Protokollteams führen gleichzeitig je ein Turnier
-    An einem Arbeitsplatz öffnet sich kein Turnierfenster (Hauptfenster::oeffneTurnierfenster, „nur Ansicht“).
     Angenommen der Turniertag im Netz mit 3 Arbeitsplätzen
     Wenn jedes Protokollteam an seinem Rechner ein Turnier öffnet
     Dann kann jedes Team sein Turnier führen und sieht die der anderen
+    Und ein Turnier, das ein Team führt, öffnet sich an den anderen Rechnern nur zur Ansicht
+
+  Szenario: Ein Protokollteam wertet ohne Netz weiter
+    Angenommen der Turniertag im Netz mit 2 Arbeitsplätzen
+    Und jedes Protokollteam hat an seinem Rechner ein Turnier geöffnet
+    Wenn am ersten Arbeitsplatz das Kabel 40 Sekunden gezogen ist und das Team dort weiterwertet
+    Dann bleibt sein Turnier für die anderen Rechner gesperrt
+    Wenn das Kabel wieder steckt
+    Dann steht sein Turnier am Hauptrechner so wie am Arbeitsplatz
+    Und nichts liegt dort als nicht übertragen
+
+  Szenario: Der Rechner eines Protokollteams stürzt ohne Netz ab
+    Angenommen der Turniertag im Netz mit 2 Arbeitsplätzen
+    Und jedes Protokollteam hat an seinem Rechner ein Turnier geöffnet
+    Wenn am ersten Arbeitsplatz das Kabel gezogen ist, das Team weiterwertet und der Rechner hart ausgeht
+    Und der Arbeitsplatz neu startet und sich wieder verbindet
+    Dann steht sein Turnier am Hauptrechner so, wie es vor dem Absturz gewertet war
+
+  Szenario: Die Turnierleitung gibt das Turnier eines ausgefallenen Rechners frei
+    Angenommen der Turniertag im Netz mit 2 Arbeitsplätzen
+    Und jedes Protokollteam hat an seinem Rechner ein Turnier geöffnet
+    Wenn am ersten Arbeitsplatz das Kabel gezogen ist und das Team weiterwertet
+    Und die Turnierleitung das Turnier am Hauptrechner freigibt und der zweite Arbeitsplatz es übernimmt
+    Und das Kabel wieder steckt
+    Dann führt der zweite Arbeitsplatz das Turnier
+    Und die Wertungen des ersten liegen dort zum Nachtragen bereit
+
+  Szenario: Ein Team schließt sein Turnier und öffnet es später wieder
+    Angenommen der Turniertag im Netz mit 2 Arbeitsplätzen
+    Und jedes Protokollteam hat an seinem Rechner ein Turnier geöffnet
+    Wenn das erste Team sein Turnier bis zur Endrunde wertet und das Turnierfenster schließt
+    Und das zweite Team sein Turnier weiterführt
+    Und das erste Team sein Turnier wieder öffnet
+    Dann steht sein Turnier an beiden Rechnern unverändert
+
+  Szenario: Der Hauptrechner lässt einen Rechner keine Turniere führen
+    Angenommen der Turniertag im Netz mit 1 Arbeitsplatz
+    Wenn der Hauptrechner die Frage nach dem Führen von Turnieren verneint
+    Dann öffnet sich ein Turnier dort nur zur Ansicht, mit dem Grund
+    Und ein Check-in wird dort bestätigt
