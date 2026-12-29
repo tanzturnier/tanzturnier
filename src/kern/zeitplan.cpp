@@ -2,10 +2,12 @@
 #include "kern/satz.h"
 
 #include "kern/ablauf.h"
+#include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/uebersicht.h"
 #include "kern/verfahren.h"
@@ -283,7 +285,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         p.taenze = effektiveTaenze(t, r);
         p.rundenIndex = i;
         p.einzelvortrag = r.einzelvortrag;
-        for (const auto &tanz : r.auslosung.gruppen)
+        for (const auto &tanz : hatSolotaenze(t, r) ? Auslosung{} : r.auslosung.gruppen) // Auftritte im Solotanz sind keine Gruppen
             p.gruppenJeTanz.push_back(static_cast<int>(tanz.size()));
         if (istPlatzierungsrunde(r)) {
             const bool weiterePhase = r.plaetze.ab > 1 || !r.plaetze.anschliessendAn.empty();

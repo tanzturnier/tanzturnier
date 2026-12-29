@@ -707,6 +707,15 @@ private:
                 a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
             return a.lose(o["gruppen"].toInt(1));
         });
+        ablauf(QStringLiteral("solofolge"), [](AblaufSeite &a, const QJsonObject &o) { // je Solotanz die Startnummern
+            std::vector<std::vector<int>> folgen;
+            for (const QJsonValue &tanz : o["folgen"].toArray()) {
+                folgen.emplace_back();
+                for (const QJsonValue &nr : tanz.toArray())
+                    folgen.back().push_back(nr.toInt());
+            }
+            return a.legeSolofolgenFest(folgen);
+        });
         ablauf(QStringLiteral("tanzfolge"), [](AblaufSeite &a, const QJsonObject &o) { return a.setzeTanzfolgeDerRunde(folge(o["taenze"])); });
         ablauf(QStringLiteral("ausfall"), [](AblaufSeite &a, const QJsonObject &o) {
             Rundenausfall x;

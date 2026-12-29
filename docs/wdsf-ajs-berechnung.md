@@ -258,7 +258,7 @@ Umgesetzt nach Abschnitt 3 mit der richtigen Regel (Toleranz um den eigenen Medi
 |---|---|---|
 | AJS-A1 | Toleranz wird aus `geltung[].toleranz` für Turnierform × Rundentyp vorbelegt; Abweichung ist wählbar und wird vermerkt. `festlegung: chairperson` bleibt eine Chairperson-Entscheidung | `ajsToleranzvorgabe`, `stelleRundeAufAjsUm`, Dialog |
 | AJS-A2 | Punktgleichheit = geteilter Platz; an der Weiterkommensgrenze kommen alle weiter, nur beim Schnitt ins Finale darf die Chairperson „keines“ wählen | `werteAjs`, `ajsWeiterkommende` |
-| AJS-A3 | Finaltanzfolge Gruppe, Solo, Gruppe, Solo, Gruppe als Liste in den Daten | `finaleTanzfolge` |
+| AJS-A3 | Finaltanzfolge Gruppe, Solo, Gruppe, Solo, Gruppe als Liste in den Daten. Welche Tänze solo sind, sagt seit 2026-12-29 die Liste der Solotänze (`solofinale.taenze`); im Latein tauschen Samba und Cha-Cha-Cha dafür die Plätze. Je Solotanz eine eigene geloste Startfolge (`wettbewerbsarten/wdsf-solo-synchro.md`) | `finaleTanzfolge`, `belegeAjsFinaltaenzeVor`, `loseSolofolgen` |
 | AJS-A4 | Abzug der Chairperson je Paar und Tanz, Vorgabe 0, vom Tanzergebnis abgezogen, auf dem Ausdruck vermerkt | `AjsAbzug`, `ajsVermerke` |
 | AJS-A5 | Fehlende Wertung zählt nicht als 0; Runde erst auswertbar, wenn alles da ist oder der WR für die Runde als ausgefallen markiert ist (dann über die vorhandenen Werte, mit Vermerk). Fällt er ohne Ersatz aus, gilt das auch für die folgenden Runden; die Gruppen bleiben | `werteAjs`, `nimmWertungsrichterHeraus` |
 | AJS-A6 | HTML-Export zeigt nur Platz und Punkte, keine Einzelwertungen | `htmlexport.cpp` |

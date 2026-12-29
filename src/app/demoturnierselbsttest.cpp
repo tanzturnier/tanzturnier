@@ -10,12 +10,15 @@
 #include "hauptfenster.h"
 #include "turnierfenster.h"
 #include "uebersicht.h"
+#include "videoausgabe.h"
 #include "zeitplanseite.h"
 
 #include "daten/speicher.h"
+#include "druck/druck.h"
 #include "kern/ajs.h"
 #include "kern/kombiniert.h"
 #include "kern/planregeln.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/testmodus.h"
 #include "kern/trickbegrenzung.h"
@@ -28,6 +31,8 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include <QFileInfo>
+#include <QListWidget>
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -239,7 +244,41 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
                        && !erg->item(0, 2)->text().isEmpty() && weiter == static_cast<int>(t.runden[static_cast<std::size_t>(hf) + 1].startnummern.size()),
                    QStringLiteral("Rundenreiter: frühere AJS-Runde zeigt Ergebnis mit Paaren und wer weiterkam (%1 von %2)").arg(weiter).arg(erg->rowCount()));
             tf->waehleReiter(0);
+            pruefe(solofolgenGelost(t, t.runden.back()) && hatSolotaenze(t, t.runden.back()),
+                   QStringLiteral("Demo: Finale der World Open mit zwei Solotänzen, je Solotanz eine Startfolge gelost"));
             tf->ablauf()->zurueck();
+            QApplication::processEvents();
+            foto(*tf, "demotag-solofinale");
+            const Dokument folgen = erzeuge(v, {Liste::AuslosungGruppen, i, t.ablauf.runde});
+            if (bildpfad)
+                speicherePdf(folgen, QFileInfo(bildpfad(QStringLiteral("demotag-solofolge"))).dir().filePath(QStringLiteral("demotag-solofolge.pdf")));
+            // Von Hand: im ersten Solotanz das erste Paar einen Platz nach hinten.
+            const std::vector<int> vorher = solofolge(t, t.runden.back(), 1), zweiter = solofolge(t, t.runden.back(), 3);
+            druckoptionenAbfangen() = [&](QDialog &d) {
+                foto(d, "demotag-solofolge-dialog");
+                auto *liste = d.findChild<QListWidget *>(QStringLiteral("solofolge0"));
+                for (QPushButton *b : liste ? liste->parentWidget()->findChildren<QPushButton *>() : QList<QPushButton *>{})
+                    if (b->text() == AblaufSeite::tr("Später"))
+                        b->click();
+                return liste != nullptr;
+            };
+            tf->ablauf()->folgeKnopf()->click();
+            druckoptionenAbfangen() = {};
+            std::vector<int> soll = vorher;
+            std::swap(soll[0], soll[1]);
+            pruefe(folgen.fehler.isEmpty() && folgen.abschnitte.size() == 2 && solofolge(t, t.runden.back(), 1) == soll
+                       && solofolge(t, t.runden.back(), 3) == zweiter && t.runden.back().auslosung.herkunft == Losherkunft::VonHand,
+                   QStringLiteral("Demo: Startfolge der Solotänze gedruckt und von Hand geändert"));
+            Videowahl bild;
+            bild.bild = Videobild::Einteilung;
+            bild.turnier = i;
+            bild.runde = t.ablauf.runde;
+            bild.tanz = 1;
+            const Videoszene szene = baueVideoszene(v, bild);
+            bild.tanz = 0;
+            const Videoszene gruppentanz = baueVideoszene(v, bild);
+            pruefe(szene.zeilen.size() == static_cast<qsizetype>(soll.size()) && szene.titel.contains(AblaufSeite::tr("Tango")) && gruppentanz.zeilen.isEmpty(),
+                   QStringLiteral("Demo: Videoausgabe zeigt die Startfolge des Solotanzes, zum Gruppentanz keine (%1)").arg(szene.titel));
             tf->ablauf()->zurueck();
             const QString davor = tf->reiter()->tabText(tf->reiter()->currentIndex());
             tf->waehleReiter(0);

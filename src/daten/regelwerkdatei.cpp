@@ -364,8 +364,10 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
 // Finale mit Solotänzen unter Skating (WDSF „Revised Format“, seit 2026-12-26).
 void leseSolofinale(Pruefer &p, const QJsonObject &o, const QString &F, Solofinalregeln &r)
 {
-    p.nurBekannte(o, F, {"formen", "startgruppen", "taenze", "quelle", "kommentar"});
+    p.nurBekannte(o, F, {"formen", "startgruppen", "jahr", "taenze", "quelle", "kommentar"});
     r = {};
+    if (o.contains(QLatin1String("jahr")))
+        r.jahr = p.zahl(o, F, "jahr", 2000);
     r.vorhanden = true;
     r.formen = p.texte(o, F, "formen");
     r.startgruppen = p.texte(o, F, "startgruppen");

@@ -279,6 +279,15 @@ void AblaufplanAnsicht::fuelleUebersicht()
                 name += tr(" (gesperrt)");
             const QStringList schluessel = fassung + QStringList{QString::fromStdString(a.variante.art), QString::fromStdString(a.variante.ablauf)};
             auto *zeile = new QTreeWidgetItem(kopf, {name, formen.isEmpty() ? (einziger ? tr("alle") : tr("alle übrigen")) : formen.join(QStringLiteral(", "))});
+            if (!a.ajsAb.empty()) {
+                QString absolut = tr("absolut ab %1").arg(anzeigeRundenname(QString::fromStdString(a.ajsAb)));
+                if (a.ajsSolotaenze > 0)
+                    absolut += tr(", %n Solotänze im Finale", nullptr, a.ajsSolotaenze);
+                QStringList gruppen;
+                for (const auto &x : a.ajsStartgruppen)
+                    gruppen << kernText(x);
+                zeile->setText(2, gruppen.isEmpty() ? absolut : QStringLiteral("%1: %2").arg(gruppen.join(QStringLiteral(", ")), absolut));
+            }
             zeile->setToolTip(0, tr("Ablauf %1").arg(QString::fromStdString(a.variante.ablauf)));
             zeile->setData(0, kSchluessel, schluessel);
             for (const Uebersichtsrunde &u : a.runden) {

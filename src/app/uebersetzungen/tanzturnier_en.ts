@@ -6095,6 +6095,30 @@ Chairperson’s password:</translation>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
     <message>
+        <source>Startfolge der Solotänze liegt vor</source>
+        <translation>Starting order of the solo dances drawn</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze ist noch nicht gelost.</source>
+        <translation>The starting order of the solo dances has not been drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze passt nicht zum Starterfeld.</source>
+        <translation>The starting order of the solo dances does not match the field.</translation>
+    </message>
+    <message>
+        <source>Die Solotänze lassen sich nur ändern, bevor in der Runde etwas erfasst ist.</source>
+        <translation>The solo dances can only be changed before anything has been entered in the round.</translation>
+    </message>
+    <message>
+        <source>%1: Startfolge der Solotänze von Hand festgelegt.</source>
+        <translation>%1: Starting order of the solo dances set by hand.</translation>
+    </message>
+    <message>
+        <source>%1 (solo)</source>
+        <translation>%1 (solo)</translation>
+    </message>
+    <message>
         <source>Der Einsatz von Ersatzwertungsrichtern gehört zu den Kompetenzen der Chairperson (%1). In diesem Turnier ist keine benannt; wer dann entscheidet, steht im Abschnitt D der TSO nicht. Bitte vorher klären, zum Beispiel telefonisch mit dem LTV-Sportwart, und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht (%2).</source>
         <translation>Appointing substitute adjudicators is among the powers of the Chairperson (%1). None is named in this competition; who decides then is not stated in section D of the TSO. Please clarify this first, for example by telephone with the regional sports director, and state who decided; this appears with the reason in the competition report (%2).</translation>
     </message>
@@ -8746,6 +8770,14 @@ Reason for the competition report:</translation>
         <translation>“%1” is combined with one of the applied competitions.</translation>
     </message>
     <message>
+        <source>In diesem Tanz tanzen alle Paare gemeinsam. Eine Startfolge haben nur die Solotänze.</source>
+        <translation>All couples dance together in this dance. Only the solo dances have a starting order.</translation>
+    </message>
+    <message>
+        <source>Startfolge im Solo</source>
+        <translation>Solo starting order</translation>
+    </message>
+    <message>
         <source>„%1“ lässt sich nicht als Bild lesen.</source>
         <translation>“%1” cannot be read as an image.</translation>
     </message>
@@ -11151,6 +11183,42 @@ Really replace it?</translation>
         <translation>To be cancelled: %1.</translation>
     </message>
     <message>
+        <source>Startfolge der Solotänze</source>
+        <translation>Starting order of the solo dances</translation>
+    </message>
+    <message>
+        <source>Welche Tänze werden im Finale solo getanzt? Die übrigen tanzen alle gemeinsam. Üblich sind: %1.</source>
+        <translation>Which dances are danced solo in the final? The others are danced by all couples together. Usual: %1.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The starting order of the solo dances has already been set. It is discarded and must be drawn again; sheets and lists already printed become invalid.
+
+Really change the solo dances?</translation>
+    </message>
+    <message>
+        <source>Ändern</source>
+        <translation>Change</translation>
+    </message>
+    <message>
+        <source>Welche Tänze im Finale solo getanzt werden; bei absoluter Wertung gibt es dafür je Komponente einen Wert</source>
+        <translation>Which dances are danced solo in the final; with absolute judging these receive one mark per component</translation>
+    </message>
+    <message>
+        <source>Startfolge jedes Solotanzes von Hand eintragen oder ändern</source>
+        <translation>Enter or change the starting order of each solo dance by hand</translation>
+    </message>
+    <message>
+        <source>Tänze der Runde, Startfolge der Solotänze</source>
+        <translation>Dances of the round, starting order of the solo dances</translation>
+    </message>
+    <message>
+        <source>Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.</source>
+        <translation>Preset are the solo dances of the World Open and the championships. Please compare them with the requirements of this competition; change them under “Solo dances …”.</translation>
+    </message>
+    <message>
         <source>Den Ersatz hat %1 entschieden.
 Wer hat die Rücknahme entschieden? (Name)</source>
         <translation>The substitution was decided by %1.
@@ -11251,6 +11319,10 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Abweichende Zahl von %1 Wertungsrichtern genehmigt (%2)</source>
         <translation>Different number of %1 adjudicators approved (%2)</translation>
+    </message>
+    <message>
+        <source>Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: bitte vergleichen, zu ändern unter „Solotänze …“.</source>
+        <translation>Preset are the solo dances for %1. The WDSF sets them anew every year: please compare; change them under “Solo dances …”.</translation>
     </message>
 </context>
 <context>
@@ -11422,6 +11494,17 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Ende</source>
         <translation>End</translation>
+    </message>
+    <message>
+        <source>absolut ab %1</source>
+        <translation>absolute judging from the %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>, %n Solotänze im Finale</source>
+        <translation>
+            <numerusform>, %n solo dance in the final</numerusform>
+            <numerusform>, %n solo dances in the final</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -22082,6 +22165,10 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>Ergebnis der Runde</source>
         <translation>Result of the round</translation>
+    </message>
+    <message>
+        <source>alle</source>
+        <translation>all</translation>
     </message>
 </context>
 <context>

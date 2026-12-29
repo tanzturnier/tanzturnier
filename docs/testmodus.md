@@ -35,8 +35,8 @@ Knopf „Demo-Veranstaltung anlegen“ auf der Startseite („Veranstaltung wäh
   - Hauptgruppe B / A Standard, kombiniert (F I 6.2.5): Zwischenrunde läuft, ein Teil der Zettel erfasst
   - Hauptgruppe S Kombination (10 Tänze), Formation Regionalliga Latein (Ligaturnier, 7 Formationen), Senioren I S Standard: noch nicht begonnen
 - **Fläche B, WDSF 2027, 10 bzw. 7 Wertungsrichter:**
-  - World Open Adult Latein, abgeschlossen; Halbfinale und Finale mit absoluter Wertung (AJS)
-  - World Open Adult Standard: Halbfinale mit absoluter Wertung läuft, die ersten Tänze erfasst
+  - World Open Adult Latein, abgeschlossen; Halbfinale und Finale mit absoluter Wertung (AJS), im Finale Samba und Paso Doble solo mit geloster Startfolge
+  - World Open Adult Standard: Halbfinale mit absoluter Wertung läuft, die ersten Tänze erfasst; „bis zur Endrunde durchlaufen“ führt ins Finale mit Tango und Slowfox solo
   - Open Youth Latein, Open Adult Ten Dance, Weltmeisterschaft Formation Latein (absolute Wertung), International Open Junior II Standard: noch nicht begonnen
 - **Zeitplan:** veröffentlicht, mit Ist-Zeiten; beide Flächen liegen etwa zehn Minuten hinter dem Plan. Der Tag beginnt so, dass die Uhrzeit des Anlegens in den beiden laufenden Runden liegt (Fläche A gut fünf Stunden, Fläche B knapp vier Stunden vorher), aber nie vor Mitternacht. Wer die Demo vor etwa 5:30 Uhr anlegt, bekommt deshalb weniger getanzte Turniere.
 - **Dazu:** Check-in der kommenden Turniere je nach Nähe zum Beginn, Abmeldungen, Nachmeldungen, fehlende Paare, Startgeld mit Buchungen (einige offen), Wertungsrichter-Check-in, Panels, Turnierleitung.

@@ -17,6 +17,7 @@ const EN = {
   "Alle Markierungen dieser Runde auf diesem Gerät löschen?": "Delete all ticks of this round on this device?",
   "Alle Markierungen dieser Runde löschen": "Delete all ticks of this round",
   "Antippen = Gruppe aufgerufen.": "Tap = heat called.",
+  "Antippen = Paar aufgerufen.": "Tap = couple called.",
   "Anwesenheit": "Attendance",
   "Aufgabe": "Function",
   "Ausgeschieden ({0})": "Eliminated ({0})",
@@ -824,13 +825,13 @@ function seiteTablet() {
     if (grund(d)) return;
     if (d.passt === false) wurzel.appendChild(el("p", "fehlerhinweis", T("Die Auslosung passt nicht mehr zum Starterfeld der Runde.")));
     const bereich = z.turnier + "|" + d.runde + "|auslosung";
-    wurzel.appendChild(el("p", "hinweis", T("Antippen = Gruppe aufgerufen.")));
+    wurzel.appendChild(el("p", "hinweis", (d.taenze || []).some((x) => x.solo) ? T("Antippen = Paar aufgerufen.") : T("Antippen = Gruppe aufgerufen.")));
     (d.taenze || []).forEach((tanz, ti) => {
       wurzel.appendChild(el("h2", "", tanz.tanz));
       const reihe = el("div", "gruppen");
       tanz.gruppen.forEach((g, gi) => {
         const k = el("div", "gruppe");
-        k.appendChild(el("div", "gruppenname", T("Gruppe {0}", gi + 1)));
+        k.appendChild(el("div", "gruppenname", tanz.solo ? String(gi + 1) + "." : T("Gruppe {0}", gi + 1)));
         const n = el("div", "nummern");
         g.forEach((nr) => n.appendChild(el("span", "", nr)));
         k.appendChild(n);

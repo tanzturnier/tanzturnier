@@ -17,6 +17,7 @@
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -1393,10 +1394,18 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 return wartet(satz("Die Startfolge ist noch nicht gelost."));
             if (!auslosungPasst(t, *r))
                 return blockiert(satz("Die Startfolge passt nicht zum Starterfeld."));
+        } else if (hatSolotaenze(t, *r)) {
+            // Finale mit Solotänzen: je Solotanz eine geloste Startfolge.
+            if (!hatAuslosung(*r))
+                return wartet(satz("Die Startfolge der Solotänze ist noch nicht gelost."));
+            if (!solofolgenGelost(t, *r))
+                return blockiert(satz("Die Startfolge der Solotänze passt nicht zum Starterfeld."));
         }
         if (const std::string m = wrGruppenHindernis(t, *r); !m.empty())
             return wartet(m);
-        h.stand = hatAuslosung(*r)       ? (r->einzelvortrag ? satz("Startfolge liegt vor") : satz("Auslosung liegt vor"))
+        h.stand = hatAuslosung(*r)       ? (r->einzelvortrag         ? satz("Startfolge liegt vor")
+                                            : hatSolotaenze(t, *r) ? satz("Startfolge der Solotänze liegt vor")
+                                                                   : satz("Auslosung liegt vor"))
                   : istAuswahlrunde(*r) ? satz("Noch nicht ausgelost")
                                         : satz("Keine Auslosung nötig");
         return h;
@@ -2270,7 +2279,7 @@ bool nimmFehlendesPaarAuf(Turnier &t, int ri, int nr)
     r.nachgerueckt = nachgerueckt; // es fehlte nur auf dem Bogen, nachgerückt ist es nicht
     if (!alt.gruppen.empty()) {
         r.auslosung = alt;
-        r.auslosung.gruppen = passeAuslosungAn(alt.gruppen, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()));
+        passeRundenauslosungAn(t, r, r.startnummern);
         sortiereGruppen(r.auslosung.gruppen);
     }
     return true;
@@ -2300,6 +2309,12 @@ std::string setzeTanzfolge(Turnier &t, int ri, const std::vector<std::string> &t
         for (const std::string &tanz : taenze)
             neu.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::find(alt.begin(), alt.end(), tanz) - alt.begin())]);
         r.auslosung.gruppen = std::move(neu);
+    }
+    if (r.ajs.tanzarten.size() == alt.size()) { // ebenso, ob er solo getanzt wird
+        std::vector<AjsTanzart> neu;
+        for (const std::string &tanz : taenze)
+            neu.push_back(r.ajs.tanzarten[static_cast<std::size_t>(std::find(alt.begin(), alt.end(), tanz) - alt.begin())]);
+        r.ajs.tanzarten = std::move(neu);
     }
     r.taenze = taenze == t.taenze ? std::vector<std::string>{} : taenze;
     return {};
@@ -2411,7 +2426,7 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
         const std::vector<int> dabei = antretendePaare(r);
         const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
         if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
-            r.auslosung.gruppen = passeAuslosungAn(r.auslosung.gruppen, dabei, taenze);
+            passeRundenauslosungAn(t, r, dabei);
         if (r.folgeNachNummer) // nach Startnummern gibt es nichts zu bewahren
             loseStartfolge(t, ri, 0, {});
     }

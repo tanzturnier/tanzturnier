@@ -169,6 +169,11 @@ struct Ablaufuebersicht {
     Ablaufvariante variante;
     std::vector<Uebersichtsrunde> runden;
     bool gesperrt = false; // nach diesem Ablauf kann kein Turnier beginnen
+    // Absolute Wertung ist vorgesehen: ab diesem Rundentyp („Halbfinale“, leer = nein), für diese
+    // Startgruppen, mit so vielen Solotänzen im Finale.
+    std::string ajsAb;
+    std::vector<std::string> ajsStartgruppen;
+    int ajsSolotaenze = 0;
 };
 std::vector<Ablaufuebersicht> ablaufuebersicht(const Regelwerk &r);
 

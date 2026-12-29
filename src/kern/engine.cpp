@@ -510,7 +510,7 @@ void pruefeParameterlos(const Bausteinbezug &b, const std::string &pfad, const s
 // „fuehrung“: „einzel“: Der Kern führt die Runden nach seinen Einzelregeln und
 // liest dabei nicht jede Angabe des Ablaufs. Was er nicht liest, muss so
 // dastehen, wie er es tut, sonst wäre die Datei eine falsche Behauptung.
-void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const std::string &A, const std::string &kann,
+void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln, const std::string &A, const std::string &kann,
                           std::vector<std::string> &g)
 {
     const std::string nach = kann + " (mit „fuehrung“: „einzel“)";
@@ -541,12 +541,32 @@ void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const
             if (const Wertungsschema *w = d.wertung(v->wertung); w && w->einheit != "tanz")
                 g.push_back("wertungen." + w->name + ".einheit: " + q(w->einheit) + nach);
         }
-        if (const Wertungsschema *w = d.wertung(p.wertung); w && w->erfassung == "ajsWerte")
+        // Vorgabe darf die absolute Wertung nur sein, wo die Geltung dasselbe sagt.
+        if (const Wertungsschema *w = d.wertung(p.wertung); w && w->erfassung == "ajsWerte" && !(platz && ajsGeltungDesAblaufs(d, a, regeln, "finale")))
             g.push_back(P + ".wertung: absolute Wertung als Vorgabe" + nach + "; Vorgabe ist sie, wo regeln.ajs.geltung sie vorsieht");
     }
 }
 
 } // namespace
+
+const AjsGeltung *ajsGeltungDesAblaufs(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln, const std::string &runde)
+{
+    std::vector<std::string> formen;
+    for (const Artablauf &art : d.arten) {
+        if (art.ablauf == a.name)
+            return nullptr; // gilt auch für nicht genannte Turnierformen
+        for (const auto &[form, ablauf] : art.ablaufJeForm)
+            if (ablauf == a.name)
+                formen.push_back(form);
+    }
+    const auto in = [](const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); };
+    if (!formen.empty() && a.wertungswahl)
+        for (const AjsGeltung &x : regeln.regeln.ajs.geltung)
+            if (!x.ermessen && !x.runden.empty() && (runde.empty() || in(x.runden, runde))
+                && std::all_of(formen.begin(), formen.end(), [&](const std::string &f) { return in(x.formen, f); }))
+                return &x;
+    return nullptr;
+}
 
 std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln)
 {
@@ -593,7 +613,7 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(A + ".platzziffern.dq: " + q(a.platzziffern.dq) + kann + " (nur „letzterDesTurniers“)");
     }
     if (a.einzelfuehrung)
-        pruefeEinzelfuehrung(d, a, A, kann, g);
+        pruefeEinzelfuehrung(d, a, regeln, A, kann, g);
     // Jede Phase mit jeder zulässigen Wertung, wie sie damit läuft.
     std::vector<std::pair<std::size_t, const Phase *>> varianten;
     for (std::size_t i = 0; i < a.phasen.size(); ++i) {
@@ -1187,8 +1207,7 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, con
         // Ein Vortrag wird immer allein getanzt, auch wenn das Regelwerk die Art nicht führt
         // und die Runde nach dem Ablauf für Paare läuft: Startfolge statt Gruppen.
         r.einzelvortrag = istVortragswettbewerb(t);
-        if (istPlatzierungsrunde(r) && !istAjsRunde(r) && solofinaleVorgesehen(t, regeln))
-            r.solotaenze = solotaenzeVorgabe(t, regeln);
+        belegeSolofinaleVor(t, r, regeln);
         return;
     }
     r.bezeichnung = p->name;

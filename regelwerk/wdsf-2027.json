@@ -8,9 +8,9 @@
  "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF Solo Competition Rules; WDSF Synchro Competition Rules; WDSF Choreographic Competition Rules; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance, Formation",
- "stand": "2026-12-28",
- "revision": 7,
- "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher.",
+ "stand": "2026-12-29",
+ "revision": 8,
+ "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher. Revision 8 (2026-12-29): World Open als eigener Ablauf mit absoluter Wertung als Vorgabe der Endrunde; Jahr der Solotanzliste; gerechnet wird wie bisher.",
  "regeln": {
   "runden": {
    "tabelle": [],
@@ -189,12 +189,13 @@
    "quelle": "WDSF Competition System Overview 2026 (Revised Format), Chairperson's Reference Handbook 1.8, 1.9 und 3.1, WDSF Solo Dances 2026 (World Championships & WONS)",
    "formen": ["WDSF WM", "WDSF KM"],
    "startgruppen": ["Youth", "Under 21"],
+   "jahr": 2026,
    "taenze": {
     "Standard": ["Tango", "Slowfox"],
     "Latein": ["Samba", "Paso Doble"],
     "Kombination": ["Tango", "Slowfox", "Samba", "Paso Doble"]
    },
-   "kommentar": "Vorgabe nur in diesen Formen und Startgruppen, sonst wählbar (Genehmigung durch den Sports Director). Grand Slams haben je Ort eigene Solotänze: von Hand wählen."
+   "kommentar": "Die WDSF legt die Solotänze jedes Jahr neu fest; findet das Turnier in einem anderen Jahr statt, weist das Programm darauf hin. Nach Skating Vorgabe nur in diesen Formen und Startgruppen, sonst wählbar (Genehmigung durch den Sports Director); bei absoluter Wertung in jedem Finale. Grand Slams haben je Ort eigene Solotänze: von Hand wählen."
   },
   "ajs": {
    "fassung": "3.0",
@@ -369,6 +370,7 @@
   {
    "name": "Einzel",
    "ablauf": "einzel",
+   "ablaufJeForm": {"WDSF World Open": "einzel-world-open"},
    "teilnehmer": {"art": "paar"},
    "startgruppen": [
     "Adult",
@@ -1009,6 +1011,62 @@
    ],
    "kommentar": "Jede Runde wird mit Kreuzen bzw. Plätzen oder absolut (AJS) gewertet; wo AJS vorgesehen ist, steht in regeln.ajs.geltung. Nach einer absolut gewerteten Runde bestimmt die Chairperson die nächste Runde."
   },
+  "einzel-world-open": {
+   "fuehrung": "einzel",
+   "planung": "wdsf-open-runden@1",
+   "wertungswahl": "ajs-geltung@1",
+   "start": [
+    {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "weitereWertungen": ["ajs"],
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "tabelle"},
+     "auswahl": "einzel-tso-schnitt@1",
+     "weiter": [
+      {"wenn": {"wertung": ["ajs"]}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "optionen": ["zwischenrunde", "endrunde"]}]},
+      {"wenn": {"ausgang": "zwischenrunde"}, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "entscheidung", "durch": "schnittgrenze", "begruendungPflicht": true}]}
+     ],
+     "ausgeschiedene": "platz-nach-rangschluessel@1"
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "weitereWertungen": ["ajs"],
+     "wiederholbar": true,
+     "hoechstens": "ausRegeln",
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "tabelle"},
+     "auswahl": "einzel-tso-schnitt@1",
+     "weiter": [
+      {"wenn": {"wertung": ["ajs"]}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "optionen": ["zwischenrunde", "endrunde"]}]},
+      {"wenn": {"ausgang": "zwischenrunde"}, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "entscheidung", "durch": "schnittgrenze", "begruendungPflicht": true}]}
+     ],
+     "ausgeschiedene": "platz-nach-rangschluessel@1"
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "ajs",
+     "weitereWertungen": ["plaetze-skating"],
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "kommentar": "World Open: Kreuze bis vor dem Halbfinale, Halbfinale und Endrunde absolut (AJS, Toleranz 1,5), Endrunde Gruppe, Solo, Gruppe, Solo, Gruppe ohne Gruppentanz nach dem Solo (Overview 2026; Chairperson's Reference Handbook 4.2). Beginnt das Turnier wegen eines kleinen Feldes mit dem Halbfinale, ist schon diese Runde absolut. Startgruppen und Toleranz stehen in regeln.ajs."
+  },
   "einzel-skating": {
    "fuehrung": "einzel",
    "planung": "wdsf-open-runden@1",
@@ -1389,6 +1447,31 @@
     "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}]
    },
    "kommentar": "Je Wertungsrichter 6 Kreuze; Nr. 1 bis 4 mit 5, Nr. 5 und 6 mit 4, Nr. 7 und 8 mit 1 Kreuz: Schnitt bei 6 eindeutig, Endrunde nach Platzziffern."
+  },
+  {
+   "name": "World Open mit Kreuzen und Plätzen: 8 Paare, 5 WR",
+   "ablauf": "einzel-world-open",
+   "wettbewerbsart": "Einzel",
+   "turnierform": "WDSF World Open",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 5,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [[[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 0], [1, 1, 1, 0, 1], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1]]]
+    },
+    {
+     "phase": "endrunde",
+     "wertung": "plaetze-skating",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [[[1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [3, 3, 3, 3, 3], [4, 4, 4, 4, 4], [5, 5, 5, 5, 5], [6, 6, 6, 6, 6]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "endrunde"],
+    "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}]
+   },
+   "kommentar": "Ohne Startgruppe gilt die absolute Wertung nicht; AJS-Runden kann ein Beispiel nicht erfassen (gerechnet in tst_ajs). Je Wertungsrichter 6 Kreuze; Nr. 1 bis 4 mit 5, Nr. 5 und 6 mit 4, Nr. 7 und 8 mit 1 Kreuz: Schnitt bei 6 eindeutig, Endrunde nach Platzziffern."
   },
   {
    "name": "Solo: 8 Starter, 5 WR, Kreuze und Plätze",

@@ -2237,8 +2237,11 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
             if (a.abTanz <= static_cast<int>(i))
                 ausgefallen.append(a.startnummer);
         QJsonObject tz{{"name", q(f.taenze[i])}, {"nameEn", tanzEnglisch(f.taenze[i])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}, {"stand", festStand(f, static_cast<int>(i))}};
-        if (istSolotanz(*t, *r, static_cast<int>(i))) // „Revised Format“ der WDSF: erst solo, dann in der Gruppe, eine Wertung
+        if (istSolotanz(*t, *r, static_cast<int>(i))) { // „Revised Format“ der WDSF: erst solo, dann in der Gruppe, eine Wertung
             tz["solo"] = true;
+            if (const std::vector<int> folge = solofolge(*t, *r, static_cast<int>(i)); !folge.empty())
+                tz["solofolge"] = alsJson(folge);
+        }
         taenze.append(tz);
     }
     o["unterschrift"] = true;
