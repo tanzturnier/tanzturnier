@@ -12,7 +12,8 @@ LISTEN = {"Korrigierte Startliste": "startliste-korrigiert", "Startliste": "star
           "Rundenauslosung nach Paaren": "auslosung-paare", "Offizielle des Turniers": "offizielle-turnier",
           "Wertungstabelle gesamt": "wertungstabelle-gesamt", "Wertungstabelle Endrunde": "wertungstabelle",
           "Qualifikationsübersicht": "qualifikation", "WDSF-Prüfsummen": "wdsf-pruefsummen", "Turnierbericht": "turnierbericht",
-          "Einzelwertungen AJS": "ajs-einzelwertungen", "Ergebnis AJS": "ajs-ergebnis"}
+          "Einzelwertungen AJS": "ajs-einzelwertungen", "Ergebnis AJS": "ajs-ergebnis",
+          "Wertungsabweichungen AJS": "ajs-abweichungen", "Wertungsabweichungen Endrunde": "platzabweichungen"}
 
 
 def turnier(context):

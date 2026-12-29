@@ -1766,6 +1766,10 @@ const QList<Listeneintrag> &listenkatalog()
         {Liste::AjsErgebnis, QStringLiteral("ajs-ergebnis"), QStringLiteral("Ergebnisliste AJS"), Ebene::Turnier, true},
         {Liste::AjsEinzelwertungen, QStringLiteral("ajs-einzelwertungen"), QStringLiteral("Einzelwertungen AJS"),
          Ebene::Turnier, true},
+        {Liste::AjsAbweichungen, QStringLiteral("ajs-abweichungen"), QStringLiteral("Wertungsabweichungen AJS (vertraulich)"),
+         Ebene::Turnier, true},
+        {Liste::Platzabweichungen, QStringLiteral("platzabweichungen"), QStringLiteral("Wertungsabweichungen Endrunde (vertraulich)"),
+         Ebene::Turnier, true},
         {Liste::CheckinCodes, QStringLiteral("checkin-codes"), QStringLiteral("Check-in-Liste mit Codes"),
          Ebene::Veranstaltung, false},
         {Liste::Siegerehrungsliste, QStringLiteral("siegerehrung"), QStringLiteral("Siegerehrungsliste"),
@@ -2326,6 +2330,8 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::AjsZettel: d = ajsZettel(v, a); break;
     case Liste::AjsErgebnis: d = ajsErgebnis(v, a); break;
     case Liste::AjsEinzelwertungen: d = ajsEinzelwertungen(v, a); break;
+    case Liste::AjsAbweichungen: d = ajsAbweichungsliste(v, a.turnierIndex); break;
+    case Liste::Platzabweichungen: d = platzabweichungsliste(v, a.turnierIndex); break;
     case Liste::CheckinCodes:
         d = checkinListeMitCodes(v, a.turnierIndex >= 0 && a.turnierIndex < static_cast<int>(v.turniere.size())
                                         ? v.turniere[static_cast<std::size_t>(a.turnierIndex)].datum.substr(0, 10)
