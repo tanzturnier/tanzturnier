@@ -636,4 +636,4 @@ Etappe 1 geht nicht allein an Anwender: Ohne Etappe 2 kostet ein Netzausfall mit
 - **Digis**: Turniere mit freigegebenen PINs oder Bögen hält der Hauptrechner selbst (Halter „digi“).
 - **Sicherung**: Fallen durch einen Auftrag gewertete Runden weg, sichert der Hauptrechner vorher (R13).
 - **Neustart des Hauptrechners**: Sein Protokoll zählt wieder ab 0. Kommt ein Auftrag aus der Zeit davor, zählt statt des erwarteten Bereichsstands die Prüfsumme des Turniers, von dem er ausgeht (`pruefeAuftrag`).
-- **Nachweis**: sechs Szenarien in `4-netz.feature`, neue Fälle in `tst_netzbetrieb` und `tst_netzlogik`, Selbsttest „Turnierfenster am Arbeitsplatz führt das Turnier“.
+- **Nachweis**: sieben Szenarien in `4-netz.feature`, neue Fälle in `tst_netzbetrieb` und `tst_netzlogik`, Selbsttest „Turnierfenster am Arbeitsplatz führt das Turnier“.

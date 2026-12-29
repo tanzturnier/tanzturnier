@@ -918,6 +918,18 @@ def s(context):
     context.rechner[platz].tu("turnierSchliessen", turnier=index(context, SAELE[0]))
 
 
+@given("das erste Team hat seine erste Runde ausgelost")
+def s(context):
+    platz = context.plaetze[0]
+    beginne(context, platz, SAELE[0])
+    bis(lambda: turnier(context, HR, SAELE[0]) == turnier(context, platz, SAELE[0]), 20, "ausgeloste Runde am Hauptrechner")
+
+
+@when("das erste Team weiterwertet")
+def s(context):
+    werte(context, context.plaetze[0], SAELE[0])
+
+
 @when("das zweite Team sein Turnier weiterführt")
 def s(context):
     platz = context.plaetze[1]

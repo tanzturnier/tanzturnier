@@ -273,6 +273,27 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
                    QStringLiteral("Dasselbe Turnier am Hauptrechner: nur Ansicht mit Rechnername"));
             dort->close();
         }
+        // Hauptrechner kommt unter einem anderen Port zurück: Die Eingabe von dazwischen kommt an, das Fenster führt weiter.
+        const std::string titelVorher = f.veranstaltung().turniere[0].titel;
+        const auto eingeben = [&](const char *titel) {
+            ap.bearbeitbareVeranstaltung().turniere[0].titel = titel;
+            apb->turnierBearbeitet(id);
+            return warteBis([&] { return f.veranstaltung().turniere[0].titel == titel; }, 10000);
+        };
+        bool an = eingeben("Vor dem Neustart");
+        hrNetz->setzeAutomatik(false);
+        hr->beenden();
+        warteBis([&] { return !apb->kannBuchen(); }, 5000);
+        ap.bearbeitbareVeranstaltung().turniere[0].titel = "Während des Neustarts";
+        apb->turnierBearbeitet(id);
+        warteBis([] { return false; }, 600);
+        hr->bereitstellen([&f] { return &f.veranstaltung(); });
+        hrNetz->setzeAutomatik(true);
+        an = an && warteBis([&] { return f.veranstaltung().turniere[0].titel == "Während des Neustarts"; }, 15000);
+        pruefe(an && warteBis([&] { return apb->haeltSperre(id) && tf && !hinweis->isVisibleTo(tf); }, 5000) && eingeben("Danach"),
+               QStringLiteral("Hauptrechner neu gestartet: Eingaben am Arbeitsplatz kommen an, das Fenster führt weiter (%1)")
+                   .arg(QString::fromStdString(f.veranstaltung().turniere[0].titel)));
+        eingeben(titelVorher.c_str());
         tf->close();
         pruefe(warteBis([&] { return hr->sperren().isEmpty(); }, 5000), QStringLiteral("Turnierfenster geschlossen, Turnier wieder frei"));
     } else {

@@ -86,6 +86,17 @@ Funktionalität: G4 Das Hallennetz hat Latenzen und hängt
     Und das erste Team sein Turnier wieder öffnet
     Dann steht sein Turnier an beiden Rechnern unverändert
 
+  Szenario: Der Hauptrechner fällt aus, während ein Protokollteam wertet
+    Angenommen der Turniertag im Netz mit 2 Arbeitsplätzen
+    Und jedes Protokollteam hat an seinem Rechner ein Turnier geöffnet
+    Und das erste Team hat seine erste Runde ausgelost
+    Wenn der Hauptrechner hart ausgeht
+    Und das erste Team weiterwertet
+    Und der Hauptrechner neu startet und dieselbe Datei öffnet
+    Und er die Veranstaltung wieder bereitstellt
+    Dann steht sein Turnier am Hauptrechner so wie am Arbeitsplatz
+    Und nichts liegt dort als nicht übertragen
+
   Szenario: Der Hauptrechner lässt einen Rechner keine Turniere führen
     Angenommen der Turniertag im Netz mit 1 Arbeitsplatz
     Wenn der Hauptrechner die Frage nach dem Führen von Turnieren verneint
