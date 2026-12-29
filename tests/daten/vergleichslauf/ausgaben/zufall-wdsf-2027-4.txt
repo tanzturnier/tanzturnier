@@ -204,7 +204,6 @@
        111 |  | 6 | 5 | 3 | 86,5 | 6. | 
     h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
     h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 6); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
-    u Turnierleiter: –
     u Chairperson: –
 === turnier 0 en wertungstabelle
   kopf Final marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -249,7 +248,6 @@
        111 |  | 6 | 5 | 3 | 86.5 | 6 | 
     h Adjudicators: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
     h Columns 1, 1–2, …: number of adjudicators who placed the couple in this or a better place (majority: 6); in brackets the sum of these places for equal majorities.
-    u Tournament Director: –
     u Chairperson: –
 === runde 0/0 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach WDSF Competition Rules 2027 |  | hoch
@@ -507,7 +505,6 @@
        111 |  | 6 | 5 | 3 | 86,5 | 6. | 
     h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
     h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 6); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
-    u Turnierleiter: –
     u Chairperson: –
 === runde 0/0 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach WDSF Competition Rules 2027 |  | hoch
@@ -741,7 +738,6 @@
   -- Besondere Vorkommnisse
     k Keine.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
-    u Turnierleiter: –
     u Chairperson: –
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -793,7 +789,6 @@
   -- Special incidents
     k None.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
-    u Tournament Director: –
     u Chairperson: –
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -862,7 +857,6 @@
        Platz von | 3 | 4 | 12 | 1 | 5 | 2 | 9 | 7 | 13 | 11 | 8 | 6 | 10
        Platz bis |  |  |  |  |  |  |  |  |  |  |  |  | 
        Geschlagene Paare | 10 | 9 | 1 | 12 | 8 | 11 | 4 | 6 | 0 | 2 | 5 | 7 | 3
-    u Turnierleiter: –
     u Chairperson: –
 === turnier 0 en wertungstabelle-gesamt
   kopf Complete marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -883,7 +877,6 @@
        Place from | 3 | 4 | 12 | 1 | 5 | 2 | 9 | 7 | 13 | 11 | 8 | 6 | 10
        Place to |  |  |  |  |  |  |  |  |  |  |  |  | 
        Couples beaten | 10 | 9 | 1 | 12 | 8 | 11 | 4 | 6 | 0 | 2 | 5 | 7 | 3
-    u Tournament Director: –
     u Chairperson: –
 === turnier 0 de qualifikation
   kopf Qualifikationsübersicht | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -998,7 +991,6 @@
        Wertungstabelle gesamt | ☐
        Qualifikationsübersicht | ☐
        Wertungszettel der Wertungsrichter | ☐
-    u Turnierleiter: –
     u Chairperson: –
 === turnier 0 en deckblatt
   kopf Cover sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -1039,7 +1031,6 @@
        Complete marking sheet | ☐
        Qualification overview | ☐
        Adjudicators' marking sheets | ☐
-    u Tournament Director: –
     u Chairperson: –
 === turnier 0 de urkunden
   kopf Urkunden | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -2321,7 +2312,6 @@
        105 | 5 | 2 | 1,5 | 93,4 | 2
        111 | 6 | 5 | 3 | 86,5 | 6
     h Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.
-    u Turnierleiter: –
     u Chairperson: –
 === turnier 0 en wertungstabelle-skating
   kopf Skating table | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -2340,7 +2330,6 @@
        105 | 5 | 2 | 1.5 | 93.4 | 2
        111 | 6 | 5 | 3 | 86.5 | 6
     h No tie in the total; rules 10 and 11 were not needed.
-    u Tournament Director: –
     u Chairperson: –
 === turnier 0 de ergebnis-ltv
   kopf Ergebnis nach LTV | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch

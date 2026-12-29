@@ -339,7 +339,7 @@ private:
                 continue;
             const auto [bereich, stelle] = wo(x.thema);
             if (x.thema == Startthema::Meldungen || x.thema == Startthema::Turnierleitung || (x.thema == Startthema::Wertungsgericht && zuWenige))
-                m_fehlt[x.thema == Startthema::Meldungen ? Fehlt::Meldungen : x.thema == Startthema::Turnierleitung ? Fehlt::Turnierleiter : Fehlt::Gericht]
+                m_fehlt[x.thema == Startthema::Meldungen ? Fehlt::Meldungen : x.thema == Startthema::Turnierleitung ? (verbandDesTurniers(t) == Verband::WDSF ? Fehlt::Chairperson : Fehlt::Turnierleiter) : Fehlt::Gericht]
                     .push_back(m_e.befunde.size());
             dazu(t.id, x.thema == Startthema::Meldungen ? Bereich::Starter : bereich, Schwere::Fehler, stelle, x.text);
         }
@@ -352,20 +352,9 @@ private:
             else if (x.urteil == Kombinationsurteil::Unzulaessig)
                 verboten.insert(x.zeile + ".");
         }
-        // Unter der Mindestzahl der Turnierform, von der keine Genehmigung befreit (TSO D 8.1.1, 8.1.2;
-        // WDSF Competition Rules C.3): Die Zahl steht in der Regeldatei.
-        const Turnierform *form = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr;
         const bool wdsf = verbandDesTurniers(t) == Verband::WDSF;
-        const bool unterMindestzahl = form && !zuWenige && static_cast<int>(t.wertungsrichterIds.size()) < form->wertungsrichterMin
-                                      && (wdsf || (!form->wertungsrichterZulaessig.empty() && !form->wertungsrichterGenehmigungMoeglich));
-        if (unterMindestzahl)
-            dazu(t.id, Bereich::Gericht, Schwere::Fehler, Stelle::Wertungsrichter,
-                 satz("Nur %1 Wertungsrichter; das Regelwerk verlangt für „%2“ mindestens %3.", t.wertungsrichterIds.size(), form->name, form->wertungsrichterMin));
-        if (wdsf) {
+        if (wdsf)
             umfang(Bereich::Gericht).nichtGeprueft = satz("Aus welchen Ländern die Wertungsrichter bei WDSF-Turnieren kommen.");
-            if (!findeFunktionaer(m_v, t.rollen.chairmanId))
-                dazu(t.id, Bereich::Gericht, Schwere::Hinweis, Stelle::Turnierleitung, satz("Keine Chairperson benannt."));
-        }
         const auto beide = [](const std::vector<int> &l, int id) { return id && std::find(l.begin(), l.end(), id) != l.end(); };
         if (wdsf && beide(t.rollen.protokollIds, t.rollen.chairmanId))
             dazu(t.id, Bereich::Gericht, Schwere::Fehler, Stelle::Turnierleitung,
@@ -376,13 +365,12 @@ private:
             // Der Wertungsrichter-Check-in ist erst am Turniertag; ohne Tänze oder mit zu wenigen
             // Wertungsrichtern steht der Fehler schon da.
             if (x.thema == Startthema::Anwesenheit || (x.thema == Startthema::Taenze && t.taenze.empty())
-                || (x.wrZahl && (zuWenige || unterMindestzahl)) || inOrdnung.count(x.text))
+                || (x.wrZahl && zuWenige) || inOrdnung.count(x.text))
                 continue;
             const auto [bereich, stelle] = wo(x.thema);
             if (x.thema == Startthema::Turnierleitung)
                 m_fehlt[Fehlt::Beisitzer].push_back(m_e.befunde.size());
-            // Breitensportwettbewerbe laufen nicht nach der TSO (Anhang 8 I.1); deren Regeln sind dort ein Anhalt.
-            const bool fehler = (x.schwere == Pruefhinweis::Schwere::Fehler && !istBreitensportwettbewerb(t)) || verboten.count(x.text);
+            const bool fehler = x.schwere == Pruefhinweis::Schwere::Fehler || verboten.count(x.text);
             dazu(t.id, bereich, fehler ? Schwere::Fehler : Schwere::Hinweis, stelle, x.text);
         }
     }
@@ -464,12 +452,11 @@ private:
                     if (b.stufe == Stufe::Passt)
                         continue;
                     if (b.art == Art::Lizenz) {
-                        // Lizenzen sind im Breitensport eine Empfehlung (Anhang 8 I.2.2); für die Chairperson nennt
-                        // die TSO eine eigene (J 1.1), deren Code wir nicht kennen.
+                        // Für die Chairperson nennt die TSO eine eigene Lizenz (J 1.1), deren Code wir nicht kennen.
                         const bool offen = breitensport || (r == Planrolle::Chairperson && verbandDesTurniers(t) == Verband::DTV);
-                        if (nein)
+                        if (nein || breitensport)
                             zeile(offen ? Schwere::Hinweis : Schwere::Fehler, wo, b.text, name);
-                        unklar = unklar || !nein;
+                        unklar = unklar || (!nein && !breitensport);
                     } else if (b.grund == Grund::Gleichzeitig) {
                         if (!richter && !leitung)
                             continue; // Protokoll und Musik betreuen oft mehrere Turniere
@@ -489,14 +476,14 @@ private:
                         if (nein)
                             zeile(Schwere::Fehler, wo, b.text, name);
                         zeitUnklar = zeitUnklar || (!nein && (richter || leitung));
-                    } else if (richter && nein) {
+                    } else if (richter && (nein || breitensport)) {
                         // Vereine (D 8.3.3) und selbst Tanzende (D 11.10) prüft schon die Prüfung vor dem Start,
                         // die Tanzenden aber nur am Namen.
                         const auto &aktiv = gericht.personenAktivAmTag;
                         const bool schonGenannt = b.grund == Grund::Verein
                                                   || (b.grund == Grund::TanztSelbst && std::find(aktiv.begin(), aktiv.end(), name) != aktiv.end());
                         if (!schonGenannt)
-                            zeile(breitensport && b.grund == Grund::TanztSelbst ? Schwere::Hinweis : Schwere::Fehler, wo, b.text, name);
+                            zeile(!nein ? Schwere::Hinweis : Schwere::Fehler, wo, b.text, name);
                     }
                 }
                 if (unklar)
@@ -731,6 +718,7 @@ private:
             case Fehlt::Meldungen: b.text = satz("In %1 von %2 Turnieren weniger als zwei Meldungen.", n, alle); b.stelle = Stelle::Starter; break;
             case Fehlt::Gericht: b.text = satz("In %1 von %2 Turnieren weniger als drei Wertungsrichter.", n, alle); b.stelle = Stelle::Personalplanung; break;
             case Fehlt::Turnierleiter: b.text = satz("In %1 von %2 Turnieren kein Turnierleiter.", n, alle); b.stelle = Stelle::Personalplanung; break;
+            case Fehlt::Chairperson: b.text = satz("In %1 von %2 Turnieren keine Chairperson.", n, alle); b.stelle = Stelle::Personalplanung; break;
             case Fehlt::Beisitzer: b.text = satz("In %1 von %2 Turnieren kein Beisitzer.", n, alle); b.stelle = Stelle::Personalplanung; break;
             }
             weg.insert(l.begin(), l.end());
@@ -769,7 +757,7 @@ private:
     std::vector<const Turnier *> m_offen;
     std::set<std::tuple<std::string, int, int>> m_gleichzeitig; // Name, zwei Turniere
     std::set<std::string> m_lizenzUnklar;
-    enum class Fehlt { Meldungen, Gericht, Turnierleiter, Beisitzer };
+    enum class Fehlt { Meldungen, Gericht, Turnierleiter, Chairperson, Beisitzer };
     std::map<Fehlt, std::vector<std::size_t>> m_fehlt; // Stellen in m_e.befunde
     int m_ohneNachweis = 0;
     int m_zeitUnklar = 0; // Einsätze

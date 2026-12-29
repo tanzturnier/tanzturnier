@@ -419,6 +419,25 @@ private slots:
     void wertungsrichterFaelltAus()
     {
         QCOMPARE(fehlerZahl(pruefeWertungsrichterAusfall(5, 1, 5)), 1); // 4: gerade
+        const auto bsw = tz::pruefeWertungsrichterAusfall(5, 1, 5, tso(), {3, 5, 7}, true, true); // Breitensport: ohne TSO
+        QCOMPARE(fehlerZahl(bsw), 0);
+        for (const auto &x : bsw)
+            QVERIFY2(x.text.find("TSO") == std::string::npos && x.text.find("D 8") == std::string::npos, x.text.c_str());
+        // Mit den Zahlen der Turnierform: Formation nennt D 8.1.9, die DM keine Genehmigung, LM mit fünf ist vorgesehen.
+        const auto text = [](int vorher, int fort, std::vector<int> zulaessig, bool genehmigung) {
+            std::string s;
+            for (const auto &x : pruefeWertungsrichterAusfall(vorher, fort, zulaessig.back(), tso(), zulaessig, genehmigung))
+                s += x.text + "\n";
+            return s;
+        };
+        for (int fort : {1, 2}) {
+            const std::string s = text(6, fort, {6}, true);
+            QVERIFY2(s.find("D 8.1.9") != std::string::npos && s.find("D 8.1.8") == std::string::npos, s.c_str());
+        }
+        QVERIFY(text(8, 2, {6}, true).find("gerade Zahl") == std::string::npos);
+        QVERIFY(text(9, 2, {9}, false).find("D 8.1.8") == std::string::npos);
+        QVERIFY(text(9, 2, {9}, false).find("vorgesehen sind 9") != std::string::npos);
+        QVERIFY(text(7, 2, {5, 7}, true).find("Genehmigung") == std::string::npos);
         auto h = pruefeWertungsrichterAusfall(5, 2, 5);
         QCOMPARE(fehlerZahl(h), 0);
         QCOMPARE(h.size(), std::size_t(2)); // D 8.2 + Genehmigung
@@ -478,8 +497,26 @@ private slots:
         // LM: 7 oder 5; 3 braucht Genehmigung.
         QCOMPARE(pruefeWertungsrichterzahl(5, {7, 5}, true, "LM").status, WrZahl::InOrdnung);
         QCOMPARE(pruefeWertungsrichterzahl(3, {7, 5}, true, "LM").status, WrZahl::GenehmigungNoetig);
-        // DM: keine Genehmigung vorgesehen → keine Startsperre über D 8.1.8.
-        QCOMPARE(pruefeWertungsrichterzahl(7, {9}, false, "DM").status, WrZahl::InOrdnung);
+        // DM (D 8.1.1): keine Genehmigung vorgesehen, auch eine gerade Zahl darunter ist unzulässig.
+        for (int n : {3, 7, 8}) {
+            p = pruefeWertungsrichterzahl(n, {9}, false, "DM");
+            QCOMPARE(p.status, WrZahl::Unzulaessig);
+            QVERIFY(enthaelt({p.text}, "TSO D 8.1") && !enthaelt({p.text}, "D 8.1.8"));
+        }
+        QCOMPARE(pruefeWertungsrichterzahl(9, {9}, false, "DM").status, WrZahl::InOrdnung);
+        QCOMPARE(pruefeWertungsrichterzahl(11, {9}, false, "DM").status, WrZahl::InOrdnung); // D 8.1.7
+        // Formation (D 8.1.9): ungerade nie, eine andere gerade mit Genehmigung, auch eine größere.
+        QCOMPARE(pruefeWertungsrichterzahl(6, {6}, true, "LT").status, WrZahl::InOrdnung);
+        for (int n : {3, 5, 7})
+            QCOMPARE(pruefeWertungsrichterzahl(n, {6}, true, "LT").status, WrZahl::Unzulaessig);
+        for (int n : {4, 8}) {
+            p = pruefeWertungsrichterzahl(n, {6}, true, "LT");
+            QCOMPARE(p.status, WrZahl::GenehmigungNoetig);
+            QVERIFY(enthaelt({p.text}, "TSO D 8.1.9") && enthaelt({p.text}, "gerade Zahl") && !enthaelt({p.text}, "D 8.1.8"));
+        }
+        // Unter drei meldet pruefeWertungsgericht, WDSF regelt die Zahl anders.
+        QCOMPARE(pruefeWertungsrichterzahl(2, {9}, false, "DM").status, WrZahl::InOrdnung);
+        QCOMPARE(pruefeWertungsrichterzahl(5, {8, 10, 12}, false, "WM", *findeRegelwerk(Verband::WDSF, "2027")).status, WrZahl::InOrdnung);
         // Gerade Zahl und nicht hinterlegte Regeldaten: keine Aussage hier.
         QCOMPARE(pruefeWertungsrichterzahl(4, {5}, true, "OT").status, WrZahl::InOrdnung);
         QCOMPARE(pruefeWertungsrichterzahl(3, {}, true, "OT").status, WrZahl::InOrdnung);

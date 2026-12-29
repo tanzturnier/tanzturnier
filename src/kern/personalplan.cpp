@@ -603,10 +603,14 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
     if (!p.richter || verbandDesTurniers(t) == Verband::WDSF)
         return;
 
+    const bool breitensport = istBreitensportwettbewerb(t); // die TSO gilt dort nicht (Anhang 8 I.1): nur Hinweise
     if (const auto it = m_aktive.find(t.datum.substr(0, 10)); it != m_aktive.end())
         for (const std::string &s : p.schluessel)
             if (it->second.count(s)) {
-                dazu(Stufe::Nein, Grund::TanztSelbst, satz("Tanzt am selben Tag selbst (TSO D 11.10)"));
+                if (breitensport)
+                    dazu(Stufe::Klaeren, Grund::TanztSelbst, satz("Tanzt am selben Tag selbst"));
+                else
+                    dazu(Stufe::Nein, Grund::TanztSelbst, satz("Tanzt am selben Tag selbst (TSO D 11.10)"));
                 break;
             }
     int gleicherVerein = 0, gleicherLtv = 0;
@@ -622,6 +626,10 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
         dazu(Stufe::Nein, Grund::Landesverband, satz("Aus dem Landesverband %1 wertet schon jemand (TSO D 8.3.1)", p.verein.ltv));
     if (gleicherVerein == 0)
         return;
+    if (breitensport) {
+        dazu(Stufe::Klaeren, Grund::Verein, satz("Aus dem Verein %1 wertet schon jemand", p.verein.name));
+        return;
+    }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn niemand aus ihm startet.
     bool startetVerein = false;
     for (const Meldung &m : t.meldungen)
@@ -643,6 +651,12 @@ Eignung Personalplan::pruefe(const Turnier &t, Planrolle r, int personId, int st
     if (p.id == 0)
         return e;
     pruefeLizenz(e, t, r, p);
+    if (istBreitensportwettbewerb(t)) { // Anhang 8 I.2.2: Lizenz nur empfohlen
+        const bool fehlt = e.stufe() == Stufe::Nein;
+        e.befunde.clear();
+        if (fehlt)
+            e.befunde.push_back({Art::Lizenz, Stufe::Klaeren, satz("Keine passende Lizenz; im Breitensport nur empfohlen"), Grund::Keiner, 0});
+    }
     pruefeZeit(e, t, r, p);
     pruefeRegeln(e, t, r, p, statt);
     return e;
@@ -676,7 +690,7 @@ Personalplan::Besetzung Personalplan::besetzung(const Turnier &t) const
     Besetzung b;
     b.soll = besetzungssoll(m_v, t);
     b.ist = static_cast<int>(t.wertungsrichterIds.size());
-    b.ohneLeitung = !t.rollen.turnierleiterId || t.rollen.beisitzerIds.empty();
+    b.ohneLeitung = verbandDesTurniers(t) == Verband::WDSF ? !t.rollen.chairmanId : !t.rollen.turnierleiterId || t.rollen.beisitzerIds.empty();
     for (const Planrolle r : kRollen)
         for (int id : eingeteilte(t, r)) {
             const Stufe s = pruefe(t, r, id).stufe();

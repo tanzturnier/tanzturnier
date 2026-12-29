@@ -829,6 +829,8 @@ QJsonObject json(const Turnierablauf &a)
             {"ergebnislisteErstellt", a.ergebnislisteErstellt},
             {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
             {"vermerke", vermerke}};
+    if (a.genehmigteZahl > 0) // additiv 2026-12-29
+        o["genehmigteZahl"] = a.genehmigteZahl;
     if (!a.platzGeteilt.empty()) // Entscheidung bei Gleichstand (additiv 2026-12-25)
         o["platzGeteilt"] = json(a.platzGeteilt);
     if (!a.gerichtswechsel.empty()) { // Rücknahme von Ausfall und Ersatz (additiv 2026-12-25)
@@ -884,6 +886,7 @@ Turnierablauf ablauf(const QJsonValue &v)
     a.turnierrang = s(o["turnierrang"]);
     a.abweichungGenehmigt = o["abweichungGenehmigt"].toBool();
     a.genehmigungDurch = o["genehmigungDurch"].toString().toStdString();
+    a.genehmigteZahl = o["genehmigteZahl"].toInt();
     a.papierhaft = o["papierhaft"].toBool(); // fehlt in älteren Dateien: nicht papierhaft
     a.unterschrieben = o["unterschrieben"].toBool();
     a.zettelZurEinsendung = o["zettelZurEinsendung"].toBool();

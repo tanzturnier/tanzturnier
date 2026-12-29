@@ -700,6 +700,9 @@ QWidget *AblaufSeite::bauePruefung()
     auto *form = new QFormLayout;
     m_tl = new QComboBox(w);
     m_beisitzer = new QComboBox(w);
+    m_chair = new QComboBox(w);
+    m_pruefForm = form;
+    form->addRow(tr("Chairperson"), m_chair); // nur WDSF
     form->addRow(tr("Turnierleiter"), m_tl);
     form->addRow(tr("Beisitzer"), m_beisitzer);
     auto *knoepfe = new QHBoxLayout;
@@ -724,11 +727,12 @@ QWidget *AblaufSeite::bauePruefung()
     connect(m_onlineVorher, &QPushButton::clicked, this, [this] { aufstellungen(true); });
     knoepfe->addWidget(m_onlineVorher);
     knoepfe->addStretch();
-    // F1 (TSO D 8.1.8): Prüfpunkt Genehmigung bei zu wenigen Wertungsrichtern.
+    // F1 (TSO D 8.1.8, 8.1.9): Prüfpunkt Genehmigung bei anderer Zahl der Wertungsrichter als vorgesehen.
     m_genehmigungBox = new QGroupBox(tr("Genehmigung der Wertungsrichterzahl"), w);
     auto *gl = new QFormLayout(m_genehmigungBox);
     m_genehmigungText = new QLabel(m_genehmigungBox);
     m_genehmigungText->setWordWrap(true);
+    m_genehmigungBox->setObjectName(QStringLiteral("genehmigungWrZahl"));
     m_genehmigungDurch = new QLineEdit(m_genehmigungBox);
     m_genehmigungDurch->setPlaceholderText(tr("z. B. LTV-Sportwart Name, 12.01.2027"));
     m_genehmigungKnopf = knopf(tr("Genehmigung liegt vor"), m_genehmigungBox);
@@ -781,8 +785,9 @@ QWidget *AblaufSeite::bauePruefung()
         geaendert();
         aktualisiere();
     });
-    connect(m_tl, &QComboBox::activated, this, [this] { rolleGewaehlt(false); });
-    connect(m_beisitzer, &QComboBox::activated, this, [this] { rolleGewaehlt(true); });
+    connect(m_tl, &QComboBox::activated, this, [this] { rolleGewaehlt(Planrolle::Turnierleiter); });
+    connect(m_chair, &QComboBox::activated, this, [this] { rolleGewaehlt(Planrolle::Chairperson); });
+    connect(m_beisitzer, &QComboBox::activated, this, [this] { rolleGewaehlt(Planrolle::Beisitzer); });
     connect(bearbeiten, &QPushButton::clicked, this, [this] {
         if (m_k.wertungsrichterZuteilen)
             m_k.wertungsrichterZuteilen(m_turnier);
@@ -1990,7 +1995,23 @@ QWidget *AblaufSeite::baueEnde()
     haken(m_papierhaft, &Turnierablauf::papierhaft);
     haken(m_unterschrieben, &Turnierablauf::unterschrieben);
     haken(m_eingesandt, &Turnierablauf::zettelZurEinsendung);
-    haken(m_genehmigt, &Turnierablauf::abweichungGenehmigt);
+    connect(m_genehmigt, &QCheckBox::toggled, this, [this](bool an) {
+        Turnier *t = turnier();
+        if (!t || m_fuellt || !berichtsangabeErlaubt())
+            return;
+        // Wie in der Prüfung vor dem Start: mit „wer, wann“ und Vermerk.
+        if (!an) {
+            widerrufeGenehmigungWrZahl(*t, jetzt());
+        } else {
+            const QString titel = tr("Genehmigung"), feld = tr("Genehmigt durch, am:");
+            const QString durch = m_text ? m_text(titel, feld) : QInputDialog::getText(this, titel, feld);
+            if (Turnier *u = turnier(); u && !durch.trimmed().isEmpty())
+                bestaetigeGenehmigungWrZahl(*u, jetzt(), durch.trimmed().toStdString(), regelnDesTurniers(*m_k.v, *u));
+        }
+        geaendert();
+        fuelleEnde();
+        aktualisiereStatus();
+    });
     connect(m_trotzdem, &QPushButton::clicked, this, [this] {
         Turnier *t = turnier();
         if (!t)
@@ -2362,13 +2383,8 @@ void AblaufSeite::aktualisiereStatus()
     default: m_weiter->setText(weiterText(t->ablauf.schritt, startfehler || summenFalsch)); break;
     }
 
-    // Reparaturaktion beim Blocker: Wertungsrichter fehlen oder ihre Zahl braucht eine Genehmigung.
-    bool wrFehlt = false;
-    if (t->ablauf.schritt == Ablaufschritt::Pruefung && hindernis.art == Hindernisart::Blockiert) {
-        const bool genehmigung = wertungsrichterzahlImTurnier(*m_k.v, *t, k).status == WrZahl::GenehmigungNoetig
-                                 && !genehmigungWrZahlBestaetigt(*t);
-        wrFehlt = t->wertungsrichterIds.size() < 3 || genehmigung;
-    }
+    // Reparaturaktion beim Blocker: Wertungsrichter fehlen, ihre Zahl ist unzulässig oder braucht eine Genehmigung.
+    const bool wrFehlt = hindernis.art == Hindernisart::Blockiert && wrZahlHindernis(*m_k.v, *t, k);
     m_wrZuteilen->setVisible(wrFehlt && m_k.wertungsrichterZuteilen);
     zeigeStartwarnungen(warnungen);
 
@@ -3008,20 +3024,28 @@ void AblaufSeite::fuellePruefung()
         const bool ok = genehmigungWrZahlBestaetigt(*t);
         m_genehmigungBox->setVisible(noetig);
         // Nur die Regel; dass der Start gesperrt ist, sagt der Kasten oben.
-        m_genehmigungText->setText(regelsatz(z.text) + (ok ? tr("\nBestätigt.") : QString()));
-        m_genehmigungDurch->setText(qs(t->ablauf.genehmigungDurch));
+        // Für eine andere Zahl erteilt: nennen, aber nicht als Vorgabe eintragen.
+        const QString frueher = qs(t->ablauf.genehmigungDurch).trimmed();
+        const bool andereZahl = !ok && t->ablauf.abweichungGenehmigt && t->ablauf.genehmigteZahl > 0 && !frueher.isEmpty();
+        m_genehmigungText->setText(regelsatz(z.text) + (ok ? tr("\nBestätigt.") : QString())
+                                   + (andereZahl ? QLatin1Char('\n') + tr("Die bisherige Genehmigung (%1) gilt nur für %2 Wertungsrichter.")
+                                                                           .arg(frueher).arg(t->ablauf.genehmigteZahl)
+                                                 : QString()));
+        m_genehmigungDurch->setText(andereZahl ? QString() : frueher);
         m_genehmigungDurch->setReadOnly(ok);
         m_genehmigungKnopf->setText(ok ? tr("Bestätigung zurücknehmen") : tr("Genehmigung liegt vor"));
     }
     fuelleKombination();
     m_fuellt = true;
-    for (QComboBox *c : {m_tl, m_beisitzer}) {
+    m_pruefForm->setRowVisible(m_chair, verbandDesTurniers(*t) == Verband::WDSF);
+    for (QComboBox *c : {m_tl, m_beisitzer, m_chair}) {
         c->clear();
         c->addItem(tr("– keiner –"), 0);
         for (const Funktionaer &f : v.funktionaere)
             c->addItem(qs(f.name) + (f.funktion.empty() ? QString() : QStringLiteral(" (") + qs(f.funktion) + u')'), f.id);
     }
     m_tl->setCurrentIndex(std::max(0, m_tl->findData(t->rollen.turnierleiterId)));
+    m_chair->setCurrentIndex(std::max(0, m_chair->findData(t->rollen.chairmanId)));
     m_beisitzer->setCurrentIndex(
         std::max(0, m_beisitzer->findData(t->rollen.beisitzerIds.empty() ? 0 : t->rollen.beisitzerIds.front())));
     m_fuellt = false;
@@ -3215,25 +3239,26 @@ void AblaufSeite::kombinationLoesen()
 void AblaufSeite::waehleTurnierleiter(int index)
 {
     m_tl->setCurrentIndex(index);
-    rolleGewaehlt(false);
+    rolleGewaehlt(Planrolle::Turnierleiter);
 }
 
-void AblaufSeite::rolleGewaehlt(bool beisitzer)
+void AblaufSeite::rolleGewaehlt(Planrolle rolle)
 {
     Turnier *t = turnier();
     if (!t || m_fuellt)
         return;
-    QComboBox *c = beisitzer ? m_beisitzer : m_tl;
+    QComboBox *c = rolle == Planrolle::Beisitzer ? m_beisitzer : rolle == Planrolle::Chairperson ? m_chair : m_tl;
     const int neu = c->currentData().toInt();
-    const int alt = beisitzer ? (t->rollen.beisitzerIds.empty() ? 0 : t->rollen.beisitzerIds.front())
-                              : t->rollen.turnierleiterId;
-    if (neu == alt)
-        return;
     Rollen r = t->rollen;
-    if (beisitzer)
+    if (rolle == Planrolle::Beisitzer) {
+        if (neu == (r.beisitzerIds.empty() ? 0 : r.beisitzerIds.front()))
+            return;
         r.beisitzerIds = neu ? std::vector<int>{neu} : std::vector<int>{};
-    else
-        r.turnierleiterId = neu;
+    } else {
+        int &id = rolle == Planrolle::Chairperson ? r.chairmanId : r.turnierleiterId;
+        if (std::exchange(id, neu) == neu)
+            return;
+    }
     // TSO D 2.2: nach Turnierbeginn nur mit Begründung, Vermerk im Turnierbericht.
     if (!leitungswechselBestaetigt(this, *m_k.v, *t, r, jetzt(), m_text)) {
         fuellePruefung();
@@ -6275,7 +6300,8 @@ void AblaufSeite::wrAusfallDialog()
     const int rest = aktiveWertungsrichter(*t) - 1;
     const int soll = kontext().sollWertungsrichter;
     QStringList lage;
-    for (const Pruefhinweis &h : pruefeWertungsrichterAusfall(rest + 1, 1, soll, fassung))
+    const Wertungsgerichtslage gericht = wertungsgerichtslage(*m_k.v, *t, soll);
+    for (const Pruefhinweis &h : pruefeWertungsrichterAusfall(rest + 1, 1, soll, fassung, gericht.zulaessig, gericht.genehmigungMoeglich, gericht.breitensport))
         lage << regelsatz(h.text);
     // Die Regeln im Wortlaut auf Abruf; im Dialog stehen nur Wirkung und Sperrgründe.
     auto *regeln = knopf(QStringLiteral("?"), &d);
@@ -6302,10 +6328,20 @@ void AblaufSeite::wrAusfallDialog()
     // Was mit einem weniger anders ist als vorgesehen (Wortlaut hinter „?“).
     auto *weniger = new QLabel(&d);
     weniger->setObjectName(QStringLiteral("hinweis"));
-    const QString fundWr = qs(fundstelle(fassung, Fundstelle::GenehmigungWrZahl));
-    if (genug && fundWr.isEmpty()) // WDSF: ohne Fundstelle; bei absoluter Wertung ist die gerade Zahl der Regelfall
+    const QString fundWr = gericht.breitensport ? QString() : qs(fundstelle(fassung, Fundstelle::GenehmigungWrZahl));
+    if (genug && fundWr.isEmpty()) // WDSF, Breitensport: ohne Fundstelle; bei absoluter Wertung ist die gerade Zahl der Regelfall
         weniger->setText(rest % 2 == 0 && !ajs ? tr("Danach werten nur noch %1: gerade Zahl, Mehrheiten können unentschieden bleiben").arg(rest)
                                                : tr("Danach werten nur noch %1").arg(rest));
+    else if (const WrZahl zahl = pruefeWertungsrichterzahl(rest, gericht.zulaessig, gericht.genehmigungMoeglich, {}, fassung).status;
+             genug && zahl == WrZahl::Unzulaessig)
+        weniger->setText(tr("Danach werten nur noch %1: Mit dieser Zahl dürfte das Turnier nicht beginnen (%2)")
+                             .arg(rest).arg(qs(gericht.geradeVorgesehen ? genehmigungsFundstelle(fassung, true)
+                                                                        : tsoFundstelle(fassung, Fundstelle::WertungsrichterZahl))));
+    else if (genug && zahl == WrZahl::GenehmigungNoetig)
+        weniger->setText(tr("Danach werten nur noch %1 statt %2: nur mit Genehmigung (%3)")
+                             .arg(rest).arg(soll).arg(qs(genehmigungsFundstelle(fassung, gericht.geradeVorgesehen))));
+    else if (std::find(gericht.zulaessig.begin(), gericht.zulaessig.end(), rest) != gericht.zulaessig.end())
+        weniger->clear(); // auch so vorgesehen
     else if (genug && rest % 2 == 0)
         weniger->setText(tr("Danach werten nur noch %1: gerade Zahl (%2)").arg(rest).arg(qs(fundstelle(fassung, Fundstelle::GenehmigungWrZahl))));
     else if (genug && rest < soll)
@@ -6799,11 +6835,12 @@ bool AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
             return false;
         }
         const int rest = aktiveWertungsrichter(*t);
-        const std::string fs = tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter);
+        const std::string fs = istBreitensportwettbewerb(*t) ? std::string()
+                                                             : tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter);
         const std::string gestrichen = auchLaufendeRunde && !abDieser ? streicheInDieserRunde(wrId) : std::string();
         if (!gestrichen.empty())
             text += gestrichen;
-        else if (fs.empty()) // WDSF: keine Vorschrift dazu
+        else if (fs.empty()) // WDSF, Breitensport: keine Vorschrift dazu
             text += abDieser ? satz(". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", rest)
                              : satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", rest);
         else
@@ -6949,10 +6986,12 @@ void AblaufSeite::fuelleEnde()
         const bool noetig = wertungsrichterzahlImTurnier(*m_k.v, *t, kontext()).status == WrZahl::GenehmigungNoetig;
         m_genehmigt->setVisible(noetig || t->ablauf.abweichungGenehmigt);
         const QString durch = qs(t->ablauf.genehmigungDurch).trimmed();
+        const int fuer = t->ablauf.genehmigteZahl;
         m_genehmigt->setText(durch.isEmpty() ? tr("Abweichende Zahl der Wertungsrichter genehmigt")
+                             : fuer > 0      ? tr("Abweichende Zahl von %1 Wertungsrichtern genehmigt (%2)").arg(fuer).arg(durch)
                                              : tr("Abweichende Zahl der Wertungsrichter genehmigt (%1)").arg(durch));
         m_genehmigt->setToolTip(tr("Aus der Prüfung vor dem Start übernommen (%1).")
-                                    .arg(qs(tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::GenehmigungWrZahl))));
+                                    .arg(qs(genehmigungsFundstelle(*t, regelnDesTurniers(*m_k.v, *t)))));
     }
     m_esvDatei->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("ESV-Ausfallmeldung speichern …")
                                                                         : tr("ESV-Ergebnisdatei speichern …"));
@@ -7128,6 +7167,8 @@ bool AblaufSeite::weiter()
         schrittWeiter(*t);
         break;
     case Ablaufschritt::Wertung:
+        if (ri == 0)
+            vermerkeAbweichendeWrZahl(*m_k.v, *t, kontext(), jetzt());
         if (const Runde *r = runde(); r && istAjsRunde(*r) && istAuswahlrunde(*r))
             return ajsDialog(AjsDialogSeite::Ergebnis);
         if (Runde *r = runde(); r && r->beendet.empty())

@@ -112,7 +112,7 @@ struct Pruefhinweis {
     Schwere schwere = Schwere::Fehler;
     std::string text;
     bool zahl = false; // betrifft die Zahl der Wertungsrichter (der Ablauf sperrt dafür eigens)
-    bool abweichung = false; // gerade Zahl oder weniger als vorgesehen
+    bool abweichung = false; // andere Zahl als vorgesehen, auch eine gerade
 };
 
 struct WrEintrag {
@@ -125,10 +125,15 @@ struct Wertungsgerichtslage {
     int sollAnzahl = 0;               // regelmäßige Zahl nach D 8.1 für die Turnierform
     bool abweichungGenehmigt = false; // D 8.1.8
     std::vector<int> zulaessig;       // D 8.1: Zahlen ohne Genehmigung (Regeldatei), leer = nur Soll
+    bool genehmigungMoeglich = true;  // Regeldatei: D 8.1.8/8.1.9 gilt für die Turnierform
     // Gerade Zahl vorgesehen, auch wenn `zulaessig` nichts sagt: zwei gleich große
     // Gruppen bei Formationen (TSO D 8.1.9) und absoluter Wertung (AJS).
     bool geradeVorgesehen = false;
-    bool wdsf = false; // WDSF-Turnier: Hinweise zur Zahl ohne Fundstellen der TSO, keine Vereinsregel (D 8.3.3)
+    // WDSF-Turnier: Hinweise zur Zahl ohne Fundstellen der TSO, keine Vereinsregel (D 8.3.3); wer selbst
+    // tanzt, ist ein Hinweis auf die Befangenheit (Rules C.4.5) statt eines Fehlers (D 11.10).
+    bool wdsf = false;
+    // Breitensport (Anhang 8 I.1): nicht nach der TSO; statt ihrer Fehler neutrale Hinweise.
+    bool breitensport = false;
     std::vector<WrEintrag> wertungsrichter;
     std::vector<std::string> vereineDerStarter;
     std::vector<std::string> personenAktivAmTag; // Personenschlüssel aller Tanzenden des Tages (11.10)
@@ -148,7 +153,9 @@ inline constexpr int kMindestWertungsrichter = 3;
 // Turnierbericht (C 16.3.2). `regeln` für Fundstellen und Zuständigkeiten.
 std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int anzahlVorher, int ausgefallen,
                                                        int sollAnzahl,
-                                                       const Regelwerk &regeln);
+                                                       const Regelwerk &regeln,
+                                                       const std::vector<int> &zulaessig = {}, bool genehmigungMoeglich = true,
+                                                       bool breitensport = false);
 
 // F2 (Nutzerentscheidung 2026-12-19 „Regelkonform umstellen“): Darf ein
 // Ersatzwertungsrichter eingesetzt werden?
@@ -169,12 +176,16 @@ struct Ersatzpruefung {
 Ersatzpruefung pruefeWertungsrichterErsatz(bool turnierBegonnen, bool chairpersonBenannt,
                                            const Regelwerk &regeln);
 
-// F1 (D 8.1, D 8.1.8): Bewertung der Zahl der Wertungsrichter für die
-// Turnierform. `zulaessig` = Zahlen ohne Genehmigung (Regeldatei), leer =
-// nicht hinterlegt (keine Aussage). GenehmigungNoetig nur, wenn weniger
-// eingesetzt sind als die größte zulässige Zahl und die Turnierform eine
-// Genehmigung nach D 8.1.8 kennt (8.1.3 bis 8.1.5).
-enum class WrZahl { InOrdnung, GenehmigungNoetig };
+// F1 (D 8.1): Bewertung der Zahl der Wertungsrichter für die Turnierform.
+// `zulaessig` = Zahlen ohne Genehmigung (Regeldatei), leer = nicht hinterlegt
+// (keine Aussage, ebenso bei WDSF und unter drei).
+// - Ungerade geregelt: weniger als die größte zulässige Zahl nur mit
+//   Genehmigung nach D 8.1.8. Kennt die Turnierform keine (8.1.1, 8.1.2: DM,
+//   Deutschland-Cup, Rangliste), ist weniger unzulässig. Mehr regelt D 8.1.7
+//   (Hinweis aus pruefeWertungsgericht).
+// - Gerade geregelt (alle zulässigen Zahlen gerade: Formation, D 8.1.9): eine
+//   ungerade Zahl ist unzulässig, jede andere gerade braucht eine Genehmigung.
+enum class WrZahl { InOrdnung, GenehmigungNoetig, Unzulaessig };
 struct WrZahlPruefung {
     WrZahl status = WrZahl::InOrdnung;
     std::string text;
@@ -183,6 +194,8 @@ WrZahlPruefung pruefeWertungsrichterzahl(int anzahl, const std::vector<int> &zul
                                          bool genehmigungMoeglich,
                                          const std::string &turnierformName,
                                          const Regelwerk &regeln);
+// Fundstelle der Genehmigung: D 8.1.8, bei gerade geregelter Zahl D 8.1.9.
+std::string genehmigungsFundstelle(const Regelwerk &regeln, bool geradeGeregelt);
 
 // Prüft, ob in einer Runde alle Wertungen die Spaltenzahl des Wertungsgerichts
 // haben. Leer = in Ordnung.

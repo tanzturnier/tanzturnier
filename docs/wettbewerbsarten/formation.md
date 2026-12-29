@@ -150,6 +150,7 @@ Abschnitte 1 bis 9 sind die Analyse, 10 und 11 die Umsetzung. Alles, was die Que
 - alle anderen Formationsturniere: 6
 - Abweichung nur mit Genehmigung (LTV-Sportwart oder Chairperson), und nur zu einer anderen **geraden** Zahl
 - Gerade Zahl, weil die WR in zwei gleich große Gruppen geteilt werden (siehe unten)
+- Im Programm (`pruefeWertungsrichterzahl`): ungerade sperrt den Start, eine andere gerade Zahl (auch eine größere), bis die Genehmigung bestätigt ist. Beides gilt bis zum Check-in, solange nichts gewertet ist; danach bleibt ein roter Hinweis. Eine ältere Genehmigung für eine ungerade Zahl befreit nicht: Schon die Einteilung in zwei gleich große Gruppen wäre damit nicht möglich
 
 ### Zwei WR-Gruppen (18.1, 18.4)
 - „Untere“ WR: Wertungskriterien 1 (Technical Quality, TQ) und 2 (Movement to Music, MM)

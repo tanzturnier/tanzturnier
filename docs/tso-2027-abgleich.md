@@ -92,7 +92,8 @@ Spalten: Fundstelle (Seite) | Was die Regel verlangt | Was das Programm heute tu
 | D 8.1.3.2–8.1.3.4 (S. 28) | 7 oder 5 WR: GM, RM, LM | JSON min 5/soll 7; Doku zitiert „8.1.3.3 bis 8.1.3.5“ | stimmt | Fundstellen → 8.1.3.2–8.1.3.4 |
 | D 8.1.4 (S. 28) | 5 WR: IT (mind. 2 ausländische), **OT**, Einladungsturniere mit internationaler Beteiligung | JSON OT min 3/soll 5, IT 5; „Einladung mit int. Beteiligung“ fehlt als Form | stimmt / fehlt (Form) | Turnierform „Einladungsturnier mit internationaler Beteiligung“ (5 WR, II. Ordnung) ergänzen |
 | D 8.1.5 (S. 28) | 5 oder 3 WR: Einzeltanzwettbewerbe, Einladungsturniere | JSON ET/EL min 3/soll 5 | stimmt | – |
-| D 8.1.7, 8.1.8 (S. 28) | Gleicher Tag: alle WR werten (höhere Zahl zählt); andere ungerade Zahl für 8.1.3–8.1.5 nur mit Genehmigung von LTV-Sportwart oder Chairperson | `pruefeWertungsgericht` (Warnung, `abweichungGenehmigt`) | stimmt | – |
+| D 8.1.7, 8.1.8 (S. 28) | Gleicher Tag: alle WR werten (höhere Zahl zählt); andere ungerade Zahl für 8.1.3–8.1.5 nur mit Genehmigung von LTV-Sportwart oder Chairperson | `pruefeWertungsrichterzahl` (Sperre bis zur Genehmigung, `abweichungGenehmigt`, `genehmigteZahl`; bei 8.1.1 und 8.1.2 ganz), mehr: Hinweis | stimmt | – |
+| D 8.1.9 | Formation und Solo-Formation: 10, 8 oder 6 WR, andere gerade Zahl nur mit Genehmigung (`wettbewerbsarten/formation.md`) | `pruefeWertungsrichterzahl` | stimmt | – |
 | D 8.2 (S. 28) | Bei mehreren Turnieren dürfen WR getauscht werden, **nicht während des Turniers** | WR-Ausfall-Dialog, Ersatz und Tausch ab nächster Runde möglich, mit Hinweis auf D 8.2 (F2) | weicht ab | siehe Abschnitt c, F2 |
 | D 8.3.3 (S. 29) | Ab 5 WR genau einmal zwei WR eines Vereins, wenn kein Starter des Vereins dabei ist | `pruefeWertungsgericht` | stimmt | – |
 | D 11.8 (S. 30) | Verwarnung eines WR im Turnierbericht | Bericht (Abnahme Z. 44) | stimmt | – |

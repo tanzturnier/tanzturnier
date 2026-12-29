@@ -4700,6 +4700,7 @@ void formationTestlauf(const Veranstaltung &vorlage)
         x.meldungen.clear();
         x.runden.clear();
         x.ablauf = {};
+        x.rollen.chairmanId = x.rollen.turnierleiterId; // bei der WDSF Pflicht
         x.wettbewerbsart = "Formation";
         x.turnierform = "WDSF WM";
         x.zulassung = "WDSF";

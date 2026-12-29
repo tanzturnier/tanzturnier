@@ -13,6 +13,7 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -183,12 +184,22 @@ struct Ablaufkontext {
     Abschlussangaben abschluss;
 };
 
-// F1 (D 8.1, D 8.1.8): Zahl der Wertungsrichter des Turniers gegen die
+// F1 (D 8.1, D 8.1.8, D 8.1.9): Zahl der Wertungsrichter des Turniers gegen die
 // Regeldaten der Turnierform (wertungsrichterZulaessig). GenehmigungNoetig
-// sperrt den Start, bis die Genehmigung bestätigt ist.
+// sperrt den Start, bis die Genehmigung bestätigt ist, Unzulaessig ganz.
 WrZahlPruefung wertungsrichterzahlImTurnier(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
-// Genehmigung nach D 8.1.8 bestätigt: Haken gesetzt und „wer/wann“ ausgefüllt.
+// Genehmigung bestätigt: Haken gesetzt, „wer/wann“ ausgefüllt und für die heutige Zahl der
+// Wertungsrichter erteilt. Ältere Dateien nennen keine Zahl; dort ließ sich nur eine ungerade
+// genehmigen.
 bool genehmigungWrZahlBestaetigt(const Turnier &t);
+// Wo die Regel zur Genehmigung steht: TSO D 8.1.8, bei Formationen D 8.1.9.
+std::string genehmigungsFundstelle(const Turnier &t, const Regelwerk &regeln);
+// Eine unzulässige oder nicht genehmigte Zahl sperrt in Prüfung und Check-in, solange nichts gewertet ist: Bis dahin
+// lässt sich das Wertungsgericht noch ändern. Danach steht sie nur noch als Fehler daneben, damit kein Turnier hängen bleibt.
+bool wrZahlGeduldet(const Turnier &t);
+// Vermerk „Wertungsgericht“, wenn die erste Runde trotzdem mit einer solchen, einer geraden Zahl (Einzel) oder unter der
+// Mindestzahl der WDSF gewertet ist; beim Auswerten der ersten Runde, einmal je Wortlaut.
+void vermerkeAbweichendeWrZahl(const Veranstaltung &v, Turnier &t, const Ablaufkontext &k, const std::string &jetzt);
 // Bestätigt bzw. widerruft die Genehmigung mit Vermerk „Wertungsgericht“.
 void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,
                                  const Regelwerk &regeln);
@@ -258,7 +269,7 @@ enum class Startthema {
     Meldungen,
     Startnummern,
     Wertungsgericht,
-    Genehmigung,     // Zahl der Wertungsrichter nach D 8.1.8, bestätigt im Turnierfenster
+    Genehmigung,     // Zahl der Wertungsrichter nach D 8.1.8/8.1.9, bestätigt im Turnierfenster
     Anwesenheit,     // Wertungsrichter-Check-in, erst am Turniertag
     Turnierleitung,
     Kombination,
@@ -270,13 +281,15 @@ struct Starthindernis {
     Hindernisart art = Hindernisart::Blockiert;
     std::string text;
 };
+// Nur die Zahl der Wertungsrichter: zu wenige, unzulässig oder ohne bestätigte Genehmigung (Thema Genehmigung).
+std::optional<Starthindernis> wrZahlHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 // Hinweise der Prüfung vor dem Start (schrittHinweise im Schritt Prüfung) mit Thema und Schwere.
 struct Starthinweis {
     Startthema thema = Startthema::Turnierdaten;
     Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Warnung;
     std::string text;
-    bool wrZahl = false; // gerade oder zu kleine Zahl von Wertungsrichtern
+    bool wrZahl = false; // andere Zahl von Wertungsrichtern als vorgesehen
 };
 std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 
@@ -288,7 +301,7 @@ std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablau
 std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
                                          const std::string &jetzt);
 // Auffälligkeiten beim Start des Turniers, die groß über dem Schritt stehen
-// (Schritte Prüfung und Check-in; sonst leer). Keine Sperre: der Turnierleiter
+// (Schritte Prüfung und Check-in, dazu vor der ersten Runde die Zahl der Wertungsrichter; sonst leer). Keine Sperre: der Turnierleiter
 // entscheidet. Fehler = Regelverstoß im Wertungsgericht (z. B. zwei aus einem
 // Verein, TSO D 8.3.3) oder fehlende Wertungsrichter; Warnung = am Turniertag
 // ist noch gar kein Wertungsrichter eingecheckt. Was schon als Blocker

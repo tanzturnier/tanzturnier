@@ -635,7 +635,8 @@ void PersonalplanSeite::fuelleBesetzung()
             }
         }
         // Lücken stehen da, wo jemand hingehört; ein Klick zeigt gleich, wer passt.
-        const int soll = r == Planrolle::Wertungsrichter ? besetzungssoll(*m_k.v, *t) : r == Planrolle::Turnierleiter || r == Planrolle::Beisitzer ? 1 : 0;
+        const bool leitung = verbandDesTurniers(*t) == Verband::WDSF ? r == Planrolle::Chairperson : r == Planrolle::Turnierleiter || r == Planrolle::Beisitzer;
+        const int soll = r == Planrolle::Wertungsrichter ? besetzungssoll(*m_k.v, *t) : leitung ? 1 : 0;
         if (const int fehlt = soll - static_cast<int>(ids.size()); fehlt > 0) {
             auto *x = new QTreeWidgetItem(m_besetzung, {r == Planrolle::Wertungsrichter ? tr("%1: noch %2 gesucht").arg(m_rolle->itemText(i)).arg(fehlt)
                                                                                        : tr("%1: noch offen").arg(m_rolle->itemText(i))});

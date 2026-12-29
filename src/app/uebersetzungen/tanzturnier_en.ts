@@ -5123,10 +5123,6 @@ Chairperson’s password:</translation>
         <translation>Decisions of the competition management without a reason in the competition report</translation>
     </message>
     <message>
-        <source>Turnierleiter nicht benannt</source>
-        <translation>Tournament Director not named</translation>
-    </message>
-    <message>
         <source>Disqualifikation(en) ohne Begründung</source>
         <translation>disqualification(s) without a reason</translation>
     </message>
@@ -5165,10 +5161,6 @@ Chairperson’s password:</translation>
     <message>
         <source>%1: Qualifizierte nicht schriftlich bekanntgegeben</source>
         <translation>%1: qualified couples not announced in writing</translation>
-    </message>
-    <message>
-        <source>Beisitzer nicht benannt</source>
-        <translation>Assessor not named</translation>
     </message>
     <message>
         <source>Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens %2): Weiterwerten mit den übrigen ist gesperrt</source>
@@ -6665,6 +6657,82 @@ Chairperson’s password:</translation>
     <message>
         <source>Kommt bei diesem Turnier nicht vor.</source>
         <translation>Does not occur in this competition.</translation>
+    </message>
+    <message>
+        <source>Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7</source>
+        <translation>More adjudicators (%1) than planned (%2); allowed only under D 8.1.7</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 tanzt am selben Tag selbst: Befangenheit prüfen (WDSF Competition Rules C.4.5)</source>
+        <translation>Adjudicator %1 is competing on the same day: check for a conflict of interest (WDSF Competition Rules C.4.5)</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2, eine ungerade Zahl ist nicht zulässig (%3).</source>
+        <translation>%1: planned are %2; an odd number is not permitted (%3).</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2 (%3). Eine Genehmigung für weniger gibt es bei dieser Turnierform nicht.</source>
+        <translation>%1: planned are %2 (%3). Fewer cannot be approved for this type of competition.</translation>
+    </message>
+    <message>
+        <source>%1 Das geht mit „Zurück“ in der Prüfung vor dem Start.</source>
+        <translation>%1 Use “Back” to do this in the check before the start.</translation>
+    </message>
+    <message>
+        <source>Ohne Genehmigung mit abweichender Zahl gewertet. %1</source>
+        <translation>Judged with a different number without approval. %1</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2. Eine andere gerade Zahl ist nur mit Genehmigung des LTV-Sportwarts oder der Chairperson zulässig (%3).</source>
+        <translation>%1: planned are %2. A different even number is permitted only with the approval of the sports officer of the regional association or the Chairperson (%3).</translation>
+    </message>
+    <message>
+        <source>Mehr Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).</source>
+        <translation>More adjudicators than planned: confirm the approval under %1 (by whom, when).</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 tanzt am selben Tag selbst.</source>
+        <translation>Adjudicator %1 is competing on the same day.</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter aus %2.</source>
+        <translation>%1 adjudicators from %2.</translation>
+    </message>
+    <message>
+        <source>Chairperson nicht benannt</source>
+        <translation>Chairperson not named</translation>
+    </message>
+    <message>
+        <source>Chairperson benannt</source>
+        <translation>Chairperson named</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter, Tänze und Chairperson sind festgelegt</source>
+        <translation>Adjudicators, dances and Chairperson are set</translation>
+    </message>
+    <message>
+        <source>Keine passende Lizenz; im Breitensport nur empfohlen</source>
+        <translation>No suitable licence; only recommended for recreational competitions</translation>
+    </message>
+    <message>
+        <source>Tanzt am selben Tag selbst</source>
+        <translation>Is competing on the same day</translation>
+    </message>
+    <message>
+        <source>Aus dem Verein %1 wertet schon jemand</source>
+        <translation>Someone from club %1 is already adjudicating</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren keine Chairperson.</source>
+        <translation>No Chairperson in %1 of %2 competitions.</translation>
+    </message>
+    <message>
+        <source>Erste Runde mit abweichender Zahl gewertet. %1</source>
+        <translation>First round judged with a different number. %1</translation>
+    </message>
+    <message>
+        <source>Nur %1 Wertungsrichter; „%2“ ist mit absoluter Wertung und mindestens %3 vorgesehen.</source>
+        <translation>Only %1 adjudicators; “%2” is meant to use absolute judging with at least %3.</translation>
     </message>
 </context>
 <context>
@@ -11247,6 +11315,26 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Turnier gesamt</source>
         <translation>Whole competition</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Genehmigt durch, am:</source>
+        <translation>Approved by, on:</translation>
+    </message>
+    <message>
+        <source>Die bisherige Genehmigung (%1) gilt nur für %2 Wertungsrichter.</source>
+        <translation>The existing approval (%1) is valid only for %2 adjudicators.</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1: Mit dieser Zahl dürfte das Turnier nicht beginnen (%2)</source>
+        <translation>After that only %1 remain: the competition could not start with this number (%2)</translation>
+    </message>
+    <message>
+        <source>Abweichende Zahl von %1 Wertungsrichtern genehmigt (%2)</source>
+        <translation>Different number of %1 adjudicators approved (%2)</translation>
     </message>
     <message>
         <source>Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: bitte vergleichen, zu ändern unter „Solotänze …“.</source>

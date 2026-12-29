@@ -708,6 +708,7 @@ struct Turnierablauf {
     std::string turnierrang;      // "I", "II" oder leer = aus dem Regelwerk nach Turnierform
     bool abweichungGenehmigt = false; // D 8.1.8: abweichende WR-Zahl genehmigt
     std::string genehmigungDurch;     // D 8.1.8: wer hat wann genehmigt (Freitext)
+    int genehmigteZahl = 0;           // für so viele Wertungsrichter; 0 = Datei von vor dem 29.12.2026
     // D 7.2 verlangt Unterschriften nur bei papierhafter Durchführung. Vorgabe: Unterlagen
     // gehen in die ESV, Turnierleiter und Beisitzer signieren dort digital.
     bool papierhaft = false;

@@ -9,6 +9,7 @@
 #pragma once
 
 #include "eingabetabelle.h"
+#include "kern/personalplan.h"
 #include "kern/ablauf.h"
 #include "seiten.h"
 
@@ -433,7 +434,7 @@ private:
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
     void nachmeldeDialog();
-    void rolleGewaehlt(bool beisitzer);
+    void rolleGewaehlt(Planrolle rolle);
 
     bool m_zettelGeaendert = false;    // seit der Zettel offen ist
     bool m_abweichungGemeldet = false; // Meldung steht, bis alle Tänze stimmen
@@ -500,7 +501,8 @@ private:
     int m_planposition = 0; // Block im Zeitplan, zu dem die drei gehören
     // Prüfung
     QLabel *m_pruefInfo;
-    QComboBox *m_tl, *m_beisitzer;
+    QComboBox *m_tl, *m_beisitzer, *m_chair;
+    QFormLayout *m_pruefForm = nullptr;
     QGroupBox *m_genehmigungBox;
     QLabel *m_genehmigungText;
     QLineEdit *m_genehmigungDurch;

@@ -75,6 +75,10 @@ Die Lizenzen kommen aus dem Abruf bei der ESV (je Person gespeichert) oder aus d
 örtlichen Bestand des Lizenzjahrs, bei Wertungsrichtern auch aus dem Export des
 ZWE-Portals (`schnittstelle-esv.md` 9.9). Fehlt alles, steht „?“, nie „✓“.
 
+Bei Breitensportwettbewerben ist die Lizenz nur empfohlen (Anhang 8 I.2.2): Fehlt sie,
+steht „?“, ebenso bei zwei Wertungsrichtern eines Vereins und bei jemandem, der selbst
+tanzt. Bei WDSF-Turnieren gilt die Leitung als besetzt, wenn die Chairperson benannt ist.
+
 Bei WDSF-Turnieren zählt die WDSF-Lizenz: der an der Person gespeicherte Abruf
 (höchstens sieben Tage alt) oder der heruntergeladene Bestand, je nachdem, was neuer ist.
 

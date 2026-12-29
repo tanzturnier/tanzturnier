@@ -688,6 +688,15 @@ private:
             return QJsonObject{};
         };
         m_befehle["angebot"] = [this](const QJsonObject &) { return QJsonObject{{"angebot", liste(m_angebot)}}; };
+        // Kasten „Genehmigung“ in der Prüfung vor dem Start: ausfüllen und bestätigen, soweit er zu sehen ist.
+        ablauf(QStringLiteral("genehmigung"), [](AblaufSeite &a, const QJsonObject &o) {
+            auto *kasten = a.findChild<QWidget *>(QStringLiteral("genehmigungWrZahl"));
+            if (!kasten || !kasten->isVisibleTo(&a))
+                return false;
+            kasten->findChild<QLineEdit *>()->setText(o["durch"].toString());
+            kasten->findChild<QPushButton *>()->click();
+            return true;
+        });
         ablauf(QStringLiteral("alleAnwesend"), [](AblaufSeite &a, const QJsonObject &) { a.alleAnwesend(); return true; });
         ablauf(QStringLiteral("anwesenheit"), [](AblaufSeite &a, const QJsonObject &o) {
             const QString w = o["wert"].toString();

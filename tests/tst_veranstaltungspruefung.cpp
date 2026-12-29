@@ -434,9 +434,26 @@ private slots:
     {
         Veranstaltung v = sauber();
         v.turniere[0].turnierform = "RLT";
-        const auto rlt = pruefeVeranstaltung(v);
-        const auto *b = befund(rlt, "mindestens 7");
-        QVERIFY2(b && b->schwere == F && zahl(rlt, "nur mit Genehmigung") == 0, qPrintable(alle(rlt)));
+        // Ein Befund zur Zahl, nicht zwei; ebenso bei einer geraden Zahl.
+        const auto zurZahl = [](const Veranstaltungspruefung &e) { return zahl(e, "vorgesehen") + zahl(e, "erade Zahl von"); };
+        for (const auto &ids : {std::vector<int>{1, 2, 3, 4, 5}, std::vector<int>{1, 2, 3, 4, 5, 6}}) {
+            v.turniere[0].wertungsrichterIds = ids;
+            const auto rlt = pruefeVeranstaltung(v);
+            const auto *x = befund(rlt, "vorgesehen sind 7");
+            QVERIFY2(x && x->schwere == F && x->stelle == Pruefstelle::Wertungsrichter && zurZahl(rlt) == 1, qPrintable(alle(rlt)));
+        }
+        // Formation: ungerade unzulässig, vier nur mit Genehmigung.
+        v = sauber();
+        Turnier liga = turnier(v, 3, "Formation", StarterArt::Team);
+        liga.turnierform = "LT";
+        v.turniere = {liga};
+        auto formation = pruefeVeranstaltung(v);
+        const auto *b = befund(formation, "ungerade Zahl ist nicht zulässig");
+        QVERIFY2(b && b->schwere == F && zurZahl(formation) == 1, qPrintable(alle(formation)));
+        v.turniere[0].wertungsrichterIds = {1, 2, 3, 4};
+        formation = pruefeVeranstaltung(v);
+        b = befund(formation, "D 8.1.9");
+        QVERIFY2(b && b->schwere == F && b->stelle == Pruefstelle::Turnierfenster && zurZahl(formation) == 1, qPrintable(alle(formation)));
 
         v = sauber();
         v.regelwerk.wdsf = "2027";
@@ -447,7 +464,9 @@ private slots:
         t.startklasse.clear();
         const auto wm = pruefeVeranstaltung(v);
         b = befund(wm, "mindestens 7");
-        QVERIFY2(b && b->schwere == F && befund(wm, "Keine Chairperson benannt."), qPrintable(alle(wm)));
+        QVERIFY2(b && b->schwere == F && zahl(wm, "Nur 5 Wertungsrichter") == 1, qPrintable(alle(wm)));
+        b = befund(wm, "Keine Chairperson benannt.");
+        QVERIFY2(b && b->schwere == F && zahl(wm, "Kein Turnierleiter") == 0 && zahl(wm, "Kein Beisitzer") == 0, qPrintable(alle(wm)));
         QVERIFY(!wm.bereich(Pruefbereich::Gericht).nichtGeprueft.empty()); // Länder
         t.rollen.chairmanId = 3;
         t.rollen.protokollIds = {3};
@@ -538,7 +557,8 @@ private slots:
         v.wertungsrichter[1].verein.name = v.wertungsrichter[2].verein.name = v.wertungsrichter[3].verein.name;
         v.turniere.pop_back();
         const auto e = pruefeVeranstaltung(v);
-        QVERIFY2(e.fehler() == 0 && zahl(e, "D 8.3.3") > 0, qPrintable(alle(e)));
+        QVERIFY2(e.fehler() == 0 && zahl(e, "TSO") == 0, qPrintable(alle(e)));
+        QVERIFY2(zahl(e, "3 Wertungsrichter aus") == 1 && zahl(e, "wertet schon jemand") == 0 && zahl(e, "im Breitensport nur empfohlen") == 1, qPrintable(alle(e)));
     }
 
     void unzulaessigKombiniert()

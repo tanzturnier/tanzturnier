@@ -121,6 +121,8 @@ QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &
 {
     QStringList u{tx("Turnierleiter: ") + person(v, t.rollen.turnierleiterId)};
     if (verbandDesTurniers(t) == Verband::WDSF) {
+        if (!t.rollen.turnierleiterId)
+            u.clear(); // dort freiwillig
         u << tx("Chairperson: ") + person(v, t.rollen.chairmanId);
         if (t.rollen.beisitzerIds.empty())
             return u; // international ist kein Beisitzer vorgesehen
