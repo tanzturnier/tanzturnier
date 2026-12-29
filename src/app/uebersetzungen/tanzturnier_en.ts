@@ -12141,10 +12141,6 @@ The file %3 can be restored from the bin.</translation>
         <translation>ESV access missing</translation>
     </message>
     <message>
-        <source>Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
-        <translation>Imported: %1 competitions, %2 couples with %3 entries, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
-    </message>
-    <message>
         <source>Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
         <translation>Imported: %1 competitions, %2 entries with %3 registrations, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
     </message>
@@ -12201,6 +12197,26 @@ Eine mehrtägige Veranstaltung gehört in eine gemeinsame Datei, sonst gehen Sta
         <translation>Another event is already recorded for the day before or after: %1.
 
 An event lasting several days belongs in one file, otherwise start book data does not carry over from one day to the next.</translation>
+    </message>
+    <message>
+        <source>Speichere die Veranstaltung …</source>
+        <translation>Saving the event …</translation>
+    </message>
+    <message>
+        <source>Lese die Liste der Veranstaltungen …</source>
+        <translation>Reading the list of events …</translation>
+    </message>
+    <message>
+        <source>%1 Turniere, %2 Starter, %3 Meldungen.</source>
+        <translation>%1 competitions, %2 competitors, %3 entries.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter: %1.</source>
+        <translation>Adjudicators: %1.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter nennt die ESV noch keine.</source>
+        <translation>The ESV does not list any adjudicators yet.</translation>
     </message>
 </context>
 <context>
@@ -14597,10 +14613,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Meldestand der ESV: %1.</source>
         <translation>ESV entry status: %1.</translation>
     </message>
-    <message>
-        <source>Lade die Startliste von der ESV …</source>
-        <translation>Loading the start list from the ESV …</translation>
-    </message>
 </context>
 <context>
     <name>tz::EsvVeranstaltungDialog</name>
@@ -14678,14 +14690,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Der Meldestand ist bei der ESV noch nicht final.</source>
         <translation>The entries are not yet final at the ESV.</translation>
     </message>
-    <message>
-        <source>Lade die Veranstaltungen von der ESV …</source>
-        <translation>Loading events from the ESV …</translation>
-    </message>
-    <message>
-        <source>Lade Turniere und Startliste …</source>
-        <translation>Loading competitions and start list …</translation>
-    </message>
 </context>
 <context>
     <name>tz::EsvVeranstaltungslader</name>
@@ -14724,62 +14728,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Chairperson</source>
         <translation>Chairperson</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
-        <translation>Adjudicator %1: the ESV gives only the number; please add the name.</translation>
-    </message>
-    <message>
-        <source>%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
-        <translation>%1 %2: the ESV gives only the number; please add the name.</translation>
-    </message>
-    <message>
-        <source>Bemerkung der ESV zur Veranstaltung: %1</source>
-        <translation>ESV remark on the event: %1</translation>
-    </message>
-    <message>
-        <source>%1 nicht übernommen: %2</source>
-        <translation>%1 not imported: %2</translation>
-    </message>
-    <message>
-        <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
-        <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
-    </message>
-    <message>
-        <source>%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).</source>
-        <translation>%1: The ESV does not name the dance. Please choose it in the competition details (number under the rules: %2).</translation>
-    </message>
-    <message>
-        <source>%1: Die Tänze der Klasse ließen sich nicht bestimmen, bitte prüfen.</source>
-        <translation>%1: the dances of the class could not be determined, please check.</translation>
-    </message>
-    <message>
-        <source>%1: Startgebühr laut ESV „%2“, bitte von Hand eintragen.</source>
-        <translation>%1: entry fee according to the ESV “%2”, please enter by hand.</translation>
-    </message>
-    <message>
-        <source>%1: Bemerkung der ESV: %2</source>
-        <translation>%1: ESV remark: %2</translation>
-    </message>
-    <message>
-        <source>WDSF-Turniere mit ihrer Nummer bei der WDSF übernommen: %1. Als Nächstes „WDSF aktualisieren“ wählen; Starter und Offizielle, die schon aus der ESV da sind, werden dabei ergänzt und nicht doppelt angelegt.</source>
-        <translation>WDSF competitions taken over with their WDSF number: %1. Next choose “Update WDSF”; starters and officials already loaded from the ESV are completed and not created twice.</translation>
-    </message>
-    <message>
-        <source>Solo und Synchro Duo Standard/Latein (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt diese Wettbewerbsarten nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
-        <translation>Solo and Synchro Duo Standard/Latin (%1): competition, competitors and entries have been created. The selected rules do not include these event types; to run them, please choose TSO 2027.</translation>
-    </message>
-    <message>
-        <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
-        <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
-    </message>
-    <message>
-        <source>Die Turniermeldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
-        <translation>Entries have not yet opened at the ESV; the start list is empty or incomplete.</translation>
-    </message>
-    <message>
-        <source>Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.</source>
-        <translation>The ESV entries are not yet final. The final state is available on the day before the competition at the earliest.</translation>
     </message>
     <message>
         <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
@@ -14876,6 +14824,126 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>%1: Die ESV führt Startkarte Version %2, geprüft ist Version %3. Sie gilt weiter, bis unter „Aufstellungen …“ die neue als geprüft bestätigt ist.</source>
         <translation>%1: ESV has start card version %2, version %3 has been checked. It remains in force until the new one is confirmed as checked under “Line-ups …”.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1</source>
+        <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>Anzahl nach dem Regelwerk: %1</source>
+        <translation>number according to the rules: %1</translation>
+    </message>
+    <message>
+        <source>%1 zu %2</source>
+        <translation>%1 in %2</translation>
+    </message>
+    <message>
+        <source>%1 Turniere</source>
+        <translation>%1 competitions</translation>
+    </message>
+    <message>
+        <source>Nicht übernommen: %1.</source>
+        <translation>Not imported: %1.</translation>
+    </message>
+    <message>
+        <source>Wegen Startsperre nicht übernommen: %1.</source>
+        <translation>Not imported because of a suspension: %1.</translation>
+    </message>
+    <message>
+        <source>%1 Meldungen</source>
+        <translation>%1 entries</translation>
+    </message>
+    <message>
+        <source>Von der ESV ohne Namen geliefert und nicht übernommen: %1.</source>
+        <translation>Supplied by the ESV without names and not imported: %1.</translation>
+    </message>
+    <message>
+        <source>%1 Starter</source>
+        <translation>%1 competitors</translation>
+    </message>
+    <message>
+        <source>Andere Startnummer als bei der ESV, weil die Nummer schon vergeben ist: %1 Starter.</source>
+        <translation>Start number differs from the ESV because the number is already taken: %1 competitors.</translation>
+    </message>
+    <message>
+        <source>WDSF: %1. „WDSF aktualisieren“ unten in der Statusleiste holt Offizielle und Startlisten dazu.</source>
+        <translation>WDSF: %1. “Update WDSF” at the bottom in the status bar adds officials and start lists.</translation>
+    </message>
+    <message>
+        <source>Solo und Synchro Duo der WDSF: %1. Bitte Wettbewerbsart und Tänze in den Turnierdaten wählen.</source>
+        <translation>WDSF Solo and Synchro Duo: %1. Please select the competition type and dances in the competition details.</translation>
+    </message>
+    <message>
+        <source>Solo und Synchro Duo: %1. Das gewählte Regelwerk führt sie nicht; bitte die TSO 2027 wählen und die Tänze prüfen.</source>
+        <translation>Solo and Synchro Duo: %1. The selected rules do not include them; please select TSO 2027 and check the dances.</translation>
+    </message>
+    <message>
+        <source>JMC: %1. Das gewählte Regelwerk führt JMC nicht; bitte die TSO 2027 wählen.</source>
+        <translation>JMC: %1. The selected rules do not include JMC; please select TSO 2027.</translation>
+    </message>
+    <message>
+        <source>Liga oder Staffel in den Turnierdaten wählen, das Regelwerk führt die der ESV so nicht: %1.</source>
+        <translation>Select the league or division in the competition details; the rules do not include the one given by the ESV: %1.</translation>
+    </message>
+    <message>
+        <source>Die ESV nennt den Tanz nicht, bitte in den Turnierdaten wählen: %1.</source>
+        <translation>The ESV does not name the dance; please select it in the competition details: %1.</translation>
+    </message>
+    <message>
+        <source>Tänze in den Turnierdaten prüfen, eingetragen sind alle der Turnierart: %1.</source>
+        <translation>Check the dances in the competition details; all dances of the discipline are entered: %1.</translation>
+    </message>
+    <message>
+        <source>Startgebühr von Hand eintragen, die ESV nennt sie nur als Text: %1.</source>
+        <translation>Enter the entry fee by hand; the ESV gives it only as text: %1.</translation>
+    </message>
+    <message>
+        <source>Namen nachtragen, die ESV nennt nur die Nummer: %1.</source>
+        <translation>Add the names; the ESV gives only the number: %1.</translation>
+    </message>
+    <message>
+        <source>%1 Offizielle</source>
+        <translation>%1 officials</translation>
+    </message>
+    <message>
+        <source>Bemerkung der ESV: %1</source>
+        <translation>Note from the ESV: %1</translation>
+    </message>
+    <message>
+        <source>Die ESV hat eine längere Bemerkung zur Veranstaltung, siehe Einzelheiten.</source>
+        <translation>The ESV has a longer note on the event, see details.</translation>
+    </message>
+    <message>
+        <source>Bemerkungen der ESV zu %1, siehe Einzelheiten.</source>
+        <translation>Notes from the ESV on %1, see details.</translation>
+    </message>
+    <message>
+        <source>Die Meldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
+        <translation>Entries have not opened at the ESV yet; the start list is empty or incomplete.</translation>
+    </message>
+    <message>
+        <source>Der Meldestand ist noch nicht final. Den finalen gibt es frühestens am Tag vor dem Turnier.</source>
+        <translation>The entries are not yet final. The final list is available on the day before the competition at the earliest.</translation>
+    </message>
+    <message>
+        <source>Lade die Veranstaltungen von der ESV …</source>
+        <translation>Loading events from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Turniere von der ESV …</source>
+        <translation>Loading competitions from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Startliste von der ESV …</source>
+        <translation>Loading the start list from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Lizenzträger von der ESV …</source>
+        <translation>Loading licence holders from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Starterliste „%1“ für Nachmeldungen …</source>
+        <translation>Loading the list of competitors “%1” for late entries …</translation>
     </message>
 </context>
 <context>
@@ -16296,6 +16364,14 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und WR-Panels erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Entry fees for several competitions at once: Competition → Set entry fees.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Lese die Veranstaltung …</source>
+        <translation>Reading the event …</translation>
+    </message>
+    <message>
+        <source>Baue die Seiten der Veranstaltung auf …</source>
+        <translation>Building the pages of the event …</translation>
     </message>
 </context>
 <context>
@@ -29240,10 +29316,6 @@ Import the WDSF data anyway?</translation>
         <translation>Fetching …</translation>
     </message>
     <message>
-        <source>Hinweise (%1):</source>
-        <translation>Notes (%1):</translation>
-    </message>
-    <message>
         <source>Ergebnisse: keine Runde übernommen.</source>
         <translation>Results: no round imported.</translation>
     </message>
@@ -29297,6 +29369,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>WDSF: Offizielle herunterladen</source>
         <translation>WDSF: download officials</translation>
+    </message>
+    <message>
+        <source>Ergebnisse: Die WDSF führt noch keine.</source>
+        <translation>Results: The WDSF does not have any yet.</translation>
     </message>
 </context>
 <context>
@@ -29465,10 +29541,6 @@ Download from the WDSF anyway?</translation>
             <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
             <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Die WDSF führt zu diesem Wettbewerb noch keine Ergebnisse.</source>
-        <translation>The WDSF has no results for this competition yet.</translation>
     </message>
     <message>
         <source>%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.</source>

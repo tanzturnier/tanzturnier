@@ -9,8 +9,10 @@
 #include <QDateTime>
 #include <QWidget>
 
+class QFrame;
 class QLabel;
 class QComboBox;
+class QProgressBar;
 class QPushButton;
 class QStackedWidget;
 class QTableWidget;
@@ -66,6 +68,14 @@ public:
     void markiereNetz(const QString &schluessel);
     // Öffnen (Doppelklick/Enter/Knopf): lokal -> oeffnen, Netz -> netzOeffnen.
     void oeffnenGewaehlt();
+    // Fortschritt beim Anlegen und Öffnen, über der Liste. Beides rechnet im Thread der Oberfläche, deshalb
+    // rückt der Balken je Schritt vor und läuft nicht von selbst. beginneFortschritt() während eines laufenden
+    // Fortschritts ändert nichts: Anlegen mit anschließendem Öffnen ist ein Balken.
+    void beginneFortschritt(int schritte);
+    void naechsterSchritt(const QString &text); // zeichnet sofort; ohne beginneFortschritt() ohne Wirkung
+    void verbergeFortschritt();                 // solange eine Meldung offen ist; der Stand bleibt
+    void beendeFortschritt();
+    QFrame *fortschrittsfeld() const { return m_fortschrittsfeld; }
     QPushButton *knopfDuplizieren() const { return m_duplizieren; }
     QPushButton *knopfLoeschen() const { return m_loeschen; }
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
@@ -109,6 +119,9 @@ private:
     QList<AuswahlNetzeintrag> m_netz;
     QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo, *m_zugang;
     QComboBox *m_sprache;
+    QFrame *m_fortschrittsfeld;
+    QLabel *m_fortschrittstext;
+    QProgressBar *m_fortschritt;
 };
 
 } // namespace tz

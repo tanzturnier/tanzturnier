@@ -3,6 +3,7 @@
 #include "esvlizenzen.h"
 #include "exportdialoge.h"
 
+#include "esvwartebalken.h"
 #include "esvzugang.h"
 #include "sprache.h"
 #include "systemfarben.h"
@@ -72,7 +73,10 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
 
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
+    m_meldung->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_meldung->setMinimumHeight(2 * m_meldung->fontMetrics().lineSpacing()); // sonst schöbe sich der Text über die Liste
     layout->addWidget(m_meldung);
+    layout->addWidget(new EsvWartebalken(m_client, this));
 
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     m_anlegen = knoepfe->addButton(tr("Anlegen und öffnen"), QDialogButtonBox::ActionRole);
@@ -89,6 +93,7 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
         accept();
     });
 
+    connect(&m_lader, &EsvVeranstaltungslader::schritt, this, [this](const QString &text) { zeige(text); });
     connect(&m_lader, &EsvVeranstaltungslader::listeGeladen, this, [this](const QList<EsvVeranstaltungKurz> &l) {
         m_laedt = false;
         m_liste = l;
@@ -143,6 +148,7 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
         zeige(text, true);
         aktualisiere();
     });
+    resize(720, std::max(660, sizeHint().height())); // Luft für längere Meldungen
     aktualisiere();
     // Erst nach dem Aufbau: der Schlüsselspeicher darf nachfragen.
     QTimer::singleShot(0, this, &EsvVeranstaltungDialog::ladeListe);
@@ -186,7 +192,6 @@ void EsvVeranstaltungDialog::ladeListe()
         return;
     }
     m_laedt = true;
-    zeige(tr("Lade die Veranstaltungen von der ESV …"));
     aktualisiere();
     m_lader.ladeListe();
 }
@@ -199,7 +204,6 @@ void EsvVeranstaltungDialog::gewaehlt()
     m_turniere->clear();
     m_datenDa = false;
     m_laedt = true;
-    zeige(tr("Lade Turniere und Startliste …"));
     aktualisiere();
     m_lader.ladeDaten(m_liste.at(z).id);
 }
@@ -238,6 +242,7 @@ EsvStartlisteDialog::EsvStartlisteDialog(const Veranstaltung &v, QWidget *eltern
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
     layout->addWidget(m_meldung);
+    layout->addWidget(new EsvWartebalken(m_client, this));
     m_hinweise = new QPlainTextEdit(this);
     m_hinweise->setReadOnly(true);
     m_hinweise->setMinimumHeight(140);
@@ -255,6 +260,7 @@ EsvStartlisteDialog::EsvStartlisteDialog(const Veranstaltung &v, QWidget *eltern
     connect(m_laden, &QPushButton::clicked, this, &EsvStartlisteDialog::lade);
     connect(m_uebernehmen, &QPushButton::clicked, this, &QDialog::accept);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &EsvStartlisteDialog::reject);
+    connect(&m_lader, &EsvVeranstaltungslader::schritt, this, [zeige](const QString &text) { zeige(text, false); });
     connect(&m_lader, &EsvVeranstaltungslader::datenGeladen, this, [this, zeige](const EsvVeranstaltungsdaten &daten) {
         m_laden->setEnabled(true);
         m_daten = daten;
@@ -284,11 +290,13 @@ void EsvStartlisteDialog::lade()
     m_hinweise->hide();
     QString grund;
     const bool bereit = richteEsvEin(m_client, true, &grund);
-    m_meldung->setText(bereit ? tr("Lade die Startliste von der ESV …") : grund);
-    setzeTextrolle(m_meldung, bereit ? Farbrolle::Keine : Farbrolle::Fehler);
     m_laden->setEnabled(!bereit);
-    if (bereit)
-        m_lader.ladeDaten(m_veranstaltung.esv.veranstaltung);
+    if (bereit) {
+        m_lader.ladeDaten(m_veranstaltung.esv.veranstaltung); // meldet seine Schritte selbst
+    } else {
+        m_meldung->setText(grund);
+        setzeTextrolle(m_meldung, Farbrolle::Fehler);
+    }
 }
 
 void EsvStartlisteDialog::reject()
