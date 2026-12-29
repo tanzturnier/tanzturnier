@@ -177,6 +177,88 @@ private slots:
         qunsetenv("TANZTURNIER_UPDATE_URL");
     }
 
+    // Wohin auf dem Mac installiert wird; geprüft auf jedem System, die CI testet nur unter Linux.
+    void macZiel()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("nur Pfade von macOS");
+#endif
+        QTemporaryDir t;
+        const QString programme = t.filePath("Programme"), ziel = programme + "/Tanzturnier.app";
+        QVERIFY(QDir().mkpath(programme));
+        const auto z = [&](const QString &ort, QString *g = nullptr) { return Updateinstallation::macZiel(ort, programme, g); };
+        QString grund = "alt";
+        QCOMPARE(z(programme + "/Mein Tanz.app", &grund), programme + "/Mein Tanz.app");
+        QVERIFY(grund.isEmpty());
+        QCOMPARE(z("/Volumes/Tanzturnier 26/Tanzturnier.app", &grund), ziel);
+        QVERIFY(grund.isEmpty());
+        QCOMPARE(z("/private/var/folders/ab/T/AppTranslocation/0-1/d/Tanzturnier.app"), ziel);
+        QVERIFY(z("/usr/bin", &grund).isEmpty() && !grund.isEmpty());
+        // „Programme“ gesperrt: Der Grund nennt Ordner und Ausweg.
+        QVERIFY(Updateinstallation::macZiel("/Volumes/X/Tanzturnier.app", "/gibt/es/nicht", &grund).isEmpty());
+        QVERIFY(grund.contains("Administrator"));
+        QVERIFY(z("/gibt/es/nicht/Tanzturnier.app", &grund).isEmpty());
+        QVERIFY(grund.contains("/gibt/es/nicht") && grund.contains("Administrator"));
+    }
+
+    // Ablauf des Tauschskripts mit nachgestellten Mac-Befehlen: Erfolg, Ziel fehlt noch, Tausch verweigert.
+    void tauschskript_data()
+    {
+        QTest::addColumn<bool>("vorhanden");
+        QTest::addColumn<bool>("verweigert");
+        QTest::newRow("ersetzen") << true << false;
+        QTest::newRow("erstmals nach Programme") << false << false;
+        QTest::newRow("verweigert") << true << true;
+    }
+    void tauschskript()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("Shellskript für macOS");
+#endif
+        QFETCH(bool, vorhanden);
+        QFETCH(bool, verweigert);
+        QTemporaryDir t;
+        const auto schreibe = [](const QString &pfad, const QByteArray &inhalt) {
+            QDir().mkpath(QFileInfo(pfad).absolutePath());
+            QFile f(pfad);
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size());
+            f.setPermissions(QFile::Permissions(0x7755));
+        };
+        const auto lies = [](const QString &pfad) {
+            QFile f(pfad);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        const QString ordner = t.filePath("Prog ramme ä'$x"), ziel = ordner + "/Tanzturnier.app", neu = ordner + "/.Tanzturnier-neu.app",
+                      laden = t.filePath("tanzturnier-update-x"), protokoll = t.filePath("protokoll"), skript = t.filePath("s.sh");
+        if (vorhanden)
+            schreibe(ziel + "/inhalt", "alt");
+        schreibe(neu + "/inhalt", "neu");
+        schreibe(laden + "/a.dmg", "paket");
+        schreibe(skript, Updateinstallation::skript());
+        for (const char *b : {"open", "osascript"})
+            schreibe(t.filePath("bin/") + b, QByteArray("#!/bin/sh\necho \"") + b + " $*\" >> \"$PROTOKOLL\"\n");
+        if (verweigert) // wie macOS, wenn das Programm nicht geändert werden darf
+            schreibe(t.filePath("bin/mv"), "#!/bin/sh\ncase \"$1\" in *.app) exit 1 ;; esac\nexec /bin/mv \"$@\"\n");
+
+        QProcess p;
+        QProcessEnvironment u = QProcessEnvironment::systemEnvironment();
+        u.insert("PATH", t.filePath("bin") + ":" + u.value("PATH"));
+        u.insert("HOME", t.filePath("heim"));
+        u.insert("PROTOKOLL", protokoll);
+        u.remove("TANZTURNIER_UPDATE_OHNE_START");
+        p.setProcessEnvironment(u);
+        p.start("/bin/sh", {skript, "tauschen", "999999999", ziel, neu, laden + "/a.dmg", "Titel", "Was zu tun ist"});
+        QVERIFY(p.waitForFinished(20000));
+
+        QCOMPARE(lies(ziel + "/inhalt"), verweigert ? QByteArray("alt") : QByteArray("neu"));
+        QCOMPARE(QDir(ordner).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot), QStringList{"Tanzturnier.app"});
+        QVERIFY(!QFileInfo::exists(laden) && !QFileInfo::exists(skript));
+        QCOMPARE(lies(t.filePath("heim/Downloads/a.dmg")), verweigert ? QByteArray("paket") : QByteArray());
+        const QByteArray gerufen = lies(protokoll);
+        QVERIFY(gerufen.startsWith("open " + ziel.toUtf8() + '\n')); // zuerst das Programm, auch nach einem Fehler
+        QCOMPARE(gerufen.contains("Titel Was zu tun ist"), verweigert);
+    }
+
 #ifdef Q_OS_MACOS
     // Der echte Weg: DMG entpacken, warten bis der alte Prozess endet, tauschen. Pfade mit Leer- und Sonderzeichen.
     void tausch()
@@ -208,7 +290,6 @@ private slots:
 
         QString grund;
         QVERIFY2(Updateinstallation::moeglich(ziel, &grund), qPrintable(grund));
-        QVERIFY(!Updateinstallation::moeglich("/Volumes/Tanzturnier/Tanzturnier.app", &grund) && !grund.isEmpty());
         QVERIFY(!Updateinstallation::moeglich("/usr/bin", nullptr));
 
         { // kaputtes Paket: alles bleibt, keine Reste
@@ -245,6 +326,30 @@ private slots:
         QCOMPARE(QDir(QFileInfo(ziel).absolutePath()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot),
                  QStringList{"Mein Tanz.app"});
         qunsetenv("TANZTURNIER_UPDATE_OHNE_START");
+    }
+
+    // Das fertige Paket über ein ad hoc signiertes Programm, wie beim ersten Update auf „Developer ID“ (paket.yml).
+    void echtesPaket()
+    {
+        const QString dmg = qEnvironmentVariable("TZ_UPDATE_DMG");
+        if (dmg.isEmpty())
+            QSKIP("TZ_UPDATE_DMG nicht gesetzt");
+        QTemporaryDir t;
+        const QString ziel = t.filePath("Programme/Tanzturnier.app"), programm = ziel + "/Contents/MacOS/tanzturnier";
+        QVERIFY(QDir().mkpath(QFileInfo(programm).absolutePath()));
+        QVERIFY(QFile::copy("/usr/bin/true", programm));
+        QCOMPARE(QProcess::execute("codesign", {"--force", "--sign", "-", programm}), 0);
+        const qint64 vorher = QFileInfo(programm).size();
+        qputenv("TANZTURNIER_UPDATE_OHNE_START", "1");
+        Updateinstallation i;
+        QSignalSpy b(&i, &Updateinstallation::bereit);
+        i.bereiteVor(dmg, ziel);
+        QTRY_COMPARE_WITH_TIMEOUT(b.count(), 1, 60000);
+        QString fehler;
+        QVERIFY2(i.starteTausch(&fehler, 999999999), qPrintable(fehler));
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(programm).size() > vorher && !QFileInfo::exists(t.filePath("Programme/.Tanzturnier-neu.app")), 20000);
+        qunsetenv("TANZTURNIER_UPDATE_OHNE_START");
+        QCOMPARE(QProcess::execute("codesign", {"--verify", "--deep", "--strict", ziel}), 0);
     }
 #endif
 };

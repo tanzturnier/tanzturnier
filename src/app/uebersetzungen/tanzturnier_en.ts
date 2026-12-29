@@ -18027,29 +18027,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
-    <name>tz::OmtSenke</name>
-    <message>
-        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
-        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
-    </message>
-    <message>
-        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
-        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden</source>
-        <translation>receiver connected</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
-        <translation>receiver connected but not requesting video</translation>
-    </message>
-    <message>
-        <source>kein Empfänger</source>
-        <translation>no receiver</translation>
-    </message>
-</context>
-<context>
     <name>tz::NetzAnbindung</name>
     <message>
         <source>Turnier %1</source>
@@ -19327,6 +19304,29 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV.</source>
         <translation>Compares licences, name and club of every person with a DTV ID with the ESV list of licence holders.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::OmtSenke</name>
+    <message>
+        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
+        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
+    </message>
+    <message>
+        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
+        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden</source>
+        <translation>receiver connected</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
+        <translation>receiver connected but not requesting video</translation>
+    </message>
+    <message>
+        <source>kein Empfänger</source>
+        <translation>no receiver</translation>
     </message>
 </context>
 <context>
@@ -23348,6 +23348,16 @@ To install it, quit Tanzturnier and open the package.</translation>
         <source> (bereit liegt Version %1)</source>
         <translation> (version %1 is ready)</translation>
     </message>
+    <message>
+        <source>Tanzturnier läuft gerade nicht aus dem Ordner „Programme“. Das Update wird dort installiert und von dort gestartet. Danach immer Tanzturnier im Ordner „Programme“ öffnen, nicht mehr die bisherige Datei oder das geladene Paket.</source>
+        <translation>Tanzturnier is not running from the Applications folder. The update will be installed there and started from there. From then on, always open Tanzturnier in the Applications folder, not the previous file or the downloaded package.</translation>
+    </message>
+    <message>
+        <source>Das Paket liegt hier:
+%1</source>
+        <translation>The package is here:
+%1</translation>
+    </message>
 </context>
 <context>
     <name>tz::Updatedienst</name>
@@ -23402,14 +23412,6 @@ To install it, quit Tanzturnier and open the package.</translation>
         <translation>This program was not installed from a package and therefore cannot update itself.</translation>
     </message>
     <message>
-        <source>Bitte Tanzturnier zuerst in den Ordner „Programme“ ziehen und von dort starten.</source>
-        <translation>Please drag Tanzturnier to the Applications folder first and start it from there.</translation>
-    </message>
-    <message>
-        <source>Der Ordner, in dem Tanzturnier liegt, ist für diesen Benutzer schreibgeschützt.</source>
-        <translation>The folder containing Tanzturnier is write-protected for this user.</translation>
-    </message>
-    <message>
         <source>Tanzturnier wurde auf diesem Rechner nicht mit dem Installer eingerichtet.</source>
         <translation>Tanzturnier was not set up with the installer on this computer.</translation>
     </message>
@@ -23428,6 +23430,38 @@ To install it, quit Tanzturnier and open the package.</translation>
     <message>
         <source>Das Update lässt sich nicht starten: %1</source>
         <translation>The update cannot be started: %1</translation>
+    </message>
+    <message>
+        <source>Tanzturnier läuft nicht aus dem Ordner „Programme“, und dieser Benutzer darf dort nichts ändern. Bitte mit einem Administratorkonto Tanzturnier in den Ordner „Programme“ ziehen und von dort starten.</source>
+        <translation>Tanzturnier is not running from the Applications folder, and this user may not change anything there. Please use an administrator account to drag Tanzturnier to the Applications folder and start it from there.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier liegt im Ordner „%1“. Dieser Benutzer darf dort nichts ändern, deshalb lässt sich das Update nur herunterladen. Installieren muss es ein Benutzer mit Administratorrechten.</source>
+        <translation>Tanzturnier is in the folder “%1”. This user may not change anything there, so the update can only be downloaded. A user with administrator rights has to install it.</translation>
+    </message>
+    <message>
+        <source>So geht es weiter:
+1. Tanzturnier beenden.
+2. Das Paket öffnen.
+3. Darin Tanzturnier auf „Programme“ ziehen und „Ersetzen“ wählen.
+4. Tanzturnier ab jetzt im Ordner „Programme“ starten, nicht im geöffneten Paket.</source>
+        <translation>What to do next:
+1. Quit Tanzturnier.
+2. Open the package.
+3. In it, drag Tanzturnier to “Programme” (Applications) and choose “Replace”.
+4. From now on, start Tanzturnier in the Applications folder, not in the opened package.</translation>
+    </message>
+    <message>
+        <source>Update nicht installiert</source>
+        <translation>Update not installed</translation>
+    </message>
+    <message>
+        <source>macOS hat den Austausch des Programms nicht zugelassen, die bisherige Version bleibt.</source>
+        <translation>macOS did not allow the program to be replaced. The previous version remains.</translation>
+    </message>
+    <message>
+        <source>Das Paket liegt im Ordner „Downloads“.</source>
+        <translation>The package is in the Downloads folder.</translation>
     </message>
 </context>
 <context>
