@@ -68,7 +68,7 @@ int stelle(const Runde &r, int nr)
 
 QString summenText(const Runde &r, int summe)
 {
-    return istAjsRunde(r) ? dezimal(ajsPunkteText(summe)) : QString::number(summe);
+    return istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln) ? dezimal(ajsPunkteText(summe)) : QString::number(summe);
 }
 
 } // namespace

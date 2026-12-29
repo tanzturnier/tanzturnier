@@ -232,8 +232,15 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         const std::vector<TanzWertungen> endrunde = platz ? werteEndrundeImTurnier(t, r).wertungen : std::vector<TanzWertungen>();
         WdsfRunde w;
         w.name = s.name;
-        if (ajs)
+        const bool skating = ajs && ajsMitSkating(r.ajs.regeln);
+        const char *artAjs = skating ? "onScaleSkating" : "onScale3";
+        if (ajs && !skating)
             w.maxAbweichung = r.ajs.toleranz / 100.0;
+        if (skating && !istPlatzierungsrunde(r)) {
+            w.weiter = r.schnitt;
+            if (r.zuQualifizieren != r.schnitt) // nur wenn ein Gleichstand mehr oder weniger Paare weiterbringt
+                w.kreuzeVerlangt = r.zuQualifizieren;
+        }
         for (int ti = 0; ti < s.taenze.size(); ++ti) {
             const auto d = static_cast<std::size_t>(ti);
             WdsfTanz tanz;
@@ -245,18 +252,19 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
                 if (gesetzt) { // ein Eintrag von jedem Wertungsrichter für jeden Tanz
                     if (ajs && ajsAusgefallen(r.ajs, richter[k]))
                         continue;
-                    WdsfWertung e = wertung(ajs ? "onScale3" : "mark", offizieller);
+                    WdsfWertung e = wertung(ajs ? artAjs : "mark", offizieller);
                     e.gesetzt = true;
                     tanz.wertungen << e;
                 } else if (ajs) {
                     const AjsEintrag *e = ajsWertung(r.ajs, ti, m.startnummer, richter[k]);
                     if (!e || ajsAusgefallen(r.ajs, richter[k]) || feldDurchAusfall(r, ti, static_cast<int>(stelle)))
                         continue;
-                    WdsfWertung x = wertung("onScale3", offizieller);
+                    WdsfWertung x = wertung(artAjs, offizieller);
                     for (const AjsKomponentenregel &regel : r.ajs.regeln.komponenten) {
-                        if (regel.gruppe != ajsGruppeVon(r.ajs, richter[k]) || (!zweiWerte && regel.wert != 0))
+                        if (!skating && (regel.gruppe != ajsGruppeVon(r.ajs, richter[k]) || (!zweiWerte && regel.wert != 0)))
                             continue; // im Gruppentanz ein Wert für beide Komponenten, bei der WDSF unter der ersten
-                        const int wert = regel.wert == 0 ? e->wert1 : e->wert2;
+                        // AJS 24: alle vier Komponenten, zusammengefasste mit demselben Wert.
+                        const int wert = ajsWert(e, skating ? ajsSpalteDerKomponente(r.ajs, ti, regel) : regel.wert);
                         static const QHash<QString, QString> namen{{QStringLiteral("TQ"), QStringLiteral("tq")}, {QStringLiteral("MM"), QStringLiteral("mm")},
                                                                    {QStringLiteral("PS"), QStringLiteral("ps")}, {QStringLiteral("TS"), QStringLiteral("ps")},
                                                                    {QStringLiteral("CP"), QStringLiteral("cp")}};

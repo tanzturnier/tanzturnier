@@ -111,6 +111,15 @@ int ajsKriterienvorgabe(const AjsRegeln &g, const std::string &form, const std::
     return typ == "finale" || typ == "halbfinale" ? 2 : 1;
 }
 
+int ajsSpalteDerKomponente(const AjsRunde &a, int tanz, const AjsKomponentenregel &k)
+{
+    const bool solo = tanz >= 0 && tanz < static_cast<int>(a.tanzarten.size())
+                      && a.tanzarten[static_cast<std::size_t>(tanz)] == AjsTanzart::Solo;
+    if (solo || (ajsMitSkating(a.regeln) && a.kriterien == 4))
+        return k.wert;
+    return ajsMitSkating(a.regeln) && a.kriterien == 2 ? k.zusammen : 0;
+}
+
 std::vector<AjsSpalte> ajsSpalten(const AjsRunde &a, int tanz, int gruppe)
 {
     const AjsRegeln &g = a.regeln;
@@ -124,12 +133,9 @@ std::vector<AjsSpalte> ajsSpalten(const AjsRunde &a, int tanz, int gruppe)
         s.kuerzel += (s.kuerzel.empty() ? "" : "+") + k.kuerzel;
         s.name += (s.name.empty() ? "" : ", ") + k.name;
     };
-    for (const AjsKomponentenregel &k : g.komponenten) {
-        if (ajsMitSkating(g))
-            dazu(solo || a.kriterien == 4 ? k.wert : a.kriterien == 2 ? k.zusammen : 0, k);
-        else if (k.gruppe == gruppe)
-            dazu(solo ? k.wert : 0, k);
-    }
+    for (const AjsKomponentenregel &k : g.komponenten)
+        if (ajsMitSkating(g) || k.gruppe == gruppe)
+            dazu(ajsSpalteDerKomponente(a, tanz, k), k);
     // Ohne Komponenten in den Daten so viele Werte wie bisher.
     if (l.empty())
         l.resize(solo ? 2 : 1);
@@ -173,6 +179,18 @@ std::string ajsErgebnisText(const AjsAuswertung &e, const AjsPaarergebnis &p)
     case AjsErgebnisart::Plaetze: break;
     }
     return {};
+}
+
+std::string ajsTanzText(const AjsAuswertung &e, const AjsTanzergebnis &d)
+{
+    if (e.art == AjsErgebnisart::Punkte)
+        return ajsPunkteText(d.summe);
+    if (d.komponenten.empty())
+        return {}; // nach einem Ausfall nicht mehr getanzt
+    if (e.art == AjsErgebnisart::Kreuze)
+        return std::to_string(d.summe);
+    const int zehntel = static_cast<int>(d.tanzplatz * 10 + 0.5);
+    return std::to_string(zehntel / 10) + (zehntel % 10 ? "," + std::to_string(zehntel % 10) : std::string());
 }
 
 void werteAjsMitSkating(const AjsRunde &a, const std::vector<int> &nummern, int anzahlTaenze, const std::map<int, int> &abTanz,

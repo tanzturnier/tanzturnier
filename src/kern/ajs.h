@@ -62,6 +62,8 @@ struct AjsSpalte {
     std::string name;    // "Technical Qualities, Partnering Skills"
 };
 std::vector<AjsSpalte> ajsSpalten(const AjsRunde &a, int tanz, int gruppe = 0);
+// Spalte, unter der eine Komponente der Fassung in diesem Tanz steht (0 bis 3).
+int ajsSpalteDerKomponente(const AjsRunde &a, int tanz, const AjsKomponentenregel &k);
 // Zahl der Kriterien im Gruppentanz, die gewählt werden kann (nur mit Skating).
 std::vector<int> ajsKriterienwahl(const AjsRegeln &regeln);
 // Vorgabe nach Turnierform und Rundentyp.
@@ -231,6 +233,8 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &startnummern, 
 // Ergebnis des Paars in dieser Runde als Text: Gesamtpunkte oder Kreuzsumme, im
 // Finale mit Skating leer (dort zählt nur der Platz).
 std::string ajsErgebnisText(const AjsAuswertung &e, const AjsPaarergebnis &p);
+// Ergebnis eines Tanzes als Text: Punkte, Kreuze oder Tanzplatz ("1,5"); leer, wenn der Tanz nicht gewertet ist.
+std::string ajsTanzText(const AjsAuswertung &e, const AjsTanzergebnis &tanz);
 // Wie oben für Runde `r` des Turniers (Tänze aus effektiveTaenze, Ausfälle der Runde).
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r);
 // Stand nach den ersten `taenze` Tänzen, nur mit den Paaren, deren Wertungen bis

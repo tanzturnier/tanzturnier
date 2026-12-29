@@ -852,7 +852,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_rundenForm = new QFormLayout;
     m_wertungsverfahren = new QComboBox(w);
     m_wertungsverfahren->setObjectName(QStringLiteral("wertungsverfahren"));
-    m_ajsFestlegung = knopf(tr("Gruppen und Toleranz festlegen …"), w);
+    m_ajsFestlegung = knopf(tr("Absolute Wertung festlegen …"), w);
     m_vorgabe = new QSpinBox(w);
     m_vorgabe->setRange(0, 999);
     m_vorgabe->setToolTip(tr("Kreuze je Wertungsrichter und Tanz = Zielgröße der nächsten Runde"));
@@ -1683,7 +1683,8 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
         const int taenze = static_cast<int>(effektiveTaenze(*t, *r).size());
         for (int id : effektiveWertungsrichter(*t, *r))
             for (int i = 0; i < taenze && wertungsrichterId == 0; ++i)
-                if (ajsGruppeVon(r->ajs, id) >= 0 && !ajsAusgefallen(r->ajs, id) && !ajsZettelstand(*t, *r, id, i).vollstaendig()) {
+                if (ajsGruppeVon(r->ajs, id) >= 0 && !ajsAusgefallen(r->ajs, id) 
+                    && (!ajsZettelstand(*t, *r, id, i).vollstaendig() || !ajsUnklareWerte(*t, *r, id, i).empty())) {
                     wertungsrichterId = id;
                     tanz = i;
                     break;
@@ -1714,8 +1715,15 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
                 if (id < 0)
                     return ajsPunkteText(ajsAbzug(a, tz, nr));
                 const AjsEintrag *e = ajsWertung(a, tz, nr, id);
-                auto eins = [](int x) { return x < 0 ? satz("leer") : ajsWertText(x); };
-                return !e ? satz("leer") : e->wert2 >= 0 ? eins(e->wert1) + " / " + eins(e->wert2) : eins(e->wert1);
+                if (!e)
+                    return satz("leer");
+                int bis = 4;
+                while (bis > 1 && ajsWert(e, bis - 1) < 0)
+                    --bis;
+                std::string l;
+                for (int i = 0; i < bis; ++i)
+                    l += (i ? " / " : "") + (ajsWert(e, i) < 0 ? satz("leer") : ajsWertText(ajsWert(e, i), a.regeln));
+                return l;
             };
             const auto &taenze = effektiveTaenze(*jetzt, lr);
             vermerkeKorrektur(*jetzt, ri, this->jetzt(),
@@ -1730,7 +1738,7 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
                         grund = x.grund;
                 setzeAjsAbzug(*a, tz, nr, ajsAbzug(stand, tz, nr), grund);
             } else if (const AjsEintrag *e = ajsWertung(stand, tz, nr, id)) {
-                setzeAjsWertung(*a, tz, nr, id, e->wert1, e->wert2);
+                setzeAjsWerte(*a, tz, nr, id, {e->wert1, e->wert2, e->wert3, e->wert4});
             }
         }
         geaendert();
@@ -1749,7 +1757,7 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
             return std::equal(a.begin(), a.end(), b.begin(), b.end(), [&](const auto &x, const auto &y) { return wert(x) == wert(y); });
         };
         if (!gleich(neu.wertungen, beginn.wertungen,
-                    [](const AjsEintrag &e) { return std::tuple(e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2); })
+                    [](const AjsEintrag &e) { return std::tuple(e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2, e.wert3, e.wert4); })
             || !gleich(neu.abzuege, beginn.abzuege, [](const AjsAbzug &a) { return std::tuple(a.tanz, a.startnummer, a.tausendstel, a.grund); }))
             for (int id : effektiveWertungsrichter(*t, t->runden[static_cast<std::size_t>(ri)]))
                 if (!chairFreigabe(this, *m_k.v, *t, t->runden[static_cast<std::size_t>(ri)], id)) {
@@ -3425,7 +3433,7 @@ QString AblaufSeite::vortragLosHtml(const Turnier &t, const Runde &r) const
                        .arg(qs(g.name), gebiete.isEmpty() ? QString() : QStringLiteral(" (") + gebiete + QLatin1Char(')'),
                             wr.isEmpty() ? tr("noch nicht gelost") : wr.join(QStringLiteral(", ")));
     }
-    if (istAjsRunde(r))
+    if (istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln)) // AJS 24: alle werten alles
         for (std::size_t i = 0; i < r.ajs.gruppen.size() && i < r.ajs.regeln.gruppen.size(); ++i) {
             QStringList wr;
             for (int id : r.ajs.gruppen[i])
@@ -4316,6 +4324,13 @@ void AblaufSeite::fuelleWertung()
 
 QString AblaufSeite::ajsKopfText(const Veranstaltung &v, const Turnier &t, const Runde &r)
 {
+    if (ajsMitSkating(r.ajs.regeln)) {
+        QStringList k;
+        for (const AjsSpalte &s : ajsSpalten(r.ajs, -1))
+            k << qs(s.kuerzel);
+        const QString werte = tr("AJS %1  ·  Werte je Gruppentanz: %2").arg(anzeigeZahl(r.ajs.regeln.fassung), k.join(QStringLiteral(", ")));
+        return istPlatzierungsrunde(r) ? werte : werte + tr("  ·  %1 Kreuze").arg(r.zuQualifizieren);
+    }
     const auto richter = richterDerRunde(v, t, r);
     const auto &ids = effektiveWertungsrichter(t, r);
     QStringList kopf{r.ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r.ajs.toleranz)))
@@ -4353,7 +4368,8 @@ void AblaufSeite::fuelleAjsStand()
         zeilen << name;
         for (int d = 0; d < m_ajsStand->columnCount(); ++d) {
             const AjsZettelstand s = ajsZettelstand(*t, *r, id, d);
-            allesDa = allesDa && s.vollstaendig();
+            const bool unklar = s.vollstaendig() && !ajsUnklareWerte(*t, *r, id, d).empty(); // AJS 24
+            allesDa = allesDa && s.vollstaendig() && !unklar;
             QString text;
             Farbrolle rolle = Farbrolle::Gedaempft;
             if (ajsAusgefallen(r->ajs, id)) {
@@ -4363,6 +4379,9 @@ void AblaufSeite::fuelleAjsStand()
                 rolle = Farbrolle::Fehler;
             } else if (s.soll == 0) {
                 text = QStringLiteral("–");
+            } else if (unklar) {
+                text = istPlatzierungsrunde(*r) ? tr("⚠ Wert doppelt") : tr("⚠ Gleichstand an der Grenze");
+                rolle = Farbrolle::Fehler;
             } else if (s.vollstaendig()) {
                 text = tr("✓ vollständig");
                 rolle = Farbrolle::Erfolg;

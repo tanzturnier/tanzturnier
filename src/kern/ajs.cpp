@@ -1229,15 +1229,27 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
     };
     l.push_back(satz("Absolute Wertung AJS %1 (Verfahren %2)%3", a.regeln.fassung, a.regeln.verfahren,
                      (a.regelwerk.empty() ? std::string() : satz(", Regelwerk %1", a.regelwerk))));
-    {
+    int ri = -1;
+    for (std::size_t i = 0; i < t.runden.size(); ++i)
+        if (&t.runden[i] == &r)
+            ri = static_cast<int>(i);
+    const std::string typ = ri >= 0 ? ajsRundentypImTurnier(a.regeln, t, ri)
+                                    : ajsRundentyp(static_cast<int>(r.startnummern.size()), istPlatzierungsrunde(r));
+    if (ajsMitSkating(a.regeln)) {
+        std::string werte;
+        for (const AjsSpalte &s : ajsSpalten(a, -1))
+            werte += (werte.empty() ? "" : ", ") + s.kuerzel;
+        werte = satz("Werte je Gruppentanz: %1", werte);
+        if (const int v = ajsKriterienvorgabe(a.regeln, t.turnierform, typ); v != a.kriterien)
+            werte += satz(" – abweichend von der Vorgabe (%1)", v);
+        l.push_back(werte);
+        l.push_back(istPlatzierungsrunde(r) ? satz("Werte in Plätze umgerechnet, gewertet nach dem Skatingsystem")
+                                            : satz("Werte in Kreuze umgerechnet: %1 Kreuze je Wertungsrichter, Tanz und Wert", r.zuQualifizieren));
+        for (int id : a.ausgefallen)
+            l.push_back(satz("Wertungsrichter %1 für diese Runde ausgefallen", kennung(id)));
+    } else {
         // Vorgabe nach Turnierform und Rundentyp (Chairperson's Handbook 4.2);
         // Abweichung bzw. Festlegung durch die Chairperson wird vermerkt.
-        int ri = -1;
-        for (std::size_t i = 0; i < t.runden.size(); ++i)
-            if (&t.runden[i] == &r)
-                ri = static_cast<int>(i);
-        const std::string typ = ri >= 0 ? ajsRundentypImTurnier(a.regeln, t, ri)
-                                        : ajsRundentyp(static_cast<int>(r.startnummern.size()), istPlatzierungsrunde(r));
         const AjsToleranzvorgabe v = ajsToleranzvorgabe(a.regeln, t.turnierform, typ);
         std::string s = satz("Toleranz: %1", (a.toleranz > 0 ? ajsToleranzText(a.toleranz) : satz("nicht gewählt")));
         if (a.toleranz > 0 && v.chairperson)
@@ -1247,7 +1259,7 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
                       t.turnierform, typ);
         l.push_back(s);
     }
-    for (std::size_t i = 0; i < a.gruppen.size() && i < a.regeln.gruppen.size(); ++i) {
+    for (std::size_t i = 0; !ajsMitSkating(a.regeln) && i < a.gruppen.size() && i < a.regeln.gruppen.size(); ++i) {
         std::string wer;
         for (int id : a.gruppen[i])
             wer += (wer.empty() ? "" : " ") + kennung(id) + (ajsAusgefallen(a, id) ? satz(" (ausgefallen)") : "");

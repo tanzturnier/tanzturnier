@@ -28,6 +28,8 @@ struct Quellrunde {
     Art art = Art::Unbekannt;
     QString wertungsart; // „mark“, „final“, „onScale3“ …
     double maxAbweichung = 0;
+    int kreuze = 0; // verlangt, soweit die WDSF es nennt
+    bool mitSkating() const { return wertungsart.compare(QLatin1String("onScaleSkating"), Qt::CaseInsensitive) == 0; }
     std::vector<int> feld; // Startnummern, aufsteigend; ohne Gesetzte, die nicht tanzen
     QHash<int, const WdsfRunde *> jeStarter; // Startnummer → Runde des Teilnehmers
     QSet<int> gesetzt; // mussten die Runde nicht tanzen: lauter „set“-Kreuze (Sternregel, in der Redance die direkt Qualifizierten)
@@ -52,8 +54,7 @@ Art artAus(const QString &wertungsart)
         return Art::Kreuze;
     if (a == QLatin1String("final"))
         return Art::Plaetze;
-    // „onScaleSkating“ (jeder Wertungsrichter alle Komponenten, daraus Kreuze oder Plätze) führt das Programm nicht.
-    if (a.startsWith(QLatin1String("onscale")) && a != QLatin1String("onscaleskating"))
+    if (a.startsWith(QLatin1String("onscale"))) // „onScale3“ oder „onScaleSkating“ (AJS 24)
         return Art::Ajs;
     return Art::Unbekannt;
 }
@@ -128,6 +129,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                 it->art = artAus(wertungsart);
             }
             it->maxAbweichung = std::max(it->maxAbweichung, r.maxAbweichung);
+            it->kreuze = std::max(it->kreuze, r.kreuzeVerlangt > 0 ? r.kreuzeVerlangt : r.weiter);
             // Wer eine Runde nicht tanzen musste, steht dort mit lauter „set“-Kreuzen: Paare mit Freilos
             // (Sternregel, Runde 1 oder 1 und 2) und in der Redance die schon Qualifizierten.
             if (irgendeine && nurGesetzt) {
@@ -295,8 +297,19 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         // Verfahren der Runde wie bei der WDSF.
         std::string fehler;
         const bool ajs = q.art == Art::Ajs;
-        if (ajs != istAjsRunde(t.runden[static_cast<std::size_t>(ri)])
-            && !(ajs ? stelleRundeAufAjsUm(t, ri, regeln, &fehler) : stelleRundeAufKreuzeUm(t, ri, &fehler))) {
+        std::string fassung; // die des Regelwerks, die so rechnet wie die WDSF in dieser Runde
+        if (ajs)
+            for (const std::string &x : ajsFassungen(regeln, t, ri))
+                if (fassung.empty() && ajsMitSkating(ajsRegelnDerFassung(regeln, t, ri, x)) == q.mitSkating())
+                    fassung = x;
+        const Runde &bisher = t.runden[static_cast<std::size_t>(ri)];
+        if (ajs && fassung.empty() && !(istAjsRunde(bisher) && ajsMitSkating(bisher.ajs.regeln) == q.mitSkating())) {
+            hinweis(WdsfVeranstaltungslader::tr("Runde %1: Das Regelwerk des Turniers kennt die absolute Wertung „%2“ nicht; ab hier nicht übernommen.").arg(q.name, q.wertungsart));
+            t.runden.pop_back();
+            break;
+        }
+        if ((ajs != istAjsRunde(bisher) || (ajs && ajsMitSkating(bisher.ajs.regeln) != q.mitSkating()))
+            && !(ajs ? stelleRundeAufAjsUm(t, ri, regeln, &fehler, fassung) : stelleRundeAufKreuzeUm(t, ri, &fehler))) {
             hinweis(WdsfVeranstaltungslader::tr("Runde %1 lässt sich nicht auf das Wertungsverfahren der WDSF umstellen (%2); ab hier nicht übernommen.")
                         .arg(q.name, QString::fromStdString(fehler)));
             t.runden.pop_back();
@@ -330,6 +343,57 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                 }
             }
             r.eingabeart = Eingabeart::Einzelkreuze;
+        } else if (q.mitSkating()) {
+            // AJS 24: jeder Wertungsrichter meldet alle vier Komponenten. Wie viele Werte er wirklich gegeben hat,
+            // sagt die Meldung nicht; zusammengefasste Komponenten haben dort denselben Wert.
+            static const char *namen[] = {"tq", "mm", "ps", "cp"};
+            r.ajs.gruppen = {richter};
+            r.ajs.kriterien = 1;
+            r.ajs.tanzarten.assign(taenze.size(), AjsTanzart::Gruppe);
+            const auto wert = [](const WdsfWertung &w, const char *k) { return hundertstel(w.komponenten.value(QLatin1String(k))); };
+            for (const WdsfRunde *wr : std::as_const(q.jeStarter))
+                for (const WdsfTanz &tanz : wr->taenze) {
+                    const int ti = tanzindex(tanz.name, taenze);
+                    if (ti >= 0 && !tanz.gruppentanz)
+                        r.ajs.tanzarten[static_cast<std::size_t>(ti)] = AjsTanzart::Solo;
+                    for (const WdsfWertung &w : tanz.wertungen) {
+                        if (!tanz.gruppentanz || !b.richterZuOffiziellem.value(w.wertungsrichter))
+                            continue;
+                        if (wert(w, "tq") != wert(w, "ps") || wert(w, "mm") != wert(w, "cp"))
+                            r.ajs.kriterien = 4;
+                        else if (r.ajs.kriterien == 1 && wert(w, "tq") != wert(w, "mm"))
+                            r.ajs.kriterien = 2;
+                    }
+                }
+            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
+                const WdsfRunde *wr = q.jeStarter.value(r.startnummern[s]);
+                if (!wr)
+                    continue;
+                for (const WdsfTanz &tanz : wr->taenze) {
+                    const int ti = tanzindex(tanz.name, taenze);
+                    if (ti < 0) {
+                        if (!fremdeTaenze.contains(tanz.name))
+                            fremdeTaenze << tanz.name;
+                        continue;
+                    }
+                    for (const WdsfWertung &w : tanz.wertungen) {
+                        const int id = b.richterZuOffiziellem.value(w.wertungsrichter);
+                        if (!id)
+                            continue;
+                        std::vector<int> werte(ajsSpalten(r.ajs, ti).size(), -1);
+                        for (const AjsKomponentenregel &k : r.ajs.regeln.komponenten)
+                            for (const char *n : namen)
+                                if (QString::fromStdString(k.kuerzel).compare(QLatin1String(n), Qt::CaseInsensitive) == 0)
+                                    werte[static_cast<std::size_t>(ajsSpalteDerKomponente(r.ajs, ti, k))] = wert(w, n);
+                        setzeAjsWerte(r.ajs, ti, r.startnummern[s], id, werte);
+                    }
+                }
+            }
+            if (!istPlatzierungsrunde(r))
+                r.zuQualifizieren = q.kreuze > 0 ? q.kreuze : weiterAus(i);
+            if (const AjsAuswertung e = werteAjsRunde(t, r); !e.auswertbar)
+                hinweis(WdsfVeranstaltungslader::tr("Runde %1: Die absolute Wertung ist im Programm noch nicht auswertbar (%2).")
+                            .arg(q.name, e.fehler.empty() ? WdsfVeranstaltungslader::tr("Wertungen fehlen") : QString::fromStdString(e.fehler.front())));
         } else {
             // Absolute Wertung. Gruppe 0 wertet TQ (Solotanz: und PS), Gruppe 1 MM (und CP);
             // Formation: Gruppe 0 TQ und MM, Gruppe 1 TS (bei der WDSF „ps“) und CP.
