@@ -51,6 +51,18 @@ QString wdsfEinzeltanz(const QString &disziplin);     // „SAMBA“, „SOLO CH
 bool wdsfDisziplinBekannt(const QString &disziplin);
 bool wdsfSolo(const QString &disziplin);              // „SOLO LATIN“, „SOLO STANDARD“
 
+// Wettbewerbsart und Turnierart des Regelwerks zu einem Wettbewerb außerhalb der Paarturniere:
+// Solo, Synchro, Choreographic, ShowDance, Team Match, Caribbean, Stage, Hip Hop, Folklore, Street
+// und Smooth. Die Kategorie (Solo weiblich, Duo, Small Team …) steht bei der WDSF teils nur im
+// Namen des Wettbewerbs. Leere Felder: nichts Passendes, oder nicht eindeutig.
+struct WdsfArt {
+    std::string wettbewerbsart, turnierart;
+};
+WdsfArt wdsfArtDesWettbewerbs(const WdsfWettbewerb &w, const Regelwerk &regeln);
+// Turnierform und Startgruppe mit der Professional Division und den Rising Stars, die in der
+// Disziplin oder im Namen stehen: „PD LATIN“, „WORLD CHAMPIONSHIP“, „ADULT“ → „WDSF PD WM“, „PD Adult“.
+std::pair<std::string, std::string> wdsfFormUndGruppe(const WdsfWettbewerb &w, const Regelwerk &regeln);
+
 struct WdsfImportbericht {
     int turniere = 0, wertungsrichter = 0; // nur beim Anlegen einer Veranstaltung
     int paare = 0, meldungen = 0;          // neu angelegte Starter, neue Meldungen

@@ -1264,7 +1264,7 @@ private:
             const Wertungsschema *schema = gewaehlt ? d.wertung(gewaehlt->wertung) : nullptr;
             if (schema && schema->erfassung == "ajsWerte" && !schema->ajs.regeln.vorhanden)
                 fehl(R + ".wertung", "die absolute Wertung nach regeln.ajs kann ein Beispiel nicht erfassen");
-            const int jeWr = schema && schema->ajs.regeln.vorhanden ? 2 : 1; // absolute Wertung eines Vortrags
+            const int jeWr = schema && schema->ajs.regeln.vorhanden ? schema->ajs.regeln.werteJeWrSolo : 1; // absolute Wertung eines Vortrags
             if (br.wertungen.empty() && p && p->typ != Phasentyp::Sichtung)
                 fehl(R + ".wertungen", "fehlt (Pflichtfeld außer bei Typ sichtung)");
             for (std::size_t t = 0; t < br.wertungen.size(); ++t) {
@@ -1277,7 +1277,9 @@ private:
                     const auto &zeile = br.wertungen[t][s];
                     if (static_cast<int>(zeile.size()) != b.wertungsrichter * jeWr)
                         fehl(T + "[" + std::to_string(s) + "]", std::to_string(b.wertungsrichter * jeWr)
-                                                                    + (jeWr == 2 ? " Werte (zwei je Wertungsrichter)" : " Werte (je Wertungsrichter)")
+                                                                    + (jeWr == 1   ? std::string(" Werte (je Wertungsrichter)")
+                                                                       : jeWr == 2 ? std::string(" Werte (zwei je Wertungsrichter)")
+                                                                                   : " Werte (" + std::to_string(jeWr) + " je Wertungsrichter)")
                                                                     + " erwartet, gefunden "
                                                                     + std::to_string(zeile.size()));
                     for (int x : zeile)

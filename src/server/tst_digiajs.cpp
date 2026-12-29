@@ -404,6 +404,76 @@ private slots:
                 QCOMPARE(y.zelle.neu.wert4, 870);
     }
 
+    // Hip Hop Choreography: fünf Werte je Vortrag, eine Gruppe, keine Grenze am Gerät. Jeder Wert kommt im Turnier an.
+    void vortragMitFuenfWerten()
+    {
+        DigiDienst d;
+        d.setzeUhr([] { return qint64(1'800'000'000'000); });
+        Veranstaltung v = ajsVeranstaltung();
+        AjsRunde &r = v.turniere[0].runden[0].ajs;
+        r.regeln.immerZweiWerte = true;
+        r.regeln.werteJeWrSolo = 5;
+        r.regeln.gruppen = {"M+T+C+V+E"};
+        r.regeln.komponenten.clear();
+        for (const char *k : {"M", "T", "C", "V", "E"})
+            r.regeln.komponenten.push_back({k, k, 1000, 0, static_cast<int>(r.regeln.komponenten.size())});
+        r.tanzarten = {AjsTanzart::Solo};
+        v.turniere[0].runden[0].einzelvortrag = true;
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        QVERIFY2(!freigabe.isEmpty(), qPrintable(fehler));
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        const QJsonObject a = d.auftrag(s, -1, -1).inhalt["runden"].toArray().at(0).toObject()["ajs"].toObject();
+        QCOMPARE(a["werte"].toInt(), 5);
+        QVERIFY(!a["skating"].toBool());
+        QJsonArray weitere;
+        for (int k = 1; k < 5; ++k)
+            weitere.append(zeile({700 + 25 * k, 800}));
+        QCOMPARE(d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({700, 800}))}}, {"revision", 1}}).inhalt["fehler"].toString(), QStringLiteral("werte_ungueltig"));
+        const auto h = d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({700, 800}))}}, {"werte2", weitere}, {"revision", 1}});
+        QVERIFY2(h.status == 200, qPrintable(h.inhalt["text"].toString()));
+        QVERIFY(d.wendeAn(v));
+        const AjsEintrag *e = ajsWertung(v.turniere[0].runden[0].ajs, 0, 11, 1);
+        QVERIFY(e);
+        QCOMPARE((std::vector<int>{e->wert1, e->wert2, e->wert3, e->wert4, e->wert5}), (std::vector<int>{700, 725, 750, 775, 800}));
+        d.meldeUebernahme(7, 0, 1, true, 0);
+        QCOMPARE(vergleicheDigital(v.turniere[0], d.vergleichsdaten(7)).at(0).abweichungen(), 0);
+        setzeAjsWerte(v.turniere[0].runden[0].ajs, 0, 11, 1, {700, 725, 750, 775, 825});
+        d.setzeVeranstaltung(v);
+        QCOMPARE(vergleicheDigital(v.turniere[0], d.vergleichsdaten(7)).at(0).abweichungen(), 1);
+    }
+
+    // Team Match: eine Note je Mannschaft, 1 bis 3 in halben Schritten, gleiche Noten erlaubt.
+    void notensumme()
+    {
+        DigiDienst d;
+        d.setzeUhr([] { return qint64(1'800'000'000'000); });
+        Veranstaltung v = ajsVeranstaltung();
+        Runde &r = v.turniere[0].runden[0];
+        r.art = Rundenart::Endrunde;
+        AjsRegeln &g = r.ajs.regeln;
+        g.verfahren = kNotensumme;
+        g.immerZweiWerte = true;
+        g.werteJeWrSolo = 1;
+        g.wertMax = 300;
+        g.schritt = 50;
+        g.gruppen = {"Note"};
+        g.komponenten = {{"Note", "Note", 1000, 0, 0}};
+        r.ajs.tanzarten = {AjsTanzart::Solo};
+        r.ajs.toleranz = 0;
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        QVERIFY2(!freigabe.isEmpty(), qPrintable(fehler));
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        QCOMPARE(d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({125, 100}))}}, {"revision", 1}}).inhalt["fehler"].toString(), QStringLiteral("werte_ungueltig"));
+        const auto h = d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({150, 150}))}}, {"revision", 1}});
+        QVERIFY2(h.status == 200, qPrintable(h.inhalt["text"].toString()));
+        QVERIFY(d.wendeAn(v));
+        QCOMPARE(ajsWertung(v.turniere[0].runden[0].ajs, 0, 12, 1)->wert1, 150);
+    }
+
     // Der Abdruck eines Bogens nach AJS 3.0 bleibt, wie ihn frühere Fassungen des Programms gebildet haben.
     void abdruckAjs3Unveraendert()
     {

@@ -37,7 +37,7 @@ bool enthaelt(const std::string &s, const char *teil) { return s.find(teil) != s
 bool wdsfMeisterschaftOderCup(const Turnier &t)
 {
     return verbandDesTurniers(t) == Verband::WDSF
-           && (t.turnierform == "WDSF WM" || enthaelt(t.turnierform, "KM") || enthaelt(t.turnierform, "Cup"));
+           && (enthaelt(t.turnierform, " WM") || enthaelt(t.turnierform, "KM") || enthaelt(t.turnierform, "Cup"));
 }
 
 } // namespace

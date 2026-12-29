@@ -264,6 +264,20 @@ struct Endrundengleichstand {
     std::vector<std::string> auswahlFormen{"IT", "EL"}; // Turnierformen mit freier Auswahl
 };
 
+// Heats nach WDSF Competition Management 2027: Fläche je Paar und Höchstzahl je Heat.
+struct Heatregel {
+    std::vector<std::string> arten;   // Wettbewerbsarten mit eigenem Ablauf; leer = Paare nach der Rundentabelle
+    std::vector<std::string> formen;  // leer = alle (nur mit arten)
+    int quadratmeterJePaar = 0;
+    int hoechstens = 0;               // Starter je Heat; 0 = keine Grenze (nur mit arten)
+    int hoechstensHalbfinale = 0;     // … im Halbfinale; 0 = hoechstens
+    int hoechstensAb48 = 0;           // … sobald höchstens 48 Paare in der Runde sind
+    int halbfinale = 1;               // mindestens so viele Heats im Halbfinale
+    bool halbfinaleEinHeatErlaubt = false; // auch ein Heat ist erlaubt …
+    int einHeatAbQuadratmeter = 0;    // … ab dieser Fläche; 0 = auf jeder
+    std::string fundstelle;           // für den Hinweis; leer = Rules B.3.5 und E.8.1.4
+};
+
 struct Rundenregeln {
     std::vector<Rundenzeile> tabelle;
     std::vector<WdsfOpenRundenzeile> wdsfOpen;    // Open und International Open (Alternative)
@@ -278,16 +292,35 @@ struct Rundenregeln {
     bool generalLook = true;          // bis endrundePaare Paare General Look möglich
     std::vector<Zwischenrundengrenze> zwischenrundenHoechstens{{0, 2}, {49, 3}, {97, 4}};
     Endrundengleichstand gleichstand;
+    std::vector<Heatregel> heats;     // leer = nur die Vorgabe des Zeitplans
+    int vierTaenzeAbPaare = 0;        // ab so vielen Paaren im Turnier vier Tänze je Runde; 0 = immer alle …
+    int alleTaenzeAb = 0;             // … bis höchstens so viele Paare in der Runde sind
+    int alleTaenzeGleichAb = 0;       // ab so vielen Paaren in der Runde dieselben Heats in allen Tänzen; 0 = nie
+    std::vector<std::string> alleTaenzeGleichNicht; // außer in diesen Turnierformen
+    const Heatregel *heatregel(const std::string &wettbewerbsart, const std::string &turnierform) const // Art leer = Paare
+    {
+        const auto nennt = [](const std::vector<std::string> &l, const std::string &s) { return std::find(l.begin(), l.end(), s) != l.end(); };
+        for (const Heatregel &h : heats)
+            if ((wettbewerbsart.empty() ? h.arten.empty() : nennt(h.arten, wettbewerbsart)) && (h.formen.empty() || nennt(h.formen, turnierform)))
+                return &h;
+        return nullptr;
+    }
 };
 
 // Finale mit Solotänzen unter Skating („Revised Format“ der WDSF): Auf jeden
 // Solotanz folgt derselbe Tanz in der Gruppe, beide zusammen ergeben eine Wertung.
+struct Solofinalort {
+    std::string ort;                       // „Blackpool“
+    std::vector<std::string> formen;
+    std::vector<Klassentaenze> folge;      // je Turnierart die Tanzfolge (Feld „ohne“ = Tänze), 2. und 4. solo
+};
 struct Solofinalregeln {
     bool vorhanden = false;
     std::vector<std::string> formen;       // Vorgabe in diesen Turnierformen …
     std::vector<std::string> startgruppen; // … und Startgruppen; sonst wählbar
     std::vector<Klassentaenze> taenze;     // je Turnierart die Solotänze (Feld „ohne“ = Tänze)
     int jahr = 0;                          // Kalenderjahr der Liste, sie wechselt jährlich; 0 = nicht genannt
+    std::vector<Solofinalort> orte;        // Grand Slams: Tanzfolge und Solotänze je Ort
 };
 
 struct Pausenregeln {
@@ -333,6 +366,9 @@ struct Regelschalter {
     bool sonderstartVermerk = false;
     bool redance = false;
     bool liftVermerkDurchWr = false;
+    // Ein Turnier beginnt nur mit einer Wettbewerbs- und Turnierart, die die Datei führt; sonst
+    // liefe eine fremde Disziplin mit dem Ablauf der Paare. Fehlt das Feld: nein (ältere Fassungen).
+    bool nurGefuehrteArten = false;
     // Platz eines disqualifizierten Paares (kern/auswertung.h, gesamtergebnisImTurnier):
     // "letzter" (TSO C 19.1: ohne Platz hinten; Endrunde nach kern/annahmen.h),
     // "letzterDerRunde" (WDSF HB 1.2/1.11: letzter Platz der Runde, mit Platz),

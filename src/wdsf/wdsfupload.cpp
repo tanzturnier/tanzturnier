@@ -78,6 +78,8 @@ QString wdsfTanzname(const Turnier &t, const std::string &tanz)
         return t.turnierart == "Latein"     ? QStringLiteral("FORMATION LATIN")
                : t.turnierart == "Standard" ? QStringLiteral("FORMATION STANDARD")
                                             : QString();
+    if (t.turnierart == "Smooth") // die Namen der American-Smooth-Tänze in der Schnittstelle sind nicht belegt
+        return {};
     static const QHash<QString, QString> namen{
         {QStringLiteral("Langsamer Walzer"), QStringLiteral("WALTZ")}, {QStringLiteral("Tango"), QStringLiteral("TANGO")},
         {QStringLiteral("Wiener Walzer"), QStringLiteral("VIENNESE WALTZ")}, {QStringLiteral("Slowfox"), QStringLiteral("SLOW FOXTROT")},

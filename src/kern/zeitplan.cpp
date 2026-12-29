@@ -152,8 +152,9 @@ public:
         auto gruppen = [&](int tanz) {
             if (!r.gruppenJeTanz.empty())
                 return r.gruppenJeTanz[std::min(static_cast<std::size_t>(tanz), r.gruppenJeTanz.size() - 1)];
-            return p.gruppen > 0 ? p.gruppen
-                                 : standardGruppenzahl(r.paare, p.paareJeGruppe > 0 ? p.paareJeGruppe : vg.paareJeGruppe);
+            return p.gruppen > 0         ? p.gruppen
+                   : p.paareJeGruppe > 0 ? standardGruppenzahl(r.paare, p.paareJeGruppe)
+                                 : gruppenzahlDerRunde(m_v, *b.turnier, ort ? m_v.zeitplan.tage[ort->tag].flaecheId : b.turnier->flaecheId, r.paare, r.vorFinale);
         };
         // Der Rundentyp geht vor: Endrunde und General Look behalten ihren
         // Faktor auch als erste Runde; der Zuschlag kommt in jedem Fall dazu.
@@ -260,19 +261,80 @@ bool rechnetMitErwarteten(const Turnier &t)
     return gemeldet < 2 ? t.ablauf.schritt <= Ablaufschritt::Checkin : gemeldet < t.erwartetePaare && t.ablauf.schritt < Ablaufschritt::Checkin;
 }
 
+namespace {
+const Heatregel *heatregelFuer(const Regelwerk &regeln, const Turnier &t)
+{
+    return regeln.verband == "WDSF" ? regeln.regeln.runden.heatregel(nachWdsfPlan(t, regeln) ? "" : t.wettbewerbsart, t.turnierform) : nullptr;
+}
+int hoechstensJeHeat(const Heatregel &h, const Flaeche *f, int paare, bool vorFinale)
+{
+    int je = vorFinale && h.hoechstensHalbfinale > 0 ? h.hoechstensHalbfinale : paare <= 48 && h.hoechstensAb48 > 0 ? h.hoechstensAb48 : h.hoechstens;
+    if (je <= 0)
+        je = std::max(1, paare);
+    if (f && f->laenge > 0 && f->breite > 0 && h.quadratmeterJePaar > 0)
+        je = std::min(je, std::max(1, static_cast<int>(f->laenge * f->breite / h.quadratmeterJePaar)));
+    return je;
+}
+std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier &t);
+} // namespace
+
+int gruppenzahlDerRunde(const Veranstaltung &v, const Turnier &t, int flaecheId, int paare, bool vorFinale)
+{
+    const int je = zeitvorgabenDesTurniers(v, t, flaecheId).paareJeGruppe;
+    const Heatregel *h = t.zeitvorgaben.paareJeGruppe ? nullptr : heatregelFuer(regelnDesTurniers(v, t), t);
+    if (!h)
+        return standardGruppenzahl(paare, je);
+    const int n = standardGruppenzahl(paare, std::min(je, hoechstensJeHeat(*h, findeFlaeche(v, flaecheId), paare, vorFinale)));
+    return vorFinale ? std::clamp(h->halbfinale, n, std::max(n, paare)) : n;
+}
+
+std::string heathinweis(const Veranstaltung &v, const Turnier &t, int rundenIndex, int gruppen)
+{
+    const Heatregel *h = heatregelFuer(regelnDesTurniers(v, t), t);
+    if (!h || gruppen < 1)
+        return {};
+    for (const Planrunde &r : planrunden(v, t)) {
+        if (r.rundenIndex != rundenIndex || phasentypDerArt(r.art) != Phasentyp::Auswahl || r.generalLook || r.einzelvortrag)
+            continue;
+        const Flaeche *f = findeFlaeche(v, t.flaecheId);
+        if (r.vorFinale && gruppen < h->halbfinale) {
+            if (!h->halbfinaleEinHeatErlaubt)
+                return satz("Das Halbfinale wird bei dieser Turnierform in mindestens %1 Heats getanzt (%2).", h->halbfinale, h->fundstelle.empty() ? "Rules E.8.1.4" : h->fundstelle);
+            if (h->einHeatAbQuadratmeter > 0 && !(f && f->laenge * f->breite >= h->einHeatAbQuadratmeter))
+                return satz("Ein Halbfinale in einem Heat ist bei dieser Turnierform erst ab %1 m² Fläche erlaubt (%2).", h->einHeatAbQuadratmeter, h->fundstelle.empty() ? "Rules B.3.5" : h->fundstelle);
+        }
+        const int je = hoechstensJeHeat(*h, f, r.paare, r.vorFinale);
+        if ((r.paare + gruppen - 1) / gruppen > je)
+            return satz("Bei dieser Turnierform, Rundengröße und Fläche tanzen höchstens %1 je Heat (%2).", je, h->fundstelle.empty() ? "Rules B.3.5" : h->fundstelle);
+    }
+    return {};
+}
+
 std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<Planrunde> liste = planrundenOhneHeats(v, t);
+    for (std::size_t i = 0; i < liste.size(); ++i) {
+        Planrunde &r = liste[i];
+        r.vorFinale = phasentypDerArt(r.art) == Phasentyp::Auswahl && !r.generalLook && i + 1 < liste.size() && liste[i + 1].kennung == "endrunde";
+        r.gruppen = r.einzelvortrag ? r.paare
+                   : phasentypDerArt(r.art) == Phasentyp::Platzierung ? standardGruppenzahl(r.paare, zeitvorgabenDesTurniers(v, t, t.flaecheId).paareJeGruppe) // Heatregeln gelten vor dem Finale
+                                                                      : gruppenzahlDerRunde(v, t, t.flaecheId, r.paare, r.vorFinale);
+    }
+    return liste;
+}
+
+namespace {
+std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier &t)
 {
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen || fuehrendesTurnier(v, t))
         return {};
     const Regelwerk &regeln = regelnDesTurniers(v, t);
-    const int paareJeGruppe = zeitvorgabenDesTurniers(v, t).paareJeGruppe;
     std::vector<Planrunde> liste;
     int zwischenrunden = 0, auswahlrunden = 0;
     auto anfuegen = [&](Planrunde r) {
         const std::string grund = r.kennung;
         for (int n = 2; std::any_of(liste.begin(), liste.end(), [&](const Planrunde &x) { return x.kennung == r.kennung; }); ++n)
             r.kennung = grund + "-" + std::to_string(n);
-        r.gruppen = r.einzelvortrag ? r.paare : standardGruppenzahl(r.paare, paareJeGruppe);
         liste.push_back(std::move(r));
     };
 
@@ -341,6 +403,9 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         }
     }
     passeRestplanAn(t, plan, letzteGeplante, regeln);
+    const int imTurnier = !t.runden.empty() ? static_cast<int>(t.runden.front().startnummern.size() + wdsfGesetzteInFolgerunde(t, 0, regeln).size())
+                          : plan.empty()    ? 0
+                                            : plan.front().paare + static_cast<int>(wdsfGesetztePaare(t, nurAnwesende).size());
     for (const GeplanteRunde &g : plan) {
         Planrunde p;
         p.art = g.art;
@@ -348,6 +413,9 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         p.paare = g.paare;
         p.erwartet = erwartet;
         p.taenze = t.taenze;
+        if (phasentypDerArt(g.art) == Phasentyp::Auswahl)
+            if (auto vier = wdsfTaenzeDerRunde(t, static_cast<int>(liste.size()), imTurnier, g.paare, regeln); !vier.empty())
+                p.taenze = std::move(vier);
         p.einzelvortrag = g.einzelvortrag;
         const bool weiterePhase = &g != &plan.back() && !g.phase.empty(); // Kleines Finale vor dem Großen
         p.kennung = phasentypDerArt(g.art) == Phasentyp::Platzierung ? (weiterePhase ? g.phase : std::string("endrunde"))
@@ -357,6 +425,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
     }
     return liste;
 }
+} // namespace
 
 std::string planrundenName(const std::string &kennung, bool generalLook)
 {
@@ -447,8 +516,15 @@ Rundenpause pauseZwischen(const Veranstaltung &v, const Turnier &t, const Planru
     g.generalLook = vorher.generalLook;
     const Pausenvorgabe p = pausenvorgabe(t, g, regelnDesTurniers(v, t));
     Rundenpause r{p.minuten, p.pflicht};
+    const std::string form = wdsfGrundform(t.turnierform);
+    const bool caribbean = t.wettbewerbsart.starts_with("Caribbean") || t.wettbewerbsart.starts_with("Rueda");
+    if (r.minuten > 0 && t.wettbewerbsart == "ShowDance") // H.17.5: zwischen allen Runden
+        r.minuten = std::max(r.minuten, 30);
+    if (r.minuten > 0 && phasentypDerArt(naechste.art) == Phasentyp::Platzierung && caribbean // Regel 17: auch die Cups
+        && (form == "WDSF World Cup" || form == "WDSF Continental Cup"))
+        r.minuten = std::max(r.minuten, 30);
     if (r.minuten > 0 && phasentypDerArt(naechste.art) == Phasentyp::Platzierung
-        && (t.turnierform == "WDSF WM" || t.turnierform == "WDSF KM" || t.turnierform == "WDSF Grand Slam"))
+        && (form == "WDSF WM" || form == "WDSF KM" || form == "WDSF Grand Slam" || t.turnierform == "WDSF PD Super Grand Prix"))
         r.minuten = std::max(r.minuten, 30);
     return r;
 }
@@ -549,9 +625,11 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v)
 int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex)
 {
     int flaeche = t.flaecheId, jeGruppe = 0;
+    bool vorFinale = false;
     for (const Planrunde &r : planrunden(v, t)) {
         if (r.rundenIndex != rundenIndex)
             continue;
+        vorFinale = r.vorFinale;
         for (const Zeitplantag &tag : v.zeitplan.tage)
             for (const Zeitplanposition &p : tag.positionen)
                 if (istRundenblock(p) && p.turnierId == t.id && p.runde == r.kennung && jeGruppe == 0) {
@@ -564,7 +642,7 @@ int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex)
     const int paare = rundenIndex >= 0 && rundenIndex < static_cast<int>(t.runden.size())
                           ? static_cast<int>(t.runden[static_cast<std::size_t>(rundenIndex)].startnummern.size())
                           : 0;
-    return standardGruppenzahl(paare, jeGruppe > 0 ? jeGruppe : zeitvorgabenDesTurniers(v, t, flaeche).paareJeGruppe);
+    return jeGruppe > 0 ? standardGruppenzahl(paare, jeGruppe) : gruppenzahlDerRunde(v, t, flaeche, paare, vorFinale);
 }
 
 // --- Planen ----------------------------------------------------------------------

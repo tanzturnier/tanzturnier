@@ -16,6 +16,7 @@ if(BUILD_TESTING)
     target_compile_definitions(wdsf_abfrage PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_executable(tst_wdsf tst_wdsf.cpp)
     target_link_libraries(tst_wdsf PRIVATE wdsf wdsfattrappe daten Qt6::Test)
+    target_include_directories(tst_wdsf PRIVATE "${PROJECT_SOURCE_DIR}/tests") # testregelwerk.h
     target_compile_definitions(tst_wdsf PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_wdsf COMMAND tst_wdsf)
 endif()

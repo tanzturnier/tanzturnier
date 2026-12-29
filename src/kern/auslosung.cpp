@@ -101,6 +101,15 @@ Losart losartDesTurniers(const Turnier &t)
     return t.losart == Losart::FesteGruppen ? Losart::JeTanz : t.losart;
 }
 
+Losart losartDerRunde(const Turnier &t, const Runde &r, const Regelwerk &regeln)
+{
+    const Rundenregeln &rr = regeln.regeln.runden;
+    if (t.losartGewaehlt || t.losart != Losart::JeTanz || rr.alleTaenzeGleichAb <= 0 || static_cast<int>(r.startnummern.size()) < rr.alleTaenzeGleichAb
+        || std::find(rr.alleTaenzeGleichNicht.begin(), rr.alleTaenzeGleichNicht.end(), t.turnierform) != rr.alleTaenzeGleichNicht.end())
+        return losartDesTurniers(t);
+    return Losart::AlleTaenzeGleich;
+}
+
 void loseRunde(const Turnier &t, Runde &r, Losart art, int gruppen, std::uint64_t startwert, const std::string &zeitpunkt)
 {
     const int taenze = static_cast<int>((r.taenze.empty() ? t.taenze : r.taenze).size());
