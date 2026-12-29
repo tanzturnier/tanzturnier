@@ -14401,6 +14401,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
     </message>
     <message>
+        <source>Die ESV nummeriert jedes Turnier für sich. Die Startnummern sind so übernommen; dieselbe Nummer kann deshalb in mehreren Turnieren vorkommen.</source>
+        <translation>The ESV numbers each competition separately. The start numbers have been imported that way, so the same number can occur in several competitions.</translation>
+    </message>
+    <message>
         <source>%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.</source>
         <translation>%1: ESV start number %2 is already taken; %3 is kept.</translation>
     </message>

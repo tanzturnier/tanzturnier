@@ -682,6 +682,7 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 - Mannschaftswettbewerbe bleiben weg und stehen im Bericht.
 - Das Einladungsturnier heißt bei der ESV `ET`, im Regelwerk `EL` (`ET` ist dort der Einzeltanzwettbewerb); der Import setzt es um.
 - Meldungen mit Startsperre werden nicht angelegt, der Bericht nennt sie.
+- Startnummern der ESV (nur Formationen und Gruppen) gelten je Turnier. Überschneiden sie sich zwischen den Turnieren, legt der Import die Veranstaltung mit Startnummern „je Turnier“ an, der Bericht sagt das in einer Zeile. Sonst bleibt es bei einheitlichen Nummern. Starter ohne Nummer der ESV bekommen danach eine freie (seit 2026-12-29).
 - Hinweise im Bericht: Meldestand nicht final, Startgebühr als Freitext, Lizenzträger ohne Namen.
 - Die Tänze kommen aus dem Regelwerk (Turnierart und Klasse) und sind je Turnier zu prüfen. Klasse E: Die ESV nennt nur Standard oder Latein, nicht den einen Tanz. Er bleibt leer und ist in den Turnierdaten zu wählen; der Bericht sagt das.
 
