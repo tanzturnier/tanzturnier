@@ -119,6 +119,81 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Wertungsrichterzettel AJS", "Adjudicator marking sheet AJS"},
         {"Ergebnisliste AJS", "Result list AJS"},
         {"Einzelwertungen AJS", "Individual marks AJS"},
+        {"Wertungsabweichungen AJS (vertraulich)", "Score deviations AJS (confidential)"},
+        {"Wertungsabweichungen Endrunde (vertraulich)", "Place deviations final (confidential)"},
+        // Wertungsabweichungen (abweichungslisten.cpp)
+        {"Eigener LTV", "Own regional association"},
+        {"Verglichen wird jeder Platz mit dem Median der Plätze der anderen Wertungsrichter für dasselbe Paar und denselben "
+         "Tanz. Die Differenz ist das Mittel dieser Abstände in Plätzen, + heißt besser gesetzt als von den anderen.",
+         "Each place is compared with the median place given by the other adjudicators for the same couple and dance. The "
+         "difference is the average of these gaps in places; + means placed better than by the others."},
+        {"Hinterlegt: hellgrau ab %1, grau ab %2, schwarz ab %3 Plätzen. Diese Schwellen sind eine Annahme des Programms, "
+         "eine Vorgabe des Verbands liegt nicht vor.",
+         "Shaded: light grey from %1, grey from %2, black from %3 places. These thresholds are an assumption of this program; "
+         "no specification by the federation is available to us."},
+        {"Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Jeder Platz wird nur einmal vergeben: Setzt "
+         "jemand ein Paar weit nach vorn, rücken die überholten Paare bei ihm um einen Platz nach hinten.",
+         "This report states deviations and says nothing about their cause. Each place is given only once: if an adjudicator "
+         "places a couple far ahead, the couples overtaken move back one place on that adjudicator's sheet."},
+        {"Bei mindestens einem Paar oder Wertungsrichter ist kein LTV erfasst; dort fehlt der Vergleich mit dem eigenen LTV.",
+         "For at least one couple or adjudicator no regional association is recorded; the comparison with the own one is missing there."},
+        {"LTV fett: eigener LTV des Wertungsrichters, hinterlegt wie die Differenz.",
+         "Regional association in bold: the adjudicator's own, shaded like the difference."},
+        {"Nation fett: eigene Nation des Wertungsrichters, hinterlegt wie die Differenz.",
+         "Nation in bold: the adjudicator's own nation, shaded like the difference."},
+        {"L = Lift erkannt, nicht in der Differenz enthalten.", "L = lift detected, not included in the difference."},
+        {"Übersicht", "Overview"},
+        {"AJS|Gruppe", "Group"},
+        {"Niveau", "Level"},
+        {"Paare ab %1", "Couples from %1"},
+        {"Größte Abweichung", "Largest deviation"},
+        {"Differenz", "Difference"},
+        {"bei Nr.", "for No."},
+        {"Eigene Nation", "Own nation"},
+        {"bereinigt", "adjusted"},
+        {"Bereinigt", "Adjusted"},
+        {"Außer Toleranz", "Outside tolerance"},
+        {"%1 von %2", "%1 of %2"},
+        {"Andere", "Others"},
+        {"Eigene", "Own"},
+        {"Mittelwerte", "Averages"},
+        {"Gruppe: %1", "Group: %1"},
+        {"Niveau: %1", "Level: %1"},
+        {"Paare ab %1: %2 von %3", "Couples from %1: %2 of %3"},
+        {"außerhalb der Toleranz: %1 von %2 Wertungen", "outside the tolerance: %1 of %2 marks"},
+        {"eigene Nation: %1 (Paare: %2)", "own nation: %1 (couples: %2)"},
+        {"Ausgewertet: %1.", "Included: %1."},
+        {"Noch nicht auswertbar und nicht enthalten: %1.", "Cannot be evaluated yet and not included: %1."},
+        {"Verglichen wird jede Wertung mit dem Median der anderen Wertungsrichter derselben Gruppe für dasselbe Paar, "
+         "denselben Tanz und dieselbe Komponente. Die Differenz ist das Mittel dieser Abstände, + heißt höher als die anderen.",
+         "Each mark is compared with the median of the other adjudicators in the same group for the same couple, dance and "
+         "component. The difference is the average of these gaps; + means higher than the others."},
+        {"Niveau: Median der Differenzen über alle Paare, je Runde bestimmt. So viel höher oder tiefer wertet der "
+         "Wertungsrichter durchgehend. Die bereinigte Differenz ist die Differenz ohne dieses Niveau.",
+         "Level: median of the differences over all couples, determined per round. This is how much higher or lower the "
+         "adjudicator marks throughout. The adjusted difference is the difference without this level."},
+        {"Hinterlegt ist die bereinigte Differenz: hellgrau ab %1, grau ab %2, schwarz ab %3. Diese Schwellen sind eine "
+         "Annahme des Programms, eine Vorgabe der WDSF liegt nicht vor.",
+         "The adjusted difference is shaded: light grey from %1, grey from %2, black from %3. These thresholds are an "
+         "assumption of this program; no WDSF specification is available to us."},
+        {"Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Wer die Skala weiter ausnutzt als die "
+         "anderen, liegt bei vorderen Paaren im Plus und bei hinteren im Minus.",
+         "This report states deviations and says nothing about their cause. Adjudicators who use a wider part of the scale "
+         "than the others show plus for the leading couples and minus for the last ones."},
+        {"Bei mindestens einem Paar oder Wertungsrichter ist keine Nation erfasst; dort fehlt der Vergleich mit der eigenen Nation.",
+         "For at least one couple or adjudicator no nation is recorded; the comparison with the own nation is missing there."},
+        {"Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.",
+         "Confidential: for the chairperson only. Do not post or publish."},
+        {"Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses "
+         "Wertungsrichters. Hinterlegt ab %1, %2 und %3 (Annahme des Programms).",
+         "Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. "
+         "Shaded from %1, %2 and %3 (assumption of this program)."},
+        {"Nation fett: eigene Nation des Wertungsrichters, hinterlegt wie die bereinigte Differenz.",
+         "Nation in bold: the adjudicator's own nation, shaded like the adjusted difference."},
+        {"Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.",
+         "Struck through: outside the tolerance, not counted in the couple's result but included in the difference here."},
+        {"In den Mittelwerten enthalten, aber aus Platzgründen ohne Einzelwertungen: %1.",
+         "Included in the averages, individual marks omitted for lack of space: %1."},
         {"Check-in-Liste mit Codes", "Check-in list with codes"},
         {"WR-PIN-Liste", "Adjudicator PIN list"},
         {"Protokoll der digitalen Wertung", "Electronic marking log"},

@@ -265,6 +265,7 @@ Umgesetzt nach Abschnitt 3 mit der richtigen Regel (Toleranz um den eigenen Medi
 | AJS-A7 | Tastatureingabe ohne Komma („875“ = 8,75; „9“ = 9,00; „85“ = 8,50) | `ajsWertAusEingabe` |
 | AJS-A8 | Rundentyp aus Paarzahl und Runde; zusätzlich 25–28 Paare als Viertelfinale bzw. 13–14 als Halbfinale nach Gleichstand an der Grenze | `ajsRundentypImTurnier`, `ajsVorgesehen` |
 | AJS-A9 | Im Halbfinale/Viertelfinale Ausgeschiedene werden nach Gesamtpunkten platziert | `gesamtergebnisOhneStichrunden` |
+| AJS-A10 | Bericht der Wertungsabweichungen: Hinterlegung ab 0,25, 0,50 und 1,00; keine Vorgabe der WDSF bekannt (`docs/wertungsabweichung.md`) | `AjsAbweichungsschwellen` |
 
 ### 7.3 Abweichung beim Testvektor Halbfinale
 
