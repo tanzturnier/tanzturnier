@@ -67,6 +67,9 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
 // Regel des Ablaufs für Qualifikationsturniere, „meisterschaft“ oder „qualifikation“;
 // nullptr = in dieser Turnierform keine.
 const Stichrundenregel *qualifikationsregel(const Turnier &t, const Regelwerk &regeln);
+// Kann das Turnier Plätze zu einer Meisterschaft vergeben? JMC: laut Ablauf (I 21.3); sonst Meisterschaften
+// (F I 6.5.6.1, regeln.doppelstart.meisterschaftsformen).
+bool meisterschaftsplaetzeMoeglich(const Turnier &t, const Regelwerk &regeln);
 
 // Index der Stichrunde dieses Zwecks in Turnier::stichrunden, -1 = keine.
 int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck);

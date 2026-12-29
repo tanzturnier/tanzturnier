@@ -458,6 +458,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     }
     Schnittrahmen rahmen = schnittrahmen(t, ri);
     rahmen.regeln = &regeln;
+    rahmen.turnierart = t.turnierart;
     if (const Stichrundenregel *q = qualifikationsregel(t, regeln); q && q->zweck == "meisterschaft") // F I 6.5.6.1
         rahmen.meisterschaftsplaetze = t.meisterschaftsplaetze;
     // 6.5.4.5: freie Auswahl durch den Turnierleiter in den Turnierformen der Regeldatei.

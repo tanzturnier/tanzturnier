@@ -63,6 +63,8 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 | `endrundePaare`, `endrundeHoechstens` | Zahl | Regelgröße und Höchstzahl der Endrunde |
 | `generalLook` | ja/nein | General Look bis `endrundePaare` Paare möglich |
 | `zwischenrundenHoechstens` | Liste von `{abPaare, hoechstens}`, aufsteigend, optional | Höchstzahl der Zwischenrunden nach Paarzahl. Vorgabe (ohne Feld): ab 0 Paaren 2, ab 49 Paaren 3, ab 97 Paaren 4 – das bisherige Verhalten der TSO-Dateien (seit 2026-12-19 als Daten) |
+| `tabelle[].annahme` | ja/nein, optional | Zeile weicht von der Vorschrift ab oder ergänzt sie (seit 2026-12-29); das Programm weist vor dem Start darauf hin. `kommentar` ist je Zeile erlaubt |
+| `rundenHoechstens` | Liste von `{turnierart, runden, fundstelle}`, optional | Höchstzahl aller Runden je Turnierart (seit 2026-12-29, F I 6.5.1.2: Kombination vier). Die Schritte der Rundentabelle bleiben, danach folgt gleich die Endrunde |
 | `gleichstand` | Objekt, optional | Gleichstand an der Endrundengrenze (TSO F I 6.5.4.4/6.5.4.5, WDSF Rules E.8.1.2): `erweiterungNachZwischenrunde` (Endrunde mit `endrundePaare + 1` nach einer Zwischenrunde erlaubt), `erweiterungBeiVorrundeHoechstens` (ebenso direkt nach der Vorrunde bis zu dieser Paarzahl), `zwischenrundeBeiVorrunde` (Paarzahlen nach der Vorrunde, bei denen statt dessen eine Zwischenrunde folgt), `groesstmoeglicheNachZwischenrunden` (ab so vielen Zwischenrunden die größtmögliche Endrunde), `auswahlVon`/`auswahlBis` (Bereich der Endrundengröße zur Auswahl), `auswahlFormen` (Turnierformen, bei denen der Turnierleiter wählt), `kommentar`. Fehlende Felder haben die Werte der TSO-Dateien. Vorher und nachher gleiche Ergebnisse für 1–200 Paare belegt (Vergleichslauf 2026-12-19) |
 
 ### `regeln.pausen`
@@ -373,7 +375,7 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `status`, `fundstellen` | nein | – |
 | `regeln` | – | eigene Regeln der Art, siehe „Eigene Regeln einer Art“ |
 | `fundstellenErsatz` | – | Liste `[von, nach]`: Fundstellen in festen Texten des Programms („F I 6.“ → „F III 75.“); die längste passende gewinnt |
-| `zusammenlegungen` | – | `startgruppen[]`, `startklassen[]` mit `name`, `aus` (mindestens zwei), `fundstelle` und `nichtBei` (Turnierformen). Mit Fundstelle weist die Prüfung auf eine getrennte Ausschreibung hin, ohne ist es nur eine Auswahl |
+| `zusammenlegungen` | – | `startgruppen[]`, `startklassen[]` mit `name`, `aus` (mindestens zwei), `fundstelle` und `nichtBei` bzw. `nurBei` (Turnierformen; `nurBei` seit 2026-12-29). Mit Fundstelle weist die Prüfung auf eine getrennte Ausschreibung hin, ohne ist es nur eine Auswahl |
 
 #Turnierformen kennen seit 2026-12-29 `praesidium` (vom DTV-Präsidium ausgeschrieben, C 5.1) und `praesidiumKlassen` (nur in diesen Startklassen, z. B. Bundesligen). Daran hängt allein die Prüfung, dass jeder Wertungsrichter aus einem anderen Landesverband kommt (D 8.3.1).
 
@@ -490,7 +492,9 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
   - Alle drei mit `"status": "offen"` an der Wettbewerbsart, weil sie noch nicht umgesetzte Bausteine verwenden. Abweichend vom Entwurf, der dort nur einzelne Werte als offen markiert.
 - `punkteschnitt@1` (Auswahl nach der Rangfolge der absoluten Wertung): `alleBis` (bis zu dieser Zahl schlägt das Programm alle vor), `vorschlagAnteil` (sonst dieser Anteil, kaufmännisch gerundet), `mindestAnteil`, `hoechstens`, `hoechstensBeiGleichstand`. Die Zahl legt die Chairperson in diesen Grenzen fest. `vorschlag` (seit 2026-12-26): bevorzugte Zahl, wenn sie in den Grenzen liegt, z. B. 6 Teams im Finale bei höchstens 8.
 - `startklassenJeGruppe[].turnierart` (seit 2026-12-27): Der Eintrag gilt nur dort, z. B. Senioren V nur Standard.
-- `turnierformen[].klassen[]` (seit 2026-12-27): Startklassen, die eine Turnierform zulässt, optional je `startgruppen`; ohne Angabe alle.
+- `turnierformen[].klassen[]` (seit 2026-12-27): Startklassen, die eine Turnierform zulässt, optional je `startgruppen` und `turnierarten` (seit 2026-12-29); ohne Angabe alle.
+- `turnierformen[].weitereStarter[]` (seit 2026-12-29): `klasse`, `turnierart`, `tanz`. Starter dieser Klasse gelten in einem Turnier mit genau diesem Tanz nicht als abweichend, z. B. D-Klasse im Paso Doble (F I 4.9.4).
+- `zusatzgruppen[]` an einer Wettbewerbsart (seit 2026-12-29): Startgruppen, in denen Paare zusätzlich zur eigenen starten (F I 1.4: Unter 21, Senioren Gold, Senioren Diamond). Das Programm prüft dort keinen Doppelstart; jede in der Gruppe zulässige Klasse passt.
 - `taenzeJeKlasse[]` an einer Wettbewerbsart: optional `startgruppe` (seit 2026-12-26), dann gilt der Eintrag nur dort, z. B. drei Tänze für Juvenile I.
   - Optional `anzahl` (seit 2026-12-27, ganze Zahl ab 1, höchstens so viele wie wählbar): Getanzt werden nur so viele der Tänze, die nach `ohne` übrig bleiben; welche, legt das Turnier fest. Klasse E der TSO: `"ohne": [], "anzahl": 1` je Turnierart. Fehlt das Feld, gelten alle übrigen Tänze. `ohne` bleibt Pflicht, auch leer.
   - Wirkung: Ein neues Turnier und der ESV-Import bekommen keinen Tanz vorbelegt, er ist zu wählen; ohne Tanz sperrt der Schritt Prüfung. Der Hinweis „Tänze weichen vom Regelwerk ab“ prüft Anzahl, Zugehörigkeit und Reihenfolge (`Wettbewerbsart::tanzanzahl`, `vorbelegteTaenze`, `taenzeRegelgerecht`).

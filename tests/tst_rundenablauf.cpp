@@ -186,11 +186,12 @@ private slots:
         QTest::newRow("79") << 79 << "V79/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("80") << 80 << "V80/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("96") << 96 << "V96/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
-        QTest::newRow("97") << 97 << "V97/80 Z80/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
-        QTest::newRow("114") << 114 << "V114/96 Z96/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("97") << 97 << "V97/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("114") << 114 << "V114/96 Z96/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("144") << 144 << "V144/120 Z120/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("192") << 192 << "V192/120 Z120/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
-        QTest::newRow("193") << 193 << "";
+        QTest::newRow("193: Annahme") << 193 << "V193/144 Z144/96 Z96/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("289: jenseits der Tabelle") << 289 << "";
     }
 
     void rundenfolge2027()
@@ -356,7 +357,8 @@ private slots:
         QCOMPARE(kreuzvorgabeErsteRunde(25), 18);
         QCOMPARE(kreuzvorgabeErsteRunde(113), 80);
         QCOMPARE(kreuzvorgabeErsteRunde(114), 96);
-        QCOMPARE(kreuzvorgabeErsteRunde(193), 0);
+        QCOMPARE(kreuzvorgabeErsteRunde(193), 144); // Annahme
+        QCOMPARE(kreuzvorgabeErsteRunde(289), 0);
         // geänderte Zeilen der Fassung 2027 gegenüber 2026
         QCOMPARE(kreuzvorgabeErsteRunde(144), 120);
         QCOMPARE(kreuzvorgabeErsteRunde(144, "2026"), 96);

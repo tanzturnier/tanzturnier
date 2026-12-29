@@ -521,7 +521,7 @@ QString RundenSeite::planText(const Turnier &t) const
     const bool eigenerAblauf = hatEigenenRundenplan(t, rw);
     const auto plan = sternchenWirksam(t, rw) || eigenerAblauf ? rundenplanDesTurniers(t, true, rw)
                       : nachWdsfPlan(t, rw)                        ? rundenplanDesTurniers(t, false, rw)
-                                                                   : schlageRundenfolgeVor(paare, true, rw);
+                                                                   : schlageRundenfolgeVor(paare, true, rw, t.turnierart);
     QStringList teile;
     for (const GeplanteRunde &g : plan) {
         if (eigenerAblauf)

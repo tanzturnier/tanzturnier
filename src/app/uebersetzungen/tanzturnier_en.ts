@@ -6886,6 +6886,46 @@ Chairperson’s password:</translation>
         <source>Die angesetzte %1 passt nicht mehr zum Ergebnis. Sie muss erst entfernt werden.</source>
         <translation>The scheduled %1 no longer matches the result. It must be removed first.</translation>
     </message>
+    <message>
+        <source>Einladungsturnier mit internationaler Beteiligung</source>
+        <translation>Invitational competition with international participation</translation>
+    </message>
+    <message>
+        <source>Qualifikationsturnier Senioren Gold/Diamond Cup</source>
+        <translation>Senior Gold/Diamond Cup qualifier</translation>
+    </message>
+    <message>
+        <source>Abschlussturnier Senioren Gold/Diamond Cup</source>
+        <translation>Senior Gold/Diamond Cup final event</translation>
+    </message>
+    <message>
+        <source>Klasse %1 der Startgruppe %2 ist für die Turnierform %3 in der Turnierart %4 nach dem Regelwerk nicht vorgesehen.</source>
+        <translation>According to the rules, class %1 of age group %2 is not provided for in competition type %3, discipline %4.</translation>
+    </message>
+    <message>
+        <source>Für mehr als %1 Paare nennt die TSO keine Kreuzvorgabe (F I 6.5.4.6). Das Programm schlägt je Runde die Hälfte der Paare vor, aufgerundet; bitte vor dem Start mit dem DTV-Sportwart klären (F I 6.5.2).</source>
+        <translation>The TSO gives no number of crosses for more than %1 couples (F I 6.5.4.6). The program proposes half of the couples per round, rounded up; please clarify with the DTV sports director before the start (F I 6.5.2).</translation>
+    </message>
+    <message>
+        <source>%1: höchstens %2 Runden (%3). Bei %4 Paaren verlangt die TSO zugleich mehr Zwischenrunden (F I 6.5.1.1). Das Programm plant %2 Runden; bitte vor dem Start mit dem DTV-Sportwart klären (F I 6.5.2).</source>
+        <translation>%1: at most %2 rounds (%3). With %4 couples the TSO also requires more intermediate rounds (F I 6.5.1.1). The program plans %2 rounds; please clarify with the DTV sports director before the start (F I 6.5.2).</translation>
+    </message>
+    <message>
+        <source>Der Gleichstand lässt keine Endrunde mit zwei bis sechs Paaren zu; das regelt TSO F I 6.5.4.4 nicht: weitere Zwischenrunde nach Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%1)</source>
+        <translation>The tie does not allow a final with two to six couples; TSO F I 6.5.4.4 does not cover this: another intermediate round by decision of the Tournament Director (D 4.5.1), with reasons (%1)</translation>
+    </message>
+    <message>
+        <source>%1: höchstens %2 Runden (TSO %3)</source>
+        <translation>%1: at most %2 rounds (TSO %3)</translation>
+    </message>
+    <message>
+        <source>Eine Endrunde braucht mindestens %1 Paare (TSO F I 6.5.1.1)</source>
+        <translation>A final needs at least %1 couples (TSO F I 6.5.1.1)</translation>
+    </message>
+    <message>
+        <source>Bei %1 Paaren plant das Programm %2. Die TSO nennt diese Folge nicht (F I 6.5.4.6); bitte vor dem Start mit dem DTV-Sportwart klären (F I 6.5.2).</source>
+        <translation>With %1 couples the program plans %2. The TSO does not give this sequence (F I 6.5.4.6); please clarify with the DTV sports director before the start (F I 6.5.2).</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -24724,16 +24764,8 @@ Reason for the competition report:</translation>
         <translation>Set for several competitions …</translation>
     </message>
     <message>
-        <source>Nur bei Qualifikationsturnieren zur Deutschen Meisterschaft: So viele Plätze berechtigen zum Start dort. Fallen die letzten davon in die Ausgeschiedenen einer Runde, verlangt das Programm eine Platzierungsrunde.</source>
-        <translation>Only for qualifying competitions for the German Championship: this many places qualify to start there. If the last of them fall among those eliminated in one round, the program requires a placement round.</translation>
-    </message>
-    <message>
         <source>Plätze zur Meisterschaft</source>
         <translation>Places for the championship</translation>
-    </message>
-    <message>
-        <source>nur bei Qualifikationsturnieren JMC</source>
-        <translation>only for JMC qualifying competitions</translation>
     </message>
     <message>
         <source>laut Ausschreibung</source>
@@ -24746,6 +24778,18 @@ Reason for the competition report:</translation>
     <message>
         <source> oder </source>
         <translation> or </translation>
+    </message>
+    <message>
+        <source>Nur wenn das Turnier zum Start bei einer Meisterschaft berechtigt: So viele Plätze zählen dafür. Endet diese Zahl bei einem Gleichstand unter den Ausgeschiedenen, verlangt das Programm eine Stichrunde, bei JMC eine Platzierungsrunde.</source>
+        <translation>Only if the competition qualifies for a championship: this many places count. If this number falls within a tie among the eliminated couples, the program requires a dance-off, for JMC a placing round.</translation>
+    </message>
+    <message>
+        <source>nur bei Meisterschaften und Qualifikationsturnieren</source>
+        <translation>only for championships and qualifiers</translation>
+    </message>
+    <message>
+        <source>keine</source>
+        <translation>none</translation>
     </message>
 </context>
 <context>

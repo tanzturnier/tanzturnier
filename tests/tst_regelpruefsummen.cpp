@@ -91,8 +91,13 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 10 (2026-12-29): An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil
     // (G I 15.3.1, G II 65.3.1), Platzierungsrunde zur Qualifikation JMC (I 21.3), vom Präsidium
     // ausgeschriebene Turniere (D 8.3.1); Einzel unverändert (tst_formation, tst_jmc).
-    {"dtv-tso-2027.json", 10, "88aa25cd9891180adbe86546db78c168fcae93754d95ceba8feea4572e0b31a0",
-     "6f5c52722642898e2ea8c266de0596724046137a866ddc7a22baa2a621e662a5"},
+    // Revision 10: 88aa25cd9891180adbe86546db78c168fcae93754d95ceba8feea4572e0b31a0 /
+    // Rechengrundlage 6f5c52722642898e2ea8c266de0596724046137a866ddc7a22baa2a621e662a5.
+    // Revision 11 (2026-12-29): Einzel nach F I 1.4, 1.7, 2.1 und 4.2 bis 4.14 (Startgruppen, Klassen je
+    // Turnierform, Einladung mit internationaler Beteiligung, Senioren Gold/Diamond Cup), Kombination
+    // höchstens vier Runden (6.5.1.2), Rundenfolge ab 97 Paaren nach Auskunft (tst_einzelzulassung).
+    {"dtv-tso-2027.json", 11, "6c613e5237407840968bfb473e24f9ca621798152abd8449cfb368de51ffc739",
+     "15a42ed4113d1dec93318792194bf68a51bf46f8743ff622236e8eca0d60b00c"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

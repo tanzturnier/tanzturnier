@@ -9,11 +9,19 @@
  "basiertAuf": "",
  "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Solo und Synchro Duo (Standard, Latein), Formation und Solo-Formation",
  "stand": "2026-12-29",
- "revision": 10,
+ "revision": 11,
  "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Die Wettbewerbsart Mannschaft ist noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md. Revision 6 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert. Revision 7 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) mit eigenen Regeln an der Art; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/solo-synchro-dtv.md. Ebenfalls Revision 7: Mindestanteil deutscher Startender in der 1. Bundesliga (G I 11.12, G II 61.12) und Trickbegrenzung (G I 8.3) für Formationen, Ligarangliste JMC (I 23.1), vierte Zwischenrunde ab 80 statt ab 97 Paaren (F I 6.5.1.1), errechnete Kombination (F I 4.2.2, 6.8.3.2). Revision 8 (2026-12-29): Formation als Breitensportwettbewerb (Hobbyliga) ohne Wertungsrichter-Gruppen, Annahme F-B1 in docs/wettbewerbsarten/formation.md; alles andere unverändert. Einzel zusätzlich als Breitensportwettbewerb (BSW): Abläufe wie jedes Einzelturnier, nie aus der ESV. Revision 9 (2026-12-29): Formationen beginnen immer mit einer Vorrunde, nie mit einer Zwischenrunde; bei höchstens 5 (Liga, Breitensport) bzw. 6 Formationen (DM) kann die Turnierleitung darauf verzichten.",
  "regeln": {
   "runden": {
    "tabelle": [
+    {
+     "von": 193,
+     "bis": 288,
+     "ersteRunde": 144,
+     "zweiteRunde": 96,
+     "annahme": true,
+     "kommentar": "Die TSO endet bei 192 Paaren. Auskunft vom 29.12.2026, nicht vom DTV bestätigt: 193, 144, 96."
+    },
     {
      "von": 144,
      "bis": 192,
@@ -24,13 +32,17 @@
      "von": 114,
      "bis": 143,
      "ersteRunde": 96,
-     "zweiteRunde": 60
+     "zweiteRunde": 48,
+     "annahme": true,
+     "kommentar": "F I 6.5.4.6 nennt 60. Wie bei 97 Paaren ohne die Runde mit 60; nicht vom DTV bestätigt."
     },
     {
      "von": 97,
      "bis": 113,
      "ersteRunde": 80,
-     "zweiteRunde": 60
+     "zweiteRunde": 48,
+     "annahme": true,
+     "kommentar": "F I 6.5.4.6 nennt 60. Auskunft vom 29.12.2026, nicht vom DTV bestätigt: 97, 80, 48, 24, 12, 6 (vier Zwischenrunden)."
     },
     {
      "von": 80,
@@ -84,12 +96,15 @@
    ],
    "mindestpaare": 2,
    "endrundePaare": 6,
-   "endrundeHoechstens": 8,
+   "endrundeHoechstens": 7,
    "zwischenrundenHoechstens": [
     {"abPaare": 0, "hoechstens": 2},
     {"abPaare": 49, "hoechstens": 3},
-    {"abPaare": 80, "hoechstens": 4}
+    {"abPaare": 80, "hoechstens": 4},
+    {"abPaare": 144, "hoechstens": 5}
    ],
+   "rundenHoechstens": [{"turnierart": "Kombination", "runden": 4, "fundstelle": "F I 6.5.1.2"}],
+   "kommentar": "6.5.1.1 nennt ab 49 und ab 80 Paaren Mindestzahlen („muss“). Von 97 bis 143 Paaren vier Zwischenrunden (Auskunft vom 29.12.2026, abweichend von 6.5.4.6). Ab 144 Paaren führen die Kreuzvorgaben mit der Hälfte-Regel 6.5.4.1 auf fünf; Annahme: zulässig. Kombination: höchstens vier Runden (6.5.1.2) geht als Sonderregel vor; ab 49 Paaren folgt auf die zweite Zwischenrunde der Tabelle die Endrunde (6.5.4.1).",
    "gleichstand": {
     "erweiterungNachZwischenrunde": true,
     "erweiterungBeiVorrundeHoechstens": 12,
@@ -97,7 +112,7 @@
     "groesstmoeglicheNachZwischenrunden": 2,
     "auswahlVon": 3,
     "auswahlBis": 7,
-    "auswahlFormen": ["IT", "EL"],
+    "auswahlFormen": ["IT", "EL", "IET"],
     "kommentar": "F I 6.5.1.1 (Höchstzahl Zwischenrunden), 6.5.4.4 (Endrunde mit endrundePaare + 1 bei Gleichstand nach einer Zwischenrunde Pflicht bzw. nach Vorrunde bis 12 Paare möglich; Vorrunde 11/12 Paare: Zwischenrunde; nach der zweiten Zwischenrunde größtmögliche Endrunde bis endrundePaare), 6.5.4.5 (freie Auswahl, Endrunde 3–7). Bis 2026-12-19 fest im Code, Werte unverändert übernommen."
    },
    "generalLook": true
@@ -109,7 +124,9 @@
    "pflichtFormen": [
     "DM",
     "DC",
-    "RLT"
+    "RLT",
+    "SQ",
+    "SA"
    ]
   },
   "sternchen": {
@@ -158,7 +175,7 @@
   },
   "schalter": {
    "geschlageneAusweisen": true,
-   "eigeneAufstiegsberechnung": true,
+   "eigeneAufstiegsberechnung": false,
    "aufstiegstabelle": "dtv-aufstieg.json",
    "wrUnterzahlGenehmigung": true,
    "schrittbegrenzung": true,
@@ -209,8 +226,20 @@
    "beschlussErsatzbestaetigung": "F I 7.2.4.4",
    "beschlussErsatzbestaetigungSolo": "F III 76.2.4.3"
   },
-  "offen": [],
-  "nichtUmgesetzt": [],
+  "offen": [
+   "F I 6.5.4.6: Von 97 bis 143 Paaren plant das Programm nach Auskunft 48 statt 60 Paare in der zweiten Zwischenrunde. Ab 144 Paaren ergeben sich fünf Zwischenrunden; die TSO nennt nur eine vierte.",
+   "F I 6.5.1.2 gegen 6.5.1.1: Kombination höchstens vier Runden, ab 49 Paaren aber eine dritte Zwischenrunde.",
+   "F I 6.5.4.6: Für mehr als 192 Paare fehlt die Kreuzvorgabe; bis 288 Paare Annahme 144, 96.",
+   "F I 6.5.4.4: Gleichstand nach der zweiten Zwischenrunde, der keine Endrunde mit zwei bis sechs Paaren zulässt.",
+   "D 8.1: Zahl der Wertungsrichter bei Senioren Gold und Diamond Cup."
+  ],
+  "nichtUmgesetzt": [
+   "F I 4.12.3, 4.13.1.3: zwei Vorrunden mit addiertem Ergebnis bei Turnierserien.",
+   "F I 4.12.5 bis 4.12.7, 4.13: Serienwertung und Startrecht zum Abschlussturnier.",
+   "F I 2.6: gemeinsame Anmeldung Senioren IV Latein und Senioren V Standard.",
+   "F I 6.5.4.5: geteilte Endrunde bei Einladungsturnieren.",
+   "Anhang 8: getanzte Basic Kombination."
+  ],
   "equality": {
    "kommentar": "Pilot Equality-Paare (DVET) auf DTV-Turnieren, Anhang 8 (SK 09/2025) mit den ergänzenden Bestimmungen SK 03/2026 (gültig ab 01.07.2026). Zwei Frauen oder zwei Männer, beide DVET-Mitglied; Rollen frei. Start wie Grenzverkehr ohne Abkommen nur bei offenen Turnieren und Ranglistenturnieren (F I 5.2.2.1 erweitert) sowie bei Senioren-Turnierserien (F I 4.12.1 erweitert); keine Meisterschaften (LM, RM, GM, DM) und keine internationalen Turniere (SK 03/2026). Startgruppen Hauptgruppe, Hauptgruppe II, Senioren I–V, Gold Cup, Diamond Cup; ab Hauptgruppe II auch die nächstjüngere Altersgruppe. Beide mindestens 18 Jahre am 31.12. des Wettkampfjahres. Keine Punkte und Platzierungen (analog mittanzender ausländischer Paare), kein Auf-/Abstieg nach F I 7. Verfahren im ESV-Portal laut Anhang 8 noch nicht beschrieben. Der Pilot verweist für die Paardefinition auf „E 6.14“; gemeint ist E 6.1.",
    "gueltigAb": "2026-01-01",
@@ -305,8 +334,10 @@
    "startgruppen": [
     "Kinder I",
     "Kinder II",
+    "Kinder",
     "Junioren I",
     "Junioren II",
+    "Junioren I/II",
     "Jugend",
     "Unter 21",
     "Hauptgruppe",
@@ -326,6 +357,7 @@
     "B",
     "A",
     "S",
+    "A/S",
     "BSW"
    ],
    "turnierarten": [
@@ -374,7 +406,20 @@
      "wertungsrichterZulaessig": [
       9
      ],
-     "wertungsrichterGenehmigungMoeglich": false
+     "wertungsrichterGenehmigungMoeglich": false,
+     "klassen": [
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Kinder", "Kinder I", "Kinder II"], "klassen": ["C"]},
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Junioren I", "Junioren II"], "klassen": ["B"]},
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Jugend"], "klassen": ["A"]},
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Unter 21"], "klassen": ["A/S", "A", "S"]},
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III"], "klassen": ["S"]},
+      {"turnierarten": ["Standard"], "startgruppen": ["Senioren IV", "Senioren V"], "klassen": ["S"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Junioren II"], "klassen": ["B"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Jugend"], "klassen": ["A"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Unter 21"], "klassen": ["A/S", "A", "S"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III"], "klassen": ["S"]}
+     ],
+     "kommentar": "F I 4.2.1, 4.2.2; I. Ordnung"
     },
     {
      "kuerzel": "DC",
@@ -384,7 +429,11 @@
      "wertungsrichterZulaessig": [
       9
      ],
-     "wertungsrichterGenehmigungMoeglich": false
+     "wertungsrichterGenehmigungMoeglich": false,
+     "klassen": [
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Hauptgruppe"], "klassen": ["A"]}
+     ],
+     "kommentar": "F I 4.3; I. Ordnung. Paare der Hauptgruppe II A starten hier mit, Jugend A nicht (4.3.2)."
     },
     {
      "kuerzel": "RLT",
@@ -394,7 +443,14 @@
      "wertungsrichterZulaessig": [
       7
      ],
-     "wertungsrichterGenehmigungMoeglich": false
+     "wertungsrichterGenehmigungMoeglich": false,
+     "klassen": [
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Junioren II"], "klassen": ["B"]},
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Jugend"], "klassen": ["A"]},
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Hauptgruppe", "Senioren I", "Senioren II", "Senioren III"], "klassen": ["A", "S"]},
+      {"turnierarten": ["Standard"], "startgruppen": ["Senioren IV"], "klassen": ["A", "S"]}
+     ],
+     "kommentar": "F I 4.4; I. Ordnung"
     },
     {
      "kuerzel": "GM",
@@ -405,7 +461,13 @@
       7,
       5
      ],
-     "wertungsrichterGenehmigungMoeglich": true
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [
+      {"turnierarten": ["Kombination"], "startgruppen": ["Junioren II"], "klassen": ["B"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Jugend"], "klassen": ["A"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Hauptgruppe", "Senioren I"], "klassen": ["S"]}
+     ],
+     "kommentar": "F I 4.5; I. Ordnung, nur Kombination"
     },
     {
      "kuerzel": "RM",
@@ -427,7 +489,17 @@
       7,
       5
      ],
-     "wertungsrichterGenehmigungMoeglich": true
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Kinder", "Kinder I", "Kinder II", "Junioren I", "Junioren II", "Jugend", "Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III", "Senioren IV", "Senioren V"], "klassen": ["D", "C", "B", "A", "S"]},
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Unter 21"], "klassen": ["A/S", "A", "S"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Kinder", "Kinder I", "Kinder II"], "klassen": ["C"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Junioren I", "Junioren II"], "klassen": ["B"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Jugend"], "klassen": ["A"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Unter 21"], "klassen": ["A/S", "A", "S"]},
+      {"turnierarten": ["Kombination"], "startgruppen": ["Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III"], "klassen": ["S"]}
+     ],
+     "kommentar": "F I 4.7; I. Ordnung. In der Kombination steht die höchste Klasse der Gruppe für die Klassenpaare der Tabelle (z. B. S für A/A, A/S, S/A, S/S)."
     },
     {
      "kuerzel": "OT",
@@ -437,7 +509,11 @@
      "wertungsrichterZulaessig": [
       5
      ],
-     "wertungsrichterGenehmigungMoeglich": true
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [
+      {"turnierarten": ["Standard", "Latein"], "startgruppen": ["Kinder", "Kinder I", "Kinder II", "Junioren I", "Junioren II", "Jugend", "Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III", "Senioren IV", "Senioren V"], "klassen": ["D", "C", "B", "A", "S"]}
+     ],
+     "kommentar": "F I 4.8; I. Ordnung, keine Kombination"
     },
     {
      "kuerzel": "IT",
@@ -469,7 +545,48 @@
       5,
       3
      ],
-     "wertungsrichterGenehmigungMoeglich": true
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [
+      {"startgruppen": ["Kinder", "Kinder I", "Kinder II", "Junioren I/II", "Junioren I", "Junioren II", "Jugend", "Hauptgruppe", "Hauptgruppe II", "Senioren I", "Senioren II", "Senioren III", "Senioren IV", "Senioren V"], "klassen": ["E"]}
+     ],
+     "weitereStarter": [
+      {"klasse": "D", "turnierart": "Latein", "tanz": "Paso Doble"},
+      {"klasse": "D", "turnierart": "Standard", "tanz": "Wiener Walzer"}
+     ],
+     "kommentar": "F I 4.9; II. Ordnung. Weitere Starter 4.9.4."
+    },
+    {
+     "kuerzel": "IET",
+     "name": "Einladungsturnier mit internationaler Beteiligung",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "kommentar": "F I 4.14, D 8.1.4.3; II. Ordnung. Kürzel wie im Schlüsselverzeichnis der ESV (Zuordnung angenommen)."
+    },
+    {
+     "kuerzel": "SQ",
+     "name": "Qualifikationsturnier Senioren Gold/Diamond Cup",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [
+      {"turnierarten": ["Standard"], "startgruppen": ["Senioren Gold", "Senioren Diamond"], "klassen": ["A/S", "A", "S"]}
+     ],
+     "kommentar": "F I 4.12; II. Ordnung. In D 8.1 fehlt die Zahl der Wertungsrichter; Annahme fünf wie beim offenen Turnier."
+    },
+    {
+     "kuerzel": "SA",
+     "name": "Abschlussturnier Senioren Gold/Diamond Cup",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true,
+     "klassen": [
+      {"turnierarten": ["Standard"], "startgruppen": ["Senioren Gold", "Senioren Diamond"], "klassen": ["A/S", "A", "S"]}
+     ],
+     "kommentar": "F I 4.13; II. Ordnung. In D 8.1 fehlt die Zahl der Wertungsrichter; Annahme fünf wie beim offenen Turnier."
     },
     {
      "kuerzel": "BSW",
@@ -509,164 +626,77 @@
     }
    ],
    "startklassenJeGruppe": [
-    {
-     "startgruppe": "Kinder I",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Kinder II",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Junioren I",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Junioren II",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Jugend",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Unter 21",
-     "klassen": [
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Hauptgruppe",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Hauptgruppe II",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Senioren I",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Senioren II",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Senioren III",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Senioren IV",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Senioren V",
-     "klassen": [
-      "E",
-      "D",
-      "C",
-      "B",
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Senioren Gold",
-     "klassen": [
-      "A",
-      "S",
-      "BSW"
-     ]
-    },
-    {
-     "startgruppe": "Senioren Diamond",
-     "klassen": [
-      "A",
-      "S",
-      "BSW"
-     ]
-    }
-   ]
+    {"startgruppe": "Kinder I", "klassen": ["E", "D", "C"], "turnierart": "Standard"},
+    {"startgruppe": "Kinder I", "klassen": ["E", "D", "C"], "turnierart": "Latein"},
+    {"startgruppe": "Kinder I", "klassen": ["C"], "turnierart": "Kombination"},
+    {"startgruppe": "Kinder I", "klassen": ["BSW"]},
+    {"startgruppe": "Kinder II", "klassen": ["E", "D", "C"], "turnierart": "Standard"},
+    {"startgruppe": "Kinder II", "klassen": ["E", "D", "C"], "turnierart": "Latein"},
+    {"startgruppe": "Kinder II", "klassen": ["C"], "turnierart": "Kombination"},
+    {"startgruppe": "Kinder II", "klassen": ["BSW"]},
+    {"startgruppe": "Kinder", "klassen": ["E", "D", "C"], "turnierart": "Standard"},
+    {"startgruppe": "Kinder", "klassen": ["E", "D", "C"], "turnierart": "Latein"},
+    {"startgruppe": "Kinder", "klassen": ["C"], "turnierart": "Kombination"},
+    {"startgruppe": "Kinder", "klassen": ["BSW"]},
+    {"startgruppe": "Junioren I", "klassen": ["E", "D", "C", "B"], "turnierart": "Standard"},
+    {"startgruppe": "Junioren I", "klassen": ["E", "D", "C", "B"], "turnierart": "Latein"},
+    {"startgruppe": "Junioren I", "klassen": ["B"], "turnierart": "Kombination"},
+    {"startgruppe": "Junioren I", "klassen": ["BSW"]},
+    {"startgruppe": "Junioren II", "klassen": ["E", "D", "C", "B"], "turnierart": "Standard"},
+    {"startgruppe": "Junioren II", "klassen": ["E", "D", "C", "B"], "turnierart": "Latein"},
+    {"startgruppe": "Junioren II", "klassen": ["B"], "turnierart": "Kombination"},
+    {"startgruppe": "Junioren II", "klassen": ["BSW"]},
+    {"startgruppe": "Junioren I/II", "klassen": ["E"], "turnierart": "Standard"},
+    {"startgruppe": "Junioren I/II", "klassen": ["E"], "turnierart": "Latein"},
+    {"startgruppe": "Jugend", "klassen": ["E", "D", "C", "B", "A"], "turnierart": "Standard"},
+    {"startgruppe": "Jugend", "klassen": ["E", "D", "C", "B", "A"], "turnierart": "Latein"},
+    {"startgruppe": "Jugend", "klassen": ["A"], "turnierart": "Kombination"},
+    {"startgruppe": "Jugend", "klassen": ["BSW"]},
+    {"startgruppe": "Unter 21", "klassen": ["A/S", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Unter 21", "klassen": ["A/S", "A", "S"], "turnierart": "Latein"},
+    {"startgruppe": "Unter 21", "klassen": ["A/S", "A", "S"], "turnierart": "Kombination"},
+    {"startgruppe": "Unter 21", "klassen": ["BSW"]},
+    {"startgruppe": "Hauptgruppe", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Hauptgruppe", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Latein"},
+    {"startgruppe": "Hauptgruppe", "klassen": ["S"], "turnierart": "Kombination"},
+    {"startgruppe": "Hauptgruppe", "klassen": ["BSW"]},
+    {"startgruppe": "Hauptgruppe II", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Hauptgruppe II", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Latein"},
+    {"startgruppe": "Hauptgruppe II", "klassen": ["S"], "turnierart": "Kombination"},
+    {"startgruppe": "Hauptgruppe II", "klassen": ["BSW"]},
+    {"startgruppe": "Senioren I", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Senioren I", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Latein"},
+    {"startgruppe": "Senioren I", "klassen": ["S"], "turnierart": "Kombination"},
+    {"startgruppe": "Senioren I", "klassen": ["BSW"]},
+    {"startgruppe": "Senioren II", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Senioren II", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Latein"},
+    {"startgruppe": "Senioren II", "klassen": ["S"], "turnierart": "Kombination"},
+    {"startgruppe": "Senioren II", "klassen": ["BSW"]},
+    {"startgruppe": "Senioren III", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Senioren III", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Latein"},
+    {"startgruppe": "Senioren III", "klassen": ["S"], "turnierart": "Kombination"},
+    {"startgruppe": "Senioren III", "klassen": ["BSW"]},
+    {"startgruppe": "Senioren IV", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Senioren IV", "klassen": ["D", "C", "B", "A", "S"], "turnierart": "Latein"},
+    {"startgruppe": "Senioren IV", "klassen": ["BSW"]},
+    {"startgruppe": "Senioren V", "klassen": ["E", "D", "C", "B", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Senioren V", "klassen": ["BSW"]},
+    {"startgruppe": "Senioren Gold", "klassen": ["A/S", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Senioren Gold", "klassen": ["BSW"]},
+    {"startgruppe": "Senioren Diamond", "klassen": ["A/S", "A", "S"], "turnierart": "Standard"},
+    {"startgruppe": "Senioren Diamond", "klassen": ["BSW"]}
+   ],
+   "zusatzgruppen": ["Unter 21", "Senioren Gold", "Senioren Diamond"],
+   "zusammenlegungen": {
+    "startgruppen": [
+     {"name": "Kinder", "aus": ["Kinder I", "Kinder II"], "fundstelle": "F I 1.7"},
+     {"name": "Junioren I/II", "aus": ["Junioren I", "Junioren II"], "fundstelle": "F I 4.9.5", "nurBei": ["ET"]}
+    ],
+    "startklassen": [
+     {"name": "A/S", "aus": ["A", "S"], "kommentar": "Unter 21, Senioren Gold und Diamond (F I 2.1)."}
+    ]
+   },
+   "kommentar": "Startgruppen und Startklassen F I 2.1; Zusammenlegungen 1.7 und 4.9.5; zusatzgruppen: zusätzliche Startgruppen ohne Wechsel (1.4), Zugang nach dem Alter statt nach der Doppelstart-Tabelle."
   },
   {
    "name": "Formation",
@@ -1234,7 +1264,11 @@
      "wertungsrichterZulaessig": [5, 3],
      "wertungsrichterGenehmigungMoeglich": true,
      "klassen": [{"klassen": ["E"]}],
-     "kommentar": "F III 73.5; II. Ordnung, nicht aufstiegsrelevant"
+     "weitereStarter": [
+      {"klasse": "D", "turnierart": "Latein", "tanz": "Paso Doble"},
+      {"klasse": "D", "turnierart": "Standard", "tanz": "Wiener Walzer"}
+     ],
+     "kommentar": "F III 73.5, weitere Starter 73.5.4; II. Ordnung, nicht aufstiegsrelevant"
     }
    ],
    "taenzeJeKlasse": [
@@ -1278,7 +1312,7 @@
    "regeln": {
     "kommentar": "Nur, was TSO F Teil III anders regelt oder anders nummeriert; alles Übrige gilt wie in „regeln“. Vierte Zwischenrunde ab 80 (75.5.1.1). Keine Sternchenregel und kein Equality-Pilot für Solo und Synchro Duo.",
     "runden": {
-     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}]
+     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}, {"abPaare": 144, "hoechstens": 5}]
     },
     "pausen": {"pflichtFormen": ["DM"]},
     "sternchen": {"vorhanden": false, "formen": [], "tabelle": []},
@@ -1470,7 +1504,11 @@
      "wertungsrichterZulaessig": [5, 3],
      "wertungsrichterGenehmigungMoeglich": true,
      "klassen": [{"klassen": ["E"]}],
-     "kommentar": "F III 73.5; II. Ordnung, nicht aufstiegsrelevant"
+     "weitereStarter": [
+      {"klasse": "D", "turnierart": "Latein", "tanz": "Paso Doble"},
+      {"klasse": "D", "turnierart": "Standard", "tanz": "Wiener Walzer"}
+     ],
+     "kommentar": "F III 73.5, weitere Starter 73.5.4; II. Ordnung, nicht aufstiegsrelevant"
     }
    ],
    "taenzeJeKlasse": [
@@ -1523,7 +1561,7 @@
    "regeln": {
     "kommentar": "Nur, was TSO F Teil III anders regelt oder anders nummeriert; alles Übrige gilt wie in „regeln“. Vierte Zwischenrunde ab 80 (75.5.1.1). Keine Sternchenregel und kein Equality-Pilot für Solo und Synchro Duo.",
     "runden": {
-     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}]
+     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}, {"abPaare": 144, "hoechstens": 5}]
     },
     "pausen": {"pflichtFormen": []},
     "sternchen": {"vorhanden": false, "formen": [], "tabelle": []},

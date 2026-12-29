@@ -105,7 +105,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         return -1;
     };
     const int hgrB = index("OT", "Hauptgruppe", "B", "Standard"), hgrA = index("OT", "Hauptgruppe", "A", "Standard");
-    const int hgrD = index("OT", "Hauptgruppe", "D", "Standard"), zehn = index("OT", "Hauptgruppe", "S", "Kombination");
+    const int hgrD = index("OT", "Hauptgruppe", "D", "Standard"), zehn = index("LM", "Hauptgruppe", "S", "Kombination");
     const int liga = index("LT", "Hauptgruppe", "Regionalliga", "Latein"), wm = index("WDSF WM", "Adult", "", "Latein");
     const int offenLatein = index("WDSF World Open", "Adult", "", "Latein"), offenStandard = index("WDSF World Open", "Adult", "", "Standard");
     const int tenDance = index("WDSF Open", "Adult", "", "Kombination"), youth = index("WDSF Open", "Youth", "", "Latein");

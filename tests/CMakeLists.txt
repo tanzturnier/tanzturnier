@@ -110,6 +110,7 @@ tz_test(tst_ligatabelle druck)
 target_compile_definitions(tst_ligatabelle PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Solo und Synchro Duo Standard/Latein (TSO F Teil III)
 tz_test(tst_solosynchro esvnetz esv daten)
+tz_test(tst_einzelzulassung daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
 target_compile_definitions(tst_nachweis PRIVATE TZ_WURZEL="${PROJECT_SOURCE_DIR}")

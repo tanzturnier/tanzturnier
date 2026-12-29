@@ -1231,8 +1231,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     form->addRow(tr("Erwartete Paare"), m_erwartet);
     m_berechtigt = new QLineEdit(allgemein);
     m_berechtigt->setValidator(new QIntValidator(0, 99, m_berechtigt));
-    m_berechtigt->setToolTip(tr("Nur bei Qualifikationsturnieren zur Deutschen Meisterschaft: So viele Plätze berechtigen zum Start dort. "
-                                "Fallen die letzten davon in die Ausgeschiedenen einer Runde, verlangt das Programm eine Platzierungsrunde."));
+    m_berechtigt->setToolTip(tr("Nur wenn das Turnier zum Start bei einer Meisterschaft berechtigt: So viele Plätze zählen dafür. Endet diese Zahl bei "
+                                "einem Gleichstand unter den Ausgeschiedenen, verlangt das Programm eine Stichrunde, bei JMC eine Platzierungsrunde."));
     connect(m_berechtigt, &QLineEdit::textEdited, this, [this](const QString &text) {
         if (Turnier *t = turnier()) {
             t->meisterschaftsplaetze = std::clamp(text.trimmed().toInt(), 0, 99);
@@ -1590,18 +1590,20 @@ void TurnierSeite::fuelleAuswahl()
     ohneTitel.startklasse = t->startklasse;
     ohneTitel.turnierart = t->turnierart;
     m_titel->setPlaceholderText(anzeigeTitel(ohneTitel, m_turnier));
-    // Nur wo der Ablauf eine Platzierungsrunde zur Qualifikation kennt (JMC, TSO I 21.3).
+    // Platzierungsrunde zur Qualifikation (JMC, TSO I 21.3) und Stichrunde um Meisterschaftsplätze (F I 6.5.6).
     const Stichrundenregel *q = m_k.regelwerk ? qualifikationsregel(*t, *m_k.regelwerk) : nullptr;
     const bool jmc = q && q->zweck == "qualifikation";
     QStringList ueblich;
     if (jmc)
         for (const int n : q->berechtigt)
             ueblich << QString::number(n);
-    m_berechtigt->setEnabled(jmc);
-    m_berechtigt->setPlaceholderText(!jmc              ? tr("nur bei Qualifikationsturnieren JMC")
+    const bool moeglich = m_k.regelwerk && meisterschaftsplaetzeMoeglich(*t, *m_k.regelwerk);
+    m_berechtigt->setEnabled(moeglich);
+    m_berechtigt->setPlaceholderText(!moeglich         ? tr("nur bei Meisterschaften und Qualifikationsturnieren")
+                                     : !jmc            ? tr("keine")
                                      : ueblich.isEmpty() ? tr("laut Ausschreibung")
                                                          : tr("nach der TSO: %1").arg(ueblich.join(tr(" oder "))));
-    m_berechtigt->setText(jmc && t->meisterschaftsplaetze > 0 ? QString::number(t->meisterschaftsplaetze) : QString());
+    m_berechtigt->setText(moeglich && t->meisterschaftsplaetze > 0 ? QString::number(t->meisterschaftsplaetze) : QString());
     m_fuellt = false;
 }
 
@@ -1656,7 +1658,7 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
         if (q && q->zweck == "qualifikation") {
             if (t->meisterschaftsplaetze == 0 && q->berechtigt.size() == 1)
                 t->meisterschaftsplaetze = q->berechtigt.front();
-        } else {
+        } else if (!meisterschaftsplaetzeMoeglich(*t, *m_k.regelwerk)) {
             t->meisterschaftsplaetze = 0;
         }
     }

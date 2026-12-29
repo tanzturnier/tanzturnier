@@ -152,6 +152,15 @@ const Stichrundenregel *qualifikationsregel(const Turnier &t, const Regelwerk &r
     return nullptr;
 }
 
+bool meisterschaftsplaetzeMoeglich(const Turnier &t, const Regelwerk &regeln)
+{
+    const Stichrundenregel *q = qualifikationsregel(t, regeln);
+    if (!q)
+        return false;
+    const auto &l = regeln.regeln.doppelstart.meisterschaftsformen;
+    return q->zweck == "qualifikation" || std::find(l.begin(), l.end(), t.turnierform) != l.end();
+}
+
 std::string zustaendigFuerPlatzEins(const Regelwerk &regeln)
 {
     const std::string &z = regeln.regeln.zustaendig.gleichstandPlatzEins;

@@ -174,7 +174,7 @@ int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk 
     const auto plan = wdsf ? rundenplanDesTurniers(t, false, regeln)
                            : schlageRundenfolgeVor(sterne ? sternchenPaareImTurnier(t, true)
                                                           : static_cast<int>(t.runden.front().startnummern.size()),
-                                                   false, regeln);
+                                                   false, regeln, t.turnierart);
     const size_t naechster = static_cast<size_t>(ri) + 1;
     if (sterne && naechster < plan.size() && plan[naechster].art == Rundenart::Zwischenrunde) {
         const int k = kreuzvorgabeOhneGesetzte(
@@ -191,7 +191,8 @@ int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk 
             return std::max(kreuze, (anzahl + 1) / 2);
         return kreuze;
     }
-    return std::max(std::min(regeln.regeln.runden.endrundePaare, anzahl - 1), anzahl / 2);
+    // Ohne Plan (mehr Paare als die Tabelle 6.5.4.6 kennt) aufgerundet: 6.5.4.1 verlangt mindestens die Hälfte.
+    return std::max(std::min(regeln.regeln.runden.endrundePaare, anzahl - 1), plan.empty() && !wdsf ? (anzahl + 1) / 2 : anzahl / 2);
 }
 
 std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
@@ -481,7 +482,7 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
         const int eigene = phase ? kreuzvorgabeDerPhase(*phase, n, t.turnierform) : 0;
         r.zuQualifizieren = manuell ? manuelleKreuzvorgabe : eigene > 0 ? eigene : kreuzvorgabeErsteRunde(n, regeln);
         if (r.zuQualifizieren <= 0)
-            r.zuQualifizieren = n / 2;
+            r.zuQualifizieren = (n + 1) / 2; // 6.5.4.1: mindestens die Hälfte
         if (sterne && !manuell) {
             if (const std::string sperre = sternchenSperreErsteRunde(t, regeln, nurAnwesende); !sperre.empty()) {
                 if (fehler)
@@ -1737,9 +1738,13 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
         if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse, t.turnierart))
             dazu(Thema::Turnierdaten, satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
                              t.startgruppe));
-        else if (!t.startklasse.empty() && !w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse))
-            dazu(Thema::Turnierdaten, satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
-                             t.startklasse, t.startgruppe, t.turnierform));
+        else if (!t.startklasse.empty() && !w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse, t.turnierart))
+            dazu(Thema::Turnierdaten, w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse)
+                                            ? satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 in der Turnierart %4 nach dem "
+                                                   "Regelwerk nicht vorgesehen.",
+                                                   t.startklasse, t.startgruppe, t.turnierform, t.turnierart)
+                                            : satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
+                                                   t.startklasse, t.startgruppe, t.turnierform));
         // Zusammen durchzuführende Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
         const auto zusammen = [&](const Zusammenlegung *z, const std::string &was) {
             if (z)
@@ -1775,6 +1780,10 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     // Kombiniertes Turnier (TSO F I 6.1/6.2): Zulässigkeit, Genehmigung.
     for (const std::string &x : kombinationshinweise(v, t))
         dazu(Thema::Kombination, x);
+    // Rundenfolge, zu der die TSO schweigt oder sich widerspricht (F I 6.5.1.2, 6.5.4.6).
+    if (verbandDesTurniers(t) != Verband::WDSF && !istBreitensportwettbewerb(t))
+        for (const std::string &x : rundenfolgeHinweise(t, static_cast<int>(nummernErsteRunde(t, false).size()), regelnDesTurniers(v, t)))
+            dazu(Thema::Meldungen, x);
     // Sternchenpaare (F I 4.2.4, 4.4.4, 6.5.4.7): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe.
     for (const std::string &x : sternchenHinweise(t, regelnDesTurniers(v, t)))
         dazu(Thema::Meldungen, x);

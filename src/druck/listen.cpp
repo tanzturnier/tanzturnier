@@ -2037,7 +2037,7 @@ std::vector<Rundeneintrag> rundenEintraege(const Turnier &t, const Regelwerk &re
     }
     // Sternchen (DM/RLT): Plan nach allen Paaren im Turnier (F I 4.2.4, 6.5.4.6).
     const auto plan = sternchenWirksam(t, regeln) || hatEigenenRundenplan(t, regeln) ? rundenplanDesTurniers(t, false, regeln)
-                                                  : schlageRundenfolgeVor(paare, true, regeln);
+                                                  : schlageRundenfolgeVor(paare, true, regeln, t.turnierart);
     for (std::size_t j = t.runden.size(); j < plan.size(); ++j) {
         if (plan[j].art == Rundenart::Zwischenrunde)
             ++zwischen;
