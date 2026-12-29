@@ -13,6 +13,16 @@
 - Endgültiger Programmname.
 - Live-Ergebnisdaten für Grafik und Medien (`live-ergebnisdaten.md`): Stufe 0 bis 2 umgesetzt, die Dateien aber mit keinem Empfänger erprobt. Vor einer Veröffentlichung der XML-Nachrichten ist die Lizenz des ODF zu klären. Es fehlt der Versand per HTTPS. Der TV-Export (`src/tvexport`) hält das Endergebnis seit 2026-12-29 bis „Turnier abschließen“ zurück; braucht eine Sendergrafik es schon zur Siegerehrung, fehlt dafür dort ein Schalter.
 
+## Aus dem Großturnier-Szenario (2026-12-29)
+
+Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@offen` in `tests/behave/grossturnier/`.
+
+- Nachmeldung nach der Auslosung: Das Paar gilt als anwesend, steht aber in keiner Gruppe und auf keinem Zettel. Weder Check-in noch Ablauf weisen darauf hin. Ausweg: im Ablauf zurück zum Check-in und neu auslosen.
+- Die Chairperson kann für eine Runde keinen Tanz weglassen (vier Tänze über 60 Paaren, siehe WDSF unten).
+- An einem Arbeitsplatz lässt sich kein Turnier führen. Drei Protokollteams in drei Sälen können deshalb nicht in einer gemeinsamen Veranstaltung werten. Die Hilfe (`hilfe-turniertag.md`, „Mehrere Rechner“) beschreibt es anders.
+- „Hauptrechner werden …“ fehlt in der Oberfläche (`architektur/mehrplatz.md`). Ausweg: Ersatzrechner öffnet die gesicherte Datei, jeder Arbeitsplatz verbindet sich von Hand neu. War er über den Verbindungstext verbunden, nennt die Meldung am Arbeitsplatz die Kennung des Hauptrechners statt seines Namens.
+- Wer eine Nachmeldung erlaubt hat, fragt der Check-in nicht. Ausweg: von Hand unter „Vorkommnisse“ eintragen.
+
 ## Fachlich offen
 
 - `regelwerk/dtv-tso.json` ist nur ein Startbestand.

@@ -209,6 +209,17 @@ if(LINUX AND TARGET tanzturnier)
                 endforeach()
             endforeach()
 
+            # Störfälle einer großen Veranstaltung mit mehreren Rechnern (docs/grossturnier-szenario.md).
+            file(GLOB behave_dateien CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/behave/grossturnier/*.feature")
+            foreach(datei ${behave_dateien})
+                get_filename_component(name "${datei}" NAME_WE)
+                add_test(NAME behave_grossturnier_${name}
+                    COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "${datei}"
+                    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+                set_tests_properties(behave_grossturnier_${name} PROPERTIES TIMEOUT 900 # G9 spielt alle Turniere durch
+                    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>")
+            endforeach()
+
             # Saalmonitor und Tablet der Turnierleitung im echten Browser gegen den Testserver.
             if(TARGET monitor_testserver)
                 foreach(name saalmonitor turnierleitung)
