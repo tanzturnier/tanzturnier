@@ -725,7 +725,7 @@ private:
         const QFont feld = schrift(10);
         const QFont feldFett = schrift(10, true);
         const QFont nummer = schrift(10.5);
-        const double dick = 0.45, mittel = 0.3, duenn = 0.15;
+        const double dick = 0.45, mittel = 0.3, duenn = 0.15, gruppenlinie = 0.9;
 
         // Kennzeile rechts über dem Rahmen, Hinweis links
         const double kennB = textBreite(klein, z.kennzeile) + 2 * mm;
@@ -811,6 +811,13 @@ private:
                 zahlenZelle = false;
             }
             rahmen(QRectF(0, yr, breite, blockH), dick);
+            // Dicker als der Rahmen, damit auch ein Wechsel am Anfang eines Blocks auffällt
+            for (const int i : z.gruppenwechsel)
+                if (i / zettelFelder == b) {
+                    const double x = tanzB + i % zettelFelder * fb;
+                    const double rand = (gruppenlinie - dick) / 2 * mm; // Strichende bündig mit dem Rahmen
+                    strich({x, yr + rand}, {x, yr + blockH - rand}, gruppenlinie);
+                }
             yr += blockH;
         }
 

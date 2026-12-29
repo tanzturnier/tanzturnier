@@ -772,6 +772,12 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
                 const int bis = std::min(n, von + jeSeite);
                 for (int i = von; i < bis; ++i)
                     z.nummern << QString::number(nummern[static_cast<std::size_t>(i)]);
+                if (a.nachGruppen && los) {
+                    const auto &gruppe = gruppeVon[static_cast<std::size_t>(ti)];
+                    for (int i = std::max(von, 1); i < bis; ++i)
+                        if (gruppe.at(nummern[static_cast<std::size_t>(i)]) != gruppe.at(nummern[static_cast<std::size_t>(i - 1)]))
+                            z.gruppenwechsel << i - von;
+                }
                 for (int tj = alleTaenze ? 0 : ti; tj < (alleTaenze ? anzahlTaenze : ti + 1); ++tj) {
                     const auto tu = static_cast<std::size_t>(tj);
                     z.taenze << tanzName(taenze[tu]) + (istSolotanz(t, *r, tj) ? tx(" (Solo, Gruppe)") : QString());

@@ -934,10 +934,23 @@ private slots:
             QCOMPARE(zahlen(z.nummern), folge);
             QVERIFY(!std::ranges::is_sorted(folge));
             QVERIFY(z.hinweis.isEmpty());
+            QCOMPARE(z.gruppenwechsel, QList<int>{static_cast<int>(w.turniere[0].runden[0].auslosung.gruppen[tanz][0].size())});
         }
         auto &g = w.turniere[0].runden[0].auslosung.gruppen;
         std::fill(g.begin(), g.end(), std::vector(g.front())); // überall dieselben Gruppen: ein Zettel genügt
         QCOMPARE(erzeuge(w, a).zettel.size(), 5);
+        QCOMPARE(erzeuge(w, a).zettel[0].gruppenwechsel, QList<int>{static_cast<int>(g.front()[0].size())});
+        // Drei Gruppen zu 15: Wechsel am Anfang der Blöcke
+        const Veranstaltung gross = mitRunden(45, 3);
+        const Dokument b = erzeuge(gross, a);
+        QCOMPARE(b.zettel[0].gruppenwechsel, (QList<int>{15, 30}));
+        Druckstatistik st;
+        QPdfWriter pdf(dir.filePath(QStringLiteral("wr-gruppen.pdf")));
+        pdf.setResolution(300);
+        QVERIFY(drucke(b, pdf, &st) > 0);
+        QCOMPARE(st.gekuerzteZahlen, 0);
+        a.nachGruppen = false;
+        QVERIFY(erzeuge(gross, a).zettel[0].gruppenwechsel.isEmpty());
     }
 
     void wrZettelKreuzrunde()

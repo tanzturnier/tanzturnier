@@ -146,6 +146,9 @@ struct WrZettel {
     QString datum, ort, klasse, runde;
     int seite = 1;                    // 1, 2 … je Wertungsrichter
     QStringList nummern;              // in Blöcken zu zettelFelder untereinander; übrige Felder bleiben leer
+    // Nur „erst nach Gruppe“ sortiert: Felder, vor denen eine neue Gruppe beginnt (dicke
+    // senkrechte Linie). 0: die Gruppe wechselt genau zwischen zwei Seiten.
+    QList<int> gruppenwechsel;
     QStringList taenze;               // ausgeschrieben, je Tanz eine Zeile
     QString kuerzel, name;            // Wertungsrichter
     int paare = 0;                    // Paare der Runde (alle Seiten)
