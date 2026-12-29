@@ -6079,6 +6079,10 @@ Chairperson’s password:</translation>
         <source>%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4</source>
         <translation>%1, %2: submitted marks changed on the competition computer (%3) – %4</translation>
     </message>
+    <message>
+        <source>%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde</source>
+        <translation>%1 cancelled or recreated: %2 submitted sheets belong to the previous round</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6567,6 +6571,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Am Turnierrechner geändert</source>
         <translation>Changed on the competition computer</translation>
+    </message>
+    <message>
+        <source>Runde ersetzt</source>
+        <translation>Round replaced</translation>
     </message>
 </context>
 <context>

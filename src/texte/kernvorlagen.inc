@@ -1366,3 +1366,4 @@ QT_TRANSLATE_NOOP("Kern", "Der Check-in wurde inzwischen an einem anderen Rechne
 QT_TRANSLATE_NOOP("Kern", "Die Check-in-Buchung ist nicht lesbar."),
 QT_TRANSLATE_NOOP("Kern", "%1, %2: Beim Öffnen weicht die Wertung vom abgegebenen Bogen ab – %3"),
 QT_TRANSLATE_NOOP("Kern", "%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4"),
+QT_TRANSLATE_NOOP("Kern", "%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde"),

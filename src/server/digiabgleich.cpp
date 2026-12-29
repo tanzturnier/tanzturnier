@@ -13,6 +13,7 @@
 #include <QJsonArray>
 
 #include <algorithm>
+#include <set>
 
 namespace tz {
 
@@ -36,7 +37,7 @@ std::vector<std::vector<int>> tabelleAus(const QJsonValue &v)
 
 DigiAbgabe abgabeVon(const DigiBogen &b)
 {
-    return {b.rundenIndex, b.wertungsrichterId, b.tanz, b.zeitpunkt, b.uebernommen, b.startnummern, b.taenze, b.werte, b.werte2, b.lifts};
+    return {b.rundenIndex, b.wertungsrichterId, b.tanz, b.zeitpunkt, b.uebernommen, b.startnummern, b.taenze, b.werte, b.werte2, b.lifts, b.punkte};
 }
 
 // Vollständiger Bogen eines Eintrags „absendung“ oder „korrektur“.
@@ -54,6 +55,8 @@ DigiAbgabe abgabeAus(const QJsonObject &o)
     a.werte = tabelleAus(b["werte"]);
     a.werte2 = tabelleAus(b["werte2"]);
     a.lifts = tabelleAus(b["lifts"]);
+    a.punkte = tabelleAus(b["punkte"]);
+    a.nr = o["nr"].toInteger();
     return a;
 }
 
@@ -109,14 +112,59 @@ void DigiDienst::leseHandstand()
         const Schluessel k{o["turnierId"].toInt(), o["runde"].toInt(), o["wertungsrichterId"].toInt(), o["tanz"].toInt(-1)};
         if (istAbgabe(art))
             m_handstand.erase(k);
+        else if (art == QLatin1String("runde_ersetzt"))
+            std::erase_if(m_handstand, [&](const auto &h) {
+                return std::get<0>(h.first) == std::get<0>(k) && std::get<1>(h.first) == std::get<1>(k);
+            });
         else if (art == QLatin1String("handaenderung"))
             for (const DigiZelle &z : zellenAus(o))
                 m_handstand[k][{z.tanz, z.startnummer}] = z.neu;
     }
 }
 
+// Runde storniert oder durch eine neue an derselben Stelle ersetzt: Ihre Bögen gehören nicht zur neuen Runde, und
+// der Wertungsrichter muss dort neu abgeben können. Die Werte bleiben im Protokoll (`absendung`).
+void DigiDienst::trenneErsetzteRunden(const Veranstaltung &v)
+{
+    std::map<std::pair<int, int>, int> uebernommen;
+    for (const auto &[schluessel, b] : m_boegen)
+        if (b.abgesendet && b.uebernommen)
+            ++uebernommen[{b.turnierId, b.rundenIndex}];
+    const auto rundeVon = [](const Veranstaltung &x, int turnierId, int ri) -> const Runde * {
+        for (const Turnier &t : x.turniere)
+            if (t.id == turnierId && ri >= 0 && ri < static_cast<int>(t.runden.size()))
+                return &t.runden[static_cast<std::size_t>(ri)];
+        return nullptr;
+    };
+    const auto leer = [](const Runde &r) {
+        return r.erfassteZettel.empty() && r.erfassteTanzzettel.empty() && r.ajs.wertungen.empty()
+               && std::all_of(r.wertungen.begin(), r.wertungen.end(), [](const auto &tanz) {
+                      return std::all_of(tanz.begin(), tanz.end(), [](const auto &s) { return std::all_of(s.begin(), s.end(), [](int w) { return w == 0; }); });
+                  });
+    };
+    for (const auto &[k, anzahl] : uebernommen) {
+        const auto [turnierId, ri] = k;
+        const Runde *alt = rundeVon(m_veranstaltung, turnierId, ri), *neu = rundeVon(v, turnierId, ri);
+        if (!alt || leer(*alt))
+            continue; // schon vorher nicht da, etwa Datei älter als der Digi-Zustand: nichts wegwerfen
+        // Alles auf einmal leer: neu angelegt. Bei einem einzelnen Bogen mit gleichem Feld kann er auch gelöscht sein.
+        if (neu && !(leer(*neu) && (anzahl > 1 || neu->startnummern != alt->startnummern)))
+            continue;
+        QJsonObject d = rundenDaten(turnierId, ri, {});
+        d["boegen"] = anzahl;
+        protokolliere(QStringLiteral("runde_ersetzt"),
+                      QSATZ("%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde").arg(rundenText(turnierId, ri)).arg(anzahl), d);
+        const auto dieserRunde = [&](const auto &x) { return std::get<0>(x.first) == turnierId && std::get<1>(x.first) == ri; };
+        std::erase_if(m_boegen, [&](const auto &x) { return dieserRunde(x) && x.second.abgesendet; });
+        std::erase_if(m_handstand, dieserRunde);
+        geaendert(true);
+    }
+}
+
 void DigiDienst::pruefeHandaenderungen(const Veranstaltung &v, const QString &wer, bool beimLaden)
 {
+    if (!beimLaden)
+        trenneErsetzteRunden(v);
     for (const auto &[schluessel, b] : m_boegen) {
         if (!b.abgesendet || !b.uebernommen)
             continue;
@@ -128,8 +176,9 @@ void DigiDienst::pruefeHandaenderungen(const Veranstaltung &v, const QString &we
             continue;
         const Runde &r = t->runden[static_cast<std::size_t>(b.rundenIndex)];
         const DigiAbgabe a = abgabeVon(b);
-        // Ganz ohne Wertung: Der Bogen ist noch nicht oder nicht mehr übernommen, keine einzelne Änderung.
-        if (r.eingabe != Eingabeweg::Digital || !bogenVergleichbar(*t, r, a) || !wertungVorhanden(*t, r, b.wertungsrichterId, b.tanz))
+        // Beim Öffnen ganz ohne Wertung: Die Datei ist älter als der Digi-Zustand, der Bogen wird gleich nachgeholt.
+        if (r.eingabe != Eingabeweg::Digital || !bogenVergleichbar(*t, r, a)
+            || (beimLaden && !wertungVorhanden(*t, r, b.wertungsrichterId, b.tanz)))
             continue;
         const auto bekannt = m_handstand.find(schluessel);
         std::vector<DigiZelle> jetzt = bogenGegenRunde(*t, r, a), neu;
@@ -184,6 +233,17 @@ void DigiDienst::pruefeHandaenderungen(const Veranstaltung &v, const QString &we
 DigiVergleichsdaten DigiDienst::vergleichsdaten(int turnierId) const
 {
     DigiVergleichsdaten v;
+    // Bögen, die zu einer früheren Fassung der Runde gehören; wr < 0: alle der Runde.
+    const auto trenne = [&v](int runde, int wr, int tanz) {
+        const auto gehoert = [&](const auto &x) { return x.runde == runde && (wr < 0 || (x.wertungsrichterId == wr && x.tanz == tanz)); };
+        std::set<std::pair<int, int>> boegen;
+        for (const DigiAbgabe &a : v.abgaben)
+            if (gehoert(a))
+                boegen.insert({a.wertungsrichterId, a.tanz});
+        v.ausErsetztenRunden += static_cast<int>(boegen.size());
+        std::erase_if(v.abgaben, gehoert);
+        std::erase_if(v.ereignisse, gehoert);
+    };
     for (const QJsonObject &o : m_protokoll.eintraege()) {
         if (o["turnierId"].toInt(-1) != turnierId)
             continue;
@@ -191,6 +251,10 @@ DigiVergleichsdaten DigiDienst::vergleichsdaten(int turnierId) const
         const int runde = o["runde"].toInt(), wr = o["wertungsrichterId"].toInt(), tanz = o["tanz"].toInt(-1);
         if (istAbgabe(art)) {
             v.abgaben.push_back(abgabeAus(o));
+        } else if (art == QLatin1String("runde_ersetzt")) {
+            trenne(runde, -1, -1);
+        } else if (art == QLatin1String("bogen_verworfen")) {
+            trenne(runde, wr, tanz);
         } else if (art == QLatin1String("uebernahme")) {
             const auto a = std::find_if(v.abgaben.rbegin(), v.abgaben.rend(), [&](const DigiAbgabe &x) {
                 return x.runde == runde && x.wertungsrichterId == wr && x.tanz == tanz;
@@ -201,7 +265,7 @@ DigiVergleichsdaten DigiDienst::vergleichsdaten(int turnierId) const
             const bool hand = art == QLatin1String("handaenderung");
             v.ereignisse.push_back({hand ? DigiEreignis::Art::Handaenderung : DigiEreignis::Art::Entsperrt, runde, wr, tanz, o["ms"].toInteger(),
                                     o["wer"].toString().toStdString(), o["begruendung"].toString().toStdString(), o["beimLaden"].toBool(),
-                                    hand ? zellenAus(o) : std::vector<DigiZelle>{}});
+                                    hand ? zellenAus(o) : std::vector<DigiZelle>{}, o["nr"].toInteger()});
         }
     }
     // Der Digi-Zustand ist beim Absenden zuerst gesichert: Fehlt der Eintrag im Protokoll, gilt der Bogen trotzdem.
@@ -215,10 +279,9 @@ DigiVergleichsdaten DigiDienst::vergleichsdaten(int turnierId) const
         if (letzte == v.abgaben.rend() || !gleicherInhalt(*letzte, a))
             v.abgaben.push_back(a);
     }
-    std::stable_sort(v.abgaben.begin(), v.abgaben.end(), [](const DigiAbgabe &x, const DigiAbgabe &y) { return x.ms < y.ms; });
     const DigiProtokollPruefung p = pruefeProtokoll();
     v.protokollOk = p.ok;
-    if (!v.abgaben.empty() || !v.ereignisse.empty() || !p.ok)
+    if (!v.abgaben.empty() || !v.ereignisse.empty() || v.ausErsetztenRunden || !p.ok)
         v.pruefung = p.text.toStdString();
     return v;
 }

@@ -50,6 +50,7 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
 | `absendung`, `korrektur` | vollständiger Bogen und `pruefsumme` (`sha256:` über den kompakten Bogen), bestätigte Abweichung |
 | `entsperrt` | `wer` (Name am Turnierrechner) und `begruendung` (Pflicht) |
 | `handaenderung` | additiv 2026-12-29: Ein abgegebener und übernommener Bogen weicht in der Runde neu ab. `aenderungen` je Zelle `{tanz (Index), startnummer, alt, neu}` mit `alt`/`neu` = `{wert, wert2?, lift?}`, `wer` (Anmeldename am Turnierrechner oder „Rechner …“ im Mehrplatzbetrieb), `beimLaden`: erst beim Öffnen der Datei bemerkt, `wer` leer |
+| `runde_ersetzt` | additiv 2026-12-29: Runde storniert oder an derselben Stelle neu angelegt, `boegen` = Zahl der abgegebenen Bögen. Sie zählen nicht zur neuen Runde und werden aus `.digi` entfernt, damit dort neu abgegeben werden kann; die Werte stehen weiter in `absendung` |
 | `uebernahme`, `nachgeholt` | Übernahme ins Veranstaltungsmodell ja/nein |
 | `abgabe_nicht_gespeichert` | Abgabe wegen eines Schreibfehlers nicht angenommen, einmal je Störung |
 | `digi_bindungen_geloest` | Ablage stammt von einem anderen Rechner, Zahl der gelösten Zuordnungen |
@@ -62,8 +63,11 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
 Die Liste „Abgleich der digitalen Wertung“ (`digi-abgleich`, „Listen drucken“, Ebene Turnier) zeigt für jede Runde, ob die gültigen Wertungen mit dem jeweils letzten abgegebenen Bogen übereinstimmen. Rechenweg: `src/kern/digivergleich.*`, Daten: `DigiDienst::vergleichsdaten()` (`src/server/digiabgleich.cpp`), Blatt: `src/druck/digilisten.cpp`.
 
 - Verglichen wird Zelle für Zelle, auch Lifts und bei der absoluten Wertung beide Werte. Ohne Unterschied steht dort „keine Abweichung“ mit der Zahl der verglichenen Bögen.
-- Nicht verglichen und getrennt ausgewiesen sind Papierwertungen, digitale Runden ohne Digi-Daten, nicht übernommene Bögen und Bögen, deren Tänze nicht mehr zur Runde passen.
-- Korrekturen am Gerät nach dem Öffnen stehen mit Name, Begründung und beiden Fassungen in einer eigenen Tabelle.
+- Nicht verglichen und getrennt ausgewiesen sind Papierwertungen, fehlende Digi-Daten, nicht übernommene Bögen, Bögen mit inzwischen geänderten Tänzen oder Startnummern und bei der absoluten Wertung ausgefallene Wertungsrichter. „Vom Papier“ steht nur da, wenn das Protokoll lückenlos ist, sonst „liegt nicht vor“.
+- Die Reihenfolge richtet sich nach der laufenden Nummer im Protokoll, nicht nach der Uhr.
+- Bögen stornierter oder neu angelegter Runden zählen nicht mit; das Blatt nennt ihre Zahl.
+- Korrekturen am Gerät nach dem Öffnen stehen mit Name, Begründung und beiden Fassungen in einer eigenen Tabelle, ebenso Änderungen am Turnierrechner, die nicht mehr gelten.
+- Wird ein geöffneter Bogen am Turnierrechner zu Ende erfasst, nennt das Blatt den Zeitpunkt des Öffnens als „nach …“. Wer die Werte eingegeben hat, ist nicht festgehalten.
 - Änderungen am Turnierrechner hält der Dienst seit 2026-12-29 bei jeder Übergabe der Veranstaltung fest (`pruefeHandaenderungen`, höchstens 0,3 s nach der Eingabe). Einen Grund fragt das Programm dabei nicht ab. Bei älteren Veranstaltungen und Änderungen außerhalb des Programms steht der Unterschied im Bericht, Name und Zeitpunkt fehlen; das Blatt sagt das.
 - Die Daten liegen nur am Hauptrechner. Der Bericht ist vertraulich und erscheint nicht in Saalmonitor, HTML-Export oder Videoausgabe.
 

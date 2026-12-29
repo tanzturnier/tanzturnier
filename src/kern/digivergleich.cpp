@@ -92,6 +92,9 @@ std::optional<DigiWert> bogenwert(const DigiAbgabe &b, int tanz, int startnummer
     return wertAn(b, tanz, static_cast<std::size_t>(i));
 }
 
+// Liegt das Ereignis nach der Abgabe?
+static bool danach(const DigiEreignis &e, const DigiAbgabe &a) { return e.nr && a.nr ? e.nr > a.nr : e.ms >= a.ms; }
+
 bool bogenVergleichbar(const Turnier &t, const Runde &r, const DigiAbgabe &b)
 {
     return enthaelt(effektiveWertungsrichter(t, r), b.wertungsrichterId) && effektiveTaenze(t, r) == b.taenze
@@ -170,16 +173,24 @@ std::vector<DigiRundenvergleich> vergleicheDigital(const Turnier &t, const DigiV
             // Seit der letzten Abgabe zur Korrektur geöffnet?
             const DigiEreignis *offen = nullptr;
             for (const DigiEreignis &e : daten.ereignisse)
-                if (a && e.art == DigiEreignis::Art::Entsperrt && e.runde == ri && e.wertungsrichterId == wr && e.tanz == tanz && e.ms >= a->ms)
+                if (a && e.art == DigiEreignis::Art::Entsperrt && e.runde == ri && e.wertungsrichterId == wr && e.tanz == tanz && danach(e, *a))
                     offen = &e;
-            if (!a) {
+            // Den ganzen Zettel am Turnierrechner gelöscht: eine Änderung wie jede andere.
+            const bool geloescht = a && std::any_of(daten.ereignisse.begin(), daten.ereignisse.end(), [&](const DigiEreignis &e) {
+                return e.art == DigiEreignis::Art::Handaenderung && e.runde == ri && e.wertungsrichterId == wr && e.tanz == tanz && danach(e, *a);
+            });
+            if (ajs && enthaelt(gericht, wr) && ajsAusgefallen(r.ajs, wr) && (a || wertung || !letzte.empty())) {
+                b.stand = Bogenvergleich::Ausgefallen;
+            } else if (!a) {
+                // „Vom Papier“ nur, wenn das Protokoll eine Abgabe ausschließt.
+                const bool lueckenlos = daten.protokollOk && !daten.pruefung.empty() && !letzte.empty();
                 b.stand = !wertung ? Bogenvergleich::Offen
-                          : r.eingabe == Eingabeweg::Digital && letzte.empty() ? Bogenvergleich::KeineDigiDaten : Bogenvergleich::Papier;
+                          : r.eingabe == Eingabeweg::Digital && !lueckenlos ? Bogenvergleich::KeineDigiDaten : Bogenvergleich::Papier;
             } else if (!enthaelt(gericht, wr)) {
                 b.stand = Bogenvergleich::NichtImGericht;
             } else if (!bogenVergleichbar(t, r, *a)) {
                 b.stand = Bogenvergleich::NichtVergleichbar;
-            } else if (!wertung) {
+            } else if (!wertung && (offen || !geloescht)) {
                 b.stand = offen ? Bogenvergleich::KorrekturOffen : Bogenvergleich::WertungFehlt;
             } else if (r.eingabe == Eingabeweg::Papier || (!a->uebernommen && !offen)) {
                 b.stand = Bogenvergleich::NichtUebernommen;
@@ -201,7 +212,7 @@ std::vector<DigiRundenvergleich> vergleicheDigital(const Turnier &t, const DigiV
                     }
                     for (const DigiEreignis &e : daten.ereignisse)
                         if (e.art == DigiEreignis::Art::Handaenderung && e.runde == ri && e.wertungsrichterId == wr && e.tanz == tanz
-                            && e.ms >= a->ms && std::any_of(e.zellen.begin(), e.zellen.end(), [&](const DigiZelle &y) {
+                            && danach(e, *a) && std::any_of(e.zellen.begin(), e.zellen.end(), [&](const DigiZelle &y) {
                                    return y.tanz == z.tanz && y.startnummer == z.startnummer && y.neu == z.neu;
                                })) {
                             x.ms = e.ms;
@@ -212,7 +223,8 @@ std::vector<DigiRundenvergleich> vergleicheDigital(const Turnier &t, const DigiV
                         }
                     b.abweichungen.push_back(std::move(x));
                 }
-                b.stand = b.abweichungen.empty() ? Bogenvergleich::Gleich : Bogenvergleich::Abweichend;
+                b.stand = !b.abweichungen.empty() ? Bogenvergleich::Abweichend
+                          : b.nurAufBogen.empty() && b.nurInRunde.empty() ? Bogenvergleich::Gleich : Bogenvergleich::Teilweise;
             }
             v.boegen.push_back(std::move(b));
         }
@@ -224,13 +236,13 @@ std::vector<DigiRundenvergleich> vergleicheDigital(const Turnier &t, const DigiV
             for (const DigiAbgabe &a : daten.abgaben) {
                 if (a.runde != ri || a.wertungsrichterId != e.wertungsrichterId || a.tanz != e.tanz)
                     continue;
-                if (a.ms <= e.ms)
+                if (danach(e, a))
                     vorher = &a;
                 else if (!nachher)
                     nachher = &a;
             }
             if (e.art == DigiEreignis::Art::Entsperrt) {
-                DigiKorrektur k{e.wertungsrichterId, e.tanz, e.ms, nachher ? nachher->ms : 0, e.wer, e.grund, {}};
+                DigiKorrektur k{e.wertungsrichterId, e.tanz, e.ms, nachher ? nachher->ms : 0, e.wer, e.grund, {}, vorher && nachher && vorher->punkte != nachher->punkte};
                 if (vorher && nachher && vorher->taenze == nachher->taenze)
                     for (std::size_t i = 0; i < nachher->startnummern.size(); ++i) {
                         const int s = stelle(vorher->startnummern, nachher->startnummern[i]);
@@ -247,7 +259,7 @@ std::vector<DigiRundenvergleich> vergleicheDigital(const Turnier &t, const DigiV
             }
         }
 
-        // Was am Turnierrechner geändert und wieder zurückgesetzt wurde, soll nicht spurlos aus dem Bericht fallen.
+        // Was am Turnierrechner geändert wurde und nicht mehr gilt, soll nicht spurlos aus dem Bericht fallen.
         for (const DigiEreignis &e : daten.ereignisse) {
             if (e.art != DigiEreignis::Art::Handaenderung || e.runde != ri)
                 continue;
@@ -255,8 +267,16 @@ std::vector<DigiRundenvergleich> vergleicheDigital(const Turnier &t, const DigiV
             const auto b = std::find_if(v.boegen.begin(), v.boegen.end(), [&](const DigiBogenstand &x) {
                 return x.wertungsrichterId == e.wertungsrichterId && x.tanz == e.tanz;
             });
-            if (it == letzte.end() || e.ms < it->second->ms || b == v.boegen.end() || !b->verglichen())
+            if (it == letzte.end())
                 continue;
+            if (!danach(e, *it->second)) { // danach neu abgegeben
+                v.zurueckgenommen.push_back(e);
+                continue;
+            }
+            if (b == v.boegen.end() || (!b->verglichen() && b->stand != Bogenvergleich::Teilweise)) {
+                v.zurueckgenommen.push_back(e); // z. B. danach zur Korrektur geöffnet
+                continue;
+            }
             DigiEreignis nur = e;
             nur.zellen.clear();
             for (const DigiZelle &z : e.zellen) {

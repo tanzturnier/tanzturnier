@@ -3771,6 +3771,7 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
                                  10000);
         return false;
     }
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename()); // eigene Eingaben aus dem laufenden Takt
     *it = t;
     m_server.digi().pruefeHandaenderungen(m_veranstaltung, QStringLiteral("Rechner „%1“").arg(von)); // Protokoll: geändert hat es der andere
     zeigeWieder(seitenwahl());

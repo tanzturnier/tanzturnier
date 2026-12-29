@@ -411,6 +411,7 @@ private:
     // Gültige Werte, soweit sie seit der Abgabe schon einmal geändert und festgehalten wurden: (Tanz, Startnummer).
     using Handstand = std::map<std::pair<int, int>, DigiWert>;
     void leseHandstand();
+    void trenneErsetzteRunden(const Veranstaltung &v);
     struct Bindung {
         QString geraet;
         QString name;

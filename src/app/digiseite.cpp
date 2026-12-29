@@ -73,6 +73,7 @@ QString artText(const QString &art)
         {"absendung", QT_TRANSLATE_NOOP("QObject", "Absendung")},
         {"entsperrt", QT_TRANSLATE_NOOP("QObject", "Entsperrt")},
         {"korrektur", QT_TRANSLATE_NOOP("QObject", "Korrektur")},
+        {"runde_ersetzt", QT_TRANSLATE_NOOP("QObject", "Runde ersetzt")},
         {"handaenderung", QT_TRANSLATE_NOOP("QObject", "Am Turnierrechner geändert")},
         {"uebernahme", QT_TRANSLATE_NOOP("QObject", "Übernahme")},
         {"nachgeholt", QT_TRANSLATE_NOOP("QObject", "Nachgeholt")},

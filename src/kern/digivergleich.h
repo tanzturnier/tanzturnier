@@ -39,6 +39,8 @@ struct DigiAbgabe {
     std::vector<int> startnummern;
     std::vector<std::string> taenze;
     std::vector<std::vector<int>> werte, werte2, lifts;
+    std::vector<std::vector<int>> punkte = {}; // je Wertungsgebiet (Formation); nicht Teil der Wertung in der Runde
+    long long nr = 0;     // laufende Nummer im Protokoll; ordnet auch bei verstellter Uhr, 0 = unbekannt
 };
 
 struct DigiEreignis {
@@ -51,6 +53,7 @@ struct DigiEreignis {
     std::string wer, grund;
     bool beimLaden = false; // Handaenderung: erst beim Öffnen der Datei bemerkt, der Zeitpunkt ist der des Bemerkens
     std::vector<DigiZelle> zellen; // Handaenderung
+    long long nr = 0;     // wie DigiAbgabe::nr
 };
 
 // Alles zu einem Turnier, was der Digi-Dienst weiß; jeweils in zeitlicher Folge.
@@ -59,13 +62,16 @@ struct DigiVergleichsdaten {
     std::vector<DigiEreignis> ereignisse;
     bool protokollOk = true;
     std::string pruefung;     // Ergebnis der Kettenprüfung in Worten
+    int ausErsetztenRunden = 0; // abgegebene Bögen stornierter oder neu angelegter Runden, nicht in `abgaben`
 };
 
 enum class Bogenvergleich {
     Gleich,
     Abweichend,
-    Papier,            // ohne digitale Abgabe erfasst
+    Papier,            // ohne digitale Abgabe erfasst, das Protokoll ist lückenlos
     KeineDigiDaten,    // Runde digital gewertet, auf diesem Rechner liegt dazu keine Abgabe
+    Teilweise,         // Startnummern der Runde nach der Abgabe geändert; die gemeinsamen stimmen überein
+    Ausgefallen,       // absolute Wertung: Wertungsrichter ausgefallen, bleibt aber in seiner Gruppe
     NichtUebernommen,  // abgegeben, gewertet wird die Eingabe am Turnierrechner
     NichtVergleichbar, // Tänze der Runde oder Art der Eingabe nach der Abgabe geändert
     KorrekturOffen,    // entsperrt, neue Abgabe fehlt noch
@@ -80,7 +86,9 @@ struct DigiAbweichung {
     long long ms = 0;
     std::string wer, grund;
     bool beimLaden = false;
-    bool nachEntsperren = false; // am Turnierrechner erfasst, nachdem der Bogen zur Korrektur geöffnet war
+    // Am Turnierrechner erfasst, nachdem der Bogen zur Korrektur geöffnet war. ms, wer und grund gehören dann zum
+    // Öffnen; wer danach wann erfasst hat, ist nicht festgehalten.
+    bool nachEntsperren = false;
 };
 
 struct DigiBogenstand {
@@ -99,13 +107,14 @@ struct DigiKorrektur {
     long long entsperrt = 0, erneut = 0; // ms; erneut 0 = keine neue Abgabe
     std::string wer, grund;
     std::vector<DigiZelle> zellen; // Unterschied der beiden Abgaben
+    bool punkteGeaendert = false;
 };
 
 struct DigiRundenvergleich {
     int runde = 0;
     std::vector<DigiBogenstand> boegen;
     std::vector<DigiKorrektur> korrekturen;
-    // Am Turnierrechner geändert und wieder auf den abgegebenen Wert gesetzt: neu == abgegeben.
+    // Änderungen am Turnierrechner, die nicht mehr gelten: zurückgesetzt oder durch eine neue Abgabe überholt.
     std::vector<DigiEreignis> zurueckgenommen;
     int anzahl(Bogenvergleich b) const;
     int verglichen() const { return anzahl(Bogenvergleich::Gleich) + anzahl(Bogenvergleich::Abweichend); }

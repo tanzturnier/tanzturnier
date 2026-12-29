@@ -5,6 +5,7 @@
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
+#include <QRegularExpression>
 #include <QDateTime>
 
 #include <algorithm>
@@ -239,6 +240,14 @@ QString nummern(const std::vector<int> &l)
 
 QString oderUnbekannt(const std::string &s) { return s.empty() ? tr("nicht festgehalten") : q(s); }
 
+// Im Mehrplatzbetrieb steht statt des Namens der Rechner im Protokoll.
+QString durch(const std::string &wer)
+{
+    static const QRegularExpression rechner(QStringLiteral("^Rechner „(.*)“$"));
+    const auto m = rechner.match(q(wer));
+    return m.hasMatch() ? tr("Rechner „%1“").arg(m.captured(1)) : oderUnbekannt(wer);
+}
+
 } // namespace
 
 Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergleichsdaten *daten)
@@ -249,7 +258,7 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
     const DigiVergleichsdaten leer;
     const DigiVergleichsdaten &dd = daten ? *daten : leer;
-    if (dd.abgaben.empty()
+    if (dd.abgaben.empty() && dd.ausErsetztenRunden == 0
         && std::none_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return r.eingabe == Eingabeweg::Digital; })) {
         d.fehler = fehlerText("In diesem Turnier ist kein Wertungsbogen digital abgegeben.");
         return d;
@@ -310,6 +319,8 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
         const std::pair<Bogenvergleich, const char *> sonstiges[] = {
             {Bogenvergleich::Papier, "Vom Papier erfasst, nicht verglichen: %1"},
             {Bogenvergleich::KeineDigiDaten, "Digital gewertet, aber die Abgabe liegt auf diesem Rechner nicht vor, nicht verglichen: %1"},
+            {Bogenvergleich::Teilweise, "Startnummern der Runde nach der Abgabe geändert, nur zum Teil vergleichbar: %1"},
+            {Bogenvergleich::Ausgefallen, "In dieser Runde ausgefallen, nicht verglichen: %1"},
             {Bogenvergleich::NichtUebernommen, "Digital abgegeben, gewertet ist die Eingabe am Turnierrechner, nicht verglichen: %1"},
             {Bogenvergleich::NichtVergleichbar, "Tänze oder Art der Wertung nach der Abgabe geändert, nicht verglichen: %1"},
             {Bogenvergleich::KorrekturOffen, "Zur Korrektur geöffnet, neue Abgabe fehlt noch: %1"},
@@ -331,13 +342,14 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
                          {tr("Gültig"), 1.2, false, true}, {tr("Geändert"), 1.7}, {tr("Durch"), 1.7},     {tr("Begründung"), 3.6}};
             for (const DigiBogenstand &b : rv.boegen)
                 for (const DigiAbweichung &x : b.abweichungen) {
-                    unbekannt |= x.wer.empty() || x.grund.empty() || !x.ms;
+                    unbekannt |= x.nachEntsperren || x.wer.empty() || x.grund.empty() || !x.ms;
                     bemerkt |= x.beimLaden;
                     a.zeilen << Zeile{{richter(v, b.wertungsrichterId), tanz(x.zelle.tanz), QString::number(x.zelle.startnummer),
                                        wertText(r, x.zelle.alt), wertText(r, x.zelle.neu),
-                                       !x.ms ? tr("nicht festgehalten") : x.beimLaden ? tr("bis %1").arg(zeitVon(x.ms)) : zeitVon(x.ms),
-                                       oderUnbekannt(x.wer),
-                                       x.nachEntsperren ? tr("nach dem Öffnen zur Korrektur am Turnierrechner erfasst: %1").arg(q(x.grund))
+                                       !x.ms ? tr("nicht festgehalten") : x.nachEntsperren ? tr("nach %1").arg(zeitVon(x.ms)) : x.beimLaden ? tr("bis %1").arg(zeitVon(x.ms)) : zeitVon(x.ms),
+                                       x.nachEntsperren ? tr("nicht festgehalten") : durch(x.wer),
+                                       x.nachEntsperren ? tr("am Turnierrechner erfasst, nachdem %1 den Bogen zur Korrektur geöffnet hat: %2")
+                                                              .arg(durch(x.wer), oderUnbekannt(x.grund))
                                                         : oderUnbekannt(x.grund)}};
                 }
         }
@@ -350,25 +362,31 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
                          {tr("Unterschied zur vorigen Abgabe"), 3.6}};
             for (const DigiKorrektur &x : rv.korrekturen)
                 k.zeilen << Zeile{{richter(v, x.wertungsrichterId) + (x.tanz >= 0 ? QStringLiteral(" (") + tanz(x.tanz) + u')' : QString()),
-                                   zeitVon(x.entsperrt), oderUnbekannt(x.wer), oderUnbekannt(x.grund), x.erneut ? zeitVon(x.erneut) : tr("noch nicht"),
-                                   !x.erneut ? QString() : x.zellen.empty() ? tr("keiner") : zellenText(x.zellen)}};
+                                   zeitVon(x.entsperrt), durch(x.wer), oderUnbekannt(x.grund), x.erneut ? zeitVon(x.erneut) : tr("noch nicht"),
+                                   !x.erneut ? QString() : x.zellen.empty() ? (x.punkteGeaendert ? tr("nur Punkte je Wertungsgebiet") : tr("keiner")) : zellenText(x.zellen)}};
             runden << k;
         }
         if (!rv.zurueckgenommen.empty()) {
             Abschnitt z;
-            z.ueberschrift = tr("%1: am Turnierrechner geändert und wieder wie abgegeben").arg(name);
-            z.spalten = {{tr("Wertungsrichter"), 2.3}, {tr("Zurückgesetzt"), 1.7}, {tr("Durch"), 1.7}, {tr("Begründung"), 3}, {tr("Änderung"), 5.3}};
-            for (const DigiEreignis &x : rv.zurueckgenommen)
-                z.zeilen << Zeile{{richter(v, x.wertungsrichterId), zeitVon(x.ms), oderUnbekannt(x.wer), oderUnbekannt(x.grund), zellenText(x.zellen)}};
+            z.ueberschrift = tr("%1: Änderungen am Turnierrechner, die nicht mehr gelten").arg(name);
+            z.spalten = {{tr("Wertungsrichter"), 2.3}, {tr("Geändert"), 1.7}, {tr("Durch"), 1.7}, {tr("Begründung"), 3}, {tr("Änderung"), 5.3}};
+            for (const DigiEreignis &x : rv.zurueckgenommen) {
+                unbekannt |= x.wer.empty() || x.grund.empty();
+                bemerkt |= x.beimLaden;
+                z.zeilen << Zeile{{richter(v, x.wertungsrichterId), x.beimLaden ? tr("bis %1").arg(zeitVon(x.ms)) : zeitVon(x.ms), durch(x.wer), oderUnbekannt(x.grund), zellenText(x.zellen)}};
+            }
             runden << z;
         }
     }
     gesamt.kopfzeilen << tr("Vertraulich: nur für Turnierleitung und Chairperson. Nicht aushängen und nicht veröffentlichen.");
     gesamt.kopfzeilen << (verglichen == 0 ? tr("Kein Bogen verglichen.")
-                          : mit == 0      ? tr("Keine Abweichung. Verglichen: %1 Bögen, Runden: %2.").arg(verglichen).arg(verglicheneRunden)
+                          : mit == 0      ? tr("Keine Abweichung. Verglichene Bögen: %1, Runden: %2.").arg(verglichen).arg(verglicheneRunden)
                                           : tr("Abweichende Wertungen: %1, in %2 von %3 verglichenen Bögen.").arg(werte).arg(mit).arg(verglichen));
     if (papier + sonst > 0)
         gesamt.kopfzeilen << tr("Nicht verglichen: %1 vom Papier erfasst, %2 aus anderen Gründen (siehe Runde).").arg(papier).arg(sonst);
+    if (dd.ausErsetztenRunden > 0)
+        gesamt.kopfzeilen << tr("Nicht enthalten: %1 digital abgegebene Bögen aus stornierten oder neu angelegten Runden. Sie stehen im Protokoll der digitalen Wertung.")
+                                 .arg(dd.ausErsetztenRunden);
     gesamt.kopfzeilen << tr("Protokoll der digitalen Wertung: %1").arg(dd.pruefung.empty() ? tr("liegt auf diesem Rechner nicht vor") : kernsatz(q(dd.pruefung)));
     if (!dd.protokollOk)
         gesamt.kopfzeilen << tr("Das Protokoll ist nicht vollständig nachweisbar. Der Abgleich zeigt nur, was noch vorhanden ist.");

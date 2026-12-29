@@ -201,19 +201,19 @@ private slots:
         Abgleichsfall f = abgleichsfall();
         const Dokument d = f.drucke();
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
-        QVERIFY(textVon(d).contains(QStringLiteral("Keine Abweichung. Verglichen: 14 Bögen, Runden: 2.")));
+        QVERIFY(textVon(d).contains(QStringLiteral("Keine Abweichung. Verglichene Bögen: 14, Runden: 2.")));
         QVERIFY(textVon(d).contains(QStringLiteral("Keine Abweichung. Verglichene Bögen: 7.")));
         QVERIFY(!textVon(d).contains(QStringLiteral("icht verglichen: 1")));
 
         // Vom Papier: C in der Vorrunde. Der Bogen fehlt, die Wertung ist da.
         std::erase_if(f.d->abgaben, [](const DigiAbgabe &a) { return a.runde == 0 && a.wertungsrichterId == 3; });
         QString x = textVon(f.drucke());
-        QVERIFY(x.contains(QStringLiteral("Verglichen: 13 Bögen")));
+        QVERIFY(x.contains(QStringLiteral("Verglichene Bögen: 13")));
         QVERIFY(x.contains(QStringLiteral("Vom Papier erfasst, nicht verglichen: C Clara Muster")));
         // Endrunde ganz ohne Digi-Daten, obwohl digital gewertet
         std::erase_if(f.d->abgaben, [](const DigiAbgabe &a) { return a.runde == 1; });
         x = textVon(f.drucke());
-        QVERIFY(x.contains(QStringLiteral("Verglichen: 6 Bögen, Runden: 1.")));
+        QVERIFY(x.contains(QStringLiteral("Verglichene Bögen: 6, Runden: 1.")));
         QVERIFY(x.contains(QStringLiteral("liegt auf diesem Rechner nicht vor, nicht verglichen: A Anna Probe")));
         // Gar keine Digi-Daten: kein „keine Abweichung“
         f.d.reset();
@@ -301,16 +301,69 @@ private slots:
         for (const char *erwartet : {"Zur Korrektur geöffnet, neue Abgabe fehlt noch: A Anna Probe", "aber ohne Wertung in der Runde: B Bernd Beispiel",
                                      "gewertet ist die Eingabe am Turnierrechner, nicht verglichen: C Clara Muster",
                                      "nach der Abgabe geändert, nicht verglichen: D Dirk Vorlage",
-                                     "nach dem Öffnen zur Korrektur am Turnierrechner erfasst: Gerät ausgefallen",
-                                     "am Turnierrechner geändert und wieder wie abgegeben", "Langsamer Walzer Nr. 101: kein Kreuz → Kreuz",
+                                     "| nach 19.12.2026 14:31 | nicht festgehalten | am Turnierrechner erfasst, nachdem Tina Leitung den Bogen zur Korrektur geöffnet hat: Gerät ausgefallen",
+                                     "Änderungen am Turnierrechner, die nicht mehr gelten", "Langsamer Walzer Nr. 101: kein Kreuz → Kreuz",
                                      "gehört nicht mehr zum Wertungsgericht dieser Runde: G Gerda Skizze",
-                                     "A Anna Probe: auf dem Bogen, aber nicht mehr in der Runde: Nr. 103"})
+                                     "A Anna Probe: auf dem Bogen, aber nicht mehr in der Runde: Nr. 103",
+                                     "nur zum Teil vergleichbar: A Anna Probe"})
             QVERIFY2(x.contains(QString::fromUtf8(erwartet)), qPrintable(QString::fromUtf8(erwartet) + u'\n' + x));
         leere(end, 6);
         std::erase_if(f.d->abgaben, [](const DigiAbgabe &a) { return a.runde == 1 && a.wertungsrichterId == 6; });
         QVERIFY(textVon(f.drucke()).contains(QStringLiteral("Noch ohne Abgabe und Wertung: F Frank Test")));
         QVERIFY(x.contains(QStringLiteral("Vorrunde | 3 | 2 | 1 | 1 | 0 | 4 | 2")));
-        QVERIFY(x.contains(QStringLiteral("Endrunde | 6 | 6 | 0 | 0 | 0 | 1 | 0")));
+        QVERIFY(x.contains(QStringLiteral("Endrunde | 0 | 0 | 0 | 0 | 0 | 7 | 0")));
+        f.drucke(DruckSprache::Englisch);
+        QVERIFY2(fehlendeDruckuebersetzungen().isEmpty(), qPrintable(fehlendeDruckuebersetzungen().join(QStringLiteral(" | "))));
+    }
+
+    // Neue Startnummer nach der Abgabe: Was nicht verglichen werden kann, zählt nie als „ohne Abweichung“.
+    void abgleichNeueStartnummer()
+    {
+        Abgleichsfall f = abgleichsfall();
+        Runde &vor = f.t().runden[0];
+        vor.startnummern[3] = 204;
+        vor.wertungen[0][3][0] = 1; // von Hand dazu, auf dem Bogen steht es nicht
+        const QString x = textVon(f.drucke());
+        QVERIFY2(x.contains(QStringLiteral("Vorrunde | 0 | 0 | 0 | 0 | 0 | 7 | 0")), qPrintable(x));
+        QVERIFY(x.contains(QStringLiteral("nicht auf dem Bogen: Nr. 204")));
+    }
+
+    // Lücke im Protokoll: Ein fehlender Bogen ist dann nicht sicher ein Papierzettel.
+    void abgleichLueckeImProtokoll()
+    {
+        Abgleichsfall f = abgleichsfall();
+        std::erase_if(f.d->abgaben, [](const DigiAbgabe &a) { return a.runde == 0 && a.wertungsrichterId == 3; });
+        f.d->protokollOk = false;
+        const QString x = textVon(f.drucke());
+        QVERIFY(x.contains(QStringLiteral("liegt auf diesem Rechner nicht vor, nicht verglichen: C Clara Muster")));
+        QVERIFY(!x.contains(QStringLiteral("Vom Papier erfasst, nicht verglichen")));
+    }
+
+    // Änderung vor dem Öffnen, verstellte Uhr, Rechnername und Punkte.
+    void abgleichVerlauf()
+    {
+        Abgleichsfall f = abgleichsfall();
+        DigiAbgabe &alt = f.abgabe(0, 1);
+        alt.nr = 10;
+        alt.punkte = {{7, 7, 7, 7, 7, 7}};
+        DigiAbgabe neu = alt;
+        neu.nr = 14;
+        neu.ms = f.zeit(14, 0); // Uhr zurückgestellt
+        neu.punkte = {{8, 7, 7, 7, 7, 7}};
+        alt.werte[0][0] = 0;
+        f.d->abgaben.push_back(neu);
+        f.d->ereignisse.push_back({DigiEreignis::Art::Handaenderung, 0, 1, -1, f.zeit(14, 20), "Rechner „Saal 2“", {}, true, {{0, 101, {0}, {1}}}, 11});
+        f.d->ereignisse.push_back({DigiEreignis::Art::Entsperrt, 0, 1, -1, f.zeit(14, 25), "Tina Leitung", "Test", false, {}, 13});
+        const QString x = textVon(f.drucke());
+        QVERIFY2(x.contains(QStringLiteral("Keine Abweichung. Verglichene Bögen: 14")), qPrintable(x)); // der neue Bogen gilt
+        QVERIFY(x.contains(QStringLiteral("bis 19.12.2026 14:20 | Rechner „Saal 2“")));
+        QVERIFY(x.contains(QStringLiteral("| 19.12.2026 14:00 | Langsamer Walzer Nr. 101")));
+        QVERIFY(textVon(f.drucke(DruckSprache::Englisch)).contains(QStringLiteral("Computer “Saal 2”")));
+        f.abgabe(0, 1).werte[0][0] = 1;
+        f.d->ausErsetztenRunden = 3;
+        const QString y = textVon(f.drucke());
+        QVERIFY(y.contains(QStringLiteral("nur Punkte je Wertungsgebiet")));
+        QVERIFY(y.contains(QStringLiteral("Nicht enthalten: 3 digital abgegebene Bögen")));
         f.drucke(DruckSprache::Englisch);
         QVERIFY2(fehlendeDruckuebersetzungen().isEmpty(), qPrintable(fehlendeDruckuebersetzungen().join(QStringLiteral(" | "))));
     }
@@ -335,6 +388,11 @@ private slots:
         const QString x = textVon(f.drucke());
         QVERIFY2(x.contains(QStringLiteral("Endrunde | 6 | 5 | 1 | 1 | 0 | 0 | 0")), qPrintable(x));
         QVERIFY(x.contains(QStringLiteral("B Bernd Beispiel | Quickstep | 102 | 8,25 | 9,00")));
+        // B fällt aus, bleibt aber in seiner Gruppe: nicht „ohne Abweichung“
+        r.ajs.ausgefallen = {2};
+        const QString y = textVon(f.drucke());
+        QVERIFY2(y.contains(QStringLiteral("Endrunde | 3 | 3 | 0 | 0 | 0 | 3 | 0")), qPrintable(y));
+        QVERIFY(y.contains(QStringLiteral("In dieser Runde ausgefallen, nicht verglichen: B Bernd Beispiel (Langsamer Walzer)")));
     }
 };
 
