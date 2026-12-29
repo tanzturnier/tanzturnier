@@ -45,6 +45,12 @@ StartnummernvergabeDialog::StartnummernvergabeDialog(const Veranstaltung &v, con
                               .arg(kWdsfStartnummerBis)
                               .arg(v.startnummernUebrigeAb)
                         : tr("WDSF-Turniere haben keinen Vorrang bei den dreistelligen Nummern."));
+    if (v.startnummernDreistellig)
+        regel += QLatin1Char(' ')
+                 + tr("Statt bei 1 oder %1 beginnt die Zählung bei %2, wenn die Nummern bis %3 für alle reichen.")
+                       .arg(kWdsfStartnummerVon)
+                       .arg(kDreistelligVon)
+                       .arg(kDreistelligBis);
     m_regel = regel;
     absatz(regel + QLatin1Char(' ') + tr("Nummeriert wird in der Reihenfolge der Starterliste."), nullptr);
     absatz(tr("Diese Einstellungen ändern Sie unter „Veranstaltung“, Zeile „Startnummern“."), "hinweis");
@@ -82,6 +88,7 @@ StartnummernvergabeDialog::StartnummernvergabeDialog(const Veranstaltung &v, con
     probe.startnummernModus = v.startnummernModus;
     probe.startnummernWdsfZuerst = v.startnummernWdsfZuerst;
     probe.startnummernUebrigeAb = v.startnummernUebrigeAb;
+    probe.startnummernDreistellig = v.startnummernDreistellig;
     probe.starter = v.starter;
     probe.turniere = v.turniere;
     zeige(std::move(probe));

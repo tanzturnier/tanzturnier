@@ -801,6 +801,8 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
 
 LayoutDesigner::~LayoutDesigner()
 {
+    // Das Farbfeld meldet seine Änderung, wenn es den Fokus abgibt: solange m_layouts noch lebt.
+    hide();
     // Erst die Szene leeren: Objekte fragen beim Abbau sonst den Designer.
     m_szene->clear();
 }

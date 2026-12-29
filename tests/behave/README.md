@@ -41,7 +41,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | `03-nichts-zu-frueh` | Sperren, Freigabe, Korrekturen |
 | `04-darstellung` | Sicherheitsrand, Kanten bis 4K, Kontrast, Medaillenfarben, lange Namen |
 | `05-bewegung` | Dauer, stehender Balken, Aufbau, kein Schlitz beim Blättern |
-| `06-fahren` | Vorschau, Tasten, Ausblenden, Bildschirm abgezogen |
+| `06-fahren` | Tasten, Vorschau-Modus, gesperrte Knöpfe, Ausblenden, Bildschirm abgezogen |
 | `07-fernsteuerung` | Stream Deck |
 | `12-bedienseite` | Bedienung im Browser, Freigabe aus der Ferne |
 | `08-signalweg` | Key und Fill, Bildtakt, Halbbilder, SDI gegen die nachgebaute Karte |

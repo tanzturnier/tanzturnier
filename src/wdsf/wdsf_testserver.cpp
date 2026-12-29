@@ -26,6 +26,8 @@ int main(int argc, char **argv)
             a.antworteMit = o["antworteMit"].toInt();
         if (o.contains("nurLesen"))
             a.nurLesen = o["nurLesen"].toBool();
+        if (o.contains("erfundeneOffizielle"))
+            a.erfundeneOffizielle = o["erfundeneOffizielle"].toBool();
         if (o.contains("wettbewerbsangaben"))
             a.wettbewerbsangaben = o["wettbewerbsangaben"].toObject();
         const auto bestand = [&](const char *name, QMap<int, QJsonObject> &ziel) {
@@ -43,13 +45,14 @@ int main(int argc, char **argv)
         QJsonArray geschrieben;
         for (const auto &g : a.geschrieben)
             geschrieben << QJsonObject{{"zeile", g.zeile}, {"typ", QString::fromUtf8(g.typ)}, {"inhalt", g.inhalt}};
+        const auto alle = [](const QMap<int, QJsonObject> &bestand) {
+            QJsonArray l;
+            for (const QJsonObject &x : bestand)
+                l << x;
+            return l;
+        };
         const QJsonObject stand{{"anfragen", QJsonArray::fromStringList(a.anfragen)}, {"geschrieben", geschrieben},
-                                {"teilnehmer", [&] {
-                                     QJsonArray l;
-                                     for (const QJsonObject &t : std::as_const(a.teilnehmer))
-                                         l << t;
-                                     return l;
-                                 }()}};
+                                {"teilnehmer", alle(a.teilnehmer)}, {"offizielle", alle(a.offizielle)}};
         if (o["leeren"].toBool()) {
             a.anfragen.clear();
             a.geschrieben.clear();

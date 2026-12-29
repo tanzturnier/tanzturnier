@@ -47,6 +47,7 @@
 #include "esvzugang.h"
 #include "wdsflizenzen.h"
 #include "wdsfhochladen.h"
+#include "wdsfoffiziellehochladen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
@@ -1294,7 +1295,9 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("ESV: Li&zenzträger suchen …"), this,
                        [this] { EsvLizenzsucheDialog(esvLizenzjahr(m_veranstaltung), this).exec(); });
     turnier->addSeparator();
-    turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, &Hauptfenster::wdsfUebernehmen);
+    turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, [this] { wdsfUebernehmen(); });
+    turnier->addAction(tr("WDSF: O&ffizielle herunterladen …"), this, [this] { wdsfUebernehmen(true); });
+    turnier->addAction(tr("WDSF: Off&izielle hochladen …"), this, &Hauptfenster::wdsfOffizielleHochladen);
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
@@ -3294,7 +3297,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     }
 }
 
-void Hauptfenster::wdsfUebernehmen()
+void Hauptfenster::wdsfUebernehmen(bool nurOffizielle)
 {
     if (zeigtAuswahl() || m_nurAnsicht)
         return;
@@ -3313,7 +3316,7 @@ void Hauptfenster::wdsfUebernehmen()
         if (token.isEmpty())
             return;
     }
-    WdsfTurnierDialog dialog(token, m_veranstaltung, turnierId, this);
+    WdsfTurnierDialog dialog(token, m_veranstaltung, turnierId, this, nurOffizielle);
     if (dialog.exec() != QDialog::Accepted)
         return;
     // Starter- und Wertungsrichterliste gehören der ganzen Veranstaltung: im Netz nur mit Sperre.
@@ -3364,6 +3367,42 @@ void Hauptfenster::wdsfLizenzen()
     if (geaendert > 0)
         m_kontext.struktur(gewaehltesTurnier());
     statusBar()->showMessage(tr("MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.").arg(geaendert), 10000);
+}
+
+void Hauptfenster::wdsfOffizielleHochladen()
+{
+    if (zeigtAuswahl() || m_nurAnsicht)
+        return;
+    const int index = gewaehltesTurnier();
+    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
+        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Offizielle zur WDSF sollen."));
+        return;
+    }
+    const int turnierId = m_veranstaltung.turniere[static_cast<std::size_t>(index)].id;
+    QString token = ladeWdsfToken(true);
+    if (token.isEmpty()) {
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
+            return;
+        token = ladeWdsfToken(false);
+        if (token.isEmpty())
+            return;
+    }
+    WdsfOffizielleHochladenDialog dialog(token, m_veranstaltung, turnierId, this);
+    dialog.exec();
+    if (dialog.kennungen().empty()) // nichts gesendet
+        return;
+    // Gesendet ist gesendet: Ohne Sperre fehlen nur die Kennungen, ein Abruf holt sie nach.
+    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
+        Systemmeldung::warning(this, tr("Kennungen nicht gespeichert"),
+                               grund + QStringLiteral("\n\n")
+                                   + tr("Die Offiziellen stehen bei der WDSF. Bitte später „WDSF: Offizielle herunterladen …“ ausführen, bevor Ergebnisse hochgeladen werden."));
+        return;
+    }
+    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
+    for (Turnier &t : m_veranstaltung.turniere)
+        if (t.id == turnierId)
+            uebernimmWdsfKennungen(t, dialog.wettbewerb(), dialog.kennungen());
+    m_kontext.geaendert();
 }
 
 void Hauptfenster::wdsfHochladen()
@@ -4084,6 +4123,7 @@ QString Hauptfenster::tastenkuerzelText() const
     html += tr("<h3>Weitere</h3>") + QStringLiteral("<table>")
             + zeile(tr("Eingabe"), tr("Veranstaltungsliste: gewählte Veranstaltung öffnen"))
             + zeile(tr("Pfeil nach unten"), tr("Check-in: vom Suchfeld in die Trefferliste"))
+            + zeile(tr("Buchstabe auf dem Knopf"), tr("Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“"))
             + zeile(tr("Esc"), tr("Videoausgabe: Vollbild-Ausgabe schließen"))
 #ifndef Q_OS_MACOS
             + zeile(strgPlus() + QStringLiteral("F1"), tr("Problem melden, auch wenn gerade ein Dialog offen ist"))

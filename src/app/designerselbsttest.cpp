@@ -23,6 +23,8 @@
 #include <QGraphicsView>
 #include <QHash>
 #include <QImage>
+#include <QKeyEvent>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -194,6 +196,35 @@ void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const
         pruefe(LayoutDesigner::vorlagenOrdner().endsWith(QStringLiteral("Tanzturnier/Layouts"))
                    || !vorlagenVorher.isEmpty(),
                QStringLiteral("Designer: Vorlagenordner im Benutzerordner (Dokumente/Tanzturnier/Layouts)"));
+    }
+    // Abbau bei offenem Fenster: Das Farbfeld gibt erst dabei den Fokus ab, seine Änderung darf nicht ins Leere gehen.
+    {
+        auto *offen = new LayoutDesigner(v, LayoutArt::Urkunde, {});
+        offen->show();
+        offen->activateWindow();
+        offen->neuesProfil();
+        offen->fuegeEin(LayoutObjektArt::Text);
+        QApplication::processEvents();
+        QLineEdit *feld = nullptr;
+        for (QLineEdit *x : offen->findChildren<QLineEdit *>())
+            if (x->placeholderText() == QLatin1String("#000000"))
+                feld = x;
+        bool gemeldet = false, zuSpaet = false, fokus = false;
+        if (feld) {
+            feld->setFocus();
+            fokus = feld->hasFocus();
+            feld->selectAll();
+            for (const QChar c : QStringLiteral("#ff0000")) {
+                QKeyEvent taste(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier, QString(c));
+                QApplication::sendEvent(feld, &taste);
+            }
+            QObject::connect(feld, &QLineEdit::editingFinished, feld, [&] {
+                gemeldet = true;
+                zuSpaet = !qobject_cast<LayoutDesigner *>(feld->window());
+            });
+        }
+        delete offen;
+        pruefe(fokus && gemeldet && !zuSpaet, QStringLiteral("Designer: Abbau bei offenem Fenster, Farbfeld meldet sich rechtzeitig"));
     }
     {
         LayoutDesigner d(v, LayoutArt::Startnummer, {});

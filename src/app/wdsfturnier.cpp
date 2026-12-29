@@ -94,10 +94,10 @@ void zeigeWdsfBericht(QWidget *eltern, const QString &titel, const QString &zusa
     d.exec();
 }
 
-WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &v, int turnierId, QWidget *eltern)
+WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &v, int turnierId, QWidget *eltern, bool nurOffizielle)
     : QDialog(eltern), m_v(v), m_turnierId(turnierId), m_lader(m_client)
 {
-    setWindowTitle(tr("WDSF: Offizielle und Startliste übernehmen"));
+    setWindowTitle(nurOffizielle ? tr("WDSF: Offizielle herunterladen") : tr("WDSF: Offizielle und Startliste übernehmen"));
     m_client.setzeToken(token);
     auto *layout = new QVBoxLayout(this);
     const Turnier *t = turnier();
@@ -128,7 +128,7 @@ WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &
     m_offizielle = new QCheckBox(tr("Offizielle (Wertungsgericht, Chairperson)"), this);
     m_startliste = new QCheckBox(tr("Startliste (Paare oder Formationen mit Startnummer)"), this);
     m_offizielle->setChecked(true);
-    m_startliste->setChecked(true);
+    m_startliste->setChecked(!nurOffizielle);
     form->addRow(tr("Übernehmen"), m_offizielle);
     form->addRow(QString(), m_startliste);
     m_ergebnisse = new QCheckBox(tr("Ergebnisse (Runden mit Wertungen, soweit die WDSF sie hat)"), this);

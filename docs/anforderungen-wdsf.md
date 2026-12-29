@@ -246,7 +246,7 @@ Abkürzungen:
 #### 4 Export
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 26 (4.1) | P | teilweise | `src/wdsf/wdsfupload.cpp:planeWdsfUpload`; `src/app/wdsfhochladen.*`; Menü Turnier | `tst_wdsf::hochladenHinUndZurueck`, `tst_wdsf::hochladenAbsoluteWertung`, `tst_wdsf::hochladenFormation`, `tst_wdsf::hochladenZwischendurch`, `tst_wdsf::schreibenIstAbgeschaltet` | Seit 2026-12-28 freigeschaltet, nie gegen die echte Schnittstelle erprobt. Offizielle, Teilnehmer und Wettbewerbsstatus melden: im Client vorhanden, ohne Bedienung. |
+| 26 (4.1) | P | teilweise | `src/wdsf/wdsfupload.cpp:planeWdsfUpload`; `src/app/wdsfhochladen.*`; Menü Turnier | `tst_wdsf::hochladenHinUndZurueck`, `tst_wdsf::hochladenAbsoluteWertung`, `tst_wdsf::offizielleHochladen`, `tst_wdsf::hochladenFormation`, `tst_wdsf::hochladenZwischendurch`, `tst_wdsf::schreibenIstAbgeschaltet` | Seit 2026-12-28 freigeschaltet, nie gegen die echte Schnittstelle erprobt. Fehlende Offizielle meldet das Menü seit 2026-12-29. Teilnehmer und Wettbewerbsstatus melden: im Client vorhanden, ohne Bedienung. |
 | 27 (4.2) | S | erfüllt | `src/html/htmlexport.cpp:exportiereHtml` | `tst_html::dateienUndLinks`, `tst_html::platzierungenWieKern`, `tst_html::skatingRechenweg`, `tst_html::optionen` | – |
 | 28 (4.3) | P | erfüllt | `wdsfupload.cpp` ~318–332 (Excused/Noshow/Withdrawn) | `tst_wdsf::hochladenStatusUndHindernisse` | Mit dem Upload seit 2026-12-28 freigeschaltet, nie gegen die echte Schnittstelle erprobt |
 

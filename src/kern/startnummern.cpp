@@ -148,11 +148,18 @@ int freiIn(const Veranstaltung &v, const Turnier &t, int starterId, const std::s
 
 int freieWdsfNummer(const Veranstaltung &v, const Turnier &t, int starterId, const std::set<int> &vergeben)
 {
+    // Auf Wunsch zuerst dreistellig, zweistellig erst, wenn darüber nichts mehr frei ist.
+    const auto frei = [&](int bis) {
+        if (v.startnummernDreistellig)
+            if (const int n = freiIn(v, t, starterId, vergeben, kDreistelligVon, bis))
+                return n;
+        return freiIn(v, t, starterId, vergeben, kWdsfStartnummerVon, bis);
+    };
     if (v.startnummernWdsfZuerst && v.startnummernModus != StartnummernModus::JeTurnier
         && v.startnummernUebrigeAb > kWdsfStartnummerVon && v.startnummernUebrigeAb <= kWdsfStartnummerBis)
-        if (const int n = freiIn(v, t, starterId, vergeben, kWdsfStartnummerVon, v.startnummernUebrigeAb - 1))
+        if (const int n = frei(v.startnummernUebrigeAb - 1))
             return n;
-    return freiIn(v, t, starterId, vergeben, kWdsfStartnummerVon, kWdsfStartnummerBis);
+    return frei(kWdsfStartnummerBis);
 }
 
 } // namespace
@@ -258,7 +265,11 @@ int naechsteStartnummer(const Veranstaltung &v, const Turnier &t, int starterId)
         if (const int n = freieWdsfNummer(v, t, starterId, vergeben))
             return n;
     const bool getrennt = v.startnummernWdsfZuerst && !jeTurnier;
-    const int ab = getrennt && kreisHatWdsf(v, t, art) ? v.startnummernUebrigeAb : 1;
+    const bool abUebrige = getrennt && kreisHatWdsf(v, t, art);
+    if (v.startnummernDreistellig && !abUebrige)
+        if (const int n = freiIn(v, t, starterId, vergeben, kDreistelligVon, kDreistelligBis))
+            return n;
+    const int ab = abUebrige ? v.startnummernUebrigeAb : 1;
     int n = std::max(ab, vergeben.empty() ? 1 : *vergeben.rbegin() + 1);
     while (!startnummerFrei(v, t, n, starterId))
         ++n;
@@ -661,8 +672,22 @@ Nummernvergabe vergebeStartnummern(Veranstaltung &v)
                 }
                 return offen;
             };
+            // Auf Wunsch ab 100, sofern alle ohne feste Nummer bis 999 Platz haben; sonst ab `sonst`.
+            const auto beginn = [&](const auto &liste, int sonst) {
+                if (!v.startnummernDreistellig)
+                    return sonst;
+                std::set<int> besetzt = belegt[art];
+                int gesucht = 0;
+                for (const auto &[s, x] : liste) {
+                    gesucht += x->fest() > 0 ? 0 : 1;
+                    for (int i : x->turniere)
+                        besetzt.insert(belegtImTurnier[i].begin(), belegtImTurnier[i].end());
+                }
+                const auto belegte = std::distance(besetzt.lower_bound(kDreistelligVon), besetzt.upper_bound(kDreistelligBis));
+                return gesucht <= kDreistelligBis - kDreistelligVon + 1 - belegte ? kDreistelligVon : sonst;
+            };
             if (v.startnummernWdsfZuerst && !jeTurnier && !wdsf.empty()) {
-                if (const int offen = vergib(wdsf, kWdsfStartnummerVon, kWdsfStartnummerBis); offen > 0) {
+                if (const int offen = vergib(wdsf, beginn(wdsf, kWdsfStartnummerVon), kWdsfStartnummerBis); offen > 0) {
                     e.kreise.clear();
                     e.fehler = satz("%1 Starter tanzen WDSF-Turniere, das sind %2 mehr, als Nummern von %3 bis %4 frei sind.",
                                     static_cast<int>(wdsf.size()), offen, kWdsfStartnummerVon, kWdsfStartnummerBis)
@@ -673,7 +698,7 @@ Nummernvergabe vergebeStartnummern(Veranstaltung &v)
                 }
                 vergib(uebrige, std::max(1, v.startnummernUebrigeAb), kStartnummerMax);
             } else {
-                vergib(alle, wdsf.empty() ? 1 : kWdsfStartnummerVon, kStartnummerMax);
+                vergib(alle, beginn(alle, wdsf.empty() ? 1 : kWdsfStartnummerVon), kStartnummerMax);
             }
             e.kreise.push_back(k);
         }

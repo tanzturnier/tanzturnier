@@ -1,5 +1,5 @@
 // Testprogramm für den Wächter: führt den Flugschreiber wie Tanzturnier und endet auf die gewünschte Art.
-//   absturzprobe geordnet|absturz|abort|weg|haenger|term
+//   absturzprobe geordnet|absturz|abort|speicher|weg|haenger|term
 #include "diagnose/bericht.h"
 #include "diagnose/flugschreiber.h"
 #include "diagnose/waechter.h"
@@ -14,6 +14,23 @@
 #include <windows.h>
 #endif
 
+#ifndef Q_OS_WIN
+// Zerstörte Speicherverwaltung beim Abbau, nach dem Ende der Ereignisschleife: Den Abbruch
+// löst hier free() selbst aus, wie bei einem Zugriff auf freigegebene Daten im Destruktor.
+struct Doppeltfrei {
+    bool an = false;
+    ~Doppeltfrei()
+    {
+        if (!an)
+            return;
+        void *volatile p = std::malloc(4000);
+        void *volatile q = p;
+        std::free(p);
+        std::free(q); // NOLINT
+    }
+};
+#endif
+
 int main(int argc, char *argv[])
 {
     tz::setzeBerichtSchluessel(QByteArray::fromHex(qgetenv("TZ_PROBE_SCHLUESSEL")));
@@ -26,6 +43,9 @@ int main(int argc, char *argv[])
         return 9;
     {
         tz::Bewacht b(QStringLiteral("99.1"));
+#ifndef Q_OS_WIN
+        const Doppeltfrei speicher{art == QLatin1String("speicher")};
+#endif
         qInfo("Probe: %s", qPrintable(art));
         QTimer::singleShot(700, &app, [&] {
             if (art == QLatin1String("absturz")) {

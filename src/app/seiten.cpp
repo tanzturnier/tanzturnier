@@ -472,6 +472,11 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_modus->addItem(tr("einheitlich – ein Starter hat in allen Turnieren dieselbe Nummer"));
     m_modus->addItem(tr("je Turnier – jedes Turnier nummeriert für sich"));
     m_modus->addItem(tr("je Turniertag – ein Starter hat am selben Tag überall dieselbe Nummer"));
+    m_dreistellig = new QCheckBox(tr("möglichst dreistellig – die Zählung beginnt bei %1").arg(kDreistelligVon), this);
+    m_dreistellig->setToolTip(tr("Reichen die Nummern bis %1 nicht für alle, beginnt die Zählung wie sonst bei 1, mit WDSF-Turnieren bei %2.")
+                                  .arg(kDreistelligBis)
+                                  .arg(kWdsfStartnummerVon));
+    connect(m_dreistellig, &QCheckBox::toggled, this, &VeranstaltungSeite::nummernEinstellungGeaendert);
     m_wdsfZuerst = new QCheckBox(tr("Nummern bis %1 zuerst an Starter, die ein WDSF-Turnier tanzen").arg(kWdsfStartnummerBis), this);
     m_wdsfZuerst->setToolTip(tr("In WDSF-Turnieren sind nur Nummern von %1 bis %2 zulässig. Es zählt die Meldung zu einem "
                                 "WDSF-Turnier, nicht die WDSF-Kennung.")
@@ -482,7 +487,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_uebrigeAb->setValidator(new QIntValidator(kWdsfStartnummerVon, 9000, m_uebrigeAb));
     m_uebrigeAb->setMaximumWidth(80);
     m_uebrigeAb->setToolTip(tr("Ab 1000 bleiben alle dreistelligen Nummern für Nachmeldungen zu WDSF-Turnieren frei. Wo niemand "
-                               "WDSF tanzt (etwa bei den Einzelstartern), beginnt die Zählung trotzdem bei 1."));
+                               "WDSF tanzt (etwa bei den Einzelstartern), gilt diese Nummer nicht."));
     connect(m_uebrigeAb, &QLineEdit::editingFinished, this, &VeranstaltungSeite::nummernEinstellungGeaendert);
     m_uebrigeAbText = new QLabel(tr("alle übrigen Starter ab Nummer"), this);
     auto *nummernZeile = new QHBoxLayout;
@@ -503,6 +508,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     form->addRow(tr("Veranstalter"), va);
     form->addRow(tr("Ausrichter"), au);
     form->addRow(tr("Startnummern"), m_modus);
+    form->addRow(QString(), m_dreistellig);
     form->addRow(QString(), m_wdsfZuerst);
     form->addRow(QString(), nummernZeile);
     form->addRow(QString(), m_nummernHinweis);
@@ -623,6 +629,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
         return tr("Ein Starter hat in allen Turnieren dieselbe Nummer.");
     });
     m_spiegel->feld(tr("Vergabe"), m_modus, {tr("Einheitlich"), tr("Je Turnier"), tr("Je Turniertag")});
+    m_spiegel->feld(tr("Möglichst dreistellig, ab Nummer 100"), m_dreistellig);
     m_spiegel->feld(tr("Nummern bis 999 zuerst für WDSF-Turniere"), m_wdsfZuerst);
     m_spiegel->feld(tr("Alle übrigen Starter ab Nummer"), m_uebrigeAb);
     m_spiegel->hinweis(m_nummernHinweis);
@@ -684,9 +691,11 @@ void VeranstaltungSeite::nummernEinstellungGeaendert()
     bool ok = false;
     const int ab = m_uebrigeAb->text().toInt(&ok);
     const int neuAb = ok ? std::clamp(ab, kWdsfStartnummerVon, 9000) : v.startnummernUebrigeAb;
-    if (m_wdsfZuerst->isChecked() != v.startnummernWdsfZuerst || neuAb != v.startnummernUebrigeAb) {
+    if (m_wdsfZuerst->isChecked() != v.startnummernWdsfZuerst || neuAb != v.startnummernUebrigeAb
+        || m_dreistellig->isChecked() != v.startnummernDreistellig) {
         v.startnummernWdsfZuerst = m_wdsfZuerst->isChecked();
         v.startnummernUebrigeAb = neuAb;
+        v.startnummernDreistellig = m_dreistellig->isChecked();
         m_k.geaendert();
     }
     zeigeNummernEinstellung();
@@ -698,7 +707,8 @@ void VeranstaltungSeite::zeigeNummernEinstellung()
     const Veranstaltung &v = *m_k.v;
     const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
     {
-        const QSignalBlocker a(m_wdsfZuerst), b(m_uebrigeAb);
+        const QSignalBlocker a(m_wdsfZuerst), b(m_uebrigeAb), c(m_dreistellig);
+        m_dreistellig->setChecked(v.startnummernDreistellig);
         m_wdsfZuerst->setChecked(v.startnummernWdsfZuerst);
         m_uebrigeAb->setText(QString::number(v.startnummernUebrigeAb));
     }
@@ -710,7 +720,7 @@ void VeranstaltungSeite::zeigeNummernEinstellung()
 
     bool warnung = false;
     QString text = tr("Vergeben werden die Nummern unter „Starter“, „Startnummern vergeben …“. Vorhandene Nummern bleiben bis dahin.");
-    if (jeTurnier)
+    if (jeTurnier && !v.startnummernDreistellig)
         text += QLatin1Char(' ') + tr("WDSF-Turniere beginnen bei %1.").arg(kWdsfStartnummerVon);
     const bool unzulaessig = std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return !wdsfNummernHinweis(v, t).empty(); });
     if (!nummernPassenZu(v, v.startnummernModus)) {

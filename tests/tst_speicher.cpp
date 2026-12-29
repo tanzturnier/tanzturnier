@@ -615,11 +615,14 @@ private slots:
         v.startnummernModus = StartnummernModus::JeTag;
         v.startnummernWdsfZuerst = true;
         v.startnummernUebrigeAb = 500;
+        QVERIFY(!nachJson(v).contains("startnummernDreistellig"));
+        v.startnummernDreistellig = true;
         Veranstaltung w;
         QVERIFY(ausJson(nachJson(v), w));
         QCOMPARE(w.startnummernModus, StartnummernModus::JeTag);
         QVERIFY(w.startnummernWdsfZuerst);
         QCOMPARE(w.startnummernUebrigeAb, 500);
+        QVERIFY(w.startnummernDreistellig);
     }
 
     void unbekannteEnumWerteFallenAufStandardZurueck()
