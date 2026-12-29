@@ -302,8 +302,9 @@ Die Kanten sind vereinfacht (fachliche Nutzung, nicht jedes `#include`).
   - Reichweite (`StartnummernModus`): einheitlich für die Veranstaltung, je Turniertag oder je Turnier.
   - Paare, Einzelstarter und Teams haben getrennte Nummernkreise. Nr. 5 darf es als Paar und als Solist geben, innerhalb eines Turniers bleibt jede Nummer eindeutig.
   - `vergebeStartnummern` nummeriert alle Gemeldeten neu. Mit `startnummernWdsfZuerst` bekommen zuerst die Starter mit Meldung zu einem WDSF-Turnier 10 bis 999 (Rules D.4.5), die übrigen ab `startnummernUebrigeAb` (Vorgabe 1000). Nachmeldungen folgen derselben Teilung. Die WDSF-Kennung einer Person zählt nicht.
+  - Mit `startnummernDreistellig` (2026-12-29, Vorgabe aus, Rückmeldung aus der Praxis) beginnt die Zählung in jeder Reichweite bei 100 statt bei 1 oder 10, wenn 100 bis 999 für den Nummernkreis reicht. `startnummernUebrigeAb` gilt unverändert. Auch Nachmeldungen beginnen bei 100.
   - Eingecheckte Starter und Starter begonnener Turniere behalten ihre Nummer. Widersprechen sich diese Nummern in der Reichweite, lehnt die Vergabe ab, nennt die Starter und ändert nichts.
-  - Eingestellt wird unter „Veranstaltung“ (Reichweite, WDSF zuerst, übrige ab), vergeben unter „Starter“ (Vorschau, vorher Sicherung). Wer mit einer Nummer über 999 zu einem WDSF-Turnier kommt, bekommt beim Melden und am Check-in eine freie angeboten.
+  - Eingestellt wird unter „Veranstaltung“ (Reichweite, möglichst dreistellig, WDSF zuerst, übrige ab), vergeben unter „Starter“ (Vorschau, vorher Sicherung). Wer mit einer Nummer über 999 zu einem WDSF-Turnier kommt, bekommt beim Melden und am Check-in eine freie angeboten.
   - Grenze: Der Turniertag ist das Datum des Turniers. Läuft ein Turnier am Folgetag weiter, zählt dort weiter der erste Tag; dann einheitliche Nummern oder Nummern je Turnier wählen.
   - Wer eingecheckt ist oder in einem Turnier mit angelegter Runde steht, behält seine Nummer.
   - `wdsfNummernHinweis` nennt unzulässige Nummern in Startliste, Veranstaltungsseite und den Ablaufschritten Prüfung und Check-in.

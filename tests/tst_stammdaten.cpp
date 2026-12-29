@@ -350,6 +350,79 @@ private slots:
         QVERIFY(einheitlichMoeglich(v));
     }
 
+    // Möglichst dreistellig: ab 100, solange 100 bis 999 für alle reicht.
+    void startnummernDreistellig()
+    {
+        for (StartnummernModus modus : {StartnummernModus::Einheitlich, StartnummernModus::JeTurnier, StartnummernModus::JeTag}) {
+            Veranstaltung v = beispiel(modus);
+            v.turniere[1].turnierform = "WDSF Open";
+            QCOMPARE(melde(v, v.turniere[0], 1).startnummer, 1);
+            v.startnummernDreistellig = true; // vorhandene Nummer bleibt, die nächste ist dreistellig
+            QCOMPARE(melde(v, v.turniere[0], 2).startnummer, 100);
+            const int wdsf = modus == StartnummernModus::JeTurnier ? 100 : 101;
+            QCOMPARE(melde(v, v.turniere[1], 3).startnummer, wdsf);
+            QVERIFY(vergebeStartnummern(v).fehler.empty());
+            QCOMPARE(meldungVon(v.turniere[0], 1)->startnummer, 100);
+            QCOMPARE(meldungVon(v.turniere[0], 2)->startnummer, 101);
+            QCOMPARE(meldungVon(v.turniere[1], 3)->startnummer, modus == StartnummernModus::JeTurnier ? 100 : 102);
+        }
+        const auto feld = [](int n, bool wdsf) {
+            Veranstaltung v;
+            v.startnummernDreistellig = true;
+            v.turniere.resize(1);
+            v.turniere[0].id = 1;
+            if (wdsf)
+                v.turniere[0].turnierform = "WDSF Open";
+            for (int i = 1; i <= n; ++i) {
+                Starter s;
+                s.id = i;
+                v.starter.push_back(s);
+                Meldung m;
+                m.starterId = i;
+                v.turniere[0].meldungen.push_back(m);
+            }
+            return v;
+        };
+        const auto bereich = [](Veranstaltung &v) {
+            const Nummernvergabe e = vergebeStartnummern(v);
+            const Nummernbereich &b = e.kreise.at(0).wdsf.anzahl > 0 ? e.kreise[0].wdsf : e.kreise[0].uebrige;
+            return std::pair(b.von, b.bis);
+        };
+        Veranstaltung v = feld(900, false);
+        QCOMPARE(bereich(v), std::pair(100, 999));
+        v = feld(901, false); // passt nicht mehr: wie bisher ab 1
+        QCOMPARE(bereich(v), std::pair(1, 901));
+        for (bool zuerst : {false, true}) {
+            v = feld(900, true);
+            v.startnummernWdsfZuerst = zuerst;
+            QCOMPARE(bereich(v), std::pair(100, 999));
+            // Alles darüber vergeben: Die Nachmeldung zum WDSF-Turnier wird zweistellig.
+            Starter s;
+            s.id = 2000;
+            v.starter.push_back(s);
+            QCOMPARE(melde(v, v.turniere[0], 2000).startnummer, 10);
+            v = feld(901, true);
+            v.startnummernWdsfZuerst = zuerst;
+            QCOMPARE(bereich(v), std::pair(10, 910));
+        }
+        // Eine feste Nummer im Bereich zählt mit: 899 freie für 900 Starter reichen nicht.
+        v = feld(901, false);
+        v.turniere[0].meldungen[0].startnummer = 500;
+        v.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        QCOMPARE(bereich(v), std::pair(1, 901));
+        v.turniere[0].meldungen[0].startnummer = 5;
+        QCOMPARE(bereich(v), std::pair(100, 999));
+        // Übrige neben WDSF-Startern zählen weiter ab ihrer eigenen Vorgabe.
+        v = beispiel(StartnummernModus::Einheitlich);
+        v.turniere[1].turnierform = "WDSF Open";
+        v.startnummernDreistellig = v.startnummernWdsfZuerst = true;
+        melde(v, v.turniere[1], 2);
+        melde(v, v.turniere[0], 1);
+        QVERIFY(vergebeStartnummern(v).fehler.empty());
+        QCOMPARE(v.turniere[1].meldungen[0].startnummer, 100);
+        QCOMPARE(v.turniere[0].meldungen[0].startnummer, 1000);
+    }
+
     void startnummernZuVieleWdsf()
     {
         Veranstaltung v;
