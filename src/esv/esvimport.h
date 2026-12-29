@@ -10,6 +10,7 @@
 #pragma once
 
 #include "esvclient.h"
+#include "abgleich/importpunkt.h"
 #include "kern/modell.h"
 
 #include <QHash>
@@ -52,7 +53,8 @@ QString esvTurnierKurz(const EsvTurnier &t);           // „Hauptgruppe D Stand
 
 struct EsvImportbericht {
     int turniere = 0, starter = 0, meldungen = 0, wertungsrichter = 0;
-    QStringList hinweise; // was nicht eins zu eins ging, als Sätze
+    QList<Importpunkt> punkte; // was fehlt, was zu tun ist, Stand; in dieser Reihenfolge
+    QStringList hinweise;      // dasselbe als Text, je Punkt einer mit allen Einzelheiten
 };
 
 // Neue Veranstaltung aus den Daten. `turniere`: ESV-Turnier-IDs, die
@@ -109,6 +111,7 @@ public:
     void abbrechen();                  // danach kommt kein Signal mehr
 
 signals:
+    void schritt(const QString &text); // was gerade geladen wird, als Satz für die Oberfläche
     void listeGeladen(const QList<tz::EsvVeranstaltungKurz> &liste);
     void datenGeladen(const tz::EsvVeranstaltungsdaten &daten);
     void fehlgeschlagen(const QString &text);

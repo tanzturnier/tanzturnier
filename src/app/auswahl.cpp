@@ -6,6 +6,7 @@
 #include "systemmeldung.h"
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
+#include "importbericht.h"
 #include "flaggen.h"
 #include "wdsfdialog.h"
 #include "wdsfturnier.h" // zeigeWdsfBericht()
@@ -28,6 +29,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -37,7 +39,9 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPainter>
+#include <QProgressBar>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QStandardItemModel>
@@ -228,6 +232,54 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
         auto *k = new QShortcut(QKeySequence(taste), m_tabelle, nullptr, nullptr, Qt::WidgetShortcut);
         connect(k, &QShortcut::activated, this, &AuswahlSeite::oeffnenGewaehlt);
     }
+
+    m_fortschrittsfeld = new QFrame(this); // schwebt über der Liste, nicht im Layout
+    m_fortschrittsfeld->setObjectName(QStringLiteral("fortschrittsfeld"));
+    m_fortschrittsfeld->setFrameShape(QFrame::StyledPanel);
+    m_fortschrittsfeld->setAutoFillBackground(true);
+    auto *feld = new QVBoxLayout(m_fortschrittsfeld);
+    feld->setContentsMargins(24, 20, 24, 20);
+    feld->setSpacing(10);
+    m_fortschrittstext = new QLabel(m_fortschrittsfeld);
+    m_fortschritt = new QProgressBar(m_fortschrittsfeld);
+    m_fortschritt->setTextVisible(false);
+    m_fortschritt->setMinimumWidth(340);
+    feld->addWidget(m_fortschrittstext);
+    feld->addWidget(m_fortschritt);
+    beendeFortschritt();
+}
+
+void AuswahlSeite::beginneFortschritt(int schritte)
+{
+    if (m_fortschritt->maximum() > 0)
+        return;
+    m_fortschritt->setRange(0, schritte + 1); // schon der erste Schritt zeigt Füllung, der letzte noch nicht voll
+    m_fortschritt->setValue(0);
+}
+
+void AuswahlSeite::naechsterSchritt(const QString &text)
+{
+    if (m_fortschritt->maximum() <= 0)
+        return;
+    m_fortschritt->setValue(m_fortschritt->value() + 1);
+    m_fortschrittstext->setText(text);
+    m_fortschrittsfeld->adjustSize();
+    m_fortschrittsfeld->move((width() - m_fortschrittsfeld->width()) / 2, (height() - m_fortschrittsfeld->height()) / 2);
+    m_fortschrittsfeld->show();
+    m_fortschrittsfeld->raise();
+    if (isVisible()) // ein Durchlauf, damit der Schritt vor der Arbeit auf dem Bildschirm steht
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+}
+
+void AuswahlSeite::verbergeFortschritt()
+{
+    m_fortschrittsfeld->hide();
+}
+
+void AuswahlSeite::beendeFortschritt()
+{
+    m_fortschrittsfeld->hide();
+    m_fortschritt->setRange(0, 0);
 }
 
 // Sprachwahl über Flaggen, für alle, die kein Deutsch lesen. Jede Sprache steht
@@ -454,8 +506,10 @@ QString AuswahlSeite::uebernimmVeranstaltung(Veranstaltung v, QString *fehler)
     v.checkin.codeSchluessel = ordner::neuerCodeschluessel();
     belegeRegelwerkVor(v); // das Datum bestimmt die Vorgabe der Regelwerksfassung
     const QString pfad = ordner::freierPfad(m_ordner, QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
+    naechsterSchritt(tr("Speichere die Veranstaltung …"));
     if (!ordner::speichereNeu(v, pfad, fehler))
         return {};
+    naechsterSchritt(tr("Lese die Liste der Veranstaltungen …"));
     aktualisiere();
     markiere(pfad);
     return pfad;
@@ -491,18 +545,18 @@ void AuswahlSeite::esvAnlegen()
     if (dialog.exec() != QDialog::Accepted)
         return;
     QString fehler;
+    beginneFortschritt(4); // zwei hier, zwei beim Öffnen
+    const auto ende = qScopeGuard([this] { beendeFortschritt(); });
     const QString pfad = uebernimmVeranstaltung(dialog.veranstaltung(), &fehler);
+    verbergeFortschritt();
     if (pfad.isEmpty()) {
         Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
         return;
     }
     const EsvImportbericht &b = dialog.bericht();
-    QString text = tr("Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
-                      "Wertungsgericht bitte je Turnier prüfen.")
-                       .arg(b.turniere).arg(b.starter).arg(b.meldungen).arg(b.wertungsrichter);
-    if (!b.hinweise.isEmpty())
-        text += QStringLiteral("\n\n") + b.hinweise.join(QLatin1Char('\n'));
-    Systemmeldung::information(this, tr("Veranstaltung angelegt"), text);
+    QString text = tr("%1 Turniere, %2 Starter, %3 Meldungen.").arg(b.turniere).arg(b.starter).arg(b.meldungen);
+    text += QLatin1Char(' ') + (b.wertungsrichter > 0 ? tr("Wertungsrichter: %1.").arg(b.wertungsrichter) : tr("Wertungsrichter nennt die ESV noch keine."));
+    zeigeImportbericht(this, tr("Veranstaltung angelegt"), text, b.punkte);
     warneNachbartage(pfad);
     emit oeffnen(pfad);
 }
@@ -526,7 +580,10 @@ void AuswahlSeite::wdsfAnlegen()
     if (dialog.exec() != QDialog::Accepted)
         return;
     QString fehler;
+    beginneFortschritt(4); // zwei hier, zwei beim Öffnen
+    const auto ende = qScopeGuard([this] { beendeFortschritt(); });
     const QString pfad = uebernimmVeranstaltung(dialog.veranstaltung(), &fehler);
+    verbergeFortschritt();
     if (pfad.isEmpty()) {
         Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
         return;
