@@ -209,7 +209,7 @@ function zeige(o) {
   }
   zeigeListen(o);
   if (!$('ausgaben').children.length) {
-    for (const [weg, text] of [['an', t('Bildschirm')], ['sdi', 'SDI'], ['ndi', 'NDI'], ['browser', t('Browserquelle')], ['schirme', t('Key und Fill')]])
+    for (const [weg, text] of [['an', t('Bildschirm')], ['sdi', 'SDI'], ['ndi', 'NDI'], ['omt', 'OMT'], ['browser', t('Browserquelle')], ['schirme', t('Key und Fill')]])
       baue($('ausgaben'), 'button', text, () => befehl('ausgabe/' + weg));
     baue($('ausgaben'), 'button', t('Alle Ausgaben beenden'), async () => {
       if (await frage(t('Alle Ausgaben beenden? Das Bild ist dann weg.'), '', t('Beenden'))) befehl('ausgabe/aus');

@@ -73,7 +73,7 @@ struct Vorlagenelement {
     QRectF feld = QRectF(96, 860, 600, 120);
     QString gruppe;  // gleiche Kennung = im Editor gemeinsam gewählt und verschoben; das Zeichnen kennt sie nicht
     QString fassung; // gleiche Kennung = dasselbe Teil für zwei Fälle (mit und ohne Flagge): Der Editor ändert beide
-    double deckkraft = 1; // unter 1: nur über NDI oder SDI mit Key und Fill sauber
+    double deckkraft = 1; // unter 1: nur über NDI, OMT oder SDI mit Key und Fill sauber
     // Fläche
     Vorlagenfarbe farbe{QStringLiteral("balkenVon"), {}};
     bool verlauf = false;
@@ -285,7 +285,7 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen = false, int zeilen =
 
 // --- Prüfen --------------------------------------------------------------------
 // Enthält das stehende Bild halbdurchsichtige Bildpunkte? Dann trennt eine
-// Key-Farbe nicht sauber; es braucht NDI oder SDI mit Key und Fill.
+// Key-Farbe nicht sauber; es braucht NDI, OMT oder SDI mit Key und Fill.
 bool videoBrauchtAlpha(const Videoszene &s, const Videogestaltung &g);
 // Was an der Vorlage dieser Szene nicht stimmt und der Bediener wissen muss: fehlende
 // Schrift, fehlendes Bild, leeres Layout, Zeilen außerhalb des Bilds, sehr langer Auftritt.

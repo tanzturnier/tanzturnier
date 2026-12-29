@@ -283,7 +283,7 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
         m_steuerung.setzeAusgabeAktiv(womit == QLatin1String("an"));
         return gut();
     }
-    if (was == QLatin1String("ausgabe") && (womit == QLatin1String("sdi") || womit == QLatin1String("ndi") || womit == QLatin1String("browser") || womit == QLatin1String("schirme"))) {
+    if (was == QLatin1String("ausgabe") && (womit == QLatin1String("sdi") || womit == QLatin1String("ndi") || womit == QLatin1String("omt") || womit == QLatin1String("browser") || womit == QLatin1String("schirme"))) {
         QString grund;
         return m_steuerung.starteWeg(womit, &grund) ? gut() : gehtNicht(grund);
     }
@@ -361,6 +361,7 @@ QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
     aus.append({tr("Ausgabe auf Bildschirm starten"), basis + QStringLiteral("ausgabe/an")});
     aus.append({tr("SDI starten"), basis + QStringLiteral("ausgabe/sdi")});
     aus.append({tr("NDI starten"), basis + QStringLiteral("ausgabe/ndi")});
+    aus.append({tr("OMT starten"), basis + QStringLiteral("ausgabe/omt")});
     aus.append({tr("Browserquelle starten"), basis + QStringLiteral("ausgabe/browser")});
     aus.append({tr("Key und Fill auf zwei Bildschirmen starten"), basis + QStringLiteral("ausgabe/schirme")});
     aus.append({tr("Alle Ausgaben beenden"), basis + QStringLiteral("ausgabe/aus")});

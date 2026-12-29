@@ -458,10 +458,10 @@ public:
     // beenden, ohne Rückfrage. Die erste Ausgabe beginnt leer: Was vorher geprobt
     // wurde, geht nicht von selbst hinaus.
     void setzeAusgabeAktiv(bool an);
-    // Läuft irgendein Weg: Bildschirm, NDI, SDI oder Key/Fill?
+    // Läuft irgendein Weg: Bildschirm, NDI, OMT, SDI oder Key/Fill?
     bool ausgabeAktiv() const;
     bool ausgabeBewegt() const; // auf dem Bildschirm läuft gerade ein Auftritt oder Abgang
-    // Signalweg "sdi", "ndi", "browser" oder "schirme" starten; false mit Grund, wenn es nicht geht.
+    // Signalweg "sdi", "ndi", "omt", "browser" oder "schirme" starten; false mit Grund, wenn es nicht geht.
     bool starteWeg(const QString &weg, QString *grund);
     bool eckeAn() const { return !m_ecke1.isEmpty(); }
     QString ecke() const { return m_ecke1; }

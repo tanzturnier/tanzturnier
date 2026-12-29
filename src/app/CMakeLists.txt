@@ -208,6 +208,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videobrowser.h
     videobrowser.cpp
     videondi.cpp
+    videoomt.cpp
     videodecklink.cpp
     videofernsteuerung.h
     videofernsteuerung.cpp

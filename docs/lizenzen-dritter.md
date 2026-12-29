@@ -26,6 +26,7 @@ Vor einer Auslieferung den Paketinhalt (Bibliotheken im Ordner bzw. in `Contents
 | Windows App SDK (WinUI 3) | Oberfläche unter Windows, Laufzeit liegt dem Paket bei | Lizenz von Microsoft | Bedingungen für die Weitergabe der Laufzeit beachten |
 | DeckLink-Kopfdateien | `src/extern/decklink` | siehe `src/extern/decklink/LIZENZ.txt` | Treiber wird zur Laufzeit geladen, liegt nicht bei |
 | NDI | `src/app/videondi.cpp`, Aufrufe nach den Kopfdateien des SDK | MIT (Kopfdateien) | Laufzeit liegt nicht bei. NDI ist eine Marke der Vizrt NDI AB |
+| OMT (Open Media Transport) | `src/app/videoomt.cpp`, Aufrufe nach `libomt.h` | MIT | `libomt` und `libvmx` (beide MIT) werden zur Laufzeit gesucht und liegen nicht bei |
 | Schrift Inter 4.0 | Videoeinblendungen | SIL OFL 1.1 | `src/app/assets/schrift/OFL.txt` |
 | ESV-JSON-Schemata | Testdaten `tests/daten/esv` | Apache 2.0 | `LICENSE-esv-json-schema.txt` |
 | ZXing, zxing-android-embedded, AndroidX, Kotlin | nur Digi-App für Android (`mobil/android`) | Apache 2.0 | liegen der APK bei, Lizenztext bei der Verteilung mitgeben |

@@ -30,7 +30,7 @@ const QList<Datei> &kAbschnitte()
         {"drucklisten", {"Inhalt", "Wertungsrichterzettel"}},
         {"tablet-turnierleitung", {"Koppeln", "Bedienung", "Inhalte"}},
         {"saalmonitor", {"Arten", "Schutz vor vorzeitiger Veröffentlichung"}},
-        {"videoausgabe", {"Bedienung", "Inhalt", "Ausgabeweg", "SDI mit DeckLink oder UltraStudio", "NDI", "Browserquelle für OBS und vMix", "Zweiter Rechner als Reserve", "Key-Farbe und Schärfe", "Vorlagen", "Flaggen",
+        {"videoausgabe", {"Bedienung", "Inhalt", "Ausgabeweg", "SDI mit DeckLink oder UltraStudio", "NDI", "OMT", "Browserquelle für OBS und vMix", "Zweiter Rechner als Reserve", "Key-Farbe und Schärfe", "Vorlagen", "Flaggen",
                           "Fernsteuerung mit dem Stream Deck", "Bedienseite im Browser", "Schutz vor vorzeitiger Veröffentlichung"}},
         {"testmodus", {"Testmodus", "Demo-Veranstaltung mitten im Turniertag"}},
         {"diagnose", {"Was die Leute vor Ort tun"}},

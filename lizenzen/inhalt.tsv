@@ -21,5 +21,6 @@ md4c.txt	MD4C	MIT	Linux
 inter-ofl.txt	Schrift Inter 4.0	OFL-1.1	Linux, macOS, Windows
 decklink.txt	DeckLink SDK (Kopfdateien)	Lizenz von Blackmagic Design	Linux, macOS, Windows
 ndi.txt	NDI SDK (Kopfdateien)	MIT	Linux, macOS, Windows
+omt.txt	Open Media Transport (Kopfdatei libomt.h)	MIT	Linux, macOS, Windows
 windowsappsdk-license.txt	Windows App SDK (Laufzeit)	Microsoft Software License Terms	Windows
 windowsappsdk-notice.txt	Windows App SDK (Hinweise)	verschiedene	Windows

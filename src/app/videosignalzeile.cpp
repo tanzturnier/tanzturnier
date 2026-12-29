@@ -49,6 +49,7 @@ QString VideoSignalzeile::titel(Art a)
 {
     switch (a) {
     case Art::Ndi: return tr("NDI (Netzwerk)");
+    case Art::Omt: return tr("OMT (Netzwerk)");
     case Art::Sdi: return tr("SDI (DeckLink, UltraStudio)");
     case Art::Schirme: return tr("Key und Fill auf zwei Bildschirmen");
     case Art::Browser: return tr("Browserquelle (OBS, vMix)");
@@ -59,7 +60,7 @@ QString VideoSignalzeile::titel(Art a)
 namespace {
 QString schluessel(VideoSignalzeile::Art a, const char *was)
 {
-    const char *teil = a == VideoSignalzeile::Art::Ndi ? "ndi" : a == VideoSignalzeile::Art::Sdi ? "sdi"
+    const char *teil = a == VideoSignalzeile::Art::Ndi ? "ndi" : a == VideoSignalzeile::Art::Omt ? "omt" : a == VideoSignalzeile::Art::Sdi ? "sdi"
         : a == VideoSignalzeile::Art::Browser                            ? "browser" : "schirme";
     return QStringLiteral("video/signal/%1/%2").arg(QLatin1String(teil), QLatin1String(was));
 }
@@ -94,10 +95,10 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
     l->addWidget(kopf, 0, 0, 1, 2);
     l->addWidget(m_text, 0, 2, 1, 3);
 
-    if (art == Art::Ndi) {
+    if (art == Art::Ndi || art == Art::Omt) {
         m_name = new QLineEdit(s.value(schluessel(art, "name"), QStringLiteral("Tanzturnier")).toString());
         m_name->setToolTip(tr("Unter diesem Namen erscheint das Signal am Bildmischer."));
-        m_name->setAccessibleName(tr("NDI-Name"));
+        m_name->setAccessibleName(art == Art::Ndi ? tr("NDI-Name") : tr("OMT-Name"));
         l->addWidget(m_name, 1, 0, 1, 2);
     } else if (art == Art::Browser) {
         m_reichweite = new QComboBox;
@@ -152,7 +153,7 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
         m_inhalt->setToolTip(tr("„Key und Fill getrennt“ belegt zwei SDI-Ausgänge: Fill auf dem ersten, Key auf dem zweiten."));
     } else {
         m_inhalt->addItem(tr("mit Transparenz"), true);
-        if (art == Art::Ndi || art == Art::Browser)
+        if (art == Art::Ndi || art == Art::Omt || art == Art::Browser)
             m_inhalt->addItem(tr("mit Hintergrund"), false);
     }
     m_inhalt->setCurrentIndex(std::max(0, m_inhalt->findData(s.value(schluessel(art, "durchsichtig"), true).toBool())));
@@ -190,6 +191,8 @@ void VideoSignalzeile::sucheGeraete()
     QString grund;
     if (m_art == Art::Ndi) {
         ndiVorhanden(&grund);
+    } else if (m_art == Art::Omt) {
+        omtVorhanden(&grund);
     } else if (m_art != Art::Browser) {
         const QSettings s;
         auto fuelle = [&](QComboBox *box, const char *was) {
@@ -229,7 +232,7 @@ void VideoSignalzeile::bedienbar()
 {
     if (!m_knopf)
         return;
-    bool geht = m_art == Art::Browser || (m_art == Art::Ndi ? ndiVorhanden() : m_geraet->currentIndex() >= 0);
+    bool geht = m_art == Art::Browser || (m_art == Art::Ndi ? ndiVorhanden() : m_art == Art::Omt ? omtVorhanden() : m_geraet->currentIndex() >= 0);
     if (m_zweiter)
         geht = geht && m_zweiter->currentIndex() >= 0 && m_zweiter->currentData() != m_geraet->currentData();
     // Geräte ohne getrennten Key: nur das Bild mit Hintergrund.
@@ -293,8 +296,9 @@ bool VideoSignalzeile::oeffne()
     const Videoformat f = videoformat(m_format->currentText());
     const bool durchsichtig = m_inhalt->currentData().toBool();
     std::unique_ptr<Videosenke> senke;
-    if (m_art == Art::Ndi) {
-        senke = ndiSenke(m_name->text().trimmed().isEmpty() ? QStringLiteral("Tanzturnier") : m_name->text().trimmed());
+    if (m_art == Art::Ndi || m_art == Art::Omt) {
+        const QString name = m_name->text().trimmed().isEmpty() ? QStringLiteral("Tanzturnier") : m_name->text().trimmed();
+        senke = m_art == Art::Ndi ? ndiSenke(name) : omtSenke(name, durchsichtig);
     } else if (m_art == Art::Browser) {
         senke = browserSenke(quellschluessel(), imNetz());
     } else if (m_art == Art::Sdi) {

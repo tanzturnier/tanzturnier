@@ -6811,6 +6811,18 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>The NDI runtime is not installed. It is free: https://ndi.video/tools (“NDI Tools”).</translation>
     </message>
     <message>
+        <source>Neben libomt fehlt libvmx, oder sie passt nicht zu diesem Rechner: %1</source>
+        <translation>libvmx is missing next to libomt, or it does not fit this computer: %1</translation>
+    </message>
+    <message>
+        <source>Die gefundene OMT-Bibliothek passt nicht zu diesem Programm: %1</source>
+        <translation>The OMT library found does not fit this program: %1</translation>
+    </message>
+    <message>
+        <source>Es fehlen %1 und %2 (frei: github.com/openmediatransport). Beide ablegen in: %3</source>
+        <translation>%1 and %2 are missing (free: github.com/openmediatransport). Put both into: %3</translation>
+    </message>
+    <message>
         <source>Turnierleitung</source>
         <translation>Officials</translation>
     </message>
@@ -17979,6 +17991,29 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
+    <name>tz::OmtSenke</name>
+    <message>
+        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
+        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
+    </message>
+    <message>
+        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
+        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden</source>
+        <translation>receiver connected</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
+        <translation>receiver connected but not requesting video</translation>
+    </message>
+    <message>
+        <source>kein Empfänger</source>
+        <translation>no receiver</translation>
+    </message>
+</context>
+<context>
     <name>tz::NetzAnbindung</name>
     <message>
         <source>Turnier %1</source>
@@ -24445,9 +24480,9 @@ or in another template</translation>
         <translation> %</translation>
     </message>
     <message>
-        <source>Unter 100 % scheint das Kamerabild durch. Das geht sauber nur über NDI oder über SDI mit Key und Fill,
+        <source>Unter 100 % scheint das Kamerabild durch. Das geht sauber nur über NDI, OMT oder SDI mit Key und Fill,
 nicht über eine Key-Farbe.</source>
-        <translation>Below 100 % the camera picture shows through. That only works cleanly over NDI or SDI with key and fill,
+        <translation>Below 100 % the camera picture shows through. That only works cleanly over NDI, OMT or SDI with key and fill,
 not with a key colour.</translation>
     </message>
     <message>
@@ -24487,8 +24522,8 @@ not with a key colour.</translation>
         <translation>top to bottom</translation>
     </message>
     <message>
-        <source>Runde Ecken haben eine geglättete Kante und brauchen deshalb NDI oder SDI mit Key und Fill.</source>
-        <translation>Rounded corners have a smoothed edge and therefore need NDI or SDI with key and fill.</translation>
+        <source>Runde Ecken haben eine geglättete Kante und brauchen deshalb NDI, OMT oder SDI mit Key und Fill.</source>
+        <translation>Rounded corners have a smoothed edge and therefore need NDI, OMT or SDI with key and fill.</translation>
     </message>
     <message>
         <source>Ecken</source>
@@ -24706,8 +24741,8 @@ Colours, font and logo of all graphics are in the “Style” tab.</translation>
         <translation>Insert tournament data …</translation>
     </message>
     <message>
-        <source>Hinweis zur Übertragung: Hier sind Ränder weich oder Teile durchscheinend (auch Schrift ohne Fläche dahinter). Blendet Ihr Streamingprogramm eine Grundfarbe aus (Key-Farbe), bleibt dort ein farbiger Saum; eine Fläche dahinter hilft. Über NDI oder SDI ist alles in Ordnung.</source>
-        <translation>Note on transmission: some edges here are soft or some parts are see-through (including text without an area behind it). If your streaming software removes a base colour (key colour), a coloured fringe remains there; an area behind it helps. Via NDI or SDI everything is fine.</translation>
+        <source>Hinweis zur Übertragung: Hier sind Ränder weich oder Teile durchscheinend (auch Schrift ohne Fläche dahinter). Blendet Ihr Streamingprogramm eine Grundfarbe aus (Key-Farbe), bleibt dort ein farbiger Saum; eine Fläche dahinter hilft. Über NDI, OMT oder SDI ist alles in Ordnung.</source>
+        <translation>Note on transmission: some edges here are soft or some parts are see-through (including text without an area behind it). If your streaming software removes a base colour (key colour), a coloured fringe remains there; an area behind it helps. Via NDI, OMT or SDI everything is fine.</translation>
     </message>
     <message>
         <source>keine</source>
@@ -24745,9 +24780,9 @@ With few columns they then stand left, centred or right in the box, according to
     </message>
     <message>
         <source>Aufwischen und Hereinschieben bewegen nur deckende Flächen und gehen auch über eine Key-Farbe.
-Einblenden braucht NDI oder SDI mit Key und Fill.</source>
+Einblenden braucht NDI, OMT oder SDI mit Key und Fill.</source>
         <translation>Wipe and slide only move opaque areas and also work with a key colour.
-Fading needs NDI or SDI with key and fill.</translation>
+Fading needs NDI, OMT or SDI with key and fill.</translation>
     </message>
     <message>
         <source>Bewegung:</source>
@@ -25547,6 +25582,10 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <translation>Start NDI</translation>
     </message>
     <message>
+        <source>OMT starten</source>
+        <translation>Start OMT</translation>
+    </message>
+    <message>
         <source>Key und Fill auf zwei Bildschirmen starten</source>
         <translation>Start key and fill on two screens</translation>
     </message>
@@ -25597,6 +25636,10 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <translation>NDI (network)</translation>
     </message>
     <message>
+        <source>OMT (Netzwerk)</source>
+        <translation>OMT (network)</translation>
+    </message>
+    <message>
         <source>SDI (DeckLink, UltraStudio)</source>
         <translation>SDI (DeckLink, UltraStudio)</translation>
     </message>
@@ -25611,6 +25654,10 @@ The drawn field is then the largest width; the left edge stays in place.</transl
     <message>
         <source>NDI-Name</source>
         <translation>NDI name</translation>
+    </message>
+    <message>
+        <source>OMT-Name</source>
+        <translation>OMT name</translation>
     </message>
     <message>
         <source>Gerät</source>
@@ -26483,8 +26530,8 @@ On air it only applies from the next graphic.</translation>
         <translation>Close without changes</translation>
     </message>
     <message>
-        <source>SDI, NDI, OBS/vMix</source>
-        <translation>SDI, NDI, OBS/vMix</translation>
+        <source>SDI, NDI, OMT, OBS/vMix</source>
+        <translation>SDI, NDI, OMT, OBS/vMix</translation>
     </message>
     <message>
         <source>&amp;Bedienseite …</source>
@@ -26503,16 +26550,16 @@ On air it only applies from the next graphic.</translation>
         <translation>Unticked, only this window releases results. Ticked, the control page asks before sending, just like “Take to air” does here. Nothing changes for Stream Deck keys.</translation>
     </message>
     <message>
-        <source>Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI, die Browserquelle oder SDI mit Key und Fill.</source>
-        <translation>Semi-transparent parts of the template are on air. With a key colour this causes colour fringes; it is only clean via NDI, the browser source or SDI with key and fill.</translation>
+        <source>Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI, OMT, die Browserquelle oder SDI mit Key und Fill.</source>
+        <translation>Semi-transparent parts of the template are on air. With a key colour this causes colour fringes; it is only clean via NDI, OMT, the browser source or SDI with key and fill.</translation>
     </message>
     <message>
-        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI, die Browserquelle oder SDI mit Key und Fill.</source>
-        <translation>This graphic has semi-transparent parts (template). With a key colour this causes colour fringes; it is only clean via NDI, the browser source or SDI with key and fill.</translation>
+        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI, OMT, die Browserquelle oder SDI mit Key und Fill.</source>
+        <translation>This graphic has semi-transparent parts (template). With a key colour this causes colour fringes; it is only clean via NDI, OMT, the browser source or SDI with key and fill.</translation>
     </message>
     <message>
-        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI, die Browserquelle oder SDI mit Key und Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen.</source>
-        <translation>This graphic has semi-transparent parts (template): send it only via NDI, the browser source or SDI with key and fill, not with a key colour. For SDI, set the vision mixer to premultiplied alpha.</translation>
+        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI, OMT, die Browserquelle oder SDI mit Key und Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen.</source>
+        <translation>This graphic has semi-transparent parts (template): send it only via NDI, OMT, the browser source or SDI with key and fill, not with a key colour. For SDI, set the vision mixer to premultiplied alpha.</translation>
     </message>
     <message>
         <source>Befehl der Fernsteuerung um %1 abgelehnt: %2</source>

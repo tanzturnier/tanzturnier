@@ -73,6 +73,7 @@ Funktionalität: Fernsteuerung mit dem Stream Deck
       | ausgabe/an                |
       | ausgabe/sdi               |
       | ausgabe/ndi               |
+      | ausgabe/omt               |
       | ausgabe/browser           |
       | ausgabe/schirme           |
       | ecke/an                   |

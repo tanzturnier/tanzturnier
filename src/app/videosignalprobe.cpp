@@ -223,6 +223,28 @@ QStringList pruefeVideosignale(int *fehler, const QString &nur)
     } else {
         bericht << QStringLiteral("NDI übersprungen: %1").arg(grund);
     }
+    if (!dran("omt")) {
+    } else if (omtVorhanden(&grund)) {
+        // Unmittelbar an die Senke, ohne Bildgeber: halb deckendes Rot muss mit einfachem Alpha ankommen.
+        const Videoformat f = videoformat(QStringLiteral("1080p50"));
+        QImage halb(f.breite, f.hoehe, QImage::Format_ARGB32_Premultiplied);
+        halb.fill(qPremultiply(qRgba(255, 0, 0, 128)));
+        const std::unique_ptr<Videosenke> senke = omtSenke(QStringLiteral("Tanzturnier Probe"), true);
+        QString warum;
+        bool laeuft = senke->oeffne(f, &warum);
+        for (qint64 nr = 0; laeuft && nr < 100; ++nr) {
+            nr = senke->warte(nr);
+            laeuft = senke->sende(halb, nr, &warum);
+        }
+        const bool empfaenger = senke->aufSendung() >= 0;
+        probe(laeuft, QStringLiteral("OMT: sendet, %1").arg(laeuft ? senke->stand() : warum));
+        // Die Attrappe aus tests/ gibt Rotlicht nur, wenn jedes Bild richtig ankam.
+        if (qEnvironmentVariableIsSet("TZ_OMT_ATTRAPPE"))
+            probe(empfaenger && senke->aufSendung() == 1, QStringLiteral("OMT: Bildaufbau, Zeitstempel und einfaches Alpha stimmen"));
+        senke->schliesse();
+    } else {
+        bericht << QStringLiteral("OMT übersprungen: %1").arg(grund);
+    }
     if (dran("browser")) {
         // Kodierung: jede Einblendung mitten im Auftritt und fertig, eine nach der anderen.
         QImage vorher, beimEmpfaenger;

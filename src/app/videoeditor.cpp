@@ -913,7 +913,7 @@ QWidget *VideoEditor::baueElementseite()
     m_deckkraft = new QSpinBox;
     m_deckkraft->setRange(0, 100);
     m_deckkraft->setSuffix(tr(" %"));
-    m_deckkraft->setToolTip(tr("Unter 100 % scheint das Kamerabild durch. Das geht sauber nur über NDI oder über SDI mit Key und Fill,\n"
+    m_deckkraft->setToolTip(tr("Unter 100 % scheint das Kamerabild durch. Das geht sauber nur über NDI, OMT oder SDI mit Key und Fill,\n"
                                "nicht über eine Key-Farbe."));
     connect(m_deckkraft, &QSpinBox::valueChanged, this, [this](int v) {
         if (!m_laden)
@@ -941,7 +941,7 @@ QWidget *VideoEditor::baueElementseite()
     f->addRow(m_mitVerlauf, m_farbeBis);
     f->addRow(QString(), m_senkrecht);
     m_radius = zahl(0, 500, 2);
-    m_radius->setToolTip(tr("Runde Ecken haben eine geglättete Kante und brauchen deshalb NDI oder SDI mit Key und Fill."));
+    m_radius->setToolTip(tr("Runde Ecken haben eine geglättete Kante und brauchen deshalb NDI, OMT oder SDI mit Key und Fill."));
     connect(m_radius, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (!m_laden)
             aendereElement(tr("Ecken"), [v](Vorlagenelement &e) { e.radius = v; }, QStringLiteral("radius"));
@@ -1185,7 +1185,7 @@ QWidget *VideoEditor::baueBewegungsseite()
     m_bewegung = new QComboBox;
     m_bewegung->addItems({tr("keine"), tr("aufwischen"), tr("hereinschieben"), tr("einblenden"), tr("frei (für Geübte)")});
     m_bewegung->setToolTip(tr("Aufwischen und Hereinschieben bewegen nur deckende Flächen und gehen auch über eine Key-Farbe.\n"
-                              "Einblenden braucht NDI oder SDI mit Key und Fill."));
+                              "Einblenden braucht NDI, OMT oder SDI mit Key und Fill."));
     connect(m_bewegung, &QComboBox::activated, this, [this](int i) {
         if (i == static_cast<int>(Bewegungsart::Frei)) {
             bewegungFrei();
@@ -2867,7 +2867,7 @@ QString VideoEditor::hinweise() const
     const QStringList kurz = nimmGekuerzteTexte();
     if (videoBrauchtAlpha(szene(), gestaltung()))
         h << tr("Hinweis zur Übertragung: Hier sind Ränder weich oder Teile durchscheinend (auch Schrift ohne Fläche dahinter). Blendet Ihr "
-                "Streamingprogramm eine Grundfarbe aus (Key-Farbe), bleibt dort ein farbiger Saum; eine Fläche dahinter hilft. Über NDI oder SDI ist alles in Ordnung.");
+                "Streamingprogramm eine Grundfarbe aus (Key-Farbe), bleibt dort ein farbiger Saum; eine Fläche dahinter hilft. Über NDI, OMT oder SDI ist alles in Ordnung.");
     const auto sichtbareTeile = [this](Vorlagenlayout l) {
         for (int i = static_cast<int>(l.elemente.size()) - 1; i >= 0; --i)
             if (!istZuSehen(i))

@@ -12,6 +12,7 @@ Funktionalität: Was nur am echten Gerät zu prüfen ist
       | SDI: Key und Fill einer DeckLink oder UltraStudio am Bildmischer         |
       | SDI: Pegel, Haustakt, Level A und B, 12G bei 2160p50                     |
       | NDI: 2160p50 mit Alphakanal am Mischer, Rotlicht                         |
+      | OMT: 2160p50 mit Alphakanal in vMix und OBS, Rotlicht                    |
       | Windows: gleichmäßiger Bildtakt über eine Stunde                         |
       | Windows: Neustart des Grafiktreibers im Betrieb                          |
       | Alter Turnierlaptop: Bewegungen ohne ausgelassene Bilder                 |

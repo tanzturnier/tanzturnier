@@ -1,4 +1,4 @@
-// Eine Zeile im Steuerfenster für einen Signalweg mit Transparenz: NDI, SDI
+// Eine Zeile im Steuerfenster für einen Signalweg mit Transparenz: NDI, OMT, SDI
 // (DeckLink und UltraStudio) oder Key und Fill auf zwei Bildschirmen. Jede Zeile
 // startet und endet für sich. Fällt ein laufender Weg aus (UltraStudio
 // abgezogen), versucht sie es weiter, bis der Bediener beendet.
@@ -21,7 +21,7 @@ namespace tz {
 class VideoSignalzeile : public QWidget {
     Q_OBJECT
 public:
-    enum class Art { Ndi, Sdi, Schirme, Browser };
+    enum class Art { Ndi, Omt, Sdi, Schirme, Browser };
     explicit VideoSignalzeile(Art art, QWidget *eltern = nullptr);
     ~VideoSignalzeile() override;
 

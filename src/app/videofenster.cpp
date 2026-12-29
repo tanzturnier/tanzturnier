@@ -798,10 +798,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     ausSpalte->addLayout(wegZeile);
     ausSpalte->addStretch(1);
 
-    // NDI, SDI, Key/Fill: jeder Weg für sich, auch mehrere zugleich.
+    // NDI, OMT, SDI, Key/Fill: jeder Weg für sich, auch mehrere zugleich.
     auto *signale = new QWidget;
     auto *signalSpalte = new QVBoxLayout(signale);
-    for (const auto art : {VideoSignalzeile::Art::Sdi, VideoSignalzeile::Art::Ndi, VideoSignalzeile::Art::Browser, VideoSignalzeile::Art::Schirme}) {
+    signalSpalte->setContentsMargins(6, 9, 2, 9); // schmal, damit neben dem Rollbalken alles Platz hat
+    for (const auto art : {VideoSignalzeile::Art::Sdi, VideoSignalzeile::Art::Ndi, VideoSignalzeile::Art::Omt, VideoSignalzeile::Art::Browser, VideoSignalzeile::Art::Schirme}) {
         auto *z = new VideoSignalzeile(art);
         m_signale << z;
         signalSpalte->addWidget(z);
@@ -814,14 +815,14 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     }
     signalSpalte->addStretch(1);
     reiter->addTab(ausgabeKasten, tr("Bildschirm"));
-    auto *signalRolle = new QScrollArea; // vier Wege: auf kleinen Bildschirmen rollen statt das Fenster zu strecken
+    auto *signalRolle = new QScrollArea; // fünf Wege: auf kleinen Bildschirmen rollen statt das Fenster zu strecken
     signalRolle->setFrameShape(QFrame::NoFrame);
     signalRolle->setWidgetResizable(true);
     signalRolle->setWidget(signale);
     signalRolle->setMinimumHeight(150);
     signale->setAutoFillBackground(false);
     signalRolle->viewport()->setAutoFillBackground(false);
-    reiter->addTab(signalRolle, tr("SDI, NDI, OBS/vMix"));
+    reiter->addTab(signalRolle, tr("SDI, NDI, OMT, OBS/vMix"));
     reiter->addTab(hg, tr("Darstellung"));
     connect(reiter, &QTabWidget::currentChanged, this, [this, reiter, signalRolle] {
         if (reiter->currentWidget() == signalRolle)
@@ -1619,11 +1620,11 @@ void VideoSteuerung::zeigeHinweise()
         && (m_ausgabe || std::any_of(m_signale.begin(), m_signale.end(), [](const VideoSignalzeile *z) { return z->aktiv() && !z->mitAlpha(); }));
     if (sendungBrauchtAlpha() && ueberKeyfarbe)
         rot << tr("Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur "
-                  "über NDI, die Browserquelle oder SDI mit Key und Fill.");
+                  "über NDI, OMT, die Browserquelle oder SDI mit Key und Fill.");
     else if (vorschauBrauchtAlpha())
         hinweise << (ueberKeyfarbe ? tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; "
-                                        "sauber geht es nur über NDI, die Browserquelle oder SDI mit Key und Fill.")
-                                   : tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI, die Browserquelle oder SDI mit Key und "
+                                        "sauber geht es nur über NDI, OMT, die Browserquelle oder SDI mit Key und Fill.")
+                                   : tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI, OMT, die Browserquelle oder SDI mit Key und "
                                         "Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen."));
     // Grüner Key und Flaggen vertragen sich nicht (ältere gespeicherte Einstellung).
     const bool mitFlagge = !m_szene.flagge.isEmpty()
@@ -2123,6 +2124,7 @@ bool VideoSteuerung::starteWeg(const QString &weg, QString *grund)
 {
     const auto art = weg == QLatin1String("sdi") ? VideoSignalzeile::Art::Sdi
         : weg == QLatin1String("ndi")            ? VideoSignalzeile::Art::Ndi
+        : weg == QLatin1String("omt")            ? VideoSignalzeile::Art::Omt
         : weg == QLatin1String("browser")        ? VideoSignalzeile::Art::Browser
                                                  : VideoSignalzeile::Art::Schirme;
     for (VideoSignalzeile *z : m_signale)

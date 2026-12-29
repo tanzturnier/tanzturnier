@@ -129,9 +129,9 @@ Ein Stützpunkt nennt den Zeitpunkt seit Beginn des Auftritts, den Versatz im Ra
 
 ## Halbdurchsichtiges
 
-Der Auslieferungszustand kennt nur ganz deckende und ganz durchsichtige Bildpunkte und geht deshalb über jeden Ausgabeweg. Eine Vorlage kann das ändern: durch Deckkraft unter 100 %, runde Ecken, Bilder mit weichem Rand, freistehende Schrift ohne Fläche darunter oder eine Bewegung, die einblendet. Solche Einblendungen brauchen den Alphakanal, also NDI oder SDI mit Key und Fill. Über eine Key-Farbe entstünden Farbsäume. Editor und Steuerfenster erkennen den Fall am gezeichneten Bild, auch zu mehreren Zeitpunkten von Auftritt und Abgang, und weisen darauf hin, das Steuerfenster in Rot, sobald eine solche Einblendung über eine Key-Farbe auf Sendung ist.
+Der Auslieferungszustand kennt nur ganz deckende und ganz durchsichtige Bildpunkte und geht deshalb über jeden Ausgabeweg. Eine Vorlage kann das ändern: durch Deckkraft unter 100 %, runde Ecken, Bilder mit weichem Rand, freistehende Schrift ohne Fläche darunter oder eine Bewegung, die einblendet. Solche Einblendungen brauchen den Alphakanal, also NDI, OMT oder SDI mit Key und Fill. Über eine Key-Farbe entstünden Farbsäume. Editor und Steuerfenster erkennen den Fall am gezeichneten Bild, auch zu mehreren Zeitpunkten von Auftritt und Abgang, und weisen darauf hin, das Steuerfenster in Rot, sobald eine solche Einblendung über eine Key-Farbe auf Sendung ist.
 
-NDI bekommt unvormultipliziertes Alpha, wie es die NDI-Dokumentation für BGRA verlangt. Bei SDI und bei Key und Fill auf zwei Bildschirmen ist das Fill-Signal vormultipliziert; der Bildmischer muss dafür auf vormultipliziertes Alpha stehen (je nach Hersteller „shaped“, „linear“ oder „pre-multiplied key“).
+NDI bekommt unvormultipliziertes Alpha, wie es die NDI-Dokumentation für BGRA verlangt, OMT ebenso. Bei SDI und bei Key und Fill auf zwei Bildschirmen ist das Fill-Signal vormultipliziert; der Bildmischer muss dafür auf vormultipliziertes Alpha stehen (je nach Hersteller „shaped“, „linear“ oder „pre-multiplied key“).
 
 ## Tafel und kleine Uhr am Rand
 

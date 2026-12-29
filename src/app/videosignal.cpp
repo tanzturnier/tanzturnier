@@ -265,6 +265,22 @@ std::unique_ptr<Videosenke> schirmSenke(QScreen *fill, QScreen *key)
     return std::make_unique<SchirmSenke>(fill, key);
 }
 
+// Ohne Sprung in der Schleife, damit der Übersetzer sie in Vektorbefehle fasst:
+// (a + 1) & 0xFE ist genau für a = 0 und a = 255 null.
+bool hatTeilalpha(const QImage &bild)
+{
+    for (int y = 0; y < bild.height(); ++y) {
+        const auto *z = reinterpret_cast<const QRgb *>(bild.constScanLine(y));
+        const int n = bild.width();
+        quint32 teil = 0;
+        for (int x = 0; x < n; ++x)
+            teil |= ((z[x] >> 24) + 1) & 0xFE;
+        if (teil)
+            return true;
+    }
+    return false;
+}
+
 // ---------------------------------------------------------------------------
 // Bildgeber
 // ---------------------------------------------------------------------------

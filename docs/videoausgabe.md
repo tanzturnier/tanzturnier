@@ -1,7 +1,7 @@
 # Videoausgabe (Einblendungen für Livestream und Saalbild)
 
 Stand 2026-12-29. Eingebaut im Turnierbüro, kein eigenes Programm.
-Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
+Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videoomt.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
 
 ## Bedienung
 
@@ -81,13 +81,14 @@ Jeder Weg startet für sich, auch mehrere zugleich; alle zeigen dasselbe Sendebi
 |---|---|---|---|
 | SDI über DeckLink oder UltraStudio | Key und Fill auf zwei Ausgängen, wenn das Gerät es kann; sonst Key-Farbe | gibt das Gerät vor, folgt dem Haustakt | Bildmischer im Ü-Wagen, Fernsehproduktion |
 | NDI | Alphakanal im Signal | fester Bildtakt | vMix, OBS, TriCaster, Mischer mit NDI |
+| OMT | Alphakanal im Signal | fester Bildtakt | vMix, OBS mit Erweiterung; freies Protokoll |
 | Browserquelle | Alphakanal in der Seite | fester Bildtakt, der Mischer zeigt ihn in seinem | OBS, vMix, ohne weitere Software |
 | Key und Fill auf zwei Bildschirmausgängen | zwei HDMI-Signale | nicht bildgenau zueinander | Behelf, wenn es kein SDI gibt |
 | Bildschirm oder Fenster | Key-Farbe | Bildschirm | HDMI-Wandler, Saalmonitor, Fensteraufnahme in OBS |
 
-- **Formate** für SDI und NDI: 1080p25, p29,97, p50, p59,94, p60, 1080i50, 1080i59,94 und 2160p25 bis p60. Das Format muss zur Produktion passen. Bei 1080i stammen die beiden Halbbilder aus verschiedenen Zeitpunkten, die Bewegung ist also so flüssig wie bei 50p.
+- **Formate** für SDI, NDI und OMT: 1080p25, p29,97, p50, p59,94, p60, 1080i50, 1080i59,94 und 2160p25 bis p60. Das Format muss zur Produktion passen. Bei 1080i stammen die beiden Halbbilder aus verschiedenen Zeitpunkten, die Bewegung ist also so flüssig wie bei 50p.
 - **Bildtakt:** Ein eigener Programmfaden rechnet jedes Bild auf seinen Zeitpunkt. Was im Turnierbüro geschieht, hält die Bewegung nicht an. Der Stand neben dem Weg zählt ausgefallene Bilder.
-- **Alpha:** Im Auslieferungszustand ist jeder Bildpunkt ganz deckend oder ganz durchsichtig (schwarz). Es ist deshalb gleich, ob der Mischer auf vormultipliziertes („shaped“, „linear“) oder einfaches Alpha steht, und es gibt keine Farbsäume. Eine eigene Vorlage kann halbdurchsichtige Teile enthalten (Abschnitt „Vorlagen“). Dann gilt: NDI trägt unvormultipliziertes Alpha, wie NDI es für BGRA festlegt; bei SDI und bei Key und Fill auf zwei Bildschirmen ist das Fill vormultipliziert, der Mischer muss auf vormultipliziertes Alpha stehen.
+- **Alpha:** Im Auslieferungszustand ist jeder Bildpunkt ganz deckend oder ganz durchsichtig (schwarz). Es ist deshalb gleich, ob der Mischer auf vormultipliziertes („shaped“, „linear“) oder einfaches Alpha steht, und es gibt keine Farbsäume. Eine eigene Vorlage kann halbdurchsichtige Teile enthalten (Abschnitt „Vorlagen“). Dann gilt: NDI trägt unvormultipliziertes Alpha, wie NDI es für BGRA festlegt, und OMT ebenso; bei SDI und bei Key und Fill auf zwei Bildschirmen ist das Fill vormultipliziert, der Mischer muss auf vormultipliziertes Alpha stehen.
 - **Testbild:** Farbbalken, Graukeil, Pegel (0/8 und 255/247), Key-Feld, Sicherheitsränder und ein Laufbalken auf alle laufenden Wege. Damit den Mischer einstellen: Im Key-Feld muss das Kamerabild stehen, der Laufbalken darf nicht springen. Es endet mit „Ausblenden“ oder dem nächsten „Auf Sendung“. Steht etwas auf Sendung oder meldet der Mischer Rotlicht, fragt das Programm vorher nach.
 - **Farbraum und Pegel:** SDR nach Rec. 709, auch in 2160p. Das Programm übergibt 8 Bit RGB mit Alpha, das SDI-Gerät wandelt in Videopegel. HDR (HLG, PQ) und Rec. 2020 gibt es nicht; in einer HDR-Produktion wandelt der Mischer.
 - **Gleichmaß:** Weicht der Takt mehr als 4 ms vom Soll ab, steht „Takt schwankt um … ms“ im Stand.
@@ -95,7 +96,7 @@ Jeder Weg startet für sich, auch mehrere zugleich; alle zeigen dasselbe Sendebi
 ### SDI mit DeckLink oder UltraStudio
 
 1. Treiber „Desktop Video“ von Blackmagic Design installieren, Gerät anstecken.
-2. Reiter „SDI, NDI, Key/Fill“, „Neu suchen“, Gerät und Format wählen.
+2. Reiter „SDI, NDI, OMT, OBS/vMix“, „Neu suchen“, Gerät und Format wählen.
 3. „Key und Fill getrennt“: Fill liegt auf dem ersten, Key auf dem zweiten SDI-Ausgang. Ob das Gerät das kann, fragt das Programm beim Gerät ab. Manche können es nur in SD; dann kommt beim Starten eine Meldung.
 4. Geräte ohne getrennten Key (etwa solche mit nur einem SDI-Ausgang) senden das Bild mit Hintergrund: Magenta als Key-Farbe oder Schwarz.
 5. Liegt am Referenzeingang ein Haustakt, zeigt der Stand „Haustakt gekoppelt“.
@@ -113,11 +114,25 @@ Wird ein UltraStudio im Betrieb abgezogen, meldet das Steuerfenster die Unterbre
 
 Die NDI-Laufzeit liegt nicht bei; sie kommt mit den kostenlosen „NDI Tools“ (https://ndi.video/tools). Das Signal erscheint unter dem eingestellten Namen im Netz. Für 2160p50 Gigabit-Ethernet mit genügend Reserve einplanen, kein WLAN. Meldet der Mischer sein Rotlicht zurück, steht im Stand „vom Bildmischer gesendet“. NDI ist eine eingetragene Marke der Vizrt NDI AB.
 
+### OMT
+
+Open Media Transport ist ein freies Protokoll (MIT-Lizenz) für denselben Zweck wie NDI: Bild mit Alphakanal über das Netz, ohne Zutun gefunden, mit Rotlicht zurück. vMix empfängt es, für OBS gibt es die Erweiterung `omtplugin`.
+
+1. Zwei Bibliotheken besorgen, `libomt` und `libvmx`, beide passend zum System (`.dll`, `.dylib`, `.so`). Für Windows und macOS stehen sie fertig unter https://github.com/openmediatransport/libomtnet/releases, für Linux baut man sie aus den Quellen von `libomt`, `libomtnet` und `libvmx`.
+2. Beide zusammen in den Ordner legen, den die Zeile „OMT (Netzwerk)“ nennt, solange sie fehlen. Unter Windows und macOS liegt er im Datenordner des Programms und übersteht Updates. Unter Linux ist es `/usr/local/lib`, danach einmal `sudo ldconfig`. Neben dem Programm geht es überall.
+3. Reiter wechseln oder das Steuerfenster neu öffnen, Name und Format wählen, „Starten“.
+
+- **Ports:** TCP ab 6400 (bis 6600) am Turnierrechner, dazu UDP 5353 für das Auffinden. Die Firewall muss beides zulassen.
+- **IPv6:** `libomt` startet nur, wenn IPv6 im Betriebssystem eingeschaltet ist. Das Netz selbst darf reines IPv4 sein.
+- **Linux:** braucht den Dienst `avahi-daemon`. Das Programm prüft ihn vor dem Start, weil `libomt` ohne ihn das ganze Programm beenden würde.
+- **Stand:** „Empfänger verbunden“ ohne Anzahl, weil ein Empfänger für Bild und Ton je eine Verbindung aufbaut. „Ruft aber kein Bild ab“ heißt: Die Gegenstelle ist da, zeigt das Signal aber nicht an.
+- **Rechenlast:** `libomt` komprimiert auf dem Prozessor. Gemessen auf einem Rechner mit vier Kernen, der nebenbei baute: 4 ms je Bild in 1080p, 14 ms in 2160p. Bei 2160p50 bleiben von 20 ms also nur wenige zum Zeichnen; vorher auf dem eigenen Rechner prüfen, ob Bilder ausfallen. Solange niemand zusieht, gibt das Programm kein Bild weiter und die Last entfällt.
+
 ### Browserquelle für OBS und vMix
 
 Das Sendebild als HTML5-Seite mit Transparenz. OBS und vMix legen sie als Ebene über das Kamerabild, ohne Key-Farbe und ohne NDI.
 
-1. Reiter „SDI, NDI, OBS/vMix“, Zeile „Browserquelle“. Läuft OBS oder vMix auf einem anderen Rechner, „auch aus dem Netz“ wählen. Dann „Starten“.
+1. Reiter „SDI, NDI, OMT, OBS/vMix“, Zeile „Browserquelle“. Läuft OBS oder vMix auf einem anderen Rechner, „auch aus dem Netz“ wählen. Dann „Starten“.
 2. „Adresse kopieren“.
 3. In OBS eine Quelle „Browser“ anlegen, in vMix einen Eingang „Web Browser“. Adresse einfügen, Breite und Höhe wie das Bildformat (1920 × 1080 oder 3840 × 2160).
 
@@ -141,7 +156,7 @@ Im Mehrplatzbetrieb kann ein zweiter Rechner dieselbe Veranstaltung öffnen und 
 
 ## Bildschirmausgabe: Bewegung normal oder im Takt des Bildschirms
 
-Im Steuerfenster unter „Bildschirm“: „Bewegung: normal / im Takt des Bildschirms“. Vorgabe ist normal; das ist hier der Weg „Prozessor“, der andere der Weg „Grafikkarte“. NDI und SDI haben ihren eigenen Takt, sie betrifft es nicht. Die Wahl wird gespeichert (`video/zeichnenMit`), gilt nur für das Ausgabefenster und wirkt sofort, auch während einer Einblendung oder mitten in ihrer Bewegung. Das Ausgabefenster bleibt dabei dasselbe, eine Fensteraufnahme in OBS muss also nicht neu gewählt werden.
+Im Steuerfenster unter „Bildschirm“: „Bewegung: normal / im Takt des Bildschirms“. Vorgabe ist normal; das ist hier der Weg „Prozessor“, der andere der Weg „Grafikkarte“. NDI, OMT und SDI haben ihren eigenen Takt, sie betrifft es nicht. Die Wahl wird gespeichert (`video/zeichnenMit`), gilt nur für das Ausgabefenster und wirkt sofort, auch während einer Einblendung oder mitten in ihrer Bewegung. Das Ausgabefenster bleibt dabei dasselbe, eine Fensteraufnahme in OBS muss also nicht neu gewählt werden.
 
 - **Was sich ändert:** Das Bild selbst zeichnet auf beiden Wegen der Prozessor, Bildpunkt für Bildpunkt gleich. „Grafikkarte“ zeigt es über Metal (Mac), Direct3D 11 (Windows) oder OpenGL (Linux) und richtet sich nach dem Bildwechsel des Bildschirms statt nach einem festen Zeitgeber von 16 ms. Das hilft gegen ungleichmäßige Bewegungen und zerrissene Bilder, besonders bei einer Ausgabe mit 50 Hz. Rechenzeit spart es nicht. Warum so: ADR-24 in `docs/architektur/arc42.md`.
 - **Rückfall:** Startet die Grafikkarte nicht, kann der Treiber nur auf dem Prozessor rechnen oder geht die Verbindung verloren, übernimmt der Prozessor dasselbe Bild und das Steuerfenster nennt den Grund. Auch bei stehendem Bild fällt ein Ausfall nach etwa einer Sekunde auf, ein hängender Treiber nach zwei bis drei Sekunden. Die Auswahl springt auf Prozessor und bleibt dort, bis sie wieder von Hand gestellt wird.
@@ -170,7 +185,8 @@ Noch auf echter Hardware zu prüfen:
 8. NDI: im Mischer mit Alpha, 2160p50 über das Produktionsnetz. Geprüft ist bisher 1080p50 auf einem Rechner gegen die echte Laufzeit.
 9. Alter Windows-Laptop: Grafikkarte wählen; geht sie nicht, muss die Meldung kommen und das Bild stehen bleiben.
 10. Vorlage mit halbdurchsichtiger Fläche und mit Schrift ohne Fläche darunter: über NDI in vMix oder OBS und über SDI mit Key und Fill am Bildmischer ansehen. Die Kanten dürfen weder hell noch dunkel gesäumt sein; bei SDI steht der Mischer dafür auf vormultipliziertem Alpha. Geprüft ist bisher nur das Bild im Programm, kein Mischer.
-11. Browserquelle in OBS und vMix, auf demselben Rechner und über das Netz: Transparenz, Gleichmaß in 1080p50 und 2160p50, Rotlicht aus OBS. Geprüft ist bisher Chromium auf demselben Rechner in 1080p50, dort Bildpunkt für Bildpunkt gleich.
+11. OMT: Windows und macOS mit den fertigen Bibliotheken, in vMix und OBS mit Alpha, Rotlicht, 1080p50 und 2160p50 über das Netz. Geprüft ist bisher nur Linux, dort 1080p50 gegen die echte Bibliothek auf einem Rechner (für einen Rechner ohne IPv6 angepasst).
+12. Browserquelle in OBS und vMix, auf demselben Rechner und über das Netz: Transparenz, Gleichmaß in 1080p50 und 2160p50, Rotlicht aus OBS. Geprüft ist bisher Chromium auf demselben Rechner in 1080p50, dort Bildpunkt für Bildpunkt gleich.
 
 ## Vorlagen
 
@@ -186,7 +202,7 @@ Elemente lassen sich in der Zeichenfläche anklicken, ziehen und an den Griffen 
 
 Im Reiter „Bewegung“ bekommt jedes Element seinen Auftritt: aufwischen, hereinschieben oder einblenden, mit Richtung, Beginn und Dauer. „In Stützpunkte umwandeln“ schreibt die Bewegung als Tabelle aus Zeitpunkt, Versatz, Deckkraft und sichtbarem Anteil aus, die sich Zeile für Zeile ändern und ergänzen lässt. „Abspielen“ zeigt Auftritt, Stand und Abgang, der Regler daneben jeden Zeitpunkt des Auftritts. Beim Abgang läuft der Auftritt in 250 ms rückwärts. Wird mitten in einem Auftritt aus eigenen Elementen die nächste Einblendung gesendet, wartet sie höchstens eine Sekunde; danach geht der Auftritt von dort aus ab, wo er steht, oder läuft beim nächsten Paar derselben Einblendung mit neuem Text zu Ende. Das gilt auch für Tafel und kleine Uhr aus eigenen Elementen; stehen nur sie auf Sendung und werden ganz weggenommen, gehen sie ohne Wartezeit ab. Die mitgelieferten Einblendungen bauen sich wie bisher fertig auf. Die Einstellung „Bewegung: keine“ im Steuerfenster gilt auch für Vorlagen.
 
-Halbdurchsichtige Flächen, runde Ecken, Bilder mit weichem Rand, Schrift ohne Fläche darunter und das Einblenden brauchen den Alphakanal und gehen deshalb sauber nur über NDI, die Browserquelle oder SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume. Der Editor weist unter der Zeichenfläche darauf hin. Das Steuerfenster meldet es gelb, solange eine solche Einblendung in der Vorschau liegt, und rot, wenn sie über eine Key-Farbe auf Sendung ist. Aufwischen und Hereinschieben deckender Flächen gehen über jeden Weg.
+Halbdurchsichtige Flächen, runde Ecken, Bilder mit weichem Rand, Schrift ohne Fläche darunter und das Einblenden brauchen den Alphakanal und gehen deshalb sauber nur über NDI, OMT, die Browserquelle oder SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume. Der Editor weist unter der Zeichenfläche darauf hin. Das Steuerfenster meldet es gelb, solange eine solche Einblendung in der Vorschau liegt, und rot, wenn sie über eine Key-Farbe auf Sendung ist. Aufwischen und Hereinschieben deckender Flächen gehen über jeden Weg.
 
 „Als Datei speichern …“ schreibt die gezeigte Vorlage samt Bildern und Schriften in eine Datei, die sich an einem anderen Rechner oder in einer anderen Veranstaltung laden lässt. Rückgängig (Strg+Z) gilt für alle Schritte im Editor und springt zu der Einblendung, an der geändert wurde. „Übernehmen und schließen“ legt die geänderten Vorlagen in der Veranstaltung ab und wählt die gezeigte; was inzwischen an einem anderen Platz dazugekommen ist, bleibt erhalten. „Abbrechen“ verwirft nach Rückfrage. Das Dateiformat beschreibt `docs/videovorlagen.md`.
 
@@ -219,7 +235,7 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `pause?minuten=10`, `pause?bis=15:30&mit=…` | Pausentafel in die Vorschau; ohne Angaben ohne Uhrzeit |
 | `laufend` | springt zur laufenden Runde des laufenden Turniers |
 | `ausgabe/an`, `ausgabe/aus` | Bildschirmausgabe starten; alle Ausgaben beenden, ohne Rückfrage |
-| `ausgabe/sdi`, `ausgabe/ndi`, `ausgabe/browser`, `ausgabe/schirme` | diesen Signalweg mit den eingestellten Werten starten; beginnt leer |
+| `ausgabe/sdi`, `ausgabe/ndi`, `ausgabe/omt`, `ausgabe/browser`, `ausgabe/schirme` | diesen Signalweg mit den eingestellten Werten starten; beginnt leer |
 | `ecke/an`, `ecke/aus` | stehende Tafel mit dem gewählten Tanz |
 | `status` | Vorschau, Sendebild und stehende Tafel als JSON |
 
@@ -274,7 +290,7 @@ Schreibt jede Einblendung der Demo als PNG (1920×1080), dazu ein Bild des Steue
 
 `tanzturnier --video-bedienen SOCKEL` öffnet das Steuerfenster mit Demodaten und nimmt Mausklicks und Tasten von außen entgegen. `werkzeuge/video-bedienen.py ORDNER start` startet es ohne Bildschirm, weitere Befehle klicken, ziehen, tippen und liefern jeweils ein Foto der Fenster. Damit arbeitet die Prüferrolle `pruefer-video-laie`, die den Vorlageneditor wie ein Ungeübter bedient.
 
-`tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi`, `browser` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte.
+`tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI, OMT und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi`, `omt`, `browser` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte und eine nachgebaute OMT-Bibliothek (`tests/attrappe_omt.cpp`).
 
 Die Kantenproben laufen zusätzlich über die Grafikkarte, jeder Bildpunkt muss dem Bild des Prozessors gleichen. Ist kein Treiber da, steht im Bericht „Kantenprobe Grafikkarte übersprungen“; ein Software-Treiber (Linux: Mesa) genügt. Umschalten und Rückfall prüft der Schalter nur mit `QT_QPA_PLATFORM=offscreen`, sonst ginge ein Ausgabefenster auf; dafür gibt es `--video-messen`. Auf dem Mac zeigt Metal nur in echten Fenstern; offscreen überspringt der Schalter dort den Teil mit der Grafikkarte. OpenGL braucht unter Linux auch offscreen einen X-Server:
 

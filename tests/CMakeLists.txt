@@ -115,16 +115,22 @@ if(LINUX AND TARGET tanzturnier)
     target_compile_options(attrappe_decklink PRIVATE -w) # fremde Kopfdateien
     set_target_properties(attrappe_decklink PROPERTIES PREFIX "" OUTPUT_NAME "libDeckLinkAPI"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+    # Nachgebaute OMT-Bibliothek; libvmx muss nur da sein, deshalb zweimal dieselbe.
+    foreach(bibliothek omt vmx)
+        add_library(attrappe_${bibliothek} MODULE attrappe_omt.cpp)
+        set_target_properties(attrappe_${bibliothek} PROPERTIES PREFIX "lib" OUTPUT_NAME "${bibliothek}"
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+    endforeach()
     add_test(NAME video_vorlagen COMMAND tanzturnier --video-vorlagen ${CMAKE_CURRENT_BINARY_DIR}/video-vorlagen)
     set_tests_properties(video_vorlagen PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # KI-Assistent: Werkzeuge, Sperre, Personendaten und Freigabe am echten Programm (ADR-37).
     add_test(NAME assistent_werkzeuge COMMAND tanzturnier --selbsttest)
     set_tests_properties(assistent_werkzeuge PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=assistent;TANZTURNIER_KEIN_NETZ=1")
-    foreach(teil bild takt browser sdi)
+    foreach(teil bild takt omt browser sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120
-            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen;TZ_DECKLINK_WEG=${CMAKE_CURRENT_BINARY_DIR}/attrappen/weg")
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen;TZ_DECKLINK_WEG=${CMAKE_CURRENT_BINARY_DIR}/attrappen/weg;TZ_OMT_ATTRAPPE=1")
     endforeach()
 endif()
 

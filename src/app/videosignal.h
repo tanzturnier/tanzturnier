@@ -1,5 +1,5 @@
 // Bildgeber: erzeugt die Einblendungen als Videosignal mit festem Bildtakt und
-// Alphakanal und gibt sie an eine Senke (NDI, DeckLink). Eigener Programmfaden:
+// Alphakanal und gibt sie an eine Senke (NDI, OMT, DeckLink). Eigener Programmfaden:
 // Was im Turnierbüro geschieht, hält die Bewegung nicht an (ADR-25).
 //
 // Gezeichnet wird mit demselben Code wie im Ausgabefenster. Die Bilder kennen nur
@@ -116,10 +116,20 @@ private:
 // oder RGB32. `male` bekommt die ganze Fläche und zeichnet nur, was in den Streifen fällt.
 void zeichneInStreifen(QImage &bild, const std::function<void(QPainter &, const QRect &)> &male);
 
+// Gibt es halbdurchsichtige Bildpunkte? Nur dann unterscheiden sich vormultipliziertes und einfaches Alpha.
+bool hatTeilalpha(const QImage &bild);
+
 // --- NDI (videondi.cpp) -------------------------------------------------------
 // Die Laufzeit „NDI Runtime“ wird nicht mitgeliefert, sondern beim Start gesucht.
 bool ndiVorhanden(QString *grund = nullptr);
 std::unique_ptr<Videosenke> ndiSenke(const QString &name);
+
+// --- OMT, Open Media Transport (videoomt.cpp) ------------------------------------
+// Freies Gegenstück zu NDI. libomt und libvmx (MIT) werden beim Start gesucht:
+// neben dem Programm, im Datenordner unter „omt“ (nicht Linux), bei den Systembibliotheken.
+bool omtVorhanden(QString *grund = nullptr);
+// Ohne `durchsichtig` geht das Bild ohne Alphakanal hinaus, das spart Bandbreite.
+std::unique_ptr<Videosenke> omtSenke(const QString &name, bool durchsichtig);
 
 // --- DeckLink (videodecklink.cpp) ----------------------------------------------
 struct Decklinkgeraet {
@@ -139,8 +149,8 @@ std::unique_ptr<Videosenke> schirmSenke(QScreen *fill, QScreen *key);
 // Matte: Weiß, wo die Grafik deckt, sonst Schwarz.
 QImage keybild(const QImage &bild);
 
-// Prüft Bildgeber und, soweit vorhanden, NDI und DeckLink. Für `--video-signale`.
-// `nur`: "bild", "takt", "ndi", "browser" oder "sdi"; leer = alles.
+// Prüft Bildgeber und, soweit vorhanden, NDI, OMT und DeckLink. Für `--video-signale`.
+// `nur`: "bild", "takt", "ndi", "omt", "browser" oder "sdi"; leer = alles.
 QStringList pruefeVideosignale(int *fehler, const QString &nur = {});
 
 } // namespace tz
