@@ -272,7 +272,8 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                                ? runden[ri].feldAus
                                : static_cast<int>(ri) - 1;
         for (int nr : runden[ri].startnummern)
-            if (!enthalten(runden[static_cast<std::size_t>(quelle)].startnummern, nr))
+            if (!enthalten(runden[static_cast<std::size_t>(quelle)].startnummern, nr)
+                && !enthalten(runden[static_cast<std::size_t>(quelle)].direktWeiter, nr))
                 g.hinweise.push_back(
                     satz("Startnummer %1 steht in Runde %2, aber nicht in der Runde davor (gesetzt?)", nr, ri + 1));
     }

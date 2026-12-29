@@ -2453,6 +2453,155 @@
     }
    ],
    "erwartet": "Feld wettbewerbsarten[0].trickbegrenzung.fundstelle: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Hoffnungsrunde: Phase fehlt",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      0,
+      "hoffnungsrunde"
+     ],
+     "wert": "gibt-es-nicht"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.mit-hoffnungsrunde.phasen[0].hoffnungsrunde: Phase „gibt-es-nicht“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "Hoffnungsrunde: sich selbst",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      0,
+      "hoffnungsrunde"
+     ],
+     "wert": "vorrunde"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.mit-hoffnungsrunde.phasen[0].hoffnungsrunde: eine andere Phase erwartet"
+  },
+  {
+   "regel": "Hoffnungsrunde: falsche Auswahl",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      1,
+      "auswahl",
+      "baustein"
+     ],
+     "wert": "kreuzschnitt@1"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.mit-hoffnungsrunde.phasen[0].hoffnungsrunde: Phase „hoffnungsrunde“ braucht Typ auswahl"
+  },
+  {
+   "regel": "Hoffnungsrunde: eigene Kreuzvorgabe",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      1,
+      "kreuzvorgabe"
+     ],
+     "wert": {
+      "art": "fest",
+      "fest": 3
+     }
+    }
+   ],
+   "erwartet": "„kreuzvorgabe“ nicht zulässig"
+  },
+  {
+   "regel": "Hoffnungsrunde: Feld der Übrigen",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      1,
+      "weiter",
+      1,
+      "ziele",
+      0,
+      "feld"
+     ],
+     "wert": "uebrige"
+    }
+   ],
+   "erwartet": "als Feld nur „gewaehlte“"
+  },
+  {
+   "regel": "Hoffnungsrunde: weiterer Übergang hinein",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      0,
+      "weiter",
+      2,
+      "ziele",
+      0,
+      "ziel"
+     ],
+     "wert": "hoffnungsrunde"
+    }
+   ],
+   "erwartet": "führt außerdem ein Übergang"
+  },
+  {
+   "regel": "Hoffnungsrunde an wiederholbarer Phase",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      2,
+      "hoffnungsrunde"
+     ],
+     "wert": "hoffnungsrunde"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.mit-hoffnungsrunde.phasen[2].hoffnungsrunde: nicht bei „wiederholbar“"
+  },
+  {
+   "regel": "aufsteiger@1 ohne Hoffnungsrunde",
+   "basis": "hoffnungsrunde.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mit-hoffnungsrunde",
+      "phasen",
+      2,
+      "auswahl",
+      "baustein"
+     ],
+     "wert": "aufsteiger@1"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.mit-hoffnungsrunde.phasen[2].auswahl: aufsteiger@1 nur in einer Phase"
   }
  ]
 }

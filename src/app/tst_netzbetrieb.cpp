@@ -362,6 +362,40 @@ private slots:
         QCOMPARE(turnierAenderungen, 1);
     }
 
+    // Hoffnungsrunde vom Arbeitsplatz: Alle Rechner kennen die direkt Qualifizierten, die Datei bekommt Format 4.
+    void hoffnungsrundeKommtUeberallAn()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-hoffnung")));
+        QVERIFY(a1.sperre(1));
+        Runde vor, hoffnung;
+        vor.art = Rundenart::Vorrunde;
+        vor.startnummern = {101, 102, 103, 104, 105, 106};
+        vor.schnitt = 2;
+        hoffnung.art = Rundenart::Zwischenrunde;
+        hoffnung.startnummern = {103, 104, 105, 106};
+        hoffnung.zuQualifizieren = 2;
+        hoffnung.direktWeiter = {101, 102};
+        a1.turnier(1)->runden = {vor, hoffnung};
+        a1.b->turnierBearbeitet(1);
+        for (Platz *p : {&hr, &a2}) {
+            QTRY_VERIFY_WITH_TIMEOUT(p->turnier(1)->runden.size() == 2, 5000);
+            QCOMPARE(p->turnier(1)->runden[1].direktWeiter, (std::vector<int>{101, 102}));
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+        QFile datei(hr.datei);
+        QVERIFY(datei.open(QIODevice::ReadOnly));
+        QCOMPARE(QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("format")).toInt(), kFormatHoffnungsrunde);
+        // Zurückgenommen: wieder das bisherige Format.
+        a1.turnier(1)->runden.pop_back();
+        a1.b->turnierBearbeitet(1);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.turnier(1)->runden.size() == 1 && a2.turnier(1)->runden.size() == 1, 5000);
+        Veranstaltung geladen;
+        QVERIFY(lade(hr.datei, geladen));
+        QVERIFY(geladen.turniere.front().runden.front().direktWeiter.empty());
+    }
+
     void veralteteAenderungWirdAbgelehnt()
     {
         Feld f;

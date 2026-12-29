@@ -74,6 +74,7 @@ struct Rundenteilnahme {
     // Index der Runde, aus der das Feld kommt (nur für den Hinweis „gesetzt?“);
     // -1 = Runde davor.
     int feldAus = -1;
+    std::vector<int> direktWeiter;    // Hoffnungsrunde: gehen an ihr vorbei in die nächste, dort nicht „gesetzt“
 };
 
 enum class Ergebnisstatus {

@@ -1459,10 +1459,11 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         if (static_cast<std::size_t>(w.runde) + 1 >= t.runden.size())
             return leereSzene(tr("Die Entscheidung über die nächste Runde steht noch aus. Gezeigt wird erst, "
                                  "wenn die nächste Runde angelegt ist."));
-        if (istHoffnungsrunde(t, w.runde + 1))
+        const bool direkt = folgtHoffnungsrunde(t, w.runde); // angelegt: die direkt Qualifizierten stehen fest
+        if (istHoffnungsrunde(t, w.runde + 1) && !(direkt && w.bild == Videobild::Qualifizierte))
             return leereSzene(tr("Nach dieser Runde folgt eine Hoffnungsrunde; Qualifizierte und Ausgeschiedene "
                                  "erst aus der Hoffnungsrunde zeigen."));
-        if (folgerundeOhneBeste(t, w.runde))
+        if (!direkt && folgerundeOhneBeste(t, w.runde))
             return leereSzene(tr("In der nächsten Runde fehlen noch die Besten dieser Runde, vermutlich ist es eine "
                                  "Hoffnungsrunde. Gezeigt wird erst, wenn auch die Runde danach angelegt ist."));
         const std::vector<int> spaeter = weitergekommene(t, w.runde);
@@ -1481,7 +1482,9 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(starterText(v, t, tr("Keine qualifizierten Paare.")));
             if (!setzeFeld(s, v, t, weiter, w.seite)) // std::set: aufsteigend
                 return leereSzene(tr("Diese Seite gibt es nicht."));
-            s.titel = tr("Qualifiziert für %1").arg(anzeigeRundeMitArtikel(rundenName(t, rundeDerGewaehlten(t, w.runde))));
+            const int folge = rundeDerGewaehlten(t, w.runde);
+            s.titel = (direkt ? tr("Direkt qualifiziert für %1") : tr("Qualifiziert für %1"))
+                          .arg(folge >= 0 ? anzeigeRundeMitArtikel(rundenName(t, folge)) : tr("die nächste Runde"));
             s.untertitel = verbinde(verbinde(verbinde(videoTurnierName(t), rname), tr("%1 von %2 weiter")
                                         .arg(static_cast<int>(weiter.size())).arg(static_cast<int>(feld))), seitenText(s, w.seite));
             return s;

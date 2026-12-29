@@ -66,6 +66,17 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase 
 bool kreuzschnittZurEndrunde(const Phase &p, int anzahl);
 Schnittanalyse kreuzschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
 
+// Hoffnungsrunde (aufsteiger@1; Phase::hoffnungsrunde). Vor ihr legt die Turnierleitung zwei
+// Zahlen fest: direkt Qualifizierte (Runde::direktWeiter) und Aufsteiger (Runde::zuQualifizieren
+// der Hoffnungsrunde). Geschnitten wird beide Male nur zwischen verschiedenen Kreuzsummen.
+// Schnitte der Hoffnungsrunde, gezählt in Aufsteigern (ab 1); das Ziel richtet sich nach allen
+// Startern der nächsten Runde (Parameter `endrunde`, bei Gleichstand `endrundeBeiGleichstand`).
+Schnittanalyse aufsteigerschnitte(const Turnier &t, int rundenIndex, const Phase &p);
+// Schnitte der Runde vor einer angelegten Hoffnungsrunde: Zahl der direkt Qualifizierten, frei gewählt.
+Schnittanalyse direktschnitte(const Turnier &t, int rundenIndex);
+// Zahlen, bei denen zwischen den aktiven Startern der Runde kein Gleichstand geteilt wird (aufsteigend).
+std::vector<int> kreuzgrenzen(const Turnier &t, const Runde &r);
+
 // Starter der Runde, die weiter tanzen dürfen: ohne Ausfälle dieser Runde
 // (Abbruch: letzter Platz der Runde, G I 20.4) und ohne Disqualifizierte.
 std::vector<int> aktiveStarter(const Turnier &t, const Runde &r);

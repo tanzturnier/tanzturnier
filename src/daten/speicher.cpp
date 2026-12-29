@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QSet>
 
 #include "daten/layoutdatei.h"
 #include "daten/regelwerkdatei.h"
@@ -556,6 +557,8 @@ QJsonObject json(const Runde &r)
     }
     if (r.feldAus.runde >= 0)
         o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
+    if (!r.direktWeiter.empty()) // Hoffnungsrunde (Format 4)
+        o["direktWeiter"] = json(r.direktWeiter);
     if (!r.schnappschuss.leer())
         o["schnappschuss"] = json(r.schnappschuss);
     // Vortragswettbewerbe (Formation, additiv 2026-12-24): nur, was gesetzt ist.
@@ -700,6 +703,7 @@ Runde runde(const QJsonValue &v, int format)
         r.feldAus.runde = f["runde"].toInt(-1);
         r.feldAus.liste = static_cast<Feldliste>(index(kFeldliste, f["liste"].toString(), 0));
     }
+    r.direktWeiter = zahlen(o["direktWeiter"]);
     if (o.contains("schnappschuss"))
         r.schnappschuss = schnappschuss(o["schnappschuss"].toObject());
     r.bezeichnung = s(o["bezeichnung"]);
@@ -772,6 +776,20 @@ QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
             return QSATZ(".feldAus.runde: keine frühere Runde (%1)").arg(text(rn));
         if (!bekannt(kFeldliste, f["liste"]))
             return QSATZ(".feldAus.liste: unbekannte Liste „%1“").arg(text(f["liste"]));
+    }
+    if (ro.contains(QLatin1String("direktWeiter"))) {
+        // Wer an der Hoffnungsrunde vorbeigeht, tanzt sie nicht; beides zugleich ergäbe doppelte Plätze.
+        const QJsonArray direkt = ro["direktWeiter"].toArray(), feld = ro["startnummern"].toArray();
+        if (ri < 1 || direkt.isEmpty() || ro["art"].toString() == QLatin1String("endrunde"))
+            return QSATZ(".direktWeiter: nur an einer Hoffnungsrunde, mit mindestens einer Startnummer");
+        QSet<int> gesehen;
+        for (const QJsonValue &nr : direkt) {
+            if (!nr.isDouble() || nr.toDouble() != nr.toInt() || nr.toInt() < 1 || gesehen.contains(nr.toInt()))
+                return QSATZ(".direktWeiter: keine oder doppelte Startnummer (%1)").arg(text(nr));
+            if (feld.contains(nr))
+                return QSATZ(".direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst").arg(text(nr));
+            gesehen.insert(nr.toInt());
+        }
     }
     if (ro.contains(QLatin1String("schnappschuss"))) {
         if (!ro["schnappschuss"].isObject())
@@ -1737,7 +1755,11 @@ QJsonObject nachJson(const Veranstaltung &v)
     QJsonArray turniere;
     for (const auto &t : v.turniere)
         turniere.append(json(t));
-    QJsonObject o{{"format", kFormatVersion},
+    // Nur mit einer angelegten Hoffnungsrunde die höhere Nummer: alle anderen Dateien liest ein älterer Stand weiter.
+    const bool hoffnung = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.direktWeiter.empty(); });
+    });
+    QJsonObject o{{"format", hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},
@@ -1826,13 +1848,13 @@ QJsonObject nachJson(const Veranstaltung &v)
 static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *fehler)
 {
     const int format = o["format"].toInt();
-    if (format > kFormatVersion) {
+    if (format > kFormatHoechstens) {
         // Kein Versuch, Teile zu lesen: ein neueres Format kann Runden enthalten,
         // die dieser Stand falsch rechnen würde (Regel-Engine-Entwurf 4.4, R7).
         setzeFehler(fehler, QSATZ("Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest "
                                            "bis Format %2). Bitte mit dem neueren Programm öffnen.")
                                 .arg(format)
-                                .arg(kFormatVersion));
+                                .arg(kFormatHoechstens));
         return false;
     }
     if (format < 1) {

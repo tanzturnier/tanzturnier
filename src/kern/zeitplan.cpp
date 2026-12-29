@@ -4,6 +4,7 @@
 #include "kern/ablauf.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/formation.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -337,6 +338,16 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
                     plan.front() = naechste;
             }
         }
+    }
+    if (!t.runden.empty() && !t.runden.back().direktWeiter.empty() && !plan.empty()) {
+        // Nach der Hoffnungsrunde tanzen direkt Qualifizierte und Aufsteiger zusammen; die Zahlen stehen fest.
+        const Runde &h = t.runden.back();
+        const int ri = static_cast<int>(t.runden.size()) - 1;
+        const int paare = h.schnitt > 0 ? h.schnitt + static_cast<int>(direktQualifizierte(t, ri).size()) : verlangteStarter(t, ri);
+        const Phase *phase = kreuzphase(t, ri, regeln);
+        if (phase && kreuzschnittZurEndrunde(*phase, paare))
+            plan.erase(plan.begin(), plan.end() - 1);
+        plan.front().paare = paare;
     }
     for (const GeplanteRunde &g : plan) {
         Planrunde p;

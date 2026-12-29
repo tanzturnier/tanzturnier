@@ -75,6 +75,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ligafenster.h
     ligafenster.cpp
     ligaselbsttest.cpp
+    hoffnungsrundenselbsttest.cpp
     turnierfenster.h
     turnierfenster.cpp
     druckdialog.h
@@ -90,6 +91,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     tanzmaske.cpp
     entscheidungsdialog.h
     entscheidungsdialog.cpp
+    hoffnungsrundedialog.h
+    hoffnungsrundedialog.cpp
     druckoptionen.h
     druckoptionen.cpp
     startnummerndialog.h

@@ -351,6 +351,7 @@ void uebernehmePhase(Rundenteilnahme &x, const Turnier &t, int ri)
         return;
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     x.feldAus = r.feldAus.runde >= 0 ? feldquelle(t, ri) : -1;
+    x.direktWeiter = r.direktWeiter;
     if (!istPlatzierungsrunde(r) || r.plaetze.leer())
         return;
     if (r.plaetze.ab > 0) {

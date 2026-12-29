@@ -270,13 +270,14 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
     if (k < 0 || k + 1 >= n)
         return;
     const Runde &r = t.runden[static_cast<std::size_t>(k)];
-    if (!istAuswahlrunde(r) || istHoffnungsrunde(t, k + 1) || folgerundeOhneBeste(t, k))
+    // Im Ablauf angelegt nennt die Hoffnungsrunde die direkt Qualifizierten; nur erkannt (Import) stehen sie noch nicht fest.
+    const bool hoffnung = folgtHoffnungsrunde(t, k);
+    if (!istAuswahlrunde(r) || (!hoffnung && (istHoffnungsrunde(t, k + 1) || folgerundeOhneBeste(t, k))))
         return;
     // Nicht einfach das Feld der nächsten Runde: Das kann das Kleine Finale der Übrigen sein.
     const std::vector<int> weiter = weitergekommene(t, k);
     if (weiter.empty())
         return;
-    const std::string naechste = rundenName(t, rundeDerGewaehlten(t, k));
     const std::string diese = rundenName(t, k);
     const bool finale = diese.ends_with("finale"); // WDSF: „Halbfinale“, „Viertelfinale“
     if (a.qualifizierte) {
@@ -284,10 +285,19 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         b.art = Bildschirmart::Qualifizierte;
         b.dauer = a.dauerQualifizierte;
         b.turnier = gemeinsamerTitel(v, t);
-        b.ueberschrift = satz("Qualifiziert für %1", rundeMitArtikel(naechste));
+        b.ueberschrift = hoffnung ? satz("Direkt qualifiziert für %1", zielDerGewaehlten(t, k)) : satz("Qualifiziert für %1", zielDerGewaehlten(t, k));
         b.untertitel = finale ? satz("nach dem %1 · %2", diese, paareText(weiter.size()))
                               : satz("nach der %1 · %2", diese, paareText(weiter.size()));
+        if (const std::size_t direkt = direktQualifizierte(t, k).size(); direkt > 0)
+            b.untertitel += satz(" · dazu %1 direkt qualifiziert", direkt);
         haengeNummernAn(aus, b, weiter, a.zeilen * kNummernJeZeile);
+        if (hoffnung) { // die Übrigen sind nicht ausgeschieden
+            std::vector<int> uebrige = t.runden[static_cast<std::size_t>(k) + 1].startnummern;
+            std::sort(uebrige.begin(), uebrige.end());
+            b.ueberschrift = satz("In der Hoffnungsrunde");
+            b.untertitel = paareText(uebrige.size());
+            haengeNummernAn(aus, b, uebrige, a.zeilen * kNummernJeZeile);
+        }
     }
     if (a.ausgeschiedene) {
         const std::vector<int> spaeter = nummernSpaetererRunden(t, k);

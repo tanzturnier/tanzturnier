@@ -132,7 +132,9 @@ const Phase *kreuzphase(const Turnier &t, int ri, const Regelwerk &regeln)
     const Phase *p = b.ablauf->phase(phaseDerRunde(t, ri));
     if (p)
         p = &phaseMitWertung(*p, *b.daten, t.runden[static_cast<std::size_t>(ri)]);
-    return p && p->auswahl && (p->auswahl->kennung == kKreuzmehrheit || p->auswahl->kennung == kKreuzschnitt) ? p : nullptr;
+    return p && p->auswahl && (p->auswahl->kennung == kKreuzmehrheit || p->auswahl->kennung == kKreuzschnitt || p->auswahl->kennung == kAufsteiger)
+               ? p
+               : nullptr;
 }
 
 std::vector<int> aktiveStarter(const Turnier &t, const Runde &r)
@@ -320,8 +322,7 @@ Schnittanalyse kreuzschnitte(const Turnier &t, int ri, const Phase &p, const Reg
             if (const Phase *zp = bezug.ablauf ? bezug.ablauf->phase(z.ziel) : nullptr)
                 zwischenrunde = zwischenrunde || zp->typ == Phasentyp::Auswahl;
     const bool erste = ri == 0;
-    const bool gleichstandVorher = !erste && t.runden[static_cast<std::size_t>(ri) - 1].zuQualifizieren > 0
-                                   && feld > t.runden[static_cast<std::size_t>(ri) - 1].zuQualifizieren;
+    const bool gleichstandVorher = mehrAlsVerlangt(t, ri);
     // Mindestens die Hälfte der Runde, außer nach Gleichstand in der Runde davor
     // (I 60.5.2) und zur Endrunde nach der zweiten Zwischenrunde (I 60.5.1).
     const int haelfte = std::min(n, std::max(2, mindestzahl(b, feld)));
@@ -395,6 +396,82 @@ Schnittanalyse kreuzschnitte(const Turnier &t, int ri, const Phase &p, const Reg
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
             o.begruendung = satz("Abweichend vom Teiler%1: Entscheidung der Turnierleitung mit Begründung.", fund);
         }
+        if (k == soll)
+            a.vorschlag = static_cast<int>(a.optionen.size());
+        a.optionen.push_back(std::move(o));
+    }
+    if (a.vorschlag >= 0) {
+        const Schnittoption &o = a.optionen[static_cast<std::size_t>(a.vorschlag)];
+        a.basis.entscheidung = o.ziel == Rundenziel::Endrunde ? Entscheidung::Endrunde : Entscheidung::Zwischenrunde;
+        for (int i = 0; i < o.paare; ++i)
+            a.basis.starter.push_back(static_cast<int>(
+                std::find(r.startnummern.begin(), r.startnummern.end(), liste[static_cast<std::size_t>(i)].second)
+                - r.startnummern.begin()));
+    }
+    return a;
+}
+
+// --- Hoffnungsrunde ---------------------------------------------------------------
+
+std::vector<int> kreuzgrenzen(const Turnier &t, const Runde &r)
+{
+    const auto liste = rangliste(t, r);
+    std::vector<int> schnitte;
+    for (std::size_t k = 1; k <= liste.size(); ++k)
+        if (k == liste.size() || liste[k - 1].first != liste[k].first)
+            schnitte.push_back(static_cast<int>(k));
+    return schnitte;
+}
+
+Schnittanalyse direktschnitte(const Turnier &t, int ri)
+{
+    Schnittanalyse a;
+    a.maxZwischenrunden = 1;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    a.basis.moeglicheSchnitte = kreuzgrenzen(t, r);
+    a.basis.entscheidung = Entscheidung::Zwischenrunde;
+    const int n = static_cast<int>(aktiveStarter(t, r).size()), direkt = static_cast<int>(t.runden[static_cast<std::size_t>(ri) + 1].direktWeiter.size());
+    for (int k : a.basis.moeglicheSchnitte) {
+        if (k < 2 || k > n - 2)
+            continue;
+        if (k == direkt)
+            a.vorschlag = static_cast<int>(a.optionen.size());
+        a.optionen.push_back({k, Rundenziel::Zwischenrunde, Zulaessigkeit::Zulaessig,
+                              satz("Direkt weiter; alle übrigen tanzen die Hoffnungsrunde.")});
+    }
+    return a;
+}
+
+Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
+{
+    Schnittanalyse a;
+    a.maxZwischenrunden = 1;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const auto liste = rangliste(t, r);
+    const int n = static_cast<int>(liste.size()), direkt = static_cast<int>(direktQualifizierte(t, ri).size());
+    a.basis.moeglicheSchnitte = kreuzgrenzen(t, r);
+    const int finale = zahlParameter(*p.auswahl, "endrunde"), finaleGleich = std::max(finale, zahlParameter(*p.auswahl, "endrundeBeiGleichstand"));
+    // Der kleinste Schnitt mit so vielen Aufsteigern, wie vor der Runde festgelegt wurde.
+    int soll = 0;
+    for (int k : a.basis.moeglicheSchnitte)
+        if (soll == 0 && k >= std::min(n, r.zuQualifizieren))
+            soll = k;
+    a.basis.platzgleichheitAmTeiler = soll > r.zuQualifizieren;
+    for (int k : a.basis.moeglicheSchnitte) {
+        if (direkt + k < 2)
+            continue;
+        Schnittoption o;
+        o.paare = k;
+        o.ziel = direkt + k <= (k > r.zuQualifizieren ? finaleGleich : finale) ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
+        o.zulaessigkeit = k == soll ? Zulaessigkeit::Pflicht : Zulaessigkeit::Turnierleitung;
+        o.begruendung = k != soll ? satz("Abweichend von den festgelegten %1 Aufsteigern: Entscheidung der Turnierleitung mit Begründung.", r.zuQualifizieren)
+                        : k > r.zuQualifizieren
+                            ? satz("Gleichstand am Schnitt: %1 statt %2 Aufsteiger, mit den %3 direkt Qualifizierten %4 in der nächsten Runde.", k,
+                                   r.zuQualifizieren, direkt, direkt + k)
+                        : k < r.zuQualifizieren
+                            ? satz("Nach Ausfällen sind nur %1 übrig: Alle steigen auf, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.", k, direkt,
+                                   direkt + k)
+                            : satz("%1 Aufsteiger, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.", k, direkt, direkt + k);
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
@@ -545,7 +622,9 @@ std::vector<int> umgekehrteStartfolge(const Turnier &t, int ri)
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     // Kleines und Großes Finale kommen beide aus der Vorrunde, nicht auseinander.
-    const int aus = r.feldAus.runde >= 0 && r.feldAus.runde < ri ? r.feldAus.runde : ri - 1;
+    int aus = r.feldAus.runde >= 0 && r.feldAus.runde < ri ? r.feldAus.runde : ri - 1;
+    if (folgtHoffnungsrunde(t, aus - 1)) // die letzte Runde, die alle Starter getanzt haben
+        --aus;
     std::vector<int> folge = startfolge(t, t.runden[static_cast<std::size_t>(aus)]);
     if (folge.empty())
         return {};

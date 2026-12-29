@@ -239,11 +239,21 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         const Runde &r = t.runden[i];
         const bool kreuz = istAuswahlrunde(r); // Ziel und Weiter nur bei Auswahlrunden
         const int folge = rundeDerGewaehlten(t, static_cast<int>(i));
-        const int weiter = folge >= 0 ? paareOhneNachgerueckte(t.runden[static_cast<std::size_t>(folge)]) : 0; // wie entschieden
+        const bool hoffnung = folgtHoffnungsrunde(t, static_cast<int>(i));
+        const int direkt = static_cast<int>(direktQualifizierte(t, static_cast<int>(i)).size());
+        const int weiter = hoffnung     ? static_cast<int>(t.runden[i + 1].direktWeiter.size())
+                           : folge >= 0 ? paareOhneNachgerueckte(t.runden[static_cast<std::size_t>(folge)]) - direkt : 0; // wie entschieden
+        QStringList grund;
+        if (hoffnung)
+            grund << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[i + 1].startnummern.size());
+        else if (direkt > 0)
+            grund << tx("dazu %1 direkt Qualifizierte").arg(direkt);
+        if (!r.schnittBegruendung.empty())
+            grund << q(r.schnittBegruendung);
         runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(r.startnummern.size()),
                                kreuz ? QString::number(r.zuQualifizieren) : QStringLiteral("–"),
                                kreuz && weiter ? QString::number(weiter) : QStringLiteral("–"),
-                               q(r.schnittBegruendung)}});
+                               grund.join(QStringLiteral(" · "))}});
     }
     if (!runden.zeilen.isEmpty())
         d.abschnitte << runden;
@@ -548,11 +558,16 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         const auto summen = rundensummen(t, r);
         const bool liegenVor = rundensummenLiegenVor(t, r);
         Abschnitt a;
+        const bool hoffnung = folgtHoffnungsrunde(t, ri);
         a.ueberschrift = rundeName(t, ri) + QStringLiteral(" → ") + rundeName(t, ri + 1);
         int weiter = 0;
         for (int nr : r.startnummern)
             weiter += std::binary_search(spaeter.begin(), spaeter.end(), nr);
         a.kopfzeilen << tx("%1 Paare, Kreuzvorgabe %2, weiter: %3 Paare").arg(r.startnummern.size()).arg(r.zuQualifizieren).arg(weiter);
+        if (hoffnung)
+            a.kopfzeilen << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
+        else if (const auto direkt = direktQualifizierte(t, ri).size(); direkt > 0)
+            a.kopfzeilen << tx("dazu %1 direkt Qualifizierte").arg(direkt);
         if (!r.schnittBegruendung.empty())
             a.kopfzeilen << tx("Begründung des Turnierleiters: ") + q(r.schnittBegruendung);
         a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
@@ -579,6 +594,9 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         for (int nr : r.startnummern)
             if (nieGestartet(t, nr))
                 platzAus[nr] = tx("nicht angetreten");
+        if (hoffnung)
+            for (int nr : t.runden[static_cast<std::size_t>(ri) + 1].startnummern)
+                platzAus[nr] = tx("Hoffnungsrunde");
         for (std::size_t i : idx) {
             const int nr = r.startnummern[i];
             const Starter *s = starterMitNummer(v, t, nr);

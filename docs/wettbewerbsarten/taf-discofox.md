@@ -122,6 +122,8 @@ Bis zu einer anderen Entscheidung gilt:
 
 ### 4.2 Hoffnungsrunde
 
+Stand vor Schritt 1; was daraus wurde, steht in Abschnitt 5.
+
 - Erkannt wird sie erst, wenn auch die Runde danach steht (`istHoffnungsrunde`, `src/kern/rundenablauf.cpp:761`). Solange sie getanzt wird, gelten die direkt Qualifizierten als ausgeschieden, weil sie in keiner späteren Runde stehen (`ausgeschiedenePaare`, `setzeGesamtergebnis`). Ein Teil der Ausgaben hält deshalb zurück (`folgerundeOhneBeste`).
 - `Feldherkunft` nennt eine Quelle, die Runde danach braucht zwei.
 - Nach einer Korrektur der Vorrunde wird das Feld der Folgerunde bei Hoffnungsrunden nicht geprüft (`feldNachKorrekturOffen`, `src/kern/ablauf.cpp:799`).
@@ -144,16 +146,16 @@ Bis zu einer anderen Entscheidung gilt:
 
 Der Plan baut den Unterbau für alle TAF-Disziplinen mit (Vorgaben in `taf-disziplinen.md`, Abschnitt 7). Nach jedem Schritt sind alle Tests grün, und `tst_vergleichslauf` läuft ohne neue Referenzen.
 
-### Schritt 1: Hoffnungsrunde als allgemeiner Baustein
+### Schritt 1: Hoffnungsrunde als allgemeiner Baustein (gebaut 2026-12-29)
 
-1. Regeldatei: Phase `hoffnungsrunde` als gewöhnliche Auswahlphase, Einstieg mit Feld „übrige“, danach neues Feld „direkte und gewählte“. DTV- und WDSF-Dateien bleiben unverändert und bieten sie weiter nicht an.
-2. Modell: zweite Quelle an der Feldherkunft. Bei gesetzter Phase gilt sie, die Erkennung aus den Starterfeldern bleibt nur für Importe und alte Dateien.
+1. Regeldatei: Die Vorrunde nennt die Phase in `hoffnungsrunde`, die Auswahl dort heißt `aufsteiger@1` (`docs/regelwerk-format.md`). DTV- und WDSF-Dateien bleiben unverändert und bieten sie weiter nicht an.
+2. Modell: Die Hoffnungsrunde nennt in `direktWeiter`, wer an ihr vorbeigeht. Eine zweite Quelle an der Feldherkunft war damit unnötig. Die Erkennung aus den Starterfeldern bleibt nur für Importe und alte Dateien.
 3. Zwischenstand: Direkt Qualifizierte sind während der Hoffnungsrunde „weiter“, in Ergebnis, Druck, HTML, Monitor, Feed und Video.
 4. Schritt „Qualifikation“: Hoffnungsrunde ja oder nein, zwei Zahlen, dazu sofort das Feld der nächsten Runde. Beide Zahlen müssen an einem möglichen Schnitt liegen; Gleichstände werden benannt.
 5. Rücknahme: Hoffnungsrunde entfernen, solange nichts erfasst ist, sonst mit Rückfrage. Eine Korrektur der Vorrunde meldet, wenn Hoffnungsrunde oder nächste Runde nicht mehr passen.
-6. Speichern, Laden, Mehrplatz. Dateien ohne das neue Feld bleiben bytegleich. Dateien mit dem neuen Feld bekommen eine höhere Formatnummer, damit ältere Programmstände sie ablehnen.
+6. Speichern, Laden, Mehrplatz. Dateien ohne das neue Feld bleiben bytegleich. Dateien mit dem neuen Feld bekommen Format 4, damit ältere Programmstände sie ablehnen.
 
-Prüfung: Test-Regeldatei mit Hoffnungsrunde, Ablauf Runde für Runde, Gleichstand an beiden Schnitten, Rückzug, Disqualifikation, Rücknahme, Laden mitten in der Hoffnungsrunde, Netzbetrieb.
+Prüfung (`tst_hoffnungsrunde`, Selbsttest `hoffnungsrunde_ablauf`): Test-Regeldatei mit Hoffnungsrunde, Ablauf Runde für Runde, Gleichstand an beiden Schnitten, Rückzug, Disqualifikation, Rücknahme, Laden mitten in der Hoffnungsrunde, Netzbetrieb.
 
 ### Schritt 2: TAF als Verband
 

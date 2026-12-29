@@ -20,7 +20,7 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 - Die Veranstaltungsdatei speichert unter `regelwerk` Folgendes:
   - je Verband die Kennung und die Prüfsumme (`tso`, `tsoPruefsumme`, `wdsf`, `wdsfPruefsumme`) und die zweite Prüfsumme;
   - den vollständigen Inhalt (`tsoInhalt`, `wdsfInhalt`), seit 2026-12-21 **auch bei mitgelieferten Fassungen** (Entscheidung 3). Diese sind mit `tsoMitgeliefert`/`wdsfMitgeliefert` = `true` gekennzeichnet; fehlt das Feld, war es eine eigene Fassung (bis 2026-12-20 wurden nur eigene eingebettet). Ein eingebetteter Stand einer mitgelieferten Fassung gilt nicht als „angepasstes Regelwerk“.
-- Je Runde hält die Veranstaltungsdatei ab Format 3 (`kFormatVersion`, Regel-Engine Schritt 6, 2026-12-21) einen Schnappschuss der verwendeten Bausteine fest (`runde.schnappschuss`: `ablauf`, `wertung`, `abgeleitet`, `bausteine` je `{facette, baustein, parameter}`; Facetten wie im Bausteinkatalog: `auswertung`, `planung`, `auswahl`, `platzierung`, `startfolge`, `gleichstand`), dazu `phase`, `phasentyp`, `plaetze`, `feldAus`. Ein Baustein im Schnappschuss, den der Programmstand nicht kennt oder nicht umgesetzt hat, lässt das Laden mit Feldpfad scheitern (wie ein unbekanntes `runde.verfahren`). Altdateien (Format 1/2) bekommen ihn beim Laden aus diesem Regelwerk abgeleitet (`abgeleitet: true`), außer für die noch offene letzte Runde eines Turniers (keine Platzierungsrunde). Felder im Einzelnen: arc42 8.1.
+- Je Runde hält die Veranstaltungsdatei ab Format 3 (`kFormatVersion`, Regel-Engine Schritt 6, 2026-12-21) einen Schnappschuss der verwendeten Bausteine fest (`runde.schnappschuss`: `ablauf`, `wertung`, `abgeleitet`, `bausteine` je `{facette, baustein, parameter}`; Facetten wie im Bausteinkatalog: `auswertung`, `planung`, `auswahl`, `platzierung`, `startfolge`, `gleichstand`), dazu `phase`, `phasentyp`, `plaetze`, `feldAus`. An einer Hoffnungsrunde steht zusätzlich `direktWeiter` (Startnummern, die an ihr vorbeigehen); nur dann bekommt die Datei Format 4. Ein Baustein im Schnappschuss, den der Programmstand nicht kennt oder nicht umgesetzt hat, lässt das Laden mit Feldpfad scheitern (wie ein unbekanntes `runde.verfahren`). Altdateien (Format 1/2) bekommen ihn beim Laden aus diesem Regelwerk abgeleitet (`abgeleitet: true`), außer für die noch offene letzte Runde eines Turniers (keine Platzierungsrunde). Felder im Einzelnen: arc42 8.1.
 - Beim Öffnen gilt die eingebettete Fassung. Weicht die installierte Datei gleicher Kennung ab (`pruefeRegelstand` in `src/kern/regelfassung.h`):
   - nur Texte verschieden (Rechengrundlage gleich): keine Rückfrage, es gilt die installierte Fassung, Hinweis in der Statuszeile;
   - Rechengrundlage verschieden: Rückfrage „beim gespeicherten Stand bleiben oder wechseln?“, bei mitgelieferten Fassungen mit Hinweis auf den früheren Stand (und die Revisionen, falls verschieden). Sind schon Runden gewertet, warnt sie dabei;
@@ -249,6 +249,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
   - Je Baustein: Facette, „umgesetzt“ ja/nein, Parameter (Name, Typ, Bereich), benannte Ausgänge.
 - Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `rangschnitt@1`.
 - `kreuzschnitt@1` (JMC Solo/Duo, TSO I 60.5): Schnitt am Teiler `zuQualifizieren`, Gleichstehende kommen mit. Parameter `mindestAnteil`, `endrunde` (6), `endrundeBeiGleichstand` (7). Ausgänge `endrunde`, `zwischenrunde`, `endrundeMoeglich`, `entscheidung`.
+- `aufsteiger@1` (seit 2026-12-29): Auswahl der Hoffnungsrunde, nur in einer Phase, die eine andere als `hoffnungsrunde` nennt. Gezählt werden die Aufsteiger (ab 1), verlangt sind je Wertungsrichter so viele Kreuze, wie aufsteigen sollen. Bei Gleichstand am Schnitt kommen alle Gleichstehenden mit; mehr oder weniger wählt die Turnierleitung mit Begründung, aber nie mitten durch einen Gleichstand. Das Feld der nächsten Runde sind direkt Qualifizierte und Aufsteiger. Parameter `endrunde` und `endrundeBeiGleichstand`: bis zu so vielen Startern der nächsten Runde (beide Gruppen zusammen) ist sie die Endrunde. Ausgänge `endrunde`, `zwischenrunde`, `entscheidung`.
 - `kreuzmehrheit@1` hat zusätzlich `alleBis`: Bis zu dieser Starterzahl kommen alle weiter (TSO I 17.9).
 - `kreuzmehrheit@1` mit `"mehrheit": "keine"` (seit 2026-12-26, WDSF Synchro und Choreographic): Es zählt die verlangte Kreuzzahl statt der Mehrheit, in denselben Grenzen; Gleichstehende kommen bis zur Höchstzahl mit.
 - `folge-auf-absteigend@1`: Startfolge nach Startnummern, erste Runde aufsteigend, danach abwechselnd.
@@ -308,9 +309,20 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `weiter` | bei `sichtung` und `auswahl`; bei `platzierung` verboten | Übergänge (unten) |
 | `plaetze` | bei `platzierung` | `{"ab": n}` oder `{"anschliessendAn": "<phase>"}` |
 | `wiederholbar`, `hoechstens` | – | `hoechstens` ist bei `wiederholbar` Pflicht: Zahl ≥ 1 oder `"ausRegeln"` (`regeln.runden.zwischenrundenHoechstens`). `"ausRegeln"` nur mit `auswahl: einzel-tso-schnitt@1` an derselben Phase; führt ein Übergang ohne diesen Baustein hinein, müssen die Regeln für jede Paarzahl mindestens eine Zwischenrunde erlauben |
+| `hoffnungsrunde` | nein | Kennung der Phase, die die Turnierleitung nach dieser Runde einschieben kann (seit 2026-12-29), siehe unten |
 | `startfolge`, `ausgeschiedene` | nein | Bausteine der Facetten Startfolge und Platzierung |
 | `kreuzvorgabe` | nein | `{art: tabelle/anteil/fest/stufen, stufen[{bis, kreuze}] (nur bei `stufen`, aufsteigend, letzte ohne `bis`), zaehler, nenner, rundung (ab/auf/kaufmaennisch oder offen; Pflicht bei anteil), hoechstens, fest, jeForm{Form: Zahl}, status}` |
 | `bekanntgabe`, `mindestStarter`, `hoechstensStarter`, `status`, `kommentar`, `fundstellen` | nein | – |
+
+### Hoffnungsrunde (seit 2026-12-29)
+
+- `"hoffnungsrunde": "<phase>"` an einer Auswahlphase schaltet sie ein. Ohne die Angabe bietet das Programm keine an, so bei allen mitgelieferten DTV- und WDSF-Dateien. Beispiel: `tests/daten/regelwerke/schema2/hoffnungsrunde.json`.
+- Sie ist freiwillig. Im Schritt „Qualifikation“ legt die Turnierleitung fest, wie viele direkt weiterkommen und wie viele aus der Hoffnungsrunde dazukommen. Eine Vorgabe macht das Programm nicht, es zeigt nur, wie groß beide Runden werden.
+- Alle übrigen tanzen sie, außer Disqualifizierten und Zurückgezogenen. Danach tanzen direkt Qualifizierte und Aufsteiger zusammen; wohin, sagen die Übergänge der Hoffnungsphase.
+- Technische Grenzen: mindestens zwei direkt, mindestens zwei in der Hoffnungsrunde, mindestens ein Aufsteiger und mindestens einer, der ausscheidet. Direkt weiter geht es nur mit einer Zahl, die keinen Gleichstand trennt.
+- Wer ausscheidet, steht hinter allen Weitergekommenen, geordnet nur nach den Kreuzen der Hoffnungsrunde, bei Gleichstand mit geteiltem Platz.
+- Nur nach `kreuzmehrheit@1` und `kreuzschnitt@1` und nur mit Kreuzen. Eine umgekehrte Startfolge der Runde danach richtet sich nach der Runde vor der Hoffnungsrunde, der letzten, die alle getanzt haben.
+- Die Hoffnungsphase hat Typ `auswahl`, die Auswahl `aufsteiger@1`, keine `kreuzvorgabe`, kein `wiederholbar` und als Feld ihrer Ziele nur `gewaehlte`. Kein Übergang führt sonst in sie, und nur eine Phase nennt sie.
 
 ### Zulässige Wertungen je Runde (seit 2026-12-27)
 

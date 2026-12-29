@@ -1548,7 +1548,7 @@ constexpr std::initializer_list<const char *> kErfassung = {"kreuze", "plaetze",
 Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
 {
     p.nurBekannte(o, P, {"id", "name", "typ", "wertung", "weitereWertungen", "bekanntgabe", "wiederholbar", "hoechstens", "startfolge", "kreuzvorgabe",
-                         "auswahl", "weiter", "plaetze", "ausgeschiedene", "mindestStarter", "hoechstensStarter", "status",
+                         "auswahl", "weiter", "hoffnungsrunde", "plaetze", "ausgeschiedene", "mindestStarter", "hoechstensStarter", "status",
                          "kommentar", "fundstellen"});
     Phase x;
     x.id = p.text(o, P, "id");
@@ -1573,6 +1573,7 @@ Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
     leseKreuzvorgabe(p, o, P, x.kreuzvorgabe);
     x.auswahl = leseBezugFeld(p, o, P, "auswahl");
     x.weiter = leseUebergaenge(p, o, P, "weiter", false);
+    x.hoffnungsrunde = p.text(o, P, "hoffnungsrunde", false);
     if (o.contains(QLatin1String("plaetze"))) {
         const QString PL = P + QStringLiteral(".plaetze");
         const QJsonObject pl = p.objekt(o, P, "plaetze");

@@ -50,6 +50,9 @@ std::vector<int> nochImTurnier(const Turnier &t, int laufend)
         for (int n : t.runden[static_cast<std::size_t>(i)].startnummern)
             if (std::find(nr.begin(), nr.end(), n) == nr.end())
                 nr.push_back(n);
+    for (int n : direktQualifizierte(t, static_cast<int>(t.runden.size()) - 1)) // warten auf das Ende der Hoffnungsrunde
+        if (std::find(nr.begin(), nr.end(), n) == nr.end())
+            nr.push_back(n);
     return nr;
 }
 

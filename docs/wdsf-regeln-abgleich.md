@@ -47,7 +47,7 @@ Erstellt 2026-12-19. Nur Analyse; kein Code geändert.
   - Gruppengröße (je 8 Paare), Pausen (10/5 Minuten), Lift-Regel („L“)
   - Wertungsgerichtsprüfung (Vereine statt Länder), Zuständigkeiten (TL/Veranstalter statt Chairperson)
 - **Fehlt:**
-  - ~~Redance als Rundenart samt Anlegen~~ – entfällt (Angabe des Nutzers vom 2026-12-20); Nachrechnen alter Dateien mit Hoffnungsrunden unverändert
+  - ~~Redance als Rundenart samt Anlegen~~ – entfällt (Angabe des Nutzers vom 2026-12-20); Nachrechnen alter Dateien mit Hoffnungsrunden unverändert. Den Baustein gibt es seit 2026-12-29 für andere Regelwerke (`docs/regelwerk-format.md`); die WDSF- und DTV-Dateien schalten ihn nicht ein
   - Gesetzte Paare beim Anlegen der Runden auslassen und später einfügen
   - WDSF-Rundentabelle, Heatgröße aus der Fläche, Länderprüfung
   - Viertel- bzw. Halbfinal-Benennung (1, R, 2–9, F)

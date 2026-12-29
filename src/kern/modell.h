@@ -589,6 +589,9 @@ struct Runde {
     std::optional<Phasentyp> phasentyp;  // leer = abgeleitet (phasentypDerRunde)
     Platzvorgabe plaetze;                // nur Platzierung
     Feldherkunft feldAus;
+    // Nur an der Hoffnungsrunde (additiv 2026-12-29, Dateiformat 4): Startnummern, die aus der Runde davor direkt
+    // weitergekommen sind und an ihr vorbeigehen. Die Runde danach tanzen sie zusammen mit den Aufsteigern.
+    std::vector<int> direktWeiter;
     // Verwendete Bausteine (Schritt 6, Entwurf 4.2; kern/schnappschuss.h). Leer = nicht festgehalten.
     Rundenschnappschuss schnappschuss;
     // --- Vortragswettbewerbe, z. B. Formation (additiv 2026-12-24) ---

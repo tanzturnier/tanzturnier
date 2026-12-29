@@ -105,6 +105,9 @@ tz_test(tst_wdsfarten daten)
 # Zulässige Wertungen je Runde, Übergänge nach der Wertung, Einzel als Ablauf der Regeldatei
 tz_test(tst_wertungsarten daten)
 tz_test(tst_jmc daten)
+# Hoffnungsrunde als Baustein (Phase::hoffnungsrunde, aufsteiger@1): Ablauf, Speichern, Korrektur, Ausgaben
+tz_test(tst_hoffnungsrunde druck htmlexport server)
+target_compile_definitions(tst_hoffnungsrunde PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Ligatabelle (kern/ligatabelle.h): TSO I 23.1, Zuordnung über Dateien, Speichern
 tz_test(tst_ligatabelle druck)
 target_compile_definitions(tst_ligatabelle PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
@@ -144,6 +147,10 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME fensterwechsel COMMAND tanzturnier --selbsttest)
     set_tests_properties(fensterwechsel PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=fenster;TANZTURNIER_KEIN_NETZ=1")
+    # Hoffnungsrunde im geführten Ablauf: Dialog, Zurücknehmen, Korrektur, Zusammenführen.
+    add_test(NAME hoffnungsrunde_ablauf COMMAND tanzturnier --selbsttest)
+    set_tests_properties(hoffnungsrunde_ablauf PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=hoffnungsrunde;TANZTURNIER_KEIN_NETZ=1")
     foreach(teil bild takt omt browser sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120

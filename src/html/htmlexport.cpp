@@ -1756,7 +1756,14 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     s += unterzeile(t) + unterseitenNav(t, l, rundeDatei(t, ri));
 
     const bool weiterBekannt = ri + 1 < static_cast<int>(t.runden.size());
-    const std::vector<int> naechste = weiterBekannt ? t.runden[static_cast<std::size_t>(rundeDerGewaehlten(t, ri))].startnummern : std::vector<int>{};
+    const std::vector<int> naechste = weiterBekannt ? feldDerGewaehlten(t, ri) : std::vector<int>{};
+    // Folgt eine Hoffnungsrunde, sind die Übrigen nicht ausgeschieden, und die Runde der direkt Qualifizierten fehlt noch.
+    const bool hoffnung = folgtHoffnungsrunde(t, ri);
+    const auto zielname = [&] {
+        const int folge = rundeDerGewaehlten(t, ri);
+        const QString name = folge >= 0 ? rundenName(t, folge) : T("nächste Runde", "next round");
+        return en_ ? name : QString::fromStdString(rundeMitArtikel(name.toStdString()));
+    };
     auto kommtWeiter = [&](int nr) { return std::find(naechste.begin(), naechste.end(), nr) != naechste.end(); };
     // Bis die nächste Runde feststeht, keine Kreuze und keine Teilsummen –
     // auch dann nicht, wenn schon alle Zettel eingegeben sind.
@@ -1785,9 +1792,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
                   .arg(T("Kreuzvorgabe", "Marks required"), (ajs && !punkte ? T("%1 je Wertungsrichter, Tanz und Kriterium", "%1 per adjudicator, dance and criterion")
                                       : T("%1 je Wertungsrichter und Tanz", "%1 per adjudicator and dance")).arg(r.zuQualifizieren));
     if (weiterBekannt) {
-        const QString ziel = rundenName(t, rundeDerGewaehlten(t, ri));
-        QString weiter = T("%1 Paare in %2", "%1 couples to the %2").arg(naechste.size())
-                             .arg(en_ ? ziel : QString::fromStdString(rundeMitArtikel(ziel.toStdString())));
+        QString weiter = T("%1 Paare in %2", "%1 couples to the %2").arg(naechste.size()).arg(zielname());
         const auto von = std::count_if(naechste.begin(), naechste.end(), [&](int nr) {
             return std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
         });
@@ -1801,6 +1806,8 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
             if (grenze >= 0)
                 weiter += T(" (ab %1 Kreuzen)", " (from %1 marks)").arg(grenze);
         }
+        if (hoffnung)
+            weiter += T(", %1 in die Hoffnungsrunde", ", %1 to the redance").arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n").arg(T("Weiter", "Qualified"), h(weiter));
     } else {
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n")
@@ -1852,10 +1859,9 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
         const bool weiter = weiterBekannt && kommtWeiter(nr);
         if (weiterBekannt && letzteGruppe != (weiter ? 1 : 0)) {
             letzteGruppe = weiter ? 1 : 0;
-            const QString ziel = rundenName(t, rundeDerGewaehlten(t, ri));
-            rumpf += gruppenzeile(weiter ? T("weiter in %1", "advanced to the %1")
-                                               .arg(en_ ? ziel : QString::fromStdString(rundeMitArtikel(ziel.toStdString())))
-                                         : T("ausgeschieden", "eliminated"),
+            rumpf += gruppenzeile(weiter     ? T("weiter in %1", "advanced to the %1").arg(zielname())
+                                  : hoffnung ? T("in der Hoffnungsrunde", "in the redance")
+                                             : T("ausgeschieden", "eliminated"),
                                   spalten);
         }
         QString z = QStringLiteral("<tr id=\"t%1-r%2-%3\"%4><th scope=\"row\" class=\"f1 zahl\">%3</th>")
@@ -2030,7 +2036,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
         if (x.endrunde || x.ri + 1 >= static_cast<int>(t.runden.size()))
             return -1;
         const Runde &r = t.runden[static_cast<std::size_t>(x.ri)];
-        const auto &weiter = t.runden[static_cast<std::size_t>(rundeDerGewaehlten(t, x.ri))].startnummern;
+        const std::vector<int> weiter = feldDerGewaehlten(t, x.ri);
         int grenze = -1;
         for (std::size_t i = 0; i < r.startnummern.size() && i < x.summen.size(); ++i)
             if (std::find(weiter.begin(), weiter.end(), r.startnummern[i]) != weiter.end() && (grenze < 0 || x.summen[i] < grenze))

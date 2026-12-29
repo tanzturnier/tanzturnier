@@ -11,6 +11,7 @@
 #include "ablaufplanansicht.h"
 #include "aufstellungsdialog.h"
 #include "entscheidungsdialog.h"
+#include "hoffnungsrundedialog.h"
 #include "esvlizenzen.h"
 #include "personalplanseite.h"
 #include "starterbezeichnung.h"
@@ -1536,6 +1537,15 @@ QWidget *AblaufSeite::baueQualifikation()
     l->addWidget(m_quali, 1);
     l->addLayout(form);
     l->addWidget(m_schnittInfo);
+    auto *hoffnung = new QHBoxLayout;
+    m_hoffnung = knopf(tr("Hoffnungsrunde …"), w);
+    m_hoffnungWeg = knopf(tr("Hoffnungsrunde zurücknehmen …"), w);
+    hoffnung->addWidget(m_hoffnung);
+    hoffnung->addWidget(m_hoffnungWeg);
+    hoffnung->addStretch();
+    l->addLayout(hoffnung);
+    connect(m_hoffnung, &QPushButton::clicked, this, [this] { legeHoffnungsrundeFest(); });
+    connect(m_hoffnungWeg, &QPushButton::clicked, this, &AblaufSeite::nimmHoffnungsrundeWeg);
     connect(m_schnittWahl, &QComboBox::activated, this,
             [this] { waehleSchnitt(m_schnittWahl->currentData().toInt()); });
     connect(m_begruendung, &QLineEdit::textEdited, this, [this](const QString &s) {
@@ -2542,6 +2552,8 @@ QString AblaufSeite::folgerundenText(const Turnier &t) const
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, t);
     const int ri = t.ablauf.runde;
     const int schnitt = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<size_t>(ri)].schnitt : 0;
+    if (folgtHoffnungsrunde(t, ri) && !hoffnungsrundeWeichtAb(t, ri))
+        return tr("Weiter zu: %1 ›").arg(anzeigeRunde(t, ri + 1));
     // Ohne Schnitt oder mit eigenem Ablauf (Kleines Finale, Hoffnungsrunde …) steht das Ziel noch nicht als End-/Zwischenrunde fest.
     if (schnitt < 2 || !ablaufDesTurniers(t, regeln, false).implizit)
         return tr("Nächste Runde anlegen ›");
@@ -4194,7 +4206,10 @@ void AblaufSeite::startfolgeDialog(int ri)
     };
     auto *auf = knopf(tr("Aufsteigend"), &d), *ab = knopf(tr("Absteigend"), &d), *um = knopf(QString(), &d);
     // Kleines und Großes Finale kommen beide aus der Vorrunde: beim Namen nennen, welche Runde umgekehrt wird.
-    const int aus = r->feldAus.runde >= 0 && r->feldAus.runde < ri ? r->feldAus.runde : ri - 1;
+    // Nach einer Hoffnungsrunde gilt die Runde davor, die letzte mit allen (umgekehrteStartfolge).
+    int aus = r->feldAus.runde >= 0 && r->feldAus.runde < ri ? r->feldAus.runde : ri - 1;
+    if (folgtHoffnungsrunde(*t, aus - 1))
+        --aus;
     um->setText(aus >= 0 ? tr("Umgekehrt zu: %1").arg(anzeigeRunde(*t, aus)) : tr("Umgekehrt zur vorigen Runde"));
     const std::vector<int> umgekehrt = umgekehrteStartfolge(*t, ri);
     um->setObjectName(QStringLiteral("umgekehrt"));
@@ -6920,7 +6935,9 @@ void AblaufSeite::fuelleQualifikation()
         return;
     const int ri = t->ablauf.runde;
     const Schnittanalyse a = schnittanalyse(*t, ri, regelnDesTurniers(*m_k.v, *t));
-    if (r->schnitt < 2 && a.vorschlag >= 0) {
+    const bool folgtHoffnung = folgtHoffnungsrunde(*t, ri);
+    const int direkt = static_cast<int>(direktQualifizierte(*t, ri).size()); // nur in der Hoffnungsrunde
+    if (r->schnitt < mindestschnitt(*r) && a.vorschlag >= 0) {
         r->schnitt = r->schnittVorschlag = a.optionen[static_cast<size_t>(a.vorschlag)].paare; // Vorschlag vorbelegen
         geaendert();
     }
@@ -6941,7 +6958,7 @@ void AblaufSeite::fuelleQualifikation()
         m_quali->setItem(z, 3, fest(QString::number(q.kreuze), Qt::AlignRight | Qt::AlignVCenter));
         // Ausgang in Worten, nicht nur als Farbe; am Schnitt gleichstehende Paare mit Grund.
         QString ausgang = weiter ? tr("weiter") : aus ? tr("ausgeschieden") : q.lage == Qualifikationszeile::Lage::NichtAngetreten ? tr("nicht angetreten") : dq ? tr("disqualifiziert") : kernText(q.runde);
-        if (q.gleichstandAmSchnitt)
+        if (q.gleichstandAmSchnitt && !folgtHoffnung) // der direkte Schnitt trennt keine Gleichstände
             ausgang = ausgang.isEmpty() ? tr("Gleichstand am Schnitt") : tr("%1 (Gleichstand am Schnitt)").arg(ausgang);
         for (const Rundenausfall &x : r->ausfaelle) // weiter trotz Aufgabe: gehört vor dem Anlegen der Runde gesehen
             if (weiter && x.startnummer == q.startnummer && x.art != Ausfallart::Disqualifikation) {
@@ -6977,14 +6994,26 @@ void AblaufSeite::fuelleQualifikation()
             if (p.paare == o.paare && p.zulaessigkeit < beste->zulaessigkeit)
                 beste = &p;
         gezeigt.push_back(o.paare);
-        m_schnittWahl->addItem(starterText(*m_k.v, *t, tr("%1 Paare → %2 (%3)"))
-                                   .arg(beste->paare)
-                                   .arg(beste->ziel == Rundenziel::Endrunde ? tr("Endrunde") : tr("Zwischenrunde"))
-                                   .arg(zulaessigkeitText(beste->zulaessigkeit)),
-                               beste->paare);
+        const QString ziel = beste->ziel == Rundenziel::Endrunde ? tr("Endrunde") : tr("Zwischenrunde");
+        QString eintrag;
+        if (folgtHoffnung)
+            eintrag = tr("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(beste->paare).arg(t->runden[static_cast<size_t>(ri) + 1].startnummern.size());
+        else if (direkt > 0)
+            eintrag = tr("%1 Aufsteiger + %2 direkt = %3 → %4 (%5)").arg(beste->paare).arg(direkt).arg(beste->paare + direkt).arg(ziel, zulaessigkeitText(beste->zulaessigkeit));
+        else
+            eintrag = starterText(*m_k.v, *t, tr("%1 Paare → %2 (%3)")).arg(beste->paare).arg(ziel, zulaessigkeitText(beste->zulaessigkeit));
+        m_schnittWahl->addItem(eintrag, beste->paare);
         m_schnittWahl->setItemData(m_schnittWahl->count() - 1, regelsatz(beste->begruendung), Qt::ToolTipRole);
     }
-    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(r->schnitt));
+    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(folgtHoffnung ? static_cast<int>(t->runden[static_cast<size_t>(ri) + 1].direktWeiter.size()) : r->schnitt));
+    // Mit angelegter Hoffnungsrunde ändert der Dialog beide Zahlen zusammen.
+    const bool vorgesehen = hoffnungsrundenangebot(*t, ri, regelnDesTurniers(*m_k.v, *t)).vorgesehen;
+    m_schnittWahl->setEnabled(!folgtHoffnung && !m_nurAnsicht);
+    m_hoffnung->setVisible(vorgesehen);
+    m_hoffnung->setText(folgtHoffnung ? tr("Hoffnungsrunde ändern …") : tr("Hoffnungsrunde …"));
+    m_hoffnung->setEnabled(!m_nurAnsicht);
+    m_hoffnungWeg->setVisible(folgtHoffnung);
+    m_hoffnungWeg->setEnabled(!m_nurAnsicht);
     m_begruendung->setText(qs(r->schnittBegruendung));
     // Nur, wo eine Begründung verlangt oder schon eingetragen ist.
     const bool begruenden = schnittBrauchtBegruendung(a, r->schnitt) || !r->schnittBegruendung.empty() || m_begruendung->hasFocus();
@@ -7012,6 +7041,60 @@ void AblaufSeite::waehleSchnitt(int paare)
     geaendert();
     fuelleQualifikation();
     aktualisiereStatus();
+}
+
+bool AblaufSeite::legeHoffnungsrundeFest(bool ersetzenBestaetigt)
+{
+    Turnier *t = turnier();
+    if (!t || !runde() || t->ablauf.schritt != Ablaufschritt::Qualifikation || t->ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return false;
+    const int ri = t->ablauf.runde;
+    const bool vorhanden = ri + 1 < static_cast<int>(t->runden.size());
+    std::optional<Hoffnungsrundenwahl> bisher;
+    if (folgtHoffnungsrunde(*t, ri)) {
+        const Runde &h = t->runden[static_cast<size_t>(ri) + 1];
+        bisher = Hoffnungsrundenwahl{static_cast<int>(h.direktWeiter.size()), h.zuQualifizieren};
+    }
+    const auto wahl = frageHoffnungsrunde(this, *t, ri, regelnDesTurniers(*m_k.v, *t),
+                                          [&](const QString &x) { return starterText(*m_k.v, *t, x); }, bisher);
+    if (!wahl)
+        return false;
+    if (vorhanden && !ersetzenBestaetigt
+        && !bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Hoffnungsrunde"),
+                                     tr("Mit diesen Zahlen wird die Hoffnungsrunde neu angelegt."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t)
+        return false;
+    std::string f;
+    if (!legeHoffnungsrundeAn(*t, ri, wahl->direkt, wahl->aufsteiger, regelnDesTurniers(*m_k.v, *t), &f)) {
+        meldung(tr("Hoffnungsrunde"), regelsatz(f));
+        return false;
+    }
+    if (vorhanden)
+        vermerke(*t, jetzt(), "Schnitt", satz("Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.", rundenName(*t, ri)));
+    vermerke(*t, jetzt(), "Schnitt",
+             satz("%1: %2 direkt weiter, %3 in der Hoffnungsrunde, %4 davon kommen weiter.", rundenName(*t, ri), wahl->direkt,
+                  t->runden[static_cast<size_t>(ri) + 1].startnummern.size(), wahl->aufsteiger));
+    return weiter();
+}
+
+bool AblaufSeite::nimmHoffnungsrundeWeg()
+{
+    Turnier *t = turnier();
+    if (!t || !folgtHoffnungsrunde(*t, t->ablauf.runde))
+        return false;
+    const int ri = t->ablauf.runde;
+    if (!bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Hoffnungsrunde zurücknehmen"),
+                                  tr("Die Hoffnungsrunde wird gelöscht, mit allen Runden danach. Die Kreuze dieser Runde bleiben."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t || !nimmHoffnungsrundeZurueck(*t, ri, jetzt()))
+        return false;
+    vermerke(*t, jetzt(), "Schnitt", satz("%1: Hoffnungsrunde zurückgenommen.", rundenName(*t, ri)));
+    geaendert();
+    aktualisiere();
+    return true;
 }
 
 void AblaufSeite::fuelleEnde()
@@ -7227,7 +7310,7 @@ bool AblaufSeite::weiter()
         if (Runde *r = runde(); r && r->beendet.empty())
             r->beendet = jetzt();
         // Korrigierte Wertungen: der alte Schnitt gilt nur, wenn ihn jemand bewusst abweichend gewählt hat.
-        if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= 2)
+        if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= mindestschnitt(*r) && !folgtHoffnungsrunde(*t, ri))
             if (const int neu = schnittvorschlag(); neu > 0 && neu != r->schnittVorschlag) {
                 const int vorher = std::exchange(r->schnittVorschlag, neu);
                 vermerke(*t, jetzt(), "Schnitt", satz("%1: Nach Korrektur der Wertungen %2 statt %3 Paare vorgeschlagen.", rundenName(*t, ri), neu, vorher));
@@ -7250,6 +7333,8 @@ bool AblaufSeite::weiter()
                 schrittWeiter(*t);
                 break;
             }
+            if (folgtHoffnungsrunde(*t, ri)) // neu festlegen; führt selbst weiter
+                return legeHoffnungsrundeFest(true);
         }
         Runde &r = t->runden[static_cast<size_t>(ri)];
         if (!vorhanden || folgerundeWeichtAb(*t, ri, r.schnitt, regelnDesTurniers(*m_k.v, *t))) {
@@ -7268,11 +7353,13 @@ bool AblaufSeite::weiter()
             const Runde &rr = t->runden[static_cast<size_t>(ri)];
             if (vorhanden)
                 vermerke(*t, jetzt(), "Schnitt", satz("Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.", rundenName(*t, ri)));
+            const std::string ziel = zielDerGewaehlten(*t, ri), &grund = rr.schnittBegruendung;
+            const auto direkt = direktQualifizierte(*t, ri).size();
             vermerke(*t, jetzt(), "Schnitt",
-                     rr.schnittBegruendung.empty()
-                         ? satz("%1: %2 Paare weiter in %3.", rundenName(*t, ri), paare, rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri))))
-                         : satz("%1: %2 Paare weiter in %3 – %4", rundenName(*t, ri), paare,
-                                rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri))), rr.schnittBegruendung));
+                     direkt > 0 ? (grund.empty() ? satz("%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4.", rundenName(*t, ri), paare, direkt, ziel)
+                                                 : satz("%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4 – %5", rundenName(*t, ri), paare, direkt, ziel, grund))
+                     : grund.empty() ? satz("%1: %2 Paare weiter in %3.", rundenName(*t, ri), paare, ziel)
+                                     : satz("%1: %2 Paare weiter in %3 – %4", rundenName(*t, ri), paare, ziel, grund));
         }
         schrittWeiter(*t);
         break;

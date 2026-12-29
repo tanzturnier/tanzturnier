@@ -76,6 +76,7 @@ struct Bausteinbeschreibung {
 // Katalog ergänzt (Review-Fund 10).
 // Kennungen, nach denen der Kern selbst fragt (kern/formation.h, kern/engine.cpp).
 inline constexpr const char *kKreuzmehrheit = "kreuzmehrheit@1";
+inline constexpr const char *kAufsteiger = "aufsteiger@1"; // Auswahl der Hoffnungsrunde (Phase::hoffnungsrunde)
 inline constexpr const char *kPunkteschnitt = "punkteschnitt@1";
 inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
 inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMC, TSO I 17.2, 60.4.1
@@ -183,6 +184,9 @@ struct Phase {
     Kreuzvorgabe kreuzvorgabe;
     std::optional<Bausteinbezug> auswahl;
     std::vector<Uebergang> weiter;
+    // Phase der Hoffnungsrunde, die die Turnierleitung nach dieser Auswahl einschieben KANN („hoffnungsrunde“,
+    // 2026-12-29); leer = keine. Ihr Feld sind die Übrigen, danach tanzen direkt Qualifizierte und Aufsteiger zusammen.
+    std::string hoffnungsrunde;
     int plaetzeAb = 0;            // platzierung: {"ab": n}
     std::string anschliessendAn;  // platzierung: {"anschliessendAn": "<phase>"}
     std::optional<Bausteinbezug> ausgeschiedene;

@@ -31,10 +31,15 @@ struct Checkinbuchung; // kern/checkin.h
 // Phase und Schnappschuss aus der heutigen Ableitung. Strenge Prüfung: siehe
 // ausJson. Additive Felder ohne neue Version bleiben die Regel, solange ein
 // älterer Stand sie gefahrlos übergehen kann.
+// Version 4 (2026-12-29): wie 3, dazu an einer Hoffnungsrunde "direktWeiter" (Startnummern, die an ihr vorbeigehen).
+// Geschrieben wird sie nur, wenn eine Runde das Feld hat: Ein älterer Stand hielte die direkt Qualifizierten sonst für
+// ausgeschieden. Dateien ohne Hoffnungsrunde bleiben bei 3 und bytegleich.
 constexpr int kFormatVersion = 3;
+constexpr int kFormatHoffnungsrunde = 4;
+constexpr int kFormatHoechstens = kFormatHoffnungsrunde; // bis hierher liest dieser Stand
 
 QJsonObject nachJson(const Veranstaltung &v);
-// Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatVersion
+// Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatHoechstens
 // („neuerer Programmstand“), unbekanntes runde.verfahren, unbekannter
 // Phasentyp, unbekannte feldAus.liste, Baustein im Schnappschuss, den dieser
 // Stand nicht umgesetzt hat (je mit Feldpfad turniere[i].runden[j]…).

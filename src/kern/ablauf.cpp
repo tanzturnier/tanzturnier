@@ -175,7 +175,9 @@ int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk 
                            : schlageRundenfolgeVor(sterne ? sternchenPaareImTurnier(t, true)
                                                           : static_cast<int>(t.runden.front().startnummern.size()),
                                                    false, regeln);
-    const size_t naechster = static_cast<size_t>(ri) + 1;
+    // Eine Hoffnungsrunde ist eingeschoben und steht nicht im Plan.
+    const auto eingeschoben = std::count_if(t.runden.begin(), t.runden.begin() + ri + 1, [](const Runde &x) { return !x.direktWeiter.empty(); });
+    const size_t naechster = static_cast<size_t>(ri) + 1 - static_cast<size_t>(eingeschoben);
     if (sterne && naechster < plan.size() && plan[naechster].art == Rundenart::Zwischenrunde) {
         const int k = kreuzvorgabeOhneGesetzte(
             plan[naechster].kreuze, static_cast<int>(sternchenpaareFuerRunde(t, ri + 3, regeln).size()));
@@ -194,9 +196,11 @@ int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk 
     return std::max(std::min(regeln.regeln.runden.endrundePaare, anzahl - 1), anzahl / 2);
 }
 
+static std::vector<int> uebrigeNachRunde(const Turnier &t, int ri);
+
 std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
 {
-    return folgefeld(t, ri, anzahl, regeln);
+    return folgtHoffnungsrunde(t, ri) ? uebrigeNachRunde(t, ri) : folgefeld(t, ri, anzahl, regeln);
 }
 
 const char *schrittName(Ablaufschritt s)
@@ -634,7 +638,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     };
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]))
         return nicht(satz("Keine Vor- oder Zwischenrunde gewählt."));
-    if (anzahl < 2)
+    if (folgtHoffnungsrunde(t, ri))
+        return nicht(satz("Nach dieser Runde ist eine Hoffnungsrunde angelegt. Erst zurücknehmen, dann ohne sie weiter."));
+    if (anzahl < mindestschnitt(t.runden[static_cast<size_t>(ri)]))
         return nicht(satz("Die nächste Runde braucht mindestens zwei Paare."));
     const bool mehrheit = nachMehrheit(t, ri, regeln);
     const std::vector<int> ms = mehrheit ? schnittanalyse(t, ri, regeln).basis.moeglicheSchnitte
@@ -701,7 +707,7 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         if (const int soll = phase ? mindestStarter(*phase) : 1; static_cast<int>(neu.startnummern.size()) < soll)
             return nicht(satz("%1 braucht mindestens %2 Starter.", z.name, soll));
         if (!platzierung) {
-            const int eigene = phase ? kreuzvorgabeDerPhase(*phase, static_cast<int>(neu.startnummern.size()), t.turnierform, vorher.zuQualifizieren) : 0;
+            const int eigene = phase ? kreuzvorgabeDerPhase(*phase, static_cast<int>(neu.startnummern.size()), t.turnierform, verlangteStarter(t, ri)) : 0;
             neu.zuQualifizieren = eigene > 0 ? eigene
                                              : zielgroesseFolgerunde(t, ri, static_cast<int>(neu.startnummern.size()), regeln);
         }
@@ -740,6 +746,111 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
 
 } // namespace
 
+// --- Hoffnungsrunde --------------------------------------------------------------
+
+Hoffnungsrundenangebot hoffnungsrundenangebot(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    Hoffnungsrundenangebot a;
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]))
+        return a;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln);
+    if (!b.ausfuehrbar() || b.implizit)
+        return a;
+    const Phase *p = b.ablauf->phase(phaseImAblauf(t, ri, b));
+    const Phase *h = p && !p->hoffnungsrunde.empty() ? b.ablauf->phase(p->hoffnungsrunde) : nullptr;
+    if (!h)
+        return a;
+    a.vorgesehen = true;
+    a.phase = h->id;
+    a.name = h->name.empty() ? "Hoffnungsrunde" : h->name;
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    a.starter = static_cast<int>(aktiveStarter(t, r).size());
+    for (int k : kreuzgrenzen(t, r))
+        if (k >= 2 && k <= a.starter - 2)
+            a.direkt.push_back(k);
+    return a;
+}
+
+bool legeHoffnungsrundeAn(Turnier &t, int ri, int direkt, int aufsteiger, const Regelwerk &regeln, std::string *fehler)
+{
+    auto nicht = [fehler](const std::string &text) {
+        if (fehler)
+            *fehler = text;
+        return false;
+    };
+    const Hoffnungsrundenangebot a = hoffnungsrundenangebot(t, ri, regeln);
+    if (!a.vorgesehen)
+        return nicht(satz("Nach dieser Runde sieht das Regelwerk keine Hoffnungsrunde vor."));
+    if (direkt < 2)
+        return nicht(satz("Mindestens zwei Paare kommen direkt weiter."));
+    if (direkt > a.starter - 2)
+        return nicht(satz("Für die Hoffnungsrunde müssen mindestens zwei Paare übrig bleiben."));
+    if (std::find(a.direkt.begin(), a.direkt.end(), direkt) == a.direkt.end())
+        return nicht(satz("%1 Paare sind kein möglicher Schnitt (Kreuzgleichheit).", direkt));
+    const int uebrige = a.starter - direkt;
+    if (aufsteiger < 1 || aufsteiger >= uebrige)
+        return nicht(satz("Aus der Hoffnungsrunde mit %1 Paaren können 1 bis %2 aufsteigen.", uebrige, uebrige - 1));
+    const Ablaufbezug bezug = ablaufDesTurniers(t, regeln);
+    const Phase *phase = bezug.ablauf->phase(a.phase);
+    Runde neu;
+    {
+        const Runde &vorher = t.runden[static_cast<size_t>(ri)];
+        neu.art = Rundenart::Zwischenrunde;
+        neu.direktWeiter = mehrheitsfeld(t, vorher, direkt);
+        for (int nr : aktiveStarter(t, vorher))
+            if (std::find(neu.direktWeiter.begin(), neu.direktWeiter.end(), nr) == neu.direktWeiter.end())
+                neu.startnummern.push_back(nr);
+        std::sort(neu.startnummern.begin(), neu.startnummern.end());
+        neu.zuQualifizieren = aufsteiger;
+        neu.eingabeart = vorher.eingabeart;
+        neu.maske = vorher.maske;
+    }
+    Schrittziel z;
+    z.phase = phase->id;
+    z.name = phase->name;
+    z.typ = Phasentyp::Auswahl;
+    z.feld = "uebrige";
+    setzePhase(neu, z, ri);
+    setzeRundenangaben(neu, t, regeln);
+    Runde &davor = t.runden[static_cast<size_t>(ri)];
+    davor.schnitt = direkt;
+    davor.schnittVorschlag = 0;
+    davor.schnittBegruendung.clear();
+    t.runden.erase(t.runden.begin() + ri + 1, t.runden.end());
+    t.runden.push_back(std::move(neu));
+    normalisiere(t);
+    halteSchnappschussFest(t, ri + 1, regeln);
+    if (t.runden.back().folgeNachNummer)
+        loseStartfolge(t, ri + 1, 0, {});
+    return true;
+}
+
+// Wer nach den heutigen Kreuzen und Ausfällen die angelegte Hoffnungsrunde tanzen müsste.
+static std::vector<int> uebrigeNachRunde(const Turnier &t, int ri)
+{
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    const std::vector<int> direkt = mehrheitsfeld(t, r, static_cast<int>(t.runden[static_cast<size_t>(ri) + 1].direktWeiter.size()));
+    std::vector<int> n = aktiveStarter(t, r);
+    std::erase_if(n, [&](int nr) { return std::find(direkt.begin(), direkt.end(), nr) != direkt.end(); });
+    std::sort(n.begin(), n.end());
+    return n;
+}
+
+bool hoffnungsrundeWeichtAb(const Turnier &t, int ri)
+{
+    if (!folgtHoffnungsrunde(t, ri))
+        return false;
+    const Runde &r = t.runden[static_cast<size_t>(ri)], &h = t.runden[static_cast<size_t>(ri) + 1];
+    const int direkt = static_cast<int>(h.direktWeiter.size());
+    const std::vector<int> soll = mehrheitsfeld(t, r, direkt), uebrige = uebrigeNachRunde(t, ri);
+    if (!h.feldBehalten.empty() && h.feldBehalten == uebrige)
+        return false; // mit Begründung so gelassen
+    const std::vector<int> grenzen = kreuzgrenzen(t, r);
+    std::vector<int> ist = h.direktWeiter;
+    std::sort(ist.begin(), ist.end());
+    return std::find(grenzen.begin(), grenzen.end(), direkt) == grenzen.end() || ist != soll || !feldPasst(h, uebrige);
+}
+
 // Hat die Runde das Feld `soll` (aufsteigend)? Wer nachgerückt ist, gehört dazu; ein Feld, trotz dem sie mit
 // Begründung behalten wurde, ist entschieden.
 bool feldPasst(const Runde &r, std::vector<int> soll)
@@ -757,6 +868,8 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
 {
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
         return false;
+    if (folgtHoffnungsrunde(t, ri))
+        return hoffnungsrundeWeichtAb(t, ri);
     if (nachMehrheit(t, ri, regeln)) {
         Schrittanfrage a;
         a.runde = ri;
@@ -796,7 +909,11 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
         std::sort(feld.begin(), feld.end());
         return !(w.mitAllen == r.schnitt || (w.wahl && w.ohne == r.schnitt)) ? folge.feldBehalten != feld : !feldPasst(folge, feld);
     }
-    return istKreuzrunde(r) && r.schnitt >= 2 && !r.beendet.empty() && !istHoffnungsrunde(t, ri) && !istHoffnungsrunde(t, ri + 1)
+    if (folgtHoffnungsrunde(t, ri))
+        return istKreuzrunde(r) && !r.beendet.empty() && hoffnungsrundeWeichtAb(t, ri);
+    // Eine nur aus den Starterfeldern erkannte Hoffnungsrunde (Import) nennt ihre Zahlen nicht.
+    const bool erkannt = (istHoffnungsrunde(t, ri) && r.direktWeiter.empty()) || istHoffnungsrunde(t, ri + 1);
+    return istKreuzrunde(r) && r.schnitt >= mindestschnitt(r) && !r.beendet.empty() && !erkannt
            && folgerundeWeichtAb(t, ri, r.schnitt, regeln);
 }
 
@@ -844,14 +961,22 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
             z.lage = Qualifikationszeile::Lage::NichtAngetreten;
             z.platz = {};
         }
-    if (anzahl < 2) {
+    if (anzahl < mindestschnitt(r)) {
         haengeDisqualifizierteAn();
         return zeilen;
     }
 
     // Felder der Folgerunden: eigener Ablauf aus der Engine (parallele Phasen), sonst wie beim Anlegen.
     std::vector<Schrittziel> ziele;
-    if (!ablaufDesTurniers(t, regeln, false).implizit) {
+    if (folgtHoffnungsrunde(t, ri)) { // schon festgelegt
+        const Runde &h = t.runden[static_cast<size_t>(ri) + 1];
+        Schrittziel direkt, uebrige;
+        direkt.starter = h.direktWeiter;
+        uebrige.starter = h.startnummern;
+        uebrige.feld = "uebrige";
+        uebrige.name = rundenName(t, ri + 1);
+        ziele = {std::move(direkt), std::move(uebrige)};
+    } else if (!ablaufDesTurniers(t, regeln, false).implizit) {
         Schrittanfrage a;
         a.runde = ri;
         a.paare = anzahl;
@@ -1506,8 +1631,14 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
     case Ablaufschritt::Qualifikation: {
         if (!r || !istKreuzrunde(*r))
             return blockiert(satz("Keine Kreuzrunde."));
-        if (r->schnitt < 2)
-            return wartet(satz("Die Paarzahl der nächsten Runde ist nicht gewählt."));
+        if (folgtHoffnungsrunde(t, ri)) { // die Entscheidung steht in der Hoffnungsrunde
+            h.stand = satz("%1 direkt weiter, %2 in der Hoffnungsrunde", t.runden[static_cast<size_t>(ri) + 1].direktWeiter.size(),
+                           t.runden[static_cast<size_t>(ri) + 1].startnummern.size());
+            return h;
+        }
+        if (r->schnitt < mindestschnitt(*r))
+            return wartet(r->direktWeiter.empty() ? satz("Die Paarzahl der nächsten Runde ist nicht gewählt.")
+                                                  : satz("Die Zahl der Aufsteiger ist nicht gewählt."));
         const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
         const Kreuzauswertung ka = werteKreuzrunde(t, ri, regelnDesTurniers(v, t));
         const auto &mog = a.basis.moeglicheSchnitte.empty() || !nachMehrheit(t, ri, regelnDesTurniers(v, t))
@@ -1532,7 +1663,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         }
         if (schnittBrauchtBegruendung(a, r->schnitt) && r->schnittBegruendung.empty())
             return wartet(satz("Die Entscheidung braucht eine Begründung für den Turnierbericht."));
-        h.stand = satz("%1 Paare kommen weiter", r->schnitt);
+        h.stand = r->direktWeiter.empty() ? satz("%1 Paare kommen weiter", r->schnitt)
+                                          : satz("%1 Aufsteiger, dazu %2 direkt Qualifizierte", r->schnitt, direktQualifizierte(t, ri).size());
         return h;
     }
     case Ablaufschritt::Endrundenergebnis:
@@ -1914,7 +2046,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         break;
     }
     case Ablaufschritt::Qualifikation: {
-        if (!r || !istKreuzrunde(*r))
+        if (!r || !istKreuzrunde(*r) || folgtHoffnungsrunde(t, ri))
             break;
         const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
         const bool wdsfOpen = nachWdsfPlan(t, regelnDesTurniers(v, t));
@@ -1924,7 +2056,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         if (a.basis.platzgleichheitAmTeiler && !vorgeschrieben)
             h.push_back(
                 wdsfOpen ? satz("Platzgleichheit am Schnitt (WDSF E.8.1.2).")
-                         : satz("Platzgleichheit am Teiler: mehr Paare als vorgesehen können weiterkommen (TSO F I 6.5.4.3)."));
+                : !r->direktWeiter.empty()
+                    ? satz("Platzgleichheit am Schnitt der Hoffnungsrunde.")
+                    : satz("Platzgleichheit am Teiler: mehr Paare als vorgesehen können weiterkommen (TSO F I 6.5.4.3)."));
         if (a.basis.stichrundePflicht)
             h.push_back(satz("Stichrunde wegen Gleichstand über einen Meisterschaftsplatz ist Pflicht (%1).",
                              fundstelle(regelnDesTurniers(v, t), Fundstelle::StichrundePflicht)));
@@ -1932,7 +2066,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             h.push_back(
                 wdsfOpen ? satz("Die Chairperson entscheidet über den Finalschnitt und vermerkt ihre Begründung.")
                          : satz("Die TSO regelt diesen Fall nicht ausdrücklich: der Turnierleiter entscheidet mit Begründung."));
-        if (ri + 1 < static_cast<int>(t.runden.size()) && r->schnitt >= 2
+        if (ri + 1 < static_cast<int>(t.runden.size()) && r->schnitt >= mindestschnitt(*r)
             && folgerundeWeichtAb(t, ri, r->schnitt, regelnDesTurniers(v, t)))
             h.push_back(satz("Die schon angelegte nächste Runde hat ein anderes Starterfeld und wird beim Weiter ersetzt."));
         break;
@@ -2113,11 +2247,9 @@ int stornoAb(const Turnier &t)
     return (aus >= 0 && aus < ri ? aus : ri - 1) + 1;
 }
 
-bool storniereRunde(Turnier &t, const std::string &jetzt)
+// Löscht die Runden ab `ab`; das Turnier steht danach wieder vor der Wahl davor.
+static void loescheRundenAb(Turnier &t, int ab, const std::string &jetzt)
 {
-    const int ab = stornoAb(t);
-    if (ab < 0)
-        return false;
     std::string namen;
     int wertungen = 0;
     for (int i = ab; i < static_cast<int>(t.runden.size()); ++i) {
@@ -2128,16 +2260,37 @@ bool storniereRunde(Turnier &t, const std::string &jetzt)
     if (wertungen > 0)
         vermerke(t, jetzt, "Korrektur", satz("Storniert: %1 (%2 erfasste Wertungen gelöscht).", namen, wertungen));
     std::erase_if(t.stichrunden, [ab](const Stichrunde &s) { return s.nachRunde >= ab; });
+    if (ab > 0 && folgtHoffnungsrunde(t, ab - 1)) { // die Zahl der direkt Qualifizierten gilt nur mit ihr
+        t.runden[static_cast<std::size_t>(ab) - 1].schnitt = 0;
+        t.runden[static_cast<std::size_t>(ab) - 1].schnittVorschlag = 0;
+        t.runden[static_cast<std::size_t>(ab) - 1].schnittBegruendung.clear();
+    }
     t.runden.erase(t.runden.begin() + ab, t.runden.end());
     verwirfUnterlagenmerker(t);
     if (ab == 0) {
         t.ablauf.runde = 0;
         t.ablauf.schritt = Ablaufschritt::Checkin;
-        return true;
+        return;
     }
     Runde &davor = t.runden.back();
     t.ablauf.runde = ab - 1;
     t.ablauf.schritt = istKreuzrunde(davor) ? Ablaufschritt::Qualifikation : Ablaufschritt::Wertung;
+}
+
+bool storniereRunde(Turnier &t, const std::string &jetzt)
+{
+    const int ab = stornoAb(t);
+    if (ab < 0)
+        return false;
+    loescheRundenAb(t, ab, jetzt);
+    return true;
+}
+
+bool nimmHoffnungsrundeZurueck(Turnier &t, int ri, const std::string &jetzt)
+{
+    if (!folgtHoffnungsrunde(t, ri) || t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return false;
+    loescheRundenAb(t, ri + 1, jetzt);
     return true;
 }
 

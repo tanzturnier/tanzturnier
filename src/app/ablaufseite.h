@@ -244,6 +244,10 @@ public:
     void stichrundeEntfernen();
     void rueckeNachAn(const std::vector<int> &nummern);
     void waehleSchnitt(int paare);
+    // Hoffnungsrunde nach dieser Kreuzrunde festlegen oder ändern (Dialog) und mit ihr weitermachen; false: abgebrochen.
+    // `ersetzenBestaetigt`: Rückfrage und Sicherung der schon angelegten Runden sind erledigt.
+    bool legeHoffnungsrundeFest(bool ersetzenBestaetigt = false);
+    bool nimmHoffnungsrundeWeg();
     // Unterlage des Schritts: je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet.
     struct Unterlage {
         QString name;
@@ -322,6 +326,8 @@ public:
     Tanzmaske *tanzmaske() const { return m_maske; }
     QComboBox *schnittWahl() const { return m_schnittWahl; }
     QLineEdit *begruendung() const { return m_begruendung; }
+    QPushButton *hoffnungsrundenKnopf() const { return m_hoffnung; }
+    QPushButton *hoffnungsrundeWegKnopf() const { return m_hoffnungWeg; }
     QTableWidget *qualifikation() const { return m_quali; }
     ErgebnisTabelle *ergebnis() const { return m_ergebnis; }
     QListWidget *offenePunkte() const { return m_offen; }
@@ -572,6 +578,7 @@ private:
     QComboBox *m_schnittWahl;
     QLineEdit *m_begruendung;
     QLabel *m_schnittInfo;
+    QPushButton *m_hoffnung = nullptr, *m_hoffnungWeg = nullptr; // nur, wo der Ablauf eine Hoffnungsrunde vorsieht
     // Ergebnis
     ErgebnisTabelle *m_ergebnis;
     QPushButton *m_stichKnopf = nullptr;

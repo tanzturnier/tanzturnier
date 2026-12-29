@@ -1517,10 +1517,10 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
     if (!r)
         return d;
     const int folge = rundeDerGewaehlten(t, a.rundenIndex);
-    const Runde &naechste = t.runden[static_cast<std::size_t>(folge)];
+    const std::vector<int> weiter = feldDerGewaehlten(t, a.rundenIndex);
     Abschnitt s;
     // „in die Endrunde“, aber „in das Große Finale“ (nur der deutsche Text beugt).
-    const QString ziel = rundeText(t, folge, regelnDesTurniers(v, t));
+    const QString ziel = folge >= 0 ? rundeText(t, folge, regelnDesTurniers(v, t)) : tx("nächste Runde");
     const QString gebeugt = q(rundeMitArtikel(ziel.toStdString()));
     const bool das = gebeugt.startsWith(u"das ");
     s.ueberschrift = das ? tx("Weiter in das %1").arg(gebeugt.mid(4)) : tx("Weiter in die %1").arg(ziel);
@@ -1529,7 +1529,7 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
                  {tx("Verein"), 4},
                  {tx("Kreuze"), 0.9, true}};
     QStringList verwarnt; // Schrittbegrenzung (docs/anforderungen-dtv.md 4.5, additiv 2026-12-26)
-    for (int nr : sortiert(naechste.startnummern)) {
+    for (int nr : sortiert(weiter)) {
         const Starter *st = starterMitNummer(v, t, nr);
         if (const std::string wo = schrittverwarnungVorhanden(v, t, nr); !wo.empty())
             verwarnt << tx("Nr. %1 (%2): %3").arg(nr).arg(kernsatz(QString::fromStdString(wo)), tx("Verwarnung wegen Schrittbegrenzung"));
@@ -1537,9 +1537,19 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
                           QString::number(kreuzeVon(t, *r, nr))}});
     }
     s.hinweise << (das ? tx("%1 von %2 Paaren erreichen das %3.") : tx("%1 von %2 Paaren erreichen die %3."))
-                      .arg(naechste.startnummern.size())
+                      .arg(weiter.size())
                       .arg(r->startnummern.size())
                       .arg(das ? gebeugt.mid(4) : ziel);
+    const auto nummern = [](const std::vector<int> &l) {
+        QStringList n;
+        for (int nr : sortiert(l))
+            n << QString::number(nr);
+        return n.join(QStringLiteral(", "));
+    };
+    if (folgtHoffnungsrunde(t, a.rundenIndex))
+        s.hinweise << tx("In der Hoffnungsrunde: Nr. %1.").arg(nummern(t.runden[static_cast<std::size_t>(a.rundenIndex) + 1].startnummern));
+    if (const std::vector<int> direkt = direktQualifizierte(t, a.rundenIndex); !direkt.empty())
+        s.hinweise << tx("Direkt qualifiziert: Nr. %1.").arg(nummern(direkt));
     s.hinweise << verwarnt;
     d.abschnitte << s;
     return d;
@@ -1626,8 +1636,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     std::sort(ordnung.begin(), ordnung.end(),
               [&](std::size_t x, std::size_t y) { return r->startnummern[x] < r->startnummern[y]; });
     const bool weiterBekannt = a.rundenIndex + 1 < static_cast<int>(t.runden.size());
-    const auto &naechste = weiterBekannt ? t.runden[static_cast<std::size_t>(rundeDerGewaehlten(t, a.rundenIndex))].startnummern
-                                         : std::vector<int>{};
+    const std::vector<int> naechste = weiterBekannt ? feldDerGewaehlten(t, a.rundenIndex) : std::vector<int>{};
 
     // Zuerst Paar × Wertungsrichter (Kreuze über alle Tänze).
     if (!nurSummen) {

@@ -102,6 +102,26 @@ Ablaufentscheidung offeneEntscheidung(const Turnier &t, int ri, int anzahl, cons
 bool legeNaechsteRundeNachEntscheidungAn(Turnier &t, int ri, int anzahl, const std::string &option,
                                          const std::string &begruendung, const std::string &jetzt,
                                          const Regelwerk &regeln, std::string *fehler = nullptr);
+// Hoffnungsrunde (Phase::hoffnungsrunde, 2026-12-29): Sieht der Ablauf sie nach Kreuzrunde `ri` vor, KANN die
+// Turnierleitung sie einschieben. `starter`: wer weitertanzen darf (ohne Ausfälle und Disqualifikationen);
+// `direkt`: mögliche Zahlen direkt Qualifizierter (kein Gleichstand geteilt, mindestens zwei bleiben für die
+// Hoffnungsrunde). Eine Vorgabe macht das Programm nicht.
+struct Hoffnungsrundenangebot {
+    bool vorgesehen = false;
+    std::string phase, name;
+    int starter = 0;
+    std::vector<int> direkt;
+};
+Hoffnungsrundenangebot hoffnungsrundenangebot(const Turnier &t, int ri, const Regelwerk &regeln);
+// Legt sie an: die ersten `direkt` gehen an ihr vorbei (Runde::direktWeiter), alle übrigen tanzen sie, `aufsteiger`
+// davon kommen in die nächste Runde (jeder Wertungsrichter gibt so viele Kreuze). Folgende Runden werden ersetzt. Die
+// Runde danach legt legeNaechsteRundeAn mit der Zahl der Aufsteiger an: direkt Qualifizierte und Aufsteiger zusammen.
+bool legeHoffnungsrundeAn(Turnier &t, int ri, int direkt, int aufsteiger, const Regelwerk &regeln, std::string *fehler = nullptr);
+// Hoffnungsrunde nach Runde `ri` samt allem danach löschen; die Wahl nach `ri` steht wieder offen. Schon erfasste
+// Wertungen nennt der Turnierbericht. false: keine da oder Turnier abgeschlossen.
+bool nimmHoffnungsrundeZurueck(Turnier &t, int ri, const std::string &jetzt);
+// Passt die angelegte Hoffnungsrunde nach einer Korrektur der Runde davor nicht mehr zu deren Kreuzen und Ausfällen?
+bool hoffnungsrundeWeichtAb(const Turnier &t, int ri);
 // Starterfeld der Folgerunde von Kreuzrunde `ri` mit den ersten `anzahl` Paaren
 // der Reihenfolge, dazu WDSF-Freilose und Sternchenpaare (aufsteigend). Feld
 // „gewaehlte“ des Bausteins einzel-tso-schnitt@1 (kern/engine.h).

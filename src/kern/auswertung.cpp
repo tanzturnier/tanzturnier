@@ -405,14 +405,9 @@ Schnittrahmen schnittrahmen(const Turnier &t, int ri)
         return s;
     s.paareDerVorrunde = static_cast<int>(t.runden.front().startnummern.size());
     for (int i = 0; i <= ri; ++i)
-        if (t.runden[static_cast<std::size_t>(i)].art == Rundenart::Zwischenrunde)
+        if (const Runde &x = t.runden[static_cast<std::size_t>(i)]; x.art == Rundenart::Zwischenrunde && x.direktWeiter.empty())
             ++s.getanzteZwischenrunden;
-    if (ri > 0) {
-        const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
-        const Runde &jetzt = t.runden[static_cast<std::size_t>(ri)];
-        s.gleichstandAmTeilerVorher = istAuswahlrunde(vorher) && vorher.zuQualifizieren > 0
-                                      && static_cast<int>(jetzt.startnummern.size()) > vorher.zuQualifizieren;
-    }
+    s.gleichstandAmTeilerVorher = mehrAlsVerlangt(t, ri);
     // auswahlDurchTurnierleiter (6.5.4.5) setzt schnittanalyse aus der Regeldatei.
     s.meisterschaftsplaetze = t.meisterschaftsplaetze;
     return s;
@@ -423,8 +418,11 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (folgtHoffnungsrunde(t, ri))
+        return direktschnitte(t, ri);
     if (const Phase *p = kreuzphase(t, ri, regeln))
-        return p->auswahl->kennung == kKreuzschnitt ? kreuzschnitte(t, ri, *p, regeln) : mehrheitsschnitte(t, ri, *p, regeln);
+        return p->auswahl->kennung == kAufsteiger     ? aufsteigerschnitte(t, ri, *p)
+               : p->auswahl->kennung == kKreuzschnitt ? kreuzschnitte(t, ri, *p, regeln) : mehrheitsschnitte(t, ri, *p, regeln);
     const Vorrundenergebnis e = vorrundenergebnis(t, ri);
     if (nachWdsfPlan(t, regeln)) {
         Schnittanalyse a;
@@ -673,11 +671,31 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
         uebernehmePhase(x, t, static_cast<int>(ri)); // Platzbereich, Feldherkunft (Schritt 3)
         runden.push_back(x);
     }
+    // Läuft die Hoffnungsrunde noch, fehlt die Runde danach oder ist sie eine noch nicht auswertbare Endrunde, zählen
+    // die direkt Qualifizierten in keiner weiteren Runde: Sie teilen die ersten Plätze, vor allen aus der Hoffnungsrunde.
+    const int hoffnung = static_cast<int>(runden.size()) - 1;
+    const bool direktOffen = hoffnung >= 1 && !t.runden[static_cast<std::size_t>(hoffnung)].direktWeiter.empty();
+    if (direktOffen) {
+        Rundenteilnahme x;
+        x.startnummern = direktQualifizierte(t, hoffnung);
+        x.kreuze.assign(x.startnummern.size(), 0);
+        runden.push_back(std::move(x));
+    }
     const std::string dqArt = regeln ? regeln->regeln.schalter.dqPlatzEndrunde : std::string();
     const bool ohneAufruecken = dqArt == "letzterDerRunde" ? true
                                 : dqArt == "aufruecken"   ? false
                                                           : annahmen().endrundeDisqualifiziertBleibtLetzter;
     Gesamtergebnis g = setzeGesamtergebnis(runden, disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde");
+    if (direktOffen) // zuletzt getanzt haben sie die Runde davor
+        for (Ergebniszeile &z : g.zeilen)
+            if (z.letzteRunde > hoffnung) {
+                const Rundenteilnahme &vor = runden[static_cast<std::size_t>(hoffnung) - 1];
+                const auto it = std::find(vor.startnummern.begin(), vor.startnummern.end(), z.startnummer);
+                const std::size_t i = static_cast<std::size_t>(it - vor.startnummern.begin());
+                z.letzteRunde = hoffnung - 1;
+                z.kreuze = i < vor.rangschluessel.size() ? vor.rangschluessel[i] : -1;
+                z.richtung = vor.richtung;
+            }
     if (!nochOffen.empty())
         std::erase_if(g.zeilen, [&](const Ergebniszeile &z) {
             return std::find(nochOffen.begin(), nochOffen.end(), z.startnummer) != nochOffen.end();
@@ -849,8 +867,11 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
                             [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))
             ++l.stichrundenOffen;
         // C 16.3.2: Entscheidung des Turnierleiters mit Begründung
-        if (const int folge = rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
-            const int paare = paareOhneNachgerueckte(t.runden[static_cast<std::size_t>(folge)]);
+        if (const int folge = folgtHoffnungsrunde(t, static_cast<int>(i)) ? -1 : rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
+            const Runde &naechste = t.runden[static_cast<std::size_t>(folge)];
+            int paare = paareOhneNachgerueckte(naechste);
+            for (int nr : r.direktWeiter) // gezählt werden die Aufsteiger
+                paare -= std::find(naechste.startnummern.begin(), naechste.startnummern.end(), nr) != naechste.startnummern.end();
             if (schnittBrauchtBegruendung(an, paare) && r.schnittBegruendung.empty())
                 l.entscheidungenBegruendet = false;
         }

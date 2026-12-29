@@ -149,7 +149,8 @@ Je Veranstaltung, je Turnier übersteuerbar.
   Runde vor Turnier vor Fläche vor Veranstaltung (8). Es zählt die Fläche, auf
   der die Runde im Plan steht. Eine Gruppenzahl von Hand geht allem vor.
 - Hoffnungsrunden rechnen wie Zwischenrunden, weitere Platzierungsrunden
-  (Kleines Finale) wie das Finale.
+  (Kleines Finale) wie das Finale. Die Runde nach der Hoffnungsrunde rechnet mit
+  direkt Qualifizierten und Aufsteigern zusammen.
 
 ## Berechnung
 

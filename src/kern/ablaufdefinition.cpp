@@ -78,6 +78,9 @@ std::deque<Bausteinbeschreibung> &katalog()
              {P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}}, P{"endrunde", Parametertyp::Zahl, 2, 99, {}},
               P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}}},
              {"endrunde", "zwischenrunde", "endrundeMoeglich", "entscheidung"}});
+        neu({kAufsteiger, Facette::Auswahl, true, "kern/formation, aufsteigerschnitte (Hoffnungsrunde)",
+             {P{"endrunde", Parametertyp::Zahl, 2, 99, {}}, P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}}},
+             {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({"rangschnitt@1", Facette::Auswahl, false, "neu (Teile aus AJS-Folgerunde)",
              {P{"zielgroesse", Parametertyp::ZahlOderText, 1, 999, {"ausPlanung"}},
               P{"gleichstand", Parametertyp::Text, 0, 0, {"geteilt", "entscheidung"}}},
@@ -695,6 +698,50 @@ private:
         }
     }
 
+    // „hoffnungsrunde“: eigene Auswahlphase mit aufsteiger@1, die nur auf diesem Weg erreicht wird.
+    void pruefeHoffnungsrunde(const Ablaufdefinition &a, const Phase &p, const std::string &P)
+    {
+        const auto fuehrtHin = [&](const std::vector<Uebergang> &l, const std::string &id) {
+            for (const Uebergang &u : l)
+                for (const Ziel &z : u.ziele)
+                    if (z.ziel == id || std::find(z.optionen.begin(), z.optionen.end(), id) != z.optionen.end())
+                        return true;
+            return false;
+        };
+        if (p.auswahl && p.auswahl->kennung == kAufsteiger) {
+            const auto von = std::count_if(a.phasen.begin(), a.phasen.end(), [&](const Phase &x) { return x.hoffnungsrunde == p.id; });
+            if (von != 1)
+                fehl(P + ".auswahl", std::string(kAufsteiger) + " nur in einer Phase, die genau eine andere als „hoffnungsrunde“ nennt");
+        }
+        if (p.hoffnungsrunde.empty())
+            return;
+        const std::string H = P + ".hoffnungsrunde";
+        if (p.typ != Phasentyp::Auswahl)
+            return fehl(H, "nur bei Typ auswahl");
+        if (p.wiederholbar)
+            fehl(H, "nicht bei „wiederholbar“: sie wird höchstens einmal eingeschoben");
+        const Phase *h = a.phase(p.hoffnungsrunde);
+        if (!h || h == &p)
+            return fehl(H, h ? "eine andere Phase erwartet" : "Phase " + q(p.hoffnungsrunde) + " gibt es im Ablauf nicht");
+        if (h->typ != Phasentyp::Auswahl || !h->auswahl || h->auswahl->kennung != kAufsteiger)
+            fehl(H, "Phase " + q(h->id) + " braucht Typ auswahl und die Auswahl " + kAufsteiger);
+        if (h->wiederholbar || !h->hoffnungsrunde.empty())
+            fehl(H, "Phase " + q(h->id) + " darf weder wiederholbar sein noch selbst eine Hoffnungsrunde nennen");
+        if (!h->kreuzvorgabe.art.empty() || !h->kreuzvorgabe.jeForm.empty())
+            fehl(H, "Phase " + q(h->id) + ": „kreuzvorgabe“ nicht zulässig, verlangt werden so viele Kreuze wie Aufsteiger");
+        for (const Uebergang &u : h->weiter)
+            for (const Ziel &z : u.ziele)
+                if (z.ziel != kZielEntscheidung && z.feld != "gewaehlte")
+                    fehl(H, "Phase " + q(h->id) + ": als Feld nur „gewaehlte“ (direkt Qualifizierte und Aufsteiger)");
+        bool sonst = fuehrtHin(a.start, h->id);
+        for (const Phase &x : a.phasen)
+            sonst = sonst || fuehrtHin(x.weiter, h->id);
+        for (const auto &folge : a.planungsfolgen)
+            sonst = sonst || std::find(folge.begin(), folge.end(), h->id) != folge.end();
+        if (sonst)
+            fehl(H, "in die Phase " + q(h->id) + " führt außerdem ein Übergang; sie wird nur auf Wunsch der Turnierleitung eingeschoben");
+    }
+
     void pruefeAblauf(std::size_t ai)
     {
         Ablaufdefinition &a = d.ablaeufe[ai];
@@ -749,6 +796,7 @@ private:
                 if (p.plaetzeAb > 0 || !p.anschliessendAn.empty())
                     fehl(P + ".plaetze", "nur bei Typ platzierung");
             }
+            pruefeHoffnungsrunde(a, p, P);
             if (p.wiederholbar && p.hoechstens <= 0 && !p.hoechstensAusRegeln)
                 fehl(P + ".hoechstens", "fehlt (Pflichtfeld bei „wiederholbar“: Zahl oder „ausRegeln“)");
             if (!p.wiederholbar && (p.hoechstens > 0 || p.hoechstensAusRegeln))
@@ -855,6 +903,9 @@ private:
                 for (int k : aus)
                     kanten[i].insert(k);
             }
+        for (std::size_t i = 0; i < n; ++i)
+            if (const int h = a.phasen[i].hoffnungsrunde.empty() ? -1 : index(a.phasen[i].hoffnungsrunde); h >= 0)
+                kanten[i].insert(h);
         // Erreichbarkeit
         std::vector<bool> erreicht(n, false);
         std::vector<int> stapel = start;

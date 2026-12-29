@@ -875,6 +875,10 @@ void RundenSeite::aktualisiereAuswertung()
     Rundenart art = x.entscheidung == Entscheidung::Zwischenrunde ? Rundenart::Zwischenrunde : Rundenart::Endrunde;
     if (x.entscheidung == Entscheidung::Turnierleitung || schnitt != static_cast<int>(x.starter.size()))
         art = schnitt <= 7 ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
+    if (!direktQualifizierte(*t, m_runde).empty()) // Hoffnungsrunde: die direkt Qualifizierten tanzen mit
+        for (const Schnittoption &o : schnittanalyse(*t, m_runde, regelnDesTurniers(*m_k.v, *t)).optionen)
+            if (o.paare == schnitt)
+                art = o.ziel == Rundenziel::Endrunde ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
     m_naechsteArt->setCurrentIndex(m_naechsteArt->findData(static_cast<int>(art)));
     m_naechste->setEnabled(schnitt > 0 && schnitt < static_cast<int>(r->startnummern.size()) + 1);
 

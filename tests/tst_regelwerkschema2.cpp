@@ -698,7 +698,7 @@ private slots:
     // Jede Basisdatei ist ohne Änderung gültig (sonst prüften die Varianten nichts).
     void basisdateienDerVariantenGueltig()
     {
-        for (const char *n : {"einzel-dtv.json", "formation-dtv.json", "mannschaft-dtv.json", "showdance-wdsf.json"}) {
+        for (const char *n : {"einzel-dtv.json", "formation-dtv.json", "mannschaft-dtv.json", "showdance-wdsf.json", "hoffnungsrunde.json"}) {
             Regelwerk r;
             QString f;
             QVERIFY2(lade(lies(kSchema2 + u'/' + QLatin1String(n)), r, &f), qPrintable(f));

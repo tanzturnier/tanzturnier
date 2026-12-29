@@ -361,6 +361,19 @@ Auswahl mehrheitAuswahl(const Auswahllage &l)
     return w;
 }
 
+// Hoffnungsrunde (aufsteiger@1, kern/formation.h): `paare` zählt die Aufsteiger; das Feld der
+// nächsten Runde sind sie und die direkt Qualifizierten der Runde davor.
+Auswahl aufsteigerAuswahl(const Auswahllage &l)
+{
+    Auswahl w = mehrheitAuswahl(l);
+    if (w.gewaehlte.empty())
+        return w;
+    const std::vector<int> direkt = direktQualifizierte(*l.turnier, l.runde);
+    w.gewaehlte.insert(w.gewaehlte.end(), direkt.begin(), direkt.end());
+    std::sort(w.gewaehlte.begin(), w.gewaehlte.end());
+    return w;
+}
+
 // Teiler mit Gleichstand (kreuzschnitt@1, kern/formation.h). Mit 7 nach der
 // Vorrunde ist die Endrunde erlaubt, nicht vorgeschrieben (I 60.5.3): Ausgang
 // „endrundeMoeglich“, der Ablauf fragt die Turnierleitung.
@@ -422,7 +435,7 @@ std::deque<Planungsbaustein> &planungen()
 std::deque<Auswahlbaustein> &auswahlen()
 {
     static std::deque<Auswahlbaustein> l{{"einzel-tso-schnitt@1", einzelSchnitt}, {kKreuzmehrheit, mehrheitAuswahl},
-                                         {kKreuzschnitt, kreuzschnittAuswahl},
+                                         {kKreuzschnitt, kreuzschnittAuswahl}, {kAufsteiger, aufsteigerAuswahl},
                                          {kPunkteschnitt, punkteschnittAuswahl}, {"entscheidung@1", entscheidungAuswahl}};
     return l;
 }
@@ -533,6 +546,8 @@ void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const
             g.push_back(P + ".startfolge: " + p.startfolge->kennung + nach);
         if (p.mindestStarter > 0)
             g.push_back(P + ".mindestStarter:" + nach);
+        if (!p.hoffnungsrunde.empty())
+            g.push_back(P + ".hoffnungsrunde:" + nach);
         for (const Phase *v : phasenvarianten(p)) {
             if (!platz && (!v->auswahl || v->auswahl->kennung != "einzel-tso-schnitt@1"))
                 g.push_back(P + ".auswahl: andere als einzel-tso-schnitt@1" + nach);
@@ -638,6 +653,12 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
         if (p.typ == Phasentyp::Auswahl && p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt)
             && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle"))
             g.push_back(P + ".kreuzvorgabe: " + p.auswahl->kennung + " ohne Vorgabe der Art „anteil“, „fest“ oder „stufen“" + kann);
+        // Hoffnungsrunde: Feld und Schnitte rechnet kern/formation nur aus Kreuzen.
+        const bool aufsteiger = p.auswahl && p.auswahl->kennung == kAufsteiger;
+        if (!p.hoffnungsrunde.empty() && (!p.auswahl || (p.auswahl->kennung != kKreuzmehrheit && p.auswahl->kennung != kKreuzschnitt)))
+            g.push_back(P + ".hoffnungsrunde: nach dieser Auswahl" + kann + " (nur " + kKreuzmehrheit + " und " + kKreuzschnitt + ")");
+        if (const Wertungsschema *hw = d.wertung(p.wertung); hw && (aufsteiger || !p.hoffnungsrunde.empty()) && hw->erfassung != "kreuze")
+            g.push_back(P + ".wertung: eine Hoffnungsrunde ohne Kreuze" + kann);
         if (p.hoechstensStarter > 0)
             g.push_back(P + ": hoechstensStarter" + kann);
         if (p.mindestStarter > 0 && p.typ != Phasentyp::Platzierung)
@@ -1040,7 +1061,7 @@ bool stelleRundeAufWertungUm(Turnier &t, int ri, const std::string &wertung, con
         return true;
     setzeRundenangaben(r, t, regeln, wertung);
     if (const Phase *p = b.ablauf->phase(r.phase); p && p->typ == Phasentyp::Auswahl && !ajs) {
-        const int teiler = ri > 0 ? t.runden[static_cast<std::size_t>(ri) - 1].zuQualifizieren : 0;
+        const int teiler = verlangteStarter(t, ri - 1);
         const int n = static_cast<int>(r.startnummern.size());
         const int k = kreuzvorgabeDerPhase(phaseMitWertung(*p, *b.daten, r), n, t.turnierform, teiler);
         r.zuQualifizieren = k > 0 ? k : std::max(1, n / 2);
@@ -1388,6 +1409,18 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         }
         const Beispielrunde &nb = b.runden[ri + 1];
         const std::vector<int> &naechste = nb.starter.empty() ? b.starter : nb.starter;
+        // Hoffnungsrunde: Wie viele direkt weiterkommen und wie viele aufsteigen, steht in den folgenden Feldern.
+        if (const Phase *p = bezug.ablauf->phase(phase); p && !p->hoffnungsrunde.empty() && p->hoffnungsrunde == nb.phase) {
+            const std::vector<int> aktiv = aktiveStarter(t, rd);
+            const std::vector<int> danach = ri + 2 < b.runden.size() ? b.runden[ri + 2].starter : std::vector<int>{};
+            const auto auf = std::count_if(naechste.begin(), naechste.end(), [&](int n) { return std::find(danach.begin(), danach.end(), n) != danach.end(); });
+            if (!legeHoffnungsrundeAn(t, static_cast<int>(ri), static_cast<int>(aktiv.size()) - static_cast<int>(naechste.size()),
+                                      std::max(1, static_cast<int>(auf)), regeln, &f)) {
+                abw(B + ".runden[" + std::to_string(ri + 1) + "]", "Runde abgelehnt: " + f);
+                return;
+            }
+            continue;
+        }
         int anzahl = 0;
         for (int n : naechste)
             anzahl += std::find(rd.startnummern.begin(), rd.startnummern.end(), n) != rd.startnummern.end();

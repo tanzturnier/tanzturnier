@@ -517,6 +517,8 @@ struct Bau {
             const std::string baustein = ph.auswahl ? ph.auswahl->kennung : std::string();
             for (std::size_t u = 0; u < ph.weiter.size(); ++u)
                 uebergang(von, ph.weiter[u], baustein, ph.id, u, phasenEntscheidungen[i]);
+            if (const auto h = phasenknoten.find(ph.hoffnungsrunde); !ph.hoffnungsrunde.empty() && h != phasenknoten.end())
+                kante(von, h->second, {tx.t("nach Wahl"), tx.f("Feld: %1", {feldText(tx, "uebrige")})}, "uebrige", true, false);
             if (ph.typ == Phasentyp::Platzierung)
                 kante(von, ende, {}, {}, false, false);
         }
@@ -1095,6 +1097,8 @@ std::vector<Ablaufuebersicht> ablaufuebersicht(const Regelwerk &r)
                             if (std::find(f.ziele.begin(), f.ziele.end(), o) == f.ziele.end())
                                 f.ziele.push_back(o);
                     }
+                if (!p.hoffnungsrunde.empty()) // freiwillig eingeschoben
+                    u.danach.push_back({{}, {name(p.hoffnungsrunde)}, "turnierleiter"});
                 x.runden.push_back(std::move(u));
             }
         }

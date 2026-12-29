@@ -511,7 +511,7 @@ Kreuzauswertung werteKreuzrunde(const Turnier &t, int ri, const Regelwerk &regel
     a.teiler = r.zuQualifizieren;
     a.lage.paareDerVorrunde = static_cast<int>(t.runden.front().startnummern.size());
     for (int i = 0; i <= ri; ++i)
-        if (t.runden[static_cast<std::size_t>(i)].art == Rundenart::Zwischenrunde)
+        if (const Runde &x = t.runden[static_cast<std::size_t>(i)]; x.art == Rundenart::Zwischenrunde && x.direktWeiter.empty())
             ++a.lage.getanzteZwischenrunden;
     a.ergebnis = vorrundenergebnis(t, ri);
     a.naechste = bestimmeNaechsteRunde(a.ergebnis, r.zuQualifizieren, a.lage, regeln);
@@ -711,6 +711,8 @@ std::vector<int> weitergekommene(const Turnier &t, int ri)
     std::vector<int> n;
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return n;
+    if (folgtHoffnungsrunde(t, ri))
+        return feldDerGewaehlten(t, ri);
     std::vector<int> spaeter;
     for (int j = ri + 1; j < static_cast<int>(t.runden.size()); ++j) {
         const Runde &r = t.runden[static_cast<std::size_t>(j)];
@@ -731,12 +733,36 @@ int rundeDerGewaehlten(const Turnier &t, int ri)
     const int n = static_cast<int>(t.runden.size());
     if (ri < 0 || ri + 1 >= n)
         return -1;
+    if (folgtHoffnungsrunde(t, ri))
+        return ri + 2 < n ? ri + 2 : -1;
     for (int j = ri + 1; j < n && feldquelle(t, j) == ri; ++j) {
         const Feldherkunft &f = t.runden[static_cast<std::size_t>(j)].feldAus;
         if (f.runde < 0 || f.liste != Feldliste::Uebrige)
             return j;
     }
     return ri + 1;
+}
+
+std::vector<int> feldDerGewaehlten(const Turnier &t, int ri)
+{
+    const int folge = rundeDerGewaehlten(t, ri);
+    if (folgtHoffnungsrunde(t, ri)) {
+        std::vector<int> n = direktQualifizierte(t, ri + 1);
+        std::sort(n.begin(), n.end());
+        return n;
+    }
+    if (folge < 0)
+        return {};
+    std::vector<int> n = t.runden[static_cast<std::size_t>(folge)].startnummern;
+    const std::vector<int> &direkt = t.runden[static_cast<std::size_t>(ri)].direktWeiter;
+    std::erase_if(n, [&](int nr) { return std::find(direkt.begin(), direkt.end(), nr) != direkt.end(); });
+    return n;
+}
+
+std::string zielDerGewaehlten(const Turnier &t, int ri, bool dativ)
+{
+    const int folge = rundeDerGewaehlten(t, ri);
+    return rundeMitArtikel(folge >= 0 ? rundenName(t, folge) : satz("nächste Runde"), dativ);
 }
 
 std::string rundeMitArtikel(const std::string &name, bool dativ)
@@ -753,13 +779,58 @@ std::vector<int> nummernSpaetererRunden(const Turnier &t, int ri)
     std::vector<int> n;
     for (std::size_t j = static_cast<std::size_t>(std::max(ri + 1, 0)); j < t.runden.size(); ++j)
         n.insert(n.end(), t.runden[j].startnummern.begin(), t.runden[j].startnummern.end());
+    // Während der Hoffnungsrunde: Die direkt Qualifizierten stehen noch in keiner Runde, sind aber weiter.
+    const std::vector<int> direkt = direktQualifizierte(t, static_cast<int>(t.runden.size()) - 1);
+    n.insert(n.end(), direkt.begin(), direkt.end());
     std::sort(n.begin(), n.end());
     n.erase(std::unique(n.begin(), n.end()), n.end());
     return n;
 }
 
+bool folgtHoffnungsrunde(const Turnier &t, int ri)
+{
+    return ri >= 0 && ri + 1 < static_cast<int>(t.runden.size()) && !t.runden[static_cast<std::size_t>(ri) + 1].direktWeiter.empty();
+}
+
+std::vector<int> direktQualifizierte(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return {};
+    std::vector<int> n = t.runden[static_cast<std::size_t>(ri)].direktWeiter;
+    if (n.empty())
+        return n;
+    const std::vector<int> dq = disqualifizierteBis(t, ri);
+    std::erase_if(n, [&](int nr) { return std::binary_search(dq.begin(), dq.end(), nr); });
+    return n;
+}
+
+bool mehrAlsVerlangt(const Turnier &t, int ri)
+{
+    if (ri < 1 || ri >= static_cast<int>(t.runden.size()) || folgtHoffnungsrunde(t, ri - 1))
+        return false; // das Feld der Hoffnungsrunde sind die Übrigen
+    const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
+    if (!istAuswahlrunde(vorher) || vorher.zuQualifizieren <= 0)
+        return false;
+    const std::vector<int> &feld = t.runden[static_cast<std::size_t>(ri)].startnummern;
+    const auto n = std::count_if(feld.begin(), feld.end(), [&](int nr) {
+        return std::find(vorher.direktWeiter.begin(), vorher.direktWeiter.end(), nr) == vorher.direktWeiter.end();
+    });
+    return static_cast<int>(n) > vorher.zuQualifizieren;
+}
+
+int verlangteStarter(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return 0;
+    return t.runden[static_cast<std::size_t>(ri)].zuQualifizieren + static_cast<int>(direktQualifizierte(t, ri).size());
+}
+
+int mindestschnitt(const Runde &r) { return r.direktWeiter.empty() ? 2 : 1; }
+
 bool istHoffnungsrunde(const Turnier &t, int ri)
 {
+    if (ri >= 1 && folgtHoffnungsrunde(t, ri - 1))
+        return true;
     if (ri < 1 || ri + 1 >= static_cast<int>(t.runden.size()))
         return false;
     const Runde &vor = t.runden[static_cast<std::size_t>(ri) - 1];

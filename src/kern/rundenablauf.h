@@ -244,8 +244,23 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int runde
 // Hoffnungsrunde (Redance, z. B. aus einem Import): eine Kreuzrunde nach
 // einer Kreuzrunde, die nur Paare der Runde davor tanzen und an der deren
 // Qualifizierte vorbeigehen (sie stehen erst in der Runde danach wieder).
-// Erkannt aus den Starterfeldern, kein eigener Rundenart-Wert.
+// Im Ablauf angelegt nennt sie die direkt Qualifizierten (Runde::direktWeiter);
+// sonst erkannt aus den Starterfeldern. Kein eigener Rundenart-Wert.
 bool istHoffnungsrunde(const Turnier &t, int rundenIndex);
+// Folgt auf die Runde eine im Ablauf angelegte Hoffnungsrunde?
+bool folgtHoffnungsrunde(const Turnier &t, int rundenIndex);
+// Direkt Qualifizierte der angelegten Hoffnungsrunde ohne die bis dahin
+// Disqualifizierten; leer bei jeder anderen Runde.
+std::vector<int> direktQualifizierte(const Turnier &t, int hoffnungsrunde);
+// Lag in der Runde davor Gleichstand am Teiler, tanzen hier also mehr als dort
+// verlangt? Nach einer Hoffnungsrunde ohne die direkt Qualifizierten gezählt.
+bool mehrAlsVerlangt(const Turnier &t, int rundenIndex);
+// Starter, die nach der Runde verlangt sind (Teiler); nach einer Hoffnungsrunde
+// die direkt Qualifizierten und die verlangten Aufsteiger. 0 = keine Runde.
+int verlangteStarter(const Turnier &t, int rundenIndex);
+// Kleinste Zahl für `Runde::schnitt`: 2, in einer angelegten Hoffnungsrunde 1
+// (die direkt Qualifizierten kommen dazu).
+int mindestschnitt(const Runde &r);
 
 // Fehlen in den Folgerunden der Kreuzrunde bisher die Besten? Dann ist erst
 // die Hoffnungsrunde (oder das Kleine Finale) angelegt, und „qualifiziert“ und
@@ -265,11 +280,20 @@ std::vector<int> nummernSpaetererRunden(const Turnier &t, int rundenIndex);
 // späteren Runde, die nicht aus den Übrigen dieser Runde gespeist wird
 // (Runde::feldAus, Schritt 3: Kleines Finale, Platzierungsrunde). Ohne
 // Feldherkunft gleich „Starter der Runde, die in einer späteren Runde stehen“.
+// Folgt eine angelegte Hoffnungsrunde: nur die direkt Qualifizierten.
 std::vector<int> weitergekommene(const Turnier &t, int rundenIndex);
 // Runde, in der die Gewählten dieser Runde weitertanzen: sonst die nächste, nach
 // einer Auswahl für zwei Finals das Große (das Kleine wird davor getanzt).
+// Die direkt Qualifizierten tanzen erst nach der Hoffnungsrunde weiter.
 // -1, solange keine Folgerunde angelegt ist.
 int rundeDerGewaehlten(const Turnier &t, int rundenIndex);
+// Startnummern, die nach der Runde weitertanzen: das Feld von rundeDerGewaehlten,
+// vor einer angelegten Hoffnungsrunde die direkt Qualifizierten (auch solange
+// deren nächste Runde noch fehlt), nach ihr nur die Aufsteiger.
+std::vector<int> feldDerGewaehlten(const Turnier &t, int rundenIndex);
+// Name dieser Runde im Satz („die 1. Zwischenrunde“); „die nächste Runde“,
+// solange sie nach einer Hoffnungsrunde noch nicht angelegt ist.
+std::string zielDerGewaehlten(const Turnier &t, int rundenIndex, bool dativ = false);
 // Rundenname im Satz (1. und 4. Fall): „die Endrunde“, „das Große Finale“, „das Halbfinale“;
 // `dativ`: „der Endrunde“, „dem Großen Finale“.
 std::string rundeMitArtikel(const std::string &name, bool dativ = false);

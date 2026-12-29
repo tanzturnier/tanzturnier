@@ -6830,6 +6830,106 @@ Chairperson’s password:</translation>
         <source>%1 (und %2 weitere Stellen)</source>
         <translation>%1 (and %2 more)</translation>
     </message>
+    <message>
+        <source>Direkt qualifiziert für %1</source>
+        <translation>Qualified directly for %1</translation>
+    </message>
+    <message>
+        <source> · dazu %1 direkt qualifiziert</source>
+        <translation> · plus %1 qualified directly</translation>
+    </message>
+    <message>
+        <source>In der Hoffnungsrunde</source>
+        <translation>In the re-dance</translation>
+    </message>
+    <message>
+        <source>nächste Runde</source>
+        <translation>next round</translation>
+    </message>
+    <message>
+        <source>%1 direkt weiter, %2 in der Hoffnungsrunde</source>
+        <translation>%1 advance directly, %2 in the re-dance</translation>
+    </message>
+    <message>
+        <source>%1 Aufsteiger, dazu %2 direkt Qualifizierte</source>
+        <translation>%1 from the re-dance, plus %2 qualified directly</translation>
+    </message>
+    <message>
+        <source>%1: %2 direkt weiter, %3 in der Hoffnungsrunde, %4 davon kommen weiter.</source>
+        <translation>%1: %2 advance directly, %3 in the re-dance, %4 of them advance.</translation>
+    </message>
+    <message>
+        <source>%1: Hoffnungsrunde zurückgenommen.</source>
+        <translation>%1: re-dance withdrawn.</translation>
+    </message>
+    <message>
+        <source>%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4.</source>
+        <translation>%1: %2 from the re-dance advance with %3 qualified directly to %4.</translation>
+    </message>
+    <message>
+        <source>%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4 – %5</source>
+        <translation>%1: %2 from the re-dance advance with %3 qualified directly to %4 – %5</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde ist eine Hoffnungsrunde angelegt. Erst zurücknehmen, dann ohne sie weiter.</source>
+        <translation>A re-dance has been created after this round. Withdraw it first, then continue without it.</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde sieht das Regelwerk keine Hoffnungsrunde vor.</source>
+        <translation>The rules do not provide for a re-dance after this round.</translation>
+    </message>
+    <message>
+        <source>Mindestens zwei Paare kommen direkt weiter.</source>
+        <translation>At least two couples advance directly.</translation>
+    </message>
+    <message>
+        <source>Für die Hoffnungsrunde müssen mindestens zwei Paare übrig bleiben.</source>
+        <translation>At least two couples must remain for the re-dance.</translation>
+    </message>
+    <message>
+        <source>Aus der Hoffnungsrunde mit %1 Paaren können 1 bis %2 aufsteigen.</source>
+        <translation>From the re-dance with %1 couples, 1 to %2 can advance.</translation>
+    </message>
+    <message>
+        <source>Die Zahl der Aufsteiger ist nicht gewählt.</source>
+        <translation>The number advancing from the re-dance has not been chosen.</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit am Schnitt der Hoffnungsrunde.</source>
+        <translation>Tie at the cut of the re-dance.</translation>
+    </message>
+    <message>
+        <source>Direkt weiter; alle übrigen tanzen die Hoffnungsrunde.</source>
+        <translation>Advance directly; all others dance the re-dance.</translation>
+    </message>
+    <message>
+        <source>Abweichend von den festgelegten %1 Aufsteigern: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Different from the %1 set to advance: decision of the competition management with a reason.</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Schnitt: %1 statt %2 Aufsteiger, mit den %3 direkt Qualifizierten %4 in der nächsten Runde.</source>
+        <translation>Tie at the cut: %1 instead of %2 advance, with the %3 qualified directly %4 in the next round.</translation>
+    </message>
+    <message>
+        <source>Nach Ausfällen sind nur %1 übrig: Alle steigen auf, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.</source>
+        <translation>After withdrawals only %1 remain: all of them advance, with the %2 qualified directly %3 in the next round.</translation>
+    </message>
+    <message>
+        <source>%1 Aufsteiger, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.</source>
+        <translation>%1 advance, with the %2 qualified directly %3 in the next round.</translation>
+    </message>
+    <message>
+        <source>.direktWeiter: nur an einer Hoffnungsrunde, mit mindestens einer Startnummer</source>
+        <translation>.direktWeiter: only for a re-dance, with at least one start number</translation>
+    </message>
+    <message>
+        <source>.direktWeiter: keine oder doppelte Startnummer (%1)</source>
+        <translation>.direktWeiter: invalid or duplicate start number (%1)</translation>
+    </message>
+    <message>
+        <source>.direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst</source>
+        <translation>.direktWeiter: start number %1 dances the re-dance itself</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7338,6 +7438,65 @@ Reason for the competition report:</translation>
     <message>
         <source> (importiert)</source>
         <translation> (imported)</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde</source>
+        <translation>Re-dance</translation>
+    </message>
+    <message>
+        <source>Wer nicht direkt weiterkommt, tanzt die Hoffnungsrunde. Die Besten daraus kommen zu den direkt Qualifizierten in die nächste Runde.</source>
+        <translation>Couples who do not advance directly dance the re-dance. The best of them join those qualified directly in the next round.</translation>
+    </message>
+    <message>
+        <source>bitte wählen</source>
+        <translation>please choose</translation>
+    </message>
+    <message>
+        <source>%1 Paare (ab %2 Kreuzen)</source>
+        <translation>%1 couples (from %2 marks)</translation>
+    </message>
+    <message>
+        <source>Direkt weiter</source>
+        <translation>Advance directly</translation>
+    </message>
+    <message>
+        <source>Aus der Hoffnungsrunde weiter</source>
+        <translation>Advance from the re-dance</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde anlegen</source>
+        <translation>Create re-dance</translation>
+    </message>
+    <message>
+        <source>Keine Hoffnungsrunde möglich: Es gibt keinen Schnitt ohne Kreuzgleichheit, der mindestens zwei Paare direkt weiterbringt und mindestens zwei übrig lässt.</source>
+        <translation>No re-dance possible: there is no cut without a tie on marks that lets at least two couples advance directly and leaves at least two.</translation>
+    </message>
+    <message>
+        <source>Zur Wahl stehen nur Zahlen, die keine Paare mit gleich vielen Kreuzen trennen.</source>
+        <translation>Only numbers that do not separate couples with equal marks are available.</translation>
+    </message>
+    <message>
+        <source>%1 Paare tanzen die Hoffnungsrunde.</source>
+        <translation>%1 couples dance the re-dance.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Jeder Wertungsrichter gibt je Tanz %1 Kreuze.</source>
+        <translation>
+            <numerusform>Each adjudicator gives %1 mark per dance.</numerusform>
+            <numerusform>Each adjudicator gives %1 marks per dance.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Danach: Endrunde mit %1 Paaren.</source>
+        <translation>Then: final with %1 couples.</translation>
+    </message>
+    <message>
+        <source>Danach: Zwischenrunde mit %1 Paaren.</source>
+        <translation>Then: intermediate round with %1 couples.</translation>
+    </message>
+    <message>
+        <source>Bei Kreuzgleichheit in der Hoffnungsrunde können es mehr werden.</source>
+        <translation>A tie on marks in the re-dance can increase this number.</translation>
     </message>
 </context>
 <context>
@@ -8980,6 +9139,14 @@ Reason for the competition report:</translation>
     <message>
         <source>Kategorie %1</source>
         <translation>Category %1</translation>
+    </message>
+    <message>
+        <source>Direkt qualifiziert für %1</source>
+        <translation>Qualified directly for %1</translation>
+    </message>
+    <message>
+        <source>die nächste Runde</source>
+        <translation>the next round</translation>
     </message>
 </context>
 <context>
@@ -11463,6 +11630,42 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: bitte vergleichen, zu ändern unter „Solotänze …“.</source>
         <translation>Preset are the solo dances for %1. The WDSF sets them anew every year: please compare; change them under “Solo dances …”.</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde …</source>
+        <translation>Re-dance …</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde zurücknehmen …</source>
+        <translation>Withdraw re-dance …</translation>
+    </message>
+    <message>
+        <source>%1 direkt weiter, %2 in der Hoffnungsrunde</source>
+        <translation>%1 advance directly, %2 in the re-dance</translation>
+    </message>
+    <message>
+        <source>%1 Aufsteiger + %2 direkt = %3 → %4 (%5)</source>
+        <translation>%1 from re-dance + %2 direct = %3 → %4 (%5)</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde ändern …</source>
+        <translation>Change re-dance …</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde</source>
+        <translation>Re-dance</translation>
+    </message>
+    <message>
+        <source>Mit diesen Zahlen wird die Hoffnungsrunde neu angelegt.</source>
+        <translation>The re-dance is created again with these numbers.</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde zurücknehmen</source>
+        <translation>Withdraw re-dance</translation>
+    </message>
+    <message>
+        <source>Die Hoffnungsrunde wird gelöscht, mit allen Runden danach. Die Kreuze dieser Runde bleiben.</source>
+        <translation>The re-dance is deleted, along with all rounds after it. The marks of this round are kept.</translation>
     </message>
 </context>
 <context>
@@ -29044,22 +29247,6 @@ It applies to all overlays while this competition is selected above.</translatio
         <translation>Suggestion: %1</translation>
     </message>
     <message>
-        <source>Gleich geht es los</source>
-        <translation>Starting soon</translation>
-    </message>
-    <message>
-        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
-        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
-    </message>
-    <message>
-        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
-        <translation>the running competition does not use the guided workflow</translation>
-    </message>
-    <message>
-        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
-        <translation>no competition is running and nothing further is in the timetable</translation>
-    </message>
-    <message>
         <source>Die Automatik läuft. Eine Einblendung von Hand oder „Ausblenden“ beendet sie.</source>
         <translation>Automatic mode is running. Sending a graphic by hand or “Hide” ends it.</translation>
     </message>
@@ -29090,16 +29277,32 @@ nach dem Abschluss nennt. Der Saal soll es zuerst erfahren.</source>
 or the result after closing. The audience in the hall should hear it first.</translation>
     </message>
     <message>
-        <source>der Ablauf steht auf einer früheren Runde</source>
-        <translation>the workflow is at an earlier round</translation>
-    </message>
-    <message>
         <source>Entscheidungen nach</source>
         <translation>Decisions after</translation>
     </message>
     <message>
         <source>Die Automatik ist aus, weil von Hand gesendet oder ausgeblendet wurde.</source>
         <translation>Automatic mode is off because a graphic was sent or hidden by hand.</translation>
+    </message>
+    <message>
+        <source>Gleich geht es los</source>
+        <translation>Starting soon</translation>
+    </message>
+    <message>
+        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
+        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
+    </message>
+    <message>
+        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
+        <translation>the running competition does not use the guided workflow</translation>
+    </message>
+    <message>
+        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
+        <translation>no competition is running and nothing further is in the timetable</translation>
+    </message>
+    <message>
+        <source>der Ablauf steht auf einer früheren Runde</source>
+        <translation>the workflow is at an earlier round</translation>
     </message>
 </context>
 <context>
