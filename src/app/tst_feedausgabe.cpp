@@ -1,6 +1,7 @@
 // Ergebnisdaten schreiben (src/app/feedausgabe.*, feeddialog.*): Zähler über einen
 // Neustart, Zähler nicht speicherbar, Kopie, belegter Ordner, Trennung der Zugänge.
 #include "feeddialog.h"
+#include "fenstergroesse.h"
 
 #include <QCheckBox>
 #include <QDir>
@@ -49,6 +50,7 @@ class TstFeedausgabe : public QObject {
 private slots:
     void initTestCase()
     {
+        richteFenstergroesseEin();
         QStandardPaths::setTestModeEnabled(true);
         QCoreApplication::setOrganizationName(QStringLiteral("tst-feedausgabe-%1").arg(QCoreApplication::applicationPid()));
         QCoreApplication::setApplicationName(QStringLiteral("tst"));
@@ -137,6 +139,21 @@ private slots:
         QVERIFY(f.andereDatei() && !f.ausloesen());
         f.aenderung();
         QVERIFY(f.untaetig());
+    }
+
+    // Erscheint die Fehlermeldung, bleibt die Warnung zur Regie ganz lesbar.
+    void dialogWaechstMitDerMeldung()
+    {
+        const Veranstaltung v = veranstaltung();
+        FeedAusgabe a(v, FeedZugang::Oeffentlich), b(v, FeedZugang::Regie);
+        FeedDialog d(v, QString(), a, b);
+        d.show();
+        d.setzeEingaben(FeedZugang::Oeffentlich, true, QDir::tempPath() + QStringLiteral("/daten"));
+        d.setzeEingaben(FeedZugang::Regie, true, QDir::tempPath() + QStringLiteral("/daten/regie"));
+        d.accept();
+        QTRY_VERIFY(d.meldung()->isVisible());
+        for (const QLabel *l : d.findChildren<QLabel *>())
+            QTRY_VERIFY2(l->height() >= l->heightForWidth(l->width()), qPrintable(l->text()));
     }
 
     void dialogTrenntDieZugaenge()
