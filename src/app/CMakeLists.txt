@@ -202,7 +202,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videoeditor.cpp
     videoeditorprobe.cpp
     videosignalzeile.h
+    videotasten.h
     videosignalzeile.cpp
+    videotasten.cpp
     wachhalten.h
     wachhalten.cpp
     videobrowser.h

@@ -12,6 +12,7 @@
 #include "videofernsteuerung.h"
 #include "videogpu.h"
 #include "videosignalzeile.h"
+#include "videotasten.h"
 #include "wachhalten.h"
 
 #include "kern/formation.h"
@@ -91,6 +92,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <tuple>
 #include <utility>
 
 namespace tz {
@@ -152,16 +154,6 @@ int datenInt(const QComboBox *box, int ersatz)
 {
     const QVariant d = box->currentData();
     return d.isValid() ? d.toInt() : ersatz;
-}
-
-// Einblendungen in der Reihenfolge der Knöpfe.
-QList<Videobild> knopfbilder()
-{
-    return {Videobild::Tanz,          Videobild::Paar,     Videobild::Offizieller,  Videobild::Einteilung,
-            Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis, Videobild::Wertung,
-            Videobild::Siegerehrung,  Videobild::Pause,    Videobild::Infotext, Videobild::Uhr,
-            Videobild::Eroeffnung,    Videobild::Wertungsgericht, Videobild::Zwischenstand, Videobild::Podest,
-            Videobild::Zeitplan,      Videobild::AlsNaechstes,    Videobild::KissAndCry,    Videobild::Tanzpunkte};
 }
 
 } // namespace
@@ -510,22 +502,25 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     form->addRow(tr("Infotext &2:"), m_text2);
     links->addLayout(form);
 
-    auto *knoepfe = new QGroupBox(tr("Einblendung in die Vorschau legen"));
-    auto *raster = new QGridLayout(knoepfe);
+    m_vorschauAn = QSettings().value(QStringLiteral("video/vorschaumodus"), false).toBool();
+    auto *knoepfe = new QGroupBox;
+    m_knopfkasten = knoepfe;
+    auto *knopfspalte = new QVBoxLayout(knoepfe);
+    auto *raster = new QGridLayout;
     m_bilder = new QButtonGroup(this);
     m_bilder->setExclusive(false); // höchstens eine gewählt, aber abwählbar
     [[maybe_unused]] QFont fett = font();
     fett.setBold(true);
     fett.setPointSizeF(fett.pointSizeF() * 1.15);
-    const QList<Videobild> bilder = knopfbilder();
+    const QList<Videobild> bilder = videoknopfbilder();
     for (qsizetype i = 0; i < bilder.size(); ++i) {
         auto *k = new QPushButton(videobildName(bilder.at(i)));
         k->setCheckable(true);
-        // F1 bis F12, die übrigen mit Umschalt.
-        const QKeySequence taste = i < 12 ? QKeySequence(static_cast<int>(Qt::Key_F1 + i))
-                                          : QKeySequence(Qt::SHIFT | static_cast<Qt::Key>(Qt::Key_F1 + i - 12));
-        connect(new QShortcut(taste, this), &QShortcut::activated, this, [this, b = bilder.at(i)] { waehle(b); });
-        k->setToolTip(tr("In die Vorschau legen (%1)").arg(taste.toString(QKeySequence::NativeText)));
+        k->setAccessibleName(videobildName(bilder.at(i)));
+        auto *taste = new QShortcut(this);
+        taste->setAutoRepeat(false); // gehalten ginge die Einblendung an und aus
+        connect(taste, &QShortcut::activated, this, [this, b = bilder.at(i)] { druecke(b); });
+        m_tasten.insert(static_cast<int>(bilder.at(i)), taste);
 #ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
         k->setMinimumHeight(40);
         k->setFont(fett);
@@ -533,6 +528,29 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         m_bilder->addButton(k, static_cast<int>(bilder.at(i)));
         raster->addWidget(k, static_cast<int>(i / 3), static_cast<int>(i % 3));
     }
+    {
+        const Videotasten tasten = ladeVideotasten();
+        for (auto it = tasten.begin(); it != tasten.end(); ++it)
+            m_tasten.value(static_cast<int>(it.key()))->setKey(it.value());
+    }
+    auto *modus = new QCheckBox(tr("&Vorschau-Modus"));
+    modus->setObjectName(QStringLiteral("videovorschaumodus"));
+    modus->setToolTip(tr("Mit Haken legen Knöpfe und Tasten eine Einblendung erst in die Vorschau, „Auf Sendung“ zeigt sie.\n"
+                         "Ohne Haken blenden sie direkt ein und beim zweiten Druck wieder aus."));
+    modus->setChecked(m_vorschauAn);
+    connect(modus, &QCheckBox::toggled, this, [this](bool an) {
+        QSettings().setValue(QStringLiteral("video/vorschaumodus"), an);
+        setzeVorschaumodus(an);
+    });
+    auto *tastenwahl = new QPushButton(tr("Tasten&kürzel …"));
+    tastenwahl->setToolTip(tr("Eigene Tasten für die Einblendungen festlegen"));
+    connect(tastenwahl, &QPushButton::clicked, this, [this] { waehleTasten(); });
+    auto *moduszeile = new QHBoxLayout;
+    moduszeile->addWidget(modus);
+    moduszeile->addStretch(1);
+    moduszeile->addWidget(tastenwahl);
+    knopfspalte->addLayout(moduszeile);
+    knopfspalte->addLayout(raster);
     links->addWidget(knoepfe);
     links->addStretch(1);
     m_linkeSpalte = linkeSpalte;
@@ -542,6 +560,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     // --- rechts: Vorschau und Sendung, Hinweis, Hintergrund, Ausgabe ---
     auto *rechts = new QVBoxLayout;
     auto *monitore = new QGridLayout;
+    m_monitore = monitore;
     auto monitor = [monitore](int spalte, QLabel *titel, VideoAusgabe *bild, QPushButton *k) {
         QFont f = titel->font();
         f.setBold(true);
@@ -559,9 +578,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
 #endif
         monitore->addWidget(titel, 0, spalte);
         monitore->addWidget(kasten, 1, spalte);
-        monitore->addWidget(k, 2, spalte);
+        auto *zeile = new QHBoxLayout;
+        zeile->addWidget(k, 1);
+        monitore->addLayout(zeile, 2, spalte);
         monitore->setColumnStretch(spalte, 1);
-        return kasten;
+        return std::pair(kasten, zeile);
     };
     m_vorschau = new VideoAusgabe;
     m_vorschau->setzeHilfslinien(QSettings().value(QStringLiteral("video/hilfslinien"), false).toBool());
@@ -569,19 +590,21 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_sendung->setzeBewegt(true); // die Vorschau zeigt gleich das fertige Bild
     m_sendetitel = new QLabel;
     m_sendetitel->setObjectName(QStringLiteral("videosendetitel"));
-    m_senden = new QPushButton(tr("Auf Sendung"));
-    m_senden->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
-    m_senden->setToolTip(tr("Vorschau in die Ausgabe übernehmen (%1)")
-                             .arg(m_senden->shortcut().toString(QKeySequence::NativeText)));
+    m_senden = new QPushButton;
+    m_senden->setObjectName(QStringLiteral("videosenden"));
     m_weg = new QPushButton(tr("Ausblenden"));
     m_weg->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Return));
     m_weg->setToolTip(tr("Einblendung aus der Ausgabe nehmen, nur der Hintergrund bleibt (%1)")
                           .arg(m_weg->shortcut().toString(QKeySequence::NativeText)));
-    monitor(0, new QLabel(tr("Vorschau")), m_vorschau, m_senden);
-    m_sendekasten = monitor(1, m_sendetitel, m_sendung, m_weg);
+    auto *vorschautitel = new QLabel(tr("Vorschau"));
+    const auto [vorschaukasten, vorschauzeile] = monitor(0, vorschautitel, m_vorschau, m_senden);
+    m_vorschauzeile = vorschauzeile;
+    m_nurVorschau = {vorschautitel, vorschaukasten};
+    std::tie(m_sendekasten, m_sendezeile) = monitor(1, m_sendetitel, m_sendung, m_weg);
     monitore->setRowStretch(1, 1);
     rechts->addLayout(monitore, 1);
-    m_vorschau->setFocusPolicy(Qt::ClickFocus); // hierhin geht der Tastenfokus nach jeder Auswahl
+    for (VideoAusgabe *a : {m_vorschau, m_sendung})
+        a->setFocusPolicy(Qt::ClickFocus); // hierhin geht der Tastenfokus nach jeder Auswahl
     // Feste Höhe: Ein neuer Hinweis darf die Knöpfe nicht unter dem Mauszeiger verschieben.
     m_hinweis = new QLabel;
     m_hinweis->setObjectName(QStringLiteral("videohinweis"));
@@ -708,6 +731,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     hgSpalte->addLayout(farbZeile);
     auto *autoZeile = new QHBoxLayout;
     auto *linien = new QCheckBox(tr("Sicherheitsränder in der Vorschau"));
+    m_linien = linien;
     linien->setToolTip(tr("Weiß: 3,5 % Rand, gelb: 5 % Rand. Nur in der Vorschau, nie in der Ausgabe."));
     linien->setChecked(QSettings().value(QStringLiteral("video/hilfslinien"), false).toBool());
     connect(linien, &QCheckBox::toggled, this, [this](bool an) {
@@ -905,8 +929,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     });
     // Blättern im Feld, das zur gewählten Einblendung gehört.
     for (const auto &[taste, d] : {std::pair(Qt::CTRL | Qt::Key_Left, -1), std::pair(Qt::CTRL | Qt::Key_Right, 1)})
-        connect(new QShortcut(QKeySequence(taste), this), &QShortcut::activated, this,
-                [this, d] { blaettere(blaetterfeld(), d); });
+    {
+        auto *k = new QShortcut(QKeySequence(taste), this);
+        m_blaettertasten << k;
+        connect(k, &QShortcut::activated, this, [this, d] { blaettereMitTaste(d); });
+    }
     connect(qApp, &QGuiApplication::screenRemoved, this, [this](QScreen *x) { schirmWeg(x); });
     connect(qApp, &QGuiApplication::screenAdded, this, [this] { schirmDa(); });
 
@@ -937,7 +964,10 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     for (QSpinBox *box : {m_gruppe, m_seite})
         connect(box, &QSpinBox::valueChanged, this, [this] { uebernehmeAuswahl(); });
     for (QLineEdit *e : {m_text1, m_text2})
+    {
         connect(e, &QLineEdit::textChanged, this, [this] { uebernehmeAuswahl(); });
+        connect(e, &QLineEdit::returnPressed, this, [this] { nimmTastenfokus(); }); // danach gelten die Kürzel wieder
+    }
     connect(m_pauseAn, &QCheckBox::toggled, this, [this](bool an) {
         m_pauseBis->setEnabled(an);
         // Vorschlag: in zehn Minuten, aufgerundet auf volle fünf Minuten.
@@ -968,9 +998,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         zuletzt = id;
         seit.start();
         if (doppelt)
-            waehle(static_cast<Videobild>(id));
+            zeichneNeu(); // der Klick hat den Knopf schon umgestellt
         else
-            schalte(static_cast<Videobild>(id));
+            druecke(static_cast<Videobild>(id));
     });
     connect(m_senden, &QPushButton::clicked, this, [this] { sendeMitRueckfrage(); });
     connect(m_weg, &QPushButton::clicked, this, [this] { nimmWeg(); });
@@ -1056,11 +1086,12 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     for (QComboBox *box : findChildren<QComboBox *>()) {
         box->installEventFilter(this);
         // Danach Fokus weg: Getippte Ziffern und Pfeiltasten verstellten sonst die Auswahl, womöglich auf Sendung.
-        connect(box, &QComboBox::activated, this, [this] { m_vorschau->setFocus(); });
+        connect(box, &QComboBox::activated, this, [this] { nimmTastenfokus(); });
     }
     for (QAbstractSpinBox *box : findChildren<QAbstractSpinBox *>())
         box->installEventFilter(this);
 
+    ordneMonitore();
     aktualisiere();
     {
         const QSignalBlocker sperre(m_fernAn);
@@ -1107,6 +1138,8 @@ void VideoSteuerung::keyPressEvent(QKeyEvent *e)
         if (!waehleStartnummer(nr)) {
             m_freigabehinweis = tr("Startnummer %1 ist nicht in dieser Runde.").arg(nr);
             zeigeHinweise();
+        } else if (!m_vorschauAn) {
+            sendeMitRueckfrage();
         }
         return;
     }
@@ -1164,6 +1197,14 @@ bool VideoSteuerung::eventFilter(QObject *o, QEvent *e)
     if (e->type() == QEvent::Wheel) {
         e->ignore(); // geht an den Elternteil weiter, also an den Rollbereich
         return true;
+    }
+    // Zahlenfelder nehmen keine Buchstaben, hielten sie aber fest: Die Kürzel gelten auch dort.
+    if (e->type() == QEvent::ShortcutOverride && qobject_cast<QAbstractSpinBox *>(o)) {
+        const auto *k = static_cast<QKeyEvent *>(e);
+        if (!(k->modifiers() & ~Qt::ShiftModifier) && k->key() < Qt::Key_Escape && QChar(k->key()).isLetter()) {
+            e->ignore();
+            return true;
+        }
     }
     return QDialog::eventFilter(o, e);
 }
@@ -1470,6 +1511,7 @@ void VideoSteuerung::uebernehmeAuswahl()
 {
     if (m_fuellt)
         return;
+    m_tastenhinweis.clear();
     m_wahl.turnier = datenInt(m_turnier, -1);
     m_wahl.runde = datenInt(m_runde, -1);
     m_wahl.tanz = datenInt(m_tanz, 0);
@@ -1490,6 +1532,144 @@ void VideoSteuerung::uebernehmeAuswahl()
 void VideoSteuerung::schalte(Videobild bild)
 {
     waehle(bild == m_wahl.bild ? Videobild::Nichts : bild);
+}
+
+void VideoSteuerung::druecke(Videobild bild)
+{
+    m_tastenhinweis.clear();
+    const bool laeuft = m_sendewahl.bild == bild && !m_testbild;
+    if (const QString grund = fehltFuer(bild); !grund.isEmpty() && bild != m_wahl.bild && !laeuft) {
+        m_tastenhinweis = tr("„%1“ ist gerade nicht verfügbar: %2").arg(videobildName(bild), grund);
+        zeichneNeu();
+        return;
+    }
+    if (m_vorschauAn) {
+        schalte(bild);
+        return;
+    }
+    const Videobild vorher = m_wahl.bild;
+    const int seite = m_wahl.seite;
+    waehle(bild);
+    // Was sich nicht mehr zeigen ließe, muss trotzdem weggehen.
+    if (laeuft && (bild == Videobild::Uhr || m_szene.form == Videoform::Leer || m_szene == m_sendeszene)) {
+        nimmWeg();
+        return;
+    }
+    if (sendeMitRueckfrage() || vorher == bild)
+        return;
+    // Nicht gesendet: Die Auswahl gehört wieder zu dem, was auf Sendung steht.
+    waehle(vorher);
+    setzeSeite(seite);
+    zeichneNeu();
+}
+
+void VideoSteuerung::blaettereMitTaste(int d)
+{
+    const bool folgt = !m_vorschauAn && m_wahl.bild != Videobild::Nichts && m_sendewahl.bild == m_wahl.bild;
+    if (folgt && m_wahl.bild == Videobild::KissAndCry && zuletztGesendet(m_wahl.bild)) {
+        // Gewählt ist schon das nächste Feld; gezählt wird von dem, das zu sehen ist.
+        const int ziel = m_sendewahl.seite + d;
+        if (ziel < 0 || ziel >= m_seite->maximum())
+            return;
+        setzeSeite(ziel);
+        zeichneNeu();
+    } else {
+        blaettere(blaetterfeld(), d);
+    }
+    if (folgt && !(m_szene == m_sendeszene))
+        sendeMitRueckfrage();
+}
+
+QString VideoSteuerung::fehltFuer(Videobild bild) const
+{
+    Videowahl w = m_wahl;
+    w.bild = bild;
+    w.seite = 0;
+    const Videoszene s = baueVideoszene(m_v, w);
+    if (s.form != Videoform::Leer)
+        return {};
+    return s.hinweis.isEmpty() ? tr("Dazu gibt es noch nichts zu zeigen.") : s.hinweis;
+}
+
+void VideoSteuerung::setzeVorschaumodus(bool an)
+{
+    m_vorschauAn = an;
+    if (auto *k = findChild<QCheckBox *>(QStringLiteral("videovorschaumodus"))) {
+        const QSignalBlocker sperre(k);
+        k->setChecked(an);
+    }
+    ordneMonitore();
+    zeichneNeu();
+}
+
+void VideoSteuerung::ordneMonitore()
+{
+    for (QWidget *w : m_nurVorschau)
+        w->setVisible(m_vorschauAn);
+    m_monitore->setColumnStretch(0, m_vorschauAn ? 1 : 0);
+    m_monitore->setHorizontalSpacing(m_vorschauAn ? -1 : 0); // sonst bliebe links ein Rand
+    m_vorschauzeile->removeWidget(m_senden);
+    m_sendezeile->removeWidget(m_senden);
+    if (m_vorschauAn)
+        m_vorschauzeile->addWidget(m_senden, 1);
+    else
+        m_sendezeile->insertWidget(0, m_senden, 1);
+    m_senden->setText(m_vorschauAn ? tr("Auf Sendung") : tr("Auswahl übernehmen"));
+    m_senden->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return)); // nach dem Text, der setzt es zurück
+    m_senden->setToolTip((m_vorschauAn ? tr("Vorschau in die Ausgabe übernehmen (%1)")
+                                       : tr("Zeigt, was links inzwischen gewählt ist, zum Beispiel das nächste Paar (%1)"))
+                             .arg(m_senden->shortcut().toString(QKeySequence::NativeText)));
+    m_knopfkasten->setTitle(m_vorschauAn ? tr("Einblendung in die Vorschau legen") : tr("Einblendung ein- und ausblenden"));
+    m_linien->setEnabled(m_vorschauAn);
+    for (QShortcut *k : std::as_const(m_blaettertasten))
+        k->setAutoRepeat(m_vorschauAn);
+}
+
+void VideoSteuerung::beschrifteKnoepfe()
+{
+    const Videobild gezeigt = m_vorschauAn ? m_wahl.bild : m_testbild ? Videobild::Nichts : m_sendewahl.bild;
+    for (QAbstractButton *k : m_bilder->buttons()) {
+        const auto bild = static_cast<Videobild>(m_bilder->id(k));
+        const QKeySequence taste = m_tasten.value(m_bilder->id(k))->key();
+        const QString name = videobildName(bild);
+        const QString text = taste.isEmpty() ? name : QStringLiteral("%1 (%2)").arg(name, kurztaste(taste));
+        if (k->text() != text)
+            k->setText(text);
+        const QString fehlt = fehltFuer(bild);
+        // Was zu sehen ist, muss sich auch wegnehmen lassen.
+        const bool an = fehlt.isEmpty() || bild == gezeigt;
+        if (!an && k->hasFocus())
+            nimmTastenfokus(); // Qt gäbe ihn sonst dem nächsten Feld
+        k->setEnabled(an);
+        const QString tun = m_vorschauAn ? tr("In die Vorschau legen") : tr("Ein- und ausblenden");
+        k->setToolTip(!fehlt.isEmpty() ? fehlt
+                      : taste.isEmpty() ? tun
+                                        : QStringLiteral("%1 (%2)").arg(tun, taste.toString(QKeySequence::NativeText)));
+        const QSignalBlocker sperre(k);
+        k->setChecked(bild == gezeigt);
+    }
+    const bool neu = m_vorschauAn || m_testbild || m_sendewahl.bild == Videobild::Nichts || !(m_szene == m_sendeszene);
+    m_senden->setEnabled(m_szene.form != Videoform::Leer && neu);
+}
+
+void VideoSteuerung::nimmTastenfokus()
+{
+    (m_vorschauAn ? m_vorschau : m_sendung)->setFocus();
+}
+
+void VideoSteuerung::waehleTasten()
+{
+    Videotasten jetzt;
+    for (auto it = m_tasten.begin(); it != m_tasten.end(); ++it)
+        jetzt.insert(static_cast<Videobild>(it.key()), it.value()->key());
+    Videotastendialog d(jetzt, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const Videotasten neu = d.tasten();
+    for (auto it = neu.begin(); it != neu.end(); ++it)
+        m_tasten.value(static_cast<int>(it.key()))->setKey(it.value());
+    speichereVideotasten(neu);
+    beschrifteKnoepfe();
 }
 
 void VideoSteuerung::zeichneNeu()
@@ -1514,7 +1694,6 @@ void VideoSteuerung::zeichneNeu()
     }
     m_szene = baueVideoszene(m_v, m_wahl);
     m_vorschau->zeige(vorschauszene(), vorschaugestaltung());
-    m_senden->setEnabled(m_szene.form != Videoform::Leer);
     {
         const Turnier *t = turnier();
         const bool steht = t && videoErgebnisSteht(*t);
@@ -1533,10 +1712,7 @@ void VideoSteuerung::zeichneNeu()
         m_zurRunde->setText(tr("Zur %1").arg(name));
         m_zurRunde->setToolTip(tr("Im Turnier läuft jetzt: %1").arg(name));
     }
-    for (QAbstractButton *k : m_bilder->buttons()) {
-        const QSignalBlocker sperre(k);
-        k->setChecked(m_bilder->id(k) == static_cast<int>(m_wahl.bild));
-    }
+    beschrifteKnoepfe();
     zeigeHinweise();
     QPixmap muster(16, 16);
     muster.fill(m_gestaltung.keyfarbe);
@@ -1557,7 +1733,9 @@ void VideoSteuerung::zeigeHinweise()
     // Rot: Auf der Sendung fehlt oder steht etwas. Gelb: gut zu wissen.
     QStringList rot, hinweise;
     if (!m_ziffern.isEmpty())
-        hinweise << tr("Startnummer %1, mit Eingabe in die Vorschau").arg(m_ziffern);
+        hinweise << (m_vorschauAn ? tr("Startnummer %1, mit Eingabe in die Vorschau") : tr("Startnummer %1, mit Eingabe auf Sendung")).arg(m_ziffern);
+    if (!m_tastenhinweis.isEmpty())
+        hinweise << m_tastenhinweis;
     if (!m_schirmhinweis.isEmpty())
         rot << m_schirmhinweis;
     for (const VideoSignalzeile *z : m_signale)
@@ -1652,11 +1830,13 @@ void VideoSteuerung::waehle(Videobild bild)
     zeichneNeu();
 }
 
-void VideoSteuerung::seiteZurueck()
+void VideoSteuerung::seiteZurueck() { setzeSeite(0); }
+
+void VideoSteuerung::setzeSeite(int seite)
 {
     const QSignalBlocker sperre(m_seite);
-    m_seite->setValue(1);
-    m_wahl.seite = 0;
+    m_seite->setValue(seite + 1);
+    m_wahl.seite = m_seite->value() - 1;
 }
 
 int VideoSteuerung::freigabeSchluessel(int i) const
