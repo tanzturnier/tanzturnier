@@ -17,6 +17,7 @@
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -136,6 +137,34 @@ std::vector<std::string> sonderstartDoppelmeldungen(const Veranstaltung &v, cons
     return h;
 }
 
+std::vector<int> folgefeld(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    Kreuzauswertung a;
+    a.ergebnis = vorrundenergebnis(t, ri);
+    std::vector<int> neu = wdsfGesetzteInFolgerunde(t, ri, regeln);
+    const auto sterne = sternchenInFolgerunde(t, ri, regeln); // F I 4.2.4, 4.4.4
+    neu.insert(neu.end(), sterne.begin(), sterne.end());
+    for (int i = 0; i < anzahl && i < static_cast<int>(a.ergebnis.reihenfolge.size()); ++i)
+        neu.push_back(r.startnummern[static_cast<size_t>(a.ergebnis.reihenfolge[static_cast<size_t>(i)])]);
+    std::sort(neu.begin(), neu.end());
+    return neu;
+}
+
+// Eigener Ablauf der Regeldatei mit Auswahl über die Mehrheit oder den Kreuzschnitt (kern/formation.h):
+// Feld und Zielphasen kommen aus der Engine, nicht aus der Kreuzreihenfolge allein.
+bool nachMehrheit(const Turnier &t, int ri, const Regelwerk &regeln) { return kreuzphase(t, ri, regeln) != nullptr; }
+
+// Zielphasen in Tanzfolge: Platzierungen mit den hinteren Plätzen zuerst
+// (Kleines Finale vor dem Großen), damit die letzte Runde Platz 1 vergibt.
+std::vector<Schrittziel> inTanzfolge(std::vector<Schrittziel> l)
+{
+    std::stable_sort(l.begin(), l.end(), [](const Schrittziel &a, const Schrittziel &b) { return a.platzVon > b.platzVon; });
+    return l;
+}
+
+} // namespace
+
 int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
 {
     const bool wdsf = nachWdsfPlan(t, regeln);
@@ -164,34 +193,6 @@ int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk 
     }
     return std::max(std::min(regeln.regeln.runden.endrundePaare, anzahl - 1), anzahl / 2);
 }
-
-std::vector<int> folgefeld(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
-{
-    const Runde &r = t.runden[static_cast<size_t>(ri)];
-    Kreuzauswertung a;
-    a.ergebnis = vorrundenergebnis(t, ri);
-    std::vector<int> neu = wdsfGesetzteInFolgerunde(t, ri, regeln);
-    const auto sterne = sternchenInFolgerunde(t, ri, regeln); // F I 4.2.4, 4.4.4
-    neu.insert(neu.end(), sterne.begin(), sterne.end());
-    for (int i = 0; i < anzahl && i < static_cast<int>(a.ergebnis.reihenfolge.size()); ++i)
-        neu.push_back(r.startnummern[static_cast<size_t>(a.ergebnis.reihenfolge[static_cast<size_t>(i)])]);
-    std::sort(neu.begin(), neu.end());
-    return neu;
-}
-
-// Eigener Ablauf der Regeldatei mit Auswahl über die Mehrheit oder den Kreuzschnitt (kern/formation.h):
-// Feld und Zielphasen kommen aus der Engine, nicht aus der Kreuzreihenfolge allein.
-bool nachMehrheit(const Turnier &t, int ri, const Regelwerk &regeln) { return kreuzphase(t, ri, regeln) != nullptr; }
-
-// Zielphasen in Tanzfolge: Platzierungen mit den hinteren Plätzen zuerst
-// (Kleines Finale vor dem Großen), damit die letzte Runde Platz 1 vergibt.
-std::vector<Schrittziel> inTanzfolge(std::vector<Schrittziel> l)
-{
-    std::stable_sort(l.begin(), l.end(), [](const Schrittziel &a, const Schrittziel &b) { return a.platzVon > b.platzVon; });
-    return l;
-}
-
-} // namespace
 
 std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
 {
@@ -1349,10 +1350,18 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 return wartet(satz("Die Startfolge ist noch nicht gelost."));
             if (!auslosungPasst(t, *r))
                 return blockiert(satz("Die Startfolge passt nicht zum Starterfeld."));
+        } else if (hatSolotaenze(t, *r)) {
+            // Finale mit Solotänzen: je Solotanz eine geloste Startfolge.
+            if (!hatAuslosung(*r))
+                return wartet(satz("Die Startfolge der Solotänze ist noch nicht gelost."));
+            if (!solofolgenGelost(t, *r))
+                return blockiert(satz("Die Startfolge der Solotänze passt nicht zum Starterfeld."));
         }
         if (const std::string m = wrGruppenHindernis(t, *r); !m.empty())
             return wartet(m);
-        h.stand = hatAuslosung(*r)       ? (r->einzelvortrag ? satz("Startfolge liegt vor") : satz("Auslosung liegt vor"))
+        h.stand = hatAuslosung(*r)       ? (r->einzelvortrag         ? satz("Startfolge liegt vor")
+                                            : hatSolotaenze(t, *r) ? satz("Startfolge der Solotänze liegt vor")
+                                                                   : satz("Auslosung liegt vor"))
                   : istAuswahlrunde(*r) ? satz("Noch nicht ausgelost")
                                         : satz("Keine Auslosung nötig");
         return h;
@@ -1429,6 +1438,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 h.rest = satz("Offen: %1.", offeneAjsZettel(v, t, *r));
                 return wartet(satz("%1: %2 erfasst. Offen: %3.", rundenName(t, ri), vonText(ist, soll, Zaehlung::Zettel), offeneAjsZettel(v, t, *r)));
             }
+            if (const std::string m = zettelmaengelText(v, t, *r); !m.empty())
+                return blockiert(m); // mit der Kennung des Wertungsrichters
             return blockiert(e.fehler.empty() ? satz("%1: Wertungen unvollständig", rundenName(t, ri)) : e.fehler.front());
         }
         if (e.auswertbar)
@@ -2183,7 +2194,7 @@ bool nimmFehlendesPaarAuf(Turnier &t, int ri, int nr)
     r.nachgerueckt = nachgerueckt; // es fehlte nur auf dem Bogen, nachgerückt ist es nicht
     if (!alt.gruppen.empty()) {
         r.auslosung = alt;
-        r.auslosung.gruppen = passeAuslosungAn(alt.gruppen, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()));
+        passeRundenauslosungAn(t, r, r.startnummern);
         sortiereGruppen(r.auslosung.gruppen);
     }
     return true;
@@ -2213,6 +2224,12 @@ std::string setzeTanzfolge(Turnier &t, int ri, const std::vector<std::string> &t
         for (const std::string &tanz : taenze)
             neu.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::find(alt.begin(), alt.end(), tanz) - alt.begin())]);
         r.auslosung.gruppen = std::move(neu);
+    }
+    if (r.ajs.tanzarten.size() == alt.size()) { // ebenso, ob er solo getanzt wird
+        std::vector<AjsTanzart> neu;
+        for (const std::string &tanz : taenze)
+            neu.push_back(r.ajs.tanzarten[static_cast<std::size_t>(std::find(alt.begin(), alt.end(), tanz) - alt.begin())]);
+        r.ajs.tanzarten = std::move(neu);
     }
     r.taenze = taenze == t.taenze ? std::vector<std::string>{} : taenze;
     return {};
@@ -2324,7 +2341,7 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
         const std::vector<int> dabei = antretendePaare(r);
         const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
         if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
-            r.auslosung.gruppen = passeAuslosungAn(r.auslosung.gruppen, dabei, taenze);
+            passeRundenauslosungAn(t, r, dabei);
         if (r.folgeNachNummer) // nach Startnummern gibt es nichts zu bewahren
             loseStartfolge(t, ri, 0, {});
     }

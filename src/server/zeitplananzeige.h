@@ -17,6 +17,9 @@ namespace tz {
 // könnte Skripte enthalten.
 QByteArray bildtyp(const QByteArray &daten);
 
+// „Dienstag, 29. Dezember“ aus einem ISO-Datum.
+QString tagestext(const std::string &iso, bool englisch);
+
 // Antwort von /api/zeitplan. Parameter: flaeche=<id> (leer = alle),
 // sprache=en, uhr=0 und logo=0 blenden aus. Ungültiges fällt auf die Vorgabe zurück.
 // Mit `version` (Prüfsumme ohne Serverzeit) und fertigen Texten in der Sprache.

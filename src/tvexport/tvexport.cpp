@@ -2,6 +2,7 @@
 
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/freigabe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
@@ -70,7 +71,8 @@ QString rangText(const Platzbereich &p)
 double scoreWert(const Turnier &t, const Ergebniszeile &z)
 {
     const bool ajs = z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t.runden.size())
-                     && istAjsRunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
+                     && istAjsRunde(t.runden[static_cast<std::size_t>(z.letzteRunde)])
+                     && !ajsMitSkating(t.runden[static_cast<std::size_t>(z.letzteRunde)].ajs.regeln); // AJS 24 zählt Kreuze
     return ajs ? z.kreuze / 1000.0 : static_cast<double>(z.kreuze);
 }
 
@@ -167,6 +169,12 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
                 for (int nr : gruppe)
                     nrn << QString::number(nr);
                 s += QStringLiteral("<Heat Dance=\"%1\" Couples=\"%2\"/>\n").arg(esc(tanz), nrn.join(u' '));
+            }
+            if (istSolotanz(t, r, static_cast<int>(d))) { // „Revised Format“: danach alle gemeinsam
+                QStringList alle;
+                for (int nr : r.startnummern)
+                    alle << QString::number(nr);
+                s += QStringLiteral("<Heat Dance=\"%1\" Couples=\"%2\"/>\n").arg(esc(tanz), alle.join(u' '));
             }
         }
     }

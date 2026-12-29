@@ -146,6 +146,7 @@ public:
     QLineEdit *nachname() const { return m_herrNach; }
     QLineEdit *nachnamePartnerin() const { return m_dameNach; }
     QLineEdit *teamname() const { return m_team; }
+    QLineEdit *kurzname() const { return m_kurzname; }
     QLineEdit *musikthema() const { return m_musik; }
     QLineEdit *trainer() const { return m_trainer; }
     QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
@@ -205,7 +206,7 @@ private:
     QComboBox *m_art;
     QLineEdit *m_herrVor, *m_herrNach, *m_herrDtv, *m_herrWdsf;
     QLineEdit *m_dameVor, *m_dameNach, *m_dameDtv, *m_dameWdsf;
-    QLineEdit *m_team, *m_musik, *m_trainer, *m_verein, *m_ltv, *m_nation, *m_paarId, *m_wdsfKennung;
+    QLineEdit *m_team, *m_kurzname, *m_musik, *m_trainer, *m_verein, *m_ltv, *m_nation, *m_paarId, *m_wdsfKennung;
     // Equality-Paar (TSO 2027 Anhang 8): Kennzeichen, neutrale Beschriftung, Hinweise beim Melden.
     QCheckBox *m_equality;
     QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis, *m_esvHinweis;

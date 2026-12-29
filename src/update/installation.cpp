@@ -14,8 +14,11 @@ namespace tz {
 
 namespace {
 
-#ifdef Q_OS_MACOS
-// Pfade kommen nur als Argumente hinein, nie in den Text des Skripts.
+#ifndef Q_OS_WIN
+// macOS; unter Linux nur für tst_update übersetzt. Pfade und Texte kommen nur als Argumente
+// hinein, nie in den Text des Skripts. Geprüft wird, ob die Signatur zum Inhalt passt, nicht
+// wer signiert hat: Sonst ließe sich nicht von ad hoc auf „Developer ID“ wechseln. Woher das
+// Paket stammt, belegt die Unterschrift des Verzeichnisses (update.h).
 constexpr char kSkript[] = R"SH(#!/bin/sh
 # Von Tanzturnier erzeugt (src/update/installation.cpp).
 case "$1" in
@@ -30,8 +33,9 @@ vorbereiten) # DMG NEU
     codesign --verify --deep --strict "$neu"
     test -x "$neu/Contents/MacOS/tanzturnier"
     ;;
-tauschen) # PROZESS ZIEL NEU DOWNLOADORDNER SKRIPT
-    prozess=$2; ziel=$3; neu=$4; ordner=$5
+tauschen) # PROZESS ZIEL NEU DMG TITEL TEXT
+    prozess=$2; ziel=$3; neu=$4; dmg=$5; titel=$6; text=$7
+    ordner=$(dirname "$dmg")
     i=0
     while kill -0 "$prozess" 2>/dev/null; do
         i=$((i + 1))
@@ -39,13 +43,26 @@ tauschen) # PROZESS ZIEL NEU DOWNLOADORDNER SKRIPT
         sleep 0.2
     done
     alt="$ziel.alt-$prozess"
-    if mv "$ziel" "$alt"; then
-        if mv "$neu" "$ziel"; then rm -rf "$alt"; else mv "$alt" "$ziel"; fi
+    getauscht=
+    if [ ! -e "$ziel" ]; then # lief aus der DMG und lag noch nicht unter „Programme“
+        mv "$neu" "$ziel" && getauscht=1
+    elif mv "$ziel" "$alt"; then
+        if mv "$neu" "$ziel"; then getauscht=1; rm -rf "$alt"; else mv "$alt" "$ziel"; fi
     fi
     rm -rf "$neu"
-    case "$ordner" in */tanzturnier-update-*) rm -rf "$ordner" ;; esac
-    [ -n "$TANZTURNIER_UPDATE_OHNE_START" ] || open "$ziel"
+    if [ -z "$getauscht" ]; then # Paket aufheben, damit es von Hand weitergeht
+        mkdir -p "$HOME/Downloads" && mv -f "$dmg" "$HOME/Downloads/" && dmg="$HOME/Downloads/$(basename "$dmg")"
+    fi
+    if [ -n "$getauscht" ] || [ "$(dirname "$dmg")" != "$ordner" ]; then
+        case "$ordner" in */tanzturnier-update-*) rm -rf "$ordner" ;; esac
+    fi
+    # Erst das Programm: Nachts klickt niemand die Meldung weg.
+    [ -n "$TANZTURNIER_UPDATE_OHNE_START" ] || [ ! -e "$ziel" ] || open "$ziel"
     rm -f "$0"
+    if [ -z "$getauscht" ] && [ -z "$TANZTURNIER_UPDATE_OHNE_START" ]; then
+        open -R "$dmg"
+        osascript -e 'on run a' -e 'activate' -e 'display alert (item 1 of a) message (item 2 of a) as warning' -e 'end run' "$titel" "$text"
+    fi
     ;;
 esac
 )SH";
@@ -125,16 +142,51 @@ bool Updateinstallation::moeglich(QString *grund)
     return false;
 }
 
+QString Updateinstallation::macZiel(const QString &ort, const QString &programme, QString *grund)
+{
+    QString g, ziel = ort;
+    const auto beschreibbar = [](const QString &ordner) { return QFileInfo(ordner).isDir() && QFileInfo(ordner).isWritable(); };
+    if (!ort.endsWith(QLatin1String(".app"))) {
+        g = tr("Dieses Programm stammt nicht aus einem Paket und lässt sich deshalb nicht von selbst aktualisieren.");
+    } else if (ort.contains(QLatin1String("/AppTranslocation/")) || ort.startsWith(QLatin1String("/Volumes/"))) {
+        // Aus der DMG gestartet, oder macOS hält die geladene App in einem Zufallsordner, bis sie
+        // jemand im Finder verschiebt. Ersetzen lässt sie sich dort nicht, unter „Programme“ schon.
+        ziel = programme + QStringLiteral("/Tanzturnier.app");
+        if (!beschreibbar(programme))
+            g = tr("Tanzturnier läuft nicht aus dem Ordner „Programme“, und dieser Benutzer darf dort nichts ändern. "
+                   "Bitte mit einem Administratorkonto Tanzturnier in den Ordner „Programme“ ziehen und von dort starten.");
+    } else if (!beschreibbar(QFileInfo(ort).absolutePath())) {
+        g = tr("Tanzturnier liegt im Ordner „%1“. Dieser Benutzer darf dort nichts ändern, deshalb lässt sich das Update nur "
+               "herunterladen. Installieren muss es ein Benutzer mit Administratorrechten.")
+                .arg(QFileInfo(ort).absolutePath());
+    }
+    if (grund)
+        *grund = g;
+    return g.isEmpty() ? ziel : QString();
+}
+
+QString Updateinstallation::macAnleitung()
+{
+    return tr("So geht es weiter:\n1. Tanzturnier beenden.\n2. Das Paket öffnen.\n3. Darin Tanzturnier auf „Programme“ ziehen und "
+              "„Ersetzen“ wählen.\n4. Tanzturnier ab jetzt im Ordner „Programme“ starten, nicht im geöffneten Paket.");
+}
+
+QString Updateinstallation::ziel()
+{
+#ifdef Q_OS_MACOS
+    return macZiel(ort(), QStringLiteral("/Applications"), nullptr);
+#else
+    return ort();
+#endif
+}
+
+QByteArray Updateinstallation::skript() { return QByteArray(kSkript, qsizetype(sizeof kSkript - 1)); }
+
 bool Updateinstallation::moeglich(const QString &ort, QString *grund)
 {
     QString g;
 #if defined(Q_OS_MACOS)
-    if (!ort.endsWith(QLatin1String(".app")))
-        g = tr("Dieses Programm stammt nicht aus einem Paket und lässt sich deshalb nicht von selbst aktualisieren.");
-    else if (ort.contains(QLatin1String("/AppTranslocation/")) || ort.startsWith(QLatin1String("/Volumes/")))
-        g = tr("Bitte Tanzturnier zuerst in den Ordner „Programme“ ziehen und von dort starten.");
-    else if (!QFileInfo(QFileInfo(ort).absolutePath()).isWritable())
-        g = tr("Der Ordner, in dem Tanzturnier liegt, ist für diesen Benutzer schreibgeschützt.");
+    macZiel(ort, QStringLiteral("/Applications"), &g);
 #elif defined(Q_OS_WIN)
     if (!QFileInfo::exists(ort + QStringLiteral("/Uninstall.exe")))
         g = tr("Tanzturnier wurde auf diesem Rechner nicht mit dem Installer eingerichtet.");
@@ -151,7 +203,7 @@ bool Updateinstallation::schreibeSkript(QString *fehler)
 {
     QTemporaryFile f(QDir::tempPath() + QStringLiteral("/tanzturnier-tausch-XXXXXX") + QLatin1String(kEndung));
     f.setAutoRemove(false);
-    if (!f.open() || f.write(kSkript) != qint64(sizeof kSkript - 1) || !f.flush()) {
+    if (!f.open() || f.write(skript()) != skript().size() || !f.flush()) {
         *fehler = tr("Das Update lässt sich nicht vorbereiten: %1").arg(f.errorString());
         return false;
     }
@@ -162,7 +214,7 @@ bool Updateinstallation::schreibeSkript(QString *fehler)
 void Updateinstallation::bereiteVor(const QString &paket, const QString &ziel)
 {
     m_paket = paket;
-    m_ort = ziel.isEmpty() ? ort() : ziel;
+    m_ort = ziel.isEmpty() ? Updateinstallation::ziel() : ziel;
     QString fehler;
     if (!schreibeSkript(&fehler)) {
         emit fehlgeschlagen(fehler);
@@ -211,7 +263,9 @@ bool Updateinstallation::starteTausch(QString *fehler, qint64 prozess)
     p.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
 #else
     p.setProgram(QStringLiteral("/bin/sh"));
-    p.setArguments({m_skript, QStringLiteral("tauschen"), pid, m_ort, m_neu, QFileInfo(m_paket).absolutePath()});
+    p.setArguments({m_skript, QStringLiteral("tauschen"), pid, m_ort, m_neu, m_paket, tr("Update nicht installiert"),
+                    tr("macOS hat den Austausch des Programms nicht zugelassen, die bisherige Version bleibt.") + QLatin1Char(' ')
+                        + tr("Das Paket liegt im Ordner „Downloads“.") + QStringLiteral("\n\n") + macAnleitung()});
 #endif
     p.setStandardInputFile(QProcess::nullDevice());
     p.setStandardOutputFile(QProcess::nullDevice());

@@ -114,8 +114,15 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 303e18cef8709f94049ec270ce6a48005576d24e97f8d2cb34d3de28507f7c3d.
     // Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde statt mit
     // der „Runde vor dem Finale“; rechnet gleich (tst_vergleichslauf, tst_wdsfarten).
-    {"wdsf-2027.json", 7, "4312dd9662a1627f3b7d0c873395c76496c2a28c03a5c52913f55d03cd3d09cf",
-     "7eb22b64feceb1b51ba0fc27ed500a2bd2159f90dd99e153eeff37f62fd3ecff"},
+    // Revision 7: 4312dd9662a1627f3b7d0c873395c76496c2a28c03a5c52913f55d03cd3d09cf /
+    // Rechengrundlage 7eb22b64feceb1b51ba0fc27ed500a2bd2159f90dd99e153eeff37f62fd3ecff.
+    // Revision 8 (2026-12-29): World Open als eigener Ablauf, Jahr der Solotanzliste; rechnet
+    // gleich (tst_vergleichslauf, tst_wertungsarten).
+    // Revision 8: 2b36e454fe5e064b6f775045c26ea7bec979b87fc121b657cda151833fc8b511 /
+    // Rechengrundlage 7f9b5fbac07ca7741f561e9683534ea1d9d8fb4a848f135a7098df3b644beacc.
+    // Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel, AJS 3.0 wählbar in
+    // `ajsWeitere` (docs/wdsf-ajs24.md). Sonst unverändert (tst_ajs24, revisionAendertNurAjs).
+    {"wdsf-2027.json", 9, "1484a23be4f9217dac012d87dacdbc138ff5054c5120f8e04c577eabdc49a6b7", "eb3c7fc96ed334a5e742bc7d0a6e39e9719d4b269665db8f74a0f034e0f6587c"},
 };
 
 } // namespace

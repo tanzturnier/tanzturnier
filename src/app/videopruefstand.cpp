@@ -81,7 +81,7 @@ private:
     void neu(const QJsonObject &farben);
     void oeffne(); // Steuerfenster neu, Einstellungen bleiben
     bool lage(const QString &name, QString *grund);
-    bool ajs(bool zehn, QString *grund);
+    bool ajs(bool zehn, QString *grund, const std::string &fassung = "3.0");
     QJsonObject stand() const;
     // Beantwortet das nächste Rückfragefenster; ohne Antwort wird abgebrochen.
     void beantworte(const QString &antwort);
@@ -126,8 +126,8 @@ void Pruefstand::oeffne()
     m_st->setzeTurnier(0);
 }
 
-// Endrunde auf absolute Wertung: Tanz 1 ganz, im zweiten drei Paare, ein Abzug.
-bool Pruefstand::ajs(bool zehn, QString *grund)
+// Endrunde auf absolute Wertung: Tanz 1 ganz, im zweiten drei Paare, bei AJS 3.0 ein Abzug.
+bool Pruefstand::ajs(bool zehn, QString *grund, const std::string &fassung)
 {
     meldeMitgelieferteRegelwerkeAn();
     const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
@@ -136,7 +136,7 @@ bool Pruefstand::ajs(bool zehn, QString *grund)
         return false;
     }
     t().wertungsrichterIds.clear();
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < (fassung == "3.0" ? 10 : 9); ++i) {
         Wertungsrichter x;
         x.id = 9000 + i;
         x.kennung = std::string(1, static_cast<char>('A' + i));
@@ -150,9 +150,25 @@ bool Pruefstand::ajs(bool zehn, QString *grund)
     if (zehn)
         t().taenze = r.taenze = kZehn;
     std::string f;
-    if (!stelleRundeAufAjsUm(t(), static_cast<int>(t().runden.size()) - 1, *wdsf, &f)) {
+    if (!stelleRundeAufAjsUm(t(), static_cast<int>(t().runden.size()) - 1, *wdsf, &f, fassung)) {
         *grund = QString::fromStdString(f);
         return false;
+    }
+    if (ajsMitSkating(r.ajs.regeln)) { // jeder Wert nur einmal je Wertungsrichter und Kriterium, Richter 1 bis 4 sehen Paar 2 vorn
+        const auto setze = [&](int tanz, std::size_t paar) {
+            for (std::size_t w = 0; w < t().wertungsrichterIds.size(); ++w) {
+                const std::size_t platz = w < 4 && paar < 2 ? 1 - paar : paar;
+                std::vector<int> werte;
+                for (std::size_t k = 0; k < ajsSpalten(r.ajs, tanz).size(); ++k)
+                    werte.push_back(900 - 20 * static_cast<int>(platz) - 10 * static_cast<int>(k));
+                setzeAjsWerte(r.ajs, tanz, r.startnummern[paar], t().wertungsrichterIds[w], werte);
+            }
+        };
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+            setze(0, i);
+        for (std::size_t i = 0; i < 3; ++i)
+            setze(1, i);
+        return true;
     }
     r.ajs.toleranz = 120;
     const auto werte = [&](int tanz, std::size_t paar) {
@@ -290,6 +306,14 @@ bool Pruefstand::lage(const QString &name, QString *grund)
             s.partnerin.nachname = "Müller-Lüdenscheidt";
             s.verein.name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V.";
         }
+    } else if (name == QLatin1String("sehr lange Namen")) {
+        for (Starter &s : v.starter) {
+            s.partner = {"Maximilian-Alexander", "von der Hohenberg-Schwarzenfeld-Wittgenstein", "", ""};
+            s.partnerin = {"Annemarie-Charlotte", "Müller-Lüdenscheidt-Obermusterhausen", "", ""};
+        }
+    } else if (name == QLatin1String("eigene Kurznamen")) {
+        for (Starter &s : v.starter)
+            s.kurzname = s.art == StarterArt::Team ? "Blau-Weiß-Rot " + s.teamname.substr(s.teamname.size() - 1) : "Max und Annemarie";
     } else if (name == QLatin1String("WDSF-Turnier") || name == QStringLiteral("DTV-Turnier mit Landesverbänden")) {
         const bool wdsf = name.startsWith(QLatin1String("WDSF"));
         if (wdsf)
@@ -340,6 +364,65 @@ bool Pruefstand::lage(const QString &name, QString *grund)
     } else if (name == QStringLiteral("Turnier läuft in der Vorrunde") || name == QStringLiteral("Turnier läuft in der Endrunde")) {
         t().ablauf.zustand = Ablaufzustand::Laeuft;
         t().ablauf.runde = name.endsWith(QLatin1String("Vorrunde")) ? 0 : static_cast<int>(t().runden.size()) - 1;
+    } else if (name.startsWith(QStringLiteral("Ablauf: "))) { // geführter Ablauf an einem Schritt
+        Turnierablauf &a = t().ablauf;
+        const Turnierablauf vorher = a;
+        a.zustand = Ablaufzustand::Laeuft;
+        a.runde = static_cast<int>(t().runden.size()) - 1;
+        const QString schritt = name.mid(8);
+        if (schritt == QStringLiteral("Check-in")) {
+            a.schritt = Ablaufschritt::Checkin;
+            a.runde = -1;
+        } else if (schritt == QStringLiteral("Vorrunde wird gewertet")) {
+            a.schritt = Ablaufschritt::Wertung;
+            a.runde = 0;
+            t().runden.resize(1);
+            for (auto &tanz : t().runden[0].wertungen)
+                for (auto &paar : tanz)
+                    std::fill(paar.begin(), paar.end(), 0);
+        } else if (schritt == QStringLiteral("zurück an der Vorrunde")) {
+            a.schritt = Ablaufschritt::Wertung;
+            a.runde = 0;
+        } else if (schritt == QStringLiteral("Qualifikation der Vorrunde")) {
+            a.schritt = Ablaufschritt::Qualifikation;
+            a.runde = 0;
+        } else if (schritt == QStringLiteral("Endrunde angelegt")) {
+            a.schritt = Ablaufschritt::Rundenermittlung;
+        } else if (schritt == QStringLiteral("Endrunde wird gewertet")) {
+            a.schritt = Ablaufschritt::Wertung;
+        } else if (schritt == QStringLiteral("Endrunde ausgewertet")) {
+            a.schritt = Ablaufschritt::Endrundenergebnis;
+        } else if (schritt == QStringLiteral("Turnier abgeschlossen") || schritt == QStringLiteral("vor einer Stunde abgeschlossen")) {
+            a.ende = QDateTime::currentDateTime().addSecs(schritt.startsWith(QLatin1Char('v')) ? -3600 : -5).toString(Qt::ISODate).toStdString();
+            schliesseTurnierAb(t(), a.ende);
+            vermerke(t(), a.ende, "Abschluss", "Turnier abgeschlossen.");
+        } else if (schritt == QStringLiteral("nach Korrektur neu abgeschlossen")) { // das alte Ende bleibt stehen
+            a.ende = QDateTime::currentDateTime().addSecs(-3600).toString(Qt::ISODate).toStdString();
+            const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+            oeffneTurnierWieder(t(), jetzt, "Platz berichtigt");
+            schliesseTurnierAb(t(), jetzt);
+            vermerke(t(), jetzt, "Abschluss", "Turnier abgeschlossen.");
+        } else if (schritt == QStringLiteral("wieder geöffnet")) {
+            oeffneTurnierWieder(t(), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Platz berichtigt");
+        } else if (schritt == QStringLiteral("nächstes Turnier wird gewertet")) { // das erste bleibt, wie es war
+            a = vorher;
+            Turnier x = t();
+            x.id = 7777;
+            x.titel = "Hauptgruppe B Standard";
+            x.stichrunden.clear();
+            x.runden.resize(1);
+            for (auto &tanz : x.runden[0].wertungen)
+                for (auto &paar : tanz)
+                    std::fill(paar.begin(), paar.end(), 0);
+            x.ablauf = {};
+            x.ablauf.zustand = Ablaufzustand::Laeuft;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            x.ablauf.runde = 0;
+            v.turniere.push_back(x);
+        } else {
+            *grund = QStringLiteral("Unbekannter Schritt „%1“.").arg(schritt);
+            return false;
+        }
     } else if (name == QLatin1String("Zeitplan im Entwurf") || name == QStringLiteral("Zeitplan veröffentlicht")) {
         // Heute, erster Block begonnen vor fünf Minuten.
         const QDateTime jetzt = QDateTime::currentDateTime();
@@ -369,6 +452,9 @@ bool Pruefstand::lage(const QString &name, QString *grund)
         }
     } else if (name == QLatin1String("absolute Wertung") || name == QStringLiteral("absolute Wertung über zehn Tänze")) {
         if (!ajs(name.endsWith(QStringLiteral("Tänze")), grund))
+            return false;
+    } else if (name == QLatin1String("AJS 24")) {
+        if (!ajs(false, grund, "24"))
             return false;
     } else if (name == QStringLiteral("absolute Wertung vollständig")) {
         Runde &r = endrunde();
@@ -576,6 +662,7 @@ QJsonObject Pruefstand::stand() const
             {"bewegt", m_st->ausgabe() && m_st->ausgabe()->laeuft()},
             {"testbild", test && test->isChecked()},
             {"tafel", m_st->ecke()},
+            {"automatik", m_st->automatikAn()},
             {"hinweise", text("videohinweis")},
             {"sendetitel", text("videosendetitel")},
             {"balken", m_st->sendegestaltung().balkenVon.name()},
@@ -722,6 +809,24 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.setzeAufdecken(o.value("sekunden").toInt());
     } else if (was == QLatin1String("autoaus")) {
         st.setzeAutoAus(o.value("sekunden").toInt());
+    } else if (was == QLatin1String("automatik")) {
+        st.findChild<QCheckBox *>(QStringLiteral("videoautomatik"))->setChecked(o.value("an").toBool());
+    } else if (was == QLatin1String("automatik spulen")) { // jede Einblendung nur einmal, in Reihenfolge
+        QJsonArray gesehen;
+        QString zuletzt;
+        for (int i = 0; i < o.value("sekunden").toInt(); ++i) {
+            st.spuleAutomatik(1);
+            const QString jetzt = QString::fromUtf8(QJsonDocument(alsJson(st.sendeszene())).toJson()) + videobildName(st.sendewahl().bild);
+            if (jetzt == zuletzt)
+                continue;
+            zuletzt = jetzt;
+            if (st.sendeszene().form != Videoform::Leer)
+                gesehen << QJsonObject{{"bild", videobildName(st.sendewahl().bild)}, {"ab", i + 1}, {"szene", alsJson(st.sendeszene())}};
+        }
+        QJsonObject aus = stand();
+        aus.insert("ok", true);
+        aus.insert("gesehen", gesehen);
+        return aus;
     } else if (was == QLatin1String("ausgabe")) {
         st.setzeAusgabeAktiv(o.value("an").toBool());
     } else if (was == QLatin1String("schliesse ausgabe")) {

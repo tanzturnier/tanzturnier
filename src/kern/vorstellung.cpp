@@ -1,6 +1,7 @@
 #include "vorstellung.h"
 
 #include "kern/auslosung.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -14,8 +15,8 @@ namespace {
 // (jede Gruppe genau eine Startnummer) und zum Starterfeld passt.
 bool reihenfolgeAusAuslosung(const Turnier &t, const Runde &r, std::vector<int> &nummern)
 {
-    if (!hatAuslosung(r) || !auslosungPasst(t, r) || r.auslosung.gruppen.empty())
-        return false;
+    if (!hatAuslosung(r) || !auslosungPasst(t, r) || r.auslosung.gruppen.empty() || hatSolotaenze(t, r))
+        return false; // die Startfolge eines Solotanzes ist keine Aufrufreihenfolge
     const auto &ersterTanz = r.auslosung.gruppen.front();
     std::vector<int> folge;
     for (const auto &g : ersterTanz) {

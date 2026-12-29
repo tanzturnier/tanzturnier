@@ -118,7 +118,7 @@ Rundenergebnis werteAjsDerRunde(const Turnier &t, const Runde &r)
 {
     const AjsAuswertung a = werteAjsRunde(t, r);
     Rundenergebnis e;
-    e.kennung = kAjs3;
+    e.kennung = auswertungskennung(r);
     e.art = istPlatzierungsrunde(r) ? Ergebnisart::Platz : Ergebnisart::Rangschluessel;
     e.vollstaendig = a.vollstaendig;
     e.auswertbar = a.auswertbar;
@@ -179,6 +179,18 @@ std::vector<Auswertungsbaustein> baueKatalog()
         b.bezeichnung = SATZTEXT("Absolute Wertung (AJS 3)");
         b.grundlage = SATZTEXT("WDSF Absolute Judging System, Rechenregel docs/wdsf-ajs-berechnung.md");
         b.erfassung = {Erfassungsart::AjsWerte, 2};
+        b.unvollstaendig = ajsUnvollstaendig;
+        b.werte = werteAjsDerRunde;
+        k.push_back(b);
+    }
+    {
+        Auswertungsbaustein b;
+        b.kennung = kAjs24;
+        b.familie = "ajs-skating";
+        b.version = 1;
+        b.bezeichnung = SATZTEXT("Absolute Wertung mit Skating (AJS 24)");
+        b.grundlage = SATZTEXT("Punkte werden zu Kreuzen, im Finale zu Plätzen nach Skating, Rechenregel docs/wdsf-ajs24.md");
+        b.erfassung = {Erfassungsart::AjsWerte, 4};
         b.unvollstaendig = ajsUnvollstaendig;
         b.werte = werteAjsDerRunde;
         k.push_back(b);

@@ -1021,6 +1021,13 @@ Ablaufplan baueAblaufplan(const Ablaufdaten &d, const Ablaufdefinition &a, const
     return std::move(b.p);
 }
 
+namespace {
+std::string rundentypName(const std::string &typ)
+{
+    return typ == "viertelfinale" ? "Viertelfinale" : typ == "halbfinale" ? "Halbfinale" : "Endrunde";
+}
+} // namespace
+
 std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r)
 {
     const auto d = datenVon(r);
@@ -1053,6 +1060,12 @@ std::vector<Ablaufuebersicht> ablaufuebersicht(const Regelwerk &r)
         x.variante = v;
         x.gesperrt = !ablaufplanDerArt(r, v.art, v.ablauf, {}).sperrgruende.empty();
         if (const Ablaufdefinition *a = d->ablaufdefinition(v.ablauf)) {
+            if (const AjsGeltung *g = ajsGeltungDesAblaufs(*d, *a, r)) {
+                const AjsRegeln &ajs = r.regeln.ajs;
+                x.ajsAb = rundentypName(g->runden.front());
+                x.ajsStartgruppen = ajs.startgruppen;
+                x.ajsSolotaenze = static_cast<int>(std::count(ajs.finaleTanzfolge.begin(), ajs.finaleTanzfolge.end(), "solo"));
+            }
             auto name = [&](const std::string &id) {
                 const Phase *p = a->phase(id);
                 return p && !p->name.empty() ? p->name : id;

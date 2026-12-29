@@ -375,7 +375,7 @@
                 "majority",
                 "absolute"
               ],
-              "description": "final and danceoff, and every round judged by points (absolute). majority: formations, places by majority."
+              "description": "final and danceoff, and every round judged by points (absolute). Absolute scores that are converted into recalls and places (AJS 24) appear as recall rounds and skating. majority: formations, places by majority."
             },
             "advance": {
               "type": "integer",

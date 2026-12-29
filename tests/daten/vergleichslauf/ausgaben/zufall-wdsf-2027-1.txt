@@ -582,7 +582,7 @@
     s Runde | Nr. | Paar | Art | ab Tanz | Begründung
        Vorrunde | 100 |  | nicht angetreten (unentsch.) | LW | 
   -- Regelgrundlage
-    k Regelwerk: WDSF Competition Rules 2027, Revision 7
+    k Regelwerk: WDSF Competition Rules 2027, Revision 8
     k Ablauf: einzel
     s Runde | Bausteine
        Vorrunde | Auswertung: kreuzsumme@1; Planung: wdsf-open-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
@@ -635,7 +635,7 @@
     s Round | No. | Couple | Type | from dance | Reason
        First round | 100 |  | did not start (not excused) | LW | 
   -- Rules basis
-    k Rules: WDSF Competition Rules 2027, revision 7
+    k Rules: WDSF Competition Rules 2027, revision 8
     k Procedure: einzel
     s Round | Building blocks
        First round | Scoring: kreuzsumme@1; Planning: wdsf-open-runden@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1
@@ -4473,11 +4473,14 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === webserver ergebnis 0
 {
+    "art": "skating",
     "starter": [
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 1,
+            "platzText": "1.",
             "regel": 9,
             "startnummer": 107,
             "summe": 1,
@@ -4487,9 +4490,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 2,
+            "platzText": "2.",
             "regel": 9,
             "startnummer": 103,
             "summe": 2,
@@ -4499,9 +4504,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 3,
+            "platzText": "3.",
             "regel": 9,
             "startnummer": 105,
             "summe": 3,
@@ -4511,9 +4518,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 4,
+            "platzText": "4.",
             "regel": 9,
             "startnummer": 108,
             "summe": 4,
@@ -4523,9 +4532,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 5,
+            "platzText": "5.",
             "regel": 9,
             "startnummer": 104,
             "summe": 5,
@@ -4535,9 +4546,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 6,
+            "platzText": "6.",
             "regel": 9,
             "startnummer": 106,
             "summe": 6,
@@ -4548,6 +4561,9 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "taenze": [
+        "LW"
+    ],
+    "taenzeKurz": [
         "LW"
     ],
     "titel": "Zufall",
@@ -6697,11 +6713,14 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === webserver ergebnis 0
 {
+    "art": "skating",
     "starter": [
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 1,
+            "platzText": "1.",
             "regel": 9,
             "startnummer": 107,
             "summe": 1,
@@ -6711,9 +6730,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 2,
+            "platzText": "2.",
             "regel": 9,
             "startnummer": 103,
             "summe": 2,
@@ -6723,9 +6744,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 3,
+            "platzText": "3.",
             "regel": 9,
             "startnummer": 105,
             "summe": 3,
@@ -6735,9 +6758,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 4,
+            "platzText": "4.",
             "regel": 9,
             "startnummer": 108,
             "summe": 4,
@@ -6747,9 +6772,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 5,
+            "platzText": "5.",
             "regel": 9,
             "startnummer": 104,
             "summe": 5,
@@ -6759,9 +6786,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 6,
+            "platzText": "6.",
             "regel": 9,
             "startnummer": 106,
             "summe": 6,
@@ -6772,6 +6801,9 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "taenze": [
+        "LW"
+    ],
+    "taenzeKurz": [
         "LW"
     ],
     "titel": "Zufall",

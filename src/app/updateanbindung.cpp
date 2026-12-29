@@ -30,6 +30,16 @@
 namespace tz {
 
 namespace {
+// macOS: Das Programm läuft nicht dort, wo das Update hinkommt (Updateinstallation::ziel).
+bool ziehtUm() { return Updateinstallation::ausPaket() && Updateinstallation::ziel() != Updateinstallation::ort(); }
+QString umzugshinweis()
+{
+    return QCoreApplication::translate("tz::UpdateAnbindung",
+                                       "Tanzturnier läuft gerade nicht aus dem Ordner „Programme“. Das Update wird dort installiert und von dort "
+                                       "gestartet. Danach immer Tanzturnier im Ordner „Programme“ öffnen, nicht mehr die bisherige Datei oder das "
+                                       "geladene Paket.");
+}
+
 constexpr auto kBeimStart = "update/beimStart";
 constexpr auto kTeilen = "update/imNetzTeilen";
 constexpr auto kVorgabe = "update/vorgabe";       // zuletzt vom Hauptrechner vorgegebene Version
@@ -294,6 +304,8 @@ void UpdateAnbindung::biete(const Updateangebot &a)
     text += QStringLiteral("\n\n")
             + tr("Tanzturnier lädt das Update herunter, installiert es und startet neu. Arbeiten mehrere Rechner zusammen, "
                  "zuerst den Hauptrechner aktualisieren: Die anderen übernehmen seine Version beim Verbinden.");
+    if (ziehtUm())
+        text += QStringLiteral("\n\n") + umzugshinweis();
     QMessageBox box(QMessageBox::Information, titel, text, QMessageBox::NoButton, m_fenster);
     QPushButton *jetzt = box.addButton(tr("Jetzt aktualisieren"), QMessageBox::AcceptRole);
     QPushButton *spaeter = box.addButton(tr("Später"), QMessageBox::RejectRole);
@@ -487,8 +499,10 @@ void UpdateAnbindung::speichere(const QString &paket)
     if (m_fortschritt)
         m_fortschritt->close();
     if (Systemmeldung::bestaetige(m_fenster, tr("Update heruntergeladen"),
-                                  tr("Das Paket liegt hier:\n%1\n\nZum Installieren Tanzturnier beenden und das Paket öffnen.")
-                                      .arg(QDir::toNativeSeparators(ziel)),
+                                  ziel.endsWith(QLatin1String(".dmg"))
+                                      ? tr("Das Paket liegt hier:\n%1").arg(ziel) + QStringLiteral("\n\n") + Updateinstallation::macAnleitung()
+                                      : tr("Das Paket liegt hier:\n%1\n\nZum Installieren Tanzturnier beenden und das Paket öffnen.")
+                                            .arg(QDir::toNativeSeparators(ziel)),
                                   tr("Ordner öffnen"), QMessageBox::Information))
         QDesktopServices::openUrl(QUrl::fromLocalFile(ordner.absolutePath()));
 }
@@ -676,7 +690,9 @@ void UpdateAnbindung::bieteVorgabe(const Updateauskunft &a)
                     : tr("Damit alle Rechner gleich sind, wird hier Version %1 installiert. Tanzturnier startet neu und verbindet sich wieder.")
                           .arg(m_vorgabe);
     else
-        text += grund + QLatin1Char(' ') + tr("Bitte Version %1 von Hand installieren.").arg(m_vorgabe);
+        text += grund + QStringLiteral("\n\n") + tr("Bitte Version %1 von Hand installieren.").arg(m_vorgabe);
+    if (selbst && ziehtUm())
+        text += QStringLiteral("\n\n") + umzugshinweis();
     QMessageBox box(QMessageBox::Information, titel, text, QMessageBox::NoButton, m_fenster);
     QPushButton *los = box.addButton(selbst ? tr("Jetzt installieren") : tr("Paket herunterladen"), QMessageBox::AcceptRole);
     QPushButton *spaeter = box.addButton(m_vereinbar ? tr("Später") : tr("Abbrechen"), QMessageBox::RejectRole);
@@ -684,7 +700,7 @@ void UpdateAnbindung::bieteVorgabe(const Updateauskunft &a)
     // Nachts sitzt niemand an den Arbeitsplätzen. War dieser Rechner schon verbunden und hält er
     // nichts in Arbeit, geht es deshalb nach einer Minute von selbst los.
     const Netzbetrieb *b = m_fenster->netz()->betrieb();
-    if (selbst && m_schonVerbunden && b->nichtUebertragen() == 0 && !b->haeltEtwas()) {
+    if (selbst && !ziehtUm() && m_schonVerbunden && b->nichtUebertragen() == 0 && !b->haeltEtwas()) {
         box.setDefaultButton(spaeter); // ein Enter mitten in der Arbeit startet nichts
         auto *takt = new QTimer(&box);
         connect(takt, &QTimer::timeout, &box, [los, rest = kVonSelbst]() mutable {

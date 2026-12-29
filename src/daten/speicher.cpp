@@ -1,4 +1,5 @@
 #include "speicher.h"
+#include "kern/ajs.h"
 #include "kern/qsatz.h"
 
 #include <algorithm>
@@ -512,8 +513,12 @@ QJsonObject json(const Runde &r)
             tanzarten.append(x == AjsTanzart::Solo ? "solo" : "gruppe");
         for (const auto &w : a.wertungen) {
             QJsonArray e{w.tanz, w.startnummer, w.wertungsrichterId, w.wert1};
-            if (w.wert2 >= 0)
-                e.append(w.wert2);
+            // Offene Werte vor einem gesetzten bleiben als -1 stehen (Solotanz: erst der zweite Wert).
+            int spalten = 4;
+            while (spalten > 1 && ajsWert(&w, spalten - 1) < 0)
+                --spalten;
+            for (int s = 1; s < spalten; ++s)
+                e.append(ajsWert(&w, s));
             wertungen.append(e);
         }
         for (const auto &x : a.abzuege)
@@ -529,6 +534,11 @@ QJsonObject json(const Runde &r)
                                {"ausgefallen", json(a.ausgefallen)},
                                {"wertungen", wertungen},
                                {"abzuege", abzuege}};
+        if (a.kriterien > 0) { // nur AJS mit Skating
+            QJsonObject j = o["ajs"].toObject();
+            j["kriterien"] = a.kriterien;
+            o["ajs"] = j;
+        }
     }
     // Phase und Schnappschuss (Format 3, Regel-Engine Schritt 6): nur, was
     // gesetzt ist; fehlt = wie bisher aus Rundenart und Lage abgeleitet.
@@ -660,6 +670,7 @@ Runde runde(const QJsonValue &v, int format)
         }
         r.ajs.regelwerk = s(a["regelwerk"]);
         r.ajs.toleranz = a["toleranz"].toInt();
+        r.ajs.kriterien = a["kriterien"].toInt();
         for (const auto &g : a["gruppen"].toArray())
             r.ajs.gruppen.push_back(zahlen(g));
         for (const auto &x : a["tanzarten"].toArray())
@@ -668,7 +679,7 @@ Runde runde(const QJsonValue &v, int format)
         for (const auto &x : a["wertungen"].toArray()) {
             const auto e = x.toArray();
             r.ajs.wertungen.push_back({e.at(0).toInt(), e.at(1).toInt(), e.at(2).toInt(), e.at(3).toInt(-1),
-                                       e.size() > 4 ? e.at(4).toInt(-1) : -1});
+                                       e.at(4).toInt(-1), e.at(5).toInt(-1), e.at(6).toInt(-1)});
         }
         for (const auto &x : a["abzuege"].toArray()) {
             const auto j = x.toObject();
@@ -1570,6 +1581,8 @@ QJsonObject nachJson(const Veranstaltung &v)
                       {"globaleNummer", st.globaleNummer}};
         if (!st.teamname.empty())
             o["teamname"] = q(st.teamname);
+        if (!st.kurzname.empty()) // additiv 2026-12-29
+            o["kurzname"] = q(st.kurzname);
         if (!st.trainer.empty())
             o["trainer"] = q(st.trainer);
         if (!st.musikthema.empty())
@@ -1912,6 +1925,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         st.partner = person(j["partner"]);
         st.partnerin = person(j["partnerin"]);
         st.teamname = s(j["teamname"]);
+        st.kurzname = s(j["kurzname"]);
         st.trainer = s(j["trainer"]);
         st.musikthema = s(j["musikthema"]);
         st.verein = verein(j["club"]);

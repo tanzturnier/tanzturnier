@@ -1427,6 +1427,16 @@ def _(c, n):
     assert b["namensgroesse"] >= n and b["namensgroesse"] > b["untergroesse"], b
 
 
+@schritt("steht im Balken der Name „{name}“")
+def _(c, name):
+    gleich(c.stand.tu("bild", "vorschau", datei=c.stand.datei())["namen"], [name], "Namen im Balken")
+
+
+@schritt("steht im Balken der volle Name")
+def _(c):
+    gleich(c.stand.tu("bild", "vorschau", datei=c.stand.datei())["namen"], [vorschau(c)["titel"]], "Namen im Balken")
+
+
 @schritt("nimmt das Logo höchstens {n:d} Bildpunkte ein")
 def _(c, n):
     b = c.stand.tu("bild", "vorschau", datei=c.stand.datei())
@@ -1510,3 +1520,56 @@ def _(c):
     assert nummern and all(n.isdigit() for n in nummern), "Startnummern: %s" % nummern
     feld = {str(n) for n in stand(c)["endrundenfeld"]}
     assert set(nummern) & feld, "Keine Startnummer der Endrunde: %s" % nummern
+
+
+# --- Automatik ohne Bediener ------------------------------------------------
+
+@schritt("ich die Automatik einschalte", "die Automatik läuft")
+def _(c):
+    c.stand.tu("automatik", an=True)
+
+
+@schritt("{sekunden:d} Sekunden vergehen", "nach weiteren {sekunden:d} Sekunden")
+def _(c, sekunden):
+    c.gesehen = c.stand.tu("automatik spulen", sekunden=sekunden)["gesehen"]
+
+
+@schritt("war „{bild}“ von selbst zu sehen")
+def _(c, bild):
+    assert bild in [g["bild"] for g in c.gesehen], "Zu sehen war nur: %s" % c.gesehen
+
+
+@schritt("war „{bild}“ erst nach {sekunden:d} Sekunden zu sehen")
+def _(c, bild, sekunden):
+    ab = [g["ab"] for g in c.gesehen if g["bild"] == bild]
+    assert ab and ab[0] >= sekunden, "„%s“ kam nach %s Sekunden." % (bild, ab)
+
+
+@schritt("war „{bild}“ nicht zu sehen")
+def _(c, bild):
+    assert bild not in [g["bild"] for g in c.gesehen], "„%s“ war zu sehen." % bild
+
+
+@schritt("war nichts zu sehen")
+def _(c):
+    assert not c.gesehen, "Zu sehen war: %s" % c.gesehen
+
+
+@schritt("stand dabei „{text}“ im Bild")
+def _(c, text):
+    assert text in str(c.gesehen), "„%s“ fehlt in %s" % (text, c.gesehen)
+
+
+@schritt("die Automatik ist {zustand}")
+def _(c, zustand):
+    assert stand(c)["automatik"] == (zustand == "an"), "Automatik: %s" % stand(c)["automatik"]
+
+
+@schritt("die Auswahl im Steuerfenster ist unverändert")
+def _(c):
+    gleich(stand(c)["wahl"], c.wahl_vorher, "Auswahl")
+
+
+@schritt("ich mir die Auswahl im Steuerfenster merke")
+def _(c):
+    c.wahl_vorher = stand(c)["wahl"]

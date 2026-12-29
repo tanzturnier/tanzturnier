@@ -43,14 +43,14 @@ QString verspaetungstext(const Programmflaeche &f, bool en)
     return (en ? QStringLiteral("%1 min late") : QStringLiteral("%1 min später")).arg(m);
 }
 
+} // namespace
+
 QString tagestext(const std::string &iso, bool en)
 {
     const QDate d = QDate::fromString(q(iso), Qt::ISODate);
     return en ? QLocale(QLocale::English).toString(d, QStringLiteral("dddd, d MMMM"))
               : QLocale(QLocale::German).toString(d, QStringLiteral("dddd, d. MMMM"));
 }
-
-} // namespace
 
 QByteArray bildtyp(const QByteArray &d)
 {

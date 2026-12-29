@@ -30,7 +30,7 @@
   - Formation: umgesetzt 2026-12-24 für DTV und WDSF; Annahmen F-A1 bis F-A20 und F-W1 bis F-W9 in `wettbewerbsarten/formation.md`. Aufstellung mit Ersatz je Runde seit 2026-12-28 auch bei der WDSF und von Hand (Abschnitt 12 dort). ESV-Ergebnis mit A- und B-Finale und Stichrunden (PSR) seit 2026-12-28 (`schnittstelle-esv.md` 8.12). Offen: Solo-Formation bei der ESV, Startfolge der Stichrunde, Schlüssel der Stichrunde zur Meisterschaft (JMC), schriftliche Vorgaben der WDSF zu Toleranz und Rundengrößen bei Formationen.
   - Mannschaft: fehlen TSO-Abschnitte in prüfbarer Form samt ESV-Darstellung und Beispieldaten.
   - Kombinierte Turniere: umgesetzt 2026-12-21 (TSO 2027 F I 6.1/6.2, 7.1.10; AP1.20–AP1.27). Offen: ein ESV-Beispiel für `kombiniertMit`, die Form ist angenommen (AP1.23).
-  - Solo, Synchro, Choreographic: WDSF-Dokumente liegen vor, aber ohne DTV-Gegenstück und ohne Wertungsbeispiele; nicht begonnen.
+  - Solo, Synchro, Choreographic und Finale mit Solotänzen (WDSF): umgesetzt 2026-12-26, Annahmen W-S1 bis W-S7 in `wettbewerbsarten/wdsf-solo-synchro.md`. Offen: Liste der Solotänze und Overview für 2027, Auslosungsregel für die Solotänze (W-S7), Kennzeichen „kiss & cry“ je Solotanz, Dauer der Solos im Zeitplan (HB 4.2: 1:05 je Paar), Startfolge des Revised Format in den Apps für Android und iOS.
 - Aufstiegspunkte werden vorerst nicht selbst berechnet (Nutzerentscheidung); die optionale Kernberechnung ist vorhanden.
 - Doppelstart und kombinierte Turniere: umgesetzt 2026-12-21 (Paket 1).
 - WR-Ausfall: im Ablauf vollständig bedienbar („Wertungsrichter: Ausfall / Tausch …“): weiterwerten, Ersatz einsetzen, nur vermerken, zurücknehmen. Derselbe Weg tauscht jemanden, der nicht ausgefallen ist. Ist keine Chairperson benannt, warnt das Programm und verlangt die Angabe, wer entschieden hat (seit 2026-12-29). Seit 2026-12-25 lässt sich dort auch eine Person eintragen, die noch nicht in der Liste steht. Im Netz geht das nur am Hauptrechner, weil die Wertungsrichterliste zu den Stammdaten gehört.
@@ -142,6 +142,11 @@ Details in `digitale-wertung.md`.
   - Rückzug oder Disqualifikation eines Paares mitten in einer AJS-Runde ist nicht eigens behandelt.
 - Bericht der Wertungsabweichungen je Wertungsrichter gebaut 2026-12-29 (`docs/wertungsabweichung.md`). Auch für Endrunden mit Plätzen. Offen: Schwellen bestätigen, Kennwort der Chairperson vor dem Öffnen.
 - AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
+
+## AJS 24 (2026-12-29)
+
+- Gebaut und Vorgabe im Regelwerk WDSF 2027 ab Revision 9, AJS 3.0 bleibt wählbar. Rechenweg, Nachrechnung und Entscheidungen: `docs/wdsf-ajs24.md`.
+- Offen: Eine Regelschrift der WDSF liegt nicht vor; die Rechnung stützt sich auf veröffentlichte Ergebnisse. Die Annahme einer Meldung mit `onScaleSkating` ist nicht gegen die echte API erprobt. Auf echten Geräten nicht erprobt.
 
 ## Antworten des Nutzers vom 2026-12-20 (AJS)
 

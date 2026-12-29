@@ -18,6 +18,9 @@ void zeigeTabletDialog(Webserver &server, QWidget *eltern);
 void zeigeTerminalDialog(Webserver &server, QWidget *eltern);
 Terminaleinstellung ladeTerminaleinstellung();
 void speichereTerminaleinstellung(const Terminaleinstellung &e);
+// Anwesenheit vom Tablet der Turnierleitung setzen; Vorgabe aus.
+bool ladeTabletAnwesenheit();
+void speichereTabletAnwesenheit(bool an);
 
 // Digitale Wertung der laufenden Runde: Stand je Wertungsrichter, Bogen, Tanzfreigabe, Countdown, Korrektur. Steht im
 // Schritt „Wertungen erfassen“ der AblaufSeite. Was für das ganze Turnier gilt (PINs, Zugang, Geräte), liegt im

@@ -6,6 +6,7 @@
 #include "digiseite.h"
 #include "aufstellungsdialog.h"
 #include "druckoptionen.h"
+#include "startgeldzuweisung.h"
 #include "entscheidungsdialog.h"
 #include "sprache.h"
 #include "stammseiten.h"
@@ -1115,6 +1116,13 @@ void starterauswahlTest()
     const QString person = felder();
     s.waehleStarter(team);
     const QString formationsfelder = felder();
+    s.kurzname()->setText(QStringLiteral(" Nord  A "));
+    emit s.kurzname()->textEdited(s.kurzname()->text());
+    s.waehleStarter(p1);
+    const bool ohneKurznamen = s.kurzname()->text().isEmpty();
+    s.waehleStarter(team);
+    pruefe(ohneKurznamen && findeStarter(v, team)->kurzname == "Nord A" && s.kurzname()->text() == QStringLiteral("Nord A"),
+           QStringLiteral("Starterangaben: eigener Kurzname gehört zum Starter"));
     s.artWahl()->setCurrentIndex(static_cast<int>(StarterArt::Paar)); // Art umstellen zieht die Felder nach
     emit s.artWahl()->activated(static_cast<int>(StarterArt::Paar));
     const QString umgestellt = felder();
@@ -1410,6 +1418,40 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     ts->loesche(3);
     pruefe(w.turniere.size() == 3, QStringLiteral("Turnier gelöscht"));
 
+    // Startgelder für alle Turniere festlegen, von der Turnierseite aus: Die Seite zeigt den neuen Betrag.
+    f.zeigeSeite(Seitenart::Turnier, 0);
+    warte();
+    {
+        auto seiteZeigt = [&f](const QString &betrag) {
+            for (const QLineEdit *e : f.turnierSeite()->findChildren<QLineEdit *>())
+                if (e->accessibleName() == QStringLiteral("Startgeld je Meldung") && e->text() == betrag)
+                    return true;
+            return false;
+        };
+        const auto alterErsatz = druckoptionenAbfangen();
+        bool gesetzt = false, zurueck = false;
+        druckoptionenAbfangen() = [&](QDialog &dlg) {
+            auto *d = qobject_cast<StartgeldzuweisungDialog *>(&dlg);
+            if (!d)
+                return false;
+            d->rueckfrage = [](const QString &) { return true; };
+            d->alle()->click();
+            d->startgeldFeld()->setText(QStringLiteral("12,50"));
+            gesetzt = d->weiseZu() && d->uebernimm() && w.turniere[0].startgeld == 1250 && w.turniere[2].startgeld == 1250
+                      && f.geaendert() && seiteZeigt(QStringLiteral("12,50"));
+            zurueck = d->nimmZurueck() && w.turniere[0].startgeld == 0 && !seiteZeigt(QStringLiteral("12,50"));
+            return false;
+        };
+        for (QPushButton *k : f.turnierSeite()->findChildren<QPushButton *>())
+            if (k->text() == QStringLiteral("Für mehrere Turniere festlegen …")) {
+                k->click();
+                break;
+            }
+        druckoptionenAbfangen() = alterErsatz;
+        pruefe(gesetzt, QStringLiteral("Startgelder für mehrere Turniere: gesetzt, zum Speichern vorgemerkt, Turnierseite zeigt sie"));
+        pruefe(zurueck, QStringLiteral("Startgelder für mehrere Turniere: zurückgenommen, auch auf der Turnierseite"));
+    }
+
     // Flächen anlegen, bearbeiten, zuordnen, löschen.
     f.zeigeSeite(Seitenart::Flaechen);
     warte();
@@ -1602,6 +1644,18 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                    && code && !code->text().isEmpty()
                    && sitzungen && sitzungen->columnCount() == 5,
                QStringLiteral("Tablet-Dialog zeigt Adresse, Kopplungscode und Sitzungstabelle"));
+        auto *anwesenheit = dialog ? dialog->findChild<QCheckBox *>(QStringLiteral("tabletAnwesenheit")) : nullptr;
+        const QVariant anwVorher = QSettings().value(QStringLiteral("tablet/anwesenheit"));
+        const bool anwAus = anwesenheit && !anwesenheit->isChecked() && !f.server().tabletAnwesenheit();
+        if (anwesenheit)
+            anwesenheit->click();
+        pruefe(anwAus && f.server().tabletAnwesenheit() && ladeTabletAnwesenheit(),
+               QStringLiteral("Tablet: Anwesenheit setzen ist aus und lässt sich im Dialog einschalten"));
+        f.server().setzeTabletAnwesenheit(false);
+        if (anwVorher.isValid())
+            QSettings().setValue(QStringLiteral("tablet/anwesenheit"), anwVorher);
+        else
+            QSettings().remove(QStringLiteral("tablet/anwesenheit"));
         if (dialog)
             dialog->close();
         // Dasselbe Fenster für Self-Service-Terminals: eigener Code, Einstellungen gelten sofort.
@@ -2370,6 +2424,14 @@ void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<voi
     pruefe(wahl->count() == 2 + static_cast<int>(t.runden.size()) && wahl->currentIndex() == 0,
            QStringLiteral("Unterlagen: Auswahl mit „Aktueller Schritt“, „Turnier gesamt“ und %1 Runden").arg(t.runden.size()));
 
+    gezeigt.clear();
+    const bool fest = a->berichtKnopf()->isVisibleTo(a);
+    a->berichtKnopf()->click();
+    warte();
+    pruefe(fest && gezeigt.size() == 1 && gezeigt.first().liste == listenName(Liste::Turnierbericht) && gezeigt.first().fehler.isEmpty()
+               && !t.ablauf.berichtErstellt && t.ablauf.schritt == schritt && t.ablauf.runde == runde,
+           QStringLiteral("Unterlagen: Turnierbericht im laufenden Schritt mit einem Klick, gilt nicht als erstellt, Ablauf unverändert"));
+
     waehle(0);
     const Dokument los = drucke(Liste::AuslosungGruppen);
     bild(QStringLiteral("unterlagen-vorrunde"));
@@ -2382,7 +2444,7 @@ void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<voi
         return u.code >= 1000 || nichtVerfuegbar(f.veranstaltung(), druckauftrag(static_cast<Liste>(u.code), 0, u.runde)).isEmpty();
     });
     bild(QStringLiteral("unterlagen-gesamt"));
-    pruefe(alleDa && drucke(Liste::Startliste).liste == listenName(Liste::Startliste),
+    pruefe(alleDa && !a->berichtKnopf()->isVisibleTo(a) && drucke(Liste::Startliste).liste == listenName(Liste::Startliste),
            QStringLiteral("Unterlagen: „Turnier gesamt“ zeigt nur verfügbare Listen (%1), Startliste öffnet die Vorschau").arg(gesamt.size()));
     const bool bericht = drucke(Liste::Turnierbericht).liste == listenName(Liste::Turnierbericht);
     f.druckeListe(Liste::Turnierbericht, 0); // derselbe Vermerk über den Druckdialog
@@ -3073,7 +3135,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             z->trageEin(0, 1, 2);
             const bool amZettel = leiste->knopf(letzter)->property("zustand") == QLatin1String("fehlerhaft")
                                   && leiste->knopf(letzter)->toolTip().contains(QStringLiteral("doppelt"))
-                                  && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + tanz
+                                  && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + anzeigeTanzspalte(effektiveTaenze(t, r)[1])
+                                  && z->horizontalHeaderItem(1)->toolTip() == tanz
                                   && !z->horizontalHeaderItem(0)->text().contains(QStringLiteral("⚠"))
                                   && !a->zettelStand()->isVisibleTo(a); // steht einmal, in der Statuszeile
             const QString kasten = a->statusZeile()->text();
@@ -4946,7 +5009,10 @@ void testmodusTest(const QString &bildPfad)
         a.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-durchlauf.png")));
     }
     // AJS-Runden (WDSF) gehen denselben Weg, ohne den Dialog zu öffnen.
-    if (const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027"); wdsf && wdsf->regeln.ajs.vorhanden) {
+    for (const std::string fassung : {"24", "3.0"}) {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        if (!wdsf || !wdsf->regeln.ajs.vorhanden)
+            break;
         Veranstaltung w = wdsfOpenMitMeldungen(20, 20, 0);
         w.titel = "Test: AJS";
         Turnier &x = w.turniere.front();
@@ -4967,13 +5033,16 @@ void testmodusTest(const QString &bildPfad)
             x.wertungsrichterIds.push_back(j.id);
         }
         normalisiere(x);
-        const bool um = !x.runden.empty() && (istAjsRunde(x.runden[0]) || stelleRundeAufAjsUm(x, 0, *wdsf, &f));
-        if (um)
+        const bool um = !x.runden.empty() && stelleRundeAufAjsUm(x, 0, *wdsf, &f, fassung);
+        if (um && fassung == "3.0")
             x.runden[0].ajs.gruppen = schlageAjsGruppenVor(x.wertungsrichterIds, 2);
         const bool da = um && aw.laufeBisEndrunde();
-        pruefe(da && x.runden.size() >= 3 && istPlatzierungsrunde(x.runden.back()) && x.ablauf.schritt == Ablaufschritt::Wertung,
-               QStringLiteral("Testmodus: AJS mit 20 Paaren bis zur Endrunde (%1 Runden) %2 %3")
-                   .arg(x.runden.size()).arg(QString::fromStdString(f), mw.join(u'|')));
+        bool gleich = true; // jede Runde nach derselben Fassung wie die erste
+        for (const Runde &r : x.runden)
+            gleich = gleich && istAjsRunde(r) && r.ajs.regeln.fassung == fassung;
+        pruefe(da && gleich && x.runden.size() >= 3 && istPlatzierungsrunde(x.runden.back()) && x.ablauf.schritt == Ablaufschritt::Wertung,
+               QStringLiteral("Testmodus: AJS %1 mit 20 Paaren bis zur Endrunde (%2 Runden) %3 %4")
+                   .arg(QString::fromStdString(fassung)).arg(x.runden.size()).arg(QString::fromStdString(f), mw.join(u'|')));
     }
 }
 
@@ -4983,8 +5052,8 @@ void ajsTest()
 {
     qInfo("Absolute Wertung (AJS)");
     const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
-    pruefe(wdsf && wdsf->regeln.ajs.vorhanden && wdsf->regeln.ajs.verfahren == "ajs-3" && wdsf->regeln.ajs.fassung == "3.0",
-           QStringLiteral("AJS: Regelwerk WDSF 2027 mit AJS 3.0 (Verfahren ajs-3) geladen"));
+    pruefe(wdsf && wdsf->regeln.ajs.vorhanden && wdsf->regeln.ajs.verfahren == "ajs-skating@1" && wdsf->regeln.ajs.fassung == "24",
+           QStringLiteral("AJS: Regelwerk WDSF 2027 mit AJS 24 (Verfahren ajs-skating@1) geladen"));
     if (!wdsf || !wdsf->regeln.ajs.vorhanden)
         return;
     Veranstaltung v;
@@ -5040,6 +5109,11 @@ void ajsTest()
         return;
     verfahren->setCurrentIndex(ajsIndex);
     verfahren->activated(ajsIndex);
+    // Dieser Durchgang prüft AJS 3.0, das wählbar bleibt; AJS 24 prüft tst_ajsdialog.
+    std::string wechsel;
+    pruefe(v.turniere[0].runden[0].ajs.regeln.fassung == "24" && stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf, &wechsel, "3.0"),
+           QStringLiteral("AJS: Vorgabe AJS 24, Wechsel auf AJS 3.0 %1").arg(QString::fromStdString(wechsel)));
+    ablauf.auffrischen();
     const bool ajs = istAjsRunde(v.turniere[0].runden[0]);
     pruefe(ajs && ablauf.weiter() && v.turniere[0].ablauf.schritt == Ablaufschritt::Wertung,
            QStringLiteral("AJS: Ab Rundenermittlung ohne Kreuzvorgabe zur AJS-Wertung"));
@@ -5305,7 +5379,7 @@ void digiAjsTest(Hauptfenster &f)
     }
     normalisiere(t);
     std::string grund;
-    if (!istAjsRunde(t.runden[0]) && !stelleRundeAufAjsUm(t, 0, *wdsf, &grund)) {
+    if (!stelleRundeAufAjsUm(t, 0, *wdsf, &grund, "3.0")) {
         pruefe(false, QStringLiteral("Digis (AJS) im Hauptfenster: Runde vorbereitet %1").arg(QString::fromStdString(grund)));
         return;
     }

@@ -989,6 +989,16 @@ private slots:
         bestaetigeStartkarte(v.turniere[2], v.starter[2]);
         QCOMPARE(aufstellungsanfrage(v, v.turniere[2], v.starter[2].id).startkarte, 5);
         QVERIFY(!aktualisiereAusEsv(v, daten).hinweise.join(QLatin1Char('\n')).contains(QStringLiteral("Startkarte")));
+        // Der eigene Kurzname bleibt, bis die ESV den Namen ändert
+        v.starter[2].kurzname = "Erfunden A";
+        aktualisiereAusEsv(v, daten);
+        QCOMPARE(v.starter[2].kurzname, std::string("Erfunden A"));
+        for (EsvStarter &s : daten.startliste.starter)
+            if (s.id == EsvAttrappe::kTeamFormation)
+                s.teamName = QStringLiteral("TSC Erfunden B");
+        aktualisiereAusEsv(v, daten);
+        QCOMPARE(v.starter[2].teamname, std::string("TSC Erfunden B"));
+        QVERIFY(v.starter[2].kurzname.empty());
         // Das Kennzeichen kann wegfallen; dann wird nicht mehr abgefragt
         daten.startliste.digitaleStartaufstellung.clear();
         aktualisiereAusEsv(v, daten);

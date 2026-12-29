@@ -13,6 +13,7 @@
 //   Wertungen, Kreuzsummen, Verbands-IDs oder Daten nicht gezeigter Turniere.
 #pragma once
 
+#include "kern/kombiniert.h"
 #include "kern/modell.h"
 
 #include <QJsonObject>
@@ -97,6 +98,14 @@ struct Monitorfolge {
 // Turnierdatum „TT.MM.“), sonst Startgruppe, -klasse und Turnierart, sonst
 // „Turnier <id>“. Auch für Digi-Kopf, Digi-Verwaltung und Digi-Protokoll.
 std::string turnierTitel(const Turnier &t);
+
+// Platz im eigenen Turnier eines kombinierten Turniers, mit „D“ bei
+// Disqualifikation wie `platzMitStatus`.
+std::string teilplatzText(const Gesamtergebnis &g, const Teilzeile &z);
+
+// Ergebnisse je Turnier, wenn sie alle Starter von `g` enthalten; sonst leer
+// (nicht kombiniert oder ein Partnerturnier fehlt in der Datei).
+std::vector<Teilergebnis> vollstaendigeTeilergebnisse(const Veranstaltung &v, const Turnier &t, const Gesamtergebnis &g);
 // Letzte Runde ist eine vollständig und fehlerfrei auswertbare Endrunde.
 bool endrundeAuswertbar(const Turnier &t);
 // Ablaufzustand „abgeschlossen“ (alte Dateien: über turnierstand).

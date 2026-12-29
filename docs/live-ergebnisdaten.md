@@ -99,6 +99,8 @@ Namen stehen voll darin. Für Kurzformen sind `entry.nameShort` und `short` je P
 
 Jede Runde mit absoluter Wertung trägt `"scoring": "absolute"`, auch die Vorrunde; `advance` fehlt dort. `total` sind die Punkte mit drei Nachkommastellen nach Abzügen, mehr ist besser. In der Endrunde nennt `dancePoints` sie zusätzlich je Tanz, in Vor- und Zwischenrunden nicht. Wer vor der Runde zurückzieht oder disqualifiziert wird, hat keine Punkte. Einzeln getanzte Tänze sind in `dances` mit `solo` gekennzeichnet.
 
+Das gilt für AJS 3.0. AJS 24 rechnet mit Kreuzen und Plätzen und steht deshalb wie eine gewöhnliche Runde im Dokument: in Vor- und Zwischenrunden mit `advance` und der Kreuzsumme, in der Endrunde mit `"scoring": "skating"`, Platzsumme und Tanzplätzen.
+
 Noten der Wertungsrichter und Punkte je Komponente gehen in keinem Zugang hinaus, auch nicht an die Regie. Die WDSF erlaubt nur Platz und Punkte (Competition Rules E.8.6.3, Annahme AJS-A6). Die Punkte einer Vor- oder Zwischenrunde erscheinen mit der Folgerunde, wie auf den Webseiten. Die Videoausgabe ist strenger und zeigt sie nur im Finale.
 
 ## Formationen
@@ -131,7 +133,9 @@ Bei einem Ausfall steht nur `IRM`, bis dahin erreichte Punkte nennt nur das JSON
 
 Gegen die veröffentlichten Schemas für Paris 2024 und Milano Cortina 2026 (Entwurf 1.30, dort fehlt ein Typ und musste ergänzt werden) sind die Nachrichten aus `tst_feed` gültig. Die Schemas liegen wegen ihrer Lizenz nicht bei; mit `TZ_ODF_XSD=<Pfad zu odf2.xsd>` prüft `tst_feed` dagegen und braucht dafür `xmllint`. Ein Schema prüft nur den Aufbau, nicht die eigenen Codes.
 
-Für vMix, OBS, Singular.live und CasparCG war kein Beleg zu finden, dass sie ODF unmittelbar lesen. vMix liest laut Hilfe CSV, XML und JSON als flache Liste mit einer Zeile je Paar. Dafür taugt heute am ehesten der TV-Export (`src/tvexport`) mit seinen CSV-Dateien, sonst braucht es einen Umsetzer.
+Für vMix, OBS, Singular.live und CasparCG war kein Beleg zu finden, dass sie ODF unmittelbar lesen. vMix liest laut Hilfe CSV, XML und JSON als flache Liste mit einer Zeile je Paar. Wer dort eigene Grafiken füllen will, nimmt am ehesten den TV-Export (`src/tvexport`) mit seinen CSV-Dateien.
+
+Für fertige Einblendungen in OBS und vMix braucht es keine dieser Dateien. Die Browserquelle der Videoausgabe liefert das Sendebild als Webseite mit Transparenz, siehe `videoausgabe.md`, Abschnitt „Browserquelle für OBS und vMix“.
 
 ## Was nicht enthalten ist
 

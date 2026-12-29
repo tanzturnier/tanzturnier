@@ -51,6 +51,11 @@ std::string wdsfTextPlaetze(const std::vector<int> &startnummern, const std::vec
 
 std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<int> &wert1, const std::vector<int> &wert2)
 {
+    return wdsfTextAjs(startnummern, {wert1, wert2});
+}
+
+std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<std::vector<int>> &spalten)
+{
     // 875 → "8.75", 750 → "7.5", 900 → "9"
     const auto zahl = [](int w) {
         std::string s = std::to_string(w / 100);
@@ -62,9 +67,11 @@ std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<
         return s;
     };
     std::map<int, std::string> folge;
-    for (std::size_t i = 0; i < startnummern.size() && i < wert1.size(); ++i)
-        if (wert1[i] >= 0)
-            folge[startnummern[i]] = zahl(wert1[i]) + (i < wert2.size() && wert2[i] >= 0 ? zahl(wert2[i]) : std::string());
+    for (std::size_t i = 0; !spalten.empty() && i < startnummern.size() && i < spalten[0].size(); ++i)
+        if (spalten[0][i] >= 0)
+            for (const auto &w : spalten)
+                if (i < w.size() && w[i] >= 0)
+                    folge[startnummern[i]] += zahl(w[i]);
     std::string s;
     for (const auto &[nr, text] : folge)
         s += std::to_string(nr) + text;
@@ -100,7 +107,7 @@ int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
     std::vector<std::pair<std::string, std::string>> texte;
     if (istAjsRunde(r)) {
         for (std::size_t d = 0; d < taenze.size(); ++d) {
-            std::vector<int> w1(r.startnummern.size(), -1), w2 = w1;
+            std::vector<std::vector<int>> werte(4, std::vector<int>(r.startnummern.size(), -1));
             bool eine = false;
             for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
                 const int nr = r.startnummern[s];
@@ -111,12 +118,12 @@ int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
                 if (!e || e->wert1 < 0)
                     return -1;
                 eine = true;
-                w1[s] = e->wert1;
-                w2[s] = e->wert2;
+                for (int k = 0; k < 4; ++k)
+                    werte[static_cast<std::size_t>(k)][s] = ajsWert(e, k);
             }
             if (!eine)
                 return -1;
-            texte.emplace_back(tanzEnglisch(taenze[d]), wdsfTextAjs(r.startnummern, w1, w2));
+            texte.emplace_back(tanzEnglisch(taenze[d]), wdsfTextAjs(r.startnummern, werte));
         }
         return texte.empty() ? -1 : wdsfPruefsumme(std::move(texte));
     }

@@ -111,7 +111,7 @@ Absolute Wertung (WDSF AJS). Fehlt der Block, bietet die Fassung keine AJS an (D
 | Feld | Inhalt |
 |---|---|
 | `fassung` | AJS-Fassung als Text, z. B. „3.0“ (eigene Versionierung, unabhängig von der Regelwerksfassung) |
-| `verfahren` | Rechenverfahren, heute nur `ajs-3` |
+| `verfahren` | Rechenverfahren: `ajs-3` (Mittelwerte, unten) oder `ajs-skating@1` (AJS 24, eigener Abschnitt) |
 | `quelle` | Herkunft der Regeln (Text) |
 | `komponenten[]` | `kuerzel`, `name`, `gewicht` (Tausendstel, 1000 = 1,0), `gruppe` (Index in `gruppen`), `wert` (0/1: Wertstelle im Solotanz) |
 | `gruppen[]` | Namen der WR-Gruppen, z. B. „TQ+PS“, „MM+CP“ |
@@ -125,6 +125,25 @@ Absolute Wertung (WDSF AJS). Fehlt der Block, bietet die Fassung keine AJS an (D
 | `wettbewerbsarten[]` | optional (seit 2026-12-26): Arten mit implizitem Ablauf, für die AJS gilt; alle anderen werten nach Skating. Fehlt das Feld, gilt AJS für alle |
 | `startgruppen[]`, `finaleTanzfolge[]` | Startgruppen, für die AJS gilt; `gruppe`/`solo` je Finaltanz |
 
+#### Block mit `ajs-skating@1` (AJS 24, seit 2026-12-29)
+
+Beschreibung: `docs/wdsf-ajs24.md`. Pflicht sind genau vier Komponenten.
+
+| Feld | Inhalt |
+|---|---|
+| `komponenten[]` | `kuerzel`, `name`, `zusammen` (0/1: bei zwei Werten im Gruppentanz zählt sie zum ersten oder zweiten). Reihenfolge = Spalten im Solotanz |
+| `werte` | wie oben, `schritt` 10 = Zehntel |
+| `abzug`, `fehlendeWertung` | `keiner`; `ausgefallenMarkieren` |
+| `ungeradeWertungsrichter` | `true`: Hinweis bei gerader Zahl |
+| `geltung[]` | `formen`, `kriterien` je Rundentyp (`viertelfinale`/`halbfinale`/`finale`: Werte je Gruppentanz, 1, 2 oder 4; ein fehlender Rundentyp wertet mit Kreuzen), `ermessen`, `kommentar` |
+| `startgruppen[]`, `wettbewerbsarten[]`, `finaleTanzfolge[]` | wie oben |
+
+Toleranz, Gruppen und Rundung gibt es hier nicht; ihre Felder sind ein Ladefehler.
+
+### `regeln.ajsWeitere` (optional, seit 2026-12-29)
+
+Liste weiterer vollständiger AJS-Blöcke, die neben der Vorgabe `regeln.ajs` je Runde wählbar sind. Jede `fassung` darf nur einmal vorkommen. `wdsf-2027.json` führt hier AJS 3.0.
+
 Was eine neue AJS-Fassung nur mit Daten ändern kann und wofür neuer Code nötig ist: `docs/wdsf-ajs-berechnung.md` Abschnitt 7.1.
 
 ### `regeln.solofinale` (optional, seit 2026-12-26)
@@ -134,7 +153,8 @@ Finale nach Skating, in dem ausgewählte Tänze erst solo und dann in der Gruppe
 | Feld | Bedeutung |
 |---|---|
 | `formen[]`, `startgruppen[]` | In diesen Turnierformen und Startgruppen wird das Finale so vorgeschlagen; sonst nur wählbar |
-| `taenze` | je Turnierart (`Standard`, `Latein`, `Kombination`) die vorgeschlagenen Solotänze |
+| `taenze` | je Turnierart (`Standard`, `Latein`, `Kombination`) die vorgeschlagenen Solotänze. Die Tanzfolge ergibt sich mit `regeln.ajs.finaleTanzfolge` |
+| `jahr` | optional (seit 2026-12-29): Kalenderjahr der Liste. Findet das Turnier in einem anderen Jahr statt, weist die Rundenermittlung darauf hin |
 | `quelle`, `kommentar` | Herkunft, Erläuterung |
 
 Ohne den Block gibt es die Wahl nicht (`src/kern/solofinale.cpp`).
@@ -319,7 +339,7 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 
 - `dtv-tso-2027` und `wdsf-2027` (seit Revision 5) beschreiben Einzel als Ablauf `einzel`, WDSF Solo und Synchro Duo/Trio als `einzel-skating` (ohne absolute Wertung). Beide tragen `"fuehrung": "einzel"`.
 - Die Rechnung bleibt in den gekapselten Bausteinen `einzel-tso-runden@1` bzw. `wdsf-open-runden@1` und `einzel-tso-schnitt@1`. Weicht der Ablauf von dem ab, was der Kern bei dieser Führung tut (anderer Auswahlbaustein, andere Phasennamen, eigene Kreuzvorgabe …), ist er gesperrt.
-- Eine Wertung mit `ajsWerte` ohne eigenen Block `ajs` gilt nach `regeln.ajs`; dann ist `"wertungswahl": "ajs-geltung@1"` Pflicht und die Wertung nur als `weitereWertungen` zulässig.
+- Eine Wertung mit `ajsWerte` ohne eigenen Block `ajs` gilt nach `regeln.ajs`; dann ist `"wertungswahl": "ajs-geltung@1"` Pflicht und die Wertung nur als `weitereWertungen` zulässig. Ausnahme (seit 2026-12-29): In der Endrunde darf sie Vorgabe sein, wenn der Ablauf nur über `ablaufJeForm` erreicht wird und `regeln.ajs.geltung` das Finale für alle diese Turnierformen nennt (`einzel-world-open`).
 - `"ablauf": "implizit"` und Schema 1 werden weiter gelesen: Veranstaltungen tragen ihren Regelstand eingebettet.
 
 ### Übergänge und Bedingungen (feste Menge, keine Sprache)

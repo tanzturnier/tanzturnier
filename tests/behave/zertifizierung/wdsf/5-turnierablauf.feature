@@ -42,7 +42,7 @@ Funktionalität: WDSF 5 – Turnierablauf
     Dann hat jedes dieser Turniere einen Sieger
 
   @wdsf-5.5 @offen
-  Szenario: onScaleSkating und Duell-Finale
+  Szenario: Duell-Finale
     Dazu gibt es keine Quelle der WDSF. Über 192 Paare (Open) und 280 Paare ist die Rundenfolge nur ein Vorschlag.
     Wenn ich ein Turnier mit Duell-Finale führe
     Dann hat es einen Sieger

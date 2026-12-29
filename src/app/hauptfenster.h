@@ -17,6 +17,7 @@
 #include "runden.h"
 #include "seiten.h"
 #include "stammseiten.h"
+#include "startgeldzuweisung.h"
 #include "turnierfenster.h"
 #include "videoausgabe.h"
 #include "server/digisuche.h"
@@ -323,6 +324,7 @@ private:
     void passeNavigationshoeheAn();
     void navigationGewaehlt();
     void bearbeitet();
+    void startgelderFestlegen();
     void aktualisiereTitel();
     bool frageVerwerfen();
     void fehler(const QString &titel, const QString &text);
@@ -336,6 +338,7 @@ private:
     bool pruefeRegelwerksstand(Veranstaltung &v);
     void waehleRegelwerk();
     Kontext m_kontext;
+    Startgeldverlauf m_startgeldVerlauf; // zum Zurücknehmen, nur für die geöffnete Veranstaltung
     QString m_pfad;
     bool m_geaendert = false;
     Webserver m_server;

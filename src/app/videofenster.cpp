@@ -3,6 +3,7 @@
 // und ist deshalb auch am Arbeitsplatz „nur Ansicht“ erreichbar.
 #include "diagnoseanbindung.h"
 #include "videoausgabe.h"
+#include "videoautomatik.h"
 #include "systemmeldung.h"
 #include "videoeditor.h"
 
@@ -19,6 +20,7 @@
 #include "kern/formation.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -131,7 +133,7 @@ QString ergebnisstand(const Turnier &t)
         if (istAjsRunde(r) && istPlatzierungsrunde(r))
             for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
                 for (const AjsTanzergebnis &tanz : p.taenze)
-                    aus << QString::number(tanz.summe);
+                    aus << QString::number(tanz.summe) + QLatin1Char('/') + QString::number(tanz.tanzplatz);
         if (erfassungsart(r) != Erfassungsart::Plaetze)
             continue;
         const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
@@ -578,6 +580,31 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     moduszeile->addStretch(1);
     moduszeile->addWidget(tastenwahl);
     knopfspalte->addLayout(moduszeile);
+    m_automatikAn = new QCheckBox(tr("A&utomatik ohne Bediener"));
+    m_automatikAn->setObjectName(QStringLiteral("videoautomatik"));
+    m_automatikAn->setToolTip(tr("Blendet nach dem Ablauf des Turniers von selbst ein und aus: Turnier und Runde, Einteilung, Qualifizierte,\n"
+                                 "das nächste Turnier und das Ergebnis, sobald das Turnier abgeschlossen ist.\n"
+                                 "Laufen mehrere Flächen, oben die Fläche wählen. Eine Einblendung von Hand beendet die Automatik."));
+    connect(m_automatikAn, &QCheckBox::toggled, this, [this](bool an) { setzeAutomatik(an); });
+    auto *warten = new QSpinBox;
+    warten->setObjectName(QStringLiteral("videoautomatikwarten"));
+    warten->setRange(0, 15);
+    warten->setSuffix(tr(" min"));
+    m_automatikWarten = std::clamp(QSettings().value(QStringLiteral("video/automatikWarten"), 2).toInt(), 0, 15);
+    warten->setValue(m_automatikWarten);
+    warten->setToolTip(tr("So lange wartet die Automatik, bis sie die Paare einer neuen Runde oder das Ergebnis\nnach dem Abschluss nennt. Der Saal soll es zuerst erfahren."));
+    connect(warten, &QSpinBox::valueChanged, this, [this](int n) {
+        QSettings().setValue(QStringLiteral("video/automatikWarten"), n);
+        setzeAutomatikWartezeit(n);
+    });
+    auto *wartetext = new QLabel(tr("Entscheidungen nach"));
+    wartetext->setBuddy(warten);
+    auto *automatikzeile = new QHBoxLayout;
+    automatikzeile->addWidget(m_automatikAn);
+    automatikzeile->addStretch(1);
+    automatikzeile->addWidget(wartetext);
+    automatikzeile->addWidget(warten);
+    knopfspalte->addLayout(automatikzeile);
     knopfspalte->addLayout(raster);
     links->addWidget(knoepfe);
     links->addStretch(1);
@@ -652,6 +679,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         m_sendehinweis.clear();
         m_fernhinweis.clear();
         m_freigabehinweis.clear();
+        m_automatikhinweis.clear();
         zeigeHinweise();
     });
     auto *hinweiszeile = new QHBoxLayout;
@@ -1370,6 +1398,7 @@ void VideoSteuerung::aktualisiere()
     fuelleRunden();
     pruefeFreigaben();
     pruefeSendung();
+    planeAutomatik();
     uebernehmeAuswahl();
 }
 
@@ -1450,7 +1479,7 @@ void VideoSteuerung::fuelleAbhaengige()
 
     // Gruppen der Auslosung.
     int gruppen = 1;
-    if (r)
+    if (r && !hatSolotaenze(*t, *r)) // Finale mit Solotänzen: eine Liste je Tanz
         for (const auto &g : r->auslosung.gruppen)
             gruppen = std::max(gruppen, static_cast<int>(g.size()));
     m_gruppe->setRange(1, gruppen);
@@ -1791,6 +1820,11 @@ void VideoSteuerung::zeigeHinweise()
 {
     // Rot: Auf der Sendung fehlt oder steht etwas. Gelb: gut zu wissen.
     QStringList rot, hinweise;
+    if (m_automatik)
+        hinweise << tr("Die Automatik läuft. Eine Einblendung von Hand oder „Ausblenden“ beendet sie.")
+                 << (m_automatikplan->hinweis.isEmpty() ? QStringList() : QStringList{tr("Automatik: %1.").arg(m_automatikplan->hinweis)});
+    if (!m_automatikhinweis.isEmpty())
+        hinweise << m_automatikhinweis;
     if (!m_ziffern.isEmpty())
         hinweise << (m_vorschauAn ? tr("Startnummer %1, mit Eingabe in die Vorschau") : tr("Startnummer %1, mit Eingabe auf Sendung")).arg(m_ziffern);
     if (!m_tastenhinweis.isEmpty())
@@ -1878,7 +1912,7 @@ void VideoSteuerung::zeigeHinweise()
         zeilen << QStringLiteral("<span style=\"color:%1\">%2</span>").arg(htmlFarbe(Farbrolle::Wartet), x.toHtmlEscaped());
     m_hinweis->setText(zeilen.join(QStringLiteral("<br>")));
     m_hinweisWeg->setVisible(!m_zeichenhinweis.isEmpty() || !m_sendehinweis.isEmpty() || !m_fernhinweis.isEmpty()
-                             || !m_freigabehinweis.isEmpty());
+                             || !m_freigabehinweis.isEmpty() || !m_automatikhinweis.isEmpty());
 }
 
 void VideoSteuerung::waehle(Videobild bild)
@@ -2127,6 +2161,159 @@ void VideoSteuerung::starteAutoAus()
         m_autoAus->stop();
 }
 
+// --- Automatik -----------------------------------------------------------------
+
+namespace {
+qint64 warteschluessel(const Automatikschritt &s) { return (static_cast<qint64>(s.turnierId) << 32) + s.wartetAuf; }
+} // namespace
+
+void VideoSteuerung::setzeAutomatik(bool an)
+{
+    {
+        const QSignalBlocker sperre(m_automatikAn);
+        m_automatikAn->setChecked(an);
+    }
+    m_automatikhinweis.clear();
+    if (an == m_automatik)
+        return;
+    m_automatik = an;
+    if (!m_automatikTakt) {
+        m_automatikTakt = new QTimer(this);
+        m_automatikTakt->setInterval(500);
+        connect(m_automatikTakt, &QTimer::timeout, this, [this] { automatikTakt(); });
+    }
+    m_automatikplan = std::make_unique<Automatikplan>();
+    if (!an) {
+        m_automatikTakt->stop();
+        if (m_automatikBis >= 0)
+            leereSendung();
+        zeichneNeu();
+        return;
+    }
+    m_automatikUhr.start();
+    m_automatikVor = 0;
+    m_automatikGesehen.clear();
+    m_automatikErgebnisse.clear();
+    leereSendung();
+    schalteEcke(false); // dem Tanz an der Tafel folgt niemand mehr
+    planeAutomatik();
+    m_automatikRuhe = 0;
+    m_automatikTakt->start();
+    zeichneNeu();
+}
+
+void VideoSteuerung::setzeAutomatikWartezeit(int minuten) { m_automatikWarten = std::max(0, minuten); }
+
+void VideoSteuerung::beendeAutomatikVonHand()
+{
+    if (!m_automatik)
+        return;
+    m_automatik = false;
+    m_automatikTakt->stop();
+    const QSignalBlocker sperre(m_automatikAn);
+    m_automatikAn->setChecked(false);
+    m_automatikhinweis = tr("Die Automatik ist aus, weil von Hand gesendet oder ausgeblendet wurde.");
+}
+
+void VideoSteuerung::planeAutomatik()
+{
+    if (!m_automatik)
+        return;
+    m_automatikPlan = automatikzeit() + 30000;
+    Automatikplan neu = videoAutomatik(m_v, [this](const Turnier &t) { return passtZumFilter(t); }, QDateTime::currentDateTime());
+    // Ist die Runde weg, steht der Ablauf davor oder ist das Turnier wieder offen, beginnt die Wartezeit neu.
+    m_automatikGesehen.removeIf([this](const auto &x) {
+        const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &t) { return t.id == static_cast<int>(x.key() >> 32); });
+        const int r = static_cast<int>(x.key() & 0xffffffff);
+        return it == m_v.turniere.end()
+            || (r == kAutomatikErgebnis ? it->ablauf.zustand != Ablaufzustand::Abgeschlossen : r >= static_cast<int>(it->runden.size()) || r > it->ablauf.runde);
+    });
+    for (const Automatikschritt &s : std::as_const(neu.schritte))
+        if (s.wartetAuf >= 0 && !m_automatikGesehen.contains(warteschluessel(s)))
+            m_automatikGesehen.insert(warteschluessel(s), automatikzeit() - (s.wartetAuf == kAutomatikErgebnis ? neu.abschlussVor * 1000LL : 0));
+    const bool andere = neu.lage != m_automatikplan->lage;
+    *m_automatikplan = std::move(neu);
+    if (!andere)
+        return;
+    // Neue Lage oder Korrektur: weg damit und kurz warten, ob noch etwas geändert wird.
+    if (m_automatikBis >= 0)
+        leereSendung();
+    m_automatikGezeigt.clear();
+    m_automatikReihe = 0;
+    m_automatikWieder = 0;
+    m_automatikRuhe = automatikzeit() + 10000;
+}
+
+void VideoSteuerung::automatikTakt()
+{
+    if (!m_automatik || m_testbild)
+        return;
+    const qint64 jetzt = automatikzeit();
+    // Der Abgleich nach einer Änderung kommt verzögert: Der Plan muss noch zum Turnier an dieser Stelle passen.
+    const auto passt = [this](const Automatikschritt &s) {
+        const int i = s.wahl.turnier;
+        return i < 0 || (i < static_cast<int>(m_v.turniere.size()) && m_v.turniere[static_cast<std::size_t>(i)].id == s.turnierId);
+    };
+    if (jetzt >= m_automatikPlan || !std::all_of(m_automatikplan->schritte.cbegin(), m_automatikplan->schritte.cend(), passt))
+        planeAutomatik();
+    if (jetzt < m_automatikRuhe || (m_automatikBis >= 0 && jetzt < m_automatikBis))
+        return;
+    const Automatikplan &p = *m_automatikplan;
+    QList<int> wieder;
+    for (int i = 0; i < p.schritte.size(); ++i) {
+        const Automatikschritt &s = p.schritte.at(i);
+        if (s.wartetAuf >= 0 && jetzt < m_automatikGesehen.value(warteschluessel(s)) + m_automatikWarten * 60000LL)
+            continue;
+        if (s.wiederholt) {
+            wieder << i;
+            continue;
+        }
+        if (m_automatikGezeigt.contains(i) || (!s.merkmal.isEmpty() && m_automatikErgebnisse.contains(s.merkmal)))
+            continue;
+        if (!s.merkmal.isEmpty())
+            m_automatikErgebnisse.insert(s.merkmal);
+        m_automatikGezeigt << i;
+        zeigeAutomatisch(s);
+        return;
+    }
+    if (m_automatikBis >= 0) {
+        leereSendung();
+        m_automatikWieder = jetzt + 60000; // das Tanzen soll zu sehen sein
+        return;
+    }
+    if (!wieder.isEmpty() && jetzt >= m_automatikWieder)
+        zeigeAutomatisch(p.schritte.at(wieder.at(m_automatikReihe++ % wieder.size())));
+}
+
+// Die Auswahl im Steuerfenster bleibt, wie sie ist.
+void VideoSteuerung::zeigeAutomatisch(const Automatikschritt &s)
+{
+    const Videoszene szene = baueVideoszene(m_v, s.wahl);
+    if (szene.form == Videoform::Leer)
+        return;
+    const Turnier *t = s.wahl.turnier >= 0 ? &m_v.turniere[static_cast<std::size_t>(s.wahl.turnier)] : nullptr;
+    m_sendewahl = s.wahl;
+    m_sendeszene = szene;
+    m_sendeturnierId = t ? t->id : 0;
+    m_sendestarterId = 0;
+    m_sendehinweis.clear();
+    const auto bisher = m_gesendet.vorlage;
+    m_gesendet = m_gestaltung;
+    m_gesendet.vorlage = vorlagenzeiger(t, bisher);
+    m_autoAus->stop();
+    m_aufdecken->stop();
+    m_automatikBis = automatikzeit() + s.sekunden * 1000LL;
+    zeichneNeu();
+}
+
+void VideoSteuerung::spuleAutomatik(int sekunden)
+{
+    for (int i = 0; i < sekunden; ++i) {
+        m_automatikVor += 1000;
+        automatikTakt();
+    }
+}
+
 Videogestaltung VideoSteuerung::sendegestaltung() const
 {
     Videogestaltung g = m_gestaltung;
@@ -2188,18 +2375,23 @@ void VideoSteuerung::ladeVorlagen()
     fuelleVorlagen();
 }
 
+std::shared_ptr<const Videovorlage> VideoSteuerung::vorlagenzeiger(const Turnier *t, const std::shared_ptr<const Videovorlage> &bisher) const
+{
+    const QString gilt = geltendeVorlage(t);
+    const auto it = std::find_if(m_vorlagen.cbegin(), m_vorlagen.cend(), [&gilt](const Videovorlage &x) { return x.kennung == gilt; });
+    if (it == m_vorlagen.cend())
+        return videosatz(gilt); // leer = Auslieferungszustand
+    if (bisher && *bisher == *it) // derselbe Inhalt behält seinen Zeiger
+        return bisher;
+    meldeVorlageAn(*it);
+    return std::make_shared<const Videovorlage>(*it);
+}
+
 void VideoSteuerung::setzeVorlagenzeiger()
 {
     if (!kenntVorlage(m_vorlagenkennung) && !istVideosatz(m_vorlagenkennung.toStdString())) // ein Satz einer neueren Fassung bleibt gewählt
         m_vorlagenkennung.clear();
-    const QString gilt = geltendeVorlage();
-    const auto it = std::find_if(m_vorlagen.cbegin(), m_vorlagen.cend(), [&gilt](const Videovorlage &x) { return x.kennung == gilt; });
-    if (it == m_vorlagen.cend()) {
-        m_gestaltung.vorlage = videosatz(gilt); // leer = Auslieferungszustand
-    } else if (!m_gestaltung.vorlage || !(*m_gestaltung.vorlage == *it)) { // derselbe Inhalt behält seinen Zeiger
-        meldeVorlageAn(*it);
-        m_gestaltung.vorlage = std::make_shared<const Videovorlage>(*it);
-    }
+    m_gestaltung.vorlage = vorlagenzeiger(turnier(), m_gestaltung.vorlage);
     // Solange nichts auf Sendung ist, gilt die neue Vorlage dort sofort.
     if (m_sendewahl.bild == Videobild::Nichts && !eckeAn())
         m_gesendet = m_gestaltung;
@@ -2214,9 +2406,9 @@ bool VideoSteuerung::kenntVorlage(const QString &kennung) const
     return videosatz(kennung) || std::any_of(m_vorlagen.cbegin(), m_vorlagen.cend(), [&kennung](const Videovorlage &x) { return x.kennung == kennung; });
 }
 
-QString VideoSteuerung::geltendeVorlage() const
+QString VideoSteuerung::geltendeVorlage(const Turnier *t) const
 {
-    if (const Turnier *t = turnier(); t && !t->videovorlage.empty()) {
+    if (t && !t->videovorlage.empty()) {
         const QString k = QString::fromStdString(t->videovorlage);
         if (k == QLatin1String("-"))
             return QString();
@@ -2586,6 +2778,8 @@ bool VideoSteuerung::sende()
         return false;
     if (m_testbild)
         setzeTestbild(false);
+    beendeAutomatikVonHand();
+    m_automatikBis = -1;
     m_sendewahl = m_wahl;
     m_sendeszene = m_szene;
     const Videowahl gesendet = m_wahl;
@@ -2783,6 +2977,13 @@ bool VideoSteuerung::waehleStartnummer(int nr)
 
 void VideoSteuerung::nimmWeg(const QString &grund)
 {
+    beendeAutomatikVonHand();
+    leereSendung(grund);
+}
+
+void VideoSteuerung::leereSendung(const QString &grund)
+{
+    m_automatikBis = -1;
     m_sendewahl = Videowahl();
     m_sendeszene = Videoszene();
     m_sendeturnierId = 0;
@@ -2842,21 +3043,21 @@ void VideoSteuerung::pruefeSendung()
         const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(),
                                      [this](const Turnier &t) { return t.id == m_sendeturnierId; });
         if (it == m_v.turniere.end()) {
-            nimmWeg(tr("Das Turnier gibt es nicht mehr."));
+            leereSendung(tr("Das Turnier gibt es nicht mehr."));
             return;
         }
         m_sendewahl.turnier = static_cast<int>(it - m_v.turniere.begin());
     }
     const Videoszene neu = baueVideoszene(m_v, m_sendewahl);
     if (neu.form == Videoform::Leer) {
-        nimmWeg(neu.hinweis);
+        leereSendung(neu.hinweis);
         return;
     }
     if (m_sendewahl.bild == Videobild::Paar || m_sendewahl.bild == Videobild::KissAndCry) {
         const Starter *st = starterMitNummer(m_v, m_v.turniere[static_cast<std::size_t>(m_sendewahl.turnier)],
                                              m_sendewahl.startnummer);
         if (!st || st->id != m_sendestarterId) {
-            nimmWeg(tr("Die Startnummer gehört jetzt zu jemand anderem. Bitte prüfen und neu senden."));
+            leereSendung(tr("Die Startnummer gehört jetzt zu jemand anderem. Bitte prüfen und neu senden."));
             return;
         }
     }
@@ -2882,7 +3083,7 @@ void VideoSteuerung::pruefeSendung()
             }
         }
         if (!(jetzt == alt))
-            nimmWeg(tr("Die Punkte dieses Paars haben sich geändert. Bitte prüfen und neu senden."));
+            leereSendung(tr("Die Punkte dieses Paars haben sich geändert. Bitte prüfen und neu senden."));
         return;
     }
     // Entscheidungen und Auslosung nicht vor den Augen der Zuschauer umschreiben: nach einer
@@ -2891,7 +3092,7 @@ void VideoSteuerung::pruefeSendung()
         || m_sendewahl.bild == Videobild::Tanzpunkte || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene
         || m_sendewahl.bild == Videobild::Einteilung;
     if (entscheidung && !(neu == m_sendeszene)) {
-        nimmWeg(tr("Die Daten dazu haben sich geändert. Bitte prüfen und neu senden."));
+        leereSendung(tr("Die Daten dazu haben sich geändert. Bitte prüfen und neu senden."));
         return;
     }
     m_sendeszene = neu;
@@ -2937,7 +3138,7 @@ void VideoSteuerung::beginneErsteAusgabe()
 {
     if (ausgabeAktiv())
         return; // kommt zu einer laufenden dazu und zeigt dasselbe
-    nimmWeg(); // eine Probe geht nicht von selbst hinaus
+    leereSendung(); // eine Probe geht nicht von selbst hinaus
     schalteEcke(false);
     m_letzteSendung = Videowahl(); // „nächstes Paar“ überspringt das geprobte nicht
 }

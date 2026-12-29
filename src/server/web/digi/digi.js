@@ -43,6 +43,16 @@ const TEXTE = {
     zuWenig: "zu wenig",
     ajsFehlend: "{0} Werte fehlen",
     ajsWert: "Wert",
+    wertVergeben: "{0} hat schon Nr. {1}",
+    wertMehrfach: "{0} steht mehrfach: Nr. {1}",
+    grenzeOffen: "Gleichstand an der Grenze bei {0}: Nr. {1}",
+    grenzeWahl: "Wer kommt weiter? Noch {0} antippen.",
+    grenzeGewaehlt: "Kommt weiter: Nr. {0}",
+    zuruecknehmen: "Zurücknehmen",
+    grenzeHinweis: "Der Wert der Gewählten steigt um 0,1. Bei 10,0 sinkt der Wert der anderen um 0,1.",
+    ausreisser: "Nr. {0}: {1} weicht stark ab. Bitte prüfen.",
+    aendernHinweis: "Zum Ändern ein Paar antippen, bis die Wertung abgesendet ist.",
+    uebernehmenWert: "Übernehmen",
     heatVon: "Gruppe {0} von {1}",
     heatBestaetigen: "Gruppe bestätigen",
     soloVon: "Nr. {0}, Auftritt {1} von {2}",
@@ -70,6 +80,7 @@ const TEXTE = {
     plaetzeOffen: "{0} von {1} Plätzen",
     platzDoppelt: "Platz {0} doppelt",
     soloTanz: "erst solo, dann in der Gruppe: eine Wertung",
+    solofolge: "Startfolge im Solo: {0}",
     mehrereLetzte: "Platz {0} für {1} Paare: nur, wenn sie aufgehört haben zu tanzen.",
     platzFehlt: "Platz {0} fehlt",
     lift: "Lift",
@@ -186,6 +197,16 @@ const TEXTE = {
     zuWenig: "to go",
     ajsFehlend: "Missing scores: {0}",
     ajsWert: "Score",
+    wertVergeben: "{0} is already given to no. {1}",
+    wertMehrfach: "{0} is given more than once: no. {1}",
+    grenzeOffen: "Tie at the cut-off with {0}: no. {1}",
+    grenzeWahl: "Who qualifies? Tap {0} more.",
+    grenzeGewaehlt: "Qualifies: no. {0}",
+    zuruecknehmen: "Undo",
+    grenzeHinweis: "The score of the chosen couples rises by 0.1. At 10.0 the score of the others drops by 0.1.",
+    ausreisser: "No. {0}: {1} is far from your other scores. Please check.",
+    aendernHinweis: "Tap a couple to change its scores until the marks are submitted.",
+    uebernehmenWert: "Apply",
     heatVon: "Heat {0} of {1}",
     heatBestaetigen: "Confirm heat",
     soloVon: "No. {0}, performance {1} of {2}",
@@ -213,6 +234,7 @@ const TEXTE = {
     plaetzeOffen: "{0} of {1} places",
     platzDoppelt: "Place {0} given twice",
     soloTanz: "solo first, then as a group: one mark",
+    solofolge: "Solo starting order: {0}",
     mehrereLetzte: "Place {0} for {1} couples: only if they have stopped dancing.",
     platzFehlt: "Place {0} missing",
     lift: "Lift",
@@ -301,6 +323,7 @@ const TEXTE = {
     f_entwurf_verworfen: "The draft was discarded at the competition computer. Please judge again.",
     f_werte_ungueltig: "The marks do not fit this round. Please contact the scrutineer.",
     f_unvollstaendig: "The marking sheet is not complete yet.",
+    f_unklar: "In the final every score may be given only once; in the other rounds a tie at the cut-off has to be decided.",
     f_plaetze: "Every place must be given exactly once in each dance.",
   },
 };
@@ -400,7 +423,10 @@ const Z = {
   sprachwahl: speicher.lies("tz-digi-sprache", null), // {fuer, sprache}: Wahl am Gerät, siehe sprachlage()
   hinweise: {},           // Freigabe-ID → Textschlüssel (korrektur, rundeGeaendert, anderesGeraet)
   heat: 0,                // Kreuzrunde: angezeigte Gruppe des Tanzes
-  ajsWahl: null,          // {freigabe, nr, zweiter}: Feld, in das die AJS-Tastatur schreibt
+  ajsWahl: null,          // {freigabe, nr, k}: Feld, in das die AJS-Tastatur schreibt; k = der wievielte Wert
+  ajsBlatt: null,         // AJS 24: {freigabe, h}, zum Ändern noch einmal geöffneter Auftritt oder Heat
+  grenzRueck: {},         // AJS 24: getroffene Wahl je Freigabe und Kriterium, bis zum Absenden zurückzunehmen
+  grenzwahl: {},          // AJS 24: an der Grenze schon angetippte Paare, solange noch welche fehlen
   ajsGanze: {},           // ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
   punkte: null,           // Formation: Freigabe-ID, deren Punkteingabe offen ist
   punktwahl: null,        // {freigabe, nr, gebiet}: Feld, in das die Punkttastatur schreibt
@@ -418,14 +444,15 @@ function bogenSchluessel(freigabe) { return "tz-digi-bogen:" + (Z.wr ? Z.wr.id :
 function leererBogen(runde) {
   const leer = runde.art === "ajs" ? -1 : 0;
   return { werte: runde.art === "ajs" ? [runde.startnummern.map(() => leer)] : runde.taenze.map(() => runde.startnummern.map(() => leer)),
-           werte2: runde.art === "ajs" && runde.ajs && runde.ajs.solo ? [runde.startnummern.map(() => leer)] : [],
+           werte2: runde.art === "ajs" ? ajsLeer(runde) : [],
            revision: 0, gesendet: 0, abgesendet: false, ausstehend: false, bestaetigt: false, verworfen: 0, fest: [], unterschrift: [] };
 }
 function bogenVon(runde) {
   const b = speicher.lies(bogenSchluessel(runde.freigabe), null);
   if (b && Array.isArray(b.werte) && (runde.art === "ajs" ? b.werte.length === 1 : b.werte.length === runde.taenze.length)
       && b.werte.every((z) => z.length === runde.startnummern.length)) {
-    if (runde.art !== "ajs" || !runde.ajs || !runde.ajs.solo || (Array.isArray(b.werte2) && b.werte2.length === 1)) return b;
+    const n = runde.art === "ajs" ? ajsSpalten(runde) - 1 : 0;
+    if (!n || (Array.isArray(b.werte2) && b.werte2.length === n && (!runde.ajs.skating || b.werte2.every((z) => z.length === runde.startnummern.length)))) return b;
   }
   return leererBogen(runde);
 }
@@ -786,7 +813,7 @@ async function sendeAb(runde, b) {
     if (appBruecke()) abgleichNochmal = true; // ist damit die Runde fertig?
   } else if (a.status === 409 && a.json.fehler === "entwurf_verworfen") {
     neu.abgesendet = false; neu.ausstehend = false; neu.werte = runde.art === "ajs" ? [runde.startnummern.map(() => -1)] : runde.taenze.map(() => runde.startnummern.map(() => 0));
-    neu.werte2 = runde.art === "ajs" && runde.ajs && runde.ajs.solo ? [runde.startnummern.map(() => -1)] : [];
+    neu.werte2 = runde.art === "ajs" ? ajsLeer(runde) : [];
     neu.verworfen = Number(neu.verworfen || 0) + 1; neu.fest = []; neu.lifts = [];
     if (runde.gebiete) { neu.gebiete = []; neu.punkte = []; }
   } else if (a.status === 409 && a.json.fehler === "warnung") {
@@ -953,7 +980,7 @@ function platzStand(runde, alle, i, b) {
            ok: !!letzte || (!doppelt.length && !fehlt.length) };
 }
 function tanzOk(runde, b, i) {
-  if (runde.art === "ajs") return ajsStand(runde, b).fehlend === 0;
+  if (runde.art === "ajs") return ajsStand(runde, b).fehlend === 0 && !ajsUnklar(runde, b).length;
   return runde.art === "plaetze" ? platzStand(runde, b.werte[i], i, b).ok : kreuzStand(runde, b.werte[i]).ok;
 }
 
@@ -963,6 +990,7 @@ function maengel(runde, b) {
   if (runde.art === "ajs") {
     const n = ajsStand(runde, b).fehlend;
     if (n) liste.push(t("ajsFehlend", n));
+    ajsUnklar(runde, b).forEach((u) => liste.push(ajsUnklarText(runde, u)));
   } else if (runde.art === "plaetze") {
     runde.taenze.forEach((tz, i) => {
       const st = platzStand(runde, b.werte[i], i, b);
@@ -992,13 +1020,66 @@ function abweichungen(runde, b) {
   return (runde.art === "kreuze" ? kreuzabweichungen(runde, b) : runde.art === "plaetze" ? geteilteLetzte(runde, b) : []).concat(punktmaengel(runde, b));
 }
 
+// Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier.
+function ajsSpalten(runde) { const a = runde.ajs || {}; return a.skating ? Math.max(1, a.werte || 1) : a.solo ? 2 : 1; }
+function ajsZeile(b, k) { return (k ? (b.werte2 || [])[k - 1] : (b.werte || [])[0]) || []; }
+function ajsLeer(runde) { return Array.from({ length: ajsSpalten(runde) - 1 }, () => runde.startnummern.map(() => -1)); }
 function ajsStand(runde, b) {
-  const aus = new Set((runde.taenze[0] && runde.taenze[0].ausgefallen) || []);
-  const erste = b.werte[0] || [];
-  const zweite = b.werte2 && b.werte2[0] ? b.werte2[0] : [];
-  let fehlend = 0;
-  erste.forEach((v, i) => { if (!aus.has(runde.startnummern[i]) && (v < 0 || (runde.ajs.solo && zweite[i] < 0))) ++fehlend; });
+  const fehlend = new Set(ajsOffen(runde, b, runde.startnummern).map((f) => f.nr)).size;
   return { fehlend, fertig: fehlend === 0 };
+}
+// AJS 24: Wer hat diesen Wert im Finale schon? 0 = niemand.
+function ajsBelegt(runde, b, feld, wert) {
+  if (!runde.ajs.skating || !runde.ajs.finale) return 0;
+  const aus = ajsAusgefallen(runde), z = ajsZeile(b, feld.k);
+  return runde.startnummern.find((nr, s) => nr !== feld.nr && !aus.has(nr) && z[s] === wert) || 0;
+}
+// AJS 24: im Finale doppelte Werte, sonst je Wertspalte ein Gleichstand an der Grenze (wie src/kern/ajs24.cpp).
+// Ausgefallene zählen in der Auswahlrunde mit, wenn sie schon einen Wert haben.
+function ajsUnklar(runde, b) {
+  const a = runde.ajs, liste = [];
+  if (!a.skating || (!a.finale && !(a.verlangt > 0))) return liste;
+  const aus = ajsAusgefallen(runde);
+  for (let k = 0; k < ajsSpalten(runde); ++k) {
+    const z = ajsZeile(b, k);
+    const reihe = runde.startnummern.map((nr, s) => ({ nr, w: z[s] })).filter((x) => !aus.has(x.nr) || (!a.finale && x.w >= 0)).sort((x, y) => y.w - x.w || x.nr - y.nr);
+    if (a.finale) {
+      for (const w of new Set(reihe.map((x) => x.w))) {
+        const nummern = reihe.filter((x) => x.w === w).map((x) => x.nr);
+        if (w >= 0 && nummern.length > 1) liste.push({ k, wert: w, nummern, waehlen: 0 });
+      }
+    } else if (a.verlangt < reihe.length && reihe.every((x) => x.w >= 0) && reihe[a.verlangt - 1].w === reihe[a.verlangt].w) {
+      const w = reihe[a.verlangt].w;
+      liste.push({ k, wert: w, nummern: reihe.filter((x) => x.w === w).map((x) => x.nr), waehlen: a.verlangt - reihe.filter((x) => x.w > w).length });
+    }
+  }
+  return liste;
+}
+// Die Gewählten steigen um einen Schritt; steht der Wert schon ganz oben, sinken die anderen.
+function ajsWaehle(runde, b, u, gewaehlt) {
+  const hoch = u.wert + runde.ajs.schritt <= runde.ajs.max, z = ajsZeile(b, u.k);
+  for (const nr of u.nummern) {
+    const dabei = gewaehlt.includes(nr);
+    if (dabei === hoch) z[runde.startnummern.indexOf(nr)] += hoch ? runde.ajs.schritt : -runde.ajs.schritt;
+  }
+  return b;
+}
+// AJS 24: Werte, die mindestens 3,0 neben der Mitte der eigenen Wertung liegen, meist ein Tippfehler.
+function ajsAusreisser(runde, b) {
+  const liste = [];
+  if (!runde.ajs.skating) return liste;
+  const aus = ajsAusgefallen(runde);
+  for (let k = 0; k < ajsSpalten(runde); ++k) {
+    const z = ajsZeile(b, k), da = z.filter((w, s) => w >= 0 && !aus.has(runde.startnummern[s])).sort((x, y) => x - y);
+    if (da.length < 3) continue;
+    const mitte2 = da[(da.length - 1) >> 1] + da[da.length >> 1];
+    z.forEach((w, s) => { if (w >= 0 && !aus.has(runde.startnummern[s]) && Math.abs(2 * w - mitte2) >= 600) liste.push({ nr: runde.startnummern[s], k, wert: w }); });
+  }
+  return liste;
+}
+function ajsUnklarText(runde, u) {
+  const was = ajsSpalten(runde) > 1 ? komponentenText(runde, u.k) + ": " : "";
+  return was + t(u.waehlen ? "grenzeOffen" : "wertMehrfach", ajsZahl(runde, u.wert), u.nummern.join(", "));
 }
 
 // Bestätigte Tänze (Kreuze, Plätze) sind fest. Der Turnierrechner nennt je Tanz
@@ -1022,7 +1103,8 @@ function ajsAusgefallen(runde) { return new Set((runde.taenze[0] && runde.taenze
 // Laufender AJS-Heat: der erste, in dem noch ein Paar unbestätigt ist; -1 = alle bestätigt.
 function ajsHeat(runde, b) {
   const aus = ajsAusgefallen(runde);
-  return heats(runde, 0).findIndex((g) => g.some((nr) => !aus.has(nr) && !(b.fest || [])[runde.startnummern.indexOf(nr)]));
+  // AJS 24: Bestätigte Paare bleiben änderbar. Fehlt danach ein Wert, ist der Heat wieder offen.
+  return heats(runde, 0).findIndex((g) => g.some((nr) => !aus.has(nr) && !(b.fest || [])[runde.startnummern.indexOf(nr)]) || (runde.ajs.skating && ajsOffen(runde, b, g).length));
 }
 // Offene Felder eines Heats in Zeilenreihenfolge.
 function ajsOffen(runde, b, heat) {
@@ -1030,8 +1112,7 @@ function ajsOffen(runde, b, heat) {
   for (const nr of heat) {
     if (aus.has(nr)) continue;
     const i = runde.startnummern.indexOf(nr);
-    if (b.werte[0][i] < 0) liste.push({ nr, zweiter: false });
-    if (runde.ajs.solo && b.werte2[0][i] < 0) liste.push({ nr, zweiter: true });
+    for (let k = 0; k < ajsSpalten(runde); ++k) if (!(ajsZeile(b, k)[i] >= 0)) liste.push({ nr, k });
   }
   return liste;
 }
@@ -1078,12 +1159,12 @@ function wdsfPruefsumme(taenze) {
   return (h[18] * 256 + h[19]) % 10000;
 }
 function wdsfText(runde, b, i) {
-  const paare = runde.startnummern.map((nr, s) => ({ nr, w: b.werte[i][s], z: b.werte2 && b.werte2[i] ? b.werte2[i][s] : -1 }));
+  const paare = runde.startnummern.map((nr, s) => ({ nr, w: b.werte[i][s], alle: [b.werte[i][s], ...(b.werte2 || []).map((z) => z[s])] }));
   if (runde.art === "plaetze") return paare.filter((p) => p.w > 0).sort((x, y) => x.w - y.w || x.nr - y.nr).map((p) => p.nr).join("");
   paare.sort((x, y) => x.nr - y.nr);
   if (runde.art === "kreuze") return paare.filter((p) => p.w === 1).map((p) => p.nr).join("");
   const aus = ajsAusgefallen(runde);
-  return paare.filter((p) => p.w >= 0 && !aus.has(p.nr)).map((p) => p.nr + String(p.w / 100) + (p.z >= 0 ? String(p.z / 100) : "")).join("");
+  return paare.filter((p) => p.w >= 0 && !aus.has(p.nr)).map((p) => p.nr + p.alle.filter((w) => w >= 0).map((w) => String(w / 100)).join("")).join("");
 }
 // Prüfsumme der Runde; -1, solange nicht alles abgesendet ist (AJS: jeder Tanz einzeln).
 function wdsfSumme(runde, b) {
@@ -1302,6 +1383,8 @@ function ansichtRunde(runde) {
   if (b.abgesendet || b.ausstehend) { zeigeKopf(runde.art === "ajs" ? bezeichne(runde.taenze[0], "name") : ""); box.appendChild(ansichtAbgesendet(runde, b)); return box; }
   // Alles bestätigt: nur noch unterschreiben und absenden.
   const offen = runde.art === "ajs" ? ajsHeat(runde, b) : offenerTanz(runde, b, Z.tanz);
+  const blatt = Z.ajsBlatt && Z.ajsBlatt.freigabe === runde.freigabe && Z.ajsBlatt.h < heats(runde, 0).length ? Z.ajsBlatt.h : -1;
+  if (blatt >= 0) { zeigeKopf(bezeichne(runde.taenze[0], "name")); box.appendChild(ansichtAjs(runde, b, blatt)); return box; }
   if (offen < 0) { zeigeKopf(t("abschluss")); box.appendChild(ansichtUebersicht(runde, b)); return box; }
   if (runde.art === "ajs") { zeigeKopf(bezeichne(runde.taenze[0], "name")); box.appendChild(ansichtAjs(runde, b, offen)); return box; }
 
@@ -1352,20 +1435,22 @@ function tanzangaben(runde, i, nummern) {
   const n = (nummern || runde.startnummern).filter((nr) => !aus.has(nr)).length;
   const teile = [runde.starter ? t("starter", n, bezeichne(runde, "starter")) : t("paare", n)];
   if (runde.taenze[i].solo) teile.push(t("soloTanz"));
+  if (runde.taenze[i].solofolge) teile.push(t("solofolge", runde.taenze[i].solofolge.join(" – ")));
   if (runde.kreuzvorgabe) teile.push(t("weiterkommen", runde.kreuzvorgabe));
   return el("p", "angaben", teile.join(", "));
 }
 
-function ajsZahl(v) { return v < 0 ? "–" : (v / 100).toFixed(2).replace(".", t("komma")); }
+// AJS 24 wertet in Zehnteln und schreibt sie so: 8,5 statt 8,50.
+function ajsZahl(runde, v) { return v < 0 ? "–" : (v / 100).toFixed(runde.ajs.skating ? 1 : 2).replace(".", t("komma")); }
 function komponentenText(runde, i) { return ((runde.ajs.komponentenNamen || [])[i] || []).map((k) => k.kuerzel).join(" + ") || (runde.ajs.komponenten || [])[i] || t("ajsWert"); }
 function setzeAjs(runde, feld, wert) {
   const neu = bogenVon(runde);
-  (feld.zweiter ? neu.werte2 : neu.werte)[0][runde.startnummern.indexOf(feld.nr)] = wert;
+  ajsZeile(neu, feld.k)[runde.startnummern.indexOf(feld.nr)] = wert;
   delete Z.ajsGanze[ajsFeldname(runde, feld)];
   geaendert(runde, neu);
   return neu;
 }
-function ajsFeldname(runde, feld) { return runde.freigabe + ":" + feld.nr + (feld.zweiter ? "b" : "a"); }
+function ajsFeldname(runde, feld) { return runde.freigabe + ":" + feld.nr + "abcd"[feld.k]; }
 // Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt.
 function ajsGanze(runde, b, feld) {
   const v = ajsWertVon(runde, b, feld), z = Z.ajsGanze[ajsFeldname(runde, feld)];
@@ -1376,7 +1461,7 @@ function ajsGanze(runde, b, feld) {
 function ajsTippeGanze(runde, feld, z) {
   const b = bogenVon(runde), a = runde.ajs;
   if (z === ajsGanze(runde, b, feld)) return null;
-  const teile = ajsTeile(a).filter((x) => z * 100 + x >= a.min && z * 100 + x <= a.max);
+  const teile = ajsTeile(a).filter((x) => z * 100 + x >= a.min && z * 100 + x <= a.max && !ajsBelegt(runde, b, feld, z * 100 + x));
   if (teile.length === 1) return setzeAjs(runde, feld, z * 100 + teile[0]);
   if (ajsWertVon(runde, b, feld) >= 0) setzeAjs(runde, feld, -1);
   Z.ajsGanze[ajsFeldname(runde, feld)] = z;
@@ -1385,44 +1470,57 @@ function ajsTippeGanze(runde, feld, z) {
 // „7,–“, solange nach der ganzen Zahl der Bruchteil fehlt.
 function ajsText(runde, b, feld) {
   const v = ajsWertVon(runde, b, feld), z = ajsGanze(runde, b, feld);
-  return v < 0 && z >= 0 ? z + t("komma") + "–" : ajsZahl(v);
+  return v < 0 && z >= 0 ? z + t("komma") + "–" : ajsZahl(runde, v);
 }
 // Säule mit den Werten eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil.
 function ajsSaeule(runde, b, feld, beiFertig) {
-  const saeule = el("div", "saeule");
+  const saeule = el("div", "saeule" + (runde.ajs.skating ? " zehntel" : ""));
   saeule.setAttribute("role", "group");
-  saeule.setAttribute("aria-label", t("nr", feld.nr) + ", " + komponentenText(runde, feld.zweiter ? 1 : 0));
+  saeule.setAttribute("aria-label", t("nr", feld.nr) + ", " + komponentenText(runde, feld.k));
   const a = runde.ajs, teile = ajsTeile(a), wert = ajsWertVon(runde, b, feld);
   const nummer = el("div", "saeule-nr" + (wert < 0 ? "" : " fertig"), feld.nr);
-  if (a.solo) nummer.appendChild(el("small", "", komponentenText(runde, feld.zweiter ? 1 : 0) + "\u2002" + ajsText(runde, b, feld)));
+  if (ajsSpalten(runde) > 1) nummer.appendChild(el("small", "", komponentenText(runde, feld.k) + "\u2002" + ajsText(runde, b, feld)));
   saeule.appendChild(nummer);
   const taste = (text, ziel, an, tu) => {
     const k = knopf(text, "taste" + (an ? " an" : ""), tu || (() => beiFertig(setzeAjs(runde, feld, ziel))));
     k.disabled = ziel < a.min || ziel > a.max;
-    k.setAttribute("aria-label", t("ajsTaste", ajsZahl(ziel)));
+    k.setAttribute("aria-label", t("ajsTaste", ajsZahl(runde, ziel)));
     k.setAttribute("aria-pressed", an ? "true" : "false");
     return k;
+  };
+  // Im Finale der AJS 24 gibt es jeden Wert nur einmal: gesperrt, und darunter steht, wer ihn hat.
+  const vergeben = (k, nr, ziel) => {
+    k.disabled = true;
+    k.classList.add("vergeben");
+    k.appendChild(el("small", "", t("nr", nr)));
+    k.setAttribute("aria-label", t("wertVergeben", ajsZahl(runde, ziel), nr));
   };
   const tasten = el("div", "saeule-tasten");
   if (teile.length) {
     const ganze = el("div", "ganze"), rest = el("div", "teile");
     const g = ajsGanze(runde, b, feld);
-    for (let z = Math.floor(a.max / 100); z >= Math.ceil(a.min / 100); --z) ganze.appendChild(taste(z, z * 100, z === g, () => { const neu = ajsTippeGanze(runde, feld, z); if (neu) beiFertig(neu); else zeichne(); }));
+    for (let z = Math.floor(a.max / 100); z >= Math.ceil(a.min / 100); --z) {
+      const k = taste(z, z * 100, z === g, () => { const neu = ajsTippeGanze(runde, feld, z); if (neu) beiFertig(neu); else zeichne(); });
+      const moeglich = teile.filter((x) => z * 100 + x >= a.min && z * 100 + x <= a.max);
+      if (moeglich.length && moeglich.every((x) => ajsBelegt(runde, b, feld, z * 100 + x))) vergeben(k, ajsBelegt(runde, b, feld, z * 100 + moeglich[0]), z * 100 + moeglich[0]);
+      ganze.appendChild(k);
+    }
     for (const teil of teile.slice().reverse()) {
-      const k = taste(t("komma") + String(teil).padStart(2, "0"), (g < 0 ? 0 : g * 100) + teil, wert >= 0 && wert % 100 === teil);
+      const k = taste(t("komma") + (a.skating ? String(teil / 10) : String(teil).padStart(2, "0")), (g < 0 ? 0 : g * 100) + teil, wert >= 0 && wert % 100 === teil);
       if (g < 0) k.disabled = true;
+      else if (ajsBelegt(runde, b, feld, g * 100 + teil)) vergeben(k, ajsBelegt(runde, b, feld, g * 100 + teil), g * 100 + teil);
       rest.appendChild(k);
     }
     tasten.append(ganze, rest);
   } else { // ungewöhnliches Raster: jeden Wert einzeln
     const alle = el("div", "alle"), schritt = Math.max(1, a.schritt || 1);
-    for (let w = a.min + Math.floor((a.max - a.min) / schritt) * schritt; w >= a.min; w -= schritt) alle.appendChild(taste(ajsZahl(w), w, w === wert));
+    for (let w = a.min + Math.floor((a.max - a.min) / schritt) * schritt; w >= a.min; w -= schritt) alle.appendChild(taste(ajsZahl(runde, w), w, w === wert));
     tasten.appendChild(alle);
   }
   saeule.appendChild(tasten);
   return saeule;
 }
-function ajsWertVon(runde, b, feld) { return (feld.zweiter ? b.werte2 : b.werte)[0][runde.startnummern.indexOf(feld.nr)]; }
+function ajsWertVon(runde, b, feld) { return ajsZeile(b, feld.k)[runde.startnummern.indexOf(feld.nr)]; }
 // Die Säulen reichen bis zur Fußleiste (per CSSOM, CSP-verträglich).
 function passeSaeuleEin() {
   if (!$("wurzel").querySelectorAll) return;
@@ -1433,12 +1531,26 @@ function passeSaeuleEin() {
   });
 }
 // Quer auf dem Tablet und im Solotanz hat jedes Feld seine eigene Säule, sonst gibt es Kacheln und eine Säule für die gewählte.
-function ajsNebeneinander(felder) { return window.innerWidth >= 900 && window.innerHeight >= 560 && felder * 76 + 300 <= window.innerWidth; }
+// Zehntel brauchen je Feld zwei Tastenreihen und damit mehr Breite.
+function ajsNebeneinander(felder, breite) { return window.innerWidth >= 900 && window.innerHeight >= 560 && felder * (breite || 76) + 300 <= window.innerWidth; }
+// AJS 24: die schon gewerteten Auftritte oder Heats, zum Ändern antippen.
+function ajsVerlauf(runde, b, h) {
+  const alle = heats(runde, 0), aus = ajsAusgefallen(runde), solo = runde.ajs.solo;
+  const leiste = el("div", "ajs-verlauf");
+  alle.forEach((g, i) => {
+    const da = g.filter((nr) => !aus.has(nr));
+    if (i === h || !da.length || !da.every((nr) => (b.fest || [])[runde.startnummern.indexOf(nr)])) return;
+    const k = knopf(solo ? t("nr", g[0]) : t("gruppe", i + 1), "knopf klein", () => { Z.ajsBlatt = { freigabe: runde.freigabe, h: i }; Z.ajsWahl = null; zeichne(); window.scrollTo(0, 0); });
+    if (solo) k.appendChild(el("small", "", Array.from({ length: ajsSpalten(runde) }, (_, x) => ajsZahl(runde, ajsZeile(b, x)[runde.startnummern.indexOf(g[0])])).join(" ")));
+    leiste.appendChild(k);
+  });
+  return leiste.children && !leiste.children.length ? null : leiste;
+}
 function ansichtAjs(runde, b, h) {
-  const box = el("div", "ajs");
-  if (runde.ajs.verfahren !== "ajs-3") { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
+  const box = el("div", "ajs" + (runde.ajs.skating ? " skating" : ""));
+  if (!["ajs-3", "ajs-skating@1"].includes(runde.ajs.verfahren)) { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
   const alle = heats(runde, 0), heat = alle[h], aus = ajsAusgefallen(runde);
-  const anzahl = runde.ajs.solo ? 2 : 1;
+  const anzahl = ajsSpalten(runde), skating = !!runde.ajs.skating, geoeffnet = skating && !!Z.ajsBlatt && Z.ajsBlatt.freigabe === runde.freigabe;
   const uhr = el("div", "countdown");
   uhr.id = "countdown"; uhr.hidden = true;
   uhr.setAttribute("role", "timer");
@@ -1448,7 +1560,7 @@ function ansichtAjs(runde, b, h) {
   for (let i = 0; i < anzahl; ++i) {
     const k = el("div", "band");
     k.appendChild(el("strong", "", komponentenText(runde, i)));
-    const namen = ((runde.ajs.komponentenNamen || [])[i] || []).map((x) => x.name).join(" + ");
+    const namen = anzahl > 2 ? "" : ((runde.ajs.komponentenNamen || [])[i] || []).map((x) => x.name).join(" + ");
     if (namen) k.appendChild(el("span", "", namen));
     komponenten.appendChild(k);
   }
@@ -1459,31 +1571,37 @@ function ansichtAjs(runde, b, h) {
   if (!solo && alle.length > 1) angaben.textContent = t("heatVon", h + 1, alle.length) + ", " + angaben.textContent;
 
   const offen = ajsOffen(runde, b, heat);
-  const passt = Z.ajsWahl && Z.ajsWahl.freigabe === runde.freigabe && heat.includes(Z.ajsWahl.nr) && !aus.has(Z.ajsWahl.nr) && (!Z.ajsWahl.zweiter || runde.ajs.solo);
-  const erstes = offen[0] || { nr: heat.find((nr) => !aus.has(nr)), zweiter: false };
+  const passt = Z.ajsWahl && Z.ajsWahl.freigabe === runde.freigabe && heat.includes(Z.ajsWahl.nr) && !aus.has(Z.ajsWahl.nr) && Z.ajsWahl.k < anzahl;
+  const erstes = offen[0] || { nr: heat.find((nr) => !aus.has(nr)), k: 0 };
   if (!passt) Z.ajsWahl = Object.assign({ freigabe: runde.freigabe }, erstes);
 
   const letzter = h === alle.length - 1 || alle.slice(h + 1).every((g) => g.every((nr) => aus.has(nr) || (b.fest || [])[runde.startnummern.indexOf(nr)]));
+  const auffaellig = ajsAusreisser(runde, b).filter((x) => heat.includes(x.nr));
+  const unklar = letzter && !offen.length && ajsUnklar(runde, b).length > 0;
   const zaehler = el("div", "zaehler " + (offen.length ? "" : "gut"), offen.length ? t("ajsFehlend", offen.length) : "✓");
   // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.
-  const ok = knopf(letzter && !runde.unterschrift ? t("bestaetigenAbsenden") : solo ? t("soloBestaetigen", heat[0]) : t("heatBestaetigen"), "knopf haupt", () => {
+  // AJS 24: Bis zum Absenden lässt sich jedes Paar wieder öffnen; ein Gleichstand an der Grenze kommt vorher in der Übersicht.
+  const gleichSenden = letzter && !runde.unterschrift && !geoeffnet && !unklar;
+  const ok = knopf(geoeffnet ? t("uebernehmenWert") : gleichSenden ? t("bestaetigenAbsenden") : solo ? t("soloBestaetigen", heat[0]) : t("heatBestaetigen"), "knopf haupt", () => {
     if (!tippFrei()) return;
     const neu = bogenVon(runde);
     neu.fest = runde.startnummern.map((nr, i) => ((neu.fest || [])[i] || heat.includes(nr) ? 1 : 0));
     geaendert(runde, neu);
-    Z.ajsWahl = null;
-    if (letzter && !runde.unterschrift) { starteAbsenden(runde, false); return; }
+    Z.ajsWahl = null; Z.ajsBlatt = null;
+    if (gleichSenden) { starteAbsenden(runde, false); return; }
     zeichne();
     window.scrollTo(0, 0);
   });
   ok.disabled = offen.length > 0;
 
-  const felder = heat.filter((nr) => !aus.has(nr)).flatMap((nr) => (runde.ajs.solo ? [{ nr, zweiter: false }, { nr, zweiter: true }] : [{ nr, zweiter: false }]));
-  if (ajsNebeneinander(felder.length)) {
+  const felder = heat.filter((nr) => !aus.has(nr)).flatMap((nr) => Array.from({ length: anzahl }, (_, k) => ({ nr, k })));
+  const verlauf = skating ? ajsVerlauf(runde, b, h) : null;
+  const warnungen = auffaellig.map((x) => el("p", "meldung warn", t("ausreisser", x.nr, ajsZahl(runde, x.wert))));
+  if (ajsNebeneinander(felder.length, skating ? 104 : 76)) {
     box.classList.add("nebeneinander");
     const seite = el("aside", "ajs-seite");
-    seite.append(komponenten, angaben, uhr, zaehler, ok);
-    const saeulen = el("div", "saeulen saeulenplatz" + (solo ? " solo" : ""));
+    seite.append(komponenten, angaben, uhr, ...(verlauf ? [verlauf] : []), ...warnungen, zaehler, ok);
+    const saeulen = el("div", "saeulen saeulenplatz" + (skating ? " solo zehntel" : solo ? " solo" : ""));
     for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne()));
     box.append(seite, saeulen);
     for (const nr of heat) if (aus.has(nr)) seite.insertBefore(el("p", "hinweis", t("nr", nr) + ": " + t("ausgefallen")), zaehler);
@@ -1491,8 +1609,9 @@ function ansichtAjs(runde, b, h) {
     return box;
   }
 
-  box.append(komponenten, angaben, uhr);
-  if (solo) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+  box.append(komponenten, angaben, uhr, ...(verlauf ? [verlauf] : []), ...warnungen);
+  if (solo && (!skating || window.innerWidth >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+    box.classList.add("einzeln");
     const saeulen = el("div", "saeulen saeulenplatz solo");
     for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne()));
     box.appendChild(saeulen);
@@ -1500,27 +1619,32 @@ function ansichtAjs(runde, b, h) {
     return box;
   }
   const flaeche = el("div", "ajs-flaeche");
-  const liste = el("div", "ajs-kacheln");
+  const liste = el("div", "ajs-kacheln" + (anzahl > 1 ? " werte" + anzahl : ""));
   for (const nr of heat) {
     const kachel = el("div", "ajs-kachel" + (aus.has(nr) ? " aus" : Z.ajsWahl.nr === nr ? " gewaehlt" : ""));
     kachel.appendChild(el("div", "nr", nr));
     if (aus.has(nr)) kachel.appendChild(el("span", "hinweis", t("ausgefallen")));
     else {
-      const feld = { freigabe: runde.freigabe, nr, zweiter: false };
-      const v = ajsWertVon(runde, b, feld);
-      const an = Z.ajsWahl.nr === nr;
-      const k = knopf(ajsText(runde, b, feld), "ajs-wert" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.ajsWahl = feld; zeichne(); });
-      k.setAttribute("aria-label", t("nr", nr) + ", " + komponentenText(runde, 0) + ": " + ajsText(runde, b, feld));
-      k.setAttribute("aria-pressed", an ? "true" : "false");
-      kachel.querySelector(".nr").addEventListener("click", () => { Z.ajsWahl = feld; zeichne(); });
-      kachel.appendChild(k);
+      const reihe = el("div", "ajs-werte");
+      for (let i = 0; i < anzahl; ++i) {
+        const feld = { freigabe: runde.freigabe, nr, k: i };
+        const v = ajsWertVon(runde, b, feld);
+        const an = Z.ajsWahl.nr === nr && Z.ajsWahl.k === i;
+        const k = knopf(ajsText(runde, b, feld), "ajs-wert" + (an ? " an" : "") + (v < 0 ? " leer" : ""), () => { Z.ajsWahl = feld; zeichne(); });
+        if (anzahl > 1) k.appendChild(el("small", "", komponentenText(runde, i)));
+        k.setAttribute("aria-label", t("nr", nr) + ", " + komponentenText(runde, i) + ": " + ajsText(runde, b, feld));
+        k.setAttribute("aria-pressed", an ? "true" : "false");
+        reihe.appendChild(k);
+      }
+      kachel.querySelector(".nr").addEventListener("click", () => { Z.ajsWahl = { freigabe: runde.freigabe, nr, k: 0 }; zeichne(); });
+      kachel.appendChild(reihe);
     }
     liste.appendChild(kachel);
   }
   // Nach dem Bruchteil springt die Eingabe zum nächsten offenen Feld.
   const wahl = Z.ajsWahl;
   const weiter = (neu) => {
-    const rest = ajsOffen(runde, neu, heat), ort = (f) => heat.indexOf(f.nr) * 2 + (f.zweiter ? 1 : 0);
+    const rest = ajsOffen(runde, neu, heat), ort = (f) => heat.indexOf(f.nr) * anzahl + f.k;
     const naechstes = rest.find((f) => ort(f) > ort(wahl)) || rest[0];
     if (naechstes) Z.ajsWahl = Object.assign({ freigabe: runde.freigabe }, naechstes);
     zeichne();
@@ -1932,16 +2056,86 @@ function ansichtUebersicht(runde, b) {
   const box = el("div");
   box.appendChild(el("h1", "", t("uebersicht")));
   box.appendChild(tanzliste(runde, b, () => {}));
+  const skating = runde.art === "ajs" && !!runde.ajs.skating, unklar = skating && ajsUnklar(runde, b).length > 0;
+  if (skating) box.append(...ajsAbschluss(runde, b));
   const senden = knopf(t("absenden"), "knopf haupt", () => frageAbsenden(runde));
   const aktualisiereKnopf = () => {
     const fehlt = runde.unterschrift && !unterschriftGueltig(striche(runde));
-    senden.disabled = fehlt;
+    senden.disabled = fehlt || unklar;
     senden.textContent = t(fehlt ? "unterschriftFehlt" : "absenden");
   };
   if (runde.unterschrift) box.appendChild(unterschriftsfeld(runde, aktualisiereKnopf));
   aktualisiereKnopf();
   fuss([senden]);
   return box;
+}
+
+// AJS 24 vor dem Absenden: Gleichstände an der Grenze auflösen, dann die eigene Wertung zum Prüfen und Ändern.
+function ajsAbschluss(runde, b) {
+  const teile = [], spalten = Array.from({ length: ajsSpalten(runde) }, (_, k) => k), aus = ajsAusgefallen(runde);
+  for (const u of ajsUnklar(runde, b)) {
+    const box = el("div", "grenze");
+    box.appendChild(el("p", "meldung warn", ajsUnklarText(runde, u)));
+    if (u.waehlen) {
+      const schluessel = runde.freigabe + ":" + u.k + ":" + u.wert + ":" + u.nummern.join(",");
+      const gewaehlt = Z.grenzwahl[schluessel] || [];
+      box.appendChild(el("p", "", t("grenzeWahl", u.waehlen - gewaehlt.length)));
+      const reihe = el("div", "grenze-paare");
+      for (const nr of u.nummern) {
+        const an = gewaehlt.includes(nr);
+        const k = knopf(nr, "knopf" + (an ? " haupt" : ""), () => {
+          if (!tippFrei()) return;
+          const neu = an ? gewaehlt.filter((x) => x !== nr) : gewaehlt.concat(nr);
+          if (neu.length < u.waehlen) { Z.grenzwahl[schluessel] = neu; zeichne(); return; }
+          delete Z.grenzwahl[schluessel];
+          const bogen = bogenVon(runde), werte = () => u.nummern.map((x) => ajsZeile(bogen, u.k)[runde.startnummern.indexOf(x)]);
+          const vorher = werte();
+          ajsWaehle(runde, bogen, u, neu);
+          Z.grenzRueck[runde.freigabe + ":" + u.k] = { nummern: u.nummern, gewaehlt: neu, vorher, nachher: werte() };
+          geaendert(runde, bogen);
+          zeichne();
+        });
+        k.setAttribute("aria-label", t("nr", nr));
+        k.setAttribute("aria-pressed", an ? "true" : "false");
+        reihe.appendChild(k);
+      }
+      box.append(reihe, el("p", "hinweis", t("grenzeHinweis")));
+    }
+    teile.push(box);
+  }
+  // Ein Fehltipp lässt sich zurücknehmen, solange die Werte noch die der Wahl sind.
+  for (const k of spalten) {
+    const r = Z.grenzRueck[runde.freigabe + ":" + k];
+    if (!r || r.nummern.some((nr, i) => ajsZeile(b, k)[runde.startnummern.indexOf(nr)] !== r.nachher[i])) continue;
+    const zeile = el("div", "grenze gewaehlt");
+    zeile.appendChild(el("p", "", (spalten.length > 1 ? komponentenText(runde, k) + ": " : "") + t("grenzeGewaehlt", r.gewaehlt.join(", "))));
+    zeile.appendChild(knopf(t("zuruecknehmen"), "knopf klein", () => {
+      if (!tippFrei()) return;
+      const neu = bogenVon(runde);
+      r.nummern.forEach((nr, i) => { ajsZeile(neu, k)[runde.startnummern.indexOf(nr)] = r.vorher[i]; });
+      delete Z.grenzRueck[runde.freigabe + ":" + k];
+      geaendert(runde, neu);
+      zeichne();
+    }));
+    teile.push(zeile);
+  }
+  for (const x of ajsAusreisser(runde, b)) teile.push(el("p", "meldung warn", t("ausreisser", x.nr, ajsZahl(runde, x.wert))));
+  const tabelle = el("table", "uebersicht ajs-uebersicht"), kopfzeile = el("tr"), koerper = el("tbody");
+  kopfzeile.appendChild(el("th", "", ""));
+  spalten.forEach((k) => kopfzeile.appendChild(el("th", "", komponentenText(runde, k))));
+  koerper.appendChild(kopfzeile);
+  const auftritt = (nr) => heats(runde, 0).findIndex((g) => g.includes(nr));
+  runde.startnummern.forEach((nr, s) => {
+    if (aus.has(nr)) return;
+    const zeile = el("tr");
+    zeile.appendChild(el("td", "", t("nr", nr)));
+    spalten.forEach((k) => zeile.appendChild(el("td", "", ajsZahl(runde, ajsZeile(b, k)[s]))));
+    zeile.addEventListener("click", () => { Z.ajsBlatt = { freigabe: runde.freigabe, h: auftritt(nr) }; Z.ajsWahl = { freigabe: runde.freigabe, nr, k: 0 }; zeichne(); window.scrollTo(0, 0); });
+    koerper.appendChild(zeile);
+  });
+  tabelle.appendChild(koerper);
+  teile.push(tabelle, el("p", "hinweis", t("aendernHinweis")));
+  return teile;
 }
 
 // --- Unterschrift ---------------------------------------------------------------

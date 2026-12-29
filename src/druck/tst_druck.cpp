@@ -3,9 +3,10 @@
 #include "daten/wdsfpruefsumme.h"
 #include "druck/druck.h"
 #include "daten/regelwerkdatei.h"
-#include "kern/ajs.h"
+#include "kern/solofinale.h"
 #include "kern/aufstellung.h"
 #include "kern/ablaufplan.h"
+#include "kern/ajs.h"
 
 #include "kern/auslosung.h"
 #include "kern/beschluss.h"
@@ -24,6 +25,7 @@
 #include "kern/startgeld.h"
 #include "kern/stichrunde.h"
 #include "kern/trickbegrenzung.h"
+#include "kern/verfahren.h"
 #include "kern/vorstellung.h"
 #include "kern/zeitplan.h"
 
@@ -769,6 +771,102 @@ private slots:
         QVERIFY(p.front().geplant);
     }
 
+    // AJS 24: Zettel ohne Punktsumme, Ergebnis mit Kreuzen bzw. Plätzen, Einzelwertungen mit Wert und Kreuz oder Platz.
+    void ajs24Listen()
+    {
+        Veranstaltung v;
+        v.datumVon = "2027-02-01";
+        v.regelwerk.wdsf = "2027";
+        Turnier t;
+        t.id = 1;
+        t.titel = "Adult Latein";
+        t.zulassung = "WDSF";
+        t.turnierform = "WDSF WM";
+        t.taenze = {"Samba"};
+        for (int i = 1; i <= 3; ++i) {
+            v.wertungsrichter.push_back({i, std::string(1, static_cast<char>('A' + i - 1)), "WR " + std::to_string(i), {}, {}});
+            t.wertungsrichterIds.push_back(i);
+        }
+        for (int nr = 11; nr <= 13; ++nr)
+            meldePaar(v, t, nr, "Max", "Muster", "Erika", "Beispiel", "TSC Erfunden", "TBW", Anwesenheit::Anwesend);
+        Runde r;
+        r.startnummern = {11, 12, 13};
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs.regeln = ajs24Regeln();
+        r.ajs.kriterien = 1;
+        r.ajs.gruppen = {{1, 2, 3}};
+        r.ajs.tanzarten = {AjsTanzart::Gruppe};
+        const int werte[3][3] = {{90, 91, 80}, {85, 70, 60}, {70, 75, 88}}; // [Paar][Wertungsrichter]
+        for (int p = 0; p < 3; ++p)
+            for (int id = 1; id <= 3; ++id)
+                setzeAjsWerte(r.ajs, 0, 11 + p, id, {10 * werte[p][id - 1]});
+        t.runden = {r};
+        v.turniere = {t};
+        for (const bool finale : {false, true}) {
+            Runde &x = v.turniere[0].runden[0];
+            x.art = finale ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
+            x.zuQualifizieren = finale ? 0 : 2;
+            const Dokument e = erzeuge(v, {Liste::AjsErgebnis, 0, 0});
+            QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+            const auto &erg = e.abschnitte[0];
+            QStringList kopf;
+            for (const auto &s : erg.spalten)
+                kopf << s.titel;
+            QVERIFY2(kopf.contains(finale ? QStringLiteral("Summe") : QStringLiteral("Kreuze")) && !kopf.contains(QStringLiteral("Gesamt")),
+                     qPrintable(kopf.join(u' ')));
+            QStringList zeilen;
+            for (const auto &z : erg.zeilen)
+                zeilen << z.zellen.value(0) + u' ' + z.zellen.value(1) + u' ' + z.zellen.value(3) + u' ' + z.zellen.value(4);
+            // Kreuze: 11 bekommt 3, 13 bekommt 2 (B und C), 12 eines. Plätze 11: 1 1 2, 12: 2 3 3, 13: 3 2 1.
+            QCOMPARE(zeilen, finale ? (QStringList{"1. 11 1 1", "2. 13 2 2", "3. 12 3 3"}) : (QStringList{"1. 11 3 3", "2. 13 2 2", "3. 12 1 1"}));
+            const QStringList einzeln = texte(erzeuge(v, {Liste::AjsEinzelwertungen, 0, 0}));
+            QVERIFY2(einzeln.contains(finale ? QStringLiteral("8,8 (1)") : QStringLiteral("8,8 x")), qPrintable(einzeln.join(u'|')));
+            const Dokument zettel = erzeuge(v, {Liste::AjsZettel, 0, 0});
+            QVERIFY2(zettel.fehler.isEmpty(), qPrintable(zettel.fehler));
+            QVERIFY(nichtVerfuegbar(v, {Liste::Wertungen, 0, 0}).contains(QStringLiteral("Einzelwertungen AJS")));
+        }
+        // Finale mit Solotanz: Startposition aus der gelosten Folge vor den vier Werten.
+        {
+            Veranstaltung w = v;
+            Runde &f = w.turniere[0].runden[0];
+            f.ajs.wertungen.clear();
+            f.ajs.tanzarten = {AjsTanzart::Solo};
+            QVERIFY(setzeSolofolgen(w.turniere[0], f, {{13, 11, 12}}, "2027-01-02T20:00:00"));
+            const Dokument zettel = erzeuge(w, {Liste::AjsZettel, 0, 0});
+            QVERIFY2(zettel.fehler.isEmpty(), qPrintable(zettel.fehler));
+            QCOMPARE(zettel.abschnitte.size(), 3);
+            const auto &ab = zettel.abschnitte[0];
+            QCOMPARE(ab.spalten.size(), 6); // Nr., Position, TQ, MM, PS, CP
+            QVERIFY2(ab.spalten[1].titel.endsWith(QStringLiteral(" Pos.")), qPrintable(ab.spalten[1].titel));
+            QStringList positionen;
+            for (const auto &z : ab.zeilen)
+                positionen << z.zellen[0] + u' ' + z.zellen[1] + z.zellen[2];
+            QCOMPARE(positionen, (QStringList{"11 2", "12 3", "13 1"}));
+        }
+        // Mit Folgerunde: Kreuze auch in den Listen, die es für Kreuzrunden gibt, und im Unterlagenpaket.
+        Turnier &x = v.turniere[0];
+        x.runden[0].art = Rundenart::Zwischenrunde;
+        x.runden[0].zuQualifizieren = 2;
+        Runde finale = x.runden[0];
+        finale.art = Rundenart::Endrunde;
+        finale.zuQualifizieren = 0;
+        finale.startnummern = {11, 13};
+        std::erase_if(finale.ajs.wertungen, [](const AjsEintrag &e) { return e.startnummer == 12; });
+        x.runden.push_back(finale);
+        const Dokument weiter = erzeuge(v, {Liste::QualifiziertePaare, 0, 0});
+        QVERIFY2(weiter.fehler.isEmpty(), qPrintable(weiter.fehler));
+        QCOMPARE(weiter.abschnitte[0].zeilen[0].zellen.last(), QStringLiteral("3"));
+        QCOMPARE(weiter.abschnitte[0].zeilen[1].zellen.last(), QStringLiteral("2"));
+        const Dokument uebersicht = erzeuge(v, {Liste::Qualifikationsuebersicht, 0, -1});
+        QCOMPARE(uebersicht.abschnitte[0].zeilen[0].zellen.value(3), QStringLiteral("3"));
+        const QString grund = nichtVerfuegbar(v, {Liste::Wertungstabelle, 0, -1});
+        QVERIFY2(grund.contains(QStringLiteral("Einzelwertungen AJS")), qPrintable(grund));
+        int ajs = 0;
+        for (const Dokument &d : unterlagenpaket(v, 0))
+            ajs += texte(d).join(u'|').contains(QStringLiteral("8,8 (1)")) || texte(d).join(u'|').contains(QStringLiteral("8,8 x")) || (!d.abschnitte.isEmpty() && d.abschnitte[0].ueberschrift == QStringLiteral("Ergebnis (absolute Wertung)"));
+        QCOMPARE(ajs, 4);
+    }
+
     void verfuegbarkeit()
     {
         const Veranstaltung w = mitRunden();
@@ -1256,6 +1354,49 @@ private slots:
             QStringLiteral("Startposition")));
     }
 
+    // Finale mit Solotänzen: Startfolge je Solotanz, auf den Listen und auf dem Zettel.
+    void startfolgeDerSolotaenze()
+    {
+        Veranstaltung w = mitRunden(14, 3);
+        Turnier &t = w.turniere[0];
+        const int ri = static_cast<int>(t.runden.size()) - 1;
+        Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        QVERIFY(istPlatzierungsrunde(r));
+        const auto taenze = effektiveTaenze(t, r);
+        r.solotaenze = {taenze[1], taenze[3]};
+        QVERIFY(!erzeuge(w, {Liste::AuslosungGruppen, 0, ri}).fehler.isEmpty());
+        std::vector<int> vor = r.startnummern, rueck(vor.rbegin(), vor.rend());
+        QVERIFY(setzeSolofolgen(t, r, {vor, rueck}, "2026-12-20T20:00:00"));
+        const Dokument g = erzeuge(w, {Liste::AuslosungGruppen, 0, ri});
+        QVERIFY2(g.fehler.isEmpty(), qPrintable(g.fehler));
+        QVERIFY2(g.titel.startsWith(QStringLiteral("Startfolge der Solotänze")), qPrintable(g.titel));
+        QCOMPARE(g.abschnitte.size(), 2);
+        for (int i = 0; i < 2; ++i) {
+            const auto &folge = i ? rueck : vor;
+            QVERIFY(g.abschnitte[i].ueberschrift.contains(QStringLiteral("(Solo)")));
+            QCOMPARE(g.abschnitte[i].zeilen.size(), static_cast<qsizetype>(folge.size()));
+            for (std::size_t p = 0; p < folge.size(); ++p) {
+                const QStringList &z = g.abschnitte[i].zeilen[static_cast<qsizetype>(p)].zellen;
+                QCOMPARE(z[0], QString::number(p + 1));
+                QCOMPARE(z[1], QString::number(folge[p]));
+                QVERIFY(!z[2].isEmpty());
+            }
+        }
+        // Skating: nach dem Solo derselbe Tanz in der Gruppe
+        QVERIFY(g.abschnitte[1].hinweise.join(u' ').contains(QStringLiteral("3. ")) && g.abschnitte[1].hinweise.join(u' ').contains(QStringLiteral("7. ")));
+        const Dokument p = erzeuge(w, {Liste::AuslosungPaare, 0, ri});
+        QVERIFY2(p.fehler.isEmpty(), qPrintable(p.fehler));
+        QCOMPARE(p.abschnitte[0].spalten.size(), 5); // Nr., Paar, Verein, zwei Solotänze
+        for (const auto &z : p.abschnitte[0].zeilen) {
+            const int nr = z.zellen[0].toInt(), stelle = static_cast<int>(std::find(vor.begin(), vor.end(), nr) - vor.begin()) + 1;
+            QCOMPARE(z.zellen[3].toInt(), stelle);
+            QCOMPARE(z.zellen[4].toInt(), static_cast<int>(vor.size()) + 1 - stelle);
+        }
+        const Dokument en = erzeuge(w, {Liste::AuslosungGruppen, 0, ri, {}, {}, DruckSprache::Englisch});
+        QVERIFY2(!en.titel.contains(QStringLiteral("Solotänze")) && !en.abschnitte[1].hinweise.join(u' ').contains(QStringLiteral("Tanzfolge")),
+                 qPrintable(en.titel));
+    }
+
     void qualifizierteUndAusgeschiedene()
     {
         const Veranstaltung w = mitRunden();
@@ -1641,13 +1782,35 @@ private slots:
         const int fi = static_cast<int>(t.runden.size()) - 1;
         Runde &r = t.runden[static_cast<std::size_t>(fi)];
         r.wertungen.clear();
+        { // AJS 24 vergibt Plätze: Tanzplätze, Regel und Skating-Tabelle bleiben.
+            Veranstaltung s = w;
+            Turnier &x = s.turniere[0];
+            normalisiere(x);
+            std::string f;
+            QVERIFY2(stelleRundeAufAjsUm(x, fi, *wdsf, &f, "24"), f.c_str());
+            Runde &e = x.runden[static_cast<std::size_t>(fi)];
+            for (int d = 0; d < static_cast<int>(x.taenze.size()); ++d)
+                for (int id : x.wertungsrichterIds)
+                    for (std::size_t i = 0; i < e.startnummern.size(); ++i)
+                        setzeAjsWerte(e.ajs, d, e.startnummern[i], id,
+                                      std::vector<int>(ajsSpalten(e.ajs, d).size(), 900 - 10 * static_cast<int>(i)));
+            const Dokument tabelle = erzeuge(s, {Liste::WertungstabelleSkating, 0});
+            QVERIFY2(tabelle.fehler.isEmpty() && !tabelle.abschnitte.isEmpty(), qPrintable(tabelle.fehler));
+            const Dokument liste = erzeuge(s, {Liste::Ergebnisliste, 0});
+            QVERIFY2(liste.fehler.isEmpty(), qPrintable(liste.fehler));
+            QStringList kopf;
+            for (const Spalte &sp : liste.abschnitte[0].spalten)
+                kopf << sp.titel;
+            QVERIFY(kopf.contains(QStringLiteral("Regel")) && kopf.contains(QStringLiteral("Summe")));
+            QCOMPARE(liste.abschnitte[0].zeilen[0].zellen[4], QStringLiteral("1"));
+        }
         for (int id = 7; t.wertungsrichterIds.size() < 8; ++id) {
             w.wertungsrichter.push_back({id, std::string(1, static_cast<char>('A' + id)), "Richter " + std::to_string(id), {}, ""});
             t.wertungsrichterIds.push_back(id);
         }
         normalisiere(t);
         std::string fehler;
-        QVERIFY2(stelleRundeAufAjsUm(t, fi, *wdsf, &fehler), fehler.c_str());
+        QVERIFY2(stelleRundeAufAjsUm(t, fi, *wdsf, &fehler, "3.0"), fehler.c_str());
         r.ajs.toleranz = 100;
         // Die letzten beiden Startnummern gleich: geteilter Platz.
         const int n = static_cast<int>(r.startnummern.size());

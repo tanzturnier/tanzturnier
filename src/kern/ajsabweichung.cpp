@@ -40,14 +40,14 @@ struct Summe {
 };
 
 // Wertungen von `id` für ein Paar in einem Tanz mit ihren Vergleichswerten.
-std::vector<AjsAbweichungswert> werteIn(const AjsTanzergebnis &te, int id)
+std::vector<AjsAbweichungswert> werteIn(const AjsTanzergebnis &te, int id, bool skating)
 {
     std::vector<AjsAbweichungswert> l;
     for (const AjsKomponentenergebnis &k : te.komponenten) {
         const auto it = std::find(k.wertungsrichterIds.begin(), k.wertungsrichterIds.end(), id);
         if (it == k.wertungsrichterIds.end())
             continue;
-        if (te.art == AjsTanzart::Gruppe && !l.empty()) { // derselbe Wert für die nächste Komponente
+        if (!skating && te.art == AjsTanzart::Gruppe && !l.empty()) { // derselbe Wert für die nächste Komponente
             ++l.front().gewicht;
             continue;
         }
@@ -55,6 +55,8 @@ std::vector<AjsAbweichungswert> werteIn(const AjsTanzergebnis &te, int id)
         AjsAbweichungswert w;
         w.wert = k.werte[i];
         w.gestrichen = k.gestrichen[i];
+        if (skating) // AJS 24: eigene Werte, zusammen gelten sie für alle vier Komponenten
+            w.gewicht = std::max(1, 4 / static_cast<int>(te.komponenten.size()));
         std::vector<int> andere = k.werte;
         andere.erase(andere.begin() + static_cast<std::ptrdiff_t>(i));
         w.vergleichbar = static_cast<int>(andere.size()) >= kAjsAbweichungMindestensAndere;
@@ -147,7 +149,7 @@ AjsAbweichungen ajsAbweichungen(const Veranstaltung &v, const Turnier &t, const 
                     if (x.startnummer != p.startnummer)
                         continue;
                     for (std::size_t ti = 0; ti < x.taenze.size(); ++ti) {
-                        AjsAbweichungstanz tanz{e.runden[k], static_cast<int>(ti), werteIn(x.taenze[ti], id)};
+                        AjsAbweichungstanz tanz{e.runden[k], static_cast<int>(ti), werteIn(x.taenze[ti], id, ajsMitSkating(t.runden[static_cast<std::size_t>(e.runden[k])].ajs.regeln))};
                         for (const AjsAbweichungswert &w : tanz.werte) {
                             ++r.wertungen;
                             r.gestrichen += w.gestrichen;

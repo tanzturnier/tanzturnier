@@ -29,6 +29,8 @@ QString anzeigeWettbewerbsart(const std::string &art);
 QString anzeigeWertung(const std::string &erfassung, const std::string &auswertung);
 QString anzeigeTanz(const std::string &tanz);
 QString anzeigeTanzkuerzel(const std::string &tanz);
+// Für schmale Spaltenköpfe: das Kürzel, bei eigenen Tänzen ohne Kürzel der volle Name.
+QString anzeigeTanzspalte(const std::string &tanz);
 // Rundenname in Worten: „1. Zwischenrunde“ → „Intermediate round 1“.
 QString anzeigeRundenname(const QString &deutsch);
 // Rundenname im Satz: „die Endrunde“, „das Große Finale“ → „the Final“; `dativ`: „der Endrunde“.

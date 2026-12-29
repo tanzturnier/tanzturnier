@@ -324,6 +324,46 @@ private slots:
         QCOMPARE(richter(e, 1).wertungen, 60 + 6 * 7);
     }
 
+    // AJS 24: eine Gruppe, je Gruppentanz zwei Werte, die beide zählen; keine Toleranz.
+    void ajs24()
+    {
+        Veranstaltung v = halbfinale();
+        Turnier &t = v.turniere[0];
+        Runde &r = t.runden[0];
+        r.zuQualifizieren = 6;
+        r.ajs = {};
+        r.ajs.regeln = ajs24Regeln();
+        r.ajs.kriterien = 2;
+        r.ajs.gruppen = {t.wertungsrichterIds};
+        r.ajs.tanzarten.assign(5, AjsTanzart::Gruppe);
+        r.ajs.tanzarten[1] = AjsTanzart::Solo;
+        for (int ti = 0; ti < 5; ++ti)
+            for (int k = 0; k < 12; ++k)
+                for (int id = 1; id <= 10; ++id) {
+                    std::vector<int> w(ti == 1 ? 4 : 2, 900 - 10 * k);
+                    if (id == 1 && k == 6) // Nr. 107: im zweiten Wert jedes Gruppentanzes 1,0 höher
+                        w[1] += ti == 1 ? 0 : 100;
+                    setzeAjsWerte(r.ajs, ti, 101 + k, id, w);
+                }
+        const AjsAbweichungen e = rechne(v);
+        QCOMPARE(e.runden, std::vector<int>{0});
+        QCOMPARE(richter(e, 1).wertungen, 12 * (4 * 2 + 4));
+        QCOMPARE(paar(e, 1, 107).taenze[0].werte.size(), std::size_t(2));
+        QCOMPARE(paar(e, 1, 107).taenze[1].werte.size(), std::size_t(4));
+        QCOMPARE(paar(e, 1, 107).differenz, 40); // 4 Tänze × 2 Komponenten × 1,00 / 20 Komponentenwerte
+        QCOMPARE(paar(e, 1, 107).stufe, 1);
+        QCOMPARE(richter(e, 2).auffaellig, 0);
+        const Dokument d = erzeuge(v, {Liste::AjsAbweichungen, 0, -1});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        const Abschnitt &blatt = d.abschnitte[1];
+        QCOMPARE(blatt.spalten.size(), qsizetype(7 + 4 * 2 + 4));
+        for (const Zeile &z : blatt.zeilen)
+            QCOMPARE(z.zellen.size(), blatt.spalten.size());
+        QVERIFY(!blatt.kopfzeilen.join(u' ').contains(QStringLiteral("Toleranz")));
+        for (const auto &s : d.abschnitte[0].spalten)
+            QVERIFY(!s.titel.contains(QStringLiteral("Toleranz")));
+    }
+
     void zuWenigVergleich()
     {
         Veranstaltung v = halbfinale();

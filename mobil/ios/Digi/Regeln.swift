@@ -53,11 +53,19 @@ struct AjsVorgabe {
     let schritt: Int
     let solo: Bool
     let nurPraesentation: Bool
+    /// AJS 24: Kreuze oder Plätze statt einer Punktsumme; im Finale jeder Wert nur einmal, sonst `verlangt` Kreuze je Wert.
+    let skating: Bool
+    let finale: Bool
+    let verlangt: Int
+    /// Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier.
+    let spalten: Int
     /// Je Wert die Komponenten, die er umfasst.
     let komponenten: [[Komponente]]
     init(_ n: Nachricht) {
         verfahren = wort(n["verfahren"]); min = zahl(n["min"]) ?? 0; max = zahl(n["max"]) ?? 0; schritt = zahl(n["schritt"]) ?? 0
         solo = wahr(n["solo"]); nurPraesentation = wahr(n["nurPraesentation"])
+        skating = wahr(n["skating"]); finale = wahr(n["finale"]); verlangt = zahl(n["verlangt"]) ?? 0
+        spalten = wahr(n["skating"]) ? Swift.max(1, zahl(n["werte"]) ?? 1) : wahr(n["solo"]) ? 2 : 1
         let k = liste(n["komponentenNamen"]).map { w in liste(w).compactMap { karte($0) }.map { Komponente(kuerzel: wort($0["kuerzel"]), name: wort($0["name"])) } }
         komponenten = k.isEmpty ? liste(n["komponenten"]).map { [Komponente(kuerzel: wort($0), name: "")] } : k
     }
@@ -109,7 +117,7 @@ final class Runde {
     /// false: Diese Fassung der App kann die Runde nicht richtig anzeigen und zeigt sie deshalb gar nicht.
     var bekannt: Bool {
         guard !startnummern.isEmpty, !taenze.isEmpty else { return false }
-        if istAjs, let ajs { return ajs.verfahren == "ajs-3" && ajs.max > ajs.min && taenze.count == 1 }
+        if istAjs, let ajs { return (ajs.verfahren == "ajs-3" || (ajs.verfahren == "ajs-skating@1" && ajs.skating)) && ajs.max > ajs.min && taenze.count == 1 }
         return istKreuze || istPlaetze
     }
 
@@ -125,7 +133,7 @@ final class Runde {
     func spalte(_ nr: Int) -> Int { startnummern.firstIndex(of: nr) ?? 0 }
     func leererBogen() -> Bogen {
         func leer(_ n: Int) -> [[Int]] { Array(repeating: Array(repeating: istAjs ? -1 : 0, count: startnummern.count), count: n) }
-        return Bogen(leer(istAjs ? 1 : taenze.count), leer(ajs?.solo == true ? 1 : 0))
+        return Bogen(leer(istAjs ? 1 : taenze.count), leer(istAjs ? (ajs?.spalten ?? 1) - 1 : 0))
     }
 }
 
@@ -193,10 +201,14 @@ final class Bogen {
         merk["\(tanz):\(nr)"] = n > 0 ? n : nil
     }
 
+    /// Absolute Wertung: der `k`-te Wert eines Starters, ab 0.
+    func ajsWert(_ k: Int, _ s: Int) -> Int { k == 0 ? werte[0][s] : werte2[k - 1][s] }
+    func setzeAjs(_ k: Int, _ s: Int, _ wert: Int) { if k == 0 { werte[0][s] = wert } else { werte2[k - 1][s] = wert } }
+
     func gehoertZu(_ r: Runde) { turnierId = r.turnierId; runde = r.runde; tanz = r.tanz; abdruck = r.abdruck }
     func passtZu(_ r: Runde) -> Bool {
         func gleich(_ t: [[Int]], _ zeilen: Int) -> Bool { t.count == zeilen && t.allSatisfy { $0.count == r.startnummern.count } }
-        return gleich(werte, r.istAjs ? 1 : r.taenze.count) && (r.ajs?.solo != true || gleich(werte2, 1))
+        return gleich(werte, r.istAjs ? 1 : r.taenze.count) && ((r.ajs?.spalten ?? 1) == 1 || gleich(werte2, (r.ajs?.spalten ?? 1) - 1))
     }
 
     func vergissPunkte() { gebiete = []; punkte = [] }
@@ -254,10 +266,17 @@ struct Platzstand {
     var letzte = 0
     var ok: Bool { doppelt.isEmpty && fehlt.isEmpty }
 }
-/// Ein Eingabefeld der absoluten Wertung; `zweiter` = zweite Komponente im Solotanz.
+/// Ein Eingabefeld der absoluten Wertung; `k` = der wievielte Wert des Paars, ab 0.
 struct AjsFeld: Equatable {
     let nr: Int
-    var zweiter = false
+    var k = 0
+}
+/// AJS 24: Werte, die der Wertungsrichter noch klären muss; `waehlen` = so viele der Paare kommen weiter, 0 = im Finale doppelt vergeben.
+struct AjsUnklar: Equatable {
+    let k: Int
+    let wert: Int
+    let nummern: [Int]
+    let waehlen: Int
 }
 /// Ein Eingabefeld der Punkte je Wertungsgebiet; `gebiet` zählt ab 0.
 struct Punktfeld: Equatable {
@@ -338,18 +357,71 @@ enum Regeln {
 
     /// AJS: Paare, die in diesem Heat noch unbestätigt sind.
     static func ajsHeatOffen(_ r: Runde, _ b: Bogen, _ heat: [Int]) -> Bool {
-        heat.contains { nr in
+        let unbestaetigt = heat.contains { nr in
             let s = r.spalte(nr)
             return !r.taenze[0].ausgefallen.contains(nr) && (s < b.fest.count ? b.fest[s] : 0) == 0
         }
+        // AJS 24: Bestätigte Paare bleiben änderbar, ohne Wert ist der Heat wieder offen.
+        return unbestaetigt || (r.ajs?.skating == true && !ajsOffen(r, b, heat).isEmpty)
     }
     static func ajsHeat(_ r: Runde, _ b: Bogen) -> Int { heats(r, 0).firstIndex { ajsHeatOffen(r, b, $0) } ?? -1 }
     /// Leere Felder eines Heats in Zeilenreihenfolge.
     static func ajsOffen(_ r: Runde, _ b: Bogen, _ heat: [Int]) -> [AjsFeld] {
         heat.filter { !r.taenze[0].ausgefallen.contains($0) }.flatMap { nr -> [AjsFeld] in
             let s = r.spalte(nr)
-            return (b.werte[0][s] < 0 ? [AjsFeld(nr: nr)] : []) + (r.ajs?.solo == true && b.werte2[0][s] < 0 ? [AjsFeld(nr: nr, zweiter: true)] : [])
+            return (0..<(r.ajs?.spalten ?? 1)).filter { b.ajsWert($0, s) < 0 }.map { AjsFeld(nr: nr, k: $0) }
         }
+    }
+    /// AJS 24: Wer hat diesen Wert im Finale schon? 0 = niemand.
+    static func ajsBelegt(_ r: Runde, _ b: Bogen, _ f: AjsFeld, _ wert: Int) -> Int {
+        guard let a = r.ajs, a.skating, a.finale else { return 0 }
+        return r.startnummern.enumerated().first { s, nr in nr != f.nr && !r.taenze[0].ausgefallen.contains(nr) && b.ajsWert(f.k, s) == wert }?.element ?? 0
+    }
+    /// AJS 24, wie src/kern/ajs24.cpp: im Finale doppelte Werte, sonst je Wert ein Gleichstand an der Grenze.
+    /// Ausgefallene zählen in der Auswahlrunde mit, wenn sie schon einen Wert haben.
+    static func ajsUnklar(_ r: Runde, _ b: Bogen) -> [AjsUnklar] {
+        guard let a = r.ajs, a.skating, a.finale || a.verlangt > 0 else { return [] }
+        return (0..<a.spalten).flatMap { k -> [AjsUnklar] in
+            var reihe: [(nr: Int, w: Int)] = r.startnummern.enumerated().map { s, nr in (nr: nr, w: b.ajsWert(k, s)) }
+            reihe = reihe.filter { !r.taenze[0].ausgefallen.contains($0.nr) || (!a.finale && $0.w >= 0) }.sorted { ($1.w, $0.nr) < ($0.w, $1.nr) }
+            func mit(_ w: Int) -> [Int] { reihe.filter { $0.w == w }.map(\.nr) }
+            if a.finale {
+                var werte: [Int] = []
+                for x in reihe where x.w >= 0 && !werte.contains(x.w) { werte.append(x.w) }
+                return werte.filter { mit($0).count > 1 }.map { AjsUnklar(k: k, wert: $0, nummern: mit($0), waehlen: 0) }
+            }
+            if a.verlangt >= reihe.count || reihe.contains(where: { $0.w < 0 }) || reihe[a.verlangt - 1].w != reihe[a.verlangt].w { return [] }
+            let w = reihe[a.verlangt].w
+            return [AjsUnklar(k: k, wert: w, nummern: mit(w), waehlen: a.verlangt - reihe.filter { $0.w > w }.count)]
+        }
+    }
+    /// Die Gewählten steigen um einen Schritt; steht der Wert schon ganz oben, sinken die anderen.
+    static func ajsWaehle(_ r: Runde, _ b: Bogen, _ u: AjsUnklar, _ gewaehlt: [Int]) {
+        guard let a = r.ajs else { return }
+        let hoch = u.wert + a.schritt <= a.max
+        for nr in u.nummern where gewaehlt.contains(nr) == hoch {
+            let s = r.spalte(nr)
+            b.setzeAjs(u.k, s, b.ajsWert(u.k, s) + (hoch ? a.schritt : -a.schritt))
+        }
+    }
+    /// AJS 24: Werte, die mindestens 3,0 neben der Mitte der eigenen Wertung liegen, meist ein Tippfehler.
+    static func ajsAusreisser(_ r: Runde, _ b: Bogen) -> [AjsFeld] {
+        guard let a = r.ajs, a.skating else { return [] }
+        return (0..<a.spalten).flatMap { k -> [AjsFeld] in
+            var z: [(nr: Int, w: Int)] = r.startnummern.enumerated().map { s, nr in (nr: nr, w: b.ajsWert(k, s)) }
+            z = z.filter { $0.w >= 0 && !r.taenze[0].ausgefallen.contains($0.nr) }
+            let da = z.map(\.w).sorted()
+            if da.count < 3 { return [] }
+            let mitte2 = da[(da.count - 1) / 2] + da[da.count / 2]
+            return z.filter { abs(2 * $0.w - mitte2) >= 600 }.map { AjsFeld(nr: $0.nr, k: k) }
+        }
+    }
+    /// AJS 24 wertet in Zehnteln: 8,5.
+    static func zehntel(_ v: Int) -> Satz { Satz("dezimal", .zahl(v / 100), .zahl(v % 100 / 10)) }
+    static func ajsUnklarSatz(_ r: Runde, _ u: AjsUnklar) -> Satz {
+        let x = Satz(u.waehlen > 0 ? "grenzeOffen" : "wertMehrfach", .satz(zehntel(u.wert)), .wort(u.nummern.map(String.init).joined(separator: ", ")))
+        guard let a = r.ajs, a.spalten > 1, u.k < a.komponenten.count else { return x }
+        return Satz("mitKriterium", .wort(a.komponenten[u.k].map(\.kuerzel).joined(separator: " + ")), .satz(x))
     }
     /// Bruchteile der AJS-Tastatur (0, 25, 50, 75), leer = Raster passt nicht zu zwei Tippern.
     static func ajsTeile(_ a: AjsVorgabe) -> [Int] {
@@ -362,7 +434,7 @@ enum Regeln {
     static func maengel(_ r: Runde, _ b: Bogen) -> [Satz] {
         if r.istAjs {
             let n = ajsOffen(r, b, r.startnummern).count
-            return n > 0 ? [Satz("ajsFehlend", n)] : []
+            return (n > 0 ? [Satz("ajsFehlend", n)] : []) + ajsUnklar(r, b).map { ajsUnklarSatz(r, $0) }
         }
         if !r.istPlaetze { return r.kreuzzahlFest ? kreuzabweichungen(r, b) : [] }
         return r.taenze.enumerated().flatMap { i, t -> [Satz] in
@@ -489,8 +561,8 @@ enum Regeln {
         if r.istPlaetze { return spalten.filter { w[$0] > 0 }.sorted { (w[$0], r.startnummern[$0]) < (w[$1], r.startnummern[$1]) }.map { "\(r.startnummern[$0])" }.joined() }
         if r.istKreuze { return spalten.filter { w[$0] == 1 }.map { "\(r.startnummern[$0])" }.joined() }
         return spalten.filter { w[$0] >= 0 && !r.taenze[0].ausgefallen.contains(r.startnummern[$0]) }.map { s in
-            let zweiter = i < b.werte2.count && s < b.werte2[i].count ? b.werte2[i][s] : -1
-            return "\(r.startnummern[s])\(ajsText(w[s]))\(zweiter >= 0 ? ajsText(zweiter) : "")"
+            let weitere = b.werte2.map { s < $0.count ? $0[s] : -1 }.filter { $0 >= 0 }.map(ajsText).joined()
+            return "\(r.startnummern[s])\(ajsText(w[s]))\(weitere)"
         }.joined()
     }
     /// Prüfsumme der Runde; nil, solange nicht alles abgesendet ist. AJS: `boegen` aller Tänze, jeder eine eigene Freigabe.

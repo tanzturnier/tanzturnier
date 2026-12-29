@@ -11,7 +11,8 @@
 //    Median statt Mittel, damit der Ausreißer eines anderen nicht hier erscheint.
 //  - Auch gestrichene Werte zählen: Gefragt ist, was gewertet wurde.
 //  - Differenz des Paares = Mittel (Wert − Vergleichswert) über alle Tänze und
-//    Runden. Ein Wert im Gruppentanz zählt so oft, wie er Komponenten bedient.
+//    Runden. Ein Wert im Gruppentanz zählt so oft, wie er Komponenten bedient
+//    (AJS 24: je Tanz ein, zwei oder vier Werte, zusammen immer vierfach).
 //  - Niveau je Runde = Median der Paardifferenzen dieser Runde: um so viel wertet
 //    der Wertungsrichter durchgehend höher oder tiefer als die anderen. Bei
 //    weniger als drei vergleichbaren Paaren nicht bestimmbar, dann 0.
@@ -47,7 +48,7 @@ struct AjsAbweichungswert {
 struct AjsAbweichungstanz {
     int runde = 0;                          // Index in Turnier::runden
     int tanz = 0;
-    std::vector<AjsAbweichungswert> werte;  // Gruppentanz einer, Solotanz je Komponente einer; leer = nicht gewertet
+    std::vector<AjsAbweichungswert> werte;  // AJS 3.0: Gruppentanz einer, Solotanz je Komponente einer; AJS 24: je Spalte (ajsSpalten) einer; leer = nicht gewertet
 };
 struct AjsAbweichungspaar {
     int startnummer = 0;

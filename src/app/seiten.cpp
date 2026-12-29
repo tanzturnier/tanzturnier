@@ -1391,11 +1391,19 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_startgeldHinweis->setObjectName(QStringLiteral("hinweis"));
     m_startgeldHinweis->setWordWrap(true);
     geldLayout->addWidget(m_startgeldHinweis);
+    auto *sammeln = knopf(tr("Für mehrere Turniere festlegen …"), geldSeite);
+    connect(sammeln, &QPushButton::clicked, this, [this] {
+        if (m_k.startgelderFestlegen)
+            m_k.startgelderFestlegen();
+    });
+    geldLayout->addWidget(sammeln, 0, Qt::AlignLeft);
     geldLayout->addStretch();
-    reiter(geldSeite, tr("Startgeld"), [this](FormSpiegel &f) {
+    reiter(geldSeite, tr("Startgeld"), [this, sammeln](FormSpiegel &f) {
         f.gruppe(QString(), [this] { return m_startgeldHinweis->text(); });
         f.feld(tr("Startgeld je Meldung (€)"), m_startgeld);
         f.feld(tr("Zuschlag bei Nachmeldung (€)"), m_nachmeldezuschlag);
+        f.gruppe(QString());
+        f.feld(QString(), sammeln);
     });
 
     auto *unten = new QHBoxLayout;
@@ -2671,7 +2679,10 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     QStringList kopf{tr("Platz"), tr("Nr."), starterText(v, t, tr("Paar"))};
     for (const auto &tanz : taenze)
         kopf << tanzKuerzel(tanz);
-    kopf << tr("Summe") << tr("Regel") << tr("Geschlagen");
+    const bool punkte = istAjsPunkterunde(*r); // Punkte statt Tanzplätzen, keine Skating-Regel
+    kopf << (punkte ? tr("Punkte") : tr("Summe")) << tr("Regel") << tr("Geschlagen");
+    for (int i = 0; i < columnCount(); ++i)
+        setColumnHidden(i, false); // vom vorigen Turnier
     setColumnCount(static_cast<int>(kopf.size()));
     setHorizontalHeaderLabels(kopf);
     horizontalHeaderItem(0)->setToolTip(tr("Platz im Endergebnis; D = disqualifiziert"));
@@ -2681,7 +2692,9 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     horizontalHeaderItem(2)->setToolTip(abweichend ? tr("Name und Verein") : tr("Paarname und Verein"));
     for (int i = 0; i < nt; ++i)
         horizontalHeaderItem(3 + i)->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(i)]));
-    horizontalHeaderItem(3 + nt)->setToolTip(tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
+    horizontalHeaderItem(3 + nt)->setToolTip(punkte ? tr("Summe der Punkte über alle Tänze; höher ist besser")
+                                                    : tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
+    setColumnHidden(4 + nt, punkte);
     horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst, SR = durch Stichrunde entschieden"));
     // Der Satz beginnt mit der Abkürzung der gedruckten Spalte („Geschl. = …“).
     horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))).section(QStringLiteral(" = "), 1));
@@ -2709,6 +2722,8 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
     const int nt = static_cast<int>(e.tanzplaetze.size());
     const int davor = plaetzeVorDerEndrunde(t, runde);
     const int ab = rowCount();
+    const bool punkte = istAjsPunkterunde(runde);
+    const AjsAuswertung absolut = punkte ? werteAjsRunde(t, runde) : AjsAuswertung(); // Paare wie die Startnummern
     // C 16.2.2 / C 19.1 aus dem Gesamtergebnis (ein Auswertungsweg).
     std::map<int, const Ergebniszeile *> gesamt;
     const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
@@ -2780,9 +2795,10 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
         }
         setItem(z, 2, paar);
         for (int d = 0; d < nt; ++d)
-            setItem(z, 3 + d, festesItem(zahlText(e.tanzplaetze[static_cast<size_t>(d)][i]), mitte));
-        setItem(z, 3 + nt, festesItem(zahlText(p.summe), mitte));
-        QString regel = QString::number(p.regel);
+            setItem(z, 3 + d, festesItem(punkte ? anzeigeZahl(ajsPunkteText(absolut.paare[i].taenze[static_cast<size_t>(d)].summe))
+                                                : zahlText(e.tanzplaetze[static_cast<size_t>(d)][i]), mitte));
+        setItem(z, 3 + nt, festesItem(punkte ? anzeigeZahl(ajsPunkteText(absolut.paare[i].gesamt)) : zahlText(p.summe), mitte));
+        QString regel = punkte ? QString() : QString::number(p.regel);
         m_mitStichrunde |= entschieden;
         if (entschieden)
             regel = tr("SR");

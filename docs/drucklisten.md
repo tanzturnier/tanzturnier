@@ -10,14 +10,18 @@ werden sie in `src/druck/zeichnen.cpp`.
   und die Kurzzeile mit WR, TL und BS.
 - Name der Liste mit Runde: „Wertungen der …“, „Rundenauslosung für die …“,
   „Qualifizierte Paare für die …“, „Ausgeschiedene Paare der …“.
+- Finale mit Solotänzen: `auslosung-gruppen` heißt „Startfolge der Solotänze“ und
+  zeigt je Solotanz Position, Nr., Paar und Verein oder Land, darunter die Tanzfolge.
+  `auslosung-paare` nennt je Paar die Position in den Solotänzen.
 - Ergebnislisten: Platz, Nr., Paar, Verein mit LTV, geschlagene Paare
   („Geschl.“, TSO C 16.2.2).
 - Wertungstabelle Endrunde: Majorität; „Summe“ ist die laufende Summe der
   Tanzplätze.
-- Absolut gewertete Endrunde (AJS): Statt „Wertungstabelle Endrunde“ und „Wertungstabelle Skating“ gibt es
+- Absolut gewertete Endrunde (AJS 3.0): Statt „Wertungstabelle Endrunde“ und „Wertungstabelle Skating“ gibt es
   „Ergebnisliste AJS“ (Punkte je Tanz und Komponente) und „Einzelwertungen AJS“ (nur für die Turnierleitung,
   nicht aushängen). Die Ergebnisliste nennt Punkte je Tanz statt Tanzplätzen. „Wertungen der Runde“ zeigt
-  bei jeder AJS-Runde die Punkte.
+  bei jeder dieser Runden die Punkte. AJS 24 vergibt Plätze: Tanzplätze, Regel und „Wertungstabelle
+  Skating“ bleiben, nur „Wertungstabelle Endrunde“ entfällt.
 - Wertungstabelle gesamt/vorläufig: Wertungsrichter × Startnummern, 15 je
   Seite. Die Kreuze je Tanz stehen in `individuelle-wertungen` und `wertungen`.
 - Wertungen der Runde: zuerst Paar × Wertungsrichter, danach die Aufstellung je
@@ -55,6 +59,7 @@ werden sie in `src/druck/zeichnen.cpp`.
   - Die Gruppe steht nicht auf dem Zettel, auch nicht mit „Zettel erst nach Gruppe“; dort
     trennt eine dicke senkrechte Linie die Gruppen. Die Einteilung nennen die Rundenauslosungen.
 - Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf desselben Wertungsrichters je Blatt.
+  Der AJS-Zettel nennt zu jedem Solotanz die Startposition (Spalte „Pos.“).
 - Formation und Solo-Formation (RJS, TSO G I 17.5, D 12.2; seit 2026-12-27): Zettel in der
   Form des DTV-Formulars „Formationen Standard/Latein RJS“ vom 01.01.2026
   (`wr_a4_form_stdlat-rjs.pdf`), ohne Logo. Erst UNTEN (TQ, MM), dann OBEN

@@ -69,6 +69,12 @@ Funktionalität: Einblendungen für Formationsturniere
     Dann ist der Name mindestens 44 Bildpunkte groß und größer als die Zeile darunter
     Und im Bild ist kein Text gekürzt
 
+  Szenario: Der eigene Kurzname einer Formation steht in einer Zeile
+    Angenommen die Lagen sind „Formation lange Namen, eigene Kurznamen“
+    Und es ist Startnummer 3 gewählt
+    Wenn ich „Paar“ in die Vorschau lege
+    Dann steht im Balken der Name „Blau-Weiß-Rot C“
+
   Szenariogrundriss: Auf englischer Oberfläche ist „<Einblendung>“ ganz englisch
     Angenommen die Lagen sind „<Lage>“
     Und es ist Runde <Runde> gewählt

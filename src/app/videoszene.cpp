@@ -14,8 +14,10 @@
 #include "starterbezeichnung.h"
 
 #include "kern/ajs.h"
+#include "kern/namensform.h"
 #include "kern/programm.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/begriffe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/formation.h"
@@ -77,50 +79,12 @@ QString vereinVon(const Starter &s)
     return verein;
 }
 
-// "Anna-Maria" → "A.-M.", "Anna Maria" → "A. M."
-QString initialen(const QString &vorname)
+// Kürzere Fassungen des Namens (kern/namensform.h).
+QStringList kurzfassungen(const Starter &s)
 {
-    QString aus;
-    bool anfang = true;
-    for (const QChar c : vorname.simplified()) {
-        if (c == QLatin1Char('-') || c == QLatin1Char(' ')) {
-            aus += c;
-            anfang = true;
-        } else if (anfang) {
-            aus += c;
-            aus += QLatin1Char('.');
-            anfang = false;
-        }
-    }
-    return aus;
-}
-
-// Kürzere Fassungen von anzeigename(): Vornamen als Initialen, dann nur die
-// Nachnamen. Bei Teams ohne „e. V.“; der Teambuchstabe bleibt immer stehen.
-QStringList kurznamen(const Starter &s)
-{
-    if (s.art == StarterArt::Team && !s.teamname.empty())
-    {
-        QString kurz = q(s.teamname);
-        for (const QString &x : {QStringLiteral(" e. V."), QStringLiteral(" e.V.")})
-            kurz.remove(x);
-        return kurz == q(s.teamname) ? QStringList() : QStringList{kurz};
-    }
-    auto name = [](const Person &p, bool mitInitialen) {
-        const QString nach = q(p.nachname);
-        const QString vor = q(p.vorname);
-        if (nach.isEmpty() || vor.isEmpty())
-            return nach.isEmpty() ? vor : nach;
-        return mitInitialen ? initialen(vor) + QLatin1Char(' ') + nach : nach;
-    };
     QStringList aus;
-    for (const bool mitInitialen : {true, false}) {
-        QStringList teile{name(s.partner, mitInitialen)};
-        if (s.art != StarterArt::Einzel)
-            teile << name(s.partnerin, mitInitialen);
-        teile.removeAll(QString());
-        aus << teile.join(QStringLiteral(" / "));
-    }
+    for (const std::string &x : kurznamen(s))
+        aus << q(x);
     return aus;
 }
 
@@ -143,7 +107,7 @@ Videozeile zeileFuer(const Starter *st, const Turnier &t, Videoszene &s)
     if (!st)
         return z;
     z.mitte = q(anzeigename(*st));
-    z.mitteKurz = kurznamen(*st);
+    z.mitteKurz = kurzfassungen(*st);
     z.rechts = vereinVon(*st);
     z.flagge = flaggeFuer(st->verein, t);
     z.rechtsUnten = flaggentext(z.flagge);
@@ -292,14 +256,18 @@ void setzeSpalten(Videoszene &s, const std::vector<std::string> &taenze)
 }
 
 // Punkte je Tanz und Gesamt eines Paars, absolute Wertung.
-QStringList ajsWerte(const AjsPaarergebnis &p, bool gesamt)
+// AJS 24: Tanzplätze und deren Summe, eine Punktsumme gibt es dort nicht.
+QStringList ajsWerte(const AjsAuswertung &e, const AjsPaarergebnis &p, bool gesamt)
 {
     QStringList aus;
     for (std::size_t i = 0; i < p.taenze.size(); ++i)
         aus << (p.gewertetBis >= 0 && static_cast<int>(i) >= p.gewertetBis ? QStringLiteral("–")
-                                                                           : anzeigeZahl(ajsPunkteText(p.taenze[i].summe)));
+                                                                           : anzeigeZahl(ajsTanzText(e, p.taenze[i])));
     if (gesamt)
-        aus << anzeigeZahl(ajsPunkteText(p.gesamt));
+        aus << (e.art == AjsErgebnisart::Plaetze
+                    ? p.letzter ? QStringLiteral("–")
+                                : anzeigeZahl(QString::number(p.skating.summe).replace(QLatin1Char('.'), QLatin1Char(',')).toStdString())
+                    : anzeigeZahl(ajsPunkteText(p.gesamt)));
     return aus;
 }
 
@@ -372,7 +340,7 @@ QString bisherigeFuehrung(const Turnier &t, const Runde &r, int startnummer)
     const std::vector<int> folge = startfolge(t, r);
     const auto bis = std::find(folge.begin(), folge.end(), startnummer);
     const AjsAuswertung e = ajsZwischenstand(t, r, 1);
-    if (!e.auswertbar || bis == folge.end())
+    if (!e.auswertbar || e.art != AjsErgebnisart::Punkte || bis == folge.end())
         return QString();
     for (std::size_t i : e.rangfolge) {
         const AjsPaarergebnis &p = e.paare[i];
@@ -417,7 +385,7 @@ Videoszene punktekopf(const Veranstaltung &v, const Turnier &t, const Runde &r, 
     s.form = Videoform::Punkte;
     s.kennung = QString::number(w.startnummer);
     s.titel = q(anzeigename(st));
-    s.titelKurz = kurznamen(st);
+    s.titelKurz = kurzfassungen(st);
     setzeHerkunft(s, st.verein, t);
     s.untertitel = verbinde(vereinVon(st), flaggentext(s.flagge));
     s.oberzeile = verbinde(lage(t, w.runde), umPlaetze(t, w.runde));
@@ -541,6 +509,18 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
         s.zeilen << z;
     };
     const AjsTanzergebnis &te = p->taenze[static_cast<std::size_t>(w.tanz)];
+    if (e.art == AjsErgebnisart::Plaetze) {
+        // AJS 24: Mittel der Wertungsrichter je Komponente und der Platz in diesem Tanz unter den schon
+        // gewerteten Paaren, gerechnet nach dem Skatingsystem. Keine Punktsumme.
+        const std::vector<AjsSpalte> spalten = ajsSpalten(r.ajs, w.tanz);
+        for (std::size_t i = 0; i < te.komponenten.size() && i < spalten.size(); ++i)
+            feld(q(spalten[i].kuerzel), q(spalten[i].name), anzeigeZahl(ajsPunkteText(te.komponenten[i].ergebnis)));
+        feld(QString(), tr("Platz"), anzeigeZahl(ajsTanzText(e, te)));
+        const auto im = std::count_if(e.paare.begin(), e.paare.end(), [&w](const AjsPaarergebnis &x) { return !x.taenze[static_cast<std::size_t>(w.tanz)].komponenten.empty(); });
+        s.zeilen.last().rechtsUnten = tr("von %1").arg(im);
+        s.zeilen.last().rang = te.tanzplatz == 1 ? 1 : kNeutralerPlatz; // Medaillen gibt es erst im Endergebnis
+        return verdecke(s, w);
+    }
     for (std::size_t i = 0; i < te.komponenten.size(); ++i) {
         const AjsKomponentenergebnis &k = te.komponenten[i];
         const AjsKomponentenregel &regel = r.ajs.regeln.komponenten[i];
@@ -571,6 +551,36 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
 {
     const auto ti = static_cast<std::size_t>(tanz);
     QList<Videozeile> alle;
+    if (e.art == AjsErgebnisart::Plaetze) { // AJS 24: Mittel je Komponente, gereiht nach dem Platz in diesem Tanz
+        for (const AjsSpalte &k : ajsSpalten(r.ajs, tanz))
+            s.spalten << q(k.kuerzel);
+        s.summenspalte = false;
+        std::vector<std::size_t> folge = e.rangfolge;
+        std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) {
+            const AjsTanzergebnis &x = e.paare[a].taenze[ti], &y = e.paare[b].taenze[ti];
+            return x.komponenten.empty() != y.komponenten.empty() ? y.komponenten.empty() : x.tanzplatz < y.tanzplatz;
+        });
+        for (std::size_t i : folge) {
+            const AjsPaarergebnis &p = e.paare[i];
+            Videozeile z = zeileFuer(starterMitNummer(v, t, p.startnummer), t, s);
+            if (z.mitte.isEmpty())
+                z.mitte = tr("Startnummer %1").arg(p.startnummer);
+            const AjsTanzergebnis &te = p.taenze[ti];
+            if (te.komponenten.empty()) { // nicht mehr am Start
+                z.links = QStringLiteral("–");
+                z.rang = kOhnePlatz;
+                z.rechts = p.disqualifiziert ? tr("ohne Platz") : tr("ohne Wertung");
+                z.rechtsUnten.clear();
+            } else {
+                z.links = anzeigeZahl(ajsTanzText(e, te));
+                z.rang = te.tanzplatz == 1 ? 1 : kNeutralerPlatz;
+                for (const AjsKomponentenergebnis &k : te.komponenten)
+                    z.werte << anzeigeZahl(ajsPunkteText(k.ergebnis));
+            }
+            alle << z;
+        }
+        return alle;
+    }
     for (const AjsKomponentenregel &k : r.ajs.regeln.komponenten)
         s.spalten << q(k.kuerzel);
     const bool abzug = std::any_of(e.paare.begin(), e.paare.end(), [ti](const AjsPaarergebnis &p) { return p.taenze[ti].abzug > 0; });
@@ -935,7 +945,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Bauchbinde;
         s.kennung = QString::number(w.startnummer);
         s.titel = q(anzeigename(*st));
-        s.titelKurz = kurznamen(*st);
+        s.titelKurz = kurzfassungen(*st);
         setzeHerkunft(s, st->verein, t);
         setzeUntertitel(s, QString(), vereinVon(*st));
         if (st->art == StarterArt::Team) { // was zu hören ist und wer es einstudiert hat
@@ -1036,7 +1046,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             s.rang = z.platz.von;
             s.sieger = z.platz.von == 1; // auch bei geteiltem ersten Platz
             s.titel = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
-            s.titelKurz = st ? kurznamen(*st) : QStringList();
+            s.titelKurz = st ? kurzfassungen(*st) : QStringList();
             if (st)
                 setzeHerkunft(s, st->verein, t);
             // Wofür, steht über dem Balken; darunter, woher das Paar kommt.
@@ -1107,7 +1117,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         if (!(ajs ? punkte.auswertbar : e.auswertbar))
             return leereSzene(tr("Diese Endrunde ist noch nicht vollständig ausgewertet."));
         const Tanzteil teil = setzeTanzspalten(s, effektiveTaenze(t, r), w.seite);
-        if (ajs && s.summenspalte)
+        if (ajs && punkte.art == AjsErgebnisart::Punkte && s.summenspalte)
             s.spalten.last() = tr("Gesamt");
         // Ein Vortrag mit offener Platzwertung (Formation, G I 17.2): die Plätze der
         // Wertungsrichter, wie sie im Saal gezeigt werden, erst die unteren
@@ -1165,7 +1175,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             }
             if (ajs) {
                 if (const AjsPaarergebnis *x = ajsPaar(punkte, z.startnummer))
-                    zeile.werte = ajsWerte(*x, s.summenspalte);
+                    zeile.werte = ajsWerte(punkte, *x, s.summenspalte);
                 alle.append(zeile);
                 continue;
             }
@@ -1192,7 +1202,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         if (teil.geteilt)
             s.titel += QStringLiteral(", ") + teil.text();
         // Für Zuschauer: wie die Zahlen zu lesen sind.
-        const QString erklaerung = ajs ? tr("Höchste Punktzahl gewinnt")
+        const QString erklaerung = ajs && punkte.art == AjsErgebnisart::Punkte ? tr("Höchste Punktzahl gewinnt")
             : !offeneSpalten.empty() && videoNachrangig(t, ri) ? tr("1 = bester Platz in diesem Finale, die Mehrheit entscheidet")
             : !offeneSpalten.empty()               ? tr("Plätze der Wertungsrichter, die Mehrheit entscheidet")
             : !s.summenspalte                      ? QString()
@@ -1273,7 +1283,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 if (!e.auswertbar || !e.vollstaendig)
                     continue;
                 const Tanzteil teil = setzeTanzspalten(s, {taenze.begin(), taenze.begin() + static_cast<std::ptrdiff_t>(k)}, w.seite);
-                if (s.summenspalte)
+                if (s.summenspalte && e.art == AjsErgebnisart::Punkte)
                     s.spalten.last() = tr("Gesamt");
                 QList<Videozeile> alle;
                 for (std::size_t i : e.rangfolge) {
@@ -1287,7 +1297,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                         z.rechts = tr("ohne Platz");
                         z.rechtsUnten.clear();
                     } else {
-                        z.werte = ajsWerte(p, s.summenspalte);
+                        z.werte = ajsWerte(e, p, s.summenspalte);
                     }
                     alle << z;
                 }
@@ -1397,6 +1407,29 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             if (!setzeSeite(s, alle, w.seite))
                 return leereSzene(tr("Diese Seite gibt es nicht."));
             s.titel = tr("Startfolge");
+            s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
+            return s;
+        }
+        if (hatSolotaenze(t, r)) { // Finale: je Solotanz die geloste Startfolge
+            if (!gueltig(taenze, w.tanz))
+                return leereSzene(tr("Kein Tanz gewählt."));
+            if (!istSoloauftritt(t, r, w.tanz))
+                return leereSzene(starterText(v, t, tr("In diesem Tanz tanzen alle Paare gemeinsam. Eine Startfolge haben nur die Solotänze.")));
+            const std::vector<int> folge = solofolge(t, r, w.tanz);
+            if (folge.empty())
+                return leereSzene(tr("Für diese Runde gibt es keine Auslosung."));
+            QList<Videozeile> alle;
+            for (std::size_t i = 0; i < folge.size(); ++i) {
+                Videozeile z = zeileFuer(starterMitNummer(v, t, folge[i]), t, s);
+                z.links = tr("%1.").arg(static_cast<int>(i) + 1);
+                if (z.mitte.isEmpty())
+                    z.mitte = tr("Startnummer %1").arg(folge[i]);
+                alle.append(z);
+            }
+            s.form = Videoform::Liste;
+            if (!setzeSeite(s, alle, w.seite))
+                return leereSzene(tr("Diese Seite gibt es nicht."));
+            s.titel = verbinde(anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]), tr("Startfolge im Solo"));
             s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
             return s;
         }

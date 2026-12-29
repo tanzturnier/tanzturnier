@@ -151,6 +151,22 @@ Chairperson’s password:</translation>
 <context>
     <name>Kern</name>
     <message>
+        <source>Das Turnier fällt aus.</source>
+        <translation>The competition is cancelled.</translation>
+    </message>
+    <message>
+        <source>Die erste Runde ist angelegt. Anwesenheit ändert jetzt nur der Turnierrechner.</source>
+        <translation>The first round has been created. Only the competition computer can change attendance now.</translation>
+    </message>
+    <message>
+        <source>Die Anwesenheit wurde inzwischen an anderer Stelle geändert. Bitte den neuen Stand prüfen.</source>
+        <translation>Attendance has been changed elsewhere in the meantime. Please check the new status.</translation>
+    </message>
+    <message>
+        <source>Anwesenheit vom Tablet ist am Turnierrechner ausgeschaltet.</source>
+        <translation>Setting attendance from the tablet is switched off on the competition computer.</translation>
+    </message>
+    <message>
         <source>noch nicht begonnen</source>
         <translation>not started</translation>
     </message>
@@ -4739,10 +4755,6 @@ Chairperson’s password:</translation>
         <translation>Start %1 · %2</translation>
     </message>
     <message>
-        <source>Fläche %1</source>
-        <translation>Floor %1</translation>
-    </message>
-    <message>
         <source>am %1.%2.</source>
         <translation>on %1.%2.</translation>
     </message>
@@ -6103,6 +6115,30 @@ Chairperson’s password:</translation>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
     <message>
+        <source>Startfolge der Solotänze liegt vor</source>
+        <translation>Starting order of the solo dances drawn</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze ist noch nicht gelost.</source>
+        <translation>The starting order of the solo dances has not been drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze passt nicht zum Starterfeld.</source>
+        <translation>The starting order of the solo dances does not match the field.</translation>
+    </message>
+    <message>
+        <source>Die Solotänze lassen sich nur ändern, bevor in der Runde etwas erfasst ist.</source>
+        <translation>The solo dances can only be changed before anything has been entered in the round.</translation>
+    </message>
+    <message>
+        <source>%1: Startfolge der Solotänze von Hand festgelegt.</source>
+        <translation>%1: Starting order of the solo dances set by hand.</translation>
+    </message>
+    <message>
+        <source>%1 (solo)</source>
+        <translation>%1 (solo)</translation>
+    </message>
+    <message>
         <source>Der Einsatz von Ersatzwertungsrichtern gehört zu den Kompetenzen der Chairperson (%1). In diesem Turnier ist keine benannt; wer dann entscheidet, steht im Abschnitt D der TSO nicht. Bitte vorher klären, zum Beispiel telefonisch mit dem LTV-Sportwart, und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht (%2).</source>
         <translation>Appointing substitute adjudicators is among the powers of the Chairperson (%1). None is named in this competition; who decides then is not stated in section D of the TSO. Please clarify this first, for example by telephone with the regional sports director, and state who decided; this appears with the reason in the competition report (%2).</translation>
     </message>
@@ -6633,6 +6669,106 @@ Chairperson’s password:</translation>
     <message>
         <source>Kommt bei diesem Turnier nicht vor.</source>
         <translation>Does not occur in this competition.</translation>
+    </message>
+    <message>
+        <source>AJS: Runde auf AJS %1 umgestellt</source>
+        <translation>AJS: round switched to AJS %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter (ID %1) für diese Runde ausgefallen: Gewertet wird mit den übrigen.</source>
+        <translation>Adjudicator (ID %1) out for this round: the round is scored with the others.</translation>
+    </message>
+    <message>
+        <source> – abweichend von der Vorgabe (%1)</source>
+        <translation> – differs from the default (%1)</translation>
+    </message>
+    <message>
+        <source>Werte in Kreuze umgerechnet: %1 Kreuze je Wertungsrichter, Tanz und Wert</source>
+        <translation>Scores converted into marks: %1 marks per adjudicator, dance and score</translation>
+    </message>
+    <message>
+        <source>%1 steht an der Grenze bei %2, nur eines davon bekommt ein Kreuz</source>
+        <translation>%1 is on the borderline for %2, only one of them gets a mark</translation>
+    </message>
+    <message>
+        <source>AJS: %1 Werte je Gruppentanz, abweichend von der Vorgabe %2</source>
+        <translation>AJS: %1 scores per group dance, differs from the default %2</translation>
+    </message>
+    <message>
+        <source>Werte in Plätze umgerechnet, gewertet nach dem Skatingsystem</source>
+        <translation>Scores converted into places, scored under the skating system</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung mit Skating (AJS 24)</source>
+        <translation>Absolute judging with skating (AJS 24)</translation>
+    </message>
+    <message>
+        <source>AJS-Bogen: Es werden %1 Werte je Paar erwartet.</source>
+        <translation>AJS form: %1 scores per couple are expected.</translation>
+    </message>
+    <message>
+        <source>Verlangt sind %1 Kreuze bei %2 Paaren; es müssen weniger Kreuze als Paare sein.</source>
+        <translation>%1 marks are required for %2 couples; there must be fewer marks than couples.</translation>
+    </message>
+    <message>
+        <source>%1 steht an der Grenze bei %2, nur %3 davon bekommen ein Kreuz</source>
+        <translation>%1 is on the borderline for %2, only %3 of them get a mark</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 für diese Runde ausgefallen</source>
+        <translation>Adjudicator %1 out for this round</translation>
+    </message>
+    <message>
+        <source>Gleichstand auch nach Skatingregel 11: Platz %1 geteilt.</source>
+        <translation>Still tied after skating rule 11: place %1 shared.</translation>
+    </message>
+    <message>
+        <source>Gleichstand mit %1 Kreuzen: Platz %2 geteilt.</source>
+        <translation>Tied with %1 marks: place %2 shared.</translation>
+    </message>
+    <message>
+        <source>AJS: Zahl der Kreuze nach Beginn der Wertung von %1 auf %2 geändert</source>
+        <translation>AJS: number of marks changed from %1 to %2 after judging had started</translation>
+    </message>
+    <message>
+        <source>mit %1 Kreuzen</source>
+        <translation>with %1 marks</translation>
+    </message>
+    <message>
+        <source>Zahl der verlangten Kreuze fehlt.</source>
+        <translation>The number of required marks is missing.</translation>
+    </message>
+    <message>
+        <source>Zahl der Wertungskriterien für diese Runde nicht gewählt.</source>
+        <translation>The number of criteria for this round has not been chosen.</translation>
+    </message>
+    <message>
+        <source>Tanz %1, %2.</source>
+        <translation>Dance %1, %2.</translation>
+    </message>
+    <message>
+        <source>Werte je Gruppentanz: %1</source>
+        <translation>Scores per group dance: %1</translation>
+    </message>
+    <message>
+        <source>%1 steht mehrfach, bei %2; im Finale bekommt jedes Paar einen eigenen Wert</source>
+        <translation>%1 is used more than once, for %2; in the final every couple gets its own score</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter: Für AJS %2 ist eine ungerade Zahl vorgesehen. Gerechnet wird trotzdem.</source>
+        <translation>%1 adjudicators: AJS %2 is meant for an odd number. The round is scored anyway.</translation>
+    </message>
+    <message>
+        <source>Die Runde hat keinen (nicht ausgefallenen) Wertungsrichter.</source>
+        <translation>The round has no adjudicator who is still in.</translation>
+    </message>
+    <message>
+        <source>Punkte werden zu Kreuzen, im Finale zu Plätzen nach Skating, Rechenregel docs/wdsf-ajs24.md</source>
+        <translation>Scores become marks, in the final places under the skating system, calculation see docs/wdsf-ajs24.md</translation>
+    </message>
+    <message>
+        <source>%1 (und %2 weitere Stellen)</source>
+        <translation>%1 (and %2 more)</translation>
     </message>
 </context>
 <context>
@@ -8682,6 +8818,14 @@ Reason for the competition report:</translation>
         <translation>“%1” is combined with one of the applied competitions.</translation>
     </message>
     <message>
+        <source>In diesem Tanz tanzen alle Paare gemeinsam. Eine Startfolge haben nur die Solotänze.</source>
+        <translation>All couples dance together in this dance. Only the solo dances have a starting order.</translation>
+    </message>
+    <message>
+        <source>Startfolge im Solo</source>
+        <translation>Solo starting order</translation>
+    </message>
+    <message>
         <source>„%1“ lässt sich nicht als Bild lesen.</source>
         <translation>“%1” cannot be read as an image.</translation>
     </message>
@@ -8831,6 +8975,10 @@ Reason for the competition report:</translation>
     <message>
         <source>Unterlagen für den aktuellen Ablauf</source>
         <translation>Documents for the current step</translation>
+    </message>
+    <message>
+        <source>Zeigt den Turnierbericht mit dem bisherigen Stand. Zum Abschluss zählt er erst nach der Endrunde.</source>
+        <translation>Shows the competition report as it stands now. For completion it only counts after the final.</translation>
     </message>
     <message>
         <source>Ablaufplan …</source>
@@ -8991,10 +9139,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Startnummern …</source>
         <translation>Start numbers …</translation>
-    </message>
-    <message>
-        <source>Gruppen und Toleranz festlegen …</source>
-        <translation>Set groups and tolerance …</translation>
     </message>
     <message>
         <source>Kreuze je Wertungsrichter und Tanz = Zielgröße der nächsten Runde</source>
@@ -11087,6 +11231,42 @@ Really replace it?</translation>
         <translation>To be cancelled: %1.</translation>
     </message>
     <message>
+        <source>Startfolge der Solotänze</source>
+        <translation>Starting order of the solo dances</translation>
+    </message>
+    <message>
+        <source>Welche Tänze werden im Finale solo getanzt? Die übrigen tanzen alle gemeinsam. Üblich sind: %1.</source>
+        <translation>Which dances are danced solo in the final? The others are danced by all couples together. Usual: %1.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The starting order of the solo dances has already been set. It is discarded and must be drawn again; sheets and lists already printed become invalid.
+
+Really change the solo dances?</translation>
+    </message>
+    <message>
+        <source>Ändern</source>
+        <translation>Change</translation>
+    </message>
+    <message>
+        <source>Welche Tänze im Finale solo getanzt werden; bei absoluter Wertung gibt es dafür je Komponente einen Wert</source>
+        <translation>Which dances are danced solo in the final; with absolute judging these receive one mark per component</translation>
+    </message>
+    <message>
+        <source>Startfolge jedes Solotanzes von Hand eintragen oder ändern</source>
+        <translation>Enter or change the starting order of each solo dance by hand</translation>
+    </message>
+    <message>
+        <source>Tänze der Runde, Startfolge der Solotänze</source>
+        <translation>Dances of the round, starting order of the solo dances</translation>
+    </message>
+    <message>
+        <source>Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.</source>
+        <translation>Preset are the solo dances of the World Open and the championships. Please compare them with the requirements of this competition; change them under “Solo dances …”.</translation>
+    </message>
+    <message>
         <source>Den Ersatz hat %1 entschieden.
 Wer hat die Rücknahme entschieden? (Name)</source>
         <translation>The substitution was decided by %1.
@@ -11167,6 +11347,30 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Turnier gesamt</source>
         <translation>Whole competition</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung festlegen …</source>
+        <translation>Set up absolute judging …</translation>
+    </message>
+    <message>
+        <source>AJS %1  ·  Werte je Gruppentanz: %2</source>
+        <translation>AJS %1  ·  Scores per group dance: %2</translation>
+    </message>
+    <message>
+        <source>  ·  %1 Kreuze</source>
+        <translation>  ·  %1 marks</translation>
+    </message>
+    <message>
+        <source>⚠ Wert doppelt</source>
+        <translation>⚠ Score used twice</translation>
+    </message>
+    <message>
+        <source>⚠ Gleichstand an der Grenze</source>
+        <translation>⚠ Tie on the borderline</translation>
+    </message>
+    <message>
+        <source>Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: bitte vergleichen, zu ändern unter „Solotänze …“.</source>
+        <translation>Preset are the solo dances for %1. The WDSF sets them anew every year: please compare; change them under “Solo dances …”.</translation>
     </message>
 </context>
 <context>
@@ -11339,6 +11543,17 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <source>Ende</source>
         <translation>End</translation>
     </message>
+    <message>
+        <source>absolut ab %1</source>
+        <translation>absolute judging from the %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>, %n Solotänze im Finale</source>
+        <translation>
+            <numerusform>, %n solo dance in the final</numerusform>
+            <numerusform>, %n solo dances in the final</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>tz::AjsRundenDialog</name>
@@ -11365,10 +11580,6 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Abwechselnd vorschlagen</source>
         <translation>Suggest alternating</translation>
-    </message>
-    <message>
-        <source>Gruppen und Toleranz</source>
-        <translation>Groups and tolerance</translation>
     </message>
     <message>
         <source>Zettel von</source>
@@ -11581,10 +11792,6 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>All sheets of this round are complete.</translation>
     </message>
     <message>
-        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert.</source>
-        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row, at the end to the next dance, then to the next adjudicator; Page Down/Up moves the same way. Every value is saved at once.</translation>
-    </message>
-    <message>
         <source>Übernehmen</source>
         <translation>Apply</translation>
     </message>
@@ -11639,6 +11846,102 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Ohne Begründung bleibt die Disqualifikation bestehen.</source>
         <translation>Without a reason the disqualification stands.</translation>
+    </message>
+    <message>
+        <source>%1 (Regel %2)</source>
+        <translation>%1 (rule %2)</translation>
+    </message>
+    <message>
+        <source>Verfahren</source>
+        <translation>Method</translation>
+    </message>
+    <message>
+        <source>Werte je Gruppentanz</source>
+        <translation>Scores per group dance</translation>
+    </message>
+    <message>
+        <source>So viele Kreuze werden aus den höchsten Werten jedes Wertungsrichters, je Tanz und Wert.</source>
+        <translation>This many marks are made from each adjudicator’s highest scores, per dance and score.</translation>
+    </message>
+    <message>
+        <source>Kreuze (kommen weiter)</source>
+        <translation>Marks (couples to qualify)</translation>
+    </message>
+    <message>
+        <source>Festlegung</source>
+        <translation>Setup</translation>
+    </message>
+    <message>
+        <source>Eingabe ohne Komma möglich: 87 = 8,7; 9 = 9,0; 10 = 10,0.</source>
+        <translation>You can type without a decimal point: 87 = 8.7; 9 = 9.0; 10 = 10.0.</translation>
+    </message>
+    <message>
+        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50.</source>
+        <translation>You can type without a decimal point: 875 = 8.75; 9 = 9.00; 85 = 8.50.</translation>
+    </message>
+    <message>
+        <source>Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert.</source>
+        <translation>Enter moves to the next row, at the end to the next dance, then to the next adjudicator; Page Down/Up does the same. Every score is saved at once.</translation>
+    </message>
+    <message>
+        <source>In dieser Runde sind schon Wertungen erfasst, die Zahl der Werte steht damit fest.</source>
+        <translation>Scores have already been entered in this round, so the number of scores can no longer change.</translation>
+    </message>
+    <message>
+        <source> Die höchsten Werte jedes Wertungsrichters werden zu Kreuzen, gezählt wird die Summe der Kreuze.</source>
+        <translation> Each adjudicator’s highest scores become marks; the total of marks counts.</translation>
+    </message>
+    <message>
+        <source> Vorläufig: Die WDSF hat dazu noch keine Regelschrift veröffentlicht. Bitte vor der Runde mit der Chairperson abstimmen.</source>
+        <translation> Provisional: the WDSF has not yet published written rules for this. Please agree it with the chairperson before the round.</translation>
+    </message>
+    <message>
+        <source> Die Werte jedes Wertungsrichters werden zu Plätzen, gerechnet wird nach dem Skatingsystem.</source>
+        <translation> Each adjudicator’s scores become places, calculated under the skating system.</translation>
+    </message>
+    <message>
+        <source> – Vorgabe</source>
+        <translation> – default</translation>
+    </message>
+    <message>
+        <source>%1 hat schon Nr. %2. Im Finale bekommt jedes Paar einen eigenen Wert.</source>
+        <translation>No. %2 already has %1. In the final every couple gets its own score.</translation>
+    </message>
+    <message>
+        <source>Bitte prüfen: %1 für Nr. %2 liegt weit neben den übrigen Werten dieses Zettels.</source>
+        <translation>Please check: %1 for no. %2 is far from the other scores on this form.</translation>
+    </message>
+    <message>
+        <source>Wen hat der Wertungsrichter gewählt? Dessen Wert steigt um %1.</source>
+        <translation>Whom did the adjudicator choose? That score goes up by %1.</translation>
+    </message>
+    <message>
+        <source>Kreuze</source>
+        <translation>Marks</translation>
+    </message>
+    <message>
+        <source>Summe der Plätze</source>
+        <translation>Total of places</translation>
+    </message>
+    <message>
+        <source>Paar %1: Platz %2, %3 Kreuze</source>
+        <translation>Couple %1: place %2, %3 marks</translation>
+    </message>
+    <message>
+        <source>Paar %1: Platz %2, Summe der Plätze %3</source>
+        <translation>Couple %1: place %2, total of places %3</translation>
+    </message>
+    <message>
+        <source>%1: nicht getanzt</source>
+        <translation>%1: not danced</translation>
+    </message>
+    <message>
+        <source>%1: %2 Kreuze</source>
+        <translation>%1: %2 marks</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2</source>
+        <translation>%1: place %2</translation>
     </message>
 </context>
 <context>
@@ -14363,6 +14666,14 @@ It is created from all entered and present couples in the start list.</translati
         <translation>Couple and club</translation>
     </message>
     <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Summe der Punkte über alle Tänze; höher ist besser</source>
+        <translation>Total points over all dances; higher is better</translation>
+    </message>
+    <message>
         <source>Summe der Platzierungen über alle Tänze; niedriger ist besser</source>
         <translation>Total of the places over all dances; lower is better</translation>
     </message>
@@ -16324,6 +16635,14 @@ Caution: rounds have already been judged. Under the other version the sequence o
 </translation>
     </message>
     <message>
+        <source>Absolute Wertung: „Ja“ rechnet weiter nach AJS %1, „Nein“ nimmt für neue Runden AJS %2. Schon angelegte Runden behalten ihre Fassung.
+
+</source>
+        <translation>Absolute judging: “Yes” continues with AJS %1, “No” uses AJS %2 for new rounds. Rounds already created keep their version.
+
+</translation>
+    </message>
+    <message>
         <source>Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)</source>
         <translation>Keep the saved state? (No: switch to the installed version.)</translation>
     </message>
@@ -16470,10 +16789,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>%1: gesicherte Eingabe übernommen</source>
         <translation>%1: saved input accepted</translation>
-    </message>
-    <message>
-        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und WR-Panels erfassen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
-        <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Kurzanleitung</source>
@@ -17025,6 +17340,22 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“</source>
         <translation>Video output: show and hide the graphic; change under “Shortcuts …”</translation>
+    </message>
+    <message>
+        <source>Startgelder festlegen …</source>
+        <translation>Set entry fees …</translation>
+    </message>
+    <message>
+        <source>Startgelder festlegen</source>
+        <translation>Set entry fees</translation>
+    </message>
+    <message>
+        <source>Startgelder für mehrere Turniere legt nur der Hauptrechner fest. Ein einzelnes Turnier können Sie auch hier auf seiner Seite im Reiter „Startgeld“ ändern.</source>
+        <translation>Entry fees for several competitions can only be set on the main computer. You can still change a single competition here, on its page in the “Entry fee” tab.</translation>
+    </message>
+    <message>
+        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und WR-Panels erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
+        <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Entry fees for several competitions at once: Competition → Set entry fees.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>E&amp;rgebnisdaten für Grafik und Medien …</source>
@@ -18583,6 +18914,14 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
 </context>
 <context>
     <name>tz::LeitungsDialog</name>
+    <message>
+        <source>Anwesenheit darf vom Tablet aus gesetzt werden</source>
+        <translation>Attendance may be set from the tablet</translation>
+    </message>
+    <message>
+        <source>Gilt für alle gekoppelten Tablets und bleibt bis zum Ausschalten an, auch bei der nächsten Veranstaltung. Gesetzt werden kann je Turnier bis zur ersten Runde. Sonst zeigen die Tablets die Anwesenheit nur an.</source>
+        <translation>Applies to all paired tablets and stays on until switched off, also for the next event. Attendance can be set for each competition until the first round. Otherwise the tablets only display attendance.</translation>
+    </message>
     <message>
         <source>Tablet der Turnierleitung</source>
         <translation>Tablet for officials</translation>
@@ -21987,6 +22326,10 @@ The expected procedure is shown above. The majority of marks decides how many co
         <source>Ergebnis der Runde</source>
         <translation>Result of the round</translation>
     </message>
+    <message>
+        <source>alle</source>
+        <translation>all</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
@@ -22415,6 +22758,18 @@ Differences:
         <translation> (double entry)</translation>
     </message>
     <message>
+        <source>optional, für schmale Felder</source>
+        <translation>optional, for narrow fields</translation>
+    </message>
+    <message>
+        <source>Steht in der Videoausgabe und in schmalen Tabellen der Webseiten, wenn der volle Name nicht passt. Leer: Das Programm kürzt selbst. Druck, Urkunden und TV-Export zeigen immer den vollen Namen.</source>
+        <translation>Used in the video output and in narrow tables on the web pages when the full name does not fit. Empty: the program shortens the name itself. Printouts, certificates and the TV export always show the full name.</translation>
+    </message>
+    <message>
+        <source>Kurzname</source>
+        <translation>Short name</translation>
+    </message>
+    <message>
         <source>erscheint in der Videoausgabe</source>
         <translation>shown in the video output</translation>
     </message>
@@ -22761,8 +23116,8 @@ Differences:
         <translation> · overpaid %1</translation>
     </message>
     <message>
-        <source>&lt;br&gt;Noch keine Gebühren festgelegt: links das Turnier anklicken, Reiter „Startgeld“.</source>
-        <translation>&lt;br&gt;No fees set yet: click the competition on the left, “Entry fee” tab.</translation>
+        <source>&lt;br&gt;Noch keine Gebühren festgelegt: Menü Turnier → Startgelder festlegen.</source>
+        <translation>&lt;br&gt;No fees set yet: Competition menu → Set entry fees.</translation>
     </message>
 </context>
 <context>
@@ -22822,6 +23177,357 @@ Differences:
     <message>
         <source>Der Betrag darf nicht negativ sein.</source>
         <translation>The amount must not be negative.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::StartgeldzuweisungDialog</name>
+    <message>
+        <source>Startgelder festlegen</source>
+        <translation>Set entry fees</translation>
+    </message>
+    <message>
+        <source>Turnier suchen</source>
+        <translation>Search competitions</translation>
+    </message>
+    <message>
+        <source>Verband</source>
+        <translation>Association</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart</source>
+        <translation>Competition type</translation>
+    </message>
+    <message>
+        <source>Altersgruppe</source>
+        <translation>Age group</translation>
+    </message>
+    <message>
+        <source>Klasse</source>
+        <translation>Class</translation>
+    </message>
+    <message>
+        <source>Turnierart</source>
+        <translation>Discipline</translation>
+    </message>
+    <message>
+        <source>Nur &amp;ohne Startgeld</source>
+        <translation>Only with&amp;out entry fee</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Meldungen</source>
+        <translation>Entries</translation>
+    </message>
+    <message>
+        <source>Startgeld</source>
+        <translation>Entry fee</translation>
+    </message>
+    <message>
+        <source>Zuschlag</source>
+        <translation>Surcharge</translation>
+    </message>
+    <message>
+        <source>Hinweis</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Startgeld je Meldung</source>
+        <translation>Entry fee per entry</translation>
+    </message>
+    <message>
+        <source>Zuschlag bei Nachmeldung</source>
+        <translation>Surcharge for late entries</translation>
+    </message>
+    <message>
+        <source>Mehrere Zeilen markieren und Leertaste: alle zugleich ankreuzen</source>
+        <translation>Select several rows and press Space to tick them all at once</translation>
+    </message>
+    <message>
+        <source>unverändert</source>
+        <translation>unchanged</translation>
+    </message>
+    <message>
+        <source>&amp;Startgeld je Meldung (€)</source>
+        <translation>&amp;Entry fee per entry (€)</translation>
+    </message>
+    <message>
+        <source>&amp;Zuschlag bei Nachmeldung (€)</source>
+        <translation>&amp;Surcharge for late entries (€)</translation>
+    </message>
+    <message>
+        <source>Nachmeldezuschlag</source>
+        <translation>Late entry surcharge</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>gelöschtes Turnier</source>
+        <translation>deleted competition</translation>
+    </message>
+    <message>
+        <source>alle Verbände</source>
+        <translation>all associations</translation>
+    </message>
+    <message>
+        <source>alle Wettbewerbsarten</source>
+        <translation>all competition types</translation>
+    </message>
+    <message>
+        <source>alle Altersgruppen</source>
+        <translation>all age groups</translation>
+    </message>
+    <message>
+        <source>alle Klassen</source>
+        <translation>all classes</translation>
+    </message>
+    <message>
+        <source>alle Turnierarten</source>
+        <translation>all disciplines</translation>
+    </message>
+    <message>
+        <source>ohne Angabe</source>
+        <translation>not specified</translation>
+    </message>
+    <message>
+        <source>wird an „%1“ bearbeitet</source>
+        <translation>being edited on “%1”</translation>
+    </message>
+    <message>
+        <source>inzwischen geändert</source>
+        <translation>changed in the meantime</translation>
+    </message>
+    <message>
+        <source>ersetzt Betrag</source>
+        <translation>replaces amount</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n schon bezahlt</source>
+        <translation>
+            <numerusform>%n already paid</numerusform>
+            <numerusform>%n already paid</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turniere ankreuzen, Betrag eintragen, zuweisen. Gespeichert wird erst mit „Übernehmen“.</source>
+        <translation>Tick competitions, enter an amount, assign. Nothing is saved until you choose “Apply”.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Vorgemerkt: %1&lt;/b&gt;, noch nicht übernommen.</source>
+        <translation>&lt;b&gt;Pending: %1&lt;/b&gt;, not yet applied.</translation>
+    </message>
+    <message>
+        <source>%1 mehr offen</source>
+        <translation>%1 more outstanding</translation>
+    </message>
+    <message>
+        <source>%1 weniger offen</source>
+        <translation>%1 less outstanding</translation>
+    </message>
+    <message>
+        <source>%1 mehr überzahlt</source>
+        <translation>%1 more overpaid</translation>
+    </message>
+    <message>
+        <source>%1 weniger überzahlt</source>
+        <translation>%1 less overpaid</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Paar(e) haben schon bezahlt, ihr Soll ändert sich.</source>
+        <translation>
+            <numerusform>%n couple has already paid; the amount due changes.</numerusform>
+            <numerusform>%n couples have already paid; their amounts due change.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Meldung(en) mit Befreiung oder eigenem Betrag bleiben, wie sie sind.</source>
+        <translation>
+            <numerusform>%n entry with an exemption or its own amount stays as it is.</numerusform>
+            <numerusform>%n entries with an exemption or their own amount stay as they are.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>&amp;Alle gezeigten ankreuzen (%1 von %2 angekreuzt)</source>
+        <translation>Tick &amp;all shown (%1 of %2 ticked)</translation>
+    </message>
+    <message>
+        <source>&amp;Zuweisen (%1)</source>
+        <translation>Ass&amp;ign (%1)</translation>
+    </message>
+    <message>
+        <source>&amp;Zuweisen</source>
+        <translation>Ass&amp;ign</translation>
+    </message>
+    <message>
+        <source>Turniere ankreuzen und mindestens einen Betrag eintragen</source>
+        <translation>Tick competitions and enter at least one amount</translation>
+    </message>
+    <message>
+        <source>&amp;Vormerkung der angekreuzten entfernen</source>
+        <translation>&amp;Remove pending change of ticked</translation>
+    </message>
+    <message>
+        <source>Alle &amp;Vormerkungen entfernen</source>
+        <translation>&amp;Remove all pending changes</translation>
+    </message>
+    <message>
+        <source>Ü&amp;bernehmen (%1)</source>
+        <translation>A&amp;pply (%1)</translation>
+    </message>
+    <message>
+        <source>Ü&amp;bernehmen</source>
+        <translation>A&amp;pply</translation>
+    </message>
+    <message>
+        <source>In dieser Sitzung wurde noch nichts übernommen</source>
+        <translation>Nothing has been applied in this session yet</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Bitte mindestens einen Betrag eintragen. Ein leeres Feld bleibt unverändert, 0 heißt ohne Startgeld.</source>
+        <translation>Please enter at least one amount. An empty field stays unchanged, 0 means no entry fee.</translation>
+    </message>
+    <message>
+        <source>Bitte Beträge in Euro eingeben, z. B. 12,50 (höchstens zwei Nachkommastellen).</source>
+        <translation>Please enter amounts in euros, e.g. 12.50 (at most two decimal places).</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst Turniere ankreuzen.</source>
+        <translation>Please tick competitions first.</translation>
+    </message>
+    <message>
+        <source>Wird gerade an einem anderen Rechner bearbeitet und bleibt unverändert: %1.</source>
+        <translation>Being edited on another computer and left unchanged: %1.</translation>
+    </message>
+    <message>
+        <source>Inzwischen anders eingetragen und bleibt unverändert: %1.</source>
+        <translation>Changed in the meantime and left unchanged: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Turnier(e) gibt es nicht mehr.</source>
+        <translation>
+            <numerusform>%n competition no longer exists.</numerusform>
+            <numerusform>%n competitions no longer exist.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Zuschlag %1 → %2</source>
+        <translation>surcharge %1 → %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>und %n weitere</source>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Bei %n Turnier(en) steht schon ein Betrag, er wird ersetzt:</source>
+        <translation>
+            <numerusform>%n competition already has an amount, which will be replaced:</numerusform>
+            <numerusform>%n competitions already have an amount, which will be replaced:</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Startgeld für %n Turnier(e) übernommen.</source>
+        <translation>
+            <numerusform>Entry fee applied to %n competition.</numerusform>
+            <numerusform>Entry fee applied to %n competitions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Paar(e) haben inzwischen bezahlt, ihr Soll ändert sich durch das Zurücknehmen. Gebuchte Zahlungen bleiben.</source>
+        <translation>
+            <numerusform>%n couple has paid in the meantime; undoing changes the amount due. Recorded payments stay.</numerusform>
+            <numerusform>%n couples have paid in the meantime; undoing changes their amounts due. Recorded payments stay.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Für %n Turnier(e) zurückgenommen.</source>
+        <translation>
+            <numerusform>Undone for %n competition.</numerusform>
+            <numerusform>Undone for %n competitions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Turnier(e) sind vorgemerkt, aber nicht übernommen. Ohne Übernehmen schließen?</source>
+        <translation>
+            <numerusform>%n competition has a pending change that has not been applied. Close without applying?</numerusform>
+            <numerusform>%n competitions have pending changes that have not been applied. Close without applying?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
+    </message>
+    <message>
+        <source>ohne Abgemeldete</source>
+        <translation>without signed-off entries</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Kreuz(e) entfernt: Das Turnier ist nicht mehr in der Liste.</source>
+        <translation>
+            <numerusform>%n tick removed: the competition is no longer in the list.</numerusform>
+            <numerusform>%n ticks removed: the competitions are no longer in the list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Noch keine Turniere. Zuerst auf der Seite „Turniere“ anlegen.</source>
+        <translation>No competitions yet. Create them on the “Competitions” page first.</translation>
+    </message>
+    <message>
+        <source>Kein Turnier passt zu Suche und Filter.</source>
+        <translation>No competition matches the search and filters.</translation>
+    </message>
+    <message>
+        <source>Zusammen %1.</source>
+        <translation>In total %1.</translation>
+    </message>
+    <message>
+        <source>Gebuchte Zahlungen bleiben.</source>
+        <translation>Recorded payments stay.</translation>
+    </message>
+    <message>
+        <source>Erst den eingetragenen Betrag zuweisen</source>
+        <translation>Assign the entered amount first</translation>
+    </message>
+    <message>
+        <source>&amp;Letzte Übernahme zurücknehmen (%1)</source>
+        <translation>&amp;Undo last change (%1)</translation>
+    </message>
+    <message>
+        <source>&amp;Letzte Übernahme zurücknehmen</source>
+        <translation>&amp;Undo last change</translation>
+    </message>
+    <message>
+        <source>Erst die Vormerkungen übernehmen oder entfernen</source>
+        <translation>Apply or remove the pending changes first</translation>
+    </message>
+    <message numerus="yes">
+        <source>Bei %n Turnier(en) wurde ein schon vorgemerkter Betrag ersetzt.</source>
+        <translation>
+            <numerusform>A pending amount was replaced for %n competition.</numerusform>
+            <numerusform>A pending amount was replaced for %n competitions.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gebuchte Zahlungen bleiben; Differenzen stehen danach als offen oder überzahlt in der Startgeld-Übersicht.</source>
+        <translation>Recorded payments stay; differences then appear as outstanding or overpaid in the entry fee overview.</translation>
+    </message>
+    <message>
+        <source>Der eingetragene Betrag ist noch keinem Turnier zugewiesen. Trotzdem schließen?</source>
+        <translation>The entered amount has not been assigned to any competition yet. Close anyway?</translation>
     </message>
 </context>
 <context>
@@ -23885,6 +24591,10 @@ Reason for the competition report:</translation>
         <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
         <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
     </message>
+    <message>
+        <source>Für mehrere Turniere festlegen …</source>
+        <translation>Set for several competitions …</translation>
+    </message>
 </context>
 <context>
     <name>tz::TurniereSeite</name>
@@ -24011,6 +24721,14 @@ Reason for the competition report:</translation>
     <message>
         <source>Die errechnete Kombination „%1“ entfällt.</source>
         <translation>The calculated combined result “%1” is dropped.</translation>
+    </message>
+    <message>
+        <source>Startgelder festlegen …</source>
+        <translation>Set entry fees …</translation>
+    </message>
+    <message>
+        <source>Startgeld und Nachmeldezuschlag einmal eingeben und auf mehrere Turniere verteilen</source>
+        <translation>Enter entry fee and late entry surcharge once and assign them to several competitions</translation>
     </message>
 </context>
 <context>
@@ -24723,6 +25441,16 @@ To install it, quit Tanzturnier and open the package.</translation>
         <source> (bereit liegt Version %1)</source>
         <translation> (version %1 is ready)</translation>
     </message>
+    <message>
+        <source>Tanzturnier läuft gerade nicht aus dem Ordner „Programme“. Das Update wird dort installiert und von dort gestartet. Danach immer Tanzturnier im Ordner „Programme“ öffnen, nicht mehr die bisherige Datei oder das geladene Paket.</source>
+        <translation>Tanzturnier is not running from the Applications folder. The update will be installed there and started from there. From then on, always open Tanzturnier in the Applications folder, not the previous file or the downloaded package.</translation>
+    </message>
+    <message>
+        <source>Das Paket liegt hier:
+%1</source>
+        <translation>The package is here:
+%1</translation>
+    </message>
 </context>
 <context>
     <name>tz::Updatedienst</name>
@@ -24777,14 +25505,6 @@ To install it, quit Tanzturnier and open the package.</translation>
         <translation>This program was not installed from a package and therefore cannot update itself.</translation>
     </message>
     <message>
-        <source>Bitte Tanzturnier zuerst in den Ordner „Programme“ ziehen und von dort starten.</source>
-        <translation>Please drag Tanzturnier to the Applications folder first and start it from there.</translation>
-    </message>
-    <message>
-        <source>Der Ordner, in dem Tanzturnier liegt, ist für diesen Benutzer schreibgeschützt.</source>
-        <translation>The folder containing Tanzturnier is write-protected for this user.</translation>
-    </message>
-    <message>
         <source>Tanzturnier wurde auf diesem Rechner nicht mit dem Installer eingerichtet.</source>
         <translation>Tanzturnier was not set up with the installer on this computer.</translation>
     </message>
@@ -24803,6 +25523,38 @@ To install it, quit Tanzturnier and open the package.</translation>
     <message>
         <source>Das Update lässt sich nicht starten: %1</source>
         <translation>The update cannot be started: %1</translation>
+    </message>
+    <message>
+        <source>Tanzturnier läuft nicht aus dem Ordner „Programme“, und dieser Benutzer darf dort nichts ändern. Bitte mit einem Administratorkonto Tanzturnier in den Ordner „Programme“ ziehen und von dort starten.</source>
+        <translation>Tanzturnier is not running from the Applications folder, and this user may not change anything there. Please use an administrator account to drag Tanzturnier to the Applications folder and start it from there.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier liegt im Ordner „%1“. Dieser Benutzer darf dort nichts ändern, deshalb lässt sich das Update nur herunterladen. Installieren muss es ein Benutzer mit Administratorrechten.</source>
+        <translation>Tanzturnier is in the folder “%1”. This user may not change anything there, so the update can only be downloaded. A user with administrator rights has to install it.</translation>
+    </message>
+    <message>
+        <source>So geht es weiter:
+1. Tanzturnier beenden.
+2. Das Paket öffnen.
+3. Darin Tanzturnier auf „Programme“ ziehen und „Ersetzen“ wählen.
+4. Tanzturnier ab jetzt im Ordner „Programme“ starten, nicht im geöffneten Paket.</source>
+        <translation>What to do next:
+1. Quit Tanzturnier.
+2. Open the package.
+3. In it, drag Tanzturnier to “Programme” (Applications) and choose “Replace”.
+4. From now on, start Tanzturnier in the Applications folder, not in the opened package.</translation>
+    </message>
+    <message>
+        <source>Update nicht installiert</source>
+        <translation>Update not installed</translation>
+    </message>
+    <message>
+        <source>macOS hat den Austausch des Programms nicht zugelassen, die bisherige Version bleibt.</source>
+        <translation>macOS did not allow the program to be replaced. The previous version remains.</translation>
+    </message>
+    <message>
+        <source>Das Paket liegt im Ordner „Downloads“.</source>
+        <translation>The package is in the Downloads folder.</translation>
     </message>
 </context>
 <context>
@@ -28143,6 +28895,64 @@ It applies to all overlays while this competition is selected above.</translatio
         <source>Vorschlag: %1</source>
         <translation>Suggestion: %1</translation>
     </message>
+    <message>
+        <source>Gleich geht es los</source>
+        <translation>Starting soon</translation>
+    </message>
+    <message>
+        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
+        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
+    </message>
+    <message>
+        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
+        <translation>the running competition does not use the guided workflow</translation>
+    </message>
+    <message>
+        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
+        <translation>no competition is running and nothing further is in the timetable</translation>
+    </message>
+    <message>
+        <source>Die Automatik läuft. Eine Einblendung von Hand oder „Ausblenden“ beendet sie.</source>
+        <translation>Automatic mode is running. Sending a graphic by hand or “Hide” ends it.</translation>
+    </message>
+    <message>
+        <source>Automatik: %1.</source>
+        <translation>Automatic mode: %1.</translation>
+    </message>
+    <message>
+        <source>A&amp;utomatik ohne Bediener</source>
+        <translation>A&amp;utomatic, no operator</translation>
+    </message>
+    <message>
+        <source>Blendet nach dem Ablauf des Turniers von selbst ein und aus: Turnier und Runde, Einteilung, Qualifizierte,
+das nächste Turnier und das Ergebnis, sobald das Turnier abgeschlossen ist.
+Laufen mehrere Flächen, oben die Fläche wählen. Eine Einblendung von Hand beendet die Automatik.</source>
+        <translation>Shows and hides graphics by itself, following the competition: competition and round, heats, qualifiers,
+the next competition, and the result once the competition is closed.
+With several floors, choose the floor above. Sending a graphic by hand ends automatic mode.</translation>
+    </message>
+    <message>
+        <source> min</source>
+        <translation> min</translation>
+    </message>
+    <message>
+        <source>So lange wartet die Automatik, bis sie die Paare einer neuen Runde oder das Ergebnis
+nach dem Abschluss nennt. Der Saal soll es zuerst erfahren.</source>
+        <translation>How long automatic mode waits before naming the couples of a new round
+or the result after closing. The audience in the hall should hear it first.</translation>
+    </message>
+    <message>
+        <source>der Ablauf steht auf einer früheren Runde</source>
+        <translation>the workflow is at an earlier round</translation>
+    </message>
+    <message>
+        <source>Entscheidungen nach</source>
+        <translation>Decisions after</translation>
+    </message>
+    <message>
+        <source>Die Automatik ist aus, weil von Hand gesendet oder ausgeblendet wurde.</source>
+        <translation>Automatic mode is off because a graphic was sent or hidden by hand.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Videotastendialog</name>
@@ -30354,6 +31164,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Turnier in Deutschland: zuerst über „Aus der ESV …“ anlegen.</source>
         <translation>Competition in Germany: create via “From the ESV …” first.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Das Regelwerk des Turniers kennt die absolute Wertung „%2“ nicht; ab hier nicht übernommen.</source>
+        <translation>Round %1: the competition’s rule set does not know the absolute judging method “%2”; nothing taken over from here on.</translation>
     </message>
 </context>
 <context>

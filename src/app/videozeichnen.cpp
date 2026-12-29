@@ -339,6 +339,20 @@ QStringList zweiZeilen(const QString &voll, const QStringList &kurz)
     return beste;
 }
 
+// Je Partner eine Zeile auf dem Podest: die ausführlichste Fassung, die mit der
+// kleinsten Schrift in `breite` passt.
+QStringList podestnamen(const Videozeile &z, double breite)
+{
+    const QFontMetricsF m(schrift(26, true));
+    QStringList teile;
+    for (const QString &t : QStringList{z.mitte} + z.mitteKurz) {
+        teile = t.split(QStringLiteral(" / "));
+        if (std::all_of(teile.begin(), teile.end(), [&](const QString &x) { return m.horizontalAdvance(x) <= breite; }))
+            break;
+    }
+    return teile;
+}
+
 QColor mische(const QColor &a, const QColor &b, double anteilB)
 {
     const auto k = [anteilB](double x, double y) { return static_cast<float>(x * (1.0 - anteilB) + y * anteilB); };
@@ -525,7 +539,7 @@ Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
     const double platz = b - 2 * kRand - m.kennungB - m.flaggeB - m.logoB - 72.0; // 2 × Innenrand
     // Name: Teams (höchstens eine kürzere Fassung) brechen um, ehe der Name klein wird;
     // der Sieger soll immer das Größte im Balken sein.
-    const bool umbrechen = s.titelKurz.size() <= 1;
+    const bool umbrechen = s.titelKurz.size() <= 1 && !s.titel.contains(QStringLiteral(" / "));
     const Namensfassung n = waehleName(s.titel, s.titelKurz, schrift(62 * m.k, true), platz, umbrechen ? 44 * m.k : 44);
     m.namen = {n.text};
     m.namensschrift = n.schrift;
@@ -796,8 +810,12 @@ void namenZweizeilig(QPainter &p, const QRectF &r, const QString &voll, const QS
 {
     const QStringList teile = voll.split(QStringLiteral(" / "));
     if (teile.size() != 2) {
-        const QFont f = passend(schrift(40, true), voll, r.width(), 32);
-        if (const QStringList zeilen = zweiZeilen(voll, kurz); zeilen.size() == 2 && QFontMetricsF(f).horizontalAdvance(voll) > r.width()) {
+        const Namensfassung n = waehleName(voll, kurz, schrift(40, true), r.width(), 32);
+        if (n.passt) {
+            text(p, r, n.text, n.schrift, farbe);
+            return;
+        }
+        if (const QStringList zeilen = zweiZeilen(voll, kurz); zeilen.size() == 2) {
             QFont g = schrift(32, true);
             for (const QString &x : zeilen)
                 g = passend(g, x, r.width(), 22);
@@ -808,6 +826,14 @@ void namenZweizeilig(QPainter &p, const QRectF &r, const QString &voll, const QS
         }
         text(p, r, voll, passend(schrift(40, true), voll, r.width(), 28), farbe);
         return;
+    }
+    // Ein eigener Kurzname ohne Schrägstrich gilt für beide zusammen.
+    if (kurz.size() == 1 && !kurz.first().contains(QStringLiteral(" / "))) {
+        const QFontMetricsF m(schrift(28, true));
+        if (std::any_of(teile.begin(), teile.end(), [&](const QString &x) { return m.horizontalAdvance(x) > r.width(); })) {
+            namenZweizeilig(p, r, kurz.first(), {}, farbe);
+            return;
+        }
     }
     const double h = (r.height() - 6.0) / 2;
     for (int i = 0; i < 2; ++i) {
@@ -1052,7 +1078,11 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
                 p.fillRect(QRectF(ganz.left(), ganz.top(), 4.0, ganz.height()), mische(g.balkenVon, QColor(0, 0, 0), 0.6));
             QStringList teile = z.mitte.split(QStringLiteral(" / "));
             const QRectF innen = karte.adjusted(28.0, 22.0, -28.0, -12.0);
-            if (teile.size() == 1 && QFontMetricsF(schrift(38, true)).horizontalAdvance(z.mitte) > innen.width())
+            if (teile.size() > 1)
+                teile = podestnamen(z, innen.width());
+            else if (const Namensfassung n = waehleName(z.mitte, z.mitteKurz, schrift(38, true), innen.width(), 38); n.passt)
+                teile = {n.text};
+            else
                 teile = zweiZeilen(z.mitte, z.mitteKurz);
             double y = innen.top();
             flagge(p, QRectF(innen.center().x() - 60.0, y, 120.0, 60.0), z.flagge);
@@ -2928,7 +2958,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             zr.erfassteZettel.clear();
             zr.wertungsrichterIds.clear();
             std::string f;
-            if (wdsf && stelleRundeAufAjsUm(zt, ri, *wdsf, &f)) {
+            if (wdsf && stelleRundeAufAjsUm(zt, ri, *wdsf, &f, "3.0")) {
                 zr.ajs.toleranz = 120;
                 for (int d = 0; d < 9; ++d)
                     for (std::size_t i = 0; i < zr.startnummern.size(); ++i)
@@ -2953,7 +2983,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         er.erfassteZettel.clear();
         er.wertungsrichterIds.clear();
         std::string grund;
-        const bool um = wdsf && stelleRundeAufAjsUm(at, ri, *wdsf, &grund);
+        const bool um = wdsf && stelleRundeAufAjsUm(at, ri, *wdsf, &grund, "3.0");
         probe(um, QStringLiteral("Endrunde auf absolute Wertung umgestellt %1").arg(QString::fromStdString(grund)));
         if (um) {
             er.ajs.toleranz = 120;

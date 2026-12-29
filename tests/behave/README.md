@@ -2,6 +2,8 @@
 
 Die Szenarien der Zertifizierung bei DTV und WDSF stehen in [`zertifizierung/`](zertifizierung/README.md).
 
+Saalmonitor und Tablet der Turnierleitung stehen in `webseiten/`: Der Demo-Turniertag läuft im `monitor_testserver`, geprüft wird im echten Browser (Plätze kombinierter Turniere, nichts vor der Freigabe, keine abgeschnittenen Zeilen, Kopplung). In ctest heißen sie `behave_webseiten_*`. Lesbarkeit im Saal und Bedienung an echten Geräten prüft weiter ein Mensch.
+
 Die Anforderungen des Prüfers für Fernsehgrafik (`.claude/agents/pruefer-tv-grafik.md`) als ausführbare Szenarien auf Deutsch. Sie steuern das gebaute Programm (`tanzturnier --video-pruefstand`): dieselbe Videosteuerung wie im Betrieb, mit Beispielturnieren. Farben, Kanten, Ränder und Bewegungen misst Python in den Bildern, unabhängig vom Zeichencode.
 
 ## Einrichten und starten
@@ -48,6 +50,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | `10-formation` | Formationsturniere nach TSO 2027: Startfolge, Großes und Kleines Finale |
 | `11-wdsf-formation` | Formations-WM mit absoluter Wertung: Kiss and Cry nach dem Auftritt, wer führt, Punkte nur im Finale |
 | `13-grafiksaetze` | Sätze von DTV und WDSF, Satz je Turnier, Vorschlag, Sperren und Aufdecken bleiben |
+| `14-automatik` | Betrieb ohne Bediener: was wann kommt, Wartezeit, Ergebnis erst nach dem Abschluss, von Hand geht vor |
 | `09-nur-am-geraet` | nur am echten Gerät zu prüfen, wird immer übersprungen |
 
 ## Was die Szenarien nicht leisten

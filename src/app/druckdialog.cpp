@@ -89,8 +89,10 @@ bool Druckauswahl::vorgesehen(Liste liste) const
     // Plätze: nicht, wenn jede angelegte Endrunde absolut gewertet wird.
     if (platz) {
         const auto endrunde = [](const Runde &r) { return istPlatzierungsrunde(r); };
-        return std::none_of(t.runden.begin(), t.runden.end(), endrunde)
-               || std::any_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) { return endrunde(r) && !istAjsRunde(r); });
+        const auto passt = [&](const Runde &r) { // AJS 24 vergibt Plätze: dafür gibt es die Skating-Tabelle
+            return endrunde(r) && !(liste == Liste::WertungstabelleSkating ? istAjsPunkterunde(r) : istAjsRunde(r));
+        };
+        return std::none_of(t.runden.begin(), t.runden.end(), endrunde) || std::any_of(t.runden.begin(), t.runden.end(), passt);
     }
     // Stichrunden
     if (!t.stichrunden.empty())

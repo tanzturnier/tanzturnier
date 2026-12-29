@@ -308,6 +308,22 @@ private slots:
         QCOMPARE(e.runden[0].danach[1].ziele, (L{"Zwischenrunde", "Endrunde"}));
         QVERIFY(e.runden[0].danach[2].ziele.empty());
         QVERIFY(e.runden[2].danach.empty());
+        QVERIFY(e.ajsAb.empty()); // je Turnierform verschieden
+        // Die World Open hat einen eigenen Ablauf: absolut ab dem Halbfinale, auch als Vorgabe der Endrunde.
+        const auto &o = l[1];
+        QCOMPARE(o.variante.ablauf, std::string("einzel-world-open"));
+        QCOMPARE(o.variante.turnierformen, L{"WDSF World Open"});
+        QVERIFY(!o.gesperrt);
+        QCOMPARE(o.ajsAb, std::string("Halbfinale"));
+        QCOMPARE(o.ajsStartgruppen, L{"Adult"});
+        QCOMPARE(o.ajsSolotaenze, 2);
+        QCOMPARE(namen(o.runden[1].wertungen), (L{"kreuze", "ajs"}));
+        QCOMPARE(namen(o.runden[2].wertungen), (L{"ajs", "plaetze-skating"}));
+        // Ohne passende Geltung wäre die absolute Vorgabe eine falsche Behauptung.
+        Regelwerk ohne = w;
+        std::erase_if(ohne.regeln.ajs.geltung, [](const AjsGeltung &g) { return std::find(g.formen.begin(), g.formen.end(), "WDSF World Open") != g.formen.end(); });
+        const Ablaufdefinition *wo = ohne.ablaeufe.ablaufdefinition("einzel-world-open");
+        QVERIFY(wo && !nichtAusfuehrbar(ohne.ablaeufe, *wo, ohne).empty());
         // Auch Fassungen in Schema 1 stehen in der Übersicht.
         QVERIFY(!ablaufuebersicht(*findeRegelwerk(Verband::DTV, "2026")).empty());
     }

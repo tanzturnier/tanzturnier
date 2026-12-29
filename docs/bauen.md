@@ -35,20 +35,58 @@ cmake --build --preset mac
 ctest --preset mac
 ```
 
-Paket (eigenständige App, ohne Entwickler-Signierung):
+Paket (eigenständige App; ohne Zertifikat nur ad hoc signiert, siehe „Signieren und Notarisieren“):
 
 ```
 paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/; mit FTP-Daten in .env auch auf dem Download-Server (updates.md)
 ```
 
-- Baut Release, ruft `macdeployqt`, entfernt nicht benötigte Plugins/Frameworks, signiert ad-hoc, prüft per `otool -L`, dass nichts mehr auf `/opt/homebrew` oder `/Users` zeigt, erzeugt die DMG.
+- Baut Release, ruft `macdeployqt`, entfernt nicht benötigte Plugins/Frameworks, signiert, prüft per `otool -L`, dass nichts mehr auf `/opt/homebrew` oder `/Users` zeigt, erzeugt die DMG.
 - Hochladen: Das curl von macOS kann kein SFTP. CMake nimmt deshalb das Homebrew-curl (`brew --prefix curl`, keg-only; anderer Ort über `CURL_PREFIX=… paket/mac/paket.sh` bzw. `-DCURL_ROOT=…`). `macdeployqt` holt `libcurl`, `libssh2`, OpenSSL 3, nghttp2/ngtcp2 ins Bundle; das Skript bricht ab, wenn `libcurl`/`libssh2` dort fehlen. FTPES prüft Zertifikate gegen den Schlüsselbund des Systems.
-- In der DMG liegt neben `Tanzturnier.app` die kleine `Tanzturnier Check-in.app` (`paket/mac/checkinstarter.c`). Sie öffnet Tanzturnier mit `--checkin`. Ein Update ersetzt nur `Tanzturnier.app`, der Starter passt weiter dazu. **Nicht geprüft**, nur im Skript.
+- In der DMG liegen die Programme und eine Verknüpfung „Programme“ zum Hineinziehen. Wer das Programm im geöffneten Paket startet, bekommt Updates erst nach dem Umzug (`docs/updates.md`).
+- Neben `Tanzturnier.app` liegt die kleine `Tanzturnier Check-in.app` (`paket/mac/checkinstarter.c`). Sie öffnet Tanzturnier mit `--checkin`. Ein Update ersetzt nur `Tanzturnier.app`, der Starter passt weiter dazu. **Nicht geprüft**, nur im Skript.
 - `PAKET_KOPIE=0` lässt das Kopieren der DMG nach `build/` weg (für Probeläufe in einem eigenen Bauordner).
 - `macdeployqt` meldet bei Homebrew-Qt „Cannot resolve rpath QtPdf/QtSvg/QtVirtualKeyboard…“. Das ist erwartet: Das Skript blendet genau diese Meldungen aus und entfernt die zugehörigen Plugins. Andere Meldungen bleiben sichtbar; fehlt am Ende eine eingebettete Bibliothek, auf die etwas verweist, bricht der Bau ab.
 - Größe: App 73 MB, DMG 32 MB.
-- Nicht signiert/notarisiert: Auf einem anderen Mac blockt Gatekeeper die App („nicht verifizierter Entwickler“); Rechtsklick → Öffnen. Für Weitergabe braucht es ein Entwicklerkonto (nicht Teil dieses Auftrags).
+- Kennung `de.tanzturnier.tanzturnier` (bis 2026-12-29 der Platzhalter `com.yourcompany.tanzturnier`). Nicht mehr ändern: macOS merkt sich daran und an der Signatur, was der Benutzer erlaubt hat.
 - Geprüft: `tanzturnier --selbsttest` aus der gepackten App bestanden, `codesign --verify --deep --strict` ok. 2026-12-21 mit Hochladen: App 85 MB (vorher 73), DMG 39 MB; `libcurl` lädt aus dem Bundle mit libssh2 1.11 und OpenSSL 3, Protokolle `sftp` und `ftps` vorhanden (Prüfprogramm im Bundle). Korrektur 2026-12-21: Das Programm trug einen Suchpfad (LC_RPATH) auf `/opt/homebrew/opt/qt/lib`, und die Aufräumschleife übersah die nicht ausführbar markierten Framework-Binärdateien, entfernte deshalb `QtDBus.framework` (von QtGui gebraucht). Auf dem Bau-Mac lud die App QtDBus und QtCore still aus Homebrew; auf einem Mac ohne Homebrew-Qt wäre sie vermutlich nicht gestartet. Jetzt: Suchpfade auf Homebrew werden entfernt, alle Mach-O-Dateien geprüft (auch LC_RPATH), QtDBus bleibt im Bündel. Danach `--selbsttest` aus der gepackten App bestanden (mit Fenstern, Cocoa), `DYLD_PRINT_LIBRARIES` ohne eine Bibliothek aus `/opt/homebrew`, `codesign --verify --deep --strict` ok. Für den Selbsttest ohne Fenster fehlt im Paket das offscreen-Plugin.
+
+### Signieren und Notarisieren
+
+Ohne Zertifikat signiert `paket.sh` ad hoc. Ein aus dem Internet geladenes Paket meldet macOS dann mit „Apple konnte nicht überprüfen, ob … frei von Schadsoftware ist“. Der Anwender muss es unter Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“ freigeben; Rechtsklick → Öffnen genügt seit macOS 15 nicht mehr. Updates aus dem Programm heraus sind nicht betroffen, sie tragen keine Herkunftsmarke.
+
+Mit `TANZTURNIER_SIGNATUR` signiert das Skript jede Datei mit „Developer ID Application“, Zeitstempel und Hardened Runtime, lässt die DMG bei Apple notarisieren, heftet den Nachweis an („stapeln“) und prüft beides mit Gatekeeper. Lehnt Apple ab, steht dessen Protokoll in der Ausgabe und der Bau bricht ab.
+
+- Einzige Ausnahme von der Hardened Runtime (`paket/mac/tanzturnier.entitlements`): fremd signierte Bibliotheken laden. NDI-Laufzeit, DeckLink-Treiber und ein selbst abgelegtes `libomt` brauchen das. `libomt` und `libvmx` aus `paket/omt` signiert `paket.sh` neu.
+- `Tanzturnier Check-in.app` ist eigens signiert und liegt in derselben notarisierten DMG.
+- Lokales Netz: Dafür braucht es kein Entitlement. macOS fragt den Benutzer mit dem Text aus `NSLocalNetworkUsageDescription`. Nach dem Wechsel auf „Developer ID“ kann die Frage einmal neu kommen, ebenso die nach dem Schlüsselbund.
+
+**Zertifikat anlegen**, einmalig auf einem Mac, nur als Inhaber des Entwicklerkontos (Account Holder):
+
+1. Schlüsselbundverwaltung → Zertifikatsassistent → „Zertifikat einer Zertifizierungsinstanz anfordern …“: E-Mail-Adresse und Namen eintragen, „Auf der Festplatte sichern“.
+2. https://developer.apple.com/account/resources/certificates/add → unter „Software“ **Developer ID Application** wählen, nicht „Developer ID Installer“ und nicht „Apple Distribution“. Fragt Apple nach der Zwischenstelle, „G2 Sub-CA“ nehmen. Die Anforderung aus Schritt 1 hochladen, Zertifikat laden und per Doppelklick in den Schlüsselbund „Anmeldung“ legen.
+3. Schlüsselbundverwaltung → „Meine Zertifikate“: Der Eintrag „Developer ID Application: …“ muss sich aufklappen lassen und einen privaten Schlüssel zeigen. Rechtsklick auf das Zertifikat → exportieren, Format `.p12`, langes neues Kennwort.
+4. `base64 -i Zertifikat.p12 | pbcopy` legt den Inhalt in die Zwischenablage.
+5. GitHub → Settings → Secrets and variables → Actions → „New repository secret“, zwei Secrets nach der Tabelle.
+6. `.p12` und Kennwort im Passwortspeicher sichern, die Datei löschen. Apple erlaubt höchstens fünf solcher Zertifikate.
+
+| Secret | Inhalt |
+|---|---|
+| `MAC_P12_BASE64` | „Developer ID Application“ mit privatem Schlüssel, aus Schritt 4 |
+| `MAC_P12_PASSWORT` | Kennwort der `.p12` |
+| `DIGI_ASC_P8_BASE64`, `DIGI_ASC_KEY_ID`, `DIGI_ASC_ISSUER_ID` | vorhanden (`docs/digi-app.md`): Der Team-Schlüssel aus App Store Connect gilt auch für die Notarisierung |
+
+`DIGI_IOS_*` hilft hier nicht: „Apple Distribution“ gilt nur für den App Store und TestFlight. Zertifikat und Team-Schlüssel müssen zum selben Entwicklerkonto gehören. Fehlt `MAC_P12_BASE64`, baut der Workflow wie bisher ad hoc und zeigt eine Warnung; ist es gesetzt und ungültig, bricht er ab.
+
+Danach zuerst Actions → paket → Run workflow mit „nur bauen“ und System „mac“. Die allererste Notarisierung eines Kontos kann länger dauern als die 40 Minuten, die das Skript wartet; dann später noch einmal starten.
+
+Am eigenen Mac: `xcrun notarytool store-credentials tanzturnier` fragt den Zugang ab und legt ihn in den Schlüsselbund, danach
+
+```
+TANZTURNIER_SIGNATUR="Developer ID Application" NOTAR_PROFIL=tanzturnier TANZTURNIER_HOCHLADEN=0 paket/mac/paket.sh
+```
+
+**Noch nicht gelaufen:** Signieren und Notarisieren, weil das Zertifikat fehlt. Danach auf einem Mac prüfen: Start der im Browser geladenen DMG ohne Warnung, NDI und DeckLink mit installierter Laufzeit, Suche im lokalen Netz, Update von einem signierten Stand auf den nächsten.
 
 ## Linux
 
@@ -146,6 +184,37 @@ ctest --preset windows
 - Lange Pfade: bei tief verschachteltem Projektordner `git config core.longpaths true` und Projekt nahe an `C:\` ablegen.
 - Die Anwendung ist ein GUI-Programm (`WIN32`): `--selbsttest` schreibt auf Windows nichts in die Konsole, nur der Exitcode zählt.
 
+### Signieren (Windows)
+
+Ohne Zertifikat bleiben Programm und Installer unsigniert: Windows nennt beim Installieren keinen Herausgeber, SmartScreen warnt, und manche Virenscanner prüfen jede neue Version ausführlich. Eine Signatur gibt allen Versionen denselben Herausgeber. Vertrauen baut sich damit erst mit der Zeit auf, sofort verschwindet die Warnung mit keinem Zertifikat.
+
+Ist `TANZTURNIER_SIGNATUR` gesetzt (Fingerabdruck eines Zertifikats im Speicher des Benutzers), signiert `bauen.ps1` mit `signieren.ps1` sechs Dateien: `tanzturnier.exe`, `Tanzturnier Check-in.exe`, `libomt.dll`, `libvmx.dll`, `Uninstall.exe` und den Installer, je mit Zeitstempel. `erstbau.ps1` signiert nicht.
+
+In GitHub Actions meldet `zertifikat.ps1` den Runner bei Certum an. Vorgesehen ist „Open Source Code Signing in the Cloud“ (49 € am 2026-12-29); das teurere „Standard Code Signing in the Cloud“ geht ohne Änderung am Code genauso.
+
+**Vor dem Kauf klären:** Certum widerruft das Open-Source-Zertifikat, wenn damit kommerziell verbreitete Software signiert wird. Tanzturnier steht unter der EUPL, verkauft aber Lizenzen für das Senden an Verbände. Deshalb vorher schriftlich bei Certum anfragen. Ein Widerruf kann auch schon ausgelieferte Pakete treffen.
+
+**Einrichten**, einmalig:
+
+1. Bei Certum kaufen und die Person nachweisen (Ausweis, Rechnung eines Versorgers mit Anschrift, Adresse des Projekts). Certum verlangt, dass auf der Projektseite erkennbar ist, wie die Person zum Projekt gehört. Im Zertifikat steht „Open Source Developer“ mit ihrem Namen, sichtbar für alle Anwender.
+2. Die App SimplySign auf dem Smartphone einrichten. Der QR-Code dabei enthält eine Zeile `otpauth://totp/…`. Ihn vor dem Schließen auch mit einem anderen QR-Leser auslesen und die ganze Zeile im Passwortspeicher sichern.
+3. Zwei Secrets im Repository anlegen (GitHub → Settings → Secrets and variables → Actions):
+
+| Secret | Inhalt |
+|---|---|
+| `CERTUM_EMAIL` | E-Mail-Adresse des SimplySign-Kontos |
+| `CERTUM_OTPAUTH` | die ganze Zeile `otpauth://totp/…` aus dem QR-Code |
+
+4. Actions → paket → Run workflow mit „nur bauen“ und System „windows“.
+
+Mit beiden Angaben kann jeder im Namen des Inhabers signieren. Sie nie in Chat, Protokoll oder Repository schreiben; wer im Repository Schreibrechte hat, kann sie über einen geänderten Workflow benutzen. Bei Verdacht das Zertifikat bei Certum widerrufen.
+
+- Fehlt `CERTUM_OTPAUTH`, baut der Workflow unsigniert und zeigt eine Warnung. Ist es gesetzt und die Anmeldung scheitert dreimal, bricht er ab, und kein System bekommt das Update. Notausgang: das Secret löschen und den Lauf wiederholen.
+- **Ohne Zertifikat proben:** Ein Lauf von Hand nur für „windows“ nimmt dann ein Wegwerfzertifikat, dem nur der Runner vertraut. So läuft das Signieren aller Dateien samt Zeitstempel und Prüfung nach der Installation. Dieses Paket nicht weitergeben.
+- Certum sieht das Anmelden ohne Smartphone nicht vor; `/autologin` von SimplySign Desktop ist nicht dokumentiert. Die Fassung ist deshalb mit Prüfsumme festgelegt. Neue Fassung erst im Probelauf.
+- Certum erlaubt 5000 Signaturen im Monat, das sind rund 830 Bauten.
+- **Noch nicht gelaufen:** die Anmeldung bei Certum, weil es kein Konto gibt.
+
 ### x64 auf Windows für ARM (Parallels auf Apple Silicon)
 
 `erstbau.ps1` und `abhaengigkeiten.ps1` nehmen ohne Angabe immer x64, auch auf Windows für ARM (Cross-Compile mit MSVC); ARM64 nur mit `-Architektur ARM64`. Tests und Selbsttest laufen über die x64-Emulation von Windows 11.
@@ -181,9 +250,9 @@ Die Pakete enthalten `libomt` und `libvmx` für die Videoausgabe über Open Medi
 | Job | Ablauf |
 |---|---|
 | Tests (`ubuntu-24.04`, Container wie oben) | `pruefen.sh pruefung`: alle Tests und Selbsttest, ohne Optimierung übersetzt, weil das schneller geht |
-| macOS (`macos-26`) | `paket/mac/paket.sh`; Start aus der DMG ohne Homebrew-Qt, OMT-Probe |
+| macOS (`macos-26`) | `paket/mac/paket.sh`, mit Zertifikat signiert und notarisiert; Start aus der DMG ohne Homebrew-Qt, OMT-Probe; `tst_update` spielt das Paket über ein ad hoc signiertes Programm ein |
 | Linux (`ubuntu-24.04`, Container wie oben) | `pruefen.sh paket amd64`; `paket/ci/linux-starten.sh` installiert `.deb` auf Debian 13 und `.rpm` auf Fedora 45 und startet das AppImage auf Ubuntu 24.04, je in einem frischen Container, dazu die OMT-Probe |
-| Windows (`windows-2022`, Qt 6.8.3) | libcurl aus vcpkg; `bauen.ps1 -OhneTests`; Installer still ausführen, starten, OMT-Probe, deinstallieren |
+| Windows (`windows-2022`, Qt 6.8.3) | libcurl aus vcpkg; `bauen.ps1 -OhneTests`, mit Zertifikat signiert; Installer still ausführen, starten, OMT-Probe, deinstallieren |
 | Android (`ubuntu-24.04`) | `mobil/android/paket.sh`: Tests der App, signierte APK; das Zertifikat muss das der verteilten App sein |
 | iOS (`xcode-27`: macOS 27, Xcode 27) | Tests im Simulator, signierte IPA (`mobil/ios/bauen.sh`) |
 | Hochladen | nur wenn Tests, macOS, Linux, Windows und Android grün sind (iOS hält es nicht auf; bekam der Job keinen Rechner, im Lauf „Re-run failed jobs“, dann folgt auch TestFlight): `paket/ci/hochladen.sh` prüft, dass je System genau ein Paket mit derselben Version da ist, lädt mit `paketablage` hoch (das liest jedes Paket zurück) und prüft danach, dass alle Systeme dieselbe Version anbieten |
@@ -197,7 +266,7 @@ Die Pakete enthalten `libomt` und `libvmx` für die Videoausgabe über Open Medi
 - Läufe desselben Zweigs gehen nacheinander. Kommen während eines Laufs mehrere Pushes, baut danach nur der neueste.
 - Ist nur das Hochladen gescheitert (Server nicht erreichbar) oder hat GitHub 15 Minuten lang keinen Mac zugeteilt: „Re-run failed jobs“. Dieselbe Version darf noch einmal hochgeladen werden.
 - Bei einem roten Lauf bleibt auf dem Server alles, wie es ist.
-- Secrets: `TANZTURNIER_LIZENZ_GEHEIMNIS` bekommt nur der Schritt, der das Paket baut; FTP-Zugang und `TANZTURNIER_UPDATE_SCHLUESSEL` nur der Schritt, der hochlädt; `DIGI_KEYSTORE_BASE64` und `DIGI_KEYSTORE_PASSWORT` nur der Schritt, der die APK baut; `DIGI_IOS_*` nur der Schritt, der die Signierung einrichtet; `DIGI_ASC_*` nur die Schritte, die mit Apple reden. Fehlt eins, bricht der Lauf ab.
+- Secrets: `TANZTURNIER_LIZENZ_GEHEIMNIS` bekommt nur der Schritt, der das Paket baut; FTP-Zugang und `TANZTURNIER_UPDATE_SCHLUESSEL` nur der Schritt, der hochlädt; `DIGI_KEYSTORE_BASE64` und `DIGI_KEYSTORE_PASSWORT` nur der Schritt, der die APK baut; `DIGI_IOS_*` nur der Schritt, der die Signierung einrichtet; `MAC_P12_*` und `CERTUM_*` nur der Schritt, der das jeweilige Zertifikat einrichtet; `DIGI_ASC_*` nur die Schritte, die mit Apple reden (TestFlight und der Mac-Bau). Fehlt eins, bricht der Lauf ab; nur ohne `MAC_P12_BASE64` und `CERTUM_OTPAUTH` geht es unsigniert weiter.
 - Das Repository ist öffentlich. Deshalb: kein Lauf bei Pull Requests, kein `pull_request_target`, Leserechte für den Zugriffsschlüssel, fremde Actions auf einen Commit festgelegt.
 - Zeilennummern für Absturzberichte liegen 90 Tage als Artefakt `symbole-…` am Lauf und kommen in kein Paket (`docs/diagnose.md`).
 - Die Pakete liegen 7 Tage als Artefakt am Lauf, dazu Bilder des gestarteten Programms (Mac und Windows).

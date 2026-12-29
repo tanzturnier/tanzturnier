@@ -7945,11 +7945,14 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === webserver ergebnis 0
 {
+    "art": "skating",
     "starter": [
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 1,
+            "platzText": "1.",
             "regel": 9,
             "startnummer": 106,
             "summe": 5,
@@ -7963,9 +7966,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 2,
+            "platzText": "2.",
             "regel": 9,
             "startnummer": 114,
             "summe": 10,
@@ -7979,9 +7984,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 3,
+            "platzText": "3.",
             "regel": 9,
             "startnummer": 104,
             "summe": 18,
@@ -7995,9 +8002,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 4,
+            "platzText": "4.",
             "regel": 9,
             "startnummer": 108,
             "summe": 22,
@@ -8011,9 +8020,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 5,
+            "platzText": "5.",
             "regel": 9,
             "startnummer": 107,
             "summe": 24,
@@ -8027,9 +8038,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 6,
+            "platzText": "6.",
             "regel": 9,
             "startnummer": 105,
             "summe": 26,
@@ -8044,6 +8057,13 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "taenze": [
+        "LW",
+        "TG",
+        "WW",
+        "SF",
+        "QS"
+    ],
+    "taenzeKurz": [
         "LW",
         "TG",
         "WW",
@@ -12971,11 +12991,14 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === webserver ergebnis 0
 {
+    "art": "skating",
     "starter": [
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 1,
+            "platzText": "1.",
             "regel": 9,
             "startnummer": 106,
             "summe": 5,
@@ -12989,9 +13012,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 2,
+            "platzText": "2.",
             "regel": 9,
             "startnummer": 114,
             "summe": 10,
@@ -13005,9 +13030,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 3,
+            "platzText": "3.",
             "regel": 9,
             "startnummer": 104,
             "summe": 18,
@@ -13021,9 +13048,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 4,
+            "platzText": "4.",
             "regel": 9,
             "startnummer": 108,
             "summe": 22,
@@ -13037,9 +13066,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 5,
+            "platzText": "5.",
             "regel": 9,
             "startnummer": 107,
             "summe": 24,
@@ -13053,9 +13084,11 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "disqualifiziert": false,
             "geteilt": false,
             "namen": "",
             "platz": 6,
+            "platzText": "6.",
             "regel": 9,
             "startnummer": 105,
             "summe": 26,
@@ -13070,6 +13103,13 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "taenze": [
+        "LW",
+        "TG",
+        "WW",
+        "SF",
+        "QS"
+    ],
+    "taenzeKurz": [
         "LW",
         "TG",
         "WW",

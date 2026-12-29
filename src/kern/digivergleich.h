@@ -16,11 +16,12 @@
 namespace tz {
 
 // Eine Wertung in der Schreibweise des Modells. Kreuzrunde: wert 1/0, Endrunde:
-// Platz (0 = leer), AJS: Hundertstel, -1 = leer, im Solotanz dazu wert2.
+// Platz (0 = leer), AJS: Hundertstel, -1 = leer, je nach Tanz und Verfahren dazu wert2 bis wert4.
 struct DigiWert {
     int wert = 0;
     int wert2 = -1;
     bool lift = false;
+    int wert3 = -1, wert4 = -1; // nur AJS 24, Solotanz
     bool operator==(const DigiWert &) const = default;
 };
 

@@ -80,7 +80,7 @@ Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwisc
 
 Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich seit dem Auslosen etwas geändert, zum Beispiel durch ein nachgemeldetes Paar. Klicken Sie auf „Neu auslosen …“. Schon gedruckte Listen und Zettel sind danach ungültig: einsammeln, über „Drucken …“ neu drucken und verteilen. Wurde anderswo gelost, geben Sie das Ergebnis über „Sonderfall …“ und „Auslosung eingeben …“ ein.
 
-In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen.
+In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen und in WDSF-Finals mit Solotänzen, etwa der World Open. Dort klicken Sie auf „Auslosen“: Jeder Solotanz bekommt seine eigene Startfolge. Mit „Startfolge festlegen …“ ändern Sie sie von Hand, gedruckt wird sie rechts unter „Startfolge der Solotänze“. Welche Tänze solo getanzt werden, stellen Sie vorher unter „Solotänze …“ ein.
 
 Formationen und andere Vorträge tanzen immer einzeln, nie in Gruppen. Deshalb legen Sie in jeder Runde nur fest, wer wann auftritt. „Auslosen“ lost die Startfolge. Wurde sie von Hand gezogen, klicken Sie auf „Startfolge festlegen …“ und ziehen die Startnummern in die richtige Reihenfolge. Dort sortieren Sie auch aufsteigend oder absteigend, und ab der zweiten Runde lässt sich die vorige Runde umkehren. Die Erfassung und die Zettel folgen danach dieser Reihenfolge.
 
@@ -158,6 +158,16 @@ Mit der Freigabe erscheint im Reiter der laufenden Runde bei „Wertungen erfass
 
 Findet ein Gerät keine Verbindung, klicken Sie in „Digis einrichten …“ auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn in der Ansicht „Digis“ der Runde mit „Bogen korrigieren …“.
 
+## Absolute Wertung der WDSF (AJS)
+
+Ab dem Regelwerk WDSF 2027 werden die späten Runden großer WDSF-Turniere nach AJS 24 gewertet. Die Wertungsrichter vergeben Punkte von 1,0 bis 10,0. Aus den Punkten werden in der Zwischenrunde Kreuze und im Finale Plätze, gerechnet wird dann wie gewohnt nach dem Skatingsystem. Eine Punktsumme gibt es nicht.
+
+Beim Festlegen der Runde klicken Sie auf „Absolute Wertung festlegen …“. Dort stehen die Fassung (AJS 24 oder AJS 3.0), die Zahl der Werte je Gruppentanz, die Solotänze und in der Zwischenrunde die Zahl der Kreuze. Ändern lässt sich das, solange noch kein Wert erfasst ist. Nur die Zahl der Kreuze bleibt danach änderbar, das steht dann mit beiden Zahlen im Turnierbericht.
+
+Steht dort „Gleichstand an der Grenze“, hat ein Wertungsrichter mehreren Paaren denselben Wert gegeben, und nicht alle bekommen ein Kreuz. Er muss sagen, welches Paar weiter soll; Sie wählen es im Fenster an, und der Wert steigt um 0,1. Am Digi fragt das Gerät ihn selbst. „Wert doppelt“ heißt: Im Finale hat ein Wertungsrichter einen Wert zweimal vergeben. Auch das muss er selbst ändern.
+
+Turniere, die vor dem Update angelegt wurden, bleiben bei AJS 3.0.
+
 ## Startnummer oder Paar nachsehen
 
 Welches Paar eine Startnummer hat, steht in der Startliste des Turniers. Der KI-Assistent kann das nicht beantworten, er bekommt weder Namen noch Startnummern.
@@ -176,7 +186,7 @@ Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und 
 
 ## Drucken und Ergebnisse veröffentlichen
 
-Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
+Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Den Turnierbericht mit dem bisherigen Stand öffnen Sie jederzeit über „Turnierbericht …“ unter den Listen. Für den Abschluss brauchen Sie ihn nach der Endrunde noch einmal. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
 
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 

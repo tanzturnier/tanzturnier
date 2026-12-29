@@ -70,6 +70,8 @@ public:
     // Gültige Sitzung? Aktualisiert den letzten Kontakt.
     bool pruefe(const QString &sitzung);
     void abmelden(const QString &sitzung);
+    // Anzeigenummer und Gerät einer Sitzung für das Protokoll, z. B. „Nr. 2, iPad“.
+    QString bezeichnung(const QString &sitzung) const;
 
     // Für die App: Liste ohne Kennungen, Widerruf über die Anzeigenummer.
     QList<Sitzung> sitzungen() const;

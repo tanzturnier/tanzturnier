@@ -20,6 +20,7 @@
 #include "kern/annahmen.h"
 
 #include "kern/auslosung.h"
+#include "kern/solofinale.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 #include "chairfreigabe.h"
@@ -662,8 +663,9 @@ void RundenSeite::waehleRunde(int index)
     m_vorgabe->setEnabled(!abgeschlossen(false));
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
-    m_losart->setVisible(!r->einzelvortrag);
-    m_gruppenzahl->setVisible(!r->einzelvortrag); // jeder tanzt allein
+    const bool einzeln = r->einzelvortrag || hatSolotaenze(*t, *r); // jeder tanzt allein
+    m_losart->setVisible(!einzeln);
+    m_gruppenzahl->setVisible(!einzeln);
     // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
     m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
     if (verbandDesTurniers(*t) == Verband::WDSF)
@@ -994,9 +996,10 @@ void RundenSeite::aktualisiereAuslosung()
         gruppen = std::max(gruppen, static_cast<int>(tanz.size()));
     m_gruppen->setRowCount(nt);
     m_gruppen->setColumnCount(gruppen);
+    const bool solo = !r->einzelvortrag && hatSolotaenze(*t, *r); // Spalten sind Startpositionen
     QStringList kopf, taenze;
     for (int g = 0; g < gruppen; ++g)
-        kopf << tr("Gruppe %1").arg(g + 1);
+        kopf << (solo ? QStringLiteral("%1.") : tr("Gruppe %1")).arg(g + 1);
     for (int d = 0; d < nt; ++d)
         taenze << (d < static_cast<int>(taenzeDerRunde.size()) ? anzeigeTanz(taenzeDerRunde[static_cast<size_t>(d)])
                                                                : tr("Tanz %1").arg(d + 1));
@@ -1007,6 +1010,8 @@ void RundenSeite::aktualisiereAuslosung()
             QStringList nr;
             for (int x : los[static_cast<size_t>(d)][static_cast<size_t>(g)])
                 nr << QString::number(x);
+            if (solo && !istSoloauftritt(*t, *r, d))
+                nr = {tr("alle")};
             m_gruppen->setItem(d, g, festesItem(nr.join(QStringLiteral(", "))));
         }
 }
@@ -1039,8 +1044,11 @@ bool RundenSeite::lose()
         m_k.geaendert();
         return true;
     }
-    loseRunde(*t, *r, losartDesTurniers(*t), m_gruppenzahl->value(),
-              static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
+    if (hatSolotaenze(*t, *r)) // Finale: Startfolge je Solotanz
+        loseSolofolgen(*t, *r, static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
+    else
+        loseRunde(*t, *r, losartDesTurniers(*t), m_gruppenzahl->value(),
+                  static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
     aktualisiereAuslosung();
     m_k.geaendert();
     return true;
@@ -1060,8 +1068,7 @@ bool RundenSeite::passeAuslosungAn()
                                             "jeweils kleinste Gruppe angehängt. Bereits gedruckte Zettel werden "
                                             "ungültig.\n\nAuslosung anpassen?")))))
         return false;
-    const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
-    r->auslosung.gruppen = tz::passeAuslosungAn(r->auslosung.gruppen, antretendePaare(*r), nt);
+    passeRundenauslosungAn(*t, *r, antretendePaare(*r));
     r->auslosung.herkunft = Losherkunft::VonHand;
     r->auslosung.zeitpunkt = jetztIso();
     aktualisiereAuslosung();

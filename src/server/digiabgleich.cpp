@@ -70,12 +70,16 @@ QJsonObject wertJson(const DigiWert &w)
     QJsonObject o{{"wert", w.wert}};
     if (w.wert2 >= 0)
         o["wert2"] = w.wert2;
+    if (w.wert3 >= 0)
+        o["wert3"] = w.wert3;
+    if (w.wert4 >= 0)
+        o["wert4"] = w.wert4;
     if (w.lift)
         o["lift"] = true;
     return o;
 }
 
-DigiWert wertAus(const QJsonValue &v) { return {v["wert"].toInt(), v["wert2"].toInt(-1), v["lift"].toBool()}; }
+DigiWert wertAus(const QJsonValue &v) { return {v["wert"].toInt(), v["wert2"].toInt(-1), v["lift"].toBool(), v["wert3"].toInt(-1), v["wert4"].toInt(-1)}; }
 
 std::vector<DigiZelle> zellenAus(const QJsonObject &o)
 {
@@ -88,8 +92,12 @@ std::vector<DigiZelle> zellenAus(const QJsonObject &o)
 QString wertText(const Runde &r, const DigiWert &w)
 {
     if (istAjsRunde(r)) {
-        const auto eins = [](int x) { return QString::fromStdString(x < 0 ? satz("leer") : ajsWertText(x)); };
-        return w.wert2 >= 0 ? eins(w.wert) + QStringLiteral(" / ") + eins(w.wert2) : eins(w.wert);
+        const auto eins = [&](int x) { return QString::fromStdString(x < 0 ? satz("leer") : ajsWertText(x, r.ajs.regeln)); };
+        QStringList l{eins(w.wert)};
+        for (int x : {w.wert2, w.wert3, w.wert4})
+            if (x >= 0)
+                l << eins(x);
+        return l.join(QStringLiteral(" / "));
     }
     if (istPlatzierungsrunde(r))
         return QString::fromStdString(platzwertText(w.lift ? -1 : w.wert));

@@ -9,6 +9,7 @@
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/rundenablauf.h"
+#include "kern/auslosung.h"
 #include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/testmodus.h"
@@ -17,6 +18,9 @@
 
 #include <QJsonObject>
 #include <QtTest>
+
+#include <algorithm>
+#include <set>
 
 using namespace tz;
 
@@ -277,13 +281,14 @@ private slots:
         QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
         QVERIFY(istPlatzierungsrunde(t.runden[0]));
         QCOMPARE(t.runden[0].solotaenze, (L{"Samba", "Paso Doble"}));
-        QVERIFY(istSolotanz(t, t.runden[0], 0) && !istSolotanz(t, t.runden[0], 1) && istSolotanz(t, t.runden[0], 3));
+        // Tanzfolge nach der Liste 2026: Cha-Cha-Cha vor der Samba.
+        QVERIFY(istSolotanz(t, t.runden[0], 1) && !istSolotanz(t, t.runden[0], 0) && istSolotanz(t, t.runden[0], 3));
         // Auf jeden Solotanz folgt derselbe Tanz in der Gruppe (Overview 2026).
         const auto a = auftritteDerRunde(t, t.runden[0]);
         QCOMPARE(a.size(), std::size_t(7));
-        QCOMPARE(a[0], (std::pair<std::string, bool>{"Samba", true}));
-        QCOMPARE(a[1], (std::pair<std::string, bool>{"Samba", false}));
-        QCOMPARE(a[2], (std::pair<std::string, bool>{"Cha-Cha-Cha", false}));
+        QCOMPARE(a[0], (std::pair<std::string, bool>{"Cha-Cha-Cha", false}));
+        QCOMPARE(a[1], (std::pair<std::string, bool>{"Samba", true}));
+        QCOMPARE(a[2], (std::pair<std::string, bool>{"Samba", false}));
         QCOMPARE(a[4], (std::pair<std::string, bool>{"Paso Doble", true}));
         // Eine Wertung je Tanz (Handbook 1.8): es bleibt bei fünf Tänzen.
         QCOMPARE(t.runden[0].wertungen.size(), std::size_t(5));
@@ -297,6 +302,144 @@ private slots:
         QVERIFY(ausJson(nachJson(v), w));
         QCOMPARE(w.turniere[0].runden[0].solotaenze, (L{"Cha-Cha-Cha", "Rumba"}));
         QVERIFY(setzeSolotaenze(t, 0, {}, wdsf(), &f) && t.runden[0].solotaenze.empty());
+        QCOMPARE(effektiveTaenze(t, t.runden[0]), t.taenze); // ohne Solotänze wieder die Folge des Turniers
+        // Die Liste gilt für ein Kalenderjahr.
+        QCOMPARE(solotaenzeAusJahr(wdsf(), "2026-12-31"), 0);
+        QCOMPARE(solotaenzeAusJahr(wdsf(), "2027-01-01"), 2026);
+        QCOMPARE(solotaenzeAusJahr(wdsf(), ""), 0);
+    }
+
+    // Finale mit absoluter Wertung (AJS 3.0): Solotänze nach der Liste 2026, kein Gruppentanz danach.
+    void solofinaleAbsolut()
+    {
+        std::string f;
+        Turnier t = turnier("Einzel", 6, 10, "WDSF World Open");
+        t.taenze = {"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+        QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
+        Runde &r = t.runden[0];
+        QVERIFY(istAjsRunde(r) && istPlatzierungsrunde(r) && hatSolotaenze(t, r));
+        QCOMPARE(effektiveTaenze(t, r), (L{"Cha-Cha-Cha", "Samba", "Rumba", "Paso Doble", "Jive"}));
+        QCOMPARE(auftritteDerRunde(t, r), (std::vector<std::pair<std::string, bool>>{
+                                              {"Cha-Cha-Cha", false}, {"Samba", true}, {"Rumba", false}, {"Paso Doble", true}, {"Jive", false}}));
+        Turnier s = turnier("Einzel", 6, 10, "WDSF World Open");
+        s.turnierart = "Standard";
+        s.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+        QVERIFY2(legeErsteRundeAn(s, true, wdsf(), &f), f.c_str());
+        QCOMPARE(effektiveTaenze(s, s.runden[0]), s.taenze);
+        QVERIFY(istSoloauftritt(s, s.runden[0], 1) && istSoloauftritt(s, s.runden[0], 3) && !istSoloauftritt(s, s.runden[0], 0));
+        // Wandert ein Tanz, bleibt er solo.
+        QCOMPARE(setzeTanzfolge(t, 0, {"Samba", "Cha-Cha-Cha", "Rumba", "Jive", "Paso Doble"}), std::string());
+        QVERIFY(istSoloauftritt(t, r, 0) && !istSoloauftritt(t, r, 1) && !istSoloauftritt(t, r, 3) && istSoloauftritt(t, r, 4));
+        // Andere Solotänze, solange nichts erfasst ist; die Startfolge entfällt.
+        loseSolofolgen(t, r, 1, "2027-01-01T20:00:00");
+        QVERIFY(setzeSolotaenze(t, 0, {"Rumba", "Jive"}, wdsf(), &f) && !hatAuslosung(r));
+        QVERIFY(istSoloauftritt(t, r, 2) && istSoloauftritt(t, r, 3) && !istSoloauftritt(t, r, 0));
+        setzeAjsWertung(r.ajs, 0, 1, 1, 800, -1);
+        QVERIFY(!setzeSolotaenze(t, 0, {"Rumba", "Samba"}, wdsf(), &f) && !f.empty());
+        // Zurück auf Skating: die Tanzfolge des Turniers gilt wieder.
+        r.ajs.wertungen.clear();
+        QVERIFY2(stelleRundeAufKreuzeUm(t, 0, &f), f.c_str());
+        QCOMPARE(effektiveTaenze(t, r), t.taenze);
+        QVERIFY2(stelleRundeAufKreuzeUm(s, 0, &f), f.c_str());
+        QVERIFY(!hatSolotaenze(s, s.runden[0]) && !hatAuslosung(s.runden[0]));
+    }
+
+    void startfolgeDerSolotaenze_data()
+    {
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<QString>("gruppe");
+        QTest::newRow("absolut") << "WDSF World Open" << "Adult";
+        QTest::newRow("Skating, Revised Format") << "WDSF WM" << "Youth";
+    }
+    void startfolgeDerSolotaenze()
+    {
+        QFETCH(QString, form);
+        QFETCH(QString, gruppe);
+        std::string f;
+        Veranstaltung v;
+        v.regelwerk.wdsf = "2027";
+        v.turniere = {turnier("Einzel", 6, 10, form.toStdString(), gruppe.toStdString())};
+        Turnier &t = v.turniere[0];
+        QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
+        Runde &r = t.runden[0];
+        QCOMPARE(istAjsRunde(r), form == "WDSF World Open");
+        const auto taenze = effektiveTaenze(t, r);
+        const int samba = static_cast<int>(std::find(taenze.begin(), taenze.end(), "Samba") - taenze.begin());
+        const int paso = static_cast<int>(std::find(taenze.begin(), taenze.end(), "Paso Doble") - taenze.begin());
+        QVERIFY(istSoloauftritt(t, r, samba) && istSoloauftritt(t, r, paso));
+
+        // Ohne Losung geht es nicht zur Wertung.
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.runde = 0;
+        const Ablaufkontext k;
+        QCOMPARE(weiterGesperrt(v, t, k), std::string("Die Startfolge der Solotänze ist noch nicht gelost."));
+        QVERIFY(!solofolgenGelost(t, r) && solofolge(t, r, samba).empty());
+        loseSolofolgen(t, r, 4711, "2027-01-01T20:00:00");
+        QVERIFY(weiterGesperrt(v, t, k).find("Solotänze") == std::string::npos);
+        QVERIFY(solofolgenGelost(t, r) && auslosungPasst(t, r));
+        QCOMPARE(r.auslosung.herkunft, Losherkunft::Ausgelost);
+        // Jeder Solotanz hat seine eigene Folge mit allen Paaren, ein Gruppentanz keine.
+        for (int d : {samba, paso}) {
+            std::vector<int> folge = solofolge(t, r, d);
+            std::sort(folge.begin(), folge.end());
+            QCOMPARE(folge, r.startnummern);
+        }
+        QVERIFY(solofolge(t, r, samba) != solofolge(t, r, paso));
+        const int jive = static_cast<int>(taenze.size()) - 1;
+        QVERIFY(solofolge(t, r, jive).empty());
+        QCOMPARE(r.auslosung.gruppen[static_cast<std::size_t>(jive)].size(), std::size_t(1));
+        // Beide Folgen sind unabhängig: über viele Startwerte kommt jedes Paar an jede Stelle.
+        std::set<std::pair<int, int>> stellen;
+        int gleich = 0;
+        for (std::uint64_t w = 1; w <= 400; ++w) {
+            Turnier x = t;
+            loseSolofolgen(x, x.runden[0], w, "");
+            const auto a = solofolge(x, x.runden[0], samba), b = solofolge(x, x.runden[0], paso);
+            stellen.insert({a.front(), b.front()});
+            gleich += a == b;
+        }
+        QCOMPARE(stellen.size(), std::size_t(36));
+        QVERIFY(gleich < 10);
+        // Gleicher Startwert, gleiche Folge.
+        Turnier nochmal = t;
+        loseSolofolgen(nochmal, nochmal.runden[0], 4711, "");
+        QCOMPARE(solofolge(nochmal, nochmal.runden[0], paso), solofolge(t, r, paso));
+
+        // Von Hand: nur vollständige Folgen für jeden Solotanz.
+        const std::vector<int> a{3, 1, 2, 6, 5, 4}, b{6, 5, 4, 3, 2, 1};
+        QVERIFY(!setzeSolofolgen(t, r, {a}, ""));
+        QVERIFY(!setzeSolofolgen(t, r, {a, {1, 2, 3}}, ""));
+        QVERIFY(!setzeSolofolgen(t, r, {a, {1, 1, 2, 3, 4, 5}}, ""));
+        QVERIFY(setzeSolofolgen(t, r, {a, b}, "2027-01-01T20:01:00"));
+        QCOMPARE(r.auslosung.herkunft, Losherkunft::VonHand);
+        QCOMPARE(solofolge(t, r, samba), a);
+        QCOMPARE(solofolge(t, r, paso), b);
+
+        // Scheidet ein Paar nach dem ersten Solo aus, fehlt es nur im zweiten.
+        {
+            Turnier x = t;
+            x.runden[0].ausfaelle.push_back({3, std::min(samba, paso) + 1, Ausfallart::Disqualifikation, false, "", {}});
+            QCOMPARE(solofolge(x, x.runden[0], samba), a);
+            QCOMPARE(solofolge(x, x.runden[0], paso), (std::vector<int>{6, 5, 4, 2, 1}));
+            QVERIFY(solofolgenGelost(x, x.runden[0]));
+        }
+
+        // Speichern und Laden.
+        Veranstaltung w;
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(solofolge(w.turniere[0], w.turniere[0].runden[0], samba), a);
+        QCOMPARE(solofolge(w.turniere[0], w.turniere[0].runden[0], paso), b);
+
+        // Rückzug: die Übrigen rücken auf. Ein neues Paar tanzt als letztes.
+        passeRundenauslosungAn(t, r, {1, 2, 3, 4, 5, 7});
+        r.startnummern = {1, 2, 3, 4, 5, 7};
+        normalisiere(t);
+        QCOMPARE(solofolge(t, r, samba), (std::vector<int>{3, 1, 2, 5, 4, 7}));
+        QCOMPARE(solofolge(t, r, paso), (std::vector<int>{5, 4, 3, 2, 1, 7}));
+        // Passt die Losung nicht zum Feld, sperrt der Schritt.
+        r.auslosung.gruppen[static_cast<std::size_t>(samba)].pop_back();
+        QVERIFY(!solofolgenGelost(t, r) && !weiterGesperrt(v, t, k).empty());
     }
 
     void solofinaleNurWoVorgesehen()

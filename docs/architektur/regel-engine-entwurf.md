@@ -151,6 +151,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 | `skating@1` | Auswertung | `werteEndrunde`, `werteTanz`, `werteSumme` (Regeln 1–11) | vorhanden |
 | `majoritaet@1` | Auswertung | `werteTanz` (Regeln 5–8, ein Durchgang) | vorhanden, neu benannt |
 | `ajs-3` | Auswertung | `werteAjs`, `komponenteAjs3` | vorhanden |
+| `ajs-skating@1` | Auswertung | `werteAjsMitSkating` (AJS 24, `src/kern/ajs24.*`) | vorhanden (2026-12-29) |
 | `ziffernsumme@1` | Auswertung | – | neu |
 | `einzel-tso-runden@1` | Planung | `schlageRundenfolgeVor`, `kreuzvorgabeErsteRunde`, Sternchen-Funktionen | vorhanden, gekapselt |
 | `einzel-tso-schnitt@1` | Auswahl | `bestimmeNaechsteRunde`, `schnittanalyse`, `Endrundengleichstand` | vorhanden, gekapselt |

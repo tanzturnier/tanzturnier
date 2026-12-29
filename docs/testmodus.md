@@ -9,7 +9,7 @@ Zum schnellen Durchspielen von Rundenabläufen, ohne Kreuze und Plätze von Hand
 - **Offene Wertungen zufällig ausfüllen:** Knopf im Reiter der laufenden Runde, Schritt „Wertung“. Füllt alle offenen Zettel der Runde und vermerkt sie als vollständig.
   - Kreuzrunde: je Wertungsrichter und Tanz genau die Kreuzvorgabe, auch bei Eingabe als Kreuzsumme.
   - Endrunde: je Wertungsrichter und Tanz jeder Platz einmal.
-  - AJS: zulässige Werte; Gruppen und Toleranz müssen wie sonst festgelegt sein.
+  - AJS: zulässige Werte; Gruppen und Toleranz müssen wie sonst festgelegt sein. AJS 24: im Finale kein Wert doppelt, sonst kein Gleichstand an der Grenze.
   - Schon eingetragene Wertungen, Lifts und Ausfälle bleiben.
   - Jedes Paar bekommt je Runde eine zufällige Stärke, um die die Wertungsrichter streuen. Kreuzgleichheit am Schnitt kommt vor.
 - **Test: bis zur Endrunde durchlaufen:** Knopf unten im Turnierfenster, ab jedem Schritt vor der Endrunde.
@@ -35,8 +35,8 @@ Knopf „Demo-Veranstaltung anlegen“ auf der Startseite („Veranstaltung wäh
   - Hauptgruppe B / A Standard, kombiniert (F I 6.2.5): Zwischenrunde läuft, ein Teil der Zettel erfasst
   - Hauptgruppe S Kombination (10 Tänze), Formation Regionalliga Latein (Ligaturnier, 7 Formationen), Senioren I S Standard: noch nicht begonnen
 - **Fläche B, WDSF 2027, 10 bzw. 7 Wertungsrichter:**
-  - World Open Adult Latein, abgeschlossen; Halbfinale und Finale mit absoluter Wertung (AJS)
-  - World Open Adult Standard: Halbfinale mit absoluter Wertung läuft, die ersten Tänze erfasst
+  - World Open Adult Latein, abgeschlossen; Halbfinale und Finale mit absoluter Wertung (AJS), im Finale Samba und Paso Doble solo mit geloster Startfolge
+  - World Open Adult Standard: Halbfinale mit absoluter Wertung läuft, die ersten Tänze erfasst; „bis zur Endrunde durchlaufen“ führt ins Finale mit Tango und Slowfox solo
   - Open Youth Latein, Open Adult Ten Dance, Weltmeisterschaft Formation Latein (absolute Wertung), International Open Junior II Standard: noch nicht begonnen
 - **Zeitplan:** veröffentlicht, mit Ist-Zeiten; beide Flächen liegen etwa zehn Minuten hinter dem Plan. Der Tag beginnt so, dass die Uhrzeit des Anlegens in den beiden laufenden Runden liegt (Fläche A gut fünf Stunden, Fläche B knapp vier Stunden vorher), aber nie vor Mitternacht. Wer die Demo vor etwa 5:30 Uhr anlegt, bekommt deshalb weniger getanzte Turniere.
 - **Dazu:** Check-in der kommenden Turniere je nach Nähe zum Beginn, Abmeldungen, Nachmeldungen, fehlende Paare, Startgeld mit Buchungen (einige offen), Wertungsrichter-Check-in, Panels, Turnierleitung.

@@ -827,7 +827,10 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             if (treffer.art == Gleichheit::Teilweise)
                 b.hinweise << EsvVeranstaltungslader::tr("%1: als derselbe Starter geführt wie %2, erkannt nur an einem Teil der Nummern; bitte prüfen.")
                                   .arg(name, QString::fromStdString(anzeigename(s)));
+            const std::string bisher = anzeigename(s);
             ergaenzeStarter(v, s, neu, es, gruppe);
+            if (anzeigename(s) != bisher)
+                s.kurzname.clear(); // von Hand zum alten Namen eingetragen
             ++b.aktualisiert;
             for (const EsvMeldung &m : es.meldungen)
                 if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd() && daten.startliste.digitaleStartaufstellung.contains(m.turnierId))

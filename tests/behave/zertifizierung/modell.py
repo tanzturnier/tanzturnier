@@ -3,7 +3,7 @@
 DTV_TAENZE = ["Langsamer Walzer", "Tango", "Quickstep"]
 WDSF_TAENZE = ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]
 VORNAMEN = ["Max", "Paul", "Nils", "Ole", "Jan", "Tom", "Udo", "Kai", "Lars", "Finn"]
-VORNAMEN2 = ["Erika", "Tina", "Ida", "Eva", "Lea", "Pia", "Ute", "Kim", "Mia", "Fee", "Ria", "Ava"]
+VORNAMEN2 = ["Erika", "Tina", "Ida", "Eva", "Lea", "Pia", "Ute", "Kim", "Mia", "Fee", "Ria", "Ava", "Gil"]
 NATIONEN = ["GER", "AUT", "ITA", "POL", "FRA"]
 
 
@@ -63,9 +63,27 @@ def taenze(t, r):
     return r.get("taenze") or t["taenze"]
 
 
+def ajs24werte(t, r, folge):
+    """AJS 24: Der Erste der `folge` bekommt überall 8,9 Punkte, jeder weitere 0,1 weniger."""
+    a = r["ajs"]
+    a["kriterien"] = a.get("kriterien") or 2
+    a["wertungen"] = [[d, nr, wr, *[890 - 10 * folge.index(nr)] * (4 if art == "solo" else a["kriterien"])]
+                      for d, art in enumerate(a["tanzarten"]) for nr in r["startnummern"] for wr in t["wertungsrichter"]]
+    _fertig(t, r)
+
+
+def solotaenze(t, r):
+    """Tänze der Endrunde, die einzeln getanzt werden, mit ihrer Stelle in der Runde."""
+    arten = r["ajs"]["tanzarten"] if r.get("verfahren") == "ajs" else []
+    return [(i, name) for i, name in enumerate(taenze(t, r))
+            if r["art"] == "endrunde" and (name in r.get("solotaenze", []) or arten[i:i + 1] == ["solo"])]
+
+
 def ajswerte(t, r, folge=None):
     """Absolute Wertung: Der Erste der `folge` bekommt überall 9,00 Punkte, jeder weitere 0,25 weniger."""
     folge = folge or sorted(r["startnummern"])
+    if r["ajs"]["regeln"]["fassung"] == "24":
+        return ajs24werte(t, r, folge)
     r["ajs"]["toleranz"] = r["ajs"]["toleranz"] or 100  # beim Super Grand Prix legt sie die Chairperson fest
     r["ajs"]["wertungen"] = [[d, nr, wr, 900 - 25 * folge.index(nr), *([900 - 25 * folge.index(nr)] if art == "solo" else [])]
                              for d, art in enumerate(r["ajs"]["tanzarten"]) for nr in r["startnummern"] for wr in t["wertungsrichter"]]
@@ -115,7 +133,7 @@ class Fahrt:
     def zur_wertung(self, gruppen=1, startwert=4):
         a = self.p.tu("ablauf", turnier=self.t)
         r = self.runde()
-        if r["art"] != "endrunde":
+        if r["art"] != "endrunde" or (not r.get("einzelvortrag") and solotaenze(self.p.stand()["turniere"][self.t], r)):
             self.p.tu("lose", turnier=self.t, gruppen=gruppen, startwert=startwert)
         self.weiter()
         return a
