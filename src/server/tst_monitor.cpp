@@ -1,6 +1,9 @@
 // Saalmonitor (Rotation): Bildschirmfolge als reine Funktion und /api/monitor.
 // Alle Namen und Vereine sind erfunden.
 #include "server/monitorfolge.h"
+#include "kern/solofinale.h"
+#include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 #include "server/webserver.h"
 
 #include <QDate>
@@ -135,6 +138,35 @@ private slots:
         QCOMPARE(turnierTitel(t), std::string("20.12. Hgr. B Latein"));
         t.titel = "19.12.";               // nur Datum: bleibt
         QCOMPARE(turnierTitel(t), std::string("19.12."));
+    }
+
+    // Finale mit Solotänzen: je Solotanz die Startfolge, die Gruppentänze ohne Einteilung.
+    void startfolgeDerSolotaenze()
+    {
+        Veranstaltung v = basis();
+        Turnier t = turnier(v, 1, "World Open Standard", 101, 4);
+        Runde r = kreuzrunde(101, 4);
+        r.art = Rundenart::Endrunde;
+        r.wertungen.clear();
+        r.erfassteZettel.clear();
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Solo};
+        t.runden = {r};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        QVERIFY(setzeSolofolgen(t, t.runden[0], {{103, 101, 104, 102}}, ""));
+        v.turniere = {t};
+        Monitorfolge f = monitorfolge(v, {}, kHeute);
+        QCOMPARE(anzahl(f, Bildschirmart::Auslosung), 1);
+        const Bildschirm *b = erster(f, Bildschirmart::Auslosung);
+        QCOMPARE(b->untertitel, effektiveTaenze(t, t.runden[0])[1] + " (solo)");
+        QCOMPARE(b->ueberschrift, std::string("Endrunde – Startreihenfolge"));
+        QCOMPARE(b->gruppen.size(), std::size_t(1));
+        QCOMPARE(b->gruppen[0].nummern, (std::vector<int>{103, 101, 104, 102}));
+        v.turniere[0].runden[0].ausfaelle.push_back({101, 0, Ausfallart::NichtAngetreten, false, "", {}});
+        f = monitorfolge(v, {}, kHeute);
+        QCOMPARE(erster(f, Bildschirmart::Auslosung)->gruppen[0].nummern, (std::vector<int>{103, 104, 102}));
     }
 
     void laufendeRundeMitAuslosung()

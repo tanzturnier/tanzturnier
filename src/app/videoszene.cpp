@@ -16,6 +16,7 @@
 #include "kern/ajs.h"
 #include "kern/programm.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/begriffe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/formation.h"
@@ -1351,6 +1352,29 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             if (!setzeSeite(s, alle, w.seite))
                 return leereSzene(tr("Diese Seite gibt es nicht."));
             s.titel = tr("Startfolge");
+            s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
+            return s;
+        }
+        if (hatSolotaenze(t, r)) { // Finale: je Solotanz die geloste Startfolge
+            if (!gueltig(taenze, w.tanz))
+                return leereSzene(tr("Kein Tanz gewählt."));
+            if (!istSoloauftritt(t, r, w.tanz))
+                return leereSzene(starterText(v, t, tr("In diesem Tanz tanzen alle Paare gemeinsam. Eine Startfolge haben nur die Solotänze.")));
+            const std::vector<int> folge = solofolge(t, r, w.tanz);
+            if (folge.empty())
+                return leereSzene(tr("Für diese Runde gibt es keine Auslosung."));
+            QList<Videozeile> alle;
+            for (std::size_t i = 0; i < folge.size(); ++i) {
+                Videozeile z = zeileFuer(starterMitNummer(v, t, folge[i]), t, s);
+                z.links = tr("%1.").arg(static_cast<int>(i) + 1);
+                if (z.mitte.isEmpty())
+                    z.mitte = tr("Startnummer %1").arg(folge[i]);
+                alle.append(z);
+            }
+            s.form = Videoform::Liste;
+            if (!setzeSeite(s, alle, w.seite))
+                return leereSzene(tr("Diese Seite gibt es nicht."));
+            s.titel = verbinde(anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]), tr("Startfolge im Solo"));
             s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
             return s;
         }

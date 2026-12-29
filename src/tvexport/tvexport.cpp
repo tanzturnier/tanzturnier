@@ -2,6 +2,7 @@
 
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/freigabe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
@@ -168,6 +169,12 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
                 for (int nr : gruppe)
                     nrn << QString::number(nr);
                 s += QStringLiteral("<Heat Dance=\"%1\" Couples=\"%2\"/>\n").arg(esc(tanz), nrn.join(u' '));
+            }
+            if (istSolotanz(t, r, static_cast<int>(d))) { // „Revised Format“: danach alle gemeinsam
+                QStringList alle;
+                for (int nr : r.startnummern)
+                    alle << QString::number(nr);
+                s += QStringLiteral("<Heat Dance=\"%1\" Couples=\"%2\"/>\n").arg(esc(tanz), alle.join(u' '));
             }
         }
     }

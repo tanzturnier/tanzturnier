@@ -9,6 +9,7 @@
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/checkin.h"
 #include "kern/formation.h"
 #include "kern/kombiniert.h"
@@ -487,6 +488,9 @@ void Turniertag::lose(Turnier &t, int ri)
     if (r.einzelvortrag) {
         loseStartfolge(t, ri, startwert, m_uhr);
         loseWrGruppen(t, ri, startwert);
+    } else if (hatSolotaenze(t, r)) { // Finale der World Open: zwei Solotänze
+        if (!hatAuslosung(r))
+            loseSolofolgen(t, r, startwert, m_uhr);
     } else if (istAuswahlrunde(r) && !istAjsRunde(r) && !hatAuslosung(r)) {
         r.auslosung.gruppen = loseGruppen(r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()),
                                           gruppenvorschlag(m_v, t, ri), startwert);

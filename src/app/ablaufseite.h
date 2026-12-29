@@ -167,6 +167,8 @@ public:
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)
     // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).
     bool legeStartfolgeFest(const std::vector<int> &folge, int ri = -1);
+    // Startfolgen der Solotänze eines Finales selbst bestimmen, je Solotanz eine (ohne Dialog; Rückfrage wie oben).
+    bool legeSolofolgenFest(const std::vector<std::vector<int>> &folgen);
     // Nach der Vorrunde stehen Kleines und Großes Finale fest: Vor dem Kleinen lässt sich auch die Startfolge des
     // Großen schon losen. Nächste angelegte Runde mit Vorträgen nach der laufenden, sonst -1.
     int spaetereVortragsrunde() const;
@@ -357,6 +359,7 @@ private:
     void fuelleRundenermittlung();
     QString auslosungHtml(const Turnier &t, const Runde &r) const;
     QString startfolgeHtml(const Turnier &t, const std::vector<int> &folge) const;
+    QString solofolgenHtml(const Turnier &t, const Runde &r) const;
     void waehleWertungsverfahren();
     // Erfassung ab dem Zettel des Wertungsrichters im Tanz; 0 = erster offener Zettel.
     bool ajsDialog(AjsDialogSeite seite, int wertungsrichterId = 0, int tanz = 0);
@@ -414,6 +417,7 @@ private:
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
     void startfolgeDialog(int ri);
+    void solofolgenDialog();
     QString vortragLosHtml(const Turnier &t, const Runde &r) const; // Startfolge und WR-Gruppen einer Runde
     void fuelleSpaetereLosung();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)

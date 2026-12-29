@@ -10,6 +10,9 @@ werden sie in `src/druck/zeichnen.cpp`.
   und die Kurzzeile mit WR, TL und BS.
 - Name der Liste mit Runde: „Wertungen der …“, „Rundenauslosung für die …“,
   „Qualifizierte Paare für die …“, „Ausgeschiedene Paare der …“.
+- Finale mit Solotänzen: `auslosung-gruppen` heißt „Startfolge der Solotänze“ und
+  zeigt je Solotanz Position, Nr., Paar und Verein oder Land, darunter die Tanzfolge.
+  `auslosung-paare` nennt je Paar die Position in den Solotänzen.
 - Ergebnislisten: Platz, Nr., Paar, Verein mit LTV, geschlagene Paare
   („Geschl.“, TSO C 16.2.2).
 - Wertungstabelle Endrunde: Majorität; „Summe“ ist die laufende Summe der
@@ -38,6 +41,7 @@ werden sie in `src/druck/zeichnen.cpp`.
 - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und Summenzeile, in
   Blöcken zu 15 Startnummern. Passt das nicht auf ein Blatt, je Tanz ein Zettel.
 - Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf desselben Wertungsrichters je Blatt.
+  In Solotänzen steht die Startposition als kleine Ziffer im Feld, auf dem AJS-Zettel in der Spalte „Pos.“.
 - Formation und Solo-Formation (RJS, TSO G I 17.5, D 12.2; seit 2026-12-27): Zettel in der
   Form des DTV-Formulars „Formationen Standard/Latein RJS“ vom 01.01.2026
   (`wr_a4_form_stdlat-rjs.pdf`), ohne Logo. Erst UNTEN (TQ, MM), dann OBEN

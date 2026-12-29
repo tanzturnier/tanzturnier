@@ -5,6 +5,7 @@
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/rundenablauf.h"
 #include "kern/regelfassung.h"
@@ -198,6 +199,17 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
     o["jeTanz"] = r.auslosung.jeTanz;
     const auto &namen = effektiveTaenze(t, r);
     QJsonArray taenze;
+    if (hatSolotaenze(t, r)) { // Finale mit Solotänzen: je Solotanz die Startfolge, ein Paar je Kasten
+        for (std::size_t d = 0; d < namen.size(); ++d) {
+            QJsonArray folge;
+            for (int nr : solofolge(t, r, static_cast<int>(d)))
+                folge.append(QJsonArray{nr});
+            if (!folge.isEmpty())
+                taenze.append(QJsonObject{{"tanz", QSATZ("%1 (solo)").arg(q(namen[d]))}, {"solo", true}, {"gruppen", folge}});
+        }
+        o["taenze"] = taenze;
+        return o;
+    }
     const std::size_t anzahl = r.auslosung.jeTanz ? r.auslosung.gruppen.size() : std::min<std::size_t>(1, r.auslosung.gruppen.size());
     for (std::size_t d = 0; d < anzahl; ++d) {
         QJsonArray gruppen;

@@ -3,6 +3,7 @@
 #include "kern/satz.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/rundenablauf.h"
 #include "kern/programm.h"
@@ -199,6 +200,23 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Turnier &t, int r
         return;
     const auto &los = r.auslosung.gruppen;
     const auto &taenze = effektiveTaenze(t, r);
+    if (hatSolotaenze(t, r)) { // Finale mit Solotänzen: nur deren Startfolge, die Gruppentänze tanzen alle gemeinsam
+        for (std::size_t d = 0; d < taenze.size(); ++d) {
+            Monitorgruppe g;
+            g.name = satz("Startreihenfolge");
+            g.nummern = solofolge(t, r, static_cast<int>(d));
+            if (g.nummern.empty())
+                continue;
+            Bildschirm b;
+            b.art = Bildschirmart::Auslosung;
+            b.dauer = a.dauerAuslosung;
+            b.turnier = turnierTitel(t);
+            b.ueberschrift = satz("%1 – Startreihenfolge", rundenName(t, ri));
+            b.untertitel = satz("%1 (solo)", taenze[d]);
+            haengeGruppenAn(aus, b, {std::move(g)}, a.zeilen);
+        }
+        return;
+    }
     bool alleGleich = !r.auslosung.jeTanz;
     if (!alleGleich)
         alleGleich = std::all_of(los.begin(), los.end(), [&](const auto &tanz) { return tanz == los.front(); });

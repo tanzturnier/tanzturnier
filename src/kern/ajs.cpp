@@ -4,6 +4,7 @@
 #include "kern/ablauf.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -573,6 +574,11 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
         if (ajsGruppeVon(r.ajs, id) >= 0)
             setzeAjsAusgefallen(r.ajs, id, true);
     r.ajs.tanzarten = tanzartenFuer(g, istPlatzierungsrunde(r), effektiveTaenze(t, r).size());
+    if (istPlatzierungsrunde(r) && !g.immerZweiWerte) {
+        r.solotaenze.clear(); // gelten nur unter Skating
+        r.auslosung = {};
+        belegeAjsFinaltaenzeVor(t, r, regeln);
+    }
     return true;
 }
 
@@ -619,6 +625,11 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler, bool zugela
             *fehler = satz("Für diese Turnierform ist die absolute Wertung (AJS) vorgesehen. Mit Kreuzen und Plätzen wird "
                            "gewertet, wenn eine entsprechende Turnierform gewählt ist.");
         return false;
+    }
+    if (istAjsRunde(r) && istPlatzierungsrunde(r) && !r.einzelvortrag) { // Tanzfolge und Startfolge gehörten zum Finale mit absoluter Wertung
+        if (std::is_permutation(r.taenze.begin(), r.taenze.end(), t.taenze.begin(), t.taenze.end()))
+            r.taenze.clear();
+        r.auslosung = {};
     }
     r.verfahren = Wertungsverfahren::Kreuze;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)
@@ -1075,6 +1086,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, alt).size());
     setzePhase(neu, zielphase, ri);
     setzeRundenangaben(neu, t, regeln);
+    if (finale)
+        belegeAjsFinaltaenzeVor(t, neu, regeln);
     // Rückzug (HB 1.22): wer sich trotz Rückzug qualifiziert, steht mit Rückzug
     // vor der Runde in der neuen Runde – Letzter, niemand rückt nach.
     for (const Rundenausfall &x : alt.ausfaelle)

@@ -295,6 +295,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         // Verfahren der Runde wie bei der WDSF.
         std::string fehler;
         const bool ajs = q.art == Art::Ajs;
+        const std::vector<std::string> tanzfolge = t.runden[static_cast<std::size_t>(ri)].taenze;
         if (ajs != istAjsRunde(t.runden[static_cast<std::size_t>(ri)])
             && !(ajs ? stelleRundeAufAjsUm(t, ri, regeln, &fehler) : stelleRundeAufKreuzeUm(t, ri, &fehler))) {
             hinweis(WdsfVeranstaltungslader::tr("Runde %1 lässt sich nicht auf das Wertungsverfahren der WDSF umstellen (%2); ab hier nicht übernommen.")
@@ -303,6 +304,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             break;
         }
         Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        r.taenze = tanzfolge; // welche Tänze solo waren, steht in den Daten; keine Vorgabe des Programms
         const std::vector<std::string> taenze = effektiveTaenze(t, r);
         const std::vector<int> richter = effektiveWertungsrichter(t, r);
         const auto spalte = [&](int wdsfId) {

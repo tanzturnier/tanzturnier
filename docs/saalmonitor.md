@@ -70,7 +70,7 @@ deswegen nicht von vorn beginnen.
 | Art | Inhalt |
 |---|---|
 | `titel` | Veranstaltungstitel, Turnierstätte, Uhrzeit; einmal je Durchlauf zu Beginn |
-| `auslosung` | Gruppen der gespeicherten Auslosung der laufenden Runde, je Tanz einen Bildschirm, nur einen, wenn die Einteilung für alle Tänze gilt; Einzelstarter als Startreihenfolge; nur Startnummern |
+| `auslosung` | Gruppen der gespeicherten Auslosung der laufenden Runde, je Tanz einen Bildschirm, nur einen, wenn die Einteilung für alle Tänze gilt; Einzelstarter als Startreihenfolge; im Finale mit Solotänzen je Solotanz die Startreihenfolge; nur Startnummern |
 | `qualifizierte` | Startnummern der nächsten Runde, aufsteigend |
 | `ausgeschiedene` | Startnummer, Name und Verein der in der Runde Ausgeschiedenen (Vorgabe: aus) |
 | `ergebnis` | Platz, Startnummer, Name, Verein; Gesamtergebnis über alle Runden, „D“ bei Disqualifikation |

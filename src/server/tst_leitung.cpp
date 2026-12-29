@@ -3,6 +3,7 @@
 // eingeschränkte offene /api/veranstaltung. Alle Daten sind erfunden; der
 // Kopplungscode ist ein Testwert.
 #include "kern/ajs.h"
+#include "kern/solofinale.h"
 #include "server/leitungsdaten.h"
 #include "server/leitungszugang.h"
 #include "server/webserver.h"
@@ -348,6 +349,27 @@ private slots:
             setzeAjsWertung(r.ajs, 0, nr, t.wertungsrichterIds[0], 800);
         const QJsonObject w = leitungTeil(v, t, QStringLiteral("wertung"), 0);
         QCOMPARE(w["stand"].toString(), QString("Wertung läuft, 1 von %1 Zetteln erfasst").arg(zettel));
+    }
+
+    void startfolgeDerSolotaenze()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        t.runden.resize(1);
+        Runde &r = t.runden[0];
+        r.art = Rundenart::Endrunde;
+        r.wertungen.clear();
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Solo};
+        std::vector<int> folge(r.startnummern.rbegin(), r.startnummern.rend());
+        QVERIFY(setzeSolofolgen(t, r, {folge}, ""));
+        const QJsonArray taenze = leitungTeil(v, t, QStringLiteral("auslosung"), 0)["taenze"].toArray();
+        QCOMPARE(taenze.size(), 1); // nur der Solotanz
+        const QJsonObject o = taenze[0].toObject();
+        QVERIFY(o["solo"].toBool());
+        QCOMPARE(o["tanz"].toString(), QString("Quickstep (solo)"));
+        QCOMPARE(o["gruppen"].toArray().size(), static_cast<int>(folge.size()));
+        QCOMPARE(o["gruppen"].toArray()[0].toArray()[0].toInt(), folge.front());
     }
 
     void laufendeKreuzrundeTeilweiseErfasst()

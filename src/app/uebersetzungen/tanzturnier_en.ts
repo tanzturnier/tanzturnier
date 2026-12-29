@@ -6067,6 +6067,30 @@ Chairperson’s password:</translation>
         <source>Storniert: %1 (%2 erfasste Wertungen gelöscht).</source>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
+    <message>
+        <source>Startfolge der Solotänze liegt vor</source>
+        <translation>Starting order of the solo dances drawn</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze ist noch nicht gelost.</source>
+        <translation>The starting order of the solo dances has not been drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze passt nicht zum Starterfeld.</source>
+        <translation>The starting order of the solo dances does not match the field.</translation>
+    </message>
+    <message>
+        <source>Die Solotänze lassen sich nur ändern, bevor in der Runde etwas erfasst ist.</source>
+        <translation>The solo dances can only be changed before anything has been entered in the round.</translation>
+    </message>
+    <message>
+        <source>%1: Startfolge der Solotänze von Hand festgelegt.</source>
+        <translation>%1: Starting order of the solo dances set by hand.</translation>
+    </message>
+    <message>
+        <source>%1 (solo)</source>
+        <translation>%1 (solo)</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8097,6 +8121,14 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>„%1“ ist mit einem der übernommenen Turniere kombiniert.</source>
         <translation>“%1” is combined with one of the applied competitions.</translation>
+    </message>
+    <message>
+        <source>In diesem Tanz tanzen alle Paare gemeinsam. Eine Startfolge haben nur die Solotänze.</source>
+        <translation>All couples dance together in this dance. Only the solo dances have a starting order.</translation>
+    </message>
+    <message>
+        <source>Startfolge im Solo</source>
+        <translation>Solo starting order</translation>
     </message>
 </context>
 <context>
@@ -10424,6 +10456,38 @@ Really replace it?</translation>
     <message>
         <source>Storniert wird: %1.</source>
         <translation>To be cancelled: %1.</translation>
+    </message>
+    <message>
+        <source>Startfolge der Solotänze</source>
+        <translation>Starting order of the solo dances</translation>
+    </message>
+    <message>
+        <source>Welche Tänze werden im Finale solo getanzt? Die übrigen tanzen alle gemeinsam. Üblich sind: %1.</source>
+        <translation>Which dances are danced solo in the final? The others are danced by all couples together. Usual: %1.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge der Solotänze ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The starting order of the solo dances has already been set. It is discarded and must be drawn again; sheets and lists already printed become invalid.
+
+Really change the solo dances?</translation>
+    </message>
+    <message>
+        <source>Ändern</source>
+        <translation>Change</translation>
+    </message>
+    <message>
+        <source>Welche Tänze im Finale solo getanzt werden; bei absoluter Wertung gibt es dafür je Komponente einen Wert</source>
+        <translation>Which dances are danced solo in the final; with absolute judging these receive one mark per component</translation>
+    </message>
+    <message>
+        <source>Startfolge jedes Solotanzes von Hand eintragen oder ändern</source>
+        <translation>Enter or change the starting order of each solo dance by hand</translation>
+    </message>
+    <message>
+        <source>Tänze der Runde, Startfolge der Solotänze</source>
+        <translation>Dances of the round, starting order of the solo dances</translation>
     </message>
 </context>
 <context>
@@ -18027,29 +18091,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
-    <name>tz::OmtSenke</name>
-    <message>
-        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
-        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
-    </message>
-    <message>
-        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
-        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden</source>
-        <translation>receiver connected</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
-        <translation>receiver connected but not requesting video</translation>
-    </message>
-    <message>
-        <source>kein Empfänger</source>
-        <translation>no receiver</translation>
-    </message>
-</context>
-<context>
     <name>tz::NetzAnbindung</name>
     <message>
         <source>Turnier %1</source>
@@ -19327,6 +19368,29 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV.</source>
         <translation>Compares licences, name and club of every person with a DTV ID with the ESV list of licence holders.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::OmtSenke</name>
+    <message>
+        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
+        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
+    </message>
+    <message>
+        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
+        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden</source>
+        <translation>receiver connected</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
+        <translation>receiver connected but not requesting video</translation>
+    </message>
+    <message>
+        <source>kein Empfänger</source>
+        <translation>no receiver</translation>
     </message>
 </context>
 <context>
@@ -20619,6 +20683,10 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>Ergebnis der Runde</source>
         <translation>Result of the round</translation>
+    </message>
+    <message>
+        <source>alle</source>
+        <translation>all</translation>
     </message>
 </context>
 <context>

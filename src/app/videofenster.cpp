@@ -18,6 +18,7 @@
 #include "kern/formation.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -1404,7 +1405,7 @@ void VideoSteuerung::fuelleAbhaengige()
 
     // Gruppen der Auslosung.
     int gruppen = 1;
-    if (r)
+    if (r && !hatSolotaenze(*t, *r)) // Finale mit Solotänzen: eine Liste je Tanz
         for (const auto &g : r->auslosung.gruppen)
             gruppen = std::max(gruppen, static_cast<int>(g.size()));
     m_gruppe->setRange(1, gruppen);
