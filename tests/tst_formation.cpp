@@ -6,6 +6,7 @@
 // Rules Teil F) mit absoluter Wertung, geprüft an veröffentlichten Wertungen.
 #include "daten/speicher.h"
 #include "kern/ajs.h"
+#include "kern/auslosung.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/punktzettel.h"
@@ -227,6 +228,66 @@ private slots:
         schrittZurueck(t);
         QCOMPARE(t.ablauf.runde, 0);
         QCOMPARE(t.ablauf.schritt, Ablaufschritt::Qualifikation);
+    }
+
+    // Hobbyliga: 10 Formationen, 5 Wertungsrichter, wie am 11.06.2023 getanzt (4, 4 und 4 Kreuze an
+    // der Grenze, 6 weiter). Die Fassung 2026 galt bis 31.12.2026 und kannte bis Revision 2 keine Formation.
+    void breitensport_data()
+    {
+        QTest::addColumn<QString>("fassung");
+        QTest::newRow("2026") << QStringLiteral("2026");
+        QTest::newRow("2027") << QStringLiteral("2027");
+    }
+    void breitensport()
+    {
+        QFETCH(QString, fassung);
+        const Regelwerk &rw = tso(fassung.toStdString());
+        Turnier t = turnier(10, 5, "BSW");
+        t.startklasse = "BSW";
+        const Ablaufbezug b = ablaufDesTurniers(t, rw);
+        QVERIFY2(b.ausfuehrbar() && !b.implizit, b.sperrgruende.empty() ? "" : b.sperrgruende.front().c_str());
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        QVERIFY(t.runden[0].einzelvortrag);
+        QVERIFY(t.runden[0].wrGruppen.empty()); // ungerade Zahl, keine Teilung
+        QCOMPARE(t.runden[0].zuQualifizieren, 7);
+        QCOMPARE(umgekehrteStartfolge(t, 0), std::vector<int>{});
+        const std::vector<int> folge{1, 4, 5, 6, 9, 3, 7, 2, 8, 10};
+        QVERIFY(!setzeStartfolge(t, 0, {1, 4, 5}, "x") && !hatAuslosung(t.runden[0])); // unvollständig
+        QVERIFY(!setzeStartfolge(t, 0, {1, 4, 5, 6, 9, 3, 7, 2, 8, 8}, "x"));
+        QVERIFY(setzeStartfolge(t, 0, folge, "2026-12-29T08:20:00"));
+        QCOMPARE(startfolge(t, t.runden[0]), folge);
+        QCOMPARE(t.runden[0].auslosung.herkunft, Losherkunft::VonHand);
+        QCOMPARE(wrGruppenHindernis(t, t.runden[0]), std::string());
+
+        kreuze(t.runden[0], {5, 4, 1, 0, 5, 2, 5, 1, 4, 4});
+        QCOMPARE(zahlMitMehrheit(schnittanalyse(t, 0, rw)), 6);
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(t.runden.size(), std::size_t(3));
+        QCOMPARE(rundenName(t, 1), std::string("Kleines Finale"));
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 4, 6, 8}));
+        QCOMPARE(t.runden[2].startnummern, (std::vector<int>{1, 2, 5, 7, 9, 10}));
+        // Beide Finals kehren die Vorrunde um, das Große nicht das Kleine.
+        QCOMPARE(umgekehrteStartfolge(t, 1), (std::vector<int>{8, 3, 6, 4}));
+        QCOMPARE(umgekehrteStartfolge(t, 2), (std::vector<int>{10, 2, 7, 9, 5, 1}));
+        QVERIFY(setzeStartfolge(t, 2, umgekehrteStartfolge(t, 2), "x"));
+    }
+
+    // Regelwerk ohne Formation (eigene Fassung, alter eingebetteter Stand): Ablauf wie für Paare,
+    // aber nie in Gruppen.
+    void ohneAblaufTrotzdemStartfolge()
+    {
+        Regelwerk rw = tso("2026");
+        rw.ablaeufe = {};
+        Turnier t = turnier(10, 5, "LT");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        QVERIFY(ablaufDesTurniers(t, rw).implizit && t.runden[0].einzelvortrag);
+        loseStartfolge(t, 0, 7, "x");
+        QCOMPARE(startfolge(t, t.runden[0]).size(), std::size_t(10));
+        t.runden.clear();
+        t.taenze = {"Samba"};
+        QVERIFY(legeErsteRundeAn(t, true, rw, &f) && !t.runden[0].einzelvortrag);
     }
 
     // Zu wenige mit Mehrheit: aufgefüllt bis zur Hälfte (G I 15.3.1), kein Schnitt durch Gleichstand.

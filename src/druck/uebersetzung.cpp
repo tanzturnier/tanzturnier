@@ -235,6 +235,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Majorität bei", "Majority at"},
         {"Wertungen der %1", "Marks of the %1"},
         {"Rundenauslosung für die %1", "Heats for the %1"},
+        {"Startfolge: %1", "Starting order: %1"},
         {"Qualifizierte Paare für die %1", "Couples qualified for the %1"},
         {"Ausgeschiedene Paare der %1", "Couples eliminated in the %1"},
         {"Namen der Wertungsrichter", "Names of adjudicators"},

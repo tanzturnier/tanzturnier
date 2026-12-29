@@ -517,6 +517,47 @@ void loseStartfolge(Turnier &t, int ri, std::uint64_t startwert, const std::stri
     r.auslosung.zeitpunkt = zeitpunkt;
 }
 
+bool istVortragswettbewerb(const Turnier &t) { return t.taenze.size() == 1 && t.taenze.front() == "Vortrag"; }
+
+bool setzeStartfolge(Turnier &t, int ri, const std::vector<int> &folge, const std::string &zeitpunkt)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return false;
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    std::vector<std::vector<int>> einteilung;
+    for (int nr : folge)
+        einteilung.push_back({nr});
+    const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
+    const Auslosung a = baueAuslosung({einteilung}, taenze, true);
+    if (!pruefeAuslosung(a, antretendePaare(r), taenze).empty())
+        return false;
+    r.auslosung.gruppen = a;
+    r.auslosung.herkunft = Losherkunft::VonHand;
+    r.auslosung.jeTanz = false;
+    r.auslosung.startwert = 0;
+    r.auslosung.zeitpunkt = zeitpunkt;
+    return true;
+}
+
+std::vector<int> umgekehrteStartfolge(const Turnier &t, int ri)
+{
+    if (ri < 1 || ri >= static_cast<int>(t.runden.size()))
+        return {};
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    // Kleines und Großes Finale kommen beide aus der Vorrunde, nicht auseinander.
+    const int aus = r.feldAus.runde >= 0 && r.feldAus.runde < ri ? r.feldAus.runde : ri - 1;
+    std::vector<int> folge = startfolge(t, t.runden[static_cast<std::size_t>(aus)]);
+    if (folge.empty())
+        return {};
+    std::reverse(folge.begin(), folge.end());
+    const std::vector<int> feld = antretendePaare(r);
+    std::erase_if(folge, [&](int nr) { return std::find(feld.begin(), feld.end(), nr) == feld.end(); });
+    for (int nr : feld) // wer dort nicht getanzt hat, zuletzt
+        if (std::find(folge.begin(), folge.end(), nr) == folge.end())
+            folge.push_back(nr);
+    return folge;
+}
+
 std::vector<int> startfolge(const Turnier &t, const Runde &r)
 {
     std::vector<int> l;

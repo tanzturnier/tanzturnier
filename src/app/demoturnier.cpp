@@ -224,7 +224,7 @@ Bau baueStammdaten(const QDate &tag, Demoturniere &ids)
     v.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
     v.titel = "Test: Demo-Turniertag";
     v.datumVon = v.datumBis = tag.toString(Qt::ISODate).toStdString();
-    // Formation und kombinierte Turniere gibt es erst in der TSO 2027, die absolute
+    // Kombinierte Turniere und Solo-Formationen gibt es erst in der TSO 2027, die absolute
     // Wertung in den WDSF-Regeln 2027: die Fassungen sind hier fest, nicht aus dem Datum.
     v.regelwerk.tso = "2027";
     v.regelwerk.wdsf = "2027";

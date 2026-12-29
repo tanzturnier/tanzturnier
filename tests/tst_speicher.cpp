@@ -1126,7 +1126,7 @@ private slots:
         QVERIFY2(f.contains("Zeile 3"), qPrintable(f));
         // Unbekanntes Zusatzfeld: nur Warnung.
         // (Schema 1; Schema 2 lehnt unbekannte Felder ab, siehe tst_regelwerkschema2.)
-        o = QJsonDocument::fromJson(dateiInhalt(QStringLiteral(TZ_REGELWERK_2026_PFAD))).object();
+        o = QJsonDocument::fromJson(dateiInhalt(QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1/dtv-tso-2026.json"))).object();
         o["zusatz"] = 1;
         QStringList w;
         QVERIFY(ladeRegelwerk(QJsonDocument(o).toJson(), r, &f, &w));

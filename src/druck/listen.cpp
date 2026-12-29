@@ -2173,7 +2173,9 @@ QString rundenTitel(const Veranstaltung &v, const Druckauftrag &a)
     switch (a.liste) {
     case Liste::Wertungen: muster = tx("Wertungen der %1"); break;
     case Liste::AuslosungGruppen:
-    case Liste::AuslosungPaare: muster = tx("Rundenauslosung für die %1"); break;
+    case Liste::AuslosungPaare:
+        muster = t->runden[static_cast<std::size_t>(ri)].einzelvortrag ? tx("Startfolge: %1") : tx("Rundenauslosung für die %1");
+        break;
     case Liste::AusgeschiedenePaare: muster = tx("Ausgeschiedene Paare der %1"); break;
     case Liste::QualifiziertePaare:
         muster = tx("Qualifizierte Paare für die %1");

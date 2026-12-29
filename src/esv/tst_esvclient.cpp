@@ -640,6 +640,9 @@ private slots:
         QVERIFY(esvTurnierUebernehmbar(t));
         QCOMPARE(esvTurnierKurz(t), QStringLiteral("Formation Hauptgruppe 1. Bundesliga Latein"));
         QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), QStringLiteral("Formation"));
+        QCOMPARE(esvTurnierformIntern(t), QStringLiteral("LT1"));
+        t.startklasseLiga = QStringLiteral("BSW"); // Hobbyliga: eigener Ablauf
+        QCOMPARE(esvTurnierformIntern(t), QStringLiteral("BSW"));
         for (const char *art : {"FormationJMC", "SmallGroup", "Solo", "SoloMaennlich", "SoloWeiblich", "Duo"}) {
             t.wettbewerbsart = QLatin1String(art);
             t.turnierart = QStringLiteral("JMC");

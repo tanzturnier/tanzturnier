@@ -70,7 +70,9 @@ Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwisc
 
 Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich seit dem Auslosen etwas geändert, zum Beispiel durch ein nachgemeldetes Paar. Klicken Sie auf „Neu auslosen …“. Schon gedruckte Listen und Zettel sind danach ungültig: einsammeln, über „Drucken …“ neu drucken und verteilen. Wurde anderswo gelost, geben Sie das Ergebnis über „Sonderfall …“ und „Auslosung eingeben …“ ein.
 
-In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen: Dort wird die Startfolge gelost. Wurde sie von Hand gezogen, etwa bei Formationen, klicken Sie nicht auf „Auslosen“, sondern tragen sie über „Sonderfall …“ und „Auslosung eingeben …“ ein: je Zeile eine Startnummer, in der gezogenen Reihenfolge.
+In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen.
+
+Formationen und andere Vorträge tanzen immer einzeln, nie in Gruppen. Deshalb legen Sie in jeder Runde nur fest, wer wann auftritt. „Auslosen“ lost die Startfolge. Wurde sie von Hand gezogen, klicken Sie auf „Startfolge festlegen …“ und ziehen die Startnummern in die richtige Reihenfolge. Dort sortieren Sie auch aufsteigend oder absteigend, und ab der zweiten Runde lässt sich die vorige Runde umkehren. Die Erfassung und die Zettel folgen danach dieser Reihenfolge.
 
 Steht bei den Hinweisen „Frühestens ab … Uhr“, läuft noch die vorgeschriebene Pause seit der letzten Runde. Der Hinweis sperrt nichts.
 

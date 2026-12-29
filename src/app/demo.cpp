@@ -3992,6 +3992,183 @@ void soloTestlauf(const Veranstaltung &vorlage, const QString &bildPfad)
     }
 }
 
+// Breitensportturnier für Formationen (10 Teams, 5 Wertungsrichter) im Turnierfenster: nie Gruppen,
+// Startfolge per Los, von Hand oder umgekehrt zur vorigen Runde, bis zum Abschluss der Finals.
+void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
+{
+    Veranstaltung v = demoVeranstaltung();
+    v.titel = "Test: Formationen";
+    v.turniere.resize(1);
+    v.starter.clear();
+    v.wertungsrichter.clear();
+    v.regelwerk = {};
+    v.regelwerk.tso = "2026";
+    Turnier &x = v.turniere.front();
+    x.titel = "BSW Hauptgruppe Latein";
+    x.wettbewerbsart = "Formation";
+    x.turnierform = "BSW";
+    x.startgruppe = "Hauptgruppe";
+    x.startklasse = "BSW";
+    x.turnierart = "Latein";
+    x.taenze = {"Vortrag"};
+    x.meldungen.clear();
+    x.runden.clear();
+    x.ablauf = {};
+    x.wertungsrichterIds.clear();
+    for (int i = 1; i <= 5; ++i) {
+        Wertungsrichter r;
+        r.id = i;
+        r.kennung = std::string(1, static_cast<char>('A' + i - 1));
+        r.name = "Wertung " + r.kennung;
+        v.wertungsrichter.push_back(r);
+        x.wertungsrichterIds.push_back(i);
+    }
+    legeTeststarterAn(v, 0, 10, StarterArt::Team);
+    f.setzeVeranstaltung(v);
+    TurnierFenster *tf = f.oeffneTurnierfenster(0);
+    AblaufSeite *a = tf->ablauf();
+    QStringList meldungen;
+    bool ja = true;
+    int fragen = 0;
+    a->setzeRueckfrage([&](const QString &, const QString &) { ++fragen; return ja; });
+    a->setzeMeldung([&](const QString &, const QString &m) { meldungen << m; });
+    a->setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+    a->setzeStartwert(3);
+    const Turnier &t = f.veranstaltung().turniere.front();
+    const auto bild = [&](QWidget &w, const QString &name) {
+        if (bildPfad.isEmpty())
+            return;
+        warte();
+        pruefe(w.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-startfolge-%1.png").arg(name))),
+               QStringLiteral("Bildschirmfoto Startfolge %1").arg(name));
+    };
+    const auto bis = [&](Ablaufschritt ziel) { // Weiter, bis der Schritt erreicht ist
+        for (int i = 0; i < 6 && t.ablauf.schritt != ziel; ++i) {
+            if (t.ablauf.schritt == Ablaufschritt::Checkin)
+                a->alleAnwesend();
+            if (t.ablauf.schritt == Ablaufschritt::Wertung)
+                a->fuelleZufaellig();
+            if (!a->weiter())
+                return false;
+        }
+        return t.ablauf.schritt == ziel;
+    };
+    const auto aktuell = [&]() -> const Runde & { return t.runden[static_cast<std::size_t>(t.ablauf.runde)]; };
+    if (!bis(Ablaufschritt::Rundenermittlung)) {
+        pruefe(false, QStringLiteral("Startfolge: Turnier bis zur Rundenermittlung geführt: %1 %2")
+                          .arg(a->statusZeile()->toolTip(), meldungen.join(u' ')));
+        return;
+    }
+    warte();
+    pruefe(aktuell().einzelvortrag && !a->gruppenFeld()->isVisibleTo(tf) && !a->externAktion()->isVisible()
+               && a->folgeKnopf()->isVisibleTo(tf) && a->losKnopf()->isVisibleTo(tf),
+           QStringLiteral("Startfolge: Formation ohne Gruppen, „Auslosen“ und „Startfolge festlegen …“ direkt im Schritt"));
+    QStringList listen;
+    for (const auto &u : a->unterlagen())
+        listen << u.name;
+    pruefe(listen.contains(QStringLiteral("Startfolge")) && !listen.join(u' ').contains(QStringLiteral("Gruppen")),
+           QStringLiteral("Startfolge: eine Liste zum Drucken, keine nach Gruppen (%1)").arg(listen.join(QStringLiteral(", "))));
+    pruefe(!a->weiter() && t.ablauf.schritt == Ablaufschritt::Rundenermittlung,
+           QStringLiteral("Startfolge: ohne Startfolge geht es nicht weiter"));
+    bild(*tf, QStringLiteral("offen"));
+
+    const auto alterErsatz = druckoptionenAbfangen();
+    int dialoge = 0;
+    bool umgekehrtFrei = true;
+    std::vector<int> soll;
+    std::function<void(QDialog &, QListWidget &)> tun;
+    druckoptionenAbfangen() = [&](QDialog &d) {
+        auto *liste = d.findChild<QListWidget *>(QStringLiteral("startfolge"));
+        auto *um = d.findChild<QPushButton *>(QStringLiteral("umgekehrt"));
+        if (!liste || !um)
+            return false;
+        ++dialoge;
+        umgekehrtFrei = um->isEnabled();
+        tun(d, *liste);
+        soll.clear();
+        for (int i = 0; i < liste->count(); ++i)
+            soll.push_back(liste->item(i)->data(Qt::UserRole).toInt());
+        return true;
+    };
+    const auto druecke = [](QDialog &d, const QString &text) {
+        for (QPushButton *b : d.findChildren<QPushButton *>())
+            if (b->text() == text)
+                b->click();
+    };
+    std::vector<int> nummern = aktuell().startnummern;
+    std::sort(nummern.begin(), nummern.end());
+    tun = [&](QDialog &d, QListWidget &liste) {
+        druecke(d, QStringLiteral("Absteigend"));
+        liste.setCurrentRow(0);
+        druecke(d, QStringLiteral("Später"));
+        if (!bildPfad.isEmpty()) {
+            d.show();
+            bild(d, QStringLiteral("dialog"));
+            d.hide();
+        }
+    };
+    a->folgeKnopf()->click();
+    std::vector<int> erwartet(nummern.rbegin(), nummern.rend());
+    std::swap(erwartet[0], erwartet[1]);
+    pruefe(dialoge == 1 && !umgekehrtFrei && soll == erwartet && startfolge(t, aktuell()) == erwartet
+               && aktuell().auslosung.herkunft == Losherkunft::VonHand
+               && t.ablauf.vermerke.back().text.find("Startfolge von Hand") != std::string::npos,
+           QStringLiteral("Startfolge: absteigend, erste nach hinten verschoben, übernommen und vermerkt"));
+    warte();
+    bild(*tf, QStringLiteral("festgelegt"));
+    // Neu festlegen fragt vorher; „Nein“ lässt die alte stehen.
+    ja = false;
+    fragen = 0;
+    tun = [&](QDialog &d, QListWidget &) { druecke(d, QStringLiteral("Aufsteigend")); };
+    a->folgeKnopf()->click();
+    pruefe(fragen == 1 && startfolge(t, aktuell()) == erwartet, QStringLiteral("Startfolge: Ersetzen nur nach Rückfrage"));
+    ja = true;
+    pruefe(a->lose(1) && startfolge(t, aktuell()).size() == 10 && aktuell().auslosung.herkunft != Losherkunft::VonHand,
+           QStringLiteral("Startfolge: der Rechner lost sie neu"));
+    const std::vector<int> vorrunde = startfolge(t, aktuell());
+
+    const bool wertung = a->weiter() && t.ablauf.schritt == Ablaufschritt::Wertung;
+    std::vector<int> zeilen;
+    for (int nr : vorrunde)
+        zeilen.push_back(static_cast<int>(std::find(aktuell().startnummern.begin(), aktuell().startnummern.end(), nr)
+                                          - aktuell().startnummern.begin()));
+    bool sichtfolge = a->zettel()->rowCount() == 10;
+    for (std::size_t i = 0; i < zeilen.size() && sichtfolge; ++i)
+        sichtfolge = a->zettel()->visualRow(zeilen[i]) == static_cast<int>(i);
+    pruefe(wertung && sichtfolge, QStringLiteral("Startfolge: der Wertungszettel steht in der Reihenfolge der Auftritte"));
+    bild(*tf, QStringLiteral("wertung"));
+
+    if (!bis(Ablaufschritt::Qualifikation)) {
+        pruefe(false, QStringLiteral("Startfolge: Vorrunde gewertet: %1 %2").arg(a->statusZeile()->toolTip(), meldungen.join(u' ')));
+        druckoptionenAbfangen() = alterErsatz;
+        return;
+    }
+    bild(*tf, QStringLiteral("qualifikation"));
+    bool finals = true;
+    int weitere = 0;
+    for (int i = 0; i < 4 && finals; ++i) {
+        const int vorher = t.ablauf.runde;
+        if (t.ablauf.schritt != Ablaufschritt::Rundenermittlung && !bis(Ablaufschritt::Rundenermittlung))
+            break;
+        if (t.ablauf.runde == vorher && i > 0)
+            break;
+        ++weitere;
+        const std::vector<int> um = umgekehrteStartfolge(t, t.ablauf.runde);
+        tun = [&](QDialog &d, QListWidget &) { druecke(d, QStringLiteral("Umgekehrt zur vorigen Runde")); };
+        a->folgeKnopf()->click();
+        finals = aktuell().einzelvortrag && umgekehrtFrei && um.size() == aktuell().startnummern.size() && soll == um
+                 && startfolge(t, aktuell()) == um;
+        bild(*tf, QStringLiteral("runde%1").arg(t.ablauf.runde + 1));
+        finals = finals && a->weiter() && t.ablauf.schritt == Ablaufschritt::Wertung;
+    }
+    pruefe(finals && weitere >= 1, QStringLiteral("Startfolge: %1 Folgerunden umgekehrt zur vorigen Runde (%2)")
+                                       .arg(weitere).arg(meldungen.join(u' ')));
+    pruefe(t.ablauf.runde + 1 == static_cast<int>(t.runden.size()) && istPlatzierungsrunde(t.runden.back())
+               && a->statusZeile()->toolTip().indexOf(QStringLiteral("Gruppe")) < 0,
+           QStringLiteral("Startfolge: Formationsturnier bis zum letzten Finale geführt"));
+    druckoptionenAbfangen() = alterErsatz;
+}
+
 // Formations-WM im Testmodus: geführt vom Check-in bis zum Finale, absolute Wertung in jeder
 // Runde. Gleichstände an der Grenze ändern die Feldgröße (bei 8 Formationen in 2 %, bei 13 in
 // 7 % der Läufe); geprüft wird deshalb jedes Feld gegen die Punkte, nicht gegen feste Zahlen.
@@ -4781,6 +4958,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         ablaufTest(f, 14, bildPfad);
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("startfolge")) { // nur ein Formationsturnier
+        startfolgeTest(f, bildPfad);
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("turniertag")) { // nur der Demo-Turniertag
         const QFileInfo ziel(bildPfad);
         demoturniertagTest(f, bildPfad.isEmpty() ? std::function<QString(const QString &)>() : [ziel](const QString &name) {
@@ -4799,6 +4980,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     digiTest(f, bildPfad);
     ablaufTest(f, 7, bildPfad);
     ablaufTest(f, 14, bildPfad);
+    startfolgeTest(f, bildPfad);
     erfassungTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     {
         // B5: neue Kürzel stehen in der festen Liste im Menü „Hilfe → Tastenkürzel …“.

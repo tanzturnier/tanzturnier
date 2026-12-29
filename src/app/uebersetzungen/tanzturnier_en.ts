@@ -6051,6 +6051,10 @@ Chairperson’s password:</translation>
         <source>Offen: %1.</source>
         <translation>Open: %1.</translation>
     </message>
+    <message>
+        <source>%1: Startfolge von Hand festgelegt.</source>
+        <translation>%1: Starting order set by hand.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -9850,10 +9854,6 @@ Show and print it now?</translation>
         <translation>Completed · upload the ESV file and sign it in the ESV</translation>
     </message>
     <message>
-        <source>Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder unter „Sonderfall …“ eingeben.</source>
-        <translation>The starting order no longer matches the starting field – please draw again or enter it under “Special case …”.</translation>
-    </message>
-    <message>
         <source>Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben.</source>
         <translation>No longer matches the starting field – please draw again or enter it under “Special case …”.</translation>
     </message>
@@ -10312,6 +10312,46 @@ Continue anyway?</translation>
     <message>
         <source>%1 von %2</source>
         <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>Startfolge festlegen …</source>
+        <translation>Set starting order …</translation>
+    </message>
+    <message>
+        <source>Von Hand gezogene Startfolge eintragen, nach Startnummern sortieren oder die vorige Runde umkehren</source>
+        <translation>Enter a starting order drawn by hand, sort by start number or reverse the previous round</translation>
+    </message>
+    <message>
+        <source>Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen.</source>
+        <translation>The starting order no longer matches the field – please redraw or set it again.</translation>
+    </message>
+    <message>
+        <source>Startfolge festlegen</source>
+        <translation>Set starting order</translation>
+    </message>
+    <message>
+        <source>Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ersetzen?</source>
+        <translation>This round already has a starting order. It will be replaced; sheets and lists already printed become invalid.
+
+Really replace it?</translation>
+    </message>
+    <message>
+        <source>Startnummern in die gewünschte Reihenfolge ziehen oder mit den Knöpfen verschieben:</source>
+        <translation>Drag the start numbers into the desired order or move them with the buttons:</translation>
+    </message>
+    <message>
+        <source>Aufsteigend</source>
+        <translation>Ascending</translation>
+    </message>
+    <message>
+        <source>Absteigend</source>
+        <translation>Descending</translation>
+    </message>
+    <message>
+        <source>Umgekehrt zur vorigen Runde</source>
+        <translation>Reverse of previous round</translation>
     </message>
 </context>
 <context>

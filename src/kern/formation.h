@@ -101,6 +101,14 @@ Punkteschnittwahl punkteschnittWahl(const Turnier &t, int rundenIndex, int anzah
 // Runde::folgeNachNummer: nicht gelost, sondern nach Startnummern, in der ersten
 // Runde aufsteigend, danach abwechselnd ab- und aufsteigend (I 17.2, 60.4.1).
 void loseStartfolge(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
+// Wird statt einzelner Tänze ein Vortrag gezeigt (Formation, JMC …)?
+bool istVortragswettbewerb(const Turnier &t);
+// Startfolge ohne Losung durch das Programm: von Hand gezogen, sortiert oder aus der
+// vorigen Runde. false, wenn `folge` nicht jede antretende Startnummer genau einmal nennt.
+bool setzeStartfolge(Turnier &t, int rundenIndex, const std::vector<int> &folge, const std::string &zeitpunkt);
+// Startfolge der Runde, aus der das Feld kommt, rückwärts; nur die Antretenden dieser Runde.
+// Leer in der ersten Runde und wenn dort keine Startfolge vorliegt.
+std::vector<int> umgekehrteStartfolge(const Turnier &t, int rundenIndex);
 // Startnummern in Startfolge (leer ohne passende Auslosung).
 std::vector<int> startfolge(const Turnier &t, const Runde &r);
 // Verteilt das Wertungsgericht der Runde gleichmäßig auf ihre WR-Gruppen, bei

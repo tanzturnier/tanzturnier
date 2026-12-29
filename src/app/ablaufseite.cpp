@@ -934,6 +934,12 @@ QWidget *AblaufSeite::baueRundenermittlung()
     lz->addWidget(m_gruppen);
     lz->addWidget(m_losart);
     lz->addWidget(m_losen);
+    // Nur Vortragswettbewerbe: von Hand gezogen, sortiert oder umgekehrt zur vorigen Runde.
+    m_folge = knopf(tr("Startfolge festlegen …"), los);
+    m_folge->setObjectName(QStringLiteral("startfolgeFestlegen"));
+    m_folge->setToolTip(tr("Von Hand gezogene Startfolge eintragen, nach Startnummern sortieren oder die vorige Runde umkehren"));
+    connect(m_folge, &QPushButton::clicked, this, &AblaufSeite::startfolgeDialog);
+    lz->addWidget(m_folge);
     // Nur Vortragswettbewerbe mit WR-Gruppen (Formation, TSO G I 18.1)
     m_wrGruppen = m_sonderMenue->addAction(tr("WR-Gruppen ändern …"));
     m_wrGruppen->setObjectName(QStringLiteral("wrGruppen"));
@@ -2367,7 +2373,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     // Auch im Check-in: dass zu wenige Paare kommen, zeigt sich erst dort.
     m_ausfall->setVisible(s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin);
     m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && verbandDesTurniers(*t) != Verband::WDSF);
-    m_extern->setVisible(ermittlung && (istAuswahlrunde(*r) || r->einzelvortrag));
+    m_extern->setVisible(ermittlung && istAuswahlrunde(*r) && !r->einzelvortrag); // Vorträge: „Startfolge festlegen …“
     m_wrGruppen->setVisible(ermittlung && !r->wrGruppen.empty());
     m_rueckzug->setVisible(ermittlung);
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0); // erst ab der zweiten Runde, nicht bei absoluter Wertung
@@ -2581,7 +2587,9 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     case Ablaufschritt::Rundenermittlung:
         add(tr("Rundenunterlagen (alles)"), kRundenpaket, ri); // eine Vorschau, ein Druck
-        if (r && (istAuswahlrunde(*r) || r->einzelvortrag)) { // sonst wird nicht gelost
+        if (r && r->einzelvortrag) { // eine Liste genügt: keine Gruppen, ein Vortrag
+            add(tr("Startfolge"), static_cast<int>(Liste::AuslosungGruppen), ri);
+        } else if (r && istAuswahlrunde(*r)) { // sonst wird nicht gelost
             liste(Liste::AuslosungGruppen, ri);
             liste(Liste::AuslosungPaare, ri);
         }
@@ -3340,6 +3348,23 @@ QString AblaufSeite::auslosungHtml(const Turnier &t, const Runde &r) const
     return grossesHtml(QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
 }
 
+// Startfolge als Liste: Folge, Startnummer, Name.
+QString AblaufSeite::startfolgeHtml(const Turnier &t, const std::vector<int> &folge) const
+{
+    const auto zelle = [](const QString &x, bool rechts) {
+        return QStringLiteral("<td%1 style='padding:2px 16px 2px 0'>%2</td>").arg(rechts ? QStringLiteral(" align='right'") : QString(), x);
+    };
+    QString zeilen;
+    for (std::size_t i = 0; i < folge.size(); ++i) {
+        const Starter *s = starterMitNummer(*m_k.v, t, folge[i]);
+        zeilen += QStringLiteral("<tr>")
+                  + zelle(QStringLiteral("<span style='color:%1'>%2.</span>").arg(htmlFarbe(Farbrolle::Gedaempft)).arg(i + 1), true)
+                  + zelle(QStringLiteral("<b>%1</b>").arg(folge[i]), true) + zelle(s ? paarName(*s).toHtmlEscaped() : QString(), false)
+                  + QStringLiteral("</tr>");
+    }
+    return grossesHtml(QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
+}
+
 void AblaufSeite::waehleSolotaenze()
 {
     const Turnier *t = turnier();
@@ -3457,6 +3482,7 @@ void AblaufSeite::fuelleRundenermittlung()
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
     m_losart->setCurrentIndex(static_cast<int>(losartDesTurniers(*t)));
     m_losen->setVisible(losbar);
+    m_folge->setVisible(vortrag);
     m_losen->setText(r->folgeNachNummer ? tr("Startfolge neu bilden") : gelost ? tr("Neu auslosen …") : tr("Auslosen"));
     m_losen->setToolTip(r->folgeNachNummer ? tr("Nach Startnummern: in der ersten Runde aufsteigend, danach abwechselnd ab- und aufsteigend (TSO I 17.2, I 60.4.1).") : QString());
     setzeHauptaktion(m_losen, losbar && !gelost); // der nächste Handgriff, solange „Weiter“ gesperrt ist
@@ -3471,8 +3497,8 @@ void AblaufSeite::fuelleRundenermittlung()
     if (vortrag) {
         const std::vector<int> folge = startfolge(*t, *r);
         los = !gelost         ? QString()
-              : folge.empty() ? fehlerText(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder unter „Sonderfall …“ eingeben."))
-                              : grossesHtml(nummernText(folge, QStringLiteral(", ")));
+              : folge.empty() ? fehlerText(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen."))
+                              : startfolgeHtml(*t, folge);
         QStringList gruppen;
         for (const Wrgruppe &g : r->wrGruppen) {
             QStringList wr;
@@ -3675,6 +3701,103 @@ bool AblaufSeite::lose(int gruppen)
     fuelleRundenermittlung();
     aktualisiereStatus();
     return true;
+}
+
+bool AblaufSeite::legeStartfolgeFest(const std::vector<int> &folge)
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || !r->einzelvortrag)
+        return false;
+    if (startfolge(*t, *r) == folge && !folge.empty())
+        return true; // nichts geändert: Herkunft und Zettel bleiben gültig
+    if (hatAuslosung(*r)
+        && !frage(tr("Startfolge festlegen"), tr("Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits "
+                                                 "gedruckte Zettel und Listen werden ungültig.\n\nWirklich ersetzen?"), tr("Ersetzen")))
+        return false;
+    const int ri = t->ablauf.runde;
+    if (!setzeStartfolge(*t, ri, folge, jetzt()))
+        return false;
+    // WR-Gruppen (TSO G I 18.1) sind eine eigene Losung; stehen sie schon, bleiben sie.
+    if (!wrGruppenHindernis(*t, *r).empty())
+        loseWrGruppen(*t, ri, m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch()));
+    vermerke(*t, jetzt(), "Auslosung", satz("%1: Startfolge von Hand festgelegt.", rundenName(*t, ri)));
+    geaendert();
+    fuelleRundenermittlung();
+    aktualisiereStatus();
+    return true;
+}
+
+void AblaufSeite::startfolgeDialog()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || !r->einzelvortrag)
+        return;
+    std::vector<int> nummern = antretendePaare(*r);
+    std::sort(nummern.begin(), nummern.end());
+    QDialog d(this);
+    d.setWindowTitle(tr("Startfolge festlegen"));
+    auto *l = new QVBoxLayout(&d);
+    auto *text = new QLabel(tr("Startnummern in die gewünschte Reihenfolge ziehen oder mit den Knöpfen verschieben:"), &d);
+    text->setWordWrap(true);
+    l->addWidget(text);
+    auto *liste = new QListWidget(&d);
+    liste->setObjectName(QStringLiteral("startfolge"));
+    liste->setDragDropMode(QAbstractItemView::InternalMove);
+    const auto fuelle = [&](const std::vector<int> &folge) {
+        liste->clear();
+        for (int nr : folge) {
+            const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+            auto *e = new QListWidgetItem(QStringLiteral("%1   %2").arg(nr).arg(s ? paarName(*s) : QString()), liste);
+            e->setData(Qt::UserRole, nr);
+        }
+        liste->setCurrentRow(0);
+    };
+    const std::vector<int> bisher = startfolge(*t, *r);
+    fuelle(bisher.empty() ? nummern : bisher);
+    const auto reihe = [&](std::initializer_list<QPushButton *> knoepfe) {
+        auto *z = new QHBoxLayout;
+        for (QPushButton *k : knoepfe)
+            z->addWidget(k);
+        z->addStretch();
+        return z;
+    };
+    auto *auf = knopf(tr("Aufsteigend"), &d), *ab = knopf(tr("Absteigend"), &d), *um = knopf(tr("Umgekehrt zur vorigen Runde"), &d);
+    const std::vector<int> umgekehrt = umgekehrteStartfolge(*t, t->ablauf.runde);
+    um->setObjectName(QStringLiteral("umgekehrt"));
+    um->setEnabled(!umgekehrt.empty());
+    connect(auf, &QPushButton::clicked, &d, [&] { fuelle(nummern); });
+    connect(ab, &QPushButton::clicked, &d, [&] { fuelle({nummern.rbegin(), nummern.rend()}); });
+    connect(um, &QPushButton::clicked, &d, [&] { fuelle(umgekehrt); });
+    l->addLayout(reihe({auf, ab, um}));
+    l->addWidget(liste, 1);
+    const auto schiebe = [liste](int weg) {
+        const int von = liste->currentRow(), nach = von + weg;
+        if (von < 0 || nach < 0 || nach >= liste->count())
+            return;
+        liste->insertItem(nach, liste->takeItem(von));
+        liste->setCurrentRow(nach);
+    };
+    auto *frueher = knopf(tr("Früher"), &d), *spaeter = knopf(tr("Später"), &d);
+    connect(frueher, &QPushButton::clicked, &d, [schiebe] { schiebe(-1); });
+    connect(spaeter, &QPushButton::clicked, &d, [schiebe] { schiebe(1); });
+    l->addLayout(reihe({frueher, spaeter}));
+    auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    b->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen"));
+    for (QPushButton *k : {auf, ab, um, frueher, spaeter})
+        k->setAutoDefault(false);
+    connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    l->addWidget(b);
+    d.resize(480, 520);
+    if (!fuehreAus(d))
+        return;
+    std::vector<int> folge;
+    for (int i = 0; i < liste->count(); ++i)
+        folge.push_back(liste->item(i)->data(Qt::UserRole).toInt());
+    if (legeStartfolgeFest(folge))
+        fokusNachSchritt();
 }
 
 QString AblaufSeite::wrName(int id) const

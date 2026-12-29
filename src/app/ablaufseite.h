@@ -165,6 +165,8 @@ public:
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
     void alleAnwesend();
     bool lose(int gruppen);
+    // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).
+    bool legeStartfolgeFest(const std::vector<int> &folge);
     void trageAusfallEin(const Rundenausfall &a);
     // Rückzug vor der Runde zurücknehmen (Rückfrage, Vermerk); false, wenn abgelehnt oder gesperrt.
     bool nimmRueckzugZurueckMitFrage(int startnummer);
@@ -262,6 +264,7 @@ public:
     QLabel *losText() const { return m_losText; }
     QSpinBox *gruppenFeld() const { return m_gruppen; }
     QPushButton *losKnopf() const { return m_losen; }
+    QPushButton *folgeKnopf() const { return m_folge; }
     QAction *externAktion() const { return m_extern; }
     // Rückzug vor der Runde; nachruecker 0 = niemand rückt nach.
     void zieheZurueck(int startnummer, bool entschuldigt, int nachruecker);
@@ -344,6 +347,7 @@ private:
     void fuelleCheckin();
     void fuelleRundenermittlung();
     QString auslosungHtml(const Turnier &t, const Runde &r) const;
+    QString startfolgeHtml(const Turnier &t, const std::vector<int> &folge) const;
     void waehleWertungsverfahren();
     // Erfassung ab dem Zettel des Wertungsrichters im Tanz; 0 = erster offener Zettel.
     bool ajsDialog(AjsDialogSeite seite, int wertungsrichterId = 0, int tanz = 0);
@@ -400,6 +404,7 @@ private:
     Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
+    void startfolgeDialog();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
     void nachmeldeDialog();
@@ -493,7 +498,7 @@ private:
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
-    QPushButton *m_losen, *m_rueckzugWeg, *m_nachrueckenWeg;
+    QPushButton *m_losen, *m_folge, *m_rueckzugWeg, *m_nachrueckenWeg;
     QAction *m_extern, *m_nachruecken, *m_rueckzug;
     QLabel *m_rueckzugListe;
     QAction *m_wrGruppen = nullptr;

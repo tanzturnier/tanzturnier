@@ -59,6 +59,7 @@ Empfehlungen (III):
 - **Keine** offene oder geschlossene Auswahl- oder Platzwertung (III.3.3).
 - Einzelwertungen und Platzierungen einzelner Paare sollen nicht öffentlich bekanntgegeben werden (III.3.3).
 - Die Regeln gelten sinngemäß auch für Formations-BSW (IV).
+  - In der Praxis werden Formations-BSW trotzdem mit Kreuzen und Plätzen gewertet (Hobbyliga-Turnier vom 11.06.2023). Die Turnierform `BSW` bildet das ab, siehe F-B1 in `formation.md`.
 - Bei Breitensportwettbewerben gibt es keine Punkte und keine Platzierungen (Verzahnung 4.1).
 - D-Paare dürfen von BSW nicht ausgeschlossen werden (Verzahnung 4.2).
 

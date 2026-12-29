@@ -14,7 +14,7 @@ target_compile_definitions(tst_skatingbuch PRIVATE TZ_TESTDATEN="${PROJECT_SOURC
 tz_test(tst_vorrunde kern Qt6::Core)
 tz_test(tst_stammdaten kern Qt6::Core)
 tz_test(tst_speicher daten)
-target_compile_definitions(tst_speicher PRIVATE
+target_compile_definitions(tst_speicher PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
     TZ_REGELWERK_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"
     TZ_REGELWERK_2026_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2026.json"
     TZ_AUFSTIEG_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-aufstieg.json")

@@ -366,6 +366,13 @@ Abgleich am 2026-12-27 mit der Synopse „Einführung RJS bei Formationen“ (SK
 
 Trainer und Musikthema stehen in den Stammdaten des Teams und erscheinen in der Videoausgabe. Trickbegrenzung (Revision 6): `trickbegrenzung` im Regelwerk nennt die Ligen (bis Regionalliga), Kern `src/kern/trickbegrenzung.h`. Sie steht neben der Lift-Disqualifikation (17.6), die weiter ein gewöhnlicher Ausfall ist; jede lässt sich für sich zurücknehmen.
 
+Seit 2026-12-29 führt auch `regelwerk/dtv-tso-2026.json` (Revision 3) den Ablauf der Formation Standard/Latein; vorher lief sie dort ohne Hinweis wie ein Paarturnier mit Gruppen. Dazu kommt in beiden Fassungen die Turnierform `BSW` (Breitensportwettbewerb, z. B. Hobbyliga). Formationen tanzen in jeder Runde einzeln, auch wenn ein Regelwerk keinen Ablauf für sie nennt (`istVortragswettbewerb`). Die Startfolge wird gelost, von Hand festgelegt oder gegenüber der vorigen Runde umgekehrt (`setzeStartfolge`, `umgekehrteStartfolge`); G I 15.2 verlangt für Turniere nach der TSO das Los in jeder Runde, eine von Hand gezogene Folge steht deshalb als Vermerk im Turnier.
+
+| Nr. | Annahme | Stelle |
+|---|---|---|
+| F-B1 | Der Breitensportwettbewerb läuft wie ein Ligaturnier (zwei Drittel Kreuze, Mehrheit, Kleines und Großes Finale, Majorität), aber mit 3, 5 oder 7 Wertungsrichtern in einer Gruppe. Gleichstände nach der Majorität werden geteilt. Vorbild ist ein Hobbyliga-Turnier vom 11.06.2023 mit 10 Teams und 5 Wertungsrichtern (Kreuzvorgabe 7, 6 im Großen Finale). | keine Regel |
+| F-B2 | Die TSO 2026 rechnet Formationen wie die TSO 2027, ohne Mindestanteil Deutscher und Trickbegrenzung. Grundlage ist der SK-Beschluss vom 21.10.2025, gültig ab 01.01.2026. Den Wortlaut der Ausgabe 2026 zeigt tso.turnierprotokoll.de nicht mehr; Paragrafen sind nach 2027 zitiert. | SK-07-2025 |
+
 ESV-Ergebnisdatei seit 2026-12-28 (`../schnittstelle-esv.md` 8.12). Die Solo-Formation lehnt das Programm dabei weiter ab: Die ESV nennt für sie keinen Schlüssel.
 
 ## 11. WDSF-Formation: Umsetzung, Belege und Annahmen (Stand 2026-12-24)

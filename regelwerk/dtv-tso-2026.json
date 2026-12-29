@@ -1,5 +1,5 @@
 {
- "schema": 1,
+ "schema": 2,
  "verband": "DTV",
  "fassung": "2026",
  "anzeigename": "TSO 2026",
@@ -7,10 +7,10 @@
  "gueltigBis": "2026-12-31",
  "quelle": "https://tso.turnierprotokoll.de/ (gelesen 2026-12-19)",
  "basiertAuf": "",
- "bezeichnung": "DTV Turnier- und Sportordnung, Fassung bis 31.12.2026 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination)",
- "stand": "2026-12-27",
- "revision": 2,
- "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Weitere Wettbewerbsarten (Solo, Synchro Duo, Formation, Mannschaft) sind noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2026 (bis 31.12.2026): Die hier erfassten Daten (Turnierformen, Wertungsrichterzahlen, Tänze, Startklassen) sind in beiden Fassungen gleich; die abweichenden Rechenregeln (Kreuzvorgabe ab 60 Paaren, Sternchen, Pause) stecken im Kern und fragen die Fassung ab. Revision 2 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert.",
+ "bezeichnung": "DTV Turnier- und Sportordnung, Fassung bis 31.12.2026 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination) und Formation",
+ "stand": "2026-12-29",
+ "revision": 3,
+ "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Weitere Wettbewerbsarten (Solo, Synchro Duo, Mannschaft) sind noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2026 (bis 31.12.2026): Die hier erfassten Daten (Turnierformen, Wertungsrichterzahlen, Tänze, Startklassen) sind in beiden Fassungen gleich; die abweichenden Rechenregeln (Kreuzvorgabe ab 60 Paaren, Sternchen, Pause) stecken im Kern und fragen die Fassung ab. Revision 2 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert. Revision 3 (2026-12-29): Schema 2 mit den Abläufen der Formation Standard/Latein, inhaltlich nach dem SK-Beschluss „Einführung RJS bei Formationen“ (gültig ab 01.01.2026); die Ziffern in den Fundstellen folgen der Fassung 2027, am Wortlaut 2026 sind sie nicht geprüft (Annahme F-B2 in docs/wettbewerbsarten/formation.md). Einzel rechnet unverändert.",
  "regeln": {
   "runden": {
    "tabelle": [
@@ -160,6 +160,10 @@
  "wettbewerbsarten": [
   {
    "name": "Einzel",
+   "ablauf": "implizit",
+   "teilnehmer": {
+    "art": "paar"
+   },
    "startgruppen": [
     "Kinder I",
     "Kinder II",
@@ -501,6 +505,690 @@
      ]
     }
    ]
+  },
+  {
+   "name": "Formation",
+   "startgruppen": ["Hauptgruppe"],
+   "startklassen": [
+    "1. Bundesliga",
+    "2. Bundesliga Nord",
+    "2. Bundesliga Süd",
+    "2. Bundesliga West",
+    "Regionalliga",
+    "Oberliga",
+    "Landesliga",
+    "BSW"
+   ],
+   "turnierarten": [{"name": "Standard", "taenze": ["Vortrag"]}, {"name": "Latein", "taenze": ["Vortrag"]}],
+   "turnierformen": [
+    {
+     "kuerzel": "LT",
+     "name": "Ligaturnier",
+     "wertungsrichterMin": 6,
+     "wertungsrichterSoll": 6,
+     "wertungsrichterZulaessig": [6],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "LT1",
+     "name": "Ligaturnier 1. Bundesliga",
+     "wertungsrichterMin": 8,
+     "wertungsrichterSoll": 8,
+     "wertungsrichterZulaessig": [8],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "AT",
+     "name": "Aufstiegsturnier",
+     "wertungsrichterMin": 6,
+     "wertungsrichterSoll": 6,
+     "wertungsrichterZulaessig": [6],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "AT1",
+     "name": "Aufstiegsturnier zur 1. Bundesliga",
+     "wertungsrichterMin": 8,
+     "wertungsrichterSoll": 8,
+     "wertungsrichterZulaessig": [8],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "DM",
+     "name": "Deutsche Meisterschaft",
+     "wertungsrichterMin": 10,
+     "wertungsrichterSoll": 10,
+     "wertungsrichterZulaessig": [10],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "EL",
+     "name": "Einladungsturnier",
+     "wertungsrichterMin": 6,
+     "wertungsrichterSoll": 6,
+     "wertungsrichterZulaessig": [6],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "BSW",
+     "name": "Breitensportwettbewerb (z. B. Hobbyliga)",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [3, 5, 7],
+     "wertungsrichterGenehmigungMoeglich": true
+    }
+   ],
+   "teilnehmer": {
+    "art": "gruppe", "einheit": "paar", "startendMin": 5, "startendMax": 8, "ersatzMax": 4
+   },
+   "bezeichnungen": {
+    "starter": "Formation",
+    "starterMehrzahl": "Formationen",
+    "starterEnglisch": "Formation",
+    "starterMehrzahlEnglisch": "Formations"
+   },
+   "ablaufJeForm": {
+    "LT": "formation-liga",
+    "LT1": "formation-liga",
+    "EL": "formation-liga",
+    "AT": "formation-aufstieg",
+    "AT1": "formation-aufstieg",
+    "DM": "formation-dm",
+    "BSW": "formation-bsw"
+   },
+   "fundstellen": ["TSO G I 2.1", "TSO G I 5.1.1", "TSO G I 10", "TSO D 8.1.9"],
+   "esv": {
+    "wettbewerbsart": "FormationStdLat",
+    "wertungstyp": {"auswahl": "FK", "platzierung": "FP"},
+    "stichrunde": "PSR"
+   }
+  }
+ ],
+ "bausteine": {
+  "erfordert": [
+   "folge-gelost-je-runde@1",
+   "geteilt-mittelwert@1",
+   "kreuzmehrheit@1",
+   "kreuzsumme@1",
+   "majoritaet@1",
+   "platz-nach-rangschluessel@1",
+   "stichrunde-skating@1",
+   "untere-wr@1"
+  ]
+ },
+ "wertungen": {
+  "formation-auswahl": {
+   "erfassung": "kreuze",
+   "einheit": "vortrag",
+   "auswertung": "kreuzsumme@1",
+   "rang": "hoeherBesser",
+   "bekanntgabe": "geschlossen",
+   "wrGruppen": {
+    "namen": ["untere", "obere"],
+    "gebiete": [["TQ", "MM"], ["TS", "CP"]],
+    "gleichGross": true,
+    "losung": "jeRunde"
+   },
+   "fundstellen": ["TSO G I 17.1", "TSO G I 18.1", "TSO G I 19.1"],
+   "kommentar": "Erfasst werden nur Kreuze; die Punkte je Wertungsgebiet (G I 17.5, D 12.2) bleiben beim Wertungsrichter (Annahme F-A1)."
+  },
+  "formation-platz": {
+   "erfassung": "plaetze",
+   "einheit": "vortrag",
+   "auswertung": "majoritaet@1",
+   "rang": "niedrigerBesser",
+   "bekanntgabe": "offen",
+   "sonderfaelle": ["lift", "ausfall"],
+   "wrGruppen": {
+    "namen": ["untere", "obere"],
+    "gebiete": [["TQ", "MM"], ["TS", "CP"]],
+    "gleichGross": true,
+    "losung": "jeRunde"
+   },
+   "gleichstand": [{"baustein": "untere-wr@1"}, {"baustein": "geteilt-mittelwert@1"}],
+   "fundstellen": ["TSO G I 17.2", "TSO G I 17.6", "TSO G I 19.2", "TSO G I 19.3"]
+  },
+  "formation-bsw-auswahl": {
+   "erfassung": "kreuze",
+   "einheit": "vortrag",
+   "auswertung": "kreuzsumme@1",
+   "rang": "hoeherBesser",
+   "bekanntgabe": "geschlossen",
+   "kommentar": "Breitensport: alle Wertungsrichter werten die ganze Formation (Annahme F-B1)."
+  },
+  "formation-bsw-platz": {
+   "erfassung": "plaetze",
+   "einheit": "vortrag",
+   "auswertung": "majoritaet@1",
+   "rang": "niedrigerBesser",
+   "bekanntgabe": "offen",
+   "sonderfaelle": ["ausfall"],
+   "gleichstand": [{"baustein": "geteilt-mittelwert@1"}],
+   "kommentar": "Breitensport: ohne Gruppen entscheiden keine unteren Wertungsrichter, gleiche Plätze werden geteilt (Annahme F-B1)."
+  }
+ },
+ "ablaeufe": {
+  "formation-liga": {
+   "start": [
+    {"wenn": {"starter": {"bis": 5}}, "ziele": [{"ziel": "grosses-finale", "feld": "alle"}]},
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-auswahl",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
+     "auswahl": {
+      "baustein": "kreuzmehrheit@1",
+      "parameter": {"mehrheit": "mehrAlsHaelfte", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme"},
+      "fundstellen": ["TSO G I 15.3.1", "TSO G I 15.3.2", "TSO G I 15.3.3", "TSO G I 15.3.4"]
+     },
+     "weiter": [
+      {
+       "wenn": {"ausgang": "entscheidung"},
+       "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]
+      },
+      {
+       "wenn": {"gewaehlt": {"bis": 7}, "uebrige": {"ab": 1}},
+       "ziele": [{"ziel": "grosses-finale", "feld": "gewaehlte"}, {"ziel": "kleines-finale", "feld": "uebrige"}]
+      },
+      {"wenn": {"gewaehlt": {"bis": 7}}, "ziele": [{"ziel": "grosses-finale", "feld": "gewaehlte"}]},
+      {
+       "sonst": true,
+       "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}],
+       "uebrige": {"baustein": "platz-nach-rangschluessel@1"}
+      }
+     ]
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "formation-auswahl",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
+     "auswahl": {
+      "baustein": "kreuzmehrheit@1",
+      "parameter": {"mehrheit": "mehrAlsHaelfte", "hoechstens": 6, "beiMehr": "kreuzsumme"},
+      "fundstellen": ["TSO G I 15.3.5"]
+     },
+     "weiter": [
+      {
+       "wenn": {"ausgang": "entscheidung"},
+       "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]
+      },
+      {
+       "sonst": true,
+       "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}],
+       "uebrige": {"baustein": "platz-nach-rangschluessel@1"}
+      }
+     ]
+    },
+    {
+     "id": "grosses-finale",
+     "name": "Großes Finale",
+     "typ": "platzierung",
+     "wertung": "formation-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    },
+    {
+     "id": "kleines-finale",
+     "name": "Kleines Finale",
+     "typ": "platzierung",
+     "wertung": "formation-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"anschliessendAn": "grosses-finale"},
+     "mindestStarter": 1
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "formation-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
+   "kommentar": "Ligaturnier und, mangels eigener Regel, Einladungsturnier (Annahme F-A9). Kreuzvorgabe zwei Drittel kaufmännisch gerundet (F-A3). Zu wenige mit Mehrheit: aufgefüllt nach Kreuzsumme (F-A4)."
+  },
+  "formation-bsw": {
+   "start": [
+    {"wenn": {"starter": {"bis": 5}}, "ziele": [{"ziel": "grosses-finale", "feld": "alle"}]},
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-bsw-auswahl",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
+     "auswahl": {
+      "baustein": "kreuzmehrheit@1",
+      "parameter": {"mehrheit": "mehrAlsHaelfte", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme"}
+     },
+     "weiter": [
+      {
+       "wenn": {"ausgang": "entscheidung"},
+       "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]
+      },
+      {
+       "wenn": {"gewaehlt": {"bis": 7}, "uebrige": {"ab": 1}},
+       "ziele": [{"ziel": "grosses-finale", "feld": "gewaehlte"}, {"ziel": "kleines-finale", "feld": "uebrige"}]
+      },
+      {"wenn": {"gewaehlt": {"bis": 7}}, "ziele": [{"ziel": "grosses-finale", "feld": "gewaehlte"}]},
+      {
+       "sonst": true,
+       "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}],
+       "uebrige": {"baustein": "platz-nach-rangschluessel@1"}
+      }
+     ]
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "formation-bsw-auswahl",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
+     "auswahl": {
+      "baustein": "kreuzmehrheit@1",
+      "parameter": {"mehrheit": "mehrAlsHaelfte", "hoechstens": 6, "beiMehr": "kreuzsumme"}
+     },
+     "weiter": [
+      {
+       "wenn": {"ausgang": "entscheidung"},
+       "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]
+      },
+      {
+       "sonst": true,
+       "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}],
+       "uebrige": {"baustein": "platz-nach-rangschluessel@1"}
+      }
+     ]
+    },
+    {
+     "id": "grosses-finale",
+     "name": "Großes Finale",
+     "typ": "platzierung",
+     "wertung": "formation-bsw-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    },
+    {
+     "id": "kleines-finale",
+     "name": "Kleines Finale",
+     "typ": "platzierung",
+     "wertung": "formation-bsw-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"anschliessendAn": "grosses-finale"},
+     "mindestStarter": 1
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "formation-bsw-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "kommentar": "Breitensportwettbewerb, etwa Hobbyliga: Rundenfolge und Kreuzvorgabe wie im Ligaturnier, aber ohne Wertungsrichter-Gruppen und damit auch mit ungerader Zahl. Nicht nach der TSO geregelt, Annahme F-B1."
+  },
+  "formation-dm": {
+   "start": [
+    {"wenn": {"starter": {"bis": 4}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
+    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]},
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-auswahl",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "fest", "fest": 6},
+     "auswahl": {
+      "baustein": "kreuzmehrheit@1",
+      "parameter": {
+       "mehrheit": "mehrAlsHaelfte",
+       "mindestAnteil": [1, 2],
+       "mindestens": 6,
+       "hoechstens": 6,
+       "beiMehr": "kreuzsumme",
+       "zuWenige": "kreuzsumme"
+      },
+      "fundstellen": ["TSO G I 17.4", "TSO G I 15.3.1"]
+     },
+     "weiter": [
+      {
+       "wenn": {"ausgang": "entscheidung"},
+       "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]
+      },
+      {
+       "sonst": true,
+       "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}],
+       "uebrige": {"baustein": "platz-nach-rangschluessel@1"}
+      }
+     ]
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "formation-auswahl",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "fest", "fest": 4},
+     "auswahl": {
+      "baustein": "kreuzmehrheit@1",
+      "parameter": {
+       "mehrheit": "mehrAlsHaelfte",
+       "mindestens": 4,
+       "hoechstens": 4,
+       "beiMehr": "kreuzsumme",
+       "zuWenige": "kreuzsumme"
+      },
+      "fundstellen": ["TSO G I 17.4", "TSO G I 15.3.5"]
+     },
+     "weiter": [
+      {
+       "wenn": {"ausgang": "entscheidung"},
+       "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]
+      },
+      {
+       "sonst": true,
+       "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}],
+       "uebrige": {"baustein": "platz-nach-rangschluessel@1"}
+      }
+     ]
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "formation-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "stichrunde": [{"plaetze": {"von": 1, "bis": 2}, "baustein": "stichrunde-skating@1"}],
+   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
+   "kommentar": "Deutsche Meisterschaft: 6 Kreuze für die Zwischenrunde, 4 für die Endrunde. Die Bestimmungen der Sportkommission (G I 14.2) liegen nicht vor: 6 und 4 gelten auch als Zahl der Weiterkommenden (Annahme F-A8)."
+  },
+  "formation-aufstieg": {
+   "start": [
+    {"wenn": {"starter": {"bis": 4}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-auswahl",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
+     "auswahl": {
+      "baustein": "kreuzmehrheit@1",
+      "parameter": {
+       "mehrheit": "mehrAlsHaelfte",
+       "mindestAnteil": [1, 2],
+       "mindestens": 4,
+       "zuWenige": "kreuzsumme",
+       "hoechstens": 7,
+       "beiMehr": "kreuzsumme"
+      },
+      "fundstellen": ["TSO G I 14.3", "TSO G I 15.3.6"]
+     },
+     "weiter": [
+      {
+       "wenn": {"ausgang": "entscheidung"},
+       "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]
+      },
+      {
+       "sonst": true,
+       "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}],
+       "uebrige": {"baustein": "platz-nach-rangschluessel@1"}
+      }
+     ]
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "formation-platz",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "stichrunde": [{"plaetze": {"von": 1, "bis": 4}, "baustein": "stichrunde-skating@1"}],
+   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
+   "kommentar": "Aufstiegsturnier: Vorrunde und Endrunde, Endrunde mit mindestens 4 Formationen auch ohne Mehrheit; höchstens 7 wie im Großen Finale (Annahme F-A7)."
+  }
+ },
+ "beispiele": [
+  {
+   "name": "Formation, Liga: 8 Starter, 6 WR, Großes und Kleines Finale",
+   "ablauf": "formation-liga",
+   "wettbewerbsart": "Formation",
+   "turnierform": "LT",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 6,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 0],
+       [1, 1, 1, 0, 0, 1],
+       [1, 0, 0, 1, 1, 1],
+       [0, 1, 1, 1, 0, 0],
+       [0, 0, 0, 0, 1, 0],
+       [0, 0, 0, 0, 0, 1]
+      ]
+     ]
+    },
+    {
+     "phase": "kleines-finale",
+     "starter": [6, 7, 8],
+     "wertungen": [[[2, 2, 2, 2, 1, 1], [1, 1, 1, 1, 2, 2], [3, 3, 3, 3, 3, 3]]]
+    },
+    {
+     "phase": "grosses-finale",
+     "starter": [1, 2, 3, 4, 5],
+     "wertungen": [[[1, 1, 1, 1, 1, 1], [2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 3], [4, 4, 4, 4, 4, 4], [5, 5, 5, 5, 5, 5]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "kleines-finale", "grosses-finale"],
+    "plaetze": [
+     {"startnummer": 1, "platz": 1},
+     {"startnummer": 2, "platz": 2},
+     {"startnummer": 3, "platz": 3},
+     {"startnummer": 4, "platz": 4},
+     {"startnummer": 5, "platz": 5},
+     {"startnummer": 6, "platz": 7},
+     {"startnummer": 7, "platz": 6},
+     {"startnummer": 8, "platz": 8}
+    ]
+   },
+   "kommentar": "Kreuzvorgabe 2/3 von 8 = 5. Mehrheit (4 von 6) haben Nr. 1–5: Großes Finale; Nr. 6–8 tanzen ab Platz 6 (Nr. 7 mit vier Einsen vor Nr. 6)."
+  },
+  {
+   "name": "Formation, Liga: 4 Starter tanzen gleich das Große Finale",
+   "ablauf": "formation-liga",
+   "wettbewerbsart": "Formation",
+   "turnierform": "LT",
+   "starter": [1, 2, 3, 4],
+   "wertungsrichter": 6,
+   "runden": [
+    {
+     "phase": "grosses-finale",
+     "wertungen": [[[1, 1, 1, 1, 2, 2], [2, 2, 2, 2, 1, 1], [3, 3, 3, 3, 3, 3], [4, 4, 4, 4, 4, 4]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["grosses-finale"],
+    "plaetze": [
+     {"startnummer": 1, "platz": 1},
+     {"startnummer": 2, "platz": 2},
+     {"startnummer": 3, "platz": 3},
+     {"startnummer": 4, "platz": 4}
+    ]
+   },
+   "kommentar": "Höchstens fünf Starter: alle tanzen das Finale."
+  },
+  {
+   "name": "Formation, Breitensport: 10 Starter, 5 WR, Großes und Kleines Finale",
+   "ablauf": "formation-bsw",
+   "wettbewerbsart": "Formation",
+   "turnierform": "BSW",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+   "wertungsrichter": 5,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 0],
+       [1, 0, 0, 0, 1],
+       [0, 1, 0, 0, 1],
+       [0, 0, 1, 0, 0],
+       [0, 0, 0, 1, 0]
+      ]
+     ]
+    },
+    {
+     "phase": "kleines-finale",
+     "starter": [7, 8, 9, 10],
+     "wertungen": [[[2, 2, 2, 1, 1], [1, 1, 1, 2, 2], [3, 3, 3, 3, 4], [4, 4, 4, 4, 3]]]
+    },
+    {
+     "phase": "grosses-finale",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [[[1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [3, 3, 3, 3, 3], [4, 4, 4, 4, 4], [5, 5, 5, 5, 5], [6, 6, 6, 6, 6]]]
+    }
+   ],
+   "erwartet": {"folge": ["vorrunde", "kleines-finale", "grosses-finale"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 8}, {"startnummer": 8, "platz": 7}, {"startnummer": 9, "platz": 9}, {"startnummer": 10, "platz": 10}]}
+  },
+  {
+   "name": "Formation, DM: 8 Starter, 10 WR",
+   "ablauf": "formation-dm",
+   "wettbewerbsart": "Formation",
+   "turnierform": "DM",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8],
+   "wertungsrichter": 10,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+       [1, 1, 1, 1, 1, 1, 1, 0, 0, 1],
+       [1, 1, 1, 1, 0, 0, 0, 1, 1, 1],
+       [0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
+       [0, 0, 0, 0, 0, 0, 0, 0, 1, 1]
+      ]
+     ]
+    },
+    {
+     "phase": "zwischenrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+       [1, 1, 1, 1, 1, 1, 1, 0, 0, 1],
+       [1, 1, 1, 1, 0, 0, 0, 1, 1, 1],
+       [0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
+       [0, 0, 0, 0, 0, 0, 0, 0, 1, 1]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+       [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+       [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+       [4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+      ]
+     ]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "zwischenrunde", "endrunde"],
+    "plaetze": [
+     {"startnummer": 1, "platz": 1},
+     {"startnummer": 2, "platz": 2},
+     {"startnummer": 3, "platz": 3},
+     {"startnummer": 4, "platz": 4},
+     {"startnummer": 5, "platz": 5},
+     {"startnummer": 6, "platz": 6},
+     {"startnummer": 7, "platz": 7},
+     {"startnummer": 8, "platz": 8}
+    ]
+   },
+   "kommentar": "6 Kreuze je WR für die Zwischenrunde, 4 für die Endrunde; Ausgeschiedene nach Kreuzsumme ihrer Runde."
+  },
+  {
+   "name": "Formation, Aufstieg: Endrunde mit vier Startern auch ohne Mehrheit",
+   "ablauf": "formation-aufstieg",
+   "wettbewerbsart": "Formation",
+   "turnierform": "AT",
+   "starter": [1, 2, 3, 4, 5, 6],
+   "wertungsrichter": 6,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1, 0],
+       [1, 1, 0, 0, 0, 1],
+       [0, 0, 1, 1, 0, 0],
+       [0, 0, 0, 0, 1, 1]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4],
+     "wertungen": [[[1, 1, 1, 1, 1, 1], [2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 3], [4, 4, 4, 4, 4, 4]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "endrunde"],
+    "plaetze": [
+     {"startnummer": 1, "platz": 1},
+     {"startnummer": 2, "platz": 2},
+     {"startnummer": 3, "platz": 3},
+     {"startnummer": 4, "platz": 4},
+     {"startnummer": 5, "platz": 5.5},
+     {"startnummer": 6, "platz": 5.5}
+    ]
+   },
+   "kommentar": "Kreuzvorgabe 4. Mehrheit haben nur Nr. 1–3; die Endrunde wird auf vier aufgefüllt. Nr. 5 und 6 teilen Platz 5 und 6."
   }
  ]
 }

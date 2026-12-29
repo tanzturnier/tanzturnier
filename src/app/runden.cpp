@@ -663,6 +663,7 @@ void RundenSeite::waehleRunde(int index)
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
     m_losart->setVisible(!r->einzelvortrag);
+    m_gruppenzahl->setVisible(!r->einzelvortrag); // jeder tanzt allein
     // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
     m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
     if (verbandDesTurniers(*t) == Verband::WDSF)

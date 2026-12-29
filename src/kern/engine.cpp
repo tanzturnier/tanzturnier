@@ -1184,6 +1184,9 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, con
     const Phase *p = b.ablauf && !b.implizit ? b.ablauf->phase(r.phase) : nullptr;
     r.solotaenze.clear();
     if (!p) {
+        // Ein Vortrag wird immer allein getanzt, auch wenn das Regelwerk die Art nicht führt
+        // und die Runde nach dem Ablauf für Paare läuft: Startfolge statt Gruppen.
+        r.einzelvortrag = istVortragswettbewerb(t);
         if (istPlatzierungsrunde(r) && !istAjsRunde(r) && solofinaleVorgesehen(t, regeln))
             r.solotaenze = solotaenzeVorgabe(t, regeln);
         return;
