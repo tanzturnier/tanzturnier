@@ -10,6 +10,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
+#include "testregelwerk.h"
 #include "wdsf/wdsfbestand.h"
 #include "wdsf/wdsfclient.h"
 #include "wdsf/wdsfimport.h"
@@ -629,16 +630,29 @@ private slots:
             WdsfImportbericht b;
             const Veranstaltung w = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
             QCOMPARE(w.turniere.size(), size_t(3));
-            QCOMPARE(w.turniere[2].wettbewerbsart, std::string("Formation"));
+            QCOMPARE(w.turniere[2].wettbewerbsart, std::string("Stage Small Team"));
             QCOMPARE(w.turniere[2].turnierart, std::string("Jazz"));
-            QCOMPARE(w.turniere[0].wettbewerbsart, std::string("Einzel"));
+            QCOMPARE(w.turniere[2].taenze, (std::vector<std::string>{"Vortrag"}));
+            QCOMPARE(w.turniere[0].wettbewerbsart, std::string("Caribbean Shine Solo weiblich"));
             QCOMPARE(w.turniere[0].turnierart, std::string("Salsa Shine"));
             QCOMPARE(w.turniere[0].taenze, (std::vector<std::string>{"Salsa Shine"}));
             QCOMPARE(w.turniere[0].titel, std::string("WDSF Open Salsa Shine Solo Female Juvenile"));
             QCOMPARE(w.turniere[1].turnierart, std::string("Standard"));
             QCOMPARE(w.turniere[1].taenze.size(), size_t(5));
             QCOMPARE(w.turniere[1].titel, std::string("WDSF World Championship PD Standard Adult"));
-            QVERIFY2(b.hinweise.join(' ').contains(QStringLiteral("Salsa Shine")), qPrintable(b.hinweise.join(' ')));
+            QCOMPARE(w.turniere[1].wettbewerbsart, std::string("Einzel"));
+            QCOMPARE(w.turniere[1].turnierform, std::string("WDSF PD WM"));
+            QCOMPARE(w.turniere[1].startgruppe, std::string("PD Adult"));
+            QVERIFY2(!b.hinweise.join(' ').contains(QStringLiteral("Salsa Shine")), qPrintable(b.hinweise.join(' ')));
+            // Was das Regelwerk nicht führt, bleibt erkennbar und steht im Bericht.
+            WdsfWettbewerbsdaten fremd = samba;
+            fremd.wettbewerb.name = QStringLiteral("WDSF Open Pole Dance Adult in Wien - Austria on 09/10/2027");
+            fremd.wettbewerb.disziplin = QStringLiteral("POLE DANCE");
+            alle.wettbewerbe = {fremd};
+            const Veranstaltung x = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+            QCOMPARE(x.turniere[0].wettbewerbsart, std::string("Einzel"));
+            QCOMPARE(x.turniere[0].turnierart, std::string("Pole Dance"));
+            QVERIFY2(b.hinweise.join(' ').contains(QStringLiteral("Pole Dance")), qPrintable(b.hinweise.join(' ')));
         }
         QCOMPARE(wdsfStartgruppe(QStringLiteral("JUNIOR II")), QStringLiteral("Junior II"));
         QCOMPARE(wdsfStartgruppe(QStringLiteral("UNDER 21")), QStringLiteral("Under 21"));
@@ -651,6 +665,100 @@ private slots:
         QCOMPARE(wdsfTurnierform(QStringLiteral("EUROPE CUP")), QStringLiteral("WDSF Continental Cup"));
         // Unbekanntes bleibt als WDSF-Turnier erkennbar.
         QCOMPARE(wdsfTurnierform(QStringLiteral("DSE CHILDREN GP")), QStringLiteral("WDSF Dse Children Gp"));
+    }
+
+    // Disziplin und Name des Wettbewerbs → Wettbewerbsart und Turnierart der Fassung 2027.
+    void artenDerWdsf_data()
+    {
+        QTest::addColumn<QString>("disziplin");
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("turnierart");
+        const auto z = [](const char *d, const char *n, const char *a, const char *t) {
+            QTest::addRow("%s / %s", d, n) << QString::fromUtf8(d) << QString::fromUtf8(n) << QString::fromUtf8(a) << QString::fromUtf8(t);
+        };
+        z("LATIN", "WDSF Open Latin Adult", "", ""); // Paare und Formation laufen über wdsfWettbewerbsart
+        z("FORMATION LATIN", "WDSF World Championship Formation Latin Adult", "", "");
+        z("SOLO LATIN", "WDSF Open Solo Latin Female Junior I", "SoloWeiblich", "Latein");
+        z("SOLO STANDARD", "WDSF Open Solo Standard Male Junior I", "SoloMaennlich", "Standard");
+        z("SOLO LATIN", "WDSF Open Solo Latin Junior I", "", "");
+        z("SYNCHRO LATIN", "WDSF Open Synchro Latin Duo Female Youth", "Synchro Duo weiblich", "Latein");
+        z("SYNCHRO STANDARD", "WDSF Open Synchro Standard Small Team Youth", "Synchro Small Team", "Standard");
+        z("SYNCHRO LATIN", "WDSF Open Synchro Latin Trio Mix Youth", "Synchro Trio mix", "Latein");
+        z("CHOREOGRAPHIC LATIN", "WDSF Open Choreographic Latin Big Team", "Choreographic Big Team", "Latein");
+        z("SHOWDANCE STANDARD", "WDSF World Championship Showdance Standard Adult", "ShowDance", "Standard");
+        z("SHOWDANCE LATIN", "WDSF World Championship Showdance Latin Adult", "ShowDance", "Latein");
+        z("CARIBBEAN SHOW DANCE", "WDSF Open Caribbean Show Dance Adult", "Caribbean Show Dance", "Caribbean Show Dance");
+        z("CARIBBEAN SHOW DANCE", "WDSF Open Caribbean Show Dance Small Team Adult", "Caribbean Show Dance Small Team", "Caribbean Show Dance");
+        z("SHOW DANCE", "WDSF Open Show Dance Duo Adult", "Stage Show Dance Duo", "Show Dance");
+        z("SALSA", "WDSF Open Salsa on 1 Adult", "Caribbean Einzeltanz", "Salsa on 1");
+        z("SALSA ONE", "WDSF Open Salsa One Adult", "Caribbean Einzeltanz", "Salsa on 1");
+        z("SALSA TWO", "WDSF Open Salsa Two Adult", "Caribbean Einzeltanz", "Salsa on 2");
+        z("SHOW DANCE STAGE", "WDSF Open Show Dance Stage Small Team Adult", "Stage Show Dance Small Team", "Show Dance");
+        z("SALSA", "WDSF Open Salsa Adult", "", ""); // auf 1 oder auf 2?
+        z("BACHATA", "WDSF Open Bachata Adult", "Caribbean Einzeltanz", "Bachata");
+        z("BACHATA SHINE", "WDSF Open Bachata Shine Solo Male Adult", "Caribbean Shine Solo männlich", "Bachata Shine");
+        z("CARIBBEAN DANCES", "WDSF Open Caribbean Dances Adult", "Caribbean Dances", "Caribbean Dances");
+        z("RUEDA DE CASINO", "WDSF Open Rueda de Casino Small Team", "Rueda de Casino Small Team", "Rueda de Casino");
+        z("JAZZ", "WDSF Open Jazz Dance Small Team Juvenile", "Stage Small Team", "Jazz");
+        z("TAP", "WDSF Open Tap Duo Adult", "Stage Duo", "Tap");
+        z("HIP HOP", "WDSF Open Hip Hop Choreography Duo Adult", "Hip Hop Choreography Duo", "Hip Hop Choreography");
+        z("HIP HOP", "WDSF Open Hip Hop Freestyle Solo Adult", "Hip Hop Freestyle", "Hip Hop Freestyle");
+        z("BREAKING", "WDSF Open Breaking Adult", "Breaking", "Breaking");
+        z("DISCO DANCE", "WDSF Open Disco Dance Solo Female Adult", "Disco Dance Solo", "Disco Dance");
+        z("DISCO DANCE FREESTYLE", "WDSF Open Disco Dance Freestyle Solo Adult", "Acrobatic Disco Dance Solo", "Acrobatic Disco Dance");
+        z("DISCO SLOW", "WDSF Open Disco Slow Duo Youth", "Disco Slow Duo", "Disco Slow");
+        z("TECHNO", "WDSF Open Techno Solo Male Adult", "Techno Solo männlich", "Techno");
+        z("TECHNO", "WDSF Open Techno Small Team Adult", "Street Small Team", "Techno");
+        z("FLAMENCO", "WDSF Open Flamenco Duo Adult", "Flamenco Duo", "Flamenco");
+        z("FLAMENCO", "WDSF Open Flamenco Solo Triple Dance Adult", "Flamenco Solo Triple Dance", "Flamenco");
+        z("FLAMENCO", "WDSF Open Flamenco Trio Adult", "Folklore Trio", "Flamenco");
+        z("SMOOTH", "WDSF Open Smooth Adult", "Einzel", "Smooth");
+        z("POLE DANCE", "WDSF Open Pole Dance Adult", "", "");
+    }
+    void artenDerWdsf()
+    {
+        QFETCH(QString, disziplin);
+        QFETCH(QString, name);
+        QFETCH(QString, art);
+        QFETCH(QString, turnierart);
+        const Regelwerk *r = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(r);
+        WdsfWettbewerb w;
+        w.disziplin = disziplin;
+        w.name = name + QStringLiteral(" in Musterstadt - Latin on 09/10/2027"); // der Ort zählt nicht mit
+        const WdsfArt a = wdsfArtDesWettbewerbs(w, *r);
+        QCOMPARE(QString::fromStdString(a.wettbewerbsart), art);
+        QCOMPARE(QString::fromStdString(a.turnierart), turnierart);
+        // Die Fassung 2026 kennt die neuen Arten nicht.
+        if (const Regelwerk *alt = findeRegelwerk(Verband::WDSF, "2026"); alt && art.startsWith(QStringLiteral("Stage")))
+            QVERIFY(wdsfArtDesWettbewerbs(w, *alt).wettbewerbsart.empty());
+    }
+
+    void formenUndGruppenDerWdsf()
+    {
+        const Regelwerk *r = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(r);
+        const auto f = [&](const char *disziplin, const char *art, const char *gruppe, const char *name = "") {
+            WdsfWettbewerb w;
+            w.disziplin = QLatin1String(disziplin);
+            w.art = QLatin1String(art);
+            w.altersgruppe = QLatin1String(gruppe);
+            w.name = QLatin1String(name);
+            const auto [form, startgruppe] = wdsfFormUndGruppe(w, *r);
+            return QString::fromStdString(form + " / " + startgruppe);
+        };
+        QCOMPARE(f("LATIN", "OPEN", "ADULT"), QStringLiteral("WDSF Open / Adult"));
+        QCOMPARE(f("LATIN", "OPEN WORLD CHAMPIONSHIP", "SENIOR III"), QStringLiteral("WDSF Open WM / Senior III"));
+        QCOMPARE(f("LATIN", "OPEN EUROPE CHAMPIONSHIP", "SENIOR III"), QStringLiteral("WDSF Open KM / Senior III"));
+        QCOMPARE(f("LATIN", "EUROPEAN CHAMPIONSHIP", "ADULT"), QStringLiteral("WDSF KM / Adult"));
+        QCOMPARE(f("LATIN", "BALK CHAMPIONSHIP", "ADULT"), QStringLiteral("WDSF SubKM / Adult"));
+        QCOMPARE(f("RISING STAR LATIN", "OPEN", "ADULT"), QStringLiteral("WDSF Open Rising Stars / Adult"));
+        QCOMPARE(f("PD LATIN", "WORLD CHAMPIONSHIP", "ADULT"), QStringLiteral("WDSF PD WM / PD Adult"));
+        QCOMPARE(f("PD LATIN", "OPEN", "ADULT"), QStringLiteral("WDSF PD Open / PD Adult"));
+        QCOMPARE(f("PD STANDARD", "OPEN", "MASTER CLASS I"), QStringLiteral("WDSF PD Open Master Class / PD Master Class I"));
+        QCOMPARE(f("PD LATIN", "OPEN", "ADULT", "WDSF Open PD Rising Star Latin Adult"), QStringLiteral("WDSF PD Open Rising Star / PD Adult"));
+        QCOMPARE(f("PD LATIN", "CUSTOM", "ADULT"), QStringLiteral("WDSF Custom / PD Adult"));
     }
 
     void veranstaltungAusDaten()
@@ -2051,7 +2159,13 @@ private slots:
         QCOMPARE(v.turniere[2].meldungen.size(), size_t(1));
         QCOMPARE(v.turniere[2].meldungen[0].starterId, v.starter[0].id);
         QVERIFY(v.turniere[0].meldungen[0].startnummer > 0);
-        QCOMPARE(b.hinweise.filter(QStringLiteral("2 Solo-Wettbewerb")).size(), 1);
+        // Seit die Art erkannt wird, bleibt der Hinweis nur, wo der Name kein Geschlecht nennt.
+        QCOMPARE(b.hinweise.filter(QStringLiteral("Solo-Wettbewerb")).size(), 0);
+        d.wettbewerbe[0].wettbewerb.name = QStringLiteral("WDSF Open Solo Latin Junior I in Wuppertal - Germany on 15/01/2027");
+        WdsfImportbericht ohne;
+        const Veranstaltung x = veranstaltungAusWdsf(d, QStringLiteral("Wuppertal"), &ohne);
+        QCOMPARE(x.turniere[0].wettbewerbsart, std::string("Einzel"));
+        QCOMPARE(ohne.hinweise.filter(QStringLiteral("1 Solo-Wettbewerb")).size(), 1);
     }
 
     void ladenNurOffizielle()

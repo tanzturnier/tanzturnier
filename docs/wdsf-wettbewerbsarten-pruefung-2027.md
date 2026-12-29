@@ -1,8 +1,31 @@
 # Prüfung WDSF-Wettbewerbsarten und Rundenabläufe – 2026-12-29
 
-Auftrag: Sind alle Wettbewerbsarten der WDSF in den Rundenabläufen abgebildet, und sind sie richtig abgebildet? Geprüft gegen die WDSF Competition Rules mit Stand 1. Januar 2027 und die Zusatzregeln, Regeldatei `regelwerk/wdsf-2027.json` Revision 9. Es wurde nichts am Programm geändert. Prüfer: `pruefer-wdsf-regelwerk`.
+Auftrag: Sind alle Wettbewerbsarten der WDSF in den Rundenabläufen abgebildet, und sind sie richtig abgebildet? Geprüft gegen die WDSF Competition Rules mit Stand 1. Januar 2027 und die Zusatzregeln, Regeldatei `regelwerk/wdsf-2027.json` Revision 9. Prüfer: `pruefer-wdsf-regelwerk`.
 
 **Urteil:** Paare, Ten Dance, Solo, Synchro, Choreographic und Formation sind da, ihre Rundenfolgen stimmen. ShowDance, Team Match, die Professional Division und die Disziplinen außerhalb von Standard und Latein fehlen. Ein importiertes ShowDance-Titelturnier läuft mit falschem Ablauf an, ohne dass das Programm es ablehnt.
+
+## Umsetzung am 2026-12-29
+
+Der Bericht unten beschreibt den Stand vor der Umsetzung. Mit Revision 10 der Regeldatei gilt:
+
+| Befund | Stand |
+|---|---|
+| W1 | behoben: ShowDance ist eine eigene Art nach Teil H; Disziplinen, die das Regelwerk nicht führt, beginnen nicht mehr |
+| W2 | behoben: Team Match mit Notensumme |
+| W3 | behoben: Turnierformen und Altersgruppen der PD, im Import getrennt von den Amateuren |
+| W4 | behoben: alle Altersgruppen nach E.2.1. Solo und Synchro unverändert, die Frage nach Senior V ist offen |
+| W5 | behoben: Open-WM, Open-KM, Rising Stars |
+| W6 | behoben: Synchro und Choreographic werden zugeordnet; nicht gegen die echte API erprobt |
+| W7 | behoben: Halbfinale in zwei Heats, Heatgröße nach B.3.5 |
+| W8 | behoben: vier Tänze über 60 Paaren; welcher ausfällt, ist ein Vorschlag |
+| W9 | behoben: eine Auslosung für alle Tänze ab 97 Paaren, außer bei Meisterschaften und Cups |
+| W10 | Solotänze je Ort hinterlegt; das Duell-Finale fehlt weiter |
+| Caribbean, Stage, Hip Hop Choreography, Folklore, Street, Disco, Smooth | gebaut, teils mit Annahmen |
+| Breaking, Hip Hop Freestyle, Flamenco Duo, Flamenco Solo Triple Dance | nicht gebaut, als offen eingetragen und gesperrt |
+
+Der Text zu Disco („Operating Policy on Rules for Disco DanceSport Disciplines“) lag bei der Prüfung nicht vor und wurde für die Umsetzung über die Regelseite der WDSF nachgeholt.
+
+Annahmen und Grenzen: `docs/wettbewerbsarten/wdsf-weitere-disziplinen.md`.
 
 ## Abdeckung
 

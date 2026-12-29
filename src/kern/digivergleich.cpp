@@ -37,6 +37,8 @@ DigiWert wertAn(const DigiAbgabe &b, int tanz, std::size_t i)
             w.wert3 = b.werte2[1][i];
         if (b.werte2.size() > 2 && i < b.werte2[2].size())
             w.wert4 = b.werte2[2][i];
+        if (b.werte2.size() > 3 && i < b.werte2[3].size())
+            w.wert5 = b.werte2[3][i];
     } else if (zeile < b.lifts.size()) {
         w.lift = enthaelt(b.lifts[zeile], b.startnummern[i]);
     }
@@ -54,6 +56,7 @@ DigiWert rundenwert(const Turnier &t, const Runde &r, int wrId, int tanz, int st
             w.wert2 = e->wert2;
             w.wert3 = e->wert3;
             w.wert4 = e->wert4;
+            w.wert5 = e->wert5;
         }
         return w;
     }

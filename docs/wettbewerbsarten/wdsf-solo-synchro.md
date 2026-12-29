@@ -24,7 +24,7 @@ Kreuze und Plätze statt AJS wählt man bei den Teams über die Turnierform mit 
 
 In Weltmeisterschaften und Kontinentalmeisterschaften der Youth und Under 21 schlägt das Programm die Solotänze 2026 vor:
 Tango und Slowfox, Samba und Paso Doble, über zehn Tänze alle vier. In anderen Turnieren sind sie im Finale wählbar
-(„Solotänze …“), etwa für Grand Slams, deren Liste je Ort abweicht. Auf jeden Solotanz folgt derselbe Tanz in der Gruppe,
+(„Solotänze …“). Grand Slams haben je Ort eine eigene Tanzfolge, im selben Dialog wählbar (Blackpool, Nanjing, Stuttgart, Rom; Liste 2026). Auf jeden Solotanz folgt derselbe Tanz in der Gruppe,
 beide Auftritte ergeben eine Wertung (Handbook 1.8). Die Tanzfolge folgt der Solotanzliste, im Latein also
 Cha-Cha-Cha vor der Samba. Am Rechner und auf den Listen steht die Reihenfolge der Auftritte.
 
@@ -32,8 +32,8 @@ Bei absoluter Wertung (AJS), etwa im Finale der World Open, hat das Finale immer
 entfällt. Vorgabe sind dieselben Solotänze in der Folge Gruppe, Solo, Gruppe, Solo, Gruppe: Langsamer Walzer, **Tango**,
 Wiener Walzer, **Slowfox**, Quickstep und Cha-Cha-Cha, **Samba**, Rumba, **Paso Doble**, Jive. Im Latein steht damit der
 Cha-Cha-Cha vor der Samba. Hat die Fassung keine Liste der Solotänze (WDSF 2026), sind der zweite und der vierte Tanz solo,
-ebenso, wenn das Turnier die Tänze der Liste nicht tanzt. Für Grand Slam und Super Grand Prix liegt keine Liste vor; dort ist
-dasselbe vorbelegt, mit einem Hinweis zum Vergleichen. Ein AJS-Finale, das vor dem 2026-12-29 angelegt wurde, behält seine
+ebenso, wenn das Turnier die Tänze der Liste nicht tanzt. Bei Grand Slam und Super Grand Prix ist zuerst dasselbe vorbelegt,
+mit einem Hinweis; für die vier Orte der Grand Slams wählt man die Folge im Dialog, für den Super Grand Prix liegt keine Liste vor. Ein AJS-Finale, das vor dem 2026-12-29 angelegt wurde, behält seine
 Solotänze.
 Tanzfolge und Solotänze lassen sich ändern, bis in der Runde etwas erfasst ist.
 

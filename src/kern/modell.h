@@ -362,7 +362,8 @@ enum class AjsTanzart { Gruppe, Solo };
 // Gruppentanz: nur wert1 (zählt für beide Komponenten seiner Gruppe);
 // Solotanz: wert1 und wert2 (z. B. TQ und PS).
 // Verfahren "ajs-skating@1": so viele Werte, wie der Tanz Kriterien hat (1, 2 oder 4),
-// Reihenfolge wie ajsSpalten (kern/ajs.h).
+// Reihenfolge wie ajsSpalten (kern/ajs.h). Vorträge anderer Disziplinen: bis zu fünf Werte
+// (`immerZweiWerte`, werteJeWrSolo).
 struct AjsEintrag {
     int tanz = 0;
     int startnummer = 0;
@@ -371,7 +372,9 @@ struct AjsEintrag {
     int wert2 = -1;
     int wert3 = -1;
     int wert4 = -1;
+    int wert5 = -1; // WDSF Hip Hop Choreography: fünf Kriterien (additiv 2026-12-29)
 };
+inline constexpr int kAjsWerteHoechstens = 5;
 
 // Abzug der Chairperson je Paar und Tanz (Tausendstel Punkte, Annahme AJS-A4).
 struct AjsAbzug {
@@ -779,7 +782,8 @@ struct Turnier {
     std::vector<int> wertungsrichterIds; // Reihenfolge = Spalten der Wertung
     Rollen rollen;
     std::vector<Runde> runden;
-    Losart losart = Losart::JeTanz; // Auswahl für das nächste Auslosen; es gilt losartDesTurniers (kern/auslosung.h)
+    Losart losart = Losart::JeTanz; // Auswahl für das nächste Auslosen; es gilt losartDerRunde (kern/auslosung.h)
+    bool losartGewaehlt = false;     // ausdrücklich gewählt, geht der Vorgabe des Regelwerks vor (additiv 2026-12-29)
     // --- Turnierablauf (additiv) ---
     Turnierablauf ablauf;
     std::vector<Stichrunde> stichrunden;
