@@ -1,5 +1,6 @@
 #include "videotasten.h"
 
+#include "freiesfenster.h"
 #include "systemfarben.h"
 #include "videovorlage.h"
 
@@ -46,6 +47,8 @@ bool vergeben(const QKeySequence &k)
     if (taste >= Qt::Key_0 && taste <= Qt::Key_9 && !mit.testFlag(Qt::ControlModifier)) // Startnummer
         return true;
     if (k == QKeySequence(Qt::CTRL | Qt::Key_F1)) // Problem melden
+        return true;
+    if (k == hauptfensterKuerzel())
         return true;
     for (const QKeySequence::StandardKey s : {QKeySequence::Copy, QKeySequence::Cut, QKeySequence::Paste, QKeySequence::SelectAll,
                                               QKeySequence::Undo, QKeySequence::Redo, QKeySequence::Close, QKeySequence::Quit})
