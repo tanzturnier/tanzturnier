@@ -68,7 +68,7 @@ jobs:
   mac:
     name: macOS
     if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 100 # bis zu 40 davon wartet das Skript auf Apple (Notarisierung)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
