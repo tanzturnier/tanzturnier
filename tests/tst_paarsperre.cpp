@@ -4,7 +4,9 @@
 #include "daten/speicher.h"
 #include "feed/feed.h"
 #include "html/htmlexport.h"
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/auslosung.h"
 #include "kern/errechnetekombination.h"
 #include "kern/freigabe.h"
 #include "kern/kombiniert.h"
@@ -431,6 +433,51 @@ private slots:
         QCOMPARE(g.runden[1].auslosung.gruppen, alt.runden[1].auslosung.gruppen);
         QCOMPARE(g.runden[0].wertungen, alt.runden[0].wertungen);
         QCOMPARE(g.runden[1].startnummern, alt.runden[1].startnummern);
+    }
+
+    // Tanz in einer Vorrunde weggelassen (WDSF Rules E.8.1.1), vor oder während der Sperre.
+    void weggelassenerTanz()
+    {
+        const auto ohneTanz = [](Turnier &t) { return lasseTanzWeg(t, 0, "Tango", "Chair"); };
+        Veranstaltung v = phasen()[1].v; // Vorrunde ausgelost
+        Turnier &t = v.turniere[0];
+        t.zulassung = "WDSF Open";
+        t.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+        // Je Tanz andere Gruppen: Das Paar muss in jedem Tanz an seine Stelle zurück.
+        const auto gruppen = t.runden[0].auslosung.gruppen[0];
+        t.runden[0].auslosung.gruppen = {gruppen, {gruppen[1], gruppen[0]}, gruppen, {gruppen[1], gruppen[0]}, gruppen};
+        t.runden[0].wertungen.assign(5, t.runden[0].wertungen[0]);
+        const Veranstaltung anfang = v;
+        QCOMPARE(ohneTanz(t), std::string());
+        QCOMPARE(effektiveTaenze(t, t.runden[0]).size(), 4u);
+        const auto soll = t.runden[0].auslosung.gruppen;
+        QCOMPARE(soll.size(), 4u);
+        for (const bool erstSperren : {false, true}) {
+            Veranstaltung x = anfang;
+            Turnier &u = x.turniere[0];
+            if (!erstSperren)
+                QCOMPARE(ohneTanz(u), std::string());
+            findeStarter(x, kStarter)->gesperrt = true;
+            QCOMPARE(verraeter(ausgaben(x)), QStringList());
+            QCOMPARE(gleicheSperrenAb(x, u, "x").herausgenommen, std::vector<int>{kNr});
+            if (erstSperren)
+                QCOMPARE(ohneTanz(u), std::string());
+            QVERIFY(auslosungPasst(u, u.runden[0]));
+            QCOMPARE(verraeter(ausgaben(x)), QStringList());
+            findeStarter(x, kStarter)->gesperrt = false;
+            QCOMPARE(gleicheSperrenAb(x, u, "x").wiederDabei, std::vector<int>{kNr});
+            QCOMPARE(u.runden[0].auslosung.gruppen, soll);
+        }
+        // Gewertet, dann gesperrt: Die Kreuzsummen der übrigen kommen aus den vier getanzten Tänzen.
+        werteVorrunde(t.runden[0]);
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        const Veranstaltung zu = gesperrt(v);
+        const OeffentlicheFassung f(zu);
+        auto plaetzeSoll = plaetze(gesamtergebnisImTurnier(t));
+        QVERIFY(plaetzeSoll.erase(kNr) == 1);
+        QCOMPARE(plaetze(gesamtergebnisImTurnier(f.v().turniere[0])), plaetzeSoll);
+        QVERIFY(!verraeter(ausgaben(v)).isEmpty());
+        QCOMPARE(verraeter(ausgaben(zu)), QStringList());
     }
 
     // Duell-Finale der WDSF: Der Gegner tanzt allein, nach der Rücknahme stehen alle Begegnungen wie gelost.

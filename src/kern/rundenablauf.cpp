@@ -118,7 +118,14 @@ std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareI
         || t.taenze.size() != 5 || !nachWdsfPlan(t, regeln))
         return {};
     std::vector<std::string> l = t.taenze;
-    l.erase(l.end() - 1 - ri % 5);
+    int weg = 4 - ri % 5;
+    // Hat die Chairperson in der Runde davor gerade diesen Tanz weggelassen, ist der nächste dran.
+    if (ri > 0 && ri <= static_cast<int>(t.runden.size())) {
+        const std::vector<std::string> &davor = effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri - 1)]);
+        if (std::find(davor.begin(), davor.end(), l[static_cast<std::size_t>(weg)]) == davor.end())
+            weg = (weg + 4) % 5;
+    }
+    l.erase(l.begin() + weg);
     return l;
 }
 
