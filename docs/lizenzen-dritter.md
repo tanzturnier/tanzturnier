@@ -29,6 +29,8 @@ Vor einer Auslieferung den Paketinhalt (Bibliotheken im Ordner bzw. in `Contents
 | OMT (Open Media Transport) | `src/app/videoomt.cpp`, Aufrufe nach `libomt.h`; Bibliotheken `libomt` (mit `libomtnet`) und `libvmx` | MIT | liegen den Paketen bei, gebaut von `paket/omt` aus unverändertem Quelltext, zur Laufzeit geladen |
 | .NET-Laufzeit | fest in `libomt` enthalten (NativeAOT) | MIT, Bestandteile Dritter je Hinweis | `lizenzen/dotnet.txt`; bei neuer SDK-Fassung in `paket/omt/quellen.txt` abgleichen |
 | Schrift Inter 4.0 | Videoeinblendungen | SIL OFL 1.1 | `src/app/assets/schrift/OFL.txt` |
+| Schriften Barlow Semi Condensed, Barlow Extra Condensed 1.408 | Grafiksätze der Videoausgabe | SIL OFL 1.1 | `src/app/assets/schrift/OFL-Barlow.txt`, im Paket `lizenzen/barlow-ofl.txt` |
+| Grafiken von DTV und WDSF | `src/app/assets/videosaetze` | Rechte bei den Verbänden, nicht EUPL | Mitliefern von DTV und WDSF genehmigt. Eine andere Verwendung braucht deren Zustimmung |
 | ESV-JSON-Schemata | Testdaten `tests/daten/esv` | Apache 2.0 | `LICENSE-esv-json-schema.txt` |
 | ZXing, zxing-android-embedded, AndroidX, Kotlin | nur Digi-App für Android (`mobil/android`) | Apache 2.0 | liegen der APK bei, Lizenztext bei der Verteilung mitgeben |
 | Flaggen | `src/app/assets/flaggen` | je Vorlage | Herkunft in der README dort. Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument vor der Veröffentlichung klären |

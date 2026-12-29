@@ -6,6 +6,10 @@ Eine Videovorlage legt fest, wie die Einblendungen der Videoausgabe aussehen. Da
 
 Die Vorlagen einer Veranstaltung stehen in deren Datei, im Feld `videovorlagen`; `videovorlage` nennt die Kennung der gewählten. Beide Felder sind additiv: Fehlen sie, gilt der Auslieferungszustand, und ältere Programmfassungen lesen die Datei weiter. Im Mehrplatzbetrieb wandern die Vorlagen mit der Veranstaltung an jeden Platz.
 
+Die Grafiksätze der Verbände liegen im Programm, je Satz ein Ordner in `src/app/assets/videosaetze` mit `vorlage.json` und Bildern. Ihre Kennung beginnt mit `satz:` (`satz:dtv`, `satz:wdsf-world-european`, `satz:wdsf-grandslam`, `satz:wdsf-open`, `satz:wdsf-pd`). In `videovorlage` steht dann nur sie, der Inhalt kommt nie in die Veranstaltung. Kennt eine ältere Programmfassung den Satz nicht, zeigt sie den Auslieferungszustand.
+
+`Turnier.videovorlage` (additiv) nennt die Vorlage eines einzelnen Turniers: leer wie die Veranstaltung, `-` der Auslieferungszustand, sonst eine Kennung. Fehlt die genannte Vorlage, gilt die der Veranstaltung.
+
 Zum Weitergeben schreibt der Editor eine Vorlage als Datei mit der Endung `.tzvideo`. Die Datei ist JSON in UTF-8 und enthält alles, was die Vorlage braucht, auch Bilder und Schriftdateien (Base64). Vorgeschlagen wird der Ordner `Dokumente/Tanzturnier/Videovorlagen`. Beim Laden bekommt die Vorlage eine neue Kennung, dieselbe Datei lässt sich also mehrmals laden.
 
 ## Aufbau der Datei
@@ -103,6 +107,12 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | `{uhrzeit}`, `{datum}` | Uhrzeit und Datum des Rechners |
 | `{spalte1}` …, `{spalten}` | Spaltenköpfe einer Tabelle, einzeln oder alle |
 | `{links}`, `{mitte}`, `{rechts}`, `{rechtsUnten}`, `{kuerzel}`, `{nr}`, `{wert1}` …, `{werte}` | Felder der jeweiligen Zeile, nur in Elementen mit `jeZeile`. `{nr}` ist die laufende Nummer der Zeile, nicht die Startnummer; Platz oder Startnummer stehen in `{links}` |
+| `{startnummer}`, `{nation}` | Startnummer und Nation (`GER`) des Paars, in Bauchbinde, Kiss and Cry und je Zeile. In einer Ergebnisliste steht so neben dem Platz auch die Startnummer |
+| `{platz}`, `{gesamt}` je Zeile | Platz und letzte Zahl der Zeile (Summe oder Punkte), leer, wenn die Einblendung sie nicht zeigt |
+| `{ortNation}` | Land des Ausrichters als Kürzel |
+| `{komponente1}`, `{punkte1}` … | Kiss and Cry: Kürzel und Punkte der Kategorien einzeln, leer bis zum Aufdecken |
+| `{gesamt}`, `{platz}`, `{abzug}` | Kiss and Cry: Gesamtpunkte, Platz und Abzug, leer bis zum Aufdecken |
+| `{gesamtWort}`, `{platzWort}`, `{abzugWort}` | die Wörter dazu in der Sprache der Einblendung |
 
 Steht `{werte}` oder `{spalten}` allein in einem Text, teilt das Programm dessen Feld in so viele Spalten, wie die Tabelle Köpfe hat, und setzt jeden Eintrag mittig in seine. Zwei Felder mit gleicher linker Kante und gleicher Breite, eines im Kopf und eines je Zeile, ergeben so eine Tabelle, deren Zahlen unter ihren Köpfen stehen. Die Spalten sind gleich breit; hat die Tabelle eine Summe, ist deren Spalte am Ende 1,4-mal so breit wie die anderen. Alle Zeilen bekommen dieselbe Schriftgröße; sie wird erst kleiner, wenn ein Eintrag nicht in seine eigene Spalte passt, die Summe also nicht in die breitere. Lange Köpfe wie „Langsamer Walzer“ oder „Cha-Cha-Cha“ stehen in zwei Zeilen, und eine 1 oder 1,5 erscheint in der Akzentfarbe. Mit `spaltenbreite` über 0 wird keine Spalte breiter als dieser Wert, die Summe nicht breiter als sein 1,4-Faches; bei wenigen Spalten stehen sie dann nach der `ausrichtung` des Texts links, mittig oder rechts im Feld. Ein anderer Text derselben Zeile, dessen Feld unter solche Spalten reicht, endet 20 Rasterpunkte vor der ersten Spalte. Die mitgelieferten Tabellen setzen 130 und rechtsbündig und ziehen das Feld des Namens bis an den rechten Rand: Je weniger Spalten das Turnier hat, desto mehr Platz bleibt dem Namen; lange Paare stehen in zwei Zeilen. Zusammen mit anderem Text in einem Element stehen die Einträge wie bisher nebeneinander.
 
