@@ -2862,6 +2862,47 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         };
         probe(s.form == Videoform::Liste && s.spalten.size() == taenze - 1 + (s.summenspalte ? 1 : 0),
               QStringLiteral("zeigt nur die gewerteten Tänze"));
+        // Ergebnis nach Tanz: die Plätze eines Tanzes, unabhängig vom Stand der übrigen.
+        {
+            w.bild = Videobild::Tanzpunkte;
+            w.tanz = 0;
+            schreibe(offen, w, dateiName(nr++, w.bild));
+            const Videoszene erster = baueVideoszene(offen, w);
+            const Endrundenauswertung e = werteEndrundeImTurnier(v.turniere[0], v.turniere[0].runden.back());
+            bool stimmt = erster.form == Videoform::Liste && erster.zeilen.size() == static_cast<qsizetype>(er.startnummern.size());
+            for (const Videozeile &z : erster.zeilen) {
+                const auto i = std::find(er.startnummern.begin(), er.startnummern.end(), z.nummer.toInt()) - er.startnummern.begin();
+                const std::vector<double> &p = e.ergebnis.tanzplaetze.at(0);
+                stimmt = stimmt && z.rang == 1 + std::count_if(p.begin(), p.end(), [&](double x) { return x < p.at(static_cast<std::size_t>(i)); });
+            }
+            probe(stimmt, QStringLiteral("Ergebnis nach Tanz: Plätze wie in der Auswertung"));
+            w.tanz = static_cast<int>(taenze) - 1;
+            probe(baueVideoszene(offen, w).form == Videoform::Leer && baueVideoszene(v, w).form == Videoform::Liste,
+                  QStringLiteral("Ergebnis nach Tanz erst, wenn der Tanz gewertet ist, auch für den letzten"));
+            // Drei Wertungsrichter, die drei Paare reihum setzen: Sie teilen die Plätze 1 bis 3.
+            Veranstaltung gleich = offen;
+            Runde &gr = gleich.turniere[0].runden.back();
+            std::vector<int> drei = effektiveWertungsrichter(gleich.turniere[0], gr);
+            drei.resize(3);
+            gr.wertungsrichterIds = drei;
+            for (auto &tanz : gr.wertungen)
+                for (std::size_t i = 0; i < tanz.size(); ++i) {
+                    tanz[i].resize(3);
+                    for (std::size_t x = 0; x < 3; ++x)
+                        tanz[i][x] = static_cast<int>(i < 3 ? (i + x) % 3 : i) + 1;
+                }
+            w.tanz = 0;
+            const Videoszene g = baueVideoszene(gleich, w);
+            probe(g.zeilen.size() > 2 && g.zeilen.at(0).links == g.zeilen.at(2).links && g.zeilen.at(2).links == QStringLiteral("1.–3.") && g.zeilen.at(2).rang == 1,
+                  QStringLiteral("Ergebnis nach Tanz: geteilte Plätze (%1)").arg(g.zeilen.value(0).links));
+            Rundenausfall dq;
+            dq.startnummer = er.startnummern.back();
+            dq.art = Ausfallart::Disqualifikation;
+            gr.ausfaelle.push_back(dq);
+            const Videoszene d = baueVideoszene(gleich, w);
+            probe(d.form == Videoform::Liste && d.zeilen.last().nummer.toInt() == dq.startnummer && d.zeilen.last().links == QStringLiteral("–"),
+                  QStringLiteral("Ergebnis nach Tanz: disqualifiziertes Paar ohne Platz am Ende"));
+        }
         w.bild = Videobild::Wertung;
         probe(baueVideoszene(offen, w).form == Videoform::Leer, QStringLiteral("die Wertung bleibt gesperrt"));
         w.bild = Videobild::Podest;
@@ -3044,7 +3085,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             w.startnummer = er.startnummern[4];
             probe(baueVideoszene(a, w).form == Videoform::Leer, QStringLiteral("ohne vollständige Wertungen erscheint nichts"));
             w.bild = Videobild::Tanzpunkte;
-            probe(baueVideoszene(a, w).form == Videoform::Leer, QStringLiteral("Punkte im Tanz erst, wenn alle Paare gewertet sind"));
+            probe(baueVideoszene(a, w).form == Videoform::Leer, QStringLiteral("AJS: Ergebnis nach Tanz erst, wenn alle Paare gewertet sind"));
             w.tanz = 0;
             probe(baueVideoszene(a, w).form == Videoform::Liste, QStringLiteral("Punkte im ersten Tanz"));
             w.bild = Videobild::Wertung;
@@ -3646,6 +3687,20 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(!antworte(QMessageBox::RejectRole, nichts) && gefragt == 1 && st.sendeszene().form == Videoform::Leer
                   && !st.ergebnisFreigegeben(),
               QStringLiteral("Abbrechen zeigt nichts"));
+        // Ergebnis nach Tanz: jeder Tanz eigens freigegeben, das Ergebnis bleibt gesperrt.
+        {
+            st.waehle(Videobild::Tanzpunkte);
+            const bool gesperrt = !st.freigegeben(Videobild::Tanzpunkte);
+            const bool erster = antworte(QMessageBox::AcceptRole, nichts) && gefragt == 2 && st.sendeszene().form == Videoform::Liste;
+            const bool nochmal = antworte(QMessageBox::AcceptRole, nichts) && gefragt == 2;
+            st.blaettere(QStringLiteral("tanz"), 1);
+            probe(gesperrt && erster && nochmal && st.wahl().tanz == 1 && !st.freigegeben(Videobild::Tanzpunkte) && !st.freigegeben(Videobild::Ergebnis),
+                  QStringLiteral("Ergebnis nach Tanz: gefragt wird je Tanz, sonst wird nichts frei"));
+            st.nimmWeg();
+            st.blaettere(QStringLiteral("tanz"), -1);
+            st.waehle(Videobild::Siegerehrung);
+            gefragt = 1;
+        }
         probe(!antworte(QMessageBox::AcceptRole, [&] { st.blaettere(QStringLiteral("platz"), 1); }) && gefragt == 2
                   && st.sendeszene().form == Videoform::Leer,
               QStringLiteral("wechselt die Vorschau während der Rückfrage, geht nichts hinaus"));

@@ -188,7 +188,9 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
         if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
             return gehtNicht(QStringLiteral("Die Ausgabe ist nicht gestartet."));
         if (!m_steuerung.freigegeben(b) && m_steuerung.szene().form != Videoform::Leer)
-            return gehtNicht(b == Videobild::Zwischenstand
+            return gehtNicht(b == Videobild::Tanzpunkte
+                                 ? QStringLiteral("Das Ergebnis nach diesem Tanz ist im Steuerfenster noch nicht freigegeben.")
+                             : b == Videobild::Zwischenstand
                                  ? QStringLiteral("Dieser Zwischenstand ist im Steuerfenster noch nicht freigegeben.")
                                  : QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht freigegeben."));
         // Am Pult sieht man nicht, welche Runde gewählt ist.

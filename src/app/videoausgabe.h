@@ -89,7 +89,7 @@ enum class Videobild {
     Zeitplan,        // laufender und nächste Blöcke der Fläche, seitenweise
     AlsNaechstes,    // Bauchbinde: Zeit und nächster Block der Fläche
     KissAndCry,      // absolute Wertung: Punkte eines Paars im gewählten Tanz, schrittweise
-    Tanzpunkte,      // absolute Wertung: Kategorien aller Paare im gewählten Tanz
+    Tanzpunkte,      // Ergebnis nach Tanz: Plätze aller Paare im gewählten Tanz, absolute Wertung mit Kategorien
 };
 
 QString videobildName(Videobild b);
@@ -473,7 +473,7 @@ public:
     enum class Freigabe { Gesperrt, Siegerehrung, Alles };
     Freigabe freigabe() const;
     void setzeFreigabe(Freigabe f);
-    // Darf `bild` ohne Rückfrage hinaus? Der Zwischenstand hat je Tanz eine eigene Freigabe.
+    // Darf `bild` ohne Rückfrage hinaus? Zwischenstand und Ergebnis nach Tanz haben je Tanz eine eigene Freigabe.
     bool freigegeben(Videobild bild) const;
     bool ergebnisFreigegeben() const { return freigabe() == Freigabe::Alles; }
     void setzeErgebnisFreigabe(bool an) { setzeFreigabe(an ? Freigabe::Alles : Freigabe::Gesperrt); }
@@ -647,12 +647,15 @@ private:
     void merkeFarben();
     QString listenstand(Videobild bild) const { return listenstand(bild, m_wahl); }
     QString listenstand(Videobild bild, Videowahl w) const; // Inhalt aller Seiten zum Vergleichen
+    QString tanzstand() const; // Turnier, Runde, Tanz und Plätze
     QString zwischenstand() const { return listenstand(Videobild::Zwischenstand); }
     // Zeigt das Bild nur ein nachrangiges Finale (Kleines Finale)? Das hat seine eigene Freigabe.
     bool nurNachrangig(Videobild bild) const;
     // Darf der Platz nach offener Wertung für `w` hinaus? Fragt nie die Vorschau.
     bool platzFrei(const Videowahl &w) const;
     bool offenePlaetze(Videobild bild) const; // Kiss and Cry mit Plätzen statt Punkten: verrät das Ergebnis
+    // Ergebnis nach Tanz im Skatingsystem: Freigabe für genau diesen Tanz.
+    bool nurDieserTanz(Videobild bild) const;
     int freigabeSchluessel(int turnier) const;
     void pruefeFreigaben();
     // Runde, an der der Ablauf des gewählten Turniers steht, wenn eine andere gewählt ist; sonst -1.
@@ -712,6 +715,7 @@ private:
     QHash<int, QString> m_erloschen;  // freigabeSchluessel() → Hinweis, bis neu freigegeben ist
     QHash<int, QString> m_teilFrei;     // freigabeSchluessel() → freigegebene Wertung des Kleinen Finales
     QHash<int, QString> m_zwischenFrei; // freigabeSchluessel() → freigegebener Zwischenstand
+    QSet<QString> m_tanzFrei;           // tanzstand() der freigegebenen Ergebnisse nach Tanz
     QHash<int, int> m_platzJeTurnier; // Siegerehrung: wo die Reihe steht
     QString m_freigabehinweis;  // warum etwas nicht gesendet wurde
     QString m_fernhinweis;      // abgelehnter Befehl der Fernsteuerung
