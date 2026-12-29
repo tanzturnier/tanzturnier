@@ -4016,9 +4016,9 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
         return false;
     }
     m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename()); // eigene Eingaben aus dem laufenden Takt
-    // Drüben fallen erfasste Wertungen weg: vorher sichern, wie beim Ersetzen von Runden hier (R13).
+    // Drüben fallen erfasste Wertungen weg: vorher sichern, wie beim Ersetzen von Runden und beim Herausnehmen eines Starters hier (R13).
     for (size_t i = 0; i < it->runden.size(); ++i)
-        if (erfassteWertungen(it->runden[i]) > 0 && (i >= t.runden.size() || erfassteWertungen(t.runden[i]) == 0)) {
+        if (erfassteWertungen(it->runden[i]) > 0 && (i >= t.runden.size() || erfassteWertungen(t.runden[i]) == 0 || t.runden[i].startnummern.size() < it->runden[i].startnummern.size())) {
             if (QString f; m_kontext.kannSichern() && !m_kontext.sichereVorErsetzen(&f))
                 statusBar()->showMessage(tr("Sicherung fehlgeschlagen: %1").arg(f), 20000);
             break;

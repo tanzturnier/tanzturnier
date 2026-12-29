@@ -786,6 +786,28 @@ private slots:
         QVERIFY(a1.turnier(1)->titel != "aus dem Dialog");
     }
 
+    // Vorläufige Sperre eines Paars: kommt überall an, auch wo gerade ein Turnier geführt wird, und dessen Aufträge heben sie nicht auf.
+    void vorlaeufigeSperreKommtUeberallAn()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s1")));
+        QVERIFY(a1.sperre(1));
+        const int id = hr.v.starter.front().id;
+        findeStarter(hr.v, id)->gesperrt = true;
+        hr.b->standGeaendert();
+        QTRY_VERIFY_WITH_TIMEOUT(findeStarter(a2.v, id)->gesperrt, 5000);
+        const auto gesperrt = [&] {
+            const auto v = a1.b->mitEmpfangenemKopf(a1.v); // Stand, den das Hauptfenster beim Führen zeigt
+            return v && findeStarter(*v, id)->gesperrt;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(gesperrt(), 5000);
+        a1.turnier(1)->titel = "weiter gewertet";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("weiter gewertet"), 5000);
+        QVERIFY(findeStarter(hr.v, id)->gesperrt && a1.b->haeltSperre(1));
+    }
+
     // An der Freigabe vorbei: ganze Stände, anders geschriebene Bereiche, Löschen über die Turnierliste.
     void freigabeLaesstSichNichtUmgehen()
     {
