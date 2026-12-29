@@ -11,6 +11,7 @@
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/punktzettel.h"
+#include "digilisten.h"
 #include "intern.h"
 #include "kern/verfahren.h"
 
@@ -1729,6 +1730,7 @@ const QList<Listeneintrag> &listenkatalog()
         {Liste::WdsfPruefsummen, QStringLiteral("wdsf-pruefsummen"), QStringLiteral("WDSF-Prüfsummen"), Ebene::Turnier, false},
         {Liste::ErrechneteKombinationen, QStringLiteral("errechnete-kombination"), QStringLiteral("Errechnete Kombination"),
          Ebene::Veranstaltung, false},
+        {Liste::DigiAbgleich, QStringLiteral("digi-abgleich"), QStringLiteral("Abgleich der digitalen Wertung"), Ebene::Turnier, true},
     };
     return k;
 }
@@ -2222,6 +2224,7 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::WdsfTurnierbericht: d = wdsfTurnierbericht(v, a.turnierIndex); break;
     case Liste::OffizielleDesTurniers: d = offizielleDesTurniers(v, a.turnierIndex); break;
     case Liste::WdsfPruefsummen: d = wdsfPruefsummen(v, a.turnierIndex); break;
+    case Liste::DigiAbgleich: d = digiAbgleich(v, a.turnierIndex, a.digi.get()); break;
     case Liste::AuslosungGruppen: d = auslosungGruppen(v, a); break;
     case Liste::AuslosungPaare: d = auslosungPaare(v, a); break;
     case Liste::QualifiziertePaare: d = qualifiziertePaare(v, a); break;

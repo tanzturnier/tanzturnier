@@ -22,6 +22,8 @@
 #include "server/digisuche.h"
 #include "server/webserver.h"
 
+#include <memory>
+
 #include <QElapsedTimer>
 #include <QList>
 #include <map>
@@ -202,6 +204,8 @@ public:
 
     // Drucken: jeder Weg endet in der Vorschau (zeigeVorschau), siehe vorschau.h.
     void druckeListe(Liste liste, int turnier);         // Vorschau einer Liste
+    // Für Liste::DigiAbgleich, samt der eben erst getippten Änderungen.
+    std::shared_ptr<const DigiVergleichsdaten> digiVergleichsdaten(int turnier);
     void oeffneDruckDialog(int turnier, int runde);      // „Listen drucken“ (nicht modal)
     void oeffneDesigner(LayoutArt art);                 // Urkunden-/Startnummerndesigner (Menü „Drucken“)
     DruckDialog *druckDialog() const { return m_druckDialog; }
