@@ -14,8 +14,10 @@
 #include <QProcess>
 #include <QThread>
 #include <QUuid>
+#include <QXmlStreamReader>
 
 #include <atomic>
+#include <optional>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -43,6 +45,9 @@ constexpr int kHaengerAufgeben = 300;     // s: dann berichten, auch wenn es noc
 constexpr int kSendenHoechstens = 60'000; // ms, danach schickt es der nächste Programmstart
 #ifdef Q_OS_MACOS
 constexpr int kAufSystemberichtWarten = 8'000; // ms
+#endif
+#ifdef Q_OS_WIN
+constexpr int kAufWindowsWarten = 8'000; // ms, Windows trägt Abstürze mit Verzögerung ein
 #endif
 
 bool lebt(qint64 pid)
@@ -127,15 +132,30 @@ public:
     }
 
 private:
-    QString endcode() const // leer: unbekannt
-    {
 #ifdef Q_OS_WIN
+    std::optional<DWORD> endcode() const // leer: unbekannt
+    {
         DWORD code = 0;
         if (m_prozess && WaitForSingleObject(m_prozess, 0) == WAIT_OBJECT_0 && GetExitCodeProcess(m_prozess, &code))
-            return endcodeText(code);
-#endif
+            return code;
         return {};
     }
+
+    void holeEintrag()
+    {
+        const QString programm = QFileInfo(QCoreApplication::applicationFilePath()).fileName(); // dieselbe Datei
+        QElapsedTimer u;
+        for (u.start(); u.elapsed() < kAufWindowsWarten; QThread::msleep(500)) {
+            const QString text = holeWindowsEintrag(programm, m_pid);
+            if (text.isEmpty())
+                continue;
+            if (QFile f(m_lauf + QLatin1Char('/') + QLatin1String(kWindowsText)); f.open(QIODevice::WriteOnly))
+                f.write(text.toUtf8());
+            return;
+        }
+        notiere(QStringLiteral("kein Eintrag im Windows-Protokoll"));
+    }
+#endif
 
     void empfange(const QByteArray &zeile)
     {
@@ -187,10 +207,20 @@ private:
             return beende();
         }
         const bool stapel = QFile::exists(m_lauf + QLatin1Char('/') + QLatin1String(kAbsturzText));
-        const QString code = endcode(), zusatz = code.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(code);
+        QString zusatz;
+#ifdef Q_OS_WIN
+        const std::optional<DWORD> code = endcode();
+        if (code)
+            zusatz = QStringLiteral(" (%1)").arg(endcodeText(*code));
+#endif
         notiere((stapel ? QStringLiteral("abgestürzt") : QStringLiteral("ohne Absturzmeldung verschwunden")) + zusatz);
 #ifdef Q_OS_MACOS
         holeSystembericht();
+#elif defined(Q_OS_WIN)
+        // Mit Stapel ist alles bekannt, und unser Absturzfang verhindert den Eintrag. Fehlercodes
+        // des Systems beginnen mit 8 bis F; wer von außen beendet, hinterlässt meist 1 oder FFFFFFFF.
+        if (!stapel && (!code || (*code >= 0x80000000 && *code != 0xFFFFFFFF)))
+            holeEintrag();
 #endif
         if (!automatischErlaubt(m_basis))
             return beende();
@@ -282,6 +312,26 @@ private:
 };
 
 } // namespace
+
+QString windowsEintrag(const QString &xml, const QString &programm, qint64 pid)
+{
+    // Ältere Windows-Fassungen nennen die Felder nicht, die Reihenfolge ist dieselbe.
+    static const QStringList namen{QStringLiteral("AppName"), QStringLiteral("AppVersion"), QStringLiteral("AppTimeStamp"),
+                                   QStringLiteral("ModuleName"), QStringLiteral("ModuleVersion"), QStringLiteral("ModuleTimeStamp"),
+                                   QStringLiteral("ExceptionCode"), QStringLiteral("FaultingOffset"), QStringLiteral("ProcessId")};
+    QStringList werte;
+    QXmlStreamReader r(xml);
+    while (!r.atEnd())
+        if (r.readNext() == QXmlStreamReader::StartElement && r.name() == QLatin1String("Data"))
+            werte << r.readElementText().trimmed();
+    if (r.hasError() || werte.size() < namen.size() || werte.at(0).compare(programm, Qt::CaseInsensitive) != 0
+        || werte.at(8).toLongLong(nullptr, 16) != pid)
+        return {};
+    QString text;
+    for (qsizetype i = 0; i < namen.size(); ++i) // danach folgen Pfade
+        text += QStringLiteral("%1: %2\n").arg(namen.at(i), werte.at(i));
+    return text;
+}
 
 Bewacht::Bewacht(const QString &version, QObject *eltern) : QObject(eltern)
 {

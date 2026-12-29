@@ -44,6 +44,7 @@ Grenzen, Aufräumen und die Prüfung auf dem eigenen Rechner stehen in der READM
 | `laeufe/<Zeit>/programm.log` | Programmablauf: Fenster, Knöpfe, Menüs, Meldungen, Öffnen, Speichern, Drucken |
 | `laeufe/<Zeit>/netz.log`, `digis.log`, `digi-geraete.log` | Mehrplatzbetrieb; Verbindungen der Digis; was die Digis selbst aufgezeichnet haben |
 | `laeufe/<Zeit>/absturz.txt`, `haenger.txt`, `absturz.dmp` | Aufrufstapel; `.dmp` nur unter Windows |
+| `laeufe/<Zeit>/windows-eintrag.txt` | nur Windows, nur ohne Aufrufstapel: fehlerhaftes Modul, Ausnahmecode und Stelle aus dem Windows-Protokoll |
 | `laeufe/<Zeit>/waechter.log`, `beschreibung.txt` | was der Wächter gesehen hat, unter Windows mit dem Endcode des Programms |
 | `rechner/<Name>/…` | dasselbe von jedem verbundenen Rechner |
 | `digiprotokoll-kurz.jsonl` | Protokoll der digitalen Wertung ohne Namen, Wertungen und Unterschriften |
@@ -68,7 +69,7 @@ Manche Abbrüche umgehen den Absturzfang, dann fehlen `absturz.txt` und `absturz
 | `0xC0000374` | Speicherverwaltung beschädigt |
 | `0xC0000409`, `0xC0000602` | Sofortabbruch durch eine Bibliothek oder Stapelprüfung |
 
-Das fehlerhafte Modul steht auf dem Rechner in der Ereignisanzeige unter „Windows-Protokolle → Anwendung“, Quelle „Application Error“, zur Uhrzeit des Berichts.
+Bei einem Fehlercode des Systems wartet der Wächter bis zu acht Sekunden auf den Eintrag „Application Error“ im Windows-Protokoll „Anwendung“ und legt ihn als `windows-eintrag.txt` bei. Steht in `waechter.log` „kein Eintrag im Windows-Protokoll“, ist womöglich die Windows-Fehlerberichterstattung abgeschaltet.
 
 ## Was das Programm aufzeichnet
 
@@ -83,7 +84,7 @@ Das fehlerhafte Modul steht auf dem Rechner in der Ereignisanzeige unter „Wind
 - Berichte sind mit dem öffentlichen Schlüssel verschlossen (X25519, HKDF-SHA-256, AES-256-GCM). Im Klartext stehen nur Nummer, Kennung, Art, Uhrzeit, Programmversion und Betriebssystem. Der Server sieht zusätzlich die IP-Adresse des Absenders. Die Protokolle auf dem Rechner selbst liegen unverschlüsselt im Benutzerkonto.
 - Ein Bericht kann Namen enthalten: in Bildern, Dateinamen, Fenstertiteln und in der Beschreibung. Auf Bildern sind PINs, Kopplungscodes, der Lizenzschlüssel und die Adressen der Video-Fernsteuerung geschwärzt.
 - Die Datei `.digi` mit den PINs wird nie mitgeschickt.
-- `absturz.dmp` (Windows) enthält nur die Aufrufkette, der übrige Inhalt des Stapels ist genullt. `system.ips` (Mac) ist der Absturzbericht von macOS und wird unverändert mitgeschickt.
+- `absturz.dmp` (Windows) enthält nur die Aufrufkette, der übrige Inhalt des Stapels ist genullt. `windows-eintrag.txt` enthält keine Pfade, also auch keinen Benutzernamen. `system.ips` (Mac) ist der Absturzbericht von macOS und wird unverändert mitgeschickt.
 - Absturzberichte gehen ohne Rückfrage hinaus. Abschalten: „Hilfe → Absturzberichte automatisch senden“, je Rechner; auch noch wartende Absturzberichte werden dann gelöscht. Höchstens zehn am Tag, Hänger mitgezählt. „Problem melden“ sendet immer erst auf Knopfdruck.
 - Der Server löscht nach 90 Tagen. Zur Begrenzung der Menge je Absender merkt er sich einen Tag lang einen Prüfwert der IP-Adresse, der sich ohne das Geheimnis aus `konfig.php` nicht zurückrechnen lässt.
 - Die Datenschutzseite (`webseite`, `download/datenschutz.html`) beschreibt die Berichte. Ändert sich ihr Inhalt, gehört das auch dorthin.
