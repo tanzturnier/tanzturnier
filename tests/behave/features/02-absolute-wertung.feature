@@ -21,6 +21,16 @@ Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
     Und der Platz steht mit „von 3“
     Und die Kategorien und der Abzug ergeben die Punkte des Tanzes
 
+  Szenario: Ohne Vorschau deckt ▶ neben „Seite“ genau ein Feld auf, das nächste Paar beginnt verdeckt
+    Angenommen der Vorschau-Modus ist aus
+    Wenn ich „Kiss and Cry“ sende
+    Dann steht Seite 1 auf Sendung
+    Wenn ich neben „seite“ auf ▶ klicke
+    Dann steht Seite 2 auf Sendung
+    Wenn ich neben „paar“ auf ▶ klicke
+    Dann steht Seite 1 auf Sendung
+    Und ist das 3. Paar der Endrunde auf dem Sendebild
+
   Szenario: Wer noch nicht vollständig gewertet ist, bekommt keine Punkte
     Angenommen es ist das 5. Paar der Endrunde gewählt
     Wenn ich „Kiss and Cry“ in die Vorschau lege
