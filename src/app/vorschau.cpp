@@ -3,6 +3,7 @@
 #include "diagnose/flugschreiber.h"
 #include "diagnoseanbindung.h"
 #include "anzeigenamen.h"
+#include "druckoptionen.h"
 
 #include "systemmeldung.h"
 
@@ -62,6 +63,7 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
     m_quer = !m_dok.isEmpty() && m_dok.front().querformat;
     setWindowTitle(tr("Vorschau – %1").arg(QFileInfo(vorschlag).completeBaseName()));
     m_drucker = new QPrinter(QPrinter::HighResolution);
+    stelleDruckerEin(*m_drucker);
     m_drucker->setDocName(QFileInfo(vorschlag).completeBaseName());
     // Layout mit eigener Blattgröße (Designer): das Blatt muss vor der Vorschau stehen, während des
     // Zeichnens nimmt der Vorschaudrucker kein neues Seitenlayout mehr an.
