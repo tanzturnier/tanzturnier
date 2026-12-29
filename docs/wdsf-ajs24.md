@@ -107,6 +107,7 @@ Was die Ergebnisse sonst zeigen:
 - Hört ein Paar mitten in der Runde auf, zählt, was es bis dahin getanzt hat (Chairperson's Handbook 1.22). In den übrigen Tänzen des Finales bekommt es den letzten Platz, die anderen rücken dort auf. In der Auswahlrunde behalten die übrigen die Kreuze, die ihr fertiger Zettel ergab. War an der Grenze noch zu wählen, stehen nur die noch tanzenden Paare zur Wahl.
 - **Kiss and Cry:** Mittel der Wertungsrichter je Komponente und der Platz in diesem Tanz unter den bisher gewerteten Paaren, nach Skating gerechnet. Keine Punktsumme.
 - **Listen und HTML:** Auswahlrunde mit Kreuzen, Finale mit Tanzplätzen und deren Summe.
+- **Wertungszettel, Tablet der Turnierleitung:** Der Zettel nennt im Solotanz die geloste Startposition. Der Zwischenstand am Tablet zeigt Kreuze (AJS 3.0: Punkte).
 - **WDSF-Schnittstelle:** `onScaleSkating`, gesendet und übernommen (`docs/schnittstelle-wdsf.md`).
 
 ### Ältere Turniere
