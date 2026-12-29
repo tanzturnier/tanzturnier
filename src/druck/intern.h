@@ -180,6 +180,7 @@ Dokument vorlaeufigeWertungstabelle(const Veranstaltung &v, int turnierIndex);
 Dokument wertungstabelleSkating(const Veranstaltung &v, int turnierIndex);
 Dokument individuelleWertungen(const Veranstaltung &v, int turnierIndex);
 Dokument ergebnisNachLtv(const Veranstaltung &v, int turnierIndex);
+Dokument startbuchpunkte(const Veranstaltung &v, int turnierIndex);
 // Formation, Gruppe: je Team, wer in welchen Runden getanzt hat (TSO G I 11.11, D 7.1.1); sonst leer
 QList<Abschnitt> eingesetzteAbschnitte(const Veranstaltung &v, const Turnier &t);
 Dokument wdsfTurnierbericht(const Veranstaltung &v, int turnierIndex); // immer englisch

@@ -107,6 +107,8 @@ Bis zu einer anderen Entscheidung gilt:
 | TAF-A10 | Bei der DM gibt es keine Mindestpunkte. | Lücke 5 |
 | TAF-A11 | 400 Punkte genügen auch mit 1 bis 4 Platzierungen. | Lücke 6 |
 | TAF-A12 | Das Alter wird nur als Hinweis geprüft, nie als Sperre. | Lücke 4 |
+| TAF-A13 | Das Redance nach Disqualifikation des Siegers tanzen alle Paare, die nach dem Aufrücken auf den beiden ersten Plätzen stehen, bei geteiltem Zweiten also mehr als zwei. Nötig ist es nur, wenn alle Paare auf Platz 1 des gerechneten Finales disqualifiziert sind. | L.3.5 |
+| TAF-A14 | Bei geteiltem Platz bekommt jedes Paar die Mindestpunkte des besseren Platzes. | F.2.8.15.2 nennt nur ganze Plätze |
 
 ## 4. Was im Programm fehlt
 
@@ -170,9 +172,9 @@ Prüfung (`tst_hoffnungsrunde`, Selbsttest `hoffnungsrunde_ablauf`): Test-Regeld
 
 Noch nach DTV benannt: der Assistent und Listen für die ganze Veranstaltung (Einsatzplan, Übersicht).
 
-Prüfung: `tst_taf`, Selbsttest `taf_ablauf`, Testdatei `tests/daten/regelwerke/taf/taf-test.json`.
+Prüfung: `tst_taf`, Selbsttest `taf_ablauf`.
 
-### Schritt 3: Regelwerksdatei `regelwerk/taf-2027.json` und Ablauf
+### Schritt 3: Regelwerksdatei `regelwerk/taf-2027.json` und Ablauf (gebaut 2026-12-29)
 
 1. Tänze je Phase, auch im Wechsel (Quick, Slow, Quick …). Kriterien mit Höchstwert und Dauer je Disziplin als Daten.
 2. Vorschlag für Runden und Schnitte nach den Rundenstärken aus L.3.2 a.
@@ -181,6 +183,8 @@ Prüfung: `tst_taf`, Selbsttest `taf_ablauf`, Testdatei `tests/daten/regelwerke/
 5. Zeitplan mit Dauer je Rundenart; Erfassung, Tablet, Zettel, Monitor und Video mit den Tänzen der Runde.
 6. Veröffentlichung: Einzelwertungen in HTML bei TAF ab Werk aus.
 7. Beispielrechnungen in der Regeldatei, von Hand nachgerechnet.
+
+Prüfung: `tst_tafablauf` spielt ein Turnier mit Vorrunde, Hoffnungsrunde, Zwischenrunde und Finale durch, mit Speichern und Laden nach jeder Runde und allen Ausdrucken. `tst_regelpruefsummen` hält die Datei fest, `tst_vergleichslauf` bekam dafür eine eigene Referenz; die der anderen Fassungen blieben unverändert.
 
 ### Schritt 4: Startbuch
 

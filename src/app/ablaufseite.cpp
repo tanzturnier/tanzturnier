@@ -43,6 +43,7 @@
 #include "kern/regelfassung.h"
 #include "kern/sonderfaelle.h"
 #include "kern/startbuch.h"
+#include "kern/startbuchpunkte.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
 #include "kern/stichrunde.h"
@@ -1672,8 +1673,9 @@ void AblaufSeite::stichrunde(bool platzEins)
             nr << QString::number(n);
         std::string durch;
         if (pflicht) {
-            if (!frage(titel, tr("Platz %1 ist geteilt (Nr. %2). Das Regelwerk sieht dafür eine Stichrunde vor. Jetzt ansetzen?")
-                                  .arg(qs(platzText(a.platz)), nr.join(QStringLiteral(", "))),
+            if (!frage(titel, (a.siegerDisqualifiziert ? tr("Der Sieger ist disqualifiziert. Nach dem Regelwerk tanzen die beiden Nächsten um Platz %1 (Nr. %2). Jetzt ansetzen?")
+                                                       : tr("Platz %1 ist geteilt (Nr. %2). Das Regelwerk sieht dafür eine Stichrunde vor. Jetzt ansetzen?"))
+                                  .arg(a.siegerDisqualifiziert ? QStringLiteral("1") : qs(platzText(a.platz)), nr.join(QStringLiteral(", "))),
                        tr("Stichrunde ansetzen")))
                 return;
             durch = "Regelwerk";
@@ -2687,7 +2689,8 @@ void AblaufSeite::fuelleSchritt()
         // Solange der Gleichstand offen ist, ist die Stichrunde der nächste Handgriff.
         setzeHauptaktion(m_stichKnopf, anlass.moeglich ? !bleibtGeteilt(*t, anlass) : angesetzt >= 0 && !gewertet);
         if (eigener)
-            m_stichKnopf->setToolTip(tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
+            m_stichKnopf->setToolTip(anlass.siegerDisqualifiziert ? tr("Der Sieger ist disqualifiziert: Die beiden Nächsten tanzen um Platz 1.")
+                                                                  : tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
         m_meisterStichKnopf->setVisible(t->meisterschaftsplaetze > 0);
         QStringList stand;
         for (const Stichrunde &st : t->stichrunden) {
@@ -2866,6 +2869,8 @@ void AblaufSeite::fuelleUnterlagen()
             liste(Liste::IndividuelleWertungen);
         if (verbandDesTurniers(*t) != Verband::TAF)
             liste(Liste::ErgebnisNachLtv);
+        if (startbuchregel(*m_k.v, *t))
+            liste(Liste::Startbuchpunkte);
         liste(Liste::Qualifikationsuebersicht);
         liste(Liste::Deckblatt);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
@@ -3846,6 +3851,8 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rundenForm->setRowVisible(m_eingabeart, !ajs);
     // Runde und Zahl der Paare stehen schon in der Überschrift.
     m_rundeInfo->setText(tr("Startnummern: %1").arg(nummernText(antretendePaare(*r), QStringLiteral(", "))));
+    if (const std::string musik = musikangabe(*t, *r, regeln); !musik.empty())
+        m_rundeInfo->setText(m_rundeInfo->text() + u'\n' + tr("Musik: %1").arg(kernText(musik)));
     m_vorgabe->setEnabled(kreuz);
     m_vorgabe->setValue(r->zuQualifizieren);
     m_eingabeart->clear();

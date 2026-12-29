@@ -422,6 +422,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
         return direktschnitte(t, ri);
     if (const Phase *p = kreuzphase(t, ri, regeln))
         return p->auswahl->kennung == kAufsteiger     ? aufsteigerschnitte(t, ri, *p)
+               : p->auswahl->kennung == kRundenstaerke ? staerkeschnitte(t, ri, *p)
                : p->auswahl->kennung == kKreuzschnitt ? kreuzschnitte(t, ri, *p, regeln) : mehrheitsschnitte(t, ri, *p, regeln);
     const Vorrundenergebnis e = vorrundenergebnis(t, ri);
     if (nachWdsfPlan(t, regeln)) {
@@ -683,9 +684,9 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
     }
     const std::string dqArt = regeln ? regeln->regeln.schalter.dqPlatzEndrunde : std::string();
     const bool ohneAufruecken = dqArt == "letzterDerRunde" ? true
-                                : dqArt == "aufruecken"   ? false
+                                : dqArt == "aufruecken" || dqArt == "letzterBleibtLeer" ? false
                                                           : annahmen().endrundeDisqualifiziertBleibtLetzter;
-    Gesamtergebnis g = setzeGesamtergebnis(runden, disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde");
+    Gesamtergebnis g = setzeGesamtergebnis(runden, disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde", dqArt == "letzterBleibtLeer");
     if (direktOffen) // zuletzt getanzt haben sie die Runde davor
         for (Ergebniszeile &z : g.zeilen)
             if (z.letzteRunde > hoffnung) {

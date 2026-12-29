@@ -3,6 +3,7 @@
 
 #include "kern/sha256.h"
 #include "kern/stammdaten.h"
+#include "kern/startbuchpunkte.h"
 
 #include <algorithm>
 #include <cctype>
@@ -357,6 +358,9 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
         if (fehler = checkeEin(kandidat, i, b.starterId, e.neu, b.zeitpunkt); !fehler.empty())
             return fehler;
     }
+    if (Starter *s = findeStarter(kandidat, b.starterId))
+        for (const Startbuchstand &x : b.startbuch)
+            trageStartbuchEin(*s, x);
     v = std::move(kandidat);
     return {};
 }

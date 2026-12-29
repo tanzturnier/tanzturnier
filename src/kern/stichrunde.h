@@ -36,6 +36,7 @@ struct Stichrundenanlass {
     std::vector<int> startnummern;  // aufsteigend
     Platzbereich platz;             // umstrittener Platzbereich
     int freiePlaetze = 0;
+    bool siegerDisqualifiziert = false; // Redance der Nächsten, kein Gleichstand (TAF L.3.5)
     std::string grund;              // warum nicht möglich (leer, wenn möglich)
 };
 

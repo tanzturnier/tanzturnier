@@ -97,7 +97,8 @@ int kreuzvorgabeDerPhase(const Phase &p, int n, const std::string &form, int tei
             if (soll == 0 && (bis == 0 || feld <= bis))
                 soll = kreuze;
         // Mehr Starter, als die Stufen vorsehen: mindestens die Hälfte (I 60.5.1).
-        soll = std::max(soll, soll < feld ? (feld + 1) / 2 : 0);
+        if (k.haelfteregel)
+            soll = std::max(soll, soll < feld ? (feld + 1) / 2 : 0);
     }
     if (soll == 0)
         return 0;
@@ -132,7 +133,8 @@ const Phase *kreuzphase(const Turnier &t, int ri, const Regelwerk &regeln)
     const Phase *p = b.ablauf->phase(phaseDerRunde(t, ri));
     if (p)
         p = &phaseMitWertung(*p, *b.daten, t.runden[static_cast<std::size_t>(ri)]);
-    return p && p->auswahl && (p->auswahl->kennung == kKreuzmehrheit || p->auswahl->kennung == kKreuzschnitt || p->auswahl->kennung == kAufsteiger)
+    return p && p->auswahl && (p->auswahl->kennung == kKreuzmehrheit || p->auswahl->kennung == kKreuzschnitt || p->auswahl->kennung == kAufsteiger
+                               || p->auswahl->kennung == kRundenstaerke)
                ? p
                : nullptr;
 }
@@ -285,6 +287,88 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
             o.begruendung = nachZahl ? satz("Abweichend von der verlangten Zahl%1: Entscheidung der Turnierleitung mit Begründung.", fund)
                                      : satz("Abweichend von der Mehrheit der Kreuze%1: Entscheidung der Turnierleitung mit Begründung.", fund);
         }
+        if (k == soll)
+            a.vorschlag = static_cast<int>(a.optionen.size());
+        a.optionen.push_back(std::move(o));
+    }
+    if (a.vorschlag >= 0) {
+        const Schnittoption &o = a.optionen[static_cast<std::size_t>(a.vorschlag)];
+        a.basis.entscheidung = o.ziel == Rundenziel::Endrunde ? Entscheidung::Endrunde : Entscheidung::Zwischenrunde;
+        for (int i = 0; i < o.paare; ++i)
+            a.basis.starter.push_back(static_cast<int>(
+                std::find(r.startnummern.begin(), r.startnummern.end(), liste[static_cast<std::size_t>(i)].second)
+                - r.startnummern.begin()));
+    }
+    return a;
+}
+
+// „majoritaet“: „hinweis“ – wer unter den ersten `k` höchstens die Hälfte der möglichen Kreuze hat (TAF L.3.2,
+// Annahme TAF-A1). Nur ein Satz an der Auswahl, niemand scheidet deshalb aus.
+static std::string majoritaetHinweis(const Turnier &t, const Runde &r, const std::vector<std::pair<int, int>> &liste, int k, const Bausteinbezug &b)
+{
+    const int moeglich = static_cast<int>(effektiveWertungsrichter(t, r).size() * effektiveTaenze(t, r).size());
+    if (!parameter(b, "majoritaet"))
+        return {};
+    std::vector<int> nummern;
+    for (int i = 0; i < k && i < static_cast<int>(liste.size()); ++i)
+        if (2 * liste[static_cast<std::size_t>(i)].first <= moeglich)
+            nummern.push_back(liste[static_cast<std::size_t>(i)].second);
+    std::sort(nummern.begin(), nummern.end());
+    std::string text;
+    for (int nr : nummern)
+        text += (text.empty() ? "" : ", ") + std::to_string(nr);
+    return text.empty() ? text : satz(" Darunter mit höchstens der Hälfte der %1 möglichen Kreuze: Nr. %2.", moeglich, text);
+}
+
+Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
+{
+    Schnittanalyse a;
+    a.maxZwischenrunden = 2;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const auto liste = rangliste(t, r);
+    const int n = static_cast<int>(liste.size());
+    if (n == 0)
+        return a;
+    const Bausteinbezug &b = *p.auswahl;
+    const int finale = endrundengroesse(b);
+    const int teiler = std::min(n, r.zuQualifizieren > 0 ? r.zuQualifizieren : finale);
+    Rundenstaerke band{teiler, teiler, teiler};
+    for (const Rundenstaerke &s : rundenstaerken(b))
+        if (teiler >= s.mindestens && teiler <= s.hoechstens)
+            band = s;
+    a.basis.moeglicheSchnitte = kreuzgrenzen(t, r);
+    // So viele wie verlangt, bei Gleichstand alle Gleichstehenden, wenn der Spielraum reicht; sonst knapp darunter.
+    int soll = 0;
+    for (int k : a.basis.moeglicheSchnitte)
+        if (soll == 0 && k >= teiler && (k <= band.hoechstens || k == n))
+            soll = k;
+    if (soll == 0 || (soll == n && n > band.hoechstens)) {
+        soll = 0;
+        for (int k : a.basis.moeglicheSchnitte)
+            if (k < teiler && k >= band.mindestens)
+                soll = k;
+    }
+    a.basis.platzgleichheitAmTeiler = soll != teiler;
+    std::string fund;
+    for (const auto &q : b.fundstellen.empty() ? p.fundstellen : b.fundstellen)
+        fund += (fund.empty() ? " (" : ", ") + q;
+    if (!fund.empty())
+        fund += ")";
+    for (int k : a.basis.moeglicheSchnitte) {
+        if (k < 2)
+            continue;
+        Schnittoption o;
+        o.paare = k;
+        o.ziel = k <= finale ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
+        const bool imSpielraum = k >= band.mindestens && k <= band.hoechstens;
+        o.zulaessigkeit = k == soll || imSpielraum ? Zulaessigkeit::Zulaessig : Zulaessigkeit::Turnierleitung;
+        o.begruendung = k == soll && k == n && n <= teiler ? satz("Nach Ausfällen sind nur %1 übrig: Alle kommen weiter.", k)
+                        : k == teiler                       ? satz("Die ersten %1 nach Kreuzsumme%2.", k, fund)
+                        : k == soll && k > teiler ? satz("Gleichstand am Schnitt: %1 statt %2, angestrebt sind %3 bis %4%5.", k, teiler, band.mindestens, band.hoechstens, fund)
+                        : imSpielraum ? satz("%1 statt %2, angestrebt sind %3 bis %4%5.", k, teiler, band.mindestens, band.hoechstens, fund)
+                                      : satz("Außerhalb der angestrebten %1 bis %2%3: Entscheidung der Turnierleitung mit Begründung.", band.mindestens,
+                                             band.hoechstens, fund);
+        o.begruendung += majoritaetHinweis(t, r, liste, k, b);
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
@@ -495,6 +579,7 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
                             ? satz("Nach Ausfällen sind nur %1 übrig: Alle steigen auf, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.", k, direkt,
                                    direkt + k)
                             : satz("%1 Aufsteiger, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.", k, direkt, direkt + k);
+        o.begruendung += majoritaetHinweis(t, r, liste, k, *p.auswahl);
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));

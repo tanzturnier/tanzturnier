@@ -529,18 +529,19 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_tso->setToolTip(tr("Fassung der DTV-Turnier- und Sportordnung für die DTV-Turniere dieser Veranstaltung"));
     m_wdsf->setToolTip(tr("Fassung der WDSF Competition Rules für WDSF-Turniere (Rundenfolge mit Redance noch nicht "
                           "umgesetzt)"));
-    auto *fassung = new QHBoxLayout;
-    fassung->addWidget(new QLabel(tr("DTV"), this));
-    fassung->addWidget(m_tso, 1);
-    fassung->addWidget(new QLabel(tr("WDSF"), this));
-    fassung->addWidget(m_wdsf, 1);
-    fassung->addWidget(m_tafName);
-    fassung->addWidget(m_taf, 1);
+    // Je Verband eine Zeile, weitere kommen darunter.
+    auto *fassung = new QGridLayout;
+    fassung->setColumnStretch(1, 1);
+    const std::vector<std::pair<QLabel *, QComboBox *>> verbandszeilen{{new QLabel(tr("DTV"), this), m_tso}, {new QLabel(tr("WDSF"), this), m_wdsf}, {m_tafName, m_taf}};
+    for (int z = 0; z < static_cast<int>(verbandszeilen.size()); ++z) {
+        fassung->addWidget(verbandszeilen[static_cast<std::size_t>(z)].first, z, 0);
+        fassung->addWidget(verbandszeilen[static_cast<std::size_t>(z)].second, z, 1);
+    }
     // Ablaufplan (2026-12-21): Rundenablauf je Wettbewerbsart, aus den Regeldaten gezeichnet.
     auto *ablaufplan = new QPushButton(tr("Abläufe …"), this);
     ablaufplan->setObjectName(QStringLiteral("ablaufplanRegelwerk"));
     ablaufplan->setToolTip(tr("Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken"));
-    fassung->addWidget(ablaufplan);
+    fassung->addWidget(ablaufplan, 0, 2);
     connect(ablaufplan, &QPushButton::clicked, this, [this] {
         auto *d = new AblaufplanAnsicht("DTV", m_tso->currentData().toString().toStdString(), this);
         d->setAttribute(Qt::WA_DeleteOnClose);
@@ -3312,7 +3313,7 @@ void EndrundeSeite::legeAn()
                 nummern.push_back(m.startnummer);
         std::sort(nummern.begin(), nummern.end());
     }
-    if (nummern.size() < 2) {
+    if (static_cast<int>(nummern.size()) < mindestpaareAmTurniertag(*t, regelnDesTurniers(*m_k.v, *t))) {
         Systemmeldung::information(this, tr("Endrunde anlegen"),
                                  kreuzrunde >= 0
                                      ? tr("Die Auswertung der letzten Kreuzrunde ergibt keine Endrunde. "

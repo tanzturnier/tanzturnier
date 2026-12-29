@@ -61,7 +61,8 @@ bool schluesselBesser(int a, int b, Rangrichtung r)
 }
 
 Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
-                                   const std::vector<int> &disqualifiziert, bool endrundeOhneAufruecken, bool dqMitPlatz)
+                                   const std::vector<int> &disqualifiziert, bool endrundeOhneAufruecken, bool dqMitPlatz,
+                                   bool letzterBleibtLeer)
 {
     Gesamtergebnis g;
     if (runden.empty())
@@ -96,7 +97,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             (dq.count(nr) ? b.dqHier : b.raus).push_back(i);
         }
         b.belegt = static_cast<int>(b.raus.size());
-        if (dqMitPlatz || (r.endrunde && endrundeOhneAufruecken))
+        if (dqMitPlatz || letzterBleibtLeer || (r.endrunde && endrundeOhneAufruecken))
             b.belegt += static_cast<int>(b.dqHier.size()); // „bleibt Letzter“; WDSF: letzter Platz der Runde
     }
 

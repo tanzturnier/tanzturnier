@@ -68,6 +68,9 @@ bool kreuzschnittZurEndrunde(const Phase &p, int anzahl);
 // anpassen. Der Plan kennt sie nicht; oft tanzen danach mehr als geplant, und eine
 // Zwischenrunde kommt dazu. `endrunde`: letzte Runde des ganzen Plans.
 void passeRestplanAn(const Turnier &t, std::vector<GeplanteRunde> &rest, GeplanteRunde endrunde, const Regelwerk &regeln);
+// rundenstaerke@1: so viele, wie Kreuze verlangt waren; bei Gleichstand der nächste Schnitt im Spielraum der
+// angestrebten Rundenstärke. Alles darin ist zulässig, alles andere entscheidet die Turnierleitung mit Begründung.
+Schnittanalyse staerkeschnitte(const Turnier &t, int rundenIndex, const Phase &p);
 Schnittanalyse kreuzschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
 
 // Hoffnungsrunde (aufsteiger@1; Phase::hoffnungsrunde). Vor ihr legt die Turnierleitung zwei

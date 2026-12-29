@@ -123,6 +123,7 @@ struct Checkinbuchung {
     // Entweder ein Starter mit Einträgen …
     int starterId = 0;
     std::vector<Eintrag> eintraege;
+    std::vector<Startbuchstand> startbuch; // vorgelegte Startbücher (kern/startbuchpunkte.h), leer = nichts eingetragen
     // … oder ein Wertungsrichter an einem Tag.
     int wertungsrichterId = 0;
     std::string tag;

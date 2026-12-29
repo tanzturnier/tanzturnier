@@ -1,7 +1,7 @@
 // TAF als dritter Verband (docs/wettbewerbsarten/taf-discofox.md, Schritt 2):
 // Zuordnung, Fassung je Veranstaltung, Dateiformat, Sendesperre für ESV und
 // WDSF, Supervisor statt Turnierleiter und Beisitzer, Texte ohne TSO.
-// Regeldatei: tests/daten/regelwerke/taf/taf-test.json. Namen ERFUNDEN.
+// Regeldatei: regelwerk/taf-2027.json. Namen ERFUNDEN.
 #include "daten/speicher.h"
 #include "druck/druck.h"
 #include "esv/esv.h"
@@ -33,21 +33,6 @@ using namespace tz;
 namespace {
 
 const std::string kJetzt = "2027-03-06T12:00:00";
-
-void meldeAn()
-{
-    QFile f(QStringLiteral(TZ_TESTDATEN "/regelwerke/taf/taf-test.json"));
-    if (!f.open(QIODevice::ReadOnly))
-        qFatal("taf-test.json fehlt");
-    Regelwerk r;
-    QString fehler;
-    if (!ladeRegelwerk(f.readAll(), r, &fehler))
-        qFatal("%s", qPrintable(fehler));
-    r.herkunft = Regelherkunft::Eigen;
-    std::string g;
-    if (!registriereRegelwerk(std::move(r), &g))
-        qFatal("%s", g.c_str());
-}
 
 // Ein Turnier mit fünf Paaren in der Endrunde, wie es nach dem Anlegen aussieht.
 Veranstaltung veranstaltung(bool taf = true, int wr = 3)
@@ -154,8 +139,6 @@ class TstTaf : public QObject
     Q_OBJECT
 
 private slots:
-    void initTestCase() { meldeAn(); }
-
     void zuordnung()
     {
         for (const Verband v : kVerbaende) {
@@ -184,7 +167,7 @@ private slots:
         Turnier &t = v.turniere[0];
         t.rollen.beisitzerIds = {1};
         QVERIFY(wechsleVerband(v, t, true));
-        QCOMPARE(v.regelwerk.taf, std::string("2027-test"));
+        QCOMPARE(v.regelwerk.taf, std::string("2027"));
         QCOMPARE(t.wettbewerbsart, std::string("Discofox"));
         QCOMPARE(t.startgruppe, std::string("Junioren"));
         QCOMPARE(t.startklasse, std::string("C"));
@@ -251,12 +234,12 @@ private slots:
         const Veranstaltung v = gewertet();
         const QJsonObject j = nachJson(v);
         QCOMPARE(j["format"].toInt(), kFormatTaf);
-        QCOMPARE(j["regelwerk"].toObject()["taf"].toString(), QStringLiteral("2027-test"));
+        QCOMPARE(j["regelwerk"].toObject()["taf"].toString(), QStringLiteral("2027"));
         Veranstaltung w;
         QString fehler;
         QVERIFY2(ausJson(j, w, &fehler), qPrintable(fehler));
         QCOMPARE(verbandDesTurniers(w.turniere[0]), Verband::TAF);
-        QCOMPARE(regelnDesTurniers(w, w.turniere[0]).anzeigename, std::string("Test TAF 2027"));
+        QCOMPARE(regelnDesTurniers(w, w.turniere[0]).anzeigename, std::string("TAF-Reglement 2027"));
         QVERIFY(!w.regelwerk.tafInhalt.empty() && !w.regelwerk.tafPruefsumme.empty());
         QCOMPARE(nachJson(w), j);
         // Ein unbekannter Verband würde sonst als DTV-Turnier laufen und gemeldet.
@@ -461,9 +444,9 @@ private slots:
             }
         QVERIFY2(funde.isEmpty(), qPrintable(funde.join(u'\n')));
         const QString bericht = druckText(v, Liste::Turnierbericht);
-        QVERIFY2(bericht.contains(QStringLiteral("Supervisor|Sina Leitung")) && bericht.contains(QStringLiteral("Regeldatei Test TAF 2027")), qPrintable(bericht));
+        QVERIFY2(bericht.contains(QStringLiteral("Supervisor|Sina Leitung")) && bericht.contains(QStringLiteral("Regeldatei TAF-Reglement 2027")), qPrintable(bericht));
         QVERIFY(!bericht.contains(QStringLiteral("nach TAF"), Qt::CaseInsensitive)); // I.1: nur genehmigte Turniere nennen sich so
-        QVERIFY(druckText(v, Liste::Turnierbericht, DruckSprache::Englisch).contains(QStringLiteral("evaluated with rules file Test TAF 2027")));
+        QVERIFY(druckText(v, Liste::Turnierbericht, DruckSprache::Englisch).contains(QStringLiteral("evaluated with rules file TAF-Reglement 2027")));
 
         for (const HtmlSprache s : {HtmlSprache::Deutsch, HtmlSprache::Englisch}) {
             QTemporaryDir o;

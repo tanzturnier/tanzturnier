@@ -282,6 +282,15 @@ void setzePhase(Runde &r, const Schrittziel &z, int ausRunde);
 // Gleichstand. Beim impliziten Ablauf unverändert leer. Nach setzePhase aufrufen.
 // `wertung`: Name einer zulässigen Wertung der Phase, leer = Vorgabe.
 void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, const std::string &wertung = {});
+// Tänze einer Phase („taenze“, „taenzeImWechsel“) bei ihrer `wiederholung`-ten Runde (ab 0), beschränkt auf die
+// Tänze des Turniers. Leer = alle Tänze des Turniers, wie Runde::taenze.
+std::vector<std::string> taenzeDerPhase(const Turnier &t, const Phase &p, int wiederholung);
+// Dasselbe für die Runde mit dem Index `ri` (auch noch nicht angelegt) in der Phase `phase`.
+std::vector<std::string> taenzeImAblauf(const Turnier &t, int ri, const std::string &phase, const Regelwerk &regeln);
+// Kriterien („kriterien“ des Wertungsschemas) der Endrunde bzw. der Phase einer Runde; leer = keine.
+std::vector<Wertungskriterium> wertungskriterien(const Turnier &t, const Runde &r, const Regelwerk &regeln);
+// Musik einer Runde: „Slow 80–110, Quick 110–136 Schläge/min, je 1:30“; leer ohne Angaben in der Regeldatei.
+std::string musikangabe(const Turnier &t, const Runde &r, const Regelwerk &regeln);
 // Mindestzahl der Starter einer Phase (mindestStarter, ohne Angabe 2).
 int mindestStarter(const Phase &p);
 // Hält den Bausteinschnappschuss der fertig angelegten Runde `ri` fest

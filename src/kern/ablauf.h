@@ -65,6 +65,7 @@ bool brauchtManuelleKreuzvorgabe(const Regelwerk &regeln, const Turnier &t, int 
 // Abgelehnt mit den Sperrgründen, wenn der Ablauf nicht startbar oder von der
 // Engine nicht ausführbar ist (ablaufsperre); kein Rückfall auf Einzel.
 // `regeln`: Regelwerk des Turniers (regelnDesTurniers).
+int mindestpaareAmTurniertag(const Turnier &t, const Regelwerk &regeln); // 2; 1, wo das Regelwerk ein übrig gebliebenes Paar tanzen lässt
 bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
                       std::string *fehler = nullptr, int manuelleKreuzvorgabe = 0, const std::string &option = {});
 // Verlangt der Ablauf vor der ersten Runde eine Wahl (JMC bis sieben Starter:

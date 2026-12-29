@@ -7,6 +7,7 @@
 #include "kern/formation.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
+#include "kern/engine.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
 #include "kern/stammdaten.h"
@@ -158,10 +159,16 @@ public:
         };
         // Der Rundentyp geht vor: Endrunde und General Look behalten ihren
         // Faktor auch als erste Runde; der Zuschlag kommt in jedem Fall dazu.
-        const int faktor = r.generalLook ? vg.faktorGeneralLook
+        // Dauer der Musik aus der Regeldatei: Die Vorgaben rechnen mit 1:30 je Tanz; was die Phase mehr oder
+        // weniger tanzt, kommt dazu. Eine Angabe am Turnier selbst gilt unverändert.
+        const auto &eigene = b.turnier->zeitvorgaben;
+        const bool amTurnier = phasentypDerArt(r.art) == Phasentyp::Platzierung ? eigene.faktorEndrunde.has_value()
+                               : b.ersteRunde                                    ? eigene.faktorErsteRunde.has_value()
+                                                                                 : eigene.faktorZwischenrunde.has_value();
+        const int faktor = (r.tanzdauer > 0 && !amTurnier ? r.tanzdauer - 90 : 0) + (r.generalLook ? vg.faktorGeneralLook
                            : phasentypDerArt(r.art) == Phasentyp::Platzierung ? vg.faktorEndrunde
                            : b.ersteRunde ? vg.faktorErsteRunde
-                                          : vg.faktorZwischenrunde;
+                                          : vg.faktorZwischenrunde);
         const int zuschlag = b.ersteRunde ? vg.zuschlagVorstellung : 0;
         if (p.art == Positionsart::Tanz) {
             b.gruppen = gruppen(p.tanz);
@@ -338,6 +345,11 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         liste.push_back(std::move(r));
     };
 
+    const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
+    const auto phase = [&](const std::string &id) { return bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(id) : nullptr; };
+    const auto tanzdauerDerPhase = [&](const std::string &id) { return phase(id) ? phase(id)->tanzdauerBis : 0; };
+    std::map<std::string, int> getanzt; // Runden je Phase, für Tänze im Wechsel
+
     // Angelegte Runden mit ihren tatsächlichen Werten.
     for (int i = 0; i < static_cast<int>(t.runden.size()); ++i) {
         const Runde &r = t.runden[static_cast<std::size_t>(i)];
@@ -348,6 +360,8 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         p.taenze = effektiveTaenze(t, r);
         p.rundenIndex = i;
         p.einzelvortrag = r.einzelvortrag;
+        p.tanzdauer = tanzdauerDerPhase(phaseDerRunde(t, i));
+        ++getanzt[phaseDerRunde(t, i)];
         for (const auto &tanz : hatSolotaenze(t, r) ? Auslosung{} : r.auslosung.gruppen) // Auftritte im Solotanz sind keine Gruppen
             p.gruppenJeTanz.push_back(static_cast<int>(tanz.size()));
         if (istPlatzierungsrunde(r)) {
@@ -365,7 +379,7 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
 
     // Rest aus dem Rundenplan.
     const bool nurAnwesende = t.runden.empty() && t.ablauf.schritt > Ablaufschritt::Checkin
-                              && nummernErsteRunde(t, true).size() >= 2;
+                              && static_cast<int>(nummernErsteRunde(t, true).size()) >= mindestpaareAmTurniertag(t, regeln);
     std::vector<GeplanteRunde> plan;
     const bool erwartet = rechnetMitErwarteten(t);
     if (erwartet) { // so viele namenlose Meldungen wie erwartet, nur für diese Rechnung
@@ -416,6 +430,10 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         if (phasentypDerArt(g.art) == Phasentyp::Auswahl)
             if (auto vier = wdsfTaenzeDerRunde(t, static_cast<int>(liste.size()), imTurnier, g.paare, regeln); !vier.empty())
                 p.taenze = std::move(vier);
+        p.tanzdauer = tanzdauerDerPhase(g.phase);
+        if (const Phase *ph = phase(g.phase))
+            if (auto eigene = taenzeDerPhase(t, *ph, getanzt[g.phase]++); !eigene.empty())
+                p.taenze = std::move(eigene);
         p.einzelvortrag = g.einzelvortrag;
         const bool weiterePhase = &g != &plan.back() && !g.phase.empty(); // Kleines Finale vor dem Großen
         p.kennung = phasentypDerArt(g.art) == Phasentyp::Platzierung ? (weiterePhase ? g.phase : std::string("endrunde"))

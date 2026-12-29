@@ -415,6 +415,11 @@ bool brauchtManuelleKreuzvorgabe(const Regelwerk &regeln, const Turnier &t, int 
            && paare > runden.endrundePaare && !rundenfolgeNichtUmgesetzt(regeln, t, paare).empty();
 }
 
+int mindestpaareAmTurniertag(const Turnier &t, const Regelwerk &regeln)
+{
+    return regeln.regeln.runden.mindestpaareTurniertag < 2 && t.meldungen.size() >= 2 ? 1 : 2;
+}
+
 bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
                       std::string *fehler, int manuelleKreuzvorgabe, const std::string &option)
 {
@@ -426,7 +431,7 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
         return false;
     }
     const auto nummern = starterfeldErsteRunde(t, nurAnwesende, regeln);
-    if (nummern.size() < 2) {
+    if (static_cast<int>(nummern.size()) < mindestpaareAmTurniertag(t, regeln)) {
         if (fehler)
             *fehler = nurAnwesende ? satz("Es braucht mindestens zwei anwesende Paare.")
                                    : satz("Es braucht mindestens zwei gemeldete oder anwesende Paare.");
@@ -518,7 +523,9 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     }
     setzePhase(r, erstes, -1);
     setzeRundenangaben(r, t, regeln);
-    if (!istPlatzierungsrunde(r))
+    if (auto eigene = taenzeImAblauf(t, 0, erstes.phase, regeln); !eigene.empty())
+        r.taenze = std::move(eigene);
+    else if (!istPlatzierungsrunde(r))
         r.taenze = wdsfTaenzeDerRunde(t, 0, n, aufDerFlaeche, regeln);
     t.runden.clear();
     t.runden.push_back(r);
@@ -722,7 +729,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         neu.maske = platzierung && vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
-        if (!platzierung)
+        if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
+            neu.taenze = std::move(eigene);
+        else if (!platzierung)
             neu.taenze = wdsfTaenzeDerRunde(t, ri + 1, paareImTurnier, static_cast<int>(neu.startnummern.size()), regeln);
         // WDSF HB 1.22: Wer sich trotz Rückzug qualifiziert, steht mit Rückzug vor der Runde im neuen Feld (wie bei AJS).
         if (verbandDesTurniers(t) == Verband::WDSF)
@@ -818,6 +827,8 @@ bool legeHoffnungsrundeAn(Turnier &t, int ri, int direkt, int aufsteiger, const 
     z.feld = "uebrige";
     setzePhase(neu, z, ri);
     setzeRundenangaben(neu, t, regeln);
+    if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
+        neu.taenze = std::move(eigene);
     Runde &davor = t.runden[static_cast<size_t>(ri)];
     davor.schnitt = direkt;
     davor.schnittVorschlag = 0;
@@ -1428,7 +1439,7 @@ std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turni
         l.push_back(std::move(*h));
     if (t.taenze.empty())
         blockiert(Startthema::Taenze, satz("Keine Tänze festgelegt."));
-    if (nummernErsteRunde(t, false).size() < 2)
+    if (static_cast<int>(nummernErsteRunde(t, false).size()) < mindestpaareAmTurniertag(t, regelnDesTurniers(v, t)))
         blockiert(Startthema::Meldungen, satz("Weniger als zwei gemeldete Paare."));
     if (const std::string m = kombinationshindernis(v, t); !m.empty()) // F I 6.2.6/6.2.7
         blockiert(Startthema::Kombination, m);
@@ -1495,11 +1506,14 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         h.einheit = Hindernis::Einheit::Paare;
         h.ist = anwesend;
         h.soll = gemeldet;
-        if (nummernErsteRunde(t, false).size() < 2)
+        const int mindestens = mindestpaareAmTurniertag(t, regelnDesTurniers(v, t));
+        if (static_cast<int>(nummernErsteRunde(t, false).size()) < mindestens)
             return blockiert(satz("Weniger als zwei gemeldete Paare."));
         if (const auto w = wrZahlHindernis(v, t, k)) // nach der Prüfung geändert
             return blockiert(w->text);
-        if (!rundenOhneCheckin(t) && nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2) {
+        if (!rundenOhneCheckin(t) && static_cast<int>(nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size()) < mindestens) {
+            if (mindestens == 1)
+                return wartet(satz("%1 – mindestens ein anwesendes Paar nötig.", h.stand));
             h.rest = satz("Mindestens zwei anwesende Paare nötig.");
             return wartet(satz("%1 – mindestens zwei anwesende Paare nötig.", h.stand));
         }
@@ -1687,7 +1701,9 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         if (!werteEndrundeImTurnier(t, *r).auswertbar)
             return blockiert(satz("Die Endrunde ist nicht auswertbar."));
         // Über einen Gleichstand, den eine Stichrunde lösen kann, entscheidet jemand, bevor es weitergeht.
-        if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)); a.moeglich && !bleibtGeteilt(t, a))
+        if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)); a.siegerDisqualifiziert)
+            return wartet(satz("Der Sieger ist disqualifiziert: Redance um Platz 1 noch nicht angesetzt."));
+        else if (a.moeglich && !bleibtGeteilt(t, a))
             return wartet(satz("Platz %1 ist geteilt: Stichrunde noch nicht entschieden.", a.platz.von));
         else
             for (const Stichrunde &s : t.stichrunden) {
@@ -2100,7 +2116,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         if (const Regelwerk &rw = regelnDesTurniers(v, t); !r->plaetze.leer() && !ablaufDesTurniers(t, rw, false).implizit) {
             const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw);
             h.insert(h.end(), e.hinweise.begin(), e.hinweise.end());
-            if (a.moeglich)
+            if (a.siegerDisqualifiziert)
+                h.push_back(satz("Der Sieger ist disqualifiziert: Das Regelwerk sieht einen Redance der beiden Nächsten um Platz 1 vor."));
+            else if (a.moeglich)
                 h.push_back(satz("Platz %1 ist geteilt: Das Regelwerk sieht eine Stichrunde vor.", platzText(a.platz)));
             else if (const auto st = stichrundenhinweise(t, rw); !st.empty())
                 h.insert(h.end(), st.begin(), st.end());

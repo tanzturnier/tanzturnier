@@ -59,6 +59,7 @@ struct Startbuchstand {
     // Verwarnung wegen Schrittbegrenzung aus einer früheren Veranstaltung laut
     // Quelle (additiv 2026-12-26); eigene Verwarnungen stehen in Runde::schrittvermerke.
     bool verwarnungSchritt = false;
+    bool operator==(const Startbuchstand &) const = default;
 };
 
 // Zulassung eines Starters (additiv 2026-12-21). Regulaer = gewöhnlicher
@@ -644,6 +645,7 @@ struct Stichrunde {
     std::vector<int> erfassteZettel;     // Wertungsrichter-IDs mit vollständig eingegebenem Zettel
     std::string angesetzt;               // ISO 8601
     std::string angesetztDurch;          // wer entschieden hat (Veranstalter, Turnierleiter, Chairperson)
+    bool siegerDisqualifiziert = false;  // PlatzEins ohne Gleichstand: Redance nach Disqualifikation des Siegers (additiv 2026-12-29)
 };
 
 struct Rollen {

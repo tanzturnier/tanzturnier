@@ -29,6 +29,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "fertig"),
     QT_TRANSLATE_NOOP("Kern", "Turnierende offen"),
     QT_TRANSLATE_NOOP("Kern", "Platz 1 geteilt"),
+    QT_TRANSLATE_NOOP("Kern", "Redance offen"),
     // anzeigeWertung
     QT_TRANSLATE_NOOP("Kern", "Kreuze"),
     QT_TRANSLATE_NOOP("Kern", "Skating"),
@@ -112,6 +113,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Vorläufige Wertungstabelle"),
     QT_TRANSLATE_NOOP("Kern", "Wertungstabelle Skating"),
     QT_TRANSLATE_NOOP("Kern", "Ergebnis nach LTV"),
+    QT_TRANSLATE_NOOP("Kern", "Punkte und Aufstieg"),
     QT_TRANSLATE_NOOP("Kern", "Ausgefüllte Wertungsrichterzettel"),
     QT_TRANSLATE_NOOP("Kern", "WDSF-Turnierbericht"),
     // Wettbewerbsarten und Turnierformen (regelwerk/*.json)

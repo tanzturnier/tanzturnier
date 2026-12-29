@@ -1019,8 +1019,8 @@ QJsonObject json(const Turnier &t)
             {"ablauf", json(t.ablauf)},
             {"stichrunden", [&] {
                  QJsonArray a;
-                 for (const auto &x : t.stichrunden)
-                     a.append(QJsonObject{{"nachRunde", x.nachRunde},
+                 for (const auto &x : t.stichrunden) {
+                     QJsonObject so{{"nachRunde", x.nachRunde},
                                           {"startnummern", json(x.startnummern)},
                                           {"freiePlaetze", x.freiePlaetze},
                                           {"wertungen", json3(x.wertungen)},
@@ -1031,7 +1031,11 @@ QJsonObject json(const Turnier &t)
                                           {"wertungsrichter", json(x.wertungsrichterIds)},
                                           {"erfassteZettel", json(x.erfassteZettel)},
                                           {"angesetzt", QString::fromStdString(x.angesetzt)},
-                                          {"angesetztDurch", QString::fromStdString(x.angesetztDurch)}});
+                                          {"angesetztDurch", QString::fromStdString(x.angesetztDurch)}};
+                     if (x.siegerDisqualifiziert)
+                         so["siegerDisqualifiziert"] = true;
+                     a.append(so);
+                 }
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
@@ -1206,6 +1210,7 @@ Turnier turnier(const QJsonValue &v)
         x.erfassteZettel = zahlen(j["erfassteZettel"]);
         x.angesetzt = s(j["angesetzt"]);
         x.angesetztDurch = s(j["angesetztDurch"]);
+        x.siegerDisqualifiziert = j["siegerDisqualifiziert"].toBool();
         t.stichrunden.push_back(std::move(x));
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
@@ -1525,6 +1530,40 @@ bool zahlungAusJson(const QJsonObject &o, Zahlung &z)
     return !z.kennung.empty() && z.starterId > 0 && z.betrag != 0;
 }
 
+static QJsonObject startbuchNachJson(const Startbuchstand &b)
+{
+    QJsonObject x{{"turnierart", q(b.turnierart)},
+                  {"startgruppe", q(b.startgruppe)},
+                  {"startklasse", q(b.startklasse)},
+                  {"punkte", b.punkte},
+                  {"platzierungen", b.platzierungen},
+                  {"zielPunkte", b.zielPunkte},
+                  {"zielPlatzierungen", b.zielPlatzierungen},
+                  {"platzierungBis", b.platzierungBis},
+                  {"quelle", q(b.quelle)},
+                  {"stand", q(b.stand)}};
+    if (b.verwarnungSchritt) // additiv 2026-12-26
+        x["verwarnungSchritt"] = true;
+    return x;
+}
+
+static Startbuchstand startbuchAusJson(const QJsonObject &x)
+{
+    Startbuchstand sb;
+    sb.turnierart = jmcStattJmd(s(x["turnierart"]));
+    sb.startgruppe = s(x["startgruppe"]);
+    sb.startklasse = s(x["startklasse"]);
+    sb.punkte = x["punkte"].toInt(-1);
+    sb.platzierungen = x["platzierungen"].toInt(-1);
+    sb.zielPunkte = x["zielPunkte"].toInt(-1);
+    sb.zielPlatzierungen = x["zielPlatzierungen"].toInt(-1);
+    sb.platzierungBis = x["platzierungBis"].toInt();
+    sb.quelle = s(x["quelle"]);
+    sb.stand = s(x["stand"]);
+    sb.verwarnungSchritt = x["verwarnungSchritt"].toBool();
+    return sb;
+}
+
 QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
 {
     QJsonObject o{{"kennung", q(b.kennung)}, {"zeitpunkt", q(b.zeitpunkt)}};
@@ -1549,6 +1588,12 @@ QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
     }
     o["starter"] = b.starterId;
     o["eintraege"] = l;
+    if (!b.startbuch.empty()) {
+        QJsonArray buch;
+        for (const Startbuchstand &x : b.startbuch)
+            buch.append(startbuchNachJson(x));
+        o["startbuch"] = buch;
+    }
     return o;
 }
 
@@ -1588,6 +1633,8 @@ bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b)
         }
         b.eintraege.push_back(e);
     }
+    for (const auto &w : o["startbuch"].toArray())
+        b.startbuch.push_back(startbuchAusJson(w.toObject()));
     return ok && !b.kennung.empty() && b.starterId > 0 && !b.eintraege.empty();
 }
 
@@ -1622,21 +1669,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["zulassung"] = QStringLiteral("dvet-equality");
         if (!st.startbuch.empty()) { // Startbuch wie geliefert (additiv 2026-12-20)
             QJsonArray buch;
-            for (const Startbuchstand &b : st.startbuch) {
-                QJsonObject x{{"turnierart", q(b.turnierart)},
-                                        {"startgruppe", q(b.startgruppe)},
-                                        {"startklasse", q(b.startklasse)},
-                                        {"punkte", b.punkte},
-                                        {"platzierungen", b.platzierungen},
-                                        {"zielPunkte", b.zielPunkte},
-                                        {"zielPlatzierungen", b.zielPlatzierungen},
-                                        {"platzierungBis", b.platzierungBis},
-                                        {"quelle", q(b.quelle)},
-                                        {"stand", q(b.stand)}};
-                if (b.verwarnungSchritt) // additiv 2026-12-26
-                    x["verwarnungSchritt"] = true;
-                buch.append(x);
-            }
+            for (const Startbuchstand &b : st.startbuch)
+                buch.append(startbuchNachJson(b));
             o["startbuch"] = buch;
         }
         if (st.ausEsv) // additiv 2026-12-26
@@ -1980,20 +2014,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         if (j["zulassung"].toString() == QLatin1String("dvet-equality"))
             st.zulassung = Startzulassung::DvetEquality;
         for (const auto &b : j["startbuch"].toArray()) {
-            const auto x = b.toObject();
-            Startbuchstand sb;
-            sb.turnierart = jmcStattJmd(s(x["turnierart"]));
-            sb.startgruppe = s(x["startgruppe"]);
-            sb.startklasse = s(x["startklasse"]);
-            sb.punkte = x["punkte"].toInt(-1);
-            sb.platzierungen = x["platzierungen"].toInt(-1);
-            sb.zielPunkte = x["zielPunkte"].toInt(-1);
-            sb.zielPlatzierungen = x["zielPlatzierungen"].toInt(-1);
-            sb.platzierungBis = x["platzierungBis"].toInt();
-            sb.quelle = s(x["quelle"]);
-            sb.stand = s(x["stand"]);
-            sb.verwarnungSchritt = x["verwarnungSchritt"].toBool();
-            st.startbuch.push_back(std::move(sb));
+            st.startbuch.push_back(startbuchAusJson(b.toObject()));
         }
         st.ausEsv = j["ausEsv"].toBool();
         if (const auto a = j["aufstellung"].toObject(); !a.isEmpty()) { // fehlt: keine Aufstellung

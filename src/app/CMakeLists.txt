@@ -385,7 +385,7 @@ qt_add_resources(tanzturnier "regelwerk"
     BASE "${CMAKE_SOURCE_DIR}/regelwerk"
     FILES "${CMAKE_SOURCE_DIR}/regelwerk/dtv-tso-2026.json" "${CMAKE_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2025.json" "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2026.json"
-          "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json"
+          "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json" "${CMAKE_SOURCE_DIR}/regelwerk/taf-2027.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/dtv-aufstieg.json" # Startbuch-Grenzen im Check-in
 )
 

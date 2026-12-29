@@ -7142,6 +7142,134 @@ Chairperson’s password:</translation>
         <source>Bei dieser Turnierform, Rundengröße und Fläche tanzen höchstens %1 je Heat (%2).</source>
         <translation>For this type of competition, round size and floor at most %1 dance per heat (%2).</translation>
     </message>
+    <message>
+        <source>Redance offen</source>
+        <translation>Redance pending</translation>
+    </message>
+    <message>
+        <source>%1 – mindestens ein anwesendes Paar nötig.</source>
+        <translation>%1 – at least one couple must be present.</translation>
+    </message>
+    <message>
+        <source>Nach Ausfällen sind nur %1 übrig: Alle kommen weiter.</source>
+        <translation>After withdrawals only %1 remain: all of them qualify.</translation>
+    </message>
+    <message>
+        <source>Die ersten %1 nach Kreuzsumme%2.</source>
+        <translation>The first %1 by total marks%2.</translation>
+    </message>
+    <message>
+        <source>%1 Schläge/min</source>
+        <translation>%1 bpm</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert: Redance um Platz 1 noch nicht angesetzt.</source>
+        <translation>The winner has been disqualified: redance for place 1 not yet scheduled.</translation>
+    </message>
+    <message>
+        <source> Darunter mit höchstens der Hälfte der %1 möglichen Kreuze: Nr. %2.</source>
+        <translation> Including, with no more than half of the %1 possible marks: no. %2.</translation>
+    </message>
+    <message>
+        <source>%1 angesetzt, weil der Sieger disqualifiziert ist (%2; Entscheidung: %3): %4, in allen Turniertänzen (Annahme).</source>
+        <translation>%1 scheduled because the winner has been disqualified (%2; decision: %3): %4, in all dances of the competition (assumption).</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert: Das Regelwerk sieht einen Redance der beiden Nächsten um Platz 1 vor.</source>
+        <translation>The winner has been disqualified: the rules provide for a redance of the next two for place 1.</translation>
+    </message>
+    <message>
+        <source>%1, je %2 min</source>
+        <translation>%1, %2 min each</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Schnitt: %1 statt %2, angestrebt sind %3 bis %4%5.</source>
+        <translation>Tie at the cut: %1 instead of %2; %3 to %4 are intended%5.</translation>
+    </message>
+    <message>
+        <source>%1 statt %2, angestrebt sind %3 bis %4%5.</source>
+        <translation>%1 instead of %2; %3 to %4 are intended%5.</translation>
+    </message>
+    <message>
+        <source>Außerhalb der angestrebten %1 bis %2%3: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Outside the intended %1 to %2%3: decision of the competition management with a reason.</translation>
+    </message>
+    <message>
+        <source>Punkte und Aufstieg</source>
+        <translation>Points and promotion</translation>
+    </message>
+    <message>
+        <source>Der Stand genügt schon für den Aufstieg (%1): mit der Turnierleitung klären.</source>
+        <translation>The standing already qualifies for promotion (%1): clarify with the officials.</translation>
+    </message>
+    <message>
+        <source>Aufstieg in die %1-Klasse</source>
+        <translation>Promotion to class %1</translation>
+    </message>
+    <message>
+        <source>%1 Punkte</source>
+        <translation>%1 points</translation>
+    </message>
+    <message>
+        <source>Direktaufstieg bei geteiltem Platz: entscheidet die Turnierleitung</source>
+        <translation>Direct promotion with a shared place: the officials decide</translation>
+    </message>
+    <message>
+        <source>Buchstand fehlt: Aufstieg am Startbuch prüfen</source>
+        <translation>Standing missing: check promotion in the start book</translation>
+    </message>
+    <message>
+        <source>Aufstieg heute mit „%1“ erreicht: gilt sofort, mit der Turnierleitung klären.</source>
+        <translation>Promoted today with “%1”: effective immediately, clarify with the officials.</translation>
+    </message>
+    <message>
+        <source>Aufstieg schon mit „%1“ erreicht</source>
+        <translation>Promotion already reached with “%1”</translation>
+    </message>
+    <message>
+        <source>Platz 1 ist noch nicht entschieden.</source>
+        <translation>First place has not been decided yet.</translation>
+    </message>
+    <message>
+        <source>Startbuch vorlegen lassen und den Stand eintragen.</source>
+        <translation>Ask for the start book and enter its standing.</translation>
+    </message>
+    <message>
+        <source>%1 Platzierungen und %2 Punkte</source>
+        <translation>%1 placings and %2 points</translation>
+    </message>
+    <message>
+        <source>Laut Startbuch %1-Klasse, gemeldet in %2: mit der Turnierleitung klären.</source>
+        <translation>Start book says class %1, entered in %2: clarify with the officials.</translation>
+    </message>
+    <message>
+        <source>Für die Turnierform „%1“ nennt das Regelwerk keine Punkte.</source>
+        <translation>The rules give no points for the competition type “%1”.</translation>
+    </message>
+    <message>
+        <source>Schon vor diesem Turnier aufgestiegen: Der Direktaufstieg geht auf den nächsten Platz über.</source>
+        <translation>Already promoted before this competition: direct promotion passes to the next place.</translation>
+    </message>
+    <message>
+        <source>Disqualifiziert: keine Punkte, keine Platzierung</source>
+        <translation>Disqualified: no points, no placing</translation>
+    </message>
+    <message>
+        <source>Startbuch, vorgelegt beim Check-in</source>
+        <translation>Start book presented at check-in</translation>
+    </message>
+    <message>
+        <source>Direktaufstieg in die %1-Klasse</source>
+        <translation>Direct promotion to class %1</translation>
+    </message>
+    <message>
+        <source>%1 Platzierungen und %2 Punkte oder %3 Punkte</source>
+        <translation>%1 placings and %2 points, or %3 points</translation>
+    </message>
+    <message>
+        <source>Dieses Turnier hat keine Startbuchpunkte.</source>
+        <translation>This competition gives no start book points.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11919,6 +12047,18 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Noten %1 bis %2, die kleinste Summe gewinnt</source>
         <translation>Marks %1 to %2, the lowest total wins</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert. Nach dem Regelwerk tanzen die beiden Nächsten um Platz %1 (Nr. %2). Jetzt ansetzen?</source>
+        <translation>The winner has been disqualified. Under the rules the next two dance for place %1 (no. %2). Schedule now?</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert: Die beiden Nächsten tanzen um Platz 1.</source>
+        <translation>The winner has been disqualified: the next two dance for place 1.</translation>
+    </message>
+    <message>
+        <source>Musik: %1</source>
+        <translation>Music: %1</translation>
     </message>
 </context>
 <context>
@@ -18802,6 +18942,14 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <source>Im Internet:</source>
         <translation>On the internet:</translation>
     </message>
+    <message>
+        <source>auch bei Turnieren, deren Regelwerk das nicht vorsieht (TAF)</source>
+        <translation>also for competitions whose rules do not provide for this (TAF)</translation>
+    </message>
+    <message>
+        <source>Nach dem TAF-Reglement F.2.7 werden Wertungen nicht veröffentlicht.</source>
+        <translation>Under TAF rule F.2.7 marks are not published.</translation>
+    </message>
 </context>
 <context>
     <name>tz::ImportberichtDialog</name>
@@ -21799,6 +21947,38 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Startbuch: Stand eintragen</source>
+        <translation>Start book: enter current standing</translation>
+    </message>
+    <message>
+        <source>Disziplin</source>
+        <translation>Discipline</translation>
+    </message>
+    <message>
+        <source>gemeldet</source>
+        <translation>entered</translation>
+    </message>
+    <message>
+        <source>Klasse laut Buch</source>
+        <translation>Class per book</translation>
+    </message>
+    <message>
+        <source>nicht vorgelegt</source>
+        <translation>not presented</translation>
+    </message>
+    <message>
+        <source>%1: Klasse laut Startbuch</source>
+        <translation>%1: class per start book</translation>
+    </message>
+    <message>
+        <source>%1: Punkte laut Startbuch</source>
+        <translation>%1: points per start book</translation>
+    </message>
+    <message>
+        <source>%1: Platzierungen laut Startbuch</source>
+        <translation>%1: placings per start book</translation>
     </message>
 </context>
 <context>

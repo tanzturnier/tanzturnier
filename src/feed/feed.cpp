@@ -243,7 +243,7 @@ private:
             if (i < tanz.size())
                 plaetze.append(tanz[i]);
         z["dancePlaces"] = plaetze;
-        if (o_.einzelwertungen && !w.empty()) // absolute Wertung: keine
+        if (einzelwertungen() && !w.empty()) // absolute Wertung: keine
             z["marks"] = wertungen(w, i);
     }
 
@@ -328,7 +328,7 @@ private:
 
         // Ohne Kreuze (Import, General Look) steht nur fest, wer weiter ist.
         const bool werte = zeigen && (finale || (ajs ? punkte.auswertbar : kreuzeLiegenVor(r)));
-        const bool einzeln = werte && !ajs && o_.einzelwertungen && (finale || r.eingabeart == Eingabeart::Einzelkreuze);
+        const bool einzeln = werte && !ajs && einzelwertungen() && (finale || r.eingabeart == Eingabeart::Einzelkreuze);
         if (einzeln)
             d.inhalt["judges"] = buchstaben(effektiveWertungsrichter(t_, r));
 
@@ -453,7 +453,7 @@ private:
             kopf["places"] = QJsonArray{s.platzVon, s.platzBis};
         d.inhalt["round"] = kopf;
         d.inhalt["dances"] = tanzliste(taenzeDerStichrunde(t_, s));
-        if (fertig && o_.einzelwertungen)
+        if (fertig && einzelwertungen())
             d.inhalt["judges"] = buchstaben(richterDerStichrunde(t_, s));
         std::vector<std::pair<Platzbereich, int>> reihe = b.reihe;
         if (!fertig) {
@@ -521,6 +521,8 @@ private:
 
     const Veranstaltung &v_;
     const Turnier &t_;
+    // Öffentlich nicht, wo das Regelwerk die Einzelwertungen für sich behält (TAF F.2.7).
+    bool einzelwertungen() const { return o_.einzelwertungen && (regie_ || regeln_.regeln.schalter.einzelwertungenVeroeffentlichen); }
     const FeedOptionen &o_;
     const Regelwerk &regeln_;
     const bool regie_;

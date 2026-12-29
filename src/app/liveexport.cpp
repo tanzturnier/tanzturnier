@@ -130,6 +130,7 @@ std::optional<ExportEinstellungen> ladeExportEinstellungen(const Veranstaltung &
     o.farbschema = static_cast<HtmlFarbschema>(wert("farbschema", static_cast<int>(HtmlFarbschema::Blau)).toInt());
     o.farbe = wert("farbe", o.farbe).toString();
     o.wertungenJeWertungsrichter = wert("wertungen", true).toBool();
+    o.wertungenAuchGegenRegel = wert("wertungenAuchGegenRegel", false).toBool();
     o.vereine = wert("vereine", true).toBool();
     o.ergebnisErstNachAbschluss = wert("ergebnisErstNachAbschluss", true).toBool();
     o.suchmaschinen = wert("suchmaschinen", false).toBool();
@@ -167,6 +168,7 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     setze("farbschema", static_cast<int>(o.farbschema));
     setze("farbe", o.farbe);
     setze("wertungen", o.wertungenJeWertungsrichter);
+    setze("wertungenAuchGegenRegel", o.wertungenAuchGegenRegel);
     setze("vereine", o.vereine);
     setze("ergebnisErstNachAbschluss", o.ergebnisErstNachAbschluss);
     setze("suchmaschinen", o.suchmaschinen);

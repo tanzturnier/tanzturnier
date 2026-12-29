@@ -274,6 +274,7 @@ enum class Liste {
     VorlaeufigeWertungstabelle,       // Turnier: Wertungsrichter × Startnummern, Vor- und Zwischenrunden
     WertungstabelleSkating,           // Turnier: Tanzplätze, Regel 10 und 11 der Endrunde (nicht bei AJS)
     ErgebnisNachLtv,                  // Turnier: Ergebnis gruppiert nach Landestanzsportverband
+    Startbuchpunkte,                  // Turnier: Punkte, Platzierung und Aufstieg fürs Startbuch (kern/startbuchpunkte.h)
     AusgefuellteZettel,               // Runde: Wertungsrichterzettel mit den erfassten Wertungen
     WdsfTurnierbericht,               // Turnier: Competition Report (immer englisch)
     OffizielleDesTurniers,            // Turnier: Leitung und Wertungsrichter mit Funktion, Buchstabe, Land

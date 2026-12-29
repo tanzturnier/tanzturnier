@@ -228,7 +228,7 @@ bool hatEigenenRundenplan(const Turnier &t, const Regelwerk &regeln)
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
     return b.ablauf && !b.implizit
            && std::none_of(b.ablauf->phasen.begin(), b.ablauf->phasen.end(), [](const Phase &p) {
-                  return p.typ == Phasentyp::Auswahl && !(p.auswahl && p.auswahl->kennung == kPunkteschnitt)
+                  return p.typ == Phasentyp::Auswahl && !(p.auswahl && (p.auswahl->kennung == kPunkteschnitt || p.auswahl->kennung == kAufsteiger))
                          && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle");
               });
 }
@@ -237,7 +237,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
 {
     std::vector<GeplanteRunde> plan;
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
-    if (!b.ablauf || b.implizit || starter < 2)
+    if (!b.ablauf || b.implizit || starter < regeln.regeln.runden.mindestpaareTurniertag)
         return plan;
     Graphlage lage;
     lage.starter = starter;
@@ -288,7 +288,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
         lage.gewaehlt = gewaehlt;
         lage.uebrige = feld - gewaehlt;
         lage.wertung = auswahl->wertung; // Vorschau mit der Vorgabe der Phase
-        if (auswahl->auswahl && auswahl->auswahl->kennung == kKreuzschnitt)
+        if (auswahl->auswahl && (auswahl->auswahl->kennung == kKreuzschnitt || auswahl->auswahl->kennung == kRundenstaerke))
             lage.ausgang = kreuzschnittZurEndrunde(*auswahl, gewaehlt) ? "endrunde" : "zwischenrunde";
         const auto g = std::find_if(lage.getanzt.begin(), lage.getanzt.end(), [&](const auto &x) { return x.first == auswahl->id; });
         if (g == lage.getanzt.end())

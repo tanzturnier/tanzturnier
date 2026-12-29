@@ -37,6 +37,7 @@ struct Planrunde {
     std::vector<int> gruppenJeTanz;  // aus der Auslosung; leer = noch nicht ausgelost
     std::vector<std::string> taenze;
     bool einzelvortrag = false;      // jeder Starter tanzt allein: eine „Gruppe“ je Starter
+    int tanzdauer = 0;               // Sekunden Musik je Tanz laut Regeldatei (Phase::tanzdauerBis), 0 = keine Angabe
     int rundenIndex = -1;            // in Turnier::runden; -1 = noch nicht angelegt
     bool erwartet = false;           // gerechnet mit Turnier::erwartetePaare, noch nicht mit Meldungen
 };

@@ -1,6 +1,5 @@
 // Selbsttest-Schritt TAF: ein Turnier an der Turnierseite auf den TAF umstellen, im geführten Ablauf bis zum Ergebnis
-// bringen und prüfen, dass nirgends eine Meldung an ESV oder WDSF angeboten wird. Die Regeldatei kommt aus
-// TANZTURNIER_REGELWERKE (tests/daten/regelwerke/taf). Namen ERFUNDEN.
+// bringen und prüfen, dass nirgends eine Meldung an ESV oder WDSF angeboten wird. Namen ERFUNDEN.
 #include "ablaufseite.h"
 #include "exportdialoge.h"
 #include "hauptfenster.h"
@@ -134,7 +133,7 @@ void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(
     waehle(true);
     f.zeigeSeite(Seitenart::Veranstaltung);
     QApplication::processEvents();
-    pruefe(f.veranstaltungSeite()->tafWahl()->isEnabled() && f.veranstaltungSeite()->tafWahl()->currentData().toString() == QStringLiteral("2027-test"),
+    pruefe(f.veranstaltungSeite()->tafWahl()->isEnabled() && f.veranstaltungSeite()->tafWahl()->currentData().toString() == QStringLiteral("2027"),
            QStringLiteral("TAF: Fassung an der Veranstaltung"));
     bild(f, QStringLiteral("2-veranstaltung"));
 

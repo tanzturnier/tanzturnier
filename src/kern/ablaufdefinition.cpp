@@ -79,7 +79,12 @@ std::deque<Bausteinbeschreibung> &katalog()
               P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}}},
              {"endrunde", "zwischenrunde", "endrundeMoeglich", "entscheidung"}});
         neu({kAufsteiger, Facette::Auswahl, true, "kern/formation, aufsteigerschnitte (Hoffnungsrunde)",
-             {P{"endrunde", Parametertyp::Zahl, 2, 99, {}}, P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}}},
+             {P{"endrunde", Parametertyp::Zahl, 2, 99, {}}, P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}},
+              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis"}}},
+             {"endrunde", "zwischenrunde", "entscheidung"}});
+        neu({kRundenstaerke, Facette::Auswahl, true, "kern/formation, staerkeschnitte (angestrebte Rundenstärke, TAF L.3.2 a)",
+             {P{"staerken", Parametertyp::Liste, 0, 0, {}}, P{"endrunde", Parametertyp::Zahl, 2, 99, {}},
+              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis"}}},
              {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({"rangschnitt@1", Facette::Auswahl, false, "neu (Teile aus AJS-Folgerunde)",
              {P{"zielgroesse", Parametertyp::ZahlOderText, 1, 999, {"ausPlanung"}},
@@ -107,6 +112,50 @@ std::deque<Bausteinbeschreibung> &katalog()
 } // namespace
 
 const std::deque<Bausteinbeschreibung> &bausteinkatalog() { return katalog(); }
+
+int endrundengroesse(const Bausteinbezug &b)
+{
+    for (const auto &[name, wert] : b.parameter)
+        if (name == "endrunde")
+            return std::atoi(wert.c_str());
+    return 0;
+}
+
+std::vector<Rundenstaerke> rundenstaerken(const Bausteinbezug &b)
+{
+    std::string text;
+    for (const auto &[name, wert] : b.parameter)
+        if (name == "staerken")
+            text = wert;
+    // Kanonisches JSON: „[[6,5,8],[12,10,14]]“. Andere Zeichen als Zahlen, Kommas und Klammern: falsch aufgebaut.
+    if (text.size() < 4 || text.find_first_not_of("[]0123456789,") != std::string::npos)
+        return {};
+    std::vector<Rundenstaerke> l;
+    for (std::size_t p = 1; p < text.size() && text[p] == '['; ++p) {
+        const std::size_t ende = text.find(']', p);
+        if (ende == std::string::npos)
+            return {};
+        std::vector<int> zahlen{0};
+        for (std::size_t i = p + 1; i < ende; ++i) {
+            if (text[i] == ',')
+                zahlen.push_back(0);
+            else if (text[i] == '[' || zahlen.back() > 999)
+                return {};
+            else
+                zahlen.back() = zahlen.back() * 10 + (text[i] - '0');
+        }
+        if (zahlen.size() != 3)
+            return {};
+        const Rundenstaerke s{zahlen[0], zahlen[1], zahlen[2]};
+        if (s.mindestens < 2 || s.ziel < s.mindestens || s.hoechstens < s.ziel || (!l.empty() && s.mindestens <= l.back().hoechstens))
+            return {};
+        l.push_back(s);
+        p = ende + 1;
+        if (p >= text.size() || text[p] != ',')
+            break;
+    }
+    return l;
+}
 
 void ergaenzeBausteinkatalog(const Bausteinbeschreibung &b)
 {
@@ -742,6 +791,33 @@ private:
             fehl(H, "in die Phase " + q(h->id) + " führt außerdem ein Übergang; sie wird nur auf Wunsch der Turnierleitung eingeschoben");
     }
 
+    // rundenstaerke@1 rechnet nur mit den Stärken und der größten Endrunde.
+    void pruefeRundenstaerke(const Phase &p, const std::string &P)
+    {
+        if (!p.auswahl || p.auswahl->kennung != kRundenstaerke || p.auswahl->offen)
+            return;
+        const std::vector<Rundenstaerke> l = rundenstaerken(*p.auswahl);
+        const std::string S = P + ".auswahl.parameter";
+        if (l.empty())
+            return fehl(S + ".staerken", "Liste [[Ziel, mindestens, höchstens], …] erwartet, aufsteigend, mindestens ist wenigstens 2");
+        if (endrundengroesse(*p.auswahl) < l.front().hoechstens)
+            fehl(S + ".endrunde", "fehlt oder ist kleiner als die kleinste Rundenstärke");
+    }
+
+    // Tänze der Phase: in jeder Wettbewerbsart mit diesem Ablauf muss es sie geben, sonst tanzte die Runde still alle.
+    void pruefePhasentaenze(const Ablaufdefinition &a, const Phase &p, const std::string &P)
+    {
+        for (std::size_t i = 0; i < d.arten.size() && i < r.wettbewerbsarten.size(); ++i) {
+            if (p.taenzeImWechsel.empty() || !nutztAblauf(d.arten[i], a.name))
+                continue;
+            for (const auto &folge : p.taenzeImWechsel)
+                for (const std::string &tanz : folge)
+                    for (const Turnierart &x : r.wettbewerbsarten[i].turnierarten)
+                        if (std::find(x.taenze.begin(), x.taenze.end(), tanz) == x.taenze.end())
+                            fehl(P + ".taenze", "Tanz " + q(tanz) + " gibt es in " + q(r.wettbewerbsarten[i].name) + ", Turnierart " + q(x.name) + " nicht");
+        }
+    }
+
     void pruefeAblauf(std::size_t ai)
     {
         Ablaufdefinition &a = d.ablaeufe[ai];
@@ -797,6 +873,8 @@ private:
                     fehl(P + ".plaetze", "nur bei Typ platzierung");
             }
             pruefeHoffnungsrunde(a, p, P);
+            pruefeRundenstaerke(p, P);
+            pruefePhasentaenze(a, p, P);
             if (p.wiederholbar && p.hoechstens <= 0 && !p.hoechstensAusRegeln)
                 fehl(P + ".hoechstens", "fehlt (Pflichtfeld bei „wiederholbar“: Zahl oder „ausRegeln“)");
             if (!p.wiederholbar && (p.hoechstens > 0 || p.hoechstensAusRegeln))

@@ -394,7 +394,7 @@ Turnierstand anzeigestandMitRegeln(const Veranstaltung &v, const Turnier &t)
         st.zustand = Turnierzustand::Laeuft;
         st.endeOffen = false;
         st.gleichstandOffen = true;
-        st.kurz = a.platz.von == 1 ? "Platz 1 geteilt" : "";
+        st.kurz = a.siegerDisqualifiziert ? "Redance offen" : a.platz.von == 1 ? "Platz 1 geteilt" : "";
     }
     return st;
 }

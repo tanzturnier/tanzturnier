@@ -98,8 +98,9 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
     std::vector<int> dq = disqualifizierte(t);
     const std::vector<int> offen = nochImTurnier(t, laufend);
     dq.erase(std::remove_if(dq.begin(), dq.end(), [&](int nr) { return std::find(offen.begin(), offen.end(), nr) != offen.end(); }), dq.end());
-    return setzeGesamtergebnis(runden, dq, annahmen().endrundeDisqualifiziertBleibtLetzter,
-                               regeln.regeln.schalter.dqPlatzEndrunde == "letzterDerRunde");
+    const std::string &dqArt = regeln.regeln.schalter.dqPlatzEndrunde;
+    return setzeGesamtergebnis(runden, dq, dqArt != "letzterBleibtLeer" && annahmen().endrundeDisqualifiziertBleibtLetzter,
+                               dqArt == "letzterDerRunde", dqArt == "letzterBleibtLeer");
 }
 
 bool rundeFreigegeben(const Turnier &t, const Freigabestand &s, int ri)

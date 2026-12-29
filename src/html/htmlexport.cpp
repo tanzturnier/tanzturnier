@@ -669,10 +669,16 @@ private:
     }
     QString endrundenTitel(const Turnier &t, int ri) const { return T("Wertungstabelle %1", "Marks: %1").arg(rundenName(t, ri)); }
     static bool zeigt(const Lage &l, const std::array<bool, 3> &phasen) { return phasen[static_cast<std::size_t>(l.phase)]; }
+    // Manche Regelwerke lassen die Einzelwertungen nicht veröffentlichen (TAF F.2.7); dann nur auf ausdrücklichen Wunsch.
+    bool einzelwertungen(const Turnier &t) const
+    {
+        return o_.wertungenJeWertungsrichter
+               && (o_.wertungenAuchGegenRegel || regelnDesTurniers(v_, t).regeln.schalter.einzelwertungenVeroeffentlichen);
+    }
     bool endrundentabelleZeigen(const Turnier &t, const Lage &l, const Runde &r) const
     {
         // AJS: keine Einzelwertungen veröffentlichen (Rules E.8.6.3, Annahme AJS-A6).
-        return o_.wertungenJeWertungsrichter && !istAjsRunde(r) && zeigt(l, o_.phasen.endrundentabelle)
+        return einzelwertungen(t) && !istAjsRunde(r) && zeigt(l, o_.phasen.endrundentabelle)
                && (l.ergebnisFertig || (l.laufend > 0 && &r < &t.runden[static_cast<std::size_t>(l.laufend)])) && werteRunde(t, r).auswertbar;
     }
     QString zustandsText(const Turnier &t, const Lage &l) const
@@ -1066,7 +1072,7 @@ QString Exporter::unterseitenNav(const Turnier &t, const Lage &l, const QString 
 // Eine Runde mit veröffentlichten Einzelwertungen genügt für „Wertungen je Paar“.
 bool Exporter::wertungenZeigen(const Turnier &t, const Lage &l) const
 {
-    if (!o_.wertungenJeWertungsrichter || l.phase == 0 || !zeigt(l, o_.phasen.ergebnis) || !ranglisteVorhanden(t, l))
+    if (!einzelwertungen(t) || l.phase == 0 || !zeigt(l, o_.phasen.ergebnis) || !ranglisteVorhanden(t, l))
         return false;
     for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
         const Runde &r = t.runden[static_cast<std::size_t>(ri)];
@@ -1916,7 +1922,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     s += QStringLiteral("</section>\n");
 
     // Einzelkreuze je Wertungsrichter.
-    if (jeTanz && o_.wertungenJeWertungsrichter && !ew.empty()) {
+    if (jeTanz && einzelwertungen(t) && !ew.empty()) {
         const int wr = ew[0].empty() ? 0 : static_cast<int>(ew[0][0].size());
         QStringList namen;
         const QStringList kennung = wrKennungen(t, r, wr, &namen);

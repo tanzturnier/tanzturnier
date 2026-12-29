@@ -129,6 +129,9 @@ const Festgenagelt kFestgenagelt[] = {
     // (docs/wdsf-wettbewerbsarten-pruefung-2027.md). Bisherige Abläufe rechnen gleich (tst_vergleichslauf).
     {"wdsf-2027.json", 10, "24987f682dc617fefb7bbd89d22c00cf7f6b5f9293789db4ed02775b13566a40",
      "f4fda92577842def1378f984c368963b6d7c15f52efe9408d62474a29e72be00"},
+    // TAF-Reglement 2027 (docs/wettbewerbsarten/taf-discofox.md).
+    {"taf-2027.json", 1, "375d6c0d022894d45b2b0d9b75dc89ecb62820b82c82d46774173787e3508162",
+     "eff917d3b056f5d313f79c2a93bc5094c498debe3db99f31a915957c0d63f86b"},
 };
 
 } // namespace

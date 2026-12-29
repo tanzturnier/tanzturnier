@@ -81,7 +81,15 @@ inline constexpr const char *kPunkteschnitt = "punkteschnitt@1";
 inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
 inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMC, TSO I 17.2, 60.4.1
 inline constexpr const char *kKreuzschnitt = "kreuzschnitt@1";       // JMC Solo/Duo, TSO I 60.5
+inline constexpr const char *kRundenstaerke = "rundenstaerke@1";     // angestrebte Rundenstärken mit Spielraum (TAF L.3.2 a)
 inline constexpr const char *kUntereWr = "untere-wr@1";
+// Parameter von rundenstaerke@1: angestrebte Größe der nächsten Runde und ihr Spielraum, aufsteigend.
+struct Rundenstaerke {
+    int ziel = 0, mindestens = 0, hoechstens = 0;
+};
+struct Bausteinbezug;
+std::vector<Rundenstaerke> rundenstaerken(const Bausteinbezug &b); // leer = fehlt oder falsch aufgebaut
+int endrundengroesse(const Bausteinbezug &b);                      // Parameter „endrunde“, 0 = fehlt
 const std::deque<Bausteinbeschreibung> &bausteinkatalog();
 // Genau diese Kennung, sonst nullptr (kein Rückfall, keine Ergänzung der Version).
 const Bausteinbeschreibung *findeBaustein(const std::string &kennung);
@@ -163,6 +171,7 @@ struct Kreuzvorgabe {
     int fest = 0;             // fest
     // stufen (additiv 2026-12-26): {bis Starterzahl, Kreuze}, aufsteigend; bis 0 = darüber hinaus.
     std::vector<std::pair<int, int>> stufen;
+    bool haelfteregel = true; // stufen: nie weniger als die Hälfte des Felds (I 60.5.1); „haelfteregel“: false = genau die Stufe
     std::vector<std::pair<std::string, int>> jeForm; // Turnierform → feste Kreuzvorgabe
     bool offen = false;
 };
@@ -187,6 +196,10 @@ struct Phase {
     // Phase der Hoffnungsrunde, die die Turnierleitung nach dieser Auswahl einschieben KANN („hoffnungsrunde“,
     // 2026-12-29); leer = keine. Ihr Feld sind die Übrigen, danach tanzen direkt Qualifizierte und Aufsteiger zusammen.
     std::string hoffnungsrunde;
+    // Tänze dieser Phase (additiv 2026-12-29): „taenze“ immer dieselben (ein Eintrag), „taenzeImWechsel“ je
+    // Wiederholung der nächste Eintrag, danach wieder der erste. Leer = alle Tänze des Turniers.
+    std::vector<std::vector<std::string>> taenzeImWechsel;
+    int tanzdauerVon = 0, tanzdauerBis = 0; // „tanzdauer“: Sekunden Musik je Tanz; 0 = nicht angegeben
     int plaetzeAb = 0;            // platzierung: {"ab": n}
     std::string anschliessendAn;  // platzierung: {"anschliessendAn": "<phase>"}
     std::optional<Bausteinbezug> ausgeschiedene;
@@ -205,7 +218,7 @@ void lasseWertungZu(Phase &p, const std::string &wertung, const std::optional<Ba
 std::vector<const Phase *> phasenvarianten(const Phase &p);
 
 struct Stichrundenregel {
-    std::string zweck;                      // "platzEins", "meisterschaft", "" = nach Platzbereich
+    std::string zweck;                      // "platzEins", "meisterschaft", "siegerDisqualifiziert", "" = nach Platzbereich
     std::vector<std::string> turnierformen; // leer = alle
     int platzVon = 0;
     int platzBis = 0;
@@ -318,6 +331,12 @@ struct AjsVorgabe {
     AjsRegeln regeln;
 };
 
+// Wertungskriterium mit Höchstwert (TAF F.2.7), Gedächtnisstütze auf dem Papierzettel der Platzierungsrunde.
+struct Wertungskriterium {
+    std::string name;
+    int hoechstwert = 0;
+};
+
 struct Wertungsschema {
     std::string name;                 // Schlüssel in "wertungen"
     std::string erfassung;            // "kreuze", "plaetze", "punkte", "ziffern", "ajsWerte"; leer bei offen
@@ -333,6 +352,7 @@ struct Wertungsschema {
     std::vector<std::string> sonderfaelle; // "lift", "ausfall"
     std::optional<WrGruppen> wrGruppen;
     std::vector<std::string> gebiete; // Wertungsgebiete, in denen jeder Wertungsrichter punktet (JMC; additiv 2026-12-26)
+    std::vector<Wertungskriterium> kriterien; // Hilfszeilen auf dem Zettel; erfasst werden sie nicht (additiv 2026-12-29)
     std::vector<Bausteinbezug> gleichstand; // Facette Gleichstand, Reihenfolge der Schritte
     std::string aggregationUeber;     // "teilstarter"
     std::string aggregationArt;       // "summe"
