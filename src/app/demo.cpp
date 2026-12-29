@@ -1115,9 +1115,9 @@ void starterauswahlTest()
     s.kurzname()->setText(QStringLiteral(" Nord  A "));
     emit s.kurzname()->textEdited(s.kurzname()->text());
     s.waehleStarter(p1);
-    const bool leer = s.kurzname()->text().isEmpty();
+    const bool ohneKurznamen = s.kurzname()->text().isEmpty();
     s.waehleStarter(team);
-    pruefe(leer && findeStarter(v, team)->kurzname == "Nord A" && s.kurzname()->text() == QStringLiteral("Nord A"),
+    pruefe(ohneKurznamen && findeStarter(v, team)->kurzname == "Nord A" && s.kurzname()->text() == QStringLiteral("Nord A"),
            QStringLiteral("Starterangaben: eigener Kurzname gehört zum Starter"));
     s.artWahl()->setCurrentIndex(static_cast<int>(StarterArt::Paar)); // Art umstellen zieht die Felder nach
     emit s.artWahl()->activated(static_cast<int>(StarterArt::Paar));
