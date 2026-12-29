@@ -746,6 +746,14 @@ private slots:
         QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Rumba", "Paso Doble", "Jive"}).empty());
         QVERIFY(setzeTanzfolge(c, 0, c.taenze).empty() && c.runden[0].taenze.empty() && c.runden[0].wertungen.size() == 5);
         QVERIFY(!setzeTanzfolge(c, 0, {"Samba", "Rumba", "Jive"}).empty());
+        // Je Tanz gelost und ein anderer Tanz kommt dazu: Die Auslosung entfällt.
+        QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Rumba", "Paso Doble", "Jive"}).empty());
+        loseRunde(c, c.runden[0], Losart::JeTanz, 7, 3, "");
+        QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}).empty() && !hatAuslosung(c.runden[0]));
+        // Hat die Chairperson den Tanz gestrichen, der als Nächster dran wäre, schlägt das Programm den nächsten vor.
+        Turnier g = turnier("Einzel", 193, 9, "WDSF Open");
+        QVERIFY(legeErsteRundeAn(g, true, wdsf(), &f) && lasseTanzWeg(g, 0, "Paso Doble", "Kim").empty());
+        QCOMPARE(wdsfTaenzeDerRunde(g, 1, 193, 130, wdsf()), (L{"Samba", "Cha-Cha-Cha", "Paso Doble", "Jive"}));
         Turnier dtv = turnier("Einzel", 70, 5, "OT", "Hauptgruppe");
         dtv.zulassung.clear();
         QVERIFY(legeErsteRundeAn(dtv, true, tso("2027"), &f) && dtv.runden[0].taenze.empty());

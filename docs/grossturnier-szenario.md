@@ -82,7 +82,7 @@ Die Zeiten sind die der gespielten Veranstaltung. Freitag und Sonntag laufen bei
 | S4 | Netz hängt | Netzstecker des Routers ziehen, nach 30 s wieder ein | Ampel in 10 s rot, Buchung wird abgelehnt statt verschluckt, danach von selbst grün | G4 | erfüllt |
 | S5 | Hauptrechner fällt aus | Netzstecker und Akku weg, dann a) Neustart, b) Ersatzrechner | a) höchstens die letzten Sekunden fehlen, Arbeitsplätze kommen zurück; b) ein Arbeitsplatz übernimmt | G3, G4 | a) erfüllt; b) offen, nur mit gesicherter Datei und Verbinden von Hand |
 | S6 | Paare treten nicht an | 9 von 194 fehlen, 4 weitere erst nach der Auslosung | Rundenfolge nach den Anwesenden; ausgehängte Gruppen bleiben, wie sie sind | G1 | erfüllt |
-| S7 | Nur vier Tänze in der Vorrunde | Chairperson streicht einen Tanz | Zettel, Digis und Bericht zeigen vier Tänze, die nächste Runde hat wieder fünf oder einen anderen weniger | G1 | offen |
+| S7 | Nur vier Tänze in der Vorrunde | Chairperson streicht einen Tanz („Tanz weglassen …“ beim Festlegen der Runde) | Zettel, Digis und Bericht zeigen vier Tänze, die nächste Runde hat wieder fünf oder einen anderen weniger | G1 | erfüllt |
 | S8 | Paar steht in der Tür | gemeldet, nicht auf der Startliste, Bundessportwart erlaubt den Start; a) vor, b) nach der Auslosung | a) tanzt mit; b) Check-in und Ablauf sagen, dass eine Gruppe fehlt, und nennen den nächsten Schritt; „In die Runde aufnehmen …“ setzt es in jedem Tanz in die letzte Gruppe, die anderen bleiben; der Bericht nennt, wer entschieden hat | G6 | a) erfüllt; b) erfüllt; Bericht offen |
 | S9 | Digi spinnt | Tablet ausschalten, WLAN aus, doppelt senden, Ersatzgerät nehmen | Zwischenstand bleibt, der Bogen zählt einmal, das alte Gerät ist gesperrt | G5 | erfüllt |
 | S10 | Drucker streikt bei den Urkunden | a) Drucker aus, b) Papier mitten im Auftrag herausnehmen, dann zweiter Drucker | a) Meldung, zweiter Drucker druckt alles; b) nur die fehlenden Plätze nachdrucken | G7 | a) erfüllt; b) nur vor Ort zu prüfen |
@@ -93,7 +93,7 @@ In den automatischen Szenarien steht eine PDF-Datei für den Drucker: Lässt sie
 
 Dazu spielt G9 alle 75 Turniere bis zur Endrunde und vergleicht den gespeicherten mit dem laufenden Stand.
 
-Zu S7: Die WDSF Competition Rules (E.8.1.1) sehen über 60 Paaren vier Tänze in den frühen Runden vor. Die Chairperson wählt, der ausgelassene Tanz wechselt je Runde, ab der Runde mit 48 Paaren sind es alle fünf. Das WDSF-Dokument zum Turniermanagement (§ 3) sagt es anders; vor dem Umsetzen klären. In der TSO fand sich keine solche Regel.
+Zu S7: Die WDSF Competition Rules (E.8.1.1) sehen über 60 Paaren vier Tänze in den frühen Runden vor. Die Chairperson wählt, der ausgelassene Tanz wechselt je Runde, ab der Runde mit 48 Paaren sind es alle fünf. Das WDSF-Dokument zum Turniermanagement (§ 3) verlangt dagegen bei Ranglistenturnieren immer alle fünf Tänze; die Rules sind jünger. Das Programm folgt den Rules und schlägt je Runde vor, welcher Tanz wegfällt; die Chairperson bestätigt den Vorschlag, wählt einen anderen Tanz oder alle fünf. Ohne ihre Entscheidung steht im Turnierbericht, dass sie nicht eingetragen ist. Weicht sie von E.8.1.1 ab (höchstens 60 Paare, ab der 48er-Runde, zweimal derselbe Tanz), weist es darauf hin und sperrt nicht. In der TSO fand sich keine solche Regel, bei DTV-Turnieren gibt es die Wahl nicht.
 
 ### Zusammentreffen
 

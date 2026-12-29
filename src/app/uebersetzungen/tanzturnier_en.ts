@@ -6887,6 +6887,42 @@ Chairperson’s password:</translation>
         <translation>“%1”: the %2 has already been created and no. %3 is missing from it. Please tell the competition management straight away; the next step is shown there in the competition’s workflow.</translation>
     </message>
     <message>
+        <source>Vier Tänze sind erst bei mehr als %1 Paaren vorgesehen, hier sind es %2 (WDSF Rules E.8.1.1).</source>
+        <translation>Four dances are only provided for with more than %1 couples; here there are %2 (WDSF Rules E.8.1.1).</translation>
+    </message>
+    <message>
+        <source>Ab der Runde mit %1 Paaren sind alle fünf Tänze vorgesehen (WDSF Rules E.8.1.1).</source>
+        <translation>From the round of %1 couples on, all five dances are to be danced (WDSF Rules E.8.1.1).</translation>
+    </message>
+    <message>
+        <source>%1 fiel schon in der Runde davor weg; der ausgelassene Tanz soll wechseln (WDSF Rules E.8.1.1).</source>
+        <translation>%1 was already omitted in the previous round; the omitted dance should change (WDSF Rules E.8.1.1).</translation>
+    </message>
+    <message>
+        <source>Einen Tanz weglassen geht nur bei WDSF-Turnieren mit fünf Tänzen, in einer Vor- oder Zwischenrunde.</source>
+        <translation>A dance can only be omitted in WDSF competitions with five dances, in a first or intermediate round.</translation>
+    </message>
+    <message>
+        <source>%1 gehört nicht zu den Tänzen des Turniers.</source>
+        <translation>%1 is not one of the dances of the competition.</translation>
+    </message>
+    <message>
+        <source>Es fehlt, wer entschieden hat, dass der Tanz wegfällt.</source>
+        <translation>Please state who decided to omit the dance.</translation>
+    </message>
+    <message>
+        <source>Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist.</source>
+        <translation>A dance can only be omitted before anything has been entered in the round.</translation>
+    </message>
+    <message>
+        <source>%1: wieder alle Tänze</source>
+        <translation>%1: all dances again</translation>
+    </message>
+    <message>
+        <source>%1 ohne %2, entschieden von %3</source>
+        <translation>%1 without %2, decided by %3</translation>
+    </message>
+    <message>
         <source>Die Qualifikation ist nicht eindeutig: Platzierungsrunde um Platz %1 noch nicht angesetzt.</source>
         <translation>The qualification is not clear: placement round for place %1 not scheduled yet.</translation>
     </message>
@@ -11945,6 +11981,62 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>According to the round table, the number of marks required rises from %1 to %2.</translation>
     </message>
     <message>
+        <source>Tanz weglassen …</source>
+        <translation>Omit a Dance …</translation>
+    </message>
+    <message>
+        <source>Vier statt fünf Tänze in dieser Runde (Entscheidung der Chairperson), solange nichts gewertet ist</source>
+        <translation>Four instead of five dances in this round (decision of the chairperson), as long as nothing has been judged</translation>
+    </message>
+    <message>
+        <source>Tanz weglassen</source>
+        <translation>Omit a Dance</translation>
+    </message>
+    <message>
+        <source>Bei mehr als 60 Paaren sind bis vor der 48er-Runde vier Tänze vorgesehen (WDSF Rules E.8.1.1). Das Programm schlägt vor, welcher wegfällt, die Chairperson entscheidet. Die Wahl gilt nur für diese Runde und steht im Turnierbericht.</source>
+        <translation>With more than 60 couples, four dances are provided for until the round of 48 (WDSF Rules E.8.1.1). The program suggests which one is omitted; the chairperson decides. The choice applies to this round only and appears in the competition report.</translation>
+    </message>
+    <message>
+        <source>Alle Tänze tanzen</source>
+        <translation>Dance all dances</translation>
+    </message>
+    <message>
+        <source>Ohne %1</source>
+        <translation>Without %1</translation>
+    </message>
+    <message>
+        <source>Tänze</source>
+        <translation>Dances</translation>
+    </message>
+    <message>
+        <source>Name der Chairperson</source>
+        <translation>Name of the chairperson</translation>
+    </message>
+    <message>
+        <source>Die Gruppen der übrigen Tänze bleiben. Bereits gedruckte Zettel und Listen dieser Runde werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The heats of the other dances stay as they are. Sheets and lists of this round already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Für den Tanz, der wieder dazukommt, gibt es keine Gruppen: Die Auslosung entfällt und muss neu gemacht werden. Bereits gedruckte Zettel und Listen dieser Runde werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>There are no heats for the dance being added back: the draw is discarded and must be made again. Sheets and lists of this round already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Ohne %1 (Vorschlag), entscheiden …</source>
+        <translation>Without %1 (Suggestion), Decide …</translation>
+    </message>
+    <message>
+        <source>Ohne %1, ändern …</source>
+        <translation>Without %1, Change …</translation>
+    </message>
+    <message>
         <source>Platzierungsrunde zur Qualifikation</source>
         <translation>Placement round for qualification</translation>
     </message>
@@ -12027,10 +12119,6 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Platzziffern: %1</source>
         <translation>Place marks: %1</translation>
-    </message>
-    <message>
-        <source>Ohne Haken wird der Tanz in dieser Runde nicht getanzt. Ab 61 Paaren im Turnier sind es vier Tänze, ab der 48er-Runde alle fünf (Rules E.8.1.1). Eine vorhandene Auslosung entfällt, wenn sich die Zahl der Tänze ändert.</source>
-        <translation>A dance without a tick is not danced in this round. With 61 or more couples in the competition there are four dances, from the round of 48 all five (Rules E.8.1.1). An existing draw is discarded if the number of dances changes.</translation>
     </message>
     <message>
         <source>Eigene Auswahl</source>

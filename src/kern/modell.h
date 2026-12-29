@@ -561,6 +561,7 @@ struct Runde {
     std::vector<std::vector<std::vector<int>>> wertungen;
     int zuQualifizieren = 0; // nur Vor-/Zwischenrunde
     std::vector<std::string> taenze;   // leer = wie Turnier
+    std::string tanzwahlVon;           // wer entschieden hat, dass hier ein Tanz wegfällt (lasseTanzWeg, additiv 2026-12-29)
     std::vector<int> wertungsrichterIds; // leer = wie Turnier
     Eingabeweg eingabe = Eingabeweg::Papier;
     Rundenauslosung auslosung;
