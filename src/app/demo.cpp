@@ -5127,6 +5127,18 @@ void ajsTest()
                && hinweise(r).contains(QStringLiteral("Toleranz: 1,0")) && hinweise(r).contains(QStringLiteral("Abzug"))
                && hinweise(r).contains(QStringLiteral("AJS 3.0")) && hinweise(w).contains(QStringLiteral("[")),
            QStringLiteral("AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Abzug, Fassung), Einzelwertungen"));
+    {
+        Druckauswahl wahl(v);
+        wahl.waehle(0, -1);
+        const Veranstaltung dtv = demoVeranstaltung();
+        Druckauswahl ohneAjs(dtv);
+        ohneAjs.waehle(0, -1);
+        pruefe(wahl.angebot().contains(Liste::AjsAbweichungen) && wahl.verfuegbar(Liste::AjsAbweichungen)
+                   && erzeuge(v, wahl.auftrag(Liste::AjsAbweichungen)).abschnitte.size() == 11
+                   && !ohneAjs.angebot().contains(Liste::AjsAbweichungen)
+                   && ohneAjs.angebot().contains(Liste::Platzabweichungen) && !wahl.angebot().contains(Liste::Platzabweichungen),
+               QStringLiteral("AJS-Druck: Wertungsabweichungen im Dialog „Listen drucken“, ohne AJS nicht angeboten"));
+    }
     Veranstaltung zurueck;
     QString fehler;
     const bool geladen = ausJson(nachJson(v), zurueck, &fehler);

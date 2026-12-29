@@ -13,6 +13,7 @@ LISTEN = {"Korrigierte Startliste": "startliste-korrigiert", "Startliste": "star
           "Wertungstabelle gesamt": "wertungstabelle-gesamt", "Wertungstabelle Endrunde": "wertungstabelle",
           "Qualifikationsübersicht": "qualifikation", "WDSF-Prüfsummen": "wdsf-pruefsummen", "Turnierbericht": "turnierbericht",
           "Einzelwertungen AJS": "ajs-einzelwertungen", "Ergebnis AJS": "ajs-ergebnis",
+          "Wertungsabweichungen AJS": "ajs-abweichungen", "Wertungsabweichungen Endrunde": "platzabweichungen",
           "Abgleich der digitalen Wertung": "digi-abgleich"}
 
 
