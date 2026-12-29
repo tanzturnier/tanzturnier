@@ -1994,6 +1994,132 @@
   fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
 === turnier 0 en ajs-einzelwertungen
   fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
+=== turnier 0 de ajs-abweichungen
+  fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
+=== turnier 0 en ajs-abweichungen
+  fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
+=== turnier 0 de platzabweichungen
+  kopf Wertungsabweichungen Endrunde (vertraulich) | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | quer
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- Übersicht
+    s WR | Name | LTV | Paare ab 1,25 | Differenz | bei Nr. | LTV | Paare | Differenz
+       A | WR A | – | 0 | −0,40 | 106 | – | 0 | –
+       B | WR B | – | 0 | +0,70 | 108 | – | 0 | –
+       C | WR C | – | 0 | +0,90 | 107 | – | 0 | –
+       D | WR D | – | 0 | +1,20 | 105 | – | 0 | –
+       E | WR E | – | 0 | +1,10 | 105 | – | 0 | –
+    h Ausgewertet: Endrunde.
+    h Verglichen wird jeder Platz mit dem Median der Plätze der anderen Wertungsrichter für dasselbe Paar und denselben Tanz. Die Differenz ist das Mittel dieser Abstände in Plätzen, + heißt besser gesetzt als von den anderen.
+    h Hinterlegt: hellgrau ab 1,25, grau ab 2,00, schwarz ab 3,00 Plätzen. Diese Schwellen sind eine Annahme des Programms, eine Vorgabe des Verbands liegt nicht vor.
+    h Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Jeder Platz wird nur einmal vergeben: Setzt jemand ein Paar weit nach vorn, rücken die überholten Paare bei ihm um einen Platz nach hinten.
+    h Bei mindestens einem Paar oder Wertungsrichter ist kein LTV erfasst; dort fehlt der Vergleich mit dem eigenen LTV.
+    h Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.
+  -- Wertungsrichter A – WR A [neue Seite]
+    s Platz | Nr. | LTV | Andere | Eigene | Differenz | LW | TG | WW | SF | QS
+       1. | 106 | – | 1,00 | 1,40 | −0,40 | 2 | 1 | 2 | 1 | 1
+       2. | 114 | – | 2,10 | 2,00 | +0,10 | 1 | 4 | 1 | 2 | 2
+       3. | 104 | – | 4,00 | 3,60 | +0,40 | 6 | 2 | 3 | 3 | 4
+       4. | 108 | – | 4,50 | 4,40 | +0,10 | 5 | 6 | 4 | 4 | 3
+       5. | 107 | – | 4,50 | 4,40 | +0,10 | 3 | 3 | 5 | 5 | 6
+       6. | 105 | – | 4,90 | 5,20 | −0,30 | 4 | 5 | 6 | 6 | 5
+  -- Wertungsrichter B – WR B
+    s Platz | Nr. | LTV | Andere | Eigene | Differenz | LW | TG | WW | SF | QS
+       1. | 106 | – | 1,00 | 1,20 | −0,20 | 2 | 1 | 1 | 1 | 1
+       2. | 114 | – | 2,10 | 2,20 | −0,10 | 1 | 3 | 3 | 2 | 2
+       3. | 104 | – | 3,70 | 4,00 | −0,30 | 5 | 2 | 4 | 5 | 4
+       4. | 108 | – | 4,70 | 4,00 | +0,70 | 6 | 5 | 2 | 4 | 3
+       5. | 107 | – | 4,60 | 4,20 | +0,40 | 3 | 4 | 5 | 3 | 6
+       6. | 105 | – | 4,80 | 5,40 | −0,60 | 4 | 6 | 6 | 6 | 5
+  -- Wertungsrichter C – WR C
+    s Platz | Nr. | LTV | Andere | Eigene | Differenz | LW | TG | WW | SF | QS
+       1. | 106 | – | 1,10 | 1,00 | +0,10 | 1 | 1 | 1 | 1 | 1
+       2. | 114 | – | 2,10 | 2,00 | +0,10 | 2 | 2 | 2 | 2 | 2
+       3. | 104 | – | 3,70 | 4,00 | −0,30 | 3 | 4 | 3 | 5 | 5
+       4. | 108 | – | 4,40 | 4,40 | 0,00 | 5 | 3 | 6 | 4 | 4
+       5. | 107 | – | 4,70 | 3,80 | +0,90 | 4 | 5 | 4 | 3 | 3
+       6. | 105 | – | 4,90 | 5,80 | −0,90 | 6 | 6 | 5 | 6 | 6
+  -- Wertungsrichter D – WR D
+    s Platz | Nr. | LTV | Andere | Eigene | Differenz | LW | TG | WW | SF | QS
+       1. | 106 | – | 1,10 | 1,20 | −0,10 | 1 | 1 | 1 | 2 | 1
+       2. | 114 | – | 2,00 | 2,20 | −0,20 | 3 | 3 | 2 | 1 | 2
+       3. | 104 | – | 3,70 | 4,20 | −0,50 | 5 | 5 | 4 | 3 | 4
+       4. | 108 | – | 4,30 | 4,80 | −0,50 | 2 | 4 | 6 | 6 | 6
+       5. | 107 | – | 4,30 | 4,60 | −0,30 | 6 | 2 | 5 | 5 | 5
+       6. | 105 | – | 5,20 | 4,00 | +1,20 | 4 | 6 | 3 | 4 | 3
+  -- Wertungsrichter E – WR E
+    s Platz | Nr. | LTV | Andere | Eigene | Differenz | LW | TG | WW | SF | QS
+       1. | 106 | – | 1,10 | 1,00 | +0,10 | 1 | 1 | 1 | 1 | 1
+       2. | 114 | – | 2,10 | 2,00 | +0,10 | 2 | 2 | 2 | 2 | 2
+       3. | 104 | – | 3,90 | 4,20 | −0,30 | 3 | 3 | 6 | 3 | 6
+       4. | 108 | – | 4,40 | 4,60 | −0,20 | 5 | 6 | 3 | 4 | 5
+       5. | 107 | – | 4,30 | 5,00 | −0,70 | 6 | 5 | 4 | 6 | 4
+       6. | 105 | – | 5,30 | 4,20 | +1,10 | 4 | 4 | 5 | 5 | 3
+=== turnier 0 en platzabweichungen
+  kopf Place deviations final (confidential) | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | quer
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- Overview
+    s Adj. | Name | Regional association | Couples from 1.25 | Difference | for No. | Regional association | Couples | Difference
+       A | WR A | – | 0 | −0.40 | 106 | – | 0 | –
+       B | WR B | – | 0 | +0.70 | 108 | – | 0 | –
+       C | WR C | – | 0 | +0.90 | 107 | – | 0 | –
+       D | WR D | – | 0 | +1.20 | 105 | – | 0 | –
+       E | WR E | – | 0 | +1.10 | 105 | – | 0 | –
+    h Included: Final.
+    h Each place is compared with the median place given by the other adjudicators for the same couple and dance. The difference is the average of these gaps in places; + means placed better than by the others.
+    h Shaded: light grey from 1.25, grey from 2.00, black from 3.00 places. These thresholds are an assumption of this program; no specification by the federation is available to us.
+    h This report states deviations and says nothing about their cause. Each place is given only once: if an adjudicator places a couple far ahead, the couples overtaken move back one place on that adjudicator's sheet.
+    h For at least one couple or adjudicator no regional association is recorded; the comparison with the own one is missing there.
+    h Confidential: for the chairperson only. Do not post or publish.
+  -- Adjudicator A – WR A [neue Seite]
+    s Place | No. | Regional association | Others | Own | Difference | LW | TG | WW | SF | QS
+       1 | 106 | – | 1.00 | 1.40 | −0.40 | 2 | 1 | 2 | 1 | 1
+       2 | 114 | – | 2.10 | 2.00 | +0.10 | 1 | 4 | 1 | 2 | 2
+       3 | 104 | – | 4.00 | 3.60 | +0.40 | 6 | 2 | 3 | 3 | 4
+       4 | 108 | – | 4.50 | 4.40 | +0.10 | 5 | 6 | 4 | 4 | 3
+       5 | 107 | – | 4.50 | 4.40 | +0.10 | 3 | 3 | 5 | 5 | 6
+       6 | 105 | – | 4.90 | 5.20 | −0.30 | 4 | 5 | 6 | 6 | 5
+  -- Adjudicator B – WR B
+    s Place | No. | Regional association | Others | Own | Difference | LW | TG | WW | SF | QS
+       1 | 106 | – | 1.00 | 1.20 | −0.20 | 2 | 1 | 1 | 1 | 1
+       2 | 114 | – | 2.10 | 2.20 | −0.10 | 1 | 3 | 3 | 2 | 2
+       3 | 104 | – | 3.70 | 4.00 | −0.30 | 5 | 2 | 4 | 5 | 4
+       4 | 108 | – | 4.70 | 4.00 | +0.70 | 6 | 5 | 2 | 4 | 3
+       5 | 107 | – | 4.60 | 4.20 | +0.40 | 3 | 4 | 5 | 3 | 6
+       6 | 105 | – | 4.80 | 5.40 | −0.60 | 4 | 6 | 6 | 6 | 5
+  -- Adjudicator C – WR C
+    s Place | No. | Regional association | Others | Own | Difference | LW | TG | WW | SF | QS
+       1 | 106 | – | 1.10 | 1.00 | +0.10 | 1 | 1 | 1 | 1 | 1
+       2 | 114 | – | 2.10 | 2.00 | +0.10 | 2 | 2 | 2 | 2 | 2
+       3 | 104 | – | 3.70 | 4.00 | −0.30 | 3 | 4 | 3 | 5 | 5
+       4 | 108 | – | 4.40 | 4.40 | 0.00 | 5 | 3 | 6 | 4 | 4
+       5 | 107 | – | 4.70 | 3.80 | +0.90 | 4 | 5 | 4 | 3 | 3
+       6 | 105 | – | 4.90 | 5.80 | −0.90 | 6 | 6 | 5 | 6 | 6
+  -- Adjudicator D – WR D
+    s Place | No. | Regional association | Others | Own | Difference | LW | TG | WW | SF | QS
+       1 | 106 | – | 1.10 | 1.20 | −0.10 | 1 | 1 | 1 | 2 | 1
+       2 | 114 | – | 2.00 | 2.20 | −0.20 | 3 | 3 | 2 | 1 | 2
+       3 | 104 | – | 3.70 | 4.20 | −0.50 | 5 | 5 | 4 | 3 | 4
+       4 | 108 | – | 4.30 | 4.80 | −0.50 | 2 | 4 | 6 | 6 | 6
+       5 | 107 | – | 4.30 | 4.60 | −0.30 | 6 | 2 | 5 | 5 | 5
+       6 | 105 | – | 5.20 | 4.00 | +1.20 | 4 | 6 | 3 | 4 | 3
+  -- Adjudicator E – WR E
+    s Place | No. | Regional association | Others | Own | Difference | LW | TG | WW | SF | QS
+       1 | 106 | – | 1.10 | 1.00 | +0.10 | 1 | 1 | 1 | 1 | 1
+       2 | 114 | – | 2.10 | 2.00 | +0.10 | 2 | 2 | 2 | 2 | 2
+       3 | 104 | – | 3.90 | 4.20 | −0.30 | 3 | 3 | 6 | 3 | 6
+       4 | 108 | – | 4.40 | 4.60 | −0.20 | 5 | 6 | 3 | 4 | 5
+       5 | 107 | – | 4.30 | 5.00 | −0.70 | 6 | 5 | 4 | 6 | 4
+       6 | 105 | – | 5.30 | 4.20 | +1.10 | 4 | 4 | 5 | 5 | 3
 === veranstaltung checkin-codes
   fehler An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.
 === turnier 0 de siegerehrung

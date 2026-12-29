@@ -316,6 +316,14 @@ Chairperson’s password:</translation>
         <translation>Individual marks AJS</translation>
     </message>
     <message>
+        <source>Wertungsabweichungen AJS (vertraulich)</source>
+        <translation>Score deviations AJS (confidential)</translation>
+    </message>
+    <message>
+        <source>Wertungsabweichungen Endrunde (vertraulich)</source>
+        <translation>Place deviations final (confidential)</translation>
+    </message>
+    <message>
         <source>Check-in-Liste mit Codes</source>
         <translation>Check-in list with codes</translation>
     </message>
@@ -6064,6 +6072,26 @@ Chairperson’s password:</translation>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
     <message>
+        <source>Abgleich der digitalen Wertung</source>
+        <translation>Check of electronic marks</translation>
+    </message>
+    <message>
+        <source>%1, %2: Beim Öffnen weicht die Wertung vom abgegebenen Bogen ab – %3</source>
+        <translation>%1, %2: on opening, the marks differ from the submitted sheet – %3</translation>
+    </message>
+    <message>
+        <source>%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4</source>
+        <translation>%1, %2: submitted marks changed on the competition computer (%3) – %4</translation>
+    </message>
+    <message>
+        <source>%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde</source>
+        <translation>%1 cancelled or recreated: %2 submitted sheets belong to the previous round</translation>
+    </message>
+    <message>
+        <source>In diesem Turnier ist kein Wertungsbogen digital abgegeben.</source>
+        <translation>No marking sheet has been submitted electronically in this competition.</translation>
+    </message>
+    <message>
         <source>Es sind keine Wertungsrichter erfasst.</source>
         <translation>No adjudicators have been entered.</translation>
     </message>
@@ -6743,6 +6771,14 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden.</source>
         <translation>Recreational competitions are not run through the ESV. There is nothing to report.</translation>
+    </message>
+    <message>
+        <source>Am Turnierrechner geändert</source>
+        <translation>Changed on the competition computer</translation>
+    </message>
+    <message>
+        <source>Runde ersetzt</source>
+        <translation>Round replaced</translation>
     </message>
 </context>
 <context>
