@@ -8,6 +8,10 @@ Diese Anleitung folgt den Reitern im Turnierfenster von links nach rechts. Wer d
 
 Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer steht ihm zur Seite und unterschreibt die Unterlagen mit. Sitzen Sie nur am Rechner, fragen Sie den Turnierleiter, wenn das Programm eine Entscheidung verlangt.
 
+## Vor dem Turniertag alles prüfen
+
+„Turnier → Veranstaltung prüfen …“ geht alle Turniere durch, die noch nicht begonnen haben, und nennt, was nicht zusammenpasst: Solo- und Paarturnier verwechselt, Startnummer doppelt, Wertungsrichter fehlt oder ist gleichzeitig woanders eingeteilt. Ein Klick auf die Zeile öffnet die Stelle. Fehler sollten Sie beheben, Hinweise ansehen, sie können richtig sein. Das Programm ändert dabei nichts. Unten steht, was geprüft wurde und was nicht; Einzelheiten in `docs/veranstaltung-pruefen.md`.
+
 ## Turnierfenster öffnen und Schritte verstehen
 
 Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.

@@ -769,7 +769,7 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
     l.vereineDerStarter.assign(vereine.begin(), vereine.end());
     std::set<std::string> aktiv;
     for (const Turnier &x : v.turniere) {
-        if (!t.datum.empty() && x.datum != t.datum)
+        if ((!t.datum.empty() && x.datum != t.datum) || (x.id != t.id && x.ablauf.zustand == Ablaufzustand::Ausgefallen))
             continue;
         for (const Meldung &m : x.meldungen)
             if (startet(m))

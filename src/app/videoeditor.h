@@ -54,7 +54,9 @@ public:
     const QList<Videovorlage> &anfangsvorlagen() const { return m_anfang.vorlagen; }
 
     // Bedienung ohne Maus (Selbsttest) und für die Zeichenfläche.
-    const Videovorlage *aktuell() const;
+    const Videovorlage *aktuell() const; // die gezeigte eigene Vorlage; nullptr = nicht zu ändern
+    // Auch mitgelieferte Sätze (videosaetze.h); nullptr = Auslieferungszustand.
+    const Videovorlage *gezeigt() const;
     const Vorlagenlayout *layout() const; // eigenes Layout der gezeigten Einblendung oder nullptr
     Videobild einblendung() const { return m_bild; }
     int auswahl() const { return m_z.auswahl; }
@@ -65,6 +67,8 @@ public:
     void loescheVorlage();
     void benenneUm(const QString &name);
     bool ladeDatei(const QString &pfad, QString *fehler = nullptr);
+    void nimmVorlageAuf(Videovorlage v, const QString &ersatzname); // als neue Vorlage, gleich gewählt
+    void leseOrdner(const QString &ordner); // fertige Grafiken, mit Rückfrage zur Zuordnung
     bool speichereDatei(const QString &pfad, QString *fehler = nullptr) const;
     // Eigenes Layout beginnen: nur der Baustein (sieht aus wie bisher) oder aus Elementen nachgebaut.
     void beginneLayout(bool ausElementen);
@@ -219,6 +223,7 @@ private:
     QList<QWidget *> m_fuerMehr; // nur unter „Weitere Einstellungen“
     QWidget *m_zeilenkasten = nullptr, *m_quellkasten = nullptr;
     QLabel *m_ausElementenText = nullptr, *m_mitBausteinText = nullptr, *m_ohneLayoutText = nullptr;
+    QPushButton *m_kopie = nullptr;
     QList<QWidget *> m_nurEigene;  // nur mit einer eigenen Vorlage bedienbar
     QList<QWidget *> m_nurLayout;  // nur mit eigenem Layout
     QList<QWidget *> m_nurElement; // nur mit gewähltem Element

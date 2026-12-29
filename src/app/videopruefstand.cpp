@@ -60,7 +60,7 @@ QJsonObject alsJson(const Videoszene &s)
     QJsonArray zeilen;
     for (const Videozeile &z : s.zeilen)
         zeilen << QJsonObject{{"links", z.links}, {"mitte", z.mitte}, {"rechts", z.rechts}, {"rechtsUnten", z.rechtsUnten},
-                              {"rang", z.rang}, {"flagge", z.flagge}, {"kuerzel", z.kuerzel}, {"hervor", z.hervor}, {"werte", QJsonArray::fromStringList(z.werte)}};
+                              {"rang", z.rang}, {"flagge", z.flagge}, {"kuerzel", z.kuerzel}, {"nummer", z.nummer}, {"nation", z.nation}, {"hervor", z.hervor}, {"werte", QJsonArray::fromStringList(z.werte)}};
     return {{"form", QLatin1String(formen[static_cast<int>(s.form)])}, {"kennung", s.kennung}, {"titel", s.titel},
             {"oberzeile", s.oberzeile}, {"untertitel", s.untertitel}, {"hervorgehoben", s.hervorgehoben}, {"flagge", s.flagge},
             {"zeilen", zeilen}, {"spalten", QJsonArray::fromStringList(s.spalten)}, {"summenspalte", s.summenspalte}, {"legende", s.legende},
@@ -119,6 +119,8 @@ void Pruefstand::oeffne()
     m_st.reset();
     m_st = std::make_unique<VideoSteuerung>(*m_v);
     m_st->setzeVorschaumodus(true); // Vorgabe der Szenarien, Befehl „vorschaumodus“ schaltet um
+    m_st->speichereVorlagen = [this](const QList<Videovorlage> &liste, const QString &wahl) { setzeVideovorlagen(*m_v, liste, wahl); };
+    m_st->speichereTurniervorlage = [this](int turnier, const QString &k) { m_v->turniere.at(static_cast<std::size_t>(turnier)).videovorlage = k.toStdString(); };
     m_st->setAttribute(Qt::WA_DontShowOnScreen);
     m_st->show();
     m_st->setzeTurnier(0);
@@ -575,7 +577,11 @@ QJsonObject Pruefstand::stand() const
     for (int nr : m_v->turniere.at(0).runden.back().startnummern)
         feld << nr;
     const int stufe = static_cast<int>(m_st->freigabe());
-    return {{"wahl", wahl(w)},
+    const auto *vorschlag = m_st->findChild<QPushButton *>(QStringLiteral("videovorschlag"));
+    return {{"vorlage", m_st->geltendeVorlage()},
+            {"vorlagenInDatei", static_cast<int>(m_v->videovorlagen.size())},
+            {"vorschlag", vorschlag && !vorschlag->isHidden() ? vorschlag->text() : QString()},
+            {"wahl", wahl(w)},
             {"sendewahl", wahl(s)},
             {"vorschau", alsJson(m_st->szene())},
             {"sendung", alsJson(m_st->sendeszene())},
@@ -829,9 +835,20 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         if (o.contains("titel"))
             s.titel = o.value("titel").toString();
         m_gemerkt.insert(wert, s);
+    } else if (was == QLatin1String("vorlage")) {
+        st.waehleVorlage(wert);
+    } else if (was == QLatin1String("turniervorlage")) {
+        st.waehleTurniervorlage(wert);
+    } else if (was == QLatin1String("turnierform")) {
+        t().turnierform = wert.toStdString();
+        st.aktualisiere();
+    } else if (was == QLatin1String("turnier")) {
+        st.setzeTurnier(wert.toInt());
     } else if (was == QLatin1String("bild")) {
         nimmGekuerzteTexte();
-        ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) { zeichneVideoszene(p, r, szene(wert), g); });
+        ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {
+            zeichneVideoszene(p, r, mitVorlage(szene(wert), st.sendegestaltung().vorlage), g);
+        });
         const Videobinde binde = videoBinde(szene(wert), st.sendegestaltung());
         return {{"ok", ok}, {"zeile", binde.untertitel}, {"namen", QJsonArray::fromStringList(binde.namen)}, {"namensgroesse", binde.namensgroesse},
                 {"untergroesse", binde.untergroesse}, {"logobreite", binde.logobreite}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};

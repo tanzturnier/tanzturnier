@@ -27,6 +27,10 @@ struct Eignungsbefund {
     enum class Art { Lizenz, Zeit, Regel } art = Art::Lizenz;
     Eignungsstufe stufe = Eignungsstufe::Passt;
     std::string text;
+    // Woran es liegt, wenn eine gemeinsame Prüfung den Befund einordnen muss
+    // (kern/veranstaltungspruefung.h).
+    enum class Grund { Keiner, Gleichzeitig, Landesverband, Verein, TanztSelbst, ZweiteAufgabe } grund = Grund::Keiner;
+    int andererTurnierId = 0; // nur Gleichzeitig
 };
 
 // Was die TSO (K 1, Fassung 2027) für das Turnier verlangt.
@@ -42,6 +46,9 @@ struct Lizenzbedarf {
     std::string text;           // „WR-A Standard oder höher“
 };
 Lizenzbedarf lizenzbedarf(const Veranstaltung &v, const Turnier &t);
+
+// Titel des Turniers, ohne Titel aus Art, Startgruppe, Klasse und Turnierart.
+std::string titelOderArt(const Turnier &t);
 
 // Vorgesehene Zahl der Wertungsrichter nach dem Regelwerk; 0 = nicht hinterlegt.
 int besetzungssoll(const Veranstaltung &v, const Turnier &t);

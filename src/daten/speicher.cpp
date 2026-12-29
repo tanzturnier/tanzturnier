@@ -1043,6 +1043,8 @@ QJsonObject json(const Turnier &t)
     }
     if (!t.trickProbe.empty()) // Starter mit Verwarnung aus der Probe, G I 8.3.1 (additiv 2026-12-27)
         o["trickProbe"] = json(t.trickProbe);
+    if (!t.videovorlage.empty()) // additiv 2026-12-29
+        o["videovorlage"] = q(t.videovorlage);
     if (t.zeitvorgaben != ZeitvorgabenTurnier{}) // Zeitplan (additiv 2026-12-24)
         o["zeitvorgaben"] = json(t.zeitvorgaben);
     if (t.erwartetePaare > 0) // additiv 2026-12-27
@@ -1181,6 +1183,7 @@ Turnier turnier(const QJsonValue &v)
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
     t.trickProbe = zahlen(o["trickProbe"]);
+    t.videovorlage = o["videovorlage"].toString().toStdString();
     const auto sg = o["startgeld"].toObject(); // fehlt in alten Dateien: kein Startgeld
     t.startgeld = std::max<Cent>(0, cent(sg["gebuehr"]));
     t.nachmeldezuschlag = std::max<Cent>(0, cent(sg["nachmeldezuschlag"]));
@@ -2067,7 +2070,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
                                    QJsonDocument(x["inhalt"].toObject()).toJson(QJsonDocument::Compact).toStdString()});
     }
     v.videovorlage = o["videovorlage"].toString().toStdString();
-    if (std::none_of(v.videovorlagen.begin(), v.videovorlagen.end(),
+    if (!istVideosatz(v.videovorlage) // mitgeliefert: steht nicht in der Datei
+        && std::none_of(v.videovorlagen.begin(), v.videovorlagen.end(),
                      [&v](const Videovorlagedaten &x) { return x.kennung == v.videovorlage; }))
         v.videovorlage.clear(); // Verweis auf eine fehlende Vorlage: Auslieferungszustand
     v.assistentProtokoll.clear();
