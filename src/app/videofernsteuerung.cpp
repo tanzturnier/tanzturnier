@@ -2,6 +2,7 @@
 
 #include "videoausgabe.h"
 #include "videobrowser.h"
+#include "videotasten.h"
 #include "sprache.h"
 
 #include <QHostAddress>
@@ -149,9 +150,10 @@ QJsonObject VideoFernsteuerung::seitenstand() const
     o.insert(QStringLiteral("testbild"), m_steuerung.testbildAn());
     o.insert(QStringLiteral("rot"), QJsonArray::fromStringList(m_steuerung.rotHinweise()));
     o.insert(QStringLiteral("gelb"), QJsonArray::fromStringList(m_steuerung.gelbHinweise()));
-    QJsonArray bilder;
-    for (const auto &[name, bild] : bildnamen())
-        bilder << QJsonArray{name, videobildName(bild), m_steuerung.fehltFuer(bild)}; // leer = verfügbar
+    QJsonArray bilder; // Kennung, Name, was fehlt (leer = verfügbar), Gruppe
+    for (const Videoknopfgruppe &g : videoknopfgruppen())
+        for (const Videobild bild : g.bilder)
+            bilder << QJsonArray{nameVon(bild), videobildName(bild), m_steuerung.fehltFuer(bild), g.name};
     o.insert(QStringLiteral("bilder"), bilder);
     QJsonArray listen;
     for (const VideoSteuerung::Fernliste &l : m_steuerung.fernlisten())
@@ -330,18 +332,19 @@ QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
         {tr("Ausblenden"), basis + QStringLiteral("ausblenden")},
         {tr("Zur laufenden Runde"), basis + QStringLiteral("laufend")},
     };
-    for (const auto &[name, bild] : bildnamen())
-        aus.append({tr("%1 ein/aus").arg(videobildName(bild)), basis + QStringLiteral("umschalten/") + name});
+    const QList<Videobild> bilder = videoknopfbilder();
+    for (const Videobild bild : bilder)
+        aus.append({tr("%1 ein/aus").arg(videobildName(bild)), basis + QStringLiteral("umschalten/") + nameVon(bild)});
     for (const auto &[text, feld] : QList<std::pair<QString, QString>>{{tr("Nächstes Paar senden"), QStringLiteral("paar")},
                                                                        {tr("Nächsten Tanz senden"), QStringLiteral("tanz")},
                                                                        {tr("Nächsten Platz senden"), QStringLiteral("platz")},
                                                                        {tr("Nächste Gruppe senden"), QStringLiteral("gruppe")},
                                                                        {tr("Nächsten Offiziellen senden"), QStringLiteral("offizieller")}})
         aus.append({text, basis + QStringLiteral("naechstes/") + feld});
-    for (const auto &[name, bild] : bildnamen())
-        aus.append({tr("%1 senden").arg(videobildName(bild)), basis + QStringLiteral("direkt/") + name});
-    for (const auto &[name, bild] : bildnamen())
-        aus.append({tr("%1 in die Vorschau").arg(videobildName(bild)), basis + QStringLiteral("vorschau/") + name});
+    for (const Videobild bild : bilder)
+        aus.append({tr("%1 senden").arg(videobildName(bild)), basis + QStringLiteral("direkt/") + nameVon(bild)});
+    for (const Videobild bild : bilder)
+        aus.append({tr("%1 in die Vorschau").arg(videobildName(bild)), basis + QStringLiteral("vorschau/") + nameVon(bild)});
     const QList<std::pair<QString, QString>> felder = {
         {tr("Paar"), QStringLiteral("paar")},     {tr("Tanz"), QStringLiteral("tanz")},
         {tr("Platz"), QStringLiteral("platz")},   {tr("Offizieller"), QStringLiteral("offizieller")},
