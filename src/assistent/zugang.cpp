@@ -55,7 +55,13 @@ void Zeilensammler::nimm(const QByteArray &daten, const std::function<void(const
 }
 
 Zugang::Zugang(QObject *eltern) : QObject(eltern) {}
-Zugang::~Zugang() { beende(); }
+Zugang::~Zugang()
+{
+    // Nichts mehr melden: Beim Abbau des Hauptfensters ist die Statuszeile schon gelöscht,
+    // und wer zuhört, griffe ins Leere (Absturz beim Beenden mit verbundenem KI-Programm).
+    blockSignals(true);
+    beende();
+}
 
 bool Zugang::starte(QString *fehler)
 {
