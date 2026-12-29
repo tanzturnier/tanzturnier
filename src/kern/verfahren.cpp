@@ -195,6 +195,18 @@ std::vector<Auswertungsbaustein> baueKatalog()
         b.werte = werteAjsDerRunde;
         k.push_back(b);
     }
+    {
+        Auswertungsbaustein b;
+        b.kennung = kNotensumme;
+        b.familie = "notensumme";
+        b.version = 1;
+        b.bezeichnung = SATZTEXT("Notensumme (WDSF Team Match)");
+        b.grundlage = SATZTEXT("Offene Noten 1 bis 3 in halben Schritten, alle addiert, die kleinste Summe gewinnt (WDSF Rules G.2)");
+        b.erfassung = {Erfassungsart::AjsWerte, 1};
+        b.unvollstaendig = ajsUnvollstaendig;
+        b.werte = werteAjsDerRunde;
+        k.push_back(b);
+    }
     return k;
 }
 

@@ -114,6 +114,7 @@ public:
     bool setzeWerbebild(const QString &pfad);
     // Für den Selbsttest
     LayoutWahl *layoutWahl() const { return m_layout; }
+    QComboBox *turnierWahl() const { return m_turnier; }
     QComboBox *auswahl() const { return m_auswahl; }
     QRadioButton *a4() const { return m_a4; }
     QSpinBox *nummer() const { return m_nummer; }

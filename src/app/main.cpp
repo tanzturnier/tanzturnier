@@ -16,6 +16,7 @@
 #include "systemfarben.h"
 #include "videoausgabe.h"
 #include "zertifizierungspruefstand.h"
+#include "messlauf.h"
 #include "videoeditor.h"
 #include "videosignal.h"
 #include "systemmeldung.h"
@@ -119,6 +120,7 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //   tanzturnier --video-signale [bild|takt|video|ndi|omt|browser|sdi]
 //                                    Bildgeber für NDI, OMT, SDI und Key/Fill prüfen und messen (etwa 20 s); sendet dabei
 //                                    ein Testbild an NDI, OMT und die erste DeckLink-Karte, wenn vorhanden
+//   tanzturnier --messlauf           große Veranstaltung bedienen und messen, wie lange die Oberfläche steht (etwa 30 s)
 //   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
 namespace tz {
 int assistentPruefstand(Hauptfenster &f, const QString &ordner); // assistentselbsttest.cpp
@@ -229,7 +231,7 @@ int main(int argc, char *argv[])
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, einstellungen.path());
         return tz::starteVideoPruefstand();
     }
-    if (argumente.contains(QStringLiteral("--zertifizierung-pruefstand"))) {
+    if (const bool messlauf = argumente.contains(QStringLiteral("--messlauf")); messlauf || argumente.contains(QStringLiteral("--zertifizierung-pruefstand"))) {
         // Alles Eigene in einen Wegwerfordner: Einstellungen, Regelwerke, Veranstaltungen.
         QTemporaryDir eigen;
         QSettings::setDefaultFormat(QSettings::IniFormat);
@@ -239,7 +241,7 @@ int main(int argc, char *argv[])
         qputenv("TANZTURNIER_KEIN_NETZ", "1"); // nichts im Hallennetz ankündigen
         qputenv("XDG_DATA_HOME", eigen.path().toLocal8Bit()); // Zähler der Ergebnisdaten (Linux)
         tz::wdsfPrueferErsatz() = {QUrl(QStringLiteral("http://localhost:9/api/2")), eigen.filePath(QStringLiteral("kein-wdsf-bestand.tzb"))};
-        return tz::starteZertifizierungspruefstand();
+        return messlauf ? tz::starteMesslauf() : tz::starteZertifizierungspruefstand();
     }
     // Protokoll und Wächter: Ein Absturz meldet sich selbst (docs/diagnose.md). Hier angelegt,
     // damit beide auch den Abbau der Fenster noch begleiten.

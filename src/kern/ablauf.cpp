@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <map>
+#include <set>
 
 namespace tz {
 
@@ -513,6 +514,8 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     }
     setzePhase(r, erstes, -1);
     setzeRundenangaben(r, t, regeln);
+    if (!istPlatzierungsrunde(r))
+        r.taenze = wdsfTaenzeDerRunde(t, 0, n, aufDerFlaeche, regeln);
     t.runden.clear();
     t.runden.push_back(r);
     normalisiere(t);
@@ -690,6 +693,7 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     }
     const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
     const Runde &vorher = t.runden[static_cast<size_t>(ri)];
+    const int paareImTurnier = static_cast<int>(t.runden.front().startnummern.size() + wdsfGesetzteInFolgerunde(t, 0, regeln).size());
     std::vector<Runde> neueRunden;
     for (const Schrittziel &z : inTanzfolge(schritt.ziele)) {
         Runde neu;
@@ -712,6 +716,8 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         neu.maske = platzierung && vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
+        if (!platzierung)
+            neu.taenze = wdsfTaenzeDerRunde(t, ri + 1, paareImTurnier, static_cast<int>(neu.startnummern.size()), regeln);
         // WDSF HB 1.22: Wer sich trotz Rückzug qualifiziert, steht mit Rückzug vor der Runde im neuen Feld (wie bei AJS).
         if (verbandDesTurniers(t) == Verband::WDSF)
             for (const Rundenausfall &x : vorher.ausfaelle)
@@ -2296,14 +2302,27 @@ bool wertungGesperrt(const Turnier &t, const Runde &r, int wrId)
                && std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), wrId) != r.erfassteZettel.end());
 }
 
+bool taenzeDerRundeWaehlbar(const Turnier &t, int ri)
+{
+    return ri >= 0 && ri < static_cast<int>(t.runden.size()) && verbandDesTurniers(t) == Verband::WDSF && t.taenze.size() == 5
+           && istKreuzrunde(t.runden[static_cast<std::size_t>(ri)]);
+}
+
 std::string setzeTanzfolge(Turnier &t, int ri, const std::vector<std::string> &taenze)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return satz("Die Runde gibt es nicht.");
     Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const std::vector<std::string> alt = effektiveTaenze(t, r);
-    if (alt.size() != taenze.size() || !std::is_permutation(alt.begin(), alt.end(), taenze.begin()))
+    const bool dieselben = alt.size() == taenze.size() && std::is_permutation(alt.begin(), alt.end(), taenze.begin());
+    if (!dieselben && !taenzeDerRundeWaehlbar(t, ri))
         return satz("Es müssen dieselben Tänze bleiben, nur die Reihenfolge ändert sich.");
+    if (!dieselben) {
+        const std::set<std::string> verschieden(taenze.begin(), taenze.end());
+        if (verschieden.size() != taenze.size() || taenze.size() + 1 < t.taenze.size()
+            || !std::all_of(taenze.begin(), taenze.end(), [&](const std::string &x) { return std::find(t.taenze.begin(), t.taenze.end(), x) != t.taenze.end(); }))
+            return satz("In einer großen Vorrunde darf höchstens ein Tanz ausfallen.");
+    }
     if (!ohneWertungen(r) || !r.ajs.wertungen.empty() || !r.ausfaelle.empty())
         return satz("Die Tanzfolge lässt sich nur ändern, bevor in der Runde etwas erfasst ist.");
     if (r.auslosung.jeTanz && r.auslosung.gruppen.size() == alt.size()) { // die Gruppen gehören zum Tanz
@@ -2319,6 +2338,10 @@ std::string setzeTanzfolge(Turnier &t, int ri, const std::vector<std::string> &t
         r.ajs.tanzarten = std::move(neu);
     }
     r.taenze = taenze == t.taenze ? std::vector<std::string>{} : taenze;
+    if (!dieselben) { // andere Zahl der Tänze: Auslosung und Wertungstabelle neu
+        r.auslosung = {};
+        normalisiere(t);
+    }
     return {};
 }
 

@@ -1,5 +1,6 @@
 #include "personalplanseite.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 #include "esvlizenzen.h"
 #include "kern/auswertung.h"
@@ -555,6 +556,7 @@ void PersonalplanSeite::fuelleTurniere()
 
     {
         const QScopedValueRollback f(m_fuellt, true);
+        const Tabellenaufbau aufbau(m_turniere);
         m_turniere->setRowCount(static_cast<int>(zeilen.size()));
         for (int z = 0; z < m_turniere->rowCount(); ++z) {
             const Zeile &x = zeilen[static_cast<size_t>(z)];
@@ -656,6 +658,7 @@ void PersonalplanSeite::fuelleKandidaten()
     if (m_fuellt)
         return;
     m_kandidaten->clearSelection();
+    const Tabellenaufbau aufbau(m_kandidaten);
     m_kandidaten->setRowCount(0);
     const Turnier *t = gewaehltes();
     if (t && m_plan) {
@@ -703,6 +706,7 @@ void PersonalplanSeite::fuellePersonen()
         gewaehlt.insert({w.richter, w.id});
     const QScopedValueRollback f(m_fuellt, true);
     m_personen->clearSelection();
+    const Tabellenaufbau aufbau(m_personen);
     m_personen->setRowCount(0);
     const QString suche = m_personenSuche->text().trimmed();
     const QDate tag = wdsfLizenztag(v);

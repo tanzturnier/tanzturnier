@@ -107,7 +107,7 @@ int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
     std::vector<std::pair<std::string, std::string>> texte;
     if (istAjsRunde(r)) {
         for (std::size_t d = 0; d < taenze.size(); ++d) {
-            std::vector<std::vector<int>> werte(4, std::vector<int>(r.startnummern.size(), -1));
+            std::vector<std::vector<int>> werte(kAjsWerteHoechstens, std::vector<int>(r.startnummern.size(), -1));
             bool eine = false;
             for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
                 const int nr = r.startnummern[s];
@@ -118,7 +118,7 @@ int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
                 if (!e || e->wert1 < 0)
                     return -1;
                 eine = true;
-                for (int k = 0; k < 4; ++k)
+                for (int k = 0; k < kAjsWerteHoechstens; ++k)
                     werte[static_cast<std::size_t>(k)][s] = ajsWert(e, k);
             }
             if (!eine)

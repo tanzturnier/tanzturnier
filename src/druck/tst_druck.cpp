@@ -771,6 +771,58 @@ private slots:
         QVERIFY(p.front().geplant);
     }
 
+    // Team Match: eine Zeile je Auftritt, eine Spalte je Mannschaft; das Ergebnis nennt die Notensumme. Hip Hop: fünf Spalten.
+    void teamMatchUndFuenfWerte()
+    {
+        const Regelwerk *regeln = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(regeln);
+        for (const bool team : {true, false}) {
+            Veranstaltung v;
+            v.datumVon = "2027-02-01";
+            v.regelwerk.wdsf = "2027";
+            Turnier t;
+            t.id = 1;
+            t.titel = "Probe";
+            t.zulassung = "WDSF";
+            t.startgruppe = "Adult";
+            t.wettbewerbsart = team ? "Team Match" : "Hip Hop Choreography Duo";
+            t.turnierart = team ? "Latein" : "Hip Hop Choreography";
+            const Wettbewerbsart *art = regeln->wettbewerbsart(t.wettbewerbsart);
+            QVERIFY(art);
+            t.turnierform = art->turnierformen.front().kuerzel;
+            t.taenze = art->taenzeFuer(t.turnierart, "", t.startgruppe);
+            const int wr = team ? 3 : 7;
+            for (int i = 1; i <= wr; ++i) {
+                v.wertungsrichter.push_back({i, std::string(1, static_cast<char>('A' + i - 1)), "WR " + std::to_string(i), {}, {}});
+                t.wertungsrichterIds.push_back(i);
+            }
+            for (int nr = 11; nr <= 12; ++nr)
+                meldePaar(v, t, nr, "Max", "Muster", "Erika", "Beispiel", "TSC Erfunden", "TBW", Anwesenheit::Anwesend);
+            std::string f;
+            QVERIFY2(legeErsteRundeAn(t, true, *regeln, &f), f.c_str());
+            Runde &r = t.runden[0];
+            if (!team)
+                r.ajs.toleranz = 100;
+            for (int tanz = 0; tanz < static_cast<int>(t.taenze.size()); ++tanz)
+                for (int nr : {11, 12})
+                    for (int id = 1; id <= wr; ++id)
+                        setzeAjsWerte(r.ajs, tanz, nr, id, team ? std::vector<int>{nr == 11 ? 200 : 150} : std::vector<int>(5, nr == 11 ? 900 : 800));
+            v.turniere = {t};
+            const Dokument zettel = erzeuge(v, {Liste::AjsZettel, 0, 0});
+            QVERIFY2(zettel.fehler.isEmpty(), qPrintable(zettel.fehler));
+            QCOMPARE(zettel.abschnitte[0].zeilen.size(), team ? 20 : 2);
+            QVERIFY2(zettel.abschnitte[0].spalten.size() >= (team ? 3 : 6), qPrintable(QString::number(zettel.abschnitte[0].spalten.size())));
+            const Dokument e = erzeuge(v, {Liste::AjsErgebnis, 0, 0});
+            QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+            QCOMPARE(e.abschnitte[0].zeilen.size(), 2);
+            QCOMPARE(e.abschnitte[0].zeilen[0].zellen.value(1), team ? QStringLiteral("12") : QStringLiteral("11"));
+            if (team) // 20 Auftritte × 3 Wertungsrichter × 1,5
+                QVERIFY2(texte(e).join(u'|').contains(QStringLiteral("90")), qPrintable(texte(e).join(u'|')));
+            const Dokument einzeln = erzeuge(v, {Liste::AjsEinzelwertungen, 0, 0});
+            QVERIFY2(einzeln.fehler.isEmpty(), qPrintable(einzeln.fehler));
+        }
+    }
+
     // AJS 24: Zettel ohne Punktsumme, Ergebnis mit Kreuzen bzw. Plätzen, Einzelwertungen mit Wert und Kreuz oder Platz.
     void ajs24Listen()
     {

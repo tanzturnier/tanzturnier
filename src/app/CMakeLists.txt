@@ -53,6 +53,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     demoturnierselbsttest.cpp
     optikfotos.h
     optikfotos.cpp
+    tabellenaufbau.h
     tabellenoptik.h
     tabellenoptik.cpp
     ordner.h
@@ -200,6 +201,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignal.cpp
     videopruefstand.cpp
     zertifizierungspruefstand.h zertifizierungspruefstand.cpp
+    messlauf.h messlauf.cpp
     videobedienprobe.cpp
     videosignalprobe.cpp
     hintergrundvideo.h
@@ -305,6 +307,9 @@ if(BUILD_TESTING)
     add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
+    # Große Veranstaltung: Kein Schritt darf die Oberfläche lange anhalten (misst Zeiten, deshalb allein).
+    add_test(NAME messlauf COMMAND tanzturnier --messlauf)
+    set_tests_properties(messlauf PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RUN_SERIAL TRUE TIMEOUT 240)
     # Fenster passen auf den Bildschirm, Dialoge wachsen, wenn später Text dazukommt.
     add_executable(tst_fenstergroesse tst_fenstergroesse.cpp)
     target_link_libraries(tst_fenstergroesse PRIVATE systemfarben Qt6::Widgets Qt6::Test)

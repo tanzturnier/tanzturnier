@@ -10,6 +10,7 @@
 #include "kern/verfahren.h"
 
 #include <algorithm>
+#include <cctype>
 
 namespace tz {
 
@@ -102,6 +103,45 @@ bool setzeSolotaenze(Turnier &t, int ri, const std::vector<std::string> &taenze,
             r.taenze.clear();
     }
     return true;
+}
+
+std::vector<Solofolge> solofolgenDerOrte(const Turnier &t, const Regelwerk &regeln)
+{
+    std::vector<Solofolge> l;
+    for (const Solofinalort &o : regeln.regeln.solofinale.orte)
+        if (enthaelt(o.formen, t.turnierform))
+            for (const Klassentaenze &k : o.folge)
+                if (k.turnierart == t.turnierart && k.ohne.size() == t.taenze.size()
+                    && std::is_permutation(k.ohne.begin(), k.ohne.end(), t.taenze.begin()))
+                    l.push_back({o.ort, k.ohne, {k.ohne[1], k.ohne[3]}});
+    return l;
+}
+
+int solofolgeFuerOrt(const std::vector<Solofolge> &folgen, const std::string &ort)
+{
+    // „Rom“, „Rom (EUR)“, aber nicht „Romanshorn“
+    const auto beginnt = [&](const std::string &o) {
+        return ort.starts_with(o) && (ort.size() == o.size() || !std::isalpha(static_cast<unsigned char>(ort[o.size()])));
+    };
+    for (std::size_t i = 0; i < folgen.size(); ++i)
+        if (beginnt(folgen[i].ort) || (folgen[i].ort == "Rom" && (beginnt("Rome") || beginnt("Roma"))))
+            return static_cast<int>(i);
+    return -1;
+}
+
+bool setzeSolofolge(Turnier &t, int ri, const Solofolge &folge, const Regelwerk &regeln, std::string *fehler)
+{
+    if (!solofinaleMoeglich(t, ri, regeln)) {
+        if (fehler)
+            *fehler = satz("In dieser Runde gibt es keine Solotänze.");
+        return false;
+    }
+    if (const std::string grund = setzeTanzfolge(t, ri, folge.taenze); !grund.empty()) {
+        if (fehler)
+            *fehler = grund;
+        return false;
+    }
+    return setzeSolotaenze(t, ri, folge.solo, regeln, fehler);
 }
 
 void belegeSolofinaleVor(const Turnier &t, Runde &r, const Regelwerk &regeln)

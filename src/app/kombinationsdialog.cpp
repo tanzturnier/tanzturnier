@@ -1,5 +1,6 @@
 #include "kombinationsdialog.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 #include "druckoptionen.h"
 #include "systemmeldung.h"
@@ -251,6 +252,7 @@ void KombinationsDialog::zeige()
         m_stand->setText(tr("Noch keine Kombination angelegt."));
         return;
     }
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(r.zeilen.size()));
     for (int z = 0; z < m_tabelle->rowCount(); ++z) {
         const Kombinationszeile &x = r.zeilen[static_cast<std::size_t>(z)];

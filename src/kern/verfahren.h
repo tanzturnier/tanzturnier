@@ -94,6 +94,7 @@ inline constexpr const char *kSkating = "skating@1";
 inline constexpr const char *kMajoritaet = "majoritaet@1";
 inline constexpr const char *kAjs3 = "ajs-3";
 inline constexpr const char *kAjs24 = "ajs-skating@1";
+inline constexpr const char *kNotensumme = "notensumme@1";
 
 // --- Katalog (Registry) ------------------------------------------------------
 const std::vector<Auswertungsbaustein> &auswertungsbausteine();

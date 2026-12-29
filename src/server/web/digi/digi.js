@@ -1020,8 +1020,8 @@ function abweichungen(runde, b) {
   return (runde.art === "kreuze" ? kreuzabweichungen(runde, b) : runde.art === "plaetze" ? geteilteLetzte(runde, b) : []).concat(punktmaengel(runde, b));
 }
 
-// Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier.
-function ajsSpalten(runde) { const a = runde.ajs || {}; return a.skating ? Math.max(1, a.werte || 1) : a.solo ? 2 : 1; }
+// Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier; Vorträge einer bis fünf.
+function ajsSpalten(runde) { const a = runde.ajs || {}; return Math.max(1, a.werte || (a.solo ? 2 : 1)); }
 function ajsZeile(b, k) { return (k ? (b.werte2 || [])[k - 1] : (b.werte || [])[0]) || []; }
 function ajsLeer(runde) { return Array.from({ length: ajsSpalten(runde) - 1 }, () => runde.startnummern.map(() => -1)); }
 function ajsStand(runde, b) {
@@ -1548,7 +1548,7 @@ function ajsVerlauf(runde, b, h) {
 }
 function ansichtAjs(runde, b, h) {
   const box = el("div", "ajs" + (runde.ajs.skating ? " skating" : ""));
-  if (!["ajs-3", "ajs-skating@1"].includes(runde.ajs.verfahren)) { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
+  if (!["ajs-3", "ajs-skating@1", "notensumme@1"].includes(runde.ajs.verfahren)) { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
   const alle = heats(runde, 0), heat = alle[h], aus = ajsAusgefallen(runde);
   const anzahl = ajsSpalten(runde), skating = !!runde.ajs.skating, geoeffnet = skating && !!Z.ajsBlatt && Z.ajsBlatt.freigabe === runde.freigabe;
   const uhr = el("div", "countdown");
@@ -1610,7 +1610,7 @@ function ansichtAjs(runde, b, h) {
   }
 
   box.append(komponenten, angaben, uhr, ...(verlauf ? [verlauf] : []), ...warnungen);
-  if (solo && (!skating || window.innerWidth >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+  if (solo && (anzahl <= 2 && !skating || window.innerWidth >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
     box.classList.add("einzeln");
     const saeulen = el("div", "saeulen saeulenplatz solo");
     for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne()));

@@ -14,14 +14,14 @@
 // (aenderung). Scheitert das Hochladen vorübergehend, versucht es das
 // Programm von selbst erneut.
 //
-// Der automatische Export erzeugt die Inhalte im Thread der Oberfläche
-// (planeHtmlExport liest das Modell und die Regelwerks-Kataloge des Kerns,
-// die nicht für mehrere Threads gebaut sind) und schreibt die Dateien in
-// einem Arbeits-Thread (ExportZiel::uebernimm). Es läuft höchstens ein
-// Export gleichzeitig; weitere Auslöser warten in einer Schlange.
+// Der automatische Export kopiert im Thread der Oberfläche nur die
+// Veranstaltung. Inhalte erzeugen, mit dem letzten Stand vergleichen und
+// Dateien schreiben geschieht in einem Arbeits-Thread: Bei einer großen
+// Veranstaltung dauert schon das Erzeugen über eine halbe Sekunde. Es läuft
+// höchstens ein Export gleichzeitig; weitere Auslöser warten in einer Schlange.
 // Fehler erscheinen als Meldung (Statuszeile) und halten den Ablauf nie an.
 //
-// Threads: Der Arbeits-Thread bekommt nur Kopien (Plan mit Bytes und Namen,
+// Threads: Der Arbeits-Thread bekommt nur Kopien (Veranstaltung, Optionen,
 // Zielordner, gemeinsam genutztes, zustandsloses ExportZiel) und meldet sein
 // Ergebnis per Queued-Aufruf zurück; Modell, QSettings, Schlange und Signale
 // gehören allein dem Thread der Oberfläche. Der Destruktor wartet auf einen
@@ -103,9 +103,12 @@ public:
     // Irgendetwas an der Veranstaltung hat sich geändert: nach kurzer Ruhe
     // prüfen, ob sich dadurch eine Seite ändert, und nur dann exportieren.
     void aenderung();
-    // Sofort die ganze Veranstaltung; `nurBeiAenderung` wie aenderung().
+    // Sofort die ganze Veranstaltung; `nurBeiAenderung` wie aenderung(): Der
+    // Vergleich läuft im Arbeits-Thread, `gestartet` kommt nur, wenn sich etwas
+    // geändert hat. false: aus oder nicht möglich.
     bool aktualisiere(bool nurBeiAenderung = false);
-    // Wartet, bis ein laufender Schreibvorgang fertig ist (blockiert; Selbsttest).
+    // Wartet, bis der Arbeits-Thread fertig ist (blockiert; Selbsttest). Nach einem
+    // Vergleich folgt der Export erst danach: bis untaetig() wiederholen.
     void warte();
     // Wie warte(), aber die Oberfläche bleibt bedienbar: nach kurzer Zeit
     // erscheint ein Fortschrittsdialog mit „Abbrechen“ (vor einem Export von Hand).
@@ -127,7 +130,8 @@ public:
     void abbrechen();
     // Während eines Exports von Hand: Auslöser nur vormerken, danach nachholen.
     void pausiere(bool an);
-    bool laeuft() const { return m_laeuft; }
+    // Ein Export läuft (ein bloßer Vergleich zählt nicht).
+    bool laeuft() const { return m_laeuft && !m_prueft; }
     // Wird das Hochladen von selbst erneut versucht?
     bool wiederholt() const { return m_neuversuch.isActive(); }
     // Kein Export läuft und keiner wartet (Selbsttest, Aufräumen).
@@ -142,6 +146,11 @@ signals:
     void fertig(const tz::HtmlExportErgebnis &ergebnis);
 
 private:
+    using Stand = std::shared_ptr<const Veranstaltung>;
+    void pruefe(const ExportEinstellungen &e);
+    void geprueft(int lauf, const Stand &stand, const QByteArray &abdruck);
+    void starte(int turnierId, const ExportEinstellungen &e, Stand stand);
+    void merkeVor(int turnierId);
     void abgeschlossen(const std::string &kennung, int turnierId, const QString &ordner, const HtmlExportErgebnis &erg);
 
     const Veranstaltung &m_v;
@@ -156,9 +165,12 @@ private:
     std::string m_dateiKennung;
     QByteArray m_abdruck; // Inhalt aller Seiten beim letzten Abgleich (ohne Zeitstempel)
     std::string m_abdruckKennung;
-    bool m_laeuft = false;
+    bool m_laeuft = false;  // Arbeits-Thread beschäftigt
+    bool m_prueft = false;  // … mit einem Vergleich, geschrieben wird noch nichts
+    int m_pruefung = 0;     // zählt hoch, sobald das Ergebnis eines Vergleichs nicht mehr gilt
     bool m_pause = false;
-    // Vorgemerkte Auslöser: Kennung der Veranstaltung und Turnier-ID. Wechselt
+    // Vorgemerkte Auslöser: Kennung der Veranstaltung und Turnier-ID
+    // (0 = ganze Veranstaltung, kNurBeiAenderung = Vergleich). Wechselt
     // die Veranstaltung im Hauptfenster, verfallen Einträge der alten.
     std::vector<std::pair<std::string, int>> m_warteschlange;
     void naechsterAusSchlange();
