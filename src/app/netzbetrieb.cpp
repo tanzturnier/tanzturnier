@@ -178,7 +178,8 @@ QStringList kopfFelder(const QString &b)
         return {QStringLiteral("titel"),       QStringLiteral("datumVon"),          QStringLiteral("datumBis"),
                 QStringLiteral("turnierstaette"), QStringLiteral("veranstalter"),   QStringLiteral("ausrichter"),
                 QStringLiteral("startnummernModus"), QStringLiteral("startnummernWdsfZuerst"),
-                QStringLiteral("startnummernUebrigeAb"), QStringLiteral("aufstiegBerechnen"), QStringLiteral("regelwerk")};
+                QStringLiteral("startnummernUebrigeAb"), QStringLiteral("startnummernDreistellig"),
+                QStringLiteral("aufstiegBerechnen"), QStringLiteral("regelwerk")};
     if (b == kSperreFlaechen)
         return {QStringLiteral("flaechen")};
     if (b == kSperreTurniere)
@@ -301,6 +302,7 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
         v.startnummernModus = x.startnummernModus;
         v.startnummernWdsfZuerst = x.startnummernWdsfZuerst;
         v.startnummernUebrigeAb = x.startnummernUebrigeAb;
+        v.startnummernDreistellig = x.startnummernDreistellig;
         v.aufstiegBerechnen = x.aufstiegBerechnen;
         if (teil.contains(QStringLiteral("regelwerk")))
             v.regelwerk = x.regelwerk;

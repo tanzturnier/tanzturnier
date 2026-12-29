@@ -73,6 +73,7 @@ QString feldName(const QString &f)
         {QStringLiteral("startnummernModus"), QT_TRANSLATE_NOOP("tz", "Startnummern")},
         {QStringLiteral("startnummernWdsfZuerst"), QT_TRANSLATE_NOOP("tz", "Dreistellige Startnummern für WDSF")},
         {QStringLiteral("startnummernUebrigeAb"), QT_TRANSLATE_NOOP("tz", "Übrige Startnummern ab")},
+        {QStringLiteral("startnummernDreistellig"), QT_TRANSLATE_NOOP("tz", "Startnummern möglichst ab 100")},
         {QStringLiteral("aufstiegBerechnen"), QT_TRANSLATE_NOOP("tz", "Aufstieg berechnen")},
         {QStringLiteral("regelwerk"), QT_TRANSLATE_NOOP("tz", "Regelwerk")},
         {QStringLiteral("flaechen"), QT_TRANSLATE_NOOP("tz", "Fläche")},

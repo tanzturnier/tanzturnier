@@ -41,6 +41,10 @@
 
 #include <memory>
 
+#ifdef Q_OS_MACOS
+extern "C" void tz_menue_immer_frei(void *, const char *, void (*)()); // nativ/menue_mac.swift
+#endif
+
 namespace tz {
 
 namespace {
@@ -137,7 +141,7 @@ private:
     QElapsedTimer m_seit;
 };
 
-// Ein modaler Dialog sperrt das Menü. Gerade dann hakt es oft, also geht Strg+F1 trotzdem.
+// Ein modaler Dialog sperrt das Menü. Gerade dann hakt es oft, also geht Strg+F1 trotzdem (macOS: der Menüpunkt, siehe baueMenue).
 class Meldetaste : public QObject {
 public:
     explicit Meldetaste(DiagnoseAnbindung *a) : QObject(a), m_a(a) {}
@@ -298,6 +302,17 @@ void DiagnoseAnbindung::baueMenue(QMenu *hilfe)
     melden->setObjectName(QStringLiteral("problemMelden"));
 #ifndef Q_OS_MACOS
     melden->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_F1));
+#else
+    // Auch bei offenem Dialog. Nach einem Sprachwechsel gibt es ein neues Menü, darum statisch.
+    static QPointer<QAction> aktion;
+    aktion = melden;
+    if (QGuiApplication::platformName() == QLatin1String("cocoa"))
+        connect(hilfe, &QMenu::aboutToShow, melden, [hilfe, melden] {
+            tz_menue_immer_frei(hilfe->toNSMenu(), ohneKuerzel(melden->text()).toUtf8().constData(), [] {
+                if (aktion) // erst wenn das Menü zu ist
+                    QMetaObject::invokeMethod(aktion.data(), &QAction::trigger, Qt::QueuedConnection);
+            });
+        });
 #endif
     hilfe->addAction(tr("&Verbindung prüfen …"), this, [this] { pruefeVerbindung(); });
     hilfe->addAction(tr("&Fernwartung …"), this, &DiagnoseAnbindung::zeigeFernwartung);
@@ -455,7 +470,7 @@ void DiagnoseAnbindung::stelleZusammen(const Angaben &a, std::function<void(cons
 
 void DiagnoseAnbindung::meldeProblem()
 {
-    if (m_dialog) {
+    if (m_dialog && m_dialog->isVisible()) { // ein geschlossener lebt noch bis zur nächsten Ereignisschleife
         m_dialog->raise();
         m_dialog->activateWindow();
         return;

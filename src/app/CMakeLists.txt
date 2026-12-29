@@ -17,7 +17,7 @@ target_link_libraries(sprache PUBLIC kern texte Qt6::Widgets)
 # Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
 if(APPLE)
     enable_language(Swift)
-    add_library(rahmenmac STATIC nativ/rahmen_mac.swift nativ/formular_mac.swift)
+    add_library(rahmenmac STATIC nativ/rahmen_mac.swift nativ/formular_mac.swift nativ/menue_mac.swift)
     set_target_properties(rahmenmac PROPERTIES Swift_LANGUAGE_VERSION 5 AUTOMOC OFF)
     target_link_libraries(rahmenmac PUBLIC "-framework AppKit" "-framework SwiftUI")
     set(TANZTURNIER_RAHMEN nativ/rahmen_mac.cpp nativ/formular_mac.cpp)
