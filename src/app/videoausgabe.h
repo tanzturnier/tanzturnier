@@ -10,7 +10,9 @@
 //   zeichneVideoszene – Texte → Bild (QPainter, beliebige Größe)
 //   VideoAusgabe / VideoSteuerung – Fenster
 //
-// Vorschau und Sendung sind getrennt: Die Auswahl ändert nur die Vorschau, erst
+// Auswahl und Sendung sind getrennt: Blättern und Schreiben ändern nie, was zu
+// sehen ist. Ein Knopf oder seine Taste blendet ein und wieder aus. Im
+// Vorschau-Modus legen sie die Einblendung erst in die Vorschau, und
 // „Auf Sendung“ übernimmt sie in die Ausgabe.
 //
 // Nichts wird vorzeitig gezeigt: Qualifizierte/Ausgeschiedene erst, wenn die
@@ -47,11 +49,14 @@ class QCheckBox;
 class QComboBox;
 class QFormLayout;
 class QFrame;
+class QGridLayout;
+class QGroupBox;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPainter;
 class QPushButton;
+class QShortcut;
 class QSpinBox;
 class QTimeEdit;
 class QTimer;
@@ -415,6 +420,15 @@ public:
     // Legt `bild` in die Vorschau (bzw. leert sie, wenn es schon dort liegt).
     // Das Sendebild ändert sich dadurch nicht.
     void schalte(Videobild bild);
+    // Knopf oder Taste der Einblendung. Mit Vorschau-Modus wie schalte(), sonst gleich auf
+    // Sendung und beim zweiten Mal wieder weg; ist inzwischen z. B. ein anderes Paar
+    // gewählt, wechselt sie dorthin.
+    void druecke(Videobild bild);
+    // Mit Vorschau-Modus geht alles erst in die Vorschau und mit „Auf Sendung“ hinaus. Speichert nichts.
+    void setzeVorschaumodus(bool an);
+    bool vorschaumodus() const { return m_vorschauAn; }
+    // Warum `bild` mit der jetzigen Auswahl nichts zu zeigen hätte; leer = verfügbar.
+    QString fehltFuer(Videobild bild) const;
     // Wie schalte(), leert die Vorschau aber nie.
     void waehle(Videobild bild);
     // Feld "runde", "tanz", "gruppe", "paar", "offizieller", "platz" oder "seite"
@@ -573,6 +587,21 @@ private:
     void ausgabeGeaendert();
     void setzeTestbild(bool an);
     void ziffer(const QString &z);
+    void blaettereMitTaste(int d); // Strg+Pfeil: ohne Vorschau-Modus gleich auf Sendung
+    void ordneMonitore();          // Bilder und Knöpfe nach dem Vorschau-Modus
+    void beschrifteKnoepfe();      // Name und Taste, verfügbar oder nicht
+    void setzeSeite(int seite);    // ohne neu zu zeichnen
+    void nimmTastenfokus();        // weg aus Listen und Feldern
+    void waehleTasten();
+    QHash<int, QShortcut *> m_tasten; // Videobild → Kürzel
+    QList<QShortcut *> m_blaettertasten;
+    bool m_vorschauAn = false;
+    QString m_tastenhinweis;       // warum die gedrückte Taste nichts zeigt
+    QGridLayout *m_monitore = nullptr;
+    QHBoxLayout *m_vorschauzeile = nullptr, *m_sendezeile = nullptr;
+    QList<QWidget *> m_nurVorschau;
+    QGroupBox *m_knopfkasten = nullptr;
+    QCheckBox *m_linien = nullptr;
     void merkeFarben();
     QString listenstand(Videobild bild) const { return listenstand(bild, m_wahl); }
     QString listenstand(Videobild bild, Videowahl w) const; // Inhalt aller Seiten zum Vergleichen
