@@ -4467,6 +4467,29 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
         const bool zurueck = a->storniere() && d.runden.size() == 1 && d.ablauf.schritt == Ablaufschritt::Qualifikation && erfassteWertungen(d.runden.front()) > 0;
         pruefe(zurueck && a->weiter() && d.runden.size() == 2, QStringLiteral("Runde stornieren: Endrunde zurückgenommen, Wertungen der Vorrunde bleiben, neu angelegt"));
         setzeEntscheidungsersatz({});
+
+        // Turnier aus der ESV: vor der Runde ein eigener Knopf für die Online-Aufstellungen, sonst nicht
+        const bool ohneEsv = a->aufstellungKnopf(false)->isVisibleTo(tf) && !a->onlineKnopf(false)->isVisibleTo(tf);
+        Veranstaltung &e = const_cast<Veranstaltung &>(f.veranstaltung());
+        e.turniere.front().ausEsv = true;
+        e.turniere.front().turnierNummer = "61234";
+        for (Starter &team : e.starter) {
+            team.ausEsv = true;
+            team.paarId = std::to_string(4700 + team.id);
+        }
+        a->zeige(0);
+        warte();
+        int fenster = 0;
+        druckoptionenAbfangen() = [&](QDialog &q) {
+            const auto *x = dynamic_cast<AufstellungsDialog *>(&q);
+            fenster += x && !x->esvKasten()->isHidden() && x->esvNachsehen()->isEnabled();
+            return false;
+        };
+        a->onlineKnopf(false)->click();
+        pruefe(ohneEsv && a->onlineKnopf(false)->isVisibleTo(tf) && fenster == 1,
+               QStringLiteral("Aufstellungen aus der ESV: Knopf vor der Runde, nur bei Turnieren aus der ESV (%1, %2, %3, Schritt %4)")
+                   .arg(ohneEsv).arg(a->onlineKnopf(false)->isVisibleTo(tf)).arg(fenster).arg(static_cast<int>(d.ablauf.schritt)));
+        bild(*tf, QStringLiteral("online"));
     }
     druckoptionenAbfangen() = alterErsatz;
 }
