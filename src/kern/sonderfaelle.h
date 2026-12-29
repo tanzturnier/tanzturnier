@@ -154,7 +154,8 @@ inline constexpr int kMindestWertungsrichter = 3;
 std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int anzahlVorher, int ausgefallen,
                                                        int sollAnzahl,
                                                        const Regelwerk &regeln,
-                                                       const std::vector<int> &zulaessig = {}, bool genehmigungMoeglich = true);
+                                                       const std::vector<int> &zulaessig = {}, bool genehmigungMoeglich = true,
+                                                       bool breitensport = false);
 
 // F2 (Nutzerentscheidung 2026-12-19 „Regelkonform umstellen“): Darf ein
 // Ersatzwertungsrichter eingesetzt werden?

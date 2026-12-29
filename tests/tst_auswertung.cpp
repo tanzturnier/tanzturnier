@@ -719,15 +719,61 @@ private slots:
             QVERIFY(gesperrt(v).find("vorgesehen") == std::string::npos);
             const auto w = startwarnungen(v, t, kontextVon(v));
             QVERIFY(w.size() == 1 && w[0].schwere == Pruefhinweis::Schwere::Fehler && w[0].text.find("vorgesehen sind") != std::string::npos);
+            // In der Wertung ohne ersten Zettel ebenso; ein Vermerk entsteht erst mit einer Wertung.
+            t.ablauf.schritt = Ablaufschritt::Wertung;
+            QCOMPARE(startwarnungen(v, t, kontextVon(v)).size(), std::size_t(1));
             const std::size_t bisher = t.ablauf.vermerke.size();
             vermerkeAbweichendeWrZahl(v, t, kontextVon(v), "2027-01-10T10:00:00");
-            vermerkeAbweichendeWrZahl(v, t, kontextVon(v), "2027-01-10T10:01:00");
-            QCOMPARE(t.ablauf.vermerke.size(), bisher + 1);
-            QCOMPARE(t.ablauf.vermerke.back().art, std::string("Wertungsgericht"));
+            QCOMPARE(t.ablauf.vermerke.size(), bisher);
         }
-        Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
-        vermerkeAbweichendeWrZahl(v, v.turniere[0], kontextVon(v), "2027-01-10T10:00:00");
-        QVERIFY(v.turniere[0].ablauf.vermerke.empty());
+    }
+
+    // Der Vermerk nennt das Gericht der ersten Runde, einmal; auch die gerade Zahl und die Mindestzahl der WDSF.
+    void vermerkZurWertungsrichterzahl()
+    {
+        for (const auto &[art, form, n, wort] :
+             {std::tuple{"Einzel", "DM", 7, "vorgesehen sind 9"}, std::tuple{"Einzel", "OT", 4, "Gerade Zahl"}, std::tuple{"Einzel", "DM", 10, "Gerade Zahl"},
+              std::tuple{"Einzel", "OT", 5, ""}, std::tuple{"Einzel", "BSW", 4, ""}, std::tuple{"Einzel", "WDSF WM", 5, "mindestens 7"},
+              std::tuple{"Einzel", "WDSF World Open", 5, ""}}) {
+            const bool wdsf = std::string(form).starts_with("WDSF");
+            Veranstaltung v = mitGericht("2027", art, wdsf ? "OT" : form, n);
+            Turnier &t = v.turniere[0];
+            if (wdsf) {
+                v.regelwerk.wdsf = "2027";
+                t.zulassung = "WDSF";
+                t.turnierform = form;
+            }
+            t.ablauf.schritt = Ablaufschritt::Wertung;
+            t.runden.emplace_back();
+            t.runden[0].erfassteZettel.push_back({});
+            setzeWertungsrichter(t, t.wertungsrichterIds);
+            t.runden[0].wertungsrichterIds = t.wertungsrichterIds;
+            t.wertungsrichterIds.pop_back(); // später ausgefallen: zählt hier nicht
+            for (int i = 0; i < 2; ++i)
+                vermerkeAbweichendeWrZahl(v, t, kontextVon(v), "2027-01-10T10:00:00");
+            const auto &l = t.ablauf.vermerke;
+            QCOMPARE(l.size(), std::size_t(*wort ? 1 : 0));
+            if (*wort)
+                QVERIFY2(l[0].art == "Wertungsgericht" && l[0].text.find(wort) != std::string::npos, l[0].text.c_str());
+        }
+    }
+
+    // Unter drei geht es auch nach dem Check-in nicht weiter, solange nichts gewertet ist.
+    void unterDreiNachDemCheckin()
+    {
+        Veranstaltung v = mitGericht("2027", "Einzel", "DM", 9);
+        Turnier &t = v.turniere[0];
+        t.runden.emplace_back();
+        t.runden[0].taenze = t.taenze;
+        t.wertungsrichterIds.resize(2);
+        t.ablauf.runde = 0;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        for (const Ablaufschritt s : {Ablaufschritt::Rundenermittlung, Ablaufschritt::Wertung}) {
+            t.ablauf.schritt = s;
+            QCOMPARE(gesperrt(v), std::string("Es braucht mindestens drei Wertungsrichter."));
+        }
+        t.runden[0].erfassteZettel.push_back({});
+        QVERIFY(gesperrt(v) != "Es braucht mindestens drei Wertungsrichter.");
     }
 
     // Ein Turnier, in dem schon gewertet ist, bleibt nach dem Update nicht hängen.

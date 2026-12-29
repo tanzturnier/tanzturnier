@@ -6690,6 +6690,14 @@ Chairperson’s password:</translation>
         <source>In %1 von %2 Turnieren keine Chairperson.</source>
         <translation>No Chairperson in %1 of %2 competitions.</translation>
     </message>
+    <message>
+        <source>Erste Runde mit abweichender Zahl gewertet. %1</source>
+        <translation>First round judged with a different number. %1</translation>
+    </message>
+    <message>
+        <source>Nur %1 Wertungsrichter; „%2“ ist mit absoluter Wertung und mindestens %3 vorgesehen.</source>
+        <translation>Only %1 adjudicators; “%2” is meant to use absolute judging with at least %3.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

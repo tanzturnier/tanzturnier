@@ -1508,3 +1508,5 @@ QT_TRANSLATE_NOOP("Kern", "Keine passende Lizenz; im Breitensport nur empfohlen"
 QT_TRANSLATE_NOOP("Kern", "Tanzt am selben Tag selbst"),
 QT_TRANSLATE_NOOP("Kern", "Aus dem Verein %1 wertet schon jemand"),
 QT_TRANSLATE_NOOP("Kern", "In %1 von %2 Turnieren keine Chairperson."),
+QT_TRANSLATE_NOOP("Kern", "Erste Runde mit abweichender Zahl gewertet. %1"),
+QT_TRANSLATE_NOOP("Kern", "Nur %1 Wertungsrichter; „%2“ ist mit absoluter Wertung und mindestens %3 vorgesehen."),

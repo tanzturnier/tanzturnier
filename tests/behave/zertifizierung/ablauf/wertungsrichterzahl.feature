@@ -74,7 +74,23 @@ Funktionalität: Zahl der Wertungsrichter vor dem Start
     Und es steht mit 7 Wertungsrichtern vor der ersten Runde
     Dann warnt die Prüfung mit „vorgesehen sind 9“
     Wenn ich die erste Runde beginne
+    Dann warnt die Prüfung mit „vorgesehen sind 9“
+    Und steht kein Vermerk „Wertungsgericht“ da
+    Wenn ich die erste Runde werte
     Dann nennt der Vermerk „Wertungsgericht“ auch „vorgesehen sind 9“
+
+  Szenario: Gerade Zahl beim Einzelturnier steht im Turnierbericht
+    Angenommen ein Turnier „Einzel“ nach TSO 2027, Turnierform OT, mit 5 Wertungsrichtern
+    Und es steht mit 4 Wertungsrichtern vor der ersten Runde
+    Wenn ich die erste Runde beginne
+    Und ich die erste Runde werte
+    Dann nennt der Vermerk „Wertungsgericht“ auch „Gerade Zahl“
+
+  Szenario: Mit zwei Wertungsrichtern beginnt auch die erste Runde nicht
+    Angenommen ein Turnier „Einzel“ nach TSO 2027, Turnierform DM, mit 9 Wertungsrichtern
+    Und es steht mit 2 Wertungsrichtern vor der ersten Runde
+    Wenn ich das Turnier beginnen will
+    Dann bleibt es vor der ersten Runde mit „mindestens drei“
 
   Szenario: Eine früher gespeicherte Genehmigung befreit eine Formation nicht von der geraden Zahl
     Angenommen ein Turnier „Formation“ nach TSO 2027, Turnierform LT, mit 5 Wertungsrichtern

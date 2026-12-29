@@ -60,6 +60,19 @@ def s(context):
     context.fahrt.zur_wertung()
 
 
+@when("ich die erste Runde werte")
+def s(context):
+    f = context.fahrt
+    f.werte_plaetze() if f.runde()["art"] == "endrunde" else f.werte_kreuze(6)
+    context.programm.tu("weiter", turnier=context.T)
+
+
+@then("steht kein Vermerk „{art}“ da")
+def s(context, art):
+    v = stand(context)["vermerke"]
+    assert not any(x["art"] == art for x in v), v
+
+
 @given("die Datei enthält dafür eine ältere Genehmigung")
 def s(context):
     context.programm.aendere(lambda v: v["turniere"][context.T].setdefault("ablauf", {}).update(
@@ -123,6 +136,12 @@ def s(context):
 def s(context, grund):
     a = context.ablauf
     assert not a["ok"] and a["schritt"] == "Prüfung vor dem Start" and grund in a["gesperrt"], (a["schritt"], a["gesperrt"])
+
+
+@then("bleibt es vor der ersten Runde mit „{grund}“")
+def s(context, grund):
+    a = context.ablauf
+    assert not a["ok"] and a["schritt"] == "Rundenermittlung" and grund in a["gesperrt"], (a["schritt"], a["gesperrt"])
 
 
 @then("bleibt es im Check-in mit „{grund}“")

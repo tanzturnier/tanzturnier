@@ -197,7 +197,8 @@ std::string genehmigungsFundstelle(const Turnier &t, const Regelwerk &regeln);
 // Eine unzulässige oder nicht genehmigte Zahl sperrt in Prüfung und Check-in, solange nichts gewertet ist: Bis dahin
 // lässt sich das Wertungsgericht noch ändern. Danach steht sie nur noch als Fehler daneben, damit kein Turnier hängen bleibt.
 bool wrZahlGeduldet(const Turnier &t);
-// Vermerk „Wertungsgericht“, wenn die erste Runde trotzdem mit einer solchen Zahl beginnt; einmal je Wortlaut.
+// Vermerk „Wertungsgericht“, wenn die erste Runde trotzdem mit einer solchen, einer geraden Zahl (Einzel) oder unter der
+// Mindestzahl der WDSF gewertet ist; beim Auswerten der ersten Runde, einmal je Wortlaut.
 void vermerkeAbweichendeWrZahl(const Veranstaltung &v, Turnier &t, const Ablaufkontext &k, const std::string &jetzt);
 // Bestätigt bzw. widerruft die Genehmigung mit Vermerk „Wertungsgericht“.
 void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,

@@ -6135,7 +6135,7 @@ void AblaufSeite::wrAusfallDialog()
     const int soll = kontext().sollWertungsrichter;
     QStringList lage;
     const Wertungsgerichtslage gericht = wertungsgerichtslage(*m_k.v, *t, soll);
-    for (const Pruefhinweis &h : pruefeWertungsrichterAusfall(rest + 1, 1, soll, fassung, gericht.zulaessig, gericht.genehmigungMoeglich))
+    for (const Pruefhinweis &h : pruefeWertungsrichterAusfall(rest + 1, 1, soll, fassung, gericht.zulaessig, gericht.genehmigungMoeglich, gericht.breitensport))
         lage << regelsatz(h.text);
     // Die Regeln im Wortlaut auf Abruf; im Dialog stehen nur Wirkung und Sperrgründe.
     auto *regeln = knopf(QStringLiteral("?"), &d);
@@ -6162,8 +6162,8 @@ void AblaufSeite::wrAusfallDialog()
     // Was mit einem weniger anders ist als vorgesehen (Wortlaut hinter „?“).
     auto *weniger = new QLabel(&d);
     weniger->setObjectName(QStringLiteral("hinweis"));
-    const QString fundWr = qs(fundstelle(fassung, Fundstelle::GenehmigungWrZahl));
-    if (genug && fundWr.isEmpty()) // WDSF: ohne Fundstelle; bei absoluter Wertung ist die gerade Zahl der Regelfall
+    const QString fundWr = gericht.breitensport ? QString() : qs(fundstelle(fassung, Fundstelle::GenehmigungWrZahl));
+    if (genug && fundWr.isEmpty()) // WDSF, Breitensport: ohne Fundstelle; bei absoluter Wertung ist die gerade Zahl der Regelfall
         weniger->setText(rest % 2 == 0 && !ajs ? tr("Danach werten nur noch %1: gerade Zahl, Mehrheiten können unentschieden bleiben").arg(rest)
                                                : tr("Danach werten nur noch %1").arg(rest));
     else if (const WrZahl zahl = pruefeWertungsrichterzahl(rest, gericht.zulaessig, gericht.genehmigungMoeglich, {}, fassung).status;
@@ -6669,11 +6669,12 @@ bool AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
             return false;
         }
         const int rest = aktiveWertungsrichter(*t);
-        const std::string fs = tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter);
+        const std::string fs = istBreitensportwettbewerb(*t) ? std::string()
+                                                             : tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter);
         const std::string gestrichen = auchLaufendeRunde && !abDieser ? streicheInDieserRunde(wrId) : std::string();
         if (!gestrichen.empty())
             text += gestrichen;
-        else if (fs.empty()) // WDSF: keine Vorschrift dazu
+        else if (fs.empty()) // WDSF, Breitensport: keine Vorschrift dazu
             text += abDieser ? satz(". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", rest)
                              : satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", rest);
         else
@@ -6997,11 +6998,11 @@ bool AblaufSeite::weiter()
     case Ablaufschritt::Rundenermittlung:
         if (!aufstellungGeprueft(ri))
             return false;
-        if (ri == 0)
-            vermerkeAbweichendeWrZahl(*m_k.v, *t, kontext(), jetzt());
         schrittWeiter(*t);
         break;
     case Ablaufschritt::Wertung:
+        if (ri == 0)
+            vermerkeAbweichendeWrZahl(*m_k.v, *t, kontext(), jetzt());
         if (const Runde *r = runde(); r && istAjsRunde(*r) && istAuswahlrunde(*r))
             return ajsDialog(AjsDialogSeite::Ergebnis);
         if (Runde *r = runde(); r && r->beendet.empty())

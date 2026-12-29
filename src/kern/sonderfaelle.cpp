@@ -301,11 +301,11 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
 }
 
 std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefallen, int soll,
-                                                       const Regelwerk &fassung, const std::vector<int> &zulaessig, bool genehmigung)
+                                                       const Regelwerk &fassung, const std::vector<int> &zulaessig, bool genehmigung, bool breitensport)
 {
     std::vector<Pruefhinweis> h;
     const int rest = vorher - ausgefallen;
-    if (fassung.verband == "WDSF") { // keine TSO-Fundstellen
+    if (fassung.verband == "WDSF" || breitensport) { // keine TSO-Fundstellen
         if (rest < kMindestWertungsrichter)
             h.push_back(fehler(satz("Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens %2): "
                                     "Weiterwerten mit den übrigen ist gesperrt", zahl(rest), zahl(kMindestWertungsrichter))));
