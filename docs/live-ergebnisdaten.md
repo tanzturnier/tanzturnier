@@ -143,7 +143,7 @@ Das eigene Format umgeht die Frage nach Möglichkeit: eigene Feldnamen, eigene G
 
 ## Reihenfolge der Umsetzung
 
-Stufe 0 und Stufe 1 sind erledigt. Stufe 1 liegt in `src/feed`: `feed.*` liest als reine Funktion das Modell, `feedstand.*` führt die Versionen und schreibt die Dateien, `src/app/feedausgabe.*` stößt beides an. `tst_feed` spielt ein Turnier mit Korrektur, Disqualifikation, geteiltem Platz, Stichrunde und Wiederöffnen durch und prüft jedes Dokument gegen das Schema. `tst_feedausgabe` prüft Neustart, verlorenen Zähler, Kopie und die Trennung der Ordner im Dialog.
+Stufe 0 und Stufe 1 sind erledigt. Stufe 1 liegt in `src/feed`: `feed.*` liest als reine Funktion das Modell, `feedstand.*` führt die Versionen und schreibt die Dateien, `src/app/feedausgabe.*` stößt beides an. `tst_feed` spielt ein Turnier mit Korrektur, Disqualifikation, geteiltem Platz, Stichrunde und Wiederöffnen durch und prüft jedes Dokument gegen das Schema. `tst_feedausgabe` prüft Neustart, verlorenen Zähler, Kopie und die Trennung der Ordner im Dialog. `tests/behave/zertifizierung/ablauf/ergebnisdaten.feature` fährt ein Turnier im echten Hauptfenster und liest die Ordner wie eine Grafik.
 
 Absolute Wertung und Formationen mit parallelen Finals folgen als Stufe 2, der HTTPS-Versand mit einem Testempfänger nach dem Muster von `online_testserver` als Stufe 3. Eine Anpassung an ODF oder an das Format des WDSF-Medienteams (Anforderung 44 in `anforderungen-wdsf.md`) käme zuletzt und nur auf Bestellung.
 

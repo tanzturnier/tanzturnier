@@ -13,6 +13,7 @@
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
 #include "exportdialoge.h"
+#include "feeddialog.h"
 #include "hauptfenster.h"
 #include "netzbetrieb.h"
 #include "netzdialoge.h"
@@ -245,6 +246,19 @@ protected:
                     warte([&] { return !a->laeuft(); });
                     return a->reject();
                 }
+                if (auto *f = qobject_cast<FeedDialog *>(d)) {
+                    for (const FeedZugang z : {FeedZugang::Oeffentlich, FeedZugang::Regie}) {
+                        const QString o = m_feedEingabe[feedZugangName(z)].toString();
+                        f->setzeEingaben(z, !o.isEmpty(), o.isEmpty() ? QDir::toNativeSeparators(ladeFeedEinstellung(v(), z).ordner) : o);
+                    }
+                    f->accept();
+                    m_feedAngenommen = !f->isVisible();
+                    if (!m_feedAngenommen) {
+                        merke(QStringLiteral("Dialog"), f->meldung()->text());
+                        f->reject();
+                    }
+                    return;
+                }
                 const bool ja = antworte(QStringLiteral("Dialog"), d->windowTitle());
                 auto *knoepfe = d->findChild<QDialogButtonBox *>();
                 QPushButton *ok = knoepfe ? knoepfe->button(QDialogButtonBox::Ok) : nullptr;
@@ -392,6 +406,25 @@ private:
             const HtmlExportErgebnis e = exportiereHtml(v(), o["ordner"].toString(), w);
             verlange(e.ok, e.fehler.join(QLatin1Char('\n')));
             return QJsonObject{{"dateien", liste(e.dateien)}};
+        };
+        // Ergebnisdaten für Grafik und Medien: Dialog aus dem Menü ausfüllen, „public“ und „director“ nennen die Ordner, leer = aus.
+        m_befehle["ergebnisdaten"] = [this](const QJsonObject &o) {
+            m_feedEingabe = o;
+            m_feedAngenommen = false;
+            for (QAction *a : m_fenster.findChildren<QAction *>())
+                if (a->text().remove(QLatin1Char('&')).startsWith(QStringLiteral("Ergebnisdaten für Grafik")))
+                    a->trigger();
+            return QJsonObject{{"angenommen", m_feedAngenommen}};
+        };
+        // Eine Änderung melden und ohne die übliche Ruhezeit warten, bis alles geschrieben ist.
+        m_befehle["ergebnisdatenGeschrieben"] = [this](const QJsonObject &) {
+            emit m_fenster.standGeaendert();
+            for (FeedAusgabe *f : m_fenster.findChildren<FeedAusgabe *>()) {
+                f->schliesseAb();
+                verlange(warte([&] { return f->untaetig(); }), QStringLiteral("Ergebnisdaten werden nicht fertig"));
+                verlange(f->fehler().isEmpty(), f->fehler());
+            }
+            return QJsonObject{};
         };
         m_befehle["sprache"] = [this](const QJsonObject &o) {
             verlange(englischVerfuegbar(), QStringLiteral("Englisch nicht verfügbar"));
@@ -989,6 +1022,8 @@ private:
     QJsonArray m_fragen;
     QVariantList m_antworten;
     bool m_vorgabe = false;
+    QJsonObject m_feedEingabe;
+    bool m_feedAngenommen = false;
     QStringList m_eingaben, m_kennwoerter;
     QStringList m_angebot; // zuletzt zur Wahl gestellte Runden
     QUrl m_wdsf;
