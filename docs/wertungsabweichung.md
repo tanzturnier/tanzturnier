@@ -4,7 +4,7 @@ Bericht für die Chairperson: Hat ein Wertungsrichter bestimmte Paare anders bew
 
 - Absolute Wertung: Druckliste „Wertungsabweichungen AJS (vertraulich)“, Dialog „Listen drucken“, Ebene Turnier. Deutsch und englisch.
 - Endrunden mit Plätzen: Druckliste „Wertungsabweichungen Endrunde (vertraulich)“, siehe unten.
-- Rechnung: `src/kern/ajsabweichung.*` und `platzabweichung.*`, Druck: `src/druck/abweichungslisten.cpp`, Tests: `tests/tst_ajsabweichung.cpp`.
+- Rechnung: `src/kern/ajsabweichung.*` und `platzabweichung.*`, Druck: `src/druck/abweichungslisten.cpp`, Tests: `tests/tst_ajsabweichung.cpp`, Szenarien: `tests/behave/zertifizierung/ablauf/wertungsabweichungen.feature`.
 - Verfügbar, sobald eine AJS-Runde auswertbar ist. Runden ohne Auswertung fehlen und werden genannt.
 
 ## Vertraulich

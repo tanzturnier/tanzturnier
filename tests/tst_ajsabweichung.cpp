@@ -451,6 +451,26 @@ private slots:
         QVERIFY(nichtVerfuegbar(beispiel(), {Liste::Platzabweichungen, 0}).contains(QStringLiteral("Endrunde mit Plätzen")));
     }
 
+    // Mit WR-Gruppen (Formation) zählen nur die Plätze der eigenen Gruppe.
+    void skatingWrGruppen()
+    {
+        Veranstaltung v = skating();
+        Runde &r = v.turniere[0].runden[0];
+        for (auto &tanz : r.wertungen) // D–G vertauschen 101 und 102, A–C nicht
+            for (std::size_t wr = 3; wr < 7; ++wr)
+                std::swap(tanz[0][wr], tanz[1][wr]);
+        QCOMPARE(platzpaar(platzabweichungen(v, v.turniere[0]).richter[0], 101).differenz, 100);
+        Wrgruppe abc, defg;
+        abc.wertungsrichterIds = {1, 2, 3};
+        defg.wertungsrichterIds = {4, 5, 6, 7};
+        r.wrGruppen = {abc, defg};
+        const Platzabweichungen e = platzabweichungen(v, v.turniere[0]);
+        for (const auto &richter : e.richter) {
+            QVERIFY(platzpaar(richter, 101).vergleichbar);
+            QCOMPARE(platzpaar(richter, 101).differenz, 0);
+        }
+    }
+
     void skatingBericht()
     {
         Veranstaltung v = skating();
