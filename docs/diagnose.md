@@ -44,6 +44,7 @@ Grenzen, Aufräumen und die Prüfung auf dem eigenen Rechner stehen in der READM
 | `laeufe/<Zeit>/programm.log` | Programmablauf: Fenster, Knöpfe, Menüs, Meldungen, Öffnen, Speichern, Drucken |
 | `laeufe/<Zeit>/netz.log`, `digis.log`, `digi-geraete.log` | Mehrplatzbetrieb; Verbindungen der Digis; was die Digis selbst aufgezeichnet haben |
 | `laeufe/<Zeit>/absturz.txt`, `haenger.txt`, `absturz.dmp` | Aufrufstapel; `.dmp` nur unter Windows |
+| `laeufe/<Zeit>/waechter.log`, `beschreibung.txt` | was der Wächter gesehen hat, unter Windows mit dem Endcode des Programms |
 | `rechner/<Name>/…` | dasselbe von jedem verbundenen Rechner |
 | `digiprotokoll-kurz.jsonl` | Protokoll der digitalen Wertung ohne Namen, Wertungen und Unterschriften |
 | `veranstaltung.json`, `.digiprotokoll` | nur mit ausdrücklichem Haken |
@@ -54,6 +55,19 @@ Die Pakete enthalten keine Zeilennummern. Jeder Lauf von `paket.yml` legt sie al
 
 - Linux und Mac: `werkzeuge/stapel-aufloesen.sh absturz.txt <Symbole>`, den Mac-Stapel nur auf einem Mac.
 - Windows: `absturz.dmp` mit Visual Studio oder WinDbg öffnen, der Ordner mit `tanzturnier.pdb` und `tanzturnier.exe` als Symbolpfad.
+
+### Bericht „ohne Absturzmeldung“ (Windows)
+
+Manche Abbrüche umgehen den Absturzfang, dann fehlen `absturz.txt` und `absturz.dmp`. Der Endcode zeigt, wo zu suchen ist:
+
+| Endcode | Bedeutung |
+|---|---|
+| `0x00000001` | meist von außen beendet, etwa im Task-Manager |
+| `0xC000027B` | Fehler in der WinUI-Oberfläche |
+| `0xC0000374` | Speicherverwaltung beschädigt |
+| `0xC0000409`, `0xC0000602` | Sofortabbruch durch eine Bibliothek oder Stapelprüfung |
+
+Das fehlerhafte Modul steht auf dem Rechner in der Ereignisanzeige unter „Windows-Protokolle → Anwendung“, Quelle „Application Error“, zur Uhrzeit des Berichts.
 
 ## Was das Programm aufzeichnet
 

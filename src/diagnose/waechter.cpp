@@ -59,6 +59,24 @@ bool lebt(qint64 pid)
 #endif
 }
 
+#ifdef Q_OS_WIN
+// Manche Abbrüche gehen am Absturzfang vorbei und hinterlassen keinen Stapel. Der Endcode bleibt.
+QString endcodeText(DWORD code)
+{
+    const char *was = "";
+    switch (code) {
+    case 1: was = ", vermutlich von außen beendet, etwa im Task-Manager"; break;
+    case 0xC000027B: was = ", Fehler in der WinUI-Oberfläche"; break;
+    case 0xC0000374: was = ", Speicherverwaltung beschädigt"; break;
+    case 0xC0000409: was = ", Sofortabbruch"; break;
+    case 0xC0000602: was = ", Sofortabbruch"; break;
+    case 0xC000041D: was = ", Ausnahme in einer Fensternachricht"; break;
+    case 0xC00000FD: was = ", Stapel übergelaufen"; break;
+    }
+    return QStringLiteral("Endcode 0x%1%2").arg(QString::number(code, 16).toUpper().rightJustified(8, u'0'), QString::fromUtf8(was));
+}
+#endif
+
 qint64 liesEingabe(char *ziel, qint64 platz)
 {
 #ifdef Q_OS_WIN
@@ -77,6 +95,10 @@ class Wache : public QObject {
 public:
     Wache(QString basis, QString lauf, qint64 pid) : m_basis(std::move(basis)), m_lauf(std::move(lauf)), m_pid(pid)
     {
+#ifdef Q_OS_WIN
+        // Gleich öffnen: Nach dem Ende gäbe es den Prozess unter dieser Nummer nicht mehr.
+        m_prozess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, DWORD(pid));
+#endif
         // Gezählt wird in Takten dieses Prozesses, nicht nach der Uhr: Nach dem
         // Ruhezustand des Rechners stünde sonst jedes Mal ein Hänger im Bericht.
         m_takt.setInterval(1000);
@@ -94,9 +116,26 @@ public:
         }));
         m_leser->start();
     }
-    ~Wache() override { m_leser->wait(); }
+    ~Wache() override
+    {
+        m_leser->wait();
+#ifdef Q_OS_WIN
+        if (m_prozess)
+            CloseHandle(m_prozess);
+#endif
+    }
 
 private:
+    QString endcode() const // leer: unbekannt
+    {
+#ifdef Q_OS_WIN
+        DWORD code = 0;
+        if (m_prozess && WaitForSingleObject(m_prozess, 0) == WAIT_OBJECT_0 && GetExitCodeProcess(m_prozess, &code))
+            return endcodeText(code);
+#endif
+        return {};
+    }
+
     void empfange(const QByteArray &zeile)
     {
         if (zeile == "ende")
@@ -147,7 +186,8 @@ private:
             return beende();
         }
         const bool stapel = QFile::exists(m_lauf + QLatin1Char('/') + QLatin1String(kAbsturzText));
-        notiere(stapel ? QStringLiteral("abgestürzt") : QStringLiteral("ohne Absturzmeldung verschwunden (hart beendet?)"));
+        const QString code = endcode(), zusatz = code.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(code);
+        notiere((stapel ? QStringLiteral("abgestürzt") : QStringLiteral("ohne Absturzmeldung verschwunden")) + zusatz);
 #ifdef Q_OS_MACOS
         holeSystembericht();
 #endif
@@ -156,7 +196,7 @@ private:
         const QString nummer = berichte(stapel ? QStringLiteral("absturz") : QStringLiteral("beendet"),
                                         m_haengt ? QStringLiteral("Das Programm hing und wurde dann beendet.")
                                         : stapel ? QStringLiteral("Das Programm ist abgestürzt.")
-                                                 : QStringLiteral("Das Programm wurde ohne Absturzmeldung beendet."));
+                                                 : QStringLiteral("Das Programm wurde ohne Absturzmeldung beendet%1.").arg(zusatz));
         if (nummer.isEmpty())
             return beende();
         QFile f(m_lauf + QLatin1Char('/') + QLatin1String(Flugschreiber::kGemeldet));
@@ -230,6 +270,9 @@ private:
 
     QString m_basis, m_lauf;
     qint64 m_pid;
+#ifdef Q_OS_WIN
+    HANDLE m_prozess = nullptr;
+#endif
     QTimer m_takt;
     std::unique_ptr<QThread> m_leser;
     std::unique_ptr<Berichtsender> m_sender;

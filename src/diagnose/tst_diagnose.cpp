@@ -298,6 +298,7 @@ private slots:
         QTest::newRow("abort") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
         QTest::newRow("weg") << QStringLiteral("beendet") << QByteArray();
 #ifdef Q_OS_WIN
+        QTest::newRow("sofort") << QStringLiteral("beendet") << QByteArray();
         QTest::newRow("haenger") << QStringLiteral("haenger") << QByteArray(kHaengerDump);
 #else
         QTest::newRow("speicher") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
@@ -340,6 +341,9 @@ private slots:
 #ifdef Q_OS_WIN
         if (bericht == QLatin1String("absturz"))
             QVERIFY2(inhaltVon(l, QString::fromLatin1(kAbsturzDump)).startsWith("MDMP"), inhaltVon(l, QStringLiteral("waechter.log")));
+        const QByteArray text = inhaltVon(l, QStringLiteral("beschreibung.txt"));
+        if (bericht == QLatin1String("beendet"))
+            QVERIFY2(text.contains(qstrcmp(QTest::currentDataTag(), "weg") == 0 ? "Endcode 0x00000001" : "Endcode 0xC0000409"), text);
 #endif
         QTRY_VERIFY(ausgang(basis()).isEmpty());
         if (bericht != QLatin1String("haenger")) {
