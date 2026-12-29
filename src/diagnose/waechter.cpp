@@ -66,6 +66,7 @@ QString endcodeText(DWORD code)
     const char *was = "";
     switch (code) {
     case 1: was = ", vermutlich von außen beendet, etwa im Task-Manager"; break;
+    case 0xFFFFFFFF: was = ", vermutlich von einem Skript oder anderen Programm beendet"; break; // Stop-Process, Process.Kill
     case 0xC000027B: was = ", Fehler in der WinUI-Oberfläche"; break;
     case 0xC0000374: was = ", Speicherverwaltung beschädigt"; break;
     case 0xC0000409: was = ", Sofortabbruch"; break;

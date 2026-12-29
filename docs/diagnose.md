@@ -63,6 +63,7 @@ Manche Abbrüche umgehen den Absturzfang, dann fehlen `absturz.txt` und `absturz
 | Endcode | Bedeutung |
 |---|---|
 | `0x00000001` | meist von außen beendet, etwa im Task-Manager |
+| `0xFFFFFFFF` | meist von einem Skript oder anderen Programm beendet (`Stop-Process`, `Process.Kill`) |
 | `0xC000027B` | Fehler in der WinUI-Oberfläche |
 | `0xC0000374` | Speicherverwaltung beschädigt |
 | `0xC0000409`, `0xC0000602` | Sofortabbruch durch eine Bibliothek oder Stapelprüfung |
