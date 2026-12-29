@@ -1244,7 +1244,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         h.soll = gemeldet;
         if (nummernErsteRunde(t, false).size() < 2)
             return blockiert(satz("Weniger als zwei gemeldete Paare."));
-        if (nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2) {
+        if (!rundenOhneCheckin(t) && nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2) {
             h.rest = satz("Mindestens zwei anwesende Paare nötig.");
             return wartet(satz("%1 – mindestens zwei anwesende Paare nötig.", h.stand));
         }
@@ -1809,13 +1809,21 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
     return h;
 }
 
+bool rundenOhneCheckin(const Turnier &t)
+{
+    return !t.runden.empty() && std::none_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) {
+        return startet(m) && m.anwesenheit != Anwesenheit::Offen;
+    });
+}
+
 bool begrenzeSchritt(Turnier &t)
 {
     const Turnierablauf vorher = t.ablauf;
     auto &a = t.ablauf;
     const int n = static_cast<int>(t.runden.size());
-    if (a.zustand == Ablaufzustand::Unbestimmt && n > 0 && a.schritt <= Ablaufschritt::Checkin) {
-        // Datei aus der Zeit vor dem geführten Ablauf: an der letzten Runde weitermachen.
+    if (a.zustand == Ablaufzustand::Unbestimmt && n > 0 && a.runde < 0 && a.schritt <= Ablaufschritt::Checkin) {
+        // Datei aus der Zeit vor dem geführten Ablauf: an der letzten Runde weitermachen. Nur beim ersten Mal
+        // (runde < 0): Wer danach mit „Zurück“ zum Check-in geht, bleibt dort.
         a.runde = n - 1;
         a.schritt = Ablaufschritt::Wertung;
     }

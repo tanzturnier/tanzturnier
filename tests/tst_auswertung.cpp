@@ -1426,6 +1426,36 @@ private slots:
         QCOMPARE(t.ablauf.schritt, Ablaufschritt::Checkin);
     }
 
+    // Runden ohne „Turnier beginnen“ angelegt (Import, Reiter der Runden): „Zurück“ führt trotzdem bis zum Anfang.
+    void zurueckBisZumAnfangOhneBegonnenenAblauf()
+    {
+        Veranstaltung v = veranstaltung(6);
+        Turnier &t = v.turniere[0];
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Offen;
+        QVERIFY(legeErsteRundeAn(t, false));
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Unbestimmt);
+        const auto zurueck = [&] { // wie AblaufSeite: nach jedem Schritt begrenzen
+            schrittZurueck(t);
+            begrenzeSchritt(t);
+            return t.ablauf.schritt;
+        };
+        QVERIFY(begrenzeSchritt(t));
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Wertung);
+        QCOMPARE(zurueck(), Ablaufschritt::Rundenermittlung);
+        QCOMPARE(zurueck(), Ablaufschritt::Checkin);
+        // Niemand als anwesend vermerkt: vorwärts geht es mit der vorhandenen Runde.
+        QVERIFY(rundenOhneCheckin(t));
+        QCOMPARE(weiterGesperrt(v, t, {}), std::string());
+        QCOMPARE(zurueck(), Ablaufschritt::Pruefung);
+        QCOMPARE(t.runden.size(), size_t(1));
+        // Ist jemand vermerkt, gilt die Anwesenheit wieder.
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        t.meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        QVERIFY(!rundenOhneCheckin(t));
+        QVERIFY(!weiterGesperrt(v, t, {}).empty());
+    }
+
     void fruehererBeginnWirdAngezeigt()
     {
         Veranstaltung v = veranstaltung(4);

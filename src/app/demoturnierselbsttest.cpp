@@ -284,6 +284,29 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         }
         f.schliesseTurnierfenster();
     }
+    // Runden ohne „Turnier beginnen“ (Import, alte Datei): Der Knopf „Zurück“ führt bis zur Prüfung vor dem Start.
+    {
+        Turnier &t = const_cast<Turnier &>(turnier(liga));
+        const Turnierablauf vorher = t.ablauf;
+        t.ablauf = {};
+        TurnierFenster *tf = f.oeffneTurnierfenster(liga);
+        QApplication::processEvents();
+        const bool anfang = t.ablauf.schritt == Ablaufschritt::Wertung;
+        bool checkin = false;
+        int klicks = 0;
+        for (; klicks < 30 && tf->ablauf()->zurueckKnopf()->isEnabled(); ++klicks) {
+            tf->ablauf()->zurueckKnopf()->click();
+            QApplication::processEvents();
+            if (t.ablauf.schritt == Ablaufschritt::Checkin) {
+                checkin = tf->ablauf()->isVisibleTo(tf);
+                foto(*tf, "zurueck-bis-checkin");
+            }
+        }
+        pruefe(anfang && checkin && t.ablauf.schritt == Ablaufschritt::Pruefung && tf->ablauf()->isVisibleTo(tf),
+               QStringLiteral("Ablauf: „Zurück“ führt ohne begonnenen Ablauf bis zur Prüfung vor dem Start (%1 Klicks)").arg(klicks));
+        f.schliesseTurnierfenster();
+        t.ablauf = vorher;
+    }
     // Prüfung vor dem Start: Wertungsgericht untereinander, WDSF mit Land, DTV mit Verein und
     // Landesverband; zehn Wertungsrichter bei der Formations-WM sind kein Fehler (auch Fassung 2026).
     {

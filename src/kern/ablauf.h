@@ -270,6 +270,9 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
 // Begrenzt den gespeicherten Schritt/Runde auf das, was die Daten hergeben
 // (die freien Seiten können Runden geändert haben). Liefert true bei Änderung.
 bool begrenzeSchritt(Turnier &t);
+// Runden liegen vor, im Check-in ist aber niemand vermerkt (Import, freie Seiten, alte Datei):
+// Aus dem Check-in geht es dann mit den vorhandenen Runden weiter.
+bool rundenOhneCheckin(const Turnier &t);
 // Schritt vorwärts/zurück (reine Navigation; das Anlegen von Runden macht die
 // Oberfläche vor `weiter` mit den Funktionen oben).
 void schrittWeiter(Turnier &t);
