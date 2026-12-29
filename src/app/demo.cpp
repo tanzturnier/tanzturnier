@@ -1644,6 +1644,18 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                    && code && !code->text().isEmpty()
                    && sitzungen && sitzungen->columnCount() == 5,
                QStringLiteral("Tablet-Dialog zeigt Adresse, Kopplungscode und Sitzungstabelle"));
+        auto *anwesenheit = dialog ? dialog->findChild<QCheckBox *>(QStringLiteral("tabletAnwesenheit")) : nullptr;
+        const QVariant anwVorher = QSettings().value(QStringLiteral("tablet/anwesenheit"));
+        const bool anwAus = anwesenheit && !anwesenheit->isChecked() && !f.server().tabletAnwesenheit();
+        if (anwesenheit)
+            anwesenheit->click();
+        pruefe(anwAus && f.server().tabletAnwesenheit() && ladeTabletAnwesenheit(),
+               QStringLiteral("Tablet: Anwesenheit setzen ist aus und lässt sich im Dialog einschalten"));
+        f.server().setzeTabletAnwesenheit(false);
+        if (anwVorher.isValid())
+            QSettings().setValue(QStringLiteral("tablet/anwesenheit"), anwVorher);
+        else
+            QSettings().remove(QStringLiteral("tablet/anwesenheit"));
         if (dialog)
             dialog->close();
         // Dasselbe Fenster für Self-Service-Terminals: eigener Code, Einstellungen gelten sofort.

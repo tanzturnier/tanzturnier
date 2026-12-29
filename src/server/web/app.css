@@ -24,11 +24,17 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .seite-monitor .kopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #e0b64a; margin-bottom: 1.5vh; }
 .seite-monitor h1 { font-size: 4vh; margin: 0; }
 .seite-monitor .art { font-size: 3vh; color: #e0b64a; }
-.seite-monitor table { font-size: 3.6vh; }
+.seite-monitor table { font-size: min(3.6vh, 3vw); }
 .seite-monitor th { color: #e0b64a; font-weight: 600; border-bottom: 2px solid #3a4352; }
 .seite-monitor td { border-bottom: 1px solid #2a3140; padding: .35em .6em; }
 .seite-monitor .seite { margin-top: auto; text-align: right; font-size: 2.4vh; opacity: .7; }
 .seite-monitor .hinweis { font-size: 4vh; margin-top: 10vh; text-align: center; }
+.seite-monitor .ohnetaenze .tanz, .seite-monitor .ohnesumme .summe { display: none; }
+@media (orientation: portrait) {
+  .seite-monitor h1 { font-size: 4.6vw; }
+  .seite-monitor .art { font-size: 3.4vw; }
+  .seite-monitor .verein { display: none; }
+}
 .seite-monitor .geteilt { color: #e0b64a; }
 
 /* Saalmonitor (Rotation): aus mehreren Metern lesbar, 16:9 quer, auch hochkant.
@@ -43,9 +49,9 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .rotation .gruppenname { font-size: min(3.4vh, 3vw); color: #e0b64a; font-weight: 600; margin-bottom: .6vh; }
 .rotation .raster { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.2vh 1vw; }
 .rotation .nummer { background: #1b2330; border: 2px solid #3a4352; border-radius: .25em; text-align: center;
-  font-size: min(5.4vh, 4.6vw); font-weight: 700; font-variant-numeric: tabular-nums; padding: .12em 0; }
-.rotation .raster.gross .nummer { font-size: min(7vh, 5.6vw); border-color: #e0b64a; }
-.rotation table.liste { font-size: min(4.4vh, 3.4vw); }
+  font-size: calc(min(5.4vh, 4.6vw) * var(--groesse, 1)); font-weight: 700; font-variant-numeric: tabular-nums; padding: .12em 0; }
+.rotation .raster.gross .nummer { font-size: calc(min(7vh, 5.6vw) * var(--groesse, 1)); border-color: #e0b64a; }
+.rotation table.liste { font-size: calc(min(4.4vh, 3.4vw) * var(--groesse, 1)); }
 .rotation table.liste td { padding: .22em .5em; }
 .rotation td.platz { color: #e0b64a; font-weight: 700; }
 .rotation .fortschritt { text-align: right; font-size: min(2.4vh, 2.2vw); opacity: .55; padding-top: 1vh; }
@@ -108,10 +114,21 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .rundenwahl .knopf { padding: .5rem .9rem; }
 .hinweis.gross { font-size: 1.2rem; margin: 1.5rem 0; }
 .seite-tablet td.anw.anwesend { color: #1e6b2f; font-weight: 600; }
-.gruppen { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
-.gruppe { background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem; padding: .7rem .9rem; }
-.gruppe .gruppenname { font-weight: 700; margin-bottom: .4rem; }
-.gruppe .nummern { display: flex; flex-wrap: wrap; gap: .35rem .8rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.anwknoepfe { display: flex; flex-wrap: wrap; gap: .5rem; }
+.anwknopf { min-height: 44px; min-width: 44px; padding: .3rem .8rem; margin: 0; }
+.anwoffen { color: #6b6558; margin-bottom: .3rem; }
+.anwknopf.leise { margin: 0; }
+@media (max-width: 600px) { /* „…“ neben statt unter „anwesend melden“ */
+  .anwoffen + .anwknoepfe { flex-wrap: nowrap; }
+  .anwknopf { padding: .3rem .5rem; font-size: 1rem; }
+}
+.weitere { color: #8a4b00; font-size: .9rem; margin-top: .2rem; }
+.anwknopf.gesetzt.anwesend { color: #1e6b2f; border-color: #1e6b2f; font-weight: 600; }
+.anwknopf.gesetzt.fehlt, .anwknopf.gesetzt.entschuldigt { color: #b3261e; border-color: #b3261e; }
+.seite-tablet .gruppen { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
+.seite-tablet .gruppe { background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem; padding: .7rem .9rem; }
+.seite-tablet .gruppe .gruppenname { font-weight: 700; margin-bottom: .4rem; }
+.seite-tablet .gruppe .nummern { display: flex; flex-wrap: wrap; gap: .35rem .8rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 600; }
 .vorstellung { display: flex; flex-direction: column; gap: .5rem; }
 .vorstellungszeile { display: flex; gap: 1rem; align-items: center; background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem;
   padding: .6rem .9rem; min-height: 56px; }
@@ -126,9 +143,19 @@ table.wertung th, table.wertung td { padding: .45rem .5rem; white-space: nowrap;
 table.wertung th.tanz { text-align: center; border-left: 2px solid #c9c3b4; }
 table.wertung .fest { position: sticky; left: 0; background: #fff; z-index: 1; border-right: 2px solid #c9c3b4; font-weight: 700; }
 table.wertung td.tp { background: #f4f1ea; font-weight: 600; }
+td.platz { white-space: nowrap; }
 table.wertung td.platz { font-weight: 700; }
 table.wertung td.kreuz { color: #1d4f6e; font-weight: 700; }
 .seite-tablet table:not(.wertung) { background: #fff; }
+/* Handy: Verein unter dem Namen statt in einer eigenen Spalte. */
+.vereinklein { display: none; }
+@media (max-width: 40rem) {
+  .seite-tablet #wurzel { padding: .8rem; }
+  .seite-tablet table:not(.wertung) { font-size: 1rem; }
+  .seite-tablet table:not(.wertung) th, .seite-tablet table:not(.wertung) td { padding: .5em .4em; }
+  .seite-tablet .verein { display: none; }
+  .vereinklein { display: block; font-size: .85em; color: #5b564c; }
+}
 
 /* Zeitplan-Display: wie der Saalmonitor dunkel und aus mehreren Metern lesbar,
    je Fläche eine Spalte, hochkant untereinander. */
@@ -166,7 +193,7 @@ table.wertung td.kreuz { color: #1d4f6e; font-weight: 700; }
 }
 
 /* Zeitplan in der Rotation des Saalmonitors */
-.rotation .plan { font-size: min(4.4vh, 3.4vw); }
+.rotation .plan { font-size: calc(min(4.4vh, 3.4vw) * var(--groesse, 1)); }
 .rotation .plan td { padding: .22em .5em; }
 .rotation .plan .laeuft td { background: #e0b64a; color: #0d1117; font-weight: 700; }
 

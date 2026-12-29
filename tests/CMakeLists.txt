@@ -203,6 +203,17 @@ if(LINUX AND TARGET tanzturnier)
                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;ESV_TESTSERVER=$<TARGET_FILE:esv_testserver>;WDSF_TESTSERVER=$<TARGET_FILE:wdsf_testserver>")
                 endforeach()
             endforeach()
+
+            # Saalmonitor und Tablet der Turnierleitung im echten Browser gegen den Testserver.
+            if(TARGET monitor_testserver)
+                foreach(name saalmonitor turnierleitung)
+                    add_test(NAME behave_webseiten_${name}
+                        COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "webseiten/${name}.feature"
+                        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+                    set_tests_properties(behave_webseiten_${name} PROPERTIES TIMEOUT 300
+                        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;MONITOR_TESTSERVER=$<TARGET_FILE:monitor_testserver>")
+                endforeach()
+            endif()
         endif()
     endif()
 endif()

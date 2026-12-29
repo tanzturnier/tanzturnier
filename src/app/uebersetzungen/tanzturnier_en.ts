@@ -151,6 +151,22 @@ Chairperson’s password:</translation>
 <context>
     <name>Kern</name>
     <message>
+        <source>Das Turnier fällt aus.</source>
+        <translation>The competition is cancelled.</translation>
+    </message>
+    <message>
+        <source>Die erste Runde ist angelegt. Anwesenheit ändert jetzt nur der Turnierrechner.</source>
+        <translation>The first round has been created. Only the competition computer can change attendance now.</translation>
+    </message>
+    <message>
+        <source>Die Anwesenheit wurde inzwischen an anderer Stelle geändert. Bitte den neuen Stand prüfen.</source>
+        <translation>Attendance has been changed elsewhere in the meantime. Please check the new status.</translation>
+    </message>
+    <message>
+        <source>Anwesenheit vom Tablet ist am Turnierrechner ausgeschaltet.</source>
+        <translation>Setting attendance from the tablet is switched off on the competition computer.</translation>
+    </message>
+    <message>
         <source>noch nicht begonnen</source>
         <translation>not started</translation>
     </message>
@@ -4737,10 +4753,6 @@ Chairperson’s password:</translation>
     <message>
         <source>Beginn %1 Uhr · %2</source>
         <translation>Start %1 · %2</translation>
-    </message>
-    <message>
-        <source>Fläche %1</source>
-        <translation>Floor %1</translation>
     </message>
     <message>
         <source>am %1.%2.</source>
@@ -18678,6 +18690,14 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
 </context>
 <context>
     <name>tz::LeitungsDialog</name>
+    <message>
+        <source>Anwesenheit darf vom Tablet aus gesetzt werden</source>
+        <translation>Attendance may be set from the tablet</translation>
+    </message>
+    <message>
+        <source>Gilt für alle gekoppelten Tablets und bleibt bis zum Ausschalten an, auch bei der nächsten Veranstaltung. Gesetzt werden kann je Turnier bis zur ersten Runde. Sonst zeigen die Tablets die Anwesenheit nur an.</source>
+        <translation>Applies to all paired tablets and stays on until switched off, also for the next event. Attendance can be set for each competition until the first round. Otherwise the tablets only display attendance.</translation>
+    </message>
     <message>
         <source>Tablet der Turnierleitung</source>
         <translation>Tablet for officials</translation>

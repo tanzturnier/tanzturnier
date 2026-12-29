@@ -1,10 +1,13 @@
 // Testserver für den Saalmonitor mit erfundener Veranstaltung am heutigen Tag:
 // ein Turnier in der Wertung mit Auslosung, eines nach entschiedener Vorrunde
 // und eines abgeschlossen. Nur für Browser-Prüfungen (Bildschirmfotos).
-//   monitor_testserver [port] [ausloeserordner] [bilddatei]
+//   monitor_testserver [port] [ausloeserordner] [bilddatei] [veranstaltung]
+// `veranstaltung`: gespeicherte Datei statt der eingebauten, z. B. aus
+// „tanzturnier --demo-turniertag 14:00 --speichern <datei>“. Leere Angaben ("") überspringen.
 // Im Auslöserordner bewirkt eine Datei „aendern“ eine geänderte Wertung im
 // ersten Turnier (wie eine Eingabe in der App), „widerrufen“ den Widerruf
 // aller Tablet-Sitzungen; die Datei wird danach gelöscht.
+#include "daten/speicher.h"
 #include "kern/zeitplan.h"
 #include "server/webserver.h"
 
@@ -174,6 +177,14 @@ int main(int argc, char **argv)
     const auto jetzt = [] { return QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(); };
     meldeRundenstart(v, 1, 0, -1, QDateTime::currentDateTime().addSecs(-300).toString(Qt::ISODate).toStdString());
 
+    if (argc > 4) {
+        QString fehler;
+        if (!lade(QString::fromLocal8Bit(argv[4]), v, &fehler)) {
+            QTextStream(stderr) << fehler << "\n";
+            return 1;
+        }
+    }
+
     Webserver server;
     server.starteBlock = [&](int position, bool zurueck) {
         const std::string grund = zurueck ? "" : startHindernis(v, position, jetzt());
@@ -187,6 +198,7 @@ int main(int argc, char **argv)
         server.setzeVeranstaltung(v);
         return QString::fromStdString(grund);
     };
+    server.setzeTabletAnwesenheit(true);
     server.setzeTerminal({false, false, QStringLiteral("Startnummern bitte am Schalter abholen.")});
     if (argc > 3) { // Bild als Logo und Sponsor
         QFile f(QString::fromLocal8Bit(argv[3]));

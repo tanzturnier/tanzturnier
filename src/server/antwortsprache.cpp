@@ -16,7 +16,7 @@ const QSet<QString> kBezeichnungen = {"startgruppe", "startklasse", "turnierart"
 const QSet<QString> kSaetze = {"zustand",    "anwesenheit",  "stand",      "grund",     "hinweis", "hinweise",  "aufstieg",
                                "skating",    "runde",        "rundenname", "rundenName", "tanz",   "taenze",    "naechste",
                                "grundlage",  "aufgabe",      "text",       "was",       "ueberschrift", "untertitel"};
-const QSet<QString> kZahlen = {"punkte", "tanzpunkte", "tanzplaetze", "summe"};
+const QSet<QString> kZahlen = {"punkte", "tanzpunkte", "tanzplaetze", "summe", "kreuze"};
 
 QJsonValue uebersetze(const QJsonValue &wert, const QString &feld, const QString &darueber);
 
@@ -57,7 +57,7 @@ QJsonValue uebersetze(const QJsonValue &wert, const QString &feld, const QString
         return QString::fromStdString(englischeBezeichnung(s.toStdString()));
     if (kZahlen.contains(feld))
         return s.replace(u',', u'.');
-    if (feld == QLatin1String("platz")) // „1.–2.“ → „1–2“, „1,5“ → „1.5“
+    if (feld == QLatin1String("platz") || feld == QLatin1String("platzText")) // „1.–2.“ → „1–2“, „1,5“ → „1.5“
         return s.remove(u'.').replace(u',', u'.');
     // „name“ ist sonst eine Person oder eine Fläche.
     const bool name = feld == QLatin1String("name") && (darueber == QLatin1String("runden") || darueber == QLatin1String("gruppen"));

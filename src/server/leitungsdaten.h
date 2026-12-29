@@ -7,6 +7,7 @@
 // (/api/leitung/…, siehe leitungszugang.h und docs/tablet-turnierleitung.md).
 #pragma once
 
+#include "kern/checkin.h"
 #include "kern/modell.h"
 
 #include <QJsonObject>
@@ -32,7 +33,17 @@ QJsonObject leitungTurnier(const Veranstaltung &v, const Turnier &t);
 
 // Teil eines Turniers: starter | vorstellung | auslosung | zwischenstand |
 // wertung | ergebnis; unbekannter Teil = starter. `runde` < 0 = laufende Runde.
-QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString &teil, int runde);
+// `anwesenheitSetzen`: Der Reiter „starter“ nennt je Zeile, was sich vermerken
+// lässt (`id`, `vermerk`) und wo das Paar noch offen ist (`weitere`), oder in
+// `hinweis`, warum nichts geht.
+QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString &teil, int runde, bool anwesenheitSetzen = false);
+
+// Anwesenheit vom Tablet: nur bis zur ersten Runde, danach entscheidet der
+// Turnierrechner. `vorher`: Stand, den das Tablet zeigte; hat inzwischen jemand
+// etwas Drittes eingetragen, wird abgelehnt. Rückgabe: Grund der Ablehnung, leer =
+// `buchung` ist auszuführen; ohne Einträge gilt der gewünschte Stand schon.
+std::string leitungAnwesenheit(const Veranstaltung &v, int turnierId, int starterId, const QString &vorher,
+                               const QString &neu, const std::string &jetzt, Checkinbuchung &buchung);
 
 // Öffentliche Fassung der Veranstaltung für /api/veranstaltung: Titel,
 // Zeitraum, Flächen, Turniere mit Bezeichnung, Datum, Uhrzeit, Fläche,

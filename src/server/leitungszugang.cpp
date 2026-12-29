@@ -115,6 +115,12 @@ Leitungszugang::Kopplung Leitungszugang::koppeln(const QString &code, const QStr
     return k;
 }
 
+QString Leitungszugang::bezeichnung(const QString &sitzung) const
+{
+    const auto it = m_sitzungen.constFind(sitzung);
+    return it == m_sitzungen.cend() ? QString() : QStringLiteral("Nr. %1, %2").arg(it->nummer, it->geraet.simplified());
+}
+
 bool Leitungszugang::pruefe(const QString &sitzung)
 {
     if (sitzung.isEmpty())

@@ -3749,8 +3749,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "daten": true
         },
         "zwischenstand": {
-            "daten": false,
-            "grund": "Noch keine Kreuzrunde ausgewertet"
+            "daten": true
         }
     },
     "runden": [
@@ -4300,29 +4299,334 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 zwischenstand runde -1
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "90,958",
+            "name": "",
+            "platz": "7.",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "88,626",
+            "name": "",
+            "platz": "8.",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,626",
+            "name": "",
+            "platz": "9.",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,336",
+            "name": "",
+            "platz": "10.",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Endrunde",
+    "qualifiziert": [
+        {
+            "kreuze": "93,210",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,748",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "92,584",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,232",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "100,292",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "93,336",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        }
+    ],
+    "runde": 1,
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
 === leitung 0 zwischenstand runde 0
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "89,852",
+            "name": "",
+            "platz": "11.",
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,910",
+            "name": "",
+            "platz": "12.",
+            "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,500",
+            "name": "",
+            "platz": "13.",
+            "startnummer": 108,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Halbfinale",
+    "qualifiziert": [
+        {
+            "kreuze": "99,794",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "104,034",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "90,692",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,384",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,300",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,128",
+            "name": "",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,000",
+            "name": "",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "91,336",
+            "name": "",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,124",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        },
+        {
+            "kreuze": "94,916",
+            "name": "",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "runde": 0,
+    "rundenname": "Vorrunde",
     "teil": "zwischenstand"
 }
 
 === leitung 0 zwischenstand runde 1
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "90,958",
+            "name": "",
+            "platz": "7.",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "88,626",
+            "name": "",
+            "platz": "8.",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,626",
+            "name": "",
+            "platz": "9.",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,336",
+            "name": "",
+            "platz": "10.",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Endrunde",
+    "qualifiziert": [
+        {
+            "kreuze": "93,210",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,748",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "92,584",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,232",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "100,292",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "93,336",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        }
+    ],
+    "runde": 1,
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
 === leitung 0 zwischenstand runde 2
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "90,958",
+            "name": "",
+            "platz": "7.",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "88,626",
+            "name": "",
+            "platz": "8.",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,626",
+            "name": "",
+            "platz": "9.",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,336",
+            "name": "",
+            "platz": "10.",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Endrunde",
+    "qualifiziert": [
+        {
+            "kreuze": "93,210",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,748",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "92,584",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,232",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "100,292",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "93,336",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        }
+    ],
+    "runde": 1,
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -5991,8 +6295,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "daten": true
         },
         "zwischenstand": {
-            "daten": false,
-            "grund": "Noch keine Kreuzrunde ausgewertet"
+            "daten": true
         }
     },
     "runden": [
@@ -6542,29 +6845,334 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 zwischenstand runde -1
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "90,958",
+            "name": "",
+            "platz": "7.",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "88,626",
+            "name": "",
+            "platz": "8.",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,626",
+            "name": "",
+            "platz": "9.",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,336",
+            "name": "",
+            "platz": "10.",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Endrunde",
+    "qualifiziert": [
+        {
+            "kreuze": "93,210",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,748",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "92,584",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,232",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "100,292",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "93,336",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        }
+    ],
+    "runde": 1,
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
 === leitung 0 zwischenstand runde 0
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "89,852",
+            "name": "",
+            "platz": "11.",
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,910",
+            "name": "",
+            "platz": "12.",
+            "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,500",
+            "name": "",
+            "platz": "13.",
+            "startnummer": 108,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Halbfinale",
+    "qualifiziert": [
+        {
+            "kreuze": "99,794",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "104,034",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "90,692",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,384",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,300",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,128",
+            "name": "",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,000",
+            "name": "",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "91,336",
+            "name": "",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,124",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        },
+        {
+            "kreuze": "94,916",
+            "name": "",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "runde": 0,
+    "rundenname": "Vorrunde",
     "teil": "zwischenstand"
 }
 
 === leitung 0 zwischenstand runde 1
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "90,958",
+            "name": "",
+            "platz": "7.",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "88,626",
+            "name": "",
+            "platz": "8.",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,626",
+            "name": "",
+            "platz": "9.",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,336",
+            "name": "",
+            "platz": "10.",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Endrunde",
+    "qualifiziert": [
+        {
+            "kreuze": "93,210",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,748",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "92,584",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,232",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "100,292",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "93,336",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        }
+    ],
+    "runde": 1,
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
 === leitung 0 zwischenstand runde 2
 {
-    "grund": "Keine Vor- oder Zwischenrunde",
-    "runde": -1,
+    "absolut": true,
+    "aufstieg": "Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).",
+    "ausgeschieden": [
+        {
+            "kreuze": "90,958",
+            "name": "",
+            "platz": "7.",
+            "startnummer": 107,
+            "verein": ""
+        },
+        {
+            "kreuze": "88,626",
+            "name": "",
+            "platz": "8.",
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "kreuze": "87,626",
+            "name": "",
+            "platz": "9.",
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
+            "kreuze": "86,336",
+            "name": "",
+            "platz": "10.",
+            "startnummer": 112,
+            "verein": ""
+        }
+    ],
+    "entschieden": true,
+    "naechste": "Endrunde",
+    "qualifiziert": [
+        {
+            "kreuze": "93,210",
+            "name": "",
+            "startnummer": 100,
+            "verein": ""
+        },
+        {
+            "kreuze": "96,748",
+            "name": "",
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "kreuze": "92,584",
+            "name": "",
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "kreuze": "98,232",
+            "name": "",
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "kreuze": "100,292",
+            "name": "",
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "kreuze": "93,336",
+            "name": "",
+            "startnummer": 111,
+            "verein": ""
+        }
+    ],
+    "runde": 1,
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -7614,15 +8222,111 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === webserver ergebnis 0
 {
+    "art": "absolut",
     "starter": [
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 1,
+            "platzText": "1.",
+            "punkte": "94,814",
+            "startnummer": 103,
+            "tanzpunkte": [
+                "33,750",
+                "31,854",
+                "29,210"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 2,
+            "platzText": "2.",
+            "punkte": "93,351",
+            "startnummer": 105,
+            "tanzpunkte": [
+                "28,000",
+                "32,267",
+                "33,084"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 3,
+            "platzText": "3.",
+            "punkte": "91,898",
+            "startnummer": 100,
+            "tanzpunkte": [
+                "29,126",
+                "29,688",
+                "33,084"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 4,
+            "platzText": "4.",
+            "punkte": "90,646",
+            "startnummer": 101,
+            "tanzpunkte": [
+                "29,834",
+                "31,146",
+                "29,666"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 5,
+            "platzText": "5.",
+            "punkte": "89,463",
+            "startnummer": 104,
+            "tanzpunkte": [
+                "29,916",
+                "33,871",
+                "25,676"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 6,
+            "platzText": "6.",
+            "punkte": "86,502",
+            "startnummer": 111,
+            "tanzpunkte": [
+                "26,334",
+                "30,042",
+                "30,126"
+            ],
+            "verein": ""
+        }
     ],
     "taenze": [
         "LW",
         "TG",
         "WW"
     ],
+    "taenzeKurz": [
+        "LW",
+        "TG",
+        "WW"
+    ],
     "titel": "Zufall",
     "turnier": 1,
-    "vollstaendig": false
+    "vollstaendig": true
 }
 
