@@ -702,9 +702,10 @@ QWidget *AblaufSeite::bauePruefung()
     m_beisitzer = new QComboBox(w);
     m_chair = new QComboBox(w);
     m_pruefForm = form;
-    form->addRow(tr("Chairperson"), m_chair); // nur WDSF
+    m_chair->setObjectName(QStringLiteral("ablaufChairperson"));
     form->addRow(tr("Turnierleiter"), m_tl);
     form->addRow(tr("Beisitzer"), m_beisitzer);
+    form->addRow(tr("Chairperson"), m_chair); // Platz und Beschriftung je Verband: fuellePruefung()
     auto *knoepfe = new QHBoxLayout;
     auto *bearbeiten = knopf(tr("Turnierdaten bearbeiten …"), w);
     m_kombiOeffnen = m_sonderMenue->addAction(tr("Mit anderem Turnier kombinieren …"));
@@ -3082,7 +3083,23 @@ void AblaufSeite::fuellePruefung()
     }
     fuelleKombination();
     m_fuellt = true;
-    m_pruefForm->setRowVisible(m_chair, verbandDesTurniers(*t) == Verband::WDSF);
+    {
+        // WDSF: Chairperson ist Pflicht und steht oben. Sonst nur, wenn eine eingesetzt ist (TSO D 6), daher zuletzt.
+        const bool wdsf = verbandDesTurniers(*t) == Verband::WDSF;
+        const int soll = wdsf ? 0 : m_pruefForm->rowCount() - 1;
+        int zeile = -1;
+        m_pruefForm->getWidgetPosition(m_chair, &zeile, nullptr);
+        if (zeile != soll) {
+            const QFormLayout::TakeRowResult r = m_pruefForm->takeRow(m_chair);
+            m_pruefForm->insertRow(soll, r.labelItem->widget(), m_chair);
+            delete r.labelItem;
+            delete r.fieldItem;
+            QWidget::setTabOrder(wdsf ? m_chair : m_tl, wdsf ? m_tl : m_beisitzer);
+            QWidget::setTabOrder(wdsf ? m_tl : m_beisitzer, wdsf ? m_beisitzer : m_chair);
+        }
+        if (auto *text = qobject_cast<QLabel *>(m_pruefForm->labelForField(m_chair)))
+            text->setText(wdsf ? tr("Chairperson") : tr("Chairperson (freiwillig)"));
+    }
     for (QComboBox *c : {m_tl, m_beisitzer, m_chair}) {
         c->clear();
         c->addItem(tr("– keiner –"), 0);
