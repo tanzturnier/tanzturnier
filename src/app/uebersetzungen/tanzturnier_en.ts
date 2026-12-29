@@ -16468,10 +16468,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>%1: saved input accepted</translation>
     </message>
     <message>
-        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und WR-Panels erfassen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
-        <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
-    </message>
-    <message>
         <source>Kurzanleitung</source>
         <translation>Quick guide</translation>
     </message>
@@ -17021,6 +17017,22 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“</source>
         <translation>Video output: show and hide the graphic; change under “Shortcuts …”</translation>
+    </message>
+    <message>
+        <source>Startgelder festlegen …</source>
+        <translation>Set entry fees …</translation>
+    </message>
+    <message>
+        <source>Startgelder festlegen</source>
+        <translation>Set entry fees</translation>
+    </message>
+    <message>
+        <source>Startgelder für mehrere Turniere legt nur der Hauptrechner fest. Ein einzelnes Turnier können Sie auch hier auf seiner Seite im Reiter „Startgeld“ ändern.</source>
+        <translation>Entry fees for several competitions can only be set on the main computer. You can still change a single competition here, on its page in the “Entry fee” tab.</translation>
+    </message>
+    <message>
+        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und WR-Panels erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
+        <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Entry fees for several competitions at once: Competition → Set entry fees.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>E&amp;rgebnisdaten für Grafik und Medien …</source>
@@ -22757,8 +22769,8 @@ Differences:
         <translation> · overpaid %1</translation>
     </message>
     <message>
-        <source>&lt;br&gt;Noch keine Gebühren festgelegt: links das Turnier anklicken, Reiter „Startgeld“.</source>
-        <translation>&lt;br&gt;No fees set yet: click the competition on the left, “Entry fee” tab.</translation>
+        <source>&lt;br&gt;Noch keine Gebühren festgelegt: Menü Turnier → Startgelder festlegen.</source>
+        <translation>&lt;br&gt;No fees set yet: Competition menu → Set entry fees.</translation>
     </message>
 </context>
 <context>
@@ -22818,6 +22830,357 @@ Differences:
     <message>
         <source>Der Betrag darf nicht negativ sein.</source>
         <translation>The amount must not be negative.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::StartgeldzuweisungDialog</name>
+    <message>
+        <source>Startgelder festlegen</source>
+        <translation>Set entry fees</translation>
+    </message>
+    <message>
+        <source>Turnier suchen</source>
+        <translation>Search competitions</translation>
+    </message>
+    <message>
+        <source>Verband</source>
+        <translation>Association</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart</source>
+        <translation>Competition type</translation>
+    </message>
+    <message>
+        <source>Altersgruppe</source>
+        <translation>Age group</translation>
+    </message>
+    <message>
+        <source>Klasse</source>
+        <translation>Class</translation>
+    </message>
+    <message>
+        <source>Turnierart</source>
+        <translation>Discipline</translation>
+    </message>
+    <message>
+        <source>Nur &amp;ohne Startgeld</source>
+        <translation>Only with&amp;out entry fee</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Meldungen</source>
+        <translation>Entries</translation>
+    </message>
+    <message>
+        <source>Startgeld</source>
+        <translation>Entry fee</translation>
+    </message>
+    <message>
+        <source>Zuschlag</source>
+        <translation>Surcharge</translation>
+    </message>
+    <message>
+        <source>Hinweis</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Startgeld je Meldung</source>
+        <translation>Entry fee per entry</translation>
+    </message>
+    <message>
+        <source>Zuschlag bei Nachmeldung</source>
+        <translation>Surcharge for late entries</translation>
+    </message>
+    <message>
+        <source>Mehrere Zeilen markieren und Leertaste: alle zugleich ankreuzen</source>
+        <translation>Select several rows and press Space to tick them all at once</translation>
+    </message>
+    <message>
+        <source>unverändert</source>
+        <translation>unchanged</translation>
+    </message>
+    <message>
+        <source>&amp;Startgeld je Meldung (€)</source>
+        <translation>&amp;Entry fee per entry (€)</translation>
+    </message>
+    <message>
+        <source>&amp;Zuschlag bei Nachmeldung (€)</source>
+        <translation>&amp;Surcharge for late entries (€)</translation>
+    </message>
+    <message>
+        <source>Nachmeldezuschlag</source>
+        <translation>Late entry surcharge</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>gelöschtes Turnier</source>
+        <translation>deleted competition</translation>
+    </message>
+    <message>
+        <source>alle Verbände</source>
+        <translation>all associations</translation>
+    </message>
+    <message>
+        <source>alle Wettbewerbsarten</source>
+        <translation>all competition types</translation>
+    </message>
+    <message>
+        <source>alle Altersgruppen</source>
+        <translation>all age groups</translation>
+    </message>
+    <message>
+        <source>alle Klassen</source>
+        <translation>all classes</translation>
+    </message>
+    <message>
+        <source>alle Turnierarten</source>
+        <translation>all disciplines</translation>
+    </message>
+    <message>
+        <source>ohne Angabe</source>
+        <translation>not specified</translation>
+    </message>
+    <message>
+        <source>wird an „%1“ bearbeitet</source>
+        <translation>being edited on “%1”</translation>
+    </message>
+    <message>
+        <source>inzwischen geändert</source>
+        <translation>changed in the meantime</translation>
+    </message>
+    <message>
+        <source>ersetzt Betrag</source>
+        <translation>replaces amount</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n schon bezahlt</source>
+        <translation>
+            <numerusform>%n already paid</numerusform>
+            <numerusform>%n already paid</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turniere ankreuzen, Betrag eintragen, zuweisen. Gespeichert wird erst mit „Übernehmen“.</source>
+        <translation>Tick competitions, enter an amount, assign. Nothing is saved until you choose “Apply”.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Vorgemerkt: %1&lt;/b&gt;, noch nicht übernommen.</source>
+        <translation>&lt;b&gt;Pending: %1&lt;/b&gt;, not yet applied.</translation>
+    </message>
+    <message>
+        <source>%1 mehr offen</source>
+        <translation>%1 more outstanding</translation>
+    </message>
+    <message>
+        <source>%1 weniger offen</source>
+        <translation>%1 less outstanding</translation>
+    </message>
+    <message>
+        <source>%1 mehr überzahlt</source>
+        <translation>%1 more overpaid</translation>
+    </message>
+    <message>
+        <source>%1 weniger überzahlt</source>
+        <translation>%1 less overpaid</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Paar(e) haben schon bezahlt, ihr Soll ändert sich.</source>
+        <translation>
+            <numerusform>%n couple has already paid; the amount due changes.</numerusform>
+            <numerusform>%n couples have already paid; their amounts due change.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Meldung(en) mit Befreiung oder eigenem Betrag bleiben, wie sie sind.</source>
+        <translation>
+            <numerusform>%n entry with an exemption or its own amount stays as it is.</numerusform>
+            <numerusform>%n entries with an exemption or their own amount stay as they are.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>&amp;Alle gezeigten ankreuzen (%1 von %2 angekreuzt)</source>
+        <translation>Tick &amp;all shown (%1 of %2 ticked)</translation>
+    </message>
+    <message>
+        <source>&amp;Zuweisen (%1)</source>
+        <translation>Ass&amp;ign (%1)</translation>
+    </message>
+    <message>
+        <source>&amp;Zuweisen</source>
+        <translation>Ass&amp;ign</translation>
+    </message>
+    <message>
+        <source>Turniere ankreuzen und mindestens einen Betrag eintragen</source>
+        <translation>Tick competitions and enter at least one amount</translation>
+    </message>
+    <message>
+        <source>&amp;Vormerkung der angekreuzten entfernen</source>
+        <translation>&amp;Remove pending change of ticked</translation>
+    </message>
+    <message>
+        <source>Alle &amp;Vormerkungen entfernen</source>
+        <translation>&amp;Remove all pending changes</translation>
+    </message>
+    <message>
+        <source>Ü&amp;bernehmen (%1)</source>
+        <translation>A&amp;pply (%1)</translation>
+    </message>
+    <message>
+        <source>Ü&amp;bernehmen</source>
+        <translation>A&amp;pply</translation>
+    </message>
+    <message>
+        <source>In dieser Sitzung wurde noch nichts übernommen</source>
+        <translation>Nothing has been applied in this session yet</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Bitte mindestens einen Betrag eintragen. Ein leeres Feld bleibt unverändert, 0 heißt ohne Startgeld.</source>
+        <translation>Please enter at least one amount. An empty field stays unchanged, 0 means no entry fee.</translation>
+    </message>
+    <message>
+        <source>Bitte Beträge in Euro eingeben, z. B. 12,50 (höchstens zwei Nachkommastellen).</source>
+        <translation>Please enter amounts in euros, e.g. 12.50 (at most two decimal places).</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst Turniere ankreuzen.</source>
+        <translation>Please tick competitions first.</translation>
+    </message>
+    <message>
+        <source>Wird gerade an einem anderen Rechner bearbeitet und bleibt unverändert: %1.</source>
+        <translation>Being edited on another computer and left unchanged: %1.</translation>
+    </message>
+    <message>
+        <source>Inzwischen anders eingetragen und bleibt unverändert: %1.</source>
+        <translation>Changed in the meantime and left unchanged: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Turnier(e) gibt es nicht mehr.</source>
+        <translation>
+            <numerusform>%n competition no longer exists.</numerusform>
+            <numerusform>%n competitions no longer exist.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Zuschlag %1 → %2</source>
+        <translation>surcharge %1 → %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>und %n weitere</source>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Bei %n Turnier(en) steht schon ein Betrag, er wird ersetzt:</source>
+        <translation>
+            <numerusform>%n competition already has an amount, which will be replaced:</numerusform>
+            <numerusform>%n competitions already have an amount, which will be replaced:</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Startgeld für %n Turnier(e) übernommen.</source>
+        <translation>
+            <numerusform>Entry fee applied to %n competition.</numerusform>
+            <numerusform>Entry fee applied to %n competitions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Paar(e) haben inzwischen bezahlt, ihr Soll ändert sich durch das Zurücknehmen. Gebuchte Zahlungen bleiben.</source>
+        <translation>
+            <numerusform>%n couple has paid in the meantime; undoing changes the amount due. Recorded payments stay.</numerusform>
+            <numerusform>%n couples have paid in the meantime; undoing changes their amounts due. Recorded payments stay.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Für %n Turnier(e) zurückgenommen.</source>
+        <translation>
+            <numerusform>Undone for %n competition.</numerusform>
+            <numerusform>Undone for %n competitions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Turnier(e) sind vorgemerkt, aber nicht übernommen. Ohne Übernehmen schließen?</source>
+        <translation>
+            <numerusform>%n competition has a pending change that has not been applied. Close without applying?</numerusform>
+            <numerusform>%n competitions have pending changes that have not been applied. Close without applying?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
+    </message>
+    <message>
+        <source>ohne Abgemeldete</source>
+        <translation>without signed-off entries</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Kreuz(e) entfernt: Das Turnier ist nicht mehr in der Liste.</source>
+        <translation>
+            <numerusform>%n tick removed: the competition is no longer in the list.</numerusform>
+            <numerusform>%n ticks removed: the competitions are no longer in the list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Noch keine Turniere. Zuerst auf der Seite „Turniere“ anlegen.</source>
+        <translation>No competitions yet. Create them on the “Competitions” page first.</translation>
+    </message>
+    <message>
+        <source>Kein Turnier passt zu Suche und Filter.</source>
+        <translation>No competition matches the search and filters.</translation>
+    </message>
+    <message>
+        <source>Zusammen %1.</source>
+        <translation>In total %1.</translation>
+    </message>
+    <message>
+        <source>Gebuchte Zahlungen bleiben.</source>
+        <translation>Recorded payments stay.</translation>
+    </message>
+    <message>
+        <source>Erst den eingetragenen Betrag zuweisen</source>
+        <translation>Assign the entered amount first</translation>
+    </message>
+    <message>
+        <source>&amp;Letzte Übernahme zurücknehmen (%1)</source>
+        <translation>&amp;Undo last change (%1)</translation>
+    </message>
+    <message>
+        <source>&amp;Letzte Übernahme zurücknehmen</source>
+        <translation>&amp;Undo last change</translation>
+    </message>
+    <message>
+        <source>Erst die Vormerkungen übernehmen oder entfernen</source>
+        <translation>Apply or remove the pending changes first</translation>
+    </message>
+    <message numerus="yes">
+        <source>Bei %n Turnier(en) wurde ein schon vorgemerkter Betrag ersetzt.</source>
+        <translation>
+            <numerusform>A pending amount was replaced for %n competition.</numerusform>
+            <numerusform>A pending amount was replaced for %n competitions.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gebuchte Zahlungen bleiben; Differenzen stehen danach als offen oder überzahlt in der Startgeld-Übersicht.</source>
+        <translation>Recorded payments stay; differences then appear as outstanding or overpaid in the entry fee overview.</translation>
+    </message>
+    <message>
+        <source>Der eingetragene Betrag ist noch keinem Turnier zugewiesen. Trotzdem schließen?</source>
+        <translation>The entered amount has not been assigned to any competition yet. Close anyway?</translation>
     </message>
 </context>
 <context>
@@ -23881,6 +24244,10 @@ Reason for the competition report:</translation>
         <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
         <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
     </message>
+    <message>
+        <source>Für mehrere Turniere festlegen …</source>
+        <translation>Set for several competitions …</translation>
+    </message>
 </context>
 <context>
     <name>tz::TurniereSeite</name>
@@ -24007,6 +24374,14 @@ Reason for the competition report:</translation>
     <message>
         <source>Die errechnete Kombination „%1“ entfällt.</source>
         <translation>The calculated combined result “%1” is dropped.</translation>
+    </message>
+    <message>
+        <source>Startgelder festlegen …</source>
+        <translation>Set entry fees …</translation>
+    </message>
+    <message>
+        <source>Startgeld und Nachmeldezuschlag einmal eingeben und auf mehrere Turniere verteilen</source>
+        <translation>Enter entry fee and late entry surcharge once and assign them to several competitions</translation>
     </message>
 </context>
 <context>

@@ -360,6 +360,79 @@ private slots:
         QCOMPARE(g.ruecknahmeVon, z.ruecknahmeVon);
     }
 
+    // --- Startgeld mehrerer Turniere ---
+
+    void sammelnSetztNurGebuehrUndZuschlag()
+    {
+        Veranstaltung v = veranstaltung();
+        meldungVon(v.turniere[1], 1)->gebuehr = {Gebuehrart::Abweichend, 800};
+        QVERIFY(bucheZahlung(v, zahlung("z1", 1, 2000)).empty());
+        const Startgeldergebnis e = setzeStartgelder(v, {{1, {1200, 500}, {2000, 700}}, {2, {1500, 0}, {2000, 700}}, {3, {0, 0}, {2000, 700}}});
+        QCOMPARE(e.gesetzt.size(), size_t(3));
+        QVERIFY(e.gesperrt.empty() && e.veraltet.empty() && e.geloescht.empty());
+        for (const Turnier &t : v.turniere)
+            QVERIFY(startgeldsatz(t) == (Startgeldsatz{2000, 700}));
+        QCOMPARE(meldungVon(v.turniere[1], 1)->gebuehr.art, Gebuehrart::Abweichend);
+        QCOMPARE(meldungVon(v.turniere[1], 1)->gebuehr.betrag, Cent(800));
+        QCOMPARE(meldungVon(v.turniere[1], 3)->gebuehr.art, Gebuehrart::Befreit);
+        QCOMPARE(v.zahlungen.size(), size_t(1));
+        QCOMPARE(startgeldDesStarters(v, 1).soll, Cent(2800));
+        QCOMPARE(startgeldDesStarters(v, 2).soll, Cent(2700)); // nachgemeldet
+    }
+
+    void sammelnLaesstGesperrteVeralteteGeloeschteAus()
+    {
+        Veranstaltung v = veranstaltung();
+        const Startgeldergebnis e = setzeStartgelder(
+            v, {{1, {1200, 500}, {900, 0}}, {2, {1400, 0}, {900, 0}}, {3, {0, 0}, {900, 0}}, {99, {0, 0}, {900, 0}}},
+            [](int id) { return id == 1; });
+        QCOMPARE(e.gesperrt.size(), size_t(1));
+        QCOMPARE(e.gesperrt[0].turnierId, 1);
+        QCOMPARE(e.veraltet.size(), size_t(1));
+        QCOMPARE(e.veraltet[0].turnierId, 2);
+        QCOMPARE(e.geloescht.size(), size_t(1));
+        QCOMPARE(e.gesetzt.size(), size_t(1));
+        QCOMPARE(v.turniere[0].startgeld, Cent(1200));
+        QCOMPARE(v.turniere[1].startgeld, Cent(1500));
+        QCOMPARE(v.turniere[2].startgeld, Cent(900));
+    }
+
+    void sammelnZuruecknehmen()
+    {
+        Veranstaltung v = veranstaltung();
+        const auto e = setzeStartgelder(v, {{1, {1200, 500}, {2000, 0}}, {2, {1500, 0}, {2000, 0}}});
+        v.turniere[1].startgeld = 2100; // inzwischen von Hand geändert: bleibt
+        const auto zurueck = setzeStartgelder(v, umgekehrt(e.gesetzt));
+        QCOMPARE(zurueck.gesetzt.size(), size_t(1));
+        QCOMPARE(zurueck.veraltet.size(), size_t(1));
+        QVERIFY(startgeldsatz(v.turniere[0]) == (Startgeldsatz{1200, 500}));
+        QCOMPARE(v.turniere[1].startgeld, Cent(2100));
+    }
+
+    void sammelfolgenFuerBezahlteStarter()
+    {
+        Veranstaltung v = veranstaltung();
+        QVERIFY(startgeldfolgen(v, {{1, {1200, 500}, {2000, 500}}}).bezahlteMeldungen.empty()); // niemand hat gezahlt
+        QVERIFY(bucheZahlung(v, zahlung("z1", 1, 2700)).empty()); // Paar 1: Soll 27,00 bezahlt
+        QVERIFY(bucheZahlung(v, zahlung("z2", 2, 1700)).empty()); // Paar 2: Soll 17,00 bezahlt
+        QVERIFY(bucheZahlung(v, zahlung("z3", 3, 500)).empty());  // Paar 3: befreit
+        QVERIFY(bucheZahlung(v, zahlung("z5", 5, 500)).empty());  // zurückgenommen: zählt nicht
+        QVERIFY(bucheZahlung(v, ruecknahmeVon(v.zahlungen.back(), "z5r", "", "", "")).empty());
+        // Turnier 1 um 3,00 teurer, Turnier 2 um 5,00 billiger, Turnier 3 neu mit 9,00.
+        const Startgeldfolgen f = startgeldfolgen(v, {{1, {1200, 500}, {1500, 500}}, {2, {1500, 0}, {1000, 0}}, {3, {0, 0}, {900, 0}}});
+        QCOMPARE(f.bezahlteMeldungen.at(1), 2);
+        QCOMPARE(f.bezahlteMeldungen.at(2), 1);
+        QVERIFY(!f.bezahlteMeldungen.contains(3));
+        QCOMPARE(f.starter, 2);
+        QCOMPARE(f.mehrOffen, Cent(300));      // Paar 2
+        QCOMPARE(f.mehrUeberzahlt, Cent(200)); // Paar 1: 27,00 gezahlt, Soll jetzt 25,00
+        QCOMPARE(f.eigeneGebuehr, 1);
+        // Gleicht sich je Starter aus: Turniere betroffen, Soll des Starters nicht.
+        const Startgeldfolgen g = startgeldfolgen(v, {{1, {1200, 500}, {1300, 400}}, {2, {1500, 0}, {1400, 0}}});
+        QCOMPARE(g.bezahlteMeldungen.at(1), 1);
+        QCOMPARE(g.starter, 0);
+    }
+
     void buchungenOhneStarterGehenInDieSumme()
     {
         // Datei, in der ein Starter samt Buchung fehlt (z. B. von Hand bearbeitet):

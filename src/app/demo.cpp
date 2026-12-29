@@ -6,6 +6,7 @@
 #include "digiseite.h"
 #include "aufstellungsdialog.h"
 #include "druckoptionen.h"
+#include "startgeldzuweisung.h"
 #include "entscheidungsdialog.h"
 #include "sprache.h"
 #include "stammseiten.h"
@@ -1409,6 +1410,40 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
            QStringLiteral("Nach Beginn sortiert (stabil): Samstag 14:00 vor Sonntag 10:00"));
     ts->loesche(3);
     pruefe(w.turniere.size() == 3, QStringLiteral("Turnier gelöscht"));
+
+    // Startgelder für alle Turniere festlegen, von der Turnierseite aus: Die Seite zeigt den neuen Betrag.
+    f.zeigeSeite(Seitenart::Turnier, 0);
+    warte();
+    {
+        auto seiteZeigt = [&f](const QString &betrag) {
+            for (const QLineEdit *e : f.turnierSeite()->findChildren<QLineEdit *>())
+                if (e->accessibleName() == QStringLiteral("Startgeld je Meldung") && e->text() == betrag)
+                    return true;
+            return false;
+        };
+        const auto alterErsatz = druckoptionenAbfangen();
+        bool gesetzt = false, zurueck = false;
+        druckoptionenAbfangen() = [&](QDialog &dlg) {
+            auto *d = qobject_cast<StartgeldzuweisungDialog *>(&dlg);
+            if (!d)
+                return false;
+            d->rueckfrage = [](const QString &) { return true; };
+            d->alle()->click();
+            d->startgeldFeld()->setText(QStringLiteral("12,50"));
+            gesetzt = d->weiseZu() && d->uebernimm() && w.turniere[0].startgeld == 1250 && w.turniere[2].startgeld == 1250
+                      && f.geaendert() && seiteZeigt(QStringLiteral("12,50"));
+            zurueck = d->nimmZurueck() && w.turniere[0].startgeld == 0 && !seiteZeigt(QStringLiteral("12,50"));
+            return false;
+        };
+        for (QPushButton *k : f.turnierSeite()->findChildren<QPushButton *>())
+            if (k->text() == QStringLiteral("Für mehrere Turniere festlegen …")) {
+                k->click();
+                break;
+            }
+        druckoptionenAbfangen() = alterErsatz;
+        pruefe(gesetzt, QStringLiteral("Startgelder für mehrere Turniere: gesetzt, zum Speichern vorgemerkt, Turnierseite zeigt sie"));
+        pruefe(zurueck, QStringLiteral("Startgelder für mehrere Turniere: zurückgenommen, auch auf der Turnierseite"));
+    }
 
     // Flächen anlegen, bearbeiten, zuordnen, löschen.
     f.zeigeSeite(Seitenart::Flaechen);
