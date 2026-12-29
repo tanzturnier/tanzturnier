@@ -89,7 +89,7 @@ bool hatStartbuchbezug(const Veranstaltung &v, const Turnier &t)
         && !(w && std::find(w->startgruppen.begin(), w->startgruppen.end(), t.startgruppe) != w->startgruppen.end()))
         return false;
     const std::string klasse = gross(t.startklasse);
-    if (klasse.empty() || klasse == "BSW")
+    if (klasse.empty() || klasse == "BSW" || istBreitensportwettbewerb(t))
         return false;
     for (const std::string *feld : {&t.wettbewerbsart, &t.titel, &t.turnierform})
         if (enthaelt(*feld, "formation") || enthaelt(*feld, "breitensport"))

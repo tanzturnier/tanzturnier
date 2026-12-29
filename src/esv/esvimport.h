@@ -43,7 +43,7 @@ QString esvLigaLang(const QString &schluessel);        // „1BL“ → „1. Bu
 // JMC behält den Schlüssel der ESV („FormationJMC“, „SmallGroup“, „Solo“, „Duo“ …).
 // Solo/Duo mit Turnierart Std/Lat sind die Arten „SoloStdLat“ und „Synchro Duo“.
 QString esvWettbewerbsartIntern(const QString &schluessel, const QString &turnierart = {});
-// Turnierform im Programm; weicht bei Einladung, 1. Bundesliga und Breitensport-Formation von der ESV ab.
+// Turnierform im Programm; weicht bei Einladung und 1. Bundesliga von der ESV ab.
 QString esvTurnierformIntern(const EsvTurnier &t);
 // JMC-Wettbewerb (Formation, Small Group, Solo, Duo)? Solo/Duo Std/Lat nicht.
 bool esvIstJmc(const QString &wettbewerbsart, const QString &turnierart = {});

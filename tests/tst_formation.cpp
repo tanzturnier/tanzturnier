@@ -7,6 +7,10 @@
 #include "daten/speicher.h"
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
+#include "kern/startbuch.h"
+#include "kern/beschluss.h"
+#include "kern/auswertung.h"
+#include "kern/ablauf.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/punktzettel.h"
@@ -271,6 +275,51 @@ private slots:
         QCOMPARE(umgekehrteStartfolge(t, 1), (std::vector<int>{8, 3, 6, 4}));
         QCOMPARE(umgekehrteStartfolge(t, 2), (std::vector<int>{10, 2, 7, 9, 5, 1}));
         QVERIFY(setzeStartfolge(t, 2, umgekehrteStartfolge(t, 2), "x"));
+    }
+
+    // Breitensport im Einzel: Abläufe wie jedes Einzelturnier, aber ohne ESV, Aufstieg und Startbuch.
+    void breitensportEinzel_data() { breitensport_data(); }
+    void breitensportEinzel()
+    {
+        QFETCH(QString, fassung);
+        const Regelwerk &rw = tso(fassung.toStdString());
+        const Wettbewerbsart *w = rw.wettbewerbsart("Einzel");
+        QVERIFY(w && w->turnierform("BSW") && w->klasseZulaessig("Hauptgruppe", "BSW", "Latein"));
+        Veranstaltung v;
+        v.datumVon = fassung == "2026" ? "2026-06-01" : "2027-06-01";
+        v.regelwerk.tso = fassung.toStdString();
+        v.aufstiegBerechnen = true;
+        Turnier t = turnier(10, 5, "BSW");
+        t.wettbewerbsart = "Einzel";
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "BSW";
+        t.turnierart = "Latein";
+        t.taenze = {"Cha-Cha-Cha", "Rumba", "Jive"};
+        Turnier ot = t;
+        ot.turnierform = "OT";
+        ot.startklasse = "D";
+        std::string f;
+        for (Turnier *x : {&t, &ot})
+            QVERIFY2(legeErsteRundeAn(*x, true, rw, &f), f.c_str());
+        QVERIFY(!t.runden[0].einzelvortrag);
+        QCOMPARE(t.runden[0].zuQualifizieren, ot.runden[0].zuQualifizieren);
+        Abschlussangaben a;
+        a.aufstiegBerechnen = true;
+        const auto offen = [&](const Turnier &x) {
+            std::string l;
+            for (const std::string &p : offenePunkteImTurnier(v, x, a))
+                l += p + "|";
+            return l;
+        };
+        QVERIFY(offen(ot).find("ESV") != std::string::npos && offen(ot).find("Einsendung") != std::string::npos);
+        QVERIFY2(offen(t).find("ESV") == std::string::npos && offen(t).find("Einsendung") == std::string::npos
+                     && offen(t).find("Aufstieg") == std::string::npos, offen(t).c_str());
+        QVERIFY(hatStartbuchbezug(v, ot) && !hatStartbuchbezug(v, t));
+        QVERIFY(beschlussrahmen(t, rw).text.find("Breitensport") == 0);
+        Ablaufkontext k;
+        k.wettbewerbsart = w;
+        for (const std::string &h : schrittHinweise(v, t, k, "2026-06-01T08:00:00"))
+            QVERIFY2(h.find("Tänze weichen") == std::string::npos && h.find("nicht vorgesehen") == std::string::npos, h.c_str());
     }
 
     // Regelwerk ohne Formation (eigene Fassung, alter eingebetteter Stand): Ablauf wie für Paare,

@@ -60,6 +60,7 @@ Empfehlungen (III):
 - Einzelwertungen und Platzierungen einzelner Paare sollen nicht öffentlich bekanntgegeben werden (III.3.3).
 - Die Regeln gelten sinngemäß auch für Formations-BSW (IV).
   - In der Praxis werden Formations-BSW trotzdem mit Kreuzen und Plätzen gewertet (Hobbyliga-Turnier vom 11.06.2023). Die Turnierform `BSW` bildet das ab, siehe F-B1 in `formation.md`.
+  - Einzel-BSW laufen im Programm wie ein Einzelturnier nach der TSO (Auftraggeber, 2026-12-29), Form und Klasse `BSW`. Sie kommen nie aus der ESV und gehen nicht dorthin; Aufstieg, Startbuch und Equality-Zulassung prüft das Programm nicht (`istBreitensportwettbewerb`). Die Tänze legt die Ausschreibung fest.
 - Bei Breitensportwettbewerben gibt es keine Punkte und keine Platzierungen (Verzahnung 4.1).
 - D-Paare dürfen von BSW nicht ausgeschlossen werden (Verzahnung 4.2).
 
@@ -119,7 +120,7 @@ Neu:
 - Sollen Einzel-BSW (vom Landesverband genehmigt) und Mannschafts-BSW beide unterstützt werden?
 - Wie viele Paare zählen je Mannschaft (Streichresultate)? Nur Empfehlung, keine Zahl.
 - Ergebnisanzeige: Dürfen Mannschaftsplätze öffentlich sein, Einzelplätze aber nicht? III.3.3 nennt nur „Platzierungen einzelner Paare“.
-- Wird ein BSW überhaupt an die ESV gemeldet? „BSW“ ist ein ESV-Startklassenwert, die Richtlinien verbieten aber Startklassen (II.2).
+- Beantwortet am 2026-12-29: Ein BSW läuft nie über die ESV. „BSW“ ist ein ESV-Startklassenwert, die Richtlinien verbieten aber Startklassen (II.2).
 - Breitensport-ID-Paare in D-Turnieren: Wie kommt die Kennzeichnung ins Programm, über die ESV-Startliste oder von Hand?
 - Zählen Breitensport-ID-Paare als „geschlagene Paare“ für die Aufstiegspunkte der anderen? Nach 3.1 ja, weil sie wie D-Paare behandelt werden. Seit 2027 rechnet ohnehin die ESV (`src/kern/aufstieg.h:1-6`).
 

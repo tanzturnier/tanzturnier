@@ -691,6 +691,15 @@ std::vector<Aufstiegszeile> aufstiegImTurnier(const Turnier &t, const Gesamterge
     // rechnet der Verband): „Aufstieg erreicht“ bleibt unbekannt.
     std::vector<Aufstiegseingabe> e = aufstiegseingaben(g);
     std::vector<Aufstiegszeile> z = berechneAufstieg(at, e, tab);
+    if (istBreitensportwettbewerb(t)) {
+        for (Aufstiegszeile &x : z) {
+            x.punkte = 0;
+            x.platzierung = false;
+            x.aufstieg = Dreiwert::Nein;
+            x.hinweis = satz("Breitensportwettbewerb: keine Aufstiegspunkte und -plätze");
+        }
+        return z;
+    }
     if (rang == 0)
         for (Aufstiegszeile &x : z)
             if (x.hinweis.empty())
@@ -830,11 +839,12 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.berichtspflichtigeVorfaelleOhneVermerk = 0; // alle Ausfälle stehen automatisch im Bericht
     // Aufstieg ist keine Anforderung mehr (rechnet der Verband nach dem
     // Upload); ist die Berechnung eingeschaltet, muss die Tabelle geladen sein.
+    l.breitensport = istBreitensportwettbewerb(t);
     l.aufstiegBerechnet = !a.aufstiegBerechnen || a.aufstiegstabelleGeladen;
-    l.ersterOrdnung = a.aufstiegBerechnen;
+    l.ersterOrdnung = a.aufstiegBerechnen && !l.breitensport;
     l.papierhaft = t.ablauf.papierhaft;
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
-    l.esvNoetig = !t.ablauf.papierhaft && l.regeln && l.regeln->verband != "WDSF";
+    l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband != "WDSF";
     l.esvErstellt = t.ablauf.esvErstellt;
     l.wertungszettelZurEinsendung = t.ablauf.zettelZurEinsendung;
     l.datensicherung = a.datensicherung;

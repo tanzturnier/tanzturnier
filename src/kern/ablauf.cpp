@@ -1578,7 +1578,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             if (const Zusammenlegung *z = Wettbewerbsart::zusammenMit(w->klassenZusammen, t.startklasse, t.turnierform, t.startgruppe, w))
                 zusammen(z, satz("Klasse %1", t.startklasse));
             const auto soll = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
-            if (!soll.empty() && !w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)) {
+            if (!soll.empty() && !istBreitensportwettbewerb(t) && // dort legt die Ausschreibung die Tänze fest
+                !w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)) {
                 if (const int n = w->tanzanzahl(t.turnierart, t.startklasse, t.startgruppe))
                     h.push_back(satz("Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).", t.startklasse, t.turnierart, n,
                                      verbinde(soll, ", ")));

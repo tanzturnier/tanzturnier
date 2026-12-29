@@ -275,7 +275,7 @@ std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnie
         r.push_back(satz("%1 Ersatzleute im Turnier eingesetzt, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
     if (hatErsatz(t, regeln)) {
         if (stammrunde(t, s, startnummer, runde) == runde) {
-            if (const int n = static_cast<int>(ersatzleute(t, s.id).size()); n > a->teilnehmer.ersatzMax)
+            if (const int n = static_cast<int>(ersatzleute(t, s.id).size()); a && n > a->teilnehmer.ersatzMax)
                 r.push_back(satz("%1 Ersatzleute gemeldet, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
         } else {
             const auto erlaubt = einsetzbare(t, regeln, s, startnummer, runde), tanzen = startende(t, runde, s);
@@ -518,7 +518,7 @@ std::vector<int> getanzteRunden(const Turnier &t, int startnummer)
 bool hatErsatz(const Turnier &t, const Regelwerk &regeln)
 {
     const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
-    return a && a->teilnehmer.ersatzMax > 0;
+    return a ? a->teilnehmer.ersatzMax > 0 : t.wettbewerbsart.find("Formation") != std::string::npos;
 }
 
 int stammrunde(const Turnier &t, const Starter &s, int startnummer, int runde)

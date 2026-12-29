@@ -55,6 +55,7 @@ struct Abschlusslage {
     bool esvNoetig = false;
     bool esvErstellt = false;
     bool wertungszettelZurEinsendung = false;  // C 16.6.1 (Einsendung binnen 3 Tagen)
+    bool breitensport = false;            // nichts geht an die ESV oder den Verband
     bool datensicherung = false;          // keine TSO-Pflicht, Betriebsanforderung
 };
 

@@ -41,8 +41,8 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 691d63290147f1a0f82275ff7487a9d5e0769812f71fb7f14bb0f7dc11169198.
     // Revision 3 (2026-12-29): Formation mit eigenem Ablauf (Schema 2), dazu
     // Breitensportwettbewerb; Einzel unverändert (tst_vergleichslauf, tst_formation).
-    {"dtv-tso-2026.json", 3, "2c2dcec4e874ac3e97b8b7ab711ec8f87d7ef7514adc55a85d6e39e43ace934e",
-     "f477e9e6992d0197308914a8738de5234b8f4d668ad55987da43a39b2b1e050d"},
+    {"dtv-tso-2026.json", 3, "92cf8b9314afea87dac7ed1d9c31c540e3b6068e7bc761b541eb365917b34114",
+     "0fe309c017d7cc3065e50fe2dfa2ee86b90abeac7deaac8ddbc854251cdeeb7c"},
     // Revision 2 (2026-12-21, Paket 1): regeln.equality (TSO 2027 Anhang 8, Pilot DVET) und
     // regeln.doppelstart (TSO F I 5.3, Anhang 6) und regeln.kombiniert (F I 6.1/6.2, 7.1.10) –
     // alles vor Auslieferung, daher eine Revision.
@@ -74,8 +74,8 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage eee3b44179077e778c553f14cb3efc24b3189985dffa0354cdcd715d4158c1e4.
     // Revision 8 (2026-12-29): Breitensportwettbewerb für Formationen (3, 5 oder 7 WR in einer
     // Gruppe); alles andere unverändert (tst_vergleichslauf, tst_formation).
-    {"dtv-tso-2027.json", 8, "4fd4b3c379cdf0f91f024252f0e6bb7f3b4c6345c3eb6ad7a0247686f00ba494",
-     "cf75528907a7b1958dbc59d2dd51e00f72b6c3ac0b3ff4395ad4687bc50aa87a"},
+    {"dtv-tso-2027.json", 8, "c01258fbea4a2bbab05af7f5a5b8a1ac9b2f4005157ddae132466acb0a426af0",
+     "9f88918cfb35370b66a4843dde106a5e91281e9ee5ae4491d6026ade97602d9d"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

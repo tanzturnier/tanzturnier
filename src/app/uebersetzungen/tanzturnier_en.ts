@@ -6055,6 +6055,14 @@ Chairperson’s password:</translation>
         <source>%1: Startfolge von Hand festgelegt.</source>
         <translation>%1: Starting order set by hand.</translation>
     </message>
+    <message>
+        <source>Breitensportwettbewerb: kein Aufstieg.</source>
+        <translation>Recreational competition: no promotion.</translation>
+    </message>
+    <message>
+        <source>Breitensportwettbewerb: keine Aufstiegspunkte und -plätze</source>
+        <translation>Recreational competition: no promotion points or placings</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6535,6 +6543,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Womit soll das Turnier beginnen? Regelfall ist: %1.</source>
         <translation>How should the competition start? The regular way is: %1.</translation>
+    </message>
+    <message>
+        <source>Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden.</source>
+        <translation>Recreational competitions are not run through the ESV. There is nothing to report.</translation>
     </message>
 </context>
 <context>
@@ -10326,10 +10338,6 @@ Continue anyway?</translation>
         <translation>The starting order no longer matches the field – please redraw or set it again.</translation>
     </message>
     <message>
-        <source>Startfolge festlegen</source>
-        <translation>Set starting order</translation>
-    </message>
-    <message>
         <source>Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits gedruckte Zettel und Listen werden ungültig.
 
 Wirklich ersetzen?</source>
@@ -10352,6 +10360,26 @@ Really replace it?</translation>
     <message>
         <source>Umgekehrt zur vorigen Runde</source>
         <translation>Reverse of previous round</translation>
+    </message>
+    <message>
+        <source>Startfolge: %1</source>
+        <translation>Starting order: %1</translation>
+    </message>
+    <message>
+        <source>Kann schon jetzt gelost werden, spätestens vor dieser Runde.</source>
+        <translation>Can be drawn now, at the latest before this round.</translation>
+    </message>
+    <message>
+        <source>Neu auslosen: %1</source>
+        <translation>Redraw: %1</translation>
+    </message>
+    <message>
+        <source>Startfolge festlegen: %1</source>
+        <translation>Set starting order: %1</translation>
+    </message>
+    <message>
+        <source>Umgekehrt zu: %1</source>
+        <translation>Reverse of: %1</translation>
     </message>
 </context>
 <context>

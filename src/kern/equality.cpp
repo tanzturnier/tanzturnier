@@ -258,7 +258,7 @@ std::vector<std::string> zulassungshinweise(const Veranstaltung &v, const Turnie
                                             bool mitAlter)
 {
     std::vector<std::string> h;
-    if (!istEquality(s))
+    if (!istEquality(s) || istBreitensportwettbewerb(t)) // Zulassung regelt die Ausschreibung, nicht die TSO
         return h;
     const std::string wer = satz("Equality-Paar%1: ", nr(startnummer));
     const Equalitystatus st = equalityImTurnier(v, t);
@@ -277,6 +277,8 @@ std::vector<std::string> zulassungshinweise(const Veranstaltung &v, const Turnie
 std::vector<std::string> zulassungshinweiseImTurnier(const Veranstaltung &v, const Turnier &t)
 {
     std::vector<std::string> h;
+    if (istBreitensportwettbewerb(t))
+        return h;
     std::vector<int> paare;
     std::vector<std::pair<int, const Starter *>> liste;
     for (const Meldung &m : t.meldungen)

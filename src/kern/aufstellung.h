@@ -59,7 +59,8 @@ const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, c
 // (TSO G I 2.1, G II 52.1, I 2.2; WDSF F.1.1), bei Paaren als Gesamtzahl, weil gleichgeschlechtliche Paare möglich sind. Formation Standard/Latein zählt Herren und Damen getrennt,
 // sonst alle zusammen. Ohne Nationalität zählt niemand als deutsch, das wird gesondert gemeldet.
 std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &regeln, const Starter &s, const std::vector<std::string> &aktive);
-// Kennt das Regelwerk für diese Art Ersatzleute? Nur dann gibt es die Meldung und ihre Prüfung.
+// Gibt es in dieser Art Ersatzleute? Nur dann gibt es die Meldung und ihre Prüfung. Führt das Regelwerk die Art
+// nicht (ältere eingebettete Fassung, eigene Regeln), haben Formationen Ersatz, nur ohne Höchstzahl.
 bool hatErsatz(const Turnier &t, const Regelwerk &regeln);
 // Die Runde bis `runde`, in der das Team zuerst mit erfasster Aufstellung getanzt hat; ohne eine solche `runde` selbst.
 int stammrunde(const Turnier &t, const Starter &s, int startnummer, int runde);

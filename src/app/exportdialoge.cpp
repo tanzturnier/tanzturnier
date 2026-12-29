@@ -1415,6 +1415,11 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
                                  QObject::tr("Bitte zuerst links ein Turnier auswählen."));
         return false;
     }
+    if (istBreitensportwettbewerb(v.turniere[static_cast<size_t>(turnierIndex)])) {
+        Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
+                                 QObject::tr("Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden."));
+        return false;
+    }
     EsvDialog d(v, turnierIndex, art, eltern);
     d.setzeKorrekturMoeglich(static_cast<bool>(korrigieren));
     fuehreAus(d);

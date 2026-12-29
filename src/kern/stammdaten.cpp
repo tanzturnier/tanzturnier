@@ -576,6 +576,8 @@ void vergebeKennungen(Veranstaltung &v)
         v.wertungsrichter[i].kennung = wrKennung(static_cast<int>(i));
 }
 
+bool istBreitensportwettbewerb(const Turnier &t) { return t.turnierform == "BSW"; }
+
 Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk)
 {
     Turnier t;

@@ -74,6 +74,8 @@ In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen.
 
 Formationen und andere Vorträge tanzen immer einzeln, nie in Gruppen. Deshalb legen Sie in jeder Runde nur fest, wer wann auftritt. „Auslosen“ lost die Startfolge. Wurde sie von Hand gezogen, klicken Sie auf „Startfolge festlegen …“ und ziehen die Startnummern in die richtige Reihenfolge. Dort sortieren Sie auch aufsteigend oder absteigend, und ab der zweiten Runde lässt sich die vorige Runde umkehren. Die Erfassung und die Zettel folgen danach dieser Reihenfolge.
 
+Folgen auf die Vorrunde ein Kleines und ein Großes Finale, stehen vor dem Kleinen Finale beide Startfolgen nebeneinander. Losen Sie dort auch schon das Große Finale, dann können Sie die Teams informieren und beide Listen drucken. Beim Großen Finale ist die Startfolge dann schon eingetragen.
+
 Steht bei den Hinweisen „Frühestens ab … Uhr“, läuft noch die vorgeschriebene Pause seit der letzten Runde. Der Hinweis sperrt nichts.
 
 ## Aufstellung von Formationen und Gruppen

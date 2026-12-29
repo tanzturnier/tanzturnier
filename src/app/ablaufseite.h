@@ -164,9 +164,12 @@ public:
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
     void alleAnwesend();
-    bool lose(int gruppen);
+    bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)
     // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).
-    bool legeStartfolgeFest(const std::vector<int> &folge);
+    bool legeStartfolgeFest(const std::vector<int> &folge, int ri = -1);
+    // Nach der Vorrunde stehen Kleines und Großes Finale fest: Vor dem Kleinen lässt sich auch die Startfolge des
+    // Großen schon losen. Nächste angelegte Runde mit Vorträgen nach der laufenden, sonst -1.
+    int spaetereVortragsrunde() const;
     void trageAusfallEin(const Rundenausfall &a);
     // Rückzug vor der Runde zurücknehmen (Rückfrage, Vermerk); false, wenn abgelehnt oder gesperrt.
     bool nimmRueckzugZurueckMitFrage(int startnummer);
@@ -265,6 +268,9 @@ public:
     QSpinBox *gruppenFeld() const { return m_gruppen; }
     QPushButton *losKnopf() const { return m_losen; }
     QPushButton *folgeKnopf() const { return m_folge; }
+    QGroupBox *spaetereLosung() const { return m_losSpaeter; }
+    QPushButton *spaeterLosKnopf() const { return m_losenSpaeter; }
+    QPushButton *spaeterFolgeKnopf() const { return m_folgeSpaeter; }
     QAction *externAktion() const { return m_extern; }
     // Rückzug vor der Runde; nachruecker 0 = niemand rückt nach.
     void zieheZurueck(int startnummer, bool entschuldigt, int nachruecker);
@@ -404,7 +410,9 @@ private:
     Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
-    void startfolgeDialog();
+    void startfolgeDialog(int ri);
+    QString vortragLosHtml(const Turnier &t, const Runde &r) const; // Startfolge und WR-Gruppen einer Runde
+    void fuelleSpaetereLosung();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
     void nachmeldeDialog();
@@ -503,6 +511,9 @@ private:
     QLabel *m_rueckzugListe;
     QAction *m_wrGruppen = nullptr;
     QGroupBox *m_losGruppe = nullptr;
+    QGroupBox *m_losSpaeter = nullptr; // Startfolge des Großen Finales neben der des Kleinen
+    QPushButton *m_losenSpaeter = nullptr, *m_folgeSpaeter = nullptr;
+    QLabel *m_losTextSpaeter = nullptr;
     // Wertung
     QStackedWidget *m_wertungStapel;
     QWidget *m_klassischeWertung, *m_ajsWertung;

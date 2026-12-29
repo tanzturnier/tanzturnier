@@ -248,6 +248,23 @@ private slots:
     }
 
     // Unverändert übernommen: in den Folgerunden kein zweiter Hinweis, erst wieder nach einer Änderung
+    // Ersatz auch nach TSO 2026 und mit Regeln, die Formationen nicht führen (alte eingebettete Fassung).
+    void ersatzJeFassung()
+    {
+        Turnier t;
+        t.wettbewerbsart = "Formation";
+        for (const char *form : {"LT", "BSW"})
+            for (const char *fassung : {"2026", "2027"}) {
+                t.turnierform = form;
+                QVERIFY2(hatErsatz(t, tso(fassung)), fassung);
+            }
+        Regelwerk alt = tso("2026");
+        alt.ablaeufe = {};
+        QVERIFY(hatErsatz(t, alt));
+        t.wettbewerbsart = "Einzel";
+        QVERIFY(!hatErsatz(t, alt) && !hatErsatz(t, tso("2026")));
+    }
+
     void unveraendertUebernommen()
     {
         Veranstaltung v = veranstaltung("Formation"); // vier Aktive, zu wenige

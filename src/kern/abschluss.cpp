@@ -84,7 +84,7 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
     if (l.esvNoetig && !l.esvErstellt)
         neu(satz("ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)"),
             Abschlussaktion::EsvDatei);
-    if (!l.wertungszettelZurEinsendung)
+    if (!l.breitensport && !l.wertungszettelZurEinsendung)
         neu((wdsf ? satz("Wertungszettel zur Einsendung nicht vorbereitet") : satz("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)",
                  fs(Fundstelle::WertungszettelEinsenden))),
             Abschlussaktion::Wertungszettel);

@@ -320,13 +320,15 @@ private slots:
                                 && QRegularExpression(QStringLiteral("Formation|SmallGroup|Solo|Duo")).match(x).hasMatch();
                 if (formation || x.startsWith(QLatin1String("  klassentaenze E ")))
                     return true;
+                if (x.startsWith(u' ') && x.contains(QLatin1String("BSW")) && x.trimmed().startsWith(QLatin1String("form BSW")))
+                    return true; // Breitensportwettbewerb, seit 2026 Revision 3 und 2027 Revision 8
                 for (const char *k : {"schema=", "bezeichnung=", "stand=", "quelle=", "pruefsumme=", "rechengrundlage=", "inhaltLaenge=", "revision=",
                                       "errechneteKombination"})
                     if (x.startsWith(QLatin1String(k)))
                         return true;
                 return false;
             });
-            return z.join(u'\n');
+            return z.join(u'\n').remove(QStringLiteral("|BSW")); // Klasse des Breitensports
         };
         const QStringList n = ohneFormation(neu).split(u'\n'), a = ohneFormation(alt).split(u'\n');
         for (qsizetype i = 0; i < std::min(n.size(), a.size()); ++i)

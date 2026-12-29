@@ -4,6 +4,7 @@
 #include "daten/sicherung.h"
 #include "ablaufplanansicht.h"
 #include "digiseite.h"
+#include "aufstellungsdialog.h"
 #include "druckoptionen.h"
 #include "sprache.h"
 #include "stammseiten.h"
@@ -4024,6 +4025,14 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
         x.wertungsrichterIds.push_back(i);
     }
     legeTeststarterAn(v, 0, 10, StarterArt::Team);
+    for (Starter &team : v.starter) // zehn Aktive je Team, für die Aufstellung
+        for (int i = 1; i <= 10; ++i) {
+            Aktiver p;
+            p.vonHand = true;
+            p.person.vorname = "Person";
+            p.person.nachname = "Nr. " + std::to_string(100 * team.id + i);
+            team.aufstellung.push_back(p);
+        }
     f.setzeVeranstaltung(v);
     TurnierFenster *tf = f.oeffneTurnierfenster(0);
     AblaufSeite *a = tf->ablauf();
@@ -4054,6 +4063,11 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
         return t.ablauf.schritt == ziel;
     };
     const auto aktuell = [&]() -> const Runde & { return t.runden[static_cast<std::size_t>(t.ablauf.runde)]; };
+    {
+        AufstellungsDialog d(f.veranstaltung(), t.id, 0); // TSO 2026: Ersatz ankreuzbar, nicht nur „Tanzt“
+        pruefe(!d.aktive()->isColumnHidden(AufstellungsDialog::Ersatz), QStringLiteral("Aufstellung: Spalte „Ersatz“ auch nach TSO 2026"));
+        bild(d, QStringLiteral("aufstellung"));
+    }
     if (!bis(Ablaufschritt::Rundenermittlung)) {
         pruefe(false, QStringLiteral("Startfolge: Turnier bis zur Rundenermittlung geführt: %1 %2")
                           .arg(a->statusZeile()->toolTip(), meldungen.join(u' ')));
@@ -4146,6 +4160,35 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
     bild(*tf, QStringLiteral("qualifikation"));
     bool finals = true;
     int weitere = 0;
+    // Vor dem Kleinen Finale schon die Startfolge des Großen losen; sie gilt dort unverändert weiter.
+    if (bis(Ablaufschritt::Rundenermittlung) && t.runden.size() == 3) {
+        warte();
+        const int gross = a->spaetereVortragsrunde();
+        pruefe(t.ablauf.runde == 1 && gross == 2 && a->spaetereLosung()->isVisibleTo(tf)
+                   && a->spaetereLosung()->title().contains(QStringLiteral("Großes Finale"))
+                   && a->losText()->isHidden() && !hatAuslosung(t.runden[1]) && !hatAuslosung(t.runden[2]),
+               QStringLiteral("Startfolge: vor dem Kleinen Finale steht auch das Große zur Auslosung (%1)").arg(a->spaetereLosung()->title()));
+        a->spaeterLosKnopf()->click();
+        const std::vector<int> gelost = startfolge(t, t.runden[2]);
+        pruefe(gelost.size() == t.runden[2].startnummern.size() && !hatAuslosung(t.runden[1]) && t.ablauf.runde == 1,
+               QStringLiteral("Startfolge: Großes Finale vor dem Kleinen gelost, das Kleine bleibt offen"));
+        tun = [&](QDialog &d, QListWidget &) { druecke(d, QStringLiteral("Umgekehrt zu: Vorrunde")); };
+        a->spaeterFolgeKnopf()->click();
+        const std::vector<int> fest = startfolge(t, t.runden[2]);
+        pruefe(fest == umgekehrteStartfolge(t, 2) && soll == fest, QStringLiteral("Startfolge: Großes Finale vorab umgekehrt zur Vorrunde festgelegt"));
+        a->losKnopf()->click();
+        QStringList druck;
+        for (const auto &u : a->unterlagen())
+            druck << u.name;
+        pruefe(hatAuslosung(t.runden[1]) && startfolge(t, t.runden[2]) == fest && druck.contains(QStringLiteral("Startfolge: Großes Finale")),
+               QStringLiteral("Startfolge: beide Finals gelost und druckbar (%1)").arg(druck.join(QStringLiteral(", "))));
+        bild(*tf, QStringLiteral("finals"));
+        const bool durch = a->weiter() && t.ablauf.schritt == Ablaufschritt::Wertung && bis(Ablaufschritt::Rundenermittlung);
+        pruefe(durch && t.ablauf.runde == 2 && startfolge(t, t.runden[2]) == fest && !a->spaetereLosung()->isVisibleTo(tf),
+               QStringLiteral("Startfolge: nach dem Kleinen Finale gilt die vorab festgelegte Folge des Großen"));
+    } else {
+        pruefe(false, QStringLiteral("Startfolge: Kleines und Großes Finale angelegt (%1 Runden)").arg(t.runden.size()));
+    }
     for (int i = 0; i < 4 && finals; ++i) {
         const int vorher = t.ablauf.runde;
         if (t.ablauf.schritt != Ablaufschritt::Rundenermittlung && !bis(Ablaufschritt::Rundenermittlung))
@@ -4154,7 +4197,7 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
             break;
         ++weitere;
         const std::vector<int> um = umgekehrteStartfolge(t, t.ablauf.runde);
-        tun = [&](QDialog &d, QListWidget &) { druecke(d, QStringLiteral("Umgekehrt zur vorigen Runde")); };
+        tun = [&](QDialog &d, QListWidget &) { druecke(d, QStringLiteral("Umgekehrt zu: Vorrunde")); };
         a->folgeKnopf()->click();
         finals = aktuell().einzelvortrag && umgekehrtFrei && um.size() == aktuell().startnummern.size() && soll == um
                  && startfolge(t, aktuell()) == um;

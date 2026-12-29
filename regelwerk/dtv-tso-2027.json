@@ -10,7 +10,7 @@
  "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Solo und Synchro Duo (Standard, Latein), Formation und Solo-Formation",
  "stand": "2026-12-29",
  "revision": 8,
- "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Die Wettbewerbsart Mannschaft ist noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md. Revision 6 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert. Revision 7 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) mit eigenen Regeln an der Art; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/solo-synchro-dtv.md. Ebenfalls Revision 7: Mindestanteil deutscher Startender in der 1. Bundesliga (G I 11.12, G II 61.12) und Trickbegrenzung (G I 8.3) für Formationen, Ligarangliste JMC (I 23.1), vierte Zwischenrunde ab 80 statt ab 97 Paaren (F I 6.5.1.1), errechnete Kombination (F I 4.2.2, 6.8.3.2). Revision 8 (2026-12-29): Formation als Breitensportwettbewerb (Hobbyliga) ohne Wertungsrichter-Gruppen, Annahme F-B1 in docs/wettbewerbsarten/formation.md; alles andere unverändert.",
+ "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Die Wettbewerbsart Mannschaft ist noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md. Revision 6 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert. Revision 7 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) mit eigenen Regeln an der Art; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/solo-synchro-dtv.md. Ebenfalls Revision 7: Mindestanteil deutscher Startender in der 1. Bundesliga (G I 11.12, G II 61.12) und Trickbegrenzung (G I 8.3) für Formationen, Ligarangliste JMC (I 23.1), vierte Zwischenrunde ab 80 statt ab 97 Paaren (F I 6.5.1.1), errechnete Kombination (F I 4.2.2, 6.8.3.2). Revision 8 (2026-12-29): Formation als Breitensportwettbewerb (Hobbyliga) ohne Wertungsrichter-Gruppen, Annahme F-B1 in docs/wettbewerbsarten/formation.md; alles andere unverändert. Einzel zusätzlich als Breitensportwettbewerb (BSW): Abläufe wie jedes Einzelturnier, nie aus der ESV.",
  "regeln": {
   "runden": {
    "tabelle": [
@@ -325,7 +325,8 @@
     "C",
     "B",
     "A",
-    "S"
+    "S",
+    "BSW"
    ],
    "turnierarten": [
     {
@@ -469,6 +470,14 @@
       3
      ],
      "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "BSW",
+     "name": "Breitensportwettbewerb",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [3, 5, 7],
+     "wertungsrichterGenehmigungMoeglich": true
     }
    ],
    "taenzeJeKlasse": [
@@ -505,7 +514,8 @@
      "klassen": [
       "E",
       "D",
-      "C"
+      "C",
+      "BSW"
      ]
     },
     {
@@ -513,7 +523,8 @@
      "klassen": [
       "E",
       "D",
-      "C"
+      "C",
+      "BSW"
      ]
     },
     {
@@ -522,7 +533,8 @@
       "E",
       "D",
       "C",
-      "B"
+      "B",
+      "BSW"
      ]
     },
     {
@@ -531,7 +543,8 @@
       "E",
       "D",
       "C",
-      "B"
+      "B",
+      "BSW"
      ]
     },
     {
@@ -541,14 +554,16 @@
       "D",
       "C",
       "B",
-      "A"
+      "A",
+      "BSW"
      ]
     },
     {
      "startgruppe": "Unter 21",
      "klassen": [
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
@@ -559,7 +574,8 @@
       "C",
       "B",
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
@@ -570,7 +586,8 @@
       "C",
       "B",
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
@@ -581,7 +598,8 @@
       "C",
       "B",
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
@@ -592,7 +610,8 @@
       "C",
       "B",
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
@@ -603,7 +622,8 @@
       "C",
       "B",
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
@@ -614,7 +634,8 @@
       "C",
       "B",
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
@@ -625,21 +646,24 @@
       "C",
       "B",
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
      "startgruppe": "Senioren Gold",
      "klassen": [
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     },
     {
      "startgruppe": "Senioren Diamond",
      "klassen": [
       "A",
-      "S"
+      "S",
+      "BSW"
      ]
     }
    ]

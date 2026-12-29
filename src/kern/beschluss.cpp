@@ -5,6 +5,7 @@
 #include "kern/aufstieg.h"
 #include "kern/auswertung.h"
 #include "kern/fundstellen.h"
+#include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
 #include <algorithm>
@@ -101,6 +102,10 @@ Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln)
     const Art a = art(t.wettbewerbsart);
     if (a == Art::Andere) {
         r.text = satz("Aufstieg durch Beschluss gibt es nur für Paare, Solisten und Synchro Duos.");
+        return r;
+    }
+    if (istBreitensportwettbewerb(t)) {
+        r.text = satz("Breitensportwettbewerb: kein Aufstieg.");
         return r;
     }
     const bool solo = a == Art::Solo;
