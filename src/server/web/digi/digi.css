@@ -475,6 +475,8 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
   :root[data-schrift="3"] .saeulenplatz { top: 9.5rem; } /* unter dem umbrochenen Kopf */
 }
 @media (max-width: 480px) {
+  .ajs-verlauf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; } /* sonst schiebt sie die Säule aus dem Bild */
+  .ajs-verlauf .knopf { flex-direction: column; gap: 0; min-height: 2.6rem; padding: .1rem .2rem; line-height: 1.2; }
   .ajs.skating .komponenten span { display: none; } /* Platz für zehn Tasten je Säule; die Kürzel bleiben */
   main { padding-left: .5rem; padding-right: .5rem; }
 }
