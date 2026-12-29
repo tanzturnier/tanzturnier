@@ -83,8 +83,8 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
 ## ESV-Ergebnisdatei (2026-12-19)
 
 - Datei wird erzeugt (`src/esv`). Details und Quellen: `docs/schnittstelle-esv.md` Abschnitt 8.
-- Abruf und Versand über das Netz sind seit 2026-12-24 gebaut, für 1.6.2 und 2.0.0-wip (Abschnitt 9). Ohne Kennschlüssel nur gegen einen Nachbau geprüft; offen sind der erste Lauf gegen das Testsystem und die Punkte in Abschnitt 9.7. Der Import legt auch Formationen und JMC-Turniere an.
-- Vor der Auslieferung: Sobald der offizielle Kennschlüssel der ESV da ist, kommt er beim Bauen ins Programm (nie ins Repository), und das Feld im Zugangsdialog entfällt. Bis dahin bleibt das Feld als Übergang (Entscheidung 2026-12-26).
+- Abruf und Versand über das Netz sind seit 2026-12-24 gebaut, seit 2026-12-29 nur noch für die Fassung 2.0 (Abschnitt 9). Bisher nur gegen einen Nachbau geprüft; offen sind der erste Lauf gegen das Testsystem und die Punkte in Abschnitt 9.7. Der Import legt auch Formationen und JMC-Turniere an.
+- Kennschlüssel der ESV: kommt seit 2026-12-29 beim Bauen aus dem Secret `TANZTURNIER_ESV_TOKEN` ins Programm, die Felder im Zugangsdialog entfallen dann. Offen: mit der ESV klären, ob er mitgeliefert werden darf und wie er bei Missbrauch getauscht wird (ADR-26).
 - Unklar laut Doku, vor dem ersten echten Upload klären:
   - Platz bei Disqualifikation
   - `aufstieg`/`laufzettel` ohne eigene Berechnung (ab 2027 rechnet die ESV)
@@ -101,7 +101,7 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
   - Sterne
   - Kreuzsumme je WR
   - Startgruppe/-klasse je Starter
-- Oberfläche: „Turnier → ESV-Ergebnisdatei speichern …“ und „ESV-Ausfallmeldung speichern …“ sowie Knopf im Ablauf-Schritt Turnierende (`src/app/exportdialoge.*`). Nur Datei, kein Versand. Prüfsumme bei 1.6.2 nur angezeigt (kopierbar), nicht als eigene Datei daneben gespeichert.
+- Oberfläche: „Turnier → ESV-Ergebnisdatei speichern …“ und „ESV-Ausfallmeldung speichern …“ sowie Knopf im Ablauf-Schritt Turnierende (`src/app/exportdialoge.*`). Nur Datei, kein Versand.
 
 ## HTML-Ergebnisexport (2026-12-19)
 

@@ -19,7 +19,6 @@
 #include <QHash>
 #include <QApplication>
 #include <QCheckBox>
-#include <QClipboard>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
@@ -44,7 +43,6 @@
 #include <QPlainTextEdit>
 #include <QTabWidget>
 #include <QTextBrowser>
-#include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -843,46 +841,8 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
     m_korrekturHinweis->setWordWrap(true);
     l->addWidget(m_korrekturHinweis);
 
-    // Erweitert: Version der Schnittstelle (Vorgabe: aktuelle Version 2.0.0-wip).
-    auto *erweitertKnopf = new QToolButton(this);
-    erweitertKnopf->setText(tr("Erweitert"));
-    erweitertKnopf->setCheckable(true);
-    erweitertKnopf->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    erweitertKnopf->setArrowType(Qt::RightArrow);
-    erweitertKnopf->setAutoRaise(true);
-    l->addWidget(erweitertKnopf);
-    m_erweitert = new QWidget(this);
-    auto *form = new QFormLayout(m_erweitert);
-    form->setContentsMargins(0, 0, 0, 0);
-    m_version = new QComboBox(m_erweitert);
-    m_version->addItem(tr("2.0.0-wip (aktuell)"), static_cast<int>(esv::Version::V2_0_0));
-    m_version->addItem(tr("1.6.2"), static_cast<int>(esv::Version::V1_6_2));
-    m_version->setToolTip(tr("Nur ändern, wenn die ESV ausdrücklich die ältere Schnittstelle verlangt."));
-    form->addRow(tr("Version der Schnittstelle"), m_version);
-    l->addWidget(m_erweitert);
-    m_erweitert->setVisible(false);
-    connect(erweitertKnopf, &QToolButton::toggled, this, [this, erweitertKnopf](bool an) {
-        m_erweitert->setVisible(an);
-        erweitertKnopf->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
-    });
     m_trotzdem = new QCheckBox(tr("Trotzdem speichern (die Datei würde so voraussichtlich nicht angenommen)"), this);
     l->addWidget(m_trotzdem);
-
-    auto *summeZeile = new QHBoxLayout;
-    auto *summeLabel = new QLabel(tr("Prüfsumme (X-DTV-Pruefsumme)"), this);
-    m_summe = new QLineEdit(this);
-    m_summe->setReadOnly(true);
-    m_summe->setObjectName(QStringLiteral("pruefsumme"));
-    m_kopieren = new QPushButton(tr("Kopieren"), this);
-    summeZeile->addWidget(summeLabel);
-    summeZeile->addWidget(m_summe, 1);
-    summeZeile->addWidget(m_kopieren);
-    auto *summeBox = new QWidget(this);
-    summeBox->setLayout(summeZeile);
-    summeZeile->setContentsMargins(0, 0, 0, 0);
-    summeBox->setObjectName(QStringLiteral("pruefsummeZeile"));
-    l->addWidget(summeBox);
-    summeBox->setVisible(false);
 
     m_status = new QLabel(this);
     m_status->setWordWrap(true);
@@ -898,24 +858,12 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
     knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
     l->addWidget(knoepfe);
 
-    // Vorgabe ist 2.0.0-wip (nicht gemerkt); mit eingetragenem ESV-Zugang dessen Fassung.
-    if (!esvAdresse().isEmpty())
-        setzeVersion(esvFassung());
     connect(m_senden, &QPushButton::clicked, this, [this] { sende(); });
-    connect(m_version, &QComboBox::currentIndexChanged, this, &EsvDialog::pruefe);
     connect(m_trotzdem, &QCheckBox::toggled, this, &EsvDialog::aktualisiereKnopf);
     connect(m_speichern, &QPushButton::clicked, this, [this] { speichere(); });
-    connect(m_kopieren, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(m_summe->text()); });
     connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
     pruefe();
     resize(600, 480);
-}
-
-esv::Version EsvDialog::version() const { return static_cast<esv::Version>(m_version->currentData().toInt()); }
-
-void EsvDialog::setzeVersion(esv::Version version)
-{
-    m_version->setCurrentIndex(m_version->findData(static_cast<int>(version)));
 }
 
 bool EsvDialog::hatFehler() const
@@ -930,22 +878,15 @@ void EsvDialog::setzeTrotzdem(bool an) { m_trotzdem->setChecked(an); }
 
 void EsvDialog::pruefe()
 {
-    // Ein früheres Speichern gilt nicht für die neue Prüfung (Version gewechselt).
+    // Ein früheres Speichern gilt nicht für die neue Prüfung.
     m_gesendet = false;
     m_gespeichert.clear();
-    m_pruefsumme.clear();
     m_status->clear();
-    m_summe->clear();
-    if (QWidget *z = findChild<QWidget *>(QStringLiteral("pruefsummeZeile")))
-        z->setVisible(false);
     m_befunde.clear();
     if (m_turnier < 0 || m_turnier >= static_cast<int>(m_v.turniere.size())) {
         m_befunde.append({esv::Schwere::Fehler, tr("Kein Turnier gewählt.")});
     } else {
-        esv::Optionen o;
-        o.version = version();
-        m_befunde = m_art == Art::Ergebnis ? esv::pruefeErgebnis(m_v, m_turnier, o)
-                                           : esv::erzeugeAusfallmeldung(m_v, m_turnier, o).befunde;
+        m_befunde = m_art == Art::Ergebnis ? esv::pruefeErgebnis(m_v, m_turnier) : esv::erzeugeAusfallmeldung(m_v, m_turnier).befunde;
     }
     gruppiere();
     zeigeGruppen();
@@ -970,7 +911,6 @@ void EsvDialog::aktualisiereKnopf()
     const bool gueltig = m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size());
     m_speichern->setEnabled(gueltig && (!hatFehler() || m_trotzdem->isChecked()));
     m_senden->setEnabled(m_speichern->isEnabled() && !m_sendet);
-    m_version->setEnabled(!m_sendet);
 }
 
 // Zerlegt einen Befundtext in Betroffenen und Art. Die ESV-Prüfung liefert nur
@@ -1213,10 +1153,7 @@ QString EsvDialog::dateiname() const
 {
     if (m_turnier < 0 || m_turnier >= static_cast<int>(m_v.turniere.size()))
         return {};
-    esv::Optionen o;
-    o.version = version();
-    const esv::Ergebnisdatei d = m_art == Art::Ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier, o)
-                                                        : esv::erzeugeAusfallmeldung(m_v, m_turnier, o);
+    const esv::Ergebnisdatei d = m_art == Art::Ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier) : esv::erzeugeAusfallmeldung(m_v, m_turnier);
     // ESV-Turnier-ID, ersatzweise die interne Turnier-ID.
     const int id = d.turnierId.value_or(m_v.turniere[static_cast<size_t>(m_turnier)].id);
     return (m_art == Art::Ergebnis ? QStringLiteral("ergebnis-%1.json") : QStringLiteral("ausfall-%1.json")).arg(id);
@@ -1226,10 +1163,7 @@ bool EsvDialog::speichere(const QString &pfad)
 {
     if (!m_speichern->isEnabled())
         return false;
-    esv::Optionen o;
-    o.version = version();
-    const esv::Ergebnisdatei d = m_art == Art::Ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier, o)
-                                                        : esv::erzeugeAusfallmeldung(m_v, m_turnier, o);
+    const esv::Ergebnisdatei d = m_art == Art::Ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier) : esv::erzeugeAusfallmeldung(m_v, m_turnier);
     QString ziel = pfad;
     if (ziel.isEmpty()) {
         QSettings s;
@@ -1244,21 +1178,16 @@ bool EsvDialog::speichere(const QString &pfad)
             return false;
         s.setValue(schluessel(kEsv, "ordner"), QFileInfo(ziel).absolutePath());
     }
-    // Die Bytes unverändert schreiben; die Prüfsumme gilt genau für sie.
+    // Die Bytes unverändert schreiben, so wie sie auch gesendet werden.
     QSaveFile f(ziel);
     if (!f.open(QIODevice::WriteOnly) || f.write(d.daten) != d.daten.size() || !f.commit()) {
         m_status->setText(fehlerSpan(esc(tr("Speichern fehlgeschlagen: %1").arg(f.errorString()))));
         return false;
     }
     m_gespeichert = ziel;
-    m_pruefsumme = d.pruefsumme;
     m_status->setText(tr("Gespeichert: %1 (%2 Bytes). Nicht gesendet.")
                           .arg(esc(QDir::toNativeSeparators(ziel)))
                           .arg(d.daten.size()));
-    const bool summe = version() == esv::Version::V1_6_2 && d.endergebnis && !d.pruefsumme.isEmpty();
-    m_summe->setText(summe ? d.pruefsumme : QString());
-    if (QWidget *z = findChild<QWidget *>(QStringLiteral("pruefsummeZeile")))
-        z->setVisible(summe);
     return true;
 }
 
@@ -1326,10 +1255,8 @@ bool EsvDialog::sende()
 {
     if (!m_senden->isEnabled() || m_sendet)
         return false;
-    esv::Optionen o;
-    o.version = version();
     const bool ergebnis = m_art == Art::Ergebnis;
-    const esv::Ergebnisdatei d = ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier, o) : esv::erzeugeAusfallmeldung(m_v, m_turnier, o);
+    const esv::Ergebnisdatei d = ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier) : esv::erzeugeAusfallmeldung(m_v, m_turnier);
     const auto fehler = [this](const QString &text) {
         m_status->setText(fehlerSpan(esc(text)));
         return false;
@@ -1348,19 +1275,17 @@ bool EsvDialog::sende()
     QString grund;
     if (!richteEsvEin(*m_client, true, &grund))
         return fehler(tr("Senden nicht möglich: %1").arg(grund));
-    m_client->setzeVersion(o.version); // die Datei bestimmt die Fassung
 
-    const QString fassung = m_version->currentText();
     const QString ziel = esvAdresse();
     QString frage;
     if (!ergebnis)
-        frage = tr("Ausfallmeldung für ESV-Turnier %1 an %2 senden (Fassung %3)?").arg(*d.turnierId).arg(ziel, fassung);
+        frage = tr("Ausfallmeldung für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);
     else if (d.endergebnis)
-        frage = tr("Endergebnis für ESV-Turnier %1 an %2 senden (Fassung %3)?\n\nEin angenommenes Endergebnis schließt die ESV ab; "
+        frage = tr("Endergebnis für ESV-Turnier %1 an %2 senden?\n\nEin angenommenes Endergebnis schließt die ESV ab; "
                    "ein späteres Hochladen weist sie zurück.")
-                    .arg(*d.turnierId).arg(ziel, fassung);
+                    .arg(*d.turnierId).arg(ziel);
     else
-        frage = tr("Zwischenstand für ESV-Turnier %1 an %2 senden (Fassung %3)?").arg(*d.turnierId).arg(ziel, fassung);
+        frage = tr("Zwischenstand für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);
     if (hatFehler())
         frage += QStringLiteral("\n\n") + tr("Die Prüfung meldet Fehler; die ESV nimmt die Daten so voraussichtlich nicht an.");
     const bool ja = exportErsatz().rueckfrage ? exportErsatz().rueckfrage(windowTitle(), frage)
@@ -1393,7 +1318,7 @@ bool EsvDialog::sende()
         aktualisiereKnopf();
     };
     if (ergebnis)
-        m_client->sendeErgebnis(*d.turnierId, d.daten, d.endergebnis ? d.pruefsumme : QString(), fertig);
+        m_client->sendeErgebnis(*d.turnierId, d.daten, fertig);
     else
         m_client->sendeAusfall(*d.turnierId, d.daten, fertig);
     return true;

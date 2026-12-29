@@ -5,15 +5,9 @@
 // an die ESV senden würde – hier nur als Datei/Dokument, OHNE Versand.
 // Quellen und Feldtabellen: docs/schnittstelle-esv.md, Abschnitt „Ergebnisdatei“.
 //
-// Zwei Fassungen:
-//   Version::V1_6_2 – Doku 1.6.2 (gültig). Feldumfang = JSON-Schema Level 1
-//                      (ergebnis-level1.json). Dass Level 1 genau 1.6.2
-//                      entspricht, ist eine Folgerung aus der Doku 2.0.0
-//                      („Content Negotiation …“: Level 1 = bisherige Struktur),
-//                      nicht ausdrücklich belegt. Endergebnis wird hier nur über
-//                      den Header X-DTV-Pruefsumme angezeigt.
-//   Version::V2_0_0 – Doku 2.0.0-wip (nicht final). Feldumfang = Level 2
-//                      (ergebnis-level2.json), Endergebnis über `endergebnis`.
+// Fassung 2.0 der Schnittstelle (Doku 2.0.0-wip), Level 2: Feldumfang wie
+// ergebnis-level2.json, das Endergebnis meldet das Feld `endergebnis`. Die
+// Fassung 1.6.2 nimmt die ESV nicht mehr an (Auskunft vom 2026-12-29).
 //
 // Grundsatz: Nichts erfinden. Felder, die das Modell (noch) nicht kennt,
 // werden leer (null) übertragen, wo das Schema es zulässt; wo das Schema einen
@@ -35,8 +29,6 @@
 
 namespace tz::esv {
 
-enum class Version { V1_6_2, V2_0_0 };
-
 enum class Schwere {
     Hinweis, // Datei formal in Ordnung, Inhalt aber angenommen/vereinfacht
     Fehler,  // Datei verletzt Schema oder Pflichtangabe der Doku
@@ -48,7 +40,6 @@ struct Befund {
 };
 
 struct Optionen {
-    Version version = Version::V2_0_0;
     // Endergebnis (Turnier beendet). Leer = aus dem Turnierzustand
     // (endergebnisFuerUnterlagen).
     std::optional<bool> endergebnis;
@@ -57,10 +48,7 @@ struct Optionen {
 struct Ergebnisdatei {
     QJsonDocument dokument;
     // Genau die Bytes, die gespeichert/gesendet werden (kompaktes JSON, UTF-8).
-    // Die Prüfsumme gilt nur für diese Bytes; nicht neu serialisieren.
     QByteArray daten;
-    // Nur Version 1.6.2 mit Endergebnis: Wert für den Header X-DTV-Pruefsumme.
-    QString pruefsumme;
     bool endergebnis = false;
     std::optional<int> turnierId;  // ESV-Turnier-ID für die URL (aus Turnier::turnierNummer)
     QString mediaType;             // Content-Type laut Doku
@@ -75,26 +63,20 @@ QList<Befund> pruefeErgebnis(const Veranstaltung &v, int turnierIndex, const Opt
 Ergebnisdatei erzeugeErgebnis(const Veranstaltung &v, int turnierIndex, const Optionen &o = {});
 
 // Ausfallmeldung eines Turniers: Rumpf für POST /api/v1/ausgefallen/{turnierId}
-// (Doku 1.6.2/2.0.0-wip „Ausgefallenes Turnier (schreibend)“): einziges Feld
-// `vorkommnisse` (optional). Das in 2.0.0 genannte Schema turnierausfall.json
+// (Doku 2.0.0-wip „Ausgefallenes Turnier (schreibend)“): einziges Feld
+// `vorkommnisse` (optional). Das dort genannte Schema turnierausfall.json
 // ist im öffentlichen Repository nicht enthalten – Struktur nur aus dem
-// Doku-Text. Nutzt dieselbe Ergebnisdatei-Struktur (ohne Prüfsumme).
+// Doku-Text. Nutzt dieselbe Ergebnisdatei-Struktur.
 // Darf der jetzige Stand nicht hochgeladen werden (docs/anforderungen-dtv.md 1.7.2, 1.7.3)? Leer = erlaubt, sonst der
 // Grund: Die Besten einer Runde stehen in keiner Folgerunde (Hoffnungsrunde oder B-Finale zuerst angelegt), oder es ist
 // ein Zwischenstand einer Formation oder Gruppe (eine Stichrunde könnte ihn noch ändern).
 QString uploadSperre(const Turnier &t, bool endergebnis);
 
-Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex, const Optionen &o = {});
+Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex);
 
 // Kompaktes JSON in UTF-8 (RFC 4627, Zeichen außerhalb ASCII direkt in UTF-8,
 // was die Doku zulässt, Abschnitt „Kodierung“).
 QByteArray serialisiere(const QJsonDocument &d);
-
-// Doku 1.6.2, „Ergebnisse (schreibend)“: „Die Prüfsumme besteht aus den ersten
-// 6 Stellen des SHA-1-Hashs des JSON-Datenstreams.“ Hier: SHA-1 über genau
-// `daten`, hexadezimal, Kleinbuchstaben (wie das Beispiel „ff621b“), erste 6
-// Zeichen. Vor/nach gzip ist nicht dokumentiert (hier: unkomprimiert).
-QString pruefsumme(const QByteArray &daten);
 
 // --- Bausteine (auch für Tests gegen die offiziellen Beispielfragmente) ------
 

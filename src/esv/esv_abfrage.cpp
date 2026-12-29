@@ -5,7 +5,7 @@
 // Kommandozeile (sie stünden in der Prozessliste und im Verlauf der Shell).
 // Die Adresse aus --basis oder ESV_BASIS; die Doku der ESV nennt keine.
 //
-//   ESV_BENUTZER=… ESV_KENNWORT=… ESV_TOKEN=… esv_abfrage [--basis URL] [--fassung 1.6.2|2.0.0] <abfrage> [angaben]
+//   ESV_BENUTZER=… ESV_KENNWORT=… ESV_TOKEN=… esv_abfrage [--basis URL] <abfrage> [angaben]
 //
 //   pruefen                           Zugang prüfen
 //   veranstaltungen
@@ -16,7 +16,7 @@
 //   ranglisten <id,id,…> [JJJJ-MM-TT]
 //   funktionaer <personen-id> [jahr] | funktionaere [jahr]
 //   aufstiegstabelle <wettbewerbsart> <jahr>
-//   sende-ergebnis <turnier-id> <datei.json> [pruefsumme]
+//   sende-ergebnis <turnier-id> <datei.json>
 //   sende-ausfall <turnier-id> <datei.json>
 //   sende-pdf <turnier-id> <datei.pdf> …
 //   sende-digi <turnier-id> <runde> <datei.json>
@@ -40,8 +40,6 @@ int main(int argc, char **argv)
     while (arg.size() >= 2 && arg.at(0).startsWith(QLatin1String("--"))) {
         if (arg.at(0) == QLatin1String("--basis")) {
             basis = arg.at(1);
-        } else if (arg.at(0) == QLatin1String("--fassung")) {
-            c.setzeVersion(arg.at(1).startsWith(QLatin1Char('1')) ? esv::Version::V1_6_2 : esv::Version::V2_0_0);
         } else {
             err << "Unbekannte Angabe " << arg.at(0) << "\n";
             return 2;
@@ -49,7 +47,7 @@ int main(int argc, char **argv)
         arg = arg.mid(2);
     }
     if (arg.isEmpty()) {
-        err << "Aufruf: esv_abfrage [--basis URL] [--fassung 1.6.2|2.0.0] <abfrage> [angaben], siehe Kopf von esv_abfrage.cpp\n";
+        err << "Aufruf: esv_abfrage [--basis URL] <abfrage> [angaben], siehe Kopf von esv_abfrage.cpp\n";
         return 2;
     }
     QString grund;
@@ -195,7 +193,7 @@ int main(int argc, char **argv)
             fertig();
         });
     } else if (was == QLatin1String("sende-ergebnis") && datei(a(2), &inhalt)) {
-        c.sendeErgebnis(a(1).toInt(), inhalt, a(3), gesendet);
+        c.sendeErgebnis(a(1).toInt(), inhalt, gesendet);
     } else if (was == QLatin1String("sende-ausfall") && datei(a(2), &inhalt)) {
         c.sendeAusfall(a(1).toInt(), inhalt, gesendet);
     } else if (was == QLatin1String("sende-digi") && datei(a(3), &inhalt)) {

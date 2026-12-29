@@ -5,7 +5,7 @@ Funktionalität: DTV 2 – Turnierverwaltung
 
   @dtv-2.1
   Szenario: Die Turnier-ID wird gespeichert und übertragen
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Wenn ich die Veranstaltung speichere und wieder öffne
     Und ich das Ergebnis an die ESV sende
@@ -31,7 +31,7 @@ Funktionalität: DTV 2 – Turnierverwaltung
   @dtv-2.3 @gegenstandslos
   Szenario: Es gibt keine Ausgabe von Punkten, auch nicht ohne Aufstiegsziel
     Das Programm rechnet keine Aufstiegspunkte, es gibt weder Maske noch Ausgabe.
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Wenn ich das Ergebnis an die ESV sende
     Dann enthält kein Starter der Ergebnisdatei Punkte oder Platzierungen für den Aufstieg
@@ -67,7 +67,7 @@ Funktionalität: DTV 2 – Turnierverwaltung
 
   @dtv-2.5
   Szenario: Disqualifikation in der Ergebnisdatei
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen, Startnummer 8 wurde in der Vorrunde disqualifiziert
     Wenn ich das Ergebnis an die ESV sende
     Dann ist Startnummer 8 in der Ergebnisdatei disqualifiziert

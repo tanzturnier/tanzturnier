@@ -14,7 +14,7 @@ from unterbau import Attrappe
 # --- Hilfen -------------------------------------------------------------------
 
 def zugang(context, attrappe, adresse=None):
-    return context.programm.roh("esvZugang", basis=adresse or attrappe.basis, benutzer=ESV[0], kennwort=ESV[1], token=ESV[2], fassung="2.0.0")
+    return context.programm.roh("esvZugang", basis=adresse or attrappe.basis, benutzer=ESV[0], kennwort=ESV[1], token=ESV[2])
 
 
 def lege_an(context):
@@ -47,12 +47,11 @@ def startbuch(v, nachname, art):
     return next(b for b in starter(v, nachname)["startbuch"] if b["turnierart"] == art)
 
 
-def sende(context, turnier=None, fassung=None):
+def sende(context, turnier=None):
     """Ergebnis senden; die Rückfrage vor dem Senden wird bejaht."""
     esv(context).stelle(leeren=True)
     context.programm.tu("antworten", vorgabe=True)
-    context.antwort = context.programm.tu("esvSenden", turnier=context.T if turnier is None else turnier,
-                                          fassung=fassung or context.daten.get("fassung", "2.0.0"))
+    context.antwort = context.programm.tu("esvSenden", turnier=context.T if turnier is None else turnier)
     context.gesendet = esv(context).stand()
 
 
@@ -342,11 +341,10 @@ def s(context):
     assert context.programm.fragen == [], context.programm.fragen
 
 
-@given("ein ESV-Turnier mit {n:d} Paaren über Schnittstelle {fassung}")
-def s(context, n, fassung):
+@given("ein ESV-Turnier mit {n:d} Paaren")
+def s(context, n):
     esvdaten.aendere_startliste(context, esvdaten.melde_paare(n, 9001))
     lege_an(context)
-    context.daten["fassung"] = fassung
 
 
 @then("ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt")
@@ -356,8 +354,7 @@ def s(context):
 
 
 def ist_endergebnis(context):
-    r = ergebnis(context)
-    return r["endergebnis"] if context.daten.get("fassung", "2.0.0") == "2.0.0" else bool(context.gesendet["pruefsumme"])
+    return ergebnis(context)["endergebnis"]
 
 
 @then("die ESV hat ein Endergebnis zu Turnier {nr} bekommen")
@@ -1021,7 +1018,7 @@ def s(context, nr):
 
 @given("das Endergebnis ist gesendet")
 def s(context):
-    sende(context, fassung="2.0.0")
+    sende(context)
     assert ergebnis(context)["endergebnis"]
 
 

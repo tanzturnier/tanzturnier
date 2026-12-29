@@ -7,7 +7,7 @@ Funktionalität: DTV 3 – Punkte, Platzierungen und Aufstieg
   @dtv-3.1 @dtv-3.2 @gegenstandslos
   Szenario: Paare ohne Ziel und höherklassige Doppelstarter bekommen keine Punkte
     Das Programm vergibt an niemanden Punkte.
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und Startnummer 1 hat laut Startbuch kein Aufstiegsziel
     Und Startnummer 2 startet in Latein in einer höheren Klasse
     Und das Turnier ist gelaufen und abgeschlossen
@@ -18,6 +18,6 @@ Funktionalität: DTV 3 – Punkte, Platzierungen und Aufstieg
   @dtv-3.3 @offen
   Szenario: Punkte, Platzierungen und Aufstieg nach jeder Runde bestimmen und vererben
     Wartet auf den DTV: Ab 2027 ermittelt nur noch die ESV die Aufstiege (TSO E 8.3.1).
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Dann hat der Sieger neue Punkte im Startbuch

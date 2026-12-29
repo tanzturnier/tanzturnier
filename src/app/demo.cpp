@@ -2216,23 +2216,20 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         warte();
     }
 
-    // ESV-Ergebnisdatei 1.6.2 und 2.0.0-wip
+    // ESV-Ergebnisdatei
     const QString esvOrdner = tmp.filePath(QStringLiteral("esv"));
     QDir().mkpath(esvOrdner);
-    for (const esv::Version version : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
-        const bool alt = version == esv::Version::V1_6_2;
-        const QString name = alt ? QStringLiteral("1.6.2") : QStringLiteral("2.0.0-wip");
+    {
         bool gesehen = false;
         druckoptionenAbfangen() = [&](QDialog &d) {
             auto *e = dynamic_cast<EsvDialog *>(&d);
             if (!e)
                 return true;
             gesehen = true;
-            e->setzeVersion(version);
-            pruefe(e->befundListe()->count() > 0, QStringLiteral("ESV %1: Befunde angezeigt (%2)").arg(name).arg(e->befunde().size()));
+            pruefe(e->befundListe()->count() > 0, QStringLiteral("ESV: Befunde angezeigt (%1)").arg(e->befunde().size()));
             if (e->hatFehler()) {
                 pruefe(!e->speichere(QDir(esvOrdner).filePath(QStringLiteral("gesperrt.json"))),
-                       QStringLiteral("ESV %1: bei Fehlern ohne „trotzdem“ gesperrt").arg(name));
+                       QStringLiteral("ESV: bei Fehlern ohne „trotzdem“ gesperrt"));
                 e->setzeTrotzdem(true);
             }
             exportErsatz().dateiwahl = [&](const QString &vorschlag) {
@@ -2240,26 +2237,20 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
             };
             const bool ok = e->speichere();
             pruefe(ok && QFileInfo(e->gespeichert()).fileName().startsWith(QStringLiteral("ergebnis-")),
-                   QStringLiteral("ESV %1: gespeichert als %2").arg(name, QFileInfo(e->gespeichert()).fileName()));
+                   QStringLiteral("ESV: gespeichert als %1").arg(QFileInfo(e->gespeichert()).fileName()));
             QFile datei(e->gespeichert());
-            pruefe(datei.open(QIODevice::ReadOnly), QStringLiteral("ESV %1: Datei lesbar").arg(name));
+            pruefe(datei.open(QIODevice::ReadOnly), QStringLiteral("ESV: Datei lesbar"));
             const QByteArray bytes = datei.readAll();
             QJsonParseError fehler;
             QJsonDocument::fromJson(bytes, &fehler);
-            pruefe(fehler.error == QJsonParseError::NoError && !bytes.isEmpty(), QStringLiteral("ESV %1: JSON parst").arg(name));
-            esv::Optionen o;
-            o.version = version;
-            const esv::Ergebnisdatei soll = esv::erzeugeErgebnis(f.veranstaltung(), 0, o);
-            pruefe(bytes == soll.daten, QStringLiteral("ESV %1: Bytes unverändert gespeichert").arg(name));
-            if (alt && soll.endergebnis)
-                pruefe(e->pruefsumme() == soll.pruefsumme && !e->pruefsumme().isEmpty(),
-                       QStringLiteral("ESV 1.6.2: Prüfsumme %1 angezeigt").arg(e->pruefsumme()));
-            if (alt)
-                foto(*e, QStringLiteral("oberflaeche-esv.png"));
+            pruefe(fehler.error == QJsonParseError::NoError && !bytes.isEmpty(), QStringLiteral("ESV: JSON parst"));
+            const esv::Ergebnisdatei soll = esv::erzeugeErgebnis(f.veranstaltung(), 0);
+            pruefe(bytes == soll.daten, QStringLiteral("ESV: Bytes unverändert gespeichert"));
+            foto(*e, QStringLiteral("oberflaeche-esv.png"));
             return true;
         };
         f.oeffneEsvDatei(0, false);
-        pruefe(gesehen, QStringLiteral("ESV %1: Dialog geöffnet").arg(name));
+        pruefe(gesehen, QStringLiteral("ESV: Dialog geöffnet"));
     }
     esvNetzTest(f.veranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
 

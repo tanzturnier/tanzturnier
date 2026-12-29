@@ -9,11 +9,33 @@ add_library(esv STATIC
 target_include_directories(esv PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(esv PUBLIC abgleich kern Qt6::Core)
 
-# ESV-Schnittstelle im Netz: lesen und senden, Fassungen 1.6.2 und 2.0.0-wip
+# ESV-Schnittstelle im Netz: lesen und senden, Fassung 2.0
 # (docs/schnittstelle-esv.md Abschnitt 9). Nur Qt Network, keine Oberfläche;
-# Zugangsdaten und Kennschlüssel reicht die App herein.
-add_library(esvnetz STATIC esvtypen.h esvjson.h esvjson.cpp esvclient.h esvclient.cpp esvimport.h esvimport.cpp zweimport.h zweimport.cpp esvbestand.h esvbestand.cpp)
+# Zugangsdaten reicht die App herein.
+# Der Kennschlüssel des Programms kommt beim Bau aus TANZTURNIER_ESV_TOKEN (Umgebung oder .env).
+# Ohne ihn baut alles, er wird dann im Zugangsdialog eingetragen.
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/Baugeheimnis.cmake")
+tz_lies_baugeheimnis(TANZTURNIER_ESV_TOKEN _tz_token _tz_herkunft)
+string(REGEX REPLACE "^Token=" "" _tz_token "${_tz_token}") # versehentlich mit aus dem Kopf kopiert
+if(_tz_token)
+    if(NOT _tz_token MATCHES "^[A-Za-z0-9._~+/=:@!$%&*(){}|<>^,?#-]+$")
+        # Den Wert nicht ausgeben: er ist geheim.
+        message(FATAL_ERROR "TANZTURNIER_ESV_TOKEN (${_tz_herkunft}): enthält Zeichen, die in einem Kennschlüssel nicht vorkommen dürfen.")
+    endif()
+    string(LENGTH "${_tz_token}" _tz_laenge)
+    string(HEX "${_tz_token}" _tz_hex)
+    message(STATUS "ESV: Kennschlüssel eingebaut (aus ${_tz_herkunft}, ${_tz_laenge} Zeichen)")
+else()
+    set(_tz_laenge 0)
+    set(_tz_hex "")
+    message(STATUS "ESV: kein Kennschlüssel (TANZTURNIER_ESV_TOKEN) – er wird im Programm eingetragen")
+endif()
+tz_verdecke_hex("${_tz_hex}" _tz_bytes)
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/esvtoken.inc" @ONLY CONTENT
+     "// Von src/esv/CMakeLists.txt erzeugt. Nicht weitergeben.\nstatic const unsigned char kToken[] = {${_tz_bytes}0};\nstatic constexpr int kTokenLaenge = ${_tz_laenge};\n")
+add_library(esvnetz STATIC esvtypen.h esvjson.h esvjson.cpp esvclient.h esvclient.cpp esvtoken.h esvtoken.cpp esvimport.h esvimport.cpp zweimport.h zweimport.cpp esvbestand.h esvbestand.cpp)
 target_include_directories(esvnetz PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_include_directories(esvnetz PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(esvnetz PUBLIC esv kern Qt6::Core Qt6::Network)
 
 if(BUILD_TESTING)

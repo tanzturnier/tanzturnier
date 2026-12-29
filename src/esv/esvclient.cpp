@@ -62,9 +62,9 @@ QUrl esvBasis(const QString &eingabe, QString *grund)
     return u;
 }
 
-QByteArray esvMedientyp(esv::Version version, const QByteArray &name)
+QByteArray esvMedientyp(const QByteArray &name)
 {
-    return version == esv::Version::V2_0_0 ? "application/vnd.tanzsport.esv.v1." + name + ".l2+json" : QByteArray("application/json");
+    return "application/vnd.tanzsport.esv.v1." + name + ".l2+json";
 }
 
 QByteArray esvUserAgent(const QString &programm, const QString &programmversion, const QString &token)
@@ -115,14 +115,6 @@ bool EsvClient::setzeBasis(const QUrl &basis)
     abbrechen();
     m_basis = u;
     return true;
-}
-
-void EsvClient::setzeVersion(esv::Version version)
-{
-    if (version == m_version)
-        return;
-    abbrechen();
-    m_version = version;
 }
 
 void EsvClient::setzeKennung(const QString &kennung)
@@ -188,8 +180,6 @@ void EsvClient::weiter()
     r.setRawHeader("X-Token", kopfwert(m_zugang.token));
     if (!auftrag.annehmen.isEmpty())
         r.setRawHeader("Accept", auftrag.annehmen);
-    for (const auto &[name, wert] : auftrag.koepfe)
-        r.setRawHeader(name, wert);
     r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     r.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
@@ -287,8 +277,7 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     case 405:
         return f(Art::ZuFrueh, tr("Die ESV nimmt das Ergebnis erst ab Turnierbeginn an."));
     case 406:
-        return f(Art::Medientyp, tr("Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter Zugangsdaten DTV/WDSF die andere "
-                                    "Fassung wählen."));
+        return f(Art::Medientyp, tr("Die ESV unterstützt die Fassung 2.0 der Schnittstelle hier nicht (406)."));
     case 409:
         return f(Art::Konflikt, antwort.fehler.isEmpty() ? tr("Die Aufstellung passt nicht zur vorliegenden Startkarte (409).") : antwort.fehler.left(300));
     case 415:
@@ -341,13 +330,12 @@ void EsvClient::hole(const QString &pfad, const QByteArray &name, Fertig fertig)
 {
     Auftrag a;
     a.pfad = pfad;
-    a.annehmen = esvMedientyp(m_version, name);
+    a.annehmen = esvMedientyp(name);
     a.fertig = std::move(fertig);
     stelle(std::move(a));
 }
 
-void EsvClient::sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf,
-                      QList<std::pair<QByteArray, QByteArray>> koepfe, EsvRueckruf<EsvAntwort> antwort)
+void EsvClient::sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf, EsvRueckruf<EsvAntwort> antwort)
 {
     Auftrag a;
     a.pfad = pfad;
@@ -355,7 +343,6 @@ void EsvClient::sende(const QString &pfad, const QByteArray &inhaltstyp, const Q
     a.annehmen = "application/json"; // das Antwortobjekt hat keinen eigenen Medientyp
     a.inhaltstyp = inhaltstyp;
     a.rumpf = rumpf;
-    a.koepfe = std::move(koepfe);
     a.fertig = [antwort = std::move(antwort)](const Roh &r) {
         EsvErgebnis<EsvAntwort> e;
         e.fehler = r.fehler;
@@ -447,7 +434,7 @@ void EsvClient::ranglisten(const QStringList &ids, const QDate &stichtag, EsvRue
 void EsvClient::funktionaer(const QString &personenId, int jahr, EsvRueckruf<EsvLizenztraeger> antwort)
 {
     QString pfad = QStringLiteral("/funktionaer/") + abschnitt(personenId);
-    if (m_version == esv::Version::V2_0_0 && jahr > 0)
+    if (jahr > 0)
         pfad += QStringLiteral("/%1").arg(jahr);
     hole(pfad, "funktionaer", lesend<EsvLizenztraeger>(std::move(antwort), liesEsvFunktionaer));
 }
@@ -455,7 +442,7 @@ void EsvClient::funktionaer(const QString &personenId, int jahr, EsvRueckruf<Esv
 void EsvClient::funktionaere(int jahr, EsvRueckruf<QList<EsvLizenztraeger>> antwort)
 {
     QString pfad = QStringLiteral("/funktionaere");
-    if (m_version == esv::Version::V2_0_0 && jahr > 0)
+    if (jahr > 0)
         pfad += QStringLiteral("/%1").arg(jahr);
     hole(pfad, "funktionaere", lesend<QList<EsvLizenztraeger>>(std::move(antwort), liesEsvFunktionaere));
 }
@@ -466,18 +453,14 @@ void EsvClient::aufstiegstabellen(const QString &wettbewerbsart, int jahr, EsvRu
          lesend<QList<EsvAufstiegstabellen>>(std::move(antwort), liesEsvAufstiegstabellen));
 }
 
-void EsvClient::sendeErgebnis(int turnierId, const QByteArray &daten, const QString &pruefsumme, EsvRueckruf<EsvAntwort> antwort)
+void EsvClient::sendeErgebnis(int turnierId, const QByteArray &daten, EsvRueckruf<EsvAntwort> antwort)
 {
-    QList<std::pair<QByteArray, QByteArray>> koepfe;
-    // Nur 1.6.2: Die Prüfsumme meldet das Endergebnis. 2.0.0 führt dafür das Feld `endergebnis`.
-    if (m_version == esv::Version::V1_6_2 && !pruefsumme.trimmed().isEmpty())
-        koepfe.append({"X-DTV-Pruefsumme", kopfwert(pruefsumme)});
-    sende(QStringLiteral("/ergebnis/%1").arg(turnierId), esvMedientyp(m_version, "ergebnis"), daten, std::move(koepfe), std::move(antwort));
+    sende(QStringLiteral("/ergebnis/%1").arg(turnierId), esvMedientyp("ergebnis"), daten, std::move(antwort));
 }
 
 void EsvClient::sendeAusfall(int turnierId, const QByteArray &daten, EsvRueckruf<EsvAntwort> antwort)
 {
-    sende(QStringLiteral("/ausgefallen/%1").arg(turnierId), esvMedientyp(m_version, "turnierausfall"), daten, {}, std::move(antwort));
+    sende(QStringLiteral("/ausgefallen/%1").arg(turnierId), esvMedientyp("turnierausfall"), daten, std::move(antwort));
 }
 
 void EsvClient::sendeWrZettelPdf(int turnierId, const QList<EsvPdf> &dateien, EsvRueckruf<EsvAntwort> antwort)
@@ -494,13 +477,12 @@ void EsvClient::sendeWrZettelPdf(int turnierId, const QList<EsvPdf> &dateien, Es
                  + "\"\r\nContent-Type: application/pdf\r\n\r\n" + d.inhalt + "\r\n";
     }
     rumpf += "--" + grenze + "--\r\n";
-    sende(QStringLiteral("/wrzettelpdf/%1").arg(turnierId), "multipart/form-data; boundary=" + grenze, rumpf, {}, std::move(antwort));
+    sende(QStringLiteral("/wrzettelpdf/%1").arg(turnierId), "multipart/form-data; boundary=" + grenze, rumpf, std::move(antwort));
 }
 
 void EsvClient::sendeWrZettelDigital(int turnierId, const QString &runde, const QByteArray &daten, EsvRueckruf<EsvAntwort> antwort)
 {
-    sende(QStringLiteral("/wrzetteldigi/%1/%2").arg(turnierId).arg(abschnitt(runde)), esvMedientyp(m_version, "wrzettel"), daten, {},
-          std::move(antwort));
+    sende(QStringLiteral("/wrzetteldigi/%1/%2").arg(turnierId).arg(abschnitt(runde)), esvMedientyp("wrzettel"), daten, std::move(antwort));
 }
 
 } // namespace tz

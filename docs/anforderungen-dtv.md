@@ -36,7 +36,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.4.1 | Lizenzträger nach ID suchen; Suche vom Namen zur ID ist verboten | erfüllt | Turnier → „ESV: Lizenzträger suchen …“ und beim Eintragen der DTV-ID, auch ohne Netz. Nur mit vollständiger DE-Nummer; keine Suche nach Namen, keine Liste, kein Export | `tst_esvclient::bestandDerLizenztraeger`, Selbsttest „ESV-Lizenzträger: verschlüsselt abgelegt“ |
 | 1.4.2 | TL, BS, Chairperson auf Turnierleiterlizenz prüfen und deutlich warnen | erfüllt | `warneLeitungslizenz` bei jeder Wahl von TL, BS und Chairperson. Annahme: JMC-Turniere verlangen `TL-JMC`, alle anderen `TL` | Selbsttest „ESV-Lizenzen: Warnung bei Turnierleiter, Beisitzer und Chairperson“ |
 | 1.5 | Aufstiegstabelle laden | fehlt | Nur im Client; siehe „TSO 2027“ | – |
-| 1.6 | Endergebnis hochladen, Antwort anzeigen, Kennzeichen `endergebnis`, Tänze in Turnierreihenfolge | erfüllt | `ergebnis.cpp`, ESV-Dialog; Formation Standard/Latein und JMC seit 2026-12-28, mit A- und B-Finale und Stichrunden (`schnittstelle-esv.md` 8.12) | `tst_esv::vollstaendigesTurnierGegenSchema`, `tst_esv::inhaltDesErgebnisses`, `tst_esvclient::ergebnisNeu`, `tst_esvclient::ergebnisAlt`, `tst_esv::formationMitZweiFinals`, `tst_esv::formationMitStichrunde` |
+| 1.6 | Endergebnis hochladen, Antwort anzeigen, Kennzeichen `endergebnis`, Tänze in Turnierreihenfolge | erfüllt | `ergebnis.cpp`, ESV-Dialog; Formation Standard/Latein und JMC seit 2026-12-28, mit A- und B-Finale und Stichrunden (`schnittstelle-esv.md` 8.12) | `tst_esv::vollstaendigesTurnierGegenSchema`, `tst_esv::inhaltDesErgebnisses`, `tst_esvclient::ergebnis`, `tst_esv::formationMitZweiFinals`, `tst_esv::formationMitStichrunde` |
 | 1.7.1 | Zwischenergebnis: Antwort anzeigen, `endergebnis` nicht wahr | erfüllt | ESV-Dialog | `tst_esv::vollstaendigesTurnierGegenSchema`, `tst_esv::vorTurnierendeOhneTabellen` |
 | 1.7.2 | Kein Upload vor Hoffnungslauf bzw. B-Finale | erfüllt | `esv::uploadSperre`: gesperrt, solange die Besten einer Runde in keiner Folgerunde stehen. Bewusst ausgelegt: Redance ist seit 2026 entfallen, ein B-Finale legt das Programm nicht selbst an | Selbsttest „ESV senden: gesperrt vor Hoffnungslauf oder B-Finale“ |
 | 1.8 | Ausgefallene Turniere melden, beim Gesamtexport automatisch, tageweise gesammelt | erfüllt | Turnier → „ESV: Ausgefallene Turniere melden …“ sendet alle offenen Ausfälle nach Tagen; nach einem Endergebnis fragt das Programm nach offenen Ausfällen desselben Tages | `tst_esv::ausfallmeldung`, `tst_esvclient::weitereUploads`, Selbsttest „ESV: ausgefallene Turniere gesammelt gemeldet“ |
@@ -101,7 +101,7 @@ Unabhängig von der Aufstiegsfrage:
 
 1. Welche Fassung der Zertifizierungsanforderungen gilt, und ist 2.0.0 je beschlossen worden?
 2. Entfallen mit der TSO 2027 Aufstiegsberechnung, Aufstiegstabelle und Laufzettel?
-3. Läuft die Neuzertifizierung über Schnittstelle 1.6.2 oder 2.0.0?
+3. (erledigt 2026-12-29) Schnittstelle: nur noch 2.0, 1.6.2 ist bei der ESV abgeschaltet.
 4. Wie laufen Antrag und Prüfung ab, mit welchen Kosten, welcher Dauer und Gültigkeit?
-5. Wie kommt man zu Testsystem und Kennschlüssel?
+5. (teilweise erledigt 2026-12-29) Der Kennschlüssel liegt vor. Gilt er auch für das Testsystem, und darf er im Paket mitgeliefert werden?
 6. Gibt es die Beispiel-Layouts für Laufzettel und WR-Zettel?

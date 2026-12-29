@@ -120,9 +120,7 @@ void EsvAusfallDialog::naechstes()
     if (it == m_v.turniere.end())
         return naechstes();
     const int index = static_cast<int>(it - m_v.turniere.begin());
-    esv::Optionen o;
-    o.version = esvFassung();
-    const esv::Ergebnisdatei d = esv::erzeugeAusfallmeldung(m_v, index, o);
+    const esv::Ergebnisdatei d = esv::erzeugeAusfallmeldung(m_v, index);
     const QString name = anzeigeTitel(*it, index);
     if (!d.turnierId) {
         m_fehler << tr("%1: Turniernummer der ESV fehlt.").arg(name);

@@ -72,7 +72,7 @@ public:
     struct Umfang {
         bool rueckfrage = false; // Der Schlüsselspeicher darf nachfragen
         bool frisch = false;     // Gesamtliste neu laden, auch wenn der Bestand noch gilt
-        QSet<QString> nameFehlt; // DTV-IDs, zu denen hier kein Name steht: nennt die Liste keinen (1.6.2), wird einzeln gefragt
+        QSet<QString> nameFehlt; // DTV-IDs, zu denen hier kein Name steht: nennt die Liste keinen, wird einzeln gefragt
     };
     // Dasselbe für mehrere, je DTV-ID eine Antwort. Ab zwei Personen gilt die Gesamtliste der Lizenzträger: Fehlt sie im Bestand,
     // wird sie einmal geladen und sieben Tage behalten. Einzeln gefragt wird nur, wen sie nicht führt.

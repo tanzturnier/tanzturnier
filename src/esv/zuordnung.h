@@ -1,6 +1,6 @@
 // Zuordnung unserer Begriffe zu den Schlüsseln der ESV – an EINER Stelle.
 //
-// Schlüssel laut Schlüsselverzeichnis der Doku (1.6.2 und 2.0.0-wip, Anhang)
+// Schlüssel laut Schlüsselverzeichnis der Doku (2.0.0-wip, Anhang)
 // und laut common.json des Schemas (Enums `tanz`, `startgruppe`, `startklasse`,
 // `wettbewerbsart`, `ltv-schluessel`, `rundentyp`, `wertungstyp`,
 // `ergebnis-teilnahmetyp`, `ergebnis-meldungstyp`, `ergebnis-verwarnung-

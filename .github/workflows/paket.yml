@@ -102,10 +102,12 @@ jobs:
           NOTAR_KEY_ID: ${{ secrets.DIGI_ASC_KEY_ID }}
           NOTAR_ISSUER_ID: ${{ secrets.DIGI_ASC_ISSUER_ID }}
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          TANZTURNIER_ESV_TOKEN: ${{ secrets.TANZTURNIER_ESV_TOKEN }}
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/build/ccache
         run: |
           [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
+          [ -n "$TANZTURNIER_ESV_TOKEN" ] || echo "::warning::Secret TANZTURNIER_ESV_TOKEN fehlt: Der Kennschlüssel der ESV muss im Programm eingetragen werden"
           if [ -n "${TANZTURNIER_SIGNATUR:-}" ]; then
             export NOTAR_P8="$RUNNER_TEMP/notar.p8"
             trap 'rm -f "$NOTAR_P8"' EXIT
@@ -170,9 +172,11 @@ jobs:
       - name: Pakete
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          TANZTURNIER_ESV_TOKEN: ${{ secrets.TANZTURNIER_ESV_TOKEN }}
           JOBS: "4"
         run: |
           [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
+          [ -n "$TANZTURNIER_ESV_TOKEN" ] || echo "::warning::Secret TANZTURNIER_ESV_TOKEN fehlt: Der Kennschlüssel der ESV muss im Programm eingetragen werden"
           mkdir -p build/plattform-linux build/ccache && chmod -R a+rwX build/plattform-linux build/ccache
           paket/linux/pruefen.sh paket amd64
       - name: "Installieren und starten in frischen Systemen"
@@ -268,9 +272,11 @@ jobs:
         shell: pwsh
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
+          TANZTURNIER_ESV_TOKEN: ${{ secrets.TANZTURNIER_ESV_TOKEN }}
           OPENSSL_ROOT_DIR: C:\vcpkg\installed\x64-windows # dieselbe Fassung, die libcurl mitbringt
         run: |
           if (-not $env:TANZTURNIER_LIZENZ_GEHEIMNIS) { throw 'Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt' }
+          if (-not $env:TANZTURNIER_ESV_TOKEN) { '::warning::Secret TANZTURNIER_ESV_TOKEN fehlt: Der Kennschluessel der ESV muss im Programm eingetragen werden' }
           if (-not (Test-Path C:\vcpkg\installed\x64-windows\include\curl\curl.h)) { throw 'libcurl fehlt, das Paket koennte nicht hochladen' }
           ./paket/windows/bauen.ps1 -QtRoot $env:QT_ROOT_DIR -OhneTests -CurlRoot C:\vcpkg\installed\x64-windows
       - name: "Installieren und starten, ohne Qt im Suchpfad"

@@ -1119,10 +1119,6 @@ Chairperson’s password:</translation>
         <translation>%1: The starting order of the dance-off is not recorded in the program, sent as null.</translation>
     </message>
     <message>
-        <source>Stichrunde(n) nicht übertragen: Die ESV nimmt sie erst mit Schnittstelle 2.0.0 an.</source>
-        <translation>Dance-off(s) not sent: The ESV accepts them only from interface 2.0.0 on.</translation>
-    </message>
-    <message>
         <source>Startnummer %1: Platz %2 nach den Wertungen der unteren Wertungsrichter; die Endrundentabelle zeigt den geteilten Platz davor.</source>
         <translation>Start number %1: place %2 after the marks of the lower adjudicators; the table of the final shows the tied place before that.</translation>
     </message>
@@ -14985,12 +14981,12 @@ It is created from all entered and present couples in the start list.</translati
         <translation>The ESV refuses the login: user name, password or software token is wrong (%1).</translation>
     </message>
     <message>
-        <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter Zugangsdaten DTV/WDSF die andere Fassung wählen.</source>
-        <translation>The ESV does not support this version of the interface here (406). Choose the other version under DTV/WDSF credentials.</translation>
-    </message>
-    <message>
         <source>Die Aufstellung passt nicht zur vorliegenden Startkarte (409).</source>
         <translation>The line-up does not match the start card at hand (409).</translation>
+    </message>
+    <message>
+        <source>Die ESV unterstützt die Fassung 2.0 der Schnittstelle hier nicht (406).</source>
+        <translation>The ESV does not support version 2.0 of the interface here (406).</translation>
     </message>
 </context>
 <context>
@@ -15032,36 +15028,8 @@ It is created from all entered and present couples in the start list.</translati
         <translation>Edit competition data …</translation>
     </message>
     <message>
-        <source>Erweitert</source>
-        <translation>Advanced</translation>
-    </message>
-    <message>
-        <source>2.0.0-wip (aktuell)</source>
-        <translation>2.0.0-wip (current)</translation>
-    </message>
-    <message>
-        <source>1.6.2</source>
-        <translation>1.6.2</translation>
-    </message>
-    <message>
-        <source>Nur ändern, wenn die ESV ausdrücklich die ältere Schnittstelle verlangt.</source>
-        <translation>Only change this if the ESV explicitly asks for the older interface.</translation>
-    </message>
-    <message>
-        <source>Version der Schnittstelle</source>
-        <translation>Interface version</translation>
-    </message>
-    <message>
         <source>Trotzdem speichern (die Datei würde so voraussichtlich nicht angenommen)</source>
         <translation>Save anyway (the file would probably not be accepted like this)</translation>
-    </message>
-    <message>
-        <source>Prüfsumme (X-DTV-Pruefsumme)</source>
-        <translation>Checksum (X-DTV-Pruefsumme)</translation>
-    </message>
-    <message>
-        <source>Kopieren</source>
-        <translation>Copy</translation>
     </message>
     <message>
         <source>Datei speichern …</source>
@@ -15158,22 +15126,6 @@ Click to show the names.</translation>
         <translation>Cannot send: %1</translation>
     </message>
     <message>
-        <source>Ausfallmeldung für ESV-Turnier %1 an %2 senden (Fassung %3)?</source>
-        <translation>Send cancellation notice for ESV competition %1 to %2 (version %3)?</translation>
-    </message>
-    <message>
-        <source>Endergebnis für ESV-Turnier %1 an %2 senden (Fassung %3)?
-
-Ein angenommenes Endergebnis schließt die ESV ab; ein späteres Hochladen weist sie zurück.</source>
-        <translation>Send final result for ESV competition %1 to %2 (version %3)?
-
-The ESV closes an accepted final result; it rejects a later upload.</translation>
-    </message>
-    <message>
-        <source>Zwischenstand für ESV-Turnier %1 an %2 senden (Fassung %3)?</source>
-        <translation>Send interim result for ESV competition %1 to %2 (version %3)?</translation>
-    </message>
-    <message>
         <source>Die Prüfung meldet Fehler; die ESV nimmt die Daten so voraussichtlich nicht an.</source>
         <translation>The check reports errors; the ESV will probably not accept the data as it is.</translation>
     </message>
@@ -15249,6 +15201,22 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <source>Senden nicht möglich: Das Turnier ist von Hand angelegt. Die ESV nimmt nur Ergebnisse von Turnieren an, die aus der ESV übernommen wurden (Veranstaltungsauswahl, „Aus der ESV …“).</source>
         <translation>Cannot send: the competition was created by hand. The ESV only accepts results of competitions taken over from the ESV (event selection, “From the ESV …”).</translation>
     </message>
+    <message>
+        <source>Ausfallmeldung für ESV-Turnier %1 an %2 senden?</source>
+        <translation>Send cancellation notice for ESV competition %1 to %2?</translation>
+    </message>
+    <message>
+        <source>Endergebnis für ESV-Turnier %1 an %2 senden?
+
+Ein angenommenes Endergebnis schließt die ESV ab; ein späteres Hochladen weist sie zurück.</source>
+        <translation>Send final result for ESV competition %1 to %2?
+
+The ESV closes an accepted final result; it rejects a later upload.</translation>
+    </message>
+    <message>
+        <source>Zwischenstand für ESV-Turnier %1 an %2 senden?</source>
+        <translation>Send interim result for ESV competition %1 to %2?</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvLizenzDialog</name>
@@ -15323,10 +15291,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Abruf beendet.</source>
         <translation>Lookup finished.</translation>
-    </message>
-    <message>
-        <source>Die Fassung 1.6.2 kennt kein Jahr in der Abfrage und liefert die Lizenzen des laufenden Jahres.</source>
-        <translation>Version 1.6.2 has no year in the request and returns the licences of the current year.</translation>
     </message>
     <message numerus="yes">
         <source>%n Person(en) aus der ESV aktualisiert.</source>
@@ -15408,8 +15372,8 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>As of %1 at the ESV. The list of licence holders stays on this computer for seven days; “Fetch again” reloads it.</translation>
     </message>
     <message>
-        <source>Die Liste nennt in dieser Fassung keine Namen; sie sind nicht verglichen.</source>
-        <translation>In this version the list contains no names; they have not been compared.</translation>
+        <source>Die Liste nennt keine Namen; sie sind nicht verglichen.</source>
+        <translation>The list contains no names; they have not been compared.</translation>
     </message>
 </context>
 <context>
@@ -15844,18 +15808,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>ESV credentials</translation>
     </message>
     <message>
-        <source>1.6.2 (gültig)</source>
-        <translation>1.6.2 (in force)</translation>
-    </message>
-    <message>
-        <source>2.0.0-wip (in Arbeit, mit Formationen)</source>
-        <translation>2.0.0-wip (in progress, with formations)</translation>
-    </message>
-    <message>
-        <source>2.0.0-wip nur wählen, wenn der DTV den Zugang dafür freigeschaltet hat.</source>
-        <translation>Choose 2.0.0-wip only if the DTV has enabled the access for it.</translation>
-    </message>
-    <message>
         <source>Zugangsdaten im %1 speichern</source>
         <translation>Store credentials in the %1</translation>
     </message>
@@ -15878,10 +15830,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Adresse der ESV</source>
         <translation>Address of the ESV</translation>
-    </message>
-    <message>
-        <source>Fassung der Schnittstelle</source>
-        <translation>Interface version</translation>
     </message>
     <message>
         <source>Benutzer</source>
@@ -15958,6 +15906,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → Zugangsdaten DTV/WDSF …).</source>
         <translation>The ESV credentials have not been entered completely yet (Competition → DTV/WDSF credentials …).</translation>
+    </message>
+    <message>
+        <source>Benutzer und Kennwort sind die des Vereinsportals.</source>
+        <translation>User name and password are those of the club portal.</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst Benutzer und Kennwort eintragen.</source>
+        <translation>Please enter user name and password first.</translation>
     </message>
 </context>
 <context>

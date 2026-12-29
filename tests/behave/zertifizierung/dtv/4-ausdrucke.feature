@@ -60,6 +60,6 @@ Funktionalität: DTV 4 – Ausdrucke
   @dtv-4.7 @dtv-4.8 @gegenstandslos
   Szenario: Listen und Exporte enthalten keine Aufstiegsangaben
     Das Programm rechnet keine Aufstiege, darum gibt es nichts wegzulassen.
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Dann nennt weder die Ergebnisliste noch der HTML-Export Aufstiegspunkte

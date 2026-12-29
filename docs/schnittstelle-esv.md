@@ -5,6 +5,8 @@ Die Anbindung wird nur als Schnittstelle vorgesehen und nicht gegen echte Server
 
 **Stand 2026-12-24:** Abruf und Versand über das Netz sind gebaut, für 1.6.2 und 2.0.0-wip, siehe Abschnitt 9. Gegen die echte ESV weiterhin ungeprüft.
 
+**Stand 2026-12-29:** Nur noch Fassung 2.0. Was in den Abschnitten 1 bis 8 zu 1.6.2 (Level 1, Prüfsumme) steht, ist Rechercheergebnis und nicht mehr im Programm. Der Kennschlüssel kommt beim Bauen ins Programm (9.2).
+
 **Stand 2026-12-26:** Jazz und Modern/Contemporary heißt hier durchgehend JMC, auch in den Schlüsseln (`FormationJMC`, `JMC`, `TL-JMC`). Die bisher veröffentlichten Fassungen 1.6.2 und 2.0.0-wip schreiben an diesen Stellen noch „JMD“; laut Auftraggeber stellt die nächste Fassung um. Die Schemakopie in `tests/daten/esv/schema/common.json` ist deshalb an diesen Stellen vorweggenommen. Gelesen wird beides, gesendet nur JMC.
 
 Quellen (im Folgenden mit Kürzel):
@@ -535,10 +537,8 @@ Belegt durch [D200-E] (Änderungshistorie und Text) und [S-COMMON]:
 ### 8.10 Aufruf aus der Oberfläche (eingebunden, `src/app/exportdialoge.*`)
 
 Menüpunkt „ESV-Ergebnisdatei speichern …“ im Turnierfenster:
-1. Version wählen (1.6.2 / 2.0.0-wip; Vorgabe 2.0.0-wip).
-2. `esv::pruefeErgebnis(v, turnierIndex, optionen)` aufrufen. Befunde anzeigen: Fehler rot, Hinweise grau. Bei Fehlern nur „trotzdem speichern“ anbieten.
-3. Mit `esv::erzeugeErgebnis(...)` `Ergebnisdatei::daten` unverändert schreiben (`QFile::write`), Dateiname z. B. `ergebnis-<turnierId>.json`.
-4. Bei 1.6.2 und Endergebnis die Prüfsumme anzeigen bzw. daneben speichern.
+1. `esv::pruefeErgebnis(v, turnierIndex, optionen)` aufrufen. Befunde anzeigen: Fehler rot, Hinweise grau. Bei Fehlern nur „trotzdem speichern“ anbieten.
+2. Mit `esv::erzeugeErgebnis(...)` `Ergebnisdatei::daten` unverändert schreiben (`QFile::write`), Dateiname z. B. `ergebnis-<turnierId>.json`.
 
 ### 8.11 ESV-Funktionen ↔ Endpunkte ↔ bei uns
 
@@ -589,7 +589,7 @@ Belegt in 2.0.0-wip, Abschnitt Ergebnis: „bei Formations A-Finale = FA, bei B-
 - Großes und Kleines Finale stehen als `FA` und `FB` im Ablauf, in der getanzten Folge (das Kleine zuerst). Gibt es nur ein Finale, ist es `F`. Annahme: Bei JMC gilt das auch für Endrunde und Platzierungsrunde; das Programm weist vor dem Senden darauf hin.
 - `endrundentabellen` nennt beide Finals in der Folge des Ablaufs. `skatingtabellen` ist leer, sie gilt nur für Typ P.
 - Lösen die unteren Wertungsrichter einen Gleichstand (TSO G I 19.3), zeigt die Endrundentabelle den geteilten Platz davor, Platzziffer und `platzGesamt` den endgültigen. Ein Hinweis nennt die Startnummer. Wie die ESV das erwartet, ist nicht dokumentiert.
-- Stichrunde um einen Platz: `stichrunden` mit `PSR` und dem umstrittenen Platz, `stichrundentabellen`, je Starter `stichrundenwertung` mit dem Index ab 0. Nur Schnittstelle 2.0.0; mit 1.6.2 gehen die Plätze nach der Stichrunde und ein Hinweis. `startreihenfolge` ist dort null, das Programm lost für Stichrunden keine Folge. Eine unvollständige Stichrunde sperrt das Endergebnis.
+- Stichrunde um einen Platz: `stichrunden` mit `PSR` und dem umstrittenen Platz, `stichrundentabellen`, je Starter `stichrundenwertung` mit dem Index ab 0. `startreihenfolge` ist dort null, das Programm lost für Stichrunden keine Folge. Eine unvollständige Stichrunde sperrt das Endergebnis.
 - Nicht übertragen, mit Hinweis: Stichrunde zur Meisterschaft (JMC-Regionalmeisterschaft). Bei uns ändert sie keinen Platz, das wäre RSR; die ESV nennt Regionalmeisterschaften aber als Beispiel für PSR.
 - Als Fehler gemeldet: Solo-Formation (kein Schlüssel). Absolute Wertung: 8.13.
 
@@ -606,7 +606,7 @@ Belegt: Typ `JS` für alle Fassungen einschließlich AJS, je Starter und Runde e
 
 ## 9. Netzanbindung im Programm (gebaut 2026-12-24)
 
-Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstelle. Quelle sind allein die beiden Dokuseiten (1.6.2 und 2.0.0-wip). **Gegen die echte ESV ist nichts davon erprobt:** Beim Bau gab es keinen Kennschlüssel. Geprüft ist gegen einen Nachbau (`esvattrappe`), der nur abbildet, was die Doku sagt.
+Das Programm liest und sendet selbst, seit 2026-12-29 nur noch in der Fassung 2.0. Quelle ist allein die Dokuseite (2.0.0-wip). **Gegen die echte ESV ist nichts davon erprobt:** Beim Bau gab es keinen Kennschlüssel. Geprüft ist gegen einen Nachbau (`esvattrappe`), der nur abbildet, was die Doku sagt.
 
 ### 9.1 Aufbau
 
@@ -616,7 +616,7 @@ Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstell
 - `src/esv/esvimport.*`: `EsvVeranstaltungslader` und `veranstaltungAusEsv` bauen aus Veranstaltung und Startliste eine Veranstaltung des Programms.
 - Bibliothek `esvnetz` (Qt Network); `esv` selbst bleibt ohne Netz und erzeugt weiter die Dateien.
 - `src/app/esvzugang.*`: Reiter „DTV (ESV)“ im Dialog „Zugangsdaten DTV/WDSF …“ (`src/app/zugangsdialog.*`; Menü Turnier und Knopf in der Veranstaltungsauswahl). `src/app/esvveranstaltung.*`: Auswahl → „Aus der ESV …“. Senden im ESV-Dialog (`exportdialoge.*`).
-- Zum Ausprobieren, nur mit `BUILD_TESTING`, nicht im Paket: `esv_testserver` (Nachbau auf Port 8097, Zugang `test`/`test`, Kennschlüssel `test`) und `esv_abfrage` (Abfragen und Uploads von der Kommandozeile; Zugang über `ESV_BASIS`, `ESV_BENUTZER`, `ESV_KENNWORT`, `ESV_TOKEN`, Fassung mit `--fassung 1.6.2|2.0.0`).
+- Zum Ausprobieren, nur mit `BUILD_TESTING`, nicht im Paket: `esv_testserver` (Nachbau auf Port 8097, Zugang `test`/`test`, Kennschlüssel `test`) und `esv_abfrage` (Abfragen und Uploads von der Kommandozeile; Zugang über `ESV_BASIS`, `ESV_BENUTZER`, `ESV_KENNWORT`, `ESV_TOKEN`).
 
 ### 9.2 Zugang
 
@@ -626,26 +626,23 @@ Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstell
 - Der Zugangsdialog bietet „Arbeitssystem“, „Testsystem (QA)“ und „Andere Adresse“. Ist noch nichts eingetragen, steht das Arbeitssystem als Vorschlag im Feld; gespeichert und benutzt wird eine Adresse erst nach OK. Wird mit OK nur das Token der WDSF eingetragen, bleibt der Vorschlag ungespeichert. Eingetragen wird ohne `/api/v1` (ein angehängtes wird abgeschnitten).
 - Die ESV meldet einen fehlenden oder falschen Kennschlüssel mit 403 und dem Wort „Token“ im Text, nicht nur mit 601. Der Client meldet das als abgelehnten Kennschlüssel und zeigt den Wortlaut der ESV.
 - Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: <Kennung>; Token=<Kennschlüssel>` und seit 2026-12-28 `X-Token: <Kennschlüssel>`.
-- Kennung und Kennschlüssel sind vorerst beide Felder im Zugangsdialog, nichts davon ist im Programm fest hinterlegt. Die Kennung („Name/Version“) hat die Vorgabe `Tanzturnier/<Programmversion>` und steht in den Einstellungen (`esvNetz/userAgent`), der Kennschlüssel im Geheimspeicher. Der Dialog zeigt den Kopf so, wie er hinausgeht, mit verdecktem Kennschlüssel. Für `esv_abfrage`: `ESV_USERAGENT`.
-- Benutzer, Kennwort und Kennschlüssel liegen nur im Geheimspeicher (`upload/zugangsdaten.h`, Konto `esv-api|zugang`). Adresse und Fassung stehen in den Einstellungen (`esvNetz/adresse`, `esvNetz/fassung`).
+- Eingebauter Kennschlüssel (seit 2026-12-29): Ist beim Bauen `TANZTURNIER_ESV_TOKEN` gesetzt (`bauen.md`), steckt er im Programm. Er gilt für Arbeits- und Testsystem und geht einem früher eingetragenen vor. Die Felder für Kennung und Kennschlüssel und die Zeile mit dem Kopf sind dann ausgeblendet, gesendet wird die Vorgabe der Kennung. Einzutragen bleiben Benutzer und Kennwort des Vereinsportals. Gespeichert oder angezeigt wird er nirgends; aus einem Paket auslesen lässt er sich trotzdem (ADR-26).
+- Ohne eingebauten Kennschlüssel (selbst gebaut) sind Kennung und Kennschlüssel Felder im Zugangsdialog. Die Kennung („Name/Version“) hat die Vorgabe `Tanzturnier/<Programmversion>` und steht in den Einstellungen (`esvNetz/userAgent`), der Kennschlüssel im Geheimspeicher. Der Dialog zeigt den Kopf so, wie er hinausgeht, mit verdecktem Kennschlüssel. Für `esv_abfrage`: `ESV_USERAGENT`.
+- Benutzer, Kennwort und Kennschlüssel liegen nur im Geheimspeicher (`upload/zugangsdaten.h`, Konto `esv-api|zugang`). Die Adresse steht in den Einstellungen (`esvNetz/adresse`).
 - Nur https; http nur zu diesem Rechner (Tests). Weiterleitungen werden nicht befolgt. Ohne vollständigen Zugang geht keine Anfrage hinaus. Kennwort und Kennschlüssel stehen in keiner Meldung.
 - „Verbindung prüfen“ ruft die Veranstaltungsliste ab.
-- Der Kennschlüssel ist als Eingabe umgesetzt. Ob der DTV ihn je Programm oder je Installation vergibt und ob er im Paket mitgeliefert werden darf, ist offen.
+- Offen, Frage an die ESV: Darf der Kennschlüssel im Paket mitgeliefert werden, wie wird er bei Missbrauch getauscht, und gilt derselbe für das Testsystem?
 
-### 9.3 Die beiden Fassungen
+### 9.3 Fassung 2.0
 
-| | 1.6.2 (`esv::Version::V1_6_2`) | 2.0.0-wip (`esv::Version::V2_0_0`) |
-|---|---|---|
-| Pfade | `/api/v1/…` | dieselben |
-| `Accept` beim Lesen | `application/json` | `application/vnd.tanzsport.esv.v1.<name>.l2+json` |
-| `Content-Type` beim Senden | `application/json` | derselbe Level-2-Typ (`ergebnis`, `turnierausfall`, `wrzettel`) |
-| Endergebnis | Kopf `X-DTV-Pruefsumme` (erste 6 Hex-Stellen des SHA-1 der Bytes) | Feld `endergebnis` im Rumpf, kein Kopf |
-| Funktionäre | `/funktionaer/{id}`, `/funktionaere` | zusätzlich `/{jahr}` |
-| Formationen | nicht enthalten | enthalten |
-| Gesamtstartliste | ohne Namen | mit Namen |
-| neue Codes | – | 405, 406, 415 |
+Seit 2026-12-29 kennt das Programm nur noch die Fassung 2.0 (Level 2); 1.6.2 nimmt die ESV nach Auskunft des Auftraggebers nicht mehr an. Eine Wahl gibt es weder im Zugangsdialog noch im ESV-Dialog.
 
-Vorgabe im Zugangsdialog ist 1.6.2, die gültige Fassung. Der ESV-Dialog übernimmt die Fassung des Zugangs, sobald eine Adresse eingetragen ist; die Datei und die Köpfe folgen immer derselben Wahl.
+- Pfade: `/api/v1/…`, die Fassung steckt nur im Medientyp.
+- `Accept` beim Lesen: `application/vnd.tanzsport.esv.v1.<name>.l2+json`.
+- `Content-Type` beim Senden: derselbe Typ (`ergebnis`, `turnierausfall`, `wrzettel`).
+- Endergebnis: Feld `endergebnis` im Rumpf, der Kopf `X-DTV-Pruefsumme` ist entfallen.
+- Funktionäre: `/funktionaer/{id}/{jahr}`, `/funktionaere/{jahr}`.
+- Antwortet die ESV mit 406, meldet das Programm, dass sie die Fassung 2.0 an dieser Stelle nicht unterstützt.
 
 ### 9.4 Aufrufe
 
@@ -758,7 +755,7 @@ Nicht gegen die echte ESV erprobt, nur gegen den Nachbau (`esvattrappe`).
 
 ### 9.6 Senden
 
-Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Er verlangt eine Programmlizenz mit dem Modul DTV für den Tag des Turniers (`lizenzschluessel.md`); ohne sie bleibt nur das Speichern der Datei. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID, Adresse und Fassung; beim Endergebnis mit dem Hinweis, dass die ESV den Datensatz danach schließt (Code 602 bei erneutem Hochladen). Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus, sagt die Meldung, dass offen ist, ob die Daten ankamen.
+Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Er verlangt eine Programmlizenz mit dem Modul DTV für den Tag des Turniers (`lizenzschluessel.md`); ohne sie bleibt nur das Speichern der Datei. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID und Adresse; beim Endergebnis mit dem Hinweis, dass die ESV den Datensatz danach schließt (Code 602 bei erneutem Hochladen). Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus, sagt die Meldung, dass offen ist, ob die Daten ankamen.
 
 ### 9.8 Lizenzen und Stammdaten der Wertungsrichter und der Turnierleitung
 
@@ -767,7 +764,7 @@ Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV send
 - Knopf „Lizenzen und Stammdaten aus der ESV …“ auf beiden Seiten (`src/app/esvlizenzen.*`): jede Person mit DTV-ID wird in der Gesamtliste der Lizenzträger gesucht (nächster Punkt), gezeigt werden Name, Verein und Lizenzen laut ESV. Personen ohne Lizenz und der ESV unbekannte IDs sind hervorgehoben. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID in die Veranstaltung; was die ESV nicht nennt, bleibt stehen.
 - Gesamtliste statt Einzelabfragen (2026-12-26): Ab zwei Personen gilt `GET /funktionaere` (`EsvIdPruefer::pruefeAlle`), ein Abruf für alle. Die Liste bleibt sieben Tage im verschlüsselten Bestand (`esv/esvbestand.*`), in dieser Zeit wird sie nicht neu geladen, auch nicht beim nächsten Import; „Erneut abrufen“ im Dialog lädt sie neu. Einzeln mit `GET /funktionaer/{id}` gefragt wird nur, wen die Liste nicht führt. Gibt die ESV die Liste nicht heraus, fragt das Programm wie früher einzeln.
   - Schon gespeicherte Starterlisten für Nachmeldungen bleiben beim Neuladen erhalten und behalten ihre eigene Frist; danach richtet sich, wann die Datei gelöscht wird. Der Tag des Abrufs an der Person ist der, an dem die Liste geladen wurde.
-  - Fassung 1.6.2: Die Liste gilt für das laufende Jahr, nicht für das der Veranstaltung, und nennt laut Doku keine Namen. Der Name wird dann nicht verglichen, die Stammdaten bleiben änderbar; wer hier noch keinen Namen hat, wird einzeln gefragt.
+  - Nennt die Liste keine Namen, wird der Name nicht verglichen, und die Stammdaten bleiben änderbar; wer hier noch keinen Namen hat, wird einzeln gefragt.
 - Von selbst: Wird auf einer der beiden Seiten eine DTV-ID eingetragen oder geändert und das Feld verlassen, fragt das Programm die ESV zu dieser einen Person ab (`EsvIdPruefer`), sofern Adresse und Zugangsdaten hinterlegt sind. Die Lizenzen stehen danach unter der Tabelle und als Hinweis am Feld, eine fehlende Lizenz oder unbekannte ID in Rot. Name, Verein, LTV, Nation und WDSF-ID kommen dabei aus der ESV und sind außer der WDSF-ID danach gesperrt (seit 2026-12-26); mit einer anderen DTV-ID sind die Felder wieder frei. Ohne Zugang geschieht nichts, es gibt weder Rückfrage noch Meldung.
 - Danach die WDSF: Hat die Person nach der Antwort der ESV eine WDSF-ID, folgt die Abfrage ihrer WDSF-Lizenzen (`schnittstelle-wdsf.md` „Bestand herunterladen und Lizenzen prüfen“).
 - Gespeichert: Jeder Abruf (von selbst oder über den Knopf) legt den Stand an der Person ab (`esvLizenzen`: Lizenzen, Tag des Abrufs, Lizenzjahr, „der ESV unbekannt“), additiv in der Datei. Beide Seiten zeigen ihn in der Spalte „Lizenzen (ESV)“, der Tag des Abrufs steht als Hinweis am Feld. Beim Öffnen wird die ESV nicht gefragt, gezeigt wird der gespeicherte Stand. Mit einer geänderten DTV-ID verfällt er; ein Netz- oder Anmeldefehler lässt ihn unberührt.
@@ -788,12 +785,11 @@ Das ZWE-Portal (Wertungsrichtereinsatz) gibt die Wertungsrichter einer Veranstal
 
 ### 9.7 Geprüft und nicht geprüft
 
-Geprüft gegen den Nachbau (`tst_esvclient`, Selbsttest der Oberfläche): Pfade, Köpfe und Medientypen beider Fassungen, alle Fehlercodes der Doku, Prüfsumme, `multipart`, Schutz der Zugangsdaten, Import.
+Geprüft gegen den Nachbau (`tst_esvclient`, Selbsttest der Oberfläche): Pfade, Köpfe und Medientypen, alle Fehlercodes der Doku, `multipart`, Schutz der Zugangsdaten, Import.
 
 Nicht geprüft, weil nur mit Kennschlüssel und echter Gegenstelle möglich:
 
 - Das Testsystem und jeder Aufruf mit Anmeldung.
-- Ob die ESV bei 1.6.2 `Accept: application/json` annimmt oder `*/*` erwartet.
 - Die tatsächliche Form der Antworten. Die Doku zeigt keine Beispiele; wo Text und Schema sich widersprechen (`flaechenID`/`flaechenId`, `nachame`/`nachname`, `bemerkung`/`bemerkungen`, `meldungen`/`startmeldungen`, `startsperre`/`startersperre`), liest das Programm beide Schreibweisen.
 - Bedeutung von Code 603 für den Ablauf (das Programm meldet ihn als Fehler mit dem Text der Doku).
 - Verhalten bei Zwischenständen in 2.0.0-wip und Grenzen für Größe und Häufigkeit der Anfragen (die Doku nennt keine).

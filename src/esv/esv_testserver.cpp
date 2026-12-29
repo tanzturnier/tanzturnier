@@ -27,8 +27,6 @@ int main(int argc, char **argv)
         // Stellschrauben, soweit genannt; „ersatz“: Medienname → Antwort (null = wieder die erfundene)
         if (o.contains("antworteMit"))
             a.antworteMit = o["antworteMit"].toInt();
-        if (o.contains("nurLevel1"))
-            a.nurLevel1 = o["nurLevel1"].toBool();
         const QJsonObject ersatz = o["ersatz"].toObject();
         for (auto e = ersatz.begin(); e != ersatz.end(); ++e) {
             if (e->isNull())
@@ -38,11 +36,10 @@ int main(int argc, char **argv)
         }
         const QJsonObject stand{{"anfragen", QJsonArray::fromStringList(a.anfragen)}, {"rumpf", QJsonDocument::fromJson(a.rumpf).object()},
                                 {"userAgent", QString::fromUtf8(a.userAgents.value(a.userAgents.size() - 1))}, {"inhaltstyp", QString::fromUtf8(a.inhaltstyp)},
-                                {"pruefsumme", QString::fromUtf8(a.pruefsumme)}, {"endergebnisse", a.endergebnisse}};
+                                {"endergebnisse", a.endergebnisse}};
         if (o["leeren"].toBool()) {
             a.anfragen.clear();
             a.rumpf.clear();
-            a.pruefsumme.clear();
             a.endergebnisse = 0;
         }
         return stand;

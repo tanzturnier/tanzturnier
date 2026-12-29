@@ -55,8 +55,7 @@ EsvLizenzstand standAus(const EsvLizenztraeger *l, int jahr, const QDate &tag)
             s.lizenzen.push_back(x.toStdString());
     return s;
 }
-// 1.6.2 kennt kein Jahr in der Abfrage: Es gilt das laufende.
-int antwortjahr(int jahr) { return esvFassung() == esv::Version::V1_6_2 || jahr <= 0 ? QDate::currentDate().year() : jahr; }
+int antwortjahr(int jahr) { return jahr > 0 ? jahr : QDate::currentDate().year(); } // ohne Jahr antwortet die ESV für das laufende
 } // namespace
 
 QString esvLizenztext(const EsvLizenzstand &l)
@@ -297,7 +296,7 @@ void EsvIdPruefer::antworteGleich(const QString &id, const Ergebnis &e, const An
 
 int EsvIdPruefer::verteile(const QStringList &ids, int jahr, const Umfang &umfang, const EsvBestand &bestand, std::optional<bool> zugang, const Antwort &antwort)
 {
-    // Der Bestand antwortet sofort. Für ein anderes Jahr zählt er nicht. Ohne Namen (Fassung 1.6.2) genügt er nur für eine Liste
+    // Der Bestand antwortet sofort. Für ein anderes Jahr zählt er nicht. Ohne Namen genügt er nur für eine Liste
     // von Personen, deren Name hier schon steht; sonst nur, wenn die ESV nicht hilft.
     int gefragt = 0;
     for (const QString &id : ids) {
@@ -578,10 +577,8 @@ void EsvLizenzDialog::beende(const QDate &stand)
     if (stand.isValid())
         text << tr("Stand der ESV: %1. Die Liste der Lizenzträger bleibt sieben Tage auf diesem Rechner, „Erneut abrufen“ lädt sie neu.")
                     .arg(stand.toString(QStringLiteral("dd.MM.yyyy")));
-    if (stand.isValid() && esvFassung() == esv::Version::V1_6_2)
-        text << tr("Die Fassung 1.6.2 kennt kein Jahr in der Abfrage und liefert die Lizenzen des laufenden Jahres.");
     if (ohneNamen)
-        text << tr("Die Liste nennt in dieser Fassung keine Namen; sie sind nicht verglichen.");
+        text << tr("Die Liste nennt keine Namen; sie sind nicht verglichen.");
     m_meldung->setText(text.join(QLatin1Char(' ')));
     setzeTextrolle(m_meldung, grund.isEmpty() ? Farbrolle::Keine : Farbrolle::Fehler);
 }

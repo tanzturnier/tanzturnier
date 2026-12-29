@@ -33,6 +33,7 @@
 #include <QFrame>
 #include <QGroupBox>
 #include <QHash>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
 #include <QFile>
@@ -50,10 +51,11 @@ namespace tz {
 void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe)
 {
     setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+    ersetzeEingebautenEsvToken(QString()); // auch im Paket: Der Testserver hat seinen eigenen
     QTemporaryDir bestandordner;
     setzeEsvBestandDatei(bestandordner.filePath(QStringLiteral("bestand.tze")));
     QSettings einst;
-    const QVariant adresseVorher = einst.value(QStringLiteral("esvNetz/adresse")), fassungVorher = einst.value(QStringLiteral("esvNetz/fassung"));
+    const QVariant adresseVorher = einst.value(QStringLiteral("esvNetz/adresse"));
     einst.remove(QStringLiteral("esvNetz"));
 
     // Herunterladen geht ohne Programmlizenz; nur das Senden braucht eine.
@@ -69,7 +71,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
 
     HttpServer http;
     int anfragen = 0, schreibend = 0;
-    QByteArray gesendet, inhaltstyp, summe, agent;
+    QByteArray gesendet, inhaltstyp, agent;
     const QByteArray anmeldung = "Basic " + QByteArray("verein:ganz-geheim").toBase64();
     const auto erlaubt = [&](const HttpAnfrage &a) {
         ++anfragen;
@@ -180,7 +182,6 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         ++schreibend;
         gesendet = a.body();
         inhaltstyp = a.value("Content-Type");
-        summe = a.value("X-DTV-Pruefsumme");
         if (id != 9001)
             return HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Ressource existiert nicht\"}", HttpStatus::NotFound);
         return HttpAntwort("application/json", "{\"code\":200,\"fehler\":null}");
@@ -234,7 +235,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                                  && d.kopfVorschau()->text().contains(QStringLiteral("Probeprogramm/0.9; Token="))
                                  && !d.kopfVorschau()->text().contains(QStringLiteral("nur-im-speicher"));
         pruefe(vorgabeKopf && eigenerKopf, QStringLiteral("ESV-Zugang: User-Agent mit Vorgabe und eigener Kennung, Kennschlüssel in der Vorschau verdeckt"));
-        pruefe(ohneAdresse && offen && ohneDaten && falsch && richtig && d.fassungWahl()->currentIndex() == 0,
+        pruefe(ohneAdresse && offen && ohneDaten && falsch && richtig,
                QStringLiteral("ESV-Zugang: ohne Adresse, mit http oder ohne Daten keine Anfrage; falsches Kennwort abgelehnt, richtiges angenommen"));
         d.speichere();
     }
@@ -244,8 +245,31 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         imKlartext |= einst.value(k).toString().contains(QStringLiteral("nur-im-speicher")) || einst.value(k).toString().contains(QStringLiteral("ganz-geheim"));
     const EsvZugang z = ladeEsvZugang(false);
     pruefe(z.vollstaendig() && z.benutzer == QStringLiteral("verein") && !imKlartext && esvAdresse() == adresse
-               && esvFassung() == esv::Version::V1_6_2 && esvKennung() == QStringLiteral("Probeprogramm/0.9"),
+               && esvKennung() == QStringLiteral("Probeprogramm/0.9"),
            QStringLiteral("ESV-Zugang: gespeichert, Kennwort und Kennschlüssel nicht in den Einstellungen"));
+
+    // Kennschlüssel beim Bau eingebaut: kein Feld, er geht dem gespeicherten vor und wird selbst nicht gespeichert
+    {
+        const auto gespeichertesToken = [] {
+            const auto text = geheimspeicher().lies(QStringLiteral("esv-api|zugang"), false);
+            return text ? QJsonDocument::fromJson(text->toUtf8())[QLatin1String("token")].toString() : QStringLiteral("?");
+        };
+        ersetzeEingebautenEsvToken(QStringLiteral("eingebaut-42"));
+        EsvZugangSeite d;
+        const bool vor = ladeEsvZugang(false).token == QStringLiteral("eingebaut-42") && gespeichertesToken() == QStringLiteral("nur-im-speicher");
+        const bool feld = !d.tokenFeld()->isVisibleTo(&d) && !d.kennungFeld()->isVisibleTo(&d) && !d.kopfVorschau()->isVisibleTo(&d);
+        d.setzeEingabe(adresse, QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QString());
+        pruefeZugang(d);
+        const bool gesandt = agent == esvKennungVorgabe().toUtf8() + "; Token=eingebaut-42";
+        const bool ohne = d.speichere() && gespeichertesToken().isEmpty() && ladeEsvZugang(false).vollstaendig();
+        ersetzeEingebautenEsvToken(QString());
+        EsvZugangSeite zurueck;
+        const bool wieder = zurueck.tokenFeld()->isVisibleTo(&zurueck);
+        zurueck.setzeEingabe(adresse, QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QStringLiteral("nur-im-speicher"));
+        zurueck.kennungFeld()->setText(QStringLiteral("Probeprogramm/0.9"));
+        pruefe(vor && feld && gesandt && ohne && wieder && zurueck.speichere(),
+               QStringLiteral("ESV-Zugang: eingebauter Kennschlüssel ohne Feld, wird gesendet, aber nicht gespeichert"));
+    }
 
     // Veranstaltung aus der ESV
     {
@@ -298,7 +322,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         // Lizenzträger: mit der Startliste geladen, Suche nur per DE-Nummer, Warnung ohne Turnierleiterlizenz
         {
             const int vorher = lizenzAnfragen;
-            EsvLizenzsucheDialog s(QDate::currentDate().year());
+            EsvLizenzsucheDialog s(2027);
             const auto suche = [&](const char *text) {
                 s.nummer()->setText(QString::fromUtf8(text));
                 s.sucheKnopf()->click();
@@ -328,7 +352,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             Turnier t;
             t.id = 1;
             t.ausEsv = true;
-            t.datum = QDate::currentDate().toString(Qt::ISODate).toStdString();
+            t.datum = "2027-03-13"; // Lizenzjahr der geladenen Veranstaltung
             QStringList warnungen;
             leitungslizenzErsatz() = [&](const QString &x) { warnungen << x; };
             const auto waehle = [&](Rollen r) {
@@ -538,17 +562,11 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         }
         exportErsatz().lizenz = mitLizenz({QStringLiteral("dtv")});
         const auto alteFrage = exportErsatz().rueckfrage;
-        for (const esv::Version version : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
-            const bool alt = version == esv::Version::V1_6_2;
-            const QString name = alt ? QStringLiteral("1.6.2") : QStringLiteral("2.0.0-wip");
+        {
             EsvDialog d(v, 0, EsvDialog::Art::Ergebnis);
-            const bool vorgabe = d.version() == esv::Version::V1_6_2; // Fassung des Zugangs
-            d.setzeVersion(version);
             if (d.hatFehler())
                 d.setzeTrotzdem(true);
-            esv::Optionen o;
-            o.version = version;
-            const esv::Ergebnisdatei soll = esv::erzeugeErgebnis(v, 0, o);
+            const esv::Ergebnisdatei soll = esv::erzeugeErgebnis(v, 0);
             int fragen = 0;
             exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return false; };
             const int vorher = schreibend;
@@ -558,10 +576,9 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             const bool los = d.sende() && d.sendet() && !d.sendeKnopf()->isEnabled();
             const bool durch = warte([&] { return !d.sendet(); }) && d.gesendet() && d.angenommen() && d.statusText().contains(QStringLiteral("angenommen"));
             const bool kennung = agent == "Probeprogramm/0.9; Token=nur-im-speicher"; // auch beim Senden
-            const bool kopf = !kennung ? false : alt ? inhaltstyp == "application/json" && summe == (soll.endergebnis ? soll.pruefsumme.toLatin1() : QByteArray())
-                                  : inhaltstyp == "application/vnd.tanzsport.esv.v1.ergebnis.l2+json" && summe.isEmpty();
-            pruefe(vorgabe && nein && los && durch && gesendet == soll.daten && !gesendet.isEmpty() && kopf,
-                   QStringLiteral("ESV senden %1: erst nach Rückfrage, Bytes der Datei unverändert, Köpfe der Fassung").arg(name));
+            const bool kopf = kennung && inhaltstyp == "application/vnd.tanzsport.esv.v1.ergebnis.l2+json";
+            pruefe(nein && los && durch && gesendet == soll.daten && !gesendet.isEmpty() && kopf,
+                   QStringLiteral("ESV senden: erst nach Rückfrage, Bytes der Datei unverändert, Medientyp der Fassung 2.0"));
         }
         {
             v.turniere[0].turnierNummer = "9999";
@@ -911,7 +928,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
 
     // Mehrere Personen: einmal die Gesamtliste, danach sieben Tage der Bestand; einzeln nur, wen sie nicht führt
     {
-        const auto eintrag = [](const char *id, const char *lizenz) { // wie 1.6.2: ohne Namen
+        const auto eintrag = [](const char *id, const char *lizenz) { // ohne Namen
             return QByteArray(",{\"id\":\"") + id + "\",\"vorname\":null,\"nachname\":null,\"club\":{\"id\":501,\"name\":\"TSC Liste\",\"ltv\":{\"id\":10,\"name\":\"TBW\"}},"
                    "\"staat\":\"GER\",\"lizenzen\":[\"" + lizenz + "\"]}";
         };
@@ -1231,13 +1248,12 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                QStringLiteral("Zugangsdaten DTV/WDSF: ESV gespeichert, das Token der WDSF bleibt"));
     }
     exportErsatz().lizenz = alteLizenz;
+    ersetzeEingebautenEsvToken(std::nullopt);
     setzeGeheimspeicher(nullptr);
     setzeEsvBestandDatei({});
     einst.remove(QStringLiteral("esvNetz"));
     if (adresseVorher.isValid())
         einst.setValue(QStringLiteral("esvNetz/adresse"), adresseVorher);
-    if (fassungVorher.isValid())
-        einst.setValue(QStringLiteral("esvNetz/fassung"), fassungVorher);
 }
 
 } // namespace tz

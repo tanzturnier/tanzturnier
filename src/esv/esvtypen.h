@@ -1,9 +1,7 @@
 // Daten der ESV-Schnittstelle „Turnierprogramme“, so wie die lesenden Aufrufe
 // sie liefern (docs/schnittstelle-esv.md, Abschnitt 9). Reine Ablage ohne Logik.
 //
-// Gilt für beide Fassungen: 1.6.2 (Level 1) und 2.0.0-wip (Level 2). Felder,
-// die es erst ab Level 2 gibt, bleiben bei 1.6.2 leer. Schlüssel der ESV
-// (Wettbewerbsart, Turnierform, Startgruppe, Startklasse, Turnierart, LTV,
+// Fassung 2.0 (Doku 2.0.0-wip, Level 2). Schlüssel der ESV (Wettbewerbsart, Turnierform, Startgruppe, Startklasse, Turnierart, LTV,
 // Lizenz) bleiben Text in der Schreibweise der ESV: Die Listen sind zwischen
 // den Fassungen gewachsen, eine feste Aufzählung würde Unbekanntes verschlucken.
 // Kennungen: Veranstaltung, Turnier, Starter und Verein sind Zahlen (0 = keine),

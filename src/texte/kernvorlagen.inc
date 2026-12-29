@@ -152,7 +152,6 @@ QT_TRANSLATE_NOOP("Kern", "Runde %1: nur Kreuzsummen je Paar erfasst – Einzelk
 QT_TRANSLATE_NOOP("Kern", "Runde %1: Kreuzvorgabe fehlt, übertragen als null."),
 QT_TRANSLATE_NOOP("Kern", "Stichrunde nicht übertragen. %1"),
 QT_TRANSLATE_NOOP("Kern", "%1: Die Startfolge der Stichrunde ist im Programm nicht erfasst, übertragen als null."),
-QT_TRANSLATE_NOOP("Kern", "Stichrunde(n) nicht übertragen: Die ESV nimmt sie erst mit Schnittstelle 2.0.0 an."),
 QT_TRANSLATE_NOOP("Kern", "Startnummer %1: Platz %2 nach den Wertungen der unteren Wertungsrichter; die Endrundentabelle zeigt den geteilten Platz davor."),
 QT_TRANSLATE_NOOP("Kern", "%1 nicht übertragen: Welchen Schlüssel die ESV dafür erwartet (PSR oder RSR), ist nicht eindeutig dokumentiert."),
 QT_TRANSLATE_NOOP("Kern", "Startnummer %1: Die ESV nimmt je Starter nur eine Stichrunde an."),

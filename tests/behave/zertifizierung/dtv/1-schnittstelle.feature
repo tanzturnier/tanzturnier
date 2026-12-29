@@ -168,8 +168,8 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
     Dann ist die Aufstiegstabelle geladen
 
   @dtv-1.6
-  Szenariogrundriss: Das Endergebnis geht an die ESV, Schnittstelle <fassung>
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle <fassung>
+  Szenario: Das Endergebnis geht an die ESV
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Wenn ich das Ergebnis an die ESV sende
     Dann ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt
@@ -177,14 +177,9 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
     Und die Tänze stehen in der Reihenfolge des Turniers
     Und Platz 1 hat Startnummer 1 und Platz 6 hat Startnummer 6
 
-    Beispiele:
-      | fassung |
-      | 1.6.2   |
-      | 2.0.0   |
-
   @dtv-1.6
   Szenario: Lehnt die ESV das Endergebnis ab, steht ihr Grund am Bildschirm
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Und die ESV antwortet mit Fehler 604
     Wenn ich das Ergebnis an die ESV sende
@@ -193,7 +188,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
 
   @dtv-1.7.1
   Szenario: Ein Zwischenergebnis ist nicht als Endergebnis gekennzeichnet
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und die Vorrunde ist gewertet und die Endrunde angelegt
     Wenn ich das Ergebnis an die ESV sende
     Dann ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt
@@ -201,7 +196,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
 
   @dtv-1.7.2
   Szenario: Vor einem Hoffnungslauf ist der Upload gesperrt
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und die nächste Runde ist ein Hoffnungslauf ohne die Besten der Vorrunde
     Wenn ich das Ergebnis an die ESV sende
     Dann ist nichts gesendet
@@ -220,7 +215,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
 
   @dtv-1.6
   Szenariogrundriss: Ohne gültige Programmlizenz geht kein Ergebnis an die ESV: Lizenz <lizenz>
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Und die Programmlizenz <lizenz>
     Wenn ich das Ergebnis an die ESV sende
@@ -238,7 +233,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
 
   @dtv-1.6
   Szenario: Die Programmlizenz muss nur am Turniertag gelten
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Und die Programmlizenz gilt nur am Turniertag
     Wenn ich das Ergebnis an die ESV sende
@@ -246,7 +241,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
 
   @dtv-1.7.2
   Szenario: Mit einer gewöhnlichen Folgerunde ist der Upload frei
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und die Vorrunde ist gewertet und die Endrunde angelegt
     Dann ist der Upload nicht gesperrt
 
@@ -271,7 +266,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
 
   @dtv-1.8
   Szenario: Nach dem Endergebnis werden offene Ausfälle desselben Tages angeboten
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier „Hauptgruppe C Latein“ fällt aus
     Und das Turnier „Hauptgruppe D Standard“ ist gelaufen und abgeschlossen
     Wenn ich das Ergebnis an die ESV sende
@@ -281,7 +276,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
   @dtv-1.9.1 @gegenstandslos
   Szenario: Digitale Wertungsrichterzettel werden nicht hochgeladen
     Der Upload (1.9) ist freiwillig. Weil das Programm ihn nicht anbietet, gibt es nichts zu koppeln.
-    Angenommen ein ESV-Turnier mit 8 Paaren über Schnittstelle 2.0.0
+    Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Wenn ich das Ergebnis an die ESV sende
     Dann hat die ESV keinen Wertungsrichterzettel bekommen

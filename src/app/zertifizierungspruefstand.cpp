@@ -860,8 +860,8 @@ private:
     {
         m_befehle["esvZugang"] = [this](const QJsonObject &o) {
             verlangeNachbau(QUrl(o["basis"].toString()));
+            ersetzeEingebautenEsvToken(QString()); // der Nachbau hat seinen eigenen
             EsvZugangSeite s;
-            s.fassungWahl()->setCurrentIndex(o["fassung"].toString() == QLatin1String("2.0.0") ? 1 : 0);
             s.setzeEingabe(o["basis"].toString(), o["benutzer"].toString(), o["kennwort"].toString(), o["token"].toString());
             s.meldung()->clear();
             s.pruefKnopf()->click();
@@ -919,7 +919,6 @@ private:
                 auto *d = qobject_cast<EsvDialog *>(&x);
                 if (!d)
                     return sonst(x);
-                d->setzeVersion(o["fassung"].toString() == QLatin1String("2.0.0") ? esv::Version::V2_0_0 : esv::Version::V1_6_2);
                 for (const esv::Befund &b : d->befunde()) {
                     befunde << b.text;
                     if (b.schwere == esv::Schwere::Fehler)
@@ -954,8 +953,8 @@ private:
             lasseTurnierAusfallen(turnier(o), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "zu wenig Paare");
             return QJsonObject{};
         };
-        m_befehle["esvLizenztraeger"] = [](const QJsonObject &o) {
-            EsvLizenzsucheDialog s(QDate::currentDate().year());
+        m_befehle["esvLizenztraeger"] = [this](const QJsonObject &o) {
+            EsvLizenzsucheDialog s(esvLizenzjahr(v())); // wie das Hauptfenster
             s.nummer()->setText(o["wert"].toString());
             s.sucheKnopf()->click();
             warte([&] { return s.sucheKnopf()->isEnabled(); });

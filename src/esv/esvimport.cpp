@@ -1020,7 +1020,7 @@ bool uebernimm(P &p, const EsvLizenztraeger &l)
     setze(p.verein.ltv, l.club.ltv.name);
     setze(p.verein.nation, l.staat.toUpper());
     setze(p.wdsfId, l.wdsfMin);
-    // Ab jetzt in der Oberfläche gesperrt, aber nur, wenn die ESV die Person auch benennt (1.6.2 liefert keine Namen)
+    // Ab jetzt in der Oberfläche gesperrt, aber nur, wenn die ESV die Person auch benennt
     p.ausEsv = p.ausEsv || !l.nachname.trimmed().isEmpty();
     return p.ausEsv != vorher.ausEsv || p.name != vorher.name || p.verein.name != vorher.verein.name || p.verein.ltv != vorher.verein.ltv
            || p.verein.nation != vorher.verein.nation || p.wdsfId != vorher.wdsfId;
@@ -1091,9 +1091,8 @@ void EsvVeranstaltungslader::ladeDaten(int veranstaltung)
 
 void EsvVeranstaltungslader::ladeZusatz(int lauf)
 {
-    // Das Lizenzjahr ist das der Veranstaltung; 1.6.2 kennt nur das laufende.
-    const int jahr = m_client.version() == esv::Version::V1_6_2 || !m_daten.veranstaltung.von.isValid() ? QDate::currentDate().year()
-                                                                                                        : m_daten.veranstaltung.von.year();
+    // Das Lizenzjahr ist das der Veranstaltung.
+    const int jahr = m_daten.veranstaltung.von.isValid() ? m_daten.veranstaltung.von.year() : QDate::currentDate().year();
     QStringList arten;
     for (const EsvTurnier &t : m_daten.veranstaltung.turniere)
         if (const QString art = t.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : t.wettbewerbsart;

@@ -189,10 +189,7 @@ public:
     Korrektur korrektur() const { return m_korrektur; }
     // Gruppen der Befundliste (Art des Befunds → betroffene Personen/Runden).
     int gruppenAnzahl() const { return static_cast<int>(m_gruppen.size()); }
-    QComboBox *versionWahl() const { return m_version; }
 
-    void setzeVersion(esv::Version version);
-    esv::Version version() const;
     const QList<esv::Befund> &befunde() const { return m_befunde; }
     bool hatFehler() const;
     // „Trotzdem speichern“ (nur bei Fehlern sichtbar).
@@ -212,7 +209,6 @@ public:
     bool angenommen() const { return m_angenommen; }
     QString statusText() const;
     QPushButton *sendeKnopf() const { return m_senden; }
-    QString pruefsumme() const { return m_pruefsumme; }
     QString dateiname() const;
 
     QListWidget *befundListe() const { return m_liste; }
@@ -246,19 +242,15 @@ private:
     bool m_korrekturMoeglich = false;
     QList<QPushButton *> m_korrekturKnoepfe; // Index = Korrektur - 1
     QLabel *m_korrekturHinweis;
-    QWidget *m_erweitert;
     QList<esv::Befund> m_befunde;
-    QString m_gespeichert, m_pruefsumme, m_regelwerkWarnung;
+    QString m_gespeichert, m_regelwerkWarnung;
     EsvClient *m_client = nullptr; // erst beim Senden angelegt
     QPushButton *m_senden = nullptr;
     bool m_sendet = false, m_gesendet = false, m_angenommen = false;
-    QComboBox *m_version;
     QListWidget *m_liste;
     QCheckBox *m_trotzdem;
     QPushButton *m_speichern;
     QLabel *m_status, *m_zaehlung;
-    QLineEdit *m_summe;
-    QPushButton *m_kopieren;
 };
 
 // Öffnen (modal über fuehreAus()).

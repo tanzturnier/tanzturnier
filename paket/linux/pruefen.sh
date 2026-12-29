@@ -34,7 +34,7 @@ if [ -d "$WURZEL/build/ccache" ]; then
 fi
 
 lauf() {
-    docker run --rm --platform "$PLATTFORM" -e TANZTURNIER_LIZENZ_GEHEIMNIS -e TANZTURNIER_HOCHLADEN \
+    docker run --rm --platform "$PLATTFORM" -e TANZTURNIER_LIZENZ_GEHEIMNIS -e TANZTURNIER_ESV_TOKEN -e TANZTURNIER_HOCHLADEN \
         -e JOBS ${CCACHE[@]+"${CCACHE[@]}"} \
         -e TANZTURNIER_FTP_ORDNER -e TANZTURNIER_UPDATE_HINWEISE -v "$WURZEL":/src:ro -v "$VOLUME":/build \
         -v "$WURZEL/build/plattform-linux":/out "$IMAGE" bash -euo pipefail -c "$1"

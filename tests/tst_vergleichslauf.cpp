@@ -22,7 +22,7 @@
 // die Bestandsdateien unter vergleichslauf/veranstaltungen und einige
 // WDSF-Zufallsturniere (Open mit Kreuzrunden, Grand Slam mit AJS) – Druck als
 // Dokumentinhalt (alle Listen des Katalogs, Turnierlisten auch englisch),
-// HTML- und Textexport (fester Zeitstempel), ESV-Ergebnis 1.6.2 und 2.0.0,
+// HTML- und Textexport (fester Zeitstempel), ESV-Ergebnis,
 // Saalmonitor und Tablet der Turnierleitung (JSON), öffentliches Ergebnis des
 // Webservers; die zustandsabhängigen Teile ein zweites Mal mit allen Turnieren
 // abgeschlossen und ESV mit Endergebnis. Nicht enthalten: Druckzeit,
@@ -668,7 +668,7 @@ void zustandsausgaben(QStringList &o, const Veranstaltung &v, bool endergebnis);
 
 // Alle Ausgaben einer Veranstaltung als Text (Reihenfolge fest). Danach
 // dieselben Zustandsausgaben mit allen Turnieren abgeschlossen und ESV mit
-// Endergebnis (öffentliche Ergebnisse, Monitor, 1.6.2-Prüfsumme).
+// Endergebnis (öffentliche Ergebnisse, Monitor, ESV).
 QString ausgabenDerVeranstaltung(const QString &name, const Veranstaltung &v)
 {
     QStringList o;
@@ -733,21 +733,14 @@ void zustandsausgaben(QStringList &o, const Veranstaltung &v, bool endergebnis)
     // ESV, Monitor, Tablet je Turnier
     for (int ti = 0; ti < static_cast<int>(v.turniere.size()); ++ti) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
-        for (esv::Version ver : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
-            esv::Optionen eo;
-            eo.version = ver;
-            if (endergebnis)
-                eo.endergebnis = true;
-            const esv::Ergebnisdatei d = esv::erzeugeErgebnis(v, ti, eo);
-            o << QStringLiteral("=== esv %1 %2 endergebnis=%3 pruefsumme=%4")
-                     .arg(ti)
-                     .arg(ver == esv::Version::V1_6_2 ? "1.6.2" : "2.0.0")
-                     .arg(d.endergebnis)
-                     .arg(d.pruefsumme);
-            o << QString::fromUtf8(d.daten);
-            for (const esv::Befund &b : d.befunde)
-                o << QStringLiteral("  befund %1 %2").arg(b.schwere == esv::Schwere::Fehler ? "F" : "H", b.text);
-        }
+        esv::Optionen eo;
+        if (endergebnis)
+            eo.endergebnis = true;
+        const esv::Ergebnisdatei d = esv::erzeugeErgebnis(v, ti, eo);
+        o << QStringLiteral("=== esv %1 endergebnis=%2").arg(ti).arg(d.endergebnis);
+        o << QString::fromUtf8(d.daten);
+        for (const esv::Befund &b : d.befunde)
+            o << QStringLiteral("  befund %1 %2").arg(b.schwere == esv::Schwere::Fehler ? "F" : "H", b.text);
         o << QStringLiteral("=== leitung turnier %1").arg(ti) << jsonText(leitungTurnier(v, t));
         for (const char *teil : {"starter", "vorstellung", "auslosung", "zwischenstand", "wertung", "ergebnis"})
             for (int ri = -1; ri < static_cast<int>(t.runden.size()); ++ri)

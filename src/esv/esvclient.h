@@ -1,15 +1,9 @@
 // Zugriff auf die ESV-Schnittstelle „Turnierprogramme“ des DTV, lesend und
-// schreibend, in beiden Fassungen (docs/schnittstelle-esv.md Abschnitt 9):
+// schreibend (docs/schnittstelle-esv.md Abschnitt 9), Fassung 2.0 (Doku
+// 2.0.0-wip, Level 2): Medientypen application/vnd.tanzsport.esv.v1.<name>.l2+json
+// in Accept bzw. Content-Type. Die Pfade heißen trotzdem /api/v1/…
 //
-//   esv::Version::V1_6_2 – Doku 1.6.2, gültig. Level 1: ohne eigene Medientypen,
-//                           Endergebnis über den Kopf X-DTV-Pruefsumme,
-//                           Funktionäre ohne Jahr.
-//   esv::Version::V2_0_0 – Doku 2.0.0-wip, nicht final. Level 2: Medientypen
-//                           application/vnd.tanzsport.esv.v1.<name>.l2+json in
-//                           Accept bzw. Content-Type, Funktionäre mit Jahr.
-//
-// Die Pfade (/api/v1/…) sind in beiden Fassungen dieselben. Einen Host nennt
-// die Doku nicht: Die Adresse muss eingetragen werden (esvBasis).
+// Einen Host nennt die Doku nicht: Die Adresse muss eingetragen werden (esvBasis).
 //
 // Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu der
 // Kennschlüssel des Programms im Kopf User-Agent („Name/Version; Token=…“) und,
@@ -24,7 +18,7 @@
 // Weiterleitungen werden nicht befolgt, Kennwort und Kennschlüssel stehen nie
 // in einer Meldung.
 //
-// Nicht gegen die ESV erprobt: Es gab beim Bau keinen Kennschlüssel. Geprüft
+// Noch nicht gegen die ESV erprobt. Geprüft
 // ist alles gegen den Nachbau (esvattrappe), der nur die Doku abbildet.
 #pragma once
 
@@ -107,9 +101,8 @@ QUrl esvBasis(const QString &eingabe, QString *grund = nullptr);
 
 // Medientyp eines Endpunkts („veranstaltungsliste“, „veranstaltung“,
 // „startliste“, „ranglisten“, „funktionaer“, „funktionaere“,
-// „aufstiegstabellen“, „ergebnis“, „turnierausfall“, „wrzettel“): bei 1.6.2
-// application/json, bei 2.0.0 der Level-2-Typ.
-QByteArray esvMedientyp(esv::Version version, const QByteArray &name);
+// „aufstiegstabellen“, „ergebnis“, „turnierausfall“, „wrzettel“) in Level 2.
+QByteArray esvMedientyp(const QByteArray &name);
 
 // Wert des Kopfs User-Agent: „Name/Version; Token=Kennschlüssel“.
 QByteArray esvUserAgent(const QString &programm, const QString &programmversion, const QString &token);
@@ -124,15 +117,13 @@ public:
     explicit EsvClient(QObject *eltern = nullptr);
     ~EsvClient() override;
 
-    // Neue Zugangsdaten, Adresse oder Fassung: Wartendes und Laufendes verfällt ohne Rückruf.
+    // Neue Zugangsdaten oder Adresse: Wartendes und Laufendes verfällt ohne Rückruf.
     void setzeZugang(const EsvZugang &zugang);
     bool setzeBasis(const QUrl &basis); // false: Adresse nicht zulässig, bleibt wie sie war
-    void setzeVersion(esv::Version version);
     // Name und Version des Programms für den Kopf User-Agent (Vorgabe „Tanzturnier“ ohne Version).
     void setzeProgramm(const QString &name, const QString &version);
     // Kennung im Kopf User-Agent wörtlich vorgeben („Name/Version“); leer = wieder aus setzeProgramm.
     void setzeKennung(const QString &kennung);
-    esv::Version version() const { return m_version; }
     bool bereit() const { return m_basis.isValid() && m_zugang.vollstaendig(); }
     // Verwirft alles Wartende und Laufende; deren Rückrufe kommen nicht mehr.
     void abbrechen();
@@ -159,22 +150,20 @@ public:
     // `zeitpunkt`: der Stand von damals, ungültig = jetzt. Bei 404 und 409 steht der Wortlaut der ESV im Fehlertext.
     void startaufstellung(int turnierId, int mannschaftId, int startkarte, const QString &gelesen, const QDateTime &zeitpunkt,
                           EsvRueckruf<EsvStartaufstellung> antwort);
-    // Gesamtstartliste einer Wettbewerbsart (z. B. „Einzel“), ohne Meldungen; bei 1.6.2 ohne Namen.
+    // Gesamtstartliste einer Wettbewerbsart (z. B. „Einzel“), ohne Meldungen.
     void startlisteWettbewerbsart(const QString &wettbewerbsart, EsvRueckruf<EsvStartliste> antwort);
     // Ranglisten (z. B. „Hgr-Std“); ohne gültigen Stichtag der letzte Stand.
     void ranglisten(const QStringList &ids, const QDate &stichtag, EsvRueckruf<QList<EsvRangliste>> antwort);
-    // Lizenzträger. `jahr` gibt es erst ab 2.0.0 (0 = aktuelles Jahr); bei 1.6.2 wird es nicht gesendet.
+    // Lizenzträger. `jahr` 0 = aktuelles Jahr.
     // Die Gesamtliste muss nach sieben Tagen gelöscht werden (Vorgabe der ESV).
     void funktionaer(const QString &personenId, int jahr, EsvRueckruf<EsvLizenztraeger> antwort);
     void funktionaere(int jahr, EsvRueckruf<QList<EsvLizenztraeger>> antwort);
     void aufstiegstabellen(const QString &wettbewerbsart, int jahr, EsvRueckruf<QList<EsvAufstiegstabellen>> antwort);
 
     // --- schreibend ---------------------------------------------------------
-    // Die Rümpfe erzeugt esv.h (erzeugeErgebnis, erzeugeAusfallmeldung); sie
-    // müssen zur eingestellten Fassung passen. Gesendet werden genau diese Bytes.
-    // `pruefsumme`: nur 1.6.2 und nur beim Endergebnis (Ergebnisdatei::pruefsumme);
-    // bei 2.0.0 wird sie nicht gesendet.
-    void sendeErgebnis(int turnierId, const QByteArray &daten, const QString &pruefsumme, EsvRueckruf<EsvAntwort> antwort);
+    // Die Rümpfe erzeugt esv.h (erzeugeErgebnis, erzeugeAusfallmeldung).
+    // Gesendet werden genau diese Bytes.
+    void sendeErgebnis(int turnierId, const QByteArray &daten, EsvRueckruf<EsvAntwort> antwort);
     void sendeAusfall(int turnierId, const QByteArray &daten, EsvRueckruf<EsvAntwort> antwort);
     // Eingescannte Wertungsrichterzettel, beliebig viele PDF in einem Aufruf.
     void sendeWrZettelPdf(int turnierId, const QList<EsvPdf> &dateien, EsvRueckruf<EsvAntwort> antwort);
@@ -196,14 +185,12 @@ private:
         bool schreiben = false;
         QByteArray annehmen;                               // Kopf Accept
         QByteArray inhaltstyp, rumpf;                      // nur schreiben
-        QList<std::pair<QByteArray, QByteArray>> koepfe;   // weitere Köpfe
         Fertig fertig;
     };
 
     void stelle(Auftrag auftrag);
     void hole(const QString &pfad, const QByteArray &name, Fertig fertig);
-    void sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf,
-               QList<std::pair<QByteArray, QByteArray>> koepfe, EsvRueckruf<EsvAntwort> antwort);
+    void sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf, EsvRueckruf<EsvAntwort> antwort);
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);
     EsvFehler fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const;
@@ -213,7 +200,6 @@ private:
     QNetworkAccessManager m_netz;
     QUrl m_basis;
     EsvZugang m_zugang;
-    esv::Version m_version = esv::Version::V2_0_0;
     QString m_programm = QStringLiteral("Tanzturnier"), m_programmversion, m_kennung;
     std::deque<Auftrag> m_schlange;
     QPointer<QNetworkReply> m_laufend;
