@@ -6064,16 +6064,28 @@ Chairperson’s password:</translation>
         <translation>Appointing substitute adjudicators is among the powers of the Chairperson (%1). None is named in this competition; who decides then is not stated in section D of the TSO. Please clarify this first, for example by telephone with the regional sports director, and state who decided; this appears with the reason in the competition report (%2).</translation>
     </message>
     <message>
-        <source>Keine Chairperson benannt (%1, %2). Ersatz entschieden von %3: %4</source>
-        <translation>No Chairperson named (%1, %2). Substitution decided by %3: %4</translation>
-    </message>
-    <message>
         <source>Keine Chairperson benannt. Ersatz entschieden von %1: %2</source>
         <translation>No Chairperson named. Substitution decided by %1: %2</translation>
     </message>
     <message>
         <source>Einen Ersatzwertungsrichter setzt bei WDSF-Turnieren die Chairperson ein. In diesem Turnier ist keine benannt. Bitte klären und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht.</source>
         <translation>At WDSF competitions the Chairperson appoints a substitute adjudicator. None is named in this competition. Please clarify and state who decided; this appears with the reason in the competition report.</translation>
+    </message>
+    <message>
+        <source>Chairperson gewechselt: %1 → %2. </source>
+        <translation>Chairperson changed: %1 → %2. </translation>
+    </message>
+    <message>
+        <source>Begründung: %1</source>
+        <translation>Reason: %1</translation>
+    </message>
+    <message>
+        <source>Chairperson nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt</source>
+        <translation>Chairperson changed after the start of the competition – the change is noted in the competition report</translation>
+    </message>
+    <message>
+        <source>Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4</source>
+        <translation>Appointment after the start of the competition (%1), no Chairperson named (%2). Substitution decided by %3: %4</translation>
     </message>
 </context>
 <context>
@@ -6559,6 +6571,14 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden.</source>
         <translation>Recreational competitions are not run through the ESV. There is nothing to report.</translation>
+    </message>
+    <message>
+        <source>
+
+Begründung für den Turnierbericht:</source>
+        <translation>
+
+Reason for the competition report:</translation>
     </message>
 </context>
 <context>

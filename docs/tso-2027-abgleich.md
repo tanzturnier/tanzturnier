@@ -35,7 +35,7 @@ Erstellt 2026-12-19 (Phase 1: Analyse; kein Code geändert).
      - Nach E 8.3.1 ermittelt **ausschließlich die ESV** die Aufstiege. Das bestätigt die Nutzerentscheidung „keine eigene Aufstiegsberechnung“. Der optionale Kern (`min(geschlagen, 20)`) ist damit aber veraltet.
   8. **C 19.1:** Neu im Text (gegenüber der 2026-Lesart): Der durch die Disqualifikation frei gewordene Platz bleibt unbesetzt. Das stützt Annahme F4 („kein Aufrücken“) und macht Fund A1 (leerer 1. Platz) TSO-konform.
   9. **Viele Fundstellen sind umnummeriert**, zum Beispiel Stichrunde 6.5.5 → 6.5.6, Turnierbericht C 16.2 → C 16.3.2, Wertungszettel C 16.3.1 → C 16.6.1. Die Fundstellen erscheinen im Programm sichtbar (Abschlussliste, Schnittbegründungen, Turnierbericht). Siehe Tabelle (b2).
-- **Widerspruch zu Nutzerentscheidungen:** Nur **F2** widerspricht teilweise: „Ersatz-WR ab der nächsten Runde“ verstößt gegen D 8.2 (kein Austausch während des Turniers); D 6.2 lässt einen Ersatz-WR nur über die Chairperson zu. Zwei weitere Entscheidungen weichen leicht ab:
+- **Widerspruch zu Nutzerentscheidungen:** Nur **F2** widerspricht teilweise: „Ersatz-WR ab der nächsten Runde“ verstößt gegen D 8.2 (kein Austausch während des Turniers); D 6.2 zählt den Einsatz von Ersatz-WR zu den Kompetenzen der Chairperson. Zwei weitere Entscheidungen weichen leicht ab:
   - F7a: Nach Anhang 2 Regel 11 entscheidet der Veranstalter, nicht der Turnierleiter.
   - `kPauseMinuten`: 6.5.1.4 gilt nur für vom DTV vergebene Turniere.
   - Alles Übrige ist mit der TSO 2027 vereinbar (Abschnitt c).
@@ -230,7 +230,7 @@ Hinweis: Die TSO verweist an manchen Stellen selbst noch auf alte Nummern. C 16.
 4. **Mittanzende Sieger und Aufsteiger** (F I 6.6, C 16.3.4, C 12.4.1): Meldeart „Sieger“/„Aufsteiger“ bei der Nachmeldung, sichtbar in Startliste und Ergebnis, ESV `meldungsTyp` 3/4.
    - Dateien: `src/kern/modell.h` (`Meldestatus`), `checkin.*`, `esv/zuordnung.*`, `esv/ergebnis.cpp`.
    - Tests: Nachmeldung als Sieger → ESV-Typ 3; Aufsteiger → 4; normale Nachmeldung → 2.
-5. **WR-Ausfall nach Nutzerentscheidung zu F2** (D 8.2, D 6.2): Ersatz ab der nächsten Runde nur mit Vermerk „Chairperson“, sonst nur Weiterwerten. Erst nach Entscheidung des Nutzers.
+5. **WR-Ausfall nach Nutzerentscheidung zu F2** (D 8.2, D 6.2): erledigt. Mit Chairperson nur auf deren Entscheidung, ohne Chairperson mit Warnung und Angabe, wer entschieden hat (Stand 2026-12-29, siehe F2).
    - Dateien: `src/kern/sonderfaelle.*` (`pruefeWertungsrichterAusfall`), `src/app/ablaufseite.cpp` (`wrAusfallDialog`).
    - Test: `tst_sonderfaelle::wertungsrichterFaelltAus` um den Fall „Ersatz ohne Chairperson → Fehler/Warnung“ erweitern.
 6. **D 2.2:** Wechsel von TL oder BS nach Turnierbeginn (Glossar: erster Tanz der ersten Runde) nur mit Rückfrage und Vermerk.

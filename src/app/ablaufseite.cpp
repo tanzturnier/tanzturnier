@@ -5941,8 +5941,8 @@ bool AblaufSeite::nimmWrWechselZurueck()
     for (int id : w.vorher)
         wer << wrName(id);
     const QString eingesetztVon = qs(w.entschiedenVon);
-    const auto text = [&](const QString &feld, const QString &vorgabe = {}) {
-        return (m_text ? m_text(titel, feld) : QInputDialog::getText(this, titel, feld, QLineEdit::Normal, vorgabe)).trimmed();
+    const auto text = [&](const QString &feld) {
+        return (m_text ? m_text(titel, feld) : QInputDialog::getText(this, titel, feld)).trimmed();
     };
     const QString grund = text(tr("%1\n\nDas bisherige Wertungsgericht gilt wieder: %2.\nSchon gedruckte Zettel neu drucken; Digis "
                                   "übernehmen den Wechsel von selbst.\n\nZum Zurücknehmen bitte den Grund angeben, er steht im Turnierbericht:")
@@ -5951,7 +5951,7 @@ bool AblaufSeite::nimmWrWechselZurueck()
         return false;
     QString durch;
     if (!eingesetztVon.isEmpty()) { // wie beim Einsetzen: wer entschieden hat, steht im Vermerk
-        durch = text(tr("Den Ersatz hat %1 entschieden.\nWer hat die Rücknahme entschieden? (Name)").arg(eingesetztVon), eingesetztVon);
+        durch = text(tr("Den Ersatz hat %1 entschieden.\nWer hat die Rücknahme entschieden? (Name)").arg(eingesetztVon)); // nichts vorgeben: Es kann jemand anders sein
         if (durch.isEmpty())
             return false;
     }
@@ -6472,7 +6472,7 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
                    : satz("Entscheidung der Chairperson %1: %2", cp->name, text);
     else if (ohneChair)
         text = regelGilt(fassung, Fundstelle::ErsatzDurchChairperson)
-                   ? satz("Keine Chairperson benannt (%1, %2). Ersatz entschieden von %3: %4", tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter),
+                   ? satz("Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4", tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter),
                           fundstelle(fassung, Fundstelle::ErsatzDurchChairperson), entschiedenVon.trimmed().toStdString(), text)
                    : satz("Keine Chairperson benannt. Ersatz entschieden von %1: %2", entschiedenVon.trimmed().toStdString(), text);
     else if (regelGilt(fassung, Fundstelle::ErsatzBeiTurnierbeginn))

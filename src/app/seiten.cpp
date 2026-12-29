@@ -1988,8 +1988,10 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
     for (const auto &h : hinweise)
         texte << kernText(h.text);
     const QString titel = QObject::tr("Wechsel in der Turnierleitung");
+    const bool d22 = t.rollen.turnierleiterId != neu.turnierleiterId || t.rollen.beisitzerIds != neu.beisitzerIds; // D 2.2 nennt die Chairperson nicht
     const QString frage = texte.join(QLatin1Char('\n'))
-                          + QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:");
+                          + (d22 ? QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:")
+                                 : QObject::tr("\n\nBegründung für den Turnierbericht:"));
     QString grund;
     if (abfrage) {
         grund = abfrage(titel, frage);
@@ -2013,7 +2015,10 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
     const int bNeu = neu.beisitzerIds.empty() ? 0 : neu.beisitzerIds.front();
     if (t.rollen.beisitzerIds != neu.beisitzerIds)
         text += satz("Beisitzer gewechselt: %1 → %2. ", name(bAlt), name(bNeu));
-    vermerke(t, jetzt, "Turnierleitung", text + satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()));
+    if (t.rollen.chairmanId != neu.chairmanId)
+        text += satz("Chairperson gewechselt: %1 → %2. ", name(t.rollen.chairmanId), name(neu.chairmanId));
+    vermerke(t, jetzt, "Turnierleitung",
+             text + (d22 ? satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()) : satz("Begründung: %1", grund.toStdString())));
     return true;
 }
 

@@ -453,6 +453,14 @@ private slots:
             // Behauptet weder ein Verbot ohne Chairperson noch eine Erlaubnis.
             QVERIFY(!enthaelt({ohne.text}, "gesperrt") && !enthaelt({ohne.text}, "nur die Chairperson"));
         }
+        // WDSF: eigener Text, ohne Fundstellen der TSO.
+        Regelwerk werk;
+        werk.regeln.zustaendig.ersatzNachBeginn = "chairperson";
+        werk.verband = "WDSF";
+        const auto wdsf = pruefeWertungsrichterErsatz(true, false, werk);
+        QCOMPARE(wdsf.regel, Ersatzregel::OhneChairperson);
+        QVERIFY(enthaelt({wdsf.text}, "keine benannt") && enthaelt({wdsf.text}, "wer entschieden hat"));
+        QVERIFY(!enthaelt({wdsf.text}, "TSO") && !enthaelt({wdsf.text}, "D 8.2"));
     }
 
     // F1 (TSO D 8.1, D 8.1.8): Genehmigung nur unterhalb der vorgesehenen Zahlen

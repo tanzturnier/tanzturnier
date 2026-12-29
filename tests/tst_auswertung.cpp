@@ -789,6 +789,14 @@ private slots:
         QCOMPARE(pruefeLeitungswechsel(t.rollen, neu, true).size(), size_t(1));
         neu.beisitzerIds = {2};
         QVERIFY(pruefeLeitungswechsel(t.rollen, neu, true).empty());
+        // Chairperson: nachträglich benennen ist frei, austauschen oder entfernen braucht einen Vermerk.
+        neu.chairmanId = 1;
+        QVERIFY(pruefeLeitungswechsel(t.rollen, neu, true).empty());
+        Rollen ohne = neu;
+        ohne.chairmanId = 0;
+        QCOMPARE(pruefeLeitungswechsel(neu, ohne, true).size(), size_t(1));
+        QVERIFY(pruefeLeitungswechsel(neu, ohne, false).empty());
+        QVERIFY(pruefeLeitungswechsel(neu, ohne, true).front().text.find("D 2.2") == std::string::npos);
     }
 
     // F I 6.6: Warnung über aus dem Turnier zu nehmende Paare.

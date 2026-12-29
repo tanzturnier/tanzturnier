@@ -3184,7 +3184,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 const Gerichtswechsel *wechsel = letzterGerichtswechsel(t);
                 pruefe(warnt && wartet && warntext.contains(QStringLiteral("D 8.2")) && warntext.contains(QStringLiteral("D 6.2"))
                            && t.wertungsrichterIds.front() == ersatz && wechsel && wechsel->entschiedenVon == "Kim Muster, LTV-Sportwart, telefonisch"
-                           && t.ablauf.vermerke.back().art == "Wertungsgericht" && vermerk.contains(QStringLiteral("Keine Chairperson benannt (TSO D 8.2, D 6.2)"))
+                           && t.ablauf.vermerke.back().art == "Wertungsgericht" && vermerk.contains(QStringLiteral("Einsatz nach Turnierbeginn (TSO D 8.2), keine Chairperson benannt (D 6.2)"))
                            && vermerk.contains(QStringLiteral("entschieden von Kim Muster")) && vermerk.contains(QStringLiteral("Tausch mit einem anderen Turnier")),
                        QStringLiteral("Ablauf: Tausch ohne Chairperson mit Warnung, Pflichtangabe und Vermerk (%1)").arg(vermerk));
                 QStringList gefragt;
@@ -3196,6 +3196,25 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 a->setzeMeldung([](const QString &, const QString &x) { qInfo("Ablauf: %s", qPrintable(x)); });
                 const_cast<Turnier &>(t) = sicher;
                 a->zeige(0);
+            }
+            // Eine benannte Chairperson lässt sich nach Beginn nicht spurlos entfernen, sonst wäre ihre Entscheidung über einen Ersatz umgehbar.
+            {
+                Turnier probe = t;
+                probe.rollen.chairmanId = f.veranstaltung().funktionaere.front().id;
+                Rollen ohne = probe.rollen;
+                ohne.chairmanId = 0;
+                QString gefragt;
+                const auto antworte = [&](const QString &grund) {
+                    return leitungswechselBestaetigt(a, f.veranstaltung(), probe, ohne, "2027-03-01T20:00:00",
+                                                     [&, grund](const QString &, const QString &x) { gefragt = x; return grund; });
+                };
+                const size_t vorher = probe.ablauf.vermerke.size();
+                const bool abgelehnt = !antworte(QString()) && probe.ablauf.vermerke.size() == vorher;
+                const bool vermerkt = antworte(QStringLiteral("nicht erreichbar")) && probe.ablauf.vermerke.size() == vorher + 1;
+                const QString text = vermerkt ? QString::fromStdString(probe.ablauf.vermerke.back().text) : QString();
+                pruefe(abgelehnt && vermerkt && !gefragt.contains(QStringLiteral("D 2.2")) && text.contains(QStringLiteral("Chairperson gewechselt"))
+                           && text.endsWith(QStringLiteral("Begründung: nicht erreichbar")),
+                       QStringLiteral("Ablauf: Chairperson nach Beginn nur mit Begründung und Vermerk zu entfernen (%1)").arg(text));
             }
             // Leitungswechsel nach Turnierbeginn (TSO D 2.2): leere Begründung bricht ab, mit Begründung Vermerk.
             QComboBox *tl = a->turnierleiterWahl();
