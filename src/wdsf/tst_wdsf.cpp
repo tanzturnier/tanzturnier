@@ -2699,6 +2699,67 @@ private slots:
         QCOMPARE(b.plaetzeGleich, 6);
     }
 
+    // AJS 24 (onScaleSkating): 12er Runde mit zwei Kriterien, Finale mit einem Solotanz; hinauf, zurück, gleiches Ergebnis.
+    void hochladenAjs24()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(12, 9);
+        Aufbau a;
+        legeAb(a.api, d);
+        for (int i = 0; i < 12; ++i) {
+            for (const bool finale : {false, true}) {
+                if (finale && i >= 6)
+                    continue;
+                WdsfRunde r;
+                r.name = finale ? QStringLiteral("F") : QStringLiteral("1");
+                r.weiter = finale ? 0 : 6;
+                for (const QString &name : latein()) {
+                    WdsfTanz tanz;
+                    tanz.name = name;
+                    tanz.gruppentanz = !finale || name != QLatin1String("SAMBA");
+                    for (int k = 0; k < 9; ++k) {
+                        WdsfWertung w;
+                        w.art = QStringLiteral("onScaleSkating");
+                        w.wertungsrichter = 100 + k;
+                        const int technik = 95 - 2 * i, kunst = 94 - 3 * i; // in Zehnteln, je Paar verschieden
+                        w.komponenten = {{"tq", technik / 10.0}, {"mm", kunst / 10.0},
+                                         {"ps", (tanz.gruppentanz ? technik : technik - 1) / 10.0}, {"cp", (tanz.gruppentanz ? kunst : kunst - 1) / 10.0}};
+                        tanz.wertungen << w;
+                    }
+                    r.taenze << tanz;
+                }
+                d.teilnehmer[i].runden << r;
+            }
+            d.teilnehmer[i].platz = std::min(i, 6) + 1; // ohne Kreuz ausgeschieden: geteilt 7 bis 12, genannt der bessere
+        }
+        WdsfImportbericht b1;
+        const Veranstaltung v = ausDaten(d, &b1);
+        const Turnier &t = v.turniere[0];
+        QVERIFY2(t.runden.size() == 2 && istAjsRunde(t.runden[0]) && istAjsRunde(t.runden[1]), qPrintable(b1.hinweise.join('\n')));
+        QCOMPARE(t.runden[1].ajs.regeln.fassung, std::string("24"));
+        QCOMPARE(t.runden[0].ajs.kriterien, 2);
+        QCOMPARE(b1.plaetzeGleich, 12);
+        const WdsfUploadplan plan = planeWdsfUpload(v, t);
+        QVERIFY2(plan.moeglich(), qPrintable((plan.hindernisse + plan.hinweise).join('\n')));
+        const QList<WdsfRunde> &runden = *zu(plan, 201)->runden;
+        QCOMPARE(runden.size(), 2);
+        QCOMPARE(runden[0].weiter, 6);
+        QCOMPARE(runden[0].maxAbweichung, 0.0);
+        QCOMPARE(runden[1].taenze[0].wertungen[0].art, QStringLiteral("onScaleSkating"));
+        QVERIFY(!runden[1].taenze[0].gruppentanz && runden[1].taenze[1].gruppentanz);
+        QCOMPARE(runden[1].taenze[0].wertungen[0].komponenten, (QMap<QString, double>{{"tq", 9.3}, {"mm", 9.1}, {"ps", 9.2}, {"cp", 9.0}}));
+        QCOMPARE(runden[1].taenze[1].wertungen[8].komponenten, (QMap<QString, double>{{"tq", 9.3}, {"mm", 9.1}, {"ps", 9.3}, {"cp", 9.1}}));
+        a.client.setzeSchreibenErlaubt(true);
+        const WdsfUploadergebnis e = ladeHoch(a.client, plan);
+        QVERIFY2(e.ganz(), qPrintable(e.fehler.join('\n') + e.abbruch));
+        WdsfImportbericht b;
+        const Veranstaltung z = liesZurueck(a, d.wettbewerb, &b);
+        QVERIFY2(z.turniere[0].runden.size() == 2, qPrintable(b.hinweise.join('\n')));
+        QCOMPARE(b.plaetzeGleich, 12);
+        QCOMPARE(z.turniere[0].runden[1].ajs.wertungen.size(), t.runden[1].ajs.wertungen.size());
+        QCOMPARE(z.turniere[0].runden[0].zuQualifizieren, 6);
+    }
+
     void hochladenFormation()
     {
         meldeRegelwerkAn();

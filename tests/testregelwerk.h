@@ -18,6 +18,8 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTest>
 
 #include <cstdio>
@@ -81,6 +83,18 @@ inline const Regelwerk &tso(const std::string &kennung = {})
     }
     return *r;
 }
+// AJS 24 aus der mitgelieferten Regeldatei, auch wo TZ_WDSF_REVISION7 AJS 3.0 zur Vorgabe macht.
+inline AjsRegeln ajs24Regeln()
+{
+    AjsRegeln a;
+    QStringList fehler;
+    QFile f(QStringLiteral(TZ_REGELWERK_ORDNER "/wdsf-2027.json"));
+    if (!f.open(QIODevice::ReadOnly)
+        || !leseAjsRegeln(QJsonDocument::fromJson(f.readAll()).object()["regeln"].toObject()["ajs"].toObject(), a, &fehler))
+        qFatal("AJS 24 nicht lesbar: %s", qPrintable(fehler.join(QLatin1Char(' '))));
+    return a;
+}
+
 // tso("2027"): ohne std::string-Temporäre, sonst hält GCC 13 die zurückgegebene
 // Referenz für baumelnd (-Wdangling-reference). Das Regelwerk lebt bis Programmende.
 inline const Regelwerk &tso(const char *kennung) { return tso(std::string(kennung)); }

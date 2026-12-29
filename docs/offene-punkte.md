@@ -144,7 +144,8 @@ Details in `digitale-wertung.md`.
 
 ## AJS 24 (2026-12-29)
 
-- Rechenkern gebaut, noch nicht wählbar. Rechenweg, Nachrechnung, Etappen und offene Entscheidungen: `docs/wdsf-ajs24.md`.
+- Gebaut und Vorgabe im Regelwerk WDSF 2027 ab Revision 8, AJS 3.0 bleibt wählbar. Rechenweg, Nachrechnung und Entscheidungen: `docs/wdsf-ajs24.md`.
+- Offen: Eine Regelschrift der WDSF liegt nicht vor; die Rechnung stützt sich auf veröffentlichte Ergebnisse. Die Annahme einer Meldung mit `onScaleSkating` ist nicht gegen die echte API erprobt. Auf echten Geräten nicht erprobt.
 
 ## Antworten des Nutzers vom 2026-12-20 (AJS)
 

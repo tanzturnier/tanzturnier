@@ -1,6 +1,6 @@
 # AJS 24: absolute Wertung mit Skating
 
-Stand: 2026-12-29. **Rechenkern gebaut (`src/kern/ajsskating.*`), im Programm noch nicht wählbar.** Offene Entscheidungen in Abschnitt 6. AJS 3.0 (`docs/wdsf-ajs-berechnung.md`) bleibt daneben unverändert.
+Stand: 2026-12-29. Vorgabe für WDSF-Turniere ab 1. Januar 2027 (`regelwerk/wdsf-2027.json`, Revision 8). AJS 3.0 (`docs/wdsf-ajs-berechnung.md`) rechnet unverändert und bleibt je Runde wählbar. Formation und Show Dance bleiben bei AJS 3.0.
 
 ## 1 Kurzfassung
 
@@ -14,7 +14,7 @@ Stand: 2026-12-29. **Rechenkern gebaut (`src/kern/ajsskating.*`), im Programm no
 
 | Quelle | Was sie belegt |
 |---|---|
-| Vorgabe des Nutzers | Kreuze in Vor- und Zwischenrunden, absolute Wertung ab der 24er oder 12er Runde, ungerade Zahl Wertungsrichter, Abstand 0,1, keine Toleranz, ein bis vier Kriterien, keine doppelten Werte im Finale, Auswahl des Wertungsrichters bei Gleichstand an der Grenze, Kiss and Cry ohne Punktsumme |
+| Anforderung an das Programm | Kreuze in Vor- und Zwischenrunden, absolute Wertung ab der 24er oder 12er Runde, ungerade Zahl Wertungsrichter, Abstand 0,1, keine Toleranz, ein bis vier Kriterien, keine doppelten Werte im Finale, Auswahl des Wertungsrichters bei Gleichstand an der Grenze, Kiss and Cry ohne Punktsumme |
 | Wiki der WDSF-Schnittstelle, „Scoring methods“ | Die vier Werte eines Wertungsrichters werden zu vier Plätzen je Paar und nach Skating gewertet; Kreuze und `recalls` in Vorrunden; im Einsatz seit 2024 |
 | Wiki, „Media Types“ und „API changes“ (2026-12-13) | `recalls`, `marksRequested`: zehn Kreuze verlangt, zwei Paare gleich auf Platz 10, elf kommen weiter |
 | Öffentliche Ergebnisse der WDSF, Oktober bis Dezember 2026 | der ganze Rechenweg, Abschnitt 4 |
@@ -84,36 +84,61 @@ Was die Ergebnisse sonst zeigen:
 - **Tippfehler:** Es stehen Werte wie 0,1, 1,2, 2,2 und 3,3 zwischen Werten um 9. Im Finale kostet das Plätze. Die Eingabe soll davor warnen.
 - **Zeitraum:** Oktober und November 2026 liefen beide Verfahren nebeneinander, auch bei World Open. Nach dem 22. November fand sich kein World Open und kein Grand Slam mit AJS 3.0 mehr. Formation und Show Dance blieben bei AJS 3.0.
 
-## 5 Umsetzung
+## 5 Im Programm
 
-### Gebaut
+### Turnier vorbereiten
 
-- `ajsPlaetzeAusWerten`, `ajsGleicheWerte`: Werte zu Plätzen, Sperre doppelter Werte.
-- `ajsKreuzeAusWerten`: Werte zu Kreuzen mit Auswahl an der Grenze. Eine Wahl gilt nur, solange sie zu den Werten passt.
-- `werteAjsSkating`, `ajsGleichesGewicht`: Finale nach Regeln 5 bis 11 auf dem vorhandenen Skatingkern.
-- Schrittweite 0,1 prüft das vorhandene `pruefeAjsWert` mit `schritt` 10.
+- **Zahl der Werte im Gruppentanz:** Grand Slam, Weltmeisterschaft und Kontinentalmeisterschaft: 24er Runde 1, 12er Runde 2, Finale 2. World Open: 24er Runde Kreuze, 12er Runde 1, Finale 2. Ein Solotanz hat immer vier Werte (TQ, MM, PS, CP). In der Festlegung der Runde änderbar, solange noch nichts erfasst ist; eine Abweichung steht im Turnierbericht.
+- **Fassung:** ebenfalls in der Festlegung wählbar (AJS 24 oder AJS 3.0), solange noch nichts erfasst ist.
+- **Verlangte Kreuze:** in der Auswahlrunde anzugeben. Ohne die Zahl ist die Festlegung unvollständig.
+- **Gerade Zahl von Wertungsrichtern:** Hinweis, keine Sperre.
+- Alle Wertungsrichter werten alles, eine Einteilung in Gruppen gibt es nicht. Eine Toleranz und einen Abzug der Chairperson auch nicht.
 
-### Etappen danach
+### Erfassen (Rechner, Browser, App)
 
-1. Verfahren `ajs-24` im Bausteinkatalog, eigener Regelblock in einer neuen Revision der Regeldatei, Speicherformat (Auswahl an der Grenze, vier Werte je Eintrag). Das Verfahren steht wie bisher in der Runde: Laufende Turniere rechnen nach dem Update wie vorher.
-2. Runde auswerten und Folgerunde anlegen, Ausfälle, Gesamtergebnis, Netz.
-3. Erfassung am Rechner und auf dem Tablet, Web und App.
-4. Zettel, Berichte, HTML, Saalmonitor, Kiss and Cry.
-5. Schnittstelle: `onScaleSkating` senden und übernehmen.
+- Eingabe in Zehnteln von 1,0 bis 10,0.
+- **Auswahlrunde:** Liegen Paare an der Grenze gleich, wählt der Wertungsrichter unter ihnen. Der Wert der Gewählten steigt um 0,1; stehen sie schon bei 10,0, sinken die Nichtgewählten. Die übrigen Werte bleiben, wie sie sind. Ohne Wahl gilt der Zettel nicht als vollständig, und das Gerät kann nicht absenden.
+- **Finale:** Ein vergebener Wert ist für die anderen Paare gesperrt, die Taste nennt das Paar. Frühere Werte desselben Tanzes bleiben änderbar, bis der Tanz abgesendet ist, auch nach „bestätigen“.
+- **Ausreißer:** Liegt ein Wert mindestens 3,0 neben dem Median des Zettels, fragt das Programm nach. Es sperrt nicht.
 
-Auf `main` kommt es erst als Ganzes, damit nichts Halbfertiges wählbar ist.
+### Auswerten und zeigen
 
-## 6 Offene Entscheidungen
+- Ein ausgefallener Wertungsrichter zählt für die ganze Runde nicht. Ein disqualifiziertes oder zurückgezogenes Paar steht auf dem letzten Platz. Gesetzte Paare stehen ohne Kreuze in der nächsten Runde.
+- Hört ein Paar mitten in der Runde auf, behalten die übrigen die Plätze und Kreuze, die ihr Zettel ergab.
+- **Kiss and Cry:** Mittel der Wertungsrichter je Komponente und der Platz in diesem Tanz unter den bisher gewerteten Paaren, nach Skating gerechnet. Keine Punktsumme.
+- **Listen und HTML:** Auswahlrunde mit Kreuzen, Finale mit Tanzplätzen und deren Summe.
+- **WDSF-Schnittstelle:** `onScaleSkating`, gesendet und übernommen (`docs/schnittstelle-wdsf.md`).
 
-| Nr. | Frage | Empfehlung |
+### Ältere Turniere
+
+Jede Runde trägt eine Kopie ihres AJS-Blocks, die Veranstaltung ihren Regelstand. Ein Turnier, das vor Revision 8 angelegt wurde, rechnet nach einem Update deshalb weiter mit AJS 3.0, auch in noch nicht angelegten Runden. Prüfung: `laufendesTurnierBleibtBeiAjs3` in `tests/tst_ajs24.cpp`.
+
+### Wo steht was
+
+| Aufgabe | Datei |
+|---|---|
+| Werte zu Plätzen und Kreuzen, Finale nach Skating | `src/kern/ajsskating.*` |
+| Runde auswerten, unklare Werte, Wahl an der Grenze, Ausreißer | `src/kern/ajs24.*` |
+| Kennung `ajs-skating@1` | `src/kern/verfahren.*` |
+| Regelblock, `ajsWeitere` | `docs/regelwerk-format.md` |
+| Dialog | `src/app/ajsdialog.*` |
+| Gerät | `docs/digitale-wertung.md`, „AJS 24“ |
+
+Eine ältere Fassung der Digi-App zeigt eine Runde nach AJS 24 nicht an, sie wertet nie falsch. Die Geräte brauchen vor dem Turnier die neue App oder den Browser. Ein älteres Programm kennt das Verfahren nicht und wertet solche Runden nicht aus.
+
+## 6 Entschieden
+
+Grundlage sind die Anforderung und, wo sie nichts sagt, die Beobachtungen aus Abschnitt 4.
+
+| Nr. | Frage | Entscheidung |
 |---|---|---|
-| 1 | Gleichstand an der Grenze: Wahl als eigene Angabe oder durch Ändern eines Werts um 0,1? | Der Wertungsrichter tippt das Paar an. Für die Meldung an die WDSF muss sich der Wert unterscheiden, deshalb hebt die Wahl den Wert um 0,1, sichtbar am Gerät |
-| 2 | Finale mit Solotänzen: Wert ist schon vergeben | Gerät sperrt den Wert und zeigt, wer ihn hat. Frühere Werte desselben Tanzes bleiben änderbar, bis der Tanz abgesendet ist |
-| 3 | Kiss and Cry: welche Punkte je Komponente, welcher Platz? | Mittelwert der Wertungsrichter je Komponente, Platz in diesem Tanz unter den bisher gewerteten Paaren |
-| 4 | Welche Turnierform hat wie viele Kriterien je Runde? | wie in Abschnitt 4 beobachtet, je Runde änderbar |
-| 5 | Ab wann ist AJS 24 Vorgabe? | Turniere ab 1. Januar 2027, AJS 3.0 bleibt wählbar |
-| 6 | Gerade Zahl von Wertungsrichtern | Hinweis statt Sperre |
-| 7 | Wertebereich | 1,0 bis 10,0 |
-| 8 | Abzug der Chairperson | nicht anbieten: Ohne Punktsumme gibt es nichts, wovon er abginge |
+| 1 | Gleichstand an der Grenze | Der Wertungsrichter tippt das Paar an, sein Wert steigt sichtbar um 0,1. Die Meldung an die WDSF kennt kein eigenes Feld für die Wahl |
+| 2 | Wert im Finale schon vergeben | gesperrt, mit Startnummer; bis zum Absenden änderbar |
+| 3 | Kiss and Cry | Mittel je Komponente, Platz in diesem Tanz |
+| 4 | Werte je Turnierform und Runde | wie in Abschnitt 5, je Runde änderbar |
+| 5 | Vorgabe | Turniere ab 1. Januar 2027 |
+| 6 | Gerade Zahl von Wertungsrichtern | Hinweis |
+| 7 | Wertebereich | 1,0 bis 10,0, Rückfrage bei Ausreißern |
+| 8 | Abzug der Chairperson | gibt es nicht |
 
-Ohne Antwort gilt wie bisher bei WDSF-Turnieren: Ein ausgefallener Wertungsrichter wird für die ganze Runde nicht gezählt, ein disqualifiziertes oder zurückgezogenes Paar steht auf dem letzten Platz, gesetzte Paare stehen ohne Kreuze in der nächsten Runde.
+Annahmen ohne Beleg: Super Grand Prix wie World Open; World Cup und Continental Cup wie Weltmeisterschaft, aber nur nach Ermessen des Sports Director.

@@ -64,3 +64,16 @@ Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
     Und im Bild ist kein Text gekürzt
     Wenn ich eine Seite weiterblättere
     Dann ist im Bild kein Text gekürzt
+
+  # AJS 24: Aus den Punkten werden Plätze, eine Punktsumme gibt es nicht.
+  Szenario: AJS 24 zeigt nach jedem Tanz die Punkte je Komponente und den Platz, keine Summe
+    Angenommen ein Turnier mit neun Paaren, Vorrunde und gewerteter Endrunde
+    Und die Lage ist „AJS 24“
+    Und es ist Tanz 2 gewählt
+    Und es ist das 2. Paar der Endrunde gewählt
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Dann ist kein Punktefeld aufgedeckt
+    Wenn ich so oft sende, bis alle Felder offen sind
+    Dann ist bei jedem Senden genau ein Feld dazugekommen
+    Und die letzten Felder heißen „Technical Qualities, Movement to Music, Partnering Skills, Choreography and Presentation, Platz“
+    Und der Platz steht mit „von 3“

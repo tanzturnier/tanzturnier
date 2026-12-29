@@ -193,7 +193,7 @@ Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte o
 - `lift` (nur DTV, nicht bei Formation und absoluter Wertung): Das Gerät bietet „Lift werten“ an, siehe „Lift“.
 - `gebiete` (Formation Standard, Latein und JMC): Punkte je Wertungsgebiet, daraus Kreuz oder Platz.
 - `bogen.fest`: bestätigte Wertungen. Kreuze und Plätze: je Tanz der bestätigte Stand `taenze[i].stand`, 0 = offen. Der Stand ändert sich, wenn ein Paar ausfällt oder die Kreuzzahl neu gesetzt wird; dann ist der Tanz wieder offen. AJS: je Startnummer 1 oder 0.
-- Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`. Eine Freigabe zur Korrektur öffnet alles wieder.
+- Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`; Ausnahme AJS 24. Eine Freigabe zur Korrektur öffnet alles wieder.
 - `unterschrift` im Auftrag: Das Gerät soll unterschreiben lassen. In der Abgabe: Liste von Strichen `[x0,y0,x1,y1,…]` in einem Feld von 1000 × 300.
 - `wdsf` in Bogen, Quittung und Status: Prüfsumme der Runde, −1 = noch keine. Das Gerät rechnet sie selbst aus seinen Daten. Im AJS-Solotanz stehen beide Werte hintereinander; dafür gibt es keine Vorgabe der WDSF, das ist eine eigene Festlegung.
 - AJS: `gruppen` nennt die Gruppen der Auslosung, `ajs.komponentenNamen` die Namen der Komponenten, `ajs.nurPraesentation` den Hinweis bei CP, `uhr: {restMs, dauerMs}` den laufenden Countdown.
@@ -335,7 +335,7 @@ Für den Echtbetrieb fehlt:
 - Selbsttest „Digi-Ablage“: Öffnen → Freigabe/Entwurf/Abgabe → PIN-Liste und Protokoll über die Vorschau → Schließen/Öffnen mit gleichem Zustand → Absturzfall nachgeholt.
 - `tests/digi-regeln.json`: gemeinsame Fälle für die Wertungsregeln (Kreuzzahl, Plätze, Bestätigung, Gruppen, Unterschrift, Prüfsumme samt den Beispielen der WDSF). `tests/digi-live.mjs` prüft damit die Webseite, die Apps nutzen dieselbe Datei.
 - `tests/app-texte.mjs`: Die Texte der App (`mobil/gemeinsam/wertung.json`) stimmen mit denen der Seite überein, deutsch und englisch vollständig.
-- `digi_testserver [port] [wdsf] [ajs|formation]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
+- `digi_testserver [port] [wdsf] [ajs|ajs24|formation]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
 
 ## Offene Punkte
 
@@ -346,3 +346,15 @@ Für den Echtbetrieb fehlt:
 ## AJS auf dem Gerät
 
 Je Tanz eine Freigabe. Der Wertungsrichter sieht nur die Komponenten seiner Gruppe, nie Werte anderer, Mediane oder die Toleranz. Eingegeben wird mit zwei Tippern (ganze Zahl, dann ,00 ,25 ,50 ,75), danach springt die Auswahl zum nächsten Paar. Gleiche Werte sind erlaubt, die volle Skala bleibt offen. Im Solotanz hat jedes Paar zwei Felder, je Komponente eines, und jeder Starter gilt als eigene Gruppe. Der Server prüft Vollständigkeit und Raster (`pruefeAjsWert`) und übernimmt über `setzeAjsWertung`.
+
+### AJS 24
+
+Ausführlich: `wdsf-ajs24.md`. Jeder Wertungsrichter wertet alles, ein bis vier Werte je Paar, in Zehnteln.
+
+- **Auswahlrunde:** Stehen Paare an der Grenze gleich, zeigt die Übersicht sie an; der Wertungsrichter tippt an, wer weiter soll. Der Wert steigt dabei um 0,1. Erst danach lässt sich absenden.
+- **Finale:** Ein vergebener Wert ist gesperrt, auf der Taste steht das Paar, das ihn hat.
+- **Bestätigen** heißt nur „gewertet“. Frühere Gruppen und Starter lassen sich wieder öffnen und ändern, bis der Tanz abgesendet ist.
+- **Ausreißer** stehen als Hinweis in der Übersicht.
+- **Auftrag:** `ajs` hat zusätzlich `skating: true`, `finale`, `verlangt` (Kreuze, 0 im Finale); `werte` nennt die Zahl der Werte, `schritt` ist 10.
+- **Bogen:** `werte` enthält die erste Zeile, `werte2` je weiterem Wert eine.
+- **Server:** 422 `unklar` bei Gleichstand an der Grenze oder doppeltem Wert im Finale, mit Klartext in `text` und `meldungen`. Eine App, die `ajs-skating@1` nicht kennt, zeigt die Runde nicht an.

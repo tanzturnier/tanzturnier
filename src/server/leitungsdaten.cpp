@@ -326,7 +326,8 @@ QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
             o["grund"] = a.vollstaendig ? QSATZ("Absolute Wertung mit Fehlern, noch kein Ergebnis") : s.text;
             return o;
         }
-        o["einheit"] = a.art == AjsErgebnisart::Punkte ? QStringLiteral("punkte") : a.art == AjsErgebnisart::Kreuze ? QStringLiteral("kreuze") : QStringLiteral("plaetze");
+        if (a.art != AjsErgebnisart::Punkte) // AJS 24
+            o["einheit"] = a.art == AjsErgebnisart::Kreuze ? QStringLiteral("kreuze") : QStringLiteral("plaetze");
         QJsonArray zeilen;
         for (std::size_t i : a.rangfolge) {
             const AjsPaarergebnis &p = a.paare[i];

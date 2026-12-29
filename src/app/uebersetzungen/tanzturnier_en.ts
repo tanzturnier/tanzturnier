@@ -6263,6 +6263,102 @@ Chairperson’s password:</translation>
         <source>Kommt bei diesem Turnier nicht vor.</source>
         <translation>Does not occur in this competition.</translation>
     </message>
+    <message>
+        <source>AJS: Runde auf AJS %1 umgestellt</source>
+        <translation>AJS: round switched to AJS %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter (ID %1) für diese Runde ausgefallen: Gewertet wird mit den übrigen.</source>
+        <translation>Adjudicator (ID %1) out for this round: the round is scored with the others.</translation>
+    </message>
+    <message>
+        <source> – abweichend von der Vorgabe (%1)</source>
+        <translation> – differs from the default (%1)</translation>
+    </message>
+    <message>
+        <source>Werte in Kreuze umgerechnet: %1 Kreuze je Wertungsrichter, Tanz und Wert</source>
+        <translation>Scores converted into marks: %1 marks per adjudicator, dance and score</translation>
+    </message>
+    <message>
+        <source>%1 steht an der Grenze bei %2, nur eines davon bekommt ein Kreuz</source>
+        <translation>%1 is on the borderline for %2, only one of them gets a mark</translation>
+    </message>
+    <message>
+        <source>AJS: %1 Werte je Gruppentanz, abweichend von der Vorgabe %2</source>
+        <translation>AJS: %1 scores per group dance, differs from the default %2</translation>
+    </message>
+    <message>
+        <source>Werte in Plätze umgerechnet, gewertet nach dem Skatingsystem</source>
+        <translation>Scores converted into places, scored under the skating system</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung mit Skating (AJS 24)</source>
+        <translation>Absolute judging with skating (AJS 24)</translation>
+    </message>
+    <message>
+        <source>AJS-Bogen: Es werden %1 Werte je Paar erwartet.</source>
+        <translation>AJS form: %1 scores per couple are expected.</translation>
+    </message>
+    <message>
+        <source>Verlangt sind %1 Kreuze bei %2 Paaren; es müssen weniger Kreuze als Paare sein.</source>
+        <translation>%1 marks are required for %2 couples; there must be fewer marks than couples.</translation>
+    </message>
+    <message>
+        <source>%1 steht an der Grenze bei %2, nur %3 davon bekommen ein Kreuz</source>
+        <translation>%1 is on the borderline for %2, only %3 of them get a mark</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 für diese Runde ausgefallen</source>
+        <translation>Adjudicator %1 out for this round</translation>
+    </message>
+    <message>
+        <source>Gleichstand auch nach Skatingregel 11: Platz %1 geteilt.</source>
+        <translation>Still tied after skating rule 11: place %1 shared.</translation>
+    </message>
+    <message>
+        <source>Gleichstand mit %1 Kreuzen: Platz %2 geteilt.</source>
+        <translation>Tied with %1 marks: place %2 shared.</translation>
+    </message>
+    <message>
+        <source>mit %1 Kreuzen</source>
+        <translation>with %1 marks</translation>
+    </message>
+    <message>
+        <source>Zahl der verlangten Kreuze fehlt.</source>
+        <translation>The number of required marks is missing.</translation>
+    </message>
+    <message>
+        <source>Zahl der Wertungskriterien für diese Runde nicht gewählt.</source>
+        <translation>The number of criteria for this round has not been chosen.</translation>
+    </message>
+    <message>
+        <source>Tanz %1, %2.</source>
+        <translation>Dance %1, %2.</translation>
+    </message>
+    <message>
+        <source>Werte je Gruppentanz: %1</source>
+        <translation>Scores per group dance: %1</translation>
+    </message>
+    <message>
+        <source>%1 steht mehrfach, bei %2; im Finale bekommt jedes Paar einen eigenen Wert</source>
+        <translation>%1 is used more than once, for %2; in the final every couple gets its own score</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter: Für AJS %2 ist eine ungerade Zahl vorgesehen. Gerechnet wird trotzdem.</source>
+        <translation>%1 adjudicators: AJS %2 is meant for an odd number. The round is scored anyway.</translation>
+    </message>
+    <message>
+        <source>Die Runde hat keinen (nicht ausgefallenen) Wertungsrichter.</source>
+        <translation>The round has no adjudicator who is still in.</translation>
+    </message>
+    <message>
+        <source>Punkte werden zu Kreuzen, im Finale zu Plätzen nach Skating, Rechenregel docs/wdsf-ajs24.md</source>
+        <translation>Scores become marks, in the final places under the skating system, calculation see docs/wdsf-ajs24.md</translation>
+    </message>
+    <message>
+        <source>%1 (und %2 weitere Stellen)</source>
+        <translation>%1 (and %2 more)</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8518,10 +8614,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Start numbers …</translation>
     </message>
     <message>
-        <source>Gruppen und Toleranz festlegen …</source>
-        <translation>Set groups and tolerance …</translation>
-    </message>
-    <message>
         <source>Kreuze je Wertungsrichter und Tanz = Zielgröße der nächsten Runde</source>
         <translation>Marks per adjudicator and dance = target size of the next round</translation>
     </message>
@@ -10647,6 +10739,26 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <source>Turnier gesamt</source>
         <translation>Whole competition</translation>
     </message>
+    <message>
+        <source>Absolute Wertung festlegen …</source>
+        <translation>Set up absolute judging …</translation>
+    </message>
+    <message>
+        <source>AJS %1  ·  Werte je Gruppentanz: %2</source>
+        <translation>AJS %1  ·  Scores per group dance: %2</translation>
+    </message>
+    <message>
+        <source>  ·  %1 Kreuze</source>
+        <translation>  ·  %1 marks</translation>
+    </message>
+    <message>
+        <source>⚠ Wert doppelt</source>
+        <translation>⚠ Score used twice</translation>
+    </message>
+    <message>
+        <source>⚠ Gleichstand an der Grenze</source>
+        <translation>⚠ Tie on the borderline</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -10844,10 +10956,6 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Abwechselnd vorschlagen</source>
         <translation>Suggest alternating</translation>
-    </message>
-    <message>
-        <source>Gruppen und Toleranz</source>
-        <translation>Groups and tolerance</translation>
     </message>
     <message>
         <source>Zettel von</source>
@@ -11060,10 +11168,6 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>All sheets of this round are complete.</translation>
     </message>
     <message>
-        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert.</source>
-        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row, at the end to the next dance, then to the next adjudicator; Page Down/Up moves the same way. Every value is saved at once.</translation>
-    </message>
-    <message>
         <source>Übernehmen</source>
         <translation>Apply</translation>
     </message>
@@ -11118,6 +11222,98 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Ohne Begründung bleibt die Disqualifikation bestehen.</source>
         <translation>Without a reason the disqualification stands.</translation>
+    </message>
+    <message>
+        <source>%1 (Regel %2)</source>
+        <translation>%1 (rule %2)</translation>
+    </message>
+    <message>
+        <source>Verfahren</source>
+        <translation>Method</translation>
+    </message>
+    <message>
+        <source>Werte je Gruppentanz</source>
+        <translation>Scores per group dance</translation>
+    </message>
+    <message>
+        <source>So viele Kreuze werden aus den höchsten Werten jedes Wertungsrichters, je Tanz und Wert.</source>
+        <translation>This many marks are made from each adjudicator’s highest scores, per dance and score.</translation>
+    </message>
+    <message>
+        <source>Kreuze (kommen weiter)</source>
+        <translation>Marks (couples to qualify)</translation>
+    </message>
+    <message>
+        <source>Festlegung</source>
+        <translation>Setup</translation>
+    </message>
+    <message>
+        <source>Eingabe ohne Komma möglich: 87 = 8,7; 9 = 9,0; 10 = 10,0.</source>
+        <translation>You can type without a decimal point: 87 = 8.7; 9 = 9.0; 10 = 10.0.</translation>
+    </message>
+    <message>
+        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50.</source>
+        <translation>You can type without a decimal point: 875 = 8.75; 9 = 9.00; 85 = 8.50.</translation>
+    </message>
+    <message>
+        <source>Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert.</source>
+        <translation>Enter moves to the next row, at the end to the next dance, then to the next adjudicator; Page Down/Up does the same. Every score is saved at once.</translation>
+    </message>
+    <message>
+        <source>In dieser Runde sind schon Wertungen erfasst, die Zahl der Werte steht damit fest.</source>
+        <translation>Scores have already been entered in this round, so the number of scores can no longer change.</translation>
+    </message>
+    <message>
+        <source> Die höchsten Werte jedes Wertungsrichters werden zu Kreuzen, gezählt wird die Summe der Kreuze.</source>
+        <translation> Each adjudicator’s highest scores become marks; the total of marks counts.</translation>
+    </message>
+    <message>
+        <source> Die Werte jedes Wertungsrichters werden zu Plätzen, gerechnet wird nach dem Skatingsystem.</source>
+        <translation> Each adjudicator’s scores become places, calculated under the skating system.</translation>
+    </message>
+    <message>
+        <source> – Vorgabe</source>
+        <translation> – default</translation>
+    </message>
+    <message>
+        <source>%1 hat schon Nr. %2. Im Finale bekommt jedes Paar einen eigenen Wert.</source>
+        <translation>No. %2 already has %1. In the final every couple gets its own score.</translation>
+    </message>
+    <message>
+        <source>Bitte prüfen: %1 für Nr. %2 liegt weit neben den übrigen Werten dieses Zettels.</source>
+        <translation>Please check: %1 for no. %2 is far from the other scores on this form.</translation>
+    </message>
+    <message>
+        <source>Wen hat der Wertungsrichter gewählt? Dessen Wert steigt um %1.</source>
+        <translation>Whom did the adjudicator choose? That score goes up by %1.</translation>
+    </message>
+    <message>
+        <source>Kreuze</source>
+        <translation>Marks</translation>
+    </message>
+    <message>
+        <source>Summe der Plätze</source>
+        <translation>Total of places</translation>
+    </message>
+    <message>
+        <source>Paar %1: Platz %2, %3 Kreuze</source>
+        <translation>Couple %1: place %2, %3 marks</translation>
+    </message>
+    <message>
+        <source>Paar %1: Platz %2, Summe der Plätze %3</source>
+        <translation>Couple %1: place %2, total of places %3</translation>
+    </message>
+    <message>
+        <source>%1: nicht getanzt</source>
+        <translation>%1: not danced</translation>
+    </message>
+    <message>
+        <source>%1: %2 Kreuze</source>
+        <translation>%1: %2 marks</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2</source>
+        <translation>%1: place %2</translation>
     </message>
 </context>
 <context>
@@ -29198,6 +29394,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Turnier in Deutschland: zuerst über „Aus der ESV …“ anlegen.</source>
         <translation>Competition in Germany: create via “From the ESV …” first.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Das Regelwerk des Turniers kennt die absolute Wertung „%2“ nicht; ab hier nicht übernommen.</source>
+        <translation>Round %1: the competition’s rule set does not know the absolute judging method “%2”; nothing taken over from here on.</translation>
     </message>
 </context>
 <context>

@@ -274,7 +274,7 @@ void werteAjsMitSkating(const AjsRunde &a, const std::vector<int> &nummern, int 
                         p.gesamt += x;
                     }
             }
-    if (!finale || dabei.empty())
+    if (!finale || dabei.empty() || anzahlTaenze == 0)
         return;
     const Endergebnis s = werteAjsSkating(plaetze);
     for (std::size_t i = 0; i < dabei.size(); ++i) {

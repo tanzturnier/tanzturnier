@@ -114,8 +114,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 303e18cef8709f94049ec270ce6a48005576d24e97f8d2cb34d3de28507f7c3d.
     // Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde statt mit
     // der „Runde vor dem Finale“; rechnet gleich (tst_vergleichslauf, tst_wdsfarten).
-    {"wdsf-2027.json", 7, "4312dd9662a1627f3b7d0c873395c76496c2a28c03a5c52913f55d03cd3d09cf",
-     "7eb22b64feceb1b51ba0fc27ed500a2bd2159f90dd99e153eeff37f62fd3ecff"},
+    // Revision 7: 4312dd9662a1627f3b7d0c873395c76496c2a28c03a5c52913f55d03cd3d09cf /
+    // Rechengrundlage 7eb22b64feceb1b51ba0fc27ed500a2bd2159f90dd99e153eeff37f62fd3ecff.
+    // Revision 8 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel, AJS 3.0 wählbar in
+    // `ajsWeitere` (docs/wdsf-ajs24.md). Sonst unverändert (tst_ajs24, revisionAendertNurAjs).
+    {"wdsf-2027.json", 8, "93f724dfd34451fec98046f4d255fc2ff3fc4ca47e232e8716481cba4b76e16e",
+     "10a06ee0e1512a934919a923c1b559b75b5b0361f313ce83c0d912c172fbc02a"},
 };
 
 } // namespace

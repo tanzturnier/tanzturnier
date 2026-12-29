@@ -205,6 +205,6 @@ if(LINUX AND TARGET tanzturnier)
 endif()
 
 # Tests zu AJS 3.0 mit „WDSF 2027“ im Stand vor AJS 24 (tests/testregelwerk.h)
-foreach(t tst_ajs tst_vergleichslauf)
+foreach(t tst_ajs tst_vergleichslauf tst_verfahren tst_html tst_tvexport tst_esv tst_testmodus)
     target_compile_definitions(${t} PRIVATE TZ_WDSF_REVISION7="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision7")
 endforeach()

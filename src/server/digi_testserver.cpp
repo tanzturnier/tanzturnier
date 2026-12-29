@@ -1,9 +1,10 @@
 // Testserver für die digitale Wertung mit erfundener Veranstaltung: startet
 // den Webserver, gibt Vor- und Endrunde frei und schreibt PINs und
 // Anmelde-Adressen auf die Standardausgabe. Nur für Prüfungen mit Browser und App.
-//   digi_testserver [port] [wdsf] [ajs|formation] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
+//   digi_testserver [port] [wdsf] [ajs|ajs24|formation] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
 //     wdsf: WDSF-Turnier (Anmelde- und Verwaltungsseite englisch); zu: noch nichts freigegeben
 //     ajs: stattdessen AJS-Halbfinale (zwei Gruppen) und AJS-Finale mit Solotanz
+//     ajs24: dasselbe nach AJS 24, Halbfinale mit zwei Werten, sechs kommen weiter
 //     formation: Vor- und Endrunde mit WR-Gruppen und Punkten je Wertungsgebiet
 //     suche: im Netz per Bonjour antworten (UDP 5353, echte Digis finden den Testserver); ohne: nur über die Adresse
 // Befehle über die Standardeingabe (zeilenweise), <digi> = Kurzform wie K7M4:
@@ -28,7 +29,7 @@ using namespace tz;
 namespace {
 
 // Halbfinale: ein Wert je Gruppe, Finale: zweiter Tanz solo. Festlegung wie in regelwerk/wdsf-2027.json.
-void stelleAufAjs(Turnier &t)
+void stelleAufAjs(Turnier &t, bool skating)
 {
     for (Runde &r : t.runden) {
         r.taenze = t.taenze;
@@ -48,6 +49,23 @@ void stelleAufAjs(Turnier &t)
         r.ajs.gruppen = {{1, 3}, {2, 4}};
         r.ajs.toleranz = 150;
         r.ajs.tanzarten = {AjsTanzart::Gruppe, istPlatzierungsrunde(r) ? AjsTanzart::Solo : AjsTanzart::Gruppe};
+        if (skating) { // AJS 24: alle werten alles, in Zehnteln, ohne Toleranz
+            g.fassung = "24";
+            g.verfahren = kAjs24;
+            g.schritt = 10;
+            g.wertungsrichter = {3, 5, 7, 9, 11};
+            g.gruppen = {"alle"};
+            for (int k = 0; k < 4; ++k) {
+                auto &x = g.komponenten[static_cast<std::size_t>(k)];
+                x.gruppe = 0;
+                x.wert = k;
+                x.zusammen = k % 2;
+            }
+            r.ajs.gruppen = {t.wertungsrichterIds};
+            r.ajs.toleranz = 0;
+            r.ajs.kriterien = 2;
+            r.zuQualifizieren = istPlatzierungsrunde(r) ? 0 : 6;
+        }
     }
 }
 
@@ -126,12 +144,13 @@ int main(int argc, char **argv)
     const quint16 port = argc > 1 ? static_cast<quint16>(QString::fromLatin1(argv[1]).toUInt()) : 8090;
 
     QString name, titel;
-    bool wdsf = false, zu = false, ajs = false, formation = false;
+    bool wdsf = false, zu = false, ajs = false, skating = false, formation = false;
     quint16 suchPort = 0;
     for (const QString &a : app.arguments().mid(2)) {
         wdsf = wdsf || a == "wdsf";
         zu = zu || a == "zu";
-        ajs = ajs || a == "ajs";
+        skating = skating || a == "ajs24";
+        ajs = ajs || skating || a == "ajs";
         formation = formation || a == "formation";
         if (a == "suche")
             suchPort = kMdnsPort;
@@ -199,7 +218,7 @@ int main(int argc, char **argv)
     }
     t.runden = {vor, end};
     if (ajs)
-        stelleAufAjs(t);
+        stelleAufAjs(t, skating);
     if (formation) {
         t.wettbewerbsart = "Formation";
         t.titel = "Regionalliga Standard";

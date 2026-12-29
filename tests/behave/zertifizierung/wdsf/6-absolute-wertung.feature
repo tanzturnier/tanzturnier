@@ -1,17 +1,22 @@
 # language: de
 @wdsf
 Funktionalität: WDSF 6 – Absolute Wertung
-  Das Programm rechnet das Absolute Judging System 3.0.
+  Das Programm rechnet AJS 24 (absolute Wertung mit Skating) und das Absolute Judging System 3.0.
 
   @wdsf-6.1 @wdsf-6.4
   Szenario: Ein Finale nach AJS 3.0 ergibt die Punkte der Rechentabelle
-    Angenommen ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS
+    Angenommen ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS 3.0
     Dann stimmen Punkte und Plätze mit der Rechentabelle überein
     Und jeder Wertungsrichter hat nur seine Komponentengruppe gewertet
 
+  @wdsf-6.1
+  Szenario: Ein Finale nach AJS 24 wird nach Skating gerechnet
+    Angenommen ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS 24
+    Dann entscheiden die Plätze der einzelnen Werte und nicht die Punktsumme
+
   @wdsf-6.1 @offen
   Szenario: Judging System 2.1
-    Nicht gebaut: Die WDSF wertet inzwischen nach AJS 3.0.
+    Nicht gebaut: Die WDSF wertet inzwischen nach AJS 24.
     Wenn ich ein Finale nach Judging System 2.1 werte
     Dann stimmen die Punkte mit der Rechentabelle der WDSF überein
 
@@ -46,7 +51,7 @@ Funktionalität: WDSF 6 – Absolute Wertung
 
   @wdsf-6.6
   Szenario: Die Komponenten kommen aus der Regeldatei
-    Angenommen ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS
+    Angenommen ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS 3.0
     Dann nennt die Runde die Komponenten „TQ, MM, PS, CP“ der Regeldatei
 
   @wdsf-6.6 @offen

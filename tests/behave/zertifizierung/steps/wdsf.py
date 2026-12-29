@@ -895,7 +895,7 @@ def s(context):
 
 # --- 6 Absolute Wertung ---------------------------------------------------------------
 
-@given("ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS")
+@given("ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS 3.0")
 def s(context):
     with open(os.path.join(TESTDATEN, "ajs", "testvektoren.json"), encoding="utf-8") as f:
         fall = context.fall = next(x for x in json.load(f)["vektoren"] if x["runde"] == "FINAL" and x["wertungsrichter"] == 12)
@@ -905,6 +905,11 @@ def s(context):
     def werte(t, r):
         a = r["ajs"]
         assert r["verfahren"] == "ajs", r["verfahren"]
+        # Vorgabe ist AJS 24; AJS 3.0 steht im Regelwerk daneben.
+        a["regeln"] = next(x for x in wdsf_regelwerk()["regeln"]["ajsWeitere"] if x["fassung"] == "3.0")
+        a.pop("kriterien", None)
+        alle = [w for g in a["gruppen"] for w in g]
+        a["gruppen"] = [alle[:6], alle[6:]]
         a["tanzarten"], a["toleranz"] = fall["tanzarten"], round(fall["toleranz"] * 100)
         gruppen = {"TQ+PS": iter(a["gruppen"][0]), "MM+CP": iter(a["gruppen"][1])}
         richter = {b: next(gruppen[k]) for b, k in fall["komponenten"].items()}
@@ -913,6 +918,41 @@ def s(context):
         modell._fertig(t, r)
     context.fahrt.trage_ein(werte)
     context.fahrt.weiter()
+
+
+def wdsf_regelwerk():
+    with open(os.path.join(WURZEL, "regelwerk", "wdsf-2027.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+@given("ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS 24")
+def s(context):
+    """3 Paare, 3 Wertungsrichter, 1 Tanz mit zwei Werten; von Hand gerechnet.
+
+    Plätze je Wertungsrichter und Wert: 11: 1 1 2 1 3 1, 12: 2 2 1 3 1 2, 13: 3 3 3 2 2 3.
+    11 hat vier Einsen von sechs (Mehrheit) und gewinnt, 12 hat fünfmal Platz 2 oder besser, 13 bleibt.
+    Nach Punkten läge 12 vorn (52,6 gegen 52,1 Punkte).
+    """
+    lade(context, 3, richter=3, turnierform="WDSF WM", taenze=["Samba"]).beginne()
+    context.fahrt.zur_wertung()
+
+    def werte(t, r):
+        a = r["ajs"]
+        assert a["regeln"]["fassung"] == "24", a["regeln"]["fassung"]
+        a["tanzarten"], a["kriterien"] = ["gruppe"], 2
+        je = {11: [[90, 90], [89, 90], [73, 89]], 12: [[89, 89], [90, 80], [90, 88]], 13: [[70, 70], [70, 81], [80, 70]]}
+        a["wertungen"] = [[0, nr, wr + 1, w1 * 10, w2 * 10] for nr, richter in je.items() for wr, (w1, w2) in enumerate(richter)]
+        modell._fertig(t, r)
+    context.fahrt.trage_ein(werte)
+    context.fahrt.weiter()
+
+
+@then("entscheiden die Plätze der einzelnen Werte und nicht die Punktsumme")
+def s(context):
+    werte = runde(context)["ajs"]["wertungen"]
+    summe = {nr: sum(sum(e[3:]) for e in werte if e[1] == nr) for nr in (11, 12, 13)}
+    assert summe[12] > summe[11] > summe[13], summe
+    assert {z["startnummer"]: z["von"] for z in ergebnis(context)} == {11: 1, 12: 2, 13: 3}, ergebnis(context)
 
 
 @then("stimmen Punkte und Plätze mit der Rechentabelle überein")

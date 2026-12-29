@@ -134,6 +134,7 @@ private slots:
     void disqualifikationInDerOffenenRunde();
     void hoffnungsrundeNenntNiemandAusgeschieden();
     void absoluteWertungInPunkten();
+    void absoluteWertungInKreuzen();
 };
 
 void TstTvExport::dateienUndKoepfe()
@@ -263,6 +264,32 @@ void TstTvExport::hoffnungsrundeNenntNiemandAusgeschieden()
     QCOMPARE(stand(inhalt(p, "overall/data.csv")), (QMap<int, QString>{{1, "|"}, {2, "|"}, {3, "|"}, {4, "|"}, {5, "|"}}));
     QCOMPARE(stand(inhalt(p, "current/data.csv")), (QMap<int, QString>{{4, "|"}, {5, "|"}}));
     QCOMPARE(nochImTurnier(v.turniere[0], 0), (std::vector<int>{1, 2, 3, 4, 5})); // jede Nummer einmal
+}
+
+// AJS 24 zählt Kreuze: score nennt ihre Zahl, nicht Tausendstel davon.
+void TstTvExport::absoluteWertungInKreuzen()
+{
+    Veranstaltung v = gewertet();
+    Turnier &t = v.turniere[0];
+    Runde &vr = t.runden[0];
+    t.wertungsrichterIds = {1, 2, 3};
+    vr.verfahren = Wertungsverfahren::Ajs;
+    vr.wertungen.clear();
+    vr.zuQualifizieren = 3;
+    vr.ajs = {};
+    vr.ajs.regeln = ajs24Regeln();
+    vr.ajs.kriterien = 1;
+    vr.ajs.gruppen = {{1, 2, 3}};
+    // Je Wertungsrichter 1 bis 5; der dritte zieht Nr. 4 der Nr. 3 vor.
+    const int werte[3][5] = {{90, 89, 88, 80, 70}, {90, 89, 88, 80, 70}, {90, 89, 80, 88, 70}};
+    for (int id = 1; id <= 3; ++id)
+        for (int nr = 1; nr <= 5; ++nr)
+            setzeAjsWerte(vr.ajs, 0, nr, id, {10 * werte[id - 1][nr - 1]});
+    const AjsAuswertung e = werteAjsRunde(t, vr);
+    QVERIFY2(e.auswertbar, e.fehler.empty() ? "" : e.fehler.front().c_str());
+    const auto s = stand(inhalt(planeTvExport(v, QStringLiteral("/ziel")), "overall/data.csv"));
+    QCOMPARE(s.value(4), QStringLiteral("4|1.00"));
+    QCOMPARE(s.value(5), QStringLiteral("5|0.00"));
 }
 
 // Der Rangschlüssel hält Tausendstel, score nennt Punkte.

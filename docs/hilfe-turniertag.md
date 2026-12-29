@@ -145,6 +145,16 @@ Mit der Freigabe erscheint im Reiter der laufenden Runde bei „Wertungen erfass
 
 Findet ein Gerät keine Verbindung, klicken Sie in „Digis einrichten …“ auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn in der Ansicht „Digis“ der Runde mit „Bogen korrigieren …“.
 
+## Absolute Wertung der WDSF (AJS)
+
+Ab dem Regelwerk WDSF 2027 werden die späten Runden großer WDSF-Turniere nach AJS 24 gewertet. Die Wertungsrichter vergeben Punkte von 1,0 bis 10,0. Aus den Punkten werden in der Zwischenrunde Kreuze und im Finale Plätze, gerechnet wird dann wie gewohnt nach dem Skatingsystem. Eine Punktsumme gibt es nicht.
+
+Beim Festlegen der Runde klicken Sie auf „Absolute Wertung festlegen …“. Dort stehen die Fassung (AJS 24 oder AJS 3.0), die Zahl der Werte je Gruppentanz, die Solotänze und in der Zwischenrunde die Zahl der Kreuze. Ändern lässt sich das, solange noch kein Wert erfasst ist.
+
+Steht dort „Gleichstand an der Grenze“, hat ein Wertungsrichter mehreren Paaren denselben Wert gegeben, und nicht alle bekommen ein Kreuz. Er muss sagen, welches Paar weiter soll; Sie wählen es im Fenster an, und der Wert steigt um 0,1. Am Digi fragt das Gerät ihn selbst. „Wert doppelt“ heißt: Im Finale hat ein Wertungsrichter einen Wert zweimal vergeben. Auch das muss er selbst ändern.
+
+Turniere, die vor dem Update angelegt wurden, bleiben bei AJS 3.0.
+
 ## Startnummer oder Paar nachsehen
 
 Welches Paar eine Startnummer hat, steht in der Startliste des Turniers. Der KI-Assistent kann das nicht beantworten, er bekommt weder Namen noch Startnummern.

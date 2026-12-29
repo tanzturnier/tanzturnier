@@ -856,6 +856,45 @@ private slots:
     // Kleinfund 5a (Regel-Engine Schritt 8): Zwischenstand nach einer
     // AJS-Vorrunde mit Disqualifikation nach Tanz 1 – das disqualifizierte Paar
     // steht hinten wie im Gesamtergebnis, nicht nach seinen (höheren) Punkten.
+    // AJS 24: Die Seite der Auswahlrunde nennt Kreuze, nie Punkte.
+    void ajs24NenntKreuze()
+    {
+        Veranstaltung v = fixture();
+        Turnier *t = nullptr;
+        for (Turnier &x : v.turniere)
+            if (x.id == 9)
+                t = &x;
+        QVERIFY(t);
+        Runde &vr = t->runden[0];
+        vr.verfahren = Wertungsverfahren::Ajs;
+        vr.wertungen.clear();
+        vr.ajs = {};
+        vr.zuQualifizieren = 6;
+        vr.ajs.regeln = ajs24Regeln();
+        vr.ajs.kriterien = 1;
+        vr.ajs.gruppen = {effektiveWertungsrichter(*t, vr)};
+        for (int ti = 0; ti < static_cast<int>(effektiveTaenze(*t, vr).size()); ++ti)
+            for (int nr : vr.startnummern)
+                for (int id : effektiveWertungsrichter(*t, vr))
+                    setzeAjsWerte(vr.ajs, ti, nr, id, {900 - 10 * (nr - 20)});
+        const AjsAuswertung e = werteAjsRunde(*t, vr);
+        QVERIFY2(e.auswertbar, e.fehler.empty() ? "" : e.fehler.front().c_str());
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        QString seite;
+        for (const QString &f : QDir(dir.path()).entryList({QStringLiteral("turnier-9*.html")})) {
+            const QString s = lies(dir.filePath(f));
+            if (s.contains(QStringLiteral("Kreuze je Paar")))
+                seite = s;
+            QVERIFY2(!s.contains(QStringLiteral("Punkte je Paar")), qPrintable(f));
+        }
+        QVERIFY(!seite.isEmpty());
+        QVERIFY(seite.contains(QStringLiteral("je Wertungsrichter, Tanz und Kriterium")));
+        const std::size_t kreuze = effektiveTaenze(*t, vr).size() * effektiveWertungsrichter(*t, vr).size();
+        QCOMPARE(e.paare[0].gesamt, static_cast<int>(kreuze));
+        QVERIFY(seite.contains(QStringLiteral("<td class=\"zahl\">%1</td>").arg(kreuze)));
+    }
+
     void zwischenstandAjsDisqualifikationHinten()
     {
         const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");

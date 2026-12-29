@@ -257,7 +257,7 @@ Abkürzungen:
 | 30 (5.2) | P | erfüllt | `auslosung.cpp:loseRunde` (`Losart::AlleTaenzeGleich`); Auswahl neben dem Losknopf | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
 | 31 (5.3) | P | erfüllt | `auslosung.cpp:festeGruppen` (`Losart::FesteGruppen`) | `tst_rundenablauf::auslosungsartenDerWdsf` | – |
 | 32 (5.4) | P | erfüllt | `src/kern/ablauf.cpp:setzeTanzfolge`; „Tanzfolge ändern …“ bei der Runde, bis etwas erfasst ist | `tst_rundenablauf::tanzfolgeDerRunde` | – |
-| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge`; `solofinale.cpp` | `tst_rundenablauf::wdsfTabelle`, `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfGleichstand`, `tst_ajs::neueTurnierformenUndWertungsrichter`, `tst_wdsfarten::soloDuoTrioNurSkating`, `tst_wdsfarten::synchroPlan`, `tst_wdsfarten::choreographicAbsolut`, `tst_wdsfarten::solofinale`, `tst_wdsfarten::grosseFelder` | Solo, Synchro und Choreographic seit 2026-12-26 in der Fassung 2027 (Annahmen: `wettbewerbsarten/wdsf-solo-synchro.md`). Über 192 (Open) bzw. 280 Paare bis 384 nur ein gekennzeichneter Vorschlag. Ohne Quelle: onScaleSkating, Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
+| 33 (5.5) | P | teilweise | `regelwerk/wdsf-2025/2026/2027.json`; `rundenablauf.cpp:wdsfRundenfolge`; `solofinale.cpp` | `tst_rundenablauf::wdsfTabelle`, `tst_rundenablauf::wdsfOpenTabelle`, `tst_rundenablauf::wdsfGleichstand`, `tst_ajs::neueTurnierformenUndWertungsrichter`, `tst_wdsfarten::soloDuoTrioNurSkating`, `tst_wdsfarten::synchroPlan`, `tst_wdsfarten::choreographicAbsolut`, `tst_wdsfarten::solofinale`, `tst_wdsfarten::grosseFelder` | Solo, Synchro und Choreographic seit 2026-12-26 in der Fassung 2027 (Annahmen: `wettbewerbsarten/wdsf-solo-synchro.md`). Über 192 (Open) bzw. 280 Paare bis 384 nur ein gekennzeichneter Vorschlag. Ohne Quelle: Duell-Finale. Quellen der Regelwerke 2025/2026 unbelegt. |
 | 34 (5.6) | P | abweichend | Regelwerk-Schalter `redance: false`; `istHoffnungsrunde` | `tst_auswertung::hoffnungsrundeUndGesetztePaare`, `tst_wdsf::ergebnisseRedance`, `tst_wdsf::hochladenGesetzteUndRedance` | Bewusst nicht gebaut: Das WDSF-Dokument „Competition Management 2025 V2a“ kennt keine Redance mehr, die Zertifizierung verlangt sie. Frage an die WDSF. Vorhandene Redance-Runden werden importiert, gerechnet und gesendet |
 | 35 (5.7) | P | erfüllt | `Ausfallart::Disqualifikation`, `dqPlatzEndrunde` | `tst_auswertung::wdsfDisqualifikationInDerEndrunde`, `tst_auswertung::wdsfAufrueckenSkatetOhneDisqualifiziertesPaar`, `tst_ajs::disqualifikationWdsfImGesamtergebnis` | Das Handbuch widerspricht sich (1.2/1.11 gegen 1.4): bestätigen lassen |
 | 36 (5.8) | P | erfüllt | `rundenablauf.cpp:wdsfGesetzteInFolgerunde`; `src/wdsf/wdsfrangliste.cpp:wdsfSternpaare` | `tst_rundenablauf::wdsfOpenTabelle`, `tst_wdsf::sternpaareNachRangliste`, `tst_wdsf::ergebnisseGesetztePaare` | Freilose für Runde 3 nicht im Ranglisten-Dialog |
@@ -271,11 +271,11 @@ Abkürzungen:
 #### 6 Judging System 2.1
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0) | `tst_ajs::testvektoren` | JS 2.1 selbst |
+| 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0), `src/kern/ajs24.*` (AJS 24) | `tst_ajs::testvektoren`, `tst_ajsskating`, `tst_ajs24` | JS 2.1 selbst |
 | 44 (6.2) | S* | fehlt | `src/tvexport` schreibt das bestehende Dateiformat der Sendergrafik | keiner | Format des WDSF-Medienteams |
 | 45 (6.3) | S* | abweichend | `ajs.cpp:werteAjs` rechnet selbst; Vergleich mit WDSF-Plätzen beim Import | `tst_ajs::testvektoren`, `tst_wdsf::ergebnisseAbsoluteWertung` | Rücklesen aus der offiziellen WDSF-Software |
-| 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo | `tst_ajs::zettelstandJeWertungsrichterUndTanz` | Regelwerk „eine Komponente je WR" |
-| 47 (6.5) | S* | fehlt | `AjsEintrag wert1/wert2` | keiner | Vier Komponenten je WR |
+| 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo; AJS 24: im Gruppentanz ein Wert für alles wählbar | `tst_ajs::zettelstandJeWertungsrichterUndTanz`, `tst_ajs24` | Regelwerk „eine Komponente je WR" |
+| 47 (6.5) | S* | teilweise | AJS 24: im Solotanz vier Werte je WR (`AjsRunde::kriterien`, `ajsSpalten`) | `tst_ajs24`, `tst_digiajs::skatingFinaleSolo` | Rechenregel von JS 2.1 |
 | 48 (6.6) | S* | teilweise | `AjsRegeln::komponenten` (Liste aus der Regeldatei) | `tst_ajs::regeldatei` | Regelwerk mit weniger Komponenten |
 
 #### 7 Gerät
@@ -308,9 +308,9 @@ Abkürzungen:
 ### Offene Punkte (2026-12-26)
 
 - **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 Zählweise mehrerer Letzter, 4.1 und 4.3 Upload (gebaut, ohne Testzugang nicht erprobt).
-- **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384), onScaleSkating und das Duell-Finale.
+- **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384) und das Duell-Finale.
 - **5.14:** Bleibt so (Entscheidung des Auftraggebers, 2026-12-26): Der Buchstabe gilt für die ganze Veranstaltung, wie in der Praxis üblich. Kein eigener Buchstabe je Wettbewerb. Nennt die WDSF für dieselbe Person verschiedene, steht ein Hinweis im Importbericht.
-- **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.
+- **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 24 das JS 2.1 ersetzt.
 
 ### Fragen an die WDSF
 1. Gibt es die Testfälle (2.1) und einen Testzugang zur API (4.1)?

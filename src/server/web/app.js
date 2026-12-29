@@ -869,7 +869,7 @@ function seiteTablet() {
     const wr = d.wertungsrichter || [];
     if (d.art === "absolut") {
       d.taenze.forEach((tanz) => { k1.appendChild(el("th", "zahl", "")); k2.appendChild(el("th", "zahl", tanz)); });
-      ["Punkte", "Platz"].forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", T(h))); });
+      [d.einheit === "kreuze" ? "Kreuze" : d.einheit === "plaetze" ? "Summe" : "Punkte", "Platz"].forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", T(h))); });
     } else {
       d.taenze.forEach((tanz) => {
         const spalten = (d.nurSumme ? 0 : wr.length) + (d.art === "endrunde" ? 1 : 0);

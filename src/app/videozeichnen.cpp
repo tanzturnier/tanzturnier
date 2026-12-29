@@ -2928,7 +2928,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             zr.erfassteZettel.clear();
             zr.wertungsrichterIds.clear();
             std::string f;
-            if (wdsf && stelleRundeAufAjsUm(zt, ri, *wdsf, &f)) {
+            if (wdsf && stelleRundeAufAjsUm(zt, ri, *wdsf, &f, "3.0")) {
                 zr.ajs.toleranz = 120;
                 for (int d = 0; d < 9; ++d)
                     for (std::size_t i = 0; i < zr.startnummern.size(); ++i)
@@ -2953,7 +2953,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         er.erfassteZettel.clear();
         er.wertungsrichterIds.clear();
         std::string grund;
-        const bool um = wdsf && stelleRundeAufAjsUm(at, ri, *wdsf, &grund);
+        const bool um = wdsf && stelleRundeAufAjsUm(at, ri, *wdsf, &grund, "3.0");
         probe(um, QStringLiteral("Endrunde auf absolute Wertung umgestellt %1").arg(QString::fromStdString(grund)));
         if (um) {
             er.ajs.toleranz = 120;

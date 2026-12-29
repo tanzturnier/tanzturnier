@@ -351,6 +351,19 @@ private slots:
         QVERIFY2(text.find("C, Rumba") != std::string::npos && text.find("PS: 8,9") != std::string::npos, text.c_str());
     }
 
+    // Die Diagnose rechnet auch ein Turnier, dem noch die Tänze fehlen.
+    void finaleOhneTaenze()
+    {
+        Aufbau a = aufbau(6, 3);
+        runde(a, Rundenart::Endrunde, 0);
+        a.t.taenze.clear();
+        a.t.runden[0].taenze.clear();
+        const AjsAuswertung e = werteAjsRunde(a.t, a.t.runden[0]);
+        QCOMPARE(e.paare.size(), std::size_t(6));
+        QVERIFY(e.paare[0].taenze.empty());
+        werteEndrundeImTurnier(a.t, a.t.runden[0]);
+    }
+
     void ausfaelle()
     {
         Aufbau a = aufbau(6, 3);
