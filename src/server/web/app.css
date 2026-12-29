@@ -117,7 +117,11 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .anwknoepfe { display: flex; flex-wrap: wrap; gap: .5rem; }
 .anwknopf { min-height: 44px; min-width: 44px; padding: .3rem .8rem; margin: 0; }
 .anwoffen { color: #6b6558; margin-bottom: .3rem; }
-.anwknopf.leise { border-color: transparent; }
+.anwknopf.leise { margin: 0; }
+@media (max-width: 600px) { /* „…“ neben statt unter „anwesend melden“ */
+  .anwoffen + .anwknoepfe { flex-wrap: nowrap; }
+  .anwknopf { padding: .3rem .5rem; font-size: 1rem; }
+}
 .weitere { color: #8a4b00; font-size: .9rem; margin-top: .2rem; }
 .anwknopf.gesetzt.anwesend { color: #1e6b2f; border-color: #1e6b2f; font-weight: 600; }
 .anwknopf.gesetzt.fehlt, .anwknopf.gesetzt.entschuldigt { color: #b3261e; border-color: #b3261e; }
