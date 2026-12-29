@@ -18,7 +18,7 @@ Funktionalität: Bedienung im Browser, getrennt vom Rechner mit der Videoausgabe
       | Gruppe                  | Einblendungen                                                                |
       | Vorstellung             | Eröffnung, Wertungsgericht, Offizielle                                       |
       | Runde                   | Tanz, Paar, Einteilung, Zwischenstand, Qualifizierte, Ausgeschiedene         |
-      | Finale und Siegerehrung | Wertung, Ergebnis nach Tanz, Kiss and Cry, Ergebnis, Siegerehrung, Podest        |
+      | Finale und Siegerehrung | Wertung, Ergebnis nach Tanz, Kiss and Cry, Ergebnis, Siegerehrung, Podest    |
       | Rahmen                  | Pause, Zeitplan, Als Nächstes, Infotext, Uhr                                 |
     Und auf 1280 × 720 ist kein Einblendungsknopf seitlich abgeschnitten
 
