@@ -35,6 +35,7 @@
 #include "displaysdialog.h"
 #include "liveexport.h"
 #include "tvliveexport.h"
+#include "feeddialog.h"
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
@@ -747,6 +748,20 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (!m_wirdGeladen)
             m_tvExport->aenderung();
     });
+    // Ergebnisdaten für Grafik und Medien (src/feed): je Zugang ein eigener Ordner.
+    m_feed = new FeedAusgabe(m_veranstaltung, FeedZugang::Oeffentlich, this);
+    m_feedRegie = new FeedAusgabe(m_veranstaltung, FeedZugang::Regie, this);
+    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
+        connect(f, &FeedAusgabe::meldung, this,
+                [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
+        connect(this, &Hauptfenster::standGeaendert, f, [this, f] {
+            if (m_nurAnsicht)
+                return;
+            f->setzeDatei(m_pfad);
+            if (!m_wirdGeladen)
+                f->aenderung();
+        });
+    }
     connect(m_liveExport, &LiveExport::zustandGeaendert, this, &Hauptfenster::zeigeWebStand);
     // Zeitplan ans Online-Tool, nur vom Hauptrechner (docs/online-tool.md).
     m_online = new OnlineSender(m_veranstaltung, this);
@@ -756,6 +771,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.rundeAbgeschlossen = [this](int turnierId) {
         m_liveExport->ausloesen(turnierId);
         m_tvExport->ausloesen();
+        m_feed->ausloesen();
+        m_feedRegie->ausloesen();
     };
     m_kontext.errechneteKombination = [this] {
         if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
@@ -1267,6 +1284,14 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     });
     connect(datei, &QMenu::aboutToShow, tvAus, [this, tvAus] { tvAus->setVisible(!tvExportOrdner(m_veranstaltung).isEmpty()); });
     tvAus->setVisible(false);
+    m_arbeitsAktionen << datei->addAction(tr("E&rgebnisdaten für Grafik und Medien …"), this, [this] {
+        if (m_veranstaltung.kennung.empty()) {
+            statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
+            return;
+        }
+        FeedDialog dlg(m_veranstaltung, m_pfad, *m_feed, *m_feedRegie, this);
+        dlg.exec();
+    });
     datei->addSeparator();
     baueSprachmenue(datei, this, [this] {
         if (!zeigtAuswahl())
@@ -2843,6 +2868,8 @@ bool Hauptfenster::verlasseVeranstaltung()
         m_liveExport->aktualisiere();
     }
     m_tvExport->schliesseAb();
+    m_feed->schliesseAb();
+    m_feedRegie->schliesseAb();
     seitenBereichAbgeben();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)

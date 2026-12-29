@@ -1,0 +1,544 @@
+// Ergebnisdaten (src/feed): ein Turnier von der Meldung bis zum Wiederöffnen, mit
+// Korrektur, Disqualifikation, geteiltem Platz und Stichrunde. Nach jedem Schritt
+// wird jedes Dokument gegen das mitgelieferte JSON-Schema geprüft, und die
+// öffentlichen Dateien dürfen nichts verraten, auch nicht über die Version.
+#include "feed/feedstand.h"
+
+#include "kern/stichrunde.h"
+#include "testregelwerk.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRegularExpression>
+#include <QTemporaryDir>
+#include <QtTest>
+
+using namespace tz;
+using namespace Qt::StringLiterals;
+
+namespace {
+
+// So viel JSON-Schema, wie die Datei benutzt. Strenger als das Schema selbst:
+// ein Feld, das dort nicht steht, ist ein Fehler, damit nichts ungewollt hinausgeht.
+class Schema {
+public:
+    Schema()
+    {
+        QFile f(QStringLiteral(TZ_FEED_SCHEMA));
+        if (f.open(QIODevice::ReadOnly))
+            wurzel_ = QJsonDocument::fromJson(f.readAll()).object();
+    }
+    QString pruefe(const QJsonObject &dokument) const
+    {
+        if (wurzel_.isEmpty())
+            return QStringLiteral("Schema nicht lesbar");
+        const QString art = dokument.contains("documents")          ? QStringLiteral("index")
+                            : dokument["status"] == u"withdrawn"_s ? QStringLiteral("withdrawn")
+                                                                    : dokument["type"].toString();
+        return pruefe(dokument, wurzel_["$defs"][art].toObject(), art);
+    }
+
+private:
+    QString pruefe(const QJsonValue &w, const QJsonObject &s, const QString &wo) const
+    {
+        static const QSet<QString> bekannt{"$ref", "description", "type", "const", "enum", "pattern", "format", "minimum", "items", "required", "properties"};
+        for (const QString &k : s.keys())
+            if (!bekannt.contains(k))
+                return wo + QStringLiteral(": Prüfer kennt ") + k + QStringLiteral(" nicht");
+        if (const QString r = s["$ref"].toString(); !r.isEmpty())
+            return pruefe(w, wurzel_["$defs"][r.section(u'/', -1)].toObject(), wo);
+        if (s.contains("const") && w != s["const"])
+            return wo + QStringLiteral(": anderer Wert");
+        if (s.contains("enum") && !s["enum"].toArray().contains(w))
+            return wo + QStringLiteral(": Wert nicht vorgesehen: ") + w.toString();
+        const QString typ = s["type"].toString();
+        const bool passt = typ.isEmpty() || (typ == u"string" && w.isString()) || (typ == u"boolean" && w.isBool()) || (typ == u"array" && w.isArray())
+                           || (typ == u"object" && w.isObject()) || (typ == u"number" && w.isDouble())
+                           || (typ == u"integer" && w.isDouble() && w.toDouble() == w.toInt());
+        if (!passt)
+            return wo + QStringLiteral(": kein ") + typ;
+        if (s.contains("minimum") && w.toDouble() < s["minimum"].toDouble())
+            return wo + QStringLiteral(": zu klein");
+        if (s.contains("pattern") && !QRegularExpression(s["pattern"].toString()).match(w.toString()).hasMatch())
+            return wo + QStringLiteral(": Muster verletzt");
+        if (w.isArray())
+            for (const auto &x : w.toArray())
+                if (const QString e = pruefe(x, s["items"].toObject(), wo + QStringLiteral("[]")); !e.isEmpty())
+                    return e;
+        if (w.isObject()) {
+            const QJsonObject o = w.toObject(), felder = s["properties"].toObject();
+            for (const auto &x : s["required"].toArray())
+                if (!o.contains(x.toString()))
+                    return wo + QStringLiteral(": fehlt ") + x.toString();
+            for (auto it = o.begin(); it != o.end(); ++it) {
+                if (!felder.contains(it.key()))
+                    return wo + QStringLiteral(": nicht im Schema: ") + it.key();
+                if (const QString e = pruefe(it.value(), felder[it.key()].toObject(), wo + u'.' + it.key()); !e.isEmpty())
+                    return e;
+            }
+        }
+        return {};
+    }
+    QJsonObject wurzel_;
+};
+
+Veranstaltung veranstaltung(int paare)
+{
+    Veranstaltung v;
+    v.kennung = "tst-feed";
+    v.titel = "Winterpokal";
+    v.regelwerk.tso = "2027";
+    for (int i = 1; i <= 3; ++i)
+        v.wertungsrichter.push_back({i, std::string(1, char('A' + i - 1)), "Geheimrichter " + std::to_string(i), {}, ""});
+    Turnier t;
+    t.id = 7;
+    t.titel = "Hgr. C Standard";
+    t.turnierart = "Standard";
+    t.datum = "2027-03-13";
+    t.taenze = {"Langsamer Walzer", "Tango"};
+    t.wertungsrichterIds = {1, 2, 3};
+    for (int i = 1; i <= paare; ++i) {
+        Starter s;
+        s.id = i;
+        s.partner = {"Paul" + std::to_string(i), "Probe", "DTV-GEHEIM", "WDSF-GEHEIM"};
+        s.partnerin = {"Paula" + std::to_string(i), "Muster", "DTV-GEHEIM", ""};
+        s.verein = {"TSC Beispiel", "TBW", "GER"};
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = m.startnummer = i;
+        t.meldungen.push_back(m);
+    }
+    v.turniere = {t};
+    return v;
+}
+
+Runde runde(Rundenart art, const std::vector<int> &nummern, int weiter)
+{
+    Runde r;
+    r.art = art;
+    r.startnummern = nummern;
+    r.zuQualifizieren = weiter;
+    r.wertungen.assign(2, std::vector<std::vector<int>>(nummern.size(), std::vector<int>(3, 0)));
+    r.auslosung.gruppen = {{nummern}};
+    return r;
+}
+
+using Kreuze = std::vector<std::vector<int>>;
+void werte(Runde &r, const Kreuze &walzer, const Kreuze &tango)
+{
+    r.wertungen = {walzer, tango};
+    r.erfassteZettel = {1, 2, 3};
+}
+
+Rundenausfall ausfall(int nr, Ausfallart art, int abTanz = 0)
+{
+    Rundenausfall a;
+    a.startnummer = nr;
+    a.art = art;
+    a.abTanz = abTanz;
+    a.begruendung = "Geheimgrund";
+    return a;
+}
+
+// Ein Empfänger: führt den Zähler fort, prüft jede Datei und merkt sich die letzte Fassung.
+struct Empfaenger {
+    explicit Empfaenger(FeedZugang z) { o.zugang = z; }
+    FeedOptionen o;
+    FeedStand stand = FeedStand::neu();
+    std::map<QString, QByteArray> dateien;
+    QByteArray index;
+    QString fehler;
+
+    // Namen der Dokumente, deren Datei sich geändert hat.
+    QStringList hole(const Veranstaltung &v)
+    {
+        static const Schema schema;
+        static int minute = 0;
+        const QDateTime jetzt = QDateTime(QDate(2027, 3, 13), QTime(10, 0)).addSecs(60 * ++minute);
+        // Über die Platte: Der Stand muss einen Neustart überstehen.
+        stand = *FeedStand::lies(stand.alsJson());
+        const FeedPlan p = stand.fuehreFort(v, o.zugang, feedDokumente(v, o), jetzt);
+        QStringList neu;
+        for (const auto &[name, inhalt] : p.dateien) {
+            if (const QString e = schema.pruefe(QJsonDocument::fromJson(inhalt).object()); !e.isEmpty())
+                fehler += name + QStringLiteral(": ") + e + u'\n';
+            for (const char *geheim : {"GEHEIM", "Geheim", "Verletz", "injur"})
+                if (inhalt.contains(geheim))
+                    fehler += name + QStringLiteral(" enthält ") + QLatin1String(geheim) + u'\n';
+            if (dateien[name] != inhalt)
+                neu << name.chopped(5);
+        }
+        if (const QString e = schema.pruefe(QJsonDocument::fromJson(p.index).object()); !e.isEmpty())
+            fehler += e;
+        if (neu.isEmpty() != (index == p.index))
+            fehler += QStringLiteral("index.json passt nicht zu den Dokumenten\n");
+        dateien = p.dateien;
+        index = p.index;
+        return neu;
+    }
+    QJsonObject dok(const char *name) const
+    {
+        const auto it = dateien.find(QLatin1String(name) + QStringLiteral(".json"));
+        return it == dateien.end() ? QJsonObject() : QJsonDocument::fromJson(it->second).object();
+    }
+    // "official 3"
+    QString kopf(const char *name) const { return dok(name)["status"].toString() + u' ' + QString::number(dok(name)["version"].toInt()); }
+    // Je Zeile "11:3-4 DSQ q".
+    QStringList zeilen(const char *name) const
+    {
+        QStringList l;
+        for (const auto &w : dok(name)["results"].toArray()) {
+            const QJsonObject z = w.toObject();
+            QString s = QString::number(z["number"].toInt()) + u':';
+            if (z.contains("rank"))
+                s += QString::number(z["rank"].toInt()) + u'-' + QString::number(z["rankTo"].toInt());
+            if (z.contains("irm"))
+                s += u' ' + z["irm"].toString();
+            if (z.contains("qualified"))
+                s += z["qualified"].toBool() ? QStringLiteral(" q") : QStringLiteral(" -");
+            if (z["redance"].toBool())
+                s += QStringLiteral(" r");
+            if (z["competing"].toBool())
+                s += QStringLiteral(" c");
+            l << s;
+        }
+        return l;
+    }
+};
+
+const Kreuze kVorWalzer{{1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 0, 1}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+const Kreuze kVorTango{{1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+
+} // namespace
+
+class TstFeed : public QObject {
+    Q_OBJECT
+private slots:
+    void turnierdurchlauf();
+    void rundeZurueckgenommenUndTurnierGeloescht();
+    void hoffnungsrunde();
+    void ausfaelleOhneGrund();
+    void ohneEinzelwertungen();
+    void wasStufeEinsNichtKann();
+    void zustandUndNeuanfang();
+    void schreiben();
+    void fremderOrdner();
+    void schemaPruefung();
+};
+
+void TstFeed::turnierdurchlauf()
+{
+    Veranstaltung v = veranstaltung(8);
+    Turnier &t = v.turniere[0];
+    Empfaenger saal(FeedZugang::Oeffentlich), regie(FeedZugang::Regie);
+
+    // Nur gemeldet
+    QCOMPARE(saal.hole(v), QStringList{"t7.entries"});
+    QCOMPARE(saal.kopf("t7.entries"), u"start_list 1"_s);
+    QCOMPARE(saal.dok("t7.entries")["entries"].toArray().size(), 8);
+    QVERIFY(saal.hole(v).isEmpty());
+
+    // Vorrunde ausgelost
+    t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    QCOMPARE(saal.hole(v), (QStringList{"t7.entries", "t7.r1.round", "t7.ranking"}));
+    QCOMPARE(saal.kopf("t7.r1.round"), u"start_list 1"_s);
+    QCOMPARE(saal.dok("t7.r1.round")["round"], (QJsonObject{{"name", "First round"}, {"kind", "recall"}, {"advance", 4}}));
+    QCOMPARE(saal.dok("t7.r1.round")["heats"].toArray()[0].toArray()[0].toArray().size(), 8);
+
+    // Erste Wertung: läuft. Danach steht die Fassung still, bis die Folgerunde da ist.
+    t.runden[0].wertungen[0][0][0] = 1;
+    QCOMPARE(saal.hole(v), QStringList{"t7.r1.round"});
+    QCOMPARE(saal.kopf("t7.r1.round"), u"live 2"_s);
+    regie.hole(v);
+    QVERIFY(!regie.dok("t7.r1.round").contains("embargo")); // sieht noch dasselbe wie alle
+    werte(t.runden[0], kVorWalzer, kVorTango);
+    t.runden[0].ausfaelle = {ausfall(8, Ausfallart::Disqualifikation)};
+    QVERIFY(saal.hole(v).isEmpty());
+    QCOMPARE(regie.hole(v), QStringList{"t7.r1.round"});
+    QCOMPARE(regie.kopf("t7.r1.round"), u"unofficial 2"_s);
+    QVERIFY(regie.dok("t7.r1.round")["embargo"].toBool());
+    QCOMPARE(regie.zeilen("t7.r1.round").last(), u"8: DSQ"_s);
+
+    // Endrunde angelegt: Vorrunde frei. 6 und 7 haben kein Kreuz und teilen sich den Platz.
+    t.runden.push_back(runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0));
+    QCOMPARE(saal.hole(v), (QStringList{"t7.r1.round", "t7.r2.round", "t7.ranking"}));
+    QCOMPARE(saal.kopf("t7.r1.round"), u"official 3"_s);
+    QCOMPARE(saal.zeilen("t7.r1.round"), (QStringList{"1: q", "2: q", "3: q", "4: q", "5:5-5 -", "6:6-7 -", "7:6-7 -", "8: DSQ -"}));
+    QCOMPARE(saal.zeilen("t7.ranking"), (QStringList{"1: c", "2: c", "3: c", "4: c", "5:5-5", "6:6-7", "7:6-7", "8: DSQ"}));
+    const QJsonObject vier = saal.dok("t7.r1.round")["results"].toArray()[3].toObject();
+    QCOMPARE(vier["total"].toInt(), 5);
+    QCOMPARE(vier["marks"].toArray(), (QJsonArray{QJsonArray{1, 1, 0}, QJsonArray{1, 1, 1}}));
+    QCOMPARE(saal.dok("t7.r1.round")["judges"].toArray(), (QJsonArray{"A", "B", "C"}));
+    QCOMPARE(vier["entry"].toObject()["members"].toArray()[0], (QJsonObject{{"given", "Paul4"}, {"family", "Probe"}}));
+
+    // Korrektur der Vorrunde: Kreuz gehörte 7 statt 5.
+    t.runden[0].wertungen[0][4][2] = 0;
+    t.runden[0].wertungen[0][6][2] = 1;
+    QCOMPARE(saal.hole(v), (QStringList{"t7.r1.round", "t7.ranking"}));
+    QCOMPARE(saal.kopf("t7.r1.round"), u"official 4"_s);
+    QCOMPARE(saal.zeilen("t7.ranking").mid(4), (QStringList{"7:5-5", "5:6-7", "6:6-7", "8: DSQ"}));
+
+    // Endrunde läuft, dann fertig gewertet: 1 und 2 gleichauf, 4 disqualifiziert.
+    t.runden[1].wertungen[0][0][0] = 1;
+    QCOMPARE(saal.hole(v), QStringList{"t7.r2.round"});
+    QCOMPARE(saal.kopf("t7.r2.round"), u"live 2"_s);
+    regie.hole(v);
+    werte(t.runden[1], {{1, 1, 2}, {2, 2, 1}, {3, 3, 3}, {4, 4, 4}}, {{2, 2, 1}, {1, 1, 2}, {3, 3, 3}, {4, 4, 4}});
+    t.runden[1].ausfaelle = {ausfall(4, Ausfallart::Disqualifikation)};
+    QVERIFY(saal.hole(v).isEmpty());
+    QCOMPARE(regie.hole(v), (QStringList{"t7.r2.round", "t7.ranking"}));
+    QCOMPARE(regie.zeilen("t7.ranking").mid(0, 4), (QStringList{"1:1-2", "2:1-2", "3:3-3", "4: DSQ"}));
+    QVERIFY(regie.dok("t7.ranking")["embargo"].toBool() && regie.dok("t7.r2.round")["embargo"].toBool());
+
+    // Stichrunde um Platz 1: öffentlich nicht zu erkennen, auch nicht nach der Wertung.
+    const Stichrundenanlass a = stichrundeUmPlatzEins(t, tso("2027"));
+    QVERIFY2(a.moeglich, a.grund.c_str());
+    QVERIFY(legeStichrundeAn(t, a, "2027-03-13T18:00:00", "Veranstalter", tso("2027")));
+    QVERIFY(saal.hole(v).isEmpty());
+    regie.hole(v);
+    QCOMPARE(regie.kopf("t7.s1.round"), u"start_list 1"_s);
+    QVERIFY(regie.dok("t7.s1.round")["embargo"].toBool());
+    QCOMPARE(regie.kopf("t7.ranking").section(u' ', 0, 0), u"live"_s); // Ergebnis wieder offen
+    t.stichrunden[0].wertungen = {{{2, 2, 2}, {1, 1, 1}}, {{2, 2, 2}, {1, 1, 1}}};
+    t.stichrunden[0].erfassteZettel = {1, 2, 3};
+    QVERIFY(saal.hole(v).isEmpty());
+    regie.hole(v);
+    QCOMPARE(regie.zeilen("t7.ranking").mid(0, 3), (QStringList{"2:1-1", "1:2-2", "3:3-3"}));
+
+    // Abschluss
+    schliesseTurnierAb(t, "2027-03-13T18:30");
+    QCOMPARE(saal.hole(v), (QStringList{"t7.r2.round", "t7.ranking", "t7.s1.round"}));
+    QCOMPARE(saal.kopf("t7.r2.round"), u"official 3"_s);
+    QCOMPARE(saal.zeilen("t7.ranking"), (QStringList{"2:1-1", "1:2-2", "3:3-3", "4: DSQ", "7:5-5", "5:6-7", "6:6-7", "8: DSQ"}));
+    QCOMPARE(saal.zeilen("t7.s1.round"), (QStringList{"2:1-1", "1:2-2"}));
+    QCOMPARE(saal.dok("t7.s1.round")["round"].toObject()["after"], u"t7.r2"_s);
+    QCOMPARE(saal.dok("t7.r2.round")["results"].toArray()[0].toObject()["dancePlaces"].toArray().size(), 2);
+    regie.hole(v);
+    for (const auto &[name, inhalt] : regie.dateien)
+        QVERIFY2(!inhalt.contains("embargo"), qPrintable(name));
+    QCOMPARE(regie.dateien.size(), saal.dateien.size());
+
+    // Wieder geöffnet: Das Ergebnis verschwindet, die Vorrunde bleibt.
+    oeffneTurnierWieder(t, "2027-03-13T18:40", "Geheimgrund");
+    QCOMPARE(saal.hole(v), (QStringList{"t7.r2.round", "t7.ranking", "t7.s1.round"}));
+    QCOMPARE(saal.kopf("t7.r2.round"), u"live 4"_s);
+    QCOMPARE(saal.zeilen("t7.r2.round"), (QStringList{"1:", "2:", "3:", "4:"}));
+    QCOMPARE(saal.zeilen("t7.ranking").mid(0, 4), (QStringList{"1: c", "2: c", "3: c", "4: c"}));
+    QCOMPARE(saal.kopf("t7.s1.round"), u"withdrawn 2"_s);
+    QVERIFY(!saal.dok("t7.s1.round").contains("results"));
+
+    QVERIFY2(saal.fehler.isEmpty(), qPrintable(saal.fehler));
+    QVERIFY2(regie.fehler.isEmpty(), qPrintable(regie.fehler));
+}
+
+void TstFeed::rundeZurueckgenommenUndTurnierGeloescht()
+{
+    Veranstaltung v = veranstaltung(8);
+    v.turniere.push_back(v.turniere[0]);
+    v.turniere[1].id = 9;
+    Turnier &t = v.turniere[0];
+    t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
+    werte(t.runden[0], kVorWalzer, kVorTango);
+    t.runden.push_back(runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0));
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    Empfaenger e(FeedZugang::Oeffentlich);
+    e.hole(v);
+    t.runden.pop_back();
+    QCOMPARE(e.hole(v), (QStringList{"t7.r1.round", "t7.r2.round", "t7.ranking"}));
+    QCOMPARE(e.kopf("t7.r1.round"), u"live 2"_s);
+    QCOMPARE(e.zeilen("t7.r1.round").first(), u"1:"_s);
+    QCOMPARE(e.kopf("t7.r2.round"), u"withdrawn 2"_s);
+    QVERIFY(e.hole(v).isEmpty()); // einmal genügt
+    t.runden.push_back(runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0));
+    e.hole(v);
+    QCOMPARE(e.kopf("t7.r2.round"), u"start_list 3"_s);
+
+    // Änderung an einem Turnier lässt das andere in Ruhe; ausgefallen heißt zurückgezogen.
+    v.turniere[1].ablauf.zustand = Ablaufzustand::Ausgefallen;
+    QCOMPARE(e.hole(v), QStringList{"t9.entries"});
+    QCOMPARE(e.kopf("t9.entries"), u"withdrawn 2"_s);
+    v.turniere.erase(v.turniere.begin());
+    e.hole(v);
+    for (const auto &[name, inhalt] : e.dateien)
+        QVERIFY2(inhalt.contains("\"withdrawn\""), qPrintable(name));
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+// Steht erst die Hoffnungsrunde, bleibt die Vorrunde zu: Sonst wären die Besten ausgeschieden.
+void TstFeed::hoffnungsrunde()
+{
+    Veranstaltung v = veranstaltung(8);
+    Turnier &t = v.turniere[0];
+    t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
+    werte(t.runden[0], kVorWalzer, kVorTango);
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    Empfaenger e(FeedZugang::Oeffentlich);
+    e.hole(v);
+    t.runden.push_back(runde(Rundenart::Zwischenrunde, {5, 6, 7, 8}, 1));
+    QCOMPARE(e.hole(v), QStringList{"t7.r2.round"});
+    QCOMPARE(e.dok("t7.r2.round")["round"].toObject()["kind"], u"redance"_s);
+    QCOMPARE(e.zeilen("t7.ranking").filter(u" c"_s).size(), 8);
+    werte(t.runden[1], {{1, 1, 1}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}, {{1, 1, 1}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}});
+    t.runden.push_back(runde(Rundenart::Endrunde, {1, 2, 3, 4, 5}, 0));
+    e.hole(v);
+    QCOMPARE(e.kopf("t7.r1.round").section(u' ', 0, 0), u"official"_s);
+    QCOMPARE(e.zeilen("t7.r1.round"), (QStringList{"1: q", "2: q", "3: q", "4: q", "5: - r", "6: - r", "7: - r", "8: - r"}));
+    QCOMPARE(e.zeilen("t7.r2.round"), (QStringList{"5: q", "6:6-8 -", "7:6-8 -", "8:6-8 -"}));
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+void TstFeed::ausfaelleOhneGrund()
+{
+    Veranstaltung v = veranstaltung(8);
+    Turnier &t = v.turniere[0];
+    t.meldungen[7].anwesenheit = Anwesenheit::FehltEntschuldigt;
+    t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7}, 4)};
+    werte(t.runden[0], Kreuze(kVorWalzer.begin(), kVorWalzer.end() - 1), Kreuze(kVorTango.begin(), kVorTango.end() - 1));
+    t.runden[0].ausfaelle = {ausfall(5, Ausfallart::Verletzung, 1), ausfall(6, Ausfallart::Aufgabe, 1), ausfall(7, Ausfallart::NichtAngetreten)};
+    t.runden.push_back(runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0));
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    Empfaenger e(FeedZugang::Oeffentlich);
+    e.hole(v);
+    QCOMPARE(e.dok("t7.entries")["entries"].toArray()[7].toObject()["irm"], u"DNS"_s);
+    QCOMPARE(e.zeilen("t7.r1.round").mid(4), (QStringList{"5:5-5 DNF -", "6:6-6 DNF -", "7: DNS -"})); // 7 ist nie gestartet
+    QCOMPARE(e.zeilen("t7.ranking").size(), 6);
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+void TstFeed::ohneEinzelwertungen()
+{
+    Veranstaltung v = veranstaltung(8);
+    Turnier &t = v.turniere[0];
+    t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
+    werte(t.runden[0], kVorWalzer, kVorTango);
+    t.runden.push_back(runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0));
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    Empfaenger e(FeedZugang::Oeffentlich);
+    e.hole(v);
+    QVERIFY(e.dok("t7.r1.round").contains("judges"));
+    e.o.einzelwertungen = false;
+    QCOMPARE(e.hole(v), QStringList{"t7.r1.round"});
+    QVERIFY(!e.dateien.at(u"t7.r1.round.json"_s).contains("marks") && !e.dok("t7.r1.round").contains("judges"));
+    QCOMPARE(e.dok("t7.r1.round")["results"].toArray()[0].toObject()["total"].toInt(), 6);
+    v.titel = "Test: Winterpokal";
+    e.hole(v);
+    for (const auto &[name, inhalt] : e.dateien)
+        QVERIFY2(QJsonDocument::fromJson(inhalt)["test"].toBool(), qPrintable(name));
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+// Formation: nur die Startliste. Runde mit absoluter Wertung: kein Rundendokument.
+void TstFeed::wasStufeEinsNichtKann()
+{
+    Veranstaltung v = veranstaltung(8);
+    v.turniere.push_back(v.turniere[0]);
+    Turnier &formation = v.turniere[0], &ajs = v.turniere[1];
+    ajs.id = 9;
+    formation.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
+    formation.runden[0].einzelvortrag = true;
+    ajs.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
+    ajs.runden[0].verfahren = Wertungsverfahren::Ajs;
+    formation.ablauf.zustand = ajs.ablauf.zustand = Ablaufzustand::Laeuft;
+    Empfaenger e(FeedZugang::Regie);
+    QCOMPARE(e.hole(v), (QStringList{"t7.entries", "t9.entries", "t9.ranking"}));
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+void TstFeed::zustandUndNeuanfang()
+{
+    const Veranstaltung v = veranstaltung(2);
+    FeedStand s = FeedStand::neu();
+    s.fuehreFort(v, FeedZugang::Oeffentlich, feedDokumente(v), QDateTime::currentDateTime());
+    const auto wieder = FeedStand::lies(s.alsJson());
+    QVERIFY(wieder && wieder->stream() == s.stream() && wieder->alsJson() == s.alsJson());
+    QVERIFY(FeedStand::neu().stream() != s.stream());
+    // Beschädigt: lieber neu anfangen als Versionen doppelt vergeben.
+    QVERIFY(!FeedStand::lies({}));
+    QVERIFY(!FeedStand::lies(s.alsJson().chopped(5)));
+    QVERIFY(!FeedStand::lies(QByteArray(s.alsJson()).replace("\"version\":1", "\"version\":0")));
+}
+
+void TstFeed::schreiben()
+{
+    Veranstaltung v = veranstaltung(2);
+    QTemporaryDir d;
+    const QString ordner = d.filePath(QStringLiteral("daten"));
+    FeedStand s = FeedStand::neu();
+    const auto schreib = [&](bool aufraeumen) {
+        FeedPlan p = s.fuehreFort(v, FeedZugang::Oeffentlich, feedDokumente(v), QDateTime::currentDateTime());
+        p.zielordner = ordner;
+        p.aufraeumen = aufraeumen;
+        return schreibeFeed(p);
+    };
+    const FeedErgebnis erg = schreib(true);
+    QVERIFY2(erg.ok, qPrintable(erg.fehler));
+    QCOMPARE(erg.dateien, (QStringList{"t7.entries.json", "index.json"}));
+    // Der Index nennt die Prüfsumme der Datei, wie sie auf der Platte liegt.
+    QFile f(ordner + QStringLiteral("/t7.entries.json")), i(ordner + QStringLiteral("/index.json"));
+    QVERIFY(f.open(QIODevice::ReadOnly) && i.open(QIODevice::ReadOnly));
+    const QJsonObject eintrag = QJsonDocument::fromJson(i.readAll())["documents"].toArray()[0].toObject();
+    QCOMPARE(eintrag["sha256"].toString().toLatin1(), QCryptographicHash::hash(f.readAll(), QCryptographicHash::Sha256).toHex());
+
+    // Zähler verloren und Turnier weg: Die alte Datei darf nicht liegen bleiben, eine fremde schon.
+    const auto lege = [&](const char *name, const char *inhalt) {
+        QFile x(ordner + u'/' + QLatin1String(name));
+        return x.open(QIODevice::WriteOnly) && x.write(inhalt) > 0;
+    };
+    QVERIFY(lege("t8.ranking.json", R"({"event":"tst-feed"})") && lege("t6.ranking.json", R"({"event":"andere"})") && lege("t5.txt", "x"));
+    s = FeedStand::neu();
+    v.turniere.clear();
+    QVERIFY(schreib(true).ok);
+    QCOMPARE(QDir(ordner).entryList(QDir::Files, QDir::Name), (QStringList{"index.json", "t5.txt", "t6.ranking.json"}));
+}
+
+void TstFeed::fremderOrdner()
+{
+    const Veranstaltung v = veranstaltung(2);
+    QTemporaryDir d;
+    const auto schreib = [&](FeedZugang z, const std::string &kennung) {
+        Veranstaltung x = v;
+        x.kennung = kennung;
+        FeedOptionen o;
+        o.zugang = z;
+        FeedPlan p = FeedStand::neu().fuehreFort(x, z, feedDokumente(x, o), QDateTime::currentDateTime());
+        p.zielordner = d.path();
+        return schreibeFeed(p);
+    };
+    QVERIFY(schreib(FeedZugang::Regie, "a").ok);
+    QVERIFY(schreib(FeedZugang::Regie, "a").ok);
+    QVERIFY(!schreib(FeedZugang::Oeffentlich, "a").ok); // Vorabdaten nie im öffentlichen Ordner
+    QVERIFY(!schreib(FeedZugang::Regie, "b").ok);
+    QFile f(d.filePath(QStringLiteral("index.json")));
+    QVERIFY(f.open(QIODevice::WriteOnly) && f.write("{}") == 2);
+    f.close();
+    QVERIFY(!schreib(FeedZugang::Regie, "a").ok);
+}
+
+// Der Prüfer selbst: lässt er Falsches durch, sind die Tests oben wertlos.
+void TstFeed::schemaPruefung()
+{
+    const Veranstaltung v = veranstaltung(2);
+    const FeedPlan p = FeedStand::neu().fuehreFort(v, FeedZugang::Oeffentlich, feedDokumente(v), QDateTime::currentDateTime());
+    QJsonObject o = QJsonDocument::fromJson(p.dateien.at(u"t7.entries.json"_s)).object();
+    const Schema s;
+    QCOMPARE(s.pruefe(o), QString());
+    QJsonObject x = o;
+    x["birthDate"] = "2000-01-01";
+    QVERIFY(!s.pruefe(x).isEmpty());
+    x = o;
+    x["status"] = "final";
+    QVERIFY(!s.pruefe(x).isEmpty());
+    x = o;
+    x.remove("version");
+    QVERIFY(!s.pruefe(x).isEmpty());
+    x = o;
+    x["entries"] = QJsonArray{QJsonObject{{"number", "1"}}};
+    QVERIFY(!s.pruefe(x).isEmpty());
+}
+
+QTEST_GUILESS_MAIN(TstFeed)
+#include "tst_feed.moc"

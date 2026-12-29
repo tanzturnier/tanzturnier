@@ -90,4 +90,36 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
                                regeln.regeln.schalter.dqPlatzEndrunde == "letzterDerRunde");
 }
 
+bool rundeFreigegeben(const Turnier &t, const Freigabestand &s, int ri)
+{
+    if (s.zustand == Turnierzustand::Abgeschlossen)
+        return true;
+    if (s.laufend >= 0 && ri >= s.laufend)
+        return false;
+    return rundeEntschieden(t, s, ri) && !folgerundeOhneBeste(t, ri);
+}
+
+Gesamtergebnis freigegebenerStand(const Turnier &t, const Freigabestand &s, const Regelwerk &regeln, int *offeneRunde)
+{
+    int offen = s.laufend;
+    // Ist erst die Hoffnungsrunde oder das Kleine Finale angelegt, stünden die
+    // Besten als ausgeschieden da: die Runde davor gilt dann noch als offen.
+    while (offen > 0 && folgerundeOhneBeste(t, offen - 1))
+        --offen;
+    if (offeneRunde)
+        *offeneRunde = offen;
+    if (offen < 0)
+        return gesamtergebnisImTurnier(t, regeln);
+    Gesamtergebnis g = zwischenergebnis(t, offen, regeln);
+    const std::vector<int> imTurnier = nochImTurnier(t, offen);
+    const auto dabei = [&](const Ergebniszeile &z) { return std::find(imTurnier.begin(), imTurnier.end(), z.startnummer) != imTurnier.end(); };
+    const auto rest = std::stable_partition(g.zeilen.begin(), g.zeilen.end(), dabei);
+    std::sort(g.zeilen.begin(), rest, [](const Ergebniszeile &a, const Ergebniszeile &b) { return a.startnummer < b.startnummer; });
+    for (auto z = g.zeilen.begin(); z != rest; ++z) {
+        z->platz = {};
+        z->kreuze = -1;
+    }
+    return g;
+}
+
 } // namespace tz

@@ -11,7 +11,7 @@
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
 - Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument.
 - Endgültiger Programmname.
-- Live-Ergebnisdaten für Grafik und Medien: Konzept in `live-ergebnisdaten.md`, Stufe 0 umgesetzt. Der TV-Export (`src/tvexport`) hält das Endergebnis seit 2026-12-29 bis „Turnier abschließen“ zurück; braucht eine Sendergrafik es schon zur Siegerehrung, fehlt dafür ein Schalter.
+- Live-Ergebnisdaten für Grafik und Medien (`live-ergebnisdaten.md`): Stufe 0 und 1 umgesetzt, die Dateien aber mit keinem Empfänger erprobt. Es fehlen absolute Wertung, Formationen und der Versand per HTTPS. Der TV-Export (`src/tvexport`) hält das Endergebnis seit 2026-12-29 bis „Turnier abschließen“ zurück; braucht eine Sendergrafik es schon zur Siegerehrung, fehlt dafür dort ein Schalter.
 
 ## Fachlich offen
 
