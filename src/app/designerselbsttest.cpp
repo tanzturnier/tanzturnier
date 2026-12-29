@@ -247,6 +247,14 @@ void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const
     {
         Veranstaltung w = v;
         w.startnummernLayout.clear();
+        {
+            Veranstaltung ohne = w; // aus der WDSF-Datenbank kommen Turniere ohne Titel und Kürzel
+            ohne.turniere.front().titel.clear();
+            ohne.turniere.front().kuerzel.clear();
+            const StartnummernDialog o(ohne, 0);
+            pruefe(!o.turnierWahl()->currentText().isEmpty() && o.turnierWahl()->currentText() == anzeigeTitel(ohne.turniere.front(), 0),
+                   QStringLiteral("Startnummern drucken: Turnier ohne Titel steht mit gebildetem Namen in der Auswahl"));
+        }
         StartnummernDialog d(w, 0);
         QComboBox *wahl = d.layoutWahl()->auswahl();
         const bool vorgabe = wahl->currentData().toString() == QLatin1String(kNummerStandard) && !d.uebernimm(w, true)

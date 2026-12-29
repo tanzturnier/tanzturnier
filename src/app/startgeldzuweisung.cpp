@@ -1,5 +1,6 @@
 #include "startgeldzuweisung.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
@@ -401,6 +402,7 @@ void StartgeldzuweisungDialog::fuelle()
     const Startgeldfolgen folgen = startgeldfolgen(m_v, plan);
     const int gemerkt = m_tabelle->currentRow() >= 0 ? m_tabelle->item(m_tabelle->currentRow(), SpTurnier)->data(RolleId).toInt() : 0;
     int aktuell = -1;
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(0);
     for (std::size_t i = 0; i < m_v.turniere.size(); ++i) {
         const Turnier &t = m_v.turniere[i];

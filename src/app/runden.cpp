@@ -1,5 +1,6 @@
 #include "runden.h"
 
+#include "tabellenaufbau.h"
 #include "ablaufseite.h"
 #include "ajsdialog.h"
 
@@ -880,6 +881,7 @@ void RundenSeite::aktualisiereAuswertung()
 
     // Tabelle
     const int n = static_cast<int>(e.reihenfolge.size());
+    const Tabellenaufbau aufbau(m_auswertung);
     m_auswertung->setRowCount(n);
     m_auswertung->horizontalHeaderItem(2)->setText(starterText(*m_k.v, *t, tr("Paar")));
     for (int z = 0; z < n; ++z) {
