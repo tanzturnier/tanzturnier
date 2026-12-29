@@ -584,8 +584,8 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(S + ": eine Stichrunde" + kann + " (regeln.verfahren.stichrunde nennt kein Platzverfahren)");
             continue;
         }
-        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "qualifikation")
-            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „qualifikation“ oder ein Platzbereich)");
+        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "qualifikation" && st.zweck != "relegation")
+            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „qualifikation“, „relegation“ oder ein Platzbereich)");
         else if (st.zweck.empty() && (st.platzVon < 1 || st.platzBis < st.platzVon))
             g.push_back(S + ".plaetze: Stichrunde ohne Zweck und ohne Platzbereich" + kann);
         if (st.baustein.kennung != "stichrunde-skating@1")

@@ -136,6 +136,11 @@ struct Wertungsgerichtslage {
     // Breitensport (Anhang 8 I.1): nicht nach der TSO; statt ihrer Fehler neutrale Hinweise.
     bool breitensport = false;
     bool andereVerbaende = false;     // D 8.3.1: jeder aus einem anderen LTV
+    std::string neutralFundstelle = {}; // gesetzt: kein Wertungsrichter aus einem teilnehmenden Verein (G I 11.13.2)
+    struct Trainereinsatz {
+        std::string kennung, team, fundstelle;
+    };
+    std::vector<Trainereinsatz> trainer = {}; // Wertungsrichter, die ein startendes Team trainieren
     std::vector<WrEintrag> wertungsrichter;
     std::vector<std::string> vereineDerStarter;
     std::vector<std::string> personenAktivAmTag; // Personenschlüssel aller Tanzenden des Tages (11.10)

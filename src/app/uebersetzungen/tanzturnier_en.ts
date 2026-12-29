@@ -3287,16 +3287,8 @@ Chairperson’s password:</translation>
         <translation>Disqualification without a reason (TSO C 19.2)</translation>
     </message>
     <message>
-        <source>Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste ungerade Zahl für Einzelwettbewerbe)</source>
-        <translation>At least three adjudicators (TSO D 8.1.5/8.1.8: smallest odd number for couple competitions)</translation>
-    </message>
-    <message>
         <source>Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben</source>
         <translation>Even number of adjudicators (%1): majorities may remain tied</translation>
-    </message>
-    <message>
-        <source>Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 bis 8.1.5, 8.1.8)</source>
-        <translation>Even number of adjudicators (%1); only odd numbers for couple competitions (TSO D 8.1.1 to 8.1.5, 8.1.8)</translation>
     </message>
     <message>
         <source>Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung nach TSO D 8.1.8, im Turnierbericht vermerken</source>
@@ -3333,10 +3325,6 @@ Chairperson’s password:</translation>
     <message>
         <source>Austausch von Wertungsrichtern während des Turniers ist nicht zulässig (%1); Weiterwerten mit den übrigen ist möglich, Vermerk im Turnierbericht (%2)</source>
         <translation>Adjudicators must not be replaced during the competition (%1); marking can continue with the others, note in the competition report (%2)</translation>
-    </message>
-    <message>
-        <source>Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO sieht für Einzelwettbewerbe nur ungerade Zahlen vor (%2, %3)</source>
-        <translation>Only %1 adjudicators left (even number): majorities can remain undecided; the TSO provides only for odd numbers in couple competitions (%2, %3)</translation>
     </message>
     <message>
         <source>Nur noch %1 statt %2 Wertungsrichter: weniger als die Sollzahl nur mit Genehmigung (%3)</source>
@@ -5787,10 +5775,6 @@ Chairperson’s password:</translation>
         <translation>nationality missing for %1 dancers, they do not count as %2 (%3)</translation>
     </message>
     <message>
-        <source>Gemeinsam getanzte Startgruppen: Die getrennten Platzziffern (TSO I 12) rechnet das Programm nicht. Bitte das Turnier von Hand ergänzen.</source>
-        <translation>Age groups danced together: the program does not calculate the separate place marks (TSO I 12). Please enter the competition by hand.</translation>
-    </message>
-    <message>
         <source>Das Ergebnis steht noch nicht fest.</source>
         <translation>The result is not final yet.</translation>
     </message>
@@ -6925,6 +6909,118 @@ Chairperson’s password:</translation>
     <message>
         <source>Bei %1 Paaren plant das Programm %2. Die TSO nennt diese Folge nicht (F I 6.5.4.6); bitte vor dem Start mit dem DTV-Sportwart klären (F I 6.5.2).</source>
         <translation>With %1 couples the program plans %2. The TSO does not give this sequence (F I 6.5.4.6); please clarify with the DTV sports director before the start (F I 6.5.2).</translation>
+    </message>
+    <message>
+        <source>Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste vorgesehene Zahl)</source>
+        <translation>At least three adjudicators (TSO D 8.1.5/8.1.8: smallest number provided for)</translation>
+    </message>
+    <message>
+        <source>Gerade Zahl von Wertungsrichtern (%1); vorgesehen sind nur ungerade Zahlen (TSO D 8.1.1 bis 8.1.5, 8.1.8)</source>
+        <translation>Even number of adjudicators (%1); only odd numbers are provided for (TSO D 8.1.1 to 8.1.5, 8.1.8)</translation>
+    </message>
+    <message>
+        <source>Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO sieht hier nur ungerade Zahlen vor (%2, %3)</source>
+        <translation>Only %1 adjudicators left (even number): majorities may remain undecided; the TSO provides only for odd numbers here (%2, %3)</translation>
+    </message>
+    <message>
+        <source>Die Relegation ist nicht eindeutig: Platzierungsrunde noch nicht angesetzt.</source>
+        <translation>The relegation is undecided: placement round not yet scheduled.</translation>
+    </message>
+    <message>
+        <source>%1: %2 am Start, durchgeführt wird das Turnier nur mit mindestens %3 (%4).</source>
+        <translation>%1: %2 starting; the competition is only held with at least %3 (%4).</translation>
+    </message>
+    <message>
+        <source>%1: %2 am Start, vorgesehen sind höchstens %3 (%4).</source>
+        <translation>%1: %2 starting; at most %3 are provided for (%4).</translation>
+    </message>
+    <message>
+        <source>Bei dieser Meisterschaft tanzen die Plätze 7 und 8 der 1. Bundesliga und die Plätze 2 und 3 der beiden 2. Bundesligen die Relegation. Ihre Startnummern fehlen noch („Sonderfall …“, „Relegation …“).</source>
+        <translation>In this championship, places 7 and 8 of the 1st division and places 2 and 3 of the two 2nd divisions dance the relegation. Their start numbers are still missing (“Special case …”, “Relegation …”).</translation>
+    </message>
+    <message>
+        <source>Startklasse %1: Zu prüfen ist, ob die Turnierform „%2“ gemeint ist. Dort werten %3 statt %4 Wertungsrichter (%5).</source>
+        <translation>Class %1: please check whether the competition type “%2” is meant. There, %3 instead of %4 adjudicators judge (%5).</translation>
+    </message>
+    <message>
+        <source>%1 Damen und %2 Herren: Mindestens %3 von %4 Paaren sind gleichgeschlechtlich, höchstens %5 % erlaubt (%6)</source>
+        <translation>%1 ladies and %2 gentlemen: at least %3 of %4 couples are same-sex, at most %5 % allowed (%6)</translation>
+    </message>
+    <message>
+        <source>Vorgesehen sind %1%2; eine andere Zahl entscheidet die Turnierleitung mit Begründung.</source>
+        <translation>%1 are provided for%2; a different number is decided by the Tournament Director, with reasons.</translation>
+    </message>
+    <message>
+        <source>Turnierart verschieden (%1 / %2)</source>
+        <translation>Different disciplines (%1 / %2)</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart verschieden</source>
+        <translation>Different competition categories</translation>
+    </message>
+    <message>
+        <source>Startklassen verschieden – kombiniert werden Startgruppen derselben Startklasse (%1)</source>
+        <translation>Different classes – age groups of the same class are combined (%1)</translation>
+    </message>
+    <message>
+        <source>Startgruppen %1 und %2 nicht kombinierbar, zulässig nur %3 (%4)</source>
+        <translation>Age groups %1 and %2 cannot be combined, only %3 is permitted (%4)</translation>
+    </message>
+    <message>
+        <source>nur in %1 vorgesehen (%2)</source>
+        <translation>only provided for in %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Plätze getrennt ermittelt; Zustimmung: %1 (%2)</source>
+        <translation>Places determined separately; approval: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Ist in den Stammdaten Trainer von %1 und darf dort nicht werten (%2)</source>
+        <translation>Is listed as coach of %1 in the master data and may not judge there (%2)</translation>
+    </message>
+    <message>
+        <source>Hat die Lizenz für den teilnehmenden Verein %1 (%2)</source>
+        <translation>Holds the licence for the participating club %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 hat die Lizenz für %2; dieser Verein nimmt teil (%3)</source>
+        <translation>Adjudicator %1 holds the licence for %2; this club is taking part (%3)</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 ist in den Stammdaten Trainer von %2 und darf dort nicht werten (%3)</source>
+        <translation>Adjudicator %1 is listed as coach of %2 in the master data and may not judge there (%3)</translation>
+    </message>
+    <message>
+        <source>Relegation: Startplätze in der 1. Bundesliga: %1 (%2).</source>
+        <translation>Relegation: places in the 1st division: %1 (%2).</translation>
+    </message>
+    <message>
+        <source> Um den letzten Platz stehen weiter mehrere gleich.</source>
+        <translation> Several are still equal for the last place.</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Relegation</source>
+        <translation>Placement round for relegation</translation>
+    </message>
+    <message>
+        <source>Es ist nicht angegeben, wer die Relegation tanzt.</source>
+        <translation>It has not been entered who dances the relegation.</translation>
+    </message>
+    <message>
+        <source>Die Platzierungsrunde zur Relegation ist schon angesetzt.</source>
+        <translation>The placement round for relegation has already been scheduled.</translation>
+    </message>
+    <message>
+        <source>Das Ergebnis der Relegation ist eindeutig; eine Platzierungsrunde ist nicht nötig.</source>
+        <translation>The relegation result is clear; no placement round is needed.</translation>
+    </message>
+    <message>
+        <source>%1 angesetzt (%2): %3 um %4 Startplätze. Das Ergebnis der Meisterschaft bleibt.</source>
+        <translation>%1 scheduled (%2): %3 for %4 places. The championship result stands.</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Relegation: Rang %1. Startplatz in der 1. Bundesliga: %2</source>
+        <translation>Placement round for relegation: rank %1. Place in the 1st division: %2</translation>
     </message>
 </context>
 <context>
@@ -11575,6 +11671,50 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Alle in dieser Runde Ausgeschiedenen tanzen um die letzten Plätze zur Deutschen Meisterschaft (TSO I 21.3)</source>
         <translation>All those eliminated in this round dance for the last places at the German Championship (TSO I 21.3)</translation>
+    </message>
+    <message>
+        <source>Relegation …</source>
+        <translation>Relegation …</translation>
+    </message>
+    <message>
+        <source>Wer bei dieser Meisterschaft um die Startplätze in der 1. Bundesliga tanzt (TSO I 24.5, 25.5)</source>
+        <translation>Who dances for the places in the 1st division in this championship (TSO I 24.5, 25.5)</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Relegation</source>
+        <translation>Placement round for relegation</translation>
+    </message>
+    <message>
+        <source>Relegation</source>
+        <translation>Relegation</translation>
+    </message>
+    <message>
+        <source>Startnummern der Formationen auf Platz 7 und 8 der 1. Bundesliga und Platz 2 und 3 der beiden 2. Bundesligen, mit Komma getrennt:</source>
+        <translation>Start numbers of the formations on places 7 and 8 of the 1st division and places 2 and 3 of the two 2nd divisions, separated by commas:</translation>
+    </message>
+    <message>
+        <source>Nicht gemeldet: Nr. %1. Es wurde nichts geändert.</source>
+        <translation>Not entered: No. %1. Nothing was changed.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 sind in derselben Runde ausgeschieden oder teilen den Platz, frei sind noch %2 Startplätze in der 1. Bundesliga. Nach TSO I 21.3 entscheidet eine Platzierungsrunde. Das Ergebnis der Meisterschaft bleibt davon unberührt. Jetzt ansetzen?</source>
+        <translation>No. %1 were eliminated in the same round or share the place; %2 places in the 1st division are still available. Under TSO I 21.3, a placement round decides. The championship result is not affected. Schedule it now?</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Relegation …</source>
+        <translation>Placement round for relegation …</translation>
+    </message>
+    <message>
+        <source>Die Relegationsteilnehmer, die in derselben Runde ausgeschieden sind, tanzen um die Startplätze in der 1. Bundesliga (TSO I 21.3)</source>
+        <translation>The relegation participants eliminated in the same round dance for the places in the 1st division (TSO I 21.3)</translation>
+    </message>
+    <message>
+        <source>Nr. %1: %2</source>
+        <translation>No. %1: %2</translation>
+    </message>
+    <message>
+        <source>Platzziffern: %1</source>
+        <translation>Place marks: %1</translation>
     </message>
 </context>
 <context>
@@ -24208,6 +24348,10 @@ Change to the free No. %5?</translation>
     <message>
         <source>Platzierungsrunde zur Qualifikation</source>
         <translation>Placement round for qualification</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Relegation</source>
+        <translation>Placement round for relegation</translation>
     </message>
 </context>
 <context>

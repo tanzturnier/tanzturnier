@@ -67,6 +67,11 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
 // Regel des Ablaufs für Qualifikationsturniere, „meisterschaft“ oder „qualifikation“;
 // nullptr = in dieser Turnierform keine.
 const Stichrundenregel *qualifikationsregel(const Turnier &t, const Regelwerk &regeln);
+// Relegation bei der Deutschen Meisterschaft (I 21.3, 24.5, 25.5)? nullptr = in diesem Turnier keine.
+// Wer sie tanzt, steht in Turnier::relegation; stichrundeZurMeisterschaft liefert dann ihren Anlass.
+const Stichrundenregel *relegationsregel(const Turnier &t, const Regelwerk &regeln);
+// Wer die Startplätze hat, in einem Satz; leer, solange es nicht feststeht.
+std::string relegationsstand(const Turnier &t, const Regelwerk &regeln);
 // Kann das Turnier Plätze zu einer Meisterschaft vergeben? JMC: laut Ablauf (I 21.3); sonst Meisterschaften
 // (F I 6.5.6.1, regeln.doppelstart.meisterschaftsformen).
 bool meisterschaftsplaetzeMoeglich(const Turnier &t, const Regelwerk &regeln);

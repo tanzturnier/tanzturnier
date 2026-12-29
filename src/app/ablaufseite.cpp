@@ -1328,6 +1328,10 @@ QWidget *AblaufSeite::baueWertung()
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
     m_trick = m_sonderMenue->addAction(tr("Trickbegrenzung …"));
     m_trick->setObjectName(QStringLiteral("trickbegrenzung"));
+    m_relegation = m_sonderMenue->addAction(tr("Relegation …"));
+    m_relegation->setObjectName(QStringLiteral("relegation"));
+    m_relegation->setToolTip(tr("Wer bei dieser Meisterschaft um die Startplätze in der 1. Bundesliga tanzt (TSO I 24.5, 25.5)"));
+    connect(m_relegation, &QAction::triggered, this, [this] { relegationDialog(); });
     m_wrAusfall = m_sonderMenue->addAction(tr("Wertungsrichter: Ausfall / Tausch …"));
     m_wrAusfall->setObjectName(QStringLiteral("wrAusfall"));
     m_wrWechselZurueck = m_sonderMenue->addAction(tr("Ausfall / Tausch eines Wertungsrichters zurücknehmen …"));
@@ -1602,6 +1606,7 @@ void AblaufSeite::stichrundeEntfernen()
         nr << QString::number(n);
     const QString welche = s.zweck == Stichrundenzweck::PlatzEins       ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
                            : s.zweck == Stichrundenzweck::Qualifikation ? tr("Platzierungsrunde zur Qualifikation")
+                           : s.zweck == Stichrundenzweck::Relegation    ? tr("Platzierungsrunde zur Relegation")
                                                                         : tr("Stichrunde Meisterschaftsqualifikation");
     const QString frageText = tr("%1 (Nr. %2) samt ihren Wertungen entfernen? Bitte den Grund angeben:")
                                   .arg(welche, nr.join(QStringLiteral(", ")));
@@ -1609,6 +1614,43 @@ void AblaufSeite::stichrundeEntfernen()
     if (grund.isEmpty())
         return;
     entferneStichrunde(*t, static_cast<int>(i), jetzt(), grund.toStdString());
+    geaendert();
+    aktualisiere();
+}
+
+void AblaufSeite::relegationDialog()
+{
+    Turnier *t = turnier();
+    if (!t)
+        return;
+    const QString titel = tr("Relegation");
+    QStringList alt;
+    for (int n : t->relegation)
+        alt << QString::number(n);
+    const QString frageText = tr("Startnummern der Formationen auf Platz 7 und 8 der 1. Bundesliga und Platz 2 und 3 der beiden 2. Bundesligen, mit Komma getrennt:");
+    bool ok = true;
+    const QString text = m_text ? m_text(titel, frageText)
+                                : QInputDialog::getText(this, titel, frageText, QLineEdit::Normal, alt.join(QStringLiteral(", ")), &ok);
+    if (!ok)
+        return;
+    std::vector<int> nummern;
+    QStringList fremd;
+    for (const QString &x : text.split(QRegularExpression(QStringLiteral("[^0-9]+")), Qt::SkipEmptyParts)) {
+        const int n = x.toInt();
+        if (std::none_of(t->meldungen.begin(), t->meldungen.end(), [n](const Meldung &m) { return m.startnummer == n && m.status != Meldestatus::Abgemeldet; }))
+            fremd << x;
+        else if (std::find(nummern.begin(), nummern.end(), n) == nummern.end())
+            nummern.push_back(n);
+    }
+    if (!fremd.isEmpty()) {
+        meldung(titel, tr("Nicht gemeldet: Nr. %1. Es wurde nichts geändert.").arg(fremd.join(QStringLiteral(", "))));
+        return;
+    }
+    std::sort(nummern.begin(), nummern.end());
+    if (nummern == t->relegation)
+        return;
+    t->relegation = nummern;
+    unterlagenVeraltet(*t);
     geaendert();
     aktualisiere();
 }
@@ -1631,7 +1673,8 @@ void AblaufSeite::stichrunde(bool platzEins)
             }
     const int platz = a.moeglich ? a.platz.von : index >= 0 ? t->stichrunden[static_cast<std::size_t>(index)].platzVon : 1;
     const QString titel = platzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, platz))
-                          : qualifikation ? tr("Platzierungsrunde zur Qualifikation") : tr("Stichrunde Meisterschaftsqualifikation");
+                          : qualifikation ? tr("Platzierungsrunde zur Qualifikation")
+                          : zweck == Stichrundenzweck::Relegation ? tr("Platzierungsrunde zur Relegation") : tr("Stichrunde Meisterschaftsqualifikation");
     // Nach den Regeln des Ablaufs angeordnet, keine Wahl des Veranstalters (Formation G I 15.4).
     const bool pflicht = platzEins && !ablaufDesTurniers(*t, regeln, false).implizit;
     if (index < 0) {
@@ -1665,6 +1708,13 @@ void AblaufSeite::stichrunde(bool platzEins)
                 return;
             }
             durch = wer.toStdString();
+        } else if (zweck == Stichrundenzweck::Relegation) {
+            if (!frage(titel, tr("Nr. %1 sind in derselben Runde ausgeschieden oder teilen den Platz, frei sind noch %2 Startplätze in der 1. Bundesliga. "
+                                 "Nach TSO I 21.3 entscheidet eine Platzierungsrunde. Das Ergebnis der Meisterschaft bleibt davon unberührt. "
+                                 "Jetzt ansetzen?")
+                                  .arg(nr.join(QStringLiteral(", "))).arg(a.freiePlaetze),
+                       tr("Platzierungsrunde ansetzen")))
+                return;
         } else if (qualifikation) {
             if (!frage(titel, tr("Die letzten berechtigten Plätze fallen in die Ausgeschiedenen einer Runde (Platz %1, noch %2 berechtigt). "
                                  "Nach TSO I 21.3 entscheiden darüber nicht die Kreuze: Nr. %3 tanzen eine Platzierungsrunde, und ihr Ergebnis "
@@ -2507,6 +2557,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     // In der Wertung für die Runde, davor (und nachträglich) für die Probe.
     m_trick->setVisible((s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin || ermittlung || wertung)
                         && trickregel(*t, regelnDesTurniers(*m_k.v, *t)));
+    m_relegation->setVisible(s < Ablaufschritt::Turnierende && t->stichrunden.empty() && relegationsregel(*t, regelnDesTurniers(*m_k.v, *t)));
     m_wrAusfall->setVisible(ermittlung || wertung);
     const QString sperre = kernText(gerichtswechselRuecknahmeGesperrt(*t));
     m_wrWechselZurueck->setVisible((ermittlung || wertung) && letzterGerichtswechsel(*t));
@@ -2668,14 +2719,17 @@ void AblaufSeite::fuelleSchritt()
             m_stichKnopf->setToolTip(tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
         // Die JMC-Platzierungsrunde (I 21.3) nur, wenn sie nötig oder angesetzt ist; sonst wie bisher nach den eingetragenen Plätzen.
         const Stichrundenanlass quali = stichrundeZurMeisterschaft(*t, regeln);
-        const bool platzierung = quali.zweck == Stichrundenzweck::Qualifikation;
+        const bool relegation = quali.zweck == Stichrundenzweck::Relegation;
+        const bool platzierung = relegation || quali.zweck == Stichrundenzweck::Qualifikation;
         const int qualiIndex = stichrundeIndex(*t, quali.zweck);
         const bool qualiGewertet = qualiIndex >= 0 && werteStichrundeImTurnier(*t, t->stichrunden[static_cast<size_t>(qualiIndex)], regeln).auswertbar;
         m_meisterStichKnopf->setText(!platzierung    ? tr("Stichrunde Meisterschaftsqualifikation …")
                                      : qualiGewertet ? tr("Platzierungsrunde ansehen/ändern …")
                                      : qualiIndex >= 0 ? tr("Platzierungsrunde erfassen …")
+                                     : relegation      ? tr("Platzierungsrunde zur Relegation …")
                                                        : tr("Platzierungsrunde zur Qualifikation …"));
-        m_meisterStichKnopf->setToolTip(platzierung ? tr("Alle in dieser Runde Ausgeschiedenen tanzen um die letzten Plätze zur Deutschen Meisterschaft (TSO I 21.3)")
+        m_meisterStichKnopf->setToolTip(relegation ? tr("Die Relegationsteilnehmer, die in derselben Runde ausgeschieden sind, tanzen um die Startplätze in der 1. Bundesliga (TSO I 21.3)")
+                                        : platzierung ? tr("Alle in dieser Runde Ausgeschiedenen tanzen um die letzten Plätze zur Deutschen Meisterschaft (TSO I 21.3)")
                                                     : tr("Gleichstand über den letzten zur Meisterschaft berechtigenden Platz (TSO F I 6.5.6)"));
         m_meisterStichKnopf->setVisible(qualiIndex >= 0 || quali.moeglich || (!platzierung && t->meisterschaftsplaetze > 0 && qualifikationsregel(*t, regeln)));
         if (platzierung && (quali.moeglich || (qualiIndex >= 0 && !qualiGewertet)))
@@ -2689,6 +2743,14 @@ void AblaufSeite::fuelleSchritt()
             if (x.empty() && st.erfassteZettel.empty() && !stichrundeUeberholt(*t, st))
                 continue;
             stand << regelsatz(x.empty() ? stichrundeUnvollstaendig(*t, st, regeln) : x);
+        }
+        if (const std::string x = relegationsstand(*t, regeln); !x.empty())
+            stand << regelsatz(x);
+        if (const auto pz = platzziffern(*t, regeln); !pz.empty() && !istKombiniert(*m_k.v, *t)) { // G I 20, G II 70, I 22
+            QStringList l;
+            for (const Platzziffer &p : pz)
+                l << tr("Nr. %1: %2").arg(p.startnummer).arg(qs(platzzifferText(p.zehntel)));
+            stand << tr("Platzziffern: %1").arg(l.join(QStringLiteral(", ")));
         }
         m_stichStand->setText(stand.join(QStringLiteral("\n")));
         m_stichStand->setVisible(!stand.isEmpty());
@@ -3193,6 +3255,9 @@ void AblaufSeite::fuelleKombination()
     const bool vorStart = t->runden.empty() && !fuehrend;
     const bool kombiniert = t->kombination.gesetzt() || fuehrend;
     m_kombiBox->setVisible(kombiniert || m_kombiOffen);
+    m_kombiBox->setTitle(regelText(*m_k.v, *t, tr("Kombiniertes Turnier (TSO F I 6.1/6.2)")));
+    m_kombiOeffnen->setToolTip(regelText(*m_k.v, *t, tr("Zwei Turniere gemeinsam tanzen, Plätze und Aufstiegspunkte getrennt (TSO F I 6.1/6.2). "
+                                                        "Nur auf Antrag und mit Genehmigung.")));
     m_kombiPartner->setEnabled(vorStart && !t->kombination.gesetzt());
     m_kombiVon->setReadOnly(!vorStart);
     m_kombiAm->setReadOnly(!vorStart);
@@ -3801,9 +3866,10 @@ void AblaufSeite::fuelleRundenermittlung()
     } else {
         eingabe(tr("Plätze nach der Runde (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Zettel);
         eingabe(tr("Plätze nach jedem Tanz, verdeckt (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
-        if (offeneWertungErlaubt(*t) || r->maske == Eingabemaske::TanzOffen)
+        const bool offen = offeneWertungErlaubt(*t, regelnDesTurniers(*m_k.v, *t));
+        if (offen || r->maske == Eingabemaske::TanzOffen)
             eingabe(tr("Plätze nach jedem Tanz, offen (Paar für Paar, wie angesagt)"), Eingabeart::Einzelkreuze, Eingabemaske::TanzOffen);
-        m_eingabeart->setToolTip(offeneWertungErlaubt(*t) ? QString()
+        m_eingabeart->setToolTip(offen ? QString()
                                                           : regelText(*m_k.v, *t, tr("Offene Wertung ist bei diesem Turnier nicht erlaubt: Hier wird nach jedem Tanz verdeckt gewertet (TSO F I 6.7.5).")));
     }
     m_eingabeart->setCurrentIndex(std::max(0, eingabeIndex(r->eingabeart, r->maske)));

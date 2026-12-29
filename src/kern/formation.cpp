@@ -5,6 +5,7 @@
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
+#include "kern/kombiniert.h"
 #include "kern/regelwerk.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -187,6 +188,12 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     const int mindest = std::min(n, std::max({2, mindestzahl(b, static_cast<int>(r.startnummern.size())),
                                               zahlParameter(b, "mindestens")}));
     const int hoechst = zahlParameter(b, "hoechstens");
+    // DM (G I 17.4): Die TSO nennt nur, wie viele jeder Wertungsrichter ermittelt. Andere Zahlen von
+    // `mitBegruendungAb` (nie unter dem Mindestanteil) bis `mitBegruendungBis` entscheidet die Turnierleitung.
+    const int freiAb = zahlParameter(b, "mitBegruendungAb") > 0
+                           ? std::min(mindest, std::max({2, mindestzahl(b, static_cast<int>(r.startnummern.size())), zahlParameter(b, "mitBegruendungAb")}))
+                           : mindest;
+    const int freiBis = zahlParameter(b, "mitBegruendungBis");
     // Zulassung bei Gleichstand an der Höchstzahl (WDSF F.7.4: 6, bei Gleichstand 7).
     const int hoechstGleich = std::max(hoechst, zahlParameter(b, "hoechstensBeiGleichstand"));
 
@@ -272,12 +279,15 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         if (k == soll) {
             o.zulaessigkeit = Zulaessigkeit::Pflicht;
             o.begruendung = warum + fund + ".";
-        } else if (k < mindest) {
+        } else if (k < freiAb) {
             o.zulaessigkeit = Zulaessigkeit::Unzulaessig;
-            o.begruendung = satz("Weniger als %1 in der nächsten Runde%2.", mal(mindest), fund);
-        } else if (hoechstGleich > 0 && k > hoechstGleich && soll > 0) {
+            o.begruendung = satz("Weniger als %1 in der nächsten Runde%2.", mal(freiAb), fund);
+        } else if (hoechstGleich > 0 && k > std::max(hoechstGleich, freiBis) && (soll > 0 || freiBis > 0)) {
             o.zulaessigkeit = Zulaessigkeit::Unzulaessig;
-            o.begruendung = satz("Mehr als %1 in der nächsten Runde%2.", mal(hoechstGleich), fund);
+            o.begruendung = satz("Mehr als %1 in der nächsten Runde%2.", mal(std::max(hoechstGleich, freiBis)), fund);
+        } else if ((freiAb < mindest || freiBis > 0) && (k < mindest || k > hoechstGleich)) {
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Vorgesehen sind %1%2; eine andere Zahl entscheidet die Turnierleitung mit Begründung.", mal(hoechst), fund);
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
             o.begruendung = nachZahl ? satz("Abweichend von der verlangten Zahl%1: Entscheidung der Turnierleitung mit Begründung.", fund)
@@ -733,7 +743,7 @@ std::string platzzifferText(int zehntel)
     return s;
 }
 
-std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
+std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln, const std::vector<int> &nur)
 {
     std::vector<Platzziffer> l;
     if (regeln.ablaeufe.implizit || regeln.ablaeufe.ablaeufe.empty())
@@ -742,7 +752,17 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
     if (b.implizit || !b.ablauf || !b.ablauf->platzziffern.vorhanden || !platzierungAusgewertet(t))
         return l;
     const Platzziffern &regel = b.ablauf->platzziffern;
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+    if (!regel.turnierformen.empty() && std::find(regel.turnierformen.begin(), regel.turnierformen.end(), t.turnierform) == regel.turnierformen.end())
+        return l;
+    Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+    // Kombiniertes Turnier (I 12.1): nur die Starter eines der Turniere, neu durchgezählt.
+    const auto dabei = [&nur](int nr) { return nur.empty() || std::find(nur.begin(), nur.end(), nr) != nur.end(); };
+    if (!nur.empty()) {
+        const std::vector<Teilzeile> teil = teilzeilen(g, nur, false);
+        std::erase_if(g.zeilen, [&](const Ergebniszeile &z) { return !dabei(z.startnummer); });
+        for (std::size_t i = 0; i < g.zeilen.size() && i < teil.size(); ++i)
+            g.zeilen[i].platz = teil[i].turnier;
+    }
     const int letzter = static_cast<int>(g.zeilen.size());
     std::vector<int> nichtAngetreten;
     auto ausfall = [&](int nr, Ausfallart art) -> const Rundenausfall * {
@@ -800,7 +820,7 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
         l.push_back(p);
     }
     for (const Meldung &m : t.meldungen)
-        if (m.status != Meldestatus::Abgemeldet && (!startet(m) || nieGestartet(t, m.startnummer)))
+        if (dabei(m.startnummer) && m.status != Meldestatus::Abgemeldet && (!startet(m) || nieGestartet(t, m.startnummer)))
             nichtAngetreten.push_back(m.startnummer);
     int schlechteste = 0;
     for (const Platzziffer &p : l)

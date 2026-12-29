@@ -202,9 +202,11 @@ std::vector<const Phase *> phasenvarianten(const Phase &p);
 
 struct Stichrundenregel {
     // "platzEins", "" = nach Platzbereich; "meisterschaft" (F I 6.5.6: nur Gleichstand, Ergebnis bleibt),
-    // "qualifikation" (I 17.8, 21.3: auch in der Endrunde und als Platzierungsrunde, Ergebnis ändert sich).
+    // "qualifikation" (I 17.8, 21.3: auch in der Endrunde und als Platzierungsrunde, Ergebnis ändert sich),
+    // "relegation" (I 21.3, 24.5, 25.5: die gemeldeten Relegationsteilnehmer um `berechtigt` Startplätze, Ergebnis bleibt).
     std::string zweck;
     std::vector<std::string> turnierformen; // leer = alle
+    std::vector<std::string> startgruppen;  // leer = alle (additiv 2026-12-29)
     int platzVon = 0;
     int platzBis = 0;
     std::vector<int> berechtigt;            // übliche Zahl berechtigter Plätze (I 11.2.4, 54.2.3), nur Vorschlag
@@ -223,6 +225,7 @@ struct Pflichtschritt {
 // Sonderfälle der Platzziffern (Entwurf 3.2).
 struct Platzziffern {
     bool vorhanden = false;
+    std::vector<std::string> turnierformen; // nur dort (G I 20.1: Ligaturniere); leer = alle (additiv 2026-12-29)
     int nichtAngetretenZuschlag = 0;
     std::string abbruch; // "letzterDerRunde"
     std::string dq;      // "letzterDesTurniers", "letzterDerRunde"
@@ -357,6 +360,13 @@ struct Staatsangehoerigkeitsregel {
     std::string fundstelle;
 };
 
+// Höchstanteil gleichgeschlechtlicher Paare in einer Formation (TSO G I 2.1, additiv 2026-12-29).
+struct Paarzusammensetzung {
+    int hoechstanteilProzent = -1; // -1 = keine Regel
+    std::vector<std::string> startklassen;
+    std::string fundstelle;
+};
+
 // Begrenzung der Figuren in Formationen (TSO G I 8.3, 8.3.1; kern/trickbegrenzung.h).
 struct Trickregel {
     std::vector<std::string> startklassen; // Ligen mit Einschränkung; leer = keine Regel
@@ -370,6 +380,7 @@ struct Teilnehmerangabe {
     int startendMax = 0;
     int ersatzMax = 0;
     Staatsangehoerigkeitsregel staatsangehoerigkeit;
+    Paarzusammensetzung gleichgeschlechtlich;
     std::string nurEinTeam; // Fundstelle: niemand darf im selben Turnier in zwei Teams tanzen (WDSF F.1.1); leer = keine Regel
 };
 

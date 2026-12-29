@@ -400,6 +400,13 @@ private:
                 x += QStringLiteral("; still equal for the last place: %1").arg(nummern(b.weiterGeteilt));
             return x + u'.';
         }
+        if (b.zweck == Stichrundenzweck::Relegation) {
+            QString x = QStringLiteral("Placement round for relegation: rank %1. Place in the 1st division: %2")
+                            .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+            if (!b.weiterGeteilt.empty())
+                x += QStringLiteral("; still equal for the last place: %1").arg(nummern(b.weiterGeteilt));
+            return x + u'.';
+        }
         QString x = QStringLiteral("Dance-off for championship qualification (skating): rank %1. Qualified: %2")
                         .arg(reihe.join(QStringLiteral(", ")),
                              b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));

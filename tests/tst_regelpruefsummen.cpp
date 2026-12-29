@@ -100,8 +100,13 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 15a42ed4113d1dec93318792194bf68a51bf46f8743ff622236e8eca0d60b00c.
     // Revision 12 (2026-12-29): Von 97 bis 143 Paaren wieder die gedruckte Kreuzvorgabe 60 (F I 6.5.4.6),
     // ab 97 Paaren fünf Zwischenrunden zulässig (tst_einzelzulassung).
-    {"dtv-tso-2027.json", 12, "6c09df3102165ae33d67f7c4160b32ad6fa4c230f2f1a0786ce2561cc504a6b3",
-     "99582387530b2a9f4517042064342b5b48d29e35be1599144e793e43a39637d2"},
+    // Revision 12: 6c09df3102165ae33d67f7c4160b32ad6fa4c230f2f1a0786ce2561cc504a6b3 /
+    // Rechengrundlage 99582387530b2a9f4517042064342b5b48d29e35be1599144e793e43a39637d2.
+    // Revision 13 (2026-12-29): Formation und JMC: Relegation (I 21.3), Kombination (I 12, I 57), Starterzahlen
+    // (I 5, I 54.5.4), Vereinszugehörigkeit der Wertungsrichter (G I 11.13.2), andere Zahl bei der DM (G I 17.4),
+    // Platzziffern nur in der Liga (G I 20.1); Einzel unverändert (tst_gruppenregeln).
+    {"dtv-tso-2027.json", 13, "6606a2a7a730a8bf43075af34d349d91e17026b6636593ed01f8c96633bafe1a",
+     "172650295d3189c701cd3523ba6083b02b21a3aae3fa6d8f42663dc9d23d4808"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

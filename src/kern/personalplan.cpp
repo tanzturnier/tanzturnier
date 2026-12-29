@@ -624,6 +624,20 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
         }
     if (gleicherLtv > 0 && vomPraesidiumAusgeschrieben(t, regelnDesTurniers(m_v, t)))
         dazu(Stufe::Nein, Grund::Landesverband, satz("Aus dem Landesverband %1 wertet schon jemand (TSO D 8.3.1)", p.verein.ltv));
+    bool startetVerein = false;
+    const std::string neutral = vereinsneutral(t, regelnDesTurniers(m_v, t));
+    const Wettbewerbsart *art = regelnDesTurniers(m_v, t).wettbewerbsart(t.wettbewerbsart);
+    for (const Meldung &m : t.meldungen)
+        if (const Starter *s = startet(m) ? findeStarter(m_v, m.starterId) : nullptr) {
+            startetVerein = startetVerein || (!p.verein.name.empty() && s->verein.name == p.verein.name);
+            if (art && !art->wertungsrichtereinsatz.trainerFundstelle.empty() && istTrainer(*s, p.name)) // G I 11.13.2, I 31.1
+                dazu(Stufe::Klaeren, Grund::Verein, satz("Ist in den Stammdaten Trainer von %1 und darf dort nicht werten (%2)", anzeigename(*s),
+                                                         regelnDesTurniers(m_v, t).regeln.fundstellenPraefix + " " + art->wertungsrichtereinsatz.trainerFundstelle));
+        }
+    if (!neutral.empty() && startetVerein) {
+        dazu(Stufe::Nein, Grund::Verein, satz("Hat die Lizenz für den teilnehmenden Verein %1 (%2)", p.verein.name, neutral));
+        return;
+    }
     if (gleicherVerein == 0)
         return;
     if (breitensport) {
@@ -631,10 +645,6 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
         return;
     }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn niemand aus ihm startet.
-    bool startetVerein = false;
-    for (const Meldung &m : t.meldungen)
-        if (const Starter *s = startet(m) ? findeStarter(m_v, m.starterId) : nullptr)
-            startetVerein = startetVerein || s->verein.name == p.verein.name;
     const bool andererDoppelt = std::any_of(jeVerein.begin(), jeVerein.end(), [&](const auto &x) { return x.first != p.verein.name && x.second > 1; });
     const int zahl = std::max(besetzungssoll(m_v, t), static_cast<int>(t.wertungsrichterIds.size()));
     if (gleicherVerein > 1 || startetVerein || andererDoppelt || zahl < 5)

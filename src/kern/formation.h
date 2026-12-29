@@ -144,6 +144,7 @@ struct Platzziffer {
 std::string platzzifferText(int zehntel); // "3", "3,5"
 // Leer, wenn der Ablauf keine Platzziffern vorsieht oder das Ergebnis noch
 // nicht feststeht. Nicht angetretene Meldungen am Ende.
-std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln);
+// `nur`: im kombinierten Turnier die Startnummern eines der Turniere, für sich gezählt (I 12.1); leer = alle.
+std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln, const std::vector<int> &nur = {});
 
 } // namespace tz

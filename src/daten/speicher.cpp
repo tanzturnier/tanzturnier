@@ -1008,6 +1008,7 @@ QJsonObject json(const Turnier &t)
                                           {"wertungen", json3(x.wertungen)},
                                           {"zweck", x.zweck == Stichrundenzweck::PlatzEins       ? "PlatzEins"
                                                      : x.zweck == Stichrundenzweck::Qualifikation ? "Qualifikation"
+                                                     : x.zweck == Stichrundenzweck::Relegation    ? "Relegation"
                                                                                                   : "Meisterschaft"},
                                           {"platzVon", x.platzVon},
                                           {"platzBis", x.platzBis},
@@ -1028,6 +1029,8 @@ QJsonObject json(const Turnier &t)
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
+    if (!t.relegation.empty()) // Relegation bei der DM JMC (additiv 2026-12-29)
+        o["relegation"] = json(t.relegation);
     if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
         o["wdsfNummer"] = q(t.wdsfNummer);
     if (t.wdsfZuordnung.wettbewerb != 0) { // Kennungen bei der WDSF (additiv 2026-12-25)
@@ -1188,6 +1191,7 @@ Turnier turnier(const QJsonValue &v)
         const QString zweck = j["zweck"].toString();
         x.zweck = zweck == "PlatzEins"       ? Stichrundenzweck::PlatzEins
                   : zweck == "Qualifikation" ? Stichrundenzweck::Qualifikation
+                  : zweck == "Relegation"    ? Stichrundenzweck::Relegation
                                              : Stichrundenzweck::Meisterschaft;
         x.platzVon = j["platzVon"].toInt();
         x.platzBis = j["platzBis"].toInt();
@@ -1204,6 +1208,7 @@ Turnier turnier(const QJsonValue &v)
         t.stichrunden.push_back(std::move(x));
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
+    t.relegation = zahlen(o["relegation"]);
     t.trickProbe = zahlen(o["trickProbe"]);
     t.videovorlage = o["videovorlage"].toString().toStdString();
     const auto sg = o["startgeld"].toObject(); // fehlt in alten Dateien: kein Startgeld

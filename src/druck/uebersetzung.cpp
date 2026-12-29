@@ -356,6 +356,10 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Eine Stichrunde um Platz %1 ist angesetzt, aber noch nicht ausgewertet; dieser Platz steht noch nicht fest.",
          "A dance-off for place %1 is scheduled but not yet evaluated; this place is not yet final."},
         {"Platzierungsrunde zur Qualifikation", "Placement round for qualification"},
+        {"Relegation", "Relegation"},
+        {"Platzierungsrunde zur Relegation", "Placement round for relegation"},
+        {"Platzierungsrunde zur Relegation: Rang %1. Startplatz in der 1. Bundesliga: %2",
+         "Placement round for relegation: rank %1. Place in the 1st division: %2"},
         {"Die Platzierungsrunde zur Qualifikation ist noch nicht ausgewertet; die Plätze ab %1 stehen noch nicht fest.",
          "The placement round for qualification has not been evaluated yet; the places from %1 are not final."},
         {"Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2", "Placement round for qualification: place %1. Qualified: %2"},
@@ -792,6 +796,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Ablaufplan|Startfolge: %1", "Running order: %1"},
         {"Ablaufplan|Status offen", "Status open"},
         {"Ablaufplan|Stichrunde Meisterschaft: %1", "Championship play-off: %1"},
+        {"Ablaufplan|Platzierungsrunde zur Relegation: %1", "Placement round for relegation: %1"},
         {"Ablaufplan|Stich- oder Platzierungsrunde zur Qualifikation: %1", "Dance-off or placement round for qualification: %1"},
         {"Ablaufplan|Stichrunde um Platz 1: %1", "Play-off for place 1: %1"},
         {"Ablaufplan|Stichrunde um die Plätze %1–%2: %3", "Play-off for places %1–%2: %3"},
@@ -1213,6 +1218,13 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
     }
     if (b.zweck == Stichrundenzweck::Qualifikation) {
         QString x = tx("Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2")
+                        .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+        if (!b.weiterGeteilt.empty())
+            x += tx("; weiterhin gleich um den letzten Platz: %1").arg(nummern(b.weiterGeteilt));
+        return x + u'.';
+    }
+    if (b.zweck == Stichrundenzweck::Relegation) {
+        QString x = tx("Platzierungsrunde zur Relegation: Rang %1. Startplatz in der 1. Bundesliga: %2")
                         .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
         if (!b.weiterGeteilt.empty())
             x += tx("; weiterhin gleich um den letzten Platz: %1").arg(nummern(b.weiterGeteilt));

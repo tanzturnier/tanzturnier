@@ -9,7 +9,7 @@
  "basiertAuf": "",
  "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Solo und Synchro Duo (Standard, Latein), Formation und Solo-Formation",
  "stand": "2026-12-29",
- "revision": 12,
+ "revision": 13,
  "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Die Wettbewerbsart Mannschaft ist noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md. Revision 6 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert. Revision 7 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) mit eigenen Regeln an der Art; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/solo-synchro-dtv.md. Ebenfalls Revision 7: Mindestanteil deutscher Startender in der 1. Bundesliga (G I 11.12, G II 61.12) und Trickbegrenzung (G I 8.3) für Formationen, Ligarangliste JMC (I 23.1), vierte Zwischenrunde ab 80 statt ab 97 Paaren (F I 6.5.1.1), errechnete Kombination (F I 4.2.2, 6.8.3.2). Revision 8 (2026-12-29): Formation als Breitensportwettbewerb (Hobbyliga) ohne Wertungsrichter-Gruppen, Annahme F-B1 in docs/wettbewerbsarten/formation.md; alles andere unverändert. Einzel zusätzlich als Breitensportwettbewerb (BSW): Abläufe wie jedes Einzelturnier, nie aus der ESV. Revision 9 (2026-12-29): Formationen beginnen immer mit einer Vorrunde, nie mit einer Zwischenrunde; bei höchstens 5 (Liga, Breitensport) bzw. 6 Formationen (DM) kann die Turnierleitung darauf verzichten.",
  "regeln": {
   "runden": {
@@ -227,14 +227,20 @@
    "F I 6.5.1.2 gegen 6.5.1.1: Kombination höchstens vier Runden, ab 49 Paaren aber eine dritte Zwischenrunde.",
    "F I 6.5.4.6: Für mehr als 192 Paare fehlt die Kreuzvorgabe; bis 288 Paare Annahme 144, 96.",
    "F I 6.5.4.4: Gleichstand nach der zweiten Zwischenrunde, der keine Endrunde mit zwei bis sechs Paaren zulässt.",
-   "D 8.1: Zahl der Wertungsrichter bei Senioren Gold und Diamond Cup."
+   "D 8.1: Zahl der Wertungsrichter bei Senioren Gold und Diamond Cup.",
+   "G I 15.3.4: Zwischenrunde, wenn weniger als acht Formationen die Mehrheit haben und damit das ganze Feld weiterkäme.",
+   "I 17.4: Platzierungsrunde auch beim Einladungsturnier JMC?",
+   "I 19.4: höchstens sechs Kreuze auch in einer Zwischenrunde, auf die eine weitere Zwischenrunde folgt?"
   ],
   "nichtUmgesetzt": [
    "F I 4.12.3, 4.13.1.3: zwei Vorrunden mit addiertem Ergebnis bei Turnierserien.",
    "F I 4.12.5 bis 4.12.7, 4.13: Serienwertung und Startrecht zum Abschlussturnier.",
    "F I 2.6: gemeinsame Anmeldung Senioren IV Latein und Senioren V Standard.",
    "F I 6.5.4.5: geteilte Endrunde bei Einladungsturnieren.",
-   "Anhang 8: getanzte Basic Kombination."
+   "Anhang 8: getanzte Basic Kombination.",
+   "I 11.1, 11.8, 54.1: Internationale Meisterschaften JMC (Bestimmungen des Weltverbands).",
+   "I 24.1: Relegationsturnier zur Oberliga; die TSO nennt weder Ablauf noch Wertungsrichterzahl.",
+   "I 31.2: Einsatz in der 1. Bundesliga und bei der Deutschen Meisterschaft JMC im selben Wettkampfjahr."
   ],
   "equality": {
    "kommentar": "Pilot Equality-Paare (DVET) auf DTV-Turnieren, Anhang 8 (SK 09/2025) mit den ergänzenden Bestimmungen SK 03/2026 (gültig ab 01.07.2026). Zwei Frauen oder zwei Männer, beide DVET-Mitglied; Rollen frei. Start wie Grenzverkehr ohne Abkommen nur bei offenen Turnieren und Ranglistenturnieren (F I 5.2.2.1 erweitert) sowie bei Senioren-Turnierserien (F I 4.12.1 erweitert); keine Meisterschaften (LM, RM, GM, DM) und keine internationalen Turniere (SK 03/2026). Startgruppen Hauptgruppe, Hauptgruppe II, Senioren I–V, Gold Cup, Diamond Cup; ab Hauptgruppe II auch die nächstjüngere Altersgruppe. Beide mindestens 18 Jahre am 31.12. des Wettkampfjahres. Keine Punkte und Platzierungen (analog mittanzender ausländischer Paare), kein Auf-/Abstieg nach F I 7. Verfahren im ESV-Portal laut Anhang 8 noch nicht beschrieben. Der Pilot verweist für die Paardefinition auf „E 6.14“; gemeint ist E 6.1.",
@@ -711,6 +717,7 @@
    "turnierformen": [
     {
      "kuerzel": "LT",
+     "andereForm": {"turnierform": "LT1", "startklassen": ["1. Bundesliga"], "fundstelle": "D 8.1.9"},
      "praesidium": true,
      "praesidiumKlassen": ["1. Bundesliga", "2. Bundesliga Nord", "2. Bundesliga Süd", "2. Bundesliga West"],
      "name": "Ligaturnier",
@@ -730,6 +737,7 @@
     },
     {
      "kuerzel": "AT",
+     "andereForm": {"turnierform": "AT1", "startklassen": ["1. Bundesliga", "2. Bundesliga Nord", "2. Bundesliga Süd", "2. Bundesliga West"], "fundstelle": "D 8.1.9"},
      "name": "Aufstiegsturnier",
      "wertungsrichterMin": 6,
      "wertungsrichterSoll": 6,
@@ -771,8 +779,16 @@
    ],
    "teilnehmer": {
     "art": "gruppe", "einheit": "paar", "startendMin": 5, "startendMax": 8, "ersatzMax": 4,
-    "staatsangehoerigkeit": {"nation": "GER", "mindestanteilProzent": 50, "startklassen": ["1. Bundesliga"], "turnierformen": ["LT1", "DM"], "fundstelle": "TSO G I 11.12"}
+    "staatsangehoerigkeit": {"nation": "GER", "mindestanteilProzent": 50, "startklassen": ["1. Bundesliga"], "turnierformen": ["LT1", "DM"], "fundstelle": "TSO G I 11.12"},
+    "gleichgeschlechtlich": {"hoechstanteilProzent": 50, "startklassen": ["Landesliga", "Regionalliga", "2. Bundesliga Nord", "2. Bundesliga Süd", "2. Bundesliga West"], "fundstelle": "TSO G I 2.1"}
    },
+   "wertungsrichtereinsatz": {
+    "neutral": [{"turnierformen": ["LT1", "DM"]}, {"turnierformen": ["LT"], "startklassen": ["1. Bundesliga", "2. Bundesliga Nord", "2. Bundesliga Süd", "2. Bundesliga West"]}],
+    "neutralFundstelle": "G I 11.13.2",
+    "trainerFundstelle": "G I 11.13.2",
+    "kommentar": "Funktionsträger, Verwandte und Abhängigkeiten (11.13.2 bis 11.13.6) stehen in keinen Daten und werden nicht geprüft."
+   },
+   "fundstellenErsatz": [["F I 6.7.3", "G I 17.3"], ["F I 6.7.5", "G I 17.2"], ["F I 6.5.6", "G I 15.4"]],
    "bezeichnungen": {
     "starter": "Formation",
     "starterMehrzahl": "Formationen",
@@ -812,6 +828,7 @@
    "turnierformen": [
     {
      "kuerzel": "LT",
+     "andereForm": {"turnierform": "LT1", "startklassen": ["1. Bundesliga"], "fundstelle": "D 8.1.9"},
      "praesidium": true,
      "praesidiumKlassen": ["1. Bundesliga", "2. Bundesliga", "2. Bundesliga Nord", "2. Bundesliga Süd", "2. Bundesliga West"],
      "name": "Ligaturnier",
@@ -831,6 +848,7 @@
     },
     {
      "kuerzel": "AT",
+     "andereForm": {"turnierform": "AT1", "startklassen": ["1. Bundesliga", "2. Bundesliga", "2. Bundesliga Nord", "2. Bundesliga Süd", "2. Bundesliga West"], "fundstelle": "D 8.1.9"},
      "name": "Aufstiegsturnier",
      "wertungsrichterMin": 6,
      "wertungsrichterSoll": 6,
@@ -866,6 +884,13 @@
     "art": "gruppe", "einheit": "person", "startendMin": 4, "startendMax": 16, "ersatzMax": 4,
     "staatsangehoerigkeit": {"nation": "GER", "mindestanteilProzent": 50, "startklassen": ["1. Bundesliga"], "turnierformen": ["LT1", "DM"], "fundstelle": "TSO G II 61.12"}
    },
+   "wertungsrichtereinsatz": {
+    "neutral": [{"turnierformen": ["LT1", "DM"]}, {"turnierformen": ["LT"], "startklassen": ["1. Bundesliga", "2. Bundesliga", "2. Bundesliga Nord", "2. Bundesliga Süd", "2. Bundesliga West"]}],
+    "neutralFundstelle": "G II 61.13.2",
+    "trainerFundstelle": "G II 61.13.2",
+    "kommentar": "Funktionsträger, Verwandte und Abhängigkeiten (11.13.2 bis 11.13.6) stehen in keinen Daten und werden nicht geprüft."
+   },
+   "fundstellenErsatz": [["F I 6.7.3", "G II 67.3"], ["F I 6.7.5", "G II 67.2"], ["F I 6.5.6", "G II 65.4"]],
    "bezeichnungen": {
     "starter": "Formation",
     "starterMehrzahl": "Formationen",
@@ -917,6 +942,14 @@
      "wertungsrichterGenehmigungMoeglich": true
     },
     {
+     "kuerzel": "QT",
+     "name": "Qualifikationsturnier",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [7, 5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
      "kuerzel": "EL",
      "name": "Einladungsturnier",
      "wertungsrichterMin": 3,
@@ -926,13 +959,38 @@
     }
    ],
    "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 6, "startendMax": 12, "ersatzMax": 4},
+   "startklassenJeGruppe": [
+    {"startgruppe": "Kinder", "klassen": ["Landesliga", "Verbandsliga"]},
+    {"startgruppe": "Jugend", "klassen": ["Landesliga", "Verbandsliga"]},
+    {"startgruppe": "Hauptgruppe II", "klassen": ["Landesliga", "Verbandsliga"]}
+   ],
+   "starterzahlen": [
+    {"turnierformen": ["LT"], "startgruppen": ["Kinder"], "hoechstens": 15, "fundstelle": "I 5.1"},
+    {"turnierformen": ["LT"], "startgruppen": ["Jugend"], "hoechstens": 15, "fundstelle": "I 5.2"},
+    {"turnierformen": ["LT"], "startgruppen": ["Hauptgruppe"], "startklassen": ["Landesliga", "Verbandsliga"], "hoechstens": 15, "fundstelle": "I 5.3"},
+    {"turnierformen": ["LT"], "startgruppen": ["Hauptgruppe"], "startklassen": ["Oberliga", "Regionalliga", "2. Bundesliga"], "hoechstens": 12, "fundstelle": "I 5.3"},
+    {"turnierformen": ["LT"], "startgruppen": ["Hauptgruppe"], "startklassen": ["1. Bundesliga"], "hoechstens": 10, "fundstelle": "I 5.3.6"},
+    {"turnierformen": ["LT"], "startgruppen": ["Hauptgruppe II"], "hoechstens": 15, "fundstelle": "I 5.4"}
+   ],
+   "wertungsrichtereinsatz": {
+    "trainerFundstelle": "I 31.1",
+    "kommentar": "Wertungsrichter aus teilnehmenden Vereinen sind erlaubt, Trainer und Tanzende der eigenen Formation nicht. Der Ausschluss 1. Bundesliga gegen Deutsche Meisterschaft im selben Wettkampfjahr (I 31.2) ist aus einer Veranstaltung nicht erkennbar."
+   },
+   "kombination": {
+    "startgruppenpaare": [["Kinder", "Jugend"], ["Jugend", "Hauptgruppe"]],
+    "startklassen": ["Landesliga", "Verbandsliga"],
+    "genehmigung": "DTV-Sportwart nach Befürwortung durch den FAS JMC",
+    "fundstellen": {"kombiniert": "I 12.1", "startgruppen": "I 12.2", "genehmigung": "I 12.3", "entscheidung": "I 12.3"}
+   },
+   "fundstellenErsatz": [["F I 6.7.3", "I 19.3"], ["F I 6.7.5", "I 19.2"], ["F I 6.5.6", "I 17.8"], ["F I 6.1/6.2", "I 12"], ["F I 6.2.2", "I 12.1"], ["F I 6.2.6", "I 12.3"], ["F I 6.1", "I 12.1"], ["F I 7.1.10", "I 12.1"]],
    "bezeichnungen": {
     "starter": "Formation",
     "starterMehrzahl": "Formationen",
     "starterEnglisch": "Formation",
     "starterMehrzahlEnglisch": "Formations"
    },
-   "ablaufJeForm": {"LT": "jmc-formation-liga", "DM": "jmc-formation", "RM": "jmc-formation", "EL": "jmc-formation"},
+   "ablaufJeForm": {"LT": "jmc-formation-liga", "DM": "jmc-formation", "RM": "jmc-formation",
+    "QT": "jmc-formation", "EL": "jmc-formation"},
    "fundstellen": ["TSO I 2.1", "TSO I 3", "TSO I 5", "TSO I 11", "TSO D 8.1"],
    "esv": {"wettbewerbsart": "FormationJMC", "wertungstyp": {"auswahl": "JK", "platzierung": "JP"}, "stichrunde": "PSR"}
   },
@@ -977,6 +1035,8 @@
     }
    ],
    "teilnehmer": {"art": "gruppe", "einheit": "person", "startendMin": 3, "startendMax": 7, "ersatzMax": 2},
+   "fundstellenErsatz": [["F I 6.7.3", "I 19.3"], ["F I 6.7.5", "I 19.2"], ["F I 6.5.6", "I 17.8"], ["F I 6.1/6.2", "I 12"], ["F I 6.2.2", "I 12.1"], ["F I 6.2.6", "I 12.3"], ["F I 6.1", "I 12.1"], ["F I 7.1.10", "I 12.1"]],
+   "wertungsrichtereinsatz": {"trainerFundstelle": "I 31.1"},
    "bezeichnungen": {
     "starter": "Small Group",
     "starterMehrzahl": "Small Groups",
@@ -1003,6 +1063,7 @@
     },
     {
      "kuerzel": "DM",
+     "klassen": [{"startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.2.1. Der Pilot Hauptgruppe II galt für 2023 bis 2026 (Anhang 8)."}],
      "name": "Deutsche Meisterschaft",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1011,6 +1072,7 @@
     },
     {
      "kuerzel": "QT",
+     "klassen": [{"startgruppen": ["Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.3.1"}],
      "name": "Qualifikationsturnier",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1027,6 +1089,13 @@
     }
    ],
    "teilnehmer": {"art": "einzel"},
+   "starterzahlen": [{"turnierformen": ["OT"], "mindestens": 3, "fundstelle": "I 54.5.4"}],
+   "kombination": {
+    "klassenKombinierbar": true,
+    "genehmigung": "DTV-Sportwart",
+    "fundstellen": {"kombiniert": "I 57", "startgruppen": "I 57.1.1", "startklassen": "I 57.2.1", "genehmigung": "I 57"}
+   },
+   "fundstellenErsatz": [["F I 6.7.3", "I 61.1"], ["F I 6.5.6", "I 60.6.1"], ["F I 6.1/6.2", "I 57"], ["F I 6.2.2", "I 57"], ["F I 6.2.6", "I 57"], ["F I 6.1", "I 57"], ["F I 7.1.10", "I 57"]],
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli", "starterEnglisch": "solo", "starterMehrzahlEnglisch": "solos"},
    "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1"],
@@ -1048,6 +1117,7 @@
     },
     {
      "kuerzel": "DM",
+     "klassen": [{"startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.2.1. Der Pilot Hauptgruppe II galt für 2023 bis 2026 (Anhang 8)."}],
      "name": "Deutsche Meisterschaft",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1056,6 +1126,7 @@
     },
     {
      "kuerzel": "QT",
+     "klassen": [{"startgruppen": ["Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.3.1"}],
      "name": "Qualifikationsturnier",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1072,6 +1143,13 @@
     }
    ],
    "teilnehmer": {"art": "einzel"},
+   "starterzahlen": [{"turnierformen": ["OT"], "mindestens": 3, "fundstelle": "I 54.5.4"}],
+   "kombination": {
+    "klassenKombinierbar": true,
+    "genehmigung": "DTV-Sportwart",
+    "fundstellen": {"kombiniert": "I 57", "startgruppen": "I 57.1.1", "startklassen": "I 57.2.1", "genehmigung": "I 57", "geschlecht": "I 52.5"}
+   },
+   "fundstellenErsatz": [["F I 6.7.3", "I 61.1"], ["F I 6.5.6", "I 60.6.1"], ["F I 6.1/6.2", "I 57"], ["F I 6.2.2", "I 57"], ["F I 6.2.6", "I 57"], ["F I 6.1", "I 57"], ["F I 7.1.10", "I 57"]],
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli", "starterEnglisch": "solo", "starterMehrzahlEnglisch": "solos"},
    "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1", "TSO I 52.5"],
@@ -1093,6 +1171,7 @@
     },
     {
      "kuerzel": "DM",
+     "klassen": [{"startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.2.1. Der Pilot Hauptgruppe II galt für 2023 bis 2026 (Anhang 8)."}],
      "name": "Deutsche Meisterschaft",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1101,6 +1180,7 @@
     },
     {
      "kuerzel": "QT",
+     "klassen": [{"startgruppen": ["Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.3.1"}],
      "name": "Qualifikationsturnier",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1117,6 +1197,13 @@
     }
    ],
    "teilnehmer": {"art": "einzel"},
+   "starterzahlen": [{"turnierformen": ["OT"], "mindestens": 3, "fundstelle": "I 54.5.4"}],
+   "kombination": {
+    "klassenKombinierbar": true,
+    "genehmigung": "DTV-Sportwart",
+    "fundstellen": {"kombiniert": "I 57", "startgruppen": "I 57.1.1", "startklassen": "I 57.2.1", "genehmigung": "I 57", "geschlecht": "I 52.5"}
+   },
+   "fundstellenErsatz": [["F I 6.7.3", "I 61.1"], ["F I 6.5.6", "I 60.6.1"], ["F I 6.1/6.2", "I 57"], ["F I 6.2.2", "I 57"], ["F I 6.2.6", "I 57"], ["F I 6.1", "I 57"], ["F I 7.1.10", "I 57"]],
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli", "starterEnglisch": "solo", "starterMehrzahlEnglisch": "solos"},
    "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1", "TSO I 52.5"],
@@ -1138,6 +1225,7 @@
     },
     {
      "kuerzel": "DM",
+     "klassen": [{"startgruppen": ["Kinder", "Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.2.1. Der Pilot Hauptgruppe II galt für 2023 bis 2026 (Anhang 8)."}],
      "name": "Deutsche Meisterschaft",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1146,6 +1234,7 @@
     },
     {
      "kuerzel": "QT",
+     "klassen": [{"startgruppen": ["Junioren I", "Junioren II", "Hauptgruppe"], "klassen": ["A"], "kommentar": "I 54.3.1"}],
      "name": "Qualifikationsturnier",
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 7,
@@ -1162,6 +1251,13 @@
     }
    ],
    "teilnehmer": {"art": "duo"},
+   "starterzahlen": [{"turnierformen": ["OT"], "mindestens": 3, "fundstelle": "I 54.5.4"}],
+   "kombination": {
+    "klassenKombinierbar": true,
+    "genehmigung": "DTV-Sportwart",
+    "fundstellen": {"kombiniert": "I 57", "startgruppen": "I 57.1.1", "startklassen": "I 57.2.1", "genehmigung": "I 57"}
+   },
+   "fundstellenErsatz": [["F I 6.7.3", "I 61.1"], ["F I 6.5.6", "I 60.6.1"], ["F I 6.1/6.2", "I 57"], ["F I 6.2.2", "I 57"], ["F I 6.2.6", "I 57"], ["F I 6.1", "I 57"], ["F I 7.1.10", "I 57"]],
    "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "duo", "starterMehrzahlEnglisch": "duos"},
    "ablauf": "jmc-einzel",
    "fundstellen": ["TSO I 51", "TSO I 52.1", "TSO I 54", "TSO D 8.1"],
@@ -1721,6 +1817,21 @@
    "fundstellen": ["TSO G I 17.1", "TSO G I 18.1", "TSO G I 19.1"],
    "kommentar": "Erfasst werden nur Kreuze; die Punkte je Wertungsgebiet (G I 17.5, D 12.2) bleiben beim Wertungsrichter (Annahme F-A1)."
   },
+  "solo-formation-auswahl": {
+   "erfassung": "kreuze",
+   "einheit": "vortrag",
+   "auswertung": "kreuzsumme@1",
+   "rang": "hoeherBesser",
+   "bekanntgabe": "geschlossen",
+   "wrGruppen": {
+    "namen": ["untere", "obere"],
+    "gebiete": [["TQ", "MM"], ["TS", "CP"]],
+    "gleichGross": true,
+    "losung": "jeRunde"
+   },
+   "fundstellen": ["TSO G II 67.1", "TSO G II 68.1", "TSO G II 69.1"],
+   "kommentar": "Erfasst werden nur Kreuze; die Punkte je Wertungsgebiet (G II 67.5, D 12.2) bleiben beim Wertungsrichter (Annahme F-A1)."
+  },
   "formation-platz": {
    "erfassung": "plaetze",
    "einheit": "vortrag",
@@ -1944,7 +2055,7 @@
      "plaetze": {"ab": 1}
     }
    ],
-   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
+   "platzziffern": {"turnierformen": ["LT", "LT1"], "nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
    "kommentar": "Ligaturnier und, mangels eigener Regel, Einladungsturnier (Annahme F-A9). Kreuzvorgabe zwei Drittel kaufmännisch gerundet (F-A3). Zu wenige mit Mehrheit: aufgefüllt nach Kreuzsumme (F-A4)."
   },
   "formation-bsw": {
@@ -2052,6 +2163,7 @@
        "mindestAnteil": [1, 2],
        "mindestens": 6,
        "hoechstens": 6,
+       "mitBegruendungAb": 2,
        "beiMehr": "kreuzsumme",
        "zuWenige": "kreuzsumme"
       },
@@ -2080,8 +2192,11 @@
       "baustein": "kreuzmehrheit@1",
       "parameter": {
        "mehrheit": "mehrAlsHaelfte",
+       "mindestAnteil": [1, 2],
        "mindestens": 4,
        "hoechstens": 4,
+       "mitBegruendungAb": 2,
+       "mitBegruendungBis": 6,
        "alleBis": 4,
        "beiMehr": "kreuzsumme",
        "zuWenige": "kreuzsumme"
@@ -2111,8 +2226,11 @@
       "baustein": "kreuzmehrheit@1",
       "parameter": {
        "mehrheit": "mehrAlsHaelfte",
+       "mindestAnteil": [1, 2],
        "mindestens": 4,
        "hoechstens": 4,
+       "mitBegruendungAb": 2,
+       "mitBegruendungBis": 6,
        "beiMehr": "kreuzsumme",
        "zuWenige": "kreuzsumme"
       },
@@ -2140,7 +2258,6 @@
     }
    ],
    "stichrunde": [{"plaetze": {"von": 1, "bis": 2}, "baustein": "stichrunde-skating@1", "fundstellen": ["TSO G I 15.4"]}],
-   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
    "kommentar": "Deutsche Meisterschaft: 6 Kreuze für die Zwischenrunde, 4 für die Endrunde. Die Bestimmungen der Sportkommission (G I 14.2) liegen nicht vor: 6 und 4 gelten auch als Zahl der Weiterkommenden (Annahme F-A8). Bis 6 Formationen: Vorrunde und gleich die Endrunde mit 4 (Annahme F-A23)."
   },
   "formation-aufstieg": {
@@ -2190,7 +2307,6 @@
     }
    ],
    "stichrunde": [{"plaetze": {"von": 1, "bis": 4}, "baustein": "stichrunde-skating@1", "fundstellen": ["TSO G I 15.4"]}],
-   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
    "kommentar": "Aufstiegsturnier: Vorrunde und Endrunde, Endrunde mit mindestens 4 Formationen auch ohne Mehrheit; höchstens 7 wie im Großen Finale (Annahme F-A7)."
   },
   "solo-formation-liga": {
@@ -2203,7 +2319,7 @@
      "id": "vorrunde",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "formation-auswahl",
+     "wertung": "solo-formation-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
      "auswahl": {
@@ -2232,7 +2348,7 @@
      "id": "zwischenrunde",
      "name": "Zwischenrunde",
      "typ": "auswahl",
-     "wertung": "formation-auswahl",
+     "wertung": "solo-formation-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
      "auswahl": {
@@ -2278,7 +2394,7 @@
      "plaetze": {"ab": 1}
     }
    ],
-   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
+   "platzziffern": {"turnierformen": ["LT", "LT1"], "nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
    "kommentar": "Ligaturnier und, mangels eigener Regel, Einladungsturnier (Annahme F-A9). Kreuzvorgabe zwei Drittel kaufmännisch gerundet (F-A3). Zu wenige mit Mehrheit: aufgefüllt nach Kreuzsumme (F-A4)."
   },
   "solo-formation-dm": {
@@ -2291,7 +2407,7 @@
      "id": "vorrunde",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "formation-auswahl",
+     "wertung": "solo-formation-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "kreuzvorgabe": {"art": "fest", "fest": 6},
      "auswahl": {
@@ -2301,6 +2417,7 @@
        "mindestAnteil": [1, 2],
        "mindestens": 6,
        "hoechstens": 6,
+       "mitBegruendungAb": 2,
        "beiMehr": "kreuzsumme",
        "zuWenige": "kreuzsumme"
       },
@@ -2322,15 +2439,18 @@
      "id": "vorrunde-klein",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "formation-auswahl",
+     "wertung": "solo-formation-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "kreuzvorgabe": {"art": "fest", "fest": 4},
      "auswahl": {
       "baustein": "kreuzmehrheit@1",
       "parameter": {
        "mehrheit": "mehrAlsHaelfte",
+       "mindestAnteil": [1, 2],
        "mindestens": 4,
        "hoechstens": 4,
+       "mitBegruendungAb": 2,
+       "mitBegruendungBis": 6,
        "alleBis": 4,
        "beiMehr": "kreuzsumme",
        "zuWenige": "kreuzsumme"
@@ -2353,15 +2473,18 @@
      "id": "zwischenrunde",
      "name": "Zwischenrunde",
      "typ": "auswahl",
-     "wertung": "formation-auswahl",
+     "wertung": "solo-formation-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "kreuzvorgabe": {"art": "fest", "fest": 4},
      "auswahl": {
       "baustein": "kreuzmehrheit@1",
       "parameter": {
        "mehrheit": "mehrAlsHaelfte",
+       "mindestAnteil": [1, 2],
        "mindestens": 4,
        "hoechstens": 4,
+       "mitBegruendungAb": 2,
+       "mitBegruendungBis": 6,
        "beiMehr": "kreuzsumme",
        "zuWenige": "kreuzsumme"
       },
@@ -2389,8 +2512,7 @@
     }
    ],
    "stichrunde": [{"plaetze": {"von": 1, "bis": 2}, "baustein": "stichrunde-skating@1", "fundstellen": ["TSO G II 65.4"]}],
-   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
-   "kommentar": "Deutsche Meisterschaft: 6 Kreuze für die Zwischenrunde, 4 für die Endrunde. Die Bestimmungen der Sportkommission (G I 14.2) liegen nicht vor: 6 und 4 gelten auch als Zahl der Weiterkommenden (Annahme F-A8). Bis 6 Formationen: Vorrunde und gleich die Endrunde mit 4 (Annahme F-A23)."
+   "kommentar": "Deutsche Meisterschaft: 6 Kreuze für die Zwischenrunde, 4 für die Endrunde. Die Bestimmungen der Sportkommission (G II 64) liegen nicht vor: 6 und 4 gelten auch als Zahl der Weiterkommenden (Annahme F-A8). Bis 6 Formationen: Vorrunde und gleich die Endrunde mit 4 (Annahme F-A23)."
   },
   "solo-formation-aufstieg": {
    "start": [
@@ -2401,7 +2523,7 @@
      "id": "vorrunde",
      "name": "Vorrunde",
      "typ": "auswahl",
-     "wertung": "formation-auswahl",
+     "wertung": "solo-formation-auswahl",
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
      "auswahl": {
@@ -2415,7 +2537,7 @@
        "alleBis": 4,
        "beiMehr": "kreuzsumme"
       },
-      "fundstellen": ["TSO G II 64.3", "TSO G II 65.3.6"]
+      "fundstellen": ["TSO G II 64.2", "TSO G II 65.3.6"]
      },
      "weiter": [
       {
@@ -2439,7 +2561,6 @@
     }
    ],
    "stichrunde": [{"plaetze": {"von": 1, "bis": 4}, "baustein": "stichrunde-skating@1", "fundstellen": ["TSO G II 65.4"]}],
-   "platzziffern": {"nichtAngetreten": {"zuschlag": 3}, "abbruch": "letzterDerRunde", "dq": "letzterDesTurniers"},
    "kommentar": "Aufstiegsturnier: Vorrunde und Endrunde, Endrunde mit mindestens 4 Formationen auch ohne Mehrheit; höchstens 7 wie im Großen Finale (Annahme F-A7)."
   },
   "jmc-formation-liga": {
@@ -2636,9 +2757,11 @@
    ],
    "stichrunde": [
     {"plaetze": {"von": 1, "bis": 2}, "turnierform": ["DM"], "baustein": "stichrunde-skating@1", "fundstellen": ["TSO I 17.8"]},
-    {"zweck": "qualifikation", "turnierform": ["RM"], "berechtigt": [7], "baustein": "stichrunde-skating@1", "fundstellen": ["TSO I 17.8", "TSO I 11.2.4", "TSO I 21.3"]}
+    {"zweck": "qualifikation", "turnierform": ["RM"], "berechtigt": [7], "baustein": "stichrunde-skating@1", "fundstellen": ["TSO I 17.8", "TSO I 11.2.4", "TSO I 21.3"]},
+    {"zweck": "qualifikation", "turnierform": ["QT"], "baustein": "stichrunde-skating@1", "fundstellen": ["TSO I 17.8", "TSO I 21.3"]},
+    {"zweck": "relegation", "turnierform": ["DM"], "startgruppen": ["Hauptgruppe"], "berechtigt": [2], "baustein": "stichrunde-skating@1", "fundstellen": ["TSO I 21.3", "TSO I 24.5", "TSO I 25.5"]}
    ],
-   "kommentar": "Meisterschaften und Einladungsturniere (I 17.7): ohne Platzierungsrunde. Nicht umgesetzt: Relegation zwischen 1. und 2. Bundesliga bei der Deutschen Meisterschaft (I 21.3, 24.5)."
+   "kommentar": "Meisterschaften und Einladungsturniere (I 17.7): ohne Platzierungsrunde. Relegation bei der Deutschen Meisterschaft der Hauptgruppe (I 21.3, 24.5, 25.5): Wer sie tanzt, gibt die Turnierleitung an; das Ergebnis der Meisterschaft bleibt."
   },
   "jmc-small-group": {
    "start": [

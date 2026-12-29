@@ -1546,9 +1546,11 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return wartet(satz("Platz %1 ist geteilt: Stichrunde noch nicht entschieden.", a.platz.von));
         else
             for (const Stichrunde &s : t.stichrunden) {
-                if (!aendertPlaetze(s))
+                if (s.zweck == Stichrundenzweck::Meisterschaft)
                     continue;
                 if (stichrundeUeberholt(t, s)) {
+                    if (s.zweck == Stichrundenzweck::Relegation)
+                        return wartet(stichrundeUnvollstaendig(t, s, regelnDesTurniers(v, t)));
                     if (stichrundeUmPlatzEinsOffen(t))
                         return wartet(s.zweck == Stichrundenzweck::Qualifikation ? stichrundeUnvollstaendig(t, s, regelnDesTurniers(v, t)) : a.grund);
                 } else if (!werteStichrundeImTurnier(t, s, regelnDesTurniers(v, t)).auswertbar) {
@@ -1556,7 +1558,9 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 }
             }
         if (const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t));
-            a.moeglich && a.zweck == Stichrundenzweck::Qualifikation) // TSO I 21.3
+            a.moeglich && a.zweck == Stichrundenzweck::Relegation) // TSO I 21.3, 24.5, 25.5
+            return wartet(satz("Die Relegation ist nicht eindeutig: Platzierungsrunde noch nicht angesetzt."));
+        else if (a.moeglich && a.zweck == Stichrundenzweck::Qualifikation) // TSO I 21.3
             return wartet(satz("Die Qualifikation ist nicht eindeutig: Platzierungsrunde um Platz %1 noch nicht angesetzt.", platzText(a.platz)));
         h.stand = satz("Das Ergebnis liegt vor");
         return h;
@@ -1712,6 +1716,35 @@ std::vector<std::string> stichrundenhinweise(const Turnier &t, const Regelwerk &
 
 } // namespace
 
+namespace {
+
+// Zahl der Startenden je Startgruppe gegen `starterzahlen`; im kombinierten Turnier jedes Turnier für sich.
+std::vector<std::string> starterzahlHinweise(const Veranstaltung &v, const Turnier &t, const Wettbewerbsart &w, const std::string &praefix)
+{
+    std::vector<std::string> l;
+    const auto passt = [](const std::vector<std::string> &x, const std::string &y) { return x.empty() || std::find(x.begin(), x.end(), y) != x.end(); };
+    std::vector<const Turnier *> alle{&t};
+    for (const Turnier *p : partnerturniere(v, t))
+        alle.push_back(p);
+    for (const Turnier *x : alle) {
+        const auto n = static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
+            return startet(m) && ursprungDerMeldung(t, m) == x->id;
+        }));
+        for (const Starterzahl &s : w.starterzahlen) {
+            if (n == 0 || !passt(s.turnierformen, x->turnierform) || !passt(s.startgruppen, x->startgruppe) || !passt(s.startklassen, x->startklasse))
+                continue;
+            const std::string wo = x->startgruppe + (x->startklasse.empty() ? "" : " " + x->startklasse);
+            if (n < s.mindestens)
+                l.push_back(satz("%1: %2 am Start, durchgeführt wird das Turnier nur mit mindestens %3 (%4).", wo, n, s.mindestens, praefix + s.fundstelle));
+            if (s.hoechstens > 0 && n > s.hoechstens)
+                l.push_back(satz("%1: %2 am Start, vorgesehen sind höchstens %3 (%4).", wo, n, s.hoechstens, praefix + s.fundstelle));
+        }
+    }
+    return l;
+}
+
+} // namespace
+
 std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
 {
     std::vector<Starthinweis> h;
@@ -1726,6 +1759,9 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
         q && q->zweck == "qualifikation" && t.meisterschaftsplaetze == 0) // TSO I 21.3
         dazu(Thema::Turnierdaten, satz("Bei den Turnierdaten fehlt, wie viele Plätze zur Deutschen Meisterschaft berechtigen. Ohne diese Zahl "
                                        "erkennt das Programm nicht, ob eine Platzierungsrunde zur Qualifikation nötig ist."));
+    if (relegationsregel(t, regelnDesTurniers(v, t)) && t.relegation.empty()) // TSO I 24.5, 25.5
+        dazu(Thema::Turnierdaten, satz("Bei dieser Meisterschaft tanzen die Plätze 7 und 8 der 1. Bundesliga und die Plätze 2 und 3 der beiden "
+                                       "2. Bundesligen die Relegation. Ihre Startnummern fehlen noch („Sonderfall …“, „Relegation …“)."));
     // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
     // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
@@ -1745,6 +1781,16 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
                                                    t.startklasse, t.startgruppe, t.turnierform, t.turnierart)
                                             : satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
                                                    t.startklasse, t.startgruppe, t.turnierform));
+        // Andere Form, weil dort eine andere Zahl der Wertungsrichter gilt (Formation, D 8.1.9).
+        const std::string praefix = regelnDesTurniers(v, t).regeln.fundstellenPraefix + " ";
+        const Turnierform *f = w->turnierform(t.turnierform);
+        if (const Turnierform *x = f && std::find(f->andereFormKlassen.begin(), f->andereFormKlassen.end(), t.startklasse) != f->andereFormKlassen.end()
+                                       ? w->turnierform(f->andereForm) : nullptr)
+            dazu(Thema::Turnierdaten, satz("Startklasse %1: Zu prüfen ist, ob die Turnierform „%2“ gemeint ist. Dort werten %3 statt %4 "
+                                           "Wertungsrichter (%5).", t.startklasse, x->name, x->wertungsrichterSoll, f->wertungsrichterSoll,
+                                           praefix + f->andereFormFundstelle));
+        for (const std::string &x : starterzahlHinweise(v, t, *w, praefix)) // I 5, 54.5.4
+            dazu(Thema::Meldungen, x);
         // Zusammen durchzuführende Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
         const auto zusammen = [&](const Zusammenlegung *z, const std::string &was) {
             if (z)

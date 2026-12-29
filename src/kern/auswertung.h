@@ -153,6 +153,10 @@ bool geradeWertungsrichterzahlVorgesehen(const Turnier &t);
 
 // Lage für pruefeWertungsgericht: Soll aus dem Regelwerk, Vereine der
 // startenden Paare, Personen, die am selben Tag tanzen (11.10).
+// Darf hier niemand werten, der seine Lizenz für einen teilnehmenden Verein nutzt (G I 11.13.2)? Fundstelle, sonst leer.
+std::string vereinsneutral(const Turnier &t, const Regelwerk &regeln);
+// Steht der Name in den Stammdaten des Teams als Trainer?
+bool istTrainer(const Starter &team, const std::string &name);
 Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier &t, int sollAnzahl);
 
 // --- Abschluss -----------------------------------------------------------------

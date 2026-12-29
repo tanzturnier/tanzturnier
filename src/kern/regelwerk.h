@@ -9,6 +9,7 @@
 #include "kern/ajsregeln.h"
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,6 +52,11 @@ struct Turnierform {
     bool praesidium = false;
     std::vector<std::string> praesidiumKlassen;
     std::vector<WeitereStarter> weitereStarter;
+    // In diesen Startklassen kommt die Turnierform `andereForm` in Frage, weil dort eine andere Zahl der
+    // Wertungsrichter gilt (D 8.1.9: 1. Bundesliga acht statt sechs, additiv 2026-12-29); leer = keine.
+    std::string andereForm;
+    std::vector<std::string> andereFormKlassen;
+    std::string andereFormFundstelle; // ohne Präfix
 };
 
 // Zusammen durchgeführte Startgruppen oder Startklassen (TSO F III 70.6, 70.7,
@@ -81,6 +87,43 @@ struct Gruppenklassen {
     std::string turnierart; // leer = alle (F III 71.1: Senioren V nur Standard)
 };
 
+// Zahl der Startenden, unter oder über der das Regelwerk ein Turnier nicht vorsieht (I 5, 54.5.4; additiv
+// 2026-12-29). Leere Listen = alle; 0 = keine Grenze.
+struct Starterzahl {
+    std::vector<std::string> turnierformen, startgruppen, startklassen;
+    int mindestens = 0;
+    int hoechstens = 0;
+    std::string fundstelle; // ohne Präfix
+};
+
+// Wer in dieser Art nicht werten darf (additiv 2026-12-29).
+struct Wertungsrichtereinsatz {
+    // Kein Wertungsrichter mit Lizenz für einen teilnehmenden Verein (G I 11.13.2): in diesen
+    // Turnierformen und, wenn genannt, Startklassen.
+    struct Bereich {
+        std::vector<std::string> turnierformen, startklassen;
+    };
+    std::vector<Bereich> neutral;
+    std::string neutralFundstelle; // ohne Präfix
+    std::string trainerFundstelle; // Trainer eines teilnehmenden Teams (G I 11.13.2, I 31.1); leer = keine Regel
+};
+
+// Kombinierte Turniere nach eigenen Regeln der Art statt nach F I 6 und Anhang 5 (I 12, 52.5, 57; additiv 2026-12-29).
+struct Artkombination {
+    bool vorhanden = false;
+    std::vector<std::pair<std::string, std::string>> gruppenpaare; // nur diese; leer = alle Startgruppen
+    std::vector<std::string> startklassen;                         // nur in diesen; leer = in allen
+    bool klassen = false;                                          // verschiedene Startklassen kombinierbar
+    std::string genehmigung;                                       // wer zustimmt („DTV-Sportwart“)
+    // Ohne Präfix: „kombiniert“ (Pflicht), „startgruppen“, „startklassen“, „geschlecht“, „genehmigung“, „entscheidung“.
+    std::map<std::string, std::string> fundstellen;
+    std::string fundstelle(const std::string &schluessel) const
+    {
+        const auto it = fundstellen.find(schluessel);
+        return it != fundstellen.end() ? it->second : fundstellen.count("kombiniert") ? fundstellen.at("kombiniert") : std::string();
+    }
+};
+
 struct Regeldaten;
 
 struct Wettbewerbsart {
@@ -96,6 +139,9 @@ struct Wettbewerbsart {
     // Zusätzliche Startgruppen ohne Wechsel (F I 1.4: Unter 21, Senioren Gold, Senioren Diamond):
     // Zugang nach dem Alter, die Klassen der Gruppe tanzen zusammen.
     std::vector<std::string> zusatzgruppen;
+    std::vector<Starterzahl> starterzahlen;
+    Wertungsrichtereinsatz wertungsrichtereinsatz;
+    Artkombination kombination;
     bool istZusatzgruppe(const std::string &gruppe) const
     {
         return std::find(zusatzgruppen.begin(), zusatzgruppen.end(), gruppe) != zusatzgruppen.end();

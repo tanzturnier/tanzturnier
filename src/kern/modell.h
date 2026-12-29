@@ -620,6 +620,7 @@ struct Runde {
 enum class Stichrundenzweck {
     Meisterschaft, // F I 6.5.6: Gleichstand über den letzten zur Meisterschaft berechtigenden Platz
     PlatzEins,     // Anhang 2 Regel 11: Gleichstand um Platz 1 nach Skating (Entscheidung laut Regeldatei)
+    Relegation,    // I 21.3, 24.5, 25.5: Platzierungsrunde der Relegationsteilnehmer bei der DM; das Ergebnis bleibt (additiv 2026-12-29)
     Qualifikation, // I 21.3: Platzierungsrunde aller Ausgeschiedenen einer Runde, durch die die Qualifikationsgrenze geht (additiv 2026-12-29)
 };
 
@@ -643,8 +644,11 @@ struct Stichrunde {
     std::vector<Wrgruppe> wrGruppen;     // für diese Stichrunde neu gelost
     std::string gleichstandGruppe;       // entscheidet bei Gleichstand; leer = geteilt
 };
-// Ändert die Stichrunde Plätze im Ergebnis? Nur die nach F I 6.5.6 tut es nicht (6.5.6.4).
-inline bool aendertPlaetze(const Stichrunde &s) { return s.zweck != Stichrundenzweck::Meisterschaft; }
+// Ändert die Stichrunde Plätze im Ergebnis? Die nach F I 6.5.6 (6.5.6.4) und die Relegation (I 21.3) tun es nicht.
+inline bool aendertPlaetze(const Stichrunde &s)
+{
+    return s.zweck != Stichrundenzweck::Meisterschaft && s.zweck != Stichrundenzweck::Relegation;
+}
 
 struct Rollen {
     int turnierleiterId = 0;
@@ -789,6 +793,7 @@ struct Turnier {
     // --- Turnierablauf (additiv) ---
     Turnierablauf ablauf;
     std::vector<Stichrunde> stichrunden;
+    std::vector<int> relegation;   // Startnummern, die bei dieser DM die Relegation tanzen (I 24.5, 25.5; additiv 2026-12-29)
     int meisterschaftsplaetze = 0; // zur Meisterschaft berechtigte Plätze (F I 6.5.6.1, I 11.2.4, 54.2.3); 0 = keine Qualifikation
     // Startgeld (additiv 2026-12-20): Gebühr je Meldung und Zuschlag für
     // Nachmeldungen; 0 = kein Startgeld (alte Dateien).

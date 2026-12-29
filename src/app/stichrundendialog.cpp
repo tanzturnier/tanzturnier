@@ -34,7 +34,8 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     , m_s(s)
 {
     setWindowTitle(s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
-                   : s.zweck == Stichrundenzweck::Qualifikation ? tr("Platzierungsrunde zur Qualifikation") : tr("Stichrunde zur Meisterschaftsqualifikation"));
+                   : s.zweck == Stichrundenzweck::Qualifikation ? tr("Platzierungsrunde zur Qualifikation")
+                   : s.zweck == Stichrundenzweck::Relegation ? tr("Platzierungsrunde zur Relegation") : tr("Stichrunde zur Meisterschaftsqualifikation"));
     auto *l = new QVBoxLayout(this);
     auto *kopf = new QHBoxLayout;
     m_wr = new QComboBox(this);

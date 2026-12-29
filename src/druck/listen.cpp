@@ -871,6 +871,7 @@ const Stichrunde *stichrundeFuer(Dokument &d, const Turnier &t, int index)
     d.runde = s.zweck == Stichrundenzweck::PlatzEins && s.platzVon > 1 ? tx("Stichrunde um Platz %1").arg(s.platzVon)
               : s.zweck == Stichrundenzweck::PlatzEins                     ? tx("Stichrunde um Platz 1")
               : s.zweck == Stichrundenzweck::Qualifikation                 ? tx("Platzierungsrunde zur Qualifikation")
+              : s.zweck == Stichrundenzweck::Relegation                    ? tx("Platzierungsrunde zur Relegation")
                                                                            : tx("Stichrunde Meisterschaftsqualifikation");
     return &s;
 }
