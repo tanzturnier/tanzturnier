@@ -236,7 +236,17 @@ Laufen auf einer Veranstaltung Turniere beider Verbände, bekommt ein Turnier in
 
 Die Grafiken decken nicht jede Einblendung ab, die das Programm kennt. Zeitplan, Pause, Eröffnung und Uhr, beim DTV auch Kiss and Cry, erscheinen in der gewohnten Form und in den Farben des Satzes, ebenso die Stufen des Podests unter dem Kopf des Satzes. Wertung und Zwischenstand zeigen im WDSF-Satz die Gesamtzahl, keine Spalten je Tanz; der DTV-Satz zeigt beides. „Tanz“ steht in allen Sätzen oben links, mit derselben Tafel wie „Tanz stehen lassen“: Der Haken entscheidet nur noch, ob sie nach dem Ausblenden bleibt.
 
-In den Listen liegt ein Hintergrundbild über dem ganzen Bild, wie in den Beispielen der WDSF; das Kamerabild ist dann nicht zu sehen. Der Haken „Hintergrundbild der Vorlage zeigen“ im Reiter „Darstellung“ schaltet es ab. Dahinter steht dann das Kamerabild oder ein Hintergrundvideo aus dem Bildmischer (OBS, vMix), selbst spielt das Programm keine Videos ab. Bei Qualifizierten, Ausgeschiedenen und Ergebnis nach Tanz bleibt das Bild immer, das sind die offiziellen Blätter. Der Haken gilt an diesem Rechner, auch für eigene Vorlagen, und auf Sendung mit dem nächsten Bild.
+In den Listen liegt ein Hintergrundbild über dem ganzen Bild, wie in den Beispielen der WDSF; das Kamerabild ist dann nicht zu sehen. „Hintergrund der Vorlage“ im Reiter „Darstellung“ bietet dafür drei Möglichkeiten: „Bild zeigen“, „ohne Bild“ (dahinter steht das Kamerabild) und „Video statt Bild“. Bei Qualifizierten, Ausgeschiedenen und Ergebnis nach Tanz bleibt das Bild immer, das sind die offiziellen Blätter. Die Wahl gilt an diesem Rechner, auch für eigene Vorlagen, und auf Sendung mit dem nächsten Bild.
+
+### Hintergrundvideo
+
+„Video wählen …“ nimmt eine Videodatei. Das Programm spielt sie ohne Ton in Endlosschleife ab, in Vorschau und Sendebild, auf dem Ausgabebildschirm und über NDI, OMT, SDI sowie Key und Fill. Das Video läuft durch, wenn die Einblendung wechselt.
+
+- **Format:** Am besten MP4 mit H.264, 1920 × 1080, 25 oder 50 Bilder je Sekunde. Unter Linux und Windows gehen auch HEVC, VP9 und ProRes, AV1 nicht. Unter macOS geht, was der QuickTime Player abspielt. Ein anderes Seitenverhältnis füllt das Bild, was übersteht, fällt weg.
+- **Schleife:** Damit der Übergang nicht auffällt, müssen erstes und letztes Bild zueinander passen.
+- **Browserquelle:** Sie zeigt weiter das Bild der Vorlage. Sie überträgt nur Unterschiede zum vorigen Bild, und bei einem vollflächigen Video ist jedes Bild ganz neu (etwa 8 MB). Für OBS und vMix mit Video NDI oder OMT nehmen, oder „ohne Bild“ wählen und das Video im Mischer unter die Einblendungen legen. Auch die Bedienseite im Browser zeigt das Bild.
+- **Störung:** Fehlt die Datei oder lässt sie sich nicht abspielen, steht das Bild der Vorlage, und das Steuerfenster meldet es rot.
+- **Rechenlast:** Auf einem Rechner mit vier Kernen zeichnete der Bildgeber in 1080p50 mit einem Video in 1080p50 im Mittel 7 ms je Bild, ohne Ausfall (2026-12-29, Linux, ohne echte SDI- oder NDI-Technik). Auf schwachen Rechnern vorher proben.
 
 Alle Sätze haben weiche Ränder und Schatten und brauchen den Alphakanal. Was angezeigt wird und wann es gesperrt ist, ändern sie nicht.
 
@@ -354,7 +364,7 @@ Schreibt jede Einblendung der Demo als PNG (1920×1080), dazu ein Bild des Steue
 
 `tanzturnier --video-bedienen SOCKEL` öffnet das Steuerfenster mit Demodaten und nimmt Mausklicks und Tasten von außen entgegen. `werkzeuge/video-bedienen.py ORDNER start` startet es ohne Bildschirm, weitere Befehle klicken, ziehen, tippen und liefern jeweils ein Foto der Fenster. Damit arbeitet die Prüferrolle `pruefer-video-laie`, die den Vorlageneditor wie ein Ungeübter bedient.
 
-`tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI, OMT und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi`, `omt`, `browser` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte und eine nachgebaute OMT-Bibliothek (`tests/attrappe_omt.cpp`).
+`tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI, OMT und die erste DeckLink-Karte, wenn vorhanden. Mit `TZ_HINTERGRUNDVIDEO=DATEI` spielt `video` diese Datei ab und misst mit; die CI prüft so die fertigen Pakete. `bild`, `takt`, `video`, `ndi`, `omt`, `browser` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte und eine nachgebaute OMT-Bibliothek (`tests/attrappe_omt.cpp`).
 
 Die Kantenproben laufen zusätzlich über die Grafikkarte, jeder Bildpunkt muss dem Bild des Prozessors gleichen. Ist kein Treiber da, steht im Bericht „Kantenprobe Grafikkarte übersprungen“; ein Software-Treiber (Linux: Mesa) genügt. Umschalten und Rückfall prüft der Schalter nur mit `QT_QPA_PLATFORM=offscreen`, sonst ginge ein Ausgabefenster auf; dafür gibt es `--video-messen`. Auf dem Mac zeigt Metal nur in echten Fenstern; offscreen überspringt der Schalter dort den Teil mit der Grafikkarte. OpenGL braucht unter Linux auch offscreen einen X-Server:
 

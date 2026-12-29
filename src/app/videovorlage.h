@@ -94,6 +94,7 @@ struct Vorlagenelement {
     // Bild
     QString bild; // Kennung in Videovorlage::bilder
     Einpassen einpassen = Einpassen::Ganz;
+    bool alsVideo = false; // Hintergrundvideo statt `bild`; setzt nur das Steuerfenster, steht in keiner Datei
     // Nur zeigen, wenn der Platzhalter `bedingungFeld` gefüllt bzw. leer ist.
     Zeigebedingung bedingung = Zeigebedingung::Immer;
     QString bedingungFeld;
@@ -247,6 +248,9 @@ QString ohneLand(const QString &untertitel, const Videoszene &s);
 bool hintergrundbildFest(Videobild b);
 bool hatHintergrundbild(const Videovorlage &v);
 Videovorlage ohneHintergrundbild(Videovorlage v);
+// An seiner Stelle läuft Videogestaltung::videobild, solange es eins gibt (hintergrundvideo.h).
+Videovorlage mitHintergrundvideo(Videovorlage v);
+bool zeigtHintergrundvideo(const Videoszene &s);
 // Eigenes Layout der Szene oder nullptr.
 const Vorlagenlayout *layoutDer(const Videoszene &s);
 

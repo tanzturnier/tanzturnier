@@ -1522,7 +1522,13 @@ void elementinhalt(QPainter &p, const QRectF &r, const Videoszene &s, const Vorl
         elementtext(p, r, s, e, g, zeile);
         break;
     case Elementart::Bild:
-        elementbild(p, r, e);
+        if (e.alsVideo && !g.videobild.isNull()) {
+            // Formatfüllend, was übersteht, fällt weg. Bei gleicher Größe Punkt für Punkt.
+            const QSizeF ganz = g.videobild.size(), teil = r.size().scaled(ganz, Qt::KeepAspectRatio);
+            p.drawImage(r, g.videobild, QRectF(QPointF((ganz.width() - teil.width()) / 2, (ganz.height() - teil.height()) / 2), teil));
+        } else {
+            elementbild(p, r, e);
+        }
         break;
     case Elementart::Flagge:
         flagge(p, r, inZeile ? s.zeilen.at(zeile).flagge : zeile >= 0 ? QString() : s.flagge);

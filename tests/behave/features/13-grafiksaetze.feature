@@ -134,3 +134,32 @@ Funktionalität: Grafiksätze der Verbände
     Dann ist der Hintergrund auf Sendung gefüllt
     Wenn ich sende
     Dann ist der Hintergrund auf Sendung frei
+
+  Szenariogrundriss: Ein Hintergrundvideo läuft hinter allen Tafeln außer den offiziellen Blättern (<Einblendung>)
+    Angenommen es ist Runde <Runde> gewählt
+    Wenn ich den Grafiksatz „dtv“ wähle
+    Und ich das Hintergrundbild der Vorlage durch ein Video ersetze
+    Und ich „<Einblendung>“ sende
+    Dann <Folge>
+
+    Beispiele:
+      | Einblendung        | Runde | Folge                                                |
+      | Ergebnis           | 2     | läuft auf Sendung das Hintergrundvideo in Schleife   |
+      | Wertungsgericht    | 2     | läuft auf Sendung das Hintergrundvideo in Schleife   |
+      | Ergebnis nach Tanz | 2     | steht auf Sendung das Hintergrundbild der Vorlage    |
+      | Qualifizierte      | 1     | steht auf Sendung das Hintergrundbild der Vorlage    |
+
+  Szenario: Ein Hintergrundvideo kommt erst mit dem nächsten Bild auf Sendung
+    Wenn ich den Grafiksatz „dtv“ wähle
+    Und ich „Ergebnis“ sende
+    Und ich das Hintergrundbild der Vorlage durch ein Video ersetze
+    Dann steht auf Sendung das Hintergrundbild der Vorlage
+    Wenn ich sende
+    Dann läuft auf Sendung das Hintergrundvideo in Schleife
+
+  Szenario: Lässt sich das Hintergrundvideo nicht abspielen, bleibt das Bild der Vorlage
+    Wenn ich den Grafiksatz „dtv“ wähle
+    Und ich als Hintergrundvideo eine Datei wähle, die keins ist
+    Und ich „Ergebnis“ sende
+    Dann steht auf Sendung das Hintergrundbild der Vorlage
+    Und meldet das Steuerfenster „läuft nicht, es steht das Bild der Vorlage“

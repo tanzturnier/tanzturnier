@@ -191,8 +191,8 @@ void VideoAusgabe::setzeTestbild(const QString &text)
 
 void VideoAusgabe::takte()
 {
-    const bool an = m_ablauf.laeuft() || !m_testbild.isEmpty();
-    if (!an || m_flaeche) {
+    const bool bewegt = m_ablauf.laeuft() || !m_testbild.isEmpty();
+    if (m_flaeche ? bewegt || !zeigtVideo() : !bewegt && !zeigtVideo()) {
         m_takt.stop();
     } else if (!m_takt.isActive()) {
         // Etwas schneller als der Bildschirm: Mit 16 ms fehlten bei 50 Hz Bilder.
@@ -218,8 +218,10 @@ void VideoAusgabe::schalteWeiter()
 void VideoAusgabe::timerEvent(QTimerEvent *e)
 {
     if (e->timerId() == m_takt.timerId()) {
+        const bool bewegt = laeuft() || !m_testbild.isEmpty();
         schalteWeiter();
-        update();
+        if (bewegt || (zeigtVideo() && m_gestaltung.video->nummer() != m_videonummer))
+            fordereBild();
     } else if (e->timerId() == m_wacht.timerId()) {
         // Verdeckte Fenster bekommen keinen Bildwechsel; der Ablauf geht trotzdem weiter.
         if (laeuft()) {
@@ -315,6 +317,8 @@ void VideoAusgabe::male(QPainter &p)
 {
     QElapsedTimer uhrwerk;
     uhrwerk.start();
+    if (m_gestaltung.video)
+        m_videonummer = m_gestaltung.video->hole(&m_gestaltung.videobild);
     p.fillRect(rect(), Qt::black);
     // 16:9 eingepasst, Rest schwarz.
     int b = width();
@@ -784,18 +788,41 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     vorlagenZeile->addWidget(vorlagenLaden);
     vorlagenZeile->addStretch(1);
     hgSpalte->addLayout(vorlagenZeile);
-    m_hintergrundAn = new QCheckBox(tr("Hintergrundbild der Vorlage zeigen"));
-    m_hintergrundAn->setObjectName(QStringLiteral("videohintergrundbild"));
-    m_hintergrundAn->setToolTip(tr("Ohne Haken fehlt das vollflächige Bild, dahinter steht das Kamerabild oder ein Video aus dem Mischer.\n"
-                                   "Qualifizierte, Ausgeschiedene und Ergebnis nach Tanz behalten es: Das sind die offiziellen Blätter.\n"
-                                   "Auf Sendung gilt die Änderung mit dem nächsten Bild."));
-    m_hintergrundbild = QSettings().value(QStringLiteral("video/hintergrundbild"), true).toBool();
-    m_hintergrundAn->setChecked(m_hintergrundbild);
-    connect(m_hintergrundAn, &QCheckBox::toggled, this, [this](bool an) {
-        QSettings().setValue(QStringLiteral("video/hintergrundbild"), an);
-        setzeHintergrundbild(an);
+    auto *grundZeile = new QHBoxLayout;
+    auto *grundText = new QLabel(tr("Hintergrund der Vorlage:"));
+    m_grundwahl = new QComboBox;
+    m_grundwahl->setObjectName(QStringLiteral("videovorlagengrund"));
+    m_grundwahl->addItem(tr("Bild zeigen"), static_cast<int>(Vorlagengrund::Bild));
+    m_grundwahl->addItem(tr("ohne Bild"), static_cast<int>(Vorlagengrund::Ohne));
+    if (Hintergrundvideo::vorhanden())
+        m_grundwahl->addItem(tr("Video statt Bild"), static_cast<int>(Vorlagengrund::Video));
+    m_grundwahl->setToolTip(tr("Das vollflächige Bild hinter Listen und Tafeln. „Ohne Bild“ steht dort das Kamerabild,\n"
+                               "„Video statt Bild“ spielt eine Datei ohne Ton in Endlosschleife ab.\n"
+                               "Qualifizierte, Ausgeschiedene und Ergebnis nach Tanz behalten das Bild: Das sind die offiziellen Blätter.\n"
+                               "Auf Sendung gilt die Änderung mit dem nächsten Bild."));
+    grundText->setBuddy(m_grundwahl);
+    m_videowahl = new QPushButton(tr("Video wählen …"));
+    m_videowahl->setObjectName(QStringLiteral("videodateiwahl"));
+    m_videowahl->setVisible(Hintergrundvideo::vorhanden());
+    m_grundwahl->setCurrentIndex(std::max(0, m_grundwahl->findData(static_cast<int>(m_vorlagengrund))));
+    connect(m_grundwahl, &QComboBox::activated, this, [this] {
+        const auto was = static_cast<Vorlagengrund>(datenInt(m_grundwahl, 0));
+        if (was == Vorlagengrund::Video && !QFileInfo(m_videopfad).isFile())
+            m_videowahl->click();
+        else
+            setzeVorlagengrund(was);
     });
-    hgSpalte->addWidget(m_hintergrundAn);
+    connect(m_videowahl, &QPushButton::clicked, this, [this] {
+        const QString pfad = QFileDialog::getOpenFileName(this, tr("Hintergrundvideo wählen"), QFileInfo(m_videopfad).absolutePath(),
+                                                          tr("Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.mpg *.mpeg *.ts)"));
+        // Abgebrochen: Es bleibt, was galt, auch in der Auswahl daneben.
+        setzeVorlagengrund(pfad.isEmpty() ? m_vorlagengrund : Vorlagengrund::Video, pfad);
+    });
+    grundZeile->addWidget(grundText);
+    grundZeile->addWidget(m_grundwahl);
+    grundZeile->addWidget(m_videowahl);
+    grundZeile->addStretch(1);
+    hgSpalte->addLayout(grundZeile);
     auto *turnierZeile = new QHBoxLayout;
     auto *turnierText = new QLabel(tr("Nur dieses Turnier:"));
     m_turniervorlage = new QComboBox;
@@ -1222,6 +1249,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         box->installEventFilter(this);
 
     ordneMonitore();
+    stelleVideoBereit();
     aktualisiere();
     {
         const QSignalBlocker sperre(m_fernAn);
@@ -1938,6 +1966,19 @@ void VideoSteuerung::zeigeHinweise()
                         .arg(m_sendewahl.pauseBis.toString(QStringLiteral("HH:mm")));
     else if (vorbei(m_wahl))
         hinweise << tr("Die Uhrzeit für das Ende der Pause ist schon vorbei.");
+    if (m_vorlagengrund == Vorlagengrund::Video) {
+        const Hintergrundvideo *film = gewaehltesVideo();
+        if (film && !film->fehler().isEmpty())
+            rot << tr("Das Hintergrundvideo „%1“ läuft nicht, es steht das Bild der Vorlage. %2")
+                       .arg(QFileInfo(m_videopfad).fileName(), kernText(film->fehler()));
+        else if (!m_gestaltung.vorlage || !std::any_of(m_gestaltung.vorlage->layouts.cbegin(), m_gestaltung.vorlage->layouts.cend(), [](const Vorlagenlayout &l) {
+                     return std::any_of(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.alsVideo; });
+                 }))
+            hinweise << tr("Die gewählte Vorlage hat kein vollflächiges Hintergrundbild, deshalb erscheint das Hintergrundvideo nicht.");
+        else if (std::any_of(m_signale.cbegin(), m_signale.cend(),
+                             [](const VideoSignalzeile *z) { return z->art() == VideoSignalzeile::Art::Browser && z->aktiv(); }))
+            hinweise << tr("Die Browserquelle zeigt statt des Hintergrundvideos das Bild der Vorlage.");
+    }
     for (const QString &x : vorlagenmaengel(vorschauszene()))
         hinweise << tr("Vorlage: %1").arg(x);
     if (const int n = unlesbareVideovorlagen(m_v); n > 0)
@@ -2399,6 +2440,7 @@ Videogestaltung VideoSteuerung::sendegestaltung() const
     g.text = m_gesendet.text;
     g.logoPfad = m_gesendet.logoPfad;
     g.vorlage = m_gesendet.vorlage;
+    g.video = m_gesendet.video;
     return g; // den Stil der Vorlage trägt die Szene (sendungsszene)
 }
 
@@ -2457,10 +2499,10 @@ std::shared_ptr<const Videovorlage> VideoSteuerung::vorlagenzeiger(const Turnier
     if (it == m_vorlagen.cend() && !satz)
         return nullptr; // Auslieferungszustand
     const Videovorlage &quelle = satz ? *satz : *it;
-    const bool ohneBild = !m_hintergrundbild && hatHintergrundbild(quelle);
-    if (satz && !ohneBild)
+    const bool anders = m_vorlagengrund != Vorlagengrund::Bild && hatHintergrundbild(quelle);
+    if (satz && !anders)
         return satz;
-    Videovorlage neu = ohneBild ? ohneHintergrundbild(quelle) : quelle;
+    Videovorlage neu = !anders ? quelle : m_vorlagengrund == Vorlagengrund::Ohne ? ohneHintergrundbild(quelle) : mitHintergrundvideo(quelle);
     if (bisher && *bisher == neu) // derselbe Inhalt behält seinen Zeiger
         return bisher;
     meldeVorlageAn(neu);
@@ -2746,11 +2788,49 @@ void VideoSteuerung::blaettereWeiter()
     zeichneNeu();
 }
 
-void VideoSteuerung::setzeHintergrundbild(bool an)
+void VideoSteuerung::setzeVorlagengrund(Vorlagengrund was, const QString &pfad)
 {
-    m_hintergrundbild = an;
+    m_vorlagengrund = was;
+    if (!pfad.isEmpty())
+        m_videopfad = pfad;
+    m_grundwahl->setCurrentIndex(std::max(0, m_grundwahl->findData(static_cast<int>(was))));
+    speichereEinstellungen();
+    stelleVideoBereit();
     setzeVorlagenzeiger();
     zeichneNeu();
+}
+
+const Hintergrundvideo *VideoSteuerung::gewaehltesVideo() const
+{
+    for (const auto &x : m_videos)
+        if (x->quelle() == m_gestaltung.video)
+            return x.get();
+    return nullptr;
+}
+
+// Das gewählte Video läuft schon vor dem Senden, dann steht es mit dem ersten Bild da.
+void VideoSteuerung::stelleVideoBereit()
+{
+    m_videowahl->setToolTip(m_videopfad);
+    m_gestaltung.video.reset();
+    if (m_vorlagengrund == Vorlagengrund::Video && Hintergrundvideo::vorhanden()) {
+        // Nach einem Fehler neu versuchen: Die Datei kann inzwischen da sein.
+        const auto it = std::find_if(m_videos.cbegin(), m_videos.cend(),
+                                     [this](const auto &x) { return x->pfad() == m_videopfad && x->fehler().isEmpty(); });
+        if (it != m_videos.cend()) {
+            m_gestaltung.video = (*it)->quelle();
+        } else {
+            m_videos.push_back(std::make_unique<Hintergrundvideo>(m_videopfad));
+            connect(m_videos.back().get(), &Hintergrundvideo::gefallen, this, [this] { zeigeHinweise(); });
+            m_gestaltung.video = m_videos.back()->quelle();
+        }
+    }
+    raeumeVideos();
+}
+
+void VideoSteuerung::raeumeVideos()
+{
+    std::erase_if(m_videos, [this](const auto &x) { return x->quelle() != m_gestaltung.video && x->quelle() != m_gesendet.video; });
 }
 
 // Läuft auf dem, was auf Sendung ist; die Vorschau darf inzwischen etwas anderes zeigen.
@@ -3141,6 +3221,7 @@ void VideoSteuerung::zeigeSendung()
 {
     if (m_sendewahl.bild == Videobild::Nichts && !eckeAn())
         m_gesendet = m_gestaltung;
+    raeumeVideos();
     const Videoszene szene = sendungsszene();
     const Videogestaltung g = sendegestaltung();
     m_sendung->zeige(szene, g);
@@ -3454,6 +3535,9 @@ void VideoSteuerung::ladeEinstellungen()
     m_gestaltung.logoPfad = s.value(QStringLiteral("logo")).toString();
     m_gestaltung.text = m_gestaltung.balkenVon.lightnessF() + m_gestaltung.balkenBis.lightnessF() > 1.2 ? QColor(16, 20, 28) : QColor(Qt::white);
     m_gestaltung.bewegung = s.value(QStringLiteral("bewegung"), true).toBool();
+    m_videopfad = s.value(QStringLiteral("hintergrundvideo")).toString();
+    if (const int was = s.value(QStringLiteral("vorlagengrund"), 0).toInt(); was > 0 && was <= static_cast<int>(Vorlagengrund::Video))
+        m_vorlagengrund = static_cast<Vorlagengrund>(was);
     m_gestaltung.uhrZusatz = s.value(QStringLiteral("uhrZusatz"), false).toBool();
     if (s.value(QStringLiteral("zeichnenMit")).toString() == QLatin1String("grafikkarte"))
         m_zeichenweg = Zeichenweg::Grafikkarte;
@@ -3481,6 +3565,8 @@ void VideoSteuerung::speichereEinstellungen() const
     s.setValue(QStringLiteral("logo"), m_gestaltung.logoPfad);
     s.setValue(QStringLiteral("bewegung"), m_gestaltung.bewegung);
     s.setValue(QStringLiteral("uhrZusatz"), m_gestaltung.uhrZusatz);
+    s.setValue(QStringLiteral("vorlagengrund"), static_cast<int>(m_vorlagengrund));
+    s.setValue(QStringLiteral("hintergrundvideo"), m_videopfad);
     s.setValue(QStringLiteral("zeichnenMit"), m_zeichenweg == Zeichenweg::Grafikkarte ? QStringLiteral("grafikkarte")
                                                                                      : QStringLiteral("prozessor"));
     s.endGroup();

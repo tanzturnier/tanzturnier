@@ -849,6 +849,21 @@ Videovorlage ohneHintergrundbild(Videovorlage v)
     return v;
 }
 
+Videovorlage mitHintergrundvideo(Videovorlage v)
+{
+    for (auto it = v.layouts.begin(); it != v.layouts.end(); ++it)
+        if (!hintergrundbildFest(static_cast<Videobild>(it.key())))
+            for (Vorlagenelement &e : it->elemente)
+                e.alsVideo = istHintergrundbild(e);
+    return v;
+}
+
+bool zeigtHintergrundvideo(const Videoszene &s)
+{
+    const Vorlagenlayout *l = layoutDer(s);
+    return l && std::any_of(l->elemente.begin(), l->elemente.end(), [](const Vorlagenelement &e) { return e.alsVideo; });
+}
+
 const Vorlagenlayout *layoutDer(const Videoszene &s)
 {
     if (!s.vorlage.p || s.form == Videoform::Leer)

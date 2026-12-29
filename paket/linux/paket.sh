@@ -24,6 +24,10 @@
 # libomt ihre Schwester. Sie kommen aus OMT_ORDNER (Standard /opt/omt, im Container
 # fertig; sonst paket/omt/bauen.sh ORDNER). OMT_ORDNER= leer baut ohne.
 #
+# Das Hintergrundvideo spielt Qt Multimedia mit FFmpeg ab. Es kommt aus FFMPEG_SCHLANK (Standard
+# /opt/ffmpeg-schlank, siehe Dockerfile), nicht vom System: Die Fassungen der Distributionen
+# passen nicht zueinander, und ihre enthalten GPL-Teile. FFMPEG_SCHLANK= leer baut ohne.
+#
 # Läuft auf jedem Linux mit Qt >= 6.8 Entwicklungspaketen (auch den privaten
 # Headern, Debian: qt6-base-private-dev), cmake, ninja.
 # Gedacht für den Container aus paket/linux/Dockerfile (siehe pruefen.sh).
@@ -40,6 +44,14 @@ OMT_ORDNER=${OMT_ORDNER-/opt/omt}
 if [ -n "$OMT_ORDNER" ] && { [ ! -e "$OMT_ORDNER/libomt.so" ] || [ ! -e "$OMT_ORDNER/libvmx.so" ]; }; then
     echo "Fehler: OMT-Bibliotheken fehlen in $OMT_ORDNER. Bauen: paket/omt/bauen.sh $OMT_ORDNER, ohne sie packen: OMT_ORDNER= davor." >&2
     exit 1
+fi
+
+FFMPEG_SCHLANK=${FFMPEG_SCHLANK-/opt/ffmpeg-schlank}
+FFMPEG_TEILE=(libavcodec.so.61 libavformat.so.61 libavutil.so.59 libswresample.so.5 libswscale.so.8)
+if [ -n "$FFMPEG_SCHLANK" ]; then
+    for f in "${FFMPEG_TEILE[@]}"; do
+        [ -e "$FFMPEG_SCHLANK/lib/$f" ] || { echo "Fehler: $f fehlt in $FFMPEG_SCHLANK/lib (paket/linux/Dockerfile). Ohne Hintergrundvideo packen: FFMPEG_SCHLANK= davor." >&2; exit 1; }
+    done
 fi
 
 mkdir -p "$BAU" "$ZIEL"
@@ -85,6 +97,14 @@ for p in platforms platformthemes printsupport imageformats iconengines \
          wayland-graphics-integration-client wayland-shell-integration; do
     [ -d "$QT_PLUGINS/$p" ] && cp -a "$QT_PLUGINS/$p" "$STAGE/plugins/"
 done
+
+# Hintergrundvideo: nur das Plugin für FFmpeg, nicht das für GStreamer.
+if [ -n "$FFMPEG_SCHLANK" ]; then
+    mkdir -p "$STAGE/plugins/multimedia"
+    cp "$QT_PLUGINS/multimedia/libffmpegmediaplugin.so" "$STAGE/plugins/multimedia/"
+    for f in "${FFMPEG_TEILE[@]}"; do cp -L "$FFMPEG_SCHLANK/lib/$f" "$STAGE/lib/$f"; done
+    chmod 755 "$STAGE"/lib/lib{av,sw}*.so.*
+fi
 
 # Abhängigkeiten aller Binärdateien (Programm + Plugins) per ldd bestimmen.
 # Mitgenommen werden nur Qt und dessen nicht überall vorhandene Hilfsbibliotheken;

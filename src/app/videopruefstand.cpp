@@ -755,6 +755,8 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         Videogestaltung g = st.sendegestaltung();
         if (o.value("grund").toString() != QLatin1String("key"))
             g.hintergrund = Videohintergrund::Durchsichtig;
+        if (g.video)
+            g.video->hole(&g.videobild);
         QImage b(groesse, QImage::Format_ARGB32_Premultiplied);
         b.fill(Qt::transparent);
         {
@@ -815,8 +817,16 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
                           : w == QLatin1String("alle") ? VideoSteuerung::Blaettern::Alle
                                                        : VideoSteuerung::Blaettern::Wertungsgericht,
                           o.value("sekunden").toInt());
-    } else if (was == QLatin1String("hintergrundbild")) {
-        st.setzeHintergrundbild(o.value("an").toBool());
+    } else if (was == QLatin1String("vorlagengrund")) {
+        st.setzeVorlagengrund(wert == QLatin1String("ohne")    ? VideoSteuerung::Vorlagengrund::Ohne
+                              : wert == QLatin1String("video") ? VideoSteuerung::Vorlagengrund::Video
+                                                               : VideoSteuerung::Vorlagengrund::Bild,
+                              o.value("datei").toString());
+        // Erstes Bild oder Fehler abwarten.
+        QElapsedTimer z;
+        z.start();
+        while (st.videoLaedt() && z.elapsed() < 10000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
     } else if (was == QLatin1String("automatik")) {
         st.findChild<QCheckBox *>(QStringLiteral("videoautomatik"))->setChecked(o.value("an").toBool());
     } else if (was == QLatin1String("automatik spulen")) { // jede Einblendung nur einmal, in Reihenfolge

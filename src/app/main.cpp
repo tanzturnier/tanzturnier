@@ -116,7 +116,7 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //   tanzturnier --video-bedienen SOCKEL  Steuerfenster mit Demodaten, von außen bedient (werkzeuge/video-bedienen.py)
 //   tanzturnier --video-messen       Zeichenwege der Videoausgabe (Prozessor, Grafikkarte) prüfen und messen,
 //                                    öffnet dafür für etwa eine halbe Minute Ausgabefenster
-//   tanzturnier --video-signale [bild|takt|ndi|omt|browser|sdi]
+//   tanzturnier --video-signale [bild|takt|video|ndi|omt|browser|sdi]
 //                                    Bildgeber für NDI, OMT, SDI und Key/Fill prüfen und messen (etwa 20 s); sendet dabei
 //                                    ein Testbild an NDI, OMT und die erste DeckLink-Karte, wenn vorhanden
 //   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)

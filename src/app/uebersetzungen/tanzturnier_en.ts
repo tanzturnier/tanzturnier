@@ -17579,6 +17579,25 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     </message>
 </context>
 <context>
+    <name>tz::Hintergrundvideo</name>
+    <message>
+        <source>Die Datei fehlt.</source>
+        <translation>The file is missing.</translation>
+    </message>
+    <message>
+        <source>Die Wiedergabe von Videos ist auf diesem Rechner nicht verfügbar.</source>
+        <translation>Playing videos is not available on this computer.</translation>
+    </message>
+    <message>
+        <source>Die Datei enthält kein Video.</source>
+        <translation>The file contains no video.</translation>
+    </message>
+    <message>
+        <source>Das Format wird nicht unterstützt.</source>
+        <translation>The format is not supported.</translation>
+    </message>
+</context>
+<context>
     <name>tz::HtmlExportDialog</name>
     <message>
         <source>Es gilt die Tabelle oben. Nach jeder entschiedenen Runde wird nur dieses Turnier mit der Übersicht geschrieben, Startlisten, Korrekturen und Änderungen in diesem Dialog kurz danach.</source>
@@ -29130,18 +29149,6 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <translation>Only the places in this dance will be released.</translation>
     </message>
     <message>
-        <source>Hintergrundbild der Vorlage zeigen</source>
-        <translation>Show the background image of the template</translation>
-    </message>
-    <message>
-        <source>Ohne Haken fehlt das vollflächige Bild, dahinter steht das Kamerabild oder ein Video aus dem Mischer.
-Qualifizierte, Ausgeschiedene und Ergebnis nach Tanz behalten es: Das sind die offiziellen Blätter.
-Auf Sendung gilt die Änderung mit dem nächsten Bild.</source>
-        <translation>Unticked, the full-screen image is left out and the camera picture or a video from the mixer shows behind.
-Qualifiers, eliminated couples and result by dance keep it: these are the official sheets.
-On air the change takes effect with the next graphic.</translation>
-    </message>
-    <message>
         <source>Gilt für Tanz, Paar, Offizielle, Infotext und Kiss and Cry. Siegerehrung, Listen und Tafeln bleiben stehen.
 Deckt Kiss and Cry von selbst auf, zählt die Zeit ab dem letzten Feld.</source>
         <translation>Applies to dance, couple, officials, info text and Kiss and Cry. Prize-giving, lists and boards stay.
@@ -29178,6 +29185,56 @@ If Kiss and Cry reveals by itself, the time counts from the last field.</transla
     <message>
         <source>Bei „%1“ ist keine Nation eingetragen, deshalb fehlt die Länderkennung.</source>
         <translation>No nation is entered for “%1”, so the country code is missing.</translation>
+    </message>
+    <message>
+        <source>Hintergrund der Vorlage:</source>
+        <translation>Template background:</translation>
+    </message>
+    <message>
+        <source>Bild zeigen</source>
+        <translation>Show image</translation>
+    </message>
+    <message>
+        <source>ohne Bild</source>
+        <translation>no image</translation>
+    </message>
+    <message>
+        <source>Video statt Bild</source>
+        <translation>Video instead of image</translation>
+    </message>
+    <message>
+        <source>Das vollflächige Bild hinter Listen und Tafeln. „Ohne Bild“ steht dort das Kamerabild,
+„Video statt Bild“ spielt eine Datei ohne Ton in Endlosschleife ab.
+Qualifizierte, Ausgeschiedene und Ergebnis nach Tanz behalten das Bild: Das sind die offiziellen Blätter.
+Auf Sendung gilt die Änderung mit dem nächsten Bild.</source>
+        <translation>The full-screen image behind lists and boards. With “no image” the camera picture shows there,
+“Video instead of image” plays a file without sound in an endless loop.
+Qualifiers, eliminated couples and result by dance keep the image: these are the official sheets.
+On air the change takes effect with the next graphic.</translation>
+    </message>
+    <message>
+        <source>Video wählen …</source>
+        <translation>Choose video …</translation>
+    </message>
+    <message>
+        <source>Hintergrundvideo wählen</source>
+        <translation>Choose background video</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.mpg *.mpeg *.ts)</source>
+        <translation>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.mpg *.mpeg *.ts)</translation>
+    </message>
+    <message>
+        <source>Das Hintergrundvideo „%1“ läuft nicht, es steht das Bild der Vorlage. %2</source>
+        <translation>The background video “%1” is not playing, the image of the template is shown. %2</translation>
+    </message>
+    <message>
+        <source>Die gewählte Vorlage hat kein vollflächiges Hintergrundbild, deshalb erscheint das Hintergrundvideo nicht.</source>
+        <translation>The chosen template has no full-screen background image, so the background video does not appear.</translation>
+    </message>
+    <message>
+        <source>Die Browserquelle zeigt statt des Hintergrundvideos das Bild der Vorlage.</source>
+        <translation>The browser source shows the image of the template instead of the background video.</translation>
     </message>
 </context>
 <context>

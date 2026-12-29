@@ -22,6 +22,7 @@
 #pragma once
 
 #include "kern/modell.h"
+#include "hintergrundvideo.h"
 #include "videovorlage.h"
 
 #include <QBasicTimer>
@@ -44,6 +45,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <vector>
 
 class QButtonGroup;
 class QCheckBox;
@@ -241,6 +243,10 @@ struct Videogestaltung {
     std::shared_ptr<const Videovorlage> vorlage;
     bool bewegung = true;   // Ein- und Ausblenden animiert
     bool uhrZusatz = false; // kleine Uhr oben rechts zu jeder Einblendung
+    // Hintergrundvideo der Vorlage. Wer zeichnet, holt sich vor jedem Bild einmal `videobild`, damit alle
+    // Streifen dasselbe zeigen. Ohne `videobild` steht das Bild der Vorlage.
+    std::shared_ptr<const Videoquelle> video;
+    QImage videobild;
 };
 
 // Zeichnet Hintergrund und Einblendung in `flaeche` (gedacht für 16:9).
@@ -283,6 +289,8 @@ public:
     // Vor jedem Bild; true = es ist neu zu zeichnen (Bewegung läuft oder endet gerade).
     bool weiter(double jetzt);
     bool laeuft() const { return m_laeuft; }
+    // Steht ein Hintergrundvideo im Bild? Dann ist auch ohne Bewegung neu zu zeichnen.
+    bool zeigtVideo() const { return zeigtHintergrundvideo(m_szene) || (m_laeuft && zeigtHintergrundvideo(m_von)); }
     const Videoszene &szene() const { return m_szene; }
     void male(QPainter &p, const QRect &flaeche, const Videogestaltung &g, double jetzt) const;
 
@@ -396,6 +404,7 @@ protected:
 
 private:
     void takte();                // Bildtakt nach dem Stand des Ablaufs an- oder abstellen
+    bool zeigtVideo() const { return m_gestaltung.video && m_testbild.isEmpty() && m_ablauf.zeigtVideo(); }
     void schalteWeiter();        // Bewegung zu Ende? Nächste aus der Warteschlange?
     double jetzt() const { return static_cast<double>(m_zeit.nsecsElapsed()) / 1e6; }
     void fordereBild();          // auf dem gewählten Weg neu zeichnen
@@ -406,7 +415,8 @@ private:
     bool m_bewegt = false;
     bool m_hilfslinien = false;
     QString m_testbild;
-    QBasicTimer m_takt;  // Bildtakt beim Prozessor; bei der Grafikkarte gibt ihn der Bildwechsel
+    quint64 m_videonummer = 0; // zuletzt gezeichnetes Bild des Hintergrundvideos
+    QBasicTimer m_takt;  // Bildtakt beim Prozessor; bei der Grafikkarte gibt ihn der Bildwechsel, außer es läuft nur das Video
     QBasicTimer m_wacht; // überwacht die Grafikkarte
     QElapsedTimer m_zeit;
     QWidget *m_rahmen = nullptr;          // bettet m_flaeche ein und besitzt sie
@@ -452,8 +462,12 @@ public:
     // Mehrseitige Listen auf Sendung von selbst weiterblättern, im Kreis.
     enum class Blaettern { Nie, Wertungsgericht, Alle };
     void setzeBlaettern(Blaettern was, int sekunden);
-    // Vollflächiges Hintergrundbild der Vorlage zeigen; auf den offiziellen Blättern bleibt es immer.
-    void setzeHintergrundbild(bool an);
+    // Vollflächiges Hintergrundbild der Vorlage: zeigen, weglassen oder durch das Video `pfad` ersetzen
+    // (leer = das bisherige). Auf den offiziellen Blättern bleibt das Bild immer.
+    enum class Vorlagengrund { Bild, Ohne, Video };
+    void setzeVorlagengrund(Vorlagengrund was, const QString &pfad = {});
+    // Gewählt, aber noch kein Bild und kein Fehler (Prüfstand).
+    bool videoLaedt() const { return m_gestaltung.video && m_gestaltung.video->nummer() == 0; }
     // Wurde genau das, was für `bild` gewählt ist, zuletzt gesendet?
     bool zuletztGesendet(Videobild bild) const;
     // Automatik: blendet nach dem Ablauf von selbst ein und aus (videoautomatik.h). Beginnt bei
@@ -712,7 +726,12 @@ private:
     int m_aufdeckSekunden = 0;  // Kiss and Cry, 0 = von Hand
     Blaettern m_blaetternWas = Blaettern::Wertungsgericht;
     int m_blaetterSekunden = 8;
-    bool m_hintergrundbild = true;
+    Vorlagengrund m_vorlagengrund = Vorlagengrund::Bild;
+    QString m_videopfad;
+    std::vector<std::unique_ptr<Hintergrundvideo>> m_videos; // das gewählte und, solange es auf Sendung ist, das vorige
+    void stelleVideoBereit();
+    void raeumeVideos();
+    const Hintergrundvideo *gewaehltesVideo() const;
     QList<int> m_punkteFuer;    // Turnier, Runde, Tanz, Startnummer, zu denen der Schritt gehört
     int m_sendeturnierId = 0;   // Turnier::id; der Index kann sich verschieben
     QString m_sendehinweis;     // warum das Sendebild weggenommen wurde
@@ -768,7 +787,8 @@ private:
     QTimer *m_autoAus, *m_aufdecken, *m_blaettern;
     QComboBox *m_blaetternWahl = nullptr;
     QSpinBox *m_blaetterSek = nullptr;
-    QCheckBox *m_hintergrundAn = nullptr;
+    QComboBox *m_grundwahl = nullptr;
+    QPushButton *m_videowahl = nullptr;
     QPushButton *m_fernAdressen, *m_fernSeite;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;

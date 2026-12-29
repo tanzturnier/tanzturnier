@@ -2,6 +2,7 @@
 import os
 import re
 import subprocess
+import time
 import urllib.parse
 
 import numpy as np
@@ -1668,7 +1669,45 @@ def _(c, text):
 
 @step("ich das Hintergrundbild der Vorlage ausschalte")
 def _(c):
-    c.stand.tu("hintergrundbild", an=False)
+    c.stand.tu("vorlagengrund", "ohne")
+
+
+VIDEO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "daten", "hintergrund.mp4")
+
+
+@step("ich das Hintergrundbild der Vorlage durch ein Video ersetze")
+def _(c):
+    if os.environ.get("TZ_OHNE_VIDEO") == "1":
+        c.scenario.skip("Das Programm ist ohne Qt Multimedia gebaut")
+        return
+    c.stand.tu("vorlagengrund", "video", datei=os.path.abspath(VIDEO))
+
+
+@step("ich als Hintergrundvideo eine Datei wähle, die keins ist")
+def _(c):
+    c.stand.tu("vorlagengrund", "video", datei=os.path.abspath(__file__))
+
+
+# Das Prüfvideo ist eine Sekunde rot und eine Sekunde blau, dann beginnt es von vorn.
+@step("läuft auf Sendung das Hintergrundvideo in Schleife")
+def _(c):
+    folge = []
+    bis = time.monotonic() + 8
+    while len(folge) < 4 and time.monotonic() < bis:
+        r, g, b = (int(x) for x in zeichne(c, "sendung")[0][1070, 20, :3])
+        farbe = "rot" if r > 200 and b < 60 else "blau" if b > 200 and r < 60 else None
+        if farbe and farbe != (folge[-1] if folge else None):
+            folge.append(farbe)
+        time.sleep(0.1)
+    assert len(folge) == 4, "gesehen: %s" % folge
+
+
+@step("steht auf Sendung das Hintergrundbild der Vorlage")
+def _(c):
+    bilder = [zeichne(c, "sendung")[0][1000:1060, 40:200, :3].copy() for _ in range(2) if not time.sleep(1.1)]
+    assert (bilder[0] == bilder[1]).all(), "der Hintergrund bewegt sich"
+    r, g, b = (int(x) for x in bilder[0][30, 30])
+    assert not (r > 200 and b < 60) and not (b > 200 and r < 60 and g < 60), "das Video steht im Bild"
 
 
 @step("ist der Hintergrund auf Sendung {wie}")
