@@ -3,6 +3,7 @@
 #include "anzeigenamen.h"
 
 #include "gestaltung.h"
+#include "kopfband.h"
 #include "sprache.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
@@ -44,6 +45,9 @@ QColor spur(const QColor &c)
     return s;
 }
 
+// So lange vor dem geplanten Beginn fällt ein Turnier mit offenen Paaren unter „Als Nächstes“ auf.
+constexpr int kKnappMinuten = 30;
+
 struct Balkenteil {
     double wert = 0;
     QColor farbe;
@@ -58,6 +62,7 @@ struct Balkenzeile {
     bool spurSichtbar = true; // Anteil (Spur) oder Menge (ohne Spur)
     QString hinweis;
     std::function<void()> klick;
+    Farbrolle rolle = Farbrolle::Keine; // Wartet: Zeile hervorheben
 };
 
 // Zeilen aus Beschriftung, waagerechtem Balken und Wert. Nur Zeichnung; die
@@ -104,6 +109,13 @@ protected:
         for (int i = 0; i < static_cast<int>(m_zeilen.size()); ++i) {
             const Balkenzeile &z = m_zeilen[static_cast<size_t>(i)];
             const QRect r(0, i * hoehe(), width(), hoehe());
+            if (z.rolle != Farbrolle::Keine) {
+                p.setPen(Qt::NoPen);
+                p.setBrush(flaechenfarbe(z.rolle));
+                p.drawRoundedRect(r.adjusted(0, 1, 0, -1), 4, 4);
+                p.setBrush(farbe(z.rolle));
+                p.drawRect(QRect(r.left(), r.top() + 1, 3, r.height() - 2));
+            }
             if (z.klick && i == m_unterMaus) {
                 p.setPen(Qt::NoPen);
                 p.setBrush(flaechenfarbe(Farbrolle::Keine));
@@ -118,7 +130,7 @@ protected:
                 p.drawText(QRect(text.left(), halb - fm.height(), text.width(), fm.height()), Qt::AlignVCenter,
                            fm.elidedText(z.text, Qt::ElideRight, text.width()));
                 p.setFont(klein);
-                p.setPen(farbe(Farbrolle::Gedaempft));
+                p.setPen(farbe(z.rolle == Farbrolle::Keine ? Farbrolle::Gedaempft : z.rolle));
                 p.drawText(QRect(text.left(), halb, text.width(), fm.height()), Qt::AlignVCenter,
                            QFontMetrics(klein).elidedText(z.zusatz, Qt::ElideRight, text.width()));
                 p.setFont(font());
@@ -194,9 +206,34 @@ private:
     int m_unterMaus = -1;
 };
 
-QLabel *beschriftung(const QString &text, Schriftstufe stufe, bool halbfett, bool gedaempft)
+// Einzeiliger Text, der bei Platzmangel gekürzt wird; ganz steht er dann im Tooltip.
+class Kurztext final : public QLabel {
+public:
+    explicit Kurztext(const QString &text) : QLabel(text), m_voll(text)
+    {
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        setAccessibleName(text);
+    }
+    QSize sizeHint() const override { return {fontMetrics().horizontalAdvance(m_voll) + 2, QLabel::sizeHint().height()}; }
+    QSize minimumSizeHint() const override { return {fontMetrics().averageCharWidth() * 6, QLabel::minimumSizeHint().height()}; }
+
+protected:
+    void resizeEvent(QResizeEvent *e) override
+    {
+        QLabel::resizeEvent(e);
+        const QString kurz = fontMetrics().elidedText(m_voll, Qt::ElideRight, width());
+        if (kurz != text())
+            setText(kurz);
+        setToolTip(kurz == m_voll ? QString() : m_voll);
+    }
+
+private:
+    QString m_voll;
+};
+
+QLabel *beschriftung(const QString &text, Schriftstufe stufe, bool halbfett, bool gedaempft, bool kuerzen = false)
 {
-    auto *l = new QLabel(text);
+    QLabel *l = kuerzen ? new Kurztext(text) : new QLabel(text);
     l->setTextFormat(Qt::PlainText);
     l->setStyleSheet(QStringLiteral("font-size: %1; font-weight: %2; background: transparent; border: none;%3")
                          .arg(schriftmass(stufe))
@@ -209,8 +246,9 @@ QFrame *karte(const QString &titel, QVBoxLayout **inhalt)
 {
     auto *k = new QFrame;
     k->setObjectName(QStringLiteral("karte"));
-    k->setStyleSheet(QStringLiteral("QFrame#karte { background: palette(base); border: 1px solid %1; border-radius: 8px; }")
-                         .arg(randfarbe(Farbrolle::Keine).name()));
+    k->setStyleSheet(QStringLiteral("QFrame#karte { background: palette(base); border: 1px solid %1; border-radius: 8px; }"
+                                    "QFrame#karte[klickbar=\"true\"]:hover, QFrame#karte[klickbar=\"true\"]:focus { border-color: %2; }")
+                         .arg(randfarbe(Farbrolle::Keine).name(), blau().name()));
     auto *l = new QVBoxLayout(k);
     l->setContentsMargins(abstand::kMittel, abstand::kMittel, abstand::kMittel, abstand::kMittel);
     l->setSpacing(abstand::kKlein);
@@ -248,21 +286,14 @@ private:
     std::function<void()> m_klick;
 };
 
-QFrame *kachel(const QString &name, const QString &wert, const QString &zusatz, Farbrolle rolle = Farbrolle::Keine,
-               std::function<void()> klick = {}, const QString &hinweis = {})
+QFrame *kachel(const QString &name, const QString &wert, const QString &zusatz)
 {
     QVBoxLayout *l = nullptr;
     QFrame *k = karte(QString(), &l);
-    if (klick)
-        new Klickflaeche(k, std::move(klick));
-    k->setToolTip(hinweis);
     l->setSpacing(0);
     l->addWidget(beschriftung(name, Schriftstufe::Klein, false, true));
     l->addWidget(beschriftung(wert, Schriftstufe::Zahl, true, false));
-    auto *z = beschriftung(zusatz, Schriftstufe::Klein, false, true);
-    if (rolle != Farbrolle::Keine)
-        setzeTextrolle(z, rolle, true);
-    l->addWidget(z);
+    l->addWidget(beschriftung(zusatz, Schriftstufe::Klein, false, true));
     k->setAccessibleName(name + QStringLiteral(": ") + wert + QLatin1Char(' ') + zusatz);
     return k;
 }
@@ -277,6 +308,106 @@ QWidget *kachelreihe(const QList<QFrame *> &kacheln)
     for (QFrame *k : kacheln)
         l->addWidget(k, 1);
     return w;
+}
+
+// Große Zahl mit zwei Textzeilen daneben, für das Kopfband.
+QWidget *bandzahl(const QString &zahl, const QString &text, const QString &zusatz)
+{
+    auto *w = new QWidget;
+    auto *l = new QHBoxLayout(w);
+    l->setContentsMargins(0, 0, 0, 0);
+    l->setSpacing(abstand::kKlein);
+    l->addWidget(beschriftung(zahl, Schriftstufe::Zahl, true, false));
+    auto *zeilen = new QVBoxLayout;
+    zeilen->setSpacing(0);
+    zeilen->addStretch();
+    if (!text.isEmpty())
+        zeilen->addWidget(beschriftung(text, Schriftstufe::Text, true, false, true));
+    if (!zusatz.isEmpty())
+        zeilen->addWidget(beschriftung(zusatz, Schriftstufe::Text, false, false, true));
+    zeilen->addStretch();
+    l->addLayout(zeilen);
+    return w;
+}
+
+// Eine Angabe der ruhigen Zeile unter dem Band; mit Klick endet sie auf „›“.
+QLabel *randangabe(const QString &name, const QString &wert, const QString &zusatz, std::function<void()> klick = {},
+                   const QString &hinweis = {})
+{
+    auto *l = new QLabel(QStringLiteral("<span style='color:%1'>%2</span> <b>%3</b> <span style='color:%1'>%4%5</span>")
+                             .arg(farbe(Farbrolle::Gedaempft).name(), name.toHtmlEscaped(), wert.toHtmlEscaped(),
+                                  zusatz.toHtmlEscaped(), klick ? QStringLiteral(" ›") : QString()));
+    l->setTextFormat(Qt::RichText);
+    l->setToolTip(hinweis);
+    l->setAccessibleName(name + QStringLiteral(": ") + wert + QLatin1Char(' ') + zusatz);
+    if (klick) {
+        l->setStyleSheet(QStringLiteral("QLabel { border-bottom: 1px solid transparent; }"
+                                        "QLabel:hover, QLabel:focus { border-bottom: 1px solid %1; }").arg(blau().name()));
+        new Klickflaeche(l, std::move(klick));
+    }
+    return l;
+}
+
+// Karte eines laufenden Turniers: links was und wo, rechts groß der Stand, darunter der Balken.
+struct Laufkarte {
+    QString titel;
+    QString ort;     // Runde und Fläche
+    QString schritt; // was jetzt zu tun ist; leer, solange Wertungen fehlen
+    QString zahl;
+    QString einheit;
+    Anteil stand;    // gesamt 0 = kein Balken
+};
+
+QFrame *laufkarte(const Laufkarte &d, std::function<void()> klick, const QString &hinweis)
+{
+    QVBoxLayout *l = nullptr;
+    QFrame *k = karte(QString(), &l);
+    k->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    k->setProperty("klickbar", true);
+    k->setToolTip(hinweis);
+    QStringList vorlesen{d.titel, d.ort, d.schritt, d.zahl + QLatin1Char(' ') + d.einheit};
+    vorlesen.removeAll(QString());
+    k->setAccessibleName(vorlesen.join(QStringLiteral(", ")));
+    auto *oben = new QHBoxLayout;
+    oben->setSpacing(abstand::kGruppe);
+    l->addLayout(oben);
+    auto *links = new QVBoxLayout;
+    links->setSpacing(abstand::kEng);
+    links->addWidget(beschriftung(d.titel, Schriftstufe::Titel, true, false, true));
+    auto *zeile = new QHBoxLayout;
+    zeile->setSpacing(abstand::kKlein);
+    if (!d.schritt.isEmpty()) {
+        auto *s = beschriftung(d.schritt, Schriftstufe::Text, true, false);
+        setzeTextrolle(s, Farbrolle::Aktiv, true);
+        zeile->addWidget(s);
+    }
+    zeile->addWidget(beschriftung(d.ort, Schriftstufe::Text, false, true, true), 1);
+    links->addLayout(zeile);
+    links->addStretch();
+    oben->addLayout(links, 1);
+    auto *rechts = new QVBoxLayout;
+    rechts->setSpacing(0);
+    rechts->addWidget(beschriftung(d.zahl, d.stand.gesamt > 0 ? Schriftstufe::Zahl : Schriftstufe::Titel, true, false), 0, Qt::AlignRight);
+    if (!d.einheit.isEmpty())
+        rechts->addWidget(beschriftung(d.einheit, Schriftstufe::Klein, false, true), 0, Qt::AlignRight);
+    rechts->addStretch();
+    oben->addLayout(rechts);
+    if (d.stand.gesamt > 0) {
+        const QColor c = d.stand.fertig >= d.stand.gesamt ? gruen() : blau();
+        auto *balken = new QFrame;
+        balken->setFixedHeight(6);
+        const double anteil = std::clamp(double(d.stand.fertig) / d.stand.gesamt, 0.0, 1.0);
+        const QColor s = spur(c);
+        const QString hell = QStringLiteral("rgba(%1, %2, %3, %4)").arg(s.red()).arg(s.green()).arg(s.blue()).arg(s.alpha());
+        balken->setStyleSheet(anteil >= 1   ? QStringLiteral("border-radius: 3px; background: %1;").arg(c.name())
+                              : anteil <= 0 ? QStringLiteral("border-radius: 3px; background: %1;").arg(hell)
+                                            : QStringLiteral("border-radius: 3px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, "
+                                                             "stop:0 %1, stop:%2 %1, stop:%3 %4, stop:1 %4);")
+                                                  .arg(c.name()).arg(anteil, 0, 'f', 4).arg(std::min(anteil + 0.0005, 1.0), 0, 'f', 4).arg(hell));
+        l->addWidget(balken);
+    }
+    new Klickflaeche(k, std::move(klick));
+    return k;
 }
 
 // Legende der Standfarben: Farbfeld und Name, Text in Textfarbe.
@@ -324,11 +455,11 @@ QString plural(int n, const QString &eins, const QString &viele)
 UebersichtSeite::UebersichtSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
 {
     auto *l = new QVBoxLayout(this);
-    m_kopf = ueberschrift(tr("Übersicht"));
-    l->addWidget(m_kopf);
-    m_unterzeile = new QLabel;
-    m_unterzeile->setObjectName(QStringLiteral("hinweis"));
-    l->addWidget(m_unterzeile);
+    l->setSpacing(0);
+    m_band = new Kopfband(this);
+    auto *bandLayout = new QVBoxLayout(m_band);
+    bandLayout->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
+    l->addWidget(m_band);
     m_rollen = new QScrollArea;
     m_rollen->setWidgetResizable(true);
     m_rollen->setFrameShape(QFrame::NoFrame);
@@ -445,14 +576,12 @@ void UebersichtSeite::baue()
     } else {
         const QDate von = QDate::fromString(QString::fromStdString(m_k.v->datumVon), Qt::ISODate);
         const qint64 tage = von.isValid() ? jetzt().date().daysTo(von) : -1;
-        if (tage == 0)
+        if (tage == 0) // die Tage davor stehen groß im Band
             zeile += QStringLiteral(" · ") + tr("beginnt heute");
-        else if (tage > 0)
-            zeile += QStringLiteral(" · ") + (tage == 1 ? tr("noch 1 Tag") : tr("noch %1 Tage").arg(tage));
     }
     if (!m_filterText.isEmpty() && !(m_turniertag && filter.flaecheId < 0)) // der Tag steht schon da
         zeile += QStringLiteral(" · ") + tr("nur %1").arg(m_filterText);
-    m_unterzeile->setText(zeile);
+    zeigeBand(u, zeile);
     const int rollstand = m_rollen->verticalScrollBar()->value();
     QWidget *inhalt = m_turniertag ? baueTurniertag(u) : baueVorbereitung(u);
     inhalt->setObjectName(QStringLiteral("uebersichtInhalt"));
@@ -462,11 +591,66 @@ void UebersichtSeite::baue()
     m_rollen->verticalScrollBar()->setValue(rollstand);
 }
 
+// Oben Veranstaltung und Zeit, darunter groß: am Turniertag Fortschritt und Verspätung, vorher die Tage bis zum Beginn.
+void UebersichtSeite::zeigeBand(const Uebersicht &u, const QString &zeit)
+{
+    auto *w = new QWidget;
+    auto *l = new QVBoxLayout(w);
+    l->setContentsMargins(0, 0, 0, 0);
+    l->setSpacing(abstand::kKlein);
+    auto *oben = new QHBoxLayout;
+    oben->setSpacing(abstand::kGruppe);
+    const QString titel = QString::fromStdString(m_k.v->titel).trimmed();
+    oben->addWidget(beschriftung(titel.isEmpty() ? tr("Übersicht") : titel, Schriftstufe::Titel, true, false, true));
+    oben->addStretch();
+    oben->addWidget(beschriftung(zeit, Schriftstufe::Text, false, false, true));
+    l->addLayout(oben);
+
+    auto *unten = new QHBoxLayout;
+    unten->setSpacing(abstand::kWeit);
+    if (m_turniertag) {
+        QStringList stand{laufenText(u.laufen), tr("%1 offen").arg(u.offen)};
+        if (!u.ohneTurnierende.empty())
+            stand << tr("%1 ohne Turnierende").arg(u.ohneTurnierende.size());
+        if (u.ausgefallen)
+            stand << tr("%1 ausgefallen").arg(u.ausgefallen);
+        unten->addWidget(bandzahl(tr("%1 von %2").arg(u.erledigt).arg(u.gesamt()), tr("Turniere erledigt"), stand.join(QStringLiteral(", "))));
+        unten->addStretch();
+        if (u.zeitplanBekannt) {
+            const int m = u.verspaetung;
+            QString text;
+            if (u.verspaetungAusZeitplan)
+                text = tr("gegen den veröffentlichten Zeitplan");
+            else if (m < 5)
+                text = tr("nach dem letzten Beginn");
+            else if (u.faelligesTurnier >= 0)
+                text = tr("%1 fällig").arg(anzeigeTitel(m_k.v->turniere[static_cast<size_t>(u.faelligesTurnier)], u.faelligesTurnier));
+            else
+                text = tr("beim letzten Beginn");
+            if (m >= 5 && m_k.v->flaechen.size() > 1)
+                text = flaechenName(u.verspaetungFlaeche) + QStringLiteral(": ") + text;
+            const QString zahl = m <= -5 ? tr("%1 min früher").arg(-m) : m < 5 ? tr("im Plan") : tr("+%1 min").arg(m);
+            unten->addWidget(bandzahl(m >= 15 ? QStringLiteral("⚠ ") + zahl : zahl, m >= 5 ? tr("Verspätung") : tr("Zeitplan"), text));
+        }
+        l->addLayout(unten);
+    } else if (const QDate von = QDate::fromString(QString::fromStdString(m_k.v->datumVon), Qt::ISODate);
+               von.isValid() && von > jetzt().date()) {
+        const qint64 tage = jetzt().date().daysTo(von);
+        unten->addWidget(bandzahl(QString::number(tage), tage == 1 ? tr("Tag bis zum Beginn") : tr("Tage bis zum Beginn"),
+                                  tagName(m_k.v->datumVon)));
+        unten->addStretch();
+        l->addLayout(unten);
+    }
+    delete m_bandinhalt;
+    m_bandinhalt = w;
+    m_band->layout()->addWidget(w);
+}
+
 QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
 {
     auto *w = new QWidget;
     auto *l = new QVBoxLayout(w);
-    l->setContentsMargins(0, abstand::kKlein, 0, abstand::kKlein);
+    l->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
     l->setSpacing(abstand::kMittel);
     const int anzahl = u.gesamt();
     QList<QFrame *> kacheln{
@@ -594,52 +778,26 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
 {
     auto *w = new QWidget;
     auto *l = new QVBoxLayout(w);
-    l->setContentsMargins(0, abstand::kKlein, 0, abstand::kKlein);
+    l->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
     l->setSpacing(abstand::kMittel);
     const int anzahl = u.gesamt();
 
-    QString plan = tr("–"), planText = tr("noch kein Beginn erfasst");
-    Farbrolle planRolle = Farbrolle::Keine;
-    if (u.zeitplanBekannt) {
-        const int m = u.verspaetung;
-        const QString flaeche = m_k.v->flaechen.size() > 1 ? flaechenName(u.verspaetungFlaeche) : QString();
-        plan = m <= -5 ? tr("%1 min früher").arg(-m) : m < 5 ? tr("im Plan") : tr("+%1 min").arg(m);
-        if (u.verspaetungAusZeitplan)
-            planText = tr("gegen den veröffentlichten Zeitplan");
-        else if (m < 5)
-            planText = tr("nach dem letzten Beginn");
-        else if (u.faelligesTurnier >= 0)
-            planText = tr("%1 fällig").arg(anzeigeTitel(m_k.v->turniere[static_cast<size_t>(u.faelligesTurnier)], u.faelligesTurnier));
-        else
-            planText = tr("beim letzten Beginn");
-        if (m >= 5 && !flaeche.isEmpty())
-            planText = flaeche + QStringLiteral(": ") + planText;
-        if (m >= 15) {
-            planText.prepend(QStringLiteral("⚠ "));
-            planRolle = Farbrolle::Wartet;
-        }
-    }
-    QStringList stand{laufenText(u.laufen), tr("%1 offen").arg(u.offen)};
-    if (!u.ohneTurnierende.empty())
-        stand << tr("%1 ohne Turnierende").arg(u.ohneTurnierende.size());
-    if (u.ausgefallen)
-        stand << tr("%1 ausgefallen").arg(u.ausgefallen);
     const Checkinstand &da = u.eingecheckt;
     QStringList anwesenheit;
     if (da.fehlen)
         anwesenheit << (da.fehlen == 1 ? tr("1 fehlt") : tr("%1 fehlen").arg(da.fehlen));
     anwesenheit << (da.offen() ? tr("%1 noch offen").arg(da.offen()) : tr("alle geklärt"));
-    QList<QFrame *> kacheln{
-        kachel(tr("Turniere erledigt"), tr("%1 von %2").arg(u.erledigt).arg(anzahl), stand.join(QStringLiteral(", "))),
-        kachel(tr("Eingecheckt"), tr("%1 von %2").arg(da.fertig).arg(da.gesamt), anwesenheit.join(QStringLiteral(", ")),
-               Farbrolle::Keine, [this] { emit checkinGewuenscht(QString::fromStdString(m_tag)); }, tr("Klick öffnet den Check-in")),
-        kachel(tr("Zeitplan"), plan, planText, planRolle),
-        kachel(tr("Nachmeldungen"), QString::number(u.nachmeldungen), tr("von %1").arg(plural(u.starts, tr("Start"), tr("Starts"))))};
+    auto *rand = new QHBoxLayout;
+    rand->setSpacing(abstand::kWeit);
+    rand->addWidget(randangabe(tr("Eingecheckt"), tr("%1 von %2").arg(da.fertig).arg(da.gesamt), anwesenheit.join(QStringLiteral(", ")),
+                               [this] { emit checkinGewuenscht(QString::fromStdString(m_tag)); }, tr("Klick öffnet den Check-in")));
+    rand->addWidget(randangabe(tr("Nachmeldungen"), QString::number(u.nachmeldungen), tr("von %1").arg(plural(u.starts, tr("Start"), tr("Starts")))));
     if (u.startgeldSoll > 0)
-        kacheln << kachel(tr("Startgeld offen"), anzeigeZahl(betragText(u.startgeldOffen)),
-                          tr("von %1").arg(anzeigeZahl(betragText(u.startgeldSoll))), Farbrolle::Keine,
-                          [this] { emit startgeldGewuenscht(); }, tr("Klick öffnet das Startgeld"));
-    l->addWidget(kachelreihe(kacheln));
+        rand->addWidget(randangabe(tr("Startgeld offen"), anzeigeZahl(betragText(u.startgeldOffen)),
+                                   tr("von %1").arg(anzeigeZahl(betragText(u.startgeldSoll))),
+                                   [this] { emit startgeldGewuenscht(); }, tr("Klick öffnet das Startgeld")));
+    rand->addStretch();
+    l->addLayout(rand);
     if (m_reste > 0) {
         auto *reste = beschriftung(m_reste == 1 ? tr("⚠ Ein Turnier eines früheren Tages ist nicht abgeschlossen.")
                                                 : tr("⚠ %1 Turniere früherer Tage sind nicht abgeschlossen.").arg(m_reste), Schriftstufe::Text, true, false);
@@ -649,14 +807,16 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
 
     auto *raster = new QGridLayout;
     raster->setSpacing(abstand::kMittel);
-    raster->setColumnStretch(0, 1);
-    raster->setColumnStretch(1, 1);
+    raster->setColumnStretch(0, 4);
+    raster->setColumnStretch(1, 3);
     l->addLayout(raster);
 
     const QString oeffnet = m_verbunden ? tr("Klick zeigt die Turnierdaten") : tr("Klick öffnet das Turnierfenster");
     QVBoxLayout *k = nullptr;
-    QFrame *laeuft = karte(tr("Läuft jetzt · erfasste Wertungen"), &k);
-    std::vector<Balkenzeile> zeilen;
+    // Links die laufenden Turniere als Karten: Darauf schaut die Turnierleitung zuerst.
+    auto *laufend = new QVBoxLayout;
+    laufend->setSpacing(abstand::kKlein);
+    laufend->addWidget(beschriftung(tr("Läuft jetzt"), Schriftstufe::Text, true, false));
     // Danach die mit Ergebnis, denen das Turnierende fehlt: Siegerehrung, Unterlagen, Freigabe im Saal.
     std::vector<int> imGang = u.laufende;
     imGang.insert(imGang.end(), u.ohneTurnierende.begin(), u.ohneTurnierende.end());
@@ -664,21 +824,21 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
         const Wertungsstand a = wertungsStand(t);
         using Art = Wertungsstand::Art;
-        Balkenzeile z;
-        z.text = anzeigeTitelMitForm(*m_k.v, t, i);
+        Laufkarte karteDaten;
+        karteDaten.titel = anzeigeTitelMitForm(*m_k.v, t, i);
         const int letzte = static_cast<int>(t.runden.size()) - 1;
         QStringList zusatz;
         const bool ohneEnde = std::find(u.ohneTurnierende.begin(), u.ohneTurnierende.end(), i) != u.ohneTurnierende.end();
         // Nächster Schritt, wenn die Wertungen da sind.
         const Ablaufschritt schritt = t.ablauf.schritt;
         if (a.vollstaendig() && a.art != Art::Stichrunde)
-            zusatz << (schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
+            karteDaten.schritt = (schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
                        : schritt == Ablaufschritt::Endrundenergebnis ? tr("Ergebnis prüfen")
                        : ohneEnde                                    ? tr("Turnierende offen")
                        : schritt == Ablaufschritt::Qualifikation     ? tr("nächste Runde festlegen")
                                                                      : tr("bereit zum Auswerten"));
         else if (ohneEnde)
-            zusatz << tr("Turnierende offen");
+            karteDaten.schritt = tr("Turnierende offen");
         if (t.datum != m_tag && !t.datum.empty())
             zusatz << anzeigeLocale().toString(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate), datumsmuster(QStringLiteral("ddd dd.MM.")));
         if (a.art == Art::Stichrunde)
@@ -687,33 +847,42 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
             zusatz << anzeigeRunde(t, letzte) + tr(" mit %1").arg(t.runden.back().startnummern.size());
         if (t.flaecheId)
             zusatz << flaechenName(t.flaecheId);
-        z.zusatz = zusatz.join(QStringLiteral(" · "));
+        karteDaten.ort = zusatz.join(QStringLiteral(" · "));
+        karteDaten.stand = a;
+        if (a.gesamt > 0)
+            karteDaten.zahl = tr("%1 von %2").arg(a.fertig).arg(a.gesamt);
         switch (a.art) {
-        case Art::Keine: z.wert = tr("im Check-in"); break;
+        case Art::Keine: karteDaten.zahl = tr("im Check-in"); break;
         case Art::Ajs:
             if (a.gesamt == 0) {
-                z.wert = tr("unvollständig");
+                karteDaten.zahl = tr("unvollständig");
                 break;
             }
             [[fallthrough]];
         case Art::Zettel:
-        case Art::Stichrunde: z.wert = tr("%1 von %2 Zetteln").arg(a.fertig).arg(a.gesamt); break;
-        case Art::Kreuzsummen: z.wert = tr("%1 von %2 Summen").arg(a.fertig).arg(a.gesamt); break;
-        case Art::Unbekannt: z.wert = tr("Wertungen da"); break;
+        case Art::Stichrunde: karteDaten.einheit = tr("Zettel erfasst"); break;
+        case Art::Kreuzsummen: karteDaten.einheit = tr("Summen erfasst"); break;
+        case Art::Unbekannt: karteDaten.zahl = tr("Wertungen da"); break;
         }
-        z.gesamt = a.gesamt;
-        z.teile = {{double(a.fertig), a.vollstaendig() ? gruen() : blau()}};
-        z.hinweis = oeffnet;
-        z.klick = beiKlick(i, &UebersichtSeite::turnierGewuenscht);
-        zeilen.push_back(std::move(z));
+        laufend->addWidget(laufkarte(karteDaten, beiKlick(i, &UebersichtSeite::turnierGewuenscht), oeffnet));
     }
-    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Gerade läuft kein Turnier."), Schriftstufe::Text, false, true))
-                                : new Balkenliste(std::move(zeilen)));
-    k->addStretch();
-    raster->addWidget(laeuft, 0, 0);
+    if (imGang.empty()) {
+        QFrame *leer = karte(QString(), &k);
+        leer->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+        k->addWidget(beschriftung(tr("Gerade läuft kein Turnier."), Schriftstufe::Text, false, true));
+        laufend->addWidget(leer);
+    }
+    raster->addLayout(laufend, 0, 0);
 
-    QFrame *naechste = karte(tr("Als Nächstes · eingecheckt"), &k);
-    zeilen.clear();
+    auto *danach = new QVBoxLayout;
+    danach->setSpacing(abstand::kKlein);
+    // Läuft nichts, rückt „Als Nächstes“ in die breite Spalte; rechts bleibt der Fortschritt.
+    QVBoxLayout *spalte = imGang.empty() ? laufend : danach;
+    if (imGang.empty())
+        spalte->addSpacing(abstand::kEng);
+    spalte->addWidget(beschriftung(tr("Als Nächstes · eingecheckt"), Schriftstufe::Text, true, false));
+    QFrame *naechste = karte(QString(), &k);
+    std::vector<Balkenzeile> zeilen;
     for (size_t n = 0; n < std::min<size_t>(u.naechste.size(), 6); ++n) {
         const int i = u.naechste[n];
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
@@ -731,9 +900,14 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
                 zusatz << tr("%1 ⚠ seit %2 min fällig").arg(QString::fromStdString(t.uhrzeit)).arg(minuten);
             else
                 zusatz << QString::fromStdString(t.uhrzeit);
+            // Kurz vor dem Beginn (oder danach) noch Paare offen: nur diese Zeilen fallen auf.
+            if (geplant.date() == jetzt().date() && minuten >= -kKnappMinuten && a.offen() > 0)
+                z.rolle = Farbrolle::Wartet;
         }
         if (t.flaecheId)
             zusatz << flaechenName(t.flaecheId);
+        if (z.rolle != Farbrolle::Keine) // zuletzt, weil am ehesten gekürzt: steckt auch im Wert rechts
+            zusatz << tr("%1 offen").arg(a.offen());
         if (a.fehlen)
             zusatz << (a.fehlen == 1 ? tr("1 fehlt") : tr("%1 fehlen").arg(a.fehlen));
         z.zusatz = zusatz.join(QStringLiteral(" · "));
@@ -752,7 +926,10 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     if (u.naechste.size() > 6)
         k->addWidget(beschriftung(tr("und %1 weitere").arg(u.naechste.size() - 6), Schriftstufe::Klein, false, true));
     k->addStretch();
-    raster->addWidget(naechste, 0, 1);
+    naechste->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    spalte->addWidget(naechste);
+    if (spalte == danach)
+        danach->addSpacing(abstand::kEng);
 
     auto fortschritt = [&](const QString &titel, const std::vector<Standgruppe> &gruppen, auto name) {
         QFrame *f = karte(titel, &k);
@@ -761,17 +938,18 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
             z.push_back(standZeile(name(g), g));
         k->addWidget(new Balkenliste(std::move(z)));
         k->addWidget(standLegende());
-        k->addStretch();
-        return f;
+        f->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+        danach->addWidget(f);
+        danach->addSpacing(abstand::kEng);
     };
     if (anzahl > 0) {
-        const bool tage = u.jeTag.size() > 1;
-        raster->addWidget(fortschritt(tr("Fortschritt je Fläche"), u.jeFlaeche,
-                                      [this](const Standgruppe &g) { return flaechenName(g.flaecheId); }), 1, 0, 1, tage ? 1 : 2);
-        if (tage)
-            raster->addWidget(fortschritt(tr("Fortschritt je Tag"), u.jeTag,
-                                          [](const Standgruppe &g) { return tagName(g.tag); }), 1, 1);
+        fortschritt(tr("Fortschritt je Fläche"), u.jeFlaeche, [this](const Standgruppe &g) { return flaechenName(g.flaecheId); });
+        if (u.jeTag.size() > 1)
+            fortschritt(tr("Fortschritt je Tag"), u.jeTag, [](const Standgruppe &g) { return tagName(g.tag); });
     }
+    laufend->addStretch();
+    danach->addStretch();
+    raster->addLayout(danach, 0, 1);
     l->addStretch();
     return w;
 }

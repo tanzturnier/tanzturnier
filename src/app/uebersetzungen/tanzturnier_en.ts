@@ -22499,14 +22499,6 @@ Reason for the competition report:</translation>
         <translation>starts today</translation>
     </message>
     <message>
-        <source>noch 1 Tag</source>
-        <translation>1 day to go</translation>
-    </message>
-    <message>
-        <source>noch %1 Tage</source>
-        <translation>%1 days to go</translation>
-    </message>
-    <message>
         <source>nur %1</source>
         <translation>only %1</translation>
     </message>
@@ -22651,14 +22643,6 @@ Click opens “%2”</translation>
         <translation>No competitions yet.</translation>
     </message>
     <message>
-        <source>–</source>
-        <translation>–</translation>
-    </message>
-    <message>
-        <source>noch kein Beginn erfasst</source>
-        <translation>no start recorded yet</translation>
-    </message>
-    <message>
         <source>%1 min früher</source>
         <translation>%1 min early</translation>
     </message>
@@ -22759,10 +22743,6 @@ Click opens “%2”</translation>
         <translation>Click opens the competition window</translation>
     </message>
     <message>
-        <source>Läuft jetzt · erfasste Wertungen</source>
-        <translation>In progress now · marks entered</translation>
-    </message>
-    <message>
         <source>bereit zum Abschließen</source>
         <translation>ready for completion</translation>
     </message>
@@ -22789,14 +22769,6 @@ Click opens “%2”</translation>
     <message>
         <source>im Check-in</source>
         <translation>checking in</translation>
-    </message>
-    <message>
-        <source>%1 von %2 Zetteln</source>
-        <translation>%1 of %2 sheets</translation>
-    </message>
-    <message>
-        <source>%1 von %2 Summen</source>
-        <translation>%1 of %2 totals</translation>
     </message>
     <message>
         <source>unvollständig</source>
@@ -22853,6 +22825,30 @@ Click opens “%2”</translation>
     <message>
         <source>Fortschritt je Tag</source>
         <translation>Progress per day</translation>
+    </message>
+    <message>
+        <source>Verspätung</source>
+        <translation>Delay</translation>
+    </message>
+    <message>
+        <source>Tag bis zum Beginn</source>
+        <translation>day to go</translation>
+    </message>
+    <message>
+        <source>Tage bis zum Beginn</source>
+        <translation>days to go</translation>
+    </message>
+    <message>
+        <source>Läuft jetzt</source>
+        <translation>Running now</translation>
+    </message>
+    <message>
+        <source>Zettel erfasst</source>
+        <translation>sheets entered</translation>
+    </message>
+    <message>
+        <source>Summen erfasst</source>
+        <translation>totals entered</translation>
     </message>
 </context>
 <context>
