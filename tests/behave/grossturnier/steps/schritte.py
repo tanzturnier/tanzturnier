@@ -863,7 +863,7 @@ def s(context):
     p = hr(context)
     ablaufwarnung(context)  # erst mit der Warnung ist der Knopf da
     context.gruppen = p.stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]
-    assert p.tu("nachtrag", turnier=0, startwert=6)["ok"], p.fragen
+    assert p.tu("nachtrag", turnier=0)["ok"], p.fragen
 
 
 @then("alle anderen Paare tanzen in ihren bisherigen Gruppen")
@@ -871,8 +871,13 @@ def s(context):
     nr = neues(context)["startnummer"]
     jetzt = hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]
     assert [[[n for n in g if n != nr] for g in tanz] for tanz in jetzt] == context.gruppen, (context.gruppen, jetzt)
-    for tanz in jetzt:
-        assert sum(nr in g for g in tanz) == 1, tanz
+
+
+@then("es tanzt in jedem Tanz in der letzten Gruppe")
+def s(context):
+    nr = neues(context)["startnummer"]
+    for tanz in hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]:
+        assert [nr in g for g in tanz] == [False] * (len(tanz) - 1) + [True], tanz
 
 
 @then("der Ablauf vermisst kein Paar mehr")

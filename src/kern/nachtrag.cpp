@@ -59,17 +59,23 @@ std::vector<int> feldMit(const Runde &r, const std::vector<int> &nummern)
     return feld;
 }
 
-// Eine der kleinsten Gruppen, bei mehreren entscheidet das Los.
-std::size_t loseGruppe(const std::vector<std::vector<int>> &tanz, Zufall &zufall)
+// So viele Paare sollen in der ersten Runde höchstens zugleich tanzen: Runde im Zeitplan vor Turnier vor Fläche.
+// 0 = niemand hat etwas festgelegt; die allgemeine Vorgabe der Veranstaltung ist keine Grenze der Fläche.
+int hoechstzahlZugleich(const Veranstaltung &v, const Turnier &t)
 {
-    std::size_t klein = tanz.front().size();
-    for (const auto &g : tanz)
-        klein = std::min(klein, g.size());
-    std::vector<std::size_t> wahl;
-    for (std::size_t g = 0; g < tanz.size(); ++g)
-        if (tanz[g].size() == klein)
-            wahl.push_back(g);
-    return wahl[static_cast<std::size_t>(zufall.unter(wahl.size()))];
+    int flaeche = t.flaecheId;
+    const int position = positionDerRunde(v, t.id, 0);
+    for (const Zeitplantag &tag : v.zeitplan.tage)
+        for (const Zeitplanposition &p : tag.positionen)
+            if (position > 0 && p.id == position) {
+                if (p.paareJeGruppe > 0)
+                    return p.paareJeGruppe;
+                flaeche = tag.flaecheId;
+            }
+    if (t.zeitvorgaben.paareJeGruppe)
+        return *t.zeitvorgaben.paareJeGruppe;
+    const Flaeche *f = findeFlaeche(v, flaeche);
+    return f ? f->maxPaare : 0;
 }
 
 } // namespace
@@ -102,12 +108,6 @@ std::string nachtragHindernis(const Veranstaltung &v, const Turnier &t, const st
         return satz("Die %1 hat eine Startfolge, keine Gruppen.", name);
     if (hatAuslosung(r) && !auslosungPasst(t, r))
         return satz("Die Auslosung passt nicht zum Starterfeld.");
-    // Feste Gruppen nach Startnummer (nur WDSF): Hinten anfügen geht, dazwischen verschöbe es andere.
-    if (hatAuslosung(r) && r.auslosung.herkunft == Losherkunft::Ausgelost && r.auslosung.startwert == 0
-        && losartDesTurniers(t) == Losart::FesteGruppen && !r.startnummern.empty())
-        for (int nr : nummern)
-            if (nr < r.startnummern.back())
-                return satz("Die Gruppen folgen den Startnummern, Nr. %1 gehört dazwischen.", nr);
     const std::vector<int> feld = feldMit(r, nummern);
     std::string fehler;
     const auto neu = frischeRunde(t, regelnDesTurniers(v, t), feld, {}, &fehler);
@@ -128,8 +128,19 @@ int kreuzvorgabeMitNachtrag(const Veranstaltung &v, const Turnier &t, const std:
     return vorher && neu && vorher->zuQualifizieren == r.zuQualifizieren ? neu->zuQualifizieren : r.zuQualifizieren;
 }
 
-std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, std::uint64_t startwert,
-                                  const std::string &jetzt)
+std::string hoechstzahlWarnung(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern)
+{
+    const int hoechstens = hoechstzahlZugleich(v, t);
+    std::size_t paare = 0;
+    if (!t.runden.empty() && hatAuslosung(t.runden.front()))
+        for (const auto &tanz : t.runden.front().auslosung.gruppen)
+            paare = std::max(paare, tanz.back().size() + nummern.size());
+    if (hoechstens <= 0 || paare <= static_cast<std::size_t>(hoechstens))
+        return {};
+    return satz("Achtung: Die letzte Gruppe hat damit bis zu %1 Paare, vorgesehen sind höchstens %2.", paare, hoechstens);
+}
+
+std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, const std::string &jetzt)
 {
     if (nummern.empty())
         return satz("Es fehlt niemand in der Runde.");
@@ -144,20 +155,8 @@ std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std:
     for (int nr : nummern)
         nimmFehlendesPaarAuf(t, 0, nr);
     if (gelost) {
-        Zufall zufall(startwert);
-        const bool feste = losartDesTurniers(t) == Losart::FesteGruppen && los.startwert == 0;
-        const bool eineEinteilung = !los.jeTanz && std::all_of(los.gruppen.begin(), los.gruppen.end(), [&](const auto &x) { return x == los.gruppen.front(); });
-        for (int nr : nummern) {
-            std::size_t gruppe = 0;
-            for (std::size_t d = 0; d < los.gruppen.size(); ++d) {
-                auto &tanz = los.gruppen[d];
-                if (feste)
-                    gruppe = tanz.size() - 1;
-                else if (d == 0 || !eineEinteilung)
-                    gruppe = loseGruppe(tanz, zufall);
-                tanz[gruppe].push_back(nr);
-            }
-        }
+        for (auto &tanz : los.gruppen)
+            tanz.back().insert(tanz.back().end(), nummern.begin(), nummern.end());
         sortiereGruppen(los.gruppen);
         t.runden.front().auslosung = std::move(los);
     }
@@ -208,7 +207,7 @@ std::vector<std::string> nachtragHinweise(const Veranstaltung &v, const Turnier 
                          "zurücknehmen“ wählen.",
                          name));
     else if (const std::string grund = nachtragHindernis(v, t, fehlen); grund.empty())
-        l.push_back(satz("Nächster Schritt: „In die Runde aufnehmen …“. Alle anderen behalten ihre Gruppen."));
+        l.push_back(satz("Nächster Schritt: „In die Runde aufnehmen …“. Aufgenommene tanzen in jedem Tanz in der letzten Gruppe mit, alle anderen behalten ihre Gruppen."));
     else
         l.push_back(satz("Nächster Schritt: mit „‹ Zurück“ bis zum Check-in, dort mit dem Knopf unten rechts die erste Runde neu anlegen. "
                          "Aufnehmen geht hier nicht: %1",

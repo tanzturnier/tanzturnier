@@ -719,9 +719,7 @@ private:
                 a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
             return a.lose(o["gruppen"].toInt(1));
         });
-        ablauf(QStringLiteral("nachtrag"), [](AblaufSeite &a, const QJsonObject &o) { // „In die Runde aufnehmen …“
-            if (o.contains("startwert"))
-                a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
+        ablauf(QStringLiteral("nachtrag"), [](AblaufSeite &a, const QJsonObject &) { // „In die Runde aufnehmen …“
             if (a.nachtragKnopf()->isHidden())
                 return false;
             return a.nimmNachtragAuf();

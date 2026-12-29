@@ -349,12 +349,12 @@ Ein Paar kommt nach der Auslosung dazu, durch Nachmeldung oder verspäteten Chec
 | Fundstelle | Folge für den Nachtrag |
 | --- | --- |
 | C 12.4 | Ob das Paar starten darf, entscheidet das Programm nicht. Es behandelt nur Paare, die beim Check-in schon zugelassen wurden. |
-| F I 6.5.3.1 | Gruppen möglichst gleich groß, je Tanz ausgelost: Das Paar kommt in eine der kleinsten Gruppen, bei mehreren entscheidet je Tanz das Los. Gelten die Gruppen für alle Tänze, wird einmal gelost. Die Auslosung der anderen bleibt gültig. |
+| F I 6.5.3.1 | Gruppen möglichst gleich groß, je Tanz ausgelost. Nutzerentscheidung vom 2026-12-29: Das Paar tanzt in jedem Tanz in der letzten Gruppe mit, neu gelost wird nicht. Die Auslosung der anderen bleibt gültig. Die letzte Gruppe kann dadurch um mehr als ein Paar größer sein als die übrigen. Liegt sie über der Höchstzahl der Fläche, warnt das Programm und lässt es zu. |
 | F I 6.5.4.6 | Die Kreuzvorgabe hängt an der Paarzahl und zieht mit, außer sie wurde von Hand gesetzt. Beginnt das Turnier mit der neuen Zahl mit einer anderen Runde (sechs auf sieben Paare), wird neu angelegt statt nachgetragen. |
 | F I 6.5.1.5 | Der Start ist erfolgt, wenn das Paar zum ersten Tanz die Fläche betritt. Läuft die Runde, nimmt das Programm niemanden mehr auf und verweist an die Turnierleitung. |
-| WDSF, Zertifizierung 5.3 (`anforderungen-wdsf.md`, Nr. 31) | Feste Gruppen nach Startnummer: Nur eine Nummer hinter allen anderen lässt sich anfügen, sonst verschöben sich die Gruppen. |
+| WDSF, Zertifizierung 5.3 (`anforderungen-wdsf.md`, Nr. 31) | Auch bei festen Gruppen nach Startnummer kommt das Paar in die letzte Gruppe, gleich welche Nummer es hat. Die übrigen verschieben sich nicht. |
 
-Die WDSF erlaubt nach Ermessen, ein verspätetes Paar nur den letzten Tanz der ersten Runde tanzen zu lassen (HB 1.14). Das ist nicht gebaut und steht in `offene-punkte.md`. Dass das Zulosen zu einer bestehenden Gruppe der TSO genügt, ist unsere Auslegung, keine Auskunft des DTV.
+Die WDSF erlaubt nach Ermessen, ein verspätetes Paar nur den letzten Tanz der ersten Runde tanzen zu lassen (HB 1.14). Das ist nicht gebaut und steht in `offene-punkte.md`. Dass die letzte Gruppe ohne neues Los der TSO genügt, ist unsere Auslegung, keine Auskunft des DTV.
 
 ## (e) Offene Fragen an den Nutzer
 

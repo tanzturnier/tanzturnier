@@ -3,8 +3,8 @@
 // das erkannt, benannt und auf Wunsch behoben, ohne die anderen Gruppen anzufassen.
 //
 // Regeln (docs/tso-2027-abgleich.md, „Nachtrag in eine ausgeloste erste Runde“):
-// - TSO F I 6.5.3.1: Gruppen möglichst gleich groß und je Tanz ausgelost. Der Nachtrag kommt deshalb
-//   in eine der kleinsten Gruppen; gibt es mehrere, entscheidet je Tanz das Los.
+// - Nutzerentscheidung 2026-12-29: Wer dazukommt, tanzt in jedem Tanz in der letzten Gruppe mit. Es wird
+//   nicht neu gelost; liegt die Gruppe dann über der Höchstzahl der Fläche, warnt das Programm nur.
 // - TSO F I 6.5.4.6: Die Kreuzvorgabe hängt an der Zahl der Paare und zieht mit. Beginnt das Turnier
 //   mit einem Paar mehr mit einer anderen Runde, wird neu angelegt statt nachgetragen.
 // - TSO F I 6.5.1.5: Der Start ist mit dem ersten Tanz erfolgt. In eine laufende Runde kommt niemand mehr.
@@ -12,7 +12,6 @@
 
 #include "kern/modell.h"
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -27,10 +26,12 @@ std::string nachtragHindernis(const Veranstaltung &v, const Turnier &t, const st
 // Kreuzvorgabe nach der Aufnahme. Eine von Hand geänderte Vorgabe bleibt.
 int kreuzvorgabeMitNachtrag(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern);
 
-// Nimmt die Nummern in die erste Runde auf und vermerkt es; alle anderen behalten ihre Gruppen.
+// Warnung, wenn die letzte Gruppe mit diesen Nummern über der Höchstzahl der Fläche liegt; leer = nein. Sperrt nicht.
+std::string hoechstzahlWarnung(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern);
+
+// Nimmt die Nummern in die erste Runde auf, in die letzte Gruppe jedes Tanzes, und vermerkt es; alle anderen behalten ihre Gruppen.
 // Leer = erledigt, sonst der Grund (dann ist nichts geändert).
-std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, std::uint64_t startwert,
-                                  const std::string &jetzt);
+std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, const std::string &jetzt);
 
 // "LW Gruppe 2, TG Gruppe 1" bzw. "Gruppe 2 in allen Tänzen"; leer ohne Auslosung.
 std::string gruppenDesStarters(const Turnier &t, const Runde &r, int startnummer);

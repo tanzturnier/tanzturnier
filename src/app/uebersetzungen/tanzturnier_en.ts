@@ -6843,8 +6843,8 @@ Chairperson’s password:</translation>
         <translation>The %1 has a starting order, not heats.</translation>
     </message>
     <message>
-        <source>Die Gruppen folgen den Startnummern, Nr. %1 gehört dazwischen.</source>
-        <translation>The heats follow the start numbers and no. %1 belongs in between.</translation>
+        <source>Achtung: Die letzte Gruppe hat damit bis zu %1 Paare, vorgesehen sind höchstens %2.</source>
+        <translation>Attention: the last heat then has up to %1 couples; the maximum planned is %2.</translation>
     </message>
     <message>
         <source>Mit %1 Paaren beginnt das Turnier mit einer anderen Runde.</source>
@@ -6887,8 +6887,8 @@ Chairperson’s password:</translation>
         <translation>Next step: the competition management decides, because the %1 is already in progress. If it was started by mistake, choose “Undo start” first.</translation>
     </message>
     <message>
-        <source>Nächster Schritt: „In die Runde aufnehmen …“. Alle anderen behalten ihre Gruppen.</source>
-        <translation>Next step: “Add to round …”. All the others keep their heats.</translation>
+        <source>Nächster Schritt: „In die Runde aufnehmen …“. Aufgenommene tanzen in jedem Tanz in der letzten Gruppe mit, alle anderen behalten ihre Gruppen.</source>
+        <translation>Next step: “Add to round …”. Those added dance in the last heat in every dance; all the others keep their heats.</translation>
     </message>
     <message>
         <source>Nächster Schritt: mit „‹ Zurück“ bis zum Check-in, dort mit dem Knopf unten rechts die erste Runde neu anlegen. Aufnehmen geht hier nicht: %1</source>
@@ -11573,8 +11573,8 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>Add to round …</translation>
     </message>
     <message>
-        <source>Lost eine der kleinsten Gruppen zu; alle anderen behalten ihre Gruppen</source>
-        <translation>Assigns one of the smallest heats by lot; all the others keep their heats</translation>
+        <source>In jedem Tanz in die letzte Gruppe; alle anderen behalten ihre Gruppen</source>
+        <translation>Into the last heat in every dance; all the others keep their heats</translation>
     </message>
     <message>
         <source>In die Runde aufnehmen</source>
@@ -11589,8 +11589,8 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>Add to the %1?</translation>
     </message>
     <message>
-        <source>Das Programm lost je Tanz eine der kleinsten Gruppen zu. Alle anderen behalten ihre Gruppen.</source>
-        <translation>For each dance the program assigns one of the smallest heats by lot. All the others keep their heats.</translation>
+        <source>Getanzt wird in jedem Tanz in der letzten Gruppe. Alle anderen behalten ihre Gruppen.</source>
+        <translation>They dance in the last heat in every dance. All the others keep their heats.</translation>
     </message>
     <message>
         <source>Ausgelost wird danach wie gewohnt.</source>

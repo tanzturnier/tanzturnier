@@ -11,7 +11,6 @@
 #include <QtTest>
 
 #include <algorithm>
-#include <set>
 
 using namespace tz;
 
@@ -70,14 +69,6 @@ Auslosung ohne(Auslosung a, int nr)
     return a;
 }
 
-bool gleichGross(const Auslosung &a)
-{
-    return std::all_of(a.begin(), a.end(), [](const auto &tanz) {
-        const auto [min, max] = std::minmax_element(tanz.begin(), tanz.end(), [](const auto &x, const auto &y) { return x.size() < y.size(); });
-        return max->size() - min->size() <= 1;
-    });
-}
-
 bool hinweis(const Veranstaltung &v, const char *text)
 {
     const auto l = startwarnungen(v, v.turniere[0], Ablaufkontext{});
@@ -118,44 +109,52 @@ private slots:
         QCOMPARE(fehltInErsterRunde(v, v.turniere[0]), (std::vector<int>{nr}));
     }
 
-    // TSO F I 6.5.3.1: gleich große Gruppen, je Tanz gelost; die anderen behalten ihre.
-    void anderenBehaltenIhreGruppen()
+    // Immer die letzte Gruppe, auch wenn eine andere kleiner ist; die anderen behalten ihre.
+    void letzteGruppeInJedemTanz()
     {
-        std::set<std::string> verteilungen;
-        for (std::uint64_t startwert = 1; startwert <= 20; ++startwert) {
-            Veranstaltung v = ausgelost(21, 3); // drei gleich große Gruppen: das Los entscheidet
+        for (const Losart art : {Losart::JeTanz, Losart::AlleTaenzeGleich}) {
+            Veranstaltung v = ausgelost(21, 3, art);
             Turnier &t = v.turniere[0];
+            for (auto &tanz : t.runden[0].auslosung.gruppen) { // von Hand verschoben: die letzte ist die größte
+                tanz.back().push_back(tanz.front().back());
+                tanz.front().pop_back();
+            }
+            sortiereGruppen(t.runden[0].auslosung.gruppen);
             const Rundenauslosung vorher = t.runden[0].auslosung;
             const int nr = meldeNach(v);
-            QCOMPARE(trageInErsteRundeNach(v, t, {nr}, startwert, kJetzt), std::string());
+            QCOMPARE(trageInErsteRundeNach(v, t, {nr}, kJetzt), std::string());
             const Runde &r = t.runden[0];
-            QVERIFY(auslosungPasst(t, r) && gleichGross(r.auslosung.gruppen));
-            QCOMPARE(ohne(r.auslosung.gruppen, nr), vorher.gruppen);
+            QVERIFY(auslosungPasst(t, r));
+            QCOMPARE(ohne(r.auslosung.gruppen, nr), ohne(vorher.gruppen, nr));
+            for (const auto &tanz : r.auslosung.gruppen)
+                QCOMPARE(std::count(tanz.back().begin(), tanz.back().end(), nr), 1);
             QCOMPARE(r.auslosung.zeitpunkt, vorher.zeitpunkt);
             QVERIFY(r.nachgerueckt.empty());
             QCOMPARE(r.wertungen[0].size(), std::size_t(22));
             QVERIFY(fehltInErsterRunde(v, t).empty() && !hinweis(v, "Nr."));
             QCOMPARE(t.ablauf.vermerke.back().art, std::string("Auslosung"));
-            verteilungen.insert(gruppenDesStarters(t, r, nr));
+            QCOMPARE(gruppenDesStarters(t, r, nr), std::string("Gruppe 3 in allen Tänzen"));
         }
-        QVERIFY(verteilungen.size() > 5);
-        // Nur eine kleinste Gruppe: dorthin
-        Veranstaltung v = ausgelost(20, 3);
-        const int nr = meldeNach(v);
-        QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], {nr}, 1, kJetzt), std::string());
-        for (const auto &tanz : v.turniere[0].runden[0].auslosung.gruppen)
-            QVERIFY(std::count(tanz[2].begin(), tanz[2].end(), nr) == 1);
     }
 
-    void eineEinteilungFuerAlleTaenze()
+    // Über der Höchstzahl der Fläche: warnen, trotzdem aufnehmen.
+    void hoechstzahlDerFlaeche()
     {
-        for (std::uint64_t startwert = 1; startwert <= 10; ++startwert) {
-            Veranstaltung v = ausgelost(21, 3, Losart::AlleTaenzeGleich);
-            const int nr = meldeNach(v);
-            QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], {nr}, startwert, kJetzt), std::string());
-            const auto &g = v.turniere[0].runden[0].auslosung.gruppen;
-            QVERIFY(std::all_of(g.begin(), g.end(), [&](const auto &tanz) { return tanz == g.front(); }));
-        }
+        Veranstaltung v = ausgelost(21, 3); // je sieben
+        Turnier &t = v.turniere[0];
+        const int nr = meldeNach(v);
+        QVERIFY(hoechstzahlWarnung(v, t, {nr}).empty()); // nichts festgelegt
+        Flaeche f;
+        f.id = 1;
+        f.maxPaare = 8;
+        v.flaechen.push_back(f);
+        t.flaecheId = 1;
+        QVERIFY(hoechstzahlWarnung(v, t, {nr}).empty());
+        v.flaechen[0].maxPaare = 7;
+        QVERIFY(hoechstzahlWarnung(v, t, {nr}).find("8 Paare") != std::string::npos);
+        QVERIFY(nachtragHindernis(v, t, {nr}).empty());
+        QCOMPARE(trageInErsteRundeNach(v, t, {nr}, kJetzt), std::string());
+        QCOMPARE(t.runden[0].auslosung.gruppen[0].back().size(), std::size_t(8));
     }
 
     void mehrereZugleich()
@@ -163,8 +162,10 @@ private slots:
         Veranstaltung v = ausgelost(20, 3);
         const std::vector<int> neu{meldeNach(v), meldeNach(v), meldeNach(v)};
         QCOMPARE(fehltInErsterRunde(v, v.turniere[0]), neu);
-        QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], neu, 3, kJetzt), std::string());
-        QVERIFY(auslosungPasst(v.turniere[0], v.turniere[0].runden[0]) && gleichGross(v.turniere[0].runden[0].auslosung.gruppen));
+        QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], neu, kJetzt), std::string());
+        QVERIFY(auslosungPasst(v.turniere[0], v.turniere[0].runden[0]));
+        for (const auto &tanz : v.turniere[0].runden[0].auslosung.gruppen)
+            QCOMPARE(tanz.back().size(), std::size_t(9)); // sechs und die drei neuen
     }
 
     void nochNichtGelost()
@@ -172,7 +173,7 @@ private slots:
         Veranstaltung v = ausgelost(20, 0);
         const int nr = meldeNach(v);
         QVERIFY(hinweis(v, "schon angelegten"));
-        QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], {nr}, 1, kJetzt), std::string());
+        QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], {nr}, kJetzt), std::string());
         QCOMPARE(v.turniere[0].runden[0].startnummern.size(), std::size_t(21));
         QVERIFY(!hatAuslosung(v.turniere[0].runden[0]));
     }
@@ -187,9 +188,9 @@ private slots:
         QVERIFY(soll != r.zuQualifizieren);
         Veranstaltung vonHand = v;
         vonHand.turniere[0].runden[0].zuQualifizieren = 14;
-        QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], {nr}, 1, kJetzt), std::string());
+        QCOMPARE(trageInErsteRundeNach(v, v.turniere[0], {nr}, kJetzt), std::string());
         QCOMPARE(v.turniere[0].runden[0].zuQualifizieren, soll);
-        QCOMPARE(trageInErsteRundeNach(vonHand, vonHand.turniere[0], {nr}, 1, kJetzt), std::string());
+        QCOMPARE(trageInErsteRundeNach(vonHand, vonHand.turniere[0], {nr}, kJetzt), std::string());
         QCOMPARE(vonHand.turniere[0].runden[0].zuQualifizieren, 14);
     }
 
@@ -199,7 +200,7 @@ private slots:
         Veranstaltung v = ausgelost(6, 0);
         const int nr = meldeNach(v);
         const auto vorher = v.turniere[0].runden[0].startnummern;
-        QVERIFY(!trageInErsteRundeNach(v, v.turniere[0], {nr}, 1, kJetzt).empty());
+        QVERIFY(!trageInErsteRundeNach(v, v.turniere[0], {nr}, kJetzt).empty());
         QCOMPARE(v.turniere[0].runden[0].startnummern, vorher);
         QVERIFY(hinweis(v, "‹ Zurück"));
     }
@@ -222,28 +223,14 @@ private slots:
         QVERIFY(hinweis(v, "Start zurücknehmen"));
     }
 
-    // WDSF: feste Gruppen nach Startnummer. Hinten anfügen geht, dazwischen nicht.
+    // WDSF, feste Gruppen nach Startnummer: ebenfalls hinten, die übrigen verschieben sich nicht.
     void festeGruppen()
     {
         Veranstaltung v = ausgelost(20, 3, Losart::FesteGruppen, "WDSF Open");
         Turnier &t = v.turniere[0];
         const int nr = meldeNach(v);
-        Veranstaltung w = v;
-        QCOMPARE(trageInErsteRundeNach(v, t, {nr}, 1, kJetzt), std::string());
+        QCOMPARE(trageInErsteRundeNach(v, t, {nr}, kJetzt), std::string());
         QCOMPARE(t.runden[0].auslosung.gruppen, tz::festeGruppen(t.runden[0].startnummern, 4, 3));
-        Turnier &u = w.turniere[0];
-        for (Meldung &m : u.meldungen)
-            if (m.startnummer == nr)
-                m.startnummer = -1;
-        for (Meldung &m : u.meldungen) // alle anderen rücken hoch, der Nachtrag bekommt die kleinste Nummer
-            m.startnummer = m.startnummer < 0 ? 1 : m.startnummer + 100;
-        for (int &n : u.runden[0].startnummern)
-            n += 100;
-        for (auto &tanz : u.runden[0].auslosung.gruppen)
-            for (auto &g : tanz)
-                for (int &n : g)
-                    n += 100;
-        QVERIFY(!nachtragHindernis(w, u, {1}).empty());
     }
 
     // Vor der Runde Zurückgezogene bleiben draußen.
@@ -255,7 +242,7 @@ private slots:
         zieheVorRundeZurueck(t, 0, weg, true, 0);
         const Auslosung vorher = t.runden[0].auslosung.gruppen;
         const int nr = meldeNach(v);
-        QCOMPARE(trageInErsteRundeNach(v, t, {nr}, 1, kJetzt), std::string());
+        QCOMPARE(trageInErsteRundeNach(v, t, {nr}, kJetzt), std::string());
         QCOMPARE(ohne(t.runden[0].auslosung.gruppen, nr), vorher);
         QVERIFY(auslosungPasst(t, t.runden[0]));
     }

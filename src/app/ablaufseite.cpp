@@ -526,7 +526,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_wrPruefen = knopf(tr("Wertungsgericht ändern …"), this);
     m_wrPruefen->setToolTip(m_wrZuteilen->toolTip());
     m_nachtragKnopf = knopf(tr("In die Runde aufnehmen …"), this);
-    m_nachtragKnopf->setToolTip(tr("Lost eine der kleinsten Gruppen zu; alle anderen behalten ihre Gruppen"));
+    m_nachtragKnopf->setToolTip(tr("In jedem Tanz in die letzte Gruppe; alle anderen behalten ihre Gruppen"));
     connect(m_nachtragKnopf, &QPushButton::clicked, this, &AblaufSeite::nimmNachtragAuf);
     auto *warnKnoepfe = new QVBoxLayout;
     warnKnoepfe->addWidget(m_nachtragKnopf);
@@ -4361,15 +4361,16 @@ bool AblaufSeite::nimmNachtragAuf()
         namen << tr("Nr. %1 %2").arg(nr).arg(s ? paarName(*s) : QString());
     }
     QString text = tr("In die %1 aufnehmen?").arg(anzeigeRunde(*t, 0)) + QStringLiteral("\n\n") + namen.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
-                   + (gelost ? tr("Das Programm lost je Tanz eine der kleinsten Gruppen zu. Alle anderen behalten ihre Gruppen.")
+                   + (gelost ? tr("Getanzt wird in jedem Tanz in der letzten Gruppe. Alle anderen behalten ihre Gruppen.")
                              : tr("Ausgelost wird danach wie gewohnt."));
     if (kreuze != vorher)
         text += QLatin1Char('\n') + tr("Die Kreuzvorgabe steigt nach der Rundentabelle von %1 auf %2.").arg(vorher).arg(kreuze);
+    if (const std::string warnung = hoechstzahlWarnung(*m_k.v, *t, fehlen); !warnung.empty())
+        text += QLatin1Char('\n') + regelsatz(warnung);
     if (!frage(titel, text, tr("Aufnehmen")))
         return false;
     t = turnier();
-    const auto startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
-    if (const std::string grund = trageInErsteRundeNach(*m_k.v, *t, fehlen, startwert, jetzt()); !grund.empty()) {
+    if (const std::string grund = trageInErsteRundeNach(*m_k.v, *t, fehlen, jetzt()); !grund.empty()) {
         meldung(titel, regelsatz(grund));
         return false;
     }

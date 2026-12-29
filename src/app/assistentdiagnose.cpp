@@ -185,7 +185,7 @@ constexpr const char *kErlaubtFest[] = {
     "Letzte Runde ist keine Endrunde",
     "Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)",
     "Stichrunde(n) offen",
-    "Nächster Schritt: „In die Runde aufnehmen …“. Alle anderen behalten ihre Gruppen.",
+    "Nächster Schritt: „In die Runde aufnehmen …“. Aufgenommene tanzen in jedem Tanz in der letzten Gruppe mit, alle anderen behalten ihre Gruppen.",
     "Ergebnisliste nicht erstellt",
     "Ergebnisliste nicht erstellt (TSO D 5.5.5)",
     "Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)",
