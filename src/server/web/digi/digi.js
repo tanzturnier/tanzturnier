@@ -1466,7 +1466,7 @@ function ajsText(runde, b, feld) {
 }
 // Säule mit den Werten eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil.
 function ajsSaeule(runde, b, feld, beiFertig) {
-  const saeule = el("div", "saeule");
+  const saeule = el("div", "saeule" + (runde.ajs.skating ? " zehntel" : ""));
   saeule.setAttribute("role", "group");
   saeule.setAttribute("aria-label", t("nr", feld.nr) + ", " + komponentenText(runde, feld.k));
   const a = runde.ajs, teile = ajsTeile(a), wert = ajsWertVon(runde, b, feld);
@@ -1539,7 +1539,7 @@ function ajsVerlauf(runde, b, h) {
   return leiste.children && !leiste.children.length ? null : leiste;
 }
 function ansichtAjs(runde, b, h) {
-  const box = el("div", "ajs");
+  const box = el("div", "ajs" + (runde.ajs.skating ? " skating" : ""));
   if (!["ajs-3", "ajs-skating@1"].includes(runde.ajs.verfahren)) { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
   const alle = heats(runde, 0), heat = alle[h], aus = ajsAusgefallen(runde);
   const anzahl = ajsSpalten(runde), skating = !!runde.ajs.skating, geoeffnet = skating && !!Z.ajsBlatt && Z.ajsBlatt.freigabe === runde.freigabe;

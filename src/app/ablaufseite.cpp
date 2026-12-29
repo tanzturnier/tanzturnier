@@ -708,8 +708,12 @@ QWidget *AblaufSeite::bauePruefung()
     });
     knoepfe->addWidget(bearbeiten);
     m_aufstellungVorher = knopf(tr("Aufstellungen …"), w);
-    connect(m_aufstellungVorher, &QPushButton::clicked, this, &AblaufSeite::aufstellungen);
+    connect(m_aufstellungVorher, &QPushButton::clicked, this, [this] { aufstellungen(); });
     knoepfe->addWidget(m_aufstellungVorher);
+    m_onlineVorher = knopf(tr("Aufstellungen aus der ESV …"), w);
+    m_onlineVorher->setToolTip(tr("Sieht nach, welche Teams online aufgestellt haben. Übernommen wird erst danach im Fenster."));
+    connect(m_onlineVorher, &QPushButton::clicked, this, [this] { aufstellungen(true); });
+    knoepfe->addWidget(m_onlineVorher);
     knoepfe->addStretch();
     // F1 (TSO D 8.1.8): Prüfpunkt Genehmigung bei zu wenigen Wertungsrichtern.
     m_genehmigungBox = new QGroupBox(tr("Genehmigung der Wertungsrichterzahl"), w);
@@ -888,8 +892,12 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_rundenForm->addRow(tr("Eingabe"), m_eingabeart);
     m_aufstellungRunde = knopf(tr("Aufstellungen …"), w);
     m_aufstellungRunde->setToolTip(tr("Wer aus den Teams in dieser Runde tanzt"));
-    connect(m_aufstellungRunde, &QPushButton::clicked, this, &AblaufSeite::aufstellungen);
+    connect(m_aufstellungRunde, &QPushButton::clicked, this, [this] { aufstellungen(); });
     m_rundenForm->addRow(m_aufstellungRunde);
+    m_onlineRunde = knopf(tr("Aufstellungen aus der ESV …"), w);
+    m_onlineRunde->setToolTip(m_onlineVorher->toolTip());
+    connect(m_onlineRunde, &QPushButton::clicked, this, [this] { aufstellungen(true); });
+    m_rundenForm->addRow(m_onlineRunde);
     m_tanzfolge = knopf(tr("Tanzfolge ändern …"), w);
     m_tanzfolge->setObjectName(QStringLiteral("tanzfolge"));
     m_tanzfolge->setToolTip(tr("Reihenfolge der Tänze in dieser Runde, solange nichts gewertet ist"));
@@ -2834,13 +2842,15 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
     return l;
 }
 
-void AblaufSeite::aufstellungen()
+void AblaufSeite::aufstellungen(bool online)
 {
     Turnier *t = turnier();
     if (!t)
         return;
     const int runde = t->runden.empty() ? 0 : t->ablauf.runde, id = t->id;
     AufstellungsDialog d(*m_k.v, id, runde, this);
+    if (online)
+        QTimer::singleShot(0, &d, &AufstellungsDialog::seheNach); // erst, wenn das Fenster steht: der Schlüsselring kann nachfragen
     if (!fuehreAus(d) || (d.geaendert().empty() && d.stammaenderungen().empty() && d.abrufe().empty() && d.bestaetigteStartkarten().empty()
                           && d.ersatzmeldungen().empty()))
         return;
@@ -2945,6 +2955,7 @@ void AblaufSeite::fuellePruefung()
 {
     Turnier *t = turnier();
     m_aufstellungVorher->setVisible(hatAufstellung(*t));
+    m_onlineVorher->setVisible(hatDigitaleAufstellung(*m_k.v, *t, true));
     const Veranstaltung &v = *m_k.v;
     std::vector<const Wertungsrichter *> gericht;
     for (int id : t->wertungsrichterIds)
@@ -3621,6 +3632,7 @@ void AblaufSeite::fuelleRundenermittlung()
 {
     Turnier *t = turnier();
     m_rundenForm->setRowVisible(m_aufstellungRunde, hatAufstellung(*t));
+    m_rundenForm->setRowVisible(m_onlineRunde, hatDigitaleAufstellung(*m_k.v, *t, true));
     Runde *r = runde();
     if (!r)
         return;

@@ -42,6 +42,9 @@ tz_test(tst_ajsskating kern Qt6::Core)
 # AJS 24 im Turnier: Regeldatei, Runden, Speichern, laufende Turniere mit AJS 3.0
 tz_test(tst_ajs24 daten)
 target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION7="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision7/wdsf-2027.json")
+# Abweichungen je Wertungsrichter (AJS): Rechnung und Bericht für die Chairperson; TZ_DRUCK_BEISPIEL: Ordner für das Beispiel-PDF.
+tz_test(tst_ajsabweichung druck htmlexport)
+set_tests_properties(tst_ajsabweichung PROPERTIES ENVIRONMENT "TZ_DRUCK_BEISPIEL=${CMAKE_BINARY_DIR}")
 # Testmodus („Test: …“): zufällig ausgefüllte Runden müssen auswertbar sein.
 tz_test(tst_testmodus daten)
 # Eingabe nach jedem Tanz, Kreuzsummen je Wertungsrichter.
@@ -205,6 +208,6 @@ if(LINUX AND TARGET tanzturnier)
 endif()
 
 # Tests zu AJS 3.0 mit „WDSF 2027“ im Stand vor AJS 24 (tests/testregelwerk.h)
-foreach(t tst_ajs tst_vergleichslauf tst_verfahren tst_html tst_tvexport tst_esv tst_testmodus)
+foreach(t tst_ajs tst_ajsabweichung tst_vergleichslauf tst_verfahren tst_html tst_tvexport tst_esv tst_testmodus)
     target_compile_definitions(${t} PRIVATE TZ_WDSF_REVISION7="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision7")
 endforeach()

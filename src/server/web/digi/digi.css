@@ -459,6 +459,9 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
   .saeule-tasten { border-top: 1px solid var(--linie); }
   .saeule { width: 13rem; }
   .ganze, .saeulen.solo .ganze { flex: 2; grid-template-columns: 1fr 1fr; }
+  .saeule.zehntel { width: 16rem; } /* zehn Zehntel, untereinander wären sie zu flach */
+  .saeulen .saeule.zehntel { width: auto; }
+  .saeule.zehntel .teile, .saeulen.solo .zehntel .teile { flex: 2; grid-template-columns: 1fr 1fr; }
   .saeulen.solo { flex: 1 0 100%; max-width: none; }
 }
 @media (max-height: 760px) and (max-width: 899px) {
@@ -472,6 +475,7 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
   :root[data-schrift="3"] .saeulenplatz { top: 9.5rem; } /* unter dem umbrochenen Kopf */
 }
 @media (max-width: 480px) {
+  .ajs.skating .komponenten span { display: none; } /* Platz für zehn Tasten je Säule; die Kürzel bleiben */
   main { padding-left: .5rem; padding-right: .5rem; }
 }
 @media (min-width: 700px) {

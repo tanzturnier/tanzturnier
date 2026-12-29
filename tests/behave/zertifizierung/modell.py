@@ -64,10 +64,10 @@ def taenze(t, r):
 
 
 def ajs24werte(t, r, folge):
-    """AJS 24: Der Erste der `folge` bekommt überall 9,9 Punkte, jeder weitere 0,1 weniger."""
+    """AJS 24: Der Erste der `folge` bekommt überall 8,9 Punkte, jeder weitere 0,1 weniger."""
     a = r["ajs"]
     a["kriterien"] = a.get("kriterien") or 2
-    a["wertungen"] = [[d, nr, wr, *[990 - 10 * folge.index(nr)] * (4 if art == "solo" else a["kriterien"])]
+    a["wertungen"] = [[d, nr, wr, *[890 - 10 * folge.index(nr)] * (4 if art == "solo" else a["kriterien"])]
                       for d, art in enumerate(a["tanzarten"]) for nr in r["startnummern"] for wr in t["wertungsrichter"]]
     _fertig(t, r)
 

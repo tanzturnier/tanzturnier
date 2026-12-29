@@ -130,7 +130,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         const std::size_t voll = hf.startnummern.size() * effektiveTaenze(s, hf).size() * effektiveWertungsrichter(s, hf).size();
         pruefe(s.ablauf.zustand == Ablaufzustand::Laeuft && s.ablauf.schritt == Ablaufschritt::Wertung && s.runden.size() == 3
                    && istAjsRunde(hf) && istAuswahlrunde(hf) && !hf.ajs.wertungen.empty() && hf.ajs.wertungen.size() < voll
-                   && hf.ajs.toleranz > 0 && hf.ajs.gruppen.size() == 2,
+                   && ajsMitSkating(hf.ajs.regeln) && hf.ajs.kriterien == 1 && hf.ajs.gruppen.size() == 1,
                QStringLiteral("Demo Fläche B: World Open Standard im Halbfinale mit absoluter Wertung, %1 von %2 Werten erfasst")
                    .arg(hf.ajs.wertungen.size()).arg(voll));
     }

@@ -53,7 +53,7 @@ void stelleAufAjs(Turnier &t, bool skating)
             g.fassung = "24";
             g.verfahren = kAjs24;
             g.schritt = 10;
-            g.wertungsrichter = {3, 5, 7, 9, 11};
+            g.wertungsrichter.clear(); // jede Zahl, gerade mit Hinweis
             g.gruppen = {"alle"};
             for (int k = 0; k < 4; ++k) {
                 auto &x = g.komponenten[static_cast<std::size_t>(k)];
@@ -210,7 +210,7 @@ int main(int argc, char **argv)
     if (ajs) {
         t.titel = "World Open Standard";
         t.taenze = {"Langsamer Walzer", "Tango"};
-        t.wertungsrichterIds = {1, 2, 3, 4};
+        t.wertungsrichterIds = skating ? std::vector<int>{1, 2, 3} : std::vector<int>{1, 2, 3, 4};
         vor.art = Rundenart::Zwischenrunde;
         vor.startnummern.pop_back();
         vor.auslosung.gruppen = {{{101, 104, 105, 107, 110, 112}, {102, 103, 106, 108, 109, 111}},
