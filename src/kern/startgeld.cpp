@@ -60,6 +60,11 @@ StartgeldStarter rechneStarter(const Veranstaltung &v, int starterId, Cent bezah
 
 Cent sollDerMeldung(const Turnier &t, const Meldung &m)
 {
+    return sollDerMeldung(t.startgeld, t.nachmeldezuschlag, m);
+}
+
+Cent sollDerMeldung(Cent startgeld, Cent zuschlag, const Meldung &m)
+{
     if (m.status == Meldestatus::Abgemeldet)
         return 0;
     switch (m.gebuehr.art) {
@@ -67,9 +72,9 @@ Cent sollDerMeldung(const Turnier &t, const Meldung &m)
     case Gebuehrart::Abweichend: return std::max<Cent>(0, m.gebuehr.betrag);
     case Gebuehrart::Vorgabe: break;
     }
-    Cent soll = std::max<Cent>(0, t.startgeld);
+    Cent soll = std::max<Cent>(0, startgeld);
     if (m.status == Meldestatus::Nachgemeldet)
-        soll += std::max<Cent>(0, t.nachmeldezuschlag);
+        soll += std::max<Cent>(0, zuschlag);
     return soll;
 }
 
@@ -208,6 +213,81 @@ Zahlung ruecknahmeVon(const Zahlung &original, const std::string &kennung, const
     r.benutzer = benutzer;
     r.ruecknahmeVon = original.kennung;
     return r;
+}
+
+Startgeldsatz startgeldsatz(const Turnier &t)
+{
+    return {t.startgeld, t.nachmeldezuschlag};
+}
+
+Startgeldergebnis setzeStartgelder(Veranstaltung &v, const std::vector<Startgeldaenderung> &aenderungen,
+                                   const std::function<bool(int)> &gesperrt)
+{
+    Startgeldergebnis e;
+    for (const Startgeldaenderung &a : aenderungen) {
+        const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == a.turnierId; });
+        if (t == v.turniere.end()) {
+            e.geloescht.push_back(a);
+        } else if (gesperrt && gesperrt(a.turnierId)) {
+            e.gesperrt.push_back(a);
+        } else if (startgeldsatz(*t) != a.vorher) {
+            e.veraltet.push_back(a);
+        } else {
+            t->startgeld = std::max<Cent>(0, a.nachher.startgeld);
+            t->nachmeldezuschlag = std::max<Cent>(0, a.nachher.zuschlag);
+            e.gesetzt.push_back({a.turnierId, a.vorher, startgeldsatz(*t)});
+        }
+    }
+    return e;
+}
+
+std::vector<Startgeldaenderung> umgekehrt(const std::vector<Startgeldaenderung> &aenderungen)
+{
+    std::vector<Startgeldaenderung> r;
+    for (auto a = aenderungen.rbegin(); a != aenderungen.rend(); ++a)
+        r.push_back({a->turnierId, a->nachher, a->vorher});
+    return r;
+}
+
+Startgeldfolgen startgeldfolgen(const Veranstaltung &v, const std::vector<Startgeldaenderung> &aenderungen)
+{
+    std::map<int, Startgeldsatz> neu;
+    for (const Startgeldaenderung &a : aenderungen)
+        neu[a.turnierId] = a.nachher;
+    std::map<int, Cent> bezahlt;
+    for (const Zahlung &z : v.zahlungen)
+        bezahlt[z.starterId] += z.betrag;
+
+    struct Soll {
+        Cent vorher = 0, nachher = 0;
+    };
+    std::map<int, Soll> soll; // nur Starter, die gezahlt haben
+    Startgeldfolgen f;
+    for (const Turnier &t : v.turniere) {
+        const auto n = neu.find(t.id);
+        for (const Meldung &m : t.meldungen) {
+            const Cent vorher = sollDerMeldung(t, m);
+            const Cent nachher = n == neu.end() ? vorher : sollDerMeldung(n->second.startgeld, n->second.zuschlag, m);
+            if (n != neu.end() && m.gebuehr.art != Gebuehrart::Vorgabe && m.status != Meldestatus::Abgemeldet)
+                ++f.eigeneGebuehr;
+            const auto b = bezahlt.find(m.starterId);
+            if (b == bezahlt.end() || b->second <= 0)
+                continue;
+            soll[m.starterId].vorher += vorher;
+            soll[m.starterId].nachher += nachher;
+            if (vorher != nachher)
+                ++f.bezahlteMeldungen[t.id];
+        }
+    }
+    for (const auto &[id, s] : soll) {
+        if (s.vorher == s.nachher)
+            continue;
+        const Cent b = bezahlt[id];
+        ++f.starter;
+        f.mehrOffen += std::max<Cent>(0, s.nachher - b) - std::max<Cent>(0, s.vorher - b);
+        f.mehrUeberzahlt += std::max<Cent>(0, b - s.nachher) - std::max<Cent>(0, b - s.vorher);
+    }
+    return f;
 }
 
 std::string betragText(Cent c)

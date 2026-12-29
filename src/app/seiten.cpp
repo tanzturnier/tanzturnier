@@ -1387,11 +1387,19 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_startgeldHinweis->setObjectName(QStringLiteral("hinweis"));
     m_startgeldHinweis->setWordWrap(true);
     geldLayout->addWidget(m_startgeldHinweis);
+    auto *sammeln = knopf(tr("Für mehrere Turniere festlegen …"), geldSeite);
+    connect(sammeln, &QPushButton::clicked, this, [this] {
+        if (m_k.startgelderFestlegen)
+            m_k.startgelderFestlegen();
+    });
+    geldLayout->addWidget(sammeln, 0, Qt::AlignLeft);
     geldLayout->addStretch();
-    reiter(geldSeite, tr("Startgeld"), [this](FormSpiegel &f) {
+    reiter(geldSeite, tr("Startgeld"), [this, sammeln](FormSpiegel &f) {
         f.gruppe(QString(), [this] { return m_startgeldHinweis->text(); });
         f.feld(tr("Startgeld je Meldung (€)"), m_startgeld);
         f.feld(tr("Zuschlag bei Nachmeldung (€)"), m_nachmeldezuschlag);
+        f.gruppe(QString());
+        f.feld(QString(), sammeln);
     });
 
     auto *unten = new QHBoxLayout;

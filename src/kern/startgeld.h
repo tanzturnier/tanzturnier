@@ -20,6 +20,8 @@
 
 #include "kern/modell.h"
 
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -28,6 +30,8 @@ namespace tz {
 
 // Soll einer Meldung im Turnier nach den Festlegungen oben.
 Cent sollDerMeldung(const Turnier &t, const Meldung &m);
+// Dasselbe mit angenommener Gebühr und angenommenem Zuschlag (Vorschau).
+Cent sollDerMeldung(Cent startgeld, Cent zuschlag, const Meldung &m);
 
 struct StartgeldMeldung {
     int turnier = 0;     // Index in Veranstaltung::turniere
@@ -99,6 +103,47 @@ const Zahlung *findeZahlung(const Veranstaltung &v, const std::string &kennung);
 bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung);
 // Buchungen eines Starters in Buchungsreihenfolge.
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId);
+
+// --- Startgeld mehrerer Turniere festlegen -------------------------------------
+
+struct Startgeldsatz {
+    Cent startgeld = 0;
+    Cent zuschlag = 0; // Nachmeldezuschlag
+    bool operator==(const Startgeldsatz &) const = default;
+};
+Startgeldsatz startgeldsatz(const Turnier &t);
+
+// Eine Änderung nennt immer den Stand, auf dem sie beruht. Weicht das Turnier inzwischen
+// davon ab, wird es nicht angefasst: So überschreibt weder das Zuweisen noch das
+// Zurücknehmen etwas, das niemand gesehen hat.
+struct Startgeldaenderung {
+    int turnierId = 0;
+    Startgeldsatz vorher, nachher;
+};
+
+struct Startgeldergebnis {
+    std::vector<Startgeldaenderung> gesetzt;
+    std::vector<Startgeldaenderung> gesperrt;  // ein anderer Rechner bearbeitet das Turnier
+    std::vector<Startgeldaenderung> veraltet;  // Stand weicht von `vorher` ab
+    std::vector<Startgeldaenderung> geloescht; // Turnier gibt es nicht mehr
+};
+// Ändert nur Turnier::startgeld und Turnier::nachmeldezuschlag. Abweichungen je Meldung
+// und Buchungen bleiben. `gesperrt` (darf leer sein): true, wenn das Turnier nicht
+// geändert werden darf.
+Startgeldergebnis setzeStartgelder(Veranstaltung &v, const std::vector<Startgeldaenderung> &aenderungen,
+                                   const std::function<bool(int turnierId)> &gesperrt = {});
+// Dieselben Änderungen rückwärts (Zurücknehmen).
+std::vector<Startgeldaenderung> umgekehrt(const std::vector<Startgeldaenderung> &aenderungen);
+
+// Was die Änderungen für Starter bedeuten, die schon gezahlt haben (Buchungen in Summe > 0).
+struct Startgeldfolgen {
+    std::map<int, int> bezahlteMeldungen; // Turnier-ID → Meldungen solcher Starter, deren Soll sich ändert
+    int starter = 0;           // solche Starter, deren Soll sich insgesamt ändert
+    Cent mehrOffen = 0;        // Veränderung gegenüber jetzt, negativ = weniger
+    Cent mehrUeberzahlt = 0;
+    int eigeneGebuehr = 0;     // Meldungen mit Befreiung oder abweichendem Betrag in den geänderten Turnieren
+};
+Startgeldfolgen startgeldfolgen(const Veranstaltung &v, const std::vector<Startgeldaenderung> &aenderungen);
 
 // --- Anzeige und Eingabe ------------------------------------------------------
 
