@@ -36,23 +36,31 @@ namespace {
 
 constexpr int kTitelhoehe = 26;
 
-// Offene Fenster von hinten nach vorn: Dialoge vor ihrem Fenster, Menüs und
-// Sprechblasen ganz vorn, unter gleichen das aktive zuletzt.
+// Offene Fenster von hinten nach vorn: Dialoge vor ihrem Fenster, das aktive Fenster mit den
+// seinen vor den übrigen, Menüs und Sprechblasen ganz vorn.
 QList<QWidget *> fensterstapel()
 {
     QList<QWidget *> f;
     for (QWidget *w : QApplication::topLevelWidgets())
         if (w->isVisible() && w->windowHandle() && w->width() > 1)
             f << w;
-    const auto rang = [](QWidget *w) {
+    // Nach dem Besitzer, nicht nach dem Elternfenster: Freie Fenster haben keinen (freiesfenster.h).
+    const auto wurzel = [](const QWindow *w) {
+        while (w && w->transientParent())
+            w = w->transientParent();
+        return w;
+    };
+    const QWidget *aktiv = QApplication::activeWindow();
+    const QWindow *vorn = aktiv ? wurzel(aktiv->windowHandle()) : nullptr;
+    const auto rang = [&](QWidget *w) {
         int tiefe = 0;
-        for (QWidget *e = w->parentWidget(); e; e = e->parentWidget() ? e->parentWidget()->window() : nullptr)
+        for (const QWindow *e = w->windowHandle()->transientParent(); e; e = e->transientParent())
             ++tiefe;
         if (w->windowType() == Qt::ToolTip)
             return 1000000;
         if (w->windowType() == Qt::Popup)
             return 10000 + tiefe;
-        return tiefe * 10 + (w->isActiveWindow() ? 5 : 0) + (w->isModal() ? 1000 : 0);
+        return tiefe * 10 + (w->isActiveWindow() ? 5 : 0) + (vorn && wurzel(w->windowHandle()) == vorn ? 500 : 0) + (w->isModal() ? 1000 : 0);
     };
     std::stable_sort(f.begin(), f.end(), [&](QWidget *a, QWidget *b) { return rang(a) < rang(b); });
     return f;
