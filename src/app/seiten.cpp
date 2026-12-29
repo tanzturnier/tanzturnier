@@ -1868,6 +1868,9 @@ void TurnierSeite::pruefeWertungsrichter()
                  .arg(form.isEmpty() ? tr("diese Turnierform") : kernText(form))
                  .arg(minimum);
     const std::vector<int> zulaessig = wertungsgerichtslage(*m_k.v, *t, 0).zulaessig;
+    if (n % 2 != 0 && !zulaessig.empty() && std::all_of(zulaessig.begin(), zulaessig.end(), [](int z) { return z % 2 == 0; })
+        && verbandDesTurniers(*t) == Verband::DTV)
+        w << tr("Ungerade Anzahl: Bei Formationen werten zwei gleich große Gruppen, die Zahl muss gerade sein.");
     if (n > 0 && n % 2 == 0 && !geradeWertungsrichterzahlVorgesehen(*t)
         && std::find(zulaessig.begin(), zulaessig.end(), n) == zulaessig.end())
         w << tr("Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine "

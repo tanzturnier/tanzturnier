@@ -878,6 +878,7 @@ private slots:
         t.ablauf.papierhaft = true; // additiv 2026-12-20: papierhafte Durchführung (D 7.2)
         t.ablauf.abweichungGenehmigt = true;                    // D 8.1.8
         t.ablauf.genehmigungDurch = "LTV-Sportwart, 10.12.2026"; // additiv (F1)
+        t.ablauf.genehmigteZahl = 3;                            // additiv 2026-12-29
         t.ablauf.platzGeteilt = {3, 7};
         t.ablauf.bestaetigtePunkte = {"Punkt A"};
         t.ablauf.vermerke.push_back({"2026-12-19T11:00:00", "Schnitt", "Begründung"});
@@ -923,6 +924,7 @@ private slots:
         QVERIFY(u.ablauf.gerichtswechsel == t.ablauf.gerichtswechsel);
         QVERIFY(u.ablauf.abweichungGenehmigt);
         QCOMPARE(u.ablauf.genehmigungDurch, std::string("LTV-Sportwart, 10.12.2026"));
+        QCOMPARE(u.ablauf.genehmigteZahl, 3);
         QCOMPARE(u.ablauf.platzGeteilt, (std::vector<int>{3, 7}));
         QVERIFY(u.ablauf.papierhaft);
         QVERIFY(u.ablauf.unterschrieben);

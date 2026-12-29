@@ -266,9 +266,11 @@ Umsetzung in `src/kern/qualifikation.*`, `gesamtergebnis.*`, `sonderfaelle.*`, `
   - C 12.5: unentschuldigtes Fehlen nach Startmeldung = Verstoß (Turnierbericht, C 16.3.2 (2026: C 16.2))
   - F I 6.7.2: Lift „L"; in der Endrunde wie schlechteste Wertung; Mehrheit der WR → Turnierleiter muss disqualifizieren
 - Wertungsgericht (`pruefeWertungsgericht`, `pruefeWertungsrichterAusfall`, `pruefeKreuzzahl`)
-  - D 8.1.4.2: offene Turniere fünf WR; D 8.1.8 andere ungerade Zahl nur mit Genehmigung (LTV-Sportwart/Chairperson) → Warnung, kein Fehler
+  - D 8.1.4.2: offene Turniere fünf WR; D 8.1.8 andere ungerade Zahl nur mit Genehmigung (LTV-Sportwart/Chairperson) → Start gesperrt, bis sie bestätigt ist
+  - D 8.1.1, 8.1.2 (DM, DC, RLT, DM Solo): D 8.1.8 gilt dort nicht → weniger als vorgesehen sperrt den Start
+  - D 8.1.9 (Formation, Solo-Formation): ungerade Zahl sperrt den Start, jede andere gerade nur mit Genehmigung
   - D 4.4: Ersatz-WR nur bei Turnierbeginn; D 8.2: kein Austausch während des Turniers; Ausfall während des Turniers nicht geregelt
-  - D 8.3.3: ab fünf WR genau einmal zwei eines Vereins, wenn kein Paar des Vereins startet; D 11.10: WR tanzt am selben Tag nicht
+  - D 8.3.3: ab fünf WR genau einmal zwei eines Vereins, wenn kein Paar des Vereins startet; D 11.10: WR tanzt am selben Tag nicht (nur DTV-Turniere; bei WDSF Hinweis auf die Befangenheit, Rules C.4.5)
   - F I 6.7.3: WR kreuzt je Tanz exakt so viele Paare, wie weiterkommen sollen (D 5.6: Beisitzer nicht verantwortlich, Software warnt)
 - Aufstieg (`berechneAufstieg`, `regelwerk/dtv-aufstieg.json`)
   - F I 7.1.1 nur Turniere I. Ordnung; Turnierrang aus F I 4.2 bis 4.15 (OT, LM, GM, RLT, DM, DC, IT: I. Ordnung; ET, EL: II. Ordnung; RM ohne Angabe)

@@ -739,8 +739,10 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
     l.wdsf = verbandDesTurniers(t) == Verband::WDSF;
     // Zahlen ohne Genehmigung aus der Turnierform (z. B. 8/10/12 für AJS bei WDSF).
     if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart))
-        if (const Turnierform *f = w->turnierform(t.turnierform))
+        if (const Turnierform *f = w->turnierform(t.turnierform)) {
             l.zulaessig = f->wertungsrichterZulaessig;
+            l.genehmigungMoeglich = f->wertungsrichterGenehmigungMoeglich;
+        }
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
             l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name});

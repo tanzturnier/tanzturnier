@@ -183,12 +183,20 @@ struct Ablaufkontext {
     Abschlussangaben abschluss;
 };
 
-// F1 (D 8.1, D 8.1.8): Zahl der Wertungsrichter des Turniers gegen die
+// F1 (D 8.1, D 8.1.8, D 8.1.9): Zahl der Wertungsrichter des Turniers gegen die
 // Regeldaten der Turnierform (wertungsrichterZulaessig). GenehmigungNoetig
-// sperrt den Start, bis die Genehmigung bestätigt ist.
+// sperrt den Start, bis die Genehmigung bestätigt ist, Unzulaessig ganz.
 WrZahlPruefung wertungsrichterzahlImTurnier(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
-// Genehmigung nach D 8.1.8 bestätigt: Haken gesetzt und „wer/wann“ ausgefüllt.
+// Genehmigung bestätigt: Haken gesetzt, „wer/wann“ ausgefüllt und für die heutige Zahl der
+// Wertungsrichter erteilt. Ältere Dateien nennen keine Zahl; dort ließ sich nur eine ungerade
+// genehmigen.
 bool genehmigungWrZahlBestaetigt(const Turnier &t);
+// Wo die Regel zur Genehmigung steht: TSO D 8.1.8, bei Formationen D 8.1.9.
+std::string genehmigungsFundstelle(const Turnier &t, const Regelwerk &regeln);
+// Unzulässige Zahl, die den Start trotzdem nicht aufhält, sondern als Fehler danebensteht:
+// Das Turnier ist über die Prüfung hinaus oder hat schon Runden, oder die Zahl ist mit einem
+// Stand vor dem 29.12.2026 bei einer Formation genehmigt worden. So bleibt nach einem Update kein Turnier hängen.
+bool unzulaessigeWrZahlGeduldet(const Turnier &t);
 // Bestätigt bzw. widerruft die Genehmigung mit Vermerk „Wertungsgericht“.
 void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,
                                  const Regelwerk &regeln);
@@ -255,7 +263,7 @@ enum class Startthema {
     Meldungen,
     Startnummern,
     Wertungsgericht,
-    Genehmigung,     // Zahl der Wertungsrichter nach D 8.1.8, bestätigt im Turnierfenster
+    Genehmigung,     // Zahl der Wertungsrichter nach D 8.1.8/8.1.9, bestätigt im Turnierfenster
     Anwesenheit,     // Wertungsrichter-Check-in, erst am Turniertag
     Turnierleitung,
     Kombination,
@@ -273,7 +281,7 @@ struct Starthinweis {
     Startthema thema = Startthema::Turnierdaten;
     Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Warnung;
     std::string text;
-    bool wrZahl = false; // gerade oder zu kleine Zahl von Wertungsrichtern
+    bool wrZahl = false; // andere Zahl von Wertungsrichtern als vorgesehen
 };
 std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 

@@ -235,7 +235,8 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
                              zahl(n))));
         h.back().abweichung = true;
     }
-    if (!lage.wdsf && lage.sollAnzahl > 0 && n < lage.sollAnzahl && n >= 3 && !ohneGenehmigung) {
+    const bool nieGenehmigt = !lage.genehmigungMoeglich && !lage.zulaessig.empty(); // dann sagt es pruefeWertungsrichterzahl
+    if (!lage.wdsf && lage.sollAnzahl > 0 && n < lage.sollAnzahl && n >= 3 && !ohneGenehmigung && !nieGenehmigt) {
         if (!lage.abweichungGenehmigt) {
             h.push_back(warnung(satz("Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung "
                                      "nach TSO D 8.1.8, im Turnierbericht vermerken",
@@ -243,10 +244,13 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
             h.back().abweichung = true;
         }
     }
-    if (!lage.wdsf && lage.sollAnzahl > 0 && n > lage.sollAnzahl && !ohneGenehmigung)
-        h.push_back(
-            warnung(satz("Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8",
-                         zahl(n), zahl(lage.sollAnzahl))));
+    if (!lage.wdsf && lage.sollAnzahl > 0 && n > lage.sollAnzahl && !ohneGenehmigung) {
+        h.push_back(warnung(
+            nieGenehmigt ? satz("Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7", zahl(n), zahl(lage.sollAnzahl))
+                         : satz("Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8",
+                                zahl(n), zahl(lage.sollAnzahl))));
+        h.back().abweichung = true;
+    }
 
     std::set<std::string> kennungen;
     std::map<std::string, int> jeVerein;
@@ -260,7 +264,9 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
         if (!w.person.empty()
             && std::find(lage.personenAktivAmTag.begin(), lage.personenAktivAmTag.end(), w.person)
                    != lage.personenAktivAmTag.end())
-            h.push_back(fehler(satz("Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)", w.kennung)));
+            h.push_back(lage.wdsf ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst: Befangenheit prüfen (WDSF Competition Rules C.4.5)",
+                                                 w.kennung))
+                                  : fehler(satz("Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)", w.kennung)));
     }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn
     // kein Paar dieses Vereins startet; sonst je Verein höchstens einer. Die WDSF
@@ -370,27 +376,47 @@ Ersatzpruefung pruefeWertungsrichterErsatz(bool begonnen, bool chairperson, cons
     return e;
 }
 
+std::string genehmigungsFundstelle(const Regelwerk &fassung, bool geradeGeregelt)
+{
+    return geradeGeregelt ? fassung.regeln.fundstellenPraefix + " D 8.1.9" : tsoFundstelle(fassung, Fundstelle::GenehmigungWrZahl);
+}
+
 WrZahlPruefung pruefeWertungsrichterzahl(int n, const std::vector<int> &zulaessig, bool genehmigung,
                                          const std::string &formName, const Regelwerk &fassung)
 {
     WrZahlPruefung p;
-    if (zulaessig.empty() || n < 3 || n % 2 == 0 || !genehmigung)
-        return p; // nicht hinterlegt, ungültig (eigener Fehler) oder keine Genehmigung vorgesehen
+    if (fassung.verband == "WDSF" || zulaessig.empty() || n < kMindestWertungsrichter)
+        return p; // nicht nach der TSO, nicht hinterlegt oder ungültig (eigener Fehler)
     if (std::find(zulaessig.begin(), zulaessig.end(), n) != zulaessig.end())
         return p;
+    const bool gerade = std::all_of(zulaessig.begin(), zulaessig.end(), [](int z) { return z % 2 == 0; });
     const int groesste = *std::max_element(zulaessig.begin(), zulaessig.end());
-    if (n > groesste)
-        return p; // mehr als vorgesehen: Hinweis aus pruefeWertungsgericht (D 8.1.7)
+    if (!gerade && (n > groesste || (genehmigung && n % 2 == 0)))
+        return p; // mehr als vorgesehen oder gerade: Hinweis aus pruefeWertungsgericht (D 8.1.7, 8.1.8)
     std::string zahlen;
     for (std::size_t i = 0; i < zulaessig.size(); ++i)
         zahlen = i == 0                       ? zahl(zulaessig[i])
                  : i + 1 == zulaessig.size() ? satz("%1 oder %2", zahlen, zulaessig[i])
                                              : zahlen + ", " + zahl(zulaessig[i]);
-    p.status = WrZahl::GenehmigungNoetig;
-    p.text = satz("%1: vorgesehen sind %2 (%3). Eine andere ungerade Zahl ist nur in Ausnahmefällen mit Genehmigung des "
-                  "LTV-Sportwarts oder der Chairperson zulässig (%4).",
-                  formName.empty() ? satz("%1 Wertungsrichter", n) : satz("%1 Wertungsrichter (%2)", n, formName), zahlen,
-                  fundstelle(fassung, Fundstelle::WertungsrichterZahl), tsoFundstelle(fassung, Fundstelle::GenehmigungWrZahl));
+    const std::string wieviele = formName.empty() ? satz("%1 Wertungsrichter", n) : satz("%1 Wertungsrichter (%2)", n, formName);
+    const std::string stelle = genehmigungsFundstelle(fassung, gerade);
+    if (gerade && n % 2 != 0) {
+        p.status = WrZahl::Unzulaessig;
+        p.text = satz("%1: vorgesehen sind %2, eine ungerade Zahl ist nicht zulässig (%3).", wieviele, zahlen, stelle);
+    } else if (!genehmigung) {
+        p.status = WrZahl::Unzulaessig;
+        p.text = satz("%1: vorgesehen sind %2 (%3); weniger lässt sich hier auch nicht genehmigen.", wieviele, zahlen,
+                      tsoFundstelle(fassung, Fundstelle::WertungsrichterZahl));
+    } else if (gerade) {
+        p.status = WrZahl::GenehmigungNoetig;
+        p.text = satz("%1: vorgesehen sind %2. Eine andere gerade Zahl ist nur mit Genehmigung des LTV-Sportwarts oder der Chairperson "
+                      "zulässig (%3).", wieviele, zahlen, stelle);
+    } else {
+        p.status = WrZahl::GenehmigungNoetig;
+        p.text = satz("%1: vorgesehen sind %2 (%3). Eine andere ungerade Zahl ist nur in Ausnahmefällen mit Genehmigung des "
+                      "LTV-Sportwarts oder der Chairperson zulässig (%4).",
+                      wieviele, zahlen, fundstelle(fassung, Fundstelle::WertungsrichterZahl), stelle);
+    }
     return p;
 }
 

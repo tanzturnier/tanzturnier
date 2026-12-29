@@ -1090,7 +1090,20 @@ bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::s
 
 bool genehmigungWrZahlBestaetigt(const Turnier &t)
 {
-    return t.ablauf.abweichungGenehmigt && t.ablauf.genehmigungDurch.find_first_not_of(" \t") != std::string::npos;
+    const int n = static_cast<int>(t.wertungsrichterIds.size()), fuer = t.ablauf.genehmigteZahl;
+    return t.ablauf.abweichungGenehmigt && t.ablauf.genehmigungDurch.find_first_not_of(" \t") != std::string::npos
+           && (fuer > 0 ? fuer == n : n % 2 != 0);
+}
+
+std::string genehmigungsFundstelle(const Turnier &t, const Regelwerk &regeln)
+{
+    return genehmigungsFundstelle(regeln, geradeWertungsrichterzahlVorgesehen(t) && !istBreitensportwettbewerb(t));
+}
+
+bool unzulaessigeWrZahlGeduldet(const Turnier &t)
+{
+    return !t.runden.empty() || t.ablauf.schritt != Ablaufschritt::Pruefung
+           || (geradeWertungsrichterzahlVorgesehen(t) && t.ablauf.genehmigteZahl == 0 && genehmigungWrZahlBestaetigt(t));
 }
 
 void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,
@@ -1098,9 +1111,10 @@ void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std
 {
     t.ablauf.abweichungGenehmigt = true;
     t.ablauf.genehmigungDurch = durch;
+    t.ablauf.genehmigteZahl = static_cast<int>(t.wertungsrichterIds.size());
     vermerke(t, jetzt, "Wertungsgericht",
              satz("Abweichende Zahl von %1 Wertungsrichtern genehmigt (%2): %3", t.wertungsrichterIds.size(),
-                  tsoFundstelle(regeln, Fundstelle::GenehmigungWrZahl), durch));
+                  genehmigungsFundstelle(t, regeln), durch));
 }
 
 void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt)
@@ -1204,9 +1218,15 @@ std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turni
         blockiert(Startthema::Meldungen, satz("Weniger als zwei gemeldete Paare."));
     if (const std::string m = kombinationshindernis(v, t); !m.empty()) // F I 6.2.6/6.2.7
         blockiert(Startthema::Kombination, m);
-    if (!zuWenige && wertungsrichterzahlImTurnier(v, t, k).status == WrZahl::GenehmigungNoetig && !genehmigungWrZahlBestaetigt(t))
-        blockiert(Startthema::Genehmigung, satz("Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).",
-                                                tsoFundstelle(regelnDesTurniers(v, t), Fundstelle::GenehmigungWrZahl)));
+    if (const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k); z.status == WrZahl::Unzulaessig && !unzulaessigeWrZahlGeduldet(t)) {
+        blockiert(Startthema::Wertungsgericht, z.text);
+    } else if (z.status == WrZahl::GenehmigungNoetig && !genehmigungWrZahlBestaetigt(t)) {
+        const std::string stelle = genehmigungsFundstelle(t, regelnDesTurniers(v, t));
+        blockiert(Startthema::Genehmigung,
+                  static_cast<int>(t.wertungsrichterIds.size()) > k.sollWertungsrichter && geradeWertungsrichterzahlVorgesehen(t)
+                      ? satz("Mehr Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", stelle)
+                      : satz("Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", stelle));
+    }
     // Eingabe auf dieser Seite, kein Fehler: zuletzt, damit echte Fehler vorgehen.
     if (!t.rollen.turnierleiterId || !findeFunktionaer(v, t.rollen.turnierleiterId))
         l.push_back({Startthema::Turnierleitung, Hindernisart::Wartet, satz("Kein Turnierleiter benannt.")});
@@ -1475,14 +1495,18 @@ namespace {
 std::vector<Pruefhinweis> gerichtshinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
 {
     Wertungsgerichtslage l = wertungsgerichtslage(v, t, k.sollWertungsrichter);
-    if (const Turnierform *f = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr)
+    if (const Turnierform *f = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr) {
         l.zulaessig = f->wertungsrichterZulaessig;
-    // Zu wenige Wertungsrichter mit Genehmigungsmöglichkeit
-    if (wertungsrichterzahlImTurnier(v, t, k).status == WrZahl::GenehmigungNoetig)
-        l.abweichungGenehmigt = true;
+        l.genehmigungMoeglich = f->wertungsrichterGenehmigungMoeglich;
+    }
+    // Unzulässig oder nur mit Genehmigung: sagt die Sperre bzw. der Genehmigungskasten.
+    const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k);
     std::vector<Pruefhinweis> h;
+    if (z.status == WrZahl::Unzulaessig && unzulaessigeWrZahlGeduldet(t))
+        h.push_back({Pruefhinweis::Schwere::Fehler, z.text, false, true});
     for (auto &p : pruefeWertungsgericht(l))
-        if (!(p.zahl && t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter)))
+        if (!(p.zahl && t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter))
+            && !(p.abweichung && z.status != WrZahl::InOrdnung))
             h.push_back(std::move(p));
     return h;
 }
@@ -1500,7 +1524,7 @@ std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turn
     std::vector<std::string> l;
     if (setzeErsatzwertungsrichter(danach, altId, neuId))
         for (const Pruefhinweis &p : gerichtshinweise(v, danach, k))
-            if (p.schwere == Pruefhinweis::Schwere::Fehler)
+            if (p.schwere == Pruefhinweis::Schwere::Fehler && !p.abweichung) // die Zahl ändert ein Ersatz nicht
                 l.push_back(gerichtstext(p));
     return l;
 }

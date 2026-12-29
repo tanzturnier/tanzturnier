@@ -466,8 +466,26 @@ private slots:
         // LM: 7 oder 5; 3 braucht Genehmigung.
         QCOMPARE(pruefeWertungsrichterzahl(5, {7, 5}, true, "LM").status, WrZahl::InOrdnung);
         QCOMPARE(pruefeWertungsrichterzahl(3, {7, 5}, true, "LM").status, WrZahl::GenehmigungNoetig);
-        // DM: keine Genehmigung vorgesehen → keine Startsperre über D 8.1.8.
-        QCOMPARE(pruefeWertungsrichterzahl(7, {9}, false, "DM").status, WrZahl::InOrdnung);
+        // DM (D 8.1.1): keine Genehmigung vorgesehen, auch eine gerade Zahl darunter ist unzulässig.
+        for (int n : {3, 7, 8}) {
+            p = pruefeWertungsrichterzahl(n, {9}, false, "DM");
+            QCOMPARE(p.status, WrZahl::Unzulaessig);
+            QVERIFY(enthaelt({p.text}, "TSO D 8.1") && !enthaelt({p.text}, "D 8.1.8"));
+        }
+        QCOMPARE(pruefeWertungsrichterzahl(9, {9}, false, "DM").status, WrZahl::InOrdnung);
+        QCOMPARE(pruefeWertungsrichterzahl(11, {9}, false, "DM").status, WrZahl::InOrdnung); // D 8.1.7
+        // Formation (D 8.1.9): ungerade nie, eine andere gerade mit Genehmigung, auch eine größere.
+        QCOMPARE(pruefeWertungsrichterzahl(6, {6}, true, "LT").status, WrZahl::InOrdnung);
+        for (int n : {3, 5, 7})
+            QCOMPARE(pruefeWertungsrichterzahl(n, {6}, true, "LT").status, WrZahl::Unzulaessig);
+        for (int n : {4, 8}) {
+            p = pruefeWertungsrichterzahl(n, {6}, true, "LT");
+            QCOMPARE(p.status, WrZahl::GenehmigungNoetig);
+            QVERIFY(enthaelt({p.text}, "TSO D 8.1.9") && enthaelt({p.text}, "gerade Zahl") && !enthaelt({p.text}, "D 8.1.8"));
+        }
+        // Unter drei meldet pruefeWertungsgericht, WDSF regelt die Zahl anders.
+        QCOMPARE(pruefeWertungsrichterzahl(2, {9}, false, "DM").status, WrZahl::InOrdnung);
+        QCOMPARE(pruefeWertungsrichterzahl(5, {8, 10, 12}, false, "WM", *findeRegelwerk(Verband::WDSF, "2027")).status, WrZahl::InOrdnung);
         // Gerade Zahl und nicht hinterlegte Regeldaten: keine Aussage hier.
         QCOMPARE(pruefeWertungsrichterzahl(4, {5}, true, "OT").status, WrZahl::InOrdnung);
         QCOMPARE(pruefeWertungsrichterzahl(3, {}, true, "OT").status, WrZahl::InOrdnung);

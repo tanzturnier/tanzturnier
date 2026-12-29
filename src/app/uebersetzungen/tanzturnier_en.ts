@@ -6574,6 +6574,30 @@ Chairperson’s password:</translation>
         <source>Kommt bei diesem Turnier nicht vor.</source>
         <translation>Does not occur in this competition.</translation>
     </message>
+    <message>
+        <source>Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7</source>
+        <translation>More adjudicators (%1) than planned (%2); allowed only under D 8.1.7</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 tanzt am selben Tag selbst: Befangenheit prüfen (WDSF Competition Rules C.4.5)</source>
+        <translation>Adjudicator %1 is competing on the same day: check for a conflict of interest (WDSF Competition Rules C.4.5)</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2, eine ungerade Zahl ist nicht zulässig (%3).</source>
+        <translation>%1: planned are %2; an odd number is not permitted (%3).</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2 (%3); weniger lässt sich hier auch nicht genehmigen.</source>
+        <translation>%1: planned are %2 (%3); fewer cannot be approved here either.</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2. Eine andere gerade Zahl ist nur mit Genehmigung des LTV-Sportwarts oder der Chairperson zulässig (%3).</source>
+        <translation>%1: planned are %2. A different even number is permitted only with the approval of the sports officer of the regional association or the Chairperson (%3).</translation>
+    </message>
+    <message>
+        <source>Mehr Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).</source>
+        <translation>More adjudicators than planned: confirm the approval under %1 (by whom, when).</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -23501,6 +23525,10 @@ Reason for the competition report:</translation>
     <message>
         <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
         <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
+    </message>
+    <message>
+        <source>Ungerade Anzahl: Bei Formationen werten zwei gleich große Gruppen, die Zahl muss gerade sein.</source>
+        <translation>Odd number: formations are judged by two groups of equal size, so the number must be even.</translation>
     </message>
 </context>
 <context>

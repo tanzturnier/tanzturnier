@@ -497,6 +497,196 @@ private slots:
         QVERIFY(entferneWertungsrichter(v, 2));
     }
 
+    // Turnier nach mitgelieferter Fassung mit `n` Wertungsrichtern, sonst vollständig.
+    static Veranstaltung mitGericht(const std::string &fassung, const std::string &art, const std::string &form, int n)
+    {
+        Veranstaltung v = veranstaltung(8);
+        v.regelwerk.tso = fassung;
+        for (int i = 5; i < 14; ++i) {
+            Wertungsrichter w = v.wertungsrichter[0];
+            w.id = i + 1;
+            w.kennung = wrKennung(i);
+            w.name = "WR " + w.kennung;
+            w.verein.name = "Verein " + std::to_string(i + 1);
+            v.wertungsrichter.push_back(w);
+        }
+        Turnier &t = v.turniere[0];
+        t.wettbewerbsart = art;
+        t.turnierform = form;
+        t.wertungsrichterIds.clear();
+        for (int i = 1; i <= n; ++i)
+            t.wertungsrichterIds.push_back(i);
+        return v;
+    }
+    static Ablaufkontext kontextVon(const Veranstaltung &v)
+    {
+        const Turnier &t = v.turniere[0];
+        Ablaufkontext k;
+        k.wettbewerbsart = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
+        k.sollWertungsrichter = k.wettbewerbsart ? k.wettbewerbsart->sollWertungsrichter(t.turnierform) : 0;
+        return k;
+    }
+    static std::string gesperrt(const Veranstaltung &v) { return weiterGesperrt(v, v.turniere[0], kontextVon(v)); }
+    static std::string hinweise(const Veranstaltung &v)
+    {
+        std::string s;
+        for (const Starthinweis &h : starthinweise(v, v.turniere[0], kontextVon(v)))
+            if (h.thema == Startthema::Wertungsgericht)
+                s += (h.schwere == Pruefhinweis::Schwere::Fehler ? "F " : "H ") + h.text + "\n";
+        return s;
+    }
+
+    void wertungsrichterzahlOhneGenehmigung_data()
+    {
+        QTest::addColumn<QString>("fassung");
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<int>("anzahl");
+        QTest::addColumn<bool>("frei");
+        const auto z = [](const char *fassung, const char *art, const char *form, int n, bool frei) {
+            QTest::addRow("%s %s %s %d", fassung, art, form, n) << fassung << art << form << n << frei;
+        };
+        for (const char *f : {"2026", "2027"}) {
+            for (const char *form : {"DM", "DC"}) {
+                z(f, "Einzel", form, 9, true);
+                z(f, "Einzel", form, 8, false);
+                z(f, "Einzel", form, 7, false);
+                z(f, "Einzel", form, 5, false);
+                z(f, "Einzel", form, 11, true); // D 8.1.7: mehr ist nur ein Hinweis
+            }
+            z(f, "Einzel", "RLT", 7, true);
+            z(f, "Einzel", "RLT", 5, false);
+            z(f, "Einzel", "RLT", 9, true);
+            z(f, "Einzel", "LM", 5, true);
+        }
+        z("2027", "SoloStdLat", "DM", 7, true);
+        z("2027", "SoloStdLat", "DM", 5, false);
+    }
+    // TSO D 8.1.1, 8.1.2: Von dieser Zahl befreit keine Genehmigung (D 8.1.8 nennt nur 8.1.3 bis 8.1.5).
+    void wertungsrichterzahlOhneGenehmigung()
+    {
+        QFETCH(QString, fassung);
+        QFETCH(QString, art);
+        QFETCH(QString, form);
+        QFETCH(int, anzahl);
+        QFETCH(bool, frei);
+        Veranstaltung v = mitGericht(fassung.toStdString(), art.toStdString(), form.toStdString(), anzahl);
+        QVERIFY(kontextVon(v).wettbewerbsart && kontextVon(v).wettbewerbsart->turnierform(form.toStdString()));
+        const std::string s = gesperrt(v), h = hinweise(v);
+        QVERIFY2(s.empty() == frei, s.c_str());
+        QVERIFY2(h.find("D 8.1.8") == std::string::npos, h.c_str());
+        if (frei)
+            return;
+        QVERIFY2(h.empty(), h.c_str()); // steht schon in der Sperre
+        // Eine eingetragene Genehmigung ändert daran nichts.
+        bestaetigeGenehmigungWrZahl(v.turniere[0], "2027-01-10T09:00:00", "LTV-Sportwart, 09.01.2027", fassung.toStdString());
+        QVERIFY(!gesperrt(v).empty());
+    }
+
+    // TSO D 8.1.9 (docs/wettbewerbsarten/formation.md): gerade Zahl, eine andere gerade nur mit Genehmigung.
+    void wertungsrichterzahlFormation_data()
+    {
+        QTest::addColumn<QString>("fassung");
+        QTest::addColumn<QString>("art");
+        for (const auto &[f, a] : {std::pair{"2026", "Formation"}, std::pair{"2027", "Formation"}, std::pair{"2027", "Solo-Formation"}})
+            QTest::addRow("%s %s", f, a) << f << a;
+    }
+    void wertungsrichterzahlFormation()
+    {
+        QFETCH(QString, fassung);
+        QFETCH(QString, art);
+        const std::string f = fassung.toStdString(), a = art.toStdString();
+        QCOMPARE(gesperrt(mitGericht(f, a, "LT", 6)), std::string());
+        for (const auto &[form, n] : {std::pair{"LT", 5}, std::pair{"LT", 7}, std::pair{"LT1", 7}, std::pair{"DM", 9}, std::pair{"DM", 11}}) {
+            Veranstaltung v = mitGericht(f, a, form, n);
+            QVERIFY2(!gesperrt(v).empty(), form);
+            QVERIFY2(gesperrt(v).find("D 8.1.8") == std::string::npos, gesperrt(v).c_str());
+            QVERIFY2(hinweise(v).empty(), hinweise(v).c_str());
+            bestaetigeGenehmigungWrZahl(v.turniere[0], "2027-01-10T09:00:00", "LTV-Sportwart, 09.01.2027", f);
+            QVERIFY2(!gesperrt(v).empty(), form);
+        }
+        for (const auto &[form, n] : {std::pair{"LT", 4}, std::pair{"LT", 8}, std::pair{"DM", 8}, std::pair{"LT1", 6}}) {
+            Veranstaltung v = mitGericht(f, a, form, n);
+            QVERIFY2(gesperrt(v).find("D 8.1.9") != std::string::npos, gesperrt(v).c_str());
+            QVERIFY2(hinweise(v).empty(), hinweise(v).c_str());
+            Turnier &t = v.turniere[0];
+            bestaetigeGenehmigungWrZahl(t, "2027-01-10T09:00:00", "LTV-Sportwart, 09.01.2027", f);
+            QCOMPARE(gesperrt(v), std::string());
+            QVERIFY(t.ablauf.vermerke.back().text.find("D 8.1.9") != std::string::npos);
+        }
+        // Die Genehmigung gilt nur für die Zahl, für die sie erteilt ist.
+        Veranstaltung v = mitGericht(f, a, "LT1", 6);
+        bestaetigeGenehmigungWrZahl(v.turniere[0], "2027-01-10T09:00:00", "LTV-Sportwart, 09.01.2027", f);
+        v.turniere[0].wertungsrichterIds.resize(4);
+        QVERIFY(!gesperrt(v).empty());
+        // Jazz/Modern/Contemporary ist ungerade geregelt.
+        if (f == "2027") {
+            QCOMPARE(gesperrt(mitGericht(f, "FormationJMC", "LT", 5)), std::string());
+            QVERIFY(gesperrt(mitGericht(f, "FormationJMC", "LT", 3)).find("D 8.1.8") != std::string::npos);
+        }
+    }
+
+    // Ein Turnier, das vor der Korrektur begann oder genehmigt war, bleibt nicht hängen.
+    void wertungsrichterzahlImBestand()
+    {
+        for (const auto &[art, form, n] : {std::tuple{"Einzel", "DM", 7}, std::tuple{"Formation", "LT", 5}}) {
+            Veranstaltung v = mitGericht("2027", art, form, n);
+            Turnier &t = v.turniere[0];
+            QVERIFY(!gesperrt(v).empty());
+            // Läuft schon: zurück bis zur Prüfung und wieder vor, mit rotem Hinweis statt Sperre.
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            t.runden.emplace_back();
+            QCOMPARE(gesperrt(v), std::string());
+            QVERIFY2(hinweise(v).find("F Wertungsgericht: ") == 0, hinweise(v).c_str());
+            QCOMPARE(startwarnungen(v, t, kontextVon(v)).front().schwere, Pruefhinweis::Schwere::Fehler);
+            // Ein Ersatz ändert die Zahl nicht und fragt deshalb nicht danach; am Ende hält sie nicht auf.
+            QVERIFY(verstoesseNachErsatz(v, t, kontextVon(v), 1, 14).empty());
+            QVERIFY(abschlusslageImTurnier(v, t, {}).wertungsgerichtFehler.empty());
+        }
+        // Formation: Genehmigung für fünf, gespeichert vor der Korrektur (ohne Zahl).
+        Veranstaltung v = mitGericht("2027", "Formation", "LT", 5);
+        Turnier &t = v.turniere[0];
+        t.ablauf.abweichungGenehmigt = true;
+        t.ablauf.genehmigungDurch = "LTV-Sportwart, 09.01.2027";
+        QCOMPARE(gesperrt(v), std::string());
+        QVERIFY2(hinweise(v).find("F Wertungsgericht: ") == 0, hinweise(v).c_str());
+        t.wertungsrichterIds.resize(4); // galt nie für eine gerade Zahl
+        QVERIFY(!gesperrt(v).empty());
+        // Offenes Turnier: die alte Genehmigung für drei gilt weiter.
+        v = mitGericht("2027", "Einzel", "OT", 3);
+        v.turniere[0].ablauf = t.ablauf;
+        QCOMPARE(gesperrt(v), std::string());
+        // DM: Eine Genehmigung war dort nie vorgesehen; ein eingetragener Vermerk befreit nicht.
+        v = mitGericht("2027", "Einzel", "DM", 7);
+        v.turniere[0].ablauf = t.ablauf;
+        QVERIFY(!gesperrt(v).empty());
+    }
+
+    // WDSF: TSO D 11.10 gilt nicht; es bleibt ein Hinweis auf die Befangenheit (Rules C.4.5).
+    void wertungsrichterTanztBeiWdsf()
+    {
+        Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
+        v.regelwerk.wdsf = "2027";
+        v.starter[0].partner = {"WR", "A", "", ""};
+        Turnier &t = v.turniere[0];
+        QVERIFY(hinweise(v).find("F Wertungsgericht: Wertungsrichter A tanzt") == 0);
+        t.zulassung = "WDSF";
+        t.turnierform = "WDSF Open";
+        const std::string h = hinweise(v);
+        QVERIFY2(h.find("TSO") == std::string::npos && h.find("H Wertungsrichter A tanzt") == 0, h.c_str());
+        QVERIFY2(h.find("C.4.5") != std::string::npos, h.c_str());
+        QVERIFY(abschlusslageImTurnier(v, t, {}).wertungsgerichtFehler.empty());
+        // Wertet dieselbe Person am selben Tag ein DTV-Turnier, gilt D 11.10 dort weiter.
+        Turnier dtv = t;
+        dtv.id = 2;
+        dtv.zulassung.clear();
+        dtv.turnierform = "OT";
+        dtv.meldungen.clear();
+        v.turniere.push_back(dtv);
+        const auto l = pruefeWertungsgericht(wertungsgerichtslage(v, v.turniere[1], 5));
+        QVERIFY(l.size() == 1 && l[0].schwere == Pruefhinweis::Schwere::Fehler && l[0].text.find("D 11.10") != std::string::npos);
+    }
+
     // Verstöße des Wertungsgerichts im Klartext: vor dem Einsetzen und am Turnierende.
     void verstossImWertungsgerichtImKlartext()
     {

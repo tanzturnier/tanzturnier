@@ -715,11 +715,12 @@ QWidget *AblaufSeite::bauePruefung()
     connect(m_onlineVorher, &QPushButton::clicked, this, [this] { aufstellungen(true); });
     knoepfe->addWidget(m_onlineVorher);
     knoepfe->addStretch();
-    // F1 (TSO D 8.1.8): Prüfpunkt Genehmigung bei zu wenigen Wertungsrichtern.
+    // F1 (TSO D 8.1.8, 8.1.9): Prüfpunkt Genehmigung bei anderer Zahl der Wertungsrichter als vorgesehen.
     m_genehmigungBox = new QGroupBox(tr("Genehmigung der Wertungsrichterzahl"), w);
     auto *gl = new QFormLayout(m_genehmigungBox);
     m_genehmigungText = new QLabel(m_genehmigungBox);
     m_genehmigungText->setWordWrap(true);
+    m_genehmigungBox->setObjectName(QStringLiteral("genehmigungWrZahl"));
     m_genehmigungDurch = new QLineEdit(m_genehmigungBox);
     m_genehmigungDurch->setPlaceholderText(tr("z. B. LTV-Sportwart Name, 12.01.2027"));
     m_genehmigungKnopf = knopf(tr("Genehmigung liegt vor"), m_genehmigungBox);
@@ -2351,12 +2352,12 @@ void AblaufSeite::aktualisiereStatus()
     default: m_weiter->setText(weiterText(t->ablauf.schritt, startfehler || summenFalsch)); break;
     }
 
-    // Reparaturaktion beim Blocker: Wertungsrichter fehlen oder ihre Zahl braucht eine Genehmigung.
+    // Reparaturaktion beim Blocker: Wertungsrichter fehlen, ihre Zahl ist unzulässig oder braucht eine Genehmigung.
     bool wrFehlt = false;
     if (t->ablauf.schritt == Ablaufschritt::Pruefung && hindernis.art == Hindernisart::Blockiert) {
-        const bool genehmigung = wertungsrichterzahlImTurnier(*m_k.v, *t, k).status == WrZahl::GenehmigungNoetig
-                                 && !genehmigungWrZahlBestaetigt(*t);
-        wrFehlt = t->wertungsrichterIds.size() < 3 || genehmigung;
+        const WrZahl zahl = wertungsrichterzahlImTurnier(*m_k.v, *t, k).status;
+        wrFehlt = t->wertungsrichterIds.size() < 3 || (zahl == WrZahl::GenehmigungNoetig && !genehmigungWrZahlBestaetigt(*t))
+                  || (zahl == WrZahl::Unzulaessig && !unzulaessigeWrZahlGeduldet(*t));
     }
     m_wrZuteilen->setVisible(wrFehlt && m_k.wertungsrichterZuteilen);
     zeigeStartwarnungen(warnungen);
@@ -6718,7 +6719,7 @@ void AblaufSeite::fuelleEnde()
         m_genehmigt->setText(durch.isEmpty() ? tr("Abweichende Zahl der Wertungsrichter genehmigt")
                                              : tr("Abweichende Zahl der Wertungsrichter genehmigt (%1)").arg(durch));
         m_genehmigt->setToolTip(tr("Aus der Prüfung vor dem Start übernommen (%1).")
-                                    .arg(qs(tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::GenehmigungWrZahl))));
+                                    .arg(qs(genehmigungsFundstelle(*t, regelnDesTurniers(*m_k.v, *t)))));
     }
     m_esvDatei->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("ESV-Ausfallmeldung speichern …")
                                                                         : tr("ESV-Ergebnisdatei speichern …"));

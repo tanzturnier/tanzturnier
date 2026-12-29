@@ -352,12 +352,11 @@ private:
             else if (x.urteil == Kombinationsurteil::Unzulaessig)
                 verboten.insert(x.zeile + ".");
         }
-        // Unter der Mindestzahl der Turnierform, von der keine Genehmigung befreit (TSO D 8.1.1, 8.1.2;
-        // WDSF Competition Rules C.3): Die Zahl steht in der Regeldatei.
+        // WDSF: unter der Mindestzahl der Turnierform (Competition Rules C.3, Zahl aus der Regeldatei).
+        // Für die TSO sagt es starthindernisse.
         const Turnierform *form = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr;
         const bool wdsf = verbandDesTurniers(t) == Verband::WDSF;
-        const bool unterMindestzahl = form && !zuWenige && static_cast<int>(t.wertungsrichterIds.size()) < form->wertungsrichterMin
-                                      && (wdsf || (!form->wertungsrichterZulaessig.empty() && !form->wertungsrichterGenehmigungMoeglich));
+        const bool unterMindestzahl = wdsf && form && !zuWenige && static_cast<int>(t.wertungsrichterIds.size()) < form->wertungsrichterMin;
         if (unterMindestzahl)
             dazu(t.id, Bereich::Gericht, Schwere::Fehler, Stelle::Wertungsrichter,
                  satz("Nur %1 Wertungsrichter; das Regelwerk verlangt für „%2“ mindestens %3.", t.wertungsrichterIds.size(), form->name, form->wertungsrichterMin));
