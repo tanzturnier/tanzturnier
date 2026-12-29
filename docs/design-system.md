@@ -191,6 +191,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Identität links: Startnummer, Paar, Verein.
 - Entscheidung rechts: Status, Ergebnis, nächste Aktion.
 - Kürzel mit Tooltip oder Legende.
+- Keine Spalte schmaler als ihr Inhalt (sehr lange Texte: 40 Zeichen). Reicht der Platz nicht, rollt die Tabelle waagerecht. Das regelt `src/app/spaltenbreiten.h` für alle `QTableWidget`, auch für Spalten mit `QHeaderView::Stretch`; ausgenommen sind die Erfassungstabellen für Wertungen. Eine Spalte, die mit Absicht gekürzt wird, braucht eine Sprechblase und die Eigenschaft `kRestKuerzen`.
 - Tabellenzeilen mindestens 32 px hoch.
 - Status nie nur über Hintergrundfarbe markieren.
 
