@@ -329,6 +329,7 @@ private:
     QTimeEdit *m_uhrzeit;
     QComboBox *m_flaeche;
     QLineEdit *m_erwartet; // Turnier::erwartetePaare
+    QLineEdit *m_berechtigt; // Turnier::meisterschaftsplaetze, nur bei Qualifikationsturnieren wählbar
     QComboBox *m_wettbewerbsart, *m_turnierform, *m_startgruppe, *m_startklasse, *m_turnierart;
     QLabel *m_taenzeHinweis;
     QListWidget *m_taenze;

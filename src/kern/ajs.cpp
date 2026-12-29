@@ -720,6 +720,7 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler, bool zugela
             r.taenze.clear();
         r.auslosung = {};
     }
+    r.duell = false; // nur mit absoluter Wertung
     r.verfahren = Wertungsverfahren::Kreuze;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)
     r.ajs = AjsRunde{};

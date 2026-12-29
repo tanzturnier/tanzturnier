@@ -779,9 +779,10 @@ private slots:
         QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
         QVERIFY(stelleRundeAufAjsUm(t, 0, wdsf(), &f) || istAjsRunde(t.runden[0]));
         const auto folgen = solofolgenDerOrte(t, wdsf());
-        QCOMPARE(folgen.size(), std::size_t(4));
+        QCOMPARE(folgen.size(), std::size_t(5));
         QCOMPARE(solofolgeFuerOrt(folgen, "Stuttgart"), 2);
         QCOMPARE(solofolgeFuerOrt(folgen, "Rome"), 3);
+        QCOMPARE(solofolgeFuerOrt(folgen, "Shanghai"), 4);
         QCOMPARE(solofolgeFuerOrt(folgen, "Romanshorn"), -1);
         QCOMPARE(solofolgeFuerOrt(folgen, ""), -1);
         QVERIFY2(setzeSolofolge(t, 0, folgen[2], wdsf(), &f), f.c_str());
@@ -792,6 +793,96 @@ private slots:
                 solo.push_back(i);
         QCOMPARE(solo, (std::vector<int>{1, 3}));
         QVERIFY(solofolgenDerOrte(turnier("Einzel", 6, 10, "WDSF WM"), wdsf()).empty());
+    }
+
+    // Letzte Station der Grand Slams (Schanghai): je Tanz drei Heats zu zwei Paaren, jeder einmal gegen jeden.
+    void duellfinale()
+    {
+        std::string f;
+        Turnier t = turnier("Einzel", 6, 11, "WDSF Grand Slam");
+        QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
+        QVERIFY(istAjsRunde(t.runden[0]) && t.runden[0].ajs.regeln.fassung == "24" && hatSolotaenze(t, t.runden[0]) && !istDuellfinale(t.runden[0]));
+        const auto folgen = solofolgenDerOrte(t, wdsf());
+        const Solofolge duell = folgen[static_cast<std::size_t>(solofolgeFuerOrt(folgen, "Schanghai"))];
+        loseSolofolgen(t, t.runden[0], 1, "");
+        QVERIFY2(setzeSolofolge(t, 0, duell, wdsf(), &f), f.c_str());
+        Runde &r = t.runden[0];
+        QVERIFY(istDuellfinale(r) && !hatSolotaenze(t, r) && !hatAuslosung(r));
+        QCOMPARE(effektiveTaenze(t, r), t.taenze);
+        for (int d = 0; d < 5; ++d) // wie veröffentlicht: zwei Werte je Wertungsrichter
+            QCOMPARE(ajsSpalten(r.ajs, d).size(), std::size_t(2));
+
+        std::set<Auslosung> verschieden;
+        for (std::uint64_t w = 1; w <= 50; ++w) {
+            loseDuelle(t, r, w, "2027-12-11T20:00:00");
+            QVERIFY(duelleGelost(t, r) && r.auslosung.jeTanz);
+            std::set<std::pair<int, int>> paare;
+            for (const auto &tanz : r.auslosung.gruppen) {
+                QCOMPARE(tanz.size(), std::size_t(3));
+                for (const auto &heat : tanz) {
+                    QCOMPARE(heat.size(), std::size_t(2));
+                    paare.insert({heat[0], heat[1]});
+                }
+            }
+            QCOMPARE(paare.size(), std::size_t(15));
+            verschieden.insert(r.auslosung.gruppen);
+        }
+        QVERIFY(verschieden.size() > 45);
+        const Auslosung los = r.auslosung.gruppen;
+        loseDuelle(t, r, 50, "");
+        QCOMPARE(r.auslosung.gruppen, los); // gleicher Startwert, gleiches Los
+
+        Veranstaltung v, w;
+        v.turniere.push_back(t);
+        QVERIFY(ausJson(nachJson(v), w) && istDuellfinale(w.turniere[0].runden[0]));
+        QCOMPARE(w.turniere[0].runden[0].auslosung.gruppen, los);
+
+        // Von Hand: doppelte Begegnung und drei Paare fallen auf.
+        Auslosung falsch = los;
+        falsch[1] = falsch[0];
+        QVERIFY(!duellHindernis(falsch).empty() && duellHindernis(los).empty());
+        QVERIFY(!duellHindernis({{{1, 2, 3}, {4, 5, 6}}}).empty());
+        r.auslosung.gruppen = falsch;
+        QVERIFY(!duelleGelost(t, r));
+        r.auslosung.gruppen = los;
+
+        // Wandert ein Tanz, wandern seine Duelle mit.
+        L andere = t.taenze;
+        std::swap(andere[0], andere[4]);
+        QCOMPARE(setzeTanzfolge(t, 0, andere), std::string());
+        QVERIFY(duelleGelost(t, t.runden[0]) && t.runden[0].auslosung.gruppen[4] == los[0]);
+
+        // Zieht ein Paar vor dem Finale zurück, tanzt sein Gegner allein; auch nach neuem Losen.
+        Turnier rueck = t;
+        rueck.runden[0].ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten});
+        passeRundenauslosungAn(rueck, rueck.runden[0], antretendePaare(rueck.runden[0]));
+        QVERIFY(duelleGelost(rueck, rueck.runden[0]));
+        loseDuelle(rueck, rueck.runden[0], 9, "");
+        QVERIFY(duelleGelost(rueck, rueck.runden[0]));
+        for (const auto &tanz : rueck.runden[0].auslosung.gruppen)
+            QCOMPARE(std::count_if(tanz.begin(), tanz.end(), [](const auto &h) { return h.size() == 1; }), 1);
+
+        // Andere Fassung: bleibt ein Duell. Solotänze oder Skating: keines mehr.
+        Turnier alt = t;
+        QVERIFY2(stelleRundeAufAjsUm(alt, 0, wdsf(), &f, "3.0"), f.c_str());
+        QVERIFY(istDuellfinale(alt.runden[0]) && !hatSolotaenze(alt, alt.runden[0]) && !hatAuslosung(alt.runden[0]));
+        Turnier solo = t;
+        QVERIFY2(setzeSolofolge(solo, 0, folgen[0], wdsf(), &f), f.c_str());
+        QVERIFY(!istDuellfinale(solo.runden[0]) && hatSolotaenze(solo, solo.runden[0]) && !hatAuslosung(solo.runden[0]));
+        Turnier skating = t;
+        QVERIFY2(stelleRundeAufKreuzeUm(skating, 0, &f), f.c_str());
+        QVERIFY(!skating.runden[0].duell);
+        QVERIFY(!setzeSolofolge(skating, 0, duell, wdsf(), &f) && !f.empty() && !skating.runden[0].duell);
+
+        // Nur mit sechs Paaren und bevor etwas erfasst ist.
+        Turnier fuenf = turnier("Einzel", 5, 11, "WDSF Grand Slam");
+        QVERIFY2(legeErsteRundeAn(fuenf, true, wdsf(), &f), f.c_str());
+        QVERIFY(!setzeSolofolge(fuenf, 0, duell, wdsf(), &f) && f.find("sechs") != std::string::npos);
+        Turnier erfasst = turnier("Einzel", 6, 11, "WDSF Grand Slam");
+        QVERIFY(legeErsteRundeAn(erfasst, true, wdsf(), &f));
+        QVERIFY(setzeSolotaenze(erfasst, 0, {}, wdsf(), &f)); // auch ohne einen Solotanz
+        setzeAjsWertung(erfasst.runden[0].ajs, 0, 1, 1, 800, -1);
+        QVERIFY(!setzeSolofolge(erfasst, 0, duell, wdsf(), &f) && !istDuellfinale(erfasst.runden[0]));
     }
 };
 

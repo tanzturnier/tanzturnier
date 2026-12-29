@@ -1187,6 +1187,104 @@ private slots:
         QCOMPARE(erzeuge(w, a).zettelJeBlatt, 5);
     }
 
+    // Stichrunde einer Formation: derselbe Zettel mit den Gebieten der neu gelosten Gruppen (G I 18.1);
+    // JMC-Platzierungsrunde (I 21.3): eigener Name, Ergebnis bis dahin offen.
+    void stichrundenzettelGruppenUndQualifikation()
+    {
+        const auto hinweise = [](const Dokument &x) {
+            QString l;
+            for (const Abschnitt &ab : x.abschnitte)
+                l += ab.hinweise.join(u' ') + u' ';
+            return l;
+        };
+        Veranstaltung v = beispiel();
+        v.turniere.resize(1);
+        Turnier &t = v.turniere[0];
+        t = {};
+        t.id = 1;
+        t.wettbewerbsart = "Formation";
+        t.turnierform = "AT";
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "Regionalliga";
+        t.turnierart = "Latein";
+        t.taenze = {"Vortrag"};
+        v.wertungsrichter.clear();
+        for (int i = 1; i <= 6; ++i) {
+            Wertungsrichter w;
+            w.id = i;
+            w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            w.name = "Richterin " + w.kennung + ". Erfunden";
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(i);
+        }
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.startnummern = {4, 2};
+        s.platzVon = 2;
+        s.platzBis = 3;
+        s.wrGruppen = {{"untere", {"TQ", "MM"}, {2, 3, 6}}, {"obere", {"TS", "CP"}, {1, 4, 5}}};
+        s.gleichstandGruppe = "untere";
+        t.stichrunden = {s};
+        Dokument d = erzeuge(v, {Liste::StichrundenZettel, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QStringList wer;
+        for (const WrZettel &z : d.zettel) {
+            wer << z.kuerzel + u' ' + z.standort + u' ' + z.gebiete.value(0).first + u' ' + z.gebiete.value(1).first;
+            QCOMPARE(z.nummern, (QStringList{"2", "4"}));
+        }
+        QCOMPARE(wer, (QStringList{"B UNTEN TQ MM", "C UNTEN TQ MM", "F UNTEN TQ MM", "A OBEN TS CP", "D OBEN TS CP", "E OBEN TS CP"}));
+        Druckstatistik st;
+        const QString ordner = qEnvironmentVariableIsSet("TZ_DRUCK_BEISPIEL") ? qEnvironmentVariable("TZ_DRUCK_BEISPIEL") : dir.path();
+        QPdfWriter pdf(QDir(ordner).filePath(QStringLiteral("stichrunde-formation.pdf")));
+        pdf.setResolution(300);
+        QCOMPARE(drucke(d, pdf, &st), 6);
+        QCOMPARE(st.gekuerzteZahlen, 0);
+
+        // JMC-Regionalmeisterschaft: sieben Plätze berechtigen, Nr. 7 und 8 sind in der Zwischenrunde ausgeschieden.
+        t = {};
+        t.id = 1;
+        t.wettbewerbsart = "FormationJMC";
+        t.turnierform = "RM";
+        t.startgruppe = "Jugend";
+        t.turnierart = "JMC";
+        t.taenze = {"Vortrag"};
+        t.meisterschaftsplaetze = 7;
+        t.wertungsrichterIds = {1, 2, 3, 4, 5};
+        for (int nr = 1; nr <= 12; ++nr)
+            meldePaar(v, t, nr, "", "", "", "", "Beispielclub " + std::to_string(nr), "Bayern", Anwesenheit::Anwesend);
+        const Regelwerk &rw = tso("2027");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        const auto kreuze = [&t](std::size_t ri, const std::vector<int> &summen) {
+            for (std::size_t i = 0; i < summen.size(); ++i)
+                for (std::size_t w = 0; w < 5; ++w)
+                    t.runden[ri].wertungen[0][i][w] = static_cast<int>(w) < summen[i] ? 1 : 0;
+        };
+        kreuze(0, {5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0});
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 8, Rundenart::Zwischenrunde, rw, &f), f.c_str());
+        kreuze(1, {5, 5, 5, 5, 5, 5, 2, 1});
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 6, Rundenart::Endrunde, rw, &f), f.c_str());
+        for (std::size_t i = 0; i < 6; ++i)
+            t.runden[2].wertungen[0][i].assign(5, static_cast<int>(i) + 1);
+        const Stichrundenanlass a = stichrundeZurMeisterschaft(t, rw);
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QVERIFY2(legeStichrundeAn(t, a, "2027-03-06T21:00:00", "TL", rw, &f), f.c_str());
+        d = erzeuge(v, {Liste::StichrundenZettel, 0, 0});
+        QVERIFY(d.runde.contains(QStringLiteral("Platzierungsrunde zur Qualifikation")));
+        QCOMPARE(d.zettel.size(), 5);
+        d = erzeuge(v, {Liste::Ergebnisliste, 0});
+        QVERIFY2(hinweise(d).contains(QStringLiteral("Plätze ab 7 stehen noch nicht fest")), qPrintable(hinweise(d)));
+        t.stichrunden[0].wertungen = {{{2, 2, 2, 2, 2}, {1, 1, 1, 1, 1}}};
+        d = erzeuge(v, {Liste::Stichrundenwertung, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY2(hinweise(d).contains(QStringLiteral("Qualifiziert: Nr. 8")), qPrintable(hinweise(d)));
+        QVERIFY(!hinweise(d).contains(QStringLiteral("F I")));
+        Druckauftrag en{Liste::Stichrundenwertung, 0, 0};
+        en.sprache = DruckSprache::Englisch;
+        d = erzeuge(v, en);
+        QVERIFY2(hinweise(d).contains(QStringLiteral("Qualified: No. 8")), qPrintable(hinweise(d)));
+    }
+
     // Formation (RJS, TSO G I 17.5): Zettel nach dem DTV-Formular, erst UNTEN (TQ, MM), dann OBEN (TS, CP).
     void wrZettelFormation()
     {

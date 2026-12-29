@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cstdlib>
 #include <set>
 
 namespace tz {
@@ -237,6 +238,16 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &re
             r.push_back(satz("%1: %2 aufgestellt, höchstens %3 erlaubt", SATZTEXT("Aktive"), n, a->teilnehmer.startendMax * je));
         if (paare && n % 2)
             r.push_back(satz("%1 Aktive ergeben keine ganzen Paare", n));
+    }
+    // Gemeldet wird nur die Zahl der Damen und Herren, nicht wer mit wem tanzt: Mindestens die halbe
+    // Differenz sind gleichgeschlechtliche Paare (G I 2.1).
+    if (const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart); a && unbekannt == 0 && herren + damen > 0) {
+        const Paarzusammensetzung &g = a->teilnehmer.gleichgeschlechtlich;
+        const int paare = (herren + damen) / 2, gleich = std::abs(herren - damen) / 2;
+        if (g.hoechstanteilProzent >= 0 && std::find(g.startklassen.begin(), g.startklassen.end(), t.startklasse) != g.startklassen.end()
+            && 100 * gleich > g.hoechstanteilProzent * paare)
+            r.push_back(satz("%1 Damen und %2 Herren: Mindestens %3 von %4 Paaren sind gleichgeschlechtlich, höchstens %5 % erlaubt (%6)", damen,
+                             herren, gleich, paare, g.hoechstanteilProzent, g.fundstelle));
     }
     if (s.aufstellungAusland >= 0 && ausland > s.aufstellungAusland)
         r.push_back(satz("%1 ausländische Aktive aufgestellt, höchstens %2 erlaubt", ausland, s.aufstellungAusland));

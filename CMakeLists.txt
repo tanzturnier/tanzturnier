@@ -62,6 +62,16 @@ if(NOT TARGET Qt6::GuiPrivate)
     message(FATAL_ERROR "Private Header von Qt Gui fehlen (Debian/Ubuntu: qt6-base-private-dev), siehe docs/bauen.md")
 endif()
 
+# Hintergrundvideo der Einblendungen (ADR-39). Zum Entwickeln entbehrlich, in Paketen Pflicht.
+if(TANZTURNIER_PAKET)
+    find_package(Qt6Multimedia ${Qt6_VERSION} REQUIRED)
+else()
+    find_package(Qt6Multimedia ${Qt6_VERSION} QUIET)
+    if(NOT Qt6Multimedia_FOUND)
+        message(STATUS "Qt Multimedia fehlt: Die Videoausgabe spielt kein Hintergrundvideo ab (docs/bauen.md)")
+    endif()
+endif()
+
 # Schichten, von innen nach außen. Abhängigkeiten zeigen nur nach innen:
 #   kern    – Fachlogik, reines C++ ohne Qt
 #   daten   – Speichern/Laden des eigenen Formats (Qt Core)

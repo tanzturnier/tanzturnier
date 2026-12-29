@@ -55,6 +55,8 @@ public:
     virtual void schliesse() {}
     // Auskunft für das Steuerfenster, z. B. „2 Empfänger“ oder „Haustakt gekoppelt“.
     virtual QString stand() const { return {}; }
+    // Kommt der Weg mit einem vollflächigen Video mit? Sonst bleibt darauf das Hintergrundbild stehen.
+    virtual bool kannVideo() const { return true; }
     // Zeigt der Bildmischer dieses Signal gerade in der Sendung (Rotlicht)? -1 = unbekannt.
     virtual int aufSendung() const { return -1; }
 
@@ -161,7 +163,7 @@ std::unique_ptr<Videosenke> schirmSenke(QScreen *fill, QScreen *key);
 QImage keybild(const QImage &bild);
 
 // Prüft Bildgeber und, soweit vorhanden, NDI, OMT und DeckLink. Für `--video-signale`.
-// `nur`: "bild", "takt", "ndi", "omt", "browser" oder "sdi"; leer = alles.
+// `nur`: "bild", "takt", "video", "ndi", "omt", "browser" oder "sdi"; leer = alles.
 QStringList pruefeVideosignale(int *fehler, const QString &nur = {});
 
 } // namespace tz

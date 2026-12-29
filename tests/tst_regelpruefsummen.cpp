@@ -45,8 +45,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 0fe309c017d7cc3065e50fe2dfa2ee86b90abeac7deaac8ddbc854251cdeeb7c.
     // Revision 4 (2026-12-29): Formationen beginnen immer mit der Vorrunde, bei kleinen Feldern
     // nach Wahl der Turnierleitung; Einzel unverändert (tst_formation::beginn).
-    {"dtv-tso-2026.json", 4, "9f4f65584039ed23697c863d669277f015a0d463bc92f7844ae8b95a83cd2616",
-     "8c9c2b44c7a0b4900e3d10365d7a1a7524c95a22b0ce3f2653ee539322191c1a"},
+    // Revision 4: 9f4f65584039ed23697c863d669277f015a0d463bc92f7844ae8b95a83cd2616 /
+    // Rechengrundlage 8c9c2b44c7a0b4900e3d10365d7a1a7524c95a22b0ce3f2653ee539322191c1a.
+    // Revision 5 (2026-12-29): An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil
+    // (G I 15.3.1), vom Präsidium ausgeschriebene Turniere (D 8.3.1); Einzel unverändert (tst_formation).
+    {"dtv-tso-2026.json", 5, "d01c463619cf39c7701448bd5b6faa60c31922e73b230f749468015680548710",
+     "fb24c170e445a15684b82d3fc3fda5e660bc6df8befaebebb398864756e96725"},
     // Revision 2 (2026-12-21, Paket 1): regeln.equality (TSO 2027 Anhang 8, Pilot DVET) und
     // regeln.doppelstart (TSO F I 5.3, Anhang 6) und regeln.kombiniert (F I 6.1/6.2, 7.1.10) –
     // alles vor Auslieferung, daher eine Revision.
@@ -82,8 +86,27 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 9f88918cfb35370b66a4843dde106a5e91281e9ee5ae4491d6026ade97602d9d.
     // Revision 9 (2026-12-29): Formationen beginnen immer mit der Vorrunde, bei kleinen Feldern
     // nach Wahl der Turnierleitung; Einzel unverändert (tst_formation::beginn).
-    {"dtv-tso-2027.json", 9, "788c929209c84b19ff2230bd869d2f600b7ff09d18ded5c30a699ab91ada3c3d",
-     "bfabfb01c59f1b9f4bb772090f154d8420daa7615975d924c9875b0cec0c3d5e"},
+    // Revision 9: 788c929209c84b19ff2230bd869d2f600b7ff09d18ded5c30a699ab91ada3c3d /
+    // Rechengrundlage bfabfb01c59f1b9f4bb772090f154d8420daa7615975d924c9875b0cec0c3d5e.
+    // Revision 10 (2026-12-29): An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil
+    // (G I 15.3.1, G II 65.3.1), Platzierungsrunde zur Qualifikation JMC (I 21.3), vom Präsidium
+    // ausgeschriebene Turniere (D 8.3.1); Einzel unverändert (tst_formation, tst_jmc).
+    // Revision 10: 88aa25cd9891180adbe86546db78c168fcae93754d95ceba8feea4572e0b31a0 /
+    // Rechengrundlage 6f5c52722642898e2ea8c266de0596724046137a866ddc7a22baa2a621e662a5.
+    // Revision 11 (2026-12-29): Einzel nach F I 1.4, 1.7, 2.1 und 4.2 bis 4.14 (Startgruppen, Klassen je
+    // Turnierform, Einladung mit internationaler Beteiligung, Senioren Gold/Diamond Cup), Kombination
+    // höchstens vier Runden (6.5.1.2), Rundenfolge ab 97 Paaren nach Auskunft (tst_einzelzulassung).
+    // Revision 11: 6c613e5237407840968bfb473e24f9ca621798152abd8449cfb368de51ffc739 /
+    // Rechengrundlage 15a42ed4113d1dec93318792194bf68a51bf46f8743ff622236e8eca0d60b00c.
+    // Revision 12 (2026-12-29): Von 97 bis 143 Paaren wieder die gedruckte Kreuzvorgabe 60 (F I 6.5.4.6),
+    // ab 97 Paaren fünf Zwischenrunden zulässig (tst_einzelzulassung).
+    // Revision 12: 6c09df3102165ae33d67f7c4160b32ad6fa4c230f2f1a0786ce2561cc504a6b3 /
+    // Rechengrundlage 99582387530b2a9f4517042064342b5b48d29e35be1599144e793e43a39637d2.
+    // Revision 13 (2026-12-29): Formation und JMC: Relegation (I 21.3), Kombination (I 12, I 57), Starterzahlen
+    // (I 5, I 54.5.4), Vereinszugehörigkeit der Wertungsrichter (G I 11.13.2), andere Zahl bei der DM (G I 17.4),
+    // Platzziffern nur in der Liga (G I 20.1); Einzel unverändert (tst_gruppenregeln).
+    {"dtv-tso-2027.json", 13, "6606a2a7a730a8bf43075af34d349d91e17026b6636593ed01f8c96633bafe1a",
+     "172650295d3189c701cd3523ba6083b02b21a3aae3fa6d8f42663dc9d23d4808"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
@@ -127,8 +150,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 10 (2026-12-29): alle übrigen Wettbewerbsarten der WDSF, Altersgruppen und Turnierformen der
     // Paare, Heats, vier Tänze, Losart, Solotänze der Grand Slams, Sperre fremder Disziplinen
     // (docs/wdsf-wettbewerbsarten-pruefung-2027.md). Bisherige Abläufe rechnen gleich (tst_vergleichslauf).
-    {"wdsf-2027.json", 10, "24987f682dc617fefb7bbd89d22c00cf7f6b5f9293789db4ed02775b13566a40",
-     "f4fda92577842def1378f984c368963b6d7c15f52efe9408d62474a29e72be00"},
+    // Revision 10: 24987f682dc617fefb7bbd89d22c00cf7f6b5f9293789db4ed02775b13566a40 /
+    // Rechengrundlage f4fda92577842def1378f984c368963b6d7c15f52efe9408d62474a29e72be00.
+    // Revision 11 (2026-12-29): Duell-Finale für den Grand Slam in Schanghai, nur auf Wahl; alles andere
+    // unverändert (tst_ajs24::revision10ErgaenztNur, tst_wdsfarten::duellfinale).
+    {"wdsf-2027.json", 11, "60abfe77624141cc8d04782f87a584904026da7d0d8ec8cddff1c14bb06367fb",
+     "5ae0aa6b1aca90a7d49691959174e51903baaba26c173a17572cc294c74b974e"},
 };
 
 } // namespace

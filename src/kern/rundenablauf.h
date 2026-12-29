@@ -38,8 +38,14 @@ bool wdsfPlanIstVorschlag(const Turnier &t, int paare, const Regelwerk &regeln);
 // Vorgeschlagene Rundenfolge für `paare` Paare in der ersten Runde.
 // Leer bei weniger als 2 Paaren (6.5.1.1) und bei mehr als 192 Paaren
 // (die Kreuzvorgabetabelle 6.5.4.6 endet dort) oder ohne Rundentabelle im Regelwerk.
+// `turnierart`: Höchstzahl der Runden (6.5.1.2, Kombination vier); dann folgt auf
+// die Zwischenrunden der Tabelle gleich die Endrunde.
 std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook,
-                                                 const Regelwerk &regeln);
+                                                 const Regelwerk &regeln, const std::string &turnierart = {});
+// Größte Paarzahl, für die der Verband eine Kreuzvorgabe nennt (ohne Annahmen); 0 = keine Tabelle.
+int groessteTabellenzahl(const Regelwerk &regeln);
+// Wo die TSO für diese Paarzahl schweigt oder sich widerspricht (für die Prüfung vor dem Start).
+std::vector<std::string> rundenfolgeHinweise(const Turnier &t, int paare, const Regelwerk &regeln);
 bool istWdsfOpenPaarturnier(const Turnier &t); // Open/International Open, Standard oder Latein
 bool istTenDance(const Turnier &t);
 // Läuft das Turnier nach dem WDSF Competition Management (Rundentabelle,

@@ -133,6 +133,7 @@ void verbirg(Turnier &t, const Turnier &voll, const std::vector<int> &starter)
     t.ablauf.vorkommnisse.clear();
     t.ablauf.gerichtswechsel.clear();
     std::erase_if(t.ablauf.platzGeteilt, [&](int n) { return enthaelt(nummern, n); });
+    std::erase_if(t.relegation, [&](int n) { return enthaelt(nummern, n); });
 }
 
 } // namespace

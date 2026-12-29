@@ -14,7 +14,7 @@ Die Grafiken und die Zeichen darin gehören den Verbänden und stehen nicht unte
 
 ## Ändern
 
-`vorlage.json` und Bilder nicht von Hand ändern, `erzeugen.py ORDNER` schreibt beides neu. ORDNER enthält die Originale der Verbände in Unterordnern mit den Namen aus der Tabelle; das Skript braucht Pillow und numpy. Es macht fast Durchsichtiges (Alpha bis 2 von 255) ganz durchsichtig und schneidet den leeren Rand ab. In den Originalen der WDSF hat sonst jeder Bildpunkt des ganzen Bildes einen Wert.
+`vorlage.json` und Bilder nicht von Hand ändern, `erzeugen.py ORDNER` schreibt beides neu. ORDNER enthält die Originale der Verbände in Unterordnern mit den Namen aus der Tabelle; das Skript braucht Pillow und numpy. Ohne ORDNER bleiben die Bilder, wie sie sind, und nur die Layouts entstehen neu; das reicht, wenn Texte und Lagen sich ändern. Mit ORDNER macht es fast Durchsichtiges (Alpha bis 2 von 255) ganz durchsichtig und schneidet den leeren Rand ab. In den Originalen der WDSF hat sonst jeder Bildpunkt des ganzen Bildes einen Wert.
 
 Neben Kennung und Datei steht je Bild sein Originalname und die Lage des Ausschnitts im Original. Damit lässt sich ein neuer Satz mit denselben Dateinamen im Vorlageneditor über „Grafiken aus Ordner …“ einlesen.
 

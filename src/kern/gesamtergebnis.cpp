@@ -320,18 +320,11 @@ Stichrundenbedarf pruefeStichrunde(const Gesamtergebnis &ergebnis, int m)
     return b;
 }
 
-Stichrundenergebnis werteStichrunde(const std::vector<TanzWertungen> &wertungen,
-                                    const std::vector<int> &startnummern, int freiePlaetze,
-                                    int turniertaenze, const Regelwerk &regeln)
+void verteileBerechtigung(Stichrundenergebnis &s, const std::vector<int> &startnummern, int freiePlaetze)
 {
-    Stichrundenergebnis s;
-    if (static_cast<int>(wertungen.size()) != turniertaenze)
-        s.hinweise.push_back(satz("Stichrunde mit %1 statt %2 Tänzen; %3 verlangt alle Turniertänze", wertungen.size(),
-                                  turniertaenze, tsoFundstelle(regeln, Fundstelle::StichrundeAlleTaenze)));
-    for (const auto &h : pruefeEndrunde(wertungen))
-        s.hinweise.push_back(h);
-    // Plätze wie in der Endrunde, gerechnet mit skating@1 (kern/verfahren.h).
-    s.auswertung = findeAuswertung(kSkating)->werteTabelle(wertungen);
+    s.berechtigt.clear();
+    s.nichtBerechtigt.clear();
+    s.weiterGeteilt.clear();
     std::vector<double> plaetze;
     for (const auto &p : s.auswertung.plaetze)
         plaetze.push_back(p.platz);
@@ -345,6 +338,21 @@ Stichrundenergebnis werteStichrunde(const std::vector<TanzWertungen> &wertungen,
         else
             s.weiterGeteilt.push_back(startnummern[i]); // 6.5.6.3
     }
+}
+
+Stichrundenergebnis werteStichrunde(const std::vector<TanzWertungen> &wertungen,
+                                    const std::vector<int> &startnummern, int freiePlaetze,
+                                    int turniertaenze, const Regelwerk &regeln)
+{
+    Stichrundenergebnis s;
+    if (static_cast<int>(wertungen.size()) != turniertaenze)
+        s.hinweise.push_back(satz("Stichrunde mit %1 statt %2 Tänzen; %3 verlangt alle Turniertänze", wertungen.size(),
+                                  turniertaenze, tsoFundstelle(regeln, Fundstelle::StichrundeAlleTaenze)));
+    for (const auto &h : pruefeEndrunde(wertungen))
+        s.hinweise.push_back(h);
+    // Plätze wie in der Endrunde, gerechnet mit skating@1 (kern/verfahren.h).
+    s.auswertung = findeAuswertung(kSkating)->werteTabelle(wertungen);
+    verteileBerechtigung(s, startnummern, freiePlaetze);
     if (!s.weiterGeteilt.empty())
         s.hinweise.push_back(
             satz("Auch nach Skating über den letzten berechtigenden Platz geteilt (%1); wer berechtigt ist, regelt die TSO nicht",

@@ -10,6 +10,7 @@ werden sie in `src/druck/zeichnen.cpp`.
   und die Kurzzeile mit WR, TL und BS.
 - Name der Liste mit Runde: „Wertungen der …“, „Rundenauslosung für die …“,
   „Qualifizierte Paare für die …“, „Ausgeschiedene Paare der …“.
+- Duell-Finale: `auslosung-gruppen` nennt je Tanz die drei Gruppen zu zwei Paaren, der Wertungsrichterzettel AJS wiederholt sie unter der Tabelle.
 - Finale mit Solotänzen: `auslosung-gruppen` heißt „Startfolge der Solotänze“ und
   zeigt je Solotanz Position, Nr., Paar und Verein oder Land, darunter die Tanzfolge.
   `auslosung-paare` nennt je Paar die Position in den Solotänzen.
@@ -70,4 +71,4 @@ werden sie in `src/druck/zeichnen.cpp`.
   - Druck erst, wenn die WR-Gruppen gelost sind.
   - Ausgefüllte Zettel zeigen Kreuz oder Platz. Punkte gibt es nur im Ausdruck der digitalen
     Wertungsbögen; bei Papier erfasst sie das Programm nicht.
-  - Stichrunden haben noch den allgemeinen Zettel, weil für sie keine WR-Gruppen gelost werden.
+  - Stichrunden haben seit 2026-12-29 denselben Zettel; die WR-Gruppen werden für sie neu gelost.

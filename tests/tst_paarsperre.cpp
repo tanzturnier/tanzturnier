@@ -9,6 +9,7 @@
 #include "kern/freigabe.h"
 #include "kern/kombiniert.h"
 #include "kern/paarsperre.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "server/checkinterminal.h"
 #include "server/leitungsdaten.h"
@@ -430,6 +431,40 @@ private slots:
         QCOMPARE(g.runden[1].auslosung.gruppen, alt.runden[1].auslosung.gruppen);
         QCOMPARE(g.runden[0].wertungen, alt.runden[0].wertungen);
         QCOMPARE(g.runden[1].startnummern, alt.runden[1].startnummern);
+    }
+
+    // Duell-Finale der WDSF: Der Gegner tanzt allein, nach der Rücknahme stehen alle Begegnungen wie gelost.
+    void duellfinale()
+    {
+        Veranstaltung v = phasen()[3].v;
+        Turnier &t = v.turniere[0];
+        t.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+        Runde &r = t.runden[1];
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.wertungen.clear();
+        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        r.ajs.tanzarten.assign(5, AjsTanzart::Gruppe);
+        r.duell = true;
+        loseDuelle(t, r, 7, "2027-03-13T10:35:00");
+        QVERIFY(duelleGelost(t, r));
+        const auto gelost = r.auslosung.gruppen;
+        findeStarter(v, kStarter)->gesperrt = true;
+        QCOMPARE(verraeter(ausgaben(v)), QStringList()); // auch bevor abgeglichen ist
+        QCOMPARE(gleicheSperrenAb(v, t, "x").herausgenommen, std::vector<int>{kNr});
+        QVERIFY(duelleGelost(t, t.runden[1]));
+        QCOMPARE(verraeter(ausgaben(v)), QStringList());
+        findeStarter(v, kStarter)->gesperrt = false;
+        QCOMPARE(gleicheSperrenAb(v, t, "x").wiederDabei, std::vector<int>{kNr});
+        QCOMPARE(t.runden[1].auslosung.gruppen, gelost);
+    }
+
+    void relegationOhneGesperrte()
+    {
+        Veranstaltung v = phasen().back().v;
+        v.turniere[0].relegation = {nummer(1), kNr};
+        const Veranstaltung zu = gesperrt(v);
+        const OeffentlicheFassung f(zu);
+        QCOMPARE(f.v().turniere[0].relegation, std::vector<int>{nummer(1)});
     }
 
     void andereAusfaelleUndBegonneneRundenBleiben()

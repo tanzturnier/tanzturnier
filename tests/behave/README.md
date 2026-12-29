@@ -2,6 +2,8 @@
 
 Die Szenarien der Zertifizierung bei DTV und WDSF stehen in [`zertifizierung/`](zertifizierung/README.md).
 
+Die Störfälle einer großen Veranstaltung (über 1.000 Paare, drei Säle, mehrere Rechner, gestörtes Netz) stehen in [`grossturnier/`](grossturnier/README.md).
+
 Saalmonitor und Tablet der Turnierleitung stehen in `webseiten/`: Der Demo-Turniertag läuft im `monitor_testserver`, geprüft wird im echten Browser (Plätze kombinierter Turniere, nichts vor der Freigabe, keine abgeschnittenen Zeilen, Kopplung). In ctest heißen sie `behave_webseiten_*`. Lesbarkeit im Saal und Bedienung an echten Geräten prüft weiter ein Mensch.
 
 Die Anforderungen des Prüfers für Fernsehgrafik (`.claude/agents/pruefer-tv-grafik.md`) als ausführbare Szenarien auf Deutsch. Sie steuern das gebaute Programm (`tanzturnier --video-pruefstand`): dieselbe Videosteuerung wie im Betrieb, mit Beispielturnieren. Farben, Kanten, Ränder und Bewegungen misst Python in den Bildern, unabhängig vom Zeichencode.
@@ -39,7 +41,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | Datei | Anforderung |
 |---|---|
 | `01-information` | Jede Einblendung beantwortet die Frage des Zuschauers |
-| `02-absolute-wertung` | Einzelwertungen, Kiss and Cry, Punkte im Tanz |
+| `02-absolute-wertung` | Einzelwertungen, Kiss and Cry, Ergebnis nach Tanz |
 | `03-nichts-zu-frueh` | Sperren, Freigabe, Korrekturen |
 | `04-darstellung` | Sicherheitsrand, Kanten bis 4K, Kontrast, Medaillenfarben, lange Namen |
 | `05-bewegung` | Dauer, stehender Balken, Aufbau, kein Schlitz beim Blättern |

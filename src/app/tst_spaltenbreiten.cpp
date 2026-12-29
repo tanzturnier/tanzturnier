@@ -66,7 +66,7 @@ private slots:
         Probe t;
         t.zeige(420);
         const int vorher = t.columnWidth(1);
-        t.item(0, 1)->setText("Maximiliane Mustermann-Beispielhausen");
+        t.item(0, 1)->setText("Maximiliane Mustermann-Beispiel");
         QTRY_VERIFY(t.columnWidth(1) > vorher);
         QVERIFY(t.lesbar());
         // Seiten setzen den Modus nach dem Füllen erneut

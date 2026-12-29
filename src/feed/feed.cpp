@@ -469,10 +469,10 @@ private:
             if (fertig) {
                 const auto i = static_cast<std::size_t>(std::find(s.startnummern.begin(), s.startnummern.end(), nr) - s.startnummern.begin());
                 setzeSkating(z, s.wertungen, w.ergebnis.auswertung, i);
-                // Bei der Qualifikation bleibt der geteilte Platz im Ergebnis stehen (TSO F I 6.5.6.4).
-                if (umPlatz)
+                // Nach F I 6.5.6.4 bleibt der geteilte Platz im Ergebnis stehen, nach I 21.3 nicht.
+                if (aendertPlaetze(s))
                     setzePlatz(z, platz);
-                else if (!enthaelt(b.weiterGeteilt, nr))
+                if (!umPlatz && !enthaelt(b.weiterGeteilt, nr))
                     z["qualified"] = enthaelt(b.berechtigt, nr);
             }
             a.append(z);

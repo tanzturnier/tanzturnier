@@ -38,6 +38,7 @@ struct Schnittrahmen {
     // (zählen bei der Hälfte-Regel 6.5.4.1 als Teilnehmer der nächsten Runde).
     int paareImTurnier = 0;
     int gesetzteFuerNaechsteRunde = 0;
+    std::string turnierart; // Höchstzahl der Runden (6.5.1.2, Kombination)
     const Regelwerk *regeln = nullptr; // nur für Fundstellen in Begründungen
 };
 
@@ -65,8 +66,9 @@ struct Schnittanalyse {
 };
 
 // Höchstzahl der Zwischenrunden nach 6.5.1.1 aus runden.zwischenrundenHoechstens
-// der Regeldatei (DTV: 2; ab 49 Paaren 3, ab 80 Paaren 4, bis 2026 ab 97).
-int hoechstzahlZwischenrunden(int paareDerVorrunde, const Regelwerk &regeln);
+// der Regeldatei (DTV: 2; ab 49 Paaren 3, ab 80 Paaren 4, ab 97 Paaren 5; bis 2026 ab 97 vier).
+// `turnierart`: begrenzt zusätzlich nach runden.rundenHoechstens (6.5.1.2, Kombination zwei).
+int hoechstzahlZwischenrunden(int paareDerVorrunde, const Regelwerk &regeln, const std::string &turnierart = {});
 
 // Bewertet alle möglichen Schnitte (Vorrundenergebnis::moeglicheSchnitte).
 // `teiler` = geplante Zielgröße der nächsten Runde (Runde::zuQualifizieren).

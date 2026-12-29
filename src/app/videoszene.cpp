@@ -102,6 +102,49 @@ QString nationVon(const QString &flagge)
     return flagge.startsWith(QLatin1String("land/")) ? flaggentext(flagge) : QString();
 }
 
+// Wer neben dem Verein weder Nation noch Landesverband eingetragen hat (Turnierleitung und Protokoll
+// oft): das Land aus dem Vereinsfeld selbst („Germany“), sonst die Angaben desselben Vereins an
+// anderer Stelle der Veranstaltung. Widersprechen die sich, bleibt es leer.
+Verein mitHerkunft(const Veranstaltung &v, Verein verein)
+{
+    if (verein.name.empty() || !verein.nation.empty() || !verein.ltv.empty())
+        return verein;
+    if (const QString land = laenderkennung(verein.name); !land.isEmpty()) {
+        verein.nation = land.toStdString();
+        return verein;
+    }
+    Verein gefunden = verein;
+    bool einig = true;
+    const auto pruefe = [&](const Verein &x) {
+        if (x.name != verein.name)
+            return;
+        for (const auto feld : {&Verein::nation, &Verein::ltv}) {
+            if ((x.*feld).empty())
+                continue;
+            if ((gefunden.*feld).empty())
+                gefunden.*feld = x.*feld;
+            else if (gefunden.*feld != x.*feld)
+                einig = false;
+        }
+    };
+    pruefe(v.ausrichter);
+    pruefe(v.veranstalter);
+    for (const Starter &x : v.starter)
+        pruefe(x.verein);
+    for (const Wertungsrichter &x : v.wertungsrichter)
+        pruefe(x.verein);
+    for (const Funktionaer &x : v.funktionaere)
+        pruefe(x.verein);
+    return einig ? gefunden : verein;
+}
+
+// Name des Vereins; leer, wenn dort nur das Land steht, das ohnehin danebensteht.
+QString vereinsname(const Verein &verein, const QString &flagge)
+{
+    const QString land = nationVon(flagge);
+    return !land.isEmpty() && laenderkennung(verein.name) == land ? QString() : q(verein.name);
+}
+
 Videozeile zeileFuer(const Starter *st, const Turnier &t, Videoszene &s)
 {
     Videozeile z;
@@ -843,6 +886,15 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w);
 
 // Dazu, was eigene Vorlagen brauchen: welche Einblendung es ist und Platzhalter,
 // die nicht in jeder Szene stehen.
+QString videoRundeTanz(const Turnier &t, int runde, int tanz)
+{
+    if (!gueltig(t.runden, runde))
+        return {};
+    const QString name = videoRundenName(t, runde);
+    const auto n = effektiveTaenze(t, t.runden[static_cast<std::size_t>(runde)]).size();
+    return n > 1 ? verbinde(name, tr("Tanz %1 von %2").arg(tanz + 1).arg(n)) : name;
+}
+
 Videoszene baueVideoszene(const Veranstaltung &alle, const Videowahl &w)
 {
     const OeffentlicheFassung fassung(alle);
@@ -873,6 +925,8 @@ Videoszene baueVideoszene(const Veranstaltung &alle, const Videowahl &w)
             const std::vector<std::string> &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(w.runde)]);
             if (jeTanz && w.tanz >= 0 && static_cast<std::size_t>(w.tanz) < taenze.size())
                 s.felder.insert(QStringLiteral("tanz"), anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]));
+            if (s.bild == Videobild::Tanz) // beim Einzelvortrag ist die Runde schon der Titel
+                s.felder.insert(QStringLiteral("rundeTanz"), t.runden[static_cast<std::size_t>(w.runde)].einzelvortrag ? videoTurnierName(t) : videoRundeTanz(t, w.runde, w.tanz));
         }
     }
     return s;
@@ -1059,8 +1113,9 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Kein Offizieller gewählt."));
             s.form = Videoform::Bauchbinde;
             s.titel = q(f->name);
-            setzeHerkunft(s, f->verein, t);
-            setzeUntertitel(s, rolleVon(t, *f), q(f->verein.name));
+            const Verein verein = mitHerkunft(v, f->verein);
+            setzeHerkunft(s, verein, t);
+            setzeUntertitel(s, rolleVon(t, *f), vereinsname(verein, s.flagge));
             return s;
         }
         if (w.offizieller < 0) {
@@ -1069,8 +1124,10 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Kein Wertungsrichter gewählt."));
             s.form = Videoform::Bauchbinde;
             s.titel = q(wr->name);
-            setzeHerkunft(s, wr->verein, t);
-            setzeUntertitel(s, wr->kennung.empty() ? tr("Wertungsgericht") : tr("Wertungsgericht (%1)").arg(q(wr->kennung)), q(wr->verein.name));
+            const Verein verein = mitHerkunft(v, wr->verein);
+            setzeHerkunft(s, verein, t);
+            // Ohne den Buchstaben: Der sagt nur in der Liste des Wertungsgerichts etwas.
+            setzeUntertitel(s, tr("Wertungsgericht"), vereinsname(verein, s.flagge));
             return s;
         }
         return leereSzene(tr("Kein Offizieller gewählt."));
@@ -1087,11 +1144,15 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             Videozeile z;
             z.links = q(x->kennung);
             z.mitte = q(x->name);
-            z.rechts = q(x->verein.name);
-            z.flagge = flaggeFuer(x->verein, t);
+            const Verein verein = mitHerkunft(v, x->verein);
+            z.flagge = flaggeFuer(verein, t);
+            z.rechts = vereinsname(verein, z.flagge);
             z.rechtsUnten = flaggentext(z.flagge);
+            z.nation = nationVon(z.flagge);
+            if (z.rechts.isEmpty())
+                std::swap(z.rechts, z.rechtsUnten);
             if (s.herkunftHinweis.isEmpty())
-                s.herkunftHinweis = unbekannteHerkunft(x->verein, t);
+                s.herkunftHinweis = unbekannteHerkunft(verein, t);
             alle.append(z);
         }
         if (alle.isEmpty())
