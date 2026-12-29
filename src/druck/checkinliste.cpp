@@ -5,6 +5,7 @@
 #include "druck.h"
 #include "intern.h"
 
+#include "kern/qsatz.h"
 #include "kern/checkin.h"
 #include "kern/stammdaten.h"
 #include "kern/strichcode.h"
@@ -162,8 +163,8 @@ Dokument checkinListeMitCodes(const Veranstaltung &v, const std::string &tag, Dr
         d.freieSeiten << s;
     }
     if (d.freieSeiten.isEmpty())
-        d.fehler = tag.empty() ? QStringLiteral("An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.")
-                               : QStringLiteral("An diesem Tag sind keine Paare gemeldet und keine Wertungsrichter eingesetzt.");
+        d.fehler = tag.empty() ? QSATZ("An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.")
+                               : QSATZ("An diesem Tag sind keine Paare gemeldet und keine Wertungsrichter eingesetzt.");
     return d;
 }
 

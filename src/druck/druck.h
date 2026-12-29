@@ -146,9 +146,6 @@ struct WrZettel {
     QString datum, ort, klasse, runde;
     int seite = 1;                    // 1, 2 … je Wertungsrichter
     QStringList nummern;              // in Blöcken zu zettelFelder untereinander; übrige Felder bleiben leer
-    // Kreuzrunde mit Gruppen: gruppen[tanz][feld] = Gruppennummer als Text
-    // (klein in der Feldecke). Leer: keine Gruppen.
-    QList<QStringList> gruppen;
     QStringList taenze;               // ausgeschrieben, je Tanz eine Zeile
     QString kuerzel, name;            // Wertungsrichter
     int paare = 0;                    // Paare der Runde (alle Seiten)
@@ -157,7 +154,7 @@ struct WrZettel {
     QString paareText;
     int position = 0;                 // Aufstellung an Pos. (Reihenfolge im Wertungsgericht, ab 1)
     QString vorgabe;                  // Kreuzrunde: "6 Kreuze"; Endrunde: leer
-    QString hinweis;                  // klein links über dem Rahmen (z. B. Gruppeneinteilung)
+    QString hinweis;                  // klein links über dem Rahmen (z. B. „Ausgefüllt aus den erfassten Wertungen“)
     // Kreuzrunde: unter jedem Block eine Zeile „Summe“ für die Kreuze je Paar.
     bool summenzeile = false;
     // Ausgefüllter Zettel: eintraege[tanz][feld] („X“, „-“ oder Platz), summen[feld]
