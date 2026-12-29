@@ -108,6 +108,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Errechnete Kombination"),
     QT_TRANSLATE_NOOP("Kern", "Startgeld-Abrechnung"),
     QT_TRANSLATE_NOOP("Kern", "Individuelle Wertungen"),
+    QT_TRANSLATE_NOOP("Kern", "Abgleich der digitalen Wertung"),
     QT_TRANSLATE_NOOP("Kern", "Vorläufige Wertungstabelle"),
     QT_TRANSLATE_NOOP("Kern", "Wertungstabelle Skating"),
     QT_TRANSLATE_NOOP("Kern", "Ergebnis nach LTV"),
