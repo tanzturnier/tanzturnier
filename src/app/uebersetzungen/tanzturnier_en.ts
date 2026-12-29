@@ -18027,29 +18027,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
-    <name>tz::OmtSenke</name>
-    <message>
-        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
-        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
-    </message>
-    <message>
-        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
-        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden</source>
-        <translation>receiver connected</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
-        <translation>receiver connected but not requesting video</translation>
-    </message>
-    <message>
-        <source>kein Empfänger</source>
-        <translation>no receiver</translation>
-    </message>
-</context>
-<context>
     <name>tz::NetzAnbindung</name>
     <message>
         <source>Turnier %1</source>
@@ -19327,6 +19304,29 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV.</source>
         <translation>Compares licences, name and club of every person with a DTV ID with the ESV list of licence holders.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::OmtSenke</name>
+    <message>
+        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
+        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
+    </message>
+    <message>
+        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
+        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden</source>
+        <translation>receiver connected</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
+        <translation>receiver connected but not requesting video</translation>
+    </message>
+    <message>
+        <source>kein Empfänger</source>
+        <translation>no receiver</translation>
     </message>
 </context>
 <context>
@@ -26836,6 +26836,26 @@ When not ticked, they show it directly and hide it again on the second press.</t
     <message>
         <source>Alle Tasten auf die mitgelieferte Belegung zurücksetzen</source>
         <translation>Reset all keys to the built-in assignment</translation>
+    </message>
+    <message>
+        <source>Vorstellung</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Introductions</translation>
+    </message>
+    <message>
+        <source>Runde</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Finale und Siegerehrung</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Final and prize-giving</translation>
+    </message>
+    <message>
+        <source>Rahmen</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Programme and info</translation>
     </message>
 </context>
 <context>

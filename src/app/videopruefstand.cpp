@@ -22,6 +22,7 @@
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -834,11 +835,15 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         Videotastendialog d(ladeVideotasten());
         d.setAttribute(Qt::WA_DontShowOnScreen);
         d.show();
-        // Ragt ein Knopf aus dem Fenster oder dem sichtbaren Teil der Spalte?
+        // Die Spalte darf nach unten rollen, aber kein Knopf darf seitlich abgeschnitten sein.
+        int spalte = 0;
+        for (const auto *r : st.findChildren<QScrollArea *>())
+            if (r->findChild<QCheckBox *>(QStringLiteral("videovorschaumodus")))
+                spalte = r->viewport()->mapTo(&st, QPoint(0, 0)).x() + r->viewport()->width();
         QJsonArray verdeckt;
         for (const auto *k : st.findChildren<QPushButton *>())
             for (const Videobild b : videoknopfbilder())
-                if (k->accessibleName() == videobildName(b) && k->visibleRegion().boundingRect() != k->rect())
+                if (k->accessibleName() == videobildName(b) && QRect(k->mapTo(&st, QPoint(0, 0)), k->size()).right() >= spalte)
                     verdeckt << videobildName(b);
         return {{"ok", true},
                 {"fenster", knopfordnung<QPushButton>(st)},

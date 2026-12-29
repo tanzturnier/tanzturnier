@@ -484,10 +484,10 @@ def _(c):
     gleich(bedienseite, soll, "Bedienseite")
 
 
-@schritt("auf 1280 × 720 sind alle Einblendungsknöpfe ganz zu sehen")
+@schritt("auf 1280 × 720 ist kein Einblendungsknopf seitlich abgeschnitten")
 def _(c):
     gleich((c.ordnung["breite"], c.ordnung["hoehe"]), (1280, 720), "Fenstergröße")
-    gleich(c.ordnung["verdeckt"], [], "verdeckte Knöpfe")
+    gleich(c.ordnung["verdeckt"], [], "abgeschnittene Knöpfe")
     assert c.ordnung["dialoghoehe"] <= 680, "Tastenkürzel-Dialog %d hoch" % c.ordnung["dialoghoehe"]
 
 

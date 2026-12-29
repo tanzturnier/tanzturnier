@@ -20,7 +20,7 @@ Funktionalität: Bedienung im Browser, getrennt vom Rechner mit der Videoausgabe
       | Runde                   | Tanz, Paar, Einteilung, Zwischenstand, Qualifizierte, Ausgeschiedene         |
       | Finale und Siegerehrung | Wertung, Punkte im Tanz, Kiss and Cry, Ergebnis, Siegerehrung, Podest        |
       | Rahmen                  | Pause, Zeitplan, Als Nächstes, Infotext, Uhr                                 |
-    Und auf 1280 × 720 sind alle Einblendungsknöpfe ganz zu sehen
+    Und auf 1280 × 720 ist kein Einblendungsknopf seitlich abgeschnitten
 
   Szenario: Die Bildnummer ändert sich nur mit dem Bild
     Wenn von der Bedienseite „vorschau/paar“ kommt

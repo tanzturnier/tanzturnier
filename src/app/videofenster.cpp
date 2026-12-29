@@ -528,6 +528,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_knopfkasten = knoepfe;
     auto *knopfspalte = new QVBoxLayout(knoepfe);
     auto *raster = new QGridLayout;
+    raster->setVerticalSpacing(4); // die Überschriften kosten auf kleinen Bildschirmen Höhe
     m_bilder = new QButtonGroup(this);
     m_bilder->setExclusive(false); // höchstens eine gewählt, aber abwählbar
     [[maybe_unused]] QFont fett = font();
@@ -546,7 +547,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
             connect(taste, &QShortcut::activated, this, [this, b] { druecke(b); });
             m_tasten.insert(static_cast<int>(b), taste);
 #ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
-            k->setMinimumHeight(40);
+            k->setMinimumHeight(36);
             k->setFont(fett);
 #endif
             m_bilder->addButton(k, static_cast<int>(b));
