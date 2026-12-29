@@ -143,6 +143,54 @@ private slots:
         }
     }
 
+    // Große Veranstaltung mit vielen WDSF-Turnieren: je Sorte eine Zeile, die Turniere nur unter den Einzelheiten.
+    void berichtBleibtKurz()
+    {
+        EsvVeranstaltungsdaten d = esvDaten({esvPaar(501, "Muster", 100, "Beispiel", 101)});
+        const EsvTurnier vorlage = d.veranstaltung.turniere.front();
+        for (int i = 0; i < 9; ++i) {
+            EsvTurnier t = vorlage;
+            t.id = 9200 + i;
+            t.wdsfTurnierId = 65400 + i;
+            t.wettbewerbsart = QStringLiteral("Solo");
+            d.veranstaltung.turniere << t;
+        }
+        d.veranstaltung.bemerkung = QStringLiteral("Früher Meldeschluss!\n\nMeldegebühren:\nSolo 15 €\nNachmeldungen werden nicht akzeptiert.");
+        d.hinweise = {QStringLiteral("Lizenzträger fehlen")};
+        EsvImportbericht b;
+        const Veranstaltung v = veranstaltungAusEsv(d, {}, &b);
+        QCOMPARE(v.turniere.size(), std::size_t(10));
+        const auto suche = [&](const QString &teil) {
+            QList<Importpunkt> l;
+            for (const Importpunkt &p : b.punkte)
+                if (p.text.contains(teil))
+                    l << p;
+            return l;
+        };
+        QStringList oben;
+        for (const Importpunkt &p : b.punkte) {
+            oben << p.text;
+            QVERIFY2(p.text.size() < 200 && !p.text.contains('\n'), qPrintable(p.text));
+        }
+        QVERIFY2(b.punkte.size() == 5, qPrintable(oben.join('\n')));
+        QCOMPARE(oben.first(), QStringLiteral("Lizenzträger fehlen")); // was fehlt, zuerst
+        const auto wdsf = suche(QStringLiteral("WDSF aktualisieren"));
+        QVERIFY(wdsf.size() == 1 && wdsf[0].text.contains(QStringLiteral("10 Turniere")) && wdsf[0].einzelheiten.size() == 10);
+        QVERIFY2(wdsf[0].einzelheiten.first().endsWith(QStringLiteral("(13.03., 14:00, ESV-Nr. %1)").arg(kTurnier)), qPrintable(wdsf[0].einzelheiten.first()));
+        // Sie rechnen nach dem Regelwerk der WDSF: kein Rat zur TSO, und die Tänze nicht noch einmal extra.
+        const auto solo = suche(QStringLiteral("Solo und Synchro Duo der WDSF"));
+        QVERIFY(solo.size() == 1 && solo[0].einzelheiten.size() == 9);
+        QVERIFY2(!b.hinweise.join('\n').contains(QStringLiteral("TSO")), qPrintable(b.hinweise.join('\n')));
+        QCOMPARE(b.hinweise.filter(QStringLiteral("Tänze")).size(), 1);
+        // Der volle Wortlaut geht nicht verloren.
+        QVERIFY(suche(QStringLiteral("längere Bemerkung")).value(0).einzelheiten.value(0).contains(QStringLiteral("Nachmeldungen werden nicht akzeptiert")));
+
+        // Bis drei stehen beim Namen oben.
+        d.veranstaltung.turniere = d.veranstaltung.turniere.mid(0, 2);
+        veranstaltungAusEsv(d, {}, &b);
+        QVERIFY(suche(QStringLiteral("WDSF aktualisieren")).value(0).text.contains(QStringLiteral("Hauptgruppe S Latein")));
+    }
+
     // Der übliche Weg: ESV mit WDSF-Nummer und MIN, danach „WDSF aktualisieren“.
     void erstEsv()
     {
@@ -155,7 +203,7 @@ private slots:
         QCOMPARE(verbandDesTurniers(t), Verband::WDSF);
         QCOMPARE(t.startgruppe, std::string("Adult"));
         QCOMPARE(t.taenze.size(), std::size_t(5));
-        QVERIFY(eb.hinweise.first().contains(QStringLiteral("WDSF aktualisieren")));
+        QVERIFY(eb.hinweise.join('\n').contains(QStringLiteral("WDSF aktualisieren")));
 
         // Paar 1 steht bei der WDSF andersherum und unter anderem Namen, Paar 3 kommt aus dem Ausland.
         const WdsfWettbewerbsdaten w = wdsfDaten({wdsfPaar(1, 21, "Beispiel-Neu", 101, "Muster", 100), wdsfPaar(2, 22, "Probe", 200, "Test", 201),

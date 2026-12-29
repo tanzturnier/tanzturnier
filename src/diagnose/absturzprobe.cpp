@@ -59,6 +59,10 @@ int main(int argc, char *argv[])
 #else
                 ::raise(SIGKILL);
 #endif
+#ifdef Q_OS_WIN
+            } else if (art == QLatin1String("sofort")) {
+                __fastfail(7); // FAST_FAIL_FATAL_APP_EXIT, geht am Absturzfang vorbei
+#endif
             } else if (art == QLatin1String("term")) {
 #ifndef Q_OS_WIN
                 ::raise(SIGTERM);

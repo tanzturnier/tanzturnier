@@ -8,6 +8,10 @@ Diese Anleitung folgt den Reitern im Turnierfenster von links nach rechts. Wer d
 
 Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer steht ihm zur Seite und unterschreibt die Unterlagen mit. Sitzen Sie nur am Rechner, fragen Sie den Turnierleiter, wenn das Programm eine Entscheidung verlangt.
 
+## Vor dem Turniertag alles prüfen
+
+„Turnier → Veranstaltung prüfen …“ geht alle Turniere durch, die noch nicht begonnen haben, und nennt, was nicht zusammenpasst: Solo- und Paarturnier verwechselt, Startnummer doppelt, Wertungsrichter fehlt oder ist gleichzeitig woanders eingeteilt. Ein Klick auf die Zeile öffnet die Stelle. Fehler sollten Sie beheben, Hinweise ansehen, sie können richtig sein. Das Programm ändert dabei nichts. Unten steht, was geprüft wurde und was nicht; Einzelheiten in `docs/veranstaltung-pruefen.md`.
+
 ## Turnierfenster öffnen und Schritte verstehen
 
 Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.
@@ -171,6 +175,8 @@ Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuell
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 
 „Drucken …“ im Turnierfenster zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
+
+Ob digital abgegebene Wertungen später am Turnierrechner geändert wurden, zeigt „Abgleich der digitalen Wertung“. Das Blatt nennt je Runde die verglichenen Bögen und jede Änderung mit altem und neuem Wert. Drucken Sie es am Hauptrechner. Es ist vertraulich und nur für Chairperson und Turnierleitung gedacht.
 
 Als Webseiten geben Sie die Ergebnisse über „Datei → Ergebnisse als Webseiten exportieren …“ aus. Dort lässt sich auch einstellen, dass die Seiten von selbst aktuell bleiben. Das Endergebnis erscheint im Netz erst, wenn das Turnier abgeschlossen ist, und die Kreuze einer Runde erst nach dem Anlegen der nächsten.
 

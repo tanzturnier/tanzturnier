@@ -2,6 +2,41 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_GB" sourcelanguage="de_DE">
 <context>
+    <name></name>
+    <message>
+        <source>Datum, Uhrzeit, Fläche und Turniernummer</source>
+        <translation>Date, time, floor and competition number</translation>
+    </message>
+    <message>
+        <source>Solo, Paar oder Team; doppelte Meldungen; Startnummern</source>
+        <translation>Solo, couple or team; duplicate entries; start numbers</translation>
+    </message>
+    <message>
+        <source>Startgruppe, Klasse, Tänze und Ablauf nach dem Regelwerk</source>
+        <translation>Age group, class, dances and procedure according to the rules</translation>
+    </message>
+    <message>
+        <source>Klasse laut Startbuch, Doppelstart, Aufstellung der Teams</source>
+        <translation>Class according to the start book, double start, team line-ups</translation>
+    </message>
+    <message>
+        <source>Wertungsgericht und Turnierleitung vollständig und regelgerecht</source>
+        <translation>Adjudicators and officials complete and according to the rules</translation>
+    </message>
+    <message>
+        <source>Lizenz, Verfügbarkeit und gleichzeitige Einsätze</source>
+        <translation>Licence, availability and simultaneous duties</translation>
+    </message>
+    <message>
+        <source>Zeitplan: Reihenfolge, Pausen, Überschneidungen, fehlende Turniere</source>
+        <translation>Timetable: order, breaks, overlaps, missing competitions</translation>
+    </message>
+    <message>
+        <source>Startgeld eingetragen</source>
+        <translation>Entry fee entered</translation>
+    </message>
+</context>
+<context>
     <name>ChairFreigabe</name>
     <message>
         <source>Kennwort der Chairperson</source>
@@ -6100,6 +6135,306 @@ Chairperson’s password:</translation>
         <translation>%1 (solo)</translation>
     </message>
     <message>
+        <source>Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.</source>
+        <translation>The folder already contains a file %1 from another source. Please choose a separate folder.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen Ergebnisdaten einer anderen Veranstaltung. Bitte einen eigenen Ordner wählen.</source>
+        <translation>The folder contains result data of another event. Please choose a separate folder.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen Vorabdaten für die Regie. Bitte für die öffentlichen Daten einen anderen Ordner wählen.</source>
+        <translation>The folder contains advance data for the production team. Please choose another folder for the public data.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen die öffentlichen Daten. Bitte für die Regie einen anderen Ordner wählen.</source>
+        <translation>The folder contains the public data. Please choose another folder for the production team.</translation>
+    </message>
+    <message>
+        <source>Der Ordner lässt sich nicht anlegen: %1</source>
+        <translation>The folder cannot be created: %1</translation>
+    </message>
+    <message>
+        <source>Die Datei lässt sich nicht schreiben: %1</source>
+        <translation>The file cannot be written: %1</translation>
+    </message>
+    <message>
+        <source>Eine veraltete Datei lässt sich nicht löschen: %1</source>
+        <translation>An outdated file cannot be deleted: %1</translation>
+    </message>
+    <message>
+        <source>Öffentliche Daten und Vorabdaten für die Regie dürfen nicht ineinander liegen. Schon belegt: %1</source>
+        <translation>Public data and advance data for the production team must not be inside one another. Already in use: %1</translation>
+    </message>
+    <message>
+        <source>Im Zeitplan stehen Blöcke, die es nach den Meldungen von heute nicht gibt (%1).</source>
+        <translation>The timetable contains blocks that do not exist with today&apos;s entries (%1).</translation>
+    </message>
+    <message>
+        <source>%1 steht %2-mal in der Startliste.</source>
+        <translation>%1 is on the start list %2 times.</translation>
+    </message>
+    <message>
+        <source>Soloturnier, aber als Team eingetragen: Nr. %1.</source>
+        <translation>Solo competition, but entered as a team: No. %1.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1 ist %2-mal vergeben.</source>
+        <translation>Start number %1 is assigned %2 times.</translation>
+    </message>
+    <message>
+        <source>Läuft teilweise gleichzeitig mit „%1“; in beiden gemeldet: Nr. %2.</source>
+        <translation>Partly at the same time as “%1”; entered in both: No. %2.</translation>
+    </message>
+    <message>
+        <source>Soloturnier, aber alle Meldungen sind als Paar eingetragen. Wettbewerbsart prüfen.</source>
+        <translation>Solo competition, but all entries are registered as couples. Check the competition type.</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung entstand mit einem anderen Stand der %1. Es gilt der installierte.</source>
+        <translation>The event was created with a different version of %1. The installed version applies.</translation>
+    </message>
+    <message>
+        <source>Steht nicht im Zeitplan, andere Turniere dieses Tages schon.</source>
+        <translation>Not in the timetable, although other competitions of this day are.</translation>
+    </message>
+    <message>
+        <source>Im Zeitplan am %1, im Turnier steht der %2.</source>
+        <translation>In the timetable on %1, but the competition says %2.</translation>
+    </message>
+    <message>
+        <source>Eine Meldung ohne Startbuchdaten oder Aufstellung.</source>
+        <translation>One entry without start book data or line-up.</translation>
+    </message>
+    <message>
+        <source>Teamwettbewerb, aber als Paar eingetragen: Nr. %1.</source>
+        <translation>Team competition, but entered as a couple: No. %1.</translation>
+    </message>
+    <message>
+        <source>Paarturnier, aber als Team eingetragen: Nr. %1.</source>
+        <translation>Couples competition, but entered as a team: No. %1.</translation>
+    </message>
+    <message>
+        <source>%1 ist doppelt gemeldet: Nr. %2.</source>
+        <translation>%1 is entered twice: No. %2.</translation>
+    </message>
+    <message>
+        <source>Name fehlt oder ist unvollständig: Nr. %1.</source>
+        <translation>Name missing or incomplete: No. %1.</translation>
+    </message>
+    <message>
+        <source>Die Lizenzen sind noch nicht geklärt; Näheres in der Personalplanung.</source>
+        <translation>The licences are not clarified yet; see staff planning for details.</translation>
+    </message>
+    <message>
+        <source>Teamwettbewerb, aber alle Meldungen sind als Paar eingetragen. Wettbewerbsart prüfen.</source>
+        <translation>Team competition, but all entries are registered as couples. Check the competition type.</translation>
+    </message>
+    <message>
+        <source>Fläche fehlt.</source>
+        <translation>Floor missing.</translation>
+    </message>
+    <message>
+        <source>Datum fehlt.</source>
+        <translation>Date missing.</translation>
+    </message>
+    <message>
+        <source>Turniernummer %1 steht auch bei „%2“.</source>
+        <translation>Competition number %1 is also used by “%2”.</translation>
+    </message>
+    <message>
+        <source>Soloturnier, aber als Paar eingetragen: Nr. %1.</source>
+        <translation>Solo competition, but entered as a couple: No. %1.</translation>
+    </message>
+    <message>
+        <source>Paarturnier, aber alle Meldungen sind als Team eingetragen. Wettbewerbsart prüfen.</source>
+        <translation>Couples competition, but all entries are registered as teams. Check the competition type.</translation>
+    </message>
+    <message>
+        <source>%1 Meldungen ohne Startbuchdaten oder Aufstellung.</source>
+        <translation>%1 entries without start book data or line-up.</translation>
+    </message>
+    <message>
+        <source>Im Zeitplan fehlen Runden oder die Siegerehrung (%1), gerechnet mit den Meldungen von heute.</source>
+        <translation>Rounds or the prize-giving are missing from the timetable (%1), based on today&apos;s entries.</translation>
+    </message>
+    <message>
+        <source>Soloturnier, aber alle Meldungen sind als Team eingetragen. Wettbewerbsart prüfen.</source>
+        <translation>Solo competition, but all entries are registered as teams. Check the competition type.</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung endet am %1, beginnt aber erst am %2.</source>
+        <translation>The event ends on %1 but only begins on %2.</translation>
+    </message>
+    <message>
+        <source>Bei %1 Startern fehlt die Startnummer.</source>
+        <translation>%1 entrants have no start number.</translation>
+    </message>
+    <message>
+        <source>Paarturnier, aber als Solo eingetragen: Nr. %1.</source>
+        <translation>Couples competition, but entered as a solo: No. %1.</translation>
+    </message>
+    <message>
+        <source>Datum %1 liegt außerhalb der Veranstaltung (%2 bis %3).</source>
+        <translation>Date %1 is outside the event (%2 to %3).</translation>
+    </message>
+    <message>
+        <source>Bei einem Starter fehlt die Startnummer.</source>
+        <translation>One entrant has no start number.</translation>
+    </message>
+    <message>
+        <source>Kein Startgeld eingetragen, bei den meisten anderen Turnieren schon.</source>
+        <translation>No entry fee entered, although most other competitions have one.</translation>
+    </message>
+    <message>
+        <source>Uhrzeit fehlt, auch im Zeitplan steht das Turnier nicht.</source>
+        <translation>Time missing, and the competition is not in the timetable either.</translation>
+    </message>
+    <message>
+        <source>In keinem Turnier ist ein Startgeld eingetragen.</source>
+        <translation>No competition has an entry fee.</translation>
+    </message>
+    <message>
+        <source>Paarturnier, aber alle Meldungen sind als Solo eingetragen. Wettbewerbsart prüfen.</source>
+        <translation>Couples competition, but all entries are registered as solos. Check the competition type.</translation>
+    </message>
+    <message>
+        <source>Datum der Veranstaltung fehlt; ob die Turniere hineinfallen, ist nicht geprüft.</source>
+        <translation>The event has no date; whether the competitions fall within it was not checked.</translation>
+    </message>
+    <message>
+        <source>Tage ohne Beginn haben keine Uhrzeiten; dort sind Pausen und Überschneidungen nicht geprüft.</source>
+        <translation>Days without a start have no times; breaks and overlaps are not checked there.</translation>
+    </message>
+    <message>
+        <source>Die Lizenz ist noch nicht geklärt; Näheres in der Personalplanung.</source>
+        <translation>The licence is not clarified yet; see staff planning for details.</translation>
+    </message>
+    <message>
+        <source>Eingestellt ist die %1; am %2 gilt die %3.</source>
+        <translation>%1 is set; on %2, %3 applies.</translation>
+    </message>
+    <message>
+        <source>%1 ist in zwei Meldungen eingetragen: Nr. %2.</source>
+        <translation>%1 appears in two entries: No. %2.</translation>
+    </message>
+    <message>
+        <source>Teamwettbewerb, aber als Solo eingetragen: Nr. %1.</source>
+        <translation>Team competition, but entered as a solo: No. %1.</translation>
+    </message>
+    <message>
+        <source>Die in der Veranstaltung gespeicherte %1 weicht von der installierten ab. Es gilt die gespeicherte.</source>
+        <translation>%1 as stored in the event differs from the installed version. The stored version applies.</translation>
+    </message>
+    <message>
+        <source>%1 steht zweimal in der Starterliste und ist mit beiden Einträgen gemeldet.</source>
+        <translation>%1 is in the list of entrants twice and entered with both records.</translation>
+    </message>
+    <message>
+        <source>Datum %1 liegt außerhalb der Veranstaltung (%2).</source>
+        <translation>Date %1 is outside the event (%2).</translation>
+    </message>
+    <message>
+        <source>Laut Startbuch andere Startklasse: Nr. %1.</source>
+        <translation>Different class according to the start book: No. %1.</translation>
+    </message>
+    <message>
+        <source>Kein Zeitplan angelegt.</source>
+        <translation>No timetable created.</translation>
+    </message>
+    <message>
+        <source>Die Turnierform „%1“ kennt das Regelwerk nicht; die Zahl der Wertungsrichter ist nicht geprüft.</source>
+        <translation>The rules do not contain the competition form “%1”; the number of adjudicators is not checked.</translation>
+    </message>
+    <message>
+        <source>Nur %1 Wertungsrichter; das Regelwerk verlangt für „%2“ mindestens %3.</source>
+        <translation>Only %1 adjudicators; the rules require at least %3 for “%2”.</translation>
+    </message>
+    <message>
+        <source>Keine Chairperson benannt.</source>
+        <translation>No Chairperson named.</translation>
+    </message>
+    <message>
+        <source>Dieselbe Person als Chairperson und Protokollführer (WDSF Competition Rules C.2.5).</source>
+        <translation>The same person as Chairperson and Scrutineer (WDSF Competition Rules C.2.5).</translation>
+    </message>
+    <message>
+        <source>Dieselbe Person als Turnierleiter und Beisitzer.</source>
+        <translation>The same person as Tournament Director and Assessor.</translation>
+    </message>
+    <message>
+        <source>Wird mit „%1“ zusammen getanzt, steht aber an einem anderen Tag.</source>
+        <translation>Danced together with “%1”, but set for a different day.</translation>
+    </message>
+    <message>
+        <source>Bei einem Einsatz fehlt Uhrzeit oder Verfügbarkeit; ob er passt, ist nicht geprüft.</source>
+        <translation>One duty has no time or availability; whether it fits is not checked.</translation>
+    </message>
+    <message>
+        <source>Bei %1 Einsätzen fehlt Uhrzeit oder Verfügbarkeit; ob sie passen, ist nicht geprüft.</source>
+        <translation>%1 duties have no time or availability; whether they fit is not checked.</translation>
+    </message>
+    <message>
+        <source>Aus welchen Ländern die Wertungsrichter bei WDSF-Turnieren kommen.</source>
+        <translation>Which countries the adjudicators of WDSF competitions come from.</translation>
+    </message>
+    <message>
+        <source>Die Wettbewerbsart „%1“ kennt das Regelwerk nicht; Klasse und Tänze sind nicht geprüft.</source>
+        <translation>The rules do not contain the competition type “%1”; class and dances are not checked.</translation>
+    </message>
+    <message>
+        <source>Die Wettbewerbsart „%1“ kennt das Regelwerk nicht; ob Solo, Paar oder Team, Klasse und Tänze sind nicht geprüft.</source>
+        <translation>The rules do not contain the competition type “%1”; solo, couple or team, class and dances are not checked.</translation>
+    </message>
+    <message>
+        <source>Die Startliste aus der ESV war beim letzten Abruf noch nicht final. Neu laden: „Turnier → ESV: Startliste aktualisieren …“.</source>
+        <translation>The ESV start list was not final when last loaded. Reload it with “Competition → ESV: Update start list …”.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren weniger als zwei Meldungen.</source>
+        <translation>%1 of %2 competitions have fewer than two entries.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren weniger als drei Wertungsrichter.</source>
+        <translation>%1 of %2 competitions have fewer than three adjudicators.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren kein Turnierleiter.</source>
+        <translation>%1 of %2 competitions have no Tournament Director.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren kein Beisitzer.</source>
+        <translation>%1 of %2 competitions have no Assessor.</translation>
+    </message>
+    <message>
+        <source>Vermutlich gleichzeitig mit „%1“ auf einer anderen Fläche; in beiden gemeldet: Nr. %2.</source>
+        <translation>Probably at the same time as “%1” on another floor; entered in both: No. %2.</translation>
+    </message>
+    <message>
+        <source>Teamwettbewerb, aber alle Meldungen sind als Solo eingetragen. Wettbewerbsart prüfen.</source>
+        <translation>Team competition, but all entries are registered as solos. Check the competition type.</translation>
+    </message>
+    <message>
+        <source>Abgleich der digitalen Wertung</source>
+        <translation>Check of electronic marks</translation>
+    </message>
+    <message>
+        <source>%1, %2: Beim Öffnen weicht die Wertung vom abgegebenen Bogen ab – %3</source>
+        <translation>%1, %2: on opening, the marks differ from the submitted sheet – %3</translation>
+    </message>
+    <message>
+        <source>%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4</source>
+        <translation>%1, %2: submitted marks changed on the competition computer (%3) – %4</translation>
+    </message>
+    <message>
+        <source>%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde</source>
+        <translation>%1 cancelled or recreated: %2 submitted sheets belong to the previous round</translation>
+    </message>
+    <message>
+        <source>In diesem Turnier ist kein Wertungsbogen digital abgegeben.</source>
+        <translation>No marking sheet has been submitted electronically in this competition.</translation>
+    </message>
+    <message>
         <source>Es sind keine Wertungsrichter erfasst.</source>
         <translation>No adjudicators have been entered.</translation>
     </message>
@@ -6779,6 +7114,14 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden.</source>
         <translation>Recreational competitions are not run through the ESV. There is nothing to report.</translation>
+    </message>
+    <message>
+        <source>Am Turnierrechner geändert</source>
+        <translation>Changed on the competition computer</translation>
+    </message>
+    <message>
+        <source>Runde ersetzt</source>
+        <translation>Round replaced</translation>
     </message>
 </context>
 <context>
@@ -8333,6 +8676,94 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Startfolge im Solo</source>
         <translation>Solo starting order</translation>
+    </message>
+    <message>
+        <source>„%1“ lässt sich nicht als Bild lesen.</source>
+        <translation>“%1” cannot be read as an image.</translation>
+    </message>
+    <message>
+        <source>Keiner Grafik ist eine Einblendung zugeordnet.</source>
+        <translation>No graphic is assigned to an overlay.</translation>
+    </message>
+    <message>
+        <source>Startnummer des Paars</source>
+        <translation>Start number of the couple</translation>
+    </message>
+    <message>
+        <source>Nation als Kürzel („GER“)</source>
+        <translation>Nation as a code (“GER”)</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Kürzel der ersten Kategorie (komponente2 …)</source>
+        <translation>Kiss and Cry: code of the first category (komponente2 …)</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Punkte der ersten Kategorie (punkte2 …)</source>
+        <translation>Kiss and Cry: points of the first category (punkte2 …)</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Punkte insgesamt</source>
+        <translation>Kiss and Cry: total points</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: das Wort „Gesamt“ in der Sprache der Einblendung</source>
+        <translation>Kiss and Cry: the word “Total” in the language of the overlay</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Platz</source>
+        <translation>Kiss and Cry: place</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: das Wort „Platz“ in der Sprache der Einblendung</source>
+        <translation>Kiss and Cry: the word “Place” in the language of the overlay</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Abzug, leer ohne Abzug</source>
+        <translation>Kiss and Cry: deduction, empty if there is none</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: das Wort „Abzug“ in der Sprache der Einblendung</source>
+        <translation>Kiss and Cry: the word “Deduction” in the language of the overlay</translation>
+    </message>
+    <message>
+        <source>Land des Ausrichters als Kürzel</source>
+        <translation>Country of the organiser as a code</translation>
+    </message>
+    <message>
+        <source>Startnummer (Ziffern)</source>
+        <translation>Start number (digits)</translation>
+    </message>
+    <message>
+        <source>Ländercode</source>
+        <translation>Country code</translation>
+    </message>
+    <message>
+        <source>Gesamtpunkte</source>
+        <translation>Total points</translation>
+    </message>
+    <message>
+        <source>Platz (Kiss and Cry)</source>
+        <translation>Place (Kiss and Cry)</translation>
+    </message>
+    <message>
+        <source>Wort „Gesamt“</source>
+        <translation>Word “Total”</translation>
+    </message>
+    <message>
+        <source>Wort „Platz“</source>
+        <translation>Word “Place”</translation>
+    </message>
+    <message>
+        <source>Wort „Abzug“</source>
+        <translation>Word “Deduction”</translation>
+    </message>
+    <message>
+        <source>Land des Orts</source>
+        <translation>Country of the venue</translation>
+    </message>
+    <message>
+        <source>Kategorie %1</source>
+        <translation>Category %1</translation>
     </message>
 </context>
 <context>
@@ -12196,10 +12627,6 @@ The file %3 can be restored from the bin.</translation>
         <translation>ESV access missing</translation>
     </message>
     <message>
-        <source>Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
-        <translation>Imported: %1 competitions, %2 couples with %3 entries, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
-    </message>
-    <message>
         <source>Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
         <translation>Imported: %1 competitions, %2 entries with %3 registrations, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
     </message>
@@ -12256,6 +12683,26 @@ Eine mehrtägige Veranstaltung gehört in eine gemeinsame Datei, sonst gehen Sta
         <translation>Another event is already recorded for the day before or after: %1.
 
 An event lasting several days belongs in one file, otherwise start book data does not carry over from one day to the next.</translation>
+    </message>
+    <message>
+        <source>Speichere die Veranstaltung …</source>
+        <translation>Saving the event …</translation>
+    </message>
+    <message>
+        <source>Lese die Liste der Veranstaltungen …</source>
+        <translation>Reading the list of events …</translation>
+    </message>
+    <message>
+        <source>%1 Turniere, %2 Starter, %3 Meldungen.</source>
+        <translation>%1 competitions, %2 competitors, %3 entries.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter: %1.</source>
+        <translation>Adjudicators: %1.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter nennt die ESV noch keine.</source>
+        <translation>The ESV does not list any adjudicators yet.</translation>
     </message>
 </context>
 <context>
@@ -14652,10 +15099,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Meldestand der ESV: %1.</source>
         <translation>ESV entry status: %1.</translation>
     </message>
-    <message>
-        <source>Lade die Startliste von der ESV …</source>
-        <translation>Loading the start list from the ESV …</translation>
-    </message>
 </context>
 <context>
     <name>tz::EsvVeranstaltungDialog</name>
@@ -14733,14 +15176,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Der Meldestand ist bei der ESV noch nicht final.</source>
         <translation>The entries are not yet final at the ESV.</translation>
     </message>
-    <message>
-        <source>Lade die Veranstaltungen von der ESV …</source>
-        <translation>Loading events from the ESV …</translation>
-    </message>
-    <message>
-        <source>Lade Turniere und Startliste …</source>
-        <translation>Loading competitions and start list …</translation>
-    </message>
 </context>
 <context>
     <name>tz::EsvVeranstaltungslader</name>
@@ -14779,62 +15214,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Chairperson</source>
         <translation>Chairperson</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
-        <translation>Adjudicator %1: the ESV gives only the number; please add the name.</translation>
-    </message>
-    <message>
-        <source>%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
-        <translation>%1 %2: the ESV gives only the number; please add the name.</translation>
-    </message>
-    <message>
-        <source>Bemerkung der ESV zur Veranstaltung: %1</source>
-        <translation>ESV remark on the event: %1</translation>
-    </message>
-    <message>
-        <source>%1 nicht übernommen: %2</source>
-        <translation>%1 not imported: %2</translation>
-    </message>
-    <message>
-        <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
-        <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
-    </message>
-    <message>
-        <source>%1: Die ESV nennt den Tanz nicht. Bitte in den Turnierdaten wählen (Anzahl nach dem Regelwerk: %2).</source>
-        <translation>%1: The ESV does not name the dance. Please choose it in the competition details (number under the rules: %2).</translation>
-    </message>
-    <message>
-        <source>%1: Die Tänze der Klasse ließen sich nicht bestimmen, bitte prüfen.</source>
-        <translation>%1: the dances of the class could not be determined, please check.</translation>
-    </message>
-    <message>
-        <source>%1: Startgebühr laut ESV „%2“, bitte von Hand eintragen.</source>
-        <translation>%1: entry fee according to the ESV “%2”, please enter by hand.</translation>
-    </message>
-    <message>
-        <source>%1: Bemerkung der ESV: %2</source>
-        <translation>%1: ESV remark: %2</translation>
-    </message>
-    <message>
-        <source>WDSF-Turniere mit ihrer Nummer bei der WDSF übernommen: %1. Als Nächstes „WDSF aktualisieren“ wählen; Starter und Offizielle, die schon aus der ESV da sind, werden dabei ergänzt und nicht doppelt angelegt.</source>
-        <translation>WDSF competitions taken over with their WDSF number: %1. Next choose “Update WDSF”; starters and officials already loaded from the ESV are completed and not created twice.</translation>
-    </message>
-    <message>
-        <source>Solo und Synchro Duo Standard/Latein (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt diese Wettbewerbsarten nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
-        <translation>Solo and Synchro Duo Standard/Latin (%1): competition, competitors and entries have been created. The selected rules do not include these event types; to run them, please choose TSO 2027.</translation>
-    </message>
-    <message>
-        <source>JMC (%1): Turnier, Starter und Meldungen sind angelegt. Das gewählte Regelwerk führt JMC nicht; zum Durchführen bitte die TSO 2027 wählen.</source>
-        <translation>JMC (%1): competition, competitors and entries have been created. The selected rules do not include JMC; to run it, please choose TSO 2027.</translation>
-    </message>
-    <message>
-        <source>Die Turniermeldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
-        <translation>Entries have not yet opened at the ESV; the start list is empty or incomplete.</translation>
-    </message>
-    <message>
-        <source>Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.</source>
-        <translation>The ESV entries are not yet final. The final state is available on the day before the competition at the earliest.</translation>
     </message>
     <message>
         <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
@@ -14931,6 +15310,141 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>%1: Die ESV führt Startkarte Version %2, geprüft ist Version %3. Sie gilt weiter, bis unter „Aufstellungen …“ die neue als geprüft bestätigt ist.</source>
         <translation>%1: ESV has start card version %2, version %3 has been checked. It remains in force until the new one is confirmed as checked under “Line-ups …”.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1</source>
+        <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>Anzahl nach dem Regelwerk: %1</source>
+        <translation>number according to the rules: %1</translation>
+    </message>
+    <message>
+        <source>%1 zu %2</source>
+        <translation>%1 in %2</translation>
+    </message>
+    <message>
+        <source>%1 Turniere</source>
+        <translation>%1 competitions</translation>
+    </message>
+    <message>
+        <source>Nicht übernommen: %1.</source>
+        <translation>Not imported: %1.</translation>
+    </message>
+    <message>
+        <source>Wegen Startsperre nicht übernommen: %1.</source>
+        <translation>Not imported because of a suspension: %1.</translation>
+    </message>
+    <message>
+        <source>%1 Meldungen</source>
+        <translation>%1 entries</translation>
+    </message>
+    <message>
+        <source>Von der ESV ohne Namen geliefert und nicht übernommen: %1.</source>
+        <translation>Supplied by the ESV without names and not imported: %1.</translation>
+    </message>
+    <message>
+        <source>%1 Starter</source>
+        <translation>%1 competitors</translation>
+    </message>
+    <message>
+        <source>Andere Startnummer als bei der ESV, weil die Nummer schon vergeben ist: %1 Starter.</source>
+        <translation>Start number differs from the ESV because the number is already taken: %1 competitors.</translation>
+    </message>
+    <message>
+        <source>WDSF: %1. „WDSF aktualisieren“ unten in der Statusleiste holt Offizielle und Startlisten dazu.</source>
+        <translation>WDSF: %1. “Update WDSF” at the bottom in the status bar adds officials and start lists.</translation>
+    </message>
+    <message>
+        <source>Solo und Synchro Duo der WDSF: %1. Bitte Wettbewerbsart und Tänze in den Turnierdaten wählen.</source>
+        <translation>WDSF Solo and Synchro Duo: %1. Please select the competition type and dances in the competition details.</translation>
+    </message>
+    <message>
+        <source>Solo und Synchro Duo: %1. Das gewählte Regelwerk führt sie nicht; bitte die TSO 2027 wählen und die Tänze prüfen.</source>
+        <translation>Solo and Synchro Duo: %1. The selected rules do not include them; please select TSO 2027 and check the dances.</translation>
+    </message>
+    <message>
+        <source>JMC: %1. Das gewählte Regelwerk führt JMC nicht; bitte die TSO 2027 wählen.</source>
+        <translation>JMC: %1. The selected rules do not include JMC; please select TSO 2027.</translation>
+    </message>
+    <message>
+        <source>Liga oder Staffel in den Turnierdaten wählen, das Regelwerk führt die der ESV so nicht: %1.</source>
+        <translation>Select the league or division in the competition details; the rules do not include the one given by the ESV: %1.</translation>
+    </message>
+    <message>
+        <source>Die ESV nennt den Tanz nicht, bitte in den Turnierdaten wählen: %1.</source>
+        <translation>The ESV does not name the dance; please select it in the competition details: %1.</translation>
+    </message>
+    <message>
+        <source>Tänze in den Turnierdaten prüfen, eingetragen sind alle der Turnierart: %1.</source>
+        <translation>Check the dances in the competition details; all dances of the discipline are entered: %1.</translation>
+    </message>
+    <message>
+        <source>Startgebühr von Hand eintragen, die ESV nennt sie nur als Text: %1.</source>
+        <translation>Enter the entry fee by hand; the ESV gives it only as text: %1.</translation>
+    </message>
+    <message>
+        <source>Namen nachtragen, die ESV nennt nur die Nummer: %1.</source>
+        <translation>Add the names; the ESV gives only the number: %1.</translation>
+    </message>
+    <message>
+        <source>%1 Offizielle</source>
+        <translation>%1 officials</translation>
+    </message>
+    <message>
+        <source>Bemerkung der ESV: %1</source>
+        <translation>Note from the ESV: %1</translation>
+    </message>
+    <message>
+        <source>Die ESV hat eine längere Bemerkung zur Veranstaltung, siehe Einzelheiten.</source>
+        <translation>The ESV has a longer note on the event, see details.</translation>
+    </message>
+    <message>
+        <source>Bemerkungen der ESV zu %1, siehe Einzelheiten.</source>
+        <translation>Notes from the ESV on %1, see details.</translation>
+    </message>
+    <message>
+        <source>Die Meldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
+        <translation>Entries have not opened at the ESV yet; the start list is empty or incomplete.</translation>
+    </message>
+    <message>
+        <source>Der Meldestand ist noch nicht final. Den finalen gibt es frühestens am Tag vor dem Turnier.</source>
+        <translation>The entries are not yet final. The final list is available on the day before the competition at the earliest.</translation>
+    </message>
+    <message>
+        <source>Lade die Veranstaltungen von der ESV …</source>
+        <translation>Loading events from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Turniere von der ESV …</source>
+        <translation>Loading competitions from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Startliste von der ESV …</source>
+        <translation>Loading the start list from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Lizenzträger von der ESV …</source>
+        <translation>Loading licence holders from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade die Starterliste „%1“ für Nachmeldungen …</source>
+        <translation>Loading the list of competitors “%1” for late entries …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvWartebalken</name>
+    <message>
+        <source>Daten kommen an: %1</source>
+        <translation>Receiving data: %1</translation>
+    </message>
+    <message>
+        <source>Keine weiteren Daten seit %1 s, Abbruch nach %2 s</source>
+        <translation>No further data for %1 s, giving up after %2 s</translation>
+    </message>
+    <message>
+        <source>Warte auf Antwort seit %1 s, Abbruch nach %2 s</source>
+        <translation>Waiting for a reply for %1 s, giving up after %2 s</translation>
     </message>
 </context>
 <context>
@@ -15061,6 +15575,112 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     </message>
 </context>
 <context>
+    <name>tz::FeedAusgabe</name>
+    <message>
+        <source>Ergebnisdaten für die Regie</source>
+        <translation>Result data for the production team</translation>
+    </message>
+    <message>
+        <source>Ergebnisdaten</source>
+        <translation>Result data</translation>
+    </message>
+    <message>
+        <source>%1: Das Schreiben klappt wieder.</source>
+        <translation>%1: writing works again.</translation>
+    </message>
+    <message>
+        <source>%1 nicht geschrieben, das Programm versucht es weiter: %2</source>
+        <translation>%1 not written, the program keeps trying: %2</translation>
+    </message>
+</context>
+<context>
+    <name>tz::FeedDialog</name>
+    <message>
+        <source>Ergebnisdaten für Grafik und Medien</source>
+        <translation>Result data for graphics and media</translation>
+    </message>
+    <message>
+        <source>Schreibt Startlisten, Runden und Ergebnisse als JSON-Dateien in einen Ordner und hält sie aktuell, zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund.</source>
+        <translation>Writes start lists, rounds and results as JSON files to a folder and keeps them up to date, for example for the graphics of a live stream. They contain names, club, nation, start number and withdrawals without the reason.</translation>
+    </message>
+    <message>
+        <source>Öffentlich</source>
+        <translation>Public</translation>
+    </message>
+    <message>
+        <source>Öffentliche Ergebnisdaten schreiben</source>
+        <translation>Write public result data</translation>
+    </message>
+    <message>
+        <source>Kreuze einer Runde erscheinen, sobald die nächste Runde angelegt ist, das Endergebnis erst mit „Turnier abschließen“.</source>
+        <translation>Marks of a round appear once the next round has been created, the final result only after “Complete competition”.</translation>
+    </message>
+    <message>
+        <source>Einzelne Wertungen mitschreiben (Buchstabe des Wertungsrichters, kein Name)</source>
+        <translation>Include individual marks (letter of the adjudicator, no name)</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet. Die bisherigen Dateien liegen noch im Ordner.</source>
+        <translation>Switched off. The previous files are still in the folder.</translation>
+    </message>
+    <message>
+        <source>Zusätzlich als XML-Nachrichten schreiben (Runden und Ergebnisse in Standard und Latein)</source>
+        <translation>Also write XML messages (rounds and results in Standard and Latin)</translation>
+    </message>
+    <message>
+        <source>Vorab für die Regie</source>
+        <translation>In advance for the production team</translation>
+    </message>
+    <message>
+        <source>Ergebnisse vorab schreiben</source>
+        <translation>Write results in advance</translation>
+    </message>
+    <message>
+        <source>Wer diesen Ordner lesen kann, sieht jede Wertung, jede Stichrunde und das Endergebnis vor dem Saal: Regie, Grafik und alle anderen mit Zugriff auf den Ordner. Nur einschalten, wenn sie bis zur Siegerehrung schweigen.</source>
+        <translation>Anyone who can read this folder sees every mark, every dance-off and the final result before the audience does: production team, graphics and everyone else with access to the folder. Switch on only if they keep it to themselves until the prize-giving.</translation>
+    </message>
+    <message>
+        <source>Ordner</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>Auswählen …</source>
+        <translation>Choose …</translation>
+    </message>
+    <message>
+        <source>Ordner für die Ergebnisdaten</source>
+        <translation>Folder for the result data</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet.</source>
+        <translation>Switched off.</translation>
+    </message>
+    <message>
+        <source>Diese Datei ist eine Kopie, geschrieben wird nur aus dem Original. Mit „OK“ übernimmt sie das Schreiben.</source>
+        <translation>This file is a copy; only the original writes. Press “OK” to let this file take over writing.</translation>
+    </message>
+    <message>
+        <source>Zuletzt geschrieben um %1 Uhr.</source>
+        <translation>Last written at %1.</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet, geschrieben wird mit der nächsten Änderung.</source>
+        <translation>Switched on; writing starts with the next change.</translation>
+    </message>
+    <message>
+        <source>Bitte einen Ordner angeben.</source>
+        <translation>Please enter a folder.</translation>
+    </message>
+    <message>
+        <source>Bitte den vollständigen Pfad des Ordners angeben.</source>
+        <translation>Please enter the full path of the folder.</translation>
+    </message>
+    <message>
+        <source>Der Ordner für die Regie darf nicht im öffentlichen Ordner liegen und nicht umgekehrt. Sonst wäre das Ergebnis vorab öffentlich.</source>
+        <translation>The production team&apos;s folder must not be inside the public folder, nor the other way round. Otherwise the result would be public in advance.</translation>
+    </message>
+</context>
+<context>
     <name>tz::FlaechenSeite</name>
     <message>
         <source>Tanzflächen</source>
@@ -15121,6 +15741,81 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Fläche entfernen</source>
         <translation>Remove floor</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Grafikordnerdialog</name>
+    <message>
+        <source>Grafiken aus Ordner</source>
+        <translation>Graphics from folder</translation>
+    </message>
+    <message>
+        <source>Aus den Bildern entsteht eine neue Vorlage. Durchsichtige Ränder schneidet das Programm ab. Bilder im Format 16:9 kommen genau an ihre Stelle, einzelne Teile rücken Sie danach im Editor zurecht.</source>
+        <translation>The images become a new template. The program trims transparent edges. 16:9 images are placed exactly where they belong; move individual parts into place in the editor afterwards.</translation>
+    </message>
+    <message>
+        <source>Aufbau und Schriftfarben von %1</source>
+        <translation>Layout and text colours of %1</translation>
+    </message>
+    <message>
+        <source>Eigene Zuordnung nach der Tabelle</source>
+        <translation>Own assignment from the table</translation>
+    </message>
+    <message>
+        <source>Aufbau</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>Die Dateinamen passen zu einem mitgelieferten Satz. Dessen Aufbau lässt sich übernehmen, die Bilder kommen aus dem Ordner.</source>
+        <translation>The file names match an included set. You can use its layout with the images from the folder.</translation>
+    </message>
+    <message>
+        <source>Datei</source>
+        <translation>File</translation>
+    </message>
+    <message>
+        <source>Größe</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>Einblendung</source>
+        <translation>Overlay</translation>
+    </message>
+    <message>
+        <source>Je Zeile</source>
+        <translation>Per row</translation>
+    </message>
+    <message>
+        <source>nicht verwenden</source>
+        <translation>do not use</translation>
+    </message>
+    <message>
+        <source>Alle Bauchbinden</source>
+        <translation>All lower thirds</translation>
+    </message>
+    <message>
+        <source>Alle Listen</source>
+        <translation>All lists</translation>
+    </message>
+    <message>
+        <source>Einblendung für %1</source>
+        <translation>Overlay for %1</translation>
+    </message>
+    <message>
+        <source>%1 in jeder Zeile wiederholen</source>
+        <translation>Repeat %1 in every row</translation>
+    </message>
+    <message>
+        <source>Balken einer Liste: Das Bild wiederholt sich in jeder Zeile.</source>
+        <translation>Bar of a list: the image is repeated in every row.</translation>
+    </message>
+    <message>
+        <source>Vorlage anlegen</source>
+        <translation>Create template</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
@@ -16340,6 +17035,26 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“</source>
         <translation>Video output: show and hide the graphic; change under “Shortcuts …”</translation>
     </message>
+    <message>
+        <source>E&amp;rgebnisdaten für Grafik und Medien …</source>
+        <translation>&amp;Result data for graphics and media …</translation>
+    </message>
+    <message>
+        <source>Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.</source>
+        <translation>This copy does not write result data for graphics and media; if needed, switch it on there with a separate folder.</translation>
+    </message>
+    <message>
+        <source>Veranstaltung &amp;prüfen …</source>
+        <translation>&amp;Check event …</translation>
+    </message>
+    <message>
+        <source>Lese die Veranstaltung …</source>
+        <translation>Reading the event …</translation>
+    </message>
+    <message>
+        <source>Baue die Seiten der Veranstaltung auf …</source>
+        <translation>Building the pages of the event …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -17144,6 +17859,28 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Im Internet:</source>
         <translation>On the internet:</translation>
+    </message>
+</context>
+<context>
+    <name>tz::ImportberichtDialog</name>
+    <message>
+        <source>Einzelheiten</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <source>Kopieren</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>Legt die Einzelheiten in die Zwischenablage. Nach dem Schließen zeigt das Programm sie nicht noch einmal.</source>
+        <translation>Copies the details to the clipboard. After closing, the program does not show them again.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Bitte prüfen: %n Hinweis(e), siehe Einzelheiten.</source>
+        <translation>
+            <numerusform>Please check: %n note, see details.</numerusform>
+            <numerusform>Please check: %n notes, see details.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -20655,6 +21392,213 @@ Check: both computers on the same network, firewall on the main computer (allow 
     </message>
 </context>
 <context>
+    <name>tz::Pruefungsfenster</name>
+    <message>
+        <source>1 Fehler</source>
+        <translation>1 error</translation>
+    </message>
+    <message>
+        <source>%1 Fehler</source>
+        <translation>%1 errors</translation>
+    </message>
+    <message>
+        <source>1 Hinweis</source>
+        <translation>1 note</translation>
+    </message>
+    <message>
+        <source>%1 Hinweise</source>
+        <translation>%1 notes</translation>
+    </message>
+    <message>
+        <source>1 Turnier</source>
+        <translation>1 competition</translation>
+    </message>
+    <message>
+        <source>%1 Turniere</source>
+        <translation>%1 competitions</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Veranstaltung</source>
+        <translation>Event</translation>
+    </message>
+    <message>
+        <source>Turnier, Allgemein</source>
+        <translation>Competition, General</translation>
+    </message>
+    <message>
+        <source>Turnier, Wertungsrichter</source>
+        <translation>Competition, Adjudicators</translation>
+    </message>
+    <message>
+        <source>Turnier, Turnierleitung</source>
+        <translation>Competition, Officials</translation>
+    </message>
+    <message>
+        <source>Turnier, Startgeld</source>
+        <translation>Competition, Entry fee</translation>
+    </message>
+    <message>
+        <source>Startliste</source>
+        <translation>Start list</translation>
+    </message>
+    <message>
+        <source>Turnierfenster, Prüfung</source>
+        <translation>Competition window, check</translation>
+    </message>
+    <message>
+        <source>Starter</source>
+        <translation>Entrants</translation>
+    </message>
+    <message>
+        <source>Zeitplan</source>
+        <translation>Timetable</translation>
+    </message>
+    <message>
+        <source>Personalplanung</source>
+        <translation>Staff planning</translation>
+    </message>
+    <message>
+        <source>1 Meldung</source>
+        <translation>1 entry</translation>
+    </message>
+    <message>
+        <source>%1 Meldungen</source>
+        <translation>%1 entries</translation>
+    </message>
+    <message>
+        <source>1 Einsatz</source>
+        <translation>1 duty</translation>
+    </message>
+    <message>
+        <source>%1 Einsätze</source>
+        <translation>%1 duties</translation>
+    </message>
+    <message>
+        <source>1 Block</source>
+        <translation>1 block</translation>
+    </message>
+    <message>
+        <source>%1 Blöcke</source>
+        <translation>%1 blocks</translation>
+    </message>
+    <message>
+        <source>Veranstaltung prüfen</source>
+        <translation>Check event</translation>
+    </message>
+    <message>
+        <source>Auch Hinweise zeigen</source>
+        <translation>Show notes as well</translation>
+    </message>
+    <message>
+        <source>Hinweise können richtig sein, zum Beispiel bei einer Genehmigung. Fehler verhindern den Start oder widersprechen sich.</source>
+        <translation>Notes may be correct, for example with an approval. Errors prevent the start or contradict each other.</translation>
+    </message>
+    <message>
+        <source>Befund</source>
+        <translation>Finding</translation>
+    </message>
+    <message>
+        <source>Art</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <source>Zu ändern unter</source>
+        <translation>Change in</translation>
+    </message>
+    <message>
+        <source>Befunde nach Turnier</source>
+        <translation>Findings by competition</translation>
+    </message>
+    <message>
+        <source>Geprüft wurde</source>
+        <translation>Checked</translation>
+    </message>
+    <message>
+        <source>Umfang</source>
+        <translation>Scope</translation>
+    </message>
+    <message>
+        <source>Ergebnis</source>
+        <translation>Result</translation>
+    </message>
+    <message>
+        <source>Umfang der Prüfung</source>
+        <translation>Scope of the check</translation>
+    </message>
+    <message>
+        <source>Eine Zeile anklicken öffnet die Stelle; geändert wird nur von Hand. Nicht geprüft werden das Alter der Starter (Geburtsdaten liegen nicht vor), Verwandtschaft im Wertungsgericht und ohne Zeitplan, ob zwei Turniere auf derselben Fläche zusammenstoßen.</source>
+        <translation>Click a line to open the place in question; nothing is changed automatically. Not checked: the age of the entrants (no dates of birth available), family relationships among the adjudicators and, without a timetable, whether two competitions collide on the same floor.</translation>
+    </message>
+    <message>
+        <source>%1 schon begonnen oder beendet</source>
+        <translation>%1 already started or finished</translation>
+    </message>
+    <message>
+        <source>%1 ausgefallen</source>
+        <translation>%1 cancelled</translation>
+    </message>
+    <message>
+        <source>Nicht geprüft: %1.</source>
+        <translation>Not checked: %1.</translation>
+    </message>
+    <message>
+        <source>Noch keine Turniere angelegt, es gibt nichts zu prüfen.</source>
+        <translation>No competitions created yet, there is nothing to check.</translation>
+    </message>
+    <message>
+        <source>Kein Turnier steht mehr bevor, es gibt nichts zu prüfen.</source>
+        <translation>No competition is still to come, there is nothing to check.</translation>
+    </message>
+    <message>
+        <source>Nichts gefunden. Geprüft: %1.</source>
+        <translation>Nothing found. Checked: %1.</translation>
+    </message>
+    <message>
+        <source>%1. Geprüft: %2.</source>
+        <translation>%1. Checked: %2.</translation>
+    </message>
+    <message>
+        <source>Ganze Veranstaltung</source>
+        <translation>Whole event</translation>
+    </message>
+    <message>
+        <source>Fehler</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Hinweis</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Nichts zu prüfen</source>
+        <translation>Nothing to check</translation>
+    </message>
+    <message>
+        <source>Nichts gefunden</source>
+        <translation>Nothing found</translation>
+    </message>
+    <message>
+        <source>Keine Fehler, nur Hinweise</source>
+        <translation>No errors, only notes</translation>
+    </message>
+    <message>
+        <source>Nicht geprüft: %1</source>
+        <translation>Not checked: %1</translation>
+    </message>
+    <message>
+        <source>nicht geprüft</source>
+        <translation>not checked</translation>
+    </message>
+    <message>
+        <source>nichts gefunden</source>
+        <translation>nothing found</translation>
+    </message>
+</context>
+<context>
     <name>tz::RundenSeite</name>
     <message>
         <source>Kreuze je Wertungsrichter und Tanz:</source>
@@ -23491,6 +24435,14 @@ Click opens “%2”</translation>
         <source>Summen erfasst</source>
         <translation>totals entered</translation>
     </message>
+    <message>
+        <source>Veranstaltung prüfen …</source>
+        <translation>Check event …</translation>
+    </message>
+    <message>
+        <source>Alle Turniere auf Unstimmigkeiten durchgehen: Starter, Klassen, Wertungsrichter, Zeitplan</source>
+        <translation>Go through all competitions for inconsistencies: entrants, classes, adjudicators, timetable</translation>
+    </message>
 </context>
 <context>
     <name>tz::UpdateAnbindung</name>
@@ -25949,6 +26901,42 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <source>Spalten bis:</source>
         <translation>Columns up to:</translation>
     </message>
+    <message>
+        <source>Grafiken aus Ordner …</source>
+        <translation>Graphics from folder …</translation>
+    </message>
+    <message>
+        <source>Fertige PNG-Grafiken eines Ordners als neue Vorlage einlesen</source>
+        <translation>Import finished PNG graphics from a folder as a new template</translation>
+    </message>
+    <message>
+        <source>Ordner mit Grafiken wählen</source>
+        <translation>Choose folder with graphics</translation>
+    </message>
+    <message>
+        <source>%1 (mitgeliefert)</source>
+        <translation>%1 (included)</translation>
+    </message>
+    <message>
+        <source>Ein mitgelieferter Satz lässt sich nicht ändern. „Kopieren“ legt eine eigene Vorlage daraus an.</source>
+        <translation>An included set cannot be changed. “Copy” creates your own template from it.</translation>
+    </message>
+    <message>
+        <source>Grafiken aus Ordner</source>
+        <translation>Graphics from folder</translation>
+    </message>
+    <message>
+        <source>In diesem Ordner liegen keine PNG- oder JPEG-Bilder.</source>
+        <translation>This folder contains no PNG or JPEG images.</translation>
+    </message>
+    <message>
+        <source>Im Ordner fehlen: %1. Dort steht noch das Bild des mitgelieferten Satzes.</source>
+        <translation>Missing from the folder: %1. The image of the included set is still used there.</translation>
+    </message>
+    <message>
+        <source>Das ist ein mitgelieferter Satz; er bleibt, wie er ist. Zum Ändern legen Sie eine eigene Kopie an.</source>
+        <translation>This is an included set; it stays as it is. Create your own copy to change it.</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoFernsteuerung</name>
@@ -27145,6 +28133,28 @@ When not ticked, they show it directly and hide it again on the second press.</t
     <message>
         <source>Startnummer %1, mit Eingabe auf Sendung</source>
         <translation>Number %1, press Enter to put on air</translation>
+    </message>
+    <message>
+        <source>Nur dieses Turnier:</source>
+        <translation>This competition only:</translation>
+    </message>
+    <message>
+        <source>Eigene Vorlage für das gewählte Turnier, etwa der Satz der WDSF neben dem des DTV.
+Sie gilt für alle Einblendungen, solange dieses Turnier oben gewählt ist.</source>
+        <translation>Own template for the selected competition, for example the WDSF set next to the DTV set.
+It applies to all overlays while this competition is selected above.</translation>
+    </message>
+    <message>
+        <source>Grafiksatz, der zu Verband und Turnierform passt; ein Klick wählt ihn für dieses Turnier.</source>
+        <translation>Graphics set that fits the federation and competition type; a click selects it for this competition.</translation>
+    </message>
+    <message>
+        <source>wie die Veranstaltung</source>
+        <translation>same as the event</translation>
+    </message>
+    <message>
+        <source>Vorschlag: %1</source>
+        <translation>Suggestion: %1</translation>
     </message>
 </context>
 <context>
@@ -28924,10 +29934,6 @@ Import the WDSF data anyway?</translation>
         <translation>Fetching …</translation>
     </message>
     <message>
-        <source>Hinweise (%1):</source>
-        <translation>Notes (%1):</translation>
-    </message>
-    <message>
         <source>Ergebnisse: keine Runde übernommen.</source>
         <translation>Results: no round imported.</translation>
     </message>
@@ -28981,6 +29987,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>WDSF: Offizielle herunterladen</source>
         <translation>WDSF: download officials</translation>
+    </message>
+    <message>
+        <source>Ergebnisse: Die WDSF führt noch keine.</source>
+        <translation>Results: The WDSF does not have any yet.</translation>
     </message>
 </context>
 <context>
@@ -29149,10 +30159,6 @@ Download from the WDSF anyway?</translation>
             <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
             <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Die WDSF führt zu diesem Wettbewerb noch keine Ergebnisse.</source>
-        <translation>The WDSF has no results for this competition yet.</translation>
     </message>
     <message>
         <source>%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.</source>

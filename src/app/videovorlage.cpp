@@ -2,6 +2,8 @@
 // Gezeichnet werden die Elemente in videozeichnen.cpp.
 #include "videovorlage.h"
 
+#include "videosaetze.h"
+
 #include "demo.h"
 
 #include <QBuffer>
@@ -611,6 +613,8 @@ std::shared_ptr<const Videovorlage> gewaehlteVideovorlage(const Veranstaltung &v
 {
     if (v.videovorlage.empty())
         return nullptr;
+    if (istVideosatz(v.videovorlage))
+        return videosatz(QString::fromStdString(v.videovorlage));
     const auto it = std::find_if(v.videovorlagen.begin(), v.videovorlagen.end(),
                                  [&v](const Videovorlagedaten &d) { return d.kennung == v.videovorlage; });
     if (it == v.videovorlagen.end())
@@ -646,7 +650,7 @@ bool setzeVideovorlagen(Veranstaltung &v, const QList<Videovorlage> &vorlagen, c
             neu.push_back(d);
     }
     std::string wahl = gewaehlt.toStdString();
-    if (std::none_of(neu.begin(), neu.end(), [&wahl](const Videovorlagedaten &d) { return d.kennung == wahl; }))
+    if (!istVideosatz(wahl) && std::none_of(neu.begin(), neu.end(), [&wahl](const Videovorlagedaten &d) { return d.kennung == wahl; }))
         wahl.clear();
     if (neu == v.videovorlagen && wahl == v.videovorlage)
         return false;
@@ -717,6 +721,11 @@ QString nimmBildAuf(Videovorlage &v, const QString &pfad, QString *fehler)
         bild.save(&puffer, typ == QLatin1String("png") ? "PNG" : "JPG", 92);
         daten = neu;
     }
+    return nimmBildAuf(v, daten, typ, bild);
+}
+
+QString nimmBildAuf(Videovorlage &v, const QByteArray &daten, const QString &typ, const QImage &bild)
+{
     const QString k = pruefsumme(daten);
     if (std::none_of(v.bilder.begin(), v.bilder.end(), [&k](const Vorlagenbild &b) { return b.kennung == k; }))
         v.bilder << Vorlagenbild{k, typ, daten};
@@ -808,8 +817,19 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("turnier"), tr("Name des Turniers")},
         {QStringLiteral("runde"), tr("Name der Runde (bei Einblendungen zu einer Runde)")},
         {QStringLiteral("tanz"), tr("Gewählter Tanz (bei Einblendungen zu einem Tanz)")},
+        {QStringLiteral("startnummer"), tr("Startnummer des Paars")},
+        {QStringLiteral("nation"), tr("Nation als Kürzel („GER“)")},
+        {QStringLiteral("komponente1"), tr("Kiss and Cry: Kürzel der ersten Kategorie (komponente2 …)")},
+        {QStringLiteral("punkte1"), tr("Kiss and Cry: Punkte der ersten Kategorie (punkte2 …)")},
+        {QStringLiteral("gesamt"), tr("Kiss and Cry: Punkte insgesamt")},
+        {QStringLiteral("gesamtWort"), tr("Kiss and Cry: das Wort „Gesamt“ in der Sprache der Einblendung")},
+        {QStringLiteral("platz"), tr("Kiss and Cry: Platz")},
+        {QStringLiteral("platzWort"), tr("Kiss and Cry: das Wort „Platz“ in der Sprache der Einblendung")},
+        {QStringLiteral("abzug"), tr("Kiss and Cry: Abzug, leer ohne Abzug")},
+        {QStringLiteral("abzugWort"), tr("Kiss and Cry: das Wort „Abzug“ in der Sprache der Einblendung")},
         {QStringLiteral("veranstaltung"), tr("Titel der Veranstaltung")},
         {QStringLiteral("ort"), tr("Ort der Veranstaltung")},
+        {QStringLiteral("ortNation"), tr("Land des Ausrichters als Kürzel")},
         {QStringLiteral("uhrzeit"), tr("Uhrzeit jetzt")},
         {QStringLiteral("datum"), tr("Datum heute")},
         {QStringLiteral("spalte1"), tr("Liste mit Zahlen: Kopf der ersten Spalte (spalte2 …)")},
@@ -840,6 +860,15 @@ QString platzhalterKlarname(const QString &name, Videobild b)
     if (name == QLatin1String("turnier")) return tr("Turnier");
     if (name == QLatin1String("runde")) return tr("Runde");
     if (name == QLatin1String("tanz")) return tr("Tanz");
+    if (name == QLatin1String("startnummer")) return b == Videobild::Paar || b == Videobild::KissAndCry ? tr("Startnummer (Ziffern)") : tr("Startnummer");
+    if (name == QLatin1String("nation")) return tr("Ländercode");
+    if (name == QLatin1String("gesamt")) return tr("Gesamtpunkte");
+    if (name == QLatin1String("platz")) return b == Videobild::Siegerehrung ? tr("Platz (Kiss and Cry)") : tr("Platz");
+    if (name == QLatin1String("abzug")) return tr("Abzug");
+    if (name == QLatin1String("gesamtWort")) return tr("Wort „Gesamt“");
+    if (name == QLatin1String("platzWort")) return tr("Wort „Platz“");
+    if (name == QLatin1String("abzugWort")) return tr("Wort „Abzug“");
+    if (name == QLatin1String("ortNation")) return tr("Land des Orts");
     if (name == QLatin1String("veranstaltung")) return tr("Veranstaltung");
     if (name == QLatin1String("ort")) return tr("Ort");
     if (name == QLatin1String("uhrzeit")) return tr("Uhrzeit");
@@ -852,9 +881,13 @@ QString platzhalterKlarname(const QString &name, Videobild b)
     if (name == QLatin1String("kuerzel")) return tr("Nation");
     if (name == QLatin1String("werte")) return tr("Alle Zahlen");
     if (name == QLatin1String("nr")) return tr("Laufende Nummer");
-    static const QRegularExpression nummer(QStringLiteral("^(spalte|wert)(\\d{1,2})$"));
+    static const QRegularExpression nummer(QStringLiteral("^(spalte|wert|komponente|punkte)(\\d{1,2})$"));
     if (const auto m = nummer.match(name); m.hasMatch())
-        return (m.captured(1) == QLatin1String("wert") ? tr("Zahl %1") : tr("Spaltenkopf %1")).arg(m.captured(2));
+        return (m.captured(1) == QLatin1String("wert")         ? tr("Zahl %1")
+                : m.captured(1) == QLatin1String("komponente") ? tr("Kategorie %1")
+                : m.captured(1) == QLatin1String("punkte")     ? tr("Punkte %1")
+                                                               : tr("Spaltenkopf %1"))
+            .arg(m.captured(2));
     return name;
 }
 
@@ -887,7 +920,8 @@ QString ohneKlarnamen(const QString &text, Videobild b)
     for (const Platzhalter &p : vorlagenPlatzhalter(true))
         namen << p.name;
     for (int i = 1; i <= 20; ++i)
-        namen << QStringLiteral("spalte%1").arg(i) << QStringLiteral("wert%1").arg(i);
+        namen << QStringLiteral("spalte%1").arg(i) << QStringLiteral("wert%1").arg(i)
+              << QStringLiteral("komponente%1").arg(i) << QStringLiteral("punkte%1").arg(i);
     return klammernErsetzt(text, [&](const QString &n) {
         for (const QString &x : std::as_const(namen))
             if (n == x || platzhalterKlarname(x, b).compare(n.trimmed(), Qt::CaseInsensitive) == 0)
@@ -929,6 +963,10 @@ QString platzhalterwert(const QString &name, const Videoszene &s, int zeile)
             if (name == QLatin1String("rechts")) return z.rechts;
             if (name == QLatin1String("rechtsUnten")) return z.rechtsUnten;
             if (name == QLatin1String("kuerzel")) return z.kuerzel;
+            if (name == QLatin1String("startnummer")) return z.nummer;
+            if (name == QLatin1String("nation")) return z.nation;
+            if (name == QLatin1String("platz")) return z.rang != 0 ? z.links : QString();
+            if (name == QLatin1String("gesamt")) return !z.werte.isEmpty() && (s.summenspalte || z.werte.size() == 1) ? z.werte.last() : QString();
             if (name == QLatin1String("hervor")) return z.hervor ? QStringLiteral("1") : QString();
             if (name == QLatin1String("werte")) return z.werte.join(QStringLiteral("   "));
             if (name.startsWith(QLatin1String("wert"))) {
@@ -1467,6 +1505,8 @@ Videozeile zeile(const QString &links, const QString &mitte, const QString &rech
     z.rechts = rechts;
     z.rang = rang;
     z.flagge = flagge;
+    z.nummer = links;
+    z.nation = flagge.startsWith(QLatin1String("land/")) ? flagge.mid(5) : QString();
     return z;
 }
 
@@ -1557,7 +1597,19 @@ Videoszene handszene(Videobild b)
     }
     s.felder = {{QStringLiteral("turnier"), tr("Hauptgruppe S Standard")}, {QStringLiteral("runde"), tr("Endrunde")},
                 {QStringLiteral("tanz"), tr("Tango")}, {QStringLiteral("veranstaltung"), tr("Tanzturnier")},
-                {QStringLiteral("ort"), tr("Musterstadt")}};
+                {QStringLiteral("ort"), tr("Musterstadt")}, {QStringLiteral("nation"), QStringLiteral("GER")},
+                {QStringLiteral("ortNation"), QStringLiteral("GER")}, {QStringLiteral("startnummer"), QStringLiteral("42")}};
+    if (b == Videobild::KissAndCry && s.zeilen.size() > 2) {
+        const qsizetype n = s.zeilen.size();
+        for (qsizetype i = 0; i < n - 2; ++i) {
+            s.felder.insert(QStringLiteral("komponente%1").arg(i + 1), s.zeilen.at(i).links);
+            s.felder.insert(QStringLiteral("punkte%1").arg(i + 1), s.zeilen.at(i).rechts);
+        }
+        s.felder.insert(QStringLiteral("gesamtWort"), s.zeilen.at(n - 2).mitte);
+        s.felder.insert(QStringLiteral("gesamt"), s.zeilen.at(n - 2).rechts);
+        s.felder.insert(QStringLiteral("platzWort"), s.zeilen.at(n - 1).mitte);
+        s.felder.insert(QStringLiteral("platz"), s.zeilen.at(n - 1).rechts);
+    }
     return s;
 }
 

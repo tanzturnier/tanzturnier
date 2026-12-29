@@ -119,6 +119,8 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe);   // wd
 void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe); // esvselbsttest.cpp
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
+void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Veranstaltung>> &demos,
+                        const std::function<void(const QString &)> &foto, const std::function<void(bool, const QString &)> &pruefe);
 void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
@@ -5229,6 +5231,19 @@ void digiAjsTest(Hauptfenster &f)
     const int neu = d.sendeAb(sa, id, anfrage(2)).status;
     pruefe(auf && leer == 0 && neu == 200 && ajsZettelstand(f.veranstaltung().turniere.front(), r, a, 0).ist == n,
            QStringLiteral("Digis (AJS): Korrektur öffnet den Zettel und nimmt ihn neu an"));
+    // Abgleich im Druckdialog: Digi-Daten kommen vom Hauptfenster, auch der geöffnete Bogen steht darin.
+    f.oeffneDruckDialog(0, -1);
+    warteMs(50);
+    if (DruckDialog *dd = f.druckDialog()) {
+        QPushButton *knopf = dd->listenKnopf(Liste::DigiAbgleich);
+        const auto daten = dd->auswahl().auftrag(Liste::DigiAbgleich).digi;
+        const auto stand = daten ? vergleicheDigital(f.veranstaltung().turniere.front(), *daten) : std::vector<DigiRundenvergleich>{};
+        pruefe(knopf && knopf->isEnabled() && !stand.empty() && stand[0].anzahl(Bogenvergleich::Gleich) == 1 && stand[0].korrekturen.size() == 1,
+               QStringLiteral("Druckdialog: „Abgleich der digitalen Wertung“ verfügbar, ein Bogen ohne Abweichung, eine Korrektur am Gerät"));
+        dd->close();
+    } else {
+        pruefe(false, QStringLiteral("Druckdialog für den Abgleich geöffnet"));
+    }
     // Papierzettel von B über den Dialog, dann sendet das Digi von B.
     druckoptionenAbfangen() = [b](QDialog &x) {
         auto *dialog = qobject_cast<AjsRundenDialog *>(&x);
@@ -5762,6 +5777,15 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     personalplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                                  : [&](const QString &name) { foto(f, variante(name)); },
                            [](bool ok, const QString &text) { pruefe(ok, text); });
+
+    pruefungSelbsttest(f, {{QStringLiteral("Demo"), demoVeranstaltung()}, {QStringLiteral("Druck-Demo"), druckDemo()},
+                           {QStringLiteral("Großveranstaltung"), grossVeranstaltung()}},
+                       bildPfad.isEmpty() ? std::function<void(const QString &)>()
+                                          : [&](const QString &name) {
+                                                if (auto *p = f.findChild<QDialog *>(QStringLiteral("pruefungsfenster")))
+                                                    p->grab().save(variante(name));
+                                            },
+                       [](bool ok, const QString &text) { pruefe(ok, text); });
 
     ligaSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                          : [&](const QString &name) {

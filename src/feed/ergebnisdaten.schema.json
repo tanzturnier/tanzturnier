@@ -1,0 +1,764 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dance competition results",
+  "description": "One JSON file per document plus index.json. Ignore fields you do not know. Optional fields are absent rather than empty. Reserved for short names: entry.nameShort and entry.members[].short.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/index"
+    },
+    {
+      "$ref": "#/$defs/withdrawn"
+    },
+    {
+      "$ref": "#/$defs/entries"
+    },
+    {
+      "$ref": "#/$defs/round"
+    },
+    {
+      "$ref": "#/$defs/ranking"
+    }
+  ],
+  "$defs": {
+    "index": {
+      "type": "object",
+      "description": "index.json: written last, after all documents it lists.",
+      "required": [
+        "format",
+        "event",
+        "title",
+        "stream",
+        "access",
+        "documents"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "event": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the event."
+        },
+        "stream": {
+          "type": "string"
+        },
+        "access": {
+          "enum": [
+            "public",
+            "director"
+          ],
+          "description": "director may contain results under embargo."
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "type",
+              "code",
+              "version",
+              "status",
+              "sha256"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "entries",
+                  "round",
+                  "ranking"
+                ]
+              },
+              "code": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "enum": [
+                  "start_list",
+                  "live",
+                  "unofficial",
+                  "official",
+                  "withdrawn"
+                ]
+              },
+              "embargo": {
+                "const": true
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "Checksum of the file."
+              },
+              "xml": {
+                "type": "object",
+                "description": "The same document as an XML message, if switched on. Same version.",
+                "required": [
+                  "file",
+                  "sha256"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "withdrawn": {
+      "type": "object",
+      "description": "The document is no longer valid: round taken back, competition deleted or cancelled.",
+      "required": [
+        "format",
+        "event",
+        "stream",
+        "type",
+        "code",
+        "version",
+        "status",
+        "created"
+      ],
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "Version of this format. New optional fields do not change it."
+        },
+        "event": {
+          "type": "string",
+          "description": "Event identifier."
+        },
+        "stream": {
+          "type": "string",
+          "description": "Random identifier of the version counter. If it changes, discard everything received for this event."
+        },
+        "type": {
+          "enum": [
+            "entries",
+            "round",
+            "ranking"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^t[0-9]+(\\.[rs][0-9]+)?$",
+          "description": "Competition (t7), round (t7.r2) or dance-off (t7.s1). Unique within event and type."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Increases by one whenever the content changes. A document always replaces its earlier versions completely."
+        },
+        "status": {
+          "enum": [
+            "withdrawn"
+          ]
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Time of this version with UTC offset."
+        }
+      }
+    },
+    "entries": {
+      "type": "object",
+      "description": "Start list.",
+      "required": [
+        "format",
+        "event",
+        "stream",
+        "type",
+        "code",
+        "version",
+        "status",
+        "created",
+        "test",
+        "competition",
+        "entries"
+      ],
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "Version of this format. New optional fields do not change it."
+        },
+        "event": {
+          "type": "string",
+          "description": "Event identifier."
+        },
+        "stream": {
+          "type": "string",
+          "description": "Random identifier of the version counter. If it changes, discard everything received for this event."
+        },
+        "type": {
+          "const": "entries"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^t[0-9]+$",
+          "description": "Competition (t7), round (t7.r2) or dance-off (t7.s1). Unique within event and type."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Increases by one whenever the content changes. A document always replaces its earlier versions completely."
+        },
+        "status": {
+          "enum": [
+            "start_list",
+            "official"
+          ]
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Time of this version with UTC offset."
+        },
+        "embargo": {
+          "const": true,
+          "description": "Not public yet. Never show it before the audience has been told. Only in director access."
+        },
+        "test": {
+          "type": "boolean",
+          "description": "Test event: never publish as a real result."
+        },
+        "competition": {
+          "$ref": "#/$defs/competition"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "number",
+              "sort",
+              "entry"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Start number."
+              },
+              "sort": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Position in the list, without gaps; not a rank."
+              },
+              "entry": {
+                "$ref": "#/$defs/entry"
+              },
+              "irm": {
+                "enum": [
+                  "DNS",
+                  "DNF",
+                  "DSQ"
+                ],
+                "description": "Did not start, did not finish, disqualified. Reasons are never given."
+              },
+              "origin": {
+                "type": "string",
+                "pattern": "^t[0-9]+$",
+                "description": "Joint competitions only: competition this entry belongs to (this one or one of combinedWith)."
+              }
+            }
+          }
+        }
+      }
+    },
+    "round": {
+      "type": "object",
+      "description": "One round from the draw to the result.",
+      "required": [
+        "format",
+        "event",
+        "stream",
+        "type",
+        "code",
+        "version",
+        "status",
+        "created",
+        "test",
+        "competition",
+        "round",
+        "dances",
+        "results"
+      ],
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "Version of this format. New optional fields do not change it."
+        },
+        "event": {
+          "type": "string",
+          "description": "Event identifier."
+        },
+        "stream": {
+          "type": "string",
+          "description": "Random identifier of the version counter. If it changes, discard everything received for this event."
+        },
+        "type": {
+          "const": "round"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^t[0-9]+\\.[rs][0-9]+$",
+          "description": "Competition (t7), round (t7.r2) or dance-off (t7.s1). Unique within event and type."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Increases by one whenever the content changes. A document always replaces its earlier versions completely."
+        },
+        "status": {
+          "enum": [
+            "start_list",
+            "live",
+            "unofficial",
+            "official"
+          ]
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Time of this version with UTC offset."
+        },
+        "embargo": {
+          "const": true,
+          "description": "Not public yet. Never show it before the audience has been told. Only in director access."
+        },
+        "test": {
+          "type": "boolean",
+          "description": "Test event: never publish as a real result."
+        },
+        "competition": {
+          "$ref": "#/$defs/competition"
+        },
+        "round": {
+          "type": "object",
+          "required": [
+            "name",
+            "kind"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "English name, for display only."
+            },
+            "kind": {
+              "enum": [
+                "recall",
+                "redance",
+                "general_look",
+                "final",
+                "danceoff"
+              ]
+            },
+            "scoring": {
+              "enum": [
+                "skating",
+                "majority",
+                "absolute"
+              ],
+              "description": "final and danceoff, and every round judged by points (absolute). majority: formations, places by majority."
+            },
+            "advance": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "recall and redance without points: number each judge has to mark in each dance."
+            },
+            "purpose": {
+              "enum": [
+                "place",
+                "qualification"
+              ],
+              "description": "danceoff only: for a place in the ranking, or for the right to compete in a championship (the shared place then stands)."
+            },
+            "after": {
+              "type": "string",
+              "pattern": "^t[0-9]+\\.[rs][0-9]+$",
+              "description": "danceoff only: round whose tie it breaks."
+            },
+            "places": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "danceoff: first and last of the disputed places. final: places danced for, only if there are two finals (A final and B final)."
+            }
+          }
+        },
+        "dances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "English name."
+              },
+              "code": {
+                "type": "string",
+                "description": "W, T, V, F, Q, S, C, R, P or J."
+              },
+              "solo": {
+                "const": true,
+                "description": "Danced one couple at a time."
+              }
+            }
+          }
+        },
+        "heats": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "description": "Start numbers by dance and heat. A single dance entry may apply to all dances."
+        },
+        "judges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Letters of the judges, in the order used by marks. Names are not included."
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "number",
+              "sort",
+              "entry"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Start number."
+              },
+              "sort": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Position in the list, without gaps; not a rank."
+              },
+              "entry": {
+                "$ref": "#/$defs/entry"
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Place in the competition. Absent while the couple is still competing."
+              },
+              "rankTo": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Last place of a shared range; equal to rank if the place is not shared."
+              },
+              "qualified": {
+                "type": "boolean",
+                "description": "Advances to the next round. Absent until decided. false for the B final."
+              },
+              "next": {
+                "type": "string",
+                "pattern": "^t[0-9]+\\.r[0-9]+$",
+                "description": "Only before two finals: the final this entry dances in."
+              },
+              "redance": {
+                "const": true,
+                "description": "Has to dance the re-dance first."
+              },
+              "irm": {
+                "enum": [
+                  "DNS",
+                  "DNF",
+                  "DSQ"
+                ],
+                "description": "Did not start, did not finish, disqualified. Reasons are never given."
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Recall rounds: sum of recalls, more is better. Skating and majority: sum of the dance places, less is better. absolute: points, more is better; absent if withdrawn before the round or disqualified."
+              },
+              "marks": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "description": "By dance, then by judge. Recall rounds: 1 = recalled, 0 = not. Skating: place given."
+              },
+              "dancePlaces": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 1
+                },
+                "description": "Skating: place in each dance; ties share the mean."
+              },
+              "dancePoints": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "description": "absolute, final only: points in each dance after deductions, in the order of dances. Marks of the judges are never included."
+              },
+              "origin": {
+                "type": "string",
+                "pattern": "^t[0-9]+$",
+                "description": "Joint competitions only: competition this entry belongs to (this one or one of combinedWith)."
+              }
+            }
+          }
+        }
+      }
+    },
+    "ranking": {
+      "type": "object",
+      "description": "Overall standing of the competition.",
+      "required": [
+        "format",
+        "event",
+        "stream",
+        "type",
+        "code",
+        "version",
+        "status",
+        "created",
+        "test",
+        "competition",
+        "results"
+      ],
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "Version of this format. New optional fields do not change it."
+        },
+        "event": {
+          "type": "string",
+          "description": "Event identifier."
+        },
+        "stream": {
+          "type": "string",
+          "description": "Random identifier of the version counter. If it changes, discard everything received for this event."
+        },
+        "type": {
+          "const": "ranking"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^t[0-9]+$",
+          "description": "Competition (t7), round (t7.r2) or dance-off (t7.s1). Unique within event and type."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Increases by one whenever the content changes. A document always replaces its earlier versions completely."
+        },
+        "status": {
+          "enum": [
+            "live",
+            "unofficial",
+            "official"
+          ]
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Time of this version with UTC offset."
+        },
+        "embargo": {
+          "const": true,
+          "description": "Not public yet. Never show it before the audience has been told. Only in director access."
+        },
+        "test": {
+          "type": "boolean",
+          "description": "Test event: never publish as a real result."
+        },
+        "competition": {
+          "$ref": "#/$defs/competition"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "number",
+              "sort",
+              "entry"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Start number."
+              },
+              "sort": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Position in the list, without gaps; not a rank."
+              },
+              "entry": {
+                "$ref": "#/$defs/entry"
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Place in the competition. Absent while the couple is still competing."
+              },
+              "rankTo": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Last place of a shared range; equal to rank if the place is not shared."
+              },
+              "competing": {
+                "const": true,
+                "description": "Still in the competition, therefore without a rank."
+              },
+              "lastRound": {
+                "type": "string",
+                "pattern": "^t[0-9]+\\.[rs][0-9]+$",
+                "description": "Last round danced."
+              },
+              "irm": {
+                "enum": [
+                  "DNS",
+                  "DNF",
+                  "DSQ"
+                ],
+                "description": "Did not start, did not finish, disqualified. Reasons are never given."
+              },
+              "origin": {
+                "type": "string",
+                "pattern": "^t[0-9]+$",
+                "description": "Joint competitions only: competition this entry belongs to (this one or one of combinedWith)."
+              },
+              "originRank": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Joint competitions only, with the final result: place within origin."
+              },
+              "originRankTo": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Last place of a shared range within origin."
+              }
+            }
+          }
+        }
+      }
+    },
+    "competition": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "description": "Standard, Latin, Ten Dance …"
+        },
+        "date": {
+          "type": "string",
+          "description": "ISO 8601 date."
+        },
+        "combinedWith": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "title"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^t[0-9]+$"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Competitions danced together with this one. They have no documents of their own; rank is the joint rank, see origin and originRank."
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "couple",
+            "solo",
+            "team"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name."
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "given": {
+                "type": "string"
+              },
+              "family": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "club": {
+          "type": "string"
+        },
+        "nation": {
+          "type": "string",
+          "description": "Country code, e.g. GER."
+        }
+      }
+    }
+  }
+}

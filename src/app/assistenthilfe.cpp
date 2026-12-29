@@ -27,6 +27,7 @@ const QList<Datei> &kAbschnitte()
         {"zeitplan", {"Regelprüfung", "Optimieren", "Prognose und Verspätung", "Verschieben mit der Maus", "Vorrat",
                       "Prüfungen beim Ziehen", "Bedienung"}},
         {"personalplanung", {"Bedienung", "Lizenzen", "Zeiten", "Weitere Regeln"}},
+        {"veranstaltung-pruefen", {"Bedienung", "Fehler und Hinweise", "Nicht geprüft"}},
         {"drucklisten", {"Inhalt", "Wertungsrichterzettel"}},
         {"tablet-turnierleitung", {"Koppeln", "Bedienung", "Inhalte"}},
         {"saalmonitor", {"Arten", "Schutz vor vorzeitiger Veröffentlichung"}},

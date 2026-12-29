@@ -237,6 +237,7 @@ int main(int argc, char *argv[])
         qputenv("TANZTURNIER_REGELWERKE", eigen.filePath(QStringLiteral("regelwerke")).toLocal8Bit());
         qputenv("TANZTURNIER_VERANSTALTUNGEN", eigen.filePath(QStringLiteral("veranstaltungen")).toLocal8Bit());
         qputenv("TANZTURNIER_KEIN_NETZ", "1"); // nichts im Hallennetz ankündigen
+        qputenv("XDG_DATA_HOME", eigen.path().toLocal8Bit()); // Zähler der Ergebnisdaten (Linux)
         tz::wdsfPrueferErsatz() = {QUrl(QStringLiteral("http://localhost:9/api/2")), eigen.filePath(QStringLiteral("kein-wdsf-bestand.tzb"))};
         return tz::starteZertifizierungspruefstand();
     }
