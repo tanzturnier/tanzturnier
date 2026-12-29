@@ -13,22 +13,24 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
   - Passt das gewählte Turnier nicht zum Filter, wechselt die Vorschau zum laufenden, sonst zum ersten passenden Turnier. Das Sendebild bleibt stehen.
   - Wird das gewählte Turnier verlegt, bleibt es gewählt; ein Filter, der nicht mehr passt, springt auf „alle“ zurück.
 - Darunter ein Knopf je Einblendung. Der Knopf oder seine Taste blendet sie ein, nochmals drücken blendet sie aus. Ein anderer Knopf löst die laufende ab.
+  - Die Knöpfe stehen in vier Gruppen: **Vorstellung** (Eröffnung, Wertungsgericht, Offizielle), **Runde** (Tanz, Paar, Einteilung, Zwischenstand, Qualifizierte, Ausgeschiedene), **Finale und Siegerehrung** (Wertung, Punkte im Tanz, Kiss and Cry, Ergebnis, Siegerehrung, Podest) und **Rahmen** (Pause, Zeitplan, Als Nächstes, Infotext, Uhr). „Tastenkürzel …“, die Bedienseite im Browser und die Adressliste für das Stream Deck haben dieselbe Reihenfolge; sie steht in `videoknopfgruppen()` (`videotasten.cpp`).
   - Was mit der jetzigen Auswahl nichts zu zeigen hätte, ist grau; der Grund steht in der Sprechblase, bei der Taste unter den Hinweisen. „Infotext“ ist grau, solange beide Zeilen leer sind. Was gerade zu sehen ist, lässt sich immer wegnehmen.
   - Auswählen, ◀ ▶ und Schreiben ändern nie, was zu sehen ist. „Auswahl übernehmen“ (Strg+Eingabe, Mac ⌘+Eingabe) oder derselbe Knopf zeigt die neue Auswahl. „Auswahl übernehmen“ ist nur bedienbar, wenn sich etwas unterscheidet.
 - **Tasten der Einblendungen** (stehen auf den Knöpfen, ⇧ ist Umschalt; auf Englisch andere, passend zu den Namen):
 
-  | Taste | Einblendung | Taste | Einblendung |
+  | Vorstellung, Runde | Taste | Finale und Siegerehrung, Rahmen | Taste |
   |---|---|---|---|
-  | T | Tanz | I | Infotext |
-  | P | Paar | U | Uhr |
-  | O | Offizielle | ⇧E | Eröffnung |
-  | G | Einteilung (Gruppen) | ⇧W | Wertungsgericht |
-  | Q | Qualifizierte | Z | Zwischenstand |
-  | A | Ausgeschiedene | D | Podest |
-  | E | Ergebnis | ⇧Z | Zeitplan |
-  | W | Wertung | N | Als Nächstes |
-  | S | Siegerehrung | K | Kiss and Cry |
-  | ⇧P | Pause | ⇧T | Punkte im Tanz |
+  | Eröffnung | ⇧E | Wertung | W |
+  | Wertungsgericht | ⇧W | Punkte im Tanz | ⇧T |
+  | Offizielle | O | Kiss and Cry | K |
+  | Tanz | T | Ergebnis | E |
+  | Paar | P | Siegerehrung | S |
+  | Einteilung (Gruppen) | G | Podest | D |
+  | Zwischenstand | Z | Pause | ⇧P |
+  | Qualifizierte | Q | Zeitplan | ⇧Z |
+  | Ausgeschiedene | A | Als Nächstes | N |
+  | | | Infotext | I |
+  | | | Uhr | U |
 
   - „Tastenkürzel …“ über den Knöpfen ändert sie, auch auf F-Tasten oder Kombinationen mit Strg; ein leeres Feld heißt keine Taste. Doppelte und vom Programm gebrauchte Tasten (Ziffern, Pfeile, Eingabe, Esc, Alt+…) nimmt der Dialog nicht an. Die Belegung gilt je Rechner (`video/tasten`), „Vorgabe“ stellt die mitgelieferte wieder her.
   - In Textfeldern schreiben die Buchstaben Text; Eingabe verlässt das Infotextfeld, danach gelten die Tasten wieder.
@@ -271,7 +273,7 @@ Für den Fall, dass der Rechner mit der Ausgabekarte bei der Regie steht und der
 2. „Bedienseite …“ öffnen, die Adresse kopieren und am Protokollplatz im Browser aufrufen.
 3. Ausgabe am Rechner oder auf der Seite unter „Ausgabe starten oder beenden“ starten.
 
-- Die Seite zeigt Vorschau und Sendebild, dieselben Einblendungen und Listen wie das Steuerfenster und dessen Hinweise. Die Bilder sind Standbilder, Bewegungen sieht man dort nicht.
+- Die Seite zeigt Vorschau und Sendebild, dieselben Einblendungen in denselben Gruppen, dieselben Listen wie das Steuerfenster und dessen Hinweise. Die Bilder sind Standbilder, Bewegungen sieht man dort nicht.
 - Tasten: Strg+Eingabe sendet, Strg+Umschalt+Eingabe blendet aus, Strg+Pfeil blättert, Startnummer tippen und Eingabe legt das Paar in die Vorschau. Kürzel je Einblendung gibt es auf der Seite nicht. Nicht verfügbare Einblendungen sind auch hier grau.
 - Die Seite arbeitet immer mit Vorschau. Seite und Steuerfenster bedienen dieselbe Auswahl. Hat am Steuerfenster inzwischen jemand etwas anderes gewählt, sendet die Seite nicht und sagt es.
 - Ergebnisse gibt ohne weitere Einstellung nur das Steuerfenster frei. Mit „Ergebnisse auch von der Bedienseite freigeben“ fragt die Seite vor dem Senden nach, wie „Auf Sendung“ im Steuerfenster. Die Zusage gilt nur für genau das gefragte Bild. Stream-Deck-Tasten können weiterhin nichts freigeben.

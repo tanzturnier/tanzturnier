@@ -13,6 +13,15 @@ Funktionalität: Bedienung im Browser, getrennt vom Rechner mit der Videoausgabe
     Und sie liefert „bild/sendung“ als „image/png“
     Und mit falschem Schlüssel liefert sie nichts davon
 
+  Szenario: Steuerfenster, Tastenkürzel-Dialog und Bedienseite zeigen dieselben Gruppen
+    Dann stehen die Einblendungen überall in diesen Gruppen
+      | Gruppe                  | Einblendungen                                                                |
+      | Vorstellung             | Eröffnung, Wertungsgericht, Offizielle                                       |
+      | Runde                   | Tanz, Paar, Einteilung, Zwischenstand, Qualifizierte, Ausgeschiedene         |
+      | Finale und Siegerehrung | Wertung, Punkte im Tanz, Kiss and Cry, Ergebnis, Siegerehrung, Podest        |
+      | Rahmen                  | Pause, Zeitplan, Als Nächstes, Infotext, Uhr                                 |
+    Und auf 1280 × 720 sind alle Einblendungsknöpfe ganz zu sehen
+
   Szenario: Die Bildnummer ändert sich nur mit dem Bild
     Wenn von der Bedienseite „vorschau/paar“ kommt
     Und von der Bedienseite „status“ kommt

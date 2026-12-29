@@ -512,21 +512,26 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     [[maybe_unused]] QFont fett = font();
     fett.setBold(true);
     fett.setPointSizeF(fett.pointSizeF() * 1.15);
-    const QList<Videobild> bilder = videoknopfbilder();
-    for (qsizetype i = 0; i < bilder.size(); ++i) {
-        auto *k = new QPushButton(videobildName(bilder.at(i)));
-        k->setCheckable(true);
-        k->setAccessibleName(videobildName(bilder.at(i)));
-        auto *taste = new QShortcut(this);
-        taste->setAutoRepeat(false); // gehalten ginge die Einblendung an und aus
-        connect(taste, &QShortcut::activated, this, [this, b = bilder.at(i)] { druecke(b); });
-        m_tasten.insert(static_cast<int>(bilder.at(i)), taste);
+    int zeile = 0;
+    for (const Videoknopfgruppe &gruppe : videoknopfgruppen()) {
+        raster->addWidget(videogruppentitel(gruppe.name), zeile++, 0, 1, 3);
+        for (qsizetype i = 0; i < gruppe.bilder.size(); ++i) {
+            const Videobild b = gruppe.bilder.at(i);
+            auto *k = new QPushButton(videobildName(b));
+            k->setCheckable(true);
+            k->setAccessibleName(videobildName(b));
+            auto *taste = new QShortcut(this);
+            taste->setAutoRepeat(false); // gehalten ginge die Einblendung an und aus
+            connect(taste, &QShortcut::activated, this, [this, b] { druecke(b); });
+            m_tasten.insert(static_cast<int>(b), taste);
 #ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
-        k->setMinimumHeight(40);
-        k->setFont(fett);
+            k->setMinimumHeight(40);
+            k->setFont(fett);
 #endif
-        m_bilder->addButton(k, static_cast<int>(bilder.at(i)));
-        raster->addWidget(k, static_cast<int>(i / 3), static_cast<int>(i % 3));
+            m_bilder->addButton(k, static_cast<int>(b));
+            raster->addWidget(k, zeile + static_cast<int>(i / 3), static_cast<int>(i % 3));
+        }
+        zeile += static_cast<int>((gruppe.bilder.size() + 2) / 3);
     }
     {
         const Videotasten tasten = ladeVideotasten();

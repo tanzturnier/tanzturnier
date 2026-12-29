@@ -436,6 +436,33 @@ def _(c):
         gleich(c.stand.fernroh(pfad, schluessel="falsch"), (403, "", b""), pfad)
 
 
+@schritt("„{t}“ ist gewählt")
+def _(c, t):
+    gleich(stand(c)["wahl"]["bild"], t, "Auswahl")
+
+
+@schritt("stehen die Einblendungen überall in diesen Gruppen")
+def _(c):
+    soll = [[z["Gruppe"], z["Einblendungen"].split(", ")] for z in c.table]
+    c.ordnung = c.stand.tu("knopfordnung")
+    gleich(c.ordnung["fenster"], soll, "Steuerfenster")
+    gleich(c.ordnung["dialog"], soll, "Tastenkürzel-Dialog")
+    seite(c, "status")
+    bedienseite = []
+    for _kennung, name, _grund, gruppe in c.antwort["bilder"]:
+        if not bedienseite or bedienseite[-1][0] != gruppe:
+            bedienseite.append([gruppe, []])
+        bedienseite[-1][1].append(name)
+    gleich(bedienseite, soll, "Bedienseite")
+
+
+@schritt("auf 1280 × 720 sind alle Einblendungsknöpfe ganz zu sehen")
+def _(c):
+    gleich((c.ordnung["breite"], c.ordnung["hoehe"]), (1280, 720), "Fenstergröße")
+    gleich(c.ordnung["verdeckt"], [], "verdeckte Knöpfe")
+    assert c.ordnung["dialoghoehe"] <= 680, "Tastenkürzel-Dialog %d hoch" % c.ordnung["dialoghoehe"]
+
+
 @schritt("ist die Nummer der Vorschau gleich geblieben")
 def _(c):
     gleich(c.gesehen["nummern"]["vorschau"], c.nummern_davor["nummern"]["vorschau"], "Nummer")
