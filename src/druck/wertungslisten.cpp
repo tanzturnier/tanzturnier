@@ -8,6 +8,7 @@
 
 #include "daten/wdsfpruefsumme.h"
 
+#include "kern/qsatz.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
@@ -196,7 +197,7 @@ Dokument druckintern::vorlaeufigeWertungstabelle(const Veranstaltung &v, int ti)
     if (std::none_of(t.runden.begin(), t.runden.end(), [](const Runde &r) {
             return istAuswahlrunde(r) && !istAjsRunde(r) && kreuzeLiegenVor(r);
         })) {
-        d.fehler = QStringLiteral("Für keine Vor- oder Zwischenrunde sind Kreuze erfasst.");
+        d.fehler = QSATZ("Für keine Vor- oder Zwischenrunde sind Kreuze erfasst.");
         return d;
     }
     wertungsmatrix(d, v, t, false);
@@ -360,7 +361,7 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
         return istAuswahlrunde(r) ? istAjsRunde(r) || kreuzeLiegenVor(r) : !r.wertungen.empty() && !ohneWertungen(r);
     };
     if (std::none_of(t.runden.begin(), t.runden.end(), gewertet)) {
-        d.fehler = QStringLiteral("Für das Turnier sind noch keine Wertungen erfasst.");
+        d.fehler = QSATZ("Für das Turnier sind noch keine Wertungen erfasst.");
         return d;
     }
     d.ohneKopf = true;
@@ -452,7 +453,7 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
         d.abschnitte << teile;
     }
     if (d.abschnitte.isEmpty()) {
-        d.fehler = QStringLiteral("Die Runden werden absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
+        d.fehler = QSATZ("Die Runden werden absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
         return d;
     }
     d.querformat = meisteWr > 9; // breite Wertungsgerichte passen nur quer
@@ -597,7 +598,7 @@ Dokument druckintern::offizielleDesTurniers(const Veranstaltung &v, int ti)
             a.zeilen.append({{tx("Wertungsrichter %1").arg(q(w->kennung)), q(w->name),
                               q(w->verein.nation.empty() ? w->verein.name : w->verein.nation), q(w->verbandsId)}});
     if (a.zeilen.isEmpty()) {
-        d.fehler = QStringLiteral("Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.");
+        d.fehler = QSATZ("Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.");
         return d;
     }
     d.abschnitte << a;
@@ -614,7 +615,7 @@ Dokument druckintern::wdsfPruefsummen(const Veranstaltung &v, int ti)
         return d;
     const Turnier &t = turnierVon(v, ti);
     if (verbandDesTurniers(t) != Verband::WDSF) {
-        d.fehler = QStringLiteral("Prüfsummen werden nur bei WDSF-Turnieren vereinbart.");
+        d.fehler = QSATZ("Prüfsummen werden nur bei WDSF-Turnieren vereinbart.");
         return d;
     }
     if (const QString offen = endrundeOffen(v, t); !offen.isEmpty()) {

@@ -154,7 +154,7 @@ QJsonObject json(const Dokument &d)
     }
     for (const WrZettel &z : d.zettel)
         zettel << QJsonObject{{"kennzeile", z.kennzeile}, {"runde", z.runde}, {"nummern", liste(z.nummern)}, {"taenze", liste(z.taenze)},
-                              {"kuerzel", z.kuerzel}, {"name", z.name}, {"vorgabe", z.vorgabe}, {"gruppen", tabelle(z.gruppen)},
+                              {"kuerzel", z.kuerzel}, {"name", z.name}, {"vorgabe", z.vorgabe},
                               {"eintraege", tabelle(z.eintraege)}, {"hinweis", z.hinweis}};
     return {{"liste", d.liste}, {"titel", d.titel}, {"turnier", d.turnier}, {"runde", d.runde}, {"druckfehler", d.fehler},
             {"angaben", paare(d.angabenLinks + d.angabenRechts)}, {"abschnitte", abschnitte}, {"zettel", zettel}};

@@ -340,7 +340,6 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"WDSF-Turnierbericht", "WDSF competition report"},
         {"___ Kreuze", "___ marks"},
         {"___ Kreuze je Tanz", "___ marks per dance"},
-        {"Kleine Ziffer im Feld = Gruppe; Gruppeneinteilung ", "Small digit in the box = heat; heats "},
         {"Stichrunde um Platz 1", "Dance-off for 1st place"},
         {"Stichrunde um Platz %1", "Dance-off for place %1"},
         {"Stichrunde um Platz %1 (Skating): ", "Dance-off for place %1 (skating): "},
