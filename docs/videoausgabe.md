@@ -12,13 +12,31 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Filter: Vor dem Turnier lässt sich die Liste nach Tag und Fläche filtern (Vorgabe: alle). Die Filter stehen nur da, wenn es mehrere Tage oder Flächen gibt; zur Wahl stehen nur Flächen, auf denen am gewählten Tag getanzt wird.
   - Passt das gewählte Turnier nicht zum Filter, wechselt die Vorschau zum laufenden, sonst zum ersten passenden Turnier. Das Sendebild bleibt stehen.
   - Wird das gewählte Turnier verlegt, bleibt es gewählt; ein Filter, der nicht mehr passt, springt auf „alle“ zurück.
-- Darunter ein Knopf je Einblendung, F1 bis F12 und Umschalt+F1 bis F8 in derselben Reihenfolge: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr, Eröffnung, Wertungsgericht, Zwischenstand, Podest, Zeitplan, Als Nächstes, Kiss and Cry, Punkte im Tanz.
-  - Der Knopf legt die Einblendung nur in die Vorschau; nochmals drücken leert sie. Auch Blättern und Infotext ändern nur die Vorschau.
-- Rechts zwei Bilder: links die Vorschau, rechts mit rotem Rahmen das Sendebild.
-  - „Auf Sendung“ (Strg+Eingabe, Mac ⌘+Eingabe) übernimmt die Vorschau in die Ausgabe.
+- Darunter ein Knopf je Einblendung. Der Knopf oder seine Taste blendet sie ein, nochmals drücken blendet sie aus. Ein anderer Knopf löst die laufende ab.
+  - Was mit der jetzigen Auswahl nichts zu zeigen hätte, ist grau; der Grund steht in der Sprechblase, bei der Taste unter den Hinweisen. „Infotext“ ist grau, solange beide Zeilen leer sind. Was gerade zu sehen ist, lässt sich immer wegnehmen.
+  - Auswählen, ◀ ▶ und Schreiben ändern nie, was zu sehen ist. „Auswahl übernehmen“ (Strg+Eingabe, Mac ⌘+Eingabe) oder derselbe Knopf zeigt die neue Auswahl. „Auswahl übernehmen“ ist nur bedienbar, wenn sich etwas unterscheidet.
+- **Tasten der Einblendungen** (stehen auf den Knöpfen, ⇧ ist Umschalt; auf Englisch andere, passend zu den Namen):
+
+  | Taste | Einblendung | Taste | Einblendung |
+  |---|---|---|---|
+  | T | Tanz | I | Infotext |
+  | P | Paar | U | Uhr |
+  | O | Offizielle | ⇧E | Eröffnung |
+  | G | Einteilung (Gruppen) | ⇧W | Wertungsgericht |
+  | Q | Qualifizierte | Z | Zwischenstand |
+  | A | Ausgeschiedene | D | Podest |
+  | E | Ergebnis | ⇧Z | Zeitplan |
+  | W | Wertung | N | Als Nächstes |
+  | S | Siegerehrung | K | Kiss and Cry |
+  | ⇧P | Pause | ⇧T | Punkte im Tanz |
+
+  - „Tastenkürzel …“ über den Knöpfen ändert sie, auch auf F-Tasten oder Kombinationen mit Strg; ein leeres Feld heißt keine Taste. Doppelte und vom Programm gebrauchte Tasten (Ziffern, Pfeile, Eingabe, Esc, Alt+…) nimmt der Dialog nicht an. Die Belegung gilt je Rechner (`video/tasten`), „Vorgabe“ stellt die mitgelieferte wieder her.
+  - In Textfeldern schreiben die Buchstaben Text; Eingabe verlässt das Infotextfeld, danach gelten die Tasten wieder.
+- **Vorschau-Modus** (Haken über den Knöpfen, ab Werk aus, wird gespeichert): Knöpfe und Tasten legen die Einblendung erst in die Vorschau, nochmals drücken leert sie. Links steht dann die Vorschau, rechts das Sendebild, und „Auf Sendung“ (Strg+Eingabe, Mac ⌘+Eingabe) übernimmt sie in die Ausgabe. Wo diese Seite von der Vorschau spricht, gilt das ohne Vorschau-Modus für die Auswahl.
+- Rechts das Sendebild, bei laufender Ausgabe mit rotem Rahmen.
   - „Ausblenden“ (Strg+Umschalt+Eingabe, Mac ⇧⌘+Eingabe) lässt nur den Hintergrund stehen.
   - Darunter die Hinweise. Rot: Auf der Sendung fehlt etwas oder etwas wurde nicht gesendet, auch abgelehnte Tasten des Stream Decks. Gelb: gut zu wissen. „Gelesen“ räumt Erledigtes weg.
-- Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite). Startnummer tippen und Eingabe legt das Paar in die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf der Vorschau, Tasten verstellen die Listen dann nicht mehr.
+- Weitere Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite); steht sie auf Sendung, wechselt sie gleich mit. Startnummer tippen und Eingabe sendet das Paar. Im Vorschau-Modus ändert beides nur die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf dem Bild, Tasten verstellen die Listen dann nicht mehr.
 - Hintergrund, Uhr und Animationen wirken sofort auf beide Bilder: Key-Farbe (Farbdialog, Vorgabe Magenta), Schwarz oder ein Bild (füllt die Fläche). Die Wahl wird gespeichert.
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
 - „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit erreicht, steht dort von selbst „Gleich geht es weiter“, und das Steuerfenster weist darauf hin.
@@ -56,7 +74,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 
 ## Animationen
 
-Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vorschau zeigt gleich das fertige Bild. Abschalten: Haken „Animationen“ im Steuerfenster.
+Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vorschau (Vorschau-Modus) zeigt gleich das fertige Bild. Abschalten: Haken „Animationen“ im Steuerfenster.
 
 | Einblendung | Bewegung | Dauer |
 |---|---|---|
@@ -238,8 +256,8 @@ Für den Fall, dass der Rechner mit der Ausgabekarte bei der Regie steht und der
 3. Ausgabe am Rechner oder auf der Seite unter „Ausgabe starten oder beenden“ starten.
 
 - Die Seite zeigt Vorschau und Sendebild, dieselben Einblendungen und Listen wie das Steuerfenster und dessen Hinweise. Die Bilder sind Standbilder, Bewegungen sieht man dort nicht.
-- Tasten: Strg+Eingabe sendet, Strg+Umschalt+Eingabe blendet aus, Strg+Pfeil blättert, Startnummer tippen und Eingabe legt das Paar in die Vorschau. F-Tasten gibt es auf der Seite nicht, die braucht der Browser selbst.
-- Seite und Steuerfenster bedienen dieselbe Vorschau. Hat am Steuerfenster inzwischen jemand etwas anderes gewählt, sendet die Seite nicht und sagt es.
+- Tasten: Strg+Eingabe sendet, Strg+Umschalt+Eingabe blendet aus, Strg+Pfeil blättert, Startnummer tippen und Eingabe legt das Paar in die Vorschau. Kürzel je Einblendung gibt es auf der Seite nicht. Nicht verfügbare Einblendungen sind auch hier grau.
+- Die Seite arbeitet immer mit Vorschau. Seite und Steuerfenster bedienen dieselbe Auswahl. Hat am Steuerfenster inzwischen jemand etwas anderes gewählt, sendet die Seite nicht und sagt es.
 - Ergebnisse gibt ohne weitere Einstellung nur das Steuerfenster frei. Mit „Ergebnisse auch von der Bedienseite freigeben“ fragt die Seite vor dem Senden nach, wie „Auf Sendung“ im Steuerfenster. Die Zusage gilt nur für genau das gefragte Bild. Stream-Deck-Tasten können weiterhin nichts freigeben.
 - Reißt die Verbindung ab, deckt eine rote Meldung die Seite zu. Die Sendung läuft unverändert weiter; Befehle werden nicht nachgeholt.
 - Ein Stream Deck am Protokollplatz geht genauso: Mit „Auch aus dem Netz erreichbar“ nennen „Adressen für die Tasten …“ die Netzadresse des Rechners.
@@ -249,7 +267,7 @@ Für den Fall, dass der Rechner mit der Ausgabekarte bei der Regie steht und der
 
 - **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht. Fehlen in der nächsten Runde die Besten, ist es vermutlich eine Hoffnungsrunde; dann bleibt beides gesperrt, bis die Runde danach steht, auch auf dem Saalmonitor. Nach der Hoffnungsrunde zeigt „Qualifizierte“ auch die direkt Weitergekommenen.
 - **Ergebnis/Wertung/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Eine angesetzte Stichrunde um Platz 1 muss ebenfalls ausgewertet sein; ist sie nur möglich, weist das Steuerfenster darauf hin. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
-- **Freigabe in zwei Stufen:** Ohne Freigabe fragt „Auf Sendung“ nach, solange eine Ausgabe läuft, und das Stream Deck sendet nicht (Bedienseite: siehe dort). „Siegerehrung, Platz für Platz“ gibt nur die einzelnen Plätze frei; Ergebnis, Wertung und Podest bleiben gesperrt, bis Platz 1 gezeigt ist. „Alles frei“ gibt sofort alles frei. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen, Tanzplätzen, Disqualifikation oder Stichrunde hebt sie auf, das steht dann rot im Steuerfenster, bis neu freigegeben ist. Während der Rückfrage wirkt „Ausblenden“ (Strg+Umschalt+Eingabe) weiter.
+- **Freigabe in zwei Stufen:** Ohne Freigabe fragt das Programm vor dem Senden nach, solange eine Ausgabe läuft, auch bei Knopf und Taste ohne Vorschau-Modus, und das Stream Deck sendet nicht (Bedienseite: siehe dort). „Siegerehrung, Platz für Platz“ gibt nur die einzelnen Plätze frei; Ergebnis, Wertung und Podest bleiben gesperrt, bis Platz 1 gezeigt ist. „Alles frei“ gibt sofort alles frei. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen, Tanzplätzen, Disqualifikation oder Stichrunde hebt sie auf, das steht dann rot im Steuerfenster, bis neu freigegeben ist. Während der Rückfrage wirkt „Ausblenden“ (Strg+Umschalt+Eingabe) weiter.
 - **Zwischenstand:** eigene Freigabe je gewertetem Tanz. **Punkte im Tanz:** nach dem letzten Tanz erst mit „Alles frei“, denn dann ist es das Endergebnis.
 - **Kleines Finale (Formation):** eigene Freigabe für seine Wertung und den Platz in „Kiss and Cry“; Ergebnis, Siegerehrung und das Große Finale bleiben gesperrt. Im Großen Finale braucht der Platz in „Kiss and Cry“ mindestens „Siegerehrung, Platz für Platz“, auch beim Aufdecken von selbst. Die offenen Wertungen brauchen keine Freigabe: erst senden, wenn sie im Saal zu sehen sind.
 - **Kiss and Cry** mit absoluter Wertung braucht keine Freigabe: Es nennt nur, was dieses Paar erreicht hat, und das nur auf Knopfdruck. Ändern sich seine Punkte, verschwindet die Tafel.

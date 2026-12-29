@@ -10,25 +10,89 @@ Funktionalität: Eine Person fährt die Einblendungen sicher durch die Livesendu
     Dann ist die Ausgabe leer
     Und die Sendung ist leer
 
-  Szenariogrundriss: Taste <Taste> legt „<Einblendung>“ in die Vorschau
+  Szenariogrundriss: Taste <Taste> blendet „<Einblendung>“ ein und wieder aus
+    Angenommen der Vorschau-Modus ist aus
     Wenn ich die Taste <Taste> drücke
-    Dann liegt „<Einblendung>“ in der Vorschau
-    Und die Sendung ist leer
+    Dann ist auf Sendung „<Einblendung>“
+    Wenn ich die Taste <Taste> drücke
+    Dann ist die Sendung leer
 
     Beispiele:
       | Taste    | Einblendung    |
-      | F1       | Tanz           |
-      | F2       | Paar           |
-      | F3       | Offizielle     |
-      | F7       | Ergebnis       |
-      | F9       | Siegerehrung   |
-      | F10      | Pause          |
-      | Shift+F1 | Eröffnung      |
-      | Shift+F3 | Zwischenstand  |
-      | Shift+F7 | Kiss and Cry   |
+      | T        | Tanz           |
+      | P        | Paar           |
+      | O        | Offizielle     |
+      | E        | Ergebnis       |
+      | S        | Siegerehrung   |
+      | U        | Uhr            |
+      | Shift+P  | Pause          |
+      | Shift+E  | Eröffnung      |
+
+  Szenario: Eine eigene Taste bleibt nach dem Schließen des Fensters und ersetzt die alte
+    Angenommen „Paar“ liegt auf der Taste F5
+    Und der Vorschau-Modus ist aus
+    Dann liegt auf der Taste P nichts mehr
+    Wenn ich die Taste F5 drücke
+    Dann ist auf Sendung „Paar“
+
+  Szenario: Eine andere Einblendung löst die laufende mit einem Druck ab
+    Angenommen der Vorschau-Modus ist aus
+    Wenn ich die Taste P drücke
+    Und ich die Taste T drücke
+    Dann ist auf Sendung „Tanz“
+
+  Szenario: Ohne Vorschau wechselt erst der Knopf zum neu gewählten Paar
+    Angenommen der Vorschau-Modus ist aus
+    Wenn ich die Startnummer des 1. Paars der Endrunde tippe
+    Dann ist das 1. Paar der Endrunde auf Sendung
+    Wenn ich ein Paar weiterblättere
+    Dann ist das 1. Paar der Endrunde auf Sendung
+    Wenn ich den Knopf „Auswahl übernehmen“ drücke
+    Dann ist auf Sendung „Paar“
+    Und das 1. Paar der Endrunde ist nicht mehr auf Sendung
+
+  Szenario: Ohne Vorschau blättert Strg+Pfeil auf Sendung
+    Angenommen der Vorschau-Modus ist aus
+    Wenn ich die Startnummer des 1. Paars der Endrunde tippe
+    Und ich die Taste Ctrl+Right drücke
+    Dann ist auf Sendung „Paar“
+    Und das 1. Paar der Endrunde ist nicht mehr auf Sendung
+
+  Szenario: Auch ohne Vorschau geht das Ergebnis nur nach Rückfrage hinaus
+    Angenommen der Vorschau-Modus ist aus
+    Und die Ausgabe läuft
+    Wenn ich die Taste P drücke
+    Und ich die Taste E drücke und die Rückfrage ablehne
+    Dann ist auf Sendung „Paar“
+    Wenn ich die Taste P drücke
+    Dann ist die Sendung leer
+    Wenn ich die Taste E drücke und die Rückfrage bestätige
+    Dann ist auf Sendung „Ergebnis“
+
+  Szenario: Was es noch nicht gibt, lässt sich nicht drücken
+    Angenommen der Vorschau-Modus ist aus
+    Dann ist der Knopf „Infotext“ gesperrt und nennt „Beide Zeilen sind leer“
+    Und der Knopf „Kiss and Cry“ ist gesperrt
+    Und der Knopf „Paar“ ist frei
+    Wenn ich die Taste K drücke
+    Dann ist die Sendung leer
+    Und das Steuerfenster meldet „„Kiss and Cry“ ist gerade nicht verfügbar“
+
+  Szenariogrundriss: Im Vorschau-Modus legt Taste <Taste> „<Einblendung>“ in die Vorschau und leert sie wieder
+    Wenn ich die Taste <Taste> drücke
+    Dann liegt „<Einblendung>“ in der Vorschau
+    Und die Sendung ist leer
+    Wenn ich die Taste <Taste> drücke
+    Dann ist die Vorschau leer
+
+    Beispiele:
+      | Taste    | Einblendung    |
+      | T        | Tanz           |
+      | E        | Ergebnis       |
+      | Shift+P  | Pause          |
 
   Szenario: Senden, blättern und ausblenden ohne Maus
-    Wenn ich die Taste F2 drücke
+    Wenn ich die Taste P drücke
     Und ich die Taste Ctrl+Return drücke
     Dann ist auf Sendung „Paar“
     Wenn ich die Taste Ctrl+Left drücke

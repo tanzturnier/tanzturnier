@@ -999,6 +999,87 @@ private slots:
         QVERIFY(ok && l.digitaleStartaufstellung.isEmpty() && l.starter.at(0).aufstellungVersion == 0 && l.starter.at(1).aufstellungVersion == -1);
     }
 
+    // Die ESV vergibt Startnummern je Turnier: Nr. 1 gibt es in jedem, innerhalb eines Turniers nur einmal
+    void startnummernJeTurnier()
+    {
+        EsvVeranstaltungsdaten daten;
+        daten.veranstaltung.von = daten.veranstaltung.bis = QDate(2027, 1, 16);
+        for (int id : {1, 2}) {
+            EsvTurnier t;
+            t.id = id;
+            t.wettbewerbsart = QStringLiteral("FormationStdLat");
+            t.turnierart = QStringLiteral("Lat");
+            t.startgruppe = QStringLiteral("Hgr");
+            t.startklasseLiga = id == 1 ? QStringLiteral("OL") : QStringLiteral("LL");
+            t.turnierform = QStringLiteral("LT");
+            daten.veranstaltung.turniere << t;
+        }
+        const auto team = [&](int id, const QList<std::pair<int, int>> &meldungen) {
+            EsvStarter s;
+            s.id = id;
+            s.teamName = QStringLiteral("Team %1").arg(id);
+            for (const auto &[turnier, nummer] : meldungen) {
+                EsvMeldung m;
+                m.turnierId = turnier;
+                m.meldung = true;
+                m.startNr = nummer;
+                s.meldungen << m;
+            }
+            daten.startliste.starter << s;
+        };
+        const auto nummern = [](const Turnier &t) {
+            QList<int> l;
+            for (const Meldung &m : t.meldungen)
+                l << m.startnummer;
+            return l;
+        };
+        const QString vergeben = QStringLiteral("schon vergeben"), jeTurnier = QStringLiteral("jedes Turnier für sich");
+
+        // Ohne Überschneidung bleibt es bei einheitlichen Nummern. Das erste Team hat keine Nummer der ESV
+        // und nimmt dem zweiten die 1 nicht weg.
+        team(11, {{1, 0}});
+        team(12, {{1, 1}});
+        team(13, {{1, 2}});
+        EsvImportbericht b;
+        Veranstaltung v = veranstaltungAusEsv(daten, {}, &b);
+        QCOMPARE(v.startnummernModus, StartnummernModus::Einheitlich);
+        QCOMPARE(nummern(v.turniere[0]), (QList<int>{3, 1, 2}));
+        QVERIFY(!b.hinweise.join(QLatin1Char('\n')).contains(vergeben));
+
+        // Dieselben Nummern im zweiten Turnier
+        team(21, {{2, 2}});
+        team(22, {{2, 1}});
+        v = veranstaltungAusEsv(daten, {}, &b);
+        QCOMPARE(v.startnummernModus, StartnummernModus::JeTurnier);
+        QCOMPARE(nummern(v.turniere[0]), (QList<int>{3, 1, 2}));
+        QCOMPARE(nummern(v.turniere[1]), (QList<int>{2, 1}));
+        QCOMPARE(b.meldungen, 5);
+        QVERIFY(!b.hinweise.join(QLatin1Char('\n')).contains(vergeben));
+        QCOMPARE(b.hinweise.filter(jeTurnier).size(), 1);
+        // Nur ein Turnier gewählt: keine Überschneidung
+        QCOMPARE(veranstaltungAusEsv(daten, {1}).startnummernModus, StartnummernModus::Einheitlich);
+        // Erneut laden lässt alles, wie es ist
+        QVERIFY(!aktualisiereAusEsv(v, daten).hinweise.join(QLatin1Char('\n')).contains(vergeben));
+        QCOMPARE(nummern(v.turniere[1]), (QList<int>{2, 1}));
+
+        // Ein Starter mit zwei Nummern
+        daten.startliste.starter.clear();
+        team(31, {{1, 4}, {2, 5}});
+        v = veranstaltungAusEsv(daten, {}, &b);
+        QCOMPARE(v.startnummernModus, StartnummernModus::JeTurnier);
+        QCOMPARE(nummern(v.turniere[0]), QList<int>{4});
+        QCOMPARE(nummern(v.turniere[1]), QList<int>{5});
+
+        // Doppelt in demselben Turnier: ein Fehler der ESV, der gemeldet wird
+        daten.startliste.starter.clear();
+        team(41, {{1, 1}});
+        team(42, {{1, 1}});
+        v = veranstaltungAusEsv(daten, {}, &b);
+        QCOMPARE(v.startnummernModus, StartnummernModus::Einheitlich);
+        QCOMPARE(nummern(v.turniere[0]), (QList<int>{1, 2}));
+        QCOMPARE(b.hinweise.filter(vergeben).size(), 1);
+    }
+
     // Startliste noch einmal in dieselbe Veranstaltung (Zertifizierungsanforderungen 1.2 bis 1.2.4, 1.2.10)
     void startlisteErneut()
     {

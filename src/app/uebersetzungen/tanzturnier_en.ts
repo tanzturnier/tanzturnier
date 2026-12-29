@@ -14405,6 +14405,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
     </message>
     <message>
+        <source>Die ESV nummeriert jedes Turnier für sich. Die Startnummern sind so übernommen; dieselbe Nummer kann deshalb in mehreren Turnieren vorkommen.</source>
+        <translation>The ESV numbers each competition separately. The start numbers have been imported that way, so the same number can occur in several competitions.</translation>
+    </message>
+    <message>
         <source>%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.</source>
         <translation>%1: ESV start number %2 is already taken; %3 is kept.</translation>
     </message>
@@ -15863,6 +15867,34 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Check-in-Ter&amp;minal …</source>
         <translation>Check-in ter&amp;minal …</translation>
+    </message>
+    <message>
+        <source>WDSF: O&amp;ffizielle herunterladen …</source>
+        <translation>WDSF: do&amp;wnload officials …</translation>
+    </message>
+    <message>
+        <source>WDSF: Off&amp;izielle hochladen …</source>
+        <translation>WDSF: u&amp;pload officials …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, dessen Offizielle zur WDSF sollen.</source>
+        <translation>Please first select on the left the competition whose officials are to go to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Kennungen nicht gespeichert</source>
+        <translation>IDs not saved</translation>
+    </message>
+    <message>
+        <source>Die Offiziellen stehen bei der WDSF. Bitte später „WDSF: Offizielle herunterladen …“ ausführen, bevor Ergebnisse hochgeladen werden.</source>
+        <translation>The officials are registered with the WDSF. Please run “WDSF: download officials …” later, before results are uploaded.</translation>
+    </message>
+    <message>
+        <source>Buchstabe auf dem Knopf</source>
+        <translation>Letter on the button</translation>
+    </message>
+    <message>
+        <source>Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“</source>
+        <translation>Video output: show and hide the graphic; change under “Shortcuts …”</translation>
     </message>
 </context>
 <context>
@@ -25891,10 +25923,6 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <translation>Put graphic into the preview</translation>
     </message>
     <message>
-        <source>In die Vorschau legen (%1)</source>
-        <translation>Put into preview (%1)</translation>
-    </message>
-    <message>
         <source>Auf Sendung</source>
         <translation>On air</translation>
     </message>
@@ -26584,6 +26612,183 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Seite</source>
         <translation>Page</translation>
+    </message>
+    <message>
+        <source>&amp;Vorschau-Modus</source>
+        <translation>Pre&amp;view mode</translation>
+    </message>
+    <message>
+        <source>Mit Haken legen Knöpfe und Tasten eine Einblendung erst in die Vorschau, „Auf Sendung“ zeigt sie.
+Ohne Haken blenden sie direkt ein und beim zweiten Druck wieder aus.</source>
+        <translation>When ticked, buttons and keys put a graphic into the preview first and “On air” shows it.
+When not ticked, they show it directly and hide it again on the second press.</translation>
+    </message>
+    <message>
+        <source>Tasten&amp;kürzel …</source>
+        <translation>Shortc&amp;uts …</translation>
+    </message>
+    <message>
+        <source>Eigene Tasten für die Einblendungen festlegen</source>
+        <translation>Choose your own keys for the graphics</translation>
+    </message>
+    <message>
+        <source>„%1“ ist gerade nicht verfügbar: %2</source>
+        <translation>“%1” is not available right now: %2</translation>
+    </message>
+    <message>
+        <source>Dazu gibt es noch nichts zu zeigen.</source>
+        <translation>There is nothing to show for this yet.</translation>
+    </message>
+    <message>
+        <source>Auswahl übernehmen</source>
+        <translation>Apply selection</translation>
+    </message>
+    <message>
+        <source>Zeigt, was links inzwischen gewählt ist, zum Beispiel das nächste Paar (%1)</source>
+        <translation>Shows what is now selected on the left, for example the next couple (%1)</translation>
+    </message>
+    <message>
+        <source>Einblendung ein- und ausblenden</source>
+        <translation>Show and hide graphic</translation>
+    </message>
+    <message>
+        <source>In die Vorschau legen</source>
+        <translation>Put into preview</translation>
+    </message>
+    <message>
+        <source>Ein- und ausblenden</source>
+        <translation>Show and hide</translation>
+    </message>
+    <message>
+        <source>Startnummer %1, mit Eingabe auf Sendung</source>
+        <translation>Number %1, press Enter to put on air</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Videotastendialog</name>
+    <message>
+        <source>T</source>
+        <comment>Taste für Tanz</comment>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>P</source>
+        <comment>Taste für Paar</comment>
+        <translation>C</translation>
+    </message>
+    <message>
+        <source>O</source>
+        <comment>Taste für Offizielle</comment>
+        <translation>O</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <comment>Taste für Einteilung</comment>
+        <translation>H</translation>
+    </message>
+    <message>
+        <source>Q</source>
+        <comment>Taste für Qualifizierte</comment>
+        <translation>Q</translation>
+    </message>
+    <message>
+        <source>A</source>
+        <comment>Taste für Ausgeschiedene</comment>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <comment>Taste für Ergebnis</comment>
+        <translation>R</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <comment>Taste für Wertung</comment>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <comment>Taste für Siegerehrung</comment>
+        <translation>P</translation>
+    </message>
+    <message>
+        <source>Shift+P</source>
+        <comment>Taste für Pause</comment>
+        <translation>B</translation>
+    </message>
+    <message>
+        <source>I</source>
+        <comment>Taste für Infotext</comment>
+        <translation>I</translation>
+    </message>
+    <message>
+        <source>U</source>
+        <comment>Taste für Uhr</comment>
+        <translation>L</translation>
+    </message>
+    <message>
+        <source>Shift+E</source>
+        <comment>Taste für Eröffnung</comment>
+        <translation>Shift+O</translation>
+    </message>
+    <message>
+        <source>Shift+W</source>
+        <comment>Taste für Wertungsgericht</comment>
+        <translation>A</translation>
+    </message>
+    <message>
+        <source>Z</source>
+        <comment>Taste für Zwischenstand</comment>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>D</source>
+        <comment>Taste für Podest</comment>
+        <translation>Shift+P</translation>
+    </message>
+    <message>
+        <source>Shift+Z</source>
+        <comment>Taste für Zeitplan</comment>
+        <translation>T</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <comment>Taste für Als Nächstes</comment>
+        <translation>U</translation>
+    </message>
+    <message>
+        <source>K</source>
+        <comment>Taste für Kiss and Cry</comment>
+        <translation>K</translation>
+    </message>
+    <message>
+        <source>Shift+T</source>
+        <comment>Taste für Punkte im Tanz</comment>
+        <translation>Shift+D</translation>
+    </message>
+    <message>
+        <source>„%1“ braucht das Programm selbst. Bitte für „%2“ eine andere Taste wählen.</source>
+        <translation>“%1” is used by the program itself. Please choose another key for “%2”.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist doppelt belegt: %2 und %3.</source>
+        <translation>“%1” is assigned twice: %2 and %3.</translation>
+    </message>
+    <message>
+        <source>Tastenkürzel der Einblendungen</source>
+        <translation>Shortcuts for the graphics</translation>
+    </message>
+    <message>
+        <source>In ein Feld klicken und die gewünschte Taste drücken, auch zusammen mit Umschalt. Ein leeres Feld heißt: keine Taste. Die Belegung gilt nur an diesem Rechner.</source>
+        <translation>Click into a field and press the key you want, also together with Shift. An empty field means no key. The keys apply to this computer only.</translation>
+    </message>
+    <message>
+        <source>&amp;Vorgabe</source>
+        <translation>&amp;Defaults</translation>
+    </message>
+    <message>
+        <source>Alle Tasten auf die mitgelieferte Belegung zurücksetzen</source>
+        <translation>Reset all keys to the built-in assignment</translation>
     </message>
 </context>
 <context>
@@ -27862,6 +28067,160 @@ Import the WDSF data anyway?</translation>
     </message>
 </context>
 <context>
+    <name>tz::WdsfOffizielleHochladenDialog</name>
+    <message>
+        <source>Offizielle zur WDSF hochladen</source>
+        <translation>Upload officials to the WDSF</translation>
+    </message>
+    <message>
+        <source>%1: Das Programm meldet der WDSF Wertungsgericht, Chairperson, Protokoll und Musik dieses Turniers, soweit sie dort noch fehlen. Wer dort schon steht, bleibt unverändert; niemand wird entfernt.</source>
+        <translation>%1: The program registers the adjudicators, chairperson, scrutineers and music of this competition with the WDSF if they are still missing there. Entries that already exist stay unchanged; nobody is removed.</translation>
+    </message>
+    <message>
+        <source>Vorschau</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Ich habe die Vorschau geprüft; diese Personen sollen zur WDSF.</source>
+        <translation>I have checked the preview; these people are to be sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Erneut abrufen</source>
+        <translation>Fetch again</translation>
+    </message>
+    <message>
+        <source>Zur WDSF senden</source>
+        <translation>Send to WDSF</translation>
+    </message>
+    <message>
+        <source>Ziel: %1, Wettbewerb %2</source>
+        <translation>Target: %1, competition %2</translation>
+    </message>
+    <message>
+        <source>Rufe ab, wen die WDSF schon führt …</source>
+        <translation>Fetching the officials the WDSF already has …</translation>
+    </message>
+    <message>
+        <source>Bei der WDSF stehen %1 Offizielle, zu melden sind %2.</source>
+        <translation>Officials at the WDSF: %1, to be registered: %2.</translation>
+    </message>
+    <message>
+        <source>Der Stand der WDSF ließ sich nicht abrufen, deshalb ist das Senden gesperrt: %1</source>
+        <translation>The WDSF data could not be fetched, so sending is blocked: %1</translation>
+    </message>
+    <message>
+        <source>Das Hochladen ist nicht möglich:</source>
+        <translation>Uploading is not possible:</translation>
+    </message>
+    <message>
+        <source>Wird nicht gesendet:</source>
+        <translation>Will not be sent:</translation>
+    </message>
+    <message>
+        <source>Bitte beachten:</source>
+        <translation>Please note:</translation>
+    </message>
+    <message>
+        <source>Das wird gesendet:</source>
+        <translation>This will be sent:</translation>
+    </message>
+    <message>
+        <source>Steht schon bei der WDSF:</source>
+        <translation>Already at the WDSF:</translation>
+    </message>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul WDSF für den Turniertag.</source>
+        <translation>Not sent: a program licence with the WDSF module for the day of the competition is missing.</translation>
+    </message>
+    <message>
+        <source>Anhalten</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Sende …</source>
+        <translation>Sending …</translation>
+    </message>
+    <message>
+        <source>Fertig: Die WDSF hat alle %1 Offiziellen angenommen.</source>
+        <translation>Done: the WDSF accepted all %1 officials.</translation>
+    </message>
+    <message>
+        <source>Nicht vollständig: Die WDSF hat %1 von %2 Offiziellen angenommen.</source>
+        <translation>Incomplete: the WDSF accepted %1 of %2 officials.</translation>
+    </message>
+    <message>
+        <source>… und %1 weitere</source>
+        <translation>… and %1 more</translation>
+    </message>
+    <message>
+        <source>Hält nach der laufenden Anfrage an …</source>
+        <translation>Stopping after the current request …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfOffiziellenmelder</name>
+    <message>
+        <source>Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten.</source>
+        <translation>The competition has no WDSF number. It is part of the competition data.</translation>
+    </message>
+    <message>
+        <source>Der Wettbewerb ist bei der WDSF abgeschlossen oder abgesagt (%1). Er lässt sich nicht mehr ändern.</source>
+        <translation>The competition is closed or cancelled at the WDSF (%1). It can no longer be changed.</translation>
+    </message>
+    <message>
+        <source>%1: Bei der WDSF steht der Buchstabe „%2“. Er bleibt dort, wie er ist.</source>
+        <translation>%1: The WDSF has the letter “%2”. It stays as it is there.</translation>
+    </message>
+    <message>
+        <source>Die WDSF-ID (MIN) fehlt.</source>
+        <translation>The WDSF ID (MIN) is missing.</translation>
+    </message>
+    <message>
+        <source>Der Buchstabe fehlt.</source>
+        <translation>The letter is missing.</translation>
+    </message>
+    <message>
+        <source>Die WDSF nimmt höchstens zwei Zeichen als Buchstaben an.</source>
+        <translation>The WDSF accepts at most two characters as the letter.</translation>
+    </message>
+    <message>
+        <source>Der Buchstabe ist im Wettbewerb schon vergeben (%1).</source>
+        <translation>The letter is already taken in the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Dem Turnier ist noch kein Wertungsgericht zugeteilt.</source>
+        <translation>No adjudicators are assigned to the competition yet.</translation>
+    </message>
+    <message>
+        <source>Dem Turnier ist noch keine Chairperson zugeteilt.</source>
+        <translation>No chairperson is assigned to the competition yet.</translation>
+    </message>
+    <message>
+        <source>Nur bei der WDSF, nicht im Turnier: %1. Das Programm entfernt dort niemanden.</source>
+        <translation>Only at the WDSF, not in the competition: %1. The program does not remove anybody there.</translation>
+    </message>
+    <message>
+        <source>Die WDSF nennt noch keine Offiziellen. Bei geheimer Nominierung zeigt sie sie erst einen Tag vor dem Turnier; dann könnten hier Personen doppelt gemeldet werden.</source>
+        <translation>The WDSF does not list any officials yet. With secret nominations it shows them only one day before the competition; people could then be registered twice.</translation>
+    </message>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Auf Wunsch abgebrochen.</source>
+        <translation>Stopped on request.</translation>
+    </message>
+</context>
+<context>
     <name>tz::WdsfRanglisteDialog</name>
     <message>
         <source>Weltrangliste und Sternpaare</source>
@@ -28115,6 +28474,10 @@ Import the WDSF data anyway?</translation>
             <numerusform>Discard the %n round the competition already has here and replace it with those of the WDSF</numerusform>
             <numerusform>Discard the %n rounds the competition already has here and replace them with those of the WDSF</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>WDSF: Offizielle herunterladen</source>
+        <translation>WDSF: download officials</translation>
     </message>
 </context>
 <context>

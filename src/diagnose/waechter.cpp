@@ -25,6 +25,7 @@
 #else
 #include <cerrno>
 #include <csignal>
+#include <pwd.h>
 #include <unistd.h>
 #endif
 
@@ -203,7 +204,10 @@ private:
     // macOS schreibt zu jedem Absturz selbst einen vollständigen Bericht.
     void holeSystembericht()
     {
-        const QDir d(QDir::homePath() + QStringLiteral("/Library/Logs/DiagnosticReports"));
+        // Immer im Ordner des Benutzerkontos, auch wenn HOME umgebogen ist (werkzeuge/video-bedienen.py).
+        const passwd *konto = ::getpwuid(::getuid());
+        const QString heim = konto && konto->pw_dir ? QFile::decodeName(konto->pw_dir) : QDir::homePath();
+        const QDir d(heim + QStringLiteral("/Library/Logs/DiagnosticReports"));
         const QDateTime seit = QDateTime::currentDateTime().addSecs(-60);
         QElapsedTimer u;
         for (u.start(); u.elapsed() < kAufSystemberichtWarten; QThread::msleep(500)) {

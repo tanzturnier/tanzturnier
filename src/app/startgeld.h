@@ -121,6 +121,7 @@ class StartgeldStarterDialog : public QDialog {
 public:
     StartgeldStarterDialog(Veranstaltung &v, int starterId, std::function<void()> geaendert, bool nurKasse,
                            QWidget *eltern = nullptr);
+    ~StartgeldStarterDialog() override;
     StartgeldBereich *kasse() const { return m_kasse; }
     QTableWidget *meldungen() const { return m_tabelle; }
     // Gebühr der Meldung in Zeile `zeile` setzen (Betrag nur bei Abweichend).

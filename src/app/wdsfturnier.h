@@ -35,7 +35,8 @@ class WdsfTurnierDialog : public QDialog {
     Q_OBJECT
 public:
     // `v` muss den Dialog überleben; gelesen wird nur, die Vorschau rechnet auf einer Kopie.
-    WdsfTurnierDialog(const QString &token, const Veranstaltung &v, int turnierId, QWidget *eltern = nullptr);
+    // `nurOffizielle`: „Offizielle herunterladen“, nur sie sind angekreuzt.
+    WdsfTurnierDialog(const QString &token, const Veranstaltung &v, int turnierId, QWidget *eltern = nullptr, bool nurOffizielle = false);
 
     // Nach accept(): die geladenen Daten, auf den aktuellen Stand anzuwenden.
     const WdsfWettbewerbsdaten &daten() const { return m_daten; }

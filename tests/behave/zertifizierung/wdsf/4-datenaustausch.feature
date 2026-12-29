@@ -62,10 +62,26 @@ Funktionalität: WDSF 4 – Datenaustausch
     Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
     Dann steht „WDSF: Ergebnisse hochladen …“ im Menü
 
+  @wdsf-4.1
+  Szenario: Fehlende Offizielle werden gemeldet, danach geht das Ergebnis mit ihren Kennungen hinaus
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Und die WDSF führt nur den ersten Wertungsrichter
+    Und die Programmlizenz hat nur das Modul WDSF
+    Wenn ich die Offiziellen an die WDSF melde
+    Dann führt die WDSF Wertungsgericht und Chairperson mit Buchstabe und MIN, niemanden doppelt
+    Wenn ich das Ergebnis an die WDSF sende
+    Dann hat die WDSF für alle 8 Paare Platz, Runden und jede Einzelwertung
+
+  @wdsf-4.1
+  Szenario: Offizielle herunterladen und hochladen stehen im Menü des Programms
+    Angenommen ein gelaufenes Turnier, das bei der WDSF gemeldet ist
+    Dann steht „WDSF: Offizielle herunterladen …“ im Menü
+    Und steht „WDSF: Offizielle hochladen …“ im Menü
+
   @wdsf-4.1 @offen
-  Szenario: Offizielle, Teilnehmer und Status des Wettbewerbs werden gemeldet
+  Szenario: Teilnehmer und Status des Wettbewerbs werden gemeldet
     Im Client vorhanden, aber ohne Bedienung im Programm. Gegen die echte Schnittstelle ist noch nichts erprobt.
-    Wenn ich Offizielle und Teilnehmer an die WDSF melde
+    Wenn ich Teilnehmer an die WDSF melde
     Dann führt die WDSF sie im Wettbewerb
 
   @wdsf-4.2

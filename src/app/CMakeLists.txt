@@ -146,6 +146,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     wdsfturnier.cpp
     wdsfhochladen.h
     wdsfhochladen.cpp
+    wdsfoffiziellehochladen.h
+    wdsfoffiziellehochladen.cpp
     wdsfrangliste.h
     wdsfrangliste.cpp
     wdsflizenzen.h
@@ -204,7 +206,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videoeditor.cpp
     videoeditorprobe.cpp
     videosignalzeile.h
+    videotasten.h
     videosignalzeile.cpp
+    videotasten.cpp
     wachhalten.h
     wachhalten.cpp
     videobrowser.h
@@ -461,7 +465,7 @@ if(Qt6LinguistTools_FOUND)
         "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.h" "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.cpp"
         "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.h" "${PROJECT_SOURCE_DIR}/src/diagnose/verbindungsbefund.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.cpp"
-        "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfrangliste.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfbestand.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.cpp"
+        "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfrangliste.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfbestand.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfoffizielle.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfoffizielle.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvclient.h" "${PROJECT_SOURCE_DIR}/src/esv/esvclient.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvimport.h" "${PROJECT_SOURCE_DIR}/src/esv/esvimport.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/zweimport.h" "${PROJECT_SOURCE_DIR}/src/esv/zweimport.cpp"

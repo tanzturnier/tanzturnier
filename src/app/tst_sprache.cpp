@@ -214,6 +214,27 @@ private slots:
         QVERIFY2(!x.hasError(), qPrintable(x.errorString()));
         QVERIFY(fertig > 0);
     }
+
+    // Die mitgelieferten Tasten der Videoausgabe: 20 Stück, jede nur einmal, in beiden Sprachen.
+    void videotasten()
+    {
+        QFile f(QStringLiteral(TZ_QUELLEN) + QStringLiteral("/app/videotasten.cpp"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        static const QRegularExpression muster(QStringLiteral("Videotastendialog::tr\\(\"([^\"]+)\", \"(Taste für [^\"]+)\"\\)"));
+        QSet<QString> deutsch, englisch;
+        int n = 0;
+        richteSpracheEin(Oberflaechensprache::Englisch);
+        for (auto it = muster.globalMatch(QString::fromUtf8(f.readAll())); it.hasNext(); ++n) {
+            const auto m = it.next();
+            deutsch << m.captured(1);
+            englisch << QCoreApplication::translate("tz::Videotastendialog", m.captured(1).toUtf8().constData(),
+                                                    m.captured(2).toUtf8().constData());
+        }
+        QCOMPARE(n, 20);
+        QCOMPARE(deutsch.size(), n);
+        QCOMPARE(englisch.size(), n);
+        QVERIFY(englisch.contains(QStringLiteral("Shift+D"))); // wirklich übersetzt
+    }
 };
 
 QTEST_MAIN(TstSprache)
