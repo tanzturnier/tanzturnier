@@ -325,6 +325,12 @@ struct Trickvermerk {
     bool disqualifikation = false; // false = Verwarnung durch die Turnierleitung
 };
 
+// Verwarnung („Warning“) nach einem Regelverstoß, TAF H.9; Turnierbericht, ohne Einfluss auf die Wertung (additiv 2026-12-29).
+struct Verwarnung {
+    int startnummer = 0;
+    std::string grund;
+};
+
 // Eingabe einer Kreuzrunde: Einzelkreuze je Wertungsrichter (wie der Zettel)
 // oder nur die Kreuzsumme je Paar.
 enum class Eingabeart { Einzelkreuze, Kreuzsumme };
@@ -581,6 +587,7 @@ struct Runde {
     std::vector<Rundenausfall> ausfaelle;
     std::vector<Liftwertung> lifts;      // Endrunde: Papier und Digi; davor nur vom Digi
     std::vector<Schrittvermerk> schrittvermerke; // F I 10.2, je Paar höchstens einer
+    std::vector<Verwarnung> verwarnungen;       // TAF H.9 (additiv 2026-12-29)
     std::vector<Trickvermerk> trickvermerke;     // G I 8.3.1 (Formation, additiv 2026-12-27)
     // Entscheidung über die nächste Runde (nur Kreuzrunden): gewählte Paarzahl
     // (0 = noch nicht entschieden) und Begründung des Turnierleiters, wenn die

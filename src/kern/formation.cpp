@@ -612,6 +612,12 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
         for (int k : a.basis.moeglicheSchnitte)
             if (k < r.zuQualifizieren && imSpielraum(k))
                 soll = k;
+    // „pflicht“ (L.3.2 b): wie bei staerkeschnitte.
+    const bool pflicht = parameter(*p.auswahl, "majoritaet") && *parameter(*p.auswahl, "majoritaet") == "pflicht";
+    const int moeglich = static_cast<int>(effektiveTaenze(t, r).size() * effektiveWertungsrichter(t, r).size());
+    const int mitMajoritaet = !pflicht ? n : static_cast<int>(std::count_if(liste.begin(), liste.end(), [&](const auto &x) { return 2 * x.first > moeglich; }));
+    if (mitMajoritaet >= 1 && direkt + mitMajoritaet >= 2)
+        soll = std::min(soll, mitMajoritaet);
     a.basis.platzgleichheitAmTeiler = soll != std::min(n, r.zuQualifizieren);
     for (int k : a.basis.moeglicheSchnitte) {
         if (direkt + k < 2)
@@ -632,7 +638,13 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
                             ? satz("Nach Ausfällen sind nur %1 übrig: Alle steigen auf, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.", k, direkt,
                                    direkt + k)
                             : satz("%1 Aufsteiger, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.", k, direkt, direkt + k);
-        o.begruendung += majoritaetHinweis(t, r, liste, k, *p.auswahl);
+        if (!pflicht)
+            o.begruendung += majoritaetHinweis(t, r, liste, k, *p.auswahl);
+        else if (k > mitMajoritaet) {
+            o.zulaessigkeit = mitMajoritaet >= 1 ? Zulaessigkeit::Unzulaessig : Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Nur %1 haben mehr als die Hälfte der %2 möglichen Kreuze%3; ohne Majorität kommt niemand weiter.", mitMajoritaet, moeglich, std::string());
+        } else if (k == soll && k == mitMajoritaet && k < r.zuQualifizieren)
+            o.begruendung = satz("Alle %1 mit mehr als der Hälfte der %2 möglichen Kreuze%3.", k, moeglich, std::string());
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
@@ -671,8 +683,8 @@ int punkteschnittVorschlag(const Phase &p, int n)
         k = n;
     if (const int h = zahlParameter(b, "hoechstens"); h > 0)
         k = std::min(k, h);
-    if (parameter(b, "turnierbaum")) // Setzliste: 16 ab 18 Startern, 8 ab 10, sonst 4 (IDO Rule Book 3, Breaking 8 b)
-        k = std::min(k, n >= 18 ? 16 : n >= 10 ? 8 : n >= 4 ? 4 : 2);
+    if (parameter(b, "turnierbaum")) // Setzliste: 16 ab 16 Startern (TAF E.1.7.4), 8 ab 10, sonst 4 (IDO Rule Book 3, Breaking 8 b)
+        k = std::min(k, n >= 16 ? 16 : n >= 10 ? 8 : n >= 4 ? 4 : 2);
     return std::max({2, k, mindestzahl(b, n)});
 }
 

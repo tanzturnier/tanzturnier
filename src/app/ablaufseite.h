@@ -430,6 +430,7 @@ private:
     void ausfallDialog();
     void nichtAngetretenDialog(); // nach der Runde bemerkt: mehrere auf einmal austragen
     void schrittDialog();
+    void verwarnungDialog(); // TAF H.9
     void trickGeaendert(int runde);
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
@@ -580,7 +581,7 @@ private:
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;
-    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr; // im Menü „Sonderfall …“
+    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr, *m_verwarnung = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation

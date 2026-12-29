@@ -7,7 +7,7 @@ Grundsatz: Der Ablauf (Phasen, Übergänge, Wahl der Bausteine) steht als Daten 
 ## 1. Analyse und Fundstellen
 
 - Regeltext der Art lesen (TSO-Teil bzw. WDSF-Regel) und je Schritt die Fundstelle notieren: Rundenfolge, Auswahl je Runde, Wertung, Platzierung der Ausgeschiedenen, Gleichstand, Stichrunde, Zuständigkeiten.
-- Vorhandene Analysen: `docs/wettbewerbsarten/*` (Formation, Mannschaft, JMC, Breitensport, ShowDance). Neue Analyse dort ablegen.
+- Vorhandene Analysen: `docs/wettbewerbsarten/*` (Formation, Mannschaft, JMC, Breitensport, ShowDance, TAF). Neue Analyse dort ablegen.
 - Prüfen, ob alle Schritte mit den Bausteinen im Katalog gehen (`bausteinkatalog()` in `src/kern/ablaufdefinition.cpp`, Auswertung in `src/kern/verfahren.cpp`). Was nicht geht, ist ein neuer Baustein (Abschnitt 3).
 - Unklare Regelstellen nicht raten: als Annahme festhalten (Entwurf Abschnitt 10) oder in der Datei `"status": "offen"` setzen (sperrt den Start, Datei lädt).
 

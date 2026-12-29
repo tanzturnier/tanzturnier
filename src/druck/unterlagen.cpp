@@ -356,6 +356,16 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         d.abschnitte << schritt;
     }
 
+    { // TAF H.9: Der Supervisor gibt die Verwarnung weiter, beim zweiten Verstoß folgt die Disqualifikation.
+        Abschnitt warnung;
+        warnung.ueberschrift = tx("Verwarnungen (TAF H.9)");
+        for (std::size_t ri = 0; ri < t.runden.size(); ++ri)
+            for (const Verwarnung &x : t.runden[ri].verwarnungen)
+                warnung.kopfzeilen << tx("Nr. %1 (%2): %3").arg(x.startnummer).arg(rundeText(t, static_cast<int>(ri)), q(x.grund));
+        if (!warnung.kopfzeilen.isEmpty())
+            d.abschnitte << warnung;
+    }
+
     // TSO G I 8.3.1: Verwarnungen und Disqualifikationen wegen Trickbegrenzung (Formation), C 19.2.
     if (const QStringList tv = trickvermerkZeilen(t); !tv.isEmpty()) {
         Abschnitt trick;

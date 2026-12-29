@@ -541,7 +541,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     auto *ablaufplan = new QPushButton(tr("Abläufe …"), this);
     ablaufplan->setObjectName(QStringLiteral("ablaufplanRegelwerk"));
     ablaufplan->setToolTip(tr("Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken"));
-    fassung->addWidget(ablaufplan, 0, 2);
+    fassung->addWidget(ablaufplan, static_cast<int>(verbandszeilen.size()), 1, Qt::AlignLeft); // gilt für alle Verbände
     connect(ablaufplan, &QPushButton::clicked, this, [this] {
         auto *d = new AblaufplanAnsicht("DTV", m_tso->currentData().toString().toStdString(), this);
         d->setAttribute(Qt::WA_DeleteOnClose);
@@ -1112,6 +1112,8 @@ void VeranstaltungSeite::pruefeEnddatum()
 // ---------------------------------------------------------------------------
 
 namespace {
+
+const QString kAndereAngabe = QStringLiteral("\n"); // Eintrag „Andere …“, kein möglicher Wert
 
 // Füllt eine Auswahlliste. Werte, die nicht im Regelwerk stehen (Import,
 // ältere Dateien), bleiben als eigener Eintrag erhalten.
@@ -1712,6 +1714,9 @@ void TurnierSeite::fuelleAuswahl()
                qs(t->startgruppe));
     setzeListe(m_startklasse, wa ? einfach(wa->startklassen) : QList<QPair<QString, QString>>{},
                qs(t->startklasse));
+    if (verbandDesTurniers(*t) == Verband::TAF) // Weitere Klassen stehen im Turnierkalender des TAF.
+        for (QComboBox *box : {m_startgruppe, m_startklasse})
+            box->addItem(tr("Andere …"), kAndereAngabe);
     setzeListe(m_turnierart, turnierarten, qs(t->turnierart));
     Turnier ohneTitel;
     ohneTitel.startgruppe = t->startgruppe;
@@ -1726,7 +1731,14 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
     Turnier *t = turnier();
     if (m_fuellt || !t)
         return;
-    const std::string wert = ss(box->currentData().toString());
+    std::string wert = ss(box->currentData().toString());
+    if (box->currentData().toString() == kAndereAngabe) {
+        wert = ss(QInputDialog::getText(this, tr("Andere Angabe"), box == m_startgruppe ? tr("Altersklasse laut Turnierkalender") : tr("Startklasse laut Turnierkalender")).trimmed());
+        if (wert.empty()) {
+            fuelleAuswahl();
+            return;
+        }
+    }
     if (box == m_wettbewerbsart) {
         t->wettbewerbsart = wert;
         // Andere Wettbewerbsart, andere Listen: Was es dort nicht gibt, bekommt den

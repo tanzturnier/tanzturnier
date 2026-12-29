@@ -227,7 +227,7 @@ void pruefeBuchstaben(const AjsRunde &a, const std::vector<int> &nummern, AjsAus
 
 bool ajsNotensumme(const AjsRegeln &g) { return g.verfahren == kNotensumme; }
 bool ajsBuchstaben(const AjsRegeln &g) { return g.verfahren == kBuchstaben; }
-int ajsBuchstabenJeWr(const AjsRegeln &g, int starter) { return std::min(g.buchstabenJeWr, starter >= 18 ? 4 : starter >= 10 ? 2 : 1); }
+int ajsBuchstabenJeWr(const AjsRegeln &g, int starter) { return std::min(g.buchstabenJeWr, starter >= 16 ? 4 : starter >= 10 ? 2 : 1); }
 bool ajsEinstufung(const AjsRegeln &g) { return g.verfahren == kEinstufung; }
 bool ajsOhneToleranz(const AjsRegeln &g) { return ajsNotensumme(g) || ajsBuchstaben(g) || ajsEinstufung(g); }
 

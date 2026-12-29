@@ -89,7 +89,7 @@ std::deque<Bausteinbeschreibung> &katalog()
              {"endrunde", "zwischenrunde", "endrundeMoeglich", "entscheidung"}});
         neu({kAufsteiger, Facette::Auswahl, true, "kern/formation, aufsteigerschnitte (Hoffnungsrunde)",
              {P{"endrunde", Parametertyp::Zahl, 2, 99, {}}, P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}},
-              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis"}}, P{"staerken", Parametertyp::Liste, 0, 0, {}}},
+              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis", "pflicht"}}, P{"staerken", Parametertyp::Liste, 0, 0, {}}},
              {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({kRundenstaerke, Facette::Auswahl, true, "kern/formation, staerkeschnitte (angestrebte Rundenstärke, TAF L.3.2 a)",
              {P{"staerken", Parametertyp::Liste, 0, 0, {}}, P{"endrunde", Parametertyp::Zahl, 2, 99, {}},

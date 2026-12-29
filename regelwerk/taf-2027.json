@@ -633,11 +633,7 @@
   },
   "eigene-musik-tci-105-135": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -717,7 +713,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -783,11 +779,7 @@
   },
   "eigene-musik-tci-150-180": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -867,7 +859,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -933,11 +925,7 @@
   },
   "eigene-musik-tci-150-240": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -1017,7 +1005,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -1083,11 +1071,7 @@
   },
   "repertoire": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -1167,7 +1151,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -1269,16 +1253,12 @@
     {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
     {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
    ],
-   "kommentar": "Bis 6 Starts gleich das Finale, sonst eine Vorrunde und das Finale der drei Besten.",
+   "kommentar": "Bis 6 Starts gleich das Finale, sonst eine Vorrunde und das Finale der drei Besten. Wer keine Majorität hat, wird nur genannt (Annahme TAF-A42).",
    "fundstellen": ["TAF D.6.7.4"]
   },
   "orientalisch": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -1358,7 +1338,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -1424,11 +1404,7 @@
   },
   "orientalisch-kinder": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -1508,7 +1484,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -1574,11 +1550,7 @@
   },
   "orientalisch-klassisch": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -1659,7 +1631,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -1725,11 +1697,7 @@
   },
   "orientalisch-tabla": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -1814,7 +1782,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -1880,11 +1848,7 @@
   },
   "eigene-musik-tci-135-180": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -1964,7 +1928,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -2030,11 +1994,7 @@
   },
   "eigene-musik-tis-135-180": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -2114,7 +2074,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -2274,11 +2234,7 @@
   },
   "eigene-musik-show-105-135": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -2358,7 +2314,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -2424,11 +2380,7 @@
   },
   "eigene-musik-show-150-180": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -2508,7 +2460,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -2574,11 +2526,7 @@
   },
   "eigene-musik-show-150-240": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -2658,7 +2606,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -2760,7 +2708,7 @@
     {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
     {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
    ],
-   "kommentar": "Bis 6 Starts gleich das Finale, sonst eine Vorrunde und das Finale der drei Besten.",
+   "kommentar": "Bis 6 Starts gleich das Finale, sonst eine Vorrunde und das Finale der drei Besten. Wer keine Majorität hat, wird nur genannt (Annahme TAF-A42).",
    "fundstellen": ["TAF D.10.7.4"]
   },
   "commercial": {
@@ -3463,6 +3411,175 @@
    "kommentar": "Jede Runde hat drei Durchgänge und eine Wertung. Schnitt nach L.3.2 a.",
    "fundstellen": ["TAF E.4"]
   },
+  "hiphop-solo": {
+   "start": [
+    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
+    {
+     "wenn": {"starter": {"bis": 8}},
+     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "vorrunde"], "begruendungPflicht": false}]
+    },
+    {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "kreuzvorgabe": {
+      "art": "stufen",
+      "haelfteregel": false,
+      "stufen": [{"bis": 14, "kreuze": 6}, {"bis": 27, "kreuze": 12}, {"bis": 52, "kreuze": 24}, {"kreuze": 48}]
+     },
+     "auswahl": {
+      "baustein": "rundenstaerke@1",
+      "parameter": {"staerken": [[6, 5, 8], [12, 10, 14], [24, 21, 27], [48, 44, 52]], "endrunde": 8, "majoritaet": "hinweis"}
+     },
+     "weiter": [
+      {"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"gewaehlt": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]}
+     ],
+     "hoffnungsrunde": "hoffnungsrunde",
+     "ausgeschiedene": {"baustein": "platz-nach-rangschluessel@1"},
+     "finalaufteilung": {
+      "kleinesFinale": "kleines-finale",
+      "grossesFinale": "endrunde",
+      "grosses": [[7, 4], [8, 5], [9, 5], [10, 5], [11, 5], [12, 5], [13, 6], [14, 6], [15, 6]],
+      "fundstellen": ["TAF K.8"]
+     },
+     "fundstellen": ["TAF L.3.2"],
+     "durchgaenge": [
+      {"name": "Präsentationsrunde", "dauer": 60},
+      {"name": "Durchgang", "dauer": 60, "starter": 8},
+      {"name": "Präsentationsrunde, 90–100 bpm", "dauer": 60}
+     ],
+     "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
+     "wertung": "kreuze"
+    },
+    {
+     "id": "hoffnungsrunde",
+     "name": "Hoffnungsrunde",
+     "typ": "auswahl",
+     "auswahl": {
+      "baustein": "aufsteiger@1",
+      "parameter": {"staerken": [[6, 5, 8], [12, 10, 14], [24, 21, 27], [48, 44, 52]], "endrunde": 8, "majoritaet": "hinweis"}
+     },
+     "weiter": [
+      {"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"gewaehlt": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]}
+     ],
+     "ausgeschiedene": {"baustein": "platz-nach-rangschluessel@1"},
+     "fundstellen": ["TAF K.5"],
+     "durchgaenge": [
+      {"name": "Präsentationsrunde", "dauer": 60},
+      {"name": "Durchgang", "dauer": 60, "starter": 8},
+      {"name": "Präsentationsrunde, 90–100 bpm", "dauer": 60}
+     ],
+     "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
+     "wertung": "kreuze"
+    },
+    {
+     "id": "zwischenrunde",
+     "typ": "auswahl",
+     "wiederholbar": true,
+     "hoechstens": 4,
+     "kreuzvorgabe": {
+      "art": "stufen",
+      "haelfteregel": false,
+      "stufen": [{"bis": 14, "kreuze": 6}, {"bis": 27, "kreuze": 12}, {"bis": 52, "kreuze": 24}, {"kreuze": 48}]
+     },
+     "auswahl": {
+      "baustein": "rundenstaerke@1",
+      "parameter": {"staerken": [[6, 5, 8], [12, 10, 14], [24, 21, 27], [48, 44, 52]], "endrunde": 8, "majoritaet": "hinweis"}
+     },
+     "weiter": [
+      {"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]},
+      {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+      {"wenn": {"gewaehlt": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "gewaehlte"}]},
+      {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]}
+     ],
+     "ausgeschiedene": {"baustein": "platz-nach-rangschluessel@1"},
+     "finalaufteilung": {
+      "kleinesFinale": "kleines-finale",
+      "grossesFinale": "endrunde",
+      "grosses": [[7, 4], [8, 5], [9, 5], [10, 5], [11, 5], [12, 5], [13, 6], [14, 6], [15, 6]],
+      "fundstellen": ["TAF K.8"]
+     },
+     "fundstellen": ["TAF L.3.2"],
+     "durchgaenge": [
+      {"name": "Präsentationsrunde", "dauer": 60},
+      {"name": "Durchgang", "dauer": 60, "starter": 8},
+      {"name": "Präsentationsrunde, 90–100 bpm", "dauer": 60}
+     ],
+     "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
+     "wertung": "kreuze"
+    },
+    {
+     "id": "semifinale",
+     "name": "Semifinale",
+     "typ": "auswahl",
+     "kreuzvorgabe": {"art": "fest", "fest": 6},
+     "auswahl": {"baustein": "rundenstaerke@1", "parameter": {"staerken": [[6, 5, 8]], "endrunde": 8, "majoritaet": "hinweis"}},
+     "weiter": [
+      {"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]},
+      {"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]}
+     ],
+     "ausgeschiedene": {"baustein": "platz-nach-rangschluessel@1"},
+     "finalaufteilung": {
+      "kleinesFinale": "kleines-finale",
+      "grossesFinale": "endrunde",
+      "grosses": [[7, 4], [8, 5], [9, 5], [10, 5], [11, 5], [12, 5], [13, 6], [14, 6], [15, 6]],
+      "fundstellen": ["TAF K.8"]
+     },
+     "fundstellen": ["TAF L.3.2"],
+     "durchgaenge": [
+      {"name": "Präsentationsrunde", "dauer": 60},
+      {"name": "Durchgang", "dauer": 60, "starter": 3},
+      {"name": "Präsentationsrunde, 90–100 bpm", "dauer": 60}
+     ],
+     "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
+     "wertung": "kreuze"
+    },
+    {
+     "id": "kleines-finale",
+     "name": "Kleines Finale",
+     "typ": "platzierung",
+     "plaetze": {"anschliessendAn": "endrunde"},
+     "durchgaenge": [
+      {"name": "Präsentationsrunde", "dauer": 60},
+      {"name": "Durchgang", "dauer": 60, "starter": 1},
+      {"name": "Präsentationsrunde, 90–100 bpm", "dauer": 60}
+     ],
+     "fundstellen": ["TAF K.8"],
+     "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
+     "wertung": "tanz-tci"
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "plaetze": {"ab": 1},
+     "fundstellen": ["TAF L.3.3"],
+     "durchgaenge": [
+      {"name": "Präsentationsrunde", "dauer": 60},
+      {"name": "Durchgang", "dauer": 60, "starter": 1},
+      {"name": "Präsentationsrunde, 90–100 bpm", "dauer": 60}
+     ],
+     "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
+     "wertung": "tanz-tci"
+    }
+   ],
+   "stichrunde": [
+    {"zweck": "platzEins", "baustein": "stichrunde-skating@1", "durch": "gleichstandPlatzEins", "wiederholen": true},
+    {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
+    {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
+   ],
+   "kommentar": "Jede Runde hat drei Durchgänge und eine Wertung. Schnitt nach L.3.2 a.",
+   "fundstellen": ["TAF E.5"]
+  },
   "hiphop": {
    "start": [
     {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
@@ -3899,11 +4016,7 @@
   },
   "eigene-musik-tci-120-120": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -3983,7 +4096,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -4339,11 +4452,7 @@
   },
   "eigene-musik-tcis-105-135": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -4423,7 +4532,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -4489,11 +4598,7 @@
   },
   "eigene-musik-tcis-150-180": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -4573,7 +4678,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -4639,11 +4744,7 @@
   },
   "eigene-musik-tcis-150-240": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -4723,7 +4824,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -4917,11 +5018,7 @@
   },
   "eigene-musik-tci-120-150": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -5001,7 +5098,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -5067,11 +5164,7 @@
   },
   "eigene-musik-tci-120-240": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -5151,7 +5244,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -5217,11 +5310,7 @@
   },
   "eigene-musik-tcis-0-360": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -5301,7 +5390,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -5665,11 +5754,7 @@
   },
   "eigene-musik-tci-150-210": {
    "start": [
-    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
-    {
-     "wenn": {"starter": {"bis": 8}},
-     "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["endrunde", "semifinale"], "begruendungPflicht": false}]
-    },
+    {"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
     {"wenn": {"starter": {"bis": 14}}, "ziele": [{"ziel": "semifinale", "feld": "alle"}]},
     {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}
    ],
@@ -5749,7 +5834,7 @@
         [24, 15, 33]
        ],
        "endrunde": 8,
-       "majoritaet": "hinweis"
+       "majoritaet": "pflicht"
       }
      },
      "weiter": [
@@ -5853,7 +5938,8 @@
      "tanzdauer": {"von": 90, "bis": 90},
      "taenze": ["Quick"],
      "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
-     "wertung": "kreuze"
+     "wertung": "kreuze",
+     "durchgaenge": [{"name": "Präsentationsrunde", "dauer": 60, "kann": true, "taenze": ["Quick"]}]
     },
     {
      "id": "hoffnungsrunde",
@@ -5976,7 +6062,7 @@
     {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
     {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
    ],
-   "kommentar": "Bis 3 Starts gleich das Finale, sonst eine Vorrunde und das Finale der drei Besten.",
+   "kommentar": "Bis 3 Starts gleich das Finale, sonst eine Vorrunde und das Finale der drei Besten. Wer keine Majorität hat, wird nur genannt (Annahme TAF-A42).",
    "fundstellen": ["TAF G.2.7.2"]
   },
   "battle-solo": {
@@ -6064,7 +6150,7 @@
    ],
    "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
    "fundstellen": ["TAF E.1", "TAF E.7", "TAF E.8"],
-   "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 18 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
+   "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 16 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
   },
   "battle-duo": {
    "start": [
@@ -6151,7 +6237,7 @@
    ],
    "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
    "fundstellen": ["TAF E.1", "TAF E.7", "TAF E.8"],
-   "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 18 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
+   "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 16 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
   },
   "battle-all-style": {
    "start": [
@@ -6238,7 +6324,7 @@
    ],
    "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
    "fundstellen": ["TAF E.6"],
-   "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 18 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
+   "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 16 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
   },
   "battle-crew": {
    "start": [
@@ -6286,7 +6372,7 @@
    ],
    "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
    "fundstellen": ["TAF E.1", "TAF E.6", "TAF E.7", "TAF E.8"],
-   "kommentar": "Show auf eigene Musik mit Punkten und Buchstaben. Die ersten zwei der Setzliste tanzen um Platz 1, Platz 3 und 4 um Platz 3."
+   "kommentar": "Show auf eigene Musik mit Punkten und Buchstaben. Im Battle 3 bis 5 Eingänge je Crew. Die ersten zwei der Setzliste tanzen um Platz 1, Platz 3 und 4 um Platz 3."
   },
   "sichtung-discofox": {
    "start": [{"sonst": true, "ziele": [{"ziel": "sichtung", "feld": "alle"}]}],
@@ -6668,7 +6754,7 @@
   },
   {
    "name": "Ballett Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Ballett", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -6908,7 +6994,7 @@
   },
   {
    "name": "Ballett Solo Girl Open Classical",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Ballett", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -6968,7 +7054,7 @@
   },
   {
    "name": "Ballett Solo Girl Repertoire",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Ballett", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7029,7 +7115,7 @@
   },
   {
    "name": "Ballett Solo Boy Open Classical",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Ballett", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7089,7 +7175,7 @@
   },
   {
    "name": "Ballett Solo Boy Repertoire",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Ballett", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7150,7 +7236,7 @@
   },
   {
    "name": "Contemporary Dance Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Contemporary Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7210,7 +7296,7 @@
   },
   {
    "name": "Contemporary Dance Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Contemporary Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7270,7 +7356,7 @@
   },
   {
    "name": "Contemporary Dance Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Contemporary Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7510,7 +7596,7 @@
   },
   {
    "name": "Jazz Dance Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Jazz Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7570,7 +7656,7 @@
   },
   {
    "name": "Jazz Dance Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Jazz Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -7630,7 +7716,7 @@
   },
   {
    "name": "Jazz Dance Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Jazz Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -8304,7 +8390,7 @@
    "name": "Orientalischer Tanz Junioren Solo Boy",
    "startgruppen": ["Junioren 1", "Junioren 2"],
    "startklassen": [],
-   "turnierarten": [{"name": "Klassisch", "taenze": ["Vortrag"]}, {"name": "Tabla-Dance", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "Tabla-Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
     {
      "kuerzel": "RT",
@@ -8811,7 +8897,7 @@
   },
   {
    "name": "Show Dance Solo Girl Rising Star",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -8871,7 +8957,7 @@
   },
   {
    "name": "Show Dance Solo Girl Master Class",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -8931,7 +9017,7 @@
   },
   {
    "name": "Show Dance Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -8991,7 +9077,7 @@
   },
   {
    "name": "Show Dance Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -9412,7 +9498,7 @@
   },
   {
    "name": "Stepptanz Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star"],
    "turnierarten": [{"name": "Stepptanz", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -9462,6 +9548,14 @@
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 5,
      "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "NSC",
+     "name": "Stepptanz New Star Cup",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
      "wertungsrichterGenehmigungMoeglich": true
     }
    ],
@@ -9473,7 +9567,7 @@
   },
   {
    "name": "Stepptanz Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star"],
    "turnierarten": [{"name": "Stepptanz", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -9523,6 +9617,14 @@
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 5,
      "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "NSC",
+     "name": "Stepptanz New Star Cup",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
      "wertungsrichterGenehmigungMoeglich": true
     }
    ],
@@ -9534,7 +9636,7 @@
   },
   {
    "name": "Stepptanz Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star"],
    "turnierarten": [{"name": "Stepptanz", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -9584,6 +9686,14 @@
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 5,
      "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "NSC",
+     "name": "Stepptanz New Star Cup",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
      "wertungsrichterGenehmigungMoeglich": true
     }
    ],
@@ -9595,7 +9705,7 @@
   },
   {
    "name": "Stepptanz Trio",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star"],
    "turnierarten": [{"name": "Stepptanz", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -9645,6 +9755,14 @@
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 5,
      "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "NSC",
+     "name": "Stepptanz New Star Cup",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
      "wertungsrichterGenehmigungMoeglich": true
     }
    ],
@@ -9706,6 +9824,14 @@
      "wertungsrichterMin": 5,
      "wertungsrichterSoll": 5,
      "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "NSC",
+     "name": "Stepptanz New Star Cup",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
      "wertungsrichterGenehmigungMoeglich": true
     }
    ],
@@ -10019,7 +10145,7 @@
   },
   {
    "name": "DiscoDance Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star", "Rising Star", "Super Star"],
    "turnierarten": [{"name": "DiscoDance", "taenze": ["DiscoDance"], "tempo": [{"tanz": "DiscoDance", "von": 136, "bis": 140}]}],
    "turnierformen": [
@@ -10079,7 +10205,7 @@
   },
   {
    "name": "DiscoDance Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star", "Rising Star", "Super Star"],
    "turnierarten": [{"name": "DiscoDance", "taenze": ["DiscoDance"], "tempo": [{"tanz": "DiscoDance", "von": 136, "bis": 140}]}],
    "turnierformen": [
@@ -10139,7 +10265,7 @@
   },
   {
    "name": "DiscoDance Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star", "Rising Star", "Super Star"],
    "turnierarten": [{"name": "DiscoDance", "taenze": ["DiscoDance"], "tempo": [{"tanz": "DiscoDance", "von": 136, "bis": 140}]}],
    "turnierformen": [
@@ -10501,7 +10627,7 @@
    "name": "DiscoDance Formation",
    "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["1. Bundesliga", "2. Bundesliga"],
-   "turnierarten": [{"name": "DiscoDance", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "DiscoDance", "taenze": ["Vortrag"], "tempo": [{"tanz": "Vortrag", "von": 120, "bis": 152}]}],
    "turnierformen": [
     {
      "kuerzel": "RT",
@@ -10559,7 +10685,7 @@
   },
   {
    "name": "Disco Slow Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["Rising Star", "Super Star"],
    "turnierarten": [{"name": "Disco Slow", "taenze": ["Disco Slow"], "tempo": [{"tanz": "Disco Slow", "von": 68, "bis": 72}]}],
    "turnierformen": [
@@ -10619,7 +10745,7 @@
   },
   {
    "name": "Disco Slow Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["Rising Star", "Super Star"],
    "turnierarten": [{"name": "Disco Slow", "taenze": ["Disco Slow"], "tempo": [{"tanz": "Disco Slow", "von": 68, "bis": 72}]}],
    "turnierformen": [
@@ -10679,7 +10805,7 @@
   },
   {
    "name": "Disco Slow Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["Rising Star", "Super Star"],
    "turnierarten": [{"name": "Disco Slow", "taenze": ["Disco Slow"], "tempo": [{"tanz": "Disco Slow", "von": 68, "bis": 72}]}],
    "turnierformen": [
@@ -10739,7 +10865,7 @@
   },
   {
    "name": "HipHop Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star", "Rising Star"],
    "turnierarten": [{"name": "HipHop", "taenze": ["HipHop"], "tempo": [{"tanz": "HipHop", "von": 108, "bis": 112}]}],
    "turnierformen": [
@@ -10794,12 +10920,12 @@
    ],
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli"},
-   "ablauf": "hiphop",
+   "ablauf": "hiphop-solo",
    "fundstellen": ["TAF E.5"]
   },
   {
    "name": "HipHop Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star", "Rising Star"],
    "turnierarten": [{"name": "HipHop", "taenze": ["HipHop"], "tempo": [{"tanz": "HipHop", "von": 108, "bis": 112}]}],
    "turnierformen": [
@@ -10854,12 +10980,12 @@
    ],
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli"},
-   "ablauf": "hiphop",
+   "ablauf": "hiphop-solo",
    "fundstellen": ["TAF E.5"]
   },
   {
    "name": "HipHop Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star", "Rising Star"],
    "turnierarten": [{"name": "HipHop", "taenze": ["HipHop"], "tempo": [{"tanz": "HipHop", "von": 108, "bis": 112}]}],
    "turnierformen": [
@@ -11039,7 +11165,7 @@
   },
   {
    "name": "Jumpstyle Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Jumpstyle", "taenze": ["Jumpstyle"], "tempo": [{"tanz": "Jumpstyle", "von": 140, "bis": 160}]}],
    "turnierformen": [
@@ -11099,7 +11225,7 @@
   },
   {
    "name": "Jumpstyle Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Jumpstyle", "taenze": ["Jumpstyle"], "tempo": [{"tanz": "Jumpstyle", "von": 140, "bis": 160}]}],
    "turnierformen": [
@@ -11159,7 +11285,7 @@
   },
   {
    "name": "Jumpstyle Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Jumpstyle", "taenze": ["Jumpstyle"], "tempo": [{"tanz": "Jumpstyle", "von": 140, "bis": 160}]}],
    "turnierformen": [
@@ -11221,7 +11347,7 @@
    "name": "Jumpstyle Gruppe",
    "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
-   "turnierarten": [{"name": "Jumpstyle", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "Jumpstyle", "taenze": ["Vortrag"], "tempo": [{"tanz": "Vortrag", "von": 140, "bis": 160}]}],
    "turnierformen": [
     {
      "kuerzel": "RT",
@@ -11339,7 +11465,7 @@
   },
   {
    "name": "Shuffle Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Shuffle", "taenze": ["Shuffle"], "tempo": [{"tanz": "Shuffle", "von": 120, "bis": 132}]}],
    "turnierformen": [
@@ -11399,7 +11525,7 @@
   },
   {
    "name": "Shuffle Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Shuffle", "taenze": ["Shuffle"], "tempo": [{"tanz": "Shuffle", "von": 120, "bis": 132}]}],
    "turnierformen": [
@@ -11459,7 +11585,7 @@
   },
   {
    "name": "Shuffle Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Shuffle", "taenze": ["Shuffle"], "tempo": [{"tanz": "Shuffle", "von": 120, "bis": 132}]}],
    "turnierformen": [
@@ -11521,7 +11647,7 @@
    "name": "Shuffle Gruppe",
    "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
-   "turnierarten": [{"name": "Shuffle", "taenze": ["Vortrag"]}],
+   "turnierarten": [{"name": "Shuffle", "taenze": ["Vortrag"], "tempo": [{"tanz": "Vortrag", "von": 120, "bis": 132}]}],
    "turnierformen": [
     {
      "kuerzel": "RT",
@@ -11639,9 +11765,9 @@
   },
   {
    "name": "Popping Solo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
-   "turnierarten": [{"name": "Popping", "taenze": ["Popping"], "tempo": [{"tanz": "Popping", "von": 124, "bis": 130}]}],
+   "turnierarten": [{"name": "Popping", "taenze": ["Popping"]}],
    "turnierformen": [
     {
      "kuerzel": "RT",
@@ -11699,7 +11825,7 @@
   },
   {
    "name": "Popping Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Popping", "taenze": ["Popping"], "tempo": [{"tanz": "Popping", "von": 124, "bis": 130}]}],
    "turnierformen": [
@@ -12119,7 +12245,7 @@
   },
   {
    "name": "Bachata Solo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Bachata", "taenze": ["Bachata"], "tempo": [{"tanz": "Bachata", "von": 112, "bis": 128}]}],
    "turnierformen": [
@@ -12179,7 +12305,7 @@
   },
   {
    "name": "Bachata Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Bachata", "taenze": ["Bachata"], "tempo": [{"tanz": "Bachata", "von": 112, "bis": 128}]}],
    "turnierformen": [
@@ -12239,7 +12365,7 @@
   },
   {
    "name": "Bachata Paar",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Bachata", "taenze": ["Bachata"], "tempo": [{"tanz": "Bachata", "von": 112, "bis": 128}]}],
    "turnierformen": [
@@ -12532,7 +12658,7 @@
   },
   {
    "name": "Latin Solo-Style Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Samba", "taenze": ["Samba"], "tempo": [{"tanz": "Samba", "von": 100, "bis": 104}]},
@@ -12598,7 +12724,7 @@
   },
   {
    "name": "Ballroom Solo-Style Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Langsamer Walzer", "taenze": ["Langsamer Walzer"]},
@@ -12665,7 +12791,7 @@
   },
   {
    "name": "Latin Solo-Style Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Samba", "taenze": ["Samba"], "tempo": [{"tanz": "Samba", "von": 100, "bis": 104}]},
@@ -12731,7 +12857,7 @@
   },
   {
    "name": "Ballroom Solo-Style Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Langsamer Walzer", "taenze": ["Langsamer Walzer"]},
@@ -12798,7 +12924,7 @@
   },
   {
    "name": "Latin Solo-Style Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Samba", "taenze": ["Samba"], "tempo": [{"tanz": "Samba", "von": 100, "bis": 104}]},
@@ -12864,7 +12990,7 @@
   },
   {
    "name": "Ballroom Solo-Style Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Langsamer Walzer", "taenze": ["Langsamer Walzer"]},
@@ -12931,7 +13057,7 @@
   },
   {
    "name": "Latin Solo-Style Duo Girls",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Erwachsene"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Samba", "taenze": ["Samba"], "tempo": [{"tanz": "Samba", "von": 100, "bis": 104}]},
@@ -12997,7 +13123,7 @@
   },
   {
    "name": "Ballroom Solo-Style Duo Girls",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Erwachsene"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Langsamer Walzer", "taenze": ["Langsamer Walzer"]},
@@ -13064,7 +13190,7 @@
   },
   {
    "name": "Latin Solo-Style Duo Boys",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Erwachsene"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Samba", "taenze": ["Samba"], "tempo": [{"tanz": "Samba", "von": 100, "bis": 104}]},
@@ -13130,7 +13256,7 @@
   },
   {
    "name": "Ballroom Solo-Style Duo Boys",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Erwachsene"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [
     {"name": "Langsamer Walzer", "taenze": ["Langsamer Walzer"]},
@@ -13437,7 +13563,7 @@
   },
   {
    "name": "Latin Show Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [{"name": "Latin Show", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -13497,7 +13623,7 @@
   },
   {
    "name": "Latin Show Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [{"name": "Latin Show", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -13557,7 +13683,7 @@
   },
   {
    "name": "Latin Show Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["C", "B", "A"],
    "turnierarten": [{"name": "Latin Show", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -14859,7 +14985,7 @@
   },
   {
    "name": "Breaking Solo Girl",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Breaking", "taenze": ["Breaking"]}],
    "turnierformen": [
@@ -14919,7 +15045,7 @@
   },
   {
    "name": "Breaking Solo Boy",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Breaking", "taenze": ["Breaking"]}],
    "turnierformen": [
@@ -14979,7 +15105,7 @@
   },
   {
    "name": "Breaking Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Breaking", "taenze": ["Breaking"]}],
    "turnierformen": [
@@ -15099,7 +15225,7 @@
   },
   {
    "name": "Pure HipHop Battle Solo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Pure HipHop Battle", "taenze": ["Pure HipHop Battle"]}],
    "turnierformen": [
@@ -15159,7 +15285,7 @@
   },
   {
    "name": "Pure HipHop Battle Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "Pure HipHop Battle", "taenze": ["Pure HipHop Battle"]}],
    "turnierformen": [
@@ -15279,7 +15405,7 @@
   },
   {
    "name": "House Battle Solo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "House Battle", "taenze": ["House Battle"]}],
    "turnierformen": [
@@ -15339,7 +15465,7 @@
   },
   {
    "name": "House Battle Duo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [{"name": "House Battle", "taenze": ["House Battle"]}],
    "turnierformen": [
@@ -15459,7 +15585,7 @@
   },
   {
    "name": "HipHop All Style Battle Solo",
-   "startgruppen": ["Mini Kids", "Kinder", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": ["New Star", "Rising Star"],
    "turnierarten": [{"name": "All Style", "taenze": ["All Style"]}],
    "turnierformen": [
@@ -19013,8 +19139,109 @@
   },
   {
    "name": "26 Starter, 5 WR: Vorrunde, Semifinale, Endrunde",
-   "ablauf": "hiphop",
+   "ablauf": "hiphop-solo",
    "wettbewerbsart": "HipHop Solo Girl",
+   "turnierform": "RT",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+   "wertungsrichter": 5,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 0, 0],
+       [0, 0, 0, 1, 0],
+       [0, 0, 0, 0, 1],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0]
+      ]
+     ]
+    },
+    {
+     "phase": "semifinale",
+     "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+     "wertungen": [
+      [
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 1, 1],
+       [1, 1, 1, 0, 0],
+       [0, 0, 0, 1, 0],
+       [0, 0, 0, 0, 1],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [1, 2, 3, 4, 5, 6],
+     "wertungen": [[[2, 1, 1, 1, 1], [1, 2, 2, 2, 2], [3, 3, 3, 3, 3], [4, 4, 4, 4, 4], [5, 5, 5, 5, 5], [6, 6, 6, 6, 6]]]
+    }
+   ],
+   "erwartet": {
+    "folge": ["vorrunde", "semifinale", "endrunde"],
+    "plaetze": [
+     {"startnummer": 1, "platz": 1},
+     {"startnummer": 2, "platz": 2},
+     {"startnummer": 3, "platz": 3},
+     {"startnummer": 4, "platz": 4},
+     {"startnummer": 5, "platz": 5},
+     {"startnummer": 6, "platz": 6},
+     {"startnummer": 7, "platz": 7.5},
+     {"startnummer": 8, "platz": 7.5},
+     {"startnummer": 9, "platz": 10.5},
+     {"startnummer": 10, "platz": 10.5},
+     {"startnummer": 11, "platz": 10.5},
+     {"startnummer": 12, "platz": 10.5},
+     {"startnummer": 13, "platz": 13.5},
+     {"startnummer": 14, "platz": 13.5},
+     {"startnummer": 15, "platz": 20.5},
+     {"startnummer": 16, "platz": 20.5},
+     {"startnummer": 17, "platz": 20.5},
+     {"startnummer": 18, "platz": 20.5},
+     {"startnummer": 19, "platz": 20.5},
+     {"startnummer": 20, "platz": 20.5},
+     {"startnummer": 21, "platz": 20.5},
+     {"startnummer": 22, "platz": 20.5},
+     {"startnummer": 23, "platz": 20.5},
+     {"startnummer": 24, "platz": 20.5},
+     {"startnummer": 25, "platz": 20.5},
+     {"startnummer": 26, "platz": 20.5}
+    ]
+   },
+   "kommentar": "26 Starter, 12 Kreuze je Wertungsrichter; 12 Starter, 6 Kreuze je Wertungsrichter. Der letzte Weitergekommene hat drei von fünf möglichen Kreuzen (Majorität), die beiden dahinter je eines und teilen sich ihren Platz, die übrigen haben keines. Endrunde: Ein Wertungsrichter setzt Nr. 2 vor Nr. 1, vier sehen es umgekehrt."
+  },
+  {
+   "name": "26 Starter, 5 WR: Vorrunde, Semifinale, Endrunde",
+   "ablauf": "hiphop",
+   "wettbewerbsart": "HipHop Duo",
    "turnierform": "RT",
    "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
    "wertungsrichter": 5,

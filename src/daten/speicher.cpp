@@ -480,6 +480,12 @@ QJsonObject json(const Runde &r)
                                  {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
         o["schrittvermerke"] = a;
     }
+    if (!r.verwarnungen.empty()) { // TAF H.9 (additiv 2026-12-29)
+        QJsonArray a;
+        for (const auto &x : r.verwarnungen)
+            a.append(QJsonObject{{"startnummer", x.startnummer}, {"grund", QString::fromStdString(x.grund)}});
+        o["verwarnungen"] = a;
+    }
     if (!r.trickvermerke.empty()) { // G I 8.3.1 (additiv 2026-12-27)
         QJsonArray a;
         for (const auto &x : r.trickvermerke)
@@ -663,6 +669,8 @@ Runde runde(const QJsonValue &v, int format)
         const auto j = e.toObject();
         r.schrittvermerke.push_back({j["startnummer"].toInt(), j["art"].toString() == "Disqualifikation"});
     }
+    for (const auto &e : o["verwarnungen"].toArray())
+        r.verwarnungen.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["grund"].toString().toStdString()});
     for (const auto &e : o["trickvermerke"].toArray())
         r.trickvermerke.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["art"].toString() == "Disqualifikation"});
     for (const auto &e : o["aufstellungen"].toArray())

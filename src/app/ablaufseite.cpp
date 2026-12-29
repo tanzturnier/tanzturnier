@@ -1356,6 +1356,9 @@ QWidget *AblaufSeite::baueWertung()
     m_ausfallPaar = m_sonderMenue->addAction(tr("Ausfall / Disqualifikation …"));
     m_nichtAngetreten = m_sonderMenue->addAction(tr("Nicht angetreten …"));
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
+    m_verwarnung = m_sonderMenue->addAction(tr("Verwarnung …"));
+    m_verwarnung->setObjectName(QStringLiteral("verwarnung"));
+    connect(m_verwarnung, &QAction::triggered, this, &AblaufSeite::verwarnungDialog);
     m_trick = m_sonderMenue->addAction(tr("Trickbegrenzung …"));
     m_trick->setObjectName(QStringLiteral("trickbegrenzung"));
     m_wrAusfall = m_sonderMenue->addAction(tr("Wertungsrichter: Ausfall / Tausch …"));
@@ -1498,6 +1501,18 @@ QWidget *AblaufSeite::baueWertung()
                               + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
                           tr("Zurücknehmen")))
                     entferneTrickvermerkFuer(turnier()->ablauf.runde, x.startnummer);
+            } else if (const auto w = k - r->trickvermerke.size(); w < r->verwarnungen.size()) {
+                const Verwarnung x = r->verwarnungen[w];
+                if (frage(tr("Vermerk entfernen"),
+                          tr("Die Verwarnung von Nr. %1 wird zurückgenommen.").arg(x.startnummer)
+                              + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
+                          tr("Zurücknehmen"))) {
+                    r->verwarnungen.erase(r->verwarnungen.begin() + static_cast<std::ptrdiff_t>(w));
+                    vermerke(*turnier(), jetzt(), "Turnierleitung", satz("Nr. %1: Verwarnung zurückgenommen (%2)", x.startnummer, x.grund));
+                    geaendert();
+                    fuelleWertung();
+                    aktualisiereStatus();
+                }
             }
             return;
         }
@@ -1782,6 +1797,13 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const int ri = t->ablauf.runde;
     AjsRundenDialog d(*m_k.v, *t, ri, regeln, this, seite);
+    d.setzeRedanceErfassen([&regeln](const Veranstaltung &v, const Turnier &x, Stichrunde &s, QWidget *eltern) {
+        StichrundenDialog sd(v, x, s, regeln, eltern);
+        if (!fuehreAus(sd))
+            return false;
+        s = sd.stichrunde();
+        return true;
+    });
     if (seite == AjsDialogSeite::Erfassung) {
         // Wie gedruckt, alle Tänze eines Wertungsrichters: der erste Zettel, auf dem noch etwas fehlt.
         const int taenze = static_cast<int>(effektiveTaenze(*t, *r).size());
@@ -2552,6 +2574,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
     m_schritt->setVisible(wertung && verbandDesTurniers(*t) == Verband::DTV); // Regel der TSO
+    m_verwarnung->setVisible(wertung && verbandDesTurniers(*t) == Verband::TAF); // TAF H.9
     // In der Wertung für die Runde, davor (und nachträglich) für die Probe.
     m_trick->setVisible((s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin || ermittlung || wertung)
                         && trickregel(*t, regelnDesTurniers(*m_k.v, *t)));
@@ -3928,7 +3951,7 @@ void AblaufSeite::fuelleRundenermittlung()
     m_partnerLosen->setVisible(partner);
     m_partnerLosen->setText(r->partner.empty() ? tr("Partner losen") : tr("Partner neu losen …"));
     setzeHauptaktion(m_partnerLosen, partner && r->partner.empty());
-    m_folge->setVisible(vortrag || solo);
+    m_folge->setVisible((vortrag || solo) && !r->begegnungen && !partner);
     m_folge->setToolTip(solo ? tr("Startfolge jedes Solotanzes von Hand eintragen oder ändern")
                              : tr("Von Hand gezogene Startfolge eintragen, nach Startnummern sortieren oder die vorige Runde umkehren"));
     m_losen->setText(r->folgeNachNummer ? tr("Startfolge neu bilden") : gelost ? tr("Neu auslosen …") : tr("Auslosen"));
@@ -4818,6 +4841,8 @@ void AblaufSeite::fuelleWertung()
     for (const Trickvermerk &x : r->trickvermerke)
         m_ausfaelle->addItem((x.disqualifikation ? tr("Nr. %1: Disqualifikation wegen Trickbegrenzung")
                                                  : tr("Nr. %1: Verwarnung wegen Trickbegrenzung")).arg(x.startnummer));
+    for (const Verwarnung &x : r->verwarnungen)
+        m_ausfaelle->addItem(tr("Nr. %1: Verwarnung – %2").arg(x.startnummer).arg(qs(x.grund)));
     m_schritt->setEnabled(schrittkontrolleFreigegeben());
     m_ausfaelle->setVisible(m_ausfaelle->count() > 0);
     m_vermerkWeg->setVisible(m_ausfaelle->count() > 0);
@@ -6159,6 +6184,65 @@ void AblaufSeite::schrittDialog()
             break;
         }
     vermerkeSchrittbegrenzung(nr, dq);
+}
+
+// TAF H.9: Der Wertungsrichter meldet einen Verstoß, der Supervisor verwarnt; die Wertung bleibt unberührt.
+void AblaufSeite::verwarnungDialog()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r)
+        return;
+    const auto frueher = [t](int nr) {
+        QStringList l;
+        for (int i = 0; i < static_cast<int>(t->runden.size()); ++i)
+            for (const Verwarnung &x : t->runden[static_cast<std::size_t>(i)].verwarnungen)
+                if (x.startnummer == nr)
+                    l << QStringLiteral("%1: %2").arg(anzeigeRunde(*t, i), qs(x.grund));
+        return l;
+    };
+    QDialog d(this);
+    d.setWindowTitle(tr("Verwarnung"));
+    auto *form = new QFormLayout(&d);
+    auto *wer = new QComboBox(&d);
+    for (int nr : r->startnummern) {
+        const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+        wer->addItem(QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString()) + (frueher(nr).isEmpty() ? QString() : QStringLiteral(" – ") + tr("schon verwarnt")), nr);
+    }
+    wer->setPlaceholderText(tr("bitte wählen"));
+    wer->setCurrentIndex(-1);
+    auto *grund = new QLineEdit(&d);
+    grund->setPlaceholderText(tr("z. B. Hebefigur"));
+    form->addRow(starterText(*m_k.v, *t, tr("Paar")), wer);
+    form->addRow(tr("Verstoß"), grund);
+    auto *hinweis = new QLabel(&d);
+    hinweis->setWordWrap(true);
+    hinweis->setMinimumWidth(380);
+    form->addRow(hinweis);
+    auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    k->button(QDialogButtonBox::Ok)->setText(tr("Vermerken"));
+    form->addRow(k);
+    const auto zeige = [&] {
+        const QStringList l = wer->currentIndex() >= 0 ? frueher(wer->currentData().toInt()) : QStringList();
+        hinweis->setText(l.isEmpty() ? tr("Die Verwarnung steht im Turnierbericht und ändert die Wertung nicht. Der Supervisor gibt sie an Trainer oder Betreuer weiter.")
+                                     : tr("Schon verwarnt (%1). Beim zweiten Verstoß folgt die Disqualifikation: Sonderfall „Ausfall / Disqualifikation …“.").arg(l.join(QStringLiteral("; "))));
+        k->button(QDialogButtonBox::Ok)->setEnabled(wer->currentIndex() >= 0 && !grund->text().trimmed().isEmpty());
+    };
+    connect(wer, &QComboBox::currentIndexChanged, &d, zeige);
+    connect(grund, &QLineEdit::textChanged, &d, zeige);
+    zeige();
+    connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    const bool ja = fuehreAus(d);
+    fokusErfassung();
+    if (!ja)
+        return;
+    const Verwarnung x{wer->currentData().toInt(), ss(grund->text().trimmed())};
+    r->verwarnungen.push_back(x);
+    vermerke(*t, jetzt(), "Turnierleitung", satz("Nr. %1: Verwarnung (%2)", x.startnummer, x.grund));
+    geaendert();
+    fuelleWertung();
+    aktualisiereStatus();
 }
 
 void AblaufSeite::trageTrickvermerkEin(int ri, int startnummer, bool disqualifikation)

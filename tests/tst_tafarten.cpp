@@ -3,6 +3,8 @@
 // und Sichtungen (F.2.8.10, D.9.2) mit von Hand gerechneten Werten.
 #include "daten/speicher.h"
 #include "druck/druck.h"
+#include "feed/feed.h"
+#include "html/htmlexport.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
@@ -18,6 +20,8 @@
 #include "testregelwerk.h"
 
 #include <QGuiApplication>
+#include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QtTest>
 
 #include <algorithm>
@@ -122,6 +126,31 @@ std::string tanze(Turnier &t, unsigned saat)
 
 } // namespace
 
+// Alle Listen, Webseite und Feed: kein Absturz, keine offenen Platzhalter.
+void gibAllesAus(Veranstaltung v, const std::string &wo)
+{
+    v.titel = "Probe";
+    v.datumVon = v.datumBis = v.turniere[0].datum = "2027-03-06";
+    v.regelwerk.taf = "2027";
+    static const QRegularExpression offen(QStringLiteral("%[1-9]"));
+    for (int l = 0; l <= static_cast<int>(Liste::Partnerliste); ++l)
+        for (int ri = 0; ri < static_cast<int>(v.turniere[0].runden.size()); ++ri)
+            for (const DruckSprache s : {DruckSprache::Deutsch, DruckSprache::Englisch}) {
+                Druckauftrag a;
+                a.liste = static_cast<Liste>(l);
+                a.turnierIndex = 0;
+                a.rundenIndex = ri;
+                a.sprache = s;
+                const Dokument d = erzeuge(v, a);
+                for (const Abschnitt &x : d.abschnitte)
+                    for (const Zeile &z : x.zeilen)
+                        QVERIFY2(!z.zellen.join(u'|').contains(offen), qPrintable(QString::fromStdString(wo) + QStringLiteral("Liste %1: ").arg(l) + z.zellen.join(u'|')));
+            }
+    QTemporaryDir o;
+    QVERIFY2(exportiereHtml(v, o.path(), {}).ok, wo.c_str());
+    QVERIFY2(!feedDokumente(v, {}).empty(), wo.c_str());
+}
+
 class TstTafarten : public QObject
 {
     Q_OBJECT
@@ -177,6 +206,8 @@ private slots:
                     QString fehler;
                     QVERIFY2(ausJson(nachJson(v), x, &fehler), qPrintable(fehler));
                     QCOMPARE(nachJson(x), nachJson(v));
+                    if (neu)
+                        gibAllesAus(v, wo);
                 }
             }
     }

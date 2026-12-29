@@ -17,8 +17,6 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
-#include "druckoptionen.h"
-#include "stichrundendialog.h"
 #include "kern/verfahren.h"
 #include "systemmeldung.h"
 
@@ -1143,12 +1141,10 @@ void AjsRundenDialog::redance()
     }
     if (index < 0)
         return;
-    if (isVisible()) {
-        StichrundenDialog d(m_v, m_t, m_t.stichrunden[static_cast<std::size_t>(index)], m_regeln, this);
-        if (fuehreAus(d)) {
-            m_t.stichrunden[static_cast<std::size_t>(index)] = d.stichrunde();
-            vermerke(stichrundenText(m_t, d.stichrunde(), m_regeln));
-        }
+    if (isVisible() && m_redanceErfassen) {
+        Stichrunde &s = m_t.stichrunden[static_cast<std::size_t>(index)];
+        if (m_redanceErfassen(m_v, m_t, s, this))
+            vermerke(stichrundenText(m_t, s, m_regeln));
     }
     fuelleErgebnis();
 }
