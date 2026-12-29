@@ -595,7 +595,8 @@ private:
     void ausgabeGeaendert();
     void setzeTestbild(bool an);
     void ziffer(const QString &z);
-    void blaettereMitTaste(int d); // Strg+Pfeil: ohne Vorschau-Modus gleich auf Sendung
+    // ◀ ▶ und Strg+Pfeil: ohne Vorschau-Modus wechselt die laufende Einblendung gleich mit.
+    void blaettereAmSchirm(const QString &feld, int d);
     void ordneMonitore();          // Bilder und Knöpfe nach dem Vorschau-Modus
     void beschrifteKnoepfe();      // Name und Taste, verfügbar oder nicht
     void setzeSeite(int seite);    // ohne neu zu zeichnen

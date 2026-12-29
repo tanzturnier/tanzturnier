@@ -117,6 +117,8 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
         abruf->addWidget(b);
         return b;
     };
+    m_esvNachsehen = esvKnopf(tr("Alle Teams nachsehen"), [this] { seheNach(); });
+    m_esvNachsehen->setToolTip(tr("Welche Teams haben online aufgestellt? Ändert nichts, auch nicht bei der ESV."));
     m_esvAlle = esvKnopf(tr("Alle Teams übernehmen …"), [this] { rufeAb(offeneTeams(), true); });
     m_esvTeam = esvKnopf(tr("Dieses Team übernehmen …"), [this] {
         if (const Starter *s = gewaehlt())
@@ -135,7 +137,7 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     e->addWidget(m_esvMeldung);
     m_esvMeldung->hide();
     l->addWidget(m_esv);
-    m_esv->setVisible(turnier() && hatDigitaleAufstellung(m_v, *turnier()));
+    m_esv->setVisible(turnier() && hatDigitaleAufstellung(m_v, *turnier(), true));
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     m_ok = k->button(QDialogButtonBox::Ok);
     l->addWidget(k);
@@ -325,7 +327,9 @@ void AufstellungsDialog::pruefeTeam(int zeile)
     if (!kDigitaleAufstellungErprobung && rundenabruf(t, m_runde, s->id)) // was noch gar nicht abgerufen ist, bekommt kein Warnzeichen
         if (const std::string f = digitalerBefund(m_v, t, s->id, m_runde); !f.empty())
             fehler.push_back(f);
-    i->setText((fehler.empty() ? QString() : QStringLiteral("⚠ ")) + i->data(Qt::UserRole + 1).toString());
+    const QString online = onlineText(s->id);
+    i->setText((fehler.empty() ? QString() : QStringLiteral("⚠ ")) + i->data(Qt::UserRole + 1).toString()
+               + (online.isEmpty() ? QString() : QStringLiteral("\n      ") + online));
     i->setForeground(fehler.empty() ? QBrush() : QBrush(farbe(Farbrolle::Fehler)));
     if (zeile != m_teams->currentRow())
         return;
@@ -527,10 +531,73 @@ QList<int> AufstellungsDialog::offeneTeams() const
     for (int i = 0; t && i < m_teams->count(); ++i) {
         const int id = m_teams->item(i)->data(Qt::UserRole).toInt();
         const DigitaleAufstellung *a = rundenabruf(*t, m_runde, id);
+        // Wer laut Nachsehen nichts hinterlegt hat oder abgelehnt wurde, bleibt draußen, bis jemand neu nachsieht.
+        if (const auto v = m_vorschau.constFind(id); v != m_vorschau.constEnd() && v->version == 0)
+            continue;
         // Ein abgelehnter Abruf wird nicht wiederholt, bevor jemand mit dem Team geredet hat; danach einzeln.
-        if (aufstellungsanfrage(m_v, *t, id).turnier > 0 && (!a || a->stand == Abrufstand::Veraltet || a->stand == Abrufstand::KeineAufstellung))
+        if (aufstellungsanfrage(m_v, *t, id, true).turnier > 0 && (!a || a->stand == Abrufstand::Veraltet || a->stand == Abrufstand::KeineAufstellung))
             l << id;
     }
+    return l;
+}
+
+QString AufstellungsDialog::onlineText(int starterId) const
+{
+    const DigitaleAufstellung *a = turnier() ? rundenabruf(*turnier(), m_runde, starterId) : nullptr;
+    const bool uebernommen = a && a->stand == Abrufstand::Uebernommen;
+    if (const auto v = m_vorschau.constFind(starterId); v != m_vorschau.constEnd()) {
+        if (v->version == 0)
+            return v->stand == Abrufstand::Konflikt ? tr("bitte klären") : tr("nicht online");
+        if (!uebernommen)
+            return tr("online");
+        if (v->version > a->version)
+            return tr("online geändert");
+    }
+    return uebernommen ? tr("übernommen") : QString();
+}
+
+void AufstellungsDialog::seheNach()
+{
+    QList<int> l;
+    for (int i = 0; turnier() && i < m_teams->count(); ++i)
+        if (const int id = m_teams->item(i)->data(Qt::UserRole).toInt(); aufstellungsanfrage(m_v, *turnier(), id, true).turnier > 0)
+            l << id;
+    if (m_laeuft || l.isEmpty() || (fruehereRunde() && !rundenbeginn().isValid()))
+        return;
+    m_vorschau.clear();
+    m_alleNachsehen = true;
+    rufeAb(l, false);
+}
+
+QStringList AufstellungsDialog::nachsehergebnis() const
+{
+    int online = 0;
+    QStringList nicht, klaeren, neu;
+    for (int i = 0; i < m_teams->count(); ++i) {
+        const int id = m_teams->item(i)->data(Qt::UserRole).toInt();
+        const QString nr = m_teams->item(i)->data(Qt::UserRole + 2).toString();
+        const auto v = m_vorschau.constFind(id);
+        if (v == m_vorschau.constEnd()) { // von Hand gemeldet: kennt die ESV nicht; sonst ohne Antwort geblieben
+            if (aufstellungsanfrage(m_v, *turnier(), id, true).turnier == 0)
+                nicht << nr;
+            continue;
+        }
+        if (v->version == 0) {
+            (v->stand == Abrufstand::Konflikt ? klaeren : nicht) << nr;
+            continue;
+        }
+        ++online;
+        if (const DigitaleAufstellung *a = rundenabruf(*turnier(), m_runde, id); a && a->stand == Abrufstand::Uebernommen && v->version > a->version)
+            neu << nr;
+    }
+    QStringList l{online ? tr("Online aufgestellt: %1 von %2 Teams.").arg(online).arg(m_teams->count()) : tr("Kein Team hat online aufgestellt.")};
+    const QString trenner = QStringLiteral(", ");
+    if (!neu.isEmpty())
+        l << tr("Seit der Übernahme online geändert, bitte einzeln übernehmen: Nr. %1").arg(neu.join(trenner));
+    if (!nicht.isEmpty())
+        l << tr("Nicht online, bitte von Hand ankreuzen: Nr. %1").arg(nicht.join(trenner));
+    if (!klaeren.isEmpty())
+        l << tr("Von der ESV abgelehnt, bitte mit dem Team klären: Nr. %1").arg(klaeren.join(trenner));
     return l;
 }
 
@@ -570,7 +637,7 @@ void AufstellungsDialog::naechsterAbruf()
     if (m_offen.isEmpty())
         return beendeAbruf();
     const int id = m_offen.first(); // bleibt stehen, bis die Antwort da ist
-    const Aufstellungsanfrage a = aufstellungsanfrage(m_v, *turnier(), id);
+    const Aufstellungsanfrage a = aufstellungsanfrage(m_v, *turnier(), id, true);
     if (a.turnier <= 0) {
         m_offen.removeFirst();
         return naechsterAbruf();
@@ -676,7 +743,7 @@ void AufstellungsDialog::merke(const DigitaleAufstellung &a)
 
 void AufstellungsDialog::beendeAbruf(const QString &fehler)
 {
-    const bool lief = std::exchange(m_laeuft, false);
+    const bool lief = std::exchange(m_laeuft, false), alle = std::exchange(m_alleNachsehen, false);
     m_offen.clear();
     QStringList l;
     if (lief && m_verbindlich) {
@@ -687,8 +754,12 @@ void AufstellungsDialog::beendeAbruf(const QString &fehler)
         if (m_konflikte)
             l << tr("%n Team(s) nicht übernommen: bitte mit dem Team klären.", nullptr, m_konflikte);
     }
+    if (lief && alle && !m_vorschau.isEmpty())
+        l << nachsehergebnis();
     if (!fehler.isEmpty())
         l << fehler;
+    if (alle && !fehler.isEmpty())
+        l << tr("Alle Teams lassen sich weiter von Hand ankreuzen.");
     if (kDigitaleAufstellungErprobung && lief && m_verbindlich && (!fehler.isEmpty() || m_konflikte))
         l << tr("Wo nichts übernommen wurde, bleibt die Aufstellung, wie sie ist.");
     m_esvMeldung->setText(l.join(QLatin1Char('\n')));
@@ -726,13 +797,14 @@ void AufstellungsDialog::zeigeEsv()
     if (!t || !m_esv->isVisibleTo(this))
         return;
     const Starter *s = gewaehlt();
-    const bool digital = s && aufstellungsanfrage(m_v, *t, s->id).turnier > 0;
+    const bool digital = s && aufstellungsanfrage(m_v, *t, s->id, true).turnier > 0;
     const QString grund = verbindlichGrund();
     const bool alle = grund.isEmpty() && !offeneTeams().isEmpty(), ohneBeginn = fruehereRunde() && !rundenbeginn().isValid();
+    m_esvNachsehen->setEnabled(!m_laeuft && !ohneBeginn);
     m_esvAlle->setEnabled(!m_laeuft && alle);
     m_esvAlle->setToolTip(!grund.isEmpty() ? grund
                           : alle           ? tr("Alle Teams, die für diese Runde noch nicht abgerufen sind")
-                                           : tr("Alle Teams sind für diese Runde abgerufen. Meldet ein Team eine Änderung, dieses Team einzeln übernehmen."));
+                                           : tr("Es gibt online nichts mehr zu übernehmen. Meldet ein Team eine Änderung, dieses Team einzeln übernehmen."));
     m_esvTeam->setEnabled(!m_laeuft && digital && grund.isEmpty());
     m_esvTeam->setToolTip(!grund.isEmpty() ? grund : tr("Auch noch einmal, wenn das Team eine Änderung meldet"));
     m_esvVorschau->setText(fruehereRunde() ? tr("Stand zu Rundenbeginn") : tr("Vorschau"));
@@ -773,6 +845,8 @@ void AufstellungsDialog::zeigeEsv()
           << (a->version > 0 ? tr("Letzter bekannter Stand: %1, abgerufen %2.").arg(fassung(*a), zeitpunktText(a->abgerufen))
                              : tr("Es liegt kein früherer Stand vor."));
     }
+    if (aufstellungsanfrage(m_v, *t, s->id).turnier == 0)
+        l << tr("Die ESV hat dieses Turnier in der Startliste nicht als digital gemeldet. Nachsehen geht trotzdem.");
     if (const auto v = m_vorschau.constFind(s->id); v != m_vorschau.constEnd())
         l << (v->version > 0 ? tr("Vorschau: %1, %2 im Einsatz, %3 Ersatz.").arg(fassung(*v)).arg(v->einsatz.size()).arg(v->ersatz.size())
                              : tr("Vorschau: %1").arg(kernText(v->meldung)));

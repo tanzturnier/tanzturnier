@@ -10709,6 +10709,40 @@ Really replace it?</translation>
         <source>Storniert wird: %1.</source>
         <translation>To be cancelled: %1.</translation>
     </message>
+    <message>
+        <source>Aufstellungen aus der ESV …</source>
+        <translation>Line-ups from ESV …</translation>
+    </message>
+    <message>
+        <source>Sieht nach, welche Teams online aufgestellt haben. Übernommen wird erst danach im Fenster.</source>
+        <translation>Checks which teams have entered a line-up online. Nothing is taken over until you do so in the window.</translation>
+    </message>
+    <message>
+        <source>Unterlagen von</source>
+        <translation>Documents for</translation>
+    </message>
+    <message>
+        <source>Unterlagen einer anderen Runde oder des ganzen Turniers zeigen. Der Ablauf bleibt stehen.
+Was es noch nicht gibt, steht mit Grund unter „Drucken …“.</source>
+        <translation>Show the documents of another round or of the whole competition. The workflow stays where it is.
+What does not exist yet is listed with the reason under “Print …”.</translation>
+    </message>
+    <message>
+        <source>Druckeinstellungen …</source>
+        <translation>Print settings …</translation>
+    </message>
+    <message>
+        <source>Drucker, Sprache und Aufteilung der Zettel für jeden Druck an diesem Rechner</source>
+        <translation>Printer, language and sheet layout for every printout on this computer</translation>
+    </message>
+    <message>
+        <source>Aktueller Schritt</source>
+        <translation>Current step</translation>
+    </message>
+    <message>
+        <source>Turnier gesamt</source>
+        <translation>Whole competition</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -11800,10 +11834,6 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>All teams not yet retrieved for this round</translation>
     </message>
     <message>
-        <source>Alle Teams sind für diese Runde abgerufen. Meldet ein Team eine Änderung, dieses Team einzeln übernehmen.</source>
-        <translation>All teams have been retrieved for this round. If a team reports a change, take over that team individually.</translation>
-    </message>
-    <message>
         <source>Auch noch einmal, wenn das Team eine Änderung meldet</source>
         <translation>Also again if the team reports a change</translation>
     </message>
@@ -11926,6 +11956,66 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Wo nichts übernommen wurde, bleibt die Aufstellung, wie sie ist.</source>
         <translation>Where nothing was taken over, the line-up stays as it is.</translation>
+    </message>
+    <message>
+        <source>Alle Teams nachsehen</source>
+        <translation>Check all teams</translation>
+    </message>
+    <message>
+        <source>Welche Teams haben online aufgestellt? Ändert nichts, auch nicht bei der ESV.</source>
+        <translation>Which teams have entered a line-up online? Changes nothing, not in ESV either.</translation>
+    </message>
+    <message>
+        <source>bitte klären</source>
+        <translation>please clarify</translation>
+    </message>
+    <message>
+        <source>nicht online</source>
+        <translation>not online</translation>
+    </message>
+    <message>
+        <source>online</source>
+        <translation>online</translation>
+    </message>
+    <message>
+        <source>online geändert</source>
+        <translation>changed online</translation>
+    </message>
+    <message>
+        <source>übernommen</source>
+        <translation>taken over</translation>
+    </message>
+    <message>
+        <source>Online aufgestellt: %1 von %2 Teams.</source>
+        <translation>Line-up online: %1 of %2 teams.</translation>
+    </message>
+    <message>
+        <source>Kein Team hat online aufgestellt.</source>
+        <translation>No team has entered a line-up online.</translation>
+    </message>
+    <message>
+        <source>Seit der Übernahme online geändert, bitte einzeln übernehmen: Nr. %1</source>
+        <translation>Changed online since taken over, please take over individually: No. %1</translation>
+    </message>
+    <message>
+        <source>Nicht online, bitte von Hand ankreuzen: Nr. %1</source>
+        <translation>Not online, please tick by hand: No. %1</translation>
+    </message>
+    <message>
+        <source>Von der ESV abgelehnt, bitte mit dem Team klären: Nr. %1</source>
+        <translation>Rejected by ESV, please clarify with the team: No. %1</translation>
+    </message>
+    <message>
+        <source>Alle Teams lassen sich weiter von Hand ankreuzen.</source>
+        <translation>All teams can still be ticked by hand.</translation>
+    </message>
+    <message>
+        <source>Es gibt online nichts mehr zu übernehmen. Meldet ein Team eine Änderung, dieses Team einzeln übernehmen.</source>
+        <translation>There is nothing left to take over online. If a team reports a change, take over that team individually.</translation>
+    </message>
+    <message>
+        <source>Die ESV hat dieses Turnier in der Startliste nicht als digital gemeldet. Nachsehen geht trotzdem.</source>
+        <translation>ESV did not mark this competition as digital in the starting list. You can check anyway.</translation>
     </message>
 </context>
 <context>
@@ -13554,6 +13644,53 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Reihenfolge der Startnummern auf den Wertungsrichterzetteln der Kreuzrunden</source>
         <translation>Order of the numbers on the judging sheets of rounds judged with marks</translation>
+    </message>
+</context>
+<context>
+    <name>tz::DruckeinstellungenDialog</name>
+    <message>
+        <source>Druckeinstellungen</source>
+        <translation>Print settings</translation>
+    </message>
+    <message>
+        <source>Standarddrucker des Systems</source>
+        <translation>System default printer</translation>
+    </message>
+    <message>
+        <source>Nicht gefunden: %1</source>
+        <translation>Not found: %1</translation>
+    </message>
+    <message>
+        <source>Voreingestellt nach „Drucken …“ in der Vorschau; dort lässt er sich für einen Druck wechseln.</source>
+        <translation>Preselected after “Print …” in the preview; you can change it there for a single printout.</translation>
+    </message>
+    <message>
+        <source>Drucker:</source>
+        <translation>Printer:</translation>
+    </message>
+    <message>
+        <source>Sprache:</source>
+        <translation>Language:</translation>
+    </message>
+    <message>
+        <source>WR-Zettel je Blatt:</source>
+        <translation>Adjudicator sheets per page:</translation>
+    </message>
+    <message>
+        <source>Reihenfolge:</source>
+        <translation>Order:</translation>
+    </message>
+    <message>
+        <source>Siegerehrung:</source>
+        <translation>Prize-giving:</translation>
+    </message>
+    <message>
+        <source>Gilt an diesem Rechner für jeden Druck, bis Sie es ändern. Exemplare und Format wählen Sie bei jedem Druck neu.</source>
+        <translation>Applies to every printout on this computer until you change it. Copies and orientation are chosen anew for each printout.</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>
@@ -27261,6 +27398,26 @@ It applies to all overlays while this competition is selected above.</translatio
     <message>
         <source>Alle Tasten auf die mitgelieferte Belegung zurücksetzen</source>
         <translation>Reset all keys to the built-in assignment</translation>
+    </message>
+    <message>
+        <source>Vorstellung</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Introductions</translation>
+    </message>
+    <message>
+        <source>Runde</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Finale und Siegerehrung</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Final and prize-giving</translation>
+    </message>
+    <message>
+        <source>Rahmen</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Programme and info</translation>
     </message>
 </context>
 <context>
