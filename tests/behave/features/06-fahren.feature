@@ -41,7 +41,51 @@ Funktionalität: Eine Person fährt die Einblendungen sicher durch die Livesendu
     Und ich die Taste T drücke
     Dann ist auf Sendung „Tanz“
 
-  Szenario: Ohne Vorschau wechselt erst der Knopf zum neu gewählten Paar
+  Szenariogrundriss: Ohne Vorschau schaltet ▶ neben „<Feld>“ die laufende Einblendung „<Einblendung>“ weiter
+    Angenommen der Vorschau-Modus ist aus
+    Wenn ich „<Einblendung>“ sende
+    Und ich mir die Sendung merke
+    Und ich neben „<Feld>“ auf ▶ klicke
+    Dann ist auf Sendung „<Einblendung>“
+    Und die Sendung ist eine andere als vorher
+
+    Beispiele:
+      | Einblendung | Feld        |
+      | Paar        | paar        |
+      | Offizielle  | offizieller |
+      | Tanz        | tanz        |
+      | Ergebnis    | seite       |
+
+  Szenario: ▶ neben einem fremden Feld sendet nichts
+    Angenommen der Vorschau-Modus ist aus
+    Wenn ich „Offizielle“ sende
+    Und ich mir die Sendung merke
+    Und ich neben „paar“ auf ▶ klicke
+    Dann ist die Sendung dieselbe wie vorher
+
+  Szenario: ▶ blendet nichts ein, wenn nichts auf Sendung ist
+    Angenommen der Vorschau-Modus ist aus
+    Wenn ich „Paar“ sende
+    Und ich ausblende
+    Und ich neben „paar“ auf ▶ klicke
+    Dann ist die Sendung leer
+
+  Szenario: Mit Vorschau ändert ▶ nur die Vorschau
+    Wenn ich „Paar“ sende
+    Und ich mir die Sendung merke
+    Und ich neben „paar“ auf ▶ klicke
+    Dann ist die Sendung dieselbe wie vorher
+
+  Szenario: ▶ neben „Platz“ sendet ein gesperrtes Ergebnis nur nach Rückfrage
+    Angenommen der Vorschau-Modus ist aus
+    Und die Ausgabe läuft
+    Wenn ich die Taste S drücke und die Rückfrage bestätige
+    Und ich mir die Sendung merke
+    Und das Ergebnis wieder gesperrt ist
+    Und ich neben „platz“ auf ▶ klicke und die Rückfrage ablehne
+    Dann ist die Sendung dieselbe wie vorher
+
+  Szenario: Ohne Vorschau wechselt eine Auswahl in der Liste erst mit dem Knopf
     Angenommen der Vorschau-Modus ist aus
     Wenn ich die Startnummer des 1. Paars der Endrunde tippe
     Dann ist das 1. Paar der Endrunde auf Sendung

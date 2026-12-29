@@ -30,8 +30,12 @@ button:disabled, select:disabled { opacity: .4; cursor: default; }
 .zeile select, .zeile output { width: 100%; min-width: 0; }
 .zeile output { text-align: center; }
 .zeile button { padding: 0; }
-.bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
-.bilder button { min-height: 52px; padding: 4px; font-size: 15px; line-height: 1.15; hyphens: auto; }
+/* Drei Knöpfe je Reihe wie im Steuerfenster, bei genug Breite zwei Reihen nebeneinander. */
+.bilderrahmen { container-type: inline-size; }
+.bilder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bilder h3 { grid-column: 1 / -1; margin: 2px 0 -3px; font-size: 13px; line-height: 1.2; font-weight: 600; color: var(--leise); }
+.bilder button { min-height: 52px; padding: 4px; font-size: 14px; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
+@container (min-width: 540px) { .bilder { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .bilder button.vorschau { background: var(--blau); border-color: #90cdf4; }
 .bilder button.sendung { box-shadow: inset 0 0 0 3px var(--rot); }
 .mehr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
@@ -63,7 +67,7 @@ dialog .knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
     </div>
   </div>
   <div>
-    <div class="bilder" id="bilder"></div>
+    <div class="bilderrahmen"><div class="bilder" id="bilder"></div></div>
     <form class="mehr" id="infoform"><input type="text" id="zeile1" data-p="Infotext, Zeile 1"><input type="text" id="zeile2" data-p="Zeile 2"><button data-t="Infotext in die Vorschau"></button></form>
     <form class="mehr" id="pauseform"><label><span data-t="Pause, Minuten"></span> <input type="number" id="minuten" min="0" max="600" value="10"></label><button data-t="Pause in die Vorschau"></button></form>
     <div class="mehr"><button id="eckeAn" data-t="Tanz oben links stehen lassen"></button><button id="eckeAus" data-t="Tafel wegnehmen"></button></div>
@@ -200,10 +204,15 @@ function zeige(o) {
   $('senden').disabled = !o.vorschau.zeigbar;
   $('ausblenden').disabled = !o.sendung.bild && !o.testbild;
   const bilder = $('bilder');
-  if (!bilder.children.length)
-    for (const [name, text] of o.bilder) baue(bilder, 'button', text, () => befehl('vorschau/' + name)).dataset.bild = name;
+  if (!bilder.children.length) {
+    let zuletzt;
+    for (const [name, text, , gruppe] of o.bilder) {
+      if (gruppe !== zuletzt) baue(bilder, 'h3', zuletzt = gruppe);
+      baue(bilder, 'button', text, () => befehl('vorschau/' + name)).dataset.bild = name;
+    }
+  }
   const fehlt = Object.fromEntries(o.bilder.map(([name, , grund]) => [name, grund]));
-  for (const k of bilder.children) {
+  for (const k of bilder.querySelectorAll('button')) {
     k.disabled = !!fehlt[k.dataset.bild] && k.dataset.bild !== o.vorschau.bild;
     k.title = fehlt[k.dataset.bild] || '';
     k.classList.toggle('vorschau', k.dataset.bild === o.vorschau.bild);
