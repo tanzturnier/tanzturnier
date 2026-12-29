@@ -36,6 +36,13 @@
 - WR-Ausfall: im Ablauf vollständig bedienbar („Wertungsrichter fällt aus …“): weiterwerten, Ersatz einsetzen, nur vermerken, zurücknehmen. Seit 2026-12-25 lässt sich dort auch eine Person eintragen, die noch nicht in der Liste steht. Im Netz geht das nur am Hauptrechner, weil die Wertungsrichterliste zu den Stammdaten gehört.
 - Check-in: Suche nach Nachname, Startnummer und Verbands-ID, Bereich nach Tag/Turnier sowie Nachmeldungen und Startnummernvorschau sind eingebunden. Kamera-Selbstcheck-in, Chat, Barcode-Scanner, Startbuch/Laufzettel und WR-Check-in sind ausgenommen.
 
+## Zurückgestellte Vorhaben
+
+Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht nicht fest.
+
+- Meldeportal: Paare und Vereine melden online, das Programm übernimmt die Meldungen in die Startliste. Vor dem Bau zu klären: Betrieb und Datenschutz des Servers, Abgrenzung zu den Meldungen aus ESV und WDSF, Bezahlung des Startgelds.
+- Self-Check-in: Paare melden sich mit einem Code (Bordkarte auf dem Handy oder Papier) selbst an und bekommen ihre Startnummer. Vorhanden sind die Check-in-Liste mit Codes und der Check-in-Platz (`tanzturnier --checkin`). Offen: Weg des Codes zum Paar, Gerät am Eingang, Ausgabe der Startnummer, offenes Startgeld, Nachmeldung.
+
 ## Technisch offen
 
 - Fehlerberichte (`docs/diagnose.md`), vor dem ersten Einsatz:
