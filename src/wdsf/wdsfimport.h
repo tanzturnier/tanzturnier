@@ -61,6 +61,7 @@ struct WdsfImportbericht {
     // Ergebnisse (uebernimmWdsfErgebnisse)
     int runden = 0;    // übernommene Runden
     int turniereMitErgebnissen = 0;
+    int ohneErgebnisse = 0; // Turniere, zu denen die WDSF noch keine Ergebnisse führt; kein Hinweis, sondern der Normalfall vorher
     int abgeschlossen = 0; // davon mit Endergebnis als abgeschlossen übernommen
     int rundenVerworfen = 0; // Runden des Turniers, die der Übernahme weichen mussten
     int rundenRoh = 0; // davon abweichend vom Rundenplan des Regelwerks angelegt

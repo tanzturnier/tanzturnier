@@ -139,6 +139,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     esvausfaelle.cpp
     esvveranstaltung.h
     esvveranstaltung.cpp
+    esvwartebalken.h
+    esvwartebalken.cpp
+    importbericht.h
+    importbericht.cpp
     esvselbsttest.cpp
     wdsfdialog.h
     wdsfdialog.cpp
@@ -290,6 +294,18 @@ if(BUILD_TESTING)
     target_link_libraries(tst_freiesfenster PRIVATE systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_freiesfenster COMMAND tst_freiesfenster)
     set_tests_properties(tst_freiesfenster PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Balken beim Warten auf die ESV: voll genau beim Abbruch.
+    add_executable(tst_esvwartebalken tst_esvwartebalken.cpp esvwartebalken.h esvwartebalken.cpp)
+    target_include_directories(tst_esvwartebalken PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_esvwartebalken PRIVATE esvnetz sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_esvwartebalken COMMAND tst_esvwartebalken)
+    set_tests_properties(tst_esvwartebalken PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Bericht nach einer Übernahme aus ESV oder WDSF: kurz, Einzelheiten zugeklappt.
+    add_executable(tst_importbericht tst_importbericht.cpp importbericht.h importbericht.cpp)
+    target_include_directories(tst_importbericht PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_importbericht PRIVATE Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_importbericht COMMAND tst_importbericht)
+    set_tests_properties(tst_importbericht PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
     add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
