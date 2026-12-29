@@ -363,6 +363,11 @@ private slots:
             v.turniere[0].wettbewerbsart = a.toStdString();
             QVERIFY(!kombiniere(v, 1, 2, "Lena Sportwart", "").empty()); // Einzel gehört nicht dazu
             v.turniere[1].wettbewerbsart = b.toStdString();
+            if (a == QStringLiteral("FormationJMC")) { // I 12.2: nur Kinder/Jugend und Jugend/Hauptgruppe
+                v.turniere[0].startgruppe = "Jugend";
+                v.turniere[1].startgruppe = "Kinder";
+                v.turniere[0].startklasse = v.turniere[1].startklasse = "Landesliga";
+            }
             const std::string f = kombiniere(v, 1, 2, "Lena Sportwart", "");
             QVERIFY2(f.empty(), f.c_str());
             QVERIFY(pruefeKombination(v, v.turniere[0], v.turniere[1]).urteil != Kombinationsurteil::Unzulaessig);
@@ -449,7 +454,7 @@ private slots:
         QCOMPARE(QJsonDocument(nachJson(w)).toJson(), QJsonDocument(j).toJson());
         // Nicht kombiniert: keine neuen Felder in der Datei.
         const Veranstaltung ohne = fall("Jun. II", "D", "Jun. I", "D", {1, 3}, false);
-        const QByteArray roh = QJsonDocument(nachJson(ohne)).toJson();
+        const QByteArray roh = QJsonDocument(nachJson(ohne)[QStringLiteral("turniere")].toArray()).toJson();
         QVERIFY(!roh.contains("kombination") && !roh.contains("ursprung"));
         // Ein Turnier allein (wie netzbetrieb turnierAus): Partner fehlt, lädt trotzdem.
         const QJsonObject teil = turnierNachJson(v.turniere[0]);

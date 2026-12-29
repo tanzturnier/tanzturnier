@@ -72,6 +72,14 @@ bool klasseGehoertZum(const Veranstaltung &v, const Turnier &t, const std::strin
     const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
     if (!w)
         return false;
+    // Zusätzliche Startgruppen (F I 1.4): Die Klassen der Gruppe tanzen zusammen (2.1, „A&S“).
+    if (w->istZusatzgruppe(t.startgruppe) && w->klasseZulaessig(t.startgruppe, gross(startklasse), t.turnierart))
+        return true;
+    // Einzeltanzwettbewerb: D-Klasse im Paso Doble und Wiener Walzer (F I 4.9.4, F III 73.5.4).
+    if (const Turnierform *f = w->turnierform(t.turnierform); f && t.taenze.size() == 1)
+        for (const WeitereStarter &x : f->weitereStarter)
+            if (x.klasse == gross(startklasse) && x.turnierart == t.turnierart && x.tanz == t.taenze.front())
+                return true;
     const auto l = w->einzelklassen(t.startklasse);
     return std::any_of(l.begin(), l.end(), [&](const std::string &k) { return gross(k) == gross(startklasse); });
 }
@@ -82,9 +90,9 @@ bool hatStartbuchbezug(const Veranstaltung &v, const Turnier &t)
         return false;
     if (aufstiegsTurnierart(t.turnierart).empty())
         return false;
-    // Arten mit eigenen Startgruppen („Unter 8“, „Junioren I/II“): was das Regelwerk führt.
+    // Startgruppen ohne Aufstiegstabelle („Unter 8“, „Junioren I/II“, „Unter 21“): was das Regelwerk führt.
     const Regelwerk &r = regelnDesTurniers(v, t);
-    const Wettbewerbsart *w = r.fuerArt.empty() ? nullptr : r.wettbewerbsart(t.wettbewerbsart);
+    const Wettbewerbsart *w = r.wettbewerbsart(t.wettbewerbsart);
     if (aufstiegsStartgruppe(t.startgruppe).empty()
         && !(w && std::find(w->startgruppen.begin(), w->startgruppen.end(), t.startgruppe) != w->startgruppen.end()))
         return false;

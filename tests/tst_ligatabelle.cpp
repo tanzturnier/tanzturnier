@@ -353,11 +353,43 @@ private slots:
 
     void gemeinsamGetanzt()
     {
-        Veranstaltung v = veranstaltung(5);
+        // I 12.1: Jugend (ungerade Nummern) und Kinder (gerade) tanzen zusammen, jede Gruppe zählt für sich.
+        Veranstaltung v = veranstaltung(10);
+        v.turniere[0].startklasse = "Landesliga";
+        v.turniere[0].startgruppe = "Jugend";
         v.turniere.push_back(v.turniere[0]);
         v.turniere[1].id = 8;
+        v.turniere[1].startgruppe = "Kinder";
+        v.turniere[1].meldungen.clear();
         v.turniere[0].kombination.mitTurnierIds = {8};
-        QVERIFY(ligaturnierHindernis(v, v.turniere[0]).find("von Hand") != std::string::npos);
+        Turnier &t = v.turniere[0];
+        for (Meldung &m : t.meldungen)
+            m.ursprungTurnierId = m.startnummer % 2 ? 7 : 8;
+        t.meldungen[9].anwesenheit = Anwesenheit::FehltUnentschuldigt; // Nr. 10, Kinder
+        const Regelwerk &rw = tso("2027");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        const int kreuze[] = {5, 5, 5, 5, 5, 5, 3, 2, 0}; // Nr. 1 bis 9
+        for (std::size_t s = 0; s < 9; ++s)
+            for (std::size_t w = 0; w < 5; ++w)
+                t.runden[0].wertungen[0][s][w] = static_cast<int>(w) < kreuze[s];
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 6, zielFuerSchnitt(t, 0, 6, rw), rw, &f), f.c_str());
+        for (std::size_t r = 1; r < t.runden.size(); ++r)
+            for (std::size_t s = 0; s < t.runden[r].startnummern.size(); ++s)
+                for (int &w : t.runden[r].wertungen[0][s])
+                    w = static_cast<int>(s) + 1;
+        QVERIFY2(ligaturnierHindernis(v, t).empty(), ligaturnierHindernis(v, t).c_str());
+        QVERIFY(ligaturnierHindernis(v, v.turniere[1]).empty());
+        const Ligaturnier jugend = leseLigaturnier(v, t, "x"), kinder = leseLigaturnier(v, v.turniere[1], "x");
+        QCOMPARE(jugend.gestartet, 5);
+        QCOMPARE(kinder.gestartet, 4);
+        QCOMPARE(kinder.teilnehmer.size(), std::size_t(5));
+        QCOMPARE(nr(jugend, 5).zehntel, 30); // gemeinsam Platz 5, unter der Jugend Platz 3
+        QCOMPARE(nr(jugend, 5).wertungen, (std::vector<int>{3, 3, 3, 3, 3}));
+        QCOMPARE(nr(kinder, 2).zehntel, 10);
+        QCOMPARE(nr(kinder, 6).wertungen, (std::vector<int>{3, 3, 3, 3, 3}));
+        QCOMPARE(nr(kinder, 10).zehntel, 70); // 4 gestartet + 3 (I 22.3)
+        QCOMPARE(nr(jugend, 7).wertungen, (std::vector<int>{4, 4, 4, 5, 5})); // drei Kreuze, je vier an die Jugend
     }
 
     void zuordnung()
