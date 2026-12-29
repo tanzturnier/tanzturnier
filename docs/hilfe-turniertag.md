@@ -16,6 +16,12 @@ Im Turnierfenster gehen Sie die Reiter von links nach rechts durch: „Startlist
 
 Oben steht, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
 
+## Zwischen Turnier und Hauptfenster wechseln
+
+Das Turnier bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
+
+Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog und die Ligatabelle, solange sie offen sind.
+
 ## Warum lässt sich das Turnier nicht beginnen?
 
 Im Schritt „Prüfung vor dem Start“ braucht das Turnier mindestens drei Wertungsrichter, festgelegte Tänze, zwei gemeldete Paare und einen Turnierleiter. Den Turnierleiter und den Beisitzer wählen Sie direkt in diesem Schritt aus. Wertungsrichter teilen Sie über „Wertungsrichter zuteilen …“ zu.

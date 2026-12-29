@@ -3,6 +3,7 @@
 #include "diagnose/flugschreiber.h"
 #include "assistentanbindung.h"
 #include "diagnoseanbindung.h"
+#include "freiesfenster.h"
 
 #include "anzeigenamen.h"
 
@@ -768,15 +769,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         zeigeSeite(Seitenart::Turnier, turnier);
         if (m_turnierSeite)
             m_turnierSeite->zeigeWertungsrichter();
-        show();
-        raise();
-        activateWindow();
+        holeNachVorn(this);
     };
     m_kontext.wertungsrichterStammdaten = [this](int) {
         zeigeSeite(Seitenart::Wertungsrichter);
-        show();
-        raise();
-        activateWindow();
+        holeNachVorn(this);
     };
     m_kontext.kannSichern = [this] {
         const auto *dienst = findChild<Sicherungsdienst *>();
@@ -1360,9 +1357,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
 
     m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
 
-#ifdef Q_OS_MACOS
     baueFensterMenue();
-#endif
 
     // Hilfe (B17) als letztes Menü, also nach „Netzwerk“. Bleibt auch am
     // Arbeitsplatz „nur Ansicht“ bedienbar (nicht in m_arbeitsAktionen).
@@ -1533,6 +1528,7 @@ TurnierFenster *Hauptfenster::oeffneTurnierfenster(int turnier)
             f = x;
     if (!f) {
         f = new TurnierFenster(m_kontext, id, this);
+        machFrei(f);
         connect(f, &TurnierFenster::geaendert, this, &Hauptfenster::aenderungAusFenster);
         connect(f, &TurnierFenster::geschlossen, this, [this](TurnierFenster *g) {
             m_fenster.removeAll(g);
@@ -1548,9 +1544,7 @@ TurnierFenster *Hauptfenster::oeffneTurnierfenster(int turnier)
         fuelleOffeneListe();
     }
     m_aktivesFenster = f;
-    f->show();
-    f->raise();
-    f->activateWindow();
+    holeNachVorn(f);
     return f;
 }
 
@@ -1759,13 +1753,13 @@ CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
         statusBar()->showMessage(nurAnsichtText(), 6000);
         return nullptr;
     }
-    if (!m_checkin)
+    if (!m_checkin) {
         baueCheckin(this);
+        machFrei(m_checkin);
+    }
     m_checkin->aktualisiere();
     m_checkin->setzeBereich({tag.toStdString(), turnier});
-    m_checkin->show();
-    m_checkin->raise();
-    m_checkin->activateWindow();
+    holeNachVorn(m_checkin);
     m_checkin->suchfeld()->setFocus();
     return m_checkin;
 }
@@ -1776,6 +1770,7 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
         return nullptr;
     if (!m_video) {
         m_video = new VideoSteuerung(m_veranstaltung, this);
+        machFrei(m_video);
         m_video->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_video, &QDialog::finished, this, [this] { m_video = nullptr; });
         // Videovorlagen gehören zur Veranstaltung; in der Ansicht bleiben sie, wie sie sind.
@@ -1792,9 +1787,7 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
     }
     if (turnier >= 0)
         m_video->setzeTurnier(turnier);
-    m_video->show();
-    m_video->raise();
-    m_video->activateWindow();
+    holeNachVorn(m_video);
     return m_video;
 }
 
@@ -1852,9 +1845,10 @@ void Hauptfenster::baueBearbeitenMenue()
     befehl(tr("A&lles auswählen"), QKeySequence::SelectAll, "selectAll()");
 }
 
-// macOS: Menü „Fenster“ mit den offenen Fenstern.
+// Menü „Fenster“ mit den offenen Fenstern.
 void Hauptfenster::baueFensterMenue()
 {
+#ifdef Q_OS_MACOS
     QMenu *m = menuBar()->addMenu(tr("Fenster"));
     m->addAction(tr("Im Dock ablegen"), QKeySequence(Qt::CTRL | Qt::Key_M), this, [] {
         if (QWidget *w = QApplication::activeWindow())
@@ -1864,20 +1858,22 @@ void Hauptfenster::baueFensterMenue()
         if (QWidget *w = QApplication::activeWindow())
             w->isMaximized() ? w->showNormal() : w->showMaximized();
     });
-    const QAction *trenner = m->addSeparator();
-    connect(m, &QMenu::aboutToShow, this, [this, m, trenner] {
+    m->addSeparator();
+#else
+    QMenu *m = menuBar()->addMenu(tr("&Fenster"));
+#endif
+    m->setObjectName(QStringLiteral("fenstermenue"));
+    QAction *haupt = m->addAction(tr("&Hauptfenster"), hauptfensterKuerzel(), this, [this] { holeNachVorn(this); });
+    haupt->setShortcutContext(Qt::ApplicationShortcut); // aus jedem Fenster; diese Menüleiste hat nur das Hauptfenster
+    haupt->setCheckable(true);
+    connect(m, &QMenu::aboutToShow, this, [this, m, haupt] {
+        haupt->setChecked(isActiveWindow());
         const QList<QAction *> alle = m->actions();
-        for (qsizetype i = alle.indexOf(trenner) + 1; i < alle.size(); ++i)
+        for (qsizetype i = alle.indexOf(haupt) + 1; i < alle.size(); ++i)
             delete alle.at(i);
-        QList<QWidget *> fenster{this};
-        for (TurnierFenster *f : turnierfenster())
-            fenster.append(f);
-        for (QWidget *w : std::as_const(fenster)) {
-            QAction *a = m->addAction(w->windowTitle().remove(QStringLiteral("[*]")), w, [w] {
-                w->show();
-                w->raise();
-                w->activateWindow();
-            });
+        for (QWidget *w : freieFenster(this)) {
+            QString titel = w->windowTitle().remove(QStringLiteral("[*]"));
+            QAction *a = m->addAction(titel.replace(QLatin1Char('&'), QLatin1String("&&")), w, [w] { holeNachVorn(w); });
             a->setCheckable(true);
             a->setChecked(w->isActiveWindow());
         }
@@ -3154,11 +3150,11 @@ void Hauptfenster::esvStartlisteAktualisieren()
 void Hauptfenster::zeigeLigatabelle()
 {
     if (auto *offen = findChild<LigaFenster *>()) {
-        offen->raise();
-        offen->activateWindow();
+        holeNachVorn(offen);
         return;
     }
     auto *f = new LigaFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
+    machFrei(f);
     f->setAttribute(Qt::WA_DeleteOnClose);
     f->show();
 }
@@ -3258,8 +3254,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
             zeigeSeite(Seitenart::Starter);
         else
             zeigeSeite(Seitenart::Turnier, turnier);
-        raise();
-        activateWindow();
+        holeNachVorn(this);
     };
     // Mit feststehendem Ergebnis im Schritt Turnierende ist die Datei das Endergebnis und
     // braucht eine Endzeit; ohne Speichern oder Senden bleibt sie offen.
@@ -3738,9 +3733,8 @@ void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
     m_druckDialog->aktualisiere();
     m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
     m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);
-    m_druckDialog->show();
-    m_druckDialog->raise();
-    m_druckDialog->activateWindow();
+    machFrei(m_druckDialog);
+    holeNachVorn(m_druckDialog);
 }
 
 // ---------------------------------------------------------------------------

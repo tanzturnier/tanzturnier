@@ -5,7 +5,7 @@
 // ist die Veranstaltung mit den veranstaltungsweiten Listen, erster Eintrag
 // der Runden „Turnier gesamt“ mit den Turnierlisten. Listen, die beim Turnier
 // grundsätzlich nie vorkommen, sind ausgeblendet; noch nicht verfügbare sind
-// ausgegraut, der Grund steht im Tooltip. Jede Liste hat einen eigenen Knopf
+// ausgegraut, der Grund steht unter dem Namen. Jede Liste hat einen eigenen Knopf
 // „Vorschau …“; mit den Haken gehen mehrere zusammen in eine Vorschau. Der einzige Ausgang ist die Vorschau
 // (dort Drucken und Als PDF speichern, dort auch das Format hoch/quer).
 #pragma once
@@ -20,6 +20,7 @@
 
 class QComboBox;
 class QListWidget;
+class QTableWidget;
 class QPushButton;
 class QLabel;
 
@@ -93,7 +94,7 @@ public:
 
     QListWidget *turnierListe() const { return m_turniere; }
     QListWidget *rundenListe() const { return m_runden; }
-    QListWidget *listenListe() const { return m_listen; }
+    QTableWidget *listenListe() const { return m_listen; }
     QPushButton *vorschauKnopf() const { return m_vorschau; }
     QPushButton *listenKnopf(Liste liste) const; // Knopf „Vorschau …“ in der Zeile, nullptr: nicht im Angebot
     QComboBox *spracheAuswahl() const { return m_sprache; }
@@ -107,6 +108,7 @@ private:
     void fuelleTurniere();
     void fuelleRunden();
     void fuelleListen();
+    void richteZeilenEin(); // Zeilenhöhe nach Text und Knopf, mit Luft
     void zeigeEine(Liste liste);
 
     const Veranstaltung &m_v;
@@ -114,7 +116,8 @@ private:
     Druckauswahl m_auswahl;
     QString m_ordner;
     bool m_fuellt = false;
-    QListWidget *m_turniere, *m_runden, *m_listen;
+    QListWidget *m_turniere, *m_runden;
+    QTableWidget *m_listen; // Spalte 0 Haken und Name, Spalte 1 Knopf „Vorschau …“
     QComboBox *m_zettelJeBlatt, *m_sprache, *m_siegerehrung, *m_reihenfolge;
     QLabel *m_hinweis;
     QPushButton *m_vorschau;

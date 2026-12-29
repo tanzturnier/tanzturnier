@@ -1,6 +1,7 @@
 #include "digilisten.h"
 #include "intern.h"
 #include "kern/ajs.h"
+#include "kern/qsatz.h"
 #include "kern/punktzettel.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -19,8 +20,6 @@ namespace {
 // Feste Texte über die Begriffstabelle des Drucks (Sprache aus dem Sprachrahmen);
 // Fehlermeldungen bleiben deutsch (Oberfläche).
 QString tr(const char *text) { return tx(text); }
-QString fehlerText(const char *text) { return QString::fromUtf8(text); }
-
 FreiesFeld feld(double x, double y, double b, double h, const QString &text, double punkt, bool fett = false,
                 int ausrichtung = 0x0081 /* links, vertikal mittig */)
 {
@@ -55,7 +54,7 @@ Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege
     d.datum = datum(v.datumVon);
     d.druckzeit = zeitpunkt(QDateTime::currentDateTime(), sprache);
     if (eintraege.isEmpty()) {
-        d.fehler = fehlerText("Keine Wertungsrichter in der Veranstaltung.");
+        d.fehler = QSATZ("Keine Wertungsrichter in der Veranstaltung.");
         return d;
     }
     constexpr int kJeSeite = 8;
@@ -148,7 +147,7 @@ Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel,
     d.turnier = turnierTitel;
     d.runde = kernsatz(runde);
     if (boegen.isEmpty())
-        d.fehler = fehlerText("Für diese Runde ist noch kein Bogen digital abgegeben.");
+        d.fehler = QSATZ("Für diese Runde ist noch kein Bogen digital abgegeben.");
     constexpr int kJeZeile = 16; // angekreuzte Startnummern je Druckzeile
     for (const DigiWertungsbogen &b : boegen) {
         Abschnitt a;
@@ -260,7 +259,7 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
     const DigiVergleichsdaten &dd = daten ? *daten : leer;
     if (dd.abgaben.empty() && dd.ausErsetztenRunden == 0
         && std::none_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return r.eingabe == Eingabeweg::Digital; })) {
-        d.fehler = fehlerText("In diesem Turnier ist kein Wertungsbogen digital abgegeben.");
+        d.fehler = QSATZ("In diesem Turnier ist kein Wertungsbogen digital abgegeben.");
         return d;
     }
     const Regelwerk &regeln = regelnDesTurniers(v, t);

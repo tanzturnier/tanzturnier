@@ -651,8 +651,6 @@ void dokument(QStringList &o, const QString &was, const Dokument &d)
                  .arg(z.position)
                  .arg(z.vorgabe);
         o << QStringLiteral("    nr %1 taenze %2 paare %3 hinweis %4").arg(z.nummern.join(u','), z.taenze.join(u',')).arg(z.paare).arg(z.hinweis);
-        for (const QStringList &g : z.gruppen)
-            o << QStringLiteral("    gruppen %1").arg(g.join(u','));
     }
     for (const FreieSeite &s : d.freieSeiten) {
         o << QStringLiteral("  seite");
