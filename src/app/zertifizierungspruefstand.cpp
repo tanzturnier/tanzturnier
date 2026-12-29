@@ -158,7 +158,7 @@ QJsonObject json(const Dokument &d)
                               {"kuerzel", z.kuerzel}, {"name", z.name}, {"vorgabe", z.vorgabe},
                               {"eintraege", tabelle(z.eintraege)}, {"hinweis", z.hinweis}};
     return {{"liste", d.liste}, {"titel", d.titel}, {"turnier", d.turnier}, {"runde", d.runde}, {"druckfehler", d.fehler},
-            {"angaben", paare(d.angabenLinks + d.angabenRechts)}, {"abschnitte", abschnitte}, {"zettel", zettel}};
+            {"angaben", paare(d.angabenLinks + d.angabenRechts)}, {"abschnitte", abschnitte}, {"zettel", zettel}, {"zettelJeBlatt", d.zettelJeBlatt}};
 }
 
 class Zertifizierungspruefstand : public QObject {
@@ -579,6 +579,51 @@ private:
         };
         ablauf(QStringLiteral("ablauf"), [](AblaufSeite &, const QJsonObject &) { return true; });
         ablauf(QStringLiteral("weiter"), [](AblaufSeite &a, const QJsonObject &) { return a.weiter(); });
+        ablauf(QStringLiteral("zurueck"), [](AblaufSeite &a, const QJsonObject &) { a.zurueck(); return true; });
+        // Spalte „Unterlagen“: „wahl“ stellt das Feld darüber, „drucken“ klickt den Knopf dieser Liste. Zurück kommt, was zu sehen ist.
+        m_befehle["unterlagen"] = [this](const QJsonObject &o) {
+            AblaufSeite &a = *fenster(o).ablauf();
+            QComboBox *k = a.unterlagenWahl();
+            if (o.contains("wahl")) {
+                const int i = k->findText(o["wahl"].toString());
+                verlange(i >= 0, QStringLiteral("„%1“ steht nicht zur Wahl").arg(o["wahl"].toString()));
+                k->setCurrentIndex(i);
+                emit k->activated(i);
+            }
+            QJsonArray blaetter;
+            if (o.contains("drucken")) {
+                vorschauAbfangen() = [&](const QList<Dokument> &d) {
+                    for (const Dokument &x : d)
+                        blaetter << json(x);
+                };
+                const auto zurueck = qScopeGuard([] { vorschauAbfangen() = nullptr; });
+                const auto &u = a.unterlagen();
+                const auto z = std::find_if(u.begin(), u.end(), [&](const auto &x) { return x.name == o["drucken"].toString(); });
+                verlange(z != u.end(), QStringLiteral("keine Unterlage „%1“").arg(o["drucken"].toString()));
+                a.unterlagenKnoepfe().at(z - u.begin())->click();
+                QCoreApplication::processEvents();
+            }
+            QStringList wahl, namen;
+            for (int i = 0; i < k->count(); ++i)
+                wahl << k->itemText(i);
+            for (const auto &x : a.unterlagen())
+                namen << x.name;
+            return QJsonObject{{"auswahl", liste(wahl)}, {"gewaehlt", k->currentText()}, {"listen", liste(namen)}, {"vorschau", blaetter}};
+        };
+        // „Druckeinstellungen …“ öffnen und die Zettel je Blatt wählen.
+        m_befehle["druckeinstellungen"] = [this](const QJsonObject &o) {
+            const auto sonst = druckoptionenAbfangen();
+            druckoptionenAbfangen() = [&](QDialog &d) {
+                if (auto *e = qobject_cast<DruckeinstellungenDialog *>(&d)) {
+                    e->zettelJeBlatt()->setCurrentIndex(e->zettelJeBlatt()->findData(o["zettelJeBlatt"].toInt()));
+                    emit e->zettelJeBlatt()->activated(e->zettelJeBlatt()->currentIndex());
+                }
+                return false;
+            };
+            const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
+            fenster(o).ablauf()->druckeinstellungenKnopf()->click();
+            return QJsonObject{};
+        };
         ablauf(QStringLiteral("storniere"), [](AblaufSeite &a, const QJsonObject &) { return a.storniere(); });
         // Antwort auf „Womit soll das Turnier beginnen?“: Name der Runde, leer = Regelfall. „angebot“ nennt, was zuletzt zur Wahl stand.
         m_befehle["entscheide"] = [this](const QJsonObject &o) {

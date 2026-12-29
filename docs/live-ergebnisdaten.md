@@ -1,6 +1,6 @@
 # Live-Ergebnisdaten für Grafik und Medien
 
-Stand: 2026-12-29. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern) Stufe 1 (Dokumente als Dateien) und Stufe 2 (absolute Wertung, Formationen) sind umgesetzt. Der Versand per HTTPS fehlt noch.
+Stand: 2026-12-29. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern), Stufe 1 (Dokumente als Dateien) und Stufe 2 (absolute Wertung, Formationen) sind umgesetzt. Der Versand per HTTPS fehlt noch.
 
 Fernsehgrafik, Livestream und Medien sollen Startlisten, Rundenergebnisse und Endergebnisse maschinenlesbar bekommen und dabei erkennen, ob ein Stand vorläufig ist, ob er freigegeben ist und ob er einen früheren ersetzt. Vorbild ist der Olympic Data Feed (ODF) des IOC. Das Programm schreibt dieselben Dokumente in einem eigenen JSON-Format und, wenn gewünscht, als XML-Nachrichten im Aufbau des ODF. Erster Abnehmer soll die Grafik eines Livestreams sein.
 
