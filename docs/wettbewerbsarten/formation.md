@@ -353,7 +353,7 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 | F-A10 | Das Kleine Finale wird vor dem Großen getanzt und beginnt mit dem Platz hinter dessen Feld. | G I 15.3 |
 | F-A11 | Wer disqualifiziert ist oder abgebrochen hat, tanzt in keiner weiteren Runde. | C 19.1 |
 | F-A12 | Beim Lift-Verstoß zählen nur die unteren Wertungsrichter; „Mehrzahl“ heißt mehr als die Hälfte. | G I 17.6 |
-| F-A13 | Bei höchstens fünf Formationen beginnt das Ligaturnier mit dem Finale. Der Text „Finale mit allen Startern der Vorrunde“ lässt sich auch so lesen, dass vorher eine Vorrunde getanzt wird. | G I 15.3.3 |
+| F-A13 | Seit 2026-12-29 beginnt jedes Turnier mit der Vorrunde, wörtlich „das Finale mit allen Startern der Vorrunde“. Bei höchstens fünf Formationen kommen danach alle ins Große Finale. Die Turnierleitung darf auf die Vorrunde verzichten; das steht so nicht in der TSO, der Verzicht wird im Turnierbericht vermerkt. Aufstiegsturniere haben immer eine Vorrunde (G I 14.3). | G I 15.1.1, 15.3.3 |
 | F-A14 | 50 % Deutsche: Die Liga ist die Startklasse des Turniers. Ligaturnier der 1. Bundesliga (LT1) und Deutsche Meisterschaft zählen immer dazu, dort startet nur die 1. Bundesliga. | G I 10.2, 11.12, G II 60.2, 61.12 |
 | F-A15 | Gezählt wird je Runde, wer dort startet; Ersatz zählt nicht. Bei ungerader Zahl wird aufgerundet (13 Startende: 7 Deutsche). | G I 11.12, G II 61.12 |
 | F-A16 | Maßgeblich ist die eine Nationalität aus der Aufstellung der ESV („GER“). Fehlt sie, zählt die Person nicht als deutsch, und das Programm meldet sie eigens. | G I 11.12, G II 61.12 |
@@ -374,6 +374,7 @@ Nach der Vorrunde stehen Kleines und Großes Finale zugleich fest. Im Schritt �
 |---|---|---|
 | F-B1 | Der Breitensportwettbewerb läuft wie ein Ligaturnier (zwei Drittel Kreuze, Mehrheit, Kleines und Großes Finale, Majorität), aber mit 3, 5 oder 7 Wertungsrichtern in einer Gruppe. Gleichstände nach der Majorität werden geteilt. Den Ablauf wie ein Formationsturnier nach der TSO hat der Auftraggeber am 2026-12-29 bestätigt; die Zahl der Wertungsrichter und das Teilen bleiben Annahme. Vorbild ist ein Hobbyliga-Turnier vom 11.06.2023 mit 10 Teams und 5 Wertungsrichtern (Kreuzvorgabe 7, 6 im Großen Finale). | keine Regel |
 | F-B2 | Die TSO 2026 rechnet Formationen wie die TSO 2027, ohne Mindestanteil Deutscher und Trickbegrenzung. Grundlage ist der SK-Beschluss vom 21.10.2025, gültig ab 01.01.2026. Den Wortlaut der Ausgabe 2026 zeigt tso.turnierprotokoll.de nicht mehr; Paragrafen sind nach 2027 zitiert. | SK-07-2025 |
+| F-A23 | Deutsche Meisterschaft mit höchstens sechs Formationen: 17.4 passt nicht, denn „sechs für die Zwischenrunde“ wären alle. Deshalb Vorrunde mit vier Kreuzen und gleich die Endrunde mit vier; bei höchstens vier Formationen kommen alle weiter. Die Turnierleitung darf gleich mit der Endrunde beginnen. Vorher begann der Ablauf hier mit der Phase „Zwischenrunde“. | G I 15.1.1, 17.4 |
 
 ESV-Ergebnisdatei seit 2026-12-28 (`../schnittstelle-esv.md` 8.12). Die Solo-Formation lehnt das Programm dabei weiter ab: Die ESV nennt für sie keinen Schlüssel.
 

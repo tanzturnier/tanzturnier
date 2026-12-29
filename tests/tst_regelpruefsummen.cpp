@@ -41,8 +41,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 691d63290147f1a0f82275ff7487a9d5e0769812f71fb7f14bb0f7dc11169198.
     // Revision 3 (2026-12-29): Formation mit eigenem Ablauf (Schema 2), dazu
     // Breitensportwettbewerb; Einzel unverändert (tst_vergleichslauf, tst_formation).
-    {"dtv-tso-2026.json", 3, "92cf8b9314afea87dac7ed1d9c31c540e3b6068e7bc761b541eb365917b34114",
-     "0fe309c017d7cc3065e50fe2dfa2ee86b90abeac7deaac8ddbc854251cdeeb7c"},
+    // Revision 3: 92cf8b9314afea87dac7ed1d9c31c540e3b6068e7bc761b541eb365917b34114 /
+    // Rechengrundlage 0fe309c017d7cc3065e50fe2dfa2ee86b90abeac7deaac8ddbc854251cdeeb7c.
+    // Revision 4 (2026-12-29): Formationen beginnen immer mit der Vorrunde, bei kleinen Feldern
+    // nach Wahl der Turnierleitung; Einzel unverändert (tst_formation::beginn).
+    {"dtv-tso-2026.json", 4, "9f4f65584039ed23697c863d669277f015a0d463bc92f7844ae8b95a83cd2616",
+     "8c9c2b44c7a0b4900e3d10365d7a1a7524c95a22b0ce3f2653ee539322191c1a"},
     // Revision 2 (2026-12-21, Paket 1): regeln.equality (TSO 2027 Anhang 8, Pilot DVET) und
     // regeln.doppelstart (TSO F I 5.3, Anhang 6) und regeln.kombiniert (F I 6.1/6.2, 7.1.10) –
     // alles vor Auslieferung, daher eine Revision.
@@ -74,8 +78,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage eee3b44179077e778c553f14cb3efc24b3189985dffa0354cdcd715d4158c1e4.
     // Revision 8 (2026-12-29): Breitensportwettbewerb für Formationen (3, 5 oder 7 WR in einer
     // Gruppe); alles andere unverändert (tst_vergleichslauf, tst_formation).
-    {"dtv-tso-2027.json", 8, "c01258fbea4a2bbab05af7f5a5b8a1ac9b2f4005157ddae132466acb0a426af0",
-     "9f88918cfb35370b66a4843dde106a5e91281e9ee5ae4491d6026ade97602d9d"},
+    // Revision 8: c01258fbea4a2bbab05af7f5a5b8a1ac9b2f4005157ddae132466acb0a426af0 /
+    // Rechengrundlage 9f88918cfb35370b66a4843dde106a5e91281e9ee5ae4491d6026ade97602d9d.
+    // Revision 9 (2026-12-29): Formationen beginnen immer mit der Vorrunde, bei kleinen Feldern
+    // nach Wahl der Turnierleitung; Einzel unverändert (tst_formation::beginn).
+    {"dtv-tso-2027.json", 9, "788c929209c84b19ff2230bd869d2f600b7ff09d18ded5c30a699ab91ada3c3d",
+     "bfabfb01c59f1b9f4bb772090f154d8420daa7615975d924c9875b0cec0c3d5e"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
@@ -102,8 +110,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 4a6d5f172a4e5250e4d6f309b60a89559b45ee1c38b8601d4a3b0ba80acc3978.
     // Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start
     // in nur einem Team (F.1.1), beides nur Warnungen; rechnet gleich (tst_vergleichslauf).
-    {"wdsf-2027.json", 6, "5f319a7d4bfb3f4fb9d36e846e0ff2e06191f0e751a35156fbf7a52fc2c981fd",
-     "303e18cef8709f94049ec270ce6a48005576d24e97f8d2cb34d3de28507f7c3d"},
+    // Revision 6: 5f319a7d4bfb3f4fb9d36e846e0ff2e06191f0e751a35156fbf7a52fc2c981fd /
+    // Rechengrundlage 303e18cef8709f94049ec270ce6a48005576d24e97f8d2cb34d3de28507f7c3d.
+    // Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde statt mit
+    // der „Runde vor dem Finale“; rechnet gleich (tst_vergleichslauf, tst_wdsfarten).
+    {"wdsf-2027.json", 7, "4312dd9662a1627f3b7d0c873395c76496c2a28c03a5c52913f55d03cd3d09cf",
+     "7eb22b64feceb1b51ba0fc27ed500a2bd2159f90dd99e153eeff37f62fd3ecff"},
 };
 
 } // namespace

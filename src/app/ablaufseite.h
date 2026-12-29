@@ -292,6 +292,9 @@ public:
     void zeigeDigiAnsicht(bool digis);
     QPushButton *digiAnsichtKnopf() const { return m_zuDigis; }
     QAction *neuBeginnenAktion() const { return m_neuBeginnen; }
+    QAction *stornoAktion() const { return m_storno; }
+    QPushButton *stornoKnopf() const { return m_stornoKnopf; }
+    bool storniere(); // laufende Runde verwerfen und die Wahl davor wieder öffnen (fragt nach)
     ZettelLeiste *zettelLeiste() const { return m_zettelLeiste; }
     QLabel *zettelName() const { return m_zettelName; }
     ZettelTabelle *zettel() const { return m_zettel; }
@@ -425,6 +428,8 @@ private:
     bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;
     QAction *m_neuBeginnen;
+    QAction *m_storno;
+    QPushButton *m_stornoKnopf;
     // Erfassung am Rechner oder Digis; die Wahl steht nur da, wenn in diesem Turnier Digis im Einsatz sind.
     DigiSeite *m_digis = nullptr;
     QWidget *m_ansichtLeiste;

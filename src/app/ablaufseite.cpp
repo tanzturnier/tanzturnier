@@ -484,6 +484,9 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_sonderMenue->setToolTipsVisible(true);
     m_sonderfall->setMenu(m_sonderMenue);
     m_neuBeginnen = new QAction(tr("Alle Runden löschen und neu beginnen …"), this);
+    m_storno = new QAction(tr("Runde stornieren …"), this);
+    m_storno->setToolTip(tr("Verwirft diese Runde. Danach wählen Sie neu, welche Runde getanzt wird."));
+    connect(m_storno, &QAction::triggered, this, [this] { storniere(); });
     // Zeitplan: Startsignal der Runde bzw. der Siegerehrung. Nur sichtbar, wenn
     // sie für heute eingeplant ist.
     m_laufText = new QLabel(this);
@@ -601,7 +604,14 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     setzeHauptaktion(m_weiter, true);
     unten->addWidget(m_zurueck);
     unten->addWidget(m_sonderfall);
+    // Beim Festlegen der Runde fällt die falsche Wahl auf, deshalb steht der Weg heraus dort offen; sonst im Menü.
+    m_stornoKnopf = knopf(m_storno->text(), this);
+    m_stornoKnopf->setObjectName(QStringLiteral("rundeStornieren"));
+    m_stornoKnopf->setToolTip(m_storno->toolTip());
+    connect(m_stornoKnopf, &QPushButton::clicked, m_storno, &QAction::trigger);
+    unten->addWidget(m_stornoKnopf);
     m_sonderMenue->addSeparator();
+    m_sonderMenue->addAction(m_storno);
     m_sonderMenue->addAction(m_neuBeginnen); // löscht am meisten, steht deshalb zuletzt
     // Kein Sonderfall: Wo die Regel gilt, gehört der Beschluss zum Ablauf und ist kein offener Abschlusspunkt.
     m_beschlussKnopf = knopf(tr("Aufstieg durch Beschluss …"), this);
@@ -2428,6 +2438,9 @@ void AblaufSeite::aktualisiereSonderfaelle()
     const bool ergebnis = s == Ablaufschritt::Endrundenergebnis;
     m_neuBeginnen->setVisible(r && s >= Ablaufschritt::Rundenermittlung && s <= Ablaufschritt::Endrundenergebnis
                               && t->ablauf.zustand == Ablaufzustand::Laeuft);
+    m_storno->setVisible(stornoAb(*t) >= 0);
+    m_stornoKnopf->setVisible(ermittlung && stornoAb(*t) >= 0);
+    m_stornoKnopf->setEnabled(!m_nurAnsicht);
     m_stichWeg->setVisible(ergebnis && !t->stichrunden.empty());
     {
         const Beschlussrahmen rahmen = beschlussrahmen(*t, regelnDesTurniers(*m_k.v, *t));
@@ -6903,6 +6916,34 @@ void AblaufSeite::zurueck()
     schrittZurueck(*t);
     geaendert();
     aktualisiere();
+}
+
+bool AblaufSeite::storniere()
+{
+    Turnier *t = turnier();
+    if (!t)
+        return false;
+    if (m_nurAnsicht) {
+        meldeNurAnsicht();
+        return false;
+    }
+    const int ab = stornoAb(*t);
+    if (ab < 0)
+        return false;
+    QStringList namen;
+    for (int i = ab; i < static_cast<int>(t->runden.size()); ++i)
+        namen << anzeigeRunde(*t, i);
+    const QString danach = ab == 0 ? tr("Danach stehen Sie wieder im Check-in und legen die erste Runde neu fest.")
+                                   : tr("Danach stehen Sie wieder nach der Runde „%1“ und wählen neu.").arg(anzeigeRunde(*t, ab - 1));
+    if (!bestaetigeRundenErsetzen(this, m_k, *t, ab, ab == 0, tr("Runde stornieren"),
+                                  tr("Storniert wird: %1.").arg(namen.join(QStringLiteral(", "))) + QLatin1Char(' ') + danach, m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t || !storniereRunde(*t, jetzt()))
+        return false;
+    geaendert();
+    aktualisiere();
+    return true;
 }
 
 // --- Unterlagen ---------------------------------------------------------------------

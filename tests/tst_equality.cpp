@@ -138,7 +138,7 @@ private slots:
         QCOMPARE(e.mindestalter, 18);
         QVERIFY(!e.aufstiegswertung);
         QCOMPARE(e.fundstelle("pilot"), std::string("Anhang 8"));
-        QCOMPARE(tso("2027").revision, 8);
+        QCOMPARE(tso("2027").revision, 9);
         QVERIFY(!tso("2026").regeln.equality.vorhanden); // 2026 bleibt unverändert
     }
 
@@ -282,7 +282,7 @@ private slots:
         QCOMPARE(abw.size(), std::size_t(1));
         QCOMPARE(abw[0].art, Standabweichung::GespeicherterStand);
         QCOMPARE(abw[0].gespeichert->revision, 1);
-        QCOMPARE(abw[0].installiert->revision, 8);
+        QCOMPARE(abw[0].installiert->revision, 9);
         QVERIFY(!v.turniere.empty() && !v.starter.empty());
         v.starter[0].zulassung = Startzulassung::DvetEquality;
         Turnier &t = v.turniere[0];
@@ -300,7 +300,7 @@ private slots:
         v.regelwerk.tsoInhalt.clear();
         v.regelwerk.tsoMitgeliefert = false;
         QVERIFY(regelnDesTurniers(v, t).regeln.equality.vorhanden);
-        QCOMPARE(regelnDesTurniers(v, t).revision, 8);
+        QCOMPARE(regelnDesTurniers(v, t).revision, 9);
         QVERIFY(equalityImTurnier(v, t).zulassung != Equalityzulassung::NichtPruefbar
                 || !enthaelt(equalityImTurnier(v, t).gruende, "keine Equality-Regeln"));
         const Gesamtergebnis nachher = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));

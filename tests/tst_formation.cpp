@@ -11,6 +11,7 @@
 #include "kern/beschluss.h"
 #include "kern/auswertung.h"
 #include "kern/ablauf.h"
+#include "kern/aufstellung.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/punktzettel.h"
@@ -160,7 +161,7 @@ private slots:
         QTest::newRow("11") << 11 << "LT" << 7;  // 7,33
         QTest::newRow("12") << 12 << "LT" << 8;
         QTest::newRow("DM") << 8 << "DM" << 6;
-        QTest::newRow("DM mit 6: gleich Zwischenrunde") << 6 << "DM" << 4;
+        QTest::newRow("DM mit 6: Vorrunde für die Endrunde") << 6 << "DM" << 4;
     }
     void kreuzvorgabe()
     {
@@ -175,15 +176,109 @@ private slots:
         QCOMPARE(t.runden.front().wrGruppen.size(), std::size_t(2));
     }
 
-    void fuenfStarterTanzenDasFinale()
+    // Wo ein Turnier beginnt (G I 14.3, 15.1.1, 15.3.3, G II entsprechend): immer Vorrunde, nie Zwischenrunde.
+    // Bei wenigen Startern darf die Turnierleitung verzichten, nur nicht beim Aufstieg.
+    void beginn_data()
     {
-        Turnier t = turnier(5, 6);
+        QTest::addColumn<QString>("fassung");
+        QTest::addColumn<QString>("art");
+        for (const char *a : {"Formation", "Solo-Formation"})
+            for (const char *f : {"2026", "2027"})
+                if (QByteArray(f) == "2027" || QByteArray(a) == "Formation")
+                    QTest::addRow("%s %s", a, f) << QString::fromLatin1(f) << QString::fromLatin1(a);
+    }
+    void beginn()
+    {
+        QFETCH(QString, fassung);
+        QFETCH(QString, art);
+        const Regelwerk &rw = tso(fassung.toStdString());
+        for (const auto &[form, bis] : {std::pair{"LT", 5}, {"EL", 5}, {"BSW", 5}, {"DM", 6}, {"AT", 0}})
+            for (int n = 2; n <= 14; ++n) {
+                Turnier t = turnier(n, 6, form);
+                t.wettbewerbsart = art.toStdString();
+                if (art != "Formation" && std::string(form) == "BSW")
+                    continue;
+                std::string f;
+                QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+                QVERIFY2(istAuswahlrunde(t.runden[0]) && rundenName(t, 0) == "Vorrunde", (form + std::string(" ") + std::to_string(n)).c_str());
+                QVERIFY(t.runden[0].zuQualifizieren > 0);
+                const Ablaufentscheidung e = entscheidungErsteRunde(t, true, rw);
+                QCOMPARE(e.noetig, n <= bis);
+                if (!e.noetig)
+                    continue;
+                QCOMPARE(e.optionen.front().second, std::string("Vorrunde"));
+                QVERIFY2(legeErsteRundeAn(t, true, rw, &f, 0, e.optionen.back().first), f.c_str());
+                QVERIFY(istPlatzierungsrunde(t.runden[0]));
+            }
+        // Kein Ablauf führt vom Beginn in eine Zwischenrunde.
+        for (const Ablaufdefinition &a : rw.ablaeufe.ablaeufe)
+            for (const Uebergang &u : a.start)
+                for (const Ziel &z : u.ziele) {
+                    QVERIFY2(z.ziel != "zwischenrunde", a.name.c_str());
+                    QVERIFY2(std::find(z.optionen.begin(), z.optionen.end(), "zwischenrunde") == z.optionen.end(), a.name.c_str());
+                }
+    }
+
+    // DM mit 6: Vorrunde, dann Endrunde mit 4. Liga mit 5: Finale mit allen Startern der Vorrunde.
+    void kleineFelderNachDerVorrunde()
+    {
+        const Regelwerk &rw = tso("2026");
         std::string f;
-        QVERIFY2(legeErsteRundeAn(t, true, tso("2027"), &f), f.c_str());
-        QCOMPARE(t.runden.size(), std::size_t(1));
-        QVERIFY(istPlatzierungsrunde(t.runden[0]));
-        QCOMPARE(rundenName(t, 0), std::string("Großes Finale"));
-        QCOMPARE(auswertungskennung(t.runden[0]), std::string("majoritaet@1"));
+        Turnier dm = turnier(6, 6, "DM");
+        QVERIFY2(legeErsteRundeAn(dm, true, rw, &f), f.c_str());
+        kreuze(dm.runden[0], {6, 6, 5, 4, 2, 1});
+        QVERIFY2(legeNaechsteRundeAn(dm, 0, 4, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(dm.runden.size(), std::size_t(2));
+        QCOMPARE(rundenName(dm, 1), std::string("Endrunde"));
+        QCOMPARE(aufstellungskuerzel(dm, 0), std::string("VR"));
+        QCOMPARE(aufstellungskuerzel(dm, 1), std::string("ER"));
+        QCOMPARE(dm.runden[1].startnummern, (std::vector<int>{1, 2, 3, 4}));
+
+        Turnier liga = turnier(5, 6, "LT");
+        QVERIFY2(legeErsteRundeAn(liga, true, rw, &f), f.c_str());
+        kreuze(liga.runden[0], {6, 6, 5, 1, 0});
+        const Schnittanalyse a = schnittanalyse(liga, 0, rw);
+        QVERIFY(a.vorschlag >= 0);
+        QCOMPARE(a.optionen[static_cast<std::size_t>(a.vorschlag)].paare, 5);
+        QVERIFY2(legeNaechsteRundeAn(liga, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(liga.runden.size(), std::size_t(2)); // kein Kleines Finale
+        QCOMPARE(rundenName(liga, 1), std::string("Großes Finale"));
+        QCOMPARE(liga.runden[1].startnummern.size(), std::size_t(5));
+    }
+
+    void stornieren()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(8, 6);
+        QCOMPARE(stornoAb(t), -1);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        kreuze(t.runden[0], {6, 6, 5, 4, 4, 3, 1, 1});
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        const auto vorrunde = t.runden[0].wertungen;
+        for (int ri : {1, 2}) { // vom Kleinen wie vom Großen Finale zurück zur Vorrunde
+            Turnier x = t;
+            x.ablauf.runde = ri;
+            x.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+            QCOMPARE(stornoAb(x), 1);
+            QVERIFY(storniereRunde(x, "2027-03-06T20:00:00"));
+            QCOMPARE(x.runden.size(), std::size_t(1));
+            QCOMPARE(x.ablauf.runde, 0);
+            QCOMPARE(x.ablauf.schritt, Ablaufschritt::Qualifikation);
+            QCOMPARE(x.runden[0].wertungen, vorrunde);
+            QVERIFY(x.ablauf.vermerke.size() == t.ablauf.vermerke.size()); // ohne Wertungen kein Vermerk
+            QVERIFY2(legeNaechsteRundeAn(x, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        }
+        t.runden.resize(1);
+        QVERIFY(storniereRunde(t, "2027-03-06T20:00:00"));
+        QVERIFY(t.runden.empty());
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Checkin);
+        QVERIFY(t.ablauf.vermerke.back().text.find("Vorrunde") != std::string::npos);
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(!storniereRunde(t, {}));
     }
 
     // 8 Starter: fünf mit Mehrheit ins Große Finale, drei ins Kleine (G I 15.3.3).
@@ -381,7 +476,7 @@ private slots:
     {
         const Regelwerk &rw = tso("2027");
         Turnier t = turnier(4, 6);
-        QVERIFY(legeErsteRundeAn(t, true, rw));
+        QVERIFY(legeErsteRundeAn(t, true, rw, nullptr, 0, "grosses-finale"));
         QVERIFY(startfolge(t, t.runden[0]).empty());
         QVERIFY(!wrGruppenHindernis(t, t.runden[0]).empty());
         loseStartfolge(t, 0, 4711, "2027-03-06T18:00:00");
@@ -413,7 +508,7 @@ private slots:
     {
         const Regelwerk &rw = tso("2027");
         Turnier t = turnier(3, 6);
-        QVERIFY(legeErsteRundeAn(t, true, rw));
+        QVERIFY(legeErsteRundeAn(t, true, rw, nullptr, 0, "grosses-finale"));
         Runde &r = t.runden[0];
         r.wertungen = {{{1, 1, 2, 2, 2, 1}, {2, 2, 1, 1, 1, 2}, {3, 3, 3, 3, 3, 3}}};
         // ungelost: geteilt, mit Hinweis
@@ -433,7 +528,7 @@ private slots:
     {
         const Regelwerk &rw = tso("2027");
         Turnier t = turnier(3, 6);
-        QVERIFY(legeErsteRundeAn(t, true, rw));
+        QVERIFY(legeErsteRundeAn(t, true, rw, nullptr, 0, "grosses-finale"));
         Runde &r = t.runden[0];
         r.wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 2, 2, 2, 2, 2}, {3, 3, 3, 3, 3, 3}}};
         r.wrGruppen[0].wertungsrichterIds = {1, 2, 3};
@@ -603,7 +698,9 @@ private slots:
         // Aufstieg: Gleichstand um Platz 2, auch bei den unteren WR gleich
         Turnier t = turnier(4, 6, "AT");
         QVERIFY(legeErsteRundeAn(t, true, rw));
-        Runde &r = t.runden[0];
+        kreuze(t.runden[0], {6, 5, 4, 3}); // Vorrunde ist Pflicht (G I 14.3), alle vier kommen weiter (15.3.6)
+        QVERIFY(legeNaechsteRundeAn(t, 0, 4, Rundenart::Endrunde, rw));
+        Runde &r = t.runden[1];
         r.wrGruppen[0].wertungsrichterIds = {1, 2, 3};
         r.wrGruppen[1].wertungsrichterIds = {4, 5, 6};
         r.wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 3, 4, 2, 3, 4}, {4, 2, 3, 4, 2, 3}, {3, 4, 2, 3, 4, 2}}};
@@ -643,7 +740,7 @@ private slots:
         const Regelwerk &rw = tso("2027");
         Turnier t = turnier(5, 6);
         t.meldungen[4].anwesenheit = Anwesenheit::FehltUnentschuldigt;
-        QVERIFY(legeErsteRundeAn(t, true, rw));
+        QVERIFY(legeErsteRundeAn(t, true, rw, nullptr, 0, "grosses-finale"));
         QCOMPARE(t.runden[0].startnummern.size(), std::size_t(4));
         QVERIFY(platzziffern(t, rw).empty());
         Runde &r = t.runden[0];
