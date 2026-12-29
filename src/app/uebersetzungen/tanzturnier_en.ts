@@ -6135,6 +6135,38 @@ Chairperson’s password:</translation>
         <translation> Without a substitute, the adjudicator stays registered with the WDSF, without scores.</translation>
     </message>
     <message>
+        <source>Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.</source>
+        <translation>The folder already contains a file %1 from another source. Please choose a separate folder.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen Ergebnisdaten einer anderen Veranstaltung. Bitte einen eigenen Ordner wählen.</source>
+        <translation>The folder contains result data of another event. Please choose a separate folder.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen Vorabdaten für die Regie. Bitte für die öffentlichen Daten einen anderen Ordner wählen.</source>
+        <translation>The folder contains advance data for the production team. Please choose another folder for the public data.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen die öffentlichen Daten. Bitte für die Regie einen anderen Ordner wählen.</source>
+        <translation>The folder contains the public data. Please choose another folder for the production team.</translation>
+    </message>
+    <message>
+        <source>Der Ordner lässt sich nicht anlegen: %1</source>
+        <translation>The folder cannot be created: %1</translation>
+    </message>
+    <message>
+        <source>Die Datei lässt sich nicht schreiben: %1</source>
+        <translation>The file cannot be written: %1</translation>
+    </message>
+    <message>
+        <source>Eine veraltete Datei lässt sich nicht löschen: %1</source>
+        <translation>An outdated file cannot be deleted: %1</translation>
+    </message>
+    <message>
+        <source>Öffentliche Daten und Vorabdaten für die Regie dürfen nicht ineinander liegen. Schon belegt: %1</source>
+        <translation>Public data and advance data for the production team must not be inside one another. Already in use: %1</translation>
+    </message>
+    <message>
         <source>Im Zeitplan stehen Blöcke, die es nach den Meldungen von heute nicht gibt (%1).</source>
         <translation>The timetable contains blocks that do not exist with today&apos;s entries (%1).</translation>
     </message>
@@ -15530,6 +15562,112 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     </message>
 </context>
 <context>
+    <name>tz::FeedAusgabe</name>
+    <message>
+        <source>Ergebnisdaten für die Regie</source>
+        <translation>Result data for the production team</translation>
+    </message>
+    <message>
+        <source>Ergebnisdaten</source>
+        <translation>Result data</translation>
+    </message>
+    <message>
+        <source>%1: Das Schreiben klappt wieder.</source>
+        <translation>%1: writing works again.</translation>
+    </message>
+    <message>
+        <source>%1 nicht geschrieben, das Programm versucht es weiter: %2</source>
+        <translation>%1 not written, the program keeps trying: %2</translation>
+    </message>
+</context>
+<context>
+    <name>tz::FeedDialog</name>
+    <message>
+        <source>Ergebnisdaten für Grafik und Medien</source>
+        <translation>Result data for graphics and media</translation>
+    </message>
+    <message>
+        <source>Schreibt Startlisten, Runden und Ergebnisse als JSON-Dateien in einen Ordner und hält sie aktuell, zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund.</source>
+        <translation>Writes start lists, rounds and results as JSON files to a folder and keeps them up to date, for example for the graphics of a live stream. They contain names, club, nation, start number and withdrawals without the reason.</translation>
+    </message>
+    <message>
+        <source>Öffentlich</source>
+        <translation>Public</translation>
+    </message>
+    <message>
+        <source>Öffentliche Ergebnisdaten schreiben</source>
+        <translation>Write public result data</translation>
+    </message>
+    <message>
+        <source>Kreuze einer Runde erscheinen, sobald die nächste Runde angelegt ist, das Endergebnis erst mit „Turnier abschließen“.</source>
+        <translation>Marks of a round appear once the next round has been created, the final result only after “Complete competition”.</translation>
+    </message>
+    <message>
+        <source>Einzelne Wertungen mitschreiben (Buchstabe des Wertungsrichters, kein Name)</source>
+        <translation>Include individual marks (letter of the adjudicator, no name)</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet. Die bisherigen Dateien liegen noch im Ordner.</source>
+        <translation>Switched off. The previous files are still in the folder.</translation>
+    </message>
+    <message>
+        <source>Zusätzlich als XML-Nachrichten schreiben (Runden und Ergebnisse in Standard und Latein)</source>
+        <translation>Also write XML messages (rounds and results in Standard and Latin)</translation>
+    </message>
+    <message>
+        <source>Vorab für die Regie</source>
+        <translation>In advance for the production team</translation>
+    </message>
+    <message>
+        <source>Ergebnisse vorab schreiben</source>
+        <translation>Write results in advance</translation>
+    </message>
+    <message>
+        <source>Wer diesen Ordner lesen kann, sieht jede Wertung, jede Stichrunde und das Endergebnis vor dem Saal: Regie, Grafik und alle anderen mit Zugriff auf den Ordner. Nur einschalten, wenn sie bis zur Siegerehrung schweigen.</source>
+        <translation>Anyone who can read this folder sees every mark, every dance-off and the final result before the audience does: production team, graphics and everyone else with access to the folder. Switch on only if they keep it to themselves until the prize-giving.</translation>
+    </message>
+    <message>
+        <source>Ordner</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>Auswählen …</source>
+        <translation>Choose …</translation>
+    </message>
+    <message>
+        <source>Ordner für die Ergebnisdaten</source>
+        <translation>Folder for the result data</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet.</source>
+        <translation>Switched off.</translation>
+    </message>
+    <message>
+        <source>Diese Datei ist eine Kopie, geschrieben wird nur aus dem Original. Mit „OK“ übernimmt sie das Schreiben.</source>
+        <translation>This file is a copy; only the original writes. Press “OK” to let this file take over writing.</translation>
+    </message>
+    <message>
+        <source>Zuletzt geschrieben um %1 Uhr.</source>
+        <translation>Last written at %1.</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet, geschrieben wird mit der nächsten Änderung.</source>
+        <translation>Switched on; writing starts with the next change.</translation>
+    </message>
+    <message>
+        <source>Bitte einen Ordner angeben.</source>
+        <translation>Please enter a folder.</translation>
+    </message>
+    <message>
+        <source>Bitte den vollständigen Pfad des Ordners angeben.</source>
+        <translation>Please enter the full path of the folder.</translation>
+    </message>
+    <message>
+        <source>Der Ordner für die Regie darf nicht im öffentlichen Ordner liegen und nicht umgekehrt. Sonst wäre das Ergebnis vorab öffentlich.</source>
+        <translation>The production team&apos;s folder must not be inside the public folder, nor the other way round. Otherwise the result would be public in advance.</translation>
+    </message>
+</context>
+<context>
     <name>tz::FlaechenSeite</name>
     <message>
         <source>Tanzflächen</source>
@@ -16883,6 +17021,14 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“</source>
         <translation>Video output: show and hide the graphic; change under “Shortcuts …”</translation>
+    </message>
+    <message>
+        <source>E&amp;rgebnisdaten für Grafik und Medien …</source>
+        <translation>&amp;Result data for graphics and media …</translation>
+    </message>
+    <message>
+        <source>Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.</source>
+        <translation>This copy does not write result data for graphics and media; if needed, switch it on there with a separate folder.</translation>
     </message>
     <message>
         <source>Veranstaltung &amp;prüfen …</source>

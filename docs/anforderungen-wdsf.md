@@ -272,7 +272,7 @@ Abkürzungen:
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
 | 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0) | `tst_ajs::testvektoren` | JS 2.1 selbst |
-| 44 (6.2) | S* | fehlt | `src/tvexport` schreibt das bestehende Dateiformat der Sendergrafik | keiner | Format des WDSF-Medienteams |
+| 44 (6.2) | S* | fehlt | `src/tvexport` schreibt das bestehende Dateiformat der Sendergrafik, `src/feed` ein eigenes JSON-Format (`live-ergebnisdaten.md`) | keiner | Format des WDSF-Medienteams |
 | 45 (6.3) | S* | abweichend | `ajs.cpp:werteAjs` rechnet selbst; Vergleich mit WDSF-Plätzen beim Import | `tst_ajs::testvektoren`, `tst_wdsf::ergebnisseAbsoluteWertung` | Rücklesen aus der offiziellen WDSF-Software |
 | 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo | `tst_ajs::zettelstandJeWertungsrichterUndTanz` | Regelwerk „eine Komponente je WR" |
 | 47 (6.5) | S* | fehlt | `AjsEintrag wert1/wert2` | keiner | Vier Komponenten je WR |
