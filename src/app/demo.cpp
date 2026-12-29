@@ -2773,7 +2773,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             tm = vorher;
             a->zeige(0);
             pruefe(text && gilt && imDialog == a->gerichtswechselText(),
-                   QStringLiteral("Rundenermittlung: „Wertungsrichter fällt aus …“ gilt ab der angelegten, noch leeren Runde (%1)").arg(imDialog));
+                   QStringLiteral("Rundenermittlung: „Wertungsrichter: Ausfall / Tausch …“ gilt ab der angelegten, noch leeren Runde (%1)").arg(imDialog));
         }
         if (!schritt(QStringLiteral("zur Wertung")))
             return;
@@ -3522,7 +3522,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 const auto vorher = t.wertungsrichterIds;
                 const int wertungen = erfassteWertungen(t.runden.front());
                 bool fest = ts->zuteilungGesperrt()->isVisibleTo(ts)
-                            && ts->zuteilungGesperrt()->text().contains(QStringLiteral("Wertungsrichter fällt aus …"));
+                            && ts->zuteilungGesperrt()->text().contains(QStringLiteral("Wertungsrichter: Ausfall / Tausch …"));
                 for (int z = 0; z < ts->wertungsrichterTabelle()->rowCount(); ++z) {
                     QTableWidgetItem *it = ts->wertungsrichterTabelle()->item(z, 0);
                     fest = fest && !(it->flags() & Qt::ItemIsUserCheckable);
@@ -3531,7 +3531,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     fest = fest && ts->wertungsrichterTabelle()->item(z, 0)->checkState() == stand;
                 }
                 pruefe(fest && t.wertungsrichterIds == vorher && erfassteWertungen(t.runden.front()) == wertungen,
-                       QStringLiteral("Zuteilung: nach der ersten Wertung gesperrt, Grund und Weg über „Wertungsrichter fällt aus …“ sichtbar"));
+                       QStringLiteral("Zuteilung: nach der ersten Wertung gesperrt, Grund und Weg über „Wertungsrichter: Ausfall / Tausch …“ sichtbar"));
                 if (!bildPfad.isEmpty())
                     foto(f, QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-%1-zuteilung-gesperrt.png").arg(paare)));
             }
