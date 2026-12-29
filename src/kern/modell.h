@@ -679,7 +679,7 @@ struct Gerichtswechsel {
         bool operator==(const Gruppen &) const = default;
     };
     std::vector<Gruppen> gruppen;
-    std::string entschiedenVon; // Ersatz nach Turnierbeginn: Chairperson, die ihn eingesetzt hat; sonst leer
+    std::string entschiedenVon; // Ersatz nach Turnierbeginn: Chairperson oder ohne sie, wer entschieden hat; sonst leer
     // In der damals laufenden Runde gestrichene Wertungen, für die Rücknahme (runde -1: nichts gestrichen).
     struct Gestrichen {
         int runde = -1;

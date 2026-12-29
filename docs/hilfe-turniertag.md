@@ -8,6 +8,10 @@ Diese Anleitung folgt den Reitern im Turnierfenster von links nach rechts. Wer d
 
 Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer steht ihm zur Seite und unterschreibt die Unterlagen mit. Sitzen Sie nur am Rechner, fragen Sie den Turnierleiter, wenn das Programm eine Entscheidung verlangt.
 
+## Vor dem Turniertag alles prüfen
+
+„Turnier → Veranstaltung prüfen …“ geht alle Turniere durch, die noch nicht begonnen haben, und nennt, was nicht zusammenpasst: Solo- und Paarturnier verwechselt, Startnummer doppelt, Wertungsrichter fehlt oder ist gleichzeitig woanders eingeteilt. Ein Klick auf die Zeile öffnet die Stelle. Fehler sollten Sie beheben, Hinweise ansehen, sie können richtig sein. Das Programm ändert dabei nichts. Unten steht, was geprüft wurde und was nicht; Einzelheiten in `docs/veranstaltung-pruefen.md`.
+
 ## Turnierfenster öffnen und Schritte verstehen
 
 Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.
@@ -134,7 +138,13 @@ Bei Formationen mit höchstens fünf Teams, bei der Deutschen Meisterschaft mit 
 
 ## Paar oder Wertungsrichter fällt aus
 
-Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“ und ab der zweiten Runde „Paar nachrücken lassen …“, während der Wertung „Ausfall / Disqualifikation …“. „Wertungsrichter fällt aus …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
+Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“ und ab der zweiten Runde „Paar nachrücken lassen …“, während der Wertung „Ausfall / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
+
+Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
+
+Bei WDSF-Turnieren soll die Zahl der Wertungsrichter bis zum Ende gleich bleiben, denn die Datenbank der WDSF nimmt nach Erfahrung aus der Praxis keine wechselnde Zahl an. Von der WDSF bestätigt ist das nicht. Der Dialog schlägt deshalb zuerst einen Ersatz vor. Werten Sie ohne Ersatz weiter, bleibt der Ausgefallene ohne Wertung gemeldet. Kommt später doch jemand, wählen Sie im selben Dialog die Zeile „(ausgefallen, noch ohne Ersatz)“ und setzen den Ersatz ein.
+
+War der Wechsel ein Irrtum, nehmen Sie ihn über „Ausfall / Tausch eines Wertungsrichters zurücknehmen …“ zurück, solange die neue Besetzung noch nichts gewertet hat.
 
 Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
 

@@ -508,7 +508,8 @@ void belegeAjsVor(Turnier &t, int ri, const Regelwerk &regeln)
         stelleRundeAufAjsUm(t, ri, regeln);
 }
 
-static void holeAusgefalleneFuerAjs(Turnier &t, Runde &r, const AjsRegeln &g)
+// `alle`: jeden, der schon gewertet hatte, auch wenn die Zahl ohne ihn passt (WDSF: Die Zahl bleibt gleich).
+static void holeAusgefalleneFuerAjs(Turnier &t, Runde &r, const AjsRegeln &g, int ri, bool alle)
 {
     if (g.wertungsrichter.empty())
         return;
@@ -521,21 +522,37 @@ static void holeAusgefalleneFuerAjs(Turnier &t, Runde &r, const AjsRegeln &g)
     if (!r.wertungsrichterIds.empty())
         return;
     std::vector<int> voll = t.wertungsrichterIds, dazu;
+    const std::vector<int> offen = ausgefalleneOhneErsatz(t);
     auto &l = t.ablauf.gerichtswechsel;
+    const auto hole = [&](const Gerichtswechsel &w) {
+        voll = wiederEingefuegt(voll, w.vorher, w.altId);
+        dazu.push_back(w.altId);
+    };
+    if (alle) {
+        for (auto w = l.rbegin(); w != l.rend(); ++w) {
+            bool gewertet = w->gestrichen.runde >= 0;
+            for (int i = 0; i < ri && !gewertet; ++i)
+                gewertet = enthaeltZahl(effektiveWertungsrichter(t, t.runden[static_cast<std::size_t>(i)]), w->altId);
+            if (gewertet && enthaeltZahl(offen, w->altId) && !enthaeltZahl(voll, w->altId))
+                hole(*w);
+        }
+        if (!enthaeltZahl(g.wertungsrichter, static_cast<int>(voll.size()))) { // auch so keine Besetzung: nur so viele wie nötig
+            voll = t.wertungsrichterIds;
+            dazu.clear();
+        }
+    }
     for (auto w = l.rbegin(); w != l.rend() && !enthaeltZahl(g.wertungsrichter, static_cast<int>(voll.size())); ++w) {
-        if (w->neuId != 0 || enthaeltZahl(voll, w->altId))
+        if (w->neuId != 0 || enthaeltZahl(voll, w->altId) || !enthaeltZahl(offen, w->altId)) // für ihn ist inzwischen jemand eingerückt
             continue;
-        const auto stelle = std::find(w->vorher.begin(), w->vorher.end(), w->altId) - w->vorher.begin();
-        voll.insert(voll.begin() + std::min<std::ptrdiff_t>(stelle, static_cast<std::ptrdiff_t>(voll.size())), w->altId);
-        dazu.push_back(w->altId);
+        hole(*w);
     }
     if (dazu.empty() || !enthaeltZahl(g.wertungsrichter, static_cast<int>(voll.size())))
         return;
-    const bool letzter = l.back().neuId == 0 && l.back().nachher == t.wertungsrichterIds && dazu.size() == 1;
+    const bool ruecknehmbar = l.back().nachher == t.wertungsrichterIds;
     setzeWertungsrichter(t, voll); // gewertete Runden behalten ihr Wertungsgericht
-    if (letzter)
-        l.back().nachher = voll; // bleibt so zurücknehmbar
     t.ablauf.ajsAusgefallen.insert(t.ablauf.ajsAusgefallen.end(), dazu.begin(), dazu.end());
+    if (ruecknehmbar)
+        stimmeGerichtswechselAb(t);
 }
 
 bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::string *fehler)
@@ -567,7 +584,7 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
     r.ajs.toleranz = ajsToleranzvorgabe(g, t.turnierform, ajsRundentypImTurnier(g, t, ri)).hundertstel;
     // Fiel vorher jemand ohne Ersatz aus und passt die Zahl deshalb nicht (11 statt 12): Er bleibt in seiner Gruppe und gilt als
     // ausgefallen (Entscheidung AJS-A5), wie bei einem Ausfall mitten in der absoluten Wertung.
-    holeAusgefalleneFuerAjs(t, r, g);
+    holeAusgefalleneFuerAjs(t, r, g, ri, regeln.verband == "WDSF");
     r.ajs.gruppen = schlageAjsGruppenVor(effektiveWertungsrichter(t, r), static_cast<int>(g.gruppen.size()));
     for (int id : t.ablauf.ajsAusgefallen)
         if (ajsGruppeVon(r.ajs, id) >= 0)

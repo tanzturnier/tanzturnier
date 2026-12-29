@@ -53,6 +53,8 @@ namespace tz {
 
 class UebersichtSeite;
 class PersonalplanSeite;
+class Pruefungsfenster;
+struct Veranstaltungsbefund;
 class ZeitplanSeite;
 class NativRahmen;
 class NetzAnbindung;
@@ -62,6 +64,7 @@ class DiagnoseAnbindung;
 class Netzbetrieb;
 class LiveExport;
 class TvLiveExport;
+class FeedAusgabe;
 class OnlineSender;
 struct GesicherteEingabe;
 
@@ -153,6 +156,8 @@ public:
     UebersichtSeite *uebersichtSeite() const { return m_uebersicht; }
     ZeitplanSeite *zeitplanSeite() const { return m_zeitplan; }
     PersonalplanSeite *personalplanSeite() const { return m_personalplan; }
+    Pruefungsfenster *zeigePruefung();                  // „Veranstaltung prüfen“ (nicht modal)
+    void zeigeBefund(const Veranstaltungsbefund &b);    // Sprung zur betroffenen Stelle
     FlaechenSeite *flaechenSeite() const { return m_flaechen; }
     PanelSeite *panelSeite() const { return m_panels; }
     QLineEdit *turnierFilter() const { return m_filter; }
@@ -393,6 +398,7 @@ private:
     QList<QPair<QWidget *, QString>> m_zusatz;
     QLabel *m_adresse = nullptr;
     QPointer<DruckDialog> m_druckDialog;
+    QPointer<Pruefungsfenster> m_pruefung;
     void baueCheckin(QWidget *eltern);
     QString checkinTagHeute() const;
     void zeigeStartlisteNeu();
@@ -403,6 +409,7 @@ private:
     void zeigeWebStand();
     LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
     TvLiveExport *m_tvExport = nullptr; // Dateien für die Fernsehgrafik, ebenso
+    FeedAusgabe *m_feed = nullptr, *m_feedRegie = nullptr; // Ergebnisdaten, öffentlich und vorab für die Regie
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;

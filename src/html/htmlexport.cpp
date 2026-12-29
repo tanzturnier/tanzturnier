@@ -1215,7 +1215,7 @@ QString Exporter::offizielle(const Turnier &t) const
     for (int id : ehemaligeWertungsrichter(t))
         if (const Wertungsrichter *w = findeWertungsrichter(v_, id))
             wr += QStringLiteral("<tr><th scope=\"row\">%1</th>%2%3</tr>\n")
-                      .arg(h(w->kennung), td(T("%1 (ausgefallen)", "%1 (withdrawn)").arg(h(w->name))),
+                      .arg(h(w->kennung), td((wertungsrichterErsetzt(t, id) ? T("%1 (ersetzt)", "%1 (replaced)") : T("%1 (ausgefallen)", "%1 (withdrawn)")).arg(h(w->name))),
                            o_.vereine ? td(h(w->verein.name)) : QString());
     if (!wr.isEmpty())
         s += tabelle(T("Wertungsrichter", "Adjudicators"),

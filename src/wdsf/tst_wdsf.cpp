@@ -2697,6 +2697,94 @@ private slots:
             QCOMPARE(neu.paare[i].platz, alt.paare[i].platz);
         }
         QCOMPARE(b.plaetzeGleich, 6);
+
+        // Einer fällt ohne Ersatz aus: Er bleibt gemeldet, mit 0 („nicht gewertet“) statt gar nicht.
+        const int aus = t.wertungsrichterIds[1];
+        setzeAjsAusgefallen(t.runden[0].ajs, aus, true);
+        const WdsfUploadplan mit = planeWdsfUpload(v, t);
+        QVERIFY2(mit.moeglich() && mit.hinweise.join(u' ').contains(QStringLiteral("ohne Ersatz ausgefallen")), qPrintable(mit.hinweise.join('\n')));
+        const WdsfRunde &x = zu(mit, 205)->runden->first();
+        QCOMPARE(x.taenze[0].wertungen.size(), 10);
+        QCOMPARE(x.taenze[0].wertungen[1].komponenten, (QMap<QString, double>{{"mm", 0.0}, {"cp", 0.0}}));
+        QCOMPARE(x.taenze[1].wertungen[1].komponenten, (QMap<QString, double>{{"mm", 0.0}}));
+        QCOMPARE(x.taenze[1].wertungen[0].komponenten, (QMap<QString, double>{{"tq", 7.0}}));
+        QVERIFY(ladeHoch(a.client, mit).ganz());
+        const Veranstaltung z2 = liesZurueck(a, d.wettbewerb, &b);
+        const Turnier &u2 = z2.turniere[0];
+        QCOMPARE(u2.runden[0].ajs.ausgefallen.size(), size_t(1));
+        const AjsAuswertung alt2 = werteAjsRunde(t, t.runden[0]), neu2 = werteAjsRunde(u2, u2.runden[0]);
+        QVERIFY(alt2.auswertbar && neu2.auswertbar);
+        for (size_t i = 0; i < alt2.paare.size(); ++i)
+            QCOMPARE(neu2.paare[i].gesamt, alt2.paare[i].gesamt);
+    }
+
+    // Kreuz- und Platzwertung: Der Ausgefallene bleibt gemeldet; gesendet wird nur, was es von ihm geben kann.
+    void hochladenMitAusgefallenem()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 5);
+        Aufbau a;
+        legeAb(a.api, d);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 3 ? 5 : 1; });
+        kreuzrunde(d, QStringLiteral("R"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 5 : 1; });
+        for (int i = 0; i < 3; ++i)
+            for (WdsfTanz &tanz : d.teilnehmer[i].runden[1].taenze)
+                for (WdsfWertung &w : tanz.wertungen)
+                    w.gesetzt = true;
+        endrunde(d, {0, 1, 2, 3, 4, 5});
+        Veranstaltung v = ausDaten(d);
+        Turnier &t = v.turniere[0];
+        QCOMPARE(t.runden.size(), size_t(3));
+        QVERIFY(planeWdsfUpload(v, t).hinweise.isEmpty());
+        // Nach Runde 1 fällt der Letzte aus: Redance und Endrunde werten die übrigen.
+        const std::vector<int> voll = t.wertungsrichterIds;
+        const int aus = voll.back();
+        const std::vector<int> rest(voll.begin(), voll.end() - 1);
+        for (size_t i = 0; i < 3; ++i) {
+            t.runden[i].wertungsrichterIds = i ? rest : voll;
+            if (i)
+                for (auto &tanz : t.runden[i].wertungen)
+                    for (auto &zeile : tanz)
+                        zeile.pop_back();
+        }
+        t.wertungsrichterIds = rest;
+        Gerichtswechsel w;
+        w.altId = aus;
+        w.abRunde = 1;
+        w.vorher = voll;
+        w.nachher = rest;
+        t.ablauf.gerichtswechsel.push_back(w);
+        const WdsfUploadplan plan = planeWdsfUpload(v, t);
+        QVERIFY2(plan.moeglich(), qPrintable(plan.hindernisse.join('\n')));
+        QCOMPARE(plan.hinweise.filter(QStringLiteral("ohne Ersatz ausgefallen")).size(), 1);
+        const auto &runden = *zu(plan, 200)->runden;
+        QCOMPARE(runden[0].taenze[0].wertungen.size(), 5);
+        QCOMPARE(runden[1].taenze[0].wertungen.size(), 5); // gesetzt: ein Eintrag von jedem, auch von ihm
+        QCOMPARE(runden[1].taenze[0].wertungen[4].wertungsrichter, 104);
+        QVERIFY(runden[1].taenze[0].wertungen[4].gesetzt);
+        QCOMPARE(runden[2].taenze[0].wertungen.size(), 4); // Endrunde: kein Platz von ihm
+        // Bei der WDSF bleibt er als Offizieller stehen.
+        WdsfWettbewerb wb;
+        wb.id = d.wettbewerb.id;
+        const WdsfOffiziellenplan o = planeWdsfOffizielle(v, t, wb, d.offizielle, QDate(2027, 3, 1));
+        QVERIFY(std::ranges::any_of(o.kennungen, [&](const WdsfOffizielleneintrag &e) { return e.wertungsrichterId == aus; }));
+        a.client.setzeSchreibenErlaubt(true);
+        QVERIFY(ladeHoch(a.client, plan).ganz());
+        // Mitten in Runde 1 ausgefallen und gestrichen: Er steht in keinem Gericht mehr, bleibt aber gemeldet.
+        t.runden[0].wertungsrichterIds = rest;
+        for (auto &tanz : t.runden[0].wertungen)
+            for (auto &zeile : tanz)
+                zeile.pop_back();
+        t.ablauf.gerichtswechsel.back().gestrichen.runde = 0;
+        const WdsfUploadplan gestrichen = planeWdsfUpload(v, t);
+        QVERIFY2(gestrichen.moeglich(), qPrintable(gestrichen.hindernisse.join('\n')));
+        QCOMPARE(gestrichen.hinweise.filter(QStringLiteral("ohne Ersatz ausgefallen")).size(), 1);
+        QCOMPARE(zu(gestrichen, 200)->runden->at(1).taenze[0].wertungen.size(), 5);
+        const WdsfOffiziellenplan o2 = planeWdsfOffizielle(v, t, wb, d.offizielle, QDate(2027, 3, 1));
+        QVERIFY(std::ranges::any_of(o2.kennungen, [&](const WdsfOffizielleneintrag &e) { return e.wertungsrichterId == aus; }));
+        // Ohne Kennung ginge für ihn eine 0 als Offizieller hinaus: gesperrt.
+        std::erase_if(t.wdsfZuordnung.offizielle, [&](const WdsfOffizielleneintrag &e) { return e.wertungsrichterId == aus; });
+        QVERIFY(!planeWdsfUpload(v, t).moeglich());
     }
 
     void hochladenFormation()

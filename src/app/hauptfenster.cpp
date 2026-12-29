@@ -36,6 +36,7 @@
 #include "displaysdialog.h"
 #include "liveexport.h"
 #include "tvliveexport.h"
+#include "feeddialog.h"
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
@@ -101,6 +102,7 @@
 #include <QKeyEvent>
 #include "uebersicht.h"
 #include "personalplanseite.h"
+#include "pruefungsfenster.h"
 #include "zeitplanseite.h"
 
 #include <QScopeGuard>
@@ -748,6 +750,20 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (!m_wirdGeladen)
             m_tvExport->aenderung();
     });
+    // Ergebnisdaten für Grafik und Medien (src/feed): je Zugang ein eigener Ordner.
+    m_feed = new FeedAusgabe(m_veranstaltung, FeedZugang::Oeffentlich, this);
+    m_feedRegie = new FeedAusgabe(m_veranstaltung, FeedZugang::Regie, this);
+    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
+        connect(f, &FeedAusgabe::meldung, this,
+                [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
+        connect(this, &Hauptfenster::standGeaendert, f, [this, f] {
+            if (m_nurAnsicht)
+                return;
+            f->setzeDatei(m_pfad);
+            if (!m_wirdGeladen)
+                f->aenderung();
+        });
+    }
     connect(m_liveExport, &LiveExport::zustandGeaendert, this, &Hauptfenster::zeigeWebStand);
     // Zeitplan ans Online-Tool, nur vom Hauptrechner (docs/online-tool.md).
     m_online = new OnlineSender(m_veranstaltung, this);
@@ -757,6 +773,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.rundeAbgeschlossen = [this](int turnierId) {
         m_liveExport->ausloesen(turnierId);
         m_tvExport->ausloesen();
+        m_feed->ausloesen();
+        m_feedRegie->ausloesen();
     };
     m_kontext.errechneteKombination = [this] {
         if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
@@ -972,6 +990,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         m_turnierSeite->zeigeWertungsrichter();
     });
     connect(m_uebersicht, &UebersichtSeite::checkinGewuenscht, this, [this](const QString &tag) { oeffneCheckin(-1, tag); });
+    connect(m_uebersicht, &UebersichtSeite::pruefungGewuenscht, this, &Hauptfenster::zeigePruefung);
     connect(m_uebersicht, &UebersichtSeite::startgeldGewuenscht, this, [this] {
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
@@ -1265,6 +1284,14 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     });
     connect(datei, &QMenu::aboutToShow, tvAus, [this, tvAus] { tvAus->setVisible(!tvExportOrdner(m_veranstaltung).isEmpty()); });
     tvAus->setVisible(false);
+    m_arbeitsAktionen << datei->addAction(tr("E&rgebnisdaten für Grafik und Medien …"), this, [this] {
+        if (m_veranstaltung.kennung.empty()) {
+            statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
+            return;
+        }
+        FeedDialog dlg(m_veranstaltung, m_pfad, *m_feed, *m_feedRegie, this);
+        dlg.exec();
+    });
     datei->addSeparator();
     baueSprachmenue(datei, this, [this] {
         if (!zeigtAuswahl())
@@ -1280,6 +1307,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("&Neues Turnier"), QKeySequence(Qt::CTRL | Qt::Key_T), this,
                        &Hauptfenster::neuesTurnier);
     turnier->addAction(tr("Alle &Turniere …"), this, [this] { zeigeSeite(Seitenart::Turniere); });
+    QAction *pruefungAktion = turnier->addAction(tr("Veranstaltung &prüfen …"), this, [this] { zeigePruefung(); });
     QMenu *oeffnenUnter = turnier->addMenu(tr("Turnier &öffnen"));
     connect(oeffnenUnter, &QMenu::aboutToShow, this, [this, oeffnenUnter] { fuelleOeffnenMenue(oeffnenUnter); });
     QAction *checkinAktion = turnier->addAction(tr("&Check-in …"), this, &Hauptfenster::oeffneCheckinHeute);
@@ -1328,12 +1356,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
     for (QAction *a : turnier->actions())
-        // Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
+        // Prüfung: liest nur. Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
         // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && a != ligaAktion && !a->isSeparator())
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != pruefungAktion && a != zugangAktion && a != ligaAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
-    m_offenAktionen << checkinAktion << startgeldAktion;
+    m_offenAktionen << checkinAktion << startgeldAktion << pruefungAktion;
     m_designerAktionen << kombinationAktion << terminalAktion; // ebenso, und nur am Hauptrechner
 
     // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
@@ -2237,6 +2265,8 @@ bool Hauptfenster::starteServer()
 
 void Hauptfenster::baueNavigation(Seitenart art, int turnier, bool nutzer)
 {
+    if (m_pruefung)
+        m_pruefung->nachziehen();
     zeigeWdsfKnopf();
     zeigeLizenzhinweis();
     if (fuelleNavigation(art, turnier)->isHidden() && nutzer) {
@@ -2280,6 +2310,8 @@ void Hauptfenster::zeigeWieder(Seitenwahl w)
 // bleibt unberührt.
 void Hauptfenster::zieheLeisteNach()
 {
+    if (m_pruefung)
+        m_pruefung->nachziehen();
     gruppiereNeu();
     m_uebersicht->nachziehen();
     if (m_stapel->currentWidget() == m_zeitplan)
@@ -2855,6 +2887,8 @@ bool Hauptfenster::verlasseVeranstaltung()
         m_liveExport->aktualisiere();
     }
     m_tvExport->schliesseAb();
+    m_feed->schliesseAb();
+    m_feedRegie->schliesseAb();
     seitenBereichAbgeben();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
@@ -2899,6 +2933,8 @@ bool Hauptfenster::zeigeAuswahl()
     veranstaltungsordner(); // Ordner beim ersten Mal aus den Einstellungen
     // Hier ist sicher nichts geöffnet: Dateien aus früheren Fassungen bekommen ihren Ordner.
     m_auswahl->markiere(m_auswahl->raeumeEin(vorher));
+    if (m_pruefung)
+        m_pruefung->close();
     m_zentral->setCurrentWidget(m_auswahl);
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(false);
@@ -3170,6 +3206,68 @@ void Hauptfenster::esvStartlisteAktualisieren()
     statusBar()->showMessage(tr("Startliste der ESV übernommen, Meldestand %1. ").arg(esvMeldestandText(m_veranstaltung.esv.status)) + esvAbgleichText(b), 15000);
 }
 
+Pruefungsfenster *Hauptfenster::zeigePruefung()
+{
+    if (zeigtAuswahl())
+        return nullptr;
+    if (!m_pruefung) {
+        m_pruefung = new Pruefungsfenster(m_veranstaltung, this);
+        connect(m_pruefung, &Pruefungsfenster::sprung, this, &Hauptfenster::zeigeBefund);
+    }
+    m_pruefung->pruefe();
+    m_pruefung->show();
+    m_pruefung->raise();
+    m_pruefung->activateWindow();
+    return m_pruefung;
+}
+
+void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b)
+{
+    const auto &ts = m_veranstaltung.turniere;
+    const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
+    const int i = t == ts.end() ? -1 : static_cast<int>(t - ts.begin());
+    if (b.turnierId != 0 && i < 0)
+        return; // inzwischen gelöscht
+    switch (b.stelle) {
+    case Pruefstelle::Veranstaltung: zeigeSeite(Seitenart::Veranstaltung); break;
+    case Pruefstelle::Turnierdaten:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeTurnierdaten();
+        break;
+    case Pruefstelle::Wertungsrichter:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeWertungsrichter();
+        break;
+    case Pruefstelle::Turnierleitung:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeTurnierleitung();
+        break;
+    case Pruefstelle::Startgeld:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeStartgeld();
+        break;
+    case Pruefstelle::Startliste: zeigeSeite(Seitenart::Startliste, i); return; // eigenes Fenster
+    case Pruefstelle::Turnierfenster:
+        if (TurnierFenster *f = oeffneTurnierfenster(i))
+            f->waehleReiter(0);
+        return;
+    case Pruefstelle::Starter:
+        zeigeSeite(Seitenart::Starter);
+        m_starter->waehleStarter(b.id);
+        break;
+    case Pruefstelle::Zeitplan:
+        zeigeSeite(Seitenart::Zeitplan);
+        if (b.id)
+            m_zeitplan->zeigePosition(b.id);
+        break;
+    case Pruefstelle::Personalplanung: zeigeSeite(Seitenart::Personalplan); break;
+    }
+    if (isMinimized())
+        showNormal();
+    raise();
+    activateWindow();
+}
+
 void Hauptfenster::zeigeLigatabelle()
 {
     if (auto *offen = findChild<LigaFenster *>()) {
@@ -3227,6 +3325,12 @@ bool Hauptfenster::speichernUnter()
         pfad = ordner::freierPfadFuer(ziel.absolutePath(), ziel.completeBaseName());
         QDir().mkpath(QFileInfo(pfad).absolutePath()); // scheitert es, meldet das Speichern den Fehler
     }
+    // Anstehendes gehört noch der bisherigen Veranstaltung; die Kopie schreibt nicht mehr in deren Ordner.
+    bool warFeed = false;
+    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
+        f->schliesseAb();
+        warFeed |= ladeFeedEinstellung(m_veranstaltung, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie).an;
+    }
     m_pfad = pfad;
     // Mehrplatz: „Speichern unter“ ist eine neue Veranstaltung mit neuer Kennung
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
@@ -3237,10 +3341,14 @@ bool Hauptfenster::speichernUnter()
     const bool warLive = uebernimmExportEinstellungen(alteKennung, m_veranstaltung.kennung);
     const bool ok = speichern();
     zeigeWebStand();
-    if (ok && warLive)
-        statusBar()->showMessage(tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
-                                    "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten."),
-                                 15000);
+    QStringList hinweise;
+    if (warLive)
+        hinweise << tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
+                       "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.");
+    if (warFeed)
+        hinweise << tr("Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.");
+    if (ok && !hinweise.isEmpty())
+        statusBar()->showMessage(hinweise.join(u' '), 15000);
     return ok;
 }
 

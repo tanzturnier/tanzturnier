@@ -18,6 +18,7 @@ namespace tz {
 namespace {
 
 using Art = Eignungsbefund::Art;
+using Grund = Eignungsbefund::Grund;
 using Stufe = Eignungsstufe;
 using Bereich = Lizenzbedarf::Bereich;
 
@@ -79,18 +80,6 @@ std::string folgetag(const std::string &tag)
 
 int jahr(const std::string &datum) { return datum.size() >= 4 ? std::atoi(datum.substr(0, 4).c_str()) : 0; }
 std::string uhr(const std::string &iso) { return iso.size() >= 16 ? iso.substr(11, 5) : iso; }
-
-std::string turniername(const Turnier &t)
-{
-    if (!t.titel.empty())
-        return t.titel;
-    std::string s;
-    const std::string art = artzusatz(t);
-    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
-        if (!x->empty())
-            s += (s.empty() ? "" : " ") + *x;
-    return s;
-}
 
 // Dieselbe Person kann als Wertungsrichter und als Funktionär geführt sein.
 std::string namensschluessel(const std::string &name)
@@ -186,6 +175,18 @@ Lizenzbedarf lizenzbedarf(const Veranstaltung &v, const Turnier &t)
              : b.stufe == 3 ? satz("WR-S %1", s)
                             : satz("je nach Startklasse (keine bekannte Klasse eingetragen)");
     return b;
+}
+
+std::string titelOderArt(const Turnier &t)
+{
+    if (!t.titel.empty())
+        return t.titel;
+    std::string s;
+    const std::string art = artzusatz(t);
+    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
+        if (!x->empty())
+            s += (s.empty() ? "" : " ") + *x;
+    return s;
 }
 
 int besetzungssoll(const Veranstaltung &v, const Turnier &t)
@@ -421,16 +422,24 @@ Personalplan::Personalplan(const Veranstaltung &v, Lizenzquellen quellen, const 
     for (Einsatzzeit &e : einsatzzeiten(v, jetzt))
         m_zeiten.emplace(e.turnierId, std::move(e));
     for (const Turnier &t : v.turniere) {
-        if (t.ablauf.zustand != Ablaufzustand::Ausgefallen)
-            for (const Planrolle r : kRollen)
-                for (int id : eingeteilte(t, r))
-                    for (const std::string &s : eintrag(r, id).schluessel)
-                        m_belegungen[s].push_back({t.id, r});
+        if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
+            continue;
+        for (const Planrolle r : kRollen)
+            for (int id : eingeteilte(t, r))
+                for (const std::string &s : eintrag(r, id).schluessel)
+                    m_belegungen[s].push_back({t.id, r});
+        const auto aktiv = [&](const Person &p) {
+            for (const std::string &x : schluessel(p.vorname + " " + p.nachname, p.dtvId))
+                m_aktive[t.datum.substr(0, 10)].insert(x);
+        };
         for (const Meldung &m : t.meldungen)
-            if (const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr)
-                for (const Person *p : {&s->partner, &s->partnerin})
-                    for (const std::string &x : schluessel(p->vorname + " " + p->nachname, p->dtvId))
-                        m_aktive[t.datum.substr(0, 10)].insert(x);
+            if (const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr) {
+                aktiv(s->partner);
+                aktiv(s->partnerin);
+                for (const Aktiver &a : s->aufstellung) // Team: wer zur Startaufstellung gehört
+                    if (a.startet)
+                        aktiv(a.person);
+            }
     }
 }
 
@@ -442,7 +451,7 @@ const Einsatzzeit *Personalplan::zeit(int turnierId) const
 
 void Personalplan::pruefeLizenz(Eignung &e, const Turnier &t, Planrolle r, const Eintrag &p) const
 {
-    const auto dazu = [&](Stufe s, std::string text) { e.befunde.push_back({Art::Lizenz, s, std::move(text)}); };
+    const auto dazu = [&](Stufe s, std::string text) { e.befunde.push_back({Art::Lizenz, s, std::move(text), Grund::Keiner, 0}); };
     const bool wdsf = verbandDesTurniers(t) == Verband::WDSF;
     if (r == Planrolle::Protokoll || (r == Planrolle::Musik && !wdsf))
         return; // keine Lizenz vorgeschrieben
@@ -493,7 +502,7 @@ void Personalplan::pruefeLizenz(Eignung &e, const Turnier &t, Planrolle r, const
 
 void Personalplan::pruefeZeit(Eignung &e, const Turnier &t, Planrolle r, const Eintrag &p) const
 {
-    const auto dazu = [&](Stufe s, std::string text) { e.befunde.push_back({Art::Zeit, s, std::move(text)}); };
+    const auto dazu = [&](Stufe s, std::string text) { e.befunde.push_back({Art::Zeit, s, std::move(text), Grund::Keiner, 0}); };
     static const std::vector<Einsatzzeit::Block> keine;
     const Einsatzzeit *z = zeit(t.id);
     const auto &bloecke = z ? z->bloecke(r) : keine;
@@ -567,8 +576,10 @@ void Personalplan::pruefeZeit(Eignung &e, const Turnier &t, Planrolle r, const E
             continue;
         const bool sicher = !z->geschaetzt && !anderes->geschaetzt;
         dazu(sicher ? Stufe::Nein : Stufe::Klaeren,
-             sicher ? satz("Gleichzeitig bei „%1“ eingeteilt (%2–%3)", turniername(*x), uhr(treffer->von), uhr(treffer->bis))
-                    : satz("Vermutlich gleichzeitig bei „%1“ eingeteilt (%2–%3, geschätzt ohne Zeitplan)", turniername(*x), uhr(treffer->von), uhr(treffer->bis)));
+             sicher ? satz("Gleichzeitig bei „%1“ eingeteilt (%2–%3)", titelOderArt(*x), uhr(treffer->von), uhr(treffer->bis))
+                    : satz("Vermutlich gleichzeitig bei „%1“ eingeteilt (%2–%3, geschätzt ohne Zeitplan)", titelOderArt(*x), uhr(treffer->von), uhr(treffer->bis)));
+        e.befunde.back().grund = Grund::Gleichzeitig;
+        e.befunde.back().andererTurnierId = id;
     }
     if (offen)
         dazu(Stufe::Klaeren, satz("Weitere Einsätze am selben Tag: Ohne Uhrzeiten ist nicht prüfbar, ob sie sich überschneiden"));
@@ -577,7 +588,7 @@ void Personalplan::pruefeZeit(Eignung &e, const Turnier &t, Planrolle r, const E
 
 void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const Eintrag &p, int statt) const
 {
-    const auto dazu = [&](Stufe s, std::string text) { e.befunde.push_back({Art::Regel, s, std::move(text)}); };
+    const auto dazu = [&](Stufe s, Grund grund, std::string text) { e.befunde.push_back({Art::Regel, s, std::move(text), grund, 0}); };
     // Zweite Aufgabe im selben Turnier (die eigene Rolle und die des Ersetzten zählen nicht).
     bool wertet = false, leitet = false;
     for (const std::string &s : p.schluessel)
@@ -586,16 +597,16 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
                 if (b.turnierId == t.id && b.rolle != r)
                     (b.rolle == Planrolle::Wertungsrichter ? wertet : leitet) = true;
     if (wertet || (leitet && p.richter))
-        dazu(Stufe::Nein, satz("Hat in diesem Turnier schon eine andere Aufgabe (Wertung und Leitung zugleich geht nicht)"));
+        dazu(Stufe::Nein, Grund::ZweiteAufgabe, satz("Hat in diesem Turnier schon eine andere Aufgabe (Wertung und Leitung zugleich geht nicht)"));
     else if (leitet)
-        dazu(Stufe::Klaeren, satz("Hat in diesem Turnier schon eine andere Aufgabe in der Turnierleitung"));
+        dazu(Stufe::Klaeren, Grund::ZweiteAufgabe, satz("Hat in diesem Turnier schon eine andere Aufgabe in der Turnierleitung"));
     if (!p.richter || verbandDesTurniers(t) == Verband::WDSF)
         return;
 
     if (const auto it = m_aktive.find(t.datum.substr(0, 10)); it != m_aktive.end())
         for (const std::string &s : p.schluessel)
             if (it->second.count(s)) {
-                dazu(Stufe::Nein, satz("Tanzt am selben Tag selbst (TSO D 11.10)"));
+                dazu(Stufe::Nein, Grund::TanztSelbst, satz("Tanzt am selben Tag selbst (TSO D 11.10)"));
                 break;
             }
     int gleicherVerein = 0, gleicherLtv = 0;
@@ -608,7 +619,7 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
             gleicherLtv += !p.verein.ltv.empty() && w->verein.ltv == p.verein.ltv;
         }
     if (vomDtvVergeben(t.turnierform) && gleicherLtv > 0)
-        dazu(Stufe::Nein, satz("Aus dem Landesverband %1 wertet schon jemand (TSO D 8.3.1)", p.verein.ltv));
+        dazu(Stufe::Nein, Grund::Landesverband, satz("Aus dem Landesverband %1 wertet schon jemand (TSO D 8.3.1)", p.verein.ltv));
     if (gleicherVerein == 0)
         return;
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn niemand aus ihm startet.
@@ -619,9 +630,9 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
     const bool andererDoppelt = std::any_of(jeVerein.begin(), jeVerein.end(), [&](const auto &x) { return x.first != p.verein.name && x.second > 1; });
     const int zahl = std::max(besetzungssoll(m_v, t), static_cast<int>(t.wertungsrichterIds.size()));
     if (gleicherVerein > 1 || startetVerein || andererDoppelt || zahl < 5)
-        dazu(Stufe::Nein, satz("Aus dem Verein %1 wertet schon jemand (TSO D 8.3.3)", p.verein.name));
+        dazu(Stufe::Nein, Grund::Verein, satz("Aus dem Verein %1 wertet schon jemand (TSO D 8.3.3)", p.verein.name));
     else
-        dazu(Stufe::Klaeren, satz("Zweiter Wertungsrichter aus %1: nur einmal erlaubt, wenn niemand aus dem Verein startet (TSO D 8.3.3)", p.verein.name));
+        dazu(Stufe::Klaeren, Grund::Verein, satz("Zweiter Wertungsrichter aus %1: nur einmal erlaubt, wenn niemand aus dem Verein startet (TSO D 8.3.3)", p.verein.name));
 }
 
 Eignung Personalplan::pruefe(const Turnier &t, Planrolle r, int personId, int statt) const

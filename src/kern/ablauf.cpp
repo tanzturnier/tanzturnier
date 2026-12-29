@@ -986,15 +986,52 @@ static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<i
     t.ablauf.gerichtswechsel.push_back(std::move(w));
 }
 
+// Der Ausfall von `id`, für den noch niemand eingerückt ist; sonst nullptr.
+static const Gerichtswechsel *letzterAusfall(const Turnier &t, int id)
+{
+    const std::vector<int> offen = ausgefalleneOhneErsatz(t);
+    if (std::find(offen.begin(), offen.end(), id) == offen.end())
+        return nullptr;
+    const auto &l = t.ablauf.gerichtswechsel;
+    const auto w = std::find_if(l.rbegin(), l.rend(), [id](const Gerichtswechsel &x) { return x.altId == id; });
+    return w == l.rend() ? nullptr : &*w;
+}
+
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::string &entschiedenVon)
 {
     const auto &ids = t.wertungsrichterIds;
-    const auto alt = std::find(ids.begin(), ids.end(), altId);
-    if (alt == ids.end() || neuId <= 0 || std::find(ids.begin(), ids.end(), neuId) != ids.end())
+    const auto drin = [](const std::vector<int> &l, int id) { return std::find(l.begin(), l.end(), id) != l.end(); };
+    const Gerichtswechsel *ausfall = letzterAusfall(t, altId);
+    if (neuId <= 0 || neuId == altId || drin(ids, neuId) || (!drin(ids, altId) && !ausfall))
         return false;
     std::vector<int> neu = ids;
-    neu[static_cast<std::size_t>(alt - ids.begin())] = neuId;
+    if (const auto alt = std::find(neu.begin(), neu.end(), altId); alt != neu.end()) {
+        *alt = neuId;
+    } else { // schon aus dem Gericht: an seiner früheren Stelle einrücken
+        neu = wiederEingefuegt(neu, ausfall->vorher, altId);
+        *std::find(neu.begin(), neu.end(), altId) = neuId;
+    }
+    const int ab = gerichtswechselAbRunde(t);
+    // WR-Gruppen des Ausgefallenen: vor seinem Ausfall gemerkt, sonst aus der letzten Runde mit ihm.
+    std::vector<std::vector<int>> gruppen;
+    if (ausfall && !drin(ids, altId)) {
+        for (const Gerichtswechsel::Gruppen &g : ausfall->gruppen)
+            if (!g.wr.empty())
+                gruppen = g.wr;
+        for (int i = std::min(ab, static_cast<int>(t.runden.size())) - 1; i >= 0 && gruppen.empty(); --i)
+            for (const Wrgruppe &g : t.runden[static_cast<std::size_t>(i)].wrGruppen)
+                gruppen.push_back(g.wertungsrichterIds);
+    }
     wechsleGericht(t, altId, neuId, neu, entschiedenVon);
+    std::erase(t.ablauf.ajsAusgefallen, altId);
+    for (auto i = static_cast<std::size_t>(ab); i < t.runden.size(); ++i) {
+        Runde &r = t.runden[i];
+        if (istAjsRunde(r))
+            setzeAjsAusgefallen(r.ajs, altId, false);
+        for (std::size_t k = 0; k < r.wrGruppen.size() && r.wrGruppen.size() == gruppen.size(); ++k)
+            if (drin(gruppen[k], altId) && !drin(r.wrGruppen[k].wertungsrichterIds, neuId))
+                r.wrGruppen[k].wertungsrichterIds.push_back(neuId);
+    }
     return true;
 }
 
@@ -1052,8 +1089,22 @@ bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::s
     if (!gerichtswechselRuecknahmeGesperrt(t).empty() || leer(begruendung)
         || (!t.ablauf.gerichtswechsel.back().entschiedenVon.empty() && leer(entschiedenVon)))
         return false;
-    const Gerichtswechsel w = t.ablauf.gerichtswechsel.back();
+    Gerichtswechsel w = t.ablauf.gerichtswechsel.back();
     t.ablauf.gerichtswechsel.pop_back();
+    // Für einen Ausgefallenen eingerückt: Er ist wieder ausgefallen, bei absoluter Wertung in seiner Gruppe, sonst nicht im
+    // Gericht. Es zählt die jetzige Runde, sie kann nach dem Einrücken umgestellt worden sein.
+    const int laufend = std::min(std::max(t.ablauf.runde, w.abRunde), static_cast<int>(t.runden.size()) - 1);
+    const bool wiederAusgefallen = w.neuId && letzterAusfall(t, w.altId);
+    const bool ajsAusfall = wiederAusgefallen && laufend >= 0 && istAjsRunde(t.runden[static_cast<std::size_t>(laufend)]);
+    const bool kette = !t.ablauf.gerichtswechsel.empty() && t.ablauf.gerichtswechsel.back().nachher == w.vorher;
+    if (wiederAusgefallen) {
+        w.vorher = w.nachher;
+        const auto stelle = std::find(w.vorher.begin(), w.vorher.end(), w.neuId);
+        if (stelle != w.vorher.end() && ajsAusfall)
+            *stelle = w.altId;
+        else if (stelle != w.vorher.end())
+            w.vorher.erase(stelle);
+    }
     setzeWertungsrichter(t, w.vorher);
     for (int i = w.abRunde; i < static_cast<int>(t.runden.size()); ++i) {
         Runde &r = t.runden[static_cast<std::size_t>(i)];
@@ -1074,6 +1125,14 @@ bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::s
         for (std::size_t i = static_cast<std::size_t>(std::max(0, w.abRunde)); i < t.runden.size(); ++i)
             if (istAjsRunde(t.runden[i]))
                 setzeAjsAusgefallen(t.runden[i].ajs, w.altId, false);
+    if (ajsAusfall) {
+        t.ablauf.ajsAusgefallen.push_back(w.altId);
+        for (std::size_t i = static_cast<std::size_t>(std::max(0, w.abRunde)); i < t.runden.size(); ++i)
+            if (istAjsRunde(t.runden[i]))
+                setzeAjsAusgefallen(t.runden[i].ajs, w.altId, true);
+    }
+    if (wiederAusgefallen && kette)
+        stimmeGerichtswechselAb(t); // sein Ausfall bleibt danach auch zurücknehmbar
     stelleGestrichenesWiederHer(t, w.gestrichen, w.altId);
     auto name = [&v](int id) {
         const Wertungsrichter *x = findeWertungsrichter(v, id);
@@ -1186,6 +1245,33 @@ std::string offeneAjsZettel(const Veranstaltung &v, const Turnier &t, const Rund
 
 } // namespace
 
+std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    std::vector<Starthindernis> l;
+    const auto blockiert = [&l](Startthema thema, std::string text) { l.push_back({thema, Hindernisart::Blockiert, std::move(text)}); };
+    if (const std::string m = regelwerkFehlt(v, t); !m.empty())
+        blockiert(Startthema::Turnierdaten, m);
+    // Regel-Engine Schritt 5: nur Abläufe, die startbar und ausführbar sind.
+    else if (const std::string sperre = ablaufsperre(t, regelnDesTurniers(v, t)); !sperre.empty())
+        blockiert(Startthema::Turnierdaten, sperre);
+    const bool zuWenige = t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter);
+    if (zuWenige)
+        blockiert(Startthema::Wertungsgericht, satz("Es braucht mindestens drei Wertungsrichter."));
+    if (t.taenze.empty())
+        blockiert(Startthema::Taenze, satz("Keine Tänze festgelegt."));
+    if (nummernErsteRunde(t, false).size() < 2)
+        blockiert(Startthema::Meldungen, satz("Weniger als zwei gemeldete Paare."));
+    if (const std::string m = kombinationshindernis(v, t); !m.empty()) // F I 6.2.6/6.2.7
+        blockiert(Startthema::Kombination, m);
+    if (!zuWenige && wertungsrichterzahlImTurnier(v, t, k).status == WrZahl::GenehmigungNoetig && !genehmigungWrZahlBestaetigt(t))
+        blockiert(Startthema::Genehmigung, satz("Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).",
+                                                tsoFundstelle(regelnDesTurniers(v, t), Fundstelle::GenehmigungWrZahl)));
+    // Eingabe auf dieser Seite, kein Fehler: zuletzt, damit echte Fehler vorgehen.
+    if (!t.rollen.turnierleiterId || !findeFunktionaer(v, t.rollen.turnierleiterId))
+        l.push_back({Startthema::Turnierleitung, Hindernisart::Wartet, satz("Kein Turnierleiter benannt.")});
+    return l;
+}
+
 Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
 {
     Hindernis h;
@@ -1213,27 +1299,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
     const Runde *r = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? &t.runden[static_cast<size_t>(ri)] : nullptr;
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Pruefung: {
-        const std::size_t gemeldet = nummernErsteRunde(t, false).size();
-        if (const std::string m = regelwerkFehlt(v, t); !m.empty())
-            return blockiert(m);
-        // Regel-Engine Schritt 5: nur Abläufe, die startbar und ausführbar sind.
-        if (const std::string m = ablaufsperre(t, regelnDesTurniers(v, t)); !m.empty())
-            return blockiert(m);
-        if (t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter))
-            return blockiert(satz("Es braucht mindestens drei Wertungsrichter."));
-        if (t.taenze.empty())
-            return blockiert(satz("Keine Tänze festgelegt."));
-        if (gemeldet < 2)
-            return blockiert(satz("Weniger als zwei gemeldete Paare."));
-        if (const std::string m = kombinationshindernis(v, t); !m.empty()) // F I 6.2.6/6.2.7
-            return blockiert(m);
-        if (wertungsrichterzahlImTurnier(v, t, k).status == WrZahl::GenehmigungNoetig
-            && !genehmigungWrZahlBestaetigt(t))
-            return blockiert(satz("Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).",
-                                  tsoFundstelle(regelnDesTurniers(v, t), Fundstelle::GenehmigungWrZahl)));
-        // Eingabe auf dieser Seite, kein Fehler: zuletzt, damit echte Fehler vorgehen.
-        if (!t.rollen.turnierleiterId || !findeFunktionaer(v, t.rollen.turnierleiterId))
-            return wartet(satz("Kein Turnierleiter benannt."));
+        if (const auto l = starthindernisse(v, t, k); !l.empty())
+            return l.front().art == Hindernisart::Wartet ? wartet(l.front().text) : blockiert(l.front().text);
         h.stand = satz("Wertungsrichter, Tänze und Turnierleiter sind festgelegt");
         return h;
     }
@@ -1543,6 +1610,72 @@ std::vector<std::string> stichrundenhinweise(const Turnier &t, const Regelwerk &
 
 } // namespace
 
+std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    std::vector<Starthinweis> h;
+    using Thema = Startthema;
+    const auto dazu = [&h](Thema thema, std::string text, Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Warnung) {
+        h.push_back({thema, schwere, std::move(text), false});
+    };
+    if (const std::string m = rundenfolgeNichtUmgesetzt(regelnDesTurniers(v, t), t, static_cast<int>(nummernErsteRunde(t, false).size()));
+        !m.empty())
+        dazu(Thema::Turnierdaten, m);
+    // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
+    // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
+    for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
+        h.push_back({Thema::Wertungsgericht, p.schwere, gerichtstext(p), p.abweichung});
+    if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())
+        dazu(Thema::Anwesenheit, w);
+    if (const std::string a = ajsWertungsrichterHinweis(regelnDesTurniers(v, t), t); !a.empty())
+        dazu(Thema::Wertungsgericht, a);
+    if (const Wettbewerbsart *w = k.wettbewerbsart) {
+        if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse, t.turnierart))
+            dazu(Thema::Turnierdaten, satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
+                             t.startgruppe));
+        else if (!t.startklasse.empty() && !w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse))
+            dazu(Thema::Turnierdaten, satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
+                             t.startklasse, t.startgruppe, t.turnierform));
+        // Zusammen durchzuführende Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
+        const auto zusammen = [&](const Zusammenlegung *z, const std::string &was) {
+            if (z)
+                dazu(Thema::Turnierdaten, satz("%1 wird zusammen durchgeführt als „%2“; getrennt nur mit Genehmigung des LTV auf Antrag (%3).", was,
+                                 z->name, regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + z->fundstelle));
+        };
+        zusammen(Wettbewerbsart::zusammenMit(w->gruppenZusammen, t.startgruppe, t.turnierform), t.startgruppe);
+        if (const Zusammenlegung *z = Wettbewerbsart::zusammenMit(w->klassenZusammen, t.startklasse, t.turnierform, t.startgruppe, w))
+            zusammen(z, satz("Klasse %1", t.startklasse));
+        const auto soll = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
+        if (!soll.empty() && !istBreitensportwettbewerb(t) && // dort legt die Ausschreibung die Tänze fest
+            !w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)) {
+            if (const int n = w->tanzanzahl(t.turnierart, t.startklasse, t.startgruppe))
+                dazu(Thema::Taenze, satz("Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).", t.startklasse, t.turnierart, n,
+                                 verbinde(soll, ", ")));
+            else
+                dazu(Thema::Taenze, satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
+        }
+    }
+    if (t.rollen.beisitzerIds.empty())
+        dazu(Thema::Turnierleitung, satz("Kein Beisitzer benannt."));
+    for (const std::string &x : sonderstartDoppelmeldungen(v, t))
+        dazu(Thema::Meldungen, x);
+    for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})
+        if (!n.empty())
+            dazu(Thema::Startnummern, n);
+    // Equality-Paare (TSO 2027 Anhang 8): Zulassung nur als Hinweis.
+    for (const std::string &x : zulassungshinweiseImTurnier(v, t))
+        dazu(Thema::Meldungen, x);
+    // Doppelstart (TSO F I 5.3): nur Auffälliges, als Hinweis.
+    for (const std::string &x : doppelstarthinweiseImTurnier(v, t))
+        dazu(Thema::Meldungen, x);
+    // Kombiniertes Turnier (TSO F I 6.1/6.2): Zulässigkeit, Genehmigung.
+    for (const std::string &x : kombinationshinweise(v, t))
+        dazu(Thema::Kombination, x);
+    // Sternchenpaare (F I 4.2.4, 4.4.4, 6.5.4.7): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe.
+    for (const std::string &x : sternchenHinweise(t, regelnDesTurniers(v, t)))
+        dazu(Thema::Meldungen, x);
+    return h;
+}
+
 std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
                                          const std::string &jetzt)
 {
@@ -1551,70 +1684,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
     const Runde *r = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? &t.runden[static_cast<size_t>(ri)] : nullptr;
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Pruefung: {
-        if (const std::string m = rundenfolgeNichtUmgesetzt(regelnDesTurniers(v, t), t,
-                                                            static_cast<int>(nummernErsteRunde(t, false).size()));
-            !m.empty())
-            h.push_back(m);
-        {
-            const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k);
-            for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
-                h.push_back(gerichtstext(p));
-            if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())
-                h.push_back(w);
-            if (const std::string a = ajsWertungsrichterHinweis(regelnDesTurniers(v, t), t); !a.empty())
-                h.push_back(a);
-            // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
-            // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
-            (void)z;
-        }
-        if (const Wettbewerbsart *w = k.wettbewerbsart) {
-            if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse, t.turnierart))
-                h.push_back(satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
-                                 t.startgruppe));
-            else if (!t.startklasse.empty() && !w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse))
-                h.push_back(satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
-                                 t.startklasse, t.startgruppe, t.turnierform));
-            // Zusammen durchzuführende Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
-            const auto zusammen = [&](const Zusammenlegung *z, const std::string &was) {
-                if (z)
-                    h.push_back(satz("%1 wird zusammen durchgeführt als „%2“; getrennt nur mit Genehmigung des LTV auf Antrag (%3).", was,
-                                     z->name, regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + z->fundstelle));
-            };
-            zusammen(Wettbewerbsart::zusammenMit(w->gruppenZusammen, t.startgruppe, t.turnierform), t.startgruppe);
-            if (const Zusammenlegung *z = Wettbewerbsart::zusammenMit(w->klassenZusammen, t.startklasse, t.turnierform, t.startgruppe, w))
-                zusammen(z, satz("Klasse %1", t.startklasse));
-            const auto soll = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
-            if (!soll.empty() && !istBreitensportwettbewerb(t) && // dort legt die Ausschreibung die Tänze fest
-                !w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)) {
-                if (const int n = w->tanzanzahl(t.turnierart, t.startklasse, t.startgruppe))
-                    h.push_back(satz("Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).", t.startklasse, t.turnierart, n,
-                                     verbinde(soll, ", ")));
-                else
-                    h.push_back(
-                        satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
-            }
-        }
-        if (!t.rollen.beisitzerIds.size())
-            h.push_back(satz("Kein Beisitzer benannt."));
-        for (const std::string &x : sonderstartDoppelmeldungen(v, t))
-            h.push_back(x);
-        for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})
-            if (!n.empty())
-                h.push_back(n);
-        // Equality-Paare (TSO 2027 Anhang 8): Zulassung nur als Hinweis.
-        for (const std::string &x : zulassungshinweiseImTurnier(v, t))
-            h.push_back(x);
-        // Doppelstart (TSO F I 5.3): nur Auffälliges, als Hinweis.
-        for (const std::string &x : doppelstarthinweiseImTurnier(v, t))
-            h.push_back(x);
-        // Kombiniertes Turnier (TSO F I 6.1/6.2): Zulässigkeit, Genehmigung.
-        for (const std::string &x : kombinationshinweise(v, t))
-            h.push_back(x);
-        {
-            // Sternchenpaare (F I 4.2.4, 4.4.4, 6.5.4.7): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe.
-            for (const std::string &s : sternchenHinweise(t, regelnDesTurniers(v, t)))
-                h.push_back(s);
-        }
+        for (Starthinweis &x : starthinweise(v, t, k))
+            h.push_back(std::move(x.text));
         break;
     }
     case Ablaufschritt::Checkin: {

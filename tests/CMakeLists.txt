@@ -32,6 +32,9 @@ tz_test(tst_html htmlexport)
 set_tests_properties(tst_html PROPERTIES ENVIRONMENT "TZ_HTML_BEISPIEL=${CMAKE_BINARY_DIR}/beispiel")
 # TV-/Grafik-Export (CSV/XML, bestehendes Dateiformat der Sendergrafik).
 tz_test(tst_tvexport tvexport)
+# Ergebnisdaten als JSON: Turnierdurchlauf gegen das Schema.
+tz_test(tst_feed feed)
+target_compile_definitions(tst_feed PRIVATE TZ_FEED_SCHEMA="${PROJECT_SOURCE_DIR}/src/feed/ergebnisdaten.schema.json")
 # Hochladen (src/upload): Abgleich gegen eine Attrappe, kein Netz.
 tz_test(tst_upload upload)
 # Sicherungskopien der Veranstaltungsdatei (R13).
@@ -68,6 +71,7 @@ tz_test(tst_aufstellung daten)
 tz_test(tst_zeitplan daten)
 # Personalplanung (docs/personalplanung.md): Lizenztabelle, Zeiten, Eignung, Speichern.
 tz_test(tst_personalplan daten)
+tz_test(tst_veranstaltungspruefung daten)
 # Vergleichslauf (Regel-Engine-Entwurf 5.2, Schritt 0): Referenzausgabe unter
 # tests/daten/vergleichslauf; neu schreiben mit TANZTURNIER_VERGLEICHSLAUF_NEU=1.
 tz_test(tst_vergleichslauf druck htmlexport esv server)

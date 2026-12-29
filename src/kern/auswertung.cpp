@@ -752,7 +752,7 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
     l.vereineDerStarter.assign(vereine.begin(), vereine.end());
     std::set<std::string> aktiv;
     for (const Turnier &x : v.turniere) {
-        if (!t.datum.empty() && x.datum != t.datum)
+        if ((!t.datum.empty() && x.datum != t.datum) || (x.id != t.id && x.ablauf.zustand == Ablaufzustand::Ausgefallen))
             continue;
         for (const Meldung &m : x.meldungen)
             if (startet(m))
@@ -1004,6 +1004,9 @@ std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Roll
     if (!a.empty() && a != b)
         h.push_back({Pruefhinweis::Schwere::Fehler, satz("Beisitzer nach Turnierbeginn geändert – während des Turniers einer "
                                                          "Startklasse nicht zulässig (TSO D 2.2)")});
+    // D 2.2 nennt die Chairperson nicht. Ohne Vermerk ließe sich aber ihre Entscheidung über einen Ersatz spurlos umgehen.
+    if (vorher.chairmanId != 0 && vorher.chairmanId != nachher.chairmanId)
+        h.push_back({Pruefhinweis::Schwere::Warnung, satz("Chairperson nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt")});
     return h;
 }
 
