@@ -687,8 +687,11 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             if (!w->auswertung || w->auswertung->kennung != w->ajs.regeln.verfahren)
                 g.push_back(W + ".auswertung: muss das Verfahren des AJS-Blocks sein (" + w->ajs.regeln.verfahren + ")");
             if (w->einheit != "vortrag" || !w->ajs.regeln.immerZweiWerte)
-                g.push_back(W + ".einheit: ein eigener AJS-Block" + kann + " (nur „vortrag“ mit zwei Werten je Wertungsrichter)");
-            if (w->rang == "niedrigerBesser" || w->jeBegegnung || !w->aggregationUeber.empty() || w->wrGruppen)
+                g.push_back(W + ".einheit: ein eigener AJS-Block" + kann + " (nur „vortrag“ mit immerZweiWerte)");
+            // Die Notensumme (Team Match) zählt die kleinste Summe, alle anderen die größte Punktzahl.
+            if ((w->rang == "niedrigerBesser") != ajsNotensumme(w->ajs.regeln))
+                g.push_back(W + ".rang: " + q(w->rang) + " mit " + w->ajs.regeln.verfahren + kann);
+            if (w->jeBegegnung || !w->aggregationUeber.empty() || w->wrGruppen)
                 g.push_back(W + ": rang, wrGruppen, jeBegegnung oder aggregation neben dem AJS-Block" + kann);
             for (const Bausteinbezug &gb : w->gleichstand)
                 if (gb.kennung != "geteilt-mittelwert@1")
@@ -805,7 +808,14 @@ Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pr
                 return b;
             }
         }
-        if (!b.art && !t.wettbewerbsart.empty())
+        // Laufende Turniere gehen weiter wie begonnen.
+        const bool nurGefuehrte = regeln.regeln.schalter.nurGefuehrteArten && t.runden.empty();
+        if (nurGefuehrte && b.art && !t.turnierart.empty()) {
+            const Wettbewerbsart *w = regeln.wettbewerbsart(b.art->art);
+            if (w && !w->turnierarten.empty() && !w->turnierart(t.turnierart))
+                b.sperrgruende.push_back(satz("Wettbewerbsart %1 führt im Regelwerk die Turnierart %2 nicht", q(b.art->art), q(t.turnierart)));
+        }
+        if (!b.art && !t.wettbewerbsart.empty() && !nurGefuehrte)
             // Datei mit impliziter Art „Einzel“: Arten, die sie nicht führt,
             // laufen wie unter Schema 1 (Bedeutung bestehender Veranstaltungen).
             if (const Artablauf *e = d.art(kArtOhneAngabe))
@@ -1349,15 +1359,17 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         // Absolute Wertung: je WR zwei Werte (Hundertstel) nebeneinander, WR der
         // Reihe nach erst Gruppe 1, dann Gruppe 2; Toleranz je Runde in der Datei.
         if (erfassungsart(rd) == Erfassungsart::AjsWerte) {
-            // AJS 24: eine Gruppe, je WR so viele Werte nebeneinander, wie der Tanz verlangt.
-            const bool skating = ajsMitSkating(rd.ajs.regeln);
+            // AJS 24 und Vorträge mit einer Gruppe: je WR so viele Werte nebeneinander, wie der Tanz verlangt.
+            const bool skating = ajsMitSkating(rd.ajs.regeln), eineGruppe = skating || rd.ajs.regeln.gruppen.size() == 1;
             const std::size_t halb = t.wertungsrichterIds.size() / 2;
             if (!skating)
                 rd.ajs.toleranz = br.toleranz;
-            if (!skating)
+            if (!skating && eineGruppe)
+                rd.ajs.gruppen = {t.wertungsrichterIds};
+            if (!eineGruppe)
                 rd.ajs.gruppen = {{t.wertungsrichterIds.begin(), t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb)},
                               {t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb), t.wertungsrichterIds.end()}};
-            for (std::size_t ti = 0; skating && ti < br.wertungen.size(); ++ti) {
+            for (std::size_t ti = 0; eineGruppe && ti < br.wertungen.size(); ++ti) {
                 const std::size_t je = ajsSpalten(rd.ajs, static_cast<int>(ti)).size();
                 for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s)
                     for (std::size_t k = 0; (k + 1) * je <= br.wertungen[ti][s].size() && k < t.wertungsrichterIds.size(); ++k) {
@@ -1365,7 +1377,7 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
                         setzeAjsWerte(rd.ajs, static_cast<int>(ti), reihe[s], t.wertungsrichterIds[k], {ab, ab + static_cast<std::ptrdiff_t>(je)});
                     }
             }
-            for (std::size_t ti = 0; !skating && ti < br.wertungen.size(); ++ti)
+            for (std::size_t ti = 0; !eineGruppe && ti < br.wertungen.size(); ++ti)
                 for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s)
                     for (std::size_t k = 0; 2 * k + 1 < br.wertungen[ti][s].size() && k < t.wertungsrichterIds.size(); ++k)
                         setzeAjsWertung(rd.ajs, static_cast<int>(ti), reihe[s], t.wertungsrichterIds[k],

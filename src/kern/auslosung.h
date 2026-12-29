@@ -5,6 +5,7 @@
 #pragma once
 
 #include "kern/modell.h"
+#include "kern/regelwerk.h"
 
 #include <cstdint>
 #include <string>
@@ -41,6 +42,9 @@ Auslosung festeGruppen(std::vector<int> startnummern, int taenze, int gruppen);
 // Gewählte Losart des Turniers. Feste Gruppen nach Startnummer gibt es nur in WDSF-Turnieren
 // (Zertifizierung 5.3); steht das nach einem Verbandswechsel noch da, gilt je Tanz neu.
 Losart losartDesTurniers(const Turnier &t);
+// Dasselbe für eine Runde: Ohne ausdrückliche Wahl gilt bei der WDSF vor der 96er-Runde eine
+// Auslosung für alle Tänze, außer bei Meisterschaften, Cups und Grand Slams (Rules E.8.1.5).
+Losart losartDerRunde(const Turnier &t, const Runde &r, const Regelwerk &regeln);
 // Lost die antretenden Paare der Runde aus und trägt Herkunft, Startwert und Zeitpunkt ein.
 void loseRunde(const Turnier &t, Runde &r, Losart art, int gruppen, std::uint64_t startwert, const std::string &zeitpunkt);
 // Je Gruppe aufsteigend nach Startnummer (WDSF-Zertifizierung 3.2, 7.8). Startfolgen (Gruppen zu einer Nummer) bleiben.

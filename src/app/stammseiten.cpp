@@ -1,4 +1,5 @@
 #include "stammseiten.h"
+#include "tabellenaufbau.h"
 #include "esvlizenzen.h"
 #include "flaggen.h"
 #include "wdsflizenzen.h"
@@ -576,6 +577,7 @@ void WertungsrichterSeite::zeige(int)
     m_turnier = -1;
     m_fuellt = true;
     const Veranstaltung &v = *m_k.v;
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(v.wertungsrichter.size()));
     for (int z = 0; z < m_tabelle->rowCount(); ++z) {
         const Wertungsrichter &w = v.wertungsrichter[static_cast<size_t>(z)];
@@ -873,6 +875,7 @@ void OffizielleSeite::zeige(int)
     m_turnier = -1;
     m_fuellt = true;
     const Veranstaltung &v = *m_k.v;
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(v.funktionaere.size()));
     for (int z = 0; z < m_tabelle->rowCount(); ++z) {
         const Funktionaer &f = v.funktionaere[static_cast<size_t>(z)];
@@ -1574,6 +1577,7 @@ void StarterSeite::fuelleListe()
     const int ziffern = std::max(m_liste->fontMetrics().horizontalAdvance(vierstellig),
                                  QFontMetrics(QApplication::font()).horizontalAdvance(vierstellig));
     m_liste->horizontalHeaderItem(0)->setSizeHint(QSize(ziffern + 16, 0));
+    const Tabellenaufbau aufbau(m_liste);
     m_liste->setRowCount(static_cast<int>(v.starter.size()));
     int auswahl = -1;
     for (int z = 0; z < m_liste->rowCount(); ++z) {

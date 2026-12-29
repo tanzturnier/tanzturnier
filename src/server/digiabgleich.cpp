@@ -74,12 +74,14 @@ QJsonObject wertJson(const DigiWert &w)
         o["wert3"] = w.wert3;
     if (w.wert4 >= 0)
         o["wert4"] = w.wert4;
+    if (w.wert5 >= 0)
+        o["wert5"] = w.wert5;
     if (w.lift)
         o["lift"] = true;
     return o;
 }
 
-DigiWert wertAus(const QJsonValue &v) { return {v["wert"].toInt(), v["wert2"].toInt(-1), v["lift"].toBool(), v["wert3"].toInt(-1), v["wert4"].toInt(-1)}; }
+DigiWert wertAus(const QJsonValue &v) { return {v["wert"].toInt(), v["wert2"].toInt(-1), v["lift"].toBool(), v["wert3"].toInt(-1), v["wert4"].toInt(-1), v["wert5"].toInt(-1)}; }
 
 std::vector<DigiZelle> zellenAus(const QJsonObject &o)
 {
@@ -94,7 +96,7 @@ QString wertText(const Runde &r, const DigiWert &w)
     if (istAjsRunde(r)) {
         const auto eins = [&](int x) { return QString::fromStdString(x < 0 ? satz("leer") : ajsWertText(x, r.ajs.regeln)); };
         QStringList l{eins(w.wert)};
-        for (int x : {w.wert2, w.wert3, w.wert4})
+        for (int x : {w.wert2, w.wert3, w.wert4, w.wert5})
             if (x >= 0)
                 l << eins(x);
         return l.join(QStringLiteral(" / "));

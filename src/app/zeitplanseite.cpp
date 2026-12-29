@@ -1,5 +1,6 @@
 #include "zeitplanseite.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 
 #include "gestaltung.h"
@@ -725,6 +726,7 @@ void ZeitplanSeite::fuelleTabelle()
     const Veranstaltung &v = *m_k.v;
     const int gerollt = m_tabelle->verticalScrollBar()->value();
     const auto wiederRollen = qScopeGuard([&] { m_tabelle->verticalScrollBar()->setValue(gerollt); });
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(0);
     m_tabelle->clearSpans();
     if (tag().isEmpty())

@@ -16,6 +16,7 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | DTV-Regelwerk gegen die gesamte TSO | `pruefer-dtv-regelwerk` | Hält Regeldatei und Rundenabläufe Ziffer für Ziffer gegen den Volltext der TSO: fehlende Fälle, falsche Werte, falsche Fundstellen |
 | Skating-Experte | `pruefer-skating-experte` | Sucht gezielt die schwierigen Fälle der Auswertung |
 | WDSF-Chairperson | `pruefer-wdsf-chairperson` | den Einsatz bei internationalen Turnieren nach WDSF-Regeln |
+| WDSF-Regelwerk | `pruefer-wdsf-regelwerk` | Gleicht die Originalregeln der WDSF mit den Rundenabläufen ab: Fehlt eine Wettbewerbsart, stimmt der Ablauf der vorhandenen? Fehlendes ist hier immer ein Fund, auch wenn es dokumentiert ist |
 | Vereins-Admin mit altem Laptop | `pruefer-vereins-admin` | Installation, Start und Betrieb auf schwacher, alter Hardware und ohne Fachkenntnis |
 | Netzwerk-Pechvogel | `pruefer-netzwerk-pechvogel` | den Mehrplatzbetrieb unter Störungen |
 | Datenschutz- und Sicherheitsprüfer | `pruefer-datenschutz-sicherheit` | den Umgang mit personenbezogenen Daten und Geheimnissen |

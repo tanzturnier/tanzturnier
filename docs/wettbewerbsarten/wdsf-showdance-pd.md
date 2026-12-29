@@ -1,6 +1,8 @@
 # WDSF ShowDance und Professional Division
 
-Stand: 2026-12-20. Analyse, keine Umsetzung. Quelle: WDSF Competition Rules 2027 als Text (`wdsf27.txt`, Arbeitskopie außerhalb des Projekts). Seitenangaben nach dem PDF-Seitenfuß.
+**Umgesetzt am 2026-12-29**, Stand und Annahmen in `wdsf-weitere-disziplinen.md`. Die Regeln der Professional Division lagen beim Schreiben dieser Analyse nicht vor (Abschnitt 5), inzwischen sind sie veröffentlicht.
+
+Stand: 2026-12-20. Analyse vor der Umsetzung. Quelle: WDSF Competition Rules 2027 als Text (`wdsf27.txt`, Arbeitskopie außerhalb des Projekts). Seitenangaben nach dem PDF-Seitenfuß.
 
 Kennzeichnung im Text:
 - **belegt** = steht so in den Rules 2027

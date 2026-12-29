@@ -1654,7 +1654,8 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen, int zeilen)
             w.jetzt = QDateTime(QDate(2026, 12, 19), QTime(15, 10));
             w.pauseMit = tr("Hauptgruppe S Standard · Endrunde");
         }
-        if (b != Videobild::Zwischenstand) // nach dem letzten Tanz zeigte er die Wertung
+        // Der Zwischenstand zeigte nach dem letzten Tanz die Wertung, „Ergebnis nach Tanz“ nur bei absoluter Wertung Zahlenspalten.
+        if (b != Videobild::Zwischenstand && b != Videobild::Tanzpunkte)
             s = baueVideoszene(demo, w);
     }
     if (s.form == Videoform::Leer)

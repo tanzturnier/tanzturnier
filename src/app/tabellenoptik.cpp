@@ -4,6 +4,7 @@
 #include "gestaltung.h"
 #include "runden.h"
 #include "seiten.h"
+#include "spaltenbreiten.h"
 
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -161,6 +162,7 @@ protected:
         auto *t = qobject_cast<QTableWidget *>(o);
         if (!t || dynamic_cast<ZettelTabelle *>(t) || dynamic_cast<KreuzTabelle *>(t) || dynamic_cast<WertungsTabelle *>(t))
             return false;
+        haltSpaltenLesbar(t);
         t->setShowGrid(false);
 #ifdef Q_OS_WIN
         if (t->itemDelegate() && typeid(*t->itemDelegate()) == typeid(QStyledItemDelegate))

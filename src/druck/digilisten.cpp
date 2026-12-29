@@ -216,7 +216,7 @@ QString wertText(const Runde &r, const DigiWert &w)
     if (istAjsRunde(r)) {
         const auto eins = [&](int x) { return x < 0 ? tr("leer") : dezimal(ajsWertText(x, r.ajs.regeln)); };
         QStringList l{eins(w.wert)};
-        for (int x : {w.wert2, w.wert3, w.wert4})
+        for (int x : {w.wert2, w.wert3, w.wert4, w.wert5})
             if (x >= 0)
                 l << eins(x);
         return l.join(QStringLiteral(" / "));

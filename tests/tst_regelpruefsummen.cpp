@@ -145,7 +145,13 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 7f9b5fbac07ca7741f561e9683534ea1d9d8fb4a848f135a7098df3b644beacc.
     // Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel, AJS 3.0 wählbar in
     // `ajsWeitere` (docs/wdsf-ajs24.md). Sonst unverändert (tst_ajs24, revisionAendertNurAjs).
-    {"wdsf-2027.json", 9, "1484a23be4f9217dac012d87dacdbc138ff5054c5120f8e04c577eabdc49a6b7", "eb3c7fc96ed334a5e742bc7d0a6e39e9719d4b269665db8f74a0f034e0f6587c"},
+    // Revision 9: 1484a23be4f9217dac012d87dacdbc138ff5054c5120f8e04c577eabdc49a6b7 /
+    // Rechengrundlage eb3c7fc96ed334a5e742bc7d0a6e39e9719d4b269665db8f74a0f034e0f6587c.
+    // Revision 10 (2026-12-29): alle übrigen Wettbewerbsarten der WDSF, Altersgruppen und Turnierformen der
+    // Paare, Heats, vier Tänze, Losart, Solotänze der Grand Slams, Sperre fremder Disziplinen
+    // (docs/wdsf-wettbewerbsarten-pruefung-2027.md). Bisherige Abläufe rechnen gleich (tst_vergleichslauf).
+    {"wdsf-2027.json", 10, "24987f682dc617fefb7bbd89d22c00cf7f6b5f9293789db4ed02775b13566a40",
+     "f4fda92577842def1378f984c368963b6d7c15f52efe9408d62474a29e72be00"},
 };
 
 } // namespace

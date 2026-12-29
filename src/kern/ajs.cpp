@@ -78,6 +78,8 @@ std::vector<std::string> festlegungsfehler(const AjsRunde &a, int verlangt)
         f.push_back(satz("Zahl der verlangten Kreuze fehlt."));
     if (skating)
         ; // keine Toleranz
+    else if (ajsNotensumme(g))
+        ; // die Noten werden nur addiert
     else if (a.toleranz <= 0)
         f.push_back(satz("Toleranz für diese Runde nicht gewählt (Pflichtauswahl)."));
     else if (!g.toleranzen.empty() && !enthaeltZahl(g.toleranzen, a.toleranz))
@@ -148,7 +150,22 @@ AjsKomponentenergebnis komponenteAjs3(const AjsRegeln &g, const std::string &kue
     return k;
 }
 
+// Verfahren "notensumme@1" (WDSF Team Match, G.2): alle Noten eines Auftritts addiert.
+AjsKomponentenergebnis notensumme(const std::string &kuerzel, std::vector<int> ids, std::vector<int> werte)
+{
+    AjsKomponentenergebnis k;
+    k.kuerzel = kuerzel;
+    for (int w : werte)
+        k.ergebnis += 10 * w; // Hundertstel → Tausendstel
+    k.gestrichen.assign(werte.size(), false);
+    k.wertungsrichterIds = std::move(ids);
+    k.werte = std::move(werte);
+    return k;
+}
+
 } // namespace
+
+bool ajsNotensumme(const AjsRegeln &g) { return g.verfahren == kNotensumme; }
 
 // Aus dem Bausteinkatalog (kern/verfahren.h): AJS-Verfahren = Bausteine mit AJS-Erfassung.
 bool ajsVerfahrenUmgesetzt(const std::string &kennung)
@@ -742,7 +759,7 @@ void setzeAjsWertung(AjsRunde &a, int tanz, int nr, int id, int w1, int w2)
 void setzeAjsWerte(AjsRunde &a, int tanz, int nr, int id, const std::vector<int> &werte)
 {
     const auto w = [&](std::size_t i) { return i < werte.size() ? werte[i] : -1; };
-    const AjsEintrag neu{tanz, nr, id, w(0), w(1), w(2), w(3)};
+    const AjsEintrag neu{tanz, nr, id, w(0), w(1), w(2), w(3), w(4)};
     for (auto &e : a.wertungen)
         if (e.tanz == tanz && e.startnummer == nr && e.wertungsrichterId == id) {
             e = neu;
@@ -760,6 +777,7 @@ int ajsWert(const AjsEintrag *e, int spalte)
     case 1: return e->wert2;
     case 2: return e->wert3;
     case 3: return e->wert4;
+    case 4: return e->wert5;
     default: return -1;
     }
 }
@@ -839,12 +857,12 @@ void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRun
     auto werte = [](const AjsRunde &a) {
         std::map<Schluessel, Werte> m;
         for (const AjsEintrag &e : a.wertungen)
-            m[{e.tanz, e.startnummer, e.wertungsrichterId}] = {e.wert1, e.wert2, e.wert3, e.wert4};
+            m[{e.tanz, e.startnummer, e.wertungsrichterId}] = {e.wert1, e.wert2, e.wert3, e.wert4, e.wert5};
         return m;
     };
     auto wert = [](const std::map<Schluessel, Werte> &m, const Schluessel &s) {
         const auto it = m.find(s);
-        return it == m.end() ? Werte{-1, -1, -1, -1} : it->second;
+        return it == m.end() ? Werte(kAjsWerteHoechstens, -1) : it->second;
     };
     const auto z = werte(ziel), b = werte(beginn), a = werte(aktuell);
     std::set<Schluessel> alle;
@@ -870,7 +888,7 @@ static void setzeRangfolge(AjsAuswertung &e)
             return p.letzter;
         if (q.letzter)
             return false;
-        return e.art == AjsErgebnisart::Plaetze ? q.skating.platz < p.skating.platz : q.gesamt > p.gesamt;
+        return e.art == AjsErgebnisart::Plaetze ? q.skating.platz < p.skating.platz : e.niedrigerBesser ? q.gesamt < p.gesamt : q.gesamt > p.gesamt;
     };
     auto gleichWie = [&](const AjsPaarergebnis &q, const AjsPaarergebnis &p) {
         return q.letzter == p.letzter && (q.letzter || (!besserAls(q, p) && !besserAls(p, q)));
@@ -908,7 +926,8 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
     AjsAuswertung e;
     e.fehler = festlegungsfehler(a, verlangt);
     const AjsRegeln &g = a.regeln;
-    const bool skating = ajsMitSkating(g);
+    const bool skating = ajsMitSkating(g), noten = ajsNotensumme(g);
+    e.niedrigerBesser = noten;
     if (skating)
         e.art = verlangt < 0 ? AjsErgebnisart::Plaetze : AjsErgebnisart::Kreuze;
     if (!e.fehler.empty())
@@ -977,7 +996,7 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
                                 fehlend, ersterFehlend));
     e.fehler.insert(e.fehler.end(), wertfehler.begin(), wertfehler.end());
     for (int id : a.ausgefallen)
-        if (ajsGruppeVon(a, id) >= 0 && skating)
+        if (ajsGruppeVon(a, id) >= 0 && (skating || noten))
             e.hinweise.push_back(satz("Wertungsrichter (ID %1) für diese Runde ausgefallen: Gewertet wird mit den übrigen.", id));
         else if (ajsGruppeVon(a, id) >= 0)
             e.hinweise.push_back(
@@ -1039,9 +1058,10 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
                         continue;
                     const AjsEintrag *x = idx[{ti, nr, id}];
                     ids.push_back(id);
-                    werte.push_back(te.art == AjsTanzart::Solo && kr.wert == 1 ? x->wert2 : x->wert1);
+                    werte.push_back(ajsWert(x, te.art == AjsTanzart::Solo ? kr.wert : 0));
                 }
-                AjsKomponentenergebnis k = komponenteAjs3(g, kr.kuerzel, std::move(ids), std::move(werte), a.toleranz);
+                AjsKomponentenergebnis k = noten ? notensumme(kr.kuerzel, std::move(ids), std::move(werte))
+                                                 : komponenteAjs3(g, kr.kuerzel, std::move(ids), std::move(werte), a.toleranz);
                 summe += kr.gewicht == 1000 ? k.ergebnis : rundeHalbWeg(static_cast<long long>(k.ergebnis) * kr.gewicht, 1000);
                 te.komponenten.push_back(std::move(k));
             }
@@ -1100,8 +1120,8 @@ AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
         return a;
     }
     // Rückzug vor der Runde/Disqualifikation steht hinter allen (eigener Schlüssel).
-    auto schluessel = [](const AjsPaarergebnis &p) {
-        return p.letzter ? std::numeric_limits<long long>::min() : static_cast<long long>(p.gesamt);
+    auto schluessel = [&e](const AjsPaarergebnis &p) {
+        return p.letzter ? std::numeric_limits<long long>::min() : static_cast<long long>(e.niedrigerBesser ? -p.gesamt : p.gesamt);
     };
     const long long grenze = schluessel(e.paare[e.rangfolge[static_cast<std::size_t>(anzahl - 1)]]);
     const long long danach = schluessel(e.paare[e.rangfolge[static_cast<std::size_t>(anzahl)]]);
@@ -1190,7 +1210,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
             return nicht(satz("Paar %1 ist disqualifiziert und kann nicht weiterkommen.", e.paare[e.rangfolge[i]].startnummer));
     Runde neu;
     neu.art = rang ? rundenartDesTyps(zielphase.typ, false) : art;
-    neu.taenze = alt.taenze;
+    if (alt.taenze.size() == t.taenze.size()) // vier Tänze der großen Vorrunden gelten nur dort
+        neu.taenze = alt.taenze;
     // Wertungsgericht des Turniers (leere Liste), nicht das der alten Runde: Ersatz
     // und Ausfall gelten damit auch hier (setzeWertungsrichter).
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
@@ -1209,7 +1230,7 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     for (int id : t.ablauf.ajsAusgefallen)
         if (ajsGruppeVon(neu.ajs, id) >= 0)
             setzeAjsAusgefallen(neu.ajs, id, true);
-    neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, alt).size());
+    neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, neu).size());
     setzePhase(neu, zielphase, ri);
     setzeRundenangaben(neu, t, regeln);
     if (finale)
@@ -1261,8 +1282,11 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
                 return w.kennung.empty() ? std::to_string(id) : w.kennung;
         return std::to_string(id);
     };
-    l.push_back(satz("Absolute Wertung AJS %1 (Verfahren %2)%3", a.regeln.fassung, a.regeln.verfahren,
-                     (a.regelwerk.empty() ? std::string() : satz(", Regelwerk %1", a.regelwerk))));
+    const std::string regelwerk = a.regelwerk.empty() ? std::string() : satz(", Regelwerk %1", a.regelwerk);
+    if (ajsNotensumme(a.regeln))
+        l.push_back(satz("Noten je Auftritt addiert, die kleinste Summe gewinnt%1", regelwerk));
+    else
+        l.push_back(satz("Absolute Wertung AJS %1 (Verfahren %2)%3", a.regeln.fassung, a.regeln.verfahren, regelwerk));
     int ri = -1;
     for (std::size_t i = 0; i < t.runden.size(); ++i)
         if (&t.runden[i] == &r)
@@ -1281,7 +1305,7 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
                                             : satz("Werte in Kreuze umgerechnet: %1 Kreuze je Wertungsrichter, Tanz und Wert", r.zuQualifizieren));
         for (int id : a.ausgefallen)
             l.push_back(satz("Wertungsrichter %1 für diese Runde ausgefallen", kennung(id)));
-    } else {
+    } else if (!ajsNotensumme(a.regeln)) {
         // Vorgabe nach Turnierform und Rundentyp (Chairperson's Handbook 4.2);
         // Abweichung bzw. Festlegung durch die Chairperson wird vermerkt.
         const AjsToleranzvorgabe v = ajsToleranzvorgabe(a.regeln, t.turnierform, typ);

@@ -36,6 +36,18 @@ int solotaenzeAusJahr(const Regelwerk &regeln, const std::string &datum);
 // Legt sie an der Runde fest (Reihenfolge wie in der Runde); leer = keine. Eine
 // Startfolge der Solotänze entfällt, sobald sich die Auswahl ändert.
 bool setzeSolotaenze(Turnier &t, int ri, const std::vector<std::string> &taenze, const Regelwerk &regeln, std::string *fehler = nullptr);
+// Grand Slams: Tanzfolge und Solotänze eines Ortes (`regeln.solofinale.orte`) für dieses
+// Turnier; leere Folge = der Ort führt Turnierform oder Turnierart nicht.
+struct Solofolge {
+    std::string ort;
+    std::vector<std::string> taenze; // Tanzfolge des Finales
+    std::vector<std::string> solo;   // davon der zweite und der vierte Tanz
+};
+std::vector<Solofolge> solofolgenDerOrte(const Turnier &t, const Regelwerk &regeln);
+// Stelle in `folgen`, deren Ort zu `ort` (Turnierstätte, auch „Stuttgart-Vaihingen“ oder „Rome“) passt; -1 = keiner.
+int solofolgeFuerOrt(const std::vector<Solofolge> &folgen, const std::string &ort);
+// Übernimmt Tanzfolge und Solotänze, solange in der Runde nichts erfasst ist.
+bool setzeSolofolge(Turnier &t, int ri, const Solofolge &folge, const Regelwerk &regeln, std::string *fehler = nullptr);
 // Finale mit absoluter Wertung: Tanzfolge und Solotänze nach finaleTanzfolge und der
 // Liste der Solotänze (2026: Latein Cha-Cha-Cha, Samba solo, Rumba, Paso Doble solo,
 // Jive). Eine schon geänderte Tanzfolge bleibt.

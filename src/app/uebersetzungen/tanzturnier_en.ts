@@ -7022,6 +7022,110 @@ Chairperson’s password:</translation>
         <source>Platzierungsrunde zur Relegation: Rang %1. Startplatz in der 1. Bundesliga: %2</source>
         <translation>Placement round for relegation: rank %1. Place in the 1st division: %2</translation>
     </message>
+    <message>
+        <source>Caribbean Einzeltanz</source>
+        <translation>Caribbean Single Dance</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Duo männlich</source>
+        <translation>Caribbean Shine Duo Male</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Duo weiblich</source>
+        <translation>Caribbean Shine Duo Female</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Solo männlich</source>
+        <translation>Caribbean Shine Solo Male</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Solo weiblich</source>
+        <translation>Caribbean Shine Solo Female</translation>
+    </message>
+    <message>
+        <source>Caribbean Show Dance Solo männlich</source>
+        <translation>Caribbean Show Dance Solo Male</translation>
+    </message>
+    <message>
+        <source>Caribbean Show Dance Solo weiblich</source>
+        <translation>Caribbean Show Dance Solo Female</translation>
+    </message>
+    <message>
+        <source>Folklore Solo weiblich</source>
+        <translation>Folklore Solo Female</translation>
+    </message>
+    <message>
+        <source>Stage Show Dance Solo männlich</source>
+        <translation>Stage Show Dance Solo Male</translation>
+    </message>
+    <message>
+        <source>Stage Show Dance Solo weiblich</source>
+        <translation>Stage Show Dance Solo Female</translation>
+    </message>
+    <message>
+        <source>Stage Solo männlich</source>
+        <translation>Stage Solo Male</translation>
+    </message>
+    <message>
+        <source>Stage Solo weiblich</source>
+        <translation>Stage Solo Female</translation>
+    </message>
+    <message>
+        <source>Street Solo männlich</source>
+        <translation>Street Solo Male</translation>
+    </message>
+    <message>
+        <source>Techno Solo männlich</source>
+        <translation>Techno Solo Male</translation>
+    </message>
+    <message>
+        <source>Electric Boogie Solo männlich</source>
+        <translation>Electric Boogie Solo Male</translation>
+    </message>
+    <message>
+        <source>Street Solo weiblich</source>
+        <translation>Street Solo Female</translation>
+    </message>
+    <message>
+        <source>Techno Solo weiblich</source>
+        <translation>Techno Solo Female</translation>
+    </message>
+    <message>
+        <source>Electric Boogie Solo weiblich</source>
+        <translation>Electric Boogie Solo Female</translation>
+    </message>
+    <message>
+        <source>In einer großen Vorrunde darf höchstens ein Tanz ausfallen.</source>
+        <translation>In a large preliminary round at most one dance may be left out.</translation>
+    </message>
+    <message>
+        <source>Noten je Auftritt addiert, die kleinste Summe gewinnt%1</source>
+        <translation>Marks per performance added up, the lowest total wins%1</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart %1 führt im Regelwerk die Turnierart %2 nicht</source>
+        <translation>Competition type %1 does not include the discipline %2 in the rules</translation>
+    </message>
+    <message>
+        <source>Notensumme (WDSF Team Match)</source>
+        <translation>Sum of marks (WDSF Team Match)</translation>
+    </message>
+    <message>
+        <source>Offene Noten 1 bis 3 in halben Schritten, alle addiert, die kleinste Summe gewinnt (WDSF Rules G.2)</source>
+        <translation>Open marks 1 to 3 in half steps, all added up, the lowest total wins (WDSF Rules G.2)</translation>
+    </message>
+    <message>
+        <source>Ein Halbfinale in einem Heat ist bei dieser Turnierform erst ab %1 m² Fläche erlaubt (%2).</source>
+        <translation>For this type of competition a semi-final in one heat is only allowed on a floor of at least %1 m² (%2).</translation>
+    </message>
+    <message>
+        <source>Das Halbfinale wird bei dieser Turnierform in mindestens %1 Heats getanzt (%2).</source>
+        <translation>For this type of competition the semi-final is danced in at least %1 heats (%2).</translation>
+    </message>
+    <message>
+        <source>Bei dieser Turnierform, Rundengröße und Fläche tanzen höchstens %1 je Heat (%2).</source>
+        <translation>For this type of competition, round size and floor at most %1 dance per heat (%2).</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7523,6 +7627,14 @@ Reason for the competition report:</translation>
         <source>Runde ersetzt</source>
         <translation>Round replaced</translation>
     </message>
+    <message>
+        <source>Bitte einen Ordner außerhalb des Veranstaltungsordners wählen, sonst erscheint die exportierte Datei als zweite Veranstaltung in der Liste.</source>
+        <translation>Please choose a folder outside the events folder, otherwise the exported file appears as a second event in the list.</translation>
+    </message>
+    <message>
+        <source> (importiert)</source>
+        <translation> (imported)</translation>
+    </message>
 </context>
 <context>
     <name>Zugang</name>
@@ -7970,10 +8082,6 @@ Reason for the competition report:</translation>
         <translation>Kiss and Cry</translation>
     </message>
     <message>
-        <source>Punkte im Tanz</source>
-        <translation>Points in the dance</translation>
-    </message>
-    <message>
         <source>Kleines Finale</source>
         <translation>B final</translation>
     </message>
@@ -8092,10 +8200,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Keine Runde gewählt.</source>
         <translation>No round selected.</translation>
-    </message>
-    <message>
-        <source>Punkte je Tanz gibt es nur in Endrunden mit absoluter Wertung (AJS).</source>
-        <translation>Points per dance are only available in finals judged with the Absolute Judging System (AJS).</translation>
     </message>
     <message>
         <source>%1 ist noch nicht für alle vollständig gewertet.</source>
@@ -9164,6 +9268,46 @@ Reason for the competition report:</translation>
     <message>
         <source>Kategorie %1</source>
         <translation>Category %1</translation>
+    </message>
+    <message>
+        <source>Gleich geht es los</source>
+        <translation>Starting soon</translation>
+    </message>
+    <message>
+        <source>der Ablauf steht auf einer früheren Runde</source>
+        <translation>the workflow is at an earlier round</translation>
+    </message>
+    <message>
+        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
+        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
+    </message>
+    <message>
+        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
+        <translation>the running competition does not use the guided workflow</translation>
+    </message>
+    <message>
+        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
+        <translation>no competition is running and nothing further is in the timetable</translation>
+    </message>
+    <message>
+        <source>Ergebnis nach Tanz</source>
+        <translation>Result after dance</translation>
+    </message>
+    <message>
+        <source>Diese Endrunde hat nur einen Tanz; dafür „Wertung“ wählen.</source>
+        <translation>This final has only one dance; choose “Marks” instead.</translation>
+    </message>
+    <message>
+        <source>%1 oder ein Tanz davor ist noch nicht für alle vollständig gewertet.</source>
+        <translation>%1 or an earlier dance has not been marked completely for everyone yet.</translation>
+    </message>
+    <message>
+        <source>Ergebnis %1, Tanz %2 von %3</source>
+        <translation>Result %1, dance %2 of %3</translation>
+    </message>
+    <message>
+        <source>Ein Ergebnis nach jedem Tanz gibt es nur in Endrunden.</source>
+        <translation>A result after each dance is only available in finals.</translation>
     </message>
 </context>
 <context>
@@ -11605,6 +11749,10 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>Chairperson</translation>
     </message>
     <message>
+        <source>Chairperson (freiwillig)</source>
+        <translation>Chairperson (optional)</translation>
+    </message>
+    <message>
         <source>Genehmigt durch, am:</source>
         <translation>Approved by, on:</translation>
     </message>
@@ -11715,6 +11863,26 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Platzziffern: %1</source>
         <translation>Place marks: %1</translation>
+    </message>
+    <message>
+        <source>Ohne Haken wird der Tanz in dieser Runde nicht getanzt. Ab 61 Paaren im Turnier sind es vier Tänze, ab der 48er-Runde alle fünf (Rules E.8.1.1). Eine vorhandene Auslosung entfällt, wenn sich die Zahl der Tänze ändert.</source>
+        <translation>A dance without a tick is not danced in this round. With 61 or more couples in the competition there are four dances, from the round of 48 all five (Rules E.8.1.1). An existing draw is discarded if the number of dances changes.</translation>
+    </message>
+    <message>
+        <source>Eigene Auswahl</source>
+        <translation>Own selection</translation>
+    </message>
+    <message>
+        <source>Tanzfolge des Grand Slams in:</source>
+        <translation>Dance order of the Grand Slam in:</translation>
+    </message>
+    <message>
+        <source>Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Grand Slams haben je Ort eine eigene Tanzfolge: unter „Solotänze …“ den Ort wählen.</source>
+        <translation>The solo dances of the World Open and the championships are preset. Grand Slams have their own dance order for each venue: choose the venue under “Solo dances …”.</translation>
+    </message>
+    <message>
+        <source>Noten %1 bis %2, die kleinste Summe gewinnt</source>
+        <translation>Marks %1 to %2, the lowest total wins</translation>
     </message>
 </context>
 <context>
@@ -12286,6 +12454,14 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>%1: Platz %2</source>
         <translation>%1: place %2</translation>
+    </message>
+    <message>
+        <source>Jeder Wertungsrichter gibt für jeden Auftritt eine Note, die Noten werden addiert. Die kleinste Summe gewinnt.</source>
+        <translation>Each adjudicator gives one mark for each performance, and the marks are added up. The lowest total wins.</translation>
+    </message>
+    <message>
+        <source>Festlegung vollständig: Notensumme.</source>
+        <translation>Settings complete: sum of marks.</translation>
     </message>
 </context>
 <context>
@@ -13231,10 +13407,10 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>In diesem Ordner liegen noch keine Veranstaltungen.
 
-„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im Turniertag zum Ausprobieren. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
+„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im Turniertag zum Ausprobieren, „Importieren …“ übernimmt eine zugeschickte Datei. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
         <translation>There are no events in this folder yet.
 
-“New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out. Events of other computers on the network appear here automatically.</translation>
+“New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out, “Import …” adds a file someone sent you. Events of other computers on the network appear here automatically.</translation>
     </message>
     <message>
         <source>Aus WDSF-Datenbank …</source>
@@ -13341,6 +13517,102 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>Wertungsrichter nennt die ESV noch keine.</source>
         <translation>The ESV does not list any adjudicators yet.</translation>
+    </message>
+    <message>
+        <source>Exportieren …</source>
+        <translation>Export …</translation>
+    </message>
+    <message>
+        <source>Speichert die gewählte Veranstaltung als einzelne Datei, zum Beispiel zum Verschicken per E-Mail. Auf dem anderen Rechner übernimmt „Importieren …“ sie.</source>
+        <translation>Saves the selected event as a single file, for example to send it by email. On the other computer, “Import …” adds it.</translation>
+    </message>
+    <message>
+        <source>Importieren …</source>
+        <translation>Import …</translation>
+    </message>
+    <message>
+        <source>Übernimmt eine Veranstaltung, die jemand mit „Exportieren …“ als Datei weitergegeben hat.</source>
+        <translation>Adds an event that someone passed on as a file using “Export …”.</translation>
+    </message>
+    <message>
+        <source>Veranstaltung exportieren</source>
+        <translation>Export event</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json)</source>
+        <translation>Tanzturnier (*.json)</translation>
+    </message>
+    <message>
+        <source>Datei ersetzen</source>
+        <translation>Replace file</translation>
+    </message>
+    <message>
+        <source>„%1“ gibt es schon.</source>
+        <translation>“%1” already exists.</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>Exportieren fehlgeschlagen</source>
+        <translation>Export failed</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung liegt jetzt als einzelne Datei hier:
+%1
+
+Der Empfänger übernimmt sie auf seiner Startseite mit „Importieren …“. Die Datei enthält alle Daten der Veranstaltung, auch Namen, Wertungen und Startgelder. PINs und noch nicht übernommene Eingaben der digitalen Wertung sowie die Sicherungen gehen nicht mit.</source>
+        <translation>The event is now saved as a single file here:
+%1
+
+The recipient adds it on their start page with “Import …”. The file contains all data of the event, including names, marks and entry fees. PINs and digital judging entries not yet transferred, as well as the backups, are not included.</translation>
+    </message>
+    <message>
+        <source>
+
+Das Hintergrundbild der Urkunden ist eine eigene Datei und muss getrennt verschickt werden:
+%1</source>
+        <translation>
+
+The background image of the certificates is a separate file and has to be sent separately:
+%1</translation>
+    </message>
+    <message>
+        <source>Veranstaltung exportiert</source>
+        <translation>Event exported</translation>
+    </message>
+    <message>
+        <source>Veranstaltung importieren</source>
+        <translation>Import event</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
+        <translation>Tanzturnier (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Importieren fehlgeschlagen</source>
+        <translation>Import failed</translation>
+    </message>
+    <message>
+        <source>„%1“ lässt sich nicht als Veranstaltung lesen: %2</source>
+        <translation>“%1” cannot be read as an event: %2</translation>
+    </message>
+    <message>
+        <source>Veranstaltung ist schon vorhanden</source>
+        <translation>Event already exists</translation>
+    </message>
+    <message>
+        <source>„%1“ liegt schon auf diesem Rechner, zuletzt geändert am %2.
+
+Die Datei wird als eigene Veranstaltung mit dem Zusatz „(importiert)“ daneben angelegt. Die vorhandene bleibt unverändert.</source>
+        <translation>“%1” is already on this computer, last changed on %2.
+
+The file is added next to it as a separate event marked “(imported)”. The existing one remains unchanged.</translation>
+    </message>
+    <message>
+        <source>Importieren</source>
+        <translation>Import</translation>
     </message>
 </context>
 <context>
@@ -29236,22 +29508,6 @@ It applies to all overlays while this competition is selected above.</translatio
         <translation>Suggestion: %1</translation>
     </message>
     <message>
-        <source>Gleich geht es los</source>
-        <translation>Starting soon</translation>
-    </message>
-    <message>
-        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
-        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
-    </message>
-    <message>
-        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
-        <translation>the running competition does not use the guided workflow</translation>
-    </message>
-    <message>
-        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
-        <translation>no competition is running and nothing further is in the timetable</translation>
-    </message>
-    <message>
         <source>Die Automatik läuft. Eine Einblendung von Hand oder „Ausblenden“ beendet sie.</source>
         <translation>Automatic mode is running. Sending a graphic by hand or “Hide” ends it.</translation>
     </message>
@@ -29282,16 +29538,16 @@ nach dem Abschluss nennt. Der Saal soll es zuerst erfahren.</source>
 or the result after closing. The audience in the hall should hear it first.</translation>
     </message>
     <message>
-        <source>der Ablauf steht auf einer früheren Runde</source>
-        <translation>the workflow is at an earlier round</translation>
-    </message>
-    <message>
         <source>Entscheidungen nach</source>
         <translation>Decisions after</translation>
     </message>
     <message>
         <source>Die Automatik ist aus, weil von Hand gesendet oder ausgeblendet wurde.</source>
         <translation>Automatic mode is off because a graphic was sent or hidden by hand.</translation>
+    </message>
+    <message>
+        <source>Freigegeben werden nur die Plätze in diesem Tanz.</source>
+        <translation>Only the places in this dance will be released.</translation>
     </message>
 </context>
 <context>
@@ -29392,11 +29648,6 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <translation>K</translation>
     </message>
     <message>
-        <source>Shift+T</source>
-        <comment>Taste für Punkte im Tanz</comment>
-        <translation>Shift+D</translation>
-    </message>
-    <message>
         <source>„%1“ braucht das Programm selbst. Bitte für „%2“ eine andere Taste wählen.</source>
         <translation>“%1” is used by the program itself. Please choose another key for “%2”.</translation>
     </message>
@@ -29439,6 +29690,11 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <source>Rahmen</source>
         <comment>Gruppe von Einblendungen</comment>
         <translation>Programme and info</translation>
+    </message>
+    <message>
+        <source>Shift+T</source>
+        <comment>Taste für Ergebnis nach Tanz</comment>
+        <translation>Shift+D</translation>
     </message>
 </context>
 <context>
@@ -31294,20 +31550,9 @@ Download from the WDSF anyway?</translation>
         <source>%1 nicht übernommen: %2</source>
         <translation>%1 not imported: %2</translation>
     </message>
-    <message numerus="yes">
-        <source>%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel erkennbar. Das WDSF-Regelwerk im Programm kennt Solo nicht eigens; Tänze und Runden bitte prüfen.</source>
-        <translation>
-            <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
-            <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.</source>
         <translation>%1 %2: the competition has %3 rounds here, the WDSF only %4; the rounds stay as they are.</translation>
-    </message>
-    <message>
-        <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
-        <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
     </message>
     <message>
         <source>Das Turnier hat schon Runden; die Ergebnisse der WDSF wurden nicht übernommen.</source>
@@ -31508,6 +31753,17 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Runde %1: Das Regelwerk des Turniers kennt die absolute Wertung „%2“ nicht; ab hier nicht übernommen.</source>
         <translation>Round %1: the competition’s rule set does not know the absolute judging method “%2”; nothing taken over from here on.</translation>
+    </message>
+    <message>
+        <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt. Bitte Wettbewerbs- und Turnierart in den Turnierdaten wählen, vorher beginnt das Turnier nicht.</source>
+        <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name. Please choose the competition type and discipline in the competition details; the competition cannot start before that.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel erkennbar. Ob weiblich oder männlich, geht aus den Daten nicht hervor; bitte die Wettbewerbsart in den Turnierdaten wählen.</source>
+        <translation>
+            <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The data do not say whether it is female or male; please choose the competition type in the competition details.</numerusform>
+            <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The data do not say whether they are female or male; please choose the competition type in the competition details.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

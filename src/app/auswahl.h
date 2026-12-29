@@ -51,6 +51,9 @@ public:
     QString neueVeranstaltung(const QString &titel, const QString &datumIso, const QString &ort,
                               QString *fehler = nullptr);
     QString dupliziere(const QString &pfad, QString *fehler = nullptr);
+    // Weitergeben als einzelne Datei (ordner::exportiere, ordner::importiere).
+    bool exportiere(const QString &pfad, const QString &ziel, QString *fehler = nullptr, QString *fremdesBild = nullptr);
+    QString importiere(const QString &quelle, bool alsKopie, QString *fehler = nullptr);
     // Demo-Veranstaltung mitten im Turniertag (demoturnier.h) im Ordner anlegen;
     // liefert den Pfad. `jetzt`: Uhrzeit, zu der die Demo steht (Selbsttest).
     QString demoVeranstaltung(const QDateTime &jetzt, QString *fehler = nullptr);
@@ -77,6 +80,8 @@ public:
     void beendeFortschritt();
     QFrame *fortschrittsfeld() const { return m_fortschrittsfeld; }
     QPushButton *knopfDuplizieren() const { return m_duplizieren; }
+    QPushButton *knopfExport() const { return m_export; }
+    QPushButton *knopfImport() const { return m_import; }
     QPushButton *knopfLoeschen() const { return m_loeschen; }
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
     QPushButton *knopfDemo() const { return m_demo; }
@@ -105,6 +110,8 @@ private:
     void esvAnlegen();  // „Aus der ESV …“
     void ordnerDialog();
     void duplizierenGewaehlt();
+    void exportierenGewaehlt();
+    void importDialog();
     void loeschenGewaehlt();
     void auswahlGeaendert();
     void fuelleTabelle();
@@ -117,7 +124,7 @@ private:
     QLabel *m_leer;
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
-    QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo, *m_zugang;
+    QPushButton *m_oeffnen, *m_duplizieren, *m_export, *m_import, *m_loeschen, *m_demo, *m_zugang;
     QComboBox *m_sprache;
     QFrame *m_fortschrittsfeld;
     QLabel *m_fortschrittstext;

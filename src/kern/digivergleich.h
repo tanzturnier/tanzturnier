@@ -21,7 +21,8 @@ struct DigiWert {
     int wert = 0;
     int wert2 = -1;
     bool lift = false;
-    int wert3 = -1, wert4 = -1; // nur AJS 24, Solotanz
+    int wert3 = -1, wert4 = -1; // AJS 24 im Solotanz, Vorträge mit mehr als zwei Kriterien
+    int wert5 = -1;
     bool operator==(const DigiWert &) const = default;
 };
 

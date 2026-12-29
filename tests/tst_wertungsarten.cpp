@@ -315,7 +315,7 @@ private slots:
         QCOMPARE(o.variante.turnierformen, L{"WDSF World Open"});
         QVERIFY(!o.gesperrt);
         QCOMPARE(o.ajsAb, std::string("Halbfinale"));
-        QCOMPARE(o.ajsStartgruppen, L{"Adult"});
+        QCOMPARE(o.ajsStartgruppen, (L{"Adult", "PD Adult"}));
         QCOMPARE(o.ajsSolotaenze, 2);
         QCOMPARE(namen(o.runden[1].wertungen), (L{"kreuze", "ajs"}));
         QCOMPARE(namen(o.runden[2].wertungen), (L{"ajs", "plaetze-skating"}));

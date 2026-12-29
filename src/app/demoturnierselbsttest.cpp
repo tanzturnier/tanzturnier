@@ -151,9 +151,13 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
                 anwesend += m.anwesenheit == Anwesenheit::Anwesend;
             }
         const Befundzahl befunde = zaehleBefunde(pruefePlanregeln(v));
+        QStringList welche;
+        for (const Regelergebnis &r : pruefePlanregeln(v))
+            for (const Planbefund &b : r.befunde)
+                welche << QStringLiteral("Turnier %1: %2").arg(b.turnierId).arg(QString::fromStdString(b.text));
         pruefe(!abweichendVomVeroeffentlichten(v) && befunde.verstoesse == 0 && befunde.hinweise == 0,
-               QStringLiteral("Demo: Zeitplan wie veröffentlicht, keine Verstöße oder Hinweise der Planregeln (%1/%2)")
-                   .arg(befunde.verstoesse).arg(befunde.hinweise));
+               QStringLiteral("Demo: Zeitplan wie veröffentlicht, keine Verstöße oder Hinweise der Planregeln (%1/%2) %3")
+                   .arg(befunde.verstoesse).arg(befunde.hinweise).arg(welche.join(QStringLiteral("; "))));
         pruefe(!v.zeitplan.veroeffentlichtUm.empty() && laeuft == 2 && beendet >= 20 && bekannt && pruefeZeitplan(v).empty()
                    && anwesend > 10 && anwesend < gemeldet && !v.zahlungen.empty() && !v.wrCheckin.empty(),
                QStringLiteral("Demo: Zeitplan veröffentlicht, je Fläche ein laufender Block (Verspätung A %1 min, B %2 min), "

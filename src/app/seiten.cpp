@@ -1,4 +1,5 @@
 #include "seiten.h"
+#include "tabellenaufbau.h"
 #include "esvlizenzen.h"
 #include "gestaltung.h"
 #include "wdsflizenzen.h"
@@ -1725,6 +1726,7 @@ void TurnierSeite::fuelleWertungsrichter()
     const auto &pool = m_k.v->wertungsrichter;
     const bool gesperrt = wertungsgerichtGesperrt(*t);
     m_wrGesperrt->setVisible(gesperrt);
+    const Tabellenaufbau aufbau(m_wr);
     m_wr->setRowCount(static_cast<int>(pool.size()));
     for (int z = 0; z < m_wr->rowCount(); ++z) {
         const Wertungsrichter &w = pool[static_cast<size_t>(z)];
@@ -2292,6 +2294,7 @@ void StartlisteSeite::zeige(int index)
     case StarterArt::Paar: m_teststarter->setText(tr("Testpaare anlegen …")); break;
     }
     m_fuellt = true;
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(t->meldungen.size()));
     QMap<int, int> anzahl;
     for (const Meldung &m : t->meldungen)

@@ -59,6 +59,45 @@ private slots:
         QCOMPARE(ordner::freierPfad(t.path(), "Alt", ""), d.filePath("Alt (2)/Alt (2).json"));
     }
 
+    void exportUndImport()
+    {
+        QTemporaryDir t, post, t2;
+        const QString a = ordner::neu(t.path(), "Ball", "2026-05-01", "Ort");
+        schreibe(QFileInfo(a).absolutePath() + "/2026-05-01 Ball.digi", "PINs");
+        const QString datei = QDir(post.path()).filePath("Ball.json");
+        QString fehler;
+        QVERIFY2(ordner::exportiere(t.path(), a, datei, &fehler), qPrintable(fehler));
+        QCOMPARE(lies(datei), lies(a));
+        QCOMPARE(QDir(post.path()).entryList(QDir::Files), QStringList({"Ball.json"})); // ohne PINs
+        // In den Veranstaltungsordner exportiert, stünde sie doppelt in der Liste; auf sich selbst schon gar nicht.
+        QVERIFY(!ordner::exportiere(t.path(), a, QDir(t.path()).filePath("x.json"), &fehler) && !fehler.isEmpty());
+        QVERIFY(!ordner::exportiere(t.path(), a, a));
+        QCOMPARE(ordner::liste(t.path()).size(), 1);
+        QVERIFY(!ordner::exportiere(t.path(), a, QDir(post.path()).filePath("fehlt/x.json"), &fehler));
+
+        // Auf dem anderen Rechner: dieselbe Veranstaltung, die gedruckten Codes gelten weiter.
+        const QString b = ordner::importiere(t2.path(), datei, false, &fehler);
+        QCOMPARE(b, QDir(t2.path()).filePath("2026-05-01 Ball/2026-05-01 Ball.json"));
+        QCOMPARE(lies(b), lies(a));
+        QVERIFY(QFile::exists(datei));
+        // Kommt sie zurück: daneben, mit eigener Kennung.
+        const QByteArray vorher = lies(a);
+        const QString c = ordner::importiere(t.path(), datei, true, &fehler);
+        Veranstaltung alt, neu;
+        QVERIFY(lade(a, alt) && lade(c, neu));
+        QCOMPARE(lies(a), vorher);
+        QCOMPARE(neu.titel, std::string("Ball (importiert)"));
+        QVERIFY(!neu.kennung.empty() && neu.kennung != alt.kennung);
+        QCOMPARE(neu.checkin.codeSchluessel, alt.checkin.codeSchluessel);
+        // Fremdes und Beschädigtes hinterlässt nichts.
+        for (const QByteArray &inhalt : {QByteArray("kaputt"), QByteArray("{\"x\":1}")}) {
+            schreibe(datei, inhalt);
+            fehler.clear();
+            QVERIFY(ordner::importiere(t2.path(), datei, false, &fehler).isEmpty() && !fehler.isEmpty());
+        }
+        QCOMPARE(QDir(t2.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size(), 1);
+    }
+
     void listeLiestBeideAblagen()
     {
         QTemporaryDir t;

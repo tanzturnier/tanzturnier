@@ -514,7 +514,7 @@ QJsonObject json(const Runde &r)
         for (const auto &w : a.wertungen) {
             QJsonArray e{w.tanz, w.startnummer, w.wertungsrichterId, w.wert1};
             // Offene Werte vor einem gesetzten bleiben als -1 stehen (Solotanz: erst der zweite Wert).
-            int spalten = 4;
+            int spalten = kAjsWerteHoechstens;
             while (spalten > 1 && ajsWert(&w, spalten - 1) < 0)
                 --spalten;
             for (int s = 1; s < spalten; ++s)
@@ -679,7 +679,7 @@ Runde runde(const QJsonValue &v, int format)
         for (const auto &x : a["wertungen"].toArray()) {
             const auto e = x.toArray();
             r.ajs.wertungen.push_back({e.at(0).toInt(), e.at(1).toInt(), e.at(2).toInt(), e.at(3).toInt(-1),
-                                       e.at(4).toInt(-1), e.at(5).toInt(-1), e.at(6).toInt(-1)});
+                                       e.at(4).toInt(-1), e.at(5).toInt(-1), e.at(6).toInt(-1), e.at(7).toInt(-1)});
         }
         for (const auto &x : a["abzuege"].toArray()) {
             const auto j = x.toObject();
@@ -1031,6 +1031,8 @@ QJsonObject json(const Turnier &t)
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
     if (!t.relegation.empty()) // Relegation bei der DM JMC (additiv 2026-12-29)
         o["relegation"] = json(t.relegation);
+    if (t.losartGewaehlt) // additiv 2026-12-29
+        o["losartGewaehlt"] = true;
     if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
         o["wdsfNummer"] = q(t.wdsfNummer);
     if (t.wdsfZuordnung.wettbewerb != 0) { // Kennungen bei der WDSF (additiv 2026-12-25)
@@ -1166,6 +1168,7 @@ Turnier turnier(const QJsonValue &v)
     }
     t.wertungsrichterIds = zahlen(o["wertungsrichter"]);
     t.losart = static_cast<Losart>(std::clamp(o["losart"].toInt(), 0, 2));
+    t.losartGewaehlt = o["losartGewaehlt"].toBool() || t.losart != Losart::JeTanz; // ältere Dateien: nur die Abweichung war eine Wahl
     const auto r = o["rollen"].toObject();
     t.rollen.turnierleiterId = r["turnierleiter"].toInt();
     t.rollen.beisitzerIds = zahlen(r["beisitzer"]);
