@@ -28,6 +28,8 @@ std::string aktivenschluessel(const Aktiver &a); // DTV-Nummer, von Hand auch MI
 std::string aktiverText(const Aktiver &a);
 // Sortierschlüssel nach DIN 5007, Variante 2: ä = ae, ö = oe, ü = ue, ß = ss; ohne Groß und klein, ohne Akzente.
 std::string din5007(const std::string &text);
+// Dieselbe Person? Gleiche Nummer; der Name zählt nur, wenn keine Nummer zum Vergleich da ist.
+bool gleichePerson(const Person &a, const Person &b);
 // Alle Aktiven in dieser Reihenfolge (Nachname, dann Vorname), Geschlechter nicht getrennt.
 std::vector<const Aktiver *> sortierteAktive(const Starter &s);
 
@@ -91,9 +93,11 @@ std::string aufstellungskuerzel(const Turnier &t, int runde);
 struct Aufstellungsanfrage {
     int turnier = 0, mannschaft = 0, startkarte = 0;
 };
-Aufstellungsanfrage aufstellungsanfrage(const Veranstaltung &v, const Turnier &t, int starterId);
+// `auchOhneKennzeichen`: auch bei Turnieren und Teams aus der ESV, die sie nicht als digital gemeldet hat, etwa weil die
+// Startliste davor geladen wurde. Dann sagt erst die Antwort, ob es eine Aufstellung gibt.
+Aufstellungsanfrage aufstellungsanfrage(const Veranstaltung &v, const Turnier &t, int starterId, bool auchOhneKennzeichen = false);
 // Mindestens ein gemeldetes Team dieses Turniers hat eine digitale Aufstellung.
-bool hatDigitaleAufstellung(const Veranstaltung &v, const Turnier &t);
+bool hatDigitaleAufstellung(const Veranstaltung &v, const Turnier &t, bool auchOhneKennzeichen = false);
 
 const DigitaleAufstellung *rundenabruf(const Turnier &t, int runde, int starterId);
 const DigitaleAufstellung *letzteAufstellung(const Turnier &t, int starterId);

@@ -565,6 +565,7 @@ void DigiDienst::zuruecksetzen()
     m_pinTurniere.clear();
     m_freigaben.clear();
     m_boegen.clear();
+    m_handstand.clear();
     m_countdowns.clear();
     m_sitzungen.clear();
     m_verdraengt.clear();
@@ -579,6 +580,7 @@ void DigiDienst::zuruecksetzen()
 
 void DigiDienst::setzeVeranstaltung(const Veranstaltung &v)
 {
+    pruefeHandaenderungen(v, m_bediener);
     m_veranstaltung = v;
     ergaenzePins();
     bool geaendert = false;
@@ -2543,6 +2545,7 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
                   QSATZ("%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5")
                       .arg(rundenText(f.turnierId, f.rundenIndex), wrText(s.wertungsrichterId)).arg(tanz + 1).arg(b.revision)
                       .arg(kurzePruefsumme(b.pruefsumme)), d);
+    m_handstand.erase({b.turnierId, b.rundenIndex, b.wertungsrichterId, tanz});
     trageBogenEin(m_veranstaltung, b);
     emit bogenAbgesendet(b.turnierId, b.rundenIndex, b.wertungsrichterId, tanz);
     emit statusGeaendert();
@@ -2821,6 +2824,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                       .arg(warnung ? QSATZ(" (Abweichung bestätigt)") : QString(), zellen(), pruefsumme.left(19)),
                   d);
     const int turnierId = b.turnierId, rundenIndex = b.rundenIndex, wdsf = b.wdsfPruefsumme;
+    m_handstand.erase({turnierId, rundenIndex, wrId, -1}); // ab jetzt gilt der neue Bogen
     trageBogenEin(m_veranstaltung, b);
     emit bogenAbgesendet(turnierId, rundenIndex, wrId, -1);
     emit statusGeaendert();

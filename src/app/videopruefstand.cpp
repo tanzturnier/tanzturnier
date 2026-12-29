@@ -22,6 +22,7 @@
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -30,13 +31,16 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeyEvent>
+#include <QKeySequenceEdit>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
 #include <QSettings>
+#include <QScrollArea>
 #include <QShortcut>
 #include <QTimer>
+#include <QToolButton>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -56,7 +60,7 @@ QJsonObject alsJson(const Videoszene &s)
     QJsonArray zeilen;
     for (const Videozeile &z : s.zeilen)
         zeilen << QJsonObject{{"links", z.links}, {"mitte", z.mitte}, {"rechts", z.rechts}, {"rechtsUnten", z.rechtsUnten},
-                              {"rang", z.rang}, {"flagge", z.flagge}, {"kuerzel", z.kuerzel}, {"hervor", z.hervor}, {"werte", QJsonArray::fromStringList(z.werte)}};
+                              {"rang", z.rang}, {"flagge", z.flagge}, {"kuerzel", z.kuerzel}, {"nummer", z.nummer}, {"nation", z.nation}, {"hervor", z.hervor}, {"werte", QJsonArray::fromStringList(z.werte)}};
     return {{"form", QLatin1String(formen[static_cast<int>(s.form)])}, {"kennung", s.kennung}, {"titel", s.titel},
             {"oberzeile", s.oberzeile}, {"untertitel", s.untertitel}, {"hervorgehoben", s.hervorgehoben}, {"flagge", s.flagge},
             {"zeilen", zeilen}, {"spalten", QJsonArray::fromStringList(s.spalten)}, {"summenspalte", s.summenspalte}, {"legende", s.legende},
@@ -115,6 +119,8 @@ void Pruefstand::oeffne()
     m_st.reset();
     m_st = std::make_unique<VideoSteuerung>(*m_v);
     m_st->setzeVorschaumodus(true); // Vorgabe der Szenarien, Befehl „vorschaumodus“ schaltet um
+    m_st->speichereVorlagen = [this](const QList<Videovorlage> &liste, const QString &wahl) { setzeVideovorlagen(*m_v, liste, wahl); };
+    m_st->speichereTurniervorlage = [this](int turnier, const QString &k) { m_v->turniere.at(static_cast<std::size_t>(turnier)).videovorlage = k.toStdString(); };
     m_st->setAttribute(Qt::WA_DontShowOnScreen);
     m_st->show();
     m_st->setzeTurnier(0);
@@ -552,7 +558,11 @@ QJsonObject Pruefstand::stand() const
     for (int nr : m_v->turniere.at(0).runden.back().startnummern)
         feld << nr;
     const int stufe = static_cast<int>(m_st->freigabe());
-    return {{"wahl", wahl(w)},
+    const auto *vorschlag = m_st->findChild<QPushButton *>(QStringLiteral("videovorschlag"));
+    return {{"vorlage", m_st->geltendeVorlage()},
+            {"vorlagenInDatei", static_cast<int>(m_v->videovorlagen.size())},
+            {"vorschlag", vorschlag && !vorschlag->isHidden() ? vorschlag->text() : QString()},
+            {"wahl", wahl(w)},
             {"sendewahl", wahl(s)},
             {"vorschau", alsJson(m_st->szene())},
             {"sendung", alsJson(m_st->sendeszene())},
@@ -587,6 +597,43 @@ void Pruefstand::beantworte(const QString &antwort)
                 return k->click();
         frage->reject();
     });
+}
+
+// Gruppen und Einblendungen, wie sie auf dem Schirm stehen: gelesen an der Lage
+// der Felder, nicht an der Liste, aus der sie gebaut sind.
+template<typename Feld>
+QJsonArray knopfordnung(const QWidget &fenster)
+{
+    struct Stueck {
+        QPoint ort;
+        QString name;
+    };
+    const auto ort = [&](const QWidget *w) { return w->mapTo(&fenster, QPoint(0, 0)); };
+    const auto lies = [](const Stueck &a, const Stueck &b) { return std::pair(a.ort.y(), a.ort.x()) < std::pair(b.ort.y(), b.ort.x()); };
+    QList<Stueck> titel;
+    for (const auto *l : fenster.findChildren<QLabel *>(QStringLiteral("videogruppe")))
+        titel << Stueck{ort(l), l->text()};
+    std::sort(titel.begin(), titel.end(), [](const Stueck &a, const Stueck &b) { return std::pair(a.ort.x(), a.ort.y()) < std::pair(b.ort.x(), b.ort.y()); });
+    QList<QList<Stueck>> felder(titel.size());
+    const QList<Videobild> bilder = videoknopfbilder();
+    for (const auto *f : fenster.findChildren<Feld *>()) {
+        const bool einblendung = std::any_of(bilder.begin(), bilder.end(), [&](Videobild b) { return videobildName(b) == f->accessibleName(); });
+        qsizetype zu = -1; // letzte Überschrift darüber in derselben oder einer Spalte links davon
+        for (qsizetype i = 0; i < titel.size(); ++i)
+            if (titel.at(i).ort.x() <= ort(f).x() && titel.at(i).ort.y() < ort(f).y())
+                zu = i;
+        if (einblendung && zu >= 0)
+            felder[zu] << Stueck{ort(f), f->accessibleName()};
+    }
+    QJsonArray aus;
+    for (qsizetype i = 0; i < titel.size(); ++i) {
+        std::sort(felder[i].begin(), felder[i].end(), lies);
+        QJsonArray namen;
+        for (const Stueck &s : std::as_const(felder[i]))
+            namen << s.name;
+        aus << QJsonArray{titel.at(i).name, namen};
+    }
+    return aus;
 }
 
 QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
@@ -648,6 +695,20 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.setzeVorschaumodus(o.value("an").toBool());
     } else if (was == QLatin1String("blaettere")) {
         ok = st.blaettere(wert, o.value("um").toInt(1));
+    } else if (was == QLatin1String("pfeil")) { // Mausklick auf ◀ ▶ oder den Pfeil des Zahlenfelds
+        const int d = o.value("um").toInt(1);
+        const QString name = QStringLiteral("videoschritt-") + wert;
+        auto *k = st.findChild<QToolButton *>(name + (d > 0 ? QStringLiteral("-vor") : QStringLiteral("-zurueck")));
+        auto *zahl = st.findChild<QAbstractSpinBox *>(name);
+        if (!k && !zahl)
+            return fehler(QStringLiteral("Neben „%1“ steht kein Pfeil.").arg(wert));
+        if (o.contains("antwort"))
+            beantworte(o.value("antwort").toString());
+        if (k)
+            k->click();
+        else
+            zahl->stepBy(d);
+        QCoreApplication::processEvents();
     } else if (was == QLatin1String("sende")) {
         if (o.contains("antwort"))
             beantworte(o.value("antwort").toString());
@@ -755,9 +816,20 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         if (o.contains("titel"))
             s.titel = o.value("titel").toString();
         m_gemerkt.insert(wert, s);
+    } else if (was == QLatin1String("vorlage")) {
+        st.waehleVorlage(wert);
+    } else if (was == QLatin1String("turniervorlage")) {
+        st.waehleTurniervorlage(wert);
+    } else if (was == QLatin1String("turnierform")) {
+        t().turnierform = wert.toStdString();
+        st.aktualisiere();
+    } else if (was == QLatin1String("turnier")) {
+        st.setzeTurnier(wert.toInt());
     } else if (was == QLatin1String("bild")) {
         nimmGekuerzteTexte();
-        ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) { zeichneVideoszene(p, r, szene(wert), g); });
+        ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {
+            zeichneVideoszene(p, r, mitVorlage(szene(wert), st.sendegestaltung().vorlage), g);
+        });
         const Videobinde binde = videoBinde(szene(wert), st.sendegestaltung());
         return {{"ok", ok}, {"zeile", binde.untertitel}, {"namen", QJsonArray::fromStringList(binde.namen)}, {"namensgroesse", binde.namensgroesse},
                 {"untergroesse", binde.untergroesse}, {"logobreite", binde.logobreite}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};
@@ -774,6 +846,29 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {
             zeichneTestbild(p, r, o.value("nummer").toInt(), 50, QStringLiteral("Prüfstand"), g);
         });
+    } else if (was == QLatin1String("knopfordnung")) {
+        st.resize(1280, 720); // auf einem kleinen Bildschirm
+        QCoreApplication::processEvents();
+        Videotastendialog d(ladeVideotasten());
+        d.setAttribute(Qt::WA_DontShowOnScreen);
+        d.show();
+        // Die Spalte darf nach unten rollen, aber kein Knopf darf seitlich abgeschnitten sein.
+        int spalte = 0;
+        for (const auto *r : st.findChildren<QScrollArea *>())
+            if (r->findChild<QCheckBox *>(QStringLiteral("videovorschaumodus")))
+                spalte = r->viewport()->mapTo(&st, QPoint(0, 0)).x() + r->viewport()->width();
+        QJsonArray verdeckt;
+        for (const auto *k : st.findChildren<QPushButton *>())
+            for (const Videobild b : videoknopfbilder())
+                if (k->accessibleName() == videobildName(b) && QRect(k->mapTo(&st, QPoint(0, 0)), k->size()).right() >= spalte)
+                    verdeckt << videobildName(b);
+        return {{"ok", true},
+                {"fenster", knopfordnung<QPushButton>(st)},
+                {"dialog", knopfordnung<QKeySequenceEdit>(d)},
+                {"breite", st.width()},
+                {"hoehe", st.height()},
+                {"dialoghoehe", d.height()},
+                {"verdeckt", verdeckt}};
     } else if (was == QLatin1String("fernsteuerung")) {
         m_fern = std::make_unique<VideoFernsteuerung>(st, QStringLiteral("probe"));
         m_fern->erlaubeFreigabe(o.value(QStringLiteral("freigabe")).toBool());

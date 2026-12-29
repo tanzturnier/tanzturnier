@@ -59,13 +59,30 @@ bool vergeben(const QKeySequence &k)
 
 } // namespace
 
+QList<Videoknopfgruppe> videoknopfgruppen()
+{
+    // Je Reihe drei Knöpfe; in der Reihe steht nebeneinander, was zusammengehört.
+    return {
+        {Videotastendialog::tr("Vorstellung", "Gruppe von Einblendungen"),
+         {Videobild::Eroeffnung, Videobild::Wertungsgericht, Videobild::Offizieller}},
+        {Videotastendialog::tr("Runde", "Gruppe von Einblendungen"),
+         {Videobild::Tanz, Videobild::Paar, Videobild::Einteilung,
+          Videobild::Zwischenstand, Videobild::Qualifizierte, Videobild::Ausgeschiedene}},
+        {Videotastendialog::tr("Finale und Siegerehrung", "Gruppe von Einblendungen"),
+         {Videobild::Wertung, Videobild::Tanzpunkte, Videobild::KissAndCry,
+          Videobild::Ergebnis, Videobild::Siegerehrung, Videobild::Podest}},
+        {Videotastendialog::tr("Rahmen", "Gruppe von Einblendungen"),
+         {Videobild::Pause, Videobild::Zeitplan, Videobild::AlsNaechstes,
+          Videobild::Infotext, Videobild::Uhr}},
+    };
+}
+
 QList<Videobild> videoknopfbilder()
 {
-    return {Videobild::Tanz,          Videobild::Paar,     Videobild::Offizieller,  Videobild::Einteilung,
-            Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis, Videobild::Wertung,
-            Videobild::Siegerehrung,  Videobild::Pause,    Videobild::Infotext, Videobild::Uhr,
-            Videobild::Eroeffnung,    Videobild::Wertungsgericht, Videobild::Zwischenstand, Videobild::Podest,
-            Videobild::Zeitplan,      Videobild::AlsNaechstes,    Videobild::KissAndCry,    Videobild::Tanzpunkte};
+    QList<Videobild> bilder;
+    for (const Videoknopfgruppe &g : videoknopfgruppen())
+        bilder << g.bilder;
+    return bilder;
 }
 
 Videotasten vorgegebeneVideotasten()
@@ -156,6 +173,14 @@ QString videotastenfehler(const Videotasten &t)
     return {};
 }
 
+QLabel *videogruppentitel(const QString &name)
+{
+    auto *l = new QLabel(name);
+    l->setObjectName(QStringLiteral("videogruppe"));
+    setzeTextrolle(l, Farbrolle::Gedaempft, true);
+    return l;
+}
+
 Videotastendialog::Videotastendialog(const Videotasten &t, QWidget *eltern)
     : QDialog(eltern)
 {
@@ -166,20 +191,28 @@ Videotastendialog::Videotastendialog(const Videotasten &t, QWidget *eltern)
     text->setWordWrap(true);
     l->addWidget(text);
     auto *raster = new QGridLayout;
-    const QList<Videobild> bilder = videoknopfbilder();
-    const int hoch = static_cast<int>((bilder.size() + 1) / 2);
-    for (int i = 0; i < static_cast<int>(bilder.size()); ++i) {
-        auto *feld = new QKeySequenceEdit;
-        feld->setMaximumSequenceLength(1);
-        feld->setClearButtonEnabled(true);
-        feld->setAccessibleName(videobildName(bilder.at(i)));
-        auto *name = new QLabel(videobildName(bilder.at(i)) + QLatin1Char(':'));
-        raster->addWidget(name, i % hoch, i / hoch * 3);
-        raster->addWidget(feld, i % hoch, i / hoch * 3 + 1);
-        m_felder.insert(bilder.at(i), feld);
-        if (i > 0)
-            QWidget::setTabOrder(m_felder.value(bilder.at(i - 1)), feld);
-        connect(feld, &QKeySequenceEdit::keySequenceChanged, this, [this] { pruefe(); });
+    // Gruppen wie im Steuerfenster: die erste Hälfte links, die zweite rechts.
+    const QList<Videoknopfgruppe> gruppen = videoknopfgruppen();
+    QKeySequenceEdit *davor = nullptr;
+    int zeile = 0;
+    for (qsizetype g = 0; g < gruppen.size(); ++g) {
+        const int spalte = g < (gruppen.size() + 1) / 2 ? 0 : 3;
+        if (g == (gruppen.size() + 1) / 2)
+            zeile = 0;
+        raster->addWidget(videogruppentitel(gruppen.at(g).name), zeile++, spalte, 1, 2);
+        for (const Videobild b : gruppen.at(g).bilder) {
+            auto *feld = new QKeySequenceEdit;
+            feld->setMaximumSequenceLength(1);
+            feld->setClearButtonEnabled(true);
+            feld->setAccessibleName(videobildName(b));
+            raster->addWidget(new QLabel(videobildName(b) + QLatin1Char(':')), zeile, spalte);
+            raster->addWidget(feld, zeile++, spalte + 1);
+            m_felder.insert(b, feld);
+            if (davor)
+                QWidget::setTabOrder(davor, feld);
+            davor = feld;
+            connect(feld, &QKeySequenceEdit::keySequenceChanged, this, [this] { pruefe(); });
+        }
     }
     raster->setColumnMinimumWidth(2, 24);
     raster->setColumnStretch(1, 1);

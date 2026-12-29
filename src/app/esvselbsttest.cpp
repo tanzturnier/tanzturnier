@@ -2,6 +2,7 @@
 // aus der ESV anlegen, Ergebnis senden. Gegenstelle ist ein Nachbau auf diesem
 // Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
 #include "aufstellungsdialog.h"
+#include "auswahl.h"
 #include "checkin.h"
 #include "esvausfaelle.h"
 #include "kern/ablauf.h"
@@ -29,11 +30,13 @@
 #include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHash>
 #include <QLabel>
 #include <QLineEdit>
 #include <QFile>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QSettings>
 #include <QTabWidget>
@@ -271,6 +274,26 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                      && !t.taenze.empty() && t.taenze.size() < 5 && !d.bericht().hinweise.join(QLatin1Char(' ')).contains(QStringLiteral("Tänze"));
         }
         pruefe(inhalt && schreibend == 0, QStringLiteral("ESV-Veranstaltung: Turnier mit ESV-Nummer, Wertungsrichter, Turnierleitung und Paare übernommen, nur gelesen"));
+
+        // Anlegen und Öffnen ist ein Balken: zwei Schritte hier, zwei beim Öffnen, dazwischen (Meldungen) unsichtbar
+        {
+            QTemporaryDir ordner;
+            AuswahlSeite a;
+            a.setzeOrdner(ordner.path(), false);
+            const auto *balken = a.fortschrittsfeld()->findChild<QProgressBar *>();
+            const bool ohne = !a.uebernimmVeranstaltung(v).isEmpty() && a.fortschrittsfeld()->isHidden(); // ohne beginneFortschritt() still
+            a.beginneFortschritt(4);
+            const bool angelegt = !a.uebernimmVeranstaltung(v).isEmpty() && !a.fortschrittsfeld()->isHidden() && balken->value() == 2;
+            a.verbergeFortschritt();
+            const bool pause = a.fortschrittsfeld()->isHidden();
+            a.beginneFortschritt(2); // so ruft es das Öffnen auf
+            a.naechsterSchritt(QStringLiteral("x"));
+            a.naechsterSchritt(QStringLiteral("y"));
+            const bool weiter = balken->value() == 4 && balken->maximum() == 5;
+            a.beendeFortschritt();
+            pruefe(ohne && angelegt && pause && weiter && a.fortschrittsfeld()->isHidden(),
+                   QStringLiteral("ESV-Veranstaltung: Fortschritt beim Anlegen und Öffnen läuft durch, bei Meldungen verdeckt er nichts"));
+        }
 
         // Lizenzträger: mit der Startliste geladen, Suche nur per DE-Nummer, Warnung ohne Turnierleiterlizenz
         {
@@ -632,6 +655,41 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                            && d.aktive()->item(0, 0)->text().endsWith(QStringLiteral("ESV: Einsatz")) && d.aktive()->item(2, 0)->text().endsWith(QStringLiteral("ESV: Ersatz"))
                            && d.esvStand()->text().contains(QStringLiteral("2 im Einsatz, 1 Ersatz")),
                        QStringLiteral("Digitale Aufstellung: Vorschau zeigt Einsatz und Ersatz, ändert nichts und meldet nichts als gelesen"));
+            }
+            {
+                // Alle nachsehen, auch ohne Kennzeichen der ESV: wer hat online aufgestellt, wer nicht; nichts gilt als gelesen
+                Veranstaltung o = w;
+                o.turniere[0].digitaleAufstellung = false;
+                o.turniere[0].ausEsv = true;
+                o.turniere[0].runden.resize(1);
+                for (const Meldung &m : o.turniere[0].meldungen)
+                    o.turniere[0].runden[0].startnummern.push_back(m.startnummer);
+                aufstellungsabrufe.clear();
+                AufstellungsDialog d(o, 1, 0);
+                const bool da = !d.esvKasten()->isHidden() && d.esvNachsehen()->isEnabled();
+                d.seheNach();
+                const bool fertig2 = warte([&] { return !d.laeuft(); });
+                const auto endet = [&](int zeile, const QString &text) { return d.teams()->item(zeile)->text().endsWith(text); };
+                pruefe(da && fertig2 && fragen == 0 && haken(d) == 0 && d.geaendert().empty()
+                           && aufstellungsabrufe == QStringList{QStringLiteral("61234/4711 3 "), QStringLiteral("61234/4712 3 "), QStringLiteral("61234/4713 3 ")}
+                           && endet(0, QStringLiteral("  online")) && endet(1, QStringLiteral("  bitte klären")) && endet(2, QStringLiteral("  nicht online"))
+                           && d.esvMeldung()->text().startsWith(QStringLiteral("Online aufgestellt: 1 von 3")) && d.esvMeldung()->text().contains(QStringLiteral("von Hand ankreuzen: Nr. 3")),
+                       QStringLiteral("Digitale Aufstellung: alle Teams nachsehen, auch ohne Kennzeichen, zeigt online, abgelehnt und nicht online"));
+                if (const QString bild = qEnvironmentVariable("TANZTURNIER_AUFSTELLUNG_BILD"); !bild.isEmpty())
+                    d.grab().save(bild);
+                // Übernehmen fragt danach nur noch die Teams, die online sind; die übrigen von Hand
+                aufstellungsabrufe.clear();
+                ja = true;
+                d.esvAlle()->click();
+                warte([&] { return !d.laeuft(); });
+                const bool nurOnline = fragen == 1 && aufstellungsabrufe == QStringList{QStringLiteral("61234/4711 3 ER")} && haken(d) == 2
+                                       && endet(0, QStringLiteral("  übernommen")) && !d.esvAlle()->isEnabled();
+                d.teams()->setCurrentRow(2);
+                d.kreuzeAlleAn();
+                pruefe(nurOnline && haken(d) == 3 && d.geaendert().size() == 2,
+                       QStringLiteral("Digitale Aufstellung: nach dem Nachsehen nur Online-Teams übernommen, die übrigen von Hand"));
+                ja = false;
+                fragen = 0;
             }
             w.turniere[0].runden.resize(1);
             for (const Meldung &m : w.turniere[0].meldungen)

@@ -13,22 +13,25 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
   - Passt das gewählte Turnier nicht zum Filter, wechselt die Vorschau zum laufenden, sonst zum ersten passenden Turnier. Das Sendebild bleibt stehen.
   - Wird das gewählte Turnier verlegt, bleibt es gewählt; ein Filter, der nicht mehr passt, springt auf „alle“ zurück.
 - Darunter ein Knopf je Einblendung. Der Knopf oder seine Taste blendet sie ein, nochmals drücken blendet sie aus. Ein anderer Knopf löst die laufende ab.
+  - Die Knöpfe stehen in vier Gruppen: **Vorstellung** (Eröffnung, Wertungsgericht, Offizielle), **Runde** (Tanz, Paar, Einteilung, Zwischenstand, Qualifizierte, Ausgeschiedene), **Finale und Siegerehrung** (Wertung, Punkte im Tanz, Kiss and Cry, Ergebnis, Siegerehrung, Podest) und **Rahmen** (Pause, Zeitplan, Als Nächstes, Infotext, Uhr). „Tastenkürzel …“, die Bedienseite im Browser und die Adressliste für das Stream Deck haben dieselbe Reihenfolge; sie steht in `videoknopfgruppen()` (`videotasten.cpp`).
   - Was mit der jetzigen Auswahl nichts zu zeigen hätte, ist grau; der Grund steht in der Sprechblase, bei der Taste unter den Hinweisen. „Infotext“ ist grau, solange beide Zeilen leer sind. Was gerade zu sehen ist, lässt sich immer wegnehmen.
-  - Auswählen, ◀ ▶ und Schreiben ändern nie, was zu sehen ist. „Auswahl übernehmen“ (Strg+Eingabe, Mac ⌘+Eingabe) oder derselbe Knopf zeigt die neue Auswahl. „Auswahl übernehmen“ ist nur bedienbar, wenn sich etwas unterscheidet.
+  - ◀ ▶ und die Pfeile an „Gruppe“ und „Seite“ schalten die laufende Einblendung gleich weiter, wenn das Feld in ihr vorkommt, zum Beispiel den nächsten Wertungsrichter bei „Offizielle“. Bei gesperrten Ergebnissen fragt das Programm vorher. Ist nichts oder etwas anderes zu sehen, ändert sich nur die Auswahl.
+  - Eine Auswahl in der Liste und Schreiben ändern nie, was zu sehen ist. „Auswahl übernehmen“ (Strg+Eingabe, Mac ⌘+Eingabe) oder derselbe Knopf zeigt die neue Auswahl. „Auswahl übernehmen“ ist nur bedienbar, wenn sich etwas unterscheidet.
 - **Tasten der Einblendungen** (stehen auf den Knöpfen, ⇧ ist Umschalt; auf Englisch andere, passend zu den Namen):
 
-  | Taste | Einblendung | Taste | Einblendung |
+  | Vorstellung, Runde | Taste | Finale und Siegerehrung, Rahmen | Taste |
   |---|---|---|---|
-  | T | Tanz | I | Infotext |
-  | P | Paar | U | Uhr |
-  | O | Offizielle | ⇧E | Eröffnung |
-  | G | Einteilung (Gruppen) | ⇧W | Wertungsgericht |
-  | Q | Qualifizierte | Z | Zwischenstand |
-  | A | Ausgeschiedene | D | Podest |
-  | E | Ergebnis | ⇧Z | Zeitplan |
-  | W | Wertung | N | Als Nächstes |
-  | S | Siegerehrung | K | Kiss and Cry |
-  | ⇧P | Pause | ⇧T | Punkte im Tanz |
+  | Eröffnung | ⇧E | Wertung | W |
+  | Wertungsgericht | ⇧W | Punkte im Tanz | ⇧T |
+  | Offizielle | O | Kiss and Cry | K |
+  | Tanz | T | Ergebnis | E |
+  | Paar | P | Siegerehrung | S |
+  | Einteilung (Gruppen) | G | Podest | D |
+  | Zwischenstand | Z | Pause | ⇧P |
+  | Qualifizierte | Q | Zeitplan | ⇧Z |
+  | Ausgeschiedene | A | Als Nächstes | N |
+  | | | Infotext | I |
+  | | | Uhr | U |
 
   - „Tastenkürzel …“ über den Knöpfen ändert sie, auch auf F-Tasten oder Kombinationen mit Strg; ein leeres Feld heißt keine Taste. Doppelte und vom Programm gebrauchte Tasten (Ziffern, Pfeile, Eingabe, Esc, Alt+…) nimmt der Dialog nicht an. Die Belegung gilt je Rechner (`video/tasten`), „Vorgabe“ stellt die mitgelieferte wieder her.
   - In Textfeldern schreiben die Buchstaben Text; Eingabe verlässt das Infotextfeld, danach gelten die Tasten wieder.
@@ -36,7 +39,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Rechts das Sendebild, bei laufender Ausgabe mit rotem Rahmen.
   - „Ausblenden“ (Strg+Umschalt+Eingabe, Mac ⇧⌘+Eingabe) lässt nur den Hintergrund stehen.
   - Darunter die Hinweise. Rot: Auf der Sendung fehlt etwas oder etwas wurde nicht gesendet, auch abgelehnte Tasten des Stream Decks. Gelb: gut zu wissen. „Gelesen“ räumt Erledigtes weg.
-- Weitere Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite); steht sie auf Sendung, wechselt sie gleich mit. Startnummer tippen und Eingabe sendet das Paar. Im Vorschau-Modus ändert beides nur die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf dem Bild, Tasten verstellen die Listen dann nicht mehr.
+- Weitere Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite); steht sie auf Sendung, wechselt sie gleich mit, wie bei ◀ ▶. Startnummer tippen und Eingabe sendet das Paar. Im Vorschau-Modus ändert beides nur die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf dem Bild, Tasten verstellen die Listen dann nicht mehr.
 - Hintergrund, Uhr und Animationen wirken sofort auf beide Bilder: Key-Farbe (Farbdialog, Vorgabe Magenta), Schwarz oder ein Bild (füllt die Fläche). Die Wahl wird gespeichert.
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
 - „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit erreicht, steht dort von selbst „Gleich geht es weiter“, und das Steuerfenster weist darauf hin.
@@ -208,7 +211,7 @@ Noch auf echter Hardware zu prüfen:
 
 ## Vorlagen
 
-Das Aussehen der Einblendungen lässt sich je Veranstaltung ändern. Welche Einblendungen es gibt und was in ihnen steht, bleibt Sache des Programms; eine Vorlage bestimmt Farben, Schrift, Logo, Lage, Größe, Deckkraft, eigene Grafiken und die Bewegung. Was das Programm mitbringt, heißt Auslieferungszustand und lässt sich nicht verändern.
+Das Aussehen der Einblendungen lässt sich je Veranstaltung ändern. Welche Einblendungen es gibt und was in ihnen steht, bleibt Sache des Programms; eine Vorlage bestimmt Farben, Schrift, Logo, Lage, Größe, Deckkraft, eigene Grafiken und die Bewegung. Das Aussehen ohne Vorlage heißt Auslieferungszustand. Dazu bringt das Programm die Grafiksätze der Verbände mit (nächster Abschnitt). Beides lässt sich nicht verändern, von einem Satz aber eine eigene Kopie anlegen.
 
 Im Reiter „Darstellung“ steht die Zeile „Vorlage“. Die Auswahl gilt für die Veranstaltung und wird mit ihr gespeichert, im Mehrplatzbetrieb also an jedem Platz. „Datei laden …“ nimmt eine Vorlage aus einer Datei (`*.tzvideo`) dazu und wählt sie, „Vorlagen bearbeiten …“ öffnet den Editor. Ist eine Vorlage gewählt, bestimmt sie Farben und Logo; die Knöpfe dafür im Steuerfenster sind dann gesperrt. Eine neu gewählte oder geänderte Vorlage geht erst mit dem nächsten „Auf Sendung“ hinaus, was gerade gesendet wird, bleibt, wie es ist.
 
@@ -223,6 +226,20 @@ Im Reiter „Bewegung“ bekommt jedes Element seinen Auftritt: aufwischen, here
 Halbdurchsichtige Flächen, runde Ecken, Bilder mit weichem Rand, Schrift ohne Fläche darunter und das Einblenden brauchen den Alphakanal und gehen deshalb sauber nur über NDI, OMT, die Browserquelle oder SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume. Der Editor weist unter der Zeichenfläche darauf hin. Das Steuerfenster meldet es gelb, solange eine solche Einblendung in der Vorschau liegt, und rot, wenn sie über eine Key-Farbe auf Sendung ist. Aufwischen und Hereinschieben deckender Flächen gehen über jeden Weg.
 
 „Als Datei speichern …“ schreibt die gezeigte Vorlage samt Bildern und Schriften in eine Datei, die sich an einem anderen Rechner oder in einer anderen Veranstaltung laden lässt. Rückgängig (Strg+Z) gilt für alle Schritte im Editor und springt zu der Einblendung, an der geändert wurde. „Übernehmen und schließen“ legt die geänderten Vorlagen in der Veranstaltung ab und wählt die gezeigte; was inzwischen an einem anderen Platz dazugekommen ist, bleibt erhalten. „Abbrechen“ verwirft nach Rückfrage. Das Dateiformat beschreibt `docs/videovorlagen.md`.
+
+### Grafiksätze von DTV und WDSF
+
+In der Auswahl „Vorlage“ stehen nach dem Auslieferungszustand fünf Sätze mit den Grafiken der Verbände: DTV, WDSF World and European Championship, WDSF GrandSlam, WDSF Open und WDSF Professional Division. Sie liegen im Programm. Die Veranstaltung speichert nur, welcher gewählt ist, und bleibt deshalb klein, auch im Mehrplatzbetrieb.
+
+Laufen auf einer Veranstaltung Turniere beider Verbände, bekommt ein Turnier in der Zeile „Nur dieses Turnier“ seinen eigenen Satz. Er gilt für alle Einblendungen, solange dieses Turnier oben gewählt ist; auf die übrigen Turniere wirkt er nicht. Der Knopf „Vorschlag“ daneben nennt den Satz, der zu Verband und Turnierform passt, und wählt ihn auf Klick. Von selbst stellt das Programm nichts um. Vorgeschlagen wird der DTV-Satz für alle Turniere außerhalb der WDSF, bei der WDSF nach der Turnierform: GrandSlam; Weltmeisterschaft, Kontinentalmeisterschaft, Subkontinentalmeisterschaft, World Cup und Continental Cup mit dem Satz für Welt- und Europameisterschaften; Professional Division, wenn „PD“ oder „Professional Division“ in Titel, Startgruppe oder Turnierform steht; sonst Open.
+
+Die Grafiken decken nicht jede Einblendung ab, die das Programm kennt. Podest, Zeitplan, Pause, Eröffnung und Uhr, beim DTV auch Wertung und Kiss and Cry, erscheinen in der gewohnten Form und in den Farben des Satzes. In den Listen der WDSF und des DTV liegt ein Hintergrund über dem ganzen Bild, wie in den Beispielen der WDSF; das Kamerabild ist dann nicht zu sehen. Wertung und Zwischenstand zeigen im WDSF-Satz die Gesamtzahl, keine Spalten je Tanz.
+
+Alle Sätze haben weiche Ränder und Schatten und brauchen den Alphakanal. Was angezeigt wird und wann es gesperrt ist, ändern sie nicht.
+
+### Eigene PNG-Grafiken einlesen
+
+„Grafiken aus Ordner …“ im Editor macht aus einem Ordner mit PNG- oder JPEG-Bildern eine neue Vorlage. Heißen die Dateien wie die eines mitgelieferten Satzes, bietet das Programm dessen Aufbau an und setzt die Bilder aus dem Ordner ein; so lässt sich eine geänderte Fassung eines Verbands übernehmen. Sonst ordnet eine Tabelle jedes Bild einer Einblendung zu, einen Listenbalken mit „Je Zeile“ allen Zeilen. Bilder im Format 16:9 kommen an ihre Stelle im Bild, durchsichtige Ränder schneidet das Programm ab. Texte und einzelne Teile werden danach im Editor zurechtgerückt.
 
 ## Flaggen
 
@@ -271,7 +288,7 @@ Für den Fall, dass der Rechner mit der Ausgabekarte bei der Regie steht und der
 2. „Bedienseite …“ öffnen, die Adresse kopieren und am Protokollplatz im Browser aufrufen.
 3. Ausgabe am Rechner oder auf der Seite unter „Ausgabe starten oder beenden“ starten.
 
-- Die Seite zeigt Vorschau und Sendebild, dieselben Einblendungen und Listen wie das Steuerfenster und dessen Hinweise. Die Bilder sind Standbilder, Bewegungen sieht man dort nicht.
+- Die Seite zeigt Vorschau und Sendebild, dieselben Einblendungen in denselben Gruppen, dieselben Listen wie das Steuerfenster und dessen Hinweise. Die Bilder sind Standbilder, Bewegungen sieht man dort nicht.
 - Tasten: Strg+Eingabe sendet, Strg+Umschalt+Eingabe blendet aus, Strg+Pfeil blättert, Startnummer tippen und Eingabe legt das Paar in die Vorschau. Kürzel je Einblendung gibt es auf der Seite nicht. Nicht verfügbare Einblendungen sind auch hier grau.
 - Die Seite arbeitet immer mit Vorschau. Seite und Steuerfenster bedienen dieselbe Auswahl. Hat am Steuerfenster inzwischen jemand etwas anderes gewählt, sendet die Seite nicht und sagt es.
 - Ergebnisse gibt ohne weitere Einstellung nur das Steuerfenster frei. Mit „Ergebnisse auch von der Bedienseite freigeben“ fragt die Seite vor dem Senden nach, wie „Auf Sendung“ im Steuerfenster. Die Zusage gilt nur für genau das gefragte Bild. Stream-Deck-Tasten können weiterhin nichts freigeben.
@@ -304,7 +321,7 @@ tanzturnier --video-beispiele ORDNER
 
 Schreibt jede Einblendung der Demo als PNG (1920×1080), dazu ein Bild des Steuerfensters, dazu je Bewegung einen Bogen mit 12 Bildern (`bewegung-*.png`), prüft Bewegungen, Flaggen, Trennung von Vorschau und Sendung, Fernsteuerung und die Sperrfälle (unvollständige Endrunde, Kreuzrunde ohne Entscheidung, Qualifizierte der Endrunde, Turnier ohne Runden). Exit-Code 0 = alles in Ordnung.
 
-`tanzturnier --video-vorlagen ORDNER` prüft nur die Vorlagen und ihren Editor und ist Teil von `--video-beispiele`: Eine Vorlage ohne eigenes Layout und der Baustein in voller Größe ändern keinen Bildpunkt, auch nicht mitten im Auftritt; die Layouts aus Elementen zeichnen jede Einblendung deckend, ihr Auftritt endet im Standbild und ihr Abgang leer; Datei und Text überstehen den Rundlauf, fremde, beschädigte und neuere Dateien werden abgewiesen; Tafel und kleine Uhr aus Elementen treten auf, wechseln den Text und gehen ab; beim Blättern mit anderer Zeilenzahl beginnt der Wechsel ohne Sprung und bleibt deckend; ein vier Sekunden langer Auftritt wird nach einer Sekunde unterbrochen und geht von seinem Stand aus ab; eine Tafel mit drei Sekunden langem Auftritt wird ebenso abgelöst und läuft stetig weiter, und ganz weggenommen geht sie sofort von ihrem Stand aus ab; eine kürzere Seite in einem abgelösten Auftritt läuft vor der nächsten zu Ende; eigene Elemente neben dem Lichtstreif zählen zum Aufbau; ein Text mit freier Bewegung behält im Abgang sein Feld; die Legende erscheint nie vor der letzten Zeile; die Zahlen der Wertung stehen in jeder Spalte unter ihrem Kopf, und eine lange Summe in ihrer breiteren Spalte verkleinert sie nicht; die Tafel folgt der Breite ihres Texts und ihre Schrift bleibt beim Tanzwechsel in der Fläche; Tafel und kleine Uhr gehen bei einem Vorlagenwechsel ab und treten neu auf; die Tafel lässt sich während eines langen Auftritts schalten, ohne dass er springt; wenige Zahlenspalten stehen rechts; der Editor wird über seine Funktionen bedient, einschließlich Ziehen, Stützpunkten und Rückgängig bis zum Anfang, Duplizieren, Kopieren in eine andere Einblendung und Layout übernehmen, und zusätzlich mit Mausereignissen in der Zeichenfläche: Element anklicken, ziehen, am Griff vergrößern, Auswahl aufheben. Dazu entstehen `vorlageneditor*.png` und je Einblendung `vorlage-elemente-*.png`. In ctest läuft das als `video_vorlagen`.
+`tanzturnier --video-vorlagen ORDNER` prüft nur die Vorlagen und ihren Editor und ist Teil von `--video-beispiele`: Eine Vorlage ohne eigenes Layout und der Baustein in voller Größe ändern keinen Bildpunkt, auch nicht mitten im Auftritt; die Layouts aus Elementen zeichnen jede Einblendung deckend, ihr Auftritt endet im Standbild und ihr Abgang leer; die mitgelieferten Sätze laden und zeichnen ohne Mängel, auch mit langen Namen; Datei und Text überstehen den Rundlauf, fremde, beschädigte und neuere Dateien werden abgewiesen; Tafel und kleine Uhr aus Elementen treten auf, wechseln den Text und gehen ab; beim Blättern mit anderer Zeilenzahl beginnt der Wechsel ohne Sprung und bleibt deckend; ein vier Sekunden langer Auftritt wird nach einer Sekunde unterbrochen und geht von seinem Stand aus ab; eine Tafel mit drei Sekunden langem Auftritt wird ebenso abgelöst und läuft stetig weiter, und ganz weggenommen geht sie sofort von ihrem Stand aus ab; eine kürzere Seite in einem abgelösten Auftritt läuft vor der nächsten zu Ende; eigene Elemente neben dem Lichtstreif zählen zum Aufbau; ein Text mit freier Bewegung behält im Abgang sein Feld; die Legende erscheint nie vor der letzten Zeile; die Zahlen der Wertung stehen in jeder Spalte unter ihrem Kopf, und eine lange Summe in ihrer breiteren Spalte verkleinert sie nicht; die Tafel folgt der Breite ihres Texts und ihre Schrift bleibt beim Tanzwechsel in der Fläche; Tafel und kleine Uhr gehen bei einem Vorlagenwechsel ab und treten neu auf; die Tafel lässt sich während eines langen Auftritts schalten, ohne dass er springt; wenige Zahlenspalten stehen rechts; der Editor wird über seine Funktionen bedient, einschließlich Ziehen, Stützpunkten und Rückgängig bis zum Anfang, Duplizieren, Kopieren in eine andere Einblendung und Layout übernehmen, und zusätzlich mit Mausereignissen in der Zeichenfläche: Element anklicken, ziehen, am Griff vergrößern, Auswahl aufheben. Dazu entstehen `vorlageneditor*.png` und je Einblendung `vorlage-elemente-*.png`. In ctest läuft das als `video_vorlagen`.
 
 `tanzturnier --video-bedienen SOCKEL` öffnet das Steuerfenster mit Demodaten und nimmt Mausklicks und Tasten von außen entgegen. `werkzeuge/video-bedienen.py ORDNER start` startet es ohne Bildschirm, weitere Befehle klicken, ziehen, tippen und liefern jeweils ein Foto der Fenster. Damit arbeitet die Prüferrolle `pruefer-video-laie`, die den Vorlageneditor wie ein Ungeübter bedient.
 

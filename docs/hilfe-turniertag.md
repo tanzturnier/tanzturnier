@@ -8,6 +8,10 @@ Diese Anleitung folgt den Reitern im Turnierfenster von links nach rechts. Wer d
 
 Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer steht ihm zur Seite und unterschreibt die Unterlagen mit. Sitzen Sie nur am Rechner, fragen Sie den Turnierleiter, wenn das Programm eine Entscheidung verlangt.
 
+## Vor dem Turniertag alles prüfen
+
+„Turnier → Veranstaltung prüfen …“ geht alle Turniere durch, die noch nicht begonnen haben, und nennt, was nicht zusammenpasst: Solo- und Paarturnier verwechselt, Startnummer doppelt, Wertungsrichter fehlt oder ist gleichzeitig woanders eingeteilt. Ein Klick auf die Zeile öffnet die Stelle. Fehler sollten Sie beheben, Hinweise ansehen, sie können richtig sein. Das Programm ändert dabei nichts. Unten steht, was geprüft wurde und was nicht; Einzelheiten in `docs/veranstaltung-pruefen.md`.
+
 ## Turnierfenster öffnen und Schritte verstehen
 
 Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.
@@ -90,11 +94,14 @@ Wer aus einem Team tanzt, steht unter „Aufstellungen …“. Dort kreuzen Sie 
 
 Den Ersatz melden Sie einmal: Kreuzen Sie in der ersten Runde des Teams in der Spalte „Ersatz“ an, wer einspringen darf. In den Runden danach lassen sich nur diese Personen einwechseln, alle anderen sind grau. Haben Sie jemanden vergessen, wählen Sie oben unter „Runde“ die erste Runde und holen es nach.
 
-Stellen die Teams online auf, gibt es in diesem Fenster den Kasten „Digitale Startaufstellung (ESV)“. Klicken Sie kurz vor der Runde auf „Alle Teams übernehmen …“. Vorsicht: Danach dürfen die Teams in diesem Turnier nur noch zwischen den Personen wechseln, die im Einsatz oder als Ersatz stehen. Zum Nachsehen nehmen Sie „Vorschau“, sie ändert nichts.
+Bei Turnieren aus der ESV steht daneben der Knopf „Aufstellungen aus der ESV …“. Klicken Sie ihn kurz vor der Runde an. Das Programm sieht nach, welche Teams online aufgestellt haben, und schreibt es neben jedes Team: „online“ oder „nicht online“. Das ändert noch nichts. Mit „Alle Teams übernehmen …“ holen Sie danach die Aufstellungen aller Teams, die online sind. Die anderen Teams kreuzen Sie im selben Fenster von Hand an.
+
+Vorsicht: Nach dem Übernehmen dürfen die Teams in diesem Turnier nur noch zwischen den Personen wechseln, die im Einsatz oder als Ersatz stehen. Wen ein einzelnes Team aufgestellt hat, zeigt „Vorschau“, auch sie ändert nichts.
 
 - **Die ESV meldet einen Fehler:** Er ändert nichts, das Turnier läuft normal weiter. Es gelten die Haken im Fenster, Änderungen tragen Sie von Hand ein.
-- **Keine Aufstellung bei der ESV:** Es gilt der Papierausdruck, von Hand ankreuzen.
-- **Das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
+- **„nicht online“:** Es gilt der Papierausdruck, von Hand ankreuzen. Stellt das Team noch online auf, klicken Sie auf „Alle Teams nachsehen“.
+- **„bitte klären“:** Die ESV hat die Anfrage abgelehnt. Den Grund zeigt der Kasten unten, wenn Sie das Team anklicken.
+- **„online geändert“ oder das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
 - **Kein Internet:** Auch dann gelten die Haken im Fenster.
 
 ## Wertungen erfassen
@@ -163,7 +170,13 @@ Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und 
 
 ## Drucken und Ergebnisse veröffentlichen
 
+Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
+
+Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
+
 „Drucken …“ im Turnierfenster zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
+
+Ob digital abgegebene Wertungen später am Turnierrechner geändert wurden, zeigt „Abgleich der digitalen Wertung“. Das Blatt nennt je Runde die verglichenen Bögen und jede Änderung mit altem und neuem Wert. Drucken Sie es am Hauptrechner. Es ist vertraulich und nur für Chairperson und Turnierleitung gedacht.
 
 Als Webseiten geben Sie die Ergebnisse über „Datei → Ergebnisse als Webseiten exportieren …“ aus. Dort lässt sich auch einstellen, dass die Seiten von selbst aktuell bleiben. Das Endergebnis erscheint im Netz erst, wenn das Turnier abgeschlossen ist, und die Kreuze einer Runde erst nach dem Anlegen der nächsten.
 

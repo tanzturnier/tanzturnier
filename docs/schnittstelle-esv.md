@@ -672,6 +672,8 @@ In der Oberfläche benutzt sind bisher Veranstaltungsliste, Veranstaltung, Start
 
 Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach der Wahl Veranstaltung und Startliste, Turniere ankreuzen, anlegen.
 
+- Beim Laden steht unter der Meldung ein Balken (`src/app/esvwartebalken.*`, auch in 9.5a): Er füllt sich, solange die ESV schweigt, und ist voll, wenn das Programm abbricht (60 s ohne ein Byte, `EsvClient::frist`). Kommen Daten an, beginnt die Frist von vorn; der Balken zeigt dann nur Bewegung und die empfangene Menge. Die Meldung nennt den Schritt (Turniere, Startliste, Lizenzträger, Nachmeldungen), jeder ist eine eigene Anfrage mit eigener Frist (seit 2026-12-29).
+
 - Übernommen: Titel, Datum, Turnierstätte, Ausrichter, Flächen, Turniere mit ESV-Turnier-ID (Feld Turniernummer, Schlüssel für den Upload), Startgruppe, Klasse, Turnierart, Startzeit (die korrigierte hat Vorrang), Startgebühr, Wertungsrichter mit DTV-Nummer, Turnierleiter, Beisitzer, Chairperson, Starter mit DTV-Nummern und Startbuch, Meldungen. Abmeldungen kommen als abgemeldet.
 - Einzelwettbewerbe Standard, Latein und Kombination.
 - Formation Standard/Latein (`FormationStdLat`): Wettbewerbsart „Formation“ des Regelwerks, Liga ausgeschrieben (`1BL` → „1. Bundesliga“ … `LL` → „Landesliga“), ein Vortrag je Runde. Starter sind Teams mit Name, Verein, Trainer, Musiktitel und der Starter-ID der ESV. `LT` in der 1. Bundesliga wird zur Form `LT1`. Breitensportwettbewerbe kommen nie aus der ESV; das Programm legt sie von Hand an (Form `BSW`) und bietet für sie keine ESV-Datei an.
@@ -683,7 +685,9 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 - Das Einladungsturnier heißt bei der ESV `ET`, im Regelwerk `EL` (`ET` ist dort der Einzeltanzwettbewerb); der Import setzt es um.
 - Meldungen mit Startsperre werden nicht angelegt, der Bericht nennt sie.
 - Startnummern der ESV (nur Formationen und Gruppen) gelten je Turnier. Überschneiden sie sich zwischen den Turnieren, legt der Import die Veranstaltung mit Startnummern „je Turnier“ an, der Bericht sagt das in einer Zeile. Sonst bleibt es bei einheitlichen Nummern. Starter ohne Nummer der ESV bekommen danach eine freie (seit 2026-12-29).
-- Hinweise im Bericht: Meldestand nicht final, Startgebühr als Freitext, Lizenzträger ohne Namen.
+- Bericht nach dem Anlegen (`EsvImportbericht::punkte`, Fenster `src/app/importbericht.*`, seit 2026-12-29): je Sorte eine Zeile, erst was fehlt (Startsperren, nicht übernommene Starter, abweichende Startnummern), dann was zu tun ist, dann der Stand. Bis zu drei Turniere stehen beim Namen, sonst die Anzahl. Die Liste der Turniere mit Tag, Beginn und ESV-Nr. und der Wortlaut der Bemerkungen stehen unter „Einzelheiten“, zum Kopieren. Gespeichert wird der Bericht nicht: Bemerkungen, Startgebühren als Freitext und Startsperren (DTV-Turniere) sind nach dem Schließen nur noch bei der ESV zu finden.
+- Solo und Synchro Duo mit Nummer der WDSF rechnen nach dem Regelwerk der WDSF. Der Bericht bittet dort um Wettbewerbsart und Tänze; der Rat „TSO 2027 wählen“ gilt nur für Turniere des DTV.
+- Beim Anlegen und Öffnen zeigt die Startseite einen Balken mit vier Schritten (speichern, Liste lesen, Datei lesen, Seiten aufbauen; `AuswahlSeite::naechsterSchritt`). Er rückt je Schritt vor, weil alles im Thread der Oberfläche läuft.
 - Die Tänze kommen aus dem Regelwerk (Turnierart und Klasse) und sind je Turnier zu prüfen. Klasse E: Die ESV nennt nur Standard oder Latein, nicht den einen Tanz. Er bleibt leer und ist in den Turnierdaten zu wählen; der Bericht sagt das.
 
 ### 9.5a Startliste erneut laden (2026-12-26)
@@ -726,15 +730,16 @@ Quelle: „Digitale Startaufstellung: API für Turnierprogramme“ (Hanno, 2026-
 
 Aus der Startliste (nur 2.0.0-wip, Level 2):
 
-- `digitaleStartaufstellung` (Turnier-IDs) → `Turnier::digitaleAufstellung`. Jeder neue Abruf der Startliste setzt es neu. Ohne das Kennzeichen sieht der Dialog aus wie bisher, und das Programm fragt nichts ab.
+- `digitaleStartaufstellung` (Turnier-IDs) → `Turnier::digitaleAufstellung`. Jeder neue Abruf der Startliste setzt es neu. Ohne das Kennzeichen lässt sich seit 2026-12-29 trotzdem nachsehen und übernehmen, wenn Turnier und Team aus der ESV stammen: Eine Startliste von vor der Einführung kennt es nicht, und nach Turnierbeginn lässt sie sich nicht immer neu laden. Ob es eine Aufstellung gibt, sagt dann die Antwort. Turniere ohne ESV fragen nichts ab.
 - `team.aufstellungVersion` → `Starter::startkarte`, nur beim ersten Laden. Lädt jemand die Startliste erneut und die ESV führt eine neuere, bleibt die alte in Kraft, und der Bericht nennt das Team. Ersetzt wird sie nur mit „Neue Startkarte geprüft …“ im Dialog und einer Rückfrage (`Turnier::startkarten`, mit Vermerk im Turnierbericht). Eine Version aus der Antwort oder nach einem 409 übernimmt das Programm nie.
 - `personen[].startaufstellung` ist bei der neuen Schnittstelle immer `false`; vorab ist also niemand angekreuzt. Die Prüfung vor dem Turnierbeginn entfällt deshalb bei digitalen Turnieren, die vor jeder Runde bleibt.
 
-Bedienung im Dialog „Aufstellungen …“, Kasten „Digitale Startaufstellung (ESV)“:
+Bedienung: Im Turnierfenster steht vor dem Turnier und vor jeder Runde neben „Aufstellungen …“ der Knopf „Aufstellungen aus der ESV …“ (seit 2026-12-29). Er öffnet denselben Dialog und sieht gleich für alle Teams nach. Im Kasten „Digitale Startaufstellung (ESV)“:
 
+- „Alle Teams nachsehen“ fragt jedes Team ohne `gelesen` ab. Danach steht am Team „online“, „nicht online“ (404) oder „bitte klären“ (409), nach einer Übernahme mit neuerer Version „online geändert“. „Alle Teams übernehmen …“ fragt dann nur noch die Teams, die online sind; die übrigen werden von Hand angekreuzt.
 - „Alle Teams übernehmen …“ und „Dieses Team übernehmen …“ rufen mit `gelesen` ab. Das legt die Teams unwiderruflich auf diese Personen fest, deshalb fragt das Programm vorher. Es geht nur für die anstehende oder laufende Runde und nie in einer Veranstaltung „Test: …“.
 - „Vorschau“ fragt ohne `gelesen` ab und zeigt Einsatz und Ersatz in der Liste. Bei einer früheren Runde heißt der Knopf „Stand zu Rundenbeginn“ und schickt deren Beginn als `zeitpunkt`.
-- Von selbst fragt das Programm nie ab.
+- Ohne Klick fragt das Programm nie ab.
 - Kürzel (`aufstellungskuerzel`): `VR`, `HR`, `ZR1`, `ZR2` …, `KF`, `ER`.
 
 | Antwort | Folge |

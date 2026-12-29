@@ -17,6 +17,7 @@
 #pragma once
 
 #include "kern/ablaufplan.h"
+#include "kern/digivergleich.h"
 #include "kern/regelwerk.h"
 
 #include "kern/modell.h"
@@ -62,17 +63,26 @@ struct Spalte {
     bool zentriert = false;
 };
 
+// Hervorhebung einer einzelnen Zelle (Wertungsabweichungen).
+struct Zellstil {
+    int ton = 0;                      // 0 ohne, 1 hellgrau, 2 grau, 3 schwarz mit weißer Schrift
+    bool fett = false;
+    bool durchgestrichen = false;
+};
+
 struct Zeile {
     QStringList zellen;
     bool hervorheben = false;         // fett, z. B. entscheidende Werte
     bool trenner = false;             // Zwischenzeile über die ganze Breite (erste Zelle), z. B. „Gruppe 2“
     bool linieDavor = false;          // waagerechte Linie über der Zeile (Tabellen mit Spaltenlinien)
+    QHash<int, Zellstil> stile;       // je Spaltenindex; fehlt: normale Zelle
 };
 
 struct Abschnitt {
     QString ueberschrift;             // leer: keine Überschrift
     QStringList kopfzeilen;           // Textzeilen zwischen Überschrift und Tabelle
     QList<Spalte> spalten;            // leer: keine Tabelle
+    QList<QPair<QString, int>> spaltengruppen; // zweite Kopfzeile darüber: Titel und Zahl der Spalten (leer: keine)
     QList<Zeile> zeilen;
     QStringList hinweise;             // Fußnoten unter der Tabelle
     QStringList unterschriften;       // je Eintrag eine Unterschriftslinie mit Beschriftung
@@ -269,6 +279,10 @@ enum class Liste {
     OffizielleDesTurniers,            // Turnier: Leitung und Wertungsrichter mit Funktion, Buchstabe, Land
     WdsfPruefsummen,                  // Turnier: Vereinbarung der Prüfsummen je Wertungsrichter, dreifach (immer englisch)
     ErrechneteKombinationen,          // Veranstaltung: Kombination aus Standard und Latein errechnet (kombinationslisten.cpp, 2026-12-27)
+    AjsAbweichungen,                  // Turnier: Abweichungen je Wertungsrichter, vertraulich für die Chairperson
+                                      // (abweichungslisten.cpp, kern/ajsabweichung.h, 2026-12-29)
+    Platzabweichungen,                // Turnier: dasselbe für Endrunden mit Plätzen, vertraulich (kern/platzabweichung.h)
+    DigiAbgleich,                     // Turnier: digital abgegebene gegen gültige Wertungen (nur Turnierleitung; digilisten.cpp, braucht Druckauftrag::digi)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };
@@ -299,6 +313,9 @@ struct Druckauftrag {
     bool siegerehrungAbPlatzEins = false;
     // Wertungsrichterzettel einer Kreuzrunde: erst nach Gruppe, dann nach Startnummer (WDSF-Zertifizierung 3.8).
     bool nachGruppen = false;
+    // Abgleich der digitalen Wertung: Abgaben und Verlauf aus dem Digi-Dienst des Moduls `server`, den `druck`
+    // nicht kennt. Leer: auf diesem Rechner liegt nichts vor.
+    std::shared_ptr<const DigiVergleichsdaten> digi;
 };
 
 // Runden zur Auswahl: angelegte Runden, dahinter die nach dem Rundenvorschlag

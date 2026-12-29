@@ -11,7 +11,7 @@
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
 - Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument.
 - Endgültiger Programmname.
-- Live-Ergebnisdaten für Grafik und Medien: Konzept in `live-ergebnisdaten.md`, Stufe 0 umgesetzt. Der TV-Export (`src/tvexport`) hält das Endergebnis seit 2026-12-29 bis „Turnier abschließen“ zurück; braucht eine Sendergrafik es schon zur Siegerehrung, fehlt dafür ein Schalter.
+- Live-Ergebnisdaten für Grafik und Medien (`live-ergebnisdaten.md`): Stufe 0 bis 2 umgesetzt, die Dateien aber mit keinem Empfänger erprobt. Vor einer Veröffentlichung der XML-Nachrichten ist die Lizenz des ODF zu klären. Es fehlt der Versand per HTTPS. Der TV-Export (`src/tvexport`) hält das Endergebnis seit 2026-12-29 bis „Turnier abschließen“ zurück; braucht eine Sendergrafik es schon zur Siegerehrung, fehlt dafür dort ein Schalter.
 
 ## Fachlich offen
 
@@ -61,6 +61,7 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
   - Checksummen
 - Kein Autodruck und keine Autodruck-Profile (Nutzerentscheidung); auch beim Check-in immer Vorschau vor dem Druck.
 - Druckdialog: Namen und Gründe in der Spalte „Listen“ einmal unter Windows 11 ansehen, hell und dunkel; geprüft ist das nur unter Linux mit nachgestelltem Stil.
+- Druckeinstellungen (Nutzerentscheidung 2026-12-29): Drucker, Sprache, Zettel je Blatt, Reihenfolge der Zettel und der Siegerehrung merkt sich das Programm je Rechner für alle Druckwege. Exemplare und Format nicht, sie beginnen bei jedem Druck neu. Offen: den voreingestellten Drucker mit echten Druckern unter Windows und macOS prüfen.
 - Druck: Seitenzählung läuft über das ganze Dokument; bei WR-Zetteln wäre „Seite x von y“ je
   Wertungsrichter schöner.
 - Gespeicherte Auslosung: Eingabe (losen, anpassen, extern übernehmen) auf der Runden-Seite und im geführten Ablauf für
@@ -139,6 +140,7 @@ Details in `digitale-wertung.md`.
   - GrandSlam, Kontinentalmeisterschaft, Super Grand Prix sind in `wdsf-2027.json` keine Turnierformen; Geltung dort ergänzen, sobald die Formen angelegt sind.
   - Dateiformatversion bleibt 2: ein älteres Programm liest eine AJS-Runde als Kreuzrunde (ohne Wertungen). Formatversion anheben? **Erledigt 2026-12-21** (Regel-Engine Schritt 6): Format 3, ein älterer Stand lehnt die Datei ab; im Netz Protokollversion 3.
   - Rückzug oder Disqualifikation eines Paares mitten in einer AJS-Runde ist nicht eigens behandelt.
+- Bericht der Wertungsabweichungen je Wertungsrichter gebaut 2026-12-29 (`docs/wertungsabweichung.md`). Auch für Endrunden mit Plätzen. Offen: Schwellen bestätigen, Kennwort der Chairperson vor dem Öffnen.
 - AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
 
 ## Antworten des Nutzers vom 2026-12-20 (AJS)

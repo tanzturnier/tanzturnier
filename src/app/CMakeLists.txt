@@ -69,6 +69,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     personalplanseite.h
     personalplanseite.cpp
     personalplanselbsttest.cpp
+    pruefungsfenster.h
+    pruefungsfenster.cpp
+    pruefungsselbsttest.cpp
     ligafenster.h
     ligafenster.cpp
     ligaselbsttest.cpp
@@ -136,6 +139,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     esvausfaelle.cpp
     esvveranstaltung.h
     esvveranstaltung.cpp
+    esvwartebalken.h
+    esvwartebalken.cpp
+    importbericht.h
+    importbericht.cpp
     esvselbsttest.cpp
     wdsfdialog.h
     wdsfdialog.cpp
@@ -167,6 +174,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     liveexport.cpp
     tvliveexport.h
     tvliveexport.cpp
+    feedausgabe.h
+    feedausgabe.cpp
+    feeddialog.h
+    feeddialog.cpp
     updateanbindung.h
     updateanbindung.cpp
     sicherungsdialog.h
@@ -200,6 +211,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     assistentvorschlag.cpp
     assistentwerkzeuge.cpp
     videoformat.cpp
+    grafikordnerdialog.h
+    grafikordnerdialog.cpp
+    videosaetze.h
+    videosaetze.cpp
     videovorlage.cpp
     vorlagenprobe.cpp
     videoeditor.h
@@ -248,7 +263,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feed upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 # windows.h und C++/WinRT vertragen die Qt-Makros (emit, slots) nicht vorneweg.
@@ -290,6 +305,18 @@ if(BUILD_TESTING)
     target_link_libraries(tst_freiesfenster PRIVATE systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_freiesfenster COMMAND tst_freiesfenster)
     set_tests_properties(tst_freiesfenster PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Balken beim Warten auf die ESV: voll genau beim Abbruch.
+    add_executable(tst_esvwartebalken tst_esvwartebalken.cpp esvwartebalken.h esvwartebalken.cpp)
+    target_include_directories(tst_esvwartebalken PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_esvwartebalken PRIVATE esvnetz sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_esvwartebalken COMMAND tst_esvwartebalken)
+    set_tests_properties(tst_esvwartebalken PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Bericht nach einer Übernahme aus ESV oder WDSF: kurz, Einzelheiten zugeklappt.
+    add_executable(tst_importbericht tst_importbericht.cpp importbericht.h importbericht.cpp)
+    target_include_directories(tst_importbericht PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_importbericht PRIVATE Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_importbericht COMMAND tst_importbericht)
+    set_tests_properties(tst_importbericht PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
     add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
@@ -308,6 +335,12 @@ if(BUILD_TESTING)
     target_include_directories(tst_tvliveexport PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(tst_tvliveexport PRIVATE kern daten tvexport Qt6::Core Qt6::Test)
     add_test(NAME tst_tvliveexport COMMAND tst_tvliveexport)
+    # Ergebnisdaten: Zähler vor den Dateien, Kopie, belegter Ordner, Dialog.
+    add_executable(tst_feedausgabe tst_feedausgabe.cpp feedausgabe.h feedausgabe.cpp feeddialog.h feeddialog.cpp)
+    target_include_directories(tst_feedausgabe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_feedausgabe PRIVATE kern daten feed sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_feedausgabe COMMAND tst_feedausgabe)
+    set_tests_properties(tst_feedausgabe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
@@ -334,7 +367,7 @@ qt_add_resources(tanzturnier "regelwerk"
 
 # Anwenderdokumentation für den KI-Assistenten; welche Abschnitte, steht in assistenthilfe.cpp.
 set(_hilfe_dateien)
-foreach(_h hilfe-turniertag eingabemasken digitale-wertung digi-app zeitplan personalplanung drucklisten
+foreach(_h hilfe-turniertag eingabemasken digitale-wertung digi-app zeitplan personalplanung veranstaltung-pruefen drucklisten
            tablet-turnierleitung saalmonitor videoausgabe testmodus diagnose assistent)
     list(APPEND _hilfe_dateien "${PROJECT_SOURCE_DIR}/docs/${_h}.md")
 endforeach()
@@ -367,6 +400,8 @@ foreach(_z IN LISTS _liz_zeilen)
         set(_von "${PROJECT_SOURCE_DIR}/LICENSE")
     elseif(_datei STREQUAL "inter-ofl.txt")
         set(_von "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt")
+    elseif(_datei STREQUAL "barlow-ofl.txt")
+        set(_von "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL-Barlow.txt")
     elseif(_datei STREQUAL "decklink.txt")
         set(_von "${PROJECT_SOURCE_DIR}/src/extern/decklink/LIZENZ.txt")
     elseif(_datei STREQUAL "windowsappsdk-license.txt")
@@ -433,6 +468,21 @@ qt_add_resources(tanzturnier "videoschrift"
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Regular.otf"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Bold.otf"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt"
+          # Schrift der mitgelieferten Grafiksätze
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowSemiCondensed-Regular.ttf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowSemiCondensed-Bold.ttf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowExtraCondensed-Regular.ttf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL-Barlow.txt"
+)
+
+# Grafiksätze der Verbände als mitgelieferte Videovorlagen (assets/videosaetze/README.md)
+file(GLOB TANZTURNIER_VIDEOSAETZE CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze/*/*.json"
+     "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze/*/*.png" "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze/*/*.jpg")
+qt_add_resources(tanzturnier "videosaetze"
+    PREFIX "/videosaetze"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze"
+    OPTIONS -no-compress # PNG und JPEG sind schon gepackt
+    FILES ${TANZTURNIER_VIDEOSAETZE}
 )
 
 # Flaggen der Videoeinblendungen (Herkunft: assets/flaggen/README.md)

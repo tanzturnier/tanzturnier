@@ -271,6 +271,47 @@ def _(c):
     c.stand.tu("blaettere", "paar")
 
 
+@schritt("ich neben „{feld}“ auf ▶ klicke")
+def _(c, feld):
+    c.stand.tu("pfeil", feld)
+
+
+@schritt("ich neben „{feld}“ auf ▶ klicke und die Rückfrage {wie}")
+def _(c, feld, wie):
+    vorher = stand(c)["fragen"]
+    c.stand.tu("pfeil", feld, antwort=ja(wie))
+    gleich(stand(c)["fragen"], vorher + 1, "Zahl der Rückfragen")
+
+
+@schritt("die Sendung ist eine andere als vorher")
+def _(c):
+    neu = stand(c)["sendung"]
+    assert neu["form"] != "Leer" and neu != c.vorher, "Sendung unverändert"
+
+
+@schritt("steht Seite {n:d} auf Sendung")
+def _(c, n):
+    s = stand(c)
+    assert s["sendung"]["form"] != "Leer", "Sendung leer"
+    gleich(s["sendewahl"]["seite"] + 1, n, "Seite auf Sendung")
+
+
+@schritt("ist das {n:d}. Paar der Endrunde auf dem Sendebild")
+def _(c, n):
+    s = stand(c)
+    gleich(s["sendewahl"]["startnummer"], s["endrundenfeld"][n - 1], "Startnummer auf Sendung")
+
+
+@schritt("ich mir die Sendung merke")
+def _(c):
+    c.vorher = stand(c)["sendung"]
+
+
+@schritt("ist die Sendung dieselbe wie vorher")
+def _(c):
+    gleich(stand(c)["sendung"], c.vorher, "Sendung")
+
+
 @schritt("ich eine Runde weiterblättere")
 def _(c):
     c.stand.tu("blaettere", "runde")
@@ -434,6 +475,33 @@ def _(c, pfad, art):
 def _(c):
     for pfad in ("bedienen", "bild/vorschau", "bild/sendung"):
         gleich(c.stand.fernroh(pfad, schluessel="falsch"), (403, "", b""), pfad)
+
+
+@schritt("„{t}“ ist gewählt")
+def _(c, t):
+    gleich(stand(c)["wahl"]["bild"], t, "Auswahl")
+
+
+@schritt("stehen die Einblendungen überall in diesen Gruppen")
+def _(c):
+    soll = [[z["Gruppe"], z["Einblendungen"].split(", ")] for z in c.table]
+    c.ordnung = c.stand.tu("knopfordnung")
+    gleich(c.ordnung["fenster"], soll, "Steuerfenster")
+    gleich(c.ordnung["dialog"], soll, "Tastenkürzel-Dialog")
+    seite(c, "status")
+    bedienseite = []
+    for _kennung, name, _grund, gruppe in c.antwort["bilder"]:
+        if not bedienseite or bedienseite[-1][0] != gruppe:
+            bedienseite.append([gruppe, []])
+        bedienseite[-1][1].append(name)
+    gleich(bedienseite, soll, "Bedienseite")
+
+
+@schritt("auf 1280 × 720 ist kein Einblendungsknopf seitlich abgeschnitten")
+def _(c):
+    gleich((c.ordnung["breite"], c.ordnung["hoehe"]), (1280, 720), "Fenstergröße")
+    gleich(c.ordnung["verdeckt"], [], "abgeschnittene Knöpfe")
+    assert c.ordnung["dialoghoehe"] <= 680, "Tastenkürzel-Dialog %d hoch" % c.ordnung["dialoghoehe"]
 
 
 @schritt("ist die Nummer der Vorschau gleich geblieben")
@@ -746,6 +814,11 @@ def _(c):
 @schritt("ist das Ergebnis ganz freigegeben", "das Ergebnis ist ganz freigegeben")
 def _(c):
     gleich(stand(c)["freigabe"], "alles", "Freigabe")
+
+
+@schritt("das Ergebnis wieder gesperrt ist")
+def _(c):
+    c.stand.tu("freigabe", an=False)
 
 
 @schritt("ist nur die Siegerehrung freigegeben")
@@ -1358,3 +1431,82 @@ def _(c, n):
 def _(c, n):
     b = c.stand.tu("bild", "vorschau", datei=c.stand.datei())
     assert b["logobreite"] <= n, b
+
+
+# --- Grafiksätze der Verbände ---------------------------------------------------
+
+@step("ich den Grafiksatz „{satz}“ wähle")
+def _(c, satz):
+    c.stand.tu("vorlage", "satz:" + satz)
+
+
+@step("ich für dieses Turnier den Grafiksatz „{satz}“ wähle")
+def _(c, satz):
+    c.stand.tu("turniervorlage", "satz:" + satz)
+
+
+@step("ich zum {nr:d}. Turnier wechsle")
+def _(c, nr):
+    c.stand.tu("turnier", str(nr - 1))
+
+
+@step("die Turnierform ist „{form}“")
+def _(c, form):
+    c.stand.tu("turnierform", form)
+
+
+@step("gilt der Grafiksatz „{satz}“")
+def _(c, satz):
+    gleich(stand(c)["vorlage"], "satz:" + satz, "Grafiksatz")
+
+
+@step("die Veranstaltung enthält keine Vorlage als Inhalt")
+def _(c):
+    gleich(stand(c)["vorlagenInDatei"], 0, "Vorlagen in der Veranstaltung")
+
+
+@step("das Bild sieht anders aus als im Auslieferungszustand")
+def _(c):
+    mit, _g = zeichne(c)
+    satz = stand(c)["vorlage"]
+    c.stand.tu("vorlage", "")
+    ohne, _g = zeichne(c)
+    c.stand.tu("vorlage", satz)
+    assert np.mean(np.any(mit != ohne, axis=2)) > 0.05, "Der Satz ändert das Bild kaum."
+
+
+@step("schlägt das Steuerfenster „{satz}“ vor")
+def _(c, satz):
+    gleich(stand(c)["vorschlag"], "Vorschlag: " + satz, "Vorschlag")
+
+
+# Felder des Bildes 1920 x 1080 (links, oben, rechts, unten) im Kiss and Cry der WDSF.
+WDSF_FELDER = {"TQ": (374, 926, 500, 980), "MM": (614, 926, 740, 980), "PS": (834, 926, 960, 980), "CP": (1053, 926, 1180, 980),
+               "Abzug": (1300, 868, 1640, 914), "Gesamt": (1410, 926, 1600, 986), "Platz": (1572, 804, 1656, 864)}
+
+
+@step("erscheinen beim Aufdecken im Bild nacheinander „{felder}“")
+def _(c, felder):
+    def bild():
+        b, gekuerzt = zeichne(c)
+        assert not gekuerzt, "Gekürzt: %s" % gekuerzt
+        return b.astype(int)
+    leer = bild()
+    folge, offen = [], set()
+    for _i in range(stand(c)["vorschau"]["seiten"] - 1):
+        c.stand.tu("blaettere", "seite")
+        jetzt = bild()
+        neu = [n for n, (l, o, r, u) in WDSF_FELDER.items()
+               if n not in offen and np.abs(jetzt[o:u, l:r] - leer[o:u, l:r]).max() > 30]
+        assert len(neu) <= 1, "Auf einmal aufgedeckt: %s" % neu
+        offen.update(neu)
+        folge += neu
+    gleich(", ".join(folge), felder, "Reihenfolge im Bild")
+
+
+@step("trägt jede Zeile ihre Startnummer")
+def _(c):
+    nummern = [z["nummer"] for z in vorschau(c)["zeilen"]]
+    assert nummern and all(n.isdigit() for n in nummern), "Startnummern: %s" % nummern
+    feld = {str(n) for n in stand(c)["endrundenfeld"]}
+    assert set(nummern) & feld, "Keine Startnummer der Endrunde: %s" % nummern

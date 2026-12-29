@@ -99,6 +99,8 @@ add_subdirectory(src/esv)
 add_subdirectory(src/html)
 # TV-/Grafik-Export (CSV/XML für die Fernseh-Grafik, bestehendes Dateiformat der Sendergrafik)
 add_subdirectory(src/tvexport)
+# Ergebnisdaten als JSON für Grafik und Medien (docs/live-ergebnisdaten.md)
+add_subdirectory(src/feed)
 # Hochladen des Exports per SFTP/FTPES (libcurl, optional; src/upload/CMakeLists.txt)
 add_subdirectory(src/upload)
 

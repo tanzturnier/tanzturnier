@@ -10,6 +10,7 @@
 #include "seiten.h"
 #include "systemfarben.h"
 #include "videofernsteuerung.h"
+#include "videosaetze.h"
 #include "videogpu.h"
 #include "videosignalzeile.h"
 #include "videotasten.h"
@@ -356,6 +357,23 @@ void VideoAusgabe::closeEvent(QCloseEvent *e)
     QWidget::closeEvent(e);
 }
 
+namespace {
+
+// Zahlenfeld, dessen Pfeile wie ◀ ▶ blättern. Eintippen ändert nur die Auswahl.
+class Schrittfeld : public QSpinBox {
+public:
+    explicit Schrittfeld(std::function<void(int)> schritt)
+        : m_schritt(std::move(schritt))
+    {
+    }
+    void stepBy(int d) override { m_schritt(d); }
+
+private:
+    std::function<void(int)> m_schritt;
+};
+
+} // namespace
+
 // ---------------------------------------------------------------------------
 // VideoSteuerung
 // ---------------------------------------------------------------------------
@@ -397,12 +415,14 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_turnier->setObjectName(QStringLiteral("videoturnier"));
     m_runde = new QComboBox;
     m_tanz = new QComboBox;
-    m_gruppe = new QSpinBox;
+    m_gruppe = new Schrittfeld([this](int d) { blaettereAmSchirm(QStringLiteral("gruppe"), d); });
+    m_gruppe->setObjectName(QStringLiteral("videoschritt-gruppe"));
     m_paar = new QComboBox;
     m_offizieller = new QComboBox;
     m_platz = new QComboBox;
     m_platz->setPlaceholderText(tr("erst nach Auswertung der Endrunde"));
-    m_seite = new QSpinBox;
+    m_seite = new Schrittfeld([this](int d) { blaettereAmSchirm(QStringLiteral("seite"), d); });
+    m_seite->setObjectName(QStringLiteral("videoschritt-seite"));
     m_seite->setRange(1, 1);
     m_gruppe->setRange(1, 1);
     m_text1 = new QLineEdit;
@@ -416,7 +436,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     }
 
     // Auswahlliste mit Zurück-/Vor-Knöpfen.
-    auto mitSchritten = [this](QComboBox *box) {
+    auto mitSchritten = [this](QComboBox *box, const QString &feld) {
         auto *zeile = new QHBoxLayout;
         zeile->setContentsMargins(0, 0, 0, 0);
         auto *zurueck = new QToolButton;
@@ -425,8 +445,10 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         auto *vor = new QToolButton;
         vor->setText(QStringLiteral("▶"));
         vor->setToolTip(tr("Nächster Eintrag"));
-        connect(zurueck, &QToolButton::clicked, this, [this, box] { schritt(box, -1); });
-        connect(vor, &QToolButton::clicked, this, [this, box] { schritt(box, 1); });
+        zurueck->setObjectName(QStringLiteral("videoschritt-%1-zurueck").arg(feld));
+        vor->setObjectName(QStringLiteral("videoschritt-%1-vor").arg(feld));
+        connect(zurueck, &QToolButton::clicked, this, [this, feld] { blaettereAmSchirm(feld, -1); });
+        connect(vor, &QToolButton::clicked, this, [this, feld] { blaettereAmSchirm(feld, 1); });
         zeile->addWidget(box, 1);
         zeile->addWidget(zurueck);
         zeile->addWidget(vor);
@@ -461,11 +483,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     });
     reihe(tr("&Turnier:"), m_turnier, mitSprung(m_turnier, m_zumTurnier));
     reihe(tr("&Runde:"), m_runde, mitSprung(m_runde, m_zurRunde));
-    reihe(tr("T&anz:"), m_tanz, mitSchritten(m_tanz));
+    reihe(tr("T&anz:"), m_tanz, mitSchritten(m_tanz, QStringLiteral("tanz")));
     form->addRow(tr("Gruppe:"), m_gruppe);
-    reihe(tr("&Paar:"), m_paar, mitSchritten(m_paar));
-    reihe(tr("&Offizieller:"), m_offizieller, mitSchritten(m_offizieller));
-    reihe(tr("P&latz:"), m_platz, mitSchritten(m_platz));
+    reihe(tr("&Paar:"), m_paar, mitSchritten(m_paar, QStringLiteral("paar")));
+    reihe(tr("&Offizieller:"), m_offizieller, mitSchritten(m_offizieller, QStringLiteral("offizieller")));
+    reihe(tr("P&latz:"), m_platz, mitSchritten(m_platz, QStringLiteral("platz")));
     m_freigabe = new QComboBox;
     m_freigabe->addItem(tr("gesperrt, vor dem Senden fragen"), static_cast<int>(Freigabe::Gesperrt));
     m_freigabe->addItem(tr("Siegerehrung, Platz für Platz"), static_cast<int>(Freigabe::Siegerehrung));
@@ -507,26 +529,32 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_knopfkasten = knoepfe;
     auto *knopfspalte = new QVBoxLayout(knoepfe);
     auto *raster = new QGridLayout;
+    raster->setVerticalSpacing(4); // die Überschriften kosten auf kleinen Bildschirmen Höhe
     m_bilder = new QButtonGroup(this);
     m_bilder->setExclusive(false); // höchstens eine gewählt, aber abwählbar
     [[maybe_unused]] QFont fett = font();
     fett.setBold(true);
     fett.setPointSizeF(fett.pointSizeF() * 1.15);
-    const QList<Videobild> bilder = videoknopfbilder();
-    for (qsizetype i = 0; i < bilder.size(); ++i) {
-        auto *k = new QPushButton(videobildName(bilder.at(i)));
-        k->setCheckable(true);
-        k->setAccessibleName(videobildName(bilder.at(i)));
-        auto *taste = new QShortcut(this);
-        taste->setAutoRepeat(false); // gehalten ginge die Einblendung an und aus
-        connect(taste, &QShortcut::activated, this, [this, b = bilder.at(i)] { druecke(b); });
-        m_tasten.insert(static_cast<int>(bilder.at(i)), taste);
+    int zeile = 0;
+    for (const Videoknopfgruppe &gruppe : videoknopfgruppen()) {
+        raster->addWidget(videogruppentitel(gruppe.name), zeile++, 0, 1, 3);
+        for (qsizetype i = 0; i < gruppe.bilder.size(); ++i) {
+            const Videobild b = gruppe.bilder.at(i);
+            auto *k = new QPushButton(videobildName(b));
+            k->setCheckable(true);
+            k->setAccessibleName(videobildName(b));
+            auto *taste = new QShortcut(this);
+            taste->setAutoRepeat(false); // gehalten ginge die Einblendung an und aus
+            connect(taste, &QShortcut::activated, this, [this, b] { druecke(b); });
+            m_tasten.insert(static_cast<int>(b), taste);
 #ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
-        k->setMinimumHeight(40);
-        k->setFont(fett);
+            k->setMinimumHeight(36);
+            k->setFont(fett);
 #endif
-        m_bilder->addButton(k, static_cast<int>(bilder.at(i)));
-        raster->addWidget(k, static_cast<int>(i / 3), static_cast<int>(i % 3));
+            m_bilder->addButton(k, static_cast<int>(b));
+            raster->addWidget(k, zeile + static_cast<int>(i / 3), static_cast<int>(i % 3));
+        }
+        zeile += static_cast<int>((gruppe.bilder.size() + 2) / 3);
     }
     {
         const Videotasten tasten = ladeVideotasten();
@@ -728,6 +756,24 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     vorlagenZeile->addWidget(vorlagenLaden);
     vorlagenZeile->addStretch(1);
     hgSpalte->addLayout(vorlagenZeile);
+    auto *turnierZeile = new QHBoxLayout;
+    auto *turnierText = new QLabel(tr("Nur dieses Turnier:"));
+    m_turniervorlage = new QComboBox;
+    m_turniervorlage->setObjectName(QStringLiteral("videoturniervorlage"));
+    m_turniervorlage->setMinimumContentsLength(18);
+    m_turniervorlage->setToolTip(tr("Eigene Vorlage für das gewählte Turnier, etwa der Satz der WDSF neben dem des DTV.\n"
+                                    "Sie gilt für alle Einblendungen, solange dieses Turnier oben gewählt ist."));
+    turnierText->setBuddy(m_turniervorlage);
+    connect(m_turniervorlage, &QComboBox::activated, this, [this] { waehleTurniervorlage(m_turniervorlage->currentData().toString()); });
+    m_vorschlag = new QPushButton;
+    m_vorschlag->setObjectName(QStringLiteral("videovorschlag"));
+    m_vorschlag->setToolTip(tr("Grafiksatz, der zu Verband und Turnierform passt; ein Klick wählt ihn für dieses Turnier."));
+    connect(m_vorschlag, &QPushButton::clicked, this, [this] { waehleTurniervorlage(m_vorschlag->property("kennung").toString()); });
+    turnierZeile->addWidget(turnierText);
+    turnierZeile->addWidget(m_turniervorlage);
+    turnierZeile->addWidget(m_vorschlag);
+    turnierZeile->addStretch(1);
+    hgSpalte->addLayout(turnierZeile);
     hgSpalte->addLayout(farbZeile);
     auto *autoZeile = new QHBoxLayout;
     auto *linien = new QCheckBox(tr("Sicherheitsränder in der Vorschau"));
@@ -933,7 +979,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     {
         auto *k = new QShortcut(QKeySequence(taste), this);
         m_blaettertasten << k;
-        connect(k, &QShortcut::activated, this, [this, d] { blaettereMitTaste(d); });
+        connect(k, &QShortcut::activated, this, [this, d] { blaettereAmSchirm(blaetterfeld(), d); });
     }
     connect(qApp, &QGuiApplication::screenRemoved, this, [this](QScreen *x) { schirmWeg(x); });
     connect(qApp, &QGuiApplication::screenAdded, this, [this] { schirmDa(); });
@@ -1514,6 +1560,14 @@ void VideoSteuerung::uebernehmeAuswahl()
         return;
     m_tastenhinweis.clear();
     m_wahl.turnier = datenInt(m_turnier, -1);
+    // Anderes Turnier, oder seine Vorlage kam von einem anderen Platz.
+    const Turnier *t = turnier();
+    if (const QStringList fuer = t ? QStringList{QString::number(t->id), QString::fromStdString(t->videovorlage), speichereTurniervorlage ? QStringLiteral("frei") : QString(), vorgeschlagenerVideosatz(*t)} : QStringList();
+        fuer != m_turniervorlageFuer) {
+        m_turniervorlageFuer = fuer;
+        setzeVorlagenzeiger();
+        fuelleTurniervorlage();
+    }
     m_wahl.runde = datenInt(m_runde, -1);
     m_wahl.tanz = datenInt(m_tanz, 0);
     m_wahl.gruppe = m_gruppe->value() - 1;
@@ -1564,10 +1618,12 @@ void VideoSteuerung::druecke(Videobild bild)
     zeichneNeu();
 }
 
-void VideoSteuerung::blaettereMitTaste(int d)
+void VideoSteuerung::blaettereAmSchirm(const QString &feld, int d)
 {
-    const bool folgt = !m_vorschauAn && m_wahl.bild != Videobild::Nichts && m_sendewahl.bild == m_wahl.bild;
-    if (folgt && m_wahl.bild == Videobild::KissAndCry && zuletztGesendet(m_wahl.bild)) {
+    const bool folgt = !m_vorschauAn && !m_testbild && m_wahl.bild != Videobild::Nichts && m_sendewahl.bild == m_wahl.bild;
+    const bool gehoertDazu = feld == blaetterfeld();
+    const Videoszene vorher = m_szene;
+    if (folgt && feld == QLatin1String("seite") && m_wahl.bild == Videobild::KissAndCry && zuletztGesendet(m_wahl.bild)) {
         // Gewählt ist schon das nächste Feld; gezählt wird von dem, das zu sehen ist.
         const int ziel = m_sendewahl.seite + d;
         if (ziel < 0 || ziel >= m_seite->maximum())
@@ -1575,9 +1631,11 @@ void VideoSteuerung::blaettereMitTaste(int d)
         setzeSeite(ziel);
         zeichneNeu();
     } else {
-        blaettere(blaetterfeld(), d);
+        blaettere(feld, d);
     }
-    if (folgt && !(m_szene == m_sendeszene))
+    // Ein Feld, das in der laufenden Einblendung nicht vorkommt, sendet nichts,
+    // auch keine andere Auswahl, die noch auf „Auswahl übernehmen“ wartet.
+    if (folgt && !(m_szene == m_sendeszene) && (gehoertDazu || !(m_szene == vorher)))
         sendeMitRueckfrage();
 }
 
@@ -2132,11 +2190,12 @@ void VideoSteuerung::ladeVorlagen()
 
 void VideoSteuerung::setzeVorlagenzeiger()
 {
-    const auto it = std::find_if(m_vorlagen.cbegin(), m_vorlagen.cend(),
-                                 [this](const Videovorlage &x) { return x.kennung == m_vorlagenkennung; });
-    if (it == m_vorlagen.cend()) {
+    if (!kenntVorlage(m_vorlagenkennung) && !istVideosatz(m_vorlagenkennung.toStdString())) // ein Satz einer neueren Fassung bleibt gewählt
         m_vorlagenkennung.clear();
-        m_gestaltung.vorlage.reset();
+    const QString gilt = geltendeVorlage();
+    const auto it = std::find_if(m_vorlagen.cbegin(), m_vorlagen.cend(), [&gilt](const Videovorlage &x) { return x.kennung == gilt; });
+    if (it == m_vorlagen.cend()) {
+        m_gestaltung.vorlage = videosatz(gilt); // leer = Auslieferungszustand
     } else if (!m_gestaltung.vorlage || !(*m_gestaltung.vorlage == *it)) { // derselbe Inhalt behält seinen Zeiger
         meldeVorlageAn(*it);
         m_gestaltung.vorlage = std::make_shared<const Videovorlage>(*it);
@@ -2150,6 +2209,56 @@ void VideoSteuerung::setzeVorlagenzeiger()
     }
 }
 
+bool VideoSteuerung::kenntVorlage(const QString &kennung) const
+{
+    return videosatz(kennung) || std::any_of(m_vorlagen.cbegin(), m_vorlagen.cend(), [&kennung](const Videovorlage &x) { return x.kennung == kennung; });
+}
+
+QString VideoSteuerung::geltendeVorlage() const
+{
+    if (const Turnier *t = turnier(); t && !t->videovorlage.empty()) {
+        const QString k = QString::fromStdString(t->videovorlage);
+        if (k == QLatin1String("-"))
+            return QString();
+        if (kenntVorlage(k)) // gelöscht oder aus einer neueren Fassung: wie die Veranstaltung
+            return k;
+    }
+    return kenntVorlage(m_vorlagenkennung) ? m_vorlagenkennung : QString();
+}
+
+void VideoSteuerung::waehleTurniervorlage(const QString &kennung)
+{
+    if (!turnier() || !speichereTurniervorlage)
+        return;
+    speichereTurniervorlage(m_wahl.turnier, kennung);
+    setzeVorlagenzeiger();
+    fuelleTurniervorlage();
+    zeichneNeu();
+}
+
+void VideoSteuerung::fuelleTurniervorlage()
+{
+    if (!m_turniervorlage)
+        return;
+    const Turnier *t = turnier();
+    const QSignalBlocker sperre(m_turniervorlage);
+    m_turniervorlage->clear();
+    m_turniervorlage->addItem(tr("wie die Veranstaltung"), QString());
+    m_turniervorlage->addItem(tr("Auslieferungszustand"), QStringLiteral("-"));
+    for (const Videosatz &s : videosaetze())
+        m_turniervorlage->addItem(s.name, s.kennung);
+    for (const Videovorlage &x : m_vorlagen)
+        m_turniervorlage->addItem(x.name.isEmpty() ? tr("Ohne Namen") : x.name, x.kennung);
+    m_turniervorlage->setCurrentIndex(std::max(0, m_turniervorlage->findData(t ? QString::fromStdString(t->videovorlage) : QString())));
+    m_turniervorlage->setEnabled(t && speichereTurniervorlage);
+    const QString vorschlag = t ? vorgeschlagenerVideosatz(*t) : QString();
+    m_vorschlag->setVisible(t && speichereTurniervorlage && geltendeVorlage() != vorschlag);
+    m_vorschlag->setProperty("kennung", vorschlag);
+    for (const Videosatz &s : videosaetze())
+        if (s.kennung == vorschlag)
+            m_vorschlag->setText(tr("Vorschlag: %1").arg(s.name));
+}
+
 void VideoSteuerung::fuelleVorlagen()
 {
     if (!m_vorlagenwahl)
@@ -2157,9 +2266,12 @@ void VideoSteuerung::fuelleVorlagen()
     const QSignalBlocker sperre(m_vorlagenwahl);
     m_vorlagenwahl->clear();
     m_vorlagenwahl->addItem(tr("Auslieferungszustand"), QString());
+    for (const Videosatz &s : videosaetze())
+        m_vorlagenwahl->addItem(s.name, s.kennung);
     for (const Videovorlage &x : m_vorlagen)
         m_vorlagenwahl->addItem(x.name.isEmpty() ? tr("Ohne Namen") : x.name, x.kennung);
     m_vorlagenwahl->setCurrentIndex(std::max(0, m_vorlagenwahl->findData(m_vorlagenkennung)));
+    fuelleTurniervorlage();
 }
 
 void VideoSteuerung::setzeVorlagen(const QList<Videovorlage> &vorlagen, const QString &gewaehlt)
