@@ -119,6 +119,7 @@ Zielgruppe des geführten Ablaufs (Reiter „Check-in“, laufende Runde, „Abs
 - Kein Text, der wiederholt, was Knopf, Überschrift oder Tabelle schon sagen. Erklärungen gehören in den Tooltip, Tasten in die Hilfe hinter `?`.
 - Sichtbar bleibt, was den nächsten Schritt sperrt, ein Regelverstoß oder eine Eingabe, die nicht stimmt, mit Zahl, Stelle und Fundstelle.
 - Unterlagen: jede Liste des Schritts hat ihre Zeile: links der Name, rechts bündig ein quadratischer Knopf nur mit Druckersymbol (32 px, Name als Tooltip und für Vorlesehilfen). Keine wandert in ein Menü (Entscheidung 2026-12-25).
+- Über den Unterlagen wählt ein Feld „Aktueller Schritt“ (Vorgabe), „Turnier gesamt“ oder eine angelegte Runde; der Ablauf bleibt stehen, jeder Schrittwechsel stellt zurück. Es zeigt nur, was es schon gibt; Fehlendes mit Grund steht unter „Drucken …“. Ein Reiterwechsel stellt ebenfalls zurück. Unter den Listen, in jedem Schritt: „Druckeinstellungen …“; rollt mit, damit die Mindesthöhe des Fensters nicht wächst (Entscheidung 2026-12-29).
 - Seltene Aktionen stehen im Menü „Sonderfall …“ neben „‹ Zurück“ und nur in den Schritten, in denen sie möglich sind (`aktualisiereSonderfaelle` in `src/app/ablaufseite.cpp`).
 - Blau ist nur der nächste Handgriff: beim Check-in „Erste Runde festlegen“ erst, wenn kein Paar mehr offen ist (vorher mit Rückfrage); bei offenem Gleichstand um Platz 1 „Stichrunde …“, „Weiter“ wartet auf die Entscheidung; am Turnierende „Trotzdem abschließen …“, wenn kein offener Punkt mehr zu beheben ist (Entscheidung 2026-12-25).
 - Gelbe Statuszeile und kein blaues „Weiter“, wenn es zwar weitergeht, aber etwas nicht aufgeht: offene Paare beim Check-in, Kreuzsummen neben dem Soll („Trotzdem auswerten“).
@@ -183,6 +184,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Ganz rechts unten steht immer die Hauptaktion; Ausnahmewege (`Trotzdem abschließen …`) stehen links daneben, solange der normale Weg offen ist.
 - Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.
 - Drucken: je Liste ein eigener Knopf, der direkt die Vorschau öffnet (Spalte „Unterlagen“ im Ablauf, Zeilen im Dialog „Listen drucken“). Keine Auswahl in einer Liste mit gemeinsamem Knopf darunter; nur mehrere Listen zusammen laufen über Haken und „Angehakte zusammen …“.
+- Knopf in einer Listenzeile: Text und Knopf in getrennte Zellen (`QTableWidget`) oder beides ins Widget. Nie Text der Zelle unter einem Widget (`setItemWidget`, `setCellWidget`): Qts Stil „windows11“ lässt ihn weg, unter macOS und Linux fällt das nicht auf. Der Selbsttest stellt das am Druckdialog nach.
 
 ### Tabellen
 

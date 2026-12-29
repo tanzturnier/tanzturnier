@@ -3,6 +3,7 @@
 // Ergebnisse kommen aus dem einen Auswertungsweg in kern/auswertung.
 
 #include "druck.h"
+#include "kern/qsatz.h"
 #include "kern/aufstellung.h"
 #include "kern/auslosung.h"
 #include "kern/regelfassung.h"
@@ -466,7 +467,7 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
         return d;
     const Turnier &t = turnierVon(v, ti);
     if (t.meldungen.empty()) {
-        d.fehler = QStringLiteral("Das Turnier hat keine Meldungen.");
+        d.fehler = QSATZ("Das Turnier hat keine Meldungen.");
         return d;
     }
     const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
@@ -519,7 +520,7 @@ Dokument wertungstabelleGesamt(const Veranstaltung &v, int ti, DruckSprache spra
         return d;
     const Turnier &t = turnierVon(v, ti);
     if (t.runden.empty()) {
-        d.fehler = QStringLiteral("Das Turnier hat noch keine Runden.");
+        d.fehler = QSATZ("Das Turnier hat noch keine Runden.");
         return d;
     }
     wertungsmatrix(d, v, t, true);
@@ -588,7 +589,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         d.abschnitte << a;
     }
     if (d.abschnitte.isEmpty())
-        d.fehler = QStringLiteral("Das Turnier hat keine ausgewertete Vor- oder Zwischenrunde.");
+        d.fehler = QSATZ("Das Turnier hat keine ausgewertete Vor- oder Zwischenrunde.");
     return d;
 }
 

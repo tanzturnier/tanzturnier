@@ -271,6 +271,12 @@ void unterlagenVeraltet(Turnier &t)
     t.ablauf.ergebnislisteErstellt = t.ablauf.berichtErstellt = t.ablauf.esvErstellt = t.ablauf.unterschrieben = false;
 }
 
+bool ausdruckZaehlt(const Turnier &t)
+{
+    // „Prüfung“ zählt: Dort stehen ältere Dateien ohne geführten Ablauf und mitgeführte Turniere einer Kombination.
+    return t.ablauf.schritt == Ablaufschritt::Pruefung || t.ablauf.schritt >= Ablaufschritt::Endrundenergebnis;
+}
+
 std::string wertungsfeld(const Veranstaltung &v, const Turnier &t, const Runde &r, int wr, int tanz, int starter)
 {
     const auto &ids = effektiveWertungsrichter(t, r);
