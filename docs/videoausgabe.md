@@ -118,14 +118,14 @@ Die NDI-Laufzeit liegt nicht bei; sie kommt mit den kostenlosen „NDI Tools“ 
 
 Open Media Transport ist ein freies Protokoll (MIT-Lizenz) für denselben Zweck wie NDI: Bild mit Alphakanal über das Netz, ohne Zutun gefunden, mit Rotlicht zurück. vMix empfängt es, für OBS gibt es die Erweiterung `omtplugin`.
 
-1. Zwei Bibliotheken besorgen, `libomt` und `libvmx`, beide passend zum System (`.dll`, `.dylib`, `.so`). Für Windows und macOS stehen sie fertig unter https://github.com/openmediatransport/libomtnet/releases, für Linux baut man sie aus den Quellen von `libomt`, `libomtnet` und `libvmx`.
-2. Beide zusammen in den Ordner legen, den die Zeile „OMT (Netzwerk)“ nennt, solange sie fehlen. Unter Windows und macOS liegt er im Datenordner des Programms und übersteht Updates. Unter Linux ist es `/usr/local/lib`, danach einmal `sudo ldconfig`. Neben dem Programm geht es überall.
-3. Reiter wechseln oder das Steuerfenster neu öffnen, Name und Format wählen, „Starten“.
+Alles Nötige liegt den Paketen bei (`libomt` und `libvmx`). Name und Format wählen, „Starten“, dann erscheint das Signal im Netz.
 
 - **Ports:** TCP ab 6400 (bis 6600) am Turnierrechner, dazu UDP 5353 für das Auffinden. Die Firewall muss beides zulassen.
 - **IPv6:** `libomt` startet nur, wenn IPv6 im Betriebssystem eingeschaltet ist. Das Netz selbst darf reines IPv4 sein.
-- **Linux:** braucht den Dienst `avahi-daemon`. Das Programm prüft ihn vor dem Start, weil `libomt` ohne ihn das ganze Programm beenden würde.
+- **Linux:** braucht den Dienst `avahi-daemon`. `.deb` und `.rpm` empfehlen ihn, die meisten Desktops haben ihn ohnehin; beim AppImage muss er im System sein. Das Programm prüft ihn vor dem Start, weil `libomt` ohne ihn das ganze Programm beenden würde.
 - **Stand:** „Empfänger verbunden“ ohne Anzahl, weil ein Empfänger für Bild und Ton je eine Verbindung aufbaut. „Ruft aber kein Bild ab“ heißt: Die Gegenstelle ist da, zeigt das Signal aber nicht an.
+- **Selbst gebautes Programm:** Dort fehlen die Bibliotheken, die Zeile „OMT (Netzwerk)“ nennt dann den Ordner für beide. `paket/omt/bauen.sh` (macOS, Linux) und `paket\omt\bauen.ps1` (Windows) bauen sie. Unter Linux finden sie sich nur neben dem Programm oder nach `sudo ldconfig` in `/usr/local/lib`.
+- **Alte Prozessoren:** OMT läuft auch ohne AVX2, komprimiert dann aber langsamer.
 - **Rechenlast:** `libomt` komprimiert auf dem Prozessor. Gemessen auf einem Rechner mit vier Kernen, der nebenbei baute: 4 ms je Bild in 1080p, 14 ms in 2160p. Bei 2160p50 bleiben von 20 ms also nur wenige zum Zeichnen; vorher auf dem eigenen Rechner prüfen, ob Bilder ausfallen. Solange niemand zusieht, gibt das Programm kein Bild weiter und die Last entfällt.
 
 ### Browserquelle für OBS und vMix
@@ -185,7 +185,7 @@ Noch auf echter Hardware zu prüfen:
 8. NDI: im Mischer mit Alpha, 2160p50 über das Produktionsnetz. Geprüft ist bisher 1080p50 auf einem Rechner gegen die echte Laufzeit.
 9. Alter Windows-Laptop: Grafikkarte wählen; geht sie nicht, muss die Meldung kommen und das Bild stehen bleiben.
 10. Vorlage mit halbdurchsichtiger Fläche und mit Schrift ohne Fläche darunter: über NDI in vMix oder OBS und über SDI mit Key und Fill am Bildmischer ansehen. Die Kanten dürfen weder hell noch dunkel gesäumt sein; bei SDI steht der Mischer dafür auf vormultipliziertem Alpha. Geprüft ist bisher nur das Bild im Programm, kein Mischer.
-11. OMT: Windows und macOS mit den fertigen Bibliotheken, in vMix und OBS mit Alpha, Rotlicht, 1080p50 und 2160p50 über das Netz. Geprüft ist bisher nur Linux, dort 1080p50 gegen die echte Bibliothek auf einem Rechner (für einen Rechner ohne IPv6 angepasst).
+11. OMT: Windows und macOS aus dem fertigen Paket, in vMix und OBS mit Alpha, Rotlicht, 1080p50 und 2160p50 über das Netz. Geprüft ist bisher nur Linux, dort 1080p50 gegen die echte Bibliothek auf einem Rechner (für einen Rechner ohne IPv6 angepasst).
 12. Browserquelle in OBS und vMix, auf demselben Rechner und über das Netz: Transparenz, Gleichmaß in 1080p50 und 2160p50, Rotlicht aus OBS. Geprüft ist bisher Chromium auf demselben Rechner in 1080p50, dort Bildpunkt für Bildpunkt gleich.
 
 ## Vorlagen

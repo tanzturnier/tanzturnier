@@ -223,6 +223,8 @@ QStringList pruefeVideosignale(int *fehler, const QString &nur)
     } else {
         bericht << QStringLiteral("NDI übersprungen: %1").arg(grund);
     }
+    // Für die Prüfung der fertigen Pakete (paket/ci): Dort müssen die Bibliotheken da sein und ein Bild übertragen.
+    const bool omtPaket = qEnvironmentVariableIsSet("TZ_OMT_PAKET");
     if (!dran("omt")) {
     } else if (omtVorhanden(&grund)) {
         // Unmittelbar an die Senke, ohne Bildgeber: halb deckendes Rot muss mit einfachem Alpha ankommen.
@@ -232,16 +234,32 @@ QStringList pruefeVideosignale(int *fehler, const QString &nur)
         const std::unique_ptr<Videosenke> senke = omtSenke(QStringLiteral("Tanzturnier Probe"), true);
         QString warum;
         bool laeuft = senke->oeffne(f, &warum);
+        std::unique_ptr<OmtRueckweg> rueckweg;
+        if (laeuft && omtPaket)
+            rueckweg = std::make_unique<OmtRueckweg>();
+        QRgb mitte = 0;
+        int empfangen = 0;
         for (qint64 nr = 0; laeuft && nr < 100; ++nr) {
             nr = senke->warte(nr);
             laeuft = senke->sende(halb, nr, &warum);
+            if (rueckweg && rueckweg->hole(&mitte))
+                ++empfangen;
         }
         const bool empfaenger = senke->aufSendung() >= 0;
         probe(laeuft, QStringLiteral("OMT: sendet, %1").arg(laeuft ? senke->stand() : warum));
         // Die Attrappe aus tests/ gibt Rotlicht nur, wenn jedes Bild richtig ankam.
         if (qEnvironmentVariableIsSet("TZ_OMT_ATTRAPPE"))
             probe(empfaenger && senke->aufSendung() == 1, QStringLiteral("OMT: Bildaufbau, Zeitstempel und einfaches Alpha stimmen"));
+        if (rueckweg) {
+            const auto nah = [](int ist, int soll) { return std::abs(ist - soll) <= 8; }; // die Kompression ist nicht verlustfrei
+            probe(empfangen > 10 && nah(qRed(mitte), 255) && nah(qGreen(mitte), 0) && nah(qBlue(mitte), 0) && nah(qAlpha(mitte), 128),
+                  QStringLiteral("OMT: %1 Bilder zurück empfangen, Bildmitte Rot %2, Grün %3, Blau %4, Deckung %5")
+                      .arg(empfangen).arg(qRed(mitte)).arg(qGreen(mitte)).arg(qBlue(mitte)).arg(qAlpha(mitte)));
+        }
+        rueckweg.reset();
         senke->schliesse();
+    } else if (omtPaket) {
+        probe(false, QStringLiteral("OMT: %1").arg(grund));
     } else {
         bericht << QStringLiteral("OMT übersprungen: %1").arg(grund);
     }

@@ -25,7 +25,7 @@ PLATTFORM=linux/$ARCH
 IMAGE=tanzturnier-linux-$ARCH
 VOLUME=tanzturnier-linux-build-$ARCH
 
-docker build --platform "$PLATTFORM" -q -t "$IMAGE" -f "$WURZEL/paket/linux/Dockerfile" "$WURZEL/paket/linux" >/dev/null
+docker build --platform "$PLATTFORM" -q -t "$IMAGE" -f "$WURZEL/paket/linux/Dockerfile" "$WURZEL/paket" >/dev/null
 docker volume inspect "$VOLUME" >/dev/null 2>&1 || docker volume create "$VOLUME" >/dev/null
 mkdir -p "$WURZEL/build/plattform-linux"
 CCACHE=()

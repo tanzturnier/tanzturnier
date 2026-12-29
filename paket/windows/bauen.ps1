@@ -11,11 +11,14 @@
 #   - fuer das Hochladen (SFTP/FTPES): libcurl mit libssh2 aus vcpkg,
 #     vcpkg install curl[ssh,ssl]:x64-windows  (nur zum MSVC-Kit passend;
 #     ohne -CurlRoot bzw. VCPKG_ROOT wird ohne Hochladen gebaut)
+#   - fuer OMT (paket\omt\bauen.ps1): Visual Studio 2022 und clang (winget install LLVM.LLVM
+#     oder der Baustein "C++-Clang-Compiler fuer Windows"); das .NET SDK laedt das Skript selbst
 #
 # Aufruf (PowerShell, im Projektordner):
 #   .\paket\windows\bauen.ps1 -QtRoot C:\Qt\6.8.3\msvc2022_64
 #   .\paket\windows\bauen.ps1 -QtRoot C:\Qt\6.8.3\mingw_64 -Kit mingw
 #   .\paket\windows\bauen.ps1 -QtRoot ... -OhneTests        # nur bauen und packen
+#   .\paket\windows\bauen.ps1 -QtRoot ... -OhneOmt          # ohne libomt und libvmx (braucht dann kein clang)
 #   .\paket\windows\bauen.ps1 -QtRoot ... -CurlRoot C:\vcpkg\installed\x64-windows
 # Erzeugt immer ZIP und Installer; dafuer muss NSIS (makensis.exe) installiert sein.
 [CmdletBinding()]
@@ -23,6 +26,7 @@ param(
     [Parameter(Mandatory = $true)][string]$QtRoot,
     [ValidateSet('msvc', 'mingw')][string]$Kit = 'msvc',
     [switch]$OhneTests,
+    [switch]$OhneOmt,
     [string]$CurlRoot = $(if ($env:VCPKG_ROOT) { Join-Path $env:VCPKG_ROOT 'installed\x64-windows' } else { 'C:\vcpkg\installed\x64-windows' }),
     [switch]$Installer   # ohne Wirkung, der Installer wird immer erzeugt (fuer alte Aufrufe)
 )
@@ -102,6 +106,12 @@ if ($MitCurl) {
         Get-ChildItem (Join-Path $CurlRoot 'bin') -Filter $m -ErrorAction SilentlyContinue | Copy-Item -Destination $Stage -Force
     }
     if (-not (Get-ChildItem $Stage -Filter 'libcurl*.dll')) { throw 'libcurl*.dll fehlt im Paket' }
+}
+# OMT (Videoausgabe ueber das Netz): laedt das Programm zur Laufzeit aus seinem Ordner.
+if (-not $OhneOmt) {
+    $Omt = Join-Path $Wurzel 'build\omt'
+    & (Join-Path $Wurzel 'paket\omt\bauen.ps1') -Ziel $Omt
+    Copy-Item (Join-Path $Omt 'libomt.dll'), (Join-Path $Omt 'libvmx.dll') $Stage
 }
 # OpenSSL und Microsoft-Laufzeit: auf dem Baurechner meist vorhanden, auf fremden Rechnern nicht.
 if (-not (Get-ChildItem $Stage -Filter 'libcrypto-3*.dll')) { Copy-OpenSslDll $Stage (Join-Path $BinDir 'CMakeCache.txt') }

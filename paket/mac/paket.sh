@@ -8,6 +8,7 @@
 # Ergebnis: DMG im Bauordner und als Kopie in build/ (neben dem Windows-Installer).
 # Umgebung: QT_PREFIX    Qt-Installation (Standard: $(brew --prefix qt))
 #           CURL_PREFIX  libcurl mit SFTP/FTPS (Standard: $(brew --prefix curl))
+#           PAKET_OMT=0  ohne die OMT-Bibliotheken packen (sonst baut paket/omt/bauen.sh sie, einmal je Stand)
 #           PAKET_KOPIE=0  DMG nicht nach build/ kopieren und nicht hochladen (Probebau)
 #           TANZTURNIER_HOCHLADEN=0  nicht hochladen
 # Stehen FTP-Daten in .env, geht die DMG danach nach download.tanzturnier.app und
@@ -102,6 +103,12 @@ while IFS= read -r datei; do
             install_name_tool -delete_rpath "$rp" "$datei" 2>/dev/null || true
         done
 done < <(macho_dateien "$PAKET/Tanzturnier.app")
+
+# OMT (Videoausgabe über das Netz): lädt das Programm zur Laufzeit aus Frameworks.
+if [ "${PAKET_OMT:-1}" != 0 ]; then
+    "$WURZEL/paket/omt/bauen.sh" "$WURZEL/build/omt"
+    cp "$WURZEL/build/omt/libomt.dylib" "$WURZEL/build/omt/libvmx.dylib" "$CONTENTS/Frameworks/"
+fi
 
 # Ad-hoc-Signatur (keine Identität, keine Konten): macht das Bündel nach dem
 # Umschreiben der Pfade wieder startfähig.

@@ -80,6 +80,11 @@ jobs:
           path: build/ccache
           key: ccache-mac-${{ github.run_id }}
           restore-keys: ccache-mac-
+      # libomt und libvmx (paket/omt), je Quellstand einmal gebaut
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/omt
+          key: omt-mac-${{ hashFiles('paket/omt/**') }}
       - name: Paket
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
@@ -93,6 +98,8 @@ jobs:
           brew unlink qt || true
           hdiutil attach -nobrowse -mountpoint "$PWD/dmg" build/tanzturnier-*-macos-*.dmg
           dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --demo --optikfotos "$PWD/fotos"
+          # OMT aus den mitgelieferten Bibliotheken: ein Bild an sich selbst
+          TZ_OMT_PAKET=1 dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --video-signale omt
       # So lange wie die Berichte auf dem Server (docs/diagnose.md), nie auf den Download-Server.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -208,6 +215,11 @@ jobs:
         with:
           path: ${{ runner.temp }}/vcpkg-ablage
           key: vcpkg-curl-x64-${{ steps.vcpkg.outputs.stand }}
+      # libomt und libvmx (paket/omt), je Quellstand einmal gebaut
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/omt
+          key: omt-windows-${{ hashFiles('paket/omt/**') }}
       - name: Paket und Installer
         shell: pwsh
         env:
@@ -237,6 +249,12 @@ jobs:
           'Exitcode 0x{0:x8}' -f $p.ExitCode
           Get-Content fotos.log
           if ($p.ExitCode) { exit 1 }
+          # OMT aus den mitgelieferten Bibliotheken: ein Bild an sich selbst
+          $env:TZ_OMT_PAKET = '1'
+          $p = Start-Process $exe -ArgumentList '--video-signale','omt','--protokoll',"$PWD\omt.log" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'OMT: Zeitüberschreitung' }
+          Get-Content omt.log -Encoding UTF8
+          if ($p.ExitCode) { throw "OMT: Exitcode $($p.ExitCode)" }
           Start-Process "$env:ProgramFiles\Tanzturnier\Uninstall.exe" -ArgumentList '/S' -Wait
           Start-Sleep 5
           "Reste nach Deinstallation: $(Test-Path $exe)"

@@ -20,6 +20,10 @@
 # Die Videoausgabe über die Grafikkarte nimmt OpenGL vom System; die nötigen
 # Qt-Plugins (xcbglintegrations, wayland-graphics-integration-client) sind dabei.
 #
+# libomt und libvmx (Videoausgabe über OMT) liegen neben dem Programm, nur dort findet
+# libomt ihre Schwester. Sie kommen aus OMT_ORDNER (Standard /opt/omt, im Container
+# fertig; sonst paket/omt/bauen.sh ORDNER). OMT_ORDNER= leer baut ohne.
+#
 # Läuft auf jedem Linux mit Qt >= 6.8 Entwicklungspaketen (auch den privaten
 # Headern, Debian: qt6-base-private-dev), cmake, ninja.
 # Gedacht für den Container aus paket/linux/Dockerfile (siehe pruefen.sh).
@@ -31,6 +35,12 @@ QUELLE=$(cd "${1:-$(dirname "$0")/../..}" && pwd)
 BAU=${2:-$QUELLE/build/plattform-linux-paket}
 ZIEL=${3:-$BAU}
 JOBS=${JOBS:-3}   # bewusst klein: C++-Übersetzung braucht ~1,5 GB je Job
+
+OMT_ORDNER=${OMT_ORDNER-/opt/omt}
+if [ -n "$OMT_ORDNER" ] && { [ ! -e "$OMT_ORDNER/libomt.so" ] || [ ! -e "$OMT_ORDNER/libvmx.so" ]; }; then
+    echo "Fehler: OMT-Bibliotheken fehlen in $OMT_ORDNER. Bauen: paket/omt/bauen.sh $OMT_ORDNER, ohne sie packen: OMT_ORDNER= davor." >&2
+    exit 1
+fi
 
 mkdir -p "$BAU" "$ZIEL"
 BAU=$(cd "$BAU" && pwd)
@@ -59,6 +69,7 @@ rm -rf "$BAU/stage"
 mkdir -p "$STAGE"
 
 cmake --install "$BAU" --prefix "$STAGE" --strip
+[ -z "$OMT_ORDNER" ] || install -m 755 "$OMT_ORDNER/libomt.so" "$OMT_ORDNER/libvmx.so" "$STAGE/bin/"
 # Zeilennummern für Absturzberichte, kommen in kein Paket (docs/diagnose.md)
 objcopy --only-keep-debug "$BAU/src/app/tanzturnier" "$BAU/$NAME.debug"
 gzip -c "$BAU/$NAME.debug" > "$ZIEL/$NAME.debug.gz"
@@ -180,7 +191,7 @@ RECHTE
     # Vorschlag, sonst zöge das Paket auf jedem System GTK nach.
     printf 'Source: tanzturnier\n\nPackage: tanzturnier\nArchitecture: any\n' > "$W/debian/control"
     L="$P/usr/lib/tanzturnier"
-    mapfile -t PFLICHT < <(find "$L/bin/tanzturnier" "$L/lib" "$L/plugins" -type f \
+    mapfile -t PFLICHT < <(find "$L/bin" "$L/lib" "$L/plugins" -type f \
         \( -name tanzturnier -o -name '*.so*' \) -not -path '*/platformthemes/*')
     mapfile -t WAHL < <(find "$L/plugins" -type f -path '*/platformthemes/*.so')
     # Was im Paket liegt, darf es nicht vom System verlangen: libicu76 etwa gibt es
@@ -202,6 +213,8 @@ RECHTE
         echo "Installed-Size: $(du -sk "$P/usr" | cut -f1)"
         # Gedruckt wird in Helvetica/Arial/Liberation Sans (docs/bauen.md).
         echo "Depends: $DEPENDS, fonts-liberation, ca-certificates"
+        # OMT meldet sich über Avahi im Netz an (libomt lädt libavahi-client selbst).
+        [ -z "$OMT_ORDNER" ] || echo "Recommends: avahi-daemon, libavahi-client3"
         [ -z "$SUGGESTS" ] || echo "Suggests: $SUGGESTS"
         echo "Section: misc"
         echo "Priority: optional"
@@ -244,7 +257,7 @@ rechte_dazu() {
 
 # Alle Binärdateien unter $1, ohne das GTK-Design (nur ein Vorschlag, siehe .deb).
 binaer() {
-    find "$1/bin/tanzturnier" "$1/lib" "$1/plugins" -type f \( -name tanzturnier -o -name '*.so*' \) \
+    find "$1/bin" "$1/lib" "$1/plugins" -type f \( -name tanzturnier -o -name '*.so*' \) \
         -not -path '*/platformthemes/*'
 }
 
@@ -273,6 +286,8 @@ bau_rpm() {
         # das Schriftpaket heißt bei Fedora anders als bei openSUSE.
         echo "Requires: (liberation-sans-fonts or liberation-fonts)"
         echo "Requires: ca-certificates"
+        # OMT meldet sich über Avahi im Netz an (libomt lädt libavahi-client selbst).
+        [ -z "$OMT_ORDNER" ] || printf 'Recommends: %s\n' avahi 'libavahi-client.so.3()(64bit)'
         for b in "${BIN[@]}"; do objdump -p "$b" | awk '/NEEDED/{print $2}'; done | sort -u |
             while read -r so; do
                 case "$so" in ld-linux*) continue ;; esac

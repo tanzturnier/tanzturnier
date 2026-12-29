@@ -7,6 +7,7 @@
 #   2. CMake (ueber winget, Quelle Kitware)
 #   2b. NSIS fuer den Installer (ueber winget, Quelle NSIS-Projekt)
 #   2c. Git fuer die Versionsnummer (ueber winget, Quelle Git-Projekt)
+#   2d. clang fuer die OMT-Bibliotheken im Paket (ueber winget, Quelle LLVM-Projekt)
 #   3. Qt: der Online-Installer der Qt Company wird von download.qt.io geladen, seine
 #      Signatur geprueft und dann GESTARTET. Die Auswahl der Bausteine und die Anmeldung
 #      mit dem Qt-Konto machst du selbst im Installer (siehe Liste, die das Skript ausgibt).
@@ -94,6 +95,18 @@ if ($git) { Write-Host "vorhanden: $git" -ForegroundColor Green }
 elseif ($NurPruefen) { Write-Host 'FEHLT' -ForegroundColor Yellow }
 elseif ($winget) {
     & $winget install --exact --id Git.Git --source winget
+    Write-Host "winget-Exitcode: $LASTEXITCODE"
+}
+
+# ---------- 2d. clang ----------
+Titel '2d. clang (OMT-Bibliotheken im Paket)'
+$clang = @((Get-Command clang++ -ErrorAction SilentlyContinue).Source, "$env:ProgramFiles\LLVM\bin\clang++.exe")
+if ($vsPfad) { $clang += Join-Path $vsPfad 'VC\Tools\Llvm\x64\bin\clang++.exe' }
+$clang = $clang | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if ($clang) { Write-Host "vorhanden: $clang" -ForegroundColor Green }
+elseif ($NurPruefen) { Write-Host 'FEHLT (nur fuer bauen.ps1, dort geht auch -OhneOmt)' -ForegroundColor Yellow }
+elseif ($winget) {
+    & $winget install --exact --id LLVM.LLVM --source winget
     Write-Host "winget-Exitcode: $LASTEXITCODE"
 }
 

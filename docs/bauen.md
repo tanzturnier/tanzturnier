@@ -107,7 +107,7 @@ paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.
   - Bibliotheken, die das `.deb` vom System verlangt (glib, X11, CUPS, OpenSSL, libsecret …), liegen unter `ersatz/`. `AppRun` (`apprun.c`) nimmt daraus nur, was dem System fehlt; passt das nicht zusammen, alle. `TANZTURNIER_APPIMAGE_ZEIGEN=1` zeigt, welche. Grafiktreiber kommen immer vom System.
   - glibc und libstdc++ kommen vom System, wenn sie neu genug sind (ab glibc 2.38 und GCC 13). Sonst nimmt `AppRun` die aus `grundlage/` und startet das Programm über den mitgelieferten Lader `usr/bin/tanzturnier-lader`; so heißt der Prozess dann auch. `.deb` und `.rpm` tun das nicht, sie verlangen weiter ein neueres System.
   - Liberation Sans zum Drucken ist dabei.
-- libcurl in `.rpm` und AppImage: Fedora baut es mit libssh, openSUSE ohne SSH, beides reicht nicht für SFTP. Das Dockerfile baut deshalb ein schlankes libcurl (OpenSSL, libssh2, zlib) aus dem Quelltextpaket von Debian; es liegt mit libssh2 im Paket. Sicherheitskorrekturen dafür kommen nur mit einer neuen Version von Tanzturnier. Das Docker-Image dazu neu bauen: `docker build --no-cache --platform linux/amd64 -t tanzturnier-linux-amd64 -f paket/linux/Dockerfile paket/linux`.
+- libcurl in `.rpm` und AppImage: Fedora baut es mit libssh, openSUSE ohne SSH, beides reicht nicht für SFTP. Das Dockerfile baut deshalb ein schlankes libcurl (OpenSSL, libssh2, zlib) aus dem Quelltextpaket von Debian; es liegt mit libssh2 im Paket. Sicherheitskorrekturen dafür kommen nur mit einer neuen Version von Tanzturnier. Das Docker-Image dazu neu bauen: `docker build --no-cache --platform linux/amd64 -t tanzturnier-linux-amd64 -f paket/linux/Dockerfile paket`.
 - Geprüft 2026-12-26 in frischen Containern, x86_64 emuliert, je ein kurzer Start offscreen und unter Xvfb: `.rpm` auf Fedora 45, openSUSE Leap 16.1 und Tumbleweed; AppImage auf Ubuntu 24.04, Debian 13, Fedora 45 und openSUSE Leap 16.1, auch ohne Desktop-Bibliotheken. Nicht geprüft: SFTP gegen einen Server mit dem schlanken libcurl. Emuliert startet ein AppImage nur, wenn man die drei Kennbytes ab Stelle 8 nullt; das ist eine Grenze der Emulation.
 - AppImage mit eigener glibc, geprüft 2026-12-26 in Containern, x86_64 nicht emuliert: Start unter Xvfb auf AlmaLinux 9.9, Debian 12 und Ubuntu 22.04, als Gegenprobe Ubuntu 24.04 (nimmt weiter die glibc des Systems). Auf AlmaLinux 9.9 dazu `--selbsttest` und `--video-messen` mit dem OpenGL des Systems (Mesa ohne Grafikkarte). Nicht geprüft: echte Grafikkarte, NVIDIA-Treiber, Drucken.
 - Das Paket bringt Qt mit, nicht aber System­bibliotheken (Fenstersystem, Schrift, GL, libproxy, OpenSSL …). Auf einem normalen Desktop sind sie da; sonst genügen die Laufzeitpakete von Qt, z. B. Debian: `apt install libqt6gui6 libqt6widgets6 libqt6printsupport6 libqt6network6 libxkbcommon-x11-0 libxcb-cursor0`.
@@ -164,6 +164,16 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 - `src/app/ordner.cpp` (Z. 139, 147): `QFile::moveToTrash` – auf Linux ohne Papierkorb-Dienst kann es `false` liefern; die Fehlerbehandlung ist vorhanden.
 - Keine `M_PI`, POSIX-Header, `/opt/homebrew`-Pfade oder festen Schriftnamen im Quelltext gefunden.
 
+## OMT
+
+Die Pakete enthalten `libomt` und `libvmx` für die Videoausgabe über Open Media Transport. `paket/omt/bauen.sh` (macOS, Linux) und `paket\omt\bauen.ps1` (Windows) bauen beide aus festen Commits; die Paketskripte rufen sie auf, unter Linux das Dockerfile.
+
+- Stände und Prüfsummen: `paket/omt/quellen.txt`. Zum Aktualisieren die drei Commits zusammen wechseln, sie müssen zueinander passen. Bei neuer Fassung des .NET SDK auch die fünf Prüfsummen und `lizenzen/dotnet.txt`.
+- Voraussetzung: git und clang, unter Windows zusätzlich Visual Studio 2022. Das .NET SDK (etwa 200 MB) lädt das Skript in einen Hilfsordner und löscht es danach. Ein zweiter Aufruf mit gleichem Stand tut nichts (macOS und Windows: `build/omt`).
+- Ohne OMT packen: macOS `PAKET_OMT=0`, Windows `-OhneOmt`, Linux `OMT_ORDNER=` (leer).
+- `libvmx` wird anders übersetzt als vom Projekt selbst: AVX2 nur für `vmxcodec_avx2.cpp`. Mit AVX2 überall bricht sie auf Prozessoren ohne AVX2 ab (2026-12-29 mit QEMU, Modell Nehalem, nachgestellt); so gebaut liefert sie dort und auf neuen Prozessoren dieselben Bytes.
+- Paket prüfen: `TZ_OMT_PAKET=1 tanzturnier --video-signale omt` sendet ein Bild an sich selbst, empfängt es zurück und vergleicht Farbe und Alpha. Fehlen die Bibliotheken, endet es mit Fehler. Braucht IPv6, unter Linux Avahi. Die CI macht das mit den fertigen Paketen.
+
 ## CI
 
 `.github/workflows/paket.yml` testet einmal unter Linux, baut gleichzeitig die Pakete für macOS, Linux, Windows, Android und iOS vom selben Commit und lädt sie gemeinsam hoch, die iOS-App zu TestFlight.
@@ -171,9 +181,9 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 | Job | Ablauf |
 |---|---|
 | Tests (`ubuntu-24.04`, Container wie oben) | `pruefen.sh pruefung`: alle Tests und Selbsttest, ohne Optimierung übersetzt, weil das schneller geht |
-| macOS (`macos-26`) | `paket/mac/paket.sh`; Start aus der DMG ohne Homebrew-Qt |
-| Linux (`ubuntu-24.04`, Container wie oben) | `pruefen.sh paket amd64`; `paket/ci/linux-starten.sh` installiert `.deb` auf Debian 13 und `.rpm` auf Fedora 45 und startet das AppImage auf Ubuntu 24.04, je in einem frischen Container |
-| Windows (`windows-2022`, Qt 6.8.3) | libcurl aus vcpkg; `bauen.ps1 -OhneTests`; Installer still ausführen, starten, deinstallieren |
+| macOS (`macos-26`) | `paket/mac/paket.sh`; Start aus der DMG ohne Homebrew-Qt, OMT-Probe |
+| Linux (`ubuntu-24.04`, Container wie oben) | `pruefen.sh paket amd64`; `paket/ci/linux-starten.sh` installiert `.deb` auf Debian 13 und `.rpm` auf Fedora 45 und startet das AppImage auf Ubuntu 24.04, je in einem frischen Container, dazu die OMT-Probe |
+| Windows (`windows-2022`, Qt 6.8.3) | libcurl aus vcpkg; `bauen.ps1 -OhneTests`; Installer still ausführen, starten, OMT-Probe, deinstallieren |
 | Android (`ubuntu-24.04`) | `mobil/android/paket.sh`: Tests der App, signierte APK; das Zertifikat muss das der verteilten App sein |
 | iOS (`xcode-27`: macOS 27, Xcode 27) | Tests im Simulator, signierte IPA (`mobil/ios/bauen.sh`) |
 | Hochladen | nur wenn Tests, macOS, Linux, Windows und Android grün sind (iOS hält es nicht auf; bekam der Job keinen Rechner, im Lauf „Re-run failed jobs“, dann folgt auch TestFlight): `paket/ci/hochladen.sh` prüft, dass je System genau ein Paket mit derselben Version da ist, lädt mit `paketablage` hoch (das liest jedes Paket zurück) und prüft danach, dass alle Systeme dieselbe Version anbieten |
@@ -183,7 +193,7 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 - **Ohne neue Version pushen** (etwa nur Doku): `[skip ci]` in die Nachricht des letzten Commits schreiben, dann startet kein Lauf.
 - **Von Hand** (Actions → paket → Run workflow): Ziel `test` lädt in den Unterordner `test` (die iOS-App wird dabei nur gebaut), `nur bauen` lädt nichts hoch. Zur Fehlersuche lässt sich ein einzelnes System wählen. Für alle Anwender lädt ein Lauf von Hand nie hoch.
 - **Fehler, die nur auf Mac oder Windows auftreten, findet die CI nicht**, die Tests laufen nur unter Linux. Offen: `tst_netzbetrieb` ist auf dem Mac-Runner rot (meist zu knappe Fristen im Test; `programmversionVomHauptrechner` auch mit längeren, Ursache unbekannt), am eigenen Mac grün. Unter Windows zuletzt `tst_digiverbindungen` rot, der Test ist seitdem korrigiert, dort aber nicht erneut gelaufen.
-- Übersetztes und Bibliotheken liegen im Zwischenspeicher von GitHub (Linux, Mac, Android, libcurl für Windows).
+- Übersetztes und Bibliotheken liegen im Zwischenspeicher von GitHub (Linux, Mac, Android, libcurl für Windows, OMT für Mac und Windows).
 - Läufe desselben Zweigs gehen nacheinander. Kommen während eines Laufs mehrere Pushes, baut danach nur der neueste.
 - Ist nur das Hochladen gescheitert (Server nicht erreichbar) oder hat GitHub 15 Minuten lang keinen Mac zugeteilt: „Re-run failed jobs“. Dieselbe Version darf noch einmal hochgeladen werden.
 - Bei einem roten Lauf bleibt auf dem Server alles, wie es ist.

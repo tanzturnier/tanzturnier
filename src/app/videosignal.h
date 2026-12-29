@@ -125,9 +125,20 @@ bool ndiVorhanden(QString *grund = nullptr);
 std::unique_ptr<Videosenke> ndiSenke(const QString &name);
 
 // --- OMT, Open Media Transport (videoomt.cpp) ------------------------------------
-// Freies Gegenstück zu NDI. libomt und libvmx (MIT) werden beim Start gesucht:
+// Freies Gegenstück zu NDI. libomt und libvmx (MIT) liegen den Paketen bei und werden zur Laufzeit gesucht:
 // neben dem Programm, im Datenordner unter „omt“ (nicht Linux), bei den Systembibliotheken.
 bool omtVorhanden(QString *grund = nullptr);
+// Empfängt zur Probe, was dieser Rechner auf dem ersten OMT-Port (6400) sendet.
+class OmtRueckweg {
+public:
+    OmtRueckweg();
+    ~OmtRueckweg();
+    Q_DISABLE_COPY_MOVE(OmtRueckweg)
+    bool hole(QRgb *mitte); // Bildmitte, wenn ein neues Bild da ist
+
+private:
+    void *m_empfaenger = nullptr;
+};
 // Ohne `durchsichtig` geht das Bild ohne Alphakanal hinaus, das spart Bandbreite.
 std::unique_ptr<Videosenke> omtSenke(const QString &name, bool durchsichtig);
 

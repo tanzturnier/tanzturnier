@@ -1,7 +1,8 @@
 // OMT-Ausgabe (Open Media Transport, https://openmediatransport.org). Aufrufe und
 // Strukturen entsprechen der Kopfdatei libomt.h, die unter der MIT-Lizenz steht
 // (Copyright (c) 2025 Open Media Transport Contributors); hier steht nur, was
-// gebraucht wird. Die Bibliotheken libomt und libvmx werden zur Laufzeit gesucht.
+// gebraucht wird. Die Bibliotheken libomt und libvmx liegen den Paketen bei (paket/omt)
+// und werden zur Laufzeit gesucht; ein Bau ohne sie läuft auch.
 #include "videosignal.h"
 
 #include <QByteArray>
@@ -65,11 +66,15 @@ struct Omt {
     int (*sendConnections)(void *) = nullptr;
     int (*sendTally)(void *, int, Rotlicht *) = nullptr;
     void (*setLoggingFilename)(const char *) = nullptr;
+    // Nur für die Probe des Pakets (OmtRueckweg), dürfen fehlen.
+    void *(*receiveCreate)(const char *, int, int, int) = nullptr;
+    void (*receiveDestroy)(void *) = nullptr;
+    Medienbild *(*receive)(void *, int, int) = nullptr;
     bool bereit = false;
     QString grund;
 };
 
-// Hierhin legt der Anwender die Bibliotheken; Programmupdates lassen den Ordner in Ruhe.
+// Hierhin legt der Anwender die Bibliotheken, wenn sie dem Programm nicht beiliegen; Programmupdates lassen den Ordner in Ruhe.
 // Unter Linux findet libomt ihre Schwester libvmx nur neben dem Programm oder über die
 // Suche des Systems, ein eigener Ordner ginge dort nicht.
 QString eigenerOrdner()
@@ -144,6 +149,9 @@ const Omt &omt()
             o.grund = tr("Die gefundene OMT-Bibliothek passt nicht zu diesem Programm: %1").arg(umbrechbar(pfad));
             continue;
         }
+        hole(o.receiveCreate, "omt_receive_create");
+        hole(o.receiveDestroy, "omt_receive_destroy");
+        hole(o.receive, "omt_receive");
         o.bereit = true;
         o.grund.clear();
         return o;
@@ -295,6 +303,29 @@ bool omtVorhanden(QString *grund)
 std::unique_ptr<Videosenke> omtSenke(const QString &name, bool durchsichtig)
 {
     return std::make_unique<OmtSenke>(name, durchsichtig);
+}
+
+OmtRueckweg::OmtRueckweg()
+{
+    const Omt &o = omt();
+    if (o.bereit && o.receiveCreate && o.receiveDestroy && o.receive)
+        m_empfaenger = o.receiveCreate("omt://127.0.0.1:6400", kVideo, 2 /* BGRA */, 0);
+}
+
+OmtRueckweg::~OmtRueckweg()
+{
+    if (m_empfaenger)
+        omt().receiveDestroy(m_empfaenger);
+}
+
+bool OmtRueckweg::hole(QRgb *mitte)
+{
+    const Medienbild *b = m_empfaenger ? omt().receive(m_empfaenger, kVideo, 1) : nullptr;
+    if (!b || !b->daten || b->farbformat != kBgra)
+        return false;
+    const auto *p = static_cast<const uchar *>(b->daten) + qsizetype(b->zeilenlaenge) * (b->hoehe / 2) + qsizetype(4) * (b->breite / 2);
+    *mitte = qRgba(p[2], p[1], p[0], p[3]);
+    return true;
 }
 
 } // namespace tz

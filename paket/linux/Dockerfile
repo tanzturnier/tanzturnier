@@ -6,6 +6,16 @@
 # libssh2 kann, prüft CMake (find_package(CURL COMPONENTS SFTP FTPS)) und
 # das Programm beim Start des Hochladens (CurlTransport::verfuegbar).
 # Das Programm curl braucht paketablage, um die fertigen Pakete hochzuladen.
+
+# OMT-Bibliotheken für alle Pakete (paket/omt). Eigene Stufe, damit clang und das .NET SDK
+# nicht im Bauabbild landen.
+FROM debian:trixie-slim AS omt
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        clang g++ git curl ca-certificates zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY omt /omt
+RUN /omt/bauen.sh /opt/omt
+
 FROM debian:trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -35,6 +45,8 @@ RUN sed 's/^Types: deb$/Types: deb-src/' /etc/apt/sources.list.d/debian.sources 
         --disable-ldap --disable-ldaps --disable-manual --disable-docs \
     && make -j6 -C lib && make -C lib install \
     && rm -rf /tmp/curl /etc/apt/sources.list.d/quellen.sources /var/lib/apt/lists/*
+
+COPY --from=omt /opt/omt /opt/omt
 
 # Normaler Benutzer: Tests wie „Speichern in schreibgeschützten Ordner" sind
 # als root nicht aussagekräftig (root darf überall schreiben).
