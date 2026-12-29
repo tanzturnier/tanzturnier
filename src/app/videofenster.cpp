@@ -25,6 +25,10 @@
 #include "kern/verfahren.h"
 
 #include <QAbstractButton>
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QAbstractSpinBox>
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -797,7 +801,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     // NDI, SDI, Key/Fill: jeder Weg für sich, auch mehrere zugleich.
     auto *signale = new QWidget;
     auto *signalSpalte = new QVBoxLayout(signale);
-    for (const auto art : {VideoSignalzeile::Art::Sdi, VideoSignalzeile::Art::Ndi, VideoSignalzeile::Art::Schirme}) {
+    for (const auto art : {VideoSignalzeile::Art::Sdi, VideoSignalzeile::Art::Ndi, VideoSignalzeile::Art::Browser, VideoSignalzeile::Art::Schirme}) {
         auto *z = new VideoSignalzeile(art);
         m_signale << z;
         signalSpalte->addWidget(z);
@@ -810,10 +814,17 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     }
     signalSpalte->addStretch(1);
     reiter->addTab(ausgabeKasten, tr("Bildschirm"));
-    reiter->addTab(signale, tr("SDI, NDI, Key/Fill"));
+    auto *signalRolle = new QScrollArea; // vier Wege: auf kleinen Bildschirmen rollen statt das Fenster zu strecken
+    signalRolle->setFrameShape(QFrame::NoFrame);
+    signalRolle->setWidgetResizable(true);
+    signalRolle->setWidget(signale);
+    signalRolle->setMinimumHeight(150);
+    signale->setAutoFillBackground(false);
+    signalRolle->viewport()->setAutoFillBackground(false);
+    reiter->addTab(signalRolle, tr("SDI, NDI, OBS/vMix"));
     reiter->addTab(hg, tr("Darstellung"));
-    connect(reiter, &QTabWidget::currentChanged, this, [this, reiter, signale] {
-        if (reiter->currentWidget() == signale)
+    connect(reiter, &QTabWidget::currentChanged, this, [this, reiter, signalRolle] {
+        if (reiter->currentWidget() == signalRolle)
             for (VideoSignalzeile *z : m_signale)
                 z->sucheGeraete();
     });
@@ -825,6 +836,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_fernAn = new QCheckBox(tr("&Einschalten"));
     m_fernAn->setToolTip(tr("Nimmt Befehle von Programmen auf diesem Rechner an, solange dieses Fenster offen ist."));
     m_fernAdressen = new QPushButton(tr("A&dressen für die Tasten …"));
+    m_fernSeite = new QPushButton(tr("&Bedienseite …"));
+    m_fernSeite->setToolTip(tr("Bedienung im Browser mit Vorschau und Sendebild, auch an einem anderen Rechner oder Tablet."));
+    m_fernFreigabe = new QCheckBox(tr("Ergebnisse auch von der Bedienseite freigeben"));
+    m_fernFreigabe->setToolTip(tr("Ohne Haken gibt nur dieses Fenster Ergebnisse frei. Mit Haken fragt die Bedienseite vor dem Senden "
+                                  "nach, so wie hier „Auf Sendung“. Für Stream-Deck-Tasten ändert sich nichts."));
     m_fernStand = new QLabel;
     m_fernStand->setWordWrap(true);
     m_fernNetz = new QCheckBox(tr("Auch aus dem Netz erreichbar"));
@@ -833,8 +849,13 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
                               "einschalten, nicht im WLAN der Halle."));
     fernZeile->addWidget(m_fernAn);
     fernZeile->addWidget(m_fernNetz);
-    fernZeile->addWidget(m_fernAdressen);
     fernZeile->addStretch(1);
+    auto *fernKnoepfe = new QHBoxLayout;
+    fernSpalte->addLayout(fernKnoepfe);
+    fernKnoepfe->addWidget(m_fernSeite);
+    fernKnoepfe->addWidget(m_fernAdressen);
+    fernKnoepfe->addStretch(1);
+    fernSpalte->addWidget(m_fernFreigabe);
     fernSpalte->addWidget(m_fernStand);
     fernSpalte->addStretch(1);
     reiter->addTab(fernKasten, tr("Fernsteuerung"));
@@ -1014,6 +1035,13 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     connect(m_freigabe, &QComboBox::activated, this,
             [this] { setzeFreigabe(static_cast<Freigabe>(datenInt(m_freigabe, 0))); });
     connect(m_fernAdressen, &QPushButton::clicked, this, [this] { zeigeFernadressen(); });
+    connect(m_fernSeite, &QPushButton::clicked, this, [this] { zeigeFernseite(); });
+    m_fernFreigabe->setChecked(QSettings().value(QStringLiteral("video/fernFreigabe"), false).toBool());
+    connect(m_fernFreigabe, &QCheckBox::toggled, this, [this](bool an) {
+        QSettings().setValue(QStringLiteral("video/fernFreigabe"), an);
+        if (m_fern)
+            m_fern->erlaubeFreigabe(an);
+    });
     connect(m_start, &QPushButton::clicked, this, [this] {
         if (m_ausgabe)
             m_ausgabe->close(); // fragt über darfSchliessen
@@ -1076,11 +1104,7 @@ void VideoSteuerung::keyPressEvent(QKeyEvent *e)
         && !e->modifiers().testFlag(Qt::ControlModifier)) {
         const int nr = m_ziffern.toInt();
         ziffer(QString());
-        if (const int i = m_paar->findData(nr); i >= 0) {
-            m_paar->setCurrentIndex(i);
-            if (m_wahl.bild != Videobild::KissAndCry) // dort gleich die Punkte dieses Paars
-                waehle(Videobild::Paar);
-        } else {
+        if (!waehleStartnummer(nr)) {
             m_freigabehinweis = tr("Startnummer %1 ist nicht in dieser Runde.").arg(nr);
             zeigeHinweise();
         }
@@ -1595,11 +1619,11 @@ void VideoSteuerung::zeigeHinweise()
         && (m_ausgabe || std::any_of(m_signale.begin(), m_signale.end(), [](const VideoSignalzeile *z) { return z->aktiv() && !z->mitAlpha(); }));
     if (sendungBrauchtAlpha() && ueberKeyfarbe)
         rot << tr("Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur "
-                  "über NDI oder über SDI mit Key und Fill.");
+                  "über NDI, die Browserquelle oder SDI mit Key und Fill.");
     else if (vorschauBrauchtAlpha())
         hinweise << (ueberKeyfarbe ? tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; "
-                                        "sauber geht es nur über NDI oder über SDI mit Key und Fill.")
-                                   : tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI oder über SDI mit Key und "
+                                        "sauber geht es nur über NDI, die Browserquelle oder SDI mit Key und Fill.")
+                                   : tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI, die Browserquelle oder SDI mit Key und "
                                         "Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen."));
     // Grüner Key und Flaggen vertragen sich nicht (ältere gespeicherte Einstellung).
     const bool mitFlagge = !m_szene.flagge.isEmpty()
@@ -1608,6 +1632,8 @@ void VideoSteuerung::zeigeHinweise()
     if (mitFlagge && m_gestaltung.hintergrund == Videohintergrund::Keyfarbe && ton >= 75 && ton <= 170)
         hinweise << tr("Die grüne Key-Farbe stanzt auch das Grün aus Flaggen. Besser Magenta wählen, hier und im "
                        "Bildmischer oder in OBS.");
+    m_rotHinweise = rot;
+    m_gelbHinweise = hinweise;
     QStringList zeilen;
     for (const QString &x : rot)
         zeilen << QStringLiteral("<span style=\"color:%1;font-weight:bold\">%2</span>").arg(htmlFarbe(Farbrolle::Fehler), x.toHtmlEscaped());
@@ -1804,7 +1830,7 @@ void VideoSteuerung::setzeFreigabe(Freigabe f)
 void VideoSteuerung::meldeFernbefehl(const QString &grund)
 {
     m_fernhinweis = grund.isEmpty() ? QString()
-                                    : tr("Taste am Stream Deck um %1 abgelehnt: %2")
+                                    : tr("Befehl der Fernsteuerung um %1 abgelehnt: %2")
                                           .arg(QTime::currentTime().toString(QStringLiteral("HH:mm:ss")), grund);
     zeigeHinweise();
 }
@@ -2097,6 +2123,7 @@ bool VideoSteuerung::starteWeg(const QString &weg, QString *grund)
 {
     const auto art = weg == QLatin1String("sdi") ? VideoSignalzeile::Art::Sdi
         : weg == QLatin1String("ndi")            ? VideoSignalzeile::Art::Ndi
+        : weg == QLatin1String("browser")        ? VideoSignalzeile::Art::Browser
                                                  : VideoSignalzeile::Art::Schirme;
     for (VideoSignalzeile *z : m_signale)
         if (z->art() == art)
@@ -2171,6 +2198,7 @@ void VideoSteuerung::setzeFernsteuerung(bool an)
             s.setValue(QStringLiteral("video/fernschluessel"), schluessel);
         }
         m_fern = new VideoFernsteuerung(*this, schluessel, this);
+        m_fern->erlaubeFreigabe(m_fernFreigabe->isChecked());
         const bool netz = m_fernNetz->isChecked();
         if (m_fern->starte(VideoFernsteuerung::kPort, netz)) {
             text = netz ? tr("Bereit, auch aus dem Netz erreichbar.") : tr("Bereit, nur auf diesem Rechner erreichbar.");
@@ -2183,7 +2211,33 @@ void VideoSteuerung::setzeFernsteuerung(bool an)
     setzeTextrolle(m_fernStand, an && !m_fern ? Farbrolle::Fehler : Farbrolle::Gedaempft, false);
     m_fernStand->setText(text);
     m_fernAdressen->setEnabled(m_fern != nullptr);
+    m_fernSeite->setEnabled(m_fern != nullptr);
 }
+
+void VideoSteuerung::zeigeFernseite()
+{
+    if (!m_fern)
+        return;
+    const QString adresse = m_fern->seitenadresse();
+    QMessageBox m(QMessageBox::Information, tr("Bedienseite"),
+                  m_fernNetz->isChecked() ? tr("Diese Adresse am Rechner oder Tablet des Bedieners im Browser öffnen:")
+                                          : tr("Diese Adresse geht nur auf diesem Rechner. Für einen anderen Platz erst „Auch aus dem "
+                                               "Netz erreichbar“ einschalten."),
+                  QMessageBox::NoButton, this);
+    m.setInformativeText(adresse + QStringLiteral("\n\n")
+                         + tr("Die Adresse enthält den Schlüssel: Wer sie hat, kann Einblendungen senden."));
+    schwaerzeImBericht(&m);
+    QPushButton *kopieren = m.addButton(tr("Adresse &kopieren"), QMessageBox::AcceptRole);
+    QPushButton *oeffnen = m.addButton(tr("Hier &öffnen"), QMessageBox::ActionRole);
+    m.setEscapeButton(m.addButton(tr("&Schließen"), QMessageBox::RejectRole));
+    m.setDefaultButton(kopieren);
+    m.exec();
+    if (m.clickedButton() == kopieren)
+        QGuiApplication::clipboard()->setText(adresse);
+    else if (m.clickedButton() == oeffnen)
+        QDesktopServices::openUrl(QUrl(adresse));
+}
+
 
 void VideoSteuerung::zeigeFernadressen()
 {
@@ -2270,34 +2324,64 @@ bool VideoSteuerung::sende()
     return true;
 }
 
-bool VideoSteuerung::sendeMitRueckfrage()
+VideoSteuerung::Rueckfrage VideoSteuerung::rueckfrage() const
 {
-    zeichneNeu();
     // Ohne laufende Ausgabe sieht es niemand: proben ohne Rückfrage und ohne Freigabe.
-    if (!ausgabeAktiv() || m_szene.form == Videoform::Leer || freigegeben(m_wahl.bild))
-        return sende();
     const Turnier *t = turnier();
+    if (!t || !ausgabeAktiv() || m_szene.form == Videoform::Leer || freigegeben(m_wahl.bild))
+        return {};
     const Videobild bild = videoIstEndstand(m_v, m_wahl) ? Videobild::Wertung : m_wahl.bild;
     const bool teil = nurNachrangig(bild); // nur das Kleine Finale, das Große bleibt gesperrt
     const bool einzeln = bild == Videobild::Siegerehrung || offenePlaetze(bild);
-    const int k = freigabeSchluessel(m_wahl.turnier);
-    auto stand = [&] {
-        return teil ? listenstand(Videobild::Wertung) : bild == Videobild::Zwischenstand ? zwischenstand() : ergebnisstand(*turnier());
-    };
-    const QString vorher = stand();
-    const Videoszene gefragt = m_szene;
-    QMessageBox frage(QMessageBox::Question, bild == Videobild::Zwischenstand ? tr("Zwischenstand zeigen") : tr("Ergebnis zeigen"),
-                      m_erloschen.contains(k) ? tr("Das Ergebnis wurde seit der Freigabe geändert. Plätze geprüft?\n%1").arg(videoTurnierName(*t))
-                          : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(*t, m_wahl.runde), videoTurnierName(*t))
-                          : bild == Videobild::Zwischenstand ? tr("Zwischenstand jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t))
-                                                             : tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t)),
-                      QMessageBox::NoButton, this);
-    frage.setInformativeText(
-        teil ? tr("Freigegeben werden nur die Plätze dieses Finales. Ergebnis, Siegerehrung und Podest bleiben gesperrt.")
+    Rueckfrage f;
+    f.titel = bild == Videobild::Zwischenstand ? tr("Zwischenstand zeigen") : tr("Ergebnis zeigen");
+    f.text = m_erloschen.contains(freigabeSchluessel(m_wahl.turnier)) ? tr("Das Ergebnis wurde seit der Freigabe geändert. Plätze geprüft?\n%1").arg(videoTurnierName(*t))
+        : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(*t, m_wahl.runde), videoTurnierName(*t))
+        : bild == Videobild::Zwischenstand ? tr("Zwischenstand jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t))
+                                           : tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t));
+    f.zusatz = teil ? tr("Freigegeben werden nur die Plätze dieses Finales. Ergebnis, Siegerehrung und Podest bleiben gesperrt.")
         : bild == Videobild::Zwischenstand ? tr("Die Runde läuft noch. Gefragt wird nach jedem gewerteten Tanz neu.")
         : einzeln
             ? tr("Freigegeben wird nur die Siegerehrung, Platz für Platz. Ergebnis, Wertung und Podest gehen erst, wenn Platz 1 gezeigt ist.")
-            : tr("Danach senden auch die Stream-Deck-Tasten Ergebnis, Wertung, Podest und Siegerehrung dieses Turniers."));
+            : tr("Danach senden auch die Stream-Deck-Tasten Ergebnis, Wertung, Podest und Siegerehrung dieses Turniers.");
+    f.marke = QStringLiteral("%1-%2").arg(fernnummer(false)).arg(
+        QString::fromLatin1(QCryptographicHash::hash(freigabestand(bild).toUtf8(), QCryptographicHash::Sha1).toHex()));
+    return f;
+}
+
+QString VideoSteuerung::freigabestand(Videobild bild) const
+{
+    return nurNachrangig(bild) ? listenstand(Videobild::Wertung)
+        : bild == Videobild::Zwischenstand ? zwischenstand() : ergebnisstand(*turnier());
+}
+
+bool VideoSteuerung::gibFreiUndSende(const QString &marke)
+{
+    zeichneNeu();
+    if (marke.isEmpty() || rueckfrage().marke != marke) {
+        m_freigabehinweis = tr("Nicht gesendet: Während der Rückfrage hat sich die Vorschau geändert. Bitte prüfen.");
+        zeigeHinweise();
+        return false;
+    }
+    const Videobild bild = videoIstEndstand(m_v, m_wahl) ? Videobild::Wertung : m_wahl.bild;
+    const int k = freigabeSchluessel(m_wahl.turnier);
+    if (nurNachrangig(bild))
+        m_teilFrei.insert(k, freigabestand(bild));
+    else if (bild == Videobild::Zwischenstand)
+        m_zwischenFrei.insert(k, freigabestand(bild));
+    else
+        setzeFreigabe(bild == Videobild::Siegerehrung || offenePlaetze(bild) ? Freigabe::Siegerehrung : Freigabe::Alles);
+    return sende();
+}
+
+bool VideoSteuerung::sendeMitRueckfrage()
+{
+    zeichneNeu();
+    const Rueckfrage f = rueckfrage();
+    if (f.marke.isEmpty())
+        return sende();
+    QMessageBox frage(QMessageBox::Question, f.titel, f.text, QMessageBox::NoButton, this);
+    frage.setInformativeText(f.zusatz);
     QPushButton *ja = frage.addButton(tr("&Jetzt zeigen"), QMessageBox::AcceptRole);
     QPushButton *nein = frage.addButton(tr("&Abbrechen"), QMessageBox::RejectRole);
     frage.setDefaultButton(nein);
@@ -2317,20 +2401,90 @@ bool VideoSteuerung::sendeMitRueckfrage()
     }
     if (frage.clickedButton() != ja)
         return false;
-    // Netz und Stream Deck laufen während der Frage weiter: nur senden, wonach gefragt wurde.
-    zeichneNeu();
-    if (!turnier() || !(m_szene == gefragt) || stand() != vorher) {
-        m_freigabehinweis = tr("Nicht gesendet: Während der Rückfrage hat sich die Vorschau geändert. Bitte prüfen.");
-        zeigeHinweise();
-        return false;
+    // Netz und Fernsteuerung laufen während der Frage weiter: nur senden, wonach gefragt wurde.
+    return gibFreiUndSende(f.marke);
+}
+
+// --- Bedienseite im Browser ----------------------------------------------------
+
+qint64 VideoSteuerung::fernnummer(bool sendung) const
+{
+    const int i = sendung ? 1 : 0;
+    const Videoszene s = sendung ? sendungsszene() : vorschauszene();
+    const Videogestaltung g = sendung ? sendegestaltung() : vorschaugestaltung();
+    const Videogestaltung &a = m_ferngestaltung[i];
+    if (m_fernnummer[i] == 0 || !(s == m_fernszene[i]) || a.hintergrund != g.hintergrund || a.keyfarbe != g.keyfarbe
+        || a.bildPfad != g.bildPfad || a.balkenVon != g.balkenVon || a.balkenBis != g.balkenBis || a.akzent != g.akzent || a.text != g.text
+        || a.logoPfad != g.logoPfad || a.uhrZusatz != g.uhrZusatz) {
+        m_fernszene[i] = s;
+        m_ferngestaltung[i] = g;
+        // Aus der Uhr: Auch nach einem Neustart hat eine offene Seite keine alte Nummer in der Hand.
+        m_fernnummer[i] = std::max(m_fernnummer[i] + 1, QDateTime::currentMSecsSinceEpoch());
     }
-    if (teil)
-        m_teilFrei.insert(k, vorher);
-    else if (bild == Videobild::Zwischenstand)
-        m_zwischenFrei.insert(k, vorher);
+    return m_fernnummer[i];
+}
+
+QImage VideoSteuerung::fernbild(bool sendung, const QSize &groesse) const
+{
+    QImage b(groesse, QImage::Format_RGB32);
+    b.fill(Qt::black);
+    QPainter p(&b);
+    if (sendung && m_testbild)
+        zeichneTestbild(p, b.rect(), 0, 50, tr("Testbild"), sendegestaltung());
     else
-        setzeFreigabe(einzeln ? Freigabe::Siegerehrung : Freigabe::Alles);
-    return sende();
+        zeichneVideoszene(p, b.rect(), sendung ? sendungsszene() : vorschauszene(), sendung ? sendegestaltung() : vorschaugestaltung());
+    return b;
+}
+
+QList<VideoSteuerung::Fernliste> VideoSteuerung::fernlisten() const
+{
+    QList<Fernliste> aus;
+    const auto liste = [&aus](const char *feld, const QString &name, const QComboBox *box) {
+        Fernliste f{QString::fromLatin1(feld), name, {}, box->currentIndex(), box->count()};
+        for (int i = 0; i < box->count(); ++i)
+            f.eintraege << box->itemText(i);
+        aus << f;
+    };
+    const auto zahl = [&aus](const char *feld, const QString &name, const QSpinBox *box) {
+        aus << Fernliste{QString::fromLatin1(feld), name, {}, box->value() - box->minimum(), box->maximum() - box->minimum() + 1};
+    };
+    liste("turnier", tr("Turnier"), m_turnier);
+    liste("runde", tr("Runde"), m_runde);
+    liste("tanz", tr("Tanz"), m_tanz);
+    zahl("gruppe", tr("Gruppe"), m_gruppe);
+    liste("paar", tr("Paar"), m_paar);
+    liste("offizieller", tr("Offizieller"), m_offizieller);
+    liste("platz", tr("Platz"), m_platz);
+    zahl("seite", tr("Seite"), m_seite);
+    return aus;
+}
+
+bool VideoSteuerung::waehleEintrag(const QString &feld, int nr)
+{
+    for (const auto &[name, box] : QList<std::pair<QString, QComboBox *>>{{QStringLiteral("turnier"), m_turnier},
+                                                                          {QStringLiteral("runde"), m_runde},
+                                                                          {QStringLiteral("tanz"), m_tanz},
+                                                                          {QStringLiteral("paar"), m_paar},
+                                                                          {QStringLiteral("offizieller"), m_offizieller},
+                                                                          {QStringLiteral("platz"), m_platz}})
+        if (name == feld) {
+            if (nr < 0 || nr >= box->count())
+                return false;
+            box->setCurrentIndex(nr);
+            return true;
+        }
+    return false;
+}
+
+bool VideoSteuerung::waehleStartnummer(int nr)
+{
+    const int i = m_paar->findData(nr);
+    if (i < 0)
+        return false;
+    m_paar->setCurrentIndex(i);
+    if (m_wahl.bild != Videobild::KissAndCry) // dort gleich die Punkte dieses Paars
+        waehle(Videobild::Paar);
+    return true;
 }
 
 void VideoSteuerung::nimmWeg(const QString &grund)

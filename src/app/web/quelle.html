@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Tanzturnier</title>
+<link rel="icon" href="data:,">
+<style>
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+</style>
+<canvas id="bild" width="1920" height="1080"></canvas>
+<script>
+// Browserquelle für OBS und vMix. Nachrichten: videobrowser.h.
+// Ohne Verbindung wird das Bild leer, eine alte Einblendung bliebe sonst über der Kamera stehen.
+'use strict';
+const PUFFER = 60;      // ms Vorlauf, gleicht Schwankungen im Netz aus
+const LEER_NACH = 3000; // ms ohne Lebenszeichen
+const canvas = document.getElementById('bild');
+const ctx = canvas.getContext('2d');
+const schluessel = location.pathname.split('/').pop();
+const adresse = 'ws://' + location.hostname + ':' + (Number(location.port || 80) + 1) + '/' + schluessel;
+let daten = null, punkte = null, ws = null, zuletzt = 0, leer = true;
+let schlange = [], versatz = null, aktiv = null, versuch = 0;
+
+function wendeAn(puffer) {
+  const w = new Uint32Array(puffer);
+  const b = w[1] & 0xffff, h = w[1] >>> 16;
+  let links = b, rechts = -1, oben = h, unten = -1;
+  if (w[0] === 0x315a5401) {
+    if (canvas.width !== b || canvas.height !== h) { canvas.width = b; canvas.height = h; daten = null; }
+    if (!daten) { daten = ctx.createImageData(b, h); punkte = new Uint32Array(daten.data.buffer); }
+    else punkte.fill(0);
+    links = oben = 0; rechts = b - 1; unten = h - 1;
+  } else if (w[0] !== 0x315a5402 || !daten) return;
+  let p = 0;
+  for (let i = 4; i < w.length;) {
+    const n = w[i] & 0x3fffffff, art = w[i] >>> 30;
+    ++i;
+    if (art) {
+      // Ein Stück liegt immer in einer Zeile.
+      const y = (p / b) | 0, x = p - y * b;
+      if (y < oben) oben = y;
+      if (y > unten) unten = y;
+      if (x < links) links = x;
+      if (x + n - 1 > rechts) rechts = x + n - 1;
+      if (art === 1) punkte.fill(w[i++], p, p + n);
+      else { punkte.set(w.subarray(i, i + n), p); i += n; }
+    }
+    p += n;
+  }
+  leer = false;
+  return rechts < 0 ? null : [links, oben, rechts, unten];
+}
+
+function raeume() {
+  schlange = [];
+  versatz = null;
+  if (leer) return;
+  leer = true;
+  daten = null;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function verarbeite(alles) {
+  const jetzt = performance.now();
+  let feld = null;
+  while (schlange.length && (alles || schlange[0].ms + versatz + PUFFER <= jetzt)) {
+    const f = wendeAn(schlange.shift().puffer);
+    if (f) feld = feld ? [Math.min(feld[0], f[0]), Math.min(feld[1], f[1]), Math.max(feld[2], f[2]), Math.max(feld[3], f[3])] : f;
+  }
+  if (feld) ctx.putImageData(daten, 0, 0, feld[0], feld[1], feld[2] - feld[0] + 1, feld[3] - feld[1] + 1);
+}
+(function takt() {
+  verarbeite(false);
+  requestAnimationFrame(takt);
+})();
+
+function verbinde() {
+  versuch = performance.now();
+  const s = ws = new WebSocket(adresse);
+  s.binaryType = 'arraybuffer';
+  s.onopen = () => { zuletzt = performance.now(); schlange = []; versatz = null; meldeAktiv(); };
+  s.onmessage = e => {
+    if (s !== ws) return;
+    zuletzt = performance.now();
+    if (typeof e.data === 'string') return;
+    const ms = new DataView(e.data).getFloat64(8, true);
+    // Kleinster Abstand zwischen Rechneruhr und Bildzeit; nach einer Pause neu, die Uhren laufen auseinander.
+    const v = zuletzt - ms;
+    versatz = versatz === null || !schlange.length ? v : Math.min(versatz, v);
+    schlange.push({ ms, puffer: e.data });
+    if (document.hidden || schlange.length > 200) verarbeite(true); // ohne Bildtakt nicht auflaufen lassen
+  };
+  s.onclose = () => { if (s === ws) { ws = null; setTimeout(verbinde, 1000); } };
+}
+setInterval(() => {
+  const jetzt = performance.now();
+  if (jetzt - zuletzt > LEER_NACH) raeume();
+  if (ws && jetzt - Math.max(zuletzt, versuch) > LEER_NACH) { // Leitung tot: nicht auf das Schließen warten
+    const alt = ws;
+    ws = null;
+    alt.close();
+    setTimeout(verbinde, 500);
+  }
+}, 500);
+
+// OBS meldet, ob die Quelle im Programm steht: Rotlicht im Steuerfenster.
+function meldeAktiv() {
+  if (aktiv !== null && ws && ws.readyState === WebSocket.OPEN) ws.send(aktiv ? 'aktiv' : 'inaktiv');
+}
+addEventListener('obsSourceActiveChanged', e => { aktiv = !!(e.detail && e.detail.active); meldeAktiv(); });
+verbinde();
+</script>
+</html>

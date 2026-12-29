@@ -21,7 +21,7 @@ namespace tz {
 class VideoSignalzeile : public QWidget {
     Q_OBJECT
 public:
-    enum class Art { Ndi, Sdi, Schirme };
+    enum class Art { Ndi, Sdi, Schirme, Browser };
     explicit VideoSignalzeile(Art art, QWidget *eltern = nullptr);
     ~VideoSignalzeile() override;
 
@@ -57,11 +57,14 @@ private:
     void zeigeStand();
     void bedienbar();
     QString testtext() const;
+    bool imNetz() const; // Browserquelle: auch von anderen Rechnern
+    void kopiereAdresse();
 
     const Art m_art;
     QLineEdit *m_name = nullptr;
     QComboBox *m_geraet = nullptr;
     QComboBox *m_zweiter = nullptr; // Schirme: Key
+    QComboBox *m_reichweite = nullptr; // Browser: dieser Rechner oder Netz
     QComboBox *m_format = nullptr;
     QComboBox *m_inhalt = nullptr;
     QPushButton *m_knopf = nullptr;

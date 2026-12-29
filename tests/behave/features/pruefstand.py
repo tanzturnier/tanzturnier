@@ -80,7 +80,7 @@ class Pruefstand(Zeilenprozess):
     def fern(self, pfad, schluessel="probe"):
         """Ein Befehl wie vom Stream Deck: (HTTP-Status, Inhalt)."""
         if self.basis is None:
-            self.basis = "http://127.0.0.1:%d/video/" % self.fernstart()["port"]
+            self.fernstart()
         oeffner = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
             with oeffner.open(self.basis + schluessel + "/" + pfad, timeout=10) as r:
@@ -90,7 +90,19 @@ class Pruefstand(Zeilenprozess):
             roh = f.read()
             return f.code, json.loads(roh) if roh.strip().startswith(b"{") else {}
 
-    def fernstart(self):
-        antwort = self.tu("fernsteuerung")
+    def fernroh(self, pfad, schluessel="probe"):
+        """Seite oder Bild der Bedienseite: (HTTP-Status, Typ, Inhalt)."""
+        if self.basis is None:
+            self.fernstart()
+        oeffner = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with oeffner.open(self.basis + schluessel + "/" + pfad, timeout=10) as r:
+                return r.status, r.headers.get("Content-Type", ""), r.read()
+        except urllib.error.HTTPError as f:
+            return f.code, f.headers.get("Content-Type", ""), f.read()
+
+    def fernstart(self, freigabe=False):
+        antwort = self.tu("fernsteuerung", freigabe=freigabe)
         self.adressen = antwort["adressen"]
+        self.basis = "http://127.0.0.1:%d/video/" % antwort["port"]
         return antwort

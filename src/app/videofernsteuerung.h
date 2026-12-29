@@ -7,7 +7,8 @@
 // Schlüssel in der Adresse; sonst könnte jede im Browser geöffnete Webseite
 // Einblendungen auslösen. Alle Sperren gegen vorzeitige Veröffentlichung gelten
 // unverändert, denn gesendet wird über VideoSteuerung::sende(). Ergebnis,
-// Wertung und Siegerehrung brauchen zusätzlich die Freigabe im Steuerfenster.
+// Wertung und Siegerehrung brauchen zusätzlich die Freigabe im Steuerfenster oder,
+// wenn dort erlaubt, die Rückfrage auf der Bedienseite.
 #pragma once
 
 #include "http/httpserver.h"
@@ -48,11 +49,18 @@ public:
     // Beschriftung und Adresse je Taste, für die Liste im Steuerfenster.
     QList<std::pair<QString, QString>> adressen() const;
     static QString neuerSchluessel();
+    // Bedienung im Browser mit Vorschau und Sendebild (web/bedienen.html).
+    QString seitenadresse() const;
+    // Darf die Bedienseite nach Rückfrage Ergebnisse freigeben? Vorgabe nein. Nur mit der Marke
+    // aus dem Stand der Seite, eine feste Taste am Stream Deck kann es deshalb nie.
+    void erlaubeFreigabe(bool an) { m_freigabeErlaubt = an; }
     // Senden nur bei laufender Ausgabe (Vorgabe); aus nur für Prüfungen.
     void fordereAusgabe(bool an) { m_ausgabeNoetig = an; }
 
 private:
     QJsonObject stand() const;
+    QJsonObject seitenstand() const; // stand() und alles, was die Bedienseite sonst zeigt
+    QString basis() const;
 
     VideoSteuerung &m_steuerung;
     QString m_schluessel;
@@ -60,6 +68,7 @@ private:
     quint16 m_port = 0;
     bool m_ausgabeNoetig = true;
     bool m_netz = false;
+    bool m_freigabeErlaubt = false;
 };
 
 } // namespace tz

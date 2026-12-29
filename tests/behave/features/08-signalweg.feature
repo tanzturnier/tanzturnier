@@ -36,6 +36,14 @@ Funktionalität: Signalweg für professionelle Produktion bis 4K
     Und sie meldet „SDI-Gerät abgezogen und wieder angesteckt: gemeldet, dann läuft es von selbst weiter“
     Und sie meldet keinen Fehler
 
+  @signal
+  Szenario: Die Browserquelle zeigt in OBS und vMix dasselbe Bild mit Alpha
+    Wenn die Signalprobe „browser“ läuft
+    Dann meldet sie „beim Empfänger steht Bildpunkt für Bildpunkt dasselbe Bild“
+    Und sie meldet „spät dazugekommen, sofort das ganze Bild“
+    Und sie meldet „belegter Port wird gemeldet“
+    Und sie meldet keinen Fehler
+
   Szenario: Das Testbild hat Schwarz, Weiß, ein Key-Feld und einen laufenden Balken
     Angenommen ein Turnier mit neun Paaren, Vorrunde und gewerteter Endrunde
     Dann enthält das Testbild Schwarz, Weiß und ein durchsichtiges Feld

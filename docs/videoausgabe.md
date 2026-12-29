@@ -1,7 +1,7 @@
 # Videoausgabe (Einblendungen für Livestream und Saalbild)
 
-Stand 2026-12-24. Eingebaut im Turnierbüro, kein eigenes Programm.
-Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videofernsteuerung.cpp` (Stream Deck), `flaggen.cpp`.
+Stand 2026-12-29. Eingebaut im Turnierbüro, kein eigenes Programm.
+Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
 
 ## Bedienung
 
@@ -81,6 +81,7 @@ Jeder Weg startet für sich, auch mehrere zugleich; alle zeigen dasselbe Sendebi
 |---|---|---|---|
 | SDI über DeckLink oder UltraStudio | Key und Fill auf zwei Ausgängen, wenn das Gerät es kann; sonst Key-Farbe | gibt das Gerät vor, folgt dem Haustakt | Bildmischer im Ü-Wagen, Fernsehproduktion |
 | NDI | Alphakanal im Signal | fester Bildtakt | vMix, OBS, TriCaster, Mischer mit NDI |
+| Browserquelle | Alphakanal in der Seite | fester Bildtakt, der Mischer zeigt ihn in seinem | OBS, vMix, ohne weitere Software |
 | Key und Fill auf zwei Bildschirmausgängen | zwei HDMI-Signale | nicht bildgenau zueinander | Behelf, wenn es kein SDI gibt |
 | Bildschirm oder Fenster | Key-Farbe | Bildschirm | HDMI-Wandler, Saalmonitor, Fensteraufnahme in OBS |
 
@@ -111,6 +112,22 @@ Wird ein UltraStudio im Betrieb abgezogen, meldet das Steuerfenster die Unterbre
 ### NDI
 
 Die NDI-Laufzeit liegt nicht bei; sie kommt mit den kostenlosen „NDI Tools“ (https://ndi.video/tools). Das Signal erscheint unter dem eingestellten Namen im Netz. Für 2160p50 Gigabit-Ethernet mit genügend Reserve einplanen, kein WLAN. Meldet der Mischer sein Rotlicht zurück, steht im Stand „vom Bildmischer gesendet“. NDI ist eine eingetragene Marke der Vizrt NDI AB.
+
+### Browserquelle für OBS und vMix
+
+Das Sendebild als HTML5-Seite mit Transparenz. OBS und vMix legen sie als Ebene über das Kamerabild, ohne Key-Farbe und ohne NDI.
+
+1. Reiter „SDI, NDI, OBS/vMix“, Zeile „Browserquelle“. Läuft OBS oder vMix auf einem anderen Rechner, „auch aus dem Netz“ wählen. Dann „Starten“.
+2. „Adresse kopieren“.
+3. In OBS eine Quelle „Browser“ anlegen, in vMix einen Eingang „Web Browser“. Adresse einfügen, Breite und Höhe wie das Bildformat (1920 × 1080 oder 3840 × 2160).
+
+- Die Adresse bleibt gleich, auch nach einem Neustart. Ändert sich im Netz die IP-Adresse des Rechners, muss sie neu eingetragen werden.
+- Die Browserquelle muss laufen, wenn OBS oder vMix die Seite zum ersten Mal lädt. Sonst dort die Quelle einmal neu laden. War die Seite einmal da, verbindet sie sich nach einer Unterbrechung von selbst neu.
+- Geht die Verbindung verloren, wird die Ebene nach drei Sekunden leer. Eine alte Einblendung bleibt also nicht über der Kamera stehen.
+- Die Adresse erlaubt nur das Ansehen und zeigt nur, was auf Sendung ist, nie die Vorschau. Die Übertragung ist nicht verschlüsselt.
+- Übertragen wird nur, was sich ändert. Ein stehendes Bild braucht fast nichts, ein Übergang großer Tafeln kurz bis zu etwa 1 MB je Bild. Im Netz deshalb Gigabit-Kabel, kein WLAN.
+- OBS meldet, ob die Quelle gerade im Programm steht; im Stand steht dann „vom Bildmischer gesendet“.
+- Ports: 8794 für die Seite, 8795 für die Bilder. Beide muss die Firewall durchlassen.
 
 ### Zweiter Rechner als Reserve
 
@@ -153,6 +170,7 @@ Noch auf echter Hardware zu prüfen:
 8. NDI: im Mischer mit Alpha, 2160p50 über das Produktionsnetz. Geprüft ist bisher 1080p50 auf einem Rechner gegen die echte Laufzeit.
 9. Alter Windows-Laptop: Grafikkarte wählen; geht sie nicht, muss die Meldung kommen und das Bild stehen bleiben.
 10. Vorlage mit halbdurchsichtiger Fläche und mit Schrift ohne Fläche darunter: über NDI in vMix oder OBS und über SDI mit Key und Fill am Bildmischer ansehen. Die Kanten dürfen weder hell noch dunkel gesäumt sein; bei SDI steht der Mischer dafür auf vormultipliziertem Alpha. Geprüft ist bisher nur das Bild im Programm, kein Mischer.
+11. Browserquelle in OBS und vMix, auf demselben Rechner und über das Netz: Transparenz, Gleichmaß in 1080p50 und 2160p50, Rotlicht aus OBS. Geprüft ist bisher Chromium auf demselben Rechner in 1080p50, dort Bildpunkt für Bildpunkt gleich.
 
 ## Vorlagen
 
@@ -168,7 +186,7 @@ Elemente lassen sich in der Zeichenfläche anklicken, ziehen und an den Griffen 
 
 Im Reiter „Bewegung“ bekommt jedes Element seinen Auftritt: aufwischen, hereinschieben oder einblenden, mit Richtung, Beginn und Dauer. „In Stützpunkte umwandeln“ schreibt die Bewegung als Tabelle aus Zeitpunkt, Versatz, Deckkraft und sichtbarem Anteil aus, die sich Zeile für Zeile ändern und ergänzen lässt. „Abspielen“ zeigt Auftritt, Stand und Abgang, der Regler daneben jeden Zeitpunkt des Auftritts. Beim Abgang läuft der Auftritt in 250 ms rückwärts. Wird mitten in einem Auftritt aus eigenen Elementen die nächste Einblendung gesendet, wartet sie höchstens eine Sekunde; danach geht der Auftritt von dort aus ab, wo er steht, oder läuft beim nächsten Paar derselben Einblendung mit neuem Text zu Ende. Das gilt auch für Tafel und kleine Uhr aus eigenen Elementen; stehen nur sie auf Sendung und werden ganz weggenommen, gehen sie ohne Wartezeit ab. Die mitgelieferten Einblendungen bauen sich wie bisher fertig auf. Die Einstellung „Bewegung: keine“ im Steuerfenster gilt auch für Vorlagen.
 
-Halbdurchsichtige Flächen, runde Ecken, Bilder mit weichem Rand, Schrift ohne Fläche darunter und das Einblenden brauchen den Alphakanal und gehen deshalb sauber nur über NDI oder über SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume. Der Editor weist unter der Zeichenfläche darauf hin. Das Steuerfenster meldet es gelb, solange eine solche Einblendung in der Vorschau liegt, und rot, wenn sie über eine Key-Farbe auf Sendung ist. Aufwischen und Hereinschieben deckender Flächen gehen über jeden Weg.
+Halbdurchsichtige Flächen, runde Ecken, Bilder mit weichem Rand, Schrift ohne Fläche darunter und das Einblenden brauchen den Alphakanal und gehen deshalb sauber nur über NDI, die Browserquelle oder SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume. Der Editor weist unter der Zeichenfläche darauf hin. Das Steuerfenster meldet es gelb, solange eine solche Einblendung in der Vorschau liegt, und rot, wenn sie über eine Key-Farbe auf Sendung ist. Aufwischen und Hereinschieben deckender Flächen gehen über jeden Weg.
 
 „Als Datei speichern …“ schreibt die gezeigte Vorlage samt Bildern und Schriften in eine Datei, die sich an einem anderen Rechner oder in einer anderen Veranstaltung laden lässt. Rückgängig (Strg+Z) gilt für alle Schritte im Editor und springt zu der Einblendung, an der geändert wurde. „Übernehmen und schließen“ legt die geänderten Vorlagen in der Veranstaltung ab und wählt die gezeigte; was inzwischen an einem anderen Platz dazugekommen ist, bleibt erhalten. „Abbrechen“ verwirft nach Rückfrage. Das Dateiformat beschreibt `docs/videovorlagen.md`.
 
@@ -201,7 +219,7 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `pause?minuten=10`, `pause?bis=15:30&mit=…` | Pausentafel in die Vorschau; ohne Angaben ohne Uhrzeit |
 | `laufend` | springt zur laufenden Runde des laufenden Turniers |
 | `ausgabe/an`, `ausgabe/aus` | Bildschirmausgabe starten; alle Ausgaben beenden, ohne Rückfrage |
-| `ausgabe/sdi`, `ausgabe/ndi`, `ausgabe/schirme` | diesen Signalweg mit den eingestellten Werten starten; beginnt leer |
+| `ausgabe/sdi`, `ausgabe/ndi`, `ausgabe/browser`, `ausgabe/schirme` | diesen Signalweg mit den eingestellten Werten starten; beginnt leer |
 | `ecke/an`, `ecke/aus` | stehende Tafel mit dem gewählten Tanz |
 | `status` | Vorschau, Sendebild und stehende Tafel als JSON |
 
@@ -211,11 +229,27 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 - Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. „Auch aus dem Netz erreichbar“ öffnet sie für Steuerpulte an anderen Rechnern; die Übertragung ist unverschlüsselt, deshalb nur im eigenen Produktionsnetz einschalten. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.
 - Die Tasten zeigen den Zustand nicht an; dafür bräuchte es ein eigenes Stream-Deck-Plugin.
 
+## Bedienseite im Browser
+
+Für den Fall, dass der Rechner mit der Ausgabekarte bei der Regie steht und der Bediener am Protokollplatz sitzt. Die Seite läuft auf jedem Rechner oder Tablet mit aktuellem Browser im selben Netz.
+
+1. Am Rechner mit der Videoausgabe das Steuerfenster öffnen, Reiter „Fernsteuerung“: „Einschalten“ und „Auch aus dem Netz erreichbar“ ankreuzen.
+2. „Bedienseite …“ öffnen, die Adresse kopieren und am Protokollplatz im Browser aufrufen.
+3. Ausgabe am Rechner oder auf der Seite unter „Ausgabe starten oder beenden“ starten.
+
+- Die Seite zeigt Vorschau und Sendebild, dieselben Einblendungen und Listen wie das Steuerfenster und dessen Hinweise. Die Bilder sind Standbilder, Bewegungen sieht man dort nicht.
+- Tasten: Strg+Eingabe sendet, Strg+Umschalt+Eingabe blendet aus, Strg+Pfeil blättert, Startnummer tippen und Eingabe legt das Paar in die Vorschau. F-Tasten gibt es auf der Seite nicht, die braucht der Browser selbst.
+- Seite und Steuerfenster bedienen dieselbe Vorschau. Hat am Steuerfenster inzwischen jemand etwas anderes gewählt, sendet die Seite nicht und sagt es.
+- Ergebnisse gibt ohne weitere Einstellung nur das Steuerfenster frei. Mit „Ergebnisse auch von der Bedienseite freigeben“ fragt die Seite vor dem Senden nach, wie „Auf Sendung“ im Steuerfenster. Die Zusage gilt nur für genau das gefragte Bild. Stream-Deck-Tasten können weiterhin nichts freigeben.
+- Reißt die Verbindung ab, deckt eine rote Meldung die Seite zu. Die Sendung läuft unverändert weiter; Befehle werden nicht nachgeholt.
+- Ein Stream Deck am Protokollplatz geht genauso: Mit „Auch aus dem Netz erreichbar“ nennen „Adressen für die Tasten …“ die Netzadresse des Rechners.
+- Port 8790. Die Adresse enthält den Schlüssel der Fernsteuerung und wird unverschlüsselt übertragen, deshalb nur im eigenen Produktionsnetz einschalten.
+
 ## Schutz vor vorzeitiger Veröffentlichung
 
 - **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht. Fehlen in der nächsten Runde die Besten, ist es vermutlich eine Hoffnungsrunde; dann bleibt beides gesperrt, bis die Runde danach steht, auch auf dem Saalmonitor. Nach der Hoffnungsrunde zeigt „Qualifizierte“ auch die direkt Weitergekommenen.
 - **Ergebnis/Wertung/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Eine angesetzte Stichrunde um Platz 1 muss ebenfalls ausgewertet sein; ist sie nur möglich, weist das Steuerfenster darauf hin. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
-- **Freigabe in zwei Stufen:** Ohne Freigabe fragt „Auf Sendung“ nach, solange eine Ausgabe läuft, und das Stream Deck sendet nicht. „Siegerehrung, Platz für Platz“ gibt nur die einzelnen Plätze frei; Ergebnis, Wertung und Podest bleiben gesperrt, bis Platz 1 gezeigt ist. „Alles frei“ gibt sofort alles frei. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen, Tanzplätzen, Disqualifikation oder Stichrunde hebt sie auf, das steht dann rot im Steuerfenster, bis neu freigegeben ist. Während der Rückfrage wirkt „Ausblenden“ (Strg+Umschalt+Eingabe) weiter.
+- **Freigabe in zwei Stufen:** Ohne Freigabe fragt „Auf Sendung“ nach, solange eine Ausgabe läuft, und das Stream Deck sendet nicht (Bedienseite: siehe dort). „Siegerehrung, Platz für Platz“ gibt nur die einzelnen Plätze frei; Ergebnis, Wertung und Podest bleiben gesperrt, bis Platz 1 gezeigt ist. „Alles frei“ gibt sofort alles frei. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen, Tanzplätzen, Disqualifikation oder Stichrunde hebt sie auf, das steht dann rot im Steuerfenster, bis neu freigegeben ist. Während der Rückfrage wirkt „Ausblenden“ (Strg+Umschalt+Eingabe) weiter.
 - **Zwischenstand:** eigene Freigabe je gewertetem Tanz. **Punkte im Tanz:** nach dem letzten Tanz erst mit „Alles frei“, denn dann ist es das Endergebnis.
 - **Kleines Finale (Formation):** eigene Freigabe für seine Wertung und den Platz in „Kiss and Cry“; Ergebnis, Siegerehrung und das Große Finale bleiben gesperrt. Im Großen Finale braucht der Platz in „Kiss and Cry“ mindestens „Siegerehrung, Platz für Platz“, auch beim Aufdecken von selbst. Die offenen Wertungen brauchen keine Freigabe: erst senden, wenn sie im Saal zu sehen sind.
 - **Kiss and Cry** mit absoluter Wertung braucht keine Freigabe: Es nennt nur, was dieses Paar erreicht hat, und das nur auf Knopfdruck. Ändern sich seine Punkte, verschwindet die Tafel.
@@ -240,7 +274,7 @@ Schreibt jede Einblendung der Demo als PNG (1920×1080), dazu ein Bild des Steue
 
 `tanzturnier --video-bedienen SOCKEL` öffnet das Steuerfenster mit Demodaten und nimmt Mausklicks und Tasten von außen entgegen. `werkzeuge/video-bedienen.py ORDNER start` startet es ohne Bildschirm, weitere Befehle klicken, ziehen, tippen und liefern jeweils ein Foto der Fenster. Damit arbeitet die Prüferrolle `pruefer-video-laie`, die den Vorlageneditor wie ein Ungeübter bedient.
 
-`tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte.
+`tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi`, `browser` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte.
 
 Die Kantenproben laufen zusätzlich über die Grafikkarte, jeder Bildpunkt muss dem Bild des Prozessors gleichen. Ist kein Treiber da, steht im Bericht „Kantenprobe Grafikkarte übersprungen“; ein Software-Treiber (Linux: Mesa) genügt. Umschalten und Rückfall prüft der Schalter nur mit `QT_QPA_PLATFORM=offscreen`, sonst ginge ein Ausgabefenster auf; dafür gibt es `--video-messen`. Auf dem Mac zeigt Metal nur in echten Fenstern; offscreen überspringt der Schalter dort den Teil mit der Grafikkarte. OpenGL braucht unter Linux auch offscreen einen X-Server:
 

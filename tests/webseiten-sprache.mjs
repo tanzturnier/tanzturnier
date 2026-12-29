@@ -33,3 +33,14 @@ function pruefe(pfad, seiten) {
 pruefe("app.js", ["index.html", "monitor.html", "tablet.html"]);
 pruefe("digi/verwaltung.js", ["digi/verwaltung.html"]);
 console.log("Sprachen der Webseiten vollständig");
+
+// Bedienseite der Videoausgabe: Texte in data-t, data-p und t('…').
+{
+  const code = readFileSync(new URL("../src/app/web/bedienen.html", import.meta.url), "utf8");
+  const tabelle = code.match(/const EN = (\{[\s\S]*?\n\});/)[1];
+  const EN = runInNewContext("(" + tabelle + ")");
+  const rest = code.replace(tabelle, "");
+  for (const [, de] of rest.matchAll(/data-[tp]="([^"]+)"/g)) assert.ok(EN[de], "bedienen.html: englischer Text fehlt: " + de);
+  for (const [, de] of rest.matchAll(/\bt\('([^']+)'\)/g)) assert.ok(EN[de], "bedienen.html: englischer Text fehlt: " + de);
+  for (const de of Object.keys(EN)) assert.ok(rest.includes('"' + de + '"') || rest.includes("'" + de + "'"), "bedienen.html: unbenutzt: " + de);
+}

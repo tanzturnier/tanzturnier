@@ -1,9 +1,13 @@
 #include "videofernsteuerung.h"
 
 #include "videoausgabe.h"
+#include "videobrowser.h"
+#include "sprache.h"
 
 #include <QHostAddress>
-#include <QNetworkInterface>
+#include <QBuffer>
+#include <QFile>
+#include <QJsonArray>
 #include <QRandomGenerator>
 
 #include <optional>
@@ -69,6 +73,31 @@ VideoFernsteuerung::VideoFernsteuerung(VideoSteuerung &steuerung, QString schlue
         const Antwort a = fuehreAus(befehl, anfrage.query());
         return HttpAntwort(a.inhalt, static_cast<HttpStatus>(a.status));
     };
+    m_http.setzeStandardkopf("Cache-Control", "no-store");
+    m_http.setzeStandardkopf("Referrer-Policy", "no-referrer"); // der Schlüssel steht in der Adresse
+    m_http.setzeStandardkopf("X-Content-Type-Options", "nosniff");
+    m_http.setzeStandardkopf("X-Frame-Options", "DENY");
+    // Vor den Befehlen: Seite und Bilder sind kein JSON.
+    m_http.route(QStringLiteral("/video/<arg>/bedienen"), HttpMethode::Get, [this](const QString &s) {
+        QFile f(QStringLiteral(":/videoweb/bedienen.html"));
+        if (m_schluessel.isEmpty() || s != m_schluessel || !f.open(QIODevice::ReadOnly))
+            return HttpAntwort(HttpStatus::Forbidden);
+        HttpAntwort a("text/html; charset=utf-8", f.readAll());
+        a.setzeKopf("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'");
+        return a;
+    });
+    m_http.route(QStringLiteral("/video/<arg>/bild/<arg>"), HttpMethode::Get, [this](const QString &s, const QString &welches) {
+        if (m_schluessel.isEmpty() || s != m_schluessel)
+            return HttpAntwort(HttpStatus::Forbidden);
+        const bool sendung = welches == QLatin1String("sendung");
+        if (!sendung && welches != QLatin1String("vorschau"))
+            return HttpAntwort(HttpStatus::NotFound);
+        QByteArray png;
+        QBuffer puffer(&png);
+        puffer.open(QIODevice::WriteOnly);
+        m_steuerung.fernbild(sendung, QSize(960, 540)).save(&puffer, "PNG", 80);
+        return HttpAntwort("image/png", png);
+    });
     m_http.route(QStringLiteral("/video/<arg>/<arg>"), HttpMethode::Get,
                  [antworte](const QString &s, const QString &a, const HttpAnfrage &r) {
                      return antworte(s, {a}, r);
@@ -110,6 +139,32 @@ QJsonObject VideoFernsteuerung::stand() const
             {QStringLiteral("sendung"), bild(m_steuerung.sendewahl(), m_steuerung.sendeszene())}};
 }
 
+QJsonObject VideoFernsteuerung::seitenstand() const
+{
+    QJsonObject o = stand();
+    o.insert(QStringLiteral("nummern"), QJsonObject{{QStringLiteral("vorschau"), QString::number(m_steuerung.fernnummer(false))},
+                                                   {QStringLiteral("sendung"), QString::number(m_steuerung.fernnummer(true))}});
+    o.insert(QStringLiteral("sprache"), aktiveSprache() == Oberflaechensprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"));
+    o.insert(QStringLiteral("blaetterfeld"), m_steuerung.blaetterfeld());
+    o.insert(QStringLiteral("testbild"), m_steuerung.testbildAn());
+    o.insert(QStringLiteral("rot"), QJsonArray::fromStringList(m_steuerung.rotHinweise()));
+    o.insert(QStringLiteral("gelb"), QJsonArray::fromStringList(m_steuerung.gelbHinweise()));
+    QJsonArray bilder;
+    for (const auto &[name, bild] : bildnamen())
+        bilder << QJsonArray{name, videobildName(bild)};
+    o.insert(QStringLiteral("bilder"), bilder);
+    QJsonArray listen;
+    for (const VideoSteuerung::Fernliste &l : m_steuerung.fernlisten())
+        listen << QJsonObject{{QStringLiteral("feld"), l.feld}, {QStringLiteral("name"), l.name},
+                              {QStringLiteral("eintraege"), QJsonArray::fromStringList(l.eintraege)},
+                              {QStringLiteral("gewaehlt"), l.gewaehlt}, {QStringLiteral("anzahl"), l.anzahl}};
+    o.insert(QStringLiteral("listen"), listen);
+    if (const VideoSteuerung::Rueckfrage f = m_steuerung.rueckfrage(); !f.marke.isEmpty())
+        o.insert(QStringLiteral("rueckfrage"), QJsonObject{{QStringLiteral("text"), f.text}, {QStringLiteral("zusatz"), f.zusatz},
+                                                          {QStringLiteral("marke"), m_freigabeErlaubt ? f.marke : QString()}});
+    return o;
+}
+
 VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &befehl, const QUrlQuery &angaben)
 {
     const QString was = befehl.value(0);
@@ -117,11 +172,12 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
     auto unbekannt = [] {
         return Antwort{404, {{QStringLiteral("fehler"), QStringLiteral("Unbekannter Befehl.")}}};
     };
-    auto gut = [this] { return Antwort{200, stand()}; };
+    const bool seite = angaben.hasQueryItem(QStringLiteral("seite")); // Befehl der Bedienseite
+    auto gut = [&] { return Antwort{200, seite ? seitenstand() : stand()}; };
     // 409: Das Stream Deck zeigt dann ein Warnzeichen auf der Taste.
     auto gehtNicht = [&](const QString &grund) {
         m_steuerung.meldeFernbefehl(grund); // das Warnzeichen sieht nur, wer aufs Pult schaut
-        QJsonObject o = stand();
+        QJsonObject o = seite ? seitenstand() : stand();
         o.insert(QStringLiteral("fehler"), grund);
         return Antwort{409, o};
     };
@@ -146,8 +202,25 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
     if (befehl.size() == 1) {
         if (was == QLatin1String("status"))
             return gut();
-        if (was == QLatin1String("senden"))
-            return sende();
+        if (was == QLatin1String("senden") || was == QLatin1String("freigeben")) {
+            // Die Bedienseite nennt das Bild, das der Bediener vor sich hat. Hat inzwischen
+            // jemand am Steuerfenster etwas anderes gewählt, geht es nicht hinaus.
+            if (const QString nr = angaben.queryItemValue(QStringLiteral("nummer"));
+                !nr.isEmpty() && nr != QString::number(m_steuerung.fernnummer(false)))
+                return gehtNicht(QStringLiteral("Die Vorschau hat sich inzwischen geändert. Bitte ansehen und noch einmal senden."));
+            if (was == QLatin1String("senden"))
+                return sende();
+            if (!m_freigabeErlaubt)
+                return gehtNicht(QStringLiteral("Ergebnisse gibt nur das Steuerfenster frei."));
+            if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
+                return gehtNicht(QStringLiteral("Die Ausgabe ist nicht gestartet."));
+            return m_steuerung.gibFreiUndSende(angaben.queryItemValue(QStringLiteral("marke")))
+                ? gut() : gehtNicht(QStringLiteral("Die Vorschau oder das Ergebnis hat sich geändert. Bitte prüfen und noch einmal senden."));
+        }
+        if (was == QLatin1String("startnummer")) {
+            const int nr = angaben.queryItemValue(QStringLiteral("nr")).toInt();
+            return m_steuerung.waehleStartnummer(nr) ? gut() : gehtNicht(QStringLiteral("Startnummer %1 ist nicht in dieser Runde.").arg(nr));
+        }
         if (was == QLatin1String("laufend"))
             return m_steuerung.zurLaufendenRunde() ? gut() : gehtNicht(QStringLiteral("Es läuft kein Turnier."));
         if (was == QLatin1String("ausblenden")) {
@@ -184,6 +257,11 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
     }
     if (was == QLatin1String("weiter") || was == QLatin1String("zurueck"))
         return m_steuerung.blaettere(womit, was == QLatin1String("weiter") ? 1 : -1) ? gut() : unbekannt();
+    if (was == QLatin1String("waehlen")) {
+        bool zahl = false;
+        const int nr = angaben.queryItemValue(QStringLiteral("eintrag")).toInt(&zahl);
+        return zahl && m_steuerung.waehleEintrag(womit, nr) ? gut() : gehtNicht(QStringLiteral("Diesen Eintrag gibt es nicht mehr."));
+    }
     if (was == QLatin1String("naechstes")) {
         // Ein Druck: War die gewählte zuletzt auf Sendung (auch wenn sie inzwischen
         // ausgeblendet ist), weiterblättern; dann senden.
@@ -205,7 +283,7 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
         m_steuerung.setzeAusgabeAktiv(womit == QLatin1String("an"));
         return gut();
     }
-    if (was == QLatin1String("ausgabe") && (womit == QLatin1String("sdi") || womit == QLatin1String("ndi") || womit == QLatin1String("schirme"))) {
+    if (was == QLatin1String("ausgabe") && (womit == QLatin1String("sdi") || womit == QLatin1String("ndi") || womit == QLatin1String("browser") || womit == QLatin1String("schirme"))) {
         QString grund;
         return m_steuerung.starteWeg(womit, &grund) ? gut() : gehtNicht(grund);
     }
@@ -236,17 +314,17 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
     return unbekannt();
 }
 
-QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
+QString VideoFernsteuerung::basis() const
 {
     // Fürs Netz die Adresse, unter der dieser Rechner dort heißt.
-    QString rechner = QStringLiteral("127.0.0.1");
-    if (m_netz)
-        for (const QHostAddress &a : QNetworkInterface::allAddresses())
-            if (a.protocol() == QAbstractSocket::IPv4Protocol && !a.isLoopback() && !a.isLinkLocal()) {
-                rechner = a.toString();
-                break;
-            }
-    const QString basis = QStringLiteral("http://%1:%2/video/%3/").arg(rechner).arg(m_port).arg(m_schluessel);
+    return QStringLiteral("http://%1:%2/video/%3/").arg(m_netz ? eigeneNetzadresse() : QStringLiteral("127.0.0.1")).arg(m_port).arg(m_schluessel);
+}
+
+QString VideoFernsteuerung::seitenadresse() const { return basis() + QStringLiteral("bedienen"); }
+
+QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
+{
+    const QString basis = this->basis();
     QList<std::pair<QString, QString>> aus = {
         {tr("Auf Sendung (Vorschau übernehmen)"), basis + QStringLiteral("senden")},
         {tr("Ausblenden"), basis + QStringLiteral("ausblenden")},
@@ -283,6 +361,7 @@ QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
     aus.append({tr("Ausgabe auf Bildschirm starten"), basis + QStringLiteral("ausgabe/an")});
     aus.append({tr("SDI starten"), basis + QStringLiteral("ausgabe/sdi")});
     aus.append({tr("NDI starten"), basis + QStringLiteral("ausgabe/ndi")});
+    aus.append({tr("Browserquelle starten"), basis + QStringLiteral("ausgabe/browser")});
     aus.append({tr("Key und Fill auf zwei Bildschirmen starten"), basis + QStringLiteral("ausgabe/schirme")});
     aus.append({tr("Alle Ausgaben beenden"), basis + QStringLiteral("ausgabe/aus")});
     aus.append({tr("Stand als JSON"), basis + QStringLiteral("status")});
