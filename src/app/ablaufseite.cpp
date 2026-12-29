@@ -4659,11 +4659,13 @@ void AblaufSeite::fuelleZettel()
     m_zettel->setColumnCount(static_cast<int>(taenze.size()));
     QStringList kopf;
     for (const auto &x : taenze)
-        kopf << anzeigeTanz(x);
+        kopf << anzeigeTanzspalte(x); // ausgeschrieben wird bei zehn Tänzen abgeschnitten
     m_zettel->setHorizontalHeaderLabels(kopf);
-    for (int d = 0; d < m_zettel->columnCount(); ++d) // Rot einer früheren Kreuzrunde nicht mitnehmen
-        if (auto *kopfzelle = m_zettel->horizontalHeaderItem(d))
-            kopfzelle->setForeground(QBrush());
+    for (int d = 0; d < m_zettel->columnCount(); ++d)
+        if (auto *kopfzelle = m_zettel->horizontalHeaderItem(d)) {
+            kopfzelle->setForeground(QBrush()); // Rot einer früheren Kreuzrunde nicht mitnehmen
+            kopfzelle->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(d)]));
+        }
     QStringList zeilen;
     int kreuzeJeTanz[64] = {};
     for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s) {
@@ -4719,7 +4721,7 @@ void AblaufSeite::fuelleZettel()
             if (!kopfzelle)
                 continue;
             const bool ab = kreuzeJeTanz[d] > r->zuQualifizieren || (fertig && kreuzeJeTanz[d] != r->zuQualifizieren);
-            kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
+            kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanzspalte(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
             kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Wartet)) : QBrush());
         }
         m_zettelStand->setText(QString()); // die Abweichung steht in der Statuszeile und in den Hinweisen unten
@@ -4732,7 +4734,7 @@ void AblaufSeite::fuelleZettel()
             const QString tanz = anzeigeTanz(taenze[static_cast<size_t>(m.tanz)]);
             maengel << QStringLiteral("%1: %2").arg(tanz, kernText(platzmaengelText(m)));
             if (auto *kopfzelle = m_zettel->horizontalHeaderItem(m.tanz)) {
-                kopfzelle->setText(QStringLiteral("⚠ ") + tanz);
+                kopfzelle->setText(QStringLiteral("⚠ ") + anzeigeTanzspalte(taenze[static_cast<size_t>(m.tanz)]));
                 kopfzelle->setForeground(farbe(Farbrolle::Fehler));
             }
         }

@@ -244,6 +244,12 @@ QString anzeigeTanzkuerzel(const std::string &tanz)
     return q(englisch() ? englischesTanzkuerzel(tanz) : tanzkuerzel(tanz));
 }
 
+QString anzeigeTanzspalte(const std::string &tanz)
+{
+    const QString kurz = anzeigeTanzkuerzel(tanz);
+    return kurz.isEmpty() ? anzeigeTanz(tanz) : kurz;
+}
+
 QString anzeigeRundenname(const QString &deutsch)
 {
     return englisch() ? q(englischerRundenname(deutsch.toStdString())) : deutsch;
