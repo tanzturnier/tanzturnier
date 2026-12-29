@@ -10489,6 +10489,10 @@ Really change the solo dances?</translation>
         <source>Tänze der Runde, Startfolge der Solotänze</source>
         <translation>Dances of the round, starting order of the solo dances</translation>
     </message>
+    <message>
+        <source>Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.</source>
+        <translation>Preset are the solo dances of the World Open and the championships. Please compare them with the requirements of this competition; change them under “Solo dances …”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
