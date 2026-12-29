@@ -11413,6 +11413,10 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>Chairperson</translation>
     </message>
     <message>
+        <source>Chairperson (freiwillig)</source>
+        <translation>Chairperson (optional)</translation>
+    </message>
+    <message>
         <source>Genehmigt durch, am:</source>
         <translation>Approved by, on:</translation>
     </message>
