@@ -271,6 +271,34 @@ def _(c):
     c.stand.tu("blaettere", "paar")
 
 
+@schritt("ich neben „{feld}“ auf ▶ klicke")
+def _(c, feld):
+    c.stand.tu("pfeil", feld)
+
+
+@schritt("ich neben „{feld}“ auf ▶ klicke und die Rückfrage {wie}")
+def _(c, feld, wie):
+    vorher = stand(c)["fragen"]
+    c.stand.tu("pfeil", feld, antwort=ja(wie))
+    gleich(stand(c)["fragen"], vorher + 1, "Zahl der Rückfragen")
+
+
+@schritt("die Sendung ist eine andere als vorher")
+def _(c):
+    neu = stand(c)["sendung"]
+    assert neu["form"] != "Leer" and neu != c.vorher, "Sendung unverändert"
+
+
+@schritt("ich mir die Sendung merke")
+def _(c):
+    c.vorher = stand(c)["sendung"]
+
+
+@schritt("ist die Sendung dieselbe wie vorher")
+def _(c):
+    gleich(stand(c)["sendung"], c.vorher, "Sendung")
+
+
 @schritt("ich eine Runde weiterblättere")
 def _(c):
     c.stand.tu("blaettere", "runde")
@@ -773,6 +801,11 @@ def _(c):
 @schritt("ist das Ergebnis ganz freigegeben", "das Ergebnis ist ganz freigegeben")
 def _(c):
     gleich(stand(c)["freigabe"], "alles", "Freigabe")
+
+
+@schritt("das Ergebnis wieder gesperrt ist")
+def _(c):
+    c.stand.tu("freigabe", an=False)
 
 
 @schritt("ist nur die Siegerehrung freigegeben")

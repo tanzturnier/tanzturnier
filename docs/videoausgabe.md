@@ -15,7 +15,8 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Darunter ein Knopf je Einblendung. Der Knopf oder seine Taste blendet sie ein, nochmals drücken blendet sie aus. Ein anderer Knopf löst die laufende ab.
   - Die Knöpfe stehen in vier Gruppen: **Vorstellung** (Eröffnung, Wertungsgericht, Offizielle), **Runde** (Tanz, Paar, Einteilung, Zwischenstand, Qualifizierte, Ausgeschiedene), **Finale und Siegerehrung** (Wertung, Punkte im Tanz, Kiss and Cry, Ergebnis, Siegerehrung, Podest) und **Rahmen** (Pause, Zeitplan, Als Nächstes, Infotext, Uhr). „Tastenkürzel …“, die Bedienseite im Browser und die Adressliste für das Stream Deck haben dieselbe Reihenfolge; sie steht in `videoknopfgruppen()` (`videotasten.cpp`).
   - Was mit der jetzigen Auswahl nichts zu zeigen hätte, ist grau; der Grund steht in der Sprechblase, bei der Taste unter den Hinweisen. „Infotext“ ist grau, solange beide Zeilen leer sind. Was gerade zu sehen ist, lässt sich immer wegnehmen.
-  - Auswählen, ◀ ▶ und Schreiben ändern nie, was zu sehen ist. „Auswahl übernehmen“ (Strg+Eingabe, Mac ⌘+Eingabe) oder derselbe Knopf zeigt die neue Auswahl. „Auswahl übernehmen“ ist nur bedienbar, wenn sich etwas unterscheidet.
+  - ◀ ▶ und die Pfeile an „Gruppe“ und „Seite“ schalten die laufende Einblendung gleich weiter, wenn das Feld in ihr vorkommt, zum Beispiel den nächsten Wertungsrichter bei „Offizielle“. Bei gesperrten Ergebnissen fragt das Programm vorher. Ist nichts oder etwas anderes zu sehen, ändert sich nur die Auswahl.
+  - Eine Auswahl in der Liste und Schreiben ändern nie, was zu sehen ist. „Auswahl übernehmen“ (Strg+Eingabe, Mac ⌘+Eingabe) oder derselbe Knopf zeigt die neue Auswahl. „Auswahl übernehmen“ ist nur bedienbar, wenn sich etwas unterscheidet.
 - **Tasten der Einblendungen** (stehen auf den Knöpfen, ⇧ ist Umschalt; auf Englisch andere, passend zu den Namen):
 
   | Vorstellung, Runde | Taste | Finale und Siegerehrung, Rahmen | Taste |
@@ -38,7 +39,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Rechts das Sendebild, bei laufender Ausgabe mit rotem Rahmen.
   - „Ausblenden“ (Strg+Umschalt+Eingabe, Mac ⇧⌘+Eingabe) lässt nur den Hintergrund stehen.
   - Darunter die Hinweise. Rot: Auf der Sendung fehlt etwas oder etwas wurde nicht gesendet, auch abgelehnte Tasten des Stream Decks. Gelb: gut zu wissen. „Gelesen“ räumt Erledigtes weg.
-- Weitere Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite); steht sie auf Sendung, wechselt sie gleich mit. Startnummer tippen und Eingabe sendet das Paar. Im Vorschau-Modus ändert beides nur die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf dem Bild, Tasten verstellen die Listen dann nicht mehr.
+- Weitere Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite); steht sie auf Sendung, wechselt sie gleich mit, wie bei ◀ ▶. Startnummer tippen und Eingabe sendet das Paar. Im Vorschau-Modus ändert beides nur die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf dem Bild, Tasten verstellen die Listen dann nicht mehr.
 - Hintergrund, Uhr und Animationen wirken sofort auf beide Bilder: Key-Farbe (Farbdialog, Vorgabe Magenta), Schwarz oder ein Bild (füllt die Fläche). Die Wahl wird gespeichert.
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
 - „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit erreicht, steht dort von selbst „Gleich geht es weiter“, und das Steuerfenster weist darauf hin.

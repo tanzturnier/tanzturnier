@@ -39,6 +39,7 @@
 #include <QScrollArea>
 #include <QShortcut>
 #include <QTimer>
+#include <QToolButton>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -687,6 +688,20 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.setzeVorschaumodus(o.value("an").toBool());
     } else if (was == QLatin1String("blaettere")) {
         ok = st.blaettere(wert, o.value("um").toInt(1));
+    } else if (was == QLatin1String("pfeil")) { // Mausklick auf ◀ ▶ oder den Pfeil des Zahlenfelds
+        const int d = o.value("um").toInt(1);
+        const QString name = QStringLiteral("videoschritt-") + wert;
+        auto *k = st.findChild<QToolButton *>(name + (d > 0 ? QStringLiteral("-vor") : QStringLiteral("-zurueck")));
+        auto *zahl = st.findChild<QAbstractSpinBox *>(name);
+        if (!k && !zahl)
+            return fehler(QStringLiteral("Neben „%1“ steht kein Pfeil.").arg(wert));
+        if (o.contains("antwort"))
+            beantworte(o.value("antwort").toString());
+        if (k)
+            k->click();
+        else
+            zahl->stepBy(d);
+        QCoreApplication::processEvents();
     } else if (was == QLatin1String("sende")) {
         if (o.contains("antwort"))
             beantworte(o.value("antwort").toString());
