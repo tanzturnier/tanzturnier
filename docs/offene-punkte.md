@@ -140,6 +140,10 @@ Details in `digitale-wertung.md`.
   - Rückzug oder Disqualifikation eines Paares mitten in einer AJS-Runde ist nicht eigens behandelt.
 - AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
 
+## AJS 24 (2026-12-29)
+
+- Rechenkern gebaut, noch nicht wählbar. Rechenweg, Nachrechnung, Etappen und offene Entscheidungen: `docs/wdsf-ajs24.md`.
+
 ## Antworten des Nutzers vom 2026-12-20 (AJS)
 
 - AJS 3.0 ist die aktuell gültige Fassung.

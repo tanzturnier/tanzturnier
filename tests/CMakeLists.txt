@@ -37,6 +37,8 @@ tz_test(tst_upload upload)
 tz_test(tst_sicherung daten)
 # Absolute Wertung (WDSF AJS); Testvektoren erfunden (tests/daten/ajs).
 tz_test(tst_ajs daten)
+# Absolute Wertung mit Skating (AJS 24): Kreuze, Plätze, Gewicht der Tänze.
+tz_test(tst_ajsskating kern Qt6::Core)
 # Testmodus („Test: …“): zufällig ausgefüllte Runden müssen auswertbar sein.
 tz_test(tst_testmodus daten)
 # Eingabe nach jedem Tanz, Kreuzsummen je Wertungsrichter.
