@@ -55,7 +55,8 @@ private slots:
         QVERIFY(w.balken()->value() >= 1000 && w.balken()->value() < 2500);
         QCOMPARE(w.text()->text(), QStringLiteral("Warte auf Antwort seit 1 s, Abbruch nach 3 s"));
         QTRY_COMPARE_WITH_TIMEOUT(fehler.art, EsvFehler::Art::Netz, 5000);
-        QVERIFY2(dauer >= 2900 && dauer < 4500, qPrintable(QString::number(dauer)));
+        // Qt misst die Frist mit einem groben Zeitgeber: 5 % früher ist erlaubt.
+        QVERIFY2(dauer >= 2800 && dauer < 4500, qPrintable(QString::number(dauer)));
         QVERIFY(w.balken()->value() >= 2500); // letzter Stand vor dem Abbruch
         QVERIFY(w.isHidden());
     }
