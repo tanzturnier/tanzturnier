@@ -27114,6 +27114,26 @@ When not ticked, they show it directly and hide it again on the second press.</t
         <source>Alle Tasten auf die mitgelieferte Belegung zurücksetzen</source>
         <translation>Reset all keys to the built-in assignment</translation>
     </message>
+    <message>
+        <source>Vorstellung</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Introductions</translation>
+    </message>
+    <message>
+        <source>Runde</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Finale und Siegerehrung</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Final and prize-giving</translation>
+    </message>
+    <message>
+        <source>Rahmen</source>
+        <comment>Gruppe von Einblendungen</comment>
+        <translation>Programme and info</translation>
+    </message>
 </context>
 <context>
     <name>tz::Vorschau</name>
