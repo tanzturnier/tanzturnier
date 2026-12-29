@@ -217,7 +217,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     const int n = static_cast<int>(lage.wertungsrichter.size());
     if (n < 3) {
         h.push_back(fehler(
-            lage.wdsf || lage.geradeVorgesehen
+            lage.wdsf || lage.breitensport || lage.geradeVorgesehen
                 ? satz("Es braucht mindestens drei Wertungsrichter.")
                 : satz("Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste ungerade Zahl für Einzelwettbewerbe)")));
         h.back().zahl = true;
@@ -228,15 +228,18 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     // zulässt (WDSF: 8/10/12 für die absolute Wertung), ist kein Fehler, ebenso
     // wenig bei Formationen und absoluter Wertung (zwei gleich große Gruppen).
     if (n % 2 == 0 && n > 0 && !ohneGenehmigung && !lage.geradeVorgesehen) {
-        h.push_back(fehler(
-            lage.wdsf ? satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))
+        if (lage.breitensport)
+            h.push_back(warnung(satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))));
+        else
+            h.push_back(fehler(lage.wdsf ? satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))
                       : satz("Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 "
                              "bis 8.1.5, 8.1.8)",
                              zahl(n))));
         h.back().abweichung = true;
     }
     const bool nieGenehmigt = !lage.genehmigungMoeglich && !lage.zulaessig.empty(); // dann sagt es pruefeWertungsrichterzahl
-    if (!lage.wdsf && lage.sollAnzahl > 0 && n < lage.sollAnzahl && n >= 3 && !ohneGenehmigung && !nieGenehmigt) {
+    const bool tso = !lage.wdsf && !lage.breitensport;
+    if (tso && lage.sollAnzahl > 0 && n < lage.sollAnzahl && n >= 3 && !ohneGenehmigung && !nieGenehmigt) {
         if (!lage.abweichungGenehmigt) {
             h.push_back(warnung(satz("Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung "
                                      "nach TSO D 8.1.8, im Turnierbericht vermerken",
@@ -244,7 +247,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
             h.back().abweichung = true;
         }
     }
-    if (!lage.wdsf && lage.sollAnzahl > 0 && n > lage.sollAnzahl && !ohneGenehmigung) {
+    if (tso && lage.sollAnzahl > 0 && n > lage.sollAnzahl && !ohneGenehmigung) {
         h.push_back(warnung(
             nieGenehmigt ? satz("Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7", zahl(n), zahl(lage.sollAnzahl))
                          : satz("Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8",
@@ -266,6 +269,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
                    != lage.personenAktivAmTag.end())
             h.push_back(lage.wdsf ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst: Befangenheit prüfen (WDSF Competition Rules C.4.5)",
                                                  w.kennung))
+                        : lage.breitensport ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst.", w.kennung))
                                   : fehler(satz("Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)", w.kennung)));
     }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn
@@ -277,6 +281,10 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     for (const auto &[verein, anzahl] : jeVerein) {
         if (anzahl < 2)
             continue;
+        if (lage.breitensport) {
+            h.push_back(warnung(satz("%1 Wertungsrichter aus %2.", zahl(anzahl), verein)));
+            continue;
+        }
         if (anzahl > 2 || n < 5) {
             h.push_back(fehler(satz("%1 Wertungsrichter aus %2 (TSO D 8.3.3)", zahl(anzahl), verein)));
             continue;
@@ -354,10 +362,10 @@ Ersatzpruefung pruefeWertungsrichterErsatz(bool begonnen, bool chairperson, cons
         return e;
     }
     if (fassung.verband == "WDSF") { // keine TSO-Fundstellen
-        e.regel = chairperson ? Ersatzregel::NurDurchChairperson : Ersatzregel::Gesperrt;
+        e.regel = chairperson ? Ersatzregel::NurDurchChairperson : Ersatzregel::OhneChairperson;
         e.text = chairperson ? satz("Einen Ersatzwertungsrichter setzt die Chairperson ein; ihre Entscheidung steht mit Begründung im Turnierbericht.")
-                             : satz("Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte. Möglich ist nur, mit den "
-                                    "verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.");
+                             : satz("Einen Ersatzwertungsrichter setzt bei WDSF-Turnieren die Chairperson ein. In diesem Turnier ist keine "
+                                    "benannt. Bitte klären und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht.");
         return e;
     }
     const std::string kein = begonnen ? satz("Nach Turnierbeginn dürfen Wertungsrichter nicht ausgetauscht werden (%1).",
@@ -371,11 +379,15 @@ Ersatzpruefung pruefeWertungsrichterErsatz(bool begonnen, bool chairperson, cons
                         fundstelle(fassung, Fundstelle::ErsatzDurchChairperson),
                         fundstelle(fassung, Fundstelle::ChairpersonVermerk), fundstelle(fassung, Fundstelle::Turnierbericht));
     } else {
-        e.regel = Ersatzregel::Gesperrt;
+        // D 6.2 nennt den Ersatz als Kompetenz der Chairperson; wer ohne sie entscheidet, steht im Teil D nicht.
+        // Deshalb keine Sperre, aber auch keine Aussage, dass der Ersatz erlaubt sei.
+        e.regel = Ersatzregel::OhneChairperson;
         e.text = (kein.empty() ? "" : kein + " ")
-                 + satz("Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den "
-                        "verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.",
-                        fundstelle(fassung, Fundstelle::ErsatzDurchChairperson));
+                 + satz("Der Einsatz von Ersatzwertungsrichtern gehört zu den Kompetenzen der Chairperson (%1). In diesem Turnier ist "
+                        "keine benannt; wer dann entscheidet, steht im Abschnitt D der TSO nicht. Bitte vorher klären, zum Beispiel "
+                        "telefonisch mit dem LTV-Sportwart, und angeben, wer entschieden hat; das steht mit Begründung im "
+                        "Turnierbericht (%2).",
+                        fundstelle(fassung, Fundstelle::ErsatzDurchChairperson), fundstelle(fassung, Fundstelle::Turnierbericht));
     }
     return e;
 }

@@ -464,7 +464,9 @@ private slots:
         t.startklasse.clear();
         const auto wm = pruefeVeranstaltung(v);
         b = befund(wm, "mindestens 7");
-        QVERIFY2(b && b->schwere == F && befund(wm, "Keine Chairperson benannt."), qPrintable(alle(wm)));
+        QVERIFY2(b && b->schwere == F && zahl(wm, "Nur 5 Wertungsrichter") == 1, qPrintable(alle(wm)));
+        b = befund(wm, "Keine Chairperson benannt.");
+        QVERIFY2(b && b->schwere == F && zahl(wm, "Kein Turnierleiter") == 0 && zahl(wm, "Kein Beisitzer") == 0, qPrintable(alle(wm)));
         QVERIFY(!wm.bereich(Pruefbereich::Gericht).nichtGeprueft.empty()); // Länder
         t.rollen.chairmanId = 3;
         t.rollen.protokollIds = {3};
@@ -555,7 +557,8 @@ private slots:
         v.wertungsrichter[1].verein.name = v.wertungsrichter[2].verein.name = v.wertungsrichter[3].verein.name;
         v.turniere.pop_back();
         const auto e = pruefeVeranstaltung(v);
-        QVERIFY2(e.fehler() == 0 && zahl(e, "D 8.3.3") > 0, qPrintable(alle(e)));
+        QVERIFY2(e.fehler() == 0 && zahl(e, "TSO") == 0, qPrintable(alle(e)));
+        QVERIFY2(zahl(e, "3 Wertungsrichter aus") == 1 && zahl(e, "wertet schon jemand") == 0 && zahl(e, "im Breitensport nur empfohlen") == 1, qPrintable(alle(e)));
     }
 
     void unzulaessigKombiniert()

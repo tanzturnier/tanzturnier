@@ -10,6 +10,7 @@
 #include "seiten.h"
 #include "systemfarben.h"
 #include "videofernsteuerung.h"
+#include "videosaetze.h"
 #include "videogpu.h"
 #include "videosignalzeile.h"
 #include "videotasten.h"
@@ -755,6 +756,24 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     vorlagenZeile->addWidget(vorlagenLaden);
     vorlagenZeile->addStretch(1);
     hgSpalte->addLayout(vorlagenZeile);
+    auto *turnierZeile = new QHBoxLayout;
+    auto *turnierText = new QLabel(tr("Nur dieses Turnier:"));
+    m_turniervorlage = new QComboBox;
+    m_turniervorlage->setObjectName(QStringLiteral("videoturniervorlage"));
+    m_turniervorlage->setMinimumContentsLength(18);
+    m_turniervorlage->setToolTip(tr("Eigene Vorlage für das gewählte Turnier, etwa der Satz der WDSF neben dem des DTV.\n"
+                                    "Sie gilt für alle Einblendungen, solange dieses Turnier oben gewählt ist."));
+    turnierText->setBuddy(m_turniervorlage);
+    connect(m_turniervorlage, &QComboBox::activated, this, [this] { waehleTurniervorlage(m_turniervorlage->currentData().toString()); });
+    m_vorschlag = new QPushButton;
+    m_vorschlag->setObjectName(QStringLiteral("videovorschlag"));
+    m_vorschlag->setToolTip(tr("Grafiksatz, der zu Verband und Turnierform passt; ein Klick wählt ihn für dieses Turnier."));
+    connect(m_vorschlag, &QPushButton::clicked, this, [this] { waehleTurniervorlage(m_vorschlag->property("kennung").toString()); });
+    turnierZeile->addWidget(turnierText);
+    turnierZeile->addWidget(m_turniervorlage);
+    turnierZeile->addWidget(m_vorschlag);
+    turnierZeile->addStretch(1);
+    hgSpalte->addLayout(turnierZeile);
     hgSpalte->addLayout(farbZeile);
     auto *autoZeile = new QHBoxLayout;
     auto *linien = new QCheckBox(tr("Sicherheitsränder in der Vorschau"));
@@ -1541,6 +1560,14 @@ void VideoSteuerung::uebernehmeAuswahl()
         return;
     m_tastenhinweis.clear();
     m_wahl.turnier = datenInt(m_turnier, -1);
+    // Anderes Turnier, oder seine Vorlage kam von einem anderen Platz.
+    const Turnier *t = turnier();
+    if (const QStringList fuer = t ? QStringList{QString::number(t->id), QString::fromStdString(t->videovorlage), speichereTurniervorlage ? QStringLiteral("frei") : QString(), vorgeschlagenerVideosatz(*t)} : QStringList();
+        fuer != m_turniervorlageFuer) {
+        m_turniervorlageFuer = fuer;
+        setzeVorlagenzeiger();
+        fuelleTurniervorlage();
+    }
     m_wahl.runde = datenInt(m_runde, -1);
     m_wahl.tanz = datenInt(m_tanz, 0);
     m_wahl.gruppe = m_gruppe->value() - 1;
@@ -2163,11 +2190,12 @@ void VideoSteuerung::ladeVorlagen()
 
 void VideoSteuerung::setzeVorlagenzeiger()
 {
-    const auto it = std::find_if(m_vorlagen.cbegin(), m_vorlagen.cend(),
-                                 [this](const Videovorlage &x) { return x.kennung == m_vorlagenkennung; });
-    if (it == m_vorlagen.cend()) {
+    if (!kenntVorlage(m_vorlagenkennung) && !istVideosatz(m_vorlagenkennung.toStdString())) // ein Satz einer neueren Fassung bleibt gewählt
         m_vorlagenkennung.clear();
-        m_gestaltung.vorlage.reset();
+    const QString gilt = geltendeVorlage();
+    const auto it = std::find_if(m_vorlagen.cbegin(), m_vorlagen.cend(), [&gilt](const Videovorlage &x) { return x.kennung == gilt; });
+    if (it == m_vorlagen.cend()) {
+        m_gestaltung.vorlage = videosatz(gilt); // leer = Auslieferungszustand
     } else if (!m_gestaltung.vorlage || !(*m_gestaltung.vorlage == *it)) { // derselbe Inhalt behält seinen Zeiger
         meldeVorlageAn(*it);
         m_gestaltung.vorlage = std::make_shared<const Videovorlage>(*it);
@@ -2181,6 +2209,56 @@ void VideoSteuerung::setzeVorlagenzeiger()
     }
 }
 
+bool VideoSteuerung::kenntVorlage(const QString &kennung) const
+{
+    return videosatz(kennung) || std::any_of(m_vorlagen.cbegin(), m_vorlagen.cend(), [&kennung](const Videovorlage &x) { return x.kennung == kennung; });
+}
+
+QString VideoSteuerung::geltendeVorlage() const
+{
+    if (const Turnier *t = turnier(); t && !t->videovorlage.empty()) {
+        const QString k = QString::fromStdString(t->videovorlage);
+        if (k == QLatin1String("-"))
+            return QString();
+        if (kenntVorlage(k)) // gelöscht oder aus einer neueren Fassung: wie die Veranstaltung
+            return k;
+    }
+    return kenntVorlage(m_vorlagenkennung) ? m_vorlagenkennung : QString();
+}
+
+void VideoSteuerung::waehleTurniervorlage(const QString &kennung)
+{
+    if (!turnier() || !speichereTurniervorlage)
+        return;
+    speichereTurniervorlage(m_wahl.turnier, kennung);
+    setzeVorlagenzeiger();
+    fuelleTurniervorlage();
+    zeichneNeu();
+}
+
+void VideoSteuerung::fuelleTurniervorlage()
+{
+    if (!m_turniervorlage)
+        return;
+    const Turnier *t = turnier();
+    const QSignalBlocker sperre(m_turniervorlage);
+    m_turniervorlage->clear();
+    m_turniervorlage->addItem(tr("wie die Veranstaltung"), QString());
+    m_turniervorlage->addItem(tr("Auslieferungszustand"), QStringLiteral("-"));
+    for (const Videosatz &s : videosaetze())
+        m_turniervorlage->addItem(s.name, s.kennung);
+    for (const Videovorlage &x : m_vorlagen)
+        m_turniervorlage->addItem(x.name.isEmpty() ? tr("Ohne Namen") : x.name, x.kennung);
+    m_turniervorlage->setCurrentIndex(std::max(0, m_turniervorlage->findData(t ? QString::fromStdString(t->videovorlage) : QString())));
+    m_turniervorlage->setEnabled(t && speichereTurniervorlage);
+    const QString vorschlag = t ? vorgeschlagenerVideosatz(*t) : QString();
+    m_vorschlag->setVisible(t && speichereTurniervorlage && geltendeVorlage() != vorschlag);
+    m_vorschlag->setProperty("kennung", vorschlag);
+    for (const Videosatz &s : videosaetze())
+        if (s.kennung == vorschlag)
+            m_vorschlag->setText(tr("Vorschlag: %1").arg(s.name));
+}
+
 void VideoSteuerung::fuelleVorlagen()
 {
     if (!m_vorlagenwahl)
@@ -2188,9 +2266,12 @@ void VideoSteuerung::fuelleVorlagen()
     const QSignalBlocker sperre(m_vorlagenwahl);
     m_vorlagenwahl->clear();
     m_vorlagenwahl->addItem(tr("Auslieferungszustand"), QString());
+    for (const Videosatz &s : videosaetze())
+        m_vorlagenwahl->addItem(s.name, s.kennung);
     for (const Videovorlage &x : m_vorlagen)
         m_vorlagenwahl->addItem(x.name.isEmpty() ? tr("Ohne Namen") : x.name, x.kennung);
     m_vorlagenwahl->setCurrentIndex(std::max(0, m_vorlagenwahl->findData(m_vorlagenkennung)));
+    fuelleTurniervorlage();
 }
 
 void VideoSteuerung::setzeVorlagen(const QList<Videovorlage> &vorlagen, const QString &gewaehlt)

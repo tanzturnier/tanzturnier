@@ -296,6 +296,16 @@ private slots:
         t.startklasse = "C";
         const Eignung e = Personalplan(v).pruefe(t, Planrolle::Wertungsrichter, 2);
         QVERIFY2(e.stufe() == S::Nein && texte(e).contains(QStringLiteral("D 11.10")), qPrintable(texte(e)));
+        // Breitensport (Anhang 8 I): dieselben Fälle nur als Hinweis, die Lizenz ist nur empfohlen.
+        Turnier bsw = t;
+        bsw.turnierform = "BSW";
+        v.wertungsrichter[1].esvLizenzen.lizenzen.clear();
+        for (int id : {2, 4}) {
+            const Eignung b = Personalplan(v).pruefe(bsw, Planrolle::Wertungsrichter, id);
+            QVERIFY2(b.stufe() == S::Klaeren && !texte(b).contains(QStringLiteral("TSO")), qPrintable(texte(b)));
+        }
+        QVERIFY(texte(Personalplan(v).pruefe(bsw, Planrolle::Wertungsrichter, 2)).contains(QStringLiteral("nur empfohlen")));
+        v.wertungsrichter[1].esvLizenzen.lizenzen = {"WR-C"};
         // D 8.3.1: vergebene Turniere je Landesverband nur einer.
         v.starter.clear();
         t.turnierform = "RLT";
@@ -326,6 +336,11 @@ private slots:
         QCOMPARE(b.ist, 2);
         QCOMPARE(b.nein, 1);
         QVERIFY(b.ohneLeitung && !b.vollstaendig());
+        Turnier wdsf = t; // dort genügt die Chairperson
+        wdsf.zulassung = "WDSF";
+        QVERIFY(Personalplan(v).besetzung(wdsf).ohneLeitung);
+        wdsf.rollen.chairmanId = 1;
+        QVERIFY(!Personalplan(v).besetzung(wdsf).ohneLeitung);
         QCOMPARE(wertungsgerichtMit(v, t, 3, 2), (std::vector<int>{1, 3}));
 
         Rollen r = rollenMit({}, Planrolle::Beisitzer, 5, 0);

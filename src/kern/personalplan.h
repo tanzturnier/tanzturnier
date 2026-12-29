@@ -119,7 +119,7 @@ public:
 
     struct Besetzung {
         int soll = 0, ist = 0; // Wertungsrichter; soll 0 = im Regelwerk nicht hinterlegt
-        bool ohneLeitung = false; // Turnierleiter oder Beisitzer fehlt
+        bool ohneLeitung = false; // Turnierleiter oder Beisitzer fehlt, bei WDSF die Chairperson
         int nein = 0, klaeren = 0; // Eingeteilte mit diesem Ergebnis
         bool vollstaendig() const { return ist > 0 && ist >= soll && !ohneLeitung; }
     };

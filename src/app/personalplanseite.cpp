@@ -635,7 +635,8 @@ void PersonalplanSeite::fuelleBesetzung()
             }
         }
         // Lücken stehen da, wo jemand hingehört; ein Klick zeigt gleich, wer passt.
-        const int soll = r == Planrolle::Wertungsrichter ? besetzungssoll(*m_k.v, *t) : r == Planrolle::Turnierleiter || r == Planrolle::Beisitzer ? 1 : 0;
+        const bool leitung = verbandDesTurniers(*t) == Verband::WDSF ? r == Planrolle::Chairperson : r == Planrolle::Turnierleiter || r == Planrolle::Beisitzer;
+        const int soll = r == Planrolle::Wertungsrichter ? besetzungssoll(*m_k.v, *t) : leitung ? 1 : 0;
         if (const int fehlt = soll - static_cast<int>(ids.size()); fehlt > 0) {
             auto *x = new QTreeWidgetItem(m_besetzung, {r == Planrolle::Wertungsrichter ? tr("%1: noch %2 gesucht").arg(m_rolle->itemText(i)).arg(fehlt)
                                                                                        : tr("%1: noch offen").arg(m_rolle->itemText(i))});
@@ -830,7 +831,7 @@ bool PersonalplanSeite::teileEin(int personId)
     const bool richter = m_planrolle == Planrolle::Wertungsrichter;
     // Nach dem Beginn ist ein Tausch eine Entscheidung mit Vermerk; das führt der Ablauf.
     if (richter && turnierHatBegonnen(*t)) {
-        melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge."));
+        melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“. Dort stehen dieselben Vorschläge."));
         return false;
     }
     const Eignung e = m_plan->pruefe(*t, m_planrolle, personId, m_statt);
@@ -870,7 +871,7 @@ bool PersonalplanSeite::nimmHeraus()
         return false;
     if (m_planrolle == Planrolle::Wertungsrichter) {
         if (turnierHatBegonnen(*t)) {
-            melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge."));
+            melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“. Dort stehen dieselben Vorschläge."));
             return false;
         }
         if (!aendereZuteilung(*t, wertungsgerichtMit(*m_k.v, *t, 0, m_statt)))

@@ -82,6 +82,26 @@ Funktionalität: Zahl der Wertungsrichter vor dem Start
     Wenn ich das Turnier beginnen will
     Dann bleibt es in der Prüfung mit „ungerade Zahl“
 
+  Szenario: WDSF-Turnier unter der Mindestzahl beginnt mit rotem Hinweis
+    Angenommen ein WDSF-Turnier der Form „WDSF WM“ mit 5 Wertungsrichtern
+    Dann warnt die Prüfung mit „mindestens 7“
+    Wenn ich das Turnier beginnen will
+    Dann steht das Turnier im Check-in
+
+  Szenario: WDSF-Turnier braucht eine Chairperson, aber keinen Turnierleiter
+    Angenommen ein WDSF-Turnier nur mit Turnierleiter
+    Wenn ich das Turnier beginnen will
+    Dann bleibt es in der Prüfung mit „Keine Chairperson benannt“
+    Wenn nur die Chairperson benannt ist und ich das Turnier beginnen will
+    Dann steht das Turnier im Check-in
+
+  Szenario: Breitensportwettbewerb nennt keine Regeln der TSO
+    Angenommen ein Turnier „Einzel“ nach TSO 2027, Turnierform BSW, mit 4 Wertungsrichtern
+    Dann warnt die Prüfung nicht mit „TSO“
+    Und die Hinweise nennen „Gerade Zahl“
+    Wenn ich das Turnier beginnen will
+    Dann steht das Turnier im Check-in
+
   Szenario: WDSF-Turnier, Wertungsrichter tanzt selbst
     Angenommen ein WDSF-Turnier, bei dem ein Wertungsrichter selbst tanzt
     Dann warnt die Prüfung nicht mit „TSO“

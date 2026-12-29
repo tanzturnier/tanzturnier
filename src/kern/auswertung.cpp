@@ -737,6 +737,7 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
     l.abweichungGenehmigt = t.ablauf.abweichungGenehmigt;
     l.geradeVorgesehen = geradeWertungsrichterzahlVorgesehen(t);
     l.wdsf = verbandDesTurniers(t) == Verband::WDSF;
+    l.breitensport = istBreitensportwettbewerb(t);
     // Zahlen ohne Genehmigung aus der Turnierform (z. B. 8/10/12 für AJS bei WDSF).
     if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart))
         if (const Turnierform *f = w->turnierform(t.turnierform)) {
@@ -758,10 +759,17 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
             continue;
         for (const Meldung &m : x.meldungen)
             if (startet(m))
-                if (const Starter *s = findeStarter(v, m.starterId))
-                    for (const Person *p : {&s->partner, &s->partnerin})
-                        if (!p->vorname.empty() || !p->nachname.empty())
-                            aktiv.insert(p->vorname + " " + p->nachname);
+                if (const Starter *s = findeStarter(v, m.starterId)) {
+                    const auto dazu = [&aktiv](const Person &p) {
+                        if (!p.vorname.empty() || !p.nachname.empty())
+                            aktiv.insert(p.vorname + " " + p.nachname);
+                    };
+                    dazu(s->partner);
+                    dazu(s->partnerin);
+                    for (const Aktiver &a : s->aufstellung) // Team: wer zur Startaufstellung gehört
+                        if (a.startet)
+                            dazu(a.person);
+                }
     }
     l.personenAktivAmTag.assign(aktiv.begin(), aktiv.end());
     return l;
@@ -807,6 +815,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     }
     l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
+    l.chairpersonBenannt = t.rollen.chairmanId != 0;
     for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
         if (h.schwere == Pruefhinweis::Schwere::Fehler)
             l.wertungsgerichtFehler.push_back(h.text);
@@ -1006,6 +1015,9 @@ std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Roll
     if (!a.empty() && a != b)
         h.push_back({Pruefhinweis::Schwere::Fehler, satz("Beisitzer nach Turnierbeginn geändert – während des Turniers einer "
                                                          "Startklasse nicht zulässig (TSO D 2.2)")});
+    // D 2.2 nennt die Chairperson nicht. Ohne Vermerk ließe sich aber ihre Entscheidung über einen Ersatz spurlos umgehen.
+    if (vorher.chairmanId != 0 && vorher.chairmanId != nachher.chairmanId)
+        h.push_back({Pruefhinweis::Schwere::Warnung, satz("Chairperson nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt")});
     return h;
 }
 

@@ -60,7 +60,7 @@ Empfehlungen (III):
 - Einzelwertungen und Platzierungen einzelner Paare sollen nicht öffentlich bekanntgegeben werden (III.3.3).
 - Die Regeln gelten sinngemäß auch für Formations-BSW (IV).
   - In der Praxis werden Formations-BSW trotzdem mit Kreuzen und Plätzen gewertet (Hobbyliga-Turnier vom 11.06.2023). Die Turnierform `BSW` bildet das ab, siehe F-B1 in `formation.md`.
-  - Einzel-BSW laufen im Programm wie ein Einzelturnier nach der TSO (Auftraggeber, 2026-12-29), Form und Klasse `BSW`. Sie kommen nie aus der ESV und gehen nicht dorthin; Aufstieg, Startbuch und Equality-Zulassung prüft das Programm nicht (`istBreitensportwettbewerb`). Die Tänze legt die Ausschreibung fest.
+  - Einzel-BSW laufen im Programm wie ein Einzelturnier nach der TSO (Auftraggeber, 2026-12-29), Form und Klasse `BSW`. Sie kommen nie aus der ESV und gehen nicht dorthin; Aufstieg, Startbuch und Equality-Zulassung prüft das Programm nicht (`istBreitensportwettbewerb`). Die Tänze legt die Ausschreibung fest. Zahl, Vereine und eigener Start der Wertungsrichter sind seit 2026-12-29 nur Hinweise ohne Fundstelle der TSO, die Lizenz ist nur empfohlen; mindestens drei Wertungsrichter braucht die Rechnung.
 - Bei Breitensportwettbewerben gibt es keine Punkte und keine Platzierungen (Verzahnung 4.1).
 - D-Paare dürfen von BSW nicht ausgeschlossen werden (Verzahnung 4.2).
 

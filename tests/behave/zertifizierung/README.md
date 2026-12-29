@@ -47,8 +47,8 @@ cd tests/behave && grep -rn -A 2 "@offen" zertifizierung --include=*.feature
 | Datei | Inhalt |
 |---|---|
 | `dtv/`, `wdsf/` | Szenarien, nach den Kapiteln der Kataloge |
-| `ablauf/` | Rundenfolge, Storno, Drucken aus jedem Schritt, Berichte über Wertungsabweichungen und Abgleich der digitalen Wertung, „Veranstaltung prüfen“, Zahl der Wertungsrichter vor dem Start; keine Punkte der Kataloge, deshalb ohne Nummern |
-| `steps/` | Schritte: `gemeinsam.py`, `dtv.py`, `wdsf.py`, `ablauf.py`, `abgleich.py`, `pruefung.py`, `unterlagen.py`, `wertungsabweichungen.py`, `wertungsrichterzahl.py` |
+| `ablauf/` | Rundenfolge, Storno, Drucken aus jedem Schritt, Ausfall und Tausch von Wertungsrichtern, Berichte über Wertungsabweichungen und Abgleich der digitalen Wertung, „Veranstaltung prüfen“, Zahl der Wertungsrichter vor dem Start, Ergebnisdaten für Grafik und Medien; keine Punkte der Kataloge, deshalb ohne Nummern |
+| `steps/` | Schritte: `gemeinsam.py`, `dtv.py`, `wdsf.py`, `ablauf.py`, `abgleich.py`, `ausfall.py`, `ergebnisdaten.py`, `pruefung.py`, `unterlagen.py`, `wertungsabweichungen.py`, `wertungsrichterzahl.py` |
 | `modell.py` | erfundene Veranstaltungen und das Fahren eines Turniers durch den Ablauf |
 | `esvdaten.py`, `wdsfdaten.py` | was die Nachbauten zu Beginn führen |
 | `unterbau.py`, `hilfen.py` | Programm, Nachbauten, Geräte der Wertungsrichter |

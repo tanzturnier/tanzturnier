@@ -75,6 +75,24 @@ def s(context):
     context.programm.tu("antworten", vorgabe=True)
 
 
+@given("ein WDSF-Turnier der Form „{form}“ mit {n:d} Wertungsrichtern")
+def s(context, form, n):
+    context.programm.lade(modell.veranstaltung(8, richter=n, wdsf=True, turnierform=form))
+    context.programm.tu("antworten", vorgabe=True)
+
+
+@given("ein WDSF-Turnier nur mit Turnierleiter")
+def s(context):
+    context.programm.lade(modell.veranstaltung(8, richter=5, wdsf=True, rollen={"turnierleiter": 1}))
+    context.programm.tu("antworten", vorgabe=True)
+
+
+@when("nur die Chairperson benannt ist und ich das Turnier beginnen will")
+def s(context):
+    context.programm.aendere(lambda v: v["turniere"][context.T].update(rollen={"chairman": 4}))
+    context.ablauf = context.programm.tu("weiter", turnier=context.T)
+
+
 @when("ich das Turnier beginnen will")
 def s(context):
     context.ablauf = context.programm.tu("weiter", turnier=context.T)

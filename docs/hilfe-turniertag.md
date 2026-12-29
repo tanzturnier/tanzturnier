@@ -28,13 +28,13 @@ Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über da
 
 ## Warum lässt sich das Turnier nicht beginnen?
 
-Im Schritt „Prüfung vor dem Start“ braucht das Turnier mindestens drei Wertungsrichter, festgelegte Tänze, zwei gemeldete Paare und einen Turnierleiter. Den Turnierleiter und den Beisitzer wählen Sie direkt in diesem Schritt aus. Wertungsrichter teilen Sie über „Wertungsrichter zuteilen …“ zu.
+Im Schritt „Prüfung vor dem Start“ braucht das Turnier mindestens drei Wertungsrichter, festgelegte Tänze, zwei gemeldete Paare und einen Turnierleiter. Den Turnierleiter und den Beisitzer wählen Sie direkt in diesem Schritt aus. Bei WDSF-Turnieren muss stattdessen die Chairperson benannt sein; Turnierleiter und Beisitzer sind dort freiwillig. Wertungsrichter teilen Sie über „Wertungsrichter zuteilen …“ zu.
 
 Sind es weniger Wertungsrichter, als das Regelwerk für die Turnierform vorsieht, verlangt das Programm eine Genehmigung. Tragen Sie unter „Genehmigt durch, am“ ein, wer sie wann erteilt hat, und klicken Sie auf „Genehmigung liegt vor“. Nach der TSO des DTV genehmigt das der Sportwart des Landestanzsportverbands oder die Chairperson (D 8.1.8). Tragen Sie die Genehmigung erst ein, wenn sie wirklich vorliegt. Sie gilt für die Zahl, die gerade eingeteilt ist.
 
 Bei Deutschen Meisterschaften, Deutschland-Cups, Ranglistenturnieren und der Deutschen Meisterschaft Solo gibt es diese Genehmigung nicht: Mit weniger Wertungsrichtern als vorgesehen beginnt das Turnier nicht. Bei Formationen und Solo-Formationen muss die Zahl gerade sein, weil zwei gleich große Gruppen werten. Eine andere gerade Zahl als vorgesehen braucht eine Genehmigung (D 8.1.9), auch eine größere; eine ungerade ist nicht zulässig. Teilen Sie in beiden Fällen Wertungsrichter zu. Dasselbe gilt, wenn sich die Zahl erst im Check-in ändert: Eine Genehmigung tragen Sie dann mit „Zurück“ in der Prüfung vor dem Start ein. Ist schon gewertet, hält die Zahl nicht mehr auf.
 
-Ein roter Kasten, zum Beispiel wegen zweier Wertungsrichter aus demselben Verein, sperrt den Start nicht. Der Knopf heißt dann „Trotzdem beginnen“, und die Entscheidung liegt beim Turnierleiter. So heißt er auch, wenn er aus einem anderen Grund noch grau ist; der Grund steht links daneben. Fehlt ein Beisitzer, erscheint ein Hinweis; vor dem Abschluss muss er benannt sein.
+Ein roter Kasten, zum Beispiel wegen zweier Wertungsrichter aus demselben Verein, einer geraden Zahl beim Einzelturnier oder zu weniger Wertungsrichter bei der WDSF, sperrt den Start nicht. Der Knopf heißt dann „Trotzdem beginnen“, und die Entscheidung liegt beim Turnierleiter. So heißt er auch, wenn er aus einem anderen Grund noch grau ist; der Grund steht links daneben. Fehlt ein Beisitzer, erscheint ein Hinweis; vor dem Abschluss muss er benannt sein.
 
 Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem davon, dem führenden. Im anderen bleibt der Knopf grau, und die Meldung daneben nennt den Titel des führenden Turniers. Das ist kein Fehler. Öffnen Sie das führende Turnier mit einem Doppelklick in der Liste; die Plätze für beide Turniere ermittelt das Programm dort.
 
@@ -140,7 +140,13 @@ Bei Formationen mit höchstens fünf Teams, bei der Deutschen Meisterschaft mit 
 
 ## Paar oder Wertungsrichter fällt aus
 
-Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“ und ab der zweiten Runde „Paar nachrücken lassen …“, während der Wertung „Ausfall / Disqualifikation …“. „Wertungsrichter fällt aus …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
+Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“ und ab der zweiten Runde „Paar nachrücken lassen …“, während der Wertung „Ausfall / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
+
+Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
+
+Bei WDSF-Turnieren soll die Zahl der Wertungsrichter bis zum Ende gleich bleiben, denn die Datenbank der WDSF nimmt nach Erfahrung aus der Praxis keine wechselnde Zahl an. Von der WDSF bestätigt ist das nicht. Der Dialog schlägt deshalb zuerst einen Ersatz vor. Werten Sie ohne Ersatz weiter, bleibt der Ausgefallene ohne Wertung gemeldet. Kommt später doch jemand, wählen Sie im selben Dialog die Zeile „(ausgefallen, noch ohne Ersatz)“ und setzen den Ersatz ein.
+
+War der Wechsel ein Irrtum, nehmen Sie ihn über „Ausfall / Tausch eines Wertungsrichters zurücknehmen …“ zurück, solange die neue Besetzung noch nichts gewertet hat.
 
 Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
 

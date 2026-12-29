@@ -20,10 +20,12 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
     auto fs = [&](Fundstelle f) { return fundstelle(l.regeln, f); };
     const bool wdsf = l.regeln && l.regeln->verband == "WDSF"; // dort gilt die TSO nicht
 
-    if (!l.turnierleiterBenannt)
-        neu((wdsf ? satz("Turnierleiter nicht benannt") : satz("Turnierleiter nicht benannt (TSO D 2.1)")));
-    if (!l.beisitzerBenannt)
-        neu((wdsf ? satz("Beisitzer nicht benannt") : satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)")));
+    if (wdsf && !l.chairpersonBenannt) // Turnierleiter und Beisitzer kennt die WDSF nicht
+        neu(satz("Chairperson nicht benannt"));
+    if (!wdsf && !l.turnierleiterBenannt)
+        neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"));
+    if (!wdsf && !l.beisitzerBenannt)
+        neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"));
     for (const std::string &f : l.wertungsgerichtFehler) {
         fehler(satz("Wertungsgericht: ") + f, Abschlussaktion::Wertungsgericht);
         o.back().korrigierbar = !l.wertungsgerichtFest;
@@ -108,6 +110,8 @@ std::vector<std::string> erledigteAbschlusspunkte(const Abschlusslage &l)
         e.push_back(satz("Turnierleiter benannt"));
     if (l.beisitzerBenannt)
         e.push_back(satz("Beisitzer benannt"));
+    if (l.chairpersonBenannt)
+        e.push_back(satz("Chairperson benannt"));
     if (!l.runden.empty() && l.runden.back().endrunde
         && std::all_of(l.runden.begin(), l.runden.end(), [](const Rundenstand &r) { return r.wertungenVollstaendig; }))
         e.push_back(satz("Alle Runden vollständig gewertet"));
