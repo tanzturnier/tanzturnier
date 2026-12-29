@@ -7847,6 +7847,10 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Eliminated: %1</translation>
     </message>
     <message>
+        <source>Startnummern möglichst ab 100</source>
+        <translation>Start numbers from 100 if possible</translation>
+    </message>
+    <message>
         <source>Dreistellige Startnummern für WDSF</source>
         <translation>Three-digit start numbers for WDSF</translation>
     </message>
@@ -21759,6 +21763,10 @@ Differences:
         <translation>Numbers from %1 to %2 go to the entrants of WDSF competitions first, all others count from %3. Where nobody dances a WDSF competition, counting starts at 1.</translation>
     </message>
     <message>
+        <source>Statt bei 1 oder %1 beginnt die Zählung bei %2, wenn die Nummern bis %3 für alle reichen.</source>
+        <translation>Instead of 1 or %1, counting starts at %2 if the numbers up to %3 are enough for everyone.</translation>
+    </message>
+    <message>
         <source>WDSF-Turniere haben keinen Vorrang bei den dreistelligen Nummern.</source>
         <translation>WDSF competitions have no priority for three-digit numbers.</translation>
     </message>
@@ -23833,6 +23841,14 @@ Notices:
         <translation>per day – a starter has the same number in all competitions of a day</translation>
     </message>
     <message>
+        <source>möglichst dreistellig – die Zählung beginnt bei %1</source>
+        <translation>three digits if possible – counting starts at %1</translation>
+    </message>
+    <message>
+        <source>Reichen die Nummern bis %1 nicht für alle, beginnt die Zählung wie sonst bei 1, mit WDSF-Turnieren bei %2.</source>
+        <translation>If the numbers up to %1 are not enough for everyone, counting starts at 1 as usual, or at %2 with WDSF competitions.</translation>
+    </message>
+    <message>
         <source>Nummern bis %1 zuerst an Starter, die ein WDSF-Turnier tanzen</source>
         <translation>Numbers up to %1 first to starters dancing a WDSF competition</translation>
     </message>
@@ -23841,8 +23857,8 @@ Notices:
         <translation>WDSF competitions only allow numbers from %1 to %2. What counts is the entry for a WDSF competition, not the WDSF ID.</translation>
     </message>
     <message>
-        <source>Ab 1000 bleiben alle dreistelligen Nummern für Nachmeldungen zu WDSF-Turnieren frei. Wo niemand WDSF tanzt (etwa bei den Einzelstartern), beginnt die Zählung trotzdem bei 1.</source>
-        <translation>From 1000, all three-digit numbers stay free for late entries to WDSF competitions. Where nobody dances WDSF (for example singles), counting still starts at 1.</translation>
+        <source>Ab 1000 bleiben alle dreistelligen Nummern für Nachmeldungen zu WDSF-Turnieren frei. Wo niemand WDSF tanzt (etwa bei den Einzelstartern), gilt diese Nummer nicht.</source>
+        <translation>From 1000, all three-digit numbers stay free for late entries to WDSF competitions. Where nobody dances WDSF (for example singles), this number does not apply.</translation>
     </message>
     <message>
         <source>alle übrigen Starter ab Nummer</source>
@@ -23855,6 +23871,10 @@ Notices:
     <message>
         <source>Je Turniertag</source>
         <translation>Per day</translation>
+    </message>
+    <message>
+        <source>Möglichst dreistellig, ab Nummer 100</source>
+        <translation>Three digits if possible, from number 100</translation>
     </message>
     <message>
         <source>Nummern bis 999 zuerst für WDSF-Turniere</source>

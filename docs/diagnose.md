@@ -6,7 +6,7 @@ Kommt ein Problem beim Turnier vor, sitzt meist niemand mit Computerkenntnissen 
 
 | Lage | Vorgehen |
 |---|---|
-| Etwas geht nicht | „Hilfe → Problem melden …“ oder Strg+F1 (Windows, Linux; auch bei offenem Dialog), einen Satz schreiben, „Senden“, Nummer am Telefon durchgeben, zum Beispiel `KMT-427` |
+| Etwas geht nicht | „Hilfe → Problem melden …“ oder Strg+F1 (Windows, Linux; auch bei offenem Dialog, auf dem Mac geht dann der Menüpunkt), einen Satz schreiben, „Senden“, Nummer am Telefon durchgeben, zum Beispiel `KMT-427` |
 | Ein Digi hat keine Verbindung | Turnierfenster, „Digis einrichten …“ → „Verbindung prüfen …“: Fehler stehen oben, darunter jeweils, was zu tun ist |
 | Programm ist abgestürzt | Neu starten. Der Bericht geht von selbst hinaus, das Programm nennt die Nummer |
 | Kein Internet in der Halle | „Senden“ geht trotzdem, der Bericht wartet auf dem Rechner und geht später hinaus. Eilt es: „Als Datei speichern …“ auf einen USB-Stick und per Handy schicken |

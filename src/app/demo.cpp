@@ -800,6 +800,25 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
                && findeStarter(f.veranstaltung(), 12)->globaleNummer == 22,
            QStringLiteral("Startnummern-Modus: je Turnier und zurück zu einheitlich übernimmt die Nummern"));
 
+    // Startnummern vergeben: möglichst dreistellig, die Zählung beginnt bei 100.
+    {
+        Veranstaltung w = demo;
+        for (Turnier &t : w.turniere) {
+            t.runden.clear();
+            for (Meldung &m : t.meldungen)
+                m.anwesenheit = Anwesenheit::Offen;
+        }
+        f.setzeVeranstaltung(w);
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        warte();
+        QCheckBox *wahl = f.veranstaltungSeite()->dreistelligWahl();
+        const bool aus = !wahl->isHidden() && !wahl->isChecked();
+        wahl->setChecked(true);
+        StartnummernvergabeDialog d(f.veranstaltung(), QString());
+        pruefe(aus && f.veranstaltung().startnummernDreistellig && d.vorschau()->text().contains(QStringLiteral("(Nr. 100–")),
+               QStringLiteral("Startnummern vergeben: möglichst dreistellig, Vorschau beginnt bei 100"));
+    }
+
     // Startnummern vergeben: dreistellige zuerst für das WDSF-Turnier, Rest ab 1000.
     {
         Veranstaltung w = demo;

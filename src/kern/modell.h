@@ -951,6 +951,9 @@ struct Veranstaltung {
     // die ein WDSF-Turnier tanzen; alle übrigen ab `startnummernUebrigeAb`.
     bool startnummernWdsfZuerst = false;
     int startnummernUebrigeAb = 1000;
+    // Zählung bei 100 statt bei 1 (WDSF: 10) beginnen, solange der Nummernkreis in 100 bis 999
+    // passt (additiv 2026-12-29).
+    bool startnummernDreistellig = false;
     // Aufstiegspunkte und Platzierungen berechnen und anzeigen. Vorgabe aus:
     // ab 2027 rechnet der Verband sie nach dem Upload (Nutzer, 2026-12-19).
     bool aufstiegBerechnen = false;

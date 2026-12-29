@@ -1783,6 +1783,8 @@ QJsonObject nachJson(const Veranstaltung &v)
         o["startnummernWdsfZuerst"] = true;
     if (v.startnummernUebrigeAb != 1000)
         o["startnummernUebrigeAb"] = v.startnummernUebrigeAb;
+    if (v.startnummernDreistellig) // additiv 2026-12-29
+        o["startnummernDreistellig"] = true;
     layoutsInsJson(v, o); // Designer-Layouts (additiv 2026-12-20, daten/layoutdatei.h)
     if (!v.videovorlagen.empty() || !v.videovorlage.empty()) { // Videovorlagen (additiv 2026-12-24)
         QJsonArray vorlagen;
@@ -1870,6 +1872,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     v.startnummernModus = static_cast<StartnummernModus>(index(kModus, o["startnummernModus"].toString(), 0));
     v.startnummernWdsfZuerst = o["startnummernWdsfZuerst"].toBool(false);
     v.startnummernUebrigeAb = std::clamp(o["startnummernUebrigeAb"].toInt(1000), 1, kStartnummerMax);
+    v.startnummernDreistellig = o["startnummernDreistellig"].toBool(false);
     v.aufstiegBerechnen = o["aufstiegBerechnen"].toBool(false);
     if (const auto k = o["chairKennwort"].toObject(); !k.isEmpty())
         v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};

@@ -224,6 +224,7 @@ public:
     void fassungGewaehlt();
     // Eigene Regelwerke (ADR „Regelwerk als Daten“); öffentlich für den Selbsttest.
     QCheckBox *wdsfZuerstWahl() const { return m_wdsfZuerst; }
+    QCheckBox *dreistelligWahl() const { return m_dreistellig; }
     QLineEdit *uebrigeAbFeld() const { return m_uebrigeAb; }
     QLabel *nummernHinweis() const { return m_nummernHinweis; }
     bool spieleRegelwerkEin(const QString &pfad);
@@ -249,7 +250,7 @@ private:
     QLineEdit *m_veranstalter, *m_veranstalterLtv, *m_ausrichter, *m_ausrichterLtv;
     QDateEdit *m_von, *m_bis;
     QComboBox *m_modus;
-    QCheckBox *m_wdsfZuerst = nullptr;
+    QCheckBox *m_wdsfZuerst = nullptr, *m_dreistellig = nullptr;
     QLineEdit *m_uebrigeAb = nullptr;
     QLabel *m_uebrigeAbText = nullptr, *m_nummernHinweis = nullptr;
     void nummernEinstellungGeaendert();
