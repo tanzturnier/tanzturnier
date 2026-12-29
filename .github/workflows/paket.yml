@@ -391,6 +391,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Tests im Simulator
+        timeout-minutes: 20 # sonst 7 bis 11; hängt der Simulator, wartet jeder folgende Lauf
         run: |
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(g['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for g in v if 'iPhone' in g['name']))")
           xcodebuild test -project Digi.xcodeproj -scheme Digi -destination "id=$id" CODE_SIGNING_ALLOWED=NO
