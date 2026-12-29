@@ -103,7 +103,9 @@ def _(context):
 @then("ist die ganze Tabelle zu sehen")
 def _(context):
     b, h = context.seite.viewport_size["width"], context.seite.viewport_size["height"]
-    r = context.seite.locator("table").bounding_box()
+    # In einem Zug messen: Sobald die Verbindung steht, baut die Seite die Tabelle neu auf.
+    r = context.seite.evaluate("() => { const r = document.querySelector('table').getBoundingClientRect();"
+                               " return {x: r.x, y: r.y, width: r.width, height: r.height}; }")
     assert r["x"] >= 0 and r["x"] + r["width"] <= b and r["y"] + r["height"] <= h, (r, b, h)
 
 
