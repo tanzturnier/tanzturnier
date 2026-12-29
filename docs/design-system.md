@@ -197,6 +197,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 
 - Nach jeder Änderung des Inhalts ist alles lesbar, ohne dass jemand am Fenster zieht. Dialoge (`QDialog`) wachsen dafür von selbst (`src/app/fenstergroesse.h`), bis zur Höhe des Bildschirms. Lange Dialoge und andere Fenster brauchen `rollbar()` (`src/app/systemfarben.h`). Prüfen lassen: `pruefer-fensterlayout`.
 - Jedes Fenster passt auf 1280 x 720 Punkte (1920 x 1080 bei 150 %). Lange Knopfreihen brechen um (`Umbruchzeile`), gestapelte Seiten liegen in einem `Seitenstapel` (`src/app/umbruchzeile.h`), damit eine verdeckte Seite das Fenster nicht verbreitert.
+- Fenster, in denen länger gearbeitet wird, verdecken das Hauptfenster nicht dauerhaft: vor dem ersten `show()` `machFrei` aufrufen (`src/app/freiesfenster.h`) und mit `holeNachVorn` zeigen. Rückfragen und kurze Dialoge bleiben an ihrem Fenster.
 
 ### Hinweise und TSO-Begründungen
 

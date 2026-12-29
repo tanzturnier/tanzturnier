@@ -1,0 +1,141 @@
+// Freie Fenster (freiesfenster.h): ohne Besitzer im Fenstersystem, aber weiter Kind des Hauptfensters.
+// Ob Windows sie dann wirklich hinter das Hauptfenster lässt, zeigt nur ein Windows-Rechner; hier
+// steht, was Qt ihm beim Anzeigen als Besitzer nennt.
+#include "freiesfenster.h"
+
+#include <QDialog>
+#include <QSignalSpy>
+#include <QWindow>
+#include <QtTest>
+
+class TstFreiesFenster : public QObject {
+    Q_OBJECT
+
+    static void zeige(QWidget &w)
+    {
+        tz::holeNachVorn(&w);
+        QVERIFY(QTest::qWaitForWindowActive(&w));
+    }
+
+private slots:
+    void initTestCase()
+    {
+#ifdef Q_OS_MACOS
+        QSKIP("macOS ordnet die Fenster selbst frei an");
+#endif
+    }
+
+    void ohneBesitzer()
+    {
+        QWidget haupt;
+        zeige(haupt);
+        QDialog gewoehnlich(&haupt);
+        gewoehnlich.show();
+        QCOMPARE(gewoehnlich.windowHandle()->transientParent(), haupt.windowHandle());
+
+        QWidget turnier(&haupt, Qt::Window);
+        QDialog checkin(&haupt);
+        for (QWidget *w : {&turnier, static_cast<QWidget *>(&checkin)}) {
+            tz::machFrei(w);
+            zeige(*w);
+            QVERIFY(!w->windowHandle()->transientParent());
+            QCOMPARE(w->parentWidget(), &haupt);
+            QCOMPARE(w->windowType(), Qt::Window); // Dialoge hält X11 sonst über allen Fenstern
+            // Neues Systemfenster: Qt trägt den Besitzer dabei wieder ein.
+            w->setWindowFlag(Qt::WindowStaysOnTopHint);
+            w->show();
+            QVERIFY(!w->windowHandle()->transientParent());
+        }
+        QCOMPARE(tz::freieFenster(&haupt), (QList<QWidget *>{&turnier, &checkin}));
+        turnier.hide();
+        QCOMPARE(tz::freieFenster(&haupt), QList<QWidget *>{&checkin});
+    }
+
+    void hauptfensterRaeumtAb()
+    {
+        auto *haupt = new QWidget;
+        zeige(*haupt);
+        QPointer<QWidget> turnier = new QWidget(haupt, Qt::Window);
+        tz::machFrei(turnier);
+        zeige(*turnier);
+        delete haupt;
+        QVERIFY(!turnier);
+    }
+
+    // Eine Meldung des Hauptfensters aus dem Turnierfenster heraus holt es nicht nach vorn.
+    void dialogVorDemAktivenFenster()
+    {
+        QWidget haupt;
+        zeige(haupt);
+        auto *turnier = new QWidget(&haupt, Qt::Window);
+        tz::machFrei(turnier);
+        zeige(*turnier);
+
+        QDialog meldung(&haupt);
+        meldung.setModal(true);
+        meldung.show();
+        QCOMPARE(meldung.windowHandle()->transientParent(), turnier->windowHandle());
+        QCOMPARE(meldung.parentWidget(), &haupt);
+        QVERIFY(QTest::qWaitForWindowActive(&meldung));
+        QDialog rueckfrage(&haupt); // aus der Meldung heraus
+        rueckfrage.setModal(true);
+        rueckfrage.show();
+        QCOMPARE(rueckfrage.windowHandle()->transientParent(), meldung.windowHandle());
+        rueckfrage.close();
+
+        delete turnier; // z. B. vom Hauptrechner gelöscht: Die Meldung bleibt stehen
+        QVERIFY(meldung.isVisible());
+        QVERIFY(!meldung.windowHandle()->transientParent());
+        meldung.close();
+
+        zeige(haupt);
+        QDialog eigene(&haupt);
+        eigene.show();
+        QCOMPARE(eigene.windowHandle()->transientParent(), haupt.windowHandle());
+    }
+
+    void dialogBleibtAnSeinemFenster()
+    {
+        QWidget haupt;
+        zeige(haupt);
+        QWidget turnier(&haupt, Qt::Window);
+        tz::machFrei(&turnier);
+        zeige(turnier);
+        QDialog d(&turnier);
+        d.show();
+        QCOMPARE(d.windowHandle()->transientParent(), turnier.windowHandle());
+    }
+
+    void programmEndetMitDemHauptfenster()
+    {
+        QSignalSpy ende(qApp, &QGuiApplication::lastWindowClosed);
+        QWidget haupt;
+        QWidget turnier(&haupt, Qt::Window);
+        tz::machFrei(&turnier);
+        QTimer::singleShot(0, &haupt, [&] {
+            haupt.show();
+            turnier.show();
+            turnier.close();
+            QCOMPARE(ende.size(), 0); // das Hauptfenster ist noch offen
+            turnier.show();
+            haupt.close();
+        });
+        QTimer::singleShot(5000, qApp, [] { QCoreApplication::exit(1); });
+        QCOMPARE(QCoreApplication::exec(), 0);
+        QCOMPARE(ende.size(), 1);
+    }
+
+    void ausDerTaskleiste()
+    {
+        QWidget w;
+        w.show();
+        w.showMinimized();
+        QVERIFY(w.isMinimized());
+        tz::holeNachVorn(&w);
+        QVERIFY(!w.isMinimized());
+        QVERIFY(w.isVisible());
+    }
+};
+
+QTEST_MAIN(TstFreiesFenster)
+#include "tst_freiesfenster.moc"
