@@ -538,6 +538,7 @@ void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
     }
     // Das Druckangebot ist unabhängig von der Bearbeitungssperre.
     m_drucken->setEnabled(true);
+    m_ablauf->druckeinstellungenKnopf()->setEnabled(true); // gehört zum Rechner, nicht zum Turnier
     m_digiKnopf->setEnabled(true); // öffnet nur; die Knöpfe darin sind gesperrt
     m_sperrErneut->setEnabled(!erlaubt);
     m_reiter->setEnabled(true);

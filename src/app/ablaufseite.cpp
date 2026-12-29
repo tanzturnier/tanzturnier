@@ -16,6 +16,7 @@
 #include "starterbezeichnung.h"
 
 #include "flaggen.h"
+#include "druckdialog.h"
 #include "druckoptionen.h"
 #include "runden.h"
 #include "stichrundendialog.h"
@@ -173,6 +174,7 @@ constexpr int kSchrittsperre = 500; // ms, so lange gilt ein zweiter Druck auf �
 
 // Unterlagen-Einträge: Liste (mit Runde) oder Sonderfälle.
 enum Sonder { kStartnummern = 1000, kUrkunden = 1001, kPaket = 1002, kRundenpaket = 1003 };
+constexpr int kAktuellerSchritt = -2, kTurnierGesamt = -1; // Auswahl über den Unterlagen, sonst die Runde
 
 } // namespace
 
@@ -567,6 +569,15 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_druckRaster->setVerticalSpacing(abstand::kEng);
     felder->addLayout(m_druckRaster);
     felder->addSpacing(abstand::kMittel);
+    // Rollt mit den Listen: Neben der Rollfläche schöbe er auf kleinen Bildschirmen mit großer Schrift „Weiter“ hinaus.
+    m_druckeinstellungen = knopf(tr("Druckeinstellungen …"), m_unterlagenFeld);
+    m_druckeinstellungen->setObjectName(QStringLiteral("druckeinstellungen"));
+    m_druckeinstellungen->setToolTip(tr("Drucker, Sprache und Aufteilung der Zettel für jeden Druck an diesem Rechner"));
+    connect(m_druckeinstellungen, &QPushButton::clicked, this, [this] {
+        DruckeinstellungenDialog d(this);
+        fuehreAus(d);
+    });
+    felder->addWidget(m_druckeinstellungen);
     m_ablaufplan = knopf(tr("Ablaufplan …"), m_unterlagenFeld);
     m_ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
     connect(m_ablaufplan, &QPushButton::clicked, this, [this] {
@@ -586,7 +597,17 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     felder->addWidget(m_webseiten);
     felder->addStretch(1);
     rechts->addWidget(ul);
-    rechts->addWidget(rollbar(m_unterlagenFeld), 1);
+    m_unterlagenWahl = new QComboBox(this);
+    m_unterlagenWahl->setAccessibleName(tr("Unterlagen von"));
+    m_unterlagenWahl->setToolTip(tr("Unterlagen einer anderen Runde oder des ganzen Turniers zeigen. Der Ablauf bleibt stehen.\n"
+                                    "Was es noch nicht gibt, steht mit Grund unter „Drucken …“."));
+    m_unterlagenWahl->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // lange Rundennamen verbreitern die Spalte nicht
+    m_unterlagenWahl->setMinimumContentsLength(10);
+    m_unterlagenWahl->installEventFilter(new Radsperre(this));
+    connect(m_unterlagenWahl, &QComboBox::activated, this, &AblaufSeite::fuelleUnterlagen);
+    rechts->addWidget(m_unterlagenWahl);
+    m_unterlagenRolle = rollbar(m_unterlagenFeld);
+    rechts->addWidget(m_unterlagenRolle, 1);
     mitte->addLayout(rechts, 1);
     l->addLayout(mitte, 1);
 
@@ -2616,6 +2637,43 @@ void AblaufSeite::fuelleSchritt()
     aktualisiereSonderfaelle();
 }
 
+void AblaufSeite::fuelleUnterlagenWahl(const Turnier &t)
+{
+    const std::tuple stand(t.id, t.ablauf.schritt, t.ablauf.runde);
+    const int wahl = stand == m_unterlagenStand ? m_unterlagenWahl->currentData().toInt() : kAktuellerSchritt;
+    m_unterlagenStand = stand;
+    QList<std::pair<QString, int>> neu{{tr("Aktueller Schritt"), kAktuellerSchritt}, {tr("Turnier gesamt"), kTurnierGesamt}};
+    const int spaeter = spaetereVortragsrunde(); // schon gelost, also auch schon zu drucken
+    for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
+        // Mit „Zurück“ verlassene Runden gelten gerade nicht: Ihr Feld kann sich noch ändern.
+        if (t.ablauf.zustand != Ablaufzustand::Laeuft || i <= t.ablauf.runde || i == spaeter)
+            neu.emplace_back(anzeigeRunde(t, i), i);
+    bool gleich = neu.size() == m_unterlagenWahl->count();
+    for (int i = 0; gleich && i < neu.size(); ++i)
+        gleich = m_unterlagenWahl->itemText(i) == neu.at(i).first;
+    if (!gleich) { // sonst stehen lassen: die Liste kann gerade offen sein
+        m_unterlagenWahl->clear();
+        for (const auto &[name, wert] : std::as_const(neu))
+            m_unterlagenWahl->addItem(name, wert);
+    }
+    m_unterlagenWahl->setCurrentIndex(std::max(0, m_unterlagenWahl->findData(wahl)));
+    QFont f = font();
+    f.setBold(m_unterlagenWahl->currentIndex() > 0); // fällt auf: nicht die Listen des Schritts
+    m_unterlagenWahl->setFont(f);
+    // Das Auswahlfeld nimmt seine Höhe der Rollfläche ab: Sonst wüchse die Mindesthöhe des Fensters und
+    // „Weiter“ geriete auf kleinen Bildschirmen mit großer Schrift hinaus. Erst hier steht die Schrift fest.
+    m_unterlagenRolle->setMinimumHeight(
+        std::max(1, m_unterlagenRolle->minimumSizeHint().height() - m_unterlagenWahl->sizeHint().height() - abstand::kMittel));
+}
+
+void AblaufSeite::hideEvent(QHideEvent *e)
+{
+    // Anderer Reiter: Wer zurückkommt, sieht wieder die Unterlagen des Schritts und druckt nicht die falsche Runde.
+    if (!e->spontaneous())
+        m_unterlagenStand = {-1, Ablaufschritt::Pruefung, -1};
+    Seite::hideEvent(e);
+}
+
 void AblaufSeite::fuelleUnterlagen()
 {
     Turnier *t = turnier();
@@ -2627,7 +2685,28 @@ void AblaufSeite::fuelleUnterlagen()
     const bool ajs = r && istAjsRunde(*r);
     auto add = [&neu](const QString &name, int code, int runde) { neu << Unterlage{name, code, runde}; };
     auto liste = [&](Liste l, int runde = -1) { add(kernText(listenName(l)), static_cast<int>(l), runde); };
-    switch (t->ablauf.schritt) {
+    fuelleUnterlagenWahl(*t);
+    const int wahl = m_unterlagenWahl->currentData().toInt();
+    if (wahl != kAktuellerSchritt) {
+        // Dasselbe Angebot wie „Drucken …“, aber nur, was es schon gibt.
+        Druckauswahl auswahl(*m_k.v);
+        auswahl.waehle(m_turnier, wahl);
+        for (Liste l : auswahl.angebot()) {
+            if (l == Liste::Startnummern) {
+                add(tr("Startnummern …"), kStartnummern, -1);
+            } else if (l == Liste::StichrundenZettel || l == Liste::Stichrundenwertung) {
+                for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
+                    if (nichtVerfuegbar(*m_k.v, druckauftrag(l, m_turnier, i)).isEmpty())
+                        liste(l, i);
+            } else if (!auswahl.verfuegbar(l)) {
+                continue;
+            } else if (l == Liste::Urkunden) {
+                add(tr("Urkunden …"), kUrkunden, -1);
+            } else {
+                liste(l, wahl);
+            }
+        }
+    } else switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
         liste(Liste::Startliste);
         liste(Liste::Deckblatt);
@@ -2706,9 +2785,10 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     }
     m_webseiten->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende);
-    if (neu == m_unterlagen)
+    if (neu == m_unterlagen && std::exchange(m_unterlagenGezeigt, wahl) == wahl)
         return; // Knöpfe stehen lassen (Tastaturfokus)
     m_unterlagen = neu;
+    m_unterlagenGezeigt = wahl;
     QList<QWidget *> alt = m_unterlagenFeld->findChildren<QWidget *>(QStringLiteral("unterlageText"), Qt::FindDirectChildrenOnly);
     for (QPushButton *b : unterlagenKnoepfe())
         alt << b;
@@ -2728,8 +2808,9 @@ void AblaufSeite::fuelleUnterlagen()
         b->setFixedSize(32, 32);
         // Der Mac-Stil zieht im Layout 12 px der Höhe ab: Die Knöpfe stießen aneinander, ihre Klickflächen überlappten.
         b->setAttribute(Qt::WA_LayoutUsesWidgetRect);
-        b->setAccessibleName(u.name);
-        b->setToolTip(u.name + QLatin1Char('\n') + tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
+        const QString name = m_unterlagenWahl->currentIndex() > 0 ? QStringLiteral("%1: %2").arg(m_unterlagenWahl->currentText(), u.name) : u.name;
+        b->setAccessibleName(name);
+        b->setToolTip(name + QLatin1Char('\n') + tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
         // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
         connect(b, &QPushButton::clicked, this, [this, u] { druckeUnterlage(u); }, Qt::QueuedConnection);
         if (u.code == kPaket || u.code == kRundenpaket) { // das Übliche hebt sich vom Einzelnen darunter ab
@@ -2748,6 +2829,7 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
 {
     QList<QPushButton *> l = m_unterlagenFeld->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly);
     l.removeOne(m_ablaufplan);
+    l.removeOne(m_druckeinstellungen);
     l.removeOne(m_webseiten);
     return l;
 }
@@ -7026,7 +7108,7 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u)
     } else {
         const auto liste = static_cast<Liste>(code);
         docs << erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri));
-        if (docs.front().fehler.isEmpty()) {
+        if (docs.front().fehler.isEmpty() && ausdruckZaehlt(*t)) {
             if (liste == Liste::Turnierbericht)
                 t->ablauf.berichtErstellt = true;
             if (liste == Liste::Ergebnisliste)

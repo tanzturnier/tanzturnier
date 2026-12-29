@@ -2,6 +2,7 @@
 #include "anzeigenamen.h"
 
 #include "designer.h"
+#include "druckdialog.h"
 #include "systemmeldung.h"
 #include "starterbezeichnung.h"
 #include "kern/stammdaten.h"
@@ -15,6 +16,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPrinter>
+#include <QPrinterInfo>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -34,6 +37,7 @@ std::function<bool(QDialog &)> &druckoptionenAbfangen()
 
 namespace {
 constexpr auto kSpracheSchluessel = "druck/sprache";
+constexpr int kHoechstensZettel = 5; // fünf Endrundenzettel füllen ein Blatt
 } // namespace
 
 DruckSprache druckSprache()
@@ -48,6 +52,33 @@ void setzeDruckSprache(DruckSprache s)
                          s == DruckSprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"));
 }
 
+Druckvorgaben druckvorgaben()
+{
+    const QSettings s;
+    Druckvorgaben d;
+    d.zettelJeBlatt = std::clamp(s.value(QStringLiteral("druck/zettelJeBlatt"), 1).toInt(), 1, kHoechstensZettel);
+    d.nachGruppen = s.value(QStringLiteral("druck/zettelNachGruppen")).toBool();
+    d.siegerehrungAbPlatzEins = s.value(QStringLiteral("druck/siegerehrungAbPlatzEins")).toBool();
+    d.drucker = s.value(QStringLiteral("druck/drucker")).toString();
+    return d;
+}
+
+void setzeDruckvorgaben(const Druckvorgaben &d)
+{
+    QSettings s;
+    s.setValue(QStringLiteral("druck/zettelJeBlatt"), d.zettelJeBlatt);
+    s.setValue(QStringLiteral("druck/zettelNachGruppen"), d.nachGruppen);
+    s.setValue(QStringLiteral("druck/siegerehrungAbPlatzEins"), d.siegerehrungAbPlatzEins);
+    s.setValue(QStringLiteral("druck/drucker"), d.drucker);
+}
+
+void stelleDruckerEin(QPrinter &p)
+{
+    const QString name = druckvorgaben().drucker;
+    if (!name.isEmpty() && !QPrinterInfo::printerInfo(name).isNull())
+        p.setPrinterName(name);
+}
+
 Druckauftrag druckauftrag(Liste liste, int turnier, int runde)
 {
     Druckauftrag a;
@@ -55,6 +86,10 @@ Druckauftrag druckauftrag(Liste liste, int turnier, int runde)
     a.turnierIndex = turnier;
     a.rundenIndex = runde;
     a.sprache = druckSprache();
+    const Druckvorgaben d = druckvorgaben();
+    a.zettelJeBlatt = d.zettelJeBlatt;
+    a.nachGruppen = d.nachGruppen;
+    a.siegerehrungAbPlatzEins = d.siegerehrungAbPlatzEins;
     return a;
 }
 
@@ -70,6 +105,94 @@ QComboBox *druckSpracheAuswahl(QWidget *eltern)
     QObject::connect(c, &QComboBox::activated, c,
                      [c] { setzeDruckSprache(static_cast<DruckSprache>(c->currentData().toInt())); });
     return c;
+}
+
+// Die Texte gehören zum Dialog „Listen drucken“, wo die Felder zuerst standen.
+QComboBox *zettelJeBlattAuswahl(QWidget *eltern)
+{
+    auto *c = new QComboBox(eltern);
+    for (int n = 1; n <= kHoechstensZettel; ++n)
+        c->addItem(QString::number(n), n);
+    c->setCurrentIndex(c->findData(druckvorgaben().zettelJeBlatt));
+    c->setToolTip(DruckDialog::tr("Zettel desselben Wertungsrichters untereinander auf einem Blatt (zum Abtrennen, etwa je Tanz der Endrunde). Jeder Wertungsrichter beginnt ein neues Blatt."));
+    QObject::connect(c, &QComboBox::activated, c, [c] {
+        Druckvorgaben d = druckvorgaben();
+        d.zettelJeBlatt = c->currentData().toInt();
+        setzeDruckvorgaben(d);
+    });
+    return c;
+}
+
+QComboBox *zettelReihenfolgeAuswahl(QWidget *eltern)
+{
+    auto *c = new QComboBox(eltern);
+    c->addItem(DruckDialog::tr("Zettel nach Startnummer"), false);
+    c->addItem(DruckDialog::tr("Zettel erst nach Gruppe"), true);
+    c->setCurrentIndex(c->findData(druckvorgaben().nachGruppen));
+    c->setToolTip(DruckDialog::tr("Reihenfolge der Startnummern auf den Wertungsrichterzetteln der Kreuzrunden"));
+    QObject::connect(c, &QComboBox::activated, c, [c] {
+        Druckvorgaben d = druckvorgaben();
+        d.nachGruppen = c->currentData().toBool();
+        setzeDruckvorgaben(d);
+    });
+    return c;
+}
+
+QComboBox *siegerehrungAuswahl(QWidget *eltern)
+{
+    auto *c = new QComboBox(eltern);
+    c->addItem(DruckDialog::tr("vom letzten Platz zu Platz 1"), false);
+    c->addItem(DruckDialog::tr("ab Platz 1"), true);
+    c->setCurrentIndex(c->findData(druckvorgaben().siegerehrungAbPlatzEins));
+    c->setToolTip(DruckDialog::tr("Reihenfolge der Siegerehrungsliste"));
+    QObject::connect(c, &QComboBox::activated, c, [c] {
+        Druckvorgaben d = druckvorgaben();
+        d.siegerehrungAbPlatzEins = c->currentData().toBool();
+        setzeDruckvorgaben(d);
+    });
+    return c;
+}
+
+DruckeinstellungenDialog::DruckeinstellungenDialog(QWidget *eltern)
+    : QDialog(eltern)
+{
+    setWindowTitle(tr("Druckeinstellungen"));
+    auto *layout = new QVBoxLayout(this);
+    auto *form = new QFormLayout;
+    m_drucker = new QComboBox(this);
+    m_drucker->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // Druckernamen können sehr lang sein
+    m_drucker->setMinimumContentsLength(28);
+    m_drucker->addItem(tr("Standarddrucker des Systems"), QString());
+    for (const QString &name : QPrinterInfo::availablePrinterNames())
+        m_drucker->addItem(name, name);
+    const QString gewaehlt = druckvorgaben().drucker;
+    if (m_drucker->findData(gewaehlt) < 0)
+        m_drucker->addItem(tr("Nicht gefunden: %1").arg(gewaehlt), gewaehlt);
+    m_drucker->setCurrentIndex(m_drucker->findData(gewaehlt));
+    const auto erklaere = [this] { // der Name kann länger sein als das Feld
+        m_drucker->setToolTip(m_drucker->currentText() + QLatin1Char('\n')
+                              + tr("Voreingestellt nach „Drucken …“ in der Vorschau; dort lässt er sich für einen Druck wechseln."));
+    };
+    erklaere();
+    connect(m_drucker, &QComboBox::activated, this, [this, erklaere] {
+        erklaere();
+        Druckvorgaben d = druckvorgaben();
+        d.drucker = m_drucker->currentData().toString();
+        setzeDruckvorgaben(d);
+    });
+    form->addRow(tr("Drucker:"), m_drucker);
+    form->addRow(tr("Sprache:"), druckSpracheAuswahl(this));
+    form->addRow(tr("WR-Zettel je Blatt:"), m_zettel = zettelJeBlattAuswahl(this));
+    form->addRow(tr("Reihenfolge:"), m_reihenfolge = zettelReihenfolgeAuswahl(this));
+    form->addRow(tr("Siegerehrung:"), m_siegerehrung = siegerehrungAuswahl(this));
+    layout->addLayout(form);
+    auto *hinweis = new QLabel(tr("Gilt an diesem Rechner für jeden Druck, bis Sie es ändern. Exemplare und Format wählen Sie bei jedem Druck neu."), this);
+    hinweis->setWordWrap(true);
+    layout->addWidget(hinweis);
+    auto *knoepfe = new QDialogButtonBox(this);
+    knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addWidget(knoepfe);
 }
 
 bool fuehreAus(QDialog &d)

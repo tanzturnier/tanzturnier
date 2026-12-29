@@ -20,6 +20,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <tuple>
 #include <utility>
 
 class QGridLayout;
@@ -282,6 +283,8 @@ public:
     QPushButton *laeuftKnopf() const { return m_laeuft; } // Startsignal für den Zeitplan
     QLabel *laufText() const { return m_laufText; }
     const QList<Unterlage> &unterlagen() const { return m_unterlagen; }
+    QComboBox *unterlagenWahl() const { return m_unterlagenWahl; }
+    QPushButton *druckeinstellungenKnopf() const { return m_druckeinstellungen; }
     QList<QPushButton *> unterlagenKnoepfe() const; // nur die Listen, ohne Ablaufplan und Webseiten
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
@@ -353,7 +356,9 @@ private:
     void aktualisiereStart();  // „Start der Runde melden“ (docs/zeitplan.md)
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
     void fuelleSchritt();
+    void hideEvent(QHideEvent *e) override;
     void fuelleUnterlagen();
+    void fuelleUnterlagenWahl(const Turnier &t); // nach einem Schrittwechsel wieder „Aktueller Schritt“
     void fuellePruefung();
     void fuelleCheckin();
     void fuelleRundenermittlung();
@@ -460,7 +465,13 @@ private:
     QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)
     QStackedWidget *m_stapel;
     QList<Unterlage> m_unterlagen;
+    // Welche Listen die Spalte zeigt: aktueller Schritt, Turnier gesamt oder eine Runde. Der Ablauf bleibt stehen.
+    QComboBox *m_unterlagenWahl = nullptr;
+    int m_unterlagenGezeigt = -2; // dazu gehören die Knöpfe und ihre Namen
+    QPushButton *m_druckeinstellungen = nullptr;
+    std::tuple<int, Ablaufschritt, int> m_unterlagenStand{-1, Ablaufschritt::Pruefung, -1}; // Turnier, Schritt, Runde
     QWidget *m_unterlagenFeld;
+    QWidget *m_unterlagenRolle = nullptr; // rollt m_unterlagenFeld
     // Startwarnungen: Kasten mit Reparaturaktionen; pulst dreimal, wenn etwas neu auffällt.
     void setzeZettelAbweichung(const QString &text);
     QString regelsatz(const QString &deutsch) const;
