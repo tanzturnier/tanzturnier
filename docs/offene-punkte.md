@@ -197,7 +197,7 @@ Details in `digitale-wertung.md`.
 
 - Gebaut: Kern, Regeldatenblock mit eigener AJS-Fassung, Speicherung, Dialog, Druck, HTML (nur Punkte), Tests, Selbsttest (`docs/wdsf-ajs-berechnung.md` Abschnitt 7).
 - Annahmen AJS-A1 bis AJS-A9 bestätigen lassen.
-- Bericht der Wertungsabweichungen je Wertungsrichter gebaut 2026-12-29 (`docs/wertungsabweichung.md`). Auch für Endrunden mit Plätzen. Offen: Schwellen bestätigen, Kennwort der Chairperson vor dem Öffnen.
+- Bericht der Wertungsabweichungen je Wertungsrichter gebaut 2026-12-29 (`docs/wertungsabweichung.md`). Auch für Endrunden mit Plätzen. Offen: Schwellen bestätigen.
 - AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
 
 ## AJS 24 (2026-12-29)
