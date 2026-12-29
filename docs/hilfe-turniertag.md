@@ -178,6 +178,8 @@ Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehe
 
 „Drucken …“ im Turnierfenster zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
 
+Ob digital abgegebene Wertungen später am Turnierrechner geändert wurden, zeigt „Abgleich der digitalen Wertung“. Das Blatt nennt je Runde die verglichenen Bögen und jede Änderung mit altem und neuem Wert. Drucken Sie es am Hauptrechner. Es ist vertraulich und nur für Chairperson und Turnierleitung gedacht.
+
 Als Webseiten geben Sie die Ergebnisse über „Datei → Ergebnisse als Webseiten exportieren …“ aus. Dort lässt sich auch einstellen, dass die Seiten von selbst aktuell bleiben. Das Endergebnis erscheint im Netz erst, wenn das Turnier abgeschlossen ist, und die Kreuze einer Runde erst nach dem Anlegen der nächsten.
 
 ## Hilfe holen
