@@ -7331,6 +7331,14 @@ Reason for the competition report:</translation>
         <source>Runde ersetzt</source>
         <translation>Round replaced</translation>
     </message>
+    <message>
+        <source>Bitte einen Ordner außerhalb des Veranstaltungsordners wählen, sonst erscheint die exportierte Datei als zweite Veranstaltung in der Liste.</source>
+        <translation>Please choose a folder outside the events folder, otherwise the exported file appears as a second event in the list.</translation>
+    </message>
+    <message>
+        <source> (importiert)</source>
+        <translation> (imported)</translation>
+    </message>
 </context>
 <context>
     <name>Zugang</name>
@@ -12971,10 +12979,10 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>In diesem Ordner liegen noch keine Veranstaltungen.
 
-„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im Turniertag zum Ausprobieren. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
+„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im Turniertag zum Ausprobieren, „Importieren …“ übernimmt eine zugeschickte Datei. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
         <translation>There are no events in this folder yet.
 
-“New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out. Events of other computers on the network appear here automatically.</translation>
+“New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out, “Import …” adds a file someone sent you. Events of other computers on the network appear here automatically.</translation>
     </message>
     <message>
         <source>Aus WDSF-Datenbank …</source>
@@ -13081,6 +13089,102 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>Wertungsrichter nennt die ESV noch keine.</source>
         <translation>The ESV does not list any adjudicators yet.</translation>
+    </message>
+    <message>
+        <source>Exportieren …</source>
+        <translation>Export …</translation>
+    </message>
+    <message>
+        <source>Speichert die gewählte Veranstaltung als einzelne Datei, zum Beispiel zum Verschicken per E-Mail. Auf dem anderen Rechner übernimmt „Importieren …“ sie.</source>
+        <translation>Saves the selected event as a single file, for example to send it by email. On the other computer, “Import …” adds it.</translation>
+    </message>
+    <message>
+        <source>Importieren …</source>
+        <translation>Import …</translation>
+    </message>
+    <message>
+        <source>Übernimmt eine Veranstaltung, die jemand mit „Exportieren …“ als Datei weitergegeben hat.</source>
+        <translation>Adds an event that someone passed on as a file using “Export …”.</translation>
+    </message>
+    <message>
+        <source>Veranstaltung exportieren</source>
+        <translation>Export event</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json)</source>
+        <translation>Tanzturnier (*.json)</translation>
+    </message>
+    <message>
+        <source>Datei ersetzen</source>
+        <translation>Replace file</translation>
+    </message>
+    <message>
+        <source>„%1“ gibt es schon.</source>
+        <translation>“%1” already exists.</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>Exportieren fehlgeschlagen</source>
+        <translation>Export failed</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung liegt jetzt als einzelne Datei hier:
+%1
+
+Der Empfänger übernimmt sie auf seiner Startseite mit „Importieren …“. Die Datei enthält alle Daten der Veranstaltung, auch Namen, Wertungen und Startgelder. PINs und noch nicht übernommene Eingaben der digitalen Wertung sowie die Sicherungen gehen nicht mit.</source>
+        <translation>The event is now saved as a single file here:
+%1
+
+The recipient adds it on their start page with “Import …”. The file contains all data of the event, including names, marks and entry fees. PINs and digital judging entries not yet transferred, as well as the backups, are not included.</translation>
+    </message>
+    <message>
+        <source>
+
+Das Hintergrundbild der Urkunden ist eine eigene Datei und muss getrennt verschickt werden:
+%1</source>
+        <translation>
+
+The background image of the certificates is a separate file and has to be sent separately:
+%1</translation>
+    </message>
+    <message>
+        <source>Veranstaltung exportiert</source>
+        <translation>Event exported</translation>
+    </message>
+    <message>
+        <source>Veranstaltung importieren</source>
+        <translation>Import event</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
+        <translation>Tanzturnier (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Importieren fehlgeschlagen</source>
+        <translation>Import failed</translation>
+    </message>
+    <message>
+        <source>„%1“ lässt sich nicht als Veranstaltung lesen: %2</source>
+        <translation>“%1” cannot be read as an event: %2</translation>
+    </message>
+    <message>
+        <source>Veranstaltung ist schon vorhanden</source>
+        <translation>Event already exists</translation>
+    </message>
+    <message>
+        <source>„%1“ liegt schon auf diesem Rechner, zuletzt geändert am %2.
+
+Die Datei wird als eigene Veranstaltung mit dem Zusatz „(importiert)“ daneben angelegt. Die vorhandene bleibt unverändert.</source>
+        <translation>“%1” is already on this computer, last changed on %2.
+
+The file is added next to it as a separate event marked “(imported)”. The existing one remains unchanged.</translation>
+    </message>
+    <message>
+        <source>Importieren</source>
+        <translation>Import</translation>
     </message>
 </context>
 <context>

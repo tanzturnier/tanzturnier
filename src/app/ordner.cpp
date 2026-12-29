@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QUuid>
@@ -274,6 +275,55 @@ QString dupliziere(const QString &pfad, QString *fehler)
     v.checkin.codeSchluessel = neuerCodeschluessel(); // Codes des Originals gelten hier nicht
     const QString ziel =
         freierPfad(ordnerVon(pfad), QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
+    if (!speichereNeu(v, ziel, fehler))
+        return {};
+    return ziel;
+}
+
+bool exportiere(const QString &ordner, const QString &pfad, const QString &ziel, QString *fehler, QString *fremdesBild)
+{
+    const auto scheitert = [fehler](const QString &grund) {
+        if (fehler)
+            *fehler = grund;
+        return false;
+    };
+    // canonicalPath() löst Verknüpfungen auf; fehlt der Zielordner, ist es leer und das Schreiben meldet den Fehler.
+    const QString dort = QFileInfo(ziel).absoluteDir().canonicalPath() + QLatin1Char('/');
+    const QString hier = QDir(ordner).canonicalPath() + QLatin1Char('/');
+#ifdef Q_OS_LINUX
+    constexpr auto schreibweise = Qt::CaseSensitive;
+#else
+    constexpr auto schreibweise = Qt::CaseInsensitive;
+#endif
+    if (QFileInfo::exists(ordner) && dort.startsWith(hier, schreibweise))
+        return scheitert(QObject::tr("Bitte einen Ordner außerhalb des Veranstaltungsordners wählen, sonst erscheint die "
+                                     "exportierte Datei als zweite Veranstaltung in der Liste."));
+    Veranstaltung v;
+    if (!lade(pfad, v, fehler)) // Beschädigtes nicht weitergeben
+        return false;
+    QFile quelle(pfad);
+    if (!quelle.open(QIODevice::ReadOnly))
+        return scheitert(quelle.errorString());
+    const QByteArray inhalt = quelle.readAll();
+    QSaveFile datei(ziel);
+    if (!datei.open(QIODevice::WriteOnly) || datei.write(inhalt) != inhalt.size() || !datei.commit())
+        return scheitert(datei.errorString());
+    if (fremdesBild)
+        *fremdesBild = QString::fromStdString(v.urkunden.bildPfad);
+    return true;
+}
+
+QString importiere(const QString &ordner, const QString &quelle, bool alsKopie, QString *fehler)
+{
+    Veranstaltung v;
+    if (!lade(quelle, v, fehler))
+        return {};
+    if (alsKopie)
+        v.titel = (QString::fromStdString(v.titel).trimmed() + QObject::tr(" (importiert)")).trimmed().toStdString();
+    if (alsKopie || v.kennung.empty())
+        v.kennung = neueVeranstaltungskennung().toStdString();
+    const QString titel = v.titel.empty() ? QFileInfo(quelle).completeBaseName() : QString::fromStdString(v.titel);
+    const QString ziel = freierPfad(ordner, titel, QString::fromStdString(v.datumVon));
     if (!speichereNeu(v, ziel, fehler))
         return {};
     return ziel;

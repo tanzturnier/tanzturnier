@@ -45,6 +45,7 @@
 #include <QShortcut>
 #include <QStackedWidget>
 #include <QStandardItemModel>
+#include <QStandardPaths>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -181,17 +182,23 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_netzHinweis->hide();
     layout->addWidget(m_netzHinweis);
 
-    // Zwei Zeilen: sieben Knöpfe nebeneinander passen nicht in die Spalte und würden
+    // Zwei Zeilen: neun Knöpfe nebeneinander passen nicht in die Spalte und würden
     // abgeschnitten. Oben, direkt unter der Liste, was die gewählte Veranstaltung
-    // betrifft; darunter das Anlegen und Suchen.
+    // betrifft; darunter das Anlegen, Importieren und Suchen.
     auto *auswahlZeile = new QHBoxLayout;
     auto *knoepfe = new QHBoxLayout;
     auto *neu = knopf(tr("Neue Veranstaltung …"), spalte);
     m_duplizieren = knopf(tr("Duplizieren"), spalte);
+    m_export = knopf(tr("Exportieren …"), spalte);
+    m_export->setToolTip(tr("Speichert die gewählte Veranstaltung als einzelne Datei, zum Beispiel zum Verschicken per E-Mail. "
+                            "Auf dem anderen Rechner übernimmt „Importieren …“ sie."));
     m_loeschen = knopf(tr("In den Papierkorb …"), spalte);
     m_oeffnen = knopf(tr("Öffnen"), spalte);
     m_oeffnen->setDefault(true);
     knoepfe->addWidget(neu);
+    m_import = knopf(tr("Importieren …"), spalte);
+    m_import->setToolTip(tr("Übernimmt eine Veranstaltung, die jemand mit „Exportieren …“ als Datei weitergegeben hat."));
+    knoepfe->addWidget(m_import);
     auto *wdsf = knopf(tr("Aus WDSF-Datenbank …"), spalte);
     wdsf->setToolTip(tr("Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter, gemeldete "
                         "Paare und Formationen. Braucht das API-Token der WDSF."));
@@ -214,6 +221,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     knoepfe->addStretch();
     auswahlZeile->addStretch();
     auswahlZeile->addWidget(m_duplizieren);
+    auswahlZeile->addWidget(m_export);
     auswahlZeile->addWidget(m_loeschen);
     auswahlZeile->addSpacing(12);
     auswahlZeile->addWidget(m_oeffnen);
@@ -224,6 +232,8 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     connect(neu, &QPushButton::clicked, this, &AuswahlSeite::neuDialog);
     connect(m_demo, &QPushButton::clicked, this, &AuswahlSeite::demoAnlegen);
     connect(m_duplizieren, &QPushButton::clicked, this, &AuswahlSeite::duplizierenGewaehlt);
+    connect(m_export, &QPushButton::clicked, this, &AuswahlSeite::exportierenGewaehlt);
+    connect(m_import, &QPushButton::clicked, this, &AuswahlSeite::importDialog);
     connect(m_loeschen, &QPushButton::clicked, this, &AuswahlSeite::loeschenGewaehlt);
     connect(m_oeffnen, &QPushButton::clicked, this, &AuswahlSeite::oeffnenGewaehlt);
     connect(m_tabelle, &QTableWidget::cellDoubleClicked, this, &AuswahlSeite::oeffnenGewaehlt);
@@ -386,7 +396,7 @@ void AuswahlSeite::fuelleTabelle()
     }
     m_leer->setText(tr("In diesem Ordner liegen noch keine Veranstaltungen.\n\n"
                        "„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im "
-                       "Turniertag zum Ausprobieren. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst."));
+                       "Turniertag zum Ausprobieren, „Importieren …“ übernimmt eine zugeschickte Datei. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst."));
     m_inhalt->setCurrentWidget(m_tabelle->rowCount() == 0 ? static_cast<QWidget *>(m_leer) : m_tabelle);
 }
 
@@ -462,9 +472,10 @@ void AuswahlSeite::auswahlGeaendert()
     const bool da = !gewaehlterPfad().isEmpty();
     const int z = m_tabelle->currentRow();
     const bool lesbar = da && z < m_eintraege.size() && m_eintraege[z].lesbar;
-    // Netzeinträge: nur Öffnen (= verbinden); Duplizieren/Papierkorb gesperrt.
+    // Netzeinträge: nur Öffnen (= verbinden); Duplizieren/Exportieren/Papierkorb gesperrt.
     m_oeffnen->setEnabled(lesbar || !gewaehlterNetzschluessel().isEmpty());
     m_duplizieren->setEnabled(lesbar);
+    m_export->setEnabled(lesbar);
     m_loeschen->setEnabled(da);
 }
 
@@ -482,6 +493,21 @@ QString AuswahlSeite::neueVeranstaltung(const QString &titel, const QString &dat
 QString AuswahlSeite::dupliziere(const QString &pfad, QString *fehler)
 {
     const QString neu = ordner::dupliziere(pfad, fehler);
+    if (!neu.isEmpty()) {
+        aktualisiere();
+        markiere(neu);
+    }
+    return neu;
+}
+
+bool AuswahlSeite::exportiere(const QString &pfad, const QString &ziel, QString *fehler, QString *fremdesBild)
+{
+    return ordner::exportiere(m_ordner, pfad, ziel, fehler, fremdesBild);
+}
+
+QString AuswahlSeite::importiere(const QString &quelle, bool alsKopie, QString *fehler)
+{
+    const QString neu = ordner::importiere(m_ordner, quelle, alsKopie, fehler);
     if (!neu.isEmpty()) {
         aktualisiere();
         markiere(neu);
@@ -674,6 +700,74 @@ void AuswahlSeite::duplizierenGewaehlt()
     QString fehler;
     if (dupliziere(pfad, &fehler).isEmpty())
         Systemmeldung::critical(this, tr("Duplizieren fehlgeschlagen"), kernText(fehler));
+}
+
+void AuswahlSeite::exportierenGewaehlt()
+{
+    const QString pfad = gewaehlterPfad();
+    if (pfad.isEmpty())
+        return;
+    const QDir start(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+    QString ziel = QFileDialog::getSaveFileName(this, tr("Veranstaltung exportieren"), start.filePath(QFileInfo(pfad).fileName()),
+                                                tr("Tanzturnier (*.json)"));
+    if (ziel.isEmpty())
+        return;
+    if (!ziel.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive)) {
+        ziel += QStringLiteral(".json"); // danach hat der Dateidialog nicht gefragt
+        if (QFileInfo::exists(ziel)
+            && !Systemmeldung::bestaetige(this, tr("Datei ersetzen"), tr("„%1“ gibt es schon.").arg(QFileInfo(ziel).fileName()), tr("Ersetzen")))
+            return;
+    }
+    QString fehler, bild;
+    if (!exportiere(pfad, ziel, &fehler, &bild)) {
+        Systemmeldung::critical(this, tr("Exportieren fehlgeschlagen"), kernText(fehler));
+        return;
+    }
+    QString text = tr("Die Veranstaltung liegt jetzt als einzelne Datei hier:\n%1\n\nDer Empfänger übernimmt sie auf seiner Startseite mit "
+                      "„Importieren …“. Die Datei enthält alle Daten der Veranstaltung, auch Namen, Wertungen und Startgelder. PINs und "
+                      "noch nicht übernommene Eingaben der digitalen Wertung sowie die Sicherungen gehen nicht mit.")
+                       .arg(QDir::toNativeSeparators(ziel));
+    if (!bild.isEmpty())
+        text += tr("\n\nDas Hintergrundbild der Urkunden ist eine eigene Datei und muss getrennt verschickt werden:\n%1")
+                    .arg(QDir::toNativeSeparators(bild));
+    Systemmeldung::information(this, tr("Veranstaltung exportiert"), text);
+}
+
+void AuswahlSeite::importDialog()
+{
+    const QString quelle = QFileDialog::getOpenFileName(this, tr("Veranstaltung importieren"),
+                                                        QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                                                        tr("Tanzturnier (*.json);;Alle Dateien (*)"));
+    if (quelle.isEmpty())
+        return;
+    QString fehler;
+    Veranstaltung v;
+    if (!lade(quelle, v, &fehler)) {
+        Systemmeldung::critical(this, tr("Importieren fehlgeschlagen"),
+                                tr("„%1“ lässt sich nicht als Veranstaltung lesen: %2").arg(QFileInfo(quelle).fileName(), kernText(fehler)));
+        return;
+    }
+    // Kommt eine weitergegebene Veranstaltung zurück, wird die hiesige nie überschrieben.
+    aktualisiere();
+    const QString kennung = QString::fromStdString(v.kennung);
+    const auto da = std::find_if(m_eintraege.cbegin(), m_eintraege.cend(),
+                                 [&](const Veranstaltungseintrag &e) { return !kennung.isEmpty() && e.kennung == kennung; });
+    const bool alsKopie = da != m_eintraege.cend();
+    if (alsKopie
+        && !Systemmeldung::bestaetige(this, tr("Veranstaltung ist schon vorhanden"),
+                                      tr("„%1“ liegt schon auf diesem Rechner, zuletzt geändert am %2.\n\nDie Datei wird als eigene "
+                                         "Veranstaltung mit dem Zusatz „(importiert)“ daneben angelegt. Die vorhandene bleibt unverändert.")
+                                          .arg(da->titel, QLocale().toString(da->geaendert, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")))),
+                                      tr("Importieren")))
+        return;
+    const QString pfad = importiere(quelle, alsKopie, &fehler);
+    if (pfad.isEmpty()) {
+        Systemmeldung::critical(this, tr("Importieren fehlgeschlagen"), kernText(fehler));
+        return;
+    }
+    m_tabelle->setFocus();
+    if (!alsKopie)
+        warneNachbartage(pfad);
 }
 
 void AuswahlSeite::loeschenGewaehlt()

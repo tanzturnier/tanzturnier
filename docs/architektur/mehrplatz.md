@@ -132,7 +132,7 @@ Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckke
 | Zwei Veranstaltungen mit gleichem Namen | Verschiedene Kennungen, also kein Konflikt. Die Auswahlliste zeigt beide mit Datum und Hauptrechner-Name zur Unterscheidung. Getestet (`uebersicht_mehrereVeranstaltungen`, `zweiVeranstaltungenImSelbenNetz`) |
 | Kopie derselben Veranstaltungsdatei wird auf einem zweiten Rechner als Hauptrechner geöffnet | Gleiche Kennung, also **Konflikt, gewollt**. Getestet (`gleicheKennungAufZweiHauptrechnernIstKonflikt`) |
 | Ein Rechner will zwei Veranstaltungen gleichzeitig | Abgelehnt (V13). Getestet (`nurEineVeranstaltungJeRechner`) |
-| „Speichern unter" / „Als neue Veranstaltung kopieren" | Erzeugt eine **neue** Kennung (Stufe 2, Modell und Speicher). „Sicherungskopie" und „Datei kopieren" im Dateisystem behalten die Kennung. Wer sie als Hauptrechner öffnet, erzeugt den gewollten Konflikt |
+| „Speichern unter" / „Als neue Veranstaltung kopieren" | Erzeugt eine **neue** Kennung (Stufe 2, Modell und Speicher). „Sicherungskopie" und „Datei kopieren" im Dateisystem behalten die Kennung. „Exportieren …“ und „Importieren …“ auf der Startseite ebenso; nur wenn die Kennung auf dem Rechner schon vorhanden ist, bekommt die importierte eine neue. Wer eine Kopie mit gleicher Kennung als Hauptrechner öffnet, erzeugt den gewollten Konflikt |
 | Arbeitsplatz verbindet sich per Adresse von Hand mit dem Hauptrechner einer anderen Veranstaltung | Abgelehnt („andere Veranstaltung"). Getestet |
 
 ---

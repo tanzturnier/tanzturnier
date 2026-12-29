@@ -178,6 +178,8 @@ Welches Paar eine Startnummer hat, steht in der Startliste des Turniers. Der KI-
 
 Tanzturnier speichert von selbst, sobald die Veranstaltung eine Datei hat. „Jetzt speichern“ im Menü „Datei“ (am Mac „Ablage“) ist nur nötig, wenn Sie sofort sicher sein wollen. Frühere Stände finden Sie im selben Menü unter „Sicherungen …“.
 
+Um eine Veranstaltung an jemand anderen zu schicken, wählen Sie sie auf der Startseite („Veranstaltung wählen“) aus und klicken auf „Exportieren …“. Es entsteht eine einzelne Datei, die Sie zum Beispiel per E-Mail verschicken. Der Empfänger klickt auf seiner Startseite auf „Importieren …“. Die Datei enthält alle Daten, auch Namen und Startgelder. PINs, noch nicht übernommene digitale Wertungen und Sicherungen gehen nicht mit. Liegt die Veranstaltung beim Empfänger schon, legt das Programm die importierte mit dem Zusatz „(importiert)“ daneben und ändert die vorhandene nicht.
+
 ## Mehrere Rechner
 
 Ein Rechner ist der Hauptrechner und stellt die Veranstaltung bereit, über „Netzwerk → Bereitstellung im Netz …“. Die anderen finden sie mit „Netzwerk → Veranstaltung im Netz suchen …“ und arbeiten als Arbeitsplatz.
