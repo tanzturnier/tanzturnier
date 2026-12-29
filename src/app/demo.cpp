@@ -5265,6 +5265,10 @@ void ajsTest()
                    && !ohneAjs.angebot().contains(Liste::AjsAbweichungen)
                    && ohneAjs.angebot().contains(Liste::Platzabweichungen) && !wahl.angebot().contains(Liste::Platzabweichungen),
                QStringLiteral("AJS-Druck: Wertungsabweichungen im Dialog „Listen drucken“, ohne AJS nicht angeboten"));
+        pruefe(!wahl.angebot().contains(Liste::Wertungstabelle) && !wahl.angebot().contains(Liste::WertungstabelleSkating)
+                   && wahl.verfuegbar(Liste::AjsErgebnis) && wahl.verfuegbar(Liste::AjsEinzelwertungen)
+                   && ohneAjs.angebot().contains(Liste::WertungstabelleSkating),
+               QStringLiteral("AJS-Druck: keine Skating-Tabellen bei absolut gewerteter Endrunde, dafür die AJS-Listen"));
     }
     Veranstaltung zurueck;
     QString fehler;

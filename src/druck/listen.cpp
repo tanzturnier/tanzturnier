@@ -1396,6 +1396,8 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     const Runde *r = rundeFuer(d, t, a.rundenIndex);
     if (!r)
         return d;
+    if (istAjsRunde(*r)) // keine Kreuze oder Plätze: Punkte je Tanz und Komponente
+        return ajsErgebnis(v, a);
     if (istPlatzierungsrunde(*r)) {
         const Endrunde e = pruefeEndrunde_(v, t, r);
         if (!e.fehler.isEmpty()) {
@@ -1954,15 +1956,39 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
         return rundeText(t, static_cast<int>(&x - t.runden.data()), regelnDesTurniers(v, t));
     };
     a.ueberschrift = mehrereFinals ? rundenTitel(*e.runde) : rundeText(std::string("Endrunde"));
-    a.spalten = {{tx("Platz"), 0.9, true},
-                 {tx("Nr."), 0.6, true},
-                 {tx("Paar"), 4.6},
-                 {tx("Verein"), 3.6}};
-    for (const auto &tanz : taenze)
-        a.spalten.append({tanzKuerzel(tanz), 0.62, false, true});
-    a.spalten.append({tx("Summe"), 1.05, true});
-    a.spalten.append({tx("Regel"), 0.85, false, true});
-    a.spalten.append({tx("Geschl."), 1.0, true});
+    // Absolute Wertung: Punkte statt Tanzplätze, keine Skating-Regel.
+    const bool ajs = istAjsRunde(*e.runde);
+    auto spaltenFuer = [&](const Runde &x) {
+        const bool punkte = istAjsRunde(x);
+        QList<Spalte> l{{tx("Platz"), 0.9, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 4.6}, {tx("Verein"), 3.6}};
+        for (const auto &tanz : effektiveTaenze(t, x))
+            l.append({tanzKuerzel(tanz), punkte ? 1.0 : 0.62, false, true});
+        l.append({punkte ? tx("Punkte") : tx("Summe"), 1.05, true});
+        if (!punkte)
+            l.append({tx("Regel"), 0.85, false, true});
+        l.append({tx("Geschl."), 1.0, true});
+        return l;
+    };
+    a.spalten = spaltenFuer(*e.runde);
+    // Zellen je Tanz, Summe und Regel; bei absoluter Wertung die Punkte ohne Regel.
+    auto wertungsZellen = [&](Zeile &z, const Runde &runde, const Endrunde &er, std::size_t i, const QString &regel) {
+        if (istAjsRunde(runde)) {
+            const AjsAuswertung aj = werteAjsRunde(t, runde); // Paare wie die Startnummern
+            for (const AjsTanzergebnis &te : aj.paare[i].taenze)
+                z.zellen << dezimal(ajsPunkteText(te.summe));
+            z.zellen << dezimal(ajsPunkteText(aj.paare[i].gesamt));
+            return;
+        }
+        for (const auto &tanz : er.ergebnis.tanzplaetze)
+            z.zellen << zahl(tanz[i]);
+        z.zellen << zahl(er.ergebnis.plaetze[i].summe) << regel;
+    };
+    auto hinweiseZumPlatz = [&](const Runde &runde, const std::vector<Endplatz> &plaetze) {
+        if (!istAjsRunde(runde))
+            return regelHinweise(plaetze);
+        const bool geteilt = std::any_of(plaetze.begin(), plaetze.end(), [](const Endplatz &p) { return p.geteilt; });
+        return geteilt ? QStringList{tx("Geteilter Platz: gleiche Gesamtpunktzahl.")} : QStringList{};
+    };
     const auto stand = ergebnisstand(v, t);
     // Paarname mit Vermerk zum Sonderstart (F I 6.6, C 16.3.4) und zum Aufstieg
     // durch Beschluss (F I 7.2.4; nur wenn weiterhin zulässig, wie in der ESV-Datei).
@@ -2018,22 +2044,21 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
         if (stichrunde) {
             if (sr->second.von == sr->second.bis) { // entschieden; bleibt er geteilt, gilt weiter „geteilt“
                 regelZelle = txk("Regelzelle", "SR");
-                mitSr = true;
+                mitSr = !ajs;
             }
         }
         Zeile z;
         z.zellen << platzFeld << QString::number(nummer) << paarMitVermerk(nummer, s)
                  << vereinUndLtv(s);
-        for (const auto &tanz : e.ergebnis.tanzplaetze)
-            z.zellen << zahl(tanz[i]);
-        z.zellen << zahl(e.ergebnis.plaetze[i].summe) << regelZelle << geschlagenText(stand, nummer);
+        wertungsZellen(z, *e.runde, e, i, regelZelle);
+        z.zellen << geschlagenText(stand, nummer);
         a.zeilen << z;
     }
     QStringList legende;
     for (const auto &tanz : taenze)
         legende << tanzKuerzel(tanz) + QStringLiteral(" = ") + tanzName(tanz);
     a.hinweise << legende.join(QStringLiteral(", "));
-    a.hinweise << regelHinweise(plaetzeFuerHinweis);
+    a.hinweise << hinweiseZumPlatz(*e.runde, plaetzeFuerHinweis);
     for (const Stichrunde &sr : t.stichrunden) {
         if (sr.zweck != Stichrundenzweck::PlatzEins)
             continue;
@@ -2061,7 +2086,7 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
             p.platz += plaetzeVorDerEndrunde(t, weitere);
         Abschnitt b;
         b.ueberschrift = rundenTitel(weitere);
-        b.spalten = a.spalten;
+        b.spalten = spaltenFuer(weitere);
         bool weitereD = false;
         for (std::size_t i : nachPlatz(t, k)) {
             const int nummer = weitere.startnummern[i];
@@ -2071,12 +2096,11 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
             Zeile z;
             z.zellen << platzAusGesamt(gBeschluss, nummer, k.ergebnis.plaetze, i)
                      << QString::number(nummer) << paarMitVermerk(nummer, s) << vereinUndLtv(s);
-            for (const auto &tanz : k.ergebnis.tanzplaetze)
-                z.zellen << zahl(tanz[i]);
-            z.zellen << zahl(k.ergebnis.plaetze[i].summe) << regelText(k.ergebnis.plaetze[i]) << geschlagenText(stand, nummer);
+            wertungsZellen(z, weitere, k, i, regelText(k.ergebnis.plaetze[i]));
+            z.zellen << geschlagenText(stand, nummer);
             b.zeilen << z;
         }
-        b.hinweise << regelHinweise(k.ergebnis.plaetze);
+        b.hinweise << hinweiseZumPlatz(weitere, k.ergebnis.plaetze);
         if (weitereD)
             b.hinweise << disqualifikationsHinweis(regelnBeschluss);
         d.abschnitte << b;
@@ -2106,8 +2130,15 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
                                 rundeText(t, ri, regelnDesTurniers(v, t)), geschlagenText(stand, p.startnummer)}});
         }
     if (!aus.zeilen.isEmpty()) {
-        aus.hinweise << tx("Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben "
-                                       "Platzbereich.");
+        const auto auswahl = [](bool absolut) {
+            return [absolut](const Runde &x) { return istAuswahlrunde(x) && istAjsRunde(x) == absolut; };
+        };
+        if (std::any_of(t.runden.begin(), t.runden.end(), auswahl(false)))
+            aus.hinweise << tx("Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben "
+                                           "Platzbereich.");
+        if (std::any_of(t.runden.begin(), t.runden.end(), auswahl(true)))
+            aus.hinweise << tx("Absolut gewertete Runden (AJS): ausgeschiedene Paare nach Punkten; gleiche Punktzahl ergibt "
+                               "denselben Platzbereich.");
         if (ausD)
             aus.hinweise << disqualifikationsHinweis(regelnBeschluss);
         if (!ohneKreuze.isEmpty())
@@ -2151,6 +2182,10 @@ Dokument wertungstabelle(const Veranstaltung &v, int turnierIndex, DruckSprache 
     if (!d.fehler.isEmpty())
         return d;
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    if (const Runde *r = platzierungsrunde(t); r && istAjsRunde(*r)) {
+        d.fehler = QSATZ("Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.");
+        return d;
+    }
     const Endrunde e = letzteEndrunde(v, t);
     if (!e.fehler.isEmpty()) {
         d.fehler = e.fehler;

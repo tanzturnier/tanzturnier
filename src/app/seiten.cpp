@@ -377,8 +377,12 @@ QPushButton *Seite::druckKnopf(const QString &text, Liste liste)
     b->setToolTip(tr("Öffnet die Druckvorschau; von dort drucken oder als PDF speichern."));
     b->setProperty("druckListe", static_cast<int>(liste));
     connect(b, &QPushButton::clicked, this, [this, liste] {
-        if (m_k.drucken && m_turnier >= 0)
-            m_k.drucken(liste, m_turnier);
+        if (!m_k.drucken || m_turnier < 0)
+            return;
+        // Absolut gewertete Endrunde: keine Skating-Tabelle, sondern Punkte je Tanz und Komponente.
+        const Turnier *t = turnier();
+        const Runde *p = t && liste == Liste::Wertungstabelle ? platzierungsrunde(*t) : nullptr;
+        m_k.drucken(p && istAjsRunde(*p) ? Liste::AjsErgebnis : liste, m_turnier);
     });
     return b;
 }

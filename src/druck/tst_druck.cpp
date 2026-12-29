@@ -3,6 +3,7 @@
 #include "daten/wdsfpruefsumme.h"
 #include "druck/druck.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/ajs.h"
 #include "kern/aufstellung.h"
 #include "kern/ablaufplan.h"
 
@@ -1628,6 +1629,68 @@ private slots:
         speicherePdf(d, ziel.filePath(QStringLiteral("alle-listen/skating-regel-10-11.pdf")));
         // Ohne Gleichstand nur die Summentabelle
         QCOMPARE(erzeuge(mitRunden(), {Liste::WertungstabelleSkating, 0}).abschnitte.size(), 1);
+    }
+
+    // Absolut gewertete Endrunde: keine Skating-Blätter, dafür Punkte (Ergebnisliste, Wertungen, Ergebnisliste AJS).
+    void absoluteEndrundeOhneSkating()
+    {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf && wdsf->regeln.ajs.vorhanden);
+        Veranstaltung w = mitRunden();
+        Turnier &t = w.turniere[0];
+        const int fi = static_cast<int>(t.runden.size()) - 1;
+        Runde &r = t.runden[static_cast<std::size_t>(fi)];
+        r.wertungen.clear();
+        for (int id = 7; t.wertungsrichterIds.size() < 8; ++id) {
+            w.wertungsrichter.push_back({id, std::string(1, static_cast<char>('A' + id)), "Richter " + std::to_string(id), {}, ""});
+            t.wertungsrichterIds.push_back(id);
+        }
+        normalisiere(t);
+        std::string fehler;
+        QVERIFY2(stelleRundeAufAjsUm(t, fi, *wdsf, &fehler), fehler.c_str());
+        r.ajs.toleranz = 100;
+        // Die letzten beiden Startnummern gleich: geteilter Platz.
+        const int n = static_cast<int>(r.startnummern.size());
+        for (int d = 0; d < static_cast<int>(t.taenze.size()); ++d)
+            for (int i = 0; i < n; ++i)
+                for (int id : t.wertungsrichterIds)
+                    setzeAjsWertung(r.ajs, d, r.startnummern[static_cast<std::size_t>(i)], id, 900 - 25 * std::min(i, n - 2),
+                                    925 - 25 * std::min(i, n - 2));
+        const AjsAuswertung e = werteAjsRunde(t, r);
+        QVERIFY2(e.auswertbar, e.fehler.empty() ? "" : e.fehler.front().c_str());
+
+        for (Liste l : {Liste::Wertungstabelle, Liste::WertungstabelleSkating}) {
+            QVERIFY(nichtVerfuegbar(w, {l, 0}).contains(QStringLiteral("Ergebnisliste AJS")));
+            QVERIFY(erzeuge(w, {l, 0}).abschnitte.isEmpty());
+        }
+        for (Liste l : {Liste::AjsErgebnis, Liste::AjsEinzelwertungen})
+            QVERIFY(nichtVerfuegbar(w, {l, 0, fi}).isEmpty());
+
+        const QString sieger = QString::fromStdString(ajsPunkteText(e.paare[e.rangfolge[0]].gesamt));
+        const QString tanz = QString::fromStdString(ajsPunkteText(e.paare[e.rangfolge[0]].taenze[0].summe));
+        const Dokument el = erzeuge(w, {Liste::Ergebnisliste, 0});
+        QVERIFY2(el.fehler.isEmpty(), qPrintable(el.fehler));
+        const Abschnitt &a = el.abschnitte[0];
+        QStringList kopf;
+        for (const Spalte &s : a.spalten)
+            kopf << s.titel;
+        QVERIFY(kopf.contains(QStringLiteral("Punkte")) && !kopf.contains(QStringLiteral("Regel")) && !kopf.contains(QStringLiteral("Summe")));
+        for (const Zeile &z : a.zeilen)
+            QCOMPARE(z.zellen.size(), a.spalten.size());
+        QCOMPARE(a.zeilen[0].zellen[4], tanz);
+        QCOMPARE(a.zeilen[0].zellen[kopf.indexOf(QStringLiteral("Punkte"))], sieger);
+        QVERIFY(a.hinweise.join(u' ').contains(QStringLiteral("gleiche Gesamtpunktzahl")));
+        QVERIFY(!a.hinweise.join(u' ').contains(QStringLiteral("Regel 11")));
+
+        const Dokument wr = erzeuge(w, {Liste::Wertungen, 0, fi});
+        QVERIFY2(wr.fehler.isEmpty(), qPrintable(wr.fehler));
+        QVERIFY(::textabzug(wr).contains(sieger));
+        QVERIFY(::textabzug(erzeuge(w, {Liste::WertungstabelleGesamt, 0})).contains(sieger));
+        QDir ziel(qEnvironmentVariable("TZ_DRUCK_BEISPIEL", dir.path()));
+        ziel.mkpath(QStringLiteral("alle-listen"));
+        speicherePdf(el, ziel.filePath(QStringLiteral("alle-listen/ajs-endrunde-ergebnisliste.pdf")));
+        speicherePdf(erzeuge(w, {Liste::AjsErgebnis, 0, fi}), ziel.filePath(QStringLiteral("alle-listen/ajs-endrunde-punkte.pdf")));
+        speicherePdf(erzeuge(w, {Liste::AjsEinzelwertungen, 0, fi}), ziel.filePath(QStringLiteral("alle-listen/ajs-endrunde-einzelwertungen.pdf")));
     }
 
     void individuelleWertungen()

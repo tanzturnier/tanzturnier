@@ -421,6 +421,9 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "Combined competition: danced together, places determined separately for each original competition."},
         {"Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben Platzbereich.",
          "Eliminated couples by marks; equal marks give the same range of places."},
+        {"Absolut gewertete Runden (AJS): ausgeschiedene Paare nach Punkten; gleiche Punktzahl ergibt denselben Platzbereich.",
+         "Rounds judged with the absolute judging system (AJS): eliminated couples by points; equal points give the same range of places."},
+        {"Geteilter Platz: gleiche Gesamtpunktzahl.", "Shared place: equal total points."},
         {"Kreuze dieser Runde liegen nicht vor (%1): angegeben ist der Platzbereich aller in der Runde ausgeschiedenen "
          "Paare.",
          "The marks of this round are not available (%1): the range of places of all couples eliminated in the round "

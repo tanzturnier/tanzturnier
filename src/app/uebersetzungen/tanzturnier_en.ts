@@ -6611,6 +6611,10 @@ Chairperson’s password:</translation>
         <translation>No marks have been entered for the competition yet.</translation>
     </message>
     <message>
+        <source>Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.</source>
+        <translation>The final is judged with the absolute judging system (AJS); use the AJS result list and the individual AJS marks instead.</translation>
+    </message>
+    <message>
         <source>Die Runden werden absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.</source>
         <translation>The rounds are judged with the absolute judging system (AJS); use the individual AJS marks instead.</translation>
     </message>
