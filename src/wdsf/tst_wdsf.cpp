@@ -14,6 +14,7 @@
 #include "wdsf/wdsfclient.h"
 #include "wdsf/wdsfimport.h"
 #include "wdsf/wdsfjson.h"
+#include "wdsf/wdsfoffizielle.h"
 #include "wdsf/wdsfupload.h"
 
 #include <QElapsedTimer>
@@ -2330,6 +2331,202 @@ private slots:
         // Die Kopie eines Turniers darf nicht auf dieselben Teilnehmer schreiben.
         const int kopie = dupliziereTurnier(v, 0, true);
         QCOMPARE(v.turniere[static_cast<size_t>(kopie)].wdsfZuordnung.wettbewerb, 0);
+    }
+
+private:
+    // Wertungsgericht A bis C (MIN 10000001 bis 10000003), Chairperson, Protokoll, DJ (MIN 10000011 bis 10000013).
+    static Veranstaltung mitOffiziellen()
+    {
+        Veranstaltung v;
+        for (int i = 1; i <= 3; ++i) {
+            Wertungsrichter w;
+            w.id = i;
+            w.kennung = std::string(1, char('A' + i - 1));
+            w.name = "Richter " + w.kennung;
+            w.wdsfId = std::to_string(10000000 + i);
+            v.wertungsrichter.push_back(w);
+            Funktionaer f;
+            f.id = i;
+            f.name = "Funktion " + std::to_string(i);
+            f.wdsfId = std::to_string(10000010 + i);
+            v.funktionaere.push_back(f);
+        }
+        Turnier t;
+        t.id = 1;
+        t.turnierform = "WDSF Open";
+        t.wdsfNummer = "4711";
+        t.datum = "2027-03-13";
+        t.wertungsrichterIds = {1, 2, 3};
+        t.rollen.chairmanId = 1;
+        t.rollen.protokollIds = {2};
+        t.rollen.musikIds = {3};
+        v.turniere.push_back(t);
+        return v;
+    }
+
+    static WdsfOffiziellenergebnis meldeAlle(WdsfClient &client, const WdsfOffiziellenplan &plan)
+    {
+        WdsfOffiziellenmelder m(client);
+        WdsfOffiziellenergebnis e;
+        bool da = false;
+        QObject::connect(&m, &WdsfOffiziellenmelder::fertig, &m, [&](const WdsfOffiziellenergebnis &x) {
+            e = x;
+            da = true;
+        });
+        m.starte(plan);
+        [&] { QTRY_VERIFY_WITH_TIMEOUT(da, 10000); }();
+        return e;
+    }
+
+private slots:
+    void offizielleHochladen()
+    {
+        Aufbau a;
+        a.api.erfundeneOffizielle = false;
+        Veranstaltung v = mitOffiziellen();
+        Turnier &t = v.turniere[0];
+        WdsfWettbewerb w;
+        w.id = 4711;
+        w.status = QStringLiteral("Registering");
+        const QDate heute(2027, 3, 13);
+        const auto liste = [&] { return hole<QList<WdsfOffizieller>>([&](auto r) { a.client.offizielleGanz(4711, r); }).wert; };
+
+        WdsfOffiziellenplan plan = planeWdsfOffizielle(v, t, w, liste(), heute);
+        QVERIFY(plan.moeglich());
+        QCOMPARE(plan.schritte.size(), 6);
+        QVERIFY2(plan.hinweise.isEmpty() && plan.nichtGesendet.isEmpty(), qPrintable((plan.hinweise + plan.nichtGesendet).join('\n')));
+        // Schalter aus: nichts geht hinaus.
+        WdsfOffiziellenergebnis e = meldeAlle(a.client, plan);
+        QVERIFY(e.gesendet == 0 && e.offen == 6 && !e.abbruch.isEmpty() && a.api.geschrieben.isEmpty());
+
+        a.client.setzeSchreibenErlaubt(true);
+        e = meldeAlle(a.client, plan);
+        QVERIFY2(e.ganz() && e.abbruch.isEmpty(), qPrintable(e.fehler.join('\n') + e.abbruch));
+        QCOMPARE(a.api.geschrieben.size(), 6);
+        QCOMPARE(a.api.geschrieben[1].inhalt, (QJsonObject{{"competitionId", 4711}, {"min", 10000002}, {"task", "Adjudicator"}, {"letter", "B"}}));
+        QCOMPARE(a.api.geschrieben[3].inhalt, (QJsonObject{{"competitionId", 4711}, {"min", 10000011}, {"task", "Chairperson"}}));
+        QCOMPARE(a.api.geschrieben[4].inhalt["task"], QJsonValue("Scrutiny"));
+        QCOMPARE(a.api.geschrieben[5].inhalt["task"], QJsonValue("DJ"));
+        uebernimmWdsfKennungen(t, 4711, e.kennungen);
+        QCOMPARE(t.wdsfZuordnung.wettbewerb, 4711);
+        QCOMPARE(t.wdsfZuordnung.offizielle[1], (WdsfOffizielleneintrag{7001, 2, 0}));
+        QCOMPARE(t.wdsfZuordnung.offizielle[3], (WdsfOffizielleneintrag{7003, 0, 1}));
+
+        // Ein zweiter Lauf findet alle wieder und meldet niemanden doppelt.
+        plan = planeWdsfOffizielle(v, t, w, liste(), heute);
+        QVERIFY(!plan.moeglich() && plan.schritte.isEmpty());
+        QCOMPARE(plan.vorhanden.size(), 6);
+        QVERIFY(plan.kennungen == e.kennungen);
+
+        // Zurück: Das Herunterladen verteilt sie auf dieselben Rollen, auch beim zweiten Mal.
+        WdsfWettbewerbsdaten d;
+        d.wettbewerb.id = 4711;
+        d.offizielle = liste();
+        Veranstaltung z;
+        Turnier leer;
+        leer.id = 1;
+        z.turniere.push_back(leer);
+        for (int i = 0; i < 2; ++i) {
+            WdsfImportbericht b;
+            uebernimmWdsfWettbewerb(z, z.turniere[0], d, {true, false}, b);
+            const Rollen &r = z.turniere[0].rollen;
+            QCOMPARE(z.turniere[0].wertungsrichterIds.size(), size_t(3));
+            QVERIFY(r.chairmanId > 0 && r.protokollIds.size() == 1 && r.musikIds.size() == 1);
+        }
+    }
+
+    void offiziellePlan()
+    {
+        Veranstaltung v = mitOffiziellen();
+        Turnier &t = v.turniere[0];
+        WdsfWettbewerb w;
+        w.id = 4711;
+        const QDate heute(2027, 3, 13);
+        const auto bei = [](int id, const char *aufgabe, const char *kennung, int min) {
+            WdsfOffizieller o;
+            o.id = id;
+            o.aufgabe = QLatin1String(aufgabe);
+            o.kennung = QLatin1String(kennung);
+            o.min = min;
+            o.name = QStringLiteral("Dort %1").arg(id);
+            return o;
+        };
+        // A steht dort mit anderem Buchstaben, die Chairperson unter dem alten Namen der Aufgabe, C ist an jemand anderen vergeben.
+        WdsfOffiziellenplan p = planeWdsfOffizielle(v, t, w, {bei(1, "Adjudicator", "X", 10000001), bei(2, "Chairman", "", 10000011), bei(3, "Adjudicator", "C", 555)}, heute);
+        QVERIFY(p.kennungen == (std::vector<WdsfOffizielleneintrag>{{1, 1, 0}, {2, 0, 1}}));
+        QCOMPARE(p.schritte.size(), 3); // B, Protokoll, DJ
+        QCOMPARE(p.nichtGesendet.size(), 1);
+        QVERIFY(p.nichtGesendet[0].contains(QStringLiteral("Dort 3")));
+        QCOMPARE(p.hinweise.size(), 2);
+        QVERIFY(p.hinweise[0].contains(QStringLiteral("„X“")) && p.hinweise[1].contains(QStringLiteral("C Dort 3")));
+
+        // Ohne MIN wird niemand gemeldet; die Kennung vom letzten Abruf erkennt ihn trotzdem.
+        v.wertungsrichter[1].wdsfId.clear();
+        p = planeWdsfOffizielle(v, t, w, {bei(5, "Adjudicator", "B", 0)}, heute);
+        QVERIFY(p.nichtGesendet.size() == 1 && p.nichtGesendet[0].contains(QStringLiteral("MIN")));
+        t.wdsfZuordnung = {4711, {{5, 2, 0}}};
+        p = planeWdsfOffizielle(v, t, w, {bei(5, "Adjudicator", "B", 0)}, heute);
+        QVERIFY(p.nichtGesendet.isEmpty() && p.kennungen.size() == 1);
+        t.wdsfZuordnung.wettbewerb = 4712; // Kennung eines anderen Wettbewerbs zählt nicht
+        QCOMPARE(planeWdsfOffizielle(v, t, w, {bei(5, "Adjudicator", "B", 0)}, heute).nichtGesendet.size(), 1);
+
+        // Doppelter und fehlender Buchstabe
+        v = mitOffiziellen();
+        v.wertungsrichter[1].kennung = "a";
+        v.wertungsrichter[2].kennung.clear();
+        QCOMPARE(planeWdsfOffizielle(v, v.turniere[0], w, {}, heute).nichtGesendet.size(), 2);
+
+        // Ein Ersatz aus einer Runde gehört dazu.
+        v = mitOffiziellen();
+        v.turniere[0].wertungsrichterIds = {1, 2};
+        Runde r;
+        r.wertungsrichterIds = {1, 3};
+        v.turniere[0].runden.push_back(r);
+        QCOMPARE(planeWdsfOffizielle(v, v.turniere[0], w, {}, heute).schritte.size(), 6);
+
+        // Geheime Nominierung: Hinweis nur bei leerer Liste und früher als einen Tag vorher.
+        v = mitOffiziellen();
+        QVERIFY(planeWdsfOffizielle(v, v.turniere[0], w, {}, heute.addDays(-1)).hinweise.isEmpty());
+        QCOMPARE(planeWdsfOffizielle(v, v.turniere[0], w, {}, heute.addDays(-2)).hinweise.size(), 1);
+
+        // Abgeschlossen, abgesagt oder ohne Nummer: gesperrt.
+        for (const char *s : {"Closed", "Canceled", "Cancelled"}) {
+            w.status = QLatin1String(s);
+            QVERIFY(!planeWdsfOffizielle(v, v.turniere[0], w, {}, heute).moeglich());
+        }
+        w.status.clear();
+        v.turniere[0].wdsfNummer.clear();
+        QCOMPARE(planeWdsfOffizielle(v, v.turniere[0], w, {}, heute).hindernisse.size(), 1);
+
+        // Festhalten: neue zuerst, fremde Einträge bleiben, die eines anderen Wettbewerbs verfallen.
+        Turnier k;
+        k.wdsfZuordnung = {4711, {{1, 1, 0}, {9, 0, 4}}};
+        uebernimmWdsfKennungen(k, 4711, {{7, 1, 0}});
+        QVERIFY(k.wdsfZuordnung.offizielle == (std::vector<WdsfOffizielleneintrag>{{7, 1, 0}, {9, 0, 4}}));
+        k.meldungen.push_back({});
+        k.meldungen[0].wdsfTeilnehmer = 5;
+        uebernimmWdsfKennungen(k, 4712, {{8, 1, 0}});
+        QVERIFY(k.wdsfZuordnung == (WdsfZuordnung{4712, {{8, 1, 0}}}));
+        QCOMPARE(k.meldungen[0].wdsfTeilnehmer, 0);
+    }
+
+    void offizielleAbgelehnt()
+    {
+        Aufbau a;
+        const Veranstaltung v = mitOffiziellen();
+        WdsfWettbewerb w;
+        w.id = 4711;
+        WdsfOffiziellenplan plan = planeWdsfOffizielle(v, v.turniere[0], w, {}, QDate(2027, 3, 13));
+        plan.schritte[1].eintrag.aufgabe = QStringLiteral("Unfug"); // lehnt die WDSF ab, die anderen gehen durch
+        a.client.setzeSchreibenErlaubt(true);
+        WdsfOffiziellenergebnis e = meldeAlle(a.client, plan);
+        QVERIFY(e.gesendet == 5 && e.fehler.size() == 1 && e.abbruch.isEmpty() && e.kennungen.size() == 5);
+        // Ohne Schreibrecht ist nach der ersten Anfrage Schluss.
+        a.api.nurLesen = true;
+        a.api.geschrieben.clear();
+        e = meldeAlle(a.client, plan);
+        QVERIFY(e.gesendet == 0 && e.offen == 6 && !e.abbruch.isEmpty());
+        QVERIFY(a.api.geschrieben.size() <= 1);
     }
 
     void hochladenHinUndZurueck()

@@ -15856,6 +15856,26 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Check-in-Ter&amp;minal …</source>
         <translation>Check-in ter&amp;minal …</translation>
     </message>
+    <message>
+        <source>WDSF: O&amp;ffizielle herunterladen …</source>
+        <translation>WDSF: do&amp;wnload officials …</translation>
+    </message>
+    <message>
+        <source>WDSF: Off&amp;izielle hochladen …</source>
+        <translation>WDSF: u&amp;pload officials …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, dessen Offizielle zur WDSF sollen.</source>
+        <translation>Please first select on the left the competition whose officials are to go to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Kennungen nicht gespeichert</source>
+        <translation>IDs not saved</translation>
+    </message>
+    <message>
+        <source>Die Offiziellen stehen bei der WDSF. Bitte später „WDSF: Offizielle herunterladen …“ ausführen, bevor Ergebnisse hochgeladen werden.</source>
+        <translation>The officials are registered with the WDSF. Please run “WDSF: download officials …” later, before results are uploaded.</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -27827,6 +27847,160 @@ Import the WDSF data anyway?</translation>
     </message>
 </context>
 <context>
+    <name>tz::WdsfOffizielleHochladenDialog</name>
+    <message>
+        <source>Offizielle zur WDSF hochladen</source>
+        <translation>Upload officials to the WDSF</translation>
+    </message>
+    <message>
+        <source>%1: Das Programm meldet der WDSF Wertungsgericht, Chairperson, Protokoll und Musik dieses Turniers, soweit sie dort noch fehlen. Wer dort schon steht, bleibt unverändert; niemand wird entfernt.</source>
+        <translation>%1: The program registers the adjudicators, chairperson, scrutineers and music of this competition with the WDSF if they are still missing there. Entries that already exist stay unchanged; nobody is removed.</translation>
+    </message>
+    <message>
+        <source>Vorschau</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Ich habe die Vorschau geprüft; diese Personen sollen zur WDSF.</source>
+        <translation>I have checked the preview; these people are to be sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Erneut abrufen</source>
+        <translation>Fetch again</translation>
+    </message>
+    <message>
+        <source>Zur WDSF senden</source>
+        <translation>Send to WDSF</translation>
+    </message>
+    <message>
+        <source>Ziel: %1, Wettbewerb %2</source>
+        <translation>Target: %1, competition %2</translation>
+    </message>
+    <message>
+        <source>Rufe ab, wen die WDSF schon führt …</source>
+        <translation>Fetching the officials the WDSF already has …</translation>
+    </message>
+    <message>
+        <source>Bei der WDSF stehen %1 Offizielle, zu melden sind %2.</source>
+        <translation>Officials at the WDSF: %1, to be registered: %2.</translation>
+    </message>
+    <message>
+        <source>Der Stand der WDSF ließ sich nicht abrufen, deshalb ist das Senden gesperrt: %1</source>
+        <translation>The WDSF data could not be fetched, so sending is blocked: %1</translation>
+    </message>
+    <message>
+        <source>Das Hochladen ist nicht möglich:</source>
+        <translation>Uploading is not possible:</translation>
+    </message>
+    <message>
+        <source>Wird nicht gesendet:</source>
+        <translation>Will not be sent:</translation>
+    </message>
+    <message>
+        <source>Bitte beachten:</source>
+        <translation>Please note:</translation>
+    </message>
+    <message>
+        <source>Das wird gesendet:</source>
+        <translation>This will be sent:</translation>
+    </message>
+    <message>
+        <source>Steht schon bei der WDSF:</source>
+        <translation>Already at the WDSF:</translation>
+    </message>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul WDSF für den Turniertag.</source>
+        <translation>Not sent: a program licence with the WDSF module for the day of the competition is missing.</translation>
+    </message>
+    <message>
+        <source>Anhalten</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Sende …</source>
+        <translation>Sending …</translation>
+    </message>
+    <message>
+        <source>Fertig: Die WDSF hat alle %1 Offiziellen angenommen.</source>
+        <translation>Done: the WDSF accepted all %1 officials.</translation>
+    </message>
+    <message>
+        <source>Nicht vollständig: Die WDSF hat %1 von %2 Offiziellen angenommen.</source>
+        <translation>Incomplete: the WDSF accepted %1 of %2 officials.</translation>
+    </message>
+    <message>
+        <source>… und %1 weitere</source>
+        <translation>… and %1 more</translation>
+    </message>
+    <message>
+        <source>Hält nach der laufenden Anfrage an …</source>
+        <translation>Stopping after the current request …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfOffiziellenmelder</name>
+    <message>
+        <source>Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten.</source>
+        <translation>The competition has no WDSF number. It is part of the competition data.</translation>
+    </message>
+    <message>
+        <source>Der Wettbewerb ist bei der WDSF abgeschlossen oder abgesagt (%1). Er lässt sich nicht mehr ändern.</source>
+        <translation>The competition is closed or cancelled at the WDSF (%1). It can no longer be changed.</translation>
+    </message>
+    <message>
+        <source>%1: Bei der WDSF steht der Buchstabe „%2“. Er bleibt dort, wie er ist.</source>
+        <translation>%1: The WDSF has the letter “%2”. It stays as it is there.</translation>
+    </message>
+    <message>
+        <source>Die WDSF-ID (MIN) fehlt.</source>
+        <translation>The WDSF ID (MIN) is missing.</translation>
+    </message>
+    <message>
+        <source>Der Buchstabe fehlt.</source>
+        <translation>The letter is missing.</translation>
+    </message>
+    <message>
+        <source>Die WDSF nimmt höchstens zwei Zeichen als Buchstaben an.</source>
+        <translation>The WDSF accepts at most two characters as the letter.</translation>
+    </message>
+    <message>
+        <source>Der Buchstabe ist im Wettbewerb schon vergeben (%1).</source>
+        <translation>The letter is already taken in the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Dem Turnier ist noch kein Wertungsgericht zugeteilt.</source>
+        <translation>No adjudicators are assigned to the competition yet.</translation>
+    </message>
+    <message>
+        <source>Dem Turnier ist noch keine Chairperson zugeteilt.</source>
+        <translation>No chairperson is assigned to the competition yet.</translation>
+    </message>
+    <message>
+        <source>Nur bei der WDSF, nicht im Turnier: %1. Das Programm entfernt dort niemanden.</source>
+        <translation>Only at the WDSF, not in the competition: %1. The program does not remove anybody there.</translation>
+    </message>
+    <message>
+        <source>Die WDSF nennt noch keine Offiziellen. Bei geheimer Nominierung zeigt sie sie erst einen Tag vor dem Turnier; dann könnten hier Personen doppelt gemeldet werden.</source>
+        <translation>The WDSF does not list any officials yet. With secret nominations it shows them only one day before the competition; people could then be registered twice.</translation>
+    </message>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Auf Wunsch abgebrochen.</source>
+        <translation>Stopped on request.</translation>
+    </message>
+</context>
+<context>
     <name>tz::WdsfRanglisteDialog</name>
     <message>
         <source>Weltrangliste und Sternpaare</source>
@@ -28080,6 +28254,10 @@ Import the WDSF data anyway?</translation>
             <numerusform>Discard the %n round the competition already has here and replace it with those of the WDSF</numerusform>
             <numerusform>Discard the %n rounds the competition already has here and replace them with those of the WDSF</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>WDSF: Offizielle herunterladen</source>
+        <translation>WDSF: download officials</translation>
     </message>
 </context>
 <context>

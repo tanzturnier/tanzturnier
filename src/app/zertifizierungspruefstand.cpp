@@ -25,6 +25,7 @@
 #include "vorschau.h"
 #include "wdsfdialog.h"
 #include "wdsfhochladen.h"
+#include "wdsfoffiziellehochladen.h"
 #include "wdsfrangliste.h"
 #include "wdsfveranstaltung.h"
 
@@ -885,6 +886,21 @@ private:
             const WdsfUploadergebnis &e = d.ergebnis();
             return QJsonObject{{"ohneBestaetigung", ohneBestaetigung}, {"vorschau", d.vorschau()->toPlainText()}, {"gesendet", e.gesendet},
                                {"offen", e.offen}, {"meldungen", liste(e.fehler)}, {"abbruch", e.abbruch}, {"meldung", d.meldung()->text()}};
+        };
+        m_befehle["wdsfOffizielleHochladen"] = [this](const QJsonObject &o) {
+            Turnier &t = turnier(o);
+            WdsfOffizielleHochladenDialog d(m_token, v(), t.id);
+            d.setzeBasis(m_wdsf);
+            verlange(warte([&] { return d.abrufKnopf()->isEnabled() && !d.vorschau()->toPlainText().isEmpty(); }), d.meldung()->text());
+            const QString vorschau = d.vorschau()->toPlainText();
+            d.bestaetigung()->setChecked(true);
+            if (d.sendeKnopf()->isEnabled()) {
+                d.sendeKnopf()->click();
+                warte([&] { return !d.laeuft() && !d.laedt(); });
+            }
+            uebernimmWdsfKennungen(t, d.wettbewerb(), d.kennungen());
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{{"vorschau", vorschau}, {"gesendet", d.ergebnis().gesendet}, {"meldungen", liste(d.ergebnis().fehler)}, {"meldung", d.meldung()->text()}};
         };
         m_befehle["menue"] = [this](const QJsonObject &) { // was sich im Hauptfenster gerade wählen lässt
             QStringList namen;

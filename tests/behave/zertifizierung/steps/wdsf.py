@@ -641,6 +641,28 @@ def s(context, nr):
     wdsf(context).stelle(teilnehmer=[t for t in wdsfdaten.teilnehmer(context.v) if t["number"] != nr])
 
 
+@given("die WDSF führt nur den ersten Wertungsrichter")
+def s(context):
+    wdsf(context).stelle(offizielle=wdsfdaten.offizielle(context.v)[:1])
+
+
+@when("ich die Offiziellen an die WDSF melde")
+def s(context):
+    context.programm.tu("antworten", vorgabe=True)
+    context.offizielle = context.programm.tu("wdsfOffizielleHochladen", turnier=0)
+
+
+@then("führt die WDSF Wertungsgericht und Chairperson mit Buchstabe und MIN, niemanden doppelt")
+def s(context):
+    dort = wdsf(context).stand()["offizielle"]
+    v = context.v
+    soll = {("Adjudicator", int(w["wdsfId"]), w["kennung"]) for w in v["wertungsrichter"]}
+    chair = next(f for f in v["funktionaere"] if f["id"] == v["turniere"][0]["rollen"]["chairman"])
+    soll.add(("Chairperson", int(chair["wdsfId"]), ""))
+    ist = [(o["task"], int(o["min"]), o.get("letter", "")) for o in dort if o["task"] in ("Adjudicator", "Chairperson")]
+    assert len(ist) == len(set(ist)) and set(ist) == soll, (ist, soll, context.offizielle)
+
+
 @given("das Token darf bei der WDSF nur lesen")
 def s(context):
     wdsf(context).stelle(nurLesen=True)

@@ -39,6 +39,7 @@ public:
     QJsonObject wettbewerbsangaben; // überschreibt Felder jedes Wettbewerbs, z. B. „country“
     QMap<QByteArray, QJsonArray> listen; // Medienname („ranking“) → Einträge statt der erfundenen
 
+    bool erfundeneOffizielle = true; // ohne eigene in `offizielle` vier erfundene statt einer leeren Liste
     bool nurLesen = false;    // das Token darf nicht schreiben: 403, Meldung 101
 
     // Bestand für das Schreiben, nach Kennung; jeder Eintrag nennt seine „competitionId“.

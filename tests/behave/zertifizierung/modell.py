@@ -44,7 +44,8 @@ def veranstaltung(paare=8, richter=5, wdsf=False, titel=None, **turnier):
             "funktionaere": [{"id": 1, "funktion": "Turnierleiter", "name": "Theo Leitung", "club": {"nation": "GER"}},
                              {"id": 2, "funktion": "Beisitzer", "name": "Britta Beisitz", "club": {"nation": "GER"}},
                              {"id": 3, "funktion": "Protokoll", "name": "Petra Protokoll", "club": {"nation": "GER"}},
-                             {"id": 4, "funktion": "Chairman", "name": "Carl Vorsitz", "club": {"nation": "AUT"}}],
+                             {"id": 4, "funktion": "Chairman", "name": "Carl Vorsitz", "club": {"nation": "AUT"},
+                              **({"wdsfId": "10090104"} if wdsf else {})}],
             "turniere": [t]}
 
 
