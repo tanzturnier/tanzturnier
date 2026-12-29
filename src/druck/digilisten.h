@@ -60,4 +60,9 @@ struct DigiWertungsbogen {
 Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel, const QString &runde,
                             const QList<DigiWertungsbogen> &boegen, DruckSprache sprache = DruckSprache::Deutsch);
 
+// Abgleich der digitalen Wertung (Liste::DigiAbgleich): je Runde der zuletzt abgegebene Bogen gegen die gültigen
+// Wertungen, dazu Korrekturen am Gerät. Vertraulich. Sprache aus dem Rahmen von `erzeuge`. `daten` leer: dieser
+// Rechner hat keine Digi-Daten zum Turnier.
+Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergleichsdaten *daten);
+
 } // namespace tz

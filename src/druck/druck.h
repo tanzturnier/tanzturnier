@@ -17,6 +17,7 @@
 #pragma once
 
 #include "kern/ablaufplan.h"
+#include "kern/digivergleich.h"
 #include "kern/regelwerk.h"
 
 #include "kern/modell.h"
@@ -269,6 +270,7 @@ enum class Liste {
     OffizielleDesTurniers,            // Turnier: Leitung und Wertungsrichter mit Funktion, Buchstabe, Land
     WdsfPruefsummen,                  // Turnier: Vereinbarung der Prüfsummen je Wertungsrichter, dreifach (immer englisch)
     ErrechneteKombinationen,          // Veranstaltung: Kombination aus Standard und Latein errechnet (kombinationslisten.cpp, 2026-12-27)
+    DigiAbgleich,                     // Turnier: digital abgegebene gegen gültige Wertungen (nur Turnierleitung; digilisten.cpp, braucht Druckauftrag::digi)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };
@@ -299,6 +301,9 @@ struct Druckauftrag {
     bool siegerehrungAbPlatzEins = false;
     // Wertungsrichterzettel einer Kreuzrunde: erst nach Gruppe, dann nach Startnummer (WDSF-Zertifizierung 3.8).
     bool nachGruppen = false;
+    // Abgleich der digitalen Wertung: Abgaben und Verlauf aus dem Digi-Dienst des Moduls `server`, den `druck`
+    // nicht kennt. Leer: auf diesem Rechner liegt nichts vor.
+    std::shared_ptr<const DigiVergleichsdaten> digi;
 };
 
 // Runden zur Auswahl: angelegte Runden, dahinter die nach dem Rundenvorschlag

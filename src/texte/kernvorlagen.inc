@@ -1364,3 +1364,5 @@ QT_TRANSLATE_NOOP("Kern", "Es ist keine errechnete Kombination angelegt (Menü �
 QT_TRANSLATE_NOOP("Kern", "Diese Kombination gibt es nicht mehr."),
 QT_TRANSLATE_NOOP("Kern", "Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen."),
 QT_TRANSLATE_NOOP("Kern", "Die Check-in-Buchung ist nicht lesbar."),
+QT_TRANSLATE_NOOP("Kern", "%1, %2: Beim Öffnen weicht die Wertung vom abgegebenen Bogen ab – %3"),
+QT_TRANSLATE_NOOP("Kern", "%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4"),

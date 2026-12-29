@@ -32,6 +32,15 @@ werden sie in `src/druck/zeichnen.cpp`.
 - Der Verein hat eine eigene Spalte, der Platz steht vorn. Lange Namen brechen
   in der Zelle um (höchstens drei Zeilen).
 
+## Abgleich der digitalen Wertung
+
+- A4 quer, je Turnier: oben die Übersicht aller Runden mit Zahl der verglichenen, abweichenden und nicht
+  verglichenen Bögen, darunter je Runde die Abweichungen (Wertungsrichter, Tanz, Startnummer, abgegeben,
+  gewertet, Zeitpunkt, Name, Begründung) und die Korrekturen am Gerät.
+- „Keine Abweichung“ steht nur für tatsächlich verglichene Bögen. Papier und fehlende Digi-Daten haben eigene Spalten.
+- Trägt oben den Vermerk „Vertraulich“. Nicht verfügbar, wenn im Turnier nichts digital abgegeben wurde.
+- Inhalt und Datenquelle: `digitale-wertung.md`, „Abgleich der digitalen Wertung“.
+
 ## Wertungsrichterzettel
 
 - Formular mit Rahmen; das Turnierkürzel steht grau im Kopf.

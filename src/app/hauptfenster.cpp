@@ -1198,6 +1198,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     statusBar()->addPermanentWidget(m_webStatus);
 
     // Änderungen gesammelt an den Server weiterreichen.
+    m_server.digi().setzeBediener(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
     m_serverTakt = new QTimer(this);
     m_serverTakt->setSingleShot(true);
     m_serverTakt->setInterval(300);
@@ -3713,6 +3714,12 @@ void Hauptfenster::oeffneDesigner(LayoutArt art)
     m_kontext.geaendert();
 }
 
+// Wie die Vorgabe für „Name am Turnierrechner“ (digiseite.cpp).
+static QString anmeldename()
+{
+    return qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME"));
+}
+
 void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
 {
     if (m_druckDialog)
@@ -3721,6 +3728,14 @@ void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
     if (QString::fromStdString(m_veranstaltung.datumBis) >= QDate::currentDate().toString(Qt::ISODate))
         sichereCodeschluessel();
     m_druckDialog = new DruckDialog(m_veranstaltung, turnier, runde, druckOrdner(), this);
+    m_druckDialog->auswahl().setzeDigidaten([this](int t) -> std::shared_ptr<const DigiVergleichsdaten> {
+        if (t < 0 || t >= static_cast<int>(m_veranstaltung.turniere.size()))
+            return {};
+        // Eine eben getippte Änderung steht noch nicht im Protokoll (Takt des Servers).
+        m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename());
+        return std::make_shared<const DigiVergleichsdaten>(m_server.digi().vergleichsdaten(m_veranstaltung.turniere[static_cast<std::size_t>(t)].id));
+    });
+    m_druckDialog->aktualisiere();
     m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
     m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);
     m_druckDialog->show();
@@ -3757,6 +3772,7 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
         return false;
     }
     *it = t;
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, QStringLiteral("Rechner „%1“").arg(von)); // Protokoll: geändert hat es der andere
     zeigeWieder(seitenwahl());
     abgleichen(); // offene Turnierfenster nachziehen
     bearbeitet();

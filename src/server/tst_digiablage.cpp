@@ -367,6 +367,99 @@ private slots:
         QCOMPARE(l.size(), std::size_t(3));
     }
 
+    // Abgleich: Was am Turnierrechner an einem abgegebenen Bogen geändert wird, steht mit Name und Werten im Protokoll.
+    void handaenderungImProtokoll()
+    {
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath("ball.json");
+        Veranstaltung v = erfunden();
+        const auto hand = [](const DigiDienst &d) { return int(arten(d).count("handaenderung")); };
+        const auto stand = [](const DigiDienst &d, const Veranstaltung &w) {
+            auto r = vergleicheDigital(w.turniere[0], d.vergleichsdaten(7));
+            return r.at(0);
+        };
+        {
+            DigiDienst d;
+            d.setzeBediener("tina");
+            d.setzeVeranstaltung(v);
+            d.setzeAblage(pfad);
+            const QString f = d.gibFrei(7, 0);
+            const QString s = sitzungVon(d, 1, "Tablet-1");
+            const auto ab = [&](const QJsonArray &w, int rev) {
+                QCOMPARE(d.sendeAb(s, f, {{"werte", w}, {"revision", rev}}).status, 200);
+                const bool ja = trageBogenEin(v, *d.bogen(7, 0, 1)); // wie die Oberfläche
+                v.turniere[0].runden[0].eingabe = Eingabeweg::Digital;
+                d.meldeUebernahme(7, 0, 1, ja);
+                d.setzeVeranstaltung(v);
+            };
+            ab(werte({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}}), 1);
+            QCOMPARE(hand(d), 0);
+            QCOMPARE(stand(d, v).anzahl(Bogenvergleich::Gleich), 1);
+            QCOMPARE(stand(d, v).anzahl(Bogenvergleich::KeineDigiDaten) + stand(d, v).anzahl(Bogenvergleich::Offen), 2);
+
+            auto &wert = v.turniere[0].runden[0].wertungen;
+            wert[0][2][0] = 0;
+            wert[0][3][0] = 1;
+            d.setzeVeranstaltung(v);
+            d.setzeVeranstaltung(v); // unverändert: kein zweiter Eintrag
+            QCOMPARE(hand(d), 1);
+            const QJsonObject o = d.protokoll().last();
+            QCOMPARE(o["wer"].toString(), QString("tina"));
+            QCOMPARE(o["aenderungen"].toArray().size(), 2);
+            QVERIFY2(o["text"].toString().contains("Langsamer Walzer Nr. 13: "), qPrintable(o["text"].toString()));
+            QCOMPARE(stand(d, v).abweichungen(), 2);
+
+            wert[0][2][0] = 1; // eine der beiden zurück
+            d.setzeVeranstaltung(v);
+            QCOMPARE(hand(d), 2);
+            QCOMPARE(d.protokoll().last()["aenderungen"].toArray().size(), 1);
+            QCOMPARE(stand(d, v).abweichungen(), 1);
+            QCOMPARE(stand(d, v).zurueckgenommen.size(), std::size_t(1));
+        }
+        {
+            DigiDienst d; // Neustart mit unverändertem Stand: bekannt, kein neuer Eintrag
+            d.setzeVeranstaltung(v);
+            d.setzeAblage(pfad);
+            QCOMPARE(hand(d), 2);
+            QCOMPARE(stand(d, v).abweichungen(), 1);
+        }
+        v.turniere[0].runden[0].wertungen[1][5][0] = 1; // Datei außerhalb geändert
+        DigiDienst d;
+        d.setzeBediener("tina");
+        d.setzeVeranstaltung(v);
+        d.setzeAblage(pfad);
+        QCOMPARE(hand(d), 3);
+        const auto r = stand(d, v);
+        QCOMPARE(r.abweichungen(), 2);
+        for (const DigiBogenstand &b : r.boegen)
+            for (const DigiAbweichung &x : b.abweichungen)
+                if (x.zelle.tanz == 1) {
+                    QVERIFY(x.beimLaden && x.wer.empty()); // wer es war, ist nicht bekannt
+                } else {
+                    QVERIFY(!x.beimLaden);
+                    QCOMPARE(x.wer, std::string("tina"));
+                }
+        // Am Gerät korrigiert: Der neue Bogen gilt, die alten Änderungen sind überholt.
+        QVERIFY(d.entsperreBogen(7, 0, 1, "verrutscht", "Tina Leitung"));
+        nimmBogenHeraus(v, 7, 0, 1, -1, "2026-12-25T10:05:00", "verrutscht", "Tina Leitung");
+        d.setzeVeranstaltung(v);
+        QCOMPARE(hand(d), 3); // geöffnet: keine Änderung am Turnierrechner
+        QCOMPARE(stand(d, v).anzahl(Bogenvergleich::KorrekturOffen), 1);
+        const QString s = sitzungVon(d, 1, "Tablet-1");
+        QCOMPARE(d.sendeAb(s, d.freigaben().first().id, {{"werte", werte({{1, 0, 1, 1, 0, 0}, {1, 1, 1, 0, 0, 0}})}, {"revision", 5}}).status, 200);
+        QVERIFY(trageBogenEin(v, *d.bogen(7, 0, 1)));
+        d.meldeUebernahme(7, 0, 1, true);
+        d.setzeVeranstaltung(v);
+        QCOMPARE(hand(d), 3);
+        QCOMPARE(stand(d, v).anzahl(Bogenvergleich::Gleich), 1);
+        QCOMPARE(stand(d, v).korrekturen.size(), std::size_t(1));
+        QCOMPARE(stand(d, v).korrekturen[0].grund, std::string("verrutscht"));
+        QCOMPARE(stand(d, v).korrekturen[0].zellen.size(), std::size_t(2));
+        QVERIFY(d.pruefeProtokoll().ok);
+        QVERIFY(d.vergleichsdaten(7).protokollOk);
+        QVERIFY(d.vergleichsdaten(99).abgaben.empty());
+    }
+
     // Eingabe nach jedem Tanz und Digi in derselben Runde: ein übernommener Tanzzettel überlebt weder Bogen noch Rücknahme.
     void bogenUndTanzzettel()
     {

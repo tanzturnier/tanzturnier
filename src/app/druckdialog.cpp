@@ -103,6 +103,8 @@ Druckauftrag Druckauswahl::auftrag(Liste liste) const
     a.sprache = m_sprache;
     a.siegerehrungAbPlatzEins = m_siegerehrungAbPlatzEins;
     a.nachGruppen = m_nachGruppen;
+    if (liste == Liste::DigiAbgleich && m_digidaten)
+        a.digi = m_digidaten(m_turnier);
     return a;
 }
 

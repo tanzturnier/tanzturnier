@@ -6067,6 +6067,18 @@ Chairperson’s password:</translation>
         <source>Storniert: %1 (%2 erfasste Wertungen gelöscht).</source>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
+    <message>
+        <source>Abgleich der digitalen Wertung</source>
+        <translation>Check of electronic marks</translation>
+    </message>
+    <message>
+        <source>%1, %2: Beim Öffnen weicht die Wertung vom abgegebenen Bogen ab – %3</source>
+        <translation>%1, %2: on opening, the marks differ from the submitted sheet – %3</translation>
+    </message>
+    <message>
+        <source>%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4</source>
+        <translation>%1, %2: submitted marks changed on the competition computer (%3) – %4</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6551,6 +6563,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden.</source>
         <translation>Recreational competitions are not run through the ESV. There is nothing to report.</translation>
+    </message>
+    <message>
+        <source>Am Turnierrechner geändert</source>
+        <translation>Changed on the competition computer</translation>
     </message>
 </context>
 <context>

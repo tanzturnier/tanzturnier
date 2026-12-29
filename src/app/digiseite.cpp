@@ -73,6 +73,7 @@ QString artText(const QString &art)
         {"absendung", QT_TRANSLATE_NOOP("QObject", "Absendung")},
         {"entsperrt", QT_TRANSLATE_NOOP("QObject", "Entsperrt")},
         {"korrektur", QT_TRANSLATE_NOOP("QObject", "Korrektur")},
+        {"handaenderung", QT_TRANSLATE_NOOP("QObject", "Am Turnierrechner geändert")},
         {"uebernahme", QT_TRANSLATE_NOOP("QObject", "Übernahme")},
         {"nachgeholt", QT_TRANSLATE_NOOP("QObject", "Nachgeholt")},
         {"bogen_verworfen", QT_TRANSLATE_NOOP("QObject", "Bogen verworfen")},
@@ -220,7 +221,7 @@ private:
             const QString art = o["art"].toString();
             zeilen << DigiProtokollZeile{QString::number(o["nr"].toInteger()), zeit(o), artText(art),
                                          wrName(o["wertungsrichterId"].toInt()), o["text"].toString(),
-                                         art == "entsperrt" || art == "korrektur" || art == "nachgeholt"};
+                                         art == "entsperrt" || art == "korrektur" || art == "handaenderung" || art == "nachgeholt"};
         }
         const QString runde = m_runde->currentData().toString().isEmpty() ? QString() : m_runde->currentText();
         pruefeKette();

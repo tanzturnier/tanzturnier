@@ -13,6 +13,7 @@
 #include "druck/druck.h"
 
 #include <functional>
+#include <memory>
 #include <QDialog>
 #include <QList>
 #include <QSet>
@@ -59,6 +60,9 @@ public:
     void setzeNachGruppen(bool an) { m_nachGruppen = an; }
     bool siegerehrungAbPlatzEins() const { return m_siegerehrungAbPlatzEins; }
 
+    // Quelle für Liste::DigiAbgleich (Turnierindex); ohne sie gilt: keine Digi-Daten auf diesem Rechner.
+    void setzeDigidaten(std::function<std::shared_ptr<const DigiVergleichsdaten>(int)> quelle) { m_digidaten = std::move(quelle); }
+
     Druckauftrag auftrag(Liste liste) const;
     // Dokumente der gewählten Listen (ein Druckauftrag). Leer + Fehler, wenn nichts gewählt.
     QList<Dokument> dokumente(QString *fehler = nullptr) const;
@@ -73,6 +77,7 @@ private:
     DruckSprache m_sprache = DruckSprache::Deutsch;
     bool m_siegerehrungAbPlatzEins = false;
     bool m_nachGruppen = false;
+    std::function<std::shared_ptr<const DigiVergleichsdaten>(int)> m_digidaten;
 };
 
 class DruckDialog : public QDialog {
