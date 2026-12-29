@@ -354,6 +354,7 @@ private:
     void aktualisiereStart();  // „Start der Runde melden“ (docs/zeitplan.md)
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
     void fuelleSchritt();
+    void hideEvent(QHideEvent *e) override;
     void fuelleUnterlagen();
     void fuelleUnterlagenWahl(const Turnier &t); // nach einem Schrittwechsel wieder „Aktueller Schritt“
     void fuellePruefung();
@@ -464,9 +465,11 @@ private:
     QList<Unterlage> m_unterlagen;
     // Welche Listen die Spalte zeigt: aktueller Schritt, Turnier gesamt oder eine Runde. Der Ablauf bleibt stehen.
     QComboBox *m_unterlagenWahl = nullptr;
+    int m_unterlagenGezeigt = -2; // dazu gehören die Knöpfe und ihre Namen
     QPushButton *m_druckeinstellungen = nullptr;
     std::tuple<int, Ablaufschritt, int> m_unterlagenStand{-1, Ablaufschritt::Pruefung, -1}; // Turnier, Schritt, Runde
     QWidget *m_unterlagenFeld;
+    QWidget *m_unterlagenRolle = nullptr; // rollt m_unterlagenFeld
     // Startwarnungen: Kasten mit Reparaturaktionen; pulst dreimal, wenn etwas neu auffällt.
     void setzeZettelAbweichung(const QString &text);
     QString regelsatz(const QString &deutsch) const;

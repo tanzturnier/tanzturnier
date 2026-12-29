@@ -167,10 +167,15 @@ DruckeinstellungenDialog::DruckeinstellungenDialog(QWidget *eltern)
         m_drucker->addItem(name, name);
     const QString gewaehlt = druckvorgaben().drucker;
     if (m_drucker->findData(gewaehlt) < 0)
-        m_drucker->addItem(tr("%1 (nicht gefunden)").arg(gewaehlt), gewaehlt);
+        m_drucker->addItem(tr("Nicht gefunden: %1").arg(gewaehlt), gewaehlt);
     m_drucker->setCurrentIndex(m_drucker->findData(gewaehlt));
-    m_drucker->setToolTip(tr("Voreingestellt nach „Drucken …“ in der Vorschau; dort lässt er sich für einen Druck wechseln."));
-    connect(m_drucker, &QComboBox::activated, this, [this] {
+    const auto erklaere = [this] { // der Name kann länger sein als das Feld
+        m_drucker->setToolTip(m_drucker->currentText() + QLatin1Char('\n')
+                              + tr("Voreingestellt nach „Drucken …“ in der Vorschau; dort lässt er sich für einen Druck wechseln."));
+    };
+    erklaere();
+    connect(m_drucker, &QComboBox::activated, this, [this, erklaere] {
+        erklaere();
         Druckvorgaben d = druckvorgaben();
         d.drucker = m_drucker->currentData().toString();
         setzeDruckvorgaben(d);

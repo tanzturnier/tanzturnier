@@ -569,6 +569,15 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_druckRaster->setVerticalSpacing(abstand::kEng);
     felder->addLayout(m_druckRaster);
     felder->addSpacing(abstand::kMittel);
+    // Rollt mit den Listen: Neben der Rollfläche schöbe er auf kleinen Bildschirmen mit großer Schrift „Weiter“ hinaus.
+    m_druckeinstellungen = knopf(tr("Druckeinstellungen …"), m_unterlagenFeld);
+    m_druckeinstellungen->setObjectName(QStringLiteral("druckeinstellungen"));
+    m_druckeinstellungen->setToolTip(tr("Drucker, Sprache und Aufteilung der Zettel für jeden Druck an diesem Rechner"));
+    connect(m_druckeinstellungen, &QPushButton::clicked, this, [this] {
+        DruckeinstellungenDialog d(this);
+        fuehreAus(d);
+    });
+    felder->addWidget(m_druckeinstellungen);
     m_ablaufplan = knopf(tr("Ablaufplan …"), m_unterlagenFeld);
     m_ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
     connect(m_ablaufplan, &QPushButton::clicked, this, [this] {
@@ -597,15 +606,8 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_unterlagenWahl->installEventFilter(new Radsperre(this));
     connect(m_unterlagenWahl, &QComboBox::activated, this, &AblaufSeite::fuelleUnterlagen);
     rechts->addWidget(m_unterlagenWahl);
-    rechts->addWidget(rollbar(m_unterlagenFeld), 1);
-    m_druckeinstellungen = knopf(tr("Druckeinstellungen …"), this);
-    m_druckeinstellungen->setObjectName(QStringLiteral("druckeinstellungen"));
-    m_druckeinstellungen->setToolTip(tr("Drucker, Sprache und Aufteilung der Zettel für jeden Druck an diesem Rechner"));
-    connect(m_druckeinstellungen, &QPushButton::clicked, this, [this] {
-        DruckeinstellungenDialog d(this);
-        fuehreAus(d);
-    });
-    rechts->addWidget(m_druckeinstellungen);
+    m_unterlagenRolle = rollbar(m_unterlagenFeld);
+    rechts->addWidget(m_unterlagenRolle, 1);
     mitte->addLayout(rechts, 1);
     l->addLayout(mitte, 1);
 
@@ -2633,8 +2635,11 @@ void AblaufSeite::fuelleUnterlagenWahl(const Turnier &t)
     const int wahl = stand == m_unterlagenStand ? m_unterlagenWahl->currentData().toInt() : kAktuellerSchritt;
     m_unterlagenStand = stand;
     QList<std::pair<QString, int>> neu{{tr("Aktueller Schritt"), kAktuellerSchritt}, {tr("Turnier gesamt"), kTurnierGesamt}};
+    const int spaeter = spaetereVortragsrunde(); // schon gelost, also auch schon zu drucken
     for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
-        neu.emplace_back(anzeigeRunde(t, i), i);
+        // Mit „Zurück“ verlassene Runden gelten gerade nicht: Ihr Feld kann sich noch ändern.
+        if (t.ablauf.zustand != Ablaufzustand::Laeuft || i <= t.ablauf.runde || i == spaeter)
+            neu.emplace_back(anzeigeRunde(t, i), i);
     bool gleich = neu.size() == m_unterlagenWahl->count();
     for (int i = 0; gleich && i < neu.size(); ++i)
         gleich = m_unterlagenWahl->itemText(i) == neu.at(i).first;
@@ -2644,6 +2649,21 @@ void AblaufSeite::fuelleUnterlagenWahl(const Turnier &t)
             m_unterlagenWahl->addItem(name, wert);
     }
     m_unterlagenWahl->setCurrentIndex(std::max(0, m_unterlagenWahl->findData(wahl)));
+    QFont f = font();
+    f.setBold(m_unterlagenWahl->currentIndex() > 0); // fällt auf: nicht die Listen des Schritts
+    m_unterlagenWahl->setFont(f);
+    // Das Auswahlfeld nimmt seine Höhe der Rollfläche ab: Sonst wüchse die Mindesthöhe des Fensters und
+    // „Weiter“ geriete auf kleinen Bildschirmen mit großer Schrift hinaus. Erst hier steht die Schrift fest.
+    m_unterlagenRolle->setMinimumHeight(
+        std::max(1, m_unterlagenRolle->minimumSizeHint().height() - m_unterlagenWahl->sizeHint().height() - abstand::kMittel));
+}
+
+void AblaufSeite::hideEvent(QHideEvent *e)
+{
+    // Anderer Reiter: Wer zurückkommt, sieht wieder die Unterlagen des Schritts und druckt nicht die falsche Runde.
+    if (!e->spontaneous())
+        m_unterlagenStand = {-1, Ablaufschritt::Pruefung, -1};
+    Seite::hideEvent(e);
 }
 
 void AblaufSeite::fuelleUnterlagen()
@@ -2757,9 +2777,10 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     }
     m_webseiten->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende);
-    if (neu == m_unterlagen)
+    if (neu == m_unterlagen && std::exchange(m_unterlagenGezeigt, wahl) == wahl)
         return; // Knöpfe stehen lassen (Tastaturfokus)
     m_unterlagen = neu;
+    m_unterlagenGezeigt = wahl;
     QList<QWidget *> alt = m_unterlagenFeld->findChildren<QWidget *>(QStringLiteral("unterlageText"), Qt::FindDirectChildrenOnly);
     for (QPushButton *b : unterlagenKnoepfe())
         alt << b;
@@ -2779,8 +2800,9 @@ void AblaufSeite::fuelleUnterlagen()
         b->setFixedSize(32, 32);
         // Der Mac-Stil zieht im Layout 12 px der Höhe ab: Die Knöpfe stießen aneinander, ihre Klickflächen überlappten.
         b->setAttribute(Qt::WA_LayoutUsesWidgetRect);
-        b->setAccessibleName(u.name);
-        b->setToolTip(u.name + QLatin1Char('\n') + tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
+        const QString name = m_unterlagenWahl->currentIndex() > 0 ? QStringLiteral("%1: %2").arg(m_unterlagenWahl->currentText(), u.name) : u.name;
+        b->setAccessibleName(name);
+        b->setToolTip(name + QLatin1Char('\n') + tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
         // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
         connect(b, &QPushButton::clicked, this, [this, u] { druckeUnterlage(u); }, Qt::QueuedConnection);
         if (u.code == kPaket || u.code == kRundenpaket) { // das Übliche hebt sich vom Einzelnen darunter ab
@@ -2799,6 +2821,7 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
 {
     QList<QPushButton *> l = m_unterlagenFeld->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly);
     l.removeOne(m_ablaufplan);
+    l.removeOne(m_druckeinstellungen);
     l.removeOne(m_webseiten);
     return l;
 }
@@ -7021,7 +7044,7 @@ void AblaufSeite::zeigeListe(Liste liste, int ri)
         return;
     const QList<Dokument> docs{erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri))};
     if (!docs.front().fehler.isEmpty()) {
-        meldung(kernText(listenName(liste)), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(docs.front().fehler));
+        meldung(kernText(listenName(liste)), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(kernText(docs.front().fehler)));
         return;
     }
     if (liste == Liste::Turnierbericht)

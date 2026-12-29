@@ -16,6 +16,12 @@ Im Turnierfenster gehen Sie die Reiter von links nach rechts durch: „Startlist
 
 Oben steht, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
 
+## Zwischen Turnier und Hauptfenster wechseln
+
+Das Turnier bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
+
+Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog und die Ligatabelle, solange sie offen sind.
+
 ## Warum lässt sich das Turnier nicht beginnen?
 
 Im Schritt „Prüfung vor dem Start“ braucht das Turnier mindestens drei Wertungsrichter, festgelegte Tänze, zwei gemeldete Paare und einen Turnierleiter. Den Turnierleiter und den Beisitzer wählen Sie direkt in diesem Schritt aus. Wertungsrichter teilen Sie über „Wertungsrichter zuteilen …“ zu.
@@ -157,7 +163,7 @@ Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und 
 
 ## Drucken und Ergebnisse veröffentlichen
 
-Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt zeigt die Spalte wieder dessen Listen.
+Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
 
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 

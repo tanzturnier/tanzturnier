@@ -60,6 +60,7 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
   - PIN-Liste
   - Checksummen
 - Kein Autodruck und keine Autodruck-Profile (Nutzerentscheidung); auch beim Check-in immer Vorschau vor dem Druck.
+- Druckdialog: Namen und Gründe in der Spalte „Listen“ einmal unter Windows 11 ansehen, hell und dunkel; geprüft ist das nur unter Linux mit nachgestelltem Stil.
 - Druckeinstellungen (Nutzerentscheidung 2026-12-29): Drucker, Sprache, Zettel je Blatt, Reihenfolge der Zettel und der Siegerehrung merkt sich das Programm je Rechner für alle Druckwege. Exemplare und Format nicht, sie beginnen bei jedem Druck neu. Offen: den voreingestellten Drucker mit echten Druckern unter Windows und macOS prüfen.
 - Druck: Seitenzählung läuft über das ganze Dokument; bei WR-Zetteln wäre „Seite x von y“ je
   Wertungsrichter schöner.
@@ -69,6 +70,7 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - Vorlagen-Sprache für den Export.
 - Paketierung.
 - Builds unter Linux und Windows ungeprüft.
+- Fensterwechsel (2026-12-29) unter Windows ungeprüft: Hauptfenster bei offenem Turnier per Klick, Taskleiste und Alt+Tab nach vorn holen; nach einer Meldung im Turnierfenster bleibt dieses vorn.
 
 ## Nächste Schritte (in dieser Reihenfolge)
 

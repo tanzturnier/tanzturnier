@@ -6067,6 +6067,202 @@ Chairperson’s password:</translation>
         <source>Storniert: %1 (%2 erfasste Wertungen gelöscht).</source>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
+    <message>
+        <source>Es sind keine Wertungsrichter erfasst.</source>
+        <translation>No adjudicators have been entered.</translation>
+    </message>
+    <message>
+        <source>Es sind keine Wertungsrichter-Panels angelegt.</source>
+        <translation>No adjudicator panels have been created.</translation>
+    </message>
+    <message>
+        <source>Es sind keine Turnierleiter oder Offiziellen erfasst.</source>
+        <translation>No tournament directors or officials have been entered.</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung hat noch keine Turniere.</source>
+        <translation>The event has no competitions yet.</translation>
+    </message>
+    <message>
+        <source>Zu keinem Turnier ist ein Paar gemeldet.</source>
+        <translation>No couple is entered in any competition.</translation>
+    </message>
+    <message>
+        <source>Der Zeitplan ist noch leer.</source>
+        <translation>The timetable is still empty.</translation>
+    </message>
+    <message>
+        <source>Keine veranstaltungsweite Liste.</source>
+        <translation>Not an event-wide list.</translation>
+    </message>
+    <message>
+        <source>Keine Wertungsrichter in der Veranstaltung.</source>
+        <translation>No adjudicators in the event.</translation>
+    </message>
+    <message>
+        <source>Für diese Runde ist noch kein Bogen digital abgegeben.</source>
+        <translation>No sheet has been submitted digitally for this round yet.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat keine Meldungen.</source>
+        <translation>The competition has no entries.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat noch keine Runden.</source>
+        <translation>The competition has no rounds yet.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat keine ausgewertete Vor- oder Zwischenrunde.</source>
+        <translation>The competition has no scored round before the final.</translation>
+    </message>
+    <message>
+        <source>Bitte ein Turnier wählen.</source>
+        <translation>Please select a competition.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat noch keine Endrunde.</source>
+        <translation>The competition has no final yet.</translation>
+    </message>
+    <message>
+        <source>Für die Endrunde sind noch keine Wertungen erfasst.</source>
+        <translation>No marks have been entered for the final yet.</translation>
+    </message>
+    <message>
+        <source>Endrunde: Anzahl der Tänze passt nicht zum Turnier.</source>
+        <translation>Final: the number of dances does not match the competition.</translation>
+    </message>
+    <message>
+        <source>Endrunde unvollständig: </source>
+        <translation>Final incomplete: </translation>
+    </message>
+    <message>
+        <source>Wertungen fehlen.</source>
+        <translation>Marks are missing.</translation>
+    </message>
+    <message>
+        <source>Bitte eine Runde wählen.</source>
+        <translation>Please select a round.</translation>
+    </message>
+    <message>
+        <source>Die Runde ist erst geplant und noch nicht angelegt.</source>
+        <translation>The round is only planned and has not been created yet.</translation>
+    </message>
+    <message>
+        <source>Für die Runde liegt keine Auslosung vor (auf der Runden-Seite auslosen oder eine externe Auslosung übernehmen).</source>
+        <translation>There is no draw for the round (make the draw on the rounds page or import an external one).</translation>
+    </message>
+    <message>
+        <source>Die gespeicherte Auslosung passt nicht mehr zum Starterfeld der Runde (auf der Runden-Seite anpassen oder neu auslosen).</source>
+        <translation>The saved draw no longer matches the starters of the round (adjust it on the rounds page or draw again).</translation>
+    </message>
+    <message>
+        <source>Für die Runde sind keine Tänze festgelegt.</source>
+        <translation>No dances have been set for the round.</translation>
+    </message>
+    <message>
+        <source>Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.</source>
+        <translation>The round is judged with the absolute judging system (AJS); use the individual AJS marks instead.</translation>
+    </message>
+    <message>
+        <source>Für die Runde sind nur Kreuzsummen erfasst, keine Einzelkreuze.</source>
+        <translation>Only totals of marks have been entered for the round, no individual marks.</translation>
+    </message>
+    <message>
+        <source>Für die Runde sind noch keine Wertungen erfasst.</source>
+        <translation>No marks have been entered for the round yet.</translation>
+    </message>
+    <message>
+        <source>Für das Turnier ist keine Stichrunde angesetzt.</source>
+        <translation>No dance-off is scheduled for the competition.</translation>
+    </message>
+    <message>
+        <source>Der Stichrunde fehlen Wertungsrichter oder Tänze.</source>
+        <translation>The dance-off has no adjudicators or no dances.</translation>
+    </message>
+    <message>
+        <source>Im Turnier ist keine Runde mit absoluter Wertung (AJS).</source>
+        <translation>The competition has no round with absolute judging (AJS).</translation>
+    </message>
+    <message>
+        <source>Den Wertungsrichtern der Runde sind keine AJS-Gruppen zugeordnet.</source>
+        <translation>The adjudicators of the round have not been assigned to AJS groups.</translation>
+    </message>
+    <message>
+        <source>Die AJS-Runde ist noch nicht auswertbar: </source>
+        <translation>The AJS round cannot be scored yet: </translation>
+    </message>
+    <message>
+        <source>Nach der Endrunde gibt es keine weitere Runde.</source>
+        <translation>There is no further round after the final.</translation>
+    </message>
+    <message>
+        <source>Die nächste Runde ist noch nicht angelegt; erst dann steht fest, wer weiterkommt.</source>
+        <translation>The next round has not been created yet; only then is it certain who goes through.</translation>
+    </message>
+    <message>
+        <source>Im Turnier startet kein Paar.</source>
+        <translation>No couple is starting in the competition.</translation>
+    </message>
+    <message>
+        <source>Zum Turnier ist noch kein Paar gemeldet.</source>
+        <translation>No couple is entered in the competition yet.</translation>
+    </message>
+    <message>
+        <source>An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.</source>
+        <translation>There are no couples entered or adjudicators assigned on any day of the event.</translation>
+    </message>
+    <message>
+        <source>An diesem Tag sind keine Paare gemeldet und keine Wertungsrichter eingesetzt.</source>
+        <translation>There are no couples entered and no adjudicators assigned on this day.</translation>
+    </message>
+    <message>
+        <source>Die AJS-Endrunde ist noch nicht auswertbar.</source>
+        <translation>The AJS final cannot be scored yet.</translation>
+    </message>
+    <message>
+        <source>Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.</source>
+        <translation>The dance-off for place %1 has not been scored yet; the final result is not yet certain.</translation>
+    </message>
+    <message>
+        <source>Die Endrunde hat keine platzierten Paare.</source>
+        <translation>The final has no placed couples.</translation>
+    </message>
+    <message>
+        <source>Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Abschluss“.</source>
+        <translation>There are results, but no competition has been completed. The medal table counts a competition only after “Complete competition” in the “Completion” tab.</translation>
+    </message>
+    <message>
+        <source>Noch kein Turnier ist abgeschlossen; der Medaillenspiegel braucht mindestens ein feststehendes Endergebnis.</source>
+        <translation>No competition has been completed yet; the medal table needs at least one final result.</translation>
+    </message>
+    <message>
+        <source>Für keine Vor- oder Zwischenrunde sind Kreuze erfasst.</source>
+        <translation>No marks have been entered for any round before the final.</translation>
+    </message>
+    <message>
+        <source>Für das Turnier sind noch keine Wertungen erfasst.</source>
+        <translation>No marks have been entered for the competition yet.</translation>
+    </message>
+    <message>
+        <source>Die Runden werden absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.</source>
+        <translation>The rounds are judged with the absolute judging system (AJS); use the individual AJS marks instead.</translation>
+    </message>
+    <message>
+        <source>Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.</source>
+        <translation>Neither officials nor adjudicators have been assigned to the competition.</translation>
+    </message>
+    <message>
+        <source>Prüfsummen werden nur bei WDSF-Turnieren vereinbart.</source>
+        <translation>Checksums are only agreed for WDSF competitions.</translation>
+    </message>
+    <message>
+        <source>Gehört nicht zur gewählten Ebene.</source>
+        <translation>Does not belong to the selected level.</translation>
+    </message>
+    <message>
+        <source>Kommt bei diesem Turnier nicht vor.</source>
+        <translation>Does not occur in this competition.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -13309,8 +13505,8 @@ Switch off judging in the browser now?</translation>
         <translation>System default printer</translation>
     </message>
     <message>
-        <source>%1 (nicht gefunden)</source>
-        <translation>%1 (not found)</translation>
+        <source>Nicht gefunden: %1</source>
+        <translation>Not found: %1</translation>
     </message>
     <message>
         <source>Voreingestellt nach „Drucken …“ in der Vorschau; dort lässt er sich für einen Druck wechseln.</source>
@@ -15073,6 +15269,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Fenster</source>
         <translation>Window</translation>
+    </message>
+    <message>
+        <source>&amp;Fenster</source>
+        <translation>&amp;Window</translation>
+    </message>
+    <message>
+        <source>&amp;Hauptfenster</source>
+        <translation>&amp;Main window</translation>
     </message>
     <message>
         <source>Im Dock ablegen</source>
