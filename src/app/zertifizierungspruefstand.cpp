@@ -71,6 +71,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QRandomGenerator>
 #include <QSettings>
 #include <QTableWidget>
@@ -234,7 +235,7 @@ protected:
                 });
             }
         // Alle anderen Fragen: wie Eingabetaste, sonst Abbrechen. Kein Dialog darf den Prüfstand anhalten.
-        if (auto *d = qobject_cast<QDialog *>(ziel); d && e->type() == QEvent::Show && !qobject_cast<QMessageBox *>(ziel) && !d->property("gesehen").toBool()) {
+        if (auto *d = qobject_cast<QDialog *>(ziel); d && e->type() == QEvent::Show && !m_fuelltSelbst && !qobject_cast<QMessageBox *>(ziel) && !d->property("gesehen").toBool()) {
             d->setProperty("gesehen", true);
             QTimer::singleShot(0, d, [this, d] {
                 if (!d->isModal())
@@ -600,6 +601,56 @@ private:
         });
         ablauf(QStringLiteral("schnitt"), [](AblaufSeite &a, const QJsonObject &o) { a.waehleSchnitt(o["paare"].toInt()); return true; });
         ablauf(QStringLiteral("stichrunde"), [](AblaufSeite &a, const QJsonObject &) { a.stichrunde(true); return true; });
+        // „Wertungsrichter: Ausfall / Tausch …“ ausfüllen und bestätigen; ohne „ersatz“ wird ohne ihn weitergewertet.
+        m_befehle["wrAusfall"] = [this](const QJsonObject &o) {
+            AblaufSeite *a = fenster(o).ablauf();
+            const auto id = [this](const QString &kennung) {
+                for (const Wertungsrichter &w : v().wertungsrichter)
+                    if (q(w.kennung) == kennung)
+                        return w.id;
+                throw Ablehnung(QStringLiteral("kein Wertungsrichter „%1“").arg(kennung));
+            };
+            const int wer = id(o["wer"].toString()), neu = o.contains("ersatz") ? id(o["ersatz"].toString()) : 0;
+            verlange(a->wrAusfallAktion()->isEnabled(), QStringLiteral("„Ausfall / Tausch“ ist hier nicht wählbar"));
+            QJsonObject antwort;
+            QString mangel = QStringLiteral("der Dialog öffnet nicht");
+            m_fuelltSelbst = true;
+            const auto ende = qScopeGuard([this] { m_fuelltSelbst = false; });
+            QTimer::singleShot(0, a, [&] {
+                auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!d)
+                    return;
+                const auto text = [d](const char *name) {
+                    auto *l = d->findChild<QLabel *>(QLatin1String(name));
+                    return l && l->isVisibleTo(d) ? l->text() : QString();
+                };
+                auto *werWahl = d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"));
+                auto *kandidat = d->findChild<QComboBox *>(QStringLiteral("wrAusfallKandidat"));
+                werWahl->setCurrentIndex(werWahl->findData(wer));
+                antwort["ersatzVorgewaehlt"] = d->findChild<QRadioButton *>(QStringLiteral("wrAusfallErsatz"))->isChecked();
+                d->findChild<QRadioButton *>(neu ? QStringLiteral("wrAusfallErsatz") : QStringLiteral("wrAusfallWeiter"))->setChecked(true);
+                if (neu)
+                    kandidat->setCurrentIndex(kandidat->findData(neu));
+                for (QCheckBox *b : d->findChildren<QCheckBox *>())
+                    if (b->isVisibleTo(d) && b->objectName() != QLatin1String("wrAusfallStreichen"))
+                        b->setChecked(true); // Entscheidung der Chairperson
+                d->findChild<QLineEdit *>(QStringLiteral("wrAusfallEntschieden"))->setText(o["entschieden"].toString());
+                d->findChild<QLineEdit *>(QStringLiteral("wrAusfallGrund"))->setText(QStringLiteral("Prüfstand"));
+                antwort["warnung"] = text("wrAusfallWarnung");
+                antwort["zahlWarnung"] = text("wrAusfallZahlWarnung");
+                auto *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                mangel = werWahl->currentIndex() < 0 ? QStringLiteral("steht nicht zur Wahl")
+                         : ok->isEnabled()           ? QString()
+                                                     : QStringLiteral("„%1“ ist gesperrt").arg(ok->text());
+                ok->click();
+                antwort["angenommen"] = !d->isVisible();
+                if (d->isVisible())
+                    d->reject();
+            });
+            a->wrAusfallAktion()->trigger();
+            verlange(mangel.isEmpty(), mangel);
+            return antwort;
+        };
         // Leertaste auf einem Feld der Wertungstabelle, wie sie der Auswerter drückt.
         m_befehle["tippe"] = [this](const QJsonObject &o) {
             const int r = runde(o), tanz = o["tanz"].toInt();
@@ -987,6 +1038,7 @@ private:
     std::unique_ptr<Hauptfenster> m_arbeitsplatz;
     std::map<QString, Befehl> m_befehle;
     QJsonArray m_fragen;
+    bool m_fuelltSelbst = false; // ein Befehl bedient den nächsten Dialog, der Ereignisfilter lässt ihn in Ruhe
     QVariantList m_antworten;
     bool m_vorgabe = false;
     QStringList m_eingaben, m_kennwoerter;
