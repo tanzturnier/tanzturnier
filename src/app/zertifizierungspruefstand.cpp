@@ -7,6 +7,7 @@
 #include "checkin.h"
 #include "digiseite.h"
 #include "druckoptionen.h"
+#include "entscheidungsdialog.h"
 #include "esvausfaelle.h"
 #include "esvlizenzen.h"
 #include "esvveranstaltung.h"
@@ -310,7 +311,8 @@ private:
             vermerke << QJsonObject{{"art", q(x.art)}, {"text", q(x.text)}};
         return {{"ok", ok}, {"schritt", QString::fromUtf8(schrittName(t.ablauf.schritt))}, {"runde", t.ablauf.runde},
                 {"gesperrt", a->statusZeile()->toolTip()}, {"hinweise", a->hinweise()->text()}, {"warnung", a->startwarnung()->text()},
-                {"unterlagen", liste(unterlagen)}, {"eingabearten", liste(wahl)}, {"vermerke", vermerke}};
+                {"unterlagen", liste(unterlagen)}, {"eingabearten", liste(wahl)}, {"vermerke", vermerke},
+                {"stornoKnopf", a->stornoKnopf()->isVisibleTo(a)}};
     }
 
     void setzeVeranstaltung(const Veranstaltung &neu)
@@ -543,6 +545,23 @@ private:
         };
         ablauf(QStringLiteral("ablauf"), [](AblaufSeite &, const QJsonObject &) { return true; });
         ablauf(QStringLiteral("weiter"), [](AblaufSeite &a, const QJsonObject &) { return a.weiter(); });
+        ablauf(QStringLiteral("storniere"), [](AblaufSeite &a, const QJsonObject &) { return a.storniere(); });
+        // Antwort auf „Womit soll das Turnier beginnen?“: Name der Runde, leer = Regelfall. „angebot“ nennt, was zuletzt zur Wahl stand.
+        m_befehle["entscheide"] = [this](const QJsonObject &o) {
+            m_angebot.clear();
+            setzeEntscheidungsersatz([this, wahl = o["wahl"].toString()](const Ablaufentscheidung &e) -> std::optional<Entscheidungsantwort> {
+                m_angebot.clear();
+                std::optional<Entscheidungsantwort> antwort;
+                for (const auto &[id, name] : e.optionen) {
+                    m_angebot << q(name);
+                    if (!antwort && (wahl.isEmpty() || wahl == q(name)))
+                        antwort = Entscheidungsantwort{id, "Prüfstand"};
+                }
+                return antwort;
+            });
+            return QJsonObject{};
+        };
+        m_befehle["angebot"] = [this](const QJsonObject &) { return QJsonObject{{"angebot", liste(m_angebot)}}; };
         ablauf(QStringLiteral("alleAnwesend"), [](AblaufSeite &a, const QJsonObject &) { a.alleAnwesend(); return true; });
         ablauf(QStringLiteral("anwesenheit"), [](AblaufSeite &a, const QJsonObject &o) {
             const QString w = o["wert"].toString();
@@ -955,6 +974,7 @@ private:
     QVariantList m_antworten;
     bool m_vorgabe = false;
     QStringList m_eingaben, m_kennwoerter;
+    QStringList m_angebot; // zuletzt zur Wahl gestellte Runden
     QUrl m_wdsf;
     QString m_token;
 };
