@@ -579,6 +579,14 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
         fuehreAus(d);
     });
     felder->addWidget(m_druckeinstellungen);
+    // Nicht als Zeile in jedem Schritt: Er geriete sonst in „Rundenunterlagen (alles)“.
+    m_berichtKnopf = knopf(kernText(listenName(Liste::Turnierbericht)) + QStringLiteral(" …"), m_unterlagenFeld);
+    m_berichtKnopf->setObjectName(QStringLiteral("turnierberichtJederzeit"));
+    m_berichtKnopf->setToolTip(tr("Zeigt den Turnierbericht mit dem bisherigen Stand. Zum Abschluss zählt er erst nach der Endrunde."));
+    connect(m_berichtKnopf, &QPushButton::clicked, this, [this] {
+        druckeUnterlage({kernText(listenName(Liste::Turnierbericht)), static_cast<int>(Liste::Turnierbericht), -1});
+    }, Qt::QueuedConnection);
+    felder->addWidget(m_berichtKnopf);
     m_ablaufplan = knopf(tr("Ablaufplan …"), m_unterlagenFeld);
     m_ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
     connect(m_ablaufplan, &QPushButton::clicked, this, [this] {
@@ -2790,6 +2798,9 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     }
     m_webseiten->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende);
+    m_berichtKnopf->setVisible(std::none_of(neu.begin(), neu.end(), [](const Unterlage &u) { // steht er oben, genügt die Zeile
+        return u.code == static_cast<int>(Liste::Turnierbericht);
+    }));
     if (neu == m_unterlagen && std::exchange(m_unterlagenGezeigt, wahl) == wahl)
         return; // Knöpfe stehen lassen (Tastaturfokus)
     m_unterlagen = neu;
@@ -2835,6 +2846,7 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
     QList<QPushButton *> l = m_unterlagenFeld->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly);
     l.removeOne(m_ablaufplan);
     l.removeOne(m_druckeinstellungen);
+    l.removeOne(m_berichtKnopf);
     l.removeOne(m_webseiten);
     return l;
 }

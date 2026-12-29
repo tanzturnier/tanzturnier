@@ -22,6 +22,12 @@ Funktionalität: Drucken aus jedem Schritt des Ablaufs
     Dann zeigt die Vorschau „Turnierbericht“
     Und der Turnierbericht gilt nicht als erstellt
 
+  Szenario: Der Turnierbericht ist mitten im Turnier mit einem Klick da
+    Wenn ich unter den Unterlagen auf „Turnierbericht …“ klicke
+    Dann zeigt die Vorschau „Turnierbericht“
+    Und der Turnierbericht gilt nicht als erstellt
+    Und der Ablauf steht weiter bei der Wertung der Zwischenrunde
+
   Szenario: Nach „Zurück“ ist die verlassene Zwischenrunde nicht wählbar
     Wenn ich mit „Zurück“ bis in die Qualifikation der Vorrunde gehe
     Dann stehen über den Unterlagen „Aktueller Schritt, Turnier gesamt, Vorrunde“ zur Wahl

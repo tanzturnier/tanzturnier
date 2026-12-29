@@ -8861,6 +8861,10 @@ Reason for the competition report:</translation>
         <translation>Documents for the current step</translation>
     </message>
     <message>
+        <source>Zeigt den Turnierbericht mit dem bisherigen Stand. Zum Abschluss zählt er erst nach der Endrunde.</source>
+        <translation>Shows the competition report as it stands now. For completion it only counts after the final.</translation>
+    </message>
+    <message>
         <source>Ablaufplan …</source>
         <translation>Flow chart …</translation>
     </message>
