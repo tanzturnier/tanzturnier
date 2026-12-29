@@ -332,8 +332,6 @@ QStringList texte(const Dokument &d, bool mitKennung = true)
     for (const WrZettel &z : d.zettel) {
         t << z.kennzeile << z.datum << z.ort << z.klasse << z.runde << z.nummern << z.taenze << z.kuerzel << z.name
           << z.vorgabe << z.hinweis;
-        for (const QStringList &g : z.gruppen)
-            t << g;
     }
     return t;
 }
@@ -926,17 +924,33 @@ private slots:
         d = erzeuge(w, a);
         QCOMPARE(d.zettel.size(), 5 * 5); // die Gruppen wechseln je Tanz: je Tanz ein Zettel
         for (const WrZettel &z : d.zettel) {
-            std::vector<std::pair<int, int>> folge;
-            for (qsizetype i = 0; i < z.nummern.size(); ++i)
-                folge.emplace_back(z.gruppen[0][i].toInt(), z.nummern[i].toInt());
-            QCOMPARE(folge.size(), 14u);
-            QVERIFY(std::ranges::is_sorted(folge));
-            QCOMPARE(folge.front().first, 1);
-            QVERIFY(folge.back().first > 1);
+            // Die Reihenfolge nennt die Gruppen, der Zettel selbst nicht.
+            const auto tanz = static_cast<std::size_t>(&z - d.zettel.constData()) % 5;
+            std::vector<int> folge;
+            for (std::vector<int> gruppe : w.turniere[0].runden[0].auslosung.gruppen[tanz]) {
+                std::ranges::sort(gruppe);
+                folge.insert(folge.end(), gruppe.begin(), gruppe.end());
+            }
+            QCOMPARE(zahlen(z.nummern), folge);
+            QVERIFY(!std::ranges::is_sorted(folge));
+            QVERIFY(z.hinweis.isEmpty());
+            QCOMPARE(z.gruppenwechsel, QList<int>{static_cast<int>(w.turniere[0].runden[0].auslosung.gruppen[tanz][0].size())});
         }
         auto &g = w.turniere[0].runden[0].auslosung.gruppen;
         std::fill(g.begin(), g.end(), std::vector(g.front())); // überall dieselben Gruppen: ein Zettel genügt
         QCOMPARE(erzeuge(w, a).zettel.size(), 5);
+        QCOMPARE(erzeuge(w, a).zettel[0].gruppenwechsel, QList<int>{static_cast<int>(g.front()[0].size())});
+        // Drei Gruppen zu 15: Wechsel am Anfang der Blöcke
+        const Veranstaltung gross = mitRunden(45, 3);
+        const Dokument b = erzeuge(gross, a);
+        QCOMPARE(b.zettel[0].gruppenwechsel, (QList<int>{15, 30}));
+        Druckstatistik st;
+        QPdfWriter pdf(dir.filePath(QStringLiteral("wr-gruppen.pdf")));
+        pdf.setResolution(300);
+        QVERIFY(drucke(b, pdf, &st) > 0);
+        QCOMPARE(st.gekuerzteZahlen, 0);
+        a.nachGruppen = false;
+        QVERIFY(erzeuge(gross, a).zettel[0].gruppenwechsel.isEmpty());
     }
 
     void wrZettelKreuzrunde()
@@ -961,32 +975,20 @@ private slots:
         QCOMPARE(z.vorgabe, QStringLiteral("6 Kreuze"));
         QCOMPARE(z.taenze.size(), 5);
         QCOMPARE(z.nummern.size(), 14);
-        // Gruppen je Tanz bleiben erhalten: je Feld die Gruppe aus der gespeicherten Auslosung
-        const auto &los = w.turniere[0].runden[0].auslosung.gruppen;
-        QCOMPARE(z.gruppen.size(), 5);
-        for (int t = 0; t < 5; ++t) {
-            QCOMPARE(z.gruppen[t].size(), 14);
-            for (int i = 0; i < 14; ++i) {
-                const int nr = z.nummern[i].toInt();
-                const auto &g = los[static_cast<std::size_t>(t)];
-                int erwartet = 0;
-                for (std::size_t k = 0; k < g.size(); ++k)
-                    if (std::find(g[k].begin(), g[k].end(), nr) != g[k].end())
-                        erwartet = static_cast<int>(k) + 1;
-                QCOMPARE(z.gruppen[t][i], QString::number(erwartet));
-            }
-        }
-        QVERIFY(z.hinweis.contains(QStringLiteral("Startwert 7")));
+        // Gruppen und ihre Auslosung stehen nicht auf dem Zettel
+        QVERIFY(z.hinweis.isEmpty() && z.eintraege.isEmpty());
+        QVERIFY(!texte(d, true).join(u' ').contains(QStringLiteral("Gruppe")));
         // fehlende Turniernummer / Verbands-ID: Teil bleibt leer, nichts erfunden
         QCOMPARE(d.zettel[0].kennzeile, QStringLiteral("900001 # 1 # "));
         Veranstaltung ohne = w;
         ohne.turniere[0].turnierNummer.clear();
         QCOMPARE(erzeuge(ohne, {Liste::Wertungsrichterzettel, 0, 0}).zettel[2].kennzeile,
                  QStringLiteral(" # 1 # WR-TEST-3"));
-        // ohne Auslosung: keine Gruppen
+        // ohne Auslosung derselbe Zettel
         ohne.turniere[0].runden[0].auslosung = {};
         const Dokument e = erzeuge(ohne, {Liste::Wertungsrichterzettel, 0, 0});
-        QVERIFY(e.zettel[0].gruppen.isEmpty() && e.zettel[0].hinweis.isEmpty());
+        QCOMPARE(e.zettel[2].nummern, z.nummern);
+        QCOMPARE(e.zettel[2].taenze, z.taenze);
         // ohne Kreuzvorgabe: Leerfeld statt „0 Kreuze“
         ohne.turniere[0].runden[0].zuQualifizieren = 0;
         QVERIFY(erzeuge(ohne, {Liste::Wertungsrichterzettel, 0, 0}).zettel[0].vorgabe.contains(u'_'));
@@ -1004,7 +1006,6 @@ private slots:
         QCOMPARE(d.zettel[1].taenze, QStringList{QStringLiteral("Tango")});
         QCOMPARE(d.zettel[1].kuerzel, z.kuerzel);
         QVERIFY(!z.summenzeile);
-        QVERIFY(z.gruppen.isEmpty());
         QVERIFY(z.vorgabe.isEmpty());
         QCOMPARE(z.kennzeile, QStringLiteral("900002 # F # "));
         QCOMPARE(d.zettel[24].position, 5);
@@ -1075,7 +1076,7 @@ private slots:
         for (const WrZettel &z : d.zettel) {
             wer << z.kuerzel + u' ' + z.standort + u' ' + z.gebiete.value(0).first + u' ' + z.gebiete.value(1).first;
             QCOMPARE(z.nummern, folge);
-            QVERIFY(z.gruppen.isEmpty() && z.eintraege.isEmpty());
+            QVERIFY(z.eintraege.isEmpty());
         }
         QCOMPARE(wer, (QStringList{"B UNTEN TQ MM", "C UNTEN TQ MM", "F UNTEN TQ MM", "A OBEN TS CP", "D OBEN TS CP", "E OBEN TS CP"}));
         QCOMPARE(d.zettel[0].gebiete[0].second, QStringLiteral("Technical Quality"));
@@ -1141,7 +1142,6 @@ private slots:
         QCOMPARE(d.zettel.size(), 5);
         QCOMPARE(d.zettel[0].seite, 1);
         QCOMPARE(d.zettel[0].nummern.size(), 16);
-        QCOMPARE(d.zettel[0].gruppen[0].size(), 16);
         QCOMPARE(d.zettel[0].paare, 16);
         Druckstatistik st;
         QPdfWriter pdf(dir.filePath(QStringLiteral("wr-16.pdf")));
