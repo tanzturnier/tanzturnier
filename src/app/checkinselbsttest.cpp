@@ -6,6 +6,7 @@
 // Bildpfad: Bildschirmfotos (QWidget::grab) und das PDF neben das Bild.
 #include "checkin.h"
 #include "kern/startgeld.h"
+#include "startgeld.h"
 #include "demo.h"
 #include "vorschau.h"
 #include "druckoptionen.h"
@@ -284,6 +285,32 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         u->close();
     } else {
         pruefe(false, QStringLiteral("Startgeld: Übersicht öffnet nicht"));
+    }
+    // Abbau bei offenem Fenster: Das Betragsfeld gibt erst dabei den Fokus ab.
+    {
+        const std::vector<Turnier> turniereVorher = v.turniere;
+        int geaendert = 0;
+        auto *offen = new StartgeldStarterDialog(v, paar, [&] { ++geaendert; }, false);
+        offen->show();
+        offen->activateWindow();
+        const bool gesetzt = offen->setzeGebuehr(0, Gebuehrart::Abweichend, 300);
+        QApplication::processEvents();
+        auto *feld = qobject_cast<QLineEdit *>(offen->meldungen()->cellWidget(0, 3));
+        const int davor = geaendert;
+        bool zuSpaet = false, fokus = false;
+        if (feld) {
+            feld->setFocus();
+            fokus = feld->hasFocus();
+            feld->selectAll();
+            QKeyEvent taste(QEvent::KeyPress, Qt::Key_7, Qt::NoModifier, QStringLiteral("7"));
+            QApplication::sendEvent(feld, &taste);
+            QObject::connect(feld, &QLineEdit::editingFinished, feld,
+                             [&] { zuSpaet = !qobject_cast<StartgeldStarterDialog *>(feld->window()); });
+        }
+        delete offen;
+        pruefe(gesetzt && fokus && geaendert == davor + 1 && !zuSpaet,
+               QStringLiteral("Startgeld: Abbau bei offenem Fenster, Betrag noch übernommen"));
+        v.turniere = turniereVorher;
     }
     // Eingabetaste im Betragsfeld bucht, schließt den Dialog aber nicht
     // (sonst „Speichern und Startnummer drucken“ über den Standardknopf).

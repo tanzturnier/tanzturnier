@@ -406,6 +406,12 @@ StartgeldStarterDialog::StartgeldStarterDialog(Veranstaltung &v, int starterId, 
     fuelle();
 }
 
+StartgeldStarterDialog::~StartgeldStarterDialog()
+{
+    // Das Betragsfeld meldet seine Änderung, wenn es den Fokus abgibt: solange m_geaendert noch lebt.
+    hide();
+}
+
 void StartgeldStarterDialog::fuelle()
 {
     const StartgeldStarter s = startgeldDesStarters(m_v, m_starter);
