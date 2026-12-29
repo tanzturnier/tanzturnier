@@ -237,13 +237,13 @@ private slots:
         const Doppelstartbefund a = befund(fall("Jug.", "B", "Jun. II", "B", "2026"));
         QCOMPARE(a.art, Doppelstartart::NichtPruefbar);
         QVERIFY2(a.satz.find("keine Doppelstart-Regeln") != std::string::npos, a.satz.c_str());
-        // Senioren-Turnierserien (Gold/Diamond) haben keinen Startbuch-Bezug: keine Prüfung.
+        // Zusätzliche Startgruppen nach dem Alter (F I 1.4): keine Doppelstart-Prüfung.
         QCOMPARE(befund(fall("Sen. Gold", "S", "Sen. I", "S")).art, Doppelstartart::KeinDoppelstart);
-        QCOMPARE(befund(fall("Unter 21", "A", "Jugend", "A")).art, Doppelstartart::KeinDoppelstart); // kein Startbuch-Bezug
-        // Startbuch „Kinder“ (I/II zusammen) ist keiner Zeile zuzuordnen.
+        QCOMPARE(befund(fall("Unter 21", "A", "Jugend", "A")).art, Doppelstartart::KeinDoppelstart);
+        // Startbuch „Kinder“ (I/II zusammen) hat keine Zeile in der Tabelle.
         const Doppelstartbefund u = befund(fall("Jun. I", "C", "Kinder", "C"));
         QCOMPARE(u.art, Doppelstartart::NichtPruefbar);
-        QVERIFY2(u.satz.find("laut Startbuch „Kinder“ nicht zuzuordnen") != std::string::npos, u.satz.c_str());
+        QVERIFY2(u.satz.find("Kin steht nicht in der Doppelstart-Tabelle") != std::string::npos, u.satz.c_str());
     }
 
     void equalityUndSonderstartAusgenommen()

@@ -519,7 +519,7 @@ void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const
     if (a.platzziffern.vorhanden)
         g.push_back(A + ".platzziffern:" + nach);
     for (const Stichrundenregel &s : a.stichrunde)
-        if (s.zweck.empty() || !s.turnierformen.empty())
+        if ((s.zweck != "platzEins" && s.zweck != "meisterschaft") || !s.turnierformen.empty())
             g.push_back(A + ".stichrunde: andere als „platzEins“ und „meisterschaft“ für alle Turnierformen" + nach);
     for (std::size_t i = 0; i < a.phasen.size(); ++i) {
         const Phase &p = a.phasen[i];
@@ -584,8 +584,8 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(S + ": eine Stichrunde" + kann + " (regeln.verfahren.stichrunde nennt kein Platzverfahren)");
             continue;
         }
-        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft")
-            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“ oder ein Platzbereich)");
+        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "qualifikation" && st.zweck != "relegation")
+            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „qualifikation“, „relegation“ oder ein Platzbereich)");
         else if (st.zweck.empty() && (st.platzVon < 1 || st.platzBis < st.platzVon))
             g.push_back(S + ".plaetze: Stichrunde ohne Zweck und ohne Platzbereich" + kann);
         if (st.baustein.kennung != "stichrunde-skating@1")

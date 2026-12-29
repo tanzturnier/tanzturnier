@@ -197,7 +197,9 @@ public:
     void trageTrickvermerkEin(int runde, int startnummer, bool disqualifikation);
     void entferneTrickvermerkFuer(int runde, int startnummer);
     void trickDialog();
+    void relegationDialog(); // JMC: wer bei der DM um die Startplätze tanzt (I 24.5)
     QAction *trickAktion() const { return m_trick; }
+    QAction *relegationAktion() const { return m_relegation; }
     // weiterOhne: mit den übrigen weiterwerten; false, wenn dafür zu wenige bleiben (Meldung).
     bool wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne, bool auchLaufendeRunde = false);
     // Letzten Ausfall oder Ersatz zurücknehmen, mit Rückfrage und Vermerk; false = gesperrt (Meldung) oder verneint.
@@ -569,7 +571,7 @@ private:
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;
-    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr; // im Menü „Sonderfall …“
+    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr, *m_relegation = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation

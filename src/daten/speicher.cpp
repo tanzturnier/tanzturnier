@@ -1004,22 +1004,36 @@ QJsonObject json(const Turnier &t)
             {"ablauf", json(t.ablauf)},
             {"stichrunden", [&] {
                  QJsonArray a;
-                 for (const auto &x : t.stichrunden)
-                     a.append(QJsonObject{{"nachRunde", x.nachRunde},
+                 for (const auto &x : t.stichrunden) {
+                     QJsonObject j{{"nachRunde", x.nachRunde},
                                           {"startnummern", json(x.startnummern)},
                                           {"freiePlaetze", x.freiePlaetze},
                                           {"wertungen", json3(x.wertungen)},
-                                          {"zweck", x.zweck == Stichrundenzweck::PlatzEins ? "PlatzEins" : "Meisterschaft"},
+                                          {"zweck", x.zweck == Stichrundenzweck::PlatzEins       ? "PlatzEins"
+                                                     : x.zweck == Stichrundenzweck::Qualifikation ? "Qualifikation"
+                                                     : x.zweck == Stichrundenzweck::Relegation    ? "Relegation"
+                                                                                                  : "Meisterschaft"},
                                           {"platzVon", x.platzVon},
                                           {"platzBis", x.platzBis},
                                           {"taenze", json(x.taenze)},
                                           {"wertungsrichter", json(x.wertungsrichterIds)},
                                           {"erfassteZettel", json(x.erfassteZettel)},
                                           {"angesetzt", QString::fromStdString(x.angesetzt)},
-                                          {"angesetztDurch", QString::fromStdString(x.angesetztDurch)}});
+                                          {"angesetztDurch", QString::fromStdString(x.angesetztDurch)}};
+                     if (!x.wrGruppen.empty()) {
+                         QJsonArray gruppen;
+                         for (const Wrgruppe &g : x.wrGruppen)
+                             gruppen.append(QJsonObject{{"name", q(g.name)}, {"gebiete", json(g.gebiete)}, {"wertungsrichter", json(g.wertungsrichterIds)}});
+                         j["wrGruppen"] = gruppen;
+                         j["gleichstandGruppe"] = q(x.gleichstandGruppe);
+                     }
+                     a.append(j);
+                 }
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
+    if (!t.relegation.empty()) // Relegation bei der DM JMC (additiv 2026-12-29)
+        o["relegation"] = json(t.relegation);
     if (t.losartGewaehlt) // additiv 2026-12-29
         o["losartGewaehlt"] = true;
     if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
@@ -1180,7 +1194,11 @@ Turnier turnier(const QJsonValue &v)
                 st.push_back(zahlen(zeile));
             x.wertungen.push_back(std::move(st));
         }
-        x.zweck = j["zweck"].toString() == "PlatzEins" ? Stichrundenzweck::PlatzEins : Stichrundenzweck::Meisterschaft;
+        const QString zweck = j["zweck"].toString();
+        x.zweck = zweck == "PlatzEins"       ? Stichrundenzweck::PlatzEins
+                  : zweck == "Qualifikation" ? Stichrundenzweck::Qualifikation
+                  : zweck == "Relegation"    ? Stichrundenzweck::Relegation
+                                             : Stichrundenzweck::Meisterschaft;
         x.platzVon = j["platzVon"].toInt();
         x.platzBis = j["platzBis"].toInt();
         x.taenze = texte(j["taenze"]);
@@ -1188,9 +1206,15 @@ Turnier turnier(const QJsonValue &v)
         x.erfassteZettel = zahlen(j["erfassteZettel"]);
         x.angesetzt = s(j["angesetzt"]);
         x.angesetztDurch = s(j["angesetztDurch"]);
+        for (const auto &w : j["wrGruppen"].toArray()) { // fehlt in alten Dateien
+            const auto g = w.toObject();
+            x.wrGruppen.push_back({s(g["name"]), texte(g["gebiete"]), zahlen(g["wertungsrichter"])});
+        }
+        x.gleichstandGruppe = s(j["gleichstandGruppe"]);
         t.stichrunden.push_back(std::move(x));
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
+    t.relegation = zahlen(o["relegation"]);
     t.trickProbe = zahlen(o["trickProbe"]);
     t.videovorlage = o["videovorlage"].toString().toStdString();
     const auto sg = o["startgeld"].toObject(); // fehlt in alten Dateien: kein Startgeld

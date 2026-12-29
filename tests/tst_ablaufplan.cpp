@@ -227,7 +227,11 @@ private slots:
     {
         const Ablaufplan neu = ablaufplanDerArt(mitgeliefert("dtv-tso-2027"), "Einzel", {}, {});
         QVERIFY(neu.sperrgruende.empty());
-        gleicheAnordnung(neu, ablaufplanDerArt(dtvSchema1(), "Einzel", {}, {}));
+        pruefeLayout(neu);
+        // Die Höchstzahlen der Zwischenrunden stehen im Kasten und bestimmen seine Höhe (Revision 11: eine Stufe mehr).
+        Regelwerk alt = dtvSchema1();
+        alt.regeln.runden.zwischenrundenHoechstens = mitgeliefert("dtv-tso-2027").regeln.runden.zwischenrundenHoechstens;
+        gleicheAnordnung(neu, ablaufplanDerArt(alt, "Einzel", {}, {}));
     }
     void einzelImplizitDtv()
     {

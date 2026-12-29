@@ -72,7 +72,8 @@ std::deque<Bausteinbeschreibung> &katalog()
               P{"zuWenige", Parametertyp::Text, 0, 0, {"kreuzsumme"}}, P{"hoechstens", Parametertyp::Zahl, 1, 99, {}},
               P{"beiMehr", Parametertyp::Text, 0, 0, {"kreuzsumme"}},
               P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}, P{"mindestens", Parametertyp::Zahl, 1, 99, {}},
-              P{"alleBis", Parametertyp::Zahl, 1, 99, {}}},
+              P{"alleBis", Parametertyp::Zahl, 1, 99, {}},
+              P{"mitBegruendungAb", Parametertyp::Zahl, 1, 99, {}}, P{"mitBegruendungBis", Parametertyp::Zahl, 1, 99, {}}},
              {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({kKreuzschnitt, Facette::Auswahl, true, "kern/formation, kreuzschnitte (JMC Solo und Duo, TSO I 60.5)",
              {P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}}, P{"endrunde", Parametertyp::Zahl, 2, 99, {}},
