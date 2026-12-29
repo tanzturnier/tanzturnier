@@ -6060,7 +6060,6 @@ Chairperson’s password:</translation>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
     <message>
-<<<<<<< HEAD
         <source>Der Einsatz von Ersatzwertungsrichtern gehört zu den Kompetenzen der Chairperson (%1). In diesem Turnier ist keine benannt; wer dann entscheidet, steht im Abschnitt D der TSO nicht. Bitte vorher klären, zum Beispiel telefonisch mit dem LTV-Sportwart, und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht (%2).</source>
         <translation>Appointing substitute adjudicators is among the powers of the Chairperson (%1). None is named in this competition; who decides then is not stated in section D of the TSO. Please clarify this first, for example by telephone with the regional sports director, and state who decided; this appears with the reason in the competition report (%2).</translation>
     </message>
@@ -6091,7 +6090,8 @@ Chairperson’s password:</translation>
     <message>
         <source> Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.</source>
         <translation> Without a substitute, the adjudicator stays registered with the WDSF, without scores.</translation>
-=======
+    </message>
+    <message>
         <source>Es sind keine Wertungsrichter erfasst.</source>
         <translation>No adjudicators have been entered.</translation>
     </message>
@@ -6286,7 +6286,6 @@ Chairperson’s password:</translation>
     <message>
         <source>Kommt bei diesem Turnier nicht vor.</source>
         <translation>Does not occur in this competition.</translation>
->>>>>>> origin/main
     </message>
 </context>
 <context>
@@ -10645,7 +10644,6 @@ Really replace it?</translation>
         <translation>To be cancelled: %1.</translation>
     </message>
     <message>
-<<<<<<< HEAD
         <source>Den Ersatz hat %1 entschieden.
 Wer hat die Rücknahme entschieden? (Name)</source>
         <translation>The substitution was decided by %1.
@@ -10692,7 +10690,8 @@ Fortfahren?</source>
 %3
 
 Continue?</translation>
-=======
+    </message>
+    <message>
         <source>Unterlagen von</source>
         <translation>Documents for</translation>
     </message>
@@ -10717,7 +10716,6 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Turnier gesamt</source>
         <translation>Whole competition</translation>
->>>>>>> origin/main
     </message>
 </context>
 <context>
