@@ -1,4 +1,5 @@
 #include "checkin.h"
+#include "tabellenaufbau.h"
 #include "esvlizenzen.h"
 #include "gestaltung.h"
 #include "kopfband.h"
@@ -369,6 +370,7 @@ void PaarCheckinDialog::fuelle()
         m_zulassungHinweis->setText(zeilen.join(u'\n'));
         m_zulassungHinweis->setVisible(!zeilen.isEmpty());
     }
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(m_zeilen.size()));
     for (int z = 0; z < static_cast<int>(m_zeilen.size()); ++z) {
         const Checkinzeile &c = m_zeilen[static_cast<size_t>(z)];
@@ -1256,6 +1258,7 @@ void CheckinFenster::suche(const QString &text)
     } else {
         treffer = sucheZumCheckin(m_v, b, text.toStdString());
     }
+    const Tabellenaufbau aufbau(m_treffer);
     m_treffer->setRowCount(static_cast<int>(treffer.size()));
     for (int z = 0; z < static_cast<int>(treffer.size()); ++z) {
         const Checkintreffer &t = treffer[static_cast<size_t>(z)];
@@ -1427,6 +1430,7 @@ void CheckinFenster::sucheWertungsrichter(const QString &text)
     }
     const std::vector<int> ids = sucheWrZumCheckin(m_v, tag, text.toStdString());
     const auto zeilen = wertungsrichterZumCheckin(m_v, tag);
+    const Tabellenaufbau aufbau(m_treffer);
     m_treffer->setRowCount(static_cast<int>(ids.size()));
     for (int z = 0; z < static_cast<int>(ids.size()); ++z) {
         const int id = ids[static_cast<size_t>(z)];

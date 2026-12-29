@@ -2665,6 +2665,7 @@ int meldeMitgelieferteRegelwerkeAn(QStringList *meldungen, const QString &ordner
 
 int meldeEigeneRegelwerkeAn(QStringList *meldungen, QStringList *warnungen)
 {
+    const Regelkatalogaenderung aenderung; // Entfernen und Neueinlesen in einem
     entferneRegelwerke(Regelherkunft::Eigen);
     int n = 0;
     QStringList alle;

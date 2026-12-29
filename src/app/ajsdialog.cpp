@@ -1,5 +1,6 @@
 #include "ajsdialog.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 #include "systemfarben.h"
 #include "eingabetabelle.h"
@@ -1084,6 +1085,7 @@ QString AjsRundenDialog::fuelleErgebnistabelle(QTableWidget *tabelle, const Vera
         tabelle->setRowCount(0);
         return tr("Noch nicht auswertbar:\n") + starterText(v, t, zeilen(e.fehler));
     }
+    const Tabellenaufbau aufbau(tabelle);
     tabelle->setRowCount(static_cast<int>(e.rangfolge.size()));
     for (int z = 0; z < static_cast<int>(e.rangfolge.size()); ++z) {
         const AjsPaarergebnis &p = e.paare[e.rangfolge[static_cast<std::size_t>(z)]];

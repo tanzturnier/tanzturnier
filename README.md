@@ -78,6 +78,9 @@ ctest --preset windows
 - QtTest-Programme in `tests/` (Skating, Vorrunde, Rundenablauf, Speichern) sowie
   `tst_druck` und `tst_server` neben ihren Bibliotheken; alle über `ctest --preset mac`.
   Die Oberfläche prüft `tanzturnier --selbsttest`.
+- `tanzturnier --messlauf` (auch in ctest) bedient eine Veranstaltung mit rund 800 Startern und misst, wie lange die
+  Oberfläche dabei steht. Kein Schritt darf länger als 1,5 Sekunden dauern. Tabellen, die mit der Veranstaltung
+  wachsen, füllt man deshalb mit `Tabellenaufbau` (`src/app/tabellenaufbau.h`).
 - Hell/Dunkel ohne Umstellen des Systems prüfen: Umgebungsvariable
   `TANZTURNIER_FARBSCHEMA=dunkel` (oder `hell`) erzwingt das Farbschema nur für
   diese App, z. B. `TANZTURNIER_FARBSCHEMA=dunkel tanzturnier --selbsttest --bildschirmfoto ordner/bild.png`.

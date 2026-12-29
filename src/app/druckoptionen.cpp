@@ -321,10 +321,8 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     for (const Turnier &t : v.turniere)
         for (const Meldung &m : t.meldungen)
             hoechste = std::max(hoechste, m.startnummer);
-    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
-        const Turnier &t = v.turniere[static_cast<size_t>(i)];
-        m_turnier->addItem(qs(t.titel.empty() ? t.kuerzel : t.titel), i);
-    }
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
+        m_turnier->addItem(anzeigeTitel(v.turniere[static_cast<size_t>(i)], i), i);
     m_turnier->setCurrentIndex(std::max(0, m_turnier->findData(turnier)));
     form->addRow(tr("Für"), m_turnier);
     m_auswahl = new QComboBox(this);
