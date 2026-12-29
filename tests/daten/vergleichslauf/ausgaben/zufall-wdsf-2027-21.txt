@@ -92,20 +92,20 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Endrunde
-    s Platz | Nr. | Paar | Verein | LW | Summe | Regel | Geschl.
-       1. | 104 |  |  | 1 | 33,1 |  | 7
-       2. | 106 |  |  | 2 | 33,1 |  | 6
-       3. | 103 |  |  | 3 | 32,5 |  | 5
-       4. | 107 |  |  | 4 | 30,9 |  | 4
-       5. | 105 |  |  | 5 | 30,3 |  | 3
-       6. | 101 |  |  | 6 | 28,4 |  | 2
+    s Platz | Nr. | Paar | Verein | LW | Punkte | Geschl.
+       1. | 104 |  |  | 33,126 | 33,126 | 7
+       2. | 106 |  |  | 33,084 | 33,084 | 6
+       3. | 103 |  |  | 32,500 | 32,500 | 5
+       4. | 107 |  |  | 30,916 | 30,916 | 4
+       5. | 105 |  |  | 30,326 | 30,326 | 3
+       6. | 101 |  |  | 28,376 | 28,376 | 2
     h LW = LW
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
     s Platz | Nr. | Paar | Verein | Runde | Geschl.
        7. | 102 |  |  | Vorrunde | 1
        8. | 100 |  |  | Vorrunde | 0
-    h Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben Platzbereich.
+    h Absolut gewertete Runden (AJS): ausgeschiedene Paare nach Punkten; gleiche Punktzahl ergibt denselben Platzbereich.
 === turnier 0 en ergebnisliste
   kopf Result list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
@@ -117,76 +117,24 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Final
-    s Place | No. | Couple | Club | LW | Total | Rule | Beaten
-       1 | 104 |  |  | 1 | 33.1 |  | 7
-       2 | 106 |  |  | 2 | 33.1 |  | 6
-       3 | 103 |  |  | 3 | 32.5 |  | 5
-       4 | 107 |  |  | 4 | 30.9 |  | 4
-       5 | 105 |  |  | 5 | 30.3 |  | 3
-       6 | 101 |  |  | 6 | 28.4 |  | 2
+    s Place | No. | Couple | Club | LW | Points | Beaten
+       1 | 104 |  |  | 33.126 | 33.126 | 7
+       2 | 106 |  |  | 33.084 | 33.084 | 6
+       3 | 103 |  |  | 32.500 | 32.500 | 5
+       4 | 107 |  |  | 30.916 | 30.916 | 4
+       5 | 105 |  |  | 30.326 | 30.326 | 3
+       6 | 101 |  |  | 28.376 | 28.376 | 2
     h LW = LW
     h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
   -- First and intermediate rounds
     s Place | No. | Couple | Club | Round | Beaten
        7 | 102 |  |  | First round | 1
        8 | 100 |  |  | First round | 0
-    h Eliminated couples by marks; equal marks give the same range of places.
+    h Rounds judged with the absolute judging system (AJS): eliminated couples by points; equal points give the same range of places.
 === turnier 0 de wertungstabelle
-  kopf Wertungstabelle Endrunde | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
-  angabe< Turnier am: 01.01.2027
-  angabe< in: 
-  angabe< Majorität bei: 7
-  angabe> Form: WDSF Grand Slam
-  angabe> Startgruppe: Adult
-  angabe> Startklasse: 
-  angabe> Turnierart: Standard
-  -- LW
-    s Nr. | A | B | C | D | E | F | G | H | I | J | K | L | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 | 6. | 6
-       103 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) |  |  |  | 3. | 3
-       104 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) |  |  |  |  |  | 1. | 1
-       105 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 (0) |  | 5. | 5
-       106 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) |  |  |  |  | 2. | 2
-       107 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) |  |  | 4. | 4
-  -- Gesamtergebnis
-    s Nr. | Paar | LW | Summe | Platz | Regel
-       104 |  | 1 | 33,1 | 1. | 
-       106 |  | 2 | 33,1 | 2. | 
-       103 |  | 3 | 32,5 | 3. | 
-       107 |  | 4 | 30,9 | 4. | 
-       105 |  | 5 | 30,3 | 5. | 
-       101 |  | 6 | 28,4 | 6. | 
-    h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J, K WR K, L WR L
-    h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 7); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
-    u Chairperson: –
+  fehler Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.
 === turnier 0 en wertungstabelle
-  kopf Final marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
-  angabe< Competition on: 1 Jan 2027
-  angabe< at: 
-  angabe< Majority at: 7
-  angabe> Type: WDSF Grand Slam
-  angabe> Age group: Adult
-  angabe> Class: 
-  angabe> Discipline: Standard
-  -- LW
-    s No. | A | B | C | D | E | F | G | H | I | J | K | L | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place | Total
-       101 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 | 6 | 6
-       103 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) |  |  |  | 3 | 3
-       104 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) |  |  |  |  |  | 1 | 1
-       105 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 (0) |  | 5 | 5
-       106 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) |  |  |  |  | 2 | 2
-       107 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) |  |  | 4 | 4
-  -- Overall result
-    s No. | Couple | LW | Total | Place | Rule
-       104 |  | 1 | 33.1 | 1 | 
-       106 |  | 2 | 33.1 | 2 | 
-       103 |  | 3 | 32.5 | 3 | 
-       107 |  | 4 | 30.9 | 4 | 
-       105 |  | 5 | 30.3 | 5 | 
-       101 |  | 6 | 28.4 | 6 | 
-    h Adjudicators: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J, K WR K, L WR L
-    h Columns 1, 1–2, …: number of adjudicators who placed the couple in this or a better place (majority: 7); in brackets the sum of these places for equal majorities.
-    u Chairperson: –
+  fehler Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.
 === runde 0/0 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -295,35 +243,68 @@
 === runde 0/1 ausgeschiedene
   fehler Nach der Endrunde gibt es keine weitere Runde.
 === runde 0/0 wertungen
-  fehler Für die Runde sind noch keine Wertungen erfasst.
-=== runde 0/1 wertungen
-  kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
+  kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach WDSF Competition Rules 2027 |  | quer
   angabe< Turnier am: 01.01.2027
   angabe< in: 
-  angabe< Majorität bei: 7
   angabe> Form: WDSF Grand Slam
   angabe> Startgruppe: Adult
   angabe> Startklasse: 
   angabe> Turnierart: Standard
+  -- Ergebnis (absolute Wertung)
+    s Platz | Nr. | Paar | LW | Gesamt
+       1. | 103 |  | 33,550 | 33,550
+       2. | 106 |  | 33,100 | 33,100
+       3.–4. | 104 |  | 33,000 | 33,000
+       3.–4. | 107 |  | 33,000 | 33,000
+       5. | 105 |  | 31,466 | 31,466
+       6. | 101 |  | 30,900 | 30,900
+       7. | 102 |  | 28,876 | 28,876
+       8. | 100 |  | 26,100 | 26,100
+    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Toleranz: 1,2
+    h Gruppe TQ+PS: A C E G I K
+    h Gruppe MM+CP: B D F H J L
+    h Gleichstand mit 33,000 Punkten: Platz 3.–4. geteilt.
   -- LW
-    s Nr. | A | B | C | D | E | F | G | H | I | J | K | L | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 | 6. | 6
-       103 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) |  |  |  | 3. | 3
-       104 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) |  |  |  |  |  | 1. | 1
-       105 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) | 12 (0) |  | 5. | 5
-       106 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) |  |  |  |  | 2. | 2
-       107 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 (0) | 12 (0) | 12 (0) | 12 (0) |  |  | 4. | 4
-  -- Gesamtergebnis
-    s Nr. | Paar | LW | Summe | Platz | Regel
-       104 |  | 1 | 33,1 | 1. | 
-       106 |  | 2 | 33,1 | 2. | 
-       103 |  | 3 | 32,5 | 3. | 
-       107 |  | 4 | 30,9 | 4. | 
-       105 |  | 5 | 30,3 | 5. | 
-       101 |  | 6 | 28,4 | 6. | 
-    h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J, K WR K, L WR L
-    h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 7); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
-    u Chairperson: –
+    s Nr. | TQ | MM | PS | CP | Abzug | Tanz
+       103 | 8,375 | 8,400 | 8,375 | 8,400 |  | 33,550
+       106 | 9,400 | 7,150 | 9,400 | 7,150 |  | 33,100
+       104 | 8,417 | 8,083 | 8,417 | 8,083 |  | 33,000
+       107 | 7,500 | 9,000 | 7,500 | 9,000 |  | 33,000
+       105 | 7,333 | 8,400 | 7,333 | 8,400 |  | 31,466
+       101 | 6,700 | 8,750 | 6,700 | 8,750 |  | 30,900
+       102 | 6,938 | 7,500 | 6,938 | 7,500 |  | 28,876
+       100 | 6,000 | 7,050 | 6,000 | 7,050 |  | 26,100
+    h * kein Wert im Toleranzfenster: Mittel aller Werte der Gruppe
+=== runde 0/1 wertungen
+  kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | quer
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: WDSF Grand Slam
+  angabe> Startgruppe: Adult
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- Ergebnis (absolute Wertung)
+    s Platz | Nr. | Paar | LW | Gesamt
+       1. | 104 |  | 33,126 | 33,126
+       2. | 106 |  | 33,084 | 33,084
+       3. | 103 |  | 32,500 | 32,500
+       4. | 107 |  | 30,916 | 30,916
+       5. | 105 |  | 30,326 | 30,326
+       6. | 101 |  | 28,376 | 28,376
+    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Toleranz: 1,0
+    h Gruppe TQ+PS: A C E G I K
+    h Gruppe MM+CP: B D F H J L
+  -- LW
+    s Nr. | TQ | MM | PS | CP | Abzug | Tanz
+       104 | 8,250 | 8,313 | 8,250 | 8,313 |  | 33,126
+       106 | 7,667 | 8,875 | 7,667 | 8,875 |  | 33,084
+       103 | 9,625 | 6,625 | 9,625 | 6,625 |  | 32,500
+       107 | 7,083 | 8,375 | 7,083 | 8,375 |  | 30,916
+       105 | 6,063 | 9,100 | 6,063 | 9,100 |  | 30,326
+       101 | 7,000 | 7,188 | 7,000 | 7,188 |  | 28,376
+    h * kein Wert im Toleranzfenster: Mittel aller Werte der Gruppe
 === runde 0/0 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -642,7 +623,7 @@
     s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107
        Ergebnis der Vorrunde | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000
        Qual. für die Endrunde |  | X |  | X | X | X | X | X
-       Ergebnis der Endrunde |  | 28,4 |  | 32,5 | 33,1 | 30,3 | 33,1 | 30,9
+       Ergebnis der Endrunde |  | 28,376 |  | 32,500 | 33,126 | 30,326 | 33,084 | 30,916
        Platz von | 8 | 6 | 7 | 3 | 1 | 5 | 2 | 4
        Platz bis |  |  |  |  |  |  |  | 
        Geschlagene Paare | 0 | 2 | 1 | 5 | 7 | 3 | 6 | 4
@@ -660,7 +641,7 @@
     s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107
        Result of the First round | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000
        Qual. for the Final |  | X |  | X | X | X | X | X
-       Result of the Final |  | 28.4 |  | 32.5 | 33.1 | 30.3 | 33.1 | 30.9
+       Result of the Final |  | 28.376 |  | 32.500 | 33.126 | 30.326 | 33.084 | 30.916
        Place from | 8 | 6 | 7 | 3 | 1 | 5 | 2 | 4
        Place to |  |  |  |  |  |  |  | 
        Couples beaten | 0 | 2 | 1 | 5 | 7 | 3 | 6 | 4
@@ -1875,41 +1856,9 @@
 === turnier 0 en wertungstabelle-vorlaeufig
   fehler Für keine Vor- oder Zwischenrunde sind Kreuze erfasst.
 === turnier 0 de wertungstabelle-skating
-  kopf Wertungstabelle Skating | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
-  angabe< Turnier am: 01.01.2027
-  angabe< in: 
-  angabe> Form: WDSF Grand Slam
-  angabe> Startgruppe: Adult
-  angabe> Startklasse: 
-  angabe> Turnierart: Standard
-  -- Platz in Tanz
-    s Nr. | LW | Summe | Platz
-       101 | 6 | 28,4 | 6
-       103 | 3 | 32,5 | 3
-       104 | 1 | 33,1 | 1
-       105 | 5 | 30,3 | 5
-       106 | 2 | 33,1 | 2
-       107 | 4 | 30,9 | 4
-    h Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.
-    u Chairperson: –
+  fehler Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.
 === turnier 0 en wertungstabelle-skating
-  kopf Skating table | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
-  angabe< Competition on: 1 Jan 2027
-  angabe< at: 
-  angabe> Type: WDSF Grand Slam
-  angabe> Age group: Adult
-  angabe> Class: 
-  angabe> Discipline: Standard
-  -- Place in dance
-    s No. | LW | Total | Place
-       101 | 6 | 28.4 | 6
-       103 | 3 | 32.5 | 3
-       104 | 1 | 33.1 | 1
-       105 | 5 | 30.3 | 5
-       106 | 2 | 33.1 | 2
-       107 | 4 | 30.9 | 4
-    h No tie in the total; rules 10 and 11 were not needed.
-    u Chairperson: –
+  fehler Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.
 === turnier 0 de ergebnis-ltv
   kopf Ergebnis nach LTV | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
