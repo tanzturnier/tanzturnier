@@ -300,6 +300,7 @@ private slots:
 #ifdef Q_OS_WIN
         QTest::newRow("haenger") << QStringLiteral("haenger") << QByteArray(kHaengerDump);
 #else
+        QTest::newRow("speicher") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
         QTest::newRow("term") << QString() << QByteArray();
         QTest::newRow("haenger") << QStringLiteral("haenger") << QByteArray(kHaengerText);
 #endif
