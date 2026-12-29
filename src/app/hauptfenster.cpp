@@ -3062,6 +3062,12 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
 
 bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldung)
 {
+    const bool ausAuswahl = zeigtAuswahl();
+    if (ausAuswahl) {
+        m_auswahl->beginneFortschritt(2);
+        m_auswahl->naechsterSchritt(tr("Lese die Veranstaltung …"));
+    }
+    const auto ende = qScopeGuard([this] { m_auswahl->beendeFortschritt(); });
     Veranstaltung v;
     QString grund;
     const bool gelesen = lade(pfad, v, &grund);
@@ -3071,6 +3077,8 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
             *meldung = grund;
         return false;
     }
+    if (ausAuswahl)
+        m_auswahl->naechsterSchritt(tr("Baue die Seiten der Veranstaltung auf …"));
     if (!zeigtAuswahl() && !verlasseVeranstaltung()) {
         if (meldung)
             *meldung = tr("Abgebrochen.");
@@ -3577,6 +3585,7 @@ void Hauptfenster::wdsfAktualisieren()
             ++gesamt.turniere;
             gesamt.runden += b.runden;
             gesamt.abgeschlossen += b.abgeschlossen;
+            gesamt.ohneErgebnisse += b.ohneErgebnisse;
             gesamt.rundenRoh += b.rundenRoh;
             gesamt.plaetzeVerglichen += b.plaetzeVerglichen;
             gesamt.plaetzeGleich += b.plaetzeGleich;

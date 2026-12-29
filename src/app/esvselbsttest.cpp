@@ -2,6 +2,7 @@
 // aus der ESV anlegen, Ergebnis senden. Gegenstelle ist ein Nachbau auf diesem
 // Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
 #include "aufstellungsdialog.h"
+#include "auswahl.h"
 #include "checkin.h"
 #include "esvausfaelle.h"
 #include "kern/ablauf.h"
@@ -29,11 +30,13 @@
 #include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHash>
 #include <QLabel>
 #include <QLineEdit>
 #include <QFile>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QSettings>
 #include <QTabWidget>
@@ -271,6 +274,26 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                      && !t.taenze.empty() && t.taenze.size() < 5 && !d.bericht().hinweise.join(QLatin1Char(' ')).contains(QStringLiteral("Tänze"));
         }
         pruefe(inhalt && schreibend == 0, QStringLiteral("ESV-Veranstaltung: Turnier mit ESV-Nummer, Wertungsrichter, Turnierleitung und Paare übernommen, nur gelesen"));
+
+        // Anlegen und Öffnen ist ein Balken: zwei Schritte hier, zwei beim Öffnen, dazwischen (Meldungen) unsichtbar
+        {
+            QTemporaryDir ordner;
+            AuswahlSeite a;
+            a.setzeOrdner(ordner.path(), false);
+            const auto *balken = a.fortschrittsfeld()->findChild<QProgressBar *>();
+            const bool ohne = !a.uebernimmVeranstaltung(v).isEmpty() && a.fortschrittsfeld()->isHidden(); // ohne beginneFortschritt() still
+            a.beginneFortschritt(4);
+            const bool angelegt = !a.uebernimmVeranstaltung(v).isEmpty() && !a.fortschrittsfeld()->isHidden() && balken->value() == 2;
+            a.verbergeFortschritt();
+            const bool pause = a.fortschrittsfeld()->isHidden();
+            a.beginneFortschritt(2); // so ruft es das Öffnen auf
+            a.naechsterSchritt(QStringLiteral("x"));
+            a.naechsterSchritt(QStringLiteral("y"));
+            const bool weiter = balken->value() == 4 && balken->maximum() == 5;
+            a.beendeFortschritt();
+            pruefe(ohne && angelegt && pause && weiter && a.fortschrittsfeld()->isHidden(),
+                   QStringLiteral("ESV-Veranstaltung: Fortschritt beim Anlegen und Öffnen läuft durch, bei Meldungen verdeckt er nichts"));
+        }
 
         // Lizenzträger: mit der Startliste geladen, Suche nur per DE-Nummer, Warnung ohne Turnierleiterlizenz
         {
