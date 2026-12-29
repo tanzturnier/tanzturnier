@@ -1,6 +1,9 @@
 #include "feed/feedstand.h"
 
+#include "feed/odf.h"
+
 #include "kern/qsatz.h"
+#include "kern/testmodus.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -30,7 +33,7 @@ QJsonObject liesObjekt(const QString &pfad)
 // Dateien, die dieses Programm in einen Ergebnisordner schreibt.
 bool istDokumentdatei(const QString &name)
 {
-    static const QRegularExpression muster(QStringLiteral("^t\\d+(\\.[rs]\\d+)?\\.(entries|round|ranking)\\.json$"));
+    static const QRegularExpression muster(QStringLiteral("^t\\d+(\\.[rs]\\d+)?\\.(entries|round|ranking)\\.(json|xml)$"));
     return muster.match(name).hasMatch();
 }
 
@@ -74,6 +77,17 @@ QString andererDarunter(const QString &ordner, const QString &zugang)
     return {};
 }
 
+const QStringList kDokumentmuster{QStringLiteral("t*.json"), QStringLiteral("t*.xml")};
+
+// Gehört die Dokumentdatei zu dieser Veranstaltung?
+bool gehoertZu(const QString &pfad, const QString &veranstaltung)
+{
+    if (!pfad.endsWith(QLatin1String(".xml")))
+        return liesObjekt(pfad)["event"].toString() == veranstaltung;
+    QFile f(pfad);
+    return f.open(QIODevice::ReadOnly) && istOdfNachrichtVon(f.read(4096), veranstaltung);
+}
+
 } // namespace
 
 QString feedZugangName(FeedZugang z) { return z == FeedZugang::Regie ? QStringLiteral("director") : QStringLiteral("public"); }
@@ -96,7 +110,7 @@ std::optional<FeedStand> FeedStand::lies(const QByteArray &json)
     for (auto it = l.begin(); it != l.end(); ++it) {
         const QJsonObject x = it.value().toObject();
         const Eintrag e{x["version"].toInt(), x["pruefsumme"].toString().toLatin1(), x["erstellt"].toString(),
-                        x["status"].toString(), x["art"].toString(), x["kennung"].toString()};
+                        x["status"].toString(), x["art"].toString(), x["kennung"].toString(), x["code"].toString(), x["berichtigt"].toBool()};
         // Ein halber Zähler ist schlimmer als keiner: Er vergäbe Versionen doppelt.
         // Der Name wird zum Dateinamen, darum nur, was dieses Programm selbst vergibt.
         if (e.version < 1 || it.key() != e.kennung + u'.' + e.art || !istDokumentdatei(it.key() + QStringLiteral(".json")))
@@ -111,11 +125,11 @@ QByteArray FeedStand::alsJson() const
     QJsonObject l;
     for (const auto &[name, e] : m_eintraege)
         l[name] = QJsonObject{{"version", e.version}, {"pruefsumme", QString::fromLatin1(e.pruefsumme)}, {"erstellt", e.erstellt},
-                              {"status", e.status}, {"art", e.art}, {"kennung", e.kennung}};
+                              {"status", e.status}, {"art", e.art}, {"kennung", e.kennung}, {"code", e.code}, {"berichtigt", e.berichtigt}};
     return kompakt({{"format", kFeedFormat}, {"stream", m_stream}, {"dokumente", l}});
 }
 
-FeedPlan FeedStand::fuehreFort(const Veranstaltung &v, FeedZugang zugang, const std::vector<FeedDokument> &dokumente, const QDateTime &jetzt)
+FeedPlan FeedStand::fuehreFort(const Veranstaltung &v, FeedZugang zugang, const std::vector<FeedDokument> &dokumente, const QDateTime &jetzt, bool xml)
 {
     const QString zurueckgezogen = QStringLiteral("withdrawn");
     std::vector<FeedDokument> alle = dokumente;
@@ -139,7 +153,9 @@ FeedPlan FeedStand::fuehreFort(const Veranstaltung &v, FeedZugang zugang, const 
         const QByteArray summe = sha256(kompakt(o));
         Eintrag &e = m_eintraege[d.name()];
         if (e.pruefsumme != summe)
-            e = {e.version + 1, summe, zeit, d.status, d.art, d.kennung};
+            e = {e.version + 1, summe, zeit, d.status, d.art, d.kennung, e.code, e.berichtigt || e.status == QLatin1String("official")};
+        if (const QString code = odfCode(d); !code.isEmpty())
+            e.code = code;
         o["format"] = kFeedFormat;
         o["event"] = plan.veranstaltung;
         o["stream"] = m_stream;
@@ -154,6 +170,14 @@ FeedPlan FeedStand::fuehreFort(const Veranstaltung &v, FeedZugang zugang, const 
                       {"sha256", QString::fromLatin1(sha256(inhalt))}};
         if (d.vorab)
             x["embargo"] = true;
+        if (xml && !e.code.isEmpty()) {
+            const QByteArray nachricht = odfNachricht(d, e.code, {plan.veranstaltung, e.version, QDateTime::fromString(e.erstellt, Qt::ISODate),
+                                                                  istTestveranstaltung(v), e.berichtigt});
+            const QString name = d.name() + QStringLiteral(".xml");
+            plan.dateien[name] = nachricht;
+            plan.behalten << name;
+            x["xml"] = QJsonObject{{"file", name}, {"sha256", QString::fromLatin1(sha256(nachricht))}};
+        }
         verzeichnis[datei] = x;
     }
     QJsonArray l;
@@ -177,8 +201,8 @@ QString feedOrdnerBelegt(const QString &ordner, const QString &veranstaltung, co
     const QString pfad = hier.filePath(QLatin1String(kFeedIndex));
     if (!QFile::exists(pfad)) {
         // Ohne Verzeichnis (gelöscht, abgebrochen): eigene Dateien ja, fremde gleichen Namens nicht.
-        for (const QString &name : hier.entryList({QStringLiteral("t*.json")}, QDir::Files))
-            if (istDokumentdatei(name) && liesObjekt(hier.filePath(name))["event"].toString() != veranstaltung)
+        for (const QString &name : hier.entryList(kDokumentmuster, QDir::Files))
+            if (istDokumentdatei(name) && !gehoertZu(hier.filePath(name), veranstaltung))
                 return QSATZ("Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.").arg(name);
         return {};
     }
@@ -221,9 +245,9 @@ FeedErgebnis schreibeFeed(const FeedPlan &plan)
     if (!plan.index.isEmpty() && !schreibe(QLatin1String(kFeedIndex), plan.index))
         return erg;
     if (plan.aufraeumen) {
-        for (const QString &name : ziel.entryList({QStringLiteral("t*.json")}, QDir::Files)) {
+        for (const QString &name : ziel.entryList(kDokumentmuster, QDir::Files)) {
             if (plan.behalten.contains(name) || !istDokumentdatei(name)
-                || liesObjekt(ziel.filePath(name))["event"].toString() != plan.veranstaltung)
+                || !gehoertZu(ziel.filePath(name), plan.veranstaltung))
                 continue;
             if (!QFile::remove(ziel.filePath(name))) {
                 erg.fehler = QSATZ("Eine veraltete Datei lässt sich nicht löschen: %1").arg(QDir::toNativeSeparators(ziel.filePath(name)));

@@ -62,6 +62,9 @@ FeedDialog::FeedDialog(const Veranstaltung &v, const QString &datei, FeedAusgabe
                                   "Grafik und alle anderen mit Zugriff auf den Ordner. Nur einschalten, wenn sie bis zur Siegerehrung schweigen."),
                                true));
     layout->addWidget(m_einzelwertungen);
+    m_xml = new QCheckBox(tr("Zusätzlich als XML-Nachrichten schreiben (Runden und Ergebnisse in Standard und Latein)"), this);
+    m_xml->setChecked(ladeFeedEinstellung(v, FeedZugang::Oeffentlich).xml);
+    layout->addWidget(m_xml);
 
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
@@ -182,7 +185,7 @@ void FeedDialog::accept()
     }
     for (const Teil *t : {&m_oeffentlich, &m_regie}) {
         speichereFeedEinstellung(m_v, t->zugang,
-                                 {t->an->isChecked(), QDir::fromNativeSeparators(t->ordner->text().trimmed()), m_einzelwertungen->isChecked()}, m_datei);
+                                 {t->an->isChecked(), QDir::fromNativeSeparators(t->ordner->text().trimmed()), m_einzelwertungen->isChecked(), m_xml->isChecked()}, m_datei);
         t->ausgabe->vonVorn();
         if (t->an->isChecked())
             t->ausgabe->ausloesen();

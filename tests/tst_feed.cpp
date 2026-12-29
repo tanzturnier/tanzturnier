@@ -17,8 +17,10 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QTemporaryDir>
+#include <QXmlStreamReader>
 #include <QtTest>
 
 using namespace tz;
@@ -165,9 +167,16 @@ struct Empfaenger {
         const QDateTime jetzt = QDateTime(QDate(2027, 3, 13), QTime(10, 0)).addSecs(60 * ++minute);
         // Über die Platte: Der Stand muss einen Neustart überstehen.
         stand = *FeedStand::lies(stand.alsJson());
-        const FeedPlan p = stand.fuehreFort(v, o.zugang, feedDokumente(v, o), jetzt);
-        QStringList neu;
+        const FeedPlan p = stand.fuehreFort(v, o.zugang, feedDokumente(v, o), jetzt, true);
+        QStringList neu, neuXml;
         for (const auto &[name, inhalt] : p.dateien) {
+            if (name.endsWith(u".xml")) {
+                if (const QString e = pruefeXml(inhalt); !e.isEmpty())
+                    fehler += name + QStringLiteral(": ") + e + u'\n';
+                if (dateien[name] != inhalt)
+                    neuXml << name.chopped(4);
+                continue;
+            }
             if (const QString e = schema.pruefe(QJsonDocument::fromJson(inhalt).object()); !e.isEmpty())
                 fehler += name + QStringLiteral(": ") + e + u'\n';
             for (const char *geheim : {"GEHEIM", "Geheim", "Verletz", "injur"})
@@ -178,11 +187,55 @@ struct Empfaenger {
         }
         if (const QString e = schema.pruefe(QJsonDocument::fromJson(p.index).object()); !e.isEmpty())
             fehler += e;
+        // Die XML-Nachrichten ändern sich genau mit ihren Dokumenten, sonst verrieten sie etwas.
+        QStringList soll = neu;
+        soll.removeIf([&](const QString &n) { return !p.dateien.count(n + QStringLiteral(".xml")); });
+        if (neuXml != soll)
+            fehler += QStringLiteral("XML geändert: ") + neuXml.join(u' ') + QStringLiteral(" statt ") + soll.join(u' ') + u'\n';
         if (neu.isEmpty() != (index == p.index))
             fehler += QStringLiteral("index.json passt nicht zu den Dokumenten\n");
         dateien = p.dateien;
         index = p.index;
         return neu;
+    }
+    // Datenschutz und Regeln, die das amtliche Schema nicht prüft; mit TZ_ODF_XSD (Pfad zu odf2.xsd) auch
+    // dieses. Es liegt wegen seiner Lizenz nicht bei.
+    static QString pruefeXml(const QByteArray &xml)
+    {
+        for (const char *geheim : {"GEHEIM", "Geheim", "Verletz", "injur"})
+            if (xml.contains(geheim))
+                return QStringLiteral("enthält ") + QLatin1String(geheim);
+        QXmlStreamReader x(xml);
+        int stelle = 0;
+        QStringList codes;
+        while (!x.atEnd())
+            if (x.readNext() == QXmlStreamReader::StartElement) {
+                const auto a = x.attributes();
+                if (x.name() == u"OdfBody" && !QRegularExpression(QStringLiteral("^[A-Z0-9.-]{34}$")).match(a.value(u"DocumentCode"_s)).hasMatch())
+                    return QStringLiteral("DocumentCode ") + a.value(u"DocumentCode"_s).toString();
+                if (x.name() == u"Result" && a.value(u"SortOrder"_s).toInt() != ++stelle)
+                    return QStringLiteral("SortOrder nicht lückenlos");
+                if (x.name() == u"Competitor" || x.name() == u"Athlete") {
+                    if (codes.contains(a.value(u"Code"_s)))
+                        return QStringLiteral("Code doppelt");
+                    codes << a.value(u"Code"_s).toString();
+                }
+            }
+        if (x.hasError())
+            return x.errorString();
+        const QString xsd = qEnvironmentVariable("TZ_ODF_XSD");
+        if (xsd.isEmpty())
+            return {};
+        QProcess p;
+        p.start(QStringLiteral("xmllint"), {QStringLiteral("--noout"), QStringLiteral("--schema"), xsd, QStringLiteral("-")});
+        p.write(xml);
+        p.closeWriteChannel();
+        return p.waitForFinished() && p.exitCode() == 0 ? QString() : QString::fromUtf8(p.readAllStandardError().left(400));
+    }
+    QByteArray xml(const char *name) const
+    {
+        const auto it = dateien.find(QLatin1String(name) + QStringLiteral(".xml"));
+        return it == dateien.end() ? QByteArray() : it->second;
     }
     QJsonObject dok(const char *name) const
     {
@@ -232,6 +285,8 @@ private slots:
     void gemeinsamGetanzt();
     void formationMitZweiFinals();
     void absoluteWertung();
+    void xmlNachrichten();
+    void xmlAbgeschaltet();
     void zustandUndNeuanfang();
     void schreiben();
     void fremderOrdner();
@@ -373,7 +428,8 @@ void TstFeed::rundeZurueckgenommenUndTurnierGeloescht()
     v.turniere.erase(v.turniere.begin());
     e.hole(v);
     for (const auto &[name, inhalt] : e.dateien)
-        QVERIFY2(inhalt.contains("\"withdrawn\""), qPrintable(name));
+        if (name.endsWith(u".json"))
+            QVERIFY2(inhalt.contains("\"withdrawn\""), qPrintable(name));
     QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
 }
 
@@ -436,7 +492,8 @@ void TstFeed::ohneEinzelwertungen()
     v.titel = "Test: Winterpokal";
     e.hole(v);
     for (const auto &[name, inhalt] : e.dateien)
-        QVERIFY2(QJsonDocument::fromJson(inhalt)["test"].toBool(), qPrintable(name));
+        if (name.endsWith(u".json"))
+            QVERIFY2(QJsonDocument::fromJson(inhalt)["test"].toBool(), qPrintable(name));
     QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
 }
 
@@ -674,6 +731,91 @@ void TstFeed::absoluteWertung()
     const QJsonObject weg = saal.dok("t7.r2.round")["results"].toArray()[1].toObject();
     QVERIFY(weg["number"].toInt() == 2 && !weg.contains("total") && !weg.contains("dancePoints"));
     QVERIFY2(saal.fehler.isEmpty() && regie.fehler.isEmpty(), qPrintable(saal.fehler + regie.fehler));
+}
+
+void TstFeed::xmlNachrichten()
+{
+    Veranstaltung v = veranstaltung(8);
+    Turnier &t = v.turniere[0];
+    Empfaenger saal(FeedZugang::Oeffentlich), regie(FeedZugang::Regie);
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
+    saal.hole(v);
+    const auto kopf = [](const QByteArray &xml) {
+        QXmlStreamReader x(xml);
+        x.readNextStartElement();
+        const auto a = x.attributes();
+        return QStringList{a.value(u"DocumentCode"_s).toString(), a.value(u"DocumentType"_s).toString(), a.value(u"Version"_s).toString(),
+                           a.value(u"ResultStatus"_s).toString(), a.value(u"FeedFlag"_s).toString(), a.value(u"CompetitionCode"_s).toString()}.join(u' ');
+    };
+    QCOMPARE(kopf(saal.xml("t7.r1.round")), u"STDOT7----------------RND1000100-- DT_RESULT 1 START_LIST P TSTFEED"_s);
+    QCOMPARE(kopf(saal.xml("t7.ranking")), u"STDOT7---------------------------- DT_RANKING 1 PARTIAL P TSTFEED"_s);
+    QVERIFY(!saal.xml("t7.ranking").contains("<Competition")); // noch kein Platz
+    QVERIFY(saal.xml("t7.entries").isEmpty());
+
+    werte(t.runden[0], kVorWalzer, kVorTango);
+    regie.hole(v);
+    QVERIFY(kopf(regie.xml("t7.r1.round")).contains(u"UNOFFICIAL"));
+    saal.hole(v);
+    QVERIFY(kopf(saal.xml("t7.r1.round")).contains(u" LIVE "));
+    QVERIFY(!saal.xml("t7.r1.round").contains("JUDGE") && !saal.xml("t7.r1.round").contains("Result=\""));
+
+    t.runden.push_back(runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0));
+    saal.hole(v);
+    const QByteArray vor = saal.xml("t7.r1.round");
+    QVERIFY2(vor.contains("<Result ResultType=\"RECALLS\" Result=\"5\" QualificationMark=\"Q\" SortOrder=\"4\" StartOrder=\"4\" StartSortOrder=\"4\">"), vor);
+    QVERIFY(vor.contains("<ExtendedResult Type=\"ER\" Code=\"DANCE\" Pos=\"1\" Value=\"2\">") && vor.contains("<Extension Code=\"JUDGE\" Pos=\"C\" Value=\"0\"/>"));
+    QVERIFY(vor.contains("Rank=\"6\" RankEqual=\"Y\"") && vor.contains("Rank=\"5\" ResultType"));
+    QVERIFY(vor.contains("<Athlete Code=\"T7N4A2\" Order=\"2\">") && vor.contains("GivenName=\"Paula4\" FamilyName=\"Muster\""));
+    QVERIFY(!vor.contains("<Note>"));
+    QCOMPARE(saal.xml("t7.ranking").count("<Result "), 4); // wer noch tanzt, fehlt
+    QVERIFY(kopf(saal.xml("t7.r2.round")).startsWith(u"STDOT7----------------FNL-000200--"));
+
+    // Nach „official“ geändert: mit Hinweis.
+    t.runden[0].wertungen[0][4][2] = 0;
+    saal.hole(v);
+    QVERIFY(saal.xml("t7.r1.round").contains("<Note>") && kopf(saal.xml("t7.r1.round")).contains(u" OFFICIAL "));
+    // Zurückgenommen: derselbe Kopf, kein Inhalt.
+    t.runden.pop_back();
+    saal.hole(v);
+    QCOMPARE(kopf(saal.xml("t7.r2.round")), u"STDOT7----------------FNL-000200-- DT_RESULT 2  P TSTFEED"_s);
+    QVERIFY(!saal.xml("t7.r2.round").contains("<Competition"));
+
+    v.titel = "TEST: Winterpokal";
+    t.turnierart = "Kombination";
+    saal.hole(v);
+    v.turniere.push_back(v.turniere[0]);
+    v.turniere[1].id = 8; // weder Standard noch Latein: keine Nachricht, sonst alles
+    saal.fehler.clear();
+    saal.hole(v);
+    QVERIFY(saal.dateien.count(u"t8.ranking.json"_s) && !saal.dateien.count(u"t8.ranking.xml"_s));
+    QVERIFY(kopf(saal.xml("t7.r1.round")).contains(u" T TSTFEED"));
+    QVERIFY2(regie.fehler.isEmpty(), qPrintable(regie.fehler));
+}
+
+// Beim Abschalten verschwinden die Nachrichten, sonst läse jemand einen alten Stand.
+void TstFeed::xmlAbgeschaltet()
+{
+    Veranstaltung v = veranstaltung(4);
+    v.turniere[0].runden = {runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0)};
+    QTemporaryDir d;
+    FeedStand s = FeedStand::neu();
+    const auto schreib = [&](bool xml) {
+        FeedPlan p = s.fuehreFort(v, FeedZugang::Oeffentlich, feedDokumente(v), QDateTime::currentDateTime(), xml);
+        p.zielordner = d.path();
+        p.aufraeumen = true;
+        const FeedErgebnis e = schreibeFeed(p);
+        return e.ok ? QDir(d.path()).entryList({u"*.xml"_s}, QDir::Files) : QStringList{e.fehler};
+    };
+    QCOMPARE(schreib(true), (QStringList{"t7.r1.round.xml", "t7.ranking.xml"}));
+    QFile fremd(d.filePath(u"t9.ranking.xml"_s));
+    QVERIFY(fremd.open(QIODevice::WriteOnly) && fremd.write("<OdfBody CompetitionCode=\"ANDERE\"/>") > 0);
+    fremd.close();
+    QCOMPARE(schreib(false), QStringList{"t9.ranking.xml"}); // fremde bleibt
+    // Fremde Nachricht gleichen Namens: nicht überschreiben.
+    QVERIFY(QFile::remove(d.filePath(u"index.json"_s)));
+    QCOMPARE(schreib(true).size(), 1);
+    QVERIFY(!QFile::exists(d.filePath(u"t7.ranking.xml"_s)));
 }
 
 void TstFeed::zustandUndNeuanfang()

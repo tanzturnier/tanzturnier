@@ -218,6 +218,25 @@ private slots:
         QVERIFY(!versuche(true, regie, false, QString()));
         QVERIFY(versuche(true, offen, false, regie));
         QVERIFY(!ladeFeedEinstellung(v, FeedZugang::Regie).an && !b.ausloesen());
+
+        // XML-Nachrichten: erst mit dem Schalter, beim Ausschalten verschwinden sie.
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = {1};
+        v.turniere[0].turnierart = "Latein";
+        v.turniere[0].runden = {r};
+        const auto mitXml = [&](bool an) {
+            FeedDialog dlg(v, QString(), a, b);
+            for (QCheckBox *k : dlg.findChildren<QCheckBox *>())
+                if (k->text().contains(QStringLiteral("XML")))
+                    k->setChecked(an);
+            dlg.accept();
+            return QTest::qWaitFor([&] { return a.untaetig(); }) && QFile::exists(offen + QStringLiteral("/t7.ranking.xml"));
+        };
+        QVERIFY(QTest::qWaitFor([&] { return a.untaetig(); }) && !QFile::exists(offen + QStringLiteral("/t7.ranking.xml")));
+        QVERIFY(mitXml(true));
+        QVERIFY(ladeFeedEinstellung(v, FeedZugang::Oeffentlich).xml);
+        QVERIFY(!mitXml(false));
     }
 };
 

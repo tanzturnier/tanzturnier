@@ -14910,6 +14910,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>Include individual marks (letter of the adjudicator, no name)</translation>
     </message>
     <message>
+        <source>Zusätzlich als XML-Nachrichten schreiben (Runden und Ergebnisse in Standard und Latein)</source>
+        <translation>Also write XML messages (rounds and results in Standard and Latin)</translation>
+    </message>
+    <message>
         <source>Vorab für die Regie</source>
         <translation>In advance for the production team</translation>
     </message>

@@ -34,6 +34,7 @@ FeedEinstellung ladeFeedEinstellung(const Veranstaltung &v, FeedZugang z)
     e.ordner = s.value(schluessel(v, z, "ordner")).toString();
     e.an = !e.ordner.isEmpty() && s.value(schluessel(v, z, "an"), false).toBool();
     e.einzelwertungen = s.value(schluessel(v, z, "einzelwertungen"), true).toBool();
+    e.xml = s.value(schluessel(v, z, "xml"), false).toBool();
     return e;
 }
 
@@ -45,6 +46,7 @@ void speichereFeedEinstellung(const Veranstaltung &v, FeedZugang z, const FeedEi
     s.setValue(schluessel(v, z, "an"), e.an);
     s.setValue(schluessel(v, z, "ordner"), e.ordner.trimmed());
     s.setValue(schluessel(v, z, "einzelwertungen"), e.einzelwertungen);
+    s.setValue(schluessel(v, z, "xml"), e.xml);
     s.setValue(schluessel(v, z, "datei"), datei);
 }
 
@@ -140,7 +142,7 @@ bool FeedAusgabe::ausloesen()
     FeedOptionen o;
     o.zugang = m_zugang;
     o.einzelwertungen = e.einzelwertungen;
-    FeedPlan plan = m_zaehler->fuehreFort(m_v, m_zugang, feedDokumente(m_v, o), QDateTime::currentDateTime());
+    FeedPlan plan = m_zaehler->fuehreFort(m_v, m_zugang, feedDokumente(m_v, o), QDateTime::currentDateTime(), e.xml);
     plan.zielordner = e.ordner;
     plan.aufraeumen = m_stand.empty();
     std::map<QString, QByteArray> stand = plan.dateien;

@@ -98,6 +98,23 @@
                 "type": "string",
                 "pattern": "^[0-9a-f]{64}$",
                 "description": "Checksum of the file."
+              },
+              "xml": {
+                "type": "object",
+                "description": "The same document as an XML message, if switched on. Same version.",
+                "required": [
+                  "file",
+                  "sha256"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
               }
             }
           }

@@ -22,6 +22,7 @@ struct FeedEinstellung {
     bool an = false;
     QString ordner;
     bool einzelwertungen = true; // gilt für beide Zugänge
+    bool xml = false;            // dazu XML-Nachrichten, gilt für beide Zugänge
 };
 FeedEinstellung ladeFeedEinstellung(const Veranstaltung &v, FeedZugang z);
 // `datei`: geöffnete Veranstaltungsdatei, für die der Ordner gilt.

@@ -29,7 +29,7 @@ struct FeedPlan {
     QString zielordner;
     QString veranstaltung; // Kennung, `event`
     QString zugang;        // "public", "director"
-    std::map<QString, QByteArray> dateien; // je Dokument eine; zuletzt gilt `index`
+    std::map<QString, QByteArray> dateien; // je Dokument eine, mit XML zwei; zuletzt gilt `index`
     QByteArray index;                      // index.json, wird immer als letzte geschrieben
     bool aufraeumen = false; // Dokumente dieser Veranstaltung löschen, die nicht in `behalten` stehen (alter `stream`)
     QStringList behalten;
@@ -51,13 +51,16 @@ public:
     QString stream() const { return m_stream; }
 
     // Vergibt Versionen für den aktuellen Satz und liefert alle Dateien.
-    FeedPlan fuehreFort(const Veranstaltung &v, FeedZugang zugang, const std::vector<FeedDokument> &dokumente, const QDateTime &jetzt);
+    FeedPlan fuehreFort(const Veranstaltung &v, FeedZugang zugang, const std::vector<FeedDokument> &dokumente, const QDateTime &jetzt,
+                        bool xml = false);
 
 private:
     struct Eintrag {
         int version = 0;
         QByteArray pruefsumme; // hex, Inhalt mit Status, ohne Version und Zeit
         QString erstellt, status, art, kennung;
+        QString code;             // Kennung der XML-Nachricht, auch wenn gerade keine geschrieben wird
+        bool berichtigt = false;  // nach „official“ geändert
     };
     QString m_stream;
     std::map<QString, Eintrag> m_eintraege; // nach FeedDokument::name()

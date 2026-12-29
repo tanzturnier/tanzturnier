@@ -2,7 +2,7 @@
 
 Stand: 2026-12-29. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern) Stufe 1 (Dokumente als Dateien) und Stufe 2 (absolute Wertung, Formationen) sind umgesetzt. Der Versand per HTTPS fehlt noch.
 
-Fernsehgrafik, Livestream und Medien sollen Startlisten, Rundenergebnisse und Endergebnisse maschinenlesbar bekommen und dabei erkennen, ob ein Stand vorläufig ist, ob er freigegeben ist und ob er einen früheren ersetzt. Vorbild ist der Olympic Data Feed (ODF) des IOC. Übernommen werden seine Grundgedanken, nicht sein Format.
+Fernsehgrafik, Livestream und Medien sollen Startlisten, Rundenergebnisse und Endergebnisse maschinenlesbar bekommen und dabei erkennen, ob ein Stand vorläufig ist, ob er freigegeben ist und ob er einen früheren ersetzt. Vorbild ist der Olympic Data Feed (ODF) des IOC. Das Programm schreibt dieselben Dokumente in einem eigenen JSON-Format und, wenn gewünscht, als XML-Nachrichten im Aufbau des ODF. Erster Abnehmer soll die Grafik eines Livestreams sein.
 
 ## Was der ODF vormacht
 
@@ -10,11 +10,11 @@ Eine ODF-Nachricht hat einen Kopf mit Art, Kennung, Versionsnummer, Status und Z
 
 Für Breaking gibt es ein eigenes Datenwörterbuch, Fassung SOG-2024-BKG-1.4 vom 19. April 2024. `DT_RESULT` trägt dort Startliste und Ergebnis einer Begegnung in einer Nachricht und durchläuft die Status `START_LIST`, `LIVE` und `OFFICIAL`. Wertungen stehen je Wertungsrichter (A, B, …), Runde und Kriterium einzeln darin. Das Turnen (SOG-2024-GAR-3.3) liefert das Muster für Ranglisten: `Rank` mit `RankEqual` bei geteiltem Platz, daneben `SortOrder` als lückenlose Anzeigereihenfolge und `QualificationMark` für das Weiterkommen.
 
-Beides hilft beim Entwurf, passt aber nicht unverändert. Kreuzrunden, Skating mit Platzziffern je Tanz und Stichrunden kommen in keinem der beiden Wörterbücher vor. Ein „ODF für Standard und Latein“ müssten wir erfinden, und kein Empfänger könnte es ohne Anpassung lesen.
+Beides hilft beim Entwurf, passt aber nicht unverändert. Kreuzrunden, Skating mit Platzziffern je Tanz und Stichrunden kommen in keinem der beiden Wörterbücher vor. Für Standard und Latein gibt es nur die Disziplincodes `STD` und `LAT` in der Codeliste der olympischen Bewegung, ein Datenwörterbuch dazu ließ sich nicht finden.
 
 ## Eigenes Format
 
-Das Programm schreibt ein eigenes, kleines JSON-Format mit englischen Feldnamen und legt es als Dateien ab. Die Übertragung per HTTPS kommt danach. Eine ODF-Ausgabe entsteht erst, wenn ein Abnehmer sie verlangt und sein Wörterbuch vorlegt; sie wäre dann eine Umsetzung aus demselben Zwischenstand.
+Das Programm schreibt ein eigenes, kleines JSON-Format mit englischen Feldnamen und legt es als Dateien ab. Die Übertragung per HTTPS kommt danach. Die XML-Nachrichten sind eine Umsetzung daraus.
 
 JSON, weil das Programm es für ESV, WDSF und Online-Tool ohnehin schreibt. Englisch, weil die Empfänger bei internationalen Turnieren sitzen.
 
@@ -107,6 +107,32 @@ Noten der Wertungsrichter und Punkte je Komponente gehen in keinem Zugang hinaus
 
 Folgen auf die Vorrunde zwei Finals, entstehen zwei Dokumente mit `kind` `final`, benannt „A final“ und „B final“. `places` nennt den Platzbereich, um den getanzt wird, zum Beispiel `[1, 5]` und `[6, 8]`. In der Vorrunde steht bei jeder Formation in `next`, welches Finale sie tanzt; `qualified` ist nur für das Große Finale wahr. Für die Freigabe gelten beide Finals zusammen als eine offene Runde. Ist das Kleine gewertet, sieht es nur die Regie, und auch sie bekommt die Plätze erst, wenn beide gewertet sind.
 
+## XML-Nachrichten
+
+Der Schalter „Zusätzlich als XML-Nachrichten schreiben“ im Dialog gilt für beide Zugänge und ist ab Werk aus. Neben `t7.r1.round.json` liegt dann `t7.r1.round.xml` mit derselben Version. `index.json` nennt Namen und Prüfsumme unter `xml`. Wird der Schalter ausgeschaltet, löscht das Programm die Nachrichten wieder. Die Freigabe ist dieselbe wie beim JSON, eine Nachricht ändert sich nur zusammen mit ihrem Dokument.
+
+Jede Runde wird zu `DT_RESULT`, der Gesamtstand zu `DT_RANKING`. Startlisten der Turniere, Zeitplan und Teilnehmerlisten gibt es nicht; die Grundlagen des ODF erlauben das, weil Namen auch im Ergebnis stehen. Andere Turnierarten als Standard und Latein haben keinen Code und deshalb keine Nachricht.
+
+`DocumentCode` hat 34 Zeichen. `STDOT7----------------RND1000100--` steht für Standard, Geschlecht offen, Turnier 7, erste Runde. Die Phase heißt nach der Stelle `RND1`, `RND2` und so weiter, die Endrunde `FNL-`, eine Stichrunde `TIE-`. Eine Zwischenrunde heißt nicht `SFNL`, weil erst mit der Endrunde feststeht, dass sie das Semifinale war, und die Kennung sich nicht mehr ändern darf. `CompetitionCode` sind die ersten 15 Zeichen der Kennung der Veranstaltung.
+
+| JSON | `DT_RESULT` | `DT_RANKING` |
+|---|---|---|
+| `start_list` | `START_LIST` | |
+| `live` | `LIVE` | `PARTIAL` |
+| `unofficial` | `UNOFFICIAL` | `PROVISIONAL` |
+| `official` | `OFFICIAL` | `OFFICIAL` |
+| `withdrawn` | ohne Status und ohne `Competition` | ebenso |
+
+Solange im Gesamtstand niemand einen Platz hat, fehlt `Competition` auch dort. Der ODF kennt kein Gegenstück zu `embargo`; der Ordner der Regie ist deshalb auch hier streng zu trennen. Testveranstaltungen tragen `FeedFlag="T"`. Ändert sich etwas, nachdem eine Fassung `OFFICIAL` war, steht in `Note` ein fester Hinweis ohne Grund.
+
+Diese Werte hat das Programm selbst festgelegt, ein Empfänger muss sie kennen: `ResultType` ist `RECALLS`, `PLACES` oder `POINTS`. `QualificationMark` ist `Q` für weiter, `R` für die Hoffnungsrunde und `B` für das Kleine Finale. Je Tanz steht ein `ExtendedResult` mit `Code="DANCE"` und der Nummer des Tanzes in `Pos`, darin je Wertungsrichter eine `Extension` mit `Code="JUDGE"` und dem Buchstaben in `Pos`. In `ExtendedInfos` stehen `KIND`, `SCORING`, `ADVANCE`, `PLACES` und je Tanz `DANCE` mit den Gruppen als `HEAT`.
+
+Ein geteilter Platz ist `Rank` mit `RankEqual="Y"`; wie weit der Bereich reicht, steht nur im JSON. `Gender` ist Pflicht und immer `X`, also ohne Angabe. Fehlt die Nation, steht bei den Personen `XXX`. Die Codes der Starter bestehen aus Turnier und Startnummer (`T7N11`), Verbandsnummern gehen nicht hinaus.
+
+Gegen die veröffentlichten Schemas für Paris 2024 und Milano Cortina 2026 (Entwurf 1.30, dort fehlt ein Typ und musste ergänzt werden) sind die Nachrichten aus `tst_feed` gültig. Die Schemas liegen wegen ihrer Lizenz nicht bei; mit `TZ_ODF_XSD=<Pfad zu odf2.xsd>` prüft `tst_feed` dagegen und braucht dafür `xmllint`. Ein Schema prüft nur den Aufbau, nicht die eigenen Codes.
+
+Für vMix, OBS, Singular.live und CasparCG war kein Beleg zu finden, dass sie ODF unmittelbar lesen. vMix liest laut Hilfe CSV, XML und JSON als flache Liste mit einer Zeile je Paar. Dafür taugt heute am ehesten der TV-Export (`src/tvexport`) mit seinen CSV-Dateien, sonst braucht es einen Umsetzer.
+
 ## Was nicht enthalten ist
 
 Ausgefallene Turniere haben keine Dokumente. Namen der Wertungsrichter gehen nirgends hinaus, auch wenn die Webseiten sie zeigen.
@@ -149,25 +175,31 @@ Der Versand per HTTPS ist noch nicht gebaut. Das Programm schickt jedes geänder
 
 ## Lizenz des ODF
 
-Die Grundlagen des ODF dürfen laut ihrer Lizenz benutzt werden, um ähnliche Standards für andere Veranstaltungen zu entwickeln. Ein abgeleitetes Werk muss dem IOC kostenlos überlassen werden und dessen Copyright-Vermerk tragen, und das IOC erhält daran Nutzungsrechte. Namen und Marken des IOC brauchen eine schriftliche Erlaubnis. Wie sich das mit der EUPL des Programms verträgt, ist ungeklärt.
+Die Unterlagen dürfen laut ihrer Lizenz benutzt werden, um ähnliche Standards für andere Veranstaltungen zu entwickeln. Ein abgeleitetes Werk muss dem IOC kostenlos überlassen werden und dessen Copyright-Vermerk samt Lizenztext tragen, und das IOC erhält daran Nutzungsrechte. Namen und Marken des IOC brauchen eine schriftliche Erlaubnis. Es gilt Schweizer Recht.
 
-Das eigene Format umgeht die Frage nach Möglichkeit: eigene Feldnamen, eigene Gliederung, keine übernommenen Tabellen oder Texte, kein „ODF“ im Namen der Funktion. Ob das rechtlich genügt, müsste vor einer Veröffentlichung jemand mit Fachkenntnis beurteilen. Vor einer echten ODF-Ausgabe ist diese Prüfung zwingend.
+Ob ein Programm, das Nachrichten in diesem Aufbau schreibt, schon ein abgeleitetes Werk ist, sagt der Text nicht. Die oben festgelegten Codes für Standard und Latein könnten eines sein. Ungeklärt ist auch, wie sich die Pflichten mit der EUPL des Programms vertragen. Die Startseite verweist zusätzlich auf Nutzungsbedingungen („ODF Terms of Use Agreement“), die nicht aufzufinden waren. Vor einer Veröffentlichung der XML-Nachrichten sollte jemand mit Fachkenntnis das prüfen oder beim IOC anfragen.
+
+Bis dahin gilt: Die Oberfläche nennt weder „ODF“ noch das IOC, und Texte, Tabellen und Schemas aus den Unterlagen liegen nicht im Repository. Für das JSON-Format stellt sich die Frage nicht in dieser Form, es hat eigene Feldnamen und eine eigene Gliederung.
 
 ## Reihenfolge der Umsetzung
 
 Stufe 0 bis 2 sind erledigt. Der Code liegt in `src/feed`: `feed.*` liest als reine Funktion das Modell, `feedstand.*` führt die Versionen und schreibt die Dateien, `src/app/feedausgabe.*` stößt beides an. `tst_feed` spielt ein Turnier mit Korrektur, Disqualifikation, geteiltem Platz, Stichrunde und Wiederöffnen durch, dazu Formationen mit zwei Finals und die absolute Wertung, und prüft jedes Dokument gegen das Schema. `tst_feedausgabe` prüft Neustart, verlorenen Zähler, Kopie und die Trennung der Ordner im Dialog. `tests/behave/zertifizierung/ablauf/ergebnisdaten.feature` fährt ein Turnier im echten Hauptfenster und liest die Ordner wie eine Grafik.
 
-Der HTTPS-Versand mit einem Testempfänger nach dem Muster von `online_testserver` folgt als Stufe 3. Eine Anpassung an ODF oder an das Format des WDSF-Medienteams (Anforderung 44 in `anforderungen-wdsf.md`) käme zuletzt und nur auf Bestellung.
+Der HTTPS-Versand mit einem Testempfänger nach dem Muster von `online_testserver` folgt als Stufe 3. `src/feed/odf.*` setzt die Dokumente in XML um. Eine Anpassung an das Format des WDSF-Medienteams (Anforderung 44 in `anforderungen-wdsf.md`) käme zuletzt und nur auf Bestellung.
 
 ## Zu entscheiden
 
-Offen ist, wer die Daten als Erster abnimmt. Mit einem Empfänger ist das Format noch nicht erprobt, Änderungen daran sind bis dahin billig. Beim WDSF-Medienteam wäre zu klären, ob es ein eigenes Format vorgibt.
+Offen ist, mit welchem Programm der Livestream die Daten liest. Mit einem Empfänger ist noch nichts erprobt, Änderungen am Format sind bis dahin billig. Beim WDSF-Medienteam wäre zu klären, ob es ein eigenes Format vorgibt.
 
 Der Nutzer hat am 2026-12-29 entschieden, das Endergebnis im TV-Export bis zum Abschluss zu sperren. Braucht eine Sendergrafik es früher, kann sie die Ergebnisdaten für die Regie lesen, oder der Export bekommt denselben Schalter.
 
 ## Quellen
 
-- [ODF Foundation Principles](https://odf.olympictech.org/2024-Paris/general/HTML/foundation/Foundation_Principles_body.htm), R-SOG-2024 FND V2.2, 16. Juni 2023
-- [ODF General Messages Interface Document](https://odf.olympictech.org/2024-Paris/general/PDF/ODF_GEN_R-SOG-2024-GEN.pdf), SOG-2024-GEN-3.7, 23. Februar 2024
+- ODF Foundation Principles, R-SOG-2024 FND V2.3, 23. Februar 2024 (Kopf 3.3.2, Hinweis 6.12, Status 6.13, Übertragung 8, Codes 10.3)
+- ODF General Messages Interface Document, OWG2026-GEN-4.6, 10. Dezember 2025 (`DT_RESULT` 2.1.6, `DT_RANKING` 2.1.18)
+- ODF Figure Skating Data Dictionary, OWG2026-FSK-1.3, 31. Juli 2025 (Paare und Wertungen je Preisrichter)
+- Olympic Movement Sport and Discipline Technology Codes 2.7, 2. Juli 2026 (`STD`, `LAT` in 2.5)
+- Schemas: [Paris 2024](https://odf.olympictech.org/2024-Paris/schema/ODF-Schema.zip), [Milano Cortina 2026](https://odf.olympictech.org/2026-MiCo/schema/odf-schema.zip)
+- [vMix 28, Data Sources](https://1.vmix.com/help28/DataSourcesTypes.html)
 - [ODF Breaking Data Dictionary](https://odf.olympictech.org/2024-Paris/OG/PDF/ODF_BKG_Data_Dictionary.pdf), SOG-2024-BKG-1.4, 19. April 2024
 - [ODF Artistic Gymnastics Data Dictionary](https://odf.olympictech.org/2024-Paris/OG/PDF/ODF_GAR_Data_Dictionary.pdf), SOG-2024-GAR-3.3

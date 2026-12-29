@@ -39,6 +39,7 @@ private:
     const QString m_datei;
     Teil m_oeffentlich, m_regie;
     QCheckBox *m_einzelwertungen;
+    QCheckBox *m_xml;
     QLabel *m_meldung;
 };
 
