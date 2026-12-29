@@ -21771,7 +21771,7 @@ Differences:
     </message>
     <message>
         <source>ohne Abgemeldete</source>
-        <translation>without withdrawn entries</translation>
+        <translation>without signed-off entries</translation>
     </message>
     <message numerus="yes">
         <source>%n Kreuz(e) entfernt: Das Turnier ist nicht mehr in der Liste.</source>
