@@ -240,10 +240,21 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         const bool kreuz = istAuswahlrunde(r); // Ziel und Weiter nur bei Auswahlrunden
         const int folge = rundeDerGewaehlten(t, static_cast<int>(i));
         const int weiter = folge >= 0 ? paareOhneNachgerueckte(t.runden[static_cast<std::size_t>(folge)]) : 0; // wie entschieden
+        QStringList entscheidung;
+        if (kreuz && t.taenze.size() > 1)
+            if (const std::vector<std::string> ohne = weggelasseneTaenze(t, r); !ohne.empty()) {
+                QStringList namen;
+                for (const std::string &tanz : ohne)
+                    namen << tanzName(tanz);
+                entscheidung << (r.tanzwahlVon.empty() ? tx("Ohne %1, Entscheidung der Chairperson nicht eingetragen.").arg(namen.join(QStringLiteral(", ")))
+                                                       : tx("Ohne %1, entschieden von %2.").arg(namen.join(QStringLiteral(", ")), q(r.tanzwahlVon)));
+            }
+        if (!r.schnittBegruendung.empty())
+            entscheidung << q(r.schnittBegruendung);
         runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(r.startnummern.size()),
                                kreuz ? QString::number(r.zuQualifizieren) : QStringLiteral("–"),
                                kreuz && weiter ? QString::number(weiter) : QStringLiteral("–"),
-                               q(r.schnittBegruendung)}});
+                               entscheidung.join(QLatin1Char(' '))}});
     }
     if (!runden.zeilen.isEmpty())
         d.abschnitte << runden;

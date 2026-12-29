@@ -145,6 +145,9 @@ public:
     // Für Prüfungen ohne Dialog: Tänze der laufenden Runde in neuer Folge.
     bool setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze);
     QPushButton *tanzfolgeKnopf() const { return m_tanzfolge; }
+    // „Tanz weglassen …“ ohne Dialog; `tanz` leer = wieder alle. Fragt nach, wenn die Auslosung betroffen ist.
+    bool lasseTanzDerRundeWeg(const std::string &tanz, const QString &entschiedenVon);
+    QPushButton *tanzWeglassenKnopf() const { return m_tanzWeglassen; }
     QPushButton *onlineKnopf(bool vorDemTurnier) const { return vorDemTurnier ? m_onlineVorher : m_onlineRunde; }
     QPushButton *aufstellungKnopf(bool vorDemTurnier) const { return vorDemTurnier ? m_aufstellungVorher : m_aufstellungRunde; }
     void waehleTurnierleiter(int index);
@@ -459,6 +462,8 @@ private:
     std::function<QString(const QString &, const QString &)> m_text;
     bool aufstellungGeprueft(int runde); // false: Warnung gezeigt und „zurück“ gewählt
     QPushButton *m_tanzfolge = nullptr; // nur WDSF-Turniere
+    QPushButton *m_tanzWeglassen = nullptr; // WDSF, Vor- und Zwischenrunde mit fünf Tänzen
+    void waehleWeggelassenenTanz();
     QPushButton *m_solotaenze = nullptr; // Finale mit Solotänzen (WDSF)
     void waehleSolotaenze();
     QPushButton *m_aufstellungVorher = nullptr, *m_aufstellungRunde = nullptr, *m_onlineVorher = nullptr, *m_onlineRunde = nullptr;

@@ -359,6 +359,18 @@ bool nimmFehlendesPaarAuf(Turnier &t, int rundenIndex, int startnummer);
 // der Runde entfällt dann.
 bool taenzeDerRundeWaehlbar(const Turnier &t, int rundenIndex);
 std::string setzeTanzfolge(Turnier &t, int rundenIndex, const std::vector<std::string> &taenze);
+// Vier statt fünf Tänze in einer Vor- oder Zwischenrunde (WDSF Rules E.8.1.1: über 60 Paare, die Chairperson
+// wählt, der ausgelassene Tanz wechselt je Runde, ab der 48er-Runde alle fünf). Das Management-Dokument § 3 verlangt
+// immer alle fünf; das Programm schlägt deshalb nichts vor und sperrt nicht, sondern weist nur hin.
+// Tänze des Turniers, die in der Runde nicht getanzt werden (leer = alle).
+std::vector<std::string> weggelasseneTaenze(const Turnier &t, const Runde &r);
+// Gibt es die Wahl in dieser Runde überhaupt (WDSF, Auswahlrunde, fünf Tänze)?
+bool tanzWeglassenMoeglich(const Turnier &t, int rundenIndex);
+// Was nach der Regel gegen diese Wahl spricht; die Chairperson darf trotzdem.
+std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int rundenIndex, const std::string &tanz);
+// `tanz` leer: wieder alle Tänze. Die Auslosung der übrigen Tänze bleibt; ist je Tanz gelost und kommt einer dazu,
+// entfällt sie. Leer: übernommen, sonst der Grund.
+std::string lasseTanzWeg(Turnier &t, int rundenIndex, const std::string &tanz, const std::string &entschiedenVon);
 void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst);
 
 } // namespace tz
