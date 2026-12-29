@@ -6279,6 +6279,74 @@ Chairperson’s password:</translation>
         <translation>No timetable created.</translation>
     </message>
     <message>
+        <source>Die Turnierform „%1“ kennt das Regelwerk nicht; die Zahl der Wertungsrichter ist nicht geprüft.</source>
+        <translation>The rules do not contain the competition form “%1”; the number of adjudicators is not checked.</translation>
+    </message>
+    <message>
+        <source>Nur %1 Wertungsrichter; das Regelwerk verlangt für „%2“ mindestens %3.</source>
+        <translation>Only %1 adjudicators; the rules require at least %3 for “%2”.</translation>
+    </message>
+    <message>
+        <source>Keine Chairperson benannt.</source>
+        <translation>No Chairperson named.</translation>
+    </message>
+    <message>
+        <source>Dieselbe Person als Chairperson und Protokollführer (WDSF Competition Rules C.2.5).</source>
+        <translation>The same person as Chairperson and Scrutineer (WDSF Competition Rules C.2.5).</translation>
+    </message>
+    <message>
+        <source>Dieselbe Person als Turnierleiter und Beisitzer.</source>
+        <translation>The same person as Tournament Director and Assessor.</translation>
+    </message>
+    <message>
+        <source>Wird mit „%1“ zusammen getanzt, steht aber an einem anderen Tag.</source>
+        <translation>Danced together with “%1”, but set for a different day.</translation>
+    </message>
+    <message>
+        <source>Bei einem Einsatz fehlt Uhrzeit oder Verfügbarkeit; ob er passt, ist nicht geprüft.</source>
+        <translation>One duty has no time or availability; whether it fits is not checked.</translation>
+    </message>
+    <message>
+        <source>Bei %1 Einsätzen fehlt Uhrzeit oder Verfügbarkeit; ob sie passen, ist nicht geprüft.</source>
+        <translation>%1 duties have no time or availability; whether they fit is not checked.</translation>
+    </message>
+    <message>
+        <source>Aus welchen Ländern die Wertungsrichter bei WDSF-Turnieren kommen.</source>
+        <translation>Which countries the adjudicators of WDSF competitions come from.</translation>
+    </message>
+    <message>
+        <source>Die Wettbewerbsart „%1“ kennt das Regelwerk nicht; Klasse und Tänze sind nicht geprüft.</source>
+        <translation>The rules do not contain the competition type “%1”; class and dances are not checked.</translation>
+    </message>
+    <message>
+        <source>Die Wettbewerbsart „%1“ kennt das Regelwerk nicht; ob Solo, Paar oder Team, Klasse und Tänze sind nicht geprüft.</source>
+        <translation>The rules do not contain the competition type “%1”; solo, couple or team, class and dances are not checked.</translation>
+    </message>
+    <message>
+        <source>Die Startliste aus der ESV war beim letzten Abruf noch nicht final. Neu laden: „Turnier → ESV: Startliste aktualisieren …“.</source>
+        <translation>The ESV start list was not final when last loaded. Reload it with “Competition → ESV: Update start list …”.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren weniger als zwei Meldungen.</source>
+        <translation>%1 of %2 competitions have fewer than two entries.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren weniger als drei Wertungsrichter.</source>
+        <translation>%1 of %2 competitions have fewer than three adjudicators.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren kein Turnierleiter.</source>
+        <translation>%1 of %2 competitions have no Tournament Director.</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren kein Beisitzer.</source>
+        <translation>%1 of %2 competitions have no Assessor.</translation>
+    </message>
+    <message>
+        <source>Vermutlich gleichzeitig mit „%1“ auf einer anderen Fläche; in beiden gemeldet: Nr. %2.</source>
+        <translation>Probably at the same time as “%1” on another floor; entered in both: No. %2.</translation>
+    </message>
+    <message>
         <source>Teamwettbewerb, aber alle Meldungen sind als Solo eingetragen. Wettbewerbsart prüfen.</source>
         <translation>Team competition, but all entries are registered as solos. Check the competition type.</translation>
     </message>

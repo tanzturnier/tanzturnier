@@ -2,6 +2,7 @@
 // je Befund ein Fall, dazu die Gegenprobe ohne Befund. Turniere und Personen ERFUNDEN.
 #include "testregelwerk.h"
 #include "kern/kombiniert.h"
+#include "kern/stammdaten.h"
 #include "kern/veranstaltungspruefung.h"
 #include "kern/zeitplan.h"
 
@@ -165,10 +166,6 @@ private slots:
         // Ein richtiges Solo.
         v = sauber();
         v.turniere[1] = turnier(v, 2, "SoloStdLat", StarterArt::Einzel);
-        QVERIFY2(!befund(pruefeVeranstaltung(v), "eingetragen"), qPrintable(alle(pruefeVeranstaltung(v))));
-        // Unbekannte Wettbewerbsart: nicht raten.
-        v = sauber();
-        v.turniere[1].wettbewerbsart = "Solopokal der Vereine";
         QVERIFY2(!befund(pruefeVeranstaltung(v), "eingetragen"), qPrintable(alle(pruefeVeranstaltung(v))));
     }
 
@@ -358,6 +355,205 @@ private slots:
         v.turniere[1].runden.push_back({});
         const auto e = pruefeVeranstaltung(v);
         QVERIFY(e.befunde.empty() && e.turniere == 0 && e.begonnen == 1 && e.ausgefallen == 1);
+    }
+
+    // Kennt das Regelwerk die Wettbewerbsart nicht, darf die Prüfung das nicht als geprüft ausgeben.
+    void unbekannteWettbewerbsart()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[0].wettbewerbsart = "Solo Erfunden";
+        const auto e = pruefeVeranstaltung(v);
+        QVERIFY2(befund(e, "kennt das Regelwerk nicht") && befund(e, "alle Meldungen sind als Paar eingetragen"), qPrintable(alle(e)));
+        QCOMPARE(e.fehler(), 0); // nur am Namen erkannt: ein Hinweis
+        v.turniere[0].wettbewerbsart = "Erfunden";
+        const auto ohne = pruefeVeranstaltung(v);
+        QVERIFY2(befund(ohne, "ob Solo, Paar oder Team") && zahl(ohne, "eingetragen") == 0, qPrintable(alle(ohne)));
+        v = sauber();
+        v.turniere[0].turnierform = "Erfunden";
+        NUR(v, "die Zahl der Wertungsrichter ist nicht geprüft", H, 1, Pruefstelle::Turnierdaten);
+    }
+
+    void paarAufZweiFlaechenOhneZeitplan()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[1].uhrzeit = "10:00";
+        v.turniere[1].flaecheId = 2;
+        v.turniere[1].wertungsrichterIds = {6, 7, 8, 9, 10};
+        v.turniere[1].rollen.turnierleiterId = 3;
+        v.turniere[1].rollen.beisitzerIds = {};
+        v.turniere[1].meldungen[0].starterId = v.turniere[0].meldungen[2].starterId;
+        const auto e = pruefeVeranstaltung(v);
+        const auto *b = befund(e, "in beiden gemeldet: Nr. 3.");
+        QVERIFY2(b && b->schwere == H && b->turnierId == 1, qPrintable(alle(e)));
+        v.turniere[1].flaecheId = 1; // dieselbe Fläche: vermutlich im Wechsel
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "in beiden gemeldet"), 0);
+        v.turniere[1].flaecheId = 2;
+        v.turniere[1].uhrzeit = "15:00";
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "in beiden gemeldet"), 0);
+    }
+
+    void meldestandDerEsv()
+    {
+        Veranstaltung v = sauber();
+        v.esv.veranstaltung = 4711;
+        v.esv.status = 1;
+        NUR(v, "noch nicht final", H, 0, Pruefstelle::Veranstaltung);
+        v.esv.status = 2;
+        QVERIFY(pruefeVeranstaltung(v).befunde.empty());
+    }
+
+    // Wochen vorher fehlt überall dasselbe: eine Zeile zur Veranstaltung, und der eine echte Fehler bleibt sichtbar.
+    void sammelzeilen()
+    {
+        Veranstaltung v = sauber();
+        for (int id = 3; id <= 5; ++id) {
+            Turnier t = turnier(v, id);
+            v.turniere.push_back(t);
+        }
+        for (int i = 0; i < 4; ++i) {
+            v.turniere[static_cast<size_t>(i)].wertungsrichterIds.clear();
+            v.turniere[static_cast<size_t>(i)].rollen = {};
+            v.turniere[static_cast<size_t>(i)].meldungen.clear();
+        }
+        v.turniere[4].datum = "2027-04-01";
+        const auto e = pruefeVeranstaltung(v);
+        QVERIFY2(e.befunde.size() == 5 && befund(e, "In 4 von 5 Turnieren weniger als drei Wertungsrichter") && befund(e, "In 4 von 5 Turnieren kein Turnierleiter")
+                     && befund(e, "In 4 von 5 Turnieren weniger als zwei Meldungen") && befund(e, "In 4 von 5 Turnieren kein Beisitzer"),
+                 qPrintable(alle(e)));
+        QCOMPARE(befund(e, "außerhalb der Veranstaltung")->turnierId, 5);
+        QCOMPARE(e.fehler(), 4);
+        // In der Minderheit bleibt es beim Turnier.
+        v.turniere[0] = v.turniere[1] = v.turniere[4];
+        v.turniere[0].id = 1;
+        v.turniere[1].id = 2;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "Turnieren"), 0);
+    }
+
+    // Die Mindestzahl steht je Turnierform in der Regeldatei; bei DM und RLT hilft keine Genehmigung.
+    void mindestzahlDerWertungsrichter()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[0].turnierform = "RLT";
+        const auto rlt = pruefeVeranstaltung(v);
+        const auto *b = befund(rlt, "mindestens 7");
+        QVERIFY2(b && b->schwere == F && zahl(rlt, "nur mit Genehmigung") == 0, qPrintable(alle(rlt)));
+
+        v = sauber();
+        v.regelwerk.wdsf = "2027";
+        Turnier &t = v.turniere[0];
+        t.zulassung = "WDSF";
+        t.turnierform = "WDSF WM";
+        t.startgruppe = "Adult";
+        t.startklasse.clear();
+        const auto wm = pruefeVeranstaltung(v);
+        b = befund(wm, "mindestens 7");
+        QVERIFY2(b && b->schwere == F && befund(wm, "Keine Chairperson benannt."), qPrintable(alle(wm)));
+        QVERIFY(!wm.bereich(Pruefbereich::Gericht).nichtGeprueft.empty()); // Länder
+        t.rollen.chairmanId = 3;
+        t.rollen.protokollIds = {3};
+        const auto beides = pruefeVeranstaltung(v);
+        b = befund(beides, "Chairperson und Protokollführer");
+        QVERIFY2(b && b->schwere == F && zahl(beides, "Keine Chairperson") == 0, qPrintable(alle(beides)));
+    }
+
+    // Zu wenige Wertungsrichter verdecken nicht, dass die vorhandenen nicht werten dürfen.
+    void zuWenigeVerdeckenNichts()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[0].wertungsrichterIds = {1, 2};
+        v.wertungsrichter[1].verein.name = v.wertungsrichter[0].verein.name;
+        const auto e = pruefeVeranstaltung(v);
+        QVERIFY2(befund(e, "mindestens drei") && befund(e, "D 8.3.3") && zahl(e, "Gerade Zahl") == 0, qPrintable(alle(e)));
+    }
+
+    void leitungInEinerPerson()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[0].rollen.beisitzerIds = {1};
+        NUR(v, "als Turnierleiter und Beisitzer", H, 1, Pruefstelle::Turnierleitung);
+    }
+
+    // Wertet in einem, leitet im anderen: ein Fehler, gleich in welcher Reihenfolge die Turniere stehen.
+    void gleichzeitigUnabhaengigVonDerReihenfolge()
+    {
+        for (const bool getauscht : {false, true}) {
+            Veranstaltung v = sauber();
+            v.funktionaere[2].name = v.wertungsrichter[0].name;
+            v.funktionaere[2].verbandsId = v.wertungsrichter[0].verbandsId;
+            Turnier &a = v.turniere[getauscht ? 1 : 0], &b = v.turniere[getauscht ? 0 : 1];
+            a.uhrzeit = b.uhrzeit = "10:00";
+            a.flaecheId = 1;
+            b.flaecheId = 2;
+            b.wertungsrichterIds = {6, 7, 8, 9, 10};
+            b.rollen.turnierleiterId = 3;
+            b.rollen.beisitzerIds.clear();
+            QVERIFY(planeTurnierEin(v, 1, kTag, v.turniere[0].flaecheId));
+            QVERIFY(planeTurnierEin(v, 2, kTag, v.turniere[1].flaecheId));
+            const auto e = pruefeVeranstaltung(v);
+            const auto *g = befund(e, "Gleichzeitig bei");
+            QVERIFY2(g && g->schwere == F, qPrintable(alle(e)));
+        }
+    }
+
+    void ohneUhrzeitNichtGeprueft()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[0].uhrzeit.clear();
+        v.turniere[1].uhrzeit.clear();
+        QVERIFY(!pruefeVeranstaltung(v).bereich(Pruefbereich::Einsaetze).nichtGeprueft.empty());
+        QVERIFY(pruefeVeranstaltung(sauber()).bereich(Pruefbereich::Einsaetze).nichtGeprueft.empty());
+    }
+
+    // TSO D 11.10: auch wer in einem Team tanzt; ein ausgefallenes Turnier zählt nicht.
+    void wertungsrichterTanzt()
+    {
+        Veranstaltung v = sauber();
+        Turnier t = turnier(v, 3, "Formation", StarterArt::Team);
+        Aktiver a;
+        a.person = {"Richter", "1", v.wertungsrichter[0].verbandsId, ""};
+        a.startet = true;
+        findeStarter(v, t.meldungen[0].starterId)->aufstellung.push_back(a);
+        t.wertungsrichterIds = {6, 7, 8, 9, 10};
+        v.turniere.push_back(t);
+        QVERIFY2(zahl(pruefeVeranstaltung(v), "D 11.10") == 2, qPrintable(alle(pruefeVeranstaltung(v)))); // Turnier 1 und 2
+        v.turniere[2].ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "D 11.10"), 0);
+        // Ebenso ein Paar: Das prüft die Prüfung vor dem Start am Namen.
+        v.turniere[2].meldungen[0].starterId = 0;
+        Starter s;
+        s.id = 900;
+        s.partner = {"Richter", "1", "", ""};
+        s.partnerin = {"Berta", "Muster", "", ""};
+        v.starter.push_back(s);
+        v.turniere[2].meldungen[0].starterId = 900;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "D 11.10"), 0);
+    }
+
+    // Breitensportwettbewerbe laufen nicht nach der TSO (Anhang 8): Lizenz und Vereinsregel nur als Hinweis.
+    void breitensport()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[0].turnierform = "BSW";
+        v.wertungsrichter[0].esvLizenzen.lizenzen = {"WR-F1"};
+        v.wertungsrichter[1].verein.name = v.wertungsrichter[2].verein.name = v.wertungsrichter[3].verein.name;
+        v.turniere.pop_back();
+        const auto e = pruefeVeranstaltung(v);
+        QVERIFY2(e.fehler() == 0 && zahl(e, "D 8.3.3") > 0, qPrintable(alle(e)));
+    }
+
+    void unzulaessigKombiniert()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[0].startklasse = "C";
+        v.turniere[1].startklasse = "D";
+        QCOMPARE(kombiniere(v, 1, 2, "Beauftragter", "2027-03-01"), std::string());
+        auto e = pruefeVeranstaltung(v);
+        const auto *b = befund(e, "nicht zulässig");
+        QVERIFY2(b && b->schwere == F, qPrintable(alle(e)));
+        v.turniere[1].datum = "2027-03-14";
+        e = pruefeVeranstaltung(v);
+        b = befund(e, "an einem anderen Tag");
+        QVERIFY2(b && b->turnierId == 2 && b->schwere == F, qPrintable(alle(e)));
     }
 
     void kombination()

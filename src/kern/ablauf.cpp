@@ -1550,7 +1550,7 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     std::vector<Starthinweis> h;
     using Thema = Startthema;
     const auto dazu = [&h](Thema thema, std::string text, Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Warnung) {
-        h.push_back({thema, schwere, std::move(text)});
+        h.push_back({thema, schwere, std::move(text), false});
     };
     if (const std::string m = rundenfolgeNichtUmgesetzt(regelnDesTurniers(v, t), t, static_cast<int>(nummernErsteRunde(t, false).size()));
         !m.empty())
@@ -1558,7 +1558,7 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
     // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
-        dazu(Thema::Wertungsgericht, gerichtstext(p), p.schwere);
+        h.push_back({Thema::Wertungsgericht, p.schwere, gerichtstext(p), p.abweichung});
     if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())
         dazu(Thema::Anwesenheit, w);
     if (const std::string a = ajsWertungsrichterHinweis(regelnDesTurniers(v, t), t); !a.empty())

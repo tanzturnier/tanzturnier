@@ -271,6 +271,7 @@ struct Starthinweis {
     Startthema thema = Startthema::Turnierdaten;
     Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Warnung;
     std::string text;
+    bool wrZahl = false; // gerade oder zu kleine Zahl von Wertungsrichtern
 };
 std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 

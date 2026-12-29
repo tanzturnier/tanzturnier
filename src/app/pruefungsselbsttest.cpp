@@ -117,6 +117,11 @@ void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Ve
     pruefe(p->ergebnis().befunde.empty() && p->stand()->text() == QStringLiteral("Nichts gefunden. Geprüft: 2 Turniere.") && p->umfang()->topLevelItemCount() == kPruefbereiche
                && p->umfang()->topLevelItem(1)->text(1) == QStringLiteral("14 Meldungen"),
            QStringLiteral("Veranstaltung prüfen: ohne Befund „Nichts gefunden“ mit Umfang %1").arg(texte.join(QStringLiteral(" · "))));
+    p->umfang()->viewport()->grab();
+    QApplication::processEvents();
+    const auto *u = p->umfang();
+    pruefe(u->visualItemRect(u->topLevelItem(0)).height() < 2 * u->fontMetrics().height(),
+           QStringLiteral("Veranstaltung prüfen: Zeilen beim ersten Öffnen nicht höher als ihr Text"));
     if (foto)
         foto(QStringLiteral("pruefung-leer"));
 
@@ -181,7 +186,7 @@ void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Ve
     for (const auto &[name, demo] : demos) {
         const Veranstaltungspruefung e = pruefeVeranstaltung(demo);
         const auto art = std::find_if(e.befunde.begin(), e.befunde.end(), [](const auto &b) {
-            return b.bereich == Pruefbereich::Starter && b.text != "Weniger als zwei gemeldete Paare."; // dort noch ohne Meldungen
+            return b.bereich == Pruefbereich::Starter && b.text != "Weniger als zwei gemeldete Paare." && b.text.find("weniger als zwei Meldungen") == std::string::npos; // dort noch ohne Meldungen
         });
         pruefe(e.turniere > 0 && art == e.befunde.end(), QStringLiteral("Veranstaltung prüfen: %1 ohne Fehlalarm bei den Startern (%2 geprüft)").arg(name).arg(e.turniere));
     }

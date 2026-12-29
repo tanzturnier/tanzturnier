@@ -422,16 +422,24 @@ Personalplan::Personalplan(const Veranstaltung &v, Lizenzquellen quellen, const 
     for (Einsatzzeit &e : einsatzzeiten(v, jetzt))
         m_zeiten.emplace(e.turnierId, std::move(e));
     for (const Turnier &t : v.turniere) {
-        if (t.ablauf.zustand != Ablaufzustand::Ausgefallen)
-            for (const Planrolle r : kRollen)
-                for (int id : eingeteilte(t, r))
-                    for (const std::string &s : eintrag(r, id).schluessel)
-                        m_belegungen[s].push_back({t.id, r});
+        if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
+            continue;
+        for (const Planrolle r : kRollen)
+            for (int id : eingeteilte(t, r))
+                for (const std::string &s : eintrag(r, id).schluessel)
+                    m_belegungen[s].push_back({t.id, r});
+        const auto aktiv = [&](const Person &p) {
+            for (const std::string &x : schluessel(p.vorname + " " + p.nachname, p.dtvId))
+                m_aktive[t.datum.substr(0, 10)].insert(x);
+        };
         for (const Meldung &m : t.meldungen)
-            if (const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr)
-                for (const Person *p : {&s->partner, &s->partnerin})
-                    for (const std::string &x : schluessel(p->vorname + " " + p->nachname, p->dtvId))
-                        m_aktive[t.datum.substr(0, 10)].insert(x);
+            if (const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr) {
+                aktiv(s->partner);
+                aktiv(s->partnerin);
+                for (const Aktiver &a : s->aufstellung) // Team: wer zur Startaufstellung gehört
+                    if (a.startet)
+                        aktiv(a.person);
+            }
     }
 }
 

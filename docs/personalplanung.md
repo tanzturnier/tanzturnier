@@ -94,7 +94,7 @@ woanders eingeteilt, steht ebenfalls „?“.
 - D 8.3.1: bei DM, Deutschlandpokal und Rangliste höchstens ein Wertungsrichter je Landesverband
 - D 8.3.3: Vereinsregel
 - D 9.6: Wertungsrichter ohne DTV-Lizenz brauchen eine Genehmigung („?“)
-- D 11.10: Wer am selben Tag tanzt, wertet nicht
+- D 11.10: Wer am selben Tag tanzt, wertet nicht; auch in der Startaufstellung eines Teams, nicht in einem ausgefallenen Turnier
 - niemand wertet und leitet zugleich
 
 Nicht geprüft, weil die Daten fehlen: Verwandtschaft (D 8.3.4, 8.3.5), Einsätze bei
