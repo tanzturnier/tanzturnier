@@ -5,7 +5,7 @@ set_source_files_properties(${TANZTURNIER_ICON_ICNS} PROPERTIES
 )
 
 # Zentrale Farbtabelle der Oberfläche (Hell/Dunkel), auch für die Dialogtests.
-add_library(systemfarben STATIC fenstergroesse.h fenstergroesse.cpp freiesfenster.h freiesfenster.cpp umbruchzeile.h umbruchzeile.cpp gestaltung.h kopfband.h kopfband.cpp systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
+add_library(systemfarben STATIC fenstergroesse.h fenstergroesse.cpp freiesfenster.h freiesfenster.cpp umbruchzeile.h umbruchzeile.cpp gestaltung.h kopfband.h kopfband.cpp spaltenbreiten.h spaltenbreiten.cpp systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC flugschreiber Qt6::Widgets)
 
@@ -53,6 +53,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     demoturnierselbsttest.cpp
     optikfotos.h
     optikfotos.cpp
+    tabellenaufbau.h
     tabellenoptik.h
     tabellenoptik.cpp
     ordner.h
@@ -203,6 +204,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignal.cpp
     videopruefstand.cpp
     zertifizierungspruefstand.h zertifizierungspruefstand.cpp
+    messlauf.h messlauf.cpp
     videobedienprobe.cpp
     videosignalprobe.cpp
     videovorlage.h
@@ -302,12 +304,20 @@ if(BUILD_TESTING)
     add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
+    # Große Veranstaltung: Kein Schritt darf die Oberfläche lange anhalten (misst Zeiten, deshalb allein).
+    add_test(NAME messlauf COMMAND tanzturnier --messlauf)
+    set_tests_properties(messlauf PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RUN_SERIAL TRUE TIMEOUT 240)
     # Fenster passen auf den Bildschirm, Dialoge wachsen, wenn später Text dazukommt.
     add_executable(tst_fenstergroesse tst_fenstergroesse.cpp)
     target_link_libraries(tst_fenstergroesse PRIVATE systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_fenstergroesse COMMAND tst_fenstergroesse)
     set_tests_properties(tst_fenstergroesse PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Turnierfenster und Hauptfenster lassen sich frei wechseln, der Abbau bleibt beim Hauptfenster.
+    add_executable(tst_spaltenbreiten tst_spaltenbreiten.cpp)
+    target_link_libraries(tst_spaltenbreiten PRIVATE systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_spaltenbreiten COMMAND tst_spaltenbreiten)
+    set_tests_properties(tst_spaltenbreiten PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_executable(tst_freiesfenster tst_freiesfenster.cpp)
     target_link_libraries(tst_freiesfenster PRIVATE systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_freiesfenster COMMAND tst_freiesfenster)

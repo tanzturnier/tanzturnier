@@ -1,5 +1,6 @@
 #include "startgeld.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 
 #include "sprache.h"
@@ -266,6 +267,7 @@ void StartgeldBereich::aktualisiereStand()
     m_stand->setText(text);
     m_stand->setProperty("zustand", s.offen > 0 ? QStringLiteral("wartet") : QStringLiteral("erledigt"));
     const auto liste = zahlungenDesStarters(m_v, m_starter);
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(liste.size()));
     for (int z = 0; z < static_cast<int>(liste.size()); ++z) {
         const Zahlung &x = *liste[static_cast<std::size_t>(z)];
@@ -415,6 +417,7 @@ StartgeldStarterDialog::~StartgeldStarterDialog()
 void StartgeldStarterDialog::fuelle()
 {
     const StartgeldStarter s = startgeldDesStarters(m_v, m_starter);
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(s.meldungen.size()));
     for (int z = 0; z < static_cast<int>(s.meldungen.size()); ++z) {
         const StartgeldMeldung &m = s.meldungen[static_cast<std::size_t>(z)];
@@ -575,6 +578,7 @@ void StartgeldFenster::aktualisiere()
 {
     const Startgeldabrechnung a = berechneStartgeld(m_v);
     const QString such = m_suche->text().trimmed();
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(0);
     for (const StartgeldStarter &s : a.starter) {
         if (m_nurOffene->isChecked() && s.offen == 0)

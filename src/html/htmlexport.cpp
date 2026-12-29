@@ -2779,6 +2779,7 @@ QList<QPair<QString, QString>> htmlVorlagenPlatzhalter(HtmlSprache sprache)
 
 HtmlExportPlan planeHtmlExport(const Veranstaltung &v, const QString &zielordner, const HtmlExportOptionen &optionen)
 {
+    const Regelkataloglesung lesung; // darf in einem Arbeits-Thread laufen
     HtmlExportPlan plan;
     plan.zielordner = zielordner;
     if (zielordner.isEmpty()) {

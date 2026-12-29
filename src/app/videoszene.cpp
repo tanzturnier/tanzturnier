@@ -768,7 +768,7 @@ QString videobildName(Videobild b)
     case Videobild::Podest: return tr("Podest");
     case Videobild::Zeitplan: return tr("Zeitplan");
     case Videobild::KissAndCry: return tr("Kiss and Cry");
-    case Videobild::Tanzpunkte: return tr("Punkte im Tanz");
+    case Videobild::Tanzpunkte: return tr("Ergebnis nach Tanz");
     case Videobild::AlsNaechstes: return tr("Als Nächstes");
     }
     return QString();
@@ -876,6 +876,65 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
 }
 
 namespace {
+
+// Skatingsystem: die Plätze im gewählten Tanz. Wertungen einzelner Wertungsrichter
+// stehen nicht darin, bei geschlossener Wertung dürfen sie nicht gezeigt werden (WDSF Rules E.8.6).
+Videoszene tanzergebnis(const Veranstaltung &v, const Turnier &t, const Runde &r, const Videowahl &w)
+{
+    const std::vector<std::string> &taenze = effektiveTaenze(t, r);
+    if (!gueltig(taenze, w.tanz))
+        return leereSzene(tr("Kein Tanz gewählt."));
+    if (taenze.size() == 1)
+        return leereSzene(tr("Diese Endrunde hat nur einen Tanz; dafür „Wertung“ wählen."));
+    const auto ti = static_cast<std::size_t>(w.tanz);
+    const QString tanz = anzeigeTanz(taenze[ti]);
+    // Gerechnet wie im Zwischenstand: mit den Tänzen bis hierher.
+    Endrundenauswertung e;
+    if (ti < r.wertungen.size()) {
+        Runde teil = r;
+        teil.taenze.assign(taenze.begin(), taenze.begin() + w.tanz + 1);
+        teil.wertungen.resize(ti + 1);
+        std::erase_if(teil.ausfaelle, [&w](const Rundenausfall &a) { return a.abTanz > w.tanz; });
+        e = werteEndrundeImTurnier(t, teil);
+    }
+    if (!e.auswertbar || ti >= e.ergebnis.tanzplaetze.size())
+        return leereSzene(w.tanz == 0 ? tr("%1 ist noch nicht für alle vollständig gewertet.").arg(tanz)
+                                      : tr("%1 oder ein Tanz davor ist noch nicht für alle vollständig gewertet.").arg(tanz));
+    const std::vector<double> &plaetze = e.ergebnis.tanzplaetze[ti];
+    std::vector<std::size_t> folge(r.startnummern.size());
+    for (std::size_t i = 0; i < folge.size(); ++i)
+        folge[i] = i;
+    std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) {
+        return plaetze[a] != plaetze[b] ? plaetze[a] < plaetze[b] : r.startnummern[a] < r.startnummern[b];
+    });
+    Videoszene s;
+    QList<Videozeile> alle;
+    for (std::size_t i : folge) {
+        const int nr = r.startnummern[i];
+        Videozeile z = zeileFuer(v, t, nr, s);
+        if (z.mitte.isEmpty())
+            z.mitte = tr("Startnummer %1").arg(nr);
+        Platzbereich platz; // leer = ohne Platz
+        if (!disqualifiziert(r, nr)) {
+            // Geteilte Plätze stehen als Mittel darin: 1,5 bei zwei Paaren heißt 1.–2.
+            const auto gleich = std::count(plaetze.begin(), plaetze.end(), plaetze[i]);
+            platz.von = static_cast<int>(std::lround(plaetze[i] - static_cast<double>(gleich - 1) / 2));
+            platz.bis = platz.von + static_cast<int>(gleich) - 1;
+        }
+        z.links = platz.ohnePlatz() ? QStringLiteral("–") : q(platzText(platz));
+        z.rang = platz.ohnePlatz() ? kOhnePlatz : platz.von;
+        if (platz.ohnePlatz())
+            z.rechtsUnten = tr("ohne Platz");
+        alle << z;
+    }
+    ohnePlatzNachUnten(alle);
+    s.form = Videoform::Liste;
+    if (!setzeSeite(s, alle, w.seite))
+        return leereSzene(tr("Diese Seite gibt es nicht."));
+    s.titel = tr("Ergebnis %1, Tanz %2 von %3").arg(tanz).arg(w.tanz + 1).arg(taenze.size());
+    s.untertitel = verbinde(verbinde(verbinde(videoTurnierName(t), videoRundenName(t, w.runde)), umPlaetze(t, w.runde)), seitenText(s, w.seite));
+    return s;
+}
 
 Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
 {
@@ -1228,8 +1287,10 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
     case Videobild::KissAndCry:
         return punkteszene(v, t, r, w);
     case Videobild::Tanzpunkte: {
+        if (!istAjsRunde(r) && erfassungsart(r) == Erfassungsart::Plaetze)
+            return tanzergebnis(v, t, r, w);
         if (!istAjsRunde(r) || !istPlatzierungsrunde(r))
-            return leereSzene(tr("Punkte je Tanz gibt es nur in Endrunden mit absoluter Wertung (AJS)."));
+            return leereSzene(tr("Ein Ergebnis nach jedem Tanz gibt es nur in Endrunden."));
         if (!gueltig(taenze, w.tanz))
             return leereSzene(tr("Kein Tanz gewählt."));
         const auto ti = static_cast<std::size_t>(w.tanz);

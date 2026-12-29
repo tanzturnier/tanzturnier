@@ -1,6 +1,8 @@
 #include "startgeldzuweisung.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
+#include "spaltenbreiten.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
@@ -171,6 +173,7 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     // Der Hinweis nimmt den Rest und wird gekürzt (Sprechblase), nie der Name: Breite in fuelle().
     m_tabelle->horizontalHeader()->setSectionResizeMode(SpTurnier, QHeaderView::Interactive);
     m_tabelle->horizontalHeader()->setSectionResizeMode(SpHinweis, QHeaderView::Stretch);
+    m_tabelle->setProperty(kRestKuerzen, true);
     m_tabelle->setToolTip(tr("Mehrere Zeilen markieren und Leertaste: alle zugleich ankreuzen"));
     m_tabelle->setMinimumHeight(160);
     m_tabelle->installEventFilter(this);
@@ -401,6 +404,7 @@ void StartgeldzuweisungDialog::fuelle()
     const Startgeldfolgen folgen = startgeldfolgen(m_v, plan);
     const int gemerkt = m_tabelle->currentRow() >= 0 ? m_tabelle->item(m_tabelle->currentRow(), SpTurnier)->data(RolleId).toInt() : 0;
     int aktuell = -1;
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(0);
     for (std::size_t i = 0; i < m_v.turniere.size(); ++i) {
         const Turnier &t = m_v.turniere[i];

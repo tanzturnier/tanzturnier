@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <list>
+#include <mutex>
+#include <shared_mutex>
 
 namespace tz {
 
@@ -14,6 +16,13 @@ std::list<Regelwerk> &katalog()
     return k;
 }
 
+std::shared_mutex &sperre()
+{
+    static std::shared_mutex m;
+    return m;
+}
+thread_local int aenderungstiefe = 0;
+
 bool passt(const Regelwerk &r, Verband v, const std::string &kennung)
 {
     Verband rv;
@@ -21,6 +30,20 @@ bool passt(const Regelwerk &r, Verband v, const std::string &kennung)
 }
 
 } // namespace
+
+Regelkataloglesung::Regelkataloglesung() { sperre().lock_shared(); }
+Regelkataloglesung::~Regelkataloglesung() { sperre().unlock_shared(); }
+
+Regelkatalogaenderung::Regelkatalogaenderung()
+{
+    if (aenderungstiefe++ == 0)
+        sperre().lock();
+}
+Regelkatalogaenderung::~Regelkatalogaenderung()
+{
+    if (--aenderungstiefe == 0)
+        sperre().unlock();
+}
 
 const char *verbandKennung(Verband v)
 {
@@ -40,6 +63,7 @@ bool verbandAusKennung(const std::string &s, Verband &v)
 
 bool registriereRegelwerk(Regelwerk r, std::string *fehler)
 {
+    const Regelkatalogaenderung aenderung;
     r.bildeVarianten(); // Herkunft und Prüfsumme stehen jetzt fest
     Verband v;
     if (!verbandAusKennung(r.verband, v)) {
@@ -86,6 +110,7 @@ bool registriereRegelwerk(Regelwerk r, std::string *fehler)
 
 void entferneRegelwerke(Regelherkunft herkunft)
 {
+    const Regelkatalogaenderung aenderung;
     katalog().remove_if([&](const Regelwerk &a) { return a.herkunft == herkunft; });
 }
 
@@ -294,6 +319,8 @@ const Regelwerk &regelnDerVeranstaltung(const Veranstaltung &v, Verband verband)
         return *r;
     // Platzhalter je Verband/Kennung, damit Verweise gültig bleiben.
     static std::list<Regelwerk> platzhalter;
+    static std::mutex m; // auch ein Arbeits-Thread kann hier einen anlegen
+    const std::lock_guard<std::mutex> l(m);
     for (const Regelwerk &p : platzhalter)
         if (p.verband == verbandKennung(verband) && p.fassung == kennung)
             return p;

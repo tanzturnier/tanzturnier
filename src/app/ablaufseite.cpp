@@ -1,5 +1,6 @@
 #include "ablaufseite.h"
 
+#include "tabellenaufbau.h"
 #include "digiseite.h"
 #include "app/liveexport.h"
 
@@ -3333,6 +3334,7 @@ void AblaufSeite::fuelleCheckin()
         if (m.status != Meldestatus::Abgemeldet)
             ms.push_back(&m);
     std::sort(ms.begin(), ms.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    const Tabellenaufbau aufbau(m_checkin);
     m_checkin->setRowCount(static_cast<int>(ms.size()));
     m_checkin->horizontalHeaderItem(1)->setText(starterText(*m_k.v, *t, tr("Paar")));
     m_checkin->setAccessibleName(starterText(*m_k.v, *t, tr("Check-in-Liste der gemeldeten Paare")));

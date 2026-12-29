@@ -7950,10 +7950,6 @@ Reason for the competition report:</translation>
         <translation>Kiss and Cry</translation>
     </message>
     <message>
-        <source>Punkte im Tanz</source>
-        <translation>Points in the dance</translation>
-    </message>
-    <message>
         <source>Kleines Finale</source>
         <translation>B final</translation>
     </message>
@@ -8072,10 +8068,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Keine Runde gewählt.</source>
         <translation>No round selected.</translation>
-    </message>
-    <message>
-        <source>Punkte je Tanz gibt es nur in Endrunden mit absoluter Wertung (AJS).</source>
-        <translation>Points per dance are only available in finals judged with the Absolute Judging System (AJS).</translation>
     </message>
     <message>
         <source>%1 ist noch nicht für alle vollständig gewertet.</source>
@@ -9152,6 +9144,26 @@ Reason for the competition report:</translation>
     <message>
         <source>die nächste Runde</source>
         <translation>the next round</translation>
+    </message>
+    <message>
+        <source>Ergebnis nach Tanz</source>
+        <translation>Result after dance</translation>
+    </message>
+    <message>
+        <source>Diese Endrunde hat nur einen Tanz; dafür „Wertung“ wählen.</source>
+        <translation>This final has only one dance; choose “Marks” instead.</translation>
+    </message>
+    <message>
+        <source>%1 oder ein Tanz davor ist noch nicht für alle vollständig gewertet.</source>
+        <translation>%1 or an earlier dance has not been marked completely for everyone yet.</translation>
+    </message>
+    <message>
+        <source>Ergebnis %1, Tanz %2 von %3</source>
+        <translation>Result %1, dance %2 of %3</translation>
+    </message>
+    <message>
+        <source>Ein Ergebnis nach jedem Tanz gibt es nur in Endrunden.</source>
+        <translation>A result after each dance is only available in finals.</translation>
     </message>
 </context>
 <context>
@@ -29294,8 +29306,16 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <translation>Automatic mode is off because a graphic was sent or hidden by hand.</translation>
     </message>
     <message>
+        <source>Freigegeben werden nur die Plätze in diesem Tanz.</source>
+        <translation>Only the places in this dance will be released.</translation>
+    </message>
+    <message>
         <source>Gleich geht es los</source>
         <translation>Starting soon</translation>
+    </message>
+    <message>
+        <source>der Ablauf steht auf einer früheren Runde</source>
+        <translation>the workflow is at an earlier round</translation>
     </message>
     <message>
         <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
@@ -29308,10 +29328,6 @@ or the result after closing. The audience in the hall should hear it first.</tra
     <message>
         <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
         <translation>no competition is running and nothing further is in the timetable</translation>
-    </message>
-    <message>
-        <source>der Ablauf steht auf einer früheren Runde</source>
-        <translation>the workflow is at an earlier round</translation>
     </message>
 </context>
 <context>
@@ -29412,11 +29428,6 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <translation>K</translation>
     </message>
     <message>
-        <source>Shift+T</source>
-        <comment>Taste für Punkte im Tanz</comment>
-        <translation>Shift+D</translation>
-    </message>
-    <message>
         <source>„%1“ braucht das Programm selbst. Bitte für „%2“ eine andere Taste wählen.</source>
         <translation>“%1” is used by the program itself. Please choose another key for “%2”.</translation>
     </message>
@@ -29459,6 +29470,11 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <source>Rahmen</source>
         <comment>Gruppe von Einblendungen</comment>
         <translation>Programme and info</translation>
+    </message>
+    <message>
+        <source>Shift+T</source>
+        <comment>Taste für Ergebnis nach Tanz</comment>
+        <translation>Shift+D</translation>
     </message>
 </context>
 <context>
