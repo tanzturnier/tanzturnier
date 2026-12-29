@@ -29,7 +29,8 @@ namespace tz {
 // Öffentliches Ergebnis eines Turniers für /api/turnier/<id>/ergebnis: leer
 // (vollstaendig = false), bis das Turnier abgeschlossen und die Endrunde
 // vollständig gewertet ist.
-QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t);
+// `englisch`: nur die Kurzzeichen der Tänze, den Rest übersetzt antwortsprache.h.
+QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t, bool englisch = false);
 
 class Webserver : public QObject {
     Q_OBJECT

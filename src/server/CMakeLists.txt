@@ -27,6 +27,8 @@ qt_add_resources(server webflaggen
 if(BUILD_TESTING)
     add_executable(tst_server tst_server.cpp)
     target_link_libraries(tst_server PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets)
+    target_include_directories(tst_server PRIVATE ${PROJECT_SOURCE_DIR}/tests) # testregelwerk.h
+    target_compile_definitions(tst_server PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_server COMMAND tst_server)
 
     # Saalmonitor (Rotation): Bildschirmfolge und /api/monitor.

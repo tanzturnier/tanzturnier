@@ -108,10 +108,10 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .rundenwahl .knopf { padding: .5rem .9rem; }
 .hinweis.gross { font-size: 1.2rem; margin: 1.5rem 0; }
 .seite-tablet td.anw.anwesend { color: #1e6b2f; font-weight: 600; }
-.gruppen { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
-.gruppe { background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem; padding: .7rem .9rem; }
-.gruppe .gruppenname { font-weight: 700; margin-bottom: .4rem; }
-.gruppe .nummern { display: flex; flex-wrap: wrap; gap: .35rem .8rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.seite-tablet .gruppen { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
+.seite-tablet .gruppe { background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem; padding: .7rem .9rem; }
+.seite-tablet .gruppe .gruppenname { font-weight: 700; margin-bottom: .4rem; }
+.seite-tablet .gruppe .nummern { display: flex; flex-wrap: wrap; gap: .35rem .8rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 600; }
 .vorstellung { display: flex; flex-direction: column; gap: .5rem; }
 .vorstellungszeile { display: flex; gap: 1rem; align-items: center; background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem;
   padding: .6rem .9rem; min-height: 56px; }
@@ -129,6 +129,15 @@ table.wertung td.tp { background: #f4f1ea; font-weight: 600; }
 table.wertung td.platz { font-weight: 700; }
 table.wertung td.kreuz { color: #1d4f6e; font-weight: 700; }
 .seite-tablet table:not(.wertung) { background: #fff; }
+/* Handy: Verein unter dem Namen statt in einer eigenen Spalte. */
+.vereinklein { display: none; }
+@media (max-width: 40rem) {
+  .seite-tablet #wurzel { padding: .8rem; }
+  .seite-tablet table:not(.wertung) { font-size: 1rem; }
+  .seite-tablet table:not(.wertung) th, .seite-tablet table:not(.wertung) td { padding: .5em .4em; }
+  .seite-tablet .verein { display: none; }
+  .vereinklein { display: block; font-size: .85em; color: #5b564c; }
+}
 
 /* Zeitplan-Display: wie der Saalmonitor dunkel und aus mehreren Metern lesbar,
    je Fläche eine Spalte, hochkant untereinander. */

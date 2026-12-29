@@ -186,8 +186,10 @@ QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t)
 QJsonObject teilAuslosung(const Turnier &t, int ri)
 {
     QJsonObject o{{"teil", "auslosung"}, {"runde", ri}};
-    if (ri < 0)
+    if (ri < 0) {
+        o["grund"] = QSATZ("Runde noch nicht ausgelost");
         return o;
+    }
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     o["rundenname"] = q(rundenName(t, ri));
     if (!hatAuslosung(r)) {
@@ -307,8 +309,10 @@ QString zahlText(double x)
 QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
 {
     QJsonObject o{{"teil", "wertung"}, {"runde", ri}};
-    if (ri < 0)
+    if (ri < 0) {
+        o["grund"] = QSATZ("Noch keine Wertungen erfasst");
         return o;
+    }
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     o["rundenname"] = q(rundenName(t, ri));
     QJsonArray taenze;

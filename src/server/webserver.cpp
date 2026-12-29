@@ -5,7 +5,10 @@
 #include "kern/stammdaten.h"
 
 #include "daten/speicher.h"
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/begriffe.h"
+#include "kern/regelfassung.h"
 #include "kern/skating.h"
 #include "kern/verfahren.h"
 #include "netz/identitaet.h"
@@ -83,7 +86,7 @@ Webserver::Webserver(QObject *eltern)
                  [this](int id, const HttpAnfrage &a) {
                      for (const Turnier &t : m_veranstaltung.turniere)
                          if (t.id == id)
-                             return antwortFuer(a, oeffentlichesErgebnis(m_veranstaltung, t));
+                             return antwortFuer(a, oeffentlichesErgebnis(m_veranstaltung, t, aufEnglisch(a)));
                      return HttpAntwort(HttpStatus::NotFound);
                  });
     // Saalmonitor (Rotation): nur die angezeigten Bildschirme, siehe monitorfolge.h.
@@ -208,7 +211,7 @@ void Webserver::neueVerbindung()
     }
 }
 
-QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t)
+QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t, bool englisch)
 {
     QJsonObject o{{"turnier", t.id}, {"titel", QString::fromStdString(t.titel)}, {"vollstaendig", false},
                   {"taenze", QJsonArray()}, {"starter", QJsonArray()}};
@@ -218,56 +221,66 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t)
         return o;
     // Platzierungsrunde des Turniers (kern/verfahren.h).
     const Runde *runde = platzierungsrunde(t);
-    QJsonArray taenze;
-    for (const auto &tanz : runde ? effektiveTaenze(t, *runde) : t.taenze)
+    QJsonArray taenze, kurz; // Kurzzeichen für die Spalten am Bildschirm
+    for (const auto &tanz : runde ? effektiveTaenze(t, *runde) : t.taenze) {
         taenze.append(QString::fromStdString(tanz));
+        const std::string k = englisch ? englischesTanzkuerzel(tanz) : tanzkuerzel(tanz);
+        kurz.append(QString::fromStdString(k.empty() ? tanz : k));
+    }
     o["taenze"] = taenze;
-    if (!runde || runde->startnummern.empty())
+    o["taenzeKurz"] = kurz;
+    if (!runde || !ergebnisFreigegeben(t))
         return o;
 
-    // Nur Platzerfassung (Skating). Eine AJS-Endrunde passt nicht in die Felder
-    // (Tanzplätze, Regel) und bleibt wie bisher unveröffentlicht; ebenso eine
-    // Endrunde mit Disqualifikation, deren Platz das Gesamtergebnis festlegt
-    // (schalter.dqPlatzEndrunde), nicht die Skating-Tabelle. Beides ist offen.
-    if (erfassungsart(*runde) != Erfassungsart::Plaetze)
-        return o;
-    for (int nr : disqualifizierte(t))
-        if (std::find(runde->startnummern.begin(), runde->startnummern.end(), nr) != runde->startnummern.end())
-            return o;
-    // Gewertet über den Baustein der Runde, wie Druck, HTML und ESV (Entwurf 2.7):
-    // mit Lifts und Ausfällen. Öffentlich nur, wenn vollständig und ohne
-    // Eingabefehler.
+    // Tanzwerte aus der Runde wie Druck, HTML und ESV (mit Lifts und Ausfällen),
+    // absolute Wertung als Punkte. Nur Summen, keine Einzelwertungen.
     const Rundenergebnis rg = werteRunde(t, *runde);
     if (!rg.vollstaendig || !rg.auswertbar)
         return o;
     const std::size_t n = runde->startnummern.size();
-    const Endergebnis erg = werteEndrundeImTurnier(t, *runde).ergebnis; // Tanzplätze, Summe, Regel
-    if (erg.plaetze.size() != n)
+    const bool ajs = erfassungsart(*runde) == Erfassungsart::AjsWerte;
+    const AjsAuswertung punkte = ajs ? werteAjsRunde(t, *runde) : AjsAuswertung();
+    const Endergebnis erg = ajs ? Endergebnis() : werteEndrundeImTurnier(t, *runde).ergebnis;
+    if ((ajs ? punkte.paare.size() : erg.plaetze.size()) != n)
         return o;
 
-    std::vector<std::size_t> reihenfolge(n);
-    for (std::size_t i = 0; i < n; ++i)
-        reihenfolge[i] = i;
-    std::stable_sort(reihenfolge.begin(), reihenfolge.end(),
-                     [&](std::size_t a, std::size_t b) { return erg.plaetze[a].platz < erg.plaetze[b].platz; });
-
+    // Platz und Reihenfolge aus dem Gesamtergebnis wie Saalmonitor und
+    // Ergebnisliste: Dort sind Disqualifikation (je Regelwerk ohne Platz,
+    // Letzter der Runde oder aufgerückt) und Stichrunden eingearbeitet.
     const auto q = [](const std::string &s) { return QString::fromStdString(s); };
     QJsonArray starter;
-    for (std::size_t i : reihenfolge) {
-        const int nummer = runde->startnummern[i];
-        QString namen, verein;
-        if (const Starter *s = starterMitNummer(v, t, nummer)) {
-            namen = q(anzeigename(*s));
-            verein = q(s->verein.name);
+    for (const Ergebniszeile &e : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen) {
+        const auto it = std::find(runde->startnummern.begin(), runde->startnummern.end(), e.startnummer);
+        if (it == runde->startnummern.end())
+            continue; // früher ausgeschieden
+        const auto i = static_cast<std::size_t>(it - runde->startnummern.begin());
+        QJsonObject z{{"startnummer", e.startnummer}, {"platzText", q(platzMitStatus(e))},
+                      {"disqualifiziert", e.status == Ergebnisstatus::Disqualifiziert}, {"geteilt", e.platz.geteilt()}};
+        if (const Starter *s = starterMitNummer(v, t, e.startnummer)) {
+            z["namen"] = q(anzeigename(*s));
+            z["verein"] = q(s->verein.name);
         }
-        QJsonArray plaetze;
-        for (const auto &tanz : erg.tanzplaetze)
-            plaetze.append(tanz[i]);
-        const Endplatz &e = erg.plaetze[i];
-        starter.append(QJsonObject{{"startnummer", nummer}, {"namen", namen}, {"verein", verein},
-                                   {"tanzplaetze", plaetze}, {"summe", e.summe}, {"platz", e.platz},
-                                   {"regel", e.regel}, {"geteilt", e.geteilt}});
+        if (!e.platz.ohnePlatz())
+            z["platz"] = (e.platz.von + e.platz.bis) / 2.0;
+        if (ajs) {
+            QJsonArray je;
+            for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
+                je.append(q(ajsPunkteText(d.summe)));
+            z["tanzpunkte"] = je;
+            z["punkte"] = q(ajsPunkteText(punkte.paare[i].gesamt));
+        } else {
+            QJsonArray je;
+            for (const auto &tanz : erg.tanzplaetze)
+                je.append(tanz[i]);
+            z["tanzplaetze"] = je;
+            z["summe"] = erg.plaetze[i].summe;
+            z["regel"] = erg.plaetze[i].regel;
+        }
+        starter.append(z);
     }
+    if (starter.isEmpty())
+        return o;
+    o["art"] = ajs ? QStringLiteral("absolut") : QStringLiteral("skating");
     o["starter"] = starter;
     o["vollstaendig"] = true;
     return o;
@@ -574,8 +587,9 @@ void Webserver::routenLeitung()
     m_http.route(QStringLiteral("/api/leitung/uebersicht"), Methode::Get, [this, flaecheAus](const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
             return HttpAntwort(Status::Unauthorized);
-        return antwortFuer(a, leitungUebersicht(m_veranstaltung,
-                                                QDate::currentDate().toString(Qt::ISODate).toStdString(), flaecheAus(a)));
+        QJsonObject o = leitungUebersicht(m_veranstaltung, QDate::currentDate().toString(Qt::ISODate).toStdString(), flaecheAus(a));
+        o["tagText"] = tagestext(o["tag"].toString().toStdString(), aufEnglisch(a));
+        return antwortFuer(a, o);
     });
     m_http.route(QStringLiteral("/api/leitung/besetzung"), Methode::Get, [this](const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
