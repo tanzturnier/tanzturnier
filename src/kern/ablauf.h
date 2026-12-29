@@ -251,6 +251,35 @@ struct Hindernis {
     std::string rest; // Grund bzw. Stand ohne die Zahl; nur mit soll > 0
 };
 
+// Wozu ein Befund der Prüfung vor dem Start gehört; danach richtet sich, wo man ihn behebt.
+enum class Startthema {
+    Turnierdaten,    // Regelwerk, Klasse, Rundenfolge
+    Taenze,
+    Meldungen,
+    Startnummern,
+    Wertungsgericht,
+    Genehmigung,     // Zahl der Wertungsrichter nach D 8.1.8, bestätigt im Turnierfenster
+    Anwesenheit,     // Wertungsrichter-Check-in, erst am Turniertag
+    Turnierleitung,
+    Kombination,
+};
+// Alles, was den Start im Schritt Prüfung aufhält, unabhängig vom gespeicherten Schritt.
+// weiterHindernis nennt davon das erste.
+struct Starthindernis {
+    Startthema thema = Startthema::Turnierdaten;
+    Hindernisart art = Hindernisart::Blockiert;
+    std::string text;
+};
+std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
+// Hinweise der Prüfung vor dem Start (schrittHinweise im Schritt Prüfung) mit Thema und Schwere.
+struct Starthinweis {
+    Startthema thema = Startthema::Turnierdaten;
+    Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Warnung;
+    std::string text;
+    bool wrZahl = false; // gerade oder zu kleine Zahl von Wertungsrichtern
+};
+std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
+
 // Hindernis vor „Weiter“ mit Art und Stand. Die Art kommt aus der Prüfung selbst.
 Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 // Leer = „Weiter" möglich, sonst der Grund (= weiterHindernis(...).text).

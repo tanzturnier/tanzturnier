@@ -227,17 +227,21 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     // Eine gerade Zahl, die die Regeldatei für die Turnierform ausdrücklich
     // zulässt (WDSF: 8/10/12 für die absolute Wertung), ist kein Fehler, ebenso
     // wenig bei Formationen und absoluter Wertung (zwei gleich große Gruppen).
-    if (n % 2 == 0 && n > 0 && !ohneGenehmigung && !lage.geradeVorgesehen)
+    if (n % 2 == 0 && n > 0 && !ohneGenehmigung && !lage.geradeVorgesehen) {
         h.push_back(fehler(
             lage.wdsf ? satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))
                       : satz("Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 "
                              "bis 8.1.5, 8.1.8)",
                              zahl(n))));
+        h.back().abweichung = true;
+    }
     if (!lage.wdsf && lage.sollAnzahl > 0 && n < lage.sollAnzahl && n >= 3 && !ohneGenehmigung) {
-        if (!lage.abweichungGenehmigt)
+        if (!lage.abweichungGenehmigt) {
             h.push_back(warnung(satz("Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung "
                                      "nach TSO D 8.1.8, im Turnierbericht vermerken",
                                      zahl(n), zahl(lage.sollAnzahl))));
+            h.back().abweichung = true;
+        }
     }
     if (!lage.wdsf && lage.sollAnzahl > 0 && n > lage.sollAnzahl && !ohneGenehmigung)
         h.push_back(

@@ -112,6 +112,7 @@ struct Pruefhinweis {
     Schwere schwere = Schwere::Fehler;
     std::string text;
     bool zahl = false; // betrifft die Zahl der Wertungsrichter (der Ablauf sperrt dafür eigens)
+    bool abweichung = false; // gerade Zahl oder weniger als vorgesehen
 };
 
 struct WrEintrag {
