@@ -3,6 +3,8 @@
 #include "videovorlage.h"
 
 #include "demo.h"
+#include "kern/namensform.h"
+#include "kern/stammdaten.h"
 
 #include <QBuffer>
 #include <QCache>
@@ -1617,12 +1619,17 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen, int zeilen)
             s.zeilen << alt.at(i % alt.size());
     }
     if (langeNamen) {
-        const QString lang = QStringLiteral("Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch");
+        Starter paar;
+        paar.partner = {"Maximilian-Alexander", "von Hohenstein-Wittgenberg", "", ""};
+        paar.partnerin = {"Anna-Katharina", "Schulze-Delitzsch", "", ""};
+        const QString lang = QString::fromStdString(anzeigename(paar));
+        QStringList kurz;
+        for (const std::string &x : kurznamen(paar))
+            kurz << QString::fromStdString(x);
         const QString verein = QStringLiteral("Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.");
         if (s.form == Videoform::Bauchbinde || s.form == Videoform::Punkte) {
             s.titel = lang;
-            s.titelKurz = {QStringLiteral("M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch"),
-                           QStringLiteral("von Hohenstein-Wittgenberg / Schulze-Delitzsch")};
+            s.titelKurz = kurz;
             if (!s.untertitel.isEmpty())
                 s.untertitel = verein;
         }
@@ -1630,7 +1637,7 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen, int zeilen)
             if (s.form == Videoform::Punkte)
                 break;
             s.zeilen[i].mitte = lang;
-            s.zeilen[i].mitteKurz = {QStringLiteral("von Hohenstein-Wittgenberg / Schulze-Delitzsch")};
+            s.zeilen[i].mitteKurz = kurz;
             if (!s.zeilen[i].rechts.isEmpty())
                 s.zeilen[i].rechts = verein;
         }

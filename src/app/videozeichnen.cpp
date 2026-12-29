@@ -339,6 +339,20 @@ QStringList zweiZeilen(const QString &voll, const QStringList &kurz)
     return beste;
 }
 
+// Je Partner eine Zeile auf dem Podest: die ausführlichste Fassung, die mit der
+// kleinsten Schrift in `breite` passt.
+QStringList podestnamen(const Videozeile &z, double breite)
+{
+    const QFontMetricsF m(schrift(26, true));
+    QStringList teile;
+    for (const QString &t : QStringList{z.mitte} + z.mitteKurz) {
+        teile = t.split(QStringLiteral(" / "));
+        if (std::all_of(teile.begin(), teile.end(), [&](const QString &x) { return m.horizontalAdvance(x) <= breite; }))
+            break;
+    }
+    return teile;
+}
+
 QColor mische(const QColor &a, const QColor &b, double anteilB)
 {
     const auto k = [anteilB](double x, double y) { return static_cast<float>(x * (1.0 - anteilB) + y * anteilB); };
@@ -1052,7 +1066,9 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
                 p.fillRect(QRectF(ganz.left(), ganz.top(), 4.0, ganz.height()), mische(g.balkenVon, QColor(0, 0, 0), 0.6));
             QStringList teile = z.mitte.split(QStringLiteral(" / "));
             const QRectF innen = karte.adjusted(28.0, 22.0, -28.0, -12.0);
-            if (teile.size() == 1 && QFontMetricsF(schrift(38, true)).horizontalAdvance(z.mitte) > innen.width())
+            if (teile.size() > 1)
+                teile = podestnamen(z, innen.width());
+            else if (QFontMetricsF(schrift(38, true)).horizontalAdvance(z.mitte) > innen.width())
                 teile = zweiZeilen(z.mitte, z.mitteKurz);
             double y = innen.top();
             flagge(p, QRectF(innen.center().x() - 60.0, y, 120.0, 60.0), z.flagge);

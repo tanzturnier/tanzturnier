@@ -1169,6 +1169,10 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     form->addRow(m_beschriftungPartnerin, m_zeilePartnerin);
     m_team = feld(tr("Name des Teams / der Formation"));
     form->addRow(tr("Teamname"), m_team);
+    m_kurzname = feld(tr("optional, für schmale Felder"));
+    m_kurzname->setToolTip(tr("Steht in der Videoausgabe und in schmalen Tabellen der Webseiten, wenn der volle Name nicht passt. "
+                              "Leer: Das Programm kürzt selbst. Druck, Urkunden und TV-Export zeigen immer den vollen Namen."));
+    form->addRow(tr("Kurzname"), m_kurzname);
     m_musik = feld(tr("erscheint in der Videoausgabe"));
     form->addRow(tr("Musikthema"), m_musik);
     m_trainer = feld(tr("erscheint in der Videoausgabe"));
@@ -1675,7 +1679,7 @@ void StarterSeite::zeigeDetail()
         {m_herrVor, x.partner.vorname}, {m_herrNach, x.partner.nachname}, {m_herrDtv, x.partner.dtvId},
         {m_herrWdsf, x.partner.wdsfId}, {m_dameVor, x.partnerin.vorname}, {m_dameNach, x.partnerin.nachname},
         {m_dameDtv, x.partnerin.dtvId}, {m_dameWdsf, x.partnerin.wdsfId}, {m_team, x.teamname},
-        {m_musik, x.musikthema}, {m_trainer, x.trainer},
+        {m_kurzname, x.kurzname}, {m_musik, x.musikthema}, {m_trainer, x.trainer},
         {m_verein, x.verein.name},      {m_ltv, x.verein.ltv},            {m_nation, x.verein.nation},
         {m_paarId, x.paarId}, {m_wdsfKennung, x.wdsfKennung}};
     for (const auto &[e, wert] : felder) {
@@ -1792,6 +1796,7 @@ void StarterSeite::detailGeaendert()
     s->partnerin.dtvId = ss(m_dameDtv->text());
     s->partnerin.wdsfId = ss(m_dameWdsf->text());
     s->teamname = ss(m_team->text());
+    s->kurzname = ss(m_kurzname->text().simplified());
     s->musikthema = ss(m_musik->text());
     s->trainer = ss(m_trainer->text());
     s->verein.name = ss(m_verein->text());
