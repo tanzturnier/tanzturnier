@@ -1,6 +1,7 @@
 // Inhalt der Listen je Turnier und Runde: aus dem Modell werden Dokumente
 // (reine Daten) gebaut. Dazu Katalog, Rundenauswahl und Verfügbarkeit.
 #include "druck.h"
+#include "kern/qsatz.h"
 #include "kern/solofinale.h"
 #include "kern/regelfassung.h"
 #include "kern/equality.h"
@@ -234,11 +235,11 @@ Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste)
     if (eintrag(liste).ebene == Ebene::Veranstaltung)
         return d;
     if (turnierIndex < 0) {
-        d.fehler = QStringLiteral("Bitte ein Turnier wählen.");
+        d.fehler = QSATZ("Bitte ein Turnier wählen.");
         return d;
     }
     if (turnierIndex >= static_cast<int>(v.turniere.size())) {
-        d.fehler = QStringLiteral("Turnier %1 gibt es nicht.").arg(turnierIndex + 1);
+        d.fehler = QSATZ("Turnier %1 gibt es nicht.").arg(turnierIndex + 1);
         return d;
     }
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
@@ -287,15 +288,15 @@ Endrunde pruefeEndrunde_(const Veranstaltung &v, const Turnier &t, const Runde *
     Endrunde e;
     e.runde = r;
     if (!r || r->startnummern.empty()) {
-        e.fehler = QStringLiteral("Das Turnier hat noch keine Endrunde.");
+        e.fehler = QSATZ("Das Turnier hat noch keine Endrunde.");
         return e;
     }
     if (r->wertungen.empty() || ohneWertungen(*r)) {
-        e.fehler = QStringLiteral("Für die Endrunde sind noch keine Wertungen erfasst.");
+        e.fehler = QSATZ("Für die Endrunde sind noch keine Wertungen erfasst.");
         return e;
     }
     if (r->wertungen.size() != effektiveTaenze(t, *r).size()) {
-        e.fehler = QStringLiteral("Endrunde: Anzahl der Tänze passt nicht zum Turnier.");
+        e.fehler = QSATZ("Endrunde: Anzahl der Tänze passt nicht zum Turnier.");
         return e;
     }
     // Ein Auswertungsweg (kern/auswertung): Lift und Ausfälle eingerechnet.
@@ -308,8 +309,8 @@ Endrunde pruefeEndrunde_(const Veranstaltung &v, const Turnier &t, const Runde *
         else
             for (const auto &s : a.fehler)
                 h << q(s);
-        e.fehler = QStringLiteral("Endrunde unvollständig: ")
-                   + (a.vollstaendig ? h.join(QStringLiteral("; ")) : QStringLiteral("Wertungen fehlen."));
+        e.fehler = QSATZ("Endrunde unvollständig: ")
+                   + (a.vollstaendig ? h.join(QStringLiteral("; ")) : QSATZ("Wertungen fehlen."));
         return e;
     }
     e.ergebnis = a.ergebnis;
@@ -551,18 +552,18 @@ void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t
 const Runde *rundeFuer(Dokument &d, const Turnier &t, int ri)
 {
     if (ri < 0) {
-        d.fehler = QStringLiteral("Bitte eine Runde wählen.");
+        d.fehler = QSATZ("Bitte eine Runde wählen.");
         return nullptr;
     }
     if (ri >= static_cast<int>(t.runden.size())) {
-        d.fehler = QStringLiteral("Die Runde ist erst geplant und noch nicht angelegt.");
+        d.fehler = QSATZ("Die Runde ist erst geplant und noch nicht angelegt.");
         return nullptr;
     }
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     static const Regelwerk ohnePlan; // angelegte Runde: Name hängt nicht von der Rundentabelle ab
     d.runde = rundeText(t, ri, ohnePlan);
     if (r.startnummern.empty()) {
-        d.fehler = mitBezeichnung(QStringLiteral("Die Runde hat keine Paare."));
+        d.fehler = mitBezeichnung(QSATZ("Die Runde hat keine Paare."));
         return nullptr;
     }
     return &r;
@@ -588,12 +589,12 @@ int kreuzeVon(const Runde &r, int startnummer)
 const Auslosung *auslosungFuer(Dokument &d, const Turnier &t, const Runde &r)
 {
     if (!hatAuslosung(r)) {
-        d.fehler = QStringLiteral("Für die Runde liegt keine Auslosung vor (auf der Runden-Seite "
+        d.fehler = QSATZ("Für die Runde liegt keine Auslosung vor (auf der Runden-Seite "
                                   "auslosen oder eine externe Auslosung übernehmen).");
         return nullptr;
     }
     if (!auslosungPasst(t, r)) {
-        d.fehler = QStringLiteral("Die gespeicherte Auslosung passt nicht mehr zum Starterfeld der Runde "
+        d.fehler = QSATZ("Die gespeicherte Auslosung passt nicht mehr zum Starterfeld der Runde "
                                   "(auf der Runden-Seite anpassen oder neu auslosen).");
         return nullptr;
     }
@@ -657,12 +658,12 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
         return d;
     const auto &ids = effektiveWertungsrichter(t, *r);
     if (ids.empty()) {
-        d.fehler = QStringLiteral("Der Runde sind keine Wertungsrichter zugeteilt.");
+        d.fehler = QSATZ("Der Runde sind keine Wertungsrichter zugeteilt.");
         return d;
     }
     const auto &taenze = effektiveTaenze(t, *r);
     if (taenze.empty()) {
-        d.fehler = QStringLiteral("Für die Runde sind keine Tänze festgelegt.");
+        d.fehler = QSATZ("Für die Runde sind keine Tänze festgelegt.");
         return d;
     }
     // Kreuzzettel für Auswahlrunden, Platzzettel für die Platzierungsrunde (nach der
@@ -670,11 +671,11 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     const bool kreuzrunde = istAuswahlrunde(*r);
     if (ausgefuellt) {
         if (istAjsRunde(*r))
-            d.fehler = QStringLiteral("Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
+            d.fehler = QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
         else if (kreuzrunde && r->eingabeart == Eingabeart::Kreuzsumme)
-            d.fehler = QStringLiteral("Für die Runde sind nur Kreuzsummen erfasst, keine Einzelkreuze.");
+            d.fehler = QSATZ("Für die Runde sind nur Kreuzsummen erfasst, keine Einzelkreuze.");
         else if (kreuzrunde ? !kreuzeLiegenVor(*r) : r->wertungen.empty() || ohneWertungen(*r))
-            d.fehler = QStringLiteral("Für die Runde sind noch keine Wertungen erfasst.");
+            d.fehler = QSATZ("Für die Runde sind noch keine Wertungen erfasst.");
         if (!d.fehler.isEmpty())
             return d;
     }
@@ -699,7 +700,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
         if (!los)
             return d;
         if (los->front().size() <= 1 || rjs)
-            los = nullptr; // eine Gruppe oder Einzelvorträge: keine Gruppenangabe nötig
+            los = nullptr; // eine Gruppe oder Einzelvorträge: nichts zu sortieren
     }
     // Einzelvorträge (Formation): in Auftrittsfolge, sobald sie gelost ist (WDSF CR F.7.6).
     std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
@@ -709,7 +710,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     const QStringList kennung = kennungen(v, t, *r, static_cast<int>(ids.size()), &namen);
     const int n = static_cast<int>(nummern.size());
 
-    // Gruppe je Tanz und Startnummer aus der gespeicherten Auslosung.
+    // Gruppe je Tanz und Startnummer aus der gespeicherten Auslosung, für `nachGruppen`.
     std::vector<std::map<int, int>> gruppeVon(taenze.size());
     if (los)
         for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
@@ -726,8 +727,6 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     if (kreuzrunde)
         vorgabe = r->zuQualifizieren > 0 ? tx("%1 Kreuze").arg(r->zuQualifizieren) : tx("___ Kreuze");
     QString hinweis;
-    if (los)
-        hinweis = tx("Kleine Ziffer im Feld = Gruppe; Gruppeneinteilung ") + herkunftText(r->auslosung);
 
     // Schnitt der Zettel:
     //  - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und einer
@@ -773,17 +772,15 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
                 const int bis = std::min(n, von + jeSeite);
                 for (int i = von; i < bis; ++i)
                     z.nummern << QString::number(nummern[static_cast<std::size_t>(i)]);
+                if (a.nachGruppen && los) {
+                    const auto &gruppe = gruppeVon[static_cast<std::size_t>(ti)];
+                    for (int i = std::max(von, 1); i < bis; ++i)
+                        if (gruppe.at(nummern[static_cast<std::size_t>(i)]) != gruppe.at(nummern[static_cast<std::size_t>(i - 1)]))
+                            z.gruppenwechsel << i - von;
+                }
                 for (int tj = alleTaenze ? 0 : ti; tj < (alleTaenze ? anzahlTaenze : ti + 1); ++tj) {
                     const auto tu = static_cast<std::size_t>(tj);
                     z.taenze << tanzName(taenze[tu]) + (istSolotanz(t, *r, tj) ? tx(" (Solo, Gruppe)") : QString());
-                    if (!los)
-                        continue;
-                    QStringList g;
-                    for (int i = von; i < bis; ++i) {
-                        const auto it = gruppeVon[tu].find(nummern[static_cast<std::size_t>(i)]);
-                        g << (it == gruppeVon[tu].end() ? QString() : QString::number(it->second));
-                    }
-                    z.gruppen << g;
                 }
                 if (ausgefuellt) {
                     // Wie abgegeben, ohne spätere Ausfälle: der Zettel des Wertungsrichters.
@@ -840,7 +837,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
 const Stichrunde *stichrundeFuer(Dokument &d, const Turnier &t, int index)
 {
     if (t.stichrunden.empty()) {
-        d.fehler = QStringLiteral("Für das Turnier ist keine Stichrunde angesetzt.");
+        d.fehler = QSATZ("Für das Turnier ist keine Stichrunde angesetzt.");
         return nullptr;
     }
     const int i = index < 0 || index >= static_cast<int>(t.stichrunden.size()) ? static_cast<int>(t.stichrunden.size()) - 1 : index;
@@ -872,7 +869,7 @@ Dokument stichrundenZettel(const Veranstaltung &v, const Druckauftrag &a)
     const auto &ids = richterDerStichrunde(t, *s);
     const auto &taenze = taenzeDerStichrunde(t, *s);
     if (ids.empty() || taenze.empty()) {
-        d.fehler = QStringLiteral("Der Stichrunde fehlen Wertungsrichter oder Tänze.");
+        d.fehler = QSATZ("Der Stichrunde fehlen Wertungsrichter oder Tänze.");
         return d;
     }
     const std::vector<int> nummern = sortiert(s->startnummern);
@@ -966,7 +963,7 @@ const Runde *ajsRundeFuer(Dokument &d, const Turnier &t, int ri)
         if (istAjsRunde(t.runden[static_cast<std::size_t>(k)]))
             i = k;
     if (i < 0) {
-        d.fehler = QStringLiteral("Im Turnier ist keine Runde mit absoluter Wertung (AJS).");
+        d.fehler = QSATZ("Im Turnier ist keine Runde mit absoluter Wertung (AJS).");
         return nullptr;
     }
     static const Regelwerk ohnePlan;
@@ -1046,7 +1043,7 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
         d.abschnitte << ab;
     }
     if (d.abschnitte.isEmpty())
-        d.fehler = QStringLiteral("Den Wertungsrichtern der Runde sind keine AJS-Gruppen zugeordnet.");
+        d.fehler = QSATZ("Den Wertungsrichtern der Runde sind keine AJS-Gruppen zugeordnet.");
     return d;
 }
 
@@ -1065,7 +1062,7 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
         QStringList f;
         for (const auto &x : e.fehler)
             f << q(x);
-        d.fehler = QStringLiteral("Die AJS-Runde ist noch nicht auswertbar: ") + f.join(QStringLiteral(" "));
+        d.fehler = QSATZ("Die AJS-Runde ist noch nicht auswertbar: ") + f.join(QStringLiteral(" "));
         return d;
     }
     d.querformat = true;
@@ -1127,7 +1124,7 @@ Dokument ajsEinzelwertungen(const Veranstaltung &v, const Druckauftrag &a)
         return d;
     const AjsAuswertung e = werteAjsRunde(t, *r);
     if (!e.auswertbar) {
-        d.fehler = QStringLiteral("Die AJS-Runde ist noch nicht auswertbar.");
+        d.fehler = QSATZ("Die AJS-Runde ist noch nicht auswertbar.");
         return d;
     }
     d.querformat = true;
@@ -1300,11 +1297,11 @@ const Runde *kreuzrundeMitNachfolger(Dokument &d, const Turnier &t, int ri)
     if (!r)
         return nullptr;
     if (istPlatzierungsrunde(*r)) {
-        d.fehler = QStringLiteral("Nach der Endrunde gibt es keine weitere Runde.");
+        d.fehler = QSATZ("Nach der Endrunde gibt es keine weitere Runde.");
         return nullptr;
     }
     if (ri + 1 >= static_cast<int>(t.runden.size())) {
-        d.fehler = QStringLiteral("Die nächste Runde ist noch nicht angelegt; erst dann steht fest, wer weiterkommt.");
+        d.fehler = QSATZ("Die nächste Runde ist noch nicht angelegt; erst dann steht fest, wer weiterkommt.");
         return nullptr;
     }
     return r;
@@ -1408,7 +1405,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
         return d;
     }
     if (!kreuzeLiegenVor(*r)) {
-        d.fehler = QStringLiteral("Für die Runde sind noch keine Wertungen erfasst.");
+        d.fehler = QSATZ("Für die Runde sind noch keine Wertungen erfasst.");
         return d;
     }
     const bool nurSummen = r->eingabeart == Eingabeart::Kreuzsumme;
@@ -1555,7 +1552,7 @@ Dokument nationenVereine(const Veranstaltung &v, const Druckauftrag &a)
             if (startet(m))
                 nummern.push_back(m.startnummer);
         if (nummern.empty()) {
-            d.fehler = mitBezeichnung(QStringLiteral("Im Turnier startet kein Paar."));
+            d.fehler = mitBezeichnung(QSATZ("Im Turnier startet kein Paar."));
             return d;
         }
     }
@@ -1631,7 +1628,7 @@ Dokument korrigierteStartliste(const Veranstaltung &v, int ti)
         fehlt.zeilen.append({{QString::number(m->startnummer), p, verein, vermerk}});
     }
     if (da.zeilen.isEmpty()) {
-        d.fehler = mitBezeichnung(QStringLiteral("Im Turnier startet kein Paar."));
+        d.fehler = mitBezeichnung(QSATZ("Im Turnier startet kein Paar."));
         return d;
     }
     da.hinweise << tx("%1 von %2 gemeldeten Paaren starten.").arg(da.zeilen.size()).arg(meldungen.size());
@@ -1836,7 +1833,7 @@ Dokument startliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprac
     std::stable_sort(meldungen.begin(), meldungen.end(),
                      [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
     if (meldungen.empty()) {
-        d.fehler = mitBezeichnung(QStringLiteral("Zum Turnier ist noch kein Paar gemeldet."));
+        d.fehler = mitBezeichnung(QSATZ("Zum Turnier ist noch kein Paar gemeldet."));
         return d;
     }
     d.angabenLinks = ortAngaben(v, &t);
