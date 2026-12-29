@@ -391,7 +391,7 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
         gesamt.kopfzeilen << tr("Das Protokoll ist nicht vollständig nachweisbar. Der Abgleich zeigt nur, was noch vorhanden ist.");
     gesamt.hinweise << tr("Verglichen ist der zuletzt am Gerät abgegebene Bogen jedes Wertungsrichters mit der Wertung, die beim Druck gilt.");
     if (unbekannt)
-        gesamt.hinweise << tr("„nicht festgehalten“: Dazu liegt kein Eintrag vor.");
+        gesamt.hinweise << tr("„nicht festgehalten“: Dazu liegt kein Eintrag vor. Gründe für Änderungen am Turnierrechner werden nicht abgefragt.");
     if (bemerkt)
         gesamt.hinweise << tr("„bis …“: Die Änderung ist erst beim Öffnen der Veranstaltung aufgefallen, sie kann älter sein.");
     d.abschnitte << gesamt << runden;

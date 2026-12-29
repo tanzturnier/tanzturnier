@@ -594,7 +594,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "The log cannot be verified completely. This check only shows what is still available."},
         {"Verglichen ist der zuletzt am Gerät abgegebene Bogen jedes Wertungsrichters mit der Wertung, die beim Druck gilt.",
          "Compared: the last sheet each adjudicator submitted on the device with the marks valid at the time of printing."},
-        {"„nicht festgehalten“: Dazu liegt kein Eintrag vor.", "“not recorded”: there is no entry for this."},
+        {"„nicht festgehalten“: Dazu liegt kein Eintrag vor. Gründe für Änderungen am Turnierrechner werden nicht abgefragt.", "“not recorded”: there is no entry for this. Reasons for changes on the competition computer are not requested."},
         {"„bis …“: Die Änderung ist erst beim Öffnen der Veranstaltung aufgefallen, sie kann älter sein.",
          "“by …”: the change was only noticed when the event was opened; it may be older."},
 
